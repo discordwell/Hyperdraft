@@ -59,7 +59,7 @@ const gate = (g) => { for (let i = 0; i < 2; i++) hue(g, i ? O.slab : O.side).bo
 
 const ENGINES = [[-181, -2, -15.5, 9.6], [-181, -2, 15.5, 9.6], [-174, -4, -38, 6.6], [-174, -4, 38, 6.6]]
 let same = null // what moves is the same on all of them
-const INKS = { slab: INK.foe, edge: INK.himEdge, wall: O.side, dark: INK.himDark, rib: O.side }, DIM = { ...INKS, slab: O.slab, edge: INK.foe, wall: O.deep, rib: INK.himDark, dark: INK.space }
+const INKS = { slab: INK.foe, edge: INK.himEdge, wall: O.side, dark: INK.himDark, rib: O.side, tube: { wide: 10.5, cheek: O.slab, ring: O.red, leaf: O.deep, edge: INK.himEdge, dark: INK.himDark } }, DIM = { ...INKS, slab: O.slab, edge: INK.foe, wall: O.deep, rib: INK.himDark, dark: INK.space }
 /** a ship of his side: its hull, where its engines are, if they are others, and where the plates of its bow lie (bow.js; dim: he is painted black) */
 export const built = (hull, engines = ENGINES, bow = { line: [[180, 0], [180, 14], [120, 57]] }) => { let made = null; return {
   side: HIS.side, shapes: () => { if (made) return made; const all = bake(hull, 13, 1.3); return made = { hull: all, ...plated(all, bow, bow.dim ? DIM : INKS), ...(same ??= { lid: bake(lid, 8), gate: bake(gate, 8), great: bake(great, 6, 0), rail: bake((g) => rail(g, INK.himEdge, O.slab), 5, 1) }) } },

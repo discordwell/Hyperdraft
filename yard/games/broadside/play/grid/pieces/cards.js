@@ -7,11 +7,12 @@ import { slabs } from '../her/slabs.js'
 import { BAYS } from '../her/line.js'
 import { steel } from '../her/steel.js'
 import { FIT, fitted } from '../her/fit.js'
+import { hinge } from '../her/tube.js'
 import { body, BOATS, boatOf, SUN } from './hulls.js'
 import { Light } from './light.js'
 import { INK } from './palette.js'
 
-const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), P = INK.her, B = INK.herToo, W = INK.herSide, D = INK.herDark
+const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), P = INK.her, B = INK.herToo, W = INK.herSide, D = INK.herDark, L = INK.hers
 /** where the light stands, for whoever looks: over the left shoulder, so that the side one sees is lit. right, up, towards the eye */
 const SHOULDER = [-0.50, 0.72, 0.48]
 /** where in the picture the thing stands: its middle, and how wide and how high it may be, of the whole. Above it to the left lies the name, below it the words */
@@ -29,6 +30,13 @@ const turret = (n, r, L, wide = 24) => (g) => {
   hue(g, W).at(0, -5, 0, 0, () => g.lathe([[17, 0], [17, 5], [0, 5]], 10)); hue(g, B).prism([[-17, -wide / 2], [10, -wide / 2], [17, -wide / 2 + 6], [17, wide / 2 - 6], [10, wide / 2], [-17, wide / 2]], 0, 14, { bev: 0.9, taper: 2.4 }); hue(g, P).prism(rect(-13, 5, -wide / 2 + 4.5, wide / 2 - 4.5), 13.6, 16.4, { bev: 0.7 })
   for (let i = 0; i < n; i++) g.at(16 + L, 7, (i - (n - 1) / 2) * r * 3.1, PI / 2, () => barrel(g, 0, 0, r, L + 4, { gun: B, plain: true }))
 }
+/** a piece of her side with a hole torn in it, black and with its ribs bare, and a new plate that goes over it */
+const mended = (g) => {
+  for (const [a, b, y0, y1, c] of [[-56, -24, -26, 2, B], [-56, -28, 2, 26, P], [30, 56, -26, -2, P], [26, 56, -2, 26, B], [-24, 30, -26, -18, W], [-28, 26, 19, 26, P]]) hue(g, c).box((a + b) / 2, y0, 0, b - a - 1, y1 - y0 - 1, 9, { bev: 0.9 })
+  hue(g, D, KIND.hollow).box(0, -19, -5, 60, 40, 1, { bev: 0 }); for (const x of [-15, -2, 11, 23]) hue(g, B).box(x, -19, -2.4, 2.6, 40, 3, { bev: 0.3 }); for (const y of [-9, 7]) hue(g, B).box(0, y, -1.6, 56, 2.4, 2.4, { bev: 0.3 })
+  for (const [x, y, q, l] of [[-25, -8, 0.5, 11], [28, 11, PI + 0.5, 12], [31, -6, PI - 0.4, 14], [-8, -18, 1.3, 9], [8, -18, 1.8, 10], [21, -18, 1.4, 8]]) g.at(x, y, 4, [0.0, 0.35 * Math.sign(x), q], () => hue(g, B).box(l / 2 - 2, -2.6, 0, l, 5.2, 1.4, { bev: 0.5 })) // what is left of the old one, bent outward
+  g.at(-9, 9, 19, [0.10, -0.12, 0.16], () => { hue(g, L).box(0, -12, 0, 36, 24, 3.4, { bev: 1.2 }); hue(g, P).box(0, -7.8, 2, 27, 15.6, 1.6, { bev: 0.6 }) })
+}
 const claw = (g) => {
   hue(g, B).spun(-16, 0, 0, [[0, -6], [6, -5], [7.5, 0], [7.5, 0], [5, 7], [0, 7]], 8); hue(g, W).spun(-22, 0, 0, [[2, -26], [2, 0]], 8)
   for (let i = 0; i < 3; i++) g.at(0, 0, 0, [i * 2 * PI / 3 + PI / 2, 0, 0], () => { hue(g, P).pipe([[-13, 4, 0], [-4, 15, 0], [9, 16.5, 0]], 2.8, 2.3, 6); hue(g, P).pipe([[8.6, 16.8, 0], [17, 11, 0], [19, 4.5, 0]], 2.4, 0.4, 6) })
@@ -38,7 +46,7 @@ const claw = (g) => {
 /** id: [from where it is looked at: round it and up, in degrees, f(a)]. a.steel(shape, where), a.ship(name, where), a.her(where): put it there; a.flame, a.burst, a.line: what shines */
 const PICTURES = {
   // ---- what can be bolted on: the very shape that stands on her then (../her/fit.js)
-  ...Object.fromEntries(Object.entries({ gundeck: [26, 30], plates: [30, 38], rack: [30, 30], patrol: [24, 44], escort: [30, 40], rail: [30, 30], telegraph: [-38, 24], bowTugs: [30, 28], deck2: [28, 24], bunkers: [-32, 30], catapult: [-24, 30], ram: [38, 32], magazine: [-32, 32], crew: [30, 34] }).map(([id, [round, up]]) => [id, [round, up, (a) => a.fit(id)]])),
+  ...Object.fromEntries(Object.entries({ gundeck: [26, 30], plates: [30, 38], rack: [30, 30], patrol: [24, 44], escort: [30, 40], rail: [30, 30], telegraph: [-38, 24], bowTugs: [30, 28], deck2: [28, 24], bunkers: [-32, 30], catapult: [-24, 30], ram: [38, 32], magazine: [-32, 32], crew: [30, 34], bulkheads: [34, 34] }).map(([id, [round, up]]) => [id, [round, up, (a) => a.fit(id)]])),
   // ---- what flies
   fighters: [-18, 52, (a) => a.ship('fighters', { run: 0.9 })], lead: [-18, 52, (a) => a.ship('leadFlight', { run: 0.9 })], bombers: [-18, 50, (a) => a.ship('bombers', { run: 0.6 })], drones: [-14, 52, (a) => a.ship('drones')], guard: [-14, 54, (a) => a.ship('guardFlight')],
   corvette: [-26, 46, (a) => a.ship('corvette', { run: 0.7 })], tug: [-26, 44, (a) => a.ship('tug', { run: 1 })], boat: [-24, 48, (a) => a.ship('boardingBoat', { run: 0.6 })], frigate: [-24, 42, (a) => a.ship('frigate', { run: 0.4 })], tender: [-20, 48, (a) => a.ship('tender', { run: 0.4 })], decoy: [-20, 48, (a) => a.ship('decoy')], destroyer: [-26, 44, (a) => a.ship('destroyer', { run: 0.6 })],
@@ -57,6 +65,8 @@ const PICTURES = {
   ahead: [-58, 24, (a) => { a.her({ run: 1 }); for (const [x, y, z, r] of slabs.engines) a.flame([x, y, z], [x - 130, y, z], r * 1.3) }],
   seal: [28, 26, (a) => { a.steel(bays(1)); a.steel((g) => { for (let i = 0; i < 4; i++) hue(g, P).box(0, 0.4 + i * 4.1, 15.4 + (i % 2) * 1.2, 38.6, 3.6, 2.4, { bev: 0.8 }) }) }],
   hold: [42, 26, (a) => { a.steel(turret(2, 4.2, 12, 30)); for (const z of [-6.5, 6.5]) a.burst([28.4, 7, z], 8) }],
+  // ---- what stays when he is beaten: the crew of his yard, and it mends her
+  hisCrew: [30, 22, (a) => { a.steel(mended); for (const [x, y] of [[-17, 3], [0, 6]]) a.ship('tug', { his: true, at: [x, y, 40], turn: -PI / 2, k: 1.5, run: 0.35 }); a.burst([-27, 20, 22], 17); a.burst([12, 22, 22], 17) }],
   over: [0, 58, (a) => { a.her({ turn: 0.62 }); const p = (t, r = 214) => [Math.cos(t) * r, 0, Math.sin(t) * r]; for (let i = 0; i < 7; i++) a.line(p(-0.42 + i * 0.125), p(-0.29 + i * 0.125), 13, INK.hersShot, 1); a.flame(p(0.40, 214), p(0.62, 212), 26) }],
 }
 
@@ -82,13 +92,13 @@ export function makeCards({ R }) {
       /** a part, with what burns of it, and whoever is out in a fight stands in it */
       fit(id) { const { make, engines = [], jets = [] } = FIT[id]; a.steel((g) => { g.card = g.home = true; make(g) }, { run: 1 }); for (const [x, y, z, r] of engines) a.flame([x, y, z], [x - 44, y, z], r); for (const [x, y, z, r] of jets) a.flame([x, y, z], [x, y, z + 40], r) },
       ship(name, o = {}) {
-        const it = BOATS[name] ? boatOf(name) : { ...boatOf('corvette'), jets: [], swarm: null }, b = put(body(name, it), o), { run = 0 } = o; b.fly?.(0, run, 1); for (const m of b.children) if (!m.renderOrder) m.visible = false // the dark line round it is for the board: here it stands before nothing
-        const jet = (X, Y, Z, r, q = 0) => { const m = (x, z) => b.localToWorld(V(X + x * Math.cos(q) - z * Math.sin(q), Y, Z + x * Math.sin(q) + z * Math.cos(q))); far.push(m(-r * (1 + 5 * run), 0).toArray()); shine.push(() => { const s = b.scale.x; light.streak(m(-r * (1 + 8 * run), 0), m(0, 0), r * 1.5 * s, INK.hersShot, 1, 0.05); light.streak(m(-r * (1 + 4 * run), 0), m(0, 0), r * 0.8 * s, INK.fire, 1, 0.1) }) }
+        const it = BOATS[name] ? boatOf(name, o.his ? 'them' : 'you') : { ...boatOf('corvette'), jets: [], swarm: null }, b = put(body(name, it), o), { run = 0 } = o; b.fly?.(0, run, 1); for (const m of b.children) if (!m.renderOrder) m.visible = false // the dark line round it is for the board: here it stands before nothing
+        const jet = (X, Y, Z, r, q = 0) => { const m = (x, z) => b.localToWorld(V(X + x * Math.cos(q) - z * Math.sin(q), Y, Z + x * Math.sin(q) + z * Math.cos(q))); far.push(m(-r * (1 + 5 * run), 0).toArray()); shine.push(() => { const s = b.scale.x; light.streak(m(-r * (1 + 8 * run), 0), m(0, 0), r * 1.5 * s, o.his ? INK.foeShot : INK.hersShot, 1, 0.05); light.streak(m(-r * (1 + 4 * run), 0), m(0, 0), r * 0.8 * s, INK.fire, 1, 0.1) }) }
         if (run) { if (it.swarm?.burns[1]) for (const [X, Y, Z, q] of b.where) jet(X + it.swarm.burns[0] * Math.cos(q), Y, Z + it.swarm.burns[0] * Math.sin(q), it.swarm.burns[1], q); for (const [X, Z, r] of it.jets) jet(X, 0.3, Z, r); if (!BOATS[name]) jet(-3.4, 0, 0, 1.6) }
         return b
       },
       /** all of her, with her turrets */
-      her(o = {}) { const g = new T.Group(), s = slabs.shapes(), hull = o.parts?.length ? fitted(s.hull, o.parts, true) : s.hull; if (hull !== s.hull) gone.push(hull); g.add(metal(hull, o.run)); for (const { x, s: side } of BAYS) { const b = metal(s.besides); b.position.set(x, slabs.besides.y, side * slabs.besides.in); if (side < 0) b.rotation.y = PI; g.add(b) } for (let i = 0; i < 4; i++) if (i % 3 === 0 || !o.parts?.some((q) => q.id === 'ram')) g.add(metal(s[`slab${i}`])); return put(g, o) }, // a picture of her has a whole bow
+      her(o = {}) { const g = new T.Group(), s = slabs.shapes(), hull = o.parts?.length ? fitted(s.hull, o.parts, true) : s.hull; if (hull !== s.hull) gone.push(hull); g.add(metal(hull, o.run)); for (const { x, s: side } of BAYS) { const b = metal(s.besides); b.position.set(x, slabs.besides.y, side * slabs.besides.in); if (side < 0) b.rotation.y = PI; g.add(b) } for (const [i, side] of [1, -1].entries()) { const b = metal(s[`leaf${i}`]); b.position.set(...hinge(s.mouth, side)); if (side < 0) b.rotation.y = PI; g.add(b) } for (let i = 0; i < 4; i++) if (i % 3 === 0 || !o.parts?.some((q) => q.id === 'ram')) g.add(metal(s[`slab${i}`])); return put(g, o) }, // a picture of her has a whole bow
       flame(from, to, r) { far.push(to); shine.push(() => { const p = V(...from), q = V(...to); light.streak(q, p, r * 1.6, INK.hersShot, 1, 0.03); light.streak(p.clone().lerp(q, 0.55), p, r, INK.fire, 1, 0.06) }) },
       burst(p, size, color = INK.fire) { if (size >= 16) far.push([p[0] + size * 0.4, p[1], p[2]]); shine.push(() => light.glow(V(...p), size, color)) },
       line(from, to, w, color = INK.fire, thin = 0.1) { shine.push(() => light.streak(V(...from), V(...to), w, color, 1, thin)) },

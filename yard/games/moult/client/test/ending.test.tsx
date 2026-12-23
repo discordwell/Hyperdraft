@@ -1,0 +1,92 @@
+// The last page says what the run was, whoever opened it. It once counted what it had seen itself, so a run closed and
+// opened again ended on "0 fights, 0 turns, 0 moults" (2026-12-23).
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
+import { storageKey } from "../../../../packages/shell/src/game.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import client from "../index.tsx";
+import { moreOf } from "../pages/more.ts";
+
+// Nothing is painted here: a beast without a picture is drawn as its outline, on a canvas.
+vi.mock(import("../stage/outline.ts"), async (real) => ({ ...(await real()), standIn: () => ({ canvas: { toDataURL: () => "outline" }, w: 1, h: 1 }) as never }));
+
+const clock = new ManualClock();
+const openOn = (storage: ReturnType<typeof memoryStore>) => {
+  const store = new Store({ randomSeed: () => 1, strict: true, game: client, clock, storage, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  return store;
+};
+type Shell = ReturnType<typeof openOn>;
+
+/** The state in a save. */
+const stateIn = (storage: ReturnType<typeof memoryStore>) => (JSON.parse(storage.getItem(storageKey(client.ns, "save"))!) as { readonly state: Parameters<Shell["loadFixture"]>[0] }).state;
+
+/** What this player does next: any card it can, a moult now and then, else the first thing there is to do. */
+function next(store: Shell, i: number): ActionKey {
+  const { legal } = store.getSnapshot();
+  const plays = legal.filter((l) => l.action.t === "play"), moult = legal.find((l) => l.action.t === "mech");
+  return (i % 5 === 0 && moult !== undefined ? moult : (plays[i % Math.max(1, plays.length)] ?? legal[0]!)).key;
+}
+
+const over = (store: Shell): boolean => store.getSnapshot().legal.length === 0;
+const page = (store: Shell): string => {
+  const at = boxFor({ w: 1728, h: 934 });
+  if (!at.ok) throw new Error("no box");
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: at.box })));
+};
+/** Its line and its numbers. */
+const told = (markup: string): readonly string[] => [/class="m-where">[^<]+/, /data-region="beat">.*?hardest blow[^<]*/].map((x) => x.exec(markup)?.[0] ?? "nothing");
+function press(store: Shell, key: ActionKey): void {
+  const refused = store.send({ kind: "act", key });
+  clock.advance(5000);
+  if (refused !== null) throw new Error(`${key}: ${refused}`);
+}
+
+describe("the last page", () => {
+  it("says the same of a run played through, of one closed and opened again on the way, and of its last state alone", () => {
+    const [once, often] = [memoryStore(), memoryStore()];
+    const through = openOn(once);
+    let broken = openOn(often);
+    for (const s of [through, broken]) s.newRun("regular", { seed: 3, intro: false });
+    for (let i = 0; i < 3000 && !over(through); i++) {
+      const key = next(through, i);
+      press(through, key);
+      press(broken, key);
+      if (i % 7 === 0 && !over(broken)) {
+        broken = openOn(often);
+        broken.continueRun();
+      }
+    }
+    expect(over(through)).toBe(true);
+    const tally = moreOf(through.getSnapshot().obs).tally!;
+    expect(tally.turns).toBeGreaterThan(3);
+    expect(tally.blow.n).toBeGreaterThan(0);
+    expect(page(broken)).toContain(`<b>${tally.turns}</b>`);
+    expect(page(broken)).toBe(page(through));
+    // The state alone, as a tool opens it, with nothing that led to it.
+    const alone = openOn(memoryStore());
+    alone.loadFixture(stateIn(once));
+    expect(told(page(through))).not.toContain("nothing");
+    expect(told(page(alone))).toEqual(told(page(through)));
+  });
+
+  it("goes on with a fight saved before the rules counted, and leaves out the numbers nobody has", () => {
+    const storage = memoryStore(), store = openOn(storage);
+    store.newRun("regular", { seed: 3, intro: false });
+    press(store, next(store, 0));
+    const old = JSON.parse(JSON.stringify(stateIn(storage), (key, x: unknown) => (key === "tally" ? undefined : x))) as ReturnType<typeof stateIn>;
+    const again = openOn(memoryStore());
+    again.loadFixture(old);
+    for (let i = 0; i < 3000 && !over(again); i++) press(again, next(again, i));
+    expect(over(again)).toBe(true);
+    expect(told(page(again))).toEqual([expect.stringMatching(/on turn \d/), "nothing"]);
+  });
+});

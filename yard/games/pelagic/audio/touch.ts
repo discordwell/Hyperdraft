@@ -6,10 +6,10 @@
 // is told by its own cue or by what changes on the page, so the press that makes it is not heard beside it.
 
 import type { PageKind, SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
-import type { Hand } from "./cues.ts";
+import type { Hand, LoomSound, Murmur, One } from "./cues.ts";
 
-type Ask = SoundAsk & { readonly sound: Hand };
-const ask = (sound: Hand, more: Omit<SoundAsk, "sound"> = {}): Ask => ({ sound, ...more });
+type Ask = SoundAsk & { readonly sound: Hand | LoomSound | Murmur | One };
+const ask = (sound: Hand | LoomSound | Murmur | One, more: Omit<SoundAsk, "sound"> = {}): Ask => ({ sound, ...more });
 
 /** What a page holds beside its kind: what is open over it and what of the turn is set. client/audio.ts reads it off the model. */
 export type Held = {
@@ -29,8 +29,8 @@ export type Held = {
   readonly undo: number;
 };
 
-/** Cards whose press is heard by where they go: on the deck's page to the other row or nowhere, and out of one of Maren's arms. */
-const GOES: ReadonlySet<string | undefined> = new Set(["home", "down", "arms"]);
+/** Cards whose press is heard by where they go: on the deck's page to the other row or nowhere, out of one of Maren's arms, and out of a look into her hand. */
+const GOES: ReadonlySet<string | undefined> = new Set(["home", "down", "arms", "look"]);
 /** The press of each control, by its key or its name: the first that fits. Null: what it does is heard, and it is not. */
 const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^endTurn:/, ask("ui.end")],
@@ -41,12 +41,41 @@ const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^(back|drawer-close|intro-skip|spend:back|skipCard|leaveRelic)$/, ask("ui.press", { rate: 0.86 })],
   [/^(continue|new-run|choose-run|to-title|intro-continue|scene-continue|finishStudy|leaveFence)$|^(travel|offDuty|mech:fall:way):/, ask("ui.go")],
   [/^(takeCard|buyCard|takeRelic|buyRelic|upgrade|mech:fall:practice):/, ask("ui.lift")],
-  [/^(stone|spend|scryPlace):/, ask("ui.put")],
+  [/^scryPlace:/, null],
+  // It is heard again as it lands in the pool.
+  [/^stone:/, ask("ui.lift", { rate: 1.18 })],
+  [/^spend:/, ask("ui.put")],
 ];
 const SMALL = ask("ui.press");
+/** What she is offered, as it comes to its place in the water, each after the first a little higher; and as it lands where it went (client/offered.tsx `landed`). */
+const LANDS: readonly (readonly [RegExp, (id: string) => Ask])[] = [
+  [/^shows:/, (id) => ask("ui.put", { rate: 1.3 + 0.14 * Number(id.slice(6)), gain: -5 })],
+  [/^lands:(hand|pool)$/, () => ask("ui.put", { rate: 1.12 })],
+  [/^lands:/, () => ask("ui.back", { rate: 0.8, gain: -3 })],
+];
+
+/** What goes home between two hunts says its own sounds as it gets there (client/homing.tsx), as a touch of this name and the sound's. */
+export const HOMING = "homing:";
+
+/** What is heard of a place while she does nothing (client/murmur.ts) is said as a touch of this name and the sound's. It is not her hand's, so nothing of hers waits for it. */
+export const PLACE = "place:";
+/** `<sound>@<rate>`: no two the same. */
+const murmur = (said: string): Ask => ask(said.split("@")[0] as Murmur, { rate: Number(said.split("@")[1] ?? 1) });
+const placed = (what: Touch, on: Touched): Ask | null => (what === "back" && on.id.startsWith(PLACE) ? murmur(on.id.slice(PLACE.length)) : null);
+
+/** What is heard of a boss as it comes in (client/looms.ts) is said so too, by the stage, at the moment it is seen. */
+export const LOOM = "looms:";
+/** How far the music sinks under each. */
+const SINKS: Readonly<Partial<Record<LoomSound, number>>> = { "boss.hush": 46, "boss.nears": 46 };
+const loomed = (what: Touch, on: Touched): Ask | null => {
+  if (what !== "back" || !on.id.startsWith(LOOM)) return null;
+  const [sound, ready] = on.id.slice(LOOM.length).split("@") as [LoomSound, string?];
+  // Asked for once ahead of time and not heard: the shell draws a sound when it is first wanted, and these are wanted to the moment.
+  return ask(sound, ready === undefined ? { dip: SINKS[sound] ?? 10 } : { gain: -100 });
+};
 
 /** A fish is a bigger thing in the hand than a card, and a pearl a smaller one. */
-const heldRate = (on: Touched): Omit<SoundAsk, "sound"> => (on.id.startsWith("follower:") ? FISH : /^(stone|hole):/.test(on.id) ? { rate: 1.18 } : {});
+const heldRate = (on: Touched): Omit<SoundAsk, "sound"> => (on.id.startsWith("follower:") ? FISH : /^stone:/.test(on.id) ? { rate: 1.18 } : {});
 const FISH = { rate: 0.86 } as const;
 
 /** A thing's size under the pointer, by how low its bubble is: what ends her turn, a card, a follower, a control. */
@@ -66,16 +95,20 @@ export function turned(from: PageKind, to: PageKind): Ask | null {
   if ((from === "run" && to === "fight") || to === "ending") return null;
   if (from === "title" && to === "newRun") return ask("ui.turn");
   if (from === "newRun" && to === "title") return ask("ui.turn", { rate: 0.88 });
+  if (from === "title" && to === "run") return ask("ui.slope");
+  // A run begun there opens on the story's first picture.
+  if (from === "newRun" && to === "run") return ask("ui.whale");
   // A hunt is over: she comes up to what it paid.
   if (to === "reward") return ask("ui.up");
   return DEPTH[to] > DEPTH[from] ? ask("ui.down") : ask("ui.up");
 }
 
 const PICTURE = /^(intro|scene):/;
-/** The water as what lies over a page turns: a picture of the story into the next, and off the last one down to the slope. */
+const STORY: Readonly<Record<string, Ask>> = { "intro:1": ask("ui.hollis"), "intro:2": ask("ui.pack") };
+/** The water as what lies over a page turns: a picture of the story into the next, and off the last one down to the slope, whose stops come up one below another. */
 export function overTurned(from: string | null, to: string | null): Ask | null {
   if (from === null || !PICTURE.test(from)) return null;
-  return to === null ? ask("ui.down") : ask("ui.picture");
+  return to === null ? ask("ui.slope") : (STORY[to] ?? ask("ui.picture"));
 }
 
 /** What a change of the page itself is heard by, where no cue tells it. */
@@ -111,9 +144,10 @@ export function hand(now: () => number): { readonly touch: (what: Touch, on: Tou
         carried = true;
         return ask("ui.lift", heldRate(on));
       case "back":
+        if (on.id.startsWith(HOMING)) return ask(on.id.slice(HOMING.length) as One);
         carried = false;
-        // A pearl that falls into its stone is laid there.
-        return ask(on.id.startsWith("hole:") ? "ui.put" : "ui.back", heldRate(on));
+        for (const [id, lands] of LANDS) if (id.test(on.id)) return lands(on.id);
+        return ask("ui.back", heldRate(on));
       case "refused":
         carried = false;
         return ask("ui.refused");
@@ -121,6 +155,8 @@ export function hand(now: () => number): { readonly touch: (what: Touch, on: Tou
   };
   return {
     touch: (what, on) => {
+      const place = placed(what, on) ?? loomed(what, on);
+      if (place !== null) return place;
       const a = of(what, on);
       if (a !== null) quietUntil = now() + (what === "over" ? SWEEP : AFTER_ONE);
       return a;

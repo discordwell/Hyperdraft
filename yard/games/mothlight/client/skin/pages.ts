@@ -2,6 +2,8 @@
 // where a small window would make words too small to read. One warm light: `--lamp` marks what is lit and what goes on.
 
 import { fires } from "../skin-sprites.ts";
+import { cornerStyle } from "./harbour.ts";
+import { PANEL_CSS } from "./panels.ts";
 
 const NIGHT = "7, 13, 34";
 const LAMP = "255, 207, 120";
@@ -97,15 +99,11 @@ ${fireInks}
 .shore button.quiet { background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); color: var(--paper); }
 .shore button.quiet:hover { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
 
-/* The shell's way to the rules and the plan, at the corner of a page with no run bar */
-[data-region="page-rules"] button { text-transform: lowercase; font-size: 19px; min-height: 44px; padding: 0 20px; border-radius: 999px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
-[data-region="page-rules"] button::first-letter { text-transform: uppercase; }
-[data-region="page-rules"] button:hover { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
-
+${cornerStyle}
 /* The run bar lies on the coast, not over it. */
 .shore [data-region="run-bar"] { background: linear-gradient(180deg, rgba(${NIGHT}, 0.88), rgba(${NIGHT}, 0.55)); border-bottom: none !important; border-radius: 0; }
-.shore [data-region="run-bar"] button { background: transparent; }
-.shore [data-region="run-bar"] button:hover { color: rgb(${LAMP}); }
+[data-region="run-bar"] button { background: transparent; }
+[data-region="run-bar"] button:hover { color: rgb(${LAMP}); }
 
 /* The lantern, and whatever else stands at the side */
 .stand { display: flex; flex-direction: column; align-items: center; text-align: center; }
@@ -117,6 +115,9 @@ ${fireInks}
 .stand-words b { font-family: var(--font-display); font-weight: 400; font-size: ${u(25, 15)}; }
 .stand-words span { font-size: ${u(18, 12)}; color: var(--line); max-width: ${u(250, 118)}; }
 .stand-words :is(b, span) { text-wrap: balance; }
+/* At Pip's feet the words stand on the lantern's own light in the water: the night behind them keeps them read. */
+[data-region="lantern-after"] .stand-words { position: relative; }
+[data-region="lantern-after"] .stand-words::before { content: ""; position: absolute; z-index: -1; inset: -10px -34px 14px; background: radial-gradient(closest-side, rgba(${NIGHT}, 0.78), rgba(${NIGHT}, 0.6) 55%, transparent); }
 .stand-words .lit { color: rgb(${LAMP}); }
 @keyframes flicker { 0%, 100% { opacity: 0.9; } 38% { opacity: 1; } 52% { opacity: 0.82; } 70% { opacity: 0.97; } }
 .moth { position: absolute; left: 50%; top: 40%; width: 0; height: 0; animation: moth-x var(--t) ease-in-out var(--lag) infinite alternate; }
@@ -188,6 +189,12 @@ ${fireInks}
 .setting-out[data-deals] .pip { display: none; }
 .setting-out[data-deals] .setting-how { width: ${u(900, 520)}; padding-bottom: 0; }
 .setting-out[data-deals] .ways { flex-direction: row; }
+/* The deals lie in the dark until Hard is chosen, and the light goes over them one after the other. */
+.setting-deals { align-self: stretch; flex: none; }
+.setting-deals [data-deal] { transition: filter 320ms ease-out, opacity 320ms ease-out !important; }
+.setting-deals [data-deal]:nth-child(2) { transition-delay: 70ms !important; }
+.setting-deals [data-deal]:nth-child(3) { transition-delay: 140ms !important; }
+[data-deals="dark"] .setting-deals [data-deal] { filter: brightness(0.3) saturate(0.6) !important; opacity: 0.6 !important; }
 .setting-out[data-deals] .ways > * { flex: 1 1 0; }
 /* On the sea itself it stands where the title's own words stood, Pip and the harbour staying as they were (skin/harbour.ts). */
 .shore.shore-new-run[data-sea]::before { background: linear-gradient(90deg, #040a1cf2, #071326c4 30%, transparent 58%), linear-gradient(0deg, #04061799, transparent 30%); }
@@ -210,6 +217,9 @@ ${fireInks}
 .story-picture[data-next] { animation: none; opacity: 0; }
 .story-picture[data-next] > * { animation: none; }
 .story-shade { position: absolute; inset: 52% 0 0; background: linear-gradient(0deg, rgba(${NIGHT}, 0.96) 12%, rgba(${NIGHT}, 0.84) 54%, transparent); }
+/* On a phone the story's rules, which take four lines, stand on the night: the picture goes up a little and its foot into the dark. */
+[data-form="phone"] .story[data-long] .story-picture { translate: 0 -9%; }
+[data-form="phone"] .story[data-long] .story-shade { top: 28%; background: linear-gradient(0deg, rgb(${NIGHT}) 24%, rgba(${NIGHT}, 0.92) 62%, transparent); }
 .story-foot { position: absolute; left: 0; right: 0; bottom: ${u(44, 10)}; display: flex; flex-direction: column; align-items: center; gap: ${u(34, 8)}; }
 .story-words { display: flex; flex-direction: column; align-items: center; gap: ${u(8, 2)}; max-width: min(94%, ${u(1240, 640)}); text-align: center; animation: story-says 520ms ease-out 160ms both; }
 .story-words p { margin: 0; font-size: ${u(27, 16)}; line-height: 1.4; text-wrap: balance; text-shadow: 0 1px 10px rgb(${NIGHT}); }
@@ -229,11 +239,10 @@ body:has(.story) .shore:not([data-leaving]) * { animation: none !important; }
 :root:not([data-input="keys"]) :is(.shore, .harbour, .story) button:focus-visible { outline: none; box-shadow: none; }
 :is(.shore, .harbour) button:hover:not(:focus-visible) { outline: none !important; }
 
+${PANEL_CSS}
 /* The deck: a sheet, wide enough to see a run's cards at once */
-[data-region="drawer-deck"] { width: min(1160px, 78%) !important; background: linear-gradient(200deg, #12294c, rgb(${NIGHT}) 70%); border-left: none !important; border-radius: 0; box-shadow: 0 0 60px 20px rgba(${NIGHT}, 0.8); padding: 14px 22px 0 !important; }
+[data-region="drawer-deck"] { width: min(1160px, 78%) !important; }
 [data-region="drawer-deck"][data-sheet] { padding: 6px 12px 0 !important; }
-[data-region="drawer-deck"] h2 { font-size: 30px; text-transform: lowercase; }
-[data-region="drawer-deck"] h2::first-letter { text-transform: uppercase; }
 .deck { display: flex; flex-wrap: wrap; gap: 26px 18px; justify-content: center; align-content: flex-start; padding: 14px 4px 30px; }
 .deck-pile { position: relative; }
 .deck-pile > .under { position: absolute; border-radius: 10px; background: var(--card); border: 1.5px solid var(--card-frame); inset: 0; }
@@ -269,7 +278,7 @@ body:has(.story) .shore:not([data-leaving]) * { animation: none !important; }
   [data-region="fight"]:not([data-won]) [data-hand-card]:hover > * { translate: 0 -14px; scale: 1.08; }
 }
 /* A card on its way to its pile is lit as by Pip's lantern. */
-.played > .card { box-shadow: 0 0 34px 4px rgba(${LAMP}, 0.8); }
+.played .card { box-shadow: 0 0 34px 4px rgba(${LAMP}, 0.8); }
 .played[data-burns] { animation: played-burns var(--burns, 0.62s) ease-in both; -webkit-mask: linear-gradient(to top, transparent 0 40%, #000 60%) 0 0 / 100% 260%; mask: linear-gradient(to top, transparent 0 40%, #000 60%) 0 0 / 100% 260%; }
 .shore[data-leaving]::before { display: none; }
 [data-leaving], [data-leaving] * { animation: none !important; transition: none !important; }
@@ -278,9 +287,28 @@ body:has(.story) .shore:not([data-leaving]) * { animation: none !important; }
 @starting-style { [data-region="lost-to-dark"] { opacity: 0; } }
 [data-region="fight"][data-won] > :is([data-hand], [data-region="band"], [data-region="hand-full"], [data-region="lost-to-dark"]) { translate: 0 260px; opacity: 0; }
 [data-region="fight"][data-won] > [data-shade] { opacity: 0; }
+/* The way a turn ends: it has light in it while ending now would light the wick. */
+.turn-ends { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 7px 14px 9px; border-radius: 16px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }
+.turn-ends b { font-weight: 400; font-size: var(--fs-xl); }
+.turn-ends small { font-size: 17px; }
+.turn-ends [data-region="turn-wick"] { font: 500 15px/1.2 var(--font-body); letter-spacing: 0; color: var(--line); }
+.turn-ends [data-region="turn-wick"][data-lit] { color: rgb(${LAMP}); }
+.turn-ends [data-region="turn-wick"][data-out] { color: var(--danger); }
+.turn-ends:hover:not(:disabled) { border-color: rgb(${LAMP}); }
+.turn-ends:disabled { border-style: solid; }
+[data-control="end-turn"] { transition: border-color 200ms, box-shadow 200ms, background 200ms, opacity 200ms, translate 80ms; }
+[data-control="end-turn"][data-lit] { border-color: rgb(${LAMP}); background: #243a5c; box-shadow: 0 0 26px rgba(${LAMP}, 0.38), inset 0 0 20px rgba(${LAMP}, 0.2); }
+/* It says what the card held would make of the turn's end: ringed as what the card does is, over the plates. */
+[data-control="end-turn"][data-would] { border: 2px solid var(--focus); }
+/* A button gives under the finger. */
+:is([data-control="end-turn"], [data-control="done-choosing"], [data-control="undo"], .harbour nav button, .road-main, .road-quiet):active:not(:disabled) { translate: 0 2px; }
+[data-form="desk"] [data-region="band"] [data-control="undo"] { border-radius: 12px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
+[data-form="desk"] [data-region="band"] [data-control="undo"]:hover:not(:disabled) { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
+[data-form="desk"] [data-region="band"] [data-control="undo"]:disabled { border-style: solid; }
 /* What the end of a turn would do is said once the turn is yours. */
 [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { transition: opacity 180ms ease-out; }
 [data-waits] [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { opacity: 0; transition-duration: 90ms; }
+[data-waits] [data-control="end-turn"] { opacity: 0.55; border-color: rgba(${MOON}, 0.25) !important; box-shadow: none; }
 
 .shore[data-still] *, .shore[data-still] *::before, .shore[data-still] *::after { animation: none !important; }
 .shore[data-still] .shore-star, .shore[data-still] .shore-glitter { opacity: 0.5; }

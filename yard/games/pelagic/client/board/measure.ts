@@ -80,6 +80,9 @@ const letterOf = (k: number, u: number, px: number): number => Math.max(u * k, p
 /** A size for words and numbers: `u` units, but never under `px` design pixels. */
 export const letter = (m: Measure, u: number, px: number): number => letterOf(m.k, u, px);
 
+/** The size of a rule written under a hunter's life: 14 px or more at the owner's window (2026-12-23), as in the hand. */
+export const ruleLetter = (m: Measure): number => letter(m, 15.2, 11);
+
 /**
  * How big a life stands, in design pixels: as wide as its numbers and its bar, and wider, toward the open water, by what a
  * small screen has no room for in that: a promise, what the dark hides, each status.
@@ -139,6 +142,9 @@ export function swimway(S: Pt, a: Pt, b: Pt, E: Pt, n = 34): Way {
   return { pts, len: s };
 }
 
+/** The way straight from one place to another. */
+export const straight = (S: Pt, E: Pt): Way => swimway(S, { x: lerp(S.x, E.x, 0.34), y: lerp(S.y, E.y, 0.34) }, { x: lerp(S.x, E.x, 0.67), y: lerp(S.y, E.y, 0.67) }, E, 6);
+
 /** The point `s` along a way. */
 export function along(way: Way, s: number): Step {
   const { pts, len } = way;
@@ -165,3 +171,7 @@ export function reachX(way: Way, x: number): number {
 }
 
 export const nearWay = (way: Way, p: Pt): number => way.pts.reduce((best, q) => Math.min(best, Math.hypot(q.x - p.x, q.y - p.y)), Infinity);
+
+/** What an animal strikes with, facing left, from its middle and in its own heights: its foremost point as it strikes, and the end of its tail. */
+export type Fore = { readonly at: Pt; readonly tail: Pt };
+export const FORE: Fore = { at: { x: -0.8, y: 0 }, tail: { x: 0.8, y: 0 } };

@@ -26,9 +26,10 @@ export const WORDS = {
     const of = v.turn + v.left - 1, half = v.him ? Math.floor(v.him.hullMax / 2) : 0, near = v.left > 1 && v.left <= 3
     return { of, half, near: v.left <= 4, ...(v.him && { rule: 'If he has this much or less when he breaks off, he is beaten.', when: `${v.chase == null ? '' : v.turn < v.chase ? `From turn ${v.chase} on he comes for her, one space faster than she goes. ` : 'He goes one space faster than she does. '}He breaks off after turn ${of}.` }), soon: (hull) => (!near ? null : !v.him ? `they break off in ${v.left}` : `${hull <= half ? 'beaten' : 'away'} in ${v.left}`) }
   },
+  most: (n) => `One turn costs at most ${n} hull: as far as the yellow mark.`, // Bulkheads, his or hers
   gone: { won: 'He breaks off, beaten', away: 'He gets away' },
   ran: (q) => (q.length === 1 ? `the ${q[0].name} breaks off: you win` : 'they break off: you win'),
-  kinds: {
+  rubble: given.rubble, kinds: {
     her: { name: 'She', text: 'Three bays a side. None at her ends.' },
     ...Object.fromEntries(Object.keys(given.foes).map((id) => [id, foe(id)])),
     ...Object.fromEntries(Object.keys(CARDS).filter((id) => given.cards[id]?.piece).map((id) => [id, { name: given.cards[id].name, text: given.cards[id].text, piece: given.cards[id].piece }])),

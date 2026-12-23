@@ -10,7 +10,7 @@ const S = {
   // somewhere: a small ship sets off, turns, shoots, is hit, breaks; rubble comes apart
   // a torpedo runs like nothing else: whose it is, how heavy, how near to her; and when one is stopped, that is the end of the same motor. k: 1 when it runs in
   torpedo: (x, k, p) => voice.runs(x, near(p), p.side !== 'you', SLOW.test(p.own), k === 1), stopped: (x, k, p) => voice.stops(x, p.side !== 'you', SLOW.test(p.own)), sweep: (x) => voice.far(x, 'sweeps'),
-  dart: (x) => voice.far(x, 'goes'), tick: (x) => voice.far(x, 'turns'), snap: (x) => voice.far(x), gun: (x) => voice.far(x, 'gun'), crack: (x) => voice.far(x, 'hit'), break: (x) => voice.far(x, 'breaks'), chain: (x) => voice.far(x, 'breaks'),
+  dart: (x) => voice.far(x, 'goes'), tick: (x) => voice.far(x, 'turns'), snap: (x) => voice.far(x), gun: (x) => voice.far(x, 'gun'), crack: (x) => voice.far(x, 'hit'), break: (x) => voice.far(x, 'breaks'), chain: (x) => voice.far(x, 'breaks'), dries: (x) => voice.far(x, 'dries'),
   // it touches her
   crush: (x, k) => voice.crush(x, k), ice: (x) => voice.ice(x), board: (x) => voice.board(x), home: (x) => voice.home(x),
   // the page. part: it sits on her hull now; mark: one of her hull is whole again
