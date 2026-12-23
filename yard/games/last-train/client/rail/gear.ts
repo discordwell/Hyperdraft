@@ -262,8 +262,8 @@ function bootsOf(id: string, at: Standing, share: number, feet: number, turned: 
 }
 
 /** A rider's horse at the gallop: whole, its own drawing left out, while it does nothing but run. */
-function rider(id: string, sheet: Texture, group: Container): Run {
-  const stand = horse(id, sheet, group);
+function rider(id: string, sheet: Texture, group: Container, bare: boolean): Run {
+  const stand = horse(id, sheet, group, { fires: true, rim: !bare });
   return (g, at, pose) => {
     group.visible = pose === "idle";
     if (group.visible) stand((g.stride / BOUND + saltOf(at.id)) % 1, g.rush);
@@ -389,7 +389,7 @@ export function makeGear(): Gear {
         rig = {
           art: art.art,
           drawn: drawn !== null,
-          run: drawn !== null ? runs(drawn.stride, drawn.sheet, group, saltOf(who)) : rides ? rider(id, horses!, group) : assemble(paint, group, art.art),
+          run: drawn !== null ? runs(drawn.stride, drawn.sheet, group, saltOf(who)) : rides ? rider(id, horses!, group, at.bare === true) : assemble(paint, group, art.art),
         };
         rigs.set(layer, rig);
       }

@@ -7,9 +7,10 @@
 // the page that says how hard, and the title.
 
 import type { CSSProperties, ReactNode } from "react";
-import type { DesignBox, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
+import { useEffect, useSyncExternalStore } from "react";
+import type { DesignBox, Rect, SoundAsk, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Observation } from "../../../packages/core/src/index.ts";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { DIFFICULTY_NAME } from "../../../packages/shell/src/session/past.ts";
@@ -21,7 +22,7 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { story } from "../bible/story.ts";
 import { isRider } from "../content/riders.ts";
-import { backdropOf } from "./scene.tsx";
+import { backdropOf, stageScene } from "./scene.tsx";
 import { TrainBar, bible } from "./chart.tsx";
 import { takenOn } from "./engine.tsx";
 import { pastOf } from "./covers.ts";
@@ -30,12 +31,14 @@ import { CutTitle, Say, press } from "./kit.tsx";
 import { landLay, lostUnder } from "./land.tsx";
 import { useStaged } from "./night.tsx";
 import { picturesOver, trainBuilt } from "./pages.tsx";
+import { sounds } from "./heard-now.ts";
+import { FIELD, ROLLS, fieldUp, hasDrawn } from "./last-field.ts";
 import { FreshTicket, RunTicket } from "./punched.tsx";
 import { AGAIN } from "./ran.ts";
 import { castName } from "./said.ts";
 import type { Shape } from "./shape.tsx";
 import { CONTROL, pageObs } from "./shape.tsx";
-import { Standing, aspectDrawn } from "./staged.tsx";
+import { Standing, aspectDrawn, moves } from "./staged.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -49,12 +52,10 @@ export const wonSaid = (o: Observation): string => `Won on ${DIFFICULTY_NAME[o.r
 const onHow = (o: Observation): string => `on ${DIFFICULTY_NAME[o.run.difficulty]}`;
 
 /** How many of his last runs stand in a line `w` wide after their name, each mark as wide as the shell draws it (ui/Past.tsx): none under a button. */
-const marksIn = (w: number, phone: boolean): number => (phone ? Math.min(5, Math.floor((w - 66) / PHONE.tap)) : Math.floor((w - 82) / 20));
+const marksIn = (w: number, phone: boolean): number => (phone ? Math.min(5, Math.floor((w - 66) / PHONE.tap)) : Math.floor((w - 90) / 20));
 
 /** Each way of coming to a place, and how long it takes, ms at Normal. Nothing waits for any of it: a press is taken from the first frame. */
 const COMES = {
-  train: "lt-end-train 900ms cubic-bezier(.15, .75, .3, 1)",
-  herd: "lt-end-herd 260ms cubic-bezier(.3, 0, .4, 1)",
   word: "lt-end-word 180ms cubic-bezier(.2, .8, .3, 1)",
   press: "lt-end-press 220ms cubic-bezier(.2, .8, .3, 1)",
   ticket: "lt-end-ticket 360ms cubic-bezier(.2, .8, .3, 1)",
@@ -64,8 +65,6 @@ const COMES = {
 type Comes = (what: keyof typeof COMES, after: number) => CSSProperties;
 
 const CSS = `
-@keyframes lt-end-train { from { translate: 105vw 0 } }
-@keyframes lt-end-herd { from { translate: 0 -34%; opacity: 0 } }
 @keyframes lt-end-word { from { scale: .8; opacity: 0 } }
 @keyframes lt-end-press { from { translate: 0 40%; opacity: 0 } }
 @keyframes lt-end-ticket { from { translate: 104% 0 } }
@@ -73,6 +72,8 @@ const CSS = `
 @keyframes lt-end-devil { from { translate: -40% 0; opacity: 0 } }
 [data-fresh] { fill: var(--game-ink-lemon); transition: fill 80ms ease-out }
 @media (hover: hover) { :hover > svg > [data-fresh] { fill: color-mix(in srgb, var(--game-ink-lemon) 55%, var(--game-ink-white)) } }
+/* The shell's line round a button pointed at goes round its box: it showed at the ticket's bitten corners. */
+@media (hover: hover) { [data-ended="lost"] [data-control="again"]:hover:not(:focus-visible) { outline: none } }
 [data-ended="lost"] [data-control="again"]:focus-visible { outline: 3px solid var(--focus); outline-offset: 6px }
 `;
 
@@ -100,6 +101,17 @@ function Ways(props: { readonly send: Props["send"]; readonly choose: Rect; read
   );
 }
 
+/** Under words that would stand on the drawing itself: the dark of the buttons, cut as slanted. */
+const PLATE = { background: "var(--game-ink-plum-deep)", color: "var(--game-ink-white)", clipPath: "polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%)" } as const;
+
+/** What is heard as her train rolls in and stops, and as they come down off it: ms after she sets off, at Normal. */
+const ROLLED: readonly (SoundAsk & { readonly after: number })[] = [
+  { sound: "train.brake", after: ROLLS.ms - 760, gain: 3 },
+  { sound: "train.couple", after: ROLLS.ms - 20, rate: 0.72, gain: -4 },
+  { sound: "cow.hooves", after: ROLLS.ms + ROLLS.down },
+  { sound: "cow.moo", after: ROLLS.ms + ROLLS.down + 5 * ROLLS.apart },
+];
+
 function Won(props: Props & { readonly o: Observation }) {
   const { o } = props;
   const { size } = props.box;
@@ -115,41 +127,54 @@ function Won(props: Props & { readonly o: Observation }) {
     </div>
   );
   const after = c.x + cars.length * (c.each + c.gap);
-  // A pale rim, for the trees that stand behind the line's end on a phone.
+  // A pale rim, for the clouds and the sky's darker blue behind the line on a desk.
   const rim = "0 0 .2em color-mix(in srgb, var(--game-ink-white) 75%, transparent)";
-  const words: CSSProperties = { color: "var(--game-ink-plum-deep)", textShadow: `${rim}, ${rim}`, fontSize: l.said.px, fontWeight: 600, lineHeight: 1.3 };
+  // The stage has the field, and her train rolls into it (rail/field.ts). Until it does the page's own painting lies over
+  // it, empty where she is about to come; and where no stage draws, or none has yet, everybody stands in it.
+  const up = useSyncExternalStore(fieldUp.subscribe, fieldUp.get, (): "no" => "no");
+  const comesIn = hasDrawn() && moves(props.model);
+  useEffect(() => {
+    if (up !== "rolls") return;
+    const k = speedFactor[props.model.shell.settings.speed];
+    for (const a of ROLLED) sounds({ ...a, after: a.after * k, real: true });
+  }, [up]);
+  const letters: CSSProperties = { fontSize: l.said.px, fontWeight: 600, lineHeight: 1.3 };
+  const ran = useStore().past.last.length > 0;
+  const words: CSSProperties = l.past === null ? { ...letters, width: l.said.w, color: "var(--game-ink-plum-deep)", textShadow: `${rim}, ${rim}` } : { ...letters, ...PLATE, boxSizing: "border-box", maxWidth: l.said.w, padding: `${4 * l.d}px ${14 * l.d}px ${3 * l.d}px` };
   return (
     <>
-      <div aria-hidden="true" style={at(l.field)}>
-        <Art artKey="panel/last_field" w={l.field.w} h={l.field.h} fit="fill" alt="" />
-      </div>
-      <div data-region="ending-picture" aria-hidden="true" style={{ position: "absolute", inset: 0, ...comes("train", 0) }}>
-        {whole("engine", l.engine)}
-        {cars.map((art, i) => {
-          const x = c.x + i * (c.each + c.gap);
-          return x > size.w + past.right ? null : <Standing key={i} art={art} h={c.each / aspectDrawn(art)} style={{ position: "absolute", left: x, top: rail + 2 * k - c.each / aspectDrawn(art), maxWidth: "none" }} />;
-        })}
-        {after < size.w + past.right && whole("car_caboose", { x: after, y: rail - 259 * k, w: c.caboose, h: (c.caboose * 415) / 776 })}
-      </div>
-      {l.herd.map((g, i) => {
-        const w = g.h * aspectDrawn(g.art);
-        return (
-          <div key={i} style={{ position: "absolute", left: g.x - w / 2, top: g.feet - g.h, ...comes("herd", 620 + i * 60) }}>
-            <Standing art={g.art} h={g.h} style={{ maxWidth: "none" }} />
+      <div data-region="ending-picture" aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
+        {up === "no" && (
+          <div style={at(l.field)}>
+            <Art artKey={FIELD} w={l.field.w} h={l.field.h} fit="fill" alt="" />
           </div>
-        );
-      })}
-      <CutTitle as="h1" px={l.title.px} style={{ position: "absolute", left: l.title.x, top: l.title.y, whiteSpace: "nowrap", ...comes("word", 760) }}>
-        {WON}
-      </CutTitle>
-      <div style={{ position: "absolute", left: l.said.x, top: l.said.y, width: l.said.w, ...words, ...comes("word", 860) }}>
+        )}
+        {up === "no" && !comesIn && (
+          <>
+            {whole("engine", l.engine)}
+            {cars.map((art, i) => {
+              const x = c.x + i * (c.each + c.gap);
+              return x > size.w + past.right ? null : <Standing key={i} art={art} h={c.each / aspectDrawn(art)} style={{ position: "absolute", left: x, top: rail + 2 * k - c.each / aspectDrawn(art), maxWidth: "none" }} />;
+            })}
+            {after < size.w + past.right && whole("car_caboose", { x: after, y: rail - 259 * k, w: c.caboose, h: (c.caboose * 415) / 776 })}
+            {l.herd.map((g, i) => (
+              <Standing key={`herd:${i}`} art={g.art} h={g.h} style={{ position: "absolute", left: g.x - (g.h * aspectDrawn(g.art)) / 2, top: g.feet - g.h, maxWidth: "none" }} />
+            ))}
+          </>
+        )}
+      </div>
+      <div style={{ position: "absolute", left: l.said.x, top: l.said.y, ...words, ...comes("word", 860) }}>
         <p style={{ margin: 0 }}>{wonSaid(o)}</p>
         <EndLine />
         {l.past === null && <LastRuns named />}
       </div>
-      {l.past !== null && (
-        <div style={{ position: "absolute", left: l.past.x, top: l.past.y, ...words, ...comes("word", 860) }}>
-          <LastRuns named />
+      <CutTitle as="h1" px={l.title.px} style={{ position: "absolute", left: l.title.x, top: l.title.y, whiteSpace: "nowrap", ...comes("word", 760) }}>
+        {WON}
+      </CutTitle>
+      {l.past !== null && ran && (
+        <div style={{ position: "absolute", left: l.past.x, top: l.past.y, height: l.past.h, display: "flex", padding: "0 4px 0 14px", ...letters, color: PLATE.color, ...comes("word", 860) }}>
+          <span aria-hidden="true" style={{ ...PLATE, position: "absolute", inset: "9px 0 7px" }} />
+          <LastRuns named most={marksIn(l.past.w - 18, true)} style={{ position: "relative" }} />
         </div>
       )}
       <Ways send={props.send} choose={l.choose} back={l.back} px={{ choose: l.px.back, back: l.px.back }} won style={comes("press", 420)} />
@@ -168,15 +193,22 @@ function Won(props: Props & { readonly o: Observation }) {
   );
 }
 
-/** Over her engine's cab, or, where the bar is too near it, behind it: where her answer stands. */
-function answerAt(m: Props["model"], box: DesignBox, px: number): { readonly side: "below" | "left"; readonly x: number; readonly y: number; readonly h: number } {
+/**
+ * Where her answer stands: over her engine's cab, or, where the bar is too near that, in the sky under the bar, its corner
+ * at the back of the cab, or at the front where somebody rides the coal. Regression (a look at a lost run's page,
+ * 2026-12-23): it stood behind the cab, over whoever rode the first carriage.
+ */
+export function answerAt(m: Props["model"], box: DesignBox, px: number): { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly along: number; readonly toward: "left" | "right" } {
   const { l, up } = landLay(m, box, lostUnder(box));
-  const k = px / 26;
-  const h = box.form === "phone" ? 30 : 57 * k;
+  const [w, h, tail, wide] = box.form === "phone" ? [105, 30, 13, 14] : [(px * 198) / 26, (px * 57) / 26, 24, 26];
   const E = l.engine.box;
-  const roof = E.y - up + 0.13 * E.h;
-  const over = roof - (box.form === "phone" ? 13 : 24) - h;
-  return over >= l.bar.h + 6 ? { side: "below", x: l.hero.feet.x, y: over, h } : { side: "left", x: E.x + 0.71 * E.w, y: l.hero.feet.y - up - l.hero.height * 0.75 - h / 2, h };
+  const over = E.y - up + 0.13 * E.h - tail - h;
+  if (over >= l.bar.h + 6) return { x: l.hero.feet.x, y: over, w, h, along: 18, toward: "left" };
+  const y = l.bar.h + (box.form === "phone" ? 4 : 7);
+  const behind = { x: E.x + 0.745 * E.w - 8, y, w, h, along: 8, toward: "left" as const };
+  const riders = (stageScene(m, box, "ending")?.figures ?? []).filter((f) => f.id.startsWith("rider:")).map((f) => ({ x: f.feet.x - (f.height * aspectDrawn(f.art)) / 2, y: f.feet.y - f.height, w: f.height * aspectDrawn(f.art), h: f.height }));
+  const meets = (r: Rect): boolean => riders.some((q) => q.x < r.x + r.w && r.x < q.x + q.w && q.y < r.y + r.h && r.y < q.y + q.h);
+  return meets(behind) ? { x: E.x + 0.53 * E.w - w + 8 + wide, y, w, h, along: w - 8 - wide, toward: "right" } : behind;
 }
 
 function Lost(props: Props & { readonly o: Observation }) {
@@ -207,7 +239,7 @@ function Lost(props: Props & { readonly o: Observation }) {
           <Art artKey={backdropOf(o.run.act)} w={box.size.w} h={box.size.h} fit="cover" />
         </div>
       )}
-      <RunTicket l={l} went={went} phone={phone} says={`Act ${o.run.act}, stop ${stop}`} comes={(part) => (part === "ticket" ? comes("ticket", 60) : comes("rest", 380))} />
+      <RunTicket l={l} went={went} says={`Act ${o.run.act}, stop ${stop}`} comes={(part) => (part === "ticket" ? comes("ticket", 60) : comes("rest", 380))} />
       <span aria-hidden="true" style={{ position: "absolute", left: D.x - D.h * 0.2, top: D.feet - D.h * 0.018, width: D.h * 0.4, height: D.h * 0.036, borderRadius: "50%", background: "var(--game-ink-plum-deep)", opacity: 0.45, ...comes("devil", 340) }} />
       <div data-region="ending-picture" role="img" aria-label={castName("villain")} style={{ position: "absolute", left: D.x - (D.h * aspectDrawn("villain")) / 2, top: D.feet - D.h, ...comes("devil", 340) }}>
         <Standing art="villain" h={D.h} style={{ maxWidth: "none" }} />
@@ -215,11 +247,11 @@ function Lost(props: Props & { readonly o: Observation }) {
       <Say mouth={{ side: l.says.mouth, at: l.says.along }} style={{ position: "absolute", left: l.says.x, top: l.says.y, fontSize: l.says.px, whiteSpace: "nowrap", ...comes("word", 560) }}>
         {said("villain", "loss/line")}
       </Say>
-      <Say mouth={hers.side === "below" ? { side: "below", at: 18 } : { side: "left", at: hers.h / 2 }} style={{ position: "absolute", left: hers.x + (hers.side === "left" ? 13 : 0), top: hers.y, fontSize: l.says.px, whiteSpace: "nowrap", ...comes("word", 820) }}>
+      <Say mouth={{ side: "below", at: hers.along, toward: hers.toward }} style={{ position: "absolute", left: hers.x, top: hers.y, fontSize: l.says.px, whiteSpace: "nowrap", ...comes("word", 820) }}>
         {said("player", "loss/answer")}
       </Say>
-      <div style={{ position: "absolute", left: l.beat.x, top: l.beat.y, width: l.beat.w, height: l.beat.foe, display: "flex", justifyContent: l.beat.x > l.devil.x ? "flex-end" : "flex-start", lineHeight: 1.05, ...over, ...comes("word", 460) }}>
-        <BeatBy size={l.beat.foe} style={{ fontSize: l.beat.px, minHeight: 0 }} />
+      <div style={{ position: "absolute", left: l.beat.x, top: l.beat.y, width: l.beat.w, height: l.beat.foe, lineHeight: 1.05, whiteSpace: "nowrap", ...over, ...comes("word", 460) }}>
+        <BeatBy size={l.beat.foe} style={{ fontSize: l.beat.px, minHeight: 0, alignItems: l.beat.on ? "center" : "flex-start" }} />
       </div>
       <div data-region="ending-ran" style={{ position: "absolute", left: l.ran.x, top: l.ran.y, width: l.ran.w, fontSize: l.ran.px, fontWeight: 600, lineHeight: 1.25, ...over, ...comes("word", 460) }}>
         <EndLine />
