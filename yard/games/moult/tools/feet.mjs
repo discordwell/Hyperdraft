@@ -12,6 +12,8 @@ const FORMS = [
   ["phone", { width: 844, height: 390 }, [...[160, 164, 172, 200].map(tall), { w: 168, h: 235 }]],
 ];
 const browser = await launch();
+/** The least air between a card's name and its right edge, px. */
+const SIDE = 8;
 let bad = 0;
 for (const [form, viewport, sizes] of FORMS) {
   const p = await browser.newPage({ viewport });
@@ -24,7 +26,7 @@ for (const [form, viewport, sizes] of FORMS) {
     const here = all.filter((x) => x.at === at), touch = here.filter((x) => x.cut || (x.air !== null && x.air < 0.5)), px = {};
     for (const x of here) px[x.px] = (px[x.px] ?? 0) + 1;
     bad += touch.length;
-    console.log(`${form} ${at}: ${here.length} faces, ${touch.length} touch${touch.length === 0 ? "" : ` (${touch.slice(0, 8).map((x) => `${x.card} ${x.air}${x.cut ? " cut" : ""}`).join(", ")}${touch.length > 8 ? " ..." : ""})`}; words at ${Object.entries(px).map(([k, n]) => `${k}px ${n}`).join(", ")}; picture whole on ${here.filter((x) => x.art === "0").length}`);
+    console.log(`${form} ${at}: ${here.length} faces, ${touch.length} touch${touch.length === 0 ? "" : ` (${touch.slice(0, 8).map((x) => `${x.card} ${x.air}${x.cut ? " cut" : ""}`).join(", ")}${touch.length > 8 ? " ..." : ""})`}; words at ${Object.entries(px).map(([k, n]) => `${k}px ${n}`).join(", ")}; picture whole on ${here.filter((x) => x.art === "0").length}; names under ${SIDE}px from the edge: ${here.filter((x) => x.side < SIDE).map((x) => `${x.card} ${x.side}`).join(", ") || "none"}`);
   }
   await p.close();
 }

@@ -400,7 +400,8 @@ const DECK = `
 .m-end-deck { z-index: 2; position: absolute; right: 0; top: 0; bottom: 0; width: calc(660 * var(--u)); background: ${INK.chalk}; padding: calc(40 * var(--u)) calc(25 * var(--u)) 0; box-sizing: border-box; }
 .m-end-deck header { display: flex; align-items: center; gap: calc(24 * var(--u)); height: calc(72 * var(--u)); padding-right: calc(120 * var(--u)); }
 .m-end-deck h2 { font-size: calc(38 * var(--u)); white-space: nowrap; }
-.m-end-deck .m-kept { flex-wrap: wrap; overflow: hidden; max-height: 100%; }
+.m-end-deck .m-kept { flex-wrap: wrap; row-gap: 6px; }
+.m-end-deck > .m-kept { padding-bottom: 6px; }
 .m-end-deck .m-kept .m-thing { width: 40px; height: 40px; }
 `;
 

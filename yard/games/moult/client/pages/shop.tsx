@@ -12,7 +12,6 @@ import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import { cardFace } from "../pack.tsx";
-import { PEOPLE } from "../../content/people.ts";
 import { faceOf } from "../table.tsx";
 import { Deal } from "./face.tsx";
 import { pilesOf } from "./deck.tsx";
@@ -40,9 +39,6 @@ export function staysWhy(card: CardId, deck: readonly { readonly card: CardId }[
   return type(card) === "attack" && deck.filter((c) => type(c.card) === "attack").length === 1 ? "It's your last attack." : null;
 }
 
-/** Who keeps the stall, in every act. */
-const DEALER = PEOPLE.pask;
-
 export function Shop(props: Props) {
   const [taking, setTaking] = useState(false);
   const shut = useCallback(() => setTaking(false), []);
@@ -64,7 +60,7 @@ export function Shop(props: Props) {
       <div inert={open} style={{ display: "contents" }}>
         <Page {...props} region="fence" className="m-shop">
           <Beside box={box} act={o.run.act} picture={inAct("shop", props.model)} figures={person("pask")} from={1166} fromPhone={null} />
-          <Heading>{DEALER.name}</Heading>
+          <Heading>Shop</Heading>
           <div className="m-wares">
           <Deal
               zone="shop"

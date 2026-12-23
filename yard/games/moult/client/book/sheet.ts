@@ -99,7 +99,7 @@ button[data-control="moult"] { text-transform: none; }
 .card.card.card::before, .card.card.card > div::before { display: none; }
 .card.card::after { border-image: ${leaf}; box-shadow: none; }
 .card.card[data-selected="true"]::after { border-image: ${frame([[ink, 1.8], [lit, 1.4], [gold, 4], [ink, 1.6]], 5)}; }
-.card.card.card .card-bar, .card.card.card[data-card-kind] .card-bar { min-height: 42px; padding: 2px 0 3px 1px !important; gap: 7px !important; color: ${ink}; }
+.card.card.card .card-bar, .card.card.card[data-card-kind] .card-bar { min-height: 42px; padding: 2px 5px 3px 1px !important; gap: 7px !important; color: ${ink}; }
 .card.card.card .card-bar:not(:has(.card-cost)) { padding-left: 7px !important; }
 ${NAMES_CSS}
 .card .card-bar .display, .card .card-bar[style*="wrap"] > .display:not(.card-cost) { font-weight: 700; color: ${ink}; }

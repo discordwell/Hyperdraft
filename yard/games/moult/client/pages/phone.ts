@@ -93,6 +93,8 @@ ${P} .m-end nav .m-way, ${P} .m-end nav .m-way.m-main { min-height: 44px; font-s
 ${P} .m-end-deck { width: 412px; padding: 10px 8px 0; }
 ${P} .m-end-deck header { height: 44px; gap: 10px; padding-right: 90px; }
 ${P} .m-end-deck h2 { font-size: 20px; }
+/* Clear of the way to the Rules, which stands in the corner. */
+${P} .m-end-deck > .m-kept { max-width: 310px; }
 
 [data-region="drawer-deck"][data-sheet], [data-region="drawer-relics"][data-sheet], [data-region="drawer-draw"][data-sheet], [data-region="drawer-discard"][data-sheet] { padding: 8px 14px 0 !important; }
 [data-region^="drawer-"]:has(.m-map${P}) { padding: 0 !important; }

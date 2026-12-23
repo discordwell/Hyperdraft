@@ -29,6 +29,9 @@ import { Scene, tells } from "./scene.tsx";
 /** The engine's panels as the scene page draws them. */
 export const panelsOf = (panels: readonly EndingPanel[]): readonly Shown[] => panels.map((p) => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) })).filter(tells);
 
+/** How high a row of relics is, px. */
+const RELIC = 46;
+
 export function Ending(props: Props) {
   const store = useStore();
   useSnap();
@@ -45,6 +48,9 @@ export function Ending(props: Props) {
   const difficulty = store.currentSession()?.runKept()?.difficulty ?? store.lastDifficulty;
   const deck = (o?.run.deck ?? []) as unknown as Parameters<typeof Cards>[0]["cards"];
   const relics = o?.run.relics ?? [];
+  // A few stand beside the count of her cards; more have rows of their own under it, and the cards the rest.
+  const beside = relics.length <= (phone ? 4 : 6), shelf = beside ? 0 : Math.ceil(relics.length / (phone ? 7 : 13)) * RELIC;
+  const kept = <div className="m-kept">{relics.map((r) => <Kept key={r.relic} id={r.relic} name={r.name} says={r.text} />)}</div>;
   const foes = last?.foes ?? [], ground = placed(groundOf({ enemies: foes.map((enemy) => ({ enemy })) } as never), atKings(foes.map((f) => `enemy/${f}`)));
   return (
     <div className="m-page m-end" data-region="ending" data-form={props.box.form} style={sized(props.box)}>
@@ -63,9 +69,10 @@ export function Ending(props: Props) {
       <section className="m-end-deck">
         <header>
           <h2>{deck.length} cards</h2>
-          <div className="m-kept">{relics.map((r) => <Kept key={r.relic} id={r.relic} name={r.name} says={r.text} />)}</div>
+          {beside && kept}
         </header>
-        <Cards cards={deck} box={props.box} zone="ending" least={phone ? 0.5 : 0.62 * u} room={phone ? { w: 396, h: props.box.size.h - 62 } : { w: 610 * u, h: props.box.size.h - 150 * u }} />
+        {!beside && kept}
+        <Cards cards={deck} box={props.box} zone="ending" least={phone ? 0.5 : 0.62 * u} room={phone ? { w: 396, h: props.box.size.h - 62 - shelf } : { w: 610 * u, h: props.box.size.h - 150 * u - shelf }} />
       </section>
     </div>
   );
