@@ -1,0 +1,87 @@
+// What the light says. The state of a fight as the few numbers its scene is lit by, and how far and how bright each
+// makes Pip's lantern. Pure: the scene (night.ts, theatre.tsx) reads these and decides nothing of its own.
+
+import type { Observation, View } from "../../../../packages/core/src/index.ts";
+import type { Lantern } from "../../mechanics/wick.ts";
+import { game } from "../../content/index.ts";
+
+/** One energy left: the wick catches. */
+export const CATCHES = 1;
+
+export type Mood = {
+  /** Whose night it is: the act, 1 to 3. */
+  readonly act: number;
+  /** 0 an ordinary fight, 1 a hard one, 2 the act's keeper. */
+  readonly tier: number;
+  readonly flame: number;
+  /** Energy left, or -1 while no turn is under way. */
+  readonly energy: number;
+  /** Fights in a row the lantern has stayed lit. */
+  readonly lit: number;
+  /** Beacons already burning, far off: the acts behind you. */
+  readonly beacons: number;
+  /** Things set to come next turn. */
+  readonly waiting: number;
+};
+
+const TIERS: Readonly<Record<string, number>> = { normal: 0, elite: 1, boss: 2 };
+
+export function moodOf(o: Observation & { readonly lantern: Lantern }, v: View["encounter"]): Mood | null {
+  if (o.screen.view !== "encounter") return null;
+  const enc = o.screen;
+  const fight = game.content.cases[enc.case.id];
+  const act = fight?.act ?? o.run.act;
+  return {
+    act, tier: TIERS[fight?.tier ?? "normal"] ?? 0,
+    flame: (v?.statuses ?? enc.statuses)["grit"] ?? 0,
+    energy: v === null || v.turn === 0 ? -1 : v.energy,
+    lit: o.lantern.lit, beacons: act - 1, waiting: enc.nextTurn.length,
+  };
+}
+
+/** How far the lantern throws, in stage units (the stage is five high): an ember's circle at none, the whole bay at 24. */
+export const reachOf = (flame: number, caught = 0): number => 0.95 + 1.14 * Math.sqrt(Math.max(0, flame)) + 0.7 * caught;
+
+/** How bright it burns: a third at none, and never past what a page can be read over. */
+export const burnOf = (flame: number, caught = 0): number => 0.34 + 2.05 * (1 - Math.exp(-Math.max(0, flame) / 13)) + 0.42 * caught;
+
+/** How much of the moon the eclipse has taken: none before Act 3, a bite in its fights, all of it before its keeper. */
+export const eclipseOf = (act: number, tier: number): number => (act < 3 ? 0 : tier === 2 ? 1 : tier === 1 ? 0.8 : 0.68);
+
+/** The beacon's own moment, in ms from the fall of its keeper: the wick, the beam coming round, the fog going. */
+export const BEACON = { wick: 350, beam: 800, sweep: 2600, fog: 1200, all: 3400 } as const;
+/** What the lantern does as a fight ends: it settles for the crossing, or gutters and goes out. */
+export const AFTER_MS = 850;
+/** A lost fight's end: every light goes out, last the moon, and the foes' eyes are left. */
+export const LOST_MS = 1700;
+
+const ramp = (t: number, from: number, over: number): number => {
+  const u = Math.min(1, Math.max(0, (t - from) / over));
+  return u * u * (3 - 2 * u);
+};
+
+/** What a beacon shows `t` ms after its keeper fell: its lamp, how many of its windows, how far its beam has grown, the fog left, and where the beam points (0 toward you). */
+export function beaconAt(t: number): { readonly lamp: number; readonly beam: number; readonly fog: number; readonly turn: number; readonly windows: number } {
+  // It stutters twice before it takes.
+  const tries = t < BEACON.wick || t >= BEACON.beam ? 0 : 0.7 * Math.max(0, Math.sin(((t - BEACON.wick) / (BEACON.beam - BEACON.wick)) * Math.PI * 4));
+  return {
+    lamp: Math.max(tries, ramp(t, BEACON.beam, 130)),
+    windows: Math.min(1, Math.max(0, (t - BEACON.beam) / 700)),
+    beam: ramp(t, BEACON.beam, 420),
+    fog: 1 - ramp(t, BEACON.fog, 1500),
+    turn: -1.9 + 3.5 * ramp(t, BEACON.beam + 100, BEACON.sweep - BEACON.beam + 300),
+  };
+}
+
+/** 0 to 1: how far light `i` of `lights` is on its way to a beacon that takes them, `t` ms after its keeper fell. The lamp takes as the last comes in. */
+export const givenAt = (t: number, i: number, lights: number): number => ramp(t, (i / Math.max(1, lights)) * 260, BEACON.beam - 260);
+
+/** What a cue tells the stage beyond the shell's own beats, as the name of a pose. */
+export const say = {
+  /** A Habit goes off, by its card (or a relic, by no card): `hits` blows of it follow. */
+  again: (card: string | null, hits: number) => `again:${card ?? ""}:${hits}`,
+  /** What was set to come last turn comes: `hits` blows of it. */
+  later: (hits: number) => `later::${hits}`,
+  /** The fight is won with the wick alight, or without; it is lost; its beacon is lit, by itself or by the lantern's lights. */
+  kept: "lantern:kept", spent: "lantern:out", lost: "sky:dark", beacon: "sky:beacon", given: "sky:beacon:given",
+} as const;

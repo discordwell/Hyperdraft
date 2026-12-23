@@ -209,9 +209,14 @@ export function playFightBy(game: Game, start: GameState, cap: number, next: (s:
     const r = step(game, s, action, { events: true });
     if (!r.ok) throw new Error(`fight-ends: ${action.t} was refused`);
     s = r.state;
+    // A new turn's counts are read on the state after the whole step, so every move of the step, those after its
+    // `turnStarted` too (a train's pass, a bleed, a hook at the turn's start), happened before that reading: they are the
+    // turn the step began in (ask last-train A1-pass-read-as-heal: the pass's hits sat in both the new turn's opening
+    // count and its moves, and a turn whose hits all met Block read as health that came back).
+    const mover = cur;
     for (const e of flat(r.events) as GameEvent[]) {
       if (e.e === "hp" && e.delta !== 0) {
-        cur.moved.add(e.unit.unit === "player" ? "you" : foeLabel(game, before, e.unit.uid));
+        mover.moved.add(e.unit.unit === "player" ? "you" : foeLabel(game, before, e.unit.uid));
         if (e.unit.unit === "enemy" && e.delta < 0) foeLost -= e.delta;
       } else if (e.e === "turnStarted" && e.turn > cur.turn) {
         log.push(cur);

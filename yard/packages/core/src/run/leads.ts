@@ -1,20 +1,27 @@
 // Leads (rules 112-122, 147-149). Unit: run layer (U5).
 
-import type { CaseId, FlagId, LeadId } from "../ids.ts";
-import type { ActDef, CaseDef, CaseTier, ColdOutcome, Content, LeadDef } from "../content.ts";
+import type { CaseId, FlagId, JobId, LeadId } from "../ids.ts";
+import type { ActDef, CaseDef, CaseTier, ColdOutcome, Content, Gold, GoldRange, LeadDef, PayWay, StopPay } from "../content.ts";
+import { dealRule, goldRange } from "../content.ts";
 import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
 import type { Game, Sim } from "../rules.ts";
-import type { OpenLead, RunState } from "../state.ts";
+import type { DealtJob, OpenLead, RunState } from "../state.ts";
+import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow, rollFrom } from "../rng.ts";
 import { caseDef, leadDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
+import { favorDef } from "../engine/favors.ts";
 import { caseEffects, caseSlots, caseSteps, enemiesOfCase, opsIn } from "../query.ts";
 import type { OfferSlot } from "./economy.ts";
-import { offerSlots } from "./economy.ts";
+import { economyValue, goldMid, goldText, offerSlots, paidGold, wayGold } from "./economy.ts";
 import { leadDays, leadLifespan } from "./difficulty.ts";
 import { hasFlag, setFlag } from "./flags.ts";
+import { OPENINGS, dealtAct, midpointsOf } from "./deal.ts";
+import { dealJob, hasOwnKind, jobDef, takeJob, waysOf } from "./jobs.ts";
+import { gainGold } from "./rewards.ts";
+import { grantText } from "../ops/reward.ts";
 import { moneyWord, relicWord, wordsOf } from "../text/words.ts";
 import { article } from "../text/grammar.ts";
 
@@ -22,6 +29,10 @@ import { article } from "../text/grammar.ts";
 export const MIDPOINT_DAY = 4;
 /** Rule 118: a soured lead is open for 2 days. */
 const SOURED_DAYS = 2;
+/** Rule 114: the act's first board day, which brings its opening leads: day 1 where the act opens on its board (rule 107), else day 2. */
+export function openingDay(game: Game, run: RunState): 1 | 2 {
+  return actDef(game, run).opensOn === undefined ? 2 : 1;
+}
 /** Rule 121: 2 elite leads an act on Regular (Hard's 3 is economy.hard.elites). */
 const REGULAR_ELITES = 2;
 /** Rule 121: the first elite arrives by day 5 (day 4's lead is the midpoint). */
@@ -46,8 +57,9 @@ function joinDays(game: Game): number[] {
 
 /**
  * Rule 113: the symbol named by the most steps (a Defeat step counts as boot,
- * the optional step as nothing); ties go to the symbol named earliest along
- * the case, then rule 1's order. A step counts a symbol once, even when its
+ * the optional step as nothing); ties go to a symbol a step asks for over
+ * the boot of a Defeat step, then to the symbol named earliest along the
+ * case, then rule 1's order. A step counts a symbol once, even when its
  * Defeat way and its symbol way both name boot. Boot for a case that names none (`caseHint` says so).
  */
 export function hintSymbol(def: CaseDef): Sym {
@@ -61,11 +73,12 @@ export function hintSymbol(def: CaseDef): Sym {
 export function caseHint(def: CaseDef): Sym | null {
   const count: Record<Sym, number> = { boot: 0, lens: 0, lips: 0, key: 0, book: 0 };
   const first: Record<Sym, number> = { boot: -1, lens: -1, lips: -1, key: -1, book: -1 };
+  const asked = new Set<Sym>();
   caseSteps(def).forEach((step, i) => {
     const named = new Set<Sym>();
     for (const goal of step.goals) {
-      if (goal.goal === "defeat") named.add("boot");
-      if (goal.goal === "symbols") for (const s of goal.accepts) named.add(s);
+      if (goal.goal === "defeat" || goal.goal === "deed") named.add("boot");
+      if (goal.goal === "symbols") for (const s of goal.accepts) asked.add(s), named.add(s);
     }
     for (const s of named) {
       count[s] += 1;
@@ -75,7 +88,8 @@ export function caseHint(def: CaseDef): Sym | null {
   let best: Sym = SYMBOLS[0];
   for (const s of SYMBOLS) {
     if (count[s] === 0) continue;
-    const better = count[best] === 0 || count[s] > count[best] || (count[s] === count[best] && first[s] < first[best]);
+    const tie = asked.has(s) === asked.has(best) ? first[s] < first[best] : asked.has(s);
+    const better = count[best] === 0 || count[s] > count[best] || (count[s] === count[best] && tie);
     if (better) best = s;
   }
   return count[best] === 0 ? null : best;
@@ -94,13 +108,14 @@ function hintsOf(cases: readonly CaseDef[]): Sym[] {
 // ---------------------------------------------------------------------------
 // The act's leads
 
-export function actDef(game: Game, run: RunState): ActDef {
+/** The run's act as the run was dealt it (deal.ts). */
+export function actDef(game: Game, run: Pick<RunState, "act" | "deal">): ActDef {
   const act = game.content.acts.find((a) => a.act === run.act);
   if (act === undefined) throw new Error(`no act ${run.act}`);
-  return act;
+  return dealtAct(act, run);
 }
 
-/** The elite leads this act offers, in order (rules 121, 132). */
+/** The elite leads this act offers, in order (rules 121, 132), as the run was dealt them. */
 export function actElites(game: Game, run: RunState): readonly LeadId[] {
   const wanted = run.difficulty === "hard" ? game.content.economy.hard.elites : REGULAR_ELITES;
   return actDef(game, run).elites.slice(0, wanted);
@@ -136,21 +151,47 @@ export function lastFreeDay(game: Game, run: RunState): number {
 }
 
 /**
- * Rule 132: the day by which Hard's first elite must be followed: `hard.firstEliteBy`, and never later than the day
- * before the midpoint must be (rule 120, lastFreeDay), since a day takes one lead. With both due on one day the elite
- * was forced and the midpoint dropped unfought (T5 r1, ask T5-must-follow).
+ * Rule 132: the day by which Hard's first elite must be followed: `hard.firstEliteBy`, as many days earlier as the act's
+ * late case takes from it, and never later than the day before the midpoint must be (rule 120, lastFreeDay), since a day
+ * takes one lead. With both due on one day the elite was forced and the midpoint dropped unfought (T5 r1, ask
+ * T5-must-follow).
  */
 export function firstEliteBy(game: Game, run: RunState): number {
-  return Math.min(game.content.economy.hard.firstEliteBy, lastFreeDay(game, run) - 1);
+  const last = lastFreeDay(game, run);
+  return Math.min(game.content.economy.hard.firstEliteBy - (game.content.economy.daysPerAct - 1 - last), last - 1);
+}
+
+/** A lead of the act's that has to be followed (rules 120, 132), from the day it is on the board to the day it is due. */
+export type OwedLead = { readonly lead: LeadId; readonly from: number; readonly by: number };
+
+/** The leads still to be followed whatever else is, the soonest due first: Hard's first elite and the midpoint, on the board or still to arrive. */
+export function owedLeads(game: Game, run: RunState): readonly OwedLead[] {
+  const out: OwedLead[] = [];
+  const owe = (lead: LeadId, arrives: number, by: number): void => {
+    if (!canCome(game, run, lead)) return;
+    if (run.leads.some((l) => l.lead === lead)) out.push({ lead, from: run.day, by });
+    else if (!run.offered.includes(lead) && arrives > run.day) out.push({ lead, from: arrives, by });
+  };
+  const elite = run.difficulty === "hard" ? actElites(game, run)[0] : undefined;
+  if (elite !== undefined) owe(elite, eliteDays(game, run)[0]!, firstEliteBy(game, run));
+  owe(actDef(game, run).midpoint, MIDPOINT_DAY, lastFreeDay(game, run));
+  return out;
+}
+
+/** The last day from `from` to `to` that no owed lead takes, so any other lead can be followed on it; null when they take them all. */
+function lastOpenTo(game: Game, run: RunState, from: number, to: number): number | null {
+  const taken = owedLeads(game, run).map((o) => Math.max(o.by, run.day));
+  for (let day = Math.min(to, lastFreeDay(game, run)); day >= from; day--) if (!taken.includes(day)) return day;
+  return null;
 }
 
 export function isMidpoint(game: Game, run: RunState, lead: LeadId): boolean {
   return actDef(game, run).midpoint === lead;
 }
 
-/** Rule 132: on Hard the act's first elite never goes cold and must be followed by day 10 (day 9 in an act with a late case). */
+/** Rule 132: on Hard the act's first elite never goes cold and must be followed by firstEliteBy. */
 export function isForcedElite(game: Game, run: RunState, lead: LeadId): boolean {
-  return run.difficulty === "hard" && actDef(game, run).elites[0] === lead;
+  return run.difficulty === "hard" && actElites(game, run)[0] === lead;
 }
 
 /** Rules 120 and 132: leads that never go cold. */
@@ -164,16 +205,16 @@ export const TIP_GOLD = 15;
 /**
  * The hot tip's rule (story v2 BUILD R7; story v3 10.3): the act's next elite lead that has not arrived (the soonest by
  * its rolled day, rule 121), other than Hard's first (rule 132), whose case can still be played; null when none is left,
- * or when tomorrow is past the act's last free day (the boss's day, or the late case's) and no lead can be followed then
- * (rules 107, 108), so the tip pays its gold instead.
+ * or when it could not be followed tomorrow, its one day (the boss's or the late case's, rules 107 and 108, or one an
+ * owed lead takes), so the tip pays its gold instead.
  */
 export function tipLead(game: Game, run: RunState): LeadId | null {
-  if (run.day + 1 > lastFreeDay(game, run)) return null;
+  if (lastOpenTo(game, run, run.day + 1, run.day + 1) === null) return null;
   const days = eliteDays(game, run);
   const left = actElites(game, run)
     .map((lead, i) => ({ lead, day: days[i]! }))
     .filter(({ lead }) => !run.offered.includes(lead) && run.tip !== lead && !isForcedElite(game, run, lead))
-    .filter(({ lead }) => routeCases(leadDef(game.content, lead)).some((c) => caseIsPlayable(game, run, c)));
+    .filter(({ lead }) => canCome(game, run, lead));
   left.sort((a, b) => a.day - b.day);
   return left[0]?.lead ?? null;
 }
@@ -201,6 +242,16 @@ export function caseIsPlayable(game: Game, run: RunState, c: CaseId): boolean {
   if (caseDef(game.content, c).street) return true;
   if (run.closed.includes(c)) return false;
   return !consequenceLeads(game.content.leads).some((l) => l.cold.cold === "consequence" && hasFlag(run, l.cold.flag) && routeCases(l).includes(c));
+}
+
+/**
+ * Whether a lead is any use on the board: one of its cases can still be played. A case can close with no lead of its own
+ * followed (a caller's fight, which takes no day), so every place that deals a lead asks this first, the fixed places too
+ * (an elite's rolled day, the midpoint, an opening, a follow-up, the hot tip). Regression (2026-12-22): The Other Mr.
+ * Sloane, beaten on day 3 from the office, was dealt again on day 10 as the act's elite, with no way to follow him.
+ */
+function canCome(game: Game, run: RunState, lead: LeadId): boolean {
+  return routeCases(leadDef(game.content, lead)).some((c) => caseIsPlayable(game, run, c));
 }
 
 /** The leads whose going cold has a consequence, in content order, read once a content (the hot tip asks at every search leaf). */
@@ -267,10 +318,12 @@ export function flagReaders(game: Game, run: RunState, flag: FlagId, day: number
   const content = game.content;
   const lastDay = content.economy.daysPerAct;
   const late = actDef(game, run).lateCase;
+  // A midpoint or an opening the run was not dealt never comes, in this act or a later one.
+  const never = new Set(content.acts.flatMap((a) => { const of = dealtAct(a, run); return [...midpointsOf(a), ...(a.opensOn ?? [])].filter((l) => l !== of.midpoint && of.opensOn?.includes(l) !== true); }).flatMap((l) => routeCases(leadDef(content, l))));
   // This act's cases a lead can still reach (a board day), or its late case on its own day or before.
   const ahead = (c: CaseDef): boolean => (day <= lastFreeDay(game, run) || (c.id === late && day < lastDay)) && caseIsPlayable(game, run, c.id);
-  const out: CaseDef[] = Object.values(content.cases).filter((c) => c.tier !== "boss" && (c.act > run.act || (c.act === run.act && ahead(c))) && caseReads(game, c).has(flag));
-  for (const act of content.acts) {
+  const out: CaseDef[] = Object.values(content.cases).filter((c) => c.tier !== "boss" && !never.has(c.id) && (c.act > run.act || (c.act === run.act && ahead(c))) && caseReads(game, c).has(flag));
+  for (const act of content.acts.map((a) => dealtAct(a, run))) {
     const bossAhead = act.act > run.act || (act.act === run.act && day <= lastDay);
     if (!bossAhead) continue;
     const bossCases = [...act.boss.variants.map((v) => v.case), act.boss.fallback];
@@ -307,7 +360,7 @@ function lastDayOf(game: Game, run: RunState, lead: LeadDef, day: number): numbe
  * open is never later than that. A lifespan that runs past it ends there, and
  * the lead goes cold as the next day starts (rule 115), with its line.
  */
-function lastOpenDay(game: Game, run: RunState, day: number): number {
+export function lastOpenDay(game: Game, run: RunState, day: number): number {
   return Math.min(day, lastFreeDay(game, run));
 }
 
@@ -318,10 +371,13 @@ function addLead(sim: Sim, open: OpenLead): void {
   sim.log.emit({ e: "leadArrived", lead: placed.lead, lastDay: placed.lastDay, soured: placed.soured });
 }
 
-function offer(sim: Sim, lead: LeadDef, lastDay: number): void {
+function offer(sim: Sim, lead: LeadDef, lastDay: number, from = sim.state.run.day): void {
   const run = sim.state.run;
   if (!run.offered.includes(lead.id)) run.offered.push(lead.id);
-  addLead(sim, { lead: lead.id, lastDay, soured: false });
+  // The kind of lead it comes as, which may say itself how long it is open.
+  const job = dealJob(sim.game, run, lead.id, from);
+  const days = job === undefined ? undefined : jobDef(sim.game, job.id).days;
+  addLead(sim, { lead: lead.id, lastDay: days === undefined ? lastDay : from + leadDays(sim.game, run, days) - 1, soured: false, ...(job === undefined ? {} : { job }) });
 }
 
 /** What a lead going cold now does (rules 118, 158), and so what the board shows it will do. */
@@ -329,15 +385,15 @@ type ColdAction = "vanish" | "sour" | "consequence";
 
 /**
  * Rules 118 and 158: a soured lead has no harder version left, and one that
- * would sour after the act's last free day (on the boss's day, or the late
- * case's) has no day left to be followed, so each vanishes; a consequence
- * whose flag nothing still to come reads vanishes too.
+ * would sour with no day left to be followed (the boss's day, the late case's,
+ * or one an owed lead takes) vanishes too, as does a consequence
+ * whose flag nothing still to come reads.
  */
 function coldAction(game: Game, run: RunState, open: OpenLead, coldDay: number): ColdAction {
   // The hot tip: its elite had its one day (story v3 10.3: "let go, that elite is lost for the act").
   if (open.tip === true) return "vanish";
   const cold = leadDef(game.content, open.lead).cold;
-  if (cold.cold === "sour") return !open.soured && coldDay <= lastFreeDay(game, run) ? "sour" : "vanish";
+  if (cold.cold === "sour") return !open.soured && lastOpenTo(game, run, coldDay, coldDay + leadDays(game, run, SOURED_DAYS) - 1) !== null ? "sour" : "vanish";
   if (cold.cold === "consequence") return flagStillRead(game, run, cold.flag, coldDay) ? "consequence" : "vanish";
   return "vanish";
 }
@@ -353,12 +409,14 @@ export function goCold(sim: Sim, open: OpenLead): void {
   run.leads.splice(at, 1);
   sim.log.emit({ e: "leadGone", lead: open.lead, title: def.title, why });
   if (why === "consequence" && def.cold.cold === "consequence") setFlag(sim, def.cold.flag);
-  if (why === "sour") addLead(sim, { lead: open.lead, lastDay: run.day + leadDays(game, run, SOURED_DAYS) - 1, soured: true });
+  if (why === "sour") addLead(sim, { lead: open.lead, lastDay: run.day + leadDays(game, run, SOURED_DAYS) - 1, soured: true, ...(open.job === undefined ? {} : { job: open.job }) });
 }
 
 /** The days an open lead is open for: its lifespan, or a soured lead's 2 (rule 118), after relics (V32) and Hard (rule 131). */
 function openDays(game: Game, run: RunState, open: OpenLead): number {
-  return open.soured ? leadDays(game, run, SOURED_DAYS) : leadLifespan(game, run, leadDef(game.content, open.lead));
+  if (open.soured) return leadDays(game, run, SOURED_DAYS);
+  const days = open.job === undefined ? undefined : jobDef(game, open.job.id).days;
+  return days === undefined ? leadLifespan(game, run, leadDef(game.content, open.lead)) : leadDays(game, run, days);
 }
 
 /**
@@ -403,28 +461,58 @@ export function leadsGoCold(sim: Sim): void {
  * act's ten pool texts for five cases left the street cases almost never
  * offered). `draw` is the keyed draw (rng.ts drawFrom, rule 129): each lead
  * goes by its own roll, so a lead offered or closed earlier changes the day's
- * lead only when it is the one drawn. Null when nothing is left.
+ * lead only when it is the one drawn. A case the player's last run met waits
+ * at the bottom of the pile (deal.ts). Null when nothing is left.
  */
 function drawLead(game: Game, run: RunState, draw: (pool: readonly LeadDef[]) => LeadDef | undefined): LeadDef | null {
   const act = actDef(game, run);
   const pool = act.pool
-    .filter((id) => !run.offered.includes(id))
-    .map((id) => leadDef(game.content, id))
-    .filter((l) => routeCases(l).some((c) => caseIsPlayable(game, run, c)));
+    .filter((id) => !run.offered.includes(id) && canCome(game, run, id))
+    .map((id) => leadDef(game.content, id));
   const onBoard = new Set(run.leads.flatMap((open) => routeCases(leadDef(game.content, open.lead))));
-  const drawn = draw(pool) ?? null;
+  // The deal: a lead to a case the last run met is drawn only when every other left is on the board already.
+  const last = run.deal?.last ?? [];
+  const unmet = last.length === 0 ? [] : pool.filter((l) => !routeCases(l).some((c) => last.includes(c) || onBoard.has(c)));
+  const from = unmet.length > 0 ? unmet : pool;
+  // A case two leads tell of is as likely as any other: one of the two is in this run's draw, and the other after it.
+  const once = from.filter((l) => {
+    const same = from.filter((o) => String(routeCases(o)) === String(routeCases(l)));
+    return same[run.seed % same.length] === l;
+  });
+  // The board shows no two of a kind while another lead is left (run/jobs.ts).
+  const ownKind = once.filter((l) => hasOwnKind(game, run, l.id) && !routeCases(l).some((c) => onBoard.has(c)));
+  const drawn = draw(ownKind.length > 0 ? ownKind : once) ?? null;
   if (drawn !== null && !routeCases(drawn).some((c) => onBoard.has(c))) return drawn;
   // A street lead whose case can no longer be played is not drawn either: the board would list it with no way to follow
   // it (delve T5 r6 F6: a street lead to Act 3's cold open, already won, on day 2 or 3 of every run). Every street case
   // of the first game is playable at all times, so its draw is unchanged.
   const street = act.street
-    .filter((id) => !run.leads.some((l) => l.lead === id))
-    .map((id) => leadDef(game.content, id))
-    .filter((l) => routeCases(l).some((c) => caseIsPlayable(game, run, c)));
+    .filter((id) => !run.leads.some((l) => l.lead === id) && canCome(game, run, id))
+    .map((id) => leadDef(game.content, id));
   return draw(fresh(street, (l) => routeCases(l).some((c) => freshStreet(game, run, c)))) ?? null;
 }
 
 const leadIdOf = (l: LeadDef): string => l.id;
+
+/** `n` of the leads the days still to come may bring, to pick one from (`RewardGrant` nextLead); none when no day brings another. */
+export function leadsToCome(game: Game, run: RunState, key: RngKey, n: number): LeadId[] {
+  const more = joinDays(game).some((d) => d > run.day && d !== MIDPOINT_DAY && lastOpenTo(game, run, d, lastFreeDay(game, run)) !== null);
+  const out: LeadId[] = [];
+  while (more && out.length < n) {
+    const next = drawLead(game, { ...run, offered: [...run.offered, ...out] }, (pool) => rollFrom(run, key, pool.filter((l) => !out.includes(l.id)), leadIdOf));
+    if (next === null) break;
+    out.push(next.id);
+  }
+  return out;
+}
+
+/** The lead you picked to come next, if it still can. */
+function pickedLead(game: Game, run: RunState): LeadDef | null {
+  const id = run.nextLead;
+  delete run.nextLead;
+  if (id === undefined || run.offered.includes(id) || run.leads.some((l) => l.lead === id)) return null;
+  return canCome(game, run, id) ? leadDef(game.content, id) : null;
+}
 
 /** Rules 116 and 117: follow-ups, the hot tip's elite among them, do not count toward the cap of 4. */
 export function capped(game: Game, run: RunState): OpenLead[] {
@@ -455,8 +543,8 @@ function evictee(game: Game, run: RunState, board: readonly OpenLead[] = capped(
  */
 function pushedOutTomorrow(game: Game, run: RunState): LeadId | null {
   const tomorrow = run.day + 1;
-  // Rule 114: a new lead comes on days 3 to the act's last day but two, by the game's calendar.
-  if (tomorrow < 3 || !joinDays(game).includes(tomorrow)) return null;
+  // Rule 114: a new lead comes on each day after the opening leads' to the act's last day but two, by the game's calendar.
+  if (tomorrow <= openingDay(game, run) || !joinDays(game).includes(tomorrow) || lastOpenTo(game, run, tomorrow, lastFreeDay(game, run)) === null) return null;
   const staying = capped(game, run).filter((open) => neverCold(game, run, open.lead) || open.lastDay >= tomorrow);
   return staying.length < game.content.economy.leadCap ? null : evictee(game, run, staying).lead;
 }
@@ -464,24 +552,23 @@ function pushedOutTomorrow(game: Game, run: RunState): LeadId | null {
 /**
  * Rule 115's second half: the day's new lead (rules 114, 116, 120, 121, 132,
  * 149), rolled with rngKeys.lead(act, day). On a board of 4 leads that are not
- * follow-ups, one is pushed out first, and it vanishes (rule 116).
+ * follow-ups, one is pushed out first, and it vanishes (rule 116). None comes
+ * on a day an owed lead takes with none after it: it could never be followed.
  */
 export function newLeadArrives(sim: Sim): void {
   const { game, state } = sim;
   const run = state.run;
   const day = run.day;
   const act = actDef(game, run);
-  let lead: LeadDef | null;
-  if (day === MIDPOINT_DAY) lead = leadDef(game.content, act.midpoint);
-  else {
-    // An elite the hot tip brought already was offered: its rolled day draws the day's lead as any other day (rule 149).
-    const elite = eliteDays(game, run).indexOf(day);
-    const due = elite === -1 ? null : actElites(game, run)[elite]!;
-    lead =
-      due !== null && !run.offered.includes(due)
-        ? leadDef(game.content, due)
-        : drawLead(game, run, (pool) => rollFrom(run, rngKeys.lead(run.act, day), pool, leadIdOf));
-  }
+  if (lastOpenTo(game, run, day, lastFreeDay(game, run)) === null) return;
+  // An elite the hot tip brought already was offered, and one already fought cannot come: its rolled day draws the day's
+  // lead as any other day (rule 149).
+  const elite = eliteDays(game, run).indexOf(day);
+  const due = day === MIDPOINT_DAY ? act.midpoint : elite === -1 ? null : actElites(game, run)[elite]!;
+  const lead =
+    due !== null && !run.offered.includes(due) && canCome(game, run, due)
+      ? leadDef(game.content, due)
+      : (pickedLead(game, run) ?? drawLead(game, run, (pool) => rollFrom(run, rngKeys.lead(run.act, day), pool, leadIdOf)));
   if (lead === null) return;
   if (capped(game, run).length >= game.content.economy.leadCap) {
     const out = evictee(game, run);
@@ -491,7 +578,7 @@ export function newLeadArrives(sim: Sim): void {
   offer(sim, lead, lastDayOf(game, run, lead, day));
 }
 
-/** Day 2's three leads (rule 114): an elite whose day is 2, then leads drawn by rule 149 with rngKeys.openingLeads(act). */
+/** The act's three opening leads (rule 114): an elite whose day it is, the two leads the act opens on (rule 107), then leads drawn by rule 149 with rngKeys.openingLeads(act). */
 export function openingLeads(sim: Sim): void {
   const { game, state } = sim;
   const run = state.run;
@@ -503,8 +590,15 @@ export function openingLeads(sim: Sim): void {
     added += 1;
   };
   eliteDays(game, run).forEach((d, i) => {
-    if (d === day && !run.offered.includes(elites[i]!)) add(leadDef(game.content, elites[i]!));
+    if (d === day && !run.offered.includes(elites[i]!) && canCome(game, run, elites[i]!)) add(leadDef(game.content, elites[i]!));
   });
+  const openings = (actDef(game, run).opensOn ?? []).slice(0, OPENINGS).filter((id) => canCome(game, run, id));
+  for (const id of openings) add(leadDef(game.content, id));
+  // Two of them are joined: following one is leaving the other.
+  if (openings.length === 2) for (const open of run.leads) {
+    const other = openings.find((id) => id !== open.lead);
+    if (openings.includes(open.lead) && other !== undefined) open.joined = other;
+  }
   const key = rngKeys.openingLeads(run.act);
   for (let n = 0; added < game.content.economy.leadsOnDay2; n++) {
     const lead = drawLead(game, run, (pool) => drawFrom(run.seed, key, n, pool, leadIdOf));
@@ -523,10 +617,11 @@ export function openingLeads(sim: Sim): void {
 export function addFollowUps(sim: Sim, leads: readonly LeadId[]): void {
   const { game, state } = sim;
   const run = state.run;
-  for (const id of leads) offer(sim, leadDef(game.content, id), run.day + leadLifespan(game, run, leadDef(game.content, id)));
+  for (const id of leads) if (canCome(game, run, id)) offer(sim, leadDef(game.content, id), run.day + leadLifespan(game, run, leadDef(game.content, id)), run.day + 1);
   const tipped = run.tip;
   if (tipped === undefined) return;
   delete run.tip;
+  if (!canCome(game, run, tipped)) return;
   if (!run.offered.includes(tipped)) run.offered.push(tipped);
   addLead(sim, { lead: tipped, lastDay: run.day + 1, soured: false, tip: true });
 }
@@ -540,11 +635,14 @@ export function dropClosedLeads(sim: Sim): void {
   const { game, state } = sim;
   const run = state.run;
   for (const open of [...run.leads]) {
-    if (routeCases(leadDef(game.content, open.lead)).some((c) => caseIsPlayable(game, run, c))) continue;
+    if (canCome(game, run, open.lead)) continue;
     run.leads.splice(run.leads.indexOf(open), 1);
     sim.log.emit({ e: "leadGone", lead: open.lead, title: leadDef(game.content, open.lead).title, why: "closedRoute" });
   }
 }
+
+/** What a lead joined to another says, on its card and in the text game. */
+export const joinedLine = (other: string): string => `Follow this one and “${other}” goes cold tonight.`;
 
 /** Rule 119: removes the lead (the other route closes) and starts the route's case, soured if the lead is. */
 export function followLead(sim: Sim, lead: LeadId, route: 0 | 1 | null, straightOn?: 120 | 132 | "one"): void {
@@ -556,14 +654,17 @@ export function followLead(sim: Sim, lead: LeadId, route: 0 | 1 | null, straight
   run.leads.splice(run.leads.indexOf(open), 1);
   run.actLog.followed += 1;
   sim.log.emit({ e: "leadGone", lead, title: leadDef(game.content, lead).title, why: "followed", ...(straightOn === undefined ? {} : { straightOn }) });
-  playCase(sim, target, open.soured);
+  const joined = run.leads.find((l) => l.joined === lead);
+  if (joined !== undefined) goCold(sim, joined);
+  if (open.job !== undefined) takeJob(sim, lead, open.job, (gold) => gainGold(sim, gold));
+  playCase(sim, target, open.soured, { job: open.job });
 }
 
-/** Starts a case from the board: a street case is keyed by act and day (rule 122). */
-export function playCase(sim: Sim, c: CaseId, soured: boolean): void {
+/** Starts a case from the board, with the job taken with it: a street case is keyed by act and day (rule 122), and so is any a module's act starts (`byDay`). */
+export function playCase(sim: Sim, c: CaseId, soured: boolean, how: { readonly job?: DealtJob | undefined; readonly byDay?: true } = {}): void {
   const run = sim.state.run;
-  const street = caseDef(sim.game.content, c).street ? { act: run.act, day: run.day } : null;
-  startEncounter(sim, { caseId: c, soured, street });
+  const street = how.byDay === true || caseDef(sim.game.content, c).street ? { act: run.act, day: run.day } : null;
+  startEncounter(sim, { caseId: c, soured, street, job: how.job });
 }
 
 /** The case a route leads to. */
@@ -582,6 +683,7 @@ export function routeCase(lead: LeadDef, route: 0 | 1 | null): CaseId {
 /** What the board shows for an open lead (rule 112), for observe. */
 export type LeadInfo = {
   readonly hints: readonly Sym[];
+  /** The last day it can be followed: the last it is open that no owed lead takes. */
   readonly lastDay: number;
   readonly reward: string;
   /** The same as data, one entry per different pay of its routes, in route order. */
@@ -613,8 +715,27 @@ export type TakePay = { readonly tier: TakeTier; readonly slots: readonly OfferS
 /**
  * What a case pays as the board shows it (rules 100, 118): its gold, whether a relic comes with it, whether its own card
  * reward does (`card`; an elite's joins its take instead, rule 100), and the takes its own close adds, soured or not.
+ * `gold` is one whole number: the tier's flat gold, or where it is a range (content `Gold`, LN540) the range's middle
+ * rounded down (economy.ts `goldMid`), with the range itself in `goldRange` so a page can say "10 to 20"; `goldRange` is
+ * absent for a flat number.
  */
-export type LeadPay = { readonly gold: number; readonly relic: boolean; readonly card: boolean; readonly takes: readonly TakePay[] };
+export type LeadPay = {
+  readonly gold: number;
+  readonly goldRange?: GoldRange;
+  readonly relic: boolean;
+  readonly card: boolean;
+  readonly takes: readonly TakePay[];
+  /** Who owes you one for it, by name (content `PayWay.owes`). */
+  readonly owes?: string;
+  /** Which way of ending the case this is the pay for, where it pays by how it ends (content `PayWay`): "Plumb standing". */
+  readonly says?: string;
+  /** How many of the cards offered you keep, where it is more than one. */
+  readonly picks?: number;
+  /** What else comes with it, in words (content `PayWay.gives`). */
+  readonly gives?: readonly string[];
+  /** The gold is in your hand as you take the lead. */
+  readonly upFront?: true;
+};
 
 /**
  * What a lead going cold does as the board shows it (rules 115, 118, 120, 132): never (the midpoint, Hard's forced
@@ -646,8 +767,72 @@ export function joinsTake(kase: Pick<CaseDef, "tier">, soured: boolean): boolean
   return kase.tier === "elite" && !soured;
 }
 
-/** Rules 100, 118: what a case pays by its tier and its own close; a soured lead pays no card, but its take still comes. */
-export function rewardOf(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose">, soured: boolean): LeadPay {
+/** What this act's fights of a tier pay: one number, or a range (content `goldRange`). `stop`: the map stop's own gold, in their place. */
+export function tierGold(game: Game, run: RunState, tier: CaseTier, times = 1, stop?: Gold): GoldRange {
+  // A relic that ends the fights' own pay (`Economy` "noFightGold").
+  if (economyValue(game, run, "noFightGold") > 0) return { min: 0, max: 0 };
+  const { lo, hi } = goldRange(game.content.economy, tier, times, game.content.acts.find((a) => a.act === run.act), stop);
+  return { min: lo, max: hi };
+}
+
+/** A `Gold` as a pay states it: its middle, and the range itself where it is one. */
+const goldPay = (g: GoldRange): Pick<LeadPay, "gold" | "goldRange"> => ({ gold: goldMid(g), ...(g.min === g.max ? {} : { goldRange: g }) });
+
+/** A fight's gold as it will be paid: with what the relics held make of it. */
+const heldPay = (game: Game, run: RunState, g: GoldRange): GoldRange => ({ min: paidGold(game, run, g.min), max: paidGold(game, run, g.max) });
+
+/** Every pay a case can end in: one, by its tier, or one for each of its own ways (content `CaseDef.pays`), in their order. */
+export function rewardsOf(game: Game, run: RunState, kase: PaidCase, soured: boolean, stop?: StopPay): LeadPay[] {
+  const pay = rewardOf(game, run, kase, soured, stop);
+  return (kase.pays === undefined ? [pay] : kase.pays.map((w) => payOfWay(game, run, pay, w, kase.pays!.length > 1))).map((p, i) => underDeal(game, p, kase, soured, kase.pays?.[i]));
+}
+
+const inFavors = (n: number): string => (n === 1 ? "a favor" : `${n} favors`);
+
+/** What the run's deal pays in place of a card or a relic (content `DealRules` casePays, favorsForRelics), as `closeCase` pays it. */
+function underDeal(game: Game, pay: LeadPay, kase: PaidCase, soured: boolean, way: PayWay | undefined): LeadPay {
+  const relics = dealRule(game, "casePays");
+  if (relics !== undefined) {
+    // A card it promises by name is gold here, and an ordinary case's own card is a relic.
+    const promised = [...kase.onClose.flatMap((op) => (op.op === "reward" ? [op.grant] : [])), ...(way?.gives ?? [])].filter((g) => g.grant === "card");
+    const names = promised.map((g) => grantText(game.content, g));
+    const gives = [...(pay.gives ?? []).filter((g) => !names.includes(g)), ...(promised.length === 0 ? [] : [`${relics.gold * promised.length} gold more`])];
+    const { gives: _gives, picks: _picks, ...rest } = pay;
+    return { ...rest, card: false, takes: [], relic: pay.relic || (kase.tier === "normal" && pay.card), ...(gives.length === 0 ? {} : { gives }) };
+  }
+  const favors = dealRule(game, "favorsForRelics");
+  if (favors === undefined) return pay;
+  const n = (soured ? 0 : favors[kase.tier]) + (way?.relic === true ? 1 : 0);
+  return { ...pay, relic: false, ...(n === 0 ? {} : { gives: [inFavors(n), ...(pay.gives ?? [])] }) };
+}
+
+/** One way's pay over what its case would pay by its tier; named by how it is come by where there is more than one. `run`: null for what it pays anybody. */
+function payOfWay(game: Game, run: RunState | null, pay: LeadPay, w: PayWay, named: boolean): LeadPay {
+  const picks = (w.gives ?? []).reduce((n, g) => n + (g.grant === "more" && g.of === "picks" ? g.n : 0), 1);
+  const gives = (w.gives ?? []).filter((g) => g.grant !== "more").map((g) => grantText(game.content, g));
+  return {
+    // Gold paid as the way is taken is no fight's pay (rewards.ts `caseGold`).
+    ...withoutGold(pay), ...goldPay(w.upFront === true || run === null ? wayGold(run ?? {}, w) : heldPay(game, run, wayGold(run, w))), card: pay.card && w.card, relic: pay.relic || w.relic === true,
+    ...(w.owes === undefined ? {} : { owes: favorDef(game.content, w.owes).name }), ...(named ? { says: w.says } : {}),
+    ...(picks > 1 && pay.card && w.card ? { picks } : {}), ...(gives.length > 0 ? { gives } : {}), ...(w.upFront === true ? { upFront: true as const } : {}),
+  };
+}
+
+const withoutGold = ({ gold: _gold, goldRange: _range, ...rest }: LeadPay): Omit<LeadPay, "gold" | "goldRange"> => rest;
+
+type PaidCase = Pick<CaseDef, "tier" | "onClose" | "pays" | "goldTimes">;
+
+/** The case as the kind of lead it comes as pays it (run/jobs.ts). */
+export function paidAs<T extends PaidCase>(game: Game, run: RunState, kase: T, job: DealtJob | undefined): T {
+  const pays = waysOf(game, run, kase, job);
+  return pays === undefined || pays === kase.pays ? kase : { ...kase, pays };
+}
+
+/**
+ * Rules 100, 118: what a case pays by its tier and its own close; a soured lead pays no card, but its take still comes.
+ * `stop`: what the map's stop pays in the tier's place (content `StopPay`).
+ */
+export function rewardOf(game: Game, run: RunState, kase: PaidCase, soured: boolean, stop?: StopPay): LeadPay {
   let joined = false;
   // Each take keeps what it offers: a power first (trunk check B: the lead had called it rares).
   const takes = kase.onClose.flatMap((op): TakePay[] => {
@@ -656,7 +841,8 @@ export function rewardOf(game: Game, run: RunState, kase: Pick<CaseDef, "tier" |
     joined ||= joins;
     return [{ tier: op.grant.tier, slots: offerSlots(game, run, op.grant.tier, joins ? kase.tier : undefined) }];
   });
-  return { gold: game.content.economy.gold[kase.tier], relic: paysRelic(game, kase.tier), card: !soured && !joined, takes };
+  const heard = kase.onClose.flatMap((op) => (op.op === "reward" && op.grant.grant === "nextLead" ? [grantText(game.content, op.grant)] : []));
+  return { ...goldPay(heldPay(game, run, tierGold(game, run, kase.tier, kase.goldTimes, stop?.gold))), relic: paysRelic(game, kase.tier), card: !soured && !joined, takes, ...(heard.length === 0 ? {} : { gives: heard }) };
 }
 
 /** A take's one choice in words: "a card of 5: a power, a rare and 3 at elite odds". */
@@ -670,21 +856,37 @@ function takeText(slots: readonly OfferSlot[]): string {
 
 /**
  * rewardOf in words ("30 gold, a relic and a card of 5: a power, a rare and 3 at elite odds"), with `more` (what the
- * game's modules pay in their own words, run/map.ts `modulePays`) after the card and before a take.
+ * game's modules pay in their own words, run/map.ts `modulePays`) after the card and before a take. A tier whose gold is
+ * drawn from a range (`Economy.goldSpread`) says the range, "10 to 20 gold", never its middle alone (only-skating T4 r4).
  */
-export function rewardText(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose">, soured: boolean, more: readonly string[] = []): string {
-  const pay = rewardOf(game, run, kase, soured);
+export function rewardText(game: Game, run: RunState, kase: PaidCase, soured: boolean, more: readonly string[] = [], stop?: StopPay): string {
+  return rewardsOf(game, run, kase, soured, stop).map((p) => (p.says === undefined ? payText(game, p, more) : `${p.says}: ${payText(game, p, more)}`)).join("; ");
+}
+
+/** One pay in words, without the way it is for: "12 to 18 gold and a card". */
+export function payText(game: Game, pay: LeadPay, more: readonly string[] = []): string {
   // The game's own words for its money and its relic, "gold" and "relic" where it gives none (ask beast T4-money-words).
   const w = wordsOf(game);
-  const parts = [`${pay.gold} ${moneyWord(w)}`, ...(pay.relic ? [article(relicWord(w))] : []), ...(pay.card ? ["a card"] : []), ...more, ...pay.takes.map((t) => takeText(t.slots))];
-  return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
+  const gold = pay.goldRange ?? pay.gold;
+  const parts = [...(gold === 0 && (pay.says !== undefined || pay.card || pay.relic || pay.gives !== undefined) ? [] : [`${goldText(gold)} ${moneyWord(w)}${pay.upFront === true ? " as you take it" : ""}`]), ...(pay.relic ? [article(relicWord(w))] : []), ...(pay.card ? [pay.picks === undefined ? "a card" : `${pay.picks} cards`] : []), ...(pay.owes === undefined ? [] : ["a favor"]), ...(pay.gives ?? []), ...more, ...pay.takes.map((t) => takeText(t.slots))];
+  return parts.length < 2 ? (parts[0] ?? "nothing") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
+}
+
+/** What a kind of lead pays in an act, in words, where it pays in place of its case; null for one that pays what its case does. */
+export function jobPayText(game: Game, id: JobId, act: number): string | null {
+  const def = jobDef(game, id);
+  const ways = def.pays?.[act - 1];
+  if (ways === undefined) return null;
+  const text = ways.map((w) => `${ways.length > 1 ? `${w.says}: ` : ""}${payText(game, payOfWay(game, null, { gold: 0, card: true, relic: false, takes: [] }, w, ways.length > 1))}`).join("; ");
+  const kinds = (def.inKind ?? []).map((g) => grantText(game.content, g));
+  return kinds.length === 0 ? text : `${text}, and one of these: ${kinds.join(", ")}`;
 }
 
 export function leadInfo(game: Game, run: RunState, open: OpenLead): LeadInfo {
   const def = leadDef(game.content, open.lead);
-  const cases = routeCases(def).map((c) => caseDef(game.content, c));
+  const cases = routeCases(def).map((c) => paidAs(game, run, caseDef(game.content, c), open.job));
   const rewards = [...new Set(cases.map((c) => rewardText(game, run, c, open.soured)))];
-  const pays = [...new Map(cases.map((c) => rewardOf(game, run, c, open.soured)).map((p) => [JSON.stringify(p), p])).values()];
+  const pays = [...new Map(cases.flatMap((c) => rewardsOf(game, run, c, open.soured)).map((p) => [JSON.stringify(p), p])).values()];
   // It goes cold the day after its last day (rule 115).
   const action = coldAction(game, run, open, open.lastDay + 1);
   const goesCold: LeadCold = neverCold(game, run, def.id)
@@ -697,7 +899,7 @@ export function leadInfo(game: Game, run: RunState, open: OpenLead): LeadInfo {
   const cold = goesCold.cold === "never" ? "never goes cold" : goesCold.cold === "consequence" ? goesCold.says : goesCold.cold;
   return {
     hints: hintsOf(cases),
-    lastDay: open.lastDay,
+    lastDay: neverCold(game, run, open.lead) ? open.lastDay : (lastOpenTo(game, run, run.day, open.lastDay) ?? open.lastDay),
     reward: rewards.join(" or "),
     pays,
     cold,

@@ -3,7 +3,8 @@
 // the stage draws nothing at rest.
 
 import { describe, expect, it } from "vitest";
-import type { Spot, StageTokens } from "../../src/stage/effects.ts";
+import type { Spot } from "../../src/stage/effects.ts";
+import type { StageTokens } from "../../src/stage/light.ts";
 import { FLASH_K, FxLayer, towardMatrix } from "../../src/stage/effects.ts";
 
 const TOKENS: StageTokens = { keyline: "#1c2340", flash: "#f4f1e6", pool: "#f4f1e6", dark: "#1c1a22", rim: "#d8e4ee", shade: "#101014" };
@@ -25,8 +26,8 @@ describe("the marks on the stage", () => {
 
   it("draws nothing over the figures at rest: Block is the plate's", () => {
     const fx = new FxLayer(TOKENS);
-    const spot: Spot = { x: 300, feetY: 600, chestY: 400, headY: 300, front: 340, width: 140, height: 340, side: 1, tip: null };
-    fx.draw(1000, [], new Map([["hero", spot], ["e1", { ...spot, x: 460, front: 420, side: -1 }]]), { width: 1440 }, true);
+    const spot: Spot = { x: 300, feetY: 600, chestY: 400, headY: 300, front: 340, skin: 340, width: 140, height: 340, side: 1, tip: null };
+    fx.draw(1000, [], new Map([["hero", spot], ["e1", { ...spot, x: 460, front: 420, skin: 420, side: -1 }]]), { width: 1440 }, true);
     expect(fx.marks()).toEqual([]);
   });
 
@@ -34,8 +35,8 @@ describe("the marks on the stage", () => {
   // striker's speed lines a line ran across the stage from the striker to the guard.
   it("draws a guard's arc from its own start, never joined to a mark drawn before it", () => {
     const fx = new FxLayer(TOKENS);
-    const hero: Spot = { x: 300, feetY: 600, chestY: 400, headY: 300, front: 360, width: 140, height: 340, side: 1, tip: null };
-    const foe: Spot = { ...hero, x: 900, front: 830, side: -1 };
+    const hero: Spot = { x: 300, feetY: 600, chestY: 400, headY: 300, front: 360, skin: 360, width: 140, height: 340, side: 1, tip: null };
+    const foe: Spot = { ...hero, x: 900, front: 830, skin: 830, side: -1 };
     fx.draw(10, [{ kind: "smear", who: "e1", t0: 0, t1: 70 }, { kind: "guard", who: "hero", t0: 0, t1: 160, high: 0.62, toward: -1 }], new Map([["hero", hero], ["e1", foe]]), { width: 1440 }, false);
     const strokes = (fx as unknown as { lines: { context: { instructions: { action: string; data: { path: { bounds: { minX: number; maxX: number } } } }[] } } }).lines.context.instructions.filter((i) => i.action === "stroke");
     for (const g of strokes.slice(-2)) {
@@ -44,9 +45,29 @@ describe("the marks on the stage", () => {
     }
   });
 
+  // Regression (played, 2026-12-21): a running dog struck sat up, its drawing half as long as its stride's, and the
+  // blow's star burst on the ground where its nose had been.
+  it("bursts a blow's star on the drawing it is struck in, not where its rest's front was", () => {
+    const fx = new FxLayer(TOKENS);
+    const dog: Spot = { x: 900, feetY: 600, chestY: 400, headY: 300, front: 700, skin: 820, width: 400, height: 220, side: -1, tip: null };
+    fx.draw(10, [{ kind: "impact", who: "dog", t0: 0, t1: 200, high: 0.6, size: 26, kill: false, toward: 1 }], new Map([["dog", dog]]), { width: 1440 }, false);
+    const m = fx.marks()[0]!;
+    expect(Math.abs(m.x + m.w / 2 - 820)).toBeLessThan(8);
+  });
+
+  // Regression (a player's look, 2026-12-22): shot from the train above, the first of two foes had the star at his front,
+  // on the one beside him.
+  it("bursts a star that comes over a figure on its body, well inside its front", () => {
+    const fx = new FxLayer(TOKENS);
+    const foe: Spot = { x: 300, feetY: 600, chestY: 400, headY: 300, front: 460, skin: 460, width: 320, height: 340, side: 1, tip: null };
+    fx.draw(10, [{ kind: "impact", who: "foe", t0: 0, t1: 200, high: 0.6, size: 26, kill: false, toward: 1, over: true }], new Map([["foe", foe]]), { width: 1440 }, false);
+    const m = fx.marks()[0]!;
+    expect(m.x + m.w).toBeLessThan(400);
+  });
+
   it("draws a mark only inside its window", () => {
     const fx = new FxLayer(TOKENS);
-    const hero: Spot = { x: 300, feetY: 600, chestY: 400, headY: 300, front: 360, width: 140, height: 340, side: 1, tip: null };
+    const hero: Spot = { x: 300, feetY: 600, chestY: 400, headY: 300, front: 360, skin: 360, width: 140, height: 340, side: 1, tip: null };
     const impact = { kind: "impact" as const, who: "hero", t0: 100, t1: 300, high: 0.6, size: 26, kill: false, toward: -1 as const };
     fx.draw(50, [impact], new Map([["hero", hero]]), { width: 1440 }, false);
     expect(fx.marks()).toEqual([]);

@@ -5,15 +5,15 @@
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readManifest } from "../../packages/core/node/manifest.ts";
 import { engineEvents, eventKinds } from "./events.ts";
 import { familyOf, pickCues } from "./pick.ts";
 import type { AudioTable, Bed, RunCommand } from "./report.ts";
-import { NOT_BUILT, NOT_JUDGED, auditBeds, auditCues, auditEffects, audioReport, audioVerdict, effectProblems, formatReport, loadAudio } from "./report.ts";
+import { NOT_BUILT, NOT_JUDGED, auditBeds, auditCues, auditEffects, audioReport, effectProblems, formatReport, loadAudio } from "./report.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const YARD = resolve(import.meta.dirname, "../..");
 const RATE = 48_000;
@@ -29,7 +29,7 @@ const sha = (b: Buffer | string): string => createHash("sha256").update(b).diges
 
 /** A made-up game's audio: three events, two sounds, one bed whose source and built files are in a scratch folder. */
 function table(over: Partial<AudioTable> = {}): { readonly t: AudioTable; readonly dir: string } {
-  const dir = mkdtempSync(join(tmpdir(), "yard-audio-"));
+  const dir = testDir("yard-audio-");
   mkdirSync(join(dir, "beds"));
   mkdirSync(join(dir, "sources"));
   writeFileSync(join(dir, "sources", "river--river.ogg"), "the river's bytes");
@@ -154,39 +154,13 @@ describe("the picker", () => {
 
 describe("the audio tools name no game", () => {
   it("import no game's content or tables", () => {
-    for (const f of ["events.ts", "report.ts", "pick.ts"]) expect(readFileSync(join(import.meta.dirname, f), "utf8"), f).not.toMatch(/from "[^"]*(content-noir|content-anchor|games\/|src\/audio|shared\/theme)[^"]*"/);
+    for (const f of ["events.ts", "report.ts", "pick.ts"]) expect(readFileSync(join(import.meta.dirname, f), "utf8"), f).not.toMatch(/from "[^"]*(content-noir|games\/|src\/audio|shared\/theme)[^"]*"/);
   });
 });
 
-describe("the verdict the registered check audio.report gives", () => {
-  const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "", contentHash: "", commit: "", load: 0 };
-  const ctx = { gameId: "lantern-river", plan: { source: "test", counts: {} }, root: YARD, stamp, workers: 1, plant: null };
-  // The made-up beds are not audio, so their loudness is given here rather than read by ffmpeg.
-  const loudness = () => ({ integrated: -18, truePeak: -1.2 });
-
-  it("passes a table that keeps every rule and fails the plant that drops one event's cue, naming it", async () => {
-    const { t } = table();
-    // The made-up table covers the engine's own kinds here, each played by the one sound.
-    const whole: AudioTable = { ...t, cues: Object.fromEntries(engineEvents().map((e) => [e, ["oar.dip"]])), sounds: { "oar.dip": t.sounds["oar.dip"]! } };
-    const pass = await audioVerdict({ ...ctx, audio: whole, loudness });
-    expect([pass.state, pass.faults, pass.check]).toEqual(["pass", [], "audio.report"]);
-    const planted = { ...whole, cues: Object.fromEntries(Object.entries(whole.cues).filter(([k]) => k !== "hit")) };
-    const fail = await audioVerdict({ ...ctx, audio: planted, loudness });
-    expect(fail.state).toBe("fail");
-    expect(fail.faults).toEqual([{ code: "audio.cues", path: "hit", message: 'no cue: give it a sound, or "silent"', row: "L47", fix: null }]);
-    expect(fail.evidence).toContain(NOT_JUDGED);
-  });
-
-  it("fails a game with no audio table, having examined nothing", async () => {
-    const v = await audioVerdict({ ...ctx, gameId: "stub" });
-    expect([v.state, v.examined]).toEqual(["fail", 0]);
-  });
-});
-
-// Ask G5-bed-build (2026-12-12): the second game's beds are built by its own build into folders git ignores, so the
-// gate passed in the lane that built them and failed in any other (its six beds: 6 of 6 in the audio lane, 0 of 6 on
-// the trunk). The report builds what is not built here with the build the table names, offline from the kept
-// downloads, else online; where neither builds here, the gate examined nothing and says the command.
+// A game's beds are built by its own build into folders git ignores, so the report once passed in the checkout that built
+// them and failed in any other. The report builds what is not built here with the build the table names, offline from the kept
+// downloads, else online; where neither builds here, the bed's line says the command.
 describe("the beds, wherever the report runs", () => {
   /** A bed build that writes the built files, as a game's build does from its kept download. */
   const builds = (dir: string, calls: string[]): RunCommand => (cmd) => {
@@ -218,18 +192,12 @@ describe("the beds, wherever the report runs", () => {
     expect(calls).toEqual(["node build.ts"]);
   });
 
-  it("holds the gate, naming the command, when the build cannot make a bed here", async () => {
+  it("names the command when the build cannot make a bed here", async () => {
     const { t, dir } = unbuilt();
     rmSync(join(dir, "sources", "river--river.ogg"));
     const offline: RunCommand = () => ({ code: 1, said: "refused: river: fetch failed (no network)" });
     const r = await audioReport("lantern-river", t, { events: EVENTS, ...fine, yard: dir, run: offline });
     expect(failing(r.lines)).toEqual([`river (music): "River" by Someone, CC0 1.0, https://example.org/river: the downloaded source is not here: its pinned hash is not checked; ${NOT_BUILT}: \`node build.ts\` builds it, and here it failed: river still not built (exit 1: refused: river: fetch failed (no network))`]);
-    // Through the check, a bed it cannot build here is no lane's fault: nothing examined, with the command.
-    const whole: AudioTable = { ...t, cues: Object.fromEntries(engineEvents().map((e) => [e, ["oar.dip"]])), sounds: { "oar.dip": t.sounds["oar.dip"]! }, sourceDir: join(dir, "sources") };
-    writeFileSync(join(dir, "sources", "river--river.ogg"), "the river's bytes");
-    const v = await audioVerdictAt(whole, dir, offline);
-    expect([v.state, v.examined, v.faults?.map((f) => f.code)]).toEqual(["fail", 0, ["verdict.nothing-examined"]]);
-    expect(v.faults![0]!.message).toBe("nothing examined: the beds river are not built here and could not be built here (`node build.ts --offline` builds it, and here it failed: river still not built (exit 1: refused: river: fetch failed (no network)))");
   });
 
   it("fails a bed not built here when the table names no build: the table is the lane's to mend", async () => {
@@ -237,10 +205,4 @@ describe("the beds, wherever the report runs", () => {
     const r = await audioReport("lantern-river", t, { events: EVENTS, ...fine, yard: dir, run: () => ({ code: 0, said: "" }) });
     expect(failing(r.lines)[0]).toContain(`${NOT_BUILT}, and the audio table names no \`bedBuild\` that builds it here`);
   });
-
-  /** The registered check's verdict on a table, its bed build run from `yard`. */
-  async function audioVerdictAt(t: AudioTable, yard: string, run: RunCommand) {
-    const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "", contentHash: "", commit: "", load: 0 };
-    return audioVerdict({ gameId: "lantern-river", plan: { source: "test", counts: {} }, root: YARD, stamp, workers: 1, plant: null, audio: t, loudness: fine.loudness, yard, run });
-  }
 });

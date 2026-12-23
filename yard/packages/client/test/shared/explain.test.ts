@@ -1,0 +1,237 @@
+// The explanations' grammar in this client (shared/ui/Tip.tsx `Tips`; the kit's GRAMMAR.md): a right click holds one and
+// it stays as the pointer moves; words inside open their own beside it, one sibling at a time and never past three; a
+// click inside opens the wiki; a press outside closes the whole chain and presses nothing, and Escape does; a word on a
+// card leaves the right click and the hold to the card; and where each explanation stands.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { EXPLAIN_DEPTH, IN_GRACE_MS, IN_HOVER_MS } from "../../../shell/src/ui/explain.ts";
+import { StoreContext } from "../../src/shared/app/context.tsx";
+import type { Held, Press, TipWords } from "../../src/shared/ui/Tip.tsx";
+import { TIP_PRESS_MS, Tips, pageOf, tips as pageTips } from "../../src/shared/ui/Tip.tsx";
+import { TipLayer, placeBeside, placeTip } from "../../src/shared/ui/TipLayer.tsx";
+import { cardWords } from "../../src/shared/ui/card/words.ts";
+import { printedCard } from "../../src/shared/wiki/pages.ts";
+import { assets, s1 } from "../encounter/helpers.ts";
+
+type FakeDoc = EventTarget & { closest: (sel: string) => unknown };
+
+function page() {
+  const win = new EventTarget();
+  const doc = Object.assign(new EventTarget(), { closest: (_: string): unknown => null }) as FakeDoc;
+  const tips = new Tips({ win, doc });
+  const opened: string[] = [];
+  tips.setWiki((p) => void opened.push(p));
+  return { win, doc, tips, opened };
+}
+
+function el(attrs: Readonly<Record<string, string>> = {}): HTMLElement {
+  const e = { isConnected: true, parentElement: null, getAttribute: (n: string) => attrs[n] ?? null, hasAttribute: (n: string) => n in attrs, closest: () => null, matches: () => false, querySelectorAll: () => [] };
+  return e as unknown as HTMLElement;
+}
+
+function held(tips: Tips, title: string, attrs: Readonly<Record<string, string>> = {}): Held {
+  const e = el(attrs);
+  return { id: tips.id(), words: { title, line: `${title}'s line.` }, el: e, from: e };
+}
+
+const titles = (tips: Tips) => tips.chain().map((o) => o.words.title);
+
+function press(doc: FakeDoc, lands: (sel: string) => unknown, pointerType: string, button = 0): Event {
+  doc.closest = lands;
+  const e = Object.assign(new Event("pointerdown", { cancelable: true }), { pointerType, button });
+  doc.dispatchEvent(e);
+  return e;
+}
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+describe("a held explanation", () => {
+  it("stays as the pointer moves: a hover or a focus elsewhere opens nothing in its place", () => {
+    const { tips } = page();
+    const sal = held(tips, "Big Sal");
+    tips.hold(sal, "mouse");
+    const other = el();
+    tips.unhover(sal.id);
+    tips.hover({ id: tips.id(), el: other, words: () => ({ title: "Gold", line: "" }), anchor: () => other, reduced: true });
+    tips.moved({ pointerType: "mouse", clientX: 5, clientY: 5 });
+    vi.advanceTimersByTime(1000);
+    tips.show(tips.id(), { title: "Deck", line: "" }, other, false);
+    expect(titles(tips)).toEqual(["Big Sal"]);
+    expect(tips.get()?.pinned).toBe(true);
+  });
+
+  it("opens a word's own beside it, which a sibling's replaces, kept while the pointer crosses to it", () => {
+    const { tips } = page();
+    tips.hold(held(tips, "Big Sal"), "mouse");
+    const grit = held(tips, "Grit", { "data-term": "grit" });
+    tips.overWord(1, grit);
+    vi.advanceTimersByTime(IN_HOVER_MS + 10);
+    expect(titles(tips)).toEqual(["Big Sal", "Grit"]);
+    tips.outWord(1, grit.id);
+    vi.advanceTimersByTime(IN_GRACE_MS / 2);
+    tips.at(2);
+    vi.advanceTimersByTime(IN_GRACE_MS * 2);
+    expect(titles(tips)).toEqual(["Big Sal", "Grit"]);
+    tips.overWord(1, held(tips, "Block"));
+    vi.advanceTimersByTime(IN_HOVER_MS + 10);
+    expect(titles(tips)).toEqual(["Big Sal", "Block"]);
+    // Off them all, those inside close and the held one stays.
+    tips.at(1);
+    vi.advanceTimersByTime(IN_GRACE_MS + 10);
+    expect(titles(tips)).toEqual(["Big Sal"]);
+  });
+
+  it("goes three deep and no further, and a phone's back closes the deepest", () => {
+    const { tips } = page();
+    expect(EXPLAIN_DEPTH).toBe(3);
+    tips.hold(held(tips, "Big Sal"), "touch");
+    tips.goIn(2, held(tips, "Grit"), "touch");
+    tips.goIn(3, held(tips, "Attack"), "touch");
+    tips.goIn(4, held(tips, "Block"), "touch");
+    expect(titles(tips)).toEqual(["Big Sal", "Grit", "Attack"]);
+    tips.back();
+    expect(titles(tips)).toEqual(["Big Sal", "Grit"]);
+  });
+
+  it("opens the wiki at a page and closes, and stays for a thing with none", () => {
+    const { tips, opened } = page();
+    tips.hold(held(tips, "Undo"), "mouse");
+    tips.wiki(pageOf({ title: "Undo", line: "" }));
+    expect(titles(tips)).toEqual(["Undo"]);
+    tips.wiki(pageOf({ title: "Exposed 2", line: "" }));
+    expect(opened).toEqual(["t:exposed"]);
+    expect(tips.chain()).toHaveLength(0);
+  });
+
+  it("closes on a press outside, which presses nothing, and keeps one inside", () => {
+    const { tips, doc } = page();
+    tips.hold(held(tips, "Big Sal"), "mouse");
+    tips.goIn(2, held(tips, "Grit"), "mouse");
+    expect(press(doc, (sel) => (sel === "[data-explain]" ? {} : null), "mouse").defaultPrevented).toBe(false);
+    expect(tips.chain()).toHaveLength(2);
+    expect(press(doc, () => null, "mouse").defaultPrevented).toBe(true);
+    expect(tips.chain()).toHaveLength(0);
+    // A right press goes on, to hold what it lands on.
+    tips.hold(held(tips, "Big Sal"), "mouse");
+    expect(press(doc, () => null, "mouse", 2).defaultPrevented).toBe(false);
+    expect(tips.chain()).toHaveLength(0);
+  });
+
+  it("closes on Escape, which goes no further", () => {
+    const { tips, win } = page();
+    tips.hold(held(tips, "Big Sal"), "keys");
+    const after = vi.fn();
+    win.addEventListener("keydown", after);
+    win.dispatchEvent(Object.assign(new Event("keydown", { cancelable: true }), { key: "Escape" }));
+    expect(tips.chain()).toHaveLength(0);
+    expect(after).not.toHaveBeenCalled();
+  });
+
+  // Rule 4 by finger: a second tap on the word already open goes to its page.
+  it("takes a finger's second tap on the open word to its page", () => {
+    const { tips, doc, opened } = page();
+    const word = el({ "data-term": "exposed", "data-tip": "Exposed" });
+    tips.show(tips.id(), { title: "Exposed", line: "" }, word, true, word);
+    expect(press(doc, (sel) => (sel === "[data-tip]" ? word : null), "touch").defaultPrevented).toBe(true);
+    expect(opened).toEqual(["t:exposed"]);
+  });
+});
+
+describe("a word on a card", () => {
+  const presses = (tips: Tips, cardActs: boolean) => {
+    const press = (title: string, more: Partial<Press>): Press => {
+      const e = el();
+      const words: TipWords = { title, line: "" };
+      return { id: tips.id(), el: e, from: e, words: () => words, acts: false, took: () => undefined, ...more };
+    };
+    const ev = {};
+    const at = { pointerId: 7, clientX: 10, clientY: 10 };
+    tips.touchDown(press("Block", { taps: true }), at, ev);
+    tips.touchDown(press("Duck", { acts: cardActs }), at, ev);
+    return at;
+  };
+
+  it("takes the tap where the card has none, and leaves the hold to the card", () => {
+    const { tips } = page();
+    tips.touchUp(presses(tips, false));
+    expect(titles(tips)).toEqual(["Block"]);
+    tips.clear();
+    presses(tips, false);
+    vi.advanceTimersByTime(TIP_PRESS_MS + 10);
+    expect(titles(tips)).toEqual(["Duck"]);
+  });
+});
+
+describe("a card's held explanation", () => {
+  // The owner, 2026-12-19: "right clicking on a card selection should show upgrades".
+  it("draws its upgrade with what changes marked, what its words mean and its way to the wiki", async () => {
+    await assets();
+    const { store } = s1();
+    const face = printedCard("duck")!;
+    const draw = (on: boolean) => {
+      pageTips.show(pageTips.id(), cardWords(face), el(), on);
+      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(TipLayer, { height: 900 })));
+      pageTips.clear();
+      return html;
+    };
+    const html = draw(true);
+    expect(html).toContain("data-upgrades=\"\"");
+    expect(html).toMatch(/data-upgrade="1"[^>]*aria-label="Duck\+, upgraded"/);
+    expect(html).toContain("data-definitions");
+    expect(draw(false)).not.toContain("data-upgrades");
+  });
+
+  // A tester, 2026-12-22, signed Royce's paper and only then found out what had gone into his deck.
+  it("a card that leaves another in your deck shows that card, pointed at and held", async () => {
+    await assets();
+    const { store } = s1();
+    for (const on of [false, true]) {
+      pageTips.show(pageTips.id(), cardWords(printedCard("sign_it")!), el(), on);
+      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(TipLayer, { height: 900 })));
+      pageTips.clear();
+      expect(html).toMatch(/data-leaves-card="signed_statement".*Signed Statement/);
+    }
+  });
+});
+
+describe("what a press on the thing does", () => {
+  // Regression (2026-12-22): an enemy held by a right click said "Press for its moves and its wiki page.", though the
+  // press had been made and the page's own button stood under the words.
+  it("is said as the pointer rests on it, and no more once it is held", async () => {
+    await assets();
+    const { store } = s1();
+    const draw = (on: boolean) => {
+      pageTips.show(pageTips.id(), { title: "Mugger", line: "HP 32 of 32.", press: "Press for its moves and its wiki page.", page: "e:mugger" }, el(), on);
+      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(TipLayer, { height: 900 })));
+      pageTips.clear();
+      return html.replace(/<[^>]+>/g, "");
+    };
+    expect(draw(false)).toContain("HP 32 of 32. Press for its moves and its wiki page.");
+    expect(draw(true)).toContain("HP 32 of 32.");
+    expect(draw(true)).not.toContain("Press for");
+  });
+});
+
+describe("where an explanation stands", () => {
+  const room = { w: 1000, h: 600 };
+  it("is above its anchor, below where the top has no room, beside a card, and never past an edge", () => {
+    expect(placeTip({ x: 400, y: 300, w: 100, h: 40 }, { w: 200, h: 100 }, room)).toEqual({ x: 350, y: 192 });
+    expect(placeTip({ x: 400, y: 20, w: 100, h: 40 }, { w: 200, h: 100 }, room)).toEqual({ x: 350, y: 68 });
+    expect(placeTip({ x: 400, y: 380, w: 150, h: 212 }, { w: 300, h: 200 }, room, { beside: true })).toEqual({ x: 558, y: 380 });
+    expect(placeTip({ x: 840, y: 380, w: 150, h: 212 }, { w: 300, h: 200 }, room, { beside: true })).toEqual({ x: 532, y: 380 });
+    expect(placeTip({ x: 0, y: 300, w: 40, h: 40 }, { w: 300, h: 100 }, room).x).toBe(8);
+  });
+
+  it("opened from a word, covers neither the word nor the one before it", () => {
+    const prev = { x: 300, y: 200, w: 260, h: 120 };
+    const word = { x: 320, y: 230, w: 60, h: 16 };
+    const p = placeBeside(prev, word, { w: 240, h: 90 }, room, [prev]);
+    expect(p.x).toBeGreaterThanOrEqual(prev.x + prev.w);
+    // Against the right edge it goes to the left.
+    const right = { ...prev, x: 720 };
+    expect(placeBeside(right, { ...word, x: 740 }, { w: 240, h: 90 }, room, [right]).x + 240).toBeLessThanOrEqual(right.x);
+  });
+});

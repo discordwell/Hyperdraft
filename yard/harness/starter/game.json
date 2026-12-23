@@ -1,0 +1,12 @@
+{
+ "id": "first-door",
+ "title": "First door",
+ "pack": {
+  "module": "yard/games/first-door/content/index.ts",
+  "export": "game"
+ },
+ "docs": "docs/yard/stub",
+ "hook": "Carry the last letters over the winter pass.",
+ "client": "yard/games/first-door/client/index.tsx",
+ "wiki": "yard/games/first-door/wiki/index.ts"
+}

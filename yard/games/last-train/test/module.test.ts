@@ -6,15 +6,16 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, EventBlock, Game, GameEvent, GameState, Json, Mechanic, RunState } from "../../../packages/core/src/index.ts";
-import { cardOf, createLog, defOf, mechStanding, toDiscard, toExhausted } from "../../../packages/core/src/index.ts";
+import { cardOf, createLog, defOf, legalAction, legalActions, mechStanding, observe, toDiscard, toExhausted } from "../../../packages/core/src/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { CINDER, card } from "../content/keys.ts";
 import { train, trainOf } from "../mechanics/train/index.ts";
-import { ctxOf, portOf } from "../mechanics/train/port.ts";
+import { carsAimed, ctxOf, portOf } from "../mechanics/train/port.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
+import { nothingNext } from "../mechanics/train/turn.ts";
 import type { TrainRun, TrainState } from "../mechanics/types.ts";
-import { TRAIN } from "../mechanics/types.ts";
-import { SECTION_9, edit, endTurn, fightOf, fixture, flat, nextFight, play, read, trainIn, trainRunOf, uidsOf, withTrain } from "./helpers/train-fixture.ts";
+import { TRAIN, countOf } from "../mechanics/types.ts";
+import { SECTION_9, act, edit, endTurn, fightOf, fixture, flat, nextFight, play, read, trainIn, trainRunOf, uidsOf, withTrain } from "./helpers/train-fixture.ts";
 
 /** The cards of the fight's draw cycle: the draw pile, the hand and the discard pile. */
 const cycling = (es: EncSim): CardUid[] => [...es.enc.piles.window, ...es.enc.piles.unseen, ...es.enc.piles.hand.map((h) => h.uid), ...es.enc.piles.discard];
@@ -76,13 +77,13 @@ const thins = (r: ReturnType<typeof thinsTheDeck>): boolean =>
 
 // ---- promise 5 -----------------------------------------------------------------------------------------------------
 
-/** A Mail Car coupled at the first whistle: at the next turn's start, after the draw, it draws a card into the hand about to be played. */
+/** A Mail Car coupled at the first whistle, which draws a card then for the next turn: at that turn's start, after the draw, it draws another into the hand about to be played. */
 function carDrawsIntoTheHand(game: Game): { readonly hand: number; readonly drawn: number; readonly drawnPast: number; readonly draw: number } {
   let s = fightOf("first", Array.from({ length: 10 }, (): CardKey => "mail_car"), { game });
   const { payload } = layFirst(read(s, game), 1);
   s = endTurn(s, payload, game).state;
   const t = trainIn(s, game);
-  return { hand: read(s, game).enc.piles.hand.length, drawn: t.turn.drawn, drawnPast: t.turn.drawnPast, draw: game.content.tuning.draw };
+  return { hand: read(s, game).enc.piles.hand.length, drawn: countOf(t.turn, "drawn"), drawnPast: countOf(t.turn, "drawnPast"), draw: game.content.tuning.draw };
 }
 
 // ---- promise 17 ----------------------------------------------------------------------------------------------------
@@ -106,7 +107,7 @@ function lingers(game: Game): { readonly built: { readonly heat: number; readonl
 }
 
 const leavesNothing = (r: ReturnType<typeof lingers>): boolean =>
-  r.next.heat === 0 && r.next.drag === 0 && Object.keys(r.next.cars).length === 0 && r.next.hook.length === 0 && r.cindersAfter === 0 && Object.keys(r.runTrain).sort().join(",") === "backCar,berths,flatcars";
+  r.next.heat === 0 && r.next.drag === 0 && Object.keys(r.next.cars).length === 0 && r.next.hook.length === 0 && r.cindersAfter === 0 && Object.keys(r.runTrain).filter((k) => k !== "road").sort().join(",") === "backCar,berths,flatcars";
 
 // ---- promise 21 ----------------------------------------------------------------------------------------------------
 
@@ -116,7 +117,7 @@ const berthed = (r: TrainRun, run: RunState): TrainRun => ({ ...r, berths: { ber
 /** The first turn of a fight with that Berth: where the card was drawn from, where it stands, and what its car did. */
 function berthOnTurnOne(game: Game): { readonly firstDrawn: number | null; readonly shovel: number; readonly onFlatcar2: number | undefined; readonly exhausted: boolean; readonly inHand: boolean; readonly heat: number; readonly energy: number; readonly hand: number } {
   const log = createLog(true);
-  const s = fightOf("first", SECTION_9, { game, fittings: ["berth_2"], run: berthed, log });
+  const s = fightOf("first", SECTION_9, { game, fittings: ["first_class_berth"], run: berthed, log });
   const es = read(s, game);
   const shovel = uidsOf(s.run, "coal_shovel")[0]!;
   const events: GameEvent[] = flat(log.take());
@@ -162,14 +163,15 @@ describe("the train over the fight", () => {
     expect(thins(thinsTheDeck(withTrain(leaky)))).toBe(false);
   });
 
-  it("promise 5: at each turn's start, after the draw, a card a car draws lands in this turn's hand", () => {
+  it("promise 5: at each turn's start, after the draw, a card a carriage draws lands in this turn's hand", () => {
     const r = carDrawsIntoTheHand(fixture);
-    expect(r.hand).toBe(r.draw + 1);
+    // The turn's five, the card it drew as it coupled (kept, and no card past the hand), and the pass's.
+    expect(r.hand).toBe(r.draw + 1 + 1);
     expect(r.drawnPast).toBe(1);
-    expect(r.drawn).toBe(r.draw + 1);
+    expect(r.drawn).toBe(r.hand);
   });
 
-  it("promise 17: lingering earns nothing: Heat, Cinders, Drag and the cars are gone when the fight ends", () => {
+  it("promise 17: lingering earns nothing: Heat, Cinders, Drag and the carriages are gone when the fight ends", () => {
     const r = lingers(fixture);
     // The fight built each of them, so the example reads something.
     expect(r.built.heat).toBeGreaterThan(0);
@@ -180,7 +182,8 @@ describe("the train over the fight", () => {
     expect(r.next.drag).toBe(0);
     expect(r.next.cars).toEqual({});
     expect(r.cindersAfter).toBe(0);
-    expect(r.runTrain).toEqual({ flatcars: TRAIN_TUNING.startFlatcars, backCar: "home", berths: {} });
+    // What the run remembers of the fight is which cards' carriages activated, for the Devil's bill, and where they stood, for the pictures: it gives nothing.
+    expect(r.runTrain).toEqual({ flatcars: TRAIN_TUNING.startFlatcars, backCar: "home", berths: {}, road: { worked: expect.any(Object), stood: expect.any(Object) } });
     expect(leavesNothing(r)).toBe(true);
   });
 
@@ -195,17 +198,17 @@ describe("the train over the fight", () => {
     expect(leavesNothing(lingers(withTrain(hoarding)))).toBe(false);
   });
 
-  it("promise 21: a Berth's card starts each fight on top of the draw pile and couples free on its flatcar after the first draw, so its car runs on turn 1", () => {
+  it("promise 21: the First-Class Berth's card starts each fight coupled on its carriage, beside a whole first hand, so its carriage runs on turn 1", () => {
     const r = berthOnTurnOne(fixture);
     expect(r.firstDrawn).toBe(r.shovel);
     expect(r.onFlatcar2).toBe(r.shovel);
     expect(r.exhausted).toBe(true);
     expect(r.inHand).toBe(false);
-    // Turn 1's run fired it: the shovel's 2 Heat.
-    expect(r.heat).toBe(2);
-    // Free: the turn's energy is untouched, and the hand is the other four.
+    // Turn 1's run fired it: the shovel's 3 Heat.
+    expect(r.heat).toBe(3);
+    // Free: the turn's energy is untouched, and the hand is a whole one.
     expect(r.energy).toBe(fixture.content.economy.energy);
-    expect(r.hand).toBe(fixture.content.tuning.draw - 1);
+    expect(r.hand).toBe(fixture.content.tuning.draw);
   });
 
   // T4 r1 verifier, finding 2: promise 14's Dining Car example drew its third card through a Mail Car from a planted
@@ -213,7 +216,7 @@ describe("the train over the fight", () => {
   // test passed. A hand of five is three cards drawn, so a coupled Dining Car pays every turn.
   it("promise 14: a coupled Dining Car gains 1 energy from the turn's opening draw, through the engine, every turn", () => {
     const deck: readonly CardKey[] = [...SECTION_9, "dining_car"];
-    const s = fightOf("first", deck, { fittings: ["berth_1"], run: (r, run) => ({ ...r, berths: { berth_1: uidsOf(run, "dining_car")[0]! } }) });
+    const s = fightOf("first", deck, { fittings: ["first_class_berth"], run: (r, run) => ({ ...r, berths: { berth_1: uidsOf(run, "dining_car")[0]! } }) });
     const energy = fixture.content.economy.energy;
     expect(trainIn(s).cars["1"]).toBe(uidsOf(s.run, "dining_car")[0]);
     expect(read(s).enc.player.energy).toBe(energy + 1);
@@ -238,9 +241,9 @@ describe("the train over the fight", () => {
     expect(() => berthOnTurnOne(withTrain(straightOn))).toThrow(/init changed the cards in the draw pile/);
   });
 
-  it("leaves a Berth's card in the shuffle when the train lacks its flatcar", () => {
+  it("leaves a Berth's card in the shuffle when the train lacks its carriage", () => {
     const short = (r: TrainRun, run: RunState): TrainRun => ({ ...r, backCar: "taken", berths: { berth_3: uidsOf(run, "coal_shovel")[0]! } });
-    const s = fightOf("first", SECTION_9, { fittings: ["berth_3"], run: short });
+    const s = fightOf("first", SECTION_9, { fittings: ["first_class_berth"], run: short });
     const t = trainIn(s);
     expect(t.flatcars).toBe(TRAIN_TUNING.startFlatcars - 1);
     expect(t.cars).toEqual({});
@@ -249,10 +252,10 @@ describe("the train over the fight", () => {
 });
 
 describe("the train's port and its moments", () => {
-  it("names the car a foe's shown intent aims at, and none while no car is there", () => {
+  it("names the carriage a foe's shown intent aims at, and none while no carriage is there", () => {
     const s = fightOf("second", SECTION_9);
     const es = read(s);
-    expect(portOf(es).foes().map((f) => f.names)).toEqual([[]]);
+    expect(portOf(es).foes().map((f) => portOf(es).names(f.uid))).toEqual([[]]);
     const placed = edit(s, (e, t) => {
       const uid = e.enc.piles.hand[0]!.uid;
       toExhausted(e, uid);
@@ -262,10 +265,8 @@ describe("the train's port and its moments", () => {
     });
     const e2 = read(placed);
     // The heeler's first move snaps at the rear car: flatcar 3.
-    expect(portOf(e2).foes().map((f) => [f.key, f.at, f.names])).toEqual([["fx_heeler", "alongside", [3]]]);
-    const t = trainOf(e2.enc.mech![TRAIN]!);
-    train.hooks.turnStart!(e2, t as unknown as Json);
-    expect(t.turn.named).toEqual(["3"]);
+    expect(portOf(e2).foes().map((f) => [f.key, f.at, portOf(e2).names(f.uid)])).toEqual([["fx_heeler", "alongside", [3]]]);
+    expect(carsAimed(e2, trainOf(e2.enc.mech![TRAIN]!))).toEqual([3]);
   });
 
   it("plays every card through the train: a played Headbutt hits its foe, and the turn counts the card played", () => {
@@ -275,7 +276,7 @@ describe("the train's port and its moments", () => {
     const foe = es.enc.enemies[0]!;
     const after = play(s, headbutt.uid, foe.uid).state;
     expect(read(after).enc.enemies[0]!.hp).toBe(foe.hp - 6);
-    expect(trainIn(after).turn.played).toBe(1);
+    expect(countOf(trainIn(after).turn, "played")).toBe(1);
     expect(read(after).enc.piles.discard).toContain(headbutt.uid);
   });
 
@@ -287,19 +288,10 @@ describe("the train's port and its moments", () => {
     const name = defOf(fixture, s.run, first).name;
     const told = (events: readonly EventBlock[]) => flat(events).flatMap((e: GameEvent) => (e.e === "mech" && e.by === TRAIN && "told" in e ? [e.told] : []));
     const one = endTurn(s, `${first}@1`);
-    expect(told(one.events)).toContain(`${name} couples on flatcar 1.`);
+    expect(told(one.events)).toContain(`${name} couples on carriage 1.`);
     // The gang's second move lays 1 Drag.
     const two = endTurn(one.state);
-    expect(told(two.events)).toContain("1 more Drag on the line.");
-  });
-
-  it("refuses a Cinder in the train's words", () => {
-    const s = fightOf("first", SECTION_9);
-    const es = read(s);
-    const uid = 999 as CardUid;
-    es.run.deck[uid] = { uid, card: CINDER, tier: 0, lifetime: "encounter", origin: "x" as never };
-    expect(train.canPlay!(es, es.enc.mech![TRAIN]!, uid, { cost: 1, keywords: [], effect: [] })).toMatch(/Cinder/);
-    expect(train.canPlay!(es, es.enc.mech![TRAIN]!, es.enc.piles.hand[0]!.uid, { cost: 1, keywords: [], effect: [] })).toBeNull();
+    expect(told(two.events)).toContainEqual(expect.stringMatching(/^1 more Drag/));
   });
 
   it("checks the game's content with the train's check", () => {
@@ -325,5 +317,128 @@ describe("the train's port and its moments", () => {
     expect(p.cards("12@1,17@3")).toEqual([12, 17]);
     expect(typeof p.name("", (uid) => `#${uid}`)).toBe("string");
     expect(p.read?.(p.name("", (uid) => `#${uid}`), () => null)).toBe("");
+  });
+});
+
+// ---- the rules of `first`, through the engine ----------------------------------------------------------------------
+
+/** These cards of the first hand, coupled on flatcars 1, 2, ... in order, as if at an earlier whistle. */
+const coupled = (s: GameState, kinds: readonly CardKey[]): GameState =>
+  edit(s, (es, t) => {
+    kinds.forEach((k, i) => {
+      const h = es.enc.piles.hand.find((x) => cardOf(es.run, x.uid).card === card(k))!;
+      toExhausted(es, h.uid);
+      t.cars[String(i + 1)] = h.uid;
+    });
+  });
+
+describe("the sight, an act inside the turn", () => {
+  const aimKey = (uid: number): string => `mech:${TRAIN}:aim:${uid}`;
+  it("is free, moves as often as she likes, is listed until it has moved, and the next pass lands there", () => {
+    const s = coupled(fightOf("pair", ["headbutt", "brace", "brace", "brace", "brace"]), ["headbutt"]);
+    const [gang, heeler] = read(s).enc.enemies.map((e) => e.uid as number) as [number, number];
+    const listed = (x: GameState): string[] => legalActions(fixture, x).map((l) => l.key).filter((k) => k.includes(":aim:"));
+    // The Heeler has less health, so the sight rests on it and the list offers the Gang.
+    expect(listed(s)).toEqual([aimKey(gang)]);
+    const moved = act(s, aimKey(gang)).state;
+    expect([trainIn(moved).aim, read(moved).enc.player.energy, listed(moved)]).toEqual([gang, read(s).enc.player.energy, []]);
+    // Block enough that no carriage is knocked loose.
+    const back = edit(act(act(moved, aimKey(heeler)).state, aimKey(gang)).state, (es) => {
+      es.enc.player.block = 50;
+    });
+    const hp = read(back).enc.enemies.map((e) => e.hp);
+    const next = read(endTurn(back).state).enc.enemies.map((e) => e.hp);
+    expect(next).toEqual([hp[0]! - 2, hp[1]!]);
+  });
+
+  it("is named for the foe, and refused for one that is not there", () => {
+    const s = fightOf("pair");
+    const gang = read(s).enc.enemies[0]!.uid as number;
+    expect(train.acts!.name(read(s), trainIn(s) as unknown as Json, `aim:${gang}`)).toMatch(/^Set the sight on Fixture Gang/);
+    expect(legalAction(fixture, s, aimKey(999))).toBeNull();
+    const at = { view: train.observe!(read(s), trainIn(s) as unknown as Json) as Json, card: () => null, foe: (named: string) => (named === "Fixture Gang" ? (gang as never) : null) };
+    expect(train.acts!.read!("aim at Fixture Gang", at)).toBe(`aim:${gang}`);
+    expect(train.acts!.read!("Set the sight on the moon", at)).toEqual({ refused: "the moon is not a foe in this fight" });
+    expect(train.acts!.read!("end turn", at)).toBeNull();
+  });
+});
+
+describe("nothing the train gives as the turn ends is lost", () => {
+  it("a laid Blowdown's energy is there next turn, over the turn's own", () => {
+    const s = fightOf("first", Array.from({ length: 10 }, (): CardKey => "blowdown"));
+    const { payload } = layFirst(read(s), 1);
+    const two = endTurn(s, payload).state;
+    // 1 from its coupling, kept; 1 from the pass that starts the turn.
+    expect(read(two).enc.player.energy).toBe(fixture.content.economy.energy + 1 + 1);
+    expect(trainIn(two).next).toEqual(nothingNext());
+  });
+
+  // Regression: a carriage set off in the foes' turn threw its Cinders after the ash had been told the turn's, and the
+  // next turn's start forgot them, so Blowdown gave its energy for nothing.
+  it("nor is what it costs: a Cinder thrown in the foes' turn is billed with the next turn's", () => {
+    // The Heeler takes Dead Man's Switch off the back, and it sets off the Blowdown.
+    const s = coupled(fightOf("second", ["blowdown", "dead_mans_switch", "brace", "brace", "brace"]), ["blowdown", "dead_mans_switch"]);
+    const two = endTurn(s).state;
+    expect(Object.keys(trainIn(two).cars)).toEqual(["1"]);
+    expect(read(two).enc.player.energy).toBe(fixture.content.economy.energy + 1 + 1);
+    const cinders = (g: GameState) => Object.values(g.run.deck).filter((c) => c.card === CINDER).length;
+    expect([cinders(two), cinders(endTurn(two).state)]).toEqual([0, 2]);
+  });
+});
+
+describe("a hit her Block stops, through the engine", () => {
+  const blocking = (block: number): GameState =>
+    edit(coupled(fightOf("first", ["cowcatcher", "brace", "brace", "brace", "brace"]), ["cowcatcher"]), (es) => {
+      es.enc.player.block = block;
+    });
+
+  it("puts a cow on a Cowcatcher when Block takes all of it, and not when any gets past", () => {
+    // The Gang hits for 9.
+    for (const [block, cows] of [
+      [9, 1],
+      [8, 0],
+    ] as const) {
+      const t = trainIn(endTurn(blocking(block)).state);
+      expect(t.cows[String(t.cars["1"])] ?? 0, `Block ${block}`).toBe(cows);
+    }
+  });
+
+  it("changes nothing where the screen only asks: the observation and the legal actions leave the fight as it was", () => {
+    const s = blocking(9);
+    const before = JSON.stringify(s);
+    observe(fixture, s);
+    legalActions(fixture, s);
+    expect(JSON.stringify(s)).toBe(before);
+  });
+});
+
+describe("Flagged, through the engine", () => {
+  it("a Semaphore gives the game's status that makes a foe take more, and a hit lands half again as hard; a game with none gives nothing", () => {
+    const flagged = { id: "flagged", behaviour: "takesMore", ticks: "sideEnd", name: "Flagged" } as const;
+    for (const [statuses, took] of [
+      [[flagged], 9],
+      [[], 6],
+    ] as const) {
+      const game: Game = { ...fixture, statuses };
+      let s = fightOf("first", ["semaphore", "headbutt", "brace", "brace", "brace"], { game });
+      const [semaphore, headbutt] = [uidsOf(s.run, "semaphore")[0]!, uidsOf(s.run, "headbutt")[0]!];
+      const foe = read(s, game).enc.enemies[0]!;
+      s = play(play(s, semaphore, foe.uid, game).state, headbutt, foe.uid, game).state;
+      expect(foe.hp - read(s, game).enc.enemies[0]!.hp).toBe(took);
+    }
+  });
+});
+
+describe("Wide open, through the engine", () => {
+  it("is refused with no carriage to set alight, taken with one, and burns the train up as the next turn ends", () => {
+    const s = fightOf("first", ["headbutt", "brace", "brace", "brace", "brace"]);
+    expect(legalAction(fixture, s, "endTurn::wo")).toBeNull();
+    const one = coupled(s, ["headbutt"]);
+    const hp = read(one).enc.enemies[0]!.hp;
+    const two = endTurn(one, ":wo").state;
+    // Twice in the lever's pass, and twice in the pass that starts the next turn.
+    expect([hp - read(two).enc.enemies[0]!.hp, Object.values(trainIn(two).alight)]).toEqual([2 * 4, [1]]);
+    const three = endTurn(two).state;
+    expect([Object.keys(trainIn(three).cars), hp - read(three).enc.enemies[0]!.hp]).toEqual([[], 8 + 3]);
   });
 });

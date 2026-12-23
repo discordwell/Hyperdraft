@@ -1,0 +1,296 @@
+// What every sound here is made with: seeded chance, lines for a parameter to follow, noise, struck metal, and the
+// street a sound goes off in. All of it draws into whatever context the shell hands over, and the same seed draws the
+// same sound.
+
+export type Rng = () => number;
+
+/** mulberry32: a small seeded generator. */
+export function dice(seed: number): Rng {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function seedOf(name: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 0x01000193);
+  return h >>> 0;
+}
+
+/** A note's pitch by its number on a keyboard: 69 is the A at 440. */
+export const hz = (note: number): number => 440 * 2 ** ((note - 69) / 12);
+export const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+export type Points = readonly (readonly [at: number, value: number])[];
+
+/** Straight lines from point to point. What lies before the context's start is cut where it crosses it. */
+export function line(p: AudioParam, points: Points): void {
+  let set = false;
+  points.forEach(([t, v], i) => {
+    if (t < 0) return;
+    if (!set) {
+      set = true;
+      const before = points[i - 1];
+      if (before === undefined) return void p.setValueAtTime(v, t);
+      p.setValueAtTime(mix(before[1], v, (0 - before[0]) / (t - before[0])), 0);
+    }
+    p.linearRampToValueAtTime(v, t);
+  });
+}
+
+/** Down (or up) from one value toward another, fast first. */
+export function fall(p: AudioParam, at: number, from: number, to: number, tau: number): void {
+  p.setValueAtTime(from, at);
+  p.setTargetAtTime(to, at, tau);
+}
+
+/** A wave by how loud each of its overtones is. */
+export function wave(ctx: BaseAudioContext, overtones: number, loud: (k: number) => number, rng?: Rng): PeriodicWave {
+  const re = new Float32Array(overtones + 1);
+  const im = new Float32Array(overtones + 1);
+  for (let k = 1; k <= overtones; k++) {
+    const turn = rng === undefined ? 0 : (rng() - 0.5) * 1.6;
+    re[k] = loud(k) * Math.sin(turn);
+    im[k] = loud(k) * Math.cos(turn);
+  }
+  return ctx.createPeriodicWave(re, im);
+}
+
+/** Where a sound goes so that it is over when its time is: whole for the first `whole` of it, then away. */
+export function away(ctx: BaseAudioContext, ms: number, whole = 0.5): GainNode {
+  const g = ctx.createGain();
+  g.connect(ctx.destination);
+  const end = ms / 1000;
+  const from = end * whole;
+  line(g.gain, [[from, 1], [mix(from, end, 0.35), 0.55], [mix(from, end, 0.7), 0.16], [end, 0]]);
+  return g;
+}
+
+/** One sound being drawn: the context, its own chance, and where it goes. */
+export class Bench {
+  readonly ctx: BaseAudioContext;
+  readonly rng: Rng;
+  readonly out: AudioNode;
+  private hiss: AudioBuffer | null = null;
+
+  constructor(ctx: BaseAudioContext, seed: number, out: AudioNode = ctx.destination) {
+    this.ctx = ctx;
+    this.rng = dice(seed);
+    this.out = out;
+  }
+
+  between(a: number, b: number): number {
+    return a + this.rng() * (b - a);
+  }
+  /** `x`, up to `share` of itself more or less. */
+  vary(x: number, share: number): number {
+    return x * (1 + (this.rng() * 2 - 1) * share);
+  }
+
+  pick<T>(list: readonly T[]): T {
+    return list[Math.floor(this.rng() * list.length)]!;
+  }
+
+  gain(v: number, to: AudioNode = this.out): GainNode {
+    const g = this.ctx.createGain();
+    g.gain.value = v;
+    g.connect(to);
+    return g;
+  }
+
+  filter(type: BiquadFilterType, freq: number, q: number, to: AudioNode = this.out, db = 0): BiquadFilterNode {
+    const f = this.ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    f.Q.value = q;
+    f.gain.value = db;
+    f.connect(to);
+    return f;
+  }
+
+  osc(shape: OscillatorType | PeriodicWave, freq: number, from: number, until: number, to: AudioNode): OscillatorNode {
+    const o = this.ctx.createOscillator();
+    if (shape instanceof PeriodicWave) o.setPeriodicWave(shape);
+    else o.type = shape;
+    o.frequency.value = freq;
+    o.connect(to);
+    o.start(Math.max(0, from));
+    o.stop(until);
+    return o;
+  }
+
+  /** Noise, a different stretch of it each time. */
+  noise(from: number, until: number, to: AudioNode, rate = 1): AudioBufferSourceNode {
+    if (this.hiss === null) {
+      const n = Math.round(this.ctx.sampleRate * 2);
+      this.hiss = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+      const d = this.hiss.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = this.rng() * 2 - 1;
+    }
+    const s = this.ctx.createBufferSource();
+    s.buffer = this.hiss;
+    s.loop = true;
+    s.playbackRate.value = rate;
+    s.connect(to);
+    s.start(Math.max(0, from), this.rng() * 1.9);
+    s.stop(until);
+    return s;
+  }
+
+  play(buffer: AudioBuffer, at: number, to: AudioNode, rate = 1): AudioBufferSourceNode {
+    const s = this.ctx.createBufferSource();
+    s.buffer = buffer;
+    s.playbackRate.value = rate;
+    s.connect(to);
+    s.start(Math.max(0, at));
+    return s;
+  }
+
+  /** Soft clipping: what a thing does that is louder than it was made for. `lean` makes it do so on one side first. */
+  strain(drive: number, to: AudioNode = this.out, lean = 0): WaveShaperNode {
+    const s = this.ctx.createWaveShaper();
+    const n = 2049;
+    const c = new Float32Array(n);
+    const rest = Math.tanh(lean);
+    for (let i = 0; i < n; i++) c[i] = (Math.tanh((i / (n - 1) * 2 - 1) * drive + lean) - rest) / Math.tanh(drive);
+    s.curve = c;
+    s.oversample = "2x";
+    s.connect(to);
+    return s;
+  }
+
+  /** What is sent here is heard again off the buildings. */
+  room(kind: keyof typeof ROOMS, wet: number, to: AudioNode = this.out): ConvolverNode {
+    const c = this.ctx.createConvolver();
+    c.buffer = roomOf(this.ctx, kind, 1);
+    c.connect(this.gain(wet, to));
+    return c;
+  }
+}
+
+type Room = {
+  readonly secs: number;
+  /** How long its low and its high notes take to die, in seconds to a thousandth. */
+  readonly low: number;
+  readonly high: number;
+  /** Walls that answer: when, and how loud. */
+  readonly walls: Points;
+  /** How much there is between the walls' answers. */
+  readonly air: number;
+};
+
+export const ROOMS = {
+  /** Between tower blocks a street apart: three clear answers, each darker, and a long low roll. */
+  street: { secs: 3.4, low: 3.6, high: 0.7, walls: [[0.24, 1], [0.53, 0.75], [0.94, 0.5], [1.5, 0.34], [2.2, 0.2]], air: 0.075 },
+  /** A yard with a wall behind you. */
+  yard: { secs: 0.9, low: 0.9, high: 0.35, walls: [[0.045, 0.8], [0.083, 0.5]], air: 0.45 },
+  /** A soft wide hall, for music. */
+  hall: { secs: 3, low: 3, high: 1.4, walls: [], air: 1 },
+  /** A tiled gas station at night. */
+  tiles: { secs: 0.7, low: 0.5, high: 0.7, walls: [[0.012, 1], [0.021, 0.8], [0.034, 0.7]], air: 0.7 },
+} as const satisfies Record<string, Room>;
+
+const rooms = new Map<string, AudioBuffer>();
+
+/** A room's answer to one clap, made once: noise whose top dies before its bottom does. */
+export function roomOf(ctx: BaseAudioContext, kind: keyof typeof ROOMS, channels: 1 | 2): AudioBuffer {
+  const id = `${kind}${channels}${ctx.sampleRate}`;
+  const had = rooms.get(id);
+  if (had !== undefined) return had;
+  const room: Room = ROOMS[kind];
+  const rate = ctx.sampleRate;
+  const n = Math.round(room.secs * rate);
+  const buf = ctx.createBuffer(channels, n, rate);
+  for (let ch = 0; ch < channels; ch++) {
+    const rng = dice(seedOf(kind) + ch * 977);
+    const d = buf.getChannelData(ch);
+    // Three bands of noise, each with its own time to die.
+    let lowest = 0;
+    let lower = 0;
+    const cut = 1 - Math.exp((-2 * Math.PI * 320) / rate);
+    const cut2 = 1 - Math.exp((-2 * Math.PI * 2400) / rate);
+    const k = 6.9 / rate;
+    for (let i = 0; i < n; i++) {
+      const w = rng() * 2 - 1;
+      lowest += cut * (w - lowest);
+      lower += cut2 * (w - lower);
+      const mid = (room.low + room.high) / 2;
+      const swell = Math.min(1, i / (0.03 * rate));
+      d[i] = room.air * swell * (lowest * 5 * Math.exp((-i * k) / room.low) + (lower - lowest) * 1.4 * Math.exp((-i * k) / mid) + (w - lower) * 0.5 * Math.exp((-i * k) / room.high));
+    }
+    // A wall answers with a smear a few hundredths long, and the later it answers the less top it has left.
+    for (const [at, loud] of room.walls) {
+      const start = Math.round((at * (1 + (rng() - 0.5) * 0.06)) * rate);
+      const smear = Math.round((0.008 + at * 0.05) * rate);
+      const dull = 1 - Math.exp((-2 * Math.PI * (700 + 5200 * Math.exp(-at * 4))) / rate);
+      let y = 0;
+      for (let i = 0; i < smear * 4 && start + i < n; i++) {
+        y += dull * ((rng() * 2 - 1) - y);
+        d[start + i]! += y * loud * 6 * Math.exp(-i / smear);
+      }
+    }
+    const end = Math.round(0.25 * n);
+    for (let i = 0; i < end; i++) d[n - 1 - i]! *= i / end;
+  }
+  rooms.set(id, buf);
+  return buf;
+}
+
+export type Struck = {
+  /** Its lowest note, and the others by how many times higher they are. */
+  readonly freq: number;
+  readonly ratios: readonly number[];
+  /** Seconds its lowest note rings. */
+  readonly ring: number;
+  readonly secs: number;
+  /** 0: struck with a mattress; 1: with a hammer. */
+  readonly hard: number;
+};
+
+/** The notes of a steel plate, of a long bar, of a hubcap: none of them in tune with itself, which is why it is steel. */
+export const PLATE = [1, 1.48, 1.94, 2.31, 2.89, 3.43, 4.12, 4.77, 5.66, 6.9, 8.3, 10.1] as const;
+export const BAR = [1, 2.756, 5.404, 8.933, 13.34] as const;
+export const CAP = [1, 1.21, 2.33, 2.41, 3.88, 4.02, 5.7, 7.9, 9.6] as const;
+
+/** Metal struck once. */
+export function struck(b: Bench, s: Struck): AudioBuffer {
+  const rate = b.ctx.sampleRate;
+  const n = Math.round(s.secs * rate);
+  const buf = b.ctx.createBuffer(1, n, rate);
+  const d = buf.getChannelData(0);
+  s.ratios.forEach((r, i) => {
+    const f = s.freq * r * (1 + (b.rng() - 0.5) * 0.03);
+    if (f > rate * 0.45) return;
+    const loud = (0.5 + b.rng() * 0.5) * (i === 0 ? 1 : mix(0.12, 0.95, s.hard) ** (Math.log2(r) * 1.3));
+    const die = Math.exp(-6.9 / (rate * (s.ring / r ** 0.75)));
+    const w = (2 * Math.PI * f) / rate;
+    const c = 2 * die * Math.cos(w);
+    const c2 = die * die;
+    let y1 = 0;
+    let y2 = -loud * Math.sin(w) / die;
+    for (let j = 0; j < n; j++) {
+      const y = c * y1 - c2 * y2;
+      y2 = y1;
+      y1 = y;
+      d[j]! += y;
+    }
+  });
+  // The blow itself.
+  let y = 0;
+  const dull = mix(0.08, 0.8, s.hard);
+  const tap = Math.round(mix(0.02, 0.006, s.hard) * rate);
+  for (let j = 0; j < tap * 5 && j < n; j++) {
+    y += dull * ((b.rng() * 2 - 1) - y);
+    d[j]! += y * 1.6 * Math.exp(-j / tap);
+  }
+  const end = Math.min(n, Math.round(0.02 * rate));
+  for (let j = 0; j < end; j++) d[n - 1 - j]! *= j / end;
+  let peak = 1e-9;
+  for (let j = 0; j < n; j++) peak = Math.max(peak, Math.abs(d[j]!));
+  for (let j = 0; j < n; j++) d[j]! /= peak;
+  return buf;
+}

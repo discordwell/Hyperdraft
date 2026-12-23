@@ -1,7 +1,7 @@
 /// <reference path="../../../packages/shell/node_modules/vite/client.d.ts" />
 // The client template (docs/yard/harness/X5-shell.md section 3): a game drawn by the shell, on the harness's chassis,
-// with the game's pack (../content/index.ts). A game's T7 copies this folder to yard/games/<id>/client/ and names
-// `yard/games/<id>/client/index.tsx` as its manifest's `client`; every path here reaches the same files from there.
+// with the game's pack (../content/index.ts). `pnpm yard new` copies this folder to yard/games/<id>/client/, which its
+// manifest names as its `client`; every path here reaches the same files from there.
 // The shell's build reaches this module as `virtual:yard-game`. Its id, title and hook are the manifest's, which the
 // build hands in (packages/shell/vite.config.ts), so the copy needs no edit.
 
@@ -19,10 +19,14 @@ import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { game } from "../content/index.ts";
+import { sharedAudio } from "../../../packages/shell/src/audio/shared.ts";
+import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { INTRO } from "./intro.ts";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
-import { viewsOf } from "./views.tsx";
+import { tileOf, viewsOf } from "./views.tsx";
+import { cardFace, terms, upgradesOf } from "./pack.tsx";
+import { faceOf } from "./table.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of; a test outside a build reads the template's own name. */
@@ -47,8 +51,9 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     intro: INTRO,
     title: env["VITE_YARD_TITLE"] ?? "Scaffold",
     hook: env["VITE_YARD_HOOK"] ?? null,
-    drawers: { deck: "Deck", map: "Map" },
-    keywords: { Block: "Taken off a hit before health.", Exposed: "Each hit on it deals more.", Grit: "Each of its hits deals more.", Shaken: "Each of its hits deals less.", Bleeding: "Loses health each turn." },
+    drawers: { deck: "Deck", map: "Map", draw: "Draw pile", discard: "Discard pile" },
+    keywords: {},
+    terms,
     // What each kind of card means, its kind tag's tooltip (ask T7-kind-tip): never the card's name again.
     kinds: { attack: "Played to hit a foe.", skill: "Played for what it does, then discarded.", habit: "Stays in play once played, for the rest of the fight.", junk: "Takes a place in your hand and cannot be played." },
     // What the game takes from elsewhere (credits.ts): the shell's credits page, reached from the title and the settings.
@@ -57,6 +62,11 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     hard: hardLine(game.content.economy),
   },
   engine,
+  // The page is as wide as the window (his is 1728 by 934): no plain band at its sides.
+  fillsWindow: true,
+  upgradesOf,
+  wiki: { cardFace },
+  sort: { face: (c) => faceOf(c as never) },
   skin: skins,
   art,
   glyphs,
@@ -69,11 +79,16 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     const a = l.action;
     if (a.t === "play") return { kind: "drag", from: `[data-card-uid="${a.card}"]`, to: a.target === null ? '[data-drop="stage"]' : `[data-drop="e${a.target}"]` };
     if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
+    // The deck opens on its own button, and the card is picked before it is taken.
+    if (a.t === "removeCard") return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [TAKE_OUT.open, TAKE_OUT.pick(a.card)].map((c) => `[data-control="${c}"]`) };
+    // Like cards stand as one tile.
+    if (a.t === "upgrade" && obs.screen.view === "study") return { kind: "click", at: `[data-action-key="upgrade:${tileOf(obs.screen.upgrades, a.card as unknown as number)}"]` };
     return { kind: "click", at: `[data-action-key="${l.key}"]` };
   },
   frames,
   facts,
-  audio: null,
+  // The shell's nine sounds, by the page's beats, and no track yet: a game gives its own track's built files.
+  audio: sharedAudio<Shape>({}),
   hooks: null,
 };
 

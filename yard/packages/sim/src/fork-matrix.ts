@@ -30,11 +30,8 @@ export type Arm = {
 
 export type ForkPolicy = { readonly id: string; readonly label: string; readonly spec: Partial<BotSpec> };
 
-/** T2, and the middle setting of the skill dial (epsilon 0, 1, 3, 10, 30; yard/notes/balance-bots.notes.md). */
-export const POLICIES: readonly ForkPolicy[] = [
-  { id: "t2", label: "T2", spec: {} },
-  { id: "eps10", label: "T2 fallible 10", spec: { fallible: { epsilon: 10, salt: 17 } } },
-];
+/** The players a fork is read by. */
+export const POLICIES: readonly ForkPolicy[] = [{ id: "t2", label: "T2", spec: {} }];
 
 const t = (path: string, value: unknown): Override => ({ path: path.split("."), value });
 

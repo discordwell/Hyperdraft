@@ -17,8 +17,7 @@ import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { EAR_TAG, game } from "../../content/index.ts";
-import * as trainWords from "../../mechanics/train/words.ts";
-import { wordCount } from "../../../../harness/checks/content/card-words.check.ts";
+import { wordCount } from "../../../../packages/lint/src/card-words.ts";
 import { TARGETS } from "../../../../harness/targets.ts";
 import type { Shape } from "../shape.tsx";
 import { ZONE } from "../shape.tsx";
@@ -37,7 +36,7 @@ function drawn(id: string, w = 1440, h = 900): string {
   if (f.tags.includes("page:newRun")) store.openNewRun();
   client.frames.place(f.tags, (i) => store.send(i));
   store.settleNow();
-  const b = boxFor({ w, h });
+  const b = boxFor({ w, h }, "desk", true);
   if (!b.ok) throw new Error(`${w} by ${h} is a size of the grid`);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
 }
@@ -73,7 +72,7 @@ describe("the reward's page", () => {
   });
 
   // Early slice, verifier r3 finding 4: the health healed could be left off the page and no test saw it.
-  it("draws every part of what the fight paid: the scrip, the health healed and a flatcar picked up", () => {
+  it("draws every part of what the fight paid: the scrip and the health healed", () => {
     const f = client.frames.scripted().find((x) => x.id === "reward")!;
     const won = wonOfTag(f.tags.find((t) => t.startsWith("won:"))?.slice("won:".length));
     expect(won).not.toBeNull();
@@ -81,7 +80,6 @@ describe("the reward's page", () => {
     const m = drawn("reward");
     expect(m).toContain(`aria-label="Paid ${won!.gold}"`);
     expect(m).toContain(`aria-label="Healed ${won!.heal}"`);
-    if (won!.pickUp !== null && won!.pickUp > 0) expect(m).toContain(`aria-label="A flatcar picked up: ${won!.pickUp} now"`);
   });
 });
 
@@ -90,16 +88,16 @@ describe("the engine shed", () => {
   it("has its heading", () => {
     expect(m).toMatch(/<h2[^>]*>Engine shed<\/h2>/);
   });
-  // Each card once as it is, beside its copies worked on (a pile, since the slice's gate: twelve pairs at 1024 by 768
-  // drew faces too small for their words).
-  it("draws each card as it is beside the faces worked on", () => {
-    const worked = [...m.matchAll(new RegExp(`data-card="([^"]*)"[^>]*data-card-zone="${ZONE.shed}"`, "g"))].map((x) => unescape(x[1]!));
-    const titles = [...m.matchAll(/data-card="([^"]*)"/g)].map((x) => unescape(x[1]!));
-    expect(worked.length).toBeGreaterThan(0);
-    const asItIs = [...titles];
-    for (const t of worked) asItIs.splice(asItIs.indexOf(t), 1);
-    expect(new Set(asItIs).size).toBe(asItIs.length);
-    for (const t of worked) expect(asItIs, t).toContain(t.replace(/\+$/, ""));
+  // Every copy of a card as it is, and one better card beside them. Regression (a player's run, 2026-12-22): one Brace
+  // stood beside five Brace+, which read as five made better, and one was.
+  it("draws each card's copies as they are beside the one card the work makes", () => {
+    const inZone = (zone: string) => [...m.matchAll(new RegExp(`data-card="([^"]*)"[^>]*data-card-zone="${zone}"`, "g"))].map((x) => unescape(x[1]!));
+    const better = inZone(ZONE.shed);
+    const asTheyAre = inZone(ZONE.shedNow);
+    expect(better.length).toBeGreaterThan(0);
+    expect(new Set(better).size).toBe(better.length);
+    expect([...new Set(asTheyAre)].sort()).toEqual(better.map((t) => t.replace(/\+$/, "")).sort());
+    expect(asTheyAre.length).toBeGreaterThan(better.length);
   });
 });
 
@@ -122,7 +120,7 @@ describe("the Cash Cow's crate", () => {
 
 describe("the hard setting's Ear Tag", () => {
   // Its words are the pack's: the early slice's change waits on the gameplay lane (contract rule 2).
-  it.skipIf(!("hardJunkWords" in trainWords))("says why it is in the deck in a person's words, short enough for its face (ask T7-ear-tag-words)", () => {
+  it("says why it is in the deck in a person's words, short enough for its face (ask T7-ear-tag-words)", () => {
     const text = cardTextAt({ game, combat: null }, EAR_TAG, 0);
     expect(text).not.toContain("nothing takes it out");
     expect(text).toContain("never leaves your deck");

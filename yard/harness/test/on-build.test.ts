@@ -2,18 +2,22 @@
 // because their content hash was an older build's, and the maintainer checked that commit out by hand. On a scratch
 // repository with two builds of a small yard (each build's reader names the engine it ran on): a run is read on its own
 // build in a scratch copy, with that build's own engine and not the tree's, and the copy is removed after; a run whose
-// commit the repository does not hold stays refused, and so does one the disk plan's floor leaves no room for.
+// commit the repository does not hold stays refused, and so does one the disk plan's floor leaves no room for. A copy
+// holds the small JSON files its code names outside the yard folder, and a build whose run reader still drops a run at an
+// answer its engine takes and does not list reads with the mended one.
 
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { testVolume } from "../run/disk.ts";
-import { commitOf, copyBytes, readOnBuild } from "../run/on-build.ts";
-import { CONFIG_DIR, run as git } from "./stage/scratch.ts";
-import { YARD } from "./toy.ts";
+import type { BuildReader } from "../run/on-build.ts";
+import { commitOf, copyBuild, copyBytes, holdsCommit, onBranch, readOnBuild, runOnBuild, standIns } from "../run/on-build.ts";
+import { stateHash } from "../../packages/protocol/src/runlog/hash.ts";
+import { CONFIG_DIR, YARD, run as git } from "./git.ts";
+import { cloneBesideStranger } from "./stranger.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
-const root = mkdtempSync(join(tmpdir(), "yard-ha-builds-"));
+const root = testDir("yard-ha-builds-");
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });
   rmSync(CONFIG_DIR, { recursive: true, force: true });
@@ -99,5 +103,116 @@ describe("a run written by an older build", () => {
     expect(b.read).toEqual([]);
     expect(b.refused[0]!.reason).toMatch(/^not read on its build: a scratch copy of [0-9a-f]+: .* need .*; a made-up volume/);
     expect(existsSync(scratch) ? readdirSync(scratch) : []).toEqual([]);
+  });
+});
+
+/**
+ * A build with a client that names a list of pictures outside the yard folder, and a run reader (`replay.ts`) that
+ * refuses what its engine does not list. Its engine lists one answer to a look at the pile and takes any.
+ */
+function writeOldReader(repo: string, extra: string): string {
+  const y = join(repo, "yard");
+  put(join(y, "games/toy/client/sizes.ts"), 'import SIZES from "../../../../art-runs/toy/final/manifest.json" with { type: "json" };\nexport const tall = SIZES.tall;\n');
+  put(join(repo, "art-runs/toy/final/manifest.json"), '{ "tall": 7 }\n');
+  put(join(repo, "art-runs/toy/final/hero.png"), "not a picture\n");
+  put(join(repo, "art-runs/toy/draft/manifest.json"), '{ "tall": 1 }\n');
+  put(join(y, "packages/protocol/src/runlog/hash.ts"), readFileSync(join(YARD, "packages/protocol/src/runlog/hash.ts"), "utf8"));
+  put(
+    join(y, "packages/shell/node/replay.ts"),
+    `export function replayShellRun(game, log) {
+  let state = game.engine.newRun();
+  for (const a of log.actions) {
+    if (!game.engine.legal(state).some((l) => l.key === a.key)) return { ok: false, refusal: { reason: a.key + " is not legal there", at: a.n } };
+    state = game.engine.step(state, a.key).state;
+  }
+  return { ok: true, run: { final: state, steps: log.actions, result: "unfinished" } };
+}
+export function decisionRows() {}
+export function shellRunReport() {}
+${extra}`,
+  );
+  put(
+    join(y, "harness/bin/yard.ts"),
+    `import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
+import { replayShellRun } from "../../packages/shell/node/replay.ts";
+const [given, out] = process.argv.slice(2);
+const engine = {
+  schema: 1, contentHash: () => "hash-c", profiles: { parse: () => null }, newRun: () => ({ kept: [] }), observe: (s) => s,
+  legal: () => [{ key: "keep:1" }], name: (_, k) => k, narrate: () => [], ended: () => null,
+  step: (s, k) => (/^keep:[0-9]*$/.test(k) ? { ok: true, state: { kept: [...s.kept, k] }, log: [] } : { ok: false, reason: "no such answer" }),
+};
+const read = [];
+for (const f of readdirSync(given)) {
+  const lines = readFileSync(join(given, f), "utf8").trim().split("\\n").map((l) => JSON.parse(l));
+  const r = replayShellRun({ id: "toy", engine }, { header: lines[0], actions: lines.slice(1), footer: null }, null);
+  if (r.ok) read.push({ file: f, kept: r.run.final.kept });
+  else console.log(basename(f) + " (" + r.refusal.reason + ")");
+}
+mkdirSync(out, { recursive: true });
+writeFileSync(join(out, "read.json"), JSON.stringify(read));
+`,
+  );
+  git(repo, ["add", "-A"]);
+  git(repo, ["commit", "-qm", "a build with an old reader"]);
+  return git(repo, ["rev-parse", "--short=8", "HEAD"]).trim();
+}
+
+describe("a run whose build's commit was never pushed", () => {
+  it("is read on another build of the same game and content that the repository holds, and on no other", () => {
+    const wrote = (commit: string, contentHash: string, game = "toy") => ({ game, commit, contentHash, schema: 1 });
+    expect([...standIns(repo, [wrote("deadbee1", "hash-b"), wrote(A, "hash-a"), wrote("deadbee2", "hash-a"), wrote("deadbee3", "hash-a", "other")])]).toEqual([["deadbee2", A]]);
+  });
+});
+
+// A run log's header names any commit. Asked whether it had one, git fetched it from the origin, a stranger's too, and the
+// answer was yes.
+describe("a commit only a stranger's pull request holds", () => {
+  it("is not held, and asking does not fetch it; once here for another reason, it is on no branch of ours", () => {
+    const { clone, ours, stranger } = cloneBesideStranger(testDir("yard-stranger-"));
+    expect([holdsCommit(clone, ours), onBranch(clone, ours), onBranch(clone, ours.slice(0, 8))]).toEqual([true, true, true]);
+    expect([holdsCommit(clone, stranger), onBranch(clone, stranger), holdsCommit(clone, stranger)]).toEqual([false, false, false]);
+    expect(copyBuild({ repo: clone, commit: stranger, yard: YARD, scratch, floor: 0 })).toEqual({ why: expect.stringContaining("cannot be found") });
+    git(clone, ["fetch", "-q", "origin", stranger]);
+    expect([holdsCommit(clone, stranger), onBranch(clone, stranger)]).toEqual([true, false]);
+  });
+});
+
+describe("a build whose client and run reader have a fault since mended", () => {
+  const C = writeOldReader(repo, "");
+  const D = writeOldReader(repo, "export function onlyHere() {}\n");
+  type Kept = { readonly file: string; readonly kept: readonly string[] };
+  const reader: BuildReader<Kept> = { needs: "packages/shell/node/replay.ts", name: "its reader", args: (given, out) => [given, out], collect: (out) => JSON.parse(readFileSync(join(out, "read.json"), "utf8")) as Kept[] };
+  const logOf = (name: string, commit: string, keys: readonly string[]): string => {
+    const head = { t: "head", game: "toy", build: { commit, contentHash: "hash-c", schema: 1 }, setup: { seed: 1, difficulty: "hard" }, start: stateHash({ kept: [] }), runId: name, who: { kind: "human" } };
+    const file = join(logs, `${name}.jsonl`);
+    put(file, `${[head, ...keys.map((key, i) => ({ t: "act", n: i + 1, key }))].map((l) => JSON.stringify(l)).join("\n")}\n`);
+    return file;
+  };
+
+  it("has in its copy the JSON its code names outside the yard folder, and nothing else from there", async () => {
+    const copy = copyBuild({ repo, commit: C, yard: YARD, scratch, floor: 0 });
+    if ("why" in copy) throw new Error(copy.why);
+    try {
+      const { tall } = (await import(join(copy.yard, "games/toy/client/sizes.ts"))) as { readonly tall: number };
+      expect(tall).toBe(7);
+      expect(readdirSync(join(copy.root, "art-runs/toy"))).toEqual(["final"]);
+      expect(readdirSync(join(copy.root, "art-runs/toy/final"))).toEqual(["manifest.json"]);
+    } finally {
+      copy.remove();
+    }
+  });
+
+  it("reads a run whole past an answer its engine takes and does not list, and still refuses one the engine refuses", async () => {
+    const b = await runOnBuild({ ...base, commit: C, files: [logOf("r-c1", C, ["keep:1", "keep:", "keep:22"]), logOf("r-c2", C, ["keep:1", "steal:1"])] }, reader);
+    expect(b.read).toEqual([{ file: "logs/r-c1.jsonl", kept: ["keep:1", "keep:", "keep:22"] }]);
+    expect(b.refused).toEqual([{ file: "logs/r-c2.jsonl", reason: `its build, ${C}, refused it too: steal:1 was refused (no such answer)` }]);
+  });
+
+  it("keeps its own reader where the mended one does not fit, and says so", async () => {
+    const b = await runOnBuild({ ...base, commit: D, files: [logOf("r-d1", D, ["keep:22"])] }, reader);
+    expect(b.read).toEqual([]);
+    expect(b.refused[0]!.reason).toContain("keep:22 is not legal there");
+    expect(b.refused[0]!.reason).toContain("read with its own packages/shell/node/replay.ts, not the mended one (the build's own also gives onlyHere)");
   });
 });

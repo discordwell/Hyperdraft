@@ -1,4 +1,10 @@
-# The text digest (packages/sim/src/text-digest.ts), written by bin/text-digest.ts at 3b2d01f8 (defaults).
-run greedy regular 1063010: text 37dc27de81723bb957ef837b chars 1535041 | run greedy regular 1063010: lost act 2 day 12 actions 344 2b1c421dd1d4fda6bc254acc
-run greedy hard 1063052: text e6e9c7b93fd3d92477b38279 chars 283590 | run greedy hard 1063052: lost act 1 day 8 actions 81 a21beba7911cf9a5331e6361
-encounter greedy 7300005: text 6afa2bdcdd1ef319eaf90c4a chars 49460 | encounter greedy 7300005: victory actions 13 5918d62d22d21130e32f1099
+# Recorded by text-digest.test.ts, whose head says how to record it again.
+probe regular 1: over act 1 day 12 actions 403 text aa2f6fd23578bb16aab35bb8 chars 1097397
+probe hard 2: over act 1 day 12 actions 358 text 9c19b6d24d634ccd0bb21d72 chars 932219
+probe regular 3: over act 1 day 8 actions 327 text 7df1b8dae8ab95cfc05cfb20 chars 922130
+herd regular 1: over act 1 day 6 actions 236 text a723bcf0221cded0bc3c8d2c chars 493797
+herd hard 2: over act 1 day 6 actions 166 text d7720ad859aedb702c9bd87c chars 334077
+herd regular 3: over act 1 day 6 actions 256 text 739d1a53933b18bacb0b19ca chars 518900
+first regular 13: over act 3 day 12 actions 1875 text 0575af8d9f07a42a38e31e87 chars 10658261
+first hard 14: over act 3 day 12 actions 2421 text 2b17452551701d2bc0661405 chars 14794830
+first hard 20: over act 3 day 12 actions 1540 text 7bf34cec6f9c1b0a0d6f847f chars 7805296

@@ -2,8 +2,9 @@
 // through many runs), apart from its unit tests as the root config keeps soaks apart from `pnpm game`:
 //   node_modules/.bin/vitest run --config packages/shell/vitest.soak.config.ts   (from yard/)
 import { defineConfig } from "vitest/config";
+import { tmpTest } from "../tmp/src/vitest.ts";
 
 export default defineConfig({
   root: import.meta.dirname,
-  test: { include: ["test/**/*.soak.test.ts"], exclude: ["**/node_modules/**"], testTimeout: 600_000 },
+  test: { ...tmpTest, include: ["test/**/*.soak.test.ts"], exclude: ["**/node_modules/**"], testTimeout: 600_000 },
 });

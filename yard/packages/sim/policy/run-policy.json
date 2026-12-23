@@ -1,5 +1,10 @@
 {
  "version": 1,
+ "fitted": {
+  "game": "four-dollars",
+  "name": "noir"
+ },
+ "readsDeck": true,
  "about": {
   "made": "2026-12-07",
   "by": "pnpm sim:fit",
@@ -46,7 +51,9 @@
     "strictFit": 0.368,
     "splitHalf": 0.474
    }
-  }
+  },
+  "taught": "2026-12-19, the doubled pool's U4 (readsDeck): each card and relic is priced in the deck it would join (policy.ts deckRates): what the deck's relics and Habits pay for each hook a card sets off, hook rates raised to the deck's own makers, spent shares from the deck's symbols, the counts the deck builds and what one more of each is worth to its readers. scry and drink fitted again, each held at 0: the worth fit (bin/fit-worth.ts) on the branch's strength measure (content 20155c758bc85603, 108 cards in the starter's slot, Hard, the lab's T2) read scry at -15.3 a card scried, 90% [-28.2, -2.6], past its sign; drink at -32.2 [-85.6, +16.6], and with energy freed +2.6 [-50.0, +57.1] (energy -15.7): drink and energy ride the same cards, so neither instrument separates a drink's cost, and the label fit of 2026-12-07 had pushed it past its sign the other way. A scry is worth what the deck's scry triggers and window readers do with it, a drink what its drinking relics do and, since 2026-12-20, what the Drunk the deck's drinks build takes from it: the misses and dead symbols of the turns after, as rules 165 to 168 give them (policy.ts drunkPlan), each priced in the damage and symbols it takes.",
+  "census2": "2026-12-19 (U4): block, heldAtTurnEnd, pairedHeldAtTurnEnd, spent.book, spent.boot, spent.drink, spent.key, spent.lens, spent.lips, statusApplied.enemy, statusApplied.enemy.bleeding, statusApplied.enemy.exposed, statusApplied.enemy.grit, statusApplied.enemy.shaken, statusApplied.player, statusApplied.player.bleeding, statusApplied.player.byEnemy, statusApplied.player.exposed, statusApplied.player.grit, statusApplied.player.shaken from 40 runs of dev[7000..7040) by t2 on Hard (sim:fit --census-only, every other job following each elite, at b3a7b84de with the deck reading on). That census's fights ran 18.068 plays and 4.932 turns an encounter against the 13.838 and 5.194 of the 2026-12-07 census every other rate is from, so each status rate is put in the older census's units by what drives it (2026-12-20, the U4 verifier's fault 4: read raw they priced status payoffs a third above the hooks they are weighed against): Exposed, Shaken and Bleeding on enemies and Grit on the player come from the player's cards, times 13.838/18.068; an enemy's own Grit and every other status on the player come from enemies, times 5.194/4.932. statusApplied.enemy is every status put on an enemy but Grit (an enemy's own: a player's trigger reads only its own statuses on enemies), statusApplied.player.byEnemy every status on the player but Grit, each unit the sum of its statuses. Block, the cards held at a turn's end (levels) and each symbol's share of spent cards (shares) are that census's as read: neither grows with an encounter's plays, and no older census counted them. windowSize and differentSymbols.window stay the 2026-12-07 census's, which counted them. A refit, not this unit, moves the rates the weights were fitted with."
  },
  "weights": {
   "dmg": 8.2526,
@@ -113,8 +120,8 @@
    "cardDrawn": 28.93,
    "cardDrawnPaired": 8.039,
    "cardSpent": 6.472,
-   "statusApplied.enemy": 4.94,
-   "statusApplied.player": 1.25,
+   "statusApplied.enemy": 6.275,
+   "statusApplied.player": 2.376,
    "hunch": 0.327,
    "floor": 0.489,
    "drinkPlayed": 1.996,
@@ -124,7 +131,16 @@
    "playerStepFilled": 2.021,
    "playerStepFilled.optional": 0.144,
    "caseClosed": 0.958,
-   "meterFull": 0.004
+   "meterFull": 0.004,
+   "statusApplied.enemy.exposed": 1.986,
+   "statusApplied.enemy.shaken": 1.032,
+   "statusApplied.enemy.grit": 2.051,
+   "statusApplied.player.shaken": 0.193,
+   "statusApplied.enemy.bleeding": 3.257,
+   "statusApplied.player.exposed": 0.176,
+   "statusApplied.player.grit": 1.906,
+   "statusApplied.player.bleeding": 0.101,
+   "statusApplied.player.byEnemy": 0.47
   },
   "counts": {
    "windowSize": 0.062,
@@ -143,12 +159,21 @@
    "playedThisTurn.drink": 0.248,
    "pairedInHand": 1.369,
    "exhausted": 0.125,
-   "scriedThisEncounter": 1.968
+   "scriedThisEncounter": 1.968,
+   "block": 5.751,
+   "heldAtTurnEnd": 2.682,
+   "pairedHeldAtTurnEnd": 1.297
   },
   "cond": {
    "paired": 0.482,
    "targetDefeated": 0.231,
-   "meter": 0.011
+   "meter": 0.011,
+   "spent.boot": 0.461,
+   "spent.lens": 0.323,
+   "spent.lips": 0.368,
+   "spent.key": 0.472,
+   "spent.book": 0.323,
+   "spent.drink": 0.068
   },
   "reach": [
    1,

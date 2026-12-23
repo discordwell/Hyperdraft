@@ -15,8 +15,13 @@ import { HERO, encounterOf, enemyId, weightOf } from "../../../../../harness/sca
 export const PLATE_U = PHONE.u;
 /** A plate's height on a phone: a tap's, its one row of health and statuses centred in it (Plate.tsx). */
 const PLATE_H = PHONE.tap;
-/** The room over a figure's head for its intent's chips. */
-const INTENT = 30;
+/**
+ * The room over a figure's head for its intent's chips: a chip's press area, a tap's, is centred on the chip (drawn 20 px
+ * tall at PLATE_U), so it stands under the bar. Regression (shell-mend, 2026-12-20; the bench's
+ * `screen.phone-press-size`): at 30 the first foe's chips' press areas lay over the bar's foot, the Discard pile 44x40
+ * to a finger and the deck 58x41.
+ */
+const INTENT = 38;
 const PLATE_W = 180;
 /** A hand card's least and most height: 100 at the shortest box (a 73 wide card, rules text still 12 px), 134 at most. */
 const CARD_H = { least: 100, most: 134 } as const;
@@ -70,6 +75,22 @@ export function phoneTable(box: DesignBox, enemies: readonly number[], slots: nu
     hand: { x: handX, y: PHONE.gap, w: W - handX - END_W - PHONE.edge, h: card.h },
     figures: [place(HERO, Math.max(PLATE_W / 2 + PHONE.edge, W * 0.18), PLATE_W), ...enemies.map((uid, i) => place(enemyId(uid), first + i * (plateW + PHONE.gap), plateW))],
   };
+}
+
+/**
+ * The part of a hand of `n` a phone draws in a row `room` wide: all of it while a fan leaves each card a tap's spine
+ * (PHONE.tap); else `shown` cards from `from` (`first`, held to the hand) in the row less a page button a tap wide at
+ * each end, the rest a press of a button away. Regression (shell-mend, 2026-12-20; the bench's
+ * `screen.phone-press-size`, 56 card-small faults): a hand of fifteen fanned to 24 or 25 px spines at every phone size.
+ */
+export type PhoneHand = { readonly from: number; readonly shown: number; readonly paged: boolean; readonly x: number; readonly w: number };
+
+export function phoneHand(n: number, room: number, card: { readonly w: number }, first: number): PhoneHand {
+  const fits = (w: number) => Math.max(1, Math.floor((w - card.w) / PHONE.tap) + 1);
+  if (n <= fits(room)) return { from: 0, shown: n, paged: false, x: 0, w: room };
+  const page = PHONE.tap + PHONE.gap;
+  const shown = fits(room - 2 * page);
+  return { from: Math.max(0, Math.min(first, n - shown)), shown, paged: true, x: page, w: room - 2 * page };
 }
 
 /** The stage's scene on the phone: the template's (views.tsx `scene`), stood where the phone table puts each figure. */

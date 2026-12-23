@@ -8,7 +8,8 @@
 //   stays the newest turn's live control;
 // - the landing marks: none while their keys are not legal (M22), each by the engine's own step (M18);
 // - nothing dealt is drawn before it is dealt (M21, M31); the coin and the debts as the engine has them (M38, M39, M45, M46);
-// - undo only after a play that revealed nothing (M03);
+// - undo only after a play that revealed nothing (M03), and a fight's first play taken back with its opening scene left
+//   gone through;
 // - the opening stash drawn at home, its plate and its two people (found 2).
 //
 // From yard/:
@@ -24,7 +25,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
+import { FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
 import { game } from "../../content/index.ts";
@@ -32,9 +33,8 @@ import type { CardKey } from "../../content/keys.ts";
 import { STARTER, fight, foe } from "../../content/keys.ts";
 import type { DebtRun } from "../../mechanics/types.ts";
 import type { FightOpts } from "../../test/helpers/fight.ts";
-import { fightOf as fightIn, play, read } from "../../test/helpers/fight.ts";
-import { handUid, plantHand } from "../../test/helpers/fixture.ts";
-import { canvasOf, darkKey, look } from "../art.tsx";
+import { edit, fightOf as fightIn, lineIn, read } from "../../test/helpers/fight.ts";
+import { canvasOf, look } from "../art.tsx";
 import { script } from "../facts.tsx";
 import { Fight, fightKeys, playAt, playsOf } from "../fight.tsx";
 import client from "../index.tsx";
@@ -44,7 +44,8 @@ import { ART, CONTROL, DROP, END, VALUE } from "../shape.tsx";
 import { SPANS } from "../spans.ts";
 import { figureId } from "../standins.tsx";
 import { debtChip, intentOf, layoutOf, partyOf, scaleOf } from "../table.tsx";
-import { owedOf, turnOf } from "../turn.tsx";
+import { godsOf, turnOf } from "../turn.tsx";
+import { blessingOfGod, handUid, lay as layIn, owing } from "./pack.tsx";
 
 const engine = client.engine;
 const SEED = seedsOf("dev", 1)[0]!;
@@ -87,12 +88,8 @@ function stickerWords(m: string): string {
   return m.slice(at, m.indexOf("</button>", at)).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 }
 
-/** A turn: the hand planted, the cards played in order. */
-function lay(s0: GameState, hand: readonly CardKey[], plays: readonly CardKey[]): GameState {
-  let s = plantHand(game, s0, hand, read(game, s0).enc.player.energy);
-  for (const k of plays) s = play(game, s, handUid(game, s, k)).state;
-  return s;
-}
+/** A turn: the hand planted, the cards played in order, with a turn's energy. */
+const lay = (s0: GameState, hand: readonly CardKey[], plays: readonly CardKey[]): GameState => layIn(s0, hand, plays, 3);
 
 /** A fight of the pack on the dev seed, with this deck. */
 const fightOf = (key: string, deck: readonly CardKey[], opts: FightOpts = {}): GameState => fightIn(game, key, deck, { seed: SEED, ...opts });
@@ -118,7 +115,7 @@ describe("the fight's layout, by what each figure's drawing takes", () => {
   // The verifier's found 1 (2026-12-15): two Greedyguts, 480 px wide each in rooms of 395, ran past the window's edge at
   // 1440 by 900, and the Bailiff stood over the Pay Wagon's wheel: the layout placed foes by height alone.
   it("stands every foe of every fight of the pack, and each boss beside a Bailiff come for a debt, inside its part of the stage with none over another", () => {
-    const fights = [...rooms, ...BOSSES.map((b) => ({ name: `${b} and a Bailiff`, foes: [{ uid: 1, enemy: b }, { uid: 2, enemy: String(foe("bailiff")) }] })), { name: "two Greedyguts", foes: [1, 2].map((uid) => ({ uid, enemy: "brute" })) }];
+    const fights = [...rooms, ...BOSSES.map((b) => ({ name: `${b} and a Bailiff`, foes: [{ uid: 1, enemy: b }, { uid: 2, enemy: String(foe("bailiff_spin")) }] })), { name: "two Greedyguts", foes: [1, 2].map((uid) => ({ uid, enemy: "brute" })) }];
     for (const { name: size, box } of boxes)
       for (const f of fights) {
         const l = layoutOf(box, f.foes);
@@ -133,7 +130,7 @@ describe("the fight's layout, by what each figure's drawing takes", () => {
   });
 
   it("keeps a crowd too wide for its room inside the window, its tallest over half the figure band", () => {
-    const crowds = [[{ uid: 1, enemy: "pay_wagon" }, ...[2, 3, 4].map((uid) => ({ uid, enemy: String(foe("bailiff")) }))], [{ uid: 1, enemy: "swarm_mother" }, ...[2, 3, 4, 5, 6, 7].map((uid) => ({ uid, enemy: "crawler" }))]];
+    const crowds = [[{ uid: 1, enemy: "pay_wagon" }, ...[2, 3, 4].map((uid) => ({ uid, enemy: String(foe("bailiff_spin")) }))], [{ uid: 1, enemy: "swarm_mother" }, ...[2, 3, 4, 5, 6, 7].map((uid) => ({ uid, enemy: "crawler" }))]];
     for (const crowd of crowds)
       for (const { name, box } of boxes) {
         const l = layoutOf(box, crowd);
@@ -149,12 +146,13 @@ describe("the fight's layout, by what each figure's drawing takes", () => {
     for (const [id, s] of Object.entries(SPANS)) expect(s.canvas ?? null, `${id}'s canvas`).toEqual(canvasOf(id));
   });
 
-  // The verifier's break M24: a boss standing Scuff's height passed the suite.
-  it("stands each boss half again Scuff's height, alone", () => {
+  // The verifier's break M24: a boss standing Scuff's height passed the suite. T7 r5: each stands at its size of the
+  // composed screens (packet-vigil.md section 4), every one far taller than she is (Velvet, the slightest, 1.46 of her).
+  it("stands each boss at its size of Scuff's, alone, far taller than she is", () => {
     for (const b of BOSSES) {
-      expect(scaleOf(b), b).toBe(1.5);
+      expect(scaleOf(b), b).toBeGreaterThan(1.4);
       const l = layoutOf(boxes[2]!.box, [{ uid: 1, enemy: b }]);
-      expect(l.foes[0]!.height / l.hero.height, b).toBeCloseTo(1.5, 1);
+      expect(l.foes[0]!.height / l.hero.height, b).toBeCloseTo(scaleOf(b), 1);
     }
   });
 });
@@ -173,15 +171,16 @@ describe("a drop", () => {
     expect(landingAt(ends, null)).toBeUndefined();
   });
 
-  // M20: an aimed card played on its first foe wherever it was dropped.
+  // M20: an aimed card played on its first foe wherever it was dropped. The plays of a card that takes a foe are the
+  // engine's keys `play:<uid>:e<foe>` (the T4 r4 pool has no such card: test/pack.tsx `AIMING`).
   it("of a card with a foe plays on the foe it is dropped on; one with none plays anywhere on the stage", () => {
-    const s = lay(fightOf(fight("a1-first-boots"), [...STARTER, "pressure_flip"]), ["pressure_flip", "ollie", "brace", "brace", "boneless"], []);
+    const s = lay(troopers(), ["ollie", "ollie", "brace", "brace", "boneless"], []);
     const legal = engine.legal(engine.observe(s));
-    const aimed = playsOf(legal, handUid(game, s, "pressure_flip"));
+    const aimed = read(game, s).enc.enemies.map((e) => ({ key: `play:99:e${e.uid}` as never, target: e.uid as number }));
     expect(aimed.length).toBe(3);
     for (const p of aimed) expect(playAt(aimed, DROP.foe(p.target!))).toBe(p.key);
     expect(playAt(aimed, DROP.stage)).toBeNull();
-    const plain = playsOf(legal, handUid(game, s, "ollie"));
+    const plain = playsOf(legal, handUid(s, "ollie"));
     expect(playAt(plain, DROP.stage)).toBe(plain[0]!.key);
     expect(playAt(plain, DROP.foe(aimed[1]!.target!))).toBe(plain[0]!.key);
     expect(playAt(plain, null)).toBeNull();
@@ -221,7 +220,7 @@ describe("a foe's intent", () => {
 describe("the debts' chip under her plate", () => {
   // M27: the chip counting one too many passed.
   it("counts the debts she owes", () => {
-    const owed = (n: number) => ({ owed: Array.from({ length: n }, (_, i) => ({ id: i + 1, gift: "speed" as const, from: "stash" as const })), free: [] }) as never;
+    const owed = (n: number) => ({ places: [], owed: Array.from({ length: n }, (_, i) => ({ id: i + 1, god: "spin" as const, blessing: null, bailiff: null, asks: "Land 4 spins in one line." })), letGo: 0, seen: [], line: null }) as never;
     expect(debtChip(owed(0))).toBeNull();
     expect(debtChip(owed(1))!.n).toBe(1);
     expect(debtChip(owed(3))!.n).toBe(3);
@@ -231,19 +230,17 @@ describe("the debts' chip under her plate", () => {
 // ---- the sticker and the landing marks ---------------------------------------------------------------------------------------
 
 describe("a ride", () => {
-  // M10: a ride that spent a Hold and then bailed was priced as "a Hold keeps the line". Since T5 (finding 12) a Hold
-  // spent keeps the line through the rest of their turn, so the same ride holds, and is priced so by its own step.
-  it("that spends a Hold before more hits than Holds is priced as the Hold, which keeps the line through their turn", () => {
-    const s = lay(troopers([...STARTER, "stalefish"]), ["stalefish", "ollie", "brace", "brace", "boneless"], ["stalefish", "ollie"]);
-    // Stalefish gives the line Hold; three troopers hit past her Block, more hits than the Holds.
-    const line = read(game, s).enc.mech!["line"] as unknown as { readonly hold: number };
-    expect(line.hold).toBeGreaterThan(0);
-    expect(line.hold).toBeLessThan(read(game, s).enc.enemies.length);
+  // LN501 (2026-12-19): riding on never loses the line. One Grip covers the whole of their turn however many hits get
+  // through (synthesis 2.4), so a ride with one Grip into three troopers spends one, and keeps every card.
+  it("that meets more hits than Grip is priced as one Grip spent, and keeps the line", () => {
+    const s = edit(game, lay(troopers(), ["ollie", "ollie", "brace", "brace", "boneless"], ["ollie", "ollie"]), (es) => {
+      lineIn(game, es.state).grip = 1;
+    });
     const ride = turnOf(s)!.ends.find((x) => x.kind === "ride")!;
-    expect(ride.after?.meets?.what).toBe("hold");
+    expect(ride.after).toMatchObject({ grip: 1, wipeOut: false });
     const r = engine.step(s, ride.key);
     if (!r.ok) throw new Error(r.reason);
-    expect((read(game, r.state).enc.mech!["line"] as unknown as { readonly tricks: readonly unknown[] }).tricks.length).toBeGreaterThan(0);
+    expect(lineIn(game, r.state).cards).toHaveLength(lineIn(game, s).cards.length);
   });
 
   // M19: E no longer pressing the sticker passed.
@@ -274,7 +271,7 @@ describe("the sticker during a landing's replay", () => {
     const tag = tagsWith(m, "data-control").find((x) => x.value === CONTROL.endTurn)!.tag;
     expect(tag).toContain(`data-action-key="${newest.obs!.turn!.sticker}"`);
     expect(tag).not.toContain("disabled");
-    expect(stickerWords(m)).toBe("End turn");
+    expect(stickerWords(m)).toContain("Ride on");
   });
 });
 
@@ -319,7 +316,7 @@ describe("the fight's numbers", () => {
 
   // M38, M39, M45, M46: the coin unmarked or one off on the bar, and the facts' coin and debts one off.
   it("draw the run's coin as the engine has it, and the facts hold the coin and the debts the engine holds", () => {
-    const s = fightOf(fight("a1-boss"), STARTER, { gold: 37, debt: (r: DebtRun): DebtRun => ({ ...r, owed: [{ id: 1, gift: "speed", from: "stash" }, { id: 2, gift: "luck", from: "rest" }], nextId: 3 }) });
+    const s = fightOf(fight("a1-boss"), STARTER, { gold: 37, debt: (r: DebtRun): DebtRun => owing(r, [blessingOfGod("spin"), blessingOfGod("grind")]) });
     const m = page(s);
     const coin = tagsWith(m, "data-value-of").filter((t) => t.value === VALUE.gold);
     expect(coin).toHaveLength(1);
@@ -327,8 +324,9 @@ describe("the fight's numbers", () => {
     expect(Number(/>([0-9]+)</.exec(m.slice(at))![1])).toBe(37);
     const truth = client.facts!.truth!(engine.observe(s) as never);
     expect(truth[VALUE.gold]).toBe(37);
-    expect(truth[VALUE.debts]).toBe(owedOf(s).owed.length);
-    expect(owedOf(s).owed.length).toBe(2);
+    expect(truth[VALUE.debts]).toBe(godsOf(s).owed.length);
+    expect(godsOf(s).owed.length).toBe(2);
+    expect(truth[VALUE.blessings]).toBe(2);
   });
 });
 
@@ -344,20 +342,52 @@ describe("undo", () => {
     expect(engine.undoable!(action, log(moved("unseen", "hand")))).toBe(false);
     expect(engine.undoable!(action, log({ e: "shuffled" }))).toBe(false);
   });
+
+  // Seen in a browser, 2026-12-19: undoing a fight's first play drew the fight's opening scene over the page again, and
+  // no card could be dragged until it was gone through once more. The core keeps a scene until the next action; the
+  // shell's undo kept the slice the play left, which counted none of its pictures seen.
+  it("takes back a fight's first play with the fight's opening scene left gone through", () => {
+    const { frames } = script();
+    // The run's roads all wait for her now, so a scene plays on the map; the core may still play one over a fight it
+    // walks her into (content `MapRules`), so the fight here is given the scene a map frame of the same act holds.
+    const save = (f: (typeof frames)[number] | undefined): GameState => structuredClone(f!.save) as GameState;
+    const opening = save(frames.find((f) => f.id === "fight"));
+    const played = save(frames.find((f) => f.tags.includes("scene:0") && !f.tags.some((t) => t.startsWith("seam:")) && (f.save as GameState | null)?.run.act === opening.run.act));
+    opening.run.map!.scenes = [...played.run.map!.scenes!];
+    const store = storeOf(opening);
+    const over = () => client.views.over?.(store.getSnapshot().model)?.name ?? null;
+    expect(over()).toMatch(/^scene/);
+    for (let i = 0; i < 20 && over() !== null; i++) store.send({ kind: "local", msg: { t: "scene" } });
+    expect(over()).toBeNull();
+    // A play that reveals nothing, so an undo can take it back.
+    const quiet = store.getSnapshot().legal.find((l) => /^Play (Brace|Ollie)$/.test(store.nameOf(l.key)));
+    if (quiet === undefined) throw new Error("no Brace or Ollie to play");
+    expect(store.press(quiet.key)).toBeNull();
+    store.settleNow();
+    expect(store.getSnapshot().shell.undoDepth).toBe(1);
+    expect(store.send({ kind: "undo" })).toBeNull();
+    store.settleNow();
+    expect(store.getSnapshot().shell.undoDepth).toBe(0);
+    expect(over()).toBeNull();
+  });
 });
 
 // ---- the home -------------------------------------------------------------------------------------------------------------------
 
 describe("the opening stash", () => {
   // Found 2: the composed home was a flat panel; the stash's plate, Wheels and Velvet were drawn by no view.
-  it("is drawn at home: the stash's plate on its dark ground, Wheels standing and Velvet sitting, and no other reward is", () => {
+  it("is drawn at home: the stash's plate, Wheels standing and Velvet sitting, and no other reward is", () => {
     const { frames } = script();
     const save = (id: string): GameState => frames.find((f) => f.id === id)!.save as GameState;
     const home = page(save("stash"));
     expect(tagsWith(home, "data-region").map((t) => t.value)).toContain("home");
     const arts = tagsWith(home, "data-art").map((t) => t.value);
-    for (const key of [darkKey(ART.home), "char/mentor/idle", "char/villain/sit"]) expect(arts, key).toContain(key);
-    expect(tagsWith(home, "data-art-status").filter((t) => t.tag.includes("char/")).map((t) => t.value)).toEqual(["real", "real"]);
+    // The stash's plate by its key (T7 r5: vigil's final, with no dark veil laid over it), and its two people.
+    expect(arts.some((a) => a === ART.home || a.startsWith(`${ART.home}@`)), ART.home).toBe(true);
+    for (const key of ["char/mentor/idle", "char/villain/sit"]) expect(arts, key).toContain(key);
+    const people = tagsWith(home, "data-art-status").filter((t) => t.tag.includes("char/")).map((t) => t.value);
+    expect(people.length).toBeGreaterThanOrEqual(2);
+    expect(people.every((v) => v === "real"), people.join(", ")).toBe(true);
     expect(tagsWith(page(save("reward")), "data-region").map((t) => t.value)).not.toContain("home");
   });
 });

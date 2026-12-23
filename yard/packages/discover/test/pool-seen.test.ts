@@ -23,7 +23,7 @@ describe("an even draw", () => {
 });
 
 describe("named slots", () => {
-  const run = (seed: number, offers: SeenRun["cards"]): SeenRun => ({ seed, result: "won", act: 3, cards: offers, relics: [], revived: 0, closed: 0 });
+  const run = (seed: number, offers: SeenRun["cards"]): SeenRun => ({ seed, result: "won", act: 3, cards: offers, relics: [], took: [], revived: 0, closed: 0 });
   it("are the sources that show the same list every time, never the shop", () => {
     const runs = [run(1, [{ a: 1, s: "opening", ids: ["a", "b", "c"] }, { a: 1, s: "normal", ids: ["d", "e", "f"] }, { a: 1, s: "shop", ids: ["g"] }]), run(2, [{ a: 1, s: "opening", ids: ["a", "b", "c"] }, { a: 1, s: "normal", ids: ["g", "h", "d"] }, { a: 1, s: "shop", ids: ["g"] }])];
     expect([...namedSlots(runs, "cards").keys()]).toEqual(["opening"]);
@@ -71,7 +71,7 @@ describe("a thing only a named slot shows", () => {
     const relics = Object.keys(game.content.relics);
     if (relics.length < 3) return;
     const [a, b, c] = relics as [string, string, string];
-    const run = (seed: number): SeenRun => ({ seed, result: "won", act: 3, cards: [], relics: [{ a: 1, s: "opening", ids: [a] }, { a: 1, s: "eliteRelic", ids: [seed % 2 === 0 ? b : c] }], revived: 0, closed: 0 });
+    const run = (seed: number): SeenRun => ({ seed, result: "won", act: 3, cards: [], relics: [{ a: 1, s: "opening", ids: [a] }, { a: 1, s: "eliteRelic", ids: [seed % 2 === 0 ? b : c] }], took: [], revived: 0, closed: 0 });
     const m = readSeen(game, [run(1), run(2), run(3), run(4)], STAMP, 0.67, REF);
     const kind = (game.content.relics as Record<string, { rarity: string }>)[a]!.rarity === "boss" ? "boss" : "other";
     expect(m.perRelic.some((t) => t.id === a)).toBe(false);

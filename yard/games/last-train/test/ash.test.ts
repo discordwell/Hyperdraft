@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { EncSim, Game, GameEvent, GameState, Json, Mechanic } from "../../../packages/core/src/index.ts";
 import { endTurnThroughEnemyTurn, mechValue, observe, riskWrote, toExhausted } from "../../../packages/core/src/index.ts";
 import { EVAL_WEIGHTS } from "../../../packages/sim/src/index.ts";
-import contractCheck, { contractFaults } from "../../../harness/checks/mechanic/contract.check.ts";
+import contractCheck, { contractFaults } from "../../../packages/lint/src/mechanic/contract.ts";
 import { plan } from "../bible/plan.ts";
 import { CINDER, STARTER } from "../content/keys.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
@@ -16,6 +16,7 @@ import { ASH_TUNING } from "../mechanics/ash/tuning.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import type { AshState } from "../mechanics/types.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
+import { fittingHolds } from "./helpers/fake-port.ts";
 import type { StubTrain } from "./helpers/ash-fixture.ts";
 import {
   GLOVES,
@@ -25,8 +26,10 @@ import {
   cindersIn,
   cindersInDeck,
   edit,
+  endOf,
   fight,
   fixture,
+  flat,
   handCards,
   nextFight,
   read,
@@ -39,6 +42,8 @@ import {
 } from "./helpers/ash-fixture.ts";
 
 const T = ASH_TUNING;
+/** What a Cinder burns for with Asbestos Gloves on. */
+const SOFT = fittingHolds("asbestos_gloves", "softCinders");
 
 /** The modules' events of a list, as `by.ev:n`. */
 const mechOf = (events: readonly GameEvent[]): string[] => events.flatMap((e) => (e.e === "mech" ? [`${e.by}.${e.ev}:${e.n}`] : []));
@@ -62,14 +67,15 @@ function keepCinders(s: GameState, keep: number, game: Game = fixture): GameStat
 // ---- promise 10 -------------------------------------------------------------------------------------------------------
 
 /**
- * Promise 10's example on `game`: a highball that ran three cars puts three Cinders on top of the next draw, before
- * it, so the next hand opens with them; the one of them held at the whistle burns away at the next start, before the
- * draw, for the burn; and a fight won leaves no Cinder in the deck, and the next fight starts owing none.
+ * Promise 10's example on `game`: a highball that ran five cars puts three Cinders (one for every two, rounded up) on
+ * top of the next draw, before it, so the next hand opens with them; the one of them held at the whistle costs the burn
+ * as that turn ends, before the foes act; and a fight won leaves no Cinder in the deck, and the next fight starts owing
+ * none.
  */
 function promise10(game: Game): void {
-  // Turn 1: a highball runs three cars. The ash owes three, and they land at turn 2's start, before the draw.
-  const one = whistle(fight({ game }), "hb:3", game);
-  expect(mechOf(byEnd(one.events, 1)), "the whistle's bill").toContain(`${ASH}.thrown:3`);
+  // Turn 1: a highball runs five cars. The ash owes three, and they land at turn 2's start, before the draw.
+  const one = whistle(fight({ game }), "hb:5", game);
+  expect(mechOf(endOf(one.events, 1)), "the whistle's bill").toContain(`${ASH}.thrown:3`);
   const start2 = startOf(one.events, 2);
   expect(at(start2, ashSaid("landed")), "the Cinders land at the next start").toBeGreaterThanOrEqual(0);
   expect(at(start2, ashSaid("landed")), "the Cinders land before the draw").toBeLessThan(at(start2, drawn));
@@ -78,79 +84,74 @@ function promise10(game: Game): void {
   // Turn 2: two are burned by a card, one is held at the whistle, and a highball of one car runs.
   const held = cindersIn(one.state, "hand", game)[0]!;
   const two = whistle(keepCinders(one.state, 1, game), "hb:1", game);
-  const start3 = startOf(two.events, 3);
-  expect(mechOf(start3).filter((e) => e.startsWith(`${ASH}.burned`)), "one held burns away at the next start").toEqual([`${ASH}.burned:${T.burn}`]);
-  const loss = start3.filter((e) => e.e === "hp" && e.unit.unit === "player");
-  expect(loss, `the held Cinder costs ${T.burn} health`).toEqual([expect.objectContaining({ delta: -T.burn, by: { src: "card", card: held, attack: false } })]);
-  expect(at(start3, (e) => e.e === "hp"), "it burns before the draw").toBeLessThan(at(start3, drawn));
+  const end2 = endOf(two.events, 2);
+  const billed = end2.filter((e) => (e.e === "mech" && e.by === ASH) || (e.e === "hp" && e.unit.unit === "player"));
+  expect(billed, `the held Cinder costs ${T.burn} health as the turn ends`).toEqual([
+    expect.objectContaining({ ev: "burned", n: 1 }),
+    expect.objectContaining({ delta: -T.burn, by: { src: "card", card: held, attack: false } }),
+    expect.objectContaining({ ev: "thrown", n: 1 }),
+  ]);
+  expect(startOf(two.events, 3).filter((e) => e.e === "hp"), "nothing is left to burn at the next start").toEqual([]);
   expect(cindersIn(two.state, "exhausted", game), "the held Cinder burned away").toContain(held);
   expect(cindersIn(two.state, "hand", game), "the highball's one Cinder is in the hand").toHaveLength(1);
   // Turn 3: a Cinder in the hand, and the whistle that wins the fight highballs: the ash owes nothing, burns nothing.
   const three = whistle(two.state, "hb:3,fell", game);
   expect(three.state.screen.screen, "the whistle won the fight").not.toBe("encounter");
-  expect(mechOf(byEnd(three.events, 3)).filter((e) => e.startsWith(`${ASH}.`)), "a whistle that wins the fight bills nothing").toEqual([]);
+  expect(mechOf(endOf(three.events, 3)).filter((e) => e.startsWith(`${ASH}.`)), "a whistle that wins the fight bills nothing").toEqual([]);
   expect(cindersInDeck(three.state), "no Cinder after the fight").toBe(0);
   // The next fight starts owing nothing, with no Cinder in it.
   const next = nextFight(three.state, "second", game);
-  expect(ashIn(next.state, game), "the next fight owes nothing").toEqual({ owed: 0, burning: [], thrown: 0 });
+  expect(ashIn(next.state, game), "the next fight owes nothing").toEqual({ owed: 0, thrown: 0 });
   expect([...cindersIn(next.state, "hand", game), ...cindersIn(next.state, "draw", game)], "no Cinder in the next fight").toEqual([]);
 }
-
-/** The events of the end of turn `n` (core's "endTurn" block). */
-function byEnd(events: Parameters<typeof startOf>[0], n: number): GameEvent[] {
-  const out: GameEvent[] = [];
-  const walk = (xs: typeof events): void => {
-    for (const x of xs) {
-      if (!("block" in x)) continue;
-      if (x.block === "endTurn" && x.label === `End of turn ${n}`) out.push(...flatOf(x.children));
-      else walk(x.children);
-    }
-  };
-  walk(events);
-  return out;
-}
-const flatOf = (xs: Parameters<typeof startOf>[0]): GameEvent[] => xs.flatMap((x) => ("block" in x ? flatOf(x.children) : [x]));
 
 /** A planted ash whose whistle forgets the Cinders held: they are never billed. */
 const neverBills: Mechanic<AshState> = {
   ...ash,
   hooks: {
     ...ash.hooks,
-    turnEnd: (es, s, end) => {
-      ash.hooks.turnEnd!(es, s, end);
-      s.burning = [];
-    },
+    turnEnd: (es, s, end) => ash.hooks.turnEnd!(es, s, { ...end, heard: end.heard.filter((ev) => ev.ev !== "held") }),
   },
 };
 
 describe("promise 10: a highball's Cinders land on top of the next draw, one held burns for 2, none after the fight", () => {
-  it("promise 10: three cars run, three Cinders on top of the next draw; one held burns away for 2 at the next start; none after the fight", () => {
+  it("promise 10: five carriages activate, three Cinders on top of the next draw; one held burns for 2 as the turn ends; none after the fight", () => {
     promise10(fixture);
   });
 
   it("break: a Cinder held and never billed, caught by promise 10", () => {
-    expect(() => promise10(withRisk(neverBills))).toThrow(/one held burns away at the next start/);
+    expect(() => promise10(withRisk(neverBills))).toThrow(/the held Cinder costs 2 health as the turn ends/);
+  });
+
+  it("the Cinders held cost their health in one loss, before the foes act, and can end the fight", () => {
+    const two = whistle(fight(), "hb:5").state;
+    const losses = (s: GameState): number[] => endOf(whistle(s, "").events, 2).flatMap((e) => (e.e === "hp" && e.unit.unit === "player" ? [e.delta] : []));
+    expect(losses(two)).toEqual([-3 * T.burn]);
+    const frail = whistle(edit(two, (es) => void (es.run.hp = 3 * T.burn)), "hb:3");
+    expect(frail.state.screen.screen).toBe("over");
+    // The highball that turn is not billed, and no foe acts.
+    expect(mechOf(flat(frail.events)).filter((e) => e.startsWith(`${ASH}.`))).toEqual([`${ASH}.burned:3`]);
   });
 
   it("Asbestos Gloves: a Cinder held burns for 1", () => {
     const one = whistle(fight({ relics: [GLOVES] }), "hb:1");
     const two = whistle(one.state, "");
-    expect(startOf(two.events, 3).filter((e) => e.e === "hp")).toEqual([expect.objectContaining({ delta: -T.gloves })]);
+    expect(endOf(two.events, 2).filter((e) => e.e === "hp")).toEqual([expect.objectContaining({ delta: -SOFT })]);
     // The gloves soften the burn: less than a Cinder burns without them.
-    expect(T.gloves).toBeLessThan(T.burn);
+    expect(SOFT).toBeLessThan(T.burn);
   });
 
   it("fork F2's other arm, stay: a Cinder held goes to the discard pile with the hand and stays, costing nothing", () => {
     const game = withAshTuning({ cinders: "stay" });
-    const one = whistle(fight({ game }), "hb:2", game);
+    const one = whistle(fight({ game }), "hb:4", game);
     const two = whistle(one.state, "", game);
-    expect(mechOf(startOf(two.events, 3)).filter((e) => e.startsWith(`${ASH}.`))).toEqual([]);
-    expect(startOf(two.events, 3).filter((e) => e.e === "hp")).toEqual([]);
+    expect(mechOf(flat(two.events)).filter((e) => e.startsWith(`${ASH}.`))).toEqual([]);
+    expect(endOf(two.events, 2).filter((e) => e.e === "hp")).toEqual([]);
     expect(cindersIn(two.state, "exhausted", game)).toEqual([]);
     expect([...cindersIn(two.state, "hand", game), ...cindersIn(two.state, "draw", game), ...cindersIn(two.state, "discard", game)]).toHaveLength(2);
   });
 
-  it("an act's throw is billed whole, and a highball of no car throws nothing", () => {
+  it("an act's throw is billed whole, and a highball of no carriage throws nothing", () => {
     const one = whistle(fight(), "hb:0,throw:2");
     expect(cindersIn(one.state, "hand")).toHaveLength(2);
     expect(ashIn(one.state).thrown).toBe(2);
@@ -160,20 +161,21 @@ describe("promise 10: a highball's Cinders land on top of the next draw, one hel
 // ---- Spark Arrestor ---------------------------------------------------------------------------------------------------
 
 /**
- * Spark Arrestor's example on `game`: each highball throws 2 fewer Cinders, never fewer than none, and an act's throw
- * is billed whole: what the ash owes after the whistle, read at the leaf before the next start.
+ * Spark Arrestor's example on `game`: each highball throws 1 Cinder fewer, never fewer than none, and an act's throw is
+ * billed whole: what the ash owes after the whistle, read at the leaf before the next start.
  */
 function arrestorExample(game: Game): void {
   const owed = (payload: string): number => ashIn(leafOf(fight({ game, relics: [SPARK_ARRESTOR] }), payload, game), game).owed;
-  expect(owed("hb:1"), "a highball of one car with Spark Arrestor").toBe(0);
-  expect(owed("hb:3"), "a highball of three cars with Spark Arrestor").toBe(1);
-  expect(owed("hb:1,hb:3"), "two highballs, each its own").toBe(1);
+  expect(owed("hb:0"), "a highball of no carriage with Spark Arrestor").toBe(0);
+  expect(owed("hb:1"), "a highball of one carriage with Spark Arrestor").toBe(0);
+  expect(owed("hb:5"), "a highball of five carriages with Spark Arrestor").toBe(2);
+  expect(owed("hb:2,hb:5"), "two highballs, each its own").toBe(2);
   expect(owed("hb:2,throw:1"), "an act's throw, whole").toBe(1);
   // And the next hand holds what is owed.
-  expect(cindersIn(whistle(fight({ game, relics: [SPARK_ARRESTOR] }), "hb:3", game).state, "hand", game)).toHaveLength(1);
+  expect(cindersIn(whistle(fight({ game, relics: [SPARK_ARRESTOR] }), "hb:5", game).state, "hand", game)).toHaveLength(2);
 }
 
-/** A planted ash that takes the Spark Arrestor's 2 off the whistle's whole bill, below 0. */
+/** A planted ash that takes the Spark Arrestor's Cinder off the whistle's whole bill, below 0. */
 const unfloored: Mechanic<AshState> = {
   ...ash,
   hooks: {
@@ -181,21 +183,21 @@ const unfloored: Mechanic<AshState> = {
     turnEnd: (es, s, end) => {
       const before = s.owed;
       ash.hooks.turnEnd!(es, s, end);
-      const arrestor = es.run.relics.includes(SPARK_ARRESTOR) ? T.arrestor : 0;
-      s.owed = before - arrestor + end.heard.reduce((n, ev) => n + (ev.ev === "highball" || ev.ev === "throw" ? ev.n : 0), 0);
+      const arrestor = es.run.relics.includes(SPARK_ARRESTOR) ? fittingHolds("spark_arrestor", "fewerCinders") : 0;
+      s.owed = before - arrestor + end.heard.reduce((n, ev) => n + (ev.ev === "highball" ? Math.ceil(ev.n / T.per) : ev.ev === "throw" ? ev.n : 0), 0);
     },
   },
 };
 
-describe("Spark Arrestor: each highball throws 2 fewer Cinders, never below none", () => {
+describe("Spark Arrestor: each highball throws 1 Cinder fewer, never below none", () => {
   it("each highball's own, an act's throw whole", () => {
     arrestorExample(fixture);
-    // Without it, the whole bill.
-    expect(ashIn(leafOf(fight(), "hb:1,hb:3")).owed).toBe(4);
+    // Without it, the whole bill: one for every two carriages, rounded up.
+    expect([1, 2, 3, 4, 5].map((ran) => ashIn(leafOf(fight(), `hb:${ran}`)).owed)).toEqual([1, 1, 2, 2, 3]);
   });
 
   it("break: Spark Arrestor taking the owed below 0, caught by its example", () => {
-    expect(() => arrestorExample(withRisk(unfloored))).toThrow(/a highball of one car with Spark Arrestor/);
+    expect(() => arrestorExample(withRisk(unfloored))).toThrow(/a highball of no carriage with Spark Arrestor/);
   });
 });
 
@@ -242,14 +244,14 @@ function promise11(m: Mechanic<AshState>): void {
     s = whistle(s, "hb:3", game).state;
     expect(s.screen.screen, `the fight goes on after turn ${turn}`).toBe("encounter");
   }
-  // Ten whistles heard, eleven starts billed, every member read each turn; the stub's Heat moved under it.
+  // Ten whistles heard, eleven starts, every member read each turn; the stub's Heat moved under it.
   for (const [name, least] of [["init", 1], ["turnStart", 11], ["turnEnd", 10], ["value", 10], ["observe", 10], ["count cinders", 10]] as const)
     expect(calls[name] ?? 0, `the ash's ${name} was called`).toBeGreaterThanOrEqual(least);
   expect(stubIn(s, game)).toEqual({ heat: STUB_HEAT * 11, whistles: 10, highballs: 10 } satisfies StubTrain);
-  expect(ashIn(s, game).thrown, "the ash billed every highball").toBe(30);
+  expect(ashIn(s, game).thrown, "the ash billed every highball").toBe(20);
 }
 
-/** A planted ash that takes 1 of the train's Heat as it bills. */
+/** A planted ash that takes 1 of the train's Heat as each turn starts. */
 const heatTaker: Mechanic<AshState> = {
   ...ash,
   hooks: {
@@ -268,7 +270,7 @@ describe("promise 11: the ash changes nothing of the train", () => {
     promise11(ash);
   });
 
-  it("break: an ash that takes 1 Heat as it bills, caught by promise 11 and by the engine's L62 comparison", () => {
+  it("break: an ash that takes 1 Heat, caught by promise 11 and by the engine's L62 comparison", () => {
     expect(() => promise11(heatTaker)).toThrow(/promise 11: the ash's turnStart wrote the train's state/);
     // The engine's own comparison stops it with no watcher, at the first turn's start.
     expect(() => fight({ game: withRisk(heatTaker) })).toThrow(riskWrote(ASH, TRAIN, "turnStart", "", "").split(" (before")[0]!);
@@ -290,18 +292,18 @@ describe("promise 11: the ash changes nothing of the train", () => {
     expect(v.state).toBe("pass");
   });
 
-  it("break: the ash writing the train's Heat, caught by mechanic.contract's probe, as it first bills and as it burns the third time", { timeout: 60_000 }, async () => {
+  it("break: the ash writing the train's Heat, caught by mechanic.contract's probe, at the first start and at the third bill for Cinders held", { timeout: 60_000 }, async () => {
     const wrote = async (m: Mechanic<AshState>): Promise<(string | null)[][]> => ((await contractCheck.run(withRisk(m), ctx)).faults ?? []).map((f) => [f.code, f.row]);
     expect(await wrote(heatTaker)).toContainEqual(["mechanic.risk-wrote", "L62"]);
-    // The probe's walks reach the ash's bills, not only the first turn: one that writes only on its third burn is caught.
+    // The probe's walks reach the ash's bills, not only the first turn: one that writes only on its third bill is caught.
     let burns = 0;
     const late: Mechanic<AshState> = {
       ...ash,
       hooks: {
         ...ash.hooks,
-        turnStart: (es, s) => {
-          if (s.burning.length > 0 && ++burns === 3) (es.enc.mech![TRAIN] as unknown as StubTrain).heat -= 1;
-          ash.hooks.turnStart!(es, s);
+        turnEnd: (es, s, end) => {
+          if (end.heard.some((ev) => ev.ev === "held") && ++burns === 3) (es.enc.mech![TRAIN] as unknown as StubTrain).heat -= 1;
+          ash.hooks.turnEnd!(es, s, end);
         },
       },
     };
@@ -322,18 +324,17 @@ describe("the ash's worth at the search's leaf", () => {
     expect(CARD_WORTH).toBeCloseTo((6 * FOE_HP + 5 * BLOCK_HP) / 2, 9);
   });
 
-  it("a Cinder owed costs a card of the next hand; one held costs its burn", () => {
+  it("a Cinder owed costs a card of the next hand; one held has cost its health by then, so nothing more", () => {
     expect(value(leafOf(fight(), ""))).toBe(0);
-    expect(value(leafOf(fight(), "hb:3"))).toBeCloseTo(-3 * CARD_WORTH, 9);
-    const two = whistle(fight(), "hb:3").state;
-    expect(value(leafOf(two, ""))).toBe(-3 * T.burn);
-    expect(value(leafOf(two, "throw:1"))).toBeCloseTo(-3 * T.burn - CARD_WORTH, 9);
-    const gloved = whistle(fight({ relics: [GLOVES] }), "hb:3").state;
-    expect(value(leafOf(gloved, ""))).toBe(-3 * T.gloves);
+    expect(value(leafOf(fight(), "hb:5"))).toBeCloseTo(-3 * CARD_WORTH, 9);
+    const two = whistle(fight(), "hb:5").state;
+    expect(value(leafOf(two, ""))).toBe(0);
+    expect(leafOf(keepCinders(two, 0), "").run.hp - leafOf(two, "").run.hp).toBe(3 * T.burn);
+    expect(value(leafOf(two, "throw:1"))).toBeCloseTo(-CARD_WORTH, 9);
   });
 
   it("the search's sum reads it, and a won leaf is worth nothing: no next start comes", () => {
-    const leaf = leafOf(fight(), "hb:3");
+    const leaf = leafOf(fight(), "hb:5");
     expect(mechValue(read(leaf))).toBeCloseTo(-3 * CARD_WORTH, 9);
     const won = leafOf(whistle(fight(), "hb:3").state, "hb:3,fell");
     expect(read(won).enc.outcome).toBe("victory");
@@ -360,15 +361,15 @@ describe("the Cinders count", () => {
   it("reads the Cinders in the draw pile and the hand", () => {
     expect(n(fight())).toBe(0);
     // Seven land: five are drawn, two wait on top of the draw pile.
-    const s = whistle(fight(), "hb:7").state;
+    const s = whistle(fight(), "throw:7").state;
     expect([cindersIn(s, "hand").length, cindersIn(s, "draw").length]).toEqual([5, 2]);
     expect(n(s)).toBe(7);
-    // Held at the whistle, they leave the count: in the discard pile, burning.
+    // Held at the whistle, they burn away and leave the count.
     expect(n(leafOf(s, ""))).toBe(2);
   });
 
   it("set as a card or a rule would: lowered, the hand's burn first; to 0, every one; raised, new ones on top of the draw pile, billed", () => {
-    const s = whistle(fight(), "hb:7").state;
+    const s = whistle(fight(), "throw:7").state;
     const lowered = edit(s, (es) => count.set(es, ashState(es), 4));
     expect([cindersIn(lowered, "hand").length, cindersIn(lowered, "draw").length, cindersIn(lowered, "exhausted").length]).toEqual([2, 2, 3]);
     const none = edit(s, (es) => count.set(es, ashState(es), 0));
@@ -377,25 +378,24 @@ describe("the Cinders count", () => {
     const raised = edit(none, (es) => count.set(es, ashState(es), 2));
     expect(cindersIn(raised, "draw")).toHaveLength(2);
     expect(ashIn(raised).thrown).toBe(9);
-    // Taken away before the whistle, nothing burns at the next start.
-    expect(startOf(whistle(none, "").events, 3).filter((e) => e.e === "hp")).toEqual([]);
+    // Taken away before the whistle, nothing burns as the turn ends.
+    expect(endOf(whistle(none, "").events, 2).filter((e) => e.e === "hp")).toEqual([]);
   });
 
-  it("its sentence and its claims: raised by the turn, lowered by a card and the turn, the hand and a cost at the turn's start", () => {
+  it("its sentence and its claims: raised by the turn, lowered by a card and the turn, the hand at the turn's start and a cost at its end", () => {
     expect(count).toMatchObject({ id: "cinders", name: "Cinders", on: "fight", mechanic: "the ash", says: "Ash from running flat out. It clogs my next hand and burns me." });
-    expect(count.claims).toEqual({ raisedBy: ["turn"], loweredBy: ["card", "turn"], does: [{ move: "hand", when: "turn-start" }, { move: "costs", when: "turn-start" }] });
+    expect(count.claims).toEqual({ raisedBy: ["turn"], loweredBy: ["card", "turn"], does: [{ move: "hand", when: "turn-start" }, { move: "costs", when: "turn-end" }] });
   });
 });
 
 // ---- what a player sees -------------------------------------------------------------------------------------------------
 
 describe("the ash's words", () => {
-  const view = (v: Partial<AshView>): Json => ({ owed: 0, burning: 0, burn: T.burn, cinders: 0, burns: true, ...v }) as unknown as Json;
+  const view = (v: Partial<AshView>): Json => ({ owed: 0, burn: T.burn, cinders: 0, burns: true, ...v }) as unknown as Json;
 
-  it("what it owes and what will burn, between the whistle and the next start", () => {
-    expect(ashNarrate(view({ owed: 2, burning: 1 }))).toEqual(["2 Cinders on your next draw; 1 will burn for 2."]);
+  it("what it owes, between the whistle and the next start", () => {
+    expect(ashNarrate(view({ owed: 2 }))).toEqual(["2 Cinders on your next draw."]);
     expect(ashNarrate(view({ owed: 1 }))).toEqual(["1 Cinder on your next draw."]);
-    expect(ashNarrate(view({ burning: 3, burn: 1 }))).toEqual(["3 Cinders will burn for 1."]);
   });
 
   it("in the turn, the count and what holding one costs; under fork F2's stay, the count alone; with none, nothing", () => {
@@ -405,27 +405,29 @@ describe("the ash's words", () => {
   });
 
   it("observe reads the fight: at the leaf after a highball over a held hand, and in the turn after", () => {
-    const two = whistle(fight(), "hb:3").state;
-    const leaf = leafOf(two, "hb:2");
-    expect(ash.observe!(read(leaf), ashIn(leaf))).toEqual({ owed: 2, burning: 3, burn: T.burn, cinders: 0, burns: true });
+    const two = whistle(fight(), "hb:5").state;
+    const leaf = leafOf(two, "hb:3");
+    expect(ash.observe!(read(leaf), ashIn(leaf))).toEqual({ owed: 2, burn: T.burn, cinders: 0, burns: true });
     expect(ashNarrate(ash.observe!(read(two), ashIn(two)))).toEqual(["Cinders: 3. Each one in your hand when your turn ends burns for 2."]);
   });
 
   it("its lines for its events, told in the log", () => {
     const tell = (ev: string, n: number) => ashTell({ by: ASH, ev, n });
-    expect([tell("thrown", 3), tell("landed", 1), tell("landed", 3), tell("burned", 2)]).toEqual([
+    expect([tell("thrown", 3), tell("landed", 1), tell("landed", 3), tell("burned", 1), tell("burned", 2)]).toEqual([
       "3 Cinders will land on your next draw.",
       "1 Cinder lands on top of your draw pile.",
       "3 Cinders land on top of your draw pile.",
-      "A Cinder you held burns away.",
+      "The Cinder you held burns you.",
+      "The 2 Cinders you held burn you.",
     ]);
     expect(ashTell({ by: TRAIN, ev: "thrown", n: 3 })).toBeNull();
-    const told = flatOf(whistle(whistle(fight(), "hb:1").state, "").events).flatMap((e) => (e.e === "mech" && e.by === ASH ? [e.told] : []));
-    expect(told).toEqual(["A Cinder you held burns away."]);
+    const told = flat(whistle(whistle(fight(), "hb:1").state, "").events).flatMap((e) => (e.e === "mech" && e.by === ASH ? [e.told] : []));
+    expect(told).toEqual(["The Cinder you held burns you."]);
   });
 
   it("its rules, at its numbers", () => {
     expect(ash.rules.map((r) => r.id)).toEqual(["ash.throw", "ash.burn", "ash.gone", "ash.apart"]);
+    expect(ash.rules.find((r) => r.id === "ash.throw")!.text).toContain(`one Cinder for every ${T.per} carriages`);
     expect(ash.rules.find((r) => r.id === "ash.burn")!.text).toContain(`you lose ${T.burn} health`);
   });
 });
@@ -450,10 +452,11 @@ describe("ash.check: the Cinder it bills and its numbers", () => {
     const { [CINDER]: _gone, ...rest } = fixture.content.cards;
     expect(codes({ ...fixture, content: { ...fixture.content, cards: rest as never } })).toEqual([`cinder cards.${CINDER}`]);
     expect(codes(withCinder({ ...fixture.content.cards["scaffold_strike" as never]!, id: CINDER }))).toEqual([`cinder cards.${CINDER}`]);
-    expect(codes(withAshTuning({ burn: -1 }))).toEqual(["tuning tuning.mech.ash.burn", "tuning tuning.mech.ash.gloves"]);
-    expect(codes(withAshTuning({ gloves: 3 }))).toEqual(["tuning tuning.mech.ash.gloves"]);
+    const softens = `tuning relics.${GLOVES}.mech.rules`;
+    expect(codes(withAshTuning({ burn: -1 }))).toEqual(["tuning tuning.mech.ash.burn", softens]);
+    expect(codes(withAshTuning({ per: 0 }))).toEqual(["tuning tuning.mech.ash.per"]);
     // T4 r1 verifier, finding 8: gloves at the burn soften nothing.
-    expect(codes(withAshTuning({ gloves: T.burn }))).toEqual(["tuning tuning.mech.ash.gloves"]);
+    expect(codes(withAshTuning({ burn: SOFT }))).toEqual([softens]);
     expect(codes(withAshTuning({ cinders: "keep" as never }))).toEqual(["tuning tuning.mech.ash.cinders"]);
   });
 

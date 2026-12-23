@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { WikiTerm } from "@yard/core";
-import { CANONICAL, drunkChances } from "@yard/core";
+import { CANONICAL, drunkChances, goldText } from "@yard/core";
 import { wiki } from "@yard/content-noir";
 import { buildWiki } from "../src/build.ts";
 import { compileTerms, familiarLine, findTerms } from "../src/glossary.ts";
@@ -25,6 +25,14 @@ describe("a term the content adds", () => {
     const html = rich("Lucky. Gain 5 Block.", { from: "cards/x.html", terms, book });
     expect(html).toContain('<a href="../glossary.html#t-lucky-coin" class="kw kw-keyword" data-tip="t:lucky-coin">Lucky</a>');
     expect(html).toContain('data-tip="t:block"');
+  });
+
+  // Regression (Pelagic's hunters, 2026-12-22): "Grows" stood cut to "Gro" in the round that is made for one sign.
+  it("is a word among the words when it is a symbol with no drawing, and its sign alone when it has one", () => {
+    const grow: WikiTerm = { id: "grow", name: "Grow", kind: "symbol", short: "Gets stronger.", rules: [] };
+    const of = (t: WikiTerm) => rich("Then it will Grow.", { from: "cards/x.html", terms: compileTerms([t]), book, glyphOf: (x) => x.glyph ?? null });
+    expect(of(grow)).toContain('class="kw kw-keyword" data-tip="t:grow">Grow</a>');
+    expect(of({ ...grow, glyph: "boot" })).toContain('class="kw kw-symbol kw-grow"');
   });
 
   it("is linked on every card face the build prints, with no change to the wiki's code", () => {
@@ -51,14 +59,16 @@ describe("matching", () => {
     expect(findTerms(terms, "you walk the beat").some((h) => h.term.id === "beat")).toBe(false);
   });
 
-  // Story v3 (BUILD.md K11): a sentence that names the game links no term inside its title, though a term says "mark".
+  // Story v3 (BUILD.md K11): a sentence that names the game links no term inside its title, though a term says a word of
+  // it. The owner, 2026-12-20: the title is "Harrow, 1931" (it was "Her Mark").
   it("links no term inside the game's title, and the same word outside it", () => {
-    const mark: WikiTerm = { id: "mark", name: "Mark", kind: "term", short: "A sign.", forms: ["mark"], rules: [] };
-    const titled = compileTerms([...wiki.terms, mark], wiki.title);
-    const marks = (ts: ReturnType<typeof compileTerms>, text: string) => findTerms(ts, text).filter((h) => h.term.id === "mark").map((h) => h.start);
-    expect(marks(titled, "Her Mark is a roguelike deckbuilder.")).toEqual([]);
-    expect(marks(titled, "Only in Her Mark. Draw a mark on the door.")).toEqual([25]);
-    expect(marks(compileTerms([...wiki.terms, mark]), "Her Mark is a roguelike deckbuilder.")).toEqual([4]);
+    expect(wiki.title).toBe("Harrow, 1931");
+    const town: WikiTerm = { id: "harrow", name: "Harrow", kind: "term", short: "A town.", forms: ["harrow"], rules: [] };
+    const titled = compileTerms([...wiki.terms, town], wiki.title);
+    const towns = (ts: ReturnType<typeof compileTerms>, text: string) => findTerms(ts, text).filter((h) => h.term.id === "harrow").map((h) => h.start);
+    expect(towns(titled, "Harrow, 1931 is a roguelike deckbuilder.")).toEqual([]);
+    expect(towns(titled, "Only in Harrow, 1931. Walk Harrow at night.")).toEqual([27]);
+    expect(towns(compileTerms([...wiki.terms, town]), "Harrow, 1931 is a roguelike deckbuilder.")).toEqual([0]);
   });
 });
 
@@ -143,6 +153,6 @@ describe("the elite's glossary line", () => {
     const eco = source.game.content.economy;
     const elite = wiki.terms.find((t) => t.id === "elite")!;
     const choice = 2 + eco.offerSize;
-    expect(elite.short).toContain(`It pays ${eco.gold.elite} gold, a choice of ${eco.eliteRelicOffer} relics and a choice of ${choice} cards.`);
+    expect(elite.short).toContain(`It pays ${goldText(eco.gold.elite)} gold, a choice of ${eco.eliteRelicOffer} relics and a choice of ${choice} cards.`);
   });
 });

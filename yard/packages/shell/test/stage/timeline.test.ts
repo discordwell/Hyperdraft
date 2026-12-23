@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { Delivered, Log } from "../../src/game.ts";
 import { ManualClock } from "../../src/stage/clock.ts";
-import { READ_DIGIT_MS, READ_MS, RETURN_MS, STAMP, cueTiming, readMs } from "../../src/stage/timing.ts";
+import { PRESS_LEAD_MS, READ_DIGIT_MS, READ_MS, RETURN_MS, STAMP, cueTiming, readMs } from "../../src/stage/timing.ts";
 import { LAST_BLOW_HOLD_MS, createReplayer, layoutReplay } from "../../src/stage/timeline.ts";
 import { ACT_LEAD, windowPause } from "../../src/stage/weight.ts";
 import type { FxEvent, FxShape, FxView } from "./fixture.ts";
@@ -51,6 +51,16 @@ describe("the layout", () => {
     expect(hp.view.hp["hero"]).toBe(14);
   });
 
+  it("lays every cue where it stood when the cue table asks for sounds beside or in place of its beats", () => {
+    const log = [...act("e1", "hero", { hits: 2, amount: 6 }), { e: "won" } as FxEvent];
+    const heard: typeof fixtureCues = { ...fixtureCues, beats: (cue, at) => [...fixtureCues.beats(cue, at), { beat: "sound", sound: "any" }] };
+    const laid = layoutReplay<FxShape>(V, { shown: log, panels: [] }, { engine: fixtureEngine, cues: heard, obs: V, timing: { level: "light", reach: () => 0 } }, "normal");
+    const plain = lay(log);
+    expect(laid.cues.map((c) => [c.at, c.dur])).toEqual(plain.cues.map((c) => [c.at, c.dur]));
+    expect(laid.total).toBe(plain.total);
+    expect(laid.cues.every((c) => c.beats.some((b) => b.beat === "sound"))).toBe(true);
+  });
+
   it("lays an attack's wind-up by its weight and a step out where its blow cannot reach, and ends its cue on its first blow", () => {
     for (const [who, lead] of [["e1", ACT_LEAD.medium], ["e2", ACT_LEAD.heavy]] as const) {
       const near = lay(act(who, "hero"));
@@ -86,6 +96,13 @@ describe("the layout", () => {
     expect(next.at).toBe(hits[1]!.at + window + RETURN_MS);
   });
 
+  // Regression (a player's look, 2026-12-22): a turn waited out a stamp's 460 ms for a status that went off, with nothing to see.
+  it("holds a turn for a status's stamp, and not for one that goes down", () => {
+    const status = (delta: number) => cueTiming([{ beat: "status", who: "e1", glyph: "x", delta }], { level: "light", reach: () => 0 }).dur;
+    expect(status(1)).toBe(STAMP.land + STAMP.hold + STAMP.drop);
+    expect(status(-1)).toBeLessThan(120);
+  });
+
   it("times a heavy blow's pause and a boss's fall longer only while the stage moves", () => {
     const heavy = (level: "off" | "light") => lay(act("e2", "hero", { amount: 6 }), { level }).cues.find((c) => c.beats.some((b) => b.beat === "hit"))!.dur;
     expect(heavy("light")).toBe(220 + windowPause(6, "heavy"));
@@ -97,6 +114,13 @@ describe("the layout", () => {
     const men = lay([...act("e1", "hero"), ...act("e1", "hero")], { level: "off" }).total;
     expect(turn("off")).toBe(men);
     expect(turn("light")).toBeGreaterThan(men);
+  });
+
+  it("holds nothing up for a quick pose, at any motion level", () => {
+    const pose = (quick?: boolean) => (level: "off" | "light" | "lively") => cueTiming([{ beat: "pose", who: "hero", pose: "guard", ...(quick === undefined ? {} : { quick }) }], { level, reach: () => 0 }).gap;
+    for (const level of ["off", "light", "lively"] as const) expect(pose(true)(level), level).toBe(0);
+    expect(pose()("light")).toBeGreaterThan(0);
+    expect(pose(false)("light")).toBe(pose()("light"));
   });
 
   // The maintainer's ruling on ask T7-off-pace (2026-12-09): at OFF a Work of three cards held the page 5.1 s against
@@ -138,6 +162,17 @@ describe("the layout", () => {
     expect(fast.cues.map((c) => c.at)).toEqual(normal.cues.map((c) => c.at / 2));
     expect(lay(act("e1", "hero"), { speed: "instant" }).total).toBe(0);
   });
+
+  // Regression: at Fast a game's hold for its own control's move was half as long as the move, which goes by the page's
+  // clock, so what the move sets off was seen and heard before it.
+  it("keeps a hold of the page's own time as long at Fast, and halves any other", () => {
+    const total = (real: boolean, speed: "normal" | "fast" | "instant") => {
+      const cues: typeof fixtureCues = { ...fixtureCues, beats: () => [{ beat: "hold", ms: 185, ...(real ? { real } : {}) }] };
+      return layoutReplay<FxShape>(V, { shown: [{ e: "won" } as FxEvent], panels: [] }, { engine: fixtureEngine, cues, obs: V, timing: { level: "light", reach: () => 0 } }, speed).total;
+    };
+    expect([total(true, "normal"), total(true, "fast"), total(true, "instant")]).toEqual([185, 185, 0]);
+    expect([total(false, "normal"), total(false, "fast")]).toEqual([185, 92.5]);
+  });
 });
 
 describe("the replayer", () => {
@@ -159,7 +194,7 @@ describe("the replayer", () => {
     expect(r.busy()).toBe(true);
     expect(r.kind()).toBe("other");
     expect(got.map((d) => d.cue.t)).toEqual(["block", "event"]);
-    expect(r.progress()).toEqual({ replay: 1, t: 0, factor: 1 });
+    expect(r.progress()).toEqual({ replay: 1, t: 0, factor: 1, total: lay(log).total });
     clock.advance(ACT_LEAD.medium);
     expect(got.some((d) => d.beats.some((b) => b.beat === "hit"))).toBe(true);
     expect(r.view().hp["hero"]).toBe(14);
@@ -184,6 +219,57 @@ describe("the replayer", () => {
     expect(got.slice(before).length).toBeGreaterThan(0);
     expect(got.slice(before).every((d) => d.snap)).toBe(true);
     expect(r.view()).toEqual(endOf(log));
+  });
+
+  it("goes straight to what a count leads up to on a press during it, and plays that at its own speed", () => {
+    const { clock, r } = make();
+    const log: Log<FxEvent> = [{ e: "count", ms: 2000 }, ...act("e1", "hero")];
+    r.play({ shown: log, expected: endOf(log), kind: "other", panels: [] });
+    clock.advance(100);
+    r.skip();
+    clock.advance(10);
+    expect(r.progress()!.t).toBeCloseTo(2000 - PRESS_LEAD_MS + 10, 5);
+    // The count's lead is already under way: the next press is an ordinary skip.
+    r.skip();
+    clock.advance(10);
+    expect(r.progress()!.t).toBeCloseTo(2000 - PRESS_LEAD_MS + 50, 5);
+  });
+
+  it("plays each stretch at the pace its cues ask, and what follows at its own, however late a frame comes", () => {
+    const quick = act("e1", "hero", { hits: 2 });
+    const log: Log<FxEvent> = [{ e: "pace", rate: 4 }, ...quick, { e: "pace", rate: 1 }, ...act("e2", "hero")];
+    const { cues, total } = lay(log);
+    // It takes no time itself: every cue stands where it would without it.
+    expect(total).toBe(lay([...quick, ...act("e2", "hero")]).total);
+    const steady = cues.findLast((c) => c.beats.some((b) => b.beat === "pace"))!.at;
+    for (const frame of [16, 400]) {
+      const { clock, r } = make();
+      r.play({ shown: log, expected: endOf(log), kind: "other", panels: [] });
+      let ms = 0;
+      while (r.progress()!.t < steady) {
+        clock.advance(frame);
+        ms += frame;
+      }
+      expect(r.progress()!.t, `a frame every ${frame} ms`).toBeCloseTo(steady + (ms - steady / 4), 5);
+      clock.advance(10);
+      expect(r.progress()!.t).toBeCloseTo(steady + (ms - steady / 4) + 10, 5);
+    }
+  });
+
+  it("goes straight to a quick stretch's end on a press that ends it, and plays what follows at its own speed", () => {
+    const { clock, r, got } = make();
+    const log: Log<FxEvent> = [{ e: "pace", rate: 2, ends: true }, ...act("e1", "hero", { hits: 3 }), { e: "pace", rate: 4, ends: true }, ...act("e1", "hero", { hits: 3 }), { e: "pace", rate: 1 }, ...act("e2", "hero", { hits: 3 })];
+    const steady = lay(log).cues.findLast((c) => c.beats.some((b) => b.beat === "pace"))!.at;
+    r.play({ shown: log, expected: endOf(log), kind: "other", panels: [] });
+    clock.advance(20);
+    r.skip();
+    clock.advance(10);
+    expect(r.progress()!.t).toBeCloseTo(steady + 10, 5);
+    expect(got.every((d) => !d.snap)).toBe(true);
+    // The next press is an ordinary skip.
+    r.skip();
+    clock.advance(10);
+    expect(r.progress()!.t).toBeCloseTo(steady + 50, 5);
   });
 
   it("folds at once at Instant, every cue a snap", () => {

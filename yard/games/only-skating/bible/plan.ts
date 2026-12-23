@@ -1,151 +1,114 @@
-// The line's plan as data (DESIGN 6.1; T4's first step): what the mechanic stage decided, from section 13 of
-// `docs/yard/only-skating/mechanic/synthesis.md` (round 2), with what the late notes placed at T4 added (LN344, LN345).
-// It is the one place the checks read the game's plan (`harness/cmd/check.ts` `planPath`): `mechanic.contract` reads
-// it beside the two modules, `mechanic.scales-said` reads `scalesSaid` against every card's words, and
-// `engine.promise-examples` reads `promises`.
+// The plan as data (DESIGN 6.1; T4's first step), from section 11 of `docs/yard/only-skating/mechanic/synthesis.md`
+// (T3 round 5), with what the late notes placed at T4 settle (LN649 to LN652) and the owner's rules bound to
+// `engine.promise-examples` named in the promises that keep them (LN262, LN263). The T4 architect, round 4, 2026-12-20.
 //
-// Counts are what the plan itself promises and the probe pack's sizes (13.5; content/keys.ts), which test/plan.test.ts
-// holds equal to the pack. The probe holds all three acts, from the story's page and the T3 simulation's foes, so
-// T5's forks read whole runs. The game's pool, parts and encounters are A3's and A4's to write here when they write
-// them. The harness's content plan is the target `content.counts` in `yard/harness/targets.ts`, and no number of a
-// target is copied here.
+// It is the one place the checks read the game's plan: `mechanic.contract` reads it
+// beside the two modules, `mechanic.scales-said` reads `scalesSaid` against every card's words, and
+// `engine.promise-examples` reads `promises` (promise N is `PROMISES[N - 1]`; a test names each by its number).
+//
+// Counts are what the plan promises and the probe pack's sizes (11.7; content/keys.ts), which test/plan.test.ts holds
+// equal to the pack. No number of a target in `yard/harness/targets.ts`
+// is copied here.
 
-import type { Plan } from "../../../harness/checks/types.ts";
-import { CARD_KEYS, FIGHT_KEYS, FOE_KEYS, PART_KEYS } from "../content/keys.ts";
-import { SCALE_COUNTS } from "../mechanics/types.ts";
+import type { Plan } from "../../../packages/lint/src/types.ts";
+import { FIGHT_KEYS, FOE_KEYS, PART_KEYS } from "../content/keys.ts";
+import { POOL } from "../mechanics/line/cards.ts";
+import { SCALES_SAID } from "../mechanics/line/scales.ts";
 import { story } from "./story.ts";
 
 /**
- * Section 13.2's promises in order: promise N is `PROMISES[N - 1]`. A test names each by its number ("promise 7").
- * Promise 29's example plays the run policy and the lookahead (LN345).
+ * Section 11.2's promises in order: the shared core (1 to 42), then the gods' deal. Changed from the page, each on a late
+ * note: 7 counts an empty turn (LN652); 19 and 24 name the owner's rules they keep (LN263, LN262).
  */
 export const PROMISES = [
-  "A trick deals nothing when it is played: it joins the line. Only a landing deals the line's damage.",
-  "The end of the turn is one choice: land the line on a foe, or ride on. With nothing in the line the turn just ends.",
-  "What the screen shows the landing would deal, before the end of the turn, is what it deals.",
-  "A landing counts the line as it lands: a card that reads the line reads all of it, whatever the order of play.",
-  "A reader is never of the kind it counts, and no card counts a card the starter holds.",
-  "A landing that fells its foe carries on to the next foe standing on its right, then round from the left, through its Block.",
-  "A riding line keeps its tricks, and its spin unwinds one half turn each time it comes through their turn.",
-  "While the line rides, every hit on her is 2 more for each turn it has ridden, and the intent shows that number.",
-  "While the line rides, a hit bigger than the Block she has left is a bail: the whole line is lost and the hit lands as any hit. A line she lands is never at risk.",
-  "A grab gives the line Hold. A hit that would bail the line spends one Hold instead, and the line holds through the rest of their turn. Hold ends with the line.",
-  "Spin pays at every half turn, a quarter more each. Four half turns, a 720, land at four times, and nothing caps spin.",
-  'A 720 landed while she owes lets her oldest debt go, and the gods say "yeah, consequences are for other people." once. If its Bailiff stands, or falls to that landing, he leaves and his gift is hers for good.',
-  "A gift works from the moment it is taken and is a debt. Nothing is taken at the gift, and it can always be refused.",
-  "A debt lands as a Bailiff: at her next turn after a bail, and at the act's boss, where every one she owes comes in, one a turn, and all still to come when the room would clear. A debt opened in a boss fight brings its Bailiff in as it is opened.",
-  "While a Bailiff stands his gift does not work and she is Winded. Beaten, he takes the gift with him and the debt is paid.",
-  "A Bailiff is half again bigger, in health and in his hit, for each other debt she owes as he comes in.",
-  "No debt outlives the run: the last boss is not beaten while a Bailiff is owed.",
+  // The shared core.
+  "A card deals nothing when it is played: it joins the line. Only a landing deals the line's damage.",
+  "The end of a turn is one choice: land the line on a foe, or ride on. A landing needs a card in the line; with none she can only stay on.",
+  "What the Land button shows a landing would deal, item by item, is what it deals.",
+  "What the Ride on button shows their turn would take (the closing-in hit, their hits, the Grip spent or the wipe-out, the symbols decay takes, a god trick held or ended) is what happens.",
+  "A landing that fells its foe carries on to the next foe on its right, then round from the left, through its Block.",
+  "Riding never loses the line: every card's points stay, and only decay takes symbols.",
+  "Every turn she ends without landing, an empty turn included, they close in: one more hit of 2, then 4, 8, 16, doubling for each turn since her last landing. Only a landing sets it back, and from the tenth turn of a fight not even that.",
+  "While a line rides, a turn of theirs that takes her health spends 1 Grip, and one Grip covers the whole turn. With no Grip she wipes out: 4 more health and one energy less next turn, and the line is kept.",
+  "Each Hands symbol played gives 1 Grip. Decay never takes Grip and no feat reads it.",
+  "After a turn she rides, the bar loses one symbol of each kind it holds, less what her flips save. Points never decay.",
+  "The line's multiplier works on the points of tricks only; a plain card's points add after. It is spin's figure, with 0.25 more for each symbol on the bar and 0.5, 1 or 2 more for two, three or four kinds (LN665, LN666).",
+  "Four spins on the bar when she lands is a 720: the landing takes the jump to four times.",
+  "Ride with four grinds leading and her Block does not fall at her next turn's start: Last Rail.",
+  "Ride with four Hands leading and the closing-in hit is held, its count still doubling: Dead Hang. Everything held lands when she rides without Hands leading, or lands with a foe still standing. A landing that ends the fight pays none of it.",
+  "Ride with four flips leading and nothing comes off the bar that turn, by decay or by a foe: Four Under.",
+  "A ride gets one riding god trick at most, the lead kind's: four or more of a kind and more of it than of any other.",
+  "A card added to the line never makes the landing smaller.",
+  "A reader counts symbols other cards put on the bar, never its own, and no reader counts a plain card. The starter holds one weak trick of each kind and nothing else that prints a symbol (LN661).",
+  "The feats by act: an Ultimate or a Hat Trick in Act 1, the 4x4 in Act 2, the Emperor's Own Groove in Acts 3 and 4. One feat lets one debt go, a double in one line two, a triple three, each feat's symbols counted apart: a big enough trick lets her skip what the gods' power would cost (LN263).",
+  "A debt asks the feat of the act she is in when she pays.",
+  "In Act 1 a feat that has let a debt go lets no other go this run. Feats of one landing are judged together.",
+  "The line under the bar says what the settlement will do: one function makes both.",
+  'When a debt goes by a feat the gods say "yeah, consequences are for other people."',
+  "The gods' offer stands at Act 1's stash, at a Rest and at the pump room: two blessings she does not hold, of any god. She may take any of those shown, two an act and eight a run at most, and each one taken is a debt that costs her later (LN262). Walk on is always listed, and moving on refuses.",
+  "A Bailiff never takes a blessing away.",
+  "A Bailiff collects in his god's coin: the Carver's hits half again as hard; a hit of the Scab's first rots half her Block; a hit of the Kick's that gets through stops her flips saving that turn; a hit of the Catch's that gets through takes 1 Grip. No debt takes a symbol or a point off the line.",
   "`debt` writes none of `line`'s state.",
-  "The starter holds no kind, no spin and no Hold.",
-  "Lingering earns nothing: a line open when the fight is won is gone, and a fight pays the same however long it ran.",
-  "Nothing counts down: no status lasts an announced number of turns, and no rule fires on a turn's number.",
-  "No fight is left that she can neither win nor lose: on every turn the line holds a trick she may land it.",
+  "No debt outlives the run: what is owed at the last fight comes in there.",
+  "A spot gives its kinds' bonuses: spin's step a third and two thirds past the 720; 3 Block for each grind symbol played; each flip saves one more; each Grip takes 1 off the closing-in hit. The Ultimate bonus: the second trick of a kind in a turn puts one more symbol of it.",
+  "Velvet's health stops at 1. The hit that takes her down carries nothing through her.",
+  "Hit at 1, the Receiver comes out at full health in the same fight.",
+  "Skate with her is listed only while Velvet stands at 1, with the 8x4 landed in this fight or in the line now, and eight blessings free and clear once that line's feats are read. Choosing it wins the fight with the secret ending.",
+  "The run's first selection is three parts drawn at random, of which she takes one, with the gods' first offer beside them.",
+  "A fight's coin is drawn from a range, more for a hard fight and more again for a boss.",
+  "The shop sells seven cards, two of them sold only there, three parts and one removal she can back out of.",
+  "A fix changes a card's cost, its symbols or its clause, never a number alone.",
+  "Lingering earns nothing: a fight pays the same however long it ran, and no reward reads a line's size.",
+  "Nothing counts down: no status lasts an announced number of turns, and one rule alone waits for a turn's number: from the tenth turn of a fight they close in even when she lands, so no fight goes round for ever.",
+  "No fight is left that she can neither win nor lose: on every turn the line holds a card she may land it.",
   "`progress` never falls.",
   "No rule forbids a first-turn kill, a boss's included.",
-  "The gods' offer stands only at Act 1's stash and at a Rest, and says what it gives and that it is a debt.",
-  "A trick of the spot's own kind adds 2 more while the spot is open, and a foe can close it.",
-  "Scouting a second time in a turn takes all three cards.",
-  "While she owes, a turn of theirs that takes her health leaves her Winded on her next turn: one card fewer. Winded is one status and never takes a second card.",
-  "The offer always lists Walk on. Any number of the gifts shown may be taken. The menu lists first what the module's weighing answers, and nothing once the offer is ended.",
-  "No foe's hit grows unless its own intent's words say so; the only other thing that raises a hit is Ridden.",
+  "Nothing is hidden but the Forewarned's intent while her line rides, and landing shows it.",
+  // The gods' deal.
+  "A blessing works from the moment she takes it, for good.",
+  "A debt's Bailiff comes to her next fight and every fight after until the debt goes: as many as the act's number stand there as a fight opens, the oldest debts' first, and one more walks in each turn. Landing the feat led by his god's kind while he stands pays it, and from then on he fights for her: each time she lands he hits too, harder for each trick of his god's kind she has landed in that fight.",
+  "His first hit is larger for each blessing she held when she took his, never falls on a fight's first turn, and doubles each turn after it. Knocked out, he is gone for that fight and the debt stands.",
+  "A debt a feat has paid is paid for the run; a fight takes nothing for one she still owes.",
+  "A blessing once taken cannot be handed back.",
+  "A flip is spent in place of the symbol it saves and goes no other way; Block stops the closing-in hit; Grip lasts the whole fight.",
 ] as const;
-
-/**
- * What each count the line's `scales` names is called on a card (13.7; `mechanic.scales-said`): the words a reader's
- * text says it grows with, at every tier, and that no other card's text says. The keys are `scales`'s own words
- * (types.ts `SCALE_COUNTS`); the words unit words every reader to these.
- */
-const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[keyof typeof SCALE_COUNTS], string | RegExp>> = {
-  [SCALE_COUNTS.grinds]: "for each grind in the line",
-  [SCALE_COUNTS.flips]: "for each flip in the line",
-  [SCALE_COUNTS.ridden]: "for each turn the line has ridden",
-  [SCALE_COUNTS.spinning]: "if the line is spinning",
-  [SCALE_COUNTS.kinds]: "for each kind of trick in the line",
-  [SCALE_COUNTS.bails]: "if your line has bailed this fight",
-  [SCALE_COUNTS.gifts]: "for each gift of the gods you have",
-};
-
-/**
- * The forks as T5 closed them (runs/only-skating/results/T5/r1/p1/triage.md and fixer.md): each fork's arm and the
- * numbers it closed on, read with the selective drafter on 200 paired dev seeds (about eight runs won either way is
- * noise). Every closed arm is the pack's tuning as it stands (content/index.ts `tuning.mech`), so the pack already plays
- * it; `open` names the forks left open, each with its variant and what settles it.
- */
-export const FORKS = {
-  // 2026-12-14, T5 r1: closed on `four` (built). Partners 2.66 against `curve`'s 2.37, against routes.line; `curve`
-  // misses the line and gives fewer wins to routes other than the 720.
-  "step-720": { arm: "four" },
-  // 2026-12-14, T5 r1: closed on `half` (built). Spin decks land 2.74 720s a run under `half`, 2.56 under `turn`;
-  // other decks 0.25 on both: `turn` lowers the spin decks and not the rest.
-  unwind: { arm: "half" },
-  // 2026-12-14, T5 r1: OPEN, variant `standing`. After the weighing read the fork (finding 5): owes weighed 163, never
-  // 170, always 6; standing weighed 163, never 166, always 1. Neither arm puts weighed over never beyond noise, so the
-  // fork's measure cannot tell them apart until the offer does (finding 4).
-  // 2026-12-14, T5 r2: still OPEN. On the owes arm, 200 dev seeds: weighed 164 to 166, never 166 to 174, always 4 to 12
-  // over three tunings of the offer (runs/only-skating/results/T5/r2/p0/fixer.md); weighed still does not beat never.
-  "letoff-when": { arm: null, variant: "standing", settles: "the letoff-when chunks on both arms once weighed beats never beyond noise on either arm" },
-  // 2026-12-14, T5 r1: closed on `small` (built). Weighed against never: small 37 and 38, round1-flat 36 and 37,
-  // round1-rise 29 and 34; no arm beats never, and a freed gift dealt dead costs round1 3.6 health a fight to small's 1.75.
-  "gift-size": { arm: "small" },
-  // 2026-12-14, T5 r1: closed on `winded` (built). Winded on 17.8% of owed turns; hit on 18.8% of them, against 27%
-  // with breath off: she covers to keep her breath. Weighed 37 and 38 against hard-fight's 39 and 37.
-  breath: { arm: "winded" },
-  // 2026-12-14, T5 r1: closed on `gifts` (built). She rides on 8.6% of turn ends on both arms; `energy` moves neither
-  // the share nor the parties, and its extra wins all come through the 720.
-  "ride-pays": { arm: "gifts" },
-  // 2026-12-14, T5 r1: closed on its cut. The Held Line read 2.18 (spent) and 1.83 (grabs) against routes.line, and
-  // random hands with Hang On 0 of 48 on both. The `held` count goes (LN353); Hang On reads the turns the line has
-  // ridden, the count Crooked Grind, Trench Wheels and Air read beside it. The fork leaves bible/forks.json.
-  "hold-reader": { arm: "cut" },
-  // 2026-12-14, T5 r1: closed on `six` (built). Partners 2.55 and 2.55 (dev, confirm) under six, 2.68 and 2.69 under
-  // seven; both clear, and six is nearer the line.
-  "quick-line": { arm: "six" },
-  // 2026-12-14, T5 r1: closed on `flat` (built). A grown deck loses to its smaller self in one cell of fifteen, by one
-  // run of 40; growth pays already (+4.93 fights a run for the table drafter).
-  "draw-grows": { arm: "flat" },
-  // 2026-12-14, T5 r1: closed on `all` (built). From full health: none 0.95, one 0.91, two 0.98 (all), 0.96 (draw-one).
-  "scout-twice": { arm: "all" },
-  // 2026-12-14, T5 r1: closed on `weighed` (built). The lookahead refuses 91%, 89% and 69% of offers by act; no
-  // searching player takes nearly every gift, so `unasked` is not the game's (LN319, LN322).
-  offer: { arm: "weighed" },
-} as const;
 
 export const plan: Plan = {
   source: "yard/games/only-skating/bible/plan.ts",
   counts: {
-    acts: 3,
+    // LN613: four acts.
+    acts: 4,
     // The recurring cast and the bosses, as the story (bible/story.ts) names them.
     people: story.cast.length,
     bosses: story.cast.filter((p) => p.role === "boss" || p.role === "villain").length,
-    archetypes: 4,
-    routes: 4,
-    // 13.5: Pop Out, Roll Away, Hang On, Late Flip, Mixtape, Everybody Falls, Owe It.
-    scalers: 7,
-    growth: 4,
+    archetypes: 6,
+    routes: 6,
+    // Every card that counts something, read off the pool.
+    scalers: Object.values(POOL).filter((c) => c.reader !== undefined || (c.fx ?? []).flat().some((x) => x.do.some((d) => d.per !== undefined))).length,
+    growth: 5,
     promises: PROMISES.length,
-    // 13.3's ten and the offer's arms (LN318, LN323, LN348), less hold-reader, closed at T5 on its cut: bible/forks.json.
-    forks: 10,
-    // The probe pack (content/keys.ts): section 8's 31 cards and 12 parts; the simulation's foes of three acts and the
-    // story's page of fights with its three bosses.
-    cards: CARD_KEYS.length,
+    // 11.3: bargain (bible/forks.json); T5 r7 closed god-tricks on `lead` and spin-on on `tricks`, and the signature line is gone.
+    forks: 1,
+    // The cards a run can be dealt (the near copies no offer deals, line/cards.ts `OUT`, are not among them); the parts;
+    // the foes of four acts and the Bailiffs; the story's page of fights, its three bosses and the Last Park.
+    cards: Object.values(POOL).filter((c) => c.rarity !== "special").length,
     relics: PART_KEYS.length,
     enemies: FOE_KEYS.length,
     encounters: FIGHT_KEYS.length,
   },
   mechanics: { defining: "line", risk: "debt" },
-  // Section 6: four systems that multiply, each with how it is reached (LN325, LN327).
+  // 5.1: five systems that multiply in one landing, each with how it is reached (LN325, LN327).
   growth: [
-    "the deck: a route's tricks and readers, picked from three or bought",
-    "fixes: a card a tier up at a Rest, in place of resting",
-    "board parts: what covers a line, winds spin or lifts a limit, behind a hard fight or one of two",
-    "the gods' gifts: standing powers, each a debt she may leave",
+    "the deck: symbols a turn of each kind, points, Block and Grip; one of three after a fight, or seven at the shop",
+    "fixes: a card's cost, symbols or clause, at a Rest in place of its heal",
+    "board parts: a rule of a kind or of the run; one of three at the start, one of two at a stash or a hard fight, one of three at a boss, three at the shop",
+    "blessings: a large standing power priced by its debt; two shown at the stash, each Rest and the pump room",
+    "the road: spots of her kinds, a bonus a fight, planned on the page by the spots' signs",
   ],
   scalesSaid: SCALES_SAID,
-  // Section 7: four routes; the Held Line joins when fork hold-reader closes for it.
-  archetypes: ["long-line", "seven-twenty", "quick-line", "bargain"],
-  // 13.1: where the gods' offer stands.
-  hub: ["Act 1's stash", "a Rest"],
+  // 5.2: six routes, each with its scaler and what she arranges.
+  archetypes: ["spin", "grind", "hands", "flip", "ride", "gods"],
+  // 2.7: where the gods' offer stands.
+  hub: ["Act 1's stash", "a Rest", "the pump room"],
   promises: [...PROMISES],
 };

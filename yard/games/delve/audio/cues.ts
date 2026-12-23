@@ -10,7 +10,8 @@ import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, PageKind } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { RAVENOUS, RISE } from "../content/statuses.ts";
-import type { CourseEvent, NoiseEvent } from "../mechanics/types.ts";
+import { signIn, startsFire } from "../mechanics/course/forecast.ts";
+import type { CourseEvent, FoeSign, NoiseEvent } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import type { BedId } from "./beds.ts";
 
@@ -21,7 +22,7 @@ export const SOUNDS = [
   // The course: what the player lays and lifts, and what a Work does block by block
   "row.lay", "row.lift", "fire.wood", "fire.stone", "fire.metal",
   "course.built", "course.dug", "course.quiet", "course.loosed", "course.rang", "course.walled", "course.flat", "course.broke", "course.stood",
-  "course.mended", "course.toppled", "course.cleared", "course.widened", "course.rimed", "course.shied", "course.beside", "course.stoned", "course.nothing",
+  "course.mended", "course.toppled", "course.cleared", "course.widened", "course.frost", "course.shied", "course.beside", "course.stoned", "course.nothing",
   "ore.pay",
   // The noise
   "noise.mark", "noise.tell",
@@ -59,6 +60,12 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   mech: "picked",
   arrived: "picked",
   defeated: "picked",
+  // Nobody of this game gets up again.
+  stoodUp: "silent",
+  keptOut: "silent",
+  moved: "silent",
+  favor: "silent",
+  answered: "silent",
   encounterStarted: ["fight.start"],
   encounterEnded: "picked",
   runEnded: "picked",
@@ -102,35 +109,42 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   pieceRefused: "silent",
   leadArrived: "silent",
   leadGone: "silent",
+  relicWorn: "silent",
   told: "silent",
 };
 
-/** The course's own events. A null is heard through another event: the snap's hit, the fight's end, the narration. */
+/** The course's own events. A null is heard through another event: the snap's hit, the blast's, the fight's end, the narration. */
 const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   built: "course.built",
   dug: "course.dug",
   quiet: "course.quiet",
   rang: "course.rang",
+  passedOn: null,
   loosed: "course.loosed",
+  packed: "course.quiet",
+  burnt: null,
   walled: "course.walled",
   flat: "course.flat",
   broke: "course.broke",
   stood: "course.stood",
   mended: "course.mended",
+  robbed: "course.walled",
+  wallHits: null,
   toppled: "course.toppled",
   cleared: "course.cleared",
   widened: "course.widened",
-  rimed: "course.rimed",
   shied: "course.shied",
   beside: "course.beside",
   stoned: "course.stoned",
-  // A fire is heard by the tier it fired at: `fireSound`.
+  // A fire, and what a card does after this Work, is heard by the tier it fired at: `fireSound`.
   fired: null,
+  acted: null,
   nothing: "course.nothing",
   alone: "course.nothing",
   unfired: null,
   snapped: null,
-  harder: "ore.pay",
+  paid: "ore.pay",
+  dugOn: "course.dug",
   // A3 r1's pool's events (mechanics/types.ts COURSE_EVENTS), met at the merge of the trunk into A3's lane (2026-12-14):
   // the pool was written with no sound table to fill, and the table with no pool. Each is silent until a sound is
   // chosen for it; the card that causes it is still heard as it fires (`fireSound`).
@@ -138,24 +152,51 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   ticked: null,
   stripped: null,
   kept: null,
+  honed: null,
+  edgesUp: null,
+  sanded: null,
+  stayed: null,
+  gapped: null,
   rebuilt: null,
   thrown: null,
   seamed: null,
   thawed: null,
   drew: null,
   spent: null,
+  short: null,
   healed: null,
   revealed: null,
+  // A4 r3 (LN468): a Lamp Niche lighting the walls beside it is heard as the niche fires (`fireSound`).
+  lamped: null,
   again: null,
   hushed: null,
+  raised: null,
+  returned: null,
+  // A foe that lies down as a wall is heard as one built, and one that gets up as a wall that breaks.
+  landed: "course.built",
+  rose: "course.broke",
+  // 2026-12-22: the fourth card a Counting Stones counts is heard as a stone set upright; a Brace the Door as it fires.
+  counted: "course.stood",
+  // The events that are dug: a swing is heard as a dig in a fight is, and who wakes as a stone that gets up.
+  swung: "course.dug",
+  stirred: "course.shied",
+  woke: "course.broke",
+  fell: "course.broke",
+  climbed: "course.nothing",
+  barred: null,
+  // By its kind: `SIGN_SOUND`.
+  sign: null,
 };
 
-/** The noise's own events. An arrival it told is heard as the arrival itself (`arrived`). */
+/** What a foe does to something of hers (types.ts `FoeSign`), by its kind, where no other event of the act is heard. */
+const SIGN_SOUND: { readonly [K in FoeSign["kind"]]?: DelveSound } = { frost: "course.frost" };
+
+/** The noise's own events. Who it woke is heard as the arrival itself (`arrived`). */
 const NOISE_SOUND: { readonly [K in NoiseEvent]: DelveSound | null } = {
   marked: "noise.mark",
-  told: "noise.tell",
   arrived: null,
   neverCame: null,
+  waits: "noise.tell",
 };
 
 /** A block fires in its card's material: wood (tier 0) knocks, stone (the starter's tier) clacks, metal rings. */
@@ -186,7 +227,9 @@ export function soundOf(e: GameEvent): DelveSound | null {
     case "status":
       return e.delta > 0 ? statusSound(e.status) : null;
     case "mech":
-      if (e.by === COURSE) return e.ev === "fired" ? fireSound(e.n) : (COURSE_SOUND[e.ev as CourseEvent] ?? null);
+      const sign = signIn(e);
+      if (sign !== null) return SIGN_SOUND[sign.kind] ?? null;
+      if (e.by === COURSE) return startsFire(e.ev) ? fireSound(e.n) : (COURSE_SOUND[e.ev as CourseEvent] ?? null);
       if (e.by === NOISE) return NOISE_SOUND[e.ev as NoiseEvent] ?? null;
       return null;
     case "arrived":

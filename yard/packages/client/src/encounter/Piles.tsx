@@ -20,7 +20,7 @@ const PILE: { readonly [K in PileKind]: { readonly sym: SymbolName; readonly key
   exhausted: { sym: "exhaust", key: null },
 };
 
-function Pile(props: { readonly kind: PileKind; readonly n: number; readonly u: number; readonly reduced: boolean }) {
+function Pile(props: { readonly kind: PileKind; readonly n: number; readonly u: number; readonly reduced: boolean; readonly phone?: boolean }) {
   const store = useStore();
   const p = PILE[props.kind];
   const w = words(p.sym, { n: props.n });
@@ -34,9 +34,9 @@ function Pile(props: { readonly kind: PileKind; readonly n: number; readonly u: 
       data-pile-count={props.n}
       onClick={() => store.openDrawer(props.kind)}
       aria-label={`${w.title}. ${w.line}`}
-      style={{ position: "relative", minHeight: 0, minWidth: 0, height: 34 * u, padding: `0 ${8 * u}px 0 ${6 * u}px`, display: "inline-flex", alignItems: "center", gap: 4 * u, fontSize: Math.max(12, 22 * u), lineHeight: 1, ...({ "--cut": "var(--btn)" } as object) }}
+      style={{ position: "relative", minHeight: 0, minWidth: 0, height: props.phone === true ? 44 : 34 * u, ...(props.phone === true ? { width: "100%", justifyContent: "center" } : {}), padding: `0 ${5 * u}px 0 ${4 * u}px`, display: "inline-flex", alignItems: "center", gap: 3 * u, fontSize: Math.max(12, 20 * u), lineHeight: 1, ...({ "--cut": "var(--btn)" } as object) }}
     >
-      <Sym name={p.sym} size={Math.max(12, 22 * u)} />
+      <Sym name={p.sym} size={Math.max(12, 18 * u)} />
       {props.n}
       {p.key !== null && (
         <span className="keycap letter" aria-hidden="true" style={{ position: "absolute", right: -6, top: -8 }}>
@@ -50,11 +50,13 @@ function Pile(props: { readonly kind: PileKind; readonly n: number; readonly u: 
 export function Piles(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
   const pv = props.m.pv;
   const u = props.m.layout.u;
+  const phone = props.m.layout.phone === true;
   return (
-    <div data-region="piles" style={{ display: "flex", gap: 6 * u, flex: "none", flexWrap: "wrap" }}>
-      <Pile kind="draw" n={pv.unseen.length} u={u} reduced={props.reduced} />
-      <Pile kind="discard" n={pv.discard.length} u={u} reduced={props.reduced} />
-      {pv.exhausted.length > 0 && <Pile kind="exhausted" n={pv.exhausted.length} u={u} reduced={props.reduced} />}
+    // On the phone a column of presses, each 44 tall, over the energy (encounter-phone.ts).
+    <div data-region="piles" style={{ display: "flex", gap: 5 * u, flex: "none", flexWrap: "wrap", ...(phone ? { flexDirection: "column", flexWrap: "nowrap", gap: 4 } : {}) }}>
+      <Pile kind="draw" n={pv.unseen.length} u={u} reduced={props.reduced} phone={phone} />
+      <Pile kind="discard" n={pv.discard.length} u={u} reduced={props.reduced} phone={phone} />
+      {pv.exhausted.length > 0 && <Pile kind="exhausted" n={pv.exhausted.length} u={u} reduced={props.reduced} phone={phone} />}
     </div>
   );
 }

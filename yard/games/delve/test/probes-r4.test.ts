@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, RngKey } from "../../../packages/core/src/index.ts";
-import { actionKey, cloneState, createLog, encSim, observe, payloadsOf, rewardCards, rollCardOffer } from "../../../packages/core/src/index.ts";
+import { actionKey, cloneState, createLog, encSim, fenceOnlyCards, observe, payloadsOf, rewardCards, rollCardOffer } from "../../../packages/core/src/index.ts";
 import type { NamedAction } from "../../../packages/protocol/src/index.ts";
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { applyBatch, forecastText, newSession } from "../../../packages/players/src/index.ts";
@@ -98,10 +98,13 @@ describe("looker-rules R1, R2: a run can build the plan's archetypes, and a card
   // is Keld's bench's. So every kind is either offered or the starter's, never both, and every card of an archetype's
   // deck that is no starter kind is one a reward can offer. The forks' place decks keep the extra Picks, Braces,
   // Chisels and Mattocks they were measured with (bible/forks.json: settled controls, not a run's build).
-  it("R1: every kind is a reward's or the starter's, never both, and every other card of every archetype's deck is one a reward can offer", () => {
+  // ADDENDUM-12 (2026-12-19; LN538): the trader's second shelf holds kinds of its own (`fenceOnly`), which neither a
+  // reward nor the starter holds; every kind is one of the three.
+  it("R1: every kind is a reward's, the starter's or the trader's own, only one, and every other card of every archetype's deck is one a reward can offer", () => {
     const offered = new Set<string>(rewardCards(game).map((c) => c.id));
     const starter = new Set<string>(game.content.starterDeck);
-    for (const k of Object.keys(KINDS) as KindKey[]) expect([k, offered.has(kindId(k)) !== starter.has(kindId(k))]).toEqual([k, true]);
+    const own = new Set<string>(fenceOnlyCards(game).map((c) => c.id));
+    for (const k of Object.keys(KINDS) as KindKey[]) expect([k, [offered, starter, own].filter((s) => s.has(kindId(k))).length]).toEqual([k, 1]);
     for (const a of ARCHETYPES) for (const p of PLACES) for (const c of deckFor(a, p, 1)) if (!starter.has(kindId(c.key))) expect([a, p, c.key, offered.has(kindId(c.key))]).toEqual([a, p, c.key, true]);
   });
 
@@ -181,12 +184,12 @@ describe("LN35 (1): the first act's strings, in words a person would say (looker
     expect(text).not.toMatch(/\bmark\b|noise level|\btell\b/);
   });
 
-  it("F3: a fight that opens with noise carried from the act says why something stirs", () => {
+  it("F3: a fight that opens with noise carried from the act says why who sleeps there is heavier", () => {
     const s = fold([["pick", 1], ["pick", 1], ["mattock", 1], ["wall", 1]], "regular");
     const loud = cloneState(s);
     const es = encSim({ game, state: loud, log: createLog(false) });
     (es.enc.mech!["noise"] as unknown as { level0: number }).level0 = 1;
-    expect(screen(loud)).toMatch(/The noise of your earlier fights in this act still carries here\./);
+    expect(screen(loud)).toMatch(/The noise of your earlier fights in this act gives it \d+ more health and 2 more on each hit\./);
     expect(screen(s)).not.toMatch(/earlier fights/);
   });
 

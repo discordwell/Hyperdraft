@@ -45,6 +45,9 @@ describe("a save from the build before Her Mark", () => {
     const title = render(store);
     expect(title).toContain("This save was made by a different version of the game.");
     expect(title).not.toContain('data-control="continue"');
+    // Regression (the hosted phone build, 2026-12-20): NEW RUN over it said nothing of the saved run it throws away.
+    store.openNewRun();
+    expect(render(store)).toMatch(/data-region="replaces"[^>]*>A new run throws away your saved one, which this version can&#x27;t open\.</);
     store.newRun("regular", { seed: 3 });
     const beats: string[] = [];
     for (let i = 0; i < 10 && store.getSnapshot().prologue !== null; i++) {

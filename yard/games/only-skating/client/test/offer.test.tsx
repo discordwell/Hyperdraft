@@ -1,19 +1,26 @@
-// The dark gods' offer on the pages between fights (offer.tsx; LN317, LN321; mechanic synthesis 2.5): wherever the
-// observation lists it, each gift shown and Walk on are separate controls, in the game's order of the gifts and never
-// the menu's, each gift's price said as the engine's step pays it, the gods' line said over them; the run bar then
-// counts the debt. Each page is drawn from a state the pack itself reaches. From yard/:
+// The dark gods' offer on the pages between fights (offer.tsx; LN317, LN321, LN597; mechanic synthesis 2.7; T4 r4 unit
+// client, 2026-12-20): wherever the observation lists it, each blessing shown and Walk on are separate controls, in the
+// their own order and never the menu's, each blessing's price said as the engine's step pays it, the gods'
+// line said over them; the run bar then counts the debt and holds the blessing in its act's place, by its god's mark
+// (LN612, LN624). Each page is drawn from a state the pack itself reaches. From yard/:
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/offer.test.tsx
 
 import { describe, expect, it } from "vitest";
 import type { GameState, HubView, Observation } from "../../../../packages/core/src/index.ts";
 import { legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
-import { renderState } from "../../../../harness/checks/page/sweep.tsx";
+import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
+import { bailiffFor } from "../../mechanics/debt/bailiff.ts";
+import { blessingDef } from "../../mechanics/debt/blessings.ts";
+import { EACH_ONCE, ONE_EACH, debtPrice, priceWords } from "../../mechanics/debt/price.ts";
+import { askWords, waysToPay } from "../../mechanics/feats.ts";
+import { BLESSINGS, KINDS } from "../../mechanics/types.ts";
+import { CLOSER } from "../closer.tsx";
 import client from "../index.tsx";
-import { godsLine, offerParts } from "../offer.tsx";
+import { DEAL_RULE, HELD_RULE, ONCE_RULE, TWICE_RULE, dealLines, godName, godsLine, offerParts } from "../offer.tsx";
 import type { SkateObs } from "../shape.tsx";
-import { GIFTS, HUB, offerOf, readHub } from "../shape.tsx";
+import { HUB, TERM, offerOf, readHub } from "../shape.tsx";
 
 type Legal = ReturnType<typeof legalActions>[number];
 
@@ -41,37 +48,38 @@ const SIZES = [
   [1024, 768],
 ] as const;
 
-/** The reward after the first fight, the first page the gods offer on. */
-const reward = playTo(7, (_, o) => o.screen.view === "reward" && offerOf(o).length > 0, (l) => l.action.t === "mech");
+/** The opening stash after the first fight, the first page the gods offer on (beside the first three parts: LN545, LN551). */
+const reward = playTo(7, (_, o) => o.screen.view === "reward" && offerOf(o).length > 0, (l) => l.action.t === "takeCard" || l.action.t === "skipCard");
 /** The page after the opening stash, with the offer still standing beside the map. */
 const board = playTo(7, (_, o) => o.screen.view === "board" && offerOf(o).length > 0 && o.legal.some((l) => l.action.t === "travel"), (l) => l.action.t === "takeRelic" || l.action.t === "skipCard" || l.action.t === "takeCard");
 
 describe("the gods' offer", () => {
-  it("draws each gift shown and Walk on as its own control, beside every other act of the page", () => {
+  // A blessing is brought up large by its control, and taken there (closer.tsx): a debt is not taken back.
+  it("draws each blessing shown and Walk on as its own control, beside every other act of the page", () => {
     for (const s of [reward, board]) {
       const o = observe(game, s);
       for (const [w, h] of SIZES) {
         const html = renderState(client, s, [w, h]);
-        for (const l of o.legal) expect(tagsWith(html, { "data-action-key": l.key as string }), `${o.screen.view} ${w}x${h}: ${l.key as string}`).toHaveLength(1);
+        for (const l of o.legal) expect(tagsWith(html, { "data-action-key": l.key as string }), `${o.screen.view} ${w}x${h}: ${l.key as string}`).toHaveLength(readHub(l.key as string)?.t === "take" ? 0 : 1);
         expect(tagsWith(html, { "data-action-key": HUB.walk, "data-control": "walk-on" })).toHaveLength(1);
         for (const h of offerOf(o)) {
           const r = readHub(h.key as string);
-          if (r?.t === "take") expect(tagsWith(html, { "data-action-key": h.key as string, "data-gift": r.gift })).toHaveLength(1);
+          if (r?.t === "take") expect(tagsWith(html, { "data-control": CLOSER.at(h.key as string), "data-blessing": r.id })).toHaveLength(1);
         }
       }
     }
   });
 
-  it("stands the gifts in the game's order of them, never the order the menu lists them in", () => {
-    const view = (gift: string): HubView => ({ key: `mech:debt:take:${gift}`, by: "debt", name: gift, price: "a debt", gives: "" }) as unknown as HubView;
+  it("stands the blessings in their own order, never the order the menu lists them in", () => {
+    const view = (id: string): HubView => ({ key: `mech:debt:take:${id}`, by: "debt", name: id, price: "a debt", gives: "" }) as unknown as HubView;
     const walk = { key: HUB.walk, by: "debt", name: "Walk on", price: "nothing owed" } as unknown as HubView;
-    const parts = offerParts([view("nerve"), walk, view("speed"), view("grip")]);
-    expect(parts.gifts.map((g) => g.gift)).toEqual(["speed", "grip", "nerve"]);
+    const [a, b, c] = [BLESSINGS[0], BLESSINGS[4], BLESSINGS[9]];
+    const parts = offerParts([view(c), walk, view(a), view(b)]);
+    expect(parts.blessings.map((g) => g.id)).toEqual([a, b, c]);
     expect(parts.walk).toBe(HUB.walk);
-    expect(GIFTS.indexOf("speed")).toBeLessThan(GIFTS.indexOf("nerve"));
   });
 
-  it("says a gift's price, one debt more, as the engine's step pays it", () => {
+  it("says a blessing's price, one debt more, as the engine's step pays it", () => {
     const o = observe(game, reward);
     const takes = offerOf(o).filter((h) => readHub(h.key as string)?.t === "take");
     expect(takes.length).toBeGreaterThan(0);
@@ -81,7 +89,22 @@ describe("the gods' offer", () => {
       const before = client.engine.observe(reward) as SkateObs;
       const after = step(game, reward, o.legal.find((l) => l.key === h.key)!.action, { events: false });
       if (!after.ok) throw new Error("the take was refused");
-      expect((client.engine.observe(after.state) as SkateObs).owed.owed.length - before.owed.owed.length).toBe(1);
+      expect((client.engine.observe(after.state) as SkateObs).gods.owed.length - before.gods.owed.length).toBe(1);
+    }
+  });
+
+  // 2026-12-23, a fresh player who took every gift: three kinds in one line paid both prices they read, and paid one;
+  // four grinds with two in the deck read as two; and why the second Bailiff hit harder was said nowhere.
+  it("says before she takes one that a way to pay works once, and once she holds one why the next hits harder", () => {
+    const none = { places: [{ act: 1, blessing: null }], seen: [] } as unknown as Parameters<typeof dealLines>[0];
+    const one = { places: [{ act: 1, blessing: BLESSINGS[0] }, { act: 1, blessing: null }], seen: [] } as unknown as Parameters<typeof dealLines>[0];
+    expect(dealLines(none, 1)).toEqual([...DEAL_RULE, ONCE_RULE]);
+    expect(dealLines(one, 1)).toEqual([HELD_RULE, ONCE_RULE]);
+    expect(dealLines({ ...one, seen: ["hatTrick"] }, 1)).toEqual([HELD_RULE]);
+    expect(dealLines(one, 2)).toEqual([HELD_RULE, TWICE_RULE]);
+    for (const k of KINDS) {
+      expect(priceWords(debtPrice(game, k, 1, 0, []))).toContain(EACH_ONCE);
+      for (const act of [2, 3, 4]) expect(priceWords(debtPrice(game, k, act, 0, []))).toContain(ONE_EACH);
     }
   });
 
@@ -91,16 +114,60 @@ describe("the gods' offer", () => {
     expect(html).toContain(godsLine(1)!);
   });
 
-  it("counts the debt a gift took on the run bar, with the gift she holds", () => {
+  // T7 r5 (unit pages; packet-vigil.md section 6, LN612): the bar holds her blessings as one mark a god with how many of
+  // that god's she holds, and what she owes as her board cracked once a debt in its god's sign.
+  it("counts the debt a blessing took on the run bar, its god's crack on her board, and the blessing by its god's mark", () => {
     const o = observe(game, reward);
     const take = offerOf(o).find((h) => readHub(h.key as string)?.t === "take")!;
-    const gift = (readHub(take.key as string) as { readonly gift: string }).gift;
+    const id = (readHub(take.key as string) as { readonly id: string }).id;
     const out = step(game, reward, o.legal.find((l) => l.key === take.key)!.action, { events: false });
     if (!out.ok) throw new Error("the take was refused");
     const html = renderState(client, out.state, [1024, 768]);
     expect(html).toMatch(/data-value-of="debts"[^>]*>1</);
-    expect(tagsWith(html, { "data-gift-held": gift })).toHaveLength(1);
-    // The gift taken leaves the offer; Walk on stays while a gift is still shown.
+    const god = blessingDef(id as never).god;
+    // Her board on the bar carries one crack, in the god's sign.
+    expect(tagsWith(html, { "data-board": god })).toHaveLength(1);
+    // One mark for the god, holding the blessing; one god's mark alone on the bar.
+    const marks = tagsWith(html, { "data-region": "blessings" });
+    expect(marks).toHaveLength(1);
+    const godMarks = [...html.matchAll(/<span[^>]* data-god="([a-z]+)" data-held="(\d)"/g)];
+    expect(godMarks.map((m) => [m[1], m[2]])).toEqual([[god, "1"]]);
+    expect(tagsWith(html, { "data-blessing": id })).toHaveLength(1);
+    expect(html).toMatch(/data-region="blessings"[^>]*data-n="1"/);
+    // Each is a thing the wiki explains (LN496): a hover says what it is now, a click opens its term's page.
+    expect(tagsWith(html, { "data-term": TERM.debt, "aria-label": "Debts 1" })).toHaveLength(1);
+    expect(tagsWith(html, { "data-term": TERM.god[god], "data-god": god })).toHaveLength(1);
+    // The blessing taken leaves the offer.
     expect(tagsWith(html, { "data-action-key": take.key as string })).toHaveLength(0);
+  });
+
+  // LN577 (the owner, 2026-12-19: "It needs to be a bit more sinister"; packet-vigil.md section 7): each blessing is held
+  // out of the dark under its god's mark and name. A blessing is usually a trap, and its price is written on it: the feat
+  // its god asks now and in the next act, in the kinds' symbols, and the Bailiff who comes until it is landed.
+  it("holds each blessing out of the dark under its god's name, with the feat it asks now and next act on it", () => {
+    const o = observe(game, reward);
+    const owed = (client.engine.observe(reward) as SkateObs).gods.owed.map((d) => d.god);
+    const html = renderState(client, reward, [1440, 900]);
+    for (const h of offerOf(o)) {
+      const r = readHub(h.key as string);
+      if (r?.t !== "take") continue;
+      const def = blessingDef(r.id);
+      const tag = tagsWith(html, { "data-control": CLOSER.at(h.key as string), "data-blessing": r.id })[0]!;
+      const at = html.indexOf(tag);
+      const inner = html.slice(at, html.indexOf("</button>", at));
+      expect(inner, r.id).toContain("data-gift");
+      expect(inner, r.id).toContain(`data-glyph="god-${def.god}"`);
+      expect(unescape(inner), r.id).toContain(godName(def.god));
+      const act = observe(game, reward).run.act;
+      for (const a of [act, act + 1]) {
+        const line = inner.slice(inner.indexOf(`data-price-act="${a}"`)).split("data-price-act")[1]!;
+        const way = waysToPay(def.god, a, [])[0]!;
+        const drawn = line.slice(line.indexOf(`data-way="${way.feat}"`)).split("data-way")[1]!;
+        for (const k of KINDS) expect(drawn.split("data-have")[0]!.split("data-price-bailiff")[0]!.split(`data-glyph="${k}"`).length - 1, `${r.id} act ${a} ${k}`).toBe(way.needs[k]);
+        const him = bailiffFor(game, def.god, a, 0);
+        expect(line.replace(/<[^>]*>/g, " ")).toMatch(new RegExp(`${him.hp}\\s+${him.hit}`));
+      }
+      expect(unescape(tag), r.id).toContain(askWords(def.god, act));
+    }
   });
 });

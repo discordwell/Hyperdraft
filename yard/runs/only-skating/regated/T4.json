@@ -1,8 +1,0 @@
-[
-  {
-    "round": 1,
-    "why": "run.stage-end failed on the machine: the harness's own measuring jobs held the worker slots (ask T3-jobs-starve-a-stage-end); every check of the game passed",
-    "at": "2026-12-14T05:54:05.331Z",
-    "trunk": "2e06f31bca0a35f138d420ba1e32f493a5b9e86c"
-  }
-]

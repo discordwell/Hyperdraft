@@ -2,10 +2,11 @@
 // id, read from its manifest (`yard/games/<id>/game.json`) as every other command reads `--game`.
 
 import { resolve } from "node:path";
-import { packUrl, readManifest } from "../../core/node/manifest.ts";
+import { onCore, packUrl, readManifest } from "../../core/node/manifest.ts";
 import { pathToFileURL } from "node:url";
 import type { Game } from "@yard/core";
-import type { GameRef } from "@yard/sim";
+import type { BotSpec, GameRef } from "@yard/sim";
+import { censusT2 } from "../../sim/src/census-bot.ts";
 
 const games = new Map<string, Game>();
 
@@ -32,6 +33,18 @@ export function gameRefOf(value: string): GameRef {
   const at = value.indexOf("#");
   if (at > 0) return { module: value.slice(0, at), export: value.slice(at + 1) };
   if (value === "") throw new Error("--game <id> or --game <module>#<export> is needed");
-  const m = readManifest(value);
+  const m = onCore(readManifest(value));
   return { module: packUrl(m), export: m.pack.export };
+}
+
+/**
+ * The shipped strongest preset for `--game`'s value: the turn search drafting by the run policy the pilot stage fitted
+ * for a game named by its id (`games/<id>/players/run-policy.json`, the ladder's reference rung), else by the sim's own
+ * table. Before (A5 r1, block world): the lab's reference was the bare turn search for every game, the ladder's search
+ * rung (6 wins in 300 Hard runs against the reference's 96), so its whole runs, its gauntlet and its bounds were a weak
+ * drafter's.
+ */
+export function referenceOf(value: string): BotSpec {
+  if (value.indexOf("#") > 0 || value === "") return { bot: "t2" };
+  return censusT2(readManifest(value));
 }

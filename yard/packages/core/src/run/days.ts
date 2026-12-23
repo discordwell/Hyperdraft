@@ -6,7 +6,7 @@ import type { Game, Sim } from "../rules.ts";
 import type { GameState, RunState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
-import { deckCards, leadDef } from "../engine/lookup.ts";
+import { deckCards, dropFromRun, leadDef } from "../engine/lookup.ts";
 import { runCondition, setFlag } from "./flags.ts";
 import {
   actDef,
@@ -21,19 +21,28 @@ import {
   lastFreeDay,
   leadsGoCold,
   newLeadArrives,
+  openingDay,
   openingLeads,
+  owedLeads,
   playCase,
   routeCase,
 } from "./leads.ts";
 import { openStudy, rest } from "./off-duty.ts";
+import { doorOpens } from "./door.ts";
 import { healRun, panelsOf } from "./rewards.ts";
 import { healBetweenActs } from "./difficulty.ts";
 import { economyValue } from "./economy.ts";
 import { openFence } from "./fence.ts";
-import { applyHub, hubOffers } from "../mechanic.ts";
-import { choosingAt, dayScenes, ensureMap, nextStops, onMap, stopAt, travel, travelActions } from "./map.ts";
+import { ON_BOARD, applyHub, hubOffers, hubStarts, settingOffers, settleRun, stopActHere, stopOffers } from "../mechanic.ts";
+import { choosingAt, dayScenes, ensureMap, mapRulesOf, markActed, onMap, openStops, playSceneAct, rowScenes, settleEvent, stopAt, travel, travelActions, waitsAt } from "./map.ts";
 import { LAST_STOP } from "../content.ts";
 import { actKeepsKit, startKit, topUpKit, topUpPieces } from "./kit.ts";
+
+/**
+ * Whether a map's board holds something to do beside its one way on: a module's act (X4b) or setting (ask T3-settings: a
+ * setting stands before a travel the board would take by itself). With nothing, the board goes straight on.
+ */
+const holdsMore = (game: Game, run: RunState): boolean => hubOffers(game, run).length > 0 || settingOffers(game, run, ON_BOARD).length > 0;
 
 /** Rule 107: day 1's case. Act 1's is the run's chosen variant (rule 150); later acts have one. */
 function coldOpen(game: Game, run: RunState): CaseId {
@@ -53,11 +62,12 @@ export function bossCase(game: Game, run: RunState): CaseId {
 }
 
 /**
- * Starts `run.day`: day 1 starts the cold open (act 1: run.coldOpen); day 12
- * starts the boss case (content BossDef by flags); in an act with a late case
- * (ActDef.lateCase, rule 107) day 11 starts it; every other day runs rule 115
- * (from day 3: leads past their last day go cold, then the day's new lead
- * arrives; day 2: the opening leads) and shows the board.
+ * Starts `run.day`: day 1 starts the cold open (act 1: run.coldOpen), or the
+ * board in an act that opens on it (ActDef.opensOn); day 12 starts the boss
+ * case (content BossDef by flags); in an act with a late case (ActDef.lateCase,
+ * rule 107) day 11 starts it; every other day runs rule 115 (the act's first
+ * board day: the opening leads; from the next: leads past their last day go
+ * cold, then the day's new lead arrives) and shows the board.
  */
 export function startDay(sim: Sim): void {
   const { game, state } = sim;
@@ -70,32 +80,39 @@ export function startDay(sim: Sim): void {
   sim.log.emit({ e: "day", act: run.act, day: run.day, ...(scenes.length === 0 ? {} : { scenes }) });
   // Rule 185: from its day on, so a run that reaches a later day by any road holds every flag before it.
   for (const flag of calendar) setFlag(sim, flag);
+  settleRun(sim, "day");
   // A run on a map (run/map.ts): its day is its row, from 1; the act's map is made as its first day starts, and the
   // board lists the stops of the next row. No lead, cold open or boss day: the map's last stop is the boss. A scene of
-  // the row shows until the player's next action, whatever the run goes straight on to (engine/step.ts).
+  // the row shows until the player's next action, whatever the run goes straight on to (engine/step.ts); one that does a
+  // module's act does it now (`RowScene.does`), before the row's stops are chosen.
   if (onMap(game)) {
     const map = ensureMap(sim);
-    if (scenes.length > 0) map.scenes = scenes.map((x) => x.scene);
-    const next = nextStops(map);
+    // After what the step that ended the day before still shows (a stop's own way out).
+    if (scenes.length > 0) map.scenes = [...(map.scenes ?? []), ...scenes.map((x) => x.scene)];
+    for (const x of rowScenes(game, run.act, run.day - 1)) playSceneAct(sim, x);
+    const next = openStops(game, run);
     sim.log.close();
     state.screen = { screen: "board" };
-    // WORDS.md rule 8, no screen with one choice: a stop with one way on, and nothing else to do before it, goes straight on.
-    if (next.length === 1 && hubOffers(game, run).length === 0) travel(sim, next[0]!.id);
+    // WORDS.md rule 8, no screen with one choice: a stop with one way on, and nothing else to do before it, goes straight
+    // on, unless it is one the game has wait for the player's press (content `MapRules.waits`).
+    if (next.length === 1 && !holdsMore(game, run) && !waitsAt(game, run, next[0]!)) travel(sim, next[0]!.id);
     return;
   }
-  if (run.day >= 3) leadsGoCold(sim);
-  if (run.day === 2) openingLeads(sim);
-  // Rule 114: one new lead on each of days 3 to 10, the last two free days having none.
-  else if (run.day >= 3 && run.day <= lastDay - 2) newLeadArrives(sim);
+  const opening = openingDay(game, run);
+  if (run.day > opening) leadsGoCold(sim);
+  if (run.day === opening) openingLeads(sim);
+  // Rule 114: one new lead on each day after it to day 10, the last two free days having none.
+  else if (run.day > opening && run.day <= lastDay - 2) newLeadArrives(sim);
   // Rule 192: as the last act's boss case starts, before its form is chosen (rule 107), a thin kit is topped up.
   if (run.day === lastDay) topUpKit(sim);
   sim.log.close();
   const late = actDef(game, run).lateCase;
-  if (run.day === 1) playCase(sim, coldOpen(game, run), false);
+  if (run.day < opening) playCase(sim, coldOpen(game, run), false);
   else if (run.day === lastDay) playCase(sim, bossCase(game, run), false);
   else if (run.day === lastDay - 1 && late !== undefined) playCase(sim, late, false);
   else {
     state.screen = { screen: "board" };
+    doorOpens(sim);
     goStraightOn(sim);
   }
 }
@@ -121,16 +138,19 @@ function goStraightOn(sim: Sim): void {
 /**
  * A map's board a step between fights leaves with one way on and nothing else (ask delve G2-after-raise; WORDS.md rule
  * 8): a module's act taken there (a forge raise) that leaves no other act travels on, as `startDay` does on arriving at
- * such a stop. The step's log says what the act did, for the page it comes to. The lead board keeps its page after a
- * module's act (X4b: the act ends no day).
+ * such a stop, and waits where it would (content `MapRules.waits`), or after any such act where the game says so
+ * ("acted"). The step's log says what the act did, for the page it comes to. The lead board keeps its page after a module's act (X4b: the act ends no day). At an event stop, a way
+ * taken that leaves none ends its day (map.ts `settleEvent`).
  */
 function goOnFromBoard(sim: Sim): void {
   const { game, state } = sim;
-  if (!onMap(game) || state.screen.screen !== "board" || hubOffers(game, state.run).length > 0) return;
-  if (choosingAt(game, state.run) !== null) return;
+  if (!onMap(game) || settleEvent(sim) || state.screen.screen !== "board" || holdsMore(game, state.run)) return;
+  if (choosingAt(game, state.run) !== null || mapRulesOf(game)?.waits?.includes("acted") === true) return;
   const ways = travelActions(game, state);
   const way = ways.length === 1 ? ways[0]! : null;
-  if (way !== null && way.t === "travel") travel(sim, way.stop);
+  if (way === null || way.t !== "travel") return;
+  const stop = openStops(game, state.run).find((s) => s.id === way.stop);
+  if (stop !== undefined && !waitsAt(game, state.run, stop)) travel(sim, way.stop);
 }
 
 /**
@@ -145,6 +165,10 @@ export function endDay(sim: Sim): void {
   const { game, state } = sim;
   const run = state.run;
   run.day += 1;
+  // On a map a day is its row's, so a stop whose every way on leads past the next row passes that row's day too (a module may
+  // jump a row: its stop's `to`).
+  const ahead = run.map === undefined ? [] : (stopAt(run.map)?.to ?? []).map((id) => run.map!.stops.find((s) => s.id === id)!.row);
+  if (ahead.length > 0) run.day = Math.max(run.day, Math.min(...ahead) + 1);
   // A run on a map: the act ends once its last fight's rewards are done.
   const actOver = run.map !== undefined && onMap(game) ? stopAt(run.map)?.kind === LAST_STOP : run.day > game.content.economy.daysPerAct;
   if (actOver) {
@@ -156,7 +180,7 @@ export function endDay(sim: Sim): void {
     // Rule 186: the closing, its pictures chosen by the flags as the act ends; then the heal between acts, which is not
     // a heal on closing a case, so a relic that stops those (V32, The Float) does not stop it.
     sim.log.emit({ e: "actEnded", act: ended.act, panels: panelsOf(game, run, ended.closing ?? []) });
-    healRun(sim, healBetweenActs(game, run));
+    healRun(sim, healBetweenActs(game, run, next));
     run.act = next.act;
     run.day = 1;
     // Rule 186: the act card (its number and name) and the opening, before day 1.
@@ -166,11 +190,7 @@ export function endDay(sim: Sim): void {
     run.offDutyLeft = economyValue(game, run, "offDutyPerAct");
     run.actLog = { followed: 0, lastOffDuty: 0 };
     run.fenceVisits = 0;
-    for (const card of deckCards(run)) {
-      if (card.lifetime !== "act") continue;
-      delete run.deck[card.uid];
-      sim.log.emit({ e: "cardRemoved", card: card.uid });
-    }
+    for (const card of deckCards(run)) if (card.lifetime === "act") dropFromRun(sim, card.uid);
   }
   startDay(sim);
 }
@@ -186,9 +206,8 @@ function followActions(game: Game, run: RunState, lead: LeadId): Action[] {
 
 /**
  * The lead that must be followed today, with a route still playable, and the
- * rule that says so: the midpoint on the act's last free day, 11 or 10 in an
- * act with a late case (rule 120), or Hard's first elite from day 10, or 9
- * (rule 132). Null on a free day.
+ * rule that says so: the midpoint on the act's last free day (rule 120), or
+ * Hard's first elite from firstEliteBy (rule 132). Null on a free day.
  */
 export function mustFollow(game: Game, state: GameState): { readonly lead: LeadId; readonly rule: 120 | 132 } | null {
   const run = state.run;
@@ -214,29 +233,45 @@ export function offDutyBar(game: Game, run: RunState): "noneLeft" | "noLeadYet" 
 }
 
 /**
- * Rule 109 (ruling 22): how many of the off-duty actions left the act's free days still leave room for, from today
- * (a board day) to the act's last free day (the day before the boss, or before the late case), each taken on the first
- * day the rule allows it and a lead followed on every other day. Public: the rule, the day and what the act has done.
+ * Rule 109 (ruling 22): how many of the off-duty actions left can still be taken, from today (a board day) to the act's
+ * last free day: each on the first day the rule allows it, the leads that have to be followed (rules 120, 132) on the
+ * days between, and no later than they are due. With `follow`, a lead followed today. Public: the rule, the day and what
+ * the act has done.
  */
-export function offDutyUsable(game: Game, run: RunState): number {
+export function offDutyUsable(game: Game, run: RunState, follow?: LeadId): number {
+  let owed = owedLeads(game, run);
   let r: RunState = { ...run, actLog: { ...run.actLog } };
   let used = 0;
   for (let day = run.day; day <= lastFreeDay(game, run); day++) {
     r = { ...r, day };
-    if (offDutyBar(game, r) === null) {
+    const goes = day === run.day ? follow : undefined;
+    const due = owed.find((o) => o.by <= day);
+    if (goes === undefined && due === undefined && offDutyBar(game, r) === null) {
       used += 1;
       r = { ...r, offDutyLeft: r.offDutyLeft - 1, actLog: { ...r.actLog, lastOffDuty: day } };
-    } else r = { ...r, actLog: { ...r.actLog, followed: r.actLog.followed + 1 } };
+    } else {
+      const lead = goes ?? (due ?? owed.find((o) => o.from <= day))?.lead;
+      owed = owed.filter((o) => o.lead !== lead);
+      r = { ...r, actLog: { ...r.actLog, followed: r.actLog.followed + 1 } };
+    }
   }
   return used;
+}
+
+/** The leads that cost a day off if followed today: with one of them followed, fewer can still be taken after than now. */
+export function offDutyLosers(game: Game, state: GameState): LeadId[] {
+  const { run } = state;
+  if (mustFollow(game, state) !== null) return [];
+  const now = offDutyUsable(game, run);
+  return run.leads.map((l) => l.lead).filter((lead) => followActions(game, run, lead).length > 0 && offDutyUsable(game, run, lead) < now);
 }
 
 /**
  * The board's legal actions: follow each open lead (each route of a split
  * lead); off duty while rule 109 allows it today (offDutyBar); walkBeat only
  * when neither exists (rule 111). The act's last free day with the midpoint
- * open allows only following it (rule 120); on Hard the first elite must be
- * followed by the day before (rule 132).
+ * open allows only following it (rule 120), as on Hard the first elite's does
+ * (rule 132).
  */
 export function boardActions(game: Game, state: GameState): Action[] {
   const run = state.run;
@@ -285,14 +320,24 @@ export function boardAction(sim: Sim, action: Action): void {
     case "follow":
       return followLead(sim, action.lead, action.route);
     case "offDuty":
-      if (action.what === "rest") return rest(sim);
-      if (action.what === "study") return openStudy(sim, onMap(sim.game) && choosingAt(sim.game, sim.state.run) !== null);
+      if (action.what === "rest") return rest(sim, choosingAt(sim.game, sim.state.run)?.includes("study") === true);
+      if (action.what === "study") return openStudy(sim, onMap(sim.game) && choosingAt(sim.game, sim.state.run) !== null && boardActions(sim.game, sim.state).length > 1);
       return openFence(sim);
     case "walkBeat":
       return walkBeat(sim);
-    case "mech":
+    case "mech": {
+      // One of the offers of the stop stood on (a module's act at a stop, content `StopDoes` mech): the stop's one act.
+      const here = stopActHere(sim.game, sim.state.run);
+      const atStop = here !== null && here.id === action.id && stopOffers(sim.game, sim.state.run, here).some((o) => o.payload === action.payload);
+      // One of the choices of the stop stood on (mechanic.ts `HubOffer.instead`) ends its day, as its rest does.
+      const chosen = choosingAt(sim.game, sim.state.run) !== null && hubOffers(sim.game, sim.state.run).some((h) => h.offer.instead === true && h.action.id === action.id && h.action.payload === action.payload);
       applyHub(sim, action.id, action.payload);
-      return goOnFromBoard(sim);
+      if (atStop) markActed(sim.state.run.map!, here.stop);
+      // A fight the act starts (mechanic.ts `HubActs.starts`).
+      const fight = sim.state.screen.screen === "board" ? hubStarts(sim.game, sim.state.run) : null;
+      if (fight !== null) return playCase(sim, fight, false, { byDay: true });
+      return chosen ? endDay(sim) : goOnFromBoard(sim);
+    }
     case "travel":
       return travel(sim, action.stop);
     default:

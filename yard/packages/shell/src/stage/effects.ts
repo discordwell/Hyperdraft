@@ -6,21 +6,16 @@
 // belong to the React layer.
 
 import { Color, ColorMatrixFilter, Container, Graphics } from "pixi.js";
-import type { FigureId, ShellTokens } from "../game.ts";
+import type { FigureId } from "../game.ts";
 import type { Fx } from "./director.ts";
+import type { StageTokens } from "./light.ts";
+import { DARK_K, SHADOW_ALPHA } from "./light.ts";
 import { ease } from "./motion.ts";
-
-export type StageTokens = ShellTokens["stage"];
 
 /** How far a hit's flash turns a figure toward the flash colour, 0 to 1: lit, still itself, not a flat cut-out. */
 export const FLASH_K = 0.6;
-/** How far a figure past the light is printed in the ground's dark ink, and a figure gone to stone toward grey. */
-export const DARK_K = 0.85;
+/** How far a figure gone to stone is turned toward grey. */
 export const STONE_K = 0.75;
-/** The contact shadow under each figure's feet, in the shade's colour, and the dust's. */
-export const SHADOW_ALPHA = 0.55;
-/** The glow under every fighter (the light it stands in), in the pool's colour. */
-export const POOL_ALPHA = 0.14;
 
 /** A CSS colour as a Pixi number (0xRRGGBB). */
 export function pixiColor(css: string): number {
@@ -81,7 +76,15 @@ function star(x: number, y: number, r: number, inner: number, n: number, turn: n
  * Where a figure stands this frame, for marks drawn over it. `tip`: where the drawing it shows reaches furthest toward
  * the other side (a contact pose's weapon end), or null.
  */
-export type Spot = { readonly x: number; readonly feetY: number; readonly chestY: number; readonly headY: number; readonly front: number; readonly width: number; readonly height: number; readonly side: 1 | -1; readonly tip: { readonly x: number; readonly y: number } | null };
+/**
+ * `front`: its rest drawing's front edge. `skin`: where a blow meets it, the front edge of the drawing it is struck in
+ * where that stands further back. Regression (played, 2026-12-21): a running dog's struck drawing sits up, half as long as
+ * its stride, and the blow's star burst on the open ground before it.
+ */
+export type Spot = { readonly x: number; readonly feetY: number; readonly chestY: number; readonly headY: number; readonly front: number; readonly skin: number; readonly width: number; readonly height: number; readonly side: 1 | -1; readonly tip: { readonly x: number; readonly y: number } | null };
+
+/** How far from a figure's middle toward its front a blow from over it lands (`Fx` `over`). Regression (a player's look, 2026-12-22): shot from the train above, the first of two foes standing close had the star burst on the second. */
+const ON_BODY = 0.3;
 
 /** Passing marks over the figures, redrawn each frame from the director's data. */
 export class FxLayer {
@@ -135,7 +138,7 @@ export class FxLayer {
           const e = t - f.t0;
           const full = 67;
           const grow = e < full ? 1 : Math.max(0, 1 - (e - full) / Math.max(1, f.t1 - f.t0 - full));
-          const { x, y } = this.at(f, sp, spots) ?? { x: sp.front, y: sp.feetY - sp.height * f.high };
+          const { x, y } = this.at(f, sp, spots) ?? { x: f.over === true ? sp.x + (sp.skin - sp.x) * ON_BODY : sp.skin, y: sp.feetY - sp.height * f.high };
           const r = f.size * k * grow;
           if (r > 0.5) {
             L.poly(star(x, y, r, 0.42, 7, e * 0.002)).fill({ color: PAPER }).stroke({ color: INK, width: Math.max(2.5, 4 * k), join: "miter" });
@@ -164,7 +167,7 @@ export class FxLayer {
         case "guard": {
           // An arc where Block stopped it, facing the blow, drawn from its own start (an arc goes on from the last
           // point drawn, and after a striker's speed lines it drew a line across the stage).
-          const { x, y } = this.at(f, sp, spots) ?? { x: sp.front, y: sp.feetY - sp.height * f.high };
+          const { x, y } = this.at(f, sp, spots) ?? { x: f.over === true ? sp.x + (sp.skin - sp.x) * ON_BODY : sp.skin, y: sp.feetY - sp.height * f.high };
           const r = Math.max(14, sp.height * 0.09);
           const a0 = f.toward === 1 ? Math.PI * 0.6 : -Math.PI * 0.4;
           const sx = x + Math.cos(a0) * r;

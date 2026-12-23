@@ -1,15 +1,19 @@
 // The Work's port onto the fight (types.ts WorkPort), over core's exported verbs: the one way the Work reads and
 // writes the encounter. Owned by the T4 unit "course".
 
-import type { CardUid, EncSim, EnemyUid, MechAbout } from "../../../../packages/core/src/index.ts";
-import { addBlock, dealHit, emitMech, enemyByUid, hesitate, removeFromHand, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
-import type { About, CourseEvent, CourseState, WorkPort } from "../types.ts";
+import type { CardUid, EncSim, EnemyUid, Json, MechAbout } from "../../../../packages/core/src/index.ts";
+import { addBlock, computeHit, dealHit, emitMech, enemyByUid, hesitate, hitFactors, removeFromHand, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
+import type { About, CourseEvent, CourseState, Dealt, FoeHit, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
-import { SNAP, cardData, isNight, snapsOf } from "./data.ts";
+import { SNAP, cardData, frontOf, isNight, snapsOf } from "./data.ts";
+import { cameLate } from "./foes/arrive.ts";
+import { foesInWork, getsIn, saysSnap } from "./foes/index.ts";
 import { atPoint } from "./keepsakes.ts";
+import { namesIn } from "./names.ts";
 import { poolPort } from "./ops/index.ts";
+import { behindHits } from "./ops/row.ts";
 import { courseTuning } from "./tuning.ts";
-import { edgeNames, fireText, noiseWords, tellAbout, tiered } from "./words.ts";
+import { actText, edgeNames, fireText, noiseWords, tellAbout, tiered } from "./words.ts";
 
 /** A card by its name, as the Work's lines say it ("Drive Home"). */
 export function cardName(es: EncSim, card: number): string {
@@ -17,10 +21,22 @@ export function cardName(es: EncSim, card: number): string {
   return id === undefined ? `card #${card}` : (es.game.content.cards[id]?.name ?? id);
 }
 
-/** A foe by its name and number, as the screen names it ("Starving Wolf 2"). */
+/** Whether a card's numbers come from its tier, so its lines say the tier. */
+function byTier(es: EncSim, card: number): boolean {
+  const id = es.run.deck[card as CardUid]?.card;
+  const data = id === undefined ? null : cardData(es.game, id);
+  return data !== null && tiered(data, courseTuning(es.game));
+}
+
+/** Whether a card counts edges (Temper): its line names them when none is to its right. */
+const countsEdges = (es: EncSim, card: number | undefined): boolean => {
+  const id = card === undefined ? undefined : es.run.deck[card as CardUid]?.card;
+  return id !== undefined && cardData(es.game, id)?.ops.some((op) => op.op === "edgeTier") === true;
+};
+
+/** A foe by the one name it keeps through the fight, as the log, its plate and its hover name it (names.ts). */
 export function foeName(es: EncSim, foe: number): string {
-  const e = enemyByUid(es, foe as EnemyUid);
-  return e === null ? `foe ${foe}` : `${e.cast ?? es.game.content.enemies[e.enemy]?.name ?? e.enemy} ${foe}`;
+  return namesIn(es.game, es.enc).find((f) => f.uid === foe)?.name ?? `foe ${foe}`;
 }
 
 /**
@@ -32,7 +48,7 @@ export function foeName(es: EncSim, foe: number): string {
 export function emitAbout(es: EncSim, ev: CourseEvent, n: number, about: About = {}): void {
   const data: MechAbout = {
     ...(about.card === undefined ? {} : { card: about.card as CardUid }),
-    ...(about.block === undefined ? {} : { block: about.block }),
+    ...(about.block === undefined || about.block < 0 ? {} : { block: about.block }),
     ...(about.foe === undefined ? {} : { foe: about.foe as EnemyUid }),
   };
   emitMech(
@@ -43,14 +59,17 @@ export function emitAbout(es: EncSim, ev: CourseEvent, n: number, about: About =
     () =>
       tellAbout(ev, n, {
         ...(about.card === undefined ? {} : { card: cardName(es, about.card) }),
-        ...(about.block === undefined ? {} : { block: about.block }),
+        ...(data.block === undefined ? {} : { block: data.block }),
         ...(about.foe === undefined ? {} : { foe: foeName(es, about.foe) }),
-        ...(ev === "alone" && n > 0 ? { edges: edgeNames(es.game) } : {}),
+        ...(ev === "alone" && n > 0 && countsEdges(es, about.card) ? { edges: edgeNames(es.game) } : {}),
         ...(ev === "rang" ? { ring: noiseWords(es.game).ring } : {}),
       }),
     Object.keys(data).length === 0 ? undefined : data,
   );
 }
+
+/** The course's state as a module's hook is given it. */
+export const stateOf = (s: Json): CourseState => s as unknown as CourseState;
 
 /** The course's fight state, where the fight has one. */
 const courseState = (es: EncSim): CourseState | null => (es.enc.mech?.["course"] as unknown as CourseState | undefined) ?? null;
@@ -62,62 +81,143 @@ function leaveHand(es: EncSim, card: number): void {
   toExhausted(es, uid);
 }
 
+/**
+ * What a watcher of the turn's end sees as it is made (forecast.ts `preview`, the one function the damage preview and
+ * the fight share; A4 r2, LN446, LN457): each fire the Work makes, each card's turn after it, the Guard
+ * and the counts of the card whose turn it is, and each hit a card makes, dealt inside `deal`, so the watcher credits the hit core says to the card that made it. The real port reports to it only while
+ * `watchingWork` runs; the fight itself is never watched.
+ */
+export type WorkWatch = {
+  readonly fired: (at: number, card: number, tier: number, times: number) => void;
+  readonly acts: (at: number, card: number, tier: number, times: number) => void;
+  readonly hitting: (card: number, foe: number, deal: () => void) => void;
+  readonly guarded: (gained: number, by?: number) => void;
+  readonly counts: NonNullable<WorkPort["counts"]>;
+};
+
+/** The watcher of the turn's end being run now, if any (`watchingWork`). */
+let watch: WorkWatch | null = null;
+
+/** Runs `run` with `w` watching every course port's fires and hits, and puts the watcher before it back after. */
+export function watchingWork<T>(w: WorkWatch, run: () => T): T {
+  const was = watch;
+  watch = w;
+  try {
+    return run();
+  } finally {
+    watch = was;
+  }
+}
+
 /** The port the course module gives the Work: core's verbs on this encounter. */
 export function coursePort(es: EncSim): WorkPort {
+  const foesAsk = foesInWork(es, () => courseState(es));
   return {
     foes: () => es.enc.enemies.map((e) => e.uid),
     night: (foe) => {
       const e = enemyByUid(es, foe as EnemyUid);
       return e !== null && isNight(es.game, e.enemy);
     },
+    arrived: () => cameLate(es),
     snaps: (foe) => {
       const e = enemyByUid(es, foe as EnemyUid);
       return e === null ? 0 : snapsOf(es.game, e.enemy);
     },
     // A snap is its number and no more (rule course.snaps): no attacker, so the foe's Rise does not add to it (T5 r3
     // looker-rules R7), and the word "snap" on the hit, so it meets Guard even from the meadow's dark (R5).
-    snap: (foe, full) => {
-      // Keepsake point `snap` (Leather Apron: half).
+    snap: (foe, full, card) => {
+      // Keepsake point `snap` (Leather Apron: less).
       const amount = atPoint("snap", { es, c: courseState(es), n: full });
       if (amount <= 0) return;
-      emitAbout(es, "snapped", amount, { foe });
+      const e = enemyByUid(es, foe as EnemyUid);
+      if (e !== null && foesAsk.snapsPast(foe)) saysSnap(es, foe, card, amount);
+      else emitAbout(es, "snapped", amount, { foe });
       dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, null, { unit: "player" }, amount, true, [SNAP]);
     },
-    hit: (card, foe, dealt) => {
+    hit: (card, foe, dealt, most) => {
       // Keepsake point `hit` (Stonemason's Gloves: more for each Cairn standing), before the foe's statuses.
       const amount = dealt <= 0 ? dealt : atPoint("hit", { es, c: courseState(es), n: dealt });
-      if (amount <= 0) return;
-      dealHit(es, { src: "card", card: card as CardUid, attack: true }, { unit: "player" }, { unit: "enemy", uid: foe as EnemyUid }, amount, true);
+      const e = enemyByUid(es, foe as EnemyUid);
+      if (amount <= 0 || e === null) return null;
+      // What the hit is with Rise and the foe's statuses in it, as core deals it (2026-12-22: a Crowbar carries on what its
+      // hit dealt past the foe, not its own size).
+      const guard = e.block;
+      const out: { amount: number; lost: number; guard: number } = { guard: 0, amount: computeHit(amount, es.enc.player.statuses, e.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)), lost: 0 };
+      const deal = (): void => {
+        out.lost = dealHit(es, card === OF_THE_COURSE ? { src: "module", id: COURSE } : { src: "card", card: card as CardUid, attack: true }, { unit: "player" }, { unit: "enemy", uid: foe as EnemyUid }, amount, true, [], most);
+      };
+      if (watch === null) deal();
+      else watch.hitting(card, foe, deal);
+      out.guard = Math.max(0, guard - e.block);
+      return out satisfies Dealt;
     },
-    guard: (amount) => addBlock(es, { unit: "player" }, amount),
+    guard: (amount, by) => {
+      const was = es.enc.player.block;
+      addBlock(es, { unit: "player" }, amount);
+      watch?.guarded(es.enc.player.block - was, by);
+    },
+    counts: (card, count, n) => watch?.counts(card, count, n),
     stone: (foe) => hesitate(es, foe as EnemyUid),
     built: (card) => leaveHand(es, card),
     usedUp: (card) => leaveHand(es, card),
     toppled: (card) => toDiscard(es, card as CardUid),
-    emit: (ev, n, about) => emitAbout(es, ev, n, about),
+    // ADDENDUM-16 item 1 (2026-12-20): a line comes after its cause. The cards a Work did not fire because Wren went down
+    // in it are told as the fight closes (index.ts `run.close`), since core tells "You go down" then; a won fight's last
+    // foe's fall is told as it falls, so the Work says its unfired cards at once.
+    emit: (ev, n, about) => {
+      const c = courseState(es);
+      if (ev === "unfired" && es.enc.outcome === "loss" && c !== null) c.unfired = n;
+      else emitAbout(es, ev, n, about);
+    },
     // Each fire is said, by its block, its card and its tier (T5 r3 looker-screen S17); only the narration reads it. A
     // thing beside the course fires from no block (`at` -1, T4 round 4), and its line says so (words.ts `fireText`). The
     // event names its card and block, so a reader credits a fire's hits without reading its words (players/runs.ts).
-    fired: (at, card, tier, times) =>
+    fired: (at, card, tier, times) => {
+      watch?.fired(at, card, tier, times);
       emitMech(
         es,
         COURSE,
         "fired",
         tier,
         () => {
-          const inst = es.run.deck[card as CardUid];
-          const data = inst === undefined ? null : cardData(es.game, inst.card);
-          return fireText(cardName(es, card), at, tier, times, inst?.tier ?? tier, data !== null && tiered(data, courseTuning(es.game)));
+          return fireText(cardName(es, card), at, tier, times, es.run.deck[card as CardUid]?.tier ?? tier, byTier(es, card));
         },
         { card: card as CardUid, block: at },
-      ),
+      );
+    },
+    acts: (at, card, tier, times) => {
+      watch?.acts(at, card, tier, times);
+      emitMech(es, COURSE, "acted", tier, () => actText(cardName(es, card), at, tier, byTier(es, card)), { card: card as CardUid, block: at });
+    },
     over: () => es.enc.outcome !== null,
     // A3 r1 S38: what fells a foe now, its health and its Guard (a hit's overflow carries what passes it).
     toFell: (foe) => {
       const e = enemyByUid(es, foe as EnemyUid);
       return e === null ? 0 : e.hp + e.block;
     },
+    foesAsk,
     // A3 r1: the pool's verbs, each family's slice over core (ops/index.ts `poolPort`).
     ...poolPort(es),
   };
+}
+
+/** The source of a hit that no card makes: a blow that Wren's Guard alone sends back (deals.ts `sendBack`). */
+export const OF_THE_COURSE = 0;
+
+/** A hit made outside the Work, a Buttress's in the foes' turn or Get Behind the Wall's as Wren's turn starts: the foe it is for answers it as it answers the Work's (2026-12-22, course/foes). */
+export function hitOutside(es: EncSim, c: CourseState, foe: number, hit: FoeHit): void {
+  const amount = getsIn(es, c, foe, hit);
+  const port = coursePort(es);
+  const most = amount <= 0 ? 0 : port.foesAsk!.most(foe, hit);
+  const dealt = most <= 0 ? null : port.hit(hit.card, foe, amount, most);
+  if (dealt !== null) port.foesAsk!.landed(foe, hit, dealt);
+}
+
+/** Get Behind the Wall (2026-12-22): as Wren's next turn starts, the Guard the foes left her hits the front foe (ops/row.ts `behindHits`). The foes' turn shown before Work ends with the same hits (forecast.ts `foesTurn`). */
+export function strikeFromBehind(es: EncSim, c: CourseState): void {
+  for (const h of behindHits(c)) {
+    const front = frontOf(es);
+    if (front === null || es.enc.outcome !== null) return;
+    hitOutside(es, c, front, { card: h.card, block: -1, width: 1, laid: false, edge: false, amount: h.amount });
+  }
 }

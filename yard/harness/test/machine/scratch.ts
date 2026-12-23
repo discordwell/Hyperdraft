@@ -1,13 +1,10 @@
-// Scratch folders and processes for N4a's tests. Everything lives under one folder in the OS temp folder, removed by
+// Scratch folders and processes for the machine's tests. Everything lives under one folder in the OS temp folder, removed by
 // `cleanup()`, and every process started here is killed there too, whatever a test did.
 
 import { type ChildProcess, spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
-
-export const YARD = realpathSync(join(import.meta.dirname, "..", "..", ".."));
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 export type Scratch = {
   readonly root: string;
@@ -21,9 +18,9 @@ export type Scratch = {
   cleanup(): void;
 };
 
-/** `tag` names the test file's folder inside; the prefix is literal so that `yard reap tmp` finds a leaked one. */
+/** `tag` names the test file's folder inside. */
 export function scratch(tag: string): Scratch {
-  const root = join(realpathSync(mkdtempSync(join(tmpdir(), "yard-n4a-"))), tag);
+  const root = join(realpathSync(testDir("yard-n4a-")), tag);
   mkdirSync(root);
   const procs: ChildProcess[] = [];
   const pids = new Set<number>();
@@ -61,24 +58,3 @@ export function scratch(tag: string): Scratch {
     },
   };
 }
-
-export const alive = (pid: number): boolean => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (e) {
-    return (e as NodeJS.ErrnoException).code === "EPERM";
-  }
-};
-
-/** Waits until `ok()` holds, or throws after `ms`. */
-export async function until(ok: () => boolean, ms = 10_000, what = "the condition"): Promise<void> {
-  const end = Date.now() + ms;
-  while (!ok()) {
-    if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
-    await sleep(50);
-  }
-}
-
-/** A script for `node -e` that sleeps, writing its pid first to the file its one argument names (`-e` puts it at argv[1]). */
-export const SLEEPER = `const f = process.argv[1]; if (f) require("node:fs").writeFileSync(f, String(process.pid)); setTimeout(() => {}, 120000);`;

@@ -9,8 +9,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState, RelicId } from "../../../../packages/core/src/index.ts";
-import { legalAction, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, GameShape, Legal, ShellState, View, ViewProps } from "../../../../packages/shell/src/game.ts";
+import { observe } from "../../../../packages/core/src/index.ts";
+import type { GameShape, ShellState, View, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -19,74 +19,22 @@ import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.t
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
-import { KIT, KIT_FLAGS } from "../../content/kit.ts";
-import { oreOf } from "../../mechanics/course/forge.ts";
+import { EVENTS } from "../../content/events.ts";
+import { KIT, KIT_DOES, KIT_FLAGS } from "../../content/kit.ts";
 import { GOLD_LINE, KEEPSAKES_SHOWN, TopBar } from "../bar.tsx";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import { Stats } from "../stats.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, DRAWER, HERO, VALUE, keepsakeArt } from "../shape.tsx";
+import { HOSTS } from "../views.tsx";
+import { obsOf, toLastAct } from "./deep-run.ts";
+import { script } from "./scripted.ts";
 
 // ---- a run played by the pack's rules ------------------------------------------------------------------------------
 
-/** The pack's observation as the client's engine gives it off the row: every action wrapped. */
-function obsOf(s: GameState): DelveObs {
-  const inner = observe(game, s);
-  const legal = inner.legal.map((l): Legal<Shape> => ({ key: l.key as unknown as ActionKey, action: { t: "inner", action: l.action } }));
-  return { inner, row: [], ore: oreOf((s.run.mech?.["course"] ?? null) as never), turn: null, legal };
-}
-
-/** The way on: cards and keepsakes left, the trader left, a fight's stop where one is open. */
-function onward(o: DelveObs): string {
-  const legal = o.inner.legal;
-  const of = (t: string) => legal.find((l) => l.action.t === t)?.key;
-  const travel = legal.filter((l) => l.action.t === "travel");
-  const kind = (k: string) => o.inner.run.map?.stops.find((x) => `travel:${x.id}` === k)?.kind ?? "";
-  const fight = travel.find((l) => game.content.map?.kinds[kind(l.key)]?.does.does === "fight") ?? travel[0];
-  return of("skipCard") ?? of("leaveRelic") ?? of("leaveFence") ?? fight?.key ?? legal[0]!.key;
-}
-
-/**
- * Every state of a run from a new run on seed `n`, Wren's health topped up at each step so it goes deep: each fight turn
- * the hand laid left to right on the first block the pack takes, then the Work; between fights the way on.
- */
-function played(n: number, until: (s: GameState) => boolean): readonly GameState[] {
-  const out: GameState[] = [];
-  let s = newRun(game, { seed: seed(n), difficulty: "regular" });
-  for (let i = 0; i < 1500 && s.screen.screen !== "over" && !until(s); i++) {
-    s = { ...s, run: { ...s.run, hp: 999, maxHp: 999 } };
-    out.push(s);
-    const o = obsOf(s);
-    if (o.inner.screen.view === "encounter") {
-      const len = (o.inner.screen.mech?.["course"] as { readonly len: number }).len;
-      let row: { readonly uid: number; readonly at: number }[] = [];
-      for (const h of o.inner.screen.hand)
-        for (let at = 0; at < len; at++) {
-          const next = [...row, { uid: h.uid as unknown as number, at }].sort((a, b) => a.at - b.at);
-          if (legalAction(game, s, `endTurn:${next.map((l) => `${l.uid}@${l.at}`).join(",")}`) !== null) {
-            row = next;
-            break;
-          }
-        }
-      const r = step(game, s, { t: "endTurn", payload: row.map((l) => `${l.uid}@${l.at}`).join(",") });
-      if (!r.ok) throw new Error(`a row the pack took was refused: ${JSON.stringify(r.rejected)}`);
-      s = r.state;
-      continue;
-    }
-    const a = legalAction(game, s, onward(o));
-    if (a === null) throw new Error(`not legal: ${onward(o)}`);
-    const r = step(game, s, a.action);
-    if (!r.ok) throw new Error(`refused: ${JSON.stringify(r.rejected)}`);
-    s = r.state;
-  }
-  out.push(s);
-  return out;
-}
-
-/** One run, played into the last act's map. */
-const RUN = played(7, (s) => s.run.act === 3 && s.screen.screen === "board");
+/** One run, played to the last act's map. */
+const RUN = toLastAct(7);
 const last = RUN.at(-1)!;
 
 /** The row of the act's map the run stands on, from 1, read off the map's own stop (0 before the act's first row). */
@@ -161,12 +109,12 @@ const within = (e: El, root: El): boolean => {
   return false;
 };
 
-/** The run bar's elements in a page's markup. */
+/** The run bar's elements in a page's markup, but for its styles, which draw no word. */
 function barEls(markup: string): El[] {
   const els = elements(markup);
   const bar = els.find((e) => e.attrs["data-region"] === "run-bar");
   if (bar === undefined) throw new Error("no run bar on the page");
-  return [bar, ...els.filter((e) => e !== bar && within(e, bar))];
+  return [bar, ...els.filter((e) => e !== bar && e.tag !== "style" && within(e, bar))];
 }
 
 /** Each number the bar draws under a field (`data-value-of`), as the facts walker reads it: its first number. */
@@ -248,6 +196,18 @@ describe("the run bar's numbers", () => {
     expect(gold.attrs["data-tip"]).toBe(`${rich.run.gold} gold`);
     expect(gold.attrs["data-tip-line"]).toBe(GOLD_LINE);
   });
+
+  // A4 r4 fixer (2026-12-20; L102, LN443): the gold's tooltip and Tansy's said she sells cards and takes one out. She
+  // sells keepsakes too (economy `fence.relics`), and since A4 r3 an event's choice may cost gold (content/events.ts:
+  // Keld's Bench, the Tinker, the well, Tansy's Cups). What the words say gold buys is read off the pack itself.
+  it("says everything the run's gold buys: the trader's cards and keepsakes, her removal, and the events that cost gold", () => {
+    const eco = game.content.economy;
+    const priced = EVENTS.filter((e) => e.choices.some((c) => c.pays.some((x) => x.k === "gold" && x.n < 0))).map((e) => e.name);
+    expect(priced.length).toBeGreaterThan(0);
+    const wants = [...(eco.fence.cards > 0 ? ["card"] : []), ...(eco.fence.relics > 0 ? ["keepsake"] : []), "out of your deck"];
+    for (const [who, line] of [["the gold", GOLD_LINE], ["Tansy", HOSTS.trader.line]] as const) for (const w of wants) expect(line, `${who}: ${w}`).toContain(w);
+    expect(GOLD_LINE, priced.join(", ")).toMatch(/\bevents?\b/);
+  });
 });
 
 describe("the run bar's keepsakes", () => {
@@ -279,21 +239,35 @@ describe("the run bar's keepsakes", () => {
 });
 
 describe("the run bar's keepers' things", () => {
-  const act3 = RUN.find((s) => s.run.act === 3)!;
+  // A hard fight of Act 2 already gives the horn (content/kit.ts `gives`), so which of a run's pages hold none is read off its flags.
+  const holds = (s: GameState): boolean => KIT_FLAGS.some((f) => s.run.flags.includes(f.id));
+  const met = RUN.find((s) => s.run.act === 3)!;
+  const act3: GameState = { ...met, run: { ...met.run, flags: met.run.flags.filter((f) => !KIT_FLAGS.some((k) => k.id === f)) } };
 
-  it("are counted in the last act, by the kit's flags the run holds, each named in the tooltip", () => {
+  // Regression (A4 r3, 2026-12-19; LN470, LN481): the bar counted the King's keepers' things out of four ("0/4",
+  // "2/4"), where a run takes one or two. Each thing is drawn once taken, its picture from the voxel models, its name
+  // and what it does in his fight its tooltip, and no count stands anywhere on the bar.
+  it("draws each thing the kit holds as it is taken, by its picture, its name and what it does, with no count", () => {
     const none = barEls(barOf(obsOf(act3)));
-    const at0 = none.find((e) => e.attrs["data-value-of"] === VALUE.count("keepers"));
-    expect(at0?.text).toBe(`0/${KIT_FLAGS.length}`);
-    const two = barEls(barOf(withRun(act3, (r) => ({ flags: [...r.flags, KIT.dew, KIT.song] }))));
-    const kit = two.find((e) => e.attrs["data-value-of"] === VALUE.count("keepers"))!;
-    expect(kit.text).toBe(`2/${KIT_FLAGS.length}`);
-    const tip = kit.parent!;
-    expect(tip.attrs["data-tip-line"]).toContain("the menders' bucket and the horn");
+    expect(none.some((e) => "data-kit" in e.attrs)).toBe(false);
+    expect(none.some((e) => e.attrs["data-value-of"] === VALUE.count("keepers"))).toBe(false);
+    const markup = barOf(withRun(act3, (r) => ({ flags: [...r.flags, KIT.dew, KIT.song] })));
+    const els = barEls(markup);
+    const chips = els.filter((e) => "data-kit" in e.attrs);
+    expect(chips.map((c) => c.attrs["data-kit"])).toEqual([KIT.dew, KIT.song]);
+    expect(chips.map((c) => c.attrs["data-tip"])).toEqual(["The menders' bucket", "The horn"]);
+    expect(chips.map((c) => c.attrs["data-tip-line"])).toEqual([KIT_DOES.dew, KIT_DOES.song]);
+    for (const c of chips) {
+      expect(els.some((e) => e.tag === "img" && e.attrs["data-art"] === keepsakeArt(c.attrs["data-kit"]!) && within(e, c))).toBe(true);
+      expect(isControl(c)).toBe(false);
+    }
+    for (const e of els) expect(e.text).not.toMatch(new RegExp(`/${KIT_FLAGS.length}\\b|of ${KIT_FLAGS.length}\\b|of four`));
+    for (const e of els) for (const v of Object.values(e.attrs)) expect(v).not.toMatch(new RegExp(`/${KIT_FLAGS.length}\\b|of ${KIT_FLAGS.length}\\b|of four`));
   });
 
-  it("are not drawn before the last act, where no keeper has been met", () => {
-    for (const s of RUN.filter((x) => x.run.act < 3)) expect(barEls(barOf(obsOf(s))).some((e) => e.attrs["data-value-of"] === VALUE.count("keepers")), `act ${s.run.act}`).toBe(false);
+  it("are not drawn before a keeper has been met", () => {
+    expect(RUN.some((s) => !holds(s))).toBe(true);
+    for (const s of RUN.filter((x) => !holds(x))) expect(barEls(barOf(obsOf(s))).some((e) => "data-kit" in e.attrs), `act ${s.run.act}`).toBe(false);
   });
 });
 
@@ -306,7 +280,7 @@ describe("the run bar", () => {
     const full = withRun(last, (r) => ({ relics: [keepsake(1), keepsake(2), keepsake(3)], flags: [...r.flags, KIT.dew] }));
     const markups = [...pages.flatMap((s) => SIZE_GRID.map(([w, h]) => page(s, w, h))), barOf(full)];
     for (const m of markups) {
-      const words = barEls(m).flatMap((e) => e.own.split(/\s+/).filter((w) => /\p{L}/u.test(w)));
+      const words = barEls(m).filter((e) => e.tag !== "style").flatMap((e) => e.own.split(/\s+/).filter((w) => /\p{L}/u.test(w)));
       expect(words).toEqual([]);
     }
   });

@@ -4,7 +4,8 @@
 // A loop is a set of plays that can repeat: each play costs its energy and
 // the card itself, and gives back the energy and cards its text gives, plus
 // what relics and Habits add when it is played (a Drink card's drinkPlayed,
-// a scry's scried, each draw's cardDrawn). A play's yield is read at its
+// each scry's scried, each draw's cardDrawn, and the scry a relic's
+// drinkScries adds to a Drink card's play, form F6). A play's yield is read at its
 // best: every `if` takes its better branch and every count its largest
 // value, so the lint can only find too much, never miss a loop. Exhaust
 // cards never repeat; a Habit or a relic is a passive, never a play. Drinks
@@ -17,7 +18,7 @@
 
 import type { CardFace, Content } from "./content.ts";
 import type { CardId, RelicId } from "./ids.ts";
-import type { Amount, Count, Effect, Trigger } from "./ops.ts";
+import type { Amount, Count, Effect, StaticMod, Trigger } from "./ops.ts";
 
 /** What one play of a face gives back, at best. */
 type PlayYield = {
@@ -29,14 +30,18 @@ type PlayYield = {
   readonly drink: number;
   /** Drunk this play sets, or null (Black Coffee's 0). */
   readonly setsDrunk: number | null;
-  readonly scries: boolean;
+  /** Scries the play makes (T5 of the doubled pool): each sets off "whenever you scry" once. */
+  readonly scries: number;
   readonly statuses: number;
 };
 
 /** A card's face that can be played again and again in one turn, or a passive (relic or Habit). */
 type LoopPiece =
   | { readonly piece: "card"; readonly card: CardId; readonly upgraded: boolean; readonly face: CardFace }
-  | { readonly piece: "passive"; readonly source: CardId | RelicId; readonly triggers: readonly Trigger[] };
+  | { readonly piece: "passive"; readonly source: CardId | RelicId; readonly triggers: readonly Trigger[]; readonly drinkScries: boolean };
+
+/** F6: whether these statics make a Drink card's play scry. */
+const scriesOnDrink = (statics: readonly StaticMod[]): boolean => statics.some((s) => s.mod === "drinkScries" && s.n > 0);
 
 /** The largest value a count can take inside one turn, for a best-case yield. */
 function countBound(content: Content, c: Count): number {
@@ -54,6 +59,9 @@ function countBound(content: Content, c: Count): number {
       return content.economy.playsPerTurn.limit;
     case "filledSteps":
       return 5;
+    case "block":
+      // Your Block has no cap (rule 72): read as more than any loop could use, so the lint never misses one on it.
+      return 99;
     default:
       return 10;
   }
@@ -64,11 +72,11 @@ function amountBound(content: Content, a: Amount): number {
   return a.base + Math.max(0, a.per) * countBound(content, a.of);
 }
 
-type Sum = { energy: number; cards: number; drink: number; setsDrunk: number | null; scries: boolean; statuses: number };
+type Sum = { energy: number; cards: number; drink: number; setsDrunk: number | null; scries: number; statuses: number };
 
 /** An effect's best yield, `if` taking whichever branch gives more of each. */
 function effectYield(content: Content, effect: Effect): Sum {
-  const s: Sum = { energy: 0, cards: 0, drink: 0, setsDrunk: null, scries: false, statuses: 0 };
+  const s: Sum = { energy: 0, cards: 0, drink: 0, setsDrunk: null, scries: 0, statuses: 0 };
   for (const op of effect) {
     switch (op.op) {
       case "gainEnergy":
@@ -87,7 +95,7 @@ function effectYield(content: Content, effect: Effect): Sum {
         s.setsDrunk = op.n;
         break;
       case "scry":
-        s.scries = s.scries || amountBound(content, op.n) > 0;
+        if (amountBound(content, op.n) > 0) s.scries += 1;
         break;
       case "applyStatus":
         s.statuses += 1;
@@ -99,7 +107,7 @@ function effectYield(content: Content, effect: Effect): Sum {
         s.cards += Math.max(a.cards, b.cards);
         s.drink += Math.min(a.drink, b.drink);
         s.setsDrunk = a.setsDrunk ?? b.setsDrunk ?? s.setsDrunk;
-        s.scries = s.scries || a.scries || b.scries;
+        s.scries += Math.max(a.scries, b.scries);
         s.statuses += Math.max(a.statuses, b.statuses);
         break;
       }
@@ -110,9 +118,10 @@ function effectYield(content: Content, effect: Effect): Sum {
   return s;
 }
 
-/** One play of a face with these passives in force. */
-function playYield(content: Content, face: CardFace, passives: readonly Trigger[]): PlayYield {
-  const own = effectYield(content, face.effect);
+/** One play of a face with these passives in force; `drinkScries`: a relic's static makes a Drink card's play scry (F6). */
+function playYield(content: Content, face: CardFace, passives: readonly Trigger[], drinkScries = false): PlayYield {
+  const base = effectYield(content, face.effect);
+  const own = drinkScries && base.drink > 0 ? { ...base, scries: base.scries + 1 } : base;
   let energy = own.energy - face.cost;
   let cards = own.cards - 1;
   const add = (effect: Effect, times: number): void => {
@@ -122,7 +131,7 @@ function playYield(content: Content, face: CardFace, passives: readonly Trigger[
   };
   for (const t of passives) {
     if (t.on === "drinkPlayed" && own.drink > 0) add(t.effect, 1);
-    else if (t.on === "scried" && own.scries) add(t.effect, 1);
+    else if (t.on === "scried") add(t.effect, own.scries);
     else if ((t.on === "cardDrawn" || t.on === "cardDrawnPaired") && own.cards > 0) add(t.effect, own.cards);
     else if (t.on === "statusApplied" && t.to === "enemy" && t.by === undefined) add(t.effect, own.statuses);
   }
@@ -137,7 +146,8 @@ function loopPieces(content: Content): LoopPiece[] {
     if (card.type === "habit") {
       // A Habit's two faces usually hold the same triggers; each counts once.
       const triggers = [...new Map([...card.base.passives.triggers, ...card.upgraded.passives.triggers].map((t) => [JSON.stringify(t), t])).values()];
-      if (triggers.length > 0) out.push({ piece: "passive", source: card.id, triggers });
+      const drinkScries = scriesOnDrink([...card.base.passives.statics, ...card.upgraded.passives.statics]);
+      if (triggers.length > 0 || drinkScries) out.push({ piece: "passive", source: card.id, triggers, drinkScries });
       continue;
     }
     for (const upgraded of [false, true]) {
@@ -145,7 +155,10 @@ function loopPieces(content: Content): LoopPiece[] {
       if (!face.keywords.includes("exhaust")) out.push({ piece: "card", card: card.id, upgraded, face });
     }
   }
-  for (const r of Object.values(content.relics)) if (r.passives.triggers.length > 0) out.push({ piece: "passive", source: r.id, triggers: r.passives.triggers });
+  for (const r of Object.values(content.relics)) {
+    const drinkScries = scriesOnDrink(r.passives.statics);
+    if (r.passives.triggers.length > 0 || drinkScries) out.push({ piece: "passive", source: r.id, triggers: r.passives.triggers, drinkScries });
+  }
   return out;
 }
 
@@ -210,12 +223,13 @@ function bestCycle(content: Content, faces: readonly { readonly key: string; rea
   return { cycle, energy, cards };
 }
 
-type Element = { readonly id: string; readonly faces: readonly Extract<LoopPiece, { piece: "card" }>[]; readonly triggers: readonly Trigger[] };
+type Element = { readonly id: string; readonly faces: readonly Extract<LoopPiece, { piece: "card" }>[]; readonly triggers: readonly Trigger[]; readonly drinkScries: boolean };
 
 /** The shortest cycle these elements make together, or null. */
 function cycleOf(content: Content, chosen: readonly Element[], breakEven: boolean): LoopYield | null {
   const triggers = chosen.flatMap((e) => e.triggers);
-  const faces = chosen.flatMap((e) => e.faces.map((f) => ({ key: `${f.card}${f.upgraded ? "+" : ""}`, y: playYield(content, f.face, triggers) })));
+  const drinkScries = chosen.some((e) => e.drinkScries);
+  const faces = chosen.flatMap((e) => e.faces.map((f) => ({ key: `${f.card}${f.upgraded ? "+" : ""}`, y: playYield(content, f.face, triggers, drinkScries) })));
   // Some play must give back energy and some play cards, or no cycle can.
   const some = (f: (y: PlayYield) => number) => faces.some((x) => (breakEven ? f(x.y) >= 0 : f(x.y) > 0));
   if (faces.length === 0 || !some((y) => y.energy) || !some((y) => y.cards)) return null;
@@ -224,12 +238,15 @@ function cycleOf(content: Content, chosen: readonly Element[], breakEven: boolea
 }
 
 function elementsOf(content: Content): Element[] {
-  const out = new Map<string, { faces: Extract<LoopPiece, { piece: "card" }>[]; triggers: Trigger[] }>();
+  const out = new Map<string, { faces: Extract<LoopPiece, { piece: "card" }>[]; triggers: Trigger[]; drinkScries: boolean }>();
   for (const p of loopPieces(content)) {
     const id = p.piece === "card" ? p.card : p.source;
-    const e = out.get(id) ?? { faces: [], triggers: [] };
+    const e = out.get(id) ?? { faces: [], triggers: [], drinkScries: false };
     if (p.piece === "card") e.faces.push(p);
-    else e.triggers.push(...p.triggers);
+    else {
+      e.triggers.push(...p.triggers);
+      e.drinkScries ||= p.drinkScries;
+    }
     out.set(id, e);
   }
   return [...out.entries()].map(([id, e]) => ({ id, ...e }));
@@ -243,7 +260,7 @@ function elementsOf(content: Content): Element[] {
  */
 export function loopOf(content: Content, ids: readonly string[], breakEven = false): LoopYield | null {
   const all = elementsOf(content);
-  const chosen = [...new Set(ids)].map((id) => all.find((e) => e.id === id) ?? { id, faces: [], triggers: [] });
+  const chosen = [...new Set(ids)].map((id) => all.find((e) => e.id === id) ?? { id, faces: [], triggers: [], drinkScries: false });
   return cycleOf(content, chosen, breakEven);
 }
 
@@ -255,10 +272,11 @@ export function loopOf(content: Content, ids: readonly string[], breakEven = fal
 export function loopsIn(content: Content, maxDistinct = 3, breakEven = false): LoopYield[] {
   const all = elementsOf(content);
   const allTriggers = all.flatMap((e) => e.triggers);
+  const anyDrinkScries = all.some((e) => e.drinkScries);
   // A card can be in a loop only if, with every passive at once, some face gives back energy or cards, or sets Drunk.
   const useful = (e: Element) =>
     e.faces.some((f) => {
-      const y = playYield(content, f.face, allTriggers);
+      const y = playYield(content, f.face, allTriggers, anyDrinkScries);
       return y.energy > 0 || y.cards > 0 || y.setsDrunk !== null || (breakEven && y.energy >= 0 && y.cards >= 0);
     });
   // A passive matters only if a trigger a play can fire gives energy or cards.
@@ -267,7 +285,8 @@ export function loopsIn(content: Content, maxDistinct = 3, breakEven = false): L
     const y = effectYield(content, t.effect);
     return perPlay.has(t.on) && (y.energy > 0 || y.cards > 0);
   };
-  const elements = all.filter((e) => useful(e) || e.triggers.some(gives));
+  // A static that makes a Drink card's play scry (F6) matters beside a scry trigger that gives, as such a trigger does.
+  const elements = all.filter((e) => useful(e) || e.triggers.some(gives) || e.drinkScries);
   const found: LoopYield[] = [];
   const contains = (small: readonly string[], big: readonly string[]) => small.every((s) => big.includes(s));
   // By size, so a minimal set is found before any set that holds it.

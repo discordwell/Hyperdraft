@@ -15,7 +15,8 @@ import { eventsOf } from "../../src/shared/preview/preview.ts";
 describe("undo", () => {
   it("takes back only steps that revealed nothing, and a redo matches", () => {
     let undos = 0;
-    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    // As many random runs as show twenty of them: how far one gets moves with the fights.
+    for (let seed = 1; seed < 60 && undos <= 20; seed++) {
       const s = Session.newRun(noir, { seed, difficulty: "regular" }, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
       const r = rand(seed * 13);
       const history: { readonly before: Observation; readonly key: string; readonly after: Observation; readonly events: unknown }[] = [];
