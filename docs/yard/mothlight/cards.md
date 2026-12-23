@@ -212,7 +212,7 @@ About a third of the relics give something in every fight and ask for nothing. T
 
 | Name | Rarity | Text | What it asks for | Plans | Rules |
 | --- | --- | --- | --- | --- | --- |
-| **Lamplighter's Fee** `fee` | common | When your lantern would go out, pay 10 gold and it stays lit. | Gold for the streak | the Wick | 1 |
+| **Lamplighter's Fee** `fee` | common | When your lantern would go out, pay 1 button and it stays lit. | Money for the streak | the Wick | 1 |
 | **Owl Feather** `owl` | common | After a turn you end with no energy, draw 1 more card. | Comfort in the dark, or a reason to stay there | the Brine, the Wings | 1 |
 | **Warm Stone** `stone` | common | Resting puts 3 lights in your lantern. | A reason to rest while unhurt | the Wick, the Wall | 1 |
 | **Limpet** `shell` | common | On turn 1, gain 10 Block. | Nothing | all six |  |
@@ -260,7 +260,7 @@ Four of the twelve give energy, so three offers in four hold one: with no fourth
 | **Ballast Stone** `ballast` | 1 more energy each turn. Cards that cost nothing cost 1. | Energy, for a deck with few free cards | the Wall, the Tide, against Fireflies |  |
 | **Ember Grate** `grate` | Cards left in your hand when your turn ends burn. For each, gain 1 Flame. | What you hold back burns for you | the Ash, the Wick |  |
 | **Burning Glass** `glass` | Whenever a card gives you Block, gain 1 more for each Flame you have. When your turn starts, lose half your Flame. | Makes Flame a shield that does not last | the Guard, the Wick |  |
-| **Wrecker's Lamp** `wreck` | Foes come with a fifth of their health gone. Fights pay no gold. | Trades every shop to come for shorter fights | any deck that has what it needs |  |
+| **Wrecker's Lamp** `wreck` | Foes come with a fifth of their health gone. Fights pay no buttons. | Trades every shop to come for shorter fights | any deck that has what it needs |  |
 | **Anchor Chain** `chain` | Your Block stays from turn to turn. You cannot rest. | Lets Block grow, and makes every wound count | the Guard |  |
 
 ## The rules
@@ -286,7 +286,7 @@ Used by Cover the Lamp, Strike a Match, Burn Both Ends, White Flame, Lightkeeper
 | You hold the Dark Lantern | None |
 | Your energy counts as 1, or you played an upgraded Cover the Lamp | One more than you have now |
 | You played Cover the Lamp | As many as you have now |
-| You hold Lamplighter's Fee, have a light and have 10 gold | As many as you have now, and you pay the 10 gold |
+| You hold Lamplighter's Fee, have a light and have a button | As many as you have now, and you pay 1 button |
 | None of these | None |
 
 A win at the beacon of Act 1 or 2 gives 2 max health for each light that this table would have kept, and leaves one of them. Win there on any other energy and the next act begins dark.

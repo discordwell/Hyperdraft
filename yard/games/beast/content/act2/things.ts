@@ -49,6 +49,7 @@ import type { ActionDef, EnemyDef, EnemyId, HowDone, NonEmpty, Op } from "../../
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { ThingClass, ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
+import { hardNerveOf } from "../hard.ts";
 import { PREFIX } from "../keys.ts";
 import { hitOf, waitOf } from "../things.ts";
 
@@ -249,6 +250,7 @@ export function actTwoThingDef(key: ActTwoThingKey): EnemyDef {
     acts: [2],
     role: t.role,
     hp: t.nerve,
+    ...hardNerveOf(2, key, t.nerve),
     pattern: { actions: nonEmpty([...actions, ...waits], `${key}'s moves`), opener: actions.slice(0, opened).map((a) => a.id), then: { kind: "cycle", order: nonEmpty(cycle, `${key}'s cycle`) }, swaps: [] },
     triggers: [],
     mech: { [CAGE]: data },
