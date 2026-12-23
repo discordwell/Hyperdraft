@@ -27,6 +27,7 @@ import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
 import { THIRD } from "../mechanics/line/cardop.ts";
 import { cardFxOf, cardLineOf, costShown, kindOf } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
+import type { Take } from "../mechanics/line/glance.ts";
 import { glanceOf, pointsSaid } from "../mechanics/line/glance.ts";
 import { signsPinned } from "./signs.tsx";
 import { lineHitWords } from "../mechanics/line/foes.ts";
@@ -38,7 +39,8 @@ import { TOP, besideHer, phoneLayoutOf } from "./phone/table.ts";
 import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LaidFoe, LayoutOf, LineView, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 import { LIFTS, look } from "./art.tsx";
-import { whoseBody } from "./bodies.ts";
+import { withOf } from "./blows.ts";
+import { topOf, whoseBody } from "./bodies.ts";
 import { MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
 import type { Span } from "./spans.ts";
 import type { SpotId } from "./spots.ts";
@@ -191,8 +193,13 @@ export function placeIn(enc: Pick<EncounterView, "case">, act?: number): FightPl
 type Reach = Pick<Span, "left" | "right">;
 const WIDEST: Reach = { left: 0.5, right: 0.5 };
 export const spanOf = (art: string): Reach => whoseBody(art)?.reach ?? SPANS[figureId(art) ?? ""] ?? WIDEST;
-/** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. */
-export const crestOf = (enemy: string): number => whoseBody(look.figureArt(enemy))?.crest ?? 1;
+/** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. One whose body is out of a file is as high as that is (bodies.ts `topOf`), in the height a figure is built in. */
+export function crestOf(enemy: string): number {
+  const top = topOf(look.figureArt(enemy));
+  return top === null ? 1 : top / DRAWN_SHARE;
+}
+/** Whether somebody may ask a debt back in this foe's place: what that asks stands over his badge. */
+export const mayAsk = (enemy: string): boolean => whoseBody(look.figureArt(enemy))?.body === "bailiff";
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him). */
 const APART = 0.5;
 /** The room a foe's drawing takes either side of its feet, in shares of its height, with the ground before one who stands apart. */
@@ -601,7 +608,8 @@ export const sceneOf: SceneOf = (m, box) => {
       ...foes.map((e): StageFigure => {
         const f = placeOf(l, e.uid as number);
         const art = look.figureArt(e.enemy as string);
-        return { id: FIG.foe(f.uid), art, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...lifts(art) };
+        const ready = readyWith(e, enc);
+        return { id: FIG.foe(f.uid), art, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...lifts(art) };
       }),
     ],
     acting: null,
@@ -688,8 +696,8 @@ export function cardGlyph(c: Pick<CardFaceView, "type" | "card">): GlyphName {
 /**
  * What a card gives as icons, for a face too small for its words (the shell's `CardFace.marks`; mechanics/line/glance.ts):
  * on the first row what it puts on the line, as the line's own sticker of it reads, a plain card's number alone; under it its Block, its
- * cards and its energy. What more there is to it is read on the card looked at: no dots stand for it (2026-12-23, the owner's
- * hand of cards). Its points are the ones its words say.
+ * cards and its energy. What it takes stands beside its cost (signs.tsx `TakeMarks`), and what more there is to it is read on
+ * the card looked at: no dots stand for it (2026-12-23, the owner's hand of cards). Its points are the ones its words say.
  */
 export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier"> & { readonly text?: string }, her?: Her, uid?: number): readonly (readonly CardMark[])[] {
   const def = game.content.cards[c.card as keyof typeof game.content.cards];
@@ -713,10 +721,12 @@ export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier"> & { re
   return rows;
 }
 
-/** The kinds of trick a card lays on the line as it is played, one for each ("Two grinds and a spin"). */
-function symbolsOf(c: Pick<CardFaceView, "card" | "tier">, her?: Her, uid?: number): readonly Kind[] {
+/** The kinds of trick a card lays on the line as it is played, one for each ("Two grinds and a spin"), and what it takes from her besides its cost. */
+function signsOf(c: Pick<CardFaceView, "card" | "tier">, her?: Her, uid?: number): { readonly symbols: readonly Kind[]; readonly takes: readonly Take[] } {
   const def = game.content.cards[c.card as keyof typeof game.content.cards];
-  return def === undefined ? [] : (glanceOf(game, def, c.tier, her, uid).line?.symbols ?? []);
+  if (def === undefined) return { symbols: [], takes: [] };
+  const g = glanceOf(game, def, c.tier, her, uid);
+  return { symbols: g.line?.symbols ?? [], takes: g.takes };
 }
 
 /** A card's kind tag on its face: `style` for one that stays in play, `trick` for a card that prints a symbol, `plain` for one of the line's that prints none, else its type. */
@@ -736,7 +746,8 @@ export function faceKind(c: Pick<CardFaceView, "type" | "card">): string {
 export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?: Her): ReturnType<FaceOf> => {
   const { word, plus } = c.tierMark;
   const own = pointsSaid(c.text);
-  const signs = signsPinned(symbolsOf(c, her, uid), c.text, own);
+  const { symbols, takes } = signsOf(c, her, uid);
+  const signs = signsPinned(symbols, c.text, own, takes);
   const face = {
     uid,
     id: c.card as string,
@@ -1043,6 +1054,13 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
   if (!e.justIn) return { chips, unread: false };
   const his = waitOf(e, enc);
   return { chips: [his === null ? WAITS_CHIP : { ...WAITS_CHIP, n: his.n > 1 ? his.n : null, tip: his.says }, ...chips.map((c) => ({ ...c, tip: `${his?.then ?? JUST_IN} ${c.tip}` }))], unread: false };
+}
+
+/** What he will make his next move with (blows.ts `withOf`), as far as the badge over him shows that move for their next turn: he stands ready for it. */
+function readyWith(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" | "mech">): string | undefined {
+  if (e.intent === null || e.intent.hesitate || e.justIn || banOf(e, enc) !== undefined || intentOf(e, enc)?.unread === true) return undefined;
+  const { action } = e.intent, act = game.content.enemies[e.enemy as keyof typeof game.content.enemies]?.pattern.actions.find((a) => a.id === action);
+  return act && withOf(act);
 }
 
 /** A Bailiff who waits (`DebtView.waits`): how many of their turns go by before he hits, and the turn he hits on. Null for any other foe. */

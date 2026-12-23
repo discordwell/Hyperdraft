@@ -19,9 +19,9 @@ test.use({ viewport: { width: 1728, height: 934 } });
 // A sea drawn in WebGL without a GPU takes a second a frame, and each test loads several fights.
 test.slow();
 
-/** Opens the first of these scripted frames the game has, or skips the test. */
-async function open(page: Page, ids: readonly string[]): Promise<() => Promise<void>> {
-  await page.goto("index.html?hooks=1&motion=off");
+/** Opens the first of these scripted frames the game has, or skips the test; `flat`: without the 3D stage, for a test of the hand alone. */
+async function open(page: Page, ids: readonly string[], flat = false): Promise<() => Promise<void>> {
+  await page.goto(`index.html?hooks=1&motion=off${flat ? "&nowebgl=1" : ""}`);
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
   const frames = await pageFrames(page);
   const f = ids.flatMap((id) => frames.filter((x) => x.id === id))[0];
@@ -98,10 +98,14 @@ const seen = (page: Page, uid: number): Promise<At | null> =>
     return null;
   }, uid);
 
+/** The pointer goes to the page's corner, and the row lies as it does with nothing pointed at. */
+async function leaves(page: Page): Promise<void> {
+  await page.mouse.move(4, 4);
+  await page.waitForTimeout(250);
+}
+
 /** A press as quick as the pointer that brings it: it is down before the page has drawn that the pointer came, and up a moment later. */
 async function pressOnArrival(page: Page, at: At): Promise<void> {
-  await page.mouse.move(4, 4);
-  await settle(page);
   await Promise.all([page.mouse.move(at.x, at.y), page.mouse.down()]);
   await page.waitForTimeout(60);
   await page.mouse.up();
@@ -109,20 +113,18 @@ async function pressOnArrival(page: Page, at: At): Promise<void> {
 
 test("a press made as the pointer comes picks up the card it is on, with none up and with another up", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
-  await open(page, FULL);
+  await open(page, FULL, true);
   const all = await uids(page), can = (await liftable(page)).map((i) => all[i]!);
   for (const uid of can) {
     await page.keyboard.press("Escape");
     await expect.poll(() => up(page)).toBeNull();
-    await page.mouse.move(4, 4);
-    await settle(page);
+    await leaves(page);
     await pressOnArrival(page, (await seen(page, uid))!);
     await expect.poll(() => up(page), `card ${all.indexOf(uid) + 1}`).toBe(uid);
   }
-  // Each again, from the one before it: what is up has the others stand aside.
+  // Each again while another is up, for which the others stand aside or behind it.
   for (const uid of can) {
-    await page.mouse.move(4, 4);
-    await settle(page);
+    await leaves(page);
     const at = await seen(page, uid);
     if (at === null) continue;
     await pressOnArrival(page, at);

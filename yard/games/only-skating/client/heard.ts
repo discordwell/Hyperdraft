@@ -205,6 +205,16 @@ function shotAsks(b: BeatOf<"attack">, at: At): readonly Ask[] {
 /** A swing of a size, at its loudest as the cue it is laid on ends: with the blow, however far he has to come for it. */
 const swingAsk = (size: 1 | 2 | 3 | 4): Ask => ({ sound: `foe.swing.${size}`, lands: SWINGS[size] });
 
+/**
+ * The Mummer's boards meeting on her: the tail of a board struck on stone, as hers is, and flatter, for it is wood on wood.
+ * On a line that rides, the two are twice as big, and heard once more off the walls.
+ */
+const CLAPS: Readonly<Record<string, readonly Ask[]>> = {
+  club: [{ sound: "board.pop", rate: 0.9, gain: 3 }],
+  cue: [{ sound: "board.pop", rate: 0.7, gain: 5 }],
+  cueRiding: [{ sound: "board.pop", rate: 0.55, gain: 9 }, { sound: "board.pop", rate: 0.7, gain: 5, after: 24 }, { sound: "board.pop", rate: 0.62, gain: -6, after: 190 }],
+};
+
 /** One comes for her: his boots, and what he swings, at its loudest as it lands; or he shoots, and it is heard as it leaves. */
 function comesAsks(b: BeatOf<"attack">, cue: Cue<GameEvent>, at: At): readonly Ask[] {
   if (b.swing === "shot" && b.hits > 0) return shotAsks(b, at);
@@ -241,14 +251,16 @@ function hitAsks(b: BeatOf<"hit">, base: CueTable<Shape>, cue: EventCue, at: At)
   if (b.who === HERO && cue.event.e === "mech") return [];
   if (b.who === HERO) {
     const e = cue.event.e === "hit" ? cue.event : null, most = (at.before ?? at.obs)?.run.maxHp ?? 60;
-    if (b.blocked) return [{ sound: `her.block.${hurtOf(e?.amount ?? b.amount, most)}`, dip: 3, ...after }];
+    const by = attackAt(base, cue, at), claps = by !== null && foeAt(at, by.who) === "mummer" ? (CLAPS[by.with ?? "club"] ?? []).map((ask): Ask => ({ ...ask, after: (b.after ?? 0) + (ask.after ?? 0) })) : [];
+    if (b.blocked) return [{ sound: `her.block.${hurtOf(e?.amount ?? b.amount, most)}`, dip: 3, ...after }, ...claps];
     const size = hurtOf(b.amount, most);
     // However little it is, the one that ends her is the hardest there is; and then she is down.
-    if (endsHer(cue)) return [{ sound: "her.hurt.3", dip: GONE, ...after }, ...hushed((b.after ?? 0) + DIPPED, 1000), ...herEnd(b.after ?? 0)];
+    if (endsHer(cue)) return [{ sound: "her.hurt.3", dip: GONE, ...after }, ...claps, ...hushed((b.after ?? 0) + DIPPED, 1000), ...herEnd(b.after ?? 0)];
     return [
       { sound: `her.hurt.${size}`, dip: [4, 7, 12][size - 1]!, ...after },
       ...((e?.absorbed ?? 0) > 0 ? [{ sound: `her.block.${hurtOf(e!.absorbed, most)}`, gain: -5, ...after } satisfies Ask] : []),
-      ...(attackAt(base, cue, at)?.swing === "bite" ? [{ sound: "foe.bite", ...after } satisfies Ask] : []),
+      ...claps,
+      ...(by?.swing === "bite" ? [{ sound: "foe.bite", ...after } satisfies Ask] : []),
     ];
   }
   const block: readonly Ask[] = b.blocked ? [{ sound: "foe.block", ...after }] : [];
