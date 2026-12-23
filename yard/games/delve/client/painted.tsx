@@ -8,13 +8,13 @@ import { useLively } from "./lively.ts";
 import { live } from "./skin/alive.ts";
 import type { Raster } from "./skin/voxels.ts";
 
-/** On a page that is never idle the next part comes after so long all the same: for a picture its page waits for, and for one painted ahead of its page, under a replay. The parts drawn at once take so long. All in ms. */
-const LATE = { asked: 16, ahead: 32 } as const, PART = 8;
+/** On a page that is never idle the next part comes after so long all the same: for a picture its page waits for, and for one painted ahead of its page, under a replay. The parts drawn at once take so long, and those drawn as a page comes with its picture (`Painted`), a press being answered at once. All in ms. */
+const LATE = { asked: 16, ahead: 32 } as const, PART = 8, NOW = 120;
 
 /** The last picture made of each region, for its page come back to. */
 const made = new Map<string, { readonly of: string; readonly raster: Raster }>();
-/** The picture on its way in each region, a part at a time, and who waits for it; `finish` draws what is left of it now. */
-const making = new Map<string, { readonly of: string; late: number; stop: () => void; readonly finish: () => void; readonly waits: Set<(r: Raster) => void> }>();
+/** The picture on its way in each region, a part at a time, and who waits for it; `on` goes on with it now, for so many ms. */
+const making = new Map<string, { readonly of: string; late: number; stop: () => void; readonly on: (ms: number) => void; readonly waits: Set<(r: Raster) => void> }>();
 
 export type Picture = { readonly region: string; readonly of: string; readonly parts: () => Generator<void, Raster> };
 
@@ -26,7 +26,7 @@ function draw({ region, of, parts }: Picture, late: number) {
     return had;
   }
   had?.stop();
-  const now = { of, late, stop: () => {}, finish: () => (now.stop(), parted(Infinity)), waits: new Set<(r: Raster) => void>() }, steps = parts();
+  const now = { of, late, stop: () => {}, on: (ms: number) => (now.stop(), parted(performance.now() + ms)), waits: new Set<(r: Raster) => void>() }, steps = parts();
   const next = () => {
     if (typeof requestIdleCallback === "function") {
       const id = requestIdleCallback(work, { timeout: now.late });
@@ -78,9 +78,10 @@ export function paintAhead(p: Picture): void {
   if (made.get(p.region)?.of !== p.of) draw(p, LATE.ahead);
 }
 
-/** Has a page's picture whole now: as it was painted ahead, or with what is left of it drawn at once. */
-function paintNow(p: Picture): void {
-  if (made.get(p.region)?.of !== p.of) draw(p, LATE.asked).finish();
+/** Whether a page's picture is there, for the page to come with (views.tsx `whole`): it is drawn from the first ask on. */
+export function isWhole(p: Picture): boolean {
+  if (made.get(p.region)?.of !== p.of) draw(p, LATE.asked);
+  return made.get(p.region)?.of === p.of;
 }
 
 /** A picture's rows of cells, about: one cell is a whole number of the screen's own pixels. A cell, in design px. */
@@ -90,7 +91,7 @@ export const cellOf = (h: number, px: number, rows: number): number => Math.max(
  * The picture `parts` draw, `w` by `h` cells of `cell` design px, over the whole of what holds it, its foot on that one's
  * foot. `of`: what it is a picture of; it is drawn again as that changes, and the one before stands until it is. `bare`: the
  * ground until it is there. It comes in from its top down, and one made before its page stands there from the first frame;
- * or with its page, which does not come before it, and what stands on it too.
+ * or with its page, which waits a little for it (`isWhole`), and what stands on it too.
  *
  * Regression (a card taken after a fight, filmed 2026-12-23): the act's map came as its bare ground, flat green under a flat
  * sky with the signs already on it, and its rock 250 ms later on a slow machine.
@@ -99,7 +100,7 @@ export function Painted(props: { readonly region: string; readonly w: number; re
   const { region, w, h, cell, of } = props, canvas = useRef<HTMLCanvasElement>(null);
   const lively = useLively(), rests = useRef(() => {});
   const [shown, show] = useState(() => {
-    if (props.comes === "with its page" && typeof document !== "undefined") paintNow({ region, of, parts: props.parts });
+    if (props.comes === "with its page" && typeof document !== "undefined" && made.get(region)?.of !== of) draw({ region, of, parts: props.parts }, LATE.asked).on(NOW);
     return made.get(region)?.of === of ? of : "";
   });
   useLayoutEffect(

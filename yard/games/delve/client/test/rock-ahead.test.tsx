@@ -1,6 +1,6 @@
 // The act's map comes with its rock (2026-12-23, as asked: "No longer wait for the player, nothing flat in between"): it is
-// painted while the page before it still stands (offered.tsx `useDrawnAhead`), and a map come to before that holds the page
-// before it until its rock is drawn (painted.tsx).
+// painted while the page before it still stands (offered.tsx `useDrawnAhead`), and a map come to before that has that page
+// stay a little for it (views.tsx `whole`, the shell's app/turn.ts), once what the press set off there is over.
 
 import type { ReactElement } from "react";
 import { createElement } from "react";
@@ -11,7 +11,9 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { installTurns } from "../../../../packages/shell/src/app/turn.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { HillPicture, paintRockAhead } from "../hillmap.tsx";
 import client from "../index.tsx";
@@ -84,13 +86,50 @@ describe("the act's map", () => {
   });
 
   // Regression (a card taken after a fight, filmed 2026-12-23): it came as flat green under a flat sky, its signs already on it.
-  it("comes with its rock where no moment was free to paint it before", () => {
+  it("holds the page before it until its rock is drawn, and no other page", () => {
     for (const b of BOXES) {
-      const store = opened(save(FRAME.bossWay)), [rock] = rocksOf(store, b), drawn = () => drawnIn(store, b, createElement(HillPicture, rock!));
-      expect(drawn(), b.form).not.toContain(WITH_ROCK);
-      vi.stubGlobal("document", {});
-      expect(drawn(), b.form).toContain(WITH_ROCK);
-      vi.unstubAllGlobals();
+      const { model } = opened(save(FRAME.bossWay)).getSnapshot();
+      expect(client.views.whole!(model, b), b.form).toBe(false);
+      while (idle.length > 0) idle.shift()!();
+      expect(client.views.whole!(model, b), b.form).toBe(true);
+      for (const id of [FRAME.rewardPaid, FRAME.trader, FRAME.bench]) expect(client.views.whole!(opened(save(id)).getSnapshot().model, b), id).toBe(true);
     }
+  });
+
+  // 2026-12-23, as asked: "a press must be answered at once"; "only the picture's change waits".
+  it("lets a card taken fly at once, and only then keeps the page it was taken on", () => {
+    const clock = new ManualClock(), store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: createReplayer });
+    store.setSettings({ speed: "normal", motion: "full" });
+    store.loadFixture(save(FRAME.rewardPaid));
+    store.settleNow();
+    store.box = BOXES[0]!;
+    let begun = 0;
+    const later: (() => void)[] = [], never = new Promise<void>(() => {});
+    installTurns(store, { frozen: () => false, stand: () => () => {} }, { begin: () => (begun++, { changed: never, drawn: never, gone: never, end: () => {} }), hidden: () => false, draw: (change) => change(), after: (_ms, then) => (later.push(then), () => {}), dress: () => {} });
+    store.page.subscribe(() => {});
+    expect(store.press(store.obs()!.legal.find((l) => l.key.startsWith("takeCard"))!.key)).toBeNull();
+    // The page has it at once: the card on its way, the fight's room still the page's.
+    expect([store.page.getSnapshot().model.took?.cards.length, store.turning, begun]).toEqual([1, null, 0]);
+    for (let ms = 0; ms < 2000 && store.turning === null; ms += 20) clock.advance(20);
+    expect([store.turning, begun, store.page.getSnapshot().model.shown?.inner.screen.view]).toEqual(["goes", 0, "reward"]);
+    while (idle.length > 0) idle.shift()!();
+    later.at(-1)!();
+    expect(begun).toBe(1);
+  });
+
+  it("comes as it is where its rock is not whole in time, and then has it", () => {
+    let now = 0, each = 0;
+    vi.stubGlobal("performance", { now: () => (now += each) });
+    vi.stubGlobal("document", {});
+    for (const b of BOXES)
+      for (const slow of [true, false]) {
+        const store = opened(save(slow ? FRAME.runElite : FRAME.bossWay)), [rock] = rocksOf(store, b), drawn = () => drawnIn(store, b, createElement(HillPicture, rock!));
+        each = slow ? 1000 : 0;
+        const first = drawn();
+        expect([first.includes(MAP), first.includes(WITH_ROCK)], `${b.form}, slow ${slow}`).toEqual([true, !slow]);
+        each = 0;
+        while (idle.length > 0) idle.shift()!();
+        expect(drawn(), b.form).toContain(WITH_ROCK);
+      }
   });
 });

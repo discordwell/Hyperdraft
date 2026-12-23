@@ -35,7 +35,7 @@ import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packa
 import { DealOffer, OneDeal, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS } from "./deals.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { Card, OFFERS, Still } from "./card.tsx";
+import { Card, OFFERS, Still, pixelsOf } from "./card.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
@@ -61,8 +61,8 @@ import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { ActMap, HarderTag, OreTag, Tag, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
 import type { Rock } from "./hillmap.tsx";
-import { HillPicture, deskPlaces } from "./hillmap.tsx";
-import { useDrawnAhead, useFirstPictures } from "./offered.tsx";
+import { HillPicture, deskPlaces, isRockWhole } from "./hillmap.tsx";
+import { rockOf, useDrawnAhead, useFirstPictures } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
 import { changes } from "./found.tsx";
 import { Given } from "./gave.tsx";
@@ -1860,6 +1860,10 @@ export const views: Views<Shape> = {
   settings: SettingsBench,
   route,
   over: () => null,
+  whole: (m, box) => {
+    const rock = route(m).view === "run" ? rockOf(m, box) : null;
+    return rock === null || isRockWhole(rock, pixelsOf(box));
+  },
   stage: sceneOf,
   keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),
 };

@@ -76,6 +76,9 @@ export function useFirstPictures(size: Size): void {
   }, [px, w, h]);
 }
 
+/** What the rock of the map `m` stands on is drawn from, in either form; null without a map. */
+export const rockOf = (m: Model, box: Box): Rock | null => (box.form === "phone" ? phoneRock(m, pageBox(box.size)) : deskRock(m, box.size));
+
 /** What is drawn before its page comes: the cards it offers, or the rock of the act's map. */
 export type Ahead = { readonly cards: readonly Offered[] } | { readonly rock: Rock };
 
@@ -89,13 +92,13 @@ export type Ahead = { readonly cards: readonly Offered[] } | { readonly rock: Ro
 export function* aheadOf(m: Model, box: Box): Generator<Ahead | null, void> {
   const { obs, shown } = m;
   if (obs === null) return;
-  const rockOf = (o: DelveObs): Ahead | null => {
-    const at = { ...m, obs: o, shown: o }, rock = box.form === "phone" ? phoneRock(at, pageBox(box.size)) : deskRock(at, box.size);
+  const rockAt = (o: DelveObs): Ahead | null => {
+    const rock = rockOf({ ...m, obs: o, shown: o }, box);
     return rock && { rock };
   };
   yield { cards: wantedOn(obs, box) };
   // The page of a night spent stands over the map it leads to, too.
-  if (onMap(obs)) yield rockOf(obs);
+  if (onMap(obs)) yield rockAt(obs);
   if (shown !== obs) return;
   for (const open of pagesNext(obs)) {
     const page = open();
@@ -103,7 +106,7 @@ export function* aheadOf(m: Model, box: Box): Generator<Ahead | null, void> {
   }
   for (const open of mapsNext(obs)) {
     const map = open();
-    yield map && rockOf(map);
+    yield map && rockAt(map);
     if (map !== null) return;
   }
 }
