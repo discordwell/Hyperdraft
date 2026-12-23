@@ -1,6 +1,6 @@
 // The dark gods' offer between fights (LN262, LN317, LN321, LN324; mechanic synthesis 2.7; T4 r4 unit client,
 // 2026-12-20; made more sinister by T7 r5's unit pages, 2026-12-20, LN577 and packet-vigil.md section 7): wherever the
-// observation lists it (shape.tsx `offerOf`: Act 1's stash beside the first three parts, each Rest, the pump room),
+// observation lists it (shape.tsx `offerOf`: an act's stash on the map, each Rest, the pump room),
 // each blessing shown is held out of the dark (its own picture, `relic/gift_<blessing>`, long hands round it, DON'T scrawled
 // on it), under its own god's mark and name, with its name, what it gives and its price written on it: the feat its god
 // asks in the kinds' symbols, the Bailiff who comes until she lands it, and that he is gone then.
@@ -37,7 +37,6 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { DRAWN_MOST } from "./asks.tsx";
 import type { CloseUp } from "./closer.tsx";
 import { BARE, LookAt } from "./closer.tsx";
-import { cellStyle, picStyle, useLit } from "./cell.tsx";
 import type { Gods, Kind, OfferProps } from "./shape.tsx";
 import { ART, TERM, VALUE, godGlyph, kindGlyph, readHub } from "./shape.tsx";
 import { dont } from "./standins.tsx";
@@ -158,72 +157,6 @@ function GodsSay(props: { readonly gods: Gods; readonly act: number; readonly gi
   );
 }
 
-/** The head of the gods' tray (sellers.tsx). */
-export function GodsHead(props: { readonly gods: Gods; readonly act: number; readonly gifts: number; readonly phone: boolean }) {
-  return (
-    <TrayHead phone={props.phone} ink={GODS_INK}>
-      <GodsSay {...props} />
-    </TrayHead>
-  );
-}
-
-/** The strip along a tray's top edge: how many of its things she may take, and what for. Its words stand in the tray, never over whoever is behind it. */
-export function TrayHead(props: { readonly phone: boolean; readonly ink: string; readonly children: ReactNode }) {
-  const { phone } = props;
-  return (
-    <div data-region="tray-head" data-tip-clear="others" className="display" style={{ flex: "none", boxSizing: "border-box", height: phone ? TRAY_HEAD.phone : TRAY_HEAD.desk, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 8 : 16, whiteSpace: "nowrap", textTransform: "none", color: "var(--game-bone)", fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)", lineHeight: 1, background: `color-mix(in srgb, ${props.ink} 16%, transparent)`, borderBottom: `var(--stroke-hair) solid color-mix(in srgb, ${props.ink} 40%, transparent)` }}>
-      {props.children}
-    </div>
-  );
-}
-export const TRAY_HEAD = { desk: 40, phone: 22 } as const;
-
-/**
- * A gift in the gods' tray (sellers.tsx): its picture beside its name, its god and what it gives, and under them its price
- * as what comes of it, left to right: the Bailiff who is in every fight, what she has to land, with how many her deck
- * holds, and him gone. The whole in words is on its explanation.
- */
-export function GiftCell(props: { readonly id: BlessingId; readonly view: HubView; readonly gods: Gods; readonly act: number; readonly deck: OfferProps["deck"]; readonly wide: number; readonly phone: boolean; readonly first: boolean; readonly onLook: (key: string) => void }) {
-  const { view: h, phone } = props;
-  const { def, gives, price, words, asWords } = readBlessing(h, props.id, props);
-  const [on, lit] = useLit();
-  const drawn = !phone && props.wide >= 320;
-  const px = phone ? 54 : drawn ? 128 : 76;
-  return (
-    <div {...lit} style={cellStyle(on, props.first, phone)}>
-      <LookAt
-        at={h.key as string}
-        label={`${h.name}. ${gives}`}
-        tip={{ title: h.name, line: words }}
-        page={`t:${TERM.god[def.god]}`}
-        onLook={props.onLook}
-        attrs={{ "data-blessing": props.id, "data-god": def.god }}
-        style={{ ...BARE, flex: 1, minWidth: 0, color: "var(--game-bone, var(--paper))", display: "flex", flexDirection: "column", justifyContent: phone ? "center" : "space-between", gap: phone ? 3 : 8, padding: phone ? "2px 8px" : "14px 14px 12px", whiteSpace: "normal", textAlign: "left" }}
-      >
-        <span style={{ display: "flex", alignItems: phone ? "center" : "flex-start", gap: phone ? 8 : 14, minWidth: 0, width: "100%" }}>
-          <span style={{ ...picStyle(on, px) }}>
-            <Held id={props.id} px={px} />
-          </span>
-          <span style={{ display: "flex", flexDirection: "column", gap: phone ? 1 : 6, minWidth: 0, alignItems: "flex-start" }}>
-            <span className="row" style={{ columnGap: 8, rowGap: phone ? 0 : 6, alignItems: "baseline" }}>
-              <span className="display" style={{ flex: phone ? "none" : "1 0 100%", fontSize: phone || !drawn ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.1, color: on ? "var(--hot)" : "inherit" }}>
-                {h.name}
-              </span>{" "}
-              <ByGod god={def.god} size={phone ? 14 : 18} />
-            </span>{" "}
-            <span data-words="rules" style={{ fontSize: drawn ? "var(--fs-md)" : "var(--fs-sm)", lineHeight: phone ? 1.2 : 1.3 }}>
-              <RulesText text={gives} size={drawn ? 16 : 13} tips />
-            </span>
-          </span>
-        </span>
-        <span {...saysAttrs({ what: "gains", of: VALUE.debts, n: 1, on: [h.key as string] })} role="img" aria-label={asWords} data-price="" style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-          {phone ? <PriceLines price={price} deck={props.deck} /> : drawn ? <PriceRoad price={price} deck={props.deck} as="wide" /> : <PriceStacked price={price} deck={props.deck} />}
-        </span>
-      </LookAt>
-    </div>
-  );
-}
-
 /** Where a price is laid as a road: in a cell with room for it, and up close, on a desk and on a phone. */
 type RoadAs = "wide" | "close" | "hand";
 /** How tall he stands on the road, and the room he and his words have. */
@@ -262,34 +195,12 @@ function RoadOn() {
 }
 
 /** What pays a price, on the lines under one another that a narrow place has for it. */
-function LandHere(props: { readonly price: DebtPrice; readonly deck: OfferProps["deck"]; readonly stacked?: boolean }) {
-  const { price: p, stacked = false } = props;
+function LandHere(props: { readonly price: DebtPrice; readonly deck: OfferProps["deck"] }) {
+  const { price: p } = props;
   return (
-    <span className="row" style={{ gap: 6, alignItems: stacked ? "flex-start" : "center", flexWrap: "nowrap" }}>
+    <span className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap" }}>
       <LandLabel />
-      <Ways ways={p.ways} god={p.god} deck={props.deck} px={15} lines={stacked ? "inline" : "one"} />
-    </span>
-  );
-}
-
-/** A price in a cell too narrow for the road: what she lands, then him after her and him gone, each over his own words. */
-function PriceStacked(props: { readonly price: DebtPrice; readonly deck: OfferProps["deck"] }) {
-  const { price: p } = props, h = 62;
-  return (
-    <span data-price-act={p.act} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, fontSize: "var(--fs-sm)", lineHeight: 1.1, whiteSpace: "nowrap" }}>
-      <LandHere {...props} stacked />
-      <span style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 24px minmax(0, 1fr)", columnGap: 4, width: "100%" }}>
-        <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-          <Him says={IN_EVERY} gone={false} h={h} />
-          <Plate bailiff={p.bailiff} />
-        </span>
-        <span style={{ alignSelf: "start", height: h, display: "flex", alignItems: "center" }}>
-          <RoadOn />
-        </span>
-        <span style={{ whiteSpace: "normal" }}>
-          <Him says={THEN_GONE} gone h={h} />
-        </span>
-      </span>
+      <Ways ways={p.ways} god={p.god} deck={props.deck} px={15} lines="one" />
     </span>
   );
 }

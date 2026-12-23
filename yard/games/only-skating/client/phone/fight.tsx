@@ -17,7 +17,7 @@
 // so in the bar's middle, never over the hand, and DONE takes the kicktail's place (L100).
 
 import { capitalize } from "../../../../packages/core/src/index.ts";
-import type { FoeTrait } from "../../../../packages/core/src/index.ts";
+import type { EnemyView, FoeTrait } from "../../../../packages/core/src/index.ts";
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useState, useSyncExternalStore } from "react";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
@@ -49,10 +49,10 @@ import { LiftFlight } from "../lifted.tsx";
 import { ThrownCards } from "../thrown.tsx";
 import { PayFlight, PaysHere, SpotBoard, SpotMoves, SpotThing, guardOf, wakes, wouldDo } from "../spot-board.tsx";
 import { FallenWords, FoePlate, walksOff } from "../fallen.tsx";
-import { FightKerb } from "../kerb-fight.tsx";
+import { FightKerb, foeFigures } from "../kerb-fight.tsx";
 import { kerbFalls } from "../kerb.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "../sum.tsx";
-import { LINE_UID, LandComes, LandMark, NextIn, SkateMark, Sticker, asksFirst, blockThen, landRect, landings, lineFace, offWords, skateEnd, tagsIn, written } from "../line.tsx";
+import { LINE_UID, LandComes, LandMark, NextIn, SkateMark, Sticker, asksFirst, blockThen, landings, lineFace, offWords, skateEnd, tagsIn, written } from "../line.tsx";
 import type { N } from "../num.tsx";
 import { Num, WOULD_FRAMES, wouldPace } from "../num.tsx";
 import { costWith, endThen, fallsWith, landsWith, useWould } from "../would.ts";
@@ -154,27 +154,38 @@ function FoeIntent(props: { readonly figure: FigureId; readonly intent: Intent |
 /** A plate narrower than this has its numbers a size smaller: "500/500" ran out of it. */
 const NARROW_PLATE = 64;
 
-/** A foe's landing button on a phone, as `FootStack` holds it: a tap high over its plate, as wide as the plate at most. */
-function phoneLandRect(f: FightLayout["foes"][number]): Rect {
-  const r = landRect(f, f.plate.y - KERB.iron, 92, RING);
-  return { ...r, x: r.x - f.plate.x, y: 0 };
+/** What a foe's health takes of his part of the stone on a phone, as many figures as it ever has, with his Block before it and the gap after it. */
+const healthW = (f: FightLayout["foes"][number], e: EnemyView | undefined): number => (e === undefined ? 0 : Math.ceil(String(e.maxHp).length * 0.4 * foeFigures(f.plate.h, f.plate.w, true)) + 11 + (e.block > 0 ? 30 : 0));
+/** The least a landing's sign is wide on the stone, with its word on it, and the most it asks at a foe's feet. */
+const SIGN = { least: 64, feet: 92 } as const;
+
+/**
+ * A foe's landing sign on a phone, within his part of the page as `FootStack` holds it: on the stone beside his health, a tap
+ * high as the stone is, or, where a crowd's parts have no room for it there (`beside` null), over the iron at his feet.
+ */
+function phoneLandRect(f: FightLayout["foes"][number], beside: number | null): Rect {
+  if (beside !== null) return { x: beside, y: 0, w: f.plate.w - beside, h: RING };
+  const w = Math.min(SIGN.feet, f.plate.w);
+  return { x: Math.round(Math.min(Math.max(f.land.x - f.plate.x - w / 2, 0), f.plate.w - w)), y: 0, w, h: RING };
 }
 
 /** UNDO's width on a phone, a tap and a little (the shell's UndoButton), so the sticker's note stands beside it. */
 const UNDO_W = PHONE.tap + 4;
 
 /**
- * A foe's plate on a phone with its landing's button standing over the iron at his feet: one column on the plate's foot, the
+ * A foe's plate on a phone with its landing's button: on the stone beside his health (`onStone`), what stands on him being at
+ * his feet then (sheet.ts, `data-marks`); in a crowd over the iron at his feet, one column on the plate's foot, the
  * button's row over the plate however tall its statuses make it. Regression (T7 r5, the verifier's finding 1): the ring stood at the plate's top
  * as laid out, and a plate whose statuses wrap grows up over its figure's feet, so the ring lay over Velvet's and the
  * Kick's Bailiff's plates (9.5 by 95 of the Bailiff's 85 by 92 left to a finger).
  */
-function FootStack(props: { readonly rect: Rect; readonly box: Props["box"]; readonly ring: ReactNode; readonly children: ReactNode }) {
-  const r = props.rect;
+function FootStack(props: { readonly rect: Rect; readonly box: Props["box"]; readonly onStone: boolean; readonly ring: ReactNode; readonly children: ReactNode }) {
+  const r = props.rect, signed = props.ring !== null && props.ring !== false;
   return (
-    <div style={{ position: "absolute", left: r.x, width: r.w, bottom: props.box.size.h - (r.y + r.h), display: "flex", flexDirection: "column", zIndex: "var(--z-live)", pointerEvents: "none" }}>
-      {props.ring !== null && props.ring !== false && <div style={{ position: "relative", height: RING_ROOM, flex: "none", marginBottom: KERB.iron }}>{props.ring}</div>}
+    <div {...(props.onStone ? { "data-marks": "feet" } : {})} {...(props.onStone && signed ? { "data-signed": "" } : {})} style={{ ["--over" as string]: `${KERB.iron}px`, position: "absolute", left: r.x, width: r.w, bottom: props.box.size.h - (r.y + r.h), display: "flex", flexDirection: "column", zIndex: "var(--z-live)", pointerEvents: "none" }}>
+      {!props.onStone && signed && <div style={{ position: "relative", height: RING_ROOM, flex: "none", marginBottom: KERB.iron }}>{props.ring}</div>}
       <div style={{ pointerEvents: "auto" }}>{props.children}</div>
+      {props.onStone && <div style={{ position: "absolute", inset: 0 }}>{props.ring}</div>}
     </div>
   );
 }
@@ -408,6 +419,7 @@ export function PhoneFight(props: Props) {
   const joined = foes.some((e) => intentW(intentOf(e, enc)?.chips.length ?? 0) > (l.foes.find((x) => x.uid === (e.uid as number))?.plate.w ?? Infinity));
   const herPlate = heroPlate(o, enc, v, mech, true);
   const counted = { landed: m.landed ?? null, obs: o, at: { x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }, on: (uid: number) => chestIn(l, uid), wide: box.size.w, unit: PHONE_UNIT };
+  const onStone = l.foes.every((f) => f.plate.w - healthW(f, foes.find((e) => (e.uid as number) === f.uid)) >= SIGN.least);
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0, userSelect: "none", ...wouldPace(still) }}>
       <style>{WOULD_FRAMES}</style>
@@ -424,6 +436,7 @@ export function PhoneFight(props: Props) {
         const plate = foePlate(e, enc, v, mech, o.gods, o.seized, true);
         const end = lands.get(uid);
         const dropRect = foeDropRect(f);
+        const landAt = phoneLandRect(f, onStone ? healthW(f, e) : null);
         const k = aimKeys.find((x) => x.target === uid)?.key ?? null;
         const ringed = heldFor.some((x) => x.target === uid) || (lineHeld && end !== undefined);
         const then = end === undefined ? undefined : endThen(would, end.key);
@@ -434,7 +447,7 @@ export function PhoneFight(props: Props) {
             {k !== null && <AimAt card={aimName} foe={name(uid)} actionKey={k} rect={dropRect} />}
             {/* What he meant to do is over on the frame that fells him, or pays him. */}
             {plate.hp > 0 && !walksOff(m.said, uid) && <FoeIntent figure={plate.figure} intent={intentOf(e, enc)} name={name(uid)} foe={f} joined={joined} falls={fallsWith(would, uid)} stopped={stopped.has(uid)} traits={e.traits} owes={mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} phone under={debtOn(mech, uid) !== null} />} asks={debtOn(mech, uid) !== null && <Asks ways={debtOn(mech, uid)!.ways} then={would?.then.debts[String(debtOn(mech, uid)!.id)] ?? null} px={14} style={{ position: "absolute", left: "50%", top: "100%", transform: "translateX(-50%)" }} />} />}
-            <FootStack rect={f.plate} box={box} ring={mech !== null && mech.line.notYet !== null && m.shell.replayKind !== "other" ? <NotYet why={mech.line.notYet} rect={phoneLandRect(f)} phone /> : end === undefined && landsWith(would, `endTurn:land:${uid}`) !== null ? <LandComes then={landsWith(would, `endTurn:land:${uid}`)} rect={phoneLandRect(f)} foeHp={e.hp} hp={m.obs?.run.hp ?? null} phone /> : end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} nth={nth} then={then === undefined ? undefined : then.then} rect={phoneLandRect(f)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} phone tags={tagsIn(ringTop(f.plate) - f.intent.y)} />}>
+            <FootStack rect={f.plate} box={box} onStone={onStone} ring={mech !== null && mech.line.notYet !== null && m.shell.replayKind !== "other" ? <NotYet why={mech.line.notYet} rect={landAt} phone /> : end === undefined && landsWith(would, `endTurn:land:${uid}`) !== null ? <LandComes then={landsWith(would, `endTurn:land:${uid}`)} rect={landAt} foeHp={e.hp} hp={m.obs?.run.hp ?? null} phone /> : end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} nth={nth} aimed={k !== null} then={then === undefined ? undefined : then.then} rect={landAt} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} phone {...(onStone ? { tags: tagsIn(l.kerb.y - f.intent.y), tagsOver: KERB.iron } : { tags: tagsIn(ringTop(f.plate) - f.intent.y) })} />}>
               <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} plate={aimed} name={name(uid)} u={f.plate.w < NARROW_PLATE ? PHONE.u * 0.76 : PHONE.u} high={f.plate.h} wide={f.plate.w} clear actionKey={k} style={{ ...OWN_LAYER, ...(ringed ? AIMED_LOOK : {}), minHeight: f.plate.h }} />
             </FootStack>
             {skate !== null && skate.foe === uid && legal.has(skate.key) && m.shell.replayKind !== "other" && <SkateMark end={skate} at={f.land} topLeft={skateAt(l)} />}

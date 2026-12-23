@@ -45,7 +45,8 @@ then. So health is the largest number on the page, and it stands under her and n
   tricks as small stickers (from 300); its points; the counts, all as now. From the right end inwards: her parts, 46 px round.
 - Stone, y 590 to 694, **the left half is hers**: health 64 (x 30, digits 60 px high), its plasters (114 to 300), coin (330),
   deck (466), map (660), `?` (716), radio (752). Block and every mark on her stand under the plasters.
-- **The right half is theirs**: each foe's health and bar under his feet, his marks below it.
+- **The right half is theirs**: each foe's health and bar under his feet, his marks beside it over the bar, and right below, as wide
+  as his part, LAND: what the line deals him, what that leaves him, what it costs her.
 - The stage keeps its 694 px and moves up by the strip's 40, so nobody is drawn larger or smaller. The kerb lies over its lower part, as
   plates and line do now; 8 px less of it are seen.
 
@@ -191,7 +192,7 @@ One builder, one after the other. Each step can be landed alone and looks finish
 points of this game, which took 15 to 30 minutes each on full machines, looking at them included.
 
 1. **The kerb on every page but the fight, with the tail.** 0.9 h, its model among them. The most seen change, and all later steps stand on it. The shop's things
-   fit above it (799 px of 828), the Stash's too; the map's page is about 50 px too tall and gives up a row of its key.
+   fit above it (799 px of 828), the Stash's too; the map has no key.
 2. **The kerb in the fight.** 0.7 h. Plates, line and strip become one; ten cards in hand and five foes looked at, and the phone.
 3. **The stickers.** 0.6 h. Hand, line, shop, deck.
 4. **The reward.** 0.4 h.
@@ -233,8 +234,15 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
   - The multiplier grows and shines with its worth, from the size of the points after it at ×1 to the height of the iron from ×8 on (`timesLook` in
     `client/line.tsx`), so that a line worth landing is seen without reading it.
   - A phone's card held up ends under the iron, so that what it makes of the line can be read over it.
-- **Stills:** `frame/built-kerb.jpg` is the reward with the kerb, `frame/built-fight.jpg` a fight of Act 1, `frame/built-fight-act-3.jpg` one of Act 3 with
-  seven tricks in the line and seven parts.
+  - LAND stood at a foe's feet and hid him from the knee down. It stands on the stone under the number it changes (`landRect` in `client/line.tsx`), and
+    hangs a little over the stone's foot. The words Ultimate, the trick's name and the best line hang under it. Where a foe's part is under 180 px
+    wide, the sign has three rows and his number is a size smaller. On a phone the stone is one tap high: LAND takes the bar's place beside the
+    number, and his marks and those words stand at his feet, left and right of his boots. With so many foes that LAND has no 64 px there (five on a
+    phone), it stays at their feet. While a card held can be played on a foe, a press on his LAND plays the card on him: his part is ringed for it, and
+    a landing pressed by mistake can't be taken back. The sign is dimmed then, without its mint edge, so that it does not look like something to press.
+  - A crowd's parts of the stone are 118 px wide and not 158, so that each one's health and LAND stand under his own boots.
+- **Stills:** `frame/built-kerb.jpg` is the reward with the kerb, `frame/built-fight-land.jpg` a fight of Act 1 and `frame/built-fight.jpg` the same moment
+  while LAND still stood at their feet, `frame/built-fight-act-3.jpg` one of Act 3 with seven tricks in the line and seven parts.
 
 ### Where the stickers stand (steps 3 to 5)
 
