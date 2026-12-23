@@ -104,7 +104,7 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
   function fit(free, columns = [0, rows + 1.7]) { R.getSize(size); W = size.x; H = size.y; box = free; span = columns; eye = whole(); lands(); stale = true; if (moor?.to) { moor.k = 1; moor.opens = null; down() } }
   /** The eye stands beside her and him, or goes to there from the whole map. */
   const down = () => { dives(moor.stop, { turn: moor.she.turn, low: () => moor.side.spec }) }
-  const put = (x, z, turn, burn = null) => ship.pose(her, { x, z, turn, burn }), moves = () => !!(goes || dive), wayOf = (f, k) => { const a = f(Math.max(0, k - 0.01)), b = f(Math.min(1, k + 0.01)); return Math.atan2(b[1] - a[1], b[0] - a[0]) }
+  const put = (x, z, turn, burn = null) => ship.pose(her, { x, z, turn, burn }), by = () => !!moor && !!dive && moor.to === 1 && moor.k >= 1 && !moor.opens && !moor.side.moves /* the eye stands beside her and him */, moves = () => !!(goes || (dive && !by())), wayOf = (f, k) => { const a = f(Math.max(0, k - 0.01)), b = f(Math.min(1, k + 0.01)); return Math.atan2(b[1] - a[1], b[0] - a[0]) }
   let who = [] // where a captain waits, or lies
   const kind = ({ ship, end }) => (end ? `${ship} ${end.x} ${end.z}` : ship)
   /** Where he is on the map: across her way when he waits, and beside it when she has broken him. */
@@ -166,7 +166,7 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
     holds(key, kind, here) { if (held?.key !== key) { held?.leave(); held = key ? stop(R, kind, here, { act, calm }) : null; if (held) held.key = key; stale = true } return held }, get held() { return held },
     /** Whom she has just beaten lies alongside her at this stop, and the eye is there with her. key: whose that is, what: as alongside.js has it. from: how the fight has shown both, for the eye that comes from there; or 'map', and it comes down from the whole of that; or null, and it is there. Null for a key, and all of it is gone. Gives alongside() back. */
     moors(key, at, lane, what, from = null) {
-      if (moor && moor.key !== key) { for (const o of moor.side.objects) hers.delete(o); moor.side.leave(); moor = null; stale = true } if (!key) return null; if (moor) return moor.side; const near = from === 'map' ? null : from, high = from === 'map' && !calm
+      if (moor && moor.key !== key) { for (const o of moor.side.objects) hers.delete(o); moor.side.leave(); moor = null } stale = true; if (!key) return null; if (moor) return moor.side; const near = from === 'map' ? null : from, high = from === 'map' && !calm
       self.now(); const [x, z] = place(at, lane), [a, b] = flow(at, lane), turn = Math.atan2(b, a), she = { x, z, turn }, side = alongside({ ship, scene }, { ...what, calm }), [u, v, w] = rest({ at, lane, end: true }), c = Math.cos(turn), n = Math.sin(turn); for (const o of side.objects) hers.add(o)
       side.lies(she, { comes: near?.him, goes: { x: (u - x) * c + (v - z) * n, z: (v - z) * c - (u - x) * n, turn: w - turn } }); moor = { key, side, she, stop: [at, lane], k: high ? 0 : 1, to: 1, opens: null }
       dives([at, lane], near ?? { turn, low: () => side.spec }); if (near && !calm) { put(x, z, near.turn ?? turn); comes(1); moor.opens = { t0: null, turn: near.turn ?? turn, own: beside(stands(cam), { x, z, turn: near.turn ?? turn }) } } else put(x, z, turn); dive.near = { turn, low: () => side.spec }; return side
@@ -188,7 +188,7 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
         if (opens) { const q = clamp((clock - (opens.t0 ??= clock)) / OPENS), now = { ...she, turn: opens.turn + wrap(she.turn - opens.turn) * slowly(q) }; near = slowly(q); put(now.x, now.z, now.turn); sees(on(opens.own, from(moor.side.spec, she), now, near, 0.06)); seats(1); aim(she.x, she.z, 620); if (q >= 1) moor.opens = null } else { put(she.x, she.z, she.turn); comes(slowly(moor.k)) }
         moor.side.frame(dt, clock, near, 1 - moor.k); if (!moor.to && moor.k <= 0) { const { there } = moor; moor.there = null; lands(); there?.() } else if (moor.to && moor.k >= 1 && moor.there) { const { there } = moor; moor.there = null; there() }
       }
-      if (!moves() && !calm) her.at0.burn = 0.10 + 0.07 * Math.sin(clock * 1.25) // from so high one does not see into her engines: what burns there while she waits comes a little out of them
+      if (!moves() && !calm) her.at0.burn = by() ? 0 : 0.10 + 0.07 * Math.sin(clock * 1.25) // from so high one does not see into her engines: what burns there while she waits comes a little out of them
       for (const o of scene.children) if (o.visible && !o.isLight && !hers.has(o)) { o.visible = false; away.add(o) }
       if (goes && clock - goes.t0 >= FADES) self.holds(null) // she has left it for good: nothing of it is in a picture that is taken when she is there (it lay for a moment under a captain's entrance)
       ship.frame(cam, clock); space.render(cam); if (!moves() || goes) held?.frame(dt, clock); if (!self.seen) { self.seen = true; shows() } // the marks wait for the space they stand in

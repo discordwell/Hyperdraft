@@ -6,11 +6,11 @@ import { welded } from './weld.js'
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 /** In pixels of a page that was made for: the line under the strip, the beam, where the plates begin, how high the name and the thing stand on them; how wide a plate is at most, and one that takes nothing; between two, between two lots, at the edge of the page; how many pixels one of the board is. */
-const DESK = { how: 69, beam: 152, top: 176, head: 40, thing: 168, wide: 300, slim: 150, gap: 16, apart: 52, edge: 40, u: 4.1, foot: 34 }, PHONE = { how: 39, beam: 82, top: 96, head: 25, thing: 86, wide: 214, slim: 118, gap: 8, apart: 8, edge: 12, u: 1.8, foot: 14 }
+const DESK = { how: 69, beam: 152, top: 176, head: 40, thing: 168, wide: 300, slim: 150, gap: 16, apart: 52, edge: 40, u: 4.1, foot: 34 }, PHONE = { how: 39, beam: 82, top: 96, low: 60, head: 25, thing: 86, wide: 214, slim: 118, gap: 8, apart: 8, edge: 12, u: 1.8, foot: 14 }
 
-/** lots: [[slim or not, ...], ...]. k: how much smaller the page is than it was made for. at: the only lot that is on the page, on a phone; the others hang beside it, further along the beam. */
-export function hung(lots, { W, H, k, phone, at = null }) {
-  const m = Object.fromEntries(Object.entries(phone ? PHONE : DESK).map(([n, q]) => [n, q * k])), cols = [], spans = []
+/** lots: [[slim or not, ...], ...]. k: how much smaller the page is than it was made for. at: the only lot that is on the page, on a phone; the others hang beside it, further along the beam. low: the eye has gone down to her, and all that hangs is higher on the page. */
+export function hung(lots, { W, H, k, phone, at = null, low = false }) {
+  const m = Object.fromEntries(Object.entries(phone ? PHONE : DESK).map(([n, q]) => [n, q * k])), cols = [], spans = []; if (low) { m.beam -= m.low; m.top -= m.low }
   const row = (which) => {
     const all = which.flatMap((l) => lots[l]), thin = all.filter(Boolean).length, free = W - 2 * m.edge - (all.length - which.length) * m.gap - (which.length - 1) * m.apart, wide = Math.min(m.wide, (free - thin * m.slim) / Math.max(1, all.length - thin)), long = (all.length - thin) * wide + thin * m.slim + W - 2 * m.edge - free; let x = (W - long) / 2
     for (const l of which) { const from = x; cols[l] = lots[l].map((slim) => { const q = { x, w: slim ? m.slim : wide }; x += q.w + m.gap; return q }); spans[l] = [from, x - m.gap]; x += m.apart - m.gap }

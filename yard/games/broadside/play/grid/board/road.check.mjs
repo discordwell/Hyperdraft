@@ -35,7 +35,9 @@ const helpers = () => {
     const q = e.getBoundingClientRect(), list = e.closest('.tale,.has'), w = list?.getBoundingClientRect() ?? { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, down = list?.scrollTop ?? 0, by = Math.round(Math.max(w.left - q.left, w.top - q.top - down, q.right - Math.min(w.right, innerWidth), q.bottom + down - Math.min(w.bottom, innerHeight)))
     const says = list && (list.matches('.more') || down + list.clientHeight >= list.scrollHeight - 2)
     return by <= 2 || (says && /^(refit|strike|strip|build|plates)/.test(e.dataset.road)) ? [] : [`${e.dataset.road || 'sail'} is cut off by ${by} px${says ? '' : ', and nothing says so'}`]
-  }), ...(document.querySelector('.phone') ? drags() : [])]
+  }), ...plates(), ...(document.querySelector('.phone') ? drags() : [])]
+  /** Every plate over his wreck stands whole on the page with all its words, and neither Go nor the name of one of her bays lies on it. */
+  const plates = () => [...document.querySelectorAll('.hangs .hang')].filter((e) => e.getClientRects().length).flatMap((e) => { const q = e.getBoundingClientRect(), name = `the plate ${e.querySelector('header').innerText}`, on = [...document.querySelectorAll('.sail, .bays button')].find((b) => { const r = b.getBoundingClientRect(); return r.left < q.right - 1 && r.right > q.left + 1 && r.top < q.bottom - 1 && r.bottom > q.top + 1 }); return [...(q.left < 0 || q.right > innerWidth || q.bottom > innerHeight ? [`${name} is cut off by the page`] : []), ...[...e.querySelectorAll('header,p:not(.whole),footer')].filter((r) => r.scrollWidth > r.clientWidth + 1).map((r) => `${name} is cut off by ${r.scrollWidth - r.clientWidth} px in its ${r.tagName}`), ...(on ? [`${name} is cut off by ${on.innerText.split('\n')[0]}, which lies on it`] : [])] })
   /** Every list that is longer than its place goes along under a finger, wherever in it the finger lies. (A player on the phone, 23 December: the cards to refit "won't scroll under a finger drag", for in the hand a card is held and not scrolled.) */
   const drags = () => [...document.querySelectorAll('.road *, .tb-panel *')].filter((e) => e.getClientRects().length && /auto|scroll/.test(getComputedStyle(e).overflow)).flatMap((e) => [['pan-y', e.scrollHeight - e.clientHeight], ['pan-x', e.scrollWidth - e.clientWidth]].filter(([, by]) => by > 2).flatMap(([way]) => { const stuck = [e, ...e.querySelectorAll('*')].find((q) => { const t = getComputedStyle(q).touchAction; return !(t === 'auto' || t === 'manipulation' || t.includes(way)) }); return stuck ? [`${e.className || e.tagName} does not go along under a finger on ${stuck.className || stuck.tagName}`] : [] }))
   /** What can be pressed on the road's page now: where it is, and whether it lies on top there. */
@@ -74,7 +76,7 @@ async function goes(size, touch, fought) {
   await press('.tb-panel [data-road=new]', 'the menu'); await page.waitForFunction(() => !document.querySelector('.road').hidden && !document.querySelector('.road').matches('.coming'), null, { polling: 50 })
   await page.evaluate((seed) => { const r = window.table.road; r.state = r.rules.start(seed, 'hard') }, seed)
   const pics = args.find((a) => a.startsWith('pics='))?.slice(5), pic = async (what) => { if (pics) { await page.waitForTimeout(400); await page.screenshot({ path: `${pics}-${name}-${what}.png` }) } }
-  const view = async (to) => { if (touch && !(await page.evaluate((to) => document.querySelector('.road').matches(`.see-${to}`), to))) await press(`.rd-top [data-road="side:${to}"]`, `the tab ${to}`) }
+  const view = async (to) => { if (await page.evaluate((to) => !!document.querySelector(`.rd-top [data-road="side:${to}"]`) && !document.querySelector('.road').matches(`.see-${to}`), to)) await press(`.rd-top [data-road="side:${to}"]`, `the tab ${to}`) }
 
   for (let n = 0; n < 200; n++) {
     const s = await state(); if (s.end || (!args.includes('whole') && s.act === 1 && s.at === 2 && s.place === 'stop')) break
@@ -94,19 +96,19 @@ async function goes(size, touch, fought) {
     }
     await page.waitForFunction(() => !document.querySelector('.road').hidden && !document.querySelector('.road').matches('.sailing,.coming'), null, { polling: 50 })
     const kind = await page.evaluate(() => { const r = window.table.road; return r.rules.see(r.state).stop.kind }), at = `act ${s.act + 1}, stop ${s.at}, ${kind}`; seen.add(kind); if (args.includes('say')) console.log(`${name}, ${at}, ${Math.round((Date.now() - began) / 1000)} s`); assert.equal(await page.evaluate(() => window.odd('.road')), null, `${name}, ${at}`)
-    for (const side of touch ? ['chart', 'stop'] : ['stop']) { await view(side); await pic(`${s.act + 1}-${s.at}-${kind}${touch ? `-${side}` : ''}`); for (const b of await page.evaluate(() => window.buttons())) assert.ok(b.free, `${name}, ${at}: ${b.key} cannot be pressed at ${Math.round(b.x)}, ${Math.round(b.y)}, under ${b.under}`) }
+    const wreck = !!s.here?.won && !s.here.won.away && !!s.here.offer; for (const side of touch || wreck ? ['chart', 'stop'] : ['stop']) { await view(side); await pic(`${s.act + 1}-${s.at}-${kind}${touch ? `-${side}` : ''}`); for (const b of await page.evaluate(() => window.buttons())) assert.ok(b.free, `${name}, ${at}: ${b.key} cannot be pressed at ${Math.round(b.x)}, ${Math.round(b.y)}, under ${b.under}`) }
     // one of each thing that lies there, and then whatever is still asked for
     const tried = new Set()
-    for (let i = 0; i < 6; i++) { const key = (await page.evaluate(() => window.buttons().map((b) => b.key))).find((k) => !/^(next|after|side|view|sail|look|not|further)/.test(k) && !tried.has(k.split(':')[0])); if (!key) break; tried.add(key.split(':')[0]); await press(`.road [data-road="${key}"]`, at) }
+    for (let i = 0; i < 6; i++) { const key = (await page.evaluate(() => window.buttons().map((b) => b.key))).find((k) => !/^(next|after|side|view|sail|look|not|further|lot)/.test(k) && !tried.has(k.split(':')[0])); if (!key) break; tried.add(key.split(':')[0]); await press(`.road [data-road="${key}"]`, at) }
     for (let i = 0; i < 12; i++) {
       const { asks, want, nexts, afters } = await page.evaluate(() => { const r = window.table.road, v = r.rules.see(r.state); return { asks: v.asks, want: r.state.want, nexts: v.course.nexts, afters: v.course.afters } }); if (!asks) break
       const to = (list, lane) => (s.act === 0 && list.includes(lane) ? lane : list[s.at % list.length]), lane = s.at === 0 && want.next === undefined ? `next:${to(nexts, way[0])}` : `after:${to(afters, way[s.at + 1])}`; await view(asks === 'course' ? 'chart' : 'stop')
-      await press(asks === 'course' ? `.stop[data-road="${lane}"]` : asks === 'keep' ? `[data-road="keep:${s.here.finds.findIndex((f, k) => !f.steel && want.keep?.[k] === undefined)}"]` : asks === 'one' ? '.road .has .lots>div:last-child .pick' : `.road .has [data-road^="${asks}:"]`, `${at}, asked for ${asks}`)
+      await press(asks === 'course' ? `.stop[data-road="${lane}"]` : asks === 'keep' ? `[data-road="keep:${s.here.finds.findIndex((f, k) => !f.steel && want.keep?.[k] === undefined)}"]` : asks === 'one' ? ':is(.road .has .lots>div:last-child .pick,.hangs .hang:is([data-road^="part:"],[data-road="none"]))' : `.road :is(.has,.hangs) [data-road^="${asks}:"]`, `${at}, asked for ${asks}`)
     }
     // where the way needs another lane than the only one that was open, it is ordered already; else it is ordered here
     if (!s.act && s.at && s.at + 1 < way.length && await page.evaluate((k) => !!document.querySelector(`.stop[data-road="${k}"]`) && window.table.road.rules.legal(window.table.road.state).some((q) => q.key === k), `after:${way[s.at + 1]}`)) { await view('chart'); await press(`.stop[data-road="after:${way[s.at + 1]}"]`, at) }
     assert.equal(await page.evaluate(() => window.odd('.road')), null, `${name}, ${at}`)
-    await press('.road [data-road="sail"]', at); await page.waitForTimeout(120); await tap(size.width / 2, size.height / 2)
+    if (wreck) await view('chart'); await press('.road [data-road="sail"]', at); await page.waitForTimeout(120); await tap(size.width / 2, size.height / 2)
     await page.waitForFunction(() => !document.querySelector('.road').matches('.sailing'), null, { polling: 50 }); const now = await state(); assert.ok(now.at === s.at + 1 || now.place === 'fight', `${name}, ${at}: she has not gone on`)
   }
   if (args.includes('whole')) { const { end, act } = await state(); assert.equal(await page.evaluate(() => window.odd('.tb-panel')), null); await pic(`end-${end}`); console.log(`${name}: the whole run, ${end} in act ${act + 1}, ${Math.round((Date.now() - began) / 1000)} s`) }
