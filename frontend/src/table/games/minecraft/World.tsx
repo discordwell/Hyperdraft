@@ -594,7 +594,7 @@ function useNumbers(stage: Stage | null, view: View, places: Places) {
   useLayoutEffect(() => {
     if (stage) stage.pace = table.pace;
     if (beat?.kind === 'home') stage?.leaves(beat.targets![0], 'up');
-    const goes = stage?.show(view, card.current);
+    const goes = stage?.show(view, card.current, beat?.kind === 'come' ? table.beatMs : undefined);
     const was = stood.current?.places === places ? stood.current.at : null;
     const at = new Map<string, { x: number; y: number }>();
     stood.current = { places, at };
@@ -621,6 +621,27 @@ function useNumbers(stage: Stage | null, view: View, places: Places) {
     // with the figures, and not with every beat
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, view, places]);
+}
+
+/** One of the largest comes: the world goes up close to it and comes back as it has roared. As soon as you take something up it is over. */
+function useClose(stage: Stage | null, own: RefObject<HTMLDivElement>, places: Places, busy: boolean) {
+  const runs = useRef<Animation[]>([]);
+  useEffect(() => {
+    if (!stage) return;
+    stage.onClose = (x, y, ms, yours) => {
+      const { w, h, phone } = places;
+      const k = (phone ? 1.5 : 1.85) - (yours ? 0.3 : 0);
+      const free = own.current!.querySelector<HTMLElement>('.mc-foot')!.offsetTop; // over the hand
+      const [dx, dy] = [(w / 2 - x) * 0.6, (free * 0.52 - y) * 0.85].map((d, i) => Math.max((1 - k) * ((i ? h : w) - (i ? y : x)), Math.min((k - 1) * (i ? y : x), d)));
+      const close = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${k})`;
+      const lasts = ms + 240;
+      const frames = [{ transform: 'none', easing: 'cubic-bezier(.3, 0, .2, 1)' }, { transform: close, offset: (0.36 * ms) / lasts }, { transform: close, offset: (0.92 * ms) / lasts, easing: 'cubic-bezier(.4, 0, .2, 1)' }, { transform: 'none' }];
+      const rock = [{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.94 }, { opacity: 0 }];
+      runs.current = [...own.current!.querySelectorAll<HTMLElement>('.mc-sky, .mc-world, .mc-banks, .mc-over-world, .mc-rock')].flatMap((el) => (typeof el.animate !== 'function' ? []
+        : [el.animate(el.matches('.mc-rock') ? rock : frames.map((f) => ({ ...f, transformOrigin: `${x.toFixed(1)}px ${y.toFixed(1)}px` })), { duration: lasts })]));
+    };
+  }, [stage, own, places]);
+  useEffect(() => { if (busy) for (const run of runs.current) if (run.playState === 'running') { run.currentTime = Math.max(Number(run.currentTime ?? 0), Number(run.effect?.getTiming().duration ?? 0) - 240); } }, [busy]);
 }
 
 /** What reaches a player is felt: the number flies up where it falls, on them or on their open base, their heart jolts by the size
@@ -732,6 +753,7 @@ export function World({ board }: BoardProps<McBoard>) {
   useEffect(() => { stage?.mark(marks); }, [stage, marks]);
   useHappenings(stage, places, own);
   const felt = useFelt(own, places);
+  useClose(stage, own, places, !!hold);
 
   // you, or a mob of yours, taken up
   const id = hold?.source ?? null;
@@ -771,6 +793,7 @@ export function World({ board }: BoardProps<McBoard>) {
       <Life who="you" side={board.you} />
       <Life who="foe" side={board.foe} />
       <Foe board={board} />
+      <i className="mc-rock" aria-hidden />
       <div className="mc-foot">
         <Purse who="you" />
         <Crafts side={board.you} />
