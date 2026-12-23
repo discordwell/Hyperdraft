@@ -245,7 +245,9 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     stands.set(s.id, s);
     homes.push(box);
     // The cells of the script's room stand closer than a finger is wide.
-    const spot = i.stands.get(uid) === "shut" && script ? box : phoneFallenSpot(box);
+    const wide = phoneFallenSpot(box);
+    // By its middle and not its drawn box's, whose whole pixels put two cells a finger apart one pixel nearer.
+    const spot = i.stands.get(uid) === "shut" && script ? box : { ...wide, x: Math.round(s.feet.x - wide.w / 2) };
     lines.set(uid, spot);
     intents.set(uid, i.stands.get(uid) === "shut" && !script ? { x: spot.x, y: spot.y - INTENT_H, w: spot.w, h: INTENT_H } : box);
     things.push({ figure: s.id, box, uid, stand: i.stands.get(uid) ?? "loose" });

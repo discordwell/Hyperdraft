@@ -18,7 +18,7 @@ import { actGoes, buildHero, type Hero } from './hero.ts';
 import type { Room } from './places.ts';
 import type { Act, Told } from '../../../../packages/shell/src/stage/director.ts';
 import type { Stance } from './foe-acts.ts';
-import { BURSTS, FLEES, farBack, foeActOf, isShut, middleOf, standing, unstanced } from './foe-acts.ts';
+import { BURSTS, FLEES, farBack, foeActOf, middleOf, standing, stoodSo, unstanced } from './foe-acts.ts';
 import { BODIES, SETTLES, bodyKind, flinchOf } from './foe-bodies.ts';
 import { both } from './foe-pose.ts';
 
@@ -82,7 +82,7 @@ export function makeCast(key: string, close = false): Figure {
   // The ways it stands, and those it is leaving: since when, in the stage's seconds, and how far into each it was then. Its
   // rule and its next move may each hold it, so one goes on as the other changes.
   type Way = { on: boolean; since: number | null; from: number };
-  const ways = new Map<Stance, Way>(unstanced(key)[1].map(so => [so, { on: true, since: isShut(so) ? STOOD : null, from: 0 }]));
+  const ways = new Map<Stance, Way>(unstanced(key)[1].map(so => [so, { on: true, since: stoodSo(so) ? STOOD : null, from: 0 }]));
   /** How far into one of them it is, 0 to 1. Held still, all of it or none. */
   const into = ({ on, since, from }: Way, time: number): number => {
     const k = time === 0 || since === null ? 1 : min(1, (time - since) / .35);

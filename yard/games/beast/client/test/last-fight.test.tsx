@@ -12,6 +12,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { GATE_DECKS } from "../../content/gate-decks.ts";
 import { UNLOCKED_SAYS } from "../../content/act3/script.ts";
+import { sceneOf } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { edit, putIn } from "../../test/helpers/cage-fixture.ts";
 import { soundOf } from "../../audio/cues.ts";
@@ -58,7 +59,7 @@ function told(step: ReturnType<typeof press>, size: { readonly w: number; readon
   let tells: Model["told"] = null;
   const model = (o: Pick<Model, "shown" | "view" | "told">): Model => ({ obs, legal: [], aim: null, rest: null, scene: 0, shell, ...o });
   const look = (m: Model) => ({
-    figures: sceneWith(DRESS)(m, b.box)!.figures,
+    ...sceneWith(DRESS)(m, b.box)!,
     page: renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: m, send: () => {}, box: b.box, dress: DRESS }))),
   });
   const after = (is: (x: GameEvent) => boolean) => {
@@ -72,7 +73,11 @@ function told(step: ReturnType<typeof press>, size: { readonly w: number; readon
     }
     return look(model({ shown, view, told: tells }));
   };
-  return { after, settled: () => look(model({ shown: obs, view: e.present(step.to), told: null })) };
+  const settled = (settings: Partial<typeof shell.settings> = {}) => {
+    const m = model({ shown: obs, view: e.present(step.to), told: null });
+    return look({ ...m, shell: { ...shell, settings: { ...shell.settings, ...settings } } });
+  };
+  return { after, settled };
 }
 
 /** The turn that shuts him in for good, whoever he let in still loose. */
@@ -122,7 +127,9 @@ describe("the Doorman lets himself out", () => {
 
       const then = at.settled();
       expect(then.page, name).toContain(OUT);
+      // At Instant no bubble came up, so his line stands with the fight's; at Normal one has said it, and it is not said again.
       expect(then.page, name).toContain(line);
+      expect(at.settled({ speed: "normal", motion: "lively" }).page, name).not.toContain(line);
       expect(then.page, name).toContain(`data-intent-of="${is}"`);
       expect(then.figures.map((f) => f.id), name).toEqual(["hero", ROOM_DOOR, is]);
     }
@@ -153,5 +160,42 @@ describe("the door of SCP-3125's room", () => {
   it("is no thing of the fight till then: nothing of it is told, heard or pointed at", () => {
     expect(told(first, SIZES[0]!).settled().page).not.toContain("The Open Door");
     expect(last.events.filter((x) => x.e === "arrived").map((x) => soundOf(x as unknown as GameEvent))).toEqual(["room.opens"]);
+  });
+});
+
+/** The step through the open door. */
+const inside = press(last.to, "endTurn:enter");
+
+// 2026-12-23, asked for so: he goes in by the door, and what is in its room is seen for the first time there.
+describe("the Beast goes into SCP-3125's room", () => {
+  const uidOf = (def: string) => (inside.events.find((x) => arrives(def)(x as unknown as GameEvent)) as unknown as { readonly enemy: number }).enemy;
+  const part = thingFigure(uidOf("beast_a3_scp_3125"));
+  const hers = inPage(sceneOf("a3-boss").lines![6]!.text);
+
+  it("goes up to the door and into its light, and the room stands behind it with SCP-3125 folded up in it", () => {
+    for (const size of SIZES) {
+      const name = `${size.w} by ${size.h}`;
+      const at = told(inside, size);
+      const goes = at.after(arrives("beast_a3_scp_3125"));
+      const hero = goes.figures[0]!, door = goes.figures.find((f) => f.art === ROOM_DOOR_ART)!;
+      expect(hero.feet.x, `${name}: to the door`).toBeCloseTo(door.feet.x, 5);
+      expect(hero.height, `${name}: through it`).toBeLessThan(door.height);
+      expect(goes.figures.some((f) => f.id === part), `${name}: what is in there is not seen yet`).toBe(false);
+      expect(goes.page, name).not.toContain(`data-plate-of="${part}"`);
+      expect(goes.page, name).toContain('data-room-light="grows"');
+      expect(goes.page, name).not.toContain(hers);
+
+      const there = at.after(isMech("entered"));
+      const then = at.settled();
+      expect(there.backdrop, name).toBe(then.backdrop);
+      expect(there.backdrop, name).not.toBe(goes.backdrop);
+      expect(there.page, name).toContain('data-room-light="full"');
+      expect(there.page, name).toContain(hers);
+      const [folded, out] = [there, then].map((p) => p.figures.find((f) => f.id === part)!) as [StageFigure, StageFigure];
+      expect(folded.art, name).toBe(stanced(out.art, "folded"));
+      expect([folded.feet, folded.height], `${name}: where it stays`).toEqual([out.feet, out.height]);
+      for (const p of [there, then]) expect(p.figures.some((f) => f.art.startsWith(ROOM_DOOR_ART)), `${name}: the door is behind him`).toBe(false);
+      expect(there.figures[0]!.feet, name).toEqual(then.figures[0]!.feet);
+    }
   });
 });
