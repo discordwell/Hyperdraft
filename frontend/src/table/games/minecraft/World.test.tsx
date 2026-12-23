@@ -95,10 +95,12 @@ it('who is struck strikes back in the same moment, though the core tells it last
 
 it('who blows itself up as it strikes is gone with the blow, and does not come back to fall', () => {
   const creeper = { name: 'Creeper', kind: 'monster' as const, side: 'foe' as const, attack: 6, health: 1, max_health: 1, lane: 'hills', keywords: [], says: '', text: '' };
-  const before: McBoard = { ...world, lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, foe: { ...l.foe, mobs: ['c'] } } : l)), cards: { ...world.cards, c: creeper } };
-  const beats = [{ is: 'strike', id: 'c', target: 'you', n: 6 }, { is: 'player', side: 'you', n: 6, left: 14 }, { is: 'hurt', id: 'c', n: 1, left: 0 }, { is: 'die', id: 'c' }];
-  const [strike, met, ...more] = played({ ...page.steps[0], n: 1, by: 'foe', kind: 'strike', board: before, beats } as unknown as Step<McBoard>, before, minecraft.beat as never);
+  const before: McBoard = { ...world, lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, you: { ...l.you, mobs: ['g', 'w'] }, foe: { ...l.foe, mobs: ['c'] } } : l)), cards: { ...world.cards, c: creeper, g: { ...creeper, side: 'you', health: 3 }, w: { ...creeper, side: 'you', health: 2 } } };
+  const beats = [{ is: 'strike', id: 'c', target: 'you', n: 6 }, { is: 'player', side: 'you', n: 6, left: 14 }, { is: 'hurt', id: 'c', n: 1, left: 0 }, { is: 'die', id: 'c' }, { is: 'hurt', id: 'g', n: 2, left: 1 }, { is: 'hurt', id: 'w', n: 2, left: 0 }, { is: 'die', id: 'w' }];
+  const [strike, met, fall, ...more] = played({ ...page.steps[0], n: 1, by: 'foe', kind: 'strike', board: before, beats } as unknown as Step<McBoard>, before, minecraft.beat as never);
   expect(strike.beat).toMatchObject({ kind: 'strike', source: 'c' });
   expect([(met.board as McBoard).you.health, (met.board as McBoard).lanes[1].foe.mobs]).toEqual([14, []]);
+  expect([met.board.cards.g.health, met.board.cards.w.health]).toEqual([1, 0]); // and it takes in all who stand there
+  expect((fall.board as McBoard).lanes[1].you.mobs).toEqual(['g']);
   expect(more).toEqual([]);
 });
