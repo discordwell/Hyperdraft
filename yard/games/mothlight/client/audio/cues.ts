@@ -18,7 +18,7 @@ import { enemyId, marksOf, weightOf } from "../table.tsx";
 import { climb, struck } from "./light.ts";
 import { hz } from "./kit.ts";
 import type { SoundName } from "./table.ts";
-import { GOING, MOVES, PLANKED, voiceOf } from "./voices.ts";
+import { BITE, CLAP, GOING, MOVES, PLANKED, voiceOf } from "./voices.ts";
 
 /** A sound asked for by a name the table has. */
 export type Ask = SoundAsk & { readonly sound: SoundName };
@@ -114,6 +114,13 @@ const ASKED = ["A5", "D6", "A6"] as const;
 
 /** The foes whose fog lies over them. */
 const fogged = (o: MothObs | null | undefined): readonly number[] => (o == null ? [] : (fightOf(o)?.enemies ?? []).flatMap((x) => (marksOf(o, x.uid).some((m) => m.id === "fog" && m.n === null) ? [x.uid] : [])));
+
+/** The clam's shell, once what the turn or the card did is done: open at the second card, shut as the next turn comes. */
+function shells(at: At): Ask[] {
+  const [was, is] = [at.before, at.obs].map((o) => new Map((fightOf(o)?.enemies ?? []).map((x) => [x.uid, marksOf(o!, x.uid).some((m) => m.id === "shut")])));
+  const turned = [...is!].filter(([uid, shut]) => was!.has(uid) && was!.get(uid) !== shut);
+  return turned[0] === undefined ? [] : [{ sound: turned[0][1] ? "shell.shuts" : "shell.opens" }];
+}
 
 function energy(e: Event<"energy">, within: Within, at: At): Ask[] {
   const play = blockOf(within, "play");
@@ -275,7 +282,8 @@ function speaks(uid: number, at: At): boolean {
 /** The sounds of one cue; `seen` is what the stage shows for it. */
 export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): readonly Ask[] {
   if (cue.t === "event") return ofEvent(cue.event, cue.within, at);
-  if (cue.t !== "block" || cue.edge !== "start") return [];
+  if (cue.t !== "block") return [];
+  if (cue.edge === "end") return cue.within.length === 0 && (cue.block.block === "play" || cue.block.block === "turnStart") ? shells(at) : [];
   if (cue.block.block === "play") {
     // A play that waits on a choice goes on in a second block of its own; the card is laid once.
     const laid = flat(cue.block).some((e) => e.e === "cardMoved" && e.to === "resolving");
@@ -290,6 +298,7 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
   const who = seen.find((b) => b.beat === "turn")?.who;
   const foe = (fightOf(at.before)?.enemies ?? []).find((e) => enemyId(e.uid) === who);
   if (foe === undefined) return [];
+  if (foe.intent?.action === BITE && !foe.intent.hesitate) return call(foe.enemy, 0).map((a) => ({ ...a, lands: CLAP }));
   const own = MOVES[foe.intent?.action ?? ""];
   return [...(speaks(foe.uid, at) ? call(foe.enemy, -5) : []), ...(own === undefined || foe.intent?.hesitate === true ? [] : [{ sound: own }])];
 }

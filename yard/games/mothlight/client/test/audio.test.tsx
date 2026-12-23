@@ -165,6 +165,19 @@ describe("a run's sounds", () => {
     expect(alone).toContain(1);
   });
 
+  it("the clam's shell is heard as it opens at the second card and as it shuts after its turn, and claps as it bites", () => {
+    let state = newRun(game, { seed: seed(3), difficulty: "regular", deck: Array.from({ length: 12 }, () => ({ card: cardKey("wake"), upgraded: false })) });
+    startEncounter({ game, state, log: createLog(false) }, { caseId: Object.values(game.content.cases).find((c) => c.name === "The Slipway")!.id, soured: false, street: null });
+    const shell = (key: string): readonly Heard[] => {
+      const s = act(state, engine.legal(engine.observe(state)).find((l) => l.key.startsWith(key))!.key)!;
+      state = s.to;
+      return s.heard.filter((h) => h.sound.startsWith("shell.") || h.sound === "voice.clam");
+    };
+    const turn = (cards: number) => [...Array.from({ length: cards }, () => "play:"), "endTurn:"].map((key) => shell(key).map((h) => (h.lands === undefined ? h.sound : `${h.sound} bites`)));
+    expect(turn(2)).toEqual([[], ["shell.opens"], ["voice.clam bites", "shell.shuts"]]);
+    expect(turn(1).flat()).toEqual([]);
+  });
+
   it("what wants to be alone is let ring to its end before a tune begins", () => {
     const alone = [...steps, ...felled].flatMap((s) => s.heard).filter((h) => h.alone !== undefined);
     expect(alone.map((h) => h.sound)).toContain("keeper.falls");
