@@ -46,7 +46,7 @@ await page.evaluate(() => {
   }) as typeof document.startViewTransition;
 });
 
-const walk = ['[data-control="new-run"]', '[data-control="start"]', '[data-control="intro-continue"]', '[data-control="intro-continue"]', '[data-control="intro-continue"]', '[data-stop-been="next"]'];
+const walk = ['[data-control="new-run"]', '[data-control="start"]', '[data-control="intro-continue"]', '[data-control="intro-continue"]', '[data-control="intro-continue"]', '[data-slope]:has([data-her]) [data-stop-been="next"]'];
 const waited = await page.evaluate(async (walk) => {
   const out: (number | null)[] = [];
   for (const sel of walk) {
