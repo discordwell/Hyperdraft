@@ -36,19 +36,22 @@ export const whale: HerBody = {
     let it: Loosens | null = null; const made = Promise.all([import('./limbs.ts'), import('./floats.ts')]).then(([{ leaving }, { floating }]) => (it = leaving(whale.arms, won, (keeps) => floating(of, phone, won, keeps).map((a) => a.float))));
     return { goes: (from) => void made.then((l) => l.goes(from)), at: (n) => it?.at(n) ?? null, stands: () => it?.stands() ?? false };
   },
-  arms(host) {
-    const behind = canvas(), front = canvas(); /* what lies behind a held thing lies behind all things of the fight */ host.prepend(behind); host.append(front);
-    // The shields are nobody's body: they are drawn as before, over the arms.
-    const shields = makeArms(host, () => null); let it: Arms | null = null, size: Parameters<Arms['size']> | null = null, last: Parameters<Arms['draw']> | null = null, gone = false;
-    void import('./arms.ts').then(async (m) => { it = await m.armsOn(behind, front); if (gone) return; if (size !== null) it.size(...size); /* a page that stands still asks only once */ if (last !== null) it.draw(...last); }, (e: unknown) => console.warn('her arms did not come', e));
-    return {
-      draw(arms, now, calm, over) { last = [arms, now, calm, over]; it?.draw(arms, now, calm); shields.draw([], now, calm, over); },
-      there: () => it !== null, web: (id) => it?.web?.(id) ?? null, heel: (id) => it?.heel?.(id) ?? null,
-      size(...all) { size = all; it?.size(...all); shields.size(...all); },
-      dispose() { gone = true; behind.remove(); front.remove(); shields.dispose(); },
-    };
-  },
+  arms: (host) => armsIn(host, () => import('./arms.ts')),
+  cranes: (host) => armsIn(host, () => import('./high-arms.ts')),
 };
+/** Her arms on two canvases of their own: behind what lies in `host`, and before it. */
+function armsIn(host: HTMLElement, drawn: () => Promise<{ armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement): Promise<Arms> }>): Arms {
+  const behind = canvas(), front = canvas(); /* what lies behind a held thing lies behind all things of the fight */ host.prepend(behind); host.append(front);
+  // The shields are nobody's body: they are drawn as before, over the arms.
+  const shields = makeArms(host, () => null); let it: Arms | null = null, size: Parameters<Arms['size']> | null = null, last: Parameters<Arms['draw']> | null = null, gone = false;
+  void drawn().then(async (m) => { it = await m.armsOn(behind, front); if (gone) return; if (size !== null) it.size(...size); /* a page that stands still asks only once */ if (last !== null) it.draw(...last); }, (e: unknown) => console.warn('her arms did not come', e));
+  return {
+    draw(arms, now, calm, over) { last = [arms, now, calm, over]; it?.draw(arms, now, calm); shields.draw([], now, calm, over); },
+    there: () => it !== null, web: (id) => it?.web?.(id) ?? null, heel: (id) => it?.heel?.(id) ?? null,
+    size(...all) { size = all; it?.size(...all); shields.size(...all); },
+    dispose() { gone = true; behind.remove(); front.remove(); shields.dispose(); },
+  };
+}
 /** Where each piece lies in the sheet of them: four torn plates, the two halves of a bow, an engine, a strip. */
 const SPLINTERS = [[9, 41, 134, 78], [140, 28, 116, 95], [269, 30, 125, 94], [399, 39, 123, 82], [23, 152, 192, 45], [23, 199, 193, 44], [261, 163, 100, 71], [381, 154, 140, 87]] as const;
 /** The sheets that pieces are cut from, by name; null: on its way. */
