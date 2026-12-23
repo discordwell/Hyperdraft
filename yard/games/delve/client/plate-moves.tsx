@@ -77,6 +77,8 @@ function Health(props: { readonly figure: FigureId; readonly hp: number; readonl
 }
 
 const HELD = { position: "relative", flex: "none", display: "inline-flex", alignItems: "center" } as const;
+/** What the shield is taller than its row by, above and below, by the plate's `u`: it stands over it, so the plate is as tall with a shield as without. */
+const SPILLS = 3;
 /** The room between two things in a plate's row, by its `u` (packages/shell/src/ui/plate/Plate.tsx). */
 const GAP = 6;
 
@@ -94,7 +96,7 @@ function Shield(props: { readonly figure: FigureId; readonly n: number; readonly
     else el.animate([{}, { transform: n < from ? "scale(.8) rotate(-7deg)" : "scale(1.2)", offset: 0.35 }, {}], { duration: PLATE.gives * pace, easing: "ease-out" });
   }, [n, pace, u]);
   return (
-    <span ref={box} style={HELD}>
+    <span ref={box} style={{ ...HELD, marginBlock: -SPILLS * u }}>
       <BlockShield figure={props.figure} n={n} u={u} tip={BLOCK_TIP(n, words)} />
       <span ref={over} aria-hidden="true" className="display" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", visibility: "hidden", fontSize: fs(shieldFontSize(most, u)), lineHeight: 1, color: "var(--on-chip)", paddingBottom: 2, pointerEvents: "none" }} />
     </span>
@@ -114,7 +116,7 @@ function ShieldGone(props: { readonly u: number; readonly done: () => void }) {
     return () => goes.cancel();
   }, [pace, s, u]);
   return (
-    <span ref={box} aria-hidden="true" data-shield-gone="" style={{ ...HELD, width: s, height: s * 1.07, color: "var(--chip)" }}>
+    <span ref={box} aria-hidden="true" data-shield-gone="" style={{ ...HELD, marginBlock: -SPILLS * u, width: s, height: s * 1.07, color: "var(--chip)" }}>
       <svg width={s} height={s * 1.07} viewBox="0 0 24 26" style={{ flex: "none" }}>
         <path d="M12 1L22 5V12C22 18 17.5 22.5 12 25C6.5 22.5 2 18 2 12V5Z" style={{ fill: "currentColor", stroke: "var(--chip-frame)", strokeWidth: 1.5 }} />
       </svg>
