@@ -31,7 +31,7 @@ export { TERM, isBoss, isHunter, statusLine, termShort, weightOf };
 
 /** The parts' sizes by form, in design px. `end` is END TURN's shell (L61). */
 const SIZES = {
-  desk: { band: 200, left: 72, right: 302, card: { w: 140, h: 170 }, gap: 10, least: 5, end: { w: 132, h: 120 }, undo: { w: 126, h: 46 }, math: { w: 84, h: 34 } },
+  desk: { band: 200, left: 72, right: 352, card: { w: 140, h: 170 }, gap: 10, least: 5, end: { w: 132, h: 120 }, undo: { w: 126, h: 46 }, math: { w: 84, h: 34 } },
   phone: { band: 60, left: 104, right: 252, card: { w: 104, h: 56 }, gap: 4, least: 3, end: { w: 104, h: 50 }, undo: { w: 72, h: 50 }, math: { w: 0, h: 0 } },
 } as const;
 
@@ -49,14 +49,16 @@ const TALL = { from: 800, to: 900 } as const;
 
 /**
  * The sizes the layout of a box uses: the cards', the controls'. A desk's hand grows with the window: at 170 high a card
- * with four lines of words had a strip of 14 for its picture, while the water had room to spare (seen 2026-12-22).
+ * with four lines of words had a strip of 14 for its picture, while the water had room to spare (seen 2026-12-22). With
+ * the height for UNDO to stand under what END TURN comes to, and in a narrow window, the bowl gives the cards some width.
  */
 export function sizesOf(box: DesignBox) {
   if (formOf(box) === "phone") return SIZES.phone;
   const more = Math.min(1, Math.max(0, (box.size.h - TALL.from) / (TALL.to - TALL.from)));
+  const narrow = 1 - Math.min(1, Math.max(0, (box.size.w - 1024) / 256));
   const grown = (least: number, by: number): number => Math.round(least + by * more);
-  const { band, card, ...rest } = SIZES.desk;
-  return { ...rest, band: grown(band, 64), card: { w: grown(card.w, 48), h: grown(card.h, 64) } };
+  const { band, card, right, ...rest } = SIZES.desk;
+  return { ...rest, band: grown(band, 64), right: Math.round(right - 50 * Math.max(more, narrow)), card: { w: grown(card.w, 48), h: grown(card.h, 64) } };
 }
 
 /**
@@ -84,9 +86,11 @@ export function layoutOf(box: DesignBox, opts: { readonly window?: Rect; readonl
   const x0 = right - z.right;
   const pad = 12;
   const endTurn: Rect = { x: right - pad - z.end.w, y: bandTop + z.band - pad - z.end.h, ...z.end };
-  const undo: Rect = { x: right - pad - z.undo.w, y: bandTop + pad, ...z.undo };
-  const verdict: Rect = { x: x0 + pad, y: bandTop + pad, w: undo.x - 8 - (x0 + pad), h: z.undo.h };
-  const sources: Rect = { x: x0 + pad, y: undo.y + undo.h + pad, w: endTurn.x - pad - (x0 + pad), h: bandTop + z.band - pad - (undo.y + undo.h + pad) };
+  const undo: Rect = { x: right - pad - z.undo.w, y: endTurn.y - pad - z.undo.h, ...z.undo };
+  const over = { x: x0 + pad, y: bandTop + pad, h: z.undo.h };
+  const verdict: Rect = { ...over, w: (undo.y >= over.y + over.h ? right - pad : undo.x - 8) - over.x };
+  const cupTop = verdict.y + verdict.h + pad;
+  const sources: Rect = { x: x0 + pad, y: cupTop, w: endTurn.x - pad - (x0 + pad), h: bandTop + z.band - pad - cupTop };
   return { stage, bandTop, math, verdict, endTurn, undo, sources, piles: { x: win.x + 12, y: bandTop + 16, w: z.left - 12, h: z.band - 32 }, hand: { x: win.x + z.left, y: bandTop + 16, w: win.w - z.right - z.left, h: z.card.h } };
 }
 
@@ -104,8 +108,12 @@ const ROOMY = 146;
 /** How far one of them lies over the one before it: over its frame and the room inside that, and no word. */
 const CLOSE = 8;
 
-/** The least size the words of a card so wide are drawn at. The shell has no name for a narrow face at more than 14 (its name.ts). */
-export const wordsAt = (w: number): number => (w < NARROW_UNDER ? 14 : HAND_WORDS);
+/**
+ * The least size the words of a card so large are drawn at: 14 where it is narrow, for which the shell has no name in
+ * larger letters (its name.ts), and in a low window, where 16 left most cards no picture and the longest rules at 9.
+ */
+export const wordsAt = (card: { readonly w: number; readonly h: number } | undefined): number => (card === undefined || card.w < NARROW_UNDER || card.h < LOW_CARD ? 14 : HAND_WORDS);
+const LOW_CARD = 200;
 
 /**
  * The hand's slots for `n` cards inside the layout's hand: side by side, as wide as leaves each its room, so every card
