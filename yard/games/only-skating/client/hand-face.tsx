@@ -16,7 +16,7 @@ const GROWN = 1.25;
 /** No card is read at under this without the pointer on it (sheet: `data-small-words`). */
 const READ = 16;
 /** Where the names of a hand of cards `w` wide lie: the narrower they stand the smaller the longest rules are, for the sake of their pictures. */
-export const handLine = (w: number): OneLine => lineFor(w, 14.5 - (1.5 * (SLOT_MOST.w - Math.min(w, SLOT_MOST.w))) / 66, 33);
+export const handLine = (w: number): OneLine => lineFor(w, 14.5 - (1.5 * (SLOT_MOST.w - Math.min(w, SLOT_MOST.w))) / 66);
 /** How far a sticker's face stands inside its edge, over its picture and under its words together, as a share of its width (stickers.ts `FACE`). */
 export const EDGES = 0.04;
 /** How high the picture of a card of that cost is over its name. */
