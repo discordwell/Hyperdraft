@@ -252,7 +252,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         </div>
       </div>
       {lost && <LostCard rect={{ ...spots.at(-1)!, x: l.hand.x + spots.at(-1)!.x, y: l.hand.y + spots.at(-1)!.y }} />}
-      {enc.unused?.includes("energy") !== true && <Lights n={v === null || v.turn === 0 ? null : v.energy} turn={v?.turn ?? 0} catches={!m.waits && wickSaid(wickOf(enc), { energy: v?.energy ?? enc.energy, statuses: enc.statuses }).lit} at={{ x: 20, y: l.hand.y - 26 }} played={m.played} stands={stands} pace={paceOf(m)} line="Pays for the cards you play this turn." />}
+      {enc.unused?.includes("energy") !== true && <Lights n={v === null || v.turn === 0 ? null : v.energy} turn={v?.turn ?? 0} catches={!m.waits && wickSaid(wickOf(enc), { energy: v?.energy ?? enc.energy, statuses: enc.statuses }).lit} at={{ x: 20, y: l.hand.y - 40 }} played={m.played} stands={stands} pace={paceOf(m)} line="Pays for the cards you play this turn." />}
       <Burnt uids={m.burnt} o={o} x={24} y={l.stage.y + l.stage.h - 6} />
       <Played played={m.played} stands={stands} lamp={lamp} pace={paceOf(m)} />
       <HandFull hand={cards.length} x={l.hand.x + l.hand.w / 2} y={l.hand.y - 8} />
