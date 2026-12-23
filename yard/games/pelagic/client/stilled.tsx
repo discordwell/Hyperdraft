@@ -109,7 +109,7 @@ export function Stilled(props: StilledProps) {
       return;
     }
     const beaten: Beaten | null = had?.beaten ?? (known ? lainIn(hunt, u) : null);
-    const was = had?.others.find((f) => f.id === FIG.hero) ?? null, own = had?.others.filter((f) => f.id !== FIG.hero) ?? [];
+    const was = had?.hers.find((f) => f.id === FIG.hero) ?? null, own = had?.hers.filter((f) => f.id !== FIG.hero) ?? [];
     const size = sizeOf("maren", "maren");
     const { clock } = store, began = clock.now();
     const start = was ?? latest.current.her;
