@@ -25,7 +25,7 @@ import { BLESSINGS } from "../../mechanics/types.ts";
 import { edit, fightOf, lineIn } from "../../test/helpers/fight.ts";
 import { tricksFor } from "../../test/helpers/spots.ts";
 import client from "../index.tsx";
-import { UNSURE } from "../num.tsx";
+import { Foretold, Num, Taking, UNSURE } from "../num.tsx";
 import type { Shape } from "../shape.tsx";
 import { FIG, VALUE } from "../shape.tsx";
 import type { Promised } from "../would.ts";
@@ -188,6 +188,15 @@ describe("a card she has let go of", () => {
       seen++;
     }
     expect(seen).toBeGreaterThan(10);
+  });
+
+  // Regression (2026-12-23, traced): the shell counts every marked number up to its new value, so with a line lying the 23
+  // promised at every foe's feet was 20, 21, 22 and 23 again as the card lay down.
+  it("has its promised numbers stand at once, and any other counted up to", () => {
+    const attrs = { "data-value-of": VALUE.lands(1) };
+    for (const said of [true, false])
+      for (const n of [createElement(Num, { now: "23", by: { to: "left", size: 1 }, attrs }), createElement(Taking, { now: "23", takes: {}, attrs })])
+        expect(/data-value-of="[^"]+" data-value-said=""/.test(renderToStaticMarkup(createElement(Foretold.Provider, { value: said }, n))), `${said}`).toBe(said);
   });
 
   it("promises nothing of another step: with a card looked at and the turn ended, the page says what stands", () => {
