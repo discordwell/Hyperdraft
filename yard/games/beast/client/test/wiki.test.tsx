@@ -461,7 +461,7 @@ describe("the first fight's guide", () => {
   // The owner, 2026-12-22 (BRIEF 5.99): the odd rule is said with its number before the first choice it touches.
   it("says each odd rule once, with its number, as it first matters", () => {
     const g = guided(["surprise", "put_up_bars", "surprise", "duck", "hello"]);
-    expect(g.says()).toBe("free: All 5 cards are free to play. Click one, then the thing to frighten.");
+    expect(g.says()).toBe("free: All 5 cards are free to play. Click one, then what lights up.");
     g.pick(0);
     expect(g.says()).toBe("noise: Loud 1: the noise frightens everything by 1, in the cage too.");
     g.play(0);

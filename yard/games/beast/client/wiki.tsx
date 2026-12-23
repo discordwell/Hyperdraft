@@ -136,7 +136,7 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
     id: "free",
     says: (s) => {
       const n = freeNow(presentedHand(s.model)?.hand ?? []);
-      return `All ${n} cards are free to play. ${by(s, { touch: "Tap", mouse: "Click", keys: "Pick" })} one, then the thing to frighten.`;
+      return `All ${n} cards are free to play. ${by(s, { touch: "Tap", mouse: "Click", keys: "Pick" })} one, then what lights up.`;
     },
     at: AIMED_CARD,
     clear: FIGHT,

@@ -463,7 +463,8 @@ describe("a click or a tap never spends a card", () => {
     expect(dropKey(t.model().legal, card, taken)).toEqual({ key: k === "surprise" ? playOn(card, thingsOf(s, "moth")[0]!) : `play:${card}` });
   });
 
-  it.each(["duck", "put_up_bars", "hello"] as const)("%s aims at no thing: held, the whole room is lit and a click anywhere in it plays it, once", (k) => {
+  // Regression (a stranger's first 25 minutes, 2026-12-23): Put Up Bars rose at a click and nothing showed where it goes.
+  it.each([["duck", HERO], ["put_up_bars", "cage"], ["hello", "moth"]] as const)("%s aims at no thing: held, what it is for is ringed, and a click anywhere in the room plays it, once", (k, on) => {
     const s = oneThing();
     const [moth] = thingsOf(s, "moth");
     const card = cardIn(s, k);
@@ -478,6 +479,7 @@ describe("a click or a tap never spends a card", () => {
       const l = fightLayout(DRESS, t.model(), t.box)!;
       const lit = boxOf(held, '[data-room-lit="false"]');
       expect([lit.x, lit.y, lit.w, lit.y + lit.h]).toEqual([l.stage.x, l.stage.y, l.stage.w, l.bandTop]);
+      expect([...held.matchAll(/data-aim-at="([^"]*)"/g)].map((x) => x[1])).toEqual([on === "moth" ? thingFigure(moth!) : on]);
       press(held, spot, MOUSE);
       expect([spot, t.acts()]).toEqual([spot, [`play:${card}`]]);
     }
