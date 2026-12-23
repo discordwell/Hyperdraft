@@ -4,6 +4,7 @@ import { makeStage } from '../../../../packages/shell/src/cinema/stage.tsx';
 import { DRAWN_SHARE, FEET_DROP, heroGodsOf } from '../shape.tsx';
 import { isParty } from './parties.ts';
 import { makeCast } from './cast.ts';
+import { LEAVES } from './below/names.ts';
 import { goldenHand } from './golden.ts';
 import { withMachine } from './machine.ts';
 import { marksOf } from './marks.ts';
@@ -31,7 +32,8 @@ function fightCast(key: string, mode: Step, rank: number) {
   rig.root.position.y = FEET_DROP - .53 / DRAWN_SHARE - idle.min.y * scale;
   if (!heroGodsOf(key)) {
     const muzzle = rig.root.getObjectByName('muzzle');
-    return { ...rig, root, ...('plays' in rig ? {} : sinking(rig)), ...(muzzle ? { muzzle } : {}) };
+    const whole = 'plays' in rig ? rig : { ...rig, ...sinking(rig) };
+    return { ...whole, root, ...(muzzle ? { muzzle } : {}), ...(key.includes('bailiff') ? leaving(whole, root) : {}) };
   }
   // The golden hand stands in her units on her own ground, and comes and goes with her.
   const golden = goldenHand(), ground = new Group();
@@ -44,6 +46,26 @@ function fightCast(key: string, mode: Step, rank: number) {
     golden.show(five, at, time);
   };
   return { ...rig, root, plays, ...skating(rig, scale, front) };
+}
+
+/** How a Bailiff who is paid goes: the share of it he takes to turn his back, the steps he walks off in, how far that is in his heights, and how he rocks over each foot. */
+const GOES = { turn: .2, steps: 6, far: 3.6, up: .022, rock: .035 };
+
+/** He turns his back and walks off to the side he came in from, as he walked in, a step at a time; once off he stays off. */
+function leaving(rig: Pick<Cast, 'animate' | 'plays'>, root: Group): Pick<Cast, 'animate' | 'plays'> {
+  let gone = false;
+  return {
+    plays: (name) => name === LEAVES || (rig.plays?.(name) ?? false),
+    animate(time, attack, hit, act) {
+      gone ||= act?.name === LEAVES;
+      if (!gone) return rig.animate(time, attack, hit, act);
+      rig.animate(time, 0, 0, null);
+      const at = act?.name === LEAVES ? act.at : 1, round = Math.min(1, at/GOES.turn), foot = Math.max(0, at-GOES.turn)/(1-GOES.turn)*GOES.steps;
+      const part = foot-Math.floor(foot), swing = foot > 0 && foot < GOES.steps ? Math.sin(part*Math.PI) : 0;
+      root.rotation.set(0, Math.PI*round*round*(3-2*round), swing*GOES.rock*(Math.floor(foot)%2 ? 1 : -1));
+      return [(Math.floor(foot)+part*part*(3-2*part))/GOES.steps*GOES.far, swing*GOES.up];
+    },
+  };
 }
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
