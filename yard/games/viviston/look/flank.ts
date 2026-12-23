@@ -1,12 +1,14 @@
 // Her picture and its numbers, and nowhere else: another picture (another flank, folds in place of ribs) gets its own numbers here, and no other line of code changes.
 // All in dots of the picture, whose bow is on the right.
+/** One of her eyes: its middle, how wide it opens, and how far it is turned, in radians. */
+export type Socket = { readonly x: number; readonly y: number; readonly wide: number; readonly turn?: number };
 export type Flank = {
   /** the picture, a file of `art/`: the openings in it are cut clean through */ picture: string; w: number; h: number;
   /** the five lanes, from the bow on: where a blow lands and her wound opens */ lanes: readonly (readonly [number, number])[];
   /** the line of her back, from the stern on: arms grow out of it between the first of these places and the last */ back: readonly (readonly [number, number])[];
   /** where her containers lie, seen through the openings: the far edge by the stern, the floor, how many beside and above one another, and how large each is */ hold: { x: number; floor: number; across: number; up: number; w: number; h: number };
   /** the line between her lips, from its corner to the tip of her bow: what is under it is her lower jaw. Left out, her mouth stays shut */ mouth?: readonly (readonly [number, number])[];
-  /** the middle of her eye. Left out, she has none */ eye?: readonly [number, number];
+  /** her great eyes, from the stern on, as many as there are; and the small ones, one at the foot of each arm (asked for so, 2026-12-23). Left out, she has none */ eyes?: { readonly great: readonly Socket[]; readonly small: readonly Socket[] };
   /** the skin an arm grows out of */ skin: readonly [number, number, number];
 };
 /** Cut out of the picture of her whole body, her arms taken away. */
@@ -24,7 +26,8 @@ export const BARE: Flank = {
   back: [[150, 50], [190, 41], [220, 33], [280, 19], [340, 11], [400, 6], [460, 3], [520, 1], [940, 0], [1060, 2], [1120, 5], [1180, 10], [1240, 16]],
   hold: { x: 194, floor: 253, across: 6, up: 3, w: 154, h: 66 },
   mouth: [[1047, 277], [1090, 267], [1147, 255], [1197, 241], [1263, 219], [1313, 205], [1380, 191], [1430, 184], [1490, 183]],
-  eye: [1188, 168],
+  // Not painted into this picture: they stand in until the one with the empty sockets is there.
+  eyes: { great: [{ x: 1190, y: 166, wide: 58, turn: 0.04 }, { x: 1278, y: 148, wide: 58 }, { x: 1366, y: 140, wide: 56, turn: 0.06 }], small: [[228, 50], [440, 38], [648, 36], [856, 36], [1056, 40]].map(([x = 0, y = 0]) => ({ x, y, wide: 27 })) },
   skin: [0.80, 0.64, 0.62],
 };
 /** THE ONE LINE TO CHANGE for another flank. */
