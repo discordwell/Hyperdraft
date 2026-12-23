@@ -150,7 +150,8 @@ export const own: OwnPlan = {
   fights: KEEPERS,
   // By then he holds ore of the last seams, so what a forge does with it is still offered (course/offers.ts).
   late: (run) => ({ ...run, mech: { ...run.mech, [COURSE]: { ore: { [metal(LAST)]: 1 } } satisfies CourseRun } }),
-  taken: "What an Event gives is not counted.",
+  // Core's `relicSuits` (mechanics/course/offers.ts `keepsakeSuits`): the starter has a wall, a Pick and edges, so it moves no chance here.
+  taken: "What an Event gives is not counted. One keepsake of a hard fight's or a boss's choice, and the Trader's first, is always one your deck can use while one is left. The deck you start with can use them all.",
   deal: {
     // He walks on from every Event, for the plan counts nothing of what one gives.
     takes: (_state, acts, pick) => {

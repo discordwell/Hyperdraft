@@ -196,6 +196,6 @@ describe("A4 r2: a wall is a wall to every card that counts walls (LN443)", () =
     expect(text("course.count")).toContain("Raise the Fold the other walls standing from the second,");
     // Under Mason's Plumb it pays from the first of them, and a Fold alone gives no more.
     expect([gives(0, KEEP.masonplumb.from), gives(1, KEEP.masonplumb.from)]).toEqual([1, 3]);
-    expect(KEEPSAKE_WORDS.masonplumb).toContain("Raise the Fold counts from the first other wall.");
+    expect(KEEPSAKE_WORDS.masonplumb).toContain("Raise the Fold counts from one other wall");
   });
 });

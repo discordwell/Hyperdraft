@@ -495,6 +495,37 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     }
   });
 
+  // Regression (a first-time player, 2026-12-23): a card already raised was not in Keld's list, and nothing said why, or
+  // whether it could go higher.
+  it("shows every card of the deck in Keld's list: those she can raise, then one of each she can't, dim and with why", () => {
+    const phone = boxFor({ w: 844, h: 390 }, "phone");
+    if (!phone.ok) throw new Error("no phone box");
+    const base = frame(FRAME.rest);
+    const junk = Object.values(game.content.cards).find((c) => c.type === "junk")!.id;
+    for (const [act, top] of [[1, 2], [2, 3], [3, 4]] as const) {
+      const held = Object.entries(base.inner.run.deck);
+      const deck = Object.fromEntries(held.map(([uid, c], i) => [uid, i === 0 ? { ...c, tier: top } : i === 1 ? { ...c, tier: 4 } : i === 2 ? { ...c, card: junk } : c]));
+      const store = storeOf({ ...base, inner: { ...base.inner, run: { ...base.inner.run, act, deck } } } as DelveState);
+      const nights = nightsAt(store.obs())!;
+      const shown = [...nights.cards.sit, ...nights.kept];
+      expect(shown.reduce((n, c) => n + c.alike, 0), `Act ${act}: each card once`).toBe(held.length);
+      const whys = (uid: string) => nights.kept.find((k) => String(k.card.uid) === uid || (k.card.card === deck[uid]!.card && k.card.tier === deck[uid]!.tier))?.why;
+      expect([whys(held[0]![0]), whys(held[1]![0]), whys(held[2]![0])], `Act ${act}`).toEqual([act === 3 ? "As high as it goes" : "No higher in this act", "As high as it goes", "No forge raises it"]);
+      store.send({ kind: "local", msg: openNight("sit") });
+      for (const box of [BOX, phone.box]) {
+        const page = renderToStaticMarkup(createElement(BoxContext.Provider, { value: box }, createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box }))));
+        for (const k of nights.kept) {
+          const uid = k.card.uid as unknown as number;
+          const at = page.indexOf(`data-night-kept="${uid}"`);
+          expect(at, `${box.form}: ${k.card.name}`).toBeGreaterThan(page.lastIndexOf("data-night-card="));
+          const next = page.indexOf("data-night-kept=", at + 1);
+          expect(textOf(page.slice(at, next < 0 ? undefined : next)), `${box.form}: ${k.card.name}`).toContain(k.why);
+          expect(page, `${box.form}: ${k.card.name} is no control`).not.toContain(`data-control="${TAKE_OUT.pick(uid)}"`);
+        }
+      }
+    }
+  });
+
   // Regression (the kit's lead, 2026-12-22): one press on a card of Keld's list spent the night, where the fire beside it
   // picks a card first and asks for a second act.
   it("picks a card of Keld's at the first press, and spends the night at a press on its raise alone, at a desk and on a phone", () => {
