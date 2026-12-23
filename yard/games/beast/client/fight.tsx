@@ -75,7 +75,7 @@ import { CagePay, CellPay, CountPay } from "./pay.tsx";
 import { Mores, RungTag, idleSign, sleeps } from "./one-hand.tsx";
 import { Twice } from "./twice.tsx";
 import type { Dress, Said } from "./dress.tsx";
-import { DRESS, INKS, MARK, countsWait, givenBack } from "./dress.tsx";
+import { DRESS, INKS, MARK, countsWait, givenBack, withoutRoute } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
 import { lastDoor, slamFor } from "./last-door.ts";
@@ -2386,7 +2386,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         />
       ) : <DeskBar
         o={barObs}
-        dress={barDress}
+        dress={barDress === null ? null : withoutRoute(barDress)}
         act={chapterAct(m)}
         w={l.bar.w}
         style={{ ...at(l.bar) }}
