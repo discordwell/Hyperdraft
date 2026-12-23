@@ -212,36 +212,10 @@ export function crowdSound(e: EventOf<Shape>): string | null {
   return e.ev === LINE_EV.called ? "crowd.roar.3" : e.ev === LINE_EV.cheered ? `crowd.cheer.${at(e.n)}` : e.ev === LINE_EV.roared ? `crowd.roar.${at(e.n)}` : null;
 }
 
-/** He changes sides: his chain runs out on the stones, and the gods' voices open from under it, a fifth and then the third over it. */
-const TURNED: AudioSound = {
-  bus: "effects",
-  variants: 1,
-  ms: 2100,
-  level: -4,
-  draw(ctx) {
-    const out = ctx.destination, end = 2.1, down = 0.62;
-    // Links, falling faster and faster, and the last of it in a heap.
-    for (let i = 0; i < 15; i++) bell(ctx, out, down * (1 - (1 - i / 15) ** 1.7), 950 + 520 * Math.abs(Math.sin(i * 2.7)), 0.2 + 0.008 * i, 0.14);
-    const heap = noise(ctx, 0.4);
-    heap.connect(filter(ctx, shaped(ctx, out, [[0, 0], [down, 0], [down + 0.004, 0.9], [down + 0.09, 0.2], [down + 0.34, 0], [end, 0]]), "bandpass", 1500, 0.7));
-    heap.start(down);
-    const drop = ctx.createOscillator();
-    drop.frequency.setValueAtTime(92, down);
-    drop.frequency.exponentialRampToValueAtTime(41, down + 0.3);
-    drop.connect(shaped(ctx, out, [[0, 0], [down, 0], [down + 0.005, 0.95], [down + 0.4, 0], [end, 0]]));
-    drop.start(down);
-    drop.stop(down + 0.42);
-    choir(ctx, shaped(ctx, out, [[0, 0], [0.3, 0.05], [down, 0.12], [down + 0.12, 0.4], [end - 0.5, 0.22], [end - 0.02, 0], [end, 0]]), [73.4, 110, 146.8], 0, end);
-    choir(ctx, shaped(ctx, out, [[0, 0], [down, 0], [down + 0.35, 0.2], [end - 0.4, 0.1], [end - 0.02, 0], [end, 0]]), [293.7, 370], down, end);
-  },
-};
-
-export const DEBT_SOUNDS: Readonly<Record<string, AudioSound>> = { "bailiff.turned": TURNED };
-
-/** The sound of a Bailiff come for her, and of one gone over to her; null for any other event. */
+/** The sound of a Bailiff come for her; null for any other event. */
 export function debtSound(e: EventOf<Shape>): string | null {
   if (e.e !== "mech" || e.by !== DEBT) return null;
-  return e.ev === DEBT_EV.bailiff ? "bailiff.knocks" : e.ev === DEBT_EV.turned ? "bailiff.turned" : null;
+  return e.ev === DEBT_EV.bailiff ? "bailiff.knocks" : null;
 }
 
 /** The sound of a run dropping in on one of her boards from the pages a run is started on, or null: a saved one taken up again, from the title, has dropped in before. */
@@ -255,4 +229,4 @@ export function offeredSound(from: string | null, to: string | null, o: SkateObs
 }
 
 /** All that are drawn here. */
-export const OWN_SOUNDS: Readonly<Record<string, AudioSound>> = { ...HAND_SOUNDS, ...CROWD_SOUNDS, ...DEBT_SOUNDS };
+export const OWN_SOUNDS: Readonly<Record<string, AudioSound>> = { ...HAND_SOUNDS, ...CROWD_SOUNDS };

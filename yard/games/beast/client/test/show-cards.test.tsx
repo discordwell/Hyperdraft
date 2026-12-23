@@ -111,7 +111,8 @@ describe("how loud a card is now", () => {
     { by: "Second Camera", relics: ["second_camera"], card: ["surprise", 1], loud: 2 },
     { by: "Second Camera, on a quiet card", relics: ["second_camera"], card: ["selfie", 0], loud: 1 },
     { by: "The Bullhorn", relics: ["bullhorn"], card: ["encore", 0], loud: 5 },
-    { by: "The Bullhorn, aimed after a big one", relics: ["bullhorn"], first: [["encore", 0]], card: ["surprise", 1], loud: 2 },
+    // Not Surprise!+: with the 6 Fright the trophy starts a fight with, that one goes past the first thing's nerve, and the second takes what is over.
+    { by: "The Bullhorn, aimed after a big one", relics: ["bullhorn"], first: [["encore", 0]], card: ["surprise", 0], loud: 2 },
     { by: "Indoor Voice", relics: ["indoor"], card: ["surprise", 1], loud: 0 },
     { by: "Up to Eleven", first: [["eleven", 0]], card: ["surprise", 1], loud: 4 },
     { by: "Superfan", first: [["superfan", 0]], card: ["hype_man", 0], loud: 9 },

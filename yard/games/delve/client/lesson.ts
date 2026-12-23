@@ -15,9 +15,10 @@ const foesIn = (o: DelveObs): number => (o.inner.screen.view === "encounter" ? o
 const dug = (c: Took): boolean => hintsAfter(c, []).includes("dig");
 const allFell = (c: Took): boolean => foesIn(c.after) === 0;
 
-/** Each step's sentence, by mouse and by finger where they differ, and whether a Work did what it asks. */
-const STEPS: Readonly<Record<LessonStep, { readonly says: string; readonly tap?: string; did(c: Took): boolean }>> = {
-  lay: { says: "Drag the Pick onto a block.", tap: "Tap the Pick, then a block.", did: allFell },
+/** Each step's sentence, by mouse and by finger where they differ, what it says once a card lies, and whether a Work did what it asks. */
+const STEPS: Readonly<Record<LessonStep, { readonly says: string; readonly tap?: string; readonly laid?: string; did(c: Took): boolean }>> = {
+  // "Now WORK." is worded as asked, 2026-12-23.
+  lay: { says: "Drag the Pick onto a block.", tap: "Tap the Pick, then a block.", laid: "Now WORK.", did: allFell },
   order: { says: "Cards work from the left. Fell him.", did: allFell },
   wall: { says: "Let a wall take his blow.", did: (c) => c.after.inner.run.hp === c.before.inner.run.hp },
   dig: { says: "Dig the last block.", did: dug },
@@ -51,7 +52,11 @@ function ringed(step: LessonStep, { obs, shown }: BoardSeen<Shape>): readonly st
 
 export const boards: readonly LessonBoard<Shape>[] = LESSON_STEPS.map((step) => ({
   start: lessonStart(step),
-  says: (input) => (input === "touch" ? (STEPS[step].tap ?? STEPS[step].says) : STEPS[step].says),
+  says: (input, { obs }) => {
+    const { says, tap, laid } = STEPS[step];
+    if (laid !== undefined && obs !== null && obs.row.length > 0) return laid;
+    return input === "touch" ? (tap ?? says) : says;
+  },
   at: (seen) => ringed(step, seen),
   came: (c) => (c.action.t === "work" ? STEPS[step].did(c) : null),
 }));

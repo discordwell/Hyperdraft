@@ -40,7 +40,6 @@ import { holdsNow } from "./holds.ts";
 import { trainValue } from "./value.ts";
 import { deckWorth } from "./deck-worth.ts";
 import { fittingWorth, trainCardWorth } from "./worth.ts";
-import { offersFitting } from "./offers.ts";
 import { TRAIN_COUNTS } from "./counts.ts";
 import { trainRules } from "./rulebook.ts";
 import { trainTell } from "./tells.ts";
@@ -265,7 +264,6 @@ const typed: Mechanic<TrainState, TrainRun> = {
     const s = es === null ? null : trainIn(es);
     return cardWords(game, card, tier, held, es === null || s === null ? null : cinderHit(ctxOf(es, s)));
   },
-  offersRelic: offersFitting,
   relicInDeck: fittingWorth,
   relicText: (game, relic) => relicWords(game, relic),
   scales: (game, card) => trainScales(game, card),

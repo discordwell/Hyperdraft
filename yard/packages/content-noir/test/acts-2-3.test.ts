@@ -190,7 +190,7 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     // Dunne is off the reverse shot (the told last wave stood on him there); his shout comes with his face beside it.
     expect(rally.beats[1]!.people!.map((p) => [p.who, p.figure ?? null])).toEqual([["chairman", "person.chairman_seated"], ["dot", "person.dot_clerk"]]);
     const debts = rally.beats[1]!.steps[0]!;
-    expect([debts.name, debts.line]).toEqual(["The men's debts", { who: { by: "person", person: "dunne" }, says: "Sit down in Number Nine, then. Gate Nine's mine to open." }]);
+    expect([debts.name, debts.line]).toEqual(["The men's debts", { who: { by: "person", person: "dunne" }, says: "Sit down in Number Nine, then. I'll let the lake in." }]);
     expect(debts.onFill.map((op) => op.op)).toEqual(["flee", "swapAction"]);
     expect(rally.optional?.reward).toEqual([{ op: "reward", grant: { grant: "gold", amount: 10 } }, { op: "setFlag", flag: "lapel_lamp" }]);
   });

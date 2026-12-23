@@ -2569,7 +2569,13 @@ export class Scene {
           g.f = v < -260 ? -1 : v > 120 ? 1 : c.goal.f;
           g.rot = clamp((c.v["y"] ?? 0) / 2600, -0.4, 0.4) * (g.f < 0 ? -1 : 1);
         }
-        if (hand.no > 0) g.rot += 0.16 * Math.sin(this.clock * 17) * hand.no;
+        // Where it may not go the current carries it back toward her, once.
+        if (hand.no > 0 && !this.calm) {
+          const back = 24 * Math.sin(Math.PI * hand.no) * hand.no;
+          const d = Math.hypot(m.maren.x - g.x, m.maren.y - g.y) || 1;
+          g.x += ((m.maren.x - g.x) / d) * back;
+          g.y += ((m.maren.y - g.y) / d) * back;
+        }
       } else if (doomed) {
         if (!this.calm) g.y += 4 * Math.sin(this.clock * 1.7 + c.seed);
         g.rot = g.rot * 0.4 + (this.calm ? 0.1 : 0.16 * Math.sin(this.clock * 1.1 + c.seed));

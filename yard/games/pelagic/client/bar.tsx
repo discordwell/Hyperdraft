@@ -20,6 +20,7 @@ import type { Dress } from "./dress.tsx";
 import { WentNote } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
+import { useCarriedBack } from "./carried.ts";
 import { useHoming } from "./homing.tsx";
 import { lostOf } from "../skin/arms.ts";
 import { Line } from "./line.tsx";
@@ -249,6 +250,7 @@ export function KeepsakesDrawer(props: ViewProps<Shape>) {
  */
 export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly dress?: Dress | null; readonly middle?: ReactNode; /** Where the water ends on a page that has something under it. */ readonly foot?: number; /** Where her plate stands, under her as the page has her; null, on a page that has it on her itself. Else by her cards. */ readonly her?: Point | null | undefined }) {
   useHoming();
+  useCarriedBack();
   const o = pageObs(props.m);
   if (o === null) return null;
   const dress = props.dress === undefined ? DRESS : props.dress;
