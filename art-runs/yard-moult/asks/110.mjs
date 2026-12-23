@@ -4,7 +4,7 @@ import { MANNERS } from "./manner.mjs";
 import { list } from "./style.mjs";
 const M = MANNERS.bestiary, SAMPLE = "../book/manner-bestiary.png";
 const ALPHA = "On a fully transparent background with clean real alpha; no ground, no shadow, no other object.";
-const AGAIN = "Make the FIRST reference picture again from the beginning in another manner: the same figure in the same pose, seen from the same side, with the same proportions and the same parts in the same places, filling the sheet the same way.";
+const AGAIN = "Make the FIRST reference picture again from the beginning in another manner: the same figure in the same pose, seen from the same side, with the same proportions and the same parts in the same places, with an empty margin of a sixteenth of the sheet left on all four sides, also where the reference picture touches its edge or is cut by it: there the missing tip is drawn whole.";
 const LAST = "The LAST reference picture is a page of the same book and shows the manner only: the weight of the contour, the flat colour, the folds; its own faces and its red are not to be copied.";
 const FACE = "Her face is the one on the SECOND reference picture, line for line: forty-three, tired, the nose broken and set badly, heavy eyelids, a deep crease from nose to mouth, a wide jaw, grey in the short cropped hair. She is not young, not handsome and not a man.";
 const FREE = "Each limb that strikes lies clear of the body with nothing behind it from the joint outward, its joint a plain narrow ring; no limb crosses the face or the chest; nothing is cut off by the edge.";
