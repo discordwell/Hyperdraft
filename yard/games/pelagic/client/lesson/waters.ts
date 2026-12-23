@@ -137,6 +137,7 @@ const orders = (w: Water): readonly { readonly follower: number; readonly kind: 
 const sent = (w: Water, kinds: string): boolean => orders(w).some((o) => kinds.includes(o.kind));
 const lives = (w: Water): boolean => w.obs.run.hp > 0;
 const beaten = (w: Water): boolean => w.obs.screen.view === "encounter" && w.obs.screen.enemies.length === 0;
+const squids = (w: Water): boolean => w.obs.screen.view === "encounter" && w.obs.screen.enemies.length > 1;
 const inked = (w: Water): boolean => fallOf(w).hand.length === 0;
 /** What END TURN would come to now. */
 const comesTo = (w: Water): "won" | "lost" | null => {
@@ -221,7 +222,8 @@ const steps = (): readonly Taught[] => {
       also: WITH_INK,
       // Closed only where her turn would neither win nor lose it: the squids are dazzled, and not everyone strikes yet.
       given: (w) => !inked(w) || comesTo(w) !== null,
-      asks: "Dazzled squids neither strike nor block.",
+      // Heat has left none of them.
+      asks: (w) => (squids(w) ? "Dazzled squids neither strike nor block." : ""),
       then: [(w) => {
         if (inked(w)) return comesTo(w) === "lost" ? "Three guards, four squids. Press UNDO." : "";
         return by(missed === "Ink" ? "A squid got to Maren. Drag the card to her as ink." : "Four squids, two fish. Drag the card to Maren as ink.");
