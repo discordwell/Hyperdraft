@@ -122,22 +122,26 @@ export const ROOMS3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a3-boss": ["deep_attendant", "deep_attendant"],
 };
 
-/** Who steps in once a plain fight's room is cleared, as in Act 2 (content/act2.ts `WAVES2`). */
-const WAVES3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
-  "a3-first-brooms": ["deep_attendant"],
-  "a3-first-play": ["mummer"],
-  "a3-ledges": ["deep_attendant"],
-  "a3-seen": ["framer"],
-  "a3-masks": ["seer"],
-  "a3-ditch": ["deep_trooper", "deep_trooper"],
-  "a3-review": ["critic"],
-  "a3-hook": ["deep_attendant"],
-  "a3-next": ["mummer"],
-  "a3-bids": ["critic"],
-  // The play's new ending.
-  "a3-rewrite": ["critic"],
-  "a3-lost": ["deep_trooper", "deep_trooper"],
-  "a3-famous": ["deep_attendant"],
+/**
+ * Who steps in once a plain fight's room is cleared, one room after another. A landing has only those who stand there, so
+ * how many rooms a fight has says how often she has to land in it, which more health on them doesn't
+ * (docs/yard/only-skating/level.md). The owner, 2026-12-23: "help figure out how to keep the fun but give it some challenge".
+ */
+const WAVES3: Readonly<Record<string, NonEmpty<NonEmpty<FoeKey>>>> = {
+  "a3-first-brooms": [["deep_attendant"], ["deep_attendant", "deep_attendant"]],
+  "a3-first-play": [["mummer"]],
+  "a3-ledges": [["deep_attendant"], ["mummer"]],
+  "a3-seen": [["framer"]],
+  "a3-masks": [["seer"], ["seer"]],
+  "a3-ditch": [["deep_trooper", "deep_trooper"], ["deep_attendant"]],
+  "a3-review": [["critic"]],
+  "a3-hook": [["deep_attendant"], ["mummer"]],
+  "a3-next": [["mummer"]],
+  "a3-bids": [["critic"], ["framer"]],
+  // The play's new ending, and whoever is to hang it.
+  "a3-rewrite": [["critic"], ["framer"]],
+  "a3-lost": [["deep_trooper", "deep_trooper"]],
+  "a3-famous": [["deep_attendant"], ["seer"]],
 };
 
 /**
@@ -156,7 +160,7 @@ const swingsIn = (foes: NonEmpty<FoeKey>, share: number): readonly Op[] =>
   });
 /** The rooms whose place has a price of its own for a room cleared or a landing made (line/spots3.ts): nobody swings as he steps into them. */
 const PLACE_PRICES: ReadonlySet<string> = new Set(["a3-first-brooms", "a3-first-play", "a3-ledges", "a3-seen", "a3-masks", "a3-review", "a3-rewrite", "a3-lost", "a3-famous"]);
-const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> => Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes, ...(PLACE_PRICES.has(k) ? {} : { onIn: { regular: swingsIn(foes, REGULAR.hit), hard: swingsIn(foes, 1) } }) }]]));
+const comeIn = (rooms: typeof WAVES3): Readonly<Record<string, readonly Later[]>> => Object.fromEntries(Object.entries(rooms).map(([k, waves]) => [k, waves.map((foes) => ({ foes, ...(PLACE_PRICES.has(k) ? {} : { onIn: { regular: swingsIn(foes, REGULAR.hit), hard: swingsIn(foes, 1) } }) }))]));
 
 /** A share of that, for those who step into a hard fight's rooms: more of them come, and the place asks for its own beside them. */
 const glancing = (foes: NonEmpty<FoeKey>, share: number): NonNullable<Later["onIn"]> => ({ regular: swingsIn(foes, REGULAR.hit * share), hard: swingsIn(foes, share) });
