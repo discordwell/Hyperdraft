@@ -60,9 +60,17 @@ export const SPINE_CSS = `${CHART_CSS}
 .pl-ways .v-twig { fill: #8d5f6d; opacity: .62; } .pl-ways[data-pointed="true"] .v-twig { opacity: .3; }
 .pl-calls { position: absolute; width: 0; height: 0; pointer-events: none; } .pl-calls::before { content: ""; position: absolute; left: -29px; top: -29px; width: 58px; height: 58px; border-radius: 50%; box-shadow: 0 0 0 3px #fbe6d2, 0 0 30px 9px rgb(251 214 196 / .62); animation: pl-breathes 2.1s cubic-bezier(.45, 0, .55, 1) infinite alternate; } @keyframes pl-breathes { from { transform: scale(.94); opacity: .4; } to { transform: scale(1.12); opacity: 1; } }
 .pl[data-still] .pl-calls::before { animation: none; } @media (prefers-reduced-motion: reduce) { .pl-calls::before { animation: none; } }
+/* She is made while the chart is read, for the fight; here her small picture stands for her. */
+#hf-under > .hf-her { opacity: 0 !important; }
 .pl-she { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
 .pl-hint { position: absolute; left: 0; right: 0; bottom: 30px; margin: 0; text-align: center; font-size: 17px; color: #c3a5ab; pointer-events: none; }
 .pl-head > span { text-shadow: none; color: #d9bcb8; }
 .hf[data-page="chart"] .hf-undo.hf-undo:disabled { visibility: hidden; }
 .pl-city { background: var(--game-tide); color: var(--game-chalk); }
+`;
+
+/** The bar over the fight in the same dark plum as over the chart, and the dark she comes out of (the trial, asked for so, 2026-12-23). */
+export const BAR_CSS = `
+.hf[data-page="fight"] .hf-bar { --game-chalk: ${INK.chalk}; --game-city: ${INK.city}; --game-lamp: ${INK.lamp}; background: linear-gradient(180deg, rgb(23 10 23 / .92), rgb(23 10 23 / .7) 74%, transparent); }
+.hf-dark { position: absolute; z-index: 4; inset: -2px; background: #0d0310; pointer-events: none; transition: opacity .6s cubic-bezier(.4, 0, .5, 1); } .hf-dark[data-up="true"] { opacity: 0; }
 `;

@@ -19,9 +19,9 @@ import { useCost, useReckoning } from "./cost.ts";
 import { Craft } from "./craft.tsx";
 import { CITY, Quarters } from "./city.tsx";
 import { groupName, nameOf } from "./engine.ts";
+import { painting } from "./fight.tsx";
 import { linesOf } from "./face.ts";
 import { calm, under } from "./her-layer.tsx";
-import { body } from "./ship.ts";
 import { useLights } from "./move/arrive.tsx";
 import { pace, quick, sails as wayMs } from "./move/pace.ts";
 import type { Rest } from "./mouse.ts";
@@ -62,17 +62,17 @@ function layout(box: DesignBox) {
   return { phone, bar, strip, city, cityX: w - city * 1.15 - (phone ? 8 : 26), foot, x: phone ? 40 : 146, y: bar + head, w: w - (phone ? 40 + 60 + city * 2 : 146 + 70 + city * 2 + 26), h: h - bar - strip - head - foot };
 }
 
-/** Where she lies at a stop: beside it, on whichever side she covers no stop and least of the ways. `y0`: how far up she can lie with her stern at `left`. */
-function berth(at: At, stops: readonly At[], ways: readonly At[], w: number, ground: { readonly x0: number; readonly x1: number; readonly y0: (left: number) => number; readonly y1: number }): At {
-  const [a, b] = [w * 0.54, w * body.high * 0.62];
-  const off = w * 0.17;
+/** Where she lies at a stop: beside it, on whichever side she covers no stop and least of the ways, least of all one she can take now (`dear`), and rather above or under the way than ahead on it (asked for so, 2026-12-23). `y0`: how far up she can lie with her stern at `left`. */
+function berth(at: At, stops: readonly At[], ways: readonly { readonly points: readonly At[]; readonly dear: boolean }[], w: number, ground: { readonly x0: number; readonly x1: number; readonly y0: (left: number) => number; readonly y1: number }): At {
+  const [a, b] = [w * 0.52, w * 0.18];
+  const off = w * 0.14;
   let best: At = { x: at.x, y: at.y - b - off };
   let least = Infinity;
-  for (const [i, [dx, dy]] of ([[0, -1], [0, 1], [-1, 0], [-0.75, -0.9], [-0.75, 0.9], [0.75, -0.9], [0.75, 0.9], [1, 0], [-1.3, -1], [-1.3, 1]] as const).entries()) {
-    const c = { x: at.x + dx * (a + off), y: at.y + dy * (b + off) };
+  for (const far of [1, 1.3, 1.65, 2, 2.5, 3, 3.4]) for (let k = 0; k < 48; k++) {
+    const turn = (k / 48) * 2 * Math.PI, c = { x: at.x + Math.cos(turn) * (a + off) * far, y: at.y + Math.sin(turn) * (b + off) * far };
     const over = (p: At, more: number): boolean => ((p.x - c.x) / (a + more)) ** 2 + ((p.y - c.y) / (b + more)) ** 2 < 1;
     const out = c.x - a < ground.x0 || c.x + a > ground.x1 || c.y - b < ground.y0(c.x - a) || c.y + b > ground.y1;
-    const cost = (out ? 900 : 0) + stops.filter((p) => p !== at && over(p, 26)).length * 200 + ways.filter((p) => over(p, 2)).length * 5 + i;
+    const cost = (out ? 900 : 0) + stops.filter((p) => p !== at && over(p, 30)).length * 300 + ways.reduce((sum, { points, dear }) => sum + points.filter((p) => over(p, 8)).length * (dear ? 16 : 5), 0) + (far - 1) * 14 + Math.max(0, c.x - at.x) * 0.25;
     if (cost < least) [best, least] = [c, cost];
   }
   return best;
@@ -189,7 +189,9 @@ export function ChartPage(props: Props) {
   const l = layout(box);
   const stops = obs?.chart.stops ?? [];
   // The same chart from the act's first day to its last: where she has been changes, and where things are does not.
-  const cityX = l.cityX, cityY = l.y + l.h * (obs?.act === 1 ? 0.78 : obs?.act === 2 ? 0.3 : 0.44);
+  // In the first act the city hangs over the planet and beside it, clear of both.
+  const high = obs?.act === 1 && !l.phone;
+  const cityX = high ? box.size.w - 338 : l.cityX, cityY = high ? l.bar + 98 : l.y + l.h * (obs?.act === 1 ? 0.6 : obs?.act === 2 ? 0.3 : 0.44);
   const seed = `${obs?.act ?? 0}/${stops.map((s) => `${s.x},${s.y}`).join()}`;
   const { place, spots, ways, moored, fine } = useMemo(() => {
     const place = placeOf(obs?.act ?? 1, l);
@@ -199,19 +201,22 @@ export function ChartPage(props: Props) {
     const edged = stops.map((s) => ({ id: s.id, at: spots.get(s.id) ?? { x: 0, y: 0 }, edge: badgeEdge(s.kind, l.phone) }));
     const moored = moor(stops.flatMap((s, i) => { const n = drawnOf(s).length, e = edged[i]; return n === 0 || e === undefined ? [] : [{ ...e, n, wide: shipsWide(s.kind, n, l.phone) }]; }), {
       stops: edged, ways, scale: l.phone ? 0.6 : 1, page: { x0: 8, x1: box.size.w - 8, y0: l.bar + 10, y1: box.size.h - (l.phone ? 6 : l.strip + 4) },
-      not: [{ x0: l.cityX - l.city * 1.3, x1: l.cityX + l.city * 1.3, y0: cityY - l.city, y1: cityY + l.city * 1.45 }, ...(l.phone ? [] : [{ x0: 40, x1: 700, y0: 0, y1: l.bar + 58 }])],
+      not: [{ x0: cityX - l.city * 1.3, x1: cityX + l.city * 1.3, y0: cityY - l.city, y1: cityY + l.city * 1.45 }, ...(l.phone ? [] : [{ x0: 40, x1: 700, y0: 0, y1: l.bar + 58 }])],
     });
     // No moon stands among the ships, and none behind Undo or in the bearing circle.
     const drawn = [...[16, 40, 64].map((x) => ({ x, y: box.size.h - (l.phone ? 24 : 110) })), ...(l.phone ? [] : [-0.06, 0, 0.06]).flatMap((x) => [-0.06, 0, 0.06].map((y) => ({ x: box.size.w * 0.07 + x * box.size.h, y: box.size.h * (0.78 + y) }))), ...ways.flatMap((x) => x.fall.points), ...spots.values(), ...[...moored.values()].flatMap(({ wide, at }) => at.flatMap((c) => [-0.4, 0, 0.4].map((x) => ({ x: c.x + x * wide, y: c.y }))))];
     return { place: kept(place, drawn, l.phone ? 14 : 24), spots, ways, moored, fine: twigs(ways, [...spots.values()], [...moored.values()].flatMap((m) => m.at), l.phone ? 0.6 : 1) };
   }, [seed, l.x, l.y, l.w, l.h]);
   const spot = (id: string): At => spots.get(id) ?? { x: 0, y: 0 };
-  const w = l.phone ? 116 : 236;
+  const w = l.phone ? 112 : 224;
   // She covers the ships of others as little as the stops.
   const taken = [...spots.values(), ...stops.filter((s) => !s.been).flatMap((s) => moored.get(s.id)?.at ?? [])];
   const feed = obs !== null && "at" in obs.page && obs.page.at === "chart" ? obs.page.feed : null;
-  const berthAt = (id: string): At => berth(spot(id), taken, ways.flatMap((x) => x.fall.points), w, { x0: 4, x1: box.size.w - l.city * 2.3 - 20, y0: (left) => l.bar + (l.phone ? (feed !== null && left < 150 ? 44 : 18) : left > 420 && local.behind === 0 ? 14 : 74), y1: box.size.h - (l.phone ? l.foot : l.strip) });
+  const ahead = new Set(stops.filter((s) => s.open).flatMap((s) => pairs(s.way)));
+  const berthAt = (id: string): At => berth(spot(id), taken, ways.map((x) => ({ points: x.fall.points, dear: ahead.has(pair(x.a, x.b)) })), w, { x0: 4, x1: box.size.w - l.city * 2.3 - 20, y0: (left) => l.bar + (l.phone ? (feed !== null && left < 150 ? 44 : 18) : left > 420 && local.behind === 0 ? 14 : 74), y1: box.size.h - (l.phone ? l.foot : l.strip) });
   const she = useRef<HTMLImageElement>(null);
+  // What the painted fight is made of comes while the chart is read, or the press leads into an empty page for a moment (2026-12-23).
+  useEffect(() => { const wait = setTimeout(() => { void painting(); void import("../look/corvettes.ts"); void import("../look/arms.ts"); }, 400); return () => clearTimeout(wait); }, []);
   // While the days go by she falls: from her berth onto the way, along it, and to her berth at the other end.
   useEffect(() => {
     if (sails === null) return;
@@ -301,10 +306,9 @@ export function ChartPage(props: Props) {
   const beside = [would, 0, 1, -1].reduce((best, side) => (hides(side) < hides(best) ? side : best));
   // It calls while nothing is pointed at.
   const calls = to === null && sails === null ? (stops.find((s) => s.open && !s.been && s.group === CALLS) ?? null) : null;
-  // She came along these; along those one press takes her.
+  // She came along these.
   const { trail } = obs.chart;
   const came = new Set(trail.slice(1).flatMap((b, i) => pairs(journeys(obs.chart, trail[i] as string, trail.slice(0, i + 1)).get(b)?.way ?? [])));
-  const ahead = new Set(stops.filter((s) => s.open).flatMap((s) => pairs(s.way)));
   const flowOf = (a: string, b: string): Flow => {
     const lit = on(a, b), name = pair(a, b);
     if (calls !== null && calls.way.length === 2 && calls.way.includes(a) && calls.way.includes(b)) return "lit";
@@ -315,7 +319,7 @@ export function ChartPage(props: Props) {
   // Beside the name of the act stands what was left behind, and nothing else is said there (asked for so, 2026-12-23).
   const told = local.behind > 0 && <p className="pl-says" style={l.phone ? { position: "absolute", left: feed === null ? 12 : 150, right: 12, top: l.bar + 2 } : undefined}>{SAID.behind(local.behind)}</p>;
   return (
-    <Page {...props} at="chart" without="her" preview={false} stand={{ ...here, w }}>
+    <Page {...props} at="chart" without="touch" preview={false} stand={{ ...here, w }}>
       <style>{SPINE_CSS}</style>
       <Ground box={box} act={obs.act} seed={seed} place={place} head={l.phone ? null : { x: 40, y: l.bar + 10 }} />
       <div className="pl" data-still={calm() || pace() === 0 || undefined} style={{ top: -l.bar, "--space": obs.act === 3 ? HAND.cone : HAND.space[obs.act - 1] } as CSSProperties}>

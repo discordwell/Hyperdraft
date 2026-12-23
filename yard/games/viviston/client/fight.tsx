@@ -1,6 +1,6 @@
 // The fight's place on the page: the board (`fight/board.tsx`), and round it the bar, UNDO and the end of the turn.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ActionKey, DesignBox } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -35,6 +35,28 @@ export type BoardProps = {
   /** The layer behind the page, for the board's canvas: it fills the window. */
   readonly under: () => HTMLElement;
 };
+/** She, her hands and the ships come out of the dark together, once all of them are there: over the empty page it lay black for a second (asked for so, 2026-12-23). Never longer than this, ms. */
+const LONGEST = 5000;
+const AHEAD = import.meta.glob<string>("../look/art/*.webp", { eager: true, query: "?url", import: "default" });
+const come = (url: string): Promise<unknown> => { const im = new Image(); im.src = url; return im.decode().catch(() => null); };
+/** The pictures of the painted fight, asked for once. The chart asks ahead. */
+let all: Promise<unknown> | null = null;
+export const painting = (): Promise<unknown> => (all ??= Promise.all(Object.values(AHEAD).map(come)));
+function Dark() {
+  const [up, lift] = useState(false);
+  useEffect(() => {
+    let frame = 0, there = false;
+    const t0 = performance.now();
+    void painting().then(() => { there = true; });
+    const look = (): void => {
+      if ((there && under().her.dataset["here"] === "true" && document.querySelector(".hff-look") !== null) || performance.now() - t0 > LONGEST) frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => lift(true)); });
+      else frame = requestAnimationFrame(look);
+    };
+    look();
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return <i className="hf-dark" data-up={up} aria-hidden="true" />;
+}
 /** `ms`: how long an act plays before the page goes on. */
 export const board: { ms(step: Fought): number } = { ms };
 
@@ -71,6 +93,7 @@ export function FightPage(props: Props) {
         lifted={lift}
         living={(now, { blood: _, ...goes }) => tell({ now, goes })}
       />
+      <Dark />
       {/* Her blood, and what it comes to: no card stands on it, not even that of Undo right under it. */}
       <i data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: 0, bottom: h * (phone ? 0.14 : 0.09), width: w * (phone ? 0.175 : 0.23), height: h * (phone ? 0.31 : 0.175), pointerEvents: "none" }} />
     </Page>
