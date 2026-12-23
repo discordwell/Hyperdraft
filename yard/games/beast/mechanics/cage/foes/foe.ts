@@ -71,6 +71,10 @@ export type FoePoints = { readonly [K in RunPoint]?: (x: FoeCtx, p: Omit<GivenAt
 export type Foe = {
   /** Its question as a player reads it, one sentence or two of 20 words at most in all: first on its hover, in the text game, on its wiki page. */
   readonly says: (hard: boolean) => string;
+  /** What its hover says in place of `says` in a room where it slips a door (`CaseData.slips`). */
+  readonly slipsSays?: string;
+  /** It asks this only in such a room, and nothing anywhere else. */
+  readonly onlySlips?: true;
   /** What it does today, by the move it shows, a sentence its hover adds to `says`; null for a move that says no more. */
   readonly today?: (move: string) => string | null;
   /** What its hover says in place of `says` once its rule is done for the fight (`me.spent`). */

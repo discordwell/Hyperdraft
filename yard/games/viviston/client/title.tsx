@@ -97,6 +97,7 @@ export function Title({ box, model, send }: Props) {
   );
 }
 
+/** With an explanation open a tap on one of them is that press, and not only the end of the explanation (`data-tip-through`; asked for so, 2026-12-23). */
 function Way({ words, control, first = false, row = 0, which, onClick }: { readonly words: { readonly title: string; readonly line: string }; readonly control: string; readonly first?: boolean; readonly row?: number; /** Which run it goes on with. */ readonly which?: string; readonly onClick: () => void }) {
-  return <button type="button" className={first ? "hf-go" : "hf-plain"} {...useTip(words)} data-control={control} onClick={onClick}>{which === undefined ? words.title : <span className="hf-which">{words.title}<small>{which}</small></span>}{row > 0 && <small>{row}</small>}{first && <Mark name="go" size={18} />}</button>;
+  return <button type="button" className={first ? "hf-go" : "hf-plain"} {...useTip(words)} data-control={control} data-tip-through="" onClick={onClick}>{which === undefined ? words.title : <span className="hf-which">{words.title}<small>{which}</small></span>}{row > 0 && <small>{row}</small>}{first && <Mark name="go" size={18} />}</button>;
 }

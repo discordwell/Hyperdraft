@@ -42,6 +42,20 @@ it (`src/app/NewRun.tsx`, `src/ui/Past.tsx`): `<HowHard />` picks Regular or Har
 that does, `<Tunings />` and `<RecordNotice />` draw themselves only where they are wanted, `<GivesUp />` and `<StreakLine />`
 are as above. A whole one: `HowHardCard` in `games/beast/client/cover.tsx`.
 
+## The settings
+
+The shell draws a drawer of them. A game that wants them on a thing of its own gives `views.settings`, which stands in the
+drawer's place and is opened and shut as it is, Escape too. What there is to set comes from `useSettings()` (`src/ui/settings.ts`):
+
+- `rows`, one for each thing: its `title`, a `note` where the title does not say it, its `options` with what each does in a
+  sentence, the `value` that is on, and `pick(v)`. A volume has `slides` as well: `at` from 0 to 1, `to(n)` as it is moved, and
+  `let(n)` as it is let go, which sounds a blow of the game's own. `<Slider>` (`src/ui/Settings.tsx`) is the shell's.
+- `ways`, one for each way out: the rules, the first lesson, the guide again, the credits, the title. Each has its `go()`.
+
+Their words are in sentence case. Mark each control `data-setting="<row>-<option>"`, a slider `data-setting="<row>"`, a way
+`data-control="<way>"`, so that the harness and a player's keys find them as they do in the drawer. A row that comes later, as
+the size of the words will, is then on a page of the game's own with nothing written.
+
 ## A run begins on the newest build
 
 A tab left open keeps the build it was opened on, so every run begun in it was played on that one. Now START, and an ending's
@@ -62,13 +76,19 @@ stands before NEW RUN. A run that goes on has CONTINUE, first. One that is won h
 NEW RUN, which asks nothing there and gives nothing up. The shell's title does this by itself; a title a game draws takes the
 label and the order from it. The title before the script (`node/early.ts`) is drawn once more for a won run, from the same page.
 
+Under CONTINUE stands where the run is: "Act 1, stop 3, 41 health". The shell has it from the place a game gives its past runs
+(`runSaid`) and his health; `goesOn` on the client says the whole line in the game's own words instead. A title a game draws puts
+`<GoesOn going={going} />` (`src/app/GoesOn.tsx`) into that button, or beside it where the button has no room, and dresses it by
+`[data-region="goes-on"]`. It is kept in the save, so the title before the script says it too.
+
 ## A card's face
 
 A face shares its height between its picture and its words (`fitText` in `src/ui/card/Card.tsx`). In order: the words stand at
 their largest with the picture whole; the words get smaller; the picture gets lower, while it is still 22 px high; and only when
 nothing else holds the words does the picture go. A game whose player reads the hand from a distance sets `textLeast`, the size
 its words are kept at: they go under it, down to 12 px, only to keep the picture. With `wordsFirst` as well the picture gives way
-to them altogether: it goes down to nothing before the words go under that size (`least` and `wordsFirst` on the shared hand).
+to them altogether: it goes down to nothing before the words go under that size, and again at 13 and 12 px before they stand at
+the smallest (`least` and `wordsFirst` on the shared hand).
 
 - A game that draws a strip across the foot of its cards (`band` in the skin's `card`) answers null for a card with nothing to
   stand there, and that card's words and picture have the room.
@@ -112,6 +132,8 @@ shell moves it there (`src/ui/hand/moves.ts`). It reads marks that are there alr
   card that lies in no pile fades into whom it acted on; one that comes back to the hand flies back.
 - Your own `card` beat out of the hand still counts. One to a pile says which pile. One to any other zone, a place in play, is
   your flight, and it sets out at the press. A game that draws such flights itself says `handMoves: { plays: 0 }`.
+- A card UNDO gives back to the hand goes home in 170 ms, from where it lay on the page, or out of the discard pile where it
+  lay nowhere any more, and it is heard as a card put back is (`touch`: "back"). `handMoves: { undone: 0 }` for none of it.
 - `GameClient.handMoves` gives other times, 0 for none of one, or `false`: each stands where the page puts it at once. Nothing
   moves with motion off or at Instant.
 
@@ -143,7 +165,8 @@ the whole of it the button. `words` puts the game's own drawing in place of the 
 
 A game's script takes five seconds and more on a poor line. The build draws the title and the new-run page in Node, for each
 size and for what a browser keeps, and puts them into the page (`node/early.ts`, `src/app/early.ts`). NEW RUN, BACK and the two
-difficulties answer at once; a press on any other button is kept until the script stands. A game does nothing for it. It loses
+difficulties answer at once; a press on any other button is kept until the script stands. The script is fetched with the page and
+starts once the title is on the screen. A game does nothing for it. It loses
 it where its title cannot be drawn in Node, and the build says so.
 
 ## Pictures

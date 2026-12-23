@@ -26,7 +26,7 @@ import { gaveWords } from "./gave.tsx";
 import { placeOfAct } from "./grid.tsx";
 import { Drawing } from "./course.tsx";
 import { BAR_H, TAP } from "./phone/rect.tsx";
-import { namedIn } from "./named.tsx";
+import { heldBy, namedIn } from "./named.tsx";
 import { useSaid } from "./phone/words.tsx";
 import type { DelveObs, Place, Shape } from "./shape.tsx";
 import { keepsakeArt } from "./shape.tsx";
@@ -166,13 +166,13 @@ function Much(props: { readonly of: Amount; readonly metal: number; readonly siz
 }
 
 /** The card a find is, drawn under its words; nothing for a find that is none. */
-const cardIn = (b: DigBlock): Pick<TipWords, "extra"> => (b.is === "lamp" && b.words !== null ? namedIn(b.words) : {});
+const cardIn = (b: DigBlock, held: readonly string[]): Pick<TipWords, "extra"> => (b.is === "lamp" && b.words !== null ? namedIn(b.words, held) : {});
 
 /** A block she reaches: the button that breaks it, what it gives on its foot, and an eye where one hears it. */
-function Block(props: { readonly v: DigView; readonly b: DigBlock; readonly at: number; readonly k: ActionKey | null; readonly r: Rect; readonly phone: boolean }) {
+function Block(props: { readonly v: DigView; readonly b: DigBlock; readonly at: number; readonly k: ActionKey | null; readonly r: Rect; readonly phone: boolean; readonly held: readonly string[] }) {
   const { v, b, r, phone } = props;
   const s = b.swing!;
-  const tip = useTip({ ...swingWords(v, b), ...cardIn(b) });
+  const tip = useTip({ ...swingWords(v, b), ...cardIn(b, props.held) });
   const size = phone ? 15 : 22;
   const holds = b.holds;
   return (
@@ -334,6 +334,7 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
   const slept = new Map(v.sleepers.map((s) => [s.at, s] as const));
   const mark = phone ? 58 : 92;
   const o = pageObs(props.model);
+  const held = o === null ? [] : heldBy(o);
   const store = useStore();
   const [stage] = useState(() => new DigStage());
   // The way up a shaft is seen before the page turns: the press starts it, and its act goes when she is out. A second press goes at once.
@@ -362,10 +363,10 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
         const marks = markWords(v, at);
         if (marks !== null) return <Shut key={at} words={marks} r={blockRect(l, v.w, at)} />;
         const far = b.open || b.swing !== null ? null : farWords(b);
-        return far === null ? null : <Shut key={at} words={{ ...far, ...cardIn(b) }} r={blockRect(l, v.w, at)} />;
+        return far === null ? null : <Shut key={at} words={{ ...far, ...cardIn(b, held) }} r={blockRect(l, v.w, at)} />;
       })}
       {!climbing && swings.map(({ b, at, k }) => (
-        <Block key={at} v={v} b={b} at={at} k={k} r={pressRect(l, v.w, at, phone)} phone={phone} />
+        <Block key={at} v={v} b={b} at={at} k={k} r={pressRect(l, v.w, at, phone)} phone={phone} held={held} />
       ))}
       <div className="col" style={{ ...ON_SLAB, position: "absolute", left: l.slab.x, width: l.slab.w, boxSizing: "border-box", alignItems: "flex-start", ...(phone ? { top: 6, bottom: 6, padding: 8, gap: 6 } : { bottom: Math.round(l.room.h - l.face.y - l.face.h), padding: 22, gap: 18 }) }}>
         <h2 className="display" style={{ margin: 0, fontSize: phone ? 18 : "var(--fs-xl)", lineHeight: 1.15 }}>

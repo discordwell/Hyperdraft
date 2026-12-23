@@ -4,6 +4,7 @@
 // lengths too.
 
 import type { FoeAct } from "./foe-acts.ts";
+import { UNFOLDS } from "../room-door.ts";
 import { ease, type FoePose, leap, swell } from "./foe-pose.ts";
 
 const { sin, max, min } = Math;
@@ -26,7 +27,27 @@ export function ruthAt(t: number | null) {
   return { far: 0.9 * (1 - min(1, max(0, t / RUTH.there))) + 0.1 * (1 - sits), up: 1 - sits, stride: (min(t, RUTH.there) / RUTH.step) * Math.PI, hop: leap(t, RUTH.there, RUTH.sits, 1), holds: 1 - ease(t, RUTH.there + 40, RUTH.put), open: ease(t, RUTH.opens, RUTH.open) };
 }
 
+/** SCP-3125 that far out, 0 to 1: how much of its core is there, of each of its five fingers, and of the shadow behind it. */
+export const unfoldsAt = (out: number) => ({ core: ease(out, 0, 0.3), finger: (i: number) => ease(out, 0.16 + 0.12 * i, 0.52 + 0.12 * i), echo: ease(out, 0.7, 1) });
+
+/**
+ * The Grey Man's coming in (../lamps.tsx), in ms at Normal: when the lamps go out, when they stutter, how long each time, when
+ * they stay on, and when the fight goes on. Two stutters lie half a second apart, so there are never more than three flashes in a second.
+ */
+export const ALL_ALONG = { out: 300, first: 950, second: 1450, third: 2000, blink: 150, ends: 2500 } as const;
+
 export const ROOM_ACTS = {
+  // He stands at the far door, then halfway, then in his place; he is moved in the dark, and stands quite still in the light.
+  allAlong: {
+    ms: ALL_ALONG.ends, aim: "on",
+    at: (t, to): FoePose => {
+      const { first, second, blink } = ALL_ALONG;
+      const near = t < first + blink ? { tall: 0.36, up: 0.3, across: 0.34 } : t < second + blink ? { tall: 0.62, up: 0.16, across: 0.16 } : { tall: 1, up: 0, across: 0 };
+      return { tall: near.tall, wide: near.tall, up: near.up, across: near.across * (to?.across ?? -1.6) };
+    },
+  },
+  // SCP-3125 unfolds out of its core where it stays, one finger after another (scp_3125.ts `unfoldsAt`).
+  unfolds: { ms: UNFOLDS, aim: "none", at: (t): FoePose => ({ comes: t }) },
   // Ruth runs in from the room's edge with the laptop in her arms, hops on the stool, puts it down and opens it. Her desk stands still.
   runsIn: { ms: 1340, aim: "none", at: (t): FoePose => ({ comes: t }) },
   // A crack runs down the wall from the top, shivers, and is torn wide.

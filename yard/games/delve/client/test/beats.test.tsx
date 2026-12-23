@@ -17,7 +17,7 @@ import { kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { cues } from "../beats.tsx";
-import { FELLED, ROLLS_INTO, WREN_FALLS, CRACKS_OPEN, gapesAfter, COMES, KING_COMES, KING_NOTCH } from "../foe-looks.ts";
+import { FELLED, ROLLS_INTO, WREN_FALLS, CRACKS_OPEN, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "../foe-looks.ts";
 import { bodyOf } from "../blow-sounds.ts";
 import { planOf } from "../plan.ts";
 import type { DelveEvent, DelveObs, DelveView, Laid, RowEvent, Shape } from "../shape.tsx";
@@ -265,8 +265,8 @@ describe("delve's cue table", () => {
     const guarded: DelveEvent = { e: "hit", target: { unit: "player" }, amount: 8, attack: true, absorbed: 3 };
     const both: DelveEvent = { e: "hit", target: { unit: "player" }, amount: 8, attack: true, absorbed: 3, taken: 5 };
     expect(beatsAt([endTurn(walled)], walled, view, null)).toEqual([{ beat: "hit", who: HERO, amount: 8, blocked: true, by: null }]);
-    expect(beatsAt([endTurn(guarded)], guarded, view, null)).toEqual([{ beat: "hit", who: HERO, amount: 5, blocked: false, by: null }]);
-    expect(beatsAt([endTurn(both)], both, view, null)).toEqual([{ beat: "hit", who: HERO, amount: 8, blocked: true, by: null }]);
+    expect(beatsAt([endTurn(guarded)], guarded, view, null)).toEqual([{ beat: "hit", who: HERO, amount: 5, blocked: false, by: null, held: 3 }]);
+    expect(beatsAt([endTurn(both)], both, view, null)).toEqual([{ beat: "hit", who: HERO, amount: 8, blocked: true, by: null, held: 3 }]);
   });
 
   // A foe the step fells is gone from the newest observation, so the template's lookup gave a boss a man's fall, and the
@@ -332,6 +332,32 @@ describe("delve's cue table", () => {
     // (T7 r9, ask T4-beside).
     const beside: DelveEvent = { e: "mech", by: COURSE, ev: "fired", n: 1, about: { card: 9 as never, block: -1 } };
     expect(beatsAt([endTurn(beside, hitOn(1))], beside, view, null).find((b) => b.beat === "attack")).toMatchObject({ who: HERO, at: [foeFigure(1)], swing: "throw" });
+  });
+
+  // 2026-12-23, as asked: "Each a step higher and 1 dB louder; the last deep, with dust off all blocks". Every block was struck at one pitch.
+  it("strikes each block of a row higher and a decibel louder than the one before, and the last one deep, with dust", () => {
+    const view: DelveView = { inner: { hp: 70, gold: 0, deck: [], encounter: null }, row: [], fired: 0 };
+    const on = (block: number, ev = "fired"): DelveEvent => ({ e: "mech", by: COURSE, ev, n: 0, about: { card: 9 as never, block } });
+    const all = (...work: DelveEvent[]) => work.map((e) => allAt([endTurn(...work)], e, view, null));
+    const struck = (beats: readonly Beat[]) => beats.flatMap((b) => (b.beat === "sound" && b.sound === "fire.wood" ? [{ rate: b.rate ?? 1, gain: b.gain ?? 0 }] : []));
+    const dusty = (beats: readonly Beat[]) => beats.some((b) => b.beat === "own" && b.move === ROW_LANDS), deep = (beats: readonly Beat[]) => beats.some((b) => b.beat === "sound" && b.sound === "blow.deep");
+
+    // Four walls and two Picks.
+    const six = all(...[0, 1, 2, 3, 4, 5].map((n) => on(n))), rates = six.map((b) => struck(b)[0]!.rate);
+    // The last is struck an octave down, so it lasts twice as long: it is asked for softer and heard as the fullest (loudness.test.tsx).
+    expect(six.map((b) => struck(b)[0]!.gain)).toEqual([0, 1, 2, 3, 4, 1.5]);
+    for (let n = 1; n < 5; n++) expect(rates[n]).toBeGreaterThan(rates[n - 1]!);
+    expect(rates[5]).toBeLessThan(1);
+    expect([six.map(deep), six.map(dusty)]).toEqual([[false, false, false, false, false, true], [false, false, false, false, false, true]]);
+
+    // One block is struck as ever, twice over too, and a thing beside the course is no part of the row.
+    for (const work of [[on(3)], [on(3), on(3)], [on(-1), on(3)]]) for (const b of all(...work)) expect([struck(b), deep(b), dusty(b)]).toEqual([[{ rate: 1, gain: 0 }], false, false]);
+    // A block that fires again stays on its step, and what a card does after the Work is the last of it.
+    expect(all(on(0), on(1), on(1), on(2), on(0, "acted")).map((b) => struck(b)[0]!.gain)).toEqual([0, 1, 1, 2, 0]);
+    expect(all(on(0), on(1), on(0, "acted")).map(deep)).toEqual([false, false, true]);
+    // Past the eighth it climbs no more.
+    const ten = all(...Array.from({ length: 11 }, (_, n) => on(n))).map((b) => struck(b)[0]!);
+    expect([ten[8], ten[9]]).toEqual([ten[7], ten[7]]);
   });
 
   // T7 r5 fixer, 2026-12-09 (looker-first-timer F4): Pail of Daylight struck each of three wolves, and Wren walked to
@@ -409,6 +435,16 @@ describe("delve's cue table", () => {
     expect(seen(dead.at(fell).beats)).toEqual([{ beat: "defeat", who, how: "fall", weight: "medium" }]);
     // With motion off the number stands to be read, and nothing runs.
     expect(seen(cuesIn(act(first, strikes), "off").opens.beats)).toEqual([{ beat: "turn", who }, { beat: "hit", who, amount: 9, blocked: false, by: null }]);
+  });
+
+  // Regression, 2026-12-23: each man who fled as The King fell dropped what he carried, and at each The King was heard to call.
+  it("has nobody act for what a man drops as he flees from The King's fall", () => {
+    const view = { inner: { hp: 70, gold: 0, deck: [], encounter: { enemies: [] } }, row: [], fired: 0 } as unknown as DelveView;
+    const gone = (enemy: number, how: string) => ({ e: "defeated", enemy, how }) as unknown as DelveEvent;
+    const drops = { e: "mech", by: COURSE, ev: "sign", n: 1, told: "The block Hall Miner carried is yours again next turn.", about: { foe: 1, own: { kind: "gives", foe: 1, on: { foe: 1 } } } } as unknown as DelveEvent;
+    const log: Log<DelveEvent> = [{ block: "enemyTurn", label: "", children: [{ block: "enemyAct", label: "The King", children: [gone(3, "killed"), gone(1, "fled"), drops] }] }];
+    const laid = layoutReplay<Shape>(view, { shown: log, panels: [] }, { engine: { fold: (v) => v }, cues, obs: null, timing: { level: "lively", reach: () => 0 } }, "normal").cues;
+    expect(laid.find((c) => eventOf(c) === drops)!.beats.filter((b) => b.beat === "attack" || b.beat === "own")).toEqual([]);
   });
 
   // 2026-12-23, as asked: "It opens, he stands in it, his name, then his words. That is his entrance, and no slide."

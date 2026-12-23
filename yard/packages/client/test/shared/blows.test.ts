@@ -1,0 +1,41 @@
+// A blow is read ahead of its replay's layout: whom it fells, and where it stands in the row of its deed.
+
+import { describe, expect, it } from "vitest";
+import type { EventBlock, GameEvent, LogEntry } from "@yard/core";
+import type { Blow } from "../../src/shared/timeline/blows.ts";
+import { blowsIn } from "../../src/shared/timeline/blows.ts";
+import { eventTiming } from "../../src/shared/timeline/durations.ts";
+
+const foe = (uid: number) => ({ unit: "enemy", uid }) as const;
+const hit = (target: object, amount = 6) => ({ e: "hit", target, amount, attack: true, absorbed: 0 }) as unknown as GameEvent;
+const hp = (unit: object, after: number) => ({ e: "hp", unit, delta: -6, after, cause: "damage" }) as unknown as GameEvent;
+const down = (enemy: number) => ({ e: "defeated", enemy, how: "killed" }) as unknown as GameEvent;
+const over = (result: "victory" | "loss") => ({ e: "encounterEnded", result, way: null, turn: 1 }) as unknown as GameEvent;
+const deed = (block: string, ...children: readonly LogEntry[]) => ({ block, label: "", children }) as unknown as EventBlock;
+
+describe("what a blow comes to", () => {
+  it("fells whoever its hp leaves nothing: a foe, the last of the fight, or Augie", () => {
+    const [a, b, c] = [hit(foe(1)), hit(foe(2)), hit({ unit: "player" })];
+    const falls = down(1);
+    const goesOn = blowsIn([deed("play", a, hp(foe(1), 0), falls), deed("enemyAct", c, hp({ unit: "player" }, 3))]);
+    expect(goesOn.get(a)!.fells).toBe("foe");
+    expect(goesOn.get(falls)).toBe(goesOn.get(a));
+    expect(goesOn.get(c)!.fells).toBeNull();
+    const won = blowsIn([deed("play", a, hp(foe(1), 0), down(1), b, hp(foe(2), 0), down(2)), deed("encounterEnd", over("victory"))]);
+    expect([won.get(a)!.fells, won.get(b)!.fells]).toEqual(["foe", "last"]);
+    const lost = blowsIn([deed("enemyAct", c, hp({ unit: "player" }, 0)), deed("encounterEnd", over("loss"))]);
+    expect(lost.get(c)!.fells).toBe("augie");
+  });
+
+  it("counts the blows of one deed, not of the next man's", () => {
+    const [a, b, c] = [hit({ unit: "player" }), hit({ unit: "player" }), hit({ unit: "player" })];
+    const at = blowsIn([deed("enemyTurn", deed("enemyAct", a, b), deed("enemyAct", c))]);
+    expect([a, b, c].map((e) => [at.get(e)!.nth, at.get(e)!.of])).toEqual([[0, 2], [1, 2], [0, 1]]);
+  });
+
+  it("lets a man fall under the next blow of the same deed, and holds for his fall after the last", () => {
+    const ctx = (blow: Blow) => ({ prev: null, afterHit: false, within: ["play"] as const, blow });
+    expect(eventTiming(down(1), ctx({ fells: "foe", nth: 0, of: 3 })).gap).toBe(60);
+    expect(eventTiming(down(1), ctx({ fells: "foe", nth: 2, of: 3 })).gap).toBe(340);
+  });
+});

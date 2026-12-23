@@ -49,6 +49,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<
     },
     gun(id) { const q = seen.get(id); return q === undefined || q.wreck ? all.gun(id) : put(q, ship(q).bow); },
     there: (kind) => isPainted(kind) || (all.there?.(kind) ?? true),
+    ...(all.long === undefined ? {} : { long: (kind: string) => shipOf(kind, 0)?.long.far ?? (all.long as (kind: string) => number)(kind) }),
     size(W, H, dpr) { d = Math.min(2, Math.max(1, dpr)); over.width = Math.round(W * d); over.height = Math.round(H * d); all.size(W, H, dpr); },
   };
 }

@@ -7,6 +7,7 @@ import { meaning } from "./explain.ts";
 import { lastBy, uses } from "./by.ts";
 import { CSS } from "./css.ts";
 import { steps } from "./play.ts";
+import { Finger } from "./finger.ts";
 import { Shelf } from "./put.ts";
 import type { Box } from "./where.ts";
 import { NEAR, beside, onPicture, past } from "./where.ts";
@@ -146,7 +147,8 @@ export function listen(): void {
   up = true;
   document.head.append(Object.assign(document.createElement("style"), { id: "hs-css", textContent: CSS }));
   const on = <K extends keyof WindowEventMap>(type: K, f: (e: WindowEventMap[K]) => void): void => addEventListener(type, f, { capture: true, passive: true });
-  let down = { x: 0, y: 0 }, held = false, still = false;
+  let down = { x: 0, y: 0 }, still = false;
+  const finger = new Finger(HOLD);
   const pointed = (e: Event): void => {
     for (const [it, el, open, rest] of [[word, over(e, "[data-word]"), openWord, REST], [card, over(e, "[data-card]"), (at: HTMLElement) => { if (word.at === null) openCard(at, false); }, DWELL]] as const) {
       if (el === null) it.later(it.at === null ? 0 : AWAY, () => it.shut()); else if (el === it.at) it.stay(); else it.later(rest, () => open(el));
@@ -158,24 +160,22 @@ export function listen(): void {
     if (e.pointerType === "mouse") {
       uses("mouse");
       if (still && e.buttons === 0 && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) { still = false; pointed(e); }
-    } else if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) card.stay();
+    } else if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) finger.leaves();
   });
   on("pointerdown", (e) => {
     shut();
-    held = false;
     uses(e.pointerType === "mouse" ? "mouse" : "finger");
     down = { x: e.clientX, y: e.clientY };
     still = e.pointerType === "mouse";
-    if (still || !(e.target instanceof Element)) return;
-    const on = e.target.closest(ACTS);
+    const on = still || !(e.target instanceof Element) ? null : e.target.closest(ACTS);
     // A tap on a card is the card's: its words open when the finger stays.
-    if (on !== null && (wordsOn(on).length > 0 || stepsIn(on) !== null)) card.later(HOLD, () => { held = true; openCard(on, true); });
+    finger.lands(e.timeStamp, performance.now(), on !== null && (wordsOn(on).length > 0 || stepsIn(on) !== null) ? { open: () => openCard(on, true), shut: () => card.shut() } : null);
   });
-  on("pointerup", (e) => { if (e.pointerType !== "mouse" && !held) card.stay(); });
-  on("pointercancel", () => card.stay());
+  on("pointerup", (e) => { if (e.pointerType !== "mouse") finger.lifts(e.timeStamp); });
+  on("pointercancel", () => finger.leaves());
   addEventListener("click", (e) => {
     // The finger that opened the words did not mean to press.
-    if (held) { held = false; e.stopPropagation(); e.preventDefault(); return; }
+    if (finger.read()) { e.stopPropagation(); e.preventDefault(); return; }
     const el = over(e, "[data-word]");
     if (el !== null && lastBy() === "finger" && el.closest(ACTS) === null) openWord(el);
   }, { capture: true });

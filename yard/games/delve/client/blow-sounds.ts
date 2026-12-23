@@ -14,7 +14,7 @@ import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { heavyBlow } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { soundOf } from "../audio/cues.ts";
-import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, LETS_GO, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, RUNS_BACK, STONE_FROM, TOPPLES, TOR_GATHERS, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
+import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FIGHT_WON, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, LETS_GO, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, RUNS_BACK, STONE_FROM, TOPPLES, TOR_GATHERS, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
 import { signIn } from "../mechanics/course/forecast.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -24,7 +24,7 @@ import { moveOf } from "./skin/acts.ts";
 import { FALLS, STAFF } from "./skin/foes.ts";
 import { FALL as TOR_FALL, HURLED } from "./skin/tor.ts";
 import { ARM_OUT } from "./skin/hole.ts";
-import { LIES } from "./skin/struck.ts";
+import { LIES, THROUGH } from "./skin/struck.ts";
 
 type Ask = Extract<Beat, { readonly beat: "sound" }>;
 const ask = (sound: DelveSound, how: Omit<Ask, "beat" | "sound"> = {}): Ask => ({ beat: "sound", sound, ...how });
@@ -68,7 +68,7 @@ export function landsWith(card: string | null): Lands {
 const CONTACT: Readonly<Record<Lands, DelveSound>> = { edge: "hit.foe", light: "hit.light", flung: "hit.flung" };
 
 /** Whether the cue table places an event's sound, where every other event's is the sound table's (audio.ts `eventSound`). */
-export const placed = (e: DelveEvent): boolean => e.e === "hit" || e.e === "defeated" || e.e === "arrived" || e.e === "status" || (e.e === "mech" && e.by === COURSE);
+export const placed = (e: DelveEvent): boolean => e.e === "hit" || e.e === "defeated" || e.e === "arrived" || e.e === "status" || e.e === "encounterEnded" || (e.e === "mech" && e.by === COURSE);
 
 /** What the sounds of a cue are read from, beside its beats. */
 export type Heard = {
@@ -82,6 +82,8 @@ export type Heard = {
   readonly cracks?: boolean;
   /** How long the work of the cue before runs, for an event that takes no time of its own. */
   readonly after: number;
+  /** Where its event is a block that fires: how many other blocks fired before it in this Work, and whether it is the last fire of two blocks or more. */
+  readonly run: { readonly step: number; readonly last: boolean } | null;
   /** The wall's part of a blow was heard as the blow landed. */
   readonly walled: boolean;
   /** With motion off nobody winds up. */
@@ -93,7 +95,10 @@ function contact(b: Extract<Beat, { readonly beat: "hit" }>, h: Heard): readonly
   const hero = b.who.startsWith("hero"), gain = loud(b.amount), rate = pitch(b.amount), deep = heavyBlow(b.amount, b.by) ? [ask("blow.deep", { gain: Math.min(0, -9 + b.amount / 5) })] : [];
   // Her walls' stone takes its part as it lands.
   const wall = h.event?.e === "hit" && (h.event.taken ?? 0) > 0 ? [ask("course.walled", { gain: loud(h.event.taken ?? 0) })] : [];
-  if (b.blocked || b.amount <= 0) return [...(wall.length > 0 ? wall : [ask("hit.guarded", { gain: Math.min(0, gain + 2) })]), ...deep];
+  const held = b.held ?? 0, guarded = ask("hit.guarded", { gain: Math.min(0, loud(held > 0 ? held : b.amount) + 2) });
+  if (b.blocked || b.amount <= 0) return [...(wall.length > 0 && held <= 0 ? [] : [guarded]), ...wall, ...deep];
+  // Guard's part is heard first, with her walls', and then what goes through (struck.ts `THROUGH`).
+  if (held > 0) return [guarded, ...contact({ ...b, held: 0 }, h).map((a) => (h.off || a.sound === "course.walled" ? a : { ...a, after: (a.after ?? 0) + THROUGH }))];
   const made = hero ? null : madeOf(h.foe(b.who));
   // Nobody struck it: the stone in it gives, low, and as loud as what it takes.
   if (h.cracks === true) return [ask("course.broke", { gain, rate: 0.7 * rate }), ...(made === null ? [] : [ask(`body.${made}`, { gain: gain - 3, rate })]), ...deep];
@@ -205,6 +210,22 @@ function fallsAs(b: Extract<Beat, { readonly beat: "defeat" | "own" }>, h: Heard
   return [ask("foe.fall", { after }), ...(madeOf(h.foe(b.who)) === "stone" ? [ask("course.broke", { after, gain: -4 })] : []), ask("blow.deep", { after, gain: -8 })];
 }
 
+/**
+ * The blocks of a row, one after another, in half tones over the first (2026-12-23, as asked: "Each a step higher and 1 dB
+ * louder; the last deep"): five notes to the octave, so that any two agree. Past the eighth they climb no more.
+ */
+const STEPS = [0, 2, 4, 7, 9, 12, 14, 16] as const;
+/**
+ * A block fires. The last of a row is struck an octave under the first, with the floor under it, and is the fullest of its
+ * row, the more so the longer the row; the last of all eight is as loud as a heavy blow and no louder (2026-12-23). A row
+ * of one is struck as ever.
+ */
+function fires(sound: DelveSound, { step, last }: NonNullable<Heard["run"]>): readonly Ask[] {
+  const n = Math.min(step, STEPS.length - 1);
+  if (last) return [ask(sound, { rate: 0.5, gain: n / 2 - 1 }), ask("blow.deep", { gain: Math.min(-2, n - 6) })];
+  return [ask(sound, n === 0 ? {} : { rate: Math.round(2 ** (STEPS[n]! / 12) * 1000) / 1000, gain: n })];
+}
+
 /** The sounds of a cue's beats and of its event, beside the ones the beats ask for themselves. */
 export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
   const out: Ask[] = [];
@@ -220,6 +241,7 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
       out.push(ask(sound, { after: Math.max(0, plan.lead - PEAK[sound]) }));
     }
     if (b.beat === "attack" && !b.who.startsWith("hero")) out.push(...windUp(b, h, own === undefined || own.ms === 0 ? null : own.ms));
+    if (b.beat === "own" && b.move === FIGHT_WON) out.push(ask("fight.won", { after: b.n ?? 0 }));
     if (b.beat === "own") out.push(...(MOVES[b.move]?.(b.ms) ?? []));
   }
   const sign = h.event?.e === "mech" ? signIn(h.event) : null;
@@ -230,6 +252,6 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
   // A blow whose way was all there is to see of it (up through the block, on to the wall that holds it) lands as that way ends.
   if (e?.e === "hit" && e.amount > 0 && !beats.some((b) => b.beat === "hit")) out.push(ask((e.taken ?? 0) > 0 ? "course.walled" : "hit.guarded", { after: h.after }));
   const said = e === null || e.e === "hit" || e.e === "row" || (e.e === "defeated" && beats.some((b) => b.beat === "defeat")) || (h.walled && e.e === "mech" && e.ev === "walled") ? null : soundOf(e as Parameters<typeof soundOf>[0]);
-  if (said !== null && !out.some((a) => a.sound === said)) out.push(ask(said, h.after + stamped > 0 ? { after: h.after + stamped } : {}));
+  if (said !== null && !out.some((a) => a.sound === said)) out.push(...(h.run === null ? [ask(said)] : fires(said, h.run)).map((a) => (h.after + stamped > 0 ? { ...a, after: h.after + stamped } : a)));
   return out;
 }

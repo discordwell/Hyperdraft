@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
-import { ACTS, CHASE, DOOR, FALLS, actNamed, goesTo, keyOf } from "../skin/acts.ts";
+import { ACTS, CHASE, DOOR, FALLS, THUMB, actNamed, goesTo, keyOf } from "../skin/acts.ts";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import type { Room } from "../skin/places.ts";
 import { ROOM } from "../skin/places.ts";
@@ -62,7 +62,7 @@ describe("the Beast's acts", () => {
   it("names no card the pack does not have, and builds nothing no card holds", () => {
     const ids = new Set(Object.keys(game.content.cards).map(keyOf));
     expect(Object.keys(ACTS).filter((key) => !ids.has(key))).toEqual([]);
-    const held = new Set(NAMES.map((name) => actNamed(name)?.hand));
+    const held = new Set([...NAMES, THUMB].map((name) => actNamed(name)?.hand));
     expect(PROP_NAMES.filter((name) => !held.has(name))).toEqual([]);
   });
 

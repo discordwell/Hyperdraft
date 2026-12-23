@@ -1,8 +1,8 @@
-// How what she holds after a fight is written and drawn (`hold.tsx`).
+// How what she holds after a fight is written and drawn in the new look (`hold.tsx`).
 
 const T = (ink: string, share: number): string => `color-mix(in srgb, var(--game-${ink}) ${share}%, transparent)`;
 
-export const HOLD_CSS = `
+export const HELD_CSS = `
 .hf-hold-layer { position: absolute; inset: 0; }
 .hf-hold-seen { position: absolute; left: 0; top: 0; filter: drop-shadow(0 6px 7px ${T("abyss", 60)}); transition: opacity .2s; } .hf-hold-seen > * { display: block; width: 100% !important; height: 100% !important; object-fit: contain; }
 .hf-hold-seen[data-find$=":wreck"] > * { scale: 1.24; } .hf-hold-hand > img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; } :is(.hf-hold-hand, .hf-hold-layer)[data-off] { filter: brightness(.6) saturate(.7); } :is(.hf-hold-hand, .hf-hold-layer) { transition: filter .2s; }

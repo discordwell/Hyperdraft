@@ -8,8 +8,10 @@ import { SCHEMA } from "../state.ts";
 import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { contentHash, rollBelow } from "../rng.ts";
+import { cloneState } from "../engine/clone.ts";
 import { cardDef, createCard } from "../engine/lookup.ts";
 import { createLog } from "../engine/log.ts";
+import type { EventBlock } from "../events.ts";
 import { initRunMech } from "../mechanic.ts";
 import { startDay } from "./days.ts";
 import type { MetCases } from "./deal.ts";
@@ -98,8 +100,10 @@ function lifetimeOf(def: CardDef): CardLifetime {
  * once all are seen, the one started longest ago, so none is played twice running, a run given up included; else a roll on the
  * seed, which a forced `index` can state. A single variant needs no roll.
  */
-export function coldOpenFor(game: Game, setup: Pick<RunSetup, "seed" | "coldOpen" | "profile" | "forced">): CaseId {
-  const opens = game.content.acts[0].coldOpens;
+export function coldOpenFor(game: Game, setup: Pick<RunSetup, "seed" | "difficulty" | "coldOpen" | "profile" | "forced">): CaseId {
+  const act = game.content.acts[0];
+  // On Hard, only those the act says are a first fight there (content `coldOpensHard`).
+  const opens = (setup.difficulty === "hard" ? act.coldOpensHard : undefined) ?? act.coldOpens;
   if (setup.coldOpen !== undefined) return setup.coldOpen;
   const profile = setup.profile;
   const first = game.content.acts[0].firstRun;
@@ -182,13 +186,26 @@ function untiered(game: Game, card: CardId, upgraded: boolean): number {
 
 /** A new run on day 1, inside the cold open's encounter (rule 107), under the setup's tuning or else the game's. */
 export function newRun(base: Game, setup: RunSetup): GameState {
+  return begun(base, setup, createLog(false)).state;
+}
+
+/** How that run comes to where it begins: its state before day 1, and the log of all that then opens (its first fight, dealt). */
+export function runBegins(base: Game, setup: RunSetup): { readonly before: GameState; readonly log: readonly EventBlock[] } {
+  const log = createLog(true);
+  const { before } = begun(base, setup, log);
+  return { before: before!, log: log.take() };
+}
+
+/** `before`: where the log is kept. */
+function begun(base: Game, setup: RunSetup, log: Sim["log"]): { readonly state: GameState; readonly before: GameState | null } {
   const game = setup.tuning === undefined ? base : withNamedTuning(base, setup.tuning);
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run: initialRun(game, setup), screen: { screen: "board" } };
-  const sim: Sim = { game, state, log: createLog(false) };
-  drawStartRelics(sim);
+  drawStartRelics({ game, state, log: createLog(false) });
+  const before = log.enabled ? cloneState(state) : null;
+  const sim: Sim = { game, state, log };
   // A game whose run opens on its own choice (content `FirstChoice` at "start") starts day 1 once it is made.
   if (dealRule(game, "opens") !== undefined) openDraft(sim);
   else if (game.content.firstChoice?.at === "start") openFirstChoice(sim);
   else startDay(sim);
-  return state;
+  return { state, before };
 }

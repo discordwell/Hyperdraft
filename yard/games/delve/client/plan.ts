@@ -2,7 +2,8 @@
 // Beat "pose") carries these facts of the course with it, which the shell passes on and does not read. beats.tsx writes
 // them off the log (plays.ts), and skin/actor.ts plays them.
 
-import type { Beat, FigureId, StageScene } from "../../../packages/shell/src/game.ts";
+import type { Beat, FigureId, Rect, StageScene } from "../../../packages/shell/src/game.ts";
+import type { Place } from "../mechanics/types.ts";
 
 /** Where a card acts: the middle of its blocks (a card two wide has a half), or null beside the course. */
 export type Spot = number | null;
@@ -50,15 +51,42 @@ export type HoleSeen = { readonly boards: number };
 /** What strikes out of it, as a beat names who strikes. It is no figure of the scene: the stage draws its arm (skin/hole.ts). */
 export const IN_HOLE: FigureId = "hole";
 
+/**
+ * How far a night of Act 1 has gone, and what is round the fight (2026-12-23, as asked: "Stop by stop the moon sinks and the
+ * house lies farther off. The Thaw stands among ice. Behind the Tor the sky turns red"). `gone`: from 0 at the first stop to 1
+ * at the Tor's. Her house is never out of sight and never harmed: behind him it is a small light on the ridge.
+ */
+export type Hour = { readonly gone: number; readonly round: "meadow" | "ice" | "tor" | "tunnel" | "ring"; readonly deep?: undefined } | Cave;
+/**
+ * A fight at a stop of the map under the grass (2026-12-23, as asked: "It must get fights that stand in a cave"): only the
+ * first stands on the meadow. `deep`: how many stops under that one; the cave's mouth is smaller and higher at each
+ * (skin/under.ts `mouthOf`), and its floor goes from grass to earth to rock.
+ */
+export type Cave = { readonly gone: number; readonly round: "cave"; readonly deep: number };
+/** The ground a fight stands on: its place's, but in the Thaw's cave, where it is ice, and in the rooms under the meadow (skin/under.ts), where it is bare rock. */
+export type Ground = Place | "ice" | "rock" | "earth";
+/** So many stops down the floor of a cave is earth yet, and rock from there on. */
+const EARTH = 2;
+export const groundOf = (place: Place, hour: Hour): Ground => (hour.round === "ice" ? "ice" : hour.round === "cave" ? (hour.deep <= EARTH ? "earth" : "rock") : hour.round === "tunnel" || hour.round === "ring" ? "rock" : place);
+/** The rock a ground lies on: ice in the caves' blue, any other its own. */
+export const bedrockOf = (ground: Ground): Exclude<Ground, "ice"> => (ground === "ice" ? "salt" : ground);
+export const DUSK: Hour = { gone: 0, round: "meadow" };
+
 /** The scene with the middle of each block of the course, across the stage in its own pixels, and how far down it the blocks begin. */
-export type CourseScene = StageScene & { readonly spots: readonly number[]; readonly row: number; readonly hollow: { readonly x: number; readonly y: number }; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean; readonly boss: BossSeen | null; readonly hole: HoleSeen | null; /** See `belowOf`. */ readonly below: readonly FigureId[] };
+export type CourseScene = StageScene & { /** Where what moves means something: each foe with what is said over him, and his plate. The room lies still there (skin/alive.ts). */ readonly told: readonly Rect[]; readonly spots: readonly number[]; readonly row: number; readonly hollow: { readonly x: number; readonly y: number }; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean; /** Wren has little health left. */ readonly low: boolean; readonly boss: BossSeen | null; readonly hole: HoleSeen | null; /** See `belowOf`. */ readonly below: readonly FigureId[]; readonly hour: Hour };
 /** Where who sleeps by the seam comes up out of his hollow (den.tsx), on the stage; null on a page that lays out none. */
 export const hollowOf = (s: StageScene): CourseScene["hollow"] | null => (s as Partial<CourseScene>).hollow ?? null;
 /** Who has climbed down from the stage's floor onto her course: the page has his feet lower by `BELOW` of his height. */
 export const belowOf = (s: StageScene): readonly FigureId[] => (s as Partial<CourseScene>).below ?? [];
 export const BELOW = .4;
+export const toldOf = (s: StageScene): readonly Rect[] => (s as Partial<CourseScene>).told ?? [];
 export const spotsOf = (s: StageScene): readonly number[] => (s as Partial<CourseScene>).spots ?? [];
+export const hourOf = (s: StageScene): Hour => (s as Partial<CourseScene>).hour ?? DUSK;
+/** Whether Wren has so little health left that it shows (skin/hurt.ts). */
+export const lowOf = (s: StageScene): boolean => (s as Partial<CourseScene>).low === true;
 export const yardOf = (s: StageScene): boolean => (s as Partial<CourseScene>).yard === true;
 export const bossOf = (s: StageScene): BossSeen | null => (s as Partial<CourseScene>).boss ?? null;
 export const holeOf = (s: StageScene): HoleSeen | null => (s as Partial<CourseScene>).hole ?? null;
+/** The page's own picture over the tops of the blocks, where the stage's does not reach (course.tsx `data-row-dust`): it begins so many of the stage's cells over the row, and is so many high. */
+export const OVER_ROW = { up: 14, high: 26 } as const;
 export const rowOf = (s: StageScene): number => (s as Partial<CourseScene>).row ?? s.rect.h;

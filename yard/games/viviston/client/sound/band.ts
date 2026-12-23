@@ -13,6 +13,8 @@ import { press } from "./press.ts";
 export { RATE };
 /** How long a bed is drawn past its end, for the shell to lay over its beginning: as long as its longest room. */
 export const TAIL = 6;
+/** A bed whose context is shorter than it is, is its first part, and goes round by itself (`Band.long`). What begins so shortly before the join belongs to what would have come after it, and is left out. s */
+const LEAD = 1.2;
 
 /** A record asked for: how long it is, and its channels once it is made. */
 export type Record_ = { readonly secs: number; readonly ask: Ask; made: readonly AudioBuffer[] };
@@ -24,17 +26,20 @@ export type Pair = readonly [Seat, Seat];
 
 export class Band {
   readonly ctx: BaseAudioContext;
+  /** How long it is as it is written, and how much of that is drawn. */
   readonly secs: number;
+  private readonly long: number;
   readonly rng: Rng;
   readonly out: GainNode;
   private readonly records = new Map<string, Record_>();
   private readonly room: AudioNode;
-  private readonly score: { readonly at: number; readonly play: () => void }[] = [];
+  private readonly score: { readonly at: number; readonly rec: Record_; readonly play: () => void }[] = [];
 
   /** `loud`: the whole bed's gain. `wet`: how much of its room is heard. */
   constructor(ctx: BaseAudioContext, name: string, secs: number, loud: number, kind: keyof typeof ROOMS, wet: number) {
     this.ctx = ctx;
     this.secs = secs;
+    this.long = stops(ctx) ? Math.min(secs, ctx.length / ctx.sampleRate - TAIL) : secs;
     this.rng = dice(seedOf(name));
     this.out = ctx.createGain();
     this.out.gain.value = loud;
@@ -95,9 +100,10 @@ export class Band {
   }
   /** A seat whose loudness follows a line that lasts the whole bed. */
   led(seat: Seat, points: Points): Seat {
-    const g = this.gain(0, seat.to);
-    line(g.gain, points);
-    g.gain.setValueAtTime(points.at(-1)![1], this.secs);
+    const g = this.gain(0, seat.to), { long } = this;
+    const all: Points = long < this.secs ? [...points.filter(([t]) => t < long - 1), [long, points[0]![1]]] : points;
+    line(g.gain, all);
+    g.gain.setValueAtTime(all.at(-1)![1], long);
     return { to: g, loud: new Map() };
   }
   /** Loudness that comes and goes as breath does: in over a third of the time, out over the rest, never two alike. */
@@ -122,6 +128,7 @@ export class Band {
   /** A record from `at`, at a loudness. What of it lies past the end is heard at the beginning. */
   note(rec: Record_, at: number, loud: number, seat: Seat, rate = 1, channel = 0): void {
     const t = Math.round((((at % this.secs) + this.secs) % this.secs) * RATE) / RATE;
+    if (this.late(t)) return;
     const step = Math.max(1, Math.round(loud * 100));
     let g = seat.loud.get(step);
     if (g === undefined) {
@@ -130,20 +137,23 @@ export class Band {
     }
     const to = g;
     const long = rec.secs / rate;
-    for (const from of [t, t - this.secs]) {
+    for (const from of [t, t - this.long]) {
       if (from + long <= 0) continue;
       this.score.push({
-        at: Math.max(0, from),
+        at: Math.max(0, from), rec,
         play: () => {
           const s = this.ctx.createBufferSource();
           s.buffer = rec.made[channel]!;
           s.playbackRate.value = rate;
           s.connect(to);
           s.start(Math.max(0, from), Math.max(0, -from) * rate);
-          if (from + long > this.secs) s.stop(this.secs);
+          if (from + long > this.long) s.stop(this.long);
         },
       });
     }
+  }
+  private late(at: number): boolean {
+    return this.long < this.secs && at >= this.long - LEAD;
   }
   /** One of the struck things. */
   hit(kind: Instrument, note: number, at: number, loud: number, seat: Seat, takes = 1): void {
@@ -155,12 +165,13 @@ export class Band {
     const skip = this.rng() * rec.secs;
     const start = Math.round(points[0]![0] * RATE) / RATE;
     const until = points.at(-1)![0];
-    for (const by of [-this.secs, 0, this.secs]) {
+    if (this.late(start)) return;
+    for (const by of [-this.long, 0, this.long]) {
       const a = start + by;
-      const z = Math.min(this.secs, until + by);
-      if (z <= 0 || a >= this.secs) continue;
+      const z = Math.min(this.long, until + by);
+      if (z <= 0 || a >= this.long) continue;
       this.score.push({
-        at: Math.max(0, a),
+        at: Math.max(0, a), rec,
         play: () => {
           const g = this.gain(0, seat.to);
           line(g.gain, points.map(([t, v]) => [t + by, v] as const));
@@ -217,7 +228,7 @@ export class Band {
   go(): void {
     const every = 8;
     const ctx = this.ctx;
-    const all = [...this.records.values()];
+    const all = [...new Set(this.score.map((n) => n.rec))];
     const pages = new Map<number, (() => void)[]>([[0, []]]);
     for (const n of this.score) {
       const page = Math.max(0, Math.floor((n.at - 0.05) / every));

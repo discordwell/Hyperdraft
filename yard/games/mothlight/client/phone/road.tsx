@@ -1,39 +1,42 @@
 // The road's pages on a phone: the night market, a cove, what stands in the dark water, and the last page. Each stands
 // over its own picture, out to the window's edges, and what is offered is read before it is taken (sheet.tsx).
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { CardView, FenceView } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { AgainButton, ChooseButton, useEndingOffer } from "../../../../packages/shell/src/ui/Again.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { DealOffer, RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
+import { RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
-import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { buttons } from "../../content/economy.ts";
 import { game } from "../../content/index.ts";
 import type { Shape } from "../engine.tsx";
 import { paceOf } from "../pace.ts";
 import type { Dealt, PageProps } from "../pages/offers.tsx";
 import { Deal, OnButton, Thing, fitCards, keyOf, roomOf } from "../pages/offers.tsx";
-import { Deck, pilesOf } from "../pages/deck.tsx";
+import { pilesOf } from "../pages/deck.tsx";
 import type { Bed } from "../road/cove.tsx";
 import { bedShown, restSaid } from "../road/cove.tsx";
 import { nameOfAnswer, GLYPH, answerKey } from "../road/dark.tsx";
 import { stopsOpen } from "../grid.tsx";
 import { useArrival } from "../road/arrive.ts";
-import { burnedWords, endedWords } from "../road/ending.tsx";
+import { DeckPack, endedWords, lostTo } from "../road/ending.tsx";
 import { Deeds } from "../road/deeds.tsx";
+import { standsOver } from "../road/figure.ts";
+import { FerryIn, footOf } from "../road/ferry.tsx";
 import { deedNow, moves, obsOf } from "../road/index.tsx";
+import { DealMarks } from "../road/offered.tsx";
 import type { Picture } from "../road/place.tsx";
-import { Mark, Painted, RelicPicture, pictureOf, upgradeWord, useLightOut } from "../road/place.tsx";
+import { Painted, RelicPicture, pictureOf, upgradeWord, useLightOut } from "../road/place.tsx";
 import { SELL, lightSale } from "../road/sale.ts";
 import { ROAD, night, roadStyle, warm } from "../road/skin/look.ts";
-import { MARKS, markOf } from "../road/skin/marks.ts";
-import type { AnswerView, ChoiceView, WayView } from "../road/view.ts";
+import { wayStyle } from "../road/skin/way-line.ts";
+import type { AnswerView, ChoiceView } from "../road/view.ts";
+import { WayLine } from "../road/way-line.tsx";
 import { Shore, unitOf } from "../shore.tsx";
 import { faceOf } from "../table.tsx";
 import { PhoneChart } from "./chart.tsx";
@@ -41,7 +44,6 @@ import { overWindow, windowIn } from "./edges.ts";
 import { ReadCard } from "./face.tsx";
 import { Down, Scrolls, useBelow } from "./more.tsx";
 import { Relics } from "./strip.tsx";
-import { listed } from "./words.tsx";
 
 type Props = ViewProps<Shape> & { readonly bar: ReactNode };
 
@@ -74,12 +76,13 @@ function fireOn(box: DesignBox): { readonly left: number; readonly top: number }
   return { left: 1572 * k - 130, top: h / 2 + (560 - 449) * k - 130 };
 }
 
-function Ground(props: { readonly box: DesignBox; readonly of: Picture; readonly shade?: string; readonly children?: ReactNode }) {
+function Ground(props: { readonly box: DesignBox; readonly of: Picture; readonly shade?: string; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children?: ReactNode }) {
   return (
     <div aria-hidden="true" style={{ ...ROAD, ...overWindow(props.box) }}>
       <style>{roadStyle}</style>
       <Painted of={props.of} />
-      {props.shade !== undefined && <div style={{ position: "absolute", inset: 0, background: props.shade }} />}
+      {props.over}
+      {props.shade !== undefined && <div data-shade="" style={{ position: "absolute", inset: 0, background: props.shade }} />}
       {props.children}
     </div>
   );
@@ -107,14 +110,15 @@ function Market(props: PageProps & { readonly act: number; readonly lights: numb
   const { legal } = model;
   const [picked, setPicked] = useState<string | null>(null);
   const [burning, setBurning] = useState(false);
-  const [selling, setSelling] = useState(false);
-  const light = lightSale(legal, props.lights);
+  // How many lights there were as the sale was asked for: sold, the next one is asked for anew.
+  const [asked, setAsked] = useState(0);
+  const light = lightSale(legal, { lit: props.lights }), selling = light !== null && asked === light.lights;
   const shelves = useBelow(40);
   const ground = <Ground box={box} of={pictureOf("shop", props.act)}><i className="road-flare" style={fireOn(box)} /></Ground>;
   const burnKey = (uid: number) => keyOf(legal, (a) => a.t === "removeCard" && a.card === uid);
   const short = gold < stock.removalPrice;
   if (burning && !stock.removalUsed && !short)
-    return <BurnPage {...props} region="fence" ground={ground} title={`Remove a card for ${stock.removalPrice} gold`} deed={<>Remove it <Gold n={stock.removalPrice} /></>} cards={props.deck.filter((c) => burnKey(c.uid) !== null)} keyFor={burnKey} back={() => setBurning(false)} />;
+    return <BurnPage {...props} region="fence" ground={ground} title={`Remove a card for ${buttons(stock.removalPrice)}`} deed={<>Remove it <Gold n={stock.removalPrice} /></>} cards={props.deck.filter((c) => burnKey(c.uid) !== null)} keyFor={burnKey} back={() => setBurning(false)} />;
   const finds = stock.relics.filter((r) => !r.sold);
   const relic = (id: string | null) => keyOf(legal, (a) => a.t === "buyRelic" && a.relic === id);
   const buying = stock.relics.find((r) => r.relic === picked && !r.sold);
@@ -139,11 +143,11 @@ function Market(props: PageProps & { readonly act: number; readonly lights: numb
             </button>
           )}
           {!stock.removalUsed && (
-            <button type="button" className="quiet" data-control="burn" onClick={() => { setSelling(false); setBurning(!burning); }}>Remove a card</button>
+            <button type="button" className="quiet" data-control="burn" onClick={() => { setAsked(0); setBurning(!burning); }}>Remove a card</button>
           )}
-          {light !== null && !selling && <button type="button" className="quiet" data-control="sell" onClick={() => { setBurning(false); setSelling(true); }}>{SELL.name}</button>}
-          {light !== null && selling && <ActionButton actionKey={light.key} control="sell" className="go"><span className="ph-deed">{SELL.sure} <Glyph name="gold" size={18} />+{light.gold}</span></ActionButton>}
-          {burning && !stock.removalUsed ? <span className="ph-dear">It costs {stock.removalPrice} gold. You have {gold}.</span> : buying !== undefined && relic(picked) !== null && <ActionButton actionKey={relic(picked)} className="go" attrs={{ "data-at-once": "" }}><span className="ph-deed">Buy it <Gold n={buying.price} /></span></ActionButton>}
+          {light !== null && !selling && <button type="button" className="quiet" data-control="sell" onClick={() => { setBurning(false); setAsked(light.lights); }}>{SELL.name}</button>}
+          {light !== null && selling && <ActionButton actionKey={light.key} control="sell" className="go"><span className="ph-deed">{light.sure} <Glyph name="gold" size={18} />+{light.gold}</span></ActionButton>}
+          {burning && !stock.removalUsed ? <span className="ph-dear">It costs {buttons(stock.removalPrice)}. You have {gold}.</span> : buying !== undefined && relic(picked) !== null && <ActionButton actionKey={relic(picked)} className="go" attrs={{ "data-at-once": "" }}><span className="ph-deed">Buy it <Gold n={buying.price} /></span></ActionButton>}
           {leave !== null && <OnButton k={leave} moveOn="leave">Sail on</OnButton>}
         </>
       }
@@ -156,7 +160,7 @@ function Market(props: PageProps & { readonly act: number; readonly lights: numb
         />
         <div className="things" data-of="relic">
           {finds.map((r) => (
-            <Thing key={r.relic} relic={r} k={relic(r.relic)} picked={picked === r.relic} pick={() => { setBurning(false); setSelling(false); setPicked(picked === r.relic ? null : r.relic); }} under={price(r.price)} />
+            <Thing key={r.relic} relic={r} k={relic(r.relic)} picked={picked === r.relic} pick={() => { setBurning(false); setAsked(0); setPicked(picked === r.relic ? null : r.relic); }} under={price(r.price)} />
           ))}
         </div>
       </div>
@@ -249,72 +253,64 @@ function AnswerRow({ answer, given, picked, pick }: { readonly answer: AnswerVie
   );
 }
 
+/** How far down the window what a last page scrolls begins, less the room between the ferry and the words. */
+const PAGE_TOP = 17;
+/** And after a run lost: the water in front of whoever ended it, in shares of the window. */
+const LOST_TOP = 0.31;
+
 export function PhoneEnding(props: ViewProps<Shape>) {
   const { send, box } = props;
-  const beaten = useStore().ended()?.by?.foe != null;
+  const beaten = useStore().ended()?.by?.foe ?? null;
   const o = obsOf(props);
   const offer = useEndingOffer(o?.screen.view === "over" && o.screen.result === "won", o?.run.difficulty ?? "regular");
-  const comes = useArrival('[data-region="way"] > i', ".deck-pile");
+  const comes = useArrival();
   if (o?.screen.view !== "over") return null;
-  const { run, road } = o, won = o.screen.result === "won";
+  const { run, road } = o, won = o.screen.result === "won", foe = won ? null : beaten ?? road.lostTo?.foes[0] ?? null, stands = standsOver(foe), { w, h } = windowIn(box);
+  // The name stands in the sky left of whoever bears it.
+  const beside: CSSProperties = stands ? { position: "absolute", right: "19%", top: 18, margin: 0 } : { position: "absolute", right: 24, top: 52, margin: 0 };
   return (
     <Shore
       box={box}
       model={props.model}
       region="ending"
       wide
-      ground={<Ground box={box} of={pictureOf(won ? "won" : "lost", run.act)} shade={`linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`} />}
+      ground={<Ground box={box} of={pictureOf(won ? "won" : lostTo(foe), run.act)} over={won && <FerryIn wide={w} high={h} />} shade={`linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`} />}
       foot={
         <>
           <button type="button" className="quiet" data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })}>Title</button>
           <ChooseButton<Shape> send={send} deals={!offer} className="quiet" />
+          {offer && <DealMarks send={send} phone />}
           <AgainButton<Shape> label="Again" difficulty={run.difficulty} send={send} noDeal={offer} className="go" />
         </>
       }
     >
-      <div ref={comes} className="ph-last" data-scrolls="">
-        <header>
-          <div>
-            <h1>{won ? "She sees your light." : "Your light went out."}</h1>
-            <p>{endedWords(won, run, road)} {burnedWords(road)}</p>
-            <RunDeal />
-            <EndLine />
-          </div>
-          {beaten ? <BeatBy size={84} /> : road.lostTo !== null && (
-            <span className="ph-lost-to display">
-              <span>{road.lostTo.foes.map((foe) => <FoePicture key={foe} foe={foe} px={72} />)}</span>
+      <style>{wayStyle}</style>
+      <div ref={comes} className="ph-last" data-won={won ? "" : undefined} data-scrolls="" style={{ paddingTop: won ? footOf(w, h) - PAGE_TOP : h * LOST_TOP }}>
+        <div data-late="">
+          {beaten !== null ? <BeatBy size={stands ? 0 : 84} style={beside} /> : !won && road.lostTo !== null && (
+            <span className="ph-lost-to display" style={beside}>
+              {!stands && <span>{road.lostTo.foes.map((foe) => <FoePicture key={foe} foe={foe} px={72} />)}</span>}
               {road.lostTo.names.join(", ")}
             </span>
           )}
+        </div>
+        <WayLine way={road.way} won={won} wide={box.size.w} phone style={{ marginLeft: -24 }} />
+        <header>
+          <div>
+            <h1>{won ? "She sees your light." : "Your light went out."}</h1>
+            <p>{endedWords(won, run)}</p>
+          </div>
+          <div>
+            <RunDeal />
+            <EndLine />
+          </div>
         </header>
-        {offer && <DealOffer<Shape> send={send} none={false} style={{ height: 184 }} />}
-        <Way way={road.way} won={won} wide={box.size.w - 48} />
         <div className="ph-last-row">
+          <DeckPack cards={run.deck.length} send={send} className="quiet" />
           <Relics o={o} most={12} size={36} />
           <LastRuns />
         </div>
-        <Deck model={props.model} box={box} />
       </div>
     </Shore>
-  );
-}
-
-/** Every stop of the run in one line; one press lists them, act by act. */
-function Way({ way, won, wide }: { readonly way: readonly WayView[]; readonly won: boolean; readonly wide: number }) {
-  const stops = way.flatMap((w) => w.stops.map((s) => ({ ...s, lit: w.lit || won })));
-  const step = Math.min(34, (wide - 40) / Math.max(1, stops.length - 1));
-  const at = (i: number) => ({ x: 20 + i * step, y: 25 + Math.sin(i * 1.15) * 7 });
-  const d = stops.map((_, i) => { const p = at(i), q = at(i - 1); return i === 0 ? `M${p.x} ${p.y}` : `C${q.x + step * 0.5} ${q.y} ${p.x - step * 0.5} ${p.y} ${p.x} ${p.y}`; }).join("");
-  const word = (kind: string) => (kind === LAST_STOP ? "the beacon" : (game.content.map!.kinds[kind]?.word ?? kind).toLowerCase());
-  const tip = useTip(listed("Your way", "", way.map((w) => ({ name: `${game.content.acts[w.act - 1]!.name}.`, line: w.stops.map((s) => word(s.kind)).join(", ").replace(/^./, (c) => c.toUpperCase()) + "." }))));
-  return (
-    <div {...tip} role="img" aria-label="Your way" data-region="way" className="ph-way">
-      <svg width={wide} height={50} fill="none"><path d={d} stroke={warm(0.2)} strokeWidth={6} strokeLinecap="round" /><path d={d} stroke="var(--warm)" strokeWidth={1.8} /></svg>
-      {stops.map((s, i) => {
-        const beacon = s.kind === LAST_STOP, end = i === stops.length - 1 && !won, side = beacon ? 32 : 22;
-        const p = at(i);
-        return <i key={i} data-end={end ? "" : undefined} data-bright={beacon && s.lit ? "" : undefined} style={{ left: p.x - side / 2, top: p.y - side / 2 - (beacon ? 6 : 0), width: side, height: side }}><Mark svg={beacon ? MARKS[s.lit ? "lit" : "last"]! : markOf(s.kind)} size={beacon ? 30 : 16} /></i>;
-      })}
-    </div>
   );
 }

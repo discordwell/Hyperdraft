@@ -2,12 +2,13 @@
 // before it does.
 
 import type { Spot } from "./arms-types.ts";
+import { HAND } from "./finger.ts";
 import { C, write } from "./ink.ts";
 
 const hash = (n: number): number => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 /** `lights`: how many still burn; `guns`: so much they fire with her each turn; `soon`: turns until one goes, 0 for this one, null: none goes yet. `cheer`: how bright all of it is, from 0 as ever to 1: nobody is left in the way. */
 export function city(t: CanvasRenderingContext2D, at: Spot, z: number, lights: number, guns: number, soon: number | null, now: number, picture: CanvasImageSource | null, calm: boolean, cheer = 0): void {
-  const w = 176 * z, h = 96 * z;
+  const w = 176 * z, h = 96 * z, px = Math.max(HAND, 16 * z);
   t.save();
   t.translate(at.x, at.y);
   const frame = (): void => { t.beginPath(); t.roundRect(-w / 2, -h / 2, w, h, [4 * z, 18 * z, 5 * z, 14 * z]); };
@@ -26,8 +27,8 @@ export function city(t: CanvasRenderingContext2D, at: Spot, z: number, lights: n
   if (cheer > 0) { t.globalCompositeOperation = "lighter"; t.fillStyle = `rgba(255,190,100,${0.3 * cheer})`; t.fillRect(-w / 2, -h / 2, w, h); }
   t.restore();
   t.strokeStyle = cheer > 0 ? C.lamp : "rgba(235,228,216,.5)"; t.lineWidth = 1.5 * z; frame(); t.stroke();
-  if (soon !== null) write(t, soon > 0 ? "Goes out next turn" : "Goes out this turn", 0, h / 2 + 15 * z, 16 * z, C.lamp);
-  if (guns > 0 && cheer <= 0) write(t, `Burns it for ${guns}`, 0, h / 2 + (soon === null ? 15 : 35) * z, 16 * z, C.chalk);
+  if (soon !== null) write(t, soon > 0 ? "Goes out next turn" : "Goes out this turn", 0, h / 2 + 15 * z, px, C.lamp);
+  if (guns > 0 && cheer <= 0) write(t, `Burns it for ${guns}`, 0, h / 2 + 15 * z + (soon === null ? 0 : 1.25 * px), px, C.chalk);
   t.restore();
 }
 /** A mirror of the city turns its light on a ship: a pale ray that widens on its way, seen for a moment. `q`: how far on it is, 0 to 1. */

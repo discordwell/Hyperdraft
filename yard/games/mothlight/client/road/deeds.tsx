@@ -182,7 +182,9 @@ class Scene {
     el.className = "road-stays";
     el.dataset["is"] = is;
     Object.assign(el.style, { left: `${at.x - r.x - w / 2}px`, top: `${at.y - r.y - w / 2}px`, width: `${w}px`, height: `${w}px` });
-    picture.append(el);
+    // The dark comes over the painting's light around Pip, and he stands in it still; over him too where a hull stands before him, that is one with the painting's.
+    picture.insertBefore(el, is === "dark" ? picture.querySelector(".road-cast:not(:has(canvas))") : null);
+    this.then(from, () => picture.querySelector('.road-figure[data-who="pip"]')?.setAttribute("data-lamp", is === "dark" ? "out" : "full"));
     this.comes(el, from, ms);
   }
   private comes(el: HTMLElement, from: number, ms: number): void {
@@ -202,6 +204,8 @@ class Scene {
 }
 
 const DECK = '[data-value-of="deck"]', PURSE = '[data-value-of="gold"]', LANTERN = '[data-value-of="lantern"]', RELICS = '[data-region="run-bar"] [data-region="relics"]', MAP = '[data-control="map"]';
+/** The most buttons seen on their way at once; up to here each is one. */
+const LOTS = 12;
 const HEALTH = `[data-value-of="${valueField.hp(HERO)}"]`;
 
 function perform(z: Scene, deed: Deed, landed: (part: PartKind) => void): void {
@@ -254,8 +258,8 @@ function perform(z: Scene, deed: Deed, landed: (part: PartKind) => void): void {
         const purse = z.find(PURSE), out = part.n < 0;
         z.answers(purse, t);
         if (!out) z.answers(purse, t + 200);
-        for (let j = 0; j < 6; j++) {
-          const p = z.piece("coin", out ? pip : from, (22 + (j % 2) * 4) * s), aside = (((j * 37) % 11) - 5) * 5 * s;
+        for (let j = 0; j < Math.min(LOTS, Math.abs(part.n)); j++) {
+          const p = z.piece("button", out ? pip : from, (22 + (j % 2) * 4) * s), aside = (((j * 37) % 11) - 5) * 5 * s;
           const at = out ? t - 370 + j * 26 : t - 430 + j * 40, ms = out ? 340 : 430;
           if (out) z.throw(p, { from: pip, to: { x: gives.x + aside * 1.4, y: gives.y + (j % 3) * 5 * s }, up: (56 + (j % 3) * 20) * s, at, ms, turn: 200 });
           else sent(z, p, { x: from.x + aside, y: from.y - (j % 3) * 9 * s }, z.place(purse), 1.15, 0.6, at, ms, 40);

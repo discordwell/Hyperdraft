@@ -154,6 +154,8 @@ export class ActsRecord {
   private readonly toldOf = new Map<number, string>();
   private hurtBy = new Map<number, Map<string, number>>();
   private fallen = new Set<number>();
+  /** Those that stood up again as the foes moved: too late for this turn, so its move is denied all the same. */
+  private readonly risen = new Set<number>();
   /** Who put what is on each foe there: what it loses over time is theirs. */
   private laidOn = new Map<number, Map<string, number>>();
   private selves = new Set<string>();
@@ -442,11 +444,12 @@ export class ActsRecord {
     }
     if (e.e === "arrived") {
       this.foes.splice(e.at ?? this.foes.length, 0, { uid: e.enemy, name: e.def, action: "", held: false, justIn: true });
-      if (e.was !== undefined) this.fallen.delete(e.was);
-      this.up(e.enemy);
+      // Another stands in the place of one that fell.
+      if (e.was !== undefined) (where === "foe" ? this.risen.add(e.was) : this.fallen.delete(e.was));
+      this.up(e.enemy, where);
       return;
     }
-    if (e.e === "stoodUp") return this.up(e.enemy);
+    if (e.e === "stoodUp") return this.up(e.enemy, where);
     if (e.e === "intent" && e.actor !== null) return this.intent(e, e.actor, where, state);
     if (e.e === "defeated") return this.fell(e.enemy, e.how === "fled" && (e as { readonly taken?: true }).taken !== true && where === "foe");
     if (e.e === "encounterEnded") return this.ended(e.result === "victory");
@@ -552,8 +555,12 @@ export class ActsRecord {
     if (!ownFeet) this.fallen.add(uid);
   }
 
-  /** One that fell stands again and may act yet. */
-  private up(uid: number): void {
+  /** One that fell stands again and may act yet, or from the next turn on. */
+  private up(uid: number, where: Where): void {
+    if (where === "foe") {
+      this.risen.add(uid);
+      return;
+    }
     this.fallen.delete(uid);
     if (this.denied.get(uid) === "dead") this.denied.delete(uid);
   }
@@ -643,10 +650,13 @@ export class ActsRecord {
     this.foes = [];
     for (const m of [this.playedOn, this.heldBy, this.toldOf, this.hurtBy, this.laidOn, this.lies, this.placed]) m.clear();
     this.fallen.clear();
+    this.risen.clear();
   }
 
   private openRow(turn: number): void {
     this.close(false);
+    for (const uid of this.risen) this.fallen.delete(uid);
+    this.risen.clear();
     this.row = {
       fight: this.fight!, turn, fresh: 0, kept: this.hand.size, back: 0, done: 0, self: 0, idle: 0,
       energy: { fresh: 0, kept: this.energy, back: 0, paid: 0, left: 0 },

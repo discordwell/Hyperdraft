@@ -32,7 +32,7 @@ import type { DelveState, Model, Shape } from "../shape.tsx";
 import { DRAWER, DROP, FRAME, HERO, ZONE } from "../shape.tsx";
 import { LINE_GAP, PEEK_LINE, cellAt, chipHeight, layoutOfModel } from "../table.tsx";
 import { INTENT_PRESS_TOP, PHONE_CHIP_U, isPhone, noteHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots } from "../phone/fight.tsx";
-import { AFTER_OVER, AFTER_TITLE, RIM_TITLE } from "../fight.tsx";
+import { AFTER_OVER, AFTER_TITLE, RIM_TITLE, figureBox } from "../fight.tsx";
 import { BESIDE_TITLE, MARKS_LEAST, PHONE_MARKS_LEAST, rowMarksWidth } from "../course.tsx";
 import { PHONE_BAR_CSS } from "../phone/bar.tsx";
 import { PHONE_MARKS_CSS, anchorOf, marksAnchor, phoneMarksScales } from "../phone/course.tsx";
@@ -40,7 +40,7 @@ import type { MarksRow } from "../phone/course.tsx";
 import { metalName } from "../bar.tsx";
 import { acrossCentres } from "../phone/map.tsx";
 import { FORGE_LEAST, KEEPSAKE_PIC, TILE, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
-import { BAR_H, PHONE_SIZES, TAP, lineH, textW, wrap } from "../phone/rect.tsx";
+import { BAR_H, PHONE_SIZES, TAP, lineH, meets, textW, wrap } from "../phone/rect.tsx";
 import { BLOCK_LINE_TOUCH, HAND_PEEK_TOUCH, LAY_HINT_TOUCH, PEEK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
 import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine } from "../stall.tsx";
@@ -50,6 +50,7 @@ import { OWN_CAPTION } from "../phone/views.tsx";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
 import { gameForRun, makeMap } from "../../../../packages/core/src/index.ts";
 import { minePhoneStyle, mineStyle } from "../skin/theatre.tsx";
+import { figureAspect, look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import { game } from "../../content/index.ts";
 import { keepersHeld } from "../stats.tsx";
@@ -88,8 +89,8 @@ const frame = (id: string): DelveState => {
 };
 
 /** The page's store on a state. */
-function storeOn(state: DelveState): Store<Shape> {
-  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+function storeOn(state: DelveState, clock = new ManualClock()): Store<Shape> {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state);
   return store;
@@ -182,6 +183,7 @@ describe("the fight on a phone", () => {
       // No hand card is drawn as a card on a phone: each is a tab.
       const tabs = tagsWith(markup, { "data-tab": null });
       expect(tabs.length, at(s)).toBeGreaterThan(0);
+      expect(tabs.filter((t) => !t.includes("data-tip-through")), "a press on a card while words are open is the card's (2026-12-23)").toEqual([]);
       expect(markup).not.toContain('data-peekable="');
       const names = tabs.map((t) => /aria-label="([^"]*)"/.exec(t)![1]!.replaceAll("&#x27;", "'"));
       const slots = phoneHandSlots(l, names);
@@ -478,6 +480,25 @@ describe("what a finger presses on a phone (verify-r1)", () => {
       const { markup } = onPhone(frame(FRAME.bossWay), s, "mouse", into);
       expect(markup, at(s)).toContain("data-opening=");
       expect(tagsWith(markup, { "data-stage-line": null }), at(s)).toEqual([]);
+    }
+  });
+
+  // Regression (2026-12-23, seen at 844 by 390): its place was taken while no foe stood there yet, across the whole stage,
+  // so the Great Tor rose under "THE GREAT TOR", and a plain fight's foe walked in under its name.
+  it("lets a fight's opening down off the foes who have still to come in", () => {
+    for (const s of TWO) {
+      const clock = new ManualClock(), store = storeOn(frame(FRAME.bossWay), clock);
+      store.setSettings({ speed: "normal" });
+      const { markup, model, box } = onPhone(frame(FRAME.bossWay), s, "mouse", (on) => {
+        on.press(on.getSnapshot().legal.find((x) => x.action.t === "inner" && (x.action.action as { readonly t: string }).t === "travel")!.key);
+        for (let i = 0; i < 400 && ((on.getSnapshot().model as unknown as Model).view?.inner.encounter ?? null) === null; i++) clock.advance(10);
+      }, store);
+      expect(model.view?.inner.encounter?.enemies, `${at(s)}: nobody stands yet`).toEqual([]);
+      const card = boxOf(tagsWith(markup, { "data-opening": null })[0]!);
+      const l = layoutOfModel(model, box);
+      const foes = l.figures.filter((f) => f.id !== HERO).map((f) => figureBox(f, figureAspect(look.figureArt("delve_tor" as never))));
+      expect(foes.length, at(s)).toBeGreaterThan(0);
+      for (const f of foes) expect(meets(card, f), `${at(s)}: ${JSON.stringify([card, f])}`).toBe(false);
     }
   });
 });

@@ -132,6 +132,14 @@ export function hammer(p: Object3D) {
   egg(head, P.steel, 0, 20, 0, 6.4, 3, 6.4);
   for (const s of both) for (let i = 0; i<4; i++) egg(p, P.brass, s*4.53, 37+i*4, 7.09, .69);
 }
+/** What a man takes his pay with where nobody gives it him: held by the middle, its hook up. */
+export function crowbar(p: Object3D) {
+  rod(p, P.steel, [0, -12, 0], [0, 26, 0], 1.5);
+  cord(p, P.steel, [[0, 25, 0], [-.4, 29, 0], [-2.8, 32, 0], [-6, 31.6, 0], [-8, 29, 0]], 1.5);
+  plate(p, P.edge, [[-9.6, 25], [-6.7, 26], [-6.8, 30], [-9, 30]], -1.2, 2.4, .2);
+  plate(p, P.edge, [[-2.2, -18], [2.2, -18], [1.5, -11], [-1.5, -11]], -.8, 1.6, .2);
+}
+
 export function rifle(p: Object3D, hunting = false) {
   plate(p, P.bark, [[-5, -21], [-4, -4], [-2, 9], [0, 26], [2, 26], [2, -21]], -2.26, 4.52, .48);
   box(p, P.iron, 0, -21, 0, 8.51, 1.32, 5, .3);

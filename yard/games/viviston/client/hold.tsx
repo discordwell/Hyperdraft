@@ -14,7 +14,7 @@ import { Wreck } from "./fight/wreck.tsx";
 import { known, learnt } from "./fight/teach.ts";
 import { lettersIn } from "./fit.ts";
 import type { HandOf, Pose } from "./hold-hand.ts";
-import { HANDS, laidOn, takenBy, otherHand, turned, wristOf } from "./hold-hand.ts";
+import { HANDS, handPicture, laidOn, takenBy, otherHand, turned, wristOf } from "./hold-hand.ts";
 import type { HandSpot, Sized } from "./hold-lay.ts";
 import { layOf, rootAt } from "./hold-lay.ts";
 import type { Mark as Place } from "./ship.ts";
@@ -287,7 +287,7 @@ function Hands({ things, arms: kinds, box, root, lifted, at, took }: { readonly 
           seats.set(q.id, p); sizes.set(q.id, q);
           if (fronted && !up && Math.hypot(p.x - home.x, p.y - home.y) < 24 * k) bring(null);
           const img = host.querySelector<HTMLElement>(`[data-find="${q.id}"]`), own = root.current?.querySelector<HTMLElement>(`[data-find="${q.id}"]`), pic = img?.querySelector("img") ?? null;
-          const taken = q.waits ? [0.5, 0.3] as const : takenBy(q.card?.id ?? null, other), [bw, bh] = [q.thing.w * k, q.thing.h * k], fit = pic === null || pic.naturalWidth === 0 ? { w: bw, h: bh } : ((): { w: number; h: number } => { const f = Math.min(bw / pic.naturalWidth, bh / pic.naturalHeight); return { w: pic.naturalWidth * f, h: pic.naturalHeight * f }; })(), more = q.card === null ? 1.24 : 1;
+          const taken = q.waits ? [0.5, 0.3] as const : takenBy(q.card?.id ?? null, pic, other), [bw, bh] = [q.thing.w * k, q.thing.h * k], fit = pic === null || pic.naturalWidth === 0 ? { w: bw, h: bh } : ((): { w: number; h: number } => { const f = Math.min(bw / pic.naturalWidth, bh / pic.naturalHeight); return { w: pic.naturalWidth * f, h: pic.naturalHeight * f }; })(), more = q.card === null ? 1.24 : 1;
           const lean = (still ? 0 : Math.sin(t / 1700 + i * 2.3) * 0.028) + (was === undefined || !fronted ? 0 : 0.22 * Math.atan2(Math.sin(was), Math.cos(was))), [c, s] = [Math.cos(lean), Math.sin(lean)], [ox, oy] = [(taken[0] - 0.5) * fit.w * more * p.s, (taken[1] - 0.5) * fit.h * more * p.s];
           if (img != null) { pictures.set(q.id, img); img.style.transform = `translate(${(p.x - bw / 2).toFixed(1)}px, ${(p.y - bh / 2).toFixed(1)}px) scale(${p.s.toFixed(3)}) rotate(${lean.toFixed(4)}rad)`; }
           if (own != null) own.style.transform = `translate(${((p.x - q.thing.x * k - box.offset.x) / k).toFixed(1)}px, ${((p.y - q.thing.y * k - box.offset.y) / k).toFixed(1)}px)`;
@@ -301,7 +301,7 @@ function Hands({ things, arms: kinds, box, root, lifted, at, took }: { readonly 
         else if (g !== null && mine?.waits === false) turn += 0.6 * Math.max(-0.9, Math.min(0.9, Math.atan2(g.x - x, 1.5 * Math.max(1, axis - g.y))));
         turn = was === undefined || still ? turn : turned(was, turn, share(fronted ? 13 : 7));
         turns.set(arm, turn);
-        const pose0: Pose = { of, at: { x: 0, y: 0 }, turn, size: big, other }, ends = wristOf(pose0), hang = { x: belly.x + (other ? -10 : 10) * k, y: belly.y + 30 * k };
+        const pose0: Pose = { hand: HANDS[of], at: { x: 0, y: 0 }, turn, size: big, other }, ends = wristOf(pose0), hang = { x: belly.x + (other ? -10 : 10) * k, y: belly.y + 30 * k };
         const pose: Pose = { ...pose0, at: g ?? { x: hang.x - ends.x, y: hang.y - ends.y } }, wrist = wristOf(pose);
         for (const el of host.querySelectorAll<HTMLElement>(`[data-hand="${arm}"] > img`)) el.style.transform = laidOn(pose);
         const root_ = fronted ? spine : { x: belly.x, y: mine === undefined || mine.waits ? belly.y - 24 * k : axis - 0.02 * long };
@@ -319,9 +319,9 @@ function Hands({ things, arms: kinds, box, root, lifted, at, took }: { readonly 
   const isNear = ({ has }: Hold): boolean => has.some((t) => t.id === near);
   return hosts.map((host, i) => createPortal(holds.filter((x) => isNear(x) === (i === 1)).map(({ arm, of, has }) => (
     <span key={arm < 0 ? has[0]?.id : arm} data-hand={arm} className="hf-hold-hand" {...(lifted !== null && !has.some((t) => t.id === lifted) ? { "data-off": "" } : {})}>
-      {arm >= 0 && <img src={painted(`hand/${of}`) ?? ""} alt="" decoding="sync" />}
+      {arm >= 0 && <img src={handPicture(of, false)} alt="" decoding="sync" />}
       {has.map((t) => <span key={t.id} data-find={t.id} className="hf-hold-seen" {...(lifted === t.id ? { "data-lit": "" } : {})} style={{ width: t.thing.w * box.scale, height: t.thing.h * box.scale }}><Picture t={t} /></span>)}
-      {arm >= 0 && has.length > 0 && <img src={painted(`hand/${of}-front`) ?? ""} alt="" decoding="sync" />}
+      {arm >= 0 && has.length > 0 && <img src={handPicture(of, true)} alt="" decoding="sync" />}
     </span>
   )), host, String(i)));
 }

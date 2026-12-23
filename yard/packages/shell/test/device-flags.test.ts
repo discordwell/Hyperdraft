@@ -45,4 +45,14 @@ describe("a device's flags", () => {
     f.send({ kind: "local", msg: { t: "pick", uid: 1 } as never });
     expect(quiet.getItem(storageKey(game.ns, "device"))).toBeNull();
   });
+
+  it("keeps what a message on the title sets for the next run", () => {
+    const storage = memoryStore();
+    const game = withDevice();
+    const title = testStore({ storage, game }).store;
+    expect(storage.getItem(storageKey(game.ns, "device"))).toBeNull();
+    title.send({ kind: "local", msg: { t: "pick", uid: 1 } as never });
+    title.newRun("regular", { seed: 1 });
+    expect((title as unknown as { local: { everPicked?: boolean } }).local.everPicked).toBe(true);
+  });
 });
