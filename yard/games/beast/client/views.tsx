@@ -87,7 +87,7 @@ import type { Tray } from "./trays.tsx";
 import { Machine, machineInside } from "./machine.tsx";
 import { DIMMED, PlaceAlive, PlaceBehind, RestBehind, RoomBehind, placeOfStop, stageScene } from "./room-behind.tsx";
 import { RestRoom } from "./rest-room.tsx";
-import { stopNow, useCardComes, useDeckNow, useMoney, useShakesHead, walksTo } from "./stop-moves.ts";
+import { sleepsNow, stopNow, useCardComes, useDeckNow, useMoney, useShakesHead, walksTo } from "./stop-moves.ts";
 import type { Stop } from "./stops.ts";
 import type { Does, Dropped } from "./vending.tsx";
 import { Storeroom } from "./storeroom.tsx";
@@ -662,7 +662,7 @@ function RestPage(props: Dressed) {
 }
 
 /** What the Rest room shows, on both forms. */
-export const restOf = (m: Model, o: BeastObs) => ({ things: choiceParts(m).things, hp: o.run.hp, most: o.run.maxHp, heal: o.screen.view === "board" ? o.screen.restHeals : 0, study: studyCount(o) });
+export const restOf = (m: Model, o: BeastObs) => ({ things: choiceParts(m).things, hp: o.run.hp, most: o.run.maxHp, heal: o.screen.view === "board" ? o.screen.restHeals : 0, study: studyCount(o), sleeps: sleepsNow(m) });
 
 // ---- the reward ---------------------------------------------------------------------------------------------------------
 
@@ -2004,8 +2004,11 @@ export function overOf(m: Model): "scene" | "rested" | null {
   const scenes = m.scene < scenesNow(m).length;
   // The heal between acts comes after the act's closing (core days.ts `endDay`), so the seam's pictures are drawn first.
   // A bonus taken leaves its page standing, and says what it healed on its place there (`BonusDone`).
+  // Over a page he is leaving it would go again by itself with the page. Regression (seen, 2026-12-23): GO ON stood over the
+  // Rest room for the 0.3 s his sleep was told, and was gone before it could be pressed.
+  const acts = m.rest?.by === "acts", stays = cameTo(m) || (acts && (m.seam ?? null) !== null);
   const said = route(m).view === "run" || (typeof m.rest?.by === "object" && m.obs?.screen.view === "reward");
-  if (m.rest !== null && !said && !(scenes && m.rest.by === "acts")) return "rested";
+  if (m.rest !== null && !said && stays && !(scenes && acts)) return "rested";
   return scenes ? "scene" : null;
 }
 
