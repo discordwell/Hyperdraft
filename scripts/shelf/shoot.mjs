@@ -7,6 +7,9 @@
 //   node scripts/shelf/shoot.mjs --look /tmp/looks id ...  only the candidates, to choose from; then set `pick` in games.mjs
 //   node scripts/shelf/shoot.mjs --stale [--take]          the card games whose board was drawn anew since their picture (git
 //                                                          says so); with --take they are photographed
+//   node scripts/shelf/shoot.mjs --build <folder> --out <folder> id   a roguelike's build that is on no site yet: shelf.webp,
+//                                                          shelf-small.webp and faint.txt into the second folder, for the
+//                                                          game to bring along as it is published (scripts/roguelike/picture.py)
 //
 // SITE is where the roguelikes are open (default: the address in deploy.sh's config, https://hyperdraft.discordwell.com);
 // SERVER is a server of this repository with the client built (default http://127.0.0.1:8131), for the card games.
@@ -19,11 +22,24 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { serveBuild } from './build-site.mjs';
 import { cardGame } from './card-games.mjs';
 import { RECIPES } from './games.mjs';
 import { roguelike } from './roguelikes.mjs';
 
-const { chromium } = createRequire(join(process.cwd(), 'x.js'))('playwright');
+const from = createRequire(join(process.cwd(), 'x.js'));
+const playwright = () => {
+  try {
+    return from('playwright');
+  } catch (e) {
+    try {
+      return from('@playwright/test'); // the yard's own
+    } catch {
+      throw e;
+    }
+  }
+};
+const { chromium } = playwright();
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const pictureOf = (id, phone = false) => join(ROOT, 'frontend/src/shelf/pictures', `${id}${phone ? '-small' : ''}.webp`);
 export const SITE = process.env.SITE ?? 'https://hyperdraft.discordwell.com';
@@ -33,8 +49,12 @@ const LARGE = { roguelike: { width: 1280, most: 118_000 }, card: { width: 1040, 
 const FAINT = join(ROOT, 'frontend/src/shelf/pictures/faint.json');
 const SMALL = { roguelike: { width: 800, most: 50_000 }, card: { width: 450, most: 30_000 } };
 
+/** How far a picture's light spreads round its mean, of 255, at least. */
+const PLAIN = 9;
+
 const args = process.argv.slice(2);
 const looks = args.includes('--look') ? args.splice(args.indexOf('--look'), 2)[1] : null;
+const [build, out] = ['--build', '--out'].map((name) => (args.includes(name) ? args.splice(args.indexOf(name), 2)[1] : null));
 const flag = (name) => args.includes(name) && args.splice(args.indexOf(name), 1).length > 0;
 const listing = flag('--list'), aging = flag('--stale'), taking = flag('--take');
 
@@ -45,11 +65,13 @@ const ask = async (url) => {
     return null;
   }
 };
-const shelf = (await ask(`${SITE}/roguelike/games.json`))?.games ?? [];
-const onTable = (await ask(`${SERVER}/api/table/games`))?.games ?? [];
+const own = build && (await serveBuild(build, args[0]));
+const site = own ? own.url : SITE;
+const shelf = (await ask(`${site}/roguelike/games.json`))?.games ?? [];
+const onTable = own ? [] : (await ask(`${SERVER}/api/table/games`))?.games ?? [];
 const games = [...shelf.map((g) => ({ id: g.id, kind: 'roguelike' })), ...onTable.map((g) => ({ id: g.id, kind: 'card' }))];
-if (!shelf.length) console.log(`no roguelikes at ${SITE}`);
-if (!onTable.length) console.log(`no card games at ${SERVER}`);
+if (!shelf.length) console.log(`no roguelikes at ${site}`);
+if (!onTable.length && !own) console.log(`no card games at ${SERVER}`);
 const missing = games.filter((g) => !existsSync(pictureOf(g.id))).map((g) => g.id);
 console.log(missing.length ? `no picture yet: ${missing.join(', ')}` : 'every game has a picture');
 if (listing) process.exit(0);
@@ -92,6 +114,40 @@ async function webp(png, { width, most }) {
   }
 }
 
+/** A roguelike's page whose pictures are taken once two in a row are the same: the title may still be melting away over the
+ * fight when the game calls itself settled. */
+function patient(page) {
+  const take = page.screenshot.bind(page);
+  page.screenshot = async (of) => {
+    let last = await take(of);
+    for (let tries = 0; tries < 12; tries++) {
+      await new Promise((ok) => setTimeout(ok, 1200));
+      const next = await take(of);
+      if (Math.abs(next.length - last.length) < last.length * 0.002) return next;
+      last = next;
+    }
+    return last;
+  };
+  return page;
+}
+
+/** Whether a picture is nearly one colour: a page that did not draw. */
+async function plain(png) {
+  const page = await browser.newPage();
+  try {
+    const spread = await page.evaluate(async (data) => {
+      const pen = new OffscreenCanvas(48, 30).getContext('2d');
+      pen.drawImage(await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob()), 0, 0, 48, 30);
+      const light = pen.getImageData(0, 0, 48, 30).data.reduce((all, v, i) => (i % 4 === 3 ? all : [...all, v]), []);
+      const mean = light.reduce((a, b) => a + b, 0) / light.length;
+      return Math.sqrt(light.reduce((a, b) => a + (b - mean) ** 2, 0) / light.length);
+    }, png.toString('base64'));
+    return spread < PLAIN;
+  } finally {
+    await page.close();
+  }
+}
+
 for (const id of wanted) {
   const game = games.find((g) => g.id === id);
   if (!game) {
@@ -100,11 +156,11 @@ for (const id of wanted) {
   }
   const recipe = RECIPES[id] ?? {};
   const viewport = game.kind === 'roguelike' ? { width: 1200, height: 750 } : { width: 1728, height: 934 };
-  const context = await browser.newContext({ viewport: recipe.window ?? viewport, deviceScaleFactor: 1.5 });
+  const context = await browser.newContext({ viewport: recipe.window ?? viewport, deviceScaleFactor: 1.5, ...(game.kind === 'roguelike' && { reducedMotion: 'reduce' }) });
   await context.route(/runlog/, (route) => route.abort());
   const page = await context.newPage();
   try {
-    const taken = await (game.kind === 'roguelike' ? roguelike : cardGame)(page, { id, recipe, site: SITE, server: SERVER, all: looks !== null });
+    const taken = await (game.kind === 'roguelike' ? roguelike : cardGame)(game.kind === 'roguelike' ? patient(page) : page, { id, recipe, site, server: SERVER, all: looks !== null });
     if (looks) {
       mkdirSync(looks, { recursive: true });
       for (const t of taken) writeFileSync(join(looks, `${id}-${t.name}.png`), t.png);
@@ -113,6 +169,16 @@ for (const id of wanted) {
     }
     const best = taken.find((t) => t.name === recipe.pick) ?? taken.sort((a, b) => b.score - a.score)[0];
     const [file, small] = [Buffer.from(await webp(best.png, LARGE[game.kind])), Buffer.from(await webp(best.png, SMALL[game.kind]))];
+    if (own) {
+      if (own.missing.length) throw new Error(`${own.missing.length} of its files are not in its build, ${own.missing[0]} first`);
+      if (await plain(best.png)) throw new Error('its picture is nearly one colour');
+      const dots = Buffer.from(await webp(best.png, { width: 16, most: 200 })).toString('base64');
+      writeFileSync(join(out, 'shelf.webp'), file);
+      writeFileSync(join(out, 'shelf-small.webp'), small);
+      writeFileSync(join(out, 'faint.txt'), `data:image/webp;base64,${dots}`);
+      console.log(`${id}: ${best.name}, ${Math.round(file.length / 1024)} KB and ${Math.round(small.length / 1024)} KB`);
+      continue;
+    }
     writeFileSync(pictureOf(id), file);
     writeFileSync(pictureOf(id, true), small);
     const faint = Buffer.from(await webp(best.png, { width: 16, most: 200 })).toString('base64');
@@ -127,3 +193,4 @@ for (const id of wanted) {
   }
 }
 await browser.close();
+own?.close();

@@ -193,7 +193,8 @@
 .mc-says > span { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px 6px; background: var(--ink); color: var(--bone); font-size: 22px; line-height: 1.05; white-space: nowrap; box-shadow: 0 0 0 2px var(--bone); }
 .mc-asked { position: absolute; z-index: 3; top: 48px; left: 50%; padding: 8px 14px; transform: translateX(-50%); background: var(--ink); font-size: 22px; box-shadow: 0 0 0 2px var(--bone); }
 .t-table:has(.mc) .t-float { font: 400 36px/1 Blockhand, monospace; }
-.t-table:has(.mc[data-fast]) .t-float { animation-duration: .75s; } /* gone before the next blow has its own */
+.t-table:has(.mc[data-fast]) .t-float { animation: mc-float .58s cubic-bezier(.15, .7, .3, 1) both; } /* gone before the next blow on the same one: else the frame adds the two up */
+@keyframes mc-float { 0% { opacity: 0; transform: scale(.4); } 12% { opacity: 1; transform: scale(1.25); } 26% { transform: scale(1); } 84% { opacity: 1; } 100% { opacity: 0; transform: translateY(-40px); } }
 
 /* whose turn it is: the light lies on the side that moves, and goes over to the other when the turn does */
 .mc-whose { position: absolute; inset: 0; pointer-events: none; }

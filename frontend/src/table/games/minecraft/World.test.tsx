@@ -7,6 +7,7 @@ import { insideOf } from '../../Log';
 import MatchPage from '../../Match';
 import { markIntro } from '../../memory';
 import { loadGame } from '../../module';
+import { tellingOf } from '../../pace';
 import type { Move, Page, Step } from '../../types';
 import type { Ground, McBoard, Side } from './board';
 import minecraft from './index';
@@ -150,4 +151,13 @@ it('the Warden roars before its blow, as it comes and as it strikes, and nothing
   expect([comes, all]).toEqual([expect.arrayContaining(['roar']), ['slam']]);
   const [strikes, met] = heard('strike', stands(['w']), [{ is: 'strike', id: 'w', target: 'z', n: 6 }, hurt]);
   expect([strikes, met]).toEqual([expect.arrayContaining(['roar']), ['slam']]);
+});
+
+it('a blow of theirs at you is on its way as long as one at your mob, however long their turn has been', () => {
+  const mob = { name: 'Iron Golem', kind: 'folk' as const, side: 'foe' as const, attack: 5, health: 7, max_health: 7, lane: 'hills', keywords: [], says: '', text: '' };
+  const before: McBoard = { ...world, lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, foe: { ...l.foe, mobs: ['g'] } } : l)), cards: { ...world.cards, g: mob } };
+  const beats = [{ is: 'strike', id: 'g', target: 'you', n: 5 }, { is: 'player', side: 'you', n: 5, left: 15 }];
+  const steps = [{ ...page.steps[0], board: before }, { ...page.steps[0], n: 1, by: 'foe', kind: 'strike', source: 'g', targets: ['p1'], board: { ...before, you: { ...before.you, health: 15 } }, beats }] as unknown as Step[];
+  const wait = (waited: number) => tellingOf(steps, 1, minecraft as never, { others: (s) => s?.by === 'foe', read: () => true, waited }).beats[0];
+  expect(wait(12)).toBeGreaterThan(0.25);
 });

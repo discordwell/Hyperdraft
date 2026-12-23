@@ -5,9 +5,9 @@ import { Here, type Play } from './here';
 import { Sounds } from './Sounds';
 import type { Board, Step } from './types';
 
-const said: string[] = [];
+const said: string[] = [], drawn: string[] = [];
 const own: { voices?: object; hears?: (m: { is: string; usual: { voice: string }[] }) => unknown } = {};
-vi.mock('./audio', () => ({ listen() {}, enter() {}, leave() {}, say: (voice: string) => void said.push(voice), saidSoFar: () => said.length, touched: (id: string) => id === 'was early' || (id === 'waits' && said.push('splash') > 0), soundsOf: () => own }));
+vi.mock('./audio', () => ({ ahead: (voice: string) => void drawn.push(voice), listen() {}, enter() {}, leave() {}, say: (voice: string) => void said.push(voice), saidSoFar: () => said.length, touched: (id: string) => id === 'was early' || (id === 'waits' && said.push('splash') > 0), soundsOf: () => own }));
 
 const board = (more: object = {}): Board => ({ turn: 1, active: 'you', you: { hand: ['a'], life: 20 }, foe: { life: 20 }, cards: { a: { name: 'A' } }, ...more });
 const step = (n: number, more: Partial<Step> = {}): Step => ({ n, by: 'you', kind: 'play', label: '', source: null, targets: [], placement: null, board: board(), beats: [], undoes: null, ...more });
@@ -82,6 +82,7 @@ it('the end is heard as its page comes, after what falls with the last blow', ()
   for (const [won, voice] of [[true, 'win'], [false, 'loss']] as const) {
     const over = page({}, { over: { won, reason: '' } }), next = shown(page());
     expect(next(over)).toEqual([]);
+    expect(drawn.pop()).toBe(voice);
     expect(next(over, false, true)).toEqual([voice]);
     expect(next(over, false, true)).toEqual([]); // looked back, and returned
   }
