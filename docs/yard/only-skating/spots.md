@@ -829,20 +829,21 @@ in the drain says nothing about them:
   points it scored in the frame, as the Notched Deck gives them.
 
 ### 9. Bad News (`a3-blind`, ledges)
-> **Lose no health in one of their turns, and the Long Mask gives up.**
+> **Ride on and lose no health in their turn: the Long Mask gives up.**
 - **On the stage:** she rides the sorting bench under a wall of letters nobody delivered. One `letter` comes out of the
   wall and down into his hand. He reads it, takes off his mask, looks at that, and goes.
-- **The rule:** all fight: if none of their hits takes her health in their turn, he is out of the fight as hers begins.
-- **Why:** he has told everybody she would be hurt, and he has never been wrong before.
+- **The rule:** all fight: she ends her turn on a ride, and if none of their hits takes her health he is out of the fight
+  as her next turn begins.
+- **Why:** he has told everybody she would ride into it and be hurt, and he has never been wrong before.
 - **Pays:** 236 health of him.
 - **There:** two Footsore Troopers (161) and a Long Mask (236), and nobody after, as now. 56 comes in on turn 1.
-- **The turn:** *a grind deck* has 1,078, or 55 to 90 Block with a landing beside it: one more Brace and he goes home.
-  *A flip deck* has 273 with no Block in it at all, and 20 at the most, so it fells a Trooper and looks at what is left
-  coming.
-- **Clears on turn 1:** 558. Or the two Troopers, and he quits.
-- **Tried:** 0.9 health today, 3.3 going for it; 2.3 turns, then 2.0.
-- **Changed:** only what they do counts, and not what she pays herself: a Slam or a fall she chose is no blow of theirs,
-  and a sentence that said so would have needed another line.
+- **The turn:** *a grind deck* has 1,078, and lands. *A mixed deck* has enough for one Trooper; or it puts up 56 Block
+  and rides, the Mask goes home, and tomorrow it has two turns' line for two Troopers. *A flip deck* has 273 and no Block
+  in it at all, so it fells a Trooper and looks at what is left coming.
+- **Clears on turn 1:** 558.
+- **Changed:** it was any turn of theirs that took no health, and eight decks of eleven had that on turn 1 with whatever
+  they were landing anyway. Now it is the landing or him. Only what they do counts, and not what she pays herself: a
+  Slam or a fall she chose is no blow of theirs.
 
 ### 10. Next in Line (`a3-next`, bowl)
 > **The first in line hits once for each of them. Land on another: he's first.**

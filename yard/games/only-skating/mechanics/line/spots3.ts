@@ -245,21 +245,21 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     worth: ({ es, s }) => (kindOf(es, "framer").some((uid) => framedBy(s, uid) !== undefined) ? 0.5 : 0),
   },
   "a3-blind": {
-    says: "Lose no health in one of their turns, and the Long Mask gives up.",
-    rule: "All fight: if none of their hits takes your health in their turn, the Long Mask is out of the fight as yours begins.",
+    says: "Ride on and lose no health in their turn: the Long Mask gives up.",
+    rule: "All fight: end your turn on a ride, and if none of their hits takes your health, the Long Mask is out of the fight as your next turn begins. After a landing he stays, hurt or not.",
     name: "He gives up",
     thing: "letter",
     pays: [{ pays: "here", says: "the Long Mask, gone" }],
     allFight: true,
     turnStarts: ({ es, s }) => {
       const him = kindOf(es, "seer")[0];
-      return es.enc.turn === 1 || s.scratched || him === undefined ? null : { n: 1, foe: him, says: "Not a scratch on her: he takes off his mask and goes." };
+      return es.enc.turn === 1 || !s.rode || s.scratched || him === undefined ? null : { n: 1, foe: him, says: "Not a scratch on her: he takes off his mask and goes." };
     },
     did: ({ es }, _, did) => goes(es, did.foe!),
     gone: ({ es, now }) => {
       if (kindOf(es, "seer").length === 0) now.state = "gone";
     },
-    stands: ({ es }, uid) => (kindOf(es, "seer").includes(uid) ? [{ id: "says_hurt", name: "Says you'll get hurt", says: "If none of their hits takes your health this turn, he is out of the fight." }] : []),
+    stands: ({ es }, uid) => (kindOf(es, "seer").includes(uid) ? [{ id: "says_hurt", name: "Says you'll get hurt", says: "Ride on, and if none of their hits takes your health, he is out of the fight." }] : []),
     who: ({ es }) => kindOf(es, "seer")[0] ?? null,
   },
   "a3-next": {

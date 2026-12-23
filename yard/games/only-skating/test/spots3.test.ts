@@ -181,7 +181,8 @@ describe("One for the Wall", () => {
 describe("Bad News", () => {
   const S = unhurt(spotFight("a3-blind"));
   const mask = standing(S).find((e) => e.enemy === "seer")!.uid;
-  it("sends the Long Mask home after a turn in which nothing they do takes health, and after no other", () => {
+  it("sends the Long Mask home after a ride on which nothing they do takes health, and after no other turn", () => {
+    expect(uids(endTurn(game, withBlock(lineFor(S, 20), 500), `land:${mask}`).state), "she landed").toContain(mask);
     expect(uids(endTurn(game, withBlock(S, 500), "ride").state)).not.toContain(mask);
     const hurt = endTurn(game, withBlock(S, 5), "ride").state;
     expect(uids(hurt)).toContain(mask);
