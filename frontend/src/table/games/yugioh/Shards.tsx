@@ -1,12 +1,15 @@
 /** What breaks, breaks into pieces: the frame lays a copy of what is gone where it stood (`data-gone`), and it falls apart here. */
 import { useEffect } from 'react';
 import { still } from '../../kit/motion';
+import { chips, dust, footOf } from './grit';
+import { ready } from './paintings';
+import type { Tone } from './Slab';
 
 const LONG = 900;
 
 /** Pieces of a stone, as polygons in hundredths of it, round the point where it was struck. */
-function pieces(): { cut: string; at: [number, number] }[] {
-  const n = 7, [cx, cy] = [46 + Math.random() * 8, 50 + Math.random() * 10], out: { cut: string; at: [number, number] }[] = [];
+function pieces(): { points: [number, number][]; at: [number, number] }[] {
+  const n = 7, [cx, cy] = [46 + Math.random() * 8, 50 + Math.random() * 10], out: { points: [number, number][]; at: [number, number] }[] = [];
   const point = (a: number, r: number): [number, number] => [Math.min(100, Math.max(0, cx + Math.cos(a) * r)), Math.min(100, Math.max(0, cy + Math.sin(a) * r))];
   const lean = Math.random() * 6, turn = Array.from({ length: n + 1 }, (_, i) => lean + ((i + (i < n ? (Math.random() - 0.5) * 0.5 : 0)) / n) * Math.PI * 2);
   turn[n] = turn[0] + Math.PI * 2;
@@ -15,13 +18,50 @@ function pieces(): { cut: string; at: [number, number] }[] {
   for (let i = 0; i < n; i++) {
     const [a, b, m] = [turn[i], turn[i + 1], (turn[i] + turn[i + 1]) / 2];
     for (const ring of [[[cx, cy], point(a, near[i]), point(b, near[i + 1])], [point(a, near[i]), point(a, 150), point(m, 150), point(b, 150), point(b, near[i + 1])]] as [number, number][][]) {
-      out.push({ cut: `polygon(${ring.map((p) => `${p[0].toFixed(1)}% ${p[1].toFixed(1)}%`).join(',')})`, at: [ring.reduce((s, p) => s + p[0], 0) / ring.length - cx, ring.reduce((s, p) => s + p[1], 0) / ring.length - cy] });
+      out.push({ points: ring, at: [ring.reduce((s, p) => s + p[0], 0) / ring.length - cx, ring.reduce((s, p) => s + p[1], 0) / ring.length - cy] });
     }
   }
   return out;
 }
 
-/** Hides this block and lets a copy of it fall to pieces in its place. */
+const RIM = 1.4, IN = 8; // of a stone's top, in units of the court (yugioh.css)
+
+/** The top of a stone as one picture, with what is painted on it: pieces cut from it are whole at once, however many. */
+function pictureOf(top: HTMLElement): HTMLCanvasElement {
+  const w = Math.max(1, top.offsetWidth), h = Math.max(1, top.offsetHeight), dense = Math.min(2, window.devicePixelRatio || 1), out = document.createElement('canvas');
+  Object.assign(out, { width: Math.round(w * dense), height: Math.round(h * dense) });
+  const to = out.getContext('2d');
+  if (!to) return out;
+  const own = getComputedStyle(top), s = parseFloat(own.getPropertyValue('--s')) || 1, colour = (name: string) => own.getPropertyValue(name).trim();
+  to.scale(dense, dense);
+  to.fillStyle = colour('--top');
+  to.fillRect(0, 0, w, h);
+  to.strokeStyle = colour('--edge');
+  to.lineWidth = RIM * 2 * s;
+  to.strokeRect(0, 0, w, h);
+  const img = top.querySelector('img'), art = img && (ready(img.getAttribute('src') ?? '') ?? (img.complete && img.naturalWidth ? img : null)), paint = top.querySelector<HTMLElement>('.yg-paint');
+  if (art && paint) {
+    const x = IN * s, pw = w - 2 * x, ph = h - 2 * x, k = Math.max(pw / art.naturalWidth, ph / art.naturalHeight), cw = pw / k, ch = ph / k;
+    to.drawImage(art, (art.naturalWidth - cw) * 0.5, (art.naturalHeight - ch) * 0.3, cw, ch, x, x, pw, ph);
+  } else {
+    to.strokeStyle = colour('--cut');
+    to.lineWidth = w * 0.045;
+    to.beginPath();
+    for (let i = 0; i <= 90; i++) {
+      const a = (i / 90) * Math.PI * 6.2, r = 0.01 + (i / 90) * 0.36;
+      to.lineTo(w * (0.5 + r * Math.cos(a)), h * (0.5 + r * Math.sin(a)));
+    }
+    to.stroke();
+  }
+  return out;
+}
+
+/** What the stone of either side is made of, for its chips. */
+export const STONE: Record<Tone, readonly string[]> = {
+  you: ['#f3ecdf', '#d6cbb8', '#b9ad9a'], foe: ['#b9636c', '#9c4b55', '#7d3640'], spell: ['#45b8b2', '#259c97', '#18716f'], trap: ['#a0539b', '#7d3479', '#58215a'],
+};
+
+/** Hides this block and lets a copy of it fall to pieces in its place, away from what struck it. */
 export function fall(copy: HTMLElement) {
   const node = copy.cloneNode(true) as HTMLElement; // the frame fades its own copy and takes it away when that ends or is stopped
   const body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top');
@@ -30,22 +70,42 @@ export function fall(copy: HTMLElement) {
   copy.style.visibility = 'hidden';
   copy.after(node);
   body.style.transition = 'none';
-  const whole = top.cloneNode(true) as HTMLElement;
-  whole.querySelector('.yg-crack')?.remove();
+  const lay = top.style.transform, [w, h] = [top.offsetWidth, top.offsetHeight], whole = pictureOf(top), k = whole.width / Math.max(1, w);
   top.remove();
-  for (const { cut, at: [x, y] } of pieces()) {
-    const bit = whole.cloneNode(true) as HTMLElement, lay = bit.style.transform;
-    bit.style.clipPath = cut;
-    bit.style.transformOrigin = '0 0';
+  const monster = node.classList.contains('yg-mon'), away = !monster ? 0 : node.dataset.side === 'foe' ? -1 : 1, down = 0.55 + h / 330;
+  for (const { points, at: [x, y] } of pieces()) {
+    const px = points.map(([a, b]) => [(a / 100) * w, (b / 100) * h]), left = Math.min(...px.map((p) => p[0])), up = Math.min(...px.map((p) => p[1]));
+    const wide = Math.max(...px.map((p) => p[0])) - left, high = Math.max(...px.map((p) => p[1])) - up;
+    if (wide < 2 || high < 2) continue;
+    const bit = document.createElement('canvas');
+    Object.assign(bit, { width: Math.ceil(wide * k), height: Math.ceil(high * k) });
+    const to = bit.getContext('2d');
+    if (!to) continue;
+    to.beginPath();
+    px.forEach(([a, b]) => to.lineTo((a - left) * k, (b - up) * k));
+    to.closePath();
+    to.save();
+    to.clip();
+    to.drawImage(whole, -left * k, -up * k);
+    to.restore();
+    to.strokeStyle = 'rgb(20 16 28 / .55)';
+    to.lineWidth = 2 * k;
+    to.stroke();
+    bit.className = 'yg-shard';
+    Object.assign(bit.style, { width: `${wide}px`, height: `${high}px` });
     body.append(bit);
-    const far = 0.5 + Math.random() * 0.9, spin = (Math.random() - 0.5) * 70;
+    const far = 0.55 + Math.random() * 0.95, spin = (Math.random() - 0.5) * 150, own = ` ${lay} translate(${left.toFixed(1)}px, ${up.toFixed(1)}px)`, lift = 16 + Math.random() * 34;
     bit.animate([
-      { transform: lay, opacity: 1 },
-      { transform: `translate(${x * 0.05}px, ${y * 0.05}px) ${lay}`, opacity: 1, offset: 0.16, easing: 'cubic-bezier(.3,.1,.8,.6)' },
-      { transform: `translate(${x * far}px, ${y * 0.5 * far + 46 + Math.random() * 60}px) ${lay} rotate(${spin}deg) scale(.82)`, opacity: 0 },
+      { transform: `translate(0px, 0px)${own}`, opacity: 1, easing: 'cubic-bezier(.1,.7,.5,1)' },
+      { transform: `translate(${x * 0.5 * far}px, ${y * 0.4 * far + away * 22 * far - lift}px)${own} rotate(${spin * 0.3}deg)`, opacity: 1, offset: 0.26, easing: 'cubic-bezier(.5,0,.8,.5)' },
+      { transform: `translate(${x * 1.1 * far}px, ${y * 0.8 * far + away * 40 * far + (58 + Math.random() * 34) * down}px)${own} rotate(${spin}deg)`, opacity: 1, offset: 0.68, easing: 'ease-out' },
+      { transform: `translate(${x * 1.2 * far}px, ${y * 0.84 * far + away * 42 * far + (60 + Math.random() * 34) * down}px)${own} rotate(${spin * 1.04}deg)`, opacity: 0 },
     ], { duration: LONG, fill: 'forwards' });
   }
-  for (const part of body.querySelectorAll<SVGElement | HTMLElement>('.yg-sides, .yg-shade, .yg-edge, .yg-passed')) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' });
+  for (const part of body.querySelectorAll<SVGElement | HTMLElement>('.yg-sides, .yg-shade, .yg-edge, .yg-passed')) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: part.matches('.yg-shade') ? 420 : 110, fill: 'forwards' });
+  const foot = footOf(node), tone = (node.dataset.tone ?? 'you') as Tone;
+  dust(foot, monster ? 0.75 : 0.25);
+  if (foot) chips(foot.x, foot.y, [0, away || 1], monster ? 0.45 : 0.15, STONE[tone] ?? STONE.you);
   setTimeout(() => node.remove(), LONG);
 }
 

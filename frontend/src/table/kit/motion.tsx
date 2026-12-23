@@ -70,7 +70,7 @@ class Mover extends Component<Drawn & { play: Play }> {
     const stood: Map<string, Stood> = new Map();
     for (const card of document.querySelectorAll<HTMLElement>('.t-announce-card')) {
       const rect = card.querySelector('.t-announce-face')?.getBoundingClientRect();
-      if (rect) stood.set(`held:${card.dataset.card}`, { rect, copy: null });
+      if (rect?.width) stood.set(`held:${card.dataset.card}`, { rect, copy: null });
     }
     for (const key of play.keys()) {
       const el = play.el(key);
@@ -102,7 +102,8 @@ class Mover extends Component<Drawn & { play: Play }> {
       const el = play.el(key)!;
       if (!key.startsWith('thing:') || typeof el.animate !== 'function' || !to.width) continue;
       const id = key.slice(6);
-      const from = landed?.id === id ? landed.rect : (next ? stood.get(`held:${id}`)?.rect : undefined) ?? stood.get(key)?.rect ?? (next ? this.deck(fates.get(id)?.to) : undefined);
+      // Out of the card held up, unless a beat has laid it down already.
+      const from = landed?.id === id ? landed.rect : (next && fates.has(id) ? stood.get(`held:${id}`)?.rect : undefined) ?? stood.get(key)?.rect ?? (next ? this.deck(fates.get(id)?.to) : undefined);
       if (from?.width) {
         const b = centre(to);
         const { at: a, grown } = this.within(el, from, to, stood, stands);
