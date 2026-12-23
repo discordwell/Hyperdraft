@@ -186,7 +186,7 @@ describe("the cue table", () => {
     for (const s of ["card.over", "cage.rattle", "price.counts", "bars.taken", "cell.sits"] as const) played.add(s);
     // In SCP-3125's room what goes is heard as it goes (client/beats.tsx).
     for (const s of ["star.shuts", "spider.gone"] as const) played.add(s);
-    // The side door is heard as whoever waits there comes in (client/beats.tsx).
+    // The Doorman's line, as he changes in his cell (client/beats.tsx).
     played.add("line.door");
     // His horn is on the contact of his scare, and what a fight pays is heard behind the win (client/beats.tsx).
     for (const s of ["beast.honk", "cash.register", "cash.double", "coins.in"] as const) played.add(s);
