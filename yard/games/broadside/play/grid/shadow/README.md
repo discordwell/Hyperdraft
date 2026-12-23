@@ -19,6 +19,7 @@
 | `send:<ship id>:c<x>,<y>` | the ship goes there now. **Beside a foe it stays with that foe; anywhere else it keeps that place beside her** | once a turn, for nothing |
 | `send:<ship id>:<foe id>` | the same as the nearest free place beside that foe | |
 | `send:<ship id>:s<id>` | a flight goes for one torpedo of theirs and takes it out when the turn ends | |
+| `send:<ship id>:<foe id>:pull` | a drilled Tug: it pulls that foe along instead of shoving it | |
 | `send:<ship id>:b<bay>` | it goes into that bay now, takes what is shot at the bay, and is aboard when the turn ends: whole, fuel full, in the hand next turn | the bay is open and empty |
 | `wheel:-1`, `wheel:1`, `fire`, `end`, `tugs:-1`, `tugs:1`, `ring:1`, `ring:-1` | as before | |
 
@@ -34,11 +35,11 @@
   - `hit`: what will be shot at it this turn. `ends`: how it is gone after End turn, or null: `lost`, `fuel`, `home`, `spent`.
   - `cells`, `foes`, `bays`: where it can be sent now: `[[x, y]]`, `[foe or torpedo id]`, `[bay]`.
 - `out`: `[ships out or on their way out, how many may be]`.
-- `me.bays[b]`: `{ bay, side, cells, at, holds, id, card, n, hull, of, shut }`. `holds`: `null`, `'gun'`, `'torpedo'`, `'mine'`, `'out'` (a ship on its way out), `'home'` (a ship coming in: `ship` is its id). `id` the card in it, `n` what a gun brings now. `shut`: why no bay card goes there this turn: `null`, `'steam'` (she has fired), `'hit'`, `'boarded'`.
+- `me.bays[b]`: `{ bay, side, cells, at, holds, id, card, n, hull, of, shut }`. `holds`: `null`, `'gun'`, `'torpedo'`, `'mine'`, `'out'` (a ship on its way out), `'home'` (a ship coming in: `ship` is its id). `id` the card in it, `n` what a gun brings now. `next`: where what lies in it will be after End turn, `run`: of a torpedo in it, as below. `shut`: why no bay card goes there this turn: `null`, `'steam'` (she has fired), `'hit'`, `'boarded'`.
 - `me.full`: `{ port, starboard }`: three loaded guns on that side, each counts double.
 - `foes[i]`: as before, and `size`, `reached` (what will reach it this turn as things stand), `by` (`[{ id: ship id, 'torpedo' or 'gun', n }]`), `ends` (`null`, `'destroyed'`, `'crushed'`, `'taken'`, `'left'`), `held` (turns it cannot move), `next` (where it lies after End turn).
 - `small`: every small piece for the picture: her ships (`ship: true`), torpedoes, mines. `mine: true` for hers. A torpedo has `run: [{ in, cells, meets, n }]`: turn by turn where it goes, and whom it meets.
-- `hand`, `piles`, `crew` (orders left, orders), `falls`, `comes`, `turn`, `note`: as before. `gone`: the cards that are out of the deck for the rest of the fight, `lost`: those among them that are lost for good. The run reads `lost` when a fight is over.
+- `hand`: `[{ uid, id, cost }]`. `piles`, `crew` (orders left, orders), `falls`, `comes`, `turn`, `note`: as before. `gone`: the cards that are out of the deck for the rest of the fight, `lost`: those among them that are lost for good. The run reads `lost` when a fight is over.
 
 ### Events, in the order they happen
 
@@ -46,8 +47,8 @@
 
 | Event | When |
 |---|---|
-| `new { piece }` | a ship, a torpedo or a mine has left its bay |
-| `work { id, to, n, how }` | a ship of hers does its work; the `hit` it makes follows. `how`: `hit`, `shove`, `pull`, `hold`, `board`, `load` |
+| `new { piece, bay }` | a ship, a torpedo or a mine has left its bay |
+| `work { id, to, n, how }` | a ship of hers does its work; the `hit` it makes follows. `how`: `hit`, `clear`, `guard`, `shove`, `pull`, `board`, `send` |
 | `gone { id, why }` | for a ship: `destroyed`, `fuel`, `home`. For a foe also `taken` (boarded), `crushed`, `left` |
 | `home { id, bay, card }` | a ship is aboard |
 | `shut { bay, why }` | a bay was hit and is shut next turn |

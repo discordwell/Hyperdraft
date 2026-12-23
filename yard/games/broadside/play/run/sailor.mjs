@@ -1,8 +1,10 @@
 // Who sails a run when runs are counted: it chooses at the stops, and whoever counts plays the fights between them. Any toy with ROAD can use it (../grid/shadow/count.mjs, `sail`).
-//   const sails = sailor(R, toy, 1); s = sails(s)     from a stop to the next one or into a fight. The plan is one of the three kinds, 0 to 2; 'any' takes whatever lies there, 'none' no card at all
+//   const sails = sailor(R, toy, 1); s = sails(s)     from a stop to the next one or into a fight, with one of the three kinds of card, 0 to 2, or one of the plans of ../grid/players/plans.mjs by its name;
+//   'knows' the plan its deck is furthest on the way to, 'any' whatever lies there, 'none' no card at all
 // It is a sensible player and no perfect one. It takes cards of its kind, mends when she is hurt, buys a part when it can, and picks its way by what is left of her. It never looks further into a wreck and never turns her off a way.
 import { ways } from './chart.mjs'
 import { ACTS, YARD } from './table.mjs'
+import { cardFor, partFor, PLANS, suits } from '../grid/players/plans.mjs'
 
 /** What a thing is worth, in sections of her hull. Guesses, and none of them is a rule of the game. */
 const WORTH = { own: 1.2, old: 0.4, other: -0.3, refitted: 0.5, jammed: -1.5, part: { small: 3, great: 4 }, steel: 0.05, harder: -1.5, low: 0.8 }
@@ -12,10 +14,11 @@ const LAST = 8, SAFE = 5 // what the end of an act costs her, and what she wants
 
 export function sailor(R, toy, plan) {
   const T = toy.ROAD, first = toy.VOYAGE?.deck ?? Object.values(toy.DECKS)[0]
-  const card = (id) => { if (id === 'jammed') return WORTH.jammed; const [kind, how] = T.cards[R.plain(id)] ?? []; return (kind === undefined ? 0 : kind === plan || plan === 'any' ? WORTH.own + (how === 'old' ? WORTH.old : 0) : WORTH.other) + (R.plain(id) !== id ? WORTH.refitted : 0) }
-  const none = first.reduce((n, id) => n + card(id), 0)
+  const named = (deck) => (plan === 'knows' ? suits(deck.map(R.plain)) : PLANS[plan] ? plan : null)
+  const card = (id, by) => { if (id === 'jammed') return WORTH.jammed; const [kind, how] = T.cards[R.plain(id)] ?? []; if (by) return cardFor(by, R.plain(id)) + (R.plain(id) !== id ? WORTH.refitted : 0); return (kind === undefined ? 0 : kind === plan || plan === 'any' ? WORTH.own + (how === 'old' ? WORTH.old : 0) : WORTH.other) + (R.plain(id) !== id ? WORTH.refitted : 0) }
+  const cards = (deck, by) => deck.reduce((n, id) => n + card(id, by), 0) - first.reduce((n, id) => n + card(id, by), 0)
   /** What she is worth when she has sailed from here. */
-  const worth = (t) => t.hull - WORTH.low * Math.max(0, t.of / 2 - t.hull) + t.deck.reduce((n, id) => n + card(id), 0) - none + t.parts.reduce((n, id) => n + WORTH.part[R.PARTS[id]], 0) + t.steel * WORTH.steel + t.next.length * WORTH.harder
+  const worth = (t, by = named(t.deck)) => t.hull - WORTH.low * Math.max(0, t.of / 2 - t.hull) + cards(t.deck, by) + t.parts.reduce((n, id) => n + ((by && partFor(by, id)) ?? WORTH.part[R.PARTS[id]]), 0) + t.steel * WORTH.steel + t.next.length * WORTH.harder
   /** The best way on from here for what she is then: every way of the chart that begins as hers did. */
   function way(s, t) {
     let best = null, high = -Infinity

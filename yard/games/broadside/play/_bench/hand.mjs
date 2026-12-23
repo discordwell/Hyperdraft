@@ -18,8 +18,8 @@ import { spawn } from 'node:child_process'
 import http from 'node:http'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const [cmd, session, ...rest] = process.argv.slice(2)
-const dir = '/tmp/broadside-hands'; mkdirSync(dir, { recursive: true })
+const mine = process.argv[1] === fileURLToPath(import.meta.url), [cmd, session, ...rest] = mine ? process.argv.slice(2) : []
+const dir = '/tmp/broadside-hands'; if (mine) mkdirSync(dir, { recursive: true })
 const sock = join(dir, (session || 'x') + '.sock'), logFile = join(dir, (session || 'x') + '.log'), pidFile = join(dir, (session || 'x') + '.pid')
 
 // Playwright asks for one exact browser build; any installed one serves here.
@@ -78,7 +78,7 @@ if (cmd === 'serve') {
   rmSync(sock, { force: true })
   http.createServer((q, s) => { let b = ''; q.on('data', (d) => b += d); q.on('end', async () => { alive(); const { cmd, rest } = JSON.parse(b), wake = (on) => calm && cmd !== 'close' ? page.evaluate((v) => window.__hand?.(v), on).catch(() => {}) : null; await wake(true); try { s.end(String(await (does[cmd] ?? (() => { throw new Error('no such command: ' + cmd) }))(rest))) } catch (e) { s.statusCode = 500; s.end(String(e)) } await wake(false) }) }).listen(sock)
   alive()
-} else {
+} else if (mine) {
   const send = () => new Promise((ok, no) => { const r = http.request({ socketPath: sock, method: 'POST' }, (s) => { let b = ''; s.on('data', (d) => b += d); s.on('end', () => { console.log(b); s.statusCode === 200 ? ok() : no(new Error('failed')) }) }); r.on('error', no); r.end(JSON.stringify({ cmd, rest: cmd === 'open' ? [] : rest })) })
   if (cmd === 'open') {
     // The session this one replaces ends first, its browser with it: it leads a process group of its own.
