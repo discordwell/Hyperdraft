@@ -80,8 +80,9 @@ function Foot({ o, box, send, won }: Page & { readonly won: boolean }) {
   );
 }
 
-/** When the first of her own sets out for home. */
+/** When the first of her own sets out for home, and for how long a way they take their time. */
 const HOME_AT = 700;
+const HOME_LEGS = 10;
 
 function Won(props: Page) {
   const { o, box } = props;
@@ -92,7 +93,7 @@ function Won(props: Page) {
   return (
     <div data-region="ending" data-result="won" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <ScenePage picture={WON_PICTURE} region="ending-picture" box={box} level={level} />
-      <Gang gang={gang} road={[{ x: -90, y: h * 0.2 }, { x: w * 0.24, y: h * 0.66 }, her]} places={inRows(gang.length, box)} her={her} one={box.form === "phone" ? { w: 58, h: 42 } : { w: 112, h: 80 }} from={HOME_AT} still={level === "off"} />
+      <Gang gang={gang} road={[{ x: -90, y: h * 0.2 }, { x: w * 0.24, y: h * 0.66 }, her]} legs={HOME_LEGS} places={inRows(gang.length, box)} her={her} one={box.form === "phone" ? { w: 58, h: 42 } : { w: 112, h: 80 }} from={HOME_AT} still={level === "off"} />
       <Foot {...props} won />
     </div>
   );
