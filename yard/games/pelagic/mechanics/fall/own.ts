@@ -375,10 +375,17 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
   },
   smallest: {
-    later: (own) => `When he falls he eats his pack, rises, and still strikes that turn. After that he strikes three times a turn and eats ${numberWord(own.risen)}, and one more for each of the pack he ate.`,
+    later: (own) => `When he falls he eats his pack and rises, and nothing hurts him until your next turn. Then he strikes three times a turn, light and heavy by turns, and eats ${numberWord(own.risen)} and one more for each he ate.`,
     // Any guard stops a heavy strike of his, and only a thick one a light one, so which comes next is told a turn ahead.
     now: (at) => (at.s.risen ? `He has risen: he eats ${numberWord(at.own.risen + (at.s.flags[PACK] ?? 0))} a turn, and strikes 1 harder each turn. Next turn his strikes are ${strikeNext(at, (f) => f === "heavy") > 0 ? "heavy" : "light"}.` : null),
     figure: ({ s, own }) => (s.risen ? own.risen + (s.flags[PACK] ?? 0) : 0),
+    // A side that fells him with half its strikes would else fell him twice in a turn, and never meet what rose.
+    takes: ({ es, s }, n) => (rising(es, s) ? 0 : n),
+    hides: ({ es, s }) => rising(es, s),
+    sends: ({ es, s, e }, all) => {
+      let left = rising(es, s) ? 0 : s.risen ? Infinity : e.hp;
+      return all.filter((f) => left > 0 && ((left -= strikePower(es, s, f)), true));
+    },
     // What he will eat hangs on who strikes, who sinks of it and who joins as her turn ends.
     heeds: ({ es }) => es.enc.turn > 1,
     // What he ate is in the strikes of one turn.
@@ -418,6 +425,8 @@ const SWORD = "own.sword";
 /** The flags that keep how many kin he ate as he fell, and their power for the turn he fell in. */
 export const PACK = "own.pack";
 const PACK_NOW = "turn.pack";
+/** Whether he has fallen in this turn and is on his way up again. */
+const rising = (es: EncSim, s: FallState): boolean => s.risen && es.enc.turn < (s.flags[TURNED] ?? 0);
 /** How many he eats as the hunt's turn begins. In the turn he falls his pack is his meal, where he had one. */
 function mealsOf({ es, s, own }: At<Extract<OwnRule, { readonly word: "smallest" }>>): number {
   const pack = s.flags[PACK] ?? 0;

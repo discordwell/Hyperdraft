@@ -363,7 +363,8 @@ export type FallFoe = {
  * - `mouth`: each of hers that takes health off her is in her mouth from then on. With `at` health left (Hard's number) her
  *   light goes out and all of them swim out; that turns it. `holds`: the card of hers that is in there from the start.
  * - `smallest`: as the hunt's turn begins he eats the smallest creature, and each strike of that turn has its power. Rising
- *   turns it: he eats `risen` a turn from then on, and one more for each kin he ate as he fell.
+ *   turns it: nothing hurts him for the rest of the turn he fell in, and from then on he eats `risen` a turn, and one more for
+ *   each kin he ate as he fell.
  */
 export type OwnRule = { readonly says: string } & (
   | { readonly word: "fewer"; readonly each: number }

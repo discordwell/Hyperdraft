@@ -335,9 +335,9 @@ A giant squid that is touched does not stay to fight. It empties its whole mantl
 - **Frozen Squid** (an old hunt that had no sentence). "Whoever guards against it stays tapped in your next turn." (Word Q, `hooks`.) The hooks on a colossal squid's arms turn in their sockets and do not let go. A thick guard is what any other hunt wants there; here it pays with its next turn, and a thin one that sinks pays nothing.
 - **Hagfish** (an old hunt that had no sentence). "Its slime halves a striker's power until it eats." (Word R, `slimes`.) A shark that bites a hagfish lets go with its mouth full. So hers strike one turn and eat the next, not all of them on the same turn, and Gulp washes it off by itself. The slime is on the follower's own number, on guard too.
 - **The Carrier.** Its Sponge has no eyes, and nothing Dazzles it (`blind`, a kin's own). Glim's Rod used to put it off its one task on every turn.
-- **Four Ribbons.** The first arm is down on turn 1, though it does nothing yet, so two strike on turn 2, three on turn 3 and all four from turn 4. The hunt was over with two of them still rolled up.
-- **Eleven Arms.** It strikes harder by itself, 9 and 6 on turn 2, so that sending nobody is no answer either. An arm is 4 as it was.
-- **One Breath.** 240 health. The decks that win a run took 160 off it by turn 5, and the breath that the hunt is about was never counted out.
+- **Four Ribbons.** The first arm is down on turn 1, though it does nothing yet, so two strike on turn 2, three on turn 3 and all four from turn 4, and it has 150 health. The hunt was over with two of them still rolled up.
+- **Eleven Arms.** It strikes harder by itself, 10 and 7 on turn 2 and 16 and 9 on turn 3, so that sending nobody is no answer either. An arm is 3 and not 4: at 4 a floor of small ones lost whatever it did.
+- **One Breath.** 240 health, and strikes a step harder. The decks that win a run took 160 off it by turn 5, and the breath that the hunt is about was never counted out.
 - **The Rattails and the Lizardfish** keep their rules and their strikes, with more health.
 
 What the crab's plate said when the Sponge was gone, what the Rattails had "Grown", and why a kin let her strikers by are mended with them.
