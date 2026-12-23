@@ -226,8 +226,6 @@ const STATES: Readonly<Record<string, string>> = {
   // A spear through the plate; and one that goes over what she shed.
   past: sign(k("blue", 38, 5, 56, 5, 56, 34, 38, 34), k("blue", 38, 62, 56, 62, 56, 91, 38, 91), w("umber", 12, 4, 48, 66, 48), m("red", 62, 30, 62, 30, 94, 48, 94, 48, 62, 66, 62, 66, 68, 48)),
   over: sign(at(24, 42, 0.52, 0, both(husk())), w("umber", 12, 4, 22, 64, 22), m("red", 58, 5, 58, 5, 93, 24, 93, 24, 58, 40, 58, 40, 65, 22)),
-  // Her health, and the line it must not be under.
-  line: sign(m("green", 48, 90, 48, 90, 24, 66, 7, 44, 7, 24, 20, 10, 38, 12, 48, 28, 48, 28, 58, 12, 76, 10, 89, 24, 89, 44, 72, 66), z("red", 12, 5, 50, 91, 50)),
   // The bag, gone off.
   // Health that goes straight, and no blow: nothing of an attack's red claws is in it.
   bursts: sign(at(44, 50, 0.92, -9, m("green", 0, -24, 0, -24, -10, -38, -28, -40, -41, -28, -41, -8, -24, 14, 0, 38, 0, 38, 8, 22, 8, 22, -8, 8, -8, 8, 7, -8, 7, -8)), at(56, 48, 0.92, 9, m("green", 2, -24, 2, -24, 12, -38, 30, -40, 41, -28, 41, -8, 26, 14, 6, 32, 6, 32, 14, 18, 14, 18, 0, 6, 0, 6, 12, -8, 12, -8) + fold("green2", 36, -22, 36, -8, 22, 12, 12, 22, 24, 6)), drop("green", 48, 84, 0.34)),

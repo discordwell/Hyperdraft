@@ -9,7 +9,7 @@ import { viewOf } from "../../mechanics/moult.ts";
 import type { Tried } from "../engine.tsx";
 import { engine } from "../engine.tsx";
 import { climbWords } from "../stage/Moult.tsx";
-import { encounterOf } from "../table.tsx";
+import { encounterOf, enemyPlate, heroPlate, intentOf, landing } from "../table.tsx";
 
 it("the jaws go off at the first hit, for as much as is told, and not at the second", () => {
   const start = newRun(game, { seed: seed(4), difficulty: "regular", relics: [], deck: Array.from({ length: 10 }, () => ({ card: "cut", upgraded: false })) } as never);
@@ -169,4 +169,23 @@ it("the Moult button says that the Thumb-splitter's arm comes down on a bare bod
   const turn = engine.step(start, engine.legal(engine.observe(start)).find((l) => l.action.t === "endTurn")!.key);
   if (!turn.ok) throw new Error("no second turn");
   expect(says(turn.state)).toContain("The Thumb-splitter's arm is still folded back: the next card you play brings it down on a bare body.");
+});
+
+// Whom the Headsman cuts is no word in his sign: the hatchet and its number lie with whoever it is (2026-12-23).
+it("the Headsman's hatchet lies on whoever has lost the most health, and over his head it is the same hatchet", () => {
+  const start = newRun(game, { seed: seed(4), difficulty: "hard", relics: [], deck: ["cut", "plate"].map((card) => ({ card, upgraded: false })) } as never);
+  startEncounter({ game, state: start, log: createLog(false) }, { caseId: "a3_chair" as CaseId, soured: false, street: null });
+  const cut = (hurt: number) => {
+    const state = structuredClone(start);
+    if (state.screen.screen !== "encounter") throw new Error("no fight");
+    state.screen.enc.enemies.find((e) => (e.enemy as string) === "barber_surgeon")!.hp -= hurt;
+    if (hurt > 0) expect(engine.legal(engine.observe(state)).length).toBeGreaterThan(0);
+    const o = engine.observe(state), enc = encounterOf(o)!, lies = (chips: readonly { readonly glyph: string; readonly n: number | null }[]): number[] => chips.flatMap((c) => (c.glyph === "worst" ? [c.n!] : []));
+    const head = enc.enemies.find((e) => (e.enemy as string) === "headsman")!;
+    return { her: lies(heroPlate(o, enc, null, state.run.hp).statuses), foes: enc.enemies.map((e) => lies(enemyPlate(e, null, false, [], enc).statuses)), over: landing(intentOf(head.intent, false, head.traits), head, enc)!.chips.map((c) => [c.glyph, c.n]) };
+  };
+  expect(cut(0)).toMatchObject({ her: [14], over: expect.arrayContaining([["hit", 9], ["cutsOther", 14]]) });
+  expect(cut(0).foes.flat().filter((n) => n === 14)).toEqual([]);
+  expect(cut(20)).toMatchObject({ her: [] });
+  expect(cut(20).foes[0]).toEqual([14]);
 });
