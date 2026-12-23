@@ -211,12 +211,13 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (what === 'act' && d.do === 'dies') frame(V, null, 0.9, true) // nobody goes on from here: the panes go with the ship
     if (what === 'act') { const was = swings; swings = d.do === 'turn' && d.id === 'me'; if (swings !== was) draw() }
     if (what === 'gone' && d.lights) { hull += d.lights; gauge(); sc.voice.mends(d.lights) } // what comes back with it
+    if (what === 'hit' && d.to === 'me') { hull -= d.dmg || 0; gauge() } // her bar loses it in the moment of the blow, whatever the page says about it
     if (options.land?.(what, d, api)) return // a toy that shows it in its own way
     if (what === 'act') return
     if (what === 'side' && loads) { const q = loads.find((l) => l.side === d.side); if (q) q.on = q.on.filter((c) => c.fresh || c.mute); deck() }
     if (what === 'hit' && loads && d.to === 'me') { const q = loads.find((l) => l.side === d.side); if (q && !d.guard) q.on.splice(Math.max(0, q.on.length - (d.out ?? d.stopped))); deck() }
-    if (what === 'hit' && words.hit) { if (d.to === 'me') { hull -= d.dmg; gauge() } if (d.by !== 'hull') fly(d.cell, words.hit(d), d.to === 'me' ? 'harm' : 'good') }
-    else if (what === 'hit') { if (d.to === 'me') { hull -= d.dmg; gauge() } fly(d.cell, `${d.dmg ? `−${d.dmg}` : ''}${d.stopped ? `<i>${d.stopped} held</i>` : ''}`, d.to === 'me' ? 'harm' : 'good') }
+    if (what === 'hit' && words.hit) { if (d.by !== 'hull') fly(d.cell, words.hit(d), d.to === 'me' ? 'harm' : 'good') }
+    else if (what === 'hit') { fly(d.cell, `${d.dmg ? `−${d.dmg}` : ''}${d.stopped ? `<i>${d.stopped} held</i>` : ''}`, d.to === 'me' ? 'harm' : 'good') }
   }
   // ------------------------------------------------ what is painted on the cells
   const mid = (cells) => { let x = 0, z = 0; for (const c of cells) { const [a, b] = sc.flat(c); x += a; z += b } return [x / cells.length, z / cells.length] }
@@ -708,7 +709,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** For the shell this page may stand in: who holds the run, the two pages its drawer opens, its switch for the sound. */
   const shell = { host: options.host ?? null, how: () => how(false), lesson: options.refresher ? () => options.refresher(api) : null, hear: (is) => { if (woken && is !== loud) { loud = is; sc.hear(is) } },
     /** What whoever plays has set: how loud she is and how loud the room, 0 to 1, and whether a turn plays quicker. */
-    tune: (is) => { sc.loud(is.ship, is.room); quick = is.quick }, /** Something beside this page was pressed: it answers as every button here. */ pressed: () => { wakes(); sc.voice.pressed() }, /** Or it was only pointed at: a soft tick, once anything is heard at all. */ pointed: () => { if (woken) sc.voice.tick?.() } }
+    tune: (is) => { sc.loud(is.ship, is.room); quick = is.quick }, /** Something beside this page was pressed: it answers as every button here. */ pressed: () => { wakes(); sc.voice.pressed() }, /** Or it was only pointed at: a soft tick, once anything is heard at all. */ pointed: () => { if (woken) sc.voice.tick() } }
   if (options.host?.tuned) shell.tune(options.host.tuned())
   const api = { esc, get review() { return match() ? review : null }, ...shell, nameOf: (id) => esc((brief(cards[id]) ? null : cards[id]?.short) ?? cards[id]?.name ?? id), draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get flank() { return focus === 'him' && !busy ? flank : null }, get held() { return drag?.uid ?? lifted }, get near() { return busy ? null : over }, get focus() { return busy ? null : focus }, get atEnd() { return ends && !busy }, costs: cost, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, opening, dawn: () => options.dawn?.(api), get road() { return road }, choice, scene: sc, spots, under, whoAt, root, tag, fly, outline }
   const meter = /speed/.test(location.hash) ? speed(root, canvas, sc, api) : null
@@ -729,7 +730,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** Whoever waits in this fight comes before her (entrance.js): his name stands under him, and the page and the hand come when the eye has come up to where the board has it. Any press is the end of it. last: he holds the end of an act, and takes longer. */
   api.enters = (name, what, last) => {
     const e = document.createElement('div'), pace = sc.meets(last, () => { e.remove(); root.classList.remove('flies'); for (const q of root.children) if (q.tagName !== 'CANVAS' && q !== e && !q.contains(hand)) q.animate([{ opacity: 0 }, {}], 350); draw() /* the names, the orders and the hand come as in every fight: begins() */ }); if (!pace) return false
-    e.className = 'tb-comes'; e.innerHTML = `<b>${esc(name)}</b><span>${esc(what)}</span>`; e.style.cssText = `--comes:${last ? 0.4 : 0.15}s;--gone:${pace.rises + 0.35}s`; root.append(e); root.classList.add('flies'); sc.voice.enters?.(choice.lineup, pace.seconds); return true
+    e.className = 'tb-comes'; e.innerHTML = `<b>${esc(name)}</b><span>${esc(what)}</span>`; e.style.cssText = `--comes:${last ? 0.4 : 0.15}s;--gone:${pace.rises + 0.35}s`; root.append(e); root.classList.add('flies'); sc.voice.enters(name, pace.seconds); return true
   }
   /** The picture that was there goes out over the one that is there now. */
   api.melts = (last) => { last.className = 'tb-last'; canvas.after(last); last.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, easing: 'ease-out', fill: 'forwards' }).finished.finally(() => last.remove()) }
