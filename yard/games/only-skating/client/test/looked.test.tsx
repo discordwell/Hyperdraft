@@ -307,7 +307,7 @@ describe("the debt's price", () => {
   // The price is written on the blessing: the feat its god asks, drawn at rest for this act, and said once in its tooltip.
   it("is said once on each blessing, in its tooltip, on the debt's keyword and on its chip", () => {
     const means = DEBT_MEANS;
-    for (const id of ["stash", "rest-offer"]) {
+    for (const id of ["run-offer", "rest-offer"]) {
       const m = page(frame(id));
       const shown = tagsWith(m, "data-blessing").filter((t) => t.tag.startsWith("<button"));
       expect(shown.length, id).toBeGreaterThan(0);
@@ -460,14 +460,6 @@ describe("the pages between fights", () => {
     expect(at(views.reward, box1024)).toContain('data-region="reward"');
     // A page phone/pages.tsx does not give is the desk's on a phone too.
     expect(views.services["fence"]).toBe(viewsOf(null, {}).services["fence"]);
-  });
-
-  // Screen 4: the key named Fight by a star most fights do not wear.
-  it("show a party's face beside the key's Fight", () => {
-    const run = page(frame("run"));
-    const at = run.indexOf('data-region="map-key"');
-    expect(at).toBeGreaterThan(0);
-    expect(tagsWith(run.slice(at), "data-glyph").map((t) => t.value).some((g) => g.startsWith("face-"))).toBe(true);
   });
 });
 

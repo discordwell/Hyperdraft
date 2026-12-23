@@ -184,12 +184,13 @@ export function placeIn(enc: Pick<EncounterView, "case">, act?: number): FightPl
 // ---- the layout ---------------------------------------------------------------------------------------------------------
 
 /** A drawing's reach either side of its feet, as shares of its height (spans.ts, measured as the stage measures it). */
-const WIDEST: Span = { left: 0.5, right: 0.5 };
-export const spanOf = (art: string): Span => SPANS[figureId(art) ?? ""] ?? WIDEST;
+type Reach = Pick<Span, "left" | "right">;
+const WIDEST: Reach = { left: 0.5, right: 0.5 };
+export const spanOf = (art: string): Reach => SPANS[figureId(art) ?? ""] ?? WIDEST;
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him). */
 const APART = 0.5;
 /** The room a foe's drawing takes either side of its feet, in shares of its height, with the ground before one who stands apart. */
-export const roomOf = (f: Pick<LaidFoe, "enemy" | "apart">): Span => {
+export const roomOf = (f: Pick<LaidFoe, "enemy" | "apart">): Reach => {
   const span = spanOf(look.figureArt(f.enemy));
   return f.apart === true ? { ...span, left: span.left + APART } : span;
 };

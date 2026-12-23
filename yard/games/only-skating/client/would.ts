@@ -9,7 +9,7 @@
 // All of a hand is worked out behind the page, a few ms at a time, once the fight stands as it is (`ahead`): by the time
 // the pointer is over a card its numbers are there.
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { GameState, LegalAction, LogEntry } from "../../../packages/core/src/index.ts";
 import { SCREEN_SEED, cloneState, gameForRun, legalAction, legalActions, redrawOtherwise, redrawPiles, step, waysUnseen } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
@@ -247,12 +247,37 @@ export function playLooked(o: SkateObs, uid: number, over: number | null): strin
   return (plays.find((p) => p.target === null) ?? plays.find((p) => p.target === over) ?? (plays.length === 1 ? plays[0] : undefined))?.key ?? null;
 }
 
+/** What the page says of a card, and whether what stands there now it said before: then nothing on it goes out, waits or runs up to its number again (num.tsx `Foretold`). */
+export type Looked = { readonly would: Would | null; readonly said: boolean };
+
+/** What a fight's page keeps from one drawing to the next: the last play she looked at, on which page, with what it promised; and the page that promise came true on. */
+export type Promised = { last: { readonly page: SkateObs; readonly play: string; readonly then: Numbers } | null; came: SkateObs | null };
+
+/**
+ * What a drawing of the page says: `looks`, the play looked at there with its numbers. What a card promised as she let it
+ * go stands until the page shows what came of it (`page` is `newest` then), and that is no news.
+ * Regression (2026-12-23, filmed): it was gone for half a second meanwhile, the line back at 0 and no landing at any foe's feet.
+ */
+export function saysOf(kept: Promised, m: Pick<Model, "obs" | "shown" | "play">, looks: { readonly play: string; readonly then: Numbers } | null): Looked {
+  const page = pageObs(m), { last } = kept;
+  if (page === null) return { would: null, said: false };
+  const would = (then: Numbers): Would | null => ((now) => (now === null ? null : { now, then }))(numbersOf(page));
+  if (page !== m.obs) {
+    if (last === null || last.page !== page || last.play !== m.play) return { would: null, said: false };
+    kept.came = m.obs;
+    return { would: would(last.then), said: false };
+  }
+  if (looks !== null) kept.last = { page, ...looks };
+  return { would: looks === null ? null : would(looks.then), said: page === kept.came };
+}
+
 /**
  * What the page's numbers would be with the card she looks at (`uid`) played, on the foe it is held over (`over`, his
- * `data-drop`). Null with no card, for one she cannot play, and while something plays out on the stage.
+ * `data-drop`). Null with no card, for one she cannot play, and while something else plays out on the stage.
  */
-export function useWould(m: Model, uid: number | null, over: string | null): Would | null {
+export function useWould(m: Model, uid: number | null, over: string | null): Looked {
   const o = m.obs;
+  const kept = useRef<Promised>({ last: null, came: null });
   useEffect(() => {
     if (o !== null) ahead.begin(o);
   }, [o]);
@@ -268,8 +293,10 @@ export function useWould(m: Model, uid: number | null, over: string | null): Wou
   const each = still && uid !== null && key === null ? playsOf(o, uid).map((p) => p.key) : [];
   const costs = () => (o === null ? null : healthOfAll(each.map((k) => ahead.read(o, k))));
   const hp = useSyncExternalStore(ahead.subscribe, costs, costs);
-  const now = (then == null && hp === null) || o === null ? null : numbersOf(o);
-  return now === null ? null : { now, then: then ?? { ...now, hp: hp! } };
+  const says = saysOf(kept.current, m, key === null || then == null ? null : { play: key, then });
+  if (says.would !== null || hp === null || o === null) return says;
+  const now = numbersOf(o);
+  return now === null ? says : { ...says, would: { now, then: { ...now, hp } } };
 }
 
 /** Her health after a card that could be for any of several, where it is the same whoever it is for; else null. */
