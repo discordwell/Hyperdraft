@@ -416,6 +416,8 @@ export type Pending = {
 export type FallRun = {
   kit: string[];
   home: number[];
+  /** Those of her first cards she put back in the deck herself: they are as chosen as one she took. */
+  readonly kept?: readonly number[];
   cast: Record<string, number>;
   fed: string[];
   practised: number;
