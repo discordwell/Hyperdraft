@@ -20,6 +20,7 @@ import { HandFull, LostCard, lostToDark, numbers, stakeOf, stakeTip } from "../l
 import type { Outcome } from "../outcome.tsx";
 import { Loss, outcomeOf, wonBy } from "../outcome.tsx";
 import { HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, marksOf, presentedHand } from "../table.tsx";
+import { lockOn, lockedLine } from "../locks.tsx";
 import type { HandCard } from "../table.tsx";
 import { Column, PhonePlate, rowsOf, setRows } from "./figure.tsx";
 import { HandCardButton } from "./hand.tsx";
@@ -187,7 +188,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
   const hero = heroPlate(o, enc, v, hp);
   const set = setRows(enc);
   const sea = { ...l.stage, x: l.stage.x + 4, w: l.stage.w - 8 };
-  const ask = held === null ? null : choice !== null ? null : goes.length === 0 ? "It can't be played now" : goes.some((x) => x.target === null) ? "Tap the sea to play it" : "Tap a foe";
+  const ask = held === null ? null : choice !== null ? null : goes.length === 0 ? lockedLine(lockOn(m, held.uid)) ?? "It can't be played now" : goes.some((x) => x.target === null) ? "Tap the sea to play it" : "Tap a foe";
   return (
     <div data-region="fight" className="ph" data-dragging={dragged === null ? undefined : ""} style={{ position: "absolute", inset: 0, ...scaled(box) }}>
       <div aria-hidden="true" className="ph-shade" style={{ top: l.bandTop - 26 }} />
@@ -237,6 +238,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
                 lifted={held?.uid === h.uid}
                 live={choice === null ? h.playable : chosen(h.uid) !== null}
                 says={costSays(h.cost, plays, enc)}
+                lock={lockOn(m, h.uid)}
                 onPick={() => pick(h.uid)}
                 onDrag={plays.length > 0 ? drag(h.uid) : undefined}
               />

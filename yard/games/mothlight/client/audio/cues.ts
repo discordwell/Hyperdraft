@@ -194,6 +194,7 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     case "intent":
       return e.hesitate && blockOf(within, "play") !== null ? [{ sound: "hush" }] : [];
     case "mech":
+      if (e.by === "foes") return e.ev === "locks" ? [{ sound: "lock.shut" }] : e.ev === "opens" ? [{ sound: "lock.open", dip: 3 }] : [];
       if (e.by !== "wick") return [];
       return e.ev === "carried" ? [{ sound: "lantern.carried", dip: 4 }] : e.ev === "catch" ? caught(e, within, at) : [];
     case "arrived": {

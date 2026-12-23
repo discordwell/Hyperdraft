@@ -30,6 +30,7 @@ import { BehindItem } from "./grid.tsx";
 import type { WickView } from "../mechanics/wick.ts";
 import { WICK_TUNING, wickOf } from "../mechanics/wick.ts";
 import { HandFull, LanternItem, LanternStake, LostCard, lostToDark, numbers } from "./lantern.tsx";
+import { Lock, lockOn } from "./locks.tsx";
 import { whyNot } from "./wiki.tsx";
 import type { Outcome } from "./outcome.tsx";
 import { Loss, outcomeOf, wonBy } from "./outcome.tsx";
@@ -181,7 +182,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const ways = choice === null ? waysOf(m.legal, h.uid) : [];
     const answer = m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null;
     const rule = rules.get(h.uid);
-    return { uid: h.uid, face: faceOf(h), ways, says: costSays(h.cost, ways, enc), ...(rule === undefined ? {} : { rule }), ...(choice !== null ? { answer } : ways.length === 0 ? { tip: whyNot(m, h, rule) } : {}) };
+    const lock = lockOn(m, h.uid);
+    return { uid: h.uid, face: faceOf(h), ...(lock === null ? {} : { over: (seen: number) => <Lock on={lock} size={40} seen={seen} /> }), ways, says: costSays(h.cost, ways, enc), ...(rule === undefined ? {} : { rule }), ...(choice !== null ? { answer } : ways.length === 0 ? { tip: whyNot(m, h, rule) } : {}) };
   });
   const lost = lostToDark(enc, wickOf(enc)), spots = layHand(cards.length + (lost ? 1 : 0), l.hand.w, HAND_LAY);
   const places = enemies.map((e) => {

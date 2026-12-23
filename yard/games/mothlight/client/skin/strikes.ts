@@ -883,7 +883,104 @@ export const foeLooks: Readonly<Record<FoeBlow["move"], Look>> = {
     },
     lasts: 900,
   },
+  // A key off the ring, thrown end over end, that turns once in what it strikes.
+  keys: {
+    come(c, u) {
+      const m = mark(c), a: P = [c.from[0] - 0.8, c.from[1] - 0.1], v = into(u) * 0.5 + u * 0.5, p = over(a, m, v, 0.35 + 0.2 * (c.k % 2));
+      for (let i = 1; i < 4; i++) key(c, over(a, m, max(0, v - 0.09 * i), 0.35 + 0.2 * (c.k % 2)), 0.62, Math.PI + (1 - v + 0.09 * i) * 8, 0.3 * (1 - i / 4), C.gold);
+      key(c, p, 0.7, Math.PI + (1 - v) * 8, 1, C.gold);
+      shine(c, p, 1.4, 0.6, C.warm);
+    },
+    land(c, ms) {
+      const p = ms / 420, m = mark(c), turn = soft(p * 2.4);
+      // Seen from its end as it turns: its bit goes edge on.
+      if (p < 1) key(c, [m[0] + 0.25, m[1]], 0.8, Math.PI, 1 - soft(part(p, 0.45, 1)), C.gold, cos(turn * Math.PI * 0.5));
+      c.pen.put("ring", m[0], m[1], 0.5 + 0.9 * out(p), 0.5 + 0.9 * out(p), 0, C.warm, fade(p) * 0.8, 1, 0.1);
+      struck(c, ms, 0.75 + 0.4 * c.power, C.gold);
+    },
+    lasts: 700,
+  },
+  // Two leaves of a church door, made of the light he keeps, swing shut on Pip.
+  doors: {
+    come: (c, u) => { const open = 1 - into(u); leaves(c, 1.35 * open, 0.25 + 0.75 * soft(u * 1.6)); ripple(c, c.to.x, 260 * (1 - open), 0.5); shine(c, at(c.to), 2, 0.5 * u, eyes(c)); },
+    land(c, ms) {
+      const p = ms / 620, [x, y] = at(c.to), high = c.to.size * 1.5;
+      if (p < 1) leaves(c, 0.05 * sin(min(1, p * 3) * Math.PI), 1 - soft(part(p, 0.25, 1)));
+      c.sky.knock = max(c.sky.knock, 0.09 * fade(ms / 260));
+      c.pen.band([[x, c.spots.ground], [x, y], [x, c.spots.ground + high]], (u) => 0.34 * (1 - 0.6 * u) * (1 - 0.5 * p), C.white, () => fade(p * 1.6), "light", 1, 3.2);
+      struck(c, ms, 1.2 + 0.7 * c.power, eyes(c));
+      splash(c, x, ms, 0.8 + 0.7 * c.power, C.moon);
+    },
+    lasts: 900,
+  },
+  // Two bars of brass, one after the other, straight across.
+  bolts: {
+    come(c, u) {
+      for (const i of [0, 1]) {
+        const y = 0.3 - 0.5 * i, v = into(clamp(u * 1.25 - 0.25 * i)), a: P = [c.from[0] - 0.2, c.from[1] + y], b: P = [mix(a[0], c.to.x + 0.1, v), mix(a[1], c.to.y + y * 0.7, v)];
+        if (v > 0) bar(c, lerp(a, b, max(0, v - 0.45)), b, 1);
+      }
+    },
+    land(c, ms) {
+      const p = ms / 460;
+      for (const i of [0, 1]) { const y = c.to.y + (0.3 - 0.5 * i) * 0.7; if (p < 1) bar(c, [c.to.x + 1.7 - 0.5 * out(p), y], [c.to.x - 0.35 * out(p * 3), y], 1 - soft(p)); }
+      struck(c, ms, 0.9 + 0.5 * c.power, C.warm);
+      own(c, ms, C.warm);
+    },
+    lasts: 700,
+  },
+  // One long breath down that snout, and for a moment Pip's lantern is as good as out.
+  snuff: {
+    come(c, u) {
+      const a: P = [c.from[0] - 0.9, c.from[1] + 0.5], m: P = [c.to.x, c.to.y + 0.1], time = c.spots.time;
+      for (let i = 0; i < 7; i++) {
+        const wide = (i - 3) * 0.17, head = clamp(u * 1.3 - rnd(i, 4) * 0.25), tail = max(0, head - 0.5);
+        c.pen.band(trail(14, (q) => { const v = mix(tail, head, q), p = lerp(a, m, v); return [p[0], p[1] + wide * (0.3 + 1.7 * v) + 0.07 * sin(v * 9 - time * 14 + i * 2)]; }), (q) => 0.03 + 0.06 * q, i % 3 ? C.moon : C.white, (q) => 0.75 * q * (1 - 0.3 * u), "light", 1);
+        const s = lerp(a, m, head); smoke(c, s[0], s[1] + wide * 1.8, 0.5 + 0.3 * rnd(i, 7), 0.35 * u, i, C.smoke);
+      }
+      c.sky.dark = max(c.sky.dark, 0.55 * into(u));
+    },
+    land(c, ms) {
+      const p = ms / 760, x = c.spots.lamp.x, y = c.spots.lamp.y;
+      c.sky.dark = max(c.sky.dark, 0.55 * (1 - soft(p)));
+      for (let i = 0; i < 5; i++) { const q = clamp(p * 1.3 - i * 0.09); c.pen.put("smoke", x + 0.12 * sin(q * 7 + i), y + 0.1 + 1.1 * out(q), 0.24 + 0.5 * q, 0.3 + 0.5 * q, i, tint("#9fb0c9"), 0.5 * fade(q) * (q > 0 ? 1 : 0), 0.2, i + p * 2); }
+      struck(c, ms, 0.8 + 0.5 * c.power, eyes(c));
+    },
+    lasts: 900,
+  },
 };
+/** A key of light, its bow at `p` and its bit at the end `turn` points to; `flat`: how much of the bit is seen, for one that turns in a lock. */
+function key(c: Cut, [x, y]: P, size: number, turn: number, alpha: number, t: Tint, flat = 1) {
+  if (alpha < 0.02) return;
+  const along = (d: number, side = 0): P => [x + (cos(turn) * d - sin(turn) * side) * size, y + (sin(turn) * d + cos(turn) * side) * size];
+  c.pen.put("ring", x, y, 0.5 * size, 0.5 * size, 0, t, alpha, 0.7, 0.62);
+  c.pen.band([along(0.24), along(0.6), along(1)], () => 0.075 * size, t, () => alpha, "light", 0.7);
+  for (const d of [0.74, 0.94]) c.pen.band([along(d), along(d, 0.13 * flat), along(d, 0.26 * flat)], () => 0.085 * size, C.white, () => alpha, "light", 0.7);
+}
+/** The Verger's door of light about whom it closes on, each leaf `open` in radians. */
+function leaves(c: Cut, open: number, alpha: number) {
+  const g = c.spots.ground - 0.05, wide = c.to.size * 0.62, high = c.to.size * 1.5, t = eyes(c);
+  for (const side of [-1, 1]) {
+    // Opening toward you, a leaf comes nearer at its free edge, and so stands taller there.
+    const reach = cos(open), near = 1 + 0.16 * sin(open), hinge = c.to.x + side * wide, top = (u: number) => high * (0.6 + 0.4 * Math.sqrt((4 - (2 - u) ** 2) / 3));
+    const x = (u: number) => hinge - side * wide * u * reach, grow = (u: number) => mix(1, near, u);
+    c.pen.sheet(trail(9, (u) => [x(u), g - 0.1 * (grow(u) - 1)]), trail(9, (u) => [x(u), g + top(u) * grow(u)]), shade(c), () => alpha * 0.8, "solid", 0, 2.6);
+    c.pen.sheet(trail(9, (u) => [x(u), g]), trail(9, (u) => [x(u), g + top(u) * grow(u)]), t, (u) => alpha * (0.16 + 0.2 * u), "light", 1, 2.7);
+    c.pen.band(trail(9, (u) => [x(u), g + top(u) * grow(u)]), () => 0.07, C.gold, () => alpha, "light", 0.8);
+    c.pen.band([[x(1), g], [x(1), g + top(1) * near * 0.5], [x(1), g + top(1) * near]], () => 0.06, t, () => alpha, "light", 1);
+    for (const h of [0.2, 0.52]) c.pen.band([0, 0.4, 0.8].map((u): P => [x(u), g + high * h * grow(u)]), (u) => 0.09 * (1 - 0.6 * u), C.warm, () => alpha * 0.9, "light", 0.6);
+  }
+}
+/** A bolt of brass, as thick at its head as along its length, from `a` to its head at `b`. */
+function bar(c: Cut, a: P, b: P, alpha: number) {
+  const far = (u: number) => alpha * clamp(u * 2.5), line = (y: number): P[] => [[a[0], a[1] + y], [mix(a[0], b[0], 0.5), mix(a[1], b[1], 0.5) + y], [b[0], b[1] + y]];
+  c.pen.band(line(0), () => 0.125, shade(c), far, "solid", 0, 2.6);
+  c.pen.band(line(0), () => 0.09, tint("#b87732"), far, "solid", 0, 2.7);
+  c.pen.band(line(0.035), () => 0.035, tint("#ffd98a"), far, "solid", 0, 2.8);
+  // The collar behind its head, as on the bolts of his door.
+  for (const back of [0, 0.42]) if (Math.abs(b[0] - a[0]) > back + 0.1) c.pen.band([[b[0] + back + 0.07, b[1]], [b[0] + back - 0.07, b[1]]], () => 0.16, back ? tint("#8a5524") : C.gold, () => alpha, "solid", 0, 2.9);
+  shine(c, b, 1, 0.4 * alpha, C.warm);
+}
 /** A foe that braces: a shell of its own light. */
 function own(c: Cut, ms: number, t: Tint) {
   const p = ms / 620, [x, y] = c.from;

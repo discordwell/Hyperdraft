@@ -312,6 +312,14 @@ export const VOICES = {
       for (let i = 0; i < 5; i++) d.modal(0.27 + i * d.vary(0.034, 0.2), [{ f: d.vary(1650, 0.08), decay: 0.02, amp: 0.13 }]);
     }),
   ),
+  // The Verger's ring of keys, shaken, and the old door behind him moving on its hinges.
+  "voice.doors": fx("effects", 1200, -6, 2, (s) =>
+    room(s, 0.9, 1400, -10, (d) => {
+      for (const [i, at] of [0, 0.05, 0.11, 0.24, 0.29, 0.36].entries()) iron(d, at + d.between(0, 0.012), d.vary(i % 2 ? 1180 : 880, 0.07), 0.09, 0.5 - 0.03 * i);
+      creak(d, 0.42, 0.62, 98, 0.55);
+      rap(d, 1.02, 190, 0.7);
+    }),
+  ),
   // Grief in a hood: a breath caught, and a long one let go.
   "voice.sob": fx("effects", 1250, -10, 2, (s) =>
     room(s, 0.8, 1500, -8, (d) => {
@@ -508,6 +516,7 @@ const VOICE_OF: Readonly<Record<string, Call>> = {
   moth_2_pane: as("voice.pane", FIFTH),
   moth_2_window: as("voice.pane"),
   moth_2_cantor: as("voice.master"),
+  moth_2_verger: as("voice.doors"),
   moth_2_boss: as("voice.bells"),
   moth_2_bell: as("voice.cracked"),
   moth_2_organ: as("voice.organ"),
