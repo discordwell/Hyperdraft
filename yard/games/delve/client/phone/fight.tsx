@@ -439,7 +439,8 @@ function nameNeed(name: string, t: Setting): number {
  * or three (as asked, 2026-12-23), a finger's width a block at least, all in one row. Its name stands whole on it, no
  * word of it broken, with the first thing its card does under it (as asked, 2026-12-23: a tab says its name and that): in
  * two lines at 12 px, in three, in three at 11 px, nearer to the tab's edge. In a full hand a tab whose name needs more than its blocks has it from the others; where even that has no
- * room, on a small phone, the names go without it, and the row scrolls (`scrolls`): no name is ever cut.
+ * room, on a small phone, the names go without it; and where they have none either the row scrolls (`scrolls`), and says it
+ * again if the tabs are tall enough: no name is ever cut.
  */
 export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly string[], takes: readonly number[]): HandTabs {
   if (names.length === 0) return { slots: [], px: TAB_NAME_PX, lines: 2, lh: TAB_TIGHT_LH + 1, whole: true, scrolls: false, span: 0, first: 0, pad: TAB_PAD };
@@ -458,7 +459,7 @@ export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly str
     return one;
   };
   const even = whole.find((t) => sum(widths(t, full)) <= room + 0.01), fits = (t: Setting | undefined) => t !== undefined && sum(widths(t, TAP)) <= room;
-  const t = even ?? [whole.at(-1), ...bare].find(fits) ?? bare.at(-1)!, own = widths(t, even === undefined ? shared(t) : full);
+  const t = even ?? [whole.at(-1), ...bare].find(fits) ?? whole.at(-1) ?? bare.at(-1)!, own = widths(t, even === undefined ? shared(t) : full);
   const span = sum(own) + (names.length - 1) * TAB_GAP, scrolls = span > l.hand.w + 0.5;
   let x = scrolls ? 0 : (l.hand.w - span) / 2;
   const slots = own.map((w) => {

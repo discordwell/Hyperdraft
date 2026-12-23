@@ -292,6 +292,11 @@ describe("the hand on a phone", () => {
     }
   });
 
+  it("says what each card does in a row that scrolls too, on a phone whose tabs are tall enough", () => {
+    const tabs = check({ w: 844, h: 390 }, NAMES.slice(0, 14));
+    expect([tabs.scrolls, tabs.first >= TEXT_LEAST]).toEqual([true, true]);
+  });
+
   it("gives every name its capitals' width: no measure of a word is under what the browser drew", () => {
     // The widest capitals drawn (verify-r1, Chromium): "THROUGH" at 0.75 em a letter; the body face's 0.56 cut it.
     expect(capsW("Through", 12)).toBeGreaterThanOrEqual(7 * 0.75 * 12);
