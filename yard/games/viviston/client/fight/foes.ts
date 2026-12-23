@@ -73,9 +73,9 @@ export function wreck(g: CanvasRenderingContext2D, kind: string, r: number): voi
 }
 
 /** A shipping container from its side: one of hers, as she has them on her (`node ship/bake.mjs box`); until its picture is here, a plain one. */
-export function box(g: CanvasRenderingContext2D, paint: string | null, w: number): void {
-  const h = w * 0.64, x = -w / 2, y = -h / 2, im = picture(`box/${paintNumber(paint ?? PAINT)}`);
-  if (im !== null) { g.drawImage(im, x, y, w, h); return; }
+export function box(g: CanvasRenderingContext2D, paint: string | null, w: number, /** As high as its picture is, and not as flat as one that lies before a rib. */ own = false): void {
+  const im = picture(`box/${paintNumber(paint ?? PAINT)}`), h = w * (own && im !== null ? im.naturalHeight / im.naturalWidth : 0.64), x = -w / 2, y = -h / 2;
+  if (im !== null) { g.imageSmoothingQuality = "high"; g.drawImage(im, x, y, w, h); return; }
   g.fillStyle = paint ?? PAINT; g.fillRect(x, y, w, h);
   const shade = g.createLinearGradient(0, y, 0, y + h); shade.addColorStop(0, "rgba(255,255,255,.26)"); shade.addColorStop(0.25, "rgba(255,255,255,.04)"); shade.addColorStop(1, "rgba(10,14,20,.45)");
   g.fillStyle = shade; g.fillRect(x, y, w, h);
