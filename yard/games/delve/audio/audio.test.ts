@@ -169,7 +169,8 @@ describe("the cue table", () => {
       const s = beatSound(b);
       if (s !== null) played.add(s);
     }
-    expect(SOUNDS.filter((s) => !played.has(s))).toEqual([]);
+    // A blow's own, asked for by the client's beats (client/blow-sounds.ts).
+    expect(SOUNDS.filter((s) => !played.has(s) && !/^(swing|wind|body|move|king)\.|^hit\.(light|flung)$|^blow\.deep$/.test(s))).toEqual([]);
   });
 
   test("a silent kind plays nothing, and the course's narration and the snap are heard through their own events", () => {

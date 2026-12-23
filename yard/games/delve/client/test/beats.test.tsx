@@ -18,6 +18,7 @@ import { payloadOf } from "../../mechanics/course/row.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { cues } from "../beats.tsx";
 import { ROLLS_INTO } from "../foe-looks.ts";
+import { bodyOf } from "../blow-sounds.ts";
 import { planOf } from "../plan.ts";
 import type { DelveEvent, DelveObs, DelveView, Laid, RowEvent, Shape } from "../shape.tsx";
 import { HERO, HERO_OUT, ROW_BLOCK, ZONE, foeFigure } from "../shape.tsx";
@@ -419,5 +420,40 @@ describe("delve's cue table", () => {
       });
     }
     expect(attacks).toBeGreaterThan(0);
+  });
+});
+
+// 2026-12-23, as asked: "A blow has a WIND-UP, a CONTACT and a CONSEQUENCE, in picture and in sound".
+describe("what a fight's beats are heard as", () => {
+  const FIGHTS = [firstWork(["Drystone Wall", "Pick"]), firstWork(["Lampstone", "Pick"])];
+  const laid = FIGHTS.flatMap((w) => [layOut(w.from, w.shown, w.after)]);
+  const sounds = (c: LaidCue<Shape>) => beatsOf(c, "sound").map((b) => ({ sound: b.sound, at: c.at + (b.after ?? 0) }));
+
+  // Regression (found in the sheet of a Work's sounds, 2026-12-23): an event that takes no time starts with the cue
+  // before it, so a wall was heard set down as she set out for its block, 270 ms before she was there.
+  it("hears a thing built as it is set down, not as she sets out to build it", () => {
+    const cuesOfIt = laid.flatMap((l) => l.filter((c) => eventOf(c)?.e === "mech" && (eventOf(c) as { ev: string }).ev === "built").map((c) => ({ c, fire: l.findLast((f) => f.at <= c.at && planOf(f.beats[0] ?? { beat: "hold", ms: 0 }) !== null)! })));
+    expect(cuesOfIt.length).toBeGreaterThan(0);
+    for (const { c, fire } of cuesOfIt) expect(sounds(c)).toEqual([{ sound: "course.built", at: fire.at + planOf(fire.beats[0]!)!.lead }]);
+  });
+
+  it("hears each foe wind up before its blow, and every blow that lands as it lands", () => {
+    const blows = laid.flatMap((l) => l.flatMap((c) => beatsOf(c, "attack").filter((b) => b.who !== HERO && b.hits > 0).map((b) => ({ c, b, lands: l.find((x) => x.seq > c.seq && beatsOf(x, "hit").length > 0)! }))));
+    expect(blows.length).toBeGreaterThan(0);
+    for (const { c, b, lands } of blows) {
+      const wind = sounds(c).find((s) => s.sound.startsWith("wind."));
+      expect(wind, b.who).toBeDefined();
+      expect(wind!.at).toBeLessThan(lands.at);
+    }
+    for (const c of laid.flat()) if (beatsOf(c, "hit").length > 0) expect(sounds(c)[0]?.at).toBe(c.at);
+  });
+
+  it("knows what every foe of the pack is made of", () => {
+    expect(Object.keys(game.content.enemies).filter((id) => bodyOf(id) === null)).toEqual([]);
+  });
+
+  it("winds nobody up with motion off", () => {
+    const w = FIGHTS[0]!;
+    expect(layOut(w.from, w.shown, w.after, "off").flatMap(sounds).filter((s) => /^(wind|swing)\./.test(s.sound))).toEqual([]);
   });
 });
