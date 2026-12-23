@@ -20,6 +20,7 @@ import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
 import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import { FOE_PLATE_LEAST, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, TAB_FACE, TAB_NAME_PX, phoneCardSheet, tabNameW, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, tabLines, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_PAD } from "../phone/fight.tsx";
+import { heldX } from "../phone/hand.tsx";
 import { EVENTS } from "../../content/events.ts";
 import { DRAWER_TAB, MAP_STOP, SHELF_CUT, phoneEventLayout, phoneBar, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
@@ -229,6 +230,20 @@ describe("a raised card on a phone", () => {
 });
 
 // ---- the hand --------------------------------------------------------------------------------------------------------
+
+describe("the card under a finger", () => {
+  // 2026-12-23, by finger: the words a hold opens lay on the right end of the face of the card it was on.
+  it("stands whole beside the words of its hold, whichever side they open on", () => {
+    const W = 132, wide = 844, words = 332;
+    for (const tab of [66, 194, 332, 425, 520, 610].map((x) => ({ x, w: 87 })))
+      for (const at of [tab.x + tab.w + 8, tab.x - 8 - words].filter((x) => x >= 8 && x + words <= wide - 8)) {
+        const x = heldX(tab, { x: at, w: words }, wide);
+        expect(x + W <= at || x >= at + words, `${tab.x} ${at}: ${x}`).toBe(true);
+        expect(x >= 6 && x + W <= wide - 6, `${tab.x} ${at}: ${x}`).toBe(true);
+      }
+    expect(heldX({ x: 300, w: 87 }, null, wide)).toBe(300 + 87 / 2 - W / 2);
+  });
+});
 
 describe("the hand on a phone", () => {
   const check = (s: Size, n: number) => {

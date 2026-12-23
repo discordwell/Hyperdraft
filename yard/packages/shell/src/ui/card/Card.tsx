@@ -8,7 +8,7 @@
 // The page contract (page.ts): `data-card` (its words count as a card's), `data-card-uid`, `data-card-zone`.
 
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
-import { Fragment, memo, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardFace, CardMark, CardSlots } from "../../game.ts";
 import type { Says } from "../../page.ts";
 import { saysAttrs } from "../../page.ts";
@@ -770,21 +770,7 @@ function useCardThing(f: CardFace, props: CardProps, rarity: Marked | null) {
   };
 }
 
-/** Whether two things a card is drawn from say the same: a page makes its faces anew each time it is drawn. */
-function alike(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) return true;
-  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null || Array.isArray(a) !== Array.isArray(b)) return false;
-  // An element of React's is what it is; what it was made of is not looked into.
-  if ("$$typeof" in a) return false;
-  const [p, q] = [a as Readonly<Record<string, unknown>>, b as Readonly<Record<string, unknown>>];
-  const keys = Object.keys(p);
-  return keys.length === Object.keys(q).length && keys.every((k) => Object.hasOwn(q, k) && alike(p[k], q[k]));
-}
-
-/** Drawn again only where what it is drawn from has changed. */
-export const Card = memo(CardNow, alike);
-
-function CardNow(props: CardProps) {
+export function Card(props: CardProps) {
   const f = props.face;
   const store = useStore();
   const flying = useFlying(f.uid);

@@ -158,6 +158,7 @@ describe("the fight on a phone", () => {
       // No hand card is drawn as a card on a phone: each is a tab.
       const tabs = tagsWith(markup, { "data-tab": null });
       expect(tabs.length, at(s)).toBeGreaterThan(0);
+      expect(tabs.filter((t) => !t.includes("data-tip-through")), "a press on a card while words are open is the card's (2026-12-23)").toEqual([]);
       expect(markup).not.toContain('data-peekable="');
       const names = tabs.map((t) => /aria-label="([^"]*)"/.exec(t)![1]!.replaceAll("&#x27;", "'"));
       const slots = phoneHandSlots(l, names);
