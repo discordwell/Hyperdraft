@@ -48,6 +48,8 @@ export const lain: Readonly<Record<Goes,Body>> = {
   folds: { angle: 176, deep: .12, held: { recoil: 1, leave: .8 } },
   sleeps: { flip: true, angle: -2, deep: .36, held: { sink: .4 } },
   up: { angle: 176, y: 270 },
+  ploughs: { flip: true, angle: -8, deep: .28 },
+  dims: { flip: true, angle: -6, deep: .24, held: { strike: .9 }, lid: 'open', out: ['#14101f','#8a86a4'] },
 }
 
 /**
@@ -100,11 +102,18 @@ export const beaten: Readonly<Record<string,Beaten>> = {
 
   // What stood head up or head down in the water lies along the ground, the many each where it came down.
   'a1-barracudinas': { who: strewn(needle,[[60,58,-96],[250,74,-84],[-90,34,-88],[330,28,-97],[150,12,-91],[-10,-8,-84]]) },
-  'a1-mackerel': { who: [{ flip: true, angle: -6, deep: .2, held: { sink: 1 } }] },
   'a2-first-cold': { who: [{ flip: true, angle: -8, deep: .26, out: blanched }] },
   'a2-seal': { who: [{ w: 420, flip: true, angle: 62, y: 60 }] },
   'a2-cookies': { who: [{ angle: 192, deep: .2 }] },
   'a3-first-slime': { who: [{ flip: true, angle: 70, deep: .2 }] },
   'a3-first-shells': { who: [{ w: 380, angle: 238, y: 66, held: { leave: .8 } }] },
   'a3-first-frozen': { who: [{ w: 460, flip: true, angle: 46, y: 60, out: blanched }] },
+}
+
+/** The most one of them may be across. */
+export const across = (hunt: string) => hunt.startsWith('boss-') ? 1100 : beaten[hunt]?.who ? 560 : 480
+/** How wide one is drawn there, how high its middle is over the ground, and how much of the page it then takes from side to side; `long` by `high` is its drawing. */
+export function laid({ w, y, deep = .16, angle = 14 }: Body, long: number, high: number, across: number) {
+  const a = angle*Math.PI/180, [s,c] = [Math.abs(Math.sin(a)),Math.abs(Math.cos(a))], tall = s+high/long*c, wide = w ?? Math.min(across,Math.round(.62*across/tall))
+  return { w: wide, up: y ?? Math.round(wide*tall*(.5-deep)), long: wide*(c+high/long*s) }
 }

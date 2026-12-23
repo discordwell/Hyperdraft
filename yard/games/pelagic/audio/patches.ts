@@ -398,9 +398,15 @@ const END: { readonly [K in EndSound]: Patch } = {
   // One long breath let go, and the note under it is a rest and not a fall.
   "end.sleeps": fx(2560, -6.5, (s) => { s.call(0, 1.7, [[0, 147], [0.25, 165], [0.6, 110], [1, 73]], 0.9); s.rush(0.05, 1.3, 420, 1700, 0.8, 0.3, 0.6); s.bubbles(0.05, 1.4, 30, 170, 1300, 0.6); for (const [i, st] of [0, 7, 12].entries()) s.chain(s.osc("triangle", up(D3, st), 0.8 + i * 0.08, 1.3), s.swell(0.8 + i * 0.08, 0.45, 0.2, 0.62, 0.26)); }, 1, 0.8, 1.1),
   "end.up": fx(1600, -6.5, (s) => { for (let i = 0; i < 14; i++) s.rush(1 * (i / 14) ** 0.8, 0.1, 900 + 60 * i, 2100 + 90 * i, 0.7 * (1 - i / 16), 0.4, 1.4); s.call(0.05, 0.8, [[0, 587], [0.3, 494], [1, 330]], 0.5); s.bubbles(0.1, 1.2, 26, 300, 2000, 0.6); }, 1, 0.7, 0.8),
-  // What it weighs, the sand it lands in, and what was lying there coming down again.
+  // The hum of a lamp that burned all its life runs down to nothing, and it goes down after it.
+  "end.dims": fx(2400, -6.5, (s) => { s.tone({ type: "sawtooth", freq: D3, to: D2 * 0.5, at: 0, dur: 0.9, peak: 0.16, attack: 0.02 }); s.tone({ type: "triangle", freq: D4, to: D2, at: 0, dur: 0.85, peak: 0.5, attack: 0.01 }); s.call(0.5, 1.5, [[0, 147], [0.3, 123], [1, 46]], 0.9); s.voice(0.55, 1.5, D2 * 1.3, D2 * 0.6, 0.8, 5, 0.25); s.rush(0.6, 1.4, 520, 90, 0.6, 0.5, 0.7); s.bubbles(0.5, 1.3, 14, 170, 800, 0.45); }, 1, 0.7, 1.1),
+  // It catches once more: one spark on glass.
+  "end.catches": fx(420, -10, (s) => { s.shell(0, 1180, 0.03, 0.6); s.glass(0.004, note(D5, 7), 0.22, 0.6); s.tone({ type: "sawtooth", freq: D3 * 1.02, to: D3 * 0.9, at: 0, dur: 0.12, peak: 0.2, attack: 0.002 }); s.grains({ at: 0, span: 0.07, count: 12, dur: [0.002, 0.006], freq: [2600, 6200], q: 3, db: [-16, -6] }); }, 3, 0.4, 0.5),
+  // The bed is torn open from here to there: stones and all, and slower and slower.
+  "end.ploughs": fx(1700, -2.5, (s) => { s.burst({ at: 0, dur: 1.3, type: "bandpass", freq: 520, to: 130, q: 0.5, attack: 0.02, peak: 0.9 }); s.grains({ at: 0, span: 1.3, count: 110, dur: [0.006, 0.026], freq: [240, 1700], q: 1.3, db: [-17, -5], accel: 1.5 }); s.voice(0.02, 1.2, D2 * 1.1, D2 * 0.55, 0.7, 9, 0.35); for (let i = 0; i < 6; i++) s.shell(0.06 + 1.1 * (i / 6) ** 1.4, s.between(150, 330), 0.09, 0.42 - i * 0.05); }, 2, 0.6, 0.8),
   // Maren's: one long fall, all the way down, and what breath she had goes up from it.
   "end.hers": fx(3600, 0, (s) => { s.call(0, 2.2, [[0, 311], [0.12, 330], [0.45, 196], [0.8, 98], [1, 49]], 1); s.tone({ type: "triangle", freq: D4, to: D2 * 0.5, at: 0.02, dur: 2.3, peak: 0.5, attack: 0.04 }); s.voice(0.1, 2.6, D2 * 1.5, D2 * 0.5, 0.8, 4, 0.3); s.rush(0, 2.2, 900, 90, 0.8, 0.12, 0.6); for (let i = 0; i < 10; i++) s.drop(0.2 + 1.9 * (i / 10) ** 0.7, s.between(380, 820), 0.09, 0.45 * (1 - i / 11), 1.4); s.bubbles(0.05, 1.7, 22, 180, 1100, 0.5); }, 1, 0.8, 1.4),
+  // What it weighs, the sand it lands in, and what was lying there coming down again.
   "end.lands": fx(1100, -0.5, (s) => { s.press(0.01, 0.5, 0.7); s.boom(0, 46, 0.6, 1.2, 0.35); s.burst({ at: 0, dur: 0.5, type: "lowpass", freq: 620, to: 160, attack: 0.004, peak: 0.9 }); s.grains({ at: 0.03, span: 0.5, count: 46, dur: [0.006, 0.022], freq: [380, 1500], q: 1.1, db: [-20, -8], accel: 1.7 }); s.boom(0.24, 60, 0.22, 0.4, 0.2); for (let i = 0; i < 5; i++) s.shell(0.2 + i * 0.05, note(D5, i % 3), 0.05, 0.22); }, 2, 0.5, 0.7),
   "end.settles": fx(1000, -7, (s) => { s.burst({ at: 0, dur: 0.6, type: "lowpass", freq: 520, to: 150, attack: 0.05, peak: 0.9 }); s.boom(0.01, 66, 0.3, 0.5, 0.05); s.grains({ at: 0.04, span: 0.6, count: 30, dur: [0.006, 0.02], freq: [420, 1400], q: 1.1, db: [-24, -13], accel: 1.5 }); s.bubbles(0.15, 0.6, 5, 420, 1100, 0.3); }, 2, 0.6, 0.7),
 };
@@ -463,6 +469,8 @@ const ONE: { readonly [K in One]: Patch } = {
   "blow.heavy": fx(640, -0.5, (s) => { s.press(0.01, 0.42, 0.55); s.boom(0, 84, 0.34, 1); s.shell(0, 290, 0.1, 0.6); s.grains({ at: 0, span: 0.2, count: 34, dur: [0.004, 0.016], freq: [500, 2300], q: 1.8, db: [-9, 0], accel: 1.3 }); }),
   // It holds: one hard, whole note that rings.
   "guard.holds": fx(620, -5, (s) => { s.shell(0, D4, 0.42, 1); s.shell(0, up(D4, 7), 0.3, 0.5); s.boom(0, 112, 0.13, 0.6); }),
+  // A heavy one: the same note an octave down, and the weight of it goes into her and through.
+  "guard.heavy": fx(1000, 0, (s) => { s.press(0.01, 0.5, 0.6); s.boom(0, 74, 0.42, 1); s.shell(0, D4 / 2, 0.5, 1); s.shell(0, D4, 0.3, 0.8); s.grains({ at: 0, span: 0.16, count: 22, dur: [0.004, 0.014], freq: [500, 1900], q: 1.8, db: [-12, -2], accel: 1.3 }); }, 3, 0.55, 0.7),
   // It does not: the same shell breaks, and its note goes down with it.
   "guard.dies": fx(1000, -7, (s) => { s.shell(0, D4 * 0.94, 0.09, 0.9); s.boom(0, 80, 0.3, 0.8); s.grains({ at: 0.01, span: 0.26, count: 48, dur: [0.004, 0.02], freq: [600, 3400], q: 2.2, db: [-10, 0], accel: 1.4 }); s.tone({ type: "triangle", freq: D4 * 0.94, to: D2, at: 0.06, dur: 0.62, peak: 0.7, attack: 0.01 }); s.bubbles(0.3, 0.45, 8, 480, 1400, 0.35); }),
   // Maren herself: soft, close, and wrong in the ear after.
