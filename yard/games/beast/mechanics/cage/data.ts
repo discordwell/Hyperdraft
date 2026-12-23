@@ -2,7 +2,7 @@
 // holds, and the module's `check` (synthesis 13.1). Owned by the T4 unit "cage": the signatures are the architect's.
 
 import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Game, Json, MechFault, Op, RngKey, RunState, StatusDef } from "../../../../packages/core/src/index.ts";
-import { rollBelow, seed, statusTableOf } from "../../../../packages/core/src/index.ts";
+import { caseSlots, rollBelow, seed, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
 import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, OneHand, Route, RouteRole, RuleCtx, StepJudge, StepPay, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, POWER_EVS, ROUTES, ROUTE_ROLES, STEP_JUDGES, STEP_PAYS, TROPHY_KEYS } from "../types.ts";
@@ -238,9 +238,9 @@ export function queueOf(game: Game, flags: readonly string[]): readonly string[]
   return line;
 }
 
-/** The enemy ids of a case's room: its first wave's, every written wave's, and what its boss can call in. */
+/** The enemy ids of a case's room: its first wave's, every written wave's (Hard's too), and what its boss can call in. */
 export function roomOf(game: Game, c: CaseDef): readonly string[] {
-  return [...c.enemies, ...c.waves.flatMap((w) => [...w.enemies])].map((s) => s.enemy as string).concat(caseDataOf(game, c.id).calls ?? []);
+  return caseSlots(c).map((s) => s.enemy as string).concat(caseDataOf(game, c.id).calls ?? []);
 }
 
 /** The enemy ids that hide in this case's room: by their own data, or by the case's list (10). Empty for a case the game lacks. */
@@ -303,7 +303,7 @@ function allOps(effect: readonly Op[]): Op[] {
  */
 export const OPEN_MOST = 3;
 
-/** The starter's three kept cards (2.2, promise 14): Nan never takes the last of each out. */
+/** The starter's three kept cards (2.2, promise 14): the Shop never takes the last of each out. */
 const KEPT: readonly KindKey[] = ["put_up_bars", "duck", "hello"];
 /** The cage's words that pick their own thing by a rule the card states (13.5, G2): a card never names the thing. */
 const PICKED: readonly string[] = ["runNow", "lockOne", "soothe", "sootheRoom"];
@@ -491,7 +491,7 @@ export function cageCheck(game: Game): readonly MechFault[] {
   for (const k of KEPT) {
     const def = cards[kindId(k)];
     if (def === undefined) fault("card", `cards.${kindId(k)}`, `the starter's kept card ${k} is not in the game: every deck builds a cage, calms it and frightens the room with it (2.2)`);
-    else if ((def as { readonly kept?: true }).kept !== true) fault("card", `cards.${kindId(k)}.kept`, `${def.name} is not kept: Nan never takes its last copy out (2.2, promise 14)`);
+    else if ((def as { readonly kept?: true }).kept !== true) fault("card", `cards.${kindId(k)}.kept`, `${def.name} is not kept: the Shop never takes its last copy out (2.2, promise 14)`);
   }
 
   // ---- statuses: none counts turns (promise 25); the cage's four are stated ----

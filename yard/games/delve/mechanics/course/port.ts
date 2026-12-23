@@ -50,6 +50,7 @@ export function emitAbout(es: EncSim, ev: CourseEvent, n: number, about: About =
     ...(about.card === undefined ? {} : { card: about.card as CardUid }),
     ...(about.block === undefined || about.block < 0 ? {} : { block: about.block }),
     ...(about.foe === undefined ? {} : { foe: about.foe as EnemyUid }),
+    ...(about.relic === undefined ? {} : { relic: about.relic }),
   };
   emitMech(
     es,
