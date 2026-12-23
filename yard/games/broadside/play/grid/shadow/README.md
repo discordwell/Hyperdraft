@@ -67,14 +67,17 @@
 
 ### For the foes' hand
 
-`state.ships`: `[{ id, kind, card, x, y, face, hull, fuel, sent, on, bay, keep, ... }]`. In `grid(s)` she is 1, rubble with nobody in it 2, foe i is 10 + i, ship i of hers 40 + i, torpedo i 70 + i. A shot that meets a ship: `hurt(s, s.ships[v - 40], n, by)` from `ships.mjs`. A shot at her: `hitHer`, which gives it to what lies in that bay. A foe that is shoved has so many spaces less to go this turn (`f.slow`), one that is held cannot go. A foe goes only where a way is free: ships can box it in.
+`state.ships`: `[{ id, kind, card, x, y, face, hull, fuel, sent, on, bay, keep, ... }]`. In `grid(s)` she is 1, rubble with nobody in it 2, the mass 5, foe i is 10 + i, ship i of hers 40 + i, torpedo i 70 + i. A shot that meets a ship: `hurt(s, s.ships[v - 40], n, by)` from `ships.mjs`. A shot at her: `hitHer`, which gives it to what lies in that bay. A foe that is shoved has so many spaces less to go this turn (`f.slow`), one that is held cannot go. A foe goes only where a way is free: ships can box it in.
 
 ## Rubble
 
-Blocks of ice and rock on some cells, for a fight (`rubble: [[ahead of her, to her starboard], …]` in `road.mjs`) and for a match, there beside `captain`. The seed turns it about together with everybody who is there, the captain too.
+Blocks of ice and rock on some cells, for a fight (`rubble: [[ahead of her, to her starboard], …]` in `road.mjs`) and for a match, there beside `captain`. `drift`, one of `DRIFTS` in `ground.mjs`, makes it move. The seed turns it about together with everybody who is there, the captain too.
 
 - `see(state).rubble`: `[[x, y], …]`, the cells where it lies now. Broken, it is gone from the list.
+- `see(state).drift`: null, or in act 2 `[dx, dy]`: the space all of it moves at the end of every turn, after the great ships have gone and before the bays open. So everything this turn meets it where it lies now, and everything next turn a space further on. A ship that was sent into it goes along (`next` has it), a small foe before it is moved along, a torpedo it comes over is `gone` with `why: 'spent'`, at a great ship it breaks. Whoever goes along with a great ship lets it pass. The event is `{ t: 'drift', way: [dx, dy] }`; the `shove`s after it are `by: 'rubble'`. The page draws where it lies next turn (`drifting` in `page.js`), `../pieces/ridges.js` moves it (`slide`).
 - **What is shot ends at it**: guns, the great ships' too, torpedoes of both sides, shots of foes. So nobody can aim at a small ship that lies in it. Another ship can still be sent to it. Three guns of a full side break it.
+- **The mass** (`mass: [ahead, to starboard]` in `road.mjs` and `captains.mjs`, act 3): `see(state).mass`: null, or `{ at, cells, pulls }`: its middle, its nine cells, and the cells within `RULES.mass` spaces of it. Every shot and every torpedo ends there, nobody lies there, and a great ship stops before it or does not swing (`held` with `by: 'mass'`): `shadow`, `then` and `cone` have that in them. A torpedo that lies in `pulls` when the turn ends turns a quarter to the side where the mass lies, once in its life (`turn`, and its `run` has it). A great ship that lies within three spaces swings to that side with this End turn: the text of the key is then `Swing to port now`, the order is seen (`order` with `is: 'begins'`), and `him.also` has it with `needs: ['mass']`.
+- `ROAD.acts[i].ground`: the ground of the act in a sentence, for the map.
 - **A small ship goes into it and out of it at half its pace**: each of these steps counts as two spaces. `legal` and `ships[].cells` have that in them. **Sent into it, a ship stays there** and does not go along with its great ship, until it is sent on. It works on whatever comes beside it. `ships[].cover`: it lies in rubble. `ships[].stays`: it stays there.
 - **A great ship breaks it** and feels nothing at the bow. A swing that sweeps bow or stern into it costs 2 past armor, in the bay that meets it: what lies there takes it, an empty one costs hull. `losses` says so with `by: 'rubble'`; the event is a `hit` with `by: 'rubble'`. A small ship that hides under her bow is crushed like any other.
 - Small foes go round it.
@@ -155,7 +158,7 @@ Each step runs for both sides from the same board, and only then is counted what
 
 **Armor.** 2 on each long side, 4 on the bow, 0 behind, for both. What reaches a side in a turn is added up in the order above and the first of it does nothing. The rest hits what lies in the bay it meets, or the hull. A bay is shut next turn only if something came past the armor.
 
-**The ram.** A bow into a side or into the back: 5 off that hull past any armor, 1 off the one that rams. Bow against bow: 3 each. The one that rams stands, and lies still the whole next turn (`orders` says so, `then` and `cone` have it in them; a Full Burn goes all the same, a swing too), the one that was hit is pushed a space. A bow that comes round in a swing rams too; a stern that finds no room keeps the swing from happening: `held { id: 'me' or 'him' }`.
+**The ram.** A bow into a side or into the back: 5 off that hull past any armor, 1 off the one that rams. Bow against bow both ram: 1 off each, and in the event `dmg` is hers and `cost` is his. The one that rams stands, and lies still the whole next turn (`orders` says so, `then` and `cone` have it in them; a Full Burn goes all the same, a swing too), the one that was hit is pushed a space. A bow that comes round in a swing rams too; a stern that finds no room keeps the swing from happening: `held { id: 'me' or 'him' }`.
 
 **In the way.** A small ship that lies where the other great ship comes is crushed. Flights get out of the way, and so does whoever stays with that great ship.
 

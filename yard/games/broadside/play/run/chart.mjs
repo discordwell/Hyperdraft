@@ -22,9 +22,9 @@ export function passes(chart) {
   const all = [...ways(chart)].map((way) => way.map((lane, row) => chart.rows[row][lane].kind)), kinds = [...new Set(chart.rows.flat().map((s) => s.kind))]
   return Object.fromEntries(kinds.map((kind) => { const n = all.map((way) => way.filter((k) => k === kind).length); return [kind, { least: Math.min(...n), mean: n.reduce((a, b) => a + b, 0) / n.length, most: Math.max(...n) }] }))
 }
-/** What stands on an act's stops. As many rows as every way has to pass captains are full of them, so that one chooses there whom to meet and not whether; the others are laid from the last one back, each out of what is left and as the table allows it with those behind it. Null where that comes to nothing. */
+/** What stands on an act's stops. As many rows as every way has to pass captains are full of them, so that one chooses there whom to meet and not whether; the others are laid from the last one back, each row out of what is left and as the table allows it with those behind it, and where no row fits any more the one behind it is laid otherwise. Null where that comes to nothing in a hundred rows. */
 function lay(cross, road, die) {
-  const kinds = [], met = [], back = [], left = Object.entries(road.holds).flatMap(([kind, n]) => Array(kind === 'captain' ? n - road.captains.least * road.abreast : n).fill(kind)), last = road.rows - 1, { captains, fights } = road, full = die.shuffle(range(last).slice(captains.from - 1)).slice(0, captains.least) // from a stop to the last row: { run: how many captains one after another, least and most: how many in all, fights: the short ones at most }, and how many stops it is to the next one that mends
+  const kinds = [], met = [], back = [], left = { ...road.holds, captain: road.holds.captain - road.captains.least * road.abreast }, last = road.rows - 1, { captains, fights } = road, full = die.shuffle(range(last).slice(captains.from - 1)).slice(0, captains.least) // from a stop to the last row: { run: how many captains one after another, least and most: how many in all, fights: the short ones at most }, and how many stops it is to the next one that mends
   const stands = (r) => {
     if (r + 1 < captains.from && kinds[r].includes('captain')) return false
     met[r] = []; back[r] = []
@@ -35,14 +35,28 @@ function lay(cross, road, die) {
       return !(RUNNING.never.includes(kind) && next.includes(kind)) && m.run <= RUNNING.captains && m.most <= captains.most && (r || m.least >= captains.least) && m.fights <= fights - (r && road.first === 'fight') && back[r][l] <= BACK.within
     })
   }
-  for (let r = last; r >= 0; r--) {
-    if (r === last || (r === 0 && road.first)) { kinds[r] = r ? [...road.last] : Array(road.abreast).fill(road.first); if (stands(r)) continue; return null }
-    if (full.includes(r)) { kinds[r] = Array(road.abreast).fill('captain'); if (stands(r)) continue; return null }
-    let tries = 100; do { die.shuffle(left).forEach((k, i) => { left[i] = k }); kinds[r] = left.slice(-road.abreast) } while (!stands(r) && --tries)
-    if (!tries) return null
-    left.length -= road.abreast
+  /** Every row that can be laid out of what is left, in an order by lot: what there is more of comes sooner. */
+  const drawn = () => {
+    const all = [], row = []
+    const more = (many) => { if (row.length === road.abreast) return void all.push({ row: [...row], by: -Math.log(1 - die()) / many }); for (const kind in left) if (left[kind] > 0) { row.push(kind); left[kind]--; more(many * (left[kind] + 1)); left[kind]++; row.pop() } }
+    more(1); return all.sort((a, b) => a.by - b.by).map((q) => q.row)
   }
-  return kinds
+  let tries = 100
+  const from = (r) => {
+    if (r < 0) return true
+    const own = r === last ? road.last : r === 0 && road.first ? Array(road.abreast).fill(road.first) : full.includes(r) ? Array(road.abreast).fill('captain') : null
+    if (own) { kinds[r] = own; return stands(r) && from(r - 1) }
+    for (const row of drawn()) {
+      if (!tries--) return false
+      kinds[r] = row; if (!stands(r)) continue
+      for (const kind of row) left[kind]--
+      if (from(r - 1)) return true
+      for (const kind of row) left[kind]++
+      if (tries < 0) return false
+    }
+    return false
+  }
+  return from(last) ? kinds : null
 }
 /** The water between the rows: straight on always, and here and there one way across, so that hardly an order has only one answer (`ALONE`). */
 function crossings(R, die) {
@@ -61,10 +75,15 @@ export function apart(chart, kind, who, die) {
   const at = chart.rows.flatMap((row, r) => row.flatMap((q, l) => (q.kind === kind ? [[r, l]] : [])))
   /** Can she come from the one to the other? */
   const leads = ([q, k], [r, l]) => { let now = [k]; for (let i = q; i < r; i++) now = [...new Set(now.flatMap((n) => on(chart, i, n)))]; return now.includes(l) }
-  const near = at.map(([r, l], i) => at.flatMap(([q, k], j) => (j < i && (q === r || leads([q, k], [r, l])) ? [j] : [])))
-  const got = [], often = who.map(() => 0); let steps = 600
-  const go = (i) => i === at.length || (--steps > 0 && die.shuffle(range(who.length)).sort((a, b) => often[a] - often[b]).some((w) => { if (near[i].some((j) => got[j] === w)) return false; got[i] = w; often[w]++; if (go(i + 1)) return true; often[w]--; return false }))
-  return go(0) ? got.map((w) => who[w]) : null
+  const near = at.map(([r, l], i) => at.flatMap(([q, k], j) => (j !== i && (q === r || (q < r ? leads([q, k], [r, l]) : leads([r, l], [q, k]))) ? [j] : [])))
+  const got = at.map(() => null), often = who.map(() => 0); let steps = 100
+  /** Where the fewest can stand is asked first, so that it is soon known when it cannot be. */
+  const go = () => {
+    const open = at.flatMap((_, i) => (got[i] === null ? [{ i, may: range(who.length).filter((w) => !near[i].some((j) => got[j] === w)) }] : [])); if (!open.length) return true
+    const { i, may } = open.reduce((a, b) => (b.may.length < a.may.length ? b : a))
+    return steps-- > 0 && die.shuffle(may).sort((a, b) => often[a] - often[b]).some((w) => { got[i] = w; often[w]++; if (go()) return true; got[i] = null; often[w]--; return false })
+  }
+  return go() ? got.map((w) => who[w]) : null
 }
 /** The chart of an act: { act, cross, rows: [[{ kind, trade }]] }. fits: what else it has to be, asked of the first hundred that come out. */
 export function chart(seed, act, fits = () => true) {
@@ -106,7 +125,7 @@ if (asked && process.argv.includes('passes')) {
 } else if (asked) {
   const mark = { fight: 'fight', captain: 'CAPTAIN', signal: 'signal', wreck: 'wreck', quiet: 'quiet', yard: 'yard' }, wide = mark.captain.length + 1
   for (const act of range(ACTS.length)) {
-    const c = chart(process.argv.at(-1), act), lines = [ACTS[act].end.toUpperCase()]
+    const c = chart(process.argv.at(-1), act), lines = ['THE END']
     c.rows.forEach((row, r) => {
       lines.push(row.map((s) => mark[s.kind].padEnd(wide)).join('   '))
       if (c.cross[r]) lines.push(row.map((_, l) => '  |  '.padEnd(wide) + ({ 1: ' / ', [-1]: ' \\ ', 0: '   ' }[c.cross[r][l] ?? 0])).join(''))

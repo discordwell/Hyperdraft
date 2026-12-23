@@ -1,5 +1,5 @@
 // sky.js: where she is: open space, and nothing under her. Black, a few stars, a planet at one side, single rocks far below the board, wide apart, and two far above it.
-// The planet is as far away as things are: it does not go by when she goes. When she swings it comes round, and by that one sees that it is she who swings. The rocks do go by, slowly.
+// The planet is a wide dark body without a rim: a bright line under the board would read as a course. It is as far away as things are: it does not go by when she goes. When she swings it comes round, and by that one sees that it is she who swings. The rocks do go by, slowly.
 // On the board itself there is a rock only where the rules say so (../pieces/ridges.js). So these are smaller, deep down and dark: nobody takes one for the other.
 import * as T from 'three'
 import { INK, vec } from '../pieces/palette.js'
@@ -13,8 +13,9 @@ const far = () => { const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.Shader
       float a = uEye.z, c = cos(a), n = sin(a); vec2 w = vec2(s.x*c - s.y*n, s.x*n + s.y*c) + uEye.xy*0.00006; vec3 col = ${vec(INK.space)}; // w: the same, as it lies in the world
       vec2 q = w*9.0, i = floor(q); float h = hash(i), r = (h > 0.93 ? 1.5 : 0.95)*max(px*450.0, 1.0)/450.0*9.0; vec2 o = fract(q) - 0.5 - 0.7*(vec2(hash(i + 3.1), hash(i + 9.7)) - 0.5); col = mix(col, ${vec(INK.star)}, step(0.62, h)*(h > 0.93 ? 1.0 : 0.5)*smoothstep(r + px*5.0, r - px*5.0, length(o)));
       float t = ${PLANET} - a, R = 1.05; vec2 d = vec2(cos(t), sin(t)); float rim = min(wide/max(abs(d.x), 1e-3), 1.0/max(abs(d.y), 1e-3)); // the corner it lies in, whichever way she lies
-      vec2 b = s - d*(rim*0.66 + R); float ball = length(b) - R, day = length(b - vec2(0.080, 0.052)) - R, lat = dot(b, vec2(0.34, 0.94)) + 0.10*b.x*b.x; // the sun stands behind the left shoulder
-      vec3 land = mix(${vec(INK.night)}, ${vec(INK.dusk)}, max(step(abs(lat + 0.30), 0.13), max(step(abs(lat - 0.16), 0.045), step(abs(lat - 0.42), 0.09)))); land = mix(${vec(INK.day)}, land, smoothstep(px, -px, day)); col = mix(col, land, smoothstep(px, -px, ball));
+      vec2 b = s - d*(rim*0.66 + R); float ball = length(b) - R, day = length(b - vec2(0.30, 0.20)) - R, low = length(b - vec2(0.62, 0.40)) - R, lat = dot(b, vec2(0.34, 0.94)) + 0.10*b.x*b.x; // the sun stands behind the left shoulder
+      float band = max(step(abs(lat + 0.30), 0.13), max(step(abs(lat - 0.16), 0.045), step(abs(lat - 0.42), 0.09))); // its lit side is two broad steps and no edge: on this board a bright line is a course
+      vec3 land = mix(${vec(INK.farDay)}, mix(${vec(INK.farToo)}, ${vec(INK.far)}, smoothstep(px*8.0, -px*8.0, low)), smoothstep(px*8.0, -px*8.0, day)); land *= 1.0 + 0.16*band; col = mix(col, land, smoothstep(px, -px, ball));
       gl_FragColor = vec4(col, 1.0); }` })); m.renderOrder = -90; m.frustumCulled = false; return m }
 
 const BOX = [4600, 2300, 4600], DEEP = 240, COUNT = 84 // units: they stand in a box that is always under the eye; how far below the board it begins; how many

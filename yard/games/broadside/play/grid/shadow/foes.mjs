@@ -1,6 +1,6 @@
 // Who comes at her: what each foe is, how it aims, fires and moves, what falls on her from afar, who is still to come and who breaks off. Rules only, like core.mjs, which plays the turn and calls what is exported here.
 // The two files import each other. So nothing here may use anything of core.mjs before a fight begins: only inside functions.
-import { B, CARDS, D, H, IN, RULES, W, bayAt, cell, clone, course, free, gone, grid, her, hitHer, inRubble, lying, none, reach, say, smallOf, struck, sunk } from './core.mjs'
+import { B, CARDS, D, H, IN, RULES, W, bayAt, blocked, cell, clone, course, free, gone, grid, her, hitHer, inMass, inRubble, lying, none, reach, rubbleIn, say, smallOf, struck, sunk } from './core.mjs'
 import { hurt, lure, stopper, trail } from './ships.mjs'
 
 // ---------------------------------------------------------------- what they are
@@ -40,7 +40,7 @@ export function lineOf(f, g, s, far = FOES[f.kind].reach) {
   const d = K.long ? null : lure(s, f); if (d) return shot(d.x, d.y, span(f, d))
   for (let r = 0; r < z; r++) {
     let x = f.x + (dx > 0 ? z - 1 : 0) + (dx ? 0 : r), y = f.y + (dy > 0 ? z - 1 : 0) + (dy ? 0 : r); const cells = []; let v = 0
-    for (let i = 1; i <= far && !v; i++) { x += dx; y += dy; if (!IN(x, y)) break; cells.push([x, y]); v = inRubble(s, x, y) ? 2 : g[y * W + x] }
+    for (let i = 1; i <= far && !v; i++) { x += dx; y += dy; if (!IN(x, y)) break; cells.push([x, y]); v = blocked(s, x, y) ? 2 : g[y * W + x] }
     out.push({ v, x, y, far: cells.length, cells })
   }
   return out
@@ -85,18 +85,18 @@ function launch(s, f) {
 // ---------------------------------------------------------------- what comes down on her
 /** A Monitor says its shot: down one line, across the place where she lies when it falls. It stands from now on, and the line is its own: whoever shoves it shoves the line. */
 function tell(s, f, there, lure) {
-  const K = FOES[f.kind], hits = (r) => lineFrom(s, f, r).some(([x, y]) => there.lies[y * W + x]), row = [0, 1].slice(0, K.wide).find((r) => (lure ? lineFrom(s, f, r).some(([x, y]) => x === lure.x && y === lure.y) : hits(r))) ?? (lure ? 0 : null); if (row === null) return
-  const cells = lineFrom(s, f, row); s.chains.push({ by: f.id, kind: f.kind, in: K.long, n: K.hits, row, cells, mid: cells.find(([x, y]) => there.lies[y * W + x]) ?? cells[0] ?? midOf(f) })
+  const K = FOES[f.kind], hits = (r) => lineFrom(s, f, r, K.long - 1).some(([x, y]) => there.lies[y * W + x]), row = [0, 1].slice(0, K.wide).find((r) => (lure ? lineFrom(s, f, r, K.long - 1).some(([x, y]) => x === lure.x && y === lure.y) : hits(r))) ?? (lure ? 0 : null); if (row === null) return
+  const cells = lineFrom(s, f, row, K.long - 1); s.chains.push({ by: f.id, kind: f.kind, in: K.long, n: K.hits, row, cells, mid: cells.find(([x, y]) => there.lies[y * W + x]) ?? cells[0] ?? midOf(f) })
 }
-/** The cells before row r of it, to the first rubble or to the end of its reach. */
-function lineFrom(s, f, r) {
-  const z = wideOf(f), [dx, dy] = D[f.face], out = []; let x = f.x + (dx > 0 ? z - 1 : 0) + (dx ? 0 : r), y = f.y + (dy > 0 ? z - 1 : 0) + (dy ? 0 : r)
-  for (let i = 1; i <= FOES[f.kind].reach; i++) { x += dx; y += dy; if (!IN(x, y) || inRubble(s, x, y)) break; out.push([x, y]) }
+/** The cells before row r of it, to the first rubble or to the end of its reach. later: so many turns on, when the rubble has moved. */
+function lineFrom(s, f, r, later = 0) {
+  const ice = rubbleIn(s, later), z = wideOf(f), [dx, dy] = D[f.face], out = []; let x = f.x + (dx > 0 ? z - 1 : 0) + (dx ? 0 : r), y = f.y + (dy > 0 ? z - 1 : 0) + (dy ? 0 : r)
+  for (let i = 1; i <= FOES[f.kind].reach; i++) { x += dx; y += dy; if (!IN(x, y) || ice.includes(y * W + x) || inMass(s, x, y)) break; out.push([x, y]) }
   return out
 }
 const lineTold = (s, f) => s.chains.find((c) => c.row != null && c.by === f.id)
 /** What comes down, as it stands now: the line of a Monitor is where the Monitor is. */
-export const fallsOf = (s) => s.chains.map((c) => { const f = c.row != null && s.foes.find((q) => q.id === c.by); if (!f) return c; let cells = lineFrom(s, f, c.row); const there = outline(s)[Math.min(3, c.in - 1)], met = cells.findIndex(([x, y]) => there.lies[y * W + x]); if (met >= 0) cells = cells.slice(0, met + 1) /* she lies there then, and what is behind her has nothing to fear */; return { ...c, cells, mid: cells.find((q) => q[0] === c.mid[0] || q[1] === c.mid[1]) ?? cells[0] ?? midOf(f) } })
+export const fallsOf = (s) => s.chains.map((c) => { const f = c.row != null && s.foes.find((q) => q.id === c.by); if (!f) return c; let cells = lineFrom(s, f, c.row, c.in - 1); const there = outline(s)[Math.min(3, c.in - 1)], met = cells.findIndex(([x, y]) => there.lies[y * W + x]); if (met >= 0) cells = cells.slice(0, met + 1) /* she lies there then, and what is behind her has nothing to fear */; return { ...c, cells, mid: cells.find((q) => q[0] === c.mid[0] || q[1] === c.mid[1]) ?? cells[0] ?? midOf(f) } })
 export function tight(s) {
   for (const c of s.chains.slice()) if (!--c.in) {
     if (c.row != null) { // a Monitor fires
@@ -158,9 +158,9 @@ function mine(s, f, [x, y]) {
 let OUT = [null, null]
 /** Where she lies now, after this turn, after the next and after the one that follows, as her wheel stands: the outlines everybody sees. */
 export function outline(s) {
-  const k = `${s.x},${s.y},${s.face},${s.speed},${s.dash},${s.helm ? s.helm.by * 4 + s.helm.in : 9}`; if (OUT[0] === k) return OUT[1]
-  const out = [lying(s)]; let c = { x: s.x, y: s.y, face: s.face, speed: s.speed, dash: s.dash, helm: s.helm }
-  for (let i = 0; i < 3; i++) { const n = (c.dash || c.speed) + 4, [dx, dy] = D[c.face]; if (!IN(c.x + dx * n, c.y + dy * n)) { out.push(out.at(-1)); continue } /* a Throttle at four takes her out of the window within three turns: 23 December */ const to = course(c), h = c.helm; out.push(to); c = { x: to.x, y: to.y, face: to.face, speed: s.speed, dash: 0, helm: h && h.in > 1 ? { by: h.by, in: h.in - 1 } : null } }
+  const k = `${s.x},${s.y},${s.face},${s.speed},${s.dash},${s.helm ? s.helm.by * 4 + s.helm.in : 9},${s.mass}`; if (OUT[0] === k) return OUT[1]
+  const out = [lying(s)]; let c = { x: s.x, y: s.y, face: s.face, speed: s.speed, dash: s.dash, helm: s.helm, mass: s.mass }
+  for (let i = 0; i < 3; i++) { const n = (c.dash || c.speed) + 4, [dx, dy] = D[c.face]; if (!IN(c.x + dx * n, c.y + dy * n)) { out.push(out.at(-1)); continue } /* a Throttle at four takes her out of the window within three turns: 23 December */ const to = course(c), h = c.helm; out.push(to); c = { x: to.x, y: to.y, face: to.face, speed: s.speed, dash: 0, helm: h && h.in > 1 ? { by: h.by, in: h.in - 1 } : null, mass: s.mass } }
   OUT = [k, out]; return out
 }
 /** Everybody says now where they go at the end of this turn, one after the other. It holds whatever is laid afterwards. */
@@ -206,8 +206,10 @@ const Q = { t: 0, o: 0, far: 0, mx: 0, my: 0, was: 0, goal: null, to: null, face
 export function moves(s, f, g, to, me = 10 + s.foes.indexOf(f), on = 1) {
   const K = FOES[f.kind], M = MINDS[f.kind], z = K.wide, go = goes(s, f), T = K.leads ? outline(s)[Math.min(3, on + K.leads)] : to, [hx, hy] = D[T.face], [x0, y0, x1, y1] = T.box, half = (z - 1) / 2
   let danger = K.tough ? none : to.swept; const mark = (x, y) => { if (IN(x, y) && !danger[y * W + x]) { if (danger === to.swept || danger === none) danger = danger.slice(); danger[y * W + x] = 1 } }
-  if (s.him) course(s.him).swept.forEach((n, c) => { if (n) mark(c % W, Math.floor(c / W)) }) // his way is no place for a friend either
+  if (s.him) course({ ...s.him, mass: s.mass }).swept.forEach((n, c) => { if (n) mark(c % W, Math.floor(c / W)) }) // his way is no place for a friend either
   if (go) for (const p of s.torps) if (!p.mine && p.kind !== 'mine') for (let k = 0; k <= (p.run ?? RULES.run) * 2; k++) mark(p.x + D[p.face][0] * k, p.y + D[p.face][1] * k) // they know where their own torpedoes run
+  if (on && s.drift) for (const n of rubbleIn(s, 1)) mark(n % W, Math.floor(n / W)) // nor where the rubble comes to lie
+  const ice = rubbleIn(s, on + (K.long ? K.long - 1 : 0)) // as it lies when this one fires
   for (const c of s.chains) if (c.row != null && c.by !== f.id) for (const [x, y] of c.cells) mark(x, y) // and keep out of a line that is told
   const n = (q) => { let k = 0; for (let b = q; b < q + 3; b++) if (s.bays[b]?.what === 'gun') k++; return k }
   Q.port = n(0); Q.starboard = n(3); Q.to = T; Q.goal = M.goal?.(s, f, to) ?? null; Q.face = f.face; Q.was = -(f.x + half - T.x) * hy + (f.y + half - T.y) * hx
@@ -222,7 +224,7 @@ export function moves(s, f, g, to, me = 10 + s.foes.indexOf(f), on = 1) {
       const [dx, dy] = D[d]; Q.hit = 0
       const row = dx ? y <= y1 && y + z - 1 >= y0 : x <= x1 && x + z - 1 >= x0, gap = d === 0 ? x0 - (x + z - 1) : d === 1 ? y0 - (y + z - 1) : d === 2 ? x - x1 : y - y1
       if (row && gap >= 1 && gap <= K.reach) for (let r = 0; r < z; r++) { const px = x + (dx > 0 ? z - 1 : 0) + (dx ? 0 : r), py = y + (dy > 0 ? z - 1 : 0) + (dy ? 0 : r)
-        for (let i = 1; i <= gap; i++) { const e = (py + dy * i) * W + px + dx * i; if (i === gap) { if (T.lies[e]) { Q.hit++; Q.fx = px + dx * i; Q.fy = py + dy * i } break } const w = g[e]; if (w === 2 || s.rubble.includes(e) || (w >= 10 && w !== me && !(w >= 40 && w < 70))) break } } // a small ship of hers does not keep it from aiming: that ship takes the shot
+        for (let i = 1; i <= gap; i++) { const e = (py + dy * i) * W + px + dx * i; if (i === gap) { if (T.lies[e]) { Q.hit++; Q.fx = px + dx * i; Q.fy = py + dy * i } break } const w = g[e]; if ((w === 2 && !s.drift) || w === 5 || ice.includes(e) || (w >= 10 && w !== me && !(w >= 40 && w < 70))) break } } // a small ship of hers does not keep it from aiming: that ship takes the shot
       Q.d = d; Q.gap = gap; Q.rel = (d - T.face + 4) % 4; Q.side = Q.rel & 1
       const v = base - d * 0.001 + M.look(Q, s, K)
       if (v > best) { best = v; bx = x; by = y; bf = d }

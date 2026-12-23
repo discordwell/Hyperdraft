@@ -1,5 +1,5 @@
 // back.js: a match that is over, turn by turn, with his orders open. The board shows each turn as it stood when End turn was pressed; Play shows what came of it, by the rules, from the same orders.
-const nobody = { only: () => false, pressed() {} }
+const nobody = { only: () => false }
 
 /** What an order was, in words. state: from the chair of whoever gave it; him: how the other great ship is called from there. */
 function told(rules, { cards, kinds }, state, key, him) {
