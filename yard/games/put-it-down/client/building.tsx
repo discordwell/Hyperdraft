@@ -17,7 +17,7 @@ import { INK } from "./skin.tsx";
 /** How much of the picture of a gallery is its slab, at its foot. */
 const SLAB = 17 / 235;
 /** What the paintings call for and the skin has no name for: the rail, the lit edge of a step, the steps' sea blue, the side of a flight, and a flight nobody can take any more. */
-const STAIR = { rail: "#2b3d56", tread: "#fbf1dc", step: "#3f8a92", side: "#cdb59c", dim: "#a7a3b4", dimSide: "#8f8ca2" } as const;
+const STAIR = { rail: "#2b3d56", tread: "#fbf1dc", step: "#3f8a92", side: "#cdb59c", dim: "#8b8aa8", dimSide: "#73739a" } as const;
 
 const picture = (name: string): string | undefined => ((url) => (url === null ? undefined : `url("${url}")`))(whole(name));
 
