@@ -44,7 +44,10 @@ function fellTheBossAlone(g: Game, caseId: CaseId): { readonly result: string | 
   const beside = enc(s).enemies.filter((e) => !isBoss(e.enemy)).length;
   for (const e of enc(s).enemies) [e.hp, e.block] = isBoss(e.enemy) ? [1, 0] : [1000, e.block];
   const sledge = enc(s).piles.hand.find((h) => s.run.deck[h.uid]!.card === kindId("sledge"))!;
-  const after = act(g, s, `endTurn:${sledge.uid}@0`);
+  // On blocks with no cut stone of the Mason's: a card laid on one is spent on it and does not fire.
+  const stones = (enc(s).mech?.["course"] as { stones?: Readonly<Record<number, unknown>> } | undefined)?.stones ?? {};
+  const free = [0, 1, 2, 3].find((i) => stones[i] === undefined && stones[i + 1] === undefined)!;
+  const after = act(g, s, `endTurn:${sledge.uid}@${free}`);
   return { result: after.screen.screen === "encounter" ? undefined : after.run.lastEncounter?.result, beside };
 }
 

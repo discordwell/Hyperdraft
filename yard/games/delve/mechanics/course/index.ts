@@ -6,7 +6,7 @@
 // words and its events' words (words.ts), and rime as an enemy's word. Owned by the T4 unit "course"; where the
 // document's words leave a case open it follows docs/yard/delve/mechanic/synthesis/sim.ts.
 
-import type { CardUid, EncSim, EnemyUid, FoeRules, Game, HitAnswer, IncomingHit, Json, LandedOnYou, Mechanic, MechRule, RunState } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, FoeRules, Game, HitAnswer, IncomingHit, Json, LandedOnYou, Mechanic, MechRule, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { cardOnScreen, changeStacks, emitMech, gainedOnTheWay, hesitate, runEffect, runStatics, starterTier, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, FeedKind, Place, WallStruck } from "../types.ts";
 import { COURSE, FROM_HAND, placeIndex } from "../types.ts";
@@ -19,9 +19,9 @@ import { courseHub } from "./events.ts";
 import { SWING_NOISE } from "../../content/digs.ts";
 import { KIT } from "../../content/kit.ts";
 import { forgePrice, freeOf, oreOf, plainPay, plainPayWords, plainPays, withFree } from "./forge.ts";
-import { atPoint, faceTiers, keptRow, startReads, withHeld } from "./keepsakes.ts";
+import { atPoint, faceTiers, hitsMore, keepsakeId, keptRow, startReads, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
-import { offersKeepsake } from "./offers.ts";
+import { keepsakeSuits, offersKeepsake } from "./offers.ts";
 import { isLight, isLit, isOtherWall, isWall, lightsLit, lightsOf, onCourse } from "./ops/counts.ts";
 import { canDig, digsOf } from "./ops/dig.ts";
 import { countedCard, edgeBarWords } from "./ops/edges.ts";
@@ -35,7 +35,7 @@ import { passesOn, takesAdrift } from "./passon.ts";
 import { cardName, coursePort, emitAbout, foeName, strikeFromBehind } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
-import { goesBeside, temperTiers } from "./standing.ts";
+import { goesBeside, temperStep, temperTiers } from "./standing.ts";
 import { strikeWall, strikeWalls, tellWalls } from "./struck.ts";
 import { reachesSeam, ridesDigs, sizeAt, standingTier } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
@@ -235,6 +235,9 @@ function afterHit(es: EncSim, s: Json, hit: LandedOnYou): void {
 /** The tiers above its metal a thing that adds to every dig stands at, for the view (tiers.ts `liftAfter`). */
 const standsAt = (d: CourseCardData, b: Built): { readonly lift?: number } => (b.lift === undefined || !ridesDigs(d) ? {} : { lift: b.lift });
 
+/** The tiers a Keld's Mark has given the edges, for the view: on its stone, and beside the course (2026-12-23). */
+const edgesUpBy = (d: CourseCardData, b: Built): { readonly edgesUp?: number } => (d.ops.some((o) => o.op === "edgesKeep") ? { edgesUp: b.n } : {});
+
 /** The cards a Counting Stones counts to before one fires more, for the view: its number is how many it has counted. */
 function countsTo(d: CourseCardData): { readonly of?: number } {
   const op = d.ops.find((o) => o.op === "countLaid");
@@ -423,7 +426,7 @@ function observe(es: EncSim, s: Json): Json {
   };
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,
-    stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(b.under === true ? { under: trodden(c, b.at, b.width) ? "man" as const : "shield" as const } : {}), ...(r.data(b.card).ops.some((o) => o.op === "edgesKeep") ? { edgesUp: b.n } : {}), ...countsTo(r.data(b.card)), ...standsAt(r.data(b.card), b) },
+    stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(b.under === true ? { under: trodden(c, b.at, b.width) ? "man" as const : "shield" as const } : {}), ...edgesUpBy(r.data(b.card), b), ...countsTo(r.data(b.card)), ...standsAt(r.data(b.card), b) },
     free: free[i] ?? false,
     ...(b !== null || free[i] === true ? { rime: false } : holder(i) === null ? { rime: true } : { rime: false, shut: holder(i)! }),
     face: face === i,
@@ -437,7 +440,7 @@ function observe(es: EncSim, s: Json): Json {
     // What stands beside the course (standing.ts `goesBeside`), in the course's order (T4 round 4; LN87).
     beside: c.built.filter((b) => b.at < 0).map((b) => {
       const d = r.data(b.card);
-      return { uid: b.uid, name: name(b.card), n: b.n, grows: grows(b), ...(d.ops.some((op) => op.op === "light" && op.fallen === true) ? { lights: lightsOf(c, d, b.tier) } : {}), ...standsAt(d, b) };
+      return { uid: b.uid, name: name(b.card), n: b.n, grows: grows(b), ...(d.ops.some((op) => op.op === "light" && op.fallen === true) ? { lights: lightsOf(c, d, b.tier) } : {}), ...edgesUpBy(d, b), ...standsAt(d, b) };
     }),
     seam: { ...c.seam },
     dug: c.dug,
@@ -478,6 +481,7 @@ function observe(es: EncSim, s: Json): Json {
         return n > 0 ? [[d.uid, n] as const] : [];
       }),
     ),
+    ...((more) => (more > 0 ? { hitsMore: more } : {}))(hitsMore(es.run.relics, { game: es.game, c })),
     honed: { ...c.honed },
     raised: { ...c.raised },
     foes: es.enc.enemies.map((e) => ({
@@ -509,10 +513,11 @@ function observe(es: EncSim, s: Json): Json {
 const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
 /**
- * A card's name as a rule names one of it: "a Lampstone", "an Ore Cart", but "Light the Room", whose name is a phrase.
+ * A card's name as a rule names one of it: "a Lampstone", "an Ore Cart", but "Light the Room", whose name is a phrase, and
+ * "Keld's Mark", which is his.
  * ADDENDUM-12 (2026-12-19; LN494): the rule said "a Ore Cart".
  */
-const aName = (name: string): string => (/ the /.test(name) ? name : /^[AEIOU]/.test(name) ? `an ${name}` : `a ${name}`);
+const aName = (name: string): string => (/ the |^Keld's /.test(name) ? name : /^[AEIOU]/.test(name) ? `an ${name}` : `a ${name}`);
 
 const upFirst = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
@@ -538,7 +543,7 @@ function spikeRule(): string {
   const spikes = KIND_DATA.filter((k) => k.d.kind === "spike");
   const named = (grows: boolean) => spikes.filter((k) => ((k.d.spike?.grows ?? 0) > 0) === grows).map((k) => k.name).sort();
   const as = (names: readonly string[]) => (names.length === 0 ? "" : `, as ${listOf(names)} ${names.length === 1 ? "does" : "do"}`);
-  return `A spike stands and fires at every Work with no further act. It adds to its own number each time it fires${as(named(true))}, or reads a count${as(named(false))}; never both, and neither has a top. It rings, and its noise goes on to the act's count.`;
+  return `A spike stands and fires at every Work with no further act. It adds to its own number each time it fires${as(named(true))}, or reads a count${as(named(false))}; neither has a top. It rings, and its noise goes on to the act's count.`;
 }
 
 /** Temper's two-copies sentence (cap 4, `temperCopies`). */
@@ -550,19 +555,25 @@ const STARTER_TIER = 1;
 /** Rule course.temper-row, by where Temper stands (B1), what it lifts in the Work it is set (`temperSet`) and its copies. */
 function temperRule(t: CourseTuning): string {
   const tiersWord = (n: number): string => (n === 1 ? "a tier" : `${n} tiers`);
-  const steps = `${tiersWord(temperTiers(t, 1, false))} with one edge, ${temperTiers(t, 2, false)} with two, ${temperTiers(t, 3, false)} with three`;
+  const at = (stood: number): string => `${tiersWord(temperTiers(t, 1, false, stood))} with one edge, ${temperTiers(t, 2, false, stood)} with two, ${temperTiers(t, 3, false, stood)} with three`;
+  const steps = at(0);
   // A4 r2 (2026-12-18; LN445, LN449, LN456): Temper counts the edges themselves; no card marks one, so the rule names no
   // mark. Under a bar other than "every" it says which metals count (ops/edges.ts `edgeBarWords`).
   const bar = edgeBarWords(t, STARTER_TIER);
   const counted = `${bar === null ? "" : `${bar}. `}One laid on the seam's face to dig counts.`;
   const end = `${temperCopiesWords(t)} It rings as it is laid and in each Work it lifts an edge.`;
   if (TEMPER_BESIDE) {
-    const set = t.temperSet === "fewer" ? `In the Work it is laid it lifts only the edges to its right, one step fewer: ${temperTiers(t, 2, true)} for two, ${temperTiers(t, 3, true)} for three.` : t.temperSet === "waits" ? "In the Work it is laid it lifts nothing." : "In the Work it is laid it lifts only the edges to its right, as much as later.";
+    const set = t.temperSet === "fewer" ? `In the Work it is laid it lifts only the edges to its right, one step fewer: ${temperTiers(t, 2, true, 0)} for two, ${temperTiers(t, 3, true, 0)} for three.` : t.temperSet === "waits" ? "In the Work it is laid it lifts nothing." : "In the Work it is laid it lifts only the edges to its right, as much as later.";
     return `Temper keeps its block for the Work it is laid, then stands beside the course. As each later Work starts, every edge laid fires higher by the edges laid: ${steps}. ${counted} ${set} ${end}`;
   }
-  const set = t.temperSet === "fewer" ? ` In the Work it is laid it lifts them one step fewer: ${temperTiers(t, 2, true)} for two, ${temperTiers(t, 3, true)} for three.` : t.temperSet === "waits" ? " In the Work it is laid it lifts nothing." : "";
+  const set = t.temperSet === "fewer" ? ` In the Work it is laid it lifts them one step fewer: ${temperTiers(t, 2, true, 0)} for two, ${temperTiers(t, 3, true, 0)} for three.` : t.temperSet === "waits" ? " In the Work it is laid it lifts nothing." : "";
   // A4 r2 (LN456): flat steps say the one number for each edge, then the steps.
-  const by = t.temperShape === "flat" ? `${tiersWord(temperTiers(t, 1, false))} higher for each edge there` : "higher by the edges there";
+  const by = t.temperShape === "flat" ? `${tiersWord(temperStep(t, 1))} higher for each edge there` : "higher by the edges there";
+  // 2026-12-23 (`temperGrows`): least in the Work it is laid, and more in every one after.
+  if (t.temperGrows) {
+    const first = t.temperSet === "waits" ? "nothing" : `every edge to its right ${tiersWord(t.temperFirst)}${t.temperSet === "fewer" ? ", where two edges are there" : ""}`;
+    return `Temper stands on its block for the fight. In the Work it is laid it lifts ${first}. Each Work it has stood adds ${t.temperShape === "flat" ? `${tiersWord(temperStep(t, 1))} for each edge there` : "by the edges there"}: in its second Work ${at(1)}; in its third ${temperTiers(t, 1, false, 2)}, ${temperTiers(t, 2, false, 2)} and ${temperTiers(t, 3, false, 2)}. ${counted} ${end}`;
+  }
   return `Temper stands on its block for the fight. At every Work, every edge to its right fires ${by}: ${steps}. ${counted}${set} ${end}`;
 }
 
@@ -629,7 +640,7 @@ const RULES: readonly MechRule[] = [
   // metals (`seamMetal`).
   { id: "course.forge", text: forgeRule(COURSE_TUNING) },
   // A3 r1 S45: Keld's Heirloom's step and Keld's Commission's raises for nothing (forge.ts `raiseOf`).
-  { id: "course.forge-more", text: "A card whose words say it rises two tiers a raise rises both for one raise's price, past the metal of the ore it is paid in. A raise Keld owes for nothing costs no ore, and is for a card below the metal of the act's own seams." },
+  { id: "course.forge-more", text: "A card whose words say it rises two tiers a raise rises both for one raise's price, past the metal of the ore it is paid in. A raise the forge owes costs no ore, and is for a card below the metal of the act's own seams." },
   { id: "course.draw", text: COURSE_TUNING.draw === "over" ? `Each turn Wren draws ${numberWord(COURSE_TUNING.drawOver)} more cards than the course has blocks.` : `Each turn Wren draws ${numberWord(COURSE_TUNING.drawFixed)} cards.` },
   // A3 r1 (B12): the distinct-reward draw.
   { id: "course.found-draw", text: foundDrawRule() },
@@ -771,7 +782,7 @@ export const course: Mechanic = {
       shy(es, c, r.t);
       ravenous(es, c, r.t);
       // Keepsake point `stay` (Salt Pouch), then what the foes' turn is measured from (Crust of Bread).
-      stayFirst(c, port, new Set(laid.map((l) => l.uid)), atPoint("stay", { es, c, n: 0 }));
+      stayFirst(c, port, new Set(laid.map((l) => l.uid)), atPoint("stay", { es, c, n: 0 }), keepsakeId("saltpouch") as RelicId);
       stay(c, port, handWaits(es, c, laid));
       foesTurnStarts(c, es.run.hp, es.enc.player.block);
       foesCount(es, c, laid, end.heard, port.foesAsk?.tally ?? [], cracked);
@@ -874,6 +885,7 @@ export const course: Mechanic = {
   },
   // 2026-12-22, from play: no keepsake is offered that can do nothing from here on (offers.ts).
   offersRelic: offersKeepsake,
+  relicSuits: keepsakeSuits,
   // Words alone, but for the King's mend: the rest is done by the foe's own rule (course/foes). 2026-12-22, as asked:
   // the bucket that stops it is said once, in his rule, where each of his moves said it and his page had it 18 times.
   enemyOp: {
