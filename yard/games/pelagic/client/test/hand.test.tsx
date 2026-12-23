@@ -206,7 +206,7 @@ describe("a hand that the turn itself fills past its limit", () => {
 describe("the tooltip of a card", () => {
   const said = (text: string): string => meant(compiledTerms(client.words.terms, client.words.title), text);
   it("says what the words mean that are the card's own, with its own number, and no more than three", () => {
-    expect(said("Drop 1 food, then Vent 1. Do it again.").split("\n").map((l) => l.split(":")[0])).toEqual(["Drop 1 food", "Vent 1", ""]);
+    expect(said("Dazzle a foe, then Vent 1. Drop 1 food.").split("\n").map((l) => l.split(":")[0])).toEqual(["Dazzled", "Vent 1", ""]);
     const all = rulesTexts(game).map(said);
     expect(all.filter((l) => l !== "").length).toBeGreaterThan(all.length * 0.9);
     expect(Math.max(...all.map((l) => l.split("\n").length - 1))).toBeLessThanOrEqual(3);

@@ -9,7 +9,6 @@ import { useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import type { CompiledTerms } from "../../../packages/wiki/src/registry.ts";
 import { findTerms } from "../../../packages/wiki/src/registry.ts";
 import { TERM } from "../content/term-ids.ts";
-import { OWN_WORDS } from "./own-words.ts";
 import { THING } from "./shape.tsx";
 
 /** Each term a card's words name, in their order: its line, "Vent 2" with the card's own number. */
@@ -22,8 +21,11 @@ function linesOf(terms: CompiledTerms, text: string): ReadonlyMap<string, string
   return lines;
 }
 
-/** Words that stand on every other card, and in the water itself: pointed at, each says what it means. */
-const EVERYDAY: ReadonlySet<string> = new Set([TERM.creature, TERM.follower, TERM.kin, TERM.hunter, TERM.foe, TERM.body, TERM.size, TERM.floor, TERM.join, TERM.sink, TERM.leave, TERM.fall, TERM.strike, TERM.trick, TERM.source, TERM.mana, TERM.spent, TERM.draw, TERM.round]);
+/** Words that stand on every other card, and in the water itself: pointed at, each says what it means. All others are a card's own. */
+const EVERYDAY: ReadonlySet<string> = new Set([
+  TERM.creature, TERM.follower, TERM.kin, TERM.hunter, TERM.foe, TERM.body, TERM.size, TERM.floor, TERM.join, TERM.sink, TERM.leave, TERM.grows, TERM.fall, TERM.drop, TERM.eat,
+  TERM.strike, TERM.guard, TERM.block, TERM.wait, TERM.fresh, TERM.tapped, TERM.trick, TERM.source, TERM.mana, TERM.spent, TERM.draw, TERM.round,
+]);
 
 /** What the marked words of a card in the hand mean, a line each, over how it is played: three that are its own, or two of every day where it has none. */
 export function meant(terms: CompiledTerms | null, text: string): string {
@@ -41,21 +43,22 @@ const MEANT = new Map<string, string>();
 /** How many lines they may take in a tooltip, how wide it is for them, and about how many letters stand on one. */
 const [LINES, WIDE, LETTERS] = [5, 400, 41];
 
-/** What the words that are a card's own mean, a line each, as many as are read at a glance; "" for a card with none. */
+/** What the words that are a card's own mean, a line each, as many as are read at a glance: keywords and marks before the rest. "" for a card with none. */
 export function ownWords(terms: CompiledTerms | null, text: string): string {
   if (terms === null) return "";
   const was = SAYS.get(text);
   if (was !== undefined) return was;
-  const lines = linesOf(terms, text);
+  const own = [...linesOf(terms, text)].filter(([id]) => !EVERYDAY.has(id));
+  const rare = ([id]: readonly [string, string]): boolean => ["keyword", "status"].includes(terms.byId.get(id)!.kind);
   const says = new Set<string>();
   let room = LINES;
-  for (const id of OWN_WORDS) {
-    const takes = Math.ceil((lines.get(id)?.length ?? 0) / LETTERS);
-    if (takes === 0 || (says.size > 0 && takes > room)) continue;
+  for (const [id, line] of [...own.filter(rare), ...own.filter((x) => !rare(x))]) {
+    const takes = Math.ceil(line.length / LETTERS);
+    if (says.size > 0 && takes > room) continue;
     says.add(id);
     room -= takes;
   }
-  const all = [...lines].filter(([id]) => says.has(id)).map(([, line]) => line).join("\n");
+  const all = own.filter(([id]) => says.has(id)).map(([, line]) => line).join("\n");
   SAYS.set(text, all);
   return all;
 }
