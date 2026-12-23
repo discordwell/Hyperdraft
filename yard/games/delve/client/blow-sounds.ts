@@ -14,7 +14,7 @@ import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { heavyBlow } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { soundOf } from "../audio/cues.ts";
-import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, LETS_GO, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, RUNS_BACK, STONE_FROM, TOPPLES, TOR_GATHERS } from "./foe-looks.ts";
+import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, LETS_GO, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, RUNS_BACK, STONE_FROM, TOPPLES, TOR_GATHERS, WREN_FALLS } from "./foe-looks.ts";
 import { signIn } from "../mechanics/course/forecast.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -23,6 +23,7 @@ import type { DelveEvent } from "./shape.tsx";
 import { moveOf } from "./skin/acts.ts";
 import { FALLS, STAFF } from "./skin/foes.ts";
 import { ARM_OUT } from "./skin/hole.ts";
+import { LIES } from "./skin/struck.ts";
 
 type Ask = Extract<Beat, { readonly beat: "sound" }>;
 const ask = (sound: DelveSound, how: Omit<Ask, "beat" | "sound"> = {}): Ask => ({ beat: "sound", sound, ...how });
@@ -138,6 +139,8 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [KING_HELD]: (ms) => [ask("king.under", { after: Math.max(0, ms * STAFF.up - 400), gain: -3 })],
   // He goes down in his own few seconds: the blow that ends him, then his weight.
   [BOSS_FALLS]: () => [ask("blow.deep", { rate: 0.8, dip: 10 }), ask("course.toppled", { after: 900, rate: 0.75 })],
+  // The music goes down with the blow that takes her last health, and nothing sounds after her fall until the page (2026-12-23, as asked): no tune begins before the page's own sound has ended.
+  [WREN_FALLS]: () => [ask("blow.deep", { rate: 0.8, alone: 3400 }), ask("foe.fall", { after: Math.round(LIES.ms * LIES.down), gain: -2 })],
 };
 
 /** What a foe's own rule moves, takes or lays down on her course, by the sign's kind, where its act has no move of its own to be heard by. */
@@ -159,9 +162,9 @@ const SIGNS: Readonly<Partial<Record<FoeSign["kind"], readonly Ask[]>>> = {
 };
 
 /** One goes down: it is heard as it meets the floor, a stone one by breaking on it. The blow that fells it may have thrown it down before its fall is told, and then it was heard there (beats.tsx `goesDown`). */
-function fallsAs(b: Extract<Beat, { readonly beat: "defeat" | "own" }>, h: Heard, boss: boolean): readonly Ask[] {
+function fallsAs(b: Extract<Beat, { readonly beat: "defeat" | "own" }>, h: Heard): readonly Ask[] {
   if (b.beat === "defeat" && b.how === "flee") return [ask("foe.flee")];
-  if (b.beat === "defeat" && !h.off && !boss) return [];
+  if (b.beat === "defeat" && !h.off) return [];
   const after = h.off ? 0 : b.beat === "own" ? Math.round(FALLS.ms * FALLS.down) : FALL_MS;
   return [ask("foe.fall", { after }), ...(madeOf(h.foe(b.who)) === "stone" ? [ask("course.broke", { after, gain: -4 })] : []), ask("blow.deep", { after, gain: -8 })];
 }
@@ -172,7 +175,7 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
   const own = beats.find((b): b is Extract<Beat, { readonly beat: "own" }> => b.beat === "own");
   for (const b of beats) {
     if (b.beat === "hit") out.push(...contact(b, h));
-    if (b.beat === "defeat" || (b.beat === "own" && b.move === FELLED)) out.push(...fallsAs(b, h, own?.move === BOSS_FALLS));
+    if (b.beat === "defeat" || (b.beat === "own" && (b.move === FELLED || b.move === BOSS_FALLS))) out.push(...fallsAs(b, h));
     if (h.off) continue;
     const plan = planOf(b);
     if (plan !== null && (plan.blows.length > 0 || plan.digs > 0)) {

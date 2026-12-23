@@ -1278,6 +1278,14 @@ function CutFace(props: { readonly place: Place; readonly l: FightLayout }) {
   );
 }
 
+/** The band the hand lies on, under the course: the place's last stratum. */
+const HandBand = (props: { readonly place: Place; readonly l: FightLayout }) => <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: props.l.bandTop, bottom: 0, background: `var(--game-${props.place}-under)` }} />;
+
+/** What is laid on the ground as the fight's start is folded in comes up on it; the ground is there from the first frame. */
+const COMES_CSS = `
+@keyframes delve-fight-comes { from { opacity: 0; } }
+[data-was-bare] > [data-region="course"], [data-was-bare] > [data-plate-of="hero"] { animation: delve-fight-comes var(--t-slow) ease-out backwards; }`;
+
 export function Fight(props: Props) {
   const { model: real, send, box } = props;
   // The newest model, for a drop that lands after the model it began on.
@@ -1316,10 +1324,22 @@ export function Fight(props: Props) {
   const l = layoutOfModel(m, box);
   const bar = <TopBar model={m} send={send} rect={l.bar} />;
   const v = m.view?.inner.encounter ?? null;
-  // Until the replay has folded the fight's start in, nothing of it is drawn: no foe, no card, no number.
-  if (o === null || enc === null || v === null) return <div data-region="fight" style={FIGHT}>{bar}</div>;
   const course = courseOf(o);
   const place = course?.place ?? "fell";
+  // Until the replay has folded the fight's start in, nothing of it is drawn but the ground: no foe, no card, no number.
+  const bare = useRef(false);
+  if (o === null || enc === null) return <div data-region="fight" style={FIGHT}>{bar}</div>;
+  if (v === null) {
+    bare.current = true;
+    // Regression (a film of an act's first fight, 2026-12-23): the page had no ground under the stage for 200 ms, only the bar's own flat slab, and then all of it in one frame.
+    return (
+      <div data-region="fight" style={FIGHT}>
+        <CutFace place={place} l={l} />
+        {bar}
+        <HandBand place={place} l={l} />
+      </div>
+    );
+  }
   const noise = noiseOf(o);
   const fired = m.view?.fired ?? 0;
   // The forecast: what the Work as laid would leave (the page's turn; a lay's replay keeps the page's until it settles).
@@ -1456,7 +1476,8 @@ export function Fight(props: Props) {
   const heroNext = after !== null && (after.hero.next !== hp || after.hero.block !== v.block || after.hero.kept > 0 || dark > 0) ? after : null;
   return (
     <SheetRoom.Provider value={phone?.phone.sheet ?? null}>
-    <div data-region="fight" style={FIGHT}>
+    <div data-region="fight" data-was-bare={bare.current ? "" : undefined} style={FIGHT}>
+      {bare.current && <style>{COMES_CSS}</style>}
       <UnderSheet phone={phone !== null} open={(m.aim ?? m.peek ?? null) !== null}>
       <CutFace place={place} l={l} />
       {bar}
@@ -1531,7 +1552,7 @@ export function Fight(props: Props) {
       {/* The hand's band meets the course's by its tone alone: a pale line across the whole screen was a double edge in
           the figures' band at 1280 and 1920 (T7 r7 fixer, 2026-12-10, looker-screen 1). It is the place's last stratum,
           flat, the ink under the hand (packet section 4; T7 r9 integrator, 2026-12-11). */}
-      <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: `var(--game-${place}-under)` }} />
+      <HandBand place={place} l={l} />
       {(m.more?.length ?? 0) > 0 && <style>{MORE_CSS}</style>}
       {phone !== null ? (
         <>

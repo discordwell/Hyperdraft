@@ -30,7 +30,7 @@ import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS } from "./foe-looks.ts";
+import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS } from "./foe-looks.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
 import { type Within, giftBeats, partBeats } from "./keeps.tsx";
@@ -113,9 +113,11 @@ const HOLD = {
   /** The Mason has the course in tow: his blow comes as its things lie where he dragged them (2026-12-22). */
   hauls: 340,
   /** A boss goes down (2026-12-22, the coordinator: "give it its own few seconds (at most three, a press skips it)"); his own leave in the last of it, and it is never less than `bossFallsLeast`. */
-  bossFalls: 2600,
+  bossFalls: 2500,
   bossFallsLeast: 1200,
   leaves: 350,
+  /** She lies there and nothing stirs, before the page turns (2026-12-23, as asked of a lost run: "the blow, the fall, a beat of quiet"); a press skips it. */
+  wrenLies: 1500,
   /** The Toll-taker's hand goes out, and the card into his box (2026-12-22). */
   toll: 720,
 } as const;
@@ -511,6 +513,25 @@ function hitBeat(e: Of<"hit">, rear: number): Beat {
   return lands(whoOf(e.target), e.amount, e.amount - (e.taken ?? 0) - e.absorbed);
 }
 
+const losesHealth = (e: DelveEvent): e is Of<"hp"> => e.e === "hp" && e.unit.unit === "player" && e.delta < 0;
+/** Whether the run is lost at the event `e`, which takes her last health. */
+const lastHealth = (e: DelveEvent | undefined, at: At): boolean => {
+  const s = at.obs?.inner.screen;
+  return e !== undefined && losesHealth(e) && e.after <= 0 && s?.view === "over" && s.result === "lost";
+};
+/** The blow a cue tells takes her last health: she goes down under it and lies there. */
+function wrenFalls(cue: EventCue, at: At): readonly Beat[] {
+  if (at.level === "off") return [];
+  const { list, i } = placeOf(cue), rest = list.slice(i + 1).flatMap(flat);
+  return lastHealth(rest[rest.findIndex((x) => losesHealth(x) || x.e === "hit")], at) ? [{ beat: "own", move: WREN_FALLS, who: HERO, ms: 0 }] : [];
+}
+/** Her last health is gone: she goes down here where no blow took it, and the page waits for a beat of quiet. */
+function wrenLies(e: Of<"hp">, cue: EventCue, at: At): readonly Beat[] {
+  if (at.level === "off" || !lastHealth(e, at)) return [];
+  const struck = before(cue).find((x) => losesHealth(x) || x.e === "hit");
+  return [...(struck?.e === "hit" && struck.target.unit === "player" ? [] : [{ beat: "own", move: WREN_FALLS, who: HERO, ms: 0 } as const]), { beat: "hold", ms: HOLD.wrenLies, press: "ends" }];
+}
+
 /** The first of the two: the foe's own blow, from the front, on what Guard is left and her walls. Then what is in the hole strikes, where she stands before it. */
 function frontOf(rear: number, cue: EventCue): readonly Beat[] {
   const { list, i } = placeOf(cue), hit = list.slice(i + 1).flatMap(flat).find(isHeroHit);
@@ -582,14 +603,16 @@ function felledBy(list: Log<DelveEvent>, i: number, foe: number): readonly Delve
   const fell = soon.findIndex((x) => x.e === "defeated" && x.how !== "fled" && (x.enemy as unknown as number) === foe);
   return fell < 0 ? null : soon.slice(fell + 1);
 }
-/** A foe goes down as the blow that fells it lands: `n` of its last act, how long that goes on once it has fallen; one that has none falls (2026-12-23: it stood up again from the blow, and then lay there from one frame to the next). */
+/** A foe goes down as the blow that fells it lands: `n` of its last act, how long that goes on once it has fallen; one that has none falls, a boss in his own way (2026-12-23: it stood up again from the blow, and then lay there from one frame to the next; a boss stood there whole for 300 ms and more). */
 function goesDown(cue: EventCue, foe: number, at: At): readonly Beat[] {
   if ("level" in at && at.level === "off") return [];
   const { list, i } = placeOf(cue), after = felledBy(list, i, foe);
   if (after === null) return [];
   const last = lastActOf(after, foe), beat = last === null ? null : lastBeat(last);
-  return beat !== null ? [{ ...beat, n: beat.ms, ms: 0 } as LastBeat] : bossOf(foe, at) ? [] : [{ beat: "own", move: FELLED, who: foeFigure(foe), ms: 0 }];
+  return beat !== null ? [{ ...beat, n: beat.ms, ms: 0 } as LastBeat] : [fall(foe, at)];
 }
+/** One goes down from where it stands. */
+const fall = (foe: number, at: At): Beat => ({ beat: "own", move: bossOf(foe, at) ? BOSS_FALLS : FELLED, who: foeFigure(foe), ms: 0 });
 /** Whether the fall a cue tells began under the blow that felled it (`goesDown`). */
 function wentDown(cue: EventCue, foe: number): boolean {
   const { list, i } = placeOf(cue), by = list.slice(0, i).findLastIndex((x) => !isBlock(x) && isFoeHit(x) && x.amount > 0 && (x.target.uid as unknown as number) === foe);
@@ -764,14 +787,14 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "mech":
       return mechBeats(e, cue, at);
     case "hit":
-      if (!isFoeHit(e)) return [...(cameUp(before(cue)[0]) === "holds" ? [] : [hitBeat(e, rearOf(cue))]), ...goesOn(cue, at)];
+      if (!isFoeHit(e)) return [...(cameUp(before(cue)[0]) === "holds" ? [] : [hitBeat(e, rearOf(cue))]), ...wrenFalls(cue, at), ...goesOn(cue, at)];
       return [...(e.amount === 0 ? takesNothing(e.target.uid as unknown as number, at) : [hitBeat(e, 0)]), ...turnsRing(cue, e.target.uid as unknown as number, at), ...goesDown(cue, e.target.uid as unknown as number, at)];
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
     case "status":
       return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":
-      return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
+      return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : wrenLies(e, cue, at);
     case "triggered":
       return e.by.src === "relic" && !("level" in at && at.level === "off") ? giftBeats(e.by.relic, placeOf(cue)) : [];
     case "arrived":
@@ -787,9 +810,10 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (last !== null) return [lastBeat(last)];
       const falls: Beat = { beat: "defeat", who: foeFigure(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(e.enemy, cue, at) };
       if (falls.how === "flee" || ("level" in at && at.level === "off")) return [falls];
-      if (!bossOf(e.enemy as unknown as number, at)) return wentDown(cue, e.enemy as unknown as number) ? [falls] : [falls, { beat: "own", move: FELLED, who: falls.who, ms: 0 }];
+      const down = wentDown(cue, e.enemy as unknown as number) ? [falls] : [falls, fall(e.enemy as unknown as number, at)];
+      if (!bossOf(e.enemy as unknown as number, at)) return down;
       const leave = list.slice(i + 1).flatMap(flat).filter((x) => x.e === "defeated" && x.how === "fled").length;
-      return [falls, { beat: "own", move: BOSS_FALLS, who: falls.who, ms: 0 }, { beat: "hold", ms: Math.max(HOLD.bossFallsLeast, HOLD.bossFalls - leave * HOLD.leaves), press: "ends" }];
+      return [...down, { beat: "hold", ms: Math.max(HOLD.bossFallsLeast, HOLD.bossFalls - leave * HOLD.leaves), press: "ends" }];
     }
     case "cardMoved":
       return cardBeats(e, cue, at);
