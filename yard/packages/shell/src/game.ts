@@ -1245,6 +1245,8 @@ export type IntentChip = {
   readonly tip: string;
   /** It comes a turn after this one: its chip is dashed, as all is that is not yet. */
   readonly later?: true;
+  /** Its number is what it adds to the others, and is drawn so ("+2"). */
+  readonly adds?: true;
   /** The wiki page of what it shows where its glyph's name says none (a move that is one foe's own: the foe's `e:<id>`). */
   readonly page?: string;
 };

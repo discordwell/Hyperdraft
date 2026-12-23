@@ -50,7 +50,7 @@ import type { Feet, RoomNow } from "./one-hand.tsx";
 import { atSideDoor, sideDoor } from "./side-door.ts";
 import { ROOM_DOOR_ART, SIDE_DOOR } from "./skin/names.ts";
 import { IN_THE_DOOR, ROOM_DOOR } from "./room-door.ts";
-import { DOORMAN_READY, holdsAt, inLine, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
+import { DOORMAN_READY, eyesShut, holdsAt, inLine, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import { lastDoor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
@@ -1022,6 +1022,17 @@ export function sceneWith(dress: Dress | null): SceneOf {
       const goes = m.play != null && m.obs?.turn?.previews[m.play]?.things[String(uid)]?.inCage === true;
       return at < 0 || goes || row[at]!.inCage || row[at]!.plain === true ? null : (row.slice(at + 1).find((x) => !x.inCage)?.uid ?? null);
     };
+    const held = m.play == null ? null : (turn?.previews[m.play] ?? null);
+    // SCP-173 while his last card was aimed at it, or the card held is: his eyes stay on it (mechanics/cage/foes/scp_173.ts; 2026-12-23).
+    const watched = (turn?.cage ?? cageOf(o))?.things.some((x) => {
+      const move = held?.things[String(x.uid)]?.move;
+      return (move === undefined ? x.foe?.lostBy : move.lost) === "watched";
+    }) === true;
+    // What the One from the Vents sees him with: an eye for each card of this turn that still reaches it, and the card held shuts one.
+    const eyesOf = (uid: number): readonly Stance[] => {
+      const finds = now(uid)?.foe?.finds;
+      return finds === undefined ? [] : eyesShut(finds - Number(held !== null));
+    };
     // How far off that one's foot is, in the Hands' own heights as the stage draws them (skin/theatre.tsx `roomOf`).
     const reaches = (uid: number, enemy: string, feet: Point, height: number): `to${number}` | null => {
       const next = keyOf(enemy) === "hands" ? heldBy(uid) : null, s = next === null ? undefined : l.stands.get(thingFigure(next));
@@ -1129,7 +1140,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
         else figures.push(prop);
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
-        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), reaches(t.uid, enemy, local(s.feet), s.height), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind), ...inLine(t.nth ?? 0), ...(unfolding(m) && enemy === BOSSES_LATER.enemies.scp3125 ? ["folded" as const] : []));
+        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), reaches(t.uid, enemy, local(s.feet), s.height), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind), ...eyesOf(t.uid), ...inLine(t.nth ?? 0), ...(unfolding(m) && enemy === BOSSES_LATER.enemies.scp3125 ? ["folded" as const] : []));
         const was = dark.get(t.uid);
         const feet = local(s.feet);
         // The room is set up round it in the light, so it does not walk in.
@@ -1169,7 +1180,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
     if (ownStage() && (close !== null || (gate?.stage === "script" && gate.turn >= LAST_TURN - 1))) figures.push({ id: ENTER_KEY.id, art: ENTER_KEY.art, faces: "left", ...enterStands(l.stage), weight: "medium", kind: "bystander", dark: false });
     const his = !unlit(m) && standing(m).some((e) => (e.enemy as string) === GREY_MAN);
     const sign = his ? HIS_SIGN : inTheRoom(m) ? null : nameOver(m, enc.case.id as string, standing(m).map((e) => e.enemy as string));
-    return { rect: l.stage, ...(sign === null ? {} : { scenery: { sign } }), ...(cut === null ? {} : { shot: cut.shot }), ...(close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string, inTheRoom(m) ? "part" : gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, ...(won === null ? {} : { won }), ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
+    return { rect: l.stage, ...(sign === null ? {} : { scenery: { sign } }), ...(cut === null ? {} : { shot: cut.shot }), ...(close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string, inTheRoom(m) ? "part" : gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, ...(won === null ? {} : { won }), ...(watched ? { gaze: true as const } : {}), ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
   };
 }
 

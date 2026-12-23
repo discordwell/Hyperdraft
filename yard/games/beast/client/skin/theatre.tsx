@@ -61,7 +61,7 @@ const IN_A_FIGHT = { size: 0.93, right: 0.125 };
  */
 export function inFight(key: string) {
   if (key !== "hero") return cast(key);
-  const { root: him, animate, plays, fears, wins } = makeCast(key, true);
+  const { root: him, animate, plays, fears, wins, watches } = makeCast(key, true);
   him.scale.setScalar(IN_A_FIGHT.size);
   him.position.set(IN_A_FIGHT.right, (IN_A_FIGHT.size - 1) / 2, 0);
   const root = new Group();
@@ -77,6 +77,7 @@ export function inFight(key: string) {
       const his = act === null || to === null ? act : { ...act, to: { ...to, across: mine(to.across), up: (to.up - (size - 1) / 2) / size, tall: to.tall / size } };
       fears?.(afraid());
       wins?.(won);
+      watches?.(gaze);
       const [across, up] = animate(time, attack, hit, his, told, { cage: [mine(stands.cage[0]), mine(stands.cage[1])], end: mine(stands.end), wide: stands.wide / size, others: (stands.others ?? []).map((b) => ({ ...b, from: mine(b.from), to: mine(b.to), tall: b.tall / size })) }) ?? [0, 0];
       return [across * size, up * size];
     },
@@ -88,11 +89,13 @@ const Stage = makeStage({ ...show, makeCast: inFight, front: { on: frontNow, not
 
 /** The scene as the fight's table sets it (table.tsx `sceneWith`): with the open cage's place, in the stage's own rect, and its lights down while the door that wins the fight has just slammed, further down on a boss (../last-door.ts). `won`: what he does for having won, from when it is told on and behind the page of what it paid (../room-behind.tsx).
  * Regression (2026-12-23): it was a stance in his key, so the page built another Beast, of another size and place than the fight's, who then stood in every fight after it. */
-export type CagedScene = StageScene & { readonly cage?: Pick<Rect, "x" | "w">; readonly lights?: "dim" | "low"; readonly won?: Won };
+export type CagedScene = StageScene & { readonly cage?: Pick<Rect, "x" | "w">; readonly lights?: "dim" | "low"; readonly won?: Won; /** His eyes stay on what stands still while he looks at it. */ readonly gaze?: true };
 /** Where the cage stands in the fight on the page, for the acts he plays at it (hero.ts): one stage is drawn at a time. */
 let room: Room = ROOM;
 /** What he does on it for having won (`CagedScene.won`). */
 let won: Won | null = null;
+/** Whether his eyes are on what stands still for it (`CagedScene.gaze`). */
+let gaze = false;
 /** The room round him in his heights, as the stage draws them (`rig.height * .92`, packages/shell/src/cinema/stage.tsx). */
 export function roomOf(scene: CagedScene): Room {
   const hero = scene.figures.find((f) => f.id === "hero");
@@ -109,6 +112,7 @@ export function roomOf(scene: CagedScene): Room {
 export function Theatre(props: StageProps) {
   room = roomOf(props.scene);
   won = (props.scene as CagedScene).won ?? null;
+  gaze = (props.scene as CagedScene).gaze === true;
   // A page held for a picture of it waits for its cards' pictures as well (stills.ts).
   const { onApi } = props;
   const told = useCallback((api: StageApi | null) => onApi(api === null ? null : { ...api, ready: async () => { await api.ready(); await quiet(); } }), [onApi]);
