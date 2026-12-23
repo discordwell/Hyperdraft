@@ -146,8 +146,8 @@ export function foeDefOf(f: Foe): EnemyDef {
 
 // ---- Act 2's foes ----------------------------------------------------------------------------------------------------
 
-/** The Huntsman's net, twice in his cycle: a riding line of 25 points or more loses 1 Grip. */
-const NET = move("Cast the Net", "reach", [onLine("net", 25), hit(4)]);
+/** The Huntsman's net, twice in his cycle: a riding line of 25 points or more loses 1 Grip. A landing breaks his aim, and nothing breaks the net's: it is what a turn costs whoever fells him in three. */
+const NET = move("Cast the Net", "reach", [onLine("net", 25), hit(9)]);
 
 /** Act 2's nine, at the simulation's numbers but where the header says. */
 export const FOES2: readonly Foe[] = [
@@ -267,8 +267,6 @@ const WAVES2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a2-larder": ["brute"],
   "a2-pots": ["brute"],
   "a2-gap": ["front_trooper", "front_trooper"],
-  // The road's own mother, once what came up first is off it.
-  "a2-road": ["swarm_mother", "crawler"],
   // Himself, once she is through his two: whatever the first turn built is spent before he picks up the cleaver.
   "a2-boss": ["cook"],
 };
@@ -285,6 +283,16 @@ const swingsIn = (foes: NonEmpty<FoeKey>, level: number): readonly Op[] =>
     const first = FOES2.find((f) => f.key === k)?.cycle.flatMap((m) => m.does.flatMap((d) => ("hit" in d ? [d.hit] : [])))[0];
     return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first * level), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1 }];
   });
+/** What those on the road bite for as they come up, over the act's own: they are the grown ones. */
+const GROWN = LEVEL[2].plain.hit * 1.5;
+/**
+ * Who comes later on the road, a hard fight: more of them come up for the first, and then what they all came out of. Each
+ * lot bites as it comes, so the road asks for Block on the turns that clear it, which for a deck that has got this far is
+ * every turn.
+ */
+const LATER2: Readonly<Record<string, readonly Later[]>> = {
+  "a2-road": ([["crawler", "crawler", "crawler", "crawler"], ["swarm_mother", "crawler"]] as const).map((foes) => ({ foes, onIn: { regular: swingsIn(foes, GROWN * REGULAR.hit), hard: swingsIn(foes, GROWN) } })),
+};
 /** What whoever steps in opens on, where it isn't his own order from its start: this Greedygut has hold of her as he comes (mechanics/line/spots2.ts). */
 const OPENS_IN: Readonly<Record<string, Readonly<Partial<Record<FoeKey, ActionId>>>>> = { "a2-first-scouts": { brute: does("brute", "Take a Bite")[0]! } };
 const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> =>
@@ -308,5 +316,5 @@ const ORDERS2: Orders = {
 
 /** Act 2, as the story's act card names it. Its midpoint is the field kitchen, the plain fight nearest the act's middle row. */
 export function act2(): ActPack {
-  return actPackOf(2, "No Man's Land", FOES2.map(foeDefOf), ROOMS2, "a2-pots", comeIn(WAVES2), ORDERS2);
+  return actPackOf(2, "No Man's Land", FOES2.map(foeDefOf), ROOMS2, "a2-pots", { ...comeIn(WAVES2), ...LATER2 }, ORDERS2);
 }

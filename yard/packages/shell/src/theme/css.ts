@@ -192,6 +192,9 @@ body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-r
 ::view-transition-group(*), ::view-transition-image-pair(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--turn-ms); animation-timing-function: ease-out; }
 /* A picture that comes up over the one that stood in its place (cinema/later.tsx). */
 @keyframes yard-comes { from { opacity: 0; } }
+/* The room of what comes into a row and goes from it, the row's gap with it (ui/plate/PlateParts.tsx). */
+@keyframes yard-opens { from { width: 0; margin-inline-end: var(--shut); scale: 0; opacity: 0; } }
+@keyframes yard-shuts { to { width: 0; margin-inline-end: var(--shut); scale: 0; opacity: 0; } }
 /* A card taken up comes off its place into the lean it is held at, and one nothing took flies home (ui/DragLayer.tsx). */
 @keyframes yard-lifts { from { transform: scale(.96); } }
 @keyframes yard-home { from { transform: rotate(-3deg); } to { transform: translate(var(--home-x), var(--home-y)) scale(var(--home-size)); } }
@@ -225,7 +228,7 @@ ${KEYCAP_CSS}
 @media (prefers-reduced-motion: reduce) { * { transition-duration: 0ms !important; animation-duration: 0ms !important; } }
 /* A frozen page (?hooks=1&frozen=1, the graphics loop's photographs): every transition and animation at its end. */
 html[data-frozen] *, html[data-frozen] *::before, html[data-frozen] *::after { transition-duration: 0ms !important; transition-delay: 0ms !important; animation-duration: 0ms !important; animation-delay: 0ms !important; }
-`;
+${skin.sheet ?? ""}`;
 }
 
 /** The stylesheet's id: a built page has its first skin's in it already (node/early.ts), for the title that stands before the script. */

@@ -89,7 +89,6 @@ export const LINE_TUNING: LineTuning = {
     notch: 3,
     swellbow: 20,
     foldStays: 1,
-    ledgerTimes: 2,
     hatWin: 60,
     hatPer: 10,
     chips: 3,

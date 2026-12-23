@@ -35,7 +35,7 @@ const set: SpotSet = {
 
     // ---- what is stuck in it ----
     const heap = k.part(mouth), later = k.part(mouth), all: { g: Group; x: number; y: number; way: number }[] = [heap, later].map((g, i) => ({ g, x: 0, y: 0, way: i ? 1 : -1 }));
-    const spots: [number, number][] = []; for (let i = 0; i<70; i++) { const a = i*2.39996, d = Math.sqrt((i+.5)/70)*(R-24); spots.push([Math.cos(a)*d, Math.sin(a)*d*.98]); }
+    const spots: [number, number][] = []; for (let i = 0; i<67; i++) { const a = i*2.39996, d = Math.sqrt((i+.5)/67)*(R-24); spots.push([Math.cos(a)*d, Math.sin(a)*d*.98]); }
     spots.forEach(([a, b], i) => { const g = i%2 ? heap : later, dye = BONE[i%4]!, z = 4+(1-Math.hypot(a, b)/R)*46+r()*12; if ((i*7)%17<5) skull(g, [a, b, z], 1.05+r()*.5, (r()-.5)*1.5, (r()-.5)*.9, dye, i === 33); else long(g, [a, b, z-10], 44+r()*34, r()*3.1, dye); });
     // One very large one, in the middle of it, from nothing anybody has met.
     skull(later, [-26, -44, 74], 3.1, .22, .16, BONE[0]!, true);
@@ -51,7 +51,6 @@ const set: SpotSet = {
     tube([[x(bend+.002), top-F-2, -20], [x(bend+.05), top-F-drop*.38, -20], [x(end-.05), walk-F+drop*.24, -20], [x(end), walk-F+4, -20]], 9, P.stain); for (let i = 0; i<9; i++) { const t = (i+.5)/9, c = [[bend, top], [bend+.05, top-drop*.36], [end-.05, walk+drop*.26], [end, walk+4]] as const, j = Math.min(2, Math.floor(t*3)), q = t*3-j, a = c[j]!, b = c[j+1]!; box(deck, P.scar, x(a[0]+(b[0]-a[0])*q), a[1]+(b[1]-a[1])*q-3, -10, 40, 3, 16, 0, Math.atan2(b[1]-a[1], x(b[0])-x(a[0]))); }
     for (const u of [.05, .15, .238]) box(deck, P.shadow, x(u), (walk+top-2*F)/2-4, -30, 60, top-2*F-walk+30, 40);
     k.ground(-.06, 1.06, floor, P.shadow, P.moss);
-    for (let u = -.04; u<1.05; u += .064) box(deck, r()<.4 ? P.stone : P.deep, x(u+.03), walk-27, 5, x(.061)-x(0), 30, 2);
     for (const p of k.perches) { const h = y(p.y)-walk, c = x(p.x); box(deck, P.shadow, c, walk+h/2-2, -12, 300, h-2, 16); box(deck, P.moss, c, y(p.y)-4, -8, 316, 8, 20); }
     const wheel = k.pin(.226, .528, 2.9); ring(wheel, P.scar, 0, 0, 0, 27, 4.4); for (let i = 0; i<3; i++) rod(wheel, P.scar, [27*Math.cos(i*1.047), 27*Math.sin(i*1.047), 0], [-27*Math.cos(i*1.047), -27*Math.sin(i*1.047), 0], 2.6, 2.6, 5); rod(wheel, P.hide, [0, 0, -4], [0, -84, -24], 6);
     return { play: { bones: (t) => {

@@ -1,13 +1,14 @@
 // The cards of her hand, for the yard's one hand (packages/shell/src/ui/hand/Hand.tsx): where each may go (play.ts), where
 // those places stand on the page, how they are lit, and what a phone shows of a card. What a held card would do is asked of
 // the engine while it is held (`useCardHeld`), and the water is told it, so every number there is that play's.
+// Not in the yard's hand: a button beside its question. BACK of the spend step is fight.tsx's own.
 
 import type { CSSProperties } from "react";
-import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { ActionKey, CardFace, FigureId, Legal, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { designPoint, drags } from "../../../packages/shell/src/ui/drag.ts";
+import { designPoint } from "../../../packages/shell/src/ui/drag.ts";
 import type { HandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import { handNow, useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard as OneCard, Place } from "../../../packages/shell/src/ui/hand/plays.ts";
@@ -30,6 +31,7 @@ import { armsOut, colourAt, giveInk, inkKey, keyNow, namesOf, playsOf } from "./
 import type { FightLayout, Model, PgObs, Shape, TurnView } from "./shape.tsx";
 import { DROP, mechOf } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
+import { HAND_WORDS } from "./table.tsx";
 import { ahead } from "./turn.tsx";
 import { wayRects } from "./ways.tsx";
 
@@ -54,14 +56,16 @@ export function useCardHeld(m: Model): CardHeld | null {
 }
 
 /** Where a card is let go over the water: the fish it brings swims from there. Heard on the window before the hand hears it, and plays the card. */
-export function useEnterFrom(stage: Rect | null, phone: boolean): void {
-  const latest = useRef({ stage, phone });
-  latest.current = { stage, phone };
+export function useEnterFrom(stage: Rect | null, phone: boolean, waits: boolean): void {
+  const latest = useRef({ stage, phone, waits });
+  latest.current = { stage, phone, waits };
   useLayoutEffect(() => {
     const up = (e: PointerEvent): void => {
       const { stage: s, phone: small } = latest.current;
-      if (s === null || live.scene === null || (handNow.get()?.by ?? "read") === "read") return;
+      // One that waits in the water till it is told whom it means joins from there (naming.tsx).
+      if (s === null || live.scene === null || latest.current.waits || (handNow.get()?.by ?? "read") === "read") return;
       const [p, { k }] = [designPoint(e.clientX, e.clientY), measureOf(s, small)];
+      live.letGo = p;
       live.scene.enterFrom = p.y < s.y || p.y > s.y + s.h ? null : { x: (p.x - s.x) / k, y: (p.y - s.y) / k };
     };
     window.addEventListener("pointerup", up, true);
@@ -95,7 +99,7 @@ export function cardsOf(o: { readonly row: readonly HandCard[]; readonly viewOf:
     if (!h.playable) {
       // None on a Silt she can ink with, which is there for that alone, nor on one the card that is up can name.
       const plain = (ink.length > 0 && view.kind === null) || (held !== null && [...held.plays.at.keys(), ...(held.plays.any?.of ?? [])].includes(DROP.card(h.uid)));
-      return { ...card, gives: ink, why: `${sentence(h.why ?? "It can't be played now")}.`, ...(plain ? {} : { over: () => <Shade ink={ink.length > 0} /> }) };
+      return { ...card, gives: ink, why: `${sentence(h.why ?? "It can't be played now")}.`, over: () => (plain ? null : <Shade ink={ink.length > 0} />) };
     }
     const { at, any } = mine?.plays ?? playsOf(view, (key) => listed.has(key));
     return {
@@ -140,7 +144,9 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
       ...(out > 0 ? {} : { shut: fall.ink.done ? "She has inked this turn" : `This ink takes ${fall.ink.takes} cards` }),
     };
   });
-  const both = held?.plays.at.has(DROP.way("whole")) === true ? wayRects(stage, u.phone, ["whole", "young"]) : null;
+  // The two ways in, or young alone beside those it would name whole.
+  const ways = (["whole", "young"] as const).filter((w) => held?.plays.at.has(DROP.way(w)) === true);
+  const wayAt = wayRects(stage, u.phone, ways);
   const named = new Set(view?.aims.followers ?? []);
   return [
     ...ink,
@@ -149,10 +155,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
     // A guest's back is its host's too, but for a card that names the guest itself.
     ...b.fish.flatMap((f) => swims(DROP.follower(f.id), f.name, [f.fig, ...f.riders.filter((g) => !g.pale && !named.has(g.id)).map((g) => g.fig)])),
     ...b.fish.flatMap((f) => f.riders.filter((g) => named.has(g.id)).flatMap((g) => swims(DROP.follower(g.id), g.name, [g.fig]))),
-    ...(both === null ? [] : [
-      { name: DROP.way("whole"), says: "whole", rect: both.whole, line: "It comes whole." },
-      { name: DROP.way("young"), says: "young", rect: both.young, line: `It comes as a 1/1 for ${view?.young?.cost ?? 0} mana, and is whole once it has eaten ${view?.young?.food ?? 0} food.` },
-    ]),
+    ...ways.map((w): Place => ({ name: DROP.way(w), says: w, rect: wayAt[w], line: w === "whole" ? "It comes whole." : `It comes as a 1/1 for ${view?.young?.cost ?? 0} mana, and is whole once it has eaten ${view?.young?.food ?? 0} food.` })),
     { name: DROP.pool, says: "your sources", rect: o.pool, exact: true },
     ...o.sources.map((s): Place => ({ name: DROP.source(s.uid), says: s.name, rect: s.rect })),
     ...o.spent.map((c): Place => ({ name: DROP.card(c.uid), says: c.name, rect: c.rect })),
@@ -164,16 +167,24 @@ function Shade(props: { readonly ink?: boolean }) {
   return <span data-shade={props.ink === true ? "ink" : ""} style={{ position: "absolute", inset: 0, borderRadius: 9, background: "var(--ink)", opacity: props.ink === true ? 0.2 : 0.42 }} />;
 }
 
+/** The glow inside the open water's edge, each 10 px further in, in hundredths. Four strips and no blurred shadow: painted by the graphics card, a blur as large as the water held the next frame for 0.1 to 0.4 s in some rounds, the strips in none (2026-12-23). */
+const GLOW = [50, 39, 28, 20, 13, 8, 4, 2, 1, 0] as const;
+const glowFrom = (to: string, where: string): string => `linear-gradient(to ${to}, ${GLOW.map((a, i) => `color-mix(in srgb, var(--game-lit) ${a}%, transparent) ${i * 10}px`).join(", ")}) ${where} no-repeat`;
+const EDGE: CSSProperties = { boxShadow: "inset 0 0 0 4px var(--game-glow)", background: [glowFrom("bottom", "top / 100% 90px"), glowFrom("top", "bottom / 100% 90px"), glowFrom("right", "left / 90px 100%"), glowFrom("left", "right / 90px 100%")].join(", ") };
+
+/** The rings come in under this name; without its keyframes (naming.tsx, none with motion off) they stand there at once. */
+export const RING_COMES = "pg-ring";
+
 /**
  * How the hand lights the places of the card held: a creature by a ring round it, a card by its own corners, the one the
  * card is over in lime. The open water has an edge, but while Maren would take the card; she, her pearls and the two ways in
  * are lit by what is drawn there.
  */
 export const ringOf = (card: CardHeld | null) => (place: string, lit: boolean): CSSProperties => {
-  if (place === DROP.stage) return { borderStyle: "none", borderRadius: 0, boxShadow: colourAt(card?.now.over ?? null) === undefined ? "inset 0 0 0 4px var(--game-glow), inset 0 0 70px var(--game-lit)" : "none" };
+  if (place === DROP.stage) return { borderStyle: "none", borderRadius: 0, ...(colourAt(card?.now.over ?? null) === undefined ? EDGE : { background: "none", boxShadow: "none" }) };
   if (colourAt(place) !== undefined || place.startsWith("way:")) return { borderStyle: "none", background: "none" };
   if (place === DROP.pool) return { borderStyle: "dashed", borderColor: "var(--game-glow)", borderRadius: 14, background: "none" };
-  return { borderWidth: lit ? 5 : 3, borderStyle: "solid", borderColor: lit ? PLATE.marked : PLATE.open, boxShadow: (lit ? PLATE.landing : PLATE.aimed).boxShadow, borderRadius: place.startsWith("card:") ? 11 : "46%", background: "none" };
+  return { borderWidth: lit ? 5 : 3, borderStyle: "solid", borderColor: lit ? PLATE.marked : PLATE.open, boxShadow: (lit ? PLATE.landing : PLATE.aimed).boxShadow, borderRadius: place.startsWith("card:") ? 11 : "46%", background: "none", animation: `${RING_COMES} var(--pg-ring) ease-out` };
 };
 
 /** A held card over what it may name: small, and over the pointer, so that no number of its own lies on the numbers it would make (the player of 2026-12-22: "4/4" through "4/4"). Over a way in, clear of its cost too. */
@@ -187,31 +198,32 @@ export const heldOver = (card: CardHeld | null, phone: boolean, arm: number) => 
   return { w, h, above: place.startsWith("way:") ? way : above };
 };
 
-/** How far a card rises under the pointer, and stands while it is picked (the owner, 2026-12-23: it answers by a small rise, not by a border alone). Its place under it still takes the pointer. */
-const RISE = 8;
+/**
+ * Whether the held card is over a place of its own, where it is drawn small (`heldOver`): there it is its picture and its
+ * name. The yard's hand draws the whole card at that size, its words a blur and its picture gone, but in a game with a
+ * face of its own (`draw`).
+ */
+export const isSmall = (card: CardHeld | null): boolean => card !== null && card.now.over !== null && card.now.over !== DROP.stage;
 
 /**
- * What the shared hand has no word for yet: the places lie under the creatures' numbers, so the water under them lets a
- * press through; a phone's held card over a place is too small for two lines of name and its numbers, which fell out of its
- * foot; and a card on its way home is seen there alone, its place as faint as while it was held.
+ * The layer the places lie on, under the creatures' numbers; over all of the table for a card that takes one of the spent
+ * pile, which lies open there.
  */
-export function HandLook(props: { readonly card: CardHeld | null; readonly phone: boolean }) {
-  const { card, phone } = props;
-  const home = useSyncExternalStore(drags.subscribe, drags.getBack, drags.getBack);
+export const layerOf = (card: CardHeld | null): { readonly layer?: number } => (card !== null && card.view.aims.cards.length > 0 ? {} : { layer: 2 });
+
+/**
+ * What holds while a card is held: what lies over its places in the water lets a press through to them, and the card at
+ * the pointer has a layer of its own, so that it is moved and not painted anew with the water's words at every step (the
+ * painting of one card carried across the water: 138 ms before, 20 after).
+ */
+export function WhileHeld(props: { readonly card: CardHeld }) {
+  const { view, plays } = props.card;
   // Played on the water, or, where no play takes it, told why there: the press is the hand's, not what swims there's.
-  const table = card !== null && (card.plays.at.has(DROP.stage) || card.plays.any !== undefined || card.plays.at.size === 0);
+  const table = plays.at.has(DROP.stage) || plays.any !== undefined || plays.at.size === 0;
   // Of a card that goes on creatures alone, no press by the edge of a ring opens the words of the creature under it.
-  const under = table ? ['[data-region="water"] *'] : card === null ? [] : namesOf(card.view).map((name) => `[data-figure-of="${name}"]`);
-  return (
-    <style>{`${card === null || card.view.aims.cards.length > 0 ? "" : "[data-hand] > [data-at-once] { z-index: 2 !important; }"}
-${under.length === 0 ? "" : `${under.join(", ")} { pointer-events: none !important; }`}
-${phone ? `[data-drag-over]:not([data-drag-over="${DROP.stage}"]) [data-card-marks] { display: none !important; }` : ""}
-${home === null ? "" : `[data-hand-card="${home.uid}"] { opacity: .35; }`}
-[data-hand-card] { transition: left .16s ease-out; }
-[data-hand-card] > button { transition: translate .12s ease-out; }
-${phone || card?.now.by === "drag" ? "" : `[data-hand-card]:is(:hover, :has([data-selected="true"])) > button { translate: 0 -${RISE}px; }
-[data-hand-card]:hover > button::after { content: ""; position: absolute; inset: 100% 0 -${RISE}px; }`}`}</style>
-  );
+  const under = table ? ['[data-region="water"] *'] : namesOf(view).map((name) => `[data-figure-of="${name}"]`);
+  const through = under.length === 0 ? "" : `${under.join(", ")} { pointer-events: none !important; }`;
+  return <style>{`[data-drag-ghost] { will-change: transform; } ${through}`}</style>;
 }
 
 /**
@@ -255,7 +267,7 @@ export function PhoneLook(props: { readonly card: OneCard; readonly view: HandVi
   const { w, h } = phonePeek(l);
   return (
     <div data-peek="" aria-hidden="true" onClick={close} style={{ position: "absolute", left: phonePeekX(l, w, props.view), top: l.bandTop - h - 4, width: w, height: h, zIndex: "calc(var(--z-live) + 2)", pointerEvents: "auto", filter: "drop-shadow(0 6px 10px var(--ink))" }}>
-      <Card face={{ ...card.face, uid: -1 }} w={w} h={h} zone="peek" playable={props.playable} kindWord={false} />
+      <Card face={{ ...card.face, uid: -1 }} w={w} h={h} zone="peek" playable={props.playable} kindWord={false} textLeast={HAND_WORDS} wordsFirst />
       {card.why !== undefined && (
         <span data-words="why" className="display" style={{ position: "absolute", left: 6, right: 6, bottom: 34, padding: "5px 4px", borderRadius: 7, background: DOOM, color: "var(--paper)", border: `1.5px solid ${LOSS}`, fontSize: 13, fontWeight: 750, lineHeight: 1.1, textAlign: "center", textTransform: "none", letterSpacing: 0 }}>
           {card.why}

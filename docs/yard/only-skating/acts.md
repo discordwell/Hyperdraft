@@ -332,7 +332,7 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Razor Tail | gives | an energy for each plain card, once a fight | Your plain cards cost 0 and Snap. | a place | boss; Act 1, a boss |
 | The Strongbox | size only |  |  | a place | boss; Act 1, its boss |
 | Wood Chipper | gives | 3 plays a fight, card and energy; a card of the deck | Once a fight you can feed it a card from your hand. Three copies come out, each good for one free play. The card is gone from your deck for good. | a place | rare; Act 1, the first stash |
-| The Provost's Whistle | denies | every foe's first turn | Every foe loses its turn on the first turn of a fight, and when a line rides on a second time. | a place | common; Act 1, one hard fight's own |
+| The Provost's Whistle | denies | every foe's turn at her first ride, and at a line's second | The first time you ride on in a fight, and when a line rides on a second time, every foe loses its turn. | a place | common; Act 1, one hard fight's own |
 | Shopping Cart | size only |  |  | a place | uncommon; Act 1, a shop |
 | Bail Money | denies | one turn, the one she would die on | When you would die, pay all your coin and get 1 health for every 3. Until your next turn, only what you pay yourself hurts you. | a place | uncommon; Act 1, a shop |
 | Stencil | size only |  |  | a place | common; Act 1, a shop |
@@ -361,7 +361,6 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Loose Trucks | gives | 1 energy a turn, from turn 2 | 1 more energy every turn. Each fight starts with a wipe-out. | a place | boss; Act 1, a boss |
 | Twin Tail | gives | a trick for each one played at no energy | Your tricks that cost 0 happen twice. | a place | boss; Act 1, a boss |
 | Pro Model | gives | a card and an energy for each Style, once a fight | Each fight starts with all your Styles in play. | a place | rare; Act 1, any shop or hard fight |
-| Crossed Ledger | denies | every Bailiff's turn, while another foe stands | Bailiffs you owe hit the other foes, not you, while any stand. Those on your side hit twice as hard. | a place | rare; Act 1, any shop or hard fight |
 | Worn-In Deck | size only |  |  | a place | rare; Act 1, the first stash |
 | Two-Tone Deck | size only |  |  | a place | rare; Act 1, any shop or hard fight |
 | Notched Deck | size only |  |  | a place | rare; Act 2, one hard fight's own |
