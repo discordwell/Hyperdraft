@@ -24,6 +24,7 @@ function Small() {
       <Hand />
       <Place name="fire" exact />
       <Place name="kiln" exact asks />
+      <Place name="tray" exact meant />
       <Controls />
     </div>
   );
@@ -519,6 +520,21 @@ describe('a match in the page', () => {
     point('pointermove', window, 400, 400);
     point('pointerup', window, 400, 400);
     expect(await screen.findByText('The fire is full')).toBeInTheDocument();
+    expect(moves()).toEqual([]);
+  });
+
+  // Finance on a phone, 2026-12-23: a Trader held over the coin, which would not have it, went to the pump beside it.
+  it('a place that is meant when it is pointed at says no itself, and the lit one beside it does not take the card', async () => {
+    first = page([step(0, board())], { moves: [move('bolt-fire', { source: 'bolt', placement: 'fire' }), move('bolt-tray', { source: 'bolt', placement: 'tray', why_not: 'Not before tomorrow' })] });
+    await sit();
+    const bolt = screen.getByLabelText('Bolt');
+    under(bolt);
+    point('pointerdown', bolt, 10, 200, 'touch');
+    under(document.querySelector('[data-place=tray]')!);
+    for (const y of [150, 100, 5]) point('pointermove', window, 8, y, 'touch');
+    await screen.findByText('Not before tomorrow');
+    point('pointerup', window, 8, 5, 'touch');
+    await waitFor(() => expect(bolt.dataset.held).toBeUndefined());
     expect(moves()).toEqual([]);
   });
 

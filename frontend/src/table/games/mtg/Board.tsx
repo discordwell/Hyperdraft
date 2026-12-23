@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import type { Move, Who } from '../../types';
 import type { BoardProps } from '../../module';
 import { Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePlay, type Play } from '../../kit';
-import { fatesOf } from '../../kit/compare';
+import { fatesOf, type Dies } from '../../kit/compare';
 import { still } from '../../kit/motion';
 import { Aims, Asked, Buried, Uses, drawn, fit, has, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
 import { Blow, type Hit } from './Blow';
@@ -74,7 +74,7 @@ const open = (fight: Combat | null | undefined): Combat | null => (fight && figh
 
 /** What the fight, the move in the hand or the spell on its way does to each creature. `struck`: the blows of the fight that
  * have fallen already, which stand on the board as damage. */
-function fallsOf(board: MagicBoard, then: MagicBoard | null, fight: Combat | null, struck: Hit[], dies: (from: string, to: string | null) => boolean): Map<string, Fall> {
+function fallsOf(board: MagicBoard, then: MagicBoard | null, fight: Combat | null, struck: Hit[], dies: Dies): Map<string, Fall> {
   const falls = new Map<string, Fall>();
   const at = (id: string) => falls.get(id) ?? falls.set(id, { dies: false, hurt: 0 }).get(id)!;
   if (fight?.result) {

@@ -4,14 +4,14 @@ import { Controls, MoveButton, Painting, Stat, usePlay } from '../../kit';
 import type { Move } from '../../types';
 import { Blow } from './Blow';
 import { Back, Face, focusOf, personOf, whoIs } from './Face';
-import { Suspects } from './Suspects';
+import { Suspects, Takes } from './Suspects';
 import { Glow } from './glow';
 import { Light } from './House';
 import { bakedHall, hallLights, POWER } from './lamps';
-import { Life, Sign } from './marks';
+import { Sign } from './marks';
 import { box, doorway, type Site } from './plan';
 import { Cloth } from './Reveal';
-import { SAYS } from './words';
+import { SAYS, span, spanOf } from './words';
 import { known, placeName, placeNumber, priceIn, sideOf, type Card, type Run, type Scp } from './types';
 import { useCarry } from './useCarry';
 
@@ -118,7 +118,7 @@ export function Corridor({ run, s, gone }: { run: Run; s: Site; gone: boolean })
   const front = aimed?.source ?? (actor && people.includes(actor) ? actor : undefined) ?? ways.find((m) => m.source && m.why_not === null)?.source ?? people[0];
   const figures = [...people.filter((p) => p !== front).slice(0, s.phone ? 1 : 3), front].filter((p): p is string => !!p);
   const ahead = run.path.slice(run.at + 1), behind = cell?.card ? board.cards[cell.card] : undefined;
-  const life = board[thieves].hand_size, burns = run.office ? run.heat : run.lie_burns;
+  const burns = spanOf(run.lies, 'burns', run.lie_burns), money = spanOf(run.lies, 'money');
   const said = last ? (run.office ? (mine ? 'They are in your office' : 'The guards’ cards lie on the table') : mine ? 'They are at the curtain' : 'The last door is behind you')
     : shut ? (mine ? 'They are at your closed door' : door!.name) : mine ? 'They are at your open door' : 'An open door. The guards may close it';
   const state = last ? 'last' : shut ? 'shut' : 'open';
@@ -156,10 +156,10 @@ export function Corridor({ run, s, gone }: { run: Run; s: Site; gone: boolean })
             {!run.office && <span className="scp-red scp-ahead-heat" data-say={SAYS.heat()}><Sign is="heat" /><Stat of={`${cell?.place && `cells.${placeNumber(run.place) - 1}`}.heat`} floats={false} label="Heat behind it" /></span>}
             {!run.office && !!behind?.nights && <span className="scp-nights" data-say={SAYS.nights(behind.nights)}>{Array.from({ length: Math.min(behind.nights, 5) }, (_, i) => <Sign key={i} is="moon" />)}</span>}
           </span>
-          {burns > 0 && !(known(behind) && behind.kind === 'monster') && (
-            <span className="scp-risk" data-say={SAYS.risk(burns)}><small>{run.office ? 'If it is no monster' : known(behind) ? 'A lie' : 'If it is a lie'}</small><Life cards={life} burning={Math.min(burns, life)} /><b>−{burns}{burns > life && <em>{mine ? 'you win' : 'you lose'}</em>}</b></span>
+          {burns[1] + money[1] > 0 && !(known(behind) && behind.kind === 'monster') && (
+            <span className="scp-risk" data-say={SAYS.risk(span(burns), span(money))}><small>{run.office ? 'If it is no monster' : known(behind) ? 'A lie' : 'If it is a lie'}</small><Takes lies={run.lies} most={run.lie_burns} hand={board[thieves].hand_size} mine={mine} /></span>
           )}
-          {last && !run.office && (mine || !known(behind)) && <Suspects unseen={board.unseen} heat={heat} mine={mine} />}
+          {last && !run.office && (mine || !known(behind)) && <Suspects unseen={board.unseen} lies={run.lies} heat={heat} mine={mine} />}
         </div>
         <div className="scp-ways">
           {ways.length ? ways.map((m) => <Way key={m.id} move={m} door={door} />) : table.thinking && <span className="scp-wait">{mine ? 'They are deciding' : 'The guards are deciding'}</span>}

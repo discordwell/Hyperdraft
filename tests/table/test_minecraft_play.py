@@ -106,6 +106,23 @@ def test_hard_does_not_end_its_turn_dead_to_what_lies_open():
         assert w.over is None and win.winning(win.seen(w, ME), 20000) is None
 
 
+@pytest.mark.parametrize("mover", [ME, FOE])
+def test_a_mob_that_goes_back_to_hand_is_not_told_as_destroyed(mover):
+    """The second evening, 2026-12-23: an Iron Golem that a Shulker Sentry sent back was told as "7 → 0", before the strike and after it."""
+    bare = dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[])
+    w = position(("builder", "miner"), 1, bare, bare, [], (False,) * 3)
+    w.me = mover
+    golem, sentry = (next(c for c, name in w.names.items() if name == n) for n in ("Iron Golem", "Shulker Sentry"))
+    for seat, cid in ((ME, golem), (FOE, sentry)):
+        w.seats[seat].library = tuple(c for c in w.seats[seat].library if c != cid)
+        C.put(w, seat, cid, w.card(cid), "lane0").fresh = False
+    act, after = ("strike", *((golem, sentry) if mover == ME else (sentry, golem))), w.copy()
+    C.apply(after, act)
+    assert golem in after.seats[ME].hand
+    for reader in (ME, FOE):
+        assert "Iron Golem back to hand" in port.label(w, act, after, reader)
+
+
 def test_what_a_blow_does_can_be_told_apart_when_a_name_has_a_comma():
     w = position(("compleated", "builder"), 0, dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[]), dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[]),
                  [(ME, "Glissa, the Traitor", "lane0", 3, False), (FOE, "Iron Golem", "lane0", 7, False)], (False,) * 3)
