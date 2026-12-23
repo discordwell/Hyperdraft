@@ -18,7 +18,7 @@ import { fresh, letGo, update } from "./local.ts";
 import { answers } from "./move/answer.ts";
 import { MOVE_CSS } from "./move/css.ts";
 import { softly } from "./move/leave.ts";
-import { ARRIVED, sails } from "./move/pace.ts";
+import { ARRIVED, sails, turns } from "./move/pace.ts";
 import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, PartsPage, PortPage, QuietPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
 import { behindOf, meetsLast } from "./say.ts";
 import { heard } from "./sound/heard.ts";
@@ -128,6 +128,7 @@ export default defineGame<Shape>({
       return ms > 0 ? [{ beat: "hold", ms }] : [];
     },
   },
+  turn: turns,
   gestures: (legal) => ({ kind: "click", at: `[data-action-key="${legal.key}"]` }),
   frames: { scripted: () => [], vocabulary: [], place: () => undefined },
   facts: { budgets: {}, truth: () => ({}), reach: [], pending: () => null },

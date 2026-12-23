@@ -2,6 +2,7 @@
 
 import { existsSync, readdirSync } from "node:fs";
 import { expect, test, vi } from "vitest";
+import { turns } from "../client/move/pace.ts";
 import { linesOf, faceOf, named, piles } from "../client/face.ts";
 import { laid, letters, lettersAt, lettersOf } from "../client/fit.ts";
 import { HEADS } from "../client/heads.ts";
@@ -17,6 +18,7 @@ import { PEOPLE } from "../content/people.ts";
 import { run } from "../content/index.ts";
 import { partsOf, withMaybe } from "../client/her.ts";
 import { along, boxPaint, boxPart } from "../client/racks.ts";
+import { turnOf } from "../../../packages/shell/src/app/turn.ts";
 import type { Part } from "../ship/part.ts";
 import { paintOf, plan } from "../ship/plan.ts";
 import type { CardInDeck } from "../rules/types.ts";
@@ -141,6 +143,11 @@ test("a boss's fight that is lost says how much of the ship was left", () => {
 });
 
 // 2026-12-23: the title gave her parts names of its own, so at the first press all of her was another's and made anew: she vanished and stood small on the chart.
+test("no picture of the page that goes, and of her on it, is laid over the page that comes", () => {
+  const turn = (page: string, over: string | null) => turnOf({ turn: turns }, { page: "run", over: null }, { page, over }, "normal");
+  expect([turn("title", null), turn("fight", null), turn("reward", null), turn("run", "over:her")]).toEqual([null, null, null, null]);
+  expect(turn("run", "drawer:settings")).not.toBeNull();
+});
 test("she who lies on the title is she who sets out", () => {
   expect(startBody().deck).toEqual(start.deck);
   for (const [way, { parts }] of Object.entries(STARTS)) expect(startBody(parts).deck).toEqual(run.observe(run.newRun({ seed: 3, difficulty: "hard", start: way })).deck);
