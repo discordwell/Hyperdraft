@@ -1,6 +1,7 @@
 // The run as the shell holds it: what the page plays and what is saved are one run, and a run that an earlier build
 // saved is opened where it stands or refused whole (packages/shell/src/game.ts `openEnvelope`).
 
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { ActionKey } from "../../../packages/shell/src/engine.ts";
 import { openEnvelope } from "../../../packages/shell/src/game.ts";
@@ -12,6 +13,7 @@ import type { Run } from "../play/run/road.mjs";
 import type { Shape } from "../client/engine.ts";
 import { engine } from "../client/engine.ts";
 
+const old = JSON.parse(readFileSync(new URL("./saved-before-guns.json", import.meta.url), "utf8")) as readonly Run[];
 const game = { id: "broadside", ns: "broadside" as never, engine };
 const now = expectOf(game);
 const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
@@ -188,6 +190,20 @@ describe("a run an earlier build saved", () => {
       }
     }
     expect(fewest, "no plate ever went").toBeLessThan(4);
+  });
+  // 2026-12-23: a gun that has fired stays in its bay, empty, and a match saved before that rule was refused whole. These three were
+  // written by the build of 05:48 that day: at a stop, before a captain has ordered, and in the middle of a turn with a gun in a bay.
+  it.each(old.map((s, i) => [["at a stop", "before he has ordered", "in the middle of a turn"][i]!, s] as const))("of an older make goes on where it stood: %s", (_, saved) => {
+    const o = openEnvelope<Shape>(left(copy(saved)), now);
+    expect(o.kind).toBe("ok");
+    if (o.kind !== "ok") return;
+    let s = o.envelope.state;
+    expect([s.place, s.at, s.hull, s.deck]).toEqual([saved.place, saved.at, saved.hull, saved.deck]);
+    for (let turn = 0; turn < 3 && s.place === "fight"; turn++) {
+      const keys = (s.fight as unknown as Match).waits === 1 ? [`his:${captain(fight.veiled(fight.turned(s.fight!))).join(";")}`, "end"] : ["end"];
+      for (const key of keys) { const r = engine.step(s, key as ActionKey); if (!r.ok) throw new Error(`${key}: ${r.reason}`); s = r.state; }
+    }
+    expect(engine.legal(s).length).toBeGreaterThan(0);
   });
   it("is refused when it is over", () => {
     expect(engine.migrateSave!({ ...inFight, place: "end", end: "lost", fight: null }, "a", "b")).toBeNull();
