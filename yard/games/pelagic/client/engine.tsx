@@ -35,6 +35,7 @@ import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape } from "./shape.tsx";
 import { KEY, draftOf, mechOf, readKey } from "./shape.tsx";
 import { cameBy, lookedOn, sameStep, toldBy } from "./told.ts";
+import { turnedBy } from "./turned.ts";
 import type { TurnKeys } from "./turn.tsx";
 import { NO_DRAFT, drafting, gangOf, onTurn, orderOf, ordered, outcomeOf, planned, played, pressed, quiet, redraft, sameFight, sameOrder, spendOf, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
 
@@ -51,6 +52,12 @@ const clientOf = (a: PgAction): ClientKey | null => (a.t === "client" ? a.key : 
 /** A hunt's key by its case. */
 const hunted = (id: string): string | null => FIGHTS.find((f) => fightId(f.key) === id)?.key ?? null;
 const packOf = (a: PgAction): Action | null => (a.t === "pack" ? a.action : null);
+
+/** Who a run was lost to: the hunter of the hunt it ended in; null where no hunt ended it. */
+const beater = (s: GameState): string | null => {
+  const last = s.run.lastEncounter;
+  return s.screen.screen !== "over" || last === null || last.result !== "loss" ? null : (game.content.cases[last.case]?.enemies[0]?.enemy ?? null);
+};
 
 /**
  * A new turn's draft with each order carried into it that its follower would now die of let go: it comes home and waits,
@@ -439,13 +446,13 @@ export const engine: Engine<Shape> = {
     const o = observe(played(s.inner), s.inner);
     const turn = turnOf(s.inner, s);
     const { run } = s.inner;
-    return sameStep(s, { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)), ways: wayCards(played(s.inner), run, fallRunOf(run)), unknown: unknownAt(played(s.inner), run, fallRunOf(run))?.piece ?? null, won: run.lastEncounter?.result === "victory" ? hunted(run.lastEncounter.case) : null, foot: hunted(bossCase(game, run))! });
+    return sameStep(s, { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)), ways: wayCards(played(s.inner), run, fallRunOf(run)), unknown: unknownAt(played(s.inner), run, fallRunOf(run))?.piece ?? null, won: run.lastEncounter?.result === "victory" ? hunted(run.lastEncounter.case) : null, foot: hunted(bossCase(game, run))!, beatBy: beater(s.inner) });
   },
   legal: legalOf,
   step: stepOf,
   present: (s) => playerView(s.inner),
   // The game's own statuses: a fight's start and a foe coming in hold each of them at 0, as the engine gives them (X4c).
-  fold: ({ told, ...view }, event) => ({ ...foldPlayerEvents(view, [{ block: "play", label: "", children: [event] }], STATUSES), told: (event.e === "mech" ? toldBy(event.about) : null) ?? told }),
+  fold: ({ told, turned, ...view }, event) => ({ ...foldPlayerEvents(view, [{ block: "play", label: "", children: [event] }], STATUSES), told: (event.e === "mech" ? toldBy(event.about) : null) ?? told, turned: turnedBy(turned, event) }),
   differ: (a, b) => {
     const keys = (Object.keys(b) as (keyof View)[]).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;

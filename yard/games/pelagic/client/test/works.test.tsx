@@ -16,6 +16,7 @@ import { engine } from "../engine.tsx";
 import type { FallView, Model, PgState, Shape } from "../shape.tsx";
 import { FIG, mechOf } from "../shape.tsx";
 import { inkKey } from "../play.ts";
+import { poured, sourcesAt } from "../pool.tsx";
 import { layoutFor } from "../table.tsx";
 import { purseOf } from "../told.ts";
 import { NO_DRAFT } from "../turn.tsx";
@@ -58,6 +59,19 @@ describe("a number", () => {
     const [first] = stood(played({ hand: ["nip"] }, 1, "hunter"));
     expect(first!.purse.manaNow).toBe(MANA.glow + MANA.drift + MANA.heat - 1);
     expect(first!.board.hunter!.hp).toBe(modelOf(played({ hand: ["nip"] }, 1, "hunter").before).view!.encounter!.enemies[0]!.hp);
+  });
+
+  // Regression (the film of 2026-12-23): the cup had a source's mana while its card still lay over it.
+  it("of the mana a source gives rises as the source is there, and a drop of its colour is all that falls for it", () => {
+    const all = stood(played({ hand: ["source-glow"], sources: ["source-heat"] }));
+    const i = all.findIndex((x) => mech(x, "lay"));
+    expect(all[i]!.at).toBeGreaterThan(all[0]!.at + 200);
+    for (const x of all.slice(0, i)) expect([x.purse.sources.length, x.purse.manaNow]).toEqual([1, all[0]!.purse.manaNow]);
+    expect([all[i]!.purse.sources.length, all[i]!.purse.manaNow]).toEqual([2, all[0]!.purse.manaNow + 1]);
+    const places = sourcesAt({ x: 0, y: 0, w: 200, h: 200 }, 2, 28, false);
+    expect(poured(all[0]!.purse, all[i]!.purse, false, places).map((b) => b.colour)).toEqual(["glow"]);
+    // Her next turn has one of each she has.
+    expect(poured({ ...all[i]!.purse, manaNow: 0, mana: { glow: 0, drift: 0, heat: 0, any: 0 } }, all[i]!.purse, true, places).map((b) => b.colour)).toEqual(["heat", "glow"]);
   });
 
   // Regression (the film of 2026-12-23): the mark that a kin is Dazzled stood 1.1 s before the flash.
@@ -107,6 +121,25 @@ describe("what a card of hers throws", () => {
       expect(most, `card ${card} at ${speed}`).toBeGreaterThan(0);
       for (let i = 0; i < 90; i++) s.step(0.016);
       expect(s.works.all, `card ${card} at ${speed}`).toEqual([]);
+    }
+  });
+
+  // Regression (the lead's film of 2026-12-23): Nip bit the empty water under the plate of a Snake Mackerel that had dived.
+  it("goes to where a body is drawn, however far that is from its place", () => {
+    const t = played(SHARK, 1, "hunter");
+    const m = modelOf(t.before);
+    const s = new Scene(boardOf(m)!, measureOf(layoutFor(m, DESK)!.stage, false), new Map());
+    s.settle();
+    const hunter = FIG.foe(mechOf(engine.observe(t.before))!.fall.hunter!.uid);
+    s.slice = () => ({ x: 1440, y: 660, foot: 684 });
+    for (const [how, y] of [["bites", 660], ["jet", 660], ["boils", 684]] as const) {
+      s.play({ beat: "own", move: "works", who: FIG.hero, to: `${how}>${hunter}`, ms: 0 }, 0);
+      for (let i = 0; i < 25; i++) s.step(0.016);
+      s.play({ beat: "own", move: "meets", who: hunter, to: `${how}>`, n: 2, ms: 200 }, 0.2);
+      const [hit, number] = [s.blows.contacts.at(-1)!, s.drops.at(-1)!];
+      expect(Math.hypot(hit.x - 1440, hit.y - y), how).toBeLessThan(20);
+      expect(Math.hypot(number.x - 1440, number.y - y), how).toBeLessThan(60);
+      for (let i = 0; i < 140; i++) s.step(0.016);
     }
   });
 

@@ -396,6 +396,8 @@ const END: { readonly [K in EndSound]: Patch } = {
   "end.sleeps": fx(2300, -5, (s) => { s.call(0, 1.7, [[0, 147], [0.25, 165], [0.6, 110], [1, 73]], 0.9); s.rush(0.05, 1.3, 420, 1700, 0.8, 0.3, 0.6); s.bubbles(0.05, 1.4, 30, 170, 1300, 0.6); for (const [i, st] of [0, 7, 12].entries()) s.chain(s.osc("triangle", up(D3, st), 0.8 + i * 0.08, 1.3), s.swell(0.8 + i * 0.08, 0.45, 0.2, 0.62, 0.26)); }, 1, 0.8, 1.1),
   "end.up": fx(1600, -5, (s) => { for (let i = 0; i < 14; i++) s.rush(1 * (i / 14) ** 0.8, 0.1, 900 + 60 * i, 2100 + 90 * i, 0.7 * (1 - i / 16), 0.4, 1.4); s.call(0.05, 0.8, [[0, 587], [0.3, 494], [1, 330]], 0.5); s.bubbles(0.1, 1.2, 26, 300, 2000, 0.6); }, 1, 0.7, 0.8),
   // What it weighs, the sand it lands in, and what was lying there coming down again.
+  // Maren's: one long fall, all the way down, and what breath she had goes up from it.
+  "end.hers": fx(3600, 1, (s) => { s.call(0, 2.2, [[0, 311], [0.12, 330], [0.45, 196], [0.8, 98], [1, 49]], 1); s.tone({ type: "triangle", freq: D4, to: D2 * 0.5, at: 0.02, dur: 2.3, peak: 0.5, attack: 0.04 }); s.voice(0.1, 2.6, D2 * 1.5, D2 * 0.5, 0.8, 4, 0.3); s.rush(0, 2.2, 900, 90, 0.8, 0.12, 0.6); for (let i = 0; i < 10; i++) s.drop(0.2 + 1.9 * (i / 10) ** 0.7, s.between(380, 820), 0.09, 0.45 * (1 - i / 11), 1.4); s.bubbles(0.05, 1.7, 22, 180, 1100, 0.5); }, 1, 0.8, 1.4),
   "end.lands": fx(1100, 2, (s) => { s.press(0.01, 0.5, 0.7); s.boom(0, 46, 0.6, 1.2, 0.35); s.burst({ at: 0, dur: 0.5, type: "lowpass", freq: 620, to: 160, attack: 0.004, peak: 0.9 }); s.grains({ at: 0.03, span: 0.5, count: 46, dur: [0.006, 0.022], freq: [380, 1500], q: 1.1, db: [-20, -8], accel: 1.7 }); s.boom(0.24, 60, 0.22, 0.4, 0.2); for (let i = 0; i < 5; i++) s.shell(0.2 + i * 0.05, note(D5, i % 3), 0.05, 0.22); }, 2, 0.5, 0.7),
   "end.settles": fx(1000, -7, (s) => { s.burst({ at: 0, dur: 0.6, type: "lowpass", freq: 520, to: 150, attack: 0.05, peak: 0.9 }); s.boom(0.01, 66, 0.3, 0.5, 0.05); s.grains({ at: 0.04, span: 0.6, count: 30, dur: [0.006, 0.02], freq: [420, 1400], q: 1.1, db: [-24, -13], accel: 1.5 }); s.bubbles(0.15, 0.6, 5, 420, 1100, 0.3); }, 2, 0.6, 0.7),
 };
@@ -614,8 +616,8 @@ const ONE: { readonly [K in One]: Patch } = {
     s.call(0.5, 2.6, [[0, D3], [0.3, up(D3, 7)], [0.6, up(D3, 9)], [1, up(D3, 4)]], 0.6);
     for (let i = 0; i < 60; i++) s.drop(0.8 + 3.9 * (i / 60) ** 0.8, up(D4, [0, 2, 7, 9, 12, 14, 19, 21, 24, 26][Math.floor(s.rng() * 10)]!), 0.14, s.between(0.08, 0.32), 1.1);
   }, 1, 0.7, 1.4),
-  // The dark goes over her: a long call down, and the last air.
-  "run.lost": fx(5200, -3, (s) => { s.call(0, 3.4, [[0, 220], [0.25, 233], [0.6, 147], [1, 58]], 1); s.voice(0.4, 4, D2 * 1.06, D2, 0.7, 4, 0.35); s.rush(0, 4, 700, 90, 0.7, 0.2, 0.6); for (let i = 0; i < 12; i++) s.drop(0.5 + 3.8 * (i / 12) ** 0.6, s.between(420, 760), 0.09, 0.5 * (1 - i / 13), 1.4); }, 1, 0.7, 1.4),
+  // Where her road ended: one low call, far off, and nothing after it.
+  "run.lost": fx(4200, -9, (s) => { s.call(0.2, 2.8, [[0, 73], [0.3, 87], [0.7, 82], [1, 65]], 0.9); s.voice(0.3, 3.2, D2, D2 * 0.98, 0.5, 5, 0.6); s.rush(0, 3.4, 260, 160, 0.4, 0.5, 0.6); }, 1, 0.9, 1.4),
   shuffle: fx(860, -9, (s) => { for (let i = 0; i < 9; i++) s.rush(i * 0.062, 0.12, 700 + 260 * Math.sin(i * 1.1), 1500 + 500 * Math.sin(i * 1.1 + 1), 0.7, 0.5, 1.3); s.bubbles(0.1, 0.5, 8, 420, 1100, 0.35); }, 2),
   "card.gain": fx(760, -8, (s) => { s.drop(0, up(D4, 7), 0.13, 0.8, 1.1); s.drop(0.09, up(D5, 3), 0.16, 0.8, 1.1); s.glass(0.18, up(D5, 12), 0.44, 0.4); }, 2),
   // Through a hoop: the water rushes by, and three notes go up with it.
@@ -688,18 +690,18 @@ const MURMUR: { readonly [K in Murmur]: Patch } = {
   // A wrasse takes something off a tooth, twice, and turns.
   "place.nips": fx(620, -22, (s) => { s.shell(0, s.vary(760, 0.08), 0.035, 0.8); s.bite(0.01, 0.035, 0.5); s.shell(s.between(0.13, 0.2), s.vary(690, 0.08), 0.035, 0.6); s.rush(0.26, 0.2, 900, 2100, 0.35, 0.4, 1.2); }, 3, 0.6, 0.4),
   // The one whose mouth it is breathes: a great deal of water, in and out again.
-  "place.jaw": fx(3900, -19, (s) => { s.rush(0, 1.9, 120, 300, 1, 0.6, 0.7); s.rush(1.8, 2, 280, 95, 0.9, 0.3, 0.7); s.bubbles(2.1, 0.9, 5, 260, 620, 0.12); }, 2, 0.6, 0.8),
+  "place.jaw": fx(3900, -23, (s) => { s.rush(0, 1.9, 120, 300, 1, 0.6, 0.7); s.rush(1.8, 2, 280, 95, 0.9, 0.3, 0.7); s.bubbles(2.1, 0.9, 5, 260, 620, 0.12); }, 2, 0.6, 0.8),
   "place.bubbles": fx(1300, -23, (s) => { for (let i = 0, at = 0, f = s.between(330, 420); i < 5; i++) { s.drop(at, f, s.between(0.05, 0.08), 0.9 - i * 0.13, 1.4); at += s.between(0.08, 0.26); f *= s.between(1.08, 1.26); } }, 3, 0.8, 0.7),
   // She breathes out in her sleep or nearly, and one bubble goes up.
-  "place.sleeps": fx(2300, -21, (s) => { s.rush(0, 0.9, 260, 520, 0.6, 0.6, 0.8); s.rush(0.95, 1.1, 480, 190, 0.9, 0.25, 0.8); s.drop(1.5, s.between(300, 360), 0.09, 0.4, 1.4); }, 3, 0.6, 0.6),
+  "place.sleeps": fx(2300, -23, (s) => { s.rush(0, 0.9, 260, 520, 0.6, 0.6, 0.8); s.rush(0.95, 1.1, 480, 190, 0.9, 0.25, 0.8); s.drop(1.5, s.between(300, 360), 0.09, 0.4, 1.4); }, 3, 0.6, 0.6),
   // A hoop of the yard swings on its cord and touches the next.
   "place.hoop": fx(700, -23, (s) => { s.shell(0, s.vary(330, 0.05), 0.09, 0.8); s.shell(s.between(0.16, 0.24), s.vary(415, 0.05), 0.07, 0.35); s.rush(0, 0.4, 380, 800, 0.2, 0.5); }, 3, 0.7, 0.5),
   // Something in the hoard slips a little and lies still: shell on shell, and a coin after it.
   "place.settles": fx(1100, -22, (s) => { s.shell(0, s.vary(520, 0.1), 0.06, 0.8); s.shell(s.between(0.09, 0.15), s.vary(870, 0.1), 0.05, 0.5); s.glass(s.between(0.24, 0.34), s.vary(1960, 0.05), 0.22, 0.3); s.grains({ at: 0.05, span: 0.5, count: 16, dur: [0.004, 0.012], freq: [900, 2600], q: 4, db: [-18, -8] }); }, 3, 0.7, 0.5),
   // The old one shifts on his doorstep: suckers let go one after another.
-  "place.old": fx(1500, -21, (s) => { s.rush(0, 1.2, 150, 260, 0.8, 0.5, 0.8); for (let i = 0; i < 4; i++) s.drop(0.25 + i * s.between(0.07, 0.12), s.vary(210 + 28 * i, 0.06), 0.06, 0.45 - i * 0.07, 1.3); }, 3, 0.6, 0.6),
+  "place.old": fx(1500, -23, (s) => { s.rush(0, 1.2, 150, 260, 0.8, 0.5, 0.8); for (let i = 0; i < 4; i++) s.drop(0.25 + i * s.between(0.07, 0.12), s.vary(210 + 28 * i, 0.06), 0.06, 0.45 - i * 0.07, 1.3); }, 3, 0.6, 0.6),
   // Very far off, one of the great ones calls, and is not answered.
-  "place.whale": fx(5200, -20, (s) => { s.call(0, 2.6, [[0, 165], [0.35, 196], [1, 110]], 0.8); s.call(2.3, 2, [[0, 131], [0.5, 123], [1, 87]], 0.45); }, 3, 1.2, 1.6),
+  "place.whale": fx(5200, -24, (s) => { s.call(0, 2.6, [[0, 165], [0.35, 196], [1, 110]], 0.8); s.call(2.3, 2, [[0, 131], [0.5, 123], [1, 87]], 0.45); }, 3, 1.2, 1.6),
 };
 
 export const PATCHES = {
