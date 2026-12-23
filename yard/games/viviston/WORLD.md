@@ -172,5 +172,6 @@ Container, rack, rib, blood, hand, grip, wound, light, day, prison ship, signal 
 
 ## The picture
 
-Photographed, not illustrated. One hard white sun from the upper left, black shadow, a little cold light from Corrigan underneath. Real
+Photographed, not illustrated. One hard white sun from the upper left, black shadow, a little cold light from Corrigan underneath. In Act 3 there is no sun,
+for Viviston hangs in Corrigan's shadow: there the light is the city's, the Court's cold gold, and the thin bright edge of Corrigan. Real
 scale: beside most of these a shipping container is a speck. In the dark: dirty orange fire is Melk, green behind glass is Bitaxi, a cold gold line is the Court, and warm light is Viviston.
