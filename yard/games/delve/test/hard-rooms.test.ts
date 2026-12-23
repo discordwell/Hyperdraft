@@ -24,8 +24,9 @@ const ORDINARY = [
   ["A Dry Fountain", "King's Miner"], ["The King's Gate", "King's Miner"],
 ] as const;
 const ALL = [...ROOMS, ...ORDINARY];
-/** The new middle fights of Act 2: the two who come, front first. */
+/** The middle fights of Act 2: the two who come, front first. */
 const MIDDLE_ROOMS: readonly (readonly [string, readonly string[]])[] = [
+  ["A Lamp on the Stair", ["Ravine Climber", "Ravine Climber"]],
   ["The Flooded Stair", ["Lake Eel", "Crawler"]],
   ["Shell and Climber", ["Ravine Climber", "Hod-carrier"]],
 ];
@@ -40,7 +41,8 @@ const fightOf = (s: GameState) => {
 };
 /** Who stands there of the room's own waves: who a foe calls or her noise wakes is none of them. */
 const ownOf = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc.enemies.filter((e) => /^[sw]\d/.test(e.origin)) : []);
-const coming = (s: GameState) => (fightOf(s)!.scene.tell?.arrivals ?? []).map((a) => a.name);
+/** Who is told to come, one name for each of two alike. */
+const coming = (s: GameState) => (fightOf(s)!.scene.tell?.arrivals ?? []).flatMap((a) => Array.from({ length: a.count }, () => a.name));
 
 /** The state after a Work of her whole hand, each foe standing at 1 health as it fires. */
 function felled(s: GameState): GameState {
@@ -62,11 +64,11 @@ function felled(s: GameState): GameState {
 }
 
 describe("the one more foe on Hard", () => {
-  it("is in every fight of Acts 2 and 3 but two of the middle ones, the bosses' and the two whose own second wave comes by a turn, and in none of Act 1", () => {
+  it("is in every fight of Acts 2 and 3 but Act 3's middle one, the bosses' and the two whose own second wave comes by a turn, and in none of Act 1", () => {
     const with_ = Object.values(game.content.cases).filter((c) => c.hardWaves !== undefined);
     expect(with_.map((c) => c.name).sort()).toEqual([...ALL, ...MIDDLE_ROOMS].map(([name]) => name).sort());
     const none = Object.values(game.content.cases).filter((c) => c.act > 1 && c.hardWaves === undefined);
-    expect(none.map((c) => c.name).sort()).toEqual(["A Lamp on the Stair", "Miner, Hound and Mender", "Shell and Eel", "Stone Hounds", "The King", "The Mason"].sort());
+    expect(none.map((c) => c.name).sort()).toEqual(["Miner, Hound and Mender", "Shell and Eel", "Stone Hounds", "The King", "The Mason"].sort());
   });
 
   it.each(ALL)("%s on Hard: one more %s is named on turn one, and stands all of turn two with his move in sight", (name, who) => {
