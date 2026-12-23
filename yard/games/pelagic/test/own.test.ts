@@ -94,6 +94,20 @@ describe("the Lancetfish", () => {
     expect([inside(w).length, own(w).count!.n]).toEqual([1, 0]);
   });
 
+  it("lets nobody out onto a full floor: that one waits inside for a place, and sinks none of hers", () => {
+    // Regression (2026-12-23): the freed Rockfish sank a Wreckfish that had been told to strike, and the forecast said only that it joined again.
+    const w = new Water({ hunt: "a1-first-fangs", health: 200, floor: ["grouper", "krill", "krill", "krill", "krill", "sperm-whale^12"], hand: ["krill"] }).end();
+    w.end([["grouper", "g>h"]]);
+    w.cast("krill");
+    const floor = w.floor.length;
+    expect(endAhead(w.es, `${w.follower("sperm-whale").id}:s`)?.frees).toEqual([]);
+    const after = saidAs(w, () => w.end([["sperm-whale", "s"]])).filter((x) => /makes room|lets/.test(x));
+    expect([floor, w.floor.length, after]).toEqual([6, 6, []]);
+    expect([inside(w).length, own(w).count!.n, own(w).now]).toEqual([1, 6, "The next one comes out when your floor has room."]);
+    w.end([["krill", "g>h"]]);
+    expect(w.floor.map((f) => f.split(" ")[0])).toContain("grouper");
+  });
+
   it("has room for three: what it sinks past them sinks as ever, so that a deck is never in there whole", () => {
     // Regression (2026-12-22): with every follower inside and nothing in hand that hurt it, the fight had no end.
     const w = new Water({ hunt: "a1-first-fangs", health: 200, floor: ["krill", "krill", "krill", "krill"] }).end();
