@@ -278,19 +278,31 @@ describe("the train's stage", () => {
   });
 
   // Regression (filmed, 2026-12-23): a dog came straight down where it had bitten, into its mate that stood there, and ran home from it.
-  it("comes home from its leap in one arc, over whoever stands under its victim", () => {
-    const d = new Director({ poses: () => ["idle", "attack", "hit"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands", leaps: true }), pictured: () => true, front: () => 90 });
+  it("comes home from its leap in one arc, over whoever stands under its victim, its front never past its own place", () => {
+    // Its blow's drawing hangs back from its feet: its front is close over them.
+    const fronts = { idle: 220, attack: 40 } as Readonly<Record<string, number>>;
+    const d = new Director({ poses: () => ["idle", "attack", "hit"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands", leaps: true }), pictured: () => true, front: (_who, pose) => fronts[pose] ?? 90 });
     const f = (id: string, x: number, y: number): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y }, height: 200, weight: "medium", kind: "fighter", dark: false });
-    d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f("engine", 300, 350), f("mate", 420, 700), f("dog", 1000, 700)] }, 0);
-    const at = (t: number) => d.sampleOf(d.rigs.get("dog")!, t, { now: 0, reduced: false, scale: 1, idles: false, level: "light" });
-    d.attack({ beat: "attack", who: "dog", at: ["engine"], hits: 1, swing: "bite", weight: "medium" }, 5000, 5400);
-    d.hit("engine", 6, false, null, 5400, 400);
-    for (let t = 5400; t < 7400; t += 10) {
-      const s = at(t);
-      if (Math.abs(s.x - 420) < 150) expect(s.y, `beside its mate ${t - 5400} ms after the blow`).toBeLessThan(700 - 60);
-      if (t > 5500) expect(Math.hypot(at(t + 10).x - s.x, at(t + 10).y - s.y), `no jump at ${t - 5400} ms`).toBeLessThan(60);
+    for (const [engine, home] of [[300, 1000], [300, 700], [760, 700]] as const) {
+      d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f("engine", engine, 350), f("dog", home, 700)] }, 0);
+      const at = (t: number) => d.sampleOf(d.rigs.get("dog")!, t, { now: 0, reduced: false, scale: 1, idles: false, level: "light" });
+      const front = (t: number): number => at(t).x - fronts[at(t).pose]!;
+      d.attack({ beat: "attack", who: "dog", at: ["engine"], hits: 1, swing: "bite", weight: "medium" }, 5000, 5400);
+      d.hit("engine", 6, false, null, 5400, 400);
+      const bit = front(5400);
+      const name = `from ${engine} to ${home}`;
+      let landed = Infinity;
+      for (let t = 5400; t < 7400; t += 10) {
+        const s = at(t);
+        if (t > 5500 && s.y > 700 - 5) landed = Math.min(landed, t);
+        if (t > 5500) expect(Math.hypot(front(t + 10) - front(t), at(t + 10).y - s.y), `${name}: no jump at ${t - 5400} ms`).toBeLessThan(60);
+        expect(front(t), `${name}: between its bite and its place at ${t - 5400} ms`).toBeLessThan(Math.max(bit, home - 220) + 12);
+        expect(front(t), `${name}: between its bite and its place at ${t - 5400} ms`).toBeGreaterThan(Math.min(bit, home - 220) - 12);
+      }
+      expect(Math.abs(front(landed) - (home - 220)), `${name}: it comes down near its place`).toBeLessThan(0.4 * Math.abs(bit - (home - 220)) + 5);
+      expect([at(7400).x, at(7400).y], name).toEqual([home, 700]);
+      d.fx = [];
     }
-    expect([at(7400).x, at(7400).y]).toEqual([1000, 700]);
   });
 
   // Regression (filmed, 2026-12-23): a beaten hound kept pace with the train and sank into the ground beside its mates.
