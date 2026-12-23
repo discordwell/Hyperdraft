@@ -6,11 +6,13 @@
 // core's `DealRules`, read where the thing happens. test/witnesses.test.ts holds each to its sentence.
 
 import type { DealFile, DealId } from "@yard/core";
+import { BIG_SAL } from "./big-sal.ts";
 import { DOT } from "./dot.ts";
 import { FINGERS_FARROW } from "./fingers-farrow.ts";
 import { JUDGE_BIRDSALL } from "./judge-birdsall.ts";
 import { JUNE } from "./june.ts";
 import { MRS_ABERNATHY } from "./mrs-abernathy.ts";
+import { OLD_TUESDAY } from "./old-tuesday.ts";
 import { SORKIN } from "./sorkin.ts";
 import type { Witness } from "./witness.ts";
 
@@ -23,6 +25,8 @@ export const WITNESSES: Readonly<Record<DealId, Witness>> = {
   "mrs-abernathy": MRS_ABERNATHY,
   "judge-birdsall": JUDGE_BIRDSALL,
   "fingers-farrow": FINGERS_FARROW,
+  "old-tuesday": OLD_TUESDAY,
+  "big-sal": BIG_SAL,
 };
 
 export const witnessDeals: Readonly<Record<DealId, DealFile>> = Object.fromEntries(Object.entries(WITNESSES).map(([id, w]) => [id, w.deal]));

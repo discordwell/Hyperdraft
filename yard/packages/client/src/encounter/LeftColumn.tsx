@@ -46,10 +46,12 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
   // Rule 13's energy per turn, from the observation: "3/3" is the energy over it.
   const per = enc.energyPerTurn;
   const store = enc.oneStore === true;
-  const have = store ? `Energy ${pv.energy}` : `Energy ${pv.energy} of ${per}`;
+  const gold = enc.paysGold === true;
+  const have = gold ? `${pv.energy} gold` : store ? `Energy ${pv.energy}` : `Energy ${pv.energy} of ${per}`;
+  const after = (n: number): string => (gold ? `${n} gold after this card` : `Energy ${n} after this card`);
   const label = `${have}${next === null ? "" : `, ${next} after this card`}`;
   // Screen look 2, defect 11 (2026-12-04): the burst had no tooltip by hover, focus or long-press.
-  const burstTip = useTip({ page: "t:energy", title: have, line: `A card costs the energy on its corner. ${store ? `This is all there is for the whole case${per === 0 ? "" : `, and ${per} more each turn`}.` : `Each turn starts with ${per}.`}` }, { reduced: props.reduced });
+  const burstTip = useTip({ page: "t:energy", title: have, line: gold ? "A card costs the gold on its corner. There is no energy, and what you don't spend is yours." : `A card costs the energy on its corner. ${store ? `This is all there is for the whole case${per === 0 ? "" : `, and ${per} more each turn`}.` : `Each turn starts with ${per}.`}` }, { reduced: props.reduced });
   const f = energyFigures(pv.energy, per, store);
   if (layout.phone === true)
     // The phone's column (encounter-phone.ts), under the left thumb: from its foot up, the energy, the piles, then what
@@ -63,7 +65,7 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
         )}
         <Piles m={props.m} reduced={props.reduced} />
         {next !== null && (
-          <Aside tip={{ page: "t:energy", title: `Energy ${next} after this card`, line: "" }} u={u} reduced={props.reduced} dashed attrs={{ "data-preview": "true", "data-energy-after": next }}>
+          <Aside tip={{ page: "t:energy", title: after(next), line: "" }} u={u} reduced={props.reduced} dashed attrs={{ "data-preview": "true", "data-energy-after": next }}>
             → {next}
           </Aside>
         )}
@@ -102,7 +104,7 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
         )}
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 * u, minWidth: 0 }}>
           {next !== null && (
-            <Aside tip={{ page: "t:energy", title: `Energy ${next} after this card`, line: "" }} u={u} reduced={props.reduced} dashed attrs={{ "data-preview": "true", "data-energy-after": next }}>
+            <Aside tip={{ page: "t:energy", title: after(next), line: "" }} u={u} reduced={props.reduced} dashed attrs={{ "data-preview": "true", "data-energy-after": next }}>
               → {next}
             </Aside>
           )}
