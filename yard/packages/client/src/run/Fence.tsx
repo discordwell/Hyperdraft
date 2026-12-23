@@ -60,6 +60,9 @@ function hostLine(act: ActNo, flags: readonly FlagId[]): string {
   return v.join(" ");
 }
 
+/** The host's column on a wide desk: narrow beside his leaf's, so the cards keep their size (style.ts `.fence-grid`). */
+const ROSA = 176;
+
 /**
  * The six card faces' scale: 1.15 at 1440 and the hand's size from 1279 down, but never wider than the row.
  * Regression (2026-12-03, VERIFY-client defect 5): at 1280 by 720 the 1440 rules applied (the box is 1280 wide),
@@ -69,7 +72,7 @@ function hostLine(act: ActNo, flags: readonly FlagId[]): string {
 export function fenceFaceScale(boxWidth: number): number {
   const wide = boxWidth >= 1280;
   const beside = hisPlaces({ w: boxWidth, h: 900 }).column;
-  const room = boxWidth - beside - (wide ? 2 * 16 + 220 + 24 + 5 * 16 : 2 * 12 + 5 * 8);
+  const room = boxWidth - beside - (wide ? 8 + 16 + ROSA + 18 + 5 * 10 : 2 * 12 + 5 * 8);
   return Math.min(wide ? 1.15 + Math.max(0, boxWidth - WIDE.w) / 600 : 1, room / (6 * skin.card.wide.w));
 }
 

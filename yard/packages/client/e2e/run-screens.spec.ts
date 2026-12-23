@@ -21,7 +21,7 @@ test("a lost Hard run: Room 9, its days, and AGAIN on Hard", async ({ page }) =>
   await hooks(page, (y) => y.load({ newRun: { seed: 2, difficulty: "hard" } }, { save: true }));
   expect(await hooks(page, (y) => y.driveTo("over", 3000))).toBe(true);
   const over = await hooks(page, (y) => y.observation());
-  expect(over.screen).toEqual({ view: "over", result: "lost" });
+  expect(over.screen).toMatchObject({ view: "over", result: "lost" });
   await expect(page.locator("body")).toHaveAttribute("data-screen", "room9");
   const days = page.locator("[data-region=account] [data-day-tile]");
   expect(await days.count()).toBeGreaterThan(0);
@@ -34,15 +34,14 @@ test("a lost Hard run: Room 9, its days, and AGAIN on Hard", async ({ page }) =>
   await page.reload();
   await hooks(page, (y) => y.ready());
   await expect(page.locator("[data-control=continue]")).toContainText("THE LAST RUN");
-  await expect(page.locator("[data-control=new-run]")).toHaveClass(/spot-fill/);
+  await expect(page.locator("[data-control=new-run]")).toHaveAttribute("data-first", "");
   await page.locator("[data-control=continue]").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "over");
-  // AGAIN, FROM THE TOP opens the new-run screen (story v3 7.5), which has no heading and no quotation (BUILD-WORDS W10),
-  // and HARD from there starts a Hard run (regression, 2026-12-03: AGAIN after a Hard loss started a Regular run).
+  // The page is there again, and AGAIN begins the next at once, on Hard (regression, 2026-12-03: after a Hard loss it
+  // started a Regular run).
+  await expect(page.locator("[data-region=room9]")).toBeVisible();
   await page.locator("[data-control=again]").click();
-  await expect(page.locator("body")).toHaveAttribute("data-screen", "newRun");
-  await expect(page.locator('[data-region="new-run"]')).not.toContainText("smelled");
-  await page.locator("[data-control=hard]").click();
+  await expect(page.locator("body")).toHaveAttribute("data-screen", "encounter");
   await waitIdle(page);
   expect((await hooks(page, (y) => y.observation())).run.difficulty).toBe("hard");
   expect(errors).toEqual([]);

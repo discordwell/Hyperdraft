@@ -31,23 +31,24 @@ export function phoneTextFloor(k: number): number {
 }
 
 /**
- * The reward's offers on a phone: the receipt a column at the left, the offers right of it over the foot. As large as
+ * The reward's offers on a phone: in the case's open file (`filed`), its stamp and pay on the file's upper edge; or beside
+ * whoever gives them, a column at the left. They stand over the foot, as large as
  * the height between the bar and the foot holds; narrower when `n` faces need it, but never under PHONE_FACE_LEAST
  * (the row then scrolls sideways: an elite's five).
  */
-export function phoneRewardFaceScale(box: Size, n: number): number {
+export function phoneRewardFaceScale(box: Size, n: number, filed = false): number {
   const P = RUN_PHONE;
   const tall = (box.h - P.bar - 2 * P.pad - P.foot - P.gap - P.ware) / FACE.h;
   if (n <= 0) return down(tall);
-  const room = box.w - P.beside - 2 * P.pad - P.receipt - P.gap;
+  const room = box.w - P.beside - 2 * P.pad - (filed ? 0 : P.receipt + P.gap);
   const wide = (room - (n - 1) * P.offerGap - n * P.ware) / (n * FACE.w);
   return down(Math.max(PHONE_FACE_LEAST, Math.min(tall, wide)));
 }
 
 /** Whether `n` offers at `k` run past the reward's row (it then scrolls sideways). */
-export function phoneRewardOverflows(box: Size, n: number, k: number): boolean {
+export function phoneRewardOverflows(box: Size, n: number, k: number, filed = false): boolean {
   const P = RUN_PHONE;
-  const room = box.w - P.beside - 2 * P.pad - P.receipt - P.gap;
+  const room = box.w - P.beside - 2 * P.pad - (filed ? 0 : P.receipt + P.gap);
   return n * (FACE.w * k + P.ware) + (n - 1) * P.offerGap > room + 0.5;
 }
 

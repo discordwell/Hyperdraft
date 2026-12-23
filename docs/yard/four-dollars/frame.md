@@ -188,7 +188,15 @@ start right of the column they stand in (`--his-column`) and under the tabs (`--
 - On a phone what he keeps is the first of it and a count, as before.
 - The Narrows' name on the map stands above the block, which lies on that corner of the city.
 
-**The reward is not begun**: section 4 and `reward.png` as drawn. The page is today's, with the leaf, the block and the tabs on it.
+**The reward is built** (2026-12-23, `built-reward.jpg`): the case's file lies open, its sheet stamped, what he may take under
+clips, the way out the tag on its string (`client/src/run/Reward.tsx`, `.open-file` in `run/style.ts`). It comes up shut and
+opens; as he takes a card or leaves, the string pulls tight and the file shuts over the rest. Where the real page asked for something else:
+
+- The stamp keeps the fight's own look, red with cream letters, not red on cream: it is seen to fly from one page to the other.
+- What the case told him, an optional step's pay, a find and a hard case's portrait stand on the sheet too.
+- On a page under 1420 wide and where more than three cards lie in it (a hard case's five), the sheet goes along the file's upper edge, so
+  no card is smaller than it was. On a phone only the stamp and the pay are there; what the case told him is in the casebook.
+- What somebody gives him at the office lies in no file: that page is as it was, and so is the one that asks which find stays behind.
 
 ## Where it stands: settings, after a loss, money
 
@@ -203,8 +211,7 @@ start right of the column they stand in (`--his-column`) and under the tabs (`--
 - **Money**: one function writes every sum (`sumSaid`, `core/src/text/words.ts`), whole gold as before. No page has a ¢ or a $.
 - **Next**: the nickels below, after Hard is set, with a run of the test players before and after. It is not one number in the pack: every
   row marked ✗ needs a decision first.
-- **To tidy**: the loss page draws its own leaves and block of cards; `shared/ui/His.tsx` draws the same things in a fight. `dismissRoom9`
-  is used by tests only, and `won` and `fatal` of `run/Statement.tsx` are left from the old page.
+- The days on Strand's table are drawn by `run/loss/Leaves.tsx`, his cards there by the block of `shared/ui/His.tsx`.
 
 ## Nickels: what each sum becomes
 

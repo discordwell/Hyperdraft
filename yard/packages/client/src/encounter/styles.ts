@@ -7,31 +7,31 @@ import { PAYS } from "../shared/layout/encounter.ts";
 import { RAISED } from "./hand-places.ts";
 
 /** The case's file: manila, its front at the top left, a piece of it where symbols are handed in. */
-const MANILA = "linear-gradient(170deg, #ebcb8a, #d9ae62)";
+const MANILA = "linear-gradient(170deg, var(--manila-lit), var(--manila))";
 
 export const ENCOUNTER_CSS = `
 /* What is written on the file is written in ink. */
-.enc-file { background: ${MANILA}; box-shadow: 4px 6px 0 rgb(24 10 4 / 0.5); }
-.enc-on-file { --paper: #1d1a19; --spot-on-ink: #1d1a19; --cut: #e0ba73; --panel: #e0ba73; color: #1d1a19; }
+.enc-file { background: ${MANILA}; box-shadow: 4px 6px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); }
+.enc-on-file { --paper: var(--slip-ink); --spot-on-ink: var(--slip-ink); --cut: var(--manila-edge); --panel: var(--manila-edge); color: var(--slip-ink); }
 .enc-paper-clip { position: absolute; width: 24px; height: auto; fill: none; stroke-linecap: round; overflow: visible; pointer-events: none; z-index: 4; }
-button.enc-undo { background: #f3ecda; color: #1d1a19; border: none; border-radius: 0; box-shadow: 3px 4px 0 rgb(20 14 12 / 0.5); }
-button.enc-undo:hover { background: #fffaf0; }
+button.enc-undo { background: var(--slip); color: var(--slip-ink); border: none; border-radius: 0; box-shadow: 3px 4px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); }
+button.enc-undo:hover { background: var(--slip-lit); }
 /* His health, on a slip at his feet; on a phone under the file. */
-.enc-health { flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 0.12em; min-width: 2.92em; height: 1.08em; padding: 0 0.2em; background: #f3ecda; color: #1d1a19; font-family: var(--font-display); line-height: 1; white-space: nowrap; box-shadow: 3px 4px 0 rgb(20 14 12 / 0.5); font-variant-numeric: tabular-nums; }
+.enc-health { flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 0.12em; min-width: 2.92em; height: 1.08em; padding: 0 0.2em; background: var(--slip); color: var(--slip-ink); font-family: var(--font-display); line-height: 1; white-space: nowrap; box-shadow: 3px 4px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); font-variant-numeric: tabular-nums; }
 .enc-health b { font-weight: 400; }
 .enc-health svg { color: var(--mark); }
-.enc-health small { font-size: 0.5em; line-height: 1; align-self: flex-end; margin-bottom: 0.28em; color: #6d5f52; }
+.enc-health small { font-size: 0.5em; line-height: 1; align-self: flex-end; margin-bottom: 0.28em; color: var(--slip-soft); }
 /* The cards he has yet to draw: the block with the rubber band, and how many on its slip. Beside it, loose, those done with. */
 button.enc-block { position: absolute; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; background-size: 102.5% auto; background-repeat: no-repeat; container-type: size; }
 button.enc-block:hover { filter: none; translate: 0 -2px; }
-button.enc-loose { position: absolute; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; display: grid; place-items: center; font-family: var(--font-display); color: #1d1a19; line-height: 1; }
+button.enc-loose { position: absolute; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; display: grid; place-items: center; font-family: var(--font-display); color: var(--slip-ink); line-height: 1; }
 button.enc-loose[data-pile-count="0"] { visibility: hidden; }
-button.enc-loose > i { position: absolute; inset: 0; background: #f3ecda; border: 2px solid #253140; border-radius: 5px; box-shadow: 2px 3px 0 rgb(20 14 12 / 0.4); }
+button.enc-loose > i { position: absolute; inset: 0; background: var(--slip); border: 2px solid var(--sym-lit-ink); border-radius: 5px; box-shadow: 2px 3px 0 color-mix(in srgb, var(--paper-shade) 40%, transparent); }
 button.enc-loose > i:nth-of-type(1) { rotate: -13deg; translate: -5px 3px; }
 button.enc-loose > i:nth-of-type(2) { rotate: 9deg; translate: 3px 2px; }
 button.enc-loose > i:nth-of-type(3) { rotate: -3deg; }
-button.enc-loose > span { position: relative; display: grid; justify-items: center; gap: 1px; --cut: #f3ecda; }
-button.enc-loose:hover > i { background: #fffaf0; }
+button.enc-loose > span { position: relative; display: grid; justify-items: center; gap: 1px; --cut: var(--slip); }
+button.enc-loose:hover > i { background: var(--slip-lit); }
 /* A case no lead card named: its name over the first frame as the hand is dealt (BUILD-WORDS W3), on a band of ink
    across the stage so it reads on any picture. A cut in and a cut out, as every hover here is. */
 .case-name { display: flex; justify-content: center; z-index: var(--z-flight); }
@@ -174,11 +174,11 @@ button.enc-loose:hover > i { background: #fffaf0; }
 /* The case band (ui-v2 D9 to D11; final/tools/screen.css #band): one panel of tiles at the picture's top left, every
    size a multiple of the screen's u (--u, set on the panel). A tray holds a beat of steps open together. */
 .enc-case {
-  --step-band: #e0ba73; --step-join: #1d1a19; --step-join-done: #b3261e;
-  display: flex; align-items: flex-start; gap: calc(6 * var(--u)); padding: calc(7 * var(--u)); background: ${MANILA}; border-radius: 0 0 calc(3 * var(--u)) calc(3 * var(--u)); box-shadow: 0 calc(-14 * var(--u)) 0 #ebcb8a, 4px 6px 0 rgb(24 10 4 / 0.5); white-space: nowrap; color: #1d1a19; }
+  --step-band: var(--manila-edge); --step-join: var(--slip-ink); --step-join-done: var(--step-tie);
+  display: flex; align-items: flex-start; gap: calc(6 * var(--u)); padding: calc(7 * var(--u)); background: ${MANILA}; border-radius: 0 0 calc(3 * var(--u)) calc(3 * var(--u)); box-shadow: 0 calc(-14 * var(--u)) 0 var(--manila-lit), 4px 6px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); white-space: nowrap; color: var(--slip-ink); }
 .enc-case:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
 .enc-beat { display: flex; align-items: flex-start; gap: calc(4 * var(--u)); }
-.enc-tray { padding: calc(4 * var(--u)); border: 2px solid rgb(29 26 25 / 0.45); border-radius: calc(8 * var(--u)); }
+.enc-tray { padding: calc(4 * var(--u)); border: 2px solid color-mix(in srgb, var(--slip-ink) 45%, transparent); border-radius: calc(8 * var(--u)); }
 .enc-join { align-self: center; display: inline-flex; color: var(--step-join); --cut: var(--step-band); }
 .enc-join[data-join="or"] { padding: 0 calc(7 * var(--u)); }
 .enc-join[data-done="true"] { color: var(--step-join-done); }
@@ -266,12 +266,12 @@ button.enc-loose:hover > i { background: #fffaf0; }
 /* The optional step's reward after its dashed tile: the reward family's glyph and its number (mock r-rain). */
 /* Its cuts in the band's colour, as the joins have theirs. Regression (Her Mark 4a's look, finding 4): with --cut unset
    the cuts were not drawn, so the hot tip's card and clock read as one yellow blob, and the coin lost its sign. */
-.enc-reward { align-self: center; display: inline-flex; align-items: center; gap: calc(3 * var(--u)); color: #1d1a19; font-size: calc(22 * var(--u)); line-height: 1; margin-left: calc(4 * var(--u)); --cut: var(--step-band); }
+.enc-reward { align-self: center; display: inline-flex; align-items: center; gap: calc(3 * var(--u)); color: var(--slip-ink); font-size: calc(22 * var(--u)); line-height: 1; margin-left: calc(4 * var(--u)); --cut: var(--step-band); }
 .enc-box { box-sizing: border-box; width: calc(13 * var(--u)); height: calc(17 * var(--u)); border: 2px solid currentColor; border-radius: 2px; }
 .enc-box[data-box="filled"] { background: currentColor; }
 .enc-box[data-box="next"] { border-style: dashed; }
 /* The spend slots (ui-v2 D19): a dashed outline with the spend glyph; a staged card is a small card in it. */
-button.enc-clip-slot { background: none; color: rgb(29 26 25 / 0.75); border: var(--stroke) dashed rgb(29 26 25 / 0.62); border-radius: var(--radius); display: grid; place-items: center; min-height: 0; min-width: 0; padding: 0; }
+button.enc-clip-slot { background: none; color: color-mix(in srgb, var(--slip-ink) 75%, transparent); border: var(--stroke) dashed color-mix(in srgb, var(--slip-ink) 62%, transparent); border-radius: var(--radius); display: grid; place-items: center; min-height: 0; min-width: 0; padding: 0; }
 button.enc-clip-card { border: var(--stroke) solid var(--card-frame); background: var(--card); color: var(--on-card); border-radius: var(--radius); overflow: hidden; min-height: 0; min-width: 0; transform: rotate(-2deg); }
 .enc-clip-card:hover { outline: var(--stroke) solid var(--spot); }
 .enc-line { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: var(--track-display); line-height: 1.1; }

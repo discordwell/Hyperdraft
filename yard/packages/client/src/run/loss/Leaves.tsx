@@ -93,7 +93,7 @@ export function Leaves(props: { readonly run: RunView }) {
               {picture(last)}
               {by !== undefined && (
                 <span className="loss-by" data-region="end-people">
-                  <EnemyFace enemy={castFigure(by.enemy, by.cast, []) ?? by.enemy} act={props.run.act} size={112} ring="var(--red)" />
+                  <EnemyFace enemy={castFigure(by.enemy, by.cast, []) ?? by.enemy} act={props.run.act} size={112} ring="var(--form-stamp)" />
                 </span>
               )}
             </>

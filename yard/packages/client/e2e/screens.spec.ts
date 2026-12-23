@@ -7,7 +7,7 @@ import { expect, test } from "@playwright/test";
 import { perform, waitIdle } from "./drive.ts";
 import { hooks, shot, watchErrors } from "./helpers.ts";
 
-test("a lost run shows Room 9, then the summary", async ({ page }) => {
+test("a lost run ends in Room 9, and its scene stays as it was chosen", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("index.html?hooks=1");
   await page.evaluate(() => localStorage.clear());
@@ -15,15 +15,14 @@ test("a lost run shows Room 9, then the summary", async ({ page }) => {
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
   await hooks(page, (y) => y.load({ newRun: { seed: 2, difficulty: "hard" } }, { save: true }));
-  // driveTo's simple policy loses on Hard; Room 9 plays before the summary (SPEC §7.8).
+  // driveTo's simple policy loses on Hard.
   expect(await hooks(page, (y) => y.driveTo("over", 3000))).toBe(true);
   const result = await hooks(page, (y) => y.observation().screen);
   if (result.view === "over" && result.result === "lost") {
     await expect(page.locator("body")).toHaveAttribute("data-screen", "room9");
     // S18. Regression (2026-12-03): the panel re-chose its scene after marking it seen and fell back to a log line.
     await page.waitForTimeout(400);
-    await expect(page.getByText("From the Top")).toBeVisible();
-    await expect(page.getByText("Again, from what you signed.", { exact: false })).toBeVisible();
+    await expect(page.locator('[data-room9-line="from-the-top"]')).toContainText("Take it from the top.");
     await shot(page, "room9");
   }
   expect(errors).toEqual([]);

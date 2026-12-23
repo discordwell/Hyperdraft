@@ -123,9 +123,9 @@ export function Clip(props: { readonly className?: string; readonly style?: CSSP
   const wire = "M12 60V16a11 11 0 0 1 22 0v50a17 17 0 0 1-34 0V24";
   return (
     <svg className={props.className ?? "paper-clip"} style={props.style} viewBox="-4 0 46 90" aria-hidden="true">
-      <path d={wire} transform="translate(3 4)" stroke="rgb(76 58 34 / 0.45)" strokeWidth={6} />
-      <path d={wire} stroke="#9aa1a8" strokeWidth={5.4} />
-      <path d={wire} stroke="#e8ecef" strokeWidth={1.6} />
+      <path d={wire} transform="translate(3 4)" stroke="color-mix(in srgb, var(--wire-shade) 45%, transparent)" strokeWidth={6} />
+      <path d={wire} stroke="var(--wire)" strokeWidth={5.4} />
+      <path d={wire} stroke="var(--wire-lit)" strokeWidth={1.6} />
     </svg>
   );
 }
@@ -196,7 +196,8 @@ function Tabs(props: { readonly run: RunView | null }) {
   );
 }
 
-function Block(props: { readonly obs: Observation | undefined; readonly deck: number }) {
+/** The block of his cards, as large as its holder; a press opens them. */
+export function Block(props: { readonly obs?: Observation | undefined; readonly deck: number }) {
   const store = useStore();
   const tip = useTip({ page: "t:deck", title: `Your deck, ${props.deck} cards`, line: "" });
   return (

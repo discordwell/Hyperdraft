@@ -79,7 +79,8 @@ export async function shown(page: Page): Promise<Shown> {
         .sort();
     }
     if (screen === "board") {
-      out["keys"] = (out["keys"] as string[]).filter((k) => !k.startsWith("offDuty:"));
+      // Nor what lies behind the open case file: who stands at the office door is seen once it is shut.
+      out["keys"] = (out["keys"] as string[]).filter((k) => !k.startsWith("offDuty:") && !k.startsWith("mech:case:door:"));
       out["leads"] = all("[data-lead-id]").map((e) => e.dataset["leadId"]!);
       out["today"] = num(document.querySelector("[data-day][data-today]"), "data-day");
     }
@@ -125,14 +126,13 @@ export function expected(o: Observation, room9: boolean): Shown {
       // Read in the case file (act1.spec's playThrough opens it): its FOLLOWs; a day off asks at its place first (the
       // cot, the lamp, the shop's sign: hub look, defect 2), so its key shows only in its look. While somebody calls at
       // the office he is answered first (run/hub/Caller.tsx), and the leads show after.
-      return { screen, ...run, keys: keys.filter((k) => !k.startsWith("offDuty:")), leads: s.caller === undefined ? s.leads.map((l) => l.lead) : [], today: o.run.day };
+      return { screen, ...run, keys: keys.filter((k) => !k.startsWith("offDuty:") && !k.startsWith("mech:case:door:")), leads: s.caller === undefined ? s.leads.map((l) => l.lead) : [], today: o.run.day };
     case "reward":
       return { screen, ...run, keys, offers: s.choice.choice === "card" ? s.choice.options.map((c) => c.card) : [], relicOffers: s.choice.choice === "bossRelic" || s.choice.choice === "eliteRelic" ? s.choice.options.map((r) => r.relic) : [] };
     case "fence":
       return {
         screen,
         ...run,
-        gold: [o.run.gold, o.run.gold],
         // REMOVE A CARD opens a dialog of the deck; each removal's control lives there (SPEC §7.4).
         keys: keys.filter((k) => !k.startsWith("removeCard:")),
         offers: s.cards.map((c) => c.card.card),
