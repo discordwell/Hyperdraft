@@ -22,7 +22,8 @@ import { viewOf } from "../mechanics/moult.ts";
 import { CAST, OVER, STAGGERS_MS } from "./stage/company.ts";
 import { waits } from "./stage/scene.ts";
 import { SUIT } from "./stage/suit.ts";
-import { HERO, enemyId, weightOf } from "./table.tsx";
+import { HERO, enemyId, signOfRule, weightOf } from "./table.tsx";
+import { isDeed, isHers } from "./stage/deeds.ts";
 import { CUTS, INTO_HAND, SLEEPS, TAKES_MS, UPGRADE_MS, WALK_MS, WRITES_MS } from "./pages/times.ts";
 import { tradeMs } from "./pages/trade.ts";
 
@@ -143,31 +144,19 @@ function putsOn(uid: number, e: GameEvent, within: Within): boolean {
   return all.slice(all.indexOf(e) + 1).some((x) => x.e === "mech" && x.ev === "pullsOn" && x.about?.foe === uid);
 }
 
-/**
- * What a beast's rule did that changes something for her and that nothing else on the page says: its words stand on a small
- * plate over the beast. Not what is seen anyway: a door that shuts, a beast on its back, young that come out, an order's
- * own plate, a number and the title over it (`titled`).
- */
-const PLATES: ReadonlySet<string> = new Set([
-  "springs", "again", "takesLimb", "staysOn", "shedOff", "climbs", "trips",
-  "stops", "disobeys", "sham", "real", "drinks", "whirls", "headless", "roused", "breaks", "cracksYou", "ceiling", "robbed", "drops", "cools", "lays", "undoes", "glues", "blunders",
-  "seen", "looksAway", "tasted", "trims", "sews", "seam", "goesOff", "hair", "bursts", "fastens", "cutsOther", "tears", "bare", "sits", "takesRoot", "climbsOut",
-]);
-/** And what one of her own things did, over her. */
-const OVER_HER: ReadonlySet<string> = new Set(["paysOwner"]);
 /** What Moult's own rules and the beasts' say has happened, as the stage shows it: and whoever speaks in it is heard. */
 function told(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readonly Beat[] {
   if (e.by !== "moult") return [];
   if (e.ev.startsWith(BY)) return titled(e.ev.slice(BY.length), (e.about as { readonly foe: number }).foe, at);
   const foe = (e.about as { readonly foe?: number } | undefined)?.foe, words = e.told ?? null, said = /“([^”]+)”/.exec(words ?? "")?.[1];
-  const aloud = words === null ? [] : OVER_HER.has(e.ev) ? [own(`did:${words}`, HERO, 0)] : foe === undefined ? [] : said !== undefined ? [own(`says:${said}`, enemyId(foe), 0)] : PLATES.has(e.ev) ? [own(`did:${words}`, enemyId(foe), 0)] : [];
+  const deed = (who: FigureId): readonly Beat[] => [own(`did:${e.ev}:${words ?? ""}`, who, 0, { n: e.n })];
+  const aloud = words === null ? [] : isHers(e.ev) ? deed(HERO) : foe === undefined ? [] : said !== undefined ? [own(`says:${said}`, enemyId(foe), 0)] : isDeed(e.ev) ? deed(enemyId(foe)) : [];
   return [...happened(e, at), ...aloud];
 }
-/** A foe is about to rise by a rule, its own or another foe's: the rule's title goes over the number that says by how much. What comes to every foe as a fight goes on is no beast's own rule, and has its title here. */
+/** A foe is about to rise by a rule, its own or another foe's, or as every foe does while a fight goes on: the rule's sign, as it stands at its feet, goes before the number that says by how much. */
 function titled(rule: string, foe: number, at: At): readonly Beat[] {
-  if (rule === ("drags" satisfies Why)) return [own("by:A long fight", enemyId(foe))];
-  const rules = [foeAt(foe, at), ...[at.before, at.obs].flatMap((o) => fightOf(o)?.enemies ?? [])].flatMap((x) => x?.traits ?? []), title = rules.find((r) => r.id === rule)?.name;
-  return title === undefined ? [] : [own(`by:${title}`, enemyId(foe))];
+  const rules = [foeAt(foe, at), ...[at.before, at.obs].flatMap((o) => fightOf(o)?.enemies ?? [])].flatMap((x) => x?.traits ?? []);
+  return rule !== ("drags" satisfies Why) && !rules.some((r) => r.id === rule) ? [] : [own(`by:${signOfRule(rule)}`, enemyId(foe))];
 }
 /** The move a beast makes at once by a rule of its own. */
 const AT_ONCE: Readonly<Record<string, string>> = { springs: "jaws", disobeys: "guards", hair: "blow", goesOff: "fires" };
