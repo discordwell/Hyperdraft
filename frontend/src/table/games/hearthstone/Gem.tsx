@@ -85,7 +85,7 @@ export interface GemProps {
 }
 
 export function Gem({ kind, of, n, most, className = '', label, good = 'up', floats = true, quiet, printed, falls }: GemProps) {
-  const play = useMaybePlay(), late = useLate(of), live = useSeen(of, late); // no match in a picture outside one, where nothing is `of` a board
+  const play = useMaybePlay(), late = useLate(of), live = useSeen(of, late || undefined); // no match in a picture outside one, where nothing is `of` a board
   const now = of ? live.now : n, will: Change | null = falls ? (kind === 'health' ? { from: now, to: 0, by: -Number(now), unsure: false } : null) : live.then, change = will ?? live.went;
   if ((now ?? null) === null && !change) return null;
   if (quiet && !now && !change) return null;

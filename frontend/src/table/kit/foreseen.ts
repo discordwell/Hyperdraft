@@ -103,7 +103,7 @@ export type Seen = Arrival<Value, Change>;
  * then, for a board with blows of its own; the frame knows when its own land. Outside a match, and without a path, there is none. */
 export function useSeen(path: string | undefined, late?: number): Seen {
   const play = useMaybePlay(), at = play && path !== undefined;
-  return useArrival<Value, Change>(at ? valueAt(play.board, path) : undefined, (at && play.preview?.change(path)) || null, play?.lands == null ? null : late || play.lands);
+  return useArrival<Value, Change>(at ? valueAt(play.board, path) : undefined, (at && play.preview?.change(path)) || null, play?.lands == null ? null : late ?? play.lands);
 }
 
 /** Which way a change goes for whom the number belongs to. */

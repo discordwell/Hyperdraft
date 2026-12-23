@@ -141,11 +141,13 @@ export interface StatProps {
   label?: string;
   /** ms until what changes it is seen to get there: the difference floats up then. */
   late?: number;
+  /** The board itself holds the number until then. */
+  held?: boolean;
 }
 
 /** One number of the board. What a move will make of it stands over it until that has come; then the number counts to it, and the difference flies off. */
-export function Stat({ of, className = '', style, children, good = 'up', floats = true, quiet, label, late }: StatProps) {
-  const { bind } = usePlay(), { now, then, went, came } = useSeen(of, late), change = then ?? went;
+export function Stat({ of, className = '', style, children, good = 'up', floats = true, quiet, label, late, held }: StatProps) {
+  const { bind } = usePlay(), { now, then, went, came } = useSeen(of, held ? 0 : late), change = then ?? went;
   if (quiet && !now && !change) return null;
   return (
     <span
