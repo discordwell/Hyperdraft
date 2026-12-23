@@ -69,7 +69,6 @@ const cast: Bible["cast"] = [
   // is our own figure, a tall, formal hotel doorman in livery, with keys and a door of his own. His keys stay `villain`.
   { id: "villain", name: "the Doorman", role: "villain", want: "every door open, and everything out through it ahead of him", fear: "a room with no door", voice: ["After you."] },
   { id: "keeper", name: "Ruth", role: "ally", want: "to get through the night, and to see O-5 answer for shutting her out", fear: "being shut in a cell, by anyone", voice: ["Morning. Same rules as always. No boxes, no locks, and no counting."] },
-  { id: "trader", name: "Nan", role: "recurring", want: "to be left alone in Cell One with her door shut", fear: "being moved", voice: ["Shut the door behind you, dear. There's a draught."] },
   { id: "guard", name: "Gus", role: "recurring", want: "to go home", fear: "the man nobody remembers, and after him anything that opens doors", voice: ["Don't look at me. I got out."] },
   // 5.5: the biggest and oldest thing in the Site, and the one that carries the fear through every act (LN19).
   { id: "runner", name: "the Thing from the Bottom", role: "recurring", want: "to be as far from the Beast as the Site goes", fear: "the Beast, and a hundred days as his contestant", voice: ["Not him. Please, not him."] },
@@ -150,10 +149,10 @@ const act1: Scene[] = [
   {
     // 8, the third picture: the Doorman walks away up the block and holds one more door; a man in a grey suit steps out of
     // it, his face hard to make out. In the front, the Beast's hand lifts the camera off its bracket. The Doorman went
-    // first: the picture shows it, and Nan's scene says who told him to. (A4 r3: the Grey Man, LN701.)
+    // first, and the picture shows it. (A4 r3: the Grey Man, LN701.)
     key: "a1-call", act: 1, day: 0.5, slot: "call", title: "After You", fight: false,
     meets: meet(["boss-1", "boss-1"]), names: { people: ["villain"], objects: ["obj.camera"] },
-    states: ["boss-1.tie", "hook.want"],
+    states: ["boss-1.tie", "hook.want", "villain.first"],
     lines: [
       say("boss-1", "Don't mind me.", { when: "stepping out of the door the Doorman is holding" }),
       host("I had one day to go! Right. Everybody back in.", { when: "into the camera, in his fist" }),
@@ -166,19 +165,6 @@ const act1: Scene[] = [
     opening: host("A night guard's asleep on the floor by the drains, and his chair has come after me without him."), close: host("The guard's shut in, two doors down from his chair, and he's asleep again.") },
   { key: "a1-first-wheels", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Loose Wheels", fight: true,
     opening: host("Two office chairs are rolling down the block at me, side by side, and there's nobody in either of them."), close: host("Both chairs are shut in, and I can still hear them rolling.") },
-  {
-    // 9, the reference's run start: the run's opening choice, three things Nan has kept. It is the one home scene between
-    // the first fight and the plan. The guard post at the end of his block is empty, and its plan comes off the wall.
-    key: "a1-home", act: 1, day: 1.5, slot: "office", title: "Cell One", fight: false,
-    meets: meet(["trader", "player"]), names: { people: ["villain"] }, states: ["villain.first"],
-    lines: [
-      host("This is Nan. She's had Cell One for sixty years, and she hasn't got up all night.", { dates: [{ since: "trader.in", years: 60 }] }),
-      say("trader", "Shut the door behind you, dear. There's a draught."),
-      say("trader", "That was the Doorman at your door. Never tell him to go first."),
-      host("I told him to go first."),
-      say("trader", "Then he'll be ahead of you all night. I've kept these for sixty years. Take one.", { dates: [{ since: "trader.in", years: 60 }] }),
-    ],
-  },
   {
     // It plays when he reaches row 3, before that room's own scene. Ruth walks with him from here on, and she is in the
     // shot: the camera is in his fist, or set down on whatever is near.
@@ -384,7 +370,6 @@ const act2: Scene[] = [
     lines: [
       host("Most of the doors on my block are shut now, and every one has my chalk on it."),
       say("guard", "Don't look at me. I got out.", { when: "running past the end of the block" }),
-      say("trader", "Prices have gone up, dear. There's a breach on."),
       say("keeper", "They'll come for me up there. I've been on your camera all night."),
     ],
   },
@@ -401,7 +386,7 @@ const act2: Scene[] = [
     // Row 6, the hall outside the shelters. The rule that caged Gus takes Ruth, because O-5 has watched her on his
     // camera, and the cell is the Beast's own. She is held from here to the act's close.
     key: "a2-mid", act: 2, day: 6, slot: "midpoint", title: "Held", fight: true,
-    names: { objects: ["obj.book", "obj.camera"], people: ["trader"] }, states: ["boss-2.holds", "frame.watched"],
+    names: { objects: ["obj.book", "obj.camera"] }, states: ["boss-2.holds", "frame.watched"],
     opening: say("boss-2", "The junior with the binder has been on the Beast's camera all night. She is off my staff. Hold her.", { when: "on the speakers" }),
     lines: [
       say("keeper", "Six years, and she doesn't know my name.", { dates: [{ since: "keeper.came", years: 6 }] }),
@@ -409,7 +394,7 @@ const act2: Scene[] = [
       say("keeper", "You didn't mean that.", { when: "after the fight" }),
       host("It's a very nice cell."),
     ],
-    close: host("Ruth's in the cell next to Nan's. She's pushed the book out through the bars to me."),
+    close: host("Ruth's in the cell next to mine. She's pushed the book out through the bars to me."),
   },
   {
     // Row 10, the last guard post: the control room's door. Through the glass every monitor shows him. The guards put the
@@ -532,11 +517,9 @@ const act3: Scene[] = [
     key: "a3-home", act: 3, day: 0.7, slot: "office", title: "The Block, Full", fight: false,
     names: { people: ["villain"] },
     lines: [
-      say("trader", "Much quieter. I haven't heard it this quiet in sixty years.", { dates: [{ since: "trader.in", years: 60 }] }),
       say("boss-1", "Is he gone?", { when: "very quietly, through its door" }),
-      say("trader", "No, dear. He lives here."),
-      host("Nan, I've wiped this lens twice, and the smudge is still in every shot.", { hint: { cover: "a scratch on the lens, as Nan says" } }),
-      say("trader", "Then it's a scratch, dear."),
+      host("No. I live here."),
+      host("I've wiped this lens twice, and the smudge is still in every shot.", { hint: { cover: "a scratch on the lens" } }),
       say("guard", "I've hidden in six rooms tonight, and he's opened every one. Lock me in something. Please.", { when: "on the floor outside his locker, with his arm in a sling" }),
       host("Gladly."),
     ],
@@ -716,9 +699,9 @@ export const story: Bible = {
   ],
   // 7.4: no kit. The hard rooms the run left behind are at the gate, so the run's own leavings are the last fight.
   collectible: null,
-  // The story's spans, in years before tonight: Nan's sixty in Cell One, O-5's thirty, the tenant's eleven,
+  // The story's spans, in years before tonight: O-5's thirty, the tenant's eleven,
   // Ruth's six. No line gives a year or an age.
-  chronology: { now: 60, events: { "trader.in": 0, "boss-2.came": 30, "tenant.in": 49, "keeper.came": 54 } },
+  chronology: { now: 60, events: { "boss-2.came": 30, "tenant.in": 49, "keeper.came": 54 } },
   limits: { cutsceneWords: 48 },
   method: {
     "2": { taken: true },
@@ -752,6 +735,8 @@ export const story: Bible = {
     // A4 r3, the act-one author (LN709: the Grey Man credits There Is No Antimemetics Division; each SCP's name its entry).
     // The act-three author, 2026-12-21 (LN709: SCP-3125 credits it too): the last fight is named beside the Grey Man.
     { path: "credits/entries/antimemetics-division-hub", text: "\"There Is No Antimemetics Division\" by qntm, from the SCP Wiki, page antimemetics-division-hub, licensed under CC BY-SA 3.0. The Grey Man, Act 1's boss, and SCP-3125, in Act 3, are based on it.", story: false },
+    // 2026-12-23: the Shop is a vending machine in the corridor, after this entry's (its name as the wiki's list has it).
+    { path: "credits/entries/scp-261", text: "\"SCP-261\" (\"Pan-Dimensional Vending\") by Dr Gears, from the SCP Wiki, page scp-261, licensed under CC BY-SA 3.0. The Shop is based on it.", story: false },
     { path: "credits/entries/scp-173", text: "\"SCP-173\" (\"The Sculpture - The Original\") by Moto42, from the SCP Wiki, page scp-173, licensed under CC BY-SA 3.0. A Hard fight of Act 1 is based on it.", story: false },
     { path: "credits/entries/scp-096", text: "\"SCP-096\" (\"The Shy Guy\") by Dr Dan, from the SCP Wiki, page scp-096, licensed under CC BY-SA 3.0. A Hard fight of Act 1 is based on it.", story: false },
     { path: "credits/entries/scp-1048", text: "\"SCP-1048\" (\"Builder Bear\") by trennerdios, from the SCP Wiki, page scp-1048, licensed under CC BY-SA 3.0. A Hard fight of Act 1 is based on it.", story: false },
