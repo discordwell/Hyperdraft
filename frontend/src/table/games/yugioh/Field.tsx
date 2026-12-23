@@ -1,12 +1,13 @@
 /** Both sides' monsters and set cards on the floor, each in its hollow; and the monster you hold, which follows your hand. */
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
 import { Place, Thing, usePlay } from '../../kit';
+import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import { dust, footOf, jolt } from './grit';
 import { hollow, laid, flat, type Block } from './layout';
 import { artWidth } from './paintings';
 import { Sign } from './signs';
-import { Breaks, Chip, Passed, Stone, Strength, Top, Waits, boxStyle, toneOf, useCourt, useSolid, useStopped } from './Slab';
+import { Breaks, Chip, panOf, Passed, Stone, Strength, Top, Waits, boxStyle, toneOf, useCourt, useSolid, useStopped } from './Slab';
 import type { Card, DuelBoard, Side } from './types';
 
 /** An attack that is being looked at, asked about or carried out. */
@@ -127,12 +128,14 @@ function inAir(body: HTMLElement, s: number): [Element, string][] {
 /** A stone comes down once. Yours hangs over its hollow while it is held there and falls when you let it go; another's, or one
  *  that nobody held there, is brought by the frame and falls at the end of its way. */
 function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefined, ghost: boolean): number | null {
-  const { s } = useCourt(), { sent, table, landed, pointer } = usePlay<DuelBoard>(), beat = table.beat as { what?: string; card?: string } | null;
-  const hangs = useRef<Animation[]>([]), over = ghost && !sent, falls = ghost && !!sent;
+  const court = useCourt(), { s } = court, { sent, table, landed, pointer } = usePlay<DuelBoard>(), beat = table.beat as { what?: string; card?: string } | null;
+  const hung = useRef(false), hangs = useRef<Animation[]>([]), over = ghost && !sent, falls = ghost && !!sent;
   const comes = !ghost && !hangs.current.length && (beat?.what === 'land' || beat?.what === 'lay') && beat.card === id;
   const takes = Math.min(COMES, Math.max(120, table.beatMs * 0.9));
   const down = (after: number) => {
-    const weight = weightOf(card);
+    const weight = weightOf(card), foot = footOf(own.current?.parentElement);
+    say(weight > 0.75 ? 'settles' : weight > 0.2 ? 'land' : 'lay', { after: after / 1000, gain: weight > 0.75 ? (weight - 1) * 8 : weight > 0.2 ? (weight - 0.6) * 9 : 0, pan: foot ? panOf(court, foot.x) : 0, theirs: !ghost && table.coming?.by === 'foe' });
+    if (still()) return;
     setTimeout(() => {
       dust(footOf(own.current?.parentElement), weight);
       if (weight > 0.42) jolt([0, 1], (weight - 0.3) * 8);
@@ -140,7 +143,11 @@ function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefi
   };
   useLayoutEffect(() => {
     const body = own.current, block = body?.parentElement;
-    if (!body || !block || still() || typeof body.animate !== 'function') return;
+    if (!body || !block) return;
+    if (still() || typeof body.animate !== 'function') {
+      if (falls) down(0);
+      return;
+    }
     if (over) {
       const p = pointer.current, at = block.getBoundingClientRect(), from = p && `translate(${p.x - at.left - at.width / 2}px, ${p.y - at.top - at.height / 2}px)`;
       hangs.current = inAir(body, s).map(([el, transform], i) => el.animate([...(from && i === 0 ? [{ transform: from }] : [{ transform }]), { transform }], { duration: 130, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'forwards' }));
@@ -153,7 +160,8 @@ function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefi
     }
   }, [over, falls]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (comes && !still()) down(takes - 10);
+    if (comes && !(still() && hung.current)) down(still() ? 0 : takes - 10);
+    hung.current = ghost;
     if (!ghost && !beat) hangs.current = [];
   }, [comes, ghost, !beat]); // eslint-disable-line react-hooks/exhaustive-deps
   return comes ? takes : null;

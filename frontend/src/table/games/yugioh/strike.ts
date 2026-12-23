@@ -1,5 +1,6 @@
 /** One blow in three parts, all on one clock: it rears back, it meets (the picture stands still for a moment), and what is struck gives
  *  way. Every drawing, piece and sound of it is set by `meets`. */
+import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import { chips, dust, footOf, jolt, streak, type Way } from './grit';
 import type { BlowKind } from './Blow';
@@ -16,6 +17,9 @@ export function clockOf(beatMs: number, lasts = 1): { whole: number; meets: numb
 
 /** How hard it is, 0 to 1: by what it takes from a life, or by who is felled. */
 export const hardness = (damage: number, attack: number, fells: boolean): number => Math.min(1, Math.max(0.16, damage / 2400, attack / (fells ? 4600 : 9000)));
+
+/** How long before the two meet the sound of what comes begins (sound.ts), in s: it is at its height there. */
+const LEADS: Record<BlowKind, number> = { slash: 0.14, claws: 0.13, bite: 0.17, ram: 0.17, breath: 0.16, star: 0.22, bolt: 0.05, shot: 0.12, wave: 0.2, gust: 0.17 };
 
 /** Those that go at their target themselves; the others send something. */
 const NEAR: ReadonlySet<BlowKind> = new Set<BlowKind>(['slash', 'claws', 'bite', 'ram']);
@@ -34,6 +38,8 @@ export interface Strike {
   at: { x: number; y: number };
   colours: { from: readonly string[]; to: readonly string[] };
   light: string;
+  /** Where it is heard, -1 left and 1 right. */
+  pan: number;
   /** Whose life it takes from, and where that stands. */
   takes: { x: number; y: number; much: number }[];
 }
@@ -53,8 +59,11 @@ function whiten(body: HTMLElement, delay: number, ms: number) {
 
 /** Sets the whole blow going; gives back how to take back what has not happened yet. */
 export function strike(s: Strike): () => void {
+  const met = s.whole * MEETS / 1000, stops = !s.falls.to && !!s.to;
+  say(s.kind, { after: Math.max(0, met - LEADS[s.kind]), gain: -5 + s.hard * 5, pan: s.pan });
+  say(stops && !s.falls.from ? 'blocked' : s.hard > 0.62 ? 'slam' : s.hard > 0.24 ? 'hit' : 'graze', { after: met, gain: s.hard > 0.62 ? (s.hard - 1) * 6 : 0, pan: s.pan });
   if (still()) return () => {};
-  const { way, whole, hard } = s, near = NEAR.has(s.kind), meets = whole * MEETS, holds = whole * (HOLDS - MEETS), blocked = !s.falls.to && !!s.to;
+  const { way, whole, hard } = s, near = NEAR.has(s.kind), meets = whole * MEETS, holds = whole * (HOLDS - MEETS), blocked = stops;
   const y = (part: number, body: HTMLElement) => `0 ${(way * part * body.offsetHeight).toFixed(1)}px`;
   if (animates(s.from)) {
     const b = s.from, back = near ? 0.2 + hard * 0.14 : 0.1 + hard * 0.05, turn = s.kind === 'slash' ? 9 : s.kind === 'claws' ? -6 : 0;

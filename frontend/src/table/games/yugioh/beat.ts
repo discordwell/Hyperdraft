@@ -1,6 +1,6 @@
 /** What each thing that happens inside a move changes on the board there and then (`beats` in `src/table/games/yugioh.py`). */
 import type { Beat, Step } from '../../types';
-import { weatherOf } from './Blow';
+import { weatherOf } from './weather';
 import { SIDES, other, type Card, type DuelBoard, type Side } from './types';
 
 interface Happened {

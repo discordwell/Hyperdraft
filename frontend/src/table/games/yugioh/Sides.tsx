@@ -1,6 +1,7 @@
 /** What belongs to a side and is no card in play: life painted on the floor, the deck, the graveyard, and their hand. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { Pile, Sheet, Skull, Stat, Thing, usePlay } from '../../kit';
+import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import { Face } from './Face';
 import { useFight } from './Field';
@@ -38,6 +39,12 @@ function useTaken(side: Side, digits: RefObject<HTMLElement>): { by: number; n: 
     const by = life - was.current.life, from = was.current.shown, told = !table.lookingBack && table.step?.kind !== 'undo';
     was.current.life = life;
     const now = digits.current?.querySelector('.t-now');
+    const hard = Math.min(1, -by / 2400);
+    if (by && told) {
+      if (by > 0) say('heal');
+      else if (side === 'you') say('hurt', { gain: (hard - 1) * 9, pan: -0.4 });
+      if (Math.abs(by) >= 300) say('counts', { after: 0.06, pan: -0.5 });
+    }
     if (!by || !told || !now || still()) {
       was.current.shown = life;
       return;
@@ -51,7 +58,7 @@ function useTaken(side: Side, digits: RefObject<HTMLElement>): { by: number; n: 
       if (t < 1) frame = requestAnimationFrame(count);
     };
     count();
-    const hard = Math.min(1, -by / 2400), box = digits.current!;
+    const box = digits.current!;
     if (by < 0) {
       const way = side === 'you' ? 1 : -1;
       box.animate([{ translate: '0 0', scale: '1' }, { translate: `0 ${way * (6 + hard * 16)}px`, scale: '.94', offset: 0.18 }, { translate: `0 ${way * (3 + hard * 8)}px`, scale: '.97', offset: 0.36 }, { translate: `0 ${-way * 2}px`, scale: '1.01', offset: 0.7 }, { translate: '0 0', scale: '1' }], { duration: 240 + hard * 160, easing: 'ease-out' });

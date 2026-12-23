@@ -5,9 +5,10 @@ import { still } from '../../kit/motion';
 import { flat } from './layout';
 import { reach, useBlock, useFight } from './Field';
 import { Sign } from './signs';
-import { toneOf, useCourt } from './Slab';
+import { panOf, toneOf, useCourt } from './Slab';
 import { STONE } from './stone';
 import { clockOf, hardness, strike } from './strike';
+import { weatherOf, type Weather } from './weather';
 import type { Card, DuelBoard, Side } from './types';
 
 export type BlowKind = 'slash' | 'claws' | 'breath' | 'star' | 'bolt' | 'shot' | 'ram' | 'wave' | 'gust' | 'bite';
@@ -67,7 +68,7 @@ export function Blow() {
   const key = beat?.what === 'clash' ? `${table.coming?.n}.${table.beats.length}` : null, ends = useRef<() => void>();
   useLayoutEffect(() => {
     const from = fight && blockOf(fight.a);
-    if (!key || !fight || !from || still()) return;
+    if (!key || !fight || !from) return;
     const side: Side = board.you.monsters.includes(fight.a) ? 'you' : 'foe', other: Side = side === 'you' ? 'foe' : 'you', to = fight.t ? blockOf(fight.t) : null, card = board.cards[fight.a];
     const middle = (b: typeof from) => flat(court, b, b.h).reduce(([x, y], p) => [x + p[0] / 4, y + p[1] / 4], [0, 0]), home = middle(from), way = reach(court, from, to, side);
     const up = side === 'you' ? -1 : 1, at = [home[0] + way[0], home[1] + way[1]], target = to ? middle(to) : [at[0], at[1] + up * 150 * court.s], u = (from.w * court.s) / 100;
@@ -78,10 +79,10 @@ export function Blow() {
       const [x, y] = court.project(court.life[of].x, 0, court.life[of].z);
       return much ? [{ x, y, much: Math.min(1, much / 2400) }] : [];
     };
-    setNow({ key, kind, light, x: target[0], y: target[1], u, up, d: Math.max(40, Math.abs(at[1] - target[1]) / u), meets, hard, stops });
+    if (!still()) setNow({ key, kind, light, x: target[0], y: target[1], u, up, d: Math.max(40, Math.abs(at[1] - target[1]) / u), meets, hard, stops });
     ends.current?.();
     const undo = strike({
-      kind, way: up, whole, hard, from: body(fight.a), to: body(fight.t), falls: { from: a, to: t }, at: meet, light, takes: [...life(other, beat!.to_target), ...life(side, beat!.to_attacker)],
+      kind, way: up, whole, hard, from: body(fight.a), to: body(fight.t), falls: { from: a, to: t }, at: meet, light, pan: panOf(court, meet.x), takes: [...life(other, beat!.to_target), ...life(side, beat!.to_attacker)],
       colours: { from: STONE[toneOf(undefined, side)], to: to ? STONE[toneOf(undefined, other)] : COURT[other] },
     }), gone = setTimeout(() => setNow(null), whole + 160);
     ends.current = () => {
@@ -103,12 +104,6 @@ export function Blow() {
 
 // ------------------------------------------------------------------------------------------------ the great cards
 
-type Weather = 'mirror' | 'flood' | 'storm' | 'hole' | 'bolts' | 'swords' | 'ring' | 'quake' | 'moon';
-const WEATHER: Record<string, Weather> = {
-  'Mirror Force': 'mirror', 'Magic Cylinder': 'mirror', 'Dimension Wall': 'mirror', 'Torrential Tribute': 'flood', 'Heavy Storm': 'storm', 'Mystical Space Typhoon': 'storm', 'Dark Hole': 'hole', 'Bottomless Trap Hole': 'hole',
-  'Lightning Vortex': 'bolts', 'Swords of Revealing Light': 'swords', 'Ring of Destruction': 'ring', 'Burst Breath': 'ring', 'Smashing Ground': 'quake', 'Stamping Destruction': 'quake', 'Sakuretsu Armor': 'quake', 'Book of Moon': 'moon',
-};
-export const weatherOf = (name: string | undefined): Weather | null => (name ? WEATHER[name] ?? null : null);
 const LASTS = 900;
 
 /** What a great card does to the court while it works; it stays a moment longer than the beat that brings it. */
