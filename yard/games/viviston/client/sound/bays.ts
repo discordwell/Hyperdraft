@@ -50,7 +50,7 @@ function comes(b: Bench, out: AudioNode, loud = 1): void {
 export const HOLD = {
   /** A fight begins, and the doors along her back fall shut from her head to her tail: ten heavy leaves, each a little lower than the one before, and the last is the lock. Until the first one strikes there is only the weight that begins to move. Felt more than heard, and below the music. No door of a house, no squeak, no bell (asked for so, 2026-12-23). */
   "doors.shut": {
-    bus: "effects", takes: 3, ms: 2700, level: -6,
+    bus: "effects", takes: 3, ms: 2700, level: -3.5,
     draw: (b, take, out) => {
       const g = b.filter("lowpass", 900, 0.6, near(b, 0.16, out)), f = 1 + (take - 1) * 0.035, first = lands(SHUTS, 0), last = lands(SHUTS, LEAVES - 1);
       trembles(b, [[0, 0], [first * 0.7, 0.16], [first, 0.1], [last, 0.13], [last + 0.05, 0]], 41 * f, g);
@@ -61,12 +61,12 @@ export const HOLD = {
   },
   /** The same where nothing on the page moves: they are shut, and only the lock is heard, at once. */
   "doors.lock": {
-    bus: "effects", takes: 2, ms: 1500, level: -6,
+    bus: "effects", takes: 2, ms: 1500, level: -3.5,
     draw: (b, take, out) => locks(b, 0.02, 1 + (take - 0.5) * 0.05, b.filter("lowpass", 900, 0.6, near(b, 0.16, out))),
   },
   /** It is won, and they open again: a breath of air as the lock lets go, and the same row the other way round, from her tail to her head, lighter: each stands, a little higher and further off than the one before (asked for so, 2026-12-23). */
   "doors.open": {
-    bus: "effects", takes: 3, ms: 1900, level: -11,
+    bus: "effects", takes: 3, ms: 1900, level: -8,
     draw: (b, take, out) => {
       const g = b.filter("lowpass", 1000, 0.6, near(b, 0.16, out)), f = 1 + (take - 1) * 0.035, first = lands(OPENS, 0), last = lands(OPENS, LEAVES - 1);
       thud(b, 0.004, 47 * f, 68, 0.2, 0.9, g);
