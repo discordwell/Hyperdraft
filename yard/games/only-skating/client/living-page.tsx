@@ -160,7 +160,7 @@ const CSS = `
   100% { opacity: 0; transform: translateY(92%) scaleY(1); }
 }
 .life-her { display: block; width: 100%; height: 100%; animation: life-her 3.6s ease-in-out infinite alternate; }
-@keyframes life-her { 0% { transform: translateX(-9%) rotate(-2.5deg); } 100% { transform: translateX(9%) rotate(2.5deg); } }
+@keyframes life-her { 0% { transform: translateX(-13%) rotate(-3deg); } 100% { transform: translateX(13%) rotate(3deg); } }
 @media (prefers-reduced-motion: reduce) { .life-layer { display: none; } .life-her { animation: none; } }
 `;
 

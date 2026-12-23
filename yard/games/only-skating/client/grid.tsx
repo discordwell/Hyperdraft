@@ -938,7 +938,7 @@ function HerOnTheStop(props: { readonly size: number }) {
   const url = useStore().game.art.figure(FIG.hero, "idle");
   return (
     <span aria-hidden="true" style={{ width: s, height: s, borderRadius: "50%", overflow: "hidden", display: "block" }}>
-      <ToAndFro>{url === null ? <Art artKey={ART.hero} w={s} h={s} fit="contain" /> : <img src={url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }} />}</ToAndFro>
+      <ToAndFro>{url === null ? <Art artKey={ART.hero} w={s} h={s} fit="contain" /> : <img src={url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", objectFit: "cover", objectPosition: "bottom" }} />}</ToAndFro>
     </span>
   );
 }
