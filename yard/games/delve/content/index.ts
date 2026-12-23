@@ -221,7 +221,8 @@ const content: Content = {
 export const game: Game = {
   content,
   rules: { ...rules, mechanics: { defining: course, risk: noise } },
-  tunings: withDeals(delveTunings(content), DEALS),
+  // A run lost in Act 3 on Hard lays a wager out too, one more each time (the coordinator, 2026-12-23).
+  tunings: withDeals(delveTunings(content), DEALS, { lostIn: 3 }),
   statuses: STATUSES,
   words,
   deckKinds: DECK_KINDS,

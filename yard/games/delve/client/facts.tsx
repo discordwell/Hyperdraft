@@ -15,7 +15,7 @@
 import type { CardId, CaseDef, CaseId, Game, GameState } from "../../../packages/core/src/index.ts";
 import { cardsForSale, createLog, dealsOf, gameForRun, newRun, seed, startEncounter, stateUnder } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FactsTable, FrameRecord, FrameSource, Log } from "../../../packages/shell/src/game.ts";
-import { DEALS_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+import { DEALS_TAG, FRESH_DEAL_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
@@ -418,6 +418,14 @@ function enter(c: CaseDef, setup: Setup): S {
   startEncounter({ game: played(inner), state: inner, log: createLog(false) }, { caseId: c.id, soured: false, street: null });
   if (inner.screen.screen !== "encounter" || inner.screen.enc.outcome !== null) throw new Missed(`${c.id} ends as it starts`);
   return { inner, row: [] };
+}
+
+/** A run on Hard lost in Act 3: its first fight there, worked with nothing laid until Wren falls. */
+export function lostInAct3(): S {
+  let s = enter(Object.values(game.content.cases).find((c) => c.act === 3)!, { variant: null, difficulty: "hard" });
+  for (let i = 0; i < 30 && inFight(s); i++) s = press(s, KEY.work);
+  if (s.inner.screen.screen !== "over") throw new Missed("Wren never fell in Act 3");
+  return s;
 }
 
 /** One of the pack's fights by its id. */
@@ -1030,7 +1038,8 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   });
 
   // The King's wagers (deals.tsx; 2026-12-22), as a player who has won on Hard meets them: the slabs on the new-run page,
-  // a run that plays one, its lost ending, and the summary of a run won on Hard under another.
+  // a run that plays one, its lost ending, and the summary of a run won on Hard under another; and the lost ending of a run
+  // that came as far as Act 3, with the first wager it laid out.
   moment("the wagers", () => {
     const [first, second, third] = dealsOf(game);
     if (first === undefined) return;
@@ -1050,6 +1059,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
       push("fight-deal-felled", lay(felled, "Topple", (courseOf(felled)?.blocks.findIndex((b) => b.stands !== null) ?? 0) + 1));
       push("fight-deal-felled-deck", felled, ["drawer:deck"]);
     }
+    push("ending-lost-wager", lostInAct3(), [FRESH_DEAL_TAG]);
     // The deal with the longest name, which the lost page's one button says.
     const longest = dealsOf(game).reduce((a, b) => (b.name.length > a.name.length ? b : a));
     for (const [from, id, deal, tags] of [["ending-lost", "ending-lost-deal", longest, []], [FRAME.summary, "ending-won-deals", second ?? first, [DEALS_TAG]]] as const) {

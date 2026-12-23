@@ -32,7 +32,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
-import { DealOffer, RunDeal } from "../../../packages/shell/src/ui/Deals.tsx";
+import { DealOffer, OneDeal, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS } from "./deals.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card, OFFERS, Still } from "./card.tsx";
@@ -1108,6 +1108,9 @@ export function Backdrop(props: { readonly artKey: string; readonly box: Props["
   );
 }
 
+/** A wager set down beside a lost ending's ways on. */
+const SET_DOWN = "@keyframes delve-set-down { from { transform: translateY(-48px); opacity: 0; } }";
+
 /** The credits of a won run (screens.json, Winning: "The Last Block, then the credits, then the title"). */
 export const CREDITS = ["Made with Claude.", "Thank you for playing."] as const;
 
@@ -1129,14 +1132,18 @@ function Ending(props: Props) {
   const tip = useTip({ title: "Back to the title", line: "Leave the ending." });
   const creditsTip = useTip({ title: "Credits", line: "Who made the game." });
   const offer = useEndingOffer(won, o?.inner.run.difficulty ?? "regular");
+  const fresh = useFreshDeal();
   if (o === null) return <Page {...props} region="ending">{null}</Page>;
   const phone = props.box.form === "phone";
   // On a phone 300 px high the wagers and the ways on leave one line over them: how it ended, with his wins in a row beside it.
-  const low = offer && phone && props.box.size.h < 330;
-  // On a phone the wagers take the page's middle, and every way on stands in one row under them.
-  const tight: CSSProperties = offer && phone ? { fontSize: 12, padding: "0 9px", letterSpacing: 0 } : {};
-  // The way on after a loss says its wager's whole name, in smaller letters where a phone's slab would be too narrow for it.
-  const named: CSSProperties = phone && !offer && store.deal() !== null ? { fontSize: 16, letterSpacing: 0 } : tight;
+  const beside = offer || fresh !== null;
+  const low = beside && phone && props.box.size.h < 330;
+  // On a phone the wagers take the page's middle, and every way on stands in one row under them; the one a lost run laid
+  // out stands beside the ways on, which have less room for it.
+  const tight: CSSProperties = beside && phone ? { fontSize: 12, padding: "0 9px", letterSpacing: 0 } : {};
+  // The way on after a loss says its wager's whole name, in smaller letters where a phone's slab would be too narrow for it,
+  // or for its own words with a wager beside them; in the smallest with both.
+  const named: CSSProperties = phone && !offer && (store.deal() !== null) !== (fresh !== null) ? { fontSize: 16, letterSpacing: 0 } : tight;
   const toTitle = (
     <button type="button" {...tip} data-control={CONTROL.toTitle} data-move-on="title" style={{ ...QUIET, ...tight }} onClick={() => props.send({ kind: "title" })}>
       Back to the title
@@ -1153,7 +1160,7 @@ function Ending(props: Props) {
     </div>
   );
   const heading = (words: string, attrs: Readonly<Record<string, string>> = {}) => (
-    <h1 {...attrs} className="display" style={{ margin: 0, fontSize: offer && phone ? "var(--fs-lg)" : "var(--fs-title)", textAlign: "center", maxWidth: "min(90vw, 960px)" }}>
+    <h1 {...attrs} className="display" style={{ margin: 0, fontSize: beside && phone ? "var(--fs-lg)" : "var(--fs-title)", textAlign: "center", maxWidth: "min(90vw, 960px)" }}>
       {words}
     </h1>
   );
@@ -1165,20 +1172,41 @@ function Ending(props: Props) {
       {!phone && <LastRuns />}
     </div>
   );
+  const ended = (words: string) =>
+    low ? (
+      <div className="row" style={{ gap: 16, alignItems: "baseline", justifyContent: "center", flexWrap: "nowrap" }}>
+        {heading(words)}
+        {streak}
+      </div>
+    ) : (
+      <>
+        {heading(words)}
+        {streak}
+      </>
+    );
   const slab: CSSProperties = { ...ON_SLAB, padding: "24px 32px", display: "flex", flexDirection: "column", alignItems: "center", gap: 24, maxWidth: "min(92%, 1040px)", boxSizing: "border-box", position: "relative", ...(offer && phone ? { padding: 10, gap: 8, maxWidth: "100%" } : {}) };
   if (!won) {
     const took = tookWren(o);
     return (
       <Page {...props} region="ending" body={{ gap: 28 }}>
         <Backdrop artKey={look.backdrop(placeOfAct(o.inner.run.act))} box={props.box} />
-        <div data-ending="lost" style={slab}>
-          {heading(ENDING.lost)}
-          {streak}
-          <div className="row" style={{ gap: 32, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
-            {took !== null && <Took took={took} />}
-            <Depth o={o} />
+        <div data-ending="lost" style={fresh === null ? slab : { ...slab, flexDirection: "row", alignItems: "stretch", ...(phone ? { padding: 10, gap: 12, maxWidth: "100%" } : { maxWidth: "min(94%, 1240px)" }) }}>
+          <div style={fresh === null ? { display: "contents" } : { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 10 : 24 }}>
+            {ended(ENDING.lost)}
+            <div className="row" style={{ gap: 32, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
+              {took !== null && <Took took={took} />}
+              <Depth o={o} />
+            </div>
+            {ways()}
           </div>
-          {ways()}
+          {/* The wager a run lost in Act 3 laid out (the coordinator, 2026-12-23): beside the way to the next run with
+              none, which stays first and waits for nothing. It is set down there once, a moment after the page. */}
+          {fresh !== null && (
+            <>
+              <style>{SET_DOWN}</style>
+              <OneDeal deal={fresh} send={props.send} style={{ flex: "none", width: phone ? 208 : 290, animation: "delve-set-down 300ms steps(6) 450ms backwards" }} />
+            </>
+          )}
         </div>
       </Page>
     );
@@ -1202,17 +1230,7 @@ function Ending(props: Props) {
     <Page {...props} region="ending" body={{ gap: 28 }}>
       <Backdrop artKey={HOUSE_ART} box={props.box} />
       <div data-ending="won" data-low={low ? "" : undefined} style={slab}>
-        {low ? (
-          <div className="row" style={{ gap: 16, alignItems: "baseline", justifyContent: "center", flexWrap: "nowrap" }}>
-            {heading(ENDING.won)}
-            {streak}
-          </div>
-        ) : (
-          <>
-            {heading(ENDING.won)}
-            {streak}
-          </>
-        )}
+        {ended(ENDING.won)}
         {/* The King's next wagers, after a win on Hard; a phone has no room for the run's counts beside them. */}
         {!(offer && phone) && (
           <div className="row" style={{ gap: 28, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
