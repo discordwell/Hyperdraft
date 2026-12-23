@@ -37,5 +37,5 @@ export function useNeeds(newest: Observation | null): void {
   const at = newest === null ? '' : 'at' in newest.page ? newest.page.at : newest.page.ask;
   useEffect(() => { if (newest !== null) opening = opens(newest); }, [at]);
   // While the chart is read, and once: what the card needs long for as a fight opens.
-  useEffect(() => { if (at !== 'chart' || opened) return; const soon = setTimeout(() => idle(() => { opened = true; void drawingsOpen(); }), 900); return () => clearTimeout(soon); }, [at]);
+  useEffect(() => { if (at !== 'chart' || opened) return; const soon = setTimeout(() => idle(() => { opened = true; void drawingsOpen(pageStands); }), 900); return () => clearTimeout(soon); }, [at]);
 }
