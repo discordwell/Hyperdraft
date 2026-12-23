@@ -128,7 +128,8 @@ const brother = (way: 1 | -1, dress: Dress, crest: (part: Part, metal: Finish) =
   const lay = (part: Part) => { along.subVectors(to, from); const long = along.length(); part.position.copy(from); part.quaternion.setFromUnitVectors(X, along.divideScalar(long || 1)); part.scale.set(long, 1, 1); };
   kit.moves((now) => {
     const { time, wind, strike, hit, move, blow, tell } = now, gone = tell("fallen");
-    const open = tell("calls"), shut = tell("hushed"), rage = clamp(1 - open - shut) * (1 - gone), acts = max(wind, strike), breath = move === 2 ? wind : 0;
+    // A fight taken up again after the other fell says nothing of the rule he has lost.
+    const open = tell("calls") * clamp(tell("company")), shut = tell("hushed"), rage = clamp(1 - open - shut) * (1 - gone), acts = max(wind, strike), breath = move === 2 ? wind : 0;
     // The one goes down for his low note and the other up for his high one; a run is sung from foot to foot.
     const deep = move === 1 && way === 1 ? acts : 0, high = move === 1 && way === -1 ? acts : 0, sway = move === 0 && way === -1 ? strike * cos(blow * PI) : 0, puff = move === 2 ? strike : 0;
     // In the round he sings a phrase and leaves the next to the other; alone he does not stop.

@@ -151,7 +151,7 @@ export const abbot: Build = (kit) => {
     const crozier = move === 0, rosary = move === 1, kneel = move === 2, penance = move === 3;
     // In: the head under the shell's edge, the shell down on the water, every candle out.
     const inside = clamp(tell("drawn") * (1 - acts) + 0.85 * gone), sigh = sin(time * 0.62), low = clamp(inside * 0.8 + (kneel ? 0.9 * acts : 0));
-    const heave = 1.4 * sigh * (1 - inside) - 9.4 * low, lean = crozier ? 0.1 * wind - 0.13 * strike : penance ? 0.09 * wind : 0;
+    const heave = 1.4 * sigh * (1 - inside) - 9.4 * low - 9 * inside, lean = crozier ? 0.1 * wind - 0.13 * strike : penance ? 0.09 * wind : 0;
     shell.position.set(8 - 4 * strike + 3 * hit, -22 + heave, 0);
     shell.rotation.z = lean + 0.012 * sin(time * 0.62 + 1) + 0.05 * hit;
     shell.scale.setScalar(1 + 0.008 * sigh);

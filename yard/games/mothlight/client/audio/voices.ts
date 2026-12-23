@@ -458,6 +458,31 @@ export const VOICES = {
       s.chain(o, s.filter("bandpass", 1100, 1.5), s.swell(0.05 + i * 0.1, 0.012, 0.05, 0.028, 0.4));
     }
   }),
+  // A brother of the Two Choirs: a penguin clears his throat, and out of it comes a note as clean as any. The other's is a
+  // fifth over it.
+  "voice.brother": fx("effects", 1150, -9, 2, (s) =>
+    room(s, 1, 1900, -8, (d) => {
+      [0, 0.09, 0.18].forEach((at, i) => throat(d, at, 0.1, 205 + 14 * i, 168, 980, 0.42 + 0.1 * i, 0.16));
+      sung(d, 0.29, hz("D4"), 0.72, 700, 1);
+      sung(d, 0.29, hz("D3"), 0.72, 420, 0.35);
+    }),
+  ),
+  // A run of them, up to the octave and over.
+  "sung.run": fx("effects", 760, -11, 2, (s) =>
+    room(s, 1, 2400, -9, (d) => ["D4", "G4", "A4", "D5"].forEach((n, i) => sung(d, i * 0.1, hz(n), 0.2, 900, 0.7 + 0.1 * i))),
+  ),
+  // The Abbot: a breath that has been a long time coming, a word too low to be one, and the foot of his crook let down.
+  "voice.abbot": fx("effects", 1700, -5, 1, (s) =>
+    room(s, 1, 900, -7, (d) => {
+      d.burst({ at: 0, dur: 0.6, type: "lowpass", freq: 300, to: 900, q: 0.8, attack: 0.45, peak: 0.5 });
+      throat(d, 0.42, 1.0, hz("D2"), hz("A1"), 330, 1, 0.035);
+      throat(d, 0.46, 0.95, hz("A2"), hz("D2") * 1.12, 520, 0.5, 0.03);
+      rap(d, 1.3, 170, 0.8);
+      bell(d, 1.31, hz("D4"), 0.4, 0.12, 3);
+    }),
+  ),
+  // His beads, let run.
+  beads: fx("effects", 420, -9, 2, (s) => { for (let i = 0; i < 9; i++) s.modal(i * s.vary(0.034, 0.3), [{ f: s.vary(1500, 0.09), decay: 0.024, amp: 0.4 }, { f: s.vary(3300, 0.06), decay: 0.012, amp: 0.2 }]); }),
   // The Last Eclipse: no voice, the sound going out of the air and coming back lower.
   "voice.eclipse": fx("effects", 1600, -4, 1, (s) =>
     room(s, 0.9, 800, -6, (d) => {
@@ -573,6 +598,9 @@ const VOICE_OF: Readonly<Record<string, Call>> = {
   moth_2_organ: as("voice.organ"),
   moth_2_pipe: as("voice.pipe", 2),
   moth_2_organist: as("voice.keys"),
+  moth_2_ebb: as("voice.brother"),
+  moth_2_flow: as("voice.brother", FIFTH),
+  moth_2_abbot: as("voice.abbot"),
 
   moth_3_drop: as("voice.jelly", 1.7),
   moth_3_crab: as("voice.shell", 0.75),
@@ -597,7 +625,7 @@ const VOICE_OF: Readonly<Record<string, Call>> = {
 };
 
 /** The few moves that have a sound of their own, laid under the voice. */
-export const MOVES: Readonly<Record<string, keyof typeof VOICES>> = { moth_1_wright_2: "slip", moth_1_wright_3: "tacks" };
+export const MOVES: Readonly<Record<string, keyof typeof VOICES>> = { moth_1_wright_2: "slip", moth_1_wright_3: "tacks", moth_2_flow_0: "sung.run", moth_2_abbot_1: "beads" };
 /** Whose Block is planks: heard going on, and coming off. */
 export const PLANKED = "moth_1_wright";
 

@@ -113,9 +113,11 @@ export function blowOfDef(def: CardDef | undefined): Blow {
 /**
  * A foe's move. claw, dive and slam are its body's; lash a stinger; ring a sound; wave the water's; stars and burn come
  * down from the sky; shadow is thrown; wreck is a ship's timbers; brace, swell and call are done where it stands; maw
- * drinks the light, and dark puts it out. keys, doors, bolts and snuff are the Verger's, who never leaves his door.
+ * drinks the light, and dark puts it out. keys, doors, bolts and snuff are the Verger's, who never leaves his door. hold,
+ * low, notes, high and breath are sung by the Two Choirs; crook, beads, kneel and penance are the Abbot's.
  */
-export type Move = "claw" | "dive" | "slam" | "lash" | "ring" | "wave" | "stars" | "burn" | "shadow" | "wreck" | "brace" | "swell" | "call" | "maw" | "dark" | "launch" | "tacks" | "jet" | "arms" | "beak" | "keys" | "doors" | "bolts" | "snuff";
+export type Move = "claw" | "dive" | "slam" | "lash" | "ring" | "wave" | "stars" | "burn" | "shadow" | "wreck" | "brace" | "swell" | "call" | "maw" | "dark" | "launch" | "tacks" | "jet" | "arms" | "beak" | "keys" | "doors" | "bolts" | "snuff"
+  | "hold" | "low" | "notes" | "high" | "breath" | "crook" | "beads" | "kneel" | "penance";
 export type FoeBlow = { readonly move: Move; readonly act: number; readonly power: number; readonly lead: number; readonly swing: Swing };
 
 /** Moves told by their name rather than by what they do. */
@@ -126,10 +128,12 @@ const NAMED: Readonly<Record<string, Move>> = {
   Dive: "dive", Bank: "dive", Breach: "dive", "Down the slip": "launch", Tacks: "tacks",
   Jet: "jet", "Ninety arms": "arms", Beak: "beak",
   Rattle: "keys", "Slam the door": "doors", "Shoot the bolts": "bolts", "Put out the candles": "snuff",
+  "Long note": "hold", Undertone: "low", "Run of notes": "notes", "High note": "high", "Breathe out": "breath", "Breathe in": "breath",
+  Crozier: "crook", Rosary: "beads", Kneel: "kneel", Penance: "penance",
 };
 /** The heaviest blow each act deals, in damage. */
 const HEAVIEST = [16, 21, 32] as const;
-const LEADS: Readonly<Partial<Record<Move, number>>> = { ring: 240, wave: 280, stars: 240, burn: 260, shadow: 220, wreck: 240, maw: 280, dark: 520, lash: 200, tacks: 190, jet: 260, arms: 180, keys: 200, doors: 360, bolts: 220, snuff: 300 };
+const LEADS: Readonly<Partial<Record<Move, number>>> = { ring: 240, wave: 280, stars: 240, burn: 260, shadow: 220, wreck: 240, maw: 280, dark: 520, lash: 200, tacks: 190, jet: 260, arms: 180, keys: 200, doors: 360, bolts: 220, snuff: 300, hold: 340, low: 300, notes: 200, high: 340, breath: 300, crook: 420, beads: 210, kneel: 380, penance: 460 };
 
 export function foeBlowOf(action: Pick<ActionDef, "name" | "effect">, act: number, body = ""): FoeBlow {
   const ops = action.effect, hit = ops.find((o) => o.op === "attack");

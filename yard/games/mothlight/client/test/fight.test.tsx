@@ -9,6 +9,7 @@ import { lanternOf, wickOf } from "../../mechanics/wick.ts";
 import client from "../index.tsx";
 import { stakeOf } from "../lantern.tsx";
 import { outcomeOf, wonBy } from "../outcome.tsx";
+import { marksOf } from "../table.tsx";
 import { KINDS, cardFace } from "../wiki.tsx";
 
 const frames = client.frames.scripted();
@@ -195,6 +196,33 @@ it("tells of a card held over the Nautilus what it then does: half of one it has
     });
     expect(told).toHaveLength(4);
   }
+});
+
+it("tells of a card held over each of the Two Choirs, and over the Abbot, what it then does: one hit, several, one that takes both, and one that happens twice", () => {
+  const halves = new Set<string>();
+  for (const first of ["e1", "e2"]) for (const foes of [[2000, 2000], [2000, 1], [1, 1]]) {
+    let state = withEnergy(room(["wake", "stream", "breakers", "twins", "spark", "wake", "fold", "beam", "breakers", ...Array.from({ length: 8 }, () => "fold")], { room: "2_choirs", foes, lit: 1 }), 30);
+    if (foes[1] === 1) { state = play(state, "play:1:e2"); if (foes[0] === 1) state = play(state, "play:2:e1"); state = play(state, "endTurn:"); }
+    for (let n = 0; n < 8; n++) {
+      const obs = client.engine.observe(state);
+      if (obs.screen.view !== "encounter") throw new Error("over");
+      const cards = obs.legal.map((l) => l.key).filter((k) => k.startsWith("play:"));
+      for (const key of cards) {
+        const said = outcomeOf(obs, key), now = client.engine.observe(play(state, key));
+        if (now.screen.view !== "encounter") throw new Error("over");
+        for (const e of obs.screen.enemies) {
+          const left = now.screen.enemies.find((x) => x.uid === e.uid);
+          expect(said?.foes[e.uid]?.lost ?? 0, `${key} ${e.name}`).toBe(e.hp - (left?.hp ?? 0));
+          const held = marksOf(obs, e.uid).find((m) => m.id === "hushed" || m.id === "drawn");
+          if (held !== undefined && (said?.foes[e.uid]?.lost ?? 0) > 0) halves.add(`${e.name} ${held.id}`);
+        }
+      }
+      const next = cards.find((k) => !k.includes(":e") || k.endsWith(n % 3 === 0 ? first : first === "e1" ? "e2" : "e1")) ?? cards[0];
+      if (next === undefined) break;
+      state = play(state, next);
+    }
+  }
+  expect([...halves].sort()).toEqual(["Brother Ebb hushed", "Brother Flow hushed", "The Abbot drawn"]);
 });
 
 // Regression (a test player, 2026-12-22): Kingfisher gives its energy back for the last foe too, and the page says before the
