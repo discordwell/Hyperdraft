@@ -32,6 +32,9 @@ export function picture(slot: string): HTMLImageElement | null {
   return im.complete && im.naturalWidth > 0 ? im : null;
 }
 
+/** Settles when it is here and unpacked, or will not come. */
+export async function comes(slot: string): Promise<void> { picture(slot); await images.get(slot)?.decode().catch(() => undefined); }
+
 const trace = (g: CanvasRenderingContext2D, p: P, r: number): void => { g.beginPath(); p.forEach(([x, y], i) => (i === 0 ? g.moveTo(x * r, y * r) : g.lineTo(x * r, y * r))); g.closePath(); };
 
 /** A ship, its middle at 0,0. `lit`: 0 to 1, its edges catch the light. */
@@ -93,6 +96,8 @@ function atSize(im: HTMLImageElement, dots: number): HTMLImageElement | HTMLCanv
   }
   return all[n] as HTMLImageElement;
 }
+/** Whether the picture of a container painted so is there. */
+export const boxSeen = (paint: string | null): boolean => picture(`box/${paintNumber(paint ?? PAINT)}`) !== null;
 /** How high a container is for its width, as she has them on her. */
 export const BOX = 0.75;
 /** A shipping container from its side: one of hers, as she has them on her (`node ship/bake.mjs box`); until its picture is here, a plain one. */
