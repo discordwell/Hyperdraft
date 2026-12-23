@@ -60,26 +60,24 @@ export function page(o: PageOf): string {
 
   const did = (f: Found): string => {
     const { numbers: m, without: w } = f;
-    const held = all(f.start, f.usual);
-    const other = all(f.alone.start, f.alone.usual);
-    const alone = f.pair.length === 1 ? "" : `; the better of the two alone in ${other.did}`;
-    const decks = `${shareText(f.start)} in the starting deck, ${shareText(f.usual)} in usual ones`;
-    if (f.kind === "once") return `Won by turn ${AT_ONCE} in ${within(held)} fights with ${f.pair.length === 1 ? "it" : "both"} in the first hand (${decks})${alone}. As the shuffle falls: ${shareText(f.decides!.drawn.thinking)}.`;
-    const against = f.pair.length === 1 ? (): string => "" : (x: number, show = n1): string => ` (${show(x)} without)`;
+    const one = f.pair.length === 1;
+    const alone = (n: number, first = false): string => (one ? "" : first ? ` (${n} with the better one alone)` : ` (${n})`);
+    const decks = `${within(f.start)} fights with the starting deck${alone(f.alone.start.did, true)} and ${within(f.usual)} with usual decks${alone(f.alone.usual.did)}`;
+    if (f.kind === "once") return `Won by turn ${AT_ONCE} in ${decks}, ${one ? "it" : "both"} in the first hand. With the shuffle as it falls: ${shareText(f.decides!.drawn.thinking)}.`;
+    const against = one ? (): string => "" : (x: number, show = n1): string => ` (${show(x)} without)`;
     const what =
       f.kind === "lock" ? `The foe does something in ${percent(m.acted)} of its turns${against(w.acted, percent)}, and ${n1(m.lost)} health is lost a turn${against(w.lost)}.`
       : m.plays >= 25 ? `Up to ${Math.round(m.plays)} cards are played in one turn${against(w.plays)}.`
       : m.healed * 2 >= m.late - m.early && m.healed >= 0.5 ? `${n1(m.healed)} health comes back a turn${against(w.healed)}, and ${n1(m.lost)} is lost${against(w.lost)}.`
-      : `Damage grows from ${n1(m.early)} a turn to ${n1(m.late)}${f.pair.length === 1 ? "" : ` (${n1(w.early)} to ${n1(w.late)} without)`}, and ${n1(m.lost)} health is lost a turn${against(w.lost)}.`;
-    return `${what} It held in ${within(held)} fights against foes with four times their health or more (${decks})${alone}.`;
+      : `Damage grows from ${n1(m.early)} a turn to ${n1(m.late)}${one ? "" : ` (${n1(w.early)} to ${n1(w.late)} without)`}, and ${n1(m.lost)} health is lost a turn${against(w.lost)}.`;
+    return `${what} It holds against four times the health in ${decks}.`;
   };
   const decides = (f: Found): string => {
     const d = f.decides!;
-    const s = (a: Share, b: Share): string => shareText(all(a, b));
-    return `Thinking does it in ${s(d.thinking, d.drawn.thinking)} fights, the same order every turn in ${s(d.rote, d.drawn.rote)}, any act at all in ${s(d.careless, d.drawn.careless)}.${f.kind === "once" ? "" : ` ${percent(d.same)} of the thinking player's turns did what the turn before did (${percent(d.plainSame)} with nothing added).`}`;
+    return `Thinking does it in ${shareText(all(d.thinking, d.drawn.thinking))} fights, the same order every turn in ${all(d.rote, d.drawn.rote).did}, any act at all in ${all(d.careless, d.drawn.careless).did}.${f.kind === "once" ? "" : ` ${percent(d.same)} of its turns do what the turn before did (${percent(d.plainSame)} with nothing added).`}`;
   };
   const where = (f: Found): string =>
-    f.foes.length === f.tried.length ? `In every one of the ${f.tried.length} fights tried.` : f.foes.length === 0 ? "In no one fight half the time." : `In ${f.foes.length} of the ${f.tried.length} fights tried, half the time or more: ${f.foes.map((c) => place.get(c)).join(", ")}.`;
+    f.foes.length === f.tried.length ? `Half the time or more at all ${f.tried.length} foes tried.` : f.foes.length === 0 ? "At no one foe half the time." : `Half the time or more at ${f.foes.length} of ${f.tried.length} foes: ${f.foes.map((c) => place.get(c)).join(", ")}.`;
   const again = (f: Found): string => {
     if (o.beside === undefined || o.beside.length === 0) return "";
     const key = (p: readonly string[]): string => [...p].sort().join("+");

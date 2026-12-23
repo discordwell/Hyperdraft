@@ -398,10 +398,10 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
     const { boards, by, others } = x;
     const { whos, did } = x.way;
     const { start, usual, alone: { start: start1, usual: usual1 } } = sharesOf(x);
-    // The surer of the two decks: how far the low end of its share stands over the better thing's alone.
-    const over = (a: Share, b: Share): number => (a.of === 0 ? -1 : low(a) - part(b));
+    // In one deck or the other: a quarter of all fights more than with the better thing alone, and surely more.
+    const over = (a: Share, b: Share): boolean => part(a) - part(b) >= 0.25 && low(a) - part(b) >= 0.1;
     // A thing is alone in the starting deck only: a usual deck may hold what it goes with.
-    if (others.length === 0 ? low(start) < 0.5 : Math.max(over(start, start1), over(usual, usual1)) < 0.2) return null;
+    if (others.length === 0 ? low(start) < 0.5 : !over(start, start1) && !over(usual, usual1)) return null;
     const hits = boards.flatMap((b, n) => (met(x.pair, b) && by[n]!.some(did) ? [n] : []));
     const good = hits.map((n) => bestOf(by[n]!, did));
     const cases = [...new Set(boards.filter((b) => met(x.pair, b)).map((b) => b.case))];
