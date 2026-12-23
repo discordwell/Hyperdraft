@@ -27,6 +27,7 @@ import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
 import { THIRD } from "../mechanics/line/cardop.ts";
 import { cardFxOf, cardLineOf, costShown, kindOf } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
+import type { Take } from "../mechanics/line/glance.ts";
 import { glanceOf, pointsSaid } from "../mechanics/line/glance.ts";
 import { signsPinned } from "./signs.tsx";
 import { lineHitWords } from "../mechanics/line/foes.ts";
@@ -695,8 +696,8 @@ export function cardGlyph(c: Pick<CardFaceView, "type" | "card">): GlyphName {
 /**
  * What a card gives as icons, for a face too small for its words (the shell's `CardFace.marks`; mechanics/line/glance.ts):
  * on the first row what it puts on the line, as the line's own sticker of it reads, a plain card's number alone; under it its Block, its
- * cards and its energy. What more there is to it is read on the card looked at: no dots stand for it (2026-12-23, the owner's
- * hand of cards). Its points are the ones its words say.
+ * cards and its energy. What it takes stands beside its cost (signs.tsx `TakeMarks`), and what more there is to it is read on
+ * the card looked at: no dots stand for it (2026-12-23, the owner's hand of cards). Its points are the ones its words say.
  */
 export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier"> & { readonly text?: string }, her?: Her, uid?: number): readonly (readonly CardMark[])[] {
   const def = game.content.cards[c.card as keyof typeof game.content.cards];
@@ -720,10 +721,12 @@ export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier"> & { re
   return rows;
 }
 
-/** The kinds of trick a card lays on the line as it is played, one for each ("Two grinds and a spin"). */
-function symbolsOf(c: Pick<CardFaceView, "card" | "tier">, her?: Her, uid?: number): readonly Kind[] {
+/** The kinds of trick a card lays on the line as it is played, one for each ("Two grinds and a spin"), and what it takes from her besides its cost. */
+function signsOf(c: Pick<CardFaceView, "card" | "tier">, her?: Her, uid?: number): { readonly symbols: readonly Kind[]; readonly takes: readonly Take[] } {
   const def = game.content.cards[c.card as keyof typeof game.content.cards];
-  return def === undefined ? [] : (glanceOf(game, def, c.tier, her, uid).line?.symbols ?? []);
+  if (def === undefined) return { symbols: [], takes: [] };
+  const g = glanceOf(game, def, c.tier, her, uid);
+  return { symbols: g.line?.symbols ?? [], takes: g.takes };
 }
 
 /** A card's kind tag on its face: `style` for one that stays in play, `trick` for a card that prints a symbol, `plain` for one of the line's that prints none, else its type. */
@@ -743,7 +746,8 @@ export function faceKind(c: Pick<CardFaceView, "type" | "card">): string {
 export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?: Her): ReturnType<FaceOf> => {
   const { word, plus } = c.tierMark;
   const own = pointsSaid(c.text);
-  const signs = signsPinned(symbolsOf(c, her, uid), c.text, own);
+  const { symbols, takes } = signsOf(c, her, uid);
+  const signs = signsPinned(symbols, c.text, own, takes);
   const face = {
     uid,
     id: c.card as string,
