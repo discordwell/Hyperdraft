@@ -16,11 +16,11 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   // Runs three steps, lifts off badly and arrives with its whole weight. Hit, the dome rocks and the feet scrabble.
   watchman: {
     ...PLAIN, breath: [3600, 0.014], heavy: 0.8, hurt: { x: -0.07, rot: -0.17, shake: 0.02 }, falls: { ...over, pose: "back" },
-    holds: { charge: "open", back: "back" },
+    holds: { charge: "charge", back: "back" },
     moves: {
       shove: rush({ draw: { x: -0.1, sy: 0.93, lean: -0.05 }, hit: { lean: 0.12, sy: 0.97, rear: -0.05 }, poses: ["rest", "rest"], force: 0.5 }),
-      wings: quiet({ wind: 420, poses: ["rest", "open"], draw: { sy: 0.9, rear: 0.05 }, hit: { sy: 1.03, rear: 0.03 } }),
-      charge: rush({ wind: 430, wait: 60, go: 300, stop: 170, stay: 60, back: 420, step: 1.15, leap: 0.3, draw: { x: -0.2, sy: 0.88, rear: -0.06, shake: 0.012 }, hit: { rot: 0.16, lean: 0.06, rear: -0.08 }, poses: ["open", "charge"], at: 0.55, force: 1 }),
+      wings: quiet({ wind: 420, poses: ["rest", "charge"], draw: { sy: 0.9, rear: 0.05 }, hit: { sy: 1.03, rear: 0.03 } }),
+      charge: rush({ wind: 430, wait: 60, go: 300, stop: 170, stay: 60, back: 420, step: 1.15, leap: 0.3, draw: { x: -0.2, sy: 0.88, rear: -0.06, shake: 0.012 }, hit: { rot: 0.16, lean: 0.06, rear: -0.08 }, poses: ["charge", "charge"], at: 0.55, force: 1 }),
       back: quiet({ wind: 300, poses: ["back", "back"], draw: { shake: 0.014 }, hit: { shake: 0.01 } }),
       lunge: rush({ wind: 90, wait: 0, go: 150, step: 1.1, hit: { rot: 0.08, lean: 0.1 }, poses: ["rest", "rest"], force: 0.55 }),
     },

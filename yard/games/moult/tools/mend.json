@@ -30,5 +30,12 @@
  "foe/doorhead-open": {"as": "foe/doorhead/open"},
  "foe/doorhead-open/rest": {"as": "foe/doorhead/open"},
  "foe/blackbeetle/headless": {"by": 0.83},
- "foe/number-nine/shut": {"by": 0.86, "foot": [0.29, 0.999]}
+ "foe/number-nine/shut": {"by": 0.86, "foot": [0.29, 0.999]},
+ "foe/watchman/charge": {"by": 1.16, "foot": [0.31, 0.999]},
+ "foe/watchman/back": {"by": 1.05},
+ "foe/corpse-carrier/half": {"by": 0.8},
+ "foe/corpse-carrier/bare": {"by": 0.66},
+ "foe/sexton/lift": {"by": 0.93},
+ "foe/squire/down": {"by": 0.9, "foot": [0.42, 0.97]},
+ "foe/squire/dressed": {"by": 1.06}
 }
