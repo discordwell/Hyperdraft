@@ -865,6 +865,8 @@ export const GLYPHS = [
   "kept", "fires",
   // A stall (2026-12-22): one card for another, where a ware for gold has its price
   "trade",
+  // This browser keeps nothing of the run (2026-12-23)
+  "unkept",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 

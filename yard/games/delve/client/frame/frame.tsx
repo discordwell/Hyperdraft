@@ -15,7 +15,7 @@ import { CLOSE_TIP } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { RulesButton, SettingsButton } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { type TipWords, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { GOLD_LINE, kitDoes, metalHex, oreInks, oreItems, oreWords } from "../bar.tsx";
+import { GOLD_LINE, UNKEPT, kitDoes, metalHex, oreInks, oreItems, oreWords } from "../bar.tsx";
 import { STILL_CSS, usePixels } from "../card.tsx";
 import { FoundSign, dealsInCards } from "../found.tsx";
 import { Flights } from "../gave.tsx";
@@ -132,21 +132,20 @@ const Tin = (props: { readonly all: readonly OreHeld[]; readonly h: number; read
     <Cells of={tin(props.all.filter((x) => x.n > 0).map((x) => metalHex(x.metal)).join(","))} cell={props.h / 25} />
   </span>
 );
-/** Her tin of ore: each metal beside it by its nugget, on a phone all of it one press that lists them. */
-function Ores(props: { readonly all: readonly OreHeld[]; readonly phone: boolean; readonly h: number; readonly back: boolean }) {
-  const { all, phone, h, back } = props;
-  return phone ? <OresPressed {...props} /> : (
-    <span className="display" style={{ ...ON_BELT, gap: 12 }}>
-      <Tin all={all} h={h} back={back} />
-      {all.map((x) => <MetalTold key={x.metal} x={x} phone={phone} back={back} />)}
-    </span>
-  );
-}
-function OresPressed({ all, phone, h, back }: Parameters<typeof Ores>[0]) {
+/** Her tin of ore: it lists all of it, and each metal beside it by its nugget says its own; on a phone all of it is one press. */
+function Ores({ all, phone, h, back }: { readonly all: readonly OreHeld[]; readonly phone: boolean; readonly h: number; readonly back: boolean }) {
   const rows: Listed[] = all.map((x) => ({ glyph: "ore", ...oreWords(x.metal, x.n, x.dug) })), one = all.length === 1 ? rows[0]! : null;
   const tip = useTip(one ?? { title: "Your ore", line: "", extra: { key: listedKey(rows), node: <ListedRows rows={rows} /> } }, { acts: false, page: "t:ore" });
+  const told = { ...tip, role: "img", "aria-label": all.map(oreSays).join(", "), "data-ores": all.length };
+  if (!phone)
+    return (
+      <span className="display" style={{ ...ON_BELT, gap: 12 }}>
+        <span {...told} style={ON_BELT}><Tin all={all} h={h} back={back} /></span>
+        {all.map((x) => <MetalTold key={x.metal} x={x} phone={phone} back={back} />)}
+      </span>
+    );
   return (
-    <span {...tip} role="img" aria-label={`${all.map(oreSays).join(", ")}`} data-ores={all.length} className="display" style={{ ...ON_BELT, gap: 5, minWidth: 44 }}>
+    <span {...told} className="display" style={{ ...ON_BELT, gap: 5, minWidth: 44 }}>
       <Tin all={all} h={h} back={back} />
       {all.map((x) => <Metal key={x.metal} x={x} phone={phone} back={back} />)}
     </span>
@@ -182,10 +181,20 @@ function Hanging(props: { readonly all: readonly Hangs[]; readonly phone: boolea
   );
 }
 
+/** This browser keeps nothing of the run: a sign, and what it means under it (2026-12-23, as asked: on a page an icon and its number, no sentence beside it). */
+function Unkept(props: { readonly phone: boolean }) {
+  const tip = useTip(UNKEPT);
+  return (
+    <span {...tip} role="img" aria-label={`${UNKEPT.title}. ${UNKEPT.line}`} data-unkept="" style={{ ...inBelt(props.phone), flex: "none", justifyContent: "center", ...(props.phone ? { minWidth: 44 } : {}) }}>
+      <Glyph name="unkept" size={props.phone ? 22 : 26} />
+    </span>
+  );
+}
+
 /** The wager this run is played under, or what else is odd about it. */
 function DealHere(props: { readonly phone: boolean }) {
   const deal = useStore().deal();
-  return deal === null ? null : <span style={{ ...inBelt(props.phone), flex: "none" }}><DealInBar deal={deal} named={!props.phone} /></span>;
+  return deal === null ? null : <span style={{ ...inBelt(props.phone), flex: "none" }}><DealInBar deal={deal} named={false} /></span>;
 }
 
 /** The rock the hand stands before, in the band's place (fight.tsx `HandBand`). */
@@ -292,7 +301,7 @@ export function Frame({ model, send, size, depthTo = size.h }: FrameProps): Reac
           <Hanging all={hangs} phone={phone} h={stands} />
           <DealHere phone={phone} />
           <span style={{ flex: 1 }} />
-          {unsaved && <span className="small" style={{ ...inBelt(phone), flex: "0 1 auto", minWidth: 110, fontSize: phone ? 12 : 15, lineHeight: 1.1, color: "var(--paper)" }}>Not saving: this browser blocked storage.</span>}
+          {unsaved && <Unkept phone={phone} />}
           {dealsInCards(o) && <span style={{ ...inBelt(phone), flex: "none" }}><FoundSign o={o} phone={phone} /></span>}
         </div>
         <Pack n={n} w={packW} h={fight ? tall + LIP[form] : stands + (phone ? 6 : 10)} phone={phone} cell={cell} open={() => send({ kind: "drawer", open: DRAWER.deck })} />

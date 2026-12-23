@@ -257,6 +257,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // The house (packet section 4, `bg.home.day`): a front of cut blue-grey stone under its flat roof, the green hill
   // behind it, its door shut and its two windows lit.
   house: { svg: block(6, 1.2, 12, 5.4, INK.turf) + block(3.6, 9.6, 16.8, 12.6, INK.stone) + block(1.8, 6.6, 20.4, 3.6, INK.slateDeep) + flat(10.2, 14.4, 3.6, 7.8, INK.dress) + flat(5.4, 12.6, 3, 3, INK.lamp) + flat(15.6, 12.6, 3, 3, INK.lamp), title: "House" },
+  // Nothing of the run is kept: a written leaf struck through in the rose of a loss.
+  unkept: { svg: block(4.2, 1.8, 15.6, 20.4, INK.paper) + flat(7.2, 6, 9.6, 1.8, INK.text) + flat(7.2, 10.2, 9.6, 1.8, INK.text) + flat(7.2, 14.4, 6, 1.8, INK.text) + keyed("M2.4 20.4L21.6 3.6", INK.rose, 3), title: "Not saving" },
   // A keeper's thing the kit holds (content/kit.ts): a pack strapped shut, its buckle gold.
   kit: { svg: line("M7.2 9.6C7.2 2.4 16.8 2.4 16.8 9.6", 2.2, INK.wood) + block(3, 8.4, 18, 13.8, INK.pack) + block(3, 8.4, 18, 5.4, INK.apron) + flat(10.8, 12, 2.4, 3.6, INK.gold), title: "Keeper" },
   // A card's next tier: the card, and behind it the same card raised to bluesilver, its corner turned up.

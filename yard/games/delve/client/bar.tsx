@@ -98,6 +98,9 @@ export const restedWords = (n: number): string => `You rested and got back ${n} 
 // A4 r4 fixer (2026-12-20; L102): a stall sells keepsakes beside its cards, and some events cost gold (content/events.ts).
 export const GOLD_LINE = "Spend it at a stall on cards and keepsakes, or to take a card out of your deck. Some events cost gold too.";
 
+/** The browser refuses to keep the run. */
+export const UNKEPT = { title: "Not saving", line: "This browser blocked storage, so what you do from here on is gone when you close the page." } as const;
+
 /** What a thing of the kit does in the King's fight (content/kit.ts `KIT_DOES`), by its flag. */
 export const kitDoes = (flag: string): string => {
   const piece = pieceOf(flag);

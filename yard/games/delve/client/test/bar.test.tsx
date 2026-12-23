@@ -12,6 +12,7 @@ import type { GameState, RelicId } from "../../../../packages/core/src/index.ts"
 import { observe } from "../../../../packages/core/src/index.ts";
 import type { GameShape, ShellState, View, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -61,15 +62,14 @@ function page(s: GameState, w = 1440, h = 900): string {
 
 /** A page as the shell renders it over delve's client, from a whole state (its row and fixture kept), at a window size. */
 function pageOfState(s: DelveState, w = 1440, h = 900): string {
-  const b = boxFor({ w, h });
+  const b = boxFor({ w, h }, h < 500 ? "phone" : "desk");
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   const store = storeOf(s);
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
 }
 
 /** The frame alone, drawn from a model the test hands it (an observation changed where the pack has no content yet). */
-function barOf(o: DelveObs): string {
-  const store = storeOf({ inner: RUN[0]!, row: [] });
+function barOf(o: DelveObs, store = storeOf({ inner: RUN[0]!, row: [] })): string {
   const model: Model = { obs: o, shown: o, view: null, legal: o.legal, aim: null, raised: null, opening: null, rested: 0, shell: {} as ShellState };
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Frame, { model, send: () => undefined, size: { w: 1440, h: 900 } })));
 }
@@ -281,12 +281,24 @@ describe("the frame", () => {
     }
   });
 
-  it("anchors a tooltip on every control and every mark it draws", () => {
-    for (const s of pages) {
-      const els = barEls(page(s));
+  it("anchors a tooltip on every control, every mark and every thing on the belt, on a desk and on a phone", () => {
+    const laden = withRun(last, (r) => ({ relics: [keepsake(1), keepsake(2)], flags: [...r.flags, KIT.dew] }));
+    for (const m of [...pages.flatMap((s) => [page(s), page(s, 844, 390)]), barOf(laden)]) {
+      const els = barEls(m);
       for (const e of els.filter(isControl)) expect(anchorsTip(e), e.attrs["data-control"] ?? e.attrs["aria-label"]).toBe(true);
-      for (const e of els.filter((x) => "data-value-of" in x.attrs)) expect(anchorsTip(e), e.attrs["data-value-of"]).toBe(true);
+      for (const mark of ["data-value-of", "data-purse", "data-tin-of-ore", "data-relic", "data-kit"]) for (const e of els.filter((x) => mark in x.attrs)) expect(anchorsTip(e), `${mark} ${e.attrs[mark]}`).toBe(true);
     }
+  });
+
+  // The rule for every page (2026-12-23): an icon and its number, no sentence beside it, and what it means under the pointer.
+  it("says by a sign, with its words under it, that the browser keeps nothing of the run", () => {
+    const blocked = { getItem: () => null, setItem: () => { throw new Error("blocked"); }, removeItem: () => undefined };
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: blocked, uncounted: true, replayer: fakeReplayer });
+    store.newRun("regular", { seed: 3 });
+    const els = barEls(barOf(obsOf(last), store)), sign = els.find((e) => "data-unkept" in e.attrs);
+    expect(sign?.attrs["data-tip"]).toBe("Not saving");
+    expect(els.filter((e) => e.tag !== "style").filter((e) => /\p{L}/u.test(e.own))).toEqual([]);
+    expect(barEls(barOf(obsOf(last))).filter((e) => "data-unkept" in e.attrs)).toEqual([]);
   });
 
   it("has the statistics drawer behind the rock's edge, which opens the game's drawer of the run's counts", () => {
