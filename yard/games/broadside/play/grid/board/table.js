@@ -14,7 +14,8 @@ import { pulse } from './pulse.js'
 import { speed } from './speed.js'
 import * as Voyage from './voyage.js'
 import { makeRoad } from './road.js'
-import { brief, cardFace, counted, spread } from './card.js'
+import { brief, cardFace, counted } from './card.js'
+import { listens, LISTS, page } from './list.js'
 import { dealer, lifter } from './hand.js'
 import { deck as strip, FORMS, lift, LIFTS, slot } from './lift.js'
 import { title } from './title.js'
@@ -34,8 +35,8 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const options = { ...given } // dawn(table): what a won voyage ends with, a promise. first(table): what one begins with, over the board that stands already
   let rules = toy // a toy that gives make('square' | 'hex') can be played on both, and the menu says so
   const phone = options.phone ?? Math.min(innerWidth, innerHeight) < 500, kinds = words.kinds ?? {}, cards = words.cards ?? {}, decks = Object.keys(rules.DECKS ?? {})
-  root.className = `tb${phone ? ' phone' : ''}`; root.innerHTML = ''; document.head.append(Object.assign(document.createElement('style'), { textContent: PLATES + LIFTS + FRAME }))
-  const wide = !!(rules.OPEN && rules.deals); root.classList.toggle('open', wide) // the futures of the wheel in rows, on the left
+  root.className = `tb${phone ? ' phone' : ''}`; root.innerHTML = ''; document.head.append(Object.assign(document.createElement('style'), { textContent: PLATES + LIFTS + FRAME + LISTS }))
+  listens(root); const wide = !!(rules.OPEN && rules.deals); root.classList.toggle('open', wide) // the futures of the wheel in rows, on the left
   for (const [k, v] of Object.entries(css)) root.style.setProperty(k, v)
   const canvas = el('canvas', '', '', root), shade = el('div', 'tb-shade', '', root), tags = el('div', 'tb-tags', '', root), top = el('div', 'tb-top', '', root), left = el('div', 'tb-left', '', root), info = el('div', 'tb-info', '', root), right = el('div', 'tb-right', '', root), deckB = el('div', 'tb-deck', '', root), hand = el('div', 'tb-hand', '', root), deckF = el('div', 'tb-lip', '', root), below = el('div', 'tb-below', '', root), ghost = el('div', 'tb-ghost', '', root), say = el('div', 'tb-say', '', root), first = el('p', 'tb-first', '', root), panel = el('div', 'tb-panel', '', root)
   const sc = makeScene(canvas, { kinds, phone }), her = words.hull ?? 'hull', some = (n) => `${n} ${n === 1 ? words.hullOne ?? her.replace(/s$/, '') : her}`
@@ -599,16 +600,16 @@ export function mountTable(root, toy, words = {}, given = {}) {
     open(`<h2>${esc(words.title ?? 'A fight')}</h2>${road?.line() ?? ''}${pages ? pages.line(trip) : ''}${list('Fight', 'lineup', fights.map((l) => [l.id, l.name, (choice.hard === 'hard' && l.hard || l).about]))}${decks.length ? list('Deck', 'deck', decks.map((d) => [d, words.decks?.[d] ?? d, words.about?.[d]])) : ''}${toy.make ? list('Board', 'grid', [['square', 'Squares'], ['hex', 'Hexes']]) : ''}${list('Foes', 'hard', [['regular', 'Regular', words.hard?.regular], ['hard', 'Hard', words.hard?.hard]])}<div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button>${options.refresher ? '<button data-do="refresher">Refresher</button>' : ''}${words.turn ? '<button data-do="how">How a turn goes</button>' : ''}<button data-do="sound">Sound is ${loud ? 'on' : 'off'}</button><button data-do="close">Back</button></div>`, 'menu')
   }
   function how(from = !panel.hidden) { const told = (title, lines, first = '') => `<section><h2>${title}</h2>${first ? `<p class="odd">${esc(first)}</p>` : ''}<ol>${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ol></section>`; open(`<div class="both">${told('How a turn goes', words.turn, words.first)}${V?.him && words.match ? told('Against a captain', words.match) : ''}</div><div class="row last"><button data-do="${from ? 'menu' : 'close'}">Back</button></div>`, 'how') }
-  const lies = (id, n) => ({ html: cardFace(id, cards[id] ?? { name: id, text: '' }), n }), partly = (id) => ({ html: cardFace(id, { tone: 'var(--bay)', name: id, text: '', ...words.parts?.[id] }, { cls: ' part', foot: '' }) })
+  const lies = (id, n = 1) => ({ id, n, w: cards[id] ?? { name: id, text: '' } }), partly = (id) => ({ id, w: { tone: 'var(--bay)', name: id, text: '', ...words.parts?.[id] } })
   /** What is left to draw and what is used, in no order. (A player pressed "11 to draw" and nothing came, 2026-12-22.) */
   function piles() {
-    const { draw, spent } = V.piles.of, named = counted(draw).sort(([a], [b]) => (cards[a]?.name ?? a).localeCompare(cards[b]?.name ?? b)), back = 'data-do="close"'
-    open(`${spread(`${draw.length} to draw`, back, named.map(([id, n]) => lies(id, n)), draw.length ? '<p>By name, not as they lie.</p>' : '')}<h3>${spent.length} used</h3><p>${V.piles.note ? `${esc(V.piles.note)} ` : ''}${spent.length ? 'As they lie, the last one first. ' : ''}They come back when there is nothing left to draw.</p><div class="spread">${spent.toReversed().map((id) => `<div>${lies(id).html}</div>`).join('')}</div>`, 'spreads')
+    const { draw, spent } = V.piles.of, named = (ids) => counted(ids).sort(([a], [b]) => (cards[a]?.name ?? a).localeCompare(cards[b]?.name ?? b)).map(([id, n]) => lies(id, n))
+    open(page(`${draw.length} to draw, ${spent.length} used`, 'data-do="close"', 'piles', [{ title: 'To draw', note: draw.length ? 'By name, not as they lie' : 'None is left', all: named(draw) }, { title: 'Used', note: `${V.piles.note ? `${esc(V.piles.note)} ` : ''}They come back when there is nothing left to draw`, all: named(spent) }]), 'spreads')
   }
   /** The captain against her: what is bolted to his ship and what his deck holds. */
   function captain() {
     const q = V.him, n = q?.cards ?? 0; if (!q) return
-    open(spread(`${esc(q.name ?? '')}: ${q.hull} of ${q.hullMax} ${esc(her)}`, 'data-do="close"', [...(q.parts ?? []).map((p) => partly(p.id ?? p)), ...counted(q.deck ?? []).map(([id, n]) => lies(id, n))], `<p>${n} ${n === 1 ? 'card' : 'cards'} in hand.${lasts() ? ` ${esc(lasts().when)} With ${lasts().half} or less by then he is beaten.` : ''}</p>`), 'spreads')
+    const parts = (q.parts ?? []).map((p) => partly(p.id ?? p)), deck = counted(q.deck ?? []).map(([id, n]) => lies(id, n)); open(page(`${esc(q.name ?? '')}: ${q.hull} of ${q.hullMax} ${esc(her)}`, 'data-do="close"', 'him', [...(parts.length ? [{ title: 'On his hull', all: parts }] : []), { title: 'In his deck', note: `${n} ${n === 1 ? 'card' : 'cards'} in hand`, all: deck }], lasts() ? `<p>${esc(lasts().when)} With ${lasts().half} or less by then he is beaten.</p>` : ''), 'spreads')
   }
   function ask(keys) { open(`<h2>Choose one</h2><div class="row take">${keys.map((k) => `<button data-key="${esc(k.key)}"><b>${esc(cards[k.id]?.name ?? k.text)}</b><span>${esc(cards[k.id]?.text ?? '')}</span></button>`).join('')}</div>`) }
   const why = () => (V.me.hull <= 0 ? worst(losses, kinds, some) : away.length && words.left ? words.left(away.map((q) => ({ ...q, name: kinds[q.kind].name }))) : '')
@@ -847,7 +848,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   if (!options.front) { begin(options.state); if (rules.ROAD && !options.state) { road = makeRoad(api, rules, words); road.open() } if (rules.over(S) && !road?.on && panel.hidden) result() } requestAnimationFrame(tick)
   const pic = ([id, w]) => w.pic ?? id, fine = Math.min(2, Math.max(1.5, devicePixelRatio)); let shown = false, pictured = !options.front // pictured: the shaders of the cards are there
-  api.faces = faces({ draw: (id, later) => sc.cards.draw(id, Math.round(196 * fine), Math.round(172 * fine), later), says: (id, url) => `[data-pic="${id}"]{--pic:${url};--there:1}`, all: [...Object.entries(cards), ...Object.entries(words.parts ?? {})].map(pic), first: () => [...[...root.querySelectorAll('.spread [data-pic]')].map((e) => e.dataset.pic), ...(road?.pics() ?? deals())], may: () => S && shown && pictured && !busy && !plays && sc.still }); 
+  api.faces = faces({ draw: (id, later) => sc.cards.draw(id, Math.round(196 * fine), Math.round(172 * fine), later), says: (id, url) => `[data-pic="${id}"]{--pic:${url};--there:1}`, all: [...Object.entries(cards), ...Object.entries(words.parts ?? {})].map(pic), first: () => [...[...root.querySelectorAll('.cards [data-pic]')].map((e) => e.dataset.pic), ...(road?.pics() ?? deals())], may: () => S && shown && pictured && !busy && !plays && sc.still }); 
   // The things that stand on her lifts, in the same way: a picture of the thing alone. Those of the hand are there before it is dealt
   const forms = new Map(Object.entries(cards).map(([id, w]) => [pic([id, w]), formed(id)]))
   api.things = faces({ draw: (id, later) => { const f = FORMS[forms.get(id)]; return f && sc.cards.stand(id, ...f.size.map((n) => Math.round(n * fine)), f.how, later) }, says: (id, url) => `[data-thing="${id}"]{--thing:${url}}`, all: [...forms.keys()], first: deals, may: () => S && shown && pictured && !busy && !plays && sc.still }); if (S && road?.state?.place !== 'stop') api.things.now(faced())
