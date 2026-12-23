@@ -179,16 +179,17 @@ function turned(cx: number, cy: number, w: number, h: number, deg: number): Quad
 
 /** Every painting with words set on it, by its art key (or its art key and the one place it carries them: `wordsKey`). */
 export const SET_WORDS: Readonly<Record<string, PictureWords>> = {
-  // Panel 2: what she asks him to read, in the carbon's ink, a line to each third of the paper between its folds. They are
-  // the words of panel 4's foot, all but the witness's: "I read her all of it but my name." Measured on the painting: the
-  // paper's top edge runs from (800, 476) to (1065, 463), its folds from (653, 579) to (1072, 558) and from (642, 702) to
-  // (1089, 680), and the handkerchief lies over its left side above the first fold and along its foot.
+  // Panel 2: what she asks him to read, in the carbon's ink, few words and large, for on a phone the painting stands at
+  // less than a third of its size; a line to each third of the paper between its folds. The witness's line is not on it:
+  // "I read her all of it but my name" (panel 4). Measured on the painting: the paper's top edge runs from (800, 476) to
+  // (1065, 463), its folds from (653, 579) to (1072, 558) and from (642, 702) to (1089, 680), and the handkerchief lies
+  // over its left side above the first fold and along its foot.
   "panel/intro/desk": {
     size: PAINTING,
     blocks: [
-      { ...quadBox([[775, 490], [1058, 476], [1064, 552], [762, 567]]), lines: [[{ text: "OCT. 1921", ink: "carbon" }]], hand: 44, print: 44, align: "middle" },
-      { ...quadBox([[660, 588], [1071, 567], [1078, 673], [653, 693]]), lines: [[{ text: "One girl, on account", ink: "carbon" }]], hand: 44, print: 44, align: "middle" },
-      { ...quadBox([[651, 710], [1083, 688], [1061, 771], [651, 775]], 2), lines: [[{ text: "X", ink: "carbon", size: 58 }, { text: "  Ida Pruitt, her mark", ink: "carbon" }]], hand: 38, print: 38, align: "middle" },
+      { ...quadBox([[775, 484], [1060, 470], [1066, 554], [762, 569]]), lines: [[{ text: "One girl,", ink: "carbon" }]], hand: 64, print: 64, align: "middle" },
+      { ...quadBox([[660, 584], [1071, 563], [1078, 677], [653, 697]]), lines: [[{ text: "on account", ink: "carbon" }]], hand: 74, print: 74, align: "middle" },
+      { ...quadBox([[651, 707], [1083, 685], [1061, 773], [651, 777]]), lines: [[{ text: "X", ink: "carbon", size: 70 }, { text: " Ida Pruitt", ink: "carbon" }]], hand: 60, print: 60, align: "middle" },
     ],
   },
 

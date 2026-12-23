@@ -74,11 +74,11 @@ describe("words set on pictures", () => {
   it("writes on Ida's paper what she asks him to read, without the witness, whose name he leaves out", () => {
     expect(noirStory.intro.map((p) => p.panel)).toContain("panel/intro/desk");
     const paper = SET_WORDS["panel/intro/desk"]!;
-    expect(text(paper)).toEqual(["OCT. 1921", "One girl, on account", "X  Ida Pruitt, her mark"]);
+    expect(text(paper)).toEqual(["One girl,", "on account", "X Ida Pruitt"]);
     expect(new Set(runs(paper).map((r) => r.ink))).toEqual(new Set(["carbon"]));
     expect(wordsOf(paper)).not.toMatch(/sloane|witness/i);
-    // Read on a phone held sideways (844 wide), where the painting's 1672 px stand at half their size.
-    for (const b of paper.blocks) expect((b.hand * 844) / paper.size[0]).toBeGreaterThan(18);
+    // Read on a phone held sideways, where the painting stands at about 500 px of its 1672.
+    for (const b of paper.blocks) expect((b.hand * 500) / paper.size[0]).toBeGreaterThan(17);
   });
 
   it("sets the 1921 note's foot on the stove, large: the date, Ida's X in the pen's ink with her mark written for her, and the witness line signed", () => {

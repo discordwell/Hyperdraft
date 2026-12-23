@@ -564,7 +564,7 @@ const pictures: Bible["pictures"] = [
 // ---- 2.5, 7 and 11. Words a player reads outside the scenes' lines: set on a picture, after a run, or off the game ----
 
 const strings: Bible["strings"] = [
-        { path: "panel.intro.desk: Ida's paper", text: "OCT. 1921 · One girl, on account · X · Ida Pruitt, her mark", story: true },
+        { path: "panel.intro.desk: Ida's paper", text: "One girl, on account · X Ida Pruitt", story: true },
         { path: "panel.intro.stove: the note's foot", text: "OCT. 1921 · X · Ida Pruitt, her mark · Witness: A. Sloane, Fourth Pct.", story: true },
   { path: "panel.a1.pages: the witness column, every row", text: "A. Sloane", story: true },
   { path: "panel.ledger: Act 2's closing headline", text: "MAYOR LOST IN MINE FLOOD · GORSKI ELECTED", story: true },
