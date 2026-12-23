@@ -19,9 +19,9 @@ import { Box, Figure, Hand, Hands, Mark } from "./marks.tsx";
 import type { AskOf, PageOf, Props } from "./parts.tsx";
 import { Choice, Exchange, Go, Head, Lines, Page, barOf, bodyOf, daysWill, isPhone, restOf } from "./parts.tsx";
 import { boxPart, racksOf } from "./her.ts";
-import { personSays, seamOf, signalWords } from "./say.ts";
+import { signalWords, wasOf, wayOf } from "./say.ts";
 import type { Will } from "./point.ts";
-import { ABOARD, ARM, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SEAM, SIGNAL, WHY, WRECKS, boxes, days } from "./words.ts";
+import { ABOARD, ARM, CHART, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SEAM, SIGNAL, WHY, WRECKS, boxes, days } from "./words.ts";
 import { Said } from "./steps/said.tsx";
 
 const placeOf = <K extends string>(p: Props, at: K): PageOf<K> | null => { const page = p.model.obs?.page; return page !== undefined && "at" in page && page.at === at ? (page as PageOf<K>) : null; };
@@ -100,13 +100,12 @@ export function WrecksPage(props: Props) {
 
 /** One who asks: whole and large on the page's paper, and of each the same things in the same rows. All of it is the press. */
 function Asker({ id }: { readonly id: string }) {
-  const { gives, asks } = linesOf(id), says = personSays(id);
+  const { gives, asks } = linesOf(id);
   return (
     <Choice k={`yes:${id}`} className="hf-asker" control="yes">
       <span className="hf-whole"><Figure id={id} w="100%" h="100%" /></span>
       <b>{nameOf(id)}</b>
-      <small>{says?.was}</small>
-      <q>{says?.aboard}</q>
+      <small>{wasOf(id)}</small>
       <span className="hf-does"><i>{ABOARD.does}</i><span><Said text={gives} /></span></span>
       <span className="hf-costs"><i>{ABOARD.costs}</i><span><Said text={asks ?? ABOARD.nothing} /></span></span>
     </Choice>
@@ -453,12 +452,10 @@ export function SeamPage(props: Props) {
   const page = placeOf(props, "seam");
   const { obs } = props.model;
   if (page === null || obs === null) return null;
-  const told = seamOf(obs);
   // She is painted there with her racks full.
   return (
-    <StoryPage {...props} at="seam" slot={obs.containers === 0 ? null : told.slot} picture={told.picture} foot={<Go k="on" will={{ blood: obs.blood + page.mends }}>{SEAM.on}</Go>}>
-      <h1>{SEAM.after[obs.act] ?? ""}</h1>
-      {told.says.map((line) => <p key={line}>{line}</p>)}
+    <StoryPage {...props} at="seam" slot={obs.containers === 0 ? null : wayOf(obs)} foot={<Go k="on" will={{ blood: obs.blood + page.mends }}>{SEAM.on}</Go>}>
+      <h1>{CHART.act[obs.act]}</h1>
       {page.mends > 0 && <b className="hf-good hf-mends">{SEAM.mends(page.mends)}</b>}
     </StoryPage>
   );
