@@ -30,7 +30,7 @@ import { habitsAtTurnStart } from "./habits.ts";
 import { LINE_SOURCE } from "./landing.ts";
 import { interestAtTurnStart } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
-import { spotDrags, spotRides, spotTurnStarts, would } from "./spots.ts";
+import { spotDrags, spotFell, spotQuiet, spotRides, spotTurnStarts, would } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** What is said over the stage as they have had enough, a caption at a time. */
@@ -56,7 +56,7 @@ export const hadEnough = (es: EncSim): boolean => es.enc.turn >= lineTuning(es.g
 
 /** The next closing-in hit (promise 7; none while `allJustIn`, nor on a turn she has landed in until they have had enough): first times growth to the count of turns since her last landing, or since they had enough, less a Grip a point at a Hands spot, later under Loophole. */
 export function closingHit(es: EncSim, s: LineState): number {
-  if (ropeUp(es, s)) return 0;
+  if (ropeUp(es, s) || spotQuiet(es, s)) return 0;
   const enough = hadEnough(es);
   // They close in on a turn that ends without a landing: one she landed in, and went on with, is none.
   if (allJustIn(es) || (s.landedOn.length > 0 && !enough)) return 0;
@@ -123,12 +123,13 @@ export function rideOn(es: EncSim, s: LineState): void {
   const did = on === null ? would(es, s, { t: "ride" }) : on.did;
   if (on === null) setOff(es, s, did);
   if (es.enc.outcome !== null) return;
+  const quiet = spotQuiet(es, s);
   spotRides(es, s, did);
   if (es.enc.outcome !== null) return;
   const trick = s.cards.length > 0 ? rideTrickOf(s.bar) : null;
   if (s.held > 0 && trick !== "deadHang") payHeld(es, s);
   s.riding = trick;
-  const hit = roped(es, s) ? 0 : closingHit(es, s);
+  const hit = roped(es, s) || quiet ? 0 : closingHit(es, s);
   if (!allJustIn(es) && s.landedOn.length === 0) s.closing += 1;
   closeIn(es, s, trick, hit, LINE_EV.rode);
   pitPays(es, hit);
@@ -216,6 +217,8 @@ export function wipeOut(es: EncSim, s: LineState, at: "turnStart" | "herTurn" | 
     else stood(es, s, "softFall");
   }
   fire(es, s, "wipeOut", { now: at === "herTurn" });
+  // One she was in before the fight had begun (Loose Trucks) is no fall of this one's.
+  if (es.enc.outcome === null && !(at === "turnStart" && es.enc.turn === 1)) spotFell(es, s);
 }
 
 /** The foe who has her grabbed while he stands, or null. */

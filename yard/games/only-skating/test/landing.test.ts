@@ -68,7 +68,7 @@ function promise5(game: Game, dealt: (es: EncSim, s: LineState, foe: number) => 
 
   const round = lineOf(FX.carry, { trickPoints: 50 }, {}, game);
   enemyByUid(round.es, guard as EnemyUid)!.block = 8;
-  expect(carryOrder(round.es, guard as EnemyUid)).toEqual([guard, plain]);
+  expect(carryOrder(round.es, round.s, guard as EnemyUid)).toEqual([guard, plain]);
   dealt(round.es, round.s, guard);
   expect([hp(round.es, plain), hp(round.es, guard)], "38 fells the shield through its Block; 12 goes round to the trooper").toEqual([40 - 12, 0]);
 }
@@ -108,7 +108,7 @@ function promise30(game: Game, dealt: (es: EncSim, s: LineState, foe: number) =>
 /** A landing that carries on as a plain line would, with no floor for Velvet: the break promise 30 catches. */
 function naiveDeal(es: EncSim, s: LineState, foe: number): void {
   let left = landingOf(es, s, foe).deals;
-  for (const uid of carryOrder(es, foe as EnemyUid)) {
+  for (const uid of carryOrder(es, s, foe as EnemyUid)) {
     const e = enemyByUid(es, uid);
     if (e === null || left <= 0) continue;
     const need = e.hp + e.block;

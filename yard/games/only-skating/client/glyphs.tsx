@@ -166,6 +166,9 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   net: { svg: pen("M4 4c6 2 10 2 16 0M5 9.5c5 1.5 9 1.5 14 0M6 15c4 1.2 8 1.2 12 0M7 20.5c3 .8 7 .8 10 0M4 4l3 16.5M12 5.5v15.5M20 4l-3 16.5", 1.6), title: "Net" },
   sign: { svg: pen("M3 20h11", 1.8) + pen("M14 15l6.5-11 1.5 1-6.5 11-2.5 1.5Z", 2), title: "Sign here" },
   heave: { svg: look("heave"), title: "Heave" },
+  wet: { svg: pen("M12 2.5c3.6 4.8 5.6 8 5.6 11a5.6 5.6 0 0 1-11.2 0c0-3 2-6.2 5.6-11Z") + pen("M3 21.5c2-1.4 4-1.4 6 0s4 1.4 6 0 4-1.4 6 0", 1.8), title: "Wet" },
+  first: { svg: pen("M8.5 6.5L13 3v13", 3) + pen("M5 21h14", 2.4), title: "At the front" },
+  letter: { svg: pen("M3 5.5h18v13H3Z") + pen("M3.5 6.5l8.5 7 8.5-7", 2), title: "Bad news" },
   // The Pay Wagon pays its own health for each Trooper it calls (T7 r2, looker-rules 3: the call drew a question mark):
   // a minus before a cracked heart, so it never reads as a heal (T7 r6, first-timer 8: a plain heart and 13 read as one).
   wages: { svg: pen("M1.5 12h5", 3) + pen("M15 20C10.2 16 8 13.2 8 10.6A3.6 3.6 0 0 1 15 9.4a3.6 3.6 0 0 1 7 1.2c0 2.6-2.2 5.4-7 9.4Z", 2) + pen("M15.5 9.8l-1.6 3.2 2.2 1.4-1.4 3", 1.4), title: "Pays its own health" },

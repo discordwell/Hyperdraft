@@ -20,7 +20,7 @@ import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { HOLD } from "./beats.tsx";
 import { Claim, EdgeWord, LAND, LINE_LOOK, afterLine, claimsOf, tookWords } from "./line.tsx";
-import type { End, FightLayout, GlyphName, LineTurn, LineView, Paid } from "./shape.tsx";
+import type { End, FightLayout, GlyphName, LineTurn, LineView, Paid, Share } from "./shape.tsx";
 import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
 import { play, run } from "./spot-play.ts";
@@ -118,8 +118,8 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
   const look = p ? TOUCH : DESK;
   const row = rowOf(trick.key);
   const pays = row?.pays ?? [];
-  const up = paid !== null && row?.again !== true;
-  const tip = useTip({ title: props.place, line: `${trick.rule}${trick.note === null ? "" : ` Now: ${trick.note}.`} ${pays.length === 0 ? "" : `It pays ${payWords(pays)}.`}`.trim() });
+  const up = paid !== null && paid.to === null && row?.again !== true;
+  const tip = useTip({ title: props.place, line: `${trick.rule}${trick.note === null ? "" : ` Now: ${trick.note}.`} ${pays.length === 0 ? "" : `It pays ${payWords(pays, row?.either)}.`}`.trim() });
   if (row === null || (trick.state === "done" && row.again !== true)) return null;
   const r = boardAt(props.wide, p);
   const gone = trick.state === "gone";
@@ -128,6 +128,17 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
     trick.note === null ? null : (
       <span data-words="line" data-spot-note="" style={{ color: "var(--hot)", whiteSpace: "nowrap" }}>
         {trick.note}
+      </span>
+    );
+  /** The kinds of trick it asks for, in order, each lit once the line has it. */
+  const asks =
+    trick.asks.length === 0 ? null : (
+      <span data-spot-asks="" style={{ display: "inline-flex", alignItems: "center", gap: p ? 2 : 5, verticalAlign: "middle" }}>
+        {trick.asks.map((a, i) => (
+          <span key={i} data-had={a.has} style={{ display: "inline-flex", color: a.has ? "var(--hot)" : undefined, opacity: a.has ? 1 : 0.6 }}>
+            <Glyph name={a.kind} size={p ? 14 : 18} />
+          </span>
+        ))}
       </span>
     );
   /** Whether a kind's own pay has been had in this fight. */
@@ -145,6 +156,7 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
                 <span data-words="line" style={{ opacity: 0.75 }}>
                   {props.place}
                 </span>
+                {asks}
                 {stands}
               </span>
               <span style={{ display: "inline-flex", gap: 16 }}>
@@ -154,6 +166,7 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
                       <PayMark pay={x} size={16} />
                     ) : (
                       <>
+                        {row.either === true && i > 0 && <span data-words="line">or</span>}
                         {payMark(x).glyphs.map((g) => (
                           <Glyph key={g} name={g} size={16} />
                         ))}
@@ -170,9 +183,11 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
           </span>
           {p && (
             <span aria-hidden="true" className="display" style={{ display: "inline-flex", gap: 6, marginLeft: 6, fontSize: 13, verticalAlign: "bottom" }}>
+              {asks}
               {stands}
               {pays.map((x, i) => (
                 <span key={i} style={{ opacity: had(x) ? 0.3 : 1 }}>
+                  {row.either === true && i > 0 && "or "}
                   <PayMark pay={x} size={13} />
                 </span>
               ))}
@@ -197,17 +212,32 @@ export function thingAt(l: Pick<FightLayout, "stage" | "hero" | "foes">, key: st
   return { at: { x: Math.round((l.hero.plate.x + l.hero.plate.w + first) / 2), y: Math.round(l.hero.feet.y) }, own: false };
 }
 
-/** Keeps the thing on the stage where the fight has it, and plays its move as the trick is done. It draws nothing itself. */
-export function useThing(trick: SpotTrickView | null, paid: Paid | null): void {
-  const name = trick === null ? null : (rowOf(trick.key)?.thing ?? null);
-  const far = trick?.at ?? 0;
+/** Keeps the things of the place where the fight has them, and plays the trick's own as it is done, at the feet of whoever it is done to. */
+export function SpotMoves(props: { readonly trick: SpotTrickView; readonly paid: Paid | null; readonly l: Pick<FightLayout, "stage" | "foes"> }) {
+  const { trick, paid } = props;
+  const { stage, foes } = props.l;
+  const name = rowOf(trick.key)?.thing ?? null;
+  /** Where each of them stands, as shares of the stage: who has left it is still found where he stood. */
+  const stood = useRef(new Map<number, Share>());
+  for (const f of foes) stood.current.set(f.uid, { x: (f.feet.x - stage.x) / stage.w, y: (f.feet.y - stage.y) / stage.h });
+  const where = (uid: number | null): Share | undefined => (uid === null ? undefined : stood.current.get(uid));
+  const him = where(trick.who);
   useEffect(() => {
-    if (name !== null) play(name, far);
-  }, [name, far]);
+    if (name !== null) play(name, trick.at, him);
+  }, [name, trick.at, him?.x, him?.y]);
+  const also = trick.also.map((a) => `${a.thing} ${a.at}`).join();
+  useEffect(() => {
+    for (const a of trick.also) play(a.thing, a.at);
+    // The list is new with every step: its things are played when one of them has moved.
+  }, [also]);
   const when = paid === null ? null : `${paid.replay}:${paid.at}`;
   useEffect(() => {
-    if (name !== null && when !== null) run(name, HOLD.trick / 1000);
+    if (name === null || paid === null) return;
+    if (paid.to === null || (paid.to === 1 && trick.at < 1)) run(name, HOLD.trick / 1000, where(paid.foe));
+    else play(name, paid.to, where(paid.foe));
+    // Once a trick, by its moment.
   }, [name, when]);
+  return null;
 }
 
 /** Chalk round the thing the trick is done to, lit with the board. */
