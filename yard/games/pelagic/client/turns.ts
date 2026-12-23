@@ -8,9 +8,10 @@
 
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import type { Shape } from "./shape.tsx";
+import { wonSheet, wonTurn } from "./turns-won.ts";
 
-type Move = "words" | "down" | "up" | "into" | "out";
-const MS: Readonly<Record<Move, number>> = { words: 240, down: 560, up: 420, into: 460, out: 460 };
+type Move = "words" | "down" | "up" | "into" | "out" | "won" | "next";
+const MS: Readonly<Record<Move, number>> = { words: 240, down: 560, up: 420, into: 460, out: 460, won: 460, next: 300 };
 
 /** The pages by the beginnings of their names, from and to; the first row that fits. A turn that is not here is the shell's own. */
 const MOVES: readonly (readonly [from: readonly string[], to: readonly string[], move: Move])[] = [
@@ -19,6 +20,9 @@ const MOVES: readonly (readonly [from: readonly string[], to: readonly string[],
   [["title", "newRun"], ["intro", "over:scene", "run"], "down"],
   [["intro", "over:scene"], ["run"], "down"],
   [["reward", "service:", "fight"], ["over:scene"], "down"],
+  // From a hunt to the one that was beaten, and from its keepsakes to its cards.
+  [["fight"], ["reward"], "won"],
+  [["reward:keepsake"], ["reward"], "next"],
   [["run"], ["title"], "up"],
   [["run"], ["fight", "rest", "service:", "reward"], "into"],
   [["fight", "rest", "service:", "reward"], ["run"], "out"],
@@ -49,6 +53,7 @@ const SHEET = [
   each("down", " [data-strip]", "animation:pelagic-words 320ms 160ms cubic-bezier(.2,.8,.3,1) both"),
   each("up", OLD, "animation:pelagic-down-past var(--turn-ms) cubic-bezier(.3,.5,.3,1) both"),
   each("up", WATER, "animation:pelagic-from-above var(--turn-ms) cubic-bezier(.22,.7,.3,1) both"),
+  ...wonSheet(each),
 ].join("\n");
 
 const SHEET_ID = "pelagic-turns";
@@ -56,6 +61,7 @@ const SHEET_ID = "pelagic-turns";
 export const turn: NonNullable<Exclude<GameClient<Shape>["turn"], false>> = (from, to) => {
   const move = moveOf(from, to);
   if (move === null) return undefined;
+  if (move === "won") wonTurn();
   if (typeof document !== "undefined" && document.getElementById(SHEET_ID) === null) {
     const el = document.createElement("style");
     el.id = SHEET_ID;

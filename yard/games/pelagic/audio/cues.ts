@@ -41,7 +41,7 @@ export const ONES = [
   // One that has had enough for this turn: off in its own ink
   "hunt.jets",
   // The run
-  "fight.start", "fight.won", "run.won", "run.lost", "shuffle", "card.gain", "card.through", "card.better", "card.home", "card.gone", "catch.in", "catch.out", "keepsake", "day", "act.down",
+  "fight.start", "fight.won", "run.won", "run.lost", "shuffle", "card.gain", "card.through", "card.better", "card.home", "card.gone", "catch.in", "catch.out", "won.out", "keepsake", "day", "act.down",
   "ui.full",
 ] as const;
 export type One = (typeof ONES)[number];

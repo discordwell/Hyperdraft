@@ -553,6 +553,8 @@ const ONE: { readonly [K in One]: Patch } = {
   "card.home": fx(420, -11, (s) => { s.drop(0, up(D4, 7), 0.12, 0.8, 1.15); s.rush(0.01, 0.16, 2200, 900, 0.35, 0.3); s.drop(0.085, up(D5, 2), 0.09, 0.35, 1.1); }, 2),
   "card.better": fx(1050, -7, (s) => { for (const [i, st] of [0, 7, 12, 19].entries()) s.glass(i * 0.1, up(D5, st), 0.5, 0.6); s.rush(0, 0.5, 700, 2600, 0.35, 0.8); }, 1),
   "card.gone": fx(620, -9, (s) => { s.drop(0, up(D4, 7), 0.13, 0.8, 0.8); s.drop(0.11, D4, 0.2, 0.8, 0.7); s.rush(0, 0.4, 900, 260, 0.45, 0.3); }, 1),
+  // What was hers to win comes up out of the sand: a stir, and three things that slip out of it.
+  "won.out": fx(760, -9, (s) => { s.rush(0, 0.5, 260, 1100, 0.6, 0.5, 0.9); s.grains({ at: 0.01, span: 0.22, count: 22, dur: [0.004, 0.012], freq: [900, 3200], q: 2, db: [-20, -9], accel: 0.6 }); for (const [i, st] of [0, 5, 9].entries()) s.drop(0.03 + i * 0.085, up(D4, st - 5), 0.11, 0.7 + 0.1 * i, 1.35); s.bubbles(0.05, 0.42, 10, 380, 1200, 0.35); }, 2),
   "catch.in": fx(480, -9, (s) => clinks(s, 5, 2, 1)),
   "catch.out": fx(420, -10, (s) => clinks(s, 3, 5, -2)),
   // Something of hers to keep: a shell that rings like a bell.

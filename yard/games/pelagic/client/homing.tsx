@@ -14,12 +14,13 @@ import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
+import { lastPress } from "../../../packages/shell/src/ui/click.ts";
 import type { One } from "../audio/cues.ts";
 import { HOMING } from "../audio/touch.ts";
 import { offeredAs } from "./deck.tsx";
 import { DEEP } from "./later.tsx";
 import type { Model, Shape } from "./shape.tsx";
-import { ART, VALUE, pageObs } from "./shape.tsx";
+import { ART, VALUE } from "./shape.tsx";
 
 // ---- what a step brought ---------------------------------------------------------------------------------------------------
 
@@ -35,6 +36,7 @@ export type Brought = {
   readonly gold: number;
   readonly lost: number;
   readonly got: number;
+  /** The hunt it won, whose catch comes out of the one that was beaten (`comesOut`). */
   readonly hunt?: true;
 };
 
@@ -42,10 +44,10 @@ export type Brought = {
 const healthIn = (log: readonly unknown[]): readonly number[] =>
   (log as readonly (GameEvent | { readonly children: readonly unknown[] })[]).flatMap((x) => ("children" in x ? healthIn(x.children) : x.e === "hp" && x.unit.unit === "player" ? [x.delta] : []));
 
-/** What a step brought, or null where it was a hunt's own or changed nothing she holds. */
+/** What a step brought, or null where it changed nothing she holds; of a hunt only what winning it paid. */
 export function broughtBy({ before, after, shown }: Pick<Committed<Shape>, "before" | "after" | "shown">): Brought | null {
   const gold = after.run.gold - before.run.gold;
-  if (before.screen.view === "encounter") return after.screen.view === "encounter" || gold <= 0 ? null : { cards: [], bettered: [], gone: [], relics: [], gold, lost: 0, got: 0, hunt: true };
+  if (before.screen.view === "encounter") return after.screen.view === "reward" && gold > 0 ? { cards: [], bettered: [], gone: [], relics: [], gold, lost: 0, got: 0, hunt: true } : null;
   const had = new Map(before.run.deck.map((c) => [c.uid as number, c]));
   const has = new Set(after.run.deck.map((c) => c.uid as number));
   const held = new Set(before.run.relics.map((r) => r.relic as string));
@@ -386,47 +388,40 @@ function paid(g: Going, n: number, thing: Box): { readonly at: number; readonly 
 
 // ---- what she gets and what she loses ---------------------------------------------------------------------------------------
 
-/**
- * What she gets back or catches comes out of where it was in the picture, as the bar's own marks, one behind another, and goes
- * into the bar, which has so much more of it with each: her health in hearts, from where she lies, and the catch in fish.
- */
-function into(g: Going, at: number, value: string, n: number, from: Box): void {
-  const glyph = valueOf(g.app, value)?.previousElementSibling ?? null;
-  const mark = glyph === null ? null : boxOf(g.app, glyph);
-  if (glyph === null || mark === null) return;
-  const fish = value === VALUE.gold;
-  const many = Math.max(3, Math.min(6, Math.round(n / 5)));
-  const [every, takes] = [85, 640];
-  const large = Math.min(3.4, (0.07 * g.app.offsetHeight) / mark.h);
-  g.owed[value] = (g.owed[value] ?? 0) - n;
-  for (let i = 0; i < many; i++) {
-    let c: Carried | null = null;
+/** The health she gets back comes out of her where she lies, as the bar's own hearts, one behind another, and goes into the bar's, which has so much more of it with each. */
+function healed(g: Going, at: number, n: number, her: Box): void {
+  const glyph = valueOf(g.app, VALUE.hp)?.previousElementSibling ?? null;
+  const heart = glyph === null ? null : boxOf(g.app, glyph);
+  if (glyph === null || heart === null) return;
+  const hearts = Math.max(3, Math.min(6, Math.round(n / 5)));
+  const [every, rises] = [85, 640];
+  const large = Math.min(3.4, (0.07 * g.app.offsetHeight) / heart.h);
+  for (let i = 0; i < hearts; i++) {
+    let h: Carried | null = null;
     const side = i % 2 ? 1 : -1;
-    const a = { x: from.x + side * from.w * (0.1 + 0.09 * i), y: from.y - from.h * 0.1 * (i % 3) };
-    const over = { x: a.x + side * 0.1 * from.w, y: Math.max(mark.y + 0.12 * g.app.offsetHeight, a.y - 0.75 * from.h) };
-    const share = Math.round((n * (i + 1)) / many) - Math.round((n * i) / many);
+    const from = { x: her.x + side * her.w * (0.1 + 0.09 * i), y: her.y - her.h * 0.1 * (i % 3) };
+    const over = { x: from.x + side * 0.1 * her.w, y: Math.max(heart.y + 0.12 * g.app.offsetHeight, from.y - 0.75 * her.h) };
+    const share = Math.round((n * (i + 1)) / hearts) - Math.round((n * i) / hearts);
     g.parts.push({
       at: at + i * every,
-      ms: takes,
+      ms: rises,
       draw: (k) => {
-        if (c === null) {
-          const it = glyph.cloneNode(true) as HTMLElement;
-          // A fish swims with its head before it.
-          Object.assign(it.style, { width: "100%", height: "100%", ...(fish && a.x > mark.x ? { transform: "scaleX(-1)" } : {}) });
-          c = hung(g, it, mark, large);
-          Object.assign(c.el.style, { color: fish ? "var(--paper)" : "var(--game-lit)", filter: `drop-shadow(0 0 ${fish ? "3px var(--ink)" : "5px var(--game-glow)"})` });
+        if (h === null) {
+          const c = glyph.cloneNode(true) as HTMLElement;
+          Object.assign(c.style, { width: "100%", height: "100%" });
+          h = hung(g, c, heart, large);
+          Object.assign(h.el.style, { color: "var(--game-lit)", filter: "drop-shadow(0 0 5px var(--game-glow))" });
         }
-        // It swells where it was and hangs, and is drawn away to the bar.
-        const p = bend(a, over, mark, both(k));
-        const heading = Math.abs(p.angle) > 90 ? p.angle - 180 * Math.sign(p.angle) : p.angle;
-        c.to(p.x + (fish ? 0 : 7 * Math.sin(k * 9 + i) * (1 - k)), p.y + (fish ? 5 * Math.sin(k * 16 + i) * (1 - k) : 0), k < 0.35 ? lerp(0.3, large, slowed(k / 0.35)) : lerp(large, 1, (k - 0.35) / 0.65), fish ? heading * Math.min(1, k * 2) : 8 * Math.sin(k * 8 + i) * (1 - k), Math.min(1, k * 6));
+        // It swells out of her and hangs, and is drawn away to the bar.
+        const p = bend(from, over, heart, both(k));
+        h.to(p.x + 7 * Math.sin(k * 9 + i) * (1 - k), p.y, k < 0.35 ? lerp(0.3, large, slowed(k / 0.35)) : lerp(large, 1, (k - 0.35) / 0.65), 8 * Math.sin(k * 8 + i) * (1 - k), Math.min(1, k * 6));
       },
       end: () => {
-        c?.el.remove();
-        g.owed[value] = (g.owed[value] ?? 0) + share;
-        if (i === 0) say(fish ? "catch.in" : "heal");
+        h?.el.remove();
+        g.owed[VALUE.hp] = (g.owed[VALUE.hp] ?? 0) + share;
+        if (i === 0) say("heal");
         lands(g, glyph);
-        rings(g, g.t, mark, 22);
+        rings(g, g.t, heart, 22);
       },
     });
   }
@@ -441,7 +436,6 @@ function hurt(g: Going, n: number, her: Box): number {
   const size = 1.5 * Math.max(her.w, her.h);
   let red: Carried | null = null;
   let said: Carried | null = null;
-  g.owed[VALUE.hp] = (g.owed[VALUE.hp] ?? 0) + n;
   g.parts.push(
     { at: FELT, ms: 0, end: () => {
       say(n >= 8 ? "maren.heavy" : "maren.light");
@@ -560,9 +554,6 @@ const LIFTS = 250;
 /** How long she has slept, or eaten, before it does her good. */
 const RESTS = 300;
 
-/** How long the page after a hunt has stood before what was caught comes to her. */
-const PAID = 260;
-
 /** A keepsake that was in the picture and not on the page: it comes up out of it as itself, and goes home. */
 function rises(g: Going, art: string, at: number, from: Box): void {
   const held = (): Element | null => g.app.querySelector(`[data-held="${art}"]`);
@@ -591,8 +582,8 @@ function arrives(g: Going, mark: Element): void {
   if (at !== null) rings(g, g.t + 90, at, 54);
 }
 
-/** What a step brought, seen: read off the page that stands before it, as the page after it is about to be drawn. */
-function begins(app: HTMLElement, b: Brought, act: number, rate: number): Going {
+/** The layer over the page that what goes home is seen in. */
+function laid(app: HTMLElement, act: number, rate: number): Going {
   const layer = document.createElement("div");
   layer.setAttribute("data-homing", "");
   layer.setAttribute("data-fx", "");
@@ -603,7 +594,21 @@ function begins(app: HTMLElement, b: Brought, act: number, rate: number): Going 
   const rules = document.createElement("style");
   layer.append(sheet, rules);
   app.appendChild(layer);
-  const g: Going = { app, layer, rules, act, parts: [], t: 0, rate, owed: {}, put: [] };
+  return { app, layer, rules, act, parts: [], t: 0, rate, owed: {}, put: [] };
+}
+
+/** Where the last press was made, on the page; its middle where there was none. */
+function pressed(app: HTMLElement): Point {
+  const p = lastPress();
+  const a = app.getBoundingClientRect();
+  const k = a.width / app.offsetWidth;
+  return p === null ? { x: app.offsetWidth / 2, y: app.offsetHeight / 2 } : { x: (p.x - a.left) / k, y: (p.y - a.top) / k };
+}
+
+/** What a step brought, seen: read off the page that stands before it, as the page after it is about to be drawn. */
+function begins(app: HTMLElement, b: Brought, act: number, rate: number): Going {
+  const g = laid(app, act, rate);
+  const { rules } = g;
 
   const pay = (thing: Box | null): { readonly at: number; readonly push: Point } => (b.gold < 0 && thing !== null ? paid(g, -b.gold, thing) : { at: 0, push: { x: 0, y: -8 } });
   const things = (): readonly { readonly el: Element; readonly goes: (c: Carried, at: number, push: Point) => void }[] => [
@@ -650,8 +655,11 @@ function begins(app: HTMLElement, b: Brought, act: number, rate: number): Going 
     return c === null ? [] : [c];
   });
   const found = b.relics.map((relic) => ART.relic(relic)).filter((art) => app.querySelector(`[data-home="${art}"]`) === null);
-  const seen = carried.length + given.length > 0 || better !== null || her !== null || it !== null || b.hunt === true;
+  const seen = carried.length + given.length > 0 || better !== null || her !== null || it !== null || b.gold > 0;
   if (!seen) return g;
+  // The bar's numbers go with what is seen of them, from the press on.
+  if (b.gold > 0 || (lay ?? it) !== null) g.owed[VALUE.gold] = -b.gold;
+  if (her !== null) g.owed[VALUE.hp] = b.lost - b.got;
   if (it !== null) for (const art of found) rules.textContent += `[data-held="${art}"]{visibility:hidden}`;
   // The page after it is there by now, and whoever is on it.
   g.parts.push({ at: 0, ms: 0, end: () => {
@@ -661,21 +669,73 @@ function begins(app: HTMLElement, b: Brought, act: number, rate: number): Going 
     given.forEach((c, i) => leaves(g, c, 90 * i));
     let next = at;
     if (b.lost > 0 && her !== null) next = hurt(g, b.lost, her);
-    const from = it ?? spot("[data-it]");
-    if (b.gold > 0 && from !== null) into(g, b.hunt === true ? PAID : next, VALUE.gold, b.gold, from);
-    else if (b.gold > 0) say("catch.in");
+    // What is given with nothing else comes out of the picture, or from the control that was pressed.
+    if (b.gold > 0) caught(g, b.gold, it ?? pressed(app), next);
     if (it !== null) for (const art of found) (rises(g, art, next, it), (next += 200));
-    if (b.got > 0 && her !== null) into(g, found.length > 0 ? next + LIFTS : Math.max(next, RESTS), VALUE.hp, b.got, her);
+    if (b.got > 0 && her !== null) healed(g, found.length > 0 ? next + LIFTS : Math.max(next, RESTS), b.got, her);
   } });
   return g;
+}
+
+/**
+ * What she is given of catch swims from `from` to the bar, fish by fish, and is counted as it gets there; `at`: when the
+ * first sets out. The more there is, the more of them.
+ */
+function caught(g: Going, n: number, from: Point, at: number): void {
+  const number = valueOf(g.app, VALUE.gold);
+  const glyph = number?.previousElementSibling ?? null;
+  const purse = glyph === null ? null : boxOf(g.app, glyph);
+  if (number === null || glyph === null || purse === null) return;
+  const fish = Math.max(3, Math.min(11, Math.round(n / 4)));
+  const every = 38;
+  const [out, swims] = [170, 400];
+  g.owed[VALUE.gold] = -n;
+  for (let i = 0; i < fish; i++) {
+    let f: Carried | null = null;
+    const r = (k: number): number => ((Math.sin((i + 1) * 12.9898 * k) * 43758.5453) % 1 + 1) % 1;
+    // Out of it every way first, and then all of them one way.
+    const turn = -Math.PI * (0.08 + 0.84 * r(1));
+    const far = 46 + 54 * r(2);
+    const near = { x: from.x + 1.5 * far * Math.cos(turn), y: from.y + far * Math.sin(turn) };
+    const over = { x: lerp(near.x, purse.x, 0.45), y: Math.min(near.y, purse.y) + (0.5 - r(3)) * 90 + 0.3 * Math.abs(near.y - purse.y) };
+    const large = 1.5 + 0.7 * r(4);
+    g.parts.push({
+      at: at + i * every,
+      ms: out + swims,
+      draw: (k) => {
+        if (f === null) {
+          const c = glyph.cloneNode(true) as HTMLElement;
+          Object.assign(c.style, { width: "100%", height: "100%" });
+          f = hung(g, c, purse, 3);
+          f.el.style.color = "var(--paper)";
+          f.el.style.filter = "drop-shadow(0 1px 2px var(--ink))";
+        }
+        const t = k * (out + swims);
+        if (t < out) {
+          const q = slowed(t / out);
+          f.to(lerp(from.x, near.x, q), lerp(from.y, near.y, q), large * q, Math.abs((turn * 180) / Math.PI) > 90 ? (turn * 180) / Math.PI + 180 : (turn * 180) / Math.PI);
+          return;
+        }
+        const q = both((t - out) / swims) * 0.7 + 0.3 * ((t - out) / swims) ** 2;
+        const p = bend(near, over, purse, q);
+        f.to(p.x, p.y + 6 * Math.sin(t / 34 + i) * (1 - q), lerp(large, 1, q ** 2), Math.abs(p.angle) > 90 ? p.angle - 180 : p.angle);
+      },
+      end: () => {
+        f?.el.remove();
+        g.owed[VALUE.gold] = Math.round((n * (i + 1)) / fish) - n;
+        if (i === 0) say("catch.in");
+        lands(g, glyph, i === fish - 1 ? "data-lands" : "data-pays");
+      },
+    });
+  }
 }
 
 /** What a step brought, said with nothing moving. */
 function heardOnly(b: Brought): void {
   if (b.lost > 0) say("maren.light");
   if (b.got > 0) say("heal");
-  if (b.gold > 0) say("catch.in");
   if (b.gold < 0) say("catch.out");
+  if (b.gold > 0) say("catch.in");
   if (b.bettered.length > 0) say("card.better");
   else if (b.relics.length > 0) say("keepsake");
   else if (b.cards.some((c) => c.offer !== null)) say("card.gain");
@@ -741,21 +801,50 @@ function run(clock: Clock): void {
  * Tells a step that brought something, before the page after it is drawn: the things it takes are still on the page. Nothing
  * where it has been told, or where nothing moves; `depth` is how much UNDO can take back, and less of it than before ends all.
  */
-export function tell(m: Pick<Model, "local" | "obs" | "shown" | "shell">, clock: Clock, level: MotionLevel = levelOf(m.shell.settings.motion)): void {
+export function tell(m: Pick<Model, "local" | "obs" | "shell">, clock: Clock, level: MotionLevel = levelOf(m.shell.settings.motion)): void {
   const b = m.local.brought ?? null;
-  if (b === null || told.has(b)) return;
-  // A hunt pays once it is seen to be over.
-  if (b.hunt === true && pageObs(m)?.screen.view === "encounter") return;
+  // What a hunt paid waits for the page of the one that was beaten.
+  if (b === null || b.hunt === true || told.has(b)) return;
   told.add(b);
   const factor = speedFactor[m.shell.settings.speed];
-  const app = typeof document === "undefined" ? null : document.querySelector<HTMLElement>('[data-region="app"]');
-  if (level === "off" || factor === 0 || app === null || app.offsetWidth === 0) return heardOnly(b);
+  const app = appOf();
+  if (level === "off" || factor === 0 || app === null) return heardOnly(b);
   const g = begins(app, b, m.obs?.run.act ?? 1, 1 / factor);
   // Nothing of it was on the page.
   if (g.parts.length === 0) {
     ends(g);
     return heardOnly(b);
   }
+  under.add(g);
+  count();
+  run(clock);
+}
+
+/** The app's own box, once it is laid out. */
+function appOf(): HTMLElement | null {
+  const app = typeof document === "undefined" ? null : document.querySelector<HTMLElement>('[data-region="app"]');
+  return app === null || app.offsetWidth === 0 ? null : app;
+}
+
+/**
+ * What is won comes out of the one that was beaten, at `from` on the page that has just come (reward.tsx): the water is
+ * stirred as each thing leaves it, `leaves` in ms, and the catch the hunt paid swims to the bar.
+ */
+export function comesOut(m: Pick<Model, "local" | "obs" | "shell">, clock: Clock, from: Point, leaves: readonly number[]): void {
+  const b = m.local.brought ?? null;
+  const paid = b === null || b.hunt !== true || told.has(b) ? null : b;
+  if (paid !== null) told.add(paid);
+  const factor = speedFactor[m.shell.settings.speed];
+  const app = appOf();
+  if (levelOf(m.shell.settings.motion) === "off" || factor === 0 || app === null) return paid === null ? undefined : heardOnly(paid);
+  const g = laid(app, m.obs?.run.act ?? 1, 1 / factor);
+  if (paid !== null) caught(g, paid.gold, from, 120);
+  leaves.forEach((at, i) => {
+    // The page's own time has the player's speed in it already.
+    const t = at / factor;
+    if (i === 0) g.parts.push({ at: t, ms: 0, end: () => say("won.out") });
+    bubbles(g, t, from, 7, 60, i + 2);
+  });
   under.add(g);
   count();
   run(clock);

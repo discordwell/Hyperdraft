@@ -3,23 +3,11 @@
 
 import type { EndSound } from "../audio/cues.ts";
 import type { SoundAsk, Weight } from "../../../packages/shell/src/game.ts";
+import type { Goes } from "../skin/goes.ts";
+import { goes } from "../skin/goes.ts";
 
-/**
- * `over`: a fish turns belly up and goes down like a weight. `slack`: a squid or a jelly blanches, lets go of its ink and
- * drifts down with its arms hanging. `apart`: what is many comes apart, one after another. `folds`: what has a shell
- * draws in its legs, drops, and rocks on its back. `sleeps`: what breathes lets its breath go, shuts its eyes and lies
- * down. `up`: birds do not sink.
- */
-export type Goes = "over" | "slack" | "apart" | "folds" | "sleeps" | "up";
-
-/** Each hunter by its key; one that is not named goes as a fish does. */
-const GOES: Readonly<Record<string, Goes>> = {
-  hunter_a1_first_stragglers: "slack", hunter_a1_first_threads: "slack", hunter_a1_biggest: "slack", hunter_a1_long: "apart", hunter_a1_barracudinas: "apart", hunter_a1_gannets: "up", hunter_a1_humpback: "sleeps",
-  hunter_a2_first_cold: "slack", hunter_a2_giant: "slack", hunter_a2_seal: "sleeps", hunter_a2_phronima: "folds",
-  hunter_a3_first_frozen: "slack", hunter_a3_phantom: "slack", hunter_a3_first_slime: "apart", hunter_a3_rattails: "apart", hunter_a3_brisinga: "apart", hunter_a3_first_shells: "folds", hunter_a3_spider: "folds", hunter_a3_wavers: "folds", hunter_a3_carrier: "folds", hunter_a3_goosebeak: "sleeps",
-  hunter_boss_2b: "slack", hunter_boss_3: "slack",
-};
-export const goesOf = (foe: string): Goes => GOES[foe] ?? "over";
+/** How the hunter with this key of the engine's goes (skin/goes.ts, by the key of its hunt). */
+export const goesOf = (foe: string): Goes => goes(foe.replace("hunter_", "").replaceAll("_", "-"));
 
 /** What else a body does in its end: `n`, what its drawing then wears of what its rule counted (the seal's eyes shut and its balloon goes down, a full belly is empty); `lean`, how it has to turn to lie flat. */
 export const OWN_END: Readonly<Record<string, { readonly n?: number; readonly lean?: number }>> = {
