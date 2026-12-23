@@ -218,12 +218,18 @@ export function stand(figure: Figure, as: Stands): Cast {
     kind.pieces ??= piecesOf(breaks);
   }
   const fly = breaks instanceof THREE.SkinnedMesh && kind.pieces ? broken(root, breaks, kind.pieces, as.height, as.ground) : null;
-  const points = figure.points.map(({ mesh, at }) => ({ mesh: model.getObjectByName(mesh) as THREE.Mesh, at })), at = new THREE.Vector3(), out = new THREE.Matrix4();
-  /** Its lowest point as it is bent now, over the ground. */
-  function lowest(): number {
+  const points = figure.points.map(({ mesh, at, leg }) => ({ mesh: model.getObjectByName(mesh) as THREE.Mesh, at, leg })), at = new THREE.Vector3(), out = new THREE.Matrix4();
+  /** Its lowest point as it is bent now, over the ground; `lain`: how far it is no longer its feet but the rest of it that it rests on, 0 to 1. */
+  function lowest(lain = 0): number {
     settle(root);
     out.copy(root.matrixWorld).invert();
-    return points.reduce((least, p) => Math.min(least, cornerOf(p.mesh, p.at, at).applyMatrix4(out).y), Number.POSITIVE_INFINITY) - as.ground;
+    let foot = Number.POSITIVE_INFINITY, trunk = Number.POSITIVE_INFINITY;
+    for (const p of points) {
+      const { y } = cornerOf(p.mesh, p.at, at).applyMatrix4(out);
+      if (p.leg) foot = Math.min(foot, y);
+      else trunk = Math.min(trunk, y);
+    }
+    return THREE.MathUtils.lerp(Math.min(foot, trunk), trunk, lain) - as.ground;
   }
   const rests = lowest();
   let lies = 0;
@@ -246,7 +252,7 @@ export function stand(figure: Figure, as: Stands): Cast {
     bones.turn("chest", X, fallen.chest * left);
     bones.turn("crown", X, fallen.crown * left);
     for (const arm of arms) bones.turn(arm, X, fallen.arm * left);
-    over.position.y = as.ground - (lowest() - rests);
+    over.position.y = as.ground - (lowest(0.8 * soft(clamp(Math.max(fallen.over, fallen.pitch) / 1.2 - 0.2)) * left) - rests);
     lies = Math.min(1, fallen.over / 1.3 + 0.8 * clamp(fallen.pitch)) * left * -faces;
   }
 

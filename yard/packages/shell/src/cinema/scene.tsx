@@ -238,6 +238,8 @@ function actor(key: string, style: Cinema, keyed: boolean) {
   let lastLight = 1;
   /** Answers with how far it stands from its place, across and up. `hit`: the light of the blow on it; `bend`: how far that blow has it out of its stance. */
   function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number, act:Act|null, away:number, force:number, told:Told|null, bend:number) {
+    // One on legs of its own leaves no streak of light where it goes, only where it strikes.
+    if (model.gait && !told?.swing) attack = 0;
     if (light !== lastLight) {
       darken(light);
       lastLight = light;

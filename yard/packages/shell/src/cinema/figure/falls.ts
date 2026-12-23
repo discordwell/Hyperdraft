@@ -42,7 +42,7 @@ export const FALLS = {
     knocks: [{ at: LIES, hard: 1.9 }],
     at(ms, own) {
       const down = part(ms, 50 + 40 * own, LIES) ** 2.4, jars = jar(ms, LIES, 170);
-      return { ...UP, over: 1.5 * down - 0.09 * jars, round: -(0.55 + 0.45 * own) * Math.sqrt(down), chest: -0.1 * soft(part(ms, 0, 120)) + 0.06 * jars, crown: -0.22 * down + 0.3 * soft(part(ms, 0, 110)) * (1 - down), arm: -1.2 * down, close: 0.6 * down };
+      return { ...UP, over: 1.5 * down - 0.09 * jars, round: -(0.55 + 0.45 * own) * Math.sqrt(down), chest: -0.1 * soft(part(ms, 0, 120)) + 0.06 * jars, crown: -0.22 * down + 0.3 * soft(part(ms, 0, 110)) * (1 - down), arm: -2 * down, close: down };
     },
   },
   /** His knees go, and then the rest of him, forward over them or onto his side. */
@@ -55,8 +55,8 @@ export const FALLS = {
         over: aside ? 1.36 * down - 0.06 * jars : 0,
         round: aside ? 0.5 * down : -(0.6 + own * 0.6) * down,
         pitch: 0.16 * sags + (aside ? 0.1 : 1.3) * down - (aside ? 0 : 0.07 * jars),
-        knees: 1.3 * knees * (1 - (aside ? 0.45 : 0.9) * down),
-        close: 0.5 * sags + 0.35 * down,
+        knees: 1.3 * knees * (1 - (aside ? 0.6 : 0.7) * down),
+        close: 0.5 * sags + 0.45 * down,
         chest: 0.3 * sags - (aside ? 0 : 0.36) * down,
         crown: 0.55 * sags - (aside ? 0.1 : 0.6) * down,
         arm: (aside ? 0.4 : -0.8) * down,

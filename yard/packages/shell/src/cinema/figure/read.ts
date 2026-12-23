@@ -23,7 +23,7 @@ export type Figure = {
   /** Points of its body by which it is laid on the floor, however it lies. */
   readonly points: readonly Point[];
 };
-export type Point = { readonly mesh: string; readonly at: number };
+export type Point = { readonly mesh: string; readonly at: number; readonly leg: boolean };
 
 const nameOf = (clip: THREE.AnimationClip): string => clip.name.toLowerCase().replace(/^.*[|/]/, "");
 /** What it carries is named so, and is no part of its height. */
@@ -50,12 +50,15 @@ export function cornerOf(mesh: THREE.Mesh, i: number, into: THREE.Vector3): THRE
   return into.applyMatrix4(mesh.matrixWorld);
 }
 
-/** Whether a corner of a body is of what it can lie on: a hand hangs lower, and so does a coat, on the bone that is left over its legs. */
-function bears(mesh: THREE.Mesh, at: number): boolean {
-  if (!(mesh instanceof THREE.SkinnedMesh)) return true;
+/** Not what it lies on: a hand hangs lower than the rest of it, and so does a coat, on the bone that is left over its legs. */
+const HANGS = /^(sleeve|fore|fist|weapon|root)/;
+const LEG = /^(leg|shin|shoe)/;
+/** The bone that holds most of a corner. */
+function holderOf(mesh: THREE.Mesh, at: number): string {
+  if (!(mesh instanceof THREE.SkinnedMesh)) return "";
   const { skinIndex, skinWeight } = (mesh.geometry as THREE.BufferGeometry).attributes;
   const [most] = [0, 1, 2, 3].toSorted((a, b) => skinWeight!.getComponent(at, b) - skinWeight!.getComponent(at, a));
-  return !/^(sleeve|fore|fist|weapon|root)/.test(mesh.skeleton.bones[skinIndex!.getComponent(at, most!)]!.name);
+  return mesh.skeleton.bones[skinIndex!.getComponent(at, most!)]!.name;
 }
 /** How many corners of a body are asked where they are while it falls. */
 const ASKED = 260;
@@ -91,6 +94,6 @@ export async function readFigure(url: string): Promise<Figure> {
     }
   }
   const legs = giveLegs(scene, low, high - low), every = Math.max(1, Math.floor(corners / ASKED));
-  const points = meshes.filter((m) => !isWeapon(m)).flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / every) }, (_, i) => ({ mesh: m.name, at: i * every })).filter(({ at }) => bears(m, at)));
+  const points = meshes.filter((m) => !isWeapon(m)).flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / every) }, (_, i) => ({ mesh: m.name, at: i * every, on: holderOf(m, i * every) }))).filter(({ on }) => !HANGS.test(on)).map(({ mesh, at, on }) => ({ mesh, at, leg: LEG.test(on) }));
   return { scene, clips, tall: high - low, low, legs, points };
 }
