@@ -3,8 +3,8 @@
 // lit, moved by the compositor alone. It rests while something is being read. And light goes over it by itself (light.ts).
 
 import { useEffect, useRef } from "react";
-import { chips } from "./chips.ts";
 import { READ, useLight } from "./light.ts";
+import { landed } from "./tells.ts";
 
 export type FieldOf = "gold" | "blue" | "dark";
 
@@ -30,12 +30,10 @@ function useGleam(on: boolean) {
       p.dataset["lit"] = read ? "" : "pointer";
       if (!read) send(x, y);
     };
-    const unsubscribe = chips.subscribe(() => {
-      const c = chips.now().at(-1);
-      if (c === undefined) return;
+    const unsubscribe = landed.subscribe((x, y) => {
       blow = performance.now() + BLOW_MS;
       p.dataset["lit"] = "blow";
-      send(c.x, c.y);
+      send(x, y);
       setTimeout(() => { if (performance.now() >= blow) p.dataset["lit"] = ""; }, BLOW_MS);
     });
     addEventListener("pointermove", move, { passive: true });

@@ -1,13 +1,14 @@
-// How a hand is laid in its row, and which face each card wears there. Cards stand side by side as wide as the row lets
-// them: whole, with their rules, while a whole face still reads (`whole`); else by the face drawn for a narrow card
-// (NarrowFace.tsx: its cost, its picture, its name on a line of its own and what it gives as marks), at the same height,
-// its rules read in the look. Past the narrowest that names itself the row fans, each card laid over the one before.
+// How a hand lies in its row. Asked for so by the owner, 2026-12-23, of every game: all lie evenly. While the cards stand
+// side by side their words are whole. Where there are too many for that they lie one over the other, every one covered by
+// the same width, and what is in sight of each is the same: its cost, its name and its picture, and no words at all
+// (NarrowFace.tsx); the raised card says them. And a raised card has its room: the row leaves free what the others need to
+// go aside for it (row.ts `goAside`).
 
 import type { Rect } from "../../game.ts";
 
 /** A card's place in the row, from the row's top left. */
 export type HandSpot = Rect & {
-  /** Its rules are left to the look (NarrowFace.tsx). */
+  /** It shows no words: its rules are left to the raised card (NarrowFace.tsx). */
   readonly narrow: boolean;
   /** How much of its width, from its left edge, the next card leaves in sight. */
   readonly inSight: number;
@@ -22,26 +23,33 @@ export type HandLay = {
   /** The narrowest card that is drawn whole: the narrowest every card of the game reads at with its words at 14 px. */
   readonly whole: number;
   readonly gap?: number;
+  /** How wide a raised card is, `RAISED.w` where absent. 0 where it is shown over the row and nobody goes aside (a phone). */
+  readonly raised?: number;
 };
 
-/** The narrowest a card stands side by side before the row fans: its name still reads at 14 px. */
+/** A raised card's size where a game names none. */
+export const RAISED = { w: 224, h: 306 } as const;
+/** The narrowest a card is drawn: its name still reads at 14 px. */
 export const NARROW_LEAST = 72;
-/** The least of a fanned card in sight: its cost and what it gives. */
-const SIGHT_LEAST = 34;
-const TIGHT_GAP = 4;
+/** The least in sight of a covered card, its cost and its name, for which the cards themselves are drawn narrower. */
+const SIGHT = 60;
 
 /** The places of `n` cards in a row `room` wide, centred. */
 export function layHand(n: number, room: number, lay: HandLay): readonly HandSpot[] {
   if (n <= 0) return [];
   const row = (w: number, step: number, narrow: boolean): readonly HandSpot[] => {
-    const x0 = (room - (step * (n - 1) + w)) / 2;
-    return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + i * step), y: 0, w: Math.round(w), h: lay.h, narrow, inSight: Math.round(i < n - 1 ? Math.min(step, w) : w) }));
+    const x0 = Math.floor((room - (step * (n - 1) + w)) / 2);
+    return Array.from({ length: n }, (_, i) => ({ x: x0 + i * step, y: 0, w, h: lay.h, narrow, inSight: i < n - 1 ? Math.min(step, w) : w }));
   };
   const gap = lay.gap ?? 10;
   const eased = Math.min(lay.w, Math.floor((room - gap * (n - 1)) / n));
-  if (eased >= lay.whole) return row(eased, eased + gap, false);
-  const tight = Math.min(lay.w, Math.floor((room - TIGHT_GAP * (n - 1)) / n));
-  if (tight >= NARROW_LEAST) return row(tight, tight + TIGHT_GAP, true);
-  const w = Math.min(lay.w, Math.max(NARROW_LEAST, room - SIGHT_LEAST * (n - 1)), NARROW_LEAST * 1.4);
-  return row(w, (room - w) / (n - 1), true);
+  if (eased >= lay.whole || n === 1) return row(Math.max(NARROW_LEAST, eased), eased + gap, eased < lay.whole);
+  // The last card is whole and the raised one is, and each of the others keeps its strip beside them.
+  const raised = Math.max(0, lay.raised ?? RAISED.w);
+  const strips = raised === 0 ? n - 1 : Math.max(1, n - 2);
+  const free = room - raised;
+  const w = Math.max(NARROW_LEAST, Math.min(lay.w, free - strips * SIGHT));
+  const step = Math.floor((free - w) / strips);
+  // Too many even for that: their names come first, and they give a little of themselves while one of them is raised.
+  return row(w, Math.max(1, Math.min(w, step), Math.min(SIGHT, Math.floor((room - w) / (n - 1)))), true);
 }

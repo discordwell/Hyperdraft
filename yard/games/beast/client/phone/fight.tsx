@@ -579,6 +579,14 @@ export function heldFace(l: Pick<PhoneFightLayout, "heroPlate">): Rect {
   return { x: HELD_IN, y: HELD_IN, w: Math.round(h / 1.4), h };
 }
 
+/** The card taken up, large under its words' band, on the side its place is not on: `right` where that is him or the cage. */
+export function pickedFace(l: Pick<PhoneFightLayout, "heroPlate" | "phone" | "size">, right: boolean): Rect {
+  const y = l.phone.band.y + l.phone.band.h + HELD_IN;
+  const h = l.heroPlate.y - HELD_OVER_PLATE - y;
+  const w = Math.round(h / 1.4);
+  return { x: right ? l.size.w - HELD_IN - w : HELD_IN, y, w, h };
+}
+
 /** The parts of a card's sheet. */
 export type CardSheet = {
   readonly box: Rect;
