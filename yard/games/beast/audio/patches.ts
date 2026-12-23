@@ -483,6 +483,16 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
       s.chain(tone, s.swell(0.3 + 0.09 * i, 0.35, 0.45, 0.5, 0.17));
     }
   }, 1),
+  // He goes into its light: four of his steps, further off each time, and the five tones of the room swell till they are all
+  // there is.
+  "room.takes": fx(1300, -1, (s) => {
+    for (const [i, at] of [0.02, 0.2, 0.37, 0.53].entries()) thump(s, at, 78 - 4 * i, 0.12, 0.8 - 0.16 * i);
+    for (let i = 0; i < 5; i++) {
+      const tone = s.osc("triangle", 311 * 2 ** (i * 0.4) * (1 + 0.004 * i), 0.1, 1.15, 622 * 2 ** (i * 0.4));
+      s.chain(tone, s.swell(0.1, 0.75, 0.1, 0.3, 0.3));
+    }
+    swish(s, 0.25, 0.8, 600, 5200, 0.5);
+  }, 1),
   // A cell set down in its place: the weight of it on the floor, and its frame settling.
   "cell.sits": fx(420, -5, (s) => {
     thump(s, 0, 62, 0.16);
@@ -766,6 +776,56 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
       s.chain(o, s.filter("lowpass", 3000, 0.8, { to: 200, at: 0, until: 1.2 }), s.env(0, 0.004, 1.3, 0.4));
     }
     s.burst({ at: 1.25, dur: 0.01, type: "bandpass", freq: 1500, q: 2, attack: 0.0005, peak: 0.5 });
+  }, 1),
+
+  // ---- What is done at a stop (client/stops.ts)
+  // One coin into the machine: it rings on the slot's lip, rolls down inside, and a relay takes it.
+  "vend.coin": fx(330, -6, (s) => {
+    coins(s, 0, 0.01, 1, 1);
+    for (const [at, f, amp] of [[0.05, 2700, 0.4], [0.095, 2300, 0.32], [0.13, 1950, 0.26]] as const) s.modal(at, [{ f: s.vary(f, 0.04), decay: 0.04, amp }]);
+    latch(s, 0.17, 0.8);
+  }, 2),
+  // Its coils turn: a small motor pulls, the wire rubs, and stops.
+  "vend.coil": fx(300, -8, (s) => {
+    const o = s.osc("sawtooth", s.vary(86, 0.04), 0, 0.25, 104);
+    s.chain(o, s.filter("bandpass", 520, 1.3), s.swell(0, 0.03, 0.17, 0.05, 0.9));
+    s.grains({ at: 0.02, span: 0.2, count: 22, dur: [0.004, 0.009], freq: [1500, 3300], q: 6, db: [-16, -5] });
+    s.burst({ at: 0.24, dur: 0.014, type: "bandpass", freq: 1500, q: 2, attack: 0.0005, peak: 0.5 });
+  }, 2),
+  // What he bought hits the tray: a box on tin, and the flap before it knocked.
+  "vend.drops": fx(360, -3, (s) => {
+    thump(s, 0, 92, 0.14);
+    s.modal(0, [{ f: s.vary(270, 0.04), decay: 0.24, amp: 0.9 }, { f: s.vary(690, 0.04), decay: 0.15, amp: 0.7 }]);
+    s.burst({ at: 0, dur: 0.05, type: "lowpass", freq: 1300, q: 0.8, attack: 0.0008, peak: 0.45 });
+    steel(s, 0.07, s.vary(930, 0.05), 0.1, 0.5);
+  }),
+  // The chute's flap falls shut on a card: sheet steel on its frame, and what went down it, further off.
+  "chute.shuts": fx(620, -3, (s) => {
+    thump(s, 0, 120, 0.12, 0.55);
+    steel(s, 0, s.vary(330, 0.03), 0.4, 1.1);
+    steel(s, 0.062, s.vary(345, 0.03), 0.2, 0.7);
+    s.chain(s.noise(0.1, 0.4), s.filter("bandpass", 620, 3, { to: 210, at: 0.1, until: 0.5 }), s.swell(0.1, 0.05, 0.15, 0.2, 0.3));
+    thump(s, 0.42, 70, 0.12, 0.35);
+  }, 1),
+  // Ruth's marker along a line of the page.
+  "read.line": fx(150, -12, (s) => {
+    s.burst({ at: 0, dur: 0.12, type: "bandpass", freq: s.vary(2300, 0.05), to: s.vary(3300, 0.05), q: 2.2, attack: 0.012, peak: 0.8 });
+    s.tone({ type: "sine", freq: s.vary(1850, 0.05), to: s.vary(2250, 0.05), at: 0.01, dur: 0.1, attack: 0.01, peak: 0.12 });
+  }),
+  // Her rubber stamp comes down on it: the blow on the table, the rubber off the paper, and an "aha" on two mallet notes.
+  "read.stamp": fx(620, -3, (s) => {
+    thump(s, 0, 105, 0.13);
+    s.burst({ at: 0, dur: 0.05, type: "lowpass", freq: 1500, q: 0.7, attack: 0.0008, peak: 0.9 });
+    s.burst({ at: 0.085, dur: 0.02, type: "bandpass", freq: s.vary(1250, 0.06), q: 4, attack: 0.002, peak: 0.4 });
+    s.modal(0.1, [{ f: 587.3, decay: 0.3, amp: 0.55 }, { f: 2308, decay: 0.1, amp: 0.12 }]);
+    s.modal(0.2, [{ f: 880, decay: 0.32, amp: 0.55 }, { f: 3458, decay: 0.1, amp: 0.12 }]);
+  }, 1),
+  // The shutters of the lockers he leaves: down on their sills, all together, and their slats after them.
+  "locker.shuts": fx(520, -4, (s) => {
+    thump(s, 0, 98, 0.16, 0.6);
+    steel(s, 0, s.vary(290, 0.03), 0.34, 1);
+    steel(s, 0.018, s.vary(352, 0.03), 0.28, 0.75);
+    s.grains({ at: 0.01, span: 0.2, count: 20, dur: [0.003, 0.008], freq: [700, 2600], q: 4, db: [-20, -7] });
   }, 1),
 
   // ---- How one page becomes the next (client/turns.ts): what is heard is his camera

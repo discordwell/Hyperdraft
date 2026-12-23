@@ -440,7 +440,8 @@ describe("the cover", () => {
     const store = titleStore({ ...client, words: { ...client.words, title: "Everybody Back In" } });
     for (const [w, h] of SIZE_GRID) {
       const html = cover(store, w, h);
-      const column = Number(/data-region="cover"[^>]*width:(\d+)px/.exec(html)![1]);
+      const [most, share] = /data-region="cover"[^>]*width:min\((\d+)px, (\d+)%\)/.exec(html)!.slice(1).map(Number);
+      const column = Math.min(most!, (share! / 100) * w);
       const size = Number(/<h1[^>]*font-size:(\d+)px/.exec(html)![1]);
       expect(size * 6.37).toBeLessThanOrEqual(column);
     }
