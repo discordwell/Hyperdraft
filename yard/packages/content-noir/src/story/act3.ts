@@ -177,12 +177,11 @@ export const act3Leads: readonly LeadStory[] = [
 export const act3DaysOff: readonly DayOffStory[] = [
   // Pictures with no words (seams.pictures.md, Act 3's office): Augie asleep with the blind down; Dot across from him
   // with the Trust's ledgers; men in gray coats at Rosa's bar, silver coins on the wood.
-  { act: 3, kind: "rest", picture: "dayoff/rest.a3", speaker: "augie", knows: [], line: [] },
-  { act: 3, kind: "study", picture: "dayoff/study.a3", speaker: "augie", knows: [], line: [] },
+  { act: 3, kind: "rest", picture: "dayoff/rest.a3", speaker: "augie", line: [] },
+  { act: 3, kind: "study", picture: "dayoff/study.a3", speaker: "augie", line: [] },
   {
-    act: 3, kind: "fence", picture: "dayoff/shop.a3", speaker: "bust/rosa", knows: ["lantern", "precinct", "docks", "street"],
+    act: 3, kind: "fence", picture: "dayoff/shop.a3", speaker: "bust/rosa",
     line: [],
-    hands: {},
   },
 ];
 
