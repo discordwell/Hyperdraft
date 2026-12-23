@@ -71,7 +71,7 @@ const caughtBefore = (c: C, a: Hand, f: SeenFoe): boolean => {
 };
 export const nip = part({
   id: "nip", name: "Bleeding Bud", family: "grown", rarity: "uncommon", looks: "jaw", grip: 1, places: 1, n: { wound: 5, hands: 3, bleeds: 5 },
-  text: "Can grab an unguarded rib: opens a wound of {wound}, bleeding at once. {hands:word} new hands come and can act.",
+  text: "Can grab an unguarded bay: opens a wound of {wound}, bleeding at once. {hands:word} new hands come and can act.",
   job: "buys hands with a hole",
   on: {
     canGrab: (c, _a, _n, id) => (id[0] === "r" && c.front(ribOf(id)) === undefined ? true : undefined),

@@ -53,6 +53,8 @@ export type Told = {
   readonly golden?: Readonly<Record<string, number>>;
   /** What her eyes have to look at beside the pointer; null: nothing. It stays as it was told last. */
   readonly sees?: Sees | null;
+  /** How hard a ship in her hands pulls at her, about 0 to 1: she goes up with it. It stays as it was told last. */
+  readonly pulled?: number;
   /** How far she opens her mouth, 0 shut to 1. It stays as it was told last. */
   readonly gapes?: number;
 };
