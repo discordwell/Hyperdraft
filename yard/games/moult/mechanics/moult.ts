@@ -2,7 +2,7 @@
 // turn and held to what her shell can take; Might is core's Grit. The cards say what they do in the names of kinds.ts: a
 // new word is a line there and a line in DOES or COUNTS here.
 
-import type { ActionId, CardDef, CardFace, CardId, CardUid, Effect, EffectCtx, EffectSource, EncSim, EnemyDef, EnemyUid, Game, HitAnswer, IncomingHit, Json, Mechanic, Op, Passives, Subject, UnitRef } from "../../../packages/core/src/index.ts";
+import type { ActionId, CardDef, CardFace, CardId, CardUid, Effect, EffectCtx, EffectSource, EncSim, EnemyDef, EnemyState, EnemyUid, Game, HitAnswer, IncomingHit, Json, Mechanic, Op, Passives, Subject, UnitRef } from "../../../packages/core/src/index.ts";
 import {
   aboutToAttack, actionDef, activeTriggers, addBlock, applyStatus, attackNow, canPlayCard, changeEnergy, changeStacks, cloneState, computeHit, createLog, dealHit, defOf, drive, emitMech, encSim, endTurn, enemyByUid, enemyDef, evalAmount, evalCondition, evalCount, faceOf, fireHook, foeDeals, hesitate, hitFactors, isAttack, isFavor, loseBlock, loseHp, mechHitBonus,
   needsTarget, opsIn, playCard, playCost, pushEffect, resume, runEffect, runFoeActed, runFoeActs, showMove, staticsOf, statusTableOf, targetsOf, toHandOrDiscard, touchable, 
@@ -386,11 +386,11 @@ function missesOf(es: EncSim, foe: EnemyUid): number {
   const e = enemyByUid(es, foe), of = e === null || e === undefined ? undefined : (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as { readonly rules?: readonly { readonly is: string }[] } | undefined);
   return of?.rules?.some((r) => r.is === "again") === true ? 2 : 1;
 }
-/** What will come at her as this turn ends, hit by hit: what is turned aside does not, the hurdle halves it, and the next hits that miss are none. */
-function hitsAtHer(es: EncSim, s: Fight): number[] {
+/** What will come at her as this turn ends, hit by hit: what is turned aside does not, the hurdle halves it, and the next hits that miss are none. `foes`: were these all of them. */
+function hitsAtHer(es: EncSim, s: Fight, foes: readonly EnemyState[] = es.enc.enemies): number[] {
   const f = hitFactors(es.game.content.tuning);
   let { slip } = s;
-  return es.enc.enemies.flatMap((e) => {
+  return foes.flatMap((e) => {
     const elsewhere = shutOf(s, e.uid) !== null || s.turned.some((t) => t.foe === e.uid) || (s.front !== null && (s.front.foe !== e.uid || s.front.both));
     if (elsewhere || e.intent === null || !aboutToAttack(es, e)) return [];
     const ctx: EffectCtx = { source: { src: "enemy", enemy: e.uid }, target: null, subject: null, paired: false };
@@ -404,6 +404,11 @@ function hitsAtHer(es: EncSim, s: Fight): number[] {
     });
   });
 }
+
+/** The hurdle halves what the foes do as her turn ends now. */
+const hurdled = (es: EncSim, s: Fight): boolean => soft(es) && s.wedge === 0 && holdsRule(es, "wedge");
+/** What of this foe's blow meets the cast in front of her, were her turn to end as things stand. */
+export const atCast = (es: EncSim, s: Fight, e: EnemyState): number => hitsAtHer(es, hurdled(es, s) ? { ...s, wedge: 1 } : s, [e]).reduce((n, hit) => n + hit, 0);
 
 /** A shell with `hp` Shell in it stands in front of her, with what stands there already. */
 function standUp(es: EncSim, s: Fight, hp: number, says: string): void {
@@ -1176,7 +1181,7 @@ const mechanic: Mechanic<Fight & Json> = {
     },
     turnEnd(es, s) {
       Object.assign(s, { knocked: 0, hurt: 0, carry: s.staying ? es.enc.player.energy : 0 });
-      if (soft(es) && s.wedge === 0 && holdsRule(es, "wedge")) {
+      if (hurdled(es, s)) {
         s.wedge = 1;
         emitMech(es, MOULT, "wedge", 1, () => "She gets down behind the hurdle.");
       }

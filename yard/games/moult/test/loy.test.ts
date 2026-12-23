@@ -103,6 +103,73 @@ it("a cast she has used up is not one she has left: the sign says what lies ther
   expect(enc(act(state, "endTurn")).enemies[0]).toMatchObject({ enemy: "loy_cast", hp: 8 });
 });
 
+describe("a cast that stands in front of her", () => {
+  type Casts = { stand: { hp: number; of: number } | null; cast: number; beasts: { loy: { shells: string[]; at: number } } };
+  const casts = (state: GameState): Casts => (enc(state).mech as unknown as { moult: Casts }).moult;
+  /** Out in the open after the King's, all her cards Stand It Up, and this much Shell in the cast before her. */
+  const behind = (shell: number, state = act(act(facing(1), "play"), "endTurn")): GameState => {
+    enc(state).player.block = shell;
+    allOf(state, "stand");
+    enc(state).player.energy = 9;
+    return act(act(state, "mech"), "play");
+  };
+  /** The Shell the sign says there will be in the cast as he gets into it; null where he runs for a shell of his own. */
+  const told = (state: GameState): number | null => { const s = signsOn(state)["toCast"]; return s === undefined ? null : Number(/leaves (\d+) in it/.exec(s.says)?.[1] ?? /(\d+) Shell/.exec(s.name)![1]); };
+
+  it("is the one he takes in the open, with what his boathook leaves in it, and the sign says so", () => {
+    // She dressed behind 84 Shell on his turn in the open, and he did nothing about it (2026-12-23, by hand).
+    const state = behind(84), { hp } = state.run;
+    // Soft she would set out the hurdle, and it halves this too.
+    expect(told(state)).toBe(69);
+    enc(state).player.block = 5;
+    expect(casts(state)).toMatchObject({ stand: { hp: 84 }, cast: 0 });
+    expect(enc(state).enemies[0]!.intent!.action).toBe("takes_cast");
+    expect(signsOn(state)["toCast"]).toMatchObject({ name: "Runs for the cast in front of you, 84 Shell", says: "Loy gets into it as this turn ends. What Loy does before that leaves 54 in it." });
+    const next = act(state, "endTurn");
+    expect(enc(next).enemies[0]).toMatchObject({ enemy: "loy_cast", hp: 54 });
+    expect(casts(next).stand).toBeNull();
+    expect(next.run.hp).toBe(hp);
+  });
+  it("comes before one that lies there, and that one is left", () => {
+    let state = behind(84);
+    casts(state).cast = 90;
+    state = act(state, "endTurn");
+    expect(enc(state).enemies[0]).toMatchObject({ enemy: "loy_cast", hp: 69 });
+    expect(casts(state)).toMatchObject({ stand: null, cast: 90 });
+  });
+  it("is no use to him if his boathook breaks it: he runs for his own, and the page says so before", () => {
+    const state = behind(15), { shells } = casts(state).beasts.loy, { screen } = observe(game, state), next = act(state, "endTurn");
+    expect(enc(state).enemies[0]!.intent!.action).toBe("takes_cast");
+    expect(told(state)).toBeNull();
+    expect(JSON.stringify(screen.view === "encounter" && screen.enemies[0]!.intent)).toContain("pulls on the next shell");
+    expect(enc(next).enemies[0]!.enemy).toBe(shells[1]);
+    expect(casts(next).stand).toBeNull();
+  });
+  it("is safe while he is in a shell", () => {
+    const next = act(behind(84, facing(300)), "endTurn");
+    expect(enc(next).enemies[0]!.enemy).toBe("loy_king");
+    expect(casts(next).stand).not.toBeNull();
+  });
+  it.each([[0, 20], [0, 60], [0, 90], [0, 200], [1, 60], [1, 130], [1, 131], [1, 260]])("meets the shell that comes down first, and the sign has counted it: shell %i, %i Shell", (at, shell) => {
+    let state = facing(1);
+    Object.assign(state.run, { hp: 9000, maxHp: 9000 });
+    if (at === 1) {
+      state = inThird();
+      Object.assign(casts(state).beasts.loy, { at });
+      const enemy = casts(state).beasts.loy.shells[at]!;
+      Object.assign(enc(state).enemies[0]!, { enemy, intent: { action: enemyDef(game.content, enemy as never).pattern.actions.at(-1)!.id, hesitate: false } });
+    }
+    allOf(state, "cut");
+    state = behind(shell, act(state, "play"));
+    const says = told(state), [here] = enc(state).enemies;
+    expect(here!.enemy).toBe("loy_open");
+    let next = act(state, "endTurn");
+    // Out of the King's he has the boathook to come, on her next turn.
+    if (at === 0) { expect(told(next)).toBe(says); next = act(next, "endTurn"); }
+    expect(enc(next).enemies[0]!.enemy === "loy_cast" ? enc(next).enemies[0]!.hp : null).toBe(says);
+  });
+});
+
 it("only the blow that broke a shell is lost on Loy, not the next card's", () => {
   // Met by hand: what she had put off till tomorrow went to Loy with her moult and broke the King's shell, and the Crusher after it did nothing.
   const state = facing(20);
