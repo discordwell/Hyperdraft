@@ -433,7 +433,7 @@ export class Stage {
   /** How large the number of a hand on a ship is. */
   private figure(size: number): number { return Math.max(1.12 * size, 24 * this.z, this.phone ? 15 : 0); }
   /** How this hand holds the ship it is on. */
-  private grip(v: Fight, a: Hand, i = handsOn(v, a.on as string).indexOf(a)): Grasp | null { const f = this.grasped(a.on); if (f === undefined) return null; const size = this.palm(a.id); return grasp(i, this.keel(f), size, this.figure(size)); }
+  private grip(v: Fight, a: Hand, i = handsOn(v, a.on as string).indexOf(a)): Grasp | null { const f = this.grasped(a.on); if (f === undefined) return null; const size = this.palm(a.id); return grasp(this.o.her.rests === true && (i === 1 || i === 2) ? /* the second at the stern, and the bow is seen */ 3 - i : i, this.keel(f), size, this.figure(size)); }
   private frontOf(rib: number, level = false): Spot { const r = this.rib(rib, level); return { x: r.x, y: r.y - 196 * this.k - (this.phone ? 6 : 0) }; }
   private layout(v: Fight): Map<string, Spot> {
     const at = new Map<string, Spot>(), { rules } = this.o, has = (f: Foe): Hand | undefined => (f.rib !== null ? undefined : v.arms.find((a) => a.stuck === f.id)), off = v.foes.filter((f) => has(f) === undefined).sort((a, b) => a.slot - b.slot);
@@ -445,7 +445,7 @@ export class Stage {
     let x = this.w * 0.53 - room / 2 + (off.length < 2 ? room / 2 - (wide[0] ?? 0) : 0);
     off.forEach((f, i) => {
       const r = wide[i]!, caught = rules.caught(v, f), sway = this.o.calm ? 0 : Math.sin(this.now * 0.7 + f.slot * 1.9) * 5 * this.k;
-      at.set(f.id, f.rib !== null && moved(f) ? { x: this.frontOf(f.rib).x, y: this.frontOf(f.rib).y - r * 0.35 + lower(f) } : { x: x + r, y: y + r * (this.phone ? 0.2 : 0.24) + (caught ? (this.o.her.rests === true ? 74 : 34) * this.k : 0) + sway });
+      at.set(f.id, f.rib !== null && moved(f) ? { x: this.frontOf(f.rib).x, y: this.frontOf(f.rib).y - r * 0.35 + lower(f) } : { x: x + r, y: y + r * (this.phone ? 0.2 : 0.24) + (caught ? (this.o.her.rests === true ? 92 : 34) * this.k : 0) + sway });
       x += 2 * r + gap;
     });
     // The ship on the cable is hauled in with it.
@@ -1812,7 +1812,7 @@ export class Stage {
     // One that is stopped by the act in the hand says so where it would have landed.
     if (adds > 0 || added > 0) {
       t.globalAlpha = alpha * this.legible;
-      t.strokeStyle = adds > 0 ? C.hurt : C.good; t.lineWidth = 3.4 * z; t.setLineDash([8 * z, 7 * z]); t.lineDashOffset = this.o.calm ? 0 : -this.now * 14 * z; t.beginPath(); t.ellipse(p.x, p.y, 54 * z, 33 * z, 0, 0, 7); t.stroke(); t.setLineDash([]);
+      t.strokeStyle = adds > 0 ? C.hurt : C.good; t.lineWidth = 3.4 * z; if (this.o.her.rests === true) { /* on trial the rib itself reddens */ const glow = t.createRadialGradient(p.x, p.y, 6 * z, p.x, p.y, 92 * z), css = adds > 0 ? "226,40,48" : "120,220,150"; glow.addColorStop(0, `rgba(${css},.62)`); glow.addColorStop(0.55, `rgba(${css},.30)`); glow.addColorStop(1, `rgba(${css},0)`); t.fillStyle = glow; t.beginPath(); t.ellipse(p.x, p.y, 92 * z, 92 * z, 0, 0, 7); t.fill(); } else { t.setLineDash([8 * z, 7 * z]); t.lineDashOffset = this.o.calm ? 0 : -this.now * 14 * z; t.beginPath(); t.ellipse(p.x, p.y, 54 * z, 33 * z, 0, 0, 7); t.stroke(); t.setLineDash([]); }
       if (w.n > 0 && many && events !== null) { t.restore(); return; }
       // In its middle, or beside the wound's number; above that where the next wound along writes what it bleeds; and on no hand's number.
       const near = [...v.arms.map((a) => this.p(a.id)), ...v.things.flatMap((q) => (q.home === null ? [this.p(q.id)] : [])), ...this.lost.values(), ...next], beside = [[-62, (v.wounds[r + 1]?.n ?? 0) > 0 ? -38 : 40], [-62, -38], [-14, -46], [38, -44], [-62, 2], [-92, 14], [66, -30], [0, 62]];
