@@ -67,12 +67,13 @@ export const whale: Build = (kit) => {
   // the cards, one after another back to the belly.
   const WIDE = 0.3, stops: readonly (readonly [v: number, lamp: number, bright: number])[] = [[0, LAMP, 0.02], [0.1, LAMP, 0.1], [0.18, LAMP, 0.4], [0.25, LAMP, 0.85], [0.31, LAMP, 1], [0.37, LAMP, 0.7], [0.43, LAMP, 0.34], ...Array.from({ length: CARDS }, (_, k) => [0.49 + 0.058 * k, CARD + k, 0.7 - 0.05 * k] as const), [0.95, CARD + CARDS - 1, 0.04], [1, CARD + CARDS - 1, 0]];
   const near = (u: number, v: number) => { const [x, y, z] = pouch(u, v), far = hypot(x + h[0] - LENS[0], (y + h[1] - LENS[1]) * 1.1, (z - 30) * 0.7); return exp(-((far / 21) ** 2)); };
-  times(FOLDS, (i) => {
-    jaw.skin(fade(hide, pale, 0, 1), 6, 44, (u, v) => pouch((i + mix(WIDE, 1 - WIDE, u) - 0.5) / FOLDS, v), false, (u, v) => 0.12 + 0.42 * sin(u * PI) + 0.5 * near(i / FOLDS, v) - 0.12 * v);
+  // The far side of it is never seen.
+  times(Math.ceil(FOLDS * 0.68), (i) => {
+    jaw.skin(fade(hide, pale, 0, 1), 4, 36, (u, v) => pouch((i + mix(WIDE, 1 - WIDE, u) - 0.5) / FOLDS, v), false, (u, v) => 0.12 + 0.42 * sin(u * PI) + 0.5 * near(i / FOLDS, v) - 0.12 * v);
     const u0 = (i + 0.5) / FOLDS, under = 1 - 0.75 * ramp(abs(u0 - 0.24), 0.08, 0.26);
-    if (i < FOLDS - 1) stops.slice(1).forEach(([v1, lamp1, b1], k) => {
+    stops.slice(1).forEach(([v1, lamp1, b1], k) => {
       const [v0, lamp0, b0] = stops[k]!, thin = (v: number, lamp: number, bright: number): Finish => [THIN, 0.1, 0.45, 13 * under * bright + 46 * near(u0, v), lamp];
-      jaw.skin(fade(thin(v0, lamp0, b0), thin(v1, lamp1, b1), 0, 1), 4, 3, (u, v) => pouch((i + 0.5 + mix(-WIDE, WIDE, u)) / FOLDS, mix(v0, v1, v), -0.05), false, (_u, v) => v);
+      jaw.skin(fade(thin(v0, lamp0, b0), thin(v1, lamp1, b1), 0, 1), 3, 2, (u, v) => pouch((i + 0.5 + mix(-WIDE, WIDE, u)) / FOLDS, mix(v0, v1, v), -0.05), false, (_u, v) => v);
     });
   });
   // Its lower lip.
@@ -87,7 +88,7 @@ export const whale: Build = (kit) => {
   const afloat = Array.from({ length: CARDS }, (_, i) => {
     const u = 0.07 + 0.1 * ((i * 2) % 3) + 0.012 * (i % 4), v = 0.4 + 0.062 * i, turn = (roll() - 0.5) * 1.2, [x, y, z] = pouch(u, v), card = joint(jaw, x, y, z);
     card.skin(fade([THIN, 0.1, 0.4, 14, CARD + i], [THIN, 0.1, 0.4, 42, CARD + i], 0, 1), 26, 18, (a, b) => {
-      const p = (a - 0.5) * 13.5, q = (b - 0.5) * 9.4, [px, py, pz] = pouch(u + (p * cos(turn) - q * sin(turn)) / 150, v + (p * sin(turn) + q * cos(turn)) / 150, 0.3);
+      const p = (a - 0.5) * 13.5, q = (b - 0.5) * 9.4, [px, py, pz] = pouch(u + (p * cos(turn) - q * sin(turn)) / 150, v + (p * sin(turn) + q * cos(turn)) / 150, 0.95);
       return [px - x, py - y, pz - z];
     }, false, (a, b) => { const edge = Math.min(a * 13.5, b * 9.4, (1 - a) * 13.5, (1 - b) * 9.4); return edge < 1.1 ? 1 : abs(a - 0.5) * 2.2 + abs(b - 0.5) * 2.4 < 0.62 ? 1 : 0.15; });
     return card;
@@ -113,7 +114,7 @@ export const whale: Build = (kit) => {
 
   // What has grown on it: a crown on the snout, and beds of it along the back and the jaw.
   const barnacle = (part: typeof trunk, [x, y, z]: P3, r: number) => {
-    part.vessel(shell, x, y, z - r * 0.4, [[r * 1.1, -0.5 * r], [r, 0], [r * 0.62, r * 0.85], [r * 0.4, r * 0.8], [r * 0.34, r * 0.3], [0, r * 0.2]], 8);
+    part.vessel(shell, x, y, z - r * 0.4, [[r * 1.1, -0.5 * r], [r, 0], [r * 0.62, r * 0.85], [r * 0.36, r * 0.7], [0, r * 0.2]], 6);
   };
   const bed = (t: number, a: number, n: number, far: number, big: number) => times(n, () => barnacle(trunk, on(t + (roll() - 0.5) * far, a + (roll() - 0.5) * far * 7, -0.3), big * (0.5 + 0.7 * roll())));
   bed(0.07, 0.35, 12, 0.07, 1.9);

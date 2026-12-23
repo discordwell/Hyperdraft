@@ -103,6 +103,7 @@ it("tells a body the light you hold, its health, its own rule's number and the m
   expect(tells.light).toBe(2);
   expect(tells.health).toBeCloseTo(0.5);
   expect(tells.company).toBe(o.screen.enemies.length - 1);
+  expect(tells.belly).toBe(0);
   const move = Number(/_(\d+)$/.exec(e.intent?.action ?? "")?.[1] ?? -1);
   if (move >= 0) expect(tells[`next${move}`]).toBe(1);
 });
