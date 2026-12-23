@@ -94,7 +94,7 @@ export const BLOWS = {
       d.burst({ at: 0, dur: 0.26, type: "bandpass", freq: 620, to: 320, q: 0.6, attack: 0.002, peak: 2.6 });
     }),
   ),
-  "weight.3": blow(2000, 0, 1, (s) =>
+  "weight.3": blow(2000, 0, 2, (s) =>
     room(s, 1.8, 1100, -5, (d) => {
       thud(d, 0, 112, 0.6, 0.8);
       thud(d, 0.02, 82, 0.8, 0.7);
@@ -137,7 +137,7 @@ export const BLOWS = {
       for (const [at, f] of [[0.05, 520], [0.13, 640], [0.24, 500]] as const) glass(d, at, d.vary(f, 0.03), 0.14, 0.11);
     }),
   ),
-  "hurt.3": blow(2200, 0, 1, (s) =>
+  "hurt.3": blow(2200, 0, 2, (s) =>
     room(s, 1.7, 900, -5, (d) => {
       thud(d, 0, 84, 0.8, 1);
       thud(d, 0.03, 122, 0.4, 0.6);
@@ -149,7 +149,7 @@ export const BLOWS = {
     }),
   ),
   // A third of all you have, at one blow: the hull of the sea itself, under everything else, and the lantern swinging on its ring after it.
-  "hurt.4": blow(3000, 1, 1, (s) =>
+  "hurt.4": blow(3000, 1, 2, (s) =>
     room(s, 2.4, 700, -4, (d) => {
       thud(d, 0, 54, 1.5, 1.2);
       thud(d, 0.02, 81, 0.9, 0.9);
@@ -191,7 +191,7 @@ export const BLOWS = {
     warmth(s, 0.05, 294, 0.09, 0.32, 0.42);
     warmth(s, 0.09, 440, 0.09, 0.28, 0.26);
   }),
-  heal: fx("effects", 1100, -7, 1, (s) =>
+  heal: fx("effects", 1100, -7, 2, (s) =>
     room(s, 1, 2200, -9, (d) => {
       warmth(d, 0, hz("D4"), 0.12, 0.9, 0.5);
       warmth(d, 0.12, hz("A4"), 0.14, 0.85, 0.3);
@@ -234,7 +234,7 @@ export const BLOWS = {
     thud(s, 0, 110, 0.14, 0.4);
   }),
   // A foe made to wait.
-  hush: fx("effects", 1100, -8, 1, (s) =>
+  hush: fx("effects", 1100, -8, 2, (s) =>
     room(s, 1.1, 1500, -6, (d) => {
       d.burst({ at: 0, dur: 0.7, type: "bandpass", freq: 1900, to: 420, q: 0.7, attack: 0.2, peak: 0.4 });
       bell(d, 0.05, hz("A3"), 0.9, 0.3, 4);

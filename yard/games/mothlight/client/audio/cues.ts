@@ -25,6 +25,7 @@ import { deedAsks } from "./answers.ts";
 import { COMING } from "./blows.ts";
 import { climb, struck } from "./light.ts";
 import { hz } from "./kit.ts";
+import { mixed } from "./mix.ts";
 import type { SoundName } from "./table.ts";
 import { BITE, CLAP, GOING, MOVES, PLANKED, voiceOf } from "./voices.ts";
 
@@ -346,11 +347,17 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
   return [...hush, ...(speaks(foe.uid, at) ? call(foe.enemy, -5) : []), ...(own === undefined || foe.intent?.hesitate === true ? [] : [{ sound: own }])];
 }
 
+/** Which time this is, for what is not to be heard twice alike (mix.ts): each day, turn and play is another, and each of a turn's hits on you. */
+function timesOn(cue: Cue<GameEvent>, at: At): number {
+  const hit = cue.t === "event" && cue.event.e === "hit" && cue.event.target.unit !== "enemy" && cue.within[0] !== undefined ? flat(cue.within[0]).filter((x) => x.e === "hit").indexOf(cue.event) : 0;
+  return (at.before?.run.day ?? 0) + 5 * (fightOf(at.before)?.turn ?? 0) + playNumber(at) + Math.max(0, hit);
+}
+
 /** The stage's cue table with its sounds. */
 export const heard = (table: CueTable<Shape>): CueTable<Shape> => ({
   ...table,
   beats: (cue, at) => {
-    const seen = table.beats(cue, at);
-    return [...seen, ...soundsFor(cue, at, seen).map((s): Beat => ({ beat: "sound", ...s }))];
+    const seen = table.beats(cue, at), n = timesOn(cue, at);
+    return [...seen, ...soundsFor(cue, at, seen).map((s): Beat => ({ beat: "sound", ...mixed(s, n) }))];
   },
 });
