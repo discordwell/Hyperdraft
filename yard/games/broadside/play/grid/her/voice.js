@@ -6,7 +6,7 @@ import { ROUND, singer } from './sings.js'
 
 let A = null, told = null, on = false, made = {}, last = {} // told: the second it is, where the clock of the context does not say so (play/_bench/sound.mjs)
 let master, sets, bed, page, acts, act = 0, set = [1, 1] // sets: before everything else, how loud whoever plays has made all that is heard but the bed, and the bed: `set`, 1 is as it was made. acts: two of them, so that what is cut off dies in the one while the next begins in the other
-const now = () => told ?? A.currentTime, r = Math.random, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+const now = () => told ?? A?.currentTime ?? 0 /* before a hand has touched the page, or with the sound off, there is no clock, and a press must not fail for it (23 December) */, r = Math.random, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const gain = (k, to) => { const g = A.createGain(); g.gain.value = k; if (to) g.connect(to); return g }
 
 // ---------------------------------------------------------------- the steel, and the one level of everything
@@ -231,7 +231,7 @@ export const voice = {
     later(n, (i) => { play('stroke', { at, k: 0.34 + 0.13 * i, rate, p: p * (1 - 0.2 * i), wet: 0.45 }); at += gap * (1 - 0.08 * i) }); play('drives', { at: at - gap * 0.35, k: 0.62, rate, p: p * 0.3, wet: 0.5 })
   },
   /** Another blow lands on the same small ship in this turn. k: the how manyth, and each lies a tone higher than the one before and is a little louder. What breaks right after it breaks with all of them behind it (far, breaks) */
-  counts(k = 1, x = 0) { if (!A) return; const n = Math.min(k, 9) - 1; summed = now() + shift; play('counted', { k: 0.16 * times(1.5 * n), rate: 1.122 ** n, p: x, wet: 0.12, exact: true }) },
+  counts(k = 1, x = 0) { const n = Math.min(k, 9) - 1; summed = now() + shift; play('counted', { k: 0.16 * times(1.5 * n), rate: 1.122 ** n, p: x, wet: 0.12, exact: true }) },
   /** What comes to him of a blow. how: his armor 'stopped' it, what lay in a bay 'held' it, or it is 'in'; lost: what lay there is gone */
   his(p, how, by, lost = false) { if (/^torpedo/.test(by)) voice.far(p, how === 'stopped' ? 'blunt' : 'blown'); else if (!/^(ram|crush)$/.test(by)) voice.far(p, lost ? 'lost' : how) },
   /** The page, of the same steel. laid: an order or a card; taken: it is taken back; turn: the turn ends; dead: it does not go */
