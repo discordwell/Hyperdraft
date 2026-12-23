@@ -18,6 +18,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Optional
 
+from src.server.bot_room import long_enough
+
 from .base import ModeAdapter, fits_log_line, log_entry, pipeline_log_line
 
 if TYPE_CHECKING:
@@ -179,7 +181,7 @@ class MTGModeAdapter(ModeAdapter):
             await session.game.turn_manager.run_turn()
             await session._process_ai_pending_choices()
 
-            if session.game.is_game_over():
+            if session.game.is_game_over() or long_enough(session):
                 session.is_finished = True
                 session.winner_id = session.game.get_winner()
                 break

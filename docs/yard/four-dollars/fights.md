@@ -1198,7 +1198,7 @@ The Anchor, closing time · plate `case/closing_time_at_the_anchor`
 - **Who:** somebody's brother, somebody's cousin, somebody's friend: one man for each ordinary case this run that ended with everybody on the floor, at least 2, at most 8. 40 health, 11 a swing from T2, and they stay down. Five are there at once. **Put one down and his kid brother walks in** where he stood, with half his health and all of his swing. The kids have none.
 - **Asks:** *Buy the house a round*, lips or key 10. Each man takes 1 drink: 10 gold pays 1.
 - **Pays:** 9 gold a man, and a card.
-- **Breaks:** every easy win by fists, all run long. From Act 1 on, a case closed that way ends on the words "He'll remember you", with the count.
+- **Breaks:** every easy win by fists, all run long. From Act 1 on, a case closed that way says so on its receipt, "Closed with your fists", with the count.
 - **Best:** for a thinker, a quiet drink. For a brawler it is the best night of the year, with the bill attached. **Wrong:** take this lead on day 10 at 30 health, with eight on the list.
 - **Cost** what you owe · its own pay · **Needs** own rule (a count kept all run); money; pay that counts
 - **Built** 2026-12-22. Two a turn until they were all there was the same as nobody: a room cleared as they came in closed the case (1 to 2). With six on the list, on Hard: 11 played carefully (7 fights), 20 looking one turn ahead (4), 10 blind (10), in two or three turns, a third of them by beating everybody.

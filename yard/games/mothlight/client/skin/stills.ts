@@ -29,14 +29,16 @@ function ferry(pen: Pen, x: number, y: number, k: number) {
   }
 }
 
-type Still = { readonly act: number; readonly beacons: number; readonly unlit?: number; readonly ground: number; readonly stands: readonly Stand[]; readonly lights: Partial<Lights>; readonly over?: (pen: Pen) => void; readonly strikes?: boolean };
+type Still = { readonly act: number; readonly beacons: number; readonly ground: number; readonly stands: readonly Stand[]; readonly lights: Partial<Lights>; readonly over?: (pen: Pen) => void; readonly strikes?: boolean };
 
 const STILLS: Readonly<Record<string, Still>> = {
   // Every beacon dark, and a ferry out there.
   harbour: {
-    act: 1, beacons: 0, unlit: 2, ground: -1.12, lights: { flame: 3 },
+    act: 1, beacons: 0, ground: -1.12, lights: { flame: 3 },
     stands: [stand("hero", "hero", -2.55, 0.22, 2.5)], over: (pen) => ferry(pen, -0.66, 0.31, 0.26),
   },
+  // The title's own water, before Pip has come to it: as high as the window, and wider than most (skin/harbour.ts). Its ground is what theatre.tsx makes of where Pip's feet are there (water.ts).
+  sea: { act: 1, beacons: 0, ground: -1.59, lights: { flame: 5 }, stands: [] },
   // A keeper before its dark beacon, First Light on it, and the last one lit behind.
   choir: {
     act: 2, beacons: 1, ground: -1.12, lights: { flame: 6 }, strikes: true,
@@ -90,7 +92,7 @@ function drawPip(canvas: HTMLCanvasElement) {
 
 export function drawStill(id: string, canvas: HTMLCanvasElement) {
   if (id === "pip") return drawPip(canvas);
-  const s = STILLS[id]!, show = makeShow(canvas, s.act, s.beacons, s.unlit), fray = makeFray();
+  const s = STILLS[id]!, show = makeShow(canvas, s.act, s.beacons), fray = makeFray();
   show.size(1, "desk");
   const once = () => show.draw(s.stands, s.ground, { ...LIGHTS, ...s.lights }, (pen, spots, sky) => { s.over?.(pen); fray.draw(235, pen, spots, sky); });
   if (s.strikes) {

@@ -12,6 +12,7 @@ import type { ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
+import { gameForRun, observe } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, GameShape, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -50,7 +51,8 @@ function phoneBox(w: number, h: number): DesignBox {
 
 /** The phone grid's sizes, and the phone box's narrowest and widest. */
 const SIZES: readonly (readonly [number, number])[] = [...PHONE_GRID, [FORMS.phone.narrow.w, FORMS.phone.narrow.h], [FORMS.phone.wide.w, FORMS.phone.wide.h]];
-const PLACES_FOUGHT = Object.keys(SET) as FightPlace[];
+/** One place of each set of levels: places that share theirs lay out alike. */
+const PLACES_FOUGHT = [...new Map((Object.keys(SET) as FightPlace[]).reverse().map((p) => [JSON.stringify([SET[p].hero, SET[p].floor, SET[p].perches]), p])).values()].reverse();
 
 /** Foes of the pack by what they are, read from its own keys, so a tuned pool keeps the tests. */
 const foesOf = (kind: string, party?: string): string[] =>
@@ -451,5 +453,18 @@ describe("a hand card on a phone", () => {
     expect(cardMarks({ type: "attack", card: "ollie" as never, tier: 0 })).toEqual([[{ glyph: "plain" }, { text: "+6" }]]);
     expect(cardMarks({ type: "attack", card: "carve" as never, tier: 0 }).at(-1), "a card with more to it").toEqual([{ glyph: kindGlyph("spin") }, { text: "+3…" }]);
     expect(cardMarks({ type: "attack", card: "five_forty" as never, tier: 0 }), "three of a kind").toEqual([[{ glyph: kindGlyph("spin") }, { text: "×3" }, { text: "+6" }]]);
+  });
+
+  // 2026-12-23: on No., where a trick counts double, a phone's hand printed each trick's half while its words said the whole.
+  it("prints the points its words say, on whatever board she rides", () => {
+    const { save } = frames.find((x) => x.id === "board-no")!;
+    const played = gameForRun(game, (save as GameState).run);
+    const s = structuredClone(save as GameState);
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    const says = observe(played, s).screen;
+    if (says.view !== "encounter") throw new Error("no fight");
+    const trick = says.hand.find((c) => c.card === ("nose_grab" as never))!;
+    expect(trick.text).toContain("+4 to the line");
+    expect(cardMarks(trick)[0]).toEqual([{ glyph: kindGlyph("hands") }, { text: "+4" }]);
   });
 });

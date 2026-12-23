@@ -10,6 +10,7 @@ import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TakeOutAt, TakeOutWords } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
+import { changes } from "./found.tsx";
 import { Card } from "./card.tsx";
 import { ALIKE_H } from "./phone/pages.tsx";
 import { useSaid } from "./phone/words.tsx";
@@ -90,7 +91,7 @@ function OutCard(props: { readonly going: Going; readonly at: TakeOutAt; readonl
   const leaves = key === null || at.large ? {} : saysAttrs({ what: "leaves", of: `card:${uidOf(card)}`, n: null, on: [key as unknown as string] });
   return (
     // A button's letters stand wider than a card's, and its rules would take a line more from the picture.
-    <span {...(key === null ? {} : tip)} style={{ position: "relative", display: "block", letterSpacing: "normal", ...cardFrame(card.tier) }} {...leaves}>
+    <span {...(key === null ? {} : { ...tip, ...changes({ drops: [uidOf(card)] }, at.large) })} style={{ position: "relative", display: "block", letterSpacing: "normal", ...cardFrame(card.tier) }} {...leaves}>
       <SmallCard layout={layout} size={at}>
         <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone={at.zone} selected={at.selected} pick tips kindWord={false} />
       </SmallCard>

@@ -1,6 +1,6 @@
 import { GROUND, INK as I } from "../skin.tsx";
 import type { Place } from "../shape.tsx";
-import { gate, groundAt, heights, lampPost, land, pillar, room } from "./land.ts";
+import { gate, groundAt, heights, lampPost, land, pillar, room, type Lamps } from "./land.ts";
 import { noise, type Grain, type Raster } from "./voxels.ts";
 
 // Both halls turn the same way as the court. The copy sits against
@@ -152,16 +152,21 @@ function hearth(r: Raster, x: number, z: number, u: number) {
 // yard, whole, just left of the `right` texels the page's own forge takes and
 // low enough that her anvil shows under the page's choices. On a page too
 // narrow for the house the window still stands whole at the edge.
-const HOUSE_W = 48, HEARTH_W = 35;
-export function homeyard(w: number, h: number, left: number, right: number) {
-  const r=land(w,h);
-  night(r,() => true,Math.round((w-right)*.62));
-  heights(r,false);
-  const door = groundAt(r,Math.max(left+3,HOUSE_W),62,1);
-  const fire = groundAt(r,w-right-HEARTH_W,31,1);
-  r.lamp(door.x-12,40,door.z-4,30);
-  r.lamp(fire.x+12,10,fire.z-2,34);
-  yard(r,10);
+//
+// 2026-12-23, the coordinator: "give the rest the act's own ground and light too (the house itself may stay the same
+// house)". In Acts 2 and 3 a rest stood in Act 1's green meadow, as if the run were back at its start.
+const HOUSE_W = 48, HEARTH_W = 35, YARD_DEEP = 10;
+export function homeyard(place: Place, w: number, h: number, left: number, right: number) {
+  const door = groundAt({ w },Math.max(left+3,HOUSE_W),62,1);
+  const fire = groundAt({ w },w-right-HEARTH_W,31,1);
+  const lights: NonNullable<Lamps["also"]> = [[door.x-12,40,door.z-4,30],[fire.x+12,10,fire.z-2,34]];
+  const r = place === "fell" ? land(w,h) : room(place,w,h,false,{ burning: 0, none: true, also: lights },YARD_DEEP);
+  if (place === "fell") {
+    night(r,() => true,Math.round((w-right)*.62));
+    heights(r,false);
+    for (const at of lights) r.lamp(...at);
+    yard(r,YARD_DEEP);
+  } else r.layer();
   houseFront(r,door.x,door.z,2);
   hearth(r,fire.x,fire.z,2);
   return r.contact();

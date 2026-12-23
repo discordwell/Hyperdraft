@@ -181,15 +181,14 @@ export const runs: { readonly home: RunState; readonly page: RunState; readonly 
 export type Blessing = { readonly kind: TrickMark; readonly name: string; readonly gives: string };
 /**
  * An offer of the dark gods as a composed screen shows it (story 3.3, 6.5): the act, its place, the act's god, who
- * makes the offer from the dark, that god's line (the bible's `gods/offer/act-<n>`, in the gods' lower case, naming no
- * price), and the blessings held out, each its own god's.
+ * makes the offer from the dark and says nothing, and the blessings held out, each its own god's.
  */
-export type Offer = { readonly act: 1 | 2 | 3 | 4; readonly place: string; readonly god: TrickMark; readonly line: string; readonly blessings: readonly Blessing[] };
+export type Offer = { readonly act: 1 | 2 | 3 | 4; readonly place: string; readonly god: TrickMark; readonly blessings: readonly Blessing[] };
 /** The two offers the look composes: the wrapped thing in the stash at Act 1's home, and the last two at Act 4's Rest, the pump room (LN614). */
 export const offers: { readonly home: Offer; readonly last: Offer } = {
-  home: { act:1, place:'Under the Oldest Rail', god:'spin', line:"they hurt you. wouldn't you like to hurt them back?",
+  home: { act:1, place:'Under the Oldest Rail', god:'spin',
     blessings:[{ kind:'spin', name:'Speed', gives:'1 more energy every turn.' }] },
-  last: { act:4, place:'The Pump Room', god:'hands', line:'everybody who got this far said yes.',
+  last: { act:4, place:'The Pump Room', god:'hands',
     blessings:[{ kind:'grind', name:'Nerve', gives:'5 Block at the start of each turn.' }, { kind:'hands', name:'Grip', gives:'Every new line starts with 1 Hold.' }] },
 };
 function plaque(f: Fighter, x: number, y: number, w: number, top: number, target: boolean) {
@@ -382,8 +381,8 @@ export function narration(s: Stage, intro: boolean) {
   if (intro) {
     plate += text(W/2-64, 722, 'Everybody in this city is at war. Scuff would rather be skating.', 25, paper, 'Source Serif 4', .1, 'middle', 400);
   } else {
-    plate += text(W/2-112, 700, 'SCUFF', 16, sea, mono, 2, 'end')+text(W/2-86, 701, 'Why is his wagon glowing?', 23, paper, 'Source Serif 4', 0, 'start', 400);
-    plate += text(W/2-112, 737, 'WHEELS', 16, gold, mono, 2, 'end')+text(W/2-86, 738, "Velvet's sold him something.", 23, paper, 'Source Serif 4', 0, 'start', 400);
+    plate += text(W/2-112, 700, 'SCUFF', 16, sea, mono, 2, 'end')+text(W/2-86, 701, "That's the best skatepark I've ever seen.", 23, paper, 'Source Serif 4', 0, 'start', 400);
+    plate += text(W/2-112, 737, 'WHEELS', 16, gold, mono, 2, 'end')+text(W/2-86, 738, "That's a war.", 23, paper, 'Source Serif 4', 0, 'start', 400);
   }
   plate+=tr(W-92,712,mark('go-on',rect(-61,-21,122,42,'#334051','#8797a6',6)+
     scars(-56,-18,105,34,47,'#c0c5c130')+circle(-50,0,3,ink,pearl)+circle(50,0,3,ink,pearl)+

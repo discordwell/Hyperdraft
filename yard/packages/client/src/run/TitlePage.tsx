@@ -205,7 +205,7 @@ export function TitleMenu(props: TitleFacts) {
       <MenuButton {...button("new-run")} primary={run === null || over !== null}>
         NEW RUN
       </MenuButton>
-      <MenuButton {...button("guided")} tip={{ title: "Tutorial", line: "A short case that shows you how to play. It takes about five minutes.", below: true }}>
+      <MenuButton {...button("guided")}>
         TUTORIAL
       </MenuButton>
       {run !== null && over !== null && (

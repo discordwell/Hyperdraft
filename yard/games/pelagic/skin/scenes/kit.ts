@@ -44,7 +44,7 @@ export function beams(x: number, spread: number, n = 7, lean = 260, seed = 71) {
 export const edge = 14
 let ink: string = p.ink
 /** Draws `art` with the outline of one depth: green water, violet dusk or the grey of the vents. */
-export function inked(act: Act, art: () => string) {
+export function inked<T>(act: Act, art: () => T): T {
   const before = ink
   ink = outline[act]
   const drawn = art()

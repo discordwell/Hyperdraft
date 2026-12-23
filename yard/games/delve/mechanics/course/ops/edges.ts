@@ -182,7 +182,7 @@ export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "edgesFro
         x.port.emit("honed", n, { card: s.uid, block: b });
       }
     },
-    words: (op, s) => (op.at === "self" ? `each time it fires, it fires ${tiersWord(s.n(op.n))} higher for the rest of the fight` : `${REACHED[op.at]} gains ${tiersWord(s.n(op.n))} each time it fires, for the rest of the fight`),
+    words: (op, s) => `${op.at === "self" ? "it" : REACHED[op.at]} gains ${tiersWord(s.n(op.n))} each fire, all fight`,
     // As `tier` is priced at the leaf (value.ts `opYield`): one tier at the next fire of the card it is on.
     worth: (op, _n, thing, r) => FOE_HP * stepsAt(op.n, thing.tier) * r.b.step * (op.at === "self" ? 1 : atLeaf(op.at, thing, r.c.len)),
     scales: () => [],
@@ -204,7 +204,7 @@ export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "edgesFro
         x.port.emit("edgesUp", n, { card: x.s.uid, block: x.b });
       });
     },
-    words: (op, s) => `after each Work in which ${op.at === "next" ? "the next card fires as an edge" : "an edge to its right fires"}, your edges fire ${tiersWord(s.n(op.n))} higher for the rest of the fight`,
+    words: (op, s) => `after a Work with an edge ${op.at === "next" ? "next to it" : "to its right"}, your edges fire ${tiersWord(s.n(op.n))} higher all fight`,
     // Its tiers on the edges a later Work lays anywhere, while a block is free to its right for the edge that earns them.
     worth: (op, _n, thing, r) => (rightAtLeaf(thing.at, thing.width, r.c.len) === 0 ? 0 : FOE_HP * stepsAt(op.n, thing.tier) * r.b.step * EDGE_SHARE * r.c.len),
     scales: () => [],
@@ -226,7 +226,7 @@ export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "edgesFro
         }
       });
     },
-    words: () => "after this Work, edges left in your hand fire, the widest first, one for each edge in an unbroken row just right of this card",
+    words: () => "edges left in your hand fire too, one per edge in a row to its right",
     worth: () => 0,
     scales: () => [EDGES_SCALE],
   },
@@ -240,7 +240,7 @@ export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "edgesFro
     },
     words: (op, s) => {
       const n = s.n(op.n);
-      return `${REACHED[op.at]} is an edge this Work. ${op.at === "next" ? "It" : "Each"} counts as ${n === 1 ? "one edge" : `${numberWord(n)} edges`} more, and gains ${tiersWord(n)}`;
+      return `${REACHED[op.at]} is an edge this Work, counts as ${numberWord(n)} more and gains ${tiersWord(n)}`;
     },
     worth: () => 0,
     scales: () => [],

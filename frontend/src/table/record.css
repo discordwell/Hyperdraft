@@ -1,0 +1,15 @@
+/* The strip of YourRecord.tsx. It takes the ink of where it stands, so that it fits every game and the shelf. */
+.t-record { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; font-variant-numeric: tabular-nums; line-height: 1; }
+.t-record-last { display: inline-flex; align-items: flex-end; gap: 4px; }
+.t-record i, .t-record-deck i {
+  box-sizing: border-box; flex: none; width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 3px;
+  background: linear-gradient(to top, currentColor calc(var(--won, 1) * 100%), transparent 0);
+}
+:is(.t-record, .t-record-deck) i[data-level=regular] { width: 10px; height: 10px; border-radius: 2px; }
+.t-record-now { display: inline-flex; align-items: baseline; gap: 12px; }
+.t-record-now b, .t-record-guest b { font-size: 1.35em; font-weight: 700; }
+.t-record[data-few] { gap: 4px 10px; }
+.t-record[data-few] i { width: 12px; height: 12px; } .t-record[data-few] i[data-level=regular] { width: 8px; height: 8px; }
+.t-record[data-few] .t-record-last { gap: 3px; } .t-record[data-few] .t-record-now { gap: 8px; } .t-record[data-few] b { font-size: 1.15em; }
+.t-record-deck { position: absolute; top: 5px; right: 5px; display: inline-flex; padding: 4px; border-radius: 6px; background: rgb(0 0 0 / .6); color: #fff; align-items: flex-end; gap: 3px; }
+@media (max-width: 700px) { .t-record:not([data-few]) { gap: 6px 12px; } .t-record:not([data-few]) i { width: 14px; height: 14px; } .t-record:not([data-few]) i[data-level=regular] { width: 9px; height: 9px; } .t-record-now { gap: 9px; } }

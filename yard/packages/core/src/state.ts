@@ -240,6 +240,8 @@ export type MapState = {
   at: StopId | null;
   /** The stops taken, in order. */
   taken: StopId[];
+  /** The whole of the next row is open, for the one step (a module's to give, in a fight): the step taken shuts it again. Absent otherwise. */
+  open?: true;
   /** The stops walked past: each row left behind, its stops but the one taken, in order. */
   passed: StopId[];
   /**

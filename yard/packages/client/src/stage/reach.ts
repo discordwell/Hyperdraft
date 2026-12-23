@@ -6,6 +6,32 @@
 
 export type StageReach = { readonly step: (uid: number) => number; readonly dash: (uid: number) => number };
 
+/** Whether the stage of a store has drawn its people: whoever lies over it on the way in waits for it. */
+type Stands = { readonly get: () => boolean; readonly set: (drawn: boolean) => void; readonly heard: (fn: () => void) => () => void };
+
+const stands = new WeakMap<object, Stands>();
+
+export function stageStands(store: object): Stands {
+  let s = stands.get(store);
+  if (s !== undefined) return s;
+  let drawn = false;
+  const listeners = new Set<() => void>();
+  s = {
+    get: () => drawn,
+    set: (next) => {
+      if (next === drawn) return;
+      drawn = next;
+      for (const fn of listeners) fn();
+    },
+    heard: (fn) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+  };
+  stands.set(store, s);
+  return s;
+}
+
 type Reach = { readonly get: () => StageReach | null; readonly set: (fns: StageReach | null) => void };
 
 const reaches = new WeakMap<object, Reach>();

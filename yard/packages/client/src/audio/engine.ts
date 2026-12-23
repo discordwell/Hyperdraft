@@ -64,8 +64,8 @@ const CLEAR = 20_000;
 const DULL = 520;
 /** Airs held past their place, so that a walk home and back draws nothing again. */
 const AIRS_KEPT = 3;
-/** What is wanted the soonest: the hand, the page and the case, then what is swung and what a fist does. */
-const FIRST = (id: SoundId): boolean => /^(?:card|ui|sym|case|swing|step)\.|^blow\.(?:fist|club)|^guard\.blunt|^hurt/.test(id);
+/** What is heard all the time, and drawn first: the hand, the page and the case, what is swung and what a fist does. */
+const OFTEN = (id: SoundId): boolean => /^(?:card|ui|sym|case|swing|step)\.|^blow\.(?:fist|club)|^guard\.blunt|^hurt/.test(id);
 const isAir = (id: BedId | AirId): id is AirId => id.startsWith("air.");
 /** Resolves when the page has a moment to spare, and at the latest soon. */
 const idle = (): Promise<void> => new Promise((go) => (typeof requestIdleCallback === "function" ? requestIdleCallback(() => go(), { timeout: 200 }) : setTimeout(go, 12)));
@@ -274,7 +274,7 @@ export class AudioEngine {
 
   constructor(settings: Settings) {
     this.settings = settings;
-    this.takes = new Takes((channels, length, rate) => new OfflineAudioContext(channels, length, rate));
+    this.takes = new Takes((channels, length, rate) => new OfflineAudioContext(channels, length, rate), idle);
   }
 
   context(): AudioContext | null {
@@ -350,7 +350,7 @@ export class AudioEngine {
     void ctx.resume();
     void this.takes
       .open(async () => (await import("./patches.ts")).PATCHES)
-      .then(() => this.takes.all(FIRST, idle))
+      .then(() => this.takes.all(OFTEN))
       .catch((e: unknown) => this.noteError(`sounds: ${String(e)}`));
     void audioIndex().then((j) => {
       this.index = j;
@@ -472,7 +472,7 @@ export class AudioEngine {
    * already run past the cue when the frame delivered it; `factor` its speed; the drunk level is read from the presented
    * View. `ahead`: what the cue lets be heard before the cues to come, a blow's swing (swings.ts).
    */
-  onCue(d: Delivered, c: Omit<SoundCtx, "nth" | "within" | "actor">, lateMs: number, factor: number, swings: readonly Ask[] = []): void {
+  onCue(d: Delivered, c: Omit<SoundCtx, "nth" | "within" | "actor" | "blow">, lateMs: number, factor: number, swings: readonly Ask[] = []): void {
     if (d.view.encounter !== null) this.setDrunk(d.view.encounter.drunk);
     if (d.snap && d.replay !== this.lastSnapReplay) {
       this.lastSnapReplay = d.replay;
@@ -488,11 +488,11 @@ export class AudioEngine {
       return;
     }
     if (d.cue.t !== "event") return;
-    const { event, within, actor } = d.cue;
+    const { event, within, actor, blow } = d.cue;
     if (d.at !== this.moment.at) this.moment = { at: d.at, seen: new Map() };
     const kind = event.e === "cardMoved" ? `${event.from}>${event.to}` : event.e, nth = this.moment.seen.get(kind) ?? 0;
     this.moment.seen.set(kind, nth + 1);
-    told(event.e, soundsFor(event, { ...c, within, actor, nth }).map(({ delay, ...a }) => ({ ...a, inMs: (delay ?? 0) * factor })));
+    told(event.e, soundsFor(event, { ...c, within, actor, nth, ...(blow === undefined ? {} : { blow }) }).map(({ delay, ...a }) => ({ ...a, inMs: (delay ?? 0) * factor })));
   }
 
   /** A sound of the page or of a picture, not of an event: `what` names it in the log. */
@@ -570,7 +570,9 @@ export class AudioEngine {
     const ctx = this.ctx, dips = this.dips;
     if (ctx === null || dips === null) return;
     this.dip = mergeDip(this.dip, { db: duck.db, at, until: at + (duck.holdMs ?? 60) / 1000, up: (duck.upMs ?? MIX.duck.upMs) / 1000 });
-    const now = ctx.currentTime, { db, until, up } = this.dip, from = Math.max(now, this.dip.at);
+    const now = ctx.currentTime, { db, until, up } = this.dip;
+    // A moment after where it stands is written down: two things at one moment have no order everywhere.
+    const from = Math.max(now + 0.001, this.dip.at);
     for (const [g, to] of [[dips.music.gain, db], [dips.air.gain, db / 2]] as const) {
       g.cancelScheduledValues(now);
       g.setValueAtTime(g.value, now);

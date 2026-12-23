@@ -3,9 +3,9 @@
 // clearing its room. A game that states none of these reads as the first game reads today, so its text digest holds.
 
 import { describe, expect, it } from "vitest";
-import type { EncounterView, MapView, Observation, RewardView, Words } from "@yard/core";
-import { mapLines, renderObservation } from "../src/index.ts";
-import { copy, encounterObservation } from "./fixtures.ts";
+import type { EncounterView, GameEvent, MapView, Observation, RewardView, Words } from "@yard/core";
+import { mapLines, narrate, renderObservation } from "../src/index.ts";
+import { copy, encounterObservation, uid } from "./fixtures.ts";
 
 /** The hand-written fight (fixtures.ts) under words of its own. */
 function fight(words: Partial<Words> = {}): Observation & { screen: EncounterView } {
@@ -133,5 +133,20 @@ describe("the used-up pile (ask beast T5-used-up-pile)", () => {
     const plain = { ...fight(), words: { ...fight().words!, exhaust: undefined } } as never;
     expect(pile(renderObservation(plain))).toMatch(/ Exhausted: \d+\./);
     expect(pile(renderObservation(fight({ exhaust: "Used up" })))).toMatch(/ Used up: \d+\./);
+  });
+});
+
+// Regression (a guest's play, 2026-12-23): a card used up straight from the draw pile went without a word, so a player
+// never learned which of their cards was gone.
+describe("cards used up straight from the draw pile", () => {
+  const gone = (card: number, from: "unseen" | "window"): GameEvent => ({ e: "cardMoved", card: uid(card), from, to: "exhausted" }) as never;
+  const said = (words: Partial<Words>): string[] => {
+    const o = fight(words);
+    return narrate([{ block: "turnEnd", label: "", children: [gone(1, "window"), gone(2, "unseen")] } as never], o, copy(o));
+  };
+  it("are named on one line, by the game's word for it", () => {
+    const o = fight(), names = [1, 2].map((n) => o.run.deck.find((c) => c.uid === uid(n))!.name).join(", ");
+    expect(said({ exhaust: "Burned" })).toEqual([`Burned: ${names}.`]);
+    expect(said({})).toEqual([`Exhausted: ${names}.`]);
   });
 });

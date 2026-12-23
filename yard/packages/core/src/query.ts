@@ -47,9 +47,9 @@ export function caseEffects(def: CaseDef): Effect[] {
   ];
 }
 
-/** Every enemy slot of a case: its first wave, then its later waves in order (rule 176). */
+/** Every enemy slot of a case: its first wave, then its later waves in order (rule 176), then those only Hard has. */
 export function caseSlots(def: CaseDef): EnemySlot[] {
-  return [...def.enemies, ...def.waves.flatMap((w) => w.enemies)];
+  return [...def.enemies, ...[...def.waves, ...(def.hardWaves ?? [])].flatMap((w) => w.enemies)];
 }
 
 /** Every enemy type a case can bring: its waves' slots, and every summon in its effects and in the patterns and triggers of the enemies it brings. */

@@ -285,6 +285,8 @@ export type EnemyDef = {
   readonly name: string;
   /** The name is his own ("Mr. Osgood"), so he is never one of a kind of thing: no "each", no "the". An elite and a boss always read so. */
   readonly named?: true;
+  /** The name is of several ("Rattails"): the text says that they hit, and are hit. */
+  readonly several?: true;
   readonly acts: readonly ActNo[];
   readonly role: string;
   readonly hp: number;
@@ -719,9 +721,10 @@ export type Jobs = { readonly kinds: Readonly<Record<JobId, JobDef>>; readonly o
 
 /**
  * A fight that gets ready while it is left alone: up to the first of `days` its people have the first of `healthBps` of
- * their health, from the second on the second, and as much more each day between.
+ * their health, from the second on the second, and as much more each day between. In an elite's or a boss's fight only he
+ * has it, unless it is `everybody`'s.
  */
-export type Growth = { readonly days: readonly [number, number]; readonly healthBps: readonly [Bps, Bps] };
+export type Growth = { readonly days: readonly [number, number]; readonly healthBps: readonly [Bps, Bps]; readonly everybody?: true };
 
 export type CaseDef = {
   readonly id: CaseId;
@@ -759,6 +762,8 @@ export type CaseDef = {
   readonly shuffledIn?: readonly CardId[];
   /** Rule 176: the later waves, in the case's order; the last is its last wave (rules 181, 182). Empty when `enemies` is (lint 14). */
   readonly waves: readonly WaveDef[];
+  /** Waves only Hard has, after `waves` (run/difficulty.ts `onDifficulty`). */
+  readonly hardWaves?: NonEmpty<WaveDef>;
   readonly scene: SceneDef;
   /**
    * Rules 30, 183: the case's steps in beats that open one after another. Empty for a case with no step (X4b): it is
@@ -1406,6 +1411,12 @@ export type MapRules = {
   /** How many stops a row holds, fewest and most (a `through` row holds one, but for a later act's forked first row: `opens`). */
   readonly width: readonly [number, number];
   readonly spacing?: Partial<MapSpacing>;
+  /**
+   * The forks are shared out: a stop with one way on is given a second before its neighbour is, and seldom a third
+   * (Mothlight, 2026-12-23: 55 stops in 100 had one way on, three of them in a row on most maps; now 36, and two in a
+   * row on half of the maps at most). Absent: as they fall.
+   */
+  readonly shared?: true;
   /**
    * A flag set when a stop holding the case is walked past (its row left behind with another of its stops taken), so
    * a later fight can read it (rule 105): what was behind a door passed by is out in the halls.
