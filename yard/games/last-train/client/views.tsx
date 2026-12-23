@@ -48,6 +48,8 @@ function onStart(run: View<Shape>): View<Shape> {
  * waited for its foes, 2.9 s from the press, and no press hurried it (a film, 2026-12-23).
  */
 function fightWaits(m: Model, at: Waiting): boolean {
+  // The shot that wins it is seen, however he hurries (shape.tsx `Local.near`): the page lets it go as soon as it is drawn (fight.tsx).
+  if (m.near === true) return true;
   const v = m.view?.inner.encounter ?? null;
   const enc = encounterOf(pageObs(m));
   if (v === null || enc === null || v.turn !== 0 || v.enemies.length === 0 || v.enemies.length < foesOf(enc, m.brief).length) return false;

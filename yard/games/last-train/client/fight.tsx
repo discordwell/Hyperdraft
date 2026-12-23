@@ -706,6 +706,10 @@ export function Fight(props: Props) {
   useEffect(() => {
     if (m.lesson !== undefined && m.lesson.over !== true && m.lesson.again !== true && taught.told.includes("lever")) send({ kind: "local", msg: { t: "lesson", to: "skip" } });
   }, []);
+  const { near } = m;
+  useLayoutEffect(() => {
+    if (near === true) send({ kind: "local", msg: { t: "near" } });
+  }, [near]);
   if (o === null || enc === null || l === null || held === null) return null;
   const phone = isPhoneLayout(l) ? l : null;
   const v = m.view?.inner.encounter ?? null;
