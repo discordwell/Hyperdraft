@@ -12,7 +12,7 @@ import { eyeOf, portrait, profile } from "../../skin/profile.ts";
 import { svg } from "../../skin/sea.ts";
 import { partAt } from "./end.ts";
 import type { Fore, Measure, Pt, Step } from "./measure.ts";
-import { FORE, lerp } from "./measure.ts";
+import { FORE, SHUT, lerp } from "./measure.ts";
 import { WATER } from "./skin-paint.ts";
 
 /** One animal as it is drawn now: `h` its height in the stage's units, `f` which way it faces (1 right, -1 left), `roll` how far over it has rolled on its own length (1: belly up), `light` 0 to 1, `pale` 0 to 1; `glass` how clear it has gone, 0 to 1, and `dark` how dark it is inside that; `shape` how much of it is only its shape against the water, 0 to 1. */
@@ -46,8 +46,8 @@ export type Cast = {
   tip(): Tip | null;
   /** Where the end of each of its long arms was drawn last (`arm0`, `arm1`, ...), and the middle of its mouth (`maw`). */
   marks(): ReadonlyMap<string, Pt>;
-  /** What an animal strikes with, measured on its drawing. */
-  fore(art: string): Fore;
+  /** What an animal strikes with, measured on its drawing; of a school, with so many `of` it drawn. */
+  fore(art: string, of?: number): Fore;
   /** Where a blow at `p` that goes the way (`dx`, `dy`) is on an animal's body, as it was drawn last: the nearest of it there is room on for a mark so large, and clear of those it has. Null where there is no body to find. */
   spot(id: string, p: Pt & Pick<Step, "dx" | "dy">, r: number, taken: readonly Pt[]): Spot | null;
   /** The middle and the foot of what the water shows of an animal, as it was drawn last, a share `u` of that behind its front. Null where there is no body to find. */
@@ -84,31 +84,36 @@ function eyeIn(art: string, model: ReturnType<typeof makeCast>): T.Object3D | nu
 }
 
 const fores = new Map<string, Fore>();
-/** Measured once: the middle of what lies in the first few parts of its length as it strikes, and in the last few. */
-function foremost(art: string): Fore {
-  const had = fores.get(art);
+/** Measured once: the middle of what lies in the first few parts of its length as it strikes, and in the last few; and in the first as its jaws have shut. */
+function foremost(art: string, of?: number): Fore {
+  const id = `${art} ${of ?? ""}`;
+  const had = fores.get(id);
   if (had !== undefined) return had;
   const { root, hold } = makeCast(art);
-  hold({ t: 1, breath: 0, strike: 1, coil: 0, recoil: 0, sink: 0, leave: 0, held: 0 }, 1, 0);
-  root.updateMatrixWorld(true);
   const way = subjectOf(art)?.flip === false ? -1 : 1;
   const at = new T.Vector3();
-  const all: Pt[] = [];
-  root.traverseVisible((node) => {
-    if (!(node instanceof T.Mesh)) return;
-    const pts = node.geometry.getAttribute("position");
-    for (let i = 0; i < pts.count; i += 3) {
-      at.fromBufferAttribute(pts, i).applyMatrix4(node.matrixWorld);
-      all.push({ x: at.x * way, y: -at.y });
-    }
-  });
-  const [from, to] = all.reduce(([a, b], q) => [Math.min(a, q.x), Math.max(b, q.x)], [Infinity, -Infinity]);
-  const end = (x: number): Pt => {
-    const near = all.filter((q) => Math.abs(q.x - x) < (to - from) * 0.05);
-    return { x, y: near.reduce((y, q) => y + q.y, 0) / Math.max(1, near.length) };
+  const ends = (strike: number): readonly [Pt, Pt] => {
+    hold({ t: 1, breath: 0, strike, coil: 0, recoil: 0, sink: 0, leave: 0, held: 0, ...(of === undefined ? {} : { n: of }) }, 1, 0);
+    root.updateMatrixWorld(true);
+    const all: Pt[] = [];
+    root.traverseVisible((node) => {
+      if (!(node instanceof T.Mesh)) return;
+      const pts = node.geometry.getAttribute("position");
+      for (let i = 0; i < pts.count; i += 3) {
+        at.fromBufferAttribute(pts, i).applyMatrix4(node.matrixWorld);
+        all.push({ x: at.x * way, y: -at.y });
+      }
+    });
+    const [from, to] = all.reduce(([a, b], q) => [Math.min(a, q.x), Math.max(b, q.x)], [Infinity, -Infinity]);
+    const end = (x: number): Pt => {
+      const near = all.filter((q) => Math.abs(q.x - x) < (to - from) * 0.05);
+      return { x, y: near.reduce((y, q) => y + q.y, 0) / Math.max(1, near.length) };
+    };
+    return [end(from), end(to)];
   };
-  const fore = { at: end(from), tail: end(to) };
-  fores.set(art, fore);
+  const [front, tail] = ends(1);
+  const fore = { at: front, tail, shut: ends(SHUT)[0] };
+  fores.set(id, fore);
   root.traverse((node) => {
     if (!(node instanceof T.Mesh)) return;
     node.geometry.dispose();
