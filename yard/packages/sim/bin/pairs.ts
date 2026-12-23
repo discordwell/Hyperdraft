@@ -3,6 +3,7 @@
 // is looked for and how). Two lists come out: the pairs that play themselves, and those that are absurd and fun.
 //
 //   node packages/sim/bin/pairs.ts --game ID [--commit SHA | --tree] --out FILE.jsonl [--page FILE.md]
+//   node packages/sim/bin/pairs.ts --read FILE.jsonl [--beside FILE,...] [--page FILE.md]
 //   node packages/sim/bin/pairs.ts --tell FILE.jsonl [--show "card:ID + relic:ID"]
 //   node packages/sim/bin/pairs.ts --game ID [--commit SHA | --tree] --show "card:ID + relic:ID" --case ID [--base start|N] [--who quick|patient|eager]
 //
@@ -16,6 +17,7 @@
 //   --rows FILE,...  rows of bin/play-build.ts on the game: the health a run comes to a hard fight with is read from them
 //                    (without: four fifths of it)
 //   --workers W      processes at once (default: the machine's worker slots)
+//   --read FILE      the page of an ended census, played nowhere
 //   --tell FILE      the fights an ended census watched, turn by turn: two of each pair it found, and its things alone
 //                    on the same boards
 //   --show A + B     one fight of a pair, turn by turn, and the same fight without it
@@ -32,7 +34,7 @@ import { HELD, holdFile } from "../src/hold-file.ts";
 import { mendBuild } from "../src/kit-mend.ts";
 import { readRows } from "../src/kit-row.ts";
 import { page } from "./pairs-page.ts";
-import type { Fight, FightJob, Who } from "./pairs-play.ts";
+import type { CaseSeen, Fight, FightJob, Thing, Who } from "./pairs-play.ts";
 import { CannotPlay, Pool, layPairs, pairsHash } from "./pairs-pool.ts";
 import type { Unit } from "./pairs-worker.ts";
 import type { CensusResult, Play } from "./pairs-census.ts";
@@ -45,7 +47,7 @@ const HOSTED = "origin/main";
 
 class Say extends Error {}
 
-const TAKES = ["game", "commit", "out", "page", "shuffles", "beside", "rows", "workers", "tell", "show", "case", "base", "who", "turns", "long"];
+const TAKES = ["game", "commit", "out", "page", "shuffles", "beside", "rows", "workers", "read", "tell", "show", "case", "base", "who", "turns", "long"];
 type Args = Readonly<Record<string, string>>;
 
 function argsOf(argv: readonly string[]): Args {
@@ -105,19 +107,33 @@ function healthOf(files: readonly string[]): Record<number, number> {
 
 type Row =
   | { readonly v: 1; readonly row: "census"; readonly game: string; readonly commit: string; readonly pairs: string; readonly shuffles: number }
-  | { readonly v: 1; readonly row: "unit"; readonly round: string; readonly key: string; readonly pair: readonly string[]; /** Where each was fought and by whom; the first round's are all alike and are left out. */ readonly jobs?: readonly FightJob[]; readonly fights: readonly Fight[] }
+  | { readonly v: 1; readonly row: "unit"; readonly round: string; readonly key: string; readonly pair: readonly string[]; /** Where each was fought and by whom; the first round's are all alike and are left out. */ readonly jobs?: readonly FightJob[]; readonly fights: readonly Fight[]; /** Seconds the census had taken by then, in all its goes. */ readonly t?: number }
+  /** What the page needs of the game besides the fights. */
+  | { readonly v: 1; readonly row: "game"; readonly title: string; readonly workers: number; readonly things: readonly Thing[]; readonly cases: readonly CaseSeen[] }
   | { readonly v: 1; readonly row: "done"; readonly seconds: number; readonly result: CensusResult };
 
-/** The results of the ended censuses of `--beside`. */
-function besideOf(a: Args, build: Build): CensusResult[] {
-  return (a["beside"]?.split(",") ?? []).map((f) => {
-    const rows = readFileSync(f, "utf8").trim().split("\n");
-    const head = JSON.parse(rows[0]!) as Row;
-    const last = JSON.parse(rows.at(-1)!) as Row;
-    if (head.row !== "census" || head.commit !== build.commit) throw new Say(`${f} is no census of ${build.commit}`);
-    if (last.row !== "done") throw new Say(`${f} has not ended`);
-    return last.result;
+type Ended = { readonly head: Row & { readonly row: "census" }; readonly rows: readonly Row[]; readonly done: Row & { readonly row: "done" } };
+
+function ended(file: string): Ended {
+  const rows = readFileSync(file, "utf8").trim().split("\n").map((l) => JSON.parse(l) as Row);
+  const [head, done] = [rows[0]!, rows.at(-1)!];
+  if (head.row !== "census") throw new Say(`${file} is no census of pairs`);
+  if (done.row !== "done") throw new Say(`${file} has not ended`);
+  return { head, rows, done };
+}
+
+/** The page of an ended census, from its rows alone. */
+function read(a: Args): void {
+  const { head, rows, done } = ended(a["read"]!);
+  const of = rows.find((r) => r.row === "game")!;
+  const beside = (a["beside"]?.split(",") ?? []).map((f) => {
+    const other = ended(f);
+    if (other.head.game !== head.game || other.head.commit !== head.commit) throw new Say(`${f} is no census of ${head.game} ${head.commit}`);
+    return other.done.result;
   });
+  const text = page({ ...of, commit: head.commit, result: done.result, seconds: done.seconds, beside });
+  if (a["page"] !== undefined) writeFileSync(resolve(a["page"]), text);
+  else console.log(text);
 }
 
 const manifestOf = (yard: string, game: string): string | undefined => [yard, YARD].map((y) => join(y, "games", game, "game.json")).find(existsSync);
@@ -137,6 +153,8 @@ async function run(a: Args): Promise<void> {
   const holds = holdFile(out);
   if (holds !== null) throw new Say(`${out} ${HELD} (process ${holds.heldBy})`);
   const played = new Map<string, readonly Fight[]>();
+  let earlier = 0;
+  let known = false;
   const before = existsSync(out) ? readFileSync(out, "utf8") : "";
   if (before === "") appendFileSync(out, `${JSON.stringify(head)}\n`);
   else {
@@ -149,17 +167,22 @@ async function run(a: Args): Promise<void> {
         return;
       }
       if (i === 0 && JSON.stringify(row) !== JSON.stringify(head)) throw new Say(`${file} holds another census (${line.slice(0, 200)}): write to a new file`);
-      if (row.row === "unit") played.set(row.key, row.fights);
+      if (row.row === "game") known = true;
+      if (row.row !== "unit") return;
+      played.set(row.key, row.fights);
+      earlier = Math.max(earlier, row.t ?? 0);
     });
   }
-  const say = (line: string): void => console.error(`${Math.round((performance.now() - began) / 1000)} s: ${line}`);
-  const beside = besideOf(a, build);
+  const seconds = (): number => earlier + Math.round((performance.now() - began) / 1000);
+  const say = (line: string): void => console.error(`${seconds()} s: ${line}`);
+  const workers = count(a, "workers", capacity(), 1);
   const pool = openPool(a, game, build);
   try {
     const cases = await pool.open();
     const usual = await pool.usualRuns(usualSeeds(shuffles));
     say(`${game} ${build.commit.slice(0, 9)}: ${usual.length} usual decks`);
     const things = await pool.things(usual);
+    if (!known) appendFileSync(out, `${JSON.stringify({ v: 1, row: "game", title: titleOf(build, game), workers, things, cases } satisfies Row)}\n`);
     const play: Play = async (round, units) => {
       const keys = units.map((u) => unitKey(round, u));
       const todo = units.flatMap((u, i) => (played.has(keys[i]!) ? [] : [{ u, key: keys[i]! }]));
@@ -168,7 +191,7 @@ async function run(a: Args): Promise<void> {
         const { key, u } = todo[i]!;
         played.set(key, fights);
         const jobs = round === "every" ? {} : { jobs: u.jobs.map(({ rote: _, ...j }) => j) };
-        appendFileSync(out, `${JSON.stringify({ v: 1, row: "unit", round, key, pair: u.pair, ...jobs, fights } satisfies Row)}\n`);
+        appendFileSync(out, `${JSON.stringify({ v: 1, row: "unit", round, key, pair: u.pair, ...jobs, fights, t: seconds() } satisfies Row)}\n`);
         if (++n % 2000 === 0) say(`${round}: ${n} of ${todo.length}`);
       });
       say(`${round}: ${units.length} played, ${Math.round(units.reduce((s, _, i) => s + played.get(keys[i]!)!.reduce((x, f) => x + f.seconds, 0), 0))} s of one processor`);
@@ -176,11 +199,8 @@ async function run(a: Args): Promise<void> {
     };
     const health = a["rows"] === undefined ? {} : healthOf(a["rows"].split(","));
     const result = await census({ things, cases, usual, health, salt: shuffles, say }, play);
-    const seconds = Math.round((performance.now() - began) / 1000);
-    appendFileSync(out, `${JSON.stringify({ v: 1, row: "done", seconds, result } satisfies Row)}\n`);
-    const text = page({ title: titleOf(build, game), commit: build.commit, things, cases, result, seconds, workers: count(a, "workers", capacity(), 1), beside });
-    if (a["page"] !== undefined) writeFileSync(resolve(a["page"]), text);
-    else console.log(text);
+    appendFileSync(out, `${JSON.stringify({ v: 1, row: "done", seconds: seconds(), result } satisfies Row)}\n`);
+    read({ ...a, read: out });
     say("done");
   } finally {
     pool.close();
@@ -199,14 +219,12 @@ function told(job: FightJob, f: Fight, where: string): string {
 
 /** The fights an ended census watched: each pair's of its lists (or of the one `--show` names), two of them, and its things alone on the same boards. */
 function tell(a: Args): void {
-  const rows = readFileSync(a["tell"]!, "utf8").trim().split("\n").map((l) => JSON.parse(l) as Row);
-  const last = rows.at(-1)!;
-  if (last.row !== "done") throw new Say(`${a["tell"]} has not ended`);
+  const { rows, done } = ended(a["tell"]!);
   const of = (round: string, pair: readonly string[]): { readonly job: FightJob; readonly f: Fight }[] =>
     rows.flatMap((r) => (r.row === "unit" && r.round === round && r.pair.join() === pair.join() ? r.fights.map((f, i) => ({ job: r.jobs![i]!, f })) : []));
   const same = (x: FightJob, y: FightJob): boolean => JSON.stringify(x.board) === JSON.stringify(y.board) && x.who === y.who;
   const named = a["show"]?.split("+ ").map((s) => s.trim()).sort().join();
-  for (const found of [...last.result.alone, ...last.result.found].filter((x) => named === undefined || [...x.pair].sort().join() === named)) {
+  for (const found of [...done.result.alone, ...done.result.found].filter((x) => named === undefined || [...x.pair].sort().join() === named)) {
     console.log(`\n==== ${found.pair.join(" + ")}: ${found.kind}`);
     const watched = of("watch", found.pair).filter((x) => x.f.log !== undefined);
     const two = [watched.find((x) => x.job.board.base === "start"), watched.find((x) => x.job.board.base !== "start")].filter((x) => x !== undefined);
@@ -244,6 +262,7 @@ async function show(a: Args): Promise<void> {
 try {
   const a = argsOf(process.argv.slice(2));
   if (a["tell"] !== undefined) tell(a);
+  else if (a["read"] !== undefined) read(a);
   else if (a["help"] !== undefined) console.log(readFileSync(import.meta.filename, "utf8").split("\n\nimport ")[0]!.replace(/^\/\/ ?/gm, ""));
   else if (a["show"] !== undefined) await show(a);
   else await run(a);
