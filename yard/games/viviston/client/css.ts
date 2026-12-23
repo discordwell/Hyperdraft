@@ -288,4 +288,5 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf[data-form="phone"][data-page="seam"] .hf-story { top: 9%; bottom: auto; width: 36%; } .hf[data-form="phone"][data-page="seam"]:has(.hf-story) .hf-foot { right: 0; }
 .hf[data-form="phone"] .hf-kin { font-size: 11px; }  .hf[data-form="phone"] .hf-mends { font-size: 14px; margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .hf *, .hf, .hf-place, .hf-place * { animation: none !important; transition: none !important; } }
+body[data-still] .hf-sky, body[data-still] .hf-fog { animation: none; }
 `;
