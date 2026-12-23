@@ -93,6 +93,23 @@ function phone(w: number, h: number): Layout {
 
 export const layout = (w: number, h: number): Layout => (w < 700 ? phone(w, h) : desk(w, h));
 
+/** What a card that is held up lies over, in units. */
+export interface Over { left: number; right: number; top: number; foot: number }
+/** The table while they hold up a card: a row that has somebody under it goes to the right, as far as it has to; on a phone, where the card lies
+ *  across their row, that comes down before yours. `heads`: how each row stands without it. */
+export function under(l: Layout, over: Over, heads: Two<{ left: number; top: number }>): Layout {
+  if (l.phone) {
+    const { foe } = l.row, down = Math.max(0, Math.min(over.foot + 4 - heads.foe.top, heads.you.top - 40 - foe.y));
+    return down ? { ...l, row: { ...l.row, foe: { ...foe, y: foe.y + down } } } : l;
+  }
+  const beside = (row: Row, who: Who): Row => {
+    const right = heads[who].top < over.foot ? Math.max(0, over.right + 10 - heads[who].left) : 0;
+    return right ? { ...row, x0: row.x0 + right, x1: Math.min(l.W - 90, row.x1 + right), ...(row.crowd && { crowd: [Math.max(row.crowd[0], over.right), row.crowd[1]] as [number, number] }) } : row;
+  };
+  const each = (rows: Two<Row>): Two<Row> => ({ foe: beside(rows.foe, 'foe'), you: beside(rows.you, 'you') });
+  return { ...l, row: each(l.row), aside: each(l.aside), lane: { ...l.lane, from: Math.max(l.lane.from, over.right + 10) }, wide: l.wide && { ...l.wide, x0: Math.max(l.wide.x0, over.right) } };
+}
+
 // ------------------------------------------------------------------------------------------------ who stands where
 
 /** Something that stands in a row: one creature, or tokens of one kind one behind the other. */
