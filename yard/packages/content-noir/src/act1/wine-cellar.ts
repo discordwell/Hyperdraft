@@ -49,7 +49,7 @@ export const wineCellar: CaseDef = {
   street: false,
   place: cellar,
   // The door swings shut and locks behind him, which is why the owner's door needs keys (encounter v2 6.1).
-  opening: { who: { by: "person", person: BRIDGET }, says: "I dropped the bottle in the dark when the rats came, and now the door won't open!" },
+  opening: null,
   // The owner, 2026-12-04 (BRIEF 5.4): "If someone's mentioned in the background, like the maid or the landlady, they
   // should have slight animation ... while still being clear that they're not interactable with." Bridget among the barrels.
   people: [bridget(0.07)],

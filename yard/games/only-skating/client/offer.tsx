@@ -37,7 +37,7 @@ import { cardLineOf, symbolsAt } from "../mechanics/line/data.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { CloseUp } from "./closer.tsx";
 import { LookAt } from "./closer.tsx";
-import type { Answer, Gods, Kind, OfferProps } from "./shape.tsx";
+import type { Gods, Kind, OfferProps } from "./shape.tsx";
 import { ART, TERM, VALUE, godGlyph, kindGlyph, readHub } from "./shape.tsx";
 import { scrawl } from "./standins.tsx";
 
@@ -91,21 +91,6 @@ export function deckTricks(o: Observation): Readonly<Record<Kind, number>> {
   return out;
 }
 
-/** What the gods say as they offer, in an act (the bible's `gods/offer/act-<n>`), or null where the bible has no line. */
-export function godsLine(act: number): string | null {
-  return story.strings?.find((x) => x.path === `gods/offer/act-${act}`)?.text ?? null;
-}
-
-/**
- * What the gods say to the step just taken on their offer: a blessing taken is answered by its own god (the bible's
- * `gods/taken/<kind>`, since T2 r4; ask T2-gods-answer), the offer walked past by the act's (`gods/refused/act-<n>`);
- * null where the bible has no line.
- */
-export function godsAnswer(act: number, answer: Answer): string | null {
-  const path = answer.t === "taken" ? `gods/taken/${answer.god}` : `gods/refused/act-${act}`;
-  return story.strings?.find((x) => x.path === path)?.text ?? null;
-}
-
 /** The offer's blessings, each by its take key, in their own order; and Walk on's key where it is listed. */
 export function offerParts(offer: readonly HubView[]): { readonly blessings: readonly { readonly id: BlessingId; readonly view: HubView }[]; readonly walk: ActionKey | null } {
   const blessings = offer.flatMap((h) => {
@@ -125,10 +110,10 @@ const GAP = 12;
 const DRAWN_FROM = 600;
 
 /**
- * The gods' offer in its place on a page: the gods' line (`say`, from `godsLine`) over the blessings, each its own
- * control, Walk on apart. Nothing is drawn for an offer with no act legal in it.
+ * The gods' offer in its place on a page: who offers and the deal over the blessings, each its own control, Walk on
+ * apart. Nothing is drawn for an offer with no act legal in it.
  */
-export function Offer(props: OfferProps & { readonly say?: string | null; readonly walkApart?: boolean; readonly onLook: (key: string) => void }) {
+export function Offer(props: OfferProps & { readonly walkApart?: boolean; readonly onLook: (key: string) => void }) {
   const parts = offerParts(props.offer);
   const { blessings } = parts;
   // A phone's column draws Walk on apart, at its foot, where it is always in sight (`walkApart`; phone/pages.tsx).
@@ -141,23 +126,23 @@ export function Offer(props: OfferProps & { readonly say?: string | null; readon
   const box: CSSProperties = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, display: "flex", flexDirection: "column", gap: 10, justifyContent: row ? "flex-end" : "flex-start" };
   return (
     <div data-region="offer" style={box}>
-      {props.say !== undefined && props.say !== null && (
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: row ? 28 : 4 }}>
-          <GodsSay line={props.say} />
-          {oneOf && (
-            <span data-one-of="" style={{ fontSize: row ? "var(--fs-md)" : "var(--fs-sm)" }}>
-              {ONE_OF_THEM}
-            </span>
-          )}
-          {drawn && (
-            <div data-deal-rule="" style={{ fontFamily: "var(--font-display)", letterSpacing: "var(--track-display)", fontSize: "var(--fs-sm)", lineHeight: 1.35 }}>
-              {dealLines(props.gods, props.act).map((x) => (
-                <div key={x}>{x}</div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: row ? 28 : 4 }}>
+        <span data-gods="" className="display" style={{ padding: "4px 10px", borderLeft: `var(--stroke) solid ${GODS_INK}`, fontSize: "var(--fs-md)", lineHeight: 1.35 }}>
+          {GODS_NAME}
+        </span>
+        {oneOf && (
+          <span data-one-of="" style={{ fontSize: row ? "var(--fs-md)" : "var(--fs-sm)" }}>
+            {ONE_OF_THEM}
+          </span>
+        )}
+        {drawn && (
+          <div data-deal-rule="" style={{ fontFamily: "var(--font-display)", letterSpacing: "var(--track-display)", fontSize: "var(--fs-sm)", lineHeight: 1.35 }}>
+            {dealLines(props.gods, props.act).map((x) => (
+              <div key={x}>{x}</div>
+            ))}
+          </div>
+        )}
+      </div>
       <div style={{ display: "flex", flexDirection: row ? "row" : "column", gap: GAP, alignItems: "stretch", minHeight: 0 }}>
         {blessings.map((g) => (
           <BlessingTile key={g.id} id={g.id} view={g.view} gods={props.gods} act={props.act} deck={props.deck} row={row} drawn={drawn} onLook={props.onLook} />
@@ -170,33 +155,6 @@ export function Offer(props: OfferProps & { readonly say?: string | null; readon
 
 /** Who says the offer: the story's name for the dark gods, with its capital. */
 const GODS_NAME = ((n: string) => `${n.charAt(0).toUpperCase()}${n.slice(1)}`)(story.cast.find((c) => c.id === "sellers")?.name ?? "the dark gods");
-
-/**
- * The gods' line, said from the dark: story words in their violet under who says them, in their lower case (the bible's
- * `gods/` strings), never a control. T7 r2 (first-timer 4): the line had no speaker, so the first offer came from no one
- * on the screen.
- */
-function GodsSay(props: { readonly line: string }) {
-  return (
-    <p data-words="story" data-gods-say="" style={{ margin: 0, padding: "4px 10px", borderLeft: `var(--stroke) solid ${GODS_INK}`, fontSize: "var(--fs-md)", lineHeight: 1.35 }}>
-      <span className="display" style={{ marginRight: 8 }}>
-        {GODS_NAME}
-      </span>
-      {/* In the gods' violet where the look gives an ink for their words that reads on the page (packet 7), else the page's. */}
-      <span style={{ fontStyle: "italic", color: GODS_SAY_INK }}>{props.line}</span>
-    </p>
-  );
-}
-
-/** The gods' answer alone in the middle of the offer's band, clear of the picture over it, once it is closed: a gift taken, or the offer walked past. */
-export function GodsAnswer(props: { readonly rect: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly line: string }) {
-  const r = props.rect;
-  return (
-    <div data-region="offer" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-      <GodsSay line={props.line} />
-    </div>
-  );
-}
 
 /** A gift's own picture, held out in long hands from the dark (skin/giftshots.ts). */
 export const giftArt = (id: BlessingId): string => ART.part(`gift_${id}`);

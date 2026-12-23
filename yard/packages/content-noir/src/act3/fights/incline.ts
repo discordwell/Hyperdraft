@@ -42,14 +42,6 @@ const people: readonly EnemyDef[] = [
   ...SLEEPERS.map((w): EnemyDef => ({ id: risen(w.id), name: w.name, named: true, acts: [3], role: "minion", hp: 60, getsUp: up, triggers: [], pattern: always("still_asleep", "Still Asleep", [attack(14)], "reach") })),
 ];
 
-/** What each says, waking. */
-const wakes: Readonly<Record<Sleeper, string>> = {
-  nell: "Walt? No. Augie. What day is it?",
-  doc: "I was listening to a chest. There was nobody in it.",
-  rosa: "If you print that I was asleep, I'll kill you.",
-  tuesday: "I had a mark on that wall to keep this off. Somebody washed it.",
-  ida: "He said I looked tired. I said I was. That's all it took.",
-};
 /** Where each stands along the wall: the next he spends nearest him, and the last ones clear of a row that grows. */
 const along: Readonly<Record<Sleeper, number>> = { nell: 0.53, doc: 0.465, rosa: 0.4, tuesday: 0.335, ida: 0.13 };
 
@@ -59,7 +51,8 @@ const [first, ...rest] = SLEEPERS.map((w) =>
     at: 0.24, pose: "lips", ...(w.id === "ida" ? { faces: "left" as const } : {}), subject: { person: w.who },
     startFrom: [{ piece: w.piece, amount: 1 }],
     onFill: [setFlag(home(w.id))],
-    line: { who: { by: "person", person: w.who }, says: wakes[w.id] },
+    // The one of the five who says how he takes them.
+    ...(w.id === "ida" ? { line: { who: { by: "person" as const, person: w.who }, says: "He said I looked tired. I said I was. That's all it took." } } : {}),
     life: { enemy: ASHWORTH, each: A_LIFE, rises: risen(w.id) },
   }),
 );
@@ -74,7 +67,7 @@ export const incline: Fight = {
     id: CASE, name: "The Midnight Incline", act: 3, tier: "boss", street: false,
     mech: says(`The first ${A_LIFE * SLEEPERS.length} you deal him comes out of the sleepers, ${A_LIFE} each. Name one, and he loses that ${A_LIFE} instead.`, `Every ${A_LIFE} he loses is a sleeper`),
     place: { plate: "bg/case/the_midnight_incline", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: ASHWORTH }, says: "Keep your voice down, Mr. Sloane. They're asleep. They've had a long day." },
+    opening: null,
     people: SLEEPERS.map((w) => ({ who: w.who, at: along[w.id], until: sayName(w.id) })),
     enemies: [slot(CONDUCTOR), slot(ASHWORTH), later(LUND_WENT, LUND_MASKED), later(SAL_TAKEN, SAL_MASKED)],
     waves: [],
@@ -97,10 +90,10 @@ export const incline: Fight = {
   spot: { district: "crown_hill", spot: [0.62, 0.23] },
   story: {
     speaker: "augie", knows: [],
-    cracked: ["There were five of them along that wall when I came up. Not all of us walked down."],
+    cracked: ["Not all of us walked down."],
     swap: [
-      { when: SLEEPERS.map((w) => ({ cond: "flag" as const, flag: home(w.id), set: true })), then: { cracked: ["There were five of them along that wall when I came up. Six of us walked down."] } },
-      { when: SLEEPERS.map((w) => ({ cond: "flag" as const, flag: home(w.id), set: false })), then: { cracked: ["There were five of them along that wall when I came up. I walked down by myself."] } },
+      { when: SLEEPERS.map((w) => ({ cond: "flag" as const, flag: home(w.id), set: true })), then: { cracked: ["All six of us walked down."] } },
+      { when: SLEEPERS.map((w) => ({ cond: "flag" as const, flag: home(w.id), set: false })), then: { cracked: ["I walked down by myself."] } },
     ],
     hands: {},
   },

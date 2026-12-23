@@ -1,5 +1,6 @@
 // The land going by. All distances are measured back from the train's way.
 import { Container, GlProgram, ImageSource, Mesh, MeshGeometry, Rectangle, Shader, Sprite, Texture } from "pixi.js";
+import { again } from "../../../../packages/shell/src/art/again.ts";
 import type { ArtTable } from "../../../../packages/shell/src/game.ts";
 import type { Going, Land } from "./parts.ts";
 import { BAND } from "../layout.tsx";
@@ -585,11 +586,15 @@ export function makeLand(_art: ArtTable): Land {
   let wanted: Act | null = null;
   let loaded = false;
   let pending: Promise<void>[] = [];
-  return {
+  /** Gives up what is asked for again. */
+  let stops: readonly (() => void)[] = [];
+  const land: Land = {
     back, front,
     place(act) {
       if (wanted === act && (loaded || pending.length > 0)) return pending;
       wanted = act;
+      for (const stop of stops) stop();
+      stops = [];
       if (act === showing?.act) {
         loaded = true;
         pending = [];
@@ -603,10 +608,17 @@ export function makeLand(_art: ArtTable): Land {
         const img = new Image();
         images[key] = img;
         img.src = url;
-        return img.decode();
+        return img.decode().then(() => null, () => url);
       });
-      pending = [Promise.all(loads).then(() => {
+      pending = [Promise.all(loads).then((all) => {
         if (act !== wanted || showing?.act === act) return;
+        const refused = all.filter((url) => url !== null);
+        if (refused.length > 0) {
+          pending = [];
+          let left = refused.length;
+          stops = refused.map((url) => again(url, () => void (--left === 0 && act === wanted && land.place(act))));
+          return;
+        }
         const next = country(act, images, program);
         showing?.destroy();
         showing = next;
@@ -626,6 +638,7 @@ export function makeLand(_art: ArtTable): Land {
     draw(g) { showing?.draw(g); },
     destroy() {
       wanted = null;
+      for (const stop of stops) stop();
       showing?.destroy();
       showing = null;
       loaded = false;
@@ -634,4 +647,5 @@ export function makeLand(_art: ArtTable): Land {
       front.destroy();
     },
   };
+  return land;
 }

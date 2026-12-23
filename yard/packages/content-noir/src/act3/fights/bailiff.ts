@@ -37,7 +37,7 @@ export const bailiff: Fight = {
     id: CASE, name: "The Bailiff Calls", act: 3, tier: "elite", street: false,
     mech: says("Each turn, the first one too, he tags your newest relic, and it's off for this fight. Six tags, and he leaves with the last one.", "Six tags, and he's gone", { rule: { id: "first_tag", who: LOTT, of: TAGS, writ: WRIT } }),
     place: { plate: "bg/case/the_bailiff_calls", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: LOTT }, says: "Nothing personal, Mr. Sloane. It's alphabetical." },
+    opening: null,
     people: [],
     enemies: [slot(LOTT)],
     waves: [wave([slot(MOVER)], 3), wave([slot(MOVER)], 5)],
@@ -55,7 +55,7 @@ export const bailiff: Fight = {
   leads: [
     {
       def: { id: leadId("a3_59_the_bailiff_calls"), act: 3, kind: "elite", title: "The Bailiff Calls", lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: CASE }, reads: [] },
-      says: "There's a man on your landing with a writ for everything you own. He asked me how you spell Sloane.",
+      says: "There's a man on your landing with a writ for everything you own.",
       by: "bust/super",
       pin: "bust/super",
       story: { channel: "door" },
@@ -64,8 +64,7 @@ export const bailiff: Fight = {
   spot: { district: "flats", spot: [0.33, 0.49] },
   story: {
     speaker: "bust/super", head: "bust/ezra_lott", knows: ["flats"],
-    cracked: ["The writ was for the fella who had your office before you. He's been dead since '26."],
-    unpaid: ["He left you a receipt. It's made out to the fella who had your office before you."],
+    cracked: [],
     hands: {},
   },
 };

@@ -53,6 +53,19 @@ const words = (h: string): string => h.replace(/<\/?(?:mark|del)>/g, "").replace
 describe("the page a run is planned from", () => {
   it("draws a plan with nothing wrong in it", () => expect(planFaults(plan)).toEqual([]));
 
+  // Asked for by Pelagic's builder (2026-12-23, addendum 205): a fight was two crossed swords here and two eyes on the
+  // game's own map a press away.
+  it("marks its stops with the game's own signs where every stop has one, and all with the page's where one has none", () => {
+    const signs = (p: RunPlan): Readonly<Record<string, string>> => Object.fromEntries([...planPage(p).matchAll(/<symbol id="pl-m-([^"]*)"[^>]*>(.*?)<\/symbol>/g)].map((m) => [m[1]!, m[2]!]));
+    const all: RunPlan = { ...plan, stops: plan.stops.map((s) => ({ ...s, sign: `<path d="M0 0h1v1z" id="${s.id}"/>` })) };
+    const some: RunPlan = { ...all, stops: [plan.stops[0]!, ...all.stops.slice(1)] };
+    expect(signs(all)).toEqual(Object.fromEntries(all.stops.map((s) => [s.id, s.sign])));
+    expect(signs(some)).toEqual(signs(plan));
+    expect([planFaults(all), planFaults(some)]).toEqual([[], [expect.stringMatching(/^Fight: no sign of the game's/)]]);
+    const used = [...planPage(all).matchAll(/<use href="#pl-m-([^"]*)"/g)].map((m) => m[1]!);
+    expect([...new Set(used)].sort()).toEqual(all.stops.map((s) => s.id).sort());
+  });
+
   it("shows a thing's steps side by side, with what changed picked out", () => {
     const row = /<li class="pl-row"[^>]* data-id="c:heave"[\s\S]*?<\/li>/.exec(html)![0];
     expect(row.match(/class="pl-form"/g)).toHaveLength(2);

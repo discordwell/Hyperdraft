@@ -14,16 +14,23 @@ from src.ai.draft import combat
 from src.ai.draft.value import DEAD, in_hand, permanent_value, value
 from src.engine import draft_core as D
 
+#: ``near``: it does not see what its attack leaves open, nor the other side's next attack at all.
 #: ``replies``: how many of the best lines are looked at again with the other side's next turn played out, in ``worlds``
-#: deals of its hand.
+#: deals of its hand. ``certain`` and ``ahead``: how many positions ``sure`` looks at for a win this turn, and for theirs
+#: in the next. ``swaps``: after how many positions no ninja is swapped in any more. After each the next one may come, and
+#: the one sent home too: four of them and fourteen lands were a quarter of a million.
 LEVELS = {
-    "hard": {"beam": 6, "depth": 7, "nodes": 900, "seconds": 2.5, "replies": 5, "worlds": 2},
-    "regular": {"beam": 1, "depth": 4, "nodes": 60, "seconds": 0.8, "replies": 0, "worlds": 0},
+    "hard": {"beam": 6, "depth": 7, "nodes": 900, "seconds": 2.5, "replies": 5, "worlds": 2, "plays": 0, "lines": 6, "trust": 6,
+             "surely": 9.0, "turns": 40, "certain": 450, "ahead": 400, "swaps": 15_000},
+    "regular": {"beam": 1, "depth": 4, "nodes": 60, "seconds": 0.8, "replies": 0, "worlds": 0, "near": True, "certain": 40, "swaps": 15_000},
 }
-REPLY = {"beam": 1, "depth": 4, "nodes": 40, "seconds": 0.3, "replies": 0, "worlds": 0}
+REPLY = {"beam": 1, "depth": 4, "nodes": 40, "seconds": 0.3, "replies": 0, "worlds": 0, "swaps": 1_500}
 PASS = D.PASS
+#: Questions about a card on top of the library, and what it has to be worth (``wanted``) to stay there.
+LOOKED = ("Scry", "Explore", "Which on top?")
+DRAWN = 1.3
 #: What only ever answers something: never used at leisure in one's own main phase.
-WAITS = {"Temur Battle Rage", "Adanto Vanguard", "Selfless Spirit", "Experiment One"}
+WAITS = {"Temur Battle Rage", "Adanto Vanguard", "Selfless Spirit", "Experiment One", "Falkenrath Aristocrat"}
 
 
 class Mind:
@@ -42,6 +49,7 @@ class Mind:
         self.stop_at = clock() + level["seconds"]
         self.nodes = 0
         self.lines: list[tuple[float, list[tuple], D.Game]] = []
+        self.struck: dict[tuple, Any] = {}      # attacks worked out already: most lines come to the same ones
 
     # ---------------------------------------------------------------- playing a copy on
     def after(self, g: D.Game, move: tuple) -> D.Game:
@@ -81,18 +89,30 @@ class Mind:
                 D.apply(h, ("pick", self.quick(h, a)))
         return h
 
+    def strike(self, att: list[combat.Unit], able: list[combat.Unit], life: int, my_life: int, back: Optional[tuple] = None,
+               must: tuple = (), effort: int = 40) -> tuple[float, tuple[combat.Unit, ...], Any]:
+        """``combat.strike``, once for the same creatures and lives."""
+        mark = (drawn(att), drawn(able), life, my_life, None if back is None else (drawn(back[0]), drawn(back[1])), must, effort)
+        got = self.struck.get(mark)
+        if got is None:
+            got = self.struck[mark] = combat.strike(att, able, life, my_life, back, must, effort)
+        return got
+
     def attack(self, h: D.Game, seat: int) -> tuple[str, ...]:
         foe = 1 - seat
         able = D.can_attack(h, seat)
         home = combat.ready_blockers(h, seat)
-        _, group, _ = combat.strike(combat.units(h, able), combat.ready_blockers(h, foe), h.life[foe], h.life[seat],
-                                    (combat.next_attackers(h, foe), home), D.must_attack(h))
+        back = None if self.level.get("near") else (combat.next_attackers(h, foe), home)
+        _, group, _ = self.strike(combat.units(h, able), combat.ready_blockers(h, foe), h.life[foe], h.life[seat], back,
+                                  tuple(D.must_attack(h)))
         ids = {u.id for u in group}
         return tuple(i for i in able if i in ids)
 
     def ninja(self, h: D.Game) -> tuple:
-        """Attackers nobody blocked, and ninjas in hand: the best swap, or none."""
+        """Attackers nobody blocked, and ninjas in hand: the best swap, or none. None either once it has looked enough."""
         seat, best = h.active, PASS
+        if self.swapped():
+            return PASS
         swaps: dict[str, tuple] = {}
         for move in D.priority_moves(h, seat, "blocks"):
             if move[0] == "act" and h.obj[move[1]].card.acts[move[2]].swap and h.obj[move[1]].zone == "hand":
@@ -103,15 +123,21 @@ class Mind:
             sign = 1 if seat == self.seat else -1
             best_v = sign * self.outcome(self.after(h, PASS))
             for move in swaps.values():
+                if self.swapped():
+                    break
                 v = sign * self.outcome(self.after(h, move))
                 if v > best_v + 1e-6:
                     best, best_v = move, v
         return best
 
+    def swapped(self) -> bool:
+        return self.nodes >= self.level["swaps"] or self.clock() > self.stop_at
+
     def block(self, h: D.Game) -> tuple[tuple[str, str], ...]:
+        if not self.level.get("near"):
+            return combat.defence(h)
         foe = 1 - h.active
-        able = [u for u in combat.ready_blockers(h, foe)]
-        laid = combat.best_blocks(combat.units(h, h.att), able, h.life[foe], h.life[h.active]).blocks
+        laid = combat.best_blocks(combat.units(h, h.att), combat.ready_blockers(h, foe), h.life[foe], h.life[h.active]).blocks
         return laid if D.check_blocks(h, laid) is None else ()
 
     @staticmethod
@@ -127,33 +153,45 @@ class Mind:
         return max(combat.units(h, a.options), key=gain).id
 
     def quick(self, h: D.Game, a: D.Ask) -> Any:
-        """A question on the way, answered by the position right after it (the chooser's best)."""
-        options = a.options
+        """A question on the way, answered by the position right after it (the chooser's best). Where one may stop choosing,
+        another one has to be worth more than that."""
+        if a.prompt in LOOKED:
+            return self.looked_at(h, a)
+        options = answers(h, a)
         if len(options) == 1:
             return options[0]
         if a.window in ("cleanup", "bottom") or a.prompt in ("Discard", "Discard down to seven"):
             return self.worst(h, a)
         sign, best, best_v = 1 if a.seat == self.seat else -1, options[0], None
         for option in options[:14]:
-            v = sign * value(self.after(h, ("pick", option)), self.seat, self.known)
+            v = sign * value(self.enough(self.after(h, ("pick", option)), a), self.seat, self.known)
             if best_v is None or v > best_v + 1e-9:
                 best, best_v = option, v
         return best
 
     @staticmethod
+    def enough(h: D.Game, a: D.Ask) -> D.Game:
+        """``h`` with nothing more chosen, where the same is asked again."""
+        while (b := h.ask) is not None and (b.seat, b.kind, b.prompt) == (a.seat, a.kind, a.prompt) and None in b.options:
+            D.apply(h, ("pick", None))
+        return h
+
+    @staticmethod
     def worst(h: D.Game, a: D.Ask) -> str:
         """The card in hand that is missed least."""
-        lands = sum(1 for i in h.bf if h.obj[i].ctl == a.seat and h.obj[i].card.land)
-        held = sum(1 for i in h.hand[a.seat] if h.obj[i].card.land)
+        return min([i for i in a.options if i is not None], key=lambda i: wanted(h, a.seat, i))
 
-        def worth(i: str) -> float:
-            card = h.obj[i].card
-            if card.land:
-                return 3.0 if lands + held <= 4 else 1.2 if lands + held <= 6 and held <= 1 else 0.2
-            late = max(0, card.mv - lands - held - 1)
-            return in_hand(card) - 0.6 * late
-        cards = [i for i in a.options if i is not None]
-        return min(cards, key=worth)
+    @staticmethod
+    def looked_at(h: D.Game, a: D.Ask) -> Any:
+        """Whether the card on top is one to draw, or which of several and which sooner."""
+        if a.prompt == "Which on top?":
+            return max(a.options, key=lambda i: wanted(h, a.seat, i))
+        if a.options[0][0] == "scry":
+            seen = {i: wanted(h, a.seat, i) for i in a.options[0][1]}
+            order = sorted((i for i in seen if seen[i] >= DRAWN), key=lambda i: -seen[i])
+            return next(o for o in a.options if [D.alike(h, i) for i in o[1]] == [D.alike(h, i) for i in order])
+        stay, away = a.options
+        return stay if wanted(h, a.seat, stay[1]) >= DRAWN else away
 
     # ---------------------------------------------------------------- what a position is worth
     def leaf(self, h: D.Game) -> float:
@@ -162,9 +200,11 @@ class Mind:
         if h.over is not None:
             return points - 0.01 * h.turn * (1 if points > 0 else -1)
         seat = h.active
+        if seat != self.seat and self.level.get("near"):
+            return points
         come = combat.units(h, D.can_attack(h, seat))
         if come:
-            got = combat.strike(come, combat.ready_blockers(h, 1 - seat), h.life[1 - seat], h.life[seat], effort=14)[0]
+            got = self.strike(come, combat.ready_blockers(h, 1 - seat), h.life[1 - seat], h.life[seat], effort=14)[0]
             points += got if seat == self.seat else -got
         return points
 
@@ -178,6 +218,7 @@ class Mind:
         h = D.clone(end)
         D.redeal(h, self.seat, random.Random(seed))
         foe = Mind(h, 1 - self.seat, REPLY, self.dice, self.clock, dealt=True)
+        foe.struck = self.struck
         foe.plan()
         return self.leaf(max(foe.lines, key=lambda e: e[0])[2])
 
@@ -187,7 +228,7 @@ class Mind:
         level = self.level
         start = self.root
         best_line: list[tuple] = [PASS]
-        best = None
+        best: Optional[float] = None
         frontier: list[tuple[float, D.Game, list[tuple]]] = [(0.0, start, [])]
         seen_before: set = set()
         for _ in range(level["depth"]):
@@ -237,7 +278,7 @@ class Mind:
     def worth_trying(self, g: D.Game) -> list[tuple]:
         a = g.ask
         if a.kind not in ("main", "respond"):
-            return [("pick", o) for o in a.options]
+            return [("pick", o) for o in answers(g, a)]
         moves = [m for m in sensible(g, a.seat, D.priority_moves(g, a.seat)) if not waits(g, m)]
         lands = sorted((m for m in moves if m[0] == "land"), key=lambda m: missed(g, a.seat, m[1]))
         return [PASS] + lands + [m for m in moves if m[0] != "land"]     # the first of two equal lines is played
@@ -261,7 +302,7 @@ class Mind:
     def answer(self, moves: list[tuple]) -> tuple:
         """An answer now, if it beats letting the thing happen and answering afterwards just as well."""
         g = self.root
-        let = self.after(g, PASS)
+        let = self.settled(self.after(g, PASS))
         best, best_v = PASS, self.outcome(let)
         for move in moves:
             now = self.outcome(self.after(g, move)) - 0.35
@@ -273,6 +314,15 @@ class Mind:
             if self.clock() > self.stop_at:
                 break
         return best
+
+    def settled(self, h: D.Game) -> D.Game:
+        """``h`` once everything on the stack has happened, what a creature does as it enters too; nobody answers."""
+        for _ in range(20):
+            a = h.ask
+            if a is None or not h.stack or h.turn != self.turn:
+                break
+            D.apply(h, PASS if a.kind in ("main", "respond") else ("pick", self.quick(h, a)))
+        return h
 
     def later(self, let: D.Game, move: tuple) -> float:
         """The same answer once the thing has happened, if it can still be given."""
@@ -290,16 +340,52 @@ class Mind:
         return self.outcome(h) - 0.35
 
     # ---------------------------------------------------------------- one answer among several
-    def best_of(self, moves: list[tuple], care: float = 0.0) -> tuple:
-        """The move whose played-out position is worth most; the first one keeps a tie, and ``care`` on top."""
-        best, best_v = moves[0], None
+    def ranked(self, moves: list[tuple], care: float = 0.0) -> list[tuple[float, tuple]]:
+        """The moves by what the position each leads to is worth, best first; ``care`` is the first one's lead. When
+        several win, or all lose, the one that gives up least on the way."""
+        out = []
         for n, move in enumerate(moves):
-            v = self.outcome(self.after(self.root, move)) - (care if n else 0.0)
-            if best_v is None or v > best_v + 1e-6:
-                best, best_v = move, v
+            h = self.after(self.root, move)
+            v = self.outcome(h) - (care if n else 0.0)
+            out.append((round(v + 0.002 * value(h, self.seat, self.known) if abs(v) > DEAD else v, 6), move))
             if self.clock() > self.stop_at:
                 break
-        return best
+        return sorted(out, key=lambda e: -e[0])
+
+
+def answers(g: D.Game, a: D.Ask) -> list[Any]:
+    """What may be said to a question, for the first of equals to be taken: one's own tapped land, which is a mana back;
+    nothing at all; what stands on the side the ability is meant for; the other side. What helps goes to the other side
+    only where being aimed at hurts."""
+    it = next((it for it in g.pending if it.ctl == a.seat and len(it.tg) < len(it.specs)), None) if a.window == "trigger" else None
+    if it is None:
+        return sorted(a.options, key=lambda o: o is not None)
+    good = it.specs[len(it.tg)].good
+
+    def place(option: Any) -> int:
+        if option is None or option not in g.obj:
+            return 1 if option is None else 2
+        o = g.obj[option]
+        if o.ctl == a.seat and o.tapped and o.card.land:
+            return 0
+        return 2 if (o.ctl == a.seat) == good else 3
+    order = sorted(a.options, key=place)
+    return [o for o in order if not good or place(o) < 3 or "targeted" in g.obj[o].card.on] or order
+
+
+def wanted(g: D.Game, seat: int, oid: str) -> float:
+    """What this card is worth in hand to a seat with these lands on the table and in hand."""
+    lands = sum(1 for i in g.bf if g.obj[i].ctl == seat and g.obj[i].card.land)
+    held = sum(1 for i in g.hand[seat] if g.obj[i].card.land)
+    card = g.obj[oid].card
+    if card.land:
+        return 3.0 if lands + held <= 4 else 1.2 if lands + held <= 6 and held <= 1 else 0.2
+    return in_hand(card) - 0.6 * max(0, card.mv - lands - held - 1)
+
+
+def drawn(units: list[combat.Unit]) -> tuple:
+    """All that a fight on paper depends on."""
+    return tuple([(u.id, u.p, u.t, u.f, u.worth) for u in units])
 
 
 def worth_back(g: D.Game, oid: str) -> float:
@@ -371,118 +457,3 @@ def missed(g: D.Game, seat: int, land: str) -> tuple[int, int]:
         want = max((sum(pip == c for pip in g.obj[i].card.cost.pips) for i in g.hand[seat]), default=0)
         lack = max(lack, want - have.count(c))
     return -lack, min((have.count(c) for c in g.obj[land].card.taps), default=9)
-
-
-def land_first(g: D.Game, line: list[tuple]) -> list[tuple]:
-    """The same turn with its land played before anything else, if it is in hand by now."""
-    lands = [m for m in line if m[0] == "land" and m[1] in g.hand[g.ask.seat]]
-    return lands + [m for m in line if m not in lands]
-
-
-# ---------------------------------------------------------------- the seat
-def keep(g: D.Game, seat: int, taken: int) -> bool:
-    hand = [g.obj[i].card for i in g.hand[seat]]
-    lands = [c for c in hand if c.land]
-    makes = {c for land in lands for c in land.taps}
-    early = sum(1 for c in hand if not c.land and c.mv <= 3 and all(any(x in makes for x in pip) for pip in c.cost.pips))
-    if taken >= 2:
-        return True
-    if taken == 1:
-        return 2 <= len(lands) <= 5
-    return 3 <= len(lands) <= 4 or (len(lands) == 2 and early >= 2) or (len(lands) == 5 and early >= 1)
-
-
-class Player:
-    """Plays one seat of a core game. ``move(g)`` answers the open question."""
-
-    def __init__(self, seat: int, level: str | dict[str, Any], dice: random.Random,
-                 clock: Callable[[], float] = time.monotonic):
-        self.seat, self.dice, self.clock = seat, dice, clock
-        self.level = LEVELS[level] if isinstance(level, str) else level
-        self.line: list[tuple] = []     # what is left of the plan
-        self.mark: tuple = ()
-
-    def move(self, g: D.Game) -> tuple:
-        a = g.ask
-        if a.kind == "mulligan":
-            return ("keep",) if keep(g, self.seat, g.mull[1]) else ("mulligan",)
-        if len(a.options) == 1:
-            return ("pick", a.options[0])
-        mind = Mind(g, self.seat, self.level, self.dice, self.clock)
-        if a.kind == "attack":
-            return self.attack(g, mind)
-        if a.kind == "block":
-            return self.block(g, mind)
-        if a.window == "order":
-            return ("pick", mind.order(g, a))
-        if a.window in ("cleanup", "bottom") or a.prompt == "Discard":
-            return ("pick", mind.worst(g, a))
-        if a.kind == "respond":
-            moves = sensible(g, self.seat, D.priority_moves(g, self.seat))
-            if not moves:
-                return PASS
-            return mind.answer(moves) if a.window == "stack" else mind.best_of([PASS] + moves, care=0.35)
-        if g.active == self.seat and g.step in ("main1", "main2"):
-            return self.main(g, mind)
-        return mind.best_of([("pick", o) for o in a.options])
-
-    def main(self, g: D.Game, mind: Mind) -> tuple:
-        mark = (g.turn, g.peeks[self.seat], len(g.hand[1 - self.seat]))
-        if self.line and self.mark == mark:
-            legal = D.moves(g)
-            if self.line[0] in legal:
-                return self.line.pop(0)
-        self.line, self.mark = land_first(g, mind.plan()), mark
-        if not any(m[0] == "land" for m in self.line) and (land := self.spare_land(g)):
-            return land
-        return self.line.pop(0)
-
-    def spare_land(self, g: D.Game) -> Optional[tuple]:
-        """A land in hand that could lie on the table goes there."""
-        return min((m for m in D.moves(g) if m[0] == "land"), key=lambda m: missed(g, self.seat, m[1]), default=None)
-
-    def attack(self, g: D.Game, mind: Mind) -> tuple:
-        able = D.can_attack(g, self.seat)
-        must = D.must_attack(g)
-        first = mind.attack(mind.root, self.seat)
-        tries = [first]
-        for other in (tuple(must), tuple(able), tuple(i for i in first if i in must or i != (first or (None,))[0])):
-            if other not in tries and D.check_attack(g, other) is None:
-                tries.append(other)
-        return mind.best_of([("attack", t) for t in tries], care=0.1)
-
-    def block(self, g: D.Game, mind: Mind) -> tuple:
-        first = mind.block(mind.root)
-        tries = [first] + [t for t in ((),) if t != first]
-        for n in range(len(first)):
-            fewer = first[:n] + first[n + 1:]
-            if fewer not in tries and D.check_blocks(g, fewer) is None:
-                tries.append(fewer)
-        return mind.best_of([("block", t) for t in tries], care=0.1)
-
-
-def best_lines(g: D.Game, seat: int, dice: random.Random, clock: Callable[[], float], seconds: float,
-               most: int = 7) -> list[list[tuple]]:
-    """The best few lines for a seat's open question that do different things, best first; a line that goes to combat
-    ends with its attack."""
-    a = g.ask
-    if a is None or a.seat != seat:
-        return []
-    player = Player(seat, "hard", dice, clock)
-    if a.kind != "main":
-        return [[player.move(g)]]
-    mind = Mind(g, seat, LEVELS["hard"] | {"seconds": seconds}, dice, clock)
-    met: set[frozenset] = set()
-    out = []
-    for line in [land_first(g, mind.plan())] + [line for _, line, _ in sorted(mind.lines, key=lambda e: -e[0])]:
-        if PASS in line:
-            line = line[:line.index(PASS)]
-        does = frozenset(m for m in line if m[0] != "land")
-        if does in met:
-            continue
-        met.add(does)
-        attack = mind.attack_after(line + [PASS]) if g.step == "main1" else []
-        out.append(line + [PASS] + attack if attack or not line else line)
-        if len(out) >= most:
-            break
-    return out

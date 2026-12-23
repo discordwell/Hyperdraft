@@ -16,7 +16,7 @@ import { buildExampleState, newRun, observe, seed, step, withNamedTuning } from 
 import { gameArg, onCore, packUrl, readManifest } from "../../core/node/manifest.ts";
 import type { Difficulty, Example, Game, GameState } from "@yard/core";
 import type { RunLogChunk, Who } from "../src/index.ts";
-import { RunRecorder, actionNames, aheadText, narrate, parseCommand, renderIntro, renderObservation } from "../src/index.ts";
+import { RunRecorder, actionNames, aheadText, narrate, parseCommand, renderIntro, renderObservation, settingDone } from "../src/index.ts";
 
 type Options = { readonly seed: number; readonly hard: boolean; readonly json: boolean; readonly example: string | null; readonly start: string | null; readonly tuning: string | null; readonly runlog: string | null; readonly who: Who };
 
@@ -142,7 +142,8 @@ export async function main(argv: readonly string[]): Promise<void> {
     state = result.state;
     if (state.screen.screen === "over") rec?.finish(state, new Date().toISOString());
     flush();
-    named = show(narrate(result.events, before, observe(game, state)));
+    const after = observe(game, state);
+    named = show([...settingDone(parsed.legal.action, before, after), ...narrate(result.events, before, after)]);
     if (state.screen.screen === "over") break;
   }
   lines.close();
