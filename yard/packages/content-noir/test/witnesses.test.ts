@@ -4,7 +4,7 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { Action, CaseDef, Game, GameState } from "@yard/core";
+import type { Action, CaseDef, Game, GameState, PlayableCardDef } from "@yard/core";
 import { continueRetired, contentHash, createLog, dealsOf, fightOffer, gameForRun, isOffered, legalActions, newRun, observe, relicPool, rewardsOf, seed, step, withNamedTuning } from "@yard/core";
 import { damage } from "../src/dsl.ts";
 import { WITNESSES, content, noir as shipped, witnessOf } from "../src/index.ts";
@@ -256,7 +256,7 @@ describe("Fingers Farrow", () => {
     const s = play(game, start(game, { case: "verify_quiet", deck: ["verify_hit"] }), 1, 1);
     const v = observe(game, s).screen;
     if (v.view !== "reward" || v.choice.choice !== "card") throw new Error(v.view);
-    expect(v.choice.options.map((o) => o.cost)).toEqual(v.choice.options.map((o) => game.content.cards[o.card]!.base.cost * each));
+    expect(v.choice.options.map((o) => o.cost)).toEqual(v.choice.options.map((o) => (game.content.cards[o.card] as PlayableCardDef).base.cost * each));
   });
 
   it.each(["fingers-farrow", "big-sal"])("under %s nothing on offer counts the energy that is left", (id) => {

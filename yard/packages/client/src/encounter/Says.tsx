@@ -4,12 +4,14 @@
 
 import type { PayingView, Sym } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { EncounterModel } from "./model.ts";
 import { StruckSymbol } from "../shared/ui/Glyph.tsx";
 import { Sym as Mark } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact, PayCoin } from "../run/parts.tsx";
-import { PAYS } from "../shared/layout/encounter.ts";
+import { PAYS, SAYS_ROOM } from "../shared/layout/encounter.ts";
+import { chipBox, faceBox, speakerHead } from "./LineBubble.tsx";
 import { thingsOf, waysListed } from "./pays.ts";
 
 const saysOf = (m: EncounterModel) => (m.enc.mech?.["case"] as CaseView | undefined)?.says ?? null;
@@ -23,7 +25,10 @@ function bandOf(m: EncounterModel): { readonly line: string; readonly x: number;
   const most = Math.max(0, ...m.enc.enemies.map((e) => e.holds?.length ?? 0));
   const held = most === 0 ? 0 : l.phone === true ? 6 + 22 * most : 32 * l.u;
   // The phone's hand is narrow, so the line runs on to the picture's right edge; it starts where the hand does, clear of the piles.
-  const across = l.phone === true ? { x: l.hand.x, w: l.backdrop.x + l.backdrop.w - l.hand.x } : l.hand;
+  const whole = l.phone === true ? { x: l.hand.x, w: l.backdrop.x + l.backdrop.w - l.hand.x } : l.hand;
+  // Whoever owes you one stands in the margin at its foot, and it begins after them.
+  const from = Math.max(whole.x, ...l.favors.filter((r) => r.y + r.h > l.playerPlate.y - SAYS_ROOM * l.u).map((r) => r.x + r.w + 8));
+  const across = { x: from, w: whole.x + whole.w - from };
   return { line: says.line, x: across.x, w: across.w, foot: l.playerPlate.y - 6 * l.u - held };
 }
 
@@ -148,20 +153,43 @@ const listed = (m: EncounterModel): boolean => m.layout.phone !== true && waysLi
 /** How far in from the left the list reaches where it hangs under the steps, in design pixels. */
 const LIST_REACH = 290;
 
+/** The list and the steps it hangs from as the page drew them: a step of many tiles is taller than the layout's. */
+type Hung = { readonly w: number; readonly h: number; readonly steps: { readonly w: number; readonly h: number } };
+
+/** Whether the list, hung `top` under the steps, would lie on the detective's face and has room beside them, short of the first man's intent. */
+function overHisFace(m: EncounterModel, list: Hung, top: number): boolean {
+  const l = m.layout;
+  const head = speakerHead(m, { who: { by: "augie" } });
+  if (head === null) return false;
+  const face = faceBox(head.x, head.top, head.h);
+  const covers = l.band.y + list.steps.h + top + list.h > face.y && face.x < l.band.x + list.w;
+  return covers && l.band.x + list.steps.w + 8 * l.u + list.w < Math.min(l.backdrop.w, ...l.chips.map((c) => chipBox(c, l.u).x));
+}
+
 /**
  * Every way the case can pay, under its steps, the one it would pay as the room stands lit; none is where what closes it
- * decides. Where a bystander stands at the left it hangs beside the steps, or it would lie over his head and his words over it.
+ * decides. Where a bystander stands at the left it hangs beside the steps, or it would lie over his head and his words over it;
+ * and so where the detective's own face would be under it, if it ends short of whoever he faces there.
  */
 export function PaysList(props: { readonly m: EncounterModel; readonly under: boolean }) {
   const { m } = props;
+  const el = useRef<HTMLDivElement>(null);
+  const [drawn, setDrawn] = useState<Hung | null>(null);
+  useLayoutEffect(() => {
+    const steps = el.current?.offsetParent;
+    if (el.current === null || !(steps instanceof HTMLElement)) return;
+    const now = { w: el.current.offsetWidth, h: el.current.offsetHeight, steps: { w: steps.offsetWidth, h: steps.offsetHeight } };
+    if (JSON.stringify(now) !== JSON.stringify(drawn)) setDrawn(now);
+  });
   const paying = listed(m) ? m.enc.paying : undefined;
   const lesson = m.layout.phone === true ? undefined : m.enc.job?.says;
   const things = m.layout.phone === true ? null : thingsOf(m.enc);
   if (paying === undefined && lesson === undefined && things === null) return null;
   const u = m.layout.u;
-  const beside = m.extras.some((e) => e.kind === "person" && e.feet.x < LIST_REACH * u);
+  const top = (props.under ? PAYS.tabs : PAYS.bare) * u;
+  const beside = m.extras.some((e) => e.kind === "person" && e.feet.x < LIST_REACH * u) || (drawn !== null && overHisFace(m, drawn, top));
   return (
-    <div data-region="pays" role="group" aria-label="What it pays" className="enc-pays-list" style={{ ...(beside ? { top: 0, left: `calc(100% + ${8 * u}px)` } : { top: `calc(100% + ${(props.under ? PAYS.tabs : PAYS.bare) * u}px)` }), fontSize: Math.max(13, 16 * u) }}>
+    <div ref={el} data-region="pays" role="group" aria-label="What it pays" className="enc-pays-list" style={{ ...(beside ? { top: 0, left: `calc(100% + ${8 * u}px)` } : { top: `calc(100% + ${top}px)` }), fontSize: Math.max(13, 16 * u) }}>
       {lesson !== undefined && <span className="enc-pays" data-pays="open">{lesson}</span>}
       {things?.map((t) => (
         <span key={t.name} className="enc-pays" data-pays={t.inside ? "now" : "not"} aria-label={`${t.name}: ${t.says}, ${t.inside ? "still inside" : "carried out"}.`} style={t.inside ? undefined : { textDecoration: "line-through" }}>

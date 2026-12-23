@@ -248,6 +248,8 @@ export type Move = {
   readonly winds?: { readonly pose: string; readonly at: number } | null;
   /** How far the wind lifts his coat, radians, positive to the screen's right. */
   readonly wind?: number;
+  /** Asleep on his feet: his head hangs, and he looks at nothing. */
+  readonly asleep?: boolean;
 };
 
 const ease = (u: number): number => 1 - (1 - Math.min(1, Math.max(0, u))) ** 3;
@@ -498,6 +500,10 @@ export function turnsOf(body: Body, m: Move): Pose {
     coatA: { y: -0.05 * late, z: 0.02 * late - 0.5 * m.lean + (m.wind ?? 0) },
     coatB: { y: -0.05 * late, z: 0.02 * late - 0.5 * m.lean + 0.7 * (m.wind ?? 0) },
   };
+  if (m.asleep === true) {
+    const nods = Math.sin(t * 0.6);
+    Object.assign(rest, { chest: { z: -dir * 0.05, x: 0.02 * breath }, head: { z: -dir * (0.4 + 0.04 * nods), x: 0.02 * breath }, hips: {}, root: {} });
+  }
   let out = rest;
   const before = m.was === null ? null : carriedOver(m.was, body, blow ? "blow" : "home");
   const does = m.does ?? "";

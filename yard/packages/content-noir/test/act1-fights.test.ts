@@ -204,6 +204,9 @@ describe("Captain Royce", () => {
     expect(inHand(three()).length).toBe(1);
     const four = end(noir, three(), []);
     expect([inHand(four).length, papers(four).length]).toEqual([0, 0]);
+    // Nobody is told to sign what he has not been handed.
+    const short = (x: GameState) => (observe(noir, x).screen as unknown as { mech: { case: { says: { short: string } } } }).mech.case.says.short;
+    expect([s, three(), four].map((x) => short(x).startsWith("Sign It"))).toEqual([false, true, false]);
   });
 
   it("signed, he does not swing, and the paper asks one more at the last boss for as long as it is in the deck", () => {
@@ -921,7 +924,7 @@ describe("the old cases, each with a line of its own (fights.md 6)", () => {
   it("The Paddy Wagon: 8 gold stops a bull's swing", () => {
     const three = end(noir, end(noir, at("the_paddy_wagon_act1", LONG), []), []);
     const bull = see(three).enemies.find((e) => e.enemy === "bull_on_the_take")!;
-    expect(bull.intent).toMatchObject({ answer: { gold: 8 } });
+    expect(bull.answer).toMatchObject({ gold: 8 });
   });
 
   it("Dips on the Trolley: what you don't block costs 2 gold a point, and health when that is gone", () => {
@@ -992,10 +995,10 @@ describe("Coffee in the Jungle", () => {
     let s = second(["jab", "sweet_talk"]);
     s = play(noir, s, uidOf(s, "jab"), enc(s).enemies[KID]!.uid);
     expect(foe(s, "The Road Kid")!.intent).toMatchObject({ text: "Jostle 12" });
-    expect(foe(s, "The Road Kid")!.intent!.answer ?? null).toBeNull();
+    expect(foe(s, "The Road Kid")!.answer ?? null).toBeNull();
     const next = end(noir, edit(s, (c) => { c.run.hp = 60; }), []);
-    expect(foe(next, "The Road Kid")!.intent!.answer ?? null).toBeNull();
-    expect(foe(next, "The Partner")!.intent!.answer).toMatchObject({ symbol: "lips" });
+    expect(foe(next, "The Road Kid")!.answer ?? null).toBeNull();
+    expect(foe(next, "The Partner")!.answer).toMatchObject({ symbol: "lips" });
   });
 
   it("with all three sitting the new man comes clean, and what he says fills the step", () => {

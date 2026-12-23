@@ -45,7 +45,7 @@ import { lifeLeft } from "./engine/lives.ts";
 export type { NothingWhy };
 import { forecastTurn } from "./engine/forecast.ts";
 import type { PlanUnknown } from "./plan.ts";
-import { comeInText, onInText, planOf, tellView } from "./plan.ts";
+import { answerView, comeInText, onInText, planOf, tellView } from "./plan.ts";
 import { baseSymbols, struckSymbols, effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, playCost, willMiss } from "./engine/drunk.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
@@ -185,8 +185,6 @@ export type IntentView = {
   readonly parts: readonly PartView[];
   /** What it would do as well if the blow got through, and your Block as it stands keeps out (ops.ts `isThroughBlock`); absent when there is no such part. */
   readonly stopped?: readonly PartView[];
-  /** What you can give him so that he does not do it (engine/answer.ts); absent when nothing stops it, and for Hesitate. */
-  readonly answer?: AnswerView;
   /** What he does instead this turn, once you do what he minds (engine/second.ts); absent when there is no such thing. */
   readonly second?: SecondView;
 };
@@ -195,7 +193,7 @@ export type IntentView = {
 export type SecondView = { readonly when: "hit" | "anyHit" | "reach"; readonly step: string | null; readonly but?: string; readonly name: string; readonly text: string; readonly parts: readonly PartView[] };
 
 /**
- * An intent's answer: the symbol a card pitched at him must show, or the gold he takes now. `cards`: the cards of the
+ * What stops an enemy's move: the symbol a card pitched at him must show, or the gold he takes now. `cards`: the cards of the
  * hand that would do; beside gold, the one he takes in its place, to keep. `open`: whether you can give either now.
  */
 export type AnswerView = { readonly symbol: CardSymbol; readonly does?: AnswerDoes; readonly gold: null; readonly cards: readonly CardUid[]; readonly open: boolean } | { readonly symbol: null; readonly gold: number; /** You have that much. */ readonly afford: boolean; readonly cards: readonly CardUid[]; readonly open: boolean };
@@ -250,6 +248,8 @@ export type EnemyView = {
   readonly intent: IntentView | null;
   /** Its intent is hidden now: under hideIntents (V34f, every enemy's), or a module hides it (ask T3-contract 6). Absent when shown. */
   readonly intentHidden?: true;
+  /** What you can give him so that he does not do what he means to (engine/answer.ts), hidden intent or not: a room's rule may ask for it. Absent when nothing stops it, for Hesitate and for one just in. */
+  readonly answer?: AnswerView;
   /**
    * Rule 54 (2026-12-06, BRIEF 5.8, the owner: "when you defeat the current enemy and new enemies come in, they should
    * not attack right away."): it came in during your turn and takes no part in the coming enemy turn, so Incoming
@@ -1480,7 +1480,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const moves = game.content.movesShown === true ? { moves: movesOf(def.pattern, e, hiddenNow, game.content.firstMoveShown === true) } : {};
     const reach = { ...(def.untouchable === true && def.healthShows !== true ? { untouchable: true as const } : {}), ...(covered && front.unit === "enemy" ? { coveredBy: front.uid } : {}) };
     const body = mechFoeBody(game, e.enemy, { es, uid: e.uid });
-    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh, ...((held) => (held.length === 0 ? {} : { holds: held.map(cview) }))(heldBy(es, e.uid)), ...traits, ...reach, ...moves };
+    const answer = answerView(es, e);
+    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh, ...(answer === null ? {} : { answer }), ...((held) => (held.length === 0 ? {} : { holds: held.map(cview) }))(heldBy(es, e.uid)), ...traits, ...reach, ...moves };
     return hiddenNow ? { ...view, intentHidden: true } : view;
   });
   const scene = plan.actors[plan.actors.length - 1]!.intent;

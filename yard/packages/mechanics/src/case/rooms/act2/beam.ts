@@ -16,7 +16,7 @@ const keeperOf = (es: EncSim): EnemyId => (roomOf(es).rule as unknown as { reado
 const turned = (es: EncSim): boolean => es.enc.enemies.some((e) => e.enemy === keeperOf(es));
 const held = (es: EncSim): boolean => es.enc.progress.optional?.filled === true;
 const onYou = (s: Lit | null): boolean => s !== null && s.uid === null;
-/** How many cards fewer you see to spend with it in your eyes. */
+/** How many cards fewer you see to spend with it in your eyes, down to one: a lens on the lamp is all that holds it. */
 const GLARE = 1;
 
 /** Puts the beam on the man at this place in the row, the first one again past its end. He loses the swing he was about to take, if he was to take one: a man just in keeps his for the turn after. */
@@ -57,7 +57,7 @@ export const beamRule: RoomRule<Lit | null> = {
       emitMech(es, "case", "on_you", 1, () => "The light swings round on you.");
     },
   },
-  spendLimit: (_es, s, n) => (onYou(s) ? Math.max(0, n - GLARE) : n),
+  spendLimit: (_es, s, n) => (onYou(s) ? Math.max(1, n - GLARE) : n),
   foes: {
     struck: (es, s) => { if (s !== null && s.uid !== null && !s.hit) keep(es, { ...s, hit: true }); },
     // The beam does not rest on nobody, and with the keeper gone it does not stay on you.

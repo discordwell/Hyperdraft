@@ -299,6 +299,8 @@ export type Rig = {
   clip: readonly { readonly x: number; readonly y: number }[] | null;
   /** The foot of the pole a figure stands on top of, on the canvas (scene.ts `StagePerson.pole`); null for none. */
   pole: NonNullable<StagePerson["pole"]> | null;
+  /** Asleep on his feet (scene.ts `StagePerson.asleep`). */
+  asleep: boolean;
   /** Where the face of a figure seen from the chest up through an opening shows, on the canvas; null otherwise. */
   face: { readonly x: number; readonly y: number } | null;
   /** +1 faces right (Augie), -1 faces left (enemies): the way toward the other side. */
@@ -480,6 +482,7 @@ function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
     wave: null,
     clip: null,
     pole: null,
+    asleep: false,
     face: null,
     side,
     weight: "medium",
@@ -645,6 +648,7 @@ export class Director {
     this.placeNow = { plate: scene.plateKey, mirror: scene.mirror };
     const live = new Set<Who>(["augie"]);
     this.putAugie(scene, t);
+    this.rigs.get("augie")!.lie.place(scene.augie.lies === true ? 1 : 0);
     for (const e of scene.enemies) {
       live.add(e.uid);
       const known = this.rigs.has(e.uid);
@@ -659,7 +663,7 @@ export class Director {
       const key = p.key as Who;
       live.add(key);
       this.putExtra(key, "person", p.drawn, "person", null, p.feet.x, p.feet.y, p.height, false, t);
-      Object.assign(this.rigs.get(key)!, { clip: p.clip, face: p.face, pole: p.pole ?? null });
+      Object.assign(this.rigs.get(key)!, { clip: p.clip, face: p.face, pole: p.pole ?? null, asleep: p.asleep === true });
     }
     for (const w of scene.waiting) {
       if (this.cameIn.has(w.wave)) continue;

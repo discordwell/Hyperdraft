@@ -434,7 +434,7 @@ export const cleanHands: CaseDef = {
   people: [],
   // Two pickers at the coat, and the lining open, one more down the coal hatch.
   grows: GROWS,
-  mech: says("What they took off him is in their sacks: each Ragpicker you put down fills 1. With all of them down and no name, he's buried as a number.", "A Ragpicker down fills 1", { rule: { id: "the_sacks", who: RAGPICKER } }),
+  mech: says("What they took off him is in their sacks: each Ragpicker you put down fills 1.", "A Ragpicker down fills 1", { rule: { id: "the_sacks", who: RAGPICKER } }),
   enemies: [slot(E.ragpicker), slot(E.ragpicker)],
   waves: [wave([slot(E.ragpicker)], null, undefined, { via: COAL_HATCH })],
   scene: { name: "The Morgue", pattern: null },
