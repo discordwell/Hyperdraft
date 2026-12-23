@@ -75,7 +75,7 @@ function Heart({ on, box }: { readonly on: boolean; readonly box: Props['box'] }
   useEffect(() => () => { void her()?.tell({ lamps: [] }); }, []);
   return null;
 }
-const askedOf = (props: Props, all: ReturnType<typeof piles>, k: string, tells: (c: CardInDeck) => Partial<Pointing>, note: (c: CardInDeck) => string = () => ''): readonly Asked[] => chosenFirst(all).map(({ card, n, uids }) => ({ one: { is: 'part', id: card.uid, n, card, ...(note(card) === '' ? {} : { note: note(card), good: true }) }, k: `${k}:${card.uid}`, control: k, tells: { card, ...tells(card) }, ...(n > 1 && card.from === 'start' ? { alike: uids } : {}) }));
+const askedOf = (props: Props, all: ReturnType<typeof piles>, k: string, tells: (c: CardInDeck) => Partial<Pointing>, note: (c: CardInDeck) => Pick<Item, 'note' | 'good'> = () => ({})): readonly Asked[] => chosenFirst(all).map(({ card, n, uids }) => ({ one: { is: 'part', id: card.uid, n, card, ...note(card) }, k: `${k}:${card.uid}`, control: k, tells: { card, ...tells(card) }, ...(n > 1 && card.from === 'start' ? { alike: uids } : {}) }));
 
 /** What grows further, and then which way. */
 export function AskFurther(props: Props) {
@@ -83,12 +83,12 @@ export function AskFurther(props: Props) {
   const can = new Set(page.cards), card = obs.deck.find((c) => c.uid === page.uid), pays = FURTHER.pays(page.days, page.price); if (card !== undefined) return <Fork key={card.uid} props={props} page={page} card={card} pays={pays} />;
   return <Asks props={props} at="further" goal="heart" back={page.back} title={ASKS.further} under={pays} shows={waysIn} all={askedOf(props, piles(obs.deck.filter((c) => can.has(c.uid))), 'pick', () => ({ will: {} }))} />;
 }
-/** Which part goes home. What was promised for it is said once where it is the same for every one, else at each. */
+/** Which part goes home. What was promised for it is said once where it is the same for every one, else at each; and those that leave no rack free say so, for two Palms can be alike in all but that. */
 export function AskHome(props: Props) {
   const page = askOf(props, 'home'), { obs } = props.model; if (page === null || obs === null) return null;
   const of = new Map(page.cards.map((c) => [c.uid, c])), gives = [...new Set(page.cards.map((c) => c.gives))], all = gives.length === 1 ? (gives[0] ?? '') : '', pays: Will = page.price > 0 ? { containers: obs.containers - page.price } : {};
   return <Asks props={props} at="home" goal="black" back={page.back} title={ASKS.home} under={<>{HOME.pays(page.price)}{HOME.frees}{all !== '' && <b className="lk-good"> {all}</b>}</>} shows={(one) => [{ tag: HOME.bye, way: 'goes', one: { ...one, n: 1 } }]}
-    all={askedOf(props, piles(obs.deck.filter((c) => of.has(c.uid)), (c) => `${of.get(c.uid)?.frees}${of.get(c.uid)?.gives}`), 'home', (c) => ({ will: { ...(of.get(c.uid)?.frees === true ? { rack: 'free' } : {}), ...pays } }), (c) => (all === '' ? (of.get(c.uid)?.gives ?? '') : ''))} />;
+    all={askedOf(props, piles(obs.deck.filter((c) => of.has(c.uid)), (c) => `${of.get(c.uid)?.frees}${of.get(c.uid)?.gives}`), 'home', (c) => ({ will: { ...(of.get(c.uid)?.frees === true ? { rack: 'free' } : {}), ...pays } }), (c) => { const { gives = '', frees = false } = of.get(c.uid) ?? {}; return all === '' && gives !== '' ? { note: gives, good: true } : frees ? {} : { note: HOME.none }; })} />;
 }
 /** No rack is free for what joins: what is in them stands there, and one goes. */
 export function AskRoom(props: Props) {
@@ -127,7 +127,7 @@ function Fork({ props, page, card, pays }: { readonly props: Props; readonly pag
             <Choice k={`way:${way}`} className="hf-part" control={`way-${way}`} will={will} send={send} style={{ height: '100%' }}>
               <Ghost at={at} card={card} way={way} grows={grown} top={at.all.y - at.all.h / 2} shown={(held?.id === way ? 1 - far(way) : 1) * (near === way ? 1 : 0.8)} />
               <GripAt face={face} at={at} grows={grown} phone={phone} tip={tops} right={way === 'metal'} />
-              <span className="hf-hold-told" style={{ fontSize: letters, bottom: back - tops }}><i className="lk-way" data-way={way}>{tag}</i><b>{face.name}</b><span><Does face={face} /></span></span>
+              <span className="hf-hold-told" style={{ fontSize: letters, bottom: back - tops }}><i className="lk-way" data-way={way}>{tag}</i><b>{face.name}</b>{face.way !== null && <i className="lk-named">{face.way}</i>}<span><Does face={face} /></span></span>
             </Choice>
           </Over>
         ); })}
