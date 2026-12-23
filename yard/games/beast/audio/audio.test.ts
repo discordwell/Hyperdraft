@@ -257,9 +257,9 @@ describe("the mechanic's own sounds", () => {
     expect([...PACK_BOSSES]).toEqual([thingId("grey"), "beast_a2_director", "beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_scp_3125"]);
     // His second form does not come in: he unlocks the cell he was shut in. And the Beast goes in to SCP-3125, whose own
     // sound is on the beat it unfolds on (client/beats.tsx).
-    const ownWay: Readonly<Record<string, BeastSound>> = { beast_a3_gate_two: "gate.unlocks", beast_a3_scp_3125: "room.takes" };
-    for (const boss of PACK_BOSSES) expect(soundOf(ev({ e: "arrived", enemy: 2, def: boss, hp: 68, cast: null, from: null })), boss).toBe(ownWay[boss] ?? "thing.arrive.boss");
-    expect(soundOf(ev({ e: "arrived", enemy: 2, def: thingId("grey"), hp: 68, cast: null, from: null }))).toBe("thing.arrive.boss");
+    // The Grey Man is there already as the lamps come on, and is heard as they are (client/beats.tsx `roomComes`).
+    const ownWay: Readonly<Record<string, BeastSound | null>> = { [thingId("grey")]: null, beast_a3_gate_two: "gate.unlocks", beast_a3_scp_3125: "room.takes" };
+    for (const boss of PACK_BOSSES) expect(soundOf(ev({ e: "arrived", enemy: 2, def: boss, hp: 68, cast: null, from: null })), boss).toBe(ownWay[boss] === undefined ? "thing.arrive.boss" : ownWay[boss]);
     expect(soundOf(ev({ e: "arrived", enemy: 2, def: "another", hp: 68, cast: null, from: null }))).toBe("thing.arrive");
     expect(soundOf(ev({ e: "arrived", enemy: 2, def: "another", hp: 68, cast: null, from: null }), new Set(["another"]))).toBe("thing.arrive.boss");
   });
@@ -280,6 +280,7 @@ describe("the mechanic's own sounds", () => {
     "between fights": ["card.gain", "card.remove", "card.better", "trophy.take", "coins.in", "coins.out", "heal", "day.chalk", "act.up"],
     "a stop": ["vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts", "card.gain", "card.remove", "trophy.take", "ui.press"],
     "the turns of a page": ["turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "day.chalk", "door.locked"],
+    "the lamps of the block": ["lamps.out", "lamps.contact"],
   };
   for (const [group, ids] of Object.entries(NEIGHBOURS))
     test(`each sound of ${group} differs from its neighbours by ear`, async () => {
