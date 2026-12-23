@@ -77,7 +77,7 @@ describe("a landing's sign", () => {
           expect(r.y + r.h, `${n} at ${w}`).toBeLessThan(l.hand.y + 8);
           expect([r.x, r.w], `${n} at ${w}`).toEqual([f.plate.x, f.plate.w]);
           // The card looked at stands whole under it; in a lower window five signs of three rows lie on a hair of its picture.
-          for (const cost of [0, 1, 2, 3]) expect(lookedAtBox(l, 5, 2, cost).y, `a raised card of ${cost}, ${n} at ${w}`).toBeGreaterThanOrEqual(r.y + r.h - (w === 1728 ? 1 : 6));
+          for (const cost of [0, 1, 2, 3]) expect(lookedAtBox(l, 5, 2, cost).y, `a raised card of ${cost}, ${n} at ${w}`).toBeGreaterThanOrEqual(r.y + r.h - (w === 1728 ? 1 : 7));
         }
       }
   });

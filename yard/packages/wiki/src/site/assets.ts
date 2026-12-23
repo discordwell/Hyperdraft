@@ -384,6 +384,12 @@ ol.steps li { margin: 6px 0; }
 .tile:hover { transform: translate(-2px, -2px); color: var(--ink); box-shadow: 6px 6px 0 var(--red); }
 .tile-pics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 6px; }
 .tile-pics .pic { border: 2px solid var(--slate-dark); }
+/* A part's pictures as the fight's page shows them, each with its number and what it says. */
+.own-signs { list-style: none; margin: 4px 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.own-signs li { display: inline-flex; align-items: center; gap: 8px; }
+.own-sign { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 6px; background: var(--slate-dark); color: var(--cream); --cut: var(--slate-dark); }
+.own-sign svg.g { width: 26px; height: 26px; vertical-align: 0; }
+.own-sign b { font: 20px/1 var(--display); }
 .tile-glyphs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .tile-glyphs:empty { display: none; }
 .tile-glyphs svg.g { width: 34px; height: 34px; padding: 6px; border-radius: 50%; background: var(--slate-dark); color: var(--cream); --cut: var(--slate-dark); }

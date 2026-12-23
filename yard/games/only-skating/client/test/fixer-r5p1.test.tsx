@@ -245,7 +245,7 @@ describe("the story's ending a Last Park win plays (LN613, LN622)", () => {
 
 describe("the line's more chip (looker-screen 7)", () => {
   it("keeps the room its own number draws in", () => {
-    const cards = Array.from({ length: 30 }, (_, i) => ({ uid: i, name: `c${i}`, points: 37, plain: false, kind: null }));
+    const cards = Array.from({ length: 30 }, (_, i) => ({ uid: i, name: `c${i}`, points: 37, plain: false, kind: null, put: {} }));
     for (const room of [120, 200, 260, 400]) {
       const { shown, more } = chipsIn(room, cards);
       expect(more.length).toBeGreaterThan(0);

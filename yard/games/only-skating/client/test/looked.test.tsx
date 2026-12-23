@@ -273,8 +273,8 @@ describe("a foe's intent", () => {
     }
     const loot = { ...base(), intent: { action: "x", name: "Bayonet", text: "", hesitate: false, nothing: null, parts: [hitOf(["loot"])] } } as unknown as EnemyView;
     expect(client.glyphs[intentOf(loot, { intentsHidden: false })!.chips[0]!.glyph]?.title).toBe("Hit, and takes coin");
-    expect(client.glyphs["wheel"]?.title).toBe("Seize");
-    expect(client.glyphs["bell"]?.title).not.toBe(client.glyphs["bell_hit"]?.title);
+    // The Sisters' penance is a hit for each trick, and not the bell of their belfry.
+    expect(client.glyphs["penance"]?.title).toBe("Hit for each trick");
   });
 
   // LN624, LN617: each Bailiff collects for one god, and wears that god's mark under his plate.
