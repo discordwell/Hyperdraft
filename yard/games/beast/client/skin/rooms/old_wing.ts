@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
 import { FLOOR, type Room } from "../room.ts";
-import { disc, dusk } from "./strokes.ts";
+import { TAU, disc, dusk } from "./strokes.ts";
 
 // The Old Wing (2026-12-23): brick arches one behind another, further back than the building goes, roots down through all of
 // them, and one small lamp still burning at the end. Now and then something crosses before it, each time an arch nearer.
@@ -34,10 +34,19 @@ function root(pen: Pen, points: readonly (readonly [number, number])[], thick: n
     const mix = (i: 0 | 1): number => { const [a, b, c, d] = [p(k - 1)[i], p(k)[i], p(k + 1)[i], p(k + 2)[i]]; return 0.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f * f * f); };
     return [mix(0), mix(1)];
   };
-  const steps = points.length * 34;
-  for (const [ink, dx, dy, k] of [["#0a0c0890", 12, 12, 1], [dark, 0, 0, 1], [face, -0.12, -0.05, 0.74], [lit, -0.3, -0.12, 0.24]] as const) for (let n = 0; n <= steps; n++) {
-    const u = n / steps, r = thick * (1 - u) ** 0.72 * (1 + 0.1 * Math.sin(u * points.length * 11)) + 1.4, [x, y] = at(u);
-    disc(pen, x + (ink === "#0a0c0890" ? dx : dx * r), y + (ink === "#0a0c0890" ? dy : dy * r), r * k, ink);
+  // Round after round along it, as far apart as each is wide lets them be.
+  const rounds: (readonly [x: number, y: number, r: number])[] = [], long = points.slice(1).reduce((sum, p, k) => sum + Math.hypot(p[0] - points[k]![0], p[1] - points[k]![1]), 0);
+  for (let u = 0; u < 1;) {
+    const r = thick * (1 - u) ** 0.72 * (1 + 0.1 * Math.sin(u * points.length * 11)) + 1.4;
+    rounds.push([...at(u), r]);
+    u += Math.max(0.9, r * 0.16) / long;
+  }
+  for (const [ink, dx, dy, k] of [["#0a0c0890", 12, 12, 1], [dark, 0, 0, 1], [face, -0.12, -0.05, 0.74], [lit, -0.3, -0.12, 0.24]] as const) {
+    const off = ink === "#0a0c0890";
+    pen.fillStyle = ink;
+    pen.beginPath();
+    for (const [x, y, r] of rounds) { const [cx, cy] = [x + dx * (off ? 1 : r), y + dy * (off ? 1 : r)]; pen.moveTo(cx + r * k, cy); pen.arc(cx, cy, r * k, 0, TAU); }
+    pen.fill();
   }
 }
 

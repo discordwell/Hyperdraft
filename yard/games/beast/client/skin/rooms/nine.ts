@@ -42,8 +42,13 @@ function wall(pen: Pen): void {
       const lean = (random() - 0.5) * 5, strong = 0.42 + random() * 0.5, five = random() > 0.03, step = 8.4;
       if (free(x + 20, y + high / 2)) {
         pen.globalAlpha = strong;
-        for (let k = 0; k < (five ? 4 : 1 + Math.floor(random() * 3)); k++) b.stroke("#efe9dc", 2.6 + random() * 1.2, [x + k * step + lean, y + random() * 3], [x + k * step, y + high - random() * 4]);
-        if (five) b.stroke("#efe9dc", 3.2, [x - 7, y + high * 0.76], [x + 3 * step + 9, y + high * 0.22]);
+        pen.strokeStyle = "#efe9dc";
+        pen.lineWidth = 2.6 + random() * 1.2;
+        pen.lineCap = "round";
+        pen.beginPath();
+        for (let k = 0; k < (five ? 4 : 1 + Math.floor(random() * 3)); k++) { pen.moveTo(x + k * step + lean, y + random() * 3); pen.lineTo(x + k * step, y + high - random() * 4); }
+        if (five) { pen.moveTo(x - 7, y + high * 0.76); pen.lineTo(x + 3 * step + 9, y + high * 0.22); }
+        pen.stroke();
         pen.globalAlpha = 1;
       }
       x += 4 * step + 14 + random() * 7;
