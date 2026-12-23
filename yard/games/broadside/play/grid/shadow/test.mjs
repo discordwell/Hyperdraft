@@ -251,7 +251,7 @@ test('whoever has rammed lies still the whole next turn: no Full Burn takes him 
 })
 
 test('whoever lies in wait comes, from the turn he has or as soon as she is near', () => { // the players hand, 2026-12-23: Ambush went along behind his rubble and got away in 10 of 18 matches
-  const { then } = rules.CAPTAIN_OF['match.ambush'], far = rules.start(3, 'match.ambush'), near = rules.start(3, 'match.ambush'); far.him.y += 14; near.him.x = near.x + then.near; assert.ok(then.from > 2)
+  const { then } = rules.CAPTAIN_OF['match.ambush'], far = rules.start(3, 'match.ambush'), near = rules.start(3, 'match.ambush'); far.him.x = far.x; far.him.y = far.y + (far.y < 22 ? 18 : -18); near.him.x = near.x + then.near; near.him.y = near.y; assert.ok(then.from > 2)
   const on = (s) => rules.step(press(s, 'his'), 'end').state; assert.notDeepEqual(rules.see(on(far)).him.temper, then.temper); assert.deepEqual(rules.see(on(near)).him.temper, then.temper)
   let s = far; while (s.turn < then.from) s = on(s); assert.deepEqual(rules.see(s).him.temper, then.temper)
 })
