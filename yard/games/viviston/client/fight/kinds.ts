@@ -8,7 +8,7 @@ import type { Mark } from "./marks.ts";
 import type { Fight, Foe } from "./seam.ts";
 
 /** Where the board has things, and how large. */
-export type Eye = { readonly z: number; readonly now: number; readonly calm: boolean; p(id: string): Spot; /** Where it stands what it burns. */ burns(f: Foe): Spot; /** Where stands what it takes to catch it. */ top(f: Foe): Spot; r(id: string): number; rib(n: number): Spot; /** Where something stands that is in front of a rib. */ front(n: number): Spot };
+export type Eye = { readonly z: number; readonly now: number; readonly calm: boolean; p(id: string): Spot; /** Where it stands what it burns. */ burns(f: Foe): Spot; /** How far under its ring a ship has its name, on a plate of its own; left out, well under it. */ readonly under?: number; /** Where stands what it takes to catch it. */ top(f: Foe): Spot; r(id: string): number; rib(n: number): Spot; /** Where something stands that is in front of a rib. */ front(n: number): Spot };
 /** Drawn here, and not by the painted ships. */
 export const DRAWN: ReadonlySet<string> = new Set(["cable", "station", "everythingInItsPlace"]);
 
@@ -113,11 +113,11 @@ export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: strin
   // On a phone only what is no ship says what it is; a hand has the room under a ship it holds.
   if (held || (phone && !DRAWN.has(f.kind))) return;
   const says = f.kind === "station" ? (lit(f) ? `${name}, open` : next(f) ? `${name}, open next` : name) : name;
-  const y = p.y - up + (f.kind === "everythingInItsPlace" ? 96 * z : r + 31 * z), px = fine(phone, z);
+  const y = p.y - up + (f.kind === "everythingInItsPlace" ? 96 * z : r + (e.under ?? 31) * z), px = fine(phone, z);
   if (name === "") return;
   // The hook and her fin are below it. A hand of 8 was put on it, and it went from 6 to 5: how much a hand does is said (2026-12-22).
   if (f.kind === "cable") { write(t, `${f.hull} to haul in: 1 a hand, each turn`, p.x, Math.max(phone ? 43 : 76 * z, p.y - r - 34 * z), px, C.lamp, "center", "sans", 400); return; }
-  write(t, says, p.x, y, px, f.kind === "station" && lit(f) ? C.lamp : C.bone, "center", "sans", 400);
+  if (e.under !== undefined && f.kind !== "station") grounded(t, says, p.x, y, px, C.bone, 400); else write(t, says, p.x, y, px, f.kind === "station" && lit(f) ? C.lamp : C.bone, "center", "sans", 400);
   if (by !== null) write(t, `Sent by ${by}`, p.x, y + 1.25 * px, px, C.lamp, "center", "sans", 400);
 }
 
