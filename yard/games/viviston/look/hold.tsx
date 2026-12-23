@@ -150,7 +150,7 @@ const inHand = (t: HandSpot): InHand => ({ id: t.id, thing: t.thing, arm: t.arm,
 
 /** What a part is called, how strong it holds and what it does, over the hand that has it. */
 function Told({ card, t, phone }: { readonly card: CardOffer; readonly t: HandSpot; readonly phone: boolean }) {
-  const face = faceOf(card), size = lettersIn(face, t.all.w - 6, t.words, phone ? 8.5 : 13, phone ? 12 : 18, true, 1.4) || (phone ? 8.5 : 13);
+  const face = faceOf(card), size = lettersIn(face, t.all.w - 6, t.words, phone ? 8.5 : 16, phone ? 12 : 18, true, 1.4) || (phone ? 8.5 : 16);
   return <span className="hf-hold-told" style={{ fontSize: size }}><b>{face.name}</b>{face.way !== null && <i>{face.way}</i>}<span><Does face={face} /></span></span>;
 }
 /** The thing itself, as the page knows it: what is seen is drawn in her hand (`Hands`), and goes with it. */
