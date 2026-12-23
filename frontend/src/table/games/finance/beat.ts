@@ -9,9 +9,28 @@ const SIDES: Who[] = ['you', 'foe'];
 const DOES = /^(hurt|debt|leave|grow|now|take|capital|clash|rate|tape|come|spring|link|insured|burn)$/;
 const n0 = (v: unknown): number => num(v) ?? 0;
 
-export function beat(raw: Raw, board: FinanceBoard, step: Step<FinanceBoard>): Beat | null {
-  const all = step.beats as unknown as Raw[];
-  const at = all.indexOf(raw);
+const strikes = (r: Raw): boolean => r.what === 'capital' && r.why === 'attack', due = (r: Raw) => r.what === 'capital' && r.why === 'due', dies = (r: Raw) => r.what === 'leave' && r.to !== 'hand' && !r.into;
+const ending = (step: Step<FinanceBoard>): Who | undefined => SIDES.find((s) => step.board[s].capital <= 0);
+/** The rules take off the Capital before anybody dies of a fight. It is told the way it is seen: who tramples goes on through what is left of
+ *  its blocker, and the blow that ends the match is the last thing that happens. */
+export function inOrder(all: Raw[], last: boolean): Raw[] {
+  if (!all.some(strikes)) return all;
+  const out = [...all];
+  for (const r of all.filter(strikes)) {
+    const blocker = all.find((c) => c.what === 'clash' && c.attacker === r.by)?.blocker, from = out.indexOf(r);
+    let to = last ? out.reduce((i, x, j) => (dies(x) || due(x) ? j : i), -1) : blocker === undefined ? -1 : out.findIndex((x, j) => j > from && dies(x) && x.id === blocker);
+    while (to > from && out[to + 1] && (dies(out[to + 1]) || due(out[to + 1]))) to++;
+    if (to < from || out.slice(from, to + 1).some((x) => dies(x) && x.id === r.by)) continue;
+    out.splice(from, 1);
+    out.splice(to, 0, r);
+  }
+  return out;
+}
+
+export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>): Beat | null {
+  const told = step.beats as unknown as Raw[], out = ending(step), all = inOrder(told, !!out);
+  const at = told.indexOf(given), raw = all[at];
+  if (out && (board[out].capital <= 0 || (all.some(strikes) && /^(grow|now|debt|come)$/.test(raw.what ?? '')))) return null; // it is over: nothing after the last blow, and nothing small before it
   const { id = '', n = 0, seat = 'you' } = raw;
   const card = board.cards[id] as Card | undefined;
   const home = SIDES.find((s) => board[s].floor.includes(id));
@@ -46,7 +65,6 @@ export function beat(raw: Raw, board: FinanceBoard, step: Step<FinanceBoard>): B
       from += ids.length;
     }
   };
-  const dies = (r: Raw) => r.what === 'leave' && r.to !== 'hand' && !r.into, due = (r: Raw) => r.what === 'capital' && r.why === 'due';
   const sideOf = (r: Raw) => (board.cards[r.id ?? ''] as Card | undefined)?.side;
   /** Those of one side who die together burst together, and their Debt is paid together: the events of it that follow this one, or go before it. */
   const falling = (whose: Who, from: number, step: 1 | -1): Raw[] => {
@@ -76,7 +94,7 @@ export function beat(raw: Raw, board: FinanceBoard, step: Step<FinanceBoard>): B
       if (!ids) return null;
       const of = (i: number) => Number(all[at + i].n);
       const says = ids.every((_, i) => of(i) === n) ? `${both(ids)} ${ids.length > 1 ? 'take' : 'takes'} ${n} damage` : ids.map((c, i) => `${named(c)} takes ${of(i)} damage`).join('; ');
-      return { kind: 'hurt', source: raw.by && !ids.includes(raw.by) ? raw.by : null, targets: ids, set: Object.assign({}, ...ids.map((c, i) => more(c, 'health', -of(i)))), says: line(says) };
+      return { kind: 'hurt', source: raw.by && !ids.includes(raw.by) ? raw.by : null, targets: ids, set: Object.assign({}, ...ids.map((c, i) => more(c, 'health', -of(i)))), says: line(says), ...(ids.length === 1 && { lasts: 0.75 }) };
     }
     case 'capital': {
       if (due(raw)) {
