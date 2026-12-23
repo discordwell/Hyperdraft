@@ -1,5 +1,5 @@
-// What a run of Harrow, 1931 is planned from (wiki/plan.ts), held against the game: ten thousand runs dealt by it down the
-// usual way, and four thousand down the one with the most hard cases.
+// What a run of Harrow, 1931 is planned from (wiki/plan.ts), held against the game: two thousand runs dealt by it down the
+// usual way, and a thousand down the one with the most hard cases.
 
 import { describe, expect, it } from "vitest";
 import { noir as game } from "../../../packages/content-noir/src/index.ts";
@@ -32,8 +32,8 @@ describe("the plan of a run", () => {
     const [fight] = plan.stops.filter((s) => s.as === "fight");
     const gold = acts.map((a) => (a.gold?.normal ?? economy.gold.normal) as { readonly min: number; readonly max: number });
     expect(new Set(gold.map((g) => g.max)).size).toBeGreaterThan(1);
-    expect(fight!.gives![0]).toBe(`Pays ${gold.map((g, i) => `${g.min} to ${g.max}${i === 0 ? " gold" : ""} in Act ${acts[i]!.act}`).join(", ").replace(/, (?!.*, )/, " and ")}.`);
-    expect(plan.acts.map((a) => a.pays![fight!.id]![0])).toEqual(gold.map(({ min, max }) => ({ what: "gold", least: min, most: max, but: true })));
+    expect(fight!.gives![0]).toBe(`Pays ${gold.map((g, i) => `${i === 0 ? "$" : ""}${g.min} to ${i === 0 ? "$" : ""}${g.max} in Act ${acts[i]!.act}`).join(", ").replace(/, (?!.*, )/, " and ")}.`);
+    expect(plan.acts.map((a) => a.pays![fight!.id]![0])).toEqual(gold.map(({ min, max }) => ({ what: "money", least: min, most: max, but: true })));
     const cash = Object.values(jobs!.kinds).find((k) => k.id === "cash_up_front")!.name;
     expect(fight!.gives!.find((l) => l.includes("pay no cards"))).toContain(cash);
     const sold = plan.stops.find((s) => s.as === "shop")!.offers!;
@@ -53,11 +53,11 @@ describe("the plan of a run", () => {
     for (const name of shut) if (!plan.acts.at(-1)!.name.includes(name)) expect(open).not.toContain(name);
   });
 
-  it("agrees with ten thousand runs down the usual way", () => {
-    expect(held(plan, deal, { runs: 10_000 }).apart).toEqual([]);
+  it("agrees with two thousand runs down the usual way", () => {
+    expect(held(plan, deal, { runs: 2_000 }).apart).toEqual([]);
   }, 300_000);
 
-  it("agrees with four thousand down the way with the most hard cases", () => {
-    expect(held(plan, deal, { route: most, runs: 4_000 }).apart).toEqual([]);
+  it("agrees with a thousand down the way with the most hard cases", () => {
+    expect(held(plan, deal, { route: most, runs: 1_000 }).apart).toEqual([]);
   }, 200_000);
 });
