@@ -20,7 +20,7 @@
 
 import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
-import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, DesignBox, FigureId, Legal, LogEntry, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
@@ -222,6 +222,9 @@ export type LtView = {
 /** Cards made in a fight, by uid: each one's kind and tier. */
 export type Made = Readonly<Record<string, { readonly card: string; readonly tier: number }>>;
 
+/** A place in what a step tells: one event, or one edge of a block. */
+export type BeforeLast = { readonly told: LogEntry<LtEvent>; readonly edge: "start" | "end" };
+
 export type Local = {
   /** A card picked up, waiting for its target or its flatcar. */
   readonly aim: number | null;
@@ -264,6 +267,13 @@ export type Local = {
   readonly removing?: true | "sell";
   /** The end of the turn being played out: its numbers stay on the page until the player's next choice (absent: none). */
   readonly ending?: Ending;
+  /** In a turn that wins a run's fight: what is told just before the carriage whose shot wins it (absent for any other step). */
+  readonly beforeLast?: BeforeLast;
+  /**
+   * That shot is the next thing to play. A replay the player hurries goes no further than this (views.tsx `waits`), and the
+   * shot plays at its own pace once the page has drawn what stands before it (absent: it is not the next).
+   */
+  readonly near?: true;
   /** What a foe says as it falls, while its fall plays (absent: nothing). */
   readonly saying?: { readonly by: string; readonly text: string };
   /** What the crew say through this turn of a start's fight (start.tsx `crewSays`), until its END TURN has played out (absent: nothing). */
@@ -350,6 +360,8 @@ export type Msg =
   | { readonly t: "picked"; readonly flatcars: number }
   | { readonly t: "removing"; readonly open: boolean | "sell" }
   | { readonly t: "details"; readonly on: boolean }
+  /** The page has drawn what stands before the shot that wins the fight (`Local.near`). */
+  | { readonly t: "near" }
   /** The chart has opened over the land, and nothing of it is seen any more. */
   | { readonly t: "covered" }
   /** The lesson ended for good, or asked for again from its first step. */
@@ -375,6 +387,7 @@ export type Model = {
   readonly made?: Made;
   readonly removing?: true | "sell";
   readonly ending?: Ending;
+  readonly near?: true;
   readonly saying?: { readonly by: string; readonly text: string };
   readonly details?: true;
   /** The lesson of this run: absent on a page that is no run of the player's, and once a run was finished on this device unless he asked for it again. */

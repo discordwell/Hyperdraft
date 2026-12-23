@@ -111,7 +111,7 @@ type Span = { readonly from: number; readonly to: number; readonly foot: number 
 export function ruleLine(m: EncounterModel): { readonly from: number; readonly foot: number } | null {
   const { phone, runBar, u } = m.layout;
   const room = m.enc.mech?.["case"] as { readonly says?: { readonly short: string } | null; readonly now?: { readonly left?: { readonly of: number } } | null } | undefined;
-  if (phone !== true || room?.says == null) return null;
+  if (phone !== true || room?.says == null || room.says.short === "") return null;
   const size = Math.max(13, 17 * u);
   return { from: runBar.x + runBar.w - 20 - 0.62 * size * room.says.short.length - (room.now?.left?.of ?? 0) * 9, foot: runBar.y + runBar.h + 1.5 * size };
 }

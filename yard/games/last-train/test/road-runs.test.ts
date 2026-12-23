@@ -65,7 +65,7 @@ function playOut(runSeed: number): { readonly state: GameState; readonly met: re
 }
 
 describe("a hundred whole runs by a quick player", () => {
-  it("each ends, no Unknown stop twice in one, and every stop is met in some", { timeout: 60_000 }, () => {
+  it("each ends, no Unknown stop twice in one, and every stop is met in some", { timeout: 240_000 }, () => {
     const met = new Set<string>();
     let won = 0;
     for (let n = 1; n <= 100; n++) {

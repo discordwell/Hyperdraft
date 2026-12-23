@@ -1,5 +1,5 @@
 // What a card's rules text marks (game.ts `CardFace.text`): each keyword the game defines (`GameWords.keywords`)
-// prints in small caps with its meaning a tooltip away, and each `{glyph:<name>}` is drawn as the game's glyph, its
+// prints bold with its meaning a tooltip away, and each `{glyph:<name>}` is drawn as the game's glyph, its
 // title the tooltip. Pure, so a test reads it without a browser.
 //
 // A game that gives its terms (game.ts `GameWords.terms`; the YARD kit's design 2.1) has every marked word found by its

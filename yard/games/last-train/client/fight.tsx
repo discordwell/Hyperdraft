@@ -700,6 +700,10 @@ export function Fight(props: Props) {
   useEffect(() => {
     if (m.lesson !== undefined && m.lesson.over !== true && m.lesson.again !== true && taught.told.includes("lever")) send({ kind: "local", msg: { t: "lesson", to: "skip" } });
   }, []);
+  const { near } = m;
+  useLayoutEffect(() => {
+    if (near === true) send({ kind: "local", msg: { t: "near" } });
+  }, [near]);
   if (o === null || enc === null || l === null || held === null) return null;
   const phone = isPhoneLayout(l) ? l : null;
   const rowOf = (plate: Rect): Rect => plateRow(plate, phone === null ? PLATE.row : PLATE_ROW);
@@ -904,7 +908,7 @@ export function Fight(props: Props) {
       {/* What the turn leaves everyone with is on their plates: no tooltip stands over one (ui/Tip.tsx `placeTip`), nor, but for its own, over the hand and UNDO. Regression (2026-12-23): kept off the hand it stands in, a card's word had its explanation cards away. */}
       {[l.hero.plate, ...l.foes.map((f) => f.plate)].map((r, i) => <span key={i} data-tip-clear="" aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />)}
       {besideLever.map((r, i) => <span key={i} data-tip-clear="others" aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />)}
-      <Plate plate={heroPlate(o.inner, enc, v, hp, turn)} name="Daisy" rect={rowOf(l.hero.plate)} hung style={PLATE_LAYER} {...(phone === null ? {} : { u: PHONE.u })} />
+      <Plate plate={heroPlate(o.inner, enc, v, hp, turn)} name="Daisy" rect={rowOf(l.hero.plate)} hung style={{ ...PLATE_LAYER, ...trainIn }} {...(phone === null ? {} : { u: PHONE.u })} />
       <SaidOver
         lines={captionAt === null ? [] : (captionAt.lines ?? opening)}
         still={levelOf(m.shell.settings.motion) === "off"}

@@ -385,8 +385,8 @@ describe("the pose plan", () => {
 describe("the inks", () => {
   // The war's light is rose, never orange (packet section 1); the warm inks are small: the grind's amber, the Grip
   // plate, the interface's dull brass trim and the bone of its letters.
-  it("has no red ink, and orange is the grind's amber, the Grip plate, the brass trim and the bone letters alone", () => {
-    const orange = new Set<string>([PALETTE.grind, PALETTE.gripPlate, PALETTE.gripEdge, PALETTE.brass, PALETTE.brassDeep, PALETTE.bone, PALETTE.boneDim]);
+  it("has no red ink, and orange is the grind's amber, the Grip plate, the brass trim, the bone letters, and the cream and bare wood of what is stuck on", () => {
+    const orange = new Set<string>([PALETTE.grind, PALETTE.gripPlate, PALETTE.gripEdge, PALETTE.brass, PALETTE.brassDeep, PALETTE.bone, PALETTE.boneDim, PALETTE.tape, PALETTE.maple]);
     for (const { name, ink } of skinInks()) {
       const c = lab(ink);
       if (c.C < 12) continue;

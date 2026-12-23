@@ -50,10 +50,13 @@ export function nameSteps(narrow: boolean, words: boolean): readonly NameStep[] 
  * (its last word 40 px in a 36 px line), and shop faces' names were cut at 11 px. Regression (shell-mend verify, round
  * 1): beside a game's cost badge as wide as half a narrow shop face, "Final Round" stood 38 px in a 27 px line,
  * tightened, and lost its last letter. Regression (2026-12-22): "Headbutt+" on a 92 px face broke beside its cost, on
- * three lines, before its tracking or the row under the cost was tried.
+ * three lines, before its tracking or the row under the cost was tried. Regression (2026-12-23): a `least` of 16 on a
+ * card under 136 px wide left one step, and the card took the whole page down with it.
  */
 export function phoneNameSteps(narrow: boolean, words: boolean, least: number): readonly NameStep[] {
-  const steps = nameSteps(narrow, words).filter((n) => n.px >= least && n.track === undefined);
+  const over = nameSteps(narrow, words).filter((n) => n.px >= least && n.track === undefined);
+  // Fewer than two: this card has no size as large (16 px on a narrow one), and the size asked for wraps all the same.
+  const steps: readonly NameStep[] = over.length >= 2 ? over : [...over, { px: least, wrap: true }, { px: least, wrap: true, three: true, syllables: true }];
   const tighter = (s: NameStep): readonly NameStep[] => [s, { ...s, track: "0em" }, { ...s, track: "-0.05em" }];
   const own = (s: readonly NameStep[]): readonly NameStep[] => s.map((n) => ({ ...n, own: true as const }));
   const [whole, broken] = [tighter(steps.at(-2)!), tighter(steps.at(-1)!)];

@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, gameForRun, legalAction, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
-import { makeBot, parseFlags, publicModel } from "../../../../packages/sim/src/index.ts";
+import { publicModel } from "../../../../packages/sim/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -17,13 +17,12 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
+import { walker } from "./walker.ts";
 
-/** The first Shop a run comes to: the sim's expert plays, and takes the first Shop room the plan offers. */
+/** The first Shop a run comes to: the quick player plays (walker.ts: only the Shop is read, not how he got there), and takes the first Shop room the plan offers. */
 function aShop(): GameState {
-  const spec = parseFlags(["--skill", "expert", "--game", "beast"]).spec;
   for (let n = 1; n <= 8; n++) {
-    const bot = makeBot(game, spec);
-    bot.reset();
+    const bot = walker();
     let s = newRun(game, { seed: seed(n), difficulty: "regular", profile: NEW_PROFILE });
     for (let i = 0; i < 400 && s.screen.screen !== "over"; i++) {
       if (s.screen.screen === "fence") return s;

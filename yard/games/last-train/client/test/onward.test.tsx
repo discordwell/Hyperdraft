@@ -8,15 +8,16 @@ import { makeBot, seedsOf } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { game } from "../../content/index.ts";
+import { standing } from "../../test/helpers/road-stops.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { GOES, arrives, countAt, dragsTakeNothing, gaveBy, shownNow } from "../going.ts";
+import { GOES, arrives, countAt, dragsTakeNothing, drinks, gaveBy, opensAt, shownNow } from "../going.ts";
 import { route } from "../pages.tsx";
 import { stageScene } from "../scene.tsx";
 import type { Local, LtEvent, LtObs, LtState, LtView, Model, Shape } from "../shape.tsx";
-import { FIG, keptDeck, pageObs } from "../shape.tsx";
+import { ART, FIG, keptDeck, pageObs } from "../shape.tsx";
 import { slice } from "../slice.tsx";
-import { TURNS, turn } from "../turn.tsx";
+import { TURNS, TURNS_CSS, turn } from "../turn.tsx";
 import { drawnAt } from "./page-at.tsx";
 
 /** The run played by the sim's player to the step that wins its first fight, the state after it, and the fight as it began. */
@@ -73,9 +74,47 @@ describe("the last blow", () => {
     expect(after.filter((b) => b.beat === "cut" || b.beat === "hold")).toEqual([]);
   });
 
-  it("has the whole offer standing within 500 ms, half of it at Fast", () => {
-    expect(GOES.after + 2 * GOES.apart + GOES.rises).toBeLessThanOrEqual(500);
-    expect(TURNS.won).toBeLessThanOrEqual(500);
+  it("is followed by the open land for a moment, and then by the whole offer, 1.2 s after it and half of that at Fast", () => {
+    // The page turns 160 to 300 ms after the blow lands, by how heavy he is.
+    const whole = 230 + GOES.after + 2 * GOES.apart + GOES.rises;
+    expect(whole).toBeGreaterThan(1100);
+    expect(whole).toBeLessThanOrEqual(1250);
+    // The hand is down and the ground clear long before.
+    expect(TURNS.won).toBeLessThanOrEqual(GOES.after - 200);
+  });
+
+  it("keeps nobody waiting: any press or key brings the offer at once, and only while it is still to come", () => {
+    const page = new EventTarget();
+    const moves = [120, 120, 120].map((currentTime) => ({ currentTime }) as { currentTime: number });
+    opensAt(moves, 700, page);
+    page.dispatchEvent(new Event("pointerdown"));
+    expect(moves.map((x) => x.currentTime)).toEqual([700, 700, 700]);
+    page.dispatchEvent(new Event("keydown"));
+    expect(moves[0]!.currentTime).toBe(700);
+    // Pressing on in the same place takes none of what it brought: the second quick press there does nothing.
+    const click = (x: number): boolean => page.dispatchEvent(Object.assign(new Event("click", { cancelable: true }), { clientX: x, clientY: 500, detail: 1 }));
+    expect([click(600), click(602), click(601)]).toEqual([true, false, true]);
+    const come = [{ currentTime: 900 }];
+    opensAt(come, 700, page);
+    page.dispatchEvent(new Event("keydown"));
+    expect(come[0]!.currentTime).toBe(900);
+  });
+});
+
+describe("the way to a fight", () => {
+  // Regression (a film, 2026-12-23): the train that stood loaded over the chart was another train, bare, in the frame the fight
+  // opened in. What stands on it is put off as she rolls there (rail/unload.ts), so the fight opens on the train that came.
+  it("is run with the train the fight opens on: what stood on its carriages is put off as she sets out", () => {
+    // The run played on from its first fight to the next.
+    const player = enginePlayer(engine, game, makeBot(game, { bot: "greedy" }));
+    let c = WON as { readonly step: Committed<Shape>; readonly state: LtState };
+    for (let n = 0; n < 60 && !(c.step.before.inner.screen.view === "board" && c.step.after.inner.screen.view === "encounter"); n++) c = take(c.state, player.next(c.state)[0]!);
+    const { before, after } = c.step;
+    const box = boxFor({ w: 1728, h: 934 }, "desk", true);
+    if (!box.ok) throw new Error("no box");
+    const cars = (obs: LtObs): readonly string[] => stageScene({ obs, shown: before, before, view: null, legal: [], shell: SHELL } as unknown as Model, box.box, "run")!.figures.filter((f) => String(f.id).startsWith("car:")).map((f) => f.art);
+    expect(cars(before).some((art) => art !== ART.flat)).toBe(true);
+    expect(cars(after)).toEqual(cars(before).map(() => ART.flat));
   });
 });
 
@@ -140,15 +179,30 @@ describe("what is taken", () => {
     expect(seen).toEqual([49, 75, 75, 75, 75, 75]);
   });
 
+  // Regression (a film, 2026-12-23): a drink's 26 stood in the bar with the press, before any of it had got there.
+  it("is counted into her health once, as it gets to the bar, from the press of a drink on", () => {
+    const water: LtState = { inner: standing("water", { hp: 49 }), seam: [] };
+    const drink = engine.observe(water).legal.find((l) => (l.key as string).startsWith("offDuty:rest"))!;
+    const { before: thirsty, after: drunk } = take(water, drink.key).step;
+    expect([thirsty.inner.run.hp, drunk.inner.run.hp]).toEqual([49, 75]);
+    // Regression (a film, 2026-12-23): it was looked for within one day, which a drink ends, and no water fell.
+    expect(drinks(thirsty.inner, drunk.inner)).toBe(true);
+    const bar = (m: Partial<Model>, hp: number, clock: number): number => shownNow({ shell: SHELL, ...m } as Model, { gold: 0, hp, deck: 0 }, 1, clock).n.hp;
+    const lands = GOES.comes + GOES.behind;
+    const seen = [bar({ obs: thirsty }, 49, 0), bar({ obs: drunk, shown: thirsty, before: thirsty }, 49, 10), ...[60, lands, 400 + lands].map((t) => bar({ obs: drunk, shown: thirsty, before: thirsty }, 75, 10 + t)), bar({ obs: drunk, before: thirsty }, 75, 900 + lands)];
+    expect(seen).toEqual([49, 49, 49, 49, 75, 75]);
+  });
+
   // Regression (a film, 2026-12-23): a press where the last foe had stood took a card that was not on the page yet.
   it("takes no press before it is seen, and none waits longer than that", () => {
-    for (const along of [false, true])
-      for (const i of [0, 1, 2]) {
-        const { delay, duration, seen } = arrives(i, { along, afterFight: true }, 1);
-        // Whole at three tenths of its way (going.ts `useComes`).
-        expect(seen).toBeGreaterThanOrEqual(delay + 0.3 * duration);
-        expect(seen).toBeLessThanOrEqual(400);
-      }
+    for (const waits of [0, GOES.clears, GOES.after])
+      for (const along of [false, true])
+        for (const i of [0, 1, 2]) {
+          const { delay, duration, seen } = arrives(i, { along, waits }, 1);
+          // Whole at three tenths of its way (going.ts `useComes`).
+          expect(seen).toBeGreaterThanOrEqual(delay + 0.3 * duration);
+          expect(seen - waits).toBeLessThanOrEqual(300);
+        }
   });
 
   it("is gone from the page with the press, whatever the step has still to play", () => {
@@ -171,6 +225,16 @@ describe("a card still being dragged as the last foe falls", () => {
     };
     expect(press([450, 822], [620, 540])).toBe(false);
     expect(press([620, 540], [622, 543])).toBe(true);
+  });
+});
+
+describe("the page that goes", () => {
+  // Regression (the shell's turn.ts, 2026-12-23): the shell names both ends as `data-turn-…` once the page that goes has been
+  // kept, and the fight's ground, hand and lever, named by those, went as one picture with the land.
+  it("has its pieces named while the shell keeps it, not after", () => {
+    const named = TURNS_CSS.split("\n").filter((rule) => rule.includes("view-transition-name"));
+    expect(named).toHaveLength(6);
+    for (const rule of named) for (const on of rule.slice(0, rule.indexOf("{")).split(",")) expect(on).toMatch(/^ ?html\[data-goes-from\b/);
   });
 });
 
