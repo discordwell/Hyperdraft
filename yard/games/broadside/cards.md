@@ -18,7 +18,7 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 | Boarding Pod | 1 | 1 plain | 4 | 1 | Two turns beside a ship of size 6 or less, and it is taken: 10 steel after a won fight. It holds the bay of a great ship shut as long as it lies there, and after two turns that bay is shut for the fight. (+) Then it blows up: 4 to the nearest of theirs |
 | Frigate | 2 | 1 seldom | 2 | 4 | 3 to a foe beside it, and that foe cannot move, but for a great ship. (+) Is whole again every turn it was not hit |
 | Repair Ship | 1 | 1 seldom | 3 | 2 | Ships within two of it are whole again when the turn ends, burn no fuel, and Bombers have their bombs back: beside it they hit every turn and never come home. (+) Within four |
-| Destroyer | 2 | 1 old | 3 | 3 | 2 to a foe beside it. Every second turn a torpedo straight ahead. (+) Every turn |
+| Destroyer | 2 | 1 old | 3 | 3 | 1 to a foe beside it (2 until 23 December: it fought like a Frigate and sent torpedoes besides, and was right in every deck). Every second turn a torpedo straight ahead. (+) Every turn |
 | Minelayer | 1 | 2 seldom | 3 | 1 | Leaves a mine where it was each time it is sent to a new place. (+) One on each side of it |
 
 **Out of the pool since 23 December: the Decoy.** Two of them in a deck of the middle of act 2, against two blank cards, hull margin a match in acts 1, 2 and 3, 48 to 56 matches each: blank 9.5, 2.6, −6.6. A Decoy that his guns go off at and hers fire past: 6.1, 1.8, −5.2. One that his ship swings toward as well: 6.9, 3.0, −6.2. An old run may still hold one, and it does what it did.
