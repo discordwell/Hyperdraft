@@ -573,7 +573,7 @@ export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: nu
 /** The energy a card held over a place would leave, beside the gauge for as long as it is held there. `corner`: over the corner of the gauge's plate, on a phone. */
 export function EnergyLeft(props: { readonly n: number; readonly corner?: boolean }) {
   return (
-    <span data-energy-left={props.n} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 28, lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-ink-lemon)", ...(props.corner === true ? { position: "absolute", right: -7, top: -14, gap: 3, padding: "2px 5px", borderRadius: 5, background: "var(--plate)", border: "1px solid var(--game-ink-lemon)", fontSize: 16 } : {}) }}>
+    <span data-energy-left={props.n} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 28, lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-ink-lemon)", ...(props.corner === true ? { position: "absolute", right: 2, top: -14, gap: 3, padding: "2px 5px", borderRadius: 5, background: "var(--plate)", border: "1px solid var(--game-ink-lemon)", fontSize: 16 } : {}) }}>
       <svg width={props.corner === true ? 6 : 10} height={props.corner === true ? 9 : 15} viewBox="0 0 9 13">
         <path d="M1 1L8 6.5L1 12Z" style={{ fill: "currentColor" }} />
       </svg>
@@ -608,7 +608,7 @@ const FRAME = 2;
 export const badgeRect = (plate: Rect, n: number): Rect | null => (n === 0 ? null : { x: plate.x + EDGE_IN - SIGHT / 2 + FRAME, y: plate.y - EDGE_UP - SIGHT / 2 + FRAME, w: badgeWide(n) - 2 * FRAME, h: SIGHT - 2 * FRAME });
 /**
  * What a foe has of its own (it stands in the way, it pricks): their signs, their rules behind a hover. On the left end of
- * its plate's edge; on a phone (`over`: the point its intent stands over), where that edge has room for its intent and the
+ * its plate's edge; on a low phone (`over`: the point its intent stands over), where that edge has room for its intent and the
  * sight and no more, over its intent at its tail's end (`tail`): at the other it lay over the head of a foe that runs with
  * the train, and over Daisy's plate for one ahead, who faces it. `worded`: a word stands over that intent, and the
  * badge of one that runs with the train stands clear over its end too.

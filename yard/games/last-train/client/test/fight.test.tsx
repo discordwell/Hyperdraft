@@ -705,27 +705,25 @@ describe("a hand card pressed (T7 r1 p1, first-timer 3)", () => {
 });
 
 describe("a card dragged (T7 r1 p1, looker-screen 3)", () => {
-  it("rings every place it can go, and lights the one a drop would take it to", () => {
+  it("marks every place it can go, and over one of them that one alone", () => {
     const store = storeOf(twoFoes);
     const m = store.getSnapshot().model as Model;
     const uid = hand0(boarded).find((u) => playsOf(m.legal, u).some((p) => p.target !== null) && laysOf(m.legal, u).length > 0)!;
-    const rings = () => elements(drawn(store, boxes[0]!.box)).filter((e) => "data-play-ring" in e.attrs);
-    const over = (place: string) => {
-      drags.set({ uid, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 10, h: 10, over: place });
+    const marked = (over: string | null): readonly string[] => {
+      if (over !== null) drags.set({ uid, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 10, h: 10, over });
       try {
-        const all = rings().map((e) => ({ at: e.attrs["data-play-ring"], lit: e.attrs["style"]!.includes("border-style:solid") }));
-        expect(all.map((r) => r.at).sort()).toEqual([...laysOf(m.legal, uid).map((l) => DROP.flatcar(l.flatcar)), ...playsOf(m.legal, uid).map((p) => DROP.foe(p.target!))].sort());
-        return all.filter((r) => r.lit).map((r) => r.at);
+        return elements(drawn(store, boxes[0]!.box)).filter((e) => "data-mark" in e.attrs && e.kids.some((k) => "data-place-mark" in k.attrs)).map((e) => e.attrs["data-mark"]!);
       } finally {
         drags.set(null);
       }
     };
     const lay = laysOf(m.legal, uid)[0]!.flatcar;
-    expect(over(DROP.flatcar(lay))).toEqual([DROP.flatcar(lay)]);
     const foe = playsOf(m.legal, uid).find((p) => p.target !== null)!.target!;
-    expect(over(DROP.foe(foe))).toEqual([DROP.foe(foe)]);
-    expect(over(DROP.stage)).toEqual([]);
-    expect(rings()).toEqual([]);
+    const all = [...laysOf(m.legal, uid).map((l) => DROP.flatcar(l.flatcar)), ...playsOf(m.legal, uid).map((p) => DROP.foe(p.target!))].sort();
+    expect(marked(DROP.flatcar(lay))).toEqual([DROP.flatcar(lay)]);
+    expect(marked(DROP.foe(foe))).toEqual([DROP.foe(foe)]);
+    expect([...marked(DROP.stage)].sort()).toEqual(all);
+    expect(marked(null)).toEqual([]);
   });
 });
 

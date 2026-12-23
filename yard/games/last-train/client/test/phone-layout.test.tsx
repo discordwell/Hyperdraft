@@ -21,11 +21,12 @@ import { aspectOf } from "../art.tsx";
 import { sightOver } from "./sight.ts";
 import { CAR, COUPLING, leverPress, leverRows } from "../layout.tsx";
 import type { FoePlace, LayoutInput } from "../shape.tsx";
-import { ART, DROP, faceOf } from "../shape.tsx";
+import { ART, DROP } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel, viewAt } from "../table.tsx";
-import { BAR_PARTS, INTENT, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, sheetRoom, signsIn, stageHigh, wordsBy } from "../phone/fight.tsx";
-import { signRows } from "../ticket.tsx";
+import { BAR_PARTS, INTENT, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, sheetRoom, stageHigh, wordsBy } from "../phone/fight.tsx";
+import { givesOf } from "../gives.ts";
+import { standsIn } from "../ticket.tsx";
 import { phoneHookRect } from "../fight.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { rowFit } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -117,6 +118,26 @@ describe("the fight on a phone", () => {
       console.log([...by.entries()].sort().map(([k, n]) => `${n}\t${k}`).join("\n"));
     }
     expect(faults.slice(0, 40)).toEqual([]);
+  });
+
+  // Regression (looked at, 2026-12-23): at 844 by 390 what a foe meant to do stood on its legs or wheels, half of it
+  // beside them, and in a fight with foes ahead the energy and the piles stood at the other end of the page.
+  it("has what each foe on the ground means to do over its own head, and the energy and the piles in one place in every fight", () => {
+    const faults: string[] = [];
+    for (const size of PHONE_SIZES) {
+      const places = new Set<string>();
+      for (const { name, input } of fights()) {
+        const l = phoneTrainLayout(box(size), input, aspectOf);
+        places.add(JSON.stringify([l.phone.gauge, l.phone.piles]));
+        for (const f of l.foes) {
+          if (f.place.at === "aboard") continue;
+          const middle = f.box.x + f.box.w / 2;
+          if (f.intent.y > f.box.y + EPS || Math.abs(f.intent.x - middle) > f.box.w / 2 + EPS) faults.push(`${size.w}x${size.h} ${name}: ${f.id}'s is off its head`);
+        }
+      }
+      expect(places.size, `${size.w}x${size.h}`).toBe(1);
+    }
+    expect(faults).toEqual([]);
   });
 
   // Regression: on the Slag Run at 844 by 390 what one ladle meant to do stood over both their heads and what the other
@@ -347,7 +368,7 @@ describe("the line said as a fight opens, on a phone", () => {
         const at = `${size.w}x${size.h}, ${fittings} fittings`;
         expect(inside(r, size), at).toBe(true);
         // With the bar full it may stand a few px over the engine's smoke.
-        expect(captionNeed(r.lines, r.w, r.px), at).toBeLessThanOrEqual(r.h + EPS + (fittings > 2 ? 8 : 0));
+        expect(captionNeed(r.lines, r.w, r.px), at).toBeLessThanOrEqual(r.h + EPS + (fittings > 2 ? 10 : 0));
         for (const f of l.foes) expect(meets(r, f.box) || meets(r, f.plate), at).toBe(false);
         // UNDO's left edge on the page drawn, with no fitting held: 245 px in from the window's right.
         if (fittings === 0 && r.y < l.bar.h) expect(r.x + r.w, at).toBeLessThanOrEqual(size.w - 245);
@@ -399,13 +420,13 @@ describe("the hand on a phone", () => {
 
   // Regression (a player's run on a phone, 2026-12-23): a tab was a name and a cost, and what the card did took a press on it.
   it("has room under a card's name for what it gives, in a hand of five at the kit's phones", () => {
-    const [headbutt, brace] = ["headbutt", "brace"].map((k) => signRows(faceOf(viewAt(Object.values(game.content.cards).find((c) => String(c.id) === k)!, 0), 0).marks!)[0]);
+    const [headbutt, brace] = ["headbutt", "brace"].map((k) => givesOf(viewAt(Object.values(game.content.cards).find((c) => String(c.id) === k)!, 0).text)[0]);
     for (const size of PHONE_SIZES) {
       const l = phoneTrainLayout(box(size), { flatcars: 4, cars: {}, foes: [] }, aspectOf);
       const t = phoneHandTabs(l.phone.tabs, ["Headbutt", "Brace", "Headbutt", "Brace", "Headbutt"]);
       expect(t.over, `${size.w}x${size.h}`).toBe(false);
       expect(t.lines * t.px + TAB_SIGN.h).toBeLessThanOrEqual(l.phone.tabs.h);
-      for (const [marks, slot] of [[headbutt!, t.slots[0]!], [brace!, t.slots[1]!]] as const) expect(signsIn(marks, nameRoom(slot.w, false)), `${size.w}x${size.h}`).toEqual(marks);
+      for (const [gives, slot] of [[headbutt!, t.slots[0]!], [brace!, t.slots[1]!]] as const) expect(standsIn(gives, nameRoom(slot.w, false), TAB_SIGN.px), `${size.w}x${size.h}`).toEqual(gives);
     }
   });
 

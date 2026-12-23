@@ -618,6 +618,15 @@ export const terms: GameTerms = {
       page: ["If none did any, or two did as much, it is the one nearest the locomotive.", "A Highball is a pass, so it counts too."],
       rules: ["train.foes"],
     }),
+    row({
+      id: T.blocker,
+      name: "gained the most Block",
+      kind: "term",
+      forms: ["gained the most Block"],
+      short: "The carriage that gave you the most Block in your last pass.",
+      page: ["If two gave as much, it is the one nearer the caboose. If none gave any, it is your back carriage.", "A Highball is a pass, so it counts too."],
+      rules: ["train.foes"],
+    }),
     // ---- foes --------------------------------------------------------------------------------------------------------
     row({
       id: T.intent,
@@ -996,6 +1005,7 @@ export const terms: GameTerms = {
     [`t:${T.extraCard}`]: ["past your hand", "cards I draw this turn"],
     [`t:${T.beside}`]: ["next carriage", "previous carriage", "carriage in front of it", "neighbour"],
     [`t:${T.hardest}`]: ["strongest carriage", "best carriage"],
+    [`t:${T.blocker}`]: ["most Block", "best Block carriage"],
     [`t:${T.unknown}`]: ["event", "events", "question mark on the map", "random stop"],
     [`t:${T.rider}`]: ["companion", "passenger", "passengers"],
     [`t:${T.drawPile}`]: ["deck runs out", "run out of cards", "reshuffle", "shuffled", "shuffle"],

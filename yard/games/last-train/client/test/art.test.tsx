@@ -485,7 +485,7 @@ describe("the story's paintings", () => {
     for (const [picture, who] of Object.entries(MOUTHS))
       for (const [w, h] of [[1665, 864], [1024, 732], [1800, 764], [844, 342], [712, 252], [932, 382]] as const) {
         const seen = shownOf({ w, h }, PAINTED_LOW[picture] ?? 0.5);
-        for (const [id, { at: [x, y] }] of Object.entries(who)) {
+        for (const [id, { at: [x, y] }] of Object.entries(who).flatMap(([id, m]) => [m].flat().map((one) => [id, one] as const))) {
           const at = [(x - seen.from) / seen.w, (y - seen.top) / seen.h];
           for (const a of at) expect(a, `${id} in ${picture} at ${w} by ${h}`).toBeGreaterThan(0.02);
           for (const a of at) expect(a, `${id} in ${picture} at ${w} by ${h}`).toBeLessThan(0.98);

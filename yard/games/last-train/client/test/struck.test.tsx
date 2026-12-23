@@ -19,8 +19,6 @@ import { fightStart, trainOf } from "../../players/record.ts";
 import { edit } from "../../test/helpers/train-fixture.ts";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
-import { drawnAt, redraw } from "./page-at.tsx";
-import { states } from "./signs.tsx";
 import type { LtState, Shape } from "../shape.tsx";
 
 const boxes = (["desk", "phone"] as const).map((form) => {
@@ -36,20 +34,23 @@ function page(s: LtState, box = boxes[0]!.box) {
   const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model: store.getSnapshot().model, send: sendOf(store) })));
   type Tag = Readonly<Record<string, string>>;
   const tags = [...html.matchAll(/<[a-zA-Z][\w-]*([^>]*)>/g)].map((m): Tag => Object.fromEntries([...m[1]!.matchAll(/([\w:-]+)="([^"]*)"/g)].map((x) => [x[1]!, x[2]!])));
-  /** The chips after the tag that has `mark`, up to the next that has it or a plate. */
-  const chips = (mark: string): Record<string, string[]> => {
+  const sign = (t: Tag): string => `${t["data-chip-glyph"]}${t["data-chip-n"] === undefined ? "" : ` ${t["data-chip-times"] === "1" ? "" : `${t["data-chip-times"]}x`}${t["data-chip-n"]}`}`;
+  /** The chips after the tag that has `mark`, up to the next that has it or a plate: each as its sign, or as `said`. */
+  const chips = (mark: string, said: (t: Tag) => string = sign): Record<string, string[]> => {
     const out: Record<string, string[]> = {};
     let on: string[] | null = null;
     for (const t of tags) {
       if (t[mark] !== undefined) on = out[t[mark]] = [];
       else if (["data-plate-of", "data-intent-of", "data-struck", "data-card-uid", "data-then-act"].some((x) => t[x] !== undefined)) on = null;
-      else if (on !== null && t["data-chip-glyph"] !== undefined) on.push(`${t["data-chip-glyph"]}${t["data-chip-n"] === undefined ? "" : ` ${t["data-chip-times"] === "1" ? "" : `${t["data-chip-times"]}x`}${t["data-chip-n"]}`}`);
+      else if (on !== null && t["data-chip-glyph"] !== undefined) on.push(said(t));
     }
     return out;
   };
   return {
     /** By carriage, what is said there. */
     struck: chips("data-struck"),
+    /** By carriage, what each sign there says under the pointer. */
+    tips: chips("data-struck", (t) => t["data-tip-line"] ?? ""),
     /** By foe, its own signs. */
     means: chips("data-intent-of"),
     torn: [...new Set(tags.flatMap((t) => (t["data-torn"] === undefined ? [] : [Number(t["data-torn"])])))],
@@ -123,6 +124,34 @@ describe("the carriage that will be hit says so itself", () => {
     expect(Object.keys(cars)).toEqual(["1"]);
   });
 
+  it("a Vulture's bag stands on the carriage that gained the most Block in the last pass, its number under the pointer, and on the back one while none did", () => {
+    const birds = (gained: readonly number[]): LtState =>
+      at(edit(meaning(coupled(started("a3_birds", DECK), ["headbutt", "brace", "coal_shovel"]), ["Circle"]), (es, t) => {
+        t.lastBlock = Object.fromEntries([1, 2, 3].flatMap((f, i) => ((gained[i] ?? 0) > 0 ? [[String(t.cars[String(f) as never]), gained[i]!]] : [])));
+        const bag = game.content.enemies[es.enc.enemies[2]!.enemy]!.pattern.actions.find((x) => x.name === "Doggy Bag")!;
+        es.enc.enemies[2]!.intent = { ...es.enc.enemies[2]!.intent!, action: bag.id };
+        es.enc.player.block = 99;
+      }, game));
+    /** The carriage it stands on, what is under the pointer there, and the one that is gone once the turn has ended. */
+    const reads = (s: LtState) => {
+      const said = Object.entries(page(s).struck).filter(([, chips]) => chips.some((c) => c.startsWith("hook")));
+      expect(said).toHaveLength(1);
+      const [flatcar] = said[0]!;
+      const taken = uidOn(s, Number(flatcar));
+      expect(Object.values(trainOf(press(s, "endTurn:").inner)!.cars)).not.toContain(taken);
+      return [Number(flatcar), page(s).tips[flatcar]!.find((x) => x.startsWith("Doggy Bag"))];
+    };
+    const line = (which: string) => expect.stringContaining(`takes ${which} off the train.`);
+    expect(reads(birds([0, 6, 0]))).toEqual([2, line("carriage 2, which gained the most Block last pass,")]);
+    expect(reads(birds([4, 6, 9]))).toEqual([3, line("carriage 3, which gained the most Block last pass,")]);
+    // None did: the back one, and the one laid behind it as soon as it is.
+    const none = birds([]);
+    const said = line("your back carriage (none gained Block last pass)");
+    expect(reads(none)).toEqual([3, said]);
+    const laid = press(none, legal(none).find((k) => k.startsWith("lay:") && k.endsWith("@4"))!);
+    expect(Object.entries(page(laid).struck).filter(([, chips]) => chips.some((c) => c.startsWith("hook"))).map(([f]) => f)).toEqual(["4"]);
+  });
+
   it("moves to a card the moment it is laid in the way, and stands over the foe, for her, while there is no carriage", () => {
     const s = at(started("a2_committee", ["brace", "brace", "headbutt", "headbutt", "headbutt"]));
     const [man] = Object.keys(page(s).means);
@@ -133,33 +162,6 @@ describe("the carriage that will be hit says so itself", () => {
     expect(Object.keys(page(third).struck)).toEqual(["3"]);
     expect(page(third).means[man!]![0]).toBe("car-hit");
     expect(Object.keys(page(front).struck)).toEqual(["2"]);
-  });
-});
-
-describe("a carriage with a foe aboard, on a phone", () => {
-  // Regression (2026-12-23, a fight played by finger): the blow at the carriage lay over the signs of the foe who stood on
-  // it, both hung on its deck, and over the Devil's second move by them: what they mean to do could not be held.
-  it.each(["foe brand_hand: Iron It Out", "foe devil_aboard: Tickets, Please"])("has the blow over all that says what the foe will do: %s", (name) => {
-    const size = { w: 844, h: 390 };
-    const { store } = drawnAt("fight-three-places", size, "phone", "touch", (st) => {
-      st.loadFixture(states().find(([x]) => x === name)![1]);
-      st.settleNow();
-    });
-    const { markup } = redraw(store, size, "phone");
-    const px = (tag: string, side: string): number => Number(tag.match(new RegExp(`${side}:([\\d.]+)px`))![1]);
-    /** The tag the last thing before `at` is placed by. */
-    const placed = (at: number): string => markup.slice(0, at).match(/.*(<div style="position:absolute;left:[^"]*")/s)![1]!;
-    const struck = [...markup.matchAll(/<span data-struck="\d+"[^>]*>/g)].map((m) => ({ x: px(m[0], "left"), foot: px(m[0], "top") }));
-    const CHIP = 21;
-    /** A finger presses a sign this far past its foot. */
-    const REACH = 10;
-    const said = [
-      ...[...markup.matchAll(/data-intent-of="[^"]*"/g)].map((m) => ({ x: px(placed(m.index), "left"), top: px(placed(m.index), "top") - CHIP })),
-      ...[...markup.matchAll(/data-then-act=""/g)].map((m) => ({ x: px(placed(m.index), "left") + px(placed(m.index), "width") / 2, top: px(placed(m.index), "top") - REACH })),
-    ];
-    const there = struck.flatMap((k) => said.filter((m) => Math.abs(m.x - k.x) < 40).map((m) => ({ k, m })));
-    expect(there.length).toBeGreaterThanOrEqual(name.includes("devil") ? 2 : 1);
-    for (const { k, m } of there) expect(k.foot).toBeLessThanOrEqual(m.top);
   });
 });
 

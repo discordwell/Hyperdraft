@@ -141,6 +141,7 @@ const train = (): GameState =>
       t.order.push(uid);
     }
     t.lastRun = Object.fromEntries(t.order.map((uid, i) => [String(uid), i]));
+    t.lastBlock = { [String(t.order[1])]: 4 };
     es.enc.enemies.splice(0);
   }, game);
 

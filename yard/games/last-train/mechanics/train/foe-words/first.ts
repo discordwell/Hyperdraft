@@ -25,10 +25,10 @@ function board(ctx: TrainCtx, { by, car }: Said): void {
   if (stood !== flatcar) happens(ctx, "boarded", { card: s.cars[at(flatcar)]!, flatcar, foe: by }, newChain("hand"));
 }
 
-function hook(ctx: TrainCtx, { by }: Said): void {
-  const rear = foesCar(ctx, "rear", null);
+function hook(ctx: TrainCtx, { by, car }: Said): void {
+  const flatcar = foesCar(ctx, car ?? "rear", by);
   const keeps = by === null ? undefined : foeOwn(ctx, by)?.keeps;
-  const card = rear === null ? null : leave(ctx, rear, "hook");
+  const card = flatcar === null ? null : leave(ctx, flatcar, "hook");
   if (card === null) return;
   if (keeps !== undefined) return holds(ctx, card, by!);
   const engine = byRole(ctx.port.foes(), "hangman")[0];
@@ -128,10 +128,11 @@ export const FIRST_WORDS: Readonly<Record<Extract<FoeWord, "drag" | "board" | "l
   },
   hook: {
     does: hook,
-    // Who has Strength for it, the foe's own page and the fight say by name: the Hangman Express for his Hook Car, his widow
-    // for her two hooks, and every Vulture for each of them (`keeps`).
-    says: () => "takes your back carriage off the train and holds it until it falls",
-    names: (ctx) => foesCar(ctx, "rear", null),
+    // T5 r1 finding 7: three seats learned the hook's price from "Strength +4" after it was paid. Who has the Strength, the
+    // foe's own page and the fight say by name: the Hangman Express for his Hook Car, his widow for her two hooks, and
+    // every Vulture for each of them (`keeps`).
+    says: (_n, car) => `takes ${FOE_CAR[car ?? "rear"]}${car === "blocker" ? ", or your back one if none did," : ""} off the train and holds it until it falls, and each carriage it holds gives ${TRAIN_TUNING.hangmanStep} Strength`,
+    names: (ctx, { car, by }) => foesCar(ctx, car ?? "rear", by),
   },
   pull: {
     does: (ctx) => {

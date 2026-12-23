@@ -35,7 +35,7 @@ describe("Act 1's foes", () => {
     ramrod: { at: "alongside", hard: ["80", "block 5, hit 11, +1", "car:front 12, car:rear 12, +1", "call 12, hit 7, +1"], regular: ["68", "block 5, hit 10, +1", "car:front 11, car:rear 11, +1", "call 11, hit 6, +1"] },
     milk_train: { at: "ahead", hard: ["108", "drag 1, hit 6", "hit 7, block 6", "hit 22, +1"], regular: ["92", "drag 1, hit 5", "hit 6, block 6", "hit 21, +1"] },
     hangman: { at: "alongside", hard: ["92", "hit 9, +1", "block 8, hit 8, +1", "hit 14, +1"], regular: ["78", "hit 8, +1", "block 8, hit 7, +1", "hit 13, +1"] },
-    hook_car: { at: "alongside", hard: ["32", "hook", "hit 6"], regular: ["27", "hook", "hit 5"] },
+    hook_car: { at: "alongside", hard: ["32", "hook:rear", "hit 6"], regular: ["27", "hook:rear", "hit 5"] },
   });
 
   it("starts the two dogs a move apart; one Rustler climbs on at once, and the other hits first and climbs on a turn later", () => {

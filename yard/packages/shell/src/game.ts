@@ -943,6 +943,8 @@ export type StageFigure = {
   readonly kind: "fighter" | "bystander" | "waiting" | "down";
   /** Drawn in the ground's dark ink with a pale rim: a figure past the light. */
   readonly dark: boolean;
+  /** Drawn as it was painted, with no keyline of the skin's round it (`stage.keyline`): one in a picture that is a painting whole. */
+  readonly bare?: true;
   /**
    * The figure it stood there as until now, under another id: one still to come, drawn dark in its place, that comes into
    * the fight under its own name. The stage carries that figure on, so it steps into the light where it stands. Read as

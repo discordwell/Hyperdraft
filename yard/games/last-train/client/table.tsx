@@ -11,11 +11,11 @@ import { game } from "../content/index.ts";
 import { aimedAt } from "../mechanics/train/aim.ts";
 import { dataOf } from "../mechanics/train/data.ts";
 import { HIT_WORDS } from "../mechanics/train/foe-words/hurt.ts";
-import { foeTraitsSay, traitsOf } from "../mechanics/train/foe-words/table.ts";
+import { foeTraitsSay, foeWordOf, traitsOf } from "../mechanics/train/foe-words/table.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
 import type { FlatcarView } from "../mechanics/train/view.ts";
 import type { FoeWork } from "../mechanics/train/forecast.ts";
-import type { FoeData, FoeRole, Lever } from "../mechanics/types.ts";
+import type { FoeCar, FoeData, FoeRole, Lever } from "../mechanics/types.ts";
 import { THROUGH, TRAIN } from "../mechanics/types.ts";
 import { carWords } from "../mechanics/train/words.ts";
 import { FOE_CAR, isFoeCar } from "../mechanics/train/foe-words/cars.ts";
@@ -302,14 +302,6 @@ const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 /** The Strength the Hangman's engine gains for each card his hook holds (the train's tuning, foes.ts `hook`). */
 const HOOK_STEP = trainTuning(game).hangmanStep;
 
-/**
- * What the hook does to the train and to the Hangman's engine. Regression (T7 r2 looker-rules 2, first-timer 4): the
- * intent said only that the hook takes the rear car, while the engine gained `hangmanStep` Strength for each card it
- * holds and lost it when the hook car fell, so killing the hook car first could not be seen to weaken the engine.
- */
-// T7 r2's cold read: "hooks your rear car off the train, and ... hits 3 harder for each car on the hook" did not read
-// cold (3 of 3 readers): "the car on the hook" was not known. Said by what the player saw: the car taken off.
-const HOOK_TAKES = "takes your back carriage off the train";
 /** A foe that holds the carriages it takes, and the foe who hits harder for each of them, by kind, as a sentence says them. */
 export type Holds = { readonly by: string; readonly gains: string; readonly kind: string };
 const HANGMANS: Holds = { by: roleName("hook", "the Hook Car"), gains: roleName("hangman", "the Hangman Express"), kind: Object.keys(foeTable).find((k) => foeRole(k) === "hangman") ?? "" };
@@ -322,7 +314,14 @@ export function holdsFor(kind: string): Holds | null {
   if (keeps === kind) return { by: `this ${said(kind)}`, gains: `every ${said(kind)}`, kind };
   return keeps === undefined ? null : { by: said(kind), gains: said(keeps), kind: keeps };
 }
-export const hookLine = (h: Holds): string => `${HOOK_TAKES}. ${cap(h.gains)} hits ${HOOK_STEP} harder for it, until ${h.by} falls`;
+/**
+ * What a hook does to the train, and who hits harder for it while he stands. Regression (T7 r2 looker-rules 2, first-timer 4): the
+ * intent said only that the hook takes the rear car, while the engine gained `hangmanStep` Strength for each card it
+ * holds and lost it when the hook car fell, so killing the hook car first could not be seen to weaken the engine.
+ */
+// T7 r2's cold read: "hooks your rear car off the train, and ... hits 3 harder for each car on the hook" did not read
+// cold (3 of 3 readers): "the car on the hook" was not known. Said by what the player saw: the car taken off.
+const hookLine = (car: FoeCar, h: Holds | null): string => `takes ${FOE_CAR[car]} off the train${h === null ? "" : `. ${cap(h.gains)} hits ${HOOK_STEP} harder for it, until ${h.by} falls`}`;
 
 /**
  * The cards this foe's own hook holds, by name. Regression (a player's run on Hard, 2026-12-23): the Widow has two hooks,
@@ -345,7 +344,8 @@ export function hookedLine(names: readonly string[], h: Holds = HANGMANS): { rea
 export function trainLine(ev: string, n: number, text: string, holds: Holds | null = HANGMANS): string {
   if (ev === "drag") return `adds ${n} Drag to your train`;
   // Regression (a player's run, 2026-12-22): with the Hangman Express felled, his hook still said how much harder he hits.
-  if (ev === "hook") return holds === null ? HOOK_TAKES : hookLine(holds);
+  const said = foeWordOf(ev);
+  if (said?.word === "hook") return hookLine(said.car!, holds);
   // From the front carriage, and with none under it, it does something else, and shows it (`chipOf`; the core's hit).
   if (ev === "kick") return "destroys the carriage it stands on and climbs aboard the one ahead";
   if (ev === "rob") return `takes ${n} money if any of its damage reaches you`;
@@ -436,8 +436,8 @@ function chipOf(p: PartView, i: IntentView, drags: string | null = null, holds: 
       const comes = act === null ? null : comesOfWord(p.ev, act);
       if (comes === 0) return { glyph, n: signNumber(p.ev, p.n) === null ? null : 0, times: 1, idle: true, tip: `${said(trainLine(p.ev, p.n, p.text, null))}${takes.says === "" ? ` ${IDLE_SIGN}` : takes.says}` };
       const n = comes ?? p.n;
-      const tip = p.ev === "drag" ? `${said(trainLine(p.ev, n, p.text))} ${drags ?? DRAG_RULE}` : `${said(trainLine(p.ev, n, p.text, holds))}${isTakes(p.ev) ? takes.says : ""}`;
-      return { glyph, n: (isTakes(p.ev) ? takes.n : null) ?? signNumber(p.ev, n), times: 1, tip };
+      const tip = p.ev === "drag" ? `${said(trainLine(p.ev, n, p.text))} ${drags ?? DRAG_RULE}` : `${said(trainLine(p.ev, n, p.text, holds))}${isTakes(glyph) ? takes.says : ""}`;
+      return { glyph, n: (isTakes(glyph) ? takes.n : null) ?? signNumber(p.ev, n), times: 1, tip };
     }
     default:
       return { glyph: "act", n: null, times: 1, tip: i.text };
@@ -540,18 +540,30 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, h
   return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent, tip: `Health ${hp} of ${e.maxHp}${foeAfterLine(turn, uid)}\n${foeOrder(game, def, undefined, false, hidden ? undefined : e.intent?.action)}`, ...(after === undefined ? {} : { after }) };
 }
 
+/** The carriage a foe's hook takes as the turn goes, and whether it gained Block in the last pass; undefined for a foe that takes none. */
+export function takenBy(turn: TurnAhead | null, uid: number): { readonly flatcar: number; readonly gained: boolean } | undefined {
+  const act = turn?.acts.find((a) => a.foe === uid);
+  return act === undefined || act.takes === null ? undefined : { flatcar: act.takes, gained: act.gained !== undefined };
+}
+
 /**
  * A foe's plate with the carriage it means told by its number, where its words alone would mislead. While a decoy is on the
  * train, every carriage they name is the decoy, but the one it stands on. Regression (found as the page was joined,
  * 2026-12-22): a foe said "to your back carriage" while the mark stood on the decoy two carriages ahead, which is the
  * one it hit. And the third carriage is the third with a card, whatever its number. Regression (a player's run on Hard,
- * 2026-12-23): "climbs aboard your third carriage" stood on carriage 6.
+ * 2026-12-23): "climbs aboard your third carriage" stood on carriage 6. `blocker`: the one its hook takes this turn (`takenBy`);
+ * where none gained any Block that is the back one, and its sign says so.
  */
-export function carsNumbered(p: PlateModel, { decoy, third }: { readonly decoy?: number | undefined; readonly third?: number | undefined }): PlateModel {
-  if ((decoy === undefined && third === undefined) || p.tip === undefined) return p;
+export function carsNumbered(p: PlateModel, { decoy, third, blocker }: { readonly decoy?: number | undefined; readonly third?: number | undefined; readonly blocker?: ReturnType<typeof takenBy> }): PlateModel {
+  if ((decoy === undefined && third === undefined && blocker === undefined) || p.tip === undefined) return p;
   const names = Object.entries(FOE_CAR).flatMap(([car, said]) => (car === "mine" ? [] : [said])).sort((a, b) => b.length - a.length);
-  const said = (t: string): string => (decoy === undefined ? t.replaceAll(FOE_CAR.third, `${FOE_CAR.third} (no. ${third})`) : names.reduce((x, name) => x.replaceAll(name, `your decoy (no. ${decoy})`), t));
-  return { ...p, tip: said(p.tip), intent: p.intent === null ? null : { ...p.intent, chips: p.intent.chips.map((c) => ({ ...c, tip: said(c.tip) })) } };
+  const said = (t: string): string => {
+    if (decoy !== undefined) return names.reduce((x, name) => x.replaceAll(name, `your decoy (no. ${decoy})`), t);
+    return third === undefined ? t : t.replaceAll(FOE_CAR.third, `${FOE_CAR.third} (no. ${third})`);
+  };
+  const taken = blocker === undefined ? "" : blocker.gained ? `carriage ${blocker.flatcar}, which gained the most Block last pass,` : `${FOE_CAR.rear} (none gained Block last pass)`;
+  const signed = (t: string): string => (blocker === undefined || decoy !== undefined ? said(t) : said(t).replaceAll(FOE_CAR.blocker, taken));
+  return { ...p, tip: said(p.tip), intent: p.intent === null ? null : { ...p.intent, chips: p.intent.chips.map((c) => ({ ...c, tip: signed(c.tip) })) } };
 }
 
 // ---- the train's cards --------------------------------------------------------------------------------------------

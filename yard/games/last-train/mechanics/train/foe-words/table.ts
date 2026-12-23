@@ -24,7 +24,7 @@ const table = () => (joined ??= { words: { ...FIRST_WORDS, ...MOVE_WORDS, ...TOL
 
 export const foeWordRow = (word: FoeWord): FoeWordRow => table().words[word];
 
-const NAMING: ReadonlySet<string> = new Set(["board", "light", "freeze"]);
+const NAMING: ReadonlySet<string> = new Set(["board", "hook", "light", "freeze"]);
 
 /** An enemy's word as the train reads it (`TrainEnemyEv`), taken apart, or null for one it does not know. */
 export function foeWordOf(ev: string): { readonly word: FoeWord; readonly car: FoeCar | null } | null {

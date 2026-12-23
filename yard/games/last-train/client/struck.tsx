@@ -6,12 +6,11 @@
 // foe said for how much. A card laid at the back as a buffer took nothing from one who goes for the hardest hitter, and
 // that was seen when the carriage in the middle was gone.
 
+import type { CSSProperties } from "react";
 import type { IntentView } from "../../../packages/core/src/index.ts";
 import type { IntentChip, Rect } from "../../../packages/shell/src/game.ts";
-import { overlaps } from "../../../packages/shell/src/layout/screens.ts";
 import { IntentChipView } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import type { FoeHit, TurnAhead } from "../mechanics/train/forecast.ts";
-import { chipsAt } from "./ahead.tsx";
 import { isTakes } from "./shape.tsx";
 
 /** One thing one foe does to one carriage this turn, as its sign: a blow with its number, a boarding or a taking with none. */
@@ -84,23 +83,25 @@ export function movedOff<C extends Pick<IntentChip, "glyph" | "n" | "times">>(ch
 }
 
 /**
- * Where a carriage's `n` signs stand, each about `w` px wide: on its deck, or over all that says what a foe aboard will do
- * (`means`), where that hangs there. Regression (2026-12-23): on a phone what a foe aboard means to do hangs on the deck
- * too, and the blow at that carriage lay over it, so a finger could not reach it.
+ * A carriage's signs at its foot, side by side where several foes go for it. `card`: on a phone, the small card of a
+ * carriage somebody stands on, which hangs under the rail; the signs stand on that then, one over the other; a press on
+ * one is its own, and beside it the card's, whose carriage takes a press for it too. Regression (a picture at 844 by 390, 2026-12-23): at the carriage's foot stands what the one aboard
+ * means to do, where the sky over him is too low for it, and the blow's sign lay over it.
  */
-export function struckRect(car: Rect, n: number, w: number, means: readonly Rect[]): Rect {
-  const on = chipsAt({ x: car.x + car.w / 2, y: car.y + car.h }, n, w);
-  // The lowest first, so one step up past each is enough.
-  return [...means].sort((a, b) => b.y - a.y).reduce((r, m) => (overlaps(m, r) ? { ...r, y: m.y - r.h } : r), on);
-}
-
-/** A carriage's signs in their place (`struckRect`), side by side where several foes go for it. */
-export function StruckSigns(props: { readonly signs: readonly Struck[]; readonly rect: Rect; readonly u: number }) {
-  const { signs, rect, u } = props;
+export function StruckSigns(props: { readonly signs: readonly Struck[]; readonly car: Rect; readonly card: Rect | null; readonly u: number }) {
+  const { signs, car, card, u } = props;
   if (signs.length === 0) return null;
+  const stands: CSSProperties =
+    card === null
+      ? { left: car.x + car.w / 2, top: car.y + car.h, transform: "translate(-50%, -100%)", gap: 4 * u }
+      : { left: card.x, top: card.y, width: card.w, height: card.h, flexDirection: "column", alignItems: "flex-end", justifyContent: "flex-end", pointerEvents: "none" };
   return (
-    <span data-struck={signs[0]!.flatcar} data-tip-clear="" style={{ position: "absolute", left: rect.x + rect.w / 2, top: rect.y + rect.h, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", display: "flex", gap: 4 * u }}>
-      {signs.map((s, i) => <IntentChipView key={i} chip={s.chip} u={u} />)}
+    <span data-struck={signs[0]!.flatcar} data-tip-clear="" style={{ position: "absolute", zIndex: "var(--z-live)", display: "flex", ...stands }}>
+      {signs.map((s, i) => (
+        <span key={i} style={{ display: "inline-flex", pointerEvents: "auto" }}>
+          <IntentChipView chip={s.chip} u={u} />
+        </span>
+      ))}
     </span>
   );
 }

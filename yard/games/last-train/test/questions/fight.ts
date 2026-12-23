@@ -133,6 +133,7 @@ const HEELERS = { HeelerA: 1, HeelerB: 2 };
 const COMMITTEE = { ManA: 1, ManB: 2 };
 const RUSTLERS = { Rustler: 1, Second: 2 };
 const COYOTES = { CoyoteA: 1, CoyoteB: 2 };
+const VULTURES = { VultureA: 1, VultureB: 2, VultureC: 3 };
 const HANGMAN = { Engine: 1, Hook: 2 };
 const INSPECTOR = { Inspector: 1 };
 const BULL = { Bull: 1 };
@@ -1162,6 +1163,29 @@ export const PROOFS: Proofs = {
       { setup: hookedThenWon, script: [end("{Rear}@1"), now(foesAre("Engine", "Hook")), ...kill("Engine"), now(ended("victory"), turn(2))] },
       { setup: fightOf("a1_hangman", HANGMAN, [...BLAST, ...spare(12)]), script: [...strikes("Hook"), now(foesAre("Engine")), end(), now(hp(HP - blow("hangman", 1)), foesAre("Engine"))] },
     ],
+  },
+  "vulture-bag": {
+    says: "fact",
+    shows: "A Brace at the front gained Block and a Headbutt behind it none: the Vulture takes the Brace. Of two Headbutts it takes the back one. Its blow the turn after is its hardest, and its fall drops the card into the discard pile.",
+    plays: [
+      {
+        setup: fightOf("a3_birds", VULTURES, [c("Head", "headbutt"), ...spare(9), ...KILLER, ...spare(5, 10)]),
+        script: [
+          end("{Spare1}@1,{Head}@2"),
+          now(car(1, "brace"), car(2, "headbutt")),
+          end(),
+          // 1 more for the one it holds, and 1 for the one the bird before it takes first this turn.
+          now(car(1, null), car(2, "headbutt"), { check: "intent", actor: "VultureC", is: `Main Course: ${blow("vulture", 3, 2) + 2 * t.hangmanStep} damage and gains 2 Strength` }),
+          ...kill("VultureC"),
+          now(foesAre("VultureA", "VultureB"), events("drop:1"), pile("discard", ...["Spare2", "Spare3", "Spare4", "Spare5", "Spare6", "Spare7", "Spare8", "Spare9"], "Steam", "Coal", "Boiler1", "Boiler2", "Spare1", "Firebox")),
+        ],
+      },
+      { setup: fightOf("a3_birds", VULTURES, [c("Head", "headbutt"), c("Butt", "headbutt"), ...spare(14)]), script: [end("{Head}@1,{Butt}@2"), end(), now(car(1, "headbutt"), car(2, null))] },
+    ],
+    run: async () => {
+      const hits = FOES.vulture.cycle.map((m) => m.does.flatMap((d) => ("hit" in d ? [d.hit * (d.times ?? 1)] : [0]))[0]!);
+      expect(hits.indexOf(Math.max(...hits))).toBe(hits.indexOf(0) + 1);
+    },
   },
   "model-win": {
     says: "no",

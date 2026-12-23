@@ -72,12 +72,13 @@ export const ACT3_FOES = {
     name: "The Night Herd", role: "regular", hp: 50, data: { at: "ahead", role: "herd", herd: { stampede: 15, spared: 2 } },
     cycle: [move("Stand in the Road", null, [drag(1)]), move("Chew It Over", null, [block(6)]), move("Look Up", null, [block(3)])],
   },
-  // They circle before they come down, so the first of them has a carriage to take. Each carries off the back one in its
-  // turn and eats the move after, and holds it till it falls, every bird 1 stronger for each held. grown: 66; 8, 5 twice, 11
+  // They circle before they come down, so the first of them has a carriage to take. Each carries off the one that gained the
+  // most Block, so that the great blow of the move after meets a train without it, and holds it till it falls, every bird 1
+  // stronger for each held. One a turn takes and one a turn strikes hard. grown: 66; 8, 5 twice, 11
   vulture: {
     name: "Vulture", role: "regular", hp: 118, data: { at: "alongside", air: true, keeps: "vulture" },
     first: move("Circle", null, [block(6)]),
-    cycle: [move("Starter", "bite", [hit(9)], 1), move("Knife and Fork", "knife", [hit(8, 2)]), move("Doggy Bag", null, [word("hook")]), move("Main Course", "bite", [hit(28)], 2)],
+    cycle: [move("Starter", "bite", [hit(9)], 1), move("Knife and Fork", "knife", [hit(8, 2)]), move("Doggy Bag", null, [word("hook:blocker")]), move("Main Course", "bite", [hit(28)], 2)],
   },
   // Special Delivery comes the turn the train goes without the carriage its van stopped. grown: 115; 12, 14
   mail_engine: {
@@ -120,7 +121,7 @@ export const ACT3_FOES = {
   // grown: 60; 9
   her_hook: {
     name: "Her Hook", role: "regular", hp: 70, data: { at: "alongside", keeps: "hangmans_widow" },
-    cycle: [move("Chain One", null, [word("hook")]), move("Slip Stitch", "hook", [hit(8)], 1)],
+    cycle: [move("Chain One", null, [word("hook:rear")]), move("Slip Stitch", "hook", [hit(8)], 1)],
   },
   // ---- the boss ----
   // He makes two moves each turn, a hard one and one that asks something: his hand on the brake for the lever, his hat for a

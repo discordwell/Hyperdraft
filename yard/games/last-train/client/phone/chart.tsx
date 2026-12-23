@@ -12,6 +12,7 @@ import { useRef, useState } from "react";
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { useOpenedByPress } from "../../../../packages/shell/src/ui/click.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import type { BerthItem } from "../chart.tsx";
@@ -40,6 +41,8 @@ export function phoneRunLayout(size: Size, column: boolean): { readonly sheet: R
 export function PhoneRunBody(props: { readonly model: Model; readonly size: Size; readonly drink?: number }) {
   const m = props.model;
   const chart = useRef<HTMLDivElement>(null);
+  // The second of two quick taps on what was taken before it marks no way on it. Regression (by finger, 2026-12-23).
+  useOpenedByPress();
   useOpens(chart, m, "no strip");
   const o = pageObs(m)?.inner;
   if (o === undefined) return null;
