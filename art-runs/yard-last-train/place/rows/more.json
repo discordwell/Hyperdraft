@@ -1,0 +1,301 @@
+[
+ {
+  "kind": "card",
+  "id": "branding_iron",
+  "name": "Branding Iron",
+  "paint": "blue",
+  "night": 3,
+  "measure": [
+   "coal_shovel",
+   "runaway_boiler"
+  ],
+  "also": [
+   "cow",
+   "imp"
+  ],
+  "place": "the bare back of the high range",
+  "card": "The brand crew has lost one of its irons, and here it comes back. Large, in the middle of the picture and pointing at us, is the head of a branding iron as big as a wagon wheel: two thick curved bars of white-hot iron side by side, the print of a cloven hoof, open in the middle, lemon-white with a pale blue edge. Its long round shaft, {colour}, runs back from it to the right, to a black-and-white cow on the deck of a running carriage, who holds its end crosswise in her teeth and looks along it, unhurried, one eye half shut. At the left an imp makes off along the deck, away from us, knees high, arms thrown up, looking back over his shoulder; on the back of his long pale coat smokes the very same print. The glowing hoof reads first, four fifths of the picture's height. Nobody else is in the picture.",
+  "car": "A branding car: a flatcar carrying one giant branding iron on a stout slate iron trestle, side-on: a long, very thick round shaft that slants up from low at the back of the deck, toward screen-right, where it ends in one big open loop of a grip, to high over the front, toward screen-left; and there its head, as big as a wagon wheel and turned full face to the viewer: two thick curved pale steel bars side by side, the print of a cloven hoof, open in the middle.",
+  "foot": "trestle",
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The long shaft and its loop are freshly painted {paint}; the hoof-shaped head is bare pale steel and the trestle slate iron.",
+  "work": "the shaft has swung down over its trestle, the loop high behind; its hoof-shaped head, white-hot, lemon-white with a pale blue edge, has struck low over the front of the deck, toward screen-left, with a flat burst of short sparks all round it and one curl of pale smoke"
+ },
+ {
+  "kind": "card",
+  "id": "kerosene",
+  "name": "Kerosene",
+  "paint": "black",
+  "night": 3,
+  "measure": [
+   "coal_shovel",
+   "runaway_boiler"
+  ],
+  "also": [
+   "cow",
+   "flatcar"
+  ],
+  "place": "the bare back of the high range",
+  "card": "A cow waters her own train, and what she waters it with is lamp oil. On the open deck of a running carriage, at the right, stands the black-and-white cow, side-on, facing left, large, and holds in her teeth by its big round handle an engine driver's oil can nearly as high as herself: a broad cone of {colour} iron, flat at the foot, with one long thin spout that reaches out to the left. She has tipped it, with great care, and a thin clear stream falls from the spout on to the planks; and where it has fallen three flames stand up like tulips, pale blue with lemon-white hearts, the farthest as tall as she is, the nearest just coming up. Her eyes are half closed; she takes pleasure in it. The big smooth cone with its long spout and the row of flames read first, four fifths of the picture's height. Nobody else is in the picture.",
+  "car": "An oil-can car: a flatcar carrying one giant engine driver's oil can, side-on: a broad smooth iron cone, flat at its foot, with a round pale steel collar at its top; out of the collar one long thin spout that climbs toward screen-left and bends over at its end; and at its back, toward screen-right, one big round loop of a handle. It stands in a flat round slate iron drip pan.",
+  "foot": "drip pan",
+  "high": 1.5,
+  "long": "half",
+  "painted": "The cone, its handle and its spout are freshly painted {paint}; collar and pan are bare iron.",
+  "work": "the can has tipped forward in its pan, toward screen-left, its handle high; a thin clear stream falls from the spout to the front of the deck, and there three upright flames have sprung up in a row, pale blue with lemon-white hearts, the foremost the tallest"
+ },
+ {
+  "kind": "card",
+  "id": "cattle_car",
+  "name": "Cattle Car",
+  "paint": "pink",
+  "night": 2,
+  "measure": [
+   "dining_car",
+   "runaway_boiler"
+  ],
+  "also": [
+   "cows",
+   "flatcar"
+  ],
+  "place": "the chimneys and pale furnace mouths of the Devil's steelworks going by",
+  "card": "This railway was built to haul cattle, and tonight the cattle like it. One whole cattle carriage of her train, side-on, runs to the left, long and high: a low rounded slate roof over walls of a few broad planks, {colour}, with wide open gaps between them, straw sticking out below. At its front end the black-and-white cow has put her head and her whole long neck out through the gap, straight into the wind, stretched far out, her eyes shut, her ears blown flat back, her long grey tongue flying beside her cheek like a flag. Behind her the dun cow has laid her chin on a plank and watches the works go by; and farthest back the grey one shows nothing but her nose, and eats the straw out of the wall. The pale slatted carriage with a cow's neck streaming out before it is one bold long shape, four fifths of the picture's height. Nobody else is in the picture.",
+  "car": "A cattle car: a flatcar carrying the body of a small cattle wagon, side-on: stout upright posts, and along them a few broad planks with wide open gaps, through which one sees shadow and deep straw; a low rounded slate iron roof; and in the middle of the near side one broad sliding door of the same planks, shut. Tufts of straw stick out of the lowest gap.",
+  "foot": "wagon body",
+  "high": 1.5,
+  "long": "three quarters",
+  "painted": "All its planks and its door are freshly painted {paint}; the posts and the roof are slate iron.",
+  "work": "the broad door has been flung wide open toward screen-right, bright lemon-white light falls out of the doorway, and one big tuft of straw bursts out of it, smaller ones out of every gap"
+ },
+ {
+  "kind": "card",
+  "id": "bull_bar",
+  "name": "Bull Bar",
+  "paint": "white",
+  "night": 1,
+  "measure": [
+   "runaway_boiler",
+   "steam_hammer"
+  ],
+  "also": [
+   "engine",
+   "imp"
+  ],
+  "place": "the gateways and fence posts of the Devil's stockyards",
+  "card": "Her black locomotive seen straight from the front, coming at us. In the middle stands its big round dark iron front, plain, nothing on it but rivets, one lit lamp above it; and across the whole of it, much wider than the engine itself, goes the bull bar: one mighty bar of {colour} iron, as thick as a barrel, whose two ends sweep out to both sides and up into long points, so that the engine comes on like a bull with its head down. It has just gone through what was put in its way: a thick timber breaks in two over the middle of the bar with a flat lemon-white burst; and high on the point at the left, hooked by the tail of his long coat, dangles an imp, arms and legs hanging, his hat falling, and looks at us with round eyes. The wide pale horns before the dark round engine read first, four fifths of the picture's height. Nobody else is in the picture.",
+  "car": "A bull-bar car: a flatcar carrying one mighty iron bar, as thick as a barrel, lying level along the deck on two short stout slate iron posts; both its ends, the one toward screen-left and the one toward screen-right, sweep outward and up into long smooth points, like the horns of a bull. Under it two thinner pale steel bars run from post to post.",
+  "foot": [
+   "posts"
+  ],
+  "high": 1.5,
+  "long": "three quarters",
+  "painted": "The great bar with its two horns is freshly painted {paint}; the posts and the thin bars are bare iron.",
+  "work": "the great bar has jumped forward off its posts on two short pale steel pistons and thrusts its front horn out low toward screen-left, a hard lemon-white flash of four points at its tip; its back horn is flung up high"
+ },
+ {
+  "kind": "card",
+  "id": "milk_run",
+  "name": "Milk Run",
+  "paint": "blue",
+  "night": 3,
+  "measure": [
+   "dining_car",
+   "runaway_boiler"
+  ],
+  "also": [
+   "cow",
+   "imp",
+   "flatcar"
+  ],
+  "place": "the bare back of the high range rushing by",
+  "card": "The milk has been delivered, upside down. In front, left of the middle, large, an imp runs beside the line as fast as he can and has no idea where to: down to his knees he is inside a giant milk churn of {colour} iron with two pale steel handles, which has come down over him bottom up, so hard that his two horns stick out through the top. Below stride his thin legs in big boots, and his long fingers feel their way along the rim; white milk slops out behind him in fat tongues, and his wide hat lies where he stood. Above him, behind, her train goes by and does not stop: one long open carriage with two more such churns on it, and at its edge the black-and-white cow, one hind hoof still off the planks, who looks after him and chews. The bright churn on two running legs reads first, three quarters of the picture's height. Nobody else is in the picture.",
+  "car": "A milk car: a flatcar carrying three giant milk churns, standing close together in a row, side-on, the front one, toward screen-left, the tallest and the back one the smallest: each has straight sides, sloping shoulders, a narrower neck, a round domed pale steel lid and two round handles.",
+  "foot": [
+   "churns"
+  ],
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The three churns are freshly painted {paint}; their lids and handles are pale steel.",
+  "work": "the tallest churn has tipped forward on the rim of its foot, toward screen-left, its lid has flown up into the air, and one thick smooth burst of white milk shoots out of its neck, a sharp lemon-white flash at its front; the other two lean after it"
+ },
+ {
+  "kind": "card",
+  "id": "ratchet",
+  "name": "Ratchet",
+  "paint": "blue",
+  "night": 3,
+  "measure": [
+   "steam_hammer",
+   "coal_shovel"
+  ],
+  "also": [
+   "cow",
+   "imp"
+  ],
+  "place": "the bare back of the high range",
+  "card": "It goes round one way only, one tooth at a time, for as long as she chews. On the deck of a running carriage, in the middle, stands a giant toothed wheel of {colour} iron, four fifths of the picture's height, its big pointed teeth all slanting the same way, like a saw's. At the right the black-and-white cow, her head and forequarters large, has the end of a long pale steel lever in her mouth, a wisp of hay tied round it, and chews, her jaw pushed over to one side, her eyes half closed; with every chew the lever goes up and down, and the thick steel catch on it shoves the wheel one tooth on. At the left an imp had wanted to climb up over the wheel. He hangs with both arms round one tooth, and the next has just come up under the seat of his trousers with a lemon-white flash; by his face it was not the first. Nobody else is in the picture.",
+  "car": "A ratchet car: a flatcar carrying one giant toothed iron wheel, standing upright on a low slate iron bearing block, its solid flat face full to the viewer: all round its rim big pointed teeth that slant the same way, like the teeth of a saw. From behind, toward screen-right, a thick pale steel catch like a bent finger lies in the gap between two of them, and from the catch one straight lever slopes up and back.",
+  "foot": "bearing block",
+  "high": 1.5,
+  "long": "half",
+  "painted": "The toothed wheel is freshly painted {paint}; its round hub, the catch and the lever are pale steel.",
+  "work": "the lever is thrown down and the catch has shoved the wheel one tooth on, over toward screen-left: hard lemon-white sparks fly where it has dropped into the next gap, and one broad lemon-white glint runs down the front teeth of the wheel"
+ },
+ {
+  "kind": "card",
+  "id": "cowhand",
+  "name": "Cowhand",
+  "paint": "blue",
+  "night": 1,
+  "measure": [
+   "coal_shovel",
+   "runaway_boiler"
+  ],
+  "also": [
+   {
+    "file": "char.herd.idle.png",
+    "words": "the lean grey cow at the right is the cow of this picture: match her coat, her head and how she is painted, and leave the other two out"
+   },
+   "imp"
+  ],
+  "place": "the fences and loading ramps of the Devil's stockyards",
+  "card": "An old hand at work, and she has no hands. On the long flat roof of a running carriage, in the middle of the picture, large, stands the lean grey cow, side-on, facing left, square on her four legs, a very wide, dented slate cowhand's hat down to her eyes and a straw in the corner of her mouth. Her tail stands straight up over her back like an arm, and at its end she whirls a lasso: one great open loop of thick {colour} rope, as wide as she is long, lies level in the air above her hat. At the left edge of the roof an imp has just got one knee over, and there he has stopped: his neck drawn down between his shoulders, his round eyes rolled up to the loop, one boot feeling for the way back. She has not looked at him yet. The bright ring, the hat and the cow under it read first, four fifths of the picture's height. Nobody else is in the picture.",
+  "car": "A cowhand's car: a flatcar carrying a stout slate iron capstan, the post a rope is coiled on, side-on, with a broad round foot; round its waist lie four fat turns of thick rope, and an open loop of it hangs down in front, toward screen-left; and on its top, as on a head, sits one giant wide-brimmed, dented cowhand's hat with two short bone-white cow's horns standing up through the brim.",
+  "foot": "capstan",
+  "high": 1.5,
+  "long": "half",
+  "painted": "The rope and the hat are freshly painted {paint}; the capstan is bare slate iron.",
+  "work": "the loop has been thrown: the rope runs out from the capstan toward screen-left in one straight thick line, high over the front of the deck, and ends in a wide open loop with a sharp lemon-white flash at its front edge; the hat has jumped up off the post and tilts in the air"
+ },
+ {
+  "kind": "card",
+  "id": "well_done",
+  "name": "Well Done",
+  "paint": "blue",
+  "night": 3,
+  "measure": [
+   "coal_shovel",
+   "steam_hammer"
+  ],
+  "also": [
+   "clinker",
+   "imp"
+  ],
+  "place": "the bare back of the high range going by, beyond the open side of the cab",
+  "card": "An imp had crept into the fire to put it out. Now Clinker takes him out again, and he is done. At the right stands the firebox, {colour} iron with fat pale steel rivets, its round door flung wide open on a roaring lemon-white fire. At the left, large, his feet wide apart, Clinker leans back and draws his long shovel out of it. On the broad blade, in the very middle of the picture, clear against the white fire, sits the imp, bolt upright, his hands on his knees, so black with soot from his horns to his boots that only two round white eyes and a row of teeth are to be seen; his hat brim glows, and three threads of pale smoke go up from him. He is not hurt, only much surprised. Clinker looks him over, one eyebrow up. The stiff little figure on the shovel reads first, then the fire. Nobody else is in the picture.",
+  "car": "A toasting car: a flatcar carrying one giant stoker's shovel, lying level on a stout slate iron trestle, side-on: at the front, toward screen-left, its broad deep blade, heaped with big dark slate coals with thin lemon-white cracks; on the coals, side by side, stand two big empty slate-grey boots with their toes curled up; behind, toward screen-right, runs its thick deep plum handle, which ends in one wide loop.",
+  "foot": "trestle",
+  "high": 1.5,
+  "long": "three quarters",
+  "painted": "The broad blade of the shovel is freshly painted {paint}, inside and out.",
+  "work": "the coals have blazed up, one broad pale blue flame with a lemon-white heart leaning out over the front of the blade, toward screen-left, and the two boots are flung up into the air above it, smoking, their toes glowing; the blade has dipped forward on its trestle"
+ },
+ {
+  "kind": "card",
+  "id": "cow_pie",
+  "name": "Cow Pie",
+  "paint": "blue",
+  "night": 1,
+  "measure": [
+   "dining_car",
+   "runaway_boiler"
+  ],
+  "also": [
+   "cow",
+   "imp",
+   "flatcar"
+  ],
+  "place": "the fences and loading ramps of the Devil's stockyards going by",
+  "card": "Whoever climbs aboard a train that is run by cows should look where he treads. On the deck of a running carriage, its low side of {colour} planks along the foot of the picture, lies one enormous cow pie, smooth, glossy, deep plum, coiled up in three fat rings to a soft tip. An imp has stepped in it. His boot has drawn one long shining skid out of its left side, and he himself is upside down in the air above it, in the middle of the picture, large: his horns down, both boots to the sky, one of them plum to the ankle, his long arms spread, his mouth wide open, his hat already on the planks. At the right edge, just leaving the picture, one sees the hind end of the black-and-white cow, her tail carried high; she has done with it. The topsy-turvy imp and the shining pie read first, four fifths of the picture's height. Nobody else is in the picture.",
+  "car": "A cow-pie car: a flatcar carrying a broad shallow iron pan on a low slate iron block, to which it is hinged at its front edge, and in the pan one enormous cow pie: smooth and glossy, coiled up in three fat rings, each smaller than the one below, to a soft tip, with one white daisy stuck in the top.",
+  "foot": "block",
+  "high": 1,
+  "long": "two thirds",
+  "painted": "The pan is freshly painted {paint}; the pie is deep plum.",
+  "work": "the pan has snapped up at its back edge, toward screen-right, and the whole pie is in the air over the front of the deck, leaning toward screen-left, its three rings pulled long with the speed, the white daisy flying ahead of it and three fat plum drops behind"
+ },
+ {
+  "kind": "card",
+  "id": "graze",
+  "name": "Graze",
+  "paint": "white",
+  "night": 2,
+  "measure": [
+   "dining_car",
+   "runaway_boiler"
+  ],
+  "also": [
+   "cow",
+   "flatcar"
+  ],
+  "place": "the chimneys and pale furnace mouths of the Devil's steelworks",
+  "card": "She had put her head down to eat, and so it missed. On the open deck of a running carriage, between low sides of {colour} planks, grows one long strip of thick grass, a pale lime green, and in it, large, side-on, facing left, stands the black-and-white cow with her nose deep in it, grazing, her eyes closed, her neck and her back one long low line. Just over her neck, in the very middle of the picture, where her head was a moment ago, a slate iron cannonball as big as her head goes by from left to right, a long straight tail of lemon-white light behind it, so close that it has blown her ears flat and mown the tips off the tall grass before her. She has noticed a draught. The bright streak over the low calm cow reads first; ball, cow and grass are three quarters of the picture's height. Nobody else is in the picture.",
+  "car": "A pasture car: a flatcar carrying a piece of meadow: a long low box of thick planks, filled with earth, and in it tall grass of a pale lime green, standing thick and even like a brush, with one clean half-round bite out of the middle of it, as wide as a cow's head; at its front end, toward screen-left, stands one broad thick upright shield of planks, rounded at the top, with a round dent in it.",
+  "foot": "box",
+  "high": 1.5,
+  "long": "three quarters",
+  "painted": "The box and the shield are freshly painted {paint}.",
+  "work": "a slate iron cannonball has hit the shield and glances up and away from it with a hard flat lemon-white flash; the shield has tilted back a little, and all the grass behind it is blown flat toward screen-right"
+ },
+ {
+  "kind": "card",
+  "id": "hot_lunch",
+  "name": "Hot Lunch",
+  "paint": "green",
+  "night": 1,
+  "measure": [
+   "coal_shovel",
+   "steam_hammer"
+  ],
+  "also": [
+   "clinker",
+   "engine"
+  ],
+  "place": "the fences and loading ramps of the Devil's stockyards going by",
+  "card": "Clinker takes his lunch hour. On the coal in the tender of the black locomotive sits the little soot-black stoker, large in the middle of the picture, his legs dangling, his shovel stuck in the coal behind him, and beside him, its domed lid thrown back, his lunch tin of {colour} enamel. In both hands he holds up a sandwich nearly as big as himself: two thick slices of white bread, between them one great rough lump of coal, its cracks glowing lemon-white, small pale blue flames licking out round the crust. He has just bitten off a whole corner, coal and all. His cheeks bulge and glow from inside, two puffs of white steam shoot out of his pointed ears, and for once he looks content. The glowing sandwich before the small dark imp reads first, four fifths of the picture's height. At the left edge stands the back of the open cab. Nobody else is in the picture."
+ },
+ {
+  "kind": "card",
+  "id": "trip_hammer",
+  "name": "Trip Hammer",
+  "paint": "blue",
+  "night": 1,
+  "measure": [
+   "steam_hammer",
+   "coal_shovel"
+  ],
+  "also": [
+   "imp"
+  ],
+  "place": "the fences of the Devil's stockyards",
+  "card": "It strikes twice before one has noticed the first time. On a running deck, side-on, right across the picture, stands the trip hammer: one long beam of {colour} iron on a stout slate stand; at its right end a slate wheel with four pale steel cloven hooves on its rim, which kick the beam's tail down as it turns; at its left end the great square pale steel head. It has just come down on a low anvil with a wide flat burst of lemon-white sparks. On the anvil lies the head of a branding iron, flat as a leaf. The imp who had raised that iron still holds its other end, at the left, large, and cannot let go: the blow has run up the shaft into him, and he shakes, stiff as a post, his eyes crossed, his long coat standing out all round, his hat a foot above his horns. Beam and shaking imp make one line, four fifths of the picture's height. Nobody else is in the picture."
+ },
+ {
+  "kind": "foe",
+  "id": "brand_inspector",
+  "name": "The Brand Inspector",
+  "like": "imp",
+  "unlike": "short and very broad, with a great open book before him",
+  "who": "the Devil's range inspector, who looks up every brand in his book, finds that hers is missing, and puts it on",
+  "look": "A short old imp, as wide as he is high, in a long pale stockman's dust coat that hangs round him like a tent, down to his boots. His whole face is bare: a jutting pointed chin, a long nose, two long pointed ears standing out sideways, one lemon-yellow eye screwed up small and the other wide open; two stout horns come up through a low flat hat set well back. Before his chest, on a strap round his neck, lies the brand book, open like a tray: a huge thick ledger, as wide as he is, its pages blank. On his back, in a deep leather bucket, stand his four branding irons, their heads high over his hat and spread like a fan: a ring, a bar, a hoof, a horseshoe. Its silhouette: a tent of a coat, a great open book before it, a fan of irons above. His skin is grey-green like dead grass, his coat bone grey, hat and boots deep plum, strap and bucket slate blue, the irons pale steel; the covers of the book and his neckerchief are {raspberry}.",
+  "parts": "chin, ears, horns, hat, dust coat, neckerchief, strap, open brand book, bucket and its four irons",
+  "idle": "standing with his boots apart, one long finger on the page of the open book, his head raised from it, looking with his one wide eye at something low toward the left edge of the picture: he cannot find it in here",
+  "attack": "the brand: he has drawn the ring-headed iron over his shoulder and stamped it down and forward toward the left edge of the picture, both fists on its shaft, his whole broad weight behind it, one boot slammed forward; under its head a hard lemon-white flash and a broad low burst of pale blue flame; the book swings out on its strap and the tails of his coat fly back",
+  "hit": "he sits down backward, both boots in the air and his arms flung wide; his hat has jumped off his horns, the great book has flown up on its strap and is about to clap shut on his long nose, its blank pages fluttering, and the four irons have shot up out of their bucket and hang spread in the air over his head"
+ },
+ {
+  "kind": "foe",
+  "id": "slag_ladle",
+  "name": "Slag Ladle",
+  "like": "machine",
+  "wide": true,
+  "unlike": "a huge iron bucket hung in a frame, with no boiler",
+  "who": "the works' slag pot, sent out along the line to tip its white-hot slag over whatever runs there",
+  "look": "A slag pot on rail wheels. On a short heavy iron frame with four small flanged wheels stand two stout three-cornered brackets, one on the near side and one on the far side, and between them, on two thick round pins, swings one enormous bucket of cast iron, wider than the frame is long: round as a kettle at its foot, its sides sloping out to a broad open mouth with a thick rolled rim, quite without spout or handle. On the near pin sit a big toothed wheel and a small hand wheel. It is brim-full of molten slag, smooth and lemon-white, that bulges over the rim, one crust of dark clinker cracked across it; old slag has run down the outside and set in three thick grey tongues. It is a machine: no face, no eyes. Its silhouette: a giant round-bottomed bucket, far too big for the little wagon it hangs on. Its iron is slate with pale steel rivets, the rim, the pins and the toothed wheel pale steel; one broad band round the bucket is {raspberry}.",
+  "parts": "bucket with its rolled rim and band, tongues of set slag, brackets, pins, toothed wheel, hand wheel, frame, four wheels",
+  "idle": "standing level on its four wheels, the bucket upright and full to the brim, one fat lemon-white drop just hanging over the rim on the side of the picture's left edge",
+  "attack": "the pour: the bucket tipped far over on its pins toward the left edge of the picture, its mouth low and its round foot high behind; one thick smooth tongue of lemon-white slag with a pale blue edge pours out over the rim, forward and down, and breaks in the air into four heavy drops, all higher than the foot of the wheels: it lands on nothing, makes no pool. All four wheels stay level",
+  "hit": "the whole wagon rocked back onto its back wheels, the front ones in the air; the bucket has swung the wrong way on its pins, its mouth toward the right edge of the picture, and one big lemon-white slop of slag is thrown up out of it in a curl; the dark crust flies off in three pieces and the little hand wheel spins off its pin. No slag falls below the wheels"
+ }
+]

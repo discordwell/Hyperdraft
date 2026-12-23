@@ -618,6 +618,18 @@
   "id": "headbutt",
   "name": "Headbutt",
   "paint": "blue",
+  "night": 1,
+  "measure": [
+   "runaway_boiler",
+   "steam_hammer"
+  ],
+  "also": [
+   "daisy",
+   "engine",
+   "imp"
+  ],
+  "place": "the gateways and fence posts of the Devil's stockyards rushing by",
+  "card": "On the front of her black locomotive, running to the left, Daisy has put her head down and gone straight on. She stands right of the middle, on the broad beam over the cowcatcher, large, side-on, facing left, all four hooves dug in, her back, her neck and her lowered forehead one long wedge. An imp had climbed up there before her, and has met her brow: he is folded over it in the middle like a wet sack, lifted clean off his feet, seat first toward the left, his long arms and both his boots shooting out past her ears, his mouth wide open, his hat gone up into the air, one hard wide lemon-white flash where her forehead struck. Her look is level: she has not slowed down. Behind her, at the right edge, rise the dark round front of the boiler and the foot of the stack. Cow and imp are one bold shape, four fifths of the picture's height. Nobody else is in the picture.",
   "car": "A headbutt car: a flatcar carrying one long, very thick round timber beam, side-on, lying level on two low slate iron saddles, and on its front end, toward screen-left, one huge blunt iron cap, rounded like a cow's broad forehead, half as thick again as the beam, with two short stout bone-white horns curving up out of its top. The cap is smooth and blank: it has no face. Two broad pale steel hoops lie round the beam.",
   "foot": [
    "two iron saddles"
