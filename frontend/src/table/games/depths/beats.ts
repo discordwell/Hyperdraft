@@ -141,7 +141,9 @@ export function tell(step: Step<DepthsBoard>): string {
   if (boat && ['fire', 'dive', 'rise', 'guard'].includes(step.kind)) {
     const [, name, verb, rest] = boat;
     const who = name.replace(/^Contact/, 'contact');
-    if (verb === 'guards') return `guards with ${who}${rest}`;
+    if (verb === 'guards') { // what each has left is seen on the boats
+      return `guards with ${who}${rest.replace(/(takes|back for) (\d+) damage(?: \(.*?(, sinks)?\))?/g, (_, how: string, n: string, sinks?: string) => `${how} ${n}${!sinks ? '' : how === 'takes' ? ' and sinks' : ', which sinks it'}`)}`;
+    }
     return `${verb === 'rises' ? 'raises' : verb} ${who}${rest}`;
   }
   return said.replace(/^\w+/, (verb) => VERBS[verb] ?? verb);
