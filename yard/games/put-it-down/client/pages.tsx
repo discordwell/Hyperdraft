@@ -239,7 +239,7 @@ export function EventPage(props: Props) {
       {...props} at="event" picture="bg/event" title={words.name(page.id)} says={story.says} keys="trades" region="choices"
       items={spread([...page.choices.map((c) => trade({ at: `choose:${c.id}`, word: story.named[c.id] ?? c.id, span, size, pays: c.pays, gives: <Side of={c.gives} size={size} />, shut: c.shut })), act({ at: "leave", says: KEYS.walk, moveOn: "leave" })])}
     >
-      <Art artKey={`stop/${page.id}`} w={w} h={h - cut.keys - cut.board} style={{ position: "absolute", inset: 0 }} />
+      <Art artKey={`stop/${page.id}`} w={w} h={h - BAR_H - cut.keys - cut.board} style={{ position: "absolute", left: 0, top: BAR_H, height: `calc(100% - ${BAR_H}px)` }} />
     </Page>
   );
 }

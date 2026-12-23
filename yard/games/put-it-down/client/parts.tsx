@@ -95,7 +95,7 @@ export function Page(props: Props & Omit<ComponentProps<typeof Front>, "size" | 
   const stood = useLeft().find((x) => bare !== true && model.obs !== null && x.floor === floorNow(model.obs));
   return (
     <div data-region={at} style={{ position: "absolute", inset: 0, overflow: "hidden", background: INK.lacquer, color: INK.ivory }}>
-      <Front {...front} size={box.size} {...(bare === true ? {} : { corner: <UndoButton style={{ width: 64, height: 56, fontSize: 16 }} /> })} />
+      <Front {...front} size={box.size} {...(bare === true ? {} : { bar: BAR_H, corner: <UndoButton style={{ width: 64, height: 56, fontSize: 16 }} /> })} />
       {stood !== undefined && <div data-stayed="" style={{ position: "absolute", left: 24, bottom: cut.keys + cut.board, display: "flex", alignItems: "flex-end", gap: 10 }}><Grand w={150} /><span style={{ maxWidth: 190, marginBottom: 14, padding: "6px 12px", borderRadius: 6, background: INK.ivory, color: INK.lacquer, fontSize: 18, lineHeight: 1.25 }}>{stood.says}</span></div>}
       {bare !== true && <Bar {...props} />}
     </div>

@@ -60,15 +60,17 @@ button.pid-stands:disabled { filter: brightness(0.74) saturate(0.7); }
 `;
 
 /** How deep the keys are, in shares of the page: as they lie on the first page, at the end of a run (its picture is seen as it was painted, three times as wide as high), with trades on them, with cards among them. */
-const DEEP = { plain: 0.27, end: 0.23, trades: 0.38, cards: 0.43 } as const;
+const DEEP = { plain: 0.27, end: 0.23, trades: 0.35, cards: 0.43 } as const;
 /** How far a card stands up over the other keys, and how high its front is, in shares of the keys. */
 const RISES = 0.1, FRONT = 0.12;
 
 /** How the page is cut: how high the keys are, and the board over them. */
-export const cutOf = (h: number, phone: boolean, keys: keyof typeof DEEP = "plain"): { readonly keys: number; readonly board: number } => ({ keys: Math.round(h * (phone ? 0.36 : DEEP[keys])), board: Math.round(h * (phone ? 0.26 : keys === "end" ? 0.17 : 0.19)) });
+export const cutOf = (h: number, phone: boolean, keys: keyof typeof DEEP = "plain"): { readonly keys: number; readonly board: number } => ({ keys: Math.round(h * (phone ? 0.36 : DEEP[keys])), board: Math.round(h * (phone ? 0.26 : keys === "end" || keys === "trades" ? 0.17 : 0.19)) });
 
 export function Front(props: {
   readonly size: Size; readonly picture: string; readonly title: string; readonly says?: ReactNode;
+  /** How much of the page's top the bar takes: the picture begins under it, so that its middle is the middle of what is seen. */
+  readonly bar?: number;
   /** From left to right; null is a key with nothing on it. What is left of the keyboard lies at both sides. */
   readonly items: readonly (Item | null)[];
   readonly keys?: keyof typeof DEEP;
@@ -81,7 +83,7 @@ export function Front(props: {
   /** What stands in the picture. */ readonly children?: ReactNode;
 }) {
   const { w, h } = props.size;
-  const { items } = props;
+  const { items, bar = 0 } = props;
   const phone = useForm() === "phone";
   const { keys: deep, board } = cutOf(h, phone, props.keys);
   const spans = items.map((x) => x?.span ?? 1);
@@ -100,7 +102,7 @@ export function Front(props: {
   return (
     <>
       <style>{CSS}</style>
-      <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: h - deep - board + 8 }}><Art artKey={props.picture} w={w} h={h - deep - board + 8} /></div>
+      <div aria-hidden="true" style={{ position: "absolute", left: 0, top: bar, width: w, height: h - bar - deep - board + 8 }}><Art artKey={props.picture} w={w} h={h - bar - deep - board + 8} /></div>
       {props.children !== undefined && <div style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: deep + board, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14 }}>{props.children}</div>}
       <div style={{ position: "absolute", left: 0, right: 0, bottom: deep, height: board, boxSizing: "border-box", paddingBottom: rises, background: `linear-gradient(180deg, #34323c 0, ${INK.lacquer} 9%, #221f29 60%, ${INK.lacquer} 100%)`, borderTop: `3px solid #4a4852`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 4 : 10, textAlign: "center" }}>
         <h1 className="display" style={{ margin: 0, fontFamily: MAKER, fontWeight: 900, fontSize: name, lineHeight: 1, letterSpacing: "0.03em", textTransform: "none", color: INK.lamp }}>{props.title}</h1>
