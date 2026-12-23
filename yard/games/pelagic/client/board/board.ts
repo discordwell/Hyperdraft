@@ -8,6 +8,7 @@ import type { EnemyView, IntentView } from "../../../../packages/core/src/index.
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import type { ActView, EatView, GuestView, HunterView, PlateNumbers, RiseView } from "../../mechanics/fall/observe.ts";
+import { foeOf } from "../../mechanics/fall/data.ts";
 import { plateOf } from "../../mechanics/fall/observe.ts";
 import type { BlockWhy, Told } from "../../mechanics/types.ts";
 import { FALL_EV } from "../../mechanics/types.ts";
@@ -64,10 +65,14 @@ export type Fish = {
   readonly rise: RiseView | null;
   readonly takes: number;
   readonly strike: { readonly n: number; readonly at: number | "h" } | null;
-  /** What it throws at a hunter no hit takes so much from; null where all of it lands. */
+  /** What it throws at a hunter that does not take all of it: no hit takes so much from it, its kin ward it, or it is curled up; null where all of it lands. */
   readonly cut: number | null;
-  /** It strikes at one that lies under the mud, and does not find it. */
+  /** It strikes at one that lies under the mud, or stands too high for it, and does nothing to it. */
   readonly lost: boolean;
+  /** The hunter eats it as it sinks, and has health back for it. */
+  readonly feeds: boolean;
+  /** The power it is left with once its strike has slimed it; null for one that is not slimed by the plan. */
+  readonly slimes: number | null;
   /** What its strike carries past the kin that holds it. */
   readonly past: number;
   readonly parts: readonly StrikePart[];
@@ -104,6 +109,8 @@ export type Kin = {
   /** For one that shows Eat: how much it will get (0: nothing is left for it by then) and what it then is. */
   readonly eats: EatView | null;
   readonly stings: Stings | null;
+  /** It has no eyes: light slides off it, and nothing Dazzles it. */
+  readonly blind: boolean;
   /** It was one of hers: `art` is that one's, and it stands there as clear as glass. */
   readonly glass: boolean;
   /** As `Fish.eaten`: the hunter eats its own. */
@@ -250,13 +257,15 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   };
   // The most one hit takes from the hunter, where its hunt counts it in hits.
   const most = fall.hunter?.own?.count?.what === "hits" ? (fall.hunter.own.count.each ?? Infinity) : Infinity;
+  const blunts = fall.hunter?.own?.word === "wards" || fall.hunter?.own?.word === "curls";
   const fate = fateOf(fall, out);
   const mealOf = (who: FigureId): number | null => (fate?.word === "smallest" ? (fate.meals.find((x) => x.who === who)?.n ?? null) : null);
   const fish = fall.followers.map((f): Fish => {
     const a = after?.followers[f.id];
     const throws = out?.strikers[f.id]?.parts.reduce((n, x) => n + x.n, 0) ?? 0;
     const crossed = out?.crosses.find((x) => x.follower === f.id);
-    const cut = a?.strike?.at === "h" && throws > most;
+    const capped = a?.strike?.at === "h" && throws > most;
+    const cut = capped || (blunts && a?.strike?.at === "h" && throws > a.strike.n);
     // One that strikes is as it strikes; another, as her turn ends. What is bitten out of either is gone from what it says.
     const bodyIn = (x: Outcome | null) => {
       const ends = x?.after.followers[f.id]?.body ?? null;
@@ -288,9 +297,11 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       act: f.act,
       rise: f.rise,
       takes: a?.takes ?? 0,
-      strike: cut ? { n: most, at: "h" } : (a?.strike ?? null),
+      strike: capped ? { n: most, at: "h" } : (a?.strike ?? null),
       cut: cut ? throws : null,
       lost: (out?.told ?? []).some((x) => x.ev === FALL_EV.unfound && isOf(x, f.id)),
+      feeds: (out?.told ?? []).some((x) => x.ev === FALL_EV.feeds && isOf(x, f.id)),
+      slimes: (out?.told ?? []).find((x) => x.ev === FALL_EV.slimes && isOf(x, f.id))?.n ?? null,
       past: a?.past ?? 0,
       parts: out?.strikers[f.id]?.parts ?? [],
       doubt: a?.doubt === true && !over,
@@ -331,6 +342,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       ate,
       eats: out?.eats.find((x) => x.foe === uid) ?? null,
       stings: gone ? null : stingOf(uid, view.stung, a?.dies === "hunt"),
+      blind: foeOf(game, e.enemy)?.blind === true,
       glass: view.was !== null,
       eaten: mealOf(FIG.foe(uid)),
     }];

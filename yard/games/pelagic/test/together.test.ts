@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { costNow } from "../mechanics/fall/mana.ts";
 import type { Given } from "./helpers/water.ts";
-import { Water } from "./helpers/water.ts";
+import { Water, saidAs } from "./helpers/water.ts";
 
 const at = (given: Given): Water => new Water(given);
 const SAFE = ["source-heat", "nip", "nip", "nip", "nip", "nip"];
@@ -63,6 +63,15 @@ describe("a source laid again", () => {
   });
 });
 
+describe("a keyword that something gives", () => {
+  // Regression (run 5204, played by hand, 2026-12-23): beside an Oarfish that the Ship's Bell had made Quick, a Siphonophore cast to strike at once was not Quick.
+  it("is one that a Siphonophore has from the others too", () => {
+    const w = at({ hand: ["rockfish", "siphonophore"], keepsakes: ["ships-bell"] }).cast("rockfish").cast("siphonophore");
+    expect(w.floor).toEqual(["rockfish 2/2", "siphonophore 4/5"]);
+    expect(() => w.end([["siphonophore", "s"]])).not.toThrow();
+  });
+});
+
 describe("mana off a card", () => {
   // Regression (run 5203, played by hand, 2026-12-23): a Nautilus that had just risen cost 2, and the Pen, which asks for one that costs 2 or less, left it in the hand.
   it("counts for a keepsake that asks what a card costs", () => {
@@ -80,5 +89,13 @@ describe("mana off a card", () => {
     const full = cost(w, "coelacanth") + 2;
     w.ink("coelacanth").end().cast("the-bones-rise", { name: ["coelacanth"] }).cast("undertow", { name: ["coelacanth"] });
     expect(cost(w, "coelacanth")).toBe(full - 2);
+  });
+});
+
+describe("a strike given to one that is striking", () => {
+  // Regression (run 5203, played by hand, 2026-12-23): each strike of a practised Beaked Whale has the Cleaner Shrimp join again; the second "strikes once more" was said and not made.
+  it("is made too, however many there are", () => {
+    const w = at({ floor: ["beaked-whale+", "cleaner-shrimp"] });
+    expect(saidAs(w, () => w.end([["beaked-whale+", "s"]])).filter((l) => l.includes("strikes the hunter")).length).toBeGreaterThan(3);
   });
 });

@@ -72,7 +72,7 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
     const cost = Math.min(most!, n + Math.max(0, foe.hp - hp));
     return { ...says, then: cost === n ? null : cost, wears, will: cost >= most! ? 1 : 0 };
   }
-  if (own.word === "curls" && wears === 0 && end?.figure === 1) return { ...says, now: "This curls it up: nothing hurts it in your next turn.", then: null, wears, will: 1 };
+  if (own.word === "curls" && wears === 0 && (out?.told ?? []).some((t) => t.ev === FALL_EV.curls)) return { ...says, now: "This curls it up: nothing hurts it in your next turn.", then: null, wears, will: 1 };
   if (heeds !== null) return { ...says, then: own.count === null || heeds === n ? null : heeds, wears: heeds, will: heeds };
   // Gone, it has all it counted up to, and none of what it counted down.
   const then = ring?.places ?? (full && own.count!.what === "breaths" ? 0 : full || frees ? most : (end?.count?.n ?? n));

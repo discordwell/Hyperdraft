@@ -72,7 +72,7 @@ describe("who will eat, before it eats", () => {
     const v = view(g, s);
     expect(ahead(v.proposed!)).toMatchObject({ eats: v.eats, left: v.fallAfter, reaches: v.reaches, ends: v.ends, stings: v.stings });
     const line = lines(g, s).find((l) => l.startsWith("If you end the turn as the first"))!;
-    for (const e of v.eats) expect(line).toContain(e.n === 0 ? "there will be no food left for it" : `${e.name} ${e.foe} will eat ${e.n} food and be ${e.body!.power}/${e.body!.toughness}`);
+    for (const e of v.eats) expect(line).toContain(e.n === 0 ? "will find no food" : `${e.name} ${e.foe} will eat ${e.n} food and be ${e.body!.power}/${e.body!.toughness}`);
     expect(line).not.toMatch(/should|could|before it|so that/);
   });
 });

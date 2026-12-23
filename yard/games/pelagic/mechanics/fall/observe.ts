@@ -119,6 +119,8 @@ export type FollowerView = Creature & {
   readonly strikes: number;
   readonly isNew: boolean;
   readonly tapped: boolean;
+  /** Tapped since her turn began: a tail stunned it, or hooks hold it. */
+  readonly kept: boolean;
   /** It may strike, eat or Act now. */
   readonly ready: boolean;
   /** It leaves as this turn ends, before the hunt strikes, so it can guard nothing. */
@@ -433,6 +435,7 @@ function followerView(es: EncSim, s: FallState, f: Follower, i: number, perRow: 
     strikes: strikesOf(es, s, f),
     isNew: f.isNew,
     tapped: f.tapped,
+    kept: f.kept === true,
     ready: ready(es, s, f),
     last: lastTurn(es, s, f),
     act: actView(es, s, f),
@@ -559,7 +562,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
 
 /** Whether a foe shows Eat this turn. */
 const showsEat = (es: EncSim, e: EnemyState): boolean => {
-  if (e.intent === null || e.intent.hesitate) return false;
+  if (e.intent === null || e.intent.hesitate || (isKin(es, e) && foeRead(fallOf(es)!, e.uid).dazzled > 0)) return false;
   const act = enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent!.action);
   return act !== undefined && act.effect.some((op) => op.op === "mech" && op.ev === "eat");
 };
@@ -772,7 +775,7 @@ const FLAG_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "h
 export function eatSaid(e: EatView, hunter: number | null): string {
   const who = e.foe === hunter ? "The hunter" : `${e.name} ${e.foe}`;
   if (e.kept) return `${who} goes to eat, and Blot keeps it from the food.`;
-  if (e.n === 0) return `${who} goes to eat, and there will be no food left for it.`;
+  if (e.n === 0) return `${who} goes to eat, and will find no food.`;
   // One that swims away on it, or a kin whose hunt is won this turn, has no strikes to come.
   if (e.body === null && (e.growth === 0 || e.foe !== hunter)) return `${who} will eat ${e.n} food.`;
   return `${who} will eat ${e.n} food and ${e.body === null ? `each of its strikes will be ${e.n} stronger` : `be ${bodyWord(e.body)}`}.`;
@@ -873,7 +876,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
     ...bossSaid(v, named),
     ...(v.crowded.length === 0 ? [] : [`${named(v.crowded)} ${v.crowded.length === 1 ? "finds" : "find"} your floor full, and ${v.crowded.length === 1 ? "sinks" : "sink"} to make room.`]),
     ...v.eats.map((e) => eatSaid(e, v.hunter?.uid ?? null)),
-    ...(v.eats.length === 0 ? [] : [`${v.fallAfter === 0 ? "None" : v.fallAfter} of the food will be left.`]),
+    ...(v.eats.length === 0 ? [] : [`${v.fallAfter === 0 ? "No" : v.fallAfter} food will lie there as your next turn starts.`]),
     ...(v.stings.length === 0 ? [] : [`As your next turn starts, ${andList(v.stings.map((x) => `${mine.get(x.follower) ?? v.names[x.follower] ?? "one of yours"} ${x.follower} takes ${x.n} from its Sting${x.sinks ? " and sinks" : ""}`))}.`]),
   ];
   if (ends.length > 0) lines.push(`If you end the turn as the first "End turn" below says: ${ends.join(" ")}`);

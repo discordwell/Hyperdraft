@@ -133,10 +133,25 @@ export const anyStatic = (es: EncSim, s: FallState, name: string): number => Mat
 
 /** Whether one body borrows every keyword the others have (Siphonophore). */
 const borrows = (es: EncSim, f: Follower): boolean => wordsNow(es, f).statics?.["keywords"] !== undefined;
+/**
+ * Whether it has this keyword by something else than its own words: a keepsake, a kept trick, another follower. What a keepsake
+ * gives her biggest alone is not read here: who is biggest hangs on the size of one that borrows, and that on this.
+ */
+function given(es: EncSim, s: FallState, f: Follower, kw: KeywordName): boolean {
+  if (kw === "quick") return f.quick;
+  if (kw === "shoal") return floorStatic(es, s, "all_shoal") > 0;
+  if (kw === "gulp") return keepsakeStatic(es, s, "all_gulp") > 0;
+  return kw === "rise" && f.card !== null && (s.flags[`${PULLEY}${f.card}`] === 1 || (s.kept.length > 0 && keptStatic(es, s, "nightrise") > 0));
+}
+const GIVEN: readonly KeywordName[] = ["quick", "shoal", "gulp", "rise"];
 /** The keywords a body that borrows them has of the others now, or of any that stood this fight. */
 export function borrowed(es: EncSim, s: FallState, f: Follower): ReadonlySet<KeywordName> {
   const out = new Set<KeywordName>();
-  for (const o of allMine(s)) if (o !== f && !borrows(es, o)) for (const k of wordsOf(es.game, o.key, o.tier).keywords) out.add(k);
+  for (const o of allMine(s)) {
+    if (o === f || borrows(es, o)) continue;
+    for (const k of wordsOf(es.game, o.key, o.tier).keywords) out.add(k);
+    for (const k of GIVEN) if (given(es, s, o, k)) out.add(k);
+  }
   if (ownStatic(es, s, f, "keywords") === 2) for (const k of Object.keys(s.flags)) if (k.startsWith(HAD)) out.add(k.slice(HAD.length) as KeywordName);
   return out;
 }

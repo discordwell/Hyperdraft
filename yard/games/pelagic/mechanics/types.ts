@@ -172,6 +172,8 @@ export type Follower = {
   tapped: boolean;
   /** Stunned by a hunter's tail, or held by its hooks: it stays tapped through her next turn. */
   stunned?: true;
+  /** Tapped since her turn began, by a tail or by hooks, and not by an Act of its own. */
+  kept?: true;
   /** It waited the turn before (Rolled-Up Arm): it strikes once more in this one. */
   coiled?: true;
   /** Slimed by the hunter it struck: half its power until it next eats. */

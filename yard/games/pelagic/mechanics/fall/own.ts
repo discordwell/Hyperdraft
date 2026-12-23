@@ -634,6 +634,8 @@ export function ownKeeps(es: EncSim, s: FallState): boolean {
   const r = ownNow(es, s);
   return r?.word.keeps?.(r.at) ?? false;
 }
+/** Whether the hunter sleeps, and nothing has woken it yet. */
+export const ownAsleep = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.at.own.word === "sleeps" && s.flags[WOKE] === undefined;
 /** Whether the hunter's strikes hang on her orders now. */
 export function ownHeeds(es: EncSim, s: FallState): boolean {
   const r = ownNow(es, s);

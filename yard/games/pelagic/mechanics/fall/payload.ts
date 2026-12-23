@@ -16,7 +16,7 @@ import { idOf } from "./data.ts";
 import { byId, eatsNothing, gulpOf, has, kinPower, leftOf, powerOf, ready, sizeOf, staticOf, theHunter } from "./floor.ts";
 import { handLimit } from "./hand.ts";
 import type { FallView } from "./observe.ts";
-import { ownGoesAt, ownHeeds, ownHides, ownSends } from "./own.ts";
+import { ownAsleep, ownGoesAt, ownHeeds, ownHides, ownSends } from "./own.ts";
 import { eatsUpTo } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
 import { lastTurn } from "./verbs/join.ts";
@@ -136,11 +136,13 @@ function eatWhileFood(fl: Floor, fs: readonly Follower[], rest: OrderKind | null
 
 /**
  * The ready followers a careful player strikes with: those with power that no kin kills as it blocks them, each read
- * against the blocks the others leave it; and none where every strike would be blocked and no kin sink, since a striker is
- * tapped and guards nothing.
+ * against the blocks the others leave it; none where every strike would be blocked and no kin sink, since a striker is
+ * tapped and guards nothing; and none at a hunter that sleeps, since what the first list says is read as what will come.
  */
 function safeStrikers(fl: Floor): readonly Follower[] {
   const { es, s } = fl;
+  // Regression (three players by hand, 2026-12-23): the first list woke the Hooded Seal, and it told 32 damage of a hunter that slept.
+  if (ownAsleep(es, s)) return [];
   const dies = (f: Follower, b: KinBlock): boolean => {
     const kin = enemyByUid(es, b.kin as EnemyUid);
     return b.why === "kills" || b.why === "trades" || (b.why === "saves" && kin !== null && kinPower(es, s, kin) - staticOf(es, s, f, "shell") >= leftOf(es, s, f));

@@ -86,10 +86,11 @@ export const PLATE = {
 /**
  * A current from `s0` to `s1` along a way, its darts flying the way it goes. `blunt`: something stands in it. `surge`: how
  * far along the blow itself has come, while it is struck. `swells`: how far along each softer swell is, while the turn is
- * only planned (rehearse.ts). `quiet`: how much of its end carries no darts, for a number.
+ * only planned (rehearse.ts). `quiet`: how much of its end carries no darts, for a number. `wide`: how broad it is so far
+ * along, where that is no straight line.
  */
-export function current(g: G, way: Way, s0: number, s1: number, w0: number, w1: number, L: Look, clock: number, o: { readonly blunt?: boolean; readonly alpha?: number; readonly surge?: number; readonly swells?: readonly number[]; readonly quiet?: number; readonly pace?: number } = {}): void {
-  const { blunt = false, alpha = 1, surge = -1, swells = [], quiet = 0, pace = 78 } = o;
+export function current(g: G, way: Way, s0: number, s1: number, w0: number, w1: number, L: Look, clock: number, o: { readonly blunt?: boolean; readonly alpha?: number; readonly surge?: number; readonly swells?: readonly number[]; readonly quiet?: number; readonly pace?: number; readonly wide?: (s: number) => number } = {}): void {
+  const { blunt = false, alpha = 1, surge = -1, swells = [], quiet = 0, pace = 78, wide = (s: number): number => lerp(w0, w1, (s - s0) / (s1 - s0)) } = o;
   const len = s1 - s0;
   if (len < 6 || alpha < 0.02) return;
   const n = Math.max(8, Math.ceil(len / 11));
@@ -100,7 +101,7 @@ export function current(g: G, way: Way, s0: number, s1: number, w0: number, w1: 
   for (let i = 0; i <= n; i++) {
     const s = s0 + (len * i) / n;
     const q = along(way, s);
-    let w = lerp(w0, w1, i / n) * smooth(-14, 60, s - s0) * (1 + 0.045 * Math.sin(s / 34 - clock * 5));
+    let w = wide(s) * smooth(-14, 60, s - s0) * (1 + 0.045 * Math.sin(s / 34 - clock * 5));
     if (surge >= 0) w *= 1 + 0.55 * Math.exp(-(((s - surge) / 70) ** 2));
     for (const at of swells) w += (5 + 0.3 * w1) * Math.exp(-(((s - at) / 44) ** 2));
     if (tip > 0 && s > s1 - tip) w *= Math.max(0, (s1 - s) / tip) ** 0.72;
@@ -182,7 +183,7 @@ export function current(g: G, way: Way, s0: number, s1: number, w0: number, w1: 
   g.strokeStyle = L.dart;
   for (let s = from + ((clock * pace) % gap); s < to; s += gap) {
     const q = along(way, s);
-    const k = lerp(w0, w1, (s - s0) / len) * 0.2;
+    const k = wide(s) * 0.2;
     g.globalAlpha = alpha * smooth(from, from + 80, s) * smooth(to + 4, to - 22, s) * (0.45 + 0.5 * ((s - s0) / len));
     g.lineWidth = 2 + k * 0.32;
     // A crest, bowed the way it runs.
@@ -391,14 +392,29 @@ export function inkCloud(g: G, x: number, y: number, r: number, clock: number, a
 
 // ---- a defender's line -------------------------------------------------------------------------------------------------
 
-/** What a kin throws: a squid's arm with its suckers, a jointed feeler, a stinging thread with its lights; and Maren's own arm. */
-export type Arm = "arm" | "feeler" | "thread" | "hers";
+/** What a kin throws: a squid's arm with its suckers, a jointed feeler, a stinging thread with its lights; Maren's own arm; and the Frozen Squid's, that has hooks on it. */
+export type Arm = "arm" | "feeler" | "thread" | "hers" | "hooks";
 const ARMS: Readonly<Record<Arm, { readonly skin: string; readonly shade: string; readonly dot: string; readonly thick: number }>> = {
   arm: { skin: "#f3ebf1", shade: "#cbb9d3", dot: "#c06f9b", thick: 1 },
   feeler: { skin: "#d5cedd", shade: "#a79fb1", dot: "#8d839c", thick: 0.86 },
   thread: { skin: "#efe6f2", shade: "#c7b5cf", dot: "#dff09a", thick: 0.66 },
   hers: { skin: "#a9708f", shade: "#7d4a69", dot: "#e6c3d4", thick: 1.2 },
+  hooks: { skin: "#dce4f1", shade: "#93a4bb", dot: "#3b2c55", thick: 1.25 },
 };
+/** One hook on an arm: a dark claw, its root at the arm and its point back along it. */
+function hook(g: G, x: number, y: number, rot: number, r: number, col: string): void {
+  g.save();
+  g.translate(x, y);
+  g.rotate(rot);
+  g.beginPath();
+  g.moveTo(-r * 0.55, 0);
+  g.quadraticCurveTo(-r * 0.5, r * 1.25, r * 0.95, r * 1.2);
+  g.quadraticCurveTo(r * 0.25, r * 0.75, r * 0.6, 0);
+  g.closePath();
+  g.fillStyle = col;
+  g.fill();
+  g.restore();
+}
 export const armOf = (art: string): Arm => (/thread|jelly|siphon|lantern/.test(art) ? "thread" : /isopod|crab|spider|lobster/.test(art) ? "feeler" : "arm");
 
 /** A dotted way from one place to another, over `lift`, its dots going along it: who goes where, before they do. */
@@ -512,6 +528,16 @@ export function tentacle(g: G, pts: readonly Pt[], w0: number, w1: number, kind:
       g.lineWidth = 1.8;
       g.stroke();
     }
+  } else if (kind === "hooks") {
+    // As close as they are on it, however long it is stretched, and more of them where it holds.
+    const long = pts.reduce((d, q, i) => (i === 0 ? 0 : d + Math.hypot(q.x - pts[i - 1]!.x, q.y - pts[i - 1]!.y)), 0);
+    const many = Math.max(3, Math.round(long / 30));
+    for (let i = 1; i < many; i++) {
+      const q = at(i / many);
+      const e = at(Math.min(1, i / many + 0.01));
+      const side = i % 2 === 0 ? low : -low;
+      hook(g, q.x + q.nx * q.w * 0.8 * side, q.y + q.ny * q.w * 0.8 * side, Math.atan2(e.y - q.y, e.x - q.x) + (q.ny * side < 0 ? Math.PI : 0), 6.4, K.dot);
+    }
   } else {
     for (let i = 1; i < 22; i++) {
       const q = at(0.05 + (0.93 * i) / 22);
@@ -557,7 +583,9 @@ export function noose(g: G, x: number, y: number, rx: number, ry: number, rot: n
   g.strokeStyle = before ? K.skin : K.shade;
   g.lineWidth = lw;
   g.stroke();
-  if (before && kind !== "feeler") {
+  if (before && kind === "hooks") {
+    for (const off of [-0.62, 0.62]) for (let i = -2; i <= 2; i++) hook(g, off * rx + rx * 0.9 * Math.cos(i * 0.52), ry * Math.sin(i * 0.52), i * 0.42 - Math.PI / 2, lw * 0.62, K.dot);
+  } else if (before && kind !== "feeler") {
     g.fillStyle = K.dot;
     for (const off of [-0.62, 0.62])
       for (let i = -2; i <= 2; i++) {
