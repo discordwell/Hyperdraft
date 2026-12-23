@@ -233,7 +233,7 @@ function lostLine(n: number, from: PoolFrom): string {
         ? `${n} of the spent symbols and Hunch's wilds`
         : from === "held"
           ? `${n} held ${n === 1 ? "symbol" : "symbols"}`
-          : `${n} ${from === "floor" ? "Floor " : "Fill "}${n === 1 ? "wild" : "wilds"}`;
+          : `${n} ${from === "floor" ? "" : "Fill "}${n === 1 ? "wild" : "wilds"}`;
   return `${what} lost: no step could take ${n === 1 ? "it" : "them"}.`;
 }
 
@@ -666,7 +666,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "floor":
         pool = "floor";
-        lines.push(`The Floor: ${e.wilds} wild.`);
+        lines.push(`None of the cards you spent fit: you get ${e.wilds} wild.`);
         break;
       case "placed":
         // Outside the spend a Fill places wilds (rule 38), or a beat a kill opened takes the held symbols (rule 28); a player

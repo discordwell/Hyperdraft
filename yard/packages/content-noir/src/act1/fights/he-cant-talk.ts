@@ -55,7 +55,7 @@ export const heCantTalk: Fight = {
     speaker: "bust/housekeeper", knows: ["laundry", "street"],
     // Carried out cold, he has said nothing.
     cracked: [],
-    swap: [{ when: [{ flag: TALKED, set: true }], then: { cracked: ["It's a gray Packard, he says, and he never saw the man who pays him."] } }],
+    swap: [{ when: [{ cond: "flag", flag: TALKED, set: true }], then: { cracked: ["It's a gray Packard, he says, and he never saw the man who pays him."] } }],
     hands: {},
   },
   comes: { channel: "door", circles: ["laundry", "street"] },
