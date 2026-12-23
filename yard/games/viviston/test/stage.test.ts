@@ -2118,3 +2118,17 @@ test("a painted ship is told what it has of ours, and what it catches in its net
   expect(burst).not.toContain("chips");
   stage.dispose();
 });
+
+test("on a phone a line that teaches has a place where nothing is read, held or on its way, whoever comes", async () => {
+  const none: string[] = [];
+  for (const [name, { foes }] of Object.entries(BOOK.groups)) for (const turns of [0, 2]) {
+    let s = board({ hand: ["palm", "sling", "palm", "seam", "palm"], deck: ["palm", "palm", "palm", "palm", "palm", "palm", "palm"], foes: [...foes], crates: 6, wounds: { 1: 4 }, blood: 70, lights: 34 });
+    for (let i = 0; i < turns; i++) { const id = s.arms[0]?.id, foe = s.foes[0]?.id; if (keys(K, s).includes(`grab:${id}:${foe}`)) s = step(K, s, `grab:${id}:${foe}`).state; s = step(K, s, "end").state; }
+    if (s.over !== null) continue;
+    const stage = up(844, 390, true); await lies(stage, s);
+    const at = stage.view!.foes[0]!.id, p = (stage as unknown as { p(id: string): Spot }).p(at), under = stage.roomFor(p, 330, 46, "under"), left = stage.roomFor(p, 164, 95, "left"), long = stage.roomFor(p, 164, 130, "left");
+    if (under === null && (left === null || long === null)) none.push(`${name} ${turns} ${foes.length} ${left === null ? "none" : "short"}`);
+    stage.dispose();
+  }
+  expect(none).toEqual([]);
+});

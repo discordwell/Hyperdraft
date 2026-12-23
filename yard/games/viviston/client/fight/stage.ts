@@ -1472,7 +1472,21 @@ export class Stage {
   }
   /** Where a note of this size stands beside something without lying on it, and on as little else that is read as can be: its corner. `close`: it is a card, and belongs to that alone. */
   beside(at: Mark, w: number, h: number, more: readonly Mark[] = [], had: Spot | null = null, close = false): Spot & { readonly clear: boolean } {
-    const v = this.view, z = this.z, read: Mark[] = [], numbers: Mark[] = [...more];
+    const { numbers, read } = this.taken();
+    return beside(at, w, h, [...more, ...numbers], read, 14 * this.z, { x: 8, y: this.bar + 6, right: this.w - 8, low: this.h - 8 }, had, close);
+  }
+  /** What a phone keeps free for a line: under her ribs, as near to what it speaks of as can be, or at the left under what is hers now. Null: something is read, touched or on its way there. Beside a ship or a hand it lay across the whole fight (asked for so, 2026-12-23). */
+  roomFor(at: Spot, w: number, h: number, where: "under" | "left", had: Spot | null = null): Spot | null {
+    const v = this.view; if (v === null) return null;
+    const { z } = this, { numbers, read } = this.taken(), low = this.h - 8 - h, blood = this.h - 78 - 70 * z, from = 118, to = this.ends() - 8 - w;
+    const names = v.arms.flatMap((a) => { const slot = this.home.get(`slot${a.id}`); if (slot === undefined || a.on !== null) return []; const { x, y, room } = this.label(a, slot); return [-0.4, -0.2, 0, 0.2, 0.4].map((q) => ({ x: x + q * room.name, y, r: 11 })); });
+    const holds = v.arms.flatMap((a) => (a.on === null ? [] : [{ ...this.p(a.id), r: 46 * z }])), ways = this.ways.flatMap(({ a, b }) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 12); return Array.from({ length: n + 1 }, (_, i) => ({ x: a.x + ((b.x - a.x) * i) / n, y: a.y + ((b.y - a.y) * i) / n, r: 6 })); });
+    const all = [...numbers, ...read, ...names, ...holds, ...ways], first = Math.max(from, Math.min(to, at.x - w / 2)), places = where === "left" ? Array.from({ length: Math.max(0, Math.floor((blood - h - this.bar) / 6)) }, (_, i) => ({ x: 8, y: this.bar + 6 * i })) : Array.from({ length: 60 }, (_, i) => ({ x: first + (i % 2 === 0 ? 1 : -1) * Math.ceil(i / 2) * 12, y: low })).filter((q) => q.x >= from && q.x <= to);
+    return [...(had === null ? [] : [had]), ...places].find((p) => all.every((q) => Math.hypot(Math.max(p.x - q.x, 0, q.x - p.x - w), Math.max(p.y - q.y, 0, q.y - p.y - h)) >= q.r)) ?? null;
+  }
+  /** All that is read on the board, and all that is only looked at, as marks. */
+  private taken(): { readonly numbers: Mark[]; readonly read: Mark[] } {
+    const v = this.view, z = this.z, read: Mark[] = [], numbers: Mark[] = [];
     if (v !== null) {
       numbers.push(...this.figures(v), ...(this.grab === null || this.own === null ? [] : [this.own]), ...this.loaded(), ...this.discs, ...[...this.incoming.values()].map((p) => ({ ...p, r: 24 * z })));
       // Her side is where she is looked at: what is written stands above her or under her.
@@ -1488,7 +1502,7 @@ export class Stage {
       // On a phone the end of the turn fills its corner: a line about it stands beside it, not on it.
       if (this.phone) for (const x of [136, 82, 30]) read.push({ x: this.w - x, y: this.h - 25, r: 20 });
     }
-    return beside(at, w, h, numbers, read, 14 * z, { x: 8, y: this.bar + 6, right: this.w - 8, low: this.h - 8 }, had, close);
+    return { numbers, read };
   }
   /** Of the playing turn (play.ts). */
   add(fx: Fx): void { if (this.o.calm && (fx.k === "bits" || fx.k === "chips")) return; if (this.fx.length < 90) this.fx.push(fx.k !== "say" ? fx : { ...(fx.of === undefined || isWound(fx.of.id) ? this.besides(fx) : fx), ...(fx.stays === true ? { since: this.sat } : {}) }); }
@@ -1662,7 +1676,7 @@ export class Stage {
     }
     g.save(); t.save();
     if (this.quake > 0) { const q = this.quake * 7 * k; for (const c of [g, t]) c.translate(Math.sin(this.now * 83) * q, Math.cos(this.now * 71) * q * 0.7); this.quake = Math.max(0, this.quake - 2.7 * this.passed); }
-    this.ghosts.length = 0; this.afar.clear(); this.changes.length = 0;
+    this.ghosts.length = 0; this.afar.clear(); this.changes.length = 0; this.ways.length = 0;
     // the blows, along the way each ship will come, each with its number and the mark of its weapon at that end
     const lands = this.landings(then), numbers: { readonly id: string; readonly text: string; readonly at: Spot; readonly to: Spot; readonly color: string; readonly alpha: number; readonly note?: string; readonly px?: number; /** It has a place of its own and goes nowhere else. */ readonly stands?: true; /** The ship beside which it stays where it first stood. */ readonly by?: string; /** How large it is without the act in the hand. */ readonly was?: number; /** What it is struck with: its mark stands over the number. */ readonly with?: Weapon }[] = [], dimmed = (id: string): boolean => about !== null && !about.has(id);
     const standing = this.stands(v), seen = standing.filter((f) => !this.bare(f));
@@ -1854,9 +1868,12 @@ export class Stage {
   }
   /** The way something will come: thin and dashed, for nobody shoots here (asked for by the lead, 2026-12-23). `flies`: a missile, and its dashes creep. `hers`: she makes a ship strike another. */
   private way(g: CanvasRenderingContext2D, a: Spot, b: Spot, off: boolean, alpha: number, lit: boolean, flies: boolean, hers = false): void {
+    this.ways.push({ a, b });
     const z = this.z; g.save(); g.globalAlpha = alpha * (off ? 0.22 : lit ? 0.85 : 0.5); g.lineCap = "round"; g.strokeStyle = hers ? HERS : lit ? "#ffb3a5" : "#ff8b78"; g.lineWidth = (lit ? 2.6 : 1.9) * z; g.setLineDash(flies ? [3 * z, 12 * z] : [7 * z, 11 * z]); if (flies && !this.o.calm) g.lineDashOffset = -((this.now * 14) % 15) * z;
     g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.restore();
   }
+  /** The ways of this picture. */
+  private readonly ways: { readonly a: Spot; readonly b: Spot }[] = [];
   /** The blows that are still to come in the turn that plays: the way and the number of each stay until it lands (asked for so, 2026-12-23). */
   private warned: readonly Warned[] = [];
   private warns(g: CanvasRenderingContext2D, t: CanvasRenderingContext2D): void {
@@ -2491,8 +2508,9 @@ export class Stage {
     else if (this.speak(v, this.said, true)) {
       this.said = { ...this.said, turn: this.said.turn ?? v.turn };
       // Among several hands and things it is this one that is meant (asked for so by the lead, 2026-12-22).
-      const { at } = this.said, p = handOf(v, at) !== undefined || thingOf(v, at) !== undefined ? this.p(at) : null;
-      if (p !== null) { t.save(); t.strokeStyle = C.lamp; t.lineWidth = 3.4 * this.z; t.beginPath(); t.arc(p.x, p.y, (handOf(v, at) !== undefined ? 27 : 56) * this.z, 0, 7); t.stroke(); t.restore(); }
+      // On a phone the line does not stand beside it, and so a ship and a wound have the ring as well (asked for so, 2026-12-23).
+      const { at } = this.said, f = foeOf(v, at), r = handOf(v, at) !== undefined ? 27 * this.z : thingOf(v, at) !== undefined ? 56 * this.z : !this.phone ? null : f !== undefined ? this.radius(at) + 28 * this.z : isWound(at) ? 40 * this.z : null, p = this.p(at);
+      if (r !== null) { t.save(); t.strokeStyle = C.lamp; t.lineWidth = 3.4 * this.z; t.beginPath(); t.arc(p.x, p.y, r, 0, 7); t.stroke(); t.restore(); }
     }
     // The movement, once, to one who sits still. The lesson shows each one it asks for, as long as it waits for it.
     if ((leads() ? s.legal.size > 0 && !s.legal.has(END) : !known("move")) && this.lesson === null && this.grab === null && this.sat > (leads() ? 1.6 : 8)) {

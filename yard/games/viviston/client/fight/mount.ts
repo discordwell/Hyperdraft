@@ -72,13 +72,21 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   let read = false;
   /** Where the line stands. There it stays while it says the same in the same turn, whatever moves a little beside it (asked for so by the lead, 2026-12-23). Only another act may bring something under it. */
   let stood: (Lay & { readonly says: string; readonly acts: number }) | null = null;
+  /** Its place, and on a phone its shape too: a line that teaches goes where the board keeps room for it, and where it is it stays as long as it can. */
+  const placed = (what: { readonly at: Spot & { readonly r: number }; readonly shy: boolean }, had: Spot | null): Spot & { readonly clear: boolean } => {
+    if (phone && what.shy) for (const room of had !== null && note.dataset["room"] === "left" ? (["left", "under"] as const) : (["under", "left"] as const)) {
+      const kept = note.dataset["room"] === room ? had : null; note.dataset["room"] = room;
+      const p = stage.roomFor(what.at, note.offsetWidth, note.offsetHeight, room, kept); if (p !== null) return { ...p, clear: true };
+    }
+    delete note.dataset["room"]; return stage.beside(what.at, note.offsetWidth, note.offsetHeight, [], had);
+  };
   const stage = new Stage(host, { ...o, tell, note(what) {
     note.style.visibility = what === null ? "hidden" : "visible";
     if (what === null) return false;
     if (note.textContent !== what.text) note.textContent = what.text;
     const says = `${what.turn} ${innerWidth} ${innerHeight} ${what.text}`, had = stood?.says === says ? still(stood, what.at) : null;
     if (had === null || (!what.moving && stood?.acts !== what.acts)) {
-      const p = what.shy && what.moving ? null : stage.beside(what.at, note.offsetWidth, note.offsetHeight, [], had);
+      const p = what.shy && what.moving ? null : placed(what, had);
       // A lesson never lies on a number: it waits until there is room.
       if (p === null || (what.shy && !p.clear)) { stood = null; note.style.visibility = "hidden"; return false; }
       stood = { x: p.x, y: p.y, by: { x: what.at.x, y: what.at.y }, says, acts: what.moving ? NaN : what.acts };

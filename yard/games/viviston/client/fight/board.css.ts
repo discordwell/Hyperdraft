@@ -21,6 +21,7 @@ export const CSS = `
 .hff-tell[data-tall] { max-width: 370px; }
 .hff-note { position: fixed; z-index: 7; visibility: hidden; border: 0; cursor: pointer; padding: 7px 15px 8px; background: var(--game-lamp, #ffd27a); color: #1c1710; border-radius: 14px 4px 15px 5px; box-shadow: 0 5px 18px rgba(8,16,16,.5); font: 700 18px/1.2 "Averia Serif", serif; max-width: 330px; text-align: left; text-transform: none; letter-spacing: 0; }
 .hff-note[data-form="phone"] { font-size: 14px; padding: 5px 11px 6px; }
+.hff-note[data-room="left"] { max-width: 164px; }
 .hf[data-page="fight"] .hf-says { left: 150px; bottom: auto; top: 66px; max-width: none; white-space: nowrap; opacity: .9; }
 .hf[data-form="phone"][data-page="fight"] .hf-says { display: none; }
 .hf[data-page="fight"] .hf-foot { left: auto; right: 30px; bottom: 26px; }
