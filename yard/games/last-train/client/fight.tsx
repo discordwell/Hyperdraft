@@ -50,6 +50,8 @@ import { trainTuning } from "../mechanics/train/tuning.ts";
 import { rulesAt } from "../mechanics/train/rulebook.ts";
 import type { Act } from "../mechanics/types.ts";
 import type { ComesRow, Held as HeldOver, Rest } from "./ahead.tsx";
+import { LAYS_MS } from "./blow.ts";
+import { paceOf } from "./going.ts";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
 import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, badgeRect, badgeWide, burntLine, chipsAt, comesOf, comesPlace, countAfter, cowsLine, goneAt, goneLine, meantAt, neverActs, shownAhead, sightX, workLine, workOf } from "./ahead.tsx";
 import { aspectOf, hasOwnCar } from "./art.tsx";
@@ -529,6 +531,9 @@ export function markedLine(flatcar: number, does: string, kind: InputKind = "mou
   return `Couples on carriage ${flatcar} when you end the turn.${does === "" ? "" : ` Once coupled: ${does}`} ${stays ? "A card you played counted it, so it stays here." : kind === "touch" ? TAKE_BACK.touch : TAKE_BACK.mouse}`;
 }
 
+/** A laid card comes down onto its flatcar, which gives under it (rail/scenery.ts "card"). */
+const COMES_DOWN = "@keyframes lt-comes-down { from { transform: translateY(-34px) scale(2.1) rotate(-4deg); opacity: .8 } to { transform: none; opacity: 1 } }";
+
 /** A card laid on its flatcar, to couple as the turn ends: its small face, which takes it back to the hand when pressed and moves it when dragged (laid.tsx). */
 function MarkedChip(props: { readonly f: FlatcarCards; readonly card: TrainCard & { readonly lift: ActionKey | null; readonly stays: boolean }; readonly rect: Rect; readonly work: string; readonly held: HeldBack | null; readonly places: readonly LaidPlace[]; readonly aloft: boolean; readonly onRest: (on: boolean) => void }) {
   const { f, card } = props;
@@ -536,12 +541,16 @@ function MarkedChip(props: { readonly f: FlatcarCards; readonly card: TrainCard 
   const lift = (e: Press): void => {
     if (card.lift !== null) liftLaid(e, { card: card.uid, flatcar: f.flatcar, rect: props.rect, places: props.places, blocked: () => store.getSnapshot().shell.replayKind === "other", act: (key) => void store.send({ kind: "act", key }) });
   };
+  const ms = LAYS_MS * paceOf(store.getSnapshot().shell);
   const tip = useTip({ title: card.name, line: `${markedLine(f.flatcar, card.line, useInputKind(), card.stays)}${props.work}` });
   return (
     <Rests onRest={props.onRest}>
       <span style={{ display: "contents" }} onPointerDown={lift}>
         <ActionButton actionKey={card.lift} tip={tip} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, border: "none", background: "transparent", zIndex: "var(--z-live)", touchAction: "none", ...(props.aloft ? { opacity: 0.35 } : {}) }}>
-          <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.lay(f.flatcar)} rect={props.rect} next={f.next} marked says={liftSays(card.uid, card.lift)} held={props.held} />
+          {ms > 0 && <style>{COMES_DOWN}</style>}
+          <span style={{ display: "block", ...(ms > 0 ? { animation: `lt-comes-down ${ms}ms cubic-bezier(.6, 0, .9, .5)`, transformOrigin: "50% 100%" } : {}) }}>
+            <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.lay(f.flatcar)} rect={props.rect} next={f.next} marked says={liftSays(card.uid, card.lift)} held={props.held} />
+          </span>
         </ActionButton>
       </span>
     </Rests>
