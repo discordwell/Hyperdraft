@@ -55,7 +55,7 @@ import type { Wholes } from "./whole.ts";
 import { DAY_ONE, wholeOf, wholesIn } from "./whole.ts";
 import { unstanced } from "./skin/foe-acts.ts";
 import { everyDoorShut, everyoneLeaves, heldByTheBook, letOut, onEveryScreen, onEveryScreenLoose } from "./skin/leaving.ts";
-import { CAST_AIR, CAST_REACH } from "./skin/reach.ts";
+import { CAST_AIR, CAST_FEET, CAST_REACH, CAST_RIGHT } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
 import hisFace from "./skin/face.jpg?inline";
 import titleHall from "./skin/title-hall.jpg?url";
@@ -262,6 +262,11 @@ export const reachDrawn = (key: string): boolean => figureUrl(key, "idle") === n
 
 /** How far off the floor a thing that hops is in the air, in its own heights (skin/reach.ts `CAST_AIR`); 0 for one that does not. */
 export const figureAir = (key: string): number => CAST_AIR[key] ?? 0;
+
+/** How far right of its place in the row it is drawn at the most (skin/reach.ts `CAST_RIGHT`); as far as it reaches, where nobody has measured it. */
+export const figureRight = (key: string): number => CAST_RIGHT[key] ?? figureReach(key);
+/** How far right of the middle of all it is drawn with its feet are (skin/reach.ts `CAST_FEET`). */
+export const figureFeet = (key: string): number => CAST_FEET[key] ?? 0;
 
 export function figureReach(key: string): number {
   // Act 3's things the style painted before the pool named them stand in the 3D cast as figures of their own, so they are
