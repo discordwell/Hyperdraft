@@ -836,7 +836,7 @@ describe('a match in the page', () => {
     });
 
     // With a cat taken up, a finger resting on a sign of the table played it (2026-12-23).
-    it('asked about with a card taken up, it leaves that in the hand and plays nothing', async () => {
+    it('asked about with a card taken up, it leaves that taken up and plays nothing, and so does what the card may go for', async () => {
       await sit();
       const bolt = screen.getByLabelText('Bolt');
       under(bolt);
@@ -847,6 +847,15 @@ describe('a match in the page', () => {
       await hold(lamp, 320, 120);
       expect(sheet()).toHaveTextContent('It goes out without oil.');
       point('pointerup', lamp, 320, 120, 'touch');
+      const imp = screen.getByLabelText('Imp');
+      await hold(imp, 510, 120);
+      expect(sheet()).toHaveAttribute('aria-label', 'Imp');
+      point('pointerup', imp, 510, 120, 'touch');
+      const floor = document.querySelector('.t-board')!;
+      await hold(floor, 20, 20); // nothing to say there: it was no tap either
+      expect(sheet()).toBeNull();
+      point('pointerup', floor, 20, 20, 'touch');
+      expect(document.querySelector('.t-note')).toBeNull();
       expect(bolt.dataset.held).toBe('tap');
       expect(moves()).toEqual([]);
     });
