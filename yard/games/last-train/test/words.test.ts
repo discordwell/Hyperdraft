@@ -6,11 +6,11 @@
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game, MechEvent, Mechanic, RelicDef } from "../../../packages/core/src/index.ts";
 import { CHASSIS_WORDS, cardTextAt, observe, runExample, setPath, topTier } from "../../../packages/core/src/index.ts";
-import type { Ctx } from "../../../harness/checks/types.ts";
+import type { Ctx } from "../../../packages/lint/src/types.ts";
 import { TARGETS } from "../../../harness/targets.ts";
-import cardWordsCheck, { cardWords as gateCardWords } from "../../../harness/checks/content/card-words.check.ts";
-import type { WordsSeen } from "../../../harness/checks/page/look-alike.check.ts";
-import { wordsAlike } from "../../../harness/checks/page/look-alike.check.ts";
+import cardWordsCheck, { cardWords as gateCardWords } from "../../../packages/lint/src/card-words.ts";
+import type { WordsSeen } from "../../../packages/lint/src/look-alike.ts";
+import { wordsAlike } from "../../../packages/lint/src/look-alike.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { plan } from "../bible/plan.ts";
 import type { CardKey, FittingKey } from "../content/keys.ts";
@@ -129,7 +129,7 @@ describe("a card's words, read from its acts", () => {
     expect(OWNER_KEYS.filter((k) => OWNER_WORDS[k] !== undefined)).toHaveLength(8);
     expect(ownerWordsMissed(game)).toEqual([]);
     for (const k of OWNER_KEYS) expect([k, faceWords(KINDS[k].coupled[0], "coupled")]).toEqual([k, OWNER_WORDS[k]]);
-    expect(textAt("coal_shovel", 0)).toBe("Play: Gain 5 Heat. Couple: Generate 3 Heat.");
+    expect(textAt("coal_shovel", 0)).toBe("Play: Generate 5 Heat. Couple: Generate 3 Heat.");
     expect(textAt("steam_hammer", 1)).toBe("Play: Deal 5 damage, and 6 more for each Heat you spend, up to 5. Couple: Spend 2 Heat to deal 24 damage.");
   });
 
@@ -327,7 +327,7 @@ describe("the rules say what the module plays (A1 r1 examples' findings)", () =>
       whistle(ctx, { lays: [{ card: 1, flatcar: 1 }], lever: "end" });
       expect([k, ctx.s.cars["1"]]).toEqual([k, 1]);
     }
-    expect(ruleText("train.lay")).toMatch(new RegExp(`Either way it costs its cost, but a lay never costs less than ${floor}\\. A laid card couples on when you end your turn\\.`));
+    expect(ruleText("train.lay")).toMatch(new RegExp(`Either way it costs its cost, but a lay never costs less than ${floor}\\. A laid card couples when you end your turn\\.`));
     expect(ruleText("train.lay")).not.toMatch(/\d+ less(?! than)|cheaper|for free/);
   });
 
@@ -433,7 +433,7 @@ describe("what the player sees of the train", () => {
       [2, 2, "Deal 5 damage. Whenever you couple another card, this carriage activates again. Alight: it activates twice each pass, and burns up as your next turn ends."],
       [4, 1, "Deal 5 damage three times. Alight: it activates twice each pass, and burns up as this turn ends."],
       [1, null, "Deal damage equal to half of your Block, and 1 more."],
-      [1, null, "Generate 2 Heat. Gain 3 Block for each carriage that has made Heat this pass."],
+      [1, null, "Generate 2 Heat. Gain 3 Block for each carriage that has generated Heat this pass."],
     ]);
     // Heat takes no cows, and a card's own face, on no carriage, reads none.
     expect(carWords(game, "coal_shovel", 0, { flatcar: 1, coupled: [1], cows: 3 })).toBe("Generate 3 Heat.");
@@ -514,7 +514,7 @@ describe("what the player sees of the train", () => {
       "  Carriage 4: Salvage Crew (jade). Whenever a carriage deals damage, draw a card.",
       "  In the cab: 2 cows, for the next card you couple.",
       "  Repeats this turn: 2.",
-      "  Cards drawn past your hand this turn: 1.",
+      "  Extra cards drawn this turn: 1.",
     ]);
   });
 });

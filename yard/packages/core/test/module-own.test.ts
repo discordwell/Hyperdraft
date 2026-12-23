@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, CardUid, Effect, EnemyUid, EncSim, Game, GameState, Mechanic, Op, RelicDef } from "../src/index.ts";
-import { addEnemy, arrivalOrigin, beginModuleChoice, cardId, caseId, cloneState, createCard, createLog, drive, encSim, endTurn, fireHook, handChoiceOptions, observe, playCard, relicId, seed, newRun, startEncounter, applyStatus, chooseCard, addBlock, faceOf, partsInHand } from "../src/index.ts";
+import { addEnemy, arrivalOrigin, beginModuleChoice, cardId, caseId, cloneState, continueRetired, createCard, createLog, drive, encSim, endTurn, fireHook, handChoiceOptions, observe, playCard, relicId, seed, newRun, startEncounter, applyStatus, chooseCard, addBlock, faceOf, partsInHand } from "../src/index.ts";
 import { DUMMY, cairn, fixture } from "../../sim/test/contract/fixture.ts";
 
 const face = (cost: number, effect: Effect, ...keywords: CardFace["keywords"][number][]): CardFace => ({ cost, effect, keywords });
@@ -231,5 +231,18 @@ describe("statics", () => {
     addBlock(es, { unit: "player" }, 999);
     endTurn(es, "");
     expect(es.enc.player.energy).toBe(11);
+  });
+});
+
+describe("a save from before a module kept all it keeps now", () => {
+  // Regression (2026-12-23, found by Moult's lead): a missing number throws nothing, so the save went on as it was and a foe dealt "NaN damage".
+  it("is given the number its fight lacks, and keeps the one it had", () => {
+    const { es, game } = open([card("hit", face(1, [hit(4)]))], { init: () => ({ heat: 2, soot: 0 }), hitBonus: (_es, s) => (s as { heat: number }).heat });
+    drive(es);
+    const old = { ...cloneState(es.state), contentHash: "an-earlier-build" };
+    if (old.screen.screen !== "encounter") throw new Error("no fight");
+    old.screen.enc.mech!["own"] = { soot: 5 };
+    const on = continueRetired({ ...game, anyBuild: true }, old);
+    expect(on?.screen.screen === "encounter" && on.screen.enc.mech!["own"]).toEqual({ heat: 2, soot: 5 });
   });
 });

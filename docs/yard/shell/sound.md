@@ -24,8 +24,7 @@ A game with `audio: null` gets the shell's nine sounds and one track from these 
    (`client/test/words.test.tsx`, "the credits") also expects that `audio/table.ts` does not exist, and that line goes.
 5. `games/<id>/client/index.tsx`: `import { audio } from "./audio.ts";` and `audio,` for `audio: null`.
 
-Then `node tools/audio/build.ts --game <id>`, `node tools/audio/report.ts --game <id>`, and
-`pnpm yard check --check audio.heard --game <id>`. The built track and its download are git-ignored; commit neither.
+Then `node tools/audio/build.ts --game <id>` and `node tools/audio/report.ts --game <id>`, and play a fight with the sound on. The built track and its download are git-ignored; commit neither.
 
 - **Tracks taken:** Last Train `drunken-saloon`, Only Skating `passenger`, Mothlight `moil`. Pelagic: `shadows-gather`, a
   slow drone that pulses like something large breathing. Nearly all of it lies under 200 Hz, so a phone's speaker plays
@@ -40,6 +39,9 @@ Then `node tools/audio/build.ts --game <id>`, `node tools/audio/report.ts --game
   `sounds: soundsFrom({ ...SHARED_PATCHES, ...PATCHES })`, and answer `event` and `beat` first. A sound that depends on
   more than its one event (the third of a run, 200 ms late, the music down under it) is a `sound` beat in the game's cue
   table. `node games/last-train/audio/listen.ts --out <dir>` writes each sound and whole turns with the track as files.
-- **In step with a control of the game's own:** a control moves by the page's clock, which Fast does not hurry, and so do
-  sounds and their `after`. Wait for it with a `hold` that is `real`, and start a drawing with it by the `after` of its
+- **Behind its cue:** `after`, ms at Normal. At Fast, and once a press hurries the replay, it comes as much sooner as the
+  replay does, so a sound laid behind a blow stays with it.
+- **In step with a control of the game's own:** a control moves by the page's clock, which Fast does not hurry. Say
+  `real: true` beside the sound's `after`, and it goes by that clock too; so does one laid behind another sound, which
+  plays no quicker at Fast. Wait for it with a `hold` that is `real`, and start a drawing with it by the `after` of its
   `scenery` beat. A control that moves once no cue is left to tell it (a lever falling home) is heard through `model`.

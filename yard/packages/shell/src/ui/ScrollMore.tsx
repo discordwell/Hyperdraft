@@ -74,7 +74,7 @@ export function footGiven(el: HTMLElement, given: number, strip: boolean): numbe
  * The cue under the scrolling element `list` (its next sibling in a column), while more of it is below. `foot`: on a
  * phone the list gives up its foot at rest so no control stands cut there (`footRoom`; a drawer's list asks it). Not
  * every list asks it: a picture with words that it hides wholly below the fold is read as clipped by the desk's
- * clipping verdict (harness/checks/screen/clipping.check.ts reads a picture before it reads a scroller), as the bench's
+ * clipping verdict (gfx/facts.ts reads a picture before it reads a scroller), as the bench's
  * fence price was at 750x340. `bare`: the strip has no ground of its own, for a list as narrow as what it holds, where it
  * was a dark box round the button (the deck a card is taken out of, on a phone).
  */

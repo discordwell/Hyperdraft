@@ -855,7 +855,7 @@ export function shedRows(box: DesignBox, copies: readonly number[]): Laid {
 export function ShedPair(props: { readonly copies: readonly { readonly up: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null }[]; readonly now: (uid: number) => CardFaceView | undefined; readonly berth: number | undefined; readonly face: { readonly w: number; readonly h: number }; readonly arrow: number; readonly step?: number }) {
   const { copies, face } = props;
   const top = copies.length - 1;
-  const tip = (up: CardFaceView): TipWords => ({ title: `Make 1 ${props.now(copies[top]!.uid)?.name ?? up.name} better`, line: "For the rest of the run." });
+  const tip = (up: CardFaceView): TipWords => ({ title: `Upgrade 1 ${props.now(copies[top]!.uid)?.name ?? up.name}`, line: "For the rest of the run." });
   const size = { w: face.w, h: face.h, ...(props.step === undefined ? {} : { step: props.step }) };
   return (
     <div className="row" data-shed-copies={copies.length} style={{ gap: 0, alignItems: "center", flexWrap: "nowrap", flex: "none" }}>
@@ -881,7 +881,7 @@ export function shedHead(o: Observation): string {
 /** Whether the shed's way out goes back to Water's choice (core `StudyView.back`: nothing made better yet), and the words on it. */
 export function shedOut(o: Observation): { readonly word: string; readonly tip: TipWords; readonly back: boolean } {
   const back = o.screen.view === "study" && o.screen.back === true;
-  if (back) return { word: "BACK", back, tip: { title: "Back", line: "Back to the water, with nothing made better." } };
+  if (back) return { word: "BACK", back, tip: { title: "Back", line: "Back to the water, with no card upgraded." } };
   return { word: "DONE", back, tip: { title: "Done", line: givenWork(o) === null ? `${W.finishUpgrades[0]!.toUpperCase()}${W.finishUpgrades.slice(1)}, and roll on.` : "Keep the rest as they are, and roll on." } };
 }
 

@@ -509,7 +509,7 @@ export const PROOFS: Proofs = {
     shows: `Two Semaphores on turn 1: Flagged for 4 turns. A Headbutt does ${flags(HEADBUTT)} that turn and ${flags(HEADBUTT)} on turn 4.`,
     plays: [
       {
-        setup: drovers([c("Sem1", "semaphore"), c("Sem2", "semaphore"), c("Card1", "headbutt"), ...spare(2), ...spare(10, 3), c("Card4", "headbutt"), ...spare(4, 13)]),
+        setup: drovers([c("Sem1", "semaphore"), c("Sem2", "semaphore"), c("Card1", "headbutt"), ...spare(2), ...spare(10, 3), c("Card4", "headbutt"), ...spare(4, 13)], { hp: 160 }),
         script: [
           play("Sem1", "Drovers"),
           play("Sem2", "Drovers"),

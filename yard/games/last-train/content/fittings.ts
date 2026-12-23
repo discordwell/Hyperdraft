@@ -39,7 +39,7 @@ export const FITTINGS = {
   salt_lick: { name: "Salt Lick", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "cows", who: "cab", n: 2 }] }], says: "Start each fight with {cows|cows} in the cab. They climb aboard the first card you couple." },
   sand_dome: { name: "Sand Dome", rarity: "common", rules: [{ do: "while", what: "dragSlips", n: 2 }] },
   hay_bale: { name: "Hay Bale", rarity: "common", rules: [{ do: "on", hears: "won", then: [{ do: "heal", n: 4 }] }], says: "Heal {heal} more after each fight." },
-  turnstile: { name: "Turnstile", rarity: "common", rules: [{ do: "on", hears: "boarded", first: 1, inFight: true, then: [{ do: "hit", n: 12, to: "heard" }, { do: "throwOff", to: "heard" }] }], says: "The first foe to climb aboard each fight takes {hit} damage and falls off." },
+  turnstile: { name: "Turnstile", rarity: "common", rules: [{ do: "on", hears: "boarded", first: 1, inFight: true, then: [{ do: "hit", n: 12, to: "heard" }, { do: "throwOff", to: "heard" }] }], says: "The first foe to climb aboard each fight takes {hit} damage and is thrown off." },
   ticket_roll: { name: "Ticket Roll", rarity: "common", rules: [{ do: "while", what: "pickMore", n: 1 }] },
   cab_lantern: { name: "Cab Lantern", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "energy", n: 1 }] }], says: "Gain {next} more energy on your first turn." },
   // Uncommon.
@@ -59,7 +59,7 @@ export const FITTINGS = {
   iron_couplings: { name: "Iron Couplings", rarity: "uncommon", rules: [{ do: "while", what: "carHolds", n: 20 }] },
   old_flatcar: { name: "Old Flatcar", rarity: "uncommon", rules: [{ do: "while", what: "moreCars", n: 1 }], says: "Your train has {moreCars|word} more carriage." },
   cow_magnet: { name: "Cow Magnet", rarity: "uncommon", rules: [{ do: "while", what: "shelfMore", n: 1 }, { do: "while", what: "shopLess", n: 20 }], says: "Each shop sells {shelfMore|word} more fitting, and everything there costs {shopLess}% less." },
-  grease_gun: { name: "Grease Gun", rarity: "uncommon", rules: [{ do: "while", what: "restUpgrades", n: 1 }], says: "Whenever you rest at Water, a random card is upgraded too." },
+  grease_gun: { name: "Grease Gun", rarity: "uncommon", rules: [{ do: "while", what: "restUpgrades", n: 1 }], says: "Whenever you heal at Water, a random card is upgraded too." },
   // Rare.
   superheater: {
     name: "Superheater", rarity: "rare",
@@ -89,7 +89,7 @@ export const FITTINGS = {
   express_ticket: {
     name: "Express Ticket", rarity: "boss",
     rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "draw", n: 3 }, { do: "while", what: "freeLays", till: "turnEnd" }] }, { do: "while", what: "moreDraw", n: -1, from: 4 }],
-    says: "On your first turn, draw {next} more cards, and laying a card costs nothing. From turn {moreDraw.from|word} on, draw {moreDraw} fewer.",
+    says: "On your first turn, draw {next} more cards, and laying a card costs nothing. From turn {moreDraw.from} on, draw {moreDraw} card fewer each turn.",
   },
   herd_bull: { name: "Herd Bull", rarity: "boss", rules: [{ do: "while", what: "cowsCount", n: 2 }, { do: "while", what: "noWideOpen" }] },
 } as const satisfies FittingRows;

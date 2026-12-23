@@ -60,7 +60,7 @@ describe("the first fight teaches how a card is laid", () => {
     expect(tips.filter((t) => /\bpress it to play\b/i.test(t))).toEqual([]);
     const hand = tips.filter((t) => /^Drag it (up|onto .+), or press it and then .+, to play it\./.test(t));
     expect(hand.length).toBeGreaterThan(0);
-    for (const t of hand) expect(t).toContain("Or put it on an empty carriage the same way: it couples on when you end the turn");
+    for (const t of hand) expect(t).toContain("Or put it on an empty carriage the same way: it couples when you end the turn and activates by itself every turn.");
   });
 
   it("gives each empty carriage a tooltip that says how a card gets there", () => {
@@ -73,7 +73,7 @@ describe("the first fight teaches how a card is laid", () => {
   it("says in Couple's, carriage's and Lay's own words how a card is coupled", () => {
     const short = (id: string) => terms.terms.find((t) => t.id === id)!.short;
     expect(short("couple")).toContain("Lay it on an empty carriage, and it couples when you end your turn.");
-    expect(short("carriage")).toContain("Lay a card on an empty one and it couples when you end your turn.");
+    expect(short("carriage")).toContain("Lay a card on an empty one, and it couples when you end your turn.");
     expect(said("lay")).toContain("Drag the card onto an empty carriage, or tap the card and then the carriage.");
   });
 });
@@ -85,18 +85,18 @@ describe("a highball played from the hand", () => {
     expect(playsHighball("headbutt", 0)).toBe(false);
   });
 
-  it("says how many carriages it runs now, and that cards laid this turn couple after it", () => {
+  it("says how many carriages it activates now, and that cards laid this turn couple after it", () => {
     const line = (p: { target: string | null; lays: number; highball: boolean; coupled: number }) => handLine({ ...p, plays: 1, aimed: false });
-    expect(line({ target: null, lays: 1, highball: true, coupled: 0 })).toContain("Its highball runs nothing: no card is coupled yet. Cards laid this turn couple on after it");
-    expect(line({ target: "Yard Bull", lays: 1, highball: false, coupled: 0 })).toBe("Drag it onto Yard Bull, or press it and then Yard Bull, to play it. Or put it on an empty carriage the same way: it couples on when you end the turn and activates by itself every turn.");
+    expect(line({ target: null, lays: 1, highball: true, coupled: 0 })).toContain("Its Highball activates no carriage: no card is coupled yet. Cards laid this turn couple after it");
+    expect(line({ target: "Yard Bull", lays: 1, highball: false, coupled: 0 })).toBe("Drag it onto Yard Bull, or press it and then Yard Bull, to play it. Or put it on an empty carriage the same way: it couples when you end the turn and activates by itself every turn.");
   });
 
   // Regression (T7 r2 looker-rules 3): the card's tooltip and its keyword left out the Cinder each car it runs throws,
   // and the keyword gave the whistle's cost and time alone, which a highball from the hand does not have.
   it("says the Cinders it throws, none from the better card, and its word's page says what a card's own highball costs and when it runs", () => {
     const line = (coupled: number, tier = 0, fewer = 0) => handLine({ target: null, lays: 0, highball: true, cinders: handCinders("open_her_up", tier, coupled, fewer), coupled, plays: 1, aimed: false });
-    expect(line(3)).toContain("Its highball runs the 3 carriages coupled now, and throws 2 Cinders onto your next draw.");
-    expect(line(1)).toContain("Its highball runs the carriage coupled now, and throws 1 Cinder onto your next draw.");
+    expect(line(3)).toContain("Its Highball activates the 3 carriages coupled now, and throws 2 Cinders onto your next draw.");
+    expect(line(1)).toContain("Its Highball activates the carriage coupled now, and throws 1 Cinder onto your next draw.");
     for (const none of [line(3, 1), line(2, 0, 1)]) expect(none).toContain("coupled now, and throws no Cinder onto your next draw.");
     expect(said("highball")).toContain("It throws one Cinder for every two carriages that activated, rounded up");
     expect(said("highball")).toContain(`It costs ${trainTuning(game).highball} energy`);
@@ -121,12 +121,12 @@ describe("the lever's line", () => {
 
 // Regression (T7 r2 first-timer 10): a Cinder's and the Ear Tag's tooltips said their car fires by itself every turn.
 describe("a junk card laid", () => {
-  it("says it couples on as a dead carriage that activates nothing", () => {
+  it("says it couples as a dead carriage that activates nothing", () => {
     expect(deadCar("cinder")).toBe(true);
     expect(deadCar("ear_tag")).toBe(true);
     expect(deadCar("headbutt")).toBe(false);
     const line = handLine({ target: null, lays: 1, highball: false, coupled: 0, plays: 0, aimed: false, dead: true });
-    expect(line).toBe("Drag it onto an empty carriage, or press it and then the carriage: it couples on when you end the turn as a dead carriage. It activates nothing, and it stays out of your draw for the rest of the fight.");
+    expect(line).toBe("Drag it onto an empty carriage, or press it and then the carriage: it couples when you end the turn, as a dead carriage. It activates nothing, and it stays out of your draw for the rest of the fight.");
     expect(line).not.toContain("activates by itself");
   });
 });
@@ -148,11 +148,11 @@ describe("a card that can be laid over a loaded carriage", () => {
   const line = (p: { lays: number; over: number; aimed?: boolean; touch?: boolean; dead?: boolean }) => handLine({ target: "Yard Bull", highball: false, coupled: 3, plays: 1, aimed: false, ...p });
 
   it("says so in the hand, by a mouse and by a finger", () => {
-    const full = "Or put it on a loaded carriage the same way: the old card comes back to your hand, and this one couples on at once, then activates when you end the turn and every turn after.";
+    const full = "Or put it on a loaded carriage the same way: the old card comes back to your hand, and this one couples at once, then activates when you end the turn and every turn after.";
     for (const touch of [false, true]) {
       expect(line({ lays: 3, over: 3, touch })).toContain(full);
       expect(line({ lays: 3, over: 3, touch })).not.toContain("empty");
-      expect(line({ lays: 3, over: 1, touch })).toContain("it couples on when you end the turn and activates by itself every turn. On a loaded carriage it couples on at once, and the old card comes back to your hand.");
+      expect(line({ lays: 3, over: 1, touch })).toContain("it couples when you end the turn and activates by itself every turn. On a loaded carriage it couples at once, and the old card comes back to your hand.");
       expect(line({ lays: 3, over: 3, aimed: true, touch })).toContain("Yard Bull or a loaded carriage,");
       expect(line({ lays: 3, over: 1, aimed: true, touch })).toContain("Yard Bull or a carriage,");
     }
@@ -170,7 +170,7 @@ describe("a card that can be laid over a loaded carriage", () => {
     });
     const loaded = flatcarCards(model).filter((c) => c.coupled !== null);
     expect(loaded.length).toBeGreaterThan(0);
-    for (const c of loaded) expect(unescape(markup)).toContain(`here. It couples on at once, and ${c.coupled!.name} comes back to your hand.`);
+    for (const c of loaded) expect(unescape(markup)).toContain(`here. It couples at once, and ${c.coupled!.name} comes back to your hand.`);
   });
 });
 

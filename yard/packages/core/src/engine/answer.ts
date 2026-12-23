@@ -1,7 +1,7 @@
 // Answering an enemy (docs/yard/four-dollars/fights.md, part 8): an action of his may name what stops it, a symbol or a
 // price in gold, which may be paid with the dearest card of the hand instead (content ActionDef.answer). Given that in your turn, he Hesitates (rule 57). A card is pitched at him: it
 // uses one of the turn's spends, gives the case nothing and counts for neither Hunch nor the Floor, and its Spent: text
-// happens. Unit: engine (U1).
+// happens. What stops him is asked for whether his intent shows or not (V34f): a room's own rule may rest on it. Unit: engine (U1).
 
 import type { Action } from "../actions.ts";
 import type { Answer } from "../content.ts";
@@ -10,7 +10,7 @@ import type { EncSim } from "../rules.ts";
 import type { EnemyState } from "../state.ts";
 import { hesitate } from "../ops/changeIntent.ts";
 import { runFoeAnswered } from "../mechanic.ts";
-import { actionDef, intentHidden, patternOf } from "./intents.ts";
+import { actionDef, patternOf } from "./intents.ts";
 import { defOf, faceOf } from "./lookup.ts";
 import { runEffect } from "./interpreter.ts";
 import { dearestFirst, takeCard } from "./taken.ts";
@@ -21,11 +21,15 @@ import { putAway } from "./held.ts";
 import { inPurse } from "./energy.ts";
 import { noteSpent } from "./zones.ts";
 
-/** What stops the action this enemy shows, at its price now; null when nothing does, or he is not about to act. */
+/**
+ * What stops the action this enemy means to do, at its price now; null when nothing does, or he is not about to act. One
+ * who Hesitates has nothing left to stop, but where giving it is the room's own deed (`does`: say he is dead, lift his
+ * towel) it can be done to him all the same.
+ */
 export function answerOf(es: EncSim, e: EnemyState): Answer | null {
-  if (e.intent === null || e.intent.hesitate || e.justIn || intentHidden(es, e.uid)) return null;
+  if (e.intent === null || e.justIn) return null;
   const a = actionDef(patternOf(es.game, es, { actor: "enemy", uid: e.uid }), e.intent.action, es.run.difficulty).answer;
-  if (a === undefined) return null;
+  if (a === undefined || (e.intent.hesitate && !("does" in a && a.does !== undefined))) return null;
   return "gold" in a ? { ...a, gold: a.gold + a.more * (es.enc.paidOff?.[e.uid] ?? 0) } : a;
 }
 

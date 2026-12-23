@@ -862,6 +862,8 @@ export type ActDef = {
   readonly gold?: { readonly [T in CaseTier]?: Gold };
   /** The share of her missing health given back as this act begins, in place of the economy's `bossHealMissing`. Absent: the economy's. */
   readonly healsIn?: Economy["bossHealMissing"];
+  /** What a won fight of this act heals, its boss's too, in place of the economy's (run/economy.ts `fightHeal`). Absent: the economy's. */
+  readonly healAfterCase?: Economy["healAfterCase"];
   /** Rules 111, 149: drawn when the pool runs out, and when walking the beat. */
   readonly street: NonEmpty<LeadId>;
   /**
@@ -1678,7 +1680,7 @@ export type DealRules = {
   readonly thrownIsGone?: true;
   /** So many cards as a case starts and so many at each later turn, before what anything you hold adds. */
   readonly draws?: { readonly first: number; readonly later: number };
-  /** Every card costs nothing to play. */
+  /** Every card costs nothing to play, and none is played twice in a turn: one that comes back can be spent, and is played again next turn. */
   readonly playsFree?: true;
   /** Your Drunk is never less than this in a case, however it is brought down. */
   readonly drunkAtLeast?: number;

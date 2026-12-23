@@ -90,8 +90,14 @@ export function wholeFight(es: EncSim): number {
 /** Whether what the line fells as it stands stays down. */
 export const keepsDown = (es: EncSim, s: LineState): boolean => !isEncore(es.game) && kindsOn(barLanded(es, s.bar)).length >= KEEPS_DOWN;
 
-/** A foe has left the board: one that fell and gets back up does, and makes the move it was about to; one kept down is said to be. */
+/**
+ * A foe has left the board: one that fell and gets back up does, and makes the move it was about to; one kept down is said
+ * to be. What fells him in the wake of her landing (her Bailiffs' own hits, debt/fight.ts `yoursHit`) is part of it.
+ * Regression (2026-12-23, a fresh player with two Bailiffs on their side): the landing left Old No a few health, the
+ * Bailiffs finished him, and he got back up, so having them cost a turn. It was the same at Suet.
+ */
 export function getUp(es: EncSim, s: LineState, uid: EnemyUid, fallen: FallenFoe): void {
+  if (s.keeps && fallen.was.hp <= 0 && getsUpWith(es, s, fallen.was) > 0) s.keptDown.push(uid);
   if (s.keptDown.includes(uid)) emitMech(es, LINE, FOE_EV.staysDown, KEEPS_DOWN, () => `${fallen.was.cast ?? enemyDef(es.game.content, fallen.was.enemy).name} stays down.`, { foe: uid });
   const hp = fallen.was.hp > 0 ? 0 : getsUpWith(es, s, fallen.was);
   if (hp === 0) return;

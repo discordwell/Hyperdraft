@@ -705,7 +705,7 @@ export const engine: Engine<Shape> = {
   pack: {
     state: (s) => s.inner,
     // A state of the pack's as this engine holds it: no row laid yet (LN114; the generated sweep,
-    // harness/checks/page/sweep.tsx, draws every card kind from the pack's own fights and rewards).
+    // packages/shell/node/sweep.tsx, draws every card kind from the pack's own fights and rewards).
     enter: (pack) => ({ inner: pack as GameState, row: [] }),
     route: (s, keys) =>
       keys.flatMap((k): ActionKey[] => {

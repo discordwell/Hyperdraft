@@ -78,11 +78,11 @@ describe("a wiki that leaves its last act out", () => {
 
   it("plays an example fought there on the real game, and tells it of the foe", () => {
     const page = visibleText(built.files.get("examples/alone.html")!);
-    expect(page).toContain("A bout in Act 2, against a foe this wiki doesn't name");
+    expect(page).toContain("A bout in Act 2, against a foe not named here");
     expect(page).toContain("The foe has 27 HP.");
     expect(page).toMatch(/you.* the foe|the foe hits/i);
     const two = visibleText(built.files.get("examples/twins.html")!);
-    expect(two).toContain("against foes this wiki doesn't name");
+    expect(two).toContain("against foes not named here");
     expect(two).toContain("On the board, left to right: Foe 1, Foe 2.");
   });
 

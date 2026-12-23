@@ -97,10 +97,11 @@ export const ACT1_FOES = {
     cycle: [move("Sit Up Straight", "club", [block(5), hit(11)], 1), move("Both Ends of the Rod", "reach", [onCar(12, "car:front"), onCar(12, "car:rear")], 1), move("Whistle Up a Hand", "reach", [word("call", 12), hit(7)], 1)],
   },
   // Its big one comes every third turn, to the timetable, and is most of what it does: under 108 health it falls before the second
-  // one, and there is nothing to hold Block for (test/foes/act1.test.ts). Drawn at 96; 6, 8, 22.
+  // one, and there is nothing to hold Block for (test/foes/act1.test.ts). Drawn at 96; 6, 8, 22. The big one was 25 until
+  // 2026-12-23: the fight still took 25 health in 8 turns (players, whole runs on Hard), more than the other two hard ones.
   milk_train: {
     name: "The Milk Train", role: "elite", hp: 108, data: { at: "ahead" },
-    cycle: [move("Clear the Crossing", "club", [drag(1), hit(6)]), move("Skim", "club", [hit(7), block(6)]), move("Express Delivery", "water", [hit(25)], 1)],
+    cycle: [move("Clear the Crossing", "club", [drag(1), hit(6)]), move("Skim", "club", [hit(7), block(6)]), move("Express Delivery", "water", [hit(22)], 1)],
   },
   // It hits harder for each card its hook holds, through the train (`hangmanStep` Strength a card). Drawn at 140.
   hangman: {

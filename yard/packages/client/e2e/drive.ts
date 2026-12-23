@@ -19,6 +19,8 @@ export async function waitIdle(page: Page, timeout = 20_000): Promise<void> {
 async function pressKey(page: Page, key: string): Promise<void> {
   const enabled = page.locator(`${sel(key)}:not([disabled])`);
   await expect(enabled, `exactly one enabled control carries ${key}`).toHaveCount(1);
+  // What has just come up takes no press yet (client shared/ui/aim.ts).
+  await waitIdle(page);
   await enabled.click();
 }
 
@@ -200,5 +202,6 @@ export async function performLook(page: Page, what: "study" | "fence", then: str
   if (action.t === "upgrade" || action.t === "buyCard" || action.t === "buyRelic") await page.locator(`[data-region=dayoff-look] ${pickSel(then)}`).click();
   const enabled = page.locator(`[data-region=dayoff-look] ${lookSel(then)}:not([disabled])`);
   await expect(enabled, `exactly one enabled control in the look carries ${then}`).toHaveCount(1);
+  await waitIdle(page);
   await enabled.click();
 }

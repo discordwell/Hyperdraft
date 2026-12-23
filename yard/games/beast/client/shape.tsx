@@ -107,7 +107,7 @@ export type EndOffer = {
   readonly cellBars: { readonly spare: number; readonly kept: number; readonly taken: number };
   /** What this end does to the Doorman by his own doors (mechanics/cage/gate.ts `doorsAhead`; 2026-12-22); null with nothing. */
   readonly doors: DoorsDo | null;
-  /** This end takes the last of his health, so the run ends: its press stepped on a copy, never told from a hidden move. */
+  /** This end takes the last of his health, so the run ends, never told from a hidden move. */
   readonly endsRun: boolean;
   /** The dares this end judges: each won one's pay, each lost one's forfeit (next turn's start), each owed at the next fight. */
   readonly dare: { readonly won: readonly number[]; readonly lost: readonly number[]; readonly owed: readonly number[] };
@@ -331,7 +331,15 @@ export type Local = {
   readonly video?: number | null;
   /** His deck opened over Nan's hatch for her take-out (LN539, 2026-12-19); absent: shut. */
   readonly removing?: boolean;
+  /** The room just won, behind the pages of what it pays; absent: none (a reload, or a stop since). */
+  readonly won?: WonRoom;
 };
+
+/**
+ * The last a fight's page showed as it was won (slice.tsx `wonAfter`): its observation, the one it was won to, and what
+ * the replay had folded and told by then. The pages of what the fight pays stand over that room (room-behind.tsx).
+ */
+export type WonRoom = Pick<Model, "obs" | "shown" | "view" | "told">;
 
 /** The signs of a machine that has worked on a card of his. */
 export const MADE_SIGNS = ["refines", "doubles", "wrecks", "halves", "leaves"] as const satisfies readonly FoeSign["kind"][];
@@ -425,6 +433,8 @@ export type Model = {
   readonly video?: number | null;
   /** A5: his deck open over Nan's hatch for her take-out (`Local.removing`). */
   readonly removing?: boolean;
+  /** The room just won (`Local.won`). */
+  readonly won?: WonRoom | null;
 };
 
 /** A place of the run layer: a stop of the Site's plan, as the page's facts carry it. */
@@ -887,6 +897,8 @@ export type Look = {
   figureArt(enemy: string): string;
   /** `StageScene.backdrop` of a fight by its case id and, at the gate, where he is in the fight. */
   backdrop(caseId: string, stage?: GateStage): string;
+  /** The corridor of an act's floor, by the act: what stands behind a stop with no place of its own. */
+  corridor(act: number): string;
   /** The open cage (2.4: a frame and a few thick bars, packet 9), drawn over what is in it, at the cage's box. */
   cage: (size: Size, bent?: CageBent) => string;
   /** The open cage's gate by itself, as it flies off. */

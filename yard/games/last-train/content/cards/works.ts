@@ -39,7 +39,7 @@ export const WORKS_CARDS = {
       [{ do: "block", n: 2, per: "ownRepeats", plus: 2 }],
       [{ do: "block", n: 3, per: "ownRepeats", plus: 3 }],
     ],
-    own: { coupled: "Gain {block.plus} Block, and {block} more each time it repeats this turn." },
+    own: { coupled: "Gain {block.plus} Block, and {block} more for each time it has repeated this turn." },
   },
   governor: {
     name: "Governor", rarity: "uncommon", cost: [1, 1], paint: "jade",

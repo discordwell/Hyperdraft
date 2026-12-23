@@ -13,6 +13,7 @@
 import type { CardDef, Carves, Content, DealRules } from "./content.ts";
 import { indexById } from "./content.ts";
 import type { NonEmpty } from "./symbols.ts";
+import type { LegalAction } from "./actions.ts";
 import type { Game } from "./rules.ts";
 import type { GameState, RunState } from "./state.ts";
 import { contentHash } from "./rng.ts";
@@ -66,6 +67,16 @@ export type Tunings = {
   readonly base: Content;
   /** Every tuning the game offers, the default first (it sets nothing). */
   readonly list: NonEmpty<NamedTuning>;
+  /** What the game asks of its deals past laying three out after a win on Hard (deals.ts); absent for a game that asks nothing. */
+  readonly asks?: DealAsks;
+};
+
+export type DealAsks = {
+  /**
+   * A run lost on Hard in this act, or a later one, lays one deal out for the next, and each such run one more, up to
+   * three. (2026-12-23, asked for so: with one run on Hard in ten won, half the players had met no deal in six runs.)
+   */
+  readonly lostIn: number;
 };
 
 function isLeaf(v: unknown): v is number | string | boolean {
@@ -228,15 +239,26 @@ function stillHere(content: Content, run: RunState): boolean {
   return has(content.cards, Object.values(run.deck).map((c) => c.card)) && has(content.relics, run.relics) && has(content.leads, leads) && has(content.cases, cases);
 }
 
-/** The state where this game can show it and take each of its legal actions, else null. */
+/** The state where this game can show it and take each of its legal actions, and counts right in all of them, else null. */
 function playedOn(game: Game, state: GameState): GameState | null {
+  const plays = (s: GameState): boolean => counts(s) && counts(observe(game, s));
   try {
     if (state.screen.screen === "encounter") showMovesGone(encSim({ game, state, log: createLog(false) }));
-    observe(game, state);
-    return legalActions(game, state).every((l) => step(game, state, l.action, { events: false }).ok) ? state : null;
+    const took = (l: LegalAction): boolean => {
+      const r = step(game, state, l.action, { events: false });
+      return r.ok && plays(r.state);
+    };
+    return plays(state) && legalActions(game, state).every(took) ? state : null;
   } catch {
     return null;
   }
+}
+
+/** That no number in it, and none its words say, is NaN: what a sum makes of a number the save lacks ("Deal NaN damage", Moult's lead, 2026-12-23). */
+function counts(x: unknown): boolean {
+  if (typeof x === "number") return !Number.isNaN(x);
+  if (typeof x === "string") return !/\bNaN\b/.test(x);
+  return typeof x !== "object" || x === null || Object.values(x).every(counts);
 }
 
 /** What a module keeps now and did not when the run was saved (Last Train's lead, 2026-12-22), as it keeps it at a run's and a fight's start. */

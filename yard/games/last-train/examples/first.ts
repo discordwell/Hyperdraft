@@ -42,8 +42,8 @@ const couples = (label: string, carriage: number): string => `couple:0@${carriag
 const heat = (label: string, carriage: number, n: number): string => `heat:${n}@${carriage - 1}/${label}`;
 
 const DROVERS = FOES.drover.hp;
-/** What each of the Drovers' first moves hits for as its turn comes: its number and the 1 Strength each move before it gave. */
-const DROVE = FOES.drover.cycle.map((m, i) => m.does.reduce((n, d) => n + ("hit" in d ? d.hit : 0), 0) + i);
+/** What each of the Drovers' first moves hits for as its turn comes: its number and the Strength each move before it gave. */
+const DROVE = FOES.drover.cycle.map((m, i) => m.does.reduce((n, d) => n + ("hit" in d ? d.hit : 0), 0) + FOES.drover.cycle.slice(0, i).reduce((n, before) => n + (before.grow ?? 0), 0));
 const GANG = FOES.rail_gang.hp;
 const TOWN = FOES.company_town.hp;
 const MODEL = FOES.company_town.data.town!.hp;

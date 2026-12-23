@@ -6,6 +6,7 @@ import type { EncounterView, GameState } from "@yard/core";
 import { SCHEMA, cardUid, caseDef, caseId, coming, contentHash, createLog, effectiveCase, enemyDef, enemyId, enemyMaxHp, endTurnPlan, initialRun, leadId, legalActions, observe, progressSteps, publicSample, seed, spendPayload, startEncounter } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { flat } from "./verify-4a/enemy-sim.ts";
+import { JOE_NAMED } from "../src/act1/flags.ts";
 import { act, edit, enc, end, play, setHand, start } from "./verify/helpers.ts";
 
 const DUCKS = Array<string>(12).fill("duck");
@@ -187,7 +188,7 @@ describe("Cuffed to the Witness", () => {
     // The lead's player, 2026-12-22, on Hard: "the caption at the spend slots goes on saying 'Each card you play spends the
     // next'", and it cost 31 health.
     const short = (x: GameState) => (see(x).mech as unknown as { case: { says: { short: string } } }).case.says.short;
-    expect([short(s), short(free)]).toEqual(["Each card you play spends the next", "The cuffs are off: spend as you like"]);
+    expect([short(s), short(free)]).toEqual(["Each card spends the next one", "The cuffs are off"]);
     expect(steps(end(noir, free, [next!]))).toEqual([1, 2 + 1]);
   });
 });
@@ -203,6 +204,9 @@ describe("Captain Royce", () => {
     expect(inHand(three()).length).toBe(1);
     const four = end(noir, three(), []);
     expect([inHand(four).length, papers(four).length]).toEqual([0, 0]);
+    // Nobody is told to sign what he has not been handed.
+    const short = (x: GameState) => (observe(noir, x).screen as unknown as { mech: { case: { says: { short: string } } } }).mech.case.says.short;
+    expect([s, three(), four].map((x) => short(x).startsWith("Sign It"))).toEqual([false, true, false]);
   });
 
   it("signed, he does not swing, and the paper asks one more at the last boss for as long as it is in the deck", () => {
@@ -873,6 +877,16 @@ describe("the old cases, each with a line of its own (fights.md 6)", () => {
     expect(see(last).ifCleared?.then).toBe("cracked");
   });
 
+  it("No Name on the Tag: with every picker down and no name to him, it pays a little gold and no card, and nobody knows him", () => {
+    const pays = (x: GameState) => { const { gold, card } = see(x).paying!.now; return { gold, card }; };
+    const s = edit(at("a_clean_pair_of_hands", ["jab", ...GUMSHOES]), (c) => { const e = enc(c) as { enemies: { hp: number }[] }; e.enemies = e.enemies.slice(0, 1); e.enemies[0]!.hp = 1; for (const w of enc(c).waves) w.came = 1; });
+    expect(see(s).ifCleared?.then).toBe("passed");
+    expect(pays(s).card).toBe(false);
+    const over = play(noir, s, uidOf(s, "jab"), enc(s).enemies[0]!.uid);
+    expect(over.run.lastEncounter).toMatchObject({ way: "passed" });
+    expect(over.run.flags).not.toContain(JOE_NAMED);
+  });
+
   it("Night Court: nobody lays a hand on the Nightbird until June has told her story", () => {
     const s = at("night_court", ["jab", "jab", "jab", ...GUMSHOES]);
     const up = (x: GameState) => legalActions(noir, x).some(({ action: a }) => a.t === "play" && a.target === enc(x).enemies[0]!.uid);
@@ -910,7 +924,7 @@ describe("the old cases, each with a line of its own (fights.md 6)", () => {
   it("The Paddy Wagon: 8 gold stops a bull's swing", () => {
     const three = end(noir, end(noir, at("the_paddy_wagon_act1", LONG), []), []);
     const bull = see(three).enemies.find((e) => e.enemy === "bull_on_the_take")!;
-    expect(bull.intent).toMatchObject({ answer: { gold: 8 } });
+    expect(bull.answer).toMatchObject({ gold: 8 });
   });
 
   it("Dips on the Trolley: what you don't block costs 2 gold a point, and health when that is gone", () => {
@@ -981,10 +995,10 @@ describe("Coffee in the Jungle", () => {
     let s = second(["jab", "sweet_talk"]);
     s = play(noir, s, uidOf(s, "jab"), enc(s).enemies[KID]!.uid);
     expect(foe(s, "The Road Kid")!.intent).toMatchObject({ text: "Jostle 12" });
-    expect(foe(s, "The Road Kid")!.intent!.answer ?? null).toBeNull();
+    expect(foe(s, "The Road Kid")!.answer ?? null).toBeNull();
     const next = end(noir, edit(s, (c) => { c.run.hp = 60; }), []);
-    expect(foe(next, "The Road Kid")!.intent!.answer ?? null).toBeNull();
-    expect(foe(next, "The Partner")!.intent!.answer).toMatchObject({ symbol: "lips" });
+    expect(foe(next, "The Road Kid")!.answer ?? null).toBeNull();
+    expect(foe(next, "The Partner")!.answer).toMatchObject({ symbol: "lips" });
   });
 
   it("with all three sitting the new man comes clean, and what he says fills the step", () => {

@@ -8,6 +8,7 @@ import type { OpModule, TextCtx } from "../rules.ts";
 import type { ApplyStatusOp } from "../ops.ts";
 import { applyStatus as applyStatusTo } from "../engine/statuses.ts";
 import { aimedAt, evalAmount, pushInOrder, selectUnits } from "../engine/interpreter.ts";
+import { wordsOf } from "../text/words.ts";
 import { EACH_ENEMY, andList, namedPhrase, quantity, gameStatusName, saysEqual, voiceOf, words } from "../text/grammar.ts";
 
 export const applyStatus: OpModule<"applyStatus"> = {
@@ -69,7 +70,7 @@ export function statusGroupText(tc: TextCtx, ops: readonly ApplyStatusOp[], at: 
       case "player":
         return words(parts, "on you");
       case "allEnemies":
-        return words("every enemy gains", parts);
+        return words(`every ${wordsOf(tc.game).foe ?? "enemy"} gains`, parts);
       case "named":
         return words(`${namedPhrase(tc, target, "every")} gains`, parts);
       case "subject":

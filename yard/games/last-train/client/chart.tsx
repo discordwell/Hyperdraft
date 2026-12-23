@@ -44,6 +44,7 @@ import { BERTH, BERTH_CARRIAGES } from "../content/keys.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { numberWord } from "../mechanics/train/say.ts";
 import type { Trouble } from "../mechanics/types.ts";
+import { riderPage } from "../wiki/pages.ts";
 import type { Aboard, BerthAct, BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
@@ -232,7 +233,7 @@ function whichOf(map: MapFacts, id: string): string {
  * What foes who stand there do, in a few words, as the wiki has it. Regression (a player's look, 2026-12-23): where a
  * fight's foes stand is all that tells one plain fight from another, and what it means was two explanations away.
  */
-const FOES_DO: Readonly<Record<Trouble, string>> = { ahead: "most of them lay Drag", alongside: "they go for a carriage or for you", aboard: "a carriage with one on it does nothing" };
+const FOES_DO: Readonly<Record<Trouble, string>> = { ahead: "most of them put Drag on your train", alongside: "they go for a carriage or for you", aboard: "a carriage with one on it does nothing" };
 
 /** Who tells her what stands at the Unknown stops: the rider whose rule it is. */
 const TELLS = Object.values(RIDERS).find((r) => r.rules.some((x) => x.do === "while" && x.what === "knowsUnknown"))?.name;
@@ -304,6 +305,20 @@ export const BAR_LAYER = "calc(var(--z-flight) + 1)";
 /** A fitting's picture on the bar, as tall as the bar lets it stand (early slice, verifier r2: at 24 it read as a dot). */
 export const FITTING = 30;
 
+/** The fittings the run holds, in the bar. When they are too many for it they stand closer, one over the next, and every control beside them keeps its size. */
+export function FittingsHeld(props: { readonly things: readonly Parameters<typeof ThingHeld>[0]["thing"][] }) {
+  if (props.things.length === 0) return null;
+  return (
+    <span data-region="relics" style={{ display: "flex", alignItems: "center", gap: 4, flex: "0 1 auto", minWidth: 0 }}>
+      {props.things.map((thing) => (
+        <span key={thing.picture} style={{ display: "flex", flex: "0 1 auto", minWidth: 0 }}>
+          <ThingHeld thing={thing} size={FITTING} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** On a phone: the room the bar's money, health, deck, Rules and Settings take with their gaps, and each fitting or rider; and the least width her train is drawn in. */
 const BAR_ITEMS = { w: 430, held: TAP + 14 } as const;
 /** The room the day takes there ("10/12"): it stands on a phone's chart where her train has room beside it. */
@@ -344,9 +359,7 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
         right={
           <>
             <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own. Each one can be played or laid on a carriage." }} />
-            {o.run.relics.map((r) => (
-              <ThingHeld key={r.relic} thing={heldOf(pageObs(props.model), r)} size={FITTING} />
-            ))}
+            <FittingsHeld things={o.run.relics.map((r) => heldOf(pageObs(props.model), r))} />
             {(pageObs(props.model)?.aboard ?? []).map((r) => (
               <RiderHeld key={r.key} rider={r} />
             ))}
@@ -362,7 +375,7 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
 export function RiderHeld(props: { readonly rider: Aboard }) {
   const { key, name, text } = props.rider;
   const phone = useForm() === "phone";
-  const tip = useTip({ title: name, line: text }, { page: "t:pick-up" });
+  const tip = useTip({ title: name, line: text }, { page: `u:${riderPage(key)}` });
   return (
     <span {...tip} role="img" aria-label={name} data-held={`rider/${key}`} style={{ display: "inline-flex", flex: "none", alignItems: "center", justifyContent: "center", width: phone ? TAP : FITTING + 8, height: phone ? TAP : FITTING, ...(phone ? { margin: "0 -4px" } : {}) }}>
       <Art artKey={`char/${key}/idle`} w={FITTING + 8} h={FITTING} fit="contain" alt="" />

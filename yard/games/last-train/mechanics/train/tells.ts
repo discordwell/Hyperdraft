@@ -25,7 +25,7 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  * - `throw`: Cinders thrown by acts (`n`); `burned`: a Cinder burned; `held`: the Cinders that burned in the hand as the turn ended (`n`), which the ash bills.
  * - `later`, `laterEnergy`: the cards and the energy the train gave as the turn ended (`n`), there next turn.
  * - `boiler`: Runaway Boiler's clause (`n` the damage, which the chassis's line after it says).
- * - `loose`, `uncouple`, `hook`, `pull`, `board`: a carriage taken off or boarded (`about` its card and carriage).
+ * - `loose`, `uncouple`, `hook`, `pull`, `board`: a carriage taken off or climbed aboard (`about` its card and carriage).
  * - `drag`: Drag laid (`n`); `drop`: a hook falls (`n` the cards it dropped); `build`: the Company Town's next
  *   model (`n` the models built); `sendOff`: a boss falls and what it brought goes with it (`n` how many).
  * - `heat`: a card or a carriage made Heat (`n` the Heat added), about the card.
@@ -73,13 +73,13 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   hook: (ev, _w, card) => (named(ev, card) ? `The hook takes ${card} from carriage ${flatcarOf(ev)}.` : `The hook takes ${flatcarOf(ev) === null ? "your back carriage" : `carriage ${flatcarOf(ev)}`}.`),
   drop: (ev) => `The hook falls, and ${ev.n === 1 ? "its card drops" : `its ${ev.n} cards drop`} into your discard pile.`,
   pull: (ev, _w, card) => (named(ev, card) ? `The Devil pulls ${card} off carriage ${flatcarOf(ev)}.` : `The Devil pulls ${flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} off the train.`),
-  board: (ev) => `A foe climbs onto ${flatcarOf(ev) === null ? "the train" : `carriage ${flatcarOf(ev)}`}.`,
+  board: (ev) => `A foe climbs aboard ${flatcarOf(ev) === null ? "the train" : `carriage ${flatcarOf(ev)}`}.`,
   drag: (ev) => `${ev.n} more Drag on your train.`,
   // T5 r1 finding 9: the first model was "another" beside core's "Model arrives".
   build: (ev) => (ev.n <= 1 ? "The Company Town builds a model." : "The Company Town builds another model."),
   // LN213: the train picks up the damned on the way. n: the carriages after it, 0 when the train was at its cap and the riders paid.
   pickUp: (ev) => (ev.n === 0 ? "Your train has no room for another carriage, so you get money instead." : `One more carriage: your train has ${ev.n} now.`),
-  heat: (ev, _w, card) => `${card ?? (flatcarOf(ev) === null ? "A card" : carOf(ev))} makes ${ev.n} Heat.`,
+  heat: (ev, _w, card) => `${card ?? (flatcarOf(ev) === null ? "A card" : carOf(ev))} generates ${ev.n} Heat.`,
   swap: (ev) => (flatcarOf(ev) === null ? "Two carriages change places." : `Carriages ${flatcarOf(ev)} and ${ev.n} change places.`),
   sendOff: (ev) => `The boss falls, and ${ev.n === 1 ? "the foe it brought goes" : `the ${ev.n} foes it brought go`} with it.`,
   lay: (ev, _w, card) => `${card ?? "A card"} is laid on ${flatcarOf(ev) === null ? "the train" : `carriage ${flatcarOf(ev)}`}, to couple as your turn ends.`,
@@ -91,10 +91,10 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   eased: (ev) => `${ev.n} Drag off your train.`,
   tuned: (ev, _w, card) => `${cardOn(ev, card)} works as if upgraded for the rest of the fight.`,
   still: () => "The train makes no pass this turn.",
-  tip: (ev, _w, card) => `${cardOn(ev, card)} is tipped off the rails and destroyed.`,
-  cut: (ev, _w, card) => `${cardOn(ev, card)} is cut off your train.`,
-  kick: (ev, _w, card) => `${cardOn(ev, card)} is kicked off your train.`,
-  freeze: (ev, _w, card) => `${cardOn(ev, card)} is frozen, and sits out the next pass.`,
+  tip: (ev, _w, card) => `${cardOn(ev, card)} is destroyed.`,
+  cut: (ev, _w, card) => `${cardOn(ev, card)} is destroyed.`,
+  kick: (ev, _w, card) => `${cardOn(ev, card)} is destroyed.`,
+  freeze: (ev, _w, card) => `${cardOn(ev, card)} sits out the next pass.`,
   saved: (ev, _w, card) => `${cardOn(ev, card)} takes the whole hit and is destroyed.`,
   halve: (ev) => `Half your boiler is let out: ${ev.n} Heat gone.`,
   turned: () => "The train is turned end for end.",

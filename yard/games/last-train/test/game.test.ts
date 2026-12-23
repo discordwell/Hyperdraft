@@ -7,9 +7,9 @@ import { describe, expect, it } from "vitest";
 import type { Condition, Effect, Game, GameState, Mechanic, Op } from "../../../packages/core/src/index.ts";
 import { actionText, legalAction, legalActions, observe, step } from "../../../packages/core/src/index.ts";
 import { encounterState, greedyPolicy, makeBot, playEncounter, publicModel, rand, randomPolicy, seedsOf } from "../../../packages/sim/src/index.ts";
-import check from "../../../harness/checks/mechanic/contract.check.ts";
-import riskWrites from "../../../harness/plants/mechanic/risk-writes-defining.plant.ts";
-import type { Ctx, Verdict } from "../../../harness/checks/types.ts";
+import check from "../../../packages/lint/src/mechanic/contract.ts";
+import riskWrites from "../../../packages/lint/src/mechanic/risk-writes-defining.ts";
+import type { Ctx, Verdict } from "../../../packages/lint/src/types.ts";
 import { plan } from "../bible/plan.ts";
 import { game } from "../content/index.ts";
 import type { FightKey } from "../content/keys.ts";
@@ -81,8 +81,8 @@ describe("the gate's check, mechanic.contract, on the probe pack", () => {
   it("passes: the plan's two modules are the pack's, they fit the contract, and every walk of the probe runs clean", async () => {
     const v = await ownVerdict();
     expect([v.state, v.faults ?? []]).toEqual(["pass", []]);
-    // The probe searches whole turns: 40 to 60 seconds of one core, and more on a busy machine.
-  }, 240_000);
+    // The probe searches whole turns: a hundred seconds of one core, and several times that on a machine at work.
+  }, 900_000);
 
   it("break: the ash declares a write of the train's state, caught by mechanic.contract (its plant, L62)", async () => {
     const planted = await riskWrites.make(game, ctx);

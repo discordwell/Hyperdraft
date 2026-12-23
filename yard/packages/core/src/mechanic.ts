@@ -77,6 +77,9 @@ export type FoeAttack = { readonly amount: number; readonly times: number; reado
  */
 export type WordHit = { readonly n: number; readonly now: boolean };
 
+/** A foe's attack as a module sizes it (`FoeRules.attack`); `flags`, where given, are its words in place of the move's. */
+export type SizedAttack = { readonly amount: number; readonly times: number; readonly flags?: readonly string[] };
+
 /** A trait a rule puts on a foe for as long as it says so (`FoeRules.traits`). */
 /** `n`: its number, drawn beside its mark (steps off, cards come back). */
 export type FoeTrait = { readonly id: string; readonly name: string; readonly says: string; readonly n?: number };
@@ -98,7 +101,7 @@ export type FoeRules<S = Json> = {
    * Its attack as it lands now, read once as the attack starts and wherever its move is shown, so the number on its head
    * is the number that lands. Null: as its move says.
    */
-  readonly attack?: (es: EncSim, s: S, foe: EnemyUid, as: FoeAttack) => { readonly amount: number; readonly times: number } | null;
+  readonly attack?: (es: EncSim, s: S, foe: EnemyUid, as: FoeAttack) => SizedAttack | null;
   /**
    * Its turn has come and it has a move to make (it does not hesitate): what it does before it, true when that is in the
    * move's place. Asked in a forecast for a foe whose move is hidden too; the move itself does nothing there.
@@ -593,6 +596,10 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      * Defining then risk, the risk module's under the L62 comparison.
      */
     readonly cardPlayed?: (es: EncSim, s: S, card: CardUid, next: CardUid | null) => void;
+    /**
+     * As her turn ends. The relics' and Powers' "At the end of your turn" has been done, with her energy and her hand
+     * still there (engine/turn.ts `runTurnEnd`), but for a module that does them itself (`firesTurnEnd`).
+     */
     readonly turnEnd?: (es: EncSim, s: S, end: TurnEnd) => void;
     /**
      * After a card's operation of the defining module, or an end of its own that left the turn going on
@@ -603,6 +610,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      */
     readonly cardHeard?: (es: EncSim, s: S, heard: readonly MechEvent[]) => void;
   };
+  /**
+   * Its own `hooks.turnEnd` fires the relics' and Powers' `turnEnd` triggers, at a place of its own order that they must
+   * keep: core then leaves them to it, and it must fire them once, whatever the payload. The defining module's only.
+   */
+  readonly firesTurnEnd?: true;
   /**
    * On a copy the forecast reads, as the turn after the enemies' starts: what of the module's own moves with it, so that
    * the number over one just in is the one he will hit for (a pot that grows each turn). Absent: nothing of it does.
@@ -1199,6 +1211,17 @@ export function compareRiskWrites(on: boolean): void {
   comparing = on;
 }
 
+/** `body` without the L62 comparison, for a copy that is thrown away: what a hook wrote there it writes again in the fight itself, where it is compared. */
+export function uncompared<T>(body: () => T): T {
+  const was = comparing;
+  comparing = false;
+  try {
+    return body();
+  } finally {
+    comparing = was;
+  }
+}
+
 /** The risk hook running now, by the defining state it must leave (L62): what that state was, moved on by the defining module's own writes in it (`ownWrite`). */
 let held: { readonly enc: EncounterState | null; before: string } | null = null;
 
@@ -1485,14 +1508,19 @@ let hearing: { readonly by: MechanicId; readonly heard: MechEvent[] } | null = n
 /** Whether the defining module's turn end runs now: a wave that waits for it (content `WaveDef.afterTurnEnd`) holds back. */
 export const definingTurnEnds = (): boolean => hearing !== null;
 
-/** The defining module's half of the turn end (engine/turn.ts `runTurnEnd`); returns what it told, for the risk module. */
-export function runDefiningTurnEnd(es: EncSim, payload: string): readonly MechEvent[] {
+/**
+ * The defining module's half of the turn end (engine/turn.ts `runTurnEnd`); returns what it told, for the risk module.
+ * `triggers` fires the relics' and Powers' first, unless the module does (`firesTurnEnd`): a room they clear waits for
+ * the module's turn end as one it clears does, and a fight they end has none.
+ */
+export function runDefiningTurnEnd(es: EncSim, payload: string, triggers: () => void): readonly MechEvent[] {
   const { defining } = es.game.rules.mechanics;
   const heard: MechEvent[] = [];
   const outer = hearing;
   hearing = { by: defining.id, heard };
   try {
-    defining.hooks.turnEnd?.(es, mechState(es, defining), { payload, heard });
+    if (defining.firesTurnEnd !== true) triggers();
+    if (es.enc.outcome === null) defining.hooks.turnEnd?.(es, mechState(es, defining), { payload, heard });
   } finally {
     hearing = outer;
   }
@@ -1870,8 +1898,8 @@ export function mechFoeMove(es: EncSim, foe: EnemyUid, picked: ActionId): Action
 }
 
 /** A foe's attack as it lands now (`FoeRules.attack`); null where no module sizes it. */
-export function mechFoeAttack(es: EncSim, foe: EnemyUid, as: FoeAttack): { readonly amount: number; readonly times: number } | null {
-  let now: { readonly amount: number; readonly times: number } | null = null;
+export function mechFoeAttack(es: EncSim, foe: EnemyUid, as: FoeAttack): SizedAttack | null {
+  let now: SizedAttack | null = null;
   foeRule(es, "attack", (rule, s) => void (now = rule(es, s, foe, now === null ? as : { ...as, ...(now as object) }) ?? now));
   return now;
 }

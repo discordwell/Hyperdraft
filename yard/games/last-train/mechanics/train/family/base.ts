@@ -43,7 +43,7 @@ function hitSays(a: ActOf<"hit">, w: Saying, prev: Parameters<Family<"hit", neve
     joins = false;
   }
   if (a.fells !== undefined) {
-    parts.push(`if it fells the foe, ${inner(a.fells, w)}`);
+    parts.push(`if the foe falls, ${inner(a.fells, w)}`);
     joins = false;
   }
   return joins ? clause(parts[0]!) : alone(...parts);
@@ -61,7 +61,7 @@ function hitWorth(a: ActOf<"hit">, v: Pricing): number {
   return (v.count(a) + share) * rounds * grown * (a.to === undefined ? 1 : FOES[a.to]) + FELLS * v.acts(a.fells ?? []);
 }
 
-/** "Deal 6 damage, twice if a carriage has repeated this turn", "Deal 3 damage; 9 if you've drawn past your hand", or both sides in full. */
+/** "Deal 6 damage, twice if a carriage has repeated this turn", "Deal 3 damage; 9 if you've drawn an extra card", or both sides in full. */
 function ifSays(a: ActOf<"if">, w: Saying): Part {
   const asks = tallyRow(a.when.count).asks(a.when.least ?? 1, w.face);
   const [yes, no] = [a.then.length === 1 ? a.then[0] : undefined, a.else?.length === 1 ? a.else[0] : undefined];
