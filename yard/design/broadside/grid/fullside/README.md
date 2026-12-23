@@ -278,6 +278,59 @@ What it gives: districts of 12 left after a last fight on Hard, two copies of th
 
 Tried and changed, because it gave nothing or less than nothing: a Held Breath that grew for each Hard Over on its side (two on one side are seldom); a Roll Call that counted the lost ones too (few are lost); Bombers at any foe, faced by a gun or not (a gun does that); a Shutter that took three hits. A Trapdoor that came back to the hand went off five times a fight and not twice, and she was no better off for it, because each time the shot had cost her a district first. One that went off before the shot gave +5.1 (0.7), five times any other, and −0.7 at 3 instead of 5: it is all in whether the shot comes.
 
+## The road's cards
+
+Eight for each trade: five common, two uncommon, one rare. The sixteen that came on 23 December are for the road only; the voyage from the menu keeps its own eight. Each asks for its own kind and says so. Names and texts are mine until the lead gives others, and each has a picture that was there already (`pic` in `words.mjs`).
+
+| One Great Side | | What it does | Drilled: what is new |
+|---|---|---|---|
+| All Five | common | Counts 1, or 3 while all five guns of its side are loaded. | four |
+| Follow On | common | Counts 1. Costs no order on a side with three loaded guns. | 1, this turn too. |
+| Straight Through | common | Counts 1. Its shot loses nothing in what it wrecks. | No shot of its side loses anything |
+| Quick Hands | uncommon | Counts 1. When its side fires, those guns can be loaded again at once. | once, and you have one more order. |
+| Her Whole Weight | rare | Counts as much as the rest of its side. Once a fight. | As often as it is laid. |
+
+| The Boats | | What it does | Drilled: what is new |
+|---|---|---|---|
+| Cast Off | common | Costs no order. Draw a card for each small ship out. Small ships cost no order this turn. | turn or the next. |
+| Convoy | common | Counts 1, and 1 more for each small ship out. | out or lost. |
+| Spotter | common | Costs no order. Sits on a foe: for each small ship out, 1 less wrecks it. Comes home. | Goes on to the next. |
+| Empty Boat | common | Nobody is aboard. Hits a foe for 1 at once, and 2 more for each small ship out. It is lost. | comes home. |
+| All Boats | rare | Every small ship out hits one foe for 3, all together. Once a fight. | As often as it is played. |
+
+| Give It Back | | What it does | Drilled: what is new |
+|---|---|---|---|
+| Old Plate | common | Takes three hits. Counts 1, and 2 more for each hit it has taken. | its side |
+| Back in Place | common | Costs no order. The last card knocked out comes back to your hand. | two cards knocked out come |
+| Fill the Gap | common | Counts 1, or 3 in a gun where a card was knocked out. | or beside |
+| Last Word | common | Counts 1. When it is knocked out, it fires for the number of its side. | all its side |
+| Reckoning | uncommon | Counts 1, this turn too, and 3 more for each card knocked out last turn. | in the last two turns. |
+| Everybody Pays | rare | This turn, whoever hits you is hit for 5. Once a fight. | 5 first. |
+
+- Counted once and small: two copies more in the deck of its own plan and in the two others, districts left of 30 after the four hard fights, on the same 16 seeds (`LIGHTS=30 ADD=2 L=road.hard.both,… node fullside/count/drill.mjs 16`). That is 1 off either way, and nothing stood out by more than 2 but one: an Empty Boat that hit for 3 by itself gave the other plans' decks +1.6 (0.6) and its own +0.4 (0.7). Now it is nothing without small ships.
+- Two did not pay in their own deck and were changed: a Convoy that counted 3 while two small ships were out (−1.6, 0.7), now 1 for each; a Reckoning that had to lie loaded for a turn first (−1.6, 1.3), now it can fire in the turn it is laid.
+- Three cost no order now, because an order is a third of a turn and they gave less than that: Cast Off, Spotter, Back in Place.
+- With 12 districts the same count said nothing: the Boats' deck had 9.6 left with no card more, and Give It Back 2.5, so one could win no more and the other could lose no more.
+
+## Her parts
+
+Twelve with the two ways to move of the Works (Anchor, Second Engine). A small one helps, a great one changes how the deck is played, and each takes something away; what it takes stands in its text. Two with the same row cannot both stand on her deck. Each hard fight carries the great one that it is the kind of fight for.
+
+| Part | | Row | What it gives and takes |
+|---|---|---|---|
+| End Guns | small | 1 | At the bow. Port gun 1 and starboard gun 1 fire out ahead of her when nobody is beside them. A hit on one of them costs 1 district more. |
+| Iron Bow | small | 1 | A Freighter that meets her bow is wrecked. A shot from ahead costs 1 district more. |
+| Signal Mast | small | 2 | Each side counts 1 more while a small ship is out. A hit on port gun 2 and starboard gun 2 costs 1 district more. |
+| Cross Passage | small | 3 | Joins port gun 3 and starboard gun 3. When one side fires, the gun across fires with it, if it is ready, and stands open too. |
+| Workshop | small | 3 | The first card knocked out in a fight is back in your hand next turn. Every fight begins with two orders. |
+| Flight Deck | small | 5 | Every fifth turn from the first, Fighters stand on it in the place of a card, and cost no order. Small ships come home to your hand. |
+| Blast Doors | great | 1 | Whoever knocks out a card is hit for 3. Loaded guns stop nothing of a hit. |
+| Bellows | great | 2 | Between port gun 2 and starboard gun 2. Cards there are ready at once, and stop nothing of a hit. |
+| Long Gallery | great | 3 | Five guns that fire together count 4 more. A side with fewer than three ready guns does not fire. |
+| Boat Yard | great | 5 | Small ships cost no order. You draw four cards, not five. |
+
+Not counted one by one; the whole roads below have them on her deck.
+
 ## What a person found: the voyage won with one light
 
 A person who had not seen the game won the Hard voyage with 1 light of 12 on 22 December, and found it fair. What cost them most was not known before it was too late, so the page now says it. Leave the difficulty as it is.
