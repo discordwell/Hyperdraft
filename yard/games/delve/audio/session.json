@@ -1,4 +1,14 @@
 {
+"plan": [
+{"name":"title","seconds":10,"press":[640,60]},
+{"name":"new run","seconds":9,"click":"new run"},
+{"name":"first fight","seconds":80,"frame":"fight","set":{"inner.run.hp":200,"inner.run.maxHp":200},"pause":900,"acts":[["^lay:",3],["^work"],["."]]},
+{"name":"reward","seconds":13,"frame":"reward","pause":2500,"acts":[["^take",1],["."]]},
+{"name":"map","seconds":13,"frame":"run","pause":3000,"acts":[["^travel"],["."]]},
+{"name":"shop","seconds":16,"frame":"trader","pause":2500,"acts":[["^buy",3],["^(remove|trade)",5],["."]]},
+{"name":"boss","seconds":80,"frame":"tor","set":{"inner.run.hp":300,"inner.run.maxHp":300},"pause":900,"acts":[["^lay:",3],["^work"],["."]]},
+{"name":"end","seconds":12,"frame":"ending-summary"}
+],
 "ms": 249923,
 "marks": [[0,"title"],[10950,"new run"],[20769,"first fight"],[103859,"reward"],[119241,"map"],[136100,"shop"],[154355,"boss"],[236637,"end"]],
 "settings": {"speed":"normal","motion":"system","labels":false,"record":true,"skin":null,"sound":true,"music":1,"effects":1},
