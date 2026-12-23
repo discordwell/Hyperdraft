@@ -3,7 +3,10 @@
 // the door, and that is how long nothing at all is heard, for each boss his own. The Grey Man has the dark (all-along.ts)
 // and SCP-3125 its light (room-door.ts) instead.
 
+import type { FigureId } from "../../../packages/shell/src/game.ts";
+import { useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import { BOSSES_LATER } from "./acts.ts";
+import { HERO, thingFigure } from "./shape.tsx";
 import type { Model } from "./shape.tsx";
 
 /** In ms at Normal from the fight's start: `tape`: it runs so long, and then the name is up; `still`: nothing is heard, till he walks in. */
@@ -19,10 +22,25 @@ export const quietOf = (kase: string | null | undefined): Quiet | null => (kase 
 
 /** Whether the page's own beds are out: from the fight's start until the boss walks in. */
 export const inQuiet = (m: Pick<Model, "told">): boolean => m.told?.quiet !== undefined;
+const isBoss = (enemy: string): boolean => [BOSSES_LATER.enemies.director, BOSSES_LATER.enemies.doorman, BOSSES_LATER.enemies.unlocked].some((x) => x === enemy);
+/**
+ * Whom what END TURN costs waits for, so that nothing of a boss's is on the page before he is in the room (asked for so,
+ * 2026-12-23): nobody has come yet in the quiet, and then it is him, till he stands in his place. Null: for no one.
+ */
+export type Awaited = FigureId | "nobody" | null;
+export function awaited(m: Pick<Model, "told">, kase: string, stands: readonly { readonly enemy: unknown; readonly uid: unknown }[]): Awaited {
+  if (inQuiet(m)) return "nobody";
+  const boss = quietOf(kase) === null ? undefined : stands.find((x) => isBoss(x.enemy as string));
+  return boss === undefined ? null : thingFigure(boss.uid as number);
+}
+/** Whether that is still to come. */
+export function useAwaited(who: Awaited): boolean {
+  const there = useArrived(who === null || who === "nobody" ? HERO : who);
+  return who === "nobody" || (who !== null && !there);
+}
 /** The boss's name over the door: up as the tape stops, and for as long as he is there (`stands`: the things of the room). */
 export function nameOver(m: Pick<Model, "told">, kase: string, stands: readonly string[]): string | null {
   const own = quietOf(kase);
   if (own === null || m.told?.quiet === "tape") return null;
-  const { director, doorman, unlocked } = BOSSES_LATER.enemies;
-  return m.told?.quiet === "named" || stands.some((x) => x === director || x === doorman || x === unlocked) ? own.name : null;
+  return m.told?.quiet === "named" || stands.some(isBoss) ? own.name : null;
 }

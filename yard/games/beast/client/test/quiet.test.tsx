@@ -9,7 +9,8 @@ import { touchSound } from "../../audio/cues.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import { audio } from "../audio.ts";
 import { cues } from "../beats.tsx";
-import { QUIETS, inQuiet, nameOver } from "../quiet.ts";
+import { QUIETS, awaited, inQuiet, nameOver } from "../quiet.ts";
+import { thingFigure } from "../shape.tsx";
 import type { BeastEvent, CageTold, Model, Shape } from "../shape.tsx";
 import { NO_MS, onRefused, refuse, refusedBy, saysNo, staysUp } from "../skin/no.ts";
 import { toldAfter } from "../slice.tsx";
@@ -23,7 +24,9 @@ describe("the quiet before a boss", () => {
     for (const kase of [director, gate] as string[]) {
       const q = QUIETS[kase]!, beats = beatsAt(kase);
       expect(beats.filter((b) => b.beat === "sound").map((b) => b.sound)).toEqual([q.sound]);
-      expect(beats.filter((b) => b.beat === "hold").map((b) => b.ms)).toEqual([q.tape + q.still]);
+      // A press is over it at once; and the tape is laid from its end, so a faster replay plays none of it over his name.
+      expect(beats.filter((b) => b.beat === "hold").map((b) => [b.ms, b.press])).toEqual([[q.tape + q.still, "over"]]);
+      expect(beats.filter((b) => b.beat === "sound").map((b) => b.lands)).toEqual([q.tape + q.still]);
       expect(Math.abs(PATCHES[q.sound].ms - q.tape), "it stops as the name comes").toBeLessThan(60);
     }
     const stills = Object.values(QUIETS).map((q) => q.still);
@@ -46,6 +49,17 @@ describe("the quiet before a boss", () => {
     const over = toldAfter(named, { cue: comes, beats: [], at: 1820 });
     expect([inQuiet(m(over)), nameOver(m(over), kase, [BOSSES_LATER.enemies.director as string])]).toEqual([false, "O-5"]);
     expect(nameOver(m(null), "beast_moths", ["beast_moth"])).toBeNull();
+  });
+});
+
+describe("what END TURN costs", () => {
+  // Regression (seen on film, 2026-12-23): "-5" stood under END TURN in the Doorman's quiet, before he was in the room.
+  it("waits for the boss: for nobody yet in the quiet, then for him, and for no one in any other fight", () => {
+    const m = (quiet?: "tape" | "named") => ({ told: quiet === undefined ? null : { quiet } }) as unknown as Pick<Model, "told">;
+    const him = [{ enemy: BOSSES_LATER.enemies.doorman, uid: 4 }];
+    expect([awaited(m("tape"), gate as string, []), awaited(m("named"), gate as string, [])]).toEqual(["nobody", "nobody"]);
+    expect(awaited(m(), gate as string, him)).toBe(thingFigure(4));
+    expect([awaited(m(), gate as string, []), awaited(m(), "beast_moths", [{ enemy: "beast_moth", uid: 4 }])]).toEqual([null, null]);
   });
 });
 
