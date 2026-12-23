@@ -104,7 +104,7 @@ const COUNTS: Readonly<Partial<Record<CountOf, readonly RoleOf[]>>> = {
   spark: reads(T.energy), near: reads(T.energy), caught: reads(T.catches), nth: reads(T.catches),
   burnt: reads(T.burn), burnedBy3: reads(T.burn),
   lights: reads(T.light), keeper: reads(T.light, T.flame), out: reads(T.light),
-  dropped: reads(T.block), twelves: reads(T.block), stayed: reads(T.stays), doubled: reads(T.stays), lines: reads(T.later),
+  dropped: reads(T.block), stayed: reads(T.stays), doubled: reads(T.stays), lines: reads(T.later),
   hand: reads(T.hand), lacks: reads(T.hand), pile: reads(T.drawPile), pileEmpty: reads(T.drawPile), deck: reads(T.deck),
   allBleeding: reads(T.bleeding), came: reads(T.flame), brighter: reads(T.firefly), free: reads(T.free), lastPlays: reads(T.played),
 };
