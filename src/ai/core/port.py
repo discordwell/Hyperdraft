@@ -44,8 +44,8 @@ class Action:
 
     ``chance`` marks an action that draws, searches, reveals, flips a coin or
     picks at random: what follows it depends on something the seat cannot see
-    yet, so the planner executes a line only up to and including its first
-    such action (PLAN §1.4 step 5). The port sets it in ``legal``.
+    yet, so a bot plays its line only up to and including its first
+    such action. The port sets it in ``legal``.
     ``attackers`` names the attacking units of an attack, and ``blocks`` the
     blocks as (blocker id, attacker id) pairs, for the games with combat.
     """
@@ -102,9 +102,8 @@ class Outcome:
 
 
 class GamePort(Protocol):
-    """A game that is plain data makes its bots hundreds of times faster with two things more: ``copied()`` on the
-    game's class, a whole copy of itself (its ``_core_world_seat`` too), which the core then uses in place of a
-    pickle; and ``key(game)`` on the port, a hashable that is equal for equal positions, in place of ``facts``.
+    """A game that is plain data makes its bots hundreds of times faster with one thing more: ``copied()`` on the
+    game's class, a whole copy of itself (its ``_core_world_seat`` too), which the core then uses in place of a pickle.
     """
 
     def decision(self, game: Game) -> Optional[Decision]:

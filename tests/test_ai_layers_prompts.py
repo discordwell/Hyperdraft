@@ -4,7 +4,7 @@ import asyncio
 def test_llm_deck_analysis_prompt_includes_inferred_colors_and_curve():
     from src.ai.layers.generator import LayerGenerator
     from src.ai.llm.base import LLMProvider, LLMResponse
-    from src.cards import ALL_CARDS
+    from mtg_small_cards import CARDS
 
     class FakeProvider(LLMProvider):
         def __init__(self):
@@ -43,7 +43,7 @@ def test_llm_deck_analysis_prompt_includes_inferred_colors_and_curve():
         + ["Swamp"] * 10
     )
 
-    analysis = asyncio.run(gen.generate_deck_analysis(deck_cards, card_defs=ALL_CARDS))
+    analysis = asyncio.run(gen.generate_deck_analysis(deck_cards, card_defs=CARDS))
 
     assert provider.prompts, "Expected the fake provider to be called"
     prompt = provider.prompts[-1]
@@ -56,7 +56,7 @@ def test_llm_matchup_guide_prompt_uses_matchup_analysis_threats_and_answers():
     from src.ai.layers.generator import LayerGenerator
     from src.ai.layers.types import DeckAnalysis, MatchupAnalysis
     from src.ai.llm.base import LLMProvider, LLMResponse
-    from src.cards import ALL_CARDS
+    from mtg_small_cards import CARDS
 
     class FakeProvider(LLMProvider):
         def __init__(self):
@@ -101,7 +101,7 @@ def test_llm_matchup_guide_prompt_uses_matchup_analysis_threats_and_answers():
         key_turns={},
     )
 
-    card_def = ALL_CARDS["Lightning Bolt"]
+    card_def = CARDS["Lightning Bolt"]
     guide = asyncio.run(
         gen.generate_matchup_guide(
             card_def=card_def,
