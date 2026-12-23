@@ -679,7 +679,7 @@ export const LAND_H = 76;
 /** The widths of what a landing button says, in em of the plain face the narrow one falls back to. */
 const EM = { digit: 0.57, letter: 0.7, arrow: 1.6, land: 2.8 } as const;
 /** What a landing deals, as its button writes it: on a phone's there is no room for "million". */
-const dealt = (deals: number, phone: boolean): string => (phone ? figure(deals) : said(deals));
+export const dealt = (deals: number, phone: boolean): string => (phone ? figure(deals) : said(deals));
 /** What a landing on Velvet at 1 does. */
 const LETS_OUT = "Lets it out";
 /** The smallest a landing's numbers are written, in px: under it the word beside them goes, and the health it starts from is left to the foe's plate. */
@@ -694,7 +694,7 @@ export function landSizes(wide: number, deals: number, from: number, to: number,
   const figures = (n: number): number => String(n).length * EM.digit;
   const room = wide - (phone ? 10 : 18);
   const beside = (phone ? 12 : 16) * EM.land + (phone ? 4 : 7);
-  const written = (taken: number): number => Math.min(phone ? 15 : 26, Math.floor((room - taken) / [...dealt(deals, phone)].reduce((n, c) => n + (/[a-z]/.test(c) ? EM.letter : EM.digit), 0)));
+  const written = (taken: number): number => Math.min(phone ? 15 : 26, Math.floor((room - taken) / [...dealt(deals, phone)].reduce((n, c) => n + (/[a-z]/i.test(c) ? EM.letter : EM.digit), 0)));
   const word = written(beside) >= (phone ? LEAST : 17);
   const most = phone ? 11 : 16;
   const marks = (phone ? 13 : 19) + (up === null ? 0 : phone ? 13 : 20) + (also === 0 ? 0 : phone ? 22 : 36);

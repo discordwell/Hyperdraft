@@ -32,7 +32,8 @@ import { MapKey, ZineMap, keyFaces, lastDoor, layerOf, readsOf, stopsOpen, zineG
 import { EndingPage } from "../end.tsx";
 import { Offer, WalkOn, blessingCloser, deckTricks, offerParts } from "../offer.tsx";
 import { FixNotes, OfferNotes, offerNotes, PartNote } from "../pops.tsx";
-import { PAGE_CARD, PageCard, cardMost, pickSize } from "../pick.tsx";
+import { PAGE_CARD, cardMost, pickSize } from "../page-card.ts";
+import { PageCard } from "../pick.tsx";
 import type { PhonePages, Shape, SkateObs } from "../shape.tsx";
 import { ART, FIG, PLATE, VALUE, ZONE, isUnder, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";

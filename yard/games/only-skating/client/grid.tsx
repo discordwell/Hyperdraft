@@ -698,6 +698,8 @@ export function MapKey(props: { readonly map: MapFacts; readonly faces: readonly
                   {payMark(p).glyphs.map((g) => (
                     <Glyph key={g} name={g} size={18} />
                   ))}
+                  {/* What tells two pays of one symbol apart: another card and a card Doubled, a hard fight and more to pick at it. */}
+                  {(p.pays === "card" || p.pays === "double" || p.pays === "tip") && <span>{payMark(p).n}</span>}
                   <span>{p.pays === "here" ? "" : PAY_WORD[p.pays]}</span>
                 </span>
               ))}
