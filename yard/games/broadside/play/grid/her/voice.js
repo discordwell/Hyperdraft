@@ -28,8 +28,8 @@ const whose = (mine) => (mine ? 'hers' : 'his')
 const ROW = { lies: (what) => (/^(gun|again)$/.test(what) ? what : /torpedo|mine/i.test(what) ? 'torpedo' : 'ship'), far: (p, kind = 'shot') => kind, leaves: (what) => what, sails: (sec, how = 'on') => how, lands: (kind) => kind, refit: (what) => what, gun: (p, nth, of = 1) => Math.min(3, of), strip: (left, his) => (his ? 'his' : 'hers'), bulkhead: (k, of, his) => (his ? 'his' : 'hers'), stalls: (p, his) => (his ? 'his' : 'hers'), thrown: (p, mine) => whose(mine), bites: (p, mine) => whose(mine), taut: (p, k, mine) => whose(mine), parted: (p, mine) => whose(mine), drawnIn: (p, mine) => whose(mine), held: (p, by) => (by === 'ice' ? 'ice' : 'blow'), knock: (p, by = 'gun') => by.replace(/ (slow|small)$/, ''), out: (p, n, first, step, by = 'gun') => by.replace(/ (slow|small)$/, ''), stops: (p, his = true) => (his ? 'his' : 'hers') }
 const times = (dB) => 10 ** (dB / 20), near = (v, by = 0.15) => v * (1 + by * (2 * r() - 1))
 let level = 1, lies = false // of what is being said; lies: it goes on under everything else, and gives way to the greatest blows
-/** on: a context, one without a loudspeaker too. at: then the second it is. work: how its pieces of work are done */
-export function build(ctx, { at = null, work = slowly } = {}) {
+/** on: a context, one without a loudspeaker too. at: then the second it is. work: how its pieces of work are done. steel: the address of steel.worker.js, where all of it is made beside the page; without one, or where that does not go, it is made here by `work` */
+export function build(ctx, { at = null, work = slowly, steel = null } = {}) {
   A = ctx; told = at; made = {}; last = {}; act = 0; far = {}; tore = {}; broke = hush = summed = -9; rows = {}; quiet = -99; stood = false
   // One limiter for everything, and behind it a wall: whatever still comes over 0.7 is bent, and nothing leaves above 0.84, which leaves room for what lies between two samples
   const press = A.createDynamicsCompressor(), wall = A.createWaveShaper(), N = 2049; press.threshold.value = -5; press.knee.value = 3; press.ratio.value = 20; press.attack.value = 0.002; press.release.value = 0.16
@@ -37,10 +37,12 @@ export function build(ctx, { at = null, work = slowly } = {}) {
   sets = set.map((v) => gain(v, master)); stage = gain(1, sets[0]); acts = [0, 1].map(() => { const out = gain(1, stage), room = A.createConvolver(), steel = A.createBiquadFilter(); steel.type = 'highpass'; steel.frequency.value = 95; steel.Q.value = 0.5; steel.connect(room); room.normalize = false; room.connect(gain(0.42, out)); const act = { out, into: gain(1, out), steel, room, live: new Set() }, both = [gain(1, act.into), gain(1, steel)]; act.low = { into: both[0], steel: both[1], both, live: act.live }; return act })
   bed = gain(1, sets[1]); page = beside(true); lifts = beside(true); over = beside(); if (told !== null) { on = true; master.gain.value = LOUD }
   song = singer({ A, made, out: gain(times(LEVEL.sings), bed), lowest: TONE * (1 + 0.06 * (r() - 0.5)), now: () => due(), ahead: told === null ? 4 : ROUND }); if (told === null) setInterval(song.fill, 1000)
-  const t = tail(), jobs = BANK.map(({ name, make }) => { const all = make(), step = () => { const { done, value: x } = all.next(); if (!done) return void jobs.unshift(step); const b = A.createBuffer(1, x.length, RATE); b.copyToChannel(x, 0); (made[name] ??= []).push(b); if (LAYERS[name]) begins(name, b) }; return step })
+  const has = (name, x) => { const b = A.createBuffer(1, x.length, RATE); b.copyToChannel(x, 0); (made[name] ??= []).push(b); if (LAYERS[name]) begins(name, b) }
+  const rings = (out) => { const b = A.createBuffer(2, Math.round(TAIL * A.sampleRate), A.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c), x = out[c], k = RATE / A.sampleRate; for (let i = 0; i < d.length; i++) { const u = i * k, j = Math.floor(u); d[i] = ((x[j] ?? 0) * (1 - u + j) + (x[j + 1] ?? 0) * (u - j)) * Math.sqrt(k) } } for (const a of acts) a.room.buffer = b }
+  const here = () => { const t = tail(), jobs = BANK.map(({ name, make }) => { const all = make(), step = () => { const { done, value: x } = all.next(); if (done) has(name, x); else jobs.unshift(step) }; return step }); jobs.splice(20, 0, ...t.jobs, () => rings(t.out)); work(jobs) }
   song.world(place); if (sung) voice.plays(...sung)
-  jobs.splice(20, 0, ...t.jobs, () => { const b = A.createBuffer(2, Math.round(TAIL * A.sampleRate), A.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c), x = t.out[c], k = RATE / A.sampleRate; for (let i = 0; i < d.length; i++) { const u = i * k, j = Math.floor(u); d[i] = ((x[j] ?? 0) * (1 - u + j) + (x[j + 1] ?? 0) * (u - j)) * Math.sqrt(k) } } for (const a of acts) a.room.buffer = b })
-  work(jobs); return master
+  if (steel) try { const w = new Worker(steel); w.onmessage = ({ data: { name, x, tail } }) => (tail ? rings(tail) : has(name, x)); w.onerror = () => { w.terminate(); here() } } catch { here() } else here()
+  return master
 }
 export const tell = (t) => { told = t }
 /** what the browsers' limiter adds of its own accord is taken off again */
@@ -49,7 +51,7 @@ const UNDO = 10 ** (-4.75 * 0.6 / 20)
 function slowly(jobs) { const stop = performance.now() + 5; while (jobs.length && performance.now() < stop) jobs.shift()(); if (jobs.length) setTimeout(slowly, 12, jobs) }
 const C = globalThis.AudioContext ?? globalThis.webkitAudioContext
 /** All of it is made, and nothing is heard yet: so the first press is heard already. A browser keeps it silent until then in any case */
-export function ready() { if (A || !C) return; build(new C()); document.addEventListener('visibilitychange', wake) }
+export function ready() { if (A || !C) return; build(new C(), { steel: globalThis.host?.steel /* the shell this page stands in has it lying there: ../../../client/page.ts */ }); document.addEventListener('visibilitychange', wake) }
 /** How loud she is, and how loud the bed: 0 to 1 each, as a slider goes */
 export function loud(she, room) { set = [she, room].map((v) => clamp(v) ** 2); if (A) for (const [i, g] of sets.entries()) g.gain.setTargetAtTime(set[i], now(), 0.03) }
 export function hear(yes) {
