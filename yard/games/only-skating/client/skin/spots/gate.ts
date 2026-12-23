@@ -56,9 +56,18 @@ const set: SpotSet = {
     const booth = k.pin(.268, .672, 1.2); box(booth, P.tomb, 0, 108, 0, 138, 216, 110); box(booth, P.hide, 0, 34, 57, 130, 60, 4); for (let i = 0; i<5; i++) box(booth, P.bark, -52+i*26, 34, 60, 3, 58, 3); plate(booth, P.shadow, [[-92, 214], [92, 214], [66, 262], [0, 286], [-66, 262]], -66, 132, 0);
     mesh(booth, new T.MeshBasicMaterial({ color: 0x8a5a26 }), new T.PlaneGeometry(92, 78), 0, 138, 57); for (let i = 0; i<6; i++) rod(booth, P.deep, [-40+i*16, 98, 60], [-40+i*16, 180, 60], 2.6, 2.6, 4); box(booth, P.scrap, 0, 92, 68, 112, 7, 30); loft(booth, P.deep, [[98, 24, 10], [128, 20, 9], [140, 9, 8], [156, 12, 10], [168, 5, 5]]); booth.children[booth.children.length-1]!.position.z = 54;
     box(booth, P.linen, 0, 201, 60, 96, 20, 3); letters(booth, P.scar, 'NEXT', 0, 201, 63, 14, 3);
+    // Whoever waits for his turn at it: the rest of the Levy, from the booth to the wagon's gate, one behind the other.
+    const queue: T.Group[] = [];
+    for (let i = 0; i<11; i++) {
+      const m = k.part(k.pin(.318+i*.041+r()*.009, .672-.003*(i%3), .92-.04*(i%2)), 0, 0, -26-9*(i%3)), h = 128+r()*20, coat = i%3 ? P.fern : P.hide;
+      loft(m, coat, [[0, 25, 17], [h*.3, 20, 15], [h*.62, 24, 16], [h*.8, 20, 13], [h*.86, 8, 7]], .9); egg(m, P.clay, -3, h*.95, 3, 9.5, 12, 10);
+      loft(m, P.shadow, [[h*.98, 14.5, 13.5], [h*1.02, 13, 12], [h*1.08, 6, 6]]);
+      rod(m, P.bark, [14, h*.34, 12], [20, h*1.16, 4], 2.6, 2, 5); queue.push(m);
+    }
     const left = k.pin(.036, .674, 1.1); for (const [a, b, w, e] of [[-20, 0, 66, 44], [52, 0, 54, 60], [-14, 44, 50, 34], [104, 0, 40, 30]] as const) { box(left, a>40 ? P.bark : P.hide, a, b+e/2, 0, w, e, 30, 0, (r()-.5)*.08); for (const s of [-1, 1]) box(left, P.stain, a+s*w*.3, b+e/2, 16, 5, e, 3); cord(left, P.stain, [[a-8, b+e, 6], [a-6, b+e+9, 6], [a+6, b+e+9, 6], [a+8, b+e, 6]], 1.8); } // the luggage of those who could not
     return { idle(time) {
       flames.forEach(({ f, g }, i) => { const s = time === 0 ? 0 : Math.sin(time*11+i*2)*.5+Math.sin(time*7.3+i)*.5; f.scale.set(1-.08*s, 1+.16*s, 1); f.rotation.z = .07*s; g.on = 1+.12*s; });
+      queue.forEach((m, i) => { m.rotation.z = time === 0 ? 0 : .018*Math.sin(time*(.7+i%4*.13)+i*2.1); });
       beyond.on = time === 0 ? 1 : 1+.14*Math.sin(time*1.9)*Math.sin(time*.7);
     } };
   },

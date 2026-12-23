@@ -531,7 +531,7 @@ export const GLYPHS = [
   // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, the health he gets back up with, and the tricks she may still play before each one hits her
   "seen", "fat", "gets_up", "falls", "long",
   // intents, by the parties' wants (packet section 4) and their acts
-  "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "aim", "collect", "hook",
+  "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "aim", "collect", "hook", "plate",
   // what a place has standing on a foe: wet through, at the front of a queue, and what the Long Mask has told her
   "wet", "first", "letter",
   // a card that is no trick and gives no Block, by what it does: a look at the draw pile (Wind Up spins, Ask Them opens a debt)

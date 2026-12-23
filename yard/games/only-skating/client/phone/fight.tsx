@@ -44,7 +44,7 @@ import { AIMED_LOOK, FEED_LINE, FallsMark, OWN_LAYER, OnceOff, StageTake, choice
 import { PartPops, SentMark } from "../pops.tsx";
 import { Companion } from "../quits.tsx";
 import { TurnedUp } from "../trace.tsx";
-import { PayFlight, SpotBoard, SpotMoves, SpotThing, wouldDo } from "../spot-board.tsx";
+import { PayFlight, SpotBoard, SpotMoves, SpotThing, guardOf, wouldDo } from "../spot-board.tsx";
 import { FallenWords, FoePlate } from "../fallen.tsx";
 import { LandingCount } from "../sum.tsx";
 import { LINE_UID, LandMark, NextIn, SkateMark, Sticker, landRect, landings, lineFace, offWords, skateEnd, written } from "../line.tsx";
@@ -431,7 +431,7 @@ export function PhoneFight(props: Props) {
       {mech !== null && <PhoneLine line={mech.line} then={would?.then.line ?? null} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} />}
       {/* The bar's middle is the choice's while one waits. */}
       {trick !== null && choice === null && <SpotBoard trick={trick} place={enc.case.name} lit={wouldDo(o.turn)} then={would?.then.spot} paid={m.paid ?? null} wide={box.size.w} top={0} phone />}
-      {trick !== null && <SpotMoves trick={trick} turn={enc.turn} paid={m.paid ?? null} l={l} />}
+      {trick !== null && <SpotMoves trick={trick} turn={enc.turn} paid={m.paid ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} live={m.shell.replayKind !== "other"} phone />}
       {mech !== null && dealt && <NextIn line={mech.line} short style={{ left: NEXT_IN_X, top: PHONE.bar / 2, transform: "translateY(-50%)" }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} phone />}

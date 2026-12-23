@@ -25,8 +25,8 @@ export type Spot = SetLevels & {
   readonly lit?: readonly number[];
   /** Something of the place hangs over each man who came in here, so whoever is left keeps his place when another goes. */
   readonly keeps?: true;
-  /** Where the sign of the spot's trick stands, on the thing the trick is done to. */
-  readonly sign: Share;
+  /** Where the sign of the spot's trick stands, on the thing the trick is done to; null where that is somebody in the row. */
+  readonly sign: Share | null;
   /** What moves here when the spot's trick is done, by the names spot-play.ts `play` takes: its set draws every one. */
   readonly moves: readonly string[];
 };
@@ -86,7 +86,7 @@ export const SPOTS = {
   // Twelve statues of the Unbending in a row, and one empty plinth.
   parade: { in: "holy-ground", fights: ["a1-orders"], rides: "the empty plinth", hour: "stiff-frost", ...LEVELS["holy-ground"], sign: { x: 0.318, y: 0.45 }, moves: [] },
   // The only gate, its portcullis over the wagon.
-  gate: { in: "holy-ground", fights: ["a1-boss"], rides: "the toll bar", hour: "torches", ...LEVELS["holy-ground"], sign: { x: 0.428, y: 0.4 }, moves: [] },
+  gate: { in: "holy-ground", fights: ["a1-boss"], rides: "the toll bar", hour: "torches", ...LEVELS["holy-ground"], sign: null, moves: [] },
 
   // ---- The undercity.
 

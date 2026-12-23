@@ -17,6 +17,7 @@ import type { GlyphName, Kind, Shape, SkateObs } from "./shape.tsx";
 import { FIG, ZONE, mechOf } from "./shape.tsx";
 import { FIVES, isFive, type Trick } from "./skin/tricks.ts";
 import { SLAM_LANDS, trickFor } from "./skin/plays.ts";
+import { DIE } from "./skin/below/names.ts";
 import { crowdSound, debtSound } from "./sounds.ts";
 
 /**
@@ -152,6 +153,8 @@ function poseAsks(poses: readonly BeatOf<"pose">[], at: At, strikes: boolean): r
   });
   for (const p of poses) {
     if (p.pose.startsWith("line/")) continue;
+    // A boss who goes over by himself is heard as he goes (`defeatAsks`).
+    if (p.pose === DIE && foeAt(at, p.who) === "pay_wagon") out.push({ sound: "boss.falls", dip: GONE });
     if (p.pose.startsWith("slam")) {
       const from = p.after ?? 0, wind = (p.ms ?? 0) * SLAM_LANDS, rise = RISES.find(([, ms]) => ms <= wind * pace + 30) ?? RISES[2];
       // It begins as the count's breath is over and never in it: a short way up is the quicker one.
@@ -194,16 +197,13 @@ const foeAt = (at: At, who: string): string | undefined => {
   return screen?.view === "encounter" ? screen.enemies.find((e) => FIG.foe(e.uid) === who)?.enemy : undefined;
 };
 
-/** What each shoots with, and what is heard before it: a rifle and its bolt; the Pay Wagon's gun, for its own shell and not its crew's rifles; the Cook's fire. */
-function shotAsks(b: BeatOf<"attack">, cue: Cue<GameEvent>, at: At): readonly Ask[] {
+/** What each shoots with, and what is heard before it: a rifle and its bolt; the Pay Wagon's gun; the Cook's fire. */
+function shotAsks(b: BeatOf<"attack">, at: At): readonly Ask[] {
   const leaves = Math.max(0, ACT_LEAD[b.weight] - 24), who = foeAt(at, b.who);
-  const deals = cue.t === "block" ? Math.max(0, ...cue.block.children.map((e) => ("e" in e && e.e === "hit" ? e.amount : 0))) : 0;
   if (who === "cook") return [{ sound: "foe.flame", after: Math.max(0, leaves - 70), dip: 7 }];
-  if (who === "pay_wagon" && deals >= CANNON) return [{ sound: "foe.breech" }, { sound: "foe.cannon", after: leaves, dip: 12 }];
+  if (who === "pay_wagon") return [{ sound: "foe.breech" }, { sound: "foe.cannon", after: leaves, dip: 12 }];
   return [{ sound: "foe.bolt" }, { sound: "foe.shot", after: leaves, dip: 5 }];
 }
-/** The least the Pay Wagon's own gun does (content/act1.ts `cannon`). */
-const CANNON = 8;
 
 /** A swing of a size that ends as a blow lands, `lands` ms at Normal after its cue: the quicker he is, the quicker it goes by. */
 function swingAsk(size: 1 | 2 | 3 | 4, lands: number): Ask {
@@ -213,7 +213,7 @@ function swingAsk(size: 1 | 2 | 3 | 4, lands: number): Ask {
 
 /** One comes for her: his boots, and what he swings, at its loudest as it lands; or he shoots, and it is heard as it leaves. */
 function comesAsks(b: BeatOf<"attack">, cue: Cue<GameEvent>, at: At): readonly Ask[] {
-  if (b.swing === "shot" && b.hits > 0) return shotAsks(b, cue, at);
+  if (b.swing === "shot" && b.hits > 0) return shotAsks(b, at);
   const size = SIZE[b.weight];
   // One who does not strike only moves.
   if (b.hits === 0) return [{ sound: `foe.comes.${size}`, gain: -3 }];
@@ -300,6 +300,8 @@ function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEve
   // In the blow's own cue he goes over once its stop is done, slower where the replay goes slower; else he falls here and now.
   const slow = beats.findLast((x): x is BeatOf<"pace"> => x.beat === "pace")?.rate ?? 1;
   const lies = (body: number): number => (hit === undefined ? 0 : Math.max(0, Math.round(((hit.after ?? 0) + windowPause(hit.amount, hit.by, hit.force) + LIES) / slow - body)));
+  // The Pay Wagon has gone over by now, and was heard (`poseAsks`).
+  if (b.weight === "boss" && at.level !== "off" && foeAt(at, b.who) === "pay_wagon") return [];
   if (b.weight === "boss") return [{ sound: "boss.falls", dip: last ? GONE : 16 }];
   return last ? [{ sound: "foe.last", after: lies(BODY.last), dip: GONE }] : [{ sound: `foe.falls.${Math.min(3, SIZE[b.weight])}`, after: lies(BODY.falls) }];
 }
