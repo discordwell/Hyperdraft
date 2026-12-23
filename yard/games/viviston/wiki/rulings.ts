@@ -92,7 +92,7 @@ export const RULED_PEOPLE: Readonly<Record<string, readonly string[]>> = {
   ulla: ["If the ship breaks with no hand on it, its wreck drifts."],
   keepDry: ["Only off her back. A container that drifts, or that comes from another hand, comes alone. Of two stacks as near, the one further left."],
   tam: ["The hand that gets such a wreck does not let go."],
-  norm: ["What hurts a ship and is no throw shoves nothing: a squeeze, a hit, a blow.", "On a Cradle each hand squeezes twice."],
+  norm: ["While they squeeze for him, no other ship is shoved.", "On a Cradle each hand squeezes twice."],
   bashir: ["A hand that takes two places is one hand."],
   colin: ["If the largest wound is under a Clot it stays as it is, and no other gets smaller."],
   petty: ["If nothing may stand in front of that rib, the container drifts.", "On a Cradle the first wound on each rib pays twice."],

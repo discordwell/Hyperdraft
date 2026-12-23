@@ -45,7 +45,7 @@ export function Water({ place, act = 1 }: { readonly place: string; readonly act
   useLayoutEffect(() => { Object.assign(water.dataset, { place: at, act: String(act) }); }, [at, act, water]);
   return createPortal(
     <>
-      {url !== null && <i key={of} className="hf-sky" data-of={of} style={{ backgroundImage: `url("${url}")` }} />}
+      {url !== null && <i key={`sky:${of}`} className="hf-sky" data-of={of} style={{ backgroundImage: `url("${url}")` }} />}
       <div key={at} className="hf-place"><i className="hf-light" /><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><Far place={at} act={act} /></svg><i className="hf-fog" /><i className="hf-fog" data-near="true" /></div>
     </>, water);
 }

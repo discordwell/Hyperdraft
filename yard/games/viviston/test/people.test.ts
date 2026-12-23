@@ -475,6 +475,15 @@ describe("norm", () => {
     expect(s.foes.map((f) => f.hull)).toEqual([50 - 7 - 3 - 3, 60]);
     expect(night(s).foes.map((f) => f.hull)).toEqual([50 - 7 - 3 - 3 - 3 - 3, 60 - 3]);
   });
+  it("does so for a hit, and for what a part does to a ship from outside", () => {
+    expect(thrown(board({ ...o, hand: ["palm+metal", "palm", "palm", "palm"], on: { a1: "f1", a2: "f1", a3: "f2" } }), "strike:a0:f1")).toEqual([50 - 9 - 3 - 3, 60]);
+    const gun = board({ ...o, hand: ["sorryGun", "palm", "palm", "palm"], on: { a0: "f2", a1: "f1", a2: "f1", a3: "c0" } });
+    expect(press(gun, "drop:a3").foes.map((f) => f.hull)).toEqual([50 - 3 - 3 - 3, 60]);
+  });
+  it("shoves both ships that a Pair Line ties together, each once", () => {
+    const s = press(board({ ...o, hand: ["palm+metal", "halfABridge", "palm"], on: { a1: "f1", a2: "f2" }, crates: 0 }), "strike:a0:f1");
+    expect(s.foes.map((f) => f.hull)).toEqual([50 - 9 - 3, 60 - 9 - 3 - 3]);
+  });
   it("adds nothing for a ship that no hand holds, nor to a squeeze", () => {
     expect(thrown(board({ ...o, on: { a0: "c0", a3: "f2" } }), "throw:c0:f1")).toEqual([43, 60]);
     expect(night(board(o)).foes.map((f) => f.hull)).toEqual([44, 57]);

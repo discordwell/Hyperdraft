@@ -74,6 +74,24 @@ const swing = { b: "palm", f: [24, 9], box: 6 } as const satisfies Cast;
 const line = { c: "palm", f: [24, 9], g: [24, 9], box: 7 } as const satisfies Cast;
 
 export const SCENES: Readonly<Record<string, Scenes>> = {
+  sling: {
+    as: { cast: { f: [24, 9], box: 7 }, steps: [
+      { says: "Grab a container", acts: ["grab:me:box"] },
+      { says: "Throw it at once", acts: ["throw:box:f"], during: true, hits: ["f"] },
+      { says: "All in one turn", acts: [], arrow: null },
+    ] },
+    own: { cast: { f: [24, 9], box: 7, s: 7 }, steps: [
+      { says: "Throw a container", acts: ["grab:me:box", "throw:box:f"], during: true, hits: ["f"] },
+      { says: "Then a second one", acts: ["grab:me:s", "throw:s:f"], during: true, hits: ["f"] },
+      { says: "All in one turn", acts: [], arrow: null },
+    ] },
+    // The three lines of Quick Release: asked for so by the lead, 2026-12-23. Its card promises no number, and here one sees what it does.
+    metal: { cast: { b: "palm", f: [12, 5], g: [40, 9], blow: { by: "f", ns: [8] } }, steps: [
+      { says: "Catch a ship", acts: ["grab:b:f", "grab:me:f"], caught: ["f"] },
+      { says: "Throw it at once", acts: ["throw:f:g"], during: true, hits: ["g"], now: { f: "wreck" } },
+      { says: "Gone before it strikes", acts: [], arrow: null },
+    ] },
+  },
   somebodysAnchor: {
     as: { cast: swing, steps: [
       { says: "Hold a hand", acts: ["grab:b:box", "grab:me:b"] },
