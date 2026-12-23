@@ -296,10 +296,10 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // out. Then she is at her worst, and all of them are back. Most of her health lies behind her light: with half of it there,
   // her second half was over in a turn.
   "boss-2": { name: "Auntie Glim", health: 136,
-    own: { word: "mouth", at: 112, answers: 3, holds: "goatfish", says: "Whoever strikes her stays in her mouth till her light goes out." },
+    own: { word: "mouth", at: 104, answers: 3, holds: "goatfish", says: "Whoever strikes her stays in her mouth till her light goes out." },
     turns: [[grow(1)], [light(6), light(3)], [heavy(12, "gape"), light(3)], [light(7), heavy(9, "beckon")], [heavy(13, "gape"), light(4)], [light(7), light(4), light(3)], [heavy(14, "gape"), light(4)]],
     frenzy: [[light(7), heavy(11, "gape"), light(3)]],
-    turned: { turns: [[light(8), heavy(10), light(4)], [heavy(13), light(6), light(4)], [light(8), heavy(12), light(5)]], frenzy: true, answers: [light(8), heavy(10), light(4)] } },
+    turned: { turns: [[light(8), heavy(10), light(4)], [heavy(13), light(6), light(4)], [light(8), heavy(12), light(5)]], frenzy: true, answers: [light(7), heavy(8), light(3)] } },
   // What she lets in, and what she keeps out: an arm round Maren is +1 for everybody. Many small bodies, and a time for the fifth arm.
   // From then on she squeezes, and an arm that is still free comes too: a sixth, a seventh and an eighth are there to be had.
   "boss-2b": { name: "Mother Holdfast", health: 160, how: "reach",
