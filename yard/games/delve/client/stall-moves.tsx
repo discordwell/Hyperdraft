@@ -44,7 +44,8 @@ export function WaresComeUp() {
   return (
     <style>
       {`[data-comes-up]{${moves(COMES_UP.down * pace, "cubic-bezier(.5,0,.8,.6)")}}` +
-        `@media(hover:hover){${stands(thing(":hover"), ...rises)}}` +
+        // The ring the shell draws round a button the pointer is on would stay on the shelf as its ware comes up out of it: the rise says the same.
+        `@media(hover:hover){${stands(thing(":hover"), ...rises)}button:enabled:hover:not(:focus-visible):has(>[data-comes-up]){outline:none}}` +
         stands(`${thing(":focus-visible")},button>[data-comes-up=over]`, ...rises) +
         stands(thing(":active"), PRESSED, COMES_UP.press * pace, "ease-out")}
     </style>
