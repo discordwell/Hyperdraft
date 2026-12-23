@@ -7,7 +7,7 @@ import { TAU, ball, disc } from "./strokes.ts";
 // guards have barricaded themselves in with it. Asked for so (2026-12-23): nothing on a wall has a face, in any room, or
 // somebody new tries to frighten it: one arched grate, the gauges at different heights along the pipes, a wheel on a pipe.
 
-const { deep, steel, light, signal } = ROOM_INKS.boiler;
+const { deep, light, signal } = ROOM_INKS.boiler;
 
 /** The boiler's middle, across, where nothing of the fight stands before it; and its grate, with the box a patch lays over it. */
 const AT = -560;

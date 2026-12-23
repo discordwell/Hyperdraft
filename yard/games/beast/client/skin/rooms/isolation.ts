@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Pen } from "../brush.ts";
 import { FLOOR, type Room } from "../room.ts";
-import { ball, disc, dusk, placed } from "./strokes.ts";
+import { disc, dusk, placed } from "./strokes.ts";
 
 // The isolation room (2026-12-23): one great pane with the watchers' room lit behind it, their chair turned away and the tea
 // still hot, and nobody there. Somebody's breath comes and goes on the glass, on the far side.
