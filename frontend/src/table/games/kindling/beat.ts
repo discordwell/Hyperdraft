@@ -83,6 +83,7 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
         for (const d of ids) if (step.board.cards[d]) set[`cards.${d}`] = step.board.cards[d];
         set['you.hand'] = [...(me.hand ?? []), ...ids.filter((d) => step.board.cards[d] || board.cards[d])];
         if (b.kind === 'regain') set['you.used'] = me.used.filter((d) => !ids.includes(d));
+        if (step.kind === 'take') set.deciding = step.board.deciding; // what was asked is answered
       }
       return { ...raw, kind: b.kind, set };
     }

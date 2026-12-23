@@ -98,7 +98,7 @@ function On({ board }: { board: KinBoard }) {
       <PlaceOnWall board={board} />
       {SIDES.map((who) => <Candles key={who} who={who} board={board} />)}
       {SIDES.map((who) => <Ghosts key={who} who={who} />)}
-      {SIDES.map((who) => <Creatures key={who} who={who} board={board} shown={shown[who]} onPoint={point} />)}
+      {SIDES.map((who) => <Creatures key={who} who={who} board={board} onPoint={point} />)}
       <Pins board={board} />
       <Piles who="foe" />
       <Piles who="you" />
@@ -111,7 +111,7 @@ function On({ board }: { board: KinBoard }) {
   );
 }
 
-function Creatures({ who, board, shown, onPoint }: { who: Who; board: KinBoard; shown: string | null; onPoint: (id: string | null) => void }) {
+function Creatures({ who, board, onPoint }: { who: Who; board: KinBoard; onPoint: (id: string | null) => void }) {
   const plan = usePlan();
   const { zone, table } = usePlay<KinBoard>();
   const half = plan.half[who];
@@ -131,7 +131,7 @@ function Creatures({ who, board, shown, onPoint }: { who: Who; board: KinBoard; 
       {who === 'you' && <Place name="bench" className="kin-bench" label="Your bench"
         style={{ ...at(plan, [mid, y0]), width: u(reach * 2 + (plan.wide ? 110 : 44)), height: u(plan.wide ? 190 : 84) }} />}
       {bench.map((c, i) => <Kin key={c.id} id={c.id} who={who} spot={i} ghost={c.ghost} onPoint={onPoint} />)}
-      {front.map((c) => <Kin key={c.id} id={c.id} who={who} spot="front" ghost={c.ghost} behind={shown !== null && shown !== c.id} onPoint={onPoint} />)}
+      {front.map((c) => <Kin key={c.id} id={c.id} who={who} spot="front" ghost={c.ghost} onPoint={onPoint} />)}
       {!side.front && table.yours && board.deciding === 'main' && !front.length && <span className="kin-bare" style={at(plan, half.front)}>Empty: an attack puts out a candle</span>}
       <Place name={who === 'you' ? 'front' : 'front_foe'} exact={who === 'you' && !!side.front} className="kin-front" label={who === 'you' ? 'In front' : 'Their front is empty'}
         style={{ ...at(plan, half.front), width: u(plan.wide ? 330 : 140), height: u(plan.wide ? 330 : 140) }} />
@@ -147,7 +147,7 @@ function Pins({ board }: { board: KinBoard }) {
   const then = known((preview?.board as KinBoard | undefined)?.foe.hand_size) ?? n;
   const step = Math.min(plan.wide ? 50 : 19, (plan.wide ? 300 : 96) / Math.max(1, n));
   return (
-    <div className="kin-pins" ref={bind('kin:hand:foe')} style={at(plan, plan.half.foe.hand)} title={`They hold ${n} cards`} aria-label={`They hold ${n} cards`}>
+    <div className="kin-pins" data-their-hand="" ref={bind('kin:hand:foe')} style={at(plan, plan.half.foe.hand)} title={`They hold ${n} cards`} aria-label={`They hold ${n} cards`}>
       {Array.from({ length: n }, (_, i) => <span key={i} data-goes={i >= then ? '' : undefined} style={{ left: u((i - (n - 1) / 2) * step), rotate: `${[-3, 2, -1.5, 3.5, -2.5, 1][i % 6]}deg` }}><Back /></span>)}
     </div>
   );
