@@ -11,7 +11,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { ManifestError, readManifest } from "../../packages/core/node/manifest.ts";
+import { ManifestError, clientOf, readManifest } from "../../packages/core/node/manifest.ts";
 import { MACHINE_EXIT } from "../../loops/steps.ts";
 import { unusedAdvice } from "../met/advice.ts";
 import { gameRefOf } from "../../packages/sim/src/index.ts";
@@ -23,8 +23,8 @@ import { YARD } from "../../loops/steps.ts";
 
 export const about = "--game <id> [--cards]: whether the game can be played through as this tree holds it; --cards plays each card once too";
 
-/** How long the lines on how it plays are waited for once the parts have answered: they began with them, and read for 25 s. */
-const PATIENCE_MS = 15_000;
+/** How long the lines on how it plays are waited for once the parts have answered: they read for 25 s, beside the drawing of the page. */
+const PATIENCE_MS = 30_000;
 
 /** Whether the game's folder holds something git has not: a new game's is all of it, and the commit alone would name another game. */
 const uncommitted = (game: string): boolean => spawnSync("git", ["status", "--porcelain", "--", `games/${game}`], { cwd: YARD, encoding: "utf8" }).stdout.trim() !== "";
@@ -45,14 +45,16 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
   const changed = values.changed !== undefined && existsSync(values.changed) ? readFileSync(values.changed, "utf8").split("\n").filter(Boolean) : [];
   const unused = unusedAdvice(manifest);
-  const plays = playAdvice(manifest, () => gameRefOf(manifest));
-  const p = await playable({ manifest, changed, commit: commitOf(YARD), cards: values.cards, say: (l) => console.log(`  ${l}`) });
+  const reads = () => playAdvice(manifest, () => gameRefOf(manifest));
+  // Beside the build it would slow it. A game whose page is not drawn here has nothing later to go beside.
+  let plays = clientOf(manifest)?.kind === "shell" ? null : reads();
+  const p = await playable({ manifest, changed, commit: commitOf(YARD), cards: values.cards, say: (l) => console.log(`  ${l}`), drawing: () => void (plays ??= reads()) });
   if (values.out !== undefined) writePlayable(values.out, p);
   for (const f of p.findings) console.log(`  ${UNPLAYABLE[f.kind]}: ${f.where}: ${f.what}\n    see it: ${f.again}`);
   for (const a of p.advice) console.log(`  advice: ${a.path}: ${a.message}`);
   const own = ownAdvice(p.game);
   if (own !== null) console.log(`  advice: ${own}`);
-  const [lines, played] = await Promise.all([unused(3000), plays(PATIENCE_MS)]);
+  const [lines, played] = await Promise.all([unused(3000), plays?.(PATIENCE_MS) ?? null]);
   if (lines !== null) console.log(`  advice: ${lines}`);
   for (const l of played?.lines ?? []) console.log(`  advice: ${l}`);
   if (played !== null) console.log(`  how it plays was read from ${played.read}: ${played.lines.length === 0 ? "nothing to say of it" : `${played.lines.length} line${played.lines.length === 1 ? "" : "s"} of advice`}`);

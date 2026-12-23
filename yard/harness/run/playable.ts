@@ -76,7 +76,7 @@ const nothing = (said: string | null = null): PartOut => ({ findings: [], said, 
 
 export type PlayableInput = {
   readonly manifest: Manifest;
-  /** The files the stage changed, from the repository's root: a type error in shared code holds the stage that made it. */
+  /** The files the work changed, from the repository's root: a type error in shared code holds only the work that made it. */
   readonly changed: readonly string[];
   readonly commit: string;
   /** Whether each card is played once too (the part `touch`), which takes some minutes. */
@@ -86,6 +86,8 @@ export type PlayableInput = {
   /** For a tree that is itself a copy out of git (land-check.ts): the page is built from it as it stands, into this folder, and left there; `built` is told once it is. */
   readonly copy?: { readonly site: string; readonly built: () => void };
   readonly say?: (line: string) => void;
+  /** Told once the page is built and only its drawing is to come, which asks the least of the processor: what else is to be read goes beside that. */
+  readonly drawing?: () => void;
   /** Runs a part's process; a test gives its own. */
   readonly run?: (part: PartName, cmd: string, args: readonly string[], limitMs: number) => Promise<Timed>;
 };
@@ -110,7 +112,7 @@ export function runsOf(m: Manifest): ReadonlySet<string> {
 
 /**
  * The type errors of a compile, sorted: one in a module the game runs holds when it is the game's own, or shared code this
- * stage changed; any other is advice. A project that will not compile at all (its config, a missing file) holds.
+ * work changed; any other is advice. A project that will not compile at all (its config, a missing file) holds.
  */
 export function typeFindings(out: string, o: { readonly game: string; readonly project: string; readonly runs: ReadonlySet<string>; readonly changed: readonly string[] }): { readonly findings: readonly Finding[]; readonly advice: readonly Fault[] } {
   const again = `cd yard && node_modules/.bin/tsc -p ${o.project}`;
@@ -326,6 +328,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     ];
     const built = outs[2]!.out;
     if (shell && !("machine" in built) && built.findings.length === 0) {
+      i.drawing?.();
       const [drew, ran, used] = await Promise.all([own || !asks("pages") ? null : early("pages", pages()), asks("run") ? early("run", browser()) : null, own || i.cards !== true ? null : early("touch", touch())]);
       if (drew !== null) outs.push({ name: "pages", out: await twice("pages", asked(drew, pages)) });
       if (ran !== null) outs.push({ name: "run", out: await twice("run", asked(ran, browser), (f) => browser(Number(/--seed (\d+)$/.exec(f.again)?.[1] ?? 1))) });
@@ -358,7 +361,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
 /** The most findings of one part asked again: a pack that throws everywhere is as unplayable at five as at fifty. */
 const MOST_ASKED = 5;
 
-/** Writes the answer whole, where a stage's end reads it. */
+/** Writes the answer whole, for a command to read. */
 export function writePlayable(file: string, p: Playable): void {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(p, null, 2)}\n`);

@@ -7,7 +7,7 @@
 //   seen      a rarity, a kind of relic or an offer a player can count on seeing in a run
 //   dud       a card that is offered again and again and never taken
 //
-// They are read on three threads beside the parts of the test, for SECONDS at most, from what fits in that. All play runs
+// They are read on three threads beside the drawing of the page, for SECONDS at most, from what fits in that. All play runs
 // whose fights are closed as won when they start, many times quicker than a run played out: what such a run offers is
 // read on one, and the hard fights it comes to, with the deck it brings, are played on the others. The wins are the
 // players' reading of the hosted build (playtests/readings/), or, for a game that has none, a few whole runs. Each line
