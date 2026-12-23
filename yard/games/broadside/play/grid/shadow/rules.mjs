@@ -204,7 +204,7 @@ const cellsIn = (set) => { const out = []; for (let i = 0; i < set.length; i++) 
 const noteOf = (s) => (s.leave ? NOTES[s.leave > 1 ? 'leaveLast' : 'leave'] : s.ships.some((p) => p.fuel === 1 && p.bay === null) ? NOTES.fuel : s.turn === 1 && s.rubble.length ? NOTES.rubble : undefined)
 const holds = (s, a, c, b, his) => {
   const at = c && a.events.find((e) => e.t === 'new' && e.bay === b && !!e.his === !!his)?.piece
-  return { holds: c?.what ?? null, id: c?.card ?? null, n: c?.what === 'gun' ? count(s, b) : null, hull: c?.hull ?? 0, of: c ? hullOf(s, c.card) : 0, shut: shutBy(s, b), ship: c?.ship ? `s${c.ship}` : null, ...(at && { next: at.at }), ...(at && c.what === 'torpedo' && { run: runOf(his ?? s, at.id).map((r) => ({ ...r })) }) }
+  return { holds: c?.what ?? null, id: c?.card ?? null, n: c?.what === 'gun' ? count(s, b) : null, hull: c?.hull ?? 0, of: c ? hullOf(c.card) : 0, shut: shutBy(s, b), ship: c?.ship ? `s${c.ship}` : null, ...(at && { next: at.at }), ...(at && c.what === 'torpedo' && { run: runOf(his ?? s, at.id).map((r) => ({ ...r })) }) }
 }
 /** What reaches each side of a great ship this turn as things stand, and what of it comes past the armor. */
 function armorOf(s, a, id) {
@@ -223,8 +223,8 @@ function greatOf(s, a, his) {
   if (s.still === 1 && !s.dash) orders.push({ text: `${his ? 'lies' : 'she lies'} still after the ram`, in: 1 })
   if (s.fire) orders.push({ text: 'every loaded gun fires', in: 1 })
   if (s.seal) orders.push({ text: `${CARDS.seal.armor} more armor on every side${s.seal === 1 ? ', nothing leaves the bays' : ''}`, in: 1 })
-  if (s.aim) orders.push({ text: 'the guns aim: next turn they reach eight spaces and pass armor', in: 1 })
-  if (s.aimed) orders.push({ text: 'the guns have aimed: they reach eight spaces and pass armor', in: 1 })
+  if (s.aim) orders.push({ text: 'the guns aim: next turn they reach eight spaces', in: 1 })
+  if (s.aimed) orders.push({ text: 'the guns have aimed: they reach eight spaces', in: 1 })
   if (s.again) orders.push({ text: 'every ship that is out works twice', in: 1 })
   if (s.rerun) orders.push({ text: `every torpedo ${his ? 'of theirs' : 'of yours'} runs twice`, in: 1 })
   const ready = (q) => !!s.fire && [0, 1, 2].some((i) => count(s, q + i) > 0)

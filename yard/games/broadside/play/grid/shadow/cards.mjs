@@ -12,10 +12,10 @@ export const CARDS = {
   corvette: { cost: 1, ship: 1, go: 3, hull: 2, hits: 2 },
   tug: { cost: 1, ship: 1, go: 4, hull: 1, shoves: 2 },
   boat: { cost: 1, ship: 1, go: 4, hull: 1, boards: 2, upto: 6 },
-  frigate: { cost: 2, ship: 1, go: 2, hull: 4, hits: 3, holds: 1, great: 1 }, // great: lost, it is lost for good
+  frigate: { cost: 2, ship: 1, go: 2, hull: 4, hits: 3, holds: 1 }, // `great` on a card: lost, it is out of the run until a yard builds it. No card has it since 23 December: it was the third rule on two of them
   tender: { cost: 1, ship: 1, go: 3, hull: 2, mends: 2 },
   decoy: { cost: 0, ship: 1, go: 2, hull: 1, lures: 1 },
-  destroyer: { cost: 2, ship: 1, go: 3, hull: 3, hits: 2, sends: 2, great: 1 }, // sends: a torpedo straight ahead every so many turns
+  destroyer: { cost: 2, ship: 1, go: 3, hull: 3, hits: 2, sends: 2 }, // sends: a torpedo straight ahead every so many turns
   layer: { cost: 1, ship: 1, go: 3, hull: 1, lays: 1 },
   // ordnance
   torpedo: { cost: 1, torp: 1, run: 3, hits: 4 },
@@ -34,7 +34,7 @@ export const CARDS = {
   ahead: { cost: 1, order: 'me', go: 4 },
   over: { cost: 2, order: 'wheel' }, // once a fight
   seal: { cost: 1, order: 'me', armor: 3 }, // armor: so much more on every side of her this turn, and nothing leaves her bays
-  hold: { cost: 1, order: 'me', reach: 8 }, // no Fire this turn; next turn her guns reach so far, and armor does not stop them
+  hold: { cost: 1, order: 'me', reach: 8 }, // no Fire this turn; next turn her guns reach so far
   jammed: { cost: 0, order: 'none' }, // a hold that was hit and does not open: it only lies in a hand (../../run/road.mjs)
 }
 /** The upgrade: the same card, and one new thing. `of`: the card it is in everything else. */
@@ -46,7 +46,7 @@ up('lead', { torps: 1 }) // torpedoes that hit it this turn bring 1 more as well
 up('guard', { guards: 2 })
 up('corvette', { stops: 1 }) // what it stands beside cannot shoot past it
 up('tug', { pulls: 1 })
-up('boat', { takes: 1 })
+up('boat', { bursts: 4 }) // what it takes blows up: so much to the nearest of theirs
 up('frigate', { heals: 1 })
 up('tender', { loads: 1 })
 up('decoy', { hull: 3 })
@@ -73,11 +73,11 @@ export const plain = (id) => CARDS[id]?.of ?? id
 
 /** What can be bolted on for a run. Each gives something and takes something, and each is good by itself in most decks; what it does with one certain card comes on top (the owner, 23 December). */
 export const PARTS = {
-  deck2: { out: 7, hull: 1, hand: 4, from: 2 }, // hull: every ship has so much more
-  bunkers: { fuel: 2, go: 1 }, // go: every ship goes so much further. A hit on a bay costs her hull as well
+  deck2: { out: 7, hand: 4, from: 2 },
+  bunkers: { go: 1 }, // go: every ship goes so much further. A hit on a bay costs her hull as well
   catapult: {}, // what is laid on her port bow bay leaves at once, and no gun lies there
-  ram: { beside: 2, hits: 6, more: 2 }, // beside: to every foe that lies against her when she has gone. hits: to whom she only shoves aside. A hit on her bow costs double. more: in a match, on a ram of hers, and the ram costs her nothing
-  magazine: { bays: [0, 3], hits: 2, run: -1 }, // bays: a Torpedo lies in each when a fight begins
+  ram: { hits: 7 }, // hits: to whoever she pushes aside, a great ship she rams or a foe that is not crushed, and the ram costs her nothing. A hit on her bow costs double
+  magazine: { hits: 2, run: -1 }, // every torpedo of hers
   bowTugs: {}, // once a fight the wheel answers this turn, for all three orders
   telegraph: { slow: 1, fast: 4 },
   crew: {}, // a bay that was hit can be used the same turn

@@ -13,13 +13,13 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 | Drones | 1 | 0 plain | 5 | 1 | Two flights of 1. No fuel to watch, and no way back aboard. (+) A lost one takes the shot meant for the next ship |
 | Lead Flight | 1 | 0 seldom | 6 | 1 | 1, and every other ship with the same foe brings 1 more. Fuel 3. (+) Also torpedoes that hit it this turn |
 | Guard Flight | 1 | 0 seldom | 4 | 1 | Takes out the first torpedo or flight that comes within three of it, every turn, by itself. Fuel 4. (+) Two |
-| Corvette | 1 | 1 plain | 3 | 2 | 2 to a foe beside it. It stands in the way of shots. (+) What it stands beside cannot shoot past it |
+| Corvette | 1 | 1 plain | 3 | 2 | 2 to a foe beside it. It stands in the way of shots. (+) What it stands beside can hit nobody else, but for a great ship |
 | Pusher | 1 | 1 plain | 4 | 1 | Pushes the foe beside it two spaces straight away from itself, a great one (size 8 up) one space. What it is pushed, the foe cannot go this turn. (+) Or pulls it along |
-| Boarding Pod | 1 | 1 plain | 4 | 1 | Two turns with a foe of size 6 or less, and it is taken: it breaks. (+) Then the foe is yours, shoots its own once, and breaks |
-| Frigate | 2 | 1 seldom | 2 | 4 | 3 to a foe beside it, and that foe cannot move away. Lost for good. (+) Is whole again every turn it was not hit |
+| Boarding Pod | 1 | 1 plain | 4 | 1 | Two turns beside a ship of size 6 or less, and it is taken. Two turns beside a bay of a great ship, and that bay is shut for the fight. (+) Then it blows up: 4 to the nearest of theirs |
+| Frigate | 2 | 1 seldom | 2 | 4 | 3 to a foe beside it, and that foe cannot move, but for a great ship. (+) Is whole again every turn it was not hit |
 | Repair Ship | 1 | 1 seldom | 3 | 2 | Ships within two of it are whole again when the turn ends and burn no fuel. (+) And bombers beside it are loaded |
-| Decoy | 0 | 1 seldom | 2 | 1 | Whoever aims, aims at it, if it lies as near as she does. (+) Hull 3 |
-| Destroyer | 2 | 1 old | 3 | 3 | 2 to a foe beside it. Every second turn a torpedo straight ahead. Lost for good. (+) Every turn |
+| Decoy | 0 | 1 seldom | 2 | 1 | Whoever aims, aims at it, if it lies as near as she does: the guns of a captain as well, all that bear on its side. (+) Hull 3 |
+| Destroyer | 2 | 1 old | 3 | 3 | 2 to a foe beside it. Every second turn a torpedo straight ahead. (+) Every turn |
 | Minelayer | 1 | 2 seldom | 3 | 1 | Leaves a mine where it was each time it is sent to a new place. (+) One on each side of it |
 
 ## Ordnance
@@ -45,7 +45,7 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 | Run Again | 1 | 2 seldom | Every torpedo of yours that is out runs twice this turn |
 | Full Burn | 1 | 1 seldom | She goes four this turn. Her way shows it at once. No swing can be ordered in the same turn, nor this when a swing is under way. (+) It can |
 | Seal the Bays | 1 | 1 plain | Every side has 3 more armor this turn, in a fight against small foes too, where there is none. Nothing leaves the bays. (+) It does all the same |
-| Hold Fire | 1 | 1 seldom | No Fire this turn. Next turn the guns reach eight and pass armor: one gun is worth something then, and he sees it a turn before. (+) They can fire this turn too |
+| Hold Fire | 1 | 1 seldom | No Fire this turn. Next turn the guns reach eight spaces, and he sees it a turn before. (+) They can fire this turn too |
 | Swing Now | 2 | 1 old | She swings this turn. Once a fight |
 
 ## Parts (they are no cards; each gives something and takes something)
@@ -54,11 +54,11 @@ The owner, 23 December: each part is good by itself in most decks, and what it d
 
 | Part | Gives | Takes | From act |
 |---|---|---|---|
-| Second Hangar | Seven ships out, and each has 1 more hull | Four cards in hand | 2 |
-| Long Tanks | Every ship goes one space further, fuel lasts two turns longer | A hit on a bay costs hull as well | 1 |
+| Second Hangar | Seven ships out, not five | Four cards in hand | 2 |
+| Long Tanks | Every ship goes one space further | A hit on a bay costs hull as well | 1 |
 | Launch Rail | What is laid on her port bow bay leaves at once | No gun lies there | 1 |
-| Ram | Every foe right beside her when she has gone takes 2, one she only shoves aside takes 6 | A hit on her bow costs double | 1 |
-| Magazine | A Torpedo lies ready in both bow bays when a fight begins, torpedoes bring 2 more | They run one space a turn less | 1 |
+| Ram | Whoever she pushes aside takes 7, a great ship she rams as well, and it costs her nothing | A hit on her bow costs double | 1 |
+| Magazine | Torpedoes bring 2 more | They run one space a turn less | 1 |
 | Bow Thrusters | Once a fight she swings this turn | All three orders | 1 |
 | Throttle | She goes one more or one less, 1 to 4 | An order | 1 |
 | Repair Crew | A bay that was hit can be used the same turn | A foundry costs more | 1 |

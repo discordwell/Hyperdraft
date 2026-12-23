@@ -1,7 +1,7 @@
 // The match: a second great ship and whoever commands it, by the same rules (../../../duel.md). The state holds her side as it always did and his in `him`.
 // `them` changes the two over, does something in his chair and changes them back. So whatever is written for her in core.mjs and ships.mjs serves him too, and nothing about him stands twice.
 // Only the end of a turn knows both: each step is first looked at from both chairs, and only then is done what was seen. So nobody is first.
-import { B, CARDS, D, MIDDLE, PARTS, RULES, W, cell, chants, clone, course, draw, drawn, follow, gunsOf, handOf, her, lying, pace, ramsBeside, say, scrapes, shoots, shuffle, torpedoes, under, wake } from './core.mjs'
+import { B, CARDS, D, MIDDLE, PARTS, RULES, W, cell, chants, clone, course, draw, drawn, follow, gunsOf, handOf, her, lying, pace, say, scrapes, shoots, shuffle, torpedoes, under, wake } from './core.mjs'
 import { along, bays, fights, hurt, mayOut, mines, out, rel, settled, shipIn } from './ships.mjs'
 import { come, settle, spot, theyAim, theyFire, theyGo, tight } from './foes.mjs'
 
@@ -36,7 +36,7 @@ export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], 
   const [t, o, f] = at, [x, y] = cell(s, t, o * m + a), face = (s.face + (m < 0 && f % 2 ? 4 - f : f)) % 4
   s.him = { x, y, face, lights: hull, lightsMax: hull, parts, speed: RULES.ahead, dash: 0, rung: 0, orders, crew: orders, still: 0, helm: null, fire: 0, bays: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], home: [], gone: [], dead: [], hand: [], deck: shuffle(s, deck.slice()), pile: [], again: 0, rerun: 0, tugged: 0, stuck: 0, seal: 0, aim: 0, aimed: 0, took: {} }
   s.mates = []; s.chair = 0; s.captain = { name, temper, stays, far, last, deck: deck.slice() }; s.waits = 1
-  them(s, () => { draw(s, handOf(s)); if (parts.includes('magazine')) for (const b of PARTS.magazine.bays) s.bays[b] = { card: 'torpedo', what: 'torpedo', hull: 1, part: 1 } })
+  them(s, () => { draw(s, handOf(s)) })
 }
 
 // ---------------------------------------------------------------- the end of a turn, for both
@@ -101,12 +101,10 @@ function go(s) {
     if (s.lights <= 0 || s.him.lights <= 0) return
     fire()
   }
-  both(s, () => { ramsBeside(s); if (s.parts.includes('ram')) for (const q of s.him.ships.slice()) if (q.bay === null && beside(s, q)) them(s, () => hurt(s, q, PARTS.ram.beside, 'ram')) })
 }
-const beside = (s, q) => { const [t, o] = rel(s, q.x, q.y); return (Math.abs(t) <= 3 && Math.abs(o) === 2) || (Math.abs(t) === 4 && Math.abs(o) <= 1) }
 /** The other one's bow has gone into the ship in this chair, along `way`: past any armor, and it is pushed a space. */
 function rammed(s, way, by) {
-  const ram = s.him.parts.includes('ram'), n = RULES.ram + (ram ? PARTS.ram.more : 0), cost = ram ? 0 : RULES.ramCost, was = B.nums(her(s)), [dx, dy] = D[way]
+  const ram = s.him.parts.includes('ram'), n = ram ? PARTS.ram.hits : RULES.ram, cost = ram ? 0 : RULES.ramCost, was = B.nums(her(s)), [dx, dy] = D[way]
   say({ t: 'ram', by: 'him', to: 'me', side: sideOf(s, way), dmg: n, cost, swings: [by] }); s.lights -= n; s.him.lights -= cost; s.him.still = 2
   s.x += dx; s.y += dy; say({ t: 'shove', id: 'me', at: [s.x, s.y], by: 'him' }); along(s); under(s, B.nums(her(s)), lying(s).lies); wake(s, was)
 }

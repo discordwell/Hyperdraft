@@ -1,7 +1,7 @@
 // node --test grid/shadow/test.mjs, from play/. What a player can see of the rules: that what is told is what comes, and what her ships do.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { RULES } from './core.mjs'
+import { RULES, cell } from './core.mjs'
 import { SIDE, swap } from './duel.mjs'
 import * as rules from './rules.mjs'
 import { board } from './lessons.mjs'
@@ -110,6 +110,15 @@ test('a match: what the page says End turn will do is what it does, to both grea
     }
   }, MATCHES)
   assert.ok(turns > 150 && crushed > 3 && told > 100, `${turns} turns, ${rams} rams, ${crushed} crushed, ${told} cones`)
+})
+
+test('a Decoy draws the guns of a captain, all that bear on its side, and none when it lies behind her', () => { // 23 December: in a match nobody aimed at it
+  const lost = (off) => {
+    const s = rules.now(rules.start(1, 'match.fullside', 'hard', { deck: ['gun'] })), h = s.him, [x, y] = cell(s, 0, off), gun = () => ({ card: 'gun', what: 'gun', hull: 1 })
+    h.face = s.face; [h.x, h.y] = cell(s, 0, 6); Object.assign(h, { fire: 1, hand: [], bays: [gun(), gun(), gun(), null, null, null] }); Object.assign(s, { waits: 0, hand: [], rubble: [], ships: [{ id: s.next++, kind: 'decoy', card: 'decoy', x, y, face: s.face, hull: 1, of: 1, go: 2, fuel: null, load: 0, guard: 0, sent: 0, on: null, keep: [0, off], bay: null, prey: null, boarded: 0, age: 1, struck: 0 }] })
+    const t = rules.step(s, 'end').state; return [s.lights - t.lights, t.ships.length]
+  }
+  assert.deepEqual(lost(2), [0, 0]); assert.deepEqual(lost(-2), [10, 1])
 })
 
 test('Scramble brings the same flights whatever order the deck lies in', () => {
