@@ -30,7 +30,7 @@ import { shotOf } from './people.ts';
 import type { Stands } from './somebody.tsx';
 import { beside, roomFor } from './somebody.tsx';
 import { useDrawn } from './there.ts';
-import { Asks, Collar, Comes, Drop, Grows, Knife, PartHeld, Spine, pictureOf } from './station.tsx';
+import { Asks, Collar, Comes, Drop, Grows, Knife, PartHeld, Spine, isBroad, pictureOf } from './station.tsx';
 
 type Port = PageOf<'port'>;
 type Deal = Port['deals'][number];
@@ -39,7 +39,7 @@ type Place = { readonly left: number; readonly wide: number; readonly own: { rea
 /** One hand of the station: whose it is, what it holds, and what is said of that. */
 type Offer = {
   readonly key: string; readonly control: string; readonly who: string; readonly price: number; readonly can: Deal | Port['home']; readonly done: string;
-  /** Drawn so high, in the hand of somebody. */ readonly thing: (of: { readonly high: number; readonly skin: Skin; readonly place: Place }) => ReactNode; /** Somebody, who has a room of their own. */ readonly person?: string; /** It comes out of no collar: somebody stands there. */ readonly stands?: true; readonly grip?: ReactNode; readonly name: string; readonly way?: string | null;
+  /** Drawn so high, in the hand of somebody. */ readonly thing: (of: { readonly high: number; readonly skin: Skin; readonly place: Place }) => ReactNode; /** Somebody, who has a room of their own. */ readonly person?: string; readonly broad?: boolean; /** It comes out of no collar: somebody stands there. */ readonly stands?: true; readonly grip?: ReactNode; readonly name: string; readonly way?: string | null;
   /** Its words as they are measured, and as they are written. */ readonly says: readonly string[]; readonly words: ReactNode;
   readonly over: Partial<Parameters<typeof Choice>[0]>;
 };
@@ -49,7 +49,7 @@ function offered(d: Deal, obs: Observation, send: Props['send'], phone: boolean)
   switch (goods.kind) {
     case 'part': {
       const face = faceOf(goods.card);
-      return { ...own, name: face.name, way: face.way, says: [face.text], words: <Does face={face} />, thing: (of) => <PartHeld card={goods.card} {...of} />, grip: <Grip face={face} size={phone ? 17 : 38} />, over: { maybe: { is: 'card', card: goods.card }, will: obs.racks.free + d.price <= 0 ? paid : { ...paid, rack: 'take' }, card: goods.card, send } };
+      return { ...own, name: face.name, way: face.way, says: [face.text], words: <Does face={face} />, broad: isBroad(goods.card), thing: (of) => <PartHeld card={goods.card} reach={phone ? WRIST * PHONE.hand + PHONE.gap - 2 : 0.95 * of.place.wide} {...of} />, grip: <Grip face={face} size={phone ? 17 : 38} />, over: { maybe: { is: 'card', card: goods.card }, will: obs.racks.free + d.price <= 0 ? paid : { ...paid, rack: 'take' }, card: goods.card, send } };
     }
     case 'person': {
       const { gives, asks } = linesOf(goods.id);
@@ -169,7 +169,7 @@ function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Stand
 /** Where in its room the wrist of a hand is. */
 const WRIST = 0.45;
 /** The letters, and what is free between the hands. How high they stand: `dock-lay.ts`. */
-const DESK = { letters: 17.4, names: [22, 20.6, 19.4, 18.2], gap: 14, /* a hand is wider to its left than its place: the first touched the edge of the page (2026-12-23) */ side: 40 } as const, PHONE = { high: 90, hand: 64, letters: [11.5, 10.8, 10.2], room: 236, name: 13.5, gap: 10, side: 8 } as const;
+const DESK = { letters: 17.4, names: [22, 20.6, 19.4, 18.2], gap: 14, /* a hand is wider to its left than its place: the first touched the edge of the page (2026-12-23) */ side: 40 } as const, PHONE = { high: 90, hand: 64, letters: [11.5, 10.8, 10.2], room: 236, name: 13.5, gap: 10, side: 12 } as const;
 /** How high the line is that says a way. */
 const WAY = 19;
 /** What was bought keeps its room: nothing moves when it goes. */
@@ -178,11 +178,12 @@ const deep = (o: Offer, w: number, size: number, name: number): number => (o.way
 const NAMED = 1.1;
 /** So wide is somebody at the most, and their words at the least; how wide what they cost is. */
 const ROOM = { desk: { most: 0.27, words: 200, box: 62 }, phone: { most: 140, words: 0, box: 0 } } as const;
-/** Whoever comes in over a side of the page stands at that edge of it, and nobody hangs down into the second row of a phone. */
+/** Whoever comes in over a side of the page stands at that edge of it, what is broad does not stand first, where it would go over the edge, and nobody hangs down into the second row of a phone. */
 function inOrder(all: readonly Offer[], across: number): readonly Offer[] {
   const shot = (o: Offer): string => { const by = o.person === undefined ? null : shotOf(o.person); return by === null || by.over === 'below left right' ? '' : by.over; };
   const first = all.filter((o) => shot(o).includes('left')), last = all.filter((o) => shot(o).includes('right')), rest = all.filter((o) => !first.includes(o) && !last.includes(o)), low = rest.findIndex((o, i) => shot(o).includes('above') && i + first.length >= across);
   if (low >= 0) rest.unshift(...rest.splice(low, 1));
+  const clear = first.length > 0 ? 0 : rest.findIndex((o) => o.broad !== true); if (clear > 0) rest.unshift(...rest.splice(clear, 1));
   return [...first, ...rest.slice(0, across - first.length - last.length), ...last, ...rest.slice(across - first.length - last.length)];
 }
 /** The places of a row whose hands are so high. */
