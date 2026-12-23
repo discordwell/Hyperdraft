@@ -60,7 +60,7 @@ function given(s: PgState, uid: number, now: HandNow | null): { readonly card: H
   const plays = playsOf(view, (key) => ahead(t, { t: "key", key }) !== null, now?.marked);
   const held = now === null ? null : { now, view, plays, key: keyNow(plays, now) };
   const row = (o.screen.view === "encounter" ? o.screen.hand : []).filter((x) => (x.uid as number) === uid).map((x) => ({ ...x, uid }));
-  return { card: cardsOf({ row, viewOf: (uid) => fallView(engine, s).hand.find((x) => x.card === uid) ?? null, fall: fallView(engine, s), t, given: 0, held, legal: engine.legal(o), answer: null })[0]!, shown: held?.key ?? null };
+  return { card: cardsOf({ terms: null, row, viewOf: (uid) => fallView(engine, s).hand.find((x) => x.card === uid) ?? null, fall: fallView(engine, s), t, given: 0, held, legal: engine.legal(o), answer: null })[0]!, shown: held?.key ?? null };
 }
 
 /** What one drop, or one press with the card up, comes to at a place. */
