@@ -52,7 +52,7 @@ function becomes(laid: Laid, on: HTMLElement, home: DOMRect, to: DOMRect): void 
 }
 
 export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | null>): void {
-  const { table: { step, lookingBack, over }, board, el, card } = usePlay<MagicBoard>();
+  const { table: { step, lookingBack, over, yours }, board, el, card } = usePlay<MagicBoard>();
   const laid = useRef(new Map<string, Laid>());
   // Before the page is drawn anew: what is played now is still in the hand or held up, and goes on from there.
   const up = useRef<{ board: MagicBoard; seen: boolean; cards: Map<string, Laid> }>({ board, seen: true, cards: new Map() });
@@ -130,7 +130,7 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
       if (still()) continue;
       thing.querySelector<HTMLElement>('svg')?.animate([{ transform: 'rotate(-150deg) scale(.4)' }, { transform: 'rotate(14deg) scale(2.1)', offset: 0.5 }], { duration: 460, delay: after, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.3,1)', composite: 'replace' });
       bits.current?.add([ring(x, y + 16, 60, LAND[dye].petals[0], after + 170), ...burst(wool, { x, y, n: 14, speed: 330, colours: LAND[dye].bloom, after: after + 170, size: 0.7, falls: 420, lives: 700 })]);
-      sways(table, x + home.left, after + 60, 2.2);
+      sways(table, (r) => x + home.left > r.left && x + home.left < r.right, after + 60, 2.2);
     }
 
     if (before.active !== board.active && !still()) {
@@ -138,7 +138,8 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
       table.querySelector('.ty-sweep')?.animate([
         { opacity: 0, transform: `translateY(${down ? -40 : 100}%)` }, { opacity: 1, offset: 0.3 }, { opacity: 1, offset: 0.65 }, { opacity: 0, transform: `translateY(${down ? 100 : -40}%)` },
       ], { duration: 760, easing: 'cubic-bezier(.4,0,.3,1)' });
-      sways(table, null, 120, 1.1);
+      // Only on the half that wakes: four trees that turn at once cost more to draw than all else that a turn begins with.
+      sways(table, (r) => r.top + r.height / 2 > home.top + home.height / 2 === down, 120, 1.1);
     }
     // One board, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -166,9 +167,9 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [over]);
 
-  // Nobody waits for the air: it goes through while the person thinks.
+  // Nobody waits for the air: it goes through while the person thinks, and not under what they do.
   useEffect(() => {
-    if (still()) return;
+    if (still() || !yours) return;
     let timer: ReturnType<typeof setTimeout>;
     const breath = () => {
       const table = own.current?.parentElement;
@@ -177,14 +178,13 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
     };
     timer = setTimeout(breath, 3000);
     return () => clearTimeout(timer);
-  }, [own]);
+  }, [own, yours]);
 }
 
-/** The trees give, the one next to `x` (of the page) or all; and what flies rises and sinks with it. */
-function sways(table: Element, x: number | null, after: number, by: number): void {
-  let trees = [...table.querySelectorAll<HTMLElement>('.ty-tree')];
-  if (x !== null) trees = trees.filter((t) => { const r = t.getBoundingClientRect(); return x > r.left && x < r.right; }).slice(0, 2);
-  const lasts = x === null ? 2600 : 900;
+/** The trees give: two at most of those `where` says, or all with what flies, which rises and sinks. */
+function sways(table: Element, where: ((r: DOMRect) => boolean) | null, after: number, by: number): void {
+  const all = [...table.querySelectorAll<HTMLElement>('.ty-tree')], trees = where ? all.filter((t) => where(t.getBoundingClientRect())).slice(0, 2) : all;
+  const lasts = where ? 900 : 2600;
   trees.forEach((t, i) => t.animate([{ transform: 'none' }, { transform: `rotate(${by}deg)`, offset: 0.22 }, { transform: `rotate(${-by * 0.7}deg)`, offset: 0.52 }, { transform: `rotate(${by * 0.3}deg)`, offset: 0.78 }, { transform: 'none' }], { duration: lasts, delay: after + i * 170, easing: 'ease-in-out' }));
-  if (x === null) for (const f of table.querySelectorAll<HTMLElement>('.ty-fig[data-air]:not([data-strikes], [data-ghost])')) f.animate([{ translate: '0 0' }, { translate: '0 -7px', offset: 0.35 }, { translate: '0 3px', offset: 0.7 }, { translate: '0 0' }], { duration: lasts, delay: Math.random() * 300, easing: 'ease-in-out' });
+  if (!where) for (const f of table.querySelectorAll<HTMLElement>('.ty-fig[data-air]:not([data-strikes], [data-ghost])')) f.animate([{ translate: '0 0' }, { translate: '0 -7px', offset: 0.35 }, { translate: '0 3px', offset: 0.7 }, { translate: '0 0' }], { duration: lasts, delay: Math.random() * 300, easing: 'ease-in-out' });
 }
