@@ -802,6 +802,8 @@ export type LineView = {
   readonly next: readonly { readonly name: string; readonly n: number }[];
   /** What they hit for between them on the first turn they do anything, all told; null with nobody to come, or where it goes by who stands. */
   readonly nextHits: number | null;
+  /** What they hit her for as they step in, all told, while they sit that turn out; 0 for none. */
+  readonly nextSwing: number;
   readonly tricksThisTurn: number;
   /** The Last Park's crowd; null in any other fight. */
   readonly crowd: CrowdView | null;

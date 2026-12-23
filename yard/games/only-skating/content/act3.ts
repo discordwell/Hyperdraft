@@ -24,6 +24,7 @@ import type { Foe } from "./act2.ts";
 import { block, calls, castName, foeDefOf, hit, move, onDebt, onLine, summon } from "./act2.ts";
 import { BAILIFF_OF } from "./gods.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
+import { foe } from "./keys.ts";
 import { LEVEL, REGULAR } from "./level.ts";
 
 /** What a Forewarned foe shows where its intent would stand (core trait, rule 188): its move is hidden while her line rides. */
@@ -141,13 +142,14 @@ const WAVES3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
 /**
  * Whoever steps into a cleared room of Act 3 swings as he comes in: his first hit, at the act's level. He sits their turn out
  * like any foe who has just come in, and she clears a room at one landing: without this, a room cleared each turn is a fight
- * in which nobody ever moves (docs/yard/only-skating/acts.md). The Block she lands with is what meets it, and the screen says
- * it from the turn before.
+ * in which nobody ever moves (docs/yard/only-skating/acts.md). The Block she lands with is what meets it, and the sign of who
+ * is next in says it from the fight's first turn (`stepsIn`, line/observe.ts). One blow for all of them who do come: a place
+ * can keep some away.
  */
 const swingsIn = (foes: NonEmpty<FoeKey>, share: number): readonly Op[] =>
   [...new Set(foes)].flatMap((k): Op[] => {
     const first = FOES3.find((f) => f.key === k)?.cycle.flatMap((m) => m.does.flatMap((d) => ("hit" in d ? [d.hit] : [])))[0];
-    return first === undefined ? [] : [{ op: "attack", amount: Math.round(first * LEVEL[3].plain.hit * share), times: foes.filter((x) => x === k).length }];
+    return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first * LEVEL[3].plain.hit * share), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1 }];
   });
 const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> => Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes, onIn: { regular: swingsIn(foes, REGULAR.hit), hard: swingsIn(foes, 1) } }]]));
 
