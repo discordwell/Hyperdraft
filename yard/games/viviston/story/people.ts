@@ -97,7 +97,7 @@ export const PEOPLE = {
     habit: "One lift, of anything, however heavy. Then she has her break.",
     aboard: "They had me down as equipment.",
     leaves: "There's work going on the east dock, she says.",
-    look: "A terrato: four arms of eight metres, and a licence for each.",
+    look: "A terrato: four tentacles of eight metres, and a licence for each.",
     pic: "a terrato, Bernadette Sloan, who lifts in the docks, fifty-five: a human head and torso, very large, broad and deep-chested, and four great tentacles for limbs, two from the shoulders and two from below, each thicker than a man where it begins and tapering to a tip as clever as a hand, the gripping side worn pale. A round, sun-lined, amused face, cropped grey curls. A docker's harness of worn orange webbing over a sleeveless canvas jacket, patched many times. One tentacle holds a dented freight container as others hold a parcel, one scratches her chin.",
   },
   // The name and the fingers: asked for so by the owner, 2026-12-23.
