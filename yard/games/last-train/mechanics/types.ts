@@ -78,7 +78,7 @@ export const SCALE_COUNTS = {
   repeats: "repeats",
   drawnPast: "extra cards drawn this turn",
   named: "carriages a foe is going for",
-  cinders: "Cinders in your hand",
+  cinders: "Cinders you have",
   block: "your Block",
   cardsPlayed: "cards you've played this turn",
   heatMade: "Heat your train generated this pass",
@@ -284,10 +284,8 @@ export type EndStep = "laid" | "lever" | "end" | "hand";
  * - `heat`: the Heat your train and your hand have made. `spent`: the Heat spent.
  * - `swung`: the cards laid over a loaded carriage (Swing Coupling), coupled at once: each activates as the turn ends, as
  *   any laid card does.
- * - `boilers`: Runaway Boiler clauses to pay at the whistle. `highballs`: the cars that ran in each highball this turn (the
- *   whistle's and a hand's), told to the ash at the whistle. `highballed`: how many there were, those that throw nothing
- *   among them. `thrown`: Cinders thrown by acts and not billed yet, told to the ash there too: this turn's, and any a
- *   carriage threw in the foes' turn before it.
+ * - `boilers`: Runaway Boiler clauses to pay at the whistle. `highballed`: the highballs of this turn, the whistle's and a
+ *   hand's, those that throw nothing among them.
  * - `aimed`: the player has moved the sight this turn.
  * - `ending`: the step the turn's end is in (`EndStep`), from the whistle's start through the foes' turn, or null before
  *   it. While it is set, a card a train act draws and energy it gives go to `TrainState.next`, for they would go with the
@@ -321,9 +319,7 @@ export type TurnTally = {
   spent: number;
   swung: number[];
   boilers: number;
-  highballs: number[];
   highballed: number;
-  thrown: number;
   hitFoes: number[];
   reached: Record<string, number>;
   lineup: number[] | null;
@@ -522,7 +518,7 @@ export type RoadRun = {
  * - `cows` (card, flatcar; n the cows that climbed aboard). `cab` (n): cows went to the cab, no car standing.
  * - `wide` (n the cars set alight): the lever is at Wide open, told before the fires and the pass.
  * - `burned` (card; n 1): a Cinder burned, whatever burned it. `held` (n): the Cinders the turn's end burned in the hand,
- *   after their `burned`s; the ash bills them.
+ *   after their `burned`s; the ash bills them. `fling` (card, foe): a Cinder from the ash pan is thrown at a foe. Quiet.
  * - `later` (n the cards) and `laterEnergy` (n the energy): what the train gave as the turn ended, there next turn; each
  *   told once a turn's end, its whole. What a car gives in the foes' turn is told as it is given.
  * - `aim` (foe): the sight moved. Quiet, as `firing` is.
@@ -548,7 +544,7 @@ export type RoadRun = {
  *   is over with cattle standing, and they ride with her.
  * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */
-export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim"] as const;
+export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim", "fling"] as const;
 export const GROWN_EVENTS = ["lay", "lift", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared"] as const;
 /** What the road brings to a fight, or takes between them (mechanics/road/; tells.ts says when each is told). */
 export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne", "collected", "billed"] as const;
@@ -556,17 +552,13 @@ export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne
 // ---- the ash: `enc.mech.ash` (3.6, 5, 6.2) -------------------------------------------------------------------------
 
 /**
- * What the ash owes (3.6). It keeps nothing of the train's and is given only this (L62).
- * - `owed`: Cinders to put on top of the draw pile at the next turn's start (one for every `per` cars a highball ran,
- *   rounded up, less any `fewerCinders`, and each one an act threw).
- * - `thrown`: every Cinder billed this fight (its count on the screen reads the Cinders in the draw pile and the hand).
+ * What the ash keeps (3.6). It keeps nothing of the train's and is given only this (L62).
+ * - `pan`: the Cinders in the ash pan. They are no cards until they leave it (ash/pan.ts).
+ * - `thrown`: every Cinder dropped into it this fight.
  * The Cinders in the hand burn as the turn ends, before the foes act: the train burns them (its carriages hear each) and
  * says how many (`held`), and the ash takes `burn` health for each there and then (less where a `softCinders` holds).
  */
-export type AshState = { owed: number; thrown: number };
-
-/** The ash's public events it hears from the train at the whistle (`TurnEnd.heard`): `highball` with the cars that ran in it, `throw` with Cinders thrown, `held` with the Cinders that burned in the hand. */
-export type HeardEv = "highball" | "throw" | "held";
+export type AshState = { pan: number; thrown: number };
 
 // ---- numbers and switches (section 12.3's forks; train/tuning.ts and ash/tuning.ts hold the values) ----------------
 
@@ -620,8 +612,6 @@ export type TrainTuning = {
 /** The ash's numbers and switches. Fork F2's other arm `stay`: a Cinder in the hand at the whistle goes to the discard pile and stays for the fight, costing nothing. */
 export type AshTuning = {
   readonly burn: number;
-  /** A highball throws one Cinder for every `per` cars that ran, rounded up. */
-  readonly per: number;
   readonly cinders: "burn" | "stay";
 };
 
@@ -715,8 +705,12 @@ export type TrainPort = {
   /** Flags a foe for n turns: the game's `takesMore` status. Rattles it: its `dealsLess`. */
   readonly flag: (foe: number, n: number) => void;
   readonly rattle: (foe: number, n: number) => void;
-  /** Burns a Cinder in the hand: exhausted, gone for the fight. */
+  /** A Cinder is burned, or thrown and gone: exhausted, out of the fight. */
   readonly burn: (uid: number) => void;
+  /** The Cinders in the ash pan. `drop`: n more fall in. `takeCinder`: one is taken out of the pan, a card in no pile until it is burned or put in one. */
+  readonly pan: () => number;
+  readonly drop: (n: number) => void;
+  readonly takeCinder: () => number;
   /** The foe gains (or loses, n below 0) Strength. */
   readonly strength: (foe: number, n: number) => void;
   /** A foe pays health of its own: no hit, and Block meets none of it. What the Company Town's next model costs it. */
@@ -738,7 +732,7 @@ export type TrainCtx = {
   readonly s: TrainState;
   readonly port: TrainPort;
   readonly t: TrainTuning;
-  /** The ash's numbers: what a highball will throw, and whether a held Cinder burns (fork F2). The train reads them and none of the ash's state. */
+  /** The ash's numbers: what a highball will throw, and whether a held Cinder burns (fork F2). */
   readonly ash: AshTuning;
   /** A card kind's train data, by its key. */
   readonly data: (key: string) => CardData | null;

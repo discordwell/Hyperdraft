@@ -247,7 +247,7 @@ function highballCars(ctx: TrainCtx, lays: readonly Lay[]): number {
 export function whistlePrice(ctx: TrainCtx, w: Whistle): WhistlePrice {
   const laying = w.lays.reduce((n, l, nth) => n + layCost(ctx, l.card, nth), 0);
   if (w.lever === "end") return { energy: laying, cinders: null };
-  return { energy: laying + leverCost(ctx, w.lever), cinders: cindersThrown(highballCars(ctx, w.lays), ctx.ash, holding(ctx, "fewerCinders", 0)) };
+  return { energy: laying + leverCost(ctx, w.lever), cinders: cindersThrown(highballCars(ctx, w.lays), holding(ctx, "fewerCinders", 0)) };
 }
 
 /** A price as the name ends: " (2 energy, 3 Cinders)"; "" for an end that costs nothing and throws nothing. */

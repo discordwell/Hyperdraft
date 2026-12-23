@@ -139,10 +139,10 @@ describe("a card's words, read from its acts", () => {
   });
 
   it("the Cinder: it can't be played, lays for the lay floor as a dead carriage, and burns for the ash's number; on fork F2's other arm it stays", () => {
-    expect(cardTextAt({ game, combat: null }, game.content.cards[CINDER]!, 0)).toBe("Can't be played. In your hand as your turn ends, it burns you for 2. Lay it for 1 as a dead carriage.");
-    expect(cardTextAt({ game, combat: null, relics: [fitting("asbestos_gloves")] }, game.content.cards[CINDER]!, 0), "with Asbestos Gloves").toContain("burns you for 1.");
+    expect(cardTextAt({ game, combat: null }, game.content.cards[CINDER]!, 0)).toBe("Can't be played. If you still hold it when your turn ends, it burns you for 2 and is gone. Lay it for 1 as a dead carriage.");
+    expect(cardTextAt({ game, combat: null, relics: [fitting("asbestos_gloves")] }, game.content.cards[CINDER]!, 0), "with Asbestos Gloves").toContain("burns you for 1 and is gone.");
     const hot = withPath(withPath(game, "tuning.mech.ash.burn", 3), "tuning.mech.train.layFloor", 2);
-    expect(cardTextAt({ game: hot, combat: null }, hot.content.cards[CINDER]!, 1)).toBe("Can't be played. In your hand as your turn ends, it burns you for 3. Lay it for 2 as a dead carriage.");
+    expect(cardTextAt({ game: hot, combat: null }, hot.content.cards[CINDER]!, 1)).toBe("Can't be played. If you still hold it when your turn ends, it burns you for 3 and is gone. Lay it for 2 as a dead carriage.");
     const stay = withPath(game, "tuning.mech.ash.cinders", "stay");
     expect(cardTextAt({ game: stay, combat: null }, stay.content.cards[CINDER]!, 0)).toBe(cinderWords(TRAIN_TUNING, { ...ASH_TUNING, cinders: "stay" }));
     expect(cinderWords(TRAIN_TUNING, { ...ASH_TUNING, cinders: "stay" })).not.toMatch(/burns/);
@@ -238,7 +238,7 @@ describe("the rules, one an entry (LN286's three among them)", () => {
   it("the rules say the tuning's numbers and arms: carriages, the lay floor, the highball, the carriage hit, the chain, the cap's fare", () => {
     const text = (rs: ReturnType<typeof rulesAt>): string => rs.map((r) => r.text).join(" ");
     expect(text(rulesAt())).toMatch(/starts with three empty carriages.*up to eight.*never costs less than 1.*pay 1 energy.*takes up to 10 of it and is destroyed, and you take the rest.*You get 15 money instead/);
-    expect(text(rulesAt())).toMatch(/one Cinder into your next hand for every two carriages that activated in it, rounded up.*It costs 3 energy\..*every foe takes 3 damage/);
+    expect(text(rulesAt())).toMatch(/one Cinder into your ash pan for every carriage that activated in it\..*It costs 3 energy\..*every foe takes 3 damage/);
     const other = text(rulesAt({ ...TRAIN_TUNING, startFlatcars: 4, layFloor: 2, highball: 2, carHit: "hold", hold: 10, chain: "loop", pickUpAtCap: 20, firesAtCoupling: false, backCar: "none" }));
     expect(other).toMatch(/starts with four empty carriages.*never costs less than 2.*first activate on the next pass.*pay 2 energy.*10 Hold.*You get 20 money instead/);
     expect(other).toMatch(/a Coupling Rod never sets off a Coupling Rod that one set off/);
@@ -359,7 +359,7 @@ describe("the narration's lines", () => {
 
   it("every event the train words has a whole sentence; another event is the chassis's plain line", () => {
     // A carriage starting to activate and the sight moved are quiet marks: told as "", they say no line (protocol narrate.ts).
-    const quiet = ["firing", "aim", "gather", "held"];
+    const quiet = ["firing", "aim", "gather", "held", "fling"];
     for (const e of quiet) for (const told of [trainTell(ev(e, 2, 3), CHASSIS_WORDS), trainTell(ev(e, 1), CHASSIS_WORDS)]) expect([e, told]).toEqual([e, ""]);
     for (const e of [...FIRST_EVENTS, ...GROWN_EVENTS, ...ROAD_EVENTS]) expect(Object.keys(TRAIN_TELLS)).toContain(e);
     for (const e of Object.keys(TRAIN_TELLS).filter((k) => !quiet.includes(k))) {
@@ -378,7 +378,6 @@ describe("the narration's lines", () => {
     expect(trainTell(ev("highball", 3), CHASSIS_WORDS)).toBe("Another pass: 3 carriages.");
     // Regression (ask T7-early-highball-words): a highball with no carriage coupled said "the whole train runs again, 0 carriages".
     expect(trainTell(ev("highball", 0), CHASSIS_WORDS)).toBe("No carriage is coupled to make another pass.");
-    expect(trainTell(ev("throw", 1), CHASSIS_WORDS)).toBe("1 Cinder thrown into your next hand.");
     expect(trainTell(ev("loose", 0, 2), CHASSIS_WORDS)).toBe("Carriage 2 is destroyed.");
     expect(trainTell(ev("wide", 3), CHASSIS_WORDS)).toBe("Wide open: the whole train is set alight, 3 carriages.");
     expect([trainTell(ev("light", 2, 1), CHASSIS_WORDS), trainTell(ev("burnUp", 0, 1), CHASSIS_WORDS)]).toEqual(["Carriage 1 is set alight.", "Carriage 1 burns up."]);
@@ -462,8 +461,8 @@ describe("what the player sees of the train", () => {
     expect(chips({ "3": 21 })[2]).toBe("No other carriage, so nothing swaps or activates.");
     expect(chips({ "1": 24, "3": 22 })[0]).toBe("No carriage ahead of it to activate.");
     expect(chips({ "1": 22, "3": 24 })[2]).toBe("Activate carriage 1 again.");
-    expect(chips({ "1": 22, "4": 25 })[3]).toBe("No carriage behind it to activate. Throw 1 Cinder into your next hand.");
-    expect(chips({ "2": 25, "3": 22 })[1]).toBe("Activate carriage 3 and throw 1 Cinder into your next hand.");
+    expect(chips({ "1": 22, "4": 25 })[3]).toBe("No carriage behind it to activate. Drop 1 Cinder into your ash pan.");
+    expect(chips({ "2": 25, "3": 22 })[1]).toBe("Activate carriage 3 and drop 1 Cinder into your ash pan.");
     expect(chips({ "1": 26, "3": 22 })[0]).toBe("Uncouple carriage 3 to your hand.");
     expect(chips({ "3": 26 })[2]).toBe("No carriage behind it to uncouple.");
     // A car that reaches no car reads as its face; `carWords` is the chip's words for a card where it would stand.
@@ -532,7 +531,7 @@ describe("the fittings' words (8.3)", () => {
   it("every fitting has its words in whole sentences, with its rules' numbers", () => {
     for (const k of FITTING_KEYS) expect([k, says(k)]).toEqual([k, expect.stringMatching(/^[A-Z].*\.$/)]);
     expect(says("bigger_whistle")).toBe("A Highball costs no energy. The second pass each turn Rattles every foe for 1 turn.");
-    expect(fittingWords([{ do: "while", what: "fewerCinders", n: 3 }])).toBe("A Highball throws 3 fewer Cinders.");
+    expect(fittingWords([{ do: "while", what: "fewerCinders", n: 3 }])).toBe("A Highball drops 3 fewer Cinders.");
     expect(says("brass_bell")).toBe("Your front carriage activates twice each pass.");
     // Regression (a cold reader, 2026-12-23): "damage you take for your Heat" read as if Heat held hurt her. One card makes it hurt, and the fitting names it.
     const burners = Object.values(KINDS).filter((k) => flatActs([...k.played, ...k.coupled].flat()).some((a) => a.do === "boiler")).map((k) => k.name);
