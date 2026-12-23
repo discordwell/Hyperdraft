@@ -129,7 +129,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     standing.sort((a, b) => ORDER.indexOf(keyOf(a)) - ORDER.indexOf(keyOf(b)))
     sc.parts?.(V.me.parts ?? [])
     if (!busy) { hull = V.me.hull; if (wide) frame(V, F, 0.6) }
-    road?.keep(S, since); since = null
+    road?.keep(S, since, guide ? null : tape.slice(1).map((q) => q.key)); since = null
     if (!busy || !rules.over(S)) dress() // how a fight ends is not told before it is seen
   }
   let ahead = null // what a toy says of the fight as a whole, on its first turn
