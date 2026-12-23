@@ -76,3 +76,46 @@ describe("the Pay Wagon", () => {
     expect([foes(after, "unpaid").length, one(after, "pay_wagon").block, lineIn(game, after).marks.of.home ?? 0]).toEqual([1, 270 - 80, 0]);
   });
 });
+
+describe("Suet the Cook", () => {
+  const cook = (s: GameState) => one(s, "cook");
+  const heat = (s: GameState) => viewOf(s).spot.trick!.chalked[0] ?? null;
+  /** As many of his pots tipped, one a turn, each by a landing of just its heat. */
+  const tipped = (s0: GameState, times: number): GameState => {
+    let s = s0;
+    for (let i = 0; i < times; i++) s = endTurn(game, having(s, 200, heat(s)!), "thing").state;
+    return s;
+  };
+  it("can't be landed on past a pot, and the pot takes a landing of its heat and no less: over it goes, on each of them and a little on her", () => {
+    const s = start("a2-boss");
+    expect(heat(s)).toBe(150);
+    expect(viewOf(having(s, 0, 149)).thing).toBeNull();
+    expect(viewOf(having(s, 0, 149)).lands.map((l) => l.foe)).toEqual(foes(s, "brute").map((e) => e.uid));
+    const full = having(s, 200, 5000);
+    expect([viewOf(full).thing!.each, viewOf(full).thing!.words.includes("It splashes: you lose 1 health.")]).toEqual([150, true]);
+    const after = endTurn(game, full, "thing").state;
+    expect([cook(after).hp, after.run.hp]).toEqual([2197 - 150, 90 - 1]);
+  });
+  it("has the next pot brought as her turn ends, hotter, by a Greedygut who stands before him and hits her as he comes", () => {
+    const s = having(start("a2-boss"), 0, 150);
+    const after = endTurn(game, s, "thing").state;
+    expect([heat(after), read(game, after).enc.enemies.map((e) => e.enemy)]).toEqual([300, [foe("brute"), foe("cook")]]);
+    // The splash, whoever brings it, and Suet's own cleaver, less the Block she had: the two who stood there are gone.
+    expect(after.run.hp).toBe(90 - 1 - (6 + 8 - viewOf(s).closing.next));
+  });
+  it("gets hotter for each turn she leaves it", () => {
+    expect(heat(ride(having(start("a2-boss"), 99)))).toBe(200);
+  });
+  it("lets go of her when it goes over, whoever had hold of her", () => {
+    const held = ride(having(start("a2-boss"), 200));
+    expect(viewOf(held).grabbedBy).not.toBeNull();
+    const s = having(held, 200, 200);
+    expect(viewOf(s).thing?.each).toBe(200);
+    expect(foes(endTurn(game, s, "thing").state, "cook")).toHaveLength(1);
+  });
+  it("cooks four and no more: after the last he stands in the open", () => {
+    const s = tipped(start("a2-boss"), 4);
+    expect([heat(s), viewOf(s).spot.trick!.note]).toEqual([null, "The last one is over"]);
+    expect(viewOf(having(s, 0, 10)).lands.map((l) => l.foe)).toContain(cook(s).uid);
+  });
+});

@@ -31,7 +31,7 @@ import { armOut, bringReceiver, heldUp, velvetOf, weigh } from "./park.ts";
 import { hatPays, partBlock, partDid } from "./parts.ts";
 import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
 import { landCost, landCosts, spotBehind, spotLands, spotNow, spotOut, spotTurnEnds, targetNow } from "./spots.ts";
-import type { SpotRow } from "./spot-verbs.ts";
+import type { ThingNow } from "./spots.ts";
 import { freshLine } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -55,11 +55,15 @@ const holds = (es: EncSim, k: Parameters<typeof part>[0]): boolean => es.run.rel
 /** The foes she may land on now: every one standing in reach, or only the grabber while grabbed. */
 export function landable(es: EncSim, s: LineState): readonly EnemyUid[] {
   const g = grabber(es, s);
-  return g !== null ? [g] : es.enc.enemies.filter((e) => e.hp > 0 && !spotOut(es, s, e.uid as number) && !spotBehind(es, s, e.uid as number)).map((e) => e.uid);
+  return g !== null ? [g].filter((uid) => !spotOut(es, s, uid as number)) : es.enc.enemies.filter((e) => e.hp > 0 && !spotOut(es, s, e.uid as number) && !spotBehind(es, s, e.uid as number)).map((e) => e.uid);
 }
 
-/** The thing in the row she may land on now, or null: none while a foe has her Grabbed, who is all she can land on. */
-export const landsOnThing = (es: EncSim, s: LineState): NonNullable<SpotRow["target"]> | null => (grabber(es, s) === null ? targetNow(es, s) : null);
+/** The thing in the row she may land on now, or null: none while a foe has her Grabbed, who is all she can land on, unless it is what he holds her over. */
+export const landsOnThing = (es: EncSim, s: LineState): ThingNow | null => {
+  const thing = targetNow(es, s);
+  if (thing === null || (thing.held !== true && grabber(es, s) !== null)) return null;
+  return thing.all === undefined || landingOf(es, s, null).deals >= thing.all ? thing : null;
+};
 
 /** Why she may not ride now (whistled, with a card in the line), or null. With an empty line she can always stay on. */
 export function rideRefusal(es: EncSim, s: LineState): string | null {
@@ -121,16 +125,18 @@ function problemOf(es: EncSim, payload: string): string | null {
       return rideRefusal(es, s);
     case "thing": {
       if (!holdsCard(s)) return "Your line is empty: there is nothing to land. Ride on to stay on.";
-      if (targetNow(es, s) === null) return "There is nothing here to land on but them.";
+      const thing = targetNow(es, s);
+      if (thing === null) return "There is nothing here to land on but them.";
       if (mustRide(es, s)) return RIDE_FIRST;
+      if (thing.all !== undefined && landingOf(es, s, null).deals < thing.all) return `It takes a landing of ${thing.all} to tip ${thing.name}.`;
       const g = grabber(es, s);
-      return g === null ? null : `${foeLabel(es, g)} has you Grabbed: you can land only on ${foeLabel(es, g)}.`;
+      return g === null || thing.held === true ? null : `${foeLabel(es, g)} has you Grabbed: you can land only on ${foeLabel(es, g)}.`;
     }
     case "land": {
       if (!holdsCard(s)) return "Your line is empty: there is nothing to land. Ride on to stay on.";
       if (!standing(es, p.foe)) return `No foe ${p.foe} stands to land on.`;
       if (mustRide(es, s)) return RIDE_FIRST;
-      if (spotOut(es, s, p.foe)) return `${foeLabel(es, p.foe)} is roped off this turn.`;
+      if (spotOut(es, s, p.foe)) return targetNow(es, s)?.all === undefined ? `${foeLabel(es, p.foe)} is roped off this turn.` : `${foeLabel(es, p.foe)} stands behind ${targetNow(es, s)!.name}: tip it first.`;
       if (spotBehind(es, s, p.foe)) return `They stand before ${foeLabel(es, p.foe)}: land on one of them, and it goes on through.`;
       const g = grabber(es, s);
       return g !== null && g !== p.foe ? `${foeLabel(es, g)} has you Grabbed: you can land only on ${foeLabel(es, g)}.` : null;
@@ -267,14 +273,14 @@ function notchLast(es: EncSim, s: LineState): void {
 function landOnThing(es: EncSim, s: LineState): void {
   const on = landsOnThing(es, s);
   const first = es.enc.enemies.find((e) => e.hp > 0);
-  if (on !== null && first !== undefined) landOn(es, s, first.uid, { all: true, share: on.share });
+  if (on !== null && first !== undefined) landOn(es, s, first.uid, { all: true, on });
 }
 
-/** Lands the line on `foe` (see the header); `mid`, from a card in the middle of her turn, on every foe where it says `all`; with a `share`, it is on the thing in the row, and that much of it on each. */
-function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: boolean; readonly share?: number }): void {
+/** Lands the line on `foe` (see the header); `mid`, from a card in the middle of her turn, on every foe where it says `all`; `on`: on the thing in the row. */
+function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: boolean; readonly on?: ThingNow }): void {
   const t = lineTuning(es.game);
   const spot = spotNow(es, s);
-  const thing = mid?.share;
+  const thing = mid?.on;
   // The bar as it lies there, and as the landing, the gods and her parts count it.
   const lies: BarRead = { ...s.bar };
   const bar = barLanded(es, lies);

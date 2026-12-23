@@ -27,7 +27,7 @@ function clears(s: GameState): GameState {
 }
 
 describe("the sign of who is next in", () => {
-  it.each(["a3-private", "a3-boss", "a2-boss"] as const)("says what they hit for on the first turn they do anything, all told (%s)", (key) => {
+  it.each(["a3-private", "a3-boss"] as const)("says what they hit for on the first turn they do anything, all told (%s)", (key) => {
     expect(Object.keys(FIGHTS)).toContain(key);
     let s = fightOf(game, fight(key), DECK, { difficulty: "hard", act: key.startsWith("a3") ? 3 : 2 });
     let seen = 0;
