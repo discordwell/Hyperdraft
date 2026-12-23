@@ -2,7 +2,7 @@
 // of the rules; what would come of a drag is the fight itself, stepped on a copy.
 
 import type { Arms, Reach, Spot } from "./arms-types.ts";
-import type { Answers, HerBody, Told as ToHer } from "../ship.ts";
+import type { Answers, HerBody, Loosens, Told as ToHer } from "../ship.ts";
 import type { People } from "../peoples.ts";
 import { peopleOf as knownOf } from "../peoples.ts";
 import { Aura } from "./aura.ts";
@@ -76,6 +76,8 @@ const when = (turns: number): string => (turns <= 1 ? "next turn" : `in ${turns}
 
 /** What the board needs of her: what her body answers and is told (`../ship.ts`), her arms, and what is on her back. */
 export type Her = Pick<Answers & HerBody, "place" | "coming" | "under" | "paint" | "canvas" | "arms" | "grasps" | "rests" | "shard"> & {
+  /** She has begun to die, and her hands will float (`HerBody.loosens`). */
+  readonly loosens?: () => Loosens | null;
   tell(what: Pick<ToHer, "wounds" | "struck" | "dead" | "hang" | "golden" | "lights">): void;
   /** The containers on her back, as she is drawn: their part ids. */
   boxes(): readonly string[];
@@ -738,7 +740,7 @@ export class Stage {
   }
   at = () => (id: string): Spot => (this.pos.has(id) || this.home.has(id) ? this.p(id) : { x: this.w / 2, y: this.h / 2 });
   /** Where a thing is now. A ship that strikes is out of its place, and the hands on it go with it. */
-  private p(id: string): Spot { const q = this.place(id), a = this.out(id), b = this.raised.get(id), up = 14 * this.k * (this.widens.get(id) ?? 0), late = id[0] === "a" ? 0.24 * this.trailed.how : 0; return a === undefined && b === undefined && up === 0 && late === 0 ? q : { x: q.x + (a?.x ?? 0) + (b?.x ?? 0) + late * (this.trailed.to.x - q.x), y: q.y + (a?.y ?? 0) + (b?.y ?? 0) + up + late * (this.trailed.to.y - q.y) }; }
+  private p(id: string): Spot { const floats = this.floating?.at(this.floats.indexOf(id)) ?? null; if (floats !== null) return floats; const q = this.place(id), a = this.out(id), b = this.raised.get(id), up = 14 * this.k * (this.widens.get(id) ?? 0), late = id[0] === "a" ? 0.24 * this.trailed.how : 0; return a === undefined && b === undefined && up === 0 && late === 0 ? q : { x: q.x + (a?.x ?? 0) + (b?.x ?? 0) + late * (this.trailed.to.x - q.x), y: q.y + (a?.y ?? 0) + (b?.y ?? 0) + up + late * (this.trailed.to.y - q.y) }; }
   private out(id: string): Away | undefined { return this.astray.size === 0 ? undefined : (this.astray.get(id) ?? (id[0] === "a" && this.view !== null ? this.astray.get(handOf(this.view, id)?.on ?? "") : undefined)); }
   /** Her free hands, from left to right. */
   private freed(v: Fight): readonly Hand[] { return v.arms.filter((a) => a.on === null && this.grab?.id !== a.id).toSorted((a, b) => (this.home.get(a.id)?.x ?? 0) - (this.home.get(b.id)?.x ?? 0)); }
@@ -1706,6 +1708,8 @@ export class Stage {
     // She is dead: of all that is written only the empty drop stays.
     if (this.hushed) { this.hers(t, v, then, end?.state ?? null); this.piles(t, v); t.save(); t.globalCompositeOperation = "destination-in"; t.fillStyle = `rgba(0,0,0,${this.legible})`; t.fillRect(-this.w, -this.h, 3 * this.w, 3 * this.h); t.restore(); }
     t.save(); this.blood(t, v, then, end?.state ?? null); t.restore();
+    // And that goes into the dark a little after her (asked for so, 2026-12-23).
+    if (this.dying !== null) { t.save(); t.globalCompositeOperation = "destination-in"; t.fillStyle = `rgba(0,0,0,${Math.max(0, Math.min(1, 2 - 2 * (this.now - this.dying)))})`; t.fillRect(-this.w, -this.h, 3 * this.w, 3 * this.h); t.restore(); }
     if (!this.hushed) this.hers(t, v, then, end?.state ?? null);
     this.living(v, end?.state ?? null);
     if (!this.hushed) this.piles(t, v);
@@ -1941,10 +1945,13 @@ export class Stage {
     for (const a of handsOn(this.view as Fight, id)) { const q = this.pos.get(a.id), at = this.p(a.id), long = Math.hypot(at.x - p.x, at.y - p.y) || 1; if (this.o.her.rests === true) /* the hull gives, and they are shut */ this.fists.set(a.id, this.now + 0.42); else this.opens(a.id); if (q !== undefined) { q.vx += ((at.x - p.x) / long) * 620 * this.z; q.vy += ((at.y - p.y) / long) * 620 * this.z; } }
   }
   /** Nothing is said any more. */
-  hush(): void { this.hushed = true; if (this.o.calm) this.legible = 0; this.host.dataset["over"] = "lost"; }
+  hush(): void { this.hushed = true; if (this.o.calm) this.legible = 0; this.host.dataset["over"] = "lost"; this.floating = this.o.her.loosens?.() ?? null; }
+  /** Her hands as they leave her back, and which of them is which, from her stern on: along the way they go here they go on into the last page. */
+  private floating: Loosens | null = null; private floats: readonly string[] = [];
+  private astern(v: Fight): readonly Hand[] { return v.arms.toSorted((a, b) => (this.roots.get(a.id) ?? 0) - (this.roots.get(b.id) ?? 0)); }
   private hushed = false;
   /** She dies: her hands let go one after another, and what is seen of her drifts off and loses its light. */
-  dies(): void { this.stop = { left: 0, owes: 0 }; this.dying = this.now; this.o.her.tell({ dead: "goes" }); for (const arms of this.sheets()) { dims(arms, "goes", this.o.calm); if (!this.o.calm) { arms.style.transition += `, opacity ${DARK.takes}s ease-in ${DARK.from}s`; arms.style.opacity = "0"; } } }
+  dies(): void { this.stop = { left: 0, owes: 0 }; this.dying = this.now; const row = this.view === null ? [] : this.astern(this.view); this.floating?.goes(row.map((a) => this.p(a.id))); this.floats = row.map((a) => a.id); this.o.her.tell({ dead: "goes" }); for (const arms of this.sheets()) { dims(arms, "goes", this.o.calm); if (!this.o.calm) { arms.style.transition += `, opacity ${DARK.takes}s ease-in ${DARK.from}s`; arms.style.opacity = "0"; } } }
   /** All that her hands are drawn on: in the new look there are two, for some lie behind what is held. */
   private sheets(): readonly HTMLCanvasElement[] { return [...this.host.querySelectorAll<HTMLCanvasElement>(".hff-arms, .hff-look")]; }
   private hangs = false; private dying: number | null = null; /** How far her hands have come after her, and where to. */ private trailed = { how: 0, to: { x: 0, y: 0 } };
@@ -1953,7 +1960,7 @@ export class Stage {
     const t = this.now - this.dying;
     // The arms she fought with go into the dark, and there her own hang under her again: nobody sees one for the other.
     if (t >= DARK.from + DARK.takes && !this.hangs) { this.hangs = true; this.o.her.tell({ hang: true }); }
-    const row = v.arms.toSorted((a, b) => (this.roots.get(a.id) ?? 0) - (this.roots.get(b.id) ?? 0)), go = new Set(row.filter((a, i) => (!a.limp || a.on !== null) && t >= letsGo(i, row.length)).map((a) => a.id));
+    const row = this.astern(v), go = new Set(row.filter((a, i) => (!a.limp || a.on !== null) && t >= letsGo(i, row.length)).map((a) => a.id));
     this.trailed = { how: trails(t), to: this.rib(2) };
     if (go.size > 0) { for (const id of go) this.opens(id); v.arms = v.arms.map((a) => (go.has(a.id) ? { ...a, on: null, limp: true } : a)); }
   }

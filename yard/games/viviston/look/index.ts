@@ -1,5 +1,5 @@
 // The new look on trial, behind the seam: she is a whale who carries her cargo behind her ribs. On in this branch; `?her=old` shows the body before it.
-import type { Her, HerBody, Told } from '../client/ship.ts';
+import type { Her, HerBody, Loosens, Told } from '../client/ship.ts';
 import type { Arms } from '../client/fight/arms-types.ts';
 import type { Way } from '../client/fight/blows.ts';
 import type { Hulls } from '../client/fight/hulls-types.ts';
@@ -29,6 +29,10 @@ export const whale: HerBody = {
     if (im === undefined) { pieces.set(name, null); void import('./art.ts').then(async (m) => { pieces.set(name, await m.picture(name)); }); } if (im == null) return false;
     if (spars) { splinter(g, im, n, 1.6 * long); return true; }
     const [x, y, w, h] = SPLINTERS[n % SPLINTERS.length]!, k = long / w; g.drawImage(im, x, y, w, h, (-w * k) / 2, (-h * k) / 2, w * k, h * k); return true;
+  },
+  loosens(of, phone) {
+    let it: Loosens | null = null; const made = Promise.all([import('./limbs.ts'), import('./floats.ts')]).then(([{ dying }, { floating }]) => (it = dying(whale.arms, floating(of, phone).map((a) => a.float))));
+    return { goes: (from) => void made.then((l) => l.goes(from)), at: (n) => it?.at(n) ?? null };
   },
   arms(host) {
     const behind = canvas(), front = canvas(); /* what lies behind a held thing lies behind all things of the fight */ host.prepend(behind); host.append(front);

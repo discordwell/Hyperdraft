@@ -6,6 +6,7 @@ import type { Part } from "../ship/part.ts";
 import { grown } from "../ship/her.ts";
 import { whale } from "../look/index.ts";
 import { wanted } from "../look/wanted.ts";
+import type { Observation } from "../rules/observe.ts";
 import type { Arms, Spot } from "./fight/arms-types.ts";
 
 export type { Origin, Part } from "../ship/part.ts";
@@ -72,6 +73,9 @@ export type Her = Answers & {
   tell(what: Told): Promise<void>;
 };
 
+/** `goes`: now they do, and there they are in the window, from her stern on. `at`: where the nth of them is since then; null before that, and where nothing moves. */
+export type Loosens = { goes(from: readonly Spot[]): void; at(n: number): Spot | null };
+
 /** A body that can stand behind the seam. */
 export type HerBody = {
   /** Makes what of her can be made before she is asked for, in pieces short enough for a press between two. */
@@ -84,6 +88,8 @@ export type HerBody = {
   readonly grasps?: boolean;
   /** Her free hands lie folded on her back, each over its own place, and do not hang under her (asked for so, 2026-12-23). */
   readonly rests?: boolean;
+  /** She has begun to die, of this run: her hands will leave her back and float (asked for so, 2026-12-23). */
+  readonly loosens?: (of: Observation, phone: boolean) => Loosens;
   /** A piece of a hull that broke, the `n`th of them, so long, about where the canvas stands now, `of` a ship of that kind; false while its picture is not here. */
   readonly shard?: (g: CanvasRenderingContext2D, n: number, long: number, of?: string) => boolean;
   /** Where the middle of her body stands from the middle of the room a page gives her, for her length. */

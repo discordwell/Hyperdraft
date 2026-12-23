@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { namespaceOf } from "../../../../packages/shell/src/game.ts";
 import { readSettings } from "../../../../packages/shell/src/session/save.ts";
+import type { Observation } from "../../rules/observe.ts";
 import type { Fought } from "../engine.ts";
 import type { BoardProps } from "../fight.tsx";
 import { boxPart } from "../her.ts";
@@ -29,7 +30,7 @@ const quick = (): boolean => readSettings(localStorage, namespaceOf("viviston"))
 const longer = (v: Fight): Longer => (by) => 1000 * (wayOf(v.foes.find((f) => f.id === by)?.kind ?? "")?.longer ?? 0);
 
 /** `containers`: how many she has on her back, as she is drawn. `lifted`: told which of them the fight has moved. */
-export type Rest = { readonly containers: number; readonly lifted: (parts: readonly string[]) => void; /** Told what the bar shows, now and when the turn ends, at every change. */ readonly living: (now: Living, goes: Goes) => void; };
+export type Rest = { readonly obs: Observation | null; readonly containers: number; readonly lifted: (parts: readonly string[]) => void; /** Told what the bar shows, now and when the turn ends, at every change. */ readonly living: (now: Living, goes: Goes) => void; };
 export type { Goes, Living };
 
 let laid: Mounted | null = null;
@@ -45,7 +46,7 @@ export function Board(p: BoardProps & Rest) {
     const it = mount(p.under(), at.current as HTMLElement, {
       rules, calm: calm(), brief: quick, longer, say: heard.say, city: painted("sky/viviston-far"), act: (key) => now.current.act(key), living: (at, goes) => now.current.living(at, goes),
       her: {
-        place: placeOf, coming: () => her()?.coming() ?? isOnHerWay(), under: (x) => her()?.under(x) ?? null, paint: (id) => her()?.paint(id) ?? null, canvas: () => her()?.canvas() ?? null, arms: body.arms, ...(body.grasps === true ? { grasps: true } : {}), ...(body.rests === true ? { rests: true } : {}), ...(body.shard === undefined ? {} : { shard: body.shard }), tell: (what) => void her()?.tell(what),
+        place: placeOf, coming: () => her()?.coming() ?? isOnHerWay(), under: (x) => her()?.under(x) ?? null, paint: (id) => her()?.paint(id) ?? null, canvas: () => her()?.canvas() ?? null, arms: body.arms, ...(body.grasps === true ? { grasps: true } : {}), ...(body.rests === true ? { rests: true } : {}), ...(body.loosens === undefined ? {} : { loosens: () => { const { obs, box } = now.current; return obs === null ? null : body.loosens!(obs, isPhone(box)); } }), ...(body.shard === undefined ? {} : { shard: body.shard }), tell: (what) => void her()?.tell(what),
         boxes: () => Array.from({ length: Math.min(SLOTS, now.current.containers) }, (_, i) => boxPart(i)), lifted: (parts) => now.current.lifted(parts),
       },
     });

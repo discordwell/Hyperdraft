@@ -4,17 +4,17 @@ import type { CSSProperties } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import { useTip } from '../../../packages/shell/src/ui/Tip.tsx';
-import { CARDS } from '../content/cards.ts';
 import type { Observation } from '../rules/observe.ts';
 import { CITY, Quarters } from '../client/city.tsx';
 import { EndPage } from '../client/ending.tsx';
 import { groupName, groupSaid, nameOf } from '../client/engine.ts';
-import { type Pile, faceOf, lineOf, piles } from '../client/face.ts';
+import { type Pile, faceOf, lineOf } from '../client/face.ts';
 import { TILT } from '../ship/dead.ts';
 import { boxPart, personPart } from '../client/her.ts';
 import type { Stand } from '../client/her-layer.tsx';
 import { bear, calm, placeOf, under } from '../client/her-layer.tsx';
 import { onPage } from '../client/hold-hand.ts';
+import type { Spot } from '../client/fight/arms-types.ts';
 import { keepLook } from '../client/last.ts';
 import { Mark } from '../client/marks.tsx';
 import { pace } from '../client/move/pace.ts';
@@ -27,20 +27,20 @@ import { bledOf } from '../client/say.ts';
 import { met } from '../client/sound/heard.ts';
 import { stopLine, stopName } from '../client/stop.ts';
 import { CHART, END } from '../client/words.ts';
-import { type Berth, type Float, HAND, adrift, inTurn } from './adrift.ts';
+import { type Berth, adrift, inTurn } from './adrift.ts';
 import { hash } from './art.ts';
 import { FLANK, SITS } from './flank.ts';
-import { EMPTY } from './holds.ts';
+import { floating } from './floats.ts';
 import { whale } from './index.ts';
-import { partIn } from './parts.ts';
+import { type Float, HAND, type Limbs, limbsNow } from './limbs.ts';
 import { faceIn } from './people.ts';
 import { imageOf, useThere } from './there.ts';
 
 type At = readonly [x: number, y: number];
 /** Where all of it lies, in shares of the page. `trail`: the way the containers drift, from her ribs on; `road`: where the way she came begins and ends, and how high its middle is over that. */
 const LAY = {
-  desk: { her: { x: 0.545, y: 0.30, w: 0.60 }, trail: [[0.43, 0.60], [0.28, 0.66], [0.13, 0.56], [0.085, 0.33]], wide: 0.05, long: 96, low: 0.685, cargo: 0.725, road: [[0.034, 0.862], [0.85, 0.815]], bow: 0.03, stop: 31, city: { x: 0.905, y: 0.725, w: 0.135 }, over: 1 },
-  phone: { her: { x: 0.56, y: 0.285, w: 0.56 }, trail: [[0.42, 0.58], [0.3, 0.62], [0.2, 0.55], [0.17, 0.42]], wide: 0.05, long: 44, low: 0.64, cargo: 0.665, road: [[0.03, 0.82], [0.83, 0.79]], bow: 0.02, stop: 17, city: { x: 0.91, y: 0.70, w: 0.12 }, over: 0.93 },
+  desk: { her: { x: 0.545, y: 0.30, w: 0.60 }, trail: [[0.43, 0.60], [0.28, 0.66], [0.13, 0.56], [0.085, 0.33]], wide: 0.05, long: 96, low: 0.685, cargo: 0.725, road: [[0.034, 0.862], [0.85, 0.815]], bow: 0.03, stop: 31, city: { x: 0.905, y: 0.725, w: 0.135 } },
+  phone: { her: { x: 0.56, y: 0.285, w: 0.56 }, trail: [[0.42, 0.58], [0.3, 0.62], [0.2, 0.55], [0.17, 0.42]], wide: 0.05, long: 44, low: 0.64, cargo: 0.665, road: [[0.03, 0.82], [0.83, 0.79]], bow: 0.02, stop: 17, city: { x: 0.91, y: 0.70, w: 0.12 } },
 } as const satisfies Readonly<Record<string, { readonly trail: readonly [At, At, At, At]; readonly road: readonly [At, At]; readonly her: Stand; readonly [more: string]: unknown }>>;
 const layOf = (box: DesignBox) => LAY[isPhone(box) ? 'phone' : 'desk'];
 const along = ([a, b, c, d]: readonly [At, At, At, At], t: number): At => { const u = 1 - t, of = (i: 0 | 1): number => u * u * u * a[i] + 3 * u * u * t * b[i] + 3 * u * t * t * c[i] + t * t * t * d[i]; return [of(0), of(1)]; };
@@ -75,33 +75,16 @@ function Road({ obs, box }: { readonly obs: Observation; readonly box: DesignBox
   );
 }
 
-/** Where her arms float, none like another: over her as many as she has but two, and two that trail below her (asked for so, 2026-12-23). */
-type Slot = Omit<Float, 'src' | 'hand'>;
-const slot = (grows: number, x: number, y: number, way: number, other = false): Slot => ({ grows, at: { x, y }, way, under: y > 0, other });
-const OVER: Readonly<Record<number, readonly Slot[]>> = {
-  3: [slot(0.0, -0.13, -0.262, -0.92), slot(0.17, 0.385, -0.205, 1.72, true), slot(-0.2, -0.425, -0.195, -1.5)],
-  4: [slot(-0.07, -0.225, -0.258, -0.98), slot(0.23, 0.43, -0.185, 1.78, true), slot(0.08, 0.155, -0.268, 0.62, true), slot(-0.22, -0.45, -0.17, -1.62)],
-  5: [slot(-0.12, -0.275, -0.25, -1.02), slot(0.13, 0.245, -0.25, 1.0, true), slot(0.02, 0.0, -0.275, -0.26), slot(0.25, 0.44, -0.155, 1.86, true), slot(-0.24, -0.47, -0.145, -1.7)],
-};
-const TRAIL: readonly Slot[] = [slot(0.1, -0.06, 0.24, -2.35, true), slot(0.33, 0.14, 0.23, -2.2)];
-/** What she has grown and taken on the way, the last of it first: neither what she set out with, nor what no hand is painted with yet. */
-const grown = (obs: Observation): readonly Pile[] => {
-  const had = new Map<string, Pile>();
-  for (const { card, n, uids } of piles(obs.deck.filter((c) => (c.level > 0 || CARDS[c.id]?.rarity !== 'starter') && (faceOf(c).family !== 'taken' || partIn(c.id) !== null)))) { const old = had.get(card.id); had.set(card.id, { card, n: n + (old?.n ?? 0), uids: [...(old?.uids ?? []), ...uids] }); }
-  return [...had.values()].toReversed();
-};
-/** Her arms, and in the first of them, as many as there is something for, what she has. */
-function floating(obs: Observation, over: number): readonly { readonly float: Float; readonly pile: Pile | null }[] {
-  const had = grown(obs), above = OVER[Math.min(5, Math.max(3, obs.arms.length - 2))]!; return [...above, ...TRAIL].map((s, i) => { const it = { ...s, at: { x: s.at.x, y: s.at.y * over } }; const pile = i < 6 ? (had[i] ?? null) : null; return { float: { ...it, ...((pile === null ? null : partIn(pile.card.id)) ?? EMPTY) }, pile }; });
-}
 /** The name of what a hand has, always over it and by its middle (asked for so, 2026-12-23); and there what it does. */
-function Held({ float, pile, stand, props }: { readonly float: Float; readonly pile: Pile; readonly stand: Stand; readonly props: Props }) {
+function Held({ float, pile, stand, props, now }: { readonly float: Float; readonly pile: Pile; readonly stand: Stand; readonly props: Props; /** Where the thing is now. */ readonly now: () => Spot | null }) {
+  const el = useRef<HTMLSpanElement>(null), was = useRef<Spot>({ x: 0, y: 0 }), { scale, offset } = props.box;
+  useEffect(() => { let frame = 0; const draw = (): void => { frame = requestAnimationFrame(draw); const at = now(); if (at !== null && el.current !== null) el.current.style.transform = `translate(${((at.x - offset.x) / scale - was.current.x).toFixed(1)}px, ${((at.y - offset.y) / scale - was.current.y).toFixed(1)}px)`; }; draw(); return () => cancelAnimationFrame(frame); }, [now, scale, offset]);
   const { card, n } = pile, { at, hand, src, other } = float, tilt = calm() ? 0 : (TILT * Math.PI) / 180, [c, z] = [Math.cos(tilt), Math.sin(tilt)], im = imageOf(src); if (im === null) return null;
   const pose = { hand, at: { x: stand.x + (SITS.x + at.x * c - at.y * z) * stand.w, y: stand.y + (SITS.y + at.x * z + at.y * c) * stand.w }, turn: tilt + float.way, size: (HAND * stand.w) / 620, other };
-  const seen = edgeOf(im, hand.pinch.y + 95).map((dot) => onPage(pose, dot)), [xs, ys] = [seen.map((q) => q.x), seen.map((q) => q.y)], left = Math.min(...xs), top = Math.min(...ys), name = `${faceOf(card).name}${n > 1 ? ` ×${n}` : ''}`;
+  was.current = pose.at; const seen = edgeOf(im, hand.pinch.y + 95).map((dot) => onPage(pose, dot)), [xs, ys] = [seen.map((q) => q.x), seen.map((q) => q.y)], left = Math.min(...xs), top = Math.min(...ys), name = `${faceOf(card).name}${n > 1 ? ` ×${n}` : ''}`;
   // It stands close over what is under it, and not over the tip of a blade beside it.
   const phone = isPhone(props.box), mid = xs.reduce((a, b) => a + b, 0) / xs.length, half = name.length * (phone ? 3.2 : 4.5) + 4, over = Math.min(...seen.filter((q) => Math.abs(q.x - mid) < half).map((q) => q.y));
-  return <span className="lk-loose" style={{ left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top }}><Tile card={card} send={props.send}><i /></Tile><b style={{ left: mid - left, top: over - top - (phone ? 2 : 5) }}>{name}</b></span>;
+  return <span ref={el} className="lk-loose" style={{ left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top }}><Tile card={card} send={props.send}><i /></Tile><b style={{ left: mid - left, top: over - top - (phone ? 2 : 5) }}>{name}</b></span>;
 }
 /** The outline of the hand and its thing, down to this row of the picture. */
 const edges = new Map<string, readonly { readonly x: number; readonly y: number }[]>();
@@ -127,20 +110,21 @@ export function LastPage(props: Props) {
 }
 function Lost(props: Props & { readonly obs: Observation }) {
   const { box, model, send, obs } = props, { w, h } = box.size, phone = isPhone(box), lay = layOf(box), many = obs.containers, faces = useMemo(() => obs.people.flatMap(({ id }) => { const f = faceIn(id); return f === null ? [] : [{ id, ...f }]; }), [obs]);
-  const stand = useMemo((): Stand => ({ x: lay.her.x * w, y: lay.her.y * h, w: lay.her.w * w }), [lay, w, h]), arms = useMemo(() => floating(obs, lay.over), [obs, lay]), [out, setOut] = useState(0), told = useRef<ReturnType<typeof adrift> | null>(null);
+  const stand = useMemo((): Stand => ({ x: lay.her.x * w, y: lay.her.y * h, w: lay.her.w * w }), [lay, w, h]), arms = useMemo(() => floating(obs, phone), [obs, phone]), things = useMemo(() => arms.map((_, i) => () => limbs.current?.thing(i) ?? null), [arms]), [out, setOut] = useState(0), told = useRef<ReturnType<typeof adrift> | null>(null), limbs = useRef<Limbs | null>(null), go = useRef<HTMLButtonElement>(null);
   useEffect(() => keepLook(box, stand), [box, stand]);
   const there = useThere([...arms.map((a) => a.float.src), ...faces.map((f) => f.src)]), seen = faces.filter((f) => there([f.src])), looks = seen.map((f) => f.id).join();
   useEffect(() => { bear({ aboard: seen.flatMap(({ id, src, head }) => { const picture = imageOf(src); return picture === null ? [] : [{ id, picture, head, lit: false }]; }) }); }, [looks]);
   useEffect(() => () => { bear({ aboard: [] }); }, []);
   useEffect(() => {
-    const { hold, front } = under(), layer = (className: string): HTMLElement => Object.assign(document.createElement('div'), { className }), behind = layer('lk-limbs'), before = layer('lk-adrift'); hold.append(behind); front.append(before);
-    const it = (told.current = adrift(behind, before, whale.arms, { calm: calm(), pace: pace(), out: setOut })); return () => { it.dispose(); behind.remove(); before.remove(); told.current = null; };
+    const host = Object.assign(document.createElement('div'), { className: 'lk-adrift' }); under().front.append(host); const how = { calm: calm(), pace: pace() }, it = (told.current = adrift(host, { ...how, out: setOut })), own = (limbs.current = limbsNow(whale.arms)); go.current?.focus({ preventScroll: true });
+    return () => { it.dispose(); own.dispose(); host.remove(); told.current = limbs.current = null; };
   }, []);
-  useEffect(() => told.current?.tell({ boxes: many, racks: obs.racks.all, arms: arms.map((a) => a.float), ends: berths(many, box) }), [many, obs.racks.all, arms, box]);
+  useEffect(() => told.current?.tell({ boxes: many, racks: obs.racks.all, ends: berths(many, box) }), [many, obs.racks.all, box]);
+  useEffect(() => limbs.current?.tell(arms.map((a) => a.float)), [arms]);
   const hidden = useMemo(() => inTurn(many).slice(0, out).map(boxPart), [many, out]);
   const how = [obs.tally.lostTo === null ? '' : END.lostLine(groupSaid(obs.tally.lostTo), model.local.played?.step.near ?? null), bledOf(model.local.played?.step.events ?? [])].filter((line) => line !== ''), { city } = lay, wide = city.w * w;
   return (
-    <Page {...props} at="end" dead place="end" last stand={stand} preview={false} hidden={hidden} foot={<><button type="button" className="hf-plain lk-quiet" data-control="to-title" onClick={() => send({ kind: 'title' })}>{END.title}</button><button type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: 'newRun', difficulty: obs.difficulty, variant: null, again: true })}>{END.fresh(obs.difficulty === 'hard')}<Mark name="go" size={18} /></button></>}>
+    <Page {...props} at="end" dead place="end" last stand={stand} preview={false} hidden={hidden} foot={<><button type="button" className="hf-plain lk-quiet" data-control="to-title" onClick={() => send({ kind: 'title' })}>{END.title}</button><button ref={go} type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: 'newRun', difficulty: obs.difficulty, variant: null, again: true })}>{END.fresh(obs.difficulty === 'hard')}<Mark name="go" size={18} /></button></>}>
       <div className="lk-end">
         <h1>{END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1>
         <div className="lk-far" style={{ left: city.x * w - wide / 2, top: city.y * h - (wide * CITY) / 2, width: wide }}>
@@ -149,7 +133,7 @@ function Lost(props: Props & { readonly obs: Observation }) {
         </div>
         {many > 0 && <p className="lk-cargo" style={{ left: lay.road[0][0] * w, top: lay.cargo * h }}><b>{many}</b> {END.carried(many).replace(/^\d+ /, '')}</p>}
         <Road obs={obs} box={box} />
-        {arms.map(({ float, pile }) => pile !== null && there([float.src]) && <Held key={pile.card.uid} float={float} pile={pile} stand={stand} props={props} />)}
+        {arms.map(({ float, pile }, i) => pile !== null && there([float.src]) && <Held key={pile.card.uid} float={float} pile={pile} stand={stand} props={props} now={things[i]!} />)}
         {seen.map(({ id }) => <Leans key={id} id={id} alone={seen.length === 1} stand={stand} box={box} />)}
       </div>
     </Page>
