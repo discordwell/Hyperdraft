@@ -16,8 +16,8 @@ const LIGHTS = ['ember', 'rain', 'leaf', 'sun', 'moon'];
 const KINDS = ['draw', 'take', 'regain', 'lay', 'front', 'feed', 'eat', 'light', 'dye', 'grow', 'shrink', 'blow', 'hurt', 'heal', 'candles', 'relight', 'fall', 'charm', 'place',
   'sleep', 'hold', 'burn', 'guard', 'rage', 'power', 'swallow', 'home', 'back', 'gone', 'unlight'];
 
-it('has a voice for every one of the frame, but for `down`: its `play` is heard down to the table', () => {
-  expect(FRAME.filter((name) => name !== 'down' && !(name in sound.voices))).toEqual([]);
+it('has a voice for every one of the frame, but for `down`, since its `play` is heard down to the table, and for `deal`, since the frame deals its first hand', () => {
+  expect(FRAME.filter((name) => !['down', 'deal'].includes(name) && !(name in sound.voices))).toEqual([]);
 });
 
 it('has a voice for everything that happens, on either side', () => {
