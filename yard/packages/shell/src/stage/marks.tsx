@@ -17,7 +17,7 @@ export function StageMarks(props: { readonly scene: StageScene }) {
       {props.scene.figures
         .filter((f) => marked.includes(f.id))
         .map((f) => {
-          const w = f.height * 0.62;
+          const w = f.width ?? f.height * 0.62;
           const box = { x: f.feet.x - w / 2, y: f.feet.y - f.height, w, h: f.height };
           const arm = Math.round(f.height * ARM);
           const corner = (x: number, y: number, dx: number, dy: number) => `M${x + dx * arm} ${y}H${x}V${y + dy * arm}`;

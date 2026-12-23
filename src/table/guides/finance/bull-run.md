@@ -30,8 +30,8 @@ A tape with 3 and 2 next to each other is no time to borrow for tempo. Hold the 
 
 ## Against the other decks
 
-- Bear Raid: even. Watch for Black Swan at 5 Cash: where she came they won three of four. Until Too Big to Fail lies there with 8 Debt, what falls due for your dead costs as much as their attacks.
-- Old Money: even. Win before the Elephants: where one was played they won three of four. A Landlord makes your free days cost 1.
-- Vulture Fund: a good match. Swing wide and early; Hyena and Default are how they come back.
-- Quick Money: even, and short. Buyout on the Trader they have built up is your best turn.
+- Bear Raid: hard. Watch for Black Swan at 5 Cash: where she came they won three of four. Until Too Big to Fail lies there with 8 Debt, what falls due for your dead costs as much as their attacks.
+- Old Money: a good match. Win before the Elephants: where one was played they won three of four. A Landlord makes your free days cost 1.
+- Vulture Fund: a little better for you. Swing wide and early; Hyena and Default are how they come back.
+- Quick Money: a little better for you, and short. Buyout on the Trader they have built up is your best turn.
 - The Deep End: hard. They lie in wait for borrowers. Borrow 1 on your least Trader first, to spring the Tripwire, kill the Loan Shark, and play a cheap Trader before a dear one.

@@ -1,6 +1,6 @@
 // Rules 150 and 161 over the noir game: a profile picks the cold open a
 // player has not seen, and with none, as the simulator plays, each seed rolls
-// one of Act 1's three. Before the profile was data, every run opened on the
+// one of Act 1's four. Before the profile was data, every run opened on the
 // first (notes/integrate-4a.notes.md, step 8).
 
 import { describe, expect, it } from "vitest";
@@ -11,24 +11,24 @@ const opens = noir.content.acts[0].coldOpens;
 const coldOpen = (s: number) => newRun(noir, { seed: seed(s), difficulty: "regular" }).run.coldOpen;
 
 describe("Act 1's cold open", () => {
-  it("with no profile, seeds open on all three, each about a third of the time, and a seed always on the same one", () => {
+  it("with no profile, seeds open on all four, each about a quarter of the time, and a seed always on the same one", () => {
     const counts = new Map<string, number>();
     for (let s = 0; s < 300; s++) counts.set(coldOpen(s), (counts.get(coldOpen(s)) ?? 0) + 1);
     expect([...counts.keys()].sort()).toEqual([...opens].sort());
-    for (const n of counts.values()) expect(n).toBeGreaterThan(70);
+    for (const n of counts.values()) expect(n).toBeGreaterThan(50);
     expect(coldOpen(12345)).toBe(coldOpen(12345));
   });
 
   it("with a profile, a new player gets the first, and each later run one not yet seen", () => {
     let profile = NEW_PROFILE;
     const seen: string[] = [];
-    for (let run = 0; run < 3; run++) {
+    for (let run = 0; run < opens.length; run++) {
       const state = newRun(noir, { seed: seed(77), difficulty: "regular", profile });
       seen.push(state.run.coldOpen);
       profile = profileAfterRun(profile, state);
     }
     expect(seen).toEqual([...opens]);
-    expect(profile).toEqual({ runsPlayed: 3, coldOpensSeen: [...opens] });
+    expect(profile).toMatchObject({ runsPlayed: opens.length, coldOpensSeen: [...opens] });
   });
 
   it("the run starts on the chosen case", () => {

@@ -1,199 +1,283 @@
 // The forks' measures, LN315's five readings and T5's rows (players/measures.ts), read on made-up records: each count is
-// checked against its words in bible/forks.json and the late notes, with no fight played.
+// checked against its words in bible/forks.json and the late notes, with no fight played. Carried from round 1: the five
+// readings, the parties' reading and the cruise; round 1's half turns, gifts, routes and their forks are gone.
 
 import { describe, expect, it } from "vitest";
 import * as M from "../players/measures.ts";
-import type { DummyRecord, FightRecord, OfferRecord, RunRecord, TurnRecord } from "../players/record.ts";
+import type { DebtRecord, FightRecord, RunRecord, TurnRecord, WaitRecord } from "../players/record.ts";
 
-const turn = (o: Partial<TurnRecord> = {}): TurnRecord => ({ turn: 1, end: "land", tricks: 2, dealt: 10, half: 0, owed: 0, winded: false, bailiff: false, lost: 0, held: 0, bailed: 0, neutral: null, ...o });
+const turn = (o: Partial<TurnRecord> = {}): TurnRecord => ({
+  turn: 1, end: "land", cards: 2, bar: M.bar({}), deals: 10, seven20: false, ultimates: 0, letGo: 0, godTrick: null, closingHit: 0, heldIn: 0, held: 0, heldLanded: 0, grip: 0, wipedOut: false, decayed: 0, lost: 0, owed: 0, bailiff: false, neutral: null, ...o,
+});
 
 const fight = (o: Partial<FightRecord> = {}): FightRecord => ({
-  tag: "run", fight: "a1-sacks", act: 1, tier: "normal", party: "conscripts", deck: "run", player: "reference", seed: 1, won: true, capped: false, hpStart: 60, hpEnd: 54,
-  gifts: [], free: [], owedStart: 0, seven20s: 0, letOffs: 0, opened: 0, paid: 0, bailiffs: 0, bailiffHp: 0, turns: [turn()], ...o,
+  tag: "run", fight: "a1_sacks", act: 1, tier: "normal", party: "conscripts", deck: "run", player: "reference", seed: 1, won: true, capped: false, hpStart: 60, hpEnd: 54, maxHpStart: 70, maxHpEnd: 70,
+  blessings: 0, owedStart: 0, seven20s: 0, ultimates: { spin: 0, grind: 0, hands: 0, flip: 0 }, letGo: 0, seen: 0, bailiffs: 0, bailiffHp: 0, velvet: false, receiver: false, skated: false, turns: [turn()], ...o,
 });
 
-const offer = (o: Partial<OfferRecord> = {}): OfferRecord => ({ act: 1, at: "rest", shown: ["nerve", "luck"], taken: [], menu: 0, ...o });
+const debt = (o: Partial<DebtRecord> = {}): DebtRecord => ({ id: 1, god: "spin", blessing: "frenzy", act: 1, from: "stash", end: "owed", ...o });
 
 const run = (o: Partial<RunRecord> = {}): RunRecord => ({
-  tag: "run", seed: 1, player: "reference", offer: "weighed", result: "lost", act: 1, actsCleared: 0, fights: [], offers: [], gifts: [], halvesMost: 0, routes: [], deck: [], free: [], dead: [], ...o,
+  tag: "run", seed: 1, player: "reference", offer: "weighed", plan: null, result: "lost", act: 1, actsCleared: 0, fights: [], offers: [], debts: [], blessings: [], mostBlessings: 0, free: false,
+  deck: [], deckBar: M.bar({}), lead: null, parts: [], maxHp: 70, skated: false, ...o,
 });
 
-const dummy = (o: Partial<DummyRecord> = {}): DummyRecord => ({ tag: "starter", deck: "starter", hand: [], handNo: -1, pool: "dev", player: "reference", seed: 1, fight: "a1-boss", dealt: [5, 5, 5, 5, 5, 5, 5, 5, 5], turns: 9, ...o });
+const wait = (o: Partial<WaitRecord> = {}): WaitRecord => ({ tag: "wait", deck: "strict-grind", fight: "a1_sacks", act: 1, seed: 1, waited: 0, lostBy: [], heldBy: [], fellsAllBy: [], won: true, capped: false, hpEnd: 50, turns: 5, heldUnpaid: 0, ...o });
 
-const ctx: M.MeasureCtx = { windows: { early: [1, 3], late: [7, 9] }, line: 2, halvesFor: 5 };
+/** A feat on the bar: four of a kind (a made-up stand-in for mechanics/feats.ts, so these tests read the measure alone). */
+const ctx: M.MeasureCtx = { featOn: (b) => M.KIND_LIST.some((k) => b[k] >= 4), perRun: 8, waitTurns: 8, waitAt: 4, waitCost: 1 };
 const records = (o: Partial<M.Records>): M.Records => ({ ...M.NO_RECORDS, ...o });
 
 describe("LN315's five readings", () => {
-  const letOffAct1 = run({ seed: 1, result: "won", gifts: [{ act: 1, gift: "nerve", from: "stash" }], fights: [fight({ act: 1, letOffs: 1, seven20s: 1, hpEnd: 58 }), fight({ act: 2, hpStart: 58, hpEnd: 50 })] });
-  const letOffAct2 = run({ seed: 2, gifts: [{ act: 1, gift: "luck", from: "rest" }], fights: [fight({ act: 1, hpEnd: 50 }), fight({ act: 2, letOffs: 2, seven20s: 2 })] });
-  const never = run({ seed: 3, fights: [fight({ act: 1, tier: "boss", bailiffs: 2, bailiffHp: 10, paid: 1, won: false })] });
-  const r = M.readings([letOffAct1, letOffAct2, never]);
+  const letGoAct1 = run({ seed: 1, result: "won", debts: [debt({ end: "letGo" })], fights: [fight({ act: 1, letGo: 1, seven20s: 1, hpEnd: 58 }), fight({ act: 2, hpStart: 58, hpEnd: 50 })] });
+  const letGoAct2 = run({ seed: 2, debts: [debt({ from: "rest" })], fights: [fight({ act: 1, hpEnd: 50 }), fight({ act: 2, letGo: 2, seven20s: 2 })] });
+  const never = run({ seed: 3, fights: [fight({ act: 1, tier: "boss", bailiffs: 2, bailiffHp: 10, won: false })] });
+  const r = M.readings([letGoAct1, letGoAct2, never]);
 
-  it("1: counts runs that let a debt go, the act of each first let-off, and 720s a run", () => {
-    expect(r.letOff.runs).toEqual({ k: 2, n: 3, share: 0.667 });
-    expect(r.letOff.firstAct).toEqual({ "1": 1, "2": 1, "3": 0, never: 1 });
-    expect(r.letOff.perRun).toBe(1);
-    expect(r.letOff.seven20sPerRun).toBe(1);
+  it("1: counts runs that let a debt go, the act of each first, debts let go and 720s a run", () => {
+    expect(r.letGo.runs).toEqual({ k: 2, n: 3, share: 0.667 });
+    expect(r.letGo.firstAct).toEqual({ "1": 1, "2": 1, "3": 0, "4": 0, never: 1 });
+    expect(r.letGo.perRun).toBe(1);
+    expect(r.letGo.seven20sPerRun).toBe(1);
   });
 
-  it("2: sets the wins of runs that took the power against runs that never did", () => {
+  it("2: sets the wins of runs that took a blessing against runs that never did; a debt a card opened is no blessing taken", () => {
     expect(r.power.took).toEqual({ k: 2, n: 3, share: 0.667 });
     expect(r.power.wonTook).toEqual({ k: 1, n: 2, share: 0.5 });
     expect(r.power.wonNever).toEqual({ k: 0, n: 1, share: 0 });
+    expect(M.readings([run({ debts: [debt({ from: "card" })] })]).power.took.k).toBe(0);
   });
 
-  it("3: reads Bailiffs at a boss and outside, the health each took, gifts taken back, and a plain fight's health with a gift working and without", () => {
+  it("3: reads Bailiffs at a boss and outside, the health each took, and a plain fight's health with a blessing held and with none", () => {
     expect(r.debtCost.bailiffs).toEqual({ atBoss: 2, outside: 0 });
     expect(r.debtCost.hpPerBailiff).toBe(5);
-    expect(r.debtCost.takenBack).toBe(1);
-    const g = M.readings([run({ fights: [fight({ gifts: ["nerve"], hpEnd: 58 }), fight({ hpEnd: 50 })] })]);
-    expect(g.debtCost.plainHealth).toEqual({ withGift: 2, without: 10 });
+    const g = M.readings([run({ fights: [fight({ blessings: 1, hpEnd: 58 }), fight({ hpEnd: 50 })] })]);
+    expect(g.debtCost.plainHealth).toEqual({ held: 2, none: 10 });
   });
 
-  it("4: reads the cruise: an Act 1 let-off run's plain fights by act, and its wins, against the rest", () => {
+  it("4: reads the cruise: an Act 1 let-go run's plain fights by act, and its wins, against the rest", () => {
     expect(r.cruise.act1.won).toEqual({ k: 1, n: 1, share: 1 });
-    expect(r.cruise.act1.plain).toEqual({ "1": 2, "2": 8, "3": null });
+    expect(r.cruise.act1.plain).toEqual({ "1": 2, "2": 8, "3": null, "4": null });
     expect(r.cruise.rest.won).toEqual({ k: 0, n: 2, share: 0 });
   });
 
-  it("5: reads the parties only where turns were read against the neutral foes", () => {
+  it("5: reads the parties only where turns were read against the neutral foes; a Bailiff standing counts for the Bailiffs' party too", () => {
     expect(r.parties).toBeNull();
-    const p = M.readings([run({ fights: [fight({ party: "keepers", turns: [turn({ end: "ride", neutral: "land" }), turn({ end: "land", neutral: "land" })] })] })]).parties!;
-    expect(p.byParty["keepers"]).toEqual({ k: 1, n: 2, share: 0.5 });
-    expect(p.fifthOrMore).toEqual(["keepers"]);
-  });
-});
-
-describe("the parties that change the turn's end (LN352; fork ride-pays)", () => {
-  it("count a turn against its fight's party, and against the Bailiffs where one stood", () => {
-    const p = M.parties([
-      fight({ party: "nuns", turns: [turn({ neutral: "land" }), turn({ neutral: "land" }), turn({ neutral: "land" }), turn({ neutral: "land" }), turn({ neutral: "land", end: "ride", bailiff: true })] }),
-      fight({ party: "brutes", turns: [turn({ neutral: "ride" })] }),
-    ])!;
-    expect(p.byParty).toEqual({ brutes: { k: 1, n: 1, share: 1 }, collectors: { k: 1, n: 1, share: 1 }, nuns: { k: 1, n: 5, share: 0.2 } });
-    expect(p.fifthOrMore).toEqual(["brutes", "collectors", "nuns"]);
-    expect(p.underTenth).toEqual([]);
+    const p = M.parties([fight({ party: "nuns", turns: [turn({ end: "ride", neutral: "land", bailiff: true }), turn({ neutral: "land" })] })]);
+    expect(p!.byParty["nuns"]).toEqual({ k: 1, n: 2, share: 0.5 });
+    expect(p!.byParty[M.BAILIFFS]).toEqual({ k: 1, n: 1, share: 1 });
+    expect(p!.fifthOrMore).toEqual([M.BAILIFFS, "nuns"].sort());
   });
 });
 
 describe("T5's rows", () => {
-  it("give wins by route, by no 720 and by fewer than five half turns (LN347)", () => {
-    const x = M.rows([run({ result: "won", routes: ["seven-twenty"], halvesMost: 6, fights: [fight({ seven20s: 1 })] }), run({ routes: [], halvesMost: 2 }), run({ routes: ["long-line", "seven-twenty"], halvesMost: 5 })], 5);
-    expect(x.byRoute).toEqual({ "long-line": { k: 0, n: 1, share: 0 }, none: { k: 0, n: 1, share: 0 }, "seven-twenty": { k: 1, n: 2, share: 0.5 } });
-    expect(x.never720).toEqual({ k: 0, n: 2, share: 0 });
-    expect(x.neverFive).toEqual({ k: 0, n: 1, share: 0 });
+  it("LN641: wins by the deck's lead kind, and among runs that land no 720", () => {
+    const rs = M.rows(
+      [
+        run({ seed: 1, result: "won", lead: "spin", fights: [fight({ seven20s: 1 })] }),
+        run({ seed: 2, lead: "spin" }),
+        run({ seed: 3, result: "won", lead: "grind" }),
+        run({ seed: 4, lead: null }),
+      ],
+      ctx,
+    );
+    expect(rs.byLead).toEqual({ grind: { k: 1, n: 1, share: 1 }, none: { k: 0, n: 1, share: 0 }, spin: { k: 1, n: 2, share: 0.5 } });
+    expect(rs.with720).toEqual({ k: 1, n: 1, share: 1 });
+    expect(rs.no720).toEqual({ k: 1, n: 3, share: 0.333 });
+    expect(rs.no720ByLead["spin"]).toEqual({ k: 0, n: 1, share: 0 });
   });
 
-  it("give wins by the offer's arm (LN348)", () => {
-    expect(M.rows([run({ offer: "never", result: "won" }), run({ offer: "always" }), run({ offer: "never" })], 5).byOffer).toEqual({ always: { k: 0, n: 1, share: 0 }, never: { k: 1, n: 2, share: 0.5 } });
+  it("LN642: blessings taken and offers refused by act, the most held, runs holding three and holding all", () => {
+    const rs = M.rows(
+      [
+        run({ offers: [{ act: 1, at: "stash", shown: 2, taken: 2 }, { act: 2, at: "rest", shown: 2, taken: 0 }], debts: [debt({ id: 1 }), debt({ id: 2, blessing: "edge" }), debt({ id: 3, act: 2, from: "card", blessing: null })], mostBlessings: 8 }),
+        run({ offers: [{ act: 1, at: "stash", shown: 2, taken: 0 }], mostBlessings: 3 }),
+      ],
+      ctx,
+    );
+    expect(rs.offers.takenByAct).toEqual({ "1": 2, "2": 0, "3": 0, "4": 0 });
+    expect(rs.offers.refusedByAct["1"]).toEqual({ k: 1, n: 2, share: 0.5 });
+    expect(rs.offers.refusedByAct["2"]).toEqual({ k: 1, n: 1, share: 1 });
+    expect(rs.offers.most).toBe(8);
+    expect(rs.offers.threeOrMore).toEqual({ k: 2, n: 2, share: 1 });
+    expect(rs.offers.full).toEqual({ k: 1, n: 2, share: 0.5 });
+    expect(rs.byBlessing).toEqual({ edge: 1, frenzy: 1 });
   });
 
-  it("set the plain fights after a let-off against their twins with the freed gift dealt dead (LN349)", () => {
-    const x = M.rows([run({ fights: [fight({ fight: "a2-seal", act: 2, hpEnd: 56 })], dead: [fight({ tag: "dead", fight: "a2-seal", act: 2, hpEnd: 50 })] })], 5);
-    expect(x.dead).toEqual({ fights: 1, played: 4, dead: 10 });
+  it("Q2: each god's debts and how they ended", () => {
+    const rs = M.rows([run({ debts: [debt({ god: "grind", end: "letGo" }), debt({ id: 2, god: "grind", end: "owed" }), debt({ id: 3, god: "flip" })] })], ctx);
+    expect(rs.debtsByGod.grind).toEqual({ opened: 2, letGo: 1, owed: 1 });
+    expect(rs.debtsByGod.flip).toEqual({ opened: 1, letGo: 0, owed: 1 });
+    expect(rs.debtsByGod.spin.opened).toBe(0);
   });
 
-  it("give the riding share of all turn ends and of those with a line, bails a run and Bailiffs outside a boss (LN350)", () => {
-    const x = M.rows([run({ fights: [fight({ bailiffs: 1, turns: [turn({ end: "ride", bailed: 1 }), turn({ end: "land" }), turn({ end: "none" }), turn({ end: "land" })] })] })], 5);
-    expect(x.riding).toEqual({ ride: { k: 1, n: 4, share: 0.25 }, rideOfLines: { k: 1, n: 3, share: 0.333 }, bailsPerRun: 1, bailiffsOutsidePerRun: 1 });
+  it("LN647: by act, a landing with a feat on its bar against each fight's strongest landing with none", () => {
+    const four = M.bar({ grind: 4 });
+    const rs = M.rows(
+      [
+        run({
+          fights: [
+            fight({ act: 1, turns: [turn({ deals: 30, bar: four }), turn({ deals: 12 }), turn({ deals: 20 })] }),
+            fight({ act: 1, turns: [turn({ deals: 8 }), turn({ end: "ride", deals: 0 })] }),
+            fight({ act: 2, turns: [turn({ deals: 50, bar: four })] }),
+          ],
+        }),
+      ],
+      ctx,
+    );
+    expect(rs.featDamage["1"]).toEqual({ feat: { landings: 1, deals: 30 }, strongestOther: { fights: 2, deals: 14, most: 20 } });
+    expect(rs.featDamage["2"]).toEqual({ feat: { landings: 1, deals: 50 }, strongestOther: { fights: 0, deals: null, most: null } });
   });
 
-  it("count gifts by gift, the most taken and its share (LN351)", () => {
-    const x = M.rows([run({ gifts: [{ act: 1, gift: "nerve", from: "stash" }, { act: 2, gift: "nerve", from: "rest" }, { act: 2, gift: "luck", from: "rest" }] })], 5);
-    expect(x.gifts).toEqual({ byGift: { nerve: 2, luck: 1 }, top: "nerve", topShare: { k: 2, n: 3, share: 0.667 } });
+  it("LN350, LN655: how turns end, the rides each god trick covered, wipe-outs, Grip spent and held hits a won fight never paid", () => {
+    const rs = M.rows(
+      [
+        run({
+          fights: [
+            fight({ turns: [turn({ end: "ride", godTrick: "lastRail", grip: 1 }), turn({ end: "ride", godTrick: "deadHang", wipedOut: true }), turn({ end: "land", heldIn: 6 })] }),
+            fight({ won: false, turns: [turn({ end: "stay" }), turn({ end: "ride", heldIn: 9 })] }),
+          ],
+        }),
+      ],
+      ctx,
+    );
+    expect(rs.turns.ends.ride).toEqual({ k: 3, n: 5, share: 0.6 });
+    expect(rs.turns.ends.stay).toEqual({ k: 1, n: 5, share: 0.2 });
+    expect(rs.turns.coversPerRun).toEqual({ spin: 0, grind: 1, hands: 1, flip: 0 });
+    expect(rs.turns.wipeOutsPerRun).toBe(1);
+    expect(rs.turns.gripPerRun).toBe(1);
+    expect(rs.turns.heldUnpaidPerRun).toBe(6);
   });
 
-  it("count Winded turns and Hold spent a run (LN353)", () => {
-    const x = M.rows([run({ fights: [fight({ turns: [turn({ winded: true, held: 2 }), turn({ winded: true })] })] }), run()], 5);
-    expect(x.windedHeld).toEqual({ windedPerRun: 1, heldPerRun: 1, windedRuns: { k: 1, n: 2, share: 0.5 }, heldRuns: { k: 1, n: 2, share: 0.5 } });
+  it("LN655: fights by length, with their wins and health", () => {
+    const l = M.fightLengths([fight({ turns: [turn()] }), fight({ turns: [turn(), turn(), turn(), turn(), turn()], won: false, hpStart: 40 }), fight({ turns: [turn(), turn()], hpEnd: 50 })]);
+    expect(l["1"]).toEqual({ fights: 1, won: { k: 1, n: 1, share: 1 }, health: 6 });
+    expect(l["4+"]).toEqual({ fights: 1, won: { k: 0, n: 1, share: 0 }, health: 40 });
+    expect(l["2"].health).toBe(10);
+    expect(l["3"].fights).toBe(0);
+  });
+
+  it("LN643: runs that skated with Velvet", () => {
+    expect(M.rows([run({ skated: true }), run()], ctx).secret).toEqual({ k: 1, n: 2, share: 0.5 });
   });
 });
 
-describe("the routes measure's reading", () => {
-  const base = [dummy(), dummy({ seed: 2 })];
-  const partners = [dummy({ tag: "seven-twenty", deck: "seven-twenty", dealt: [5, 5, 5, 5, 5, 5, 20, 20, 20] })];
-  const alone = [dummy({ tag: "seven-twenty-alone", deck: "seven-twenty-alone", dealt: [5, 5, 5, 5, 5, 5, 5, 5, 5] })];
-  const hand = (h: number, late: number) => dummy({ tag: "hand:seven-twenty", deck: "starter", handNo: h, hand: ["three_sixty"], dealt: [5, 5, 5, 5, 5, 5, late, late, late] });
-
-  it("reads late damage over the starter's early, and the share of hands that clear the line", () => {
-    const x = M.routeReading([...base, ...partners, ...alone, hand(0, 15), hand(1, 5), hand(2, 11)], "seven-twenty", ctx.windows, ctx.line);
-    expect(x).toEqual({ line: 2, starter: 1, partners: 4, alone: 1, hands: { k: 2, n: 3, share: 0.667, mean: 2.07 } });
+describe("the starter-alone level (LN640)", () => {
+  it("reads where each run ended, and the share that died in Act 1 or 2", () => {
+    const l = M.level([run({ act: 1 }), run({ act: 2, actsCleared: 1 }), run({ act: 3, actsCleared: 2 }), run({ act: 3, result: "won", actsCleared: 3 })]);
+    expect(l.endedIn).toEqual({ "1": 1, "2": 1, "3": 1, "4": 0 });
+    expect(l.diedEarly).toEqual({ k: 2, n: 4, share: 0.5 });
+    expect(l.won).toEqual({ k: 1, n: 4, share: 0.25 });
+    expect(l.actsCleared).toBe(1.5);
   });
+});
 
-  it("reads a fight only to the turns it reached", () => {
-    expect(M.windowDealt([dummy({ dealt: [1, 2, 3], turns: 3 }), dummy({ dealt: [3, 4, 5, 9, 9, 9, 9], turns: 7 })], [1, 3])).toBe(3);
-    expect(M.windowDealt([dummy({ turns: 6 })], [7, 9])).toBeNull();
-  });
-
-  it("keeps the confirm pool apart from the dev pool (fork quick-line)", () => {
-    const conf = base.map((d) => ({ ...d, pool: "confirm" }));
-    const x = M.quickLine(records({ dummies: [...base, ...conf, dummy({ tag: "quick-line", deck: "quick-line", pool: "confirm", dealt: [5, 5, 5, 5, 5, 5, 15, 15, 15] })] }), ctx);
-    expect(x.dev.partners).toBeNull();
-    expect(x.confirm.partners).toBe(3);
+describe("paired by seed", () => {
+  it("averages a seed's runs in each population first, and gives the mean difference in points with two standard errors", () => {
+    const a = [run({ seed: 1, result: "won" }), run({ seed: 2, result: "won" }), run({ seed: 3 })];
+    const b = [run({ seed: 1 }), run({ seed: 2, result: "won" }), run({ seed: 3 }), run({ seed: 4, result: "won" })];
+    expect(M.paired(a, b)).toEqual({ points: 33.33, pm: 66.67, seeds: 3 });
+    expect(M.paired(a, [])).toBeNull();
+    const twoPlans = [run({ seed: 1, result: "won" }), run({ seed: 1 })];
+    expect(M.paired(twoPlans, [run({ seed: 1 })])!.points).toBe(50);
   });
 });
 
 describe("the forks' measures", () => {
-  it("unwind: 720s a run for spin decks and for the rest", () => {
-    const x = M.unwind(records({ runs: [run({ halvesMost: 6, fights: [fight({ seven20s: 2 })] }), run({ halvesMost: 5 }), run({ halvesMost: 4, fights: [fight({ seven20s: 1 })] })] }), ctx);
-    expect(x.spin).toEqual({ runs: 2, perRun: 1, anyRun: { k: 1, n: 2, share: 0.5 } });
-    expect(x.rest).toEqual({ runs: 1, perRun: 1, anyRun: { k: 1, n: 1, share: 1 } });
+  it("bargain: the six questions, each from its population's tag", () => {
+    const r = records({
+      runs: [
+        run({ seed: 1, result: "won", lead: "spin", free: true, mostBlessings: 8, debts: [debt({ end: "letGo" })], fights: [fight({ bailiffs: 1, bailiffHp: 7 }), fight({ tier: "boss", bailiffs: 2, bailiffHp: 20 })] }),
+        run({ seed: 2, lead: "flip" }),
+        run({ tag: "offer-never", seed: 1 }),
+        run({ tag: "offer-never", seed: 2 }),
+        run({ tag: "offer-always", seed: 1 }),
+        run({ tag: "unbound", seed: 1, result: "won" }),
+        run({ tag: "unbound", seed: 2, result: "won" }),
+        run({ tag: "stall", seed: 1 }),
+        run({ tag: "lookahead", seed: 1, result: "won", offers: [{ act: 1, at: "stash", shown: 2, taken: 1 }] }),
+        run({ tag: "forced:edge", seed: 1, result: "won" }),
+        run({ tag: "forced:frenzy", seed: 2 }),
+      ],
+      fights: [fight({ tag: "placed", deck: "strict-spin", fight: "a4_park", act: 3, velvet: true, receiver: true, won: true }), fight({ tag: "placed", deck: "strict-spin", fight: "a4_park", act: 3, velvet: true, skated: true, won: true })],
+    });
+    const m = M.bargain(r, ctx);
+    expect(m.q1.outsideBoss).toEqual({ bailiffs: 0.5, health: 3.5 });
+    expect(m.q1.stall.againstBase).toEqual({ points: -100, pm: 0, seeds: 1 });
+    expect(m.q2.spin.letGo).toBe(1);
+    expect(m.q3.unbound.againstNever).toEqual({ points: 100, pm: 0, seeds: 2 });
+    expect(m.q3.bound.againstNever).toEqual({ points: 50, pm: 100, seeds: 2 });
+    expect(m.q4.byOffer).toEqual({ weighed: { k: 1, n: 2, share: 0.5 }, always: { k: 0, n: 1, share: 0 }, never: { k: 0, n: 2, share: 0 }, lookahead: { k: 1, n: 1, share: 1 } });
+    expect(m.q4.refusedByAct.lookahead["1"]).toEqual({ k: 0, n: 1, share: 0 });
+    expect(m.q4.road).toEqual({ full: { k: 1, n: 2, share: 0.5 }, free: { k: 1, n: 2, share: 0.5 }, wonFree: { k: 1, n: 1, share: 1 } });
+    expect(Object.keys(m.q4.forced)).toEqual(["edge", "frenzy"]);
+    expect(m.q4.forced["edge"]!.againstNever).toEqual({ points: 100, pm: 0, seeds: 1 });
+    expect(m.q5.placed["strict-spin@a4_park"]).toMatchObject({ fights: 2, velvet: { k: 2, n: 2, share: 1 }, receiver: { k: 1, n: 2, share: 0.5 }, skated: { k: 1, n: 2, share: 0.5 } });
+    expect(m.q6.byLead["spin"]).toEqual({ k: 1, n: 1, share: 1 });
   });
 
-  it("letoff-when: runs won under each offer the reference player played", () => {
-    const x = M.letoffWhen(records({ runs: [run({ result: "won" }), run({ tag: "offer-always", offer: "always" }), run({ tag: "offer-never", offer: "never", result: "won" }), run({ tag: "lookahead", player: "lookahead", result: "won" })] }));
-    expect(x.byOffer).toEqual({ always: { k: 0, n: 1, share: 0 }, never: { k: 1, n: 1, share: 1 }, weighed: { k: 1, n: 1, share: 1 } });
+  it("decks: one kind and a splash less a strict deck and less an even mix, paired by seed over the plans", () => {
+    const r = records({
+      runs: [
+        run({ tag: "plan:splash-spin", seed: 1, result: "won" }),
+        run({ tag: "plan:splash-grind", seed: 1, result: "won" }),
+        run({ tag: "plan:strict-spin", seed: 1, result: "won" }),
+        run({ tag: "plan:strict-grind", seed: 1 }),
+        run({ tag: "plan:mix", seed: 1 }),
+      ],
+    });
+    const m = M.decks(r, ctx);
+    expect(m.families).toEqual({ strict: { k: 1, n: 2, share: 0.5 }, splash: { k: 2, n: 2, share: 1 }, mix: { k: 0, n: 1, share: 0 } });
+    expect(m.splashLessStrict).toEqual({ points: 50, pm: 0, seeds: 1 });
+    expect(m.splashLessMix).toEqual({ points: 100, pm: 0, seeds: 1 });
+    expect(m.plans["mix"]).toEqual({ k: 0, n: 1, share: 0 });
+    // Plans alone: no wait or census record, so neither reading counts anything.
+    expect(m.waiters).toEqual({});
+    expect(m.census).toEqual({});
   });
 
-  it("gift-size: the act after a run's first let-off against its Act 1 plain fights, and Act 1 let-off runs won", () => {
-    const x = M.giftSize(records({ runs: [run({ result: "won", fights: [fight({ act: 1, hpEnd: 50, letOffs: 1 }), fight({ act: 2, hpEnd: 56 })] }), run({ fights: [fight({ act: 1, hpEnd: 56 })] })] }));
-    expect(x.cruise).toEqual({ runs: 1, laterLessAct1: -6 });
-    expect(x.act1LetOffWon).toEqual({ k: 1, n: 1, share: 1 });
+  it("decks carries god-tricks's waiters (closed at T5 r7): each waiter's health and held hit by waited turn, judged where fights.safe-wait reads a wait", () => {
+    const r = records({
+      runs: [run({ tag: "plan:strict-hands", result: "won" })],
+      waits: [
+        wait({ deck: "strict-hands", waited: 4, lostBy: [2, 3, 4, 4], heldBy: [0, 2, 6, 14], fellsAllBy: [false, false, true, true], won: true, heldUnpaid: 14 }),
+        wait({ deck: "strict-hands", waited: 4, lostBy: [2, 3, 4, 6], heldBy: [0, 2, 6, 14], fellsAllBy: [false, false, false, true], won: true, heldUnpaid: 0 }),
+        wait({ deck: "strict-grind", waited: 2, lostBy: [6, 70], heldBy: [0, 0], fellsAllBy: [false, false], won: false }),
+      ],
+    });
+    const m = M.decks(r, ctx);
+    const hands = m.waiters["strict-hands"] as ReturnType<typeof M.waiting>[string];
+    expect(hands.byTurn[3]).toEqual({ turn: 4, fights: 2, lost: 5, middle: 5, held: 14, fellsAll: { k: 2, n: 2, share: 1 } });
+    expect(hands.byTurn[2]!.fellsAll).toEqual({ k: 1, n: 2, share: 0.5 });
+    expect(hands.heldNeverPaid).toBe(7);
+    expect(hands.perTurn).toBe(1.25);
+    expect(hands.pays).toBe(true);
+    const grind = m.waiters["strict-grind"] as ReturnType<typeof M.waiting>[string];
+    expect(grind.byTurn[2]!.fights).toBe(0);
+    expect(grind.perTurn).toBeNull();
+    expect(m.plans["strict-hands"]).toEqual({ k: 1, n: 1, share: 1 });
   });
 
-  it("breath: owed turns outside a boss, those followed by a Winded turn, those a hit took health on", () => {
-    const f = fight({ bailiffs: 1, turns: [turn({ owed: 1, lost: 3 }), turn({ owed: 1, winded: true }), turn({ owed: 0, lost: 4 })] });
-    const boss = fight({ tier: "boss", bailiffs: 3, turns: [turn({ owed: 2, lost: 9 })] });
-    const x = M.breath(records({ runs: [run({ fights: [f, boss] })] }));
-    expect(x.owedTurns).toBe(2);
-    expect(x.winded).toEqual({ k: 1, n: 2, share: 0.5 });
-    expect(x.hit).toEqual({ k: 1, n: 2, share: 0.5 });
-    expect(x.bailiffsOutside).toBe(1);
+  it("decks carries spin-on's 540 census (closed at T5 r7): how far each census deck's runs get, and the fight each fell to", () => {
+    const r = records({
+      runs: [
+        run({ tag: "census:540", actsCleared: 1, act: 2, fights: [fight({ tier: "boss" }), fight({ fight: "a2_boss", tier: "boss", act: 2, won: false })] }),
+        run({ tag: "census:540", actsCleared: 0, fights: [fight({ fight: "a1_boss", tier: "boss", won: false })] }),
+        run({ tag: "census:starter", actsCleared: 0, fights: [fight({ won: false })] }),
+        run({ result: "won" }),
+      ],
+    });
+    const m = M.decks(r, ctx);
+    expect(m.census["540"]).toMatchObject({ runs: 2, actsCleared: 0.5, fellTo: { a1_boss: 1, a2_boss: 1 } });
+    expect(m.census["540"]!.beat["1"]).toEqual({ k: 1, n: 2, share: 0.5 });
+    expect(m.census["starter"]!.fellTo).toEqual({ a1_sacks: 1 });
   });
 
-  it("ride-pays: the starter's riding share in Act 1's plain fights and the parties that change the turn's end", () => {
-    const x = M.ridePays(records({ fights: [fight({ tag: "starter-act1", turns: [turn({ end: "ride" }), turn(), turn(), turn()] })], runs: [run({ fights: [fight({ turns: [turn({ neutral: "ride" })] })] })] }));
-    expect(x.starter).toEqual({ k: 1, n: 4, share: 0.25 });
-    expect(x.changing).toBe(1);
-  });
-
-  it("draw-grows: each deck against its smaller self", () => {
-    const x = M.drawGrows(records({ fights: [fight({ tag: "grown", deck: "bargain-act2" }), fight({ tag: "smaller", deck: "bargain-act2-less", won: false })] }));
-    expect(x["bargain-act2"]).toEqual({ grown: { won: { k: 1, n: 1, share: 1 }, health: 6 }, smaller: { won: { k: 0, n: 1, share: 0 }, health: 60 }, holds: true });
-  });
-
-  it("scout-twice: 720s a fight with none, one and two Scouts, and each Scout's gain", () => {
-    const x = M.scoutTwice(records({ fights: [fight({ tag: "scout", deck: "spin-scout-0" }), fight({ tag: "scout", deck: "spin-scout-1", seven20s: 1 }), fight({ tag: "scout", deck: "spin-scout-2", seven20s: 3 })] }));
-    expect(x).toEqual({ perFight: { none: 0, one: 1, two: 3 }, first: 1, second: 2, twoOverOne: 3 });
-  });
-
-  it("offer: for each player, wins, the share refused by act, gifts taken against the menu's answer", () => {
-    const ref = run({ result: "won", gifts: [{ act: 1, gift: "nerve", from: "stash" }], offers: [offer({ at: "stash", shown: ["nerve"], taken: ["nerve"], menu: 1 }), offer({ act: 2 })] });
-    const look = run({ tag: "lookahead", player: "lookahead", gifts: [{ act: 2, gift: "luck", from: "rest" }, { act: 2, gift: "nerve", from: "rest" }], offers: [offer({ act: 2, taken: ["nerve", "luck"], menu: 1 })] });
-    const x = M.offer(records({ runs: [ref, look] })) as Record<string, ReturnType<typeof M.offer>[string]>;
-    const r = x["reference"] as { won: M.Share; refused: Record<string, M.Share>; takenAll: M.Share; tookOverMenu: number };
-    const l = x["lookahead"] as { refused: Record<string, M.Share>; takenAll: M.Share; tookOverMenu: number };
-    expect(r.won).toEqual({ k: 1, n: 1, share: 1 });
-    expect(r.refused).toEqual({ "1": { k: 0, n: 1, share: 0 }, "2": { k: 1, n: 1, share: 1 }, "3": { k: 0, n: 0, share: null } });
-    expect(r.tookOverMenu).toBe(0);
-    expect(l.takenAll).toEqual({ k: 1, n: 1, share: 1 });
-    expect(l.tookOverMenu).toBe(1);
-  });
-
-  it("every fork has a measure, and an unknown fork is refused", () => {
-    for (const id of ["step-720", "unwind", "letoff-when", "gift-size", "breath", "ride-pays", "quick-line", "draw-grows", "scout-twice", "offer"]) expect(M.FORK_MEASURES[id], id).toBeTypeOf("function");
+  it("every fork in the forks file has a measure, and measuresOf reads the arm's base runs and the starter-alone level", () => {
+    expect(Object.keys(M.FORK_MEASURES).sort()).toEqual(["bargain", "decks"]);
+    const out = M.measuresOf("decks", records({ runs: [run({ result: "won" }), run({ tag: "starter-alone", act: 1 })] }), ctx);
+    expect(out.readings.runs).toBe(1);
+    expect(out.level.diedEarly).toEqual({ k: 1, n: 1, share: 1 });
     expect(() => M.measuresOf("no-such-fork", M.NO_RECORDS, ctx)).toThrow(/no measure for fork no-such-fork/);
-    const m = M.measuresOf("unwind", records({ runs: [run(), run({ tag: "offer-never", offer: "never" })] }), ctx);
-    expect(m.readings.runs).toBe(1);
   });
 });

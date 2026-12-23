@@ -1,28 +1,28 @@
 // P-marks's tests (A3 r1, 2026-12-17; the run's results/A3/r1/p1/author-3-p-marks.md): the plain finds, the marks, the
 // cage's own cards and the variety card at the skeleton's shape; each word of the marks family played on a fake room
 // and on the engine, and said in words of its own; the statuses' notes naming the pack's answers (the fixer's F3), each
-// answer card played; Cut to Black leading with its answer (F9); what each word is worth and grows with.
+// answer card played; what each word is worth and grows with.
 //
 // The kit is imported first: it loads the cage through rules.ts and the registry, the order ops/marks.ts is written for.
 
 import { describe, expect, it } from "vitest";
 import { cardFaults, plays, says, trophyRuleFaults, wordsOf } from "./kit.ts";
-import { fateWords, openingsOf } from "../../../../harness/checks/page/look-alike.check.ts";
+import { fateWords, openingsOf } from "../../../../packages/lint/src/look-alike.ts";
 import type { CardUid, EnemyUid, Game, StatusDef } from "../../../../packages/core/src/index.ts";
 import { cardId } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
+import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import { ANSWERS, STATUSES, answersTo, statusTable } from "../../content/statuses.ts";
 import type { Kind, KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import { creepOf } from "../../mechanics/cage/ops/dread.ts";
 import { at } from "../../mechanics/cage/ops/index.ts";
-import { hundredsShut, jitteryOn, marks, marksOf } from "../../mechanics/cage/ops/marks.ts";
-import { applyCardEv, corneredStacks, endOfTurn, kitOf, turnStartRules } from "../../mechanics/cage/rules.ts";
+import { jitteryOn, marks, marksOf } from "../../mechanics/cage/ops/marks.ts";
+import { applyCardEv, kitOf, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageScales } from "../../mechanics/cage/scales.ts";
 import { cageCardWorth } from "../../mechanics/cage/value.ts";
 import { cageCardText } from "../../mechanics/cage/words.ts";
-import type { CagePort, CardInfo, Cell } from "../../mechanics/types.ts";
+import type { CagePort, CardInfo } from "../../mechanics/types.ts";
 import { POOL_WORDS, key } from "../../mechanics/types.ts";
 import { cageIn, deckOf, edit, endTurn, fightOf, fixture, play, putIn, read, stacksOn, thingAt, toHand } from "../helpers/cage-fixture.ts";
 import type { Room, ThingSpec } from "../helpers/fake-room.ts";
@@ -78,14 +78,15 @@ describe("P-marks", () => {
 });
 
 describe("Jittery (synthesis 7): each card aimed at it frightens it that much more, once a card; the stacks add", () => {
-  it("Peekaboo makes a thing Jittery 3, and the next card aimed at it frightens it 3 more", () => {
+  it("Peekaboo makes a thing Jittery 3 as it frightens it, and the next card aimed at it frightens it 3 more", () => {
     const r = room([{ nerve: 40, push: 3 }, { nerve: 40, push: 3 }]);
     playOn(r, "peekaboo", 1);
-    expect(r.fright(1)).toBe(3);
+    // 2026-12-22: 1, then its Jittery 1 and 1, then its Jittery 2 and 1.
+    expect(r.fright(1)).toBe(1 + 2 + 3);
     expect(jitteryOn(r.s, 1)).toBe(3);
     // Surprise!: its aim lands Jittery's 3, then its own 5, then its Loud 1 on everything.
     playOn(r, "surprise", 1);
-    expect(r.fright(1)).toBe(3 + 3 + 5 + 1);
+    expect(r.fright(1)).toBe(6 + 3 + 5 + 1);
     expect(r.fright(2)).toBe(1);
   });
 
@@ -187,87 +188,16 @@ describe("Free Samples, used up, is refused when it would do nothing (index.ts s
   });
 });
 
-// A3 r1's integrator: the port had no read of the count, so Cut to Black took Cornered's bonus off and left the count,
-// while its words say it takes both (P-marks' report, item 1). The real port's `counted` reads it.
-describe("Cut to Black in a real fight, through the port's read of the count", () => {
-  it("takes the count off the thing it is aimed at", () => {
-    const deck = ["cut_to_black", ...Array.from({ length: 9 }, () => "take_cover" as const)] as KindKey[];
-    let s = fightOf("moths", deck);
-    const [cut] = deckOf(s, "cut_to_black") as [CardUid];
-    const a = thingAt(s, 0);
-    s = edit(s, (es) => {
-      toHand(es, cut);
-      (es.enc.enemies.find((x) => x.uid === a)!.statuses as unknown as Record<string, number>)[COUNTED] = 4;
-    });
-    expect(stacksOn(s, a, COUNTED)).toBe(4);
-    expect(stacksOn(play(s, cut, a).state, a, COUNTED)).toBe(0);
-  });
-});
-
 describe("Cornered and the count answered (synthesis 9.13; the fixer's F9)", () => {
-  it("Got You Again frightens 5 for each time it got out", () => {
-    const r = room([{ nerve: 60, push: 3, hit: 6 }], { s: { cornered: { [key(1)]: 2 } } });
-    playOn(r, "got_you", 1);
-    expect(r.fright(1)).toBe(5 + 10 + 1);
-  });
-
-  it("There, There takes its Cornered off and forgets the times it got out, so the next turn's start leaves it uncornered", () => {
-    const r = room([{ nerve: 60, push: 3, hit: 6 }], { s: { cornered: { [key(1)]: 2 } } });
-    r.thing(1).cornered = 6;
-    playOn(r, "there_there", 1);
-    expect(r.thing(1).cornered).toBe(0);
-    expect(r.s.cornered[key(1)]).toBeUndefined();
-    turnStartRules(r.s, r.port, r.ctx, 2);
-    expect(r.thing(1).cornered).toBe(0);
-    expect(r.fright(1)).toBe(3);
-  });
-
-  it("Lose Count lowers its count by 4", () => {
-    const r = room([{ nerve: 60, push: 3, hit: 6, counts: 1 }]);
+  it("Lose Count takes its Cornered and its whole count off, and the next turn's start leaves it with neither", () => {
+    const r = room([{ nerve: 60, push: 3, hit: 6, counts: 1 }], { s: { cornered: { [key(1)]: 2 } } });
     r.thing(1).count = 6;
+    r.thing(1).cornered = 6;
     playOn(r, "lose_count", 1);
-    expect(r.thing(1).count).toBe(2);
-  });
-
-  it("Cut to Black: its next move takes no hit bonus, Cornered's or the count's; the next turn's start gives both back, the escapes and the count kept", () => {
-    const r = room([{ nerve: 60, push: 3, hit: 6, counts: 1 }], { s: { cornered: { [key(1)]: 1 } } });
-    const cornered = corneredStacks(r.port.things()[0]!, 1, r.ctx);
-    r.thing(1).cornered = cornered;
-    r.thing(1).count = 4;
-    playOn(r, "cut_to_black", 1);
-    expect([r.thing(1).cornered, r.thing(1).count]).toEqual([0, 0]);
-    // Starstruck too: its hit is its shown 6, a quarter softer, with no bonus.
-    expect(r.hits(1)).toBe(Math.floor(6 * 0.75));
-    expect(r.s.cornered[key(1)]).toBe(1);
-    endOfTurn(r.s, portFor(r, null), "press", r.ctx);
-    turnStartRules(r.s, portFor(r, null), r.ctx, 2);
-    // The cage counts the move it made (1), and the 4 held back come back; Cornered is sized again from its one escape.
-    expect([r.thing(1).cornered, r.thing(1).count]).toEqual([cornered, 4 + 1]);
-    expect(marksOf(r.s).unbonus).toEqual({});
-  });
-
-  it("Lose Count after Cut to Black in one turn lowers the count it gets back", () => {
-    const r = room([{ nerve: 60, push: 3, hit: 6, counts: 1 }]);
-    r.thing(1).count = 5;
-    playOn(r, "cut_to_black", 1);
-    playOn(r, "lose_count", 1, { uid: 101 });
-    turnStartRules(r.s, portFor(r, null), r.ctx, 2);
-    expect(r.thing(1).count).toBe(5 - 4 + 1);
-  });
-
-  it("a burst that lets it out again keeps Cut to Black's move without Cornered", () => {
-    const r = room([{ nerve: 8, push: 3, hit: 6 }]);
-    playOn(r, "cut_to_black", 1);
-    expect(r.s.inCage).toEqual([1]);
-    endOfTurn(r.s, r.port, "press", r.ctx);
-    expect(r.s.cornered[key(1)]).toBe(1);
-    expect(r.thing(1).cornered).toBe(0);
+    expect([r.thing(1).count, r.thing(1).cornered, r.s.cornered[key(1)]]).toEqual([0, 0, undefined]);
+    // The count goes on from nothing: 1 for the move it made.
     turnStartRules(r.s, r.port, r.ctx, 2);
-    expect(r.thing(1).cornered).toBe(corneredStacks(r.port.things()[0]!, 1, r.ctx));
-  });
-
-  it("Cut to Black's words open with its answer, as no Frighten card does (the fixer's F9)", () => {
-    for (const t of [0, 1] as const) expect(textAt("cut_to_black", t)).toMatch(/^Pick a thing: its next move takes no hit bonus from Cornered or the count\. /);
+    expect([r.thing(1).count, r.thing(1).cornered]).toEqual([1, 0]);
   });
 });
 
@@ -283,7 +213,7 @@ describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
     const r = room([{ nerve: 30, push: 3 }]);
     expect(at.cut({ s: r.s, ctx: r.ctx }, 2)).toBe(2);
     playOn(r, "steel_bars", null);
-    expect(r.s.bars).toBe(9);
+    expect(r.s.bars).toBe(6);
     expect(at.cut({ s: r.s, ctx: r.ctx }, 2)).toBe(0);
     turnStartRules(r.s, r.port, r.ctx, 2);
     expect(at.cut({ s: r.s, ctx: r.ctx }, 2)).toBe(2);
@@ -297,9 +227,10 @@ describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
     s = edit(s, (es) => toHand(es, bars));
     s = play(s, bars).state;
     const up = cageIn(s).bars;
-    expect(up).toBe(9);
+    expect(up).toBe(6);
     s = endTurn(s, "press").state;
-    expect(cageIn(s).bars).toBe(up);
+    // None of the first six is cut, and six more go up as the turn starts.
+    expect(cageIn(s).bars).toBe(up + 6);
   });
 
   it("Quiet on Set!: the next card lands quiet and the card after it is loud again; the hush ends with the turn", () => {
@@ -313,6 +244,28 @@ describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
     turnStartRules(r.s, r.port, r.ctx, 2);
     playOn(r, "lights_out", null, { uid: 5 });
     expect(r.fright(1)).toBe(10);
+  });
+
+  // The cards round, 2026-12-22: its better face hushes the next 2.
+  it("Quiet on Set!'s better face hushes the next two cards, and the third is loud again", () => {
+    const r = room([{ nerve: 60, push: 3 }]);
+    playOn(r, "quiet_set", null, { uid: 1, better: true });
+    for (const [uid, fright] of [[2, 0], [3, 0], [4, 5]] as const) {
+      playOn(r, "lights_out", null, { uid });
+      expect([uid, r.fright(1)]).toEqual([uid, fright]);
+    }
+  });
+
+  it("a hush played under a hush is one of the cards it covers, and covers its own cards after it", () => {
+    const hushed = (first: boolean, second: boolean): number => {
+      const r = room([{ nerve: 60, push: 3 }]);
+      playOn(r, "quiet_set", null, { uid: 1, better: first });
+      playOn(r, "quiet_set", null, { uid: 2, better: second });
+      let n = 0;
+      while (r.fright(1) === 0) playOn(r, "lights_out", null, { uid: 3 + n++ });
+      return n - 1;
+    };
+    expect([hushed(false, false), hushed(true, false), hushed(false, true), hushed(true, true)]).toEqual([1, 1, 2, 2]);
   });
 
   it("Quiet on Set! holds against a lift: a card hushed under Up to Eleven lands quiet", () => {
@@ -347,20 +300,6 @@ describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
     expect(read(s).enc.piles.hand.length).toBe(fixture.content.tuning.draw + 1);
   });
 
-  it("Tally Marks puts up 5 bars for each cell A Hundred Days shut this run: the block's before the fight and this fight's", () => {
-    const cell = (hundred: boolean): Cell => ({ heads: 1, kinds: ["thing"], classes: ["safe"], row: 1, hundred });
-    const r = room([{ nerve: 30, push: 3 }]);
-    at.init({ s: r.s, port: r.port, ctx: r.ctx, kit: kitOf(r.s, r.port, r.ctx), block: [cell(true), cell(false), cell(true)] });
-    r.s.cells.push(cell(true));
-    expect(hundredsShut(r.s)).toBe(3);
-    playOn(r, "tally_marks", null);
-    expect(r.s.bars).toBe(4 + 15);
-    const none = room([{ nerve: 30, push: 3 }]);
-    playOn(none, "tally_marks", null);
-    expect(none.s.bars).toBe(4);
-    expect(events(none, "marks:noHundreds")).toBe(1);
-  });
-
   it("Spooked on the room: one more Spooked on every loose thing, so a Loud lands on a thing twice Spooked three times", () => {
     const r = room([{ nerve: 60, push: 3 }, { nerve: 60, push: 3 }]);
     playOn(r, "creepy_mask", 1);
@@ -392,9 +331,9 @@ describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
   const note = (id: string, table = STATUSES): string => table.find((d: StatusDef) => d.id === id)!.note!;
 
   it("each note ends with the pack's answers, in the words the fixer gave", () => {
-    expect(note(CORNERED)).toBe("Cornered: it got out of your cage, and each of its hits lands half again as hard for each time, until it is caged. There, There takes it off. Cut to Black skips it for one move.");
-    expect(note(STARSTRUCK)).toBe("Starstruck: its hits are a quarter softer until it is caged. Short Circuit cashes it in.");
-    expect(note(COUNTED)).toBe("Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.");
+    expect(note(CORNERED)).toBe("Cornered: it got out of your cage, and each of its hits lands half again as hard for each time, until it is caged. The card Lose Count takes it off.");
+    expect(note(STARSTRUCK)).toBe("Starstruck: its hits are a quarter softer until it is caged. The card Short Circuit cashes it in.");
+    expect(note(COUNTED)).toBe("Counted: every hit lands harder by the count. The card Lose Count takes it off.");
   });
 
   it("every card of the pack that carries an answer is named in the note of each status it acts on", () => {
@@ -406,7 +345,7 @@ describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
   });
 
   it("break: a pack with no answer cards says only what the status does", () => {
-    const kinds = (Object.entries(KINDS) as [string, Kind][]).filter(([k]) => !["there_there", "cut_to_black", "short_circuit", "lose_count"].includes(k)).map(([, v]) => v);
+    const kinds = (Object.entries(KINDS) as [string, Kind][]).filter(([k]) => !["short_circuit", "lose_count"].includes(k)).map(([, v]) => v);
     expect(note(CORNERED, statusTable(kinds))).toBe("Cornered: it got out of your cage, and each of its hits lands half again as hard for each time, until it is caged.");
     expect(answersTo(STARSTRUCK, kinds)).toEqual([]);
   });
@@ -416,17 +355,12 @@ describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
       [CORNERED, "never", undefined],
       [STARSTRUCK, "never", undefined],
       [COUNTED, "never", undefined],
+      [BAG, "never", undefined],
     ]);
     expect(game.statuses).toBe(STATUSES);
   });
 
   it("plays each answer card on its status and reads the note that names it", () => {
-    const corner = room([{ nerve: 60, push: 3, hit: 6 }], { s: { cornered: { [key(1)]: 1 } } });
-    corner.thing(1).cornered = 3;
-    playOn(corner, "there_there", 1);
-    expect(corner.thing(1).cornered).toBe(0);
-    expect(note(CORNERED)).toContain("There, There takes it off.");
-
     const star = room([{ nerve: 60, push: 3 }]);
     playOn(star, "selfie", 1);
     playOn(star, "short_circuit", 1);
@@ -436,28 +370,24 @@ describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
     const count = room([{ nerve: 60, push: 3, hit: 6, counts: 1 }]);
     count.thing(1).count = 5;
     playOn(count, "lose_count", 1);
-    expect(count.thing(1).count).toBe(1);
-    expect(note(COUNTED)).toContain("Lose Count lowers it.");
-    playOn(count, "cut_to_black", 1, { uid: 101 });
     expect(count.thing(1).count).toBe(0);
-    expect(note(COUNTED)).toContain("Cut to Black skips it for one move.");
+    expect(note(COUNTED)).toContain("Lose Count takes it off.");
   });
 });
 
 describe("words, worth and growth", () => {
   it("each card says its own words at both faces, its readers in the words plan.scalesSaid holds", () => {
-    expect(textAt("peekaboo", 0)).toBe("Give a thing 3 Jittery: each card you aim at it frightens it 1 more for each Jittery. Frighten it 3. Quiet.");
-    expect(textAt("short_circuit", 1)).toBe("Frighten a thing 7. Frighten it 8 for each Starstruck on it. Take its Starstruck off. Loud 2.");
-    expect(textAt("got_you", 0)).toContain("for each time it got out");
-    expect(textAt("tally_marks", 0)).toBe("Put up 4 bars. Put up 5 bars for each cell A Hundred Days shut this run. Quiet.");
-    expect(textAt("night_shift", 0)).toBe("For the rest of the fight, draw 1 more card at the start of each turn. Used up. Quiet.");
-    expect(textAt("steel_bars", 0)).toBe("Put up 9 bars. Weld the bars: nothing can cut them until your next turn. Quiet.");
-    expect(textAt("quiet_set", 1)).toBe("Calm the cage: everything in it falls back to its nerve. The next card you play this turn is quiet. Draw a card. Gain 5 Block. Quiet.");
-    expect(textAt("found_you", 0)).toBe("Frighten a thing 9. Find every hiding thing: each shows its intent. Loud 2.");
-    expect(textAt("there_there", 0)).toBe("Take a thing's Cornered off, and forget the times it got out. Frighten it 3. Quiet.");
-    expect(textAt("lose_count", 0)).toBe("Lower a thing's count by 4. Frighten it 4. Used up. Quiet.");
-    expect(textAt("free_samples", 0)).toBe("Make every loose thing Starstruck: its hits are a quarter softer until it is caged. Used up. Quiet.");
-    expect(textAt("musical_chairs", 0)).toBe("Give every loose thing 3 Jittery: each card you aim at one frightens it 1 more for each Jittery. Draw a card. Quiet.");
+    expect(textAt("peekaboo", 0)).toBe("Frighten a thing 1 and give it 1 Jittery, three times. Each time counts as a card you aim at it. Quiet.");
+    expect(textAt("short_circuit", 1)).toBe("Frighten a thing 5, and 6 more for each Starstruck on any loose thing, then take them all off. Loud 2.");
+    expect(textAt("got_you", 0)).toContain("4 more for each time you have already aimed a card at it this turn");
+    expect(textAt("tally_marks", 0)).toBe("Put up 6 bars, and 1 more for every 5 things shut in this run. Quiet.");
+    expect(textAt("night_shift", 0)).toBe("This fight, draw 1 more card at the start of each turn. Used up. Quiet.");
+    expect(textAt("steel_bars", 0)).toBe("Put up 6 bars, and 6 more as your next turn starts. Nothing can cut your bars until then. Quiet.");
+    expect(textAt("quiet_set", 1)).toBe("Calm the cage. The next 2 cards you play this turn are quiet. Draw a card, and 1 more for every 8 panic calmed. Quiet.");
+    expect(textAt("found_you", 0)).toBe("Frighten a thing 6, and 4 more for each turn before this one. Find every hiding thing. Loud 2.");
+    expect(textAt("lose_count", 0)).toBe("Take off a thing's Cornered and count. Frighten it 4. Used up. Quiet.");
+    expect(textAt("free_samples", 0)).toBe("Make every loose thing Starstruck. Used up. Quiet.");
+    expect(textAt("musical_chairs", 0)).toBe("Give every loose thing 3 Jittery. Draw a card. Quiet.");
   });
 
   it("a card of this part that opens as another card of the pack does stays as a plain card and says nothing more of what stays or leaves (page.look-alike)", () => {
@@ -478,13 +408,13 @@ describe("words, worth and growth", () => {
 
   it("its readers grow with the counts the skeleton names", () => {
     const grows = (k: KindKey) => cageScales(game, game.content.cards[cardId(`beast_${k}`)]!);
-    expect(grows("short_circuit")).toEqual(["Starstruck on it"]);
-    expect(grows("got_you")).toEqual(["times it got out"]);
-    expect(grows("tally_marks")).toEqual(["cells A Hundred Days shut"]);
+    expect(grows("short_circuit")).toEqual(["Starstruck on it", "Starstruck on what is loose"]);
+    expect(grows("got_you")).toEqual(["aims at it this turn"]);
+    expect(grows("tally_marks")).toEqual(["cells shut this fight", "things shut in this run"]);
   });
 
   it("every word has a worth, and every card it writes is worth more than nothing to the run's policy", () => {
-    const fight = { nerve: 15, push: 5, caged: 0.5, loudAfter: 2, noise: 1, bars: 3, hype: 1, aimed: 2 };
+    const fight = { nerve: 15, push: 5, caged: 0.5, loudAfter: 2, noise: 1, bars: 3, hype: 1, aimed: 2, panic: 1 };
     for (const w of POOL_WORDS.marks) expect(Number.isFinite(marks.worth(w, 3, fight)), w).toBe(true);
     for (const k of Object.keys(KINDS) as KindKey[]) {
       if (!["plain", "marks", "cage", "variety"].includes((KINDS[k] as Kind).group)) continue;
@@ -493,7 +423,7 @@ describe("words, worth and growth", () => {
     }
   });
 
-  it("at a leaf: Jittery on what is loose and Night Shift down are worth something, and a count Cut to Black owes back costs", () => {
+  it("at a leaf: Jittery on what is loose and Night Shift down are worth something", () => {
     let s = fightOf("counting");
     const boss = thingAt(s, 0) as EnemyUid;
     const leaf = () => marks.value(read(s), cageIn(s), ctxOf());
@@ -503,7 +433,5 @@ describe("words, worth and growth", () => {
     expect(jittery).toBeGreaterThan(0);
     s = edit(s, (_es, c) => void (marksOf(c).drawMore = 1));
     expect(leaf()).toBeGreaterThan(jittery);
-    s = edit(s, (_es, c) => void (marksOf(c).unbonus[key(boss)] = { count: 4, extra: 0 }));
-    expect(leaf()).toBeLessThan(jittery + 3);
   });
 });

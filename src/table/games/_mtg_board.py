@@ -64,7 +64,7 @@ def _board(game: Any, seat: str) -> dict[str, Any]:
     mull = P._cursor(game)["mull"]
     out = {
         "turn": state.turn_number,
-        "active": who.get(state.active_player, "you"),
+        "active": who.get(state.active_player if mull is None else game.turn_manager.turn_order[0], "you"),
         "step": "mulligan" if mull is not None else step_name(game),
         "you": _side(game, seat, seat, seen, shown),
         "foe": _side(game, foe, seat, seen, shown),
@@ -186,9 +186,11 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
             and summoning_sick(obj, state))
     elif "Creature" in kinds:
         out["keywords"] = [SAID.get(k, k) for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)]
+        out["ward"] = (said := _WARD.search(text)) and said[1]
     return {k: v for k, v in out.items() if k in ("name", "types", "line", "text") or not (v is None or v is False or v == [] or v == {})}
 
 
+_WARD = re.compile(r"^Ward[ —]+(?:Pay |Waterbend )?(.+?)\.?(?: \(|$)", re.M)      # its price, as printed
 _BESIDE = re.compile(r"— (.+?) ((?:\{\w+\})+) \(")      # an Adventure's name and cost
 
 

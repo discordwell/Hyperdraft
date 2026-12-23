@@ -91,6 +91,8 @@ MANUAL = (
         ("What if the distance takes all of its power?", "Then it cannot fire at that boat."),
         ("Does damage go away?", "Only when a card repairs it."),
         ("Can it fire in the turn it is launched?", "Only with Quick."),
+        ("Which of my boats can fire now?", "Those with a gold edge round their red number. One under a sandglass was launched this turn, and waits. A hollow one "
+         "has fired."),
     ), "test_firing_as_the_wiki_tells_it"),
     ("guarding", "Guarding", (
         "A torpedo that comes at one of your boats can be taken by another. The guard must lie at a depth the torpedo passes, from the boat that fired to the "

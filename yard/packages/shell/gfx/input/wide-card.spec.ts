@@ -24,7 +24,8 @@ const SIZES = [
 ] as const;
 
 test("a wide card's words are no smaller than a one-block card's beside it", async ({ page }) => {
-  test.setTimeout(180_000);
+  // A game with some hundred frames takes ten minutes on a busy machine.
+  test.setTimeout(900_000);
   await page.goto("index.html?hooks=1&motion=off&frozen=1");
   await page.waitForFunction(() => "__yard" in window);
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
@@ -38,7 +39,8 @@ test("a wide card's words are no smaller than a one-block card's beside it", asy
       await page.evaluate(() => (window as unknown as Win).__yard.settled());
       const faces = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>("[data-card-uid]")]
-          .filter((c) => c.offsetWidth > 0 && c.closest("[data-drag-ghost], [data-drag-back]") === null)
+          // A card drawn small (a chip, a name tab) says no words of its text.
+          .filter((c) => c.offsetWidth > 0 && c.closest("[data-drag-ghost], [data-drag-back]") === null && c.querySelector(".card-text") !== null)
           .map((c) => {
             const t = c.querySelector<HTMLElement>(".card-text")!;
             const r = t.getBoundingClientRect();

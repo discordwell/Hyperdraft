@@ -11,10 +11,12 @@ import { cues } from "./beats.tsx";
 import type { Shape } from "./engine.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
+import { REMOVE_OPENER } from "./fence.tsx";
 import { SLOTS } from "./engine.tsx";
 import { glyphs } from "../../../../harness/scaffold/client/glyphs.tsx";
 import { skins } from "../../../../harness/scaffold/client/skin.tsx";
 import { slice } from "./slice.tsx";
+import { upgradesOf } from "./upgrades.ts";
 import { views } from "./views.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -41,15 +43,19 @@ export default defineGame<Shape>({
   slice,
   cues,
   stage,
-  // A card is dragged from the hand onto its slot; FIRE, a benched card and every other action are clicked.
+  // A card is dragged from the hand onto its slot; FIRE, a benched card and every other action are clicked. A card taken
+  // out at the shop is clicked in the deck that REMOVE A CARD opens (fence.tsx; ledger row LN539).
   gestures: (l) => {
     const a = l.action;
     if (a.t === "place") return { kind: "drag", from: `[data-card-uid="${a.card}"][data-card-zone="hand"]`, to: `[data-drop="slot:${Math.min(a.slot, SLOTS - 1)}"]` };
     if (a.t === "fire") return { kind: "click", at: '[data-control="end-turn"]' };
+    if (a.t === "inner" && a.action.t === "removeCard") return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [REMOVE_OPENER] };
     return { kind: "click", at: `[data-action-key="${l.key}"]` };
   },
   frames,
   facts,
   audio: null,
   hooks: null,
+  // A held card shows what it becomes (the kit's GRAMMAR.md rule 7), from the scaffold's pack.
+  upgradesOf,
 });

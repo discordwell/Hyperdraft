@@ -1,0 +1,10 @@
+{
+  "id": "bench-aim",
+  "title": "Bench Aim",
+  "hook": "The stub with its words read, and a targeted card.",
+  "pack": {
+    "module": "yard/harness/scaffold/content/index.ts",
+    "export": "game"
+  },
+  "client": "yard/games/bench-aim/client/index.tsx"
+}

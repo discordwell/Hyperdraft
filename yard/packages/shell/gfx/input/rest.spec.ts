@@ -3,10 +3,12 @@
 // the walked foes' plates, health and intents at opacity 0, and they came up 0.2 s later). On the game served at Light,
 // from each fight frame at rest, the page's actions are taken one after another at Normal speed by the page's own hook,
 // and the page is read on the first frame of each rest: every plate and intent drawn is whole.
+// The press that ends a replay early draws its end once, and in play a frame draws one picture whatever lands on it.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { ShellHooks } from "../../src/page.ts";
+import { ACT_MS, busy, fightWhere, moveOn, opened, skipPoint } from "./finger.ts";
 
 type Win = { __yard: ShellHooks; __rest: { readonly bare: string[]; rests: number; was: boolean } };
 
@@ -43,7 +45,8 @@ async function watch(page: Page): Promise<void> {
 }
 
 test("at 1024 by 768, Light, every figure stands with its plate and intent shown when the page reports rest", async ({ page }) => {
-  test.setTimeout(240_000);
+  // A game drawn by the processor needs four minutes and more.
+  test.setTimeout(480_000);
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto("index.html?hooks=1&motion=light");
   await page.waitForFunction(() => "__yard" in window);
@@ -72,4 +75,68 @@ test("at 1024 by 768, Light, every figure stands with its plate and intent shown
   test.info().annotations.push({ type: "rests", description: `${seen.rests} rests read after ${taken} actions` });
   expect(seen.rests, "rests read").toBeGreaterThan(0);
   expect(seen.bare, "plates and intents not whole when the page reported rest").toEqual([]);
+});
+
+/** A fight that waits for the press that ends the turn. */
+const mayEnd = () => (document.querySelector("button[data-move-on][data-action-key]:not(:disabled)") === null ? null : true);
+
+// Regression (the kit, 2026-12-22): a stage drew a picture for each cue told to it, and that press tells every cue left:
+// 37 pictures before the page answered (12 s on a machine that draws them by software).
+test("the press that ends a foe's turn draws its end, and no picture for each thing on the way", async ({ page }) => {
+  test.setTimeout(150_000);
+  // Time is held, so nothing lands but by the press.
+  await opened(page, "hooks=1&motion=light&frozen=1");
+  await fightWhere(page, mayEnd);
+  const end = await moveOn(page);
+  await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
+  await page.mouse.click(end!.x, end!.y);
+  await expect.poll(() => busy(page), { timeout: ACT_MS }).toBe("true");
+  const away = await skipPoint(page);
+  await page.mouse.click(away.x, away.y);
+  const read = () =>
+    page.evaluate(() => {
+      const { cues, stage } = (window as unknown as Win).__yard;
+      return { cues: cues().length, pictures: stage()!.renders };
+    });
+  const was = await read();
+  await page.mouse.click(away.x, away.y);
+  await expect.poll(() => busy(page), { timeout: ACT_MS }).toBe("false");
+  const now = await read();
+  expect(now.cues - was.cues, "cues the press landed").toBeGreaterThan(8);
+  expect(now.pictures - was.pictures, "pictures it drew").toBeLessThanOrEqual(5);
+});
+
+// Regression (the kit, 2026-12-22): a frame on which a cue landed drew three, one for the stage's own round, one for the
+// cue and one as the page wrote the scene, so the page was slowest just as a blow landed.
+test("a frame of a foe's turn on which something lands draws one picture, as any other does", async ({ page }) => {
+  test.setTimeout(150_000);
+  // A small window, so a machine that draws by software has frames enough.
+  await page.setViewportSize({ width: 844, height: 520 });
+  await opened(page, "hooks=1&motion=light");
+  await fightWhere(page, mayEnd);
+  const frames = await page.evaluate(
+    (most) =>
+      new Promise<{ readonly cues: number; readonly pictures: number }[]>((done) => {
+        const { cues, stage, setSpeed } = (window as unknown as Win).__yard;
+        setSpeed("normal");
+        const out: { cues: number; pictures: number }[] = [];
+        const read = () => ({ cues: cues().length, pictures: stage()!.renders });
+        const began = performance.now();
+        let was = read();
+        document.querySelector<HTMLButtonElement>("button[data-move-on][data-action-key]:not(:disabled)")!.click();
+        const look = () => {
+          const now = read();
+          out.push({ cues: now.cues - was.cues, pictures: now.pictures - was.pictures });
+          was = now;
+          if ((out.length > 5 && document.body.getAttribute("data-busy") !== "true") || performance.now() - began > most) done(out);
+          else requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      }),
+    60_000,
+  );
+  const landed = frames.filter((f) => f.cues > 0);
+  expect(landed.length, "frames on which a cue landed").toBeGreaterThan(5);
+  // The page writes some scenes of its own a frame late, so one in ten or so draws two.
+  expect(landed.reduce((n, f) => n + f.pictures, 0) / landed.length, "pictures on each of them").toBeLessThan(1.5);
 });

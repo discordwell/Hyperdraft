@@ -14,7 +14,7 @@ const u = (n: number) => `calc(${+n.toFixed(2)} * var(--u))`;
 export const at = ({ x, y, w, h }: Box): CSSProperties => ({ left: u(x), top: u(y), width: u(w), height: u(h) });
 
 /** How many of its stones shine: those whose mana is not spent. When it is the other's turn, those of the turn to come. */
-function shining(side: Side, now: boolean): number {
+export function shining(side: Side, now: boolean): number {
   if (!now) return side.stones - side.dim_next;
   return Math.max(0, Math.min(side.stones - side.dim_now, side.mana - 1));
 }
@@ -26,6 +26,10 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
   const later = preview?.board as Hearthstone | undefined, then = later && typeof later[who]?.mana === 'number' ? later[who] : undefined;
   const lit = shining(side, now), stays = then && now ? shining(then, true) : lit;
   const middles = useMemo(() => beds(trough, side.stones_max), [trough, side.stones_max]);
+  // The stones are lit one after another from the first, and go dark from the last.
+  const was = useRef(lit), from = was.current;
+  useEffect(() => { was.current = lit; }, [lit]);
+  const waits = (i: number) => (lit > from ? Math.max(0, i - from) * 55 : Math.max(0, from - 1 - i) * 45);
   const [bw, bh] = trough.bed, dark = now ? side.dim_now : 0, falls = side.dim_next || (then?.dim_next ?? 0), drawn = side.next_turn_draw_takes;
   const down = new Set([...side.face_down, ...(then && Array.isArray(then.face_down) ? then.face_down : [])]);
   const open = who === 'you' && now && board.phase === 'main' && side.burns_left > 0;
@@ -40,7 +44,7 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
         const card = known(find(s.id)) ? find(s.id) : undefined, [x, y] = middles[i];
         return (
           <Thing
-            key={s.id} id={s.id} ghost={s.ghost} className="hs-stone" style={at({ x: x - bw / 2, y: y - bh / 2, w: bw, h: bh })}
+            key={s.id} id={s.id} ghost={s.ghost} className="hs-stone" style={{ ...at({ x: x - bw / 2, y: y - bh / 2, w: bw, h: bh }), '--waits': `${waits(i)}ms` } as CSSProperties}
             data-lit={i < lit && i < stays || s.ghost ? '' : undefined} data-spends={i < lit && i >= stays ? '' : undefined}
             data-dim={dark && i >= side.stones - dark ? '' : undefined} data-falls={!now || !falls ? undefined : i >= stones.length - falls ? '' : undefined}
             data-down={down.has(s.id) ? '' : undefined} label={card?.name ?? 'A trap, face down'}
