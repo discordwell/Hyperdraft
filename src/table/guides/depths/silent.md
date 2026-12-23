@@ -4,7 +4,7 @@ Every boat of yours hits for 2 more while it is dark, so stay dark. Make a den: 
 
 ## What to keep
 
-Whisper Below for the end of a turn in which three or more of your boats fired or were found. Nightfall for the turn the light reaches your den, or at once after their Dawn Sortie. Heavy Torpedo for the last 4 hull of the Flagship: it needs no boat and no guard can take it, only that you see the target.
+Whisper Below for the end of a turn in which three or more of your boats fired or were found; it gives its card back, so do not wait for a perfect turn. Nightfall for the turn the light reaches your den, or at once after their Dawn Sortie. Heavy Torpedo for the last 4 hull of the Flagship: it needs no boat and no guard can take it, only that you see the target.
 
 ## Lines
 
