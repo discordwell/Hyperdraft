@@ -311,7 +311,7 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
           const out = spotOf(l, { ...was, h: H, floor: F }, before);
           const holds = ev.does === "put" ? grip(one, "puts", before.side) : null;
           // Off her hands, as she was painted holding it over her head.
-          if (holds !== null) return ((u) => stand({ x: mix(out.x + (before.side === 0 ? 58 : -58) + holds[0], s.x, u), y: mix(out.y - holds[1], s.y, u * u), turn: s.turn * u }, { up: arc(u) * 34, there: t < wind + LETS ? 0 : 1, ...(t < at ? {} : squash(0.3 * ring(t, at, 220))) }))(part(t, wind + LETS, at));
+          if (holds !== null) return ((u) => stand({ x: mix(out.x + (before.side === 0 ? 58 : -58) + holds[0], s.x, u), y: mix(out.y - holds[1], s.y, u * u), turn: s.turn * u }, { up: arc(u) * 34, there: t < wind + LETS ? 0 : 1, ...(t < at ? { sx: 0.6 + 0.4 * u, sy: 0.6 + 0.4 * u } : squash(0.3 * ring(t, at, 220))) }))(part(t, wind + LETS, at));
           if (ev.does === "put") return ((u) => stand({ x: mix(out.x, s.x, u), y: mix(out.y - 40, s.y, u), turn: s.turn * u + 180 * (1 - u) * (one.side === 0 ? 1 : -1) }, { up: arc(u) * 90, there: t < wind ? 0 : 1, ...(t < at ? {} : squash(0.3 * ring(t, at, 220))) }))(part(t, wind, at));
         }
         return s.turn === 0 && is.place < 0 ? stand(s, { there: part(t, 0, 160) }) : stand(s, { up: 170 * (1 - part(t, 0, at) ** 2), there: part(t, 0, 60), ...squash(0.32 * ring(t, at, 130)) });

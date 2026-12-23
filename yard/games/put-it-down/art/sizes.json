@@ -7,9 +7,30 @@
   "w": 97,
   "h": 142
  },
+ "foe.aunt.puts": {
+  "w": 100,
+  "h": 190,
+  "hand": [
+   76,
+   156
+  ],
+  "mid": 16
+ },
  "foe.aunt.stands": {
   "w": 96,
   "h": 176
+ },
+ "foe.aunt.stands.waits": {
+  "w": 88,
+  "h": 180
+ },
+ "foe.aunt.walks": {
+  "w": 117,
+  "h": 168
+ },
+ "foe.boy.climbs": {
+  "w": 136,
+  "h": 126
  },
  "foe.boy.hangs": {
   "w": 67,
@@ -19,6 +40,10 @@
    137
   ]
  },
+ "foe.boy.sits.waits": {
+  "w": 87,
+  "h": 137
+ },
  "foe.boy.slides": {
   "w": 116,
   "h": 76
@@ -26,6 +51,10 @@
  "foe.boy.stands": {
   "w": 57,
   "h": 148
+ },
+ "foe.boy.stands.waits": {
+  "w": 61,
+  "h": 98
  },
  "foe.crate.broken": {
   "w": 125,

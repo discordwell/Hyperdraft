@@ -4,7 +4,7 @@ it stands in that picture and not on it: python3 games/put-it-down/art/lift.py [
 
   lift.shaft   one length of the iron tower it runs in, repeated upwards      lift.cabin   its inside, lit, behind the people
   lift.front   its frame, its sign and what it hangs from, before them        lift.gate    one half of its doors, the left one
-  lift.step    the course of stone that comes up under her end, one for a rung
+  lift.step    the course of stone that comes up under her end, one for a rung    foe.lift   all of it, for the rules
 
 Each is kept at twice the size it has on the board (../fight/lift.tsx, ../fight/moves.ts CABIN)."""
 import sys
@@ -237,7 +237,20 @@ def step():
     s.keep("lift.step", tiles=True)
 
 
+def whole():
+    """As it is shown where the rules tell of it: on its floor, one door ajar."""
+    inside, front_, half = (Image.open(HERE / f"lift.{n}.webp").convert("RGBA") for n in ("cabin", "front", "gate"))
+    im = Image.new("RGBA", front_.size, (0, 0, 0, 0))
+    y = front_.height - inside.height
+    im.alpha_composite(inside, (0, y))
+    im.alpha_composite(half.crop((half.width * 2 // 5, 0, half.width, half.height)), (0, y))
+    im.alpha_composite(half.transpose(Image.FLIP_LEFT_RIGHT).crop((0, 0, half.width // 2, half.height)), (inside.width - half.width // 2, y))
+    im.alpha_composite(front_)
+    im.save(HERE / "foe.lift.webp", quality=88, method=6)
+    print("foe.lift", im.size)
+
+
 if __name__ == "__main__":
-    for f in (shaft, cabin, front, gate, step):
+    for f in (shaft, cabin, front, gate, step, whole):
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]:
             f()
