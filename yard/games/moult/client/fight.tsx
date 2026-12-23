@@ -228,7 +228,7 @@ const AtOnce = (props: { readonly n: number; readonly style: CSSProperties }) =>
 function PlaySays(props: { readonly answer: number | undefined; /** What it does of itself, hit; and from its middle to the page's edge, which the words do not go over. */ readonly heeds: string | undefined; readonly room: number; readonly hp: number; readonly after: number; /** Each blow of it, where there is more than one. */ readonly blows: Blows | undefined; readonly instead: ReactNode; /** It would do more, and that is all it takes there (Loy in the open). */ readonly least: boolean; readonly x: number; readonly y: number }) {
   const b = props.blows, short = useForm() === "phone";
   return (
-    <span data-region="play-says" className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, 0)", padding: "2px 10px", fontSize: "var(--fs-lg)", background: "var(--focus)", color: "var(--ink)", borderRadius: 6, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>
+    <span data-region="play-says" className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, 0)", padding: "2px 10px", fontSize: "var(--fs-lg)", ...VELLUM, borderRadius: 0, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>
       {props.instead ?? (props.after <= 0 ? "Falls" : <>{props.hp} &rarr; {props.after}</>)}
       {/* On a phone as the card itself says it: three foes' answers stand side by side there. */}
       {b !== undefined && props.instead === undefined && <span style={{ fontSize: "0.72em", marginLeft: short ? 6 : 9 }}>{short ? `${b.times}×${b.n}` : `${b.n}, ${b.times === 2 ? "twice" : `${b.times} times`}`}</span>}
@@ -244,7 +244,7 @@ function HerSays(props: { readonly took: Took; readonly hp: number; readonly she
   const { took, hp, shell, at: { feet, plate }, phone } = props;
   if (took.health <= 0 && took.shell <= 0) return null;
   return (
-    <span data-region="her-says" className="display" style={{ position: "absolute", ...(phone ? { left: plate.x + plate.w - 2, top: plate.y + 50, transform: "translate(-100%, 0)", fontSize: 16 } : { left: feet.x, top: plate.y - 44, transform: "translate(-50%, 0)", fontSize: "var(--fs-lg)" }), padding: phone ? "3px 7px" : "2px 10px", background: "var(--focus)", color: "var(--ink)", borderRadius: 6, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>
+    <span data-region="her-says" className="display" style={{ position: "absolute", ...(phone ? { left: plate.x + plate.w - 2, top: plate.y + 50, transform: "translate(-100%, 0)", fontSize: 16 } : { left: feet.x, top: plate.y - 44, transform: "translate(-50%, 0)", fontSize: "var(--fs-lg)" }), padding: phone ? "3px 7px" : "2px 10px", ...VELLUM, borderRadius: 0, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>
       {took.health > 0 ? <>{hp} &rarr; {Math.max(0, hp - took.health)}</> : <Lost from={shell} to={Math.max(0, shell - took.shell)} />}
     </span>
   );
