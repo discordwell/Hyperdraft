@@ -6,7 +6,6 @@ import type { Beat, CueTable, FigureId, SoundAsk } from "../../../packages/shell
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { LANDS } from "../audio/blows.ts";
 import type { Stuff } from "../audio/blows.ts";
-import type { Mark } from "../audio/marks.ts";
 import type { Fall, Voice } from "../audio/voices.ts";
 import { SPEAKS_MS } from "../audio/voices.ts";
 import { STRENGTH } from "../content/foes.ts";
@@ -217,7 +216,7 @@ function foeActs(who: FigureId, at: At, hits: boolean): readonly Beat[] {
 }
 
 /** What is laid on a figure, by its glyph; anything else is harm. */
-const MARK: Readonly<Record<string, Mark>> = { heat: "mark.heat", drag: "mark.drag", [STRENGTH]: "mark.strong" };
+const MARK: Readonly<Record<string, Sound>> = { heat: "mark.heat", drag: "mark.drag", cinder: "ash.cinder", [STRENGTH]: "mark.strong" };
 
 /** Which of the cue's own sounds stand no longer: what this file says in their place. */
 const REPLACED: ReadonlySet<string> = new Set(["hit.attack", "hit.blocked"] satisfies Sound[]);

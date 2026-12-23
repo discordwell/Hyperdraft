@@ -114,7 +114,6 @@ function look(s: LtState): LtObs {
       makes: { passes: 1, alight: 2, turns: 1 }, unreached: {},
       fewerCinders: 0,
       aim: aimOf(ctx),
-      aimed: [],
       foes: Object.fromEntries(enc.enemies.map((e) => [String(e.enemy), foeDataOf(game, e.enemy, o.run.difficulty)])),
     },
   };
@@ -122,7 +121,7 @@ function look(s: LtState): LtObs {
 
 function present(s: LtState): LtView {
   const t = trainOf(s.inner);
-  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, riding: t === null || t === undefined ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab }, lays: laidOn(t) };
+  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, riding: t === null || t === undefined ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab }, lays: laidOn(t), coal: 0 };
 }
 
 /** The game's cards are its tickets, as its page wears them (index.tsx). */

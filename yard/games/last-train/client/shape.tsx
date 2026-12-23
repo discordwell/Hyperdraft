@@ -156,11 +156,6 @@ export type FightObs = {
   readonly unreached: Readonly<Record<string, string>>;
   /** The foe the carriages' hits land on first now (aim.ts `aimOf`), or null. */
   readonly aim: number | null;
-  /**
-   * The carriages the foes will go for as the turn is laid out, the cards laid among them: bracketed on the stage, so the
-   * marks move to the carriage a card is laid on the moment it is laid.
-   */
-  readonly aimed: readonly number[];
   /** The carriage every foe goes for in place of the one its move names (foe-words/cars.ts `decoyAt`); absent where none is a decoy. */
   readonly decoy?: number;
   /** The carriage a foe means by "your third carriage", where that is not no. 3: the third loaded one, or the back one of fewer. */
@@ -219,6 +214,8 @@ export type LtView = {
   /** The foe standing on each boarded flatcar, by flatcar as text. */
   readonly boarders: Readonly<Record<string, number>>;
   readonly lays: readonly Lay[];
+  /** The Cinders thrown this turn: the rules lay them on the draw pile as the next turn starts, and she sees them go there now (coal.tsx). */
+  readonly coal: number;
   /** The carriages alight, the cows aboard each and those in the cab (rail/parts.ts). */
   readonly riding: Riding;
 };
