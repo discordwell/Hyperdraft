@@ -8,6 +8,7 @@ import type { Size } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Alive } from "./alive.tsx";
 import { INK, MAKER } from "./skin.tsx";
 
 /** Which white keys have a black one at their right, from C on. */
@@ -102,7 +103,7 @@ export function Front(props: {
   return (
     <>
       <style>{CSS}</style>
-      <div aria-hidden="true" style={{ position: "absolute", left: 0, top: bar, width: w, height: h - bar - deep - board + 8 }}><Art artKey={props.picture} w={w} h={h - bar - deep - board + 8} /></div>
+      <div aria-hidden="true" style={{ position: "absolute", left: 0, top: bar, width: w, height: h - bar - deep - board + 8 }}><Art artKey={props.picture} w={w} h={h - bar - deep - board + 8} /><Alive picture={props.picture} w={w} h={h - bar - deep - board + 8} /></div>
       {props.children !== undefined && <div style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: deep + board, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14 }}>{props.children}</div>}
       <div style={{ position: "absolute", left: 0, right: 0, bottom: deep, height: board, boxSizing: "border-box", paddingBottom: rises, background: `linear-gradient(180deg, #34323c 0, ${INK.lacquer} 9%, #221f29 60%, ${INK.lacquer} 100%)`, borderTop: `3px solid #4a4852`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 4 : 10, textAlign: "center" }}>
         <h1 className="display" style={{ margin: 0, fontFamily: MAKER, fontWeight: 900, fontSize: name, lineHeight: 1, letterSpacing: "0.03em", textTransform: "none", color: INK.lamp }}>{props.title}</h1>
