@@ -147,7 +147,7 @@ const storm: Room = { seconds: 32, level: -17, draw(s) {
 } };
 
 /** A Trader is heard as it comes down (`Trader.tsx`); before that, the card they hold up. */
-const PLAYED: Record<Card['kind'], Cue[] | null> = { trader: null, gear: [{ voice: 'order' }], order: [{ voice: 'order' }], hidden: [{ voice: 'envelope' }], fixture: [{ voice: 'plank', after: 0.2 }] };
+const PLAYED: Record<Card['kind'], Cue[] | null> = { trader: null, gear: [{ voice: 'order' }], order: [{ voice: 'order' }], hidden: [{ voice: 'envelope' }], fixture: [{ voice: 'plank', after: 0.28 }] };
 
 const rateOf = (board: FinanceBoard) => { const day = board.tape?.[0]; return day?.your_rate ?? day?.their_rate ?? day?.rate ?? 1; };
 const weather = (rate: number) => ['street', ...(rate >= 2 ? ['rain'] : []), ...(rate >= 3 ? ['storm'] : [])];
@@ -171,7 +171,7 @@ export default {
     // What the pictures sound by themselves: a blow, a burst, Debt on its way (`Blows.tsx`).
     const own: Record<string, Cue[] | null> = {
       blow: null, burst: null, owing: [{ voice: 'line', gain: 3 }], bill: [{ voice: 'paid' }], throw: [{ voice: 'stamp', after: 0.35 }], air: [{ voice: beat && beat.good ? 'vent' : 'pump3' }],
-      grow: [{ voice: 'airs' }], home: [{ voice: 'back', gain: 4 }], join: [{ voice: 'take' }], take: [{ voice: 'take' }], spring: [{ voice: 'spring' }], rate: [{ voice: 'rate' }], insured: [{ voice: 'stamp' }], bet: [{ voice: 'slip', gain: 5 }],
+      grow: [{ voice: 'airs' }], home: [{ voice: 'vent', gain: 2 }, { voice: 'back', after: 0.38, gain: 3 }], join: [{ voice: 'take' }], take: [{ voice: 'take' }], spring: [{ voice: 'spring' }], rate: [{ voice: 'rate' }], insured: [{ voice: 'stamp' }], bet: [{ voice: 'slip', gain: 5 }],
       hurt: [{ voice: 'bump' }], come: null, burn: [{ voice: 'refuse' }],
     };
     if (!beat) return usual.filter((cue) => cue.voice === 'draw' || cue.voice === 'deal');

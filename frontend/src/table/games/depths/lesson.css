@@ -1,0 +1,10 @@
+/* A painted plate on the rail over the water, lettered like the names of the depths. */
+.t-table[data-game=depths] .t-lesson { background: linear-gradient(rgb(10 24 31 / .5), rgb(10 24 31 / 0)); }
+.t-table[data-game=depths] .t-lesson > p { border-radius: 2px; background: linear-gradient(#f3ecd6, #ddd2b3); color: var(--dp-ink); box-shadow: 0 0 0 2px #14242b, 0 0 0 4px #8a6b35, 0 8px 18px rgb(1 5 9 / .5); font: 400 27px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .025em; }
+.t-table[data-game=depths] .t-lesson > .t-button { background: rgb(10 24 31 / .74); color: var(--dp-salt); } /* the sky behind it is bright */
+/* The stage moves the boats, so nothing may scale them: what stands on a boat breathes, and in the water the arrow. */
+.t-lesson ~ .t-play .dp-depth { scale: 1 !important; }
+.t-lesson ~ .t-play :is(.dp-boat .dp-tags, .dp-depth .dp-step) { animation: dp-lesson 1.7s ease-in-out infinite; animation-play-state: var(--t-lesson, paused); }
+@keyframes dp-lesson { 50% { scale: 1.22; } }
+@media (min-width: 701px) { .t-table[data-game=depths] .t-lesson > p { padding: 13px 26px 12px; } .t-table[data-game=depths] .t-lesson-steps { justify-self: start; padding: 8px 11px; border-radius: 99px; background: rgb(10 24 31 / .74); } }
+@media (max-width: 700px) { .t-table[data-game=depths] .t-lesson > p { font-size: 18.5px; } }

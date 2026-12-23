@@ -258,10 +258,17 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   }, []);
 
   const raised = table.shows?.id ?? null;
-  useEffect(() => { // where their card is held up, the boat goes in
+  useEffect(() => { // from where their card is held up, its boats go in
     const at = raised === null ? null : document.querySelector('.t-announce-face')?.getBoundingClientRect();
-    if (at?.width) stage.current?.raise(raised!, { x: at.left + at.width / 2, y: at.top + at.height / 2 });
+    if (!at?.width) return;
+    const s = stage.current!;
+    s.raise('foe', { x: at.left + at.width / 2, y: at.top + at.height / 2 });
+    return () => s.raise('foe', null);
   }, [raised]);
+  const ordered = sent && !!hold?.source && board.cards[hold.source]?.kind === 'order';
+  useEffect(() => { // and yours from where you let it go
+    if (ordered) stage.current?.raise('you', { ...pointer.current });
+  }, [ordered, pointer]);
 
   const { notes } = play;
   const lately = useRef<string | null>(null); // last in the hand
