@@ -28,6 +28,8 @@ export interface Dress {
   Empty?: ComponentType<{ lands: number }>;
   /** `now`: the number; `after`: what the fight on the table leaves of it. */
   Life: ComponentType<{ who: Who; now: ReactNode; after: ReactNode }>;
+  /** What a newcomer is told on the cloth. `asked`: whether to keep the first hand, just now. */
+  Tells?: ComponentType<{ asked: boolean }>;
   /** Who sits across the table, or beside you. */
   Portrait?: ComponentType<{ who: Who; name: string; deck: string; waits: boolean }>;
 }

@@ -1,9 +1,11 @@
 /** A Pokémon in play: its card, standing up, with what is on it as it is now. The Active's attacks are pressed, or pulled at the other side, on the card itself. */
 import { createPortal } from 'react-dom';
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent } from 'react';
-import { Arrow, Painting, Thing, pic, useArrival, usePlay } from '../../kit';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent } from 'react';
+import { Arrow, Painting, Thing, useArrival, usePlay } from '../../kit';
 import type { Play } from '../../here';
 import type { Move, Who } from '../../types';
+import { Evolving, useEvolves } from './Evolve';
+import { Ground } from './Ground';
 import { LaidOn, useLaid } from './lay';
 import { ahead, hasCome, layers, painted } from './pictures';
 import { Bead, COLOURS, CONDITIONS, ConditionSign, EyeSign, FlagSign, Glyph, PersonSign } from './signs';
@@ -146,7 +148,7 @@ function StrikeFace({ a, was }: { a: Strike; was?: Strike }) {
   return (
     <>
       <span className="pk-cost">{a.cost.map((t, i) => <Bead key={i} type={t} empty={empty[i]} />)}</span>
-      <span className="pk-strike-name">{a.name}{a.paid && (a.cannot ?? a.nothing) && <small className="pk-why">{a.cannot ?? a.nothing}</small>}</span>
+      <span className="pk-strike-name" data-long={/\S{11}/.test(a.name) && n ? '' : undefined}>{a.name}{a.paid && (a.cannot ?? a.nothing) && <small className="pk-why">{a.cannot ?? a.nothing}</small>}</span>
       <span className="pk-force" data-new={old !== n ? '' : undefined} data-twice={a.attacks_twice && n ? '' : undefined}>
         {upTo && <small>up to</small>}{n === 0 && !a.nothing ? '' : a.attacks_twice && n ? `${n}+${n}` : n}
         {a.weakness && !!n && <em title="Weakness: twice the damage">×2</em>}
@@ -254,7 +256,7 @@ function Strikes({ id, card, whose }: { id: string; card: Card; whose: Who }) {
   const shown = later ?? card;
   return (
     <>
-      {card.art && <span className="pk-foot" aria-hidden><i style={{ backgroundImage: `url("${pic(card.art, 80)}")` }} /></span>}
+      <Ground card={card}><Scan card={card} width={FRONT} /></Ground>
       <div className="pk-strikes">
         <AbilityTag id={id} card={card} active />
         {(shown.attacks ?? []).map((a, i) => {
@@ -394,27 +396,10 @@ function AbilityTag({ id, card, active }: { id: string; card: Card; active: bool
   return <span ref={active ? bind(`thing:${source}`) : undefined} {...state} data-can={move && !move.why_not ? 'use' : undefined}>{words}</span>;
 }
 
-/** The moment a card becomes another: what it was fills with light, and what it has become stands there. Gives back what it was. */
-function useGrown(card: Card | undefined): Card | null {
-  const last = useRef(card);
-  const [from, setFrom] = useState<Card | null>(null);
-  useLayoutEffect(() => {
-    const was = last.current;
-    last.current = card;
-    if (!was?.name || !card?.name || was.name === card.name) return;
-    setFrom(was);
-    const timer = setTimeout(() => setFrom(null), 1500);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [card?.name]);
-  return from;
-}
-
 /** `comes` is who would stand here instead after the previewed move. */
 export function Mon({ id, ghost = false, active = false, comes }: { id: string; ghost?: boolean; active?: boolean; comes?: string }) {
   const { card: find, preview, board, hold, aimed, make } = usePlay<PokemonBoard>();
-  const card = find(id);
-  const grown = useGrown(card);
+  const evolves = useEvolves(id, active), now = find(id), card = evolves && !evolves.open ? evolves.was : now;
   const falls = useLaid(id).left === 0 && !ghost;
   const waits = active || ghost ? null : card?.art;
   useEffect(() => { // who waits on the Bench may step up at any time: its large picture is here by then
@@ -429,26 +414,25 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
   // Who has pressed an attack presses whom it is to hit.
   const struck = !hold && whose === 'foe' && aimed?.kind === 'attack' && aimed.targets.includes(id) ? aimed : null;
   const tool = card.tool ?? (then && typeof then.tool?.name === 'string' ? then.tool : null);
-  const notes = card.notes ?? [];
+  const notes = card.notes ?? [], worn = evolves?.was ?? card; // its Hit Points climb when it is back in its place
   return (
-    <Thing id={id} ghost={ghost} className={`pk-mon ${active ? 'pk-active' : 'pk-benched'}`} data-side={whose} data-fallen={card.fallen ? '' : undefined}
-      data-grown={grown ? '' : undefined} data-leaves={comes ? '' : undefined} data-new={!board.cards[id] ? '' : undefined}
+    <Thing id={id} ghost={ghost} className={`pk-mon ${active ? 'pk-active' : 'pk-benched'}`} data-side={whose} data-small={active ? undefined : ''} data-fallen={card.fallen ? '' : undefined}
+      data-evolves={evolves ? (evolves.open ? 'open' : 'glows') : undefined} data-great={evolves?.is.stage === 'Stage 2' ? '' : undefined} data-leaves={comes ? '' : undefined} data-new={!board.cards[id] ? '' : undefined}
       style={{ '--type': COLOURS[card.type ?? 'Colorless'] } as CSSProperties}>
-      {grown && <i className="pk-rays" aria-hidden />}
       <div className="pk-stand">
         {(card.under ?? []).map((_, i) => <span key={i} className="pk-under" style={{ '--under': (card.under?.length ?? 0) - i } as CSSProperties} />)}
         <Scan card={card} width={active ? FRONT : 150} />
-        {grown && <Scan card={grown} width={active ? FRONT : 150} className="pk-was" />}
         {instead && <Scan card={instead} width={active ? FRONT : 150} className="pk-becomes" />}
         {tool && <span className="pk-tool" data-ghost={card.tool ? undefined : ''} title={tool.name}><Painting art={tool.art} width={150} /></span>}
-        {active ? <Strikes id={id} card={card} whose={whose} /> : <AbilityTag id={id} card={card} active={false} />}
+        {active ? <Strikes id={id} card={card} whose={evolves && !evolves.open ? 'foe' : whose} /> : <AbilityTag id={id} card={card} active={false} />}
+        {active && evolves && !evolves.open && <div hidden><Strikes id={id} card={evolves.is} whose={whose} /></div>} {/* what it can do from now on has its place already: the frame asks for what lies nowhere */}
         <Beads id={id} card={card} />
-        <i className="pk-white" aria-hidden />
+        {evolves && <Evolving key={evolves.n} evolves={evolves} active={active} scan={(c, className) => <Scan card={c} width={active ? FRONT : 150} className={className} />} />}
         {falls && !card.fallen && <span className="t-fate" data-kind="dies" />}
         {!ghost && <LaidOn id={id} name={card.name} />}
         {struck && <span className="pk-whom" data-own-touch="" onPointerDown={(e) => { e.stopPropagation(); make(struck); }} />}
       </div>
-      <Hp id={id} card={becomes ? { ...card, hp: becomes.hp } : card} left={card.hp_left ?? 0} />
+      <Hp id={id} card={becomes ? { ...worn, hp: becomes.hp } : worn} left={worn.hp_left ?? worn.hp ?? 0} />
       {(card.conditions?.length || notes.length) ? (
         <span className="pk-conditions">
           {(card.conditions ?? []).map((c) => <i key={c} style={{ '--c': CONDITIONS[c]?.colour } as CSSProperties} title={c}><ConditionSign name={c} /></i>)}

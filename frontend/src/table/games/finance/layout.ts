@@ -48,7 +48,7 @@ export function spots(lay: Layout, who: Who, floor: readonly (Card | undefined)[
   const n = floor.length;
   const across = phone ? (n > 4 ? Math.ceil(n / 2) : n) : n;
   const rows = across ? Math.ceil(n / across) : 1;
-  const room = Math.min(box.w / Math.max(1, across), (phone ? 118 : 292) * u);
+  const room = Math.min(box.w / Math.max(1, across), (phone ? (n > 2 ? 118 : 160) : 292) * u);
   const tall = box.h / rows;
   const foot = (phone ? 15 : 27) * u;                                     // half a row of numbers
   return floor.map((card, i) => {
@@ -57,7 +57,7 @@ export function spots(lay: Layout, who: Who, floor: readonly (Card | undefined)[
     const at = i - row * across - (here - 1) / 2;
     const s = sprite(card?.draw ?? 'balloon');
     const cost = card?.cost ?? 1;
-    const wish = (phone ? 62 + 8 * cost : 132 + 17 * cost) * u * (who === 'you' ? 1.1 : 1) * Math.min(1, room / ((phone ? 78 : 215) * u) + 0.12);
+    const wish = (phone ? 62 + 8 * cost : 132 + 17 * cost) * u * (who === 'you' ? 1.1 : 1) * (phone ? Math.max(Math.min(1, room / (78 * u) + 0.12), Math.min(1.45, room / (105 * u))) : Math.min(1, room / (215 * u) + 0.12)); // one or two on a phone have the street to themselves
     const scale = Math.min(wish / Math.sqrt(s.w * s.h), (room * 1.16) / s.w, (tall - foot * 1.7) * (phone ? 1 : 0.92) / s.h), most = phone ? Infinity : tall - foot * 1.7;
     return { x: box.x + box.w / 2 + at * room, y: box.y + tall * (row + 1) - foot - (!phone && n > 5 && i % 2 ? 16 * u : 0), scale, room, most };
   });

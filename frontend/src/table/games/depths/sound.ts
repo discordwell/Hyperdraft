@@ -35,6 +35,15 @@ function screw(s: Synth, at: number, dur: number, from: number, to: number, freq
   s.osc('sine', from, at, dur, to).connect(depth).connect(beat.gain);
   s.chain(s.noise(at, dur), s.filter('bandpass', freq, 1.1, { to: freq * (to / from) ** 0.6, at, until: at + dur }), beat, s.swell(at, dur * attack, dur * 0.25, dur * (0.75 - attack), peak));
 }
+/** A torpedo that comes closer for `dur` seconds: its screws, and its sonar sooner and sooner after its own echo. */
+function homes(s: Synth, dur: number, count: number): void {
+  screw(s, 0, dur + 0.03, 16, 40, 560, 1, 0.9);
+  s.tone({ type: 'triangle', freq: 190, to: 420, at: 0, dur: dur + 0.02, attack: dur * 0.85, peak: 0.2 });
+  for (let i = 0; i < count; i++) {
+    const at = dur * (1 - (1 - i / count) ** 1.8);
+    s.tone({ type: 'sine', freq: 1480 + 50 * i, at, dur: 0.045, attack: 0.003, peak: 0.14 + (0.3 * i) / count });
+  }
+}
 /** Steel that gives: a long low complaint, its pitch sliding and never quite steady. */
 function groan(s: Synth, at: number, dur: number, from: number, to: number, peak = 1): void {
   const o = s.osc('sawtooth', from, at, dur, to);
@@ -177,11 +186,12 @@ const voices = { // drawn in this order: what is heard first comes first
     s.burst({ at: 0, dur: 0.6, type: 'bandpass', freq: 800, to: 1700, q: 0.7, attack: 0.12, peak: 0.8 });
     thud(s, 0, 140, 0.1, 0.5);
   }),
-  runs: v(520, -13, (s) => { // it goes home
-    knock(s, 0, 1200, 0.4);
-    screw(s, 0, 0.48, 19, 36, 520, 1, 0.62);
-    s.tone({ type: 'triangle', freq: 210, to: 390, at: 0, dur: 0.46, attack: 0.25, peak: 0.16 });
-  }),
+  seeks: v(300, -20, (s) => s.hall(0.4, 1800, -12, () => { // its own sonar, while nobody has decided who takes it
+    s.tone({ type: 'sine', freq: s.vary(1480, 0.004), at: 0, dur: 0.07, attack: 0.003, peak: 0.8 });
+    knock(s, 0, 700, 0.3, 0.01);
+  })),
+  runs: v(400, -11, (s) => homes(s, 0.33, 5)), // it goes home, and is there as this ends
+  closes: v(570, -11, (s) => homes(s, 0.5, 7)),
   barrels: v(700, -8, (s) => {
     for (let i = 0; i < 4; i++) {
       splash(s, i * 0.05 + s.between(0, 0.012), 0.2, 1700 - 160 * i, 420, 0.75, 2);
@@ -277,20 +287,23 @@ const voices = { // drawn in this order: what is heard first comes first
     s.burst({ at: 0, dur: 1.2, type: 'bandpass', freq: 260, to: 1700, q: 1.2, attack: 0.4, peak: 0.8 });
     for (const [name, at] of [['E3', 0], ['A3', 0.3]] as const) s.brushed(note(name), at, 0.9, 0.3);
   }), 1),
-  win: v(3600, -4, (s) => s.hall(1.3, 2600, -12, () => { // up through the surface, and every bell on board
-    s.burst({ at: 0, dur: 0.7, type: 'bandpass', freq: 380, to: 1900, q: 0.7, attack: 0.4, peak: 0.6 });
-    bell(s, 0, note('D4'), 1, 0.3, 4);
-    splash(s, 0.5, 0.8, 2200, 500, 0.8, 8);
-    for (const [name, at, ring] of [['D4', 0.52, 1.8], ['A4', 0.74, 1.6], ['D4', 1.2, 1.8], ['D5', 1.42, 1.5]] as const) bell(s, at, note(name), ring, 0.55, 3);
-    s.brushed(note('D3'), 0.5, 1.7, 0.4);
-    s.brushed(note('A3'), 0.74, 1.6, 0.3);
+  // The last page, to its picture: she breaks the surface at 0.35 s and the water runs off her until 2; lost, she touches the ground at 0.43.
+  win: v(2900, -4.5, (s) => s.hall(1, 2600, -12, () => {
+    s.burst({ at: 0, dur: 0.5, type: 'bandpass', freq: 380, to: 1900, q: 0.7, attack: 0.28, peak: 0.7 });
+    rising(s, 0.02, 0.3, 7, 380, 0.25);
+    splash(s, 0.34, 0.75, 2300, 500, 0.9, 7);
+    s.burst({ at: 0.55, dur: 1.4, type: 'bandpass', freq: 2600, to: 1100, q: 0.6, attack: 0.12, peak: 0.3 });
+    for (const [name, at, ring] of [['D4', 0.52, 1.5], ['A4', 0.7, 1.4], ['D4', 1.1, 1.6], ['D5', 1.28, 1.4]] as const) bell(s, at, note(name), ring, 0.55, 3);
+    s.brushed(note('D3'), 0.5, 1.5, 0.35);
   }), 1),
-  loss: v(3200, -6, (s) => s.hall(1.4, 800, -9, () => { // and it gets dark
-    bell(s, 0, note('D4'), 1.4, 0.5, 6);
-    bell(s, 0.55, note('Bb3'), 1.7, 0.5, 7);
-    groan(s, 0.3, 1.8, 104, 55, 0.5);
-    s.burst({ at: 0, dur: 2, type: 'lowpass', freq: 800, to: 170, attack: 0.3, peak: 0.6 });
-    rising(s, 0.6, 1.8, 14, 260, 0.2);
+  loss: v(2800, -6, (s) => s.hall(0.9, 800, -9, () => { // and the silt goes up round her
+    groan(s, 0, 0.6, 104, 78, 0.45);
+    thud(s, 0.43, 82, 0.4, 0.9);
+    struck(s, { at: 0.43, f: 139, ring: 0.9, peak: 0.55, modes: MODES.casting, dull: 1.2 });
+    s.burst({ at: 0.44, dur: 1.5, type: 'lowpass', freq: 900, to: 180, attack: 0.05, peak: 0.6 });
+    groan(s, 0.9, 1, 82, 55, 0.35);
+    rising(s, 0.6, 1.6, 12, 270, 0.22);
+    bell(s, 0.95, note('Bb3'), 1.5, 0.45, 7);
   }), 1),
 } satisfies Record<Heard, Voice> & Record<string, Voice>;
 

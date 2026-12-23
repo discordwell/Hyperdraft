@@ -23,7 +23,7 @@ def file_inside(folder: Path, name: str) -> Path | None:
     try:
         path = (folder / name).resolve()
         return path if path.is_relative_to(folder.resolve()) and path.is_file() else None
-    except (OSError, ValueError):  # a name no disk can hold: too long, or with a NUL in it
+    except (OSError, ValueError, RuntimeError):  # a name no disk can hold: too long, or with a NUL in it; a link that leads to itself
         return None
 
 

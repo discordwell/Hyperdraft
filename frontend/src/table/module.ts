@@ -5,6 +5,7 @@ import type { Beat, Board, Deck, Move, Page, Step, Who, Level } from './types';
 import type { Table } from './useTable';
 import type { Lesson } from './lesson';
 import type { Dies } from './kit/compare';
+import type { Way } from './kit/read';
 
 export type CardOf<B extends Board> = B['cards'][string];
 
@@ -64,6 +65,8 @@ export interface Screen {
 /** What `Inspect` shows about a card beside its face. */
 export interface About {
   text?: string;
+  /** What is on it now, which its printed face cannot say (it has attacked, it wears a hat). */
+  now?: string;
   /** What is told under it while the other side plays it. Null: nothing, the table shows it. Default: `text`. */
   announced?: string | null;
   /** Nothing on it is there to be read or weighed (a plain land): it is held up only in passing. */
@@ -71,6 +74,8 @@ export interface About {
   /** Words under the name: the kind of card, its class. */
   line?: string;
   flavour?: string;
+  /** What it is made of now, drawn by the game under its words (the parts of a robot). */
+  made?: ReactNode;
   /** Terms this card has that its text does not say; each is explained from `terms`. */
   terms?: string[];
   /** Its page in the wiki, when it has one: an anchor there. */
@@ -109,12 +114,17 @@ export interface GameModule<B extends Board = Board> {
   Board: ComponentType<BoardProps<B>>;
   Face: ComponentType<FaceProps<CardOf<B>>>;
   intro: readonly [Screen, Screen];
+  /** The game's own hand for them, over the table; `onClose` when they are read. Default: a sheet, a page at a time (Intro.tsx). */
+  Intro?: ComponentType<{ onClose: () => void }>;
   /** The first steps on the table itself, for a game that stands on a rule nobody knows from elsewhere. Somebody new is dealt it in place
    * of the pages of `intro`. */
   lesson?: Lesson;
 
   /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. */
   Picture?: ComponentType<{ you: string; foe: string }>;
+  /** Paints that picture ahead, where the game draws it itself: the shelf stands until it is done, and the box that was pressed opens into the
+   * picture and not into the ground. Whoever pressed waits for it: end it yourself when it takes long. */
+  paints?: () => Promise<unknown>;
   /** A deck's face card on the door. Default: its `art`. */
   DeckFace?: ComponentType<{ deck: Deck }>;
   /** A picture the game draws itself, for an `art` that is no file. It fills its box, about `width` px wide (the wiki shows cards and decks by it). */
@@ -125,11 +135,16 @@ export interface GameModule<B extends Board = Board> {
    * instead of a rematch. */
   Run?: ComponentType<{ id: string; onIntro: () => void }>;
   after?: (page: Omit<Page, 'steps'>) => { to: string; word: string } | null;
+  /** What a card's own face says where it is read, and is not told again beside it (`kit/Inspect.tsx`): held up large out of the hand (`hand`), as it
+   * lies among others in a pack, a choice or an open pile (`row`), or as it stands on the table. Its name, its kind (`About.line`), its text, or nothing. */
+  says?: (card: CardOf<B>, where: Way) => readonly ('name' | 'line' | 'text')[];
   /** What each word on the cards means, for hover. The key is the word as it is printed. */
   terms?: Readonly<Record<string, string>>;
   /** The words a card's text is read for, with what each means there, where that is not `terms`: in a game whose keywords
    * are everyday verbs, a card that says "it burns the first thing" does not have Burns. */
   spoken?: Readonly<Record<string, string>>;
+  /** Those of them that say what the table shows anyway ("Bench"): where a card is held open to be read they are told when they are touched. */
+  plain?: readonly string[];
   about?: (card: CardOf<B>, id: string, board: B) => About;
   /** How the signs a card prints in a text or a cost ("{2}{W}") are drawn. Default: as they are written. */
   signs?: (text: string) => ReactNode;
@@ -154,8 +169,14 @@ export interface GameModule<B extends Board = Board> {
    * Null: it shows none. Default: for a beat or step of kind attack, strike or fight, when the frame's own blow lands. */
   lands?: (of: Beat | Step<B>, has: number) => number | null;
   /** Whether the card the other side uses in this step is to be read, when it is new to the match. No: it only burns, is
-   * discarded, pays for something; it is held up just long enough to be known. Default: yes. */
-  reads?: (step: Step<B>) => boolean;
+   * discarded, pays for something; it is held up just long enough to be known. Null: not even that, the board shows it going where it goes. Default: yes. */
+  reads?: (step: Step<B>) => boolean | null;
+  /** Whether this step of theirs only goes on with what their `last` one began (the card says "throw two away", and this throws them): the two are
+   * told as one movement, with nothing waited for between them. `last` may be your own (you fire, and this is their answer). Default: what is picked or chosen (`ANSWERS` in pace.ts). */
+  goesOn?: (step: Step<B>, last: Step<B>) => boolean;
+  /** How long what this step brought is still at it on the board (a creature is woven, a small one grows into a giant), as a part of the pace:
+   * neither their `next` step begins before that nor is your turn called (no `next`: this very step calls it). Default: none. What dies or is taken off the table is waited for anyway. */
+  leaves?: (step: Step<B>, before: B, next?: Step<B>) => number;
   /** How the match went, on its last page, in place of its last move. `onRound` looks back at a step. */
   Story?: ComponentType<{ steps: readonly Step<B>[]; onRound: (n: number) => void }>;
   /** The last page in the game's own stuff, over its own board, which stays lit. It comes when `ends` is over, together with the sound of the end.
@@ -171,6 +192,8 @@ export interface GameModule<B extends Board = Board> {
   /** Whose turn it is, for the light along the table's edge (kit/Turns.tsx). Default: the board's `active`; a board that does
    * not say it is lit for whoever has to act. */
   whose?: (board: B) => Who | null;
+  /** Its first words stand on its own table (`introSeen` says to whom, `markIntro` when they are read): the two pages open from the strip alone. */
+  greets?: boolean;
   /** What the strip says while it is your move, where that is not always your turn. Default: "Your turn". */
   yourMove?: (board: B) => string;
   /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". */

@@ -119,7 +119,7 @@ export function placesOf(w: number, h: number): Places {
     torch: (lane) => L.spot(lane, 0.5 - 4.5 / L.lane, 0.1),
     sun: (station) => {
       const k = (station % 4) / 3;
-      return phone ? { x: 24 + 74 * k, y: 26 - Math.sin(k * Math.PI) * 6, r: 13 } : { x: w * (0.36 + 0.28 * k), y: 72 - Math.sin(k * Math.PI) * 24, r: 34 };
+      return phone ? { x: 24 + 74 * k, y: 26 - Math.sin(k * Math.PI) * 6, r: 13 } : { x: w * (0.36 + 0.28 * k), y: 54 - Math.sin(k * Math.PI) * 20, r: 30 };
     },
     yaw: (who) => set.yaw[side(who)],
     squareBox: (who, q) => {

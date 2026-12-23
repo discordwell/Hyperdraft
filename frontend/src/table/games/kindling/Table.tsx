@@ -44,14 +44,14 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
   }, [seen, dawns, steps.length]);
   // What they are about to hold up, and what may be read in the hand and on the table, large.
   useEffect(() => {
-    warmPhotos(steps.slice(-20).filter((s) => s.by === 'foe' && s.source && /^(open|play|lay)$/.test(s.kind)).map((s) => s.board.cards[s.source!]), 480);
+    warmPhotos(steps.slice(-20).filter((s) => s.by === 'foe' && s.source && /^(open|play|lay|power)$/.test(s.kind)).map((s) => s.board.cards[s.source!]), 480);
     const later = setTimeout(() => warmPhotos([...(seen.you.hand ?? []), ...SIDES.flatMap((w) => [seen[w].front, ...seen[w].bench])].map((id) => (id ? seen.cards[id] : undefined)), 480), 1500);
     return () => clearTimeout(later);
   }, [steps, seen]);
   return (
     <PlanHere.Provider value={plan}>
       <div ref={room} className="kin" data-own-blow="" data-own-spent="" data-own-light="" data-wide={plan.wide ? '' : undefined} data-whose={board.whose} data-turn={board.turn_of ?? board.whose} data-dawns={dawns ? '' : undefined} data-won={won} data-asks={board.deciding ?? undefined}
-        data-aims={aimed?.kind} data-does={coming ? `${coming.by} ${coming.kind}` : undefined} data-beats={beats.length ? '' : undefined} data-held-up={coming?.by === 'you' && !page?.watch ? 'never' : beats.some((b) => b.comes) ? 'left' : beats.some((b) => /^(fall|candles)$/.test(b.kind)) ? 'spent' : undefined}><On board={board} /></div>
+        data-aims={aimed?.kind} data-does={coming ? `${coming.by} ${coming.kind}` : undefined} data-beats={beats.length ? '' : undefined} data-held-up={coming?.by === 'you' && !page?.watch ? 'never' : beats.some((b) => b.comes || b.kind === 'place') ? 'left' : beats.some((b) => /^(fall|candles)$/.test(b.kind)) ? 'spent' : undefined}><On board={board} /></div>
     </PlanHere.Provider>
   );
 }

@@ -1,14 +1,14 @@
 {
- "commit": "e5d9684f34c45f558848fd34f36a369a28556a8f",
+ "commit": "2f281fb6f96ebc5c04110cfa75ee06ab48b17f4d",
  "art": "art-runs/yard-delve/final/voxel",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "we should just host the damn thing",
   "at": "2026-12-20T06:30:28Z"
  },
- "moved": "2026-12-23T10:17:33Z",
+ "moved": "2026-12-23T15:05:58Z",
  "news": {
-  "said": "polish: the Great Tor heaves up",
-  "at": "2026-12-23T10:17:33Z"
+  "said": "The map and stall live",
+  "at": "2026-12-23T15:05:58Z"
  }
 }

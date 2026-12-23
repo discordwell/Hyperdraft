@@ -16,14 +16,20 @@ import { Fitted, Crate, Scraps, Slip, minus } from './signs';
 import { Air, Sky, type Stood } from './Sky';
 import { Capital, KeptRow, Tape, TheirHand, Weathered } from './Street';
 import { Trader } from './Trader';
-import { ahead, drawn, list, rateOn, telling, type Card, type FinanceBoard } from './types';
+import { ahead, drawn, list, rateOn, telling, type FinanceBoard } from './types';
 import TERMS from './terms.json';
 import { bellMove } from './words';
 
 const WHO = ['foe', 'you'] as const;
 
-/** Who blocks whom, who bet against whom, and the pump's hose: lines that lie between things and follow them. */
-function Lines({ pairs }: { pairs: { from: string; to: string; kind: string }[] }) {
+/** From a point to a point by way of a third, broad where it sets out and sharp where it gets to. */
+const taper = (x0: number, y0: number, cx: number, cy: number, x1: number, y1: number, wide: number): string => {
+  const far = Math.hypot(x1 - x0, y1 - y0) || 1, x = -(y1 - y0) / far * wide, y = (x1 - x0) / far * wide;
+  return `M${x0 + x} ${y0 + y}Q${cx + x * 0.6} ${cy + y * 0.6} ${x1} ${y1}Q${cx - x * 0.6} ${cy - y * 0.6} ${x0 - x} ${y0 - y}Z`;
+};
+
+/** Who blocks whom, who bet against whom, the pump's hose, and at whom an attack is aimed: lines that lie between things and follow them. `under`: behind the balloons. */
+function Lines({ pairs, under }: { pairs: { from: string; to: string; kind: string }[]; under?: boolean }) {
   const { el } = usePlay();
   const own = useRef<SVGSVGElement>(null);
   const key = pairs.map((p) => `${p.from}>${p.to}`).join();
@@ -38,7 +44,7 @@ function Lines({ pairs }: { pairs: { from: string; to: string; kind: string }[] 
         const hose = pair.kind === 'hose';
         const x0 = a.left + a.width * (hose ? 0.92 : 0.5) - box.left, y0 = a.top + a.height * (hose ? 0.8 : 0.35) - box.top;
         const x1 = b.left + b.width / 2 - box.left, y1 = b.top + b.height * (hose ? 0.86 : 0.55) - box.top;
-        const d = hose ? `M${x0} ${y0}C${x0 + 90} ${y0 + 26} ${x1 - 10} ${y0 - 10} ${x1} ${y1}` : `M${x0} ${y0}Q${(x0 + x1) / 2 + 26} ${(y0 + y1) / 2} ${x1} ${y1}`;
+        const d = pair.kind === 'aim' ? taper(x0, y0, (x0 + x1) / 2, Math.max(y0, y1) + a.height * 0.12, x1, y1, a.width * 0.11) : hose ? `M${x0} ${y0}C${x0 + 90} ${y0 + 26} ${x1 - 10} ${y0 - 10} ${x1} ${y1}` : `M${x0} ${y0}Q${(x0 + x1) / 2 + 26} ${(y0 + y1) / 2} ${x1} ${y1}`;
         if (path.getAttribute('d') !== d) path.setAttribute('d', d);
       });
       frame = requestAnimationFrame(draw);
@@ -47,7 +53,7 @@ function Lines({ pairs }: { pairs: { from: string; to: string; kind: string }[] 
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, el]);
-  return <svg ref={own} className="fi-lines" aria-hidden>{pairs.map((p) => <path key={`${p.from}>${p.to}`} data-kind={p.kind} />)}</svg>;
+  return <svg ref={own} className="fi-lines" data-under={under ? '' : undefined} aria-hidden>{pairs.map((p) => <path key={`${p.from}>${p.to}`} data-kind={p.kind} />)}</svg>;
 }
 
 const ONLY_MS = 160, FIRST_MS = 420, STROKE_MS = 360;
@@ -181,21 +187,26 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   // Where each balloon stood last: its scraps fly from there.
   const stood = useRef(new Map<string, Stood>());
   const [rung, ring] = useState(0);
-  const wasOver = useRef(!!table.over);
+  const wasOver = useRef(!!table.over), out = board.you.capital <= 0 || board.foe.capital <= 0;
   const rows = WHO.map((who) => {
-    const zone = play.zone(`${who}.floor`);
+    const zone = play.zone(`${who}.floor`).filter((c) => !out || !stood.current.size || stood.current.has(c.id)); // nobody comes after the last blow
     return { who, zone, at: spots(lay, who, zone.map((c) => drawn(play.card(c.id)))) };
   });
   useEffect(() => {
     const base = own.current?.getBoundingClientRect();
-    for (const { zone } of rows) {
+    for (const { who, zone } of rows) {
       for (const { id, ghost } of zone) {
-        const r = ghost ? null : play.el(`thing:${id}`)?.querySelector('.fi-drawn')?.getBoundingClientRect();
+        const it = ghost ? null : play.el(`thing:${id}`), away = stood.current.has(id) && it?.getAnimations?.().some((a) => a.id === 'blow'); // it bursts where it hangs, not where it struck
+        const r = away ? null : it?.querySelector('.fi-drawn')?.getBoundingClientRect();
         const card = board.cards[id];
-        if (r?.width && base && card) stood.current.set(id, { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height, draw: card.draw, debt: card.debt ?? 0 });
+        if (r?.width && base && card) stood.current.set(id, { who, x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height, draw: card.draw, debt: card.debt ?? 0 });
       }
     }
-    if (!burst) for (const id of stood.current.keys()) if (!rows.some(({ zone }) => zone.some((c) => c.id === id && !c.ghost))) stood.current.delete(id); // it may come again
+    for (const [id, was] of stood.current) {
+      if (rows.some(({ zone }) => zone.some((c) => c.id === id && !c.ghost))) continue;
+      if (burst) was.gone = true; // its scraps still fly from there; it may come again
+      else stood.current.delete(id);
+    }
   });
   useEffect(() => fetchAll([...board.you.floor, ...board.foe.floor, ...board.you.hand].map((id) => board.cards[id]?.draw ?? '')), [board]);
   // How many cards they swap says nothing: your own hand is asked for at once.
@@ -203,14 +214,14 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   useEffect(() => { if (dealt) table.skip(); }, [dealt, table]);
 
   const attack = board.attack;
-  const pairs = Object.entries(attack?.blocks ?? {}).map(([b, a]) => ({ from: `thing:${b}`, to: `thing:${a}`, kind: 'block' }));
+  const stands = (id: string) => WHO.some((who) => board[who].floor.includes(id)); // one sent home in the middle of it draws no line from your hand
+  const line = list(attack?.line).filter(stands);
+  const pairs = Object.entries(attack?.blocks ?? {}).filter((two) => two.every(stands)).map(([b, a]) => ({ from: `thing:${b}`, to: `thing:${a}`, kind: 'block' }));
   for (const [id, card] of Object.entries(board.cards)) {
     const to = card.bet_against && Object.keys(board.cards).find((c) => board.cards[c].called === card.bet_against);
     if (to) pairs.push({ from: `thing:${id}`, to: `thing:${to}`, kind: 'bet' });
   }
-  for (const id of list(attack?.line)) {
-    if (!Object.values(attack?.blocks ?? {}).includes(id)) pairs.push({ from: `thing:${id}`, to: `thing:${board.active === 'you' ? 'foe' : 'you'}`, kind: 'aim' });
-  }
+  const aims = line.filter((id) => !Object.values(attack?.blocks ?? {}).includes(id)).map((id) => ({ from: `thing:${id}`, to: `thing:${board.active === 'you' ? 'foe' : 'you'}`, kind: 'aim' }));
   const looked = play.preview?.move;
   const air = looked?.kind === 'borrow' ? looked.source : null;
   if (air) pairs.push({ from: 'place:pump', to: `thing:${air}`, kind: 'hose' });
@@ -219,11 +230,10 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   const lifted = play.hold && !play.sent;
   const { you: purse } = telling(board, play.preview).now;
   const bill = Math.max(0, purse.capital - purse.capital_after_bill);
-  const line = list(attack?.line);
   const force = line.reduce((sum, id) => sum + (board.cards[id]?.attack ?? 0), 0);
   const deal = board.phase === 'deal';
+  const first = table.steps.filter((s) => s.by === 'you').length < 2, [begins] = useState(!deal && first); // a lesson: its first move is made before the board is seen
   const picks = table.moves.filter((m) => m.kind === 'pick');
-  const sprung = beat?.kind === 'spring' ? (beat.order as Card) : null;
   const lit = WHO.find((who) => play.open(`place:${who === 'foe' ? 'street' : 'home'}`));
   /** The bell rings under the finger, not when the server has answered. */
   const press = (e: MouseEvent) => {
@@ -241,7 +251,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   const theirs = board.phase !== 'deal' && board.active === 'foe';
   return (
     <Here.Provider value={play as unknown as Play}>
-    <div ref={own} className="fi" data-own-light="" data-own-shown="" data-mine={coming?.by === 'you' && coming.source === table.shows?.id && !table.page?.watch ? '' : undefined} data-turn={theirs ? 'foe' : 'you'} data-closing={burst ? '' : undefined} data-rate={rate} data-phone={lay.phone ? '' : undefined} data-phase={board.phase} style={{ '--u': `${lay.u}px`, '--ledge': `${lay.H - lay.ledge}px`, '--hand': Math.max(4, board.you.hand.length) } as CSSProperties}>
+    <div ref={own} className="fi" data-beat={beat?.kind} data-own-light="" data-own-shown="" data-mine={coming?.by === 'you' && coming.source === table.shows?.id && !table.page?.watch ? '' : undefined} data-turn={theirs ? 'foe' : 'you'} data-closing={burst ? '' : undefined} data-rate={rate} data-phone={lay.phone ? '' : undefined} data-phase={board.phase} style={{ '--u': `${lay.u}px`, '--ledge': `${lay.H - lay.ledge}px`, '--hand': Math.max(4, board.you.hand.length) } as CSSProperties}>
       {[0, 1, 2, 3].map((r) => <Weathered key={r} on={r === rate} src={picture(`street-${lay.phone ? 'phone' : 'desk'}${r}`)} />)}
       <Crowd key={rate} lay={lay} rate={rate} />
       <Light lay={lay} on={theirs ? 'foe' : 'you'} />
@@ -260,6 +270,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       <KeptRow who="foe" />
       <KeptRow who="you" />
       <TheirHand />
+      <Lines pairs={aims} under />
       <Lines pairs={pairs} />
       {rows.map(({ zone, at }) => zone.map((c, i) => <Trader key={c.id} id={c.id} ghost={c.ghost} spot={at[i]} lay={lay} stood={stood} z={(zone === rows[1].zone ? 12 : 4) + (i % 2)} />))}
       {lit && <span className="fi-half-word" style={{ top: lay.half[lit].y + (lit === 'foe' ? 6 : 0) * lay.u }}>{lit === 'foe' ? 'Attack' : 'Call back'}</span>}
@@ -267,7 +278,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       <div className="fi-ledge" />
       <Till pumping={!!air} />
       {!deal && <Grave />}
-      {!deal && <Hand />}
+      {!deal && <Hand deals={begins && first} />}
       {deal && <Opening />}
       <div className="fi-controls" data-end={lifted ? 'hold' : end?.kind ?? 'wait'} data-off={end?.why_not ? '' : undefined} onClick={press}>
         <Controls />
@@ -285,7 +296,6 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       <Throws />
       <Joins />
       <Dues stood={stood} />
-      {sprung && <div className="fi-sprung"><Face id="" card={sprung} size="large" /></div>}
     </div>
     </Here.Provider>
   );

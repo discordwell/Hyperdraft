@@ -20,7 +20,7 @@ import { NOT_OPENED, useOpening } from '../table/opening';
 import { YourRecord } from '../table/YourRecord';
 import { sorted } from './cards';
 import { begin, useLeft } from './matches';
-import { opened, unseen, type News } from './news';
+import { arrived, isNewcomer, opened, unseen, type News } from './news';
 import { Picture } from './Picture';
 import { useReturns } from './returns';
 import './shelf.css';
@@ -55,15 +55,19 @@ function useLetters(): boolean {
 function Page({ children, back = false }: { children: ReactNode; back?: boolean }) {
   const letters = useLetters();
   useEffect(listen, []);
+  useState(arrived); // before the boxes ask what is new
   return (
     <div className="shelf" data-arriving={letters ? undefined : ''}>
-      <header className="shelf-mast"><Link to={DOOR}>HYPERDRAFT</Link>{back && <Link to={DRAFT}>All card games</Link>}</header>
+      <header className="shelf-mast">
+        <h1><Link to={DOOR}>HYPERDRAFT</Link></h1>
+        <p>{back ? <Link to={DRAFT}>All card games</Link> : 'Card games, each with rules of its own. Pull one off the shelf.'}</p>
+      </header>
       <main>{children}</main>
     </div>
   );
 }
 
-/** One line of what is new, over the picture, until the game is opened. */
+/** One line of what is new, under the picture, until the game is opened. */
 function Fresh({ id, news }: { id: string; news: News | null | undefined }) {
   const said = unseen(id, news);
   return said && <p className="shelf-new"><b>New</b> {said}</p>;
@@ -73,30 +77,36 @@ function Fresh({ id, news }: { id: string; news: News | null | undefined }) {
 
 const NONE: readonly Roguelike[] = [];
 
-/** How many of the first boxes are half the page wide, so that the rest fill whole rows of three. */
-export const halves = (games: number): number => (games === 3 ? 0 : [6, 4, 2][games % 3]);
+/** How the boxes lie. The first stands large with two beside it, so that somebody who comes for the first time sees at
+ * once which to press; of the others the first few are half the page wide, so that the rest fill whole rows of three. */
+export function rows(games: number): { lead: boolean; halves: number } {
+  const lead = games === 3 || games > 4;
+  return { lead, halves: [0, 4, 2][(lead ? games - 3 : games) % 3] };
+}
+const placeOf = (i: number, { lead, halves }: ReturnType<typeof rows>): string => (lead && i < 3 ? (i ? 'shelf-beside' : 'shelf-lead') : i < (lead ? 3 : 0) + halves ? 'shelf-half' : '');
 
 function Roguelikes() {
   const shelf = useShelf();
   const games = shelf.state === 'ready' ? shelf.games : NONE;
   const running = useRunsInProgress(games);
-  const large = halves(games.length);
+  const lie = rows(games.length);
+  const [newcomer] = useState(isNewcomer);
   useReturns(); // back from a game, what was new in it has been seen
   return (
     <section aria-labelledby="roguelikes">
-      <div className="shelf-head"><h1 id="roguelikes">Roguelike deckbuilders</h1></div>
+      <div className="shelf-head"><h2 id="roguelikes">Roguelike deckbuilders</h2></div>
       {shelf.state === 'failed' && <p className="shelf-none" role="alert">The games did not load. Reload the page to try again.</p>}
       <div className="shelf-big" aria-busy={shelf.state === 'loading'}>
         {games.map((g, i) => (
-          <article key={g.id} className={i < large ? 'shelf-box shelf-half' : 'shelf-box'} data-testid={`shelf-${g.id}`}>
-            <a className="shelf-picture" href={g.href} tabIndex={-1} aria-hidden="true" onClick={() => opened(g.id)}><Picture id={g.id} name={g.title} cover={g.cover} kind="roguelike" first={i < 2} /></a>
+          <article key={g.id} className={`shelf-box ${placeOf(i, lie)}`} data-testid={`shelf-${g.id}`}>
+            <a className="shelf-picture" href={g.href} tabIndex={-1} aria-hidden="true" onClick={() => opened(g.id)}><Picture id={g.id} name={g.title} cover={g.cover} kind="roguelike" first={i < 3} /></a>
             <Fresh id={g.id} news={g.news} />
             <div className="shelf-words">
-              <h2>{g.title}</h2>
+              <h3>{g.title}</h3>
               {g.hook !== null && <p>{emphasised(g.hook)}</p>}
             </div>
             <div className="shelf-ways">
-              <a className="shelf-play" href={g.href} onClick={() => opened(g.id)} data-again={running.has(g.id) || undefined} aria-label={`${running.has(g.id) ? 'Continue' : 'Play'} ${g.title}`}>{running.has(g.id) ? 'Continue' : 'Play'}</a>
+              <a className="shelf-play" href={g.href} onClick={() => opened(g.id)} data-again={running.has(g.id) || undefined} data-first={(newcomer && lie.lead && i === 0) || undefined} aria-label={`${running.has(g.id) ? 'Continue' : 'Play'} ${g.title}`}>{running.has(g.id) ? 'Continue' : 'Play'}</a>
               {g.wiki && <a className="shelf-wiki" href={`${g.href}wiki/index.html`} aria-label={`${g.title} wiki`}>Wiki</a>}
             </div>
           </article>
@@ -119,14 +129,16 @@ function CardGames({ linked = false }: { linked?: boolean }) {
   const { boxes, older } = sorted();
   const left = useLeft();
   const { busy, failed, open } = useOpening();
-  const Heading = linked ? 'h2' : 'h1';
+  // owner 2026-12-22: "I do want it to be something where people can hook up their own AI and it will actually play them
+  // well." The button leads to the first card game's door with that choice made. It stands in the place an odd number of
+  // games leaves empty in the last row, or else beside the heading.
+  const room = boxes.length % 2 === 1;
+  const guest = <p className={room ? 'shelf-box shelf-guest' : 'shelf-guest'}><span>Hook up your own AI and it will actually play them well.</span> <Link to={`${doorOf(boxes[0].id)}?guest=foe`}>Hook it up</Link></p>;
   return (
     <section aria-labelledby="card-games" className="shelf-cards">
       <div className="shelf-head">
-        <Heading id="card-games">{linked ? <Link to={DRAFT} data-testid="door-draft">Traditional deckbuilders</Link> : 'Traditional deckbuilders'}</Heading>
-        {/* owner 2026-12-22: "I do want it to be something where people can hook up their own AI and it will actually
-            play them well." The button leads to the first card game's door with that choice made. */}
-        <p className="shelf-guest">Hook up your own AI and it will actually play them well. <Link to={`${doorOf(boxes[0].id)}?guest=foe`}>Hook it up</Link></p>
+        <h2 id="card-games">{linked ? <Link to={DRAFT} data-testid="door-draft">Traditional deckbuilders</Link> : 'Traditional deckbuilders'}</h2>
+        {!room && guest}
       </div>
       <div className="shelf-small" style={columns(boxes.length)}>
         {boxes.map((g) => (
@@ -147,6 +159,7 @@ function CardGames({ linked = false }: { linked?: boolean }) {
             </div>
           </article>
         ))}
+        {room && guest}
       </div>
       {older.length > 0 && <p className="shelf-older"><Link to={OLDER}>Older boards</Link></p>}
     </section>
@@ -159,7 +172,7 @@ export function OlderBoardsPage() {
   if (!older.length) return <Navigate to={DRAFT} replace />;
   return (
     <Page back>
-      <div className="shelf-head"><h1>Older boards</h1></div>
+      <div className="shelf-head"><h2>Older boards</h2></div>
       <ul className="shelf-list">{older.map((g) => <li key={g.id}><Link to={doorOf(g.id)}>{g.name}</Link></li>)}</ul>
     </Page>
   );

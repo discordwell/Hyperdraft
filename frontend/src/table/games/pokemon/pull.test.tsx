@@ -216,3 +216,26 @@ it('what an attack will leave stays foreseen until it hits', async () => {
   expect(said.slice(2)).not.toContain(whole); // it only counts down now
   expect(early).toEqual([]);
 });
+
+// So did the number of their attack that yours changes (2026-12-23).
+it('what their attack will do after yours stays foreseen until it hits', async () => {
+  const { mine, theirs } = await sit('fight');
+  const { board } = recorded.fight, foe = board.foe.active, cards = board.cards as unknown as Record<string, { attacks: object[] }>;
+  const after = { ...board, cards: { ...cards, [foe]: { ...cards[foe], hp_left: 30, attacks: [{ ...cards[foe].attacks[0], now: 90, now_most: 90 }] } } };
+  foreseen = after;
+  then = [{ n: 1, by: 'you', kind: 'attack', label: 'Photon Blaster', source: board.you.active, targets: [foe], placement: null, board: after, undoes: null,
+    beats: [{ kind: 'strike', by: board.you.active, at: [foe], name: 'Tackle', type: 'Lightning', n: 80 }, { kind: 'damage', by: board.you.active, on: foe, n: 80, left: 30 }] }];
+  const said = ['60'], look = () => { const now = document.querySelector('.pk-front[data-who=foe] .pk-force')!.textContent!; if (said[said.length - 1] !== now) said.push(now); };
+  const watch = setInterval(look, 10), tap = (part: Element, spot: readonly [number, number]) => { lies = part; point('pointerdown', part, spot, 'touch'); point('pointerup', part, spot, 'touch'); };
+  tap(mine.querySelector('.pk-scan')!, WHERE.mine);
+  await later(200);
+  tap(theirs.querySelector('.pk-scan')!, WHERE.theirs);
+  await waitFor(() => expect(said).toEqual(['60', '90']));
+  await later(400);
+  tap(theirs.querySelector('.pk-scan')!, WHERE.theirs);
+  await waitFor(() => expect(document.querySelector('.pk-front[data-who=foe] .pk-hp b')!.textContent).toBe('30'), { timeout: 5000 });
+  await later(300);
+  clearInterval(watch);
+  expect(sent).toEqual(['attack|0']);
+  expect(said).toEqual(['60', '90']);
+});
