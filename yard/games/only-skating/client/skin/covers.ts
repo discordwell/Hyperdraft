@@ -175,7 +175,7 @@ const COVERS: Readonly<Record<string, Cover>> = {
     with: ({ back }) => { const w = group(back); box(w, P.stone, 0, 60, 34, 420, 220, 10); weather(w, 180, -80); const chalk = ink(0xffffff), r = random(9); for (let row = 0; row < 3; row++) for (let k = 0; k < 4; k++) { const x = -30-k*40, y = 104-row*34; for (let i = 0; i < 4; i++) { const m = pole(back, P.wax, [x-i*6.4+r(), y-11, 28], [x-i*6.4+r()*2, y+11, 28], 1.3); m.material = chalk; } const m = pole(back, P.wax, [x+5, y-9, 27], [x-25, y+9, 27], 1.3); m.material = chalk; } } },
 
   // ---- flip ----
-  kickflip: { back: 'sky', from: [262, 85, .5], at: .36, she: 'aside', fill: .66, put: [0, -.3], sun: [0, 0, 0],
+  kickflip: { back: 'sky', from: [292, 56, .7], at: .36, she: 'aside', fill: .66, put: [0, -.3], sun: [0, 0, 0],
     pose: (s) => { s.at = [0, 0]; s.loose = 1; s.ride = [[0, 84, 0], .02, .2, [0, 14, 0], 0, Math.PI, [-46, 124, 0], [46, 124, 0]]; },
     with: ({ back, on, her, foot }) => { foot(1, [-2, 36, 24], [24, 62, 32]); foot(-1, [2, 36, -24], [-24, 62, -32]); const flat = (tone: number, geo: T.BufferGeometry, x: number, y: number, z: number) => { mesh(back, ink(tone), geo, x, y, z).rotation.x = -Math.PI/2; };
       flat(0x8c8c8c, new T.PlaneGeometry(1600, 1600), 0, -190, 0); for (const z of [-150, 210]) flat(0x3c3c3c, new T.PlaneGeometry(1600, 7), 0, -189, z); for (let i = -4; i <= 4; i++) flat(0xffffff, new T.PlaneGeometry(58, 11), i*110, -188, 30); flat(0x060606, new T.CircleGeometry(19, 28), -56, -187, -84); flat(0x060606, new T.CircleGeometry(38, 28).scale(1, .26, 1), -56, -187, -84); flick(on('board'), BLUE, { turns: .8, r: 12, wide: 4, x: [-28, 28], end: 90 }); return [her.getObjectByName('board')!]; } },
