@@ -5,7 +5,7 @@ import type { Grow } from './kinds.ts';
 import type { V3 } from './sculpt.ts';
 import { PIECES, heavier } from './pieces.ts';
 import { add, cross, dot, lerp, mul, sub, unit } from './sculpt.ts';
-import { COURT, GROUND, IRON, handAt, tools } from './tools.ts';
+import { COURT, GLASS, GROUND, IRON, SPAR, VANE, handAt, tools } from './tools.ts';
 import type { Tools } from './tools.ts';
 
 export type Thing = {
@@ -157,10 +157,15 @@ export const THINGS: Readonly<Record<string, Thing>> = {
   } },
   // every cord in it pulls at once
   tantrum: { draw: (t) => { t.base(0.5, 0.26, 0.42, 6); const P: V3[] = [[0, 0, 0.1], [0.05, 0.62, 0.3], [-0.1, 1.05, 0.55], [0.35, 1.2, 1.0]]; t.limb(P, 0.19, { taper: 0.8, pose: 'fist', size: 0.95, dir: [0.9, -0.35, 0.3], back: [0.35, 1, -0.2], hand: { broad: 1.2 } }); t.sac([-0.05, 0.92, 0.42], 0.2, 0.22, 0.22, { is: 'raw', k: 0.08, u0: 0.3 }); for (let i = 0; i < 6; i++) { const a = i * 1.047, c = Math.cos(a) * 0.17, q = Math.sin(a) * 0.17; t.tube(P.map((v, j): V3 => [v[0] + c * (j === 0 ? 1.8 : 1), v[1] + q * 0.6, v[2] + q * (j === 3 ? 0.4 : 1)]), [0.05, 0.05, 0.04, 0.016], { is: i % 2 ? 'raw' : 'tendon', k: 0.018, fine: 6, u1: 0.6 }); } } },
-  // a patch of skin with fine clear hairs on it, all bent one way, over a thick nerve
-  ticklishBit: { draw: (t) => {
-    t.base(0.62, 0.3, 0.5, 5); t.sac([0, 0.36, 0], 0.6, 0.17, 0.44, { k: 0.12 }, [1, 0.06, 0], [-0.06, 1, 0.1]); for (const e of [-0.2, 0.05, 0.28]) t.tube([[-0.45, 0.4, e * 0.6], [-0.75, 0.42, e], [-1.05, 0.05, e * 1.7]], [0.05, 0.075, 0.06], { is: 'wet', glow: 0.2, k: 0.03, fine: 4, u0: 0 });
-    for (let i = 0; i < 110; i++) { const a = i * 2.4, q = Math.sqrt((i + 0.5) / 110), f = Math.cos(a) * q * 0.56 - 0.05, s = Math.sin(a) * q * 0.4, h = 0.36 - 0.1 * q + 0.1 * t.r(), b = 0.16 + 0.05 * Math.sin(f * 5 + s * 4); t.thread([[f, 0.46 - 0.1 * q * q, s], [f + b * 0.25, 0.5 + h * 0.55, s + 0.02], [f + b * 1.5, 0.5 + h, s + 0.1]], [0.013, 0.009, 0.003], { is: 'bone', u0: 0.1, u1: 0.35, sides: 4, fine: 3 }); }
+  // one nerve cell as large as a door, its branches out on every side
+  ticklishBit: { look: { c: [0, 0.6, 0], r: 1.35 }, draw: (t) => {
+    t.base(0.5, 0.22, 0.4, 5); t.tube([[0, 0.05, 0], [0, 0.35, 0], [0, 0.6, 0]], [0.2, 0.13, 0.16], { k: 0.1, fine: 3 }); t.sac([0, 0.68, 0], 0.27, 0.2, 0.24, { is: 'raw', glow: 0.12, k: 0.08, u0: 0.2 }); t.sac([0.02, 0.84, -0.02], 0.1, 0.07, 0.1, { is: 'wet', glow: 0.3, k: 0.03, u0: 0.2 });
+    const C: V3 = [0, 0.7, 0]; for (let i = 0; i < 6; i++) {
+      const a = -2.75 + i * 0.86, L = 0.95 + 0.12 * Math.sin(i * 2.7), on = (k: number, b: number, up = 0): V3 => [C[0] + Math.cos(a + b) * k * L, C[1] + up + 0.16 * k, C[2] + Math.sin(a + b) * k * L * 0.86];
+      t.tube([on(0.1, 0), on(0.3, 0.05), on(0.56, -0.03, 0.03)], [0.13, 0.075, 0.056], { is: 'raw', k: 0.06, fine: 4, u0: 0.2, u1: 0.5 });
+      for (const e of [-1, 1]) { t.thread([on(0.5, -0.02, 0.02), on(0.72, 0.13 * e, 0.06), on(0.9, 0.2 * e, 0.1)], [0.05, 0.036, 0.026], { is: 'raw', sides: 9, fine: 4, u0: 0.5, u1: 0.7 }); for (const f of [-1, 1]) t.thread([on(0.86, 0.19 * e, 0.09), on(1.02, 0.2 * e + 0.05 * f, 0.13), on(1.18, 0.22 * e + 0.1 * f, 0.13)], [0.027, 0.018, 0.005], { is: 'tendon', sides: 7, fine: 3, u0: 0.7, u1: 1 }); }
+    }
+    for (let i = 0; i < 4; i++) { const q = i / 4, at = (k: number): V3 => [-0.2 - 0.95 * k, 0.6 - 0.18 * k, 0.16 + 0.75 * k + 0.12 * Math.sin(k * 5)]; t.tube([at(q + 0.02), at(q + 0.12), at(q + 0.22)], [0.045, 0.1, 0.045], { is: 'tendon', k: 0.01, fine: 3, u0: 0.4 }); }
   } },
   // two arms that have locked in each other
   hush: { draw: (t) => { t.base(0.8, 0.26, 0.44, 7); t.limb([[-0.75, 0, -0.1], [-0.95, 0.75, 0.3], [-0.1, 1.05, 0.85], [0.6, 0.95, 0.72]], 0.19, { taper: 0.72, pose: 'grip', size: 0.72, dir: [0.9, -0.35, -0.2], back: [0.3, 0.9, 0.3], hand: { broad: 1.2 } }); t.limb([[0.8, 0, -0.1], [0.98, 0.65, 0.35], [0.15, 0.78, 1.12], [-0.62, 0.92, 0.78]], 0.18, { taper: 0.72, pose: 'grip', size: 0.7, dir: [-0.9, 0.2, -0.35], back: [-0.2, 0.5, 0.85], hand: { broad: 1.2 } }); } },
@@ -181,10 +186,21 @@ export const THINGS: Readonly<Record<string, Thing>> = {
   wisdomTooth: { draw: (t) => { t.base(0.75, 0.3, 0.55, 7, { is: 'raw' }); t.ring([0, 0.3, 0], [0, 1, 0], 0.48, 0.15, { is: 'raw', fold: 0.03, folds: 12 }); t.sac([0.0, 0.58, 0.0], 0.34, 0.42, 0.32, { k: 0.1, u0: 0.1 }); arc(5, (a, i) => { const c = Math.cos(a + 0.4), s = Math.sin(a + 0.4), h = 1.02 + 0.05 * (i % 2); t.tube([[c * 0.34, 0.3, s * 0.32], [c * 0.40, 0.66, s * 0.37], [c * 0.22, 0.96, s * 0.2], [c * 0.02 + 0.03, h, s * 0.02]], [0.14, 0.135, 0.105, 0.05], { k: 0.022, fine: 5, u0: 0.1, u1: 0.2 }); }); } },
   // a fist whose tendons have a catch of bone, and stay where they are pulled to
   neverLetGo: { draw: (t) => { t.base(0.5, 0.26, 0.42, 6); t.limb([[0, 0, 0], [-0.3, 0.75, 0.35], [0.1, 0.95, 0.9]], 0.2, { taper: 0.8, pose: 'fist', size: 1.05, dir: [0.8, 0.05, 0.55], back: [0.2, 1, -0.2], hand: { broad: 1.25 } }); t.ring([0.02, 0.92, 0.8], [0.55, 0.25, 0.7], 0.2, 0.055, { is: 'bone', k: 0.02, u0: 0.5, layer: LAYER.INNER }); for (let i = 0; i < 4; i++) { const q = (i - 1.5) * 0.1; t.tube([[-0.36 + q * 0.3, 0.86, 0.34 + q], [-0.02 - q * 0.5, 1.13, 0.72 + q], [0.3 - q * 0.6, 1.16, 1.04 + q], [0.55 - q * 0.6, 1.1, 1.22 + q]], [0.03, 0.055, 0.045, 0.02], { is: 'tendon', k: 0.02, fine: 6, u0: 0.3, u1: 0.6 }); for (const k of [0.2, 0.5, 0.8]) t.sac([lerp(-0.02, 0.3, k) - q * 0.55, 1.18, lerp(0.72, 1.04, k) + q], 0.035, 0.03, 0.035, { is: 'bone', k: 0.01, layer: LAYER.INNER, u0: 0.5 }); } } },
-  // a hollow with a soft floor, warm
-  lap: { draw: (t) => { t.base(0.8, 0.3, 0.6, 6); t.ring([0, 0.28, 0], [0, 1, 0], 0.56, 0.19, { squash: 1.2, fold: 0.02, folds: 9 }); t.sac([0, 0.5, 0], 0.54, 0.3, 0.4, { is: 'raw', layer: LAYER.CUT, k: 0.1 }); t.sac([0, 0.2, 0], 0.56, 0.13, 0.42, { layer: LAYER.INNER, k: 0.1 }); for (const e of [-1, 1]) t.sac([0.2 * e, 0.27, 0.05 * e], 0.24, 0.1, 0.26, { is: 'raw', layer: LAYER.INNER, k: 0.1 }); for (const e of [1, -1]) t.limb([[0.82 * e, 0.12, -0.2 * e], [0.72 * e, 0.62, 0.12 * e], [0.18 * e, 0.62, 0.5 * e]], 0.1, { taper: 0.8, cords: false, pose: 'cup', size: 0.5, dir: [-e, -0.1, 0.05 * e], back: [0, 0.6, 0.8 * e] }); } },
+  // two hands held together, hollow, as for water
+  lap: { look: { c: [0, 0.6, 0.1], r: 1.5 }, draw: (t) => {
+    t.base(0.8, 0.28, 0.5, 6); for (const e of [-1, 1]) {
+      t.limb([[0.62 * e, 0, -0.05], [0.86 * e, 0.5, 0.5], [0.52 * e, 0.62, 1.0], [0.24 * e, 0.62, 0.72]], 0.19, { taper: 0.72, cords: false, u1: 0.5 });
+      t.hand([0.235 * e, 0.62, 0.68], [0.24 * e, 0.12, -1], [0.18 * e, -1, 0.05], 1.02, 'cup', { broad: 1.3, u: 0.5, ...(e < 0 ? { left: true as const } : {}) });
+    }
+  } },
   // ---- taken off their ships
   ...PIECES,
+  // ---- theirs, and never on her: only a picture is made of it, for the page where she holds a wreck (`bake.mjs`)
+  tether: { metal: true, at: [0.47, 1.4], look: { c: [0, 0.6, 0], r: 1.6 }, draw: (t) => {
+    const on = (q: number, a: number, w: number): V3 => [lerp(-1.25, 0.72, q) + Math.cos(a) * w * 0.35, 0.6 + Math.sin(a) * w, 0.62 - 1.05 * q + 0.34 * Math.sin(q * 3.1) + Math.cos(a) * w];
+    for (let i = 0; i < 9; i++) { const a = i * 0.698, w = i % 3 === 2 ? 0.1 : 0.17, end = 0.86 + 0.14 * t.r(), P: V3[] = Array.from({ length: 9 }, (_, j) => on((j / 8) * end, a + j * 0.75, w)); const l = P[8]!, d = 0.5 + 0.35 * t.r(); P.push([l[0] + 0.3 * d, l[1] + Math.sin(a) * 0.12, l[2] - 0.16 * d + Math.cos(a) * 0.2], [l[0] + 0.62 * d, l[1] + Math.sin(a) * 0.34, l[2] - 0.12 * d + Math.cos(a) * 0.55]); t.thread(P, [...Array(9).fill(0.072), 0.05, 0.012], { ...VANE, sides: 10, fine: 4, u1: 0 }); }
+    for (const q of [0.2, 0.58]) { const a = on(q - 0.05, 0, 0), b = on(q + 0.05, 0, 0); t.g.S.turn(t.P(on(q, 0, 0)), unit(sub(t.P(b), t.P(a))), [[-0.2, 0.17], [-0.19, 0.25], [-0.1, 0.28], [0.1, 0.28], [0.19, 0.25], [0.2, 0.17]].map(([x, y]) => [x! * t.g.z, y! * t.g.z] as const), SPAR, 30); t.bead([on(q, 0, 0)[0] + 0.02, 0.88, on(q, 0, 0)[2]], 0.09, GLASS); }
+  } },
   // ---- hands that no deck holds
   finger: { draw: (t) => { t.base(0.46, 0.3, 0.42, 6); t.sac([0, 0.3, 0.12], 0.26, 0.2, 0.3, { k: 0.12 }); t.hand([0, 0.26, 0.28], [-0.1, 0.42, -0.95], [-0.25, 0.92, 0.4], 1.3, 'flat', { fingers: 1, alone: true, broad: 0.7 }); for (const e of [-1, 1]) t.tube([[0.3 * e, 0.1, 0.3], [0.17 * e, 0.5, 0.02], [0.1 * e, 0.56, -0.24]], [0.05, 0.07, 0.03], { is: e > 0 ? 'raw' : 'tendon', k: 0.07, u1: 0.2 }); } },
   newborn: { look: { r: 1.2 }, draw: (t) => { t.base(0.5, 0.26, 0.44, 7, { is: 'raw' }); t.limb([[0, 0, 0], [0.05, 0.5, 0.35], [-0.05, 0.75, 0.95]], 0.13, { taper: 0.85, pose: 'grip', size: 0.8, back: [0.2, 1, 0], dir: [0.15, 0.1, 1], hand: { broad: 1.25, is: 'raw' } }); for (let i = 0; i < 3; i++) t.bead([-0.12 + 0.13 * i, 0.62, 1.3 + 0.22 * t.r()], 0.028, { is: 'wet', u0: 0.4 }, 1.6); } },

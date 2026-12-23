@@ -434,14 +434,14 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   // ---- stills
   const kept = new Map<string, Promise<string>>();
   const mem2 = new Map<string, readonly [number, number]>(), cache2: Kept = new Map();
-  async function still(list: Part[], v: View & { bare?: boolean; alone?: boolean }, w: number, h: number): Promise<string> {
+  async function still(list: Part[], v: View & { bare?: boolean; /** nothing of her but what holds the part, or nothing at all */ alone?: boolean | 'only' }, w: number, h: number): Promise<string> {
     const b = await build(list, cache2, mem2, v.bare ?? false);
     await painted;
     const k = 1, rt = new THREE.WebGLRenderTarget(w * k, h * k, { samples: 4, type: THREE.UnsignedByteType }), t2 = table(), c = new THREE.PerspectiveCamera(FOV, w / h, 1, 200), s = new THREE.Scene();
     const was = { time: common['time']!.value, tone: common['tone']!.value, breathe: common['breathe']!.value, blowT: common['blowT']!.value };
     common['spot']!.value = v.from === 'close' && v.part ? (b.plan.placed.find((p) => p.part.id === v.part)?.index ?? 0) : 0;
     const one = v.alone ? b.plan.placed.find((p) => p.part.id === v.part) : undefined;
-    if (one) { const far = one.ends ? Math.hypot(...one.frame.o.map((v, i) => v - one.ends![0][i]!)) > one.ends[1] * 0.8 : false; (common['alone']!.value as THREE.Vector4).set(...one.frame.o, far ? 0.01 : one.frame.n[1] > 0.7 ? 0.62 : 0.95); (common['aloneOut']!.value as THREE.Vector3).set(...one.frame.n); (common['aloneEnds']!.value as THREE.Vector4).set(...(one.ends?.[0] ?? one.seen), one.ends?.[1] ?? 99); }
+    if (one) { const far = one.ends ? Math.hypot(...one.frame.o.map((v, i) => v - one.ends![0][i]!)) > one.ends[1] * 0.8 : false; (common['alone']!.value as THREE.Vector4).set(...one.frame.o, far || v.alone === 'only' ? 0.01 : one.frame.n[1] > 0.7 ? 0.62 : 0.95); (common['aloneOut']!.value as THREE.Vector3).set(...one.frame.n); (common['aloneEnds']!.value as THREE.Vector4).set(...(one.ends?.[0] ?? one.seen), one.ends?.[1] ?? 99); }
     point(aim(v, b.plan, w / h), w / h, c);
     common['time']!.value = 0; common['breathe']!.value = 0; common['blowT']!.value = 99; common['tone']!.value = b.plan.tone; common['states']!.value = t2; write(b.plan, t2, true);
     shades(b); s.add(b.group);
