@@ -159,6 +159,8 @@ export type Snapshot = {
   readonly inspect: InspectTarget | null;
   /** One line under the controls: "That is no longer possible.", "2 of 2 spends used." */
   readonly status: string | null;
+  /** How often he has been refused something he asked for (`refuse`): each is seen and heard once (shared/ui/No.tsx, audio/pages.ts). */
+  readonly noes: number;
   /** The newest narration lines, for the polite live region. */
   readonly announce: readonly string[];
   readonly mode: Session["mode"] | null;
@@ -360,6 +362,7 @@ export class Store {
   private pickedUp: string | null = null;
   private inspectTarget: InspectTarget | null = null;
   private status: string | null = null;
+  private noes = 0;
   private announce: readonly string[] = [];
   private lastEvents: readonly EventBlock[] = [];
   private inertUntil = 0;
@@ -480,6 +483,7 @@ export class Store {
       pickedUp: this.pickedUp,
       inspect: this.inspectTarget,
       status: this.status,
+      noes: this.noes,
       announce: this.announce,
       mode: this.session?.mode ?? null,
       suggested: this.session?.suggested() ?? null,
@@ -1138,8 +1142,7 @@ export class Store {
     const acted = s.act(key, rest);
     const r = acted.ok && rest.length > 0 ? { ...acted, replay: { ...acted.replay, holds: { ...acted.replay.holds, rest: restHold(act) } } } : acted;
     if (!r.ok) {
-      this.status = r.reason;
-      this.emit();
+      this.refuse(r.reason);
       return r.reason;
     }
     this.afterCommit(r);
@@ -1387,9 +1390,9 @@ export class Store {
     if (obs === undefined || obs.screen.view !== "encounter") return;
     if (this.staging.spend.includes(uid)) return;
     if (!this.spendable().has(uid)) {
-      this.status = "That card cannot be spent.";
+      return this.refuse("That card cannot be spent.");
     } else if (this.staging.spend.length >= obs.screen.spendLimit) {
-      this.status = `Your spend slots are full.`;
+      return this.refuse("Your spend slots are full.");
     } else {
       this.staging = { ...this.staging, spend: [...this.staging.spend, uid] };
       this.stagedTurn = obs.screen.turn;
@@ -1561,6 +1564,12 @@ export class Store {
     if (t?.kind === "enemy") this.session?.markTaught(ENEMY_PRESS);
     this.inspectTarget = t;
     this.emit();
+  }
+
+  /** He is refused what he asked for, and told why. */
+  refuse(why: string): void {
+    this.noes++;
+    this.setStatus(why);
   }
 
   setStatus(line: string | null): void {

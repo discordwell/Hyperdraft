@@ -223,6 +223,16 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 /* The dark is black (hub look, defect 14: it was the skin's navy ink): the ink taken down to near-black. */
 .dark { isolation: isolate; }
 .dark::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); filter: brightness(0.18) saturate(0.4); }
+/* The clerk's no (ui/No.tsx): the stamp comes down, lifts, and has left nothing but its frame. */
+.no-layer { position: absolute; inset: 0; z-index: calc(var(--z-tip) + 1); pointer-events: none; }
+.no { position: absolute; width: 0; height: 0; rotate: -5deg; }
+.no > span { position: absolute; box-sizing: border-box; left: -52px; top: -22px; width: 104px; height: 44px; border-radius: 5px; }
+.no-frame { border: 3px solid color-mix(in srgb, var(--paper) 80%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 70%, transparent), inset 0 0 0 2px color-mix(in srgb, var(--ink) 70%, transparent); animation: no-frame var(--no) linear both; }
+.no-stamp { background: radial-gradient(circle at 50% 50%, #8a4b2a 0 13px, #5d2f1a 13px 16px, transparent 16.5px), linear-gradient(#b9763f, #7d4526); border: 2px solid var(--ink); box-shadow: 0 6px 10px color-mix(in srgb, var(--ink) 60%, transparent); animation: no-stamp calc(var(--no) * 0.42) both; }
+.no[data-still] .no-frame { animation: no-stands var(--no) steps(1) both; }
+@keyframes no-frame { 0%, 12% { opacity: 0; } 13%, 62% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes no-stamp { 0% { translate: 0 -46px; scale: 1.7; opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); } 10% { opacity: 1; } 31%, 55% { translate: 0 0; scale: 1; opacity: 1; } 100% { translate: 0 -38px; scale: 1.5; opacity: 0; } }
+@keyframes no-stands { from, to { opacity: 1; } }
 .lamp-up { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); pointer-events: none; animation: lamp-up calc(240ms * var(--pace)) linear forwards; }
 @keyframes lamp-up { from { opacity: var(--from, 1); } to { opacity: 0; } }
 .spot { color: var(--spot-on-ink); }

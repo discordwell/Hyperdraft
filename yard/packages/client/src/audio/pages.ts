@@ -20,7 +20,8 @@ export type Page = {
   readonly ask: "rest" | "study" | "fence" | null;
   readonly resting: boolean;
   readonly picked: string | null;
-  readonly refused: string | null;
+  /** How often he has been told no (store `refuse`). */
+  readonly noes: number;
   /** How many of the office's passages he has read today. */
   readonly read: number;
   readonly session: number;
@@ -40,7 +41,7 @@ export function pageOf(s: Snapshot): Page {
     ask: s.ask,
     resting: s.resting,
     picked: s.pickedUp,
-    refused: s.status,
+    noes: s.noes,
     read: s.page,
     session: s.session,
   };
@@ -96,6 +97,6 @@ export function pageSounds(was: Page, now: Page): readonly Heard[] {
   if (now.drawer !== was.drawer) say(now.drawer !== null ? opens(now.drawer) : was.drawer !== null ? shuts(was.drawer) : null);
   if (now.lead !== was.lead && now.screen === "board" && was.screen === "board") say(now.lead !== null ? "card.slide" : "card.discard");
   if (now.picked !== was.picked) say(now.picked !== null ? "card.lift" : now.screen === was.screen ? "card.back" : null);
-  if (now.refused !== null && now.refused !== was.refused && !/returned: spend limit/.test(now.refused)) say("ui.no");
+  if (now.noes !== was.noes) say("ui.no");
   return out;
 }

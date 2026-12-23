@@ -212,9 +212,6 @@ button.ware:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px
 .price { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-xl); color: var(--paper); --cut: var(--ink); line-height: 1; }
 .price s { font-size: var(--fs-md); text-decoration-thickness: 2px; opacity: 0.8; }
 .price[data-short] { color: var(--mark); }
-/* Pressed for all the same: the price shakes its head once, and says what he is short. */
-.price[data-asked] { animation: shakes-no calc(240ms * var(--pace)) ease-out; }
-@keyframes shakes-no { 20% { translate: -7px 0; } 45% { translate: 6px 0; } 70% { translate: -4px 0; } 88% { translate: 2px 0; } }
 .price .short-by { margin-left: 6px; white-space: nowrap; color: var(--paper); }
 .sold { display: flex; align-items: center; justify-content: center; width: 100%; height: calc(212px * var(--face-k, 1) + 34px); border: var(--stroke) dashed var(--line); border-radius: var(--radius); }
 .sold-relic { height: 100%; min-height: 160px; }

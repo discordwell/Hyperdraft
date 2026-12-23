@@ -31,7 +31,7 @@ describe("a page", () => {
   });
 
   it("refuses in a sound", () => {
-    expect(from({}, { refused: "That is no longer possible." })).toEqual(["ui.no"]);
+    expect(from({ noes: 1 }, { noes: 2 })).toEqual(["ui.no"]);
   });
 });
 
@@ -43,7 +43,7 @@ describe("the clip", () => {
   it("is heard as a card goes in, comes out, and is sent back", () => {
     expect(heard(hand([]), hand([4]))).toEqual(["card.clip"]);
     expect(heard(hand([4]), hand([]))).toEqual(["card.unclip"]);
-    expect(heard(hand([4, 5]), hand([4], 2, "Rye returned: spend limit"))).toEqual(["ui.lock"]);
+    expect(heard(hand([4, 5]), hand([4], 2, "Rye went back to your hand: a spend slot closed."))).toEqual(["ui.lock"]);
     expect(heard(hand([4, 5]), hand([], 2))).toEqual([]);
   });
 });
