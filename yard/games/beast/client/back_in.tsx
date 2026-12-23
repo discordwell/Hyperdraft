@@ -127,7 +127,7 @@ export function PhoneBackIn(props: Shown) {
   const tip = useTip(listedWords(LOCKED_UP, blockRows(props.block, props.at.h), "ending-block"), { acts: false });
   return (
     <div {...tip} role="img" aria-label={LOCKED_UP.title} data-region="ending-block" data-block-read="" style={{ position: "absolute", inset: 0 }}>
-      <div style={{ pointerEvents: "none", position: "absolute", inset: 0 }}>
+      <div style={{ pointerEvents: "none" }}>
         <Block {...props} reads={false} />
       </div>
     </div>
