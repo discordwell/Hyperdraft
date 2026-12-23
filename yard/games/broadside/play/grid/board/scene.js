@@ -85,7 +85,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const face = (f) => (f * g.deg * Math.PI) / 180
   /** turns: the picture turns with her, a little late, so that her bow is always to the right. For a board she stands in the middle of. pitch: how steeply it looks down. */
   function field(kind, w, h, turns = false) {
-    home(); blows.clear(); ridges.clear(); hurt.clear(); ship.travels()
+    home(); blows.clear(); ridges.clear(); hurt.clear(); boats.clears(); ship.travels()
     const of = `${kind}${w}x${h}${turns ? ' turns' : ''}`; eye.new = !!turns; if (B?.of === of) return
     if (B) space.scene.remove(B.group)
     g = gridOf(kind); B = (kind === 'hex' ? hexes : squares)(w, h, S); B.of = of; B.turns = turns; pitch = turns?.pitch ?? PITCH; size = [w, h]; space.scene.add(B.group); fit()
@@ -93,7 +93,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   /** A board without an edge. The picture goes with her. fixed: it never turns, so a swing is her hull coming round and what lay above her still does (a fresh player, 2026-12-23: "Whole view had turned with my ship, lost my bearings");
    *  else it turns with her and her bow is always to the right. reach: how many cells it shows ahead and abeam. */
   function open(kind, reach, fixed = false) {
-    home(); blows.clear(); ridges.clear(); hurt.clear(); ship.travels(); eye.new = true
+    home(); blows.clear(); ridges.clear(); hurt.clear(); boats.clears(); ship.travels(); eye.new = true
     if (B?.of === `open${reach}`) return
     wants = goes = null; eye.u = eye.v = 0
     if (B) space.scene.remove(B.group)
@@ -233,7 +233,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     for (const b of bodies) { const p = put(b); if (p.wreck) continue /* it lies as it broke: put where it belongs, it was whole again beside the last page (lost in a merge, 2026-12-23; held.check.mjs) */; cut(p); pose(p, rest(b)); p.whole = b.hullMax; if (p.boat) boats.counts(p, b); if (ship.has(p.kind)) arm(b, glide > 0) }
     for (const b of bodies) if (b.rides) { const p = on.get(b.id), h = on.get('me').at0, q = round(h, p.at0); p.rides = q; aboard(p) }
     const me = on.get('me'); if (me && (eye.new || glide)) me.late = null // somebody wanted to see the end: she lies there
-    if (eye.new) { comes = null; blows.done(); ridges.done(); hurt.clear(); for (const p of on.values()) if (ship.has(p.kind)) ship.stands(p) }
+    if (eye.new) { comes = null; blows.done(); ridges.done(); hurt.clear(); for (const p of on.values()) if (ship.has(p.kind)) ship.stands(p, true) }
     if (eye.new && on.has('me')) { const h = on.get('me').at0; eye.new = false; eye.x = h.x; eye.z = h.z; eye.a = wrap(heads(h.turn)); sky() } // what begins stands there at once; the picture comes round only when she does
     if (!was) return
     const h = on.get('me').at0, back = (q) => { const c = Math.cos(h.turn), n = Math.sin(h.turn); return { x: h.x + q.x * c - q.z * n, z: h.z + q.x * n + q.z * c, turn: h.turn + q.turn } }
@@ -313,7 +313,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
       say('act', a)
       const does = (span) => { for (const d of a.does ?? []) void wait(d.f * span).then(() => { const q = on.get(d.to ?? d.id); if (live() && d.plate !== undefined && q) { const at = ship.strip(q, d.met ?? flat(d.cell)); if (at) { jolt(0.35); voice.strip(d.plate, q.kind !== 'her'); hurt.take(q, { ...at, out: [], armor: true, between: ship.between(q, at, on.get(d.by)?.kind ?? d.by) }, { n: 0 }) } if (d.dmg) return wait(0.34) } }).then(() => { /* first the plate, and then the hull behind it */ if (!live()) return; const q = on.get(d.to ?? d.id), great = d.t === 'hit' && q && ship.has(q.kind); if (great) { d.hole = ship.hole(q, d.met ?? flat(d.cell), d.bay ?? -1); d.last = d.dmg > 0 && !d.holds && q.at0.hurt < 1 - 1e-6 && q.at0.hurt + d.dmg / (q.whole || 1) > 1 - 1e-6 } say(d.t, d); if (!q || d.t === 'gone' && ship.has(q.kind)) return; if (d.t === 'hit' && ship.has(q.kind)) { const n = d.dmg / (q.whole || 1) * 12, armor = !d.dmg && !d.stopped && d.armor > 0; if (!d.who) jolt(d.last ? 1.3 : Math.min(1.2, (d.bay ?? -1) >= 0 && !armor ? 0.2 + 0.15 * n : 0.18 * n)); const at = ship.struck(q, d.met ?? flat(d.cell), { harm: d.dmg > 0, part: d.dmg / (q.whole || 1), over: !!d.who, held: !!d.card && !n, bay: d.bay ?? -1, armor, lost: !!d.lost, open: !!d.open, holds: !!d.holds, by: on.get(d.by)?.kind ?? d.by ?? '' }); if (at && !d.who) hurt.take(q, at, { n, held: !!d.card, lost: d.lost }) }
         const line = a.do === 'side' && d.cell && a.lines.find((l) => String(l.cells.at(-1)) === String(d.cell)), from = line ? flat(line.from) : p && p !== q ? [p.at0.x, p.at0.z] : [q.at0.x + S, q.at0.z]; if (d.t === 'hit' && q.boat && (d.dmg > 0 || d.n > 0) && !d.stopped && !d.lost) boats.struck(q, from, d.dmg || d.n)
-        if (d.t === 'gone') { blows.cut(d.id); if (q.boat && q.side === 'them' && !['left', 'spent', 'fuel'].includes(d.why)) jolt(0.04); if (q.under) q.force = true; else go(q, ...(d.why === 'spent' ? ['spent', {}] : [q.boat ? 'taken' : 'sink', { from, much: big && a.lines ? Math.min(1, (a.lines.length - 1) / 4) : 0, last: d === last }]), q.boat ? -1 : null); void wait(2.6).then(() => { if (on.get(d.id) === q && live()) { drop(q); on.delete(d.id) } }) }
+        if (d.t === 'gone') { blows.cut(d.id); if (q.boat && q.side === 'them' && !['left', 'spent', 'fuel'].includes(d.why)) jolt(0.04); if (q.boat && d.why === 'taken' && !d.burst && !q.claw && q.side === 'them') { cut(q); on.delete(d.id); void boats.prize(q, from); return } /* it is hers now, and leaves the board by itself */ if (q.under) q.force = true; else go(q, ...(d.why === 'spent' ? ['spent', {}] : [q.boat ? 'taken' : 'sink', { from, much: big && a.lines ? Math.min(1, (a.lines.length - 1) / 4) : 0, last: d === last }]), q.boat ? -1 : null); void wait(2.6).then(() => { if (on.get(d.id) === q && live()) { drop(q); on.delete(d.id) } }) }
         else if (!q.act && !q.rides && !ship.has(q.kind) && q.kind !== 'hulk' && a.do !== 'move') go(q, 'hit', { from }) }) }
       // whom she will run over sees her coming: that begins when she sets off, and not when she is there
       if (big && ['move', 'turn'].includes(a.do)) for (const d of a.does) { const q = d.t === 'gone' && d.why === 'crushed' && on.get(d.id); if (q?.boat) { q.under = true; go(q, 'under', {}, -1) } }
@@ -432,6 +432,8 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
 
   const cards = makeCards({ R, space, ship, her: () => on.get('me'), board: () => [B.group, marks] })
   return {
+    /** Which guns of a great ship will fire, and at whom, as places on the board: [{ bay, at }]; [] when Fire is not ordered. They come round and stay so (../her/ship.js) */
+    aims: (id, list = []) => { const p = on.get(id); if (p && ship.has(p.kind)) ship.aims(p, list.map(({ bay, at }) => ({ bay, at: at && flat(at) }))) },
     cards: { ...cards, ...Object.fromEntries(['draw', 'above', 'stand'].map((k) => [k, (...a) => (guest?.apart ? guest.apart(() => cards[k](...a)) : cards[k](...a))])) }, shipOf: ship.shipOf, shapes: (great) => ship.shapes(great === 'me' ? 'her' : ship.shipOf(great)), /** the hull of one of them, for its outline (frame.js) */ solid: (great) => ship.solid(great === 'me' ? 'her' : ship.shipOf(great)), lend: (make, { dead = false } = {}) => { home(); const h = on.get('me'); ship.swings(h, 0); if (h?.at0.hurt > 0.999 && !dead) { h.wreck = false; ship.pose(h, { hurt: 0, sunk: false }) } /* another run: she lives */; return guest = make({ R, cam, ...seenBy, her: on.get('me'), him: on.get('him') }) }, home,
     /** What stands here now goes over into what will be set next, by one way of the eye round her: called before that is set. The picture as it is now is given back. */
     flies(seconds, begins, ends) { const last = shot(); flies = { ...flight(eyed(), on.get('me').at0, calm ? 0 : seconds), begins, ends }; return last }, lands, get flying() { return !!flies },

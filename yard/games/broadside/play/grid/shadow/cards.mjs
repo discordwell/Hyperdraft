@@ -74,7 +74,7 @@ export const plain = (id) => CARDS[id]?.of ?? id
 
 /** What can be bolted on for a run: two rules at most. Each is good by itself in most decks, and what it takes is said where it takes something; what it does with one certain card comes on top (the owner, 23 December). */
 export const PARTS = {
-  deck2: { out: 7, from: 2 }, // (until 23 December every ship had 1 more hull as well)
+  deck2: { out: 2, from: 2 }, // out: so many more ships can be out (five without). (until 23 December every ship had 1 more hull as well)
   bunkers: { go: 2 }, // go: every ship goes so much further. A hit on a loaded bay costs her hull as well as what lies in it
   catapult: {}, // what is laid on her port bow bay leaves at once, and no gun lies there
   ram: { hits: 7 }, // hits: to whoever she pushes aside, a great ship she rams or a foe that is not crushed, and the ram costs her nothing. (Until 23 December her bow began with 2 armor, not 4. That cost 3.4 hull a match, and she rammed less with the part than without. The lead: "a part for ramming that keeps her from ramming is a part against its own plan.")
@@ -85,9 +85,9 @@ export const PARTS = {
   // Six more, so that each captain has one that is like him (the lead, 2026-12-23: twelve or more over three acts). What they bring out or lay ready is no card of her deck.
   gundeck: { reach: 3 }, // reach: every loaded gun of hers goes off by itself at whoever is so near, and stays loaded; Fire is for whoever is further off. (Until 23 December a gun lay in both middle bays every turn. What works every turn without an order decides a match: in act 3 a deck of guns costs 6.3 a match with this and 9.5 with that, the players hand)
   plates: { armor: 1 }, // armor: so much more on both her sides, in every fight
-  rack: { every: 3 }, // every so many turns a mine lies right behind her
-  patrol: { ship: 'fighters', bay: 1, fuel: 1 }, // ship: it is out when a fight begins, beside that bay. fuel: every flight of hers has so much more
-  escort: { ship: 'frigate', bay: 4 }, // a Corvette until 23 December: worth 0.1 and 2.6 hull a match in acts 1 and 3, a Frigate 2.3 and 2.6 (48 matches each, 0.9 either way)
+  rack: { every: 2, card: 'mine' }, // every so many turns, from the first on, this card lies in her hand beside the five
+  patrol: { ship: 'fighters', bay: 1, fuel: 1, out: 0 }, // ship: it is out when a fight begins, beside that bay. fuel: every flight of hers has so much more. out: a switch, not counted yet: with 1 it takes no place of the five (letter 30 of the lead); the fuel goes then, and the words say "One more ship can be out."
+  escort: { ship: 'frigate', bay: 4, out: 0 }, // out: as for the Patrol. a Corvette until 23 December: worth 0.1 and 2.6 hull a match in acts 1 and 3, a Frigate 2.3 and 2.6 (48 matches each, 0.9 either way)
   bulkheads: { most: 4 }, // most: so much hull one turn costs her, whatever strikes her (the lead, 2026-12-23: "a captain whom no single blow brings down, whom one has to wear out")
   rail: { hits: 1 }, // hits: whatever small foe lies right beside her, every turn. No Boarder and no Boarding Pod holds a bay of hers
 }
