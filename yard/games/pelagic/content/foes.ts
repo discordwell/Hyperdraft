@@ -241,10 +241,10 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(7), light(4)], [heavy(10), light(6)], [light(8), light(5)], [heavy(11), light(6)]],
     frenzy: [[light(7), light(4), heavy(8)]] },
   // When to wake it: her floor grows while it sleeps, and so does the light round it. (Nothing grows on turn 1.)
-  "a2-seal": { name: "Hooded Seal", health: 78,
+  "a2-seal": { name: "Hooded Seal", health: 82,
     own: { word: "sleeps", from: 3, until: 5, turns: 4, says: "It sleeps until turn 5, or a hit of 3 or more." },
     turns: [rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep")],
-    awake: [[heavy(17), light(10)], [light(11), light(9), light(6)], [heavy(18), light(10)], [light(12), light(10), light(6)]],
+    awake: [[heavy(16), light(9), light(5)], [light(10), light(8), light(6)], [heavy(17), light(10), light(5)], [light(11), light(9), light(6)]],
     frenzy: [[light(11), heavy(15), light(6)]] },
   // Many hits, of any size: eleven of 4 end it.
   "a2-oarfish": { name: "Oarfish", health: 44,
