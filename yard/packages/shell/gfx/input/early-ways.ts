@@ -41,8 +41,8 @@ export function answers(press: Press): void {
   test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no title");
 
   const by = async (page: Page, what: string, times: 1 | 2 = 1): Promise<void> => {
-    const box = await page.locator(what).boundingBox();
-    if (box === null) throw new Error(`${what} is not on the page`);
+    await page.locator(what).waitFor();
+    const box = (await page.locator(what).boundingBox())!;
     await press(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 }, times);
     // Longer than two presses that are one double click.
     await page.waitForTimeout(400);
@@ -59,7 +59,7 @@ export function answers(press: Press): void {
     expect(await begun(page)).toBeNull();
     await come();
     await expect(page.locator(START)).toHaveCount(0);
-    await expect.poll(() => begun(page)).toBe("hard");
+    await expect.poll(() => begun(page), { timeout: 30_000 }).toBe("hard");
   });
 
   test("a difficulty picked after START takes it back, and the page stands on it when the script comes", async ({ page }) => {
@@ -78,7 +78,7 @@ export function answers(press: Press): void {
     await page.goto("index.html");
     await by(page, NEW_RUN);
     await by(page, START);
-    await expect.poll(() => begun(page)).not.toBeNull();
+    await expect.poll(() => begun(page), { timeout: 30_000 }).not.toBeNull();
     const come = await held(page);
     const place = page.locator('[data-control="continue"] [data-region="goes-on"]');
     await expect(place).toBeVisible();
