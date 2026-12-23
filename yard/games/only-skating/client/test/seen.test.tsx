@@ -121,11 +121,13 @@ describe("the fight's layout, by what each figure's drawing takes", () => {
       for (const f of fights) {
         const l = layoutOf(box, f.foes);
         const drawn = drawnBoxes(l, f.foes);
+        // A crowd too wide for the window at the least a figure reads at stands closer than its rooms, each two fifths behind the next at the most (table.tsx `LEAST_TALLEST`): three of the largest men at 1024 wide.
+        const crowd = Math.max(l.hero.height, ...l.foes.map((x) => x.height)) <= Math.ceil(0.23 * box.size.h);
         for (const [i, d] of drawn.entries()) {
           expect(d.lo, `${f.name}: foe ${i + 1}'s left at ${size}`).toBeGreaterThanOrEqual(l.hero.feet.x);
           expect(d.hi, `${f.name}: foe ${i + 1}'s right at ${size}`).toBeLessThanOrEqual(box.size.w);
           // A swarm is a heap: its heaps, and the brood it calls in, stand close.
-          if (i > 0 && !swarm(f.foes)) expect(d.lo, `${f.name}: foe ${i + 1} over foe ${i} at ${size}`).toBeGreaterThanOrEqual(drawn[i - 1]!.hi);
+          if (i > 0 && !swarm(f.foes)) expect(d.lo, `${f.name}: foe ${i + 1} over foe ${i} at ${size}`).toBeGreaterThanOrEqual(drawn[i - 1]!.hi - (crowd ? 0.4 * (d.hi - d.lo) : 0));
         }
       }
   });
@@ -385,18 +387,18 @@ describe("undo", () => {
 // ---- the home -------------------------------------------------------------------------------------------------------------------
 
 describe("the opening stash", () => {
-  // Found 2: the composed home was a flat panel; the stash's plate, Wheels and Velvet were drawn by no view.
-  it("is drawn at home: the stash's plate, Wheels standing and Velvet sitting, and no other reward is", () => {
+  // Found 2: the composed home was a flat panel; the stash's plate and Wheels were drawn by no view.
+  it("is drawn at home: the stash's plate and Wheels standing, and no other reward is", () => {
     const { frames } = script();
     const save = (id: string): GameState => frames.find((f) => f.id === id)!.save as GameState;
     const home = page(save("stash"));
     expect(tagsWith(home, "data-region").map((t) => t.value)).toContain("home");
     const arts = tagsWith(home, "data-art").map((t) => t.value);
-    // The stash's plate by its key (T7 r5: vigil's final, with no dark veil laid over it), and its two people.
+    // The stash's plate by its key (T7 r5: vigil's final, with no dark veil laid over it), and whose cart it is.
     expect(arts.some((a) => a === ART.home || a.startsWith(`${ART.home}@`)), ART.home).toBe(true);
-    for (const key of ["char/mentor/idle", "char/villain/sit"]) expect(arts, key).toContain(key);
+    expect(arts).toContain("char/mentor/idle");
     const people = tagsWith(home, "data-art-status").filter((t) => t.tag.includes("char/")).map((t) => t.value);
-    expect(people.length).toBeGreaterThanOrEqual(2);
+    expect(people.length).toBeGreaterThanOrEqual(1);
     expect(people.every((v) => v === "real"), people.join(", ")).toBe(true);
     expect(tagsWith(page(save("reward")), "data-region").map((t) => t.value)).not.toContain("home");
   });

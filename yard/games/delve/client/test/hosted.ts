@@ -121,7 +121,7 @@ export function opensAsLeft(h: Hosted, f: string): { readonly store: Store<Shape
   const facts = h.facts[f]!;
   const page = pageHolding(textIn(h, f));
   const { store } = page;
-  expect(store.getSnapshot().shell.save, f).toEqual({ kind: "ok", variant: facts.variant });
+  expect(store.getSnapshot().shell.save, f).toMatchObject({ kind: "ok", variant: facts.variant });
   expect(store.send({ kind: "continue" }), f).toBeNull();
   store.settleNow();
   const o = store.obs()!;

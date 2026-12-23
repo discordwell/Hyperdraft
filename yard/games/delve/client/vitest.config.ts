@@ -16,6 +16,7 @@ export default defineConfig({
     ...tmpTest,
     include: ["test/**/*.test.tsx"],
     exclude: ["**/node_modules/**"],
-    testTimeout: 300_000,
+    // As the rules' tests have it (yard/vitest.config.ts): a loaded machine slows a test and never fails it.
+    testTimeout: 600_000,
   },
 });

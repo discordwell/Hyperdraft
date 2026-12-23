@@ -34,7 +34,7 @@ import { timesOf } from "./bar.ts";
 import { counted, landingOf, isVelvet, standsAt, timesNow } from "./landing.ts";
 import { atHer, heldUp, velvetOf } from "./park.ts";
 import { hatCoin, landRefusal, landable, landsFree, landsOnThing, rideRefusal, skateFor } from "./payload.ts";
-import { arrivesHere, fallsFor, landCosts, payWords, readsKinds, rowOf, spotHears, spotSigns, spotView, swingsHere, would } from "./spots.ts";
+import { arrivesHere, fallsFor, landCosts, payWords, readsKinds, rowOf, spotHears, spotHearsLandings, spotSigns, spotView, swingsHere, would } from "./spots.ts";
 import type { SpotHeard } from "./spot-verbs.ts";
 import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, lendHealth, whistles } from "./ride.ts";
 import { wornNow } from "./stale.ts";
@@ -186,12 +186,16 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   const next = cleared && !landing.endsFight ? nextIn(es, s, landing) : null;
   if (next !== null && (next.nextSays !== null || next.nextSwing > 0)) words.push(next.nextSays ?? `Who steps in hits you for ${next.nextSwing}.`);
   if (next !== null && next.nextDoes !== null && next.nextDoes.says !== "") words.push(next.nextDoes.says);
-  if (anyway > 0) words.push(`They close in for ${anyway} all the same.`);
+  if (anyway > 0) words.push(`They close in for ${anyway} all the same, and no Block stops it.`);
   if (goesOn) words.push("Your turn goes on.");
   // Where the Receiver is about, what it makes of the Block she has left is as true of a landing as of a ride.
-  const c = goesOn || cleared || (atHer(es) === undefined && velvetOf(es) === null) ? null : endCopy(es, payloadText({ t: "land", foe }));
+  // So is what those it leaves standing do to the place.
+  const heard = spotHearsLandings(es, s);
+  const c = goesOn || cleared || (atHer(es) === undefined && velvetOf(es) === null && !heard) ? null : endCopy(es, payloadText({ t: "land", foe }));
   if (c !== null && c.collected > 0) words.push(collectedWords(c.collected, c.nextBlow));
-  return { ...(c === null || c.collected === 0 ? {} : { collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }) }), payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing, letsGo: settled.letGo.length, brings, goesOn, ...(costs === null ? {} : { costs: costs.says }), ...(hand === null ? {} : { longest: hand.tricks }) };
+  const then = c === null || !heard || landing.trick !== undefined ? null : spotHears(es, s, c.heard, landing);
+  if (then !== null) words.push(then.says);
+  return { ...(c === null || c.collected === 0 ? {} : { collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }) }), payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing: then === null ? landing : { ...landing, trick: then }, letsGo: settled.letGo.length, brings, goesOn, ...(costs === null ? {} : { costs: costs.says }), ...(hand === null ? {} : { longest: hand.tricks }) };
 }
 
 /** The price of landing on the thing in the row, or null with none there to land on: "118. Half on each: 59. Fells Crawler 2 and Crawler 3. Over go the pots: nobody else comes." */
@@ -455,7 +459,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     marks: { grabbedBy: s.grabbedBy, roped: s.roped, ...(s.ropedOff === undefined ? {} : { ropedOff: s.ropedOff }), whistled: s.whistled, sand: s.sand, marked: s.marked, heckled: s.heckled, lifted: [...s.lifted] },
     tearGrip: lineTuning(es.game).tearLoose.grip,
     stale: open ? staleKind(es, s) : null,
-    worn: open ? wornNow(es, s) : {},
+    ...(open ? wornNow(es, s) : { worn: {}, wornBefore: [] }),
     management: managementNow(es, s),
     ...nextIn(es, s),
     tricksThisTurn: s.tricksThisTurn,

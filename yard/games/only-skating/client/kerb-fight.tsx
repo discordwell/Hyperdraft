@@ -20,7 +20,7 @@ import { ActPlace, blessingsByGod, placeNow, useBarStands } from "./bar.tsx";
 import { BehindItem } from "./grid.tsx";
 import { Owed, Owns, MapSign, PartsRow, ROW, kerbSizes, owedW, room, type Sizes } from "./kerb-bar.tsx";
 import { KerbStone, Plasters, STENCIL, useRadio } from "./kerb.tsx";
-import { written } from "./line.tsx";
+import { isFlat, written } from "./line.tsx";
 import { type Aside, type N, Num, wayInk } from "./num.tsx";
 import { KERB, LINE_PRESS } from "./phone/table.ts";
 import type { FightLayout, Shape, SkateObs } from "./shape.tsx";
@@ -131,11 +131,17 @@ export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; read
   );
 }
 
-/** A foe's health on the stone under him: its number as hers is sprayed there, its bar, and under them what stands on him. */
+/** How large a foe's health is sprayed on the stone, in px. */
+export const foeFigures = (high: number, wide: number, phone: boolean): number => (phone ? (wide < 100 ? 24 : 32) : 48 * (high / STONE) * (isFlat(wide, false) ? 1 : 0.84));
+
+/**
+ * A foe's health on the stone under him: its number as hers is sprayed there, and beside it its bar, under what stands on him
+ * (sheet.ts); the landing's sign has the stone below them (line.tsx `landRect`).
+ */
 export function StonePlate(props: ComponentProps<typeof Plate> & { readonly high: number; /** Its part of the stone, where `rect` does not say. */ readonly wide?: number }) {
   const { high, wide: across, ...rest } = props, p = rest.plate, wide = rest.rect?.w ?? across ?? 200, phone = useForm() === "phone";
-  const u = rest.u ?? Math.min(1.2 * (high / STONE), Math.max(0.86, wide / Math.max(1, p.statuses.length) / 52));
-  const px = phone ? (wide < 100 ? 24 : 32) : 50 * (high / STONE) * (wide < 130 ? 0.84 : 1);
+  const px = foeFigures(high, wide, phone);
+  const u = rest.u ?? Math.min(1.1 * (high / STONE), Math.max(0.8, (wide - String(p.hp).length * 0.4 * px - 12) / Math.max(1, p.statuses.length) / 48));
   const drawn = <span data-value-of={valueField.hp(p.figure)} style={{ ...STENCIL, fontSize: px, flex: "none" }}>{p.hp}</span>;
-  return <Plate {...rest} u={u} plate={p.instead === undefined ? { ...p, instead: { drawn, said: `health ${p.hp} of ${p.maxHp}`, bar: true } } : p} />;
+  return <Plate {...rest} u={u} emptyRow={false} plate={p.instead === undefined ? { ...p, instead: { drawn, said: `health ${p.hp} of ${p.maxHp}`, bar: true } } : p} />;
 }

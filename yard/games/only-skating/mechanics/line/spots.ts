@@ -246,13 +246,15 @@ export function fallsFor(es: EncSim, s: LineState): SpotDid | null {
   const at = openAt(es, s);
   return at?.row.falls?.(at) ?? null;
 }
-/** What Ride on says of the spot from what the copy of the ride heard: the place's own doing as her next turn starts, or a foe's move that brings the trick on. */
-export function spotHears(es: EncSim, s: LineState, heard: readonly SpotHeard[]): SpotDid | null {
+/** Whether LAND too says what the foes' moves bring on here (`hearsLandings`). */
+export const spotHearsLandings = (es: EncSim, s: LineState): boolean => openAt(es, s)?.row.hearsLandings === true;
+/** What Ride on says of the spot, or a LAND, from what the copy of it heard: the place's own doing as her next turn starts, or a foe's move that brings the trick on. */
+export function spotHears(es: EncSim, s: LineState, heard: readonly SpotHeard[], landing?: Landing): SpotDid | null {
   const at = openAt(es, s);
   if (at === null) return null;
   const then = heard.find((h) => h.ev === LINE_EV.spotDone && h.at === "start");
   if (then !== undefined) return { n: then.n, later: true, says: then.told };
-  return at.row.hears?.(at, heard) ?? null;
+  return at.row.hears?.(at, heard, landing) ?? null;
 }
 /** What stands over each of them for what the ride brings him to do, in place of the hit he shows. */
 export function spotSigns(es: EncSim, s: LineState, heard: readonly SpotHeard[]): readonly SpotSign[] {

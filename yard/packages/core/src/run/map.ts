@@ -768,6 +768,15 @@ export function playOpening(sim: Sim): void {
   playSceneAct(sim, scene);
 }
 
+/** The scenes the modules have play as their acts come to stand on the board (mechanic.ts `HubActs.opens`), until the player's next action. */
+export function playHubScenes(sim: Sim): void {
+  const { run } = sim.state;
+  const shows = modulesOf(sim.game).flatMap((m) => m.hub?.opens?.(sim.game, run, run.mech?.[m.id] ?? null) ?? []);
+  if (shows.length === 0) return;
+  const map = ensureMap(sim);
+  map.scenes = [...(map.scenes ?? []), ...shows];
+}
+
 /** The player acts, wherever: the scenes showing since the step before have been seen (engine/step.ts). */
 export function passRowScenes(state: GameState): void {
   if (state.run.map?.scenes !== undefined) delete state.run.map.scenes;
@@ -935,7 +944,7 @@ export function travel(sim: Sim, stop: StopId): void {
       return endDay(sim);
     case "either":
       // The board waits on the choice (choosingAt): its actions are the stop's, and the one taken ends the day.
-      return;
+      return playHubScenes(sim);
     case "mech":
       return enterMechStop(sim, s, d.does);
   }

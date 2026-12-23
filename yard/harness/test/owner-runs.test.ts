@@ -24,8 +24,10 @@ const pool = Object.values(noir.content.cards)
   .filter((c) => c.type !== "junk" && c.rarity !== "starter")
   .map((c) => c.id as string);
 const script = { take: pool, upgrade: pool, remove: [] };
-const runA = scriptedRun(noir, 12, script, { difficulty: "regular", runId: "r-person-a-00012" });
-const runB = scriptedRun(noir, 11, script, { difficulty: "regular", runId: "r-person-b-00011" });
+// Most of an act is further than the random bot gets. In a late fight the greedy player weighs near two hundred ways a move.
+const CAP = 120;
+const runA = scriptedRun(noir, 12, script, { difficulty: "regular", runId: "r-person-a-00012", cap: CAP });
+const runB = scriptedRun(noir, 11, script, { difficulty: "regular", runId: "r-person-b-00011", cap: CAP });
 
 /** A folder holding these logs, and one bot's run that is no person's. */
 function folder(name: string, logs: readonly RunLog[]): string {

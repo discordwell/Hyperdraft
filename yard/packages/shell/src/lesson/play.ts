@@ -4,6 +4,7 @@
 import type { Store } from "../app/store.ts";
 import type { ActionKey, GameShape, Namespace, ObsOf, StateOf } from "../game.ts";
 import { storageKey } from "../game.ts";
+import { readGuide } from "../wiki/taught.ts";
 import type { Step, Table, Turns } from "./lead.ts";
 import { lead } from "./lead.ts";
 
@@ -50,6 +51,15 @@ export function lessonLeft(store: Store<GameShape>): boolean {
     return left.has(store);
   }
 }
+
+/** Whether somebody has played here: a run is behind him, or the guide beside a fight was left. The lesson is not laid before him unasked. */
+export const hasPlayed = (store: Store<GameShape>): boolean => store.past.last.length > 0 || readGuide(store.deviceStore(), store.game.ns) === "done";
+
+/** Whether the lesson lies itself over the fight a run stands in: once, before a browser's first one; under test hooks only when asked. */
+export const lessonDue = (store: Store<GameShape>, obs: ObsOf<GameShape>): boolean => {
+  const { lesson } = store.game;
+  return lesson !== undefined && !("__yard" in globalThis) && !lessonLeft(store) && !hasPlayed(store) && (lesson.at(obs)?.turn ?? 2) <= 1;
+};
 
 /** Plays the lesson over whatever the page shows, and gives that back when it is over or skipped. */
 export function playLesson(store: Store<GameShape>): void {

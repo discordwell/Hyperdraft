@@ -44,6 +44,7 @@ import type { PartyId } from "../bible/story.ts";
 import { parties } from "../bible/story.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { PARK } from "../content/park.ts";
+import type { Thrown } from "../mechanics/line/park.ts";
 import type { Country, SpotId } from "./spots.ts";
 import { LEVELS, SPOTS, SPOT_IDS, plateOfSpot, spotOf, spotOfFight, spotOfPlate } from "./spots.ts";
 
@@ -221,6 +222,9 @@ export type PlacePaid = { readonly place: string; readonly pays: readonly SpotPa
 /** A foe taking a card of her next hand, as it happens (slice.tsx `onCue`; lifted.tsx): who, and when, on which replay's clock. */
 export type Lifted = { readonly foe: number; /** How many go at once. */ readonly n: number; readonly replay: number; readonly at: number };
 
+/** The last boss hitting her with her own cards, as it happens (slice.tsx `onCue`; thrown.tsx): which, and when, on which replay's clock. */
+export type Flung = Thrown & { /** What they take of her in all. */ readonly n: number; readonly foe: number; readonly replay: number; readonly at: number };
+
 /** One picture of a scene played over the page (the shell's `ScenePicture`): its art key, and its lines by who says them. */
 export type SeamPicture = { readonly picture: string | null; readonly lines: readonly { readonly by: string | null; readonly text: string }[] };
 
@@ -240,7 +244,7 @@ export type Beaten = { readonly enemy: string; readonly name: string };
  * hand is on the stage (line/hand.ts), and nothing is said over it. `best`: the run's biggest landing; `left`: the boss
  * who stood as the run was lost (end.tsx).
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; /** A boss comes in, in the step replayed: when that began. */ readonly comes?: Pick<Landed, "replay" | "at"> | null; /** The fight ends in the step replayed, as his last blow or hers lands: what she plays with leaves the page. */ readonly ends?: "won" | "lost" | null; readonly fallen?: Fallen | null; /** The spot's trick, done in the step replayed. */ readonly paid?: Paid | null; /** A card taken off her next hand, in the step replayed. */ readonly lifted?: Lifted | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly beaten?: Beaten | null; /** What the place of the fight has paid so far, and on each of its pages after it. */ readonly place?: PlacePaid | null; /** All as the page the last step was taken on said them, until it goes. */ readonly was?: { readonly won: number | null; readonly beaten: Beaten | null; readonly place?: PlacePaid | null }; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null; /** The act so far, and what is true of a run just lost (hindsight.ts). */ readonly road?: Road; readonly hindsight?: string | null };
+export type Local = { readonly aim: number | null; /** The card played in the last step, by its action's key; none for any other step. */ readonly play?: string | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; /** A boss comes in, in the step replayed: when that began. */ readonly comes?: Pick<Landed, "replay" | "at"> | null; /** The fight ends in the step replayed, as his last blow or hers lands: what she plays with leaves the page. */ readonly ends?: "won" | "lost" | null; readonly fallen?: Fallen | null; /** The spot's trick, done in the step replayed. */ readonly paid?: Paid | null; /** A card taken off her next hand, in the step replayed. */ readonly lifted?: Lifted | null; /** Her own cards thrown at her, in the step replayed. */ readonly flung?: Flung | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly beaten?: Beaten | null; /** What the place of the fight has paid so far, and on each of its pages after it. */ readonly place?: PlacePaid | null; /** All as the page the last step was taken on said them, until it goes. */ readonly was?: { readonly won: number | null; readonly beaten: Beaten | null; readonly place?: PlacePaid | null }; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null; /** The act so far, and what is true of a run just lost (hindsight.ts). */ readonly road?: Road; readonly hindsight?: string | null; /** Scuff has said in this run why a card done again is worth less (again.tsx). */ readonly toldAgain?: boolean };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -249,7 +253,7 @@ export type Local = { readonly aim: number | null; readonly rest: { readonly hea
  * (views.tsx `overPictures`).
  */
 export type EndingKey = "a4-free" | "a4-down";
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene"; /** How many of the seam's pictures stand over the page (views.tsx `roadPictures`). Absent: all of them. */ readonly seam?: number } | { readonly t: "seamOf"; readonly act: number } | { readonly t: "ending"; readonly key: EndingKey };
+export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene"; /** How many of the seam's pictures stand over the page (views.tsx `roadPictures`). Absent: all of them. */ readonly seam?: number } | { readonly t: "seamOf"; readonly act: number } | { readonly t: "ending"; readonly key: EndingKey } | { readonly t: "toldAgain" };
 
 export type Model = {
   /** The newest observation, and the one of the page presented now (a step's first, until a cut). */
@@ -259,6 +263,7 @@ export type Model = {
   readonly view: View | null;
   readonly legal: readonly Legal<Shape>[];
   readonly aim: number | null;
+  readonly play?: string | null;
   readonly rest: { readonly heal: number } | null;
   readonly scene: number;
   readonly said?: Said | null;
@@ -268,6 +273,7 @@ export type Model = {
   readonly fallen?: Fallen | null;
   readonly paid?: Paid | null;
   readonly lifted?: Lifted | null;
+  readonly flung?: Flung | null;
   readonly seam?: readonly SeamPicture[] | null;
   readonly won?: number | null;
   readonly beaten?: Beaten | null;
@@ -275,6 +281,7 @@ export type Model = {
   readonly place?: PlacePaid | null;
   readonly ending?: EndingKey | null;
   readonly greeted?: boolean;
+  readonly toldAgain?: boolean;
   /** The card that did something last in the step replayed (`Local.fired`). */
   readonly fired?: Fired | null;
   /** The parts of hers that did something last (`pops.tsx`). */
@@ -601,7 +608,7 @@ export function partyOfMark(mark: string | undefined): PartyId | null {
  *   hard   the Unbending Captain on the stair (LN281: the knights at full size)
  *   boss   the Pay Wagon with a Bailiff standing for a debt, an Ultimate on the bar to land
  *   run    Act 1's zine page, three rows walked
- *   home   the stash under the rail with the gods' first offer beside the three parts (LN545, LN551)
+ *   home   the stash under the rail: the three first parts, one of which she takes (LN545, LN551)
  *   last   the Last Park (T7 r5; LN613, LN620, LN621): Velvet hanging at 1, Bailiffs on the rails for the debts Scuff
  *          owes, and Skate with her beside the kicktail where the run has earned it
  *   offer  the gods' offer at a Rest (T7 r5; LN577, LN614): two blessings held out, each under its god's mark and name,

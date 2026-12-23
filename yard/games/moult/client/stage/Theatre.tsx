@@ -3,6 +3,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import type { StageProbe, StageProps, Theatre as ShellTheatre } from "../../../../packages/shell/src/game.ts";
+import { askFor, awaited, quiet as pageQuiet, stillOf } from "../../../../packages/shell/src/art/coming.ts";
 import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import { StageClock } from "../../../../packages/shell/src/stage/driver.ts";
 import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
@@ -14,10 +15,10 @@ import { BORDER } from "../book/sheet.ts";
 import { GROUNDS } from "../book/pictures.ts";
 import { ahead, stays } from "./ahead.ts";
 import { imageOf } from "./fetched.ts";
-import { BOOK } from "./bestiary.ts";
-import { ALL, aimed, alone, castNow, climbs, did, dry, laid, meant, named, spoken, would } from "./castnow.ts";
+import { JARS } from "./bestiary.ts";
+import { ALL, aimed, alone, castNow, climbs, did, dry, laid, lying, meant, named, spoken, would } from "./castnow.ts";
 import { STAND, meantAfter } from "./meant.ts";
-import { CAST, Company, dirOf } from "./company.ts";
+import { CAST, Company, dirOf, emptyOf } from "./company.ts";
 import { flatPainter } from "./flat.ts";
 import { numbersIn } from "./numbers.ts";
 import type { Ground, Painter } from "./paint.ts";
@@ -41,9 +42,7 @@ export function groundAt(pic: string, w: number, feet: number): Ground & { /** H
   return { pic, x: 0, y: feet - high * 0.83, w, h: high, top: w < 1000 ? BORDER * 0.42 : LEAF.top + BORDER, sides: w < 1000 ? [150 + BORDER * 0.42, w - 8 - BORDER * 0.42] : [LEAF.left + BORDER, w - LEAF.right - BORDER], under: w < 1000 ? 2 : LEAF.under };
 }
 
-/** On a leaf a blow goes out over the border, and over the head of the page too: how much of the page above its rect the stage has. */
-const RULED = 30 + BORDER;
-const above = (y: number): number => (BOOK ? y : 0);
+const RULED = 34 + BORDER;
 
 function Stage(props: StageProps) {
   const latest = useRef(props);
@@ -72,7 +71,7 @@ function Stage(props: StageProps) {
     }
     const time = new StageClock(clock, replay), company = new Company();
     const came = clock.now(), ground = GROUNDS[latest.current.scene.backdrop ?? ""];
-    let active = true, failed = false, renders = 0, drawn = -1000, facts: StageProbe, ids = "", told = Number.NEGATIVE_INFINITY;
+    let active = true, stood = Promise.resolve(), failed = false, renders = 0, drawn = -1000, facts: StageProbe, ids = "", told = Number.NEGATIVE_INFINITY;
     const tell = (now: number): void => {
       const here = company.present(now), key = here.join("|");
       if (key === ids) return;
@@ -89,7 +88,7 @@ function Stage(props: StageProps) {
     const draw = (): void => {
       end.drew();
       const p = latest.current, now = time.now();
-      const { w, h } = p.scene.rect, head = above(p.scene.rect.y);
+      const { w, h } = p.scene.rect, head = p.scene.rect.y;
       company.still = levelOf(p.motion()) === "off";
       const dpr = typeof devicePixelRatio === "number" ? devicePixelRatio : 1;
       const per = SHARP * Math.min(PER_MOST, dpr * p.scale, Math.sqrt(PIXELS_MOST / (w * (h + head))));
@@ -97,12 +96,14 @@ function Stage(props: StageProps) {
       // The leaf's first ruled line, as book/Leaf.tsx lays it.
       paint.size(w, h + head, per, head, feet + RULED);
       company.awaits(paint.has, now);
-      if (!laid.get() && ((company.painted(paint.has) && (ground === undefined || imageOf(ground).complete)) || clock.now() - came > LAID_MS)) laid.set(true);
+      if (!laid.get() && ((company.painted(paint.has) && (ground === undefined || stillOf(ground, 0) !== null || imageOf(ground).complete)) || clock.now() - came > LAID_MS)) laid.set(true);
       const moving = company.moving(now);
       company.would = would.get() ?? 0;
+      const on = groundAt(p.scene.backdrop, w, feet);
+      company.top = on.top;
       const seen = company.at(p.frozen && p.holding?.() !== true && !moving && replay.progress() === null ? 0 : now);
       const { at, over: pointed } = aimed.get(), looks = at.length === 0 ? seen.looks : seen.looks.map((l) => (at.includes(l.who) ? { ...l, aim: l.who === pointed || pointed === ALL ? 2 as const : 1 as const } : l));
-      paint.draw(head === 0 ? { ...seen, looks } : { ...seen, looks, shove: { ...seen.shove, y: seen.shove.y + head } }, groundAt(p.scene.backdrop, w, feet), seen.t);
+      paint.draw(head === 0 ? { ...seen, looks } : { ...seen, looks, shove: { ...seen.shove, y: seen.shove.y + head } }, on, seen.t);
       numbers.show(seen.numbers, now, company.still);
       // The page goes with the table under it.
       const page = document.querySelector<HTMLElement>('[data-region="fight"]'), { x, y } = seen.shove;
@@ -137,6 +138,16 @@ function Stage(props: StageProps) {
       tell(now);
       return company.placed(now) && (levelOf(latest.current.motion()) === "off" || clock.now() - told >= 260);
     });
+    // Only when a number is put: it reads the page.
+    company.signs = () => {
+      const box = over.current?.getBoundingClientRect(), by = (box?.width ?? 0) / latest.current.scene.rect.w;
+      if (box === undefined || by === 0) return [];
+      return [...document.querySelectorAll('[data-region="fight"] [data-intent-of]')].map((e) => {
+        const r = e.getBoundingClientRect();
+        return { x: (r.x + r.width / 2 - box.x) / by, y: (r.y + r.height / 2 - box.y) / by, w: r.width / by, h: r.height / by };
+      });
+    };
+    lying.is = () => company.lie;
     let landed = Number.NEGATIVE_INFINITY;
     const unsubscribe = replay.subscribe((d) => {
       // Said too where the player has gone on before it played: it holds nothing up.
@@ -174,18 +185,29 @@ function Stage(props: StageProps) {
       const arts = [...new Set([...p.scene.figures.map((f) => f.art), ...began(wordAt(p.scene.figures.find((f) => f.id === "player")?.mood?.["fight"]).split(":")[2] ?? "").map((e) => `enemy/${e.enemy}`)])];
       // Perkin Loy is out of a shell and in the next within a second.
       const loy = p.scene.figures.find((f) => f.art.startsWith("enemy/loy_")), coming = loy === undefined ? [] : ["loy_open", "loy", wordAt(loy.mood?.["comes"])].filter((x) => x !== "");
-      const dirs = new Set([...arts.map((art) => (art === "hero" ? "hero" : dirOf(art.slice(6)))), ...coming.map(dirOf)]);
-      const theirs = [...dirs].flatMap((d) => { const dir = `${d}/`; return Object.keys(PICTURES).filter((pic) => pic.startsWith(dir)); });
-      for (const pic of theirs.sort((a, b) => Number(/\/(idle|rest)$/.test(b)) - Number(/\/(idle|rest)$/.test(a)))) paint.want(pic);
-      paint.want("cast/stand");
-      paint.want("cast/front");
-      paint.want("cast/fallen");
+      // So is the Dowager, and what she leaves stands there.
+      const climbing = arts.flatMap((art) => { const foe = art.slice(6), left = emptyOf(foe); return left === null ? [] : [left, foe.replace(/\d$/, (n) => `${Number(n) + 1}`)]; });
+      const dirs = new Set([...arts.map((art) => (art === "hero" ? "hero" : dirOf(art.slice(6)))), ...[...coming, ...climbing].map(dirOf)]);
+      const theirs = [...dirs].flatMap((d) => { const dir = `${d}/`; return Object.keys(PICTURES).filter((pic) => pic.startsWith(dir)); }), stands = (pic: string): boolean => /\/(idle|rest)$/.test(pic);
+      // As they stand first, and then her cards, before how anybody strikes: on a slow line forty at once left the leaf empty for half a minute (2026-12-23).
+      for (const pic of theirs.filter(stands)) paint.want(pic);
       safely();
+      const here = askFor("the stage"), moves = theirs.filter((pic) => !stands(pic));
+      stood = (async () => {
+        await paint.ready();
+        here();
+        if (awaited().length > 0) await pageQuiet();
+        for (const some of [moves.filter((pic) => pic.startsWith("hero/")), moves.filter((pic) => !pic.startsWith("hero/")), ["cast/stand", "cast/front", "cast/fallen", ...JARS]]) {
+          if (!active) return;
+          for (const pic of some) paint.want(pic);
+          await paint.ready();
+        }
+      })();
     };
     update.current();
     // Another act's beasts, once the page has what it needs itself.
-    void paint.ready().then(() => active && ahead(Number(wordAt(latest.current.scene.figures.find((f) => f.id === "player")?.mood?.["fight"]).split(":")[0]) || 1));
-    latest.current.onApi({ ready: () => paint.ready(), probe: () => { end.settle(); return facts; }, draw: safely });
+    void stood.then(() => active && ahead(Number(wordAt(latest.current.scene.figures.find((f) => f.id === "player")?.mood?.["fight"]).split(":")[0]) || 1));
+    latest.current.onApi({ ready: () => stood, probe: () => { end.settle(); return facts; }, draw: safely });
     clock.loop(() => {
       if (!active) return false;
       if (graphics?.gone() === true) { failed = true; setFlat(true); return false; }
@@ -205,6 +227,7 @@ function Stage(props: StageProps) {
       spoken.say(null);
       did.put([]);
       graphics?.stop();
+      lying.is = () => false;
       unsubscribe();
       unaimed();
       unshown();
@@ -225,9 +248,9 @@ function Stage(props: StageProps) {
   useLayoutEffect(() => { update.current(); }, [props.scene, props.scale, props.form]);
   const { rect } = props.scene;
   return (
-    <div data-region="stage" aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y - above(rect.y), width: rect.w, height: rect.h + above(rect.y), overflow: "hidden" }}>
+    <div data-region="stage" aria-hidden="true" style={{ position: "absolute", left: rect.x, top: 0, width: rect.w, height: rect.h + rect.y, overflow: "hidden" }}>
       {flat ? <canvas ref={canvas} data-stage="flat" style={{ display: "block", width: "100%", height: "100%" }} /> : <div ref={room} style={{ display: "contents" }} />}
-      <div ref={over} style={{ position: "absolute", inset: `${above(rect.y)}px 0 0`, pointerEvents: "none" }} />
+      <div ref={over} style={{ position: "absolute", inset: `${rect.y}px 0 0`, pointerEvents: "none" }} />
     </div>
   );
 }

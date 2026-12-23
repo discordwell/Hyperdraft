@@ -153,7 +153,7 @@ type Sum = ReturnType<typeof sumOf>;
  * The line at `rect` on a phone: a press on it and a drag onto a foe lands it there; a drop anywhere else springs back;
  * with nothing open to land it on, it is not lifted. `cards` are the line's cards, named in the points' words.
  */
-export function PhoneLine(props: { readonly line: LineView; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly rect: Rect; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; /** The card that goes on next: it flies to the points. */ readonly gets?: Gets | null; /** What it would be with the card looked at. */ readonly then?: Numbers["line"] | null; /** What the debts ask whose Bailiffs are not on the stage (asks.tsx). */ readonly asks?: ReactNode }) {
+export function PhoneLine(props: { readonly line: LineView; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly rect: Rect; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; /** The card that goes on next: it flies to the points. */ readonly gets?: Gets | null; /** What it would be with the card looked at. */ readonly then?: Numbers["line"] | null; /** What the debts ask whose Bailiffs are not on the stage (asks.tsx). */ readonly asks?: ReactNode; /** The card of her hand she looks at (../line.tsx `Line`). */ readonly same?: number | null }) {
   const v = props.line;
   const then = props.then ?? null;
   const ends = landings(props.turn);
@@ -229,7 +229,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
       >
         <span aria-hidden="true" data-line-tricks="" style={{ display: "inline-flex", flex: "none" }}>
           {props.cards.map((c, i) => (
-            <span key={`${c.uid}:${props.cards.slice(0, i).filter((x) => x.uid === c.uid).length}`} className="display" style={{ ...stuckLook(c, STICKER.w, STICKER.h), marginLeft: i === 0 ? 0 : step - STICKER.w }}>
+            <span key={`${c.uid}:${props.cards.slice(0, i).filter((x) => x.uid === c.uid).length}`} className="display" {...(c.uid === props.same ? { "data-same": "" } : {})} style={{ ...stuckLook(c, STICKER.w, STICKER.h, c.uid === props.same), marginLeft: i === 0 ? 0 : step - STICKER.w }}>
               <Stuck card={c} w={STICKER.w} h={STICKER.h} />
             </span>
           ))}

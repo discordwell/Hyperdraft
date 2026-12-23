@@ -42,6 +42,7 @@ import { game } from "../content/index.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
 import { foeLineOf } from "../mechanics/line/data.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
+import type { Thrown } from "../mechanics/line/park.ts";
 import { handAt } from "../mechanics/line/hand.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { SpotDone, SpotMoved } from "../mechanics/types.ts";
@@ -49,7 +50,7 @@ import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/typ
 import type { GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, mechOf } from "./shape.tsx";
 import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, playbackOf } from "./playback.ts";
-import { flightOf, hurts, joltOf } from "./blows.ts";
+import { flightOf, hurts, joltOf, volley } from "./blows.ts";
 import { DIE, LEAVES, RISE, endsItself, isBelow } from "./skin/below/names.ts";
 import { BOSS_GOES, FIVE_OVER, SLAM_LANDS, inLine, slam, trickFor } from "./skin/plays.ts";
 import { PACE } from "./pace.ts";
@@ -247,6 +248,12 @@ function endsHer(cue: EventCue, at: At): boolean {
   const { list, i } = placeOf(cue);
   const next = list.slice(i + 1).find((x) => !isBlock(x) && x.e === "hp" && x.unit.unit === "player");
   return next !== undefined && !isBlock(next) && next.e === "hp" && next.after <= 0;
+}
+
+/** Whether her own cards were thrown at her right before this. */
+function thrownBefore(cue: EventCue): boolean {
+  const { list, i } = placeOf(cue), was = list[i - 1];
+  return was !== undefined && !isBlock(was) && isMech(was, LINE, FOE_EV.thrown);
 }
 
 /** From the last blow on everything goes slower until he lies; a press goes on to the page. */
@@ -791,6 +798,14 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case FOE_EV.kept:
       // The cards of the landing go over to it: how many, on it, before it hits her with them.
       return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "seized", e.n), { beat: "sound", sound: "card.taken" }, hold(HOLD.line, at.level)];
+    case FOE_EV.thrown: {
+      // Each of them is a small blow of its own; what they took together goes off her plate as the last has struck. With
+      // motion off none flies, and the number says it.
+      const boss = e.about?.foe, own = e.about?.own as unknown as Thrown | undefined;
+      if (boss === undefined || own === undefined || at.level === "off") return [];
+      const { lands, all } = volley(own.landed.length + own.hand.length), ends = endsHer(cue, at);
+      return [{ beat: "turn", who: FIG.foe(boss as number) }, { beat: "pose", who: FIG.foe(boss as number), pose: "attack", ms: all, at: [HERO] }, ...lands.map((after): Beat => ({ beat: "hit", who: HERO, amount: 1, blocked: false, by: null, after, pause: 0, force: 0, jolt: 2 })), ...(ends ? [{ beat: "pose", who: HERO, pose: FALLS_POSE, as: "hit", after: all, ms: ENDS_HER.ms - ENDS_HER.after } as const] : []), { beat: "hold", ms: all + (ends ? ENDS_HER.ms - ENDS_HER.after : 0), ...(ends ? { press: "ends" } : {}) }];
+    }
     case FOE_EV.lifted:
       return e.about?.foe === undefined ? [] : [...stepsUp(e, cue, at), hold(HOLD.lifts, at.level), stamp(FIG.foe(e.about.foe as number), "shorthanded", e.n)];
     case FOE_EV.aimBroken:
@@ -909,6 +924,8 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
         if (down.length > 0) return down;
         if (!ofHit(e.unit.uid, cue)) return endOf(e.unit.uid, cue, at);
       }
+      // What her own cards took together goes off her plate once the last has struck; with no beat it would go as they set out.
+      if (thrownBefore(cue)) return [{ beat: "hold", ms: 0 }];
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
       return comesIn(e, cue, at);
