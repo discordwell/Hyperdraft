@@ -12,7 +12,7 @@ const first = (moves: Move[], kind: string) => moves.find((m) => m.kind === kind
 const endMove = (moves: Move[]): Move | undefined => first(moves, 'done') ?? first(moves, 'attack') ?? first(moves, 'block') ?? first(moves, 'pass') ?? first(moves, 'end');
 
 function endWord(move: Move): string {
-  if (move.kind === 'done') return /^Done/.test(move.label) || move.why_not ? 'Done' : 'None';
+  if (move.kind === 'done') return /^Done/.test(move.label) || move.why_not ? 'Done' : move.label;
   if (move.kind === 'attack') return move.attackers.length ? `Attack with ${move.attackers.length}` : 'No attack';
   if (move.kind === 'block') return move.blocks.length ? 'Block' : 'No blocks';
   return move.kind === 'end' ? 'End turn' : /^Let .* happen$/.test(move.label) ? 'Let it happen' : /^No answer/.test(move.label) ? 'No answer' : /^Let their turn end/.test(move.label) ? 'Let it end' : /^Go on/.test(move.label) ? 'Go on' : /^On to the damage/.test(move.label) ? 'Damage' : move.label;
@@ -25,6 +25,7 @@ const VERBS: [RegExp, string][] = [
   [/^Cast /, 'casts '], [/^Play /, 'plays '], [/^Attack with /, 'attacks with '], [/^Attack: /, 'attacks with '], [/^Keep this hand/, 'keeps the hand'],
   [/^(Mulligan: |Draw a new hand).*/, 'takes a new hand'], [/^No blocks/, 'does not block'], [/^No attack/, 'does not attack'], [/^End turn/, 'ends the turn'],
   [/^Flash back /, 'casts from the graveyard '], [/^(Your|Their) turn$/, 'begins a turn'], [/^(.+): Pay (.+)$/i, 'pays $2 for $1'], [/^(.+): Discard (.+)$/i, 'discards $2 for $1'], [/^(.+): Don't (pay|discard)$/, 'does not $2 for $1'], [/^(.+): Tapped$/, 'lays $1 tapped'], [/^Choose /, 'chooses '], [/^Use /, 'uses '],
+  [/^Keep /, 'keeps '], [/^Put /, 'puts '], [/^Take /, 'takes '], [/^Tap /, 'taps '], [/^Exile /, 'exiles '], [/^Return /, 'returns '], [/^Discard /, 'discards '],
 ];
 
 /** A step from its verb on. The server's words are the reader's ("Cast Doom Blade → their Goblin"); where the other side
@@ -43,7 +44,7 @@ const MOMENTS: Readonly<Record<string, string>> = { upkeep: 'Their upkeep', draw
 /** What ended it, as either core says it. */
 const LOST: Readonly<Record<string, string>> = { life: 'life ran out', 'Out of life': 'life ran out', 'empty library': 'library ran out', 'Out of cards': 'library ran out' };
 
-export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'cause'> = {
+export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause'> = {
   terms: TERMS,
   signs: withSigns,
   about: (card) => {
@@ -73,4 +74,5 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | '
   modeGroup: (move) => (move.x !== null && move.label.includes('tapping a creature') ? 'Tapping a creature' : undefined),
   cause: ({ won, cause }, _last, _page, whose) => (won === null ? 'Both fell at once' : `${whose(won ? 'foe' : 'you')} ${LOST[cause] ?? cause}`),
   dies: (from, to) => /creatures|others|lanes/.test(from) && (to === null || /graveyard|exile/.test(to)),
+  saysGone: (step, name) => / exiled\b/.test(step.label) && step.label.includes(name), // "their Badgermole Cub exiled"
 };

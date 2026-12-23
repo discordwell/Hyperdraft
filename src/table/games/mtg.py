@@ -103,7 +103,8 @@ class _Watched:
             return super().apply(game, a)
         mover = P.PORT.decision(game).seat
         said = {seat: _said(game, seat, a, mover) for seat in _readers(game)}
-        moves, asks, chosen = dict(said), game.state.pending_choice, _chosen_names(game, a, mover)
+        moves, asks, ids = dict(said), game.state.pending_choice, _chosen(game, a, mover)
+        chosen = [game.state.objects[i].name.removesuffix(" Token") for i in ids or () if isinstance(i, str) and i in game.state.objects]
         told: dict[str, list[Happening]] = {seat: [] for seat in said}
         own = {seat: view.board(game, seat) for seat in said} if a.id == "pass" or a.id.startswith("go:") else {}
         since = len(game.state.event_log)
@@ -113,7 +114,7 @@ class _Watched:
                 if kind != "did":
                     told[seat].append(view.happening(g, seat, kind, source, facts))
                     continue
-                if asks is not None and ((move := moves[seat]).startswith(("Choose ", "Done: ")) or asks.choice_type == "counter_unless_paid"):
+                if asks is not None and ((move := moves[seat]).startswith(("Choose ", "Done: ")) or ids == [] or asks.choice_type == "counter_unless_paid"):
                     words = Words(g, seat)
                     what = came_of(words, g.state.event_log[since:])
                     if what:    # which were chosen is said once: here, or by what came of it
@@ -157,10 +158,9 @@ def _said(game: Any, reader: str, a: Action, mover: str) -> str:
 _UNNAMED = re.compile(r"Choose (a card|\d+ cards)$")
 
 
-def _chosen_names(game: Any, a: Action, mover: str) -> list[str]:
-    """The cards a choice picks."""
-    ids = person(game, mover)["picked"] if a.kind == "done" else P.selection(a.id) if a.kind == "choose" else ()
-    return [game.state.objects[i].name.removesuffix(" Token") for i in ids if isinstance(i, str) and i in game.state.objects]
+def _chosen(game: Any, a: Action, mover: str) -> Optional[list]:
+    """What an answer picks, nothing perhaps; None for a move that is no choice."""
+    return list(person(game, mover)["picked"]) if a.kind == "done" else P.selection(a.id) if a.kind == "choose" else None
 
 
 def _is_the_move(a: Action, first: Happening) -> bool:
