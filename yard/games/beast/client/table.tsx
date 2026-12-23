@@ -439,8 +439,8 @@ const INTENT_H = 34;
 /** An intent's chips, as far as they reach each side of its centre and above its foot (the captions and the fallen keep clear of them). */
 export const INTENT_REACH = 70;
 export const INTENT_ROOM = 40;
-/** The Beast's height at most, in design px, and a thing's beside his where the style gives none. */
-const HERO_TALLEST = 440;
+/** The Beast's height at most, in design px, so that beside three things the fallen still have their floor; and a thing's beside his where the style gives none. */
+const HERO_TALLEST = 404;
 /** How far left of his feet the hand he waves with goes, as a share of his height: it stays in the picture. */
 const WAVES = 0.44;
 const THING_SCALE = 0.9;
@@ -1201,7 +1201,7 @@ export function upIn(l: Pick<FightLayout, "size" | "window" | "bandTop" | "hand"
 /** The narrowest a hand card is drawn with its words. */
 export const CARD_WHOLE_LEAST = 96;
 /** So many cards at the most give of their width to stand side by side; more give a few px, and else lie one over the other at their size (asked for so, 2026-12-23). */
-const SIDE_BY_SIDE = 7, GIVES = 4;
+const SIDE_BY_SIDE = 7, GIVES = 8;
 
 /**
  * The hand's places in a row `room` wide (the shell's ui/hand/lay.ts): side by side with their words while that fits;

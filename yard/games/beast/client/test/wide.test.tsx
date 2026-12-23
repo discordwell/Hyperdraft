@@ -43,7 +43,9 @@ describe("the hand in a wide window", () => {
       for (const [i, s] of slots.entries()) {
         expect([s.x >= 0, s.x + s.w <= l.hand.w + 0.5, s.h <= l.hand.h], `card ${i + 1} of ${n} inside the row`).toEqual([true, true, true]);
         if (i > 0 && n <= 7) expect(s.x, `card ${i + 1} of ${n} clear of the one before it`).toBeGreaterThanOrEqual(slots[i - 1]!.x + slots[i - 1]!.w);
-        expect({ w: s.w, h: s.h }).toEqual({ w: large.w, h: large.h });
+        // Seven side by side give a few px each, so that the one that is up has its room beside the others.
+        expect(s.w, `card ${i + 1} of ${n}`).toBeGreaterThanOrEqual(n === 7 ? large.w - 6 : large.w);
+        expect(s.h).toBe(large.h);
       }
     }
   });

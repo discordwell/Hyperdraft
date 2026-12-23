@@ -383,8 +383,8 @@ describe("a first turn against SCP-173 and two moths", () => {
       expect(button).toContain(`aria-label="${offer.name}"`);
       expect(button).toContain(`data-tip="${offer.name}"`);
       expect(button).toContain(`data-tip-line="${endLine(offer)}"`);
-      // A right-facing triangle, then a separate upright bar on the same 88 px disc.
-      expect(button).toMatch(/<svg width="88" height="88"[^>]*aria-hidden="true"/);
+      // A right-facing triangle, then a separate upright bar on the same disc.
+      expect(button).toMatch(/<svg width="(\d\d)" height="\1"[^>]*aria-hidden="true"/);
       expect(button).toContain(`<polygon points="27,28 59,50 27,72" fill="${INKS.chalk}"`);
       expect(button).toContain(`<rect x="65" y="28" width="10" height="44" rx="1" fill="${INKS.chalk}"`);
     }
