@@ -54,7 +54,7 @@ export const PEOPLE = {
 }
 
 export const FIGHTS = {
-  first: { goal: 40, people: ['sitter', 'grabber'] },
+  first: { goal: 50, people: ['sitter', 'grabber'] },
   hard: { goal: 72, people: ['puller', 'watcher', 'grabber'] },
   boss: { goal: 84, people: ['keeper'] },
 }

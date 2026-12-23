@@ -43,7 +43,7 @@ Below heaves 1 more. Above speaks and pushes 1 more. Strength 30.
 | Watcher | 28 | two beats a bar: a heave under his eyes costs 6 |
 | Keeper | 95 | sits on the beats you heaved on last bar (on four at first), grabs for 9, pulls 9 |
 
-`first`: Sitter and Grabber, 40 stairs. `hard`: Puller, Watcher, Grabber, 72 stairs. `boss`: Keeper, 84 stairs.
+`first`: Sitter and Grabber, 50 stairs. `hard`: Puller, Watcher, Grabber, 72 stairs. `boss`: Keeper, 84 stairs.
 
 ## The cards
 
@@ -66,13 +66,13 @@ Beats in brackets: `.` winds up with hands on, a star means hands off.
 | Hard, plain | 0 | 0 | 0 | 25 | 85 | 95 | 7.0 |
 | Hard, step | 0 | 5 | 5 | 65 | 80 | 95 | 5.1 |
 | Hard, words | 0 | 0 | 0 | 30 | 100 | 100 | 4.0 |
-| Hard, alone | 0 | 10 | 75 | 95 | 100 | 100 | 4.9 |
+| Hard, alone | 0 | 5 | 75 | 95 | 100 | 100 | 4.9 |
 | Boss, plain | 0 | 5 | 0 | 50 | 75 | 90 | 8.6 |
 | Boss, step | 0 | 45 | 0 | 55 | 95 | 100 | 5.3 |
 | Boss, words | 0 | 0 | 0 | 5 | 90 | 100 | 6.0 |
-| Boss, alone | 0 | 20 | 0 | 55 | 90 | 100 | 6.5 |
+| Boss, alone | 0 | 5 | 0 | 55 | 90 | 100 | 6.5 |
 
-The first fight is soft: every one of them wins it but the one who waits (four or five bars). *Safe* is not lazy, it weighs every bar; only what it wants is lazy.
+The first fight is soft (plain deck): Lift 0, One 80, Safe 95, Heave, Near and Far 100, in about six bars. *Safe* is not lazy, it weighs every bar; only what it wants is lazy.
 Weak: with the deck Alone, Hard falls to *One* and to *Safe*, because Let go and Push answer the Grabber, and he is what hurts there.
 
 ## Cut, and why
