@@ -19,8 +19,8 @@
 // for the health the fight had left then (1 would have ended it); golden hands; feats: the share of landings that held the act's own feat
 // (the last acts': the Emperor's Own Groove). A won fight in one turn with nothing lost asked nothing of her.
 //
-// `--loop` plays whatever keeps a turn going, up to `LONG` cards in one, over three turns ridden on: whether a line can go on
-// for ever, and what each lap of the deck still adds to what it would deal.
+// `--loop` plays whatever keeps a turn going, over three turns ridden on, and never lands: a turn of all the cards the game lets
+// her play would go on for ever, and the last column says what each ten of them still add to the line.
 //
 // `--runs` plays whole runs on Hard as `rows.ts` does (its `--read` reads the file) and keeps her run at the door of
 // each act's first fight and of the last one.
@@ -81,8 +81,10 @@ type Row = {
 };
 
 const TURNS = 40;
-/** The most cards `--loop` plays in one turn: a line that gets here goes on for ever. */
-const LONG = 150;
+/** The most cards the game lets her play in a turn: a line that gets here would go on for ever. */
+const LIMIT = game.content.economy.playsPerTurn.limit;
+/** How often `--loop` asks what its line would deal, in cards. */
+const STEP = 10;
 /** What is fought where no fight is named: the last acts' hard fights and bosses, three ordinary ones of Act 3 and Act 2's boss. */
 const USUAL = "a3-oath,a3-private,a3-boss,a4-park,a3-first-brooms,a3-review,a3-ledges,a2-boss";
 
@@ -208,7 +210,7 @@ export function foughtBy(bot: Bot, deck: Deck, key: string, shuffle: number, lab
 
 // ---- one line for ever -------------------------------------------------------------------------------------------------
 
-type Lap = { readonly deck: string; readonly fight: string; readonly turn: number; readonly played: number; readonly cards: number; /** What the line would deal after each lap of the deck. */ readonly deals: readonly number[] };
+type Lap = { readonly deck: string; readonly fight: string; readonly cards: number; /** The cards she played each turn. */ readonly played: readonly number[]; /** What the line would deal after each `STEP` of them. */ readonly deals: readonly number[] };
 
 /** What her line would deal now, landed on the foe it does most to. */
 function dealsNow(state: GameState): number {
@@ -320,31 +322,29 @@ const handOf = (state: GameState): string => (state.screen.screen === "encounter
 const RIDES = 3;
 
 /**
- * A player who only wants to go on: of the cards she can play, always the one that leaves the most to go on with (cards in
- * hand and energy, an energy worth two cards), then the one that adds most; and she rides on when none is left. What her
- * longest turn was, with health enough to live through any.
+ * A player who only wants to go on: always the play that leaves the most to go on with (`goesNext`), whatever it costs, and
+ * a ride when none is left. How many cards each turn was, and what the one line they are all on would deal as it grows, with
+ * health enough to live through any.
  */
 export function goesOn(deck: Deck, key: string): Lap {
-  const run = brought(deck.run, key, 0);
-  let state = startOn(game, key, { ...run, hp: 9999, maxHp: 9999 });
+  let state = startOn(game, key, { ...brought(deck.run, key, 0), hp: 9999, maxHp: 9999 });
   const cards = Object.values(state.run.deck).filter((c) => c.lifetime === "run").length;
-  let longest: Lap = { deck: deck.name, fight: key, turn: 1, played: 0, cards, deals: [0] };
-  for (let turn = 1; turn <= RIDES; turn++) {
-    let played = 0;
-    const deals: number[] = [];
-    while (state.screen.screen === "encounter" && played < LONG) {
-      const best = goesNext(state, observe(game, state).legal, () => true);
-      if (best === null) break;
-      state = best.state;
-      if (best.action.t === "play" && ++played % Math.max(1, cards) === 0) deals.push(dealsNow(state));
+  const played: number[] = [];
+  const deals: number[] = [];
+  let all = 0;
+  for (let turn = 1; turn <= RIDES && state.screen.screen === "encounter"; turn++) {
+    played.push(0);
+    for (let next = goesNext(state, observe(game, state).legal, () => true); next !== null; next = goesNext(state, observe(game, state).legal, () => true)) {
+      state = next.state;
+      if (next.action.t !== "play") continue;
+      played[turn - 1]! += 1;
+      if (++all % STEP === 0) deals.push(dealsNow(state));
     }
-    if (played > longest.played) longest = { ...longest, turn, played, deals: [...deals, dealsNow(state)] };
-    if (state.screen.screen !== "encounter" || played >= LONG) break;
     const on = step(game, state, { t: "endTurn", payload: "ride" }, { events: false });
     if (!on.ok) break;
     state = on.state;
   }
-  return longest;
+  return { deck: deck.name, fight: key, cards, played, deals };
 }
 
 // ---- the tables --------------------------------------------------------------------------------------------------------
@@ -383,7 +383,7 @@ export function tablesOf(rows: readonly Row[]): string {
 }
 
 export const lapsOf = (laps: readonly Lap[]): string =>
-  table(["deck", "cards", "fight", "her longest turn", "cards played in it", "the line would deal, after each lap"], laps.map((l) => [l.deck, String(l.cards), l.fight, String(l.turn), l.played >= LONG ? `${l.played}, and going` : String(l.played), `${l.deals.slice(0, 8).join(", ")}${l.deals.length > 8 ? ` ... ${l.deals.at(-1)}` : ""}`]));
+  table(["deck", "cards", "fight", "cards played, turn by turn", `the line would deal, after each ${STEP}`], laps.map((l) => [l.deck, String(l.cards), l.fight, l.played.map((n) => (n >= LIMIT ? `${n}, all she may` : String(n))).join("; "), l.deals.join(", ")]));
 
 // ---- the jobs ----------------------------------------------------------------------------------------------------------
 
@@ -447,7 +447,7 @@ async function main(argv: readonly string[]): Promise<void> {
   if (argv.includes("--loop")) {
     const laps: Lap[] = [];
     await all(decks.flatMap((deck) => fightsOf(arg("--fights") ?? "a3-boss").map((key) => ({ loop: { deck, key } }))), threads, player, (d) => laps.push(d.lap!));
-    return console.log(lapsOf(laps.sort((a, b) => b.played - a.played)));
+    return console.log(lapsOf(laps));
   }
   const rows: Row[] = [];
   if (out !== undefined) writeFileSync(out, "");
