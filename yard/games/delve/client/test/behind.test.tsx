@@ -31,7 +31,7 @@ function render(state: DelveState, box: keyof typeof BOXES): string {
 const WALL: Row = [{ stands: { kind: "wall", tier: 4, health: 90 } }];
 /** A Hard fight in the caves at a turn, every foe lit. */
 const at = (puts: readonly FoePut[], turn: number, row: Row = WALL): DelveState => ({ inner: foeFight(puts, row, { hard: true, lit: true, before: (es) => void (es.enc.turn = turn) }).s, row: [] });
-const chips = (s: DelveState) => figuresOf(engine.observe(s).inner)[1]!.intent!.chips.map((c) => [c.glyph, c.n, c.times]);
+const chips = (s: DelveState) => figuresOf(engine.observe(s))[1]!.intent!.chips.map((c) => [c.glyph, c.n, c.times]);
 const line = (s: DelveState): string | null => {
   const o = engine.observe(s);
   return intentLine(bothSides(encounterOf(o.inner)!.enemies[0]!.intent, courseOf(o)), false);

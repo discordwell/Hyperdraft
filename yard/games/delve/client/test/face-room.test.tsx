@@ -143,9 +143,9 @@ describe("the picture has all that the words leave", () => {
     expect(Math.min(...first.map(({ at }) => at.px)) * DESK.glass).toBeGreaterThanOrEqual(16);
   });
 
-  it("and is none at all where it would be lower than 36 px: in a hand of ten Raise the Fold's alone", () => {
+  it("and is none at all where it would be lower than 36 px: in a hand of ten Raise the Fold's and the Turf Wall's alone", () => {
     const ten = PRINTED.filter((c) => c.wide === 1 && c.tier === 1).map((c) => ({ c, at: shared(c, inHand(10)) }));
-    expect(named(ten.filter(({ at }) => at.high === 0).map(({ c }) => c))).toEqual(["fold"]);
+    expect(named(ten.filter(({ at }) => at.high === 0).map(({ c }) => c))).toEqual(["fold", "turf"]);
     expect(ten.filter(({ at }) => at.high > 0 && at.high < 36).map(({ c }) => c.k)).toEqual([]);
   });
 

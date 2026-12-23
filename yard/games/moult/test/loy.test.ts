@@ -94,12 +94,12 @@ it("a cast she has used up is not one she has left: the sign says what lies ther
   expect(moult.cast).toBe(30);
   // Claws broken off it, one after the other.
   moult.cast = 6;
-  const signs = (x: GameState): readonly string[] => { const { screen } = observe(game, x); return screen.view === "encounter" ? (screen.enemies[0]!.traits ?? []).map((t) => t.name) : []; };
-  expect(signs(state)).toContain("Runs for your cast, 6 Shell");
+  const signs = (x: GameState): readonly string[] => { const { screen } = observe(game, x); return screen.view === "encounter" ? (screen.enemies[0]!.traits ?? []).map((t) => `${t.name}, ${t.n}`) : []; };
+  expect(signs(state)).toContain("Runs for your cast, 6");
   state = act(state, "endTurn");
   enc(state).player.block = 8;
   state = act(state, "mech");
-  expect(signs(state)).toContain("Runs for your cast, 8 Shell");
+  expect(signs(state)).toContain("Runs for your cast, 8");
   expect(enc(act(state, "endTurn")).enemies[0]).toMatchObject({ enemy: "loy_cast", hp: 8 });
 });
 
@@ -114,7 +114,7 @@ describe("a cast that stands in front of her", () => {
     return act(act(state, "mech"), "play");
   };
   /** The Shell the sign says there will be in the cast as he gets into it; null where he runs for a shell of his own. */
-  const told = (state: GameState): number | null => { const s = signsOn(state)["toCast"]; return s === undefined ? null : Number(/leaves (\d+) in it/.exec(s.says)?.[1] ?? /(\d+) Shell/.exec(s.name)![1]); };
+  const told = (state: GameState): number | null => { const s = signsOn(state)["toCast"]; return s?.n ?? null; };
 
   it("is the one he takes in the open, with what his boathook leaves in it, and the sign says so", () => {
     // She dressed behind 84 Shell on his turn in the open, and he did nothing about it (2026-12-23, by hand).
@@ -124,7 +124,7 @@ describe("a cast that stands in front of her", () => {
     enc(state).player.block = 5;
     expect(casts(state)).toMatchObject({ stand: { hp: 84 }, cast: 0 });
     expect(enc(state).enemies[0]!.intent!.action).toBe("takes_cast");
-    expect(signsOn(state)["toCast"]).toMatchObject({ name: "Runs for the cast in front of you, 84 Shell", says: "Loy gets into it as this turn ends. What Loy does before that leaves 54 in it." });
+    expect(signsOn(state)["toCast"]).toMatchObject({ name: "Runs for the cast in front of you", n: 54, says: "Loy gets into it as this turn ends, with 54 Shell in it. Of the 84 in it now, Loy's own blow takes 30 first." });
     // Over his head the same number stands beside the boathook.
     const { screen } = observe(game, state);
     expect(screen.view === "encounter" && screen.enemies[0]!.intent!.parts).toMatchObject([{ part: "hit", perHit: 30 }, { part: "mech", ev: "takes_cast", n: 54, text: "pulls on your cast" }]);
@@ -393,7 +393,7 @@ describe("what comes next turn", () => {
     allOf(out, "wait");
     const waits = act(out, "play"), told = signsOn(waits);
     expect(enc(waits).enemies[0]!.intent!.hesitate).toBe(true);
-    expect(told["next"]).toMatchObject({ n: 5 * 26, says: "The shell comes down on you, 26, 5 times." });
+    expect(told["next"]).toMatchObject({ n: 5 * 26, says: "The shell comes down on you: 130 damage, 5 times 26." });
     expect(told["toNext"]!.says).toBe("Loy gets into it as your next turn ends.");
     const next = act(waits, "endTurn"), { screen } = observe(game, next);
     expect(screen.view === "encounter" && screen.incoming.total).toBe(5 * 26);
@@ -402,7 +402,7 @@ describe("what comes next turn", () => {
     const out = act(inThird(), "play"), says = signsOn(out)["next"]!.says, next = act(out, "endTurn"), { screen } = observe(game, next);
     const [hit] = screen.view === "encounter" ? screen.enemies[0]!.intent!.parts : [];
     expect(hit).toMatchObject({ part: "hit" });
-    if (hit?.part === "hit") expect(says).toBe(`Cut, Cut, Plate, ${hit.perHit}, ${hit.hits} times.`);
+    if (hit?.part === "hit") expect(says).toBe(`Cut, Cut, Plate: ${hit.perHit * hit.hits} damage, ${hit.hits} times ${hit.perHit}.`);
   });
 });
 

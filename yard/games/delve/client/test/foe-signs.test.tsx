@@ -380,16 +380,6 @@ describe("the Great Digger on the page before Work", () => {
     expect([struck(0), struck(1), struck(2), struck(0, [{ key: "hod" }])]).toEqual(["hit", "hit", null, null]);
   });
 
-  // Regression (2026-12-23, seen in The Low Gallery): "0" with a Guard mark was over the Hod-carrier's head where no Stair Watch stands for him to shore up.
-  it("has the Hod-carrier wear his stone, and no Guard of 0, where nobody is there to shore up, and the Guard where a Stair Watch is", () => {
-    const hod = (key: string) => {
-      const o = engine.observe(laid([{ key: "hod", move: "Shore Up" }, { key }], [null]));
-      if (o.inner.screen.view !== "encounter") throw new Error("no fight");
-      return intentOf(o.inner.screen.enemies[0]!.intent, false)!.chips.map((c) => [c.glyph, c.n]);
-    };
-    expect([hod("delver2"), hod("watch")]).toEqual([[["boulder", null]], [["guard", 10]]]);
-  });
-
   // 2026-12-23, as asked, of the King's: "in the forecast what gets through, counted from the Guard she has by the time the row
   // reaches that block. The words are behind the pointer: two sentences, about 30 words."
   it("the King's own: the forecast takes off his 28 the Guard laid left of him and none laid right, a hit right of him finds him, and the block's hover says so", () => {

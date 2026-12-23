@@ -121,7 +121,9 @@ function Relics({ o, line, hooks, next, flares, pace, phone }: { readonly o: Mot
   if (held.length === 0) return bulb;
   if (!phone) return <>{bulb}<span data-region="relics" className="string-row">{lamps.map((l) => <Lamp key={l.relic.relic} {...l} />)}</span></>;
   // The press is a thumb's, however few hang there.
-  const xs = hooks.map((h) => h.x), mid = (Math.min(...xs) + Math.max(...xs)) / 2, wide = Math.max(line.press, Math.max(...xs) - Math.min(...xs) + line.lamp + 8), from = Math.round(mid - wide / 2);
+  const xs = hooks.map((h) => h.x), mid = (Math.min(...xs) + Math.max(...xs)) / 2, wide = Math.max(line.press, Math.max(...xs) - Math.min(...xs) + line.lamp + 8), over = Math.round(mid - wide / 2);
+  // A lone relic hangs so near Pip's lantern that a thumb's width round it lay under the lantern (yardkit, 2026-12-23): the press stands clear of it, to the left.
+  const from = held.length === 1 ? Math.min(over, Math.floor(line.low.x - line.pip / 2) - 1 - wide) : over;
   return <>{bulb}<span {...tip} data-region="relics" role="img" aria-label={held.map((r) => r.name).join(", ")} className="string-relics" style={{ left: from, width: wide, height: line.press }}>{lamps.map((l) => <SmallLamp key={l.relic.relic} {...l} from={from} />)}</span></>;
 }
 

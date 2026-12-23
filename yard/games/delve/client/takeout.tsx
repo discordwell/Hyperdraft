@@ -6,13 +6,16 @@ import type { CSSProperties, ReactNode } from "react";
 import type { CardView, Game } from "../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { ListSizes } from "../../../packages/shell/src/ui/CardList.tsx";
 import type { TakeOutAt, TakeOutWords } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { changes } from "./found.tsx";
 import { Card } from "./card.tsx";
+import { OverPage } from "./frame/over.tsx";
 import { LISTED, STRIP, Strip, eachOnce, useListed } from "./listed.tsx";
 import { ALIKE_H } from "./phone/pages.tsx";
 import type { DelveObs } from "./shape.tsx";
@@ -65,22 +68,24 @@ export const removalCosts = (keys: readonly ActionKey[], price: number): Readonl
 /** The opened deck's words: the skin's ink for them is a card back's, too close to the night scene seen through the ground. */
 const ON_DECK = { display: "contents", "--on-back": "var(--paper)" } as CSSProperties;
 
-export function DeckOut(props: { readonly o: DelveObs; readonly cards: readonly Going[]; readonly words: TakeOutWords; readonly price: ReactNode; readonly zone: string; readonly top: number; readonly first?: number | null; readonly onBack: () => void }) {
+export function DeckOut(props: { readonly o: DelveObs; readonly cards: readonly Going[]; readonly words: TakeOutWords; readonly price: ReactNode; readonly zone: string; readonly first?: number | null; readonly onBack: () => void }) {
   const g = playedGame(props.o.inner);
   const goings = new Map(props.cards.map((c) => [uidOf(c.card), c] as const));
   return (
     <div style={ON_DECK}>
-      <TakeOut
-        cards={props.cards.map(({ card, key }) => ({ uid: uidOf(card), face: faceOf(card, uidOf(card), props.o.inner).face, key, why: key === null ? staysWhy(card, g) : null }))}
-        words={props.words}
-        price={props.price}
-        zone={props.zone}
-        top={props.top}
-        first={props.first ?? null}
-        onBack={props.onBack}
-        list={{ sizes: DECK_LIST, tabLeast: STRIP.wide, tab: ({ uid }, at) => <OutStrip going={goings.get(uid)!} selected={at.selected} o={props.o} /> }}
-        draw={({ uid }, at) => <OutCard going={goings.get(uid)!} at={at} o={props.o} />}
-      />
+      <OverPage>
+        <TakeOut
+          cards={props.cards.map(({ card, key }) => ({ uid: uidOf(card), face: faceOf(card, uidOf(card), props.o.inner).face, key, why: key === null ? staysWhy(card, g) : null }))}
+          words={props.words}
+          price={props.price}
+          zone={props.zone}
+          top={0}
+          first={props.first ?? null}
+          onBack={props.onBack}
+          list={{ sizes: DECK_LIST, tabLeast: STRIP.wide, tab: ({ uid }, at) => <OutStrip going={goings.get(uid)!} selected={at.selected} o={props.o} /> }}
+          draw={({ uid }, at) => <OutCard going={goings.get(uid)!} at={at} o={props.o} />}
+        />
+      </OverPage>
     </div>
   );
 }
@@ -90,7 +95,7 @@ const goes = ({ card, key, goes }: Going, large: boolean) => (key === null ? {} 
 
 /** A card of the opened deck on a desk, in the list or large beside it. */
 function OutCard(props: { readonly going: Going; readonly at: TakeOutAt; readonly o: DelveObs }) {
-  const { at, going } = props, { card, alike = 1 } = going;
+  const { at, going } = props, { card, alike = 1 } = going, phone = useForm() === "phone";
   const f = faceOf(card, uidOf(card), props.o.inner), layout = at.w < LISTED.w ? at : LISTED;
   const tip = useListed(f.said, cardPage(f.face));
   return (
@@ -99,7 +104,8 @@ function OutCard(props: { readonly going: Going; readonly at: TakeOutAt; readonl
       <SmallCard layout={layout} size={at}>
         <Card face={f.face} w={layout.w} h={layout.h} zone={at.zone} selected={at.selected} pick tips kindWord={false} />
       </SmallCard>
-      <Alike n={alike} hangs="over" />
+      {/* On a phone the large card's column has no room over it for the tag: it was cut by the page's top. */}
+      <Alike n={alike} {...(phone ? {} : { hangs: "over" })} />
     </span>
   );
 }
@@ -119,15 +125,17 @@ function OutStrip(props: { readonly going: Going; readonly selected: boolean; re
 /**
  * How many just like it the deck holds, at a card's edge over its picture, clear of every number under it (2026-12-23: on a
  * phone it lay over the last of Brace); a card there is one of says nothing. `hangs`: on a tag hung from its frame, over none
- * of its numbers, where the list keeps `ALIKE_H` under each card (bunk.tsx `NightList`) or over it (`DECK_LIST`).
+ * of its numbers, where the list keeps `ALIKE_H` under each card (bunk.tsx `NightList`) or over it (`DECK_LIST`); there it
+ * answers the pointer itself (2026-12-23, as asked), and over a card the card does.
  * `says`: what the count is of, where not of the deck.
  */
 export function Alike(props: { readonly n: number; readonly hangs?: "under" | "over"; readonly says?: string }) {
+  const tip = useTip({ title: `${props.n} copies in your deck`, line: "" }, { focusable: false });
   if (props.n < 2) return null;
   const tag: CSSProperties = { left: "50%", transform: "translateX(-50%)", boxSizing: "border-box", height: ALIKE_H - 1 };
   const at: CSSProperties = props.hangs === "under" ? { ...tag, top: "calc(100% - 1px)", padding: "3px 9px 1px", borderRadius: "0 0 9px 9px" } : props.hangs === "over" ? { ...tag, bottom: "calc(100% - 1px)", padding: "1px 9px 3px", borderRadius: "9px 9px 0 0" } : { right: -5, bottom: "44%", padding: "1px 7px", borderRadius: 999 };
   return (
-    <span className="display" data-alike={String(props.n)} aria-label={props.says ?? `${props.n} in your deck`} style={{ position: "absolute", ...at, background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-sm)", lineHeight: 1.2, pointerEvents: "none" }}>
+    <span {...(props.hangs === undefined ? {} : tip)} className="display" data-alike={String(props.n)} aria-label={props.says ?? `${props.n} in your deck`} style={{ position: "absolute", ...at, background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-sm)", lineHeight: 1.2, ...(props.hangs === undefined ? { pointerEvents: "none" } : {}) }}>
       ×{props.n}
     </span>
   );

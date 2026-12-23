@@ -19,7 +19,7 @@ import type { AtBoss, AtNext } from "./shape.tsx";
 
 /** He who waits, in words: with whom, the turn he comes in, and how heavy. */
 export function waitWords({ boss, who }: AtBoss): { readonly title: string; readonly line: string } {
-  return { title: `${who.name} waits with ${boss}`, line: `It steps in front of him ${stepsInWords(noiseTuning(game))}. It has ${who.hp} health${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.` };
+  return { title: `${who.name} joins ${boss}`, line: `It steps in front of him ${stepsInWords(noiseTuning(game))}. It has ${who.hp} health${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.` };
 }
 
 /** He who waits in the next fight, in words. */
@@ -35,7 +35,7 @@ export const Rise = (props: { readonly n: number; readonly size: number }) => (
   </span>
 );
 
-/** His figure `h` tall, and the health he has now on a chip at his feet, or at his side (`beside`) where a small figure would stand behind it. `to`: the health he goes up to. */
+/** His figure `h` tall, and the health he has now, by the heart (as asked, 2026-12-23), on a chip at his feet, or at his side (`beside`) where a small figure would stand behind it. `to`: the health he goes up to. */
 export function WaitFigure(props: { readonly who: AtBoss["who"]; readonly h: number; readonly to?: number | null; readonly beside?: boolean }) {
   const { h, who } = props;
   const to = props.to ?? null;
@@ -45,7 +45,7 @@ export function WaitFigure(props: { readonly who: AtBoss["who"]; readonly h: num
     <span data-wait-hp={who.hp} data-wait-to={to ?? undefined} style={{ position: "relative", flex: "none", ...(props.beside === true ? { display: "inline-flex", alignItems: "flex-end", height: h } : { display: "inline-block", width: w, height: h }) }}>
       <Art artKey={art} w={w} h={h} fit="contain" />
       <span aria-hidden="true" className="small num" style={{ ...(props.beside === true ? { position: "relative", margin: "0 0 2px -3px" } : to !== null ? { position: "absolute", right: -4, bottom: -4 } : { position: "absolute", left: "50%", bottom: -6, transform: "translateX(-50%)" }), display: "inline-flex", alignItems: "center", gap: 2, padding: "0 4px", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-hair) solid var(--ink)", borderRadius: 4, lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12 }}>
-        <Glyph name="arrive" size={11} />
+        <Glyph name="health" size={11} />
         {to === null ? who.hp : `${who.hp} → ${to}`}
         {to === null && who.rise > 0 && <Rise n={who.rise} size={11} />}
       </span>
@@ -200,7 +200,7 @@ export function GrowingFigure(props: { readonly g: Growing; readonly h: number; 
       )}
       {g.gained !== null && props.bare !== true && (
         <span aria-hidden="true" data-wait-gains={`${g.gained.hp}/${g.gained.rise}`} className="small num" style={{ position: "absolute", right: -6, bottom: "100%", marginBottom: 1, zIndex: 1, display: "inline-flex", alignItems: "center", gap: 3, padding: "0 4px", background: "var(--game-ink-coal)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--ink)", borderRadius: 4, lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12, ...(lively ? { animation: "delve-wait-gained var(--t-slow) ease-out" } : {}) }}>
-          <Glyph name="arrive" size={11} />
+          <Glyph name="health" size={11} />
           {`+${g.gained.hp}`}
           {g.gained.rise > 0 && (
             <>

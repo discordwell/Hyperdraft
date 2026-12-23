@@ -139,8 +139,8 @@ function openAt({ at, wide, foot, top }: Mouth, f: number): readonly [number, nu
 
 /** So far, in cells, does a lamp of hers light the rock. */
 const LIT = 70;
-/** Where two pairs of props stand, by how deep: their middles in shares of the stage, how wide and how high. */
-const PROPS = [[[.16,54,60],[.87,58,56]], [[.045,48,60],[.93,50,58]], [[.44,60,56],[.98,46,60]]] as const;
+/** Where two pairs of props stand under the chink: their middles in shares of the stage, how wide and how high. The caves under that one have a shape of their own (places/caves.ts). */
+const PROPS = [[.16,54,60],[.87,58,56]] as const;
 /** The cave of a stop so many under the meadow, over the night it is open to; `lamps`: where hers stand. */
 export function cavern(r: Raster, deep: number, lamps: readonly { readonly x: number; readonly y: number; readonly z: number }[]) {
   for (const {x,y,z} of lamps) r.lamp(x,y+12,z,LIT,6);
@@ -164,9 +164,9 @@ export function cavern(r: Raster, deep: number, lamps: readonly { readonly x: nu
     hangs(r,x,z,high,seed,noise(a,7)%(open===null ? 7+4*deep : 6));
   }
   r.layer();
-  for (const [f, wide, high] of PROPS[deep-MOUTHS.length] ?? []) {
+  if (deep===MOUTHS.length) for (const [f, wide, high] of PROPS) {
     const {x,z}=groundAt(r,r.w*f,14,1);
-    props(r,x-wide/2,z,wide,high,deep%2 ? 3 : 0);
+    props(r,x-wide/2,z,wide,high,3);
   }
 }
 /** The moon's ray through a chink: a slanted band from it over the wall to the floor, broken at its edges; `open`: the night itself. */

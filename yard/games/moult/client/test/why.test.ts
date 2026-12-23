@@ -53,7 +53,7 @@ describe("why a foe rises", () => {
     const { screen } = observe(game, state);
     expect(JSON.stringify(screen.view === "encounter" ? screen.enemies[0]!.intent : null)).toMatch(/gains 3 Might.*heals 21/);
     const { beats } = told(state, /^end/), { said, goes } = numbers(beats, enc(state).enemies as never, 12);
-    expect(said).toContain("Casts in halves +3 Might");
+    expect(said).toContain("halves +3 grit");
     expect(said).toContain("+21");
     expect(goes).toBe(true);
   });
@@ -77,7 +77,7 @@ describe("why a foe rises", () => {
   });
 
   // "Dragging on" stood under every foe from the fourth turn, and nobody knew what it meant (a stranger, 2026-12-23).
-  it("a long fight gives every foe Might: over the number it says so, and the Might under the foe says when and how much", () => {
+  it("a long fight gives every foe Might: its sign goes before the number, and the Might under the foe says when and how much", () => {
     let state = fight("a1_watchman", 1), last: readonly string[] = [];
     const signs = () => { const o = observe(game, state), e = encounterOf(o)!; return e.enemies.map((x) => enemyPlate(x, null, false, undefined, e).statuses); };
     for (let turn = 1; turn < 6; turn++) {
@@ -86,7 +86,7 @@ describe("why a foe rises", () => {
       const now = told(state, /^end/);
       [last, state] = [numbers(now.beats, enc(now.state).enemies as never).said, now.state];
     }
-    expect(last).toContain("A long fight +2 Might");
+    expect(last).toContain("drags +2 grit");
     expect(signs().flat().find((c) => c.glyph === "grit")!.tip).toContain("From turn 6 every foe gains 2 Might as each turn starts.");
   });
 });

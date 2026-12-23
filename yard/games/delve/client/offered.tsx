@@ -19,7 +19,7 @@ import { paintRockAhead } from "./hillmap.tsx";
 import { stripPic } from "./listed.tsx";
 import { deskPair } from "./pair.tsx";
 import { phoneRewardLayout, phoneTraderLayout } from "./phone/pages.tsx";
-import { pageBox, phoneRock } from "./phone/views.tsx";
+import { phoneRock } from "./phone/views.tsx";
 import type { DelveObs, Model } from "./shape.tsx";
 import { askStill, askedStill, stillKey, stillSize } from "./skin/stills.ts";
 import type { When } from "./skin/asked.ts";
@@ -78,7 +78,7 @@ export function useFirstPictures(size: Size): void {
 }
 
 /** What the rock of the map `m` stands on is drawn from, in either form; null without a map. */
-export const rockOf = (m: Model, box: Box): Rock | null => (box.form === "phone" ? phoneRock(m, pageBox(box.size)) : deskRock(m, box.size));
+export const rockOf = (m: Model, box: Box): Rock | null => (box.form === "phone" ? phoneRock(m, box.size) : deskRock(m, box.size));
 
 /** What is drawn before its page comes: the cards it offers, or the rock of the act's map. */
 export type Ahead = { readonly cards: readonly Offered[] } | { readonly rock: Rock };

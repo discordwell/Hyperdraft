@@ -178,15 +178,15 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   spear: { as: "tag", glyph: "spear", title: "Spear", rank: 58, blow: true },
   cap: { as: "tag", glyph: "coil", title: "No further", rank: 50 },
   pushes: { as: "tag", glyph: "pushed", title: "Pushed", rank: 40 },
-  calls: { as: "tag", glyph: "horn", title: "Calls", rank: 40 },
+  calls: { as: "tag", glyph: "arrive", title: "Calls", rank: 40 },
   raises: { as: "tag", glyph: "got-up", title: "Got up", rank: 40 },
   turns: { as: "range", glyph: "turned", title: "The shield goes here", rank: 30 },
   lowers: { as: "range", glyph: "loosed", title: "The shield comes down", rank: 30, good: true },
   rounds: { as: "tag", glyph: "turned", title: "Goes to the back", rank: 30 },
   comes: { as: "ground", glyph: "crawler", title: "Comes here next", rank: 20 },
   nears: { as: "ground", glyph: "jaws", title: "Comes here next", rank: 20 },
-  digs: { as: "seam", glyph: "seam", title: "Digs your ore", rank: 9 },
-  loosens: { as: "seam", glyph: "seam", title: "Shakes ore loose", rank: 9, good: true },
+  digs: { as: "seam", glyph: "ore", title: "Digs your ore", rank: 9 },
+  loosens: { as: "seam", glyph: "ore", title: "Shakes ore loose", rank: 9, good: true },
   shakes: { as: "tag", glyph: "loosed", title: "Light falls out", rank: 10, good: true },
   hands: { as: "tag", glyph: "carried", title: "Will carry it off", rank: 42 },
   gives: { as: "tag", glyph: "loosed", title: "Yours again", rank: 12, good: true },
@@ -206,8 +206,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   lies: { as: "ground", glyph: "boulder", title: "A stone", rank: 26 },
   stretch: { as: "range", glyph: "bolt", title: "Shock", rank: 55, blow: true },
   // 2026-12-23, a rock of Bluesilver: on the card that has it, or on the rock where the Work loses it.
-  opens: { as: "tag", glyph: "seam", title: "Its ore is yours", rank: 42, good: true, blow: true },
-  crumbles: { as: "tag", glyph: "seam", title: "Its ore is lost", rank: 43 },
+  opens: { as: "tag", glyph: "ore", title: "Its ore is yours", rank: 42, good: true, blow: true },
+  crumbles: { as: "tag", glyph: "ore", title: "Its ore is lost", rank: 43 },
   // On the King, a number for each Miner this Work fells.
   topples: { as: "tag", glyph: "topples", title: "Falls onto him", rank: 43, good: true, blow: true },
 };
@@ -233,11 +233,19 @@ export type SignsOn = {
   readonly range: readonly Sign[];
 };
 
+/** A foe's calls as one sign with how many come, so that a horn's number is always a count (as asked, 2026-12-23). */
+const counted = (signs: readonly Sign[]): readonly Sign[] =>
+  signs.flatMap((s, i) => {
+    if (s.kind !== "calls") return [s];
+    const same = signs.flatMap((x, k) => (x.kind === "calls" && x.foe === s.foe && "foe" in x.on && "foe" in s.on && x.on.foe === s.on.foe ? [k] : []));
+    return same[0] === i ? [{ ...s, n: same.length }] : [];
+  });
+
 export function signsOn(signs: readonly Sign[]): SignsOn {
   const maps = { block: new Map<number, Sign[]>(), card: new Map<number, Sign[]>(), light: new Map<number, Sign[]>(), foe: new Map<number, Sign[]>() };
   const range: Sign[] = [];
   const put = (m: Map<number, Sign[]>, k: number, s: Sign) => m.set(k, [...(m.get(k) ?? []), s].sort(worstFirst));
-  for (const s of signs) {
+  for (const s of counted(signs)) {
     if (lookOf(s).as === "range") range.push(s);
     else if ("block" in s.on) put(maps.block, s.on.block, s);
     else if ("card" in s.on) put(maps.card, s.on.card, s);
@@ -300,7 +308,7 @@ export const signsListed = (signs: readonly Sign[] = [], names: Names): readonly
   signs.map((s) => ({
     glyph: lookOf(s).glyph,
     title: lookOf(s).title,
-    line: (s.away === true ? AWAY_WORDS[s.kind]?.(names.foe(s.foe)) : undefined) ?? (isNow(s.kind) ? NOW_WORDS[s.kind](names.foe(s.foe)) : signText({ ...s, kind: s.kind }, names.foe(s.foe), names.thing, names.foe)) + (ANSWER[s.kind] ?? ""),
+    line: (s.away === true ? AWAY_WORDS[s.kind]?.(names.foe(s.foe)) : s.kind === "calls" && (s.n ?? 1) > 1 ? `${names.foe(s.foe)} calls ${s.n} more in.` : undefined) ?? (isNow(s.kind) ? NOW_WORDS[s.kind](names.foe(s.foe)) : signText({ ...s, kind: s.kind }, names.foe(s.foe), names.thing, names.foe)) + (ANSWER[s.kind] ?? ""),
     ...(s.n === undefined || zeroed(s) ? {} : { n: s.n }),
   }));
 

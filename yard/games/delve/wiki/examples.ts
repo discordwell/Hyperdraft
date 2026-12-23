@@ -7,7 +7,7 @@
 import type { Json, MechCheck } from "../../../packages/core/src/index.ts";
 import type { ExampleMoment, ExampleStyle, ExampleWords, ModuleAct } from "../../../packages/wiki/src/examples.ts";
 import { sizes } from "../mechanics/course/who.ts";
-import { tierName } from "../mechanics/course/words.ts";
+import { levelName, tierName } from "../mechanics/course/words.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 
 type Obj = { readonly [key: string]: Json };
@@ -188,7 +188,7 @@ function fireSaid(fire: string, m: ExampleMoment): string {
   const f = /^(.+)@(\d+):(\d+)(?:x(\d+))?$/.exec(fire);
   if (f === null) return fire;
   const again = f[4] === undefined ? "" : ` (time ${f[4]})`;
-  return `${m.card(f[1]!)} on ${block(f[2]!)} at ${tierName(Number(f[3]))}${again}`;
+  return `${m.card(f[1]!)} on ${block(f[2]!)} at ${levelName(Number(f[3]))}${again}`;
 }
 
 /** Each module check of delve's examples in the game's words; a module's events are the narration's. */
@@ -201,7 +201,7 @@ export const exampleWords: ExampleWords = (c: MechCheck, m: ExampleMoment): stri
     case "events":
       return null;
     case "tier":
-      return `${m.card(c.card)} is ${tierName(c.is)}.`;
+      return `${m.card(c.card)} is ${levelName(c.is)}.`;
     case "forecast": {
       const row = listed(rowSaid(c.payload, m));
       if (c.fires.length === 1 && c.fires[0] === "refused") return `With ${row}, the forecast shows nothing: that row cannot be laid.`;

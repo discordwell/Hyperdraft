@@ -3,6 +3,7 @@ import type { GameEvent, UnitRef, Zone } from "../../../packages/core/src/index.
 import type { Beat, Block, Cue, CueTable, FigureId, Swing } from "../../../packages/shell/src/game.ts";
 import type { Shape } from "./engine.tsx";
 import { FELT_MS, SINK_MS, comersWith, fallBy } from "./fell.ts";
+import { hatched } from "./hatch.ts";
 import { deedOf, timesOf } from "./road/deed.ts";
 import { REACHES_MS, blowOf, foeBlow } from "./skin/blows.ts";
 import { drawnOf, heftOf, holdOf } from "./skin/heft.ts";
@@ -10,6 +11,7 @@ import { AFTER_MS, BEACON, LOST_MS, moodOf, say } from "./skin/light.ts";
 import { HUSHED } from "./skin/quake.ts";
 import { COMES } from "./skin/rise.ts";
 import { beakOf } from "./outcome.tsx";
+import { BURIED_MS, TAKEN_MS } from "./pace.ts";
 import { helpedIn } from "./rises.tsx";
 import { HERO, enemyId, weightOf } from "./table.tsx";
 
@@ -35,6 +37,8 @@ export function actorOf(block: Block<GameEvent>, within: readonly Block<GameEven
 }
 
 const whoOf = (u: UnitRef): FigureId => (u.unit === "player" ? HERO : enemyId(u.uid));
+/** Health a foe takes from itself: one that burns down. */
+export const burnsDown = (e: Event<"hp">): boolean => e.unit.unit === "enemy" && e.by?.src === "enemy" && e.by.enemy === e.unit.uid;
 
 function weightAt(who: FigureId, at: At) {
   if (who === HERO) return "medium" as const;
@@ -210,6 +214,10 @@ function struckBy(log: readonly (GameEvent | Block<GameEvent>)[], i: number): Fi
   return foes;
 }
 
+/** One of yours goes under the earth: the word for it, that comes with it, says so (`mech`). */
+export const buriedIn = (e: Event<"cardMoved">, within: readonly Block<GameEvent>[]): boolean =>
+  e.to === "taken" && (within.at(-1)?.children ?? []).some((x) => "e" in x && x.e === "mech" && x.by === "foes" && x.ev === "buries" && x.about?.card === e.card);
+
 /** The beak a card comes back from: a thief drops what it took as it falls. */
 function droppedBy(e: GameEvent, cue: Cue<GameEvent>): string | undefined {
   const log = cue.t === "event" ? cue.within.at(-1)?.children ?? [] : [];
@@ -254,6 +262,11 @@ function comeBeats(comers: readonly Extract<GameEvent, { e: "arrived" }>[], cue:
   return [...all, ...keepers.map((x): Beat => ({ beat: "own", move: say.rises, who: enemyId(x.enemy), ms: 0 })), wait(inside(cue, "encounterStart") ? COMES.all : COMES.again, at)];
 }
 
+/** How long an egg takes to come open, and when who is in it stands there, in ms. */
+export const OPENS_MS = 1000, OUT_MS = 760;
+/** Whom the step hatches, and out of which egg. */
+const hatchesIn = (at: At) => (at.obs?.screen.view === "encounter" && at.before?.screen.view === "encounter" ? hatched(at.before.screen.enemies, at.obs.screen.enemies) : []);
+
 function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] {
   const comers = cue.t === "event" ? comersWith(e, cue.within) : [];
   switch (e.e) {
@@ -274,18 +287,24 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       }
       return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":
-      if (e.cause === "bleeding" && e.delta < 0) return [{ beat: "own", move: say.bleeds(-e.delta), who: whoOf(e.unit), ms: at.level === "off" ? 0 : TOLL_MS }];
+      if (e.cause === "bleeding" && e.delta < 0) return [{ beat: "own", move: burnsDown(e) ? say.burns(-e.delta) : say.bleeds(-e.delta), who: whoOf(e.unit), ms: at.level === "off" ? 0 : TOLL_MS }];
       // The next coast's light heals: that is told on its chart (slice.tsx `gotBy`), and the card just taken goes at the press (filmed 2026-12-23: it stood for 400 ms).
       if ((at.obs?.run.act ?? 0) > (at.before?.run.act ?? Infinity)) return [];
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "intent":
       return e.hesitate && e.actor !== null && inside(cue, "play") ? [{ beat: "own", move: say.withBlow, who: enemyId(e.actor), ms: 0 }] : [];
-    case "arrived":
+    case "arrived": {
+      // It comes out of its egg, in the egg's own place.
+      const born = hatchesIn(at).find(({ out }) => out.uid === e.enemy);
+      if (born !== undefined) return [{ beat: "defeat", who: enemyId(born.egg.uid), how: "flee", weight: "small", by: { pose: `${born.egg.enemy}_opens`, ms: OPENS_MS, waits: 0 } }, { beat: "arrive", who: enemyId(e.enemy), from: "right", by: { pose: `${e.def}_hatches`, ms: OUT_MS } }];
       return comers[0] === e ? comeBeats(comers, cue, at) : [];
+    }
     case "defeated":
+      if (hatchesIn(at).some(({ egg }) => egg.uid === e.enemy)) return [];
       // The theatre has a foe go down with its blow itself (fell.ts), and a keeper after it.
       return [{ beat: "defeat", who: enemyId(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightAt(enemyId(e.enemy), at), late: true, ...(fellInRow(e, cue, at) ? { by: { pose: "falls", ms: FELT_MS + SINK_MS, waits: 0 } } : {}) }];
     case "cardMoved": {
+      if (cue.t === "event" && buriedIn(e, cue.within)) return [];
       if (e.to === "taken" && e.by !== undefined && cue.t === "event") {
         // All it swallows at once goes down together.
         const all = (cue.within.at(-1)?.children ?? []).filter((x): x is typeof e => "e" in x && x.e === "cardMoved" && x.to === "taken" && x.by === e.by);
@@ -297,7 +316,9 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];
     }
     case "mech":
-      return e.by === "foes" && e.ev === "steals" && e.about?.foe !== undefined ? [{ beat: "own", move: say.takes, who: enemyId(e.about.foe), ms: 0 }] : [];
+      if (e.by !== "foes" || e.about?.foe === undefined || (e.ev !== "steals" && e.ev !== "buries")) return [];
+      // It is under the earth before he takes his spade to you.
+      return [{ beat: "own", move: say.takes, who: enemyId(e.about.foe), ms: 0 }, ...(e.ev === "buries" ? [wait(TAKEN_MS + BURIED_MS, at)] : [])];
     case "turnStarted":
       return [{ beat: "turn", who: HERO }];
     case "triggered":

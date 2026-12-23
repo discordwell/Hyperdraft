@@ -1,11 +1,11 @@
-// The Low Gallery, a fight of the Old Country with a room of its own (2026-12-23, as asked: "a low gallery, props, one lamp she
+// The Low Gallery (delve_fight_307; 2026-12-23, as asked: "a low gallery, props, one lamp she
 // did not hang ... nothing on a wall has a face"): the King's rock hangs low over the floor on short props and on pillars of
 // itself that were left standing, and goes on into the dark between them. His diggers are at work in it.
 
-import { GROUND, INK as I } from "../skin.tsx";
-import { groundAt } from "./land.ts";
-import type { Raster } from "./voxels.ts";
-import { noise } from "./voxels.ts";
+import { GROUND, INK as I } from "../../skin.tsx";
+import { groundAt } from "../land.ts";
+import { noise, type Raster } from "../voxels.ts";
+import type { PlaceArt } from "./index.ts";
 
 const ROCK = GROUND.hall;
 /** How far up the roof hangs, in shares of the stage. */
@@ -50,7 +50,7 @@ function kingsLamp(r: Raster, high: number) {
   r.lives("lamp",x-2,y+2,z-2,6,7,6);
 }
 
-export function gallery(r: Raster) {
+function behind(r: Raster) {
   const high=Math.round(r.h*ROOF), hook=groundAt(r,r.w*LAMP,13,1);
   r.lamp(hook.x,high-18,hook.z,52,5);
   r.fill(0,0,r.w,r.h,I.coal);
@@ -73,8 +73,10 @@ export function gallery(r: Raster) {
 }
 
 /** Blocks cut out of the rock, stacked for the Hod-carrier. No earth lies about: a heap is the Digger's, under the ground. */
-export function galleryOn(r: Raster) {
+function stands(r: Raster) {
   const {x,z}=groundAt(r,r.w*.4,14,1);
   for (const [a, y, i] of [[-14,0,0],[0,0,1],[-7,8,2]] as const) r.box(x+a,y,z,13,8,9,ROCK.course,"bed",-4-i%2,i);
   r.box(x+17,0,z-3,5,4,5,ROCK.course,"rock",-5,3);
 }
+
+export const gallery: PlaceArt = { behind, stands };

@@ -22,7 +22,7 @@ import { makeFray } from "./fray.ts";
 import { comingAfter } from "./heirs.ts";
 import { drewSea } from "../drawn.ts";
 import { FELT_MS, SINK_MS } from "../fell.ts";
-import { TAKEN_MS } from "../pace.ts";
+import { BURIED_MS, TAKEN_MS } from "../pace.ts";
 import type { Stands } from "../passages.ts";
 import { fliesTo, givenOver, opens, seaSays } from "../passages.ts";
 import type { Aims, Mood } from "./light.ts";
@@ -184,7 +184,7 @@ function makeTold() {
     set(t: number, id: string, now: Tells, still: boolean, came: boolean) {
       let f = figures.get(id);
       // What it was seen to swallow or give up stands until the page says as much.
-      const kept = now.thief === undefined ? "belly" : "thief", said = now[kept] ?? 0, own = f?.holds.said === said && !still ? f.holds.own : null, next = own === null ? now : { ...now, [kept]: own };
+      const kept = now.thief !== undefined ? "thief" : now.buries !== undefined ? "buries" : "belly", said = now[kept] ?? 0, own = f?.holds.said === said && !still ? f.holds.own : null, next = own === null ? now : { ...now, [kept]: own };
       if (f !== undefined) f.holds = { said, own };
       if (f === undefined) {
         figures.set(id, (f = { numbers: new Map((Object.keys(next) as Tell[]).map((k) => [k, new Drift(next[k]!)])), fedAt: NEVER, bracedAt: NEVER, gapes: [NEVER, NEVER], holds: { said, own } }));
@@ -196,23 +196,23 @@ function makeTold() {
       if (!still && (next.health ?? 0) > (f.numbers.get("health")?.to ?? 1)) f.fedAt = t;
       if (!still && (next.block ?? 0) > (f.numbers.get("block")?.to ?? 0)) f.bracedAt = t;
       for (const k of Object.keys(next) as Tell[]) if (!f.numbers.has(k)) f.numbers.set(k, new Drift(0));
-      for (const [k, n] of f.numbers) if (k !== "fresh") n.send(t, next[k] ?? 0, still ? 0 : k === "health" ? 220 : k === "worn" ? 640 : 380);
+      for (const [k, n] of f.numbers) if (k !== "fresh") n.send(t, next[k] ?? 0, still ? 0 : k === "health" ? 220 : k === "worn" ? 640 : k === "wave" || k === "tide" || k === "aloft" ? 820 : 380);
     },
     /** Its mouth opens at `t`: `n` more go down it, or all it holds come up. */
     gapes(t: number, id: string, n: number | "up") {
-      const f = figures.get(id), had = f?.numbers.get("belly");
+      const f = figures.get(id), had = f?.numbers.get("belly") ?? (n === "up" ? f?.numbers.get("buries") : undefined);
       if (f === undefined || had === undefined || f.numbers.has("thief")) return;
       const down = n !== "up", late = down ? 520 : 60;
       f.holds = { ...f.holds, own: down ? had.to + n : 0 };
       had.send(t + late, f.holds.own!, 420);
       f.gapes = [t < f.gapes[1] ? f.gapes[0] : t, t + (down ? 560 + 110 * n : 620)];
     },
-    /** From `t` on it has one more card in its beak. */
+    /** From `t` on it has one more card in its beak, or puts it under the earth. */
     takes(t: number, id: string) {
-      const f = figures.get(id), had = f?.numbers.get("thief");
+      const f = figures.get(id), digs = f?.numbers.get("buries"), had = digs ?? f?.numbers.get("thief");
       if (f === undefined || had === undefined) return;
       f.holds = { ...f.holds, own: had.to + 1 };
-      had.send(t, f.holds.own!, 60);
+      had.send(t, f.holds.own!, digs === undefined ? 60 : BURIED_MS);
     },
     keep(ids: ReadonlySet<string>) { for (const id of figures.keys()) if (!ids.has(id)) figures.delete(id); },
     /** `fell`: when it was felled, if it was. */
@@ -530,7 +530,7 @@ export function Crossing(props: StageProps) {
         marks(b, t);
         const aims = b.beat === "own" ? aimsOf(b.move) : null;
         if (b.beat === "own" && aims !== null) goes(b.who, aims, cue, t, dur);
-        const struck = b.beat === "own" ? struckOf(b.move) : null, bled = b.beat === "own" ? /^bleeds:(\d+)$/.exec(b.move) : null;
+        const struck = b.beat === "own" ? struckOf(b.move) : null, bled = b.beat === "own" ? /^(bleeds|burns):(\d+)$/.exec(b.move) : null;
         if (b.beat === "own" && struck !== null) {
           says("held", b.who, struck.held);
           // What gets through a shield is seen after what the shield took.
@@ -543,7 +543,7 @@ export function Crossing(props: StageProps) {
           const weight = director.rigs.get(b.who)?.weight ?? "medium", falls = cue.beats.some((x) => x.beat === "own" && x.who === b.who && x.move === say.fells);
           if (struck.through > 0) sway.goes(b.who, t + after, weight === "boss" ? pressed(struck.heft, hold) : thrown(struck.heft, hold, weight, falls), false);
         }
-        if (b.beat === "own" && bled !== null) says("bleeds", b.who, Number(bled[1]));
+        if (b.beat === "own" && bled !== null) says(bled[1] as "bleeds" | "burns", b.who, Number(bled[2]));
         if (b.beat === "own" && b.move === say.hush) quake.hush(t + dur - HUSH_MS, t + dur);
         if (b.beat === "own" && b.move === say.awaits) rises.awaits(t);
         if (b.beat === "heal" || b.beat === "guard") says(b.beat, b.who, b.amount);

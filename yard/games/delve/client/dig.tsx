@@ -25,7 +25,9 @@ import type { DigBlock, DigSleeper, DigView, EventPage, Gave } from "./event.ts"
 import { gaveWords } from "./gave.tsx";
 import { placeOfAct } from "./grid.tsx";
 import { Drawing } from "./course.tsx";
-import { BAR_H, TAP } from "./phone/rect.tsx";
+import { LIP, STONE, WALL, overBelt } from "./frame/room.ts";
+import { hersIn } from "./frame/herself.tsx";
+import { TAP } from "./phone/rect.tsx";
 import { heldBy, namedIn } from "./named.tsx";
 import { useSaid } from "./phone/words.tsx";
 import type { DelveObs, Place, Shape } from "./shape.tsx";
@@ -36,14 +38,14 @@ import { DigStage, pickArt } from "./skin/digstage.ts";
 import { bufferSize } from "./skin/theatre.tsx";
 import { faceOf, pageObs } from "./table.tsx";
 import { keepsakePage } from "./things.tsx";
-import { BAR, Gain, Leftover, ON_SLAB, leftOver, pageLegal } from "./views.tsx";
+import { Gain, Leftover, ON_SLAB, leftOver, pageLegal } from "./views.tsx";
 import { WaitFigure, nextWords } from "./waits.tsx";
 
 // ---- where it stands -----------------------------------------------------------------------------------------------------
 
 type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
-/** The page under the run bar, the slab at its left, and the face at its right: a block's side, and the picture round it. */
-export type DigLayout = { readonly room: Rect; readonly slab: { readonly x: number; readonly w: number }; readonly face: Rect; readonly block: number; readonly lie: Lie };
+/** The page over her belt, the slab at its left with her plate's place free on it, and the face at its right: a block's side, and the picture round it. */
+export type DigLayout = { readonly room: Size; readonly slab: { readonly x: number; readonly w: number }; readonly face: Rect; readonly block: number; readonly lie: Lie };
 
 const DESK = { slab: 380, edge: 36, most: 5, step: 1, sky: 110 } as const;
 const PHONE_AT = { slab: 214, edge: 8, most: 4, step: 0.5, sky: 0 } as const;
@@ -51,21 +53,20 @@ const PHONE_AT = { slab: 214, edge: 8, most: 4, step: 0.5, sky: 0 } as const;
 /** `under`: the site lies under the ground, with rock over it to the top of the picture; else the grass is a little above it, or it is a shaft that opens there. */
 export function digLayout(size: Size, phone: boolean, site: { readonly w: number; readonly h: number }, under: boolean): DigLayout {
   const k = phone ? PHONE_AT : DESK;
-  const bar = phone ? BAR_H : BAR;
-  const room = { x: 0, y: bar, w: size.w, h: size.h - bar };
-  const free = { x: k.edge + k.slab + k.edge, w: size.w - 3 * k.edge - k.slab };
-  const cell = Math.max(k.step, Math.min(k.most, Math.floor(Math.min(free.w / (site.w * SIDE), (room.h - 2 * k.edge - k.sky) / (site.h * SIDE)) / k.step) * k.step));
+  const form = phone ? "phone" : "desk", room = overBelt(size, form), low = LIP[form];
+  const free = { x: k.edge + k.slab + k.edge, w: size.w - 3 * k.edge - k.slab - (phone ? STONE.phone.w - k.edge : WALL.desk) };
+  const cell = Math.max(k.step, Math.min(k.most, Math.floor(Math.min(free.w / (site.w * SIDE), (room.h - low - 2 * k.edge - k.sky) / (site.h * SIDE)) / k.step) * k.step));
   const wide = Math.ceil(room.w / cell), high = Math.ceil(room.h / cell);
   const across = site.w * SIDE, tall = site.h * SIDE;
   // A little nearer the slab than the middle of what is free: the rock goes on past the far side, and who wakes with it.
   const left = Math.round((free.x + (free.w - across * cell) * 0.42) / cell);
-  const foot = Math.max(1, Math.floor(((room.h - tall * cell) / cell) * (phone ? 0.5 : 0.3)));
+  const foot = Math.ceil(low / cell) + Math.max(1, Math.floor(((room.h - low - tall * cell) / cell) * (phone ? 0.5 : 0.3)));
   const over = site.h > site.w ? 0 : under ? Math.max(0, high - foot - tall) : Math.min(14, Math.max(0, high - foot - tall));
   const block = SIDE * cell;
   return { room, slab: { x: k.edge, w: k.slab }, face: { x: left * cell, y: room.h - (foot + tall) * cell, w: across * cell, h: tall * cell }, block, lie: { wide, high, left, foot, over, cell } };
 }
 
-/** A block's place on the page under the bar. */
+/** A block's place on the page. */
 export const blockRect = (l: DigLayout, w: number, at: number): Rect => ({ x: l.face.x + (at % w) * l.block, y: l.face.y + Math.floor(at / w) * l.block, w: l.block, h: l.block });
 
 /** Its button: the block, and on a phone a finger's size where the block is smaller (a shaft has one block in reach). */
@@ -353,8 +354,11 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
     for (let n = 1; n <= v.out.noise; n++) going.current.push(setTimeout(() => hear(n), (ms * n) / (v.out.noise + 1)));
     going.current.push(setTimeout(() => store.send({ kind: "act", key: out }), ms));
   };
+  const her = hersIn(props.box).plate, pad = phone ? 8 : 22, gap = phone ? 6 : 18;
+  // A phone has room for one find, or for two with nobody gone on to the next fight, over her plate; a desk has them under it.
+  const over = phone ? (v.next === null ? 2 : 1) : 0, foot = phone ? l.room.h - LIP.phone - 6 : Math.max(l.face.y + l.face.h, her.y + her.h + 2 * gap + (ev.gave.length + 1) * 60);
   return (
-    <div data-region="dig" data-dig={v.key} style={{ position: "absolute", left: 0, right: 0, top: phone ? l.room.y : 0, bottom: 0, overflow: "hidden" }}>
+    <div data-region="dig" data-dig={v.key} style={{ position: "absolute", left: 0, top: 0, width: l.room.w, height: l.room.h, overflow: "hidden" }}>
       <style>{CSS}</style>
       <Rock v={v} stage={stage} place={place} l={l} level={level} phone={phone} />
       {v.blocks.map((b, at) => {
@@ -368,13 +372,18 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
       {!climbing && swings.map(({ b, at, k }) => (
         <Block key={at} v={v} b={b} at={at} k={k} r={pressRect(l, v.w, at, phone)} phone={phone} held={held} />
       ))}
-      <div className="col" style={{ ...ON_SLAB, position: "absolute", left: l.slab.x, width: l.slab.w, boxSizing: "border-box", alignItems: "flex-start", ...(phone ? { top: 6, bottom: 6, padding: 8, gap: 6 } : { bottom: Math.round(l.room.h - l.face.y - l.face.h), padding: 22, gap: 18 }) }}>
-        <h2 className="display" style={{ margin: 0, fontSize: phone ? 18 : "var(--fs-xl)", lineHeight: 1.15 }}>
-          {ev.name}
-        </h2>
-        <Noise noise={noise} place={place} size={mark} />
-        {v.next !== null && <InNext who={v.next} h={phone ? 34 : 60} />}
-        {o !== null && <FoundHere gave={ev.gave} o={o} size={phone ? 34 : 56} />}
+      {/* Her plate has its own place on the slab: what is there stands over it, and what she takes and the way out under it. */}
+      <div className="col" style={{ ...ON_SLAB, position: "absolute", left: l.slab.x, width: l.slab.w, bottom: l.room.h - foot, boxSizing: "border-box", alignItems: "stretch", justifyContent: "space-between", gap: 0, padding: `${pad}px ${pad}px 0`, ...(phone ? { top: 6 } : {}) }}>
+        <div className="col" style={{ alignItems: "flex-start", gap }}>
+          <h2 className="display" style={{ margin: 0, fontSize: phone ? 18 : "var(--fs-xl)", lineHeight: 1.15 }}>
+            {ev.name}
+          </h2>
+          <Noise noise={noise} place={place} size={mark} />
+          {v.next !== null && <InNext who={v.next} h={phone ? 34 : 60} />}
+          {o !== null && <FoundHere gave={ev.gave.slice(0, over)} o={o} size={phone ? 34 : 56} />}
+        </div>
+        <div className="col" style={{ flex: "none", height: foot - her.y + gap, boxSizing: "border-box", alignItems: "flex-start", gap, padding: `${her.h + 2 * gap}px 0 ${pad}px` }}>
+        {o !== null && <FoundHere gave={ev.gave.slice(over)} o={o} size={phone ? 34 : 56} />}
         <span style={{ flex: "1 1 0" }} />
         <span onClickCapture={climbs} style={{ display: "inline-flex" }}>
           <ActionButton actionKey={out} tip={outTip} moveOn="leave" style={phone ? { minHeight: TAP, padding: "0 12px" } : {}}>
@@ -396,6 +405,7 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
           </ActionButton>
         </span>
         <Leftover legal={leftOver(legal, [out, ...swings.map((s) => s.k)])} />
+        </div>
       </div>
     </div>
   );

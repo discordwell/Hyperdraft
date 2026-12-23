@@ -20,7 +20,7 @@ import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Card } from "./card.tsx";
 import { useDragged } from "./course.tsx";
 import { MORE_COMES } from "./found.tsx";
-import { LIP } from "./frame/asked.ts";
+import { LIP } from "./frame/room.ts";
 import { Lip, type Feet } from "./frame/frame.tsx";
 import type { LeftChip } from "./left.tsx";
 import { LIT_RISE, LeftChips, LitRing, litDelay } from "./left.tsx";

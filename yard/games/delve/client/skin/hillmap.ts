@@ -1,8 +1,8 @@
 // The act's map (the coordinator, 2026-12-23): this act's rock cut open, by the hand that draws the last page (lastdig.ts).
 // Every room ahead is a hollow still closed, a dark shape in the rock, and a pale seam runs from each to those it leads to.
-// Where Wren has been the room is dug open and lit, with whom she felled in it, and the way there is a dug tunnel. She
-// stands in the last one by her lamp, and from it a tunnel is dug to every room she can take next and stops as it breaks in.
-// She is a picture of her own over the rock's (`wrenIn`), and goes down that tunnel when a room is chosen (`wayInto`).
+// Where Wren has been the room is dug open and lit, with whom she felled in it, and the way there is a dug tunnel. Her lamp
+// stands in the last one, and from it a tunnel is dug to every room she can take next and stops as it breaks in. The lamp
+// is a picture of its own over the rock's (`lampIn`), and runs down that tunnel when a room is chosen (`wayInto`).
 // The page says where each room lies, for it lays the rooms' signs over them (client/hillmap.tsx).
 //
 // It is drawn front on and by parts, as the last page is.
@@ -221,7 +221,7 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
   // Her lamp is the brightest; the rooms behind her keep a little of theirs, and each tunnel's end has light on it.
   seats.forEach((s, i) => {
     if (dug(i)) r.lamp(mid(s), s.y + s.h * 0.6, DEEP - 3, Math.max(s.w, s.h) * (i === hill.at ? 1 : 0.66));
-    // Hers stands beside her (`wrenIn`), and lights the room as it flickers.
+    // Hers (`lampIn`) lights the room as it flickers.
     if (i === hill.at) r.lives("light", s.x + 7, s.y + 1, 0, 10, 14, 1);
   });
   hill.ways.forEach((o, i) => {
@@ -307,17 +307,18 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
   return r;
 }
 
-// ---- Wren ------------------------------------------------------------------------------------------------------------
+// ---- her lamp --------------------------------------------------------------------------------------------------------
 
 type Spot = { readonly x: number; readonly y: number };
 
-/** Wren and her lamp as she stands in a room she has dug, and where their picture's left and foot are. She is no part of the rock's picture, so that she can walk over it. */
-export function wrenIn(room: About): Spot & { readonly pic: Raster } {
-  const s = roomSeat(room), she = onGrid("hero", "idle", cellsOf("hero", s, false)), lamp = implement("lamp"), aside = Math.round(lamp.w * 0.8);
-  const pic = new Raster(aside + she.w, Math.max(lamp.h, she.h));
+/**
+ * Her lamp in the room she has reached, and where its picture's left and foot are (as asked, 2026-12-23: "At her place there
+ * is only her lamp": she stands large beside the map). It is no part of the rock's picture, so that it can go on over it.
+ */
+export function lampIn(room: About): Spot & { readonly pic: Raster } {
+  const s = roomSeat(room), lamp = implement("lamp"), pic = new Raster(lamp.w, lamp.h);
   stamp(pic, lamp, 0, 0);
-  pic.living.push({ what: "lamp", x: 0, y: pic.h - lamp.h, w: lamp.w, h: lamp.h });
-  stamp(pic, she, aside, 0);
+  pic.living.push({ what: "lamp", x: 0, y: 0, w: lamp.w, h: lamp.h });
   return { pic, x: s.x + 7, y: s.y + 1 };
 }
 
@@ -327,8 +328,8 @@ function edgeAt(s: Seat, x: number, y: number, dx: number, dy: number): number {
 }
 
 /**
- * The way she goes to room `to`, by the middle of her feet: from where she stands to her tunnel's mouth, and along it as it
- * is drawn, by its steps or its ladder, to where it breaks into the room. The act's first room she comes down the shaft to.
+ * The way her lamp goes to room `to`, by the middle of its foot: from where it stands to her tunnel's mouth, and along it as it
+ * is drawn, by its steps or its ladder, to where it breaks into the room. Into the act's first room it comes down the shaft.
  */
 export function wayInto(hill: Hill, to: number): readonly Spot[] {
   const b = roomSeat(hill.rooms[to]!), { act, goes, top, h, at } = hill;
@@ -336,7 +337,7 @@ export function wayInto(hill: Hill, to: number): readonly Spot[] {
     const x = mid(b) + (goes === "down" ? asideOf(b) : 0);
     return [{ x, y: act === 0 ? grid(top) : h }, { x, y: b.y + b.h - B }];
   }
-  const a = roomSeat(hill.rooms[at]!), l = lineOf(a, b), dx = l.x1 - l.x0, dy = l.y1 - l.y0, she = wrenIn(hill.rooms[at]!);
+  const a = roomSeat(hill.rooms[at]!), l = lineOf(a, b), dx = l.x1 - l.x0, dy = l.y1 - l.y0, lamp = lampIn(hill.rooms[at]!);
   const on = (t: number, down: number): Spot => ({ x: l.x0 + dx * t, y: l.y0 + dy * t - down });
-  return [{ x: she.x + she.pic.w / 2, y: she.y }, on(edgeAt(a, l.x0, l.y0, dx, dy), l.steep ? 0 : B), on(1 - edgeAt(b, l.x1, l.y1, -dx, -dy), B)];
+  return [{ x: lamp.x + lamp.pic.w / 2, y: lamp.y }, on(edgeAt(a, l.x0, l.y0, dx, dy), l.steep ? 0 : B), on(1 - edgeAt(b, l.x1, l.y1, -dx, -dy), B)];
 }

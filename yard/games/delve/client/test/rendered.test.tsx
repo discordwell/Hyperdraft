@@ -1,7 +1,7 @@
 // Delve's pages as the shell renders them (T7 r1 fixer, 2026-12-09): what a page must draw that no check reads. The
 // verifier's breaks of the slice (results/T7/r1/p0/verifier.md, finding 1) removed each of these from the page and passed
 // every test, loop and check: the statuses under their owners, in the game's words (M27, M28: screen.glyphs reads only
-// the chips that are drawn); the front foe's mark (M20); the ore on the run bar (M41); and the ending's way back to the
+// the chips that are drawn); the front foe's mark (M20); the ore on her belt (M41); and the ending's way back to the
 // title (M42). Each page is rendered to markup through the shell's own Page, over delve's client, from a state the
 // engine or a scripted frame reaches. Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/rendered.test.tsx
@@ -504,7 +504,7 @@ describe("the frame of a forge's raise", () => {
   });
 });
 
-describe("the run bar", () => {
+describe("her belt", () => {
   it("shows the ore carried on the fight and on the reward (M41)", () => {
     for (const s of [firstFight(), frame("reward")]) {
       const page = render(s);
@@ -513,7 +513,7 @@ describe("the run bar", () => {
   });
 });
 
-describe("the ore on the run bar", () => {
+describe("the ore on her belt", () => {
   // T7 r1 fixer, 2026-12-09 (the verifier's finding 7): two metals' nuggets were one slate lump with the metal only in
   // its outline, so bluesilver and roots-metal read alike at 1024 by 768. Each metal fills its own nugget.
   it("fills each metal's nugget with that metal's ink", () => {
@@ -670,9 +670,11 @@ describe("words a newcomer has been shown", () => {
       if (t.after.hero.snapped === 0) continue;
       // Wren's tag is her health as her next turn starts (ADDENDUM-13 item 1), and still says the snaps.
       const dark = t.after.hero.next > 0 ? darkActing((o.inner.screen as EncounterView).enemies, t.after) : 0;
-      const line = nextLine(t.after.hero, dark, t.after.won);
-      expect(line).toMatch(/snaps? back at you/);
-      expect(render(r.state)).toContain(`aria-label="${NEXT_TITLE}: ${dark > 0 ? "at most " : ""}${t.after.hero.next} health. ${html(line)}"`);
+      expect(nextLine(t.after.hero, t.after.won)).toMatch(/snaps? back at you/);
+      // With a foe in the dark to act it says what she loses at least, the snaps in it (as asked, 2026-12-23).
+      const lost = o.inner.run.hp - t.after.hero.next;
+      expect(lost).toBeGreaterThan(0);
+      expect(render(r.state)).toContain(dark > 0 ? `aria-label="${NEXT_TITLE}. ${html(darkWords(dark, lost))}"` : `aria-label="${NEXT_TITLE}: ${t.after.hero.next} health. ${html(nextLine(t.after.hero, t.after.won))}"`);
       return;
     }
     throw new Error("no lay of the first hand draws a snap");
@@ -1083,7 +1085,7 @@ describe("the forge", () => {
   // T7 r4 fixer, 2026-12-09 (looker-first-timer F8): once Drive Home was raised to bluesilver it was offered no more,
   // and nothing said that is as high as the Fell's forge goes.
   it("says how high it raises a card here", () => {
-    expect(forgeWords(engine.observe(frame("reward")).inner)).toContain("Here the forge raises a card as high as bluesilver.");
+    expect(forgeWords(engine.observe(frame("reward")).inner)).toContain("Here the forge raises a card as high as level 2.");
     expect(render(frame("reward"))).toContain('data-region="forge"');
   });
 });
@@ -1186,18 +1188,21 @@ describe("a tooltip on every control and figure", () => {
   });
 });
 
+/** Two foes with one kind of mark that stands on a plate all the while: both get the fallen up. */
+const menders = (): DelveState => ({ inner: foeFight([{ key: "household" }, { key: "tender" }, { key: "tender2" }], [], { lit: true }).s, row: [] });
+
 describe("Names", () => {
   // T7 r2 fixer, 2026-12-09 (looker-first-timer F5): with Names on, only the intents and the seam took a name; a foe's
   // marks stayed bare, and in the Salt the intents' names were white on the pale ground. The voxel plates are dark in
   // every place, so the names take the page's own pale ink there (fight.tsx `stageWordsInk`; T7 r9 fight unit).
   it("names each mark under its owner, in ink that reads on the place's ground", () => {
-    const named = (id: string) => {
+    const named = (id: string | DelveState) => {
       const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
       store.setSettings({ speed: "instant", labels: true });
-      store.loadFixture(frame(id));
+      store.loadFixture(typeof id === "string" ? frame(id) : id);
       return renderStore(store);
     };
-    const meadow = named("fell-woken");
+    const meadow = named(menders());
     const marks = [...meadow.matchAll(/data-mark="([a-z-]+)"/g)].map((m) => m[1]!);
     expect(marks.length).toBeGreaterThan(0);
     for (const g of new Set(marks)) expect(meadow, g).toContain(`data-label-of="${g}"`);
@@ -1434,13 +1439,13 @@ describe("a digging card laid on a face its tier cannot dig", () => {
     const o0 = engine.observe(s0);
     const face = o0.turn!.course.blocks.findIndex((b) => b.face);
     expect(render(s0)).toContain(html(faceWords(2)));
-    expect(faceWords(2)).toContain("if it activates at bluesilver or higher");
+    expect(faceWords(2)).toContain("if it activates at level 2 or higher");
     const s = layByName(s0, [["Pick", face]]);
     const t = engine.observe(s).turn!;
     expect(t.fires.find((f) => f.at === face)?.tier, "the Pick activates at the starter's level").toBe(1);
     const page = render(s);
     const line = softWords({ name: "Pick", tier: 1, metal: t.course.seam.metal });
-    expect(line).toBe(`Pick activates at ${tierName(1)}, too soft to dig ${tierName(t.course.seam.metal)}, so it hits instead.`);
+    expect(line).toBe(`Pick activates at level 1, too low to dig ${tierName(t.course.seam.metal)} ore, so it hits instead.`);
     const marks = page.slice(page.indexOf(`data-marks-at="${face}"`), page.indexOf(`data-marks-at="${face}"`) + 3000);
     expect(marks).toContain(html(line));
     expect(marks).not.toContain("digs ore instead of hitting");
@@ -1611,10 +1616,10 @@ describe("the marks' names on the plates, with Names on", () => {
   // move. A kind of mark is named on the first plate that wears it, and a lost move is one word.
   it("names each kind of mark once on the stage, on the first plate that wears it", () => {
     let seen = 0;
-    for (const id of ["fight", "fell-lit", "fell-woken", "beside", "salt-row", "hall-row", "tor"]) {
+    for (const id of ["fight", "fell-lit", "fell-woken", "beside", "salt-row", "hall-row", "tor", "two Menders"]) {
       const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
       store.setSettings({ speed: "instant", labels: true });
-      store.loadFixture(frame(id));
+      store.loadFixture(id === "two Menders" ? menders() : frame(id));
       const page = renderStore(store);
       // Each mark on a plate (MarkView: its glyph, its number, and with Names on its name), and whether it is named.
       const chunks = page.split('data-mark="').slice(1).map((c) => c.slice(0, Math.min(...['data-mark="', "data-marks-of=", "data-card=", "data-head-of="].map((x) => (c.indexOf(x) < 0 ? c.length : c.indexOf(x))))));
@@ -1686,8 +1691,8 @@ describe("the page after a fight won", () => {
     const run = frame("run");
     const p2 = render({ ...run, inner: { ...run.inner, run: { ...run.inner.run, mech: { ...run.inner.run.mech, course: { ore: { 2: 1 } } } } } });
     expect(textOf(p2)).toContain(html("A raise here takes 3 bluesilver ore."));
-    // The ore held is the run bar's, beside it (T7 r9 p1 fixer, 2026-12-11, looker-rules 10; L60).
-    expect(p2).not.toContain("You have");
+    // The ore held is her belt's (T7 r9 p1 fixer, 2026-12-11, looker-rules 10; L60).
+    expect(p2).not.toMatch(/You have (?!\d+ of \d+ health)/);
   });
 
   // T7 r11 fixer, 2026-12-11 (looker-rules 7): on Hard after Wolves at the Door, the Mattock raised left 1 ore of 4, and
@@ -2048,7 +2053,7 @@ describe("the reward after a fight won, what the fight paid", () => {
     expect(page).toContain(`aria-label="${html(wonGoldWords(gold))}"`);
     for (const [metal, n] of Object.entries(o.ore)) {
       const got = n - (before.ore[metal] ?? 0);
-      if (got > 0) expect(tagsWith(page, { "data-dug": String(got), "data-dug-metal": metal }), metal).toHaveLength(1);
+      if (got > 0) expect(tagsWith(page, { "data-won-ore": String(got), "data-won-metal": metal }), metal).toHaveLength(1);
     }
     expect(store.press(o.legal.find((l) => l.key.startsWith("takeCard"))!.key)).toBeNull();
     store.settleNow();
@@ -2075,7 +2080,7 @@ describe("the reward after a fight won, what the fight paid", () => {
     const page = renderStore(store);
     const won = tagsWith(page, { "data-won-gold": "" }).length + (page.match(/data-won-gold="\d+"/g) ?? []).length;
     expect(won, "the fight's gold is drawn").toBeGreaterThan(0);
-    const order = (p: string) => [...p.matchAll(/aria-label="Forge ([^"]+?) to /g)].map((m) => m[1]);
+    const order = (p: string) => [...p.matchAll(/aria-label="Raise ([^"]+?) to /g)].map((m) => m[1]);
     const tilesBefore = order(page);
     const offers = forgeOffers(o, o.legal);
     expect(offers.length).toBeGreaterThan(1);
@@ -2085,11 +2090,11 @@ describe("the reward after a fight won, what the fight paid", () => {
     store.settleNow();
     const after = renderStore(store);
     expect(after.match(/data-won-gold="\d+"/g), "the fight's gold, after a raise").toEqual(page.match(/data-won-gold="\d+"/g));
-    expect(after.match(/data-dug="\d+"/g) ?? [], "the ore dug, after a raise").toEqual(page.match(/data-dug="\d+"/g) ?? []);
+    expect(after.match(/data-won-ore="\d+"/g) ?? [], "the ore won, after a raise").toEqual(page.match(/data-won-ore="\d+"/g) ?? []);
     // Every tile still offered stands where it stood; the raised card stands in its tile's place.
     const tilesAfter = order(after);
     expect(tilesAfter.filter((n) => n !== last.card!.name)).toEqual(tilesBefore.filter((n) => n !== last.card!.name && tilesAfter.includes(n)));
-    expect(after.indexOf(`data-raised="${last.card!.uid}"`), "the raised card's tile").toBeGreaterThan(after.indexOf(`aria-label="Forge ${tilesBefore[0]}`));
+    expect(after.indexOf(`data-raised="${last.card!.uid}"`), "the raised card's tile").toBeGreaterThan(after.indexOf(`aria-label="Raise ${tilesBefore[0]}`));
     // And over a reload: the save keeps what the fight gave while its reward stands.
     const model = store.getSnapshot().model;
     expect(model.gained, "the fight put gold in the run").not.toBeNull();
@@ -2303,14 +2308,13 @@ describe("Wren's tag while a foe in the dark acts (looker-first-timer F1)", () =
     expect(n).toBe(hidden.length);
     const page = render(s);
     expect(tagsWith(page, { "data-after-dark": HERO })).toHaveLength(1);
-    expect(page).toContain(html(darkWords(n)));
+    expect(page).toContain(html(darkWords(n, o.inner.run.hp - o.turn!.after.hero.next)));
     // With every foe in the light, no such words.
     const lit: DelveState = s.inner.screen.screen === "encounter" ? { ...s, inner: { ...s.inner, screen: { ...s.inner.screen, enc: { ...s.inner.screen.enc, enemies: s.inner.screen.enc.enemies.slice(0, 1) } } } } : s;
     const o1 = engine.observe(lit);
     expect(darkActing((o1.inner.screen as EncounterView).enemies.filter((e) => e.intentHidden !== true), o1.turn!.after)).toBe(0);
     const h = { hp: 6, block: 0, snapped: 0, struck: 0, hits: 0, next: 6, kept: 0 };
-    expect(nextLine(h, 0, false)).not.toMatch(/dark/);
-    expect(nextLine(h, 1, false)).toContain(darkWords(1));
+    expect(nextLine(h, false)).not.toMatch(/dark/);
   });
 });
 
@@ -2330,7 +2334,7 @@ describe("a card that turns a foe to stone, in the Work being replayed (looker-f
 });
 
 describe("the ore dug in a fight (looker-first-timer F3)", () => {
-  it("shows on the run bar what this fight has dug, paid when it is won", () => {
+  it("shows on her belt what this fight has dug, paid when it is won", () => {
     const s = frame("encounter-delve_fight_2");
     if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
     const enc = s.inner.screen.enc;
@@ -2339,7 +2343,7 @@ describe("the ore dug in a fight (looker-first-timer F3)", () => {
     expect(dugNow(engine.observe(dug))).toMatchObject({ n: 3 });
     const page = render(dug);
     expect(tagsWith(page, { "data-value-of": VALUE.dug })).toHaveLength(1);
-    expect(page).toContain(`data-value-of="${VALUE.dug}">3<`);
+    expect(page).toMatch(new RegExp(`data-value-of="${VALUE.dug}"[^>]*>3<`));
     expect(oreWords(2, 0, 3).line).toContain("This fight has given 3 more so far, yours when you win.");
     expect((scriptedFrames ??= script(null).frames).length).toBeGreaterThan(0);
     expect(render(s)).not.toContain(`data-value-of="${VALUE.dug}"`);
@@ -2348,7 +2352,7 @@ describe("the ore dug in a fight (looker-first-timer F3)", () => {
 
 describe("Guard, where Wren first gets it (looker-first-timer F4)", () => {
   it("says what Guard does, and never 'left' of Guard she did not have", () => {
-    const line = nextLine({ hp: 68, block: 6, snapped: 0, struck: 0, hits: 4, next: 68, kept: 0 }, 0, false);
+    const line = nextLine({ hp: 68, block: 6, snapped: 0, struck: 0, hits: 4, next: 68, kept: 0 }, false);
     expect(line).not.toMatch(/Guard left/);
     expect(line).toContain("Your Work leaves you 68 health and 6 Guard.");
     expect(line).toContain(GUARD_LINE);
@@ -2502,7 +2506,7 @@ describe("a foe's moves in order (ask T3-moves-order; LN53, LN67)", () => {
 
 describe("Struck Lode's ore, in the Work being replayed (ask T5-loosed-beat)", () => {
   // T7 r9 integrator, 2026-12-11: beats.tsx held Struck Lode's block lit for the ore it shakes loose, and nothing on the
-  // page said why the run bar's ore rose.
+  // page said why the ore on it rose.
   it.each([["lode", "Struck Lode", null], ["burst", "Burst the Vein", "Burst the Vein"]] as const)("shows the ore %s shakes loose over its block while it fires, and not at rest", (kind, name, blast) => {
     const clock = new ManualClock();
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: createReplayer });
@@ -2527,8 +2531,8 @@ describe("Struck Lode's ore, in the Work being replayed (ask T5-loosed-beat)", (
 
 describe("the ore a Work wins, in the Work being replayed", () => {
   // 2026-12-22, a player's Hard run: Lucky Find's ore for the last foe never came, and for an earlier one it showed only
-  // on the win page. The run bar's count rises as each piece of ore lands, the killing blow's too.
-  it("rises on the run bar as it lands, before the page turns to the win", () => {
+  // on the win page. Her belt's count rises as each piece of ore lands, the killing blow's too.
+  it("rises on her belt as it lands, before the page turns to the win", () => {
     const clock = new ManualClock();
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: createReplayer });
     store.setSettings({ speed: "normal" });
@@ -2542,13 +2546,13 @@ describe("the ore a Work wins, in the Work being replayed", () => {
     expect(store.press(store.obs()!.legal.find((l) => l.action.t === "lay" && l.action.card === uid && l.action.at === 0)!.key)).toBeNull();
     store.settleNow();
     expect(store.press(KEY.work)).toBeNull();
-    const chip = `data-value-of="${VALUE.dug}">1<`;
+    const chip = new RegExp(`data-value-of="${VALUE.dug}"[^>]*>1<`);
     let landed = false;
     for (let t = 0; t < 400 && !landed; t++) {
       clock.advance(25);
-      landed = renderStore(store).includes(chip);
+      landed = chip.test(renderStore(store));
     }
-    expect(landed, "the ore shows on the run bar in the Work").toBe(true);
+    expect(landed, "the ore shows on her belt in the Work").toBe(true);
     store.settleNow();
     expect(store.obs()!.inner.screen.view).toBe("reward");
     // Won, this Fight pays its own ore on top (course/forge.ts `plainPay`).

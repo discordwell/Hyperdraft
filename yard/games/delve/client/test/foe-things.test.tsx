@@ -98,7 +98,8 @@ describe("what the foes have on the course", () => {
           const cell = cellAt(l.course, 1), where = `${w}x${h}, ${len} blocks, ${stands === null ? "nothing stands" : "a wall"}`;
           expect(top, where).toBeGreaterThanOrEqual(cell.y + (stands === null ? 0 : CHIPS_H) - 0.01);
           expect(top + tall, where).toBeLessThanOrEqual(cell.y + cell.h + 0.01);
-          expect(tall, where).toBeGreaterThan(12);
+          // Fourteen blocks at 1024 by 768 are the least a cell is, with her belt along the foot (2026-12-23).
+          expect(tall, where).toBeGreaterThanOrEqual(w === 1024 && len === 14 ? 10 : 12);
         }
   });
 
