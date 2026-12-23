@@ -407,6 +407,11 @@ export type HubActs<R extends Json = Json> = {
   /** The scenes (content `MapRules.stopScenes`) an event stop that waits shows as the run comes to it, by id. Absent: none. */
   readonly scenes?: (game: Game, run: RunState, r: R | null, stop: MapStop) => readonly string[];
   /**
+   * The scenes (content `MapRules.stopScenes`) played as the module's acts come to stand on the board, by id: asked as a day
+   * begins on the map, and as the run comes to a stop that waits on its choice (`StopDoes` either). Absent: none.
+   */
+  readonly opens?: (game: Game, run: RunState, r: R | null) => readonly string[];
+  /**
    * A fight the act just taken on the board starts, once its run state is kept: at an event stop, in the place of what is
    * left of its day, which ends as that fight's rewards do. The module forgets it as the fight closes. Absent, or null: none.
    */

@@ -69,6 +69,8 @@ export type Frame = {
   calm: number; blood: number; dawn: number; dark: number;
   /** Where the fight goes on, if not under this sky (places.ts). */
   place: Place | null;
+  /** A picture seen from another place than the fights are (aloft.ts): no shore and no fog stand in it, `eye` is how high on the glass the eye is, and the sea's edge with it, and `moon` is where the moon is, from there, and its size. */
+  view?: { readonly eye: number; readonly moon: readonly [x: number, y: number, size: number] };
 };
 
 const HEAVEN = /* glsl */ `
@@ -459,6 +461,12 @@ export function makeNight(act: number, beacons: number) {
   function set(f: Frame) {
     go(f.place);
     stand(f.near);
+    const eyeHigh = f.view?.eye ?? HORIZON;
+    if (f.view !== undefined) {
+      coast.visible = false;
+      const [x, y, size] = f.view.moon;
+      heaven.moon.value.set(x / EYE, y / EYE, size / EYE, 0);
+    }
     const within = here === null ? null : build(here), cover = within === null ? f.cover : 0;
     heaven.clock.value = f.time;
     heaven.cover.value = cover;
@@ -466,12 +474,12 @@ export function makeNight(act: number, beacons: number) {
     heaven.dawn.value = f.dawn;
     heaven.dark.value = f.dark;
     // The window's own projection: z 0 fills the glass exactly, from wherever the eye stands.
-    eye.value.set(f.sway, HORIZON, EYE);
+    eye.value.set(f.sway, eyeHigh, EYE);
     camera.position.copy(eye.value);
     camera.matrix.makeTranslation(eye.value.x, eye.value.y, eye.value.z);
     camera.updateMatrixWorld(true);
     const near = 0.4, k = near / EYE;
-    camera.projectionMatrix.makePerspective((-f.half - f.sway) * k, (f.half - f.sway) * k, (2.5 - HORIZON) * k, (-2.5 - HORIZON) * k, near, 700);
+    camera.projectionMatrix.makePerspective((-f.half - f.sway) * k, (f.half - f.sway) * k, (2.5 - eyeHigh) * k, (-2.5 - eyeHigh) * k, near, 700);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     sky.material.uniforms["span"]!.value = f.half;
     sea.position.y = f.ground;
@@ -541,7 +549,7 @@ export function makeNight(act: number, beacons: number) {
       b.mesh.position.y = f.ground + b.high * 0.24;
       b.mesh.material.opacity = Math.min(1, b.power * night.fog * fog * 1.25) * (0.55 + 0.45 * seen);
       b.mesh.material.color.copy(b.color).multiplyScalar(0.3 + 0.7 * seen);
-      b.mesh.visible = within === null && b.mesh.material.opacity > 0.004;
+      b.mesh.visible = within === null && f.view === undefined && b.mesh.material.opacity > 0.004;
     }
     const mist = (0.42 + lamp * 0.1) * (0.4 + 0.6 * seen);
     veil.copy(haze).multiplyScalar(mist);
