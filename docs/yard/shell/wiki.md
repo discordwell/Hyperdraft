@@ -35,12 +35,15 @@ a point. What a map hides under one word is one stop, and what it may be lies be
 Its numbers are Regular's. Its section "On Hard" says what Hard changes, read from the pack and the content (`src/hard.ts`); a
 foe's own page says the same of that foe. What only a shop sells reads "For sale only" and is counted by how often it is seen.
 An address may name a card or a section: `plan.html#c%3Apick`, `plan.html#on-hard`.
+Each fight's row names its foes and what each can take there, on Hard too where that is another number (`cases.ts` `foesOf`),
+as its tile does on the page of fights. In an act the wiki holds back they stay behind that act's press.
 
 What a game adds, each only where its data cannot say it:
 
 | Where | What |
 | --- | --- |
 | `plan.ts`, `own.hard` | A line for each thing the game's own rules change on Hard |
+| `plan.ts`, `own.acts` | Lines said openly of an act, by its number: what its dark does. A line every act has is said once over them all |
 | `plan.ts`, a fold's `who` | Those behind the press by id and chance: the page gives each once, with a way to its page |
 | `index.ts`, `flagActs` | The act of a flag that gives away somebody met later, where the flag's own words name nobody |
 | `index.ts`, `lines.called` | When a foe makes a move only the fight sets: "While the fall is empty: ". One text, or a function of the foe and its move |

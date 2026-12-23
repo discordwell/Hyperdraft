@@ -158,6 +158,13 @@ export const PLAN_CSS = `
 .pl .pl-crowd { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 15px; }
 .pl-crowd b, .pl-rar b, .pl-ends b, .pl-src td { font-family: var(--pl-num); font-variant-numeric: tabular-nums; }
 .pl-crowd b { font-size: 13px; }
+/* A fight a row, its foes beside its name. */
+.pl .pl-crowd.pl-with { display: block; }
+.pl-with li { display: grid; grid-template-columns: minmax(0, 12em) minmax(0, 1fr); gap: 0 14px; padding: 4px 0; border-top: 1px solid var(--pl-line); }
+.pl-with li:first-child { border-top: 0; }
+.pl .pl-told dl { display: block; }
+.pl-told dt { font-weight: 600; margin-top: 10px; }
+.pl-foes { font-variant-numeric: tabular-nums; }
 .pl-shut { border: 1px dashed var(--pl-soft); border-radius: 4px; padding: 0 12px; }
 .pl-shut > div { padding-bottom: 6px; }
 .pl-shut dl, .pl-shut dd { margin: 0; }
@@ -251,6 +258,7 @@ export const PLAN_CSS = `
   .pl-rh, .pl-crew { font-size: 12px; gap: 4px; }
   .pl-gh, .pl-n { font-size: 11px !important; }
   .pl-stops { columns: auto; }
+  .pl-with li { grid-template-columns: 1fr; }
 }
 /* In the wiki's frame: as wide as the map wants, and a picture without the wiki's own border. */
 main.wide:has(> .pl), body:has(.pl) :is(.masthead-inner, .sitenav) { max-width: 1660px; }

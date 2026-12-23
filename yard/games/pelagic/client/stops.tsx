@@ -406,8 +406,8 @@ function keepsakeOffers(m: Model, options: readonly { readonly relic: string; re
 }
 
 /**
- * After a fight: one card of three to take, or none (SKIP); after a hard fight or a boss, a keepsake. What a boss leaves
- * lies where it went down, and a Treasure's keepsakes in their hoard (lying.tsx).
+ * After a fight: one card of three to take, or none (SKIP); after a hard fight or a boss, a keepsake to take or leave. What
+ * a boss leaves lies where it went down, and a Treasure's keepsakes in their hoard (lying.tsx).
  */
 export function Reward(props: Props) {
   const m = props.model;
@@ -428,7 +428,7 @@ export function Reward(props: Props) {
       {on !== null && (choice.choice === "card" && choice.pass !== undefined ? <Pass k={on} pays={choice.pass} tap={l.tap} /> : card ? <MoveOn k={on} word={STOP_WORDS.skip} moveOn="skip" tip={STOP_WORDS.skipTip} box={props.box} /> : <MoveOn k={on} word={STOP_WORDS.leave} moveOn="leave" tip={STOP_WORDS.leaveKeepsakes} box={props.box} />)}
     </Foot>
   );
-  // Where the line stands, whether or not the foot has a control.
+  // Where the foot has no control, the line stands in the same place.
   const row = stopLayout(props.box, o, true).foot;
   const said = row !== null && <SaidLine o={o} box={props.box} foot={row} wide={isWide(props.box)} alone={foot === null} />;
   // What a boss leaves lies where it went down.

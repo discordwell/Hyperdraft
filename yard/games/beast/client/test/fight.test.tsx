@@ -733,13 +733,13 @@ describe("Hype in a deck that reads none", () => {
   // Regression (G2 r1 p1, the first-timer, 2026-12-17): with The Biscuit Tin and Wait For It in a deck where no card read
   // Hype, no Hype count was on the page: Wait For It played, Block rose, and the Hype it gained showed nowhere.
   it("draws the Hype a card raised, says behind its hover what would turn it into something, and states it in the facts", () => {
-    let s = fightOf("moths", [...STARTER, "wait_for_it"], ["wait_for_it", "duck", "surprise", "surprise", "hello"]);
+    let s = fightOf("moths", [...STARTER, "reaction_shot"], ["reaction_shot", "duck", "surprise", "surprise", "hello"]);
     expect(render(s).markup).not.toContain(`data-value-of="${VALUE.hype}"`);
-    s = play(s, "wait_for_it");
+    s = play(s, "reaction_shot");
     const o = engine.observe(s);
     expect(o.turn?.cage.hype ?? null).toBeNull();
-    // The Hype Wait For It gives, by its own card (A3 r1: 3, where it gave 2).
-    const raised = KINDS.wait_for_it.base.ops.flatMap((op) => ("cage" in op && op.cage === "hype" ? [op.n] : []))[0]!;
+    // The Hype Reaction Shot gives with nothing in the cage, by its own card (Wait For It pays as the turn ends, 2026-12-22).
+    const raised = KINDS.reaction_shot.base.ops.flatMap((op) => ("cage" in op && op.cage === "hype" ? [op.n] : []))[0]!;
     expect(raised).toBeGreaterThan(0);
     expect(o.hype).toBe(raised);
     const { markup } = render(s);
@@ -865,7 +865,8 @@ describe("the cards Wait For It leaves", () => {
       most.push({ box: h.box.map((c) => c.uid), exhausted: h.exhausted });
     }
     expect(most.some((x) => left.every((u) => x.box.includes(u)))).toBe(true);
-    expect(most.every((x) => x.exhausted === 0)).toBe(true);
+    // Wait For It alone is used up.
+    expect(most.every((x) => x.exhausted === 1)).toBe(true);
     expect(most[most.length - 1]!.box).toEqual([]);
   });
 });

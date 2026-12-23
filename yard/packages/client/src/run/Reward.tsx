@@ -282,6 +282,15 @@ function Skip(props: { readonly actionKey: string | null }) {
   );
 }
 
+function Leave(props: { readonly actionKey: string | null; readonly one: boolean }) {
+  const tip = useTip({ page: "t:relic", title: props.one ? "Leave it" : "Leave them", line: props.one ? "Go on without it." : "Go on with none of them." });
+  return (
+    <ActionButton actionKey={props.actionKey} className="btn-big" tip={tip} moveOn="skip">
+      {props.one ? "LEAVE IT" : "LEAVE THEM"}
+    </ActionButton>
+  );
+}
+
 export function Reward(props: { readonly frame: Frame }) {
   const snap = useSnap();
   const [ghost, setGhost] = useState<readonly CardSymbol[] | null>(null);
@@ -331,6 +340,7 @@ export function Reward(props: { readonly frame: Frame }) {
         <div className="reward-foot">
           <DeckStrip deck={obs.run.deck} ghost={ghost} />
           {choice.choice === "card" && <Skip actionKey={keyOf(obs, "skipCard")} />}
+          {keyOf(obs, "leaveRelic") !== null && <Leave actionKey={keyOf(obs, "leaveRelic")} one={choice.options.length === 1} />}
         </div>
       </div>
     </RunScreen>

@@ -166,6 +166,8 @@ export type Follower = {
   pump: { power: number; toughness: number };
   isNew: boolean;
   tapped: boolean;
+  /** Stunned by a hunter's tail: it stays tapped through her next turn. */
+  stunned?: true;
   /** Made Quick by something other than its own card. */
   quick: boolean;
   /** Turns of hers it has started on the floor. */
@@ -236,7 +238,7 @@ export type FallState = {
   hpAtHit: number;
   /** Carmine's second body has risen. */
   risen: boolean;
-  /** Those of hers in Auntie Glim's mouth, in the order they went in. */
+  /** Those of hers the hunter holds, in Auntie Glim's mouth or in the Lancetfish, in the order they went in. */
   mouth?: Follower[];
 };
 
@@ -327,6 +329,9 @@ export type FallFoe = {
  * - `buried`: no strike of hers finds it, and a guard hits it back as it would a kin.
  * - `ribbons`: one more of its `of` strikes comes each turn, as its turns are written; the fall counts them.
  * - `breath`: after turn `at` it goes up for air, and that is a hunt won.
+ * - `keeps`: what it sinks it has swallowed whole: that has not sunk, and leaves no food. For every `each` health it loses
+ *   while it holds any, the biggest joins again. It has room for `most`; past them what it sinks has sunk, as in any hunt, so
+ *   that no deck ever lies in there whole.
  *
  * The three bosses'. Each turns its own fight once, for good:
  * - `sword`: the first guard to live through a strike of his sword keeps it, and has its power; that turns it.
@@ -345,6 +350,7 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "buried" }
   | { readonly word: "ribbons"; readonly of: number }
   | { readonly word: "breath"; readonly at: number }
+  | { readonly word: "keeps"; readonly each: number; readonly most: number }
   | { readonly word: "sleeps"; readonly until: number; readonly turns: number }
   | { readonly word: "cap"; readonly most: number }
   | { readonly word: "tires" }
@@ -355,10 +361,10 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "smallest"; readonly risen: number }
 );
 export type OwnWord = OwnRule["word"];
-export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "tires", "holds", "barrels", "smells", "arms", "buried", "ribbons", "breath", "sword", "mouth", "smallest"];
+export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "tires", "holds", "barrels", "smells", "arms", "buried", "ribbons", "breath", "keeps", "sword", "mouth", "smallest"];
 /**
  * A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. `rest`
- * is a hunter's quiet turn; `tail` hits each follower that struck this turn, a hit and no strike as a Rake is; `swallow`
+ * is a hunter's quiet turn; `tail` stuns each follower that struck this turn, which stays tapped through her next; `swallow`
  * takes her biggest follower whole; `air`: it goes up to breathe, and the hunt is won.
  */
 export type FoeEv = "eat" | "grow" | "wait" | "rake" | "rest" | "tail" | "swallow" | "air";
@@ -367,8 +373,8 @@ export const FOE_EVS: readonly FoeEv[] = ["eat", "grow", "wait", "rake", "rest",
 export type HitFlag = "light" | "heavy" | "through" | "beckon" | "gape" | "sting" | "sword";
 export const HIT_FLAGS: readonly HitFlag[] = ["light", "heavy", "through", "beckon", "gape", "sting", "sword"];
 export type FightDeed = "together" | "untouched" | "crowd";
-/** `mech.fall` on a case: the food it opens on, whether the kit stands with her, its deeds, and the kin that come, by turn. */
-export type FallCase = { readonly fall?: number; readonly kit?: true; readonly deeds?: readonly FightDeed[]; readonly arrivals?: Readonly<Record<string, readonly string[]>> };
+/** `mech.fall` on a case: the food it opens on, whether the kit stands with her, its deeds, and the kin that come, by turn. `every`: one more as each turn starts, from that turn on. */
+export type FallCase = { readonly fall?: number; readonly kit?: true; readonly deeds?: readonly FightDeed[]; readonly arrivals?: Readonly<Record<string, readonly string[]>>; readonly every?: { readonly from: number; readonly kin: string } };
 
 // ---- the run: `run.mech.fall` -------------------------------------------------------------------------------------------
 
@@ -457,10 +463,12 @@ export const FALL_EV = {
   stays: "stays", // a kin waits, untapped; about.foe
   rests: "rests", // the hunter has a quiet turn; about.foe
   // the hunter's own rule (`OwnRule`)
+  stuns: "stuns", // the hunter's tail stuns one of hers that struck: about.foe; n: 0
   fewer: "fewer", // it has health for fewer strikes than it showed; n: how many are left
   away: "away", // it swims away, and the hunt is won; n: what its rule counted, food eaten or toughness held
   ring: "ring", // its ring closes one of her places; n: how many are left
   swallowed: "swallowed", // the hunter swallows one of hers whole: about.foe; n: its toughness; `was` in own
+  frees: "frees", // the hunter is hurt enough to let go this one, which it had swallowed (its `join` follows): about.foe; n: how many it still holds; `was` in own
   smells: "smells", // as the hunt's turn begins it smells the fall; n: the food, and how much stronger each of its strikes is this turn
   arms: "arms", // as the hunt's turn begins, a strike more for each that struck; n: how many
   unfound: "unfound", // a strike of hers does not find it; n: 0; `who` struck, about.foe

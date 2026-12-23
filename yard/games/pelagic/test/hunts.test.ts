@@ -7,7 +7,8 @@ import { FIGHT_DEFS, FIGHT_SPECS, fightId } from "../content/fights.ts";
 import { FOE_DEFS, HUNTER_SPECS, foeId } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, KIN, STARTER, hunterOf } from "../content/keys.ts";
-import { idOf } from "../mechanics/fall/data.ts";
+import { comesOn, idOf } from "../mechanics/fall/data.ts";
+import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
 import type { FallCase, FallFoe } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
 import { act, endTurn, fightOf, read } from "./helpers/fight.ts";
@@ -16,7 +17,8 @@ const foes = new Map(FOE_DEFS.map((e) => [e.id as string, e]));
 const fallFoe = (e: EnemyDef) => (e.mech as unknown as { readonly [FALL]: FallFoe })[FALL];
 const hunterIn = (key: string) => foes.get(foeId(hunterOf(key)))!;
 const caseOf = (key: string) => FIGHT_DEFS.find((c) => c.id === fightId(key))!;
-const arrivalsOf = (key: string) => (caseOf(key).mech as unknown as { readonly [FALL]: FallCase })[FALL].arrivals ?? {};
+const comesTo = (key: string, turn: number) => comesOn((caseOf(key).mech as unknown as { readonly [FALL]: FallCase })[FALL], turn);
+const TURNS = Array.from({ length: 12 }, (_, i) => i + 1);
 const strikes = (ops: readonly Op[]) => ops.flatMap((op) => (op.op === "attack" ? [op.amount as number] : []));
 const eats = (a: ActionDef) => a.effect.some((op) => op.op === "mech" && op.ev === "eat");
 
@@ -27,14 +29,14 @@ describe("the hunts", () => {
       const c = caseOf(f.key);
       expect(c.enemies.map((s) => s.enemy)).toEqual([foeId(hunterOf(f.key))]);
       expect([fallFoe(hunterIn(f.key)).role, fallFoe(hunterIn(f.key)).family]).toEqual(["hunter", f.family]);
-      for (const key of Object.values(arrivalsOf(f.key)).flat()) {
+      for (const key of TURNS.flatMap((t) => comesTo(f.key, t))) {
         const kin = foes.get(foeId(key))!;
         expect([key, fallFoe(kin).role, kin.acts]).toEqual([key, "kin", [f.act]]);
       }
     }
     // No kind of kin is written and never met.
     const made = FIGHTS.flatMap((f) => (({ own }) => (own?.word === "barrels" ? [own.kin.replace(/-\d$/, "")] : []))(fallFoe(hunterIn(f.key))));
-    expect(KIN.filter((k) => !made.includes(k) && !FIGHTS.some((f) => Object.values(FIGHT_SPECS[f.key]!.kin).flat().includes(k)))).toEqual([]);
+    expect(KIN.filter((k) => !made.includes(k) && !FIGHTS.some((f) => FIGHT_SPECS[f.key]!.every === k || Object.values(FIGHT_SPECS[f.key]!.kin).flat().includes(k)))).toEqual([]);
   });
 
   it("on turn 1 a hunter Grows or does nothing, and a kin can wait", () => {
@@ -94,7 +96,6 @@ describe("the hunts", () => {
 
   it.each(FIGHTS.map((f) => f.key))("%s, met by one who only waits: nothing hurts her on turn 1, its kin come on their turns, and its frenzy is the worst of it", (key) => {
     const hunter = hunterIn(key);
-    const comes = arrivalsOf(key);
     const frenzy = fallFoe(hunter).stages!.frenzies;
     let s = fightOf(game, fightId(key), STARTER.map(idOf), { hp: 1_000_000, act: FIGHTS.find((f) => f.key === key)!.act });
     // In the acts after the first her stones' colours are chosen before all else.
@@ -104,7 +105,7 @@ describe("the hunts", () => {
     // All that have come: Carmine eats his own.
     const came = new Set<number>();
     for (let turn = 1; turn <= frenzy + 3 && s.screen.screen === "encounter"; turn++) {
-      due += (comes[turn] ?? []).length;
+      due = Math.min(FALL_TUNING.floor, due + comesTo(key, turn).length);
       const enc = read(game, s).enc;
       for (const e of enc.enemies) if (e.enemy !== hunter.id && e.hp > 0) came.add(e.uid);
       expect([turn, enc.turn, came.size]).toEqual([turn, turn, due]);

@@ -713,8 +713,8 @@ export function runParts(m: Model) {
 
 /**
  * The reward page: the cards offered (each its take's key), the skip, a relic offered (a boss's, or a harder fight's,
- * each its take's key, as the client template draws them), the leave where the engine lets a relic offered be left (a
- * find's, core `leaveRelic`), the forge's offers, and any other legal action.
+ * each its take's key, as the client template draws them), the leave (core
+ * `leaveRelic`), the forge's offers, and any other legal action.
  */
 export function rewardParts(m: Model) {
   const o = pageObs(m);
@@ -964,8 +964,7 @@ function Reward(props: Props) {
           Skip
         </ActionButton>
       )}
-      {/* "Or none" is a choice where the engine lets a keepsake offered be left (screens.json, Combat rewards and
-          Treasure: "taken or left"); a boss's three wait on the core (ask G2-keepsake-leave). */}
+      {/* A keepsake offered can be left, a boss's three too (screens.json, Combat rewards and Treasure: "taken or left"). */}
       {leave !== null && (
         <ActionButton actionKey={leave} moveOn="skip" tip={leaveTip} attrs={OTHERS_CLEAR}>
           Skip

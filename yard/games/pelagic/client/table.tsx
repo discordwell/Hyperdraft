@@ -175,7 +175,7 @@ function chipsOf(p: PartView, i: IntentView): IntentChip[] {
       // A hunter's quiet turn, by its own word ("Dive"): the mark is a wait's, for nothing comes of either.
       if (p.ev === "rest") return [{ glyph: "wait", n: null, times: 1, tip: said(p.text) }];
       if (p.ev === "swallow") return [{ glyph: "swallow", n: null, times: 1, tip: said(p.text) }];
-      if (p.ev === "tail") return [{ glyph: "tail", n: p.n, times: 1, tip: said(p.text) }];
+      if (p.ev === "tail") return [{ glyph: "tail", n: null, times: 1, tip: said(p.text) }];
       return [{ glyph: "hidden", n: null, times: 1, tip: said(p.text) }];
     case "arrives":
     case "call":
