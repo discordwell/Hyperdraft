@@ -433,16 +433,6 @@ export function Hand(props: HandProps) {
   });
   useLayoutEffect(() => takeHandKeys((e) => latest.current.key(e)), []);
   useLayoutEffect(() => () => handNow.set(null), []);
-  // A card dragged and let go in a flick is a fling to Chromium, which then makes no click of the next tap: that tap is lost.
-  // A finger's moves on a card that can be dragged are the page's alone, so the browser finds no fling in them.
-  useLayoutEffect(() => {
-    const el = root.current;
-    const keep = (e: TouchEvent) => {
-      if (e.cancelable && e.target instanceof Element && e.target.closest<HTMLElement>("[data-hand-card]")?.style.touchAction === "none") e.preventDefault();
-    };
-    el?.addEventListener("touchmove", keep, { passive: false });
-    return () => el?.removeEventListener("touchmove", keep);
-  }, []);
 
   // The pointer and the keys each read the card they last went to: a key that goes to a card ends the pointer's reading,
   // and the pointer's next move on a card (never the page moving under it) begins it again.
