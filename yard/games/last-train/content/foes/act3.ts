@@ -113,9 +113,9 @@ export const ACT3_FOES = {
   devil: {
     name: "The Devil Himself", role: "boss", hp: 500, data: { at: "alongside", role: "devil", twice: true, then: { foe: "devil_aboard", hp: 480, strength: 6 } },
     cycle: [
-      move("Ride", "reach", [hit(50)], 3),
+      move("Ride", "reach", [hit(46)], 3),
       move("Hand on the Brake", null, [drag(1)]),
-      move("Reach", "reach", [word("pull"), hit(43)], 3),
+      move("Reach", "reach", [word("pull"), hit(40)], 3),
       move("Tip His Hat", null, [block(20)]),
     ],
   },
@@ -125,9 +125,9 @@ export const ACT3_FOES = {
   devil_aboard: {
     name: "The Devil, Aboard", role: "boss", hp: 480, data: { at: "aboard", twice: true },
     cycle: [
-      move("Mind the Step", "club", [word("kick", 40), hit(42)], 4),
+      move("Mind the Step", "club", [word("kick", 40), hit(39)], 4),
       move("Take a Seat", null, [block(20)]),
-      move("Tickets, Please", "reach", [word("kick", 40), hit(27, 2)], 4),
+      move("Tickets, Please", "reach", [word("kick", 40), hit(25, 2)], 4),
       move("Hand on the Brake", null, [drag(1)]),
     ],
   },

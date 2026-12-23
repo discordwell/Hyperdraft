@@ -42,8 +42,8 @@ describe("Act 3's foes", () => {
     sawyer: { at: "ahead", hard: ["102", "cut", "hit 10, +1"], regular: ["87", "cut", "hit 9, +1"] },
     hangmans_widow: { at: "alongside", hard: ["330", "hit 19, +3", "block 12, hit 16, +3", "hit 27, +3"], regular: ["281", "hit 16, +3", "block 12, hit 14, +3", "hit 23, +3"] },
     her_hook: { at: "alongside", hard: ["70", "hook", "hit 8, +1"], regular: ["60", "hook", "hit 7, +1"] },
-    devil: { at: "alongside", hard: ["500", "hit 50, +3", "drag 1", "pull, hit 43, +3", "block 20"], regular: ["425", "hit 35, +3", "drag 1", "pull, hit 30, +3", "block 20"] },
-    devil_aboard: { at: "aboard", hard: ["480", "kick 40, hit 42, +4", "block 20", "kick 40, hit 27x2, +4", "drag 1"], regular: ["408", "kick 28, hit 29, +4", "block 20", "kick 28, hit 19x2, +4", "drag 1"] },
+    devil: { at: "alongside", hard: ["500", "hit 46, +3", "drag 1", "pull, hit 40, +3", "block 20"], regular: ["375", "hit 32, +3", "drag 1", "pull, hit 28, +3", "block 20"] },
+    devil_aboard: { at: "aboard", hard: ["480", "kick 40, hit 39, +4", "block 20", "kick 40, hit 25x2, +4", "drag 1"], regular: ["360", "kick 28, hit 27, +4", "block 20", "kick 28, hit 18x2, +4", "drag 1"] },
   });
 
   it("starts foes of a kind a move apart, but the Coyotes and the Sawyers move together", () => {
@@ -64,7 +64,7 @@ describe("Act 3's foes", () => {
   });
 
   it("puts nothing on top of a boss's own health on Hard", () => {
-    expect([shown(opened("a3_devil", "hard")), shown(opened("a3_devil", "regular"))]).toEqual([[[500, "Ride"]], [[425, "Ride"]]]);
+    expect([shown(opened("a3_devil", "hard")), shown(opened("a3_devil", "regular"))]).toEqual([[[500, "Ride"]], [[375, "Ride"]]]);
   });
 });
 
@@ -104,19 +104,19 @@ describe("what Act 3's foes say, they do", () => {
       ["a3_mail", 2, 2, { whole: "16 on 3", short: "16 on 2", burning: "16 on 4", none: "16" }],
       ["a3_saws", 1, 1, { whole: "takes 5", short: "takes 2", burning: "takes 4", none: "" }],
       ["a3_veil", 1, 1, { whole: "takes 5", short: "takes 2", burning: "takes 4", none: "" }],
-      ["a3_devil", 0, 1, same("50; 1 Drag")],
-      ["a3_devil", 0, 2, { whole: "takes 1, 46", short: "takes 2, 46", burning: "takes 2, 46", none: "46" }],
+      ["a3_devil", 0, 1, same("46; 1 Drag")],
+      ["a3_devil", 0, 2, { whole: "takes 1, 43", short: "takes 2, 43", burning: "takes 2, 43", none: "43" }],
     ];
     for (const [k, n, turn, want] of rows) expect([k, n, turn, does(braces(k, "hard"), n, turn)]).toEqual([k, n, turn, want]);
   });
 
   it("walks up the train from the back, a carriage a move, and has the brake for 40 more where there is none left", () => {
-    expect([shown(aboard("hard")), shown(aboard("regular"))]).toEqual([[[480, "Mind the Step"]], [[408, "Mind the Step"]]]);
+    expect([shown(aboard("hard")), shown(aboard("regular"))]).toEqual([[[480, "Mind the Step"]], [[360, "Mind the Step"]]]);
     // He climbs onto the back one as he comes; he is just in, and moves from the turn after.
     expect([1, 2, 3].map((turn) => does(aboard("hard"), 0, turn))).toEqual([
       same(""),
-      { whole: "climbs onto 5, 48", short: "climbs onto 2, 48", burning: "climbs onto 4, 48", none: "46, 48" },
-      { whole: "climbs onto 4, takes 5, 38, 38; 1 Drag", short: "51, 38, 38; 1 Drag", burning: "climbs onto 3, takes 4, 38, 38; 1 Drag", none: "51, 38, 38; 1 Drag" },
+      { whole: "climbs onto 5, 45", short: "climbs onto 2, 45", burning: "climbs onto 4, 45", none: "46, 45" },
+      { whole: "climbs onto 4, takes 5, 36, 36; 1 Drag", short: "51, 36, 36; 1 Drag", burning: "climbs onto 3, takes 4, 36, 36; 1 Drag", none: "51, 36, 36; 1 Drag" },
     ]);
   });
 
