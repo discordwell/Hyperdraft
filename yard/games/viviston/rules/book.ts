@@ -14,9 +14,9 @@ export type Numbers = {
   readonly rules: Rules;
   /** What the difficulties differ in; everything else is one set of numbers. */
   readonly foeHits: Readonly<Record<Difficulty, number>>;
-  /** What every blow is multiplied by, act by act, on top of that, but not at the way out. */
+  /** What every blow is multiplied by, act by act, on top of that. */
   readonly strikes: readonly number[];
-  /** What every ship's hull is multiplied by, act by act, on both difficulties, but not at the way out. */
+  /** What every ship's hull is multiplied by, act by act, on both. */
   readonly hulls: readonly number[];
   /** The share of the missing blood that comes back between acts. */
   readonly mend: Readonly<Record<Difficulty, number>>;
