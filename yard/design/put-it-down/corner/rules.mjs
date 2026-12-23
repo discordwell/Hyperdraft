@@ -50,26 +50,26 @@ export const toRug = (st) => (st.rug ? far(st.land, both(st.rug.s, st.rug.d), 1)
 // who pays: 'q', 's', or 'b' for one from each. aim: what it is dropped on. word: it is talk.
 export const CARDS = {
   wide: { name: 'WIDE SWING', who: 'q', cost: 1, aim: 'swing', text: 'QUICK swings two notches.' },
-  heave: { name: 'HEAVE', who: 's', cost: 1, aim: 'swing', text: 'STRONG swings a notch and hits for 3 more.' },
+  heave: { name: 'HEAVE', who: 's', cost: 1, aim: 'swing', text: 'STRONG swings a notch and hits 3 harder.' },
   stride: { name: 'STRIDE', who: 'q', cost: 1, aim: 'step', text: 'Both walk one step.' },
-  elbow: { name: 'ELBOW', who: 's', cost: 1, aim: 'near', text: 'Hit a person beside the piano for 2, and throw them back 3.' },
+  elbow: { name: 'ELBOW', who: 's', cost: 1, aim: 'near', text: 'Somebody beside the piano loses 2 and is thrown back 3.' },
   word: { name: 'A QUIET WORD', who: 'q', cost: 1, aim: 'hear', word: 1, text: 'Somebody within 2 of QUICK loses 3.' },
   feet: { name: 'FEET APART', who: 's', cost: 1, aim: '', text: 'Save 4 breath. Nobody can pull the piano this turn.' },
   // swing
-  whirl: { name: 'WHIRL', who: 'q', cost: 2, aim: 'swing', text: 'QUICK swings three notches and hits for 1 more.' },
-  momentum: { name: 'MOMENTUM', who: 's', cost: 1, aim: '', stays: 1, text: 'Stays. Each notch the same way as the last hits for 1 more, until you turn back.' },
+  whirl: { name: 'WHIRL', who: 'q', cost: 2, aim: 'swing', text: 'QUICK swings three notches and hits 1 harder.' },
+  momentum: { name: 'MOMENTUM', who: 's', cost: 1, aim: '', stays: 1, text: 'Stays. Each notch hits 1 harder than the last, until you turn back.' },
   carousel: { name: 'BOTH ROUND', who: 's', cost: 1, aim: 'turn', text: 'QUICK swings a notch, then STRONG, the same way.' },
-  catchit: { name: 'SECOND WIND', who: 'q', cost: 0, aim: '', text: 'For each person hit this turn: 1 more for STRONG, and 2 breath saved.' },
+  catchit: { name: 'SECOND WIND', who: 'q', cost: 0, aim: '', text: 'For each one the piano hit this turn: 1 more for STRONG, 2 breath saved.' },
   // talk
   crowd: { name: 'TELL THEM ALL', who: 'q', cost: 1, aim: '', word: 1, text: 'Everybody within 2 of QUICK loses 2.' },
-  help: { name: 'GIVE US A HAND', who: 'q', cost: 1, aim: 'weak', word: 1, text: 'Somebody within 2 with 3 or less left comes to help: 1 more for STRONG, every turn.' },
-  patter: { name: 'PATTER', who: 'q', cost: 1, aim: '', stays: 1, text: 'Stays. Each word you say makes the next ones take 1 more, this fight.' },
+  help: { name: 'GIVE US A HAND', who: 'q', cost: 1, aim: 'weak', word: 1, text: 'Somebody within 2 with 3 or less left helps: 1 more for STRONG, every turn.' },
+  patter: { name: 'PATTER', who: 'q', cost: 1, aim: '', stays: 1, text: 'Stays. Every word said makes the next take 1 more.' },
   wait: { name: 'ONE MOMENT', who: 's', cost: 1, aim: 'any', word: 1, text: 'Somebody does nothing this turn and loses 1.' },
   // chairs
   chair: { name: 'PUT A CHAIR', who: 'q', cost: 1, aim: 'tile', text: 'Put a chair on a tile within 2 of the piano. Save 3 breath.' },
-  kick: { name: 'KICK', who: 's', cost: 1, aim: 'kick', text: 'A chair beside the piano flies off, and hits the first person it meets for 5.' },
-  bowl: { name: 'BOWLING', who: 's', cost: 1, aim: '', stays: 1, text: 'Stays. A chair the piano hits flies on, and hits the first person it meets for 4.' },
-  wall: { name: 'BARRICADE', who: 's', cost: 1, aim: '', stays: 1, text: 'Stays. At the end of each turn, every chair on the landing saves 1 breath.' },
+  kick: { name: 'KICK', who: 's', cost: 1, aim: 'kick', text: 'A chair beside the piano flies off: the first person it meets loses 5.' },
+  bowl: { name: 'BOWLING', who: 's', cost: 1, aim: '', stays: 1, text: 'Stays. A chair the piano hits flies on: the first person it meets loses 4.' },
+  wall: { name: 'BARRICADE', who: 's', cost: 1, aim: '', stays: 1, text: 'Stays. Each turn, every chair on the landing saves 1 breath.' },
   // between two
   sorry: { name: 'SO SORRY', who: 'q', cost: 0, aim: '', word: 1, text: 'Everybody the piano hit this turn loses 2 and does nothing.' },
   sit: { name: 'DO SIT DOWN', who: 'q', cost: 1, aim: 'any', word: 1, text: 'Put a chair by somebody: they lose 2 and do nothing this turn.' },
@@ -88,7 +88,7 @@ export const KINDS = {
   quiet: { name: 'WANTS QUIET', hp: 7, feet: 3, n: 5, text: 'Goes up to one of the two and argues: breath lost.' },
   leg: { name: 'WANTS A RIDE', hp: 6, feet: 3, n: 3, text: 'Takes hold of an end: a notch of that end costs 1 more, and 3 breath go each turn. Every notch shakes them.' },
   seat: { name: 'WANTS A SEAT', hp: 7, feet: 1, text: 'Puts a chair in the way out. QUICK is stopped by a chair that has nowhere to go; STRONG breaks it.' },
-  big: { name: 'OWNS THE FLOOR', hp: 18, feet: 4, n: 6, text: 'Is not knocked aside: the piano stops at him. Stands in the way out, rolls out the rug beside you, pulls twice.' },
+  big: { name: 'OWNS THE FLOOR', hp: 16, feet: 4, n: 5, text: 'Is not knocked aside: the piano stops at him. Stands in the way out, rolls out the rug beside you, pulls twice.' },
 }
 export const FIGHTS = {
   first: { people: ['rug', 'quiet'], chairs: 1 },
@@ -177,9 +177,9 @@ const land1 = (st, cell, all) => { // the nearest open tile the piano is not on
 // Push whatever stands on a tile one tile on. false: it stops the piano.
 function shove(st, cell, t, all, how, ev) {
   const p = personAt(st, cell), c = p ? null : chairAt(st, cell); if (!p && !c) return true
-  if (p?.kind === 'big') { ev.push({ t: 'stopped', cell, id: p.id }); return false }
+  if (p?.kind === 'big') { if (!how.soft) ev.push({ t: 'stopped', cell, id: p.id }); return false }
   const to = NB[cell][t]
-  if (c && how.fly && !how.first) { fly(st, c, t, all, 4, ev); return true }
+  if (c && how.fly && fly(st, c, t, all, 4, ev)) return true
   if (LANDS[st.land].floor[to] && !all.includes(to) && shove(st, to, t, all, { ...how, soft: true }, ev)) { (p ?? c).cell = to; ev.push({ t: 'pushed', id: (p ?? c).id, from: cell, to }); if (p && !how.soft) how.met.add(p.id); return true }
   if (how.soft) { return false }
   if (p) { how.met.add(p.id); how.flat.add(p.id); p.cell = land1(st, cell, all); ev.push({ t: 'ducks', id: p.id, from: cell, to: p.cell }); return true }
@@ -190,7 +190,8 @@ function fly(st, c, t, all, n, ev) {
   let at = c.cell; const from = at
   for (;;) { const to = NB[at][t]; if (!LANDS[st.land].floor[to] || all.includes(to) || chairAt(st, to)) break; const p = personAt(st, to); if (p) { c.cell = at; ev.push({ t: 'flies', id: c.id, from, to: at }); hurt(st, p, n, ev, 'chair'); break } at = to }
   if (c.cell === from && at !== from) { c.cell = at; ev.push({ t: 'flies', id: c.id, from, to: at }) }
-  if (all.includes(c.cell)) { st.chairs = st.chairs.filter((x) => x !== c); ev.push({ t: 'breaks', id: c.id, cell: c.cell }) }
+  if (all.includes(c.cell)) { st.chairs = st.chairs.filter((x) => x !== c); ev.push({ t: 'breaks', id: c.id, cell: c.cell }); return true }
+  return c.cell !== from
 }
 // One notch of an end, or one step of both. Returns false, and leaves the state half done, when something stops it: work on a copy.
 function move(st, end, way, extra, ev) {
@@ -271,7 +272,7 @@ function card(st, key, ev) {
   if (id === 'carousel') { swings('q', 1, 0); swings('s', 1, 0) }
   if (id === 'stride') move(st, 'w', +aim, 0, ev)
   if (id === 'elbow') {
-    if (who.hold) { who.hold = ''; who.cell = land1(st, who.cell, tiles(st.s, st.d)) }
+    if (who.hold) { const on = tiles(st.s, st.d); who.cell = land1(st, who.hold === 's' ? on[0] : on[2], on); who.hold = '' }
     const on = tiles(st.s, st.d), t = [0, 1, 2, 3, 4, 5].find((d) => on.includes(NB[who.cell][(d + 3) % 6])) ?? 0, from = who.cell
     for (let k = 0; k < 3 && who.kind !== 'big'; k++) { const to = NB[who.cell][t]; if (!open(st, to) || on.includes(to)) break; who.cell = to }
     ev.push({ t: 'pushed', id: who.id, from, to: who.cell }); hurt(st, who, 2, ev, 'elbow')
@@ -340,7 +341,7 @@ function night(st, ev) {
     if (P.do === 'rug') { st.rug = { s: P.s, d: P.d }; ev.push({ t: 'rug', id: p.id }); walkTo(st, p, [cellAt(9, 4), cellAt(8, 4), cellAt(10, 4), cellAt(9, 3)], K.feet, ev) }
   }
   if (!st.over && standsOn(st)) { st.over = 'lost'; ev.push({ t: 'stays' }) }
-  if (!st.over) lose(st, weight(st), ev, 0, '')
+  if (!st.over) { st.guard = 0; lose(st, weight(st), ev, 0, '') } // nothing saves the weight
 }
 export const weight = (st) => st.turn
 export const forecast = (st) => { const c = copy(st), ev = []; if (!c.over) night(c, ev); return { state: c, events: ev } }

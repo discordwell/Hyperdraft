@@ -58,26 +58,26 @@ const toRug = (st) => (st.rug ? far(st.land, both(st.rug.s, st.rug.d), 1)[st.s *
 // who pays: 'q', 's', or 'b' for one from each. aim: what it is dropped on. word: it is talk.
 const CARDS = {
   wide: { name: 'WIDE SWING', who: 'q', cost: 1, aim: 'swing', text: 'QUICK swings two notches.' },
-  heave: { name: 'HEAVE', who: 's', cost: 1, aim: 'swing', text: 'STRONG swings a notch and hits for 3 more.' },
+  heave: { name: 'HEAVE', who: 's', cost: 1, aim: 'swing', text: 'STRONG swings a notch and hits 3 harder.' },
   stride: { name: 'STRIDE', who: 'q', cost: 1, aim: 'step', text: 'Both walk one step.' },
-  elbow: { name: 'ELBOW', who: 's', cost: 1, aim: 'near', text: 'Hit a person beside the piano for 2, and throw them back 3.' },
+  elbow: { name: 'ELBOW', who: 's', cost: 1, aim: 'near', text: 'Somebody beside the piano loses 2 and is thrown back 3.' },
   word: { name: 'A QUIET WORD', who: 'q', cost: 1, aim: 'hear', word: 1, text: 'Somebody within 2 of QUICK loses 3.' },
   feet: { name: 'FEET APART', who: 's', cost: 1, aim: '', text: 'Save 4 breath. Nobody can pull the piano this turn.' },
   // swing
-  whirl: { name: 'WHIRL', who: 'q', cost: 2, aim: 'swing', text: 'QUICK swings three notches and hits for 1 more.' },
-  momentum: { name: 'MOMENTUM', who: 's', cost: 1, aim: '', stays: 1, text: 'Stays. Each notch the same way as the last hits for 1 more, until you turn back.' },
+  whirl: { name: 'WHIRL', who: 'q', cost: 2, aim: 'swing', text: 'QUICK swings three notches and hits 1 harder.' },
+  momentum: { name: 'MOMENTUM', who: 's', cost: 1, aim: '', stays: 1, text: 'Stays. Each notch hits 1 harder than the last, until you turn back.' },
   carousel: { name: 'BOTH ROUND', who: 's', cost: 1, aim: 'turn', text: 'QUICK swings a notch, then STRONG, the same way.' },
-  catchit: { name: 'SECOND WIND', who: 'q', cost: 0, aim: '', text: 'For each person hit this turn: 1 more for STRONG, and 2 breath saved.' },
+  catchit: { name: 'SECOND WIND', who: 'q', cost: 0, aim: '', text: 'For each one the piano hit this turn: 1 more for STRONG, 2 breath saved.' },
   // talk
   crowd: { name: 'TELL THEM ALL', who: 'q', cost: 1, aim: '', word: 1, text: 'Everybody within 2 of QUICK loses 2.' },
-  help: { name: 'GIVE US A HAND', who: 'q', cost: 1, aim: 'weak', word: 1, text: 'Somebody within 2 with 3 or less left comes to help: 1 more for STRONG, every turn.' },
-  patter: { name: 'PATTER', who: 'q', cost: 1, aim: '', stays: 1, text: 'Stays. Each word you say makes the next ones take 1 more, this fight.' },
+  help: { name: 'GIVE US A HAND', who: 'q', cost: 1, aim: 'weak', word: 1, text: 'Somebody within 2 with 3 or less left helps: 1 more for STRONG, every turn.' },
+  patter: { name: 'PATTER', who: 'q', cost: 1, aim: '', stays: 1, text: 'Stays. Every word said makes the next take 1 more.' },
   wait: { name: 'ONE MOMENT', who: 's', cost: 1, aim: 'any', word: 1, text: 'Somebody does nothing this turn and loses 1.' },
   // chairs
   chair: { name: 'PUT A CHAIR', who: 'q', cost: 1, aim: 'tile', text: 'Put a chair on a tile within 2 of the piano. Save 3 breath.' },
-  kick: { name: 'KICK', who: 's', cost: 1, aim: 'kick', text: 'A chair beside the piano flies off, and hits the first person it meets for 5.' },
-  bowl: { name: 'BOWLING', who: 's', cost: 1, aim: '', stays: 1, text: 'Stays. A chair the piano hits flies on, and hits the first person it meets for 4.' },
-  wall: { name: 'BARRICADE', who: 's', cost: 1, aim: '', stays: 1, text: 'Stays. At the end of each turn, every chair on the landing saves 1 breath.' },
+  kick: { name: 'KICK', who: 's', cost: 1, aim: 'kick', text: 'A chair beside the piano flies off: the first person it meets loses 5.' },
+  bowl: { name: 'BOWLING', who: 's', cost: 1, aim: '', stays: 1, text: 'Stays. A chair the piano hits flies on: the first person it meets loses 4.' },
+  wall: { name: 'BARRICADE', who: 's', cost: 1, aim: '', stays: 1, text: 'Stays. Each turn, every chair on the landing saves 1 breath.' },
   // between two
   sorry: { name: 'SO SORRY', who: 'q', cost: 0, aim: '', word: 1, text: 'Everybody the piano hit this turn loses 2 and does nothing.' },
   sit: { name: 'DO SIT DOWN', who: 'q', cost: 1, aim: 'any', word: 1, text: 'Put a chair by somebody: they lose 2 and do nothing this turn.' },
@@ -96,7 +96,7 @@ const KINDS = {
   quiet: { name: 'WANTS QUIET', hp: 7, feet: 3, n: 5, text: 'Goes up to one of the two and argues: breath lost.' },
   leg: { name: 'WANTS A RIDE', hp: 6, feet: 3, n: 3, text: 'Takes hold of an end: a notch of that end costs 1 more, and 3 breath go each turn. Every notch shakes them.' },
   seat: { name: 'WANTS A SEAT', hp: 7, feet: 1, text: 'Puts a chair in the way out. QUICK is stopped by a chair that has nowhere to go; STRONG breaks it.' },
-  big: { name: 'OWNS THE FLOOR', hp: 18, feet: 4, n: 6, text: 'Is not knocked aside: the piano stops at him. Stands in the way out, rolls out the rug beside you, pulls twice.' },
+  big: { name: 'OWNS THE FLOOR', hp: 16, feet: 4, n: 5, text: 'Is not knocked aside: the piano stops at him. Stands in the way out, rolls out the rug beside you, pulls twice.' },
 }
 const FIGHTS = {
   first: { people: ['rug', 'quiet'], chairs: 1 },
@@ -185,9 +185,9 @@ const land1 = (st, cell, all) => { // the nearest open tile the piano is not on
 // Push whatever stands on a tile one tile on. false: it stops the piano.
 function shove(st, cell, t, all, how, ev) {
   const p = personAt(st, cell), c = p ? null : chairAt(st, cell); if (!p && !c) return true
-  if (p?.kind === 'big') { ev.push({ t: 'stopped', cell, id: p.id }); return false }
+  if (p?.kind === 'big') { if (!how.soft) ev.push({ t: 'stopped', cell, id: p.id }); return false }
   const to = NB[cell][t]
-  if (c && how.fly && !how.first) { fly(st, c, t, all, 4, ev); return true }
+  if (c && how.fly && fly(st, c, t, all, 4, ev)) return true
   if (LANDS[st.land].floor[to] && !all.includes(to) && shove(st, to, t, all, { ...how, soft: true }, ev)) { (p ?? c).cell = to; ev.push({ t: 'pushed', id: (p ?? c).id, from: cell, to }); if (p && !how.soft) how.met.add(p.id); return true }
   if (how.soft) { return false }
   if (p) { how.met.add(p.id); how.flat.add(p.id); p.cell = land1(st, cell, all); ev.push({ t: 'ducks', id: p.id, from: cell, to: p.cell }); return true }
@@ -198,7 +198,8 @@ function fly(st, c, t, all, n, ev) {
   let at = c.cell; const from = at
   for (;;) { const to = NB[at][t]; if (!LANDS[st.land].floor[to] || all.includes(to) || chairAt(st, to)) break; const p = personAt(st, to); if (p) { c.cell = at; ev.push({ t: 'flies', id: c.id, from, to: at }); hurt(st, p, n, ev, 'chair'); break } at = to }
   if (c.cell === from && at !== from) { c.cell = at; ev.push({ t: 'flies', id: c.id, from, to: at }) }
-  if (all.includes(c.cell)) { st.chairs = st.chairs.filter((x) => x !== c); ev.push({ t: 'breaks', id: c.id, cell: c.cell }) }
+  if (all.includes(c.cell)) { st.chairs = st.chairs.filter((x) => x !== c); ev.push({ t: 'breaks', id: c.id, cell: c.cell }); return true }
+  return c.cell !== from
 }
 // One notch of an end, or one step of both. Returns false, and leaves the state half done, when something stops it: work on a copy.
 function move(st, end, way, extra, ev) {
@@ -279,7 +280,7 @@ function card(st, key, ev) {
   if (id === 'carousel') { swings('q', 1, 0); swings('s', 1, 0) }
   if (id === 'stride') move(st, 'w', +aim, 0, ev)
   if (id === 'elbow') {
-    if (who.hold) { who.hold = ''; who.cell = land1(st, who.cell, tiles(st.s, st.d)) }
+    if (who.hold) { const on = tiles(st.s, st.d); who.cell = land1(st, who.hold === 's' ? on[0] : on[2], on); who.hold = '' }
     const on = tiles(st.s, st.d), t = [0, 1, 2, 3, 4, 5].find((d) => on.includes(NB[who.cell][(d + 3) % 6])) ?? 0, from = who.cell
     for (let k = 0; k < 3 && who.kind !== 'big'; k++) { const to = NB[who.cell][t]; if (!open(st, to) || on.includes(to)) break; who.cell = to }
     ev.push({ t: 'pushed', id: who.id, from, to: who.cell }); hurt(st, who, 2, ev, 'elbow')
@@ -348,11 +349,22 @@ function night(st, ev) {
     if (P.do === 'rug') { st.rug = { s: P.s, d: P.d }; ev.push({ t: 'rug', id: p.id }); walkTo(st, p, [cellAt(9, 4), cellAt(8, 4), cellAt(10, 4), cellAt(9, 3)], K.feet, ev) }
   }
   if (!st.over && standsOn(st)) { st.over = 'lost'; ev.push({ t: 'stays' }) }
-  if (!st.over) lose(st, weight(st), ev, 0, '')
+  if (!st.over) { st.guard = 0; lose(st, weight(st), ev, 0, '') } // nothing saves the weight
 }
 const weight = (st) => st.turn
 const forecast = (st) => { const c = copy(st), ev = []; if (!c.over) night(c, ev); return { state: c, events: ev } }
 const over = (st) => st.over
+// Six small steps on the real board: one thing to do and one sentence each. A step is a landing set out by hand, and what counts as done.
+const man = (id, kind, cell, plan, hp = 7) => ({ id, kind, cell, hp, max: hp, hold: '', off: false, plan })
+const scene = (o) => ({ ...start({ land: 0, seed: 1 }), hand: [], draw: [], gone: [], people: [], chairs: [], rug: null, ...o })
+const LESSON = [
+  { say: 'Drag QUICK round. STRONG stays where he is.', grab: 'q', at: () => scene({}), done: (key) => key[0] === 'q' },
+  { say: 'Now drag STRONG round her.', grab: 's', at: () => scene({ s: cellAt(2, 3), d: 1 }), done: (key) => key[0] === 's' },
+  { say: 'Drag the middle: both walk one step.', grab: 'w', at: () => scene({ s: cellAt(3, 2), d: 1 }), done: (key) => key[0] === 'w' },
+  { say: 'Swing STRONG into them, against the wall.', at: () => scene({ s: cellAt(3, 2), d: 1, people: [man(90, 'quiet', cellAt(3, 0), { do: 'argue', at: 's', n: 5 })] }), done: (key, a, ev) => ev.some((e) => e.t === 'hurt' && e.by === 'wall') },
+  { say: 'They will pull it onto the rug, and there it stays. Get it away, then END TURN.', at: () => scene({ s: cellAt(4, 3), d: 0, rug: { s: cellAt(4, 1), d: 2 }, people: [man(90, 'rug', cellAt(2, 1), { do: 'pull', n: 1 })] }), done: (key, a) => key === 'end' && !a.over, free: (key) => key !== 'end' },
+  { say: 'Line it up with the yellow stair, and walk it out.', at: () => scene({ s: cellAt(9, 2), d: 4, eff: { q: 3, s: 3 } }), done: (key, a) => a.over === 'won', free: () => true },
+]
 
 // ---------- the page ----------
 const svg = document.getElementById('v'), SQ = Math.sqrt(3), VW = 1728
@@ -371,7 +383,7 @@ const about = (P, end, deg) => { // the piano turned about the end that stays
 }
 function size() { const w = innerWidth, h = innerHeight; VH = Math.max(780, Math.min(980, VW * h / w)); S = Math.min(62, (VH - 26) / 13.1); OX = 16 + S * 1.05; OY = (VH - 13 * S) / 2 + S * 0.87; svg.setAttribute('viewBox', `0 0 ${VW} ${VH}`); if (st) V = see(st); draw() }
 const see = (s) => ({ P: pose(s.s, s.d), people: Object.fromEntries(s.people.map((p) => [p.id, { ...pt(p.cell === NOWHERE ? s.s : p.cell), kind: p.kind, hp: p.hp, max: p.max, hold: p.hold, o: 1 }])), chairs: Object.fromEntries(s.chairs.map((c) => [c.id, { ...pt(c.cell), o: 1 }])), rug: s.rug && { ...s.rug }, hp: s.hp })
-function begin(o = {}) { Object.assign(saved, o); st = start(saved); past = []; sel = drag = tip = null; menu = false; floats = []; V = see(st); draw() }
+function begin(o = {}) { Object.assign(saved, o); if ('fight' in o || 'deck' in o || 'seed' in o) lesson = null; st = lesson != null ? LESSON[lesson].at() : start(saved); past = []; sel = drag = tip = null; menu = false; floats = []; V = see(st); draw() }
 
 // ---------- drawing ----------
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -386,7 +398,7 @@ function floorArt() {
   rows.forEach((line, r) => [...line].forEach((ch, c) => { if (ch === '#') return; const id = cellAt(c, r), p = pt(id)
     a += `<polygon points="${hex(id)}" fill="${ch === 'z' ? '#ffd95e' : ch === 'a' ? '#8d929a' : (c + r) % 2 ? '#ece7dc' : '#e4ded1'}"/>`
     if (ch !== '.') for (let k = -1; k <= 1; k++) a += `<line x1="${p.x - S * .72}" x2="${p.x + S * .72}" y1="${p.y + k * S * .5}" y2="${p.y + k * S * .5}" stroke="${ch === 'z' ? '#c79a12' : '#6c717a'}" stroke-width="4"/>` }))
-  const o = pt(cellAt(9, 5)); a += `<path d="M${o.x - 26} ${o.y - 20}h52v42h26l-52 46l-52 -46h26z" fill="#8a6400"/>`
+  const o = pt(cellAt(9, 5)); a += `<path d="M${o.x - 26} ${o.y - 20}h52v42h26l-52 46l-52 -46h26z" fill="#8a6400"/>` + txt(o.x, pt(cellAt(9, 6)).y + 14, 'UP', 40, '#6b4d00')
   return a
 }
 function rugArt(r, o = 1) { if (!r) return ''; const P = pose(r.s, r.d); return `<g transform="translate(${P.x} ${P.y}) rotate(${P.a})" opacity="${o}"><rect x="${-S * .62}" y="${-S * .62}" width="${L() + S * 1.24}" height="${S * 1.24}" rx="8" fill="${HUE.rug}" opacity=".45"/><rect x="${-S * .48}" y="${-S * .48}" width="${L() + S * .96}" height="${S * .96}" rx="4" fill="none" stroke="${HUE.rug}" stroke-width="5" stroke-dasharray="14 8"/></g>` }
@@ -400,9 +412,10 @@ function pianoArt(P, ghost = '') {
 function personArt(id, p, off) {
   const h = HUE[p.kind], k = p.kind === 'big' ? 1.25 : p.kind === 'leg' ? .72 : 1, r = S * .46 * k
   const shape = { rug: `<rect x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}" rx="7"/>`, quiet: `<polygon points="0,${-r * 1.25} ${r * 1.15},${r * .85} ${-r * 1.15},${r * .85}"/>`, leg: `<circle r="${r}"/>`, seat: `<polygon points="0,${-r * 1.2} ${r * 1.2},0 0,${r * 1.2} ${-r * 1.2},0"/>`, big: `<polygon points="${[0, 1, 2, 3, 4, 5].map((i) => `${r * 1.1 * Math.cos(i * Math.PI / 3)},${r * 1.1 * Math.sin(i * Math.PI / 3)}`).join(' ')}"/>` }[p.kind]
-  const n = p.max, w = n > 8 ? 9 : 13
-  let pips = ''; for (let i = 0; i < n; i++) pips += `<circle cx="${(i - (n - 1) / 2) * w}" cy="0" r="${w * .4}" fill="${i < p.hp ? h : '#fff'}" stroke="#14171b" stroke-width="2"/>`
-  return `<g transform="translate(${p.x} ${p.y})" opacity="${p.o * (off ? .5 : 1)}"><g transform="translate(4 6)" opacity=".25" fill="#000">${shape}</g><g fill="${h}" stroke="#14171b" stroke-width="4">${shape}</g><circle r="${r * .42}" cy="${p.kind === 'quiet' ? r * .2 : 0}" fill="#f2d5b8" stroke="#14171b" stroke-width="3"/>${off ? txt(0, -r * .9, 'z z', 22) : ''}<g transform="translate(0 ${r + 12})"><rect x="${-n * w / 2 - 5}" y="-9" width="${n * w + 10}" height="18" rx="9" fill="#fff" opacity=".85"/>${pips}</g></g>`
+  const w = S * (p.kind === 'big' ? 1.35 : .95), pl = p.plan, left = Math.max(0, p.hp)
+  const pips = `<rect x="${-w / 2}" y="-12" width="${w}" height="24" rx="8" fill="#14171b"/><rect x="${-w / 2 + 3}" y="-9" width="${(w - 6) * left / p.max}" height="18" rx="5" fill="${h}"/>` + txt(0, 8, left, 21, '#fff')
+  const badge = !pl || off ? '' : pl.do === 'argue' ? `<circle cx="${r * 1.1}" cy="${-r * .9}" r="17" fill="${HUE[pl.at]}" stroke="#fff" stroke-width="3"/>` + txt(r * 1.1, -r * .9 + 8, pl.n, 23, '#fff') : pl.do === 'pull' ? `<circle cx="${r * 1.1}" cy="${-r * .9}" r="17" fill="${HUE.rug}" stroke="#fff" stroke-width="3"/><path d="M${r * 1.1 + 9} ${-r * .9}h-17m6 -6l-7 6l7 6" stroke="#fff" stroke-width="4" fill="none"/>` + (pl.n > 1 ? txt(r * 1.1 + 28, -r * .9 + 8, '×2', 22) : '') : ''
+  return `<g transform="translate(${p.x} ${p.y})" opacity="${p.o * (off ? .5 : 1)}"><g transform="translate(4 6)" opacity=".25" fill="#000">${shape}</g><g fill="${h}" stroke="#14171b" stroke-width="4">${shape}</g><circle r="${r * .42}" cy="${p.kind === 'quiet' ? r * .2 : 0}" fill="#f2d5b8" stroke="#14171b" stroke-width="3"/>${off ? txt(0, -r * .9, 'z z', 22) : ''}<g transform="translate(0 ${r + 12})">${pips}</g>${badge}</g>`
 }
 const chairArt = (p, ghost) => `<g transform="translate(${p.x} ${p.y})" opacity="${ghost ? .55 : p.o}"><rect x="${-S * .34}" y="${-S * .3}" width="${S * .68}" height="${S * .64}" rx="7" fill="${ghost ? 'none' : '#a9713c'}" stroke="${ghost ? HUE.seat : '#4a2d12'}" stroke-width="5" ${ghost ? 'stroke-dasharray="9 6"' : ''}/><rect x="${-S * .4}" y="${-S * .44}" width="${S * .8}" height="${S * .2}" rx="6" fill="${ghost ? HUE.seat : '#6d4320'}"/></g>`
 const arrow = (a, b, hue, w = 7, dash = '') => { const t = Math.atan2(b.y - a.y, b.x - a.x), d = Math.hypot(b.x - a.x, b.y - a.y); if (d < 8) return ''; const e = { x: b.x - 16 * Math.cos(t), y: b.y - 16 * Math.sin(t) }; return `<path d="M${a.x} ${a.y} L${e.x} ${e.y}" stroke="${hue}" stroke-width="${w}" stroke-linecap="round" fill="none" ${dash && `stroke-dasharray="${dash}"`}/><path d="M${b.x} ${b.y} L${b.x - 26 * Math.cos(t - .5)} ${b.y - 26 * Math.sin(t - .5)} L${b.x - 26 * Math.cos(t + .5)} ${b.y - 26 * Math.sin(t + .5)}Z" fill="${hue}"/>` }
@@ -463,16 +476,27 @@ function sideArt(plan) {
     a += `<g opacity="${ok ? 1 : .45}"><rect x="${X}" y="${Y}" width="${w}" height="${h}" rx="14" fill="#fbf8f1" stroke="${up ? '#ffd95e' : '#14171b'}" stroke-width="${up ? 7 : 3}"/><path d="M${X + 14} ${Y + 1} H${X + 74} V${Y + h - 1} H${X + 14} a13 13 0 0 1 -13 -13 V${Y + 14} a13 13 0 0 1 13 -13" fill="${hue}"/>`
     if (!C.cost) a += txt(X + 38, Y + h / 2 + 12, '0', 34, '#fff'); for (let k = 0; k < C.cost; k++) a += `<circle cx="${X + 38}" cy="${Y + h / 2 + (k - (C.cost - 1) / 2) * 32}" r="12" fill="#fff"/>`
     a += txt(X + 90, Y + 33, C.name, 27, HUE.ink, 'start') + txt(X + w - 18, Y + 32, i + 1, 22, '#8a857a', 'end')
-    lines(C.text, 41).forEach((l, k) => { a += txt(X + 90, Y + 58 + k * 22, l, 20, '#454a52', 'start') }); a += '</g>'
+    lines(C.text, 39).forEach((l, k) => { a += txt(X + 90, Y + 60 + k * 24, l, 22, '#454a52', 'start') }); a += '</g>'
     hit(X, Y, w, h + 8, () => {}, { card: i, ok }) })
   y = VH - bottom - 12
   const can2 = past.length && !busy
   a += `<g opacity="${can2 ? 1 : .4}"><rect x="${CX}" y="${y}" width="190" height="${bottom}" rx="16" fill="#e8e3d8"/>${txt(CX + 95, y + 54, 'UNDO', 32)}</g>`; hit(CX, y, 190, bottom, undo)
   const lost = plan?.then.state.over === 'lost', end = busy ? '…' : lost ? (plan.then.events.some((e) => e.t === 'stays') ? 'END TURN: IT STAYS' : 'END TURN: WORN OUT') : 'END TURN'
   a += `<rect x="${CX + 202}" y="${y}" width="${w - 202}" height="${bottom}" rx="16" fill="${lost ? HUE.bad : '#ffd95e'}"/>` + txt(CX + 202 + (w - 202) / 2, y + 55, end, lost ? 31 : 36, lost ? '#fff' : HUE.ink); hit(CX + 202, y, w - 202, bottom, endTurn)
-  const kept = Object.entries(st.stays); if (kept.length || st.helpers) a += txt(CX - 24, 40, [...kept.map(([k, n]) => CARDS[k].name + (n > 1 ? ' ×' + n : '')), ...(st.helpers ? [st.helpers + ' HELPING'] : [])].join('   '), 22, '#ffd95e', 'end')
   return a
 }
+// Between the two stairs: the lesson's sentence, or what stays in play.
+function underArt() {
+  const x = OX + S * 7.5, y = OY + S * SQ * 5.05, w = S * 9.3; let a = ''
+  if (lesson != null) {
+    const T = LESSON[lesson], ls = lines(T.say, 32); ls.forEach((l, i) => { a += txt(x, y + 36 + i * 36, l, 30, '#ffd95e') })
+    a += LESSON.map((_, i) => `<circle cx="${x - w / 2 + 60 + i * 26}" cy="${y + S * 2.75}" r="8" fill="${i <= lesson ? '#ffd95e' : '#5a606a'}"/>`).join('') + `<rect x="${x + w / 2 - 170}" y="${y + S * 2.3}" width="150" height="56" rx="12" fill="#e8e3d8"/>` + txt(x + w / 2 - 95, y + S * 2.3 + 39, 'SKIP', 28)
+    hit(x + w / 2 - 170, y + S * 2.3, 150, 56, () => { lesson = null; learned(); begin() })
+    if (T.grab && !busy && !drag) { const e = T.grab === 'w' ? midOf(V.P) : endOf(V.P, T.grab); a += `<circle cx="${e.x}" cy="${e.y}" r="${S * .78}" fill="none" stroke="#ffd95e" stroke-width="9"/>` }
+  } else [...Object.entries(st.stays).map(([k, n]) => CARDS[k].name + (n > 1 ? ' ×' + n : '') + (k === 'momentum' ? '  +' + st.spin * n : '') + (k === 'patter' ? '  +' + st.words * n : '')), ...(st.helpers ? [st.helpers + ' HELPING'] : [])].forEach((s, i) => { a += txt(x, y + 40 + i * 36, s, 27, '#ffd95e') })
+  return a
+}
+const learned = () => { try { localStorage.setItem('corner-lesson', '1') } catch { } }
 function targets() { // where the picked card, or a hand on the piano, can go: a point on the board and its key
   const i = drag?.card ?? sel; if (i == null) return []
   const C = CARDS[st.hand[i]]
@@ -487,27 +511,27 @@ function draw() {
   if (plan) a += sweepArt(plan)
   for (const id in V.chairs) a += chairArt(V.chairs[id])
   a += pianoArt(drag?.P ?? V.P)
-  for (const id in V.people) { const p = V.people[id], real = st.people.find((x) => x.id === +id), at = p.hold ? holdSpot(drag?.P ?? V.P, p) : p; a += personArt(id, { ...p, ...at, hold: p.hold }, real?.off) }
+  for (const id in V.people) { const p = V.people[id], real = st.people.find((x) => x.id === +id), at = p.hold ? holdSpot(drag?.P ?? V.P, p) : p; a += personArt(id, { ...p, ...at, hold: p.hold, plan: busy || p.hold ? null : real?.plan }, real?.off) }
   if (plan) { a += afterArt(plan) + thenArt(plan) }
   if (drag?.stop) { const c = drag.stop.cell; if (c !== NOWHERE) a += `<polygon points="${hex(c, .9)}" fill="none" stroke="${HUE.bad}" stroke-width="10"/>`; const e = endOf(drag.P, drag.end === 'w' ? 's' : drag.end); a += loud(e.x, e.y - S * .7, 'STOPPED', 28, HUE.bad) }
   if (drag?.short) { const e = endOf(drag.P, drag.end === 'w' ? 's' : drag.end); a += loud(e.x, e.y - S * .7, 'NO MORE STEPS', 26, HUE.bad) }
   if (!busy) for (const t of targets()) if (t.p) a += `<circle cx="${t.p.x}" cy="${t.p.y}" r="${S * .42}" fill="#ffd95e" fill-opacity="${over_?.keys?.[0] === t.key || drag?.keys?.[0] === t.key ? .85 : .35}" stroke="#b98900" stroke-width="6"/>`
   if (!busy && !drag && sel == null && !st.over) for (const end of ['s', 'q']) if (over_?.end === end) { const e = endOf(V.P, end); a += `<circle cx="${e.x}" cy="${e.y}" r="${S * .62}" fill="none" stroke="#fff" stroke-width="6"/>` }
   for (const f of floats) a += `<g opacity="${f.o}">${loud(f.x, f.y, f.s, f.size ?? 40, f.hue)}</g>`
-  a += sideArt(plan)
+  a += sideArt(plan) + underArt()
   a += `<rect x="12" y="12" width="64" height="54" rx="12" fill="#e8e3d8"/><path d="M28 28h32M28 39h32M28 50h32" stroke="#1d2127" stroke-width="5"/>`; hit(6, 6, 80, 70, () => { menu = !menu; draw() })
   if (plan && plan.at.over === 'won' && plan.keys.length) a += loud(540, 70, 'OUT BY THE STAIR', 44, HUE.good)
   if (tip && !drag) a += tipArt(tip)
-  if (st.over && !busy) { a += `<rect x="250" y="${VH / 2 - 120}" width="580" height="240" rx="22" fill="#14171b" opacity=".94"/>` + txt(540, VH / 2 - 40, st.over === 'won' ? 'PAST THIS FLOOR' : st.hp <= 0 ? 'WORN OUT' : 'IT STAYS HERE', 50, st.over === 'won' ? '#7be495' : '#ff8d80') + `<rect x="290" y="${VH / 2 + 10}" width="240" height="76" rx="14" fill="#e8e3d8"/><rect x="550" y="${VH / 2 + 10}" width="240" height="76" rx="14" fill="#ffd95e"/>` + txt(410, VH / 2 + 58, 'AGAIN', 30) + txt(670, VH / 2 + 58, 'ANOTHER', 30); box.unshift({ x: 290, y: VH / 2 + 10, w: 240, h: 76, act: () => begin() }, { x: 550, y: VH / 2 + 10, w: 240, h: 76, act: () => begin({ seed: saved.seed + 1 }) }) }
+  if (st.over && !busy && lesson == null) { a += `<rect x="250" y="${VH / 2 - 120}" width="580" height="240" rx="22" fill="#14171b" opacity=".94"/>` + txt(540, VH / 2 - 40, st.over === 'won' ? 'PAST THIS FLOOR' : st.hp <= 0 ? 'WORN OUT' : 'IT STAYS HERE', 50, st.over === 'won' ? '#7be495' : '#ff8d80') + `<rect x="290" y="${VH / 2 + 10}" width="240" height="76" rx="14" fill="#e8e3d8"/><rect x="550" y="${VH / 2 + 10}" width="240" height="76" rx="14" fill="#ffd95e"/>` + txt(410, VH / 2 + 58, 'AGAIN', 30) + txt(670, VH / 2 + 58, 'ANOTHER', 30); box.unshift({ x: 290, y: VH / 2 + 10, w: 240, h: 76, act: () => begin() }, { x: 550, y: VH / 2 + 10, w: 240, h: 76, act: () => begin({ seed: saved.seed + 1 }) }) }
   if (menu) a += menuArt()
   svg.innerHTML = a
 }
 function tipArt(t) { const ls = lines(t.text, 34), w = 440, h = 58 + ls.length * 28, x = Math.max(10, Math.min(CX - w - 20, t.x + 50)), y = Math.max(10, Math.min(VH - h - 10, t.y - h / 2)); return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="#14171b" opacity=".95"/>` + txt(x + 18, y + 36, t.name, 27, t.hue, 'start') + ls.map((l, i) => txt(x + 18, y + 68 + i * 28, l, 23, '#fff', 'start')).join('') }
 function menuArt() {
-  let a = `<rect x="12" y="78" width="500" height="430" rx="18" fill="#14171b" opacity=".97"/>`; const mine = []
+  let a = `<rect x="12" y="78" width="500" height="450" rx="18" fill="#14171b" opacity=".97"/>`; const mine = []
   const row = (y, name, list, key) => { a += txt(36, y - 12, name, 22, '#a9adb5', 'start'); const w = 464 / list.length; list.forEach((k, i) => { const on = saved[key] === k; a += `<rect x="${30 + i * w}" y="${y}" width="${w - 8}" height="66" rx="12" fill="${on ? '#ffd95e' : '#e8e3d8'}"/>` + txt(30 + i * w + (w - 8) / 2, y + 43, k.toUpperCase(), 24); mine.push({ x: 30 + i * w, y, w: w - 8, h: 66, act: () => begin({ [key]: k }) }) }) }
   row(126, 'FIGHT', Object.keys(FIGHTS), 'fight'); row(246, 'DECK', Object.keys(DECKS), 'deck')
-  a += `<rect x="30" y="${350}" width="456" height="66" rx="12" fill="#e8e3d8"/>` + txt(258, 393, 'NEW LANDING', 24) + txt(258, 470, 'seed ' + saved.seed, 22, '#a9adb5'); mine.push({ x: 30, y: 350, w: 456, h: 66, act: () => begin({ seed: 1 + Math.floor(Math.random() * 9999) }) }, { x: 12, y: 78, w: 500, h: 430, act: () => {} })
+  a += `<rect x="30" y="${350}" width="456" height="66" rx="12" fill="#e8e3d8"/>` + txt(258, 393, 'NEW LANDING', 24) + `<rect x="30" y="${430}" width="456" height="66" rx="12" fill="#e8e3d8"/>` + txt(258, 473, 'HOW IT GOES', 24); mine.push({ x: 30, y: 430, w: 456, h: 66, act: () => { lesson = 0; begin() } }, { x: 30, y: 350, w: 456, h: 66, act: () => begin({ seed: 1 + Math.floor(Math.random() * 9999) }) }, { x: 12, y: 78, w: 500, h: 450, act: () => {} })
   box.unshift(...mine); return a
 }
 
@@ -544,9 +568,15 @@ async function act(key, first) {
   if (busy || st.over) return; const was = st, r = step(st, key); if (key !== 'end') past.push(was); else past = []
   busy = true; hurry = false; sel = null; drag = null; over_ = null; tip = null
   if (key === 'end') { const f = forecast(st); await play(f.events) } else { st = { ...st, eff: r.state.eff, hand: r.state.hand }; await play(r.events, first) }
-  st = r.state; const keep = st.over === 'won' ? V.P : null; V = see(st); if (keep) V.P = keep; busy = false; draw()
+  st = r.state; const keep = st.over === 'won' ? V.P : null; V = see(st); if (keep) V.P = keep
+  if (lesson != null) {
+    const T = LESSON[lesson]; draw()
+    if (T.done(key, r.state, r.events)) { await wait(500); lesson++; if (lesson >= LESSON.length) { lesson = null; learned() } busy = false; begin(); return false }
+    if (!T.free?.(key) || st.over) { await wait(900); st = T.free ? T.at() : was; past = []; V = see(st); busy = false; draw(); return false }
+  }
+  busy = false; draw(); return true
 }
-async function acts(keys, first) { for (const k of keys) { await act(k, first); first = null } }
+async function acts(keys, first) { for (const k of keys) { if (!await act(k, first)) return; first = null } }
 const endTurn = () => act('end')
 const undo = () => { if (busy || !past.length) return; st = past.pop(); V = see(st); sel = null; draw() }
 
@@ -558,8 +588,8 @@ const grab = (p) => (st.over ? null : near(p, endOf(V.P, 's'), S * .72) ? 's' : 
 function info(p) {
   for (const x of st.people) { const at = x.hold ? holdSpot(V.P, x) : pt(x.cell); if (near(p, at, S * .55)) return { ...at, name: KINDS[x.kind].name, hue: HUE[x.kind], text: KINDS[x.kind].text } }
   for (const c of st.chairs) if (near(p, pt(c.cell), S * .5)) return { ...pt(c.cell), name: 'CHAIR', hue: '#d89a5c', text: 'Is pushed along. With nowhere to go it stops QUICK, and STRONG breaks it.' }
-  const g = grab(p); if (g === 'q') return { ...endOf(V.P, 'q'), name: 'QUICK', hue: '#7db8f0', text: 'Drag her round. A notch costs 1. Whoever she meets loses 1, and 2 more against a wall.' }
-  if (g === 's') return { ...endOf(V.P, 's'), name: 'STRONG', hue: '#ffb07a', text: 'Drag him round. A notch costs 1. Whoever he meets loses 2, and 2 more against a wall.' }
+  const g = grab(p); if (g === 'q') return { ...endOf(V.P, 'q'), name: 'QUICK', hue: '#7db8f0', text: 'Drag her round. A notch costs 1. Whoever she meets is pushed aside. Against a wall they lose 2.' }
+  if (g === 's') return { ...endOf(V.P, 's'), name: 'STRONG', hue: '#ffb07a', text: 'Drag him round. A notch costs 1. Whoever he meets is pushed and loses 1. Against a wall they lose 3.' }
   if (g === 'w') return { ...midOf(V.P), name: 'THE PIANO', hue: '#fff', text: 'Drag the middle: both walk one step, 1 from each. It weighs 1 breath more every turn.' }
   if (st.rug && tiles(st.rug.s, st.rug.d).some((c) => near(p, pt(c), S * .7))) return { ...pt(tiles(st.rug.s, st.rug.d)[1]), name: 'THE RUG', hue: '#7be495', text: 'If the piano lies along it when the turn ends, it stays here.' }
   return null
@@ -602,5 +632,6 @@ addEventListener('contextmenu', (e) => e.preventDefault())
 addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (busy) { hurry = true; return } if (k === 'e' || k === 'enter') endTurn(); else if (k === 'u') undo(); else if (k === 'escape') { sel = null; menu = false; draw() } else if (/^[1-5]$/.test(k)) { const i = +k - 1, can = legal(st).filter((l) => l.key.startsWith(`c${i}:`)); if (can.length) { if (!CARDS[st.hand[i]].aim) act(can[0].key); else { sel = sel === i ? null : i; draw() } } } })
 addEventListener('resize', size)
 globalThis.corner = { get st() { return st }, begin, act, legal: () => legal(st), end: (x) => { const p = x === 'w' ? midOf(V.P) : endOf(V.P, x), m = svg.getScreenCTM(); return { x: p.x * m.a + m.e, y: p.y * m.d + m.f } } }
+try { if (!localStorage.getItem('corner-lesson') && !q.has('seed')) lesson = 0 } catch { }
 begin(); size()
 </script></body></html>
