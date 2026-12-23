@@ -27,6 +27,7 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 2. *Whoever steps in swings as he comes.* A landing clears a room, and whoever comes next sits their turn out, so without this
    a deck that clears a room a turn meets no blow at all. NEXT IN says the hit from the first turn, and her Block meets it.
    It is not done twice: where the place itself charges for a landing or for coming in, only the last one swings, or nobody.
+   Nor is it done at the Field Kitchen and the Crater, the two dearest rooms of Act 2 without it.
 3. *Play a card first.* What stayed in the line after a landing doesn't land again by itself (`onlyStayed`,
    `mechanics/line/payload.ts`). She may ride it, or play one card and land it all.
 4. *A trick again is worth less* (below).
@@ -37,7 +38,7 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 
 | | Act 1 | Act 2 | Act 3 |
 |---|---|---|---|
-| ordinary | 1.4, 1.1 | 4, 1.9 | 6.2, 1.5, and 1.95 as he steps in |
+| ordinary | 1.4, 1.1 | 4, 1.7 | 6.2, 1.5, and 1.95 as he steps in |
 | hard | 1.68, 1.43 | 5, 1.9 | 4.8, 1.75 |
 | last | 1.68, 1.65 | 5, 1.6 | 9.5, 2.4 |
 
@@ -49,9 +50,9 @@ the hard rooms' are in `spots-hard.ts`. Act 1's have not moved. Regular has 65 i
 | | Before | Now |
 |---|---|---|
 | Act 3, ordinary | 14.9 health, 3.7 turns, 3 of 16 lost, two of those from over 55 health on turn 2 | Two Bidders 5.8, 2.8 turns; the Plaza 9.7, 3.3 turns; none of 14 lost |
-| Suet | 36.7, 6.9 turns, 1 of 7 lost | 28.5 (20 in the middle), 6.0 turns, none of 8 lost |
+| Suet | 36.7, 6.9 turns, 1 of 7 lost | 17 (16 in the middle), 7.8 turns, none of 12 lost, with pots a little cooler at first and hotter at last than they are |
 | Lord Alabaster | 41, 5.2 turns, none of 5 lost; 5 of 6 with floors of 1,700 to 3,400 | 34 (30 in the middle), 5.5 turns, none of 8 lost |
-| the Last Park | 30 for those who won, 4 of 7 lost | being counted: 32 and 39, 8 and 10 turns |
+| the Last Park | 33 for those who won, 9.4 turns, 4 of 8 lost | 20, 8.2 turns, 2 of 6 lost |
 
 ## Tried and not kept
 
@@ -74,7 +75,11 @@ when this was written.
 
 - The plain Fight on the map is never the right stop on Hard: going to one wherever there is one won 3 of 19 starts where the
   strongest way wins 14. It pays too little.
-- The Last Park is still the dearest fight for a middling deck. If whole runs end there too often, its `parts` come down first.
+- The Last Park: if whole runs still end there too often, its `parts` come down first, and if strong decks walk through it,
+  `grows` goes up.
+- On Regular a simulated newcomer, who plays any card she can, reaches Act 2 in 36 of 100 first runs (which open on an easier
+  fight) and in 28 of 100 later ones, so in just over half of all first two tries. Nothing here moved that: it was 25 of 100
+  in the morning, by the same count. If it should be better, `REGULAR.hit` comes down.
 - The Oathless take little from a deck that clears one a turn behind good Block.
 
 ## A trick again is worth less
