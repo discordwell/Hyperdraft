@@ -7,7 +7,7 @@
 
 | File | What is in it |
 |---|---|
-| `own.md` | the game's one tension, and what it does its own way in place of the starter's counts. Written before the cards |
+| `own.md` | his message, whole; then the game's one tension, and what it does its own way in place of the starter's counts. Written before the cards |
 | `game.json` | its name, address and what the harness should know of it |
 | `content/index.ts` | cards, foes, fights, relics, statuses, the map, the economy, and the rule of its own |
 | `content/events.ts` | the stops where nobody fights: a choice, its price, what it gives |
