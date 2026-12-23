@@ -19,6 +19,18 @@ function opens(): Record<string, number> {
   }
 }
 
+/** When this browser first saw the shelf. To somebody who comes for the first time nothing is new yet, or everything is. */
+const FIRST = ' first';
+
+/** The shelf stands before somebody. A browser that opened games before this was kept has an old friend at it. */
+export function arrived(): void {
+  if (Object.keys(opens()).length > 0) return;
+  opened(FIRST);
+}
+
+/** Whether nobody has opened a game here yet. */
+export const isNewcomer = (): boolean => Object.keys(opens()).every((id) => id === FIRST);
+
 /** The game is opened now: what was new in it is no longer. */
 export function opened(id: string): void {
   try {
@@ -26,7 +38,7 @@ export function opened(id: string): void {
   } catch { /* the news stays */ }
 }
 
-export const unseen = (id: string, news: News | null | undefined): string | null => (news && Date.parse(news.at) > (opens()[id] ?? 0) ? news.said : null);
+export const unseen = (id: string, news: News | null | undefined): string | null => (news && Date.parse(news.at) > (opens()[id] ?? opens()[FIRST] ?? 0) ? news.said : null);
 
 /** The line without "polish:" before it, the workshop's word, which the releases of 2026-12-23 still say. */
 const plainly = (said: string): string => {
