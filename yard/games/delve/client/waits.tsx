@@ -12,8 +12,9 @@ import { game } from "../content/index.ts";
 import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import { stepsInWords } from "../mechanics/noise/waits.ts";
 import { figureAspect, look } from "./art.tsx";
-import { useLively } from "./lively.ts";
+import { useLively, usePace } from "./lively.ts";
 import { FoeHead } from "./heads.tsx";
+import { INK } from "./skin.tsx";
 import type { AtBoss, AtNext } from "./shape.tsx";
 
 /** He who waits, in words: with whom, the turn he comes in, and how heavy. */
@@ -62,7 +63,7 @@ export function WaitFigure(props: { readonly who: AtBoss["who"]; readonly h: num
  * of its length from its left end. It stands in the box that holds the plate, over the bar; on a phone (`under`) it hangs
  * from it, as what the Work leaves of the boss stands over that plate's corner.
  */
-export function AtNotch(props: { readonly kind: string; readonly share: number; readonly h: number; readonly words: { readonly title: string; readonly line: string }; readonly under?: boolean }) {
+export function AtNotch(props: { readonly kind: string; readonly share: number; readonly h: number; readonly words: { readonly title: string; readonly line: string }; readonly under?: boolean; /** The notch has just broken: at which pace (lively.ts). */ readonly breaks?: number }) {
   const { h, share } = props, under = props.under === true;
   const me = useRef<HTMLSpanElement>(null);
   const [at, setAt] = useState<{ readonly x: number; readonly y: number } | null>(null);
@@ -86,12 +87,44 @@ export function AtNotch(props: { readonly kind: string; readonly share: number; 
   const art = look.figureArt(props.kind), w = Math.round(Math.min(h * 1.5, h * figureAspect(art))), pad = under ? 2 : 3, stem = under ? 3 : 11;
   const [wide, tall] = [w + 2 * pad, h + 2 * pad];
   return (
-    <span ref={me} {...(under ? {} : tip)} data-at-notch={props.kind} role="img" aria-label={`${props.words.title}. ${props.words.line}`} style={{ position: "absolute", left: (at?.x ?? 0) - wide / 2, top: (at?.y ?? 0) - (under ? 0 : tall + stem), width: wide, height: tall + stem, visibility: at === null ? "hidden" : "visible", zIndex: "var(--z-live)", ...(under ? { pointerEvents: "none" } : {}) } as CSSProperties}>
+    <span ref={me} {...(under ? {} : tip)} data-at-notch={props.kind} role="img" aria-label={`${props.words.title}. ${props.words.line}`} style={{ position: "absolute", left: (at?.x ?? 0) - wide / 2, top: (at?.y ?? 0) - (under ? 0 : tall + stem), width: wide, height: tall + stem, visibility: at === null ? "hidden" : "visible", zIndex: "var(--z-live)", ...(under ? { pointerEvents: "none" } : {}), ...(props.breaks === undefined ? {} : { transformOrigin: under ? "50% 0" : "50% 100%", animation: `delve-notch-calls ${320 * props.breaks}ms ease-out backwards` }) } as CSSProperties}>
+      {props.breaks !== undefined && <span style={{ position: "absolute", left: wide / 2 - 2, [under ? "top" : "bottom"]: -6, width: 4, height: 16, background: INK.gold, animation: `delve-notch-breaks ${420 * props.breaks}ms ease-out both` }} />}
       <span style={{ position: "absolute", left: wide / 2 - 1.5, top: under ? 0 : tall - 1, width: 3, height: stem + 1, background: "var(--paper)" }} />
       <span style={{ position: "absolute", inset: under ? `${stem}px 0 0 0` : `0 0 ${stem}px 0`, padding: pad, boxSizing: "border-box", background: "var(--paper)", borderRadius: 4, boxShadow: "0 0 0 1px var(--ink)" }}>
         <Art artKey={art} w={w} h={h} fit="contain" />
       </span>
     </span>
+  );
+}
+
+/** How long (ms at Normal) the face at a broken notch stays at least, and at most, where nobody steps for it. */
+const CALLED = { least: 800, most: 4200 } as const;
+const CALLED_CSS = `@keyframes delve-notch-calls{0%{opacity:0;transform:translateY(16px) scale(.4)}45%{opacity:1;transform:translateY(-5px) scale(1.25)}100%{opacity:1;transform:none}}@keyframes delve-notch-breaks{0%{opacity:1;transform:scale(1,1)}100%{opacity:0;transform:scale(5,2.4)}}`;
+/**
+ * A notch of The King's bar breaks as his health falls past it, and shows whom it brings, till that one has stepped onto
+ * her course (2026-12-23, as asked: "If the rule brings him one turn later, let the notch show whom it will bring").
+ * `part`: the health from one notch to the next; `stepped`: how many have stepped this turn.
+ */
+export function NotchCalls(props: { readonly kind: string; readonly hp: number; readonly max: number; readonly part: number; readonly stepped: number; readonly h: number; readonly words: { readonly title: string; readonly line: string }; readonly under?: boolean }) {
+  const { hp, part, stepped } = props, pace = usePace(), was = useRef(hp);
+  const [on, setOn] = useState<{ readonly at: number; readonly stepped: number; readonly since: number } | null>(null);
+  useLayoutEffect(() => {
+    const from = was.current, past = Math.ceil(hp / part) * part;
+    was.current = hp;
+    if (pace > 0 && hp > 0 && past < from) setOn({ at: past, stepped, since: performance.now() });
+  }, [hp, part, pace, stepped]);
+  const done = on !== null && stepped > on.stepped;
+  useEffect(() => {
+    if (on === null) return;
+    const t = setTimeout(() => setOn(null), Math.max(0, (done ? CALLED.least : CALLED.most) * pace - (performance.now() - on.since)));
+    return () => clearTimeout(t);
+  }, [on, done, pace]);
+  if (on === null) return null;
+  return (
+    <>
+      <style>{CALLED_CSS}</style>
+      <AtNotch key={on.since} kind={props.kind} share={on.at / props.max} h={props.h} words={props.words} under={props.under === true} breaks={pace} />
+    </>
   );
 }
 

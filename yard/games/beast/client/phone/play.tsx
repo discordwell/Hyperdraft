@@ -45,9 +45,10 @@ import type { Dress } from "../dress.tsx";
 import type { DoorsDo } from "../../mechanics/cage/gate.ts";
 import { ENTER_TIP } from "../../mechanics/cage/words.ts";
 import { OwnDoor } from "../own-door.tsx";
+import { litBy } from "../skin/brush.ts";
 import { DiscFace, givenBack } from "../dress.tsx";
 import { FallenSpots } from "../fallen.tsx";
-import { openDoorBox, AheadNote, AimRing, ChoicePrompt, DrawnBox, ForfeitNote, Ghost, HeroAfter, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, choiceSays, deadLine, dropKey, endsNow, figureLine, comingLine, ComingSigns, playSays, playsOf, roomWords, takesThing, whyReason, CardBox, NumbersOf, insideOf, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace, FloorOn } from "../fight.tsx";
+import { openDoorBox, AheadNote, AimRing, ChoicePrompt, DrawnBox, FloorOn, ForfeitNote, Ghost, HeroAfter, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, choiceSays, deadLine, dropKey, endsNow, figureLine, comingLine, ComingSigns, playSays, playsOf, roomWords, takesThing, whyReason, CardBox, NumbersOf, insideOf, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace } from "../fight.tsx";
 import type { FreePlay, HandChoice, LensSpot, Places } from "../fight.tsx";
 import { chapterAct } from "../seam.ts";
 import type { BeastObs, CageThing, CageTurn, CardPick, DareView, Model, PlayPreview, Shape, ThingMark } from "../shape.tsx";
@@ -247,17 +248,18 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
   const ends = b.shownTurn === null ? [] : endsNow(b.shownTurn, m.legal);
   const hero = l.stands.get(HERO)!;
   const cut = fightCut(m, l);
+  const backdrop = look.backdrop(b.enc.case.id as string, b.cage?.gate?.stage);
   const sheetCard = inHand(sheet);
   // The corner holds the notes (a rest's heal, a dare forfeited) over the dares when both are drawn.
   const noted = m.rest !== null || b.landed !== null || b.ahead !== null;
   const notesR: Rect = noted && b.dare !== null ? { ...l.notes, h: 24 } : l.notes;
   const daresR: Rect = noted ? { ...l.dares, y: l.dares.y + 26, h: Math.max(24, l.dares.h - 26) } : l.dares;
   return (
-    <div data-region="fight" data-form-phone="" style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...inCut(cut) }}>
+    <div data-region="fight" data-form-phone="" style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...litBy(backdrop), ...inCut(cut) }}>
       <PhoneStyle />
       <FightBar bits={b} />
       {dress?.foot !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x, top: l.stage.y + l.stage.h, width: l.stage.w, height: 0, pointerEvents: "none" }}>{dress.foot(l.stage.w)}</div>}
-      <FloorOn backdrop={look.backdrop(b.enc.case.id as string, b.cage?.gate?.stage)} stage={l.stage} window={l.window} radius={dress?.frame.radius ?? 0} />
+      <FloorOn backdrop={backdrop} stage={l.stage} window={l.window} radius={dress?.frame.radius ?? 0} />
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...box(l.stage), pointerEvents: "none" }} />
       {b.lit && <RoomLit rect={{ x: l.stage.x, y: l.stage.y, w: l.stage.w, h: l.bandTop - l.stage.y }} over={false} onClick={() => b.freeAim !== null && act(b.freeAim.key)} />}
       {dress?.mark !== undefined && <div aria-hidden="true" style={{ ...box(l.phone.mark), pointerEvents: "none" }}>{dress.mark(l.phone.mark.w)}</div>}

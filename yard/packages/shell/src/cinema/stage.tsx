@@ -116,6 +116,7 @@ export function makeStage(style:Cinema) {
       if (flash.current) flash.current.style.opacity = String(.62 * jolt * jolt);
       scene.draw(time,jolt);
       facts = {t:stamp,acting:director.lit(),figures,moving:director.moving(stamp),renders:++renders};
+      told.carry(director.away(stamp),latest.current.onAway);
       told.tell(director.present(stamp));
     }
     update.current = () => {
@@ -165,6 +166,7 @@ export function makeStage(style:Cinema) {
       replay.setGoing(null);
       replay.setPlaced(null);
       latest.current.onApi(null);
+      told.carry(new Map(),latest.current.onAway);
       update.current = () => {};
       scene.destroy();
     };
