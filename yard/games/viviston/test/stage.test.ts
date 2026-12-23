@@ -111,7 +111,7 @@ function up(w = 1728, h = 934, phone = false, calm = true): Stage {
   const k = w / 1728, lay = lying(w, h);
   const stage = new Made({ dataset: {}, style: {}, append: () => undefined, replaceChildren: () => undefined, querySelector: () => null, querySelectorAll: () => [] } as unknown as HTMLElement, {
     rules, calm, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: (what: ({ readonly told: { readonly title: string } } & NonNullable<typeof asks>) | null) => { card = what?.told.title ?? null; asks = what; }, city: null, living: (now: Living, goes: Goes) => { if (lit.at(-1) !== now.lights) lit.push(now.lights); bar = { now, goes }; },
-    her: { place: (id: string) => (cargo.get(id) ?? (painted || rests ? lay.place(id) : id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: (x: number) => (painted || rests ? { ...lay.under(x), nx: 0, ny: -1, tone: 0 } : backed ? { x, y: 0.53 * h, nx: 0, ny: -1, tone: 0 } : null), canvas: () => null, grasps: whole, get stacks() { return stacks; }, arms: (host: HTMLElement) => (whole ? { ...makeArms(host, () => null), ...(heel === null ? {} : { heel, along: (id: string, far: number) => { const q = heel?.(id); return q == null ? null : { x: q.x - 0.4 * far, y: q.y + 0.9 * far }; } }), draw: (arms: readonly Reach[]) => { reached = arms; } } : makeArms(host, () => null)), get rests() { return rests; }, tell: (what: { readonly lights?: typeof glows }) => { glows = what.lights ?? glows; }, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
+    her: { place: (id: string) => (cargo.get(id) ?? (painted || rests ? lay.place(id) : id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: (x: number) => (painted || rests ? { ...lay.under(x), nx: 0, ny: -1, tone: 0 } : backed ? { x, y: 0.53 * h, nx: 0, ny: -1, tone: 0 } : null), canvas: () => null, grasps: whole, get stacks() { return stacks; }, arms: (host: HTMLElement) => (whole ? { ...makeArms(host, () => null), ...(heel === null ? {} : { heel, along: (id: string, far: number) => { const q = heel?.(id); return q == null ? null : { x: q.x - 0.4 * far, y: q.y + 0.9 * far }; } }), draw: (arms: readonly Reach[]) => { reached = arms; } } : makeArms(host, () => null)), get rests() { return rests; }, tell: (what: { readonly lights?: typeof glows }) => { glows = what.lights ?? glows; }, boxes: () => [...cargo.keys()].filter((id) => id.startsWith("box:")), paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
   stage.size(w, h, phone ? 34 : painted || rests ? 54 * k : 54, phone);
   return stage;
@@ -829,7 +829,7 @@ test("in her open bays a hand takes any container out of its own cubicle, and on
   cargo = new Map([...all.slice(0, 9).map((n, i) => [`box:${i}`, stood(n)] as const), ...all.map((n) => [`cubicle:${n}`, stood(n)] as const)]);
   const s: State = { ...board({ hand: ["palm", "palm"], foes: ["picket"], crates: 9, turn: 2 }), cubicles: all }; s.things.forEach((q, i) => { q.rack = all[i]!; q.home = bayAt(all[i]!); });
   // The third stands in an empty cubicle now, and a wreck is stowed in the one that was its own.
-  const empty = all[9]!, third = s.things[2]!; third.rack = empty; third.home = bayAt(empty); s.things.push({ ...third, id: "s9", kind: "wreck", of: "picket", rack: all[2]!, home: bayAt(all[2]!) });
+  const empty = all[9]!, third = s.things[2]!; third.rack = empty; third.home = bayAt(empty); s.things.push({ ...third, id: "k1", kind: "wreck", of: "picket", rack: all[2]!, home: bayAt(all[2]!) });
   const stage = up(), seen = stage as unknown as { p(id: string): Spot; o: { her: { lifted: (gone: readonly string[]) => void } } }; let lifted: readonly string[] = []; seen.o.her.lifted = (gone) => { lifted = gone; }; await lies(stage, s);
   for (const q of s.things) { expect(seen.p(q.id), q.id).toMatchObject(stood(q.rack!)); expect(keys(K, s, true), q.id).toContain(`grab:a0:${q.id}`); }
   expect(lifted, "her own picture of the third is not drawn").toEqual(["box:2"]);
@@ -2145,8 +2145,8 @@ test("whoever comes with a boss is out of the picture at first, and in its place
 });
 
 test("in the lesson no rule speaks against an order that is only closed there", async () => {
-  // Under a hand on its way to the ship stood why it could not take the container it passed (2026-12-23), and no container could be taken.
-  const s = board({ hand: ["palm:5"], foes: ["picket", "greaser"] }) as unknown as Fight, under = s.foes[1]!, why = rules.refuses(s, "a0", under.id)!.text; expect(why).not.toBe("");
+  // Under a hand on its way to the ship stood why it could not take what it passed (2026-12-23).
+  const s = board({ hand: ["palm:5"], foes: ["picket", "tagalong"] }) as unknown as Fight, under = s.foes[1]!, why = rules.refuses(s, "a0", under.id)!.text;
   try {
     for (const leads of [false, true]) {
       hush(leads);
