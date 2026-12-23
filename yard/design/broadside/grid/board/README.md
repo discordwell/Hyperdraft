@@ -33,6 +33,7 @@ Everything in `../players/README.md`, and of that:
 
 - A whole side: her districts go dark and the pipes fill one after the other before the first gun (`first`), the row goes from bow to stern (`span`), a ship that a side has killed goes up in one column of ice and water (`../pieces/plume.js`),
   and her lamps come back one by one from the bow. The next card can be laid while all of that runs; Space, or a press on the board with no card lifted, shows the end of it (`hurry` in `table.js`). One gun has none of this.
+- A run ahead: `sea.js` opens a long crack before her stem while she has hardly stirred, sends a slow swell out from her shoulders, and lets the water of her lane rise and sink for some ten seconds after she is by. Nothing waits for that.
 - A swing: she comes round `LAG` seconds behind the table's heading, goes a degree or two past it and back, and leans (`../her/weight.js`). The ice cracks before she stirs (`sea.js`), the eye follows after `LATE` and rests `AFTER` her. The rest of the turn
   goes on at 0.82 of the swing, so nobody waits longer than before.
 - With reduced motion she turns without lag, lean or push, and there is no column and no broken ice: plates lie at once where a ship was.
@@ -84,7 +85,7 @@ with `to: { side }` and no card is a press on that side. `deals(state)` gives th
 and `before(state)` who stands before which side; they become the rows beside the wheel, and pointing at one shows that whole future on the board. Also: `fleet` for small ships that are
 moved like cards, `clock: { left, of }`, a small ship with `rides: true` that goes where she goes, and `hit`, `clock`, `first`, `ends`, `hull` in the words.
 `free: true` on one of them says that what she runs over on that swing costs nothing. `shoots(state)`, `{ 'port stern': 2 }`, is what each side that loses cards to this turn's shots still shoots after them: it stands on the
-side and on End turn, with `words.still` and `words.robbed`. `why(state)` gives `'late'` for a fight that is lost because the time is up: End turn then says who gets away (`words.away`), and the last page how near it was (`words.left`).
+side and on End turn, with `words.still` and `words.robbed`. `words.ran([{ name, came }])` says on End turn who leaves when the fight is won by that; `came` is one that was only on its way. `why(state)` gives `'late'` for a fight that is lost because the time is up: End turn then says who gets away (`words.away`), and the last page how near it was (`words.left`).
 `piles.of: { draw, spent }`, the ids, makes the piles beside the hand a button that shows them.
 
 She is made in one place, `makeHer()` in `scene.js`.

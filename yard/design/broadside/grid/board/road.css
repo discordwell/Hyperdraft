@@ -47,3 +47,5 @@
 .phone .road .over{inset:36px 0 0;padding:10px 14px}.phone .dawning .box.ends,.phone.dawning .box.ends{width:46vw}.phone.dawning .box.ends .row.last{flex-direction:row}.phone .box.ends>p{font-size:13.5px}
 .road.unseen{background:#0b1220}:where(.road).unseen .chart{visibility:hidden}
 .phone :where(.road).sailing .along{position:absolute;inset:auto 0 0;height:112px;padding:0 16px;display:grid;align-content:center;max-width:none}.phone .road .along p{font-size:17px;line-height:1.3}.tb.phone .road .pick.again{min-height:26px;padding:3px 9px}.phone .road.at-fight .picks .card{height:127px}.phone :where(.road).at-fight .has>h3 small{display:none}
+/* quiet water with a petition to answer: three choices under the day, and all of them stand whole */
+.tb:not(.phone) .road.at-quiet .tale .gift{gap:6px}.tb:not(.phone) .road.at-quiet .tale .pick.small{padding:4px 11px}.tb:not(.phone) .road.at-quiet .watches{height:32px}

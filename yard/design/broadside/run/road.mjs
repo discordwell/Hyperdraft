@@ -54,12 +54,14 @@ export function road(toy) {
   function charted(seed) {
     const c = deal(seed, HARBOR), die = dice(seed, 'toy'), bags = {}
     /** One after another in an order by lot; when all have been, again. */
-    const next = (name, list) => { if (!bags[name]?.length) bags[name] = die.shuffle(list); return bags[name].pop() }
+    const next = (name, list, ok = () => true) => { if (!bags[name]?.length) bags[name] = die.shuffle(list); const i = bags[name].findLastIndex(ok); return i >= 0 ? bags[name].splice(i, 1)[0] : list.find(ok) ?? bags[name].pop() }
+    // What a fight begins with, where the toy says it (`opens`): never the same at two stops running, as long as there is another. (The lead, 2026-12-23: "no two stops running with the same first blow".)
+    const opens = T.opens ?? {}, rows = [], unlike = (r, l) => { const near = [...(rows[r - 1] ?? []).filter((_, k) => on(c, r - 1, k).includes(l)).map((q) => q.id), ...(r === c.rows.length - 1 ? T.last : [])].map((id) => opens[id]).filter(Boolean); return (id) => !near.includes(opens[id]) }
     const hard = die.shuffle(T.hard), left = die.shuffle(Object.keys(T.parts).filter((p) => !T.hard.some((h) => h.part === p))), used = []
-    const hails = hailed(c, die); let n = 0, h = 0
-    const rows = c.rows.map((row, r) => row.map(({ kind, trade, soft }) => {
-      if (kind === 'fight') return { kind, trade, id: soft ? T.fights.first[trade] ?? T.fights.first[0] : next(trade, T.fights.trades[trade]) }
-      if (kind === 'hard') { const { id, part } = hard[n++ % hard.length], own = used.includes(part) ? left.pop() ?? null : part; used.push(own); return { kind, id, part: own } }
+    const hails = hailed(c, die); let h = 0
+    for (const [r, row] of c.rows.entries()) rows.push(row.map(({ kind, trade, soft }, l) => {
+      if (kind === 'fight') return { kind, trade, id: soft ? T.fights.first[trade] ?? T.fights.first[0] : next(trade, T.fights.trades[trade], unlike(r, l)) }
+      if (kind === 'hard') { const i = Math.max(0, hard.findIndex((q) => unlike(r, l)(q.id))), [q] = hard.splice(i, 1), { id, part } = q, own = used.includes(part) ? left.pop() ?? null : part; used.push(own); hard.push(q); return { kind, id, part: own } }
       if (kind === 'works') return { kind, way: next('ways', T.ways) }
       if (kind === 'hail') return { kind, hail: hails[h++] }
       return { kind }
@@ -214,7 +216,7 @@ export function road(toy) {
     if (stop.kind === 'works') s.here = { stock: parts(s, die).slice(0, WORKS.machines).map((id) => ({ id, price: WORKS.price[T.parts[id]] })), way: stop.way ? { id: stop.way, price: WORKS.page } : null, strike: WORKS.strike + WORKS.more * s.struck }
   }
   function fights(s, id) {
-    let f = toy.start(seedOf(s), id, s.hard, { deck: s.deck, parts: [...s.parts, ...s.ways.filter((w) => !isCard(w))], lights: s.districts, of: s.of, taken: s.taken, next: s.next.filter((how) => T.next.includes(how)) })
+    let f = toy.start(seedOf(s), id, s.hard, { deck: s.deck, parts: [...s.parts, ...s.ways.filter((w) => !isCard(w))], lights: s.districts, of: s.of, at: s.at, taken: s.taken, next: s.next.filter((how) => T.next.includes(how)) })
     const by = { underWay: () => toy.legal(f).find((k) => k.to?.wheel)?.key, first: () => 'end' }
     for (const how of s.next) if (!T.next.includes(how) && !toy.over(f)) { const key = by[how]?.(); if (key) f = toy.step(f, key).state }
     if (s.fewer) for (const list of ['late', 'due']) if (f[list]?.length) f = { ...f, [list]: f[list].slice(s.fewer) } // whoever would have come next stays away
