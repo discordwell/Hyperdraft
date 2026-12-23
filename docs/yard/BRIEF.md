@@ -5553,3 +5553,45 @@ the reason holds in this one alone:
 > Probably should not go in the full every-game harness: spreading damage. The reasoning for this particular game is that it makes the strategy of capturing a ship and using it to block its fellows a little bit weaker. More significantly it makes it actually viable to block with cargo containers [...]
 >
 > I'm asking for this game specifically because how damage is distributed does matter in a way that it doesn't for, say, Beast. For Beast it's basically just a thematic variety. [...] 90% of the time a 10-hit is the same as two 5-hits. Here it's not because if you have another ship it can block one 10-hit but it can't block two 5-hits.
+
+### 5.133 Several bosses an act, and agents may invent (2026-12-23)
+
+On a list of what our stories lacked, the first line of which was that nobody says why
+this boss stands at this place:
+
+> FWIW bosses are often just kinda there, especially when I'm going to have us start building multiple act bosses to give players some variety!
+
+After two versions of one wrestling game, one of them written by an agent that was told to
+work out first what lies under the game, and which had turned "the crowd is your energy"
+into a giant who hoards every chair in town:
+
+> in this particular case I *like* the one with instructions!
+>
+> so this is a good test; I don't want you to take away the incorrect principle--I think giving agents creativity for this is a good thing and I'm going to say yes instead of "even if it 'diverges' from the task." I'm going to go ahead and say, "Just do it."
+
+- A boss needs no reason in the story. It must fit the place.
+- An act has several bosses, one drawn for each run, on the map from the first step. The
+  bosses of an act ask different things, so that no deck walks over all of them. Nothing
+  in a game (map, sound, picture, lesson, ending) needs one particular boss. HOLD FAST and
+  Last Train began with two more for each act on 2026-12-24.
+- An agent that invents may lead away from what was asked. No rule pulls it back.
+
+### 5.134 Say how it plays (2026-12-23)
+
+On three pairs of short game ideas, written by us for the owner to choose from:
+
+> 1A, clear winner: of thetwo. I like the 12-foot holiday skeleton boss. Loudspeaker messages just aren't landing. I do like the idea of having your raccoon family acting like your actual members of society (or at least, this is their normal shpping expedition)
+>
+> 1B. This and a lot of the other ones, I'm going to describe as Claude slop because I don't know how that's supposed to play. I have no idea what this looks like mechanically. It feels like you're trying too hard to compress too much and some of the other ones have the same issue or similar issues.
+>
+> [...] why would your winchman be aboard a dead tug? I have no idea. [...] Some of the numbers are arbitrary, I don't know, not necessary for a story, like a 12-foot holiday skeleton it's fine because that's an actual thing. You can buy that in Home Depot. 340 people give me some idea of the station so it's okay but 11 loads: I don't care if it's 11 or 100 or 2.
+>
+> [...] I don't know what the fuck town shoes are. Like the emphasis is that they weren't wearing hiking boots. You, there's a simpler way to describe it, which is that a surprise storm came and a bunch of hikers were unprepared. With that it becomes better. This one, I actually have an idea of how the game kind of works. [...] I like "each run is one emergency call." This is concise. I don't care about the lamp. What does that add to anything?
+
+- Of an idea, a card, a boss or a page: first what one does in a turn and what makes it
+  hard, in plain sentences, as one tells it to a friend.
+- The plain fact, not an odd detail that has to be decoded. No number that tells nothing.
+  Of each detail: what does it add? What nobody would miss goes out.
+- It was the telling and not the ideas. Two readers who were asked "what do I do in a turn?"
+  could not say it for five of the six texts. Told again in this way, both could for all
+  six. A judge of ideas is asked that question first.
