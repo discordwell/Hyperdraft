@@ -8,7 +8,7 @@ import { SLICE_KEEPSAKES } from "../content/keepsakes.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { fallRunOf } from "../mechanics/state.ts";
 import type { Given, Row, Water } from "./helpers/water.ts";
-import { played } from "./helpers/water.ts";
+import { played, saidAs } from "./helpers/water.ts";
 
 type Held = readonly [given: Omit<Given, "keepsakes">, does: Row[1], after: Row[2]];
 const nothing = (): void => {};
@@ -156,8 +156,13 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   "moon-snail-collar": [[{ hand: ["nip", "nip", "scraps"] }, (w) => w.cast("nip", { at: "hunter" }).cast("nip", { at: "hunter" }).cast("scraps"), { paid: 3 - 3 }]],
   // A source you ink with does what all three colours do.
   inkwell: [[{ hand: ["source-glow"], kin: ["kin-squid-1", "kin-isopod-3"] }, (w) => w.ink("source-glow"), { floor: ["ghost 0/3"], dealt: 1, also: (w) => expect(w.mark("kin-isopod-3", "dazzled")).toBe(1) }]],
-  // On a turn you ink, the hunt neither eats nor Calls. (A Hagfish eats on turn 3.)
-  blot: [[{ hand: ["grouper"], kin: ["kin-hagfish-1"], food: 3 }, (w) => w.end().ink("grouper").end(), { food: 3, kin: ["kin-hagfish-1 2/2"] }]],
+  // On a turn you ink, no foe eats, and no kin arrives as your next turn starts. (A Hagfish eats on turn 3.)
+  blot: [
+    [{ hand: ["grouper"], kin: ["kin-hagfish-1"], food: 3 }, (w) => w.end().ink("grouper").end(), { food: 3, kin: ["kin-hagfish-1 2/2"] }],
+    // Regression (who played a run by hand, 2026-12-23): Carmine ate all the same, and his pack as he fell.
+    [{ hunt: "boss-3", health: 200, hand: ["grouper"], floor: ["krill"] }, (w) => { expect(saidAs(w, () => w.ink("grouper").end())).toContain("Blot: the hunter eats nothing this turn."); }, { floor: ["krill 1/1", "ghost 0/3"], also: (w) => expect(w.hurt).toBe(5 + 3 + 2 + 2) }],
+    [{ hunt: "boss-3", health: 1, hand: ["grouper"], floor: ["rockfish^9", "fry", "fry"] }, (w) => w.ink("grouper").end([["fry", "s"], ["fry", "s"], ["rockfish", "s"]]), { also: (w) => expect(w.es.enc.enemies.map((e) => [e.hp, e.maxHp])).toEqual([[98, 98], [3, 3], [3, 3]]) }],
+  ],
 
   // ---- sources and giants
   // When you lay a source, drop 1 food.

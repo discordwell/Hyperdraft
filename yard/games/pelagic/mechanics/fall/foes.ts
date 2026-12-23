@@ -132,8 +132,10 @@ export function secondOf(es: EncSim, s: FallState, e: EnemyState): { readonly he
   const second = s.risen ? undefined : foeData(es, e)?.second;
   return second === undefined ? null : { ...second, health: onHealth(es, e, second.health) };
 }
+/** The kin a hunter eats if it falls now: every one that stands, or none on a turn she inked with Blot. */
+const packOf = (es: EncSim, s: FallState, hunter: EnemyUid): readonly EnemyUid[] => (blotted(es, s) ? [] : kinStanding(es, hunter));
 /** The health a hunter's second body would rise with now. */
-export const risesAt = (es: EncSim, hunter: EnemyUid, second: { readonly health: number; readonly each: number }): number => second.health + second.each * kinStanding(es, hunter).length;
+export const risesAt = (es: EncSim, s: FallState, hunter: EnemyUid, second: { readonly health: number; readonly each: number }): number => second.health + second.each * packOf(es, s, hunter).length;
 
 /** The hunter has nothing left: it rises in its second body where it has one, else the kin flee and the fight is won. */
 function hunterFalls(es: EncSim, s: FallState, e: EnemyState): void {
@@ -143,9 +145,10 @@ function hunterFalls(es: EncSim, s: FallState, e: EnemyState): void {
   if (second !== null) {
     s.risen = true;
     turnsHunt(es, s);
-    const health = risesAt(es, uid, second);
-    const ate = kinStanding(es, uid).map((k) => kinPower(es, s, enemyByUid(es, k)!));
-    defeatEnemies(es, kinStanding(es, uid), "fled");
+    const health = risesAt(es, s, uid, second);
+    const pack = packOf(es, s, uid);
+    const ate = pack.map((k) => kinPower(es, s, enemyByUid(es, k)!));
+    defeatEnemies(es, pack, "fled");
     (e as { maxHp: number }).maxHp = health;
     healEnemy(es, uid, health);
     Object.assign(foeMark(s, uid), { stung: 0, dazzled: 0 });
@@ -173,8 +176,10 @@ export function huntLeaves(es: EncSim, s: FallState, e: EnemyState, ev: FallEv, 
 
 // ---- what a foe does in the hunt's turn: eat, Grow, Rake, stun, swallow, wait, rest, go up -----------------------------------------------------------------
 
-/** Blot: on a turn she inks the hunt does not eat. */
+/** Blot: on a turn she inks no foe eats. */
 export const blotted = (es: EncSim, s: FallState): boolean => s.ledger.turn.inked > 0 && anyStatic(es, s, "blot") > 0;
+/** Tells that a foe goes without its meal by it. */
+export const goesWithout = (es: EncSim, s: FallState, e: EnemyState): void => tell(es, s, FALL_EV.noEats, 0, { who: { e: e.uid }, cause: { by: "keepsake", key: "blot" } });
 
 /** The flag that keeps what the hunter ate this round: it is stronger by it from the next round on, so the strikes it shows are the strikes that come. */
 const ATE = "turn.ate";
@@ -196,8 +201,9 @@ export function kinFeed(es: EncSim, s: FallState): void {
 function eats(es: EncSim, s: FallState, e: EnemyState, n: number): void {
   // Going to eat is what it does this turn, whatever is left to eat: a kin is tapped by it.
   if (isKin(es, e)) foeMark(s, e.uid).tapped = true;
-  const took = blotted(es, s) ? 0 : Math.min(n, s.fall);
+  const took = Math.min(n, s.fall);
   if (took <= 0) return;
+  if (blotted(es, s)) return goesWithout(es, s, e);
   s.fall -= took;
   if (isKin(es, e)) foeGrows(es, s, e.uid, took);
   else s.flags[ATE] = (s.flags[ATE] ?? 0) + took;

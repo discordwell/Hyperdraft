@@ -16,7 +16,7 @@ import { ahead, roomFor } from "./ahead.ts";
 import { kinBlocks, strikesOn, turnText } from "./block.ts";
 import { cardOf, caseOf, faceAt, foeOf, idOf, wholeCost } from "./data.ts";
 import { canBlock, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
-import { TURNED, fallIntentHidden, frenziesFrom, huntsFrom, risesAt, secondOf, stageNow } from "./foes.ts";
+import { TURNED, blotted, fallIntentHidden, frenziesFrom, huntsFrom, risesAt, secondOf, stageNow } from "./foes.ts";
 import type { OwnView } from "./own.ts";
 import { floorNow, ownBack, ownShown, swordOf } from "./own.ts";
 import { handLimit } from "./hand.ts";
@@ -196,8 +196,9 @@ export type BiteView = { readonly foe: number; readonly follower: number; readon
 /**
  * A foe that shows Eat, for the orders shown: how much it will get (0: nothing will be left for it), and what it will
  * then be. A kin's `body` is its body after; a hunter has none, and `growth` is what each of its strikes gains in all.
+ * `kept`: Blot keeps it from food that is there.
  */
-export type EatView = { readonly foe: number; readonly name: string; readonly n: number; readonly body: Body | null; readonly growth: number };
+export type EatView = { readonly foe: number; readonly name: string; readonly n: number; readonly body: Body | null; readonly growth: number; readonly kept: boolean };
 
 /** A kin's block with the names the text game says it by. */
 export type BlockView = KinBlock & { readonly kinName: string; readonly strikerName: string };
@@ -493,7 +494,7 @@ function hunterView(es: EncSim, s: FallState): HunterView | null {
     stages: [{ stage: 1 as const, from: 1 }, { stage: 2 as const, from: foe === null ? 2 : huntsFrom(s, foe) }, { stage: 3 as const, from: frenzies }].filter((x, i, all) => Number.isFinite(x.from) && (all[i + 1] === undefined || x.from < all[i + 1]!.from)),
     frenzyGrows: Number.isFinite(frenzies) ? (foe?.stages?.grow ?? 0) : 0,
     sooner: foe?.turned?.frenzy === true && own?.turned === null && turn < frenzies,
-    second: second === null ? null : { ...second, now: risesAt(es, uid, second) },
+    second: second === null ? null : { ...second, now: risesAt(es, s, uid, second) },
     dark: fallIntentHidden(es, s, uid),
     own,
   };
@@ -501,19 +502,20 @@ function hunterView(es: EncSim, s: FallState): HunterView | null {
 
 /** Of one that comes every turn, how many are seen to wait. */
 const EVERY_SHOWN = 3;
-/** The kin the case still has to come, after this turn; none once the hunt has turned. */
+/** The kin the case still has to come, after this turn; none once the hunt has turned, and none as her next turn starts where Blot keeps them away. */
 function arrivalsOf(es: EncSim, s: FallState): FallView["arrivals"] {
   if (s.flags[TURNED] !== undefined) return [];
   const { arrivals = {}, every } = caseOf(es.game, es.enc.caseId);
   const name = (k: string): string => enemyDef(es.game.content, idOf(k) as never).name;
   const back = ownBack(es, s);
-  const next = every === undefined ? 0 : Math.max(every.from, es.enc.turn + 1);
+  const soonest = es.enc.turn + (blotted(es, s) ? 2 : 1);
+  const next = every === undefined ? 0 : Math.max(every.from, soonest);
   return [
     ...Object.entries(arrivals).map(([turn, kin]) => ({ turn: Number(turn), kin: kin.map(name) })),
     ...(back === null ? [] : [{ turn: back.turn, kin: [name(back.kin)] }]),
     ...(every === undefined ? [] : Array.from({ length: EVERY_SHOWN }, (_, i) => ({ turn: next + i, kin: [name(every.kin)], every: true as const }))),
   ]
-    .filter((x) => x.turn > es.enc.turn)
+    .filter((x) => x.turn >= soonest)
     .sort((a, b) => a.turn - b.turn);
 }
 
@@ -590,7 +592,7 @@ export function endOf(es: EncSim, a: Ahead<GameState>): EndView | null {
     if (n === 0 && hangs(e)) return [];
     // One that sinks before its turn, or of a hunt already won, eats nothing; the last meal of one that then swims away is said.
     if (n === 0 && (left === null || then.enc.outcome !== null)) return [];
-    return [{ foe: Number(e.uid), name: enemyDef(es.game.content, e.enemy).name, n, body: left !== null && isKin(then, left) ? { power: kinPower(then, after, left), toughness: left.maxHp } : null, growth: after.foes[String(e.uid)]?.growth ?? 0 }];
+    return [{ foe: Number(e.uid), name: enemyDef(es.game.content, e.enemy).name, n, body: left !== null && isKin(then, left) ? { power: kinPower(then, after, left), toughness: left.maxHp } : null, growth: after.foes[String(e.uid)]?.growth ?? 0, kept: a.told.some((t) => t.ev === FALL_EV.noEats && t.who !== undefined && "e" in t.who && t.who.e === Number(e.uid)) }];
   });
   const hers = (who: Who | undefined): readonly number[] => (who !== undefined && "f" in who ? [who.f] : []);
   const sum = (ev: string, told = a.told): number => told.reduce((n, t) => n + (t.ev === ev ? t.n : 0), 0);
@@ -752,6 +754,7 @@ const FLAG_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "h
 /** What a foe that shows Eat will get, and be: "Squid 3 will eat 2 of the food and be 4/5." */
 export function eatSaid(e: EatView, hunter: number | null): string {
   const who = e.foe === hunter ? "The hunter" : `${e.name} ${e.foe}`;
+  if (e.kept) return `${who} goes to eat, and Blot keeps it from the food.`;
   if (e.n === 0) return `${who} goes to eat, and there will be no food left for it.`;
   // One that swims away on it, or a kin whose hunt is won this turn, has no strikes to come.
   if (e.body === null && (e.growth === 0 || e.foe !== hunter)) return `${who} will eat ${e.n} food.`;

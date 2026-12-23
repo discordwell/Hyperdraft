@@ -66,7 +66,7 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   const heeds = own.word === "arms" ? (end?.figure ?? 0) : own.word === "smells" ? (smelt(foe, out) ?? end?.figure ?? wears) : null;
   // What the hungry one finds as its turn begins, and what it has inside it by then.
   if (own.word === "hungry") {
-    const found = out === null ? (end?.count?.n ?? n) : (out.told.find((t) => t.ev === FALL_EV.finds)?.n ?? n);
+    const found = out === null ? (end?.count?.n ?? n) : (out.told.find((t) => t.ev === FALL_EV.finds || t.ev === FALL_EV.noEats)?.n ?? n);
     return { ...says, then: found === n ? null : found, wears, will: end?.figure ?? wears };
   }
   if (heeds !== null) return { ...says, then: own.count === null || heeds === n ? null : heeds, wears: heeds, will: heeds };
