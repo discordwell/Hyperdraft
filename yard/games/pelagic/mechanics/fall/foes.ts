@@ -363,7 +363,7 @@ function shows(es: EncSim, e: EnemyState, a: ActionDef | undefined): void {
 /** What an action's id ends in after its turn's own: the form of the turn it is ("turn_4_x3", "turn_4_dry"). */
 const turnOf = (id: string): string => /^(?:turn|frenzy)_\d+/.exec(id)?.[0] ?? id;
 /** Shows the turn in the form the hunter's own rule picks, where it picks one. Once the hunt's turn has begun it stays as it is. */
-function takesForm(es: EncSim, s: FallState, e: EnemyState): void {
+export function takesForm(es: EncSim, s: FallState, e: EnemyState): void {
   const form = e.intent === null || s.flags[HUNTS] === 1 ? undefined : ownForm(es, s);
   if (form === undefined) return;
   const of = turnOf(e.intent!.action);
@@ -462,7 +462,7 @@ export const FALL_SOURCE: EffectSource = { src: "module", id: FALL };
 const isHitFlag = (flag: string): flag is HitFlag => (HIT_FLAGS as readonly string[]).includes(flag);
 
 /** Each word of a strike as the terms name it. */
-const HIT_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "heavy", through: "Through", beckon: "Beckon", gape: "Gape", sting: "Threads", sword: "sword", squeeze: "no guard stops it", lamp: "a lamp's" };
+const HIT_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "heavy", through: "Through", beckon: "Beckon", gape: "Gape", sting: "Threads", sword: "sword", squeeze: "no guard stops it", lamp: "a lamp's", eaten: "one it ate" };
 export const fallHitWords = (_game: Game, flag: string): string | null => (isHitFlag(flag) ? HIT_WORD[flag] : null);
 
 /** A kin's power and toughness, as printed or as they stand, and its odd rule; null for the hunter, a life total. */

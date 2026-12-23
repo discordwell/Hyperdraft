@@ -60,6 +60,8 @@ const tail: Move = { does: "tail", n: 0 };
 const stir = (n: number): Move => ({ does: "stir", n });
 /** A strike out of one of the Dragonfish's lamps. */
 const lamp = (n: number): Strike => light(n, "lamp");
+/** A strike the Cold Squid makes for one it ate. */
+const eaten = (n: number): Strike => light(n, "eaten");
 /** Broadbill's strike with his sword. */
 const sword = (n: number): Strike => heavy(n, "through", "sword");
 /** It swallows her biggest follower whole. */
@@ -91,8 +93,8 @@ type KinSpec = {
 type Body = readonly [power: number, toughness: number];
 
 export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
-  // Those of Act 2 race her for the food, so they go for it as often as there is some.
-  "kin-squid": { name: "Squid", family: "flashes", bodies: [[2, 2], [2, 3], [3, 3]], moves: ["strike", "wait", { eat: 2 }], movesIn: { 2: [{ eat: 2 }, "strike"] }, how: "reach" },
+  // Those of Act 2 bite first and eat after: one left alone is a nuisance that grows.
+  "kin-squid": { name: "Squid", family: "flashes", bodies: [[2, 2], [2, 3], [3, 3]], moves: ["strike", "wait", { eat: 2 }], movesIn: { 2: ["strike", { eat: 2 }] }, how: "reach" },
   // What it hits, or what hits it, is Stung 2.
   "kin-thread": { name: "Thread", family: "threads", bodies: [[1, 3], [2, 3], [3, 4]], moves: ["wait", "strike"], threads: FALL_TUNING.threads, how: "reach" },
   "kin-light": { name: "Little Light", family: "lure", bodies: [[1, 2], [2, 3], [3, 3]], moves: ["strike", "wait"] },
@@ -228,9 +230,9 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[heavy(10), light(5), light(2)]],
     turned: { turns: [[heavy(8, "through"), light(4), light(2)]], frenzy: true } },
   // ---- Act 2, the Sparks
-  // What to ink with, and when: each card is a strike in the turn after, so the last ink before the end is free and every other one is owed.
+  // What to ink with, and when: each cloud is a strike in the turn after, so the last ink before the end is free and every other one is owed.
   "a2-first-lamp": { name: "Dragonfish", health: 58,
-    own: { word: "lamps", each: 4, most: 8, says: "Each card you ink lights a lamp that strikes you next turn." },
+    own: { word: "lamps", each: 3, most: 8, says: "Each cloud you ink lights a lamp that strikes you next turn." },
     turns: [[grow(1)], [heavy(9, "beckon"), light(5)], [light(6), heavy(5)], [heavy(10), light(4)], [light(7), light(4)]],
     frenzy: [[light(6), light(3), heavy(9, "beckon")]] },
   // How many to send: two are cut by 2 and six by 6, and what lives through it is told before END TURN.
@@ -238,9 +240,9 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "cuts", says: "However many strike it, each takes that much damage." },
     turns: [[grow(1)], [light(8), light(5)], [heavy(11, "gape"), light(6), light(4)], [light(8), light(6), light(5), light(3)], [heavy(12, "gape"), light(7), light(5)]],
     frenzy: [[light(8), light(6), heavy(11, "gape")]] },
-  // Whom to let live: a small one is a nuisance, and a dead one is a strike the stronger twice a turn for good.
+  // Whom to let live: a living one strikes for 2 now and then and any light stops it, and a dead one is a strike of the hunter's every turn, for good.
   "a2-first-cold": { name: "Cold Squid", health: 64, how: "reach",
-    own: { word: "cannibal", says: "It eats its own dead, and strikes 1 harder for each." },
+    own: { word: "cannibal", each: 2, most: 8, says: "It eats its own dead, and strikes once more for each." },
     turns: [[grow(1)], [light(7), light(4)], [heavy(10), light(6)], [light(8), light(5)], [heavy(11), light(6)]],
     frenzy: [[light(7), light(4), heavy(8)]] },
   // When to wake it: her floor grows while it sleeps, and so does the seal. (Its strikes grow not at all on turn 1.)
@@ -430,9 +432,9 @@ export function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
   const opener = h.turns.map((t, i) => actionOf(`turn_${i + 1}`, made(t, most), h.how));
   const frenzy = raging.map((t, i) => actionOf(`frenzy_${i + 1}`, made(t, most), h.how));
   const written = [...h.turns.map((t, i) => [`turn_${i + 1}`, t] as const), ...raging.map((t, i) => [`frenzy_${i + 1}`, t] as const)];
-  // One that strikes once more for each that struck, or for each card she inked with: a form of each turn for every number of them.
-  const more = own?.word === "arms" || own?.word === "lamps" ? own : null;
-  const armed = more === null ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: more.most }, (_, i) => actionOf(`${id}_x${i + 1}`, [...t, ...made([more.word === "lamps" ? lamp(more.each) : light(more.each)], i + 1)] as unknown as Turn, h.how)) : []));
+  // One that strikes once more for each that struck, for each cloud she inked or for each it ate: a form of each turn for every number of them.
+  const more = own?.word === "arms" || own?.word === "lamps" || own?.word === "cannibal" ? own : null;
+  const armed = more === null ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: more.most }, (_, i) => actionOf(`${id}_x${i + 1}`, [...t, ...made([{ arms: light, lamps: lamp, cannibal: eaten }[more.word](more.each)], i + 1)] as unknown as Turn, h.how)) : []));
   // One that sleeps: whichever turn it wakes on, the turns it has awake.
   const woken = h.turns.flatMap((_, i) => (i === 0 ? [] : (h.awake ?? []).map((t, k) => actionOf(`turn_${i + 1}_w${k + 1}`, t, h.how))));
   const forms = most === 1 ? [...armed, ...woken] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: most }, (_, i) => actionOf(`${id}_x${i + 1}`, made(t, i + 1), h.how)) : []));

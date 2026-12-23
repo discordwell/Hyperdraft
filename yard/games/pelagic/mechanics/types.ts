@@ -343,7 +343,7 @@ export type FallFoe = {
  *   turn, itself too: a hit as a Rake is, and no strike.
  * - `jets`: it loses `most` health a turn at the most. Then it is out of reach of everything until her next turn starts.
  * - `lights`: no strike of hers finds it while `from` of its kin stand that are not Dazzled, and nothing else she does but its Sting.
- * - `lamps`: each card she inks with is a strike more, for `each`, in its next turn, `most` of them at the most.
+ * - `lamps`: each cloud she inks, one a card and as often as it happens, is a strike more, for `each`, in its next turn, `most` of them at the most.
  * - `tires`: its strikes are weaker each turn, as its turns are written.
  * - `holds`: its turns swallow her biggest; once what it holds comes to `at` toughness it floats away, and that is a hunt won.
  * - `barrels`: the first strike of its own each turn that takes health off her sinks her smallest, which stands with it as a
@@ -356,7 +356,7 @@ export type FallFoe = {
  * - `ribbons`: one more of its `of` strikes comes each turn, as its turns are written; the fall counts them.
  * - `breath`: after turn `at` it goes up for air, and that is a hunt won.
  * - `races`: a kin that goes for the food eats as her turn ends, before any follower of hers does.
- * - `cannibal`: a kin that sinks it eats: it leaves no food, and each of the hunter's strikes is 1 stronger from then on.
+ * - `cannibal`: a kin that sinks it eats: it leaves no food, and from then on the hunter strikes once more a turn, for `each`, `most` times at the most.
  * - `bites`: a strike of a kin's that no guard meets lands on her biggest follower and not on her, and what a kin's strike
  *   takes of anyone's toughness is gone for the fight.
  * - `feeds`: each of hers that it sinks gives it `each` health, on top of all it has where it has lost none.
@@ -412,7 +412,7 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "holds"; readonly at: number }
   | { readonly word: "barrels"; readonly kin: string; readonly most: number }
   | { readonly word: "races" }
-  | { readonly word: "cannibal" }
+  | { readonly word: "cannibal"; readonly each: number; readonly most: number }
   | { readonly word: "bites" }
   | { readonly word: "sword" }
   | { readonly word: "mouth"; readonly at: number; readonly holds: string }
@@ -431,8 +431,8 @@ export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told",
 export type FoeEv = "eat" | "grow" | "wait" | "rake" | "rest" | "tail" | "swallow" | "air" | "stir";
 export const FOE_EVS: readonly FoeEv[] = ["eat", "grow", "wait", "rake", "rest", "tail", "swallow", "air", "stir"];
 /** The words on a foe's strike. `light` and `heavy` say its weight; a heavy one stops at a guard unless it says `through`. `sword`: it is made with his sword (`OwnRule`). */
-export type HitFlag = "light" | "heavy" | "through" | "beckon" | "gape" | "sting" | "sword" | "squeeze" | "lamp";
-export const HIT_FLAGS: readonly HitFlag[] = ["light", "heavy", "through", "beckon", "gape", "sting", "sword", "squeeze", "lamp"];
+export type HitFlag = "light" | "heavy" | "through" | "beckon" | "gape" | "sting" | "sword" | "squeeze" | "lamp" | "eaten";
+export const HIT_FLAGS: readonly HitFlag[] = ["light", "heavy", "through", "beckon", "gape", "sting", "sword", "squeeze", "lamp", "eaten"];
 export type FightDeed = "together" | "untouched" | "crowd";
 /** `mech.fall` on a case: the food it opens on, whether the kit stands with her, its deeds, and the kin that come, by turn. `every`: one more as each turn starts, from that turn on. */
 export type FallCase = { readonly fall?: number; readonly kit?: true; readonly deeds?: readonly FightDeed[]; readonly arrivals?: Readonly<Record<string, readonly string[]>>; readonly every?: { readonly from: number; readonly kin: string } };
@@ -541,8 +541,8 @@ export const FALL_EV = {
   unfound: "unfound", // a strike of hers does not find it; n: 0; `who` struck, about.foe
   air: "air", // it goes up to breathe, and the hunt is won; n: the turn
   feeds: "feeds", // the hunter has sunk one of hers, and gets health for it: about.who; n: how much
-  lamps: "lamps", // each card she inked with has lit a lamp of the hunter's; n: how many burn for its next turn
-  cannibal: "cannibal", // the hunter eats one of its own that sank, and each of its strikes is 1 stronger: about.who and `was` in own: which; about.foe: the hunter; n: how many it has eaten
+  lamps: "lamps", // each cloud she inked has lit a lamp of the hunter's; n: how many burn for its next turn
+  cannibal: "cannibal", // the hunter eats one of its own that sank, and strikes once more each turn: about.who and `was` in own: which; about.foe: the hunter; n: how many it has eaten
   fattens: "fattens", // it has slept through a round, and has more health; n: how much
   curls: "curls", // a strike has hurt it, and it curls up; n: the turn of hers through which nothing hurts it
   wakes: "wakes", // the hunter that slept is awake; n: the first turn it strikes on

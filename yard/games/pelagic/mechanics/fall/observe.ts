@@ -786,7 +786,7 @@ export const BLOCK_WHY: Readonly<Record<BlockWhy, string>> = {
 /** What a kin does before a striker, with that one's name: "will block Krill 4: it lives through it". */
 export const blockSaid = (b: { readonly why: BlockWhy }, striker: string): string => (b.why === "held" ? `will be held out before ${striker}` : `will block ${striker}: ${BLOCK_WHY[b.why]}`);
 
-const FLAG_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "heavy", through: "Through", beckon: "Beckon", gape: "Gape", sting: "stings 2", sword: "his sword", squeeze: "no guard stops it", lamp: "from a lamp" };
+const FLAG_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "heavy", through: "Through", beckon: "Beckon", gape: "Gape", sting: "stings 2", sword: "his sword", squeeze: "no guard stops it", lamp: "from a lamp", eaten: "for one it ate" };
 
 /** What a foe that shows Eat will get, and be: "Squid 3 will eat 2 of the food and be 4/5." */
 export function eatSaid(e: EatView, hunter: number | null): string {

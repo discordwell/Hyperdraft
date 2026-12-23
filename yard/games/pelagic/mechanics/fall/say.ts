@@ -451,7 +451,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.lamps:
       return `the hunter has ${n === 1 ? "one lamp" : `${numberWord(n)} lamps`} lit: ${n === 1 ? "one strike" : `${numberWord(n)} strikes`} more next turn`;
     case FALL_EV.cannibal:
-      return `the hunter eats ${who}, and each of its strikes is 1 stronger`;
+      return `the hunter eats ${who}, and strikes once more each turn`;
     case FALL_EV.fattens:
       return "the hunter sleeps on, and puts on fat";
     case FALL_EV.curls:

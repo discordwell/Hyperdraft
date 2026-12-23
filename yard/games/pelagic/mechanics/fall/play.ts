@@ -495,7 +495,6 @@ function ink(es: EncSim, s: FallState, a: InkAct): void {
   turn.inked = 1;
   fight.inks += 1;
   fight.inkcards += a.cards.length;
-  ownHears(es, s, "inked", a.cards.length);
   const by: Cause = { by: "rule", key: "ink" };
   const clouds = a.cards.map(({ card, colour }) => ({ card, colours: colour === undefined ? cloudsOf(es, card) : [colour] }));
   tell(es, s, FALL_EV.ink, fight.inks, { cause: by });
@@ -504,6 +503,7 @@ function ink(es: EncSim, s: FallState, a: InkAct): void {
     toDiscard(es, card as CardUid);
   }
   const times = floorStatic(es, s, "ink_twice") > 0 ? 2 : 1;
+  ownHears(es, s, "inked", clouds.length * times);
   oneThing(es, s, () => {
     for (let i = 0; i < times; i++)
       for (const { card, colours } of clouds) {

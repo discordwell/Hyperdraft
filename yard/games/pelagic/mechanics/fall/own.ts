@@ -12,7 +12,7 @@ import { FALL_EV } from "../types.ts";
 import { foeOf, idOf } from "./data.ts";
 import { strikePower, struck } from "./block.ts";
 import { foeMark, foeRead, isKin, lastOf, leftOf, powerOf, smallest, stands, theHunter, topOf } from "./floor.ts";
-import { HUNTS, TURNED, blotted, foeCause, foeGrows, goesWithout, growsNow, huntLeaves, joinsHunt, keptAway, kinFeed, onHealth, rakes, ruleCause, showMarks, shownAction, turnsHunt, writtenFor } from "./foes.ts";
+import { HUNTS, TURNED, blotted, foeCause, foeGrows, goesWithout, growsNow, huntLeaves, joinsHunt, keptAway, kinFeed, onHealth, rakes, ruleCause, showMarks, shownAction, takesForm, turnsHunt, writtenFor } from "./foes.ts";
 import { makeRoom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 import { eatsSmallest, frees, goesIn, heldAtFirst, letsGoFirst, sink, swimOut } from "./verbs/join.ts";
@@ -46,7 +46,7 @@ type Moments = {
   readonly ate: readonly [n: number];
   /** The hunter has swallowed one of hers, `n` toughness. */
   readonly swallowed: readonly [n: number, f: Follower];
-  /** She has inked with `n` cards, and no cloud has come of them yet. */
+  /** She inks, and `n` clouds come of it: one for each card, and for each time it happens. None has done anything yet. */
   readonly inked: readonly [n: number];
   /** A kin has sunk, and it is off the board. */
   readonly kinSank: readonly [who: Who, was: Was];
@@ -438,10 +438,13 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     count: ({ s }) => ({ n: s.flags[DEAD] ?? 0, of: null, what: "eaten" }),
     eatsDead: true,
     heeds: ({ es }) => es.enc.turn > 1,
+    now: (at) => ((at.s.flags[DEAD] ?? 0) === 0 ? null : `Each of those is a light strike of ${at.own.each + grownBy(at)}.`),
+    form: ({ s, own }) => ((s.flags[DEAD] ?? 0) === 0 ? null : `x${Math.min(own.most, s.flags[DEAD]!)}`),
+    forms: (_, own, turn) => (strikesIn(turn) ? Array.from({ length: own.most }, (_, i) => `x${i + 1}`) : []),
     kinSank: ({ es, s, e }, who, was) => {
       if (e.hp <= 0) return;
       s.flags[DEAD] = (s.flags[DEAD] ?? 0) + 1;
-      foeGrows(es, s, e.uid, 1);
+      takesForm(es, s, e);
       tell(es, s, FALL_EV.cannibal, s.flags[DEAD], { who, was, foe: { e: e.uid }, cause: ruleCause("own") });
     },
   },
@@ -604,11 +607,11 @@ export const reachOf = (own: { readonly at: number; readonly each: number }, tur
 const REACHED = "turn.reached";
 /** How many of its kin shine: one that is Dazzled does not. */
 const shining = (es: EncSim, s: FallState): number => es.enc.enemies.filter((k) => isKin(es, k) && k.hp > 0 && foeRead(s, k.uid).dazzled <= 0).length;
-/** The flags that keep how many cards she has inked with this turn, and with how many the turn before: the lamps lit for the next turn, and those that strike in this one. */
+/** The flags that keep how many clouds she has inked this turn, and how many the turn before: the lamps lit for the next turn, and those that strike in this one. */
 export const LIT = "own.lit";
 const LAMPS = "own.lamps";
 /** The flag that keeps how many of its own dead it has eaten. */
-const DEAD = "own.dead";
+export const DEAD = "own.dead";
 /** The flag that keeps how much health those of hers that sank have given the hunter. */
 const FED = "own.fed";
 /** The flag that keeps the turn of hers through which the hunter is curled up. */
