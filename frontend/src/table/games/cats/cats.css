@@ -105,7 +105,9 @@
 .cats-score .cats-ticket { font-size: calc(var(--h) * .44); }
 .cats-score > :is(.cats-ticket, .cats-torn) { position: absolute; right: calc(var(--h) * -1.36); bottom: calc(var(--h) * .58); }
 .cats-score[data-who=foe] > :is(.cats-ticket, .cats-torn) { right: auto; left: calc(var(--h) * .74); bottom: calc(var(--h) * -.06); }
-.t-table[data-game=cats] .t-float { animation-duration: .65s; } /* it is gone before the next thing begins */
+.t-table[data-game=cats] .t-float { animation-name: cats-gains; animation-duration: .65s; } /* it is gone before the next thing begins, and rises so little that it stays below the house number */
+@keyframes cats-gains { 0% { opacity: 0; transform: scale(.4); } 18% { opacity: 1; transform: scale(1.25); } 32% { transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-.35em); } }
+.t-table:has(.cats[data-phone]) .t-float[data-of$='.points.more'] { margin: -26px 0 0 -38px; } /* on the wall over the paw plate: beside it are the paper and the couch */
 .cats[data-phone] .cats-ticket small { font-size: 11px; }
 .cats[data-phone] .cats-ticket > small { margin-bottom: 2px; }
 .cats[data-phone] .cats-torn > .cats-ticket[data-kind=better]:has(> small) { padding-inline: .4em; }
