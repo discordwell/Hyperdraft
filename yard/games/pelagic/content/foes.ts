@@ -243,10 +243,10 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(5), light(4)], [heavy(10, "gape"), light(4)], [light(6), light(4), light(2)], [heavy(10, "gape"), light(5), light(2)]],
     frenzy: [[light(7), light(3), heavy(10, "gape")]] },
   // Whom to let live: a living one strikes for 2 now and then and any light stops it, and a dead one is a strike of the hunter's every turn, for good.
-  "a2-first-cold": { name: "Cold Squid", health: 52, how: "reach",
+  "a2-first-cold": { name: "Cold Squid", health: 55, how: "reach",
     own: { word: "cannibal", each: 2, most: 8, says: "It eats its own dead, and strikes once more for each." },
-    turns: [[grow(1)], [light(4), light(3)], [heavy(6), light(3)], [light(5), light(3)], [heavy(7), light(3)]],
-    frenzy: [[light(4), light(3), heavy(6)]] },
+    turns: [[grow(1)], [light(5), light(3)], [heavy(7), light(3)], [light(5), light(4)], [heavy(8), light(4)]],
+    frenzy: [[light(5), light(3), heavy(7)]] },
   // When to wake it: her floor grows while it sleeps, and so does the seal. (Its strikes grow not at all on turn 1.)
   "a2-seal": { name: "Hooded Seal", health: 54,
     own: { word: "sleeps", from: 3, until: 5, turns: 4, fat: 15, says: "Asleep, it puts on 15 health a turn until something wakes it." },
@@ -356,10 +356,10 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(8), light(6), light(3)], [heavy(13), light(7), light(5)], [light(9), light(8), light(6), light(3)], [heavy(14), light(9), light(7)], [light(10), light(9), light(7), light(4)]],
     frenzy: [[heavy(13), light(9), light(7), light(4)]], grows: 2 },
   // Strike with those worth an arm, and guard with the rest.
-  "a3-brisinga": { name: "Brisinga", health: 112, how: "reach",
+  "a3-brisinga": { name: "Brisinga", health: 116, how: "reach",
     own: { word: "arms", each: 3, most: 9, says: "It strikes once more for each of yours that strikes." },
-    turns: [[grow(1)], [light(9), light(6)], [heavy(14), light(8)], [light(12), light(9)], [heavy(16), light(9)], [light(13), light(10)]],
-    frenzy: [[light(13), light(10)], [heavy(16), light(9)]], grows: 2 },
+    turns: [[grow(1)], [light(10), light(6)], [heavy(15), light(8)], [light(12), light(10)], [heavy(17), light(9)], [light(14), light(10)]],
+    frenzy: [[light(14), light(10)], [heavy(17), light(9)]], grows: 2 },
   // How to stand seven turns, not how to win: few decks can take so much health off it in the time. It frenzies on its last
   // two, short of breath.
   "a3-goosebeak": { name: "Goosebeak", health: 240,

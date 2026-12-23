@@ -19,7 +19,6 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE, pressRoom } from "../../../packages/shell/src/theme/css.ts";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -216,7 +215,7 @@ export function StopPage(props: { readonly m: Model; readonly box: DesignBox; re
       <Water m={props.m} o={o} box={props.box} top={barHeight(props.box, o)} behind={props.behind} />
       {met !== undefined && (
         <div aria-hidden="true" data-region="met" style={{ ...at(met.picture), overflow: "hidden" }}>
-          <Art artKey={met.art} w={met.picture.w} h={met.picture.h} style={{ objectPosition: "left center" }} />
+          <Place art={met.art} w={met.picture.w} h={met.picture.h} level={levelOf(props.m.shell.settings.motion)} lit={met.dim !== true} />
           <Spots piece={met.piece} w={met.picture.w} h={met.picture.h} />
           <i data-dim={met.dim === true ? "on" : ""} style={{ position: "absolute", inset: 0, background: "var(--ink)", opacity: met.dim === true ? 0.72 : 0, transition: "opacity 260ms ease-out" }} />
         </div>
