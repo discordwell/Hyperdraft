@@ -8,6 +8,7 @@ import { lastBy, uses } from "./by.ts";
 import { CSS } from "./css.ts";
 import { steps } from "./play.ts";
 import { Shelf } from "./put.ts";
+import type { Box } from "./where.ts";
 import { beside, onPicture, past } from "./where.ts";
 
 /** Milliseconds a pointer rests on a word before it speaks, and is away before it falls silent; and a finger on a card. */
@@ -48,7 +49,7 @@ class Opens {
     this.at = null;
     this.el?.remove();
   }
-  open(at: Element, inside: readonly (Node | null)[], place: (w: number, h: number, page: { readonly w: number; readonly h: number }) => { readonly x: number; readonly y: number }): void {
+  open(at: Element, inside: readonly (Node | null)[], place: (el: HTMLElement, page: { readonly w: number; readonly h: number }) => { readonly x: number; readonly y: number }): void {
     const all = inside.filter((x) => x !== null);
     this.shut();
     if (all.length === 0 || !at.isConnected) return;
@@ -57,7 +58,8 @@ class Opens {
     el.replaceChildren(...all);
     document.body.append(el);
     this.at = at;
-    const p = place(el.offsetWidth, el.offsetHeight, { w: innerWidth, h: innerHeight });
+    delete el.dataset["lies"];
+    const p = place(el, { w: innerWidth, h: innerHeight });
     el.style.left = `${p.x}px`; el.style.top = `${p.y}px`;
   }
 }
@@ -66,7 +68,7 @@ const shut = (): void => { for (const x of both) x.shut(); };
 
 const openWord = (el: HTMLElement): void => {
   // A word that is broken over two lines is two boxes, and the first of them is where it begins.
-  word.open(el, [means(el.dataset["word"] ?? "", nowOf(el))], (w, h, page) => past(el.getClientRects()[0] ?? el.getBoundingClientRect(), el.closest(CARD)?.getBoundingClientRect() ?? null, w, h, page));
+  word.open(el, [means(el.dataset["word"] ?? "", nowOf(el))], ({ offsetWidth: w, offsetHeight: h }, page) => past(el.getClientRects()[0] ?? el.getBoundingClientRect(), el.closest(CARD)?.getBoundingClientRect() ?? null, w, h, page, readBeside(el.closest(CARD) ?? el, false)));
   if (word.at === el) el.dataset["open"] = "";
 };
 /** The steps of the one card in here; null: it has none, or they are on the page beside it already. */
@@ -78,11 +80,41 @@ const stepsIn = (el: Element): HTMLElement | null => {
 };
 let made: Shelf | null = null;
 const shelf = (): Shelf => (made ??= new Shelf());
-const openCard = (el: Element, words: boolean): void => card.open(el, [...(words ? wordsOn(el).map((w) => means(w, nowOf(el))) : []), stepsIn(el)], (w, h, page) => {
-  const pic = words ? null : el.querySelector(".hf-organ")?.getBoundingClientRect();
+/** Somebody who is shown whole takes less room than the place they stand in: what is left beside them is free. */
+function bodyOf(el: Element): Box {
+  const whole = el.matches(".hf-whole") ? el : el.querySelector(".hf-whole"), r = (whole ?? el).getBoundingClientRect(), img = whole?.querySelector("img");
+  if (img == null || img.naturalWidth === 0) return r;
+  // As the page fits it in: by its feet, in the middle.
+  const k = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight), w = img.naturalWidth * k, mid = (r.left + r.right) / 2;
+  return { left: mid - w / 2, right: mid + w / 2, top: r.bottom - img.naturalHeight * k, bottom: r.bottom };
+}
+/** What is looked at or read on the page beside this card: the other cards, whoever is shown whole, and all words. */
+function readBeside(el: Element, own = true): readonly Box[] {
+  const all: Box[] = [], seen = (x: Element): boolean => x.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false;
+  for (const x of document.querySelectorAll("[data-card]")) if (!x.contains(el) && !el.contains(x) && seen(x)) all.push(bodyOf(x));
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
+  for (let n = texts.nextNode(); n !== null; n = texts.nextNode()) {
+    const by = n.parentElement;
+    if (by === null || n.nodeValue?.trim() === "" || by.closest(".hs-open, [data-card], script, style") !== null || (!own && el.contains(by)) || !seen(by)) continue;
+    range.selectNodeContents(n);
+    const r = range.getBoundingClientRect();
+    if (r.width > 0 && r.bottom > 0 && r.top < innerHeight) all.push(r);
+  }
+  return all;
+}
+const openCard = (el: Element, words: boolean): void => card.open(el, [...(words ? wordsOn(el).map((w) => means(w, nowOf(el))) : []), stepsIn(el)], (it, page) => {
+  const pic = words ? null : el.querySelector(".hf-organ")?.getBoundingClientRect(), on = pic == null ? null : onPicture(pic, it.offsetWidth, it.offsetHeight, page);
+  if (on !== null) return on;
   // A small card has a large one beside it while it is pointed at.
-  const id = el.closest<HTMLElement>("[data-card]")?.dataset["card"] ?? el.querySelector<HTMLElement>("[data-card]")?.dataset["card"], large = el.closest(".hf-onher") === null && id !== undefined ? document.querySelector(`.hf-onher [data-card="${id}"]`) : null;
-  return (pic == null ? null : onPicture(pic, w, h, page)) ?? beside(el.getBoundingClientRect(), w, h, page, large?.getBoundingClientRect() ?? null);
+  const id = el.closest<HTMLElement>("[data-card]")?.dataset["card"] ?? el.querySelector<HTMLElement>("[data-card]")?.dataset["card"], large = el.closest(".hf-onher") === null && id !== undefined ? document.querySelector(`.hf-onher [data-card="${id}"]`)?.getBoundingClientRect() ?? null : null;
+  const at = bodyOf(el), read = readBeside(el), lay = () => beside(at, it.offsetWidth, it.offsetHeight, page, large, read), wide = lay();
+  if (wide.covers === 0) return wide;
+  // Its steps one under the other are narrow enough for the gap beside a card or somebody's legs.
+  it.dataset["lies"] = "down";
+  const tall = lay();
+  if (tall.covers < wide.covers && it.offsetHeight <= page.h - 16) return tall;
+  delete it.dataset["lies"];
+  return wide;
 });
 const over = (e: Event, css: string): HTMLElement | null => (e.target instanceof Element ? e.target.closest<HTMLElement>(css) : null);
 

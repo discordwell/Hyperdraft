@@ -60,6 +60,22 @@ describe("held and caught", () => {
     expect(by.y).toBeGreaterThanOrEqual(460);
     expect(by.y).toBeLessThan(480);
   });
+  test("what opens lies on no heading, no other card and nobody's face while there is room for it", () => {
+    const page = { w: 1728, h: 934 }, cut = (at: { x: number; y: number }, w: number, h: number, b: { left: number; top: number; right: number; bottom: number }): boolean => at.x < b.right && b.left < at.x + w && at.y < b.bottom && b.top < at.y + h;
+    // Three people side by side under one line of words, their names under them.
+    const people = [280, 800, 1290].map((x) => ({ left: x, top: 180, right: x + 180, bottom: 620 })), names = people.map((q) => ({ left: q.left - 120, top: 630, right: q.left + 300, bottom: 800 })), head = { left: 640, top: 90, right: 1090, bottom: 165 };
+    for (const [i, one] of people.entries()) {
+      const read = [head, ...names, ...people.filter((q) => q !== one)], wide = beside(one, 478, 168, page, null, read), tall = beside(one, 172, 430, page, null, read);
+      expect(tall.covers, `${i}`).toBe(0);
+      for (const b of [...read, one]) expect(cut(tall, 172, 430, b), `${i}`).toBe(false);
+      expect(wide.covers === 0, `${i}`).toBe([...read].every((b) => !cut(wide, 478, 168, b)));
+    }
+    // The heading of a slip stands right over the card on it.
+    const card = { left: 970, top: 710, right: 1210, bottom: 810 }, word = { left: 1100, top: 752, right: 1160, bottom: 768 }, title = { left: 990, top: 680, right: 1120, bottom: 705 };
+    expect(cut(past(word, card, 164, 56, page), 164, 56, title)).toBe(true);
+    const at = past(word, card, 164, 56, page, [title, { left: 970, top: 820, right: 1210, bottom: 860 }]);
+    expect(cut(at, 164, 56, title) || cut(at, 164, 56, card)).toBe(false);
+  });
   test("on her page the steps of a small card leave the large one beside it to be read", () => {
     for (const page of [{ w: 1280, h: 720 }, { w: 1728, h: 934 }]) for (let left = 60; left < page.w - 170; left += 35) for (let top = 330; top < page.h - 110; top += 25) {
       // As her page lays them: at the right of the small one, or at its left where there is no room.

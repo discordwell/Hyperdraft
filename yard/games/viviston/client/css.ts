@@ -151,7 +151,8 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-kin { display: flex; align-items: center; gap: .5em; font-size: max(12px, .84em); line-height: 1.2; color: var(--game-faded); white-space: nowrap; }
 .hf-grain { display: flex; gap: 4px; height: 4px; } .hf-grain > i { width: 12px; height: 3px; border-radius: 3px; background: ${T("ink", 34)}; }
 .hf-kin > .hf-grain { gap: .25em; } .hf-kin > .hf-grain > i { width: min(12px, .74em); } .hf-grain[data-rarity="uncommon"] > i { background: var(--game-teal); } .hf-grain[data-rarity="rare"] > i { background: var(--game-wine); }
-.hf-wide > .hf-kin { position: absolute; left: 1.4em; bottom: .8em; }
+/* Under its picture, and as wide: whose it was ran into its words (2026-12-23). */
+.hf-below { position: absolute; left: 1.4em; bottom: .8em; } .hf-below > .hf-kin { flex-wrap: wrap; row-gap: 0; }
 /* A part's picture where no card is round it. */
 .hf-organ { display: grid; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); box-sizing: border-box; pointer-events: none; } .hf-organ > img { width: 100%; height: 100%; object-fit: contain; } .hf-organ[data-ground="true"] > img { object-fit: cover; }
 /* The same picture shows both ways: in our own flesh it is warmer, in metal it has gone cold. */
@@ -214,7 +215,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-asked:has(.hf-askers > :only-child) { width: min(760px, 93%); }
 .hf-askers:has(> :only-child) { grid-template-columns: minmax(0, 340px); }
 .hf-askers > .hf-choice, .hf .hf-asker { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; min-width: 0; } .hf .hf-asker { width: 100%; text-align: left; font: 400 17px/1.34 var(--font-body); }
-.hf-whole { position: relative; min-height: 0; margin-bottom: 10px; transition: transform .25s; transform-origin: 50% 100%; } .hf-whole > * { position: absolute; inset: 0; } .hf-asker:is(:hover, :focus-visible) .hf-whole { transform: scale(1.03); }
+.hf-whole { position: relative; min-height: 0; margin-bottom: 10px; transition: transform .25s; transform-origin: 50% 100%; } .hf-whole > * { position: absolute; inset: auto 0 0; } .hf-asker:is(:hover, :focus-visible) .hf-whole { transform: scale(1.03); }
 .hf-figure { display: block; object-fit: contain; object-position: 50% 100%; }
 .hf .hf-asker > b { font: 700 27px/1.1 var(--font-display); transition: color .15s; } .hf .hf-asker:is(:hover, :focus-visible) > b { color: var(--game-wine); } .hf .hf-asker > small { font-size: 17px; color: var(--game-faded); margin-top: 2px; } .hf-asker > small::first-letter { text-transform: uppercase; }
 .hf-does, .hf-costs { display: grid; grid-template-columns: 56px 1fr; align-content: start; text-wrap: pretty; } .hf-does { margin-top: 12px; } .hf-costs { margin-top: 6px; } :is(.hf-does, .hf-costs) > i { font-style: normal; font-weight: 700; } .hf-does > i { color: var(--game-teal); } .hf-costs > i { color: var(--game-hurt); }
