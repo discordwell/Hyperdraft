@@ -22,7 +22,7 @@ import { foeDataOf } from "../../mechanics/train/data.ts";
 import { TRAIN_TUNING } from "../../mechanics/train/tuning.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
 import { edit } from "../../test/helpers/train-fixture.ts";
-import { ComesTable, SIGHT, comesPlace, countAfter, goneRoom, meantAt, shownAhead, workLine } from "../ahead.tsx";
+import { ComesTable, SIGHT, comesPlace, countAfter, goneRoom, meantAt, shownAhead, sightOn, sightWay, workLine } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
@@ -321,6 +321,24 @@ describe("the turn the page shows", () => {
     expect(seen()).toEqual({ on: 2, first: 2 });
     s = press(s, legalActions(game, s.inner).find((l) => l.action.t === "mech" && l.action.payload === "aim:1")!.key);
     expect(seen()).toEqual({ on: 1, first: 1 });
+  });
+
+  // Regression (a player's look, 2026-12-23): the fight is drawn as it stood before the step till the step has played out, so
+  // from the blow that felled its foe the sight was on nobody for 700 ms, and then on the next in one picture.
+  it("goes over as the foe it is on falls, to the one the next hit lands on, and shuts there after he is down", () => {
+    const foe = (uid: number, hp: number, kind: string) => ({ uid, hp, kind: kind as never });
+    expect(sightOn(1, [foe(1, 3, "fence_rider"), foe(2, 9, "fence_rider"), foe(3, 7, "fence_rider")])).toBe(1);
+    expect(sightOn(1, [foe(1, 0, "fence_rider"), foe(2, 9, "fence_rider"), foe(3, 7, "fence_rider")])).toBe(3);
+    expect(sightOn(1, [foe(2, 9, "fence_rider"), foe(3, 7, "fence_rider")]), "he is gone from the fight").toBe(3);
+    expect(sightOn(1, [foe(1, 0, "night_rider"), foe(2, 2, "night_herd"), foe(3, 30, "night_rider")]), "never to a herd by itself").toBe(3);
+    expect(sightOn(1, [foe(1, 0, "wire_stringer"), foe(2, 9, "fence"), foe(3, 7, "wire_stringer")]), "one in the way first").toBe(2);
+    expect(sightOn(1, [foe(1, 0, "fence_rider")])).toBe(null);
+    expect([sightOn(null, [foe(1, 3, "fence_rider")]), sightOn(1, null)]).toEqual([null, 1]);
+  });
+
+  it("clicks as it shuts: 100 ms after a press at Normal, 260 ms later from a foe who fell, at once with Motion off", () => {
+    const at = (speed: "normal" | "fast" | "instant", motion: "full" | "reduced", fell: boolean) => sightWay({ speed, motion }, fell).clicks;
+    expect([at("normal", "full", false), at("normal", "full", true), at("fast", "full", false), at("normal", "reduced", false), at("normal", "reduced", true), at("instant", "full", true)].map(Math.round)).toEqual([100, 360, 63, 0, 260, 0]);
   });
 
   // Regression (a player's run, 2026-12-23): with Till the Cows Come Home coupled the Highball's words said one more pass, and

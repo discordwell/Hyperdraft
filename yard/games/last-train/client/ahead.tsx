@@ -10,15 +10,20 @@
 
 import { Fragment, useLayoutEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
+import type { EnemyId } from "../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, IntentChip, PlateModel, Point, Rect, Settings } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { game } from "../content/index.ts";
+import { aimAmong } from "../mechanics/train/aim.ts";
+import { foeDataOf } from "../mechanics/train/data.ts";
 import type { CarWork, FoeHit } from "../mechanics/train/forecast.ts";
 import type { Lever } from "../mechanics/types.ts";
 import { EDGE, clearPlace, groundTaken } from "./layout.tsx";
+import { sounds } from "./heard-now.ts";
 import type { FightObs, Lay, Model, TrainLayout, TurnAhead } from "./shape.tsx";
 import type { Badge } from "./table.tsx";
 import { pageObs } from "./shape.tsx";
@@ -646,30 +651,62 @@ export function sightX(plate: Rect, marks: readonly Rect[], badge: number): numb
   const along = marks.map((i) => i.x - half).filter((x) => x > plate.x + EDGE_IN + Math.max(SIGHT, badge) - FRAME && x < right - half);
   return [right - EDGE_IN, ...(own ? [plate.x + EDGE_IN] : []), right - half, ...(own ? [plate.x + half, plate.x] : []), ...along, ...marks.map((i) => i.x + i.w + half).filter((x) => x > right - half && x <= right + half), right + half, right + half + 4].find(clear) ?? right - EDGE_IN;
 }
-/** How long the sight takes from one foe to the next, ms: the last of it, `shuts`, it closes on him, from `open` times its size. */
-export const SIGHT_GOES = { normal: 160, fast: 100, instant: 0, shuts: 60 / 160, open: 1.3 } as const;
+/**
+ * How long the sight takes from one foe to the next, ms: the last of it, `shuts`, it closes on him, from `open` times its
+ * size. From one who has fallen it sets out once he is seen to go down, `down` ms after the blow.
+ */
+export const SIGHT_GOES = { normal: 160, fast: 100, instant: 0, shuts: 60 / 160, open: 1.3, down: { normal: 260, fast: 162, instant: 0 } } as const;
 /** `SIGHT_GOES` as the page is set: no time at all with Motion off. */
-export const sightGoes = (s: Pick<Settings, "speed" | "motion">): number => (levelOf(s.motion) === "off" ? 0 : SIGHT_GOES[s.speed]);
+const sightGoes = (s: Pick<Settings, "speed" | "motion">): number => (levelOf(s.motion) === "off" ? 0 : SIGHT_GOES[s.speed]);
+/** When it sets out, how long it goes, and when it clicks shut, ms from when the page has it on another foe. `fell`: the one it leaves has fallen. */
+export function sightWay(s: Pick<Settings, "speed" | "motion">, fell: boolean): { readonly waits: number; readonly ms: number; readonly clicks: number } {
+  const [waits, ms] = [fell ? SIGHT_GOES.down[s.speed] : 0, sightGoes(s)];
+  return { waits, ms, clicks: waits + ms * (1 - SIGHT_GOES.shuts) };
+}
+
+/**
+ * The foe the train's hits land on first as the page shows it, among `shown`, those in the fight as shown (null: as it
+ * is): the one the fight has the sight on, and from the blow he falls to on the one it goes to by the same rule
+ * (mechanics/train/aim.ts), for the fight is drawn as it stood before the step until that has played out.
+ */
+export function sightOn(aim: number | null, shown: readonly { readonly uid: number; readonly hp: number; readonly kind: EnemyId | undefined }[] | null): number | null {
+  const up = shown?.filter((f) => f.hp > 0) ?? null;
+  if (aim === null || up === null || up.some((f) => f.uid === aim)) return aim;
+  return aimAmong(up.map((f) => {
+    const data = f.kind === undefined ? null : foeDataOf(game, f.kind);
+    return { uid: f.uid, hp: f.hp, role: data?.role ?? null, inWay: data?.inWay === true };
+  }), null);
+}
 
 /** Where the sight stood that has just gone from its foe, and when: the next foe's comes from there. */
 let gone: { readonly x: number; readonly y: number; readonly when: number } | null = null;
 /** One page draws the foe it left and the foe it went to: what is older than this is another fight's. */
 const ONE_PAGE_MS = 50;
 
-/** The sight comes over from the foe it left, drawn at `x`, `y`; `here`: this is it, and not where a press would set it. */
-function useSightGoes(x: number, y: number, here: boolean) {
+/**
+ * The sight comes over from the foe it left, drawn at `x`, `y`, and shuts on this one with the click of a ratchet, which is
+ * heard as it is seen to. `here`: this is it, and not where a press would set it. `fell`: the one it left has fallen.
+ * Regression (a player's look, 2026-12-23): the click went by the fight as it is after the step, 700 ms before the sight
+ * was drawn on the next foe, and came where one foe was left and no sight was drawn at all.
+ */
+function useSightGoes(x: number, y: number, here: boolean, fell: boolean) {
   const own = useRef<HTMLSpanElement>(null);
-  const ms = sightGoes(useSnap().shell.settings);
+  const { settings } = useSnap().shell;
   const { clock } = useStore();
-  const at = useRef({ x, y, ms });
-  at.current = { x, y, ms };
+  const now = { x, y, ...sightWay(settings, fell) };
+  const at = useRef(now);
+  at.current = now;
   useLayoutEffect(() => {
     if (!here) return;
-    const { x, y, ms } = at.current;
-    if (gone !== null && performance.now() - gone.when < ONE_PAGE_MS && ms > 0 && !clock.frozen()) {
+    const { x, y, ms, waits, clicks } = at.current;
+    if (gone !== null && performance.now() - gone.when < ONE_PAGE_MS) {
       const closes = 1 - SIGHT_GOES.shuts;
-      own.current?.animate([{ translate: `${gone.x - x}px ${gone.y - y}px` }, { translate: "0 0" }], { duration: ms, easing: "cubic-bezier(.4, 0, .2, 1)" });
-      own.current?.animate([{ scale: 1 }, { scale: SIGHT_GOES.open, offset: closes / 2 }, { scale: SIGHT_GOES.open, offset: closes, easing: "ease-in" }, { scale: 1 }], { duration: ms });
+      sounds({ sound: "lever.notch", after: clicks, real: true, gain: -8, rate: 1.5 });
+      if (waits + ms > 0 && !clock.frozen()) {
+        const goes = { duration: ms, delay: waits, fill: "backwards" } as const;
+        own.current?.animate([{ translate: `${gone.x - x}px ${gone.y - y}px` }, { translate: "0 0" }], { ...goes, easing: "cubic-bezier(.4, 0, .2, 1)" });
+        own.current?.animate([{ scale: 1 }, { scale: SIGHT_GOES.open, offset: closes / 2 }, { scale: SIGHT_GOES.open, offset: closes, easing: "ease-in" }, { scale: 1 }], goes);
+      }
     }
     gone = null;
     return () => void (gone = { x: at.current.x, y: at.current.y, when: performance.now() });
@@ -677,11 +714,11 @@ function useSightGoes(x: number, y: number, here: boolean) {
   return own;
 }
 
-/** `ghost`: the foe rested on, where a press would set it (`to`), or the one it would leave (`from`). */
-export function Sight(props: { readonly plate: Rect; readonly x: number; readonly line: string; readonly press: number; readonly ghost: "to" | "from" | null }) {
+/** `ghost`: the foe rested on, where a press would set it (`to`), or the one it would leave (`from`). `fell`: the foe it was on has fallen. */
+export function Sight(props: { readonly plate: Rect; readonly x: number; readonly line: string; readonly press: number; readonly ghost: "to" | "from" | null; readonly fell: boolean }) {
   const tip = useTip({ title: "Your carriages hit this one first", line: props.line }, { focusable: false });
   const { ghost } = props;
-  const own = useSightGoes(props.x, props.plate.y, ghost !== "to");
+  const own = useSightGoes(props.x, props.plate.y, ghost !== "to", props.fell);
   return (
     <span ref={own} {...(ghost === "to" ? {} : tip)} {...(ghost === "to" ? { "data-sight-to": "" } : { "data-sight": "" })} data-tip-clear="" role="img" aria-label="Your carriages hit this one first" style={{ ...onEdge(props.plate, props.x, props.press), ...(ghost === "to" ? { pointerEvents: "none" } : {}), opacity: ghost === "from" ? 0.45 : 1 }}>
       <span style={{ width: SIGHT, height: SIGHT, boxSizing: "border-box", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--plate)", color: "var(--game-ring)", border: `2px ${ghost === "to" ? "dashed" : "solid"} var(--game-ring)` }}>
