@@ -20,6 +20,7 @@ import { makeShell } from "./silk.ts";
 import { makeFoe, placeOf } from "./foes.ts";
 import type { Tells } from "./foes/kit.ts";
 import { join } from "./foes/kit.ts";
+import { falteringAt } from "../falter.ts";
 
 /** Where one figure stands this frame, on the glass: its middle, its size, and how it moves. */
 export type Stand = {
@@ -306,7 +307,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       group.rotation.z = s.turn - 0.35 * s.sunk;
       a.pip?.light(burn);
       a.pip?.swing(s.swing ?? 0);
-      a.pip?.worn(s.tells?.worn ?? 0, s.tells?.fed ?? 0);
+      a.pip?.worn(s.tells?.worn ?? 0, s.tells?.fed ?? 0, time === 0 ? undefined : falteringAt(performance.now()));
       if (a.pip === null) a.told.now = s.tells ?? {};
       // Its light, its shadow and what strikes it go with it where a move of its own takes it.
       const [across, up] = (a.stands = a.moves.animate(time, s.attack, s.hit, s.act, s.away));

@@ -5,6 +5,7 @@
 import type { AudioSound } from "../../../../packages/shell/src/game.ts";
 import { bell, bubble, embers, flame, fx, glass, hz, lampglass, paper, room, slosh, thud, warmth } from "./kit.ts";
 import type { Synth } from "./kit.ts";
+import { gives } from "./wings.ts";
 
 /** Stone or shell knocked: short, dull, no pitch to speak of. */
 function knock(s: Synth, at: number, f: number, dur: number, peak = 1): void {
@@ -162,13 +163,8 @@ export const BLOWS = {
     s.grains({ at: 0, span: 0.3, count: 34, dur: [0.002, 0.007], freq: [1500, 5200], q: 1.4, db: [-9, 1] });
     for (const [at, f] of [[0.03, 880], [0.09, 740], [0.16, 587]] as const) glass(s, at, s.vary(f, 0.03), 0.12, 0.22);
   }),
-  // Little health left: the heart, under the blow that took it there.
-  "hurt.low": fx("effects", 1400, -1, 1, (s) => {
-    for (const [at, f, peak] of [[0, 92, 0.9], [0.23, 78, 0.7], [0.83, 92, 0.6], [1.05, 78, 0.45]] as const) {
-      thud(s, at, f, 0.2, peak);
-      s.burst({ at, dur: 0.09, type: "bandpass", freq: 460, to: 330, q: 0.7, attack: 0.003, peak: 1.6 * peak });
-    }
-  }),
+  // Little health left: Pip's wings beat and will not hold it, under the blow that took them there (wings.ts goes on from here).
+  "hurt.low": fx("effects", 1500, -3, 1, (s) => gives(s, 0, 860), 4),
 
   // Block: silk drawn up round you, and it closes. It comes in where a blow held off hits. A taller wall is a lower one.
   block: fx("effects", 420, -5, 3, (s) => {
