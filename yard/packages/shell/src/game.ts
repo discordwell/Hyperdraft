@@ -943,6 +943,13 @@ export type StageScene = {
   readonly quiet?: { readonly alive: readonly FigureId[] };
   /** A cut of the camera to a part of the stage, for a scene told in it, on a stage drawn in 3D (cinema/). Absent: all of it. */
   readonly shot?: Shot;
+  /**
+   * On a stage drawn in 3D, the picture travels with whoever ends the fight (Beat "attack" `past`): from the end of that
+   * blow's pause on, and no sooner than `after` ms into it, it goes along, so that they and the one they struck last come to rest inside it, and comes nearer until
+   * it reaches down to `foot`, in stage px from its own top, over what the page had laid under it (`Travelled`). Absent: it
+   * stands where it is.
+   */
+  readonly travels?: { readonly foot: number; readonly after: number };
 };
 
 /** What a cut shows: a part of the stage in its own px, of the stage's shape (it may reach past its edge), and who is in it. Nobody else is drawn. */
@@ -1049,7 +1056,10 @@ export type StageTable = {
 };
 
 /** What the stage does for the page: wait for its drawings, read what it shows, draw one frame now. */
-export type StageApi = { ready(): Promise<void>; probe(): StageProbe; draw(): void };
+export type StageApi = { ready(): Promise<void>; probe(): StageProbe; draw(): void; /** How the picture was drawn last, or null where it stands (`StageScene.travels`). */ travelled?(): Travelled | null };
+
+/** How far the picture has gone along with whoever ended the fight: `x` px of the design box to the right, and drawn `nearer` times its size, from its top left corner `from`. What lies on its figures goes with it (stage/fx/FxLayer.tsx). */
+export type Travelled = { readonly x: number; readonly nearer: number; readonly from: Point };
 
 /** The stage component's props: the contract between the shell's core (which renders it) and its stage. */
 export type StageProps = {

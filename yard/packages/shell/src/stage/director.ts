@@ -172,6 +172,13 @@ const LIES_ON = { still: 700, fades: 400 } as const;
 const THROWN = { far: 0.6, up: 0.2 } as const;
 /** Whoever ends a fight goes on past the one it struck, this share of his height, and rolls to a stop there. */
 const PAST = { far: 0.9, ms: 620 } as const;
+/**
+ * The picture that travels with whoever ends a fight (game.ts `StageScene.travels`): it comes to its place as they do, but
+ * is down at its foot sooner, for what lay there has gone. `inside`: how far within its edge they come to rest, and `beyond`
+ * how much of the place past the stage's edge it may show, as shares of the stage's width; `half`: half of one who stands,
+ * as a share of their height.
+ */
+const TRAVELS = { nears: 380, inside: 0.05, beyond: 0.2, half: 0.42 } as const;
 /** After the pause of its blow a figure comes back up out of it once, over this long. */
 const RISES_MS = 240;
 /** A hit figure's drawing keeps this far inside the stage's edge behind it, past its idle's sway. */
@@ -660,6 +667,11 @@ export class Director {
   private readonly early = new Map<FigureId, () => void>();
   /** The jolts of the whole picture under way (`quake`), as the punches are kept. */
   private quakes: { readonly t0: number; readonly dx: number; readonly dy: number }[] = [];
+  /** Whether the picture travels with whoever ends the fight, on a stage that can (`StageScene.travels`), and how far it has. */
+  travels: StageScene["travels"] | null = null;
+  private readonly gone = { x: new Channel(0), nearer: new Channel(1) };
+  /** How far to the right anybody comes to rest in the travelled picture, in stage px; null where the picture stands. */
+  private within: number | null = null;
   /** The hit pauses under way: at lively the room's idles hold through them. */
   private pauses: { readonly t0: number; readonly t1: number }[] = [];
   /** How many figures it has placed: each takes the next breath (rig.ts `idleSeed`). */
@@ -701,6 +713,8 @@ export class Director {
     if (this.placedOnce && (scene.rect.w !== this.width || scene.rect.h !== this.height)) this.relayout(scene);
     this.width = scene.rect.w;
     this.height = scene.rect.h;
+    // The step that ended a fight is over: whatever is shown next is shown whole.
+    if (!playing) this.stay();
     const live = new Set<FigureId>(scene.figures.map((f) => f.id));
     for (const f of scene.figures) {
       if (f.was !== undefined && !live.has(f.was)) this.carryOn(f.was, f.id, t);
@@ -1862,6 +1876,34 @@ export class Director {
     return { bend: grown(0.35) * part, light: grown(0.6) * lit };
   }
 
+  /** The picture is where it stands. */
+  private stay(): void {
+    this.gone.x.reset();
+    this.gone.nearer.reset();
+    this.within = null;
+  }
+
+  /** How far the picture has travelled at `t`, in stage px, and how much nearer it has come; null where it stands. */
+  travelledAt(t: number): { readonly x: number; readonly nearer: number } | null {
+    const x = this.gone.x.at(t), nearer = this.gone.nearer.at(t);
+    return x === 0 && nearer === 1 ? null : { x, nearer };
+  }
+
+  /**
+   * The picture goes along with `a`, who has ended the fight on `v` and rolls on to `reach` past where they stand: what it shows at the end is as wide as it has come nearer, and both lie inside its right
+   * edge. How far they roll on in it.
+   */
+  private travel(a: Rig, v: Rig | undefined, from: number, reach: number): number {
+    if (this.travels == null || a.side !== 1) return reach;
+    const nearer = Math.max(1, this.travels.foot / this.height), wide = this.width / nearer, inside = TRAVELS.inside * this.width;
+    const home = a.slot.final() + a.height * TRAVELS.half;
+    const lies = v === undefined ? 0 : v.slot.final() + v.height * (Math.sin(LIES.turn) + THROWN.far * (v.took?.force ?? 0));
+    this.within = Math.min((1 + TRAVELS.beyond) * this.width - inside, Math.max(home + reach, lies));
+    this.gone.nearer.to(from, TRAVELS.nears, nearer, ease.out);
+    this.gone.x.to(from, PAST.ms, Math.max(0, this.within + inside - wide), ease.out);
+    return Math.min(reach, this.within - home);
+  }
+
   /** Whether a hit pause holds at `t` (lively holds the room's idles through it). */
   pausedAt(t: number): boolean {
     return this.pauses.some((p) => t >= p.t0 && t < p.t1);
@@ -2036,7 +2078,7 @@ export class Director {
     }
     const reach = this.overIt(a, v, a.pose.at(t)) ?? (v !== undefined ? this.meet(a, v, t) : null) ?? this.blowReach(a, v, a.pose.at(t));
     if (a.past && !more) {
-      a.lunge.set(t, reach).to(t + hs, PAST.ms, reach + PAST.far * (v?.height ?? a.height), ease.out);
+      a.lunge.set(t, reach).to(t + hs, PAST.ms, this.travel(a, v, t + Math.max(hs, this.travels?.after ?? 0), reach + PAST.far * (v?.height ?? a.height)), ease.out);
       const move = this.moveAt(a, t - 1);
       if (move !== undefined && !move.even) move.end = move.t1 = Math.max(move.t1, t + hs + PAST.ms);
       return;
@@ -2609,7 +2651,7 @@ export class Director {
     if (lies) this.fallInto(r, t0);
     else r.spin.to(t0, GOES_DOWN.fall, -LIES.turn, ease.in).to(down, 70, -LIES.turn * 0.93, ease.out).to(down + 70, 90, -LIES.turn, ease.in);
     // Its length on the floor stays on the stage.
-    const behind = r.side === -1 ? this.width + this.bleed.right - r.slot.final() : r.slot.final() + this.bleed.left;
+    const behind = r.side === -1 ? (this.within ?? this.width + this.bleed.right) - r.slot.final() : r.slot.final() + this.bleed.left;
     const back = r.knock.at(t0);
     r.knock.to(t0, GOES_DOWN.fall, Math.min(back + THROWN.far * force * r.height, behind - r.height * Math.sin(LIES.turn)), up > 0 ? ease.linear : ease.in);
     this.dust(r, down, 1.4);
@@ -2791,6 +2833,7 @@ export class Director {
     if (this.cut !== null && t < this.cut.t1) return true;
     if (this.fx.some((f) => t < f.t1)) return true;
     if (this.punches.some((p) => t < p.t0 + PUNCH_MS) || this.quakes.some((p) => t < p.t0 + PUNCH_MS)) return true;
+    if (!this.gone.x.still(t) || !this.gone.nearer.still(t)) return true;
     for (const r of this.rigs.values()) {
       if (r.leaveAt !== null || (r.shake !== null && t < r.shake.t0 + r.shake.ms) || (r.flash !== null && t < r.flash.t1) || (r.walk !== null && t < r.walk.t1) || (r.fall !== null && t < r.fall.t0 + r.fall.ms)) return true;
       if (r.took !== null && t < r.took.t + r.took.hs + RISES_MS) return true;
@@ -2814,6 +2857,7 @@ export class Director {
     this.cut = null;
     this.punches = [];
     this.quakes = [];
+    this.stay();
     this.pauses = [];
     this.fx = [];
     for (const [who, r] of this.rigs) {

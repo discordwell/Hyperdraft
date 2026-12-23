@@ -4,7 +4,7 @@
 // motion off it is a mark that stands still beside the plate's number while that changes.
 
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import type { GlyphSet } from "../../game.ts";
+import type { GlyphSet, Travelled } from "../../game.ts";
 import { CardBack } from "../../ui/card/Card.tsx";
 import type { Effects, Item } from "./fx.ts";
 import type { NumberLook } from "./numbers.ts";
@@ -16,6 +16,8 @@ export type FxLayerProps = {
   readonly glyphs: GlyphSet;
   /** The game's own picture of a number (`GameClient.numbers`). */
   readonly numbers?: Pick<NumberLook, "Draw">;
+  /** How far the picture they lie on has gone (game.ts `StageApi.travelled`): they go with it. */
+  readonly travelled?: () => Travelled | null;
 };
 
 /** The dark edge that keeps a number read over any picture under it (white on a white machine said nothing). */
@@ -100,8 +102,9 @@ export function FxLayer(props: FxLayerProps) {
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const items = fx.active(), factor = fx.factor();
   if (items.length === 0) return null;
+  const gone = props.travelled?.() ?? null;
   return (
-    <div data-region="fx" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+    <div data-region="fx" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", ...(gone === null ? {} : { transform: `scale(${gone.nearer}) translateX(${-gone.x}px)`, transformOrigin: `${gone.from.x}px ${gone.from.y}px` }) }}>
       {items.map((it) => {
         const t = fx.timeOf(it) ?? 0;
         if (it.kind === "card") {
