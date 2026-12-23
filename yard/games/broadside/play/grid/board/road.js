@@ -7,7 +7,7 @@ import { road } from '../../run/road.mjs'
 import { ACTS, CAPTAIN, END, FIGHT, QUIET, REGULAR, SIGNALS, told, TURNED, WRECK, YARD } from '../../run/table.mjs'
 import { tokens } from '../pieces/palette.js'
 import { brief, cardFace, counted, spread } from './card.js'
-import { changes, WELD } from './weld.js'
+import { changes, WELD, welded } from './weld.js'
 import { chart as space } from './chart.js'
 import { mark } from './marks.js'
 import { take } from './take.js'
@@ -43,6 +43,7 @@ export function makeRoad(table, toy, words) {
   const text = (id) => esc(card(id).text)
   /** A card as it is and as it would be: wherever its words change the old ones stand over the new, and pressed, they are cut out and the new welded in (weld.js). */
   const change = (id, now) => { const b = card(R.refitted(id)), { line, cost } = changes(card(id), b, now); return cardFace(R.refitted(id), b, { line, cost, foot: esc(b.goes ?? '') }) }
+  const line = (id) => (card(id).was ? welded(card(id)) : esc(brief(card(id))))
   const face = (id, more = '') => cardFace(id, card(id), { foot: `${esc(card(id).goes ?? '')}${more}` })
   const partFace = (id, more = 'On her hull') => cardFace(id, { tone: 'var(--bay)', ...part(id) }, { cls: ' part', foot: more })
   /** A captain as he is in this run: the last one has what she left lying, and more of it with every stop. */
@@ -162,7 +163,7 @@ export function makeRoad(table, toy, words) {
   const offers = () => `<div class="picks">${s.here.offer.map((id, i) => pick(`card:${i}`, face(id) + ofTrade(id), s.want.card === i)).join('')}${pick('card:none', thin(), s.want.card === null)}</div>`
   /** Chips of the deck, one for each kind of card. */
   const chips = (key, ids, is, more = () => '', gone = () => false) => `<div class="chips">${ids.map((id) => `<button data-road="${key}:${esc(id)}" data-shows="card:${esc(id)}" class="${is(id) ? 'on' : gone(id) ? 'gone' : ''}" style="--tone:${card(id).tone ?? '#7f8ea8'}"${R.legal(s).some((k) => k.key === `${key}:${id}`) ? '' : ' disabled'}>${esc(card(id).name)}${plainOf[id] ? ' <small>refitted</small>' : ''}${more(id)}</button>`).join('')}</div>`
-  const own = () => [...new Set(s.deck)], howMany = (id) => (times(s.deck, id) > 1 ? ` <i>${times(s.deck, id)}</i>` : ''), news = (ids) => (ids.some((id) => line(id).includes('<ins>')) ? '<ins>Marked words</ins> are new.' : '')
+  const own = () => [...new Set(s.deck)], howMany = (id) => (times(s.deck, id) > 1 ? ` <i>${times(s.deck, id)}</i>` : ''), news = (ids) => (ids.some((id) => line(id).includes('<ins>')) ? '<ins>Welded</ins> words are new.' : '')
   /** Cards that can be refitted. Each keeps its place while she is here: one that is chosen has its new words, and one that is broken up leaves its place empty (a fresh player, 2026-12-23: they moved up, and the next press fell on another one). list: [{ id, key, on }], without a key where it is gone. */
   const refits = (list) => `<div class="picks refits">${list.map(({ id, key, on }) => (key ? pick(key, change(id, on && id === welding), on, on && id === welding ? 'now' : '') : '<div class="pick gone"></div>')).join('')}</div>`
   /** The card that has just been refitted is cut and welded: from the first picture its page is whole, and what is seen ends at the next press, wherever it falls. */
