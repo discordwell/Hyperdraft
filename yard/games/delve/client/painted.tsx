@@ -8,7 +8,7 @@ import { surface } from "./skin/paint.ts";
 import type { Raster } from "./skin/voxels.ts";
 
 /** On a page that is never idle the next part comes after so long all the same: for a picture its page waits for, and for one painted ahead of its page, under a replay. The parts drawn at once take so long. All in ms. */
-const LATE = { asked: 16, ahead: 120 } as const, PART = 8;
+const LATE = { asked: 16, ahead: 32 } as const, PART = 8;
 
 /** The last picture made of each region, for its page come back to. */
 const made = new Map<string, { readonly of: string; readonly raster: Raster }>();

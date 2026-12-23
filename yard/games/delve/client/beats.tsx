@@ -31,7 +31,7 @@ import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HEAVES_UP, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_RISES, TOR_SLAMS, TOR_SNAPS, WREN_FALLS } from "./foe-looks.ts";
+import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, HEAVES_UP, TOR_RISES } from "./foe-looks.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
 import { type Within, giftBeats, partBeats } from "./keeps.tsx";
@@ -541,22 +541,18 @@ function hitBeat(e: Of<"hit">, rear: number): Beat {
 }
 
 const losesHealth = (e: DelveEvent): e is Of<"hp"> => e.e === "hp" && e.unit.unit === "player" && e.delta < 0;
-/** Whether the run is lost at the event `e`, which takes her last health. */
-const lastHealth = (e: DelveEvent | undefined, at: At): boolean => {
+/** Whether the step of a cue loses the run. */
+const isLost = (at: At): boolean => {
   const s = at.obs?.inner.screen;
-  return e !== undefined && losesHealth(e) && e.after <= 0 && s?.view === "over" && s.result === "lost";
+  return s?.view === "over" && s.result === "lost";
 };
-/** The blow a cue tells takes her last health: she goes down under it and lies there. */
+/** Her last health is gone: she goes down with the blow that takes it, on its own cue, or where no blow does, as she loses it; and she lies there. */
 function wrenFalls(cue: EventCue, at: At): readonly Beat[] {
-  if (at.level === "off") return [];
-  const { list, i } = placeOf(cue), rest = list.slice(i + 1).flatMap(flat);
-  return lastHealth(rest[rest.findIndex((x) => losesHealth(x) || x.e === "hit")], at) ? [{ beat: "own", move: WREN_FALLS, who: HERO, ms: 0 }] : [];
-}
-/** Her last health is gone: she goes down here where no blow took it, and the page waits for a beat of quiet. */
-function wrenLies(e: Of<"hp">, cue: EventCue, at: At): readonly Beat[] {
-  if (at.level === "off" || !lastHealth(e, at)) return [];
-  const struck = before(cue).find((x) => losesHealth(x) || x.e === "hit");
-  return [...(struck?.e === "hit" && struck.target.unit === "player" ? [] : [{ beat: "own", move: WREN_FALLS, who: HERO, ms: 0 } as const]), { beat: "hold", ms: HOLD.wrenLies, press: "ends" }];
+  if (at.level === "off" || !isLost(at)) return [];
+  const { list, i } = placeOf(cue), e = cue.event, loss = losesHealth(e) ? e : list.slice(i + 1).flatMap(flat).find((x) => losesHealth(x) || x.e === "hit");
+  if (loss === undefined || !losesHealth(loss) || loss.after > 0) return [];
+  const by = loss === e ? before(cue).find((x) => losesHealth(x) || x.e === "hit") : undefined;
+  return by?.e === "hit" && by.target.unit === "player" ? [] : [{ beat: "own", move: WREN_FALLS, who: HERO, ms: 0 }];
 }
 
 /** The first of the two: the foe's own blow, from the front, on what Guard is left and her walls. Then what is in the hole strikes, where she stands before it. */
@@ -821,7 +817,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "status":
       return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":
-      return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : wrenLies(e, cue, at);
+      return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : wrenFalls(cue, at);
     case "triggered":
       return e.by.src === "relic" && !("level" in at && at.level === "off") ? giftBeats(e.by.relic, placeOf(cue)) : [];
     case "arrived":
@@ -928,5 +924,7 @@ function seenOf(cue: Cue<DelveEvent>, at: At): readonly Beat[] {
     return "level" in at && at.level !== "off" && !within.theirs ? whereSheIs(all) : all;
   }
   if (cue.t === "block" && cue.edge === "start" && cue.block.block === "enemyAct") return actBeats(cue.block, cue.within, at);
+  // The fight is lost, and stands on the page until its end is told.
+  if (cue.t === "block" && cue.edge === "start" && cue.block.block === "encounterEnd" && isLost(at) && !("level" in at && at.level === "off")) return [{ beat: "hold", ms: HOLD.wrenLies, press: "ends" }];
   return [];
 }

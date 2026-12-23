@@ -7,7 +7,7 @@ import type { MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
-import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, FELLED, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SPILLS, STONE_FROM, STOPPED, TOR_RISES, WAKES_UP, WREN_FALLS } from "../foe-looks.ts";
+import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, FELLED, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP, WREN_FALLS, TOR_RISES } from "../foe-looks.ts";
 import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, ontoOf, planOf, rowOf, runOf, spotsOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure } from "../shape.tsx";
 import { INK as I, type Lighting } from "../skin.tsx";
@@ -313,7 +313,7 @@ export class FightStage {
     for (const b of d.beats) if (b.beat === "hit" && b.who === HERO && !actor.busy(t))
       this.hurt = throwsHer(b.blocked || b.amount <= 0 ? "held" : wayOf(b.toward, this.heaved), b.amount, t);
     if (hero !== undefined && d.beats.some(b => b.beat === "own" && b.move === WREN_FALLS))
-      this.fallen = { from: wayOf(d.beats.flatMap(b => b.beat === "hit" && b.who === HERO ? [b.toward] : [])[0], this.heaved), t, ms: LIES.ms, x: actor.busy(t) ? actor.x(t) : hero.slot.final() };
+      this.fallen = { from: wayOf(d.beats.flatMap(b => b.beat === "hit" && b.who === HERO ? [b.toward] : [])[0], this.heaved), t, ms: LIES.ms, x: Math.max(hero.height*LIES.room, actor.busy(t) ? actor.x(t) : hero.slot.final()) };
     // What strikes her from behind is no blow of the foes' on the stage.
     if (d.beats.some(b => b.beat === "hit" && b.who === HERO && b.toward === undefined)) this.foes.landed(t);
     actor.ground = this.ground();

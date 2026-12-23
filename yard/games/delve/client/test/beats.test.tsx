@@ -139,6 +139,8 @@ describe("delve's cue table", () => {
     const turns = laid.find((c) => c.at >= falls[0]!.at && beatsOf(c, "cut").length > 0)!;
     expect(turns.at - falls[0]!.at).toBeGreaterThanOrEqual(1500);
     expect(turns.at - falls[0]!.at).toBeLessThanOrEqual(2600);
+    // Her plate says so as the blow lands.
+    expect(laid.filter((c) => { const e = eventOf(c); return e?.e === "hp" && e.unit.unit === "player" && e.after === 0; }).map((c) => c.at)).toEqual([falls[0]!.at]);
     // Her fall is the last thing heard before it.
     const after = laid.filter((c) => c.at > falls[0]!.at && c.at < turns.at).flatMap((c) => beatsOf(c, "sound"));
     expect(after).toEqual([]);
