@@ -15,13 +15,16 @@ import { layoutOf, poseAt, ringOf, windowBox, type Area, type HouseAt, type Layo
 import { PlainRoom } from './Plain';
 import { BOWL_BOX, type Sign } from './paint/signs';
 import { betOf, covered, type Bet } from './bets';
+import { ROUND } from './Story';
 import { Paper, Patch, PlaceSign, Rivals, Score, Token } from './Signs';
 import { endScene, fightScene, overScene, sickScene, turnScene, wellScene } from './scene';
 import { moves } from './act';
 import { Stander, Z, isLong, useSpots } from './Stage';
 import { PLACES, type CatCard, type CatsBoard, type Mark, type Part, type House, type PlaceName, type Trick, type Who } from './types';
 
-const areaOf = ({ x, y, w, h }: Area): CSSProperties => ({ left: x, top: y, width: w, height: h });
+/** What of the window the curtains leave open. */
+const between = ({ win, curtains: [left, right] }: Layout): Area => ({ ...win, x: left.x + left.w, w: right.x - left.x - left.w });
+export const areaOf = ({ x, y, w, h }: Area): CSSProperties => ({ left: x, top: y, width: w, height: h });
 
 /** Paints what is the same in every match for this window, so that a match opens on a finished room. */
 export function makeAhead() {
@@ -129,7 +132,7 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
       <div className="cats-fx" data-behind="" style={{ zIndex: Z.sill + 1 }} aria-hidden />
       <div ref={fx} className="cats-fx" style={{ zIndex: Z.fx }} aria-hidden />
       <Tools at={at} board={board} />
-      {table.over && table.over.won !== null && !table.lookingBack && <div className="cats-out" data-who={table.over.won ? 'foe' : 'you'} style={table.over.won ? { ...areaOf(at.opp), zIndex: Z.ears } : { ...areaOf(at.win), zIndex: Z.tools }} aria-hidden />}
+      {table.over && table.over.won !== null && !table.lookingBack && <div className="cats-out" data-who={table.over.won ? 'foe' : 'you'} style={table.over.won ? { ...areaOf(at.opp), zIndex: Z.ears } : { ...areaOf(between(at)), zIndex: Z.tools }} aria-hidden />}
       {at.phone && <Ribbon at={at} board={board} />}
     </>
   );
@@ -219,12 +222,14 @@ function useScenes(at: Layout, board: CatsBoard, table: BoardProps<CatsBoard>['t
   }, [table.over !== null]);
 }
 
-/** Paint what is about to be wanted while nobody waits: how a cat hangs when it is taken up, jumps, and lies down; and in the last round how everybody sits who may wake up at its end. */
+/** Paint what is about to be wanted while nobody waits: how a cat hangs when it is taken up, jumps, and lies down; and in the last round how everybody sits who may wake up at its end, and what stands on the last page. */
 function useWarm(at: Layout, { you, foe, cards, turn, rounds }: CatsBoard) {
   const hand = you.hand.join();
   useEffect(() => {
     if (turn < rounds) return;
     for (const [house, { u }] of [[you, at.you], [foe, at.foe]] as const) for (const id of [...PLACES.flatMap((p) => house[p]), ...house.hand]) if (cards[id]) void bake(catJob(cards[id].key, 'sit', u * at.s), LATER);
+    for (const name of PLACES) void bake({ what: 'sign', name, px: pxFor(ROUND / 118) }, LATER);
+    void document.fonts?.load('800 40px Alegreya', 'You won lost 0123456789');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turn >= rounds, at]);
   useEffect(() => {
@@ -270,7 +275,7 @@ function Neighbours({ at, board, dare }: { at: Layout; board: CatsBoard; dare: n
       {Array.from({ length: all - known }, (_, i) => {
         const n = known + i, x = at.ears.x + (n - (all - 1) / 2) * gap, w = 58 * at.ears.u * at.s * 1.5;
         return (
-          <svg key={n} className="cats-ears" data-may-stir="" data-look="foe_unseen" data-dares={dare === null ? undefined : (i * 3) % (all - known) < dares} viewBox="0 0 60 60" style={{ left: x - w / 2, top: at.ears.y - w * (at.phone ? 1.16 : 0.86), width: w, height: w, zIndex: Z.ears }} aria-hidden>
+          <svg key={n} className="cats-ears" data-their-hand="" data-may-stir="" data-look="foe_unseen" data-dares={dare === null ? undefined : (i * 3) % (all - known) < dares} viewBox="0 0 60 60" style={{ left: x - w / 2, top: at.ears.y - w * (at.phone ? 1.16 : 0.86), width: w, height: w, zIndex: Z.ears }} aria-hidden>
             <path d="M7 60C4 44 5 30 8 5L23 20Q30 18 37 20L52 5C55 30 56 44 53 60Z" />
             <path className="cats-ear-in" d="M12 15 20 23 13 30ZM48 15 40 23 47 30Z" />
             <circle cx="21" cy="37" r="3.6" /><circle cx="39" cy="37" r="3.6" />

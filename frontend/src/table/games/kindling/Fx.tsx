@@ -223,7 +223,7 @@ function show(beat: Beat, s: Stage) {
 
   const spits = b.sends && (s.thing(b.sends.from) ?? s.was(b.sends.from)), at = b.sends && s.thing(b.sends.to);
   if (b.sends && spits && at) {
-    const ms = between(150, s.ms * 0.55, 260);
+    const ms = between(150, s.ms * 0.4, 260);
     s.add(<Comet from={spits} to={at} size={46 * unit} colour={COLOURS[cardOf(b.sends.from)?.gives?.[0] ?? 'sun']} ms={ms} delay={s.ms - ms} />, s.ms + 80);
   }
 
