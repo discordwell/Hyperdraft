@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 import type { CityThing, Passage } from "@yard/content-noir";
 import { noirCity } from "@yard/content-noir";
 import { useStore } from "../../shared/app/context.tsx";
+import { usePace } from "../../shared/app/pace.ts";
 import { catalogRow, isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { Portrait } from "../../shared/ui/Face.tsx";
@@ -141,6 +142,32 @@ export function useHold(ms: number | null, done: () => void, key: unknown = null
       live = false;
     };
   }, [store, ms, key]);
+}
+
+/**
+ * What comes in a row, `n` of them, the first `first` ms from now and each `apart` after the last (ms at Normal): `on` is
+ * called as each is there. Where nothing moves they are all there at once, and it is called for the first alone.
+ */
+export function useRow(n: number, first: number, apart: number, on: (nth: number) => void, key: unknown = null): void {
+  const store = useStore();
+  const pace = usePace();
+  const fn = useRef(on);
+  fn.current = on;
+  useEffect(() => {
+    if (n === 0) return;
+    if (pace === 0) return void fn.current(0);
+    const clock = store.clock;
+    const t0 = clock.now();
+    let live = true;
+    let nth = 0;
+    clock.loop(() => {
+      while (live && nth < n && clock.now() - t0 >= (first + apart * nth) * pace) fn.current(nth++);
+      return live && nth < n;
+    });
+    return () => {
+      live = false;
+    };
+  }, [store, pace, n, first, apart, key]);
 }
 
 /** The mark in a picture's corner: it waits for him, and a press goes on. */
