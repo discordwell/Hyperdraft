@@ -110,7 +110,7 @@ describe("a thing with a meaning opens its page on a click (LN496)", () => {
   it("gives each foe's plate its wiki page, and hers her health's", () => {
     expect(enc).not.toBeNull();
     for (const e of enc!.enemies) expect(foePlate(e, enc!, null, mechOf(o), o.gods).page).toBe(`e:${e.enemy}`);
-    expect(heroPlate(o, enc!, null, mechOf(o), o.gods).page).toBe(`t:${TERM.health}`);
+    expect(heroPlate(o, enc!, null, mechOf(o)).page).toBe(`t:${TERM.health}`);
   });
 
   it("stands an anchor over each figure on the stage, its page the plate's, under its plate", () => {
@@ -143,7 +143,7 @@ describe("a thing with a meaning opens its page on a click (LN496)", () => {
   });
 
   it("draws the bar's health and coin with those titles, the act and the map key's stops anchoring their terms", () => {
-    const html = pageOf(frameOf("run").save as GameState, desk());
+    const html = pageOf(frameOf("run").save as GameState, desk(1440, 900));
     expect(html).toMatch(/data-tip="Health \d+"/);
     expect(html).toMatch(/data-tip="Coin \d+"/);
     expect(tagsWith(html, "data-region").find((t) => t.includes('data-region="act"'))).toContain(`data-term="${TERM.act}"`);
@@ -298,20 +298,6 @@ describe("the line's more chip (looker-screen 7)", () => {
       expect(shown.cards.length * (shown.w + 4) + moreChipW(more), `room ${room}`).toBeLessThanOrEqual(room);
     }
     expect(moreChipW(cards.slice(0, 3))).toBeGreaterThan(30);
-  });
-});
-
-// ---- looker-screen 11: a phone ring's crack covered its number --------------------------------------------------------------
-
-describe("a landing's ring on a phone (looker-screen 11)", () => {
-  it("stands the debt's crack outside the ring, beside its number, never on its corner", () => {
-    const end = { key: "land:1", foe: 1, deals: 952, letsGo: 1, ultimates: [], took: [], words: "", after: null } as never;
-    const store = storeOf(frameOf("fight").save as GameState);
-    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(LandMark, { end, rect: { x: 0, y: 0, w: 92, h: PHONE.tap }, foeHp: 60, name: () => "Velvet", phone: true })));
-    const crack = tagsWith(html, "data-lets-go")[0]!;
-    // On the button's corner, half off it: clear of the number, which stands in its middle.
-    expect(crack).toContain("right:-8px");
-    expect(crack).toContain("top:-8px");
   });
 });
 

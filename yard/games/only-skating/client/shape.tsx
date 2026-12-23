@@ -193,11 +193,10 @@ export type FightMech = { readonly line: LineView; readonly debt: DebtView };
 
 /**
  * A moment of the gods said over the stage while a step replays (slice.tsx `onCue`): a feat letting a debt go (the
- * owner's line, LN264), a feat the gods have seen (`gods/seen`, LN569), a Bailiff come in for a debt, most health cut
- * for a debt left unpaid; and the last fight's two turns, Velvet held up at 1 and the Receiver come out of her, which
- * stand until her next action (slice.tsx `onSettle`). `n` is the event's own (a debt's id, or the health cut).
+ * owner's line, LN264), a Bailiff come in for a debt; and the last fight's two turns, Velvet held up at 1 and the Receiver come out of her, which
+ * stand until her next action (slice.tsx `onSettle`). `n` is the event's own (a debt's id).
  */
-export type Said = { readonly ev: "letGo" | "seen" | "away" | "bailiff" | "hangs" | "receiver" | "enough"; readonly n: number; /** The Bailiff of a debt let go, who is on his way out while it is said. */ readonly foe?: number };
+export type Said = { readonly ev: "letGo" | "bailiff" | "hangs" | "receiver" | "enough"; readonly n: number; /** The Bailiff of a debt let go, who is on his way out while it is said. */ readonly foe?: number };
 
 /** A landing played back over the stage while its step replays (slice.tsx `onCue`; sum.tsx): the foe it was landed on, when it began on which replay's clock, and a card's own landing in the middle of a turn, which no button priced. */
 export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number; readonly own?: Landing };
@@ -702,7 +701,7 @@ export type UpgradesOf = (card: CardFaceView) => readonly CardFaceView[];
 // gestures.tsx  `gestures: Gestures<Shape>`, the gesture table in its header
 // turn.tsx      also `upgradesOf: UpgradesOf` and `upgradeFaces`, the shell's `GameClient.upgradesOf` (T7 r5)
 // grid.tsx      `layerOf`, `mapGlyphs`, `stopsOpen` and the zine page's marks
-// bar.tsx       `RunBar` (RunBarProps): health, coin, parts, the gods' eight places and the debts, deck, map, on every page of a run
+// kerb-bar.tsx  `KerbBar`: health, coin, deck, parts, the gods' marks and the debts, map, on every page of a run; kerb-fight.tsx `FightKerb` in a fight
 // offer.tsx     `Offer` (OfferProps): the gods' blessings and Walk on, wherever `screen.hub` holds them
 // views.tsx     `viewsOf(dress)`, `route`; each view picks `PHONE_PAGES`' page on a phone box
 // behind.ts     what a route left behind, on the map's stops
@@ -740,11 +739,13 @@ export type FightLayout = {
   /** The stage's rect, the figures' band within it and the bottom band's top (`StageScene.bandTop`). */
   readonly stage: Rect;
   readonly bandTop: number;
-  /** Scuff: her feet, idle height, plate. */
+  /** The kerb the stage stands behind, from page's edge to page's edge: its iron, which the line runs along, over its stone. */
+  readonly kerb: { readonly y: number; readonly iron: number; readonly stone: number };
+  /** Scuff: her feet, idle height, and her half of the kerb's stone. */
   readonly hero: { readonly feet: Point; readonly height: number; readonly plate: Rect };
-  /** Each foe in board order: its feet, height, plate, its intent's anchor and its landing mark's. */
+  /** Each foe in board order: its feet, height, its part of the stone, its intent's anchor and its landing mark's. */
   readonly foes: readonly { readonly uid: number; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point; readonly land: Point }[];
-  /** The line under her feet: its trick chips, its points, the bar of four kinds, Grip, the closing-in hit. Whole inside the box at every size. */
+  /** The line on the iron: its trick chips, its points, the bar of four kinds, Grip, the closing-in hit. Whole inside the box at every size. */
   readonly line: Rect;
   /** The hand's band, the piles and Energy at its left, UNDO and the sticker at its right. */
   readonly hand: Rect;
@@ -758,9 +759,6 @@ export type FightLayout = {
 export type LayoutOf = (box: DesignBox, foes: readonly LaidFoe[], place?: FightPlace) => FightLayout;
 /** A foe as a layout stands it; `chips`: how many stand on its plate, which a phone's is made wide enough for; `apart`: he stands well clear of the one before him (table.tsx `roomOf`). */
 export type LaidFoe = { readonly uid: number; readonly enemy: string; readonly chips?: number; readonly apart?: true };
-
-/** The run bar's place on a page (bar.tsx). */
-export type RunBarProps = { readonly model: Model; readonly send: Send<Shape>; readonly rect: Rect };
 
 /** The gods' offer on a page (offer.tsx): the acts legal now, each its own control in its own place, Walk on apart. */
 export type OfferProps = { readonly offer: readonly HubView[]; readonly gods: Gods; readonly act: number; /** The tricks of each kind her deck holds. */ readonly deck: Readonly<Record<Kind, number>>; readonly rect: Rect };

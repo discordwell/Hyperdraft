@@ -46,7 +46,6 @@ import { handAt } from "../mechanics/line/hand.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { SpotDone, SpotMoved } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/types.ts";
-import { SEEN_LINE } from "./line.tsx";
 import type { GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, mechOf } from "./shape.tsx";
 import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, playbackOf } from "./playback.ts";
@@ -97,10 +96,6 @@ export const HOLD = {
    * letters, too short to read while the eye was on the landing).
    */
   letGo: 1000 + 60 * OWNER_LINE.length,
-  /** A feat the gods have seen lets nothing go: their line (LN569; bible `gods/seen`), read as theirs is. */
-  seen: 1000 + 60 * SEEN_LINE.length,
-  /** A god's feat landed while his Bailiff was away: why it paid nothing, which stands on after it until she acts. */
-  away: 1500,
   /** The golden hand with motion off: the two hands together, long enough to be seen. */
   handStill: 1000,
   /** Velvet stopped at 1, hanging (LN620). */
@@ -840,10 +835,6 @@ function debtBeats(e: Mech, at: At): readonly Beat[] {
       const his = e.about?.foe;
       return [...(his === undefined || at.level === "off" ? [] : [{ beat: "pose", who: FIG.foe(his as number), pose: LEAVES, as: "move", after: PAID.after, ms: PAID.ms } as const]), { beat: "hold", ms: HOLD.letGo, press: "ends" }];
     }
-    case DEBT_EV.seen:
-      return [{ beat: "hold", ms: HOLD.seen, press: "ends" }];
-    case DEBT_EV.away:
-      return [{ beat: "hold", ms: HOLD.away }];
     default:
       // A Bailiff's coming in is his `arrived`; nothing else of the debt's is watched.
       return [];

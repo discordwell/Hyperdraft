@@ -60,7 +60,7 @@ describe("the story's names", () => {
 
   // LN282 (the T2 referee's finding 8): a string path is a key too. The dark gods' own carry a word of their cast name
   // until the lane that owns the debt renames them with the lookup that reads one (ask T7-story-ids): empty this then.
-  const AWAITING_T7_STORY_IDS = ["gods/let-off", "gods/seen"];
+  const AWAITING_T7_STORY_IDS = ["gods/let-off"];
   it("gives no string path a word of the title or of a name, but the gods' own awaiting ask T7-story-ids", () => {
     const offenders = strings.map((s) => s.path).filter((p) => wordsOf(p).some((w) => title.includes(w) || names.includes(w)));
     expect([...offenders].sort()).toEqual([...AWAITING_T7_STORY_IDS].sort());

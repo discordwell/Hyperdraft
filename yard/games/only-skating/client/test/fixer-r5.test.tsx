@@ -88,22 +88,19 @@ const lineOf = (state: GameState) => {
 // ---- the verifier's finding 7: removing the counter passed every client test (LN615) -----------------------------------
 
 describe("the counter of the next debt (LN615)", () => {
-  it("draws how many more to land for the next debt under the bar on a desk, and on each kind a phone's line holds", () => {
+  it("says under the bar on a desk how many more to land for the next debt, and draws what each debt asks on a desk and on a phone", () => {
     const s = frame("line-counter");
     const line = lineOf(s);
     expect(line.counter, "the frame's line counts toward a debt").not.toBeNull();
     const d = fightMarkup(s, Fight, desk).html;
     const counter = tagsWith(d, "data-counter");
     expect(counter).toHaveLength(1);
-    expect(textAt(d, counter[0]!.at, "span").replace(/\s+/g, " ")).toBe(line.counter!.replace(/\s+/g, " "));
+    expect(textAt(d, counter[0]!.at, "span").replace(/\s+/g, " ")).toContain(line.counter!.replace(/\s+/g, " "));
+    const owed = mechOf(pageObs(storeOf(s).getSnapshot().model))!.debt.owed;
+    const feats = owed.flatMap((o) => (o.ways.some((w) => w.pays) ? o.ways.filter((w) => w.pays) : o.ways)).map((w) => w.feat).sort();
+    expect(feats.length).toBeGreaterThan(0);
     const p = fightMarkup(s, PhoneFight, phoneBox(844, 390)).html;
-    const missing = KINDS.filter((k) => line.missing[k] > 0);
-    expect(missing.length).toBeGreaterThan(0);
-    for (const k of missing) {
-      const cell = tagsWith(p, "data-bar-kind").find((t) => t.value === k)!;
-      expect(cell.tag, k).toContain(` data-missing="${line.missing[k]}"`);
-      expect(textAt(p, cell.at, "span"), k).toContain(`+${line.missing[k]}`);
-    }
+    for (const [html, where] of [[d, "desk"], [p, "phone"]] as const) expect(tagsWith(html, "data-ask").map((t) => t.value).sort(), where).toEqual(feats);
   });
 });
 
@@ -191,7 +188,7 @@ describe("the fight on a phone", () => {
       const box = phoneBox(w, h);
       for (const foes of [[{ uid: 1, enemy: "velvet" }, { uid: 2, enemy: "rails_bailiff" }, { uid: 3, enemy: "rails_bailiff" }, { uid: 4, enemy: "bailiff_flip" }], [{ uid: 1, enemy: "pay_wagon" }, { uid: 2, enemy: "bailiff_spin" }]]) {
         const l = phoneLayoutOf(box, foes, foes[0]!.enemy === "velvet" ? "last-park" : "holy-ground");
-        for (const f of l.foes) expect(f.intent.y - CHIP_ABOVE, `e${f.uid} at ${w}x${h}`).toBeGreaterThanOrEqual(PHONE.bar);
+        for (const f of l.foes) expect(f.intent.y - CHIP_ABOVE, `e${f.uid} at ${w}x${h}`).toBeGreaterThanOrEqual(l.stage.y);
       }
     }
   });
@@ -203,7 +200,7 @@ describe("the fight on a phone", () => {
     for (const [w, h] of PHONE_GRID) {
       const l = phoneLayoutOf(phoneBox(w, h), [{ uid: 1, enemy: "receiver" }], "last-park");
       expect(l.hero.height * DRAWN_SHARE, `Scuff beside the Receiver at ${w}x${h}`).toBeGreaterThanOrEqual(h / 14);
-      for (const f of l.foes) expect(f.intent.y - CHIP_ABOVE, `the Receiver's intent at ${w}x${h}`).toBeGreaterThanOrEqual(PHONE.bar);
+      for (const f of l.foes) expect(f.intent.y - CHIP_ABOVE, `the Receiver's intent at ${w}x${h}`).toBeGreaterThanOrEqual(l.stage.y);
     }
   });
 
@@ -219,8 +216,8 @@ describe("the fight on a phone", () => {
       const at = skateAt(l);
       // "Skate with her" with its glyph is about 205 px wide (measured in the build at 844 by 390).
       expect(at.x + 205, `${w}x${h}`).toBeLessThanOrEqual(Math.min(...l.foes.map((f) => f.plate.x)));
-      expect(at.y, `${w}x${h}`).toBeGreaterThanOrEqual(l.line.y + l.line.h);
-      expect(at.y + PHONE.tap, `${w}x${h}`).toBeLessThanOrEqual(l.hero.plate.y);
+      expect(at.y, `${w}x${h}`).toBeGreaterThanOrEqual(0);
+      expect(at.y + PHONE.tap, `${w}x${h}`).toBeLessThanOrEqual(l.line.y);
     }
   });
 
