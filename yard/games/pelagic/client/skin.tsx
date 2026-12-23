@@ -26,6 +26,8 @@ const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * "Rockfish" was cut beside it on a narrow face (the slice's fixer, 2026-12-20).
  */
 const COST_MARK = 12;
+/** A colour's mark, larger than the pearl beside a number: small, nobody could say what it was (three first looks, 2026-12-23). */
+const COLOUR_MARK = 15;
 
 function cost(face: CardFace) {
   const head = headOfFace(face);
@@ -36,7 +38,8 @@ function cost(face: CardFace) {
   for (const c of new Set(colours)) words.push(`${pips[c]} ${title(c)}`);
   if (head.free) words.push("nothing now");
   if (!words.length) return null;
-  return <span data-cost="" aria-label={`costs ${words.join(" and ")}${head.less ? ", less than its card says" : ""}`} style={{
+  const young = head.young === undefined ? "" : `, or ${head.young} mana as a small one`;
+  return <span data-cost="" aria-label={`costs ${words.join(" and ")}${head.less ? ", less than its card says" : ""}${young}`} style={{
     display: "inline-flex", flexDirection: "column", alignItems: "center", flex: "none",
     background: p.ink, color: p.paper, borderRadius: 5, fontSize: "var(--pg-cost, 13px)", fontWeight: 800,
     lineHeight: 1, padding: 1, gap: 1, ...(head.less ? { boxShadow: `0 0 0 1.5px ${p.ink}, 0 0 0 4px var(--game-grown)`, margin: "0 4px 0 3px" } : {}),
@@ -44,8 +47,12 @@ function cost(face: CardFace) {
     {(generic > 0 || head.free) && <span style={{ display: "flex", alignItems: "center", gap: 1 }}>
       {mark("generic", COST_MARK)}{generic}
     </span>}
-    {!!colours.length && <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", maxWidth: 2 * COST_MARK }}>
-      {colours.map((c, i) => mark(c, COST_MARK, i))}
+    {!!colours.length && <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", maxWidth: 2 * COLOUR_MARK }}>
+      {colours.map((c, i) => mark(c, COLOUR_MARK, i))}
+    </span>}
+    {/* Its other price. A Wreckfish of 4, bright with 1 to spend, was read as a fault by four who saw it first (2026-12-23). */}
+    {head.young !== undefined && <span data-cost-young={head.young} style={{ display: "flex", alignItems: "center", gap: 1, alignSelf: "stretch", justifyContent: "center", borderTop: `1.5px solid ${p.glow}`, paddingTop: 1, color: p.glow }}>
+      {mark("generic", COST_MARK)}{head.young}
     </span>}
   </span>;
 }
