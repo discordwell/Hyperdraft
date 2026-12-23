@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
 import type { CloseUp, RestUp } from "./closer.tsx";
@@ -111,7 +112,7 @@ export function RestPlace(props: { readonly things: readonly RestThing[]; readon
       page={(look, up) => (
         <div data-region="rest" style={{ position: "absolute", left: 0, top, width: room.w, height: room.h, overflow: "hidden" }}>
           <div data-region="rest-picture">
-            <PlacePicture art={pump ? scenePictureKey("a4-rest", 1) : "thing/rest"} frame={frame} at={at}>{!pump && <PageLife on="rest" />}</PlacePicture>
+            <PlacePicture art={pump ? scenePictureKey("a4-rest", 1) : "thing/rest"} frame={frame} at={at}>{!pump && <PageLife on="rest" lamp={<Art artKey="thing/rest" w={Math.round(frame.w * at.k)} h={Math.round(frame.h * at.k)} fit="fill" />} />}</PlacePicture>
           </div>
           {velvet && <Person who={{ ...HOME_PEOPLE.velvet, shadow: false }} x={room.w * 0.9} feet={room.h - band + 4} h={Math.round(330 * at.k)} />}
           {props.children}
