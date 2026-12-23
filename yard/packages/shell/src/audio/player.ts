@@ -117,8 +117,8 @@ const DIP = { down: 0.015, hold: 0.12, up: 0.4 } as const;
 const BURST = { within: 0.12, step: 3, most: 9 } as const;
 /** How fast a sound cut short dies away (a time constant, s), and how long it is left to: a wave cut dead clicks. */
 const CUT = { fade: 0.012, over: 0.07 } as const;
-/** How fast a tune comes in at its own beginning, and how fast one stops for a sound that wants to be alone, s. */
-const TUNE = { in: 0.25, stop: 0.5 } as const;
+/** How fast a tune comes in at its own beginning, how fast one stops for a sound that wants to be alone, and how fast a layer that `enters` does, s: its first stroke is to be heard whole. */
+const TUNE = { in: 0.25, stop: 0.5, enters: 0.03 } as const;
 
 type Buses = { readonly master: GainNode; readonly music: GainNode; readonly effects: GainNode; readonly ui: GainNode; readonly dip: GainNode };
 /**
@@ -485,6 +485,13 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     now.stop = (until) => src.stop(until + 0.05);
     const under = bed.layerOf === undefined ? null : (this.beds.get(bed.layerOf)?.loop ?? null);
     const tune = id !== this.ground;
+    // A layer that enters is in step by its beat, and begins at its beginning.
+    if (under !== null && bed.enters !== undefined) {
+      const beats = Math.ceil((Math.max(ctx.currentTime, under.from, this.tunesFrom) - under.from) / bed.enters - 1e-6);
+      now.loop = { from: under.from + beats * bed.enters };
+      src.start(now.loop.from);
+      return fadeIn(now.loop.from, TUNE.enters);
+    }
     const at = under !== null ? Math.max(ctx.currentTime, under.from) : tune ? Math.max(ctx.currentTime, this.tunesFrom) : ctx.currentTime;
     now.loop = under ?? { from: at };
     src.start(at, (at - now.loop.from) % bed.seconds);
