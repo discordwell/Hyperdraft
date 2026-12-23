@@ -21,13 +21,15 @@
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { ActionKey } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Rect } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Lever as Notch } from "../mechanics/types.ts";
+import type { LastPress } from "./come.ts";
+import { MOVED, comes, strays, usePointerMoves } from "./come.ts";
 import { glyphs } from "./glyphs.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { LEVER } from "./layout.tsx";
@@ -90,7 +92,7 @@ function sector(r0: number, r1: number, a0: number, a1: number, g: number, c: nu
   ].join("");
 }
 
-const face: Readonly<Record<Notch, string>> = {
+export const FACES: Readonly<Record<Notch, string>> = {
   end: sector(INNER, FACE.end, 4.5, ENDS.end, 2.6, 8),
   highball: sector(INNER, FACE.highball, ENDS.end, ENDS.highball, 2.6, 8),
   wide: sector(INNER, FACE.wide, ENDS.highball, ENDS.wide, 2.6, 8),
@@ -196,6 +198,11 @@ function hit(ps: readonly XY[]): Hit {
   return { box: { x, y, w, h }, clip: `polygon(${ps.map((p) => `${num((100 * (p[0] - x)) / w)}% ${num((100 * (p[1] - y)) / h)}%`).join(", ")})` };
 }
 const HIT = { desk: Object.fromEntries(NOTCHES.map((n) => [n, hit(hitOf(n, false))])) as Record<Notch, Hit>, phone: Object.fromEntries(NOTCHES.map((n) => [n, hit(hitOf(n, true))])) as Record<Notch, Hit>, arm: hit(ARM), casting: hit(CASTING) };
+/** The box a notch fills on the page. */
+export function notchRect(notch: Notch, { hub, k }: LeverPlace): Rect {
+  const { x, y, w, h } = HIT.desk[notch].box;
+  return { x: hub.x + x * k, y: hub.y + y * k, w: w * k, h: h * k };
+}
 /** Where a shape stands on the page. */
 const over = (h: Hit, { hub, k }: LeverPlace): CSSProperties => ({ position: "absolute", left: hub.x + h.box.x * k, top: hub.y + h.box.y * k, width: h.box.w * k, height: h.box.h * k, clipPath: h.clip });
 
@@ -477,9 +484,6 @@ const GRIPS = (): void => {};
 const STOPPED_MS = 2400;
 const STOPPED_W = 280;
 
-/** How far a mouse moves, in the window's pixels, before it has come to a notch again after its last press. */
-const MOVED = 3;
-
 export type LeverProps = {
   readonly at: LeverPlace;
   readonly phone: boolean;
@@ -509,7 +513,8 @@ export function Lever(props: LeverProps) {
   const run = useRef(0);
   /** The arm lies home, and a press may pull it. */
   const [home, setHome] = useState(pulled === null);
-  const press = useRef<{ readonly x: number; readonly y: number } | null>(null);
+  const press = useRef<LastPress>({ at: null });
+  usePointerMoves((p) => strays(press.current, p));
   /** The hand on the grip: the bearing it took it at, the notch the arm has come to, and whether it has lost its hold. */
   const hand = useRef<{ readonly id: number; readonly from: number; readonly x: number; readonly y: number; notch: Notch | null; lost: boolean } | null>(null);
   /** Why the arm stops at the strap, said while the hand holds it there and a moment after. */
@@ -625,7 +630,7 @@ export function Lever(props: LeverProps) {
     setHeld(false);
     setStopped((was) => (was === null ? null : { ...was, held: false }));
     // The notch under the hand is not one it has come to rest on.
-    press.current = { x: e.clientX, y: e.clientY };
+    press.current.at = { x: e.clientX, y: e.clientY };
     if (by.notch !== null) props.onRest(by.notch, false);
     const key = pulls && by.notch !== null ? notches[by.notch].key : null;
     if (key !== null) {
@@ -636,6 +641,12 @@ export function Lever(props: LeverProps) {
     if (Math.hypot(e.clientX - by.x, e.clientY - by.y) > MOVED) fall();
     else play(LIFTS, null);
   };
+  /**
+   * Whether the pointer rests on a notch it has come to. Regression (played by mouse, 2026-12-23): after a pull by a press,
+   * the lever takes no pointer while the turn plays, so it never heard the mouse leave, and a mouse that came back to
+   * where it had pressed had HIGHBALL's words beside END TURN's numbers.
+   */
+  const moved = (e: PointerEvent): boolean => comes(press.current, { x: e.clientX, y: e.clientY }, e.pointerType);
   // It acts (`acts`): the click a pull ends in opens no page.
   const tip = useTip({ title: "The lever", line: LEVER_GRIP[useInputKind()] }, { focusable: false, acts: true });
 
@@ -646,7 +657,7 @@ export function Lever(props: LeverProps) {
     </svg>
   );
   return (
-    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} role="group" aria-label="The lever" onPointerDownCapture={(e) => (press.current = { x: e.clientX, y: e.clientY })} style={{ position: "absolute", left: 0, top: 0, zIndex: `calc(var(--z-live) ${props.over === true || stopped !== null ? "+ 2" : "- 1"})` }}>
+    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} role="group" aria-label="The lever" onPointerDownCapture={(e) => void (press.current.at = { x: e.clientX, y: e.clientY })} style={{ position: "absolute", left: 0, top: 0, zIndex: `calc(var(--z-live) ${props.over === true || stopped !== null ? "+ 2" : "- 1"})` }}>
       <style>{CSS}</style>
       {svg(
         <>
@@ -672,7 +683,7 @@ export function Lever(props: LeverProps) {
       <span aria-hidden="true" data-lever-takes="" style={over(HIT.casting, place)} />
       <span aria-hidden="true" data-lever-takes="" data-lever-grip="" {...(phone || held ? {} : tip)} onPointerDown={(e) => (phone ? undefined : tip.onPointerDown(e), take(e))} onPointerMove={drag} onPointerUp={(e) => letGo(e, true)} onPointerCancel={(e) => letGo(e, false)} onLostPointerCapture={(e) => letGo(e, false)} onClick={GRIPS} style={{ ...over(HIT.arm, place), touchAction: "none", cursor: held ? "grabbing" : live ? "grab" : undefined, pointerEvents: live ? "auto" : "none" }} />
       {NOTCHES.map((n) => (
-        <NotchButton key={n} notch={n} hurry={props.hurry === true} face={notches[n]} phone={phone} place={place} hit={h[n]} lit={lit === n} live={live} moved={(e) => press.current === null || Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > MOVED || e.pointerType !== "mouse"} onRest={props.onRest} onRead={props.onRead} onKnock={() => play(knock(angle.current, strapAt(strapped ?? "wide") - 9), null)} />
+        <NotchButton key={n} notch={n} hurry={props.hurry === true} face={notches[n]} phone={phone} place={place} hit={h[n]} lit={lit === n} live={live} moved={moved} onRest={props.onRest} onRead={props.onRead} onKnock={() => play(knock(angle.current, strapAt(strapped ?? "wide") - 9), null)} />
       ))}
       {svg(
         <>
@@ -704,7 +715,10 @@ function NotchButton(props: { readonly notch: Notch; readonly face: NotchFace; r
   const poor = f.why !== null;
   const kind = useInputKind();
   const tip = useTip({ title: f.title, line: f.why === null ? f.line : `${f.why} ${f.line}`.trim(), key: f.hotkey });
-  const rest = (on: boolean) => (e: PointerEvent) => props.onRest(notch, on && live && props.moved(e));
+  const rest = (on: boolean) => (e: PointerEvent) => {
+    const moved = props.moved(e);
+    props.onRest(notch, on && live && moved);
+  };
   const down = useRef(0);
   const reads = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const hold = (e: PointerEvent): void => {
@@ -745,11 +759,11 @@ function NotchButton(props: { readonly notch: Notch; readonly face: NotchFace; r
       >
         <svg aria-hidden="true" width={1} height={1} viewBox={`0 0 ${1 / k} ${1 / k}`} style={{ left: -box.x * k, top: -box.y * k }}>
           <g className="notch" data-notch={notch} data-lit={props.lit ? "" : undefined} data-poor={poor ? "" : undefined} style={{ ["--out" as string]: OUT[notch] }}>
-            <path className="face" d={face[notch]} />
+            <path className="face" d={FACES[notch]} />
             {notch === "wide" && f.burns === 0 && !poor && (
               <>
                 <clipPath id={id}>
-                  <path d={face.wide} />
+                  <path d={FACES.wide} />
                 </clipPath>
                 <g clipPath={`url(#${id})`}>
                   {props.lit ? (
@@ -761,7 +775,7 @@ function NotchButton(props: { readonly notch: Notch; readonly face: NotchFace; r
                     </>
                   )}
                 </g>
-                <path className="edge" d={face.wide} />
+                <path className="edge" d={FACES.wide} />
               </>
             )}
             {!poor && <path className="gloss" d={gloss[notch]} />}

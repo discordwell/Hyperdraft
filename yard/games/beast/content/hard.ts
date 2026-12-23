@@ -1,0 +1,92 @@
+// What Hard adds in the Offices and the Yard, over the nerve, the healing and the card that core keeps for it
+// (content/index.ts `economy.hard`). 2026-12-23: the strongest test player won 48 of 60 runs on Hard, where the owner asks
+// for about one in four. Its decks played the same rooms again with a guard at the door and the push: 43 rooms of Act 2 cost
+// 9 health each where they cost 2, and 37 in 100 were free where 65 were; 32 of Act 3 cost 12 where they cost 5, and 28 in
+// 100 were free where 34 were. One more of a room's smallest kind in Act 3 left more of them free, not fewer. He stands in
+// the rooms those 60 runs mostly had for nothing (`Piece.hardDoor`), and the others are left to breathe.
+//
+// 2026-12-23, later: with every trophy of some good in any deck, the strongest won 18 of 23 where it had won 10, and Act 3's
+// ordinary rooms cost it 6.6 where they had cost 12.3. So every ordinary room of the Yard has somebody at its door, the Hall
+// Moth and SCP-1048 among them, who slip a door there and nowhere else (mechanics/cage/foes): they act more, and hit
+// harder, and most have more nerve.
+
+import type { CaseDef, EnemyDef, EnemyId, NonEmpty, WaveDef, Way } from "../../../packages/core/src/index.ts";
+import { wayId } from "../../../packages/core/src/index.ts";
+import type { CaseData } from "../mechanics/types.ts";
+
+/** How much harder each thing pushes the bars, by act (mechanics/cage/port.ts `pushOn`). */
+export const HARD_PUSH = [0, 1, 1] as const;
+
+/**
+ * How much harder each move that hits him hits, by act and kind of room, from turn two on (mechanics/cage/port.ts
+ * `hardBlowIn`): turn one stays what a first hand can stop. 2026-12-23: with the trophies as strong as they are the
+ * strongest test player won 25 runs of 30 on Hard, and an ordinary room cost it 8.4 health in Act 2 and 6.5 in Act 3. At
+ * the front gate it is the Doorman's alone. Act 2's Hard rooms cost enough. Later that day: with
+ * the whole of it the strongest won 9 runs of 30, about the one in four asked for, so only the three ordinary rooms that cost
+ * more than their act's Hard rooms gave about a quarter back.
+ */
+const HARD_BLOW = { 2: { room: 8, hard: 0, boss: 5 }, 3: { room: 10, hard: 3, boss: 3 } } as const;
+/**
+ * The rooms with a blow of their own. None: the rooms Act 2 starts with, which bring a middling player to Act 3, and the
+ * ordinary rooms that cost the strongest 14 to 20 as they were. Less: those that cost it 25 to 31 with the whole of it.
+ */
+const OWN_BLOW: Readonly<Record<string, number>> = {
+  a2_nets: 0, a2_rats: 0, a2_typing: 0, a2_filing: 0, a2_meeting: 0, a2_late: 0, a3_dock: 0, a3_watchtower: 0,
+  a2_overtime: 6, a2_lab: 6, a3_fence: 8,
+};
+
+/** A room's harder blow on Hard, for its case's data; none in a room one hand long. */
+export function hardBlowOf(act: 2 | 3, p: { readonly key: string; readonly kind: string; readonly oneHand?: unknown }): Pick<CaseData, "blow"> {
+  const { room, hard, boss } = HARD_BLOW[act];
+  const blow = p.oneHand !== undefined ? 0 : (OWN_BLOW[p.key] ?? (p.kind === "hard" ? hard : p.kind === "boss" ? boss : room));
+  return blow === 0 ? {} : { blow };
+}
+
+/**
+ * How much more nerve a thing has on Hard, in hundredths, before core's tenth more for the big ones. 2026-12-23: the
+ * strongest test player took all the nerve of an ordinary room of the Yard on the turn it stood there, so no blow of its
+ * was ever met. None here is met in the rooms Act 2 starts with, or in One to One. The Thing up the Flagpole is counted in
+ * cards (mechanics/cage/foes/pole.ts), and stays as it is. So does the One from
+ * the Vents, who took 52 health from the strongest with half again and a guard at its door.
+ */
+const HARD_NERVE = {
+  2: { specimen: 50, masked: 50, quiet: 50, white: 50, director: 25 },
+  3: { kennel_dog: 50, fence_walker: 50, big_moth: 50, storm_arm: 50, gate_guard: 50, extra_dog: 50, runner: 50, scp_079: 20, scp_035: 20, scp_682: 20, gate_one: 25, gate_two: 25 },
+} as const;
+
+/** The nerve a thing of an act starts with on Hard, for its core record; nothing where it is Regular's. */
+export function hardNerveOf(act: 2 | 3, key: string, nerve: number): Pick<EnemyDef, "hardBaseHp"> {
+  const more = (HARD_NERVE[act] as Readonly<Record<string, number>>)[key];
+  return more === undefined ? {} : { hardBaseHp: Math.round((nerve * (100 + more)) / 100) };
+}
+
+/** The turn it comes in on. A room shut in sooner lets it in at once. */
+const COMES_ON = 2;
+/** Where it stands until then: the far end of the room, a spot no other way in has. */
+const DOOR = { x: 0.95, lift: 0.05 };
+export const AT_THE_DOOR: Way = { id: wayId("at_the_door"), at: DOOR };
+/** Whether one that comes in from this spot of the picture waited at the door (core `arrived.from`). */
+export const fromTheDoor = (from: Way["at"] | null): boolean => typeof from === "object" && from?.x === DOOR.x && from.lift === DOOR.lift;
+
+type Room<K> = { readonly kind: string; readonly things: readonly [K, ...K[]]; readonly hardDoor?: true | K | NonEmpty<K> };
+
+/**
+ * Who stands at the door of a room that has somebody there: a guard of the act, whose rule is about the cards or the bars
+ * of a strong hand. Every run meets a middle room, and a second guard in Act 2's ended 11 Hard runs of 64, so there it is
+ * one more of the room's own smallest kind. A room that names somebody has that one (2026-12-23: the rooms that share a row
+ * with the middle room or the last guard post weigh on Hard what those do), and more than one where it names more. None for
+ * a room with nobody at its door.
+ */
+export function atTheDoor<K extends string>(p: Room<K>, guard: K, nerve: (key: K) => number): readonly K[] {
+  const named = p.hardDoor;
+  if (named === undefined) return [];
+  if (named !== true) return typeof named === "string" ? [named] : named;
+  return [p.kind === "middle" ? p.things.reduce((least, k) => (nerve(k) < nerve(least) ? k : least)) : guard];
+}
+
+/** A room's waves on Hard alone, one thing a turn from `COMES_ON` in the order named, and the way they come in by; none for a room with nobody at its door. */
+export function hardWaveOf(who: readonly EnemyId[]): { readonly ways: readonly Way[]; readonly waves: Pick<CaseDef, "hardWaves"> } {
+  const [first, ...rest] = who.map((enemy, i): WaveDef => ({ enemies: [{ enemy, cast: null, ownStep: null }], turn: COMES_ON + i, via: AT_THE_DOOR.id }));
+  if (first === undefined) return { ways: [], waves: {} };
+  return { ways: [AT_THE_DOOR], waves: { hardWaves: [first, ...rest] } };
+}

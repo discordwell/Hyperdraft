@@ -85,8 +85,11 @@ export type GameTerms = {
   readonly pages?: readonly OwnPage[];
 };
 
-/** A page of a game's own words, found by its title and by the words a player brings for it (`asks`). Its first line is its answer. */
-export type OwnPage = { readonly id: string; readonly title: string; readonly text: string; readonly asks: readonly string[] };
+/**
+ * A page of a game's own words, found by its title and by the words a player brings for it (`asks`). Its first line is its
+ * answer. `act`: the act it tells of, where the wiki holds that act back (`LaterPage`); absent, it is open from the start.
+ */
+export type OwnPage = { readonly id: string; readonly title: string; readonly text: string; readonly asks: readonly string[]; readonly act?: number };
 
 export type CompiledTerm = GameTerm & { readonly matchers: readonly RegExp[] };
 export type CompiledTerms = { readonly game: string; readonly terms: readonly CompiledTerm[]; readonly byId: ReadonlyMap<string, CompiledTerm>; readonly names: readonly NameItem[] };
@@ -202,7 +205,7 @@ export const OTHER_WORDS = "Other words for it: ";
 /** A rule as a page: its id, a title and its words. */
 export type AskRule = { readonly id: string; readonly title: string; readonly text: string };
 
-/** A page the file holds back until the run has reached its act: a foe first met there (pack.ts `PackWikiData.foldsFrom`). */
+/** A page the file holds back until the run has reached its act: a foe first met there, or a page of the game's own that tells of it (pack.ts `PackWikiData.foldsFrom`). */
 export type LaterPage = AskPage & { readonly act: number; /** No answer names it before its act (`GameTerms.unsaid`). */ readonly unsaid?: true };
 
 /**

@@ -37,7 +37,7 @@ function runBack(x: FoeCtx): { readonly from: number; readonly to: number } | nu
 }
 
 export const eel: Foe = {
-  says: (hard) => `Its shock runs the longest unbroken stretch of your row, ${SHOCK[hard ? 1 : 0]} for each block.${hard ? ` Felled, its last runs back from the card that did it, ${LAST[1]} for each.` : ""}`,
+  says: (hard) => `Its shock runs your row's longest unbroken stretch, ${SHOCK[hard ? 1 : 0]} a block${hard ? `, and ${LAST[1]} a block from the card that fells it` : ""}.`,
   more: [
     "A block counts if you laid a card on it this Work or something of yours stands on it, flat or not. A wide card counts each of its blocks.",
     "An empty block, a frozen one or a foe's stone breaks the stretch. With nothing laid and nothing standing there is no Shock.",

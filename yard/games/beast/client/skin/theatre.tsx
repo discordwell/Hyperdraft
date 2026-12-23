@@ -5,16 +5,22 @@ import { makeStage } from "../../../../packages/shell/src/cinema/stage.tsx";
 import { makeStills } from "../../../../packages/shell/src/cinema/still.ts";
 import type { Act, Told } from "../../../../packages/shell/src/stage/director.ts";
 import { figureOf, makeCast, makeFallen } from "./cast.ts";
-import { PORTER } from "./names.ts";
+import { frontNow } from "./front.ts";
+import { PORTER, ROOM_DOOR_ART, SIDE_DOOR } from "./names.ts";
 import type { Rect, StageApi, StageProps, StageScene } from "../../../../packages/shell/src/game.ts";
 import { ROOM, type Body, type Room } from "./places.ts";
 import { figureReach } from "../art.tsx";
+import { afraid } from "./fear.ts";
 import { unstanced } from "./foe-acts.ts";
 import { quiet } from "../../../../packages/shell/src/art/coming.ts";
+import { REARS, REARS_MS } from "./acts.ts";
+import { Field } from "./field.tsx";
+import { LastLights } from "./last-lights.tsx";
 import { makeWorld } from "./world.ts";
 
 // One module holds all that is drawn in 3D (site.tsx): the stage, the small pictures and the cards' pictures.
 export { shots } from "./stills.ts";
+export { trophies } from "./trophies.ts";
 export { Corridor } from "./corridor.tsx";
 
 // Only the fallen are laid out on the floor instead of built as standing figures.
@@ -22,17 +28,24 @@ export const cast = (key: string) => {
   const figure = figureOf(key);
   const built = figure === "fallen" ? makeFallen(key) : makeCast(key);
   if (key === PORTER) built.root.position.z = PORTER_AHEAD;
-  // Behind the Beast too, who goes about behind everything else (places.ts).
-  if (key === "enemy/beast_a3_portal") built.root.position.z = -3;
+  // Behind the Beast too, who goes about behind everything else (places.ts), and behind the last in the spiders' line (foe-acts.ts `farBack`).
+  if (key === "enemy/beast_a3_portal") built.root.position.z = -6;
+  if (unstanced(key)[0] === ROOM_DOOR_ART) built.root.position.z = -3;
+  // It stands before whoever waits behind it.
+  if (unstanced(key)[0] === SIDE_DOOR) built.root.position.z = 1;
   return built;
 };
 
 /** How far toward the camera the Porter stands, in his heights. */
 const PORTER_AHEAD = 1;
 
+/** Where he stands on the title, right of its middle, in heights of it: title-hall.jpg has him there too. */
+const TITLE_ACROSS = .389;
+
 const show = {
   makeWorld, makeCast: cast, rim: 0x84ffff, key: 0xffdcc8, accent: 0xff526c,
-  titleHeight: 2.75, titleX: .42, titleY: -.18, turn: -.32, float: 0, blow: .4,
+  titleHeight: 2.75, titleX: .42, titleAcross: TITLE_ACROSS, titleY: -.18, turn: -.32, float: 0, blow: .4,
+  titleSees: { wheel: "[data-wheel]", press: REARS, ms: REARS_MS },
 };
 
 /** How much of his rig's size the Beast is drawn at in a fight, and how far in from where he stands, in his heights. */
@@ -45,7 +58,7 @@ const IN_A_FIGHT = { size: 0.93, right: 0.125 };
  */
 export function inFight(key: string) {
   if (key !== "hero") return cast(key);
-  const { root: him, animate, plays } = makeCast(key, true);
+  const { root: him, animate, plays, fears } = makeCast(key, true);
   him.scale.setScalar(IN_A_FIGHT.size);
   him.position.set(IN_A_FIGHT.right, (IN_A_FIGHT.size - 1) / 2, 0);
   const root = new Group();
@@ -59,6 +72,7 @@ export function inFight(key: string) {
     animate: (time: number, attack: number, hit: number, act: Act | null = null, told: Told | null = null, stands: Room = room): readonly [number, number] => {
       const to = act?.to ?? null;
       const his = act === null || to === null ? act : { ...act, to: { ...to, across: mine(to.across), up: (to.up - (size - 1) / 2) / size, tall: to.tall / size } };
+      fears?.(afraid());
       const [across, up] = animate(time, attack, hit, his, told, { cage: [mine(stands.cage[0]), mine(stands.cage[1])], end: mine(stands.end), wide: stands.wide / size, others: (stands.others ?? []).map((b) => ({ ...b, from: mine(b.from), to: mine(b.to), tall: b.tall / size })) }) ?? [0, 0];
       return [across * size, up * size];
     },
@@ -66,10 +80,10 @@ export function inFight(key: string) {
 }
 
 export const Broadcast = makeTitle(show);
-const Stage = makeStage({ ...show, makeCast: inFight });
+const Stage = makeStage({ ...show, makeCast: inFight, front: { on: frontNow, not: "hero" } });
 
-/** The scene as the fight's table sets it (table.tsx `sceneWith`): with the open cage's place, in the stage's own rect. */
-export type CagedScene = StageScene & { readonly cage?: Pick<Rect, "x" | "w"> };
+/** The scene as the fight's table sets it (table.tsx `sceneWith`): with the open cage's place, in the stage's own rect, and its lights down while the door that wins the fight has just slammed, further down on a boss (../last-door.ts). */
+export type CagedScene = StageScene & { readonly cage?: Pick<Rect, "x" | "w">; readonly lights?: "dim" | "low" };
 /** Where the cage stands in the fight on the page, for the acts he plays at it (hero.ts): one stage is drawn at a time. */
 let room: Room = ROOM;
 /** The room round him in his heights, as the stage draws them (`rig.height * .92`, packages/shell/src/cinema/stage.tsx). */
@@ -90,7 +104,13 @@ export function Theatre(props: StageProps) {
   // A page held for a picture of it waits for its cards' pictures as well (stills.ts).
   const { onApi } = props;
   const told = useCallback((api: StageApi | null) => onApi(api === null ? null : { ...api, ready: async () => { await api.ready(); await quiet(); } }), [onApi]);
-  return <Stage {...props} onApi={told} />;
+  return (
+    <>
+      <Stage {...props} onApi={told} />
+      <Field {...props} />
+      <LastLights {...props} />
+    </>
+  );
 }
 /** Each figure as a small picture: the Site's book's pages, a past video's catch, the boss's page on the plan. */
 export const stills = makeStills(show);

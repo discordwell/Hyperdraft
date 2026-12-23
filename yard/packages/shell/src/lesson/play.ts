@@ -27,11 +27,11 @@ export type Lesson<G extends GameShape = GameShape, S extends Turns = any> = {
 export const LESSON_LABEL = "PLAY THE LESSON";
 export const LESSON_TIP = { title: "Play the lesson", line: "A few steps on boards of their own. Your run waits." } as const;
 
-/** The same, where the story's opening waits to be asked for again too (game.ts `Intro.once`). */
+/** The same, where pictures of the story have gone by here, which asking for the lesson brings back (`askLesson`). */
 export const lessonTip = (store: Store<GameShape>): { readonly title: string; readonly line: string } =>
-  store.game.words.intro?.once === true ? { ...LESSON_TIP, line: `${LESSON_TIP.line} The next run opens with its pictures again.` } : LESSON_TIP;
+  store.tells ? { ...LESSON_TIP, line: `${LESSON_TIP.line} The story's pictures come again.` } : LESSON_TIP;
 
-/** A press on the control: the lesson, and from the next run on the story from its beginning. */
+/** A press on the control: the lesson, and from then on the pictures of the story's way again. */
 export function askLesson(store: Store<GameShape>): void {
   store.tellAgain();
   playLesson(store);

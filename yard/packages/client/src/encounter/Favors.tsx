@@ -55,8 +55,8 @@ function CallingCard(props: { readonly m: EncounterModel; readonly face: HandCar
   const drag = dragOf(store);
   const uid = face.uid as CardUid;
   const phone = m.layout.phone === true;
-  const tip = useTip({ page: "t:favor", title: face.name, line: `${face.text} Once, any time on your turn, for nothing. Or spend him on the case: ${face.symbols.length} ${face.symbols[0] ?? ""}.` }, { acts: true });
-  const flying = drag.get()?.uid === uid || drag.getBack()?.uid === uid;
+  const tip = useTip({ page: "t:favor", title: face.name, line: `${face.text} Once, any time on your turn, for nothing. Or spend the favor on the case: ${face.symbols.length} ${face.symbols[0] ?? ""}.` }, { acts: true });
+  const flying = drag.holds(uid);
   const style: CSSProperties = {
     zIndex: "var(--z-live)", display: "flex", alignItems: "center", padding: `0 ${phone ? 6 : 10}px`, textAlign: "left", fontSize: phone ? PHONE.text : "var(--fs-md)", lineHeight: 1.05, cursor: "grab",
     borderRadius: 3, border: "var(--stroke-hair) solid var(--ink)", borderBottomWidth: 4, borderBottomColor: "var(--aim-line)", minHeight: 0, touchAction: "none",
@@ -94,6 +94,12 @@ function Raised(props: { readonly m: EncounterModel; readonly face: HandCardView
   return (
     <div data-raised={face.uid} style={{ position: "absolute", left: rect.x + rect.w + 10, top: y, width: card.w, zIndex: "var(--z-preview)" }}>
       <Card face={face} act={m.act} w={card.w} h={card.h} trueSize uid={face.uid as CardUid} playable={face.playable} tips typeWord={false} />
+      {/* Why he can't be asked, beside his card: the row under it is one line high, and a reason may be three. */}
+      {control.kind === "none" && (
+        <span className="paper small" data-cannot-play={face.uid} style={{ position: "absolute", left: card.w + 8, top: 0, width: 190 * u, boxSizing: "border-box", padding: "4px 8px", border: "var(--stroke-hair) dashed var(--ink)" }}>
+          {cannotPlay(face)}
+        </span>
+      )}
       <div data-card-controls={face.uid} data-words="prompt" style={{ display: "flex", marginTop: 4, height: foot - 4, width: "max-content", minWidth: card.w }}>
         {control.kind === "play" && (
           <ActionButton actionKey={control.key} style={{ flex: 1 }}>
@@ -110,11 +116,6 @@ function Raised(props: { readonly m: EncounterModel; readonly face: HandCardView
             <UiButton onClick={() => store.aim(face.uid as CardUid)} selected={aiming} data={{ aim: String(face.uid) }}>
               {aiming ? "PICK A TARGET" : "AIM ▲"}
             </UiButton>
-          </span>
-        )}
-        {control.kind === "none" && (
-          <span className="paper small" data-cannot-play={face.uid} style={{ flex: 1, padding: "4px 6px", border: "var(--stroke-hair) dashed var(--ink)" }}>
-            {cannotPlay(face)}
           </span>
         )}
         {props.spendable && !aiming && (

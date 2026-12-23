@@ -130,7 +130,8 @@ with his brass plate. And she has sprayed across it.
 - RULES, CHOOSE HOW HARD and TITLE at the lower left, on tape.
 
 In the first drawing the words stood across the whole glass, without the tail. Fresh eyes (gpt-6.3-astra, shown nothing but the pictures) were
-asked what starts the next run, and answered CHOOSE HOW HARD. So the tail holds here as well.
+asked what starts the next run, and answered CHOOSE HOW HARD. So the tail holds here as well. The page as it is drawn now
+has not been shown to fresh eyes again; whoever builds it does that once.
 
 The board that rolls out alone as she falls is the one that lies there: it stays where it comes to rest, the place goes dark
 behind it, the glass stands round it. Her fall, the board and the road are being built today on another branch;
@@ -219,6 +220,35 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
   `PhoneBar` and `BAR_H` go. Wide pages hold it as drawn. At 1024 wide the foes' part begins at 450 px and five plates need 700, so her half, 565 px at
   its least, does not fit beside them: there coin, deck, map, `?` and radio go to the iron's right end with the parts, and the line gets about 500 px.
 - **Stills:** `frame/built-kerb.jpg` is the reward with the kerb.
+
+### Where the stickers stand (steps 3 to 5)
+
+- **Steps 3 and 4 are built, and step 5** (2026-12-23), at a desk and on a phone.
+- **The hand and every other card are stickers.** `client/stickers.ts` is the whole of it: one sheet over the shell's card, the cut chosen by
+  `data-cut` (`client/signs.tsx`), so shop, fix, deck and closer look have it too. When yardkit's `CardSlots.cut` is there, that sheet goes into it.
+- **The reward** hangs on a wall (`Wall`, `WallBoard` in `client/views.tsx`; `PhoneReward` in `client/phone/pages.tsx`) over her board
+  (`client/her-board.tsx`), which draws every card she owns by kind, in three rows from 21 on. Parts hang from bolts, their words on tape (`PrizeTray` in `client/sellers.tsx`).
+- **The lost page** is `client/glass.tsx`; its words are sprayed by `client/sprayed.tsx`, her road on the plate is `Road` in `client/did.tsx`.
+- **The things** (board, wall, bolt, plinth, plate, tail) are models in `client/skin/frameshots.ts` and `client/skin/kerbshots.ts`.
+
+**Otherwise than drawn,** each because the page asked for it:
+
+- A card's words are as large as leave it its picture, 20 px down to 14 (`hand-face.tsx`), and one that had to go under 16 grows under the
+  pointer. A term is as large as the words round it: in small capitals it stood at 12. The signs on the picture stand only on a card that lays
+  more than one trick. A card of two kinds is cut half and half.
+- The fight's coin stands large between two stickers, since there is no headline to carry it. With a boss down, or something paid beside the coin, it is a row
+  over the cards, and her board gives way: smaller, and on a small page not there at all.
+- On her board the last card she took lies on the tail when nothing is offered; the dashed place is only there while a card is.
+- A card taken flies to the dashed place (`takings.tsx`), and to the deck's sign on the kerb where the page has no room for her board.
+- He who beat her stands behind his case and looks out over her board. The plate shows the rest of the act's road, faint, after the place
+  where she fell. On a narrow page and on a phone the plate's lines lie under YOU LOST, across the plate.
+
+**Gone round:** the shell's `AgainButton` draws its own words. The page makes them clear and lays the sprayed ones over them; they are still what is read
+aloud. When it takes children, that goes (`glass.tsx`).
+
+**Not built:** the tricks in the fight's line are still plain numbers. `Stuck` in `her-board.tsx` draws a small sticker and can go there with step 2.
+
+**Stills:** `frame/built-hand.jpg`, `frame/built-reward.jpg`, `frame/built-loss.jpg`.
 
 ## What else was thought of
 

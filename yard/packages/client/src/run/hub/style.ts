@@ -4,7 +4,7 @@
 
 export const HUB_CSS = `
 .hub { position: absolute; inset: 0; background: var(--ink); color: var(--paper); overflow: hidden; }
-.hub > [data-region="run-bar"] { position: absolute; left: 0; right: 0; top: 0; z-index: 5; }
+.hub > [data-region="run-bar"] { z-index: 5; }
 .hub-pic { position: absolute; overflow: hidden; }
 .hub-pic > img { display: block; width: 100%; height: 100%; object-fit: fill; }
 .hub-backdrop { position: absolute; inset: -40px; overflow: hidden; filter: blur(26px) brightness(0.38) saturate(0.8); pointer-events: none; }
@@ -48,29 +48,76 @@ export const HUB_CSS = `
 [data-form="phone"] [data-region="calendar-big"] .cal-thumb { height: 44px; min-width: 44px; }
 [data-form="phone"] [data-region="calendar-big"] .cal-day > .cal-thumb { min-height: 44px; }
 .office-night { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 80% at 22% 62%, color-mix(in srgb, var(--ink) 0%, transparent) 0%, color-mix(in srgb, var(--ink) 18%, transparent) 55%, color-mix(in srgb, var(--ink) 52%, transparent) 100%); }
+/* A night ends (Dawn.tsx): the lamp goes out, grey comes up at the window, and the light over the room after it. */
+.dawn, .dawn > span { position: absolute; inset: 0; pointer-events: none; }
+.dawn > span { animation: calc(var(--dawn) * var(--pace)) linear both; }
+.dawn > .dawn-room, .dawn > .dawn-pool, .dawn > .dawn-glass { background: var(--night); mix-blend-mode: multiply; }
+.dawn > .dawn-room { mask-image: radial-gradient(ellipse 36% 46% at 20% 70%, transparent 0%, transparent 25%, black 100%); animation-name: dawn-room; }
+.dawn > .dawn-pool { mask-image: radial-gradient(ellipse 36% 46% at 20% 70%, black 0%, black 25%, transparent 100%); animation-name: dawn-pool; }
+.dawn > .dawn-lamp { background: radial-gradient(ellipse 34% 40% at 20% 68%, var(--lamplight) 0%, color-mix(in srgb, var(--lamplight) 45%, transparent) 45%, transparent 100%); mix-blend-mode: soft-light; animation-name: dawn-lamp; }
+.dawn > .dawn-glass { inset: auto; animation-name: dawn-glass; }
+.dawn > .dawn-grey { inset: auto; background: var(--first-light); animation-name: dawn-grey; }
+@keyframes dawn-room { 0%, 36% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes dawn-pool { 0%, 24% { opacity: 0; } 34% { opacity: 0.9; } 40% { opacity: 0.9; } 100% { opacity: 0; } }
+@keyframes dawn-lamp { 0%, 24% { opacity: 1; } 34%, 100% { opacity: 0; } }
+@keyframes dawn-glass { 0%, 26% { opacity: 1; } 62%, 100% { opacity: 0; } }
+@keyframes dawn-grey { 0%, 26% { opacity: 0; } 55% { opacity: 0.6; } 100% { opacity: 0; } }
 .mini-pin { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--mark); border: 2px solid var(--paper); transform: translate(-50%, -50%); pointer-events: none; }
 .mini-pin[data-elite="true"] { box-shadow: 0 0 0 2px var(--mark); }
-/* A lead that came today: its pin drops onto the wall map and rings once (BUILD-WORDS W4: "a new pin appears"). */
-.mini-pin[data-new="true"] { width: 12px; height: 12px; animation: pin-drop 0.5s ease-out both, pin-pulse 1.1s ease-out 0.5s 2; }
-@keyframes pin-drop { 0% { transform: translate(-50%, -260%); opacity: 0; } 100% { transform: translate(-50%, -50%); opacity: 1; } }
+/* A lead that came today: its pin falls onto the wall map from the hand that pins it, one after another, and rings once. */
+.mini-pin[data-new="true"] { width: 12px; height: 12px; }
+.mini-pin[data-falls="true"] { animation: mini-pin calc(110ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.6) calc(var(--at) * var(--pace)) backwards, pin-pulse calc(900ms * var(--pace)) ease-out calc((var(--at) + 110ms) * var(--pace)) 1; }
+@keyframes mini-pin { from { visibility: hidden; transform: translate(-50%, -50%) translate(10px, -46px) scale(2.6); } 1% { visibility: visible; } }
+/* Yesterday's leaf off the wall calendar: its foot lifts, it tears along the top and falls behind the desk. */
+.cal-fall { position: absolute; overflow: hidden; pointer-events: none; }
+.cal-leaf { position: absolute; background: var(--paper); box-shadow: 0 3px 0 color-mix(in srgb, var(--ink) 40%, transparent); transform-origin: 100% 0; animation: cal-leaf calc(320ms * var(--pace)) linear calc(var(--at) * var(--pace)) both; }
+@keyframes cal-leaf { 0% { transform: none; animation-timing-function: ease-out; } 25% { transform: rotate(5deg) scaleY(0.9); animation-timing-function: linear; } 60% { transform: translate(-75%, 80%) rotate(-16deg); animation-timing-function: linear; } 100% { transform: translate(-125%, 330%) rotate(-42deg); } }
 /* The door's lettering, gilt on the frosted pane and read from inside, reversed. */
 .door-letters text { font-family: var(--font-display); fill: color-mix(in srgb, var(--ink) 55%, var(--spot)); opacity: 0.72; }
 
 .station, .station *, .at-glass, .at-glass * { text-transform: none; letter-spacing: normal; }
-.notebook-face { display: block; width: 40px; height: 40px; flex: none; border: 2px solid var(--paper); background: var(--paper); overflow: hidden; }
+.notebook-face { display: block; width: 40px; height: 40px; flex: none; border: 2px solid var(--ink); background: var(--paper); overflow: hidden; }
 /* The one line the office speaks, beside the face at the door's glass (Act 1 day 9's road kid; BUILD-WORDS W4). */
 .at-glass { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); box-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 45%, transparent); z-index: 3; pointer-events: none; }
 .at-glass .face { display: block; width: 56px; height: 56px; flex: none; border: 2px solid var(--ink); background: var(--paper); overflow: hidden; }
 .at-glass .says { font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.38; margin: 0; }
-.ring-ringing { animation: ring 0.15s linear 4; }
+/* Two rings, 400 of each and 600 between, as the bell has them: the arcs stand out while it rings. */
+.ring-ringing { animation: ring calc(100ms * min(1, var(--pace) * 9)) linear 4, ring calc(100ms * min(1, var(--pace) * 9)) linear 1s 4; }
+.ring-ringing .ring-arcs { animation: rings calc(1400ms * min(1, var(--pace) * 9)) linear; }
+@keyframes rings { 0%, 28% { opacity: 1; scale: 1.12; } 29%, 71% { opacity: 0.35; scale: 1; } 72%, 99% { opacity: 1; scale: 1.12; } }
+/* Who has come is first a shadow far down the hall, then stands at the glass. */
+.door-glass [data-comes] { transform-origin: 50% 100%; animation: at-the-glass calc(280ms * var(--pace)) ease-out calc(var(--at) * var(--pace)) backwards; }
+@keyframes at-the-glass { from { opacity: 0; scale: 0.72; } }
 /* The telephone ringing: two arcs each side of it, as a comic draws a ring, besides its lit outline. */
-.ring-arcs { position: absolute; inset: -14% -60%; width: 220%; height: 128%; overflow: visible; pointer-events: none; }
+.ring-arcs { position: absolute; inset: -14% -60%; width: 220%; height: 128%; overflow: visible; pointer-events: none; opacity: 0.55; }
 .ring-arcs path { fill: none; stroke: var(--paper); stroke-width: 3; stroke-linecap: round; opacity: 0.9; filter: drop-shadow(0 0 2px color-mix(in srgb, var(--ink) 70%, transparent)); }
 /* Someone in the street shouting up at the window: it rings as the telephone does, and in Act 1 smoke rises over the roofs. */
 .window-call { overflow: visible; }
 .window-smoke { filter: blur(4px); }
 .window-smoke path { fill: color-mix(in srgb, var(--ink) 58%, var(--paper)); opacity: 0.55; }
 @keyframes ring { 0% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } 100% { transform: rotate(0); } }
+/* The telephone itself goes with its bell, on its foot (Alive.tsx): it is there only while it rings. */
+.alive-phone { position: absolute; pointer-events: none; animation: alive-gone 1ms linear calc(1420ms * min(1, var(--pace) * 9)) forwards; }
+.alive-phone-swing { transform-origin: 45% 94%; animation: alive-swing calc(80ms * min(1, var(--pace) * 9)) linear 5, alive-swing calc(80ms * min(1, var(--pace) * 9)) linear calc(1s * min(1, var(--pace) * 9)) 5; }
+@keyframes alive-swing { 0%, 100% { transform: none; } 25% { transform: translate(-1.5px, -1px) rotate(-1.5deg); } 75% { transform: translate(1.5px, 0) rotate(1.5deg); } }
+@keyframes alive-gone { to { visibility: hidden; } }
+
+/* What lives in the office by itself (Alive.tsx), each in its own time. */
+.alive-view { position: absolute; left: 0; width: 100%; overflow: hidden; pointer-events: none; }
+.alive-flow { position: absolute; overflow: hidden; mask: linear-gradient(to bottom, transparent, var(--ink) 18%, var(--ink) 82%, transparent), linear-gradient(to right, transparent, var(--ink) 18%, var(--ink) 82%, transparent); mask-composite: intersect; }
+.alive-flow > span { position: absolute; opacity: 0; animation: alive-flow 4.4s linear calc(var(--nth) * -2.2s) infinite; }
+@keyframes alive-flow { from { transform: translate(-0.8%, 3.6%); } 50% { opacity: 1; } to { transform: translate(0.8%, 0); } }
+.alive-puff { position: absolute; aspect-ratio: 1; margin: -6% 0 0 -6%; border-radius: 50%; opacity: 0; animation: alive-puff 10s linear infinite; }
+@keyframes alive-puff { from { opacity: 0; transform: scale(0.3, 0.5); } 22% { opacity: 0.34; } 60% { opacity: 0.24; } to { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.7, 1.2); } }
+.alive-rain { position: absolute; inset: 0 -12%; transform: skewX(-11deg); }
+.alive-rain svg { position: absolute; left: 0; top: 0; width: 100%; height: 200%; animation: alive-rain calc(900ms + var(--nth) * 330ms) linear infinite; }
+.alive-rain path { fill: none; stroke-width: 1.3; vector-effect: non-scaling-stroke; opacity: calc(0.42 - var(--nth) * 0.16); }
+@keyframes alive-rain { from { transform: translateY(-50%); } }
+.alive-lamp { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 34% 42% at 20% 68%, var(--ink) 0%, color-mix(in srgb, var(--ink) 55%, transparent) 45%, transparent 100%); opacity: 0; --dim: 0.1; animation: alive-lamp 13.7s ease-in-out infinite; }
+.alive-lamp[data-night="true"] { --dim: 0.16; }
+@keyframes alive-lamp { 0%, 9% { opacity: 0; } 26%, 34% { opacity: var(--dim); } 52%, 61% { opacity: 0; } 61.6% { opacity: calc(var(--dim) * 2.4); } 62.2%, 63.2% { opacity: 0; } 63.8% { opacity: calc(var(--dim) * 1.7); } 64.5% { opacity: 0; } 84% { opacity: calc(var(--dim) * 0.7); } }
+.alive-shift { position: absolute; inset: 0; transform-origin: 50% 118%; animation: alive-shift 11.3s cubic-bezier(0.4, 0, 0.3, 1) -1.5s infinite; }
+@keyframes alive-shift { 0%, 21% { transform: none; } 27%, 54% { transform: translateX(1.6%) rotate(1.1deg); } 57%, 61% { transform: translateX(1.2%) rotate(0.8deg); } 68%, 92% { transform: translateX(-1.8%) rotate(-1deg); } }
 
 /* The map (§3). */
 .map-district { cursor: pointer; fill: transparent; }
@@ -87,7 +134,11 @@ export const HUB_CSS = `
 .d-name[data-quiet="true"][data-dusk="true"][data-shown="true"] { opacity: 0.75; }
 /* The first map: each pin lifts once, in turn (W8), all done within the second an entrance has (the resize sweep reads
    a screen 1.2 s after it opens: a pin still lifting then stood elsewhere on a fresh page than after a resize). */
-.pin[data-lift="true"] { animation: pin-lift 0.6s ease-out 1 backwards; animation-delay: calc(min(var(--lift-i, 0), 4) * 90ms + 80ms); }
+.pin.pin[data-lift="true"] { animation: pin-lift 0.6s ease-out 1 backwards; animation-delay: calc(min(var(--lift-i, 0), 4) * 90ms + 80ms); }
+/* Each time the map is up: its pins light one after another, from the west. Only their light moves, so each is where it is
+   from the first and takes a press. */
+.pin { animation: pin-lights calc(160ms * var(--pace)) linear backwards; animation-delay: calc((240ms + var(--nth, 0) * 60ms) * var(--pace)); }
+@keyframes pin-lights { from { filter: brightness(0.35); } }
 @keyframes pin-lift { 0%, 100% { transform: translate(-50%, -50%); } 40% { transform: translate(-50%, calc(-50% - 16px)); } }
 .pin { position: absolute; width: 46px; height: 46px; transform: translate(-50%, -50%); border-radius: 50%; padding: 0; border: 4px solid var(--spot); background: var(--ink); overflow: visible; cursor: pointer; box-shadow: 0 3px 8px color-mix(in srgb, var(--ink) 50%, transparent); }
 .pin > .face { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
@@ -103,14 +154,14 @@ export const HUB_CSS = `
 .day-place:focus-visible { outline: none; }
 [data-form="phone"] .day-place-name { font-size: var(--fs-sm); padding: 2px 8px; }
 .pin[data-loose="true"] { transform: translate(-50%, -50%) rotate(14deg); }
-.pin[data-arrived="true"] { animation: pin-pulse 0.9s ease-out 1; }
+.pin.pin[data-arrived="true"] { animation: pin-pulse 0.9s ease-out 1; }
 @keyframes pin-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--spot) 90%, transparent); } 100% { box-shadow: 0 0 0 22px color-mix(in srgb, var(--spot) 0%, transparent); } }
 .pin .pencil-ring { position: absolute; inset: -11px; pointer-events: none; }
 .pin .lemon { position: absolute; right: -10px; top: -10px; }
 .pin-tag { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 4px); display: flex; gap: 2px; align-items: center; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 1px 4px; white-space: nowrap; pointer-events: none; }
 /* The kind of lead, under its tag's symbols and inside the tag's own box. */
 .pin-tag[data-kind="true"] { padding-bottom: 17px; }
-.pin-job { position: absolute; left: 0; right: 0; bottom: 1px; text-align: center; color: var(--mark); font-family: var(--font-display); font-size: 14px; line-height: 1; text-transform: uppercase; letter-spacing: var(--track-display); }
+.pin-job { position: absolute; left: 0; right: 0; bottom: 1px; text-align: center; color: var(--mark); font-family: var(--font-display); font-size: 14.5px; line-height: 1; text-transform: uppercase; letter-spacing: var(--track-display); }
 .pin-tag .day-pips { gap: 2px; }
 /* On a phone a pin's tag takes the finger as its pin does: a tap opens the card, a hold on a fact reads it (LN496). */
 [data-form="phone"] .pin-tag { pointer-events: auto; }
@@ -133,7 +184,7 @@ export const HUB_CSS = `
 .ahead-name { background: color-mix(in srgb, var(--ink) 82%, transparent); padding: 3px 8px; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: 0.06em; text-transform: uppercase; width: max-content; box-sizing: border-box; line-height: 1.2; text-align: right; }
 [data-form="phone"] .ahead-name { font-size: 11px; padding: 2px 5px; }
 .day-strip { position: absolute; display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; background: color-mix(in srgb, var(--ink) 85%, transparent); padding: 6px; border: 2px solid var(--paper); }
-.day-strip span { height: 22px; border: 1px solid var(--paper); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 12px; }
+.day-strip span { height: 22px; border: 1px solid var(--paper); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 14.5px; }
 /* A phone's tap pad in the strip (CityMap.tsx DayStrip) is no day. */
 .day-strip > [data-tap-pad] { height: auto; border: 0; }
 .day-strip span[data-past="true"] { opacity: 0.45; text-decoration: line-through; }
@@ -148,7 +199,16 @@ export const HUB_CSS = `
 .back.file-way-on { border-color: var(--spot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--spot) 45%, transparent); }
 .lead-pop { position: absolute; z-index: 6; }
 /* A day off looked at before it is taken (the owner, 2026-12-06): Study, the Fence or Rest over the place. */
-.dayoff-look { position: absolute; inset: 0; z-index: var(--z-flight); background: var(--ink); }
+/* One page laid over another (Laid.tsx). */
+.laid { position: absolute; inset: 0; overflow: hidden; z-index: var(--z-flight); }
+/* Whatever stands over such pages is above them, though each is above the place under it. */
+.laid-pages { position: absolute; inset: 0; isolation: isolate; }
+.laid[data-laid="comes"] { animation: sheet-comes calc(240ms * var(--pace)) var(--ease-out) backwards; }
+.laid[data-laid="fades"] { pointer-events: none; animation: sheet-fades calc(200ms * var(--pace)) linear forwards; }
+@keyframes sheet-fades { to { opacity: 0; } }
+.laid[data-laid="leaves"] { pointer-events: none; animation: sheet-leaves calc(160ms * var(--pace)) var(--ease-in) forwards; }
+@keyframes sheet-leaves { to { translate: 100% 0; } }
+.dayoff-look { position: absolute; inset: 0; background: var(--ink); }
 .day-mark { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); letter-spacing: var(--track-display); font-size: var(--fs-md); color: var(--paper); background: var(--ink); padding: 2px 8px; border: var(--stroke-hair) solid var(--paper); white-space: nowrap; }
 .day-mark[data-day-mark="look"] { border-style: dashed; }
 .pop-shade { position: absolute; inset: 0; z-index: 5; background: color-mix(in srgb, var(--ink) 25%, transparent); border: 0; padding: 0; cursor: default; }
@@ -164,7 +224,7 @@ export const HUB_CSS = `
 .station:focus-visible { outline: none; }
 .station .door-wrap { display: block; }
 .station .figure { position: absolute; bottom: 0; pointer-events: none; filter: drop-shadow(0 6px 8px color-mix(in srgb, var(--ink) 55%, transparent)); }
-.station .figure-bust { border: 3px solid var(--ink); border-radius: 50% / 46%; overflow: hidden; background: var(--paper); box-shadow: 0 6px 14px color-mix(in srgb, var(--ink) 55%, transparent); filter: none; }
+.station .figure-bust { border: 3px solid var(--ink); border-radius: 50%; overflow: hidden; background: var(--paper); box-shadow: 0 6px 14px color-mix(in srgb, var(--ink) 55%, transparent); filter: none; }
 .station .contact { position: absolute; right: -18px; bottom: -6px; width: 64px; height: 64px; border: 3px solid var(--ink); border-radius: 50%; overflow: hidden; background: var(--paper); }
 .station .tag { background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 4px 8px; font-family: var(--font-type); font-size: var(--fs-xs); line-height: 1.25; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .station .tag .facts { display: flex; gap: 4px; align-items: center; }
@@ -176,9 +236,10 @@ export const HUB_CSS = `
 /* The close scene and the walk home (§1.4, §11). */
 .close-scene { position: absolute; inset: 0; cursor: pointer; }
 .close-scene .dim { position: absolute; inset: 0; background: color-mix(in srgb, var(--ink) 60%, transparent); }
-.close-slip { position: absolute; top: 36px; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
+.close-slip { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
 .close-card { position: absolute; display: flex; flex-direction: column; gap: 10px; }
 .close-speech { display: flex; gap: 22px; align-items: flex-start; }
+.close-speech .who, .at-glass .who { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
 .close-card .bust { width: 168px; height: 168px; border: var(--stroke) solid var(--paper); flex: none; background: var(--paper); }
 .close-card[data-short="true"] .close-speech { justify-content: center; align-items: center; }
 .close-card[data-short="true"] .bust { width: 120px; height: 120px; }
@@ -199,23 +260,38 @@ export const HUB_CSS = `
 .close-card .rule { border: 0; border-top: 2px solid var(--ink); margin: 12px 0; opacity: 0.6; }
 .close-card .drop { display: block; width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--spot); overflow: hidden; flex: none; animation: drop-in 0.35s ease-out 1; }
 @keyframes drop-in { 0% { transform: translateY(-30px); opacity: 0; } 100% { transform: none; opacity: 1; } }
-.walk-casing { fill: none; stroke: color-mix(in srgb, var(--ink) 80%, transparent); stroke-width: 10; stroke-linecap: round; }
-.walk-line { fill: none; stroke: var(--paper); stroke-width: 5; stroke-dasharray: 2 11; stroke-linecap: round; }
+.walk-step { fill: var(--paper); stroke: color-mix(in srgb, var(--ink) 80%, transparent); stroke-width: 4; paint-order: stroke; animation: walk-step calc(60ms * var(--pace)) ease-out calc(var(--at) * var(--pace)) backwards; transform-box: fill-box; transform-origin: center; }
+@keyframes walk-step { from { visibility: hidden; transform: scale(1.7); } }
+[data-region="walk"][data-left="true"] .walk-step { animation: none; }
+/* The map carried off the office's wall and back up on it (Carry.tsx). */
+.carried { position: absolute; inset: 0; overflow: hidden; transform-origin: 0 0; will-change: transform; z-index: 4; box-shadow: 0 6px 0 color-mix(in srgb, var(--ink) 55%, transparent); animation: carry-goes calc(240ms * var(--pace)) cubic-bezier(0.5, 0, 0.4, 1) both; }
+.carried[data-comes="true"] { animation: carry-comes calc(280ms * var(--pace)) cubic-bezier(0.3, 0, 0.2, 1) both; }
+.carried[data-comes="false"] { pointer-events: none; }
+@keyframes carry-comes { from { transform: var(--wall); } to { transform: none; } }
+@keyframes carry-goes { from { transform: none; } to { transform: var(--wall); } }
 .walk-from { cursor: default; }
 
 /* The opening (§1.2). */
 .prologue { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); cursor: pointer; }
-.prologue[data-phase="freeze"] { backdrop-filter: grayscale(1) brightness(0.85); -webkit-backdrop-filter: grayscale(1) brightness(0.85); }
-/* The black beat is black (hub look, defect 14: it was the skin's navy ink): the ink taken down to near-black. */
-.prologue[data-phase="black"], .prologue[data-phase="panel"] { isolation: isolate; }
-.prologue[data-phase="black"]::before, .prologue[data-phase="panel"]::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); filter: brightness(0.18) saturate(0.4); }
-.prologue[data-phase="black"], .prologue[data-phase="panel"] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+/* The first case with nothing on it but who is there: his hand, the plates, the chips and END TURN come with the fight. */
+[data-opening] [data-region="encounter"] > :not(style, [data-region="backdrop"], .enc-say) { opacity: 0 !important; }
+/* The place stands dim in the dark until who is in it has come. */
+[data-region="prologue"][data-phase="coming"] { opacity: 0.9; }
+.prologue .lamp-up { --from: 0.9; }
+.freeze-photo { position: absolute; inset: 0; backdrop-filter: grayscale(1) brightness(0.85); -webkit-backdrop-filter: grayscale(1) brightness(0.85); animation: freeze-taken 1ms linear calc(360ms * var(--pace)) backwards; }
+@keyframes freeze-taken { from { opacity: 0; } }
+.freeze-flash { position: absolute; inset: 0; background: var(--paper); opacity: 0; animation: freeze-flash 50ms linear calc(360ms * var(--pace)); }
+@keyframes freeze-flash { from, to { opacity: 1; } }
+.prologue[data-phase="black"], .panel-sheet { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
 .prologue .freeze-line { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); background: var(--paper); color: var(--on-paper); font-family: var(--font-body); font-size: var(--fs-lg); padding: 10px 18px; border: var(--stroke) solid var(--ink); max-width: 70%; text-align: center; }
 .prologue { container-type: size; }
-.prologue[data-phase="black"], .prologue[data-phase="panel"] { padding: 12px 16px; }
+.prologue[data-phase="black"], .panel-sheet { padding: 12px 16px; }
+.panel-sheet { position: absolute; inset: 0; box-sizing: border-box; }
+.panel-sheet[data-comes] { animation: sheet-comes calc(240ms * var(--pace)) var(--ease-out) backwards; }
+@keyframes sheet-comes { from { translate: 100% 0; } }
 /* A picture as large as the window leaves room for over its lines, the opening's and those between acts alike. */
 .pic-room { flex: 1 1 0; min-height: 0; width: 100%; display: grid; place-items: center; container-type: size; }
-.pic-room > * { position: relative; box-sizing: border-box; width: min(100cqw, calc(100cqh * 16 / 9)); aspect-ratio: 16 / 9; border: var(--stroke) solid var(--paper); overflow: hidden; }
+.pic-room > * { grid-area: 1 / 1; position: relative; box-sizing: border-box; width: min(100cqw, calc(100cqh * 16 / 9)); aspect-ratio: 16 / 9; border: var(--stroke) solid var(--paper); overflow: hidden; }
 .go-on { position: absolute; right: 14px; bottom: 14px; width: 26px; height: 26px; color: var(--paper); filter: drop-shadow(0 0 3px var(--ink)); pointer-events: none; animation: yard-go-on 1.4s ease-in-out 700ms infinite alternate both; }
 @keyframes yard-go-on { from { opacity: 0.25; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .go-on { animation: none; } }
@@ -228,11 +304,22 @@ export const HUB_CSS = `
 [data-form="phone"] .cutscene .cutscene-lines { flex-wrap: nowrap; gap: 20px; padding: 0 36px; }
 .prologue .panel-said { display: flex; gap: 14px; align-items: center; }
 .prologue .panel-face { width: 64px; height: 64px; flex: none; border: var(--stroke) solid var(--paper); background: var(--paper); }
+[data-form="desk"] .prologue[data-phase="black"] .panel-line { font-size: 30px; line-height: 1.35; }
+[data-form="desk"] .prologue[data-phase="black"] .panel-face { width: 96px; height: 96px; }
+[data-form="desk"] .prologue[data-phase="black"] .panel-said { gap: 24px; }
 .prologue .panel-line { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); text-align: left; }
 
 /* The cutscenes between acts (rule 186, K1): built from the opening's player, on the same near-black. */
-.cutscene { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); cursor: pointer; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 12px 16px; }
-.cutscene::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); filter: brightness(0.18) saturate(0.4); }
+.cutscene { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); cursor: pointer; isolation: isolate; }
+/* Each page slides over the one before it as the opening's do, and its painting comes a little closer for as long as it stands. */
+.cutscene[data-over] { pointer-events: none; }
+.cutscene .act-card { animation: none; }
+/* The next act is a larger thing than the next page: it is seen to come, and its number after it. */
+.cutscene[data-region="act-beat"] .laid[data-laid="comes"] { animation-duration: calc(480ms * var(--pace)); animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1); }
+.cutscene .act-word { animation-delay: calc(420ms * var(--pace)); }
+.closer { position: absolute; inset: 0; animation: closer calc(6s * min(1, var(--pace) * 9)) linear forwards; }
+@keyframes closer { to { scale: 1.02; } }
+.cutscene .heal-over { position: absolute; left: 0; right: 0; bottom: 8%; display: flex; justify-content: center; }
 .cutscene .cutscene-lines { max-width: 1240px; display: flex; gap: 36px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
 .cutscene .cutscene-said { display: flex; gap: 14px; align-items: center; }
 .cutscene .cutscene-face { width: 64px; height: 64px; flex: none; border: var(--stroke) solid var(--paper); background: var(--paper); }
@@ -240,7 +327,6 @@ export const HUB_CSS = `
 .cutscene .cutscene-line { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.4; text-align: center; color: var(--paper); }
 .cutscene blockquote.cutscene-line { font-style: italic; }
 .cutscene blockquote.cutscene-line footer { font-style: normal; margin-top: 4px; font-size: var(--fs-md); }
-.cutscene.heal-beat { justify-content: center; }
 /* The case file's Scenes: each seen cutscene's first picture, small, pressed to play it again. */
 .scene-thumb { position: relative; width: 96px; height: 54px; padding: 0; border: var(--stroke) solid var(--paper); overflow: hidden; background: var(--ink); }
 .scene-thumb:hover, .scene-thumb:focus-visible { border-color: var(--spot); }
@@ -257,15 +343,24 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 
 /* Somebody in the office of a morning (Caller.tsx): him and what he says at the left, his answers at the right, each a slip of paper. */
 .caller-room { position: absolute; inset: 0; }
-.caller-room img { display: block; width: 100%; height: 100%; filter: brightness(0.42); }
-.caller { position: absolute; inset: 36px 0 0; display: flex; align-items: center; justify-content: center; gap: 48px; padding: 24px; overflow-y: auto; }
-.caller-room[data-there] { top: 36px; }
+.caller-room img { display: block; width: 100%; height: 100%; }
+.caller-room:not([data-there]) { filter: brightness(0.42); }
+/* He comes in from the door's side. */
+.caller, .at-the-door { animation: from-the-door calc(200ms * var(--pace)) var(--ease-out) backwards; }
+.caller { animation-delay: calc(160ms * var(--pace)); }
+@keyframes from-the-door { from { translate: -100vw 0; } }
+.caller { position: absolute; inset: 0 0 0 var(--his-column); display: flex; align-items: center; justify-content: center; gap: 48px; padding: 24px; overflow-y: auto; }
 .caller-room[data-there] img { filter: brightness(0.85); object-position: 50% 0 !important; }
 .caller-room[data-there]::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, var(--ink) 85%); }
 .caller[data-there] { flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 14px; padding: 24px 48px 36px; }
 .caller[data-there] .caller-who, .caller[data-there] .caller-ways { flex: 0 0 auto; }
 .caller[data-there] .caller-ways { flex-direction: row; }
 .caller[data-there] .caller-way { flex: 1 1 0; }
+.caller-room[data-there="dark"] img { filter: none; }
+.caller-room[data-there="dark"]::after { inset: 60% 0 0; background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 55%, transparent) 45%, var(--ink) 96%); }
+.caller[data-there="dark"] { padding-bottom: 24px; }
+.caller[data-there="dark"] .caller-who { text-shadow: 0 0 3px var(--ink), 0 0 10px var(--ink), 0 0 18px var(--ink); }
+.caller[data-words-at="right"] .caller-who { align-items: flex-end; }
 .caller-who { flex: 0 1 320px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .caller-face { display: block; width: 260px; height: 260px; border: var(--stroke) solid var(--paper); background: var(--paper); overflow: hidden; }
 .caller-who h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; }
@@ -277,6 +372,9 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 .caller-way:hover:enabled, .caller-way:focus-visible { outline: 3px solid var(--spot); outline-offset: 2px; }
 .caller .caller-way:disabled { opacity: 1; background: color-mix(in srgb, var(--paper) 38%, var(--ink)); color: var(--ink); }
 .caller .caller-way:disabled [data-side="pays"] { color: inherit; text-decoration: underline; }
+/* The answer he gave stays lit while the others go dark. */
+.caller .caller-way.given:disabled { background: var(--paper); color: var(--on-paper); border-style: solid; }
+.caller .caller-way.given:disabled [data-side="pays"] { color: var(--mark); text-decoration: none; }
 /* Somebody at the door with something to sell (AtTheDoor.tsx): his paper tag on the door, and what he has opened large. */
 .caller-face img { object-position: 50% 100% !important; }
 .door-tag { --cut: var(--paper); position: absolute; display: flex; align-items: center; gap: 8px; padding: 5px; min-width: 0; min-height: 0; border: var(--stroke-hair) solid var(--ink); border-radius: 3px; background: var(--paper); color: var(--ink); transform: rotate(-2deg); box-shadow: 0 4px 8px color-mix(in srgb, var(--ink) 60%, transparent); }
@@ -308,23 +406,33 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 [data-form="phone"] .door-tag .door-thing-sign { right: -2px; bottom: -2px; padding: 1px; }
 [data-form="phone"] .door-tag-price { flex: none; font-size: var(--fs-lg); }
 [data-form="phone"] .door-good .door-thing { height: 96px; }
-[data-form="phone"] .caller { inset: 44px 0 0; gap: 20px; padding: 10px 16px; align-items: flex-start; }
+[data-form="phone"] .caller { inset: 0 0 0 var(--his-column); gap: 20px; padding: 10px 16px; align-items: flex-start; }
 [data-form="phone"] .caller-who { flex: 0 0 200px; gap: 6px; }
 [data-form="phone"] .caller-face { width: 96px; height: 96px; }
 [data-form="phone"] .caller-who p { font-size: var(--fs-md); }
 [data-form="phone"] .caller-ways { gap: 8px; flex: 1 1 auto; }
 [data-form="phone"] .caller-way { padding: 6px 12px; gap: 0; min-height: 44px; }
-[data-form="phone"] .caller-room[data-there] { top: 44px; }
 [data-form="phone"] .caller[data-there] { padding: 8px 12px 10px; gap: 6px; align-items: stretch; }
 [data-form="phone"] .caller[data-there] .caller-who, [data-form="phone"] .caller[data-there] .caller-ways { flex: 0 0 auto; }
+[data-form="phone"] .caller-room[data-there="dark"]::after { inset: 38% 0 0; }
+[data-form="phone"] .caller[data-words-at="right"] .caller-who { align-items: flex-start; }
 
 /* The shop and the days off as rooms (§5). */
 [data-region="fence"] .run-body, [data-region="study"] .run-body { isolation: isolate; }
-.room-pic { position: absolute; inset: 0; z-index: -1; }
+.room-pic { position: absolute; inset: 0; }
 .room-pic img { filter: brightness(0.55); }
 [data-region="fence"] .price { background: var(--ink); padding: 2px 8px; }
-[data-region="fence"] .rosa-gold { background: var(--ink); padding: 2px 8px; align-self: flex-start; }
 .fence-rosa .host-line { font-family: var(--font-body); font-style: italic; background: var(--paper); color: var(--on-paper); padding: 8px 12px; border: 2px solid var(--ink); transform: rotate(-1deg); }
 .rest-scene { position: absolute; inset: 0; z-index: var(--z-flight); background: var(--ink); overflow: hidden; }
+.rest-scene > .hub-pic { inset: 0; transform: scale(1.7); transform-origin: 100% 88%; filter: brightness(0.6); container-type: size; }
+.rest-scene > .hub-pic[data-to-the-cot="true"] { animation: to-the-cot calc(240ms * var(--pace)) var(--ease-out); }
+@keyframes to-the-cot { from { transform: none; filter: none; } }
+.falls-dark { position: absolute; inset: 0; animation: falls-dark calc(var(--falls) * var(--pace)) linear; }
+@keyframes falls-dark { from { opacity: 0; } }
+/* A day off's night: its light sinks at its end, and the office comes out of that dark (Dawn.tsx). */
+.night { animation: night calc(var(--turns) * var(--pace)) ease-in calc(var(--comes) * var(--pace)) both; }
+@keyframes night { from, 55% { filter: none; } to { filter: brightness(0.6) saturate(0.85); } }
+.night-heal { position: absolute; left: 0; right: 0; bottom: 6%; display: flex; justify-content: center; }
+.heal-large { flex: 0 1 640px !important; padding: 12px 22px; background: var(--ink); color: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow-hard); font-size: 34px; }
 .rest-scene .line { position: absolute; left: 50%; bottom: 10%; transform: translateX(-50%); background: var(--paper); color: var(--on-paper); font-family: var(--font-body); font-style: italic; font-size: var(--fs-lg); padding: 10px 18px; border: var(--stroke) solid var(--ink); max-width: 70%; display: flex; gap: 18px; align-items: center; }
 `;

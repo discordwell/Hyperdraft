@@ -374,6 +374,20 @@ describe("a card that takes a thing, with two things standing", () => {
     expect(t.acts()).toEqual([playOn(card, guards[1]!)]);
   });
 
+  // Regression (2026-12-23): picked by a click, it stayed up on a click where it can't go, and only the card itself or
+  // Escape put it down.
+  it("is put down by a click on him or on the empty band, and is not spent", () => {
+    const s = twoThings();
+    const card = cardIn(s, "surprise");
+    for (const elsewhere of [`[data-figure-tip="${HERO}"]`, '[data-region="band"]']) {
+      const t = table(s);
+      press(t.draw(), handCard(card), MOUSE);
+      expect(t.model().aim, elsewhere).toBe(card);
+      press(t.draw(), elsewhere, MOUSE);
+      expect([t.model().aim, t.acts()], elsewhere).toEqual([null, []]);
+    }
+  });
+
   it("is picked up by Enter, which cannot choose the thing, and a drop on the stage away from both leaves it picked up", () => {
     const s = twoThings();
     const card = cardIn(s, "surprise");
@@ -450,17 +464,18 @@ describe("a click or a tap never spends a card", () => {
 
   // Regression (the fresh player, 2026-12-22): with Hello, Everybody! picked up, a click on a thing opened the thing's
   // page in the wiki and played nothing. The shell leaves every click in a part so marked to that part (ui/Tip.tsx).
-  it("the whole room, whatever stands in it, takes the click only while a card that goes anywhere in it is held", () => {
+  // One that goes to a thing takes them too: a click where it can't go puts it down, and opens no page (2026-12-23).
+  it("the whole room, whatever stands in it, takes the click only while a card is held", () => {
     const takes = (markup: string, spot: string): boolean => pathTo(markup, spot)!.some((t) => t.includes(` ${TAKES_CLICKS}=`));
     const s = twoThings();
-    for (const [k, whole] of [["hello", true], ["surprise", false]] as const) {
+    for (const k of ["hello", "surprise"] as const) {
       const t = table(s);
       const spots = [`[data-figure-tip="${HERO}"]`, ...thingsOf(s, "moth").flatMap((uid) => [`[data-figure-tip="${thingFigure(uid)}"]`, `[data-plate-of="${thingFigure(uid)}"]`])];
       const rest = t.draw();
       for (const spot of spots) expect([k, spot, takes(rest, spot)]).toEqual([k, spot, false]);
       press(rest, handCard(cardIn(s, k)), MOUSE);
       const held = t.draw();
-      for (const spot of spots) expect([k, spot, takes(held, spot)]).toEqual([k, spot, whole]);
+      for (const spot of spots) expect([k, spot, takes(held, spot)]).toEqual([k, spot, true]);
     }
   });
 

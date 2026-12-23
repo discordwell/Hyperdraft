@@ -21,7 +21,7 @@ import type { FoeTrait } from "../../../packages/core/src/index.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { GOES_WITH_IT, HOLD } from "./beats.tsx";
 import { BestLine, Claim, EdgeWord, LAND, LINE_LOOK, LandHarm, afterLine, claimsOf, tookWords, written } from "./line.tsx";
-import { Num, WOULD_GO, WOULD_ON_PAPER, wouldCome } from "./num.tsx";
+import { Num, ON_PAPER, WOULD_GO, wayInk, wouldCome } from "./num.tsx";
 import { figure, whole } from "./sum.tsx";
 import type { End, FightLayout, GlyphName, Landed, LineTurn, LineView, Paid, Share } from "./shape.tsx";
 import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
@@ -100,8 +100,8 @@ export function PayMark(props: { readonly pay: SpotPay; readonly size: number; r
 
 // ---- the board ---------------------------------------------------------------------------------------------------------------
 
-/** On a desk it hangs from the top row, and a sentence takes one line of it: the foes' intents begin at `foot`, all but a knight's. `chips`: half a foe's intent and a gap; `edge`: as near the page's edge as it goes; `drop`: how much lower it hangs over the page's left, where the gods' feats stand along the top. */
-const DESK = { from: 0.405, wide: 690, beside: 580, text: 20, line: 24, foot: 118, chips: 90, edge: 16, drop: 36 } as const;
+/** On a desk it hangs from the top row, and the longest sentence takes one line of it (`letter`: how wide one of its letters is, `sides`: what is round them): the foes' intents begin at `foot`, all but a knight's. `chips`: half a foe's intent and a gap; `edge`: as near the page's edge as it goes; `drop`: how much lower it hangs over the page's left, where the gods' feats stand along the top. */
+const DESK = { from: 0.385, wide: 756, share: 0.44, letter: 9.7, sides: 34, beside: 580, text: 20, line: 24, foot: 118, chips: 90, edge: 16, drop: 36 } as const;
 /** On a phone it is the top row's middle, from who is next in to the buttons: under it the foes' intents stand. */
 const TOUCH = { from: 334, right: 222, text: 13, line: 14 } as const;
 /** Under it, where a kind has its own pay: between the end of her line's counts and the number over the first foe. */
@@ -113,12 +113,15 @@ const WORDED = 2;
 /**
  * Where the board hangs: over the middle of the stage, in the same place in every fight but one. A knight stands so high
  * that the move over his head would be behind it: there it hangs left of him, no wider than leaves room for what is on the
- * bar, and under the gods' feats, which stand along the top there. (By the last boss it hung behind them.)
+ * bar, and under the gods' feats, which stand along the top there. (By the last boss it hung behind them.) On a page too
+ * narrow for the sentence (`says`) in one line its foot is lower, and so more of them stand too high for it: at The Field
+ * Kitchen it lay over what the Greedygut was about to do.
  */
-export function boardAt(w: number, phone: boolean, foes: FightLayout["foes"] = []): { readonly x: number; readonly w: number; readonly drop: number } {
+export function boardAt(w: number, phone: boolean, foes: FightLayout["foes"] = [], says = ""): { readonly x: number; readonly w: number; readonly drop: number } {
   if (phone) return { x: TOUCH.from, w: w - TOUCH.from - TOUCH.right, drop: 0 };
-  const at = { x: Math.round(w * DESK.from), w: Math.min(DESK.wide, Math.round(w * 0.4)), drop: 0 };
-  const high = foes.filter((f) => f.intent.y < DESK.foot).map((f) => f.intent.x - DESK.chips);
+  const at = { x: Math.round(w * DESK.from), w: Math.min(DESK.wide, Math.round(w * DESK.share)), drop: 0 };
+  const lines = Math.max(1, Math.ceil((says.length * DESK.letter) / (at.w - DESK.sides)));
+  const high = foes.filter((f) => f.intent.y < DESK.foot + (lines - 1) * DESK.line).map((f) => f.intent.x - DESK.chips);
   if (high.length === 0) return at;
   const wide = Math.min(at.w, DESK.beside);
   const x = Math.max(DESK.edge, Math.min(at.x, ...high.map((x) => x - wide)));
@@ -140,14 +143,17 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
   const p = props.phone === true;
   const look = p ? TOUCH : DESK;
   const row = rowOf(trick.key);
-  const pays = row?.pays ?? [];
+  const pays = trick.still ? [] : (row?.pays ?? []);
   const up = paid !== null && paid.to === null && row?.again !== true;
   const tip = useTip({ title: props.place, line: `${trick.rule}${trick.note === null ? "" : ` Now: ${trick.note}.`} ${pays.length === 0 ? "" : `It pays ${payWords(pays, row?.either)}.`}`.trim() });
   if (row === null || (trick.state === "done" && row.again !== true)) return null;
-  const r = boardAt(props.wide, p, props.foes);
+  const r = boardAt(props.wide, p, props.foes, trick.says);
   const then = props.then ?? null;
   const gone = trick.state === "gone";
   const spoilt = !gone && then?.state === "gone";
+  // Where a price of the place outlives its trick, the sign says that alone and stays as bright. Regression (2026-12-23, a
+  // fresh player at The Play, Again): it went dark as the first man fell, and each landing took her 6 health as before.
+  const dim = (gone && !trick.still) || spoilt;
   const lit = then === null ? props.lit : then.does === true || then.state === "done";
   const note = then === null ? trick.note : then.note;
   /** How far the thing is, for a trick that takes more than one: "two left". */
@@ -181,7 +187,7 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
   const chain: CSSProperties = { position: "absolute", bottom: "100%", width: 0, height: CHAIN + r.drop, borderLeft: "3px dotted var(--game-iron-edge)" };
   return (
     <div data-region="spot-board" data-spot-trick={trick.key} data-trick-state={trick.state} {...(props.lit && !gone ? { "data-lit": "true" } : {})} {...(then !== null && lit !== props.lit ? { "data-would-light": String(lit) } : {})} style={{ position: "absolute", left: r.x, top: props.top + (p ? 0 : CHAIN) + r.drop, width: r.w, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: "var(--z-live)", transition: "transform 420ms ease-in 260ms", transform: up ? "translateY(-190%)" : undefined }}>
-      <div {...tip} role="note" aria-label={`${props.place}. ${trick.says}`} style={{ ...LINE_LOOK, position: "relative", boxSizing: "border-box", maxWidth: "100%", padding: p ? "2px 6px 3px" : "3px 14px 5px", borderRadius: p ? "0 0 6px 6px" : 6, borderColor: lit && !gone && !spoilt ? "var(--hot)" : "var(--game-iron-edge)", boxShadow: lit && !gone && !spoilt ? "0 0 14px var(--hot)" : undefined, opacity: gone || spoilt ? 0.45 : 1, pointerEvents: "auto", transition: then === null ? "opacity 300ms, box-shadow 200ms" : "opacity var(--would-ms, 0ms), box-shadow var(--would-ms, 0ms)" }}>
+      <div {...tip} role="note" aria-label={`${props.place}. ${trick.says}`} style={{ ...LINE_LOOK, position: "relative", boxSizing: "border-box", maxWidth: "100%", padding: p ? "2px 6px 3px" : "3px 14px 5px", borderRadius: p ? "0 0 6px 6px" : 6, borderColor: lit && !gone && !spoilt ? "var(--hot)" : "var(--game-iron-edge)", boxShadow: lit && !gone && !spoilt ? "0 0 14px var(--hot)" : undefined, opacity: dim ? 0.45 : 1, pointerEvents: "auto", transition: then === null ? "opacity 300ms, box-shadow 200ms" : "opacity var(--would-ms, 0ms), box-shadow var(--would-ms, 0ms)" }}>
         {!p && <span aria-hidden="true" style={{ ...chain, left: 26 }} />}
         {!p && <span aria-hidden="true" style={{ ...chain, right: 26 }} />}
         {under && (
@@ -429,14 +435,14 @@ function ThingMark(props: { readonly end: End; readonly name: string; readonly a
       >
         <span className="display" style={{ display: "inline-flex", alignItems: "baseline", gap: p ? 4 : 7, fontSize: p ? 12 : "var(--fs-md)", lineHeight: 1 }}>
           {LAND}
-          <Num now={figure(e.deals ?? 0)} would={then} by={{ to: "over", size: 0.6 }} ink={WOULD_ON_PAPER} attrs={{ "data-value-of": VALUE.landsThing }} style={{ fontSize: p ? 15 : 26, lineHeight: 1 }} />
+          <Num now={figure(e.deals ?? 0)} would={then} by={{ to: "over", size: 0.6 }} ink={wayInk(e.deals ?? 0, props.then?.deals ?? undefined, "less", ON_PAPER)} attrs={{ "data-value-of": VALUE.landsThing }} style={{ fontSize: p ? 15 : 26, lineHeight: 1 }} />
           each
         </span>
         <span className="display" style={{ fontSize: p ? 11 : "var(--fs-sm)", lineHeight: 1 }}>
           on {props.name}
         </span>
         <LandHarm end={e} hp={props.hp} phone={p} wide={rect.w} then={props.then} />
-        {e.trick !== undefined && <EdgeWord word={e.trick.name} trick {...(p ? { phone: true } : {})} />}
+        {e.trick !== undefined && <EdgeWord word={e.trick.name} trick phone={p} />}
         <BestLine end={e} then={props.then ?? null} over={e.trick === undefined ? 0 : 1} phone={p} />
         {claimsOf(e).map((s, i) => (
           <Claim key={i} says={s} />

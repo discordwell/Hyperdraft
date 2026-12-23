@@ -31,6 +31,8 @@ export type EndNumbers = {
   readonly leaves: N;
   readonly up: N | null;
   readonly down: Maybe<boolean>;
+  /** He is out of the fight with it, and hasn't fallen (`Took.goes`). */
+  readonly goes: Maybe<boolean>;
   /** How many others go down with him. */
   readonly also: N;
   readonly wins: Maybe<boolean>;
@@ -47,6 +49,8 @@ export type EndNumbers = {
 
 /** The numbers of a fight's page that a card can change. */
 export type Numbers = {
+  /** Her health. */
+  readonly hp: N;
   readonly energy: N;
   readonly block: N;
   readonly draw: N;
@@ -69,9 +73,10 @@ export function numbersOf(o: SkateObs): Numbers | null {
   const hp = new Map(o.screen.enemies.map((e) => [e.uid as number, e.hp]));
   const ends = (o.turn?.ends ?? []).map((e): [string, EndNumbers] => {
     const on = e.took.find((t) => t.uid === e.foe);
-    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on?.falls === true && (on.up === undefined || on.twice === true), also: alsoFall(e).length, wins: e.wins, goesOn: e.goesOn === true, letsGo: e.letsGo, longest: e.longest ?? 0, trick: e.trick !== undefined, after: e.after, own: e.own ?? 0 }];
+    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on?.goes === true || (on?.falls === true && (on.up === undefined || on.twice === true)), goes: on?.goes === true, also: alsoFall(e).length, wins: e.wins, goesOn: e.goesOn === true, letsGo: e.letsGo, longest: e.longest ?? 0, trick: e.trick !== undefined, after: e.after, own: e.own ?? 0 }];
   });
   return {
+    hp: o.run.hp,
     energy: o.screen.energy,
     block: o.screen.block,
     draw: o.screen.unseenCount,
@@ -108,13 +113,13 @@ export function* playing(state: GameState, key: string): Generator<undefined, Nu
   const play = legalAction(g, state, key);
   if (play === null || play.action.t !== "play") return null;
   let all: Numbers | null = null;
-  /** The fight won with it: none of them stands, and nothing is left to count. */
-  const won = (s: GameState): Numbers | null => {
-    const now = s.run.hp > 0 ? numbersOf(engine.observe(state)) : null;
-    return now === null ? null : { ...now, foes: {} };
+  /** The fight is over with it: won, none of them stands and nothing is left to count; or it takes the last of her health. */
+  const over = (s: GameState): Numbers | null => {
+    const now = numbersOf(engine.observe(state));
+    return now === null ? null : { ...now, hp: s.run.hp, ...(s.run.hp > 0 ? { foes: {} } : {}) };
   };
   const meet = (s: GameState): boolean => {
-    const n = numbersOf(engine.observe(s)) ?? won(s);
+    const n = numbersOf(engine.observe(s)) ?? over(s);
     all = n === null ? null : all === null ? n : (common(all as Json, n as Json) as Numbers);
     return n !== null;
   };
@@ -229,9 +234,12 @@ export const ahead = new Ahead();
 /** What the fight's page shows of a card: the numbers now and with it played. */
 export type Would = { readonly now: Numbers; readonly then: Numbers };
 
+/** Every play of a card, with whom it is for. */
+const playsOf = (o: SkateObs, uid: number): readonly { readonly key: string; readonly target: number | null }[] => o.legal.flatMap((l) => (l.action.t === "play" && (l.action.card as number) === uid ? [{ key: l.key as string, target: l.action.target as number | null }] : []));
+
 /** The play that is looked at: a card's own, or the one on the foe it is held over, or on the only one it can be for. */
 export function playLooked(o: SkateObs, uid: number, over: number | null): string | null {
-  const plays = o.legal.flatMap((l) => (l.action.t === "play" && (l.action.card as number) === uid ? [{ key: l.key as string, target: l.action.target as number | null }] : []));
+  const plays = playsOf(o, uid);
   return (plays.find((p) => p.target === null) ?? plays.find((p) => p.target === over) ?? (plays.length === 1 ? plays[0] : undefined))?.key ?? null;
 }
 
@@ -252,8 +260,18 @@ export function useWould(m: Model, uid: number | null, over: string | null): Wou
   useEffect(() => {
     if (key !== null && then === undefined) ahead.first(key);
   }, [key, then]);
-  const now = then == null || o === null ? null : numbersOf(o);
-  return now === null ? null : { now, then: then! };
+  // One that is for any of them, over none yet: what it takes of her health whoever it is for is known already.
+  const each = still && uid !== null && key === null ? playsOf(o, uid).map((p) => p.key) : [];
+  const costs = () => (o === null ? null : healthOfAll(each.map((k) => ahead.read(o, k))));
+  const hp = useSyncExternalStore(ahead.subscribe, costs, costs);
+  const now = (then == null && hp === null) || o === null ? null : numbersOf(o);
+  return now === null ? null : { now, then: then ?? { ...now, hp: hp! } };
+}
+
+/** Her health after a card that could be for any of several, where it is the same whoever it is for; else null. */
+export function healthOfAll(ways: readonly (Numbers | null | undefined)[]): N | null {
+  const all = ways.map((w) => w?.hp);
+  return all[0] === undefined || all[0] === UNSURE || all.some((x) => x !== all[0]) ? null : all[0];
 }
 
 /**
@@ -292,4 +310,4 @@ export function endThen(w: Would | null, key: string): { readonly now: EndNumber
   const then = w.then.ends[key];
   return { now, then: then === undefined ? null : then === UNSURE ? NOTHING_SURE : then };
 }
-const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, also: 0, wins: false, goesOn: false, letsGo: 0, longest: 0, own: 0, trick: false, after: UNSURE };
+const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, also: 0, wins: false, goesOn: false, letsGo: 0, longest: 0, own: 0, trick: false, after: UNSURE };

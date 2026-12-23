@@ -14,7 +14,7 @@ import type { HandCard } from "../src/ui/hand/plays.ts";
 import { TABLE } from "../src/ui/hand/plays.ts";
 
 /** The least of a store a hand asks for. */
-const snap = { shell: { settings: { labels: false }, replayKind: "none" }, legal: [] };
+const snap = { shell: { settings: { labels: false }, replayKind: "none" }, legal: [], offered: [] };
 const store = {
   fx: { subscribe: () => () => {}, flying: () => false },
   skin: { card: { band: () => "tall" }, fonts: { faces: {} } },

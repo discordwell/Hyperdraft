@@ -1,0 +1,131 @@
+// What whoever steps into a cleared room of Act 3 does as he comes (mechanics/line/arrives.ts): the sign of who is next in and
+// the landing's words say it before, and her next turn has it, whatever Block she landed with.
+import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../packages/core/src/index.ts";
+import { legalActions } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import type { CardKey } from "../content/keys.ts";
+import { STARTER, fight } from "../content/keys.ts";
+import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
+import { plantHand } from "./helpers/fixture.ts";
+import { lineFor, spotFight, standing, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
+
+const uids = (s: GameState): number[] => standing(s).map((e) => e.uid);
+const wordsOf = (s: GameState, foe = uids(s)[0]!): string => viewOf(s).lands.find((l) => l.foe === foe)!.words;
+const clear = (s: GameState): GameState => endTurn(game, s, `land:${uids(s)[0]!}`).state;
+/** The sign, as the line stands. */
+const does = (s: GameState): readonly unknown[] => { const d = viewOf(s).nextDoes; return d === null ? [] : [d.does, d.n, ...(d.kind === undefined ? [] : [d.kind])]; };
+const piles = (s: GameState) => read(game, s).enc.piles;
+const withBlock = (s: GameState, n: number): GameState => edit(game, s, (es) => void (es.enc.player.block = n));
+const holding = (key: string, hand: readonly CardKey[]): GameState => plantHand(game, unhurt(fightOf(game, fight(key), [...STARTER, ...hand], { difficulty: "hard", act: 3, hp: 60 })), hand);
+const canPlay = (s: GameState, key: CardKey): boolean => { const uid = inHand(game, s, key)[0]!; return legalActions(game, s).some((a) => a.action.t === "play" && (a.action.card as number) === (uid as number)); };
+
+it("The Plaza: ropes off the kind she landed most of, for one turn, and with two level nothing", () => {
+  const S = unhurt(spotFight("a3-ledges"));
+  expect(does(S)).toEqual(["rope", 0]);
+  expect(does(tricksFor(S, [[600, "spin"], [600, "grind"]]))).toEqual(["rope", 0]);
+  const s = tricksFor(S, [[600, "spin"], [600, "spin"], [600, "grind"]]);
+  expect(does(s)).toEqual(["rope", 1, "spin"]);
+  expect(wordsOf(s)).toContain("Who steps in ropes you off: no spins next turn.");
+  const next = clear(s);
+  expect(viewOf(next).marks).toMatchObject({ roped: true, ropedOff: "spin" });
+  const keys: readonly CardKey[] = ["three_sixty", "five_o"];
+  const hand = edit(game, holding("a3-ledges", keys), (es) => void Object.assign(lineIn(game, es.state), { roped: true, ropedOff: "spin" }));
+  expect(keys.map((k) => canPlay(hand, k))).toEqual([false, true]);
+  expect(viewOf(endTurn(game, next, "ride").state).marks.roped).toBe(false);
+});
+
+it("The Forewarned: has seen her next trick, so the first of her next turn scores nothing and the second does", () => {
+  const next = clear(lineFor(unhurt(spotFight("a3-masks")), 9000));
+  expect(viewOf(next).management.hush?.next).toBe(true);
+  const keys: readonly CardKey[] = ["three_sixty", "three_sixty"];
+  const hushed = edit(game, holding("a3-masks", keys), (es) => void (lineIn(game, es.state).hushed = true));
+  const one = play(game, hushed, inHand(game, hushed, "three_sixty")[0]!).state;
+  const two = play(game, one, inHand(game, one, "three_sixty")[0]!).state;
+  expect([viewOf(one).points.tricks, viewOf(two).points.tricks > 0]).toEqual([0, true]);
+});
+
+describe("First Night", () => {
+  const S = unhurt(spotFight("a3-review"));
+  it("cuts a card out of her next hand for each star of her first landing, whatever Block she has", () => {
+    const three = withBlock(lineFor(S, 1000), 50);
+    expect(does(three)).toEqual(["lift", 3]);
+    expect(wordsOf(three)).toContain("Who steps in cuts three cards from your next hand.");
+    const next = clear(three);
+    expect([next.run.hp, piles(next).hand.length]).toEqual([999, piles(S).hand.length - 3]);
+  });
+  it("and the Critic after him goes by the first landing too", () => {
+    const second = lineFor(clear(lineFor(S, 600)), 9000);
+    expect(does(second)).toEqual(["lift", 2]);
+    expect(piles(clear(second)).hand).toHaveLength(piles(S).hand.length - 2);
+  });
+});
+
+it("One for the Wall: hangs the best trick she landed with, and she has it back when he falls", () => {
+  const s = tricksFor(unhurt(spotFight("a3-hook")), [[600, "spin"], [700, "grind"], [650, "spin"]]);
+  const best = lineIn(game, s).cards[1]!.uid;
+  const placed = edit(game, s, (es) => { const p = es.enc.piles; for (const c of lineIn(game, es.state).cards) for (const k of ["window", "unseen", "discard"] as const) p[k] = p[k].filter((u) => (u as number) !== c.uid); p.hand = p.hand.filter((h) => !lineIn(game, es.state).cards.some((c) => c.uid === (h.uid as number))); p.discard.push(...(lineIn(game, es.state).cards.map((c) => c.uid) as never[])); });
+  expect(viewOf(placed).nextDoes).toMatchObject({ does: "frame", n: 1, card: best });
+  const next = clear(placed);
+  const everywhere = (x: GameState): number[] => { const p = piles(x); return [...p.window, ...p.unseen, ...p.discard, ...p.hand.map((h) => h.uid)] as unknown as number[]; };
+  expect(everywhere(next)).not.toContain(best);
+  expect(everywhere(clear(lineFor(next, 9000)))).toContain(best);
+});
+
+it("Two Bidders: the one who steps in takes the Block she has left, and wears it", () => {
+  const s = withBlock(lineFor(unhurt(spotFight("a3-bids")), 9000), 60);
+  expect(does(s)).toEqual(["collect", 60]);
+  const { enemies } = read(game, clear(s)).enc;
+  expect(enemies).toHaveLength(1);
+  expect(enemies[0]!.block).toBeGreaterThan(0);
+});
+
+it("The Play, Again: a card for each trick of the same kind as the one before it, and none for a line that never repeats", () => {
+  const S = unhurt(spotFight("a3-rewrite"));
+  const two = tricksFor(S, [[600, "spin"], [600, "spin"], [600, "spin"], [600, "grind"]]);
+  expect(does(two)).toEqual(["lift", 2]);
+  expect(piles(clear(two)).hand).toHaveLength(piles(S).hand.length - 2);
+  const none = tricksFor(S, [[600, "spin"], [600, "grind"], [600, "spin"]]);
+  expect(does(none)).toEqual(["lift", 0]);
+  expect(wordsOf(none)).not.toContain("cuts");
+  expect(piles(clear(none)).hand).toHaveLength(piles(S).hand.length);
+});
+
+it("A Long Way for a Bag: each of the two takes 10 coin and no health", () => {
+  const s = edit(game, lineFor(unhurt(spotFight("a3-lost")), 9000), (es) => void (es.run.gold = 100));
+  expect(does(s)).toEqual(["fee", 10]);
+  const next = clear(s);
+  expect([next.run.gold, next.run.hp]).toEqual([80, 999]);
+});
+
+it("The Stairs of Old: has seen it before, so in her next turn a trick like the one before it scores nothing", () => {
+  const s = lineFor(unhurt(spotFight("a3-famous")), 9000);
+  expect(does(s)).toEqual(["heckle", 1]);
+  expect(wordsOf(s)).toContain("Who steps in has seen it before");
+  const next = clear(s);
+  expect([viewOf(s).marks.heckled, viewOf(next).marks.heckled, viewOf(endTurn(game, next, "ride").state).marks.heckled]).toEqual([false, true, false]);
+});
+
+it("The Ditch: a landing goes no further than the one she lands on", () => {
+  const s = lineFor(unhurt(spotFight("a3-ditch")), 9000);
+  const [a, b] = uids(s) as [number, number];
+  expect(viewOf(s).lands.find((l) => l.foe === a)!.landing.fells).toEqual([a]);
+  expect(uids(clear(s))).toEqual([b]);
+});
+
+it("The Bailiffs: the one who has come about spins takes 2 health for each she lands to let him in", () => {
+  const S = unhurt(spotFight("a3-early"));
+  const s = withBlock(tricksFor(S, [[600, "spin"], [600, "spin"], [900, "hands"]]), 50);
+  expect(viewOf(s).nextSwing).toBe(4);
+  expect(wordsOf(s)).toContain("you lose 4 health");
+  expect(999 - clear(s).run.hp).toBe(4);
+});
+
+it("The Bailiffs: one who has had his trick lands his hook though the landing fells him, and Block meets it", () => {
+  const S = lineFor(unhurt(endTurn(game, spotFight("a3-early"), "ride").state), 160);
+  const [grind] = uids(S) as [number];
+  const given = edit(game, S, (es) => void (lineIn(game, es.state).printed.grind = 1));
+  const lost = (s: GameState): number => s.run.hp - endTurn(game, s, `land:${grind}`).state.run.hp;
+  expect([lost(S), lost(given), lost(withBlock(given, 50))]).toEqual([0, 10, 0]);
+  expect(wordsOf(given, grind)).toContain("the hook lands all the same, for 10.");
+});

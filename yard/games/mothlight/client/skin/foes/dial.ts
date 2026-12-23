@@ -54,14 +54,14 @@ export const dial: Build = (kit) => {
   // Lids that are never in a hurry.
   const lids = sides.map((s) => { const lid = joint(boss, 0, 0, 3); lid.skin(black, 20, 6, (u, v) => { const a = (u - 0.5) * PI, b = v * PI * 0.5; return [11 * sin(a), s * 11 * cos(b * 0.72) * max(0.001, cos(a)), 1.2 + 4.4 * sin(b) * max(0, cos(a)) ** 0.7]; }, false, () => 0.8); lid.tube(gold, 18, 5, (t) => { const a = (t - 0.5) * PI; return [11 * sin(a), s * 11 * cos(PI * 0.36) * max(0.001, cos(a)), 5.6 * max(0, cos(a)) ** 0.7 + 0.8]; }, () => 0.55); return lid; });
   let stands = PI / 2;
-  kit.moves(({ time, wind, strike, hit, move, tell }) => {
+  kit.moves(({ time, wind, strike, flares, hit, move, tell }) => {
     const n = [0, 1, 2, 3].map((i) => tell(`next${i}`)), x = n[1]! - n[3]!, y = n[0]! - n[2]!, fallen = tell("fallen");
     if (abs(x) + abs(y) > 0.05) stands = atan2(y, x);
     // It ticks: a small start each second, and dead still between.
     const second = time % 1, tick = Math.exp(-second * 9) * sin(second * 42);
     needle.rotation.z = stands - PI / 2 + 0.035 * tick - 0.3 * wind + 0.12 * strike * sin(time * 40) + 2.4 * fallen + 0.2 * hit * sin(time * 30);
     needle.scale.set(1 + 0.2 * strike, 1 + 0.3 * strike, 1);
-    times(4, (i) => { kit.lamps[POINTS + i] = (0.03 + n[i]! * (0.85 + 0.12 * sin(time * 3) + 0.5 * wind) + (move === i ? 1.1 * strike : 0)) * (1 - fallen); });
+    times(4, (i) => { kit.lamps[POINTS + i] = (0.03 + n[i]! * (0.85 + 0.12 * sin(time * 3) + 0.5 * wind) + (move === i ? 1.1 * flares : 0)) * (1 - fallen); });
     stood.rotation.z = 0.02 * sin(time * 0.6) + 0.12 * strike * (move === 2 ? sin(time * 18) : 1);
     const shut = clamp(0.24 + max(0, sin(time * 0.62)) ** 120 + hit + fallen - 0.2 * strike);
     lids.forEach((lid, i) => { const s = i ? 1 : -1; lid.position.y = s * (3.4 - 6.4 * shut * (s === 1 ? 1 : 0.55)); });

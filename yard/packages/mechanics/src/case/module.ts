@@ -3,8 +3,8 @@
 // the case's steps. Its state is the case's goals (core Rules.goals, `enc.progress`), which the chassis reads, so it
 // keeps none of its own. What one fight does its own way is a room rule (rooms/rule.ts), which the case's data names.
 
-import type { CardUid, EncSim, Json, Mechanic, Words } from "@yard/core";
-import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, parseSpendPayload, progressSteps, spendLimit, spendPayload, staticsOf } from "@yard/core";
+import type { CardUid, EncSim, EnemyUid, Json, Mechanic, Words } from "@yard/core";
+import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, parseSpendPayload, progressSteps, settle, spendLimit, spendPayload, staticsOf } from "@yard/core";
 import { endTurnSpend } from "./spend.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import type { Pays } from "./buy.ts";
@@ -107,6 +107,14 @@ export function spendOptions(es: EncSim, all = false): string[] {
 function spendOf(payload: string): { readonly spend: CardUid[]; readonly optionalFirst: boolean } | null {
   const p = parseSpendPayload(payload);
   return p === null ? null : { spend: [...p.spend].sort((a, b) => a - b), optionalFirst: p.optionalFirst };
+}
+
+/** A word reaches the room's rule. What comes of it may have sent somebody off, so the fight settles: with nobody left the room is cleared (rule 180). */
+function hear(es: EncSim, s: Json, ev: string, n: number, by: EnemyUid | null): void {
+  const heard = ruleOf(es)?.hears?.[ev];
+  if (heard === undefined) return;
+  heard.apply(es, s, n, by);
+  settle(es);
 }
 
 /** What the screen reads of a fight's own rules (core EncounterView `mech.case`). */
@@ -235,12 +243,12 @@ export const caseModule: Mechanic = {
   // A card's words to the case: `owe`, on the page a storekeeper keeps (rival.ts), `over`, once more on a step that waits
   // for something to go over (deeds.ts), and what the room's own rule hears, with whom the card was aimed at.
   cardOp: {
-    apply: (es, s, ev, n, at) => (ev === "over" ? didDeed(es, n) : ev === "owe" ? owe(es, n) : ruleOf(es)?.hears?.[ev]?.apply(es, s, n, at.target)),
+    apply: (es, s, ev, n, at) => (ev === "over" ? didDeed(es, n) : ev === "owe" ? owe(es, n) : hear(es, s, ev, n, at.target)),
     text: (ev, n) => (ev === "over" ? "it goes over the wall" : ev === "owe" ? `owe ${typeof n === "number" ? n : n.base}` : (heardBy(ev)?.text(typeof n === "number" ? n : n.base) ?? ev)),
   },
   turnAhead: (es, s) => ruleOf(es)?.turnAhead?.(es, s),
   enemyOp: {
-    apply: (es, s, ev, n, by) => ruleOf(es)?.hears?.[ev]?.apply(es, s, n, by),
+    apply: hear,
     text: (ev, n) => heardBy(ev)?.text(n) ?? ev,
   },
   // What is owed grows with nothing of the module's own; an amount owed per a count of core's is read from the card.

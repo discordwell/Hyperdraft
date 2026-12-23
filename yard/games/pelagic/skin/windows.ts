@@ -3,7 +3,7 @@ import { game } from '../content/index.ts'
 import { cardOf, faceAt } from '../mechanics/fall/data.ts'
 import type { Colour } from '../mechanics/types.ts'
 import { stamp } from './marks.ts'
-import { p, sequence, type Act } from './palette.ts'
+import { hers, p, sequence, type Act } from './palette.ts'
 import { animalOf } from './roster.ts'
 import { floor, gradient, oval, path, sea } from './sea.ts'
 import type { Animal } from './figures.ts'
@@ -91,15 +91,15 @@ function jet(act: Act, far: boolean) {
 
 function arm(d: string, id = 'reach') {
   return `<defs><path id="${id}" d="${d}" fill="none"/></defs>` +
-    `<use href="#${id}" stroke="${p.wine}" stroke-width="116"/>` +
-    `<use href="#${id}" stroke="${p.rose}" stroke-width="92"/>` +
-    `<use href="#${id}" stroke="${p.pink}" stroke-width="48" stroke-linecap="round" stroke-dasharray="1 66"/>`
+    `<use href="#${id}" stroke="${hers.deep}" stroke-width="116"/>` +
+    `<use href="#${id}" stroke="${hers.back}" stroke-width="92"/>` +
+    `<use href="#${id}" stroke="${hers.ring}" stroke-width="48" stroke-linecap="round" stroke-dasharray="1 66"/>`
 }
 
 function curl() {
-  let a = oval(800,504,404,236,p.wine) + oval(806,375,342,316,p.rose)
-  a += oval(931,293,75,72,p.wine) + oval(927,292,62,57,p.cream) + oval(924,289,56,11,p.pupil)
-  a += oval(718,176,98,32,p.pink,.43)
+  let a = oval(800,504,404,236,hers.deep) + oval(806,375,342,316,hers.back)
+  a += oval(931,293,75,72,hers.deep) + oval(927,292,62,57,hers.gold) + oval(924,289,56,11,p.pupil)
+  a += oval(718,176,98,32,hers.pale,.43)
   a += '<defs><g id="curl">' + arm('M186 110C-68 352 -266 -85 -46 -145C139 -194 174 63 41 47Q-37 35 11 -31') +
     '</g></defs>'
   for (let i=0; i<3; i++) {

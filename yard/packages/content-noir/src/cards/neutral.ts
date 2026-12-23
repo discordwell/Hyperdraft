@@ -74,11 +74,13 @@ export const neutralCards: readonly CardDef[] = [
     upgraded: face(0, [block(7), { op: "thisTurn", rule: "block" }, drink()]),
   },
   {
-    id: cardId("rotgut"), name: "Rotgut", rarity: "common", archetype: "drink", type: "skill", symbols: ["wild"],
+    id: cardId("rotgut"), name: "Rotgut", rarity: "uncommon", archetype: "drink", type: "skill", symbols: ["wild"],
     // 2026-12-04: the cap went from 4 to 10 (the owner: "You refuse to drink any more once you've hit ten"), so "plus 1
     // for each Drunk you have" would have paid up to 10 energy. It is the binge's drink instead: 1 energy, and 2 more
     // once you are past the free line, read before its own Drink 2 (game2-drink item 2).
     // At 1 energy sober the expert took it on 11% of offers (dev[0..200)): it gives 2, and 4 past the free line.
+    // 2026-12-23: uncommon, its numbers left. It saves 7.2 ±5.5 health of a hard fight with its two drinks counted, as much
+    // as a boss's keepsake, where four plain commons save nothing that can be told.
     base: face(0, [gainEnergy(2), { op: "if", cond: { cond: "compare", of: { count: "drunk" }, atLeast: 3 }, then: [gainEnergy(2)], else: [] }, drink(2)]),
     upgraded: face(0, [gainEnergy(2), { op: "if", cond: { cond: "compare", of: { count: "drunk" }, atLeast: 3 }, then: [gainEnergy(2), draw(2)], else: [] }, drink(2)]),
   },
@@ -112,8 +114,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("fire_escape"), name: "Fire Escape", rarity: "common", archetype: "neutral", type: "skill", symbols: ["boot"],
-    base: face(1, [block(5), { op: "thisTurn", rule: "hand" }]),
-    upgraded: face(0, [block(5), { op: "thisTurn", rule: "hand" }]),
+    base: face(1, [block(5), { op: "thisTurn", rule: "hand" }, { op: "delay", effect: [raiseThisTurn] }]),
+    upgraded: face(0, [block(5), { op: "thisTurn", rule: "hand" }, { op: "delay", effect: [raiseThisTurn] }]),
   },
   {
     id: cardId("bathtub_gin"), name: "Bathtub Gin", rarity: "uncommon", archetype: "drink", type: "skill", symbols: ["wild"],
@@ -327,8 +329,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("up_in_smoke"), name: "Up in Smoke", rarity: "rare", archetype: "neutral", type: "habit", symbols: ["book", "wild"],
-    base: habitWith(2, upInSmoke),
-    upgraded: habitWith(2, upInSmoke, [exhaustFromHand(3)]),
+    base: habitWith(2, upInSmoke, [exhaustFromHand(2)]),
+    upgraded: habitWith(2, upInSmoke, [exhaustFromHand(4)]),
   },
   {
     // T3: one of the seven spends that last past the turn, rare and Exhaust on both faces.

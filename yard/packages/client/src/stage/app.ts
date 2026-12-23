@@ -23,13 +23,14 @@ import type { Delivered } from "../shared/timeline/cue.ts";
 import type { Timeline } from "../shared/timeline/timeline.ts";
 import { pixiColor, skin } from "../shared/theme/skin.ts";
 import type { Stance } from "./actors.ts";
-import { ActorView, depthOf, inRow, paintingFile } from "./actors.ts";
+import { ActorView, LOW, depthOf, inRow, paintingFile, poseShape } from "./actors.ts";
 import { repaintedFrom, type DirectorEnv, type Rig, type Who } from "./director.ts";
 import { StageDriver } from "./driver.ts";
 import type { Spot } from "./effects.ts";
-import { FxLayer, inkFill, paperFlash } from "./effects.ts";
+import { FxLayer, litAt, inkFill, paperFlash } from "./effects.ts";
 import type { RowFigure } from "../shared/layout/encounter.ts";
 import type { Form } from "../shared/layout/screens.ts";
+import { ON_THE_FLOOR } from "../shared/layout/figures.ts";
 import { rowFit } from "../shared/layout/encounter.ts";
 import { fitPlate, loadPlate, placePlate, plateHere, shadeTexture } from "./plate.ts";
 import { tinyOf } from "../shared/assets/tiny.ts";
@@ -47,6 +48,7 @@ import { bodyState, isMade, loadBody, loadFolds } from "./body.ts";
 import { keepsShape } from "./noir-cast.ts";
 import { SHADE } from "./figure-shade.ts";
 import { listening, mannerOf } from "./manner.ts";
+import type { Chest, Foot } from "./reach.ts";
 import type { StageScene } from "./scene.ts";
 
 export type StageDeps = {
@@ -189,6 +191,8 @@ export class StageApp {
   private readonly occluderMask = new Graphics();
   private occluderKey = "";
   private readonly fx = new FxLayer();
+  /** How much a shot lights the picture as last drawn. */
+  private lit = 0;
   private readonly look: LookLayer;
   private readonly views = new Map<Who, ActorView>();
   private readonly flash = paperFlash();
@@ -455,6 +459,15 @@ export class StageApp {
     for (const poly of polys) this.occluderMask.poly(poly.flatMap(([x, y]) => [r.x + (this.plateMirror ? 1 - x : x) * r.w, r.y + y * r.h])).fill({ color: 0xffffff });
   }
 
+  /** Fetches the body somebody asleep wakes in, once everybody stands: he wakes in one frame, and not as an outline. */
+  private readyToWake(id: string, act: number): void {
+    if (this.toWake.has(id)) return;
+    this.toWake.add(id);
+    const art = poseShape(id, "idle", act, "person");
+    if (art !== null) void ahead.settled().then(() => loadBody(paintingFile(id, "person", "idle"), { x: art.placed?.anchor ?? art.feetX, y: art.placed?.baseline ?? art.bottom }));
+  }
+  private readonly toWake = new Set<string>();
+
   /** The plate's foreground cut for the 3D fight, made again when the picture or its place changes. */
   private cutFront(actors: { add(o: Foreground["mesh"]): unknown }, s: StageScene): void {
     const polys = occludersOf(this.plateKey);
@@ -565,6 +578,7 @@ export class StageApp {
       this.views.delete(who);
     }
     this.showPlate(t);
+    d.work(t);
     if (this.cinema === undefined && this.deps.street) this.cinema = street(this.deps.street);
     const row: RowFigure[] = [];
     for (const r of d.rigs.values()) {
@@ -577,8 +591,10 @@ export class StageApp {
       const loads = v.load(r.id, r.role, scene.act, needs);
       for (const p of loads) void this.track(p);
       if (loads.length > 0 && needs === "one") void this.track(ahead.settled().then(() => loadRelief(paintingFile(r.id, r.role, "idle"))));
+      if (r.who === "augie" && scene.enemies.some((e) => e.height < ON_THE_FLOOR * r.height)) v.stoops();
       const f = inRow(r) ? v.rowFigure(r) : null;
       if (f !== null) row.push(f);
+      if (this.cinema && r.asleep !== null) this.readyToWake(r.asleep, scene.act);
     }
     // The enemies' row shrinks as one until no two neighbours overlap by more than a fifth of the narrower: fitted where
     // the row ends, drawn easing to it as the row moves, and told to the page at its end, so the chips and plates stand
@@ -607,7 +623,9 @@ export class StageApp {
       const body = s.body === null ? 0 : (s.body.rise + s.body.nod + s.body.waist) * r.height;
       idleKey += `${Math.round(s.x / IDLE_STEP)},${Math.round((r.height * s.sy) / IDLE_STEP)},${Math.round((r.height * s.rotation) / IDLE_STEP)},${Math.round((r.height * s.skew) / IDLE_STEP)},${Math.round(body / IDLE_STEP)};`;
       v.draw(r, s, { flash: this.flash, ink: this.ink }, light);
-      const depth = depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp, t < r.homing, r.role === "boss" || r.role === "elite") - LYING_BEHIND * s.lie;
+      // Down over what is on the floor he is behind it: it lies between his feet, under his fist.
+      const over = s.pose === LOW;
+      const depth = depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp && !over, t < r.homing, r.role === "boss" || r.role === "elite") - LYING_BEHIND * s.lie - (over ? 0.1 : 0);
       const height = r.height * (inRow(r) ? rowK : 1);
       const solid = this.solid(r);
       const upright = city ? v.stance(r, s, solid ? (file) => bodyState(file) === "ready" : undefined) : null;
@@ -625,7 +643,7 @@ export class StageApp {
       const real = stance !== null && stance.art.status === "real";
       if (real && (solid || r.kind !== "fighter")) {
         const tint = s.flash ? PAPER : s.ink ? INK : shadeOf(r.id);
-        stood.push({ who: r.who, depth, as: { stance, shown: { pole: r.pole, asleep: r.asleep, rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, now: seconds === 0 ? 0 : seconds + (manner?.together === true ? 0 : r.seed.phase / 1000) - (manner?.listens === true ? this.hush.lost : 0), time: t / 1000, sunk: manner?.sinks === undefined ? 0 : s.lie, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2), dark: solid && bodyState(stance.file) !== "ready", still: !idles || level === "off", ...(r.who === "augie" && scene.air !== undefined ? { air: scene.air } : {}) } } });
+        stood.push({ who: r.who, depth, as: { stance, shown: { pole: r.pole, asleep: r.asleep !== null, rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, now: seconds === 0 ? 0 : seconds + (manner?.together === true ? 0 : r.seed.phase / 1000) - (manner?.listens === true ? this.hush.lost : 0), time: t / 1000, sunk: manner?.sinks === undefined ? 0 : s.lie, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2), dark: solid && bodyState(stance.file) !== "ready", still: !idles || level === "off", ...(r.who === "augie" && scene.air !== undefined ? { air: scene.air } : {}) } } });
         // His bubbles go up whether he moves or not.
         if (r.who === "augie" && scene.air !== undefined) idleKey += `${Math.round(seconds * 30)};`;
         v.root.visible = v.floor.visible = false;
@@ -647,7 +665,9 @@ export class StageApp {
       // A figure seen through an opening stands behind the room: behind the plate's cut foreground and every fighter. The
       // one acting passes in front of anyone on its line.
       v.root.zIndex = depth;
-      spots.set(r.who, v.spot(s, r));
+      const spot = v.spot(s, r);
+      const hat = r.who === "augie" && d.fx.some((f) => f.kind === "iris") ? v.crown(s, r) : null;
+      spots.set(r.who, hat === null ? spot : { ...spot, x: hat.x, headY: hat.y + r.height * 0.09 });
     }
     if (city) {
       // Drawn back to front, each a step nearer than the one behind, the room's foreground between those upstage and the
@@ -691,6 +711,10 @@ export class StageApp {
     const floorTop = scene.augie.feet.y - scene.unit * 0.03;
     this.rain.draw(this.raining, now, scene.reducedMotion || !idles, { w: scene.width, h: Math.min(scene.height, p.y + p.h) }, { x0: scene.width * 0.04, x1: scene.width * 0.96, y0: floorTop, y1: Math.min(scene.bandTop, p.y + p.h) - scene.unit * 0.02 }, scene.width / 1440);
     this.fx.draw(t, d.fx, spots, scene, scene.reducedMotion);
+    // By brightness, so what is dark stays dark: paper laid over the picture made a fog of it.
+    const lit = litAt(t, d.fx);
+    if (lit !== this.lit) this.app.canvas.style.filter = lit > 0 ? `brightness(${1 + lit})` : "";
+    this.lit = lit;
     if (city) {
       city.draw(seconds);
       this.castFrom(this.deps.street!, scene);
@@ -799,6 +823,31 @@ export class StageApp {
   /** How long Augie needs from his card leaving the hand to his first blow on enemy `uid` (director.ts `dash`). */
   dash(uid: number): number {
     return this.destroyed ? 0 : this.driver.director.dash(uid);
+  }
+
+  /** Where Augie's leading hand is as drawn now, on the canvas: how far out his body reaches, no lower than his belt and no higher than his chin. */
+  hand(): { readonly x: number; readonly y: number } | null {
+    const d = this.driver.director;
+    const r = d.rigs.get("augie");
+    if (this.destroyed || r === undefined) return null;
+    const s = sample(r, this.driver.time.now(), { now: this.idleNow, reduced: this.scene?.reducedMotion === true, drunk: 0, idles: false, level: this.deps.level?.() ?? "light", scale: (this.scene?.width ?? 1440) / 1440 });
+    const at = this.views.get("augie")?.tip(s, r) ?? null;
+    return at === null ? null : { x: at.x, y: Math.min(r.feetY - r.height * 0.5, Math.max(r.feetY - r.height * 0.78, at.y)) };
+  }
+
+  /** Where somebody's chest is as he stands, on the canvas: his place, not where the blow has thrown him. */
+  chest(who: "augie" | number): Chest | null {
+    return this.destroyed ? null : this.driver.director.chest(who, this.driver.time.now());
+  }
+
+  enters(uid: number): void {
+    if (this.destroyed) return;
+    this.driver.director.arrive(uid, null, this.driver.time.now());
+    this.invalidate();
+  }
+
+  foot(uid: number): Foot | null {
+    return this.destroyed ? null : this.driver.director.foot(uid, this.driver.time.now());
   }
 
   destroy(): void {

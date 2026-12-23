@@ -1,33 +1,40 @@
-// Room 9 (SPEC §7.8, story section 12): after a lost run, one panel with no
-// spot colour: green walls, a hanging bulb, a bare table. One scene plays, the
-// first eligible in order, each once; with none eligible, Strand reads back a
-// true line from the dead run, or nothing when none is proved. Two buttons
-// stand under it (the owner, 2026-12-22, on wanting the next run the moment one
-// ends): AGAIN, FROM THE TOP begins it at once, as hard and by the same
-// witness, and THE STATEMENT opens the summary. The words build
-// (BUILD-WORDS W10, 2026-12-09; act3.read.md Part 3): no heading over the line;
-// the panel's corner names the room; each scene is one thing on the table, its
-// own painting (the coffee, a blank toe tag, the statement and the pen, the
-// statement face down, its last page in Strand's hands); Strand's face beside
-// his line (VOICE.md rule 1).
+// Room 9 (SPEC §7.8, story section 12): the one page after a lost run (docs/yard/four-dollars/frame.md, "After a loss").
+// The room fills it: green walls, a hanging bulb, a bare table. One scene plays, the first eligible in order, each once;
+// with none eligible, Strand reads back a true line from the dead run, or nothing when none is proved. Each scene is one
+// thing on the table, its own painting (the coffee, a blank toe tag, the statement and the pen, the statement face down,
+// its last page in Strand's hands); what he says comes out of his mouth where he is in the picture, and with his face
+// beside it where he is not (VOICE.md rule 1). On the table lie the days of the run (loss/Leaves.tsx), his cards and what
+// he kept, and beside them the way on: AGAIN, FROM THE TOP begins the next at once, as hard and by the same witness.
 //
 // owner 2026-12-02, BRIEF §5: death restarts the whole run.
 
 import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 import { witnessOf } from "@yard/content-noir";
-import { useFrameNow } from "../shared/layout/phone.ts";
-import { WIDE } from "../shared/layout/screens.ts";
+import { PHONE, useFrameNow } from "../shared/layout/phone.ts";
 import type { ClientProfile } from "../shared/session/profile.ts";
+import { sound } from "../audio/door.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import { usePace } from "../shared/app/pace.ts";
 import { resolveAsset } from "../shared/assets/resolve.ts";
 import { NO_SPOT_ACT } from "../assets/ink.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { PersonFace } from "../shared/ui/Face.tsx";
+import { Block } from "../shared/ui/His.tsx";
+import { RelicEmblem } from "../shared/ui/RelicTile.tsx";
+import { Bench, othersFor } from "./Bench.tsx";
+import { EndCount } from "./Streak.tsx";
+import { TypedLines, typedLength, useTyping } from "./hub/Close.tsx";
+import { useHold } from "./hub/parts.tsx";
+import { Leaves } from "./loss/Leaves.tsx";
 import { Bulb } from "./parts.tsx";
 import "./style.ts";
 
-/** The painting's panel, in its own px (desk draws it at this size; a phone scales it to cover the screen). */
+/** Out of the dark: when the bulb first catches and when it holds, in ms at Normal (style.ts `.bulb-on`); and Strand's letters a second. */
+const BULB = { catches: 300, holds: 620 } as const;
+const STRAND_CPS = 35;
+
+/** The painting's panel, in its own px; it is scaled to cover the page. */
 const PANEL = { w: 960, h: 540 } as const;
 
 /** The thing on the table each scene shows, its painting `panel/room9.<thing>` (W13). */
@@ -84,115 +91,143 @@ export function strandTop(): number {
   return STRAND.tableEdge - STRAND.cut * STRAND.size;
 }
 
+/** The page as it is drawn: 1728 by 934 of its own pixels, set smaller whole, with more wall over it or beside it as the window has. */
+const DRAWN = { w: 1728, h: 934 } as const;
+/** Where he speaks from in his painting, and where his words stand from there. */
+const MOUTH = { x: 772 / 1728, y: 350 / 972 } as const;
+const SAYS = { right: 128, up: 246 } as const;
+/** Where the way on begins, from the right. */
+const WAY = 462 + 26;
+
+/** What he kept, on the table beside his cards: two large, a dozen small. */
+const relicSize = (n: number): number => (n <= 2 ? 72 : n <= 6 ? 46 : n <= 12 ? 34 : 27);
+
 export function Room9() {
   const store = useStore();
   const snap = useSnap();
-  // Chosen once, as the panel opens: marking it seen must not swap it for the next scene on a re-render.
+  // Chosen once, as the page opens: marking it seen must not swap it for the next scene on a re-render.
   const [scene] = useState(() => room9Scene(snap.profile));
   useEffect(() => {
     document.documentElement.dataset["act"] = "none";
     if (scene !== null) store.markRoom9(scene.id);
   }, [scene, store]);
   const [proved] = useState(() => store.readBack());
-  // With nothing to say he reads the statement in silence: his picture and the two buttons are the whole page.
+  // With nothing to say he reads the statement in silence.
   const line = scene?.line ?? proved;
   // What he can prove stands under a scene's own line.
   const under = scene?.line === undefined ? null : proved;
-  // The scene's own painting when it is on disk; else the bare room with Strand at the desk, as before the words build.
+  // The scene's own painting when it is on disk; else the bare room with Strand at the desk.
   const thingKey = `panel/room9.${scene?.thing ?? "last_page"}`;
   const thing = resolveAsset(thingKey, NO_SPOT_ACT);
   const own = thing !== null && thing.status === "real";
   const panel = resolveAsset("panel/room9", NO_SPOT_ACT);
   const drawn = !own && (panel === null || panel.status === "drawn");
-  // On a phone the painting covers the screen and the line stands over its foot (the YARD kit, DESIGN 1.1); on desk the
-  // painting is a 960 by 540 panel with the line under it, larger with a page past 1440.
+  const speaks = own && thingKey === "panel/room9.last_page";
   const frame = useFrameNow();
   const phone = frame?.form === "phone";
-  const cover = frame === null ? 1 : Math.max(frame.size.w / PANEL.w, frame.size.h / PANEL.h);
-  const grown = frame === null ? 1 : Math.max(1, frame.size.w / WIDE.w);
-  const panelStyle: CSSProperties = phone && frame !== null
-    ? { position: "absolute", left: (frame.size.w - PANEL.w * cover) / 2, top: (frame.size.h - PANEL.h * cover) / 2, width: PANEL.w, height: PANEL.h, transform: `scale(${cover})`, transformOrigin: "0 0", overflow: "hidden" }
-    : { position: "absolute", left: "50%", top: 40, width: PANEL.w, height: PANEL.h, transform: `translateX(-50%) scale(${grown})`, transformOrigin: "50% 0", border: "var(--stroke-heavy) solid var(--paper)", overflow: "hidden" };
+  const size = frame?.size ?? DRAWN;
+  const k = Math.min(size.w / DRAWN.w, size.h / DRAWN.h);
+  const w = size.w / k, h = size.h / k;
+  // The painting covers the page. Where a thing lies on the table and nobody sits at it, it is taken a little nearer, so that
+  // the thing stands above the leaves and beside the large one.
+  const cover = Math.max(w / PANEL.w, (h + 5) / PANEL.h) * (speaks ? 1 : 1.15);
+  const at = { left: speaks ? (w - PANEL.w * cover) / 2 : 0, top: h + (speaks ? 5 : 34) - PANEL.h * cover };
+  const mouth = { x: at.left + MOUTH.x * PANEL.w * cover, y: at.top + MOUTH.y * PANEL.h * cover };
+  // It is dark, the bulb comes on, and then he speaks: what he says is typed, and a press on the room shows all of it.
+  const pace = usePace();
+  useHold(pace === 0 ? null : BULB.catches * pace, () => sound("bulb"));
+  const said = [...(line === null ? [] : [line]), ...(under === null ? [] : [under])];
+  const typing = useTyping(typedLength(said), scene, pace === 0, { cps: STRAND_CPS / (pace === 0 ? 1 : pace), from: BULB.holds * pace, on: (nth) => said.join(" ")[nth] !== " " && sound("key") });
   const run = snap.obs?.run;
   const teller = witnessOf(run?.tuning?.name);
-  const next = (
-    <div className="room9-next">
-      <button type="button" data-control="statement" data-move-on="statement" onClick={() => store.dismissRoom9()}>
-        THE STATEMENT
-      </button>
-      <span className="room9-again">
-        <button type="button" className="spot-fill btn-big" data-control="again" data-move-on="again" onClick={() => store.again()}>
-          AGAIN, FROM THE TOP
-        </button>
-        <span className="serif small" data-region="again-on">
-          on {run?.difficulty === "hard" ? "Hard" : "Regular"}
-          {teller === null ? "" : `, the way ${teller.name} tells it`}
-        </span>
-      </span>
-    </div>
-  );
-  const kicker = (
-    <div className="kicker" style={{ position: "absolute", left: phone ? 12 : 16, top: 12, background: "var(--ink)", padding: "2px 6px" }}>
-      ROOM 9, FOURTH PRECINCT
-    </div>
-  );
+  // After a loss as after a win, somebody else may tell the next.
+  const others = run === undefined ? null : othersFor(store.pageGame, snap, run);
+  const says: CSSProperties = speaks ? { left: mouth.x + SAYS.right, top: Math.max(24, mouth.y - SAYS.up) } : { left: 840, top: Math.max(24, h * 0.08) };
+  // Whoever may tell the next stands above the way on, and on a phone they come up beside what he says.
+  const room = w - Number(says.left) - (others !== null && phone ? WAY + 20 : 40);
   return (
-    <div data-region="room9" className="run-screen" style={{ display: "block" }}>
-      <div style={panelStyle}>
-        {own ? (
-          <Art assetKey={thingKey} act={NO_SPOT_ACT} />
-        ) : drawn ? (
-          <>
-            <Room />
-            <div style={{ position: "absolute", left: 330, top: 0, width: 300, height: 400 }}>
-              <Bulb width={300} height={400} cone="paper" />
-            </div>
-            <div style={{ position: "absolute", left: 425, top: 250, width: 110, height: 142, overflow: "hidden" }}>
-              <Art assetKey="bust/strand" act={NO_SPOT_ACT} />
-            </div>
-          </>
-        ) : (
-          <>
-            <Art assetKey="panel/room9" act={NO_SPOT_ACT} />
-            {/* The painted room is empty (tools/art/scenes.ts: the bulb "over a bare wooden table"); SPEC §7.8 puts Strand
-                at the desk, so his bust sits behind the table's back edge, under the bulb, its cut on that edge. */}
-            <div data-strand="desk" style={{ position: "absolute", left: STRAND.left, top: strandTop(), width: STRAND.size, height: STRAND.tableEdge - strandTop(), overflow: "hidden" }}>
-              <div style={{ position: "absolute", left: 0, top: 0, width: STRAND.size, height: STRAND.size }}>
-                <Art assetKey="bust/strand" act={NO_SPOT_ACT} fit="contain" />
+    <div data-region="room9" className="run-screen" style={{ display: "block", overflow: "hidden" }} onClick={typing.finish}>
+      {pace !== 0 && <div className="dark bulb-on" aria-hidden="true" />}
+      <div className="loss" style={{ width: w, height: h, transform: `scale(${k})`, ["--small" as string]: `${Math.max(24, 14 / k)}px`, ["--tap" as string]: `${phone ? PHONE.tap / k : 0}px` }}>
+        <div style={{ position: "absolute", ...at, width: PANEL.w, height: PANEL.h, transform: `scale(${cover})`, transformOrigin: "0 0", overflow: "hidden" }}>
+          {own ? (
+            <Art assetKey={thingKey} act={NO_SPOT_ACT} />
+          ) : drawn ? (
+            <>
+              <Room />
+              <div style={{ position: "absolute", left: 330, top: 0, width: 300, height: 400 }}>
+                <Bulb width={300} height={400} cone="paper" />
               </div>
+              <div style={{ position: "absolute", left: 425, top: 250, width: 110, height: 142, overflow: "hidden" }}>
+                <Art assetKey="bust/strand" act={NO_SPOT_ACT} />
+              </div>
+            </>
+          ) : (
+            <>
+              <Art assetKey="panel/room9" act={NO_SPOT_ACT} />
+              {/* The painted room is empty (tools/art/scenes.ts: the bulb "over a bare wooden table"); SPEC §7.8 puts Strand
+                  at the desk, so his bust sits behind the table's back edge, under the bulb, its cut on that edge. */}
+              <div data-strand="desk" style={{ position: "absolute", left: STRAND.left, top: strandTop(), width: STRAND.size, height: STRAND.tableEdge - strandTop(), overflow: "hidden" }}>
+                <div style={{ position: "absolute", left: 0, top: 0, width: STRAND.size, height: STRAND.size }}>
+                  <Art assetKey="bust/strand" act={NO_SPOT_ACT} fit="contain" />
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+        {line !== null && (
+          <div data-room9-line={scene?.id ?? "read-back"} className="loss-says" style={{ ...says, maxWidth: room }}>
+            {speaks ? (
+              <svg className="loss-tail" width="1" height="1" aria-hidden="true">
+                <path d={`M38 ${mouth.y - Number(says.top) - 186} L${-SAYS.right} ${mouth.y - Number(says.top)} L110 ${mouth.y - Number(says.top) - 186}Z`} />
+              </svg>
+            ) : (
+              <PersonFace person="strand" act={NO_SPOT_ACT} size={92} />
+            )}
+            <p className="serif" data-words="story">
+              <TypedLines lines={said.slice(0, 1)} chars={typing.chars} />
+              {under !== null && (
+                <span className="room9-proved">
+                  <TypedLines lines={[under]} chars={typing.chars - typedLength(said.slice(0, 1)) - 1} />
+                </span>
+              )}
+            </p>
+          </div>
+        )}
+        {run !== undefined && (
+          <>
+            <Leaves run={run} />
+            <div className="loss-his">
+              <div className="loss-block">
+                <Block deck={run.deck.length} />
+              </div>
+              <span className="loss-relics" data-region="over-relics">
+                {run.relics.map((r) => (
+                  <RelicEmblem key={r.relic} relic={r.relic} name={r.name} text={r.text} act={run.act} size={relicSize(run.relics.length)} />
+                ))}
+              </span>
             </div>
           </>
         )}
-        {!phone && kicker}
+        <div className="loss-way">
+          {/* The owner, 2026-12-08 (BRIEF 5.17): the refrain begins again from the top, as Strand's statement does (story v3 7.5). */}
+          <button type="button" className="loss-again" data-control="again" data-move-on="again" onClick={() => store.again()}>
+            AGAIN, FROM THE TOP
+          </button>
+          <div className="loss-foot">
+            <span className="serif" data-region="again-on">
+              on {run?.difficulty === "hard" ? "Hard" : "Regular"}
+              {teller === null ? "" : `, the way ${teller.name} tells it`}
+            </span>
+            <button type="button" data-control="title" data-move-on="title" onClick={() => store.toTitle()}>
+              TITLE
+            </button>
+          </div>
+          {/* Above the bar on the page, and after it for the keys. */}
+          {others !== null && run !== undefined && <Bench {...others} act={run.act} />}
+          <EndCount end={snap.runEnd} />
+        </div>
       </div>
-      {phone && kicker}
-      {phone ? (
-        <div className="row" style={{ position: "absolute", ...(line === null ? {} : { left: 12 }), right: 12, bottom: 12, gap: 12, alignItems: "center", flexWrap: "nowrap", padding: "8px 12px", background: "var(--ink)", border: "var(--stroke-hair) solid var(--paper)" }}>
-          {line !== null && (
-            <div data-room9-line={scene?.id ?? "read-back"} className="row" style={{ flex: 1, minWidth: 0, gap: 12, alignItems: "center", flexWrap: "nowrap" }}>
-              <PersonFace person="strand" act={NO_SPOT_ACT} size={44} ring="var(--paper)" />
-              <p className="serif" data-words="story" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.3, textAlign: "left" }}>
-                {line}
-                {under !== null && <span className="room9-proved">{under}</span>}
-              </p>
-            </div>
-          )}
-          {next}
-        </div>
-      ) : (
-        <div className="col" style={{ position: "absolute", left: "50%", top: 60 + PANEL.h * grown, width: 960, transform: "translateX(-50%)", gap: 10, alignItems: "center", textAlign: "center" }}>
-          {line !== null && (
-            <div data-room9-line={scene?.id ?? "read-back"} className="row" style={{ gap: 14, alignItems: "center", flexWrap: "nowrap", maxWidth: 880 }}>
-              <PersonFace person="strand" act={NO_SPOT_ACT} size={64} ring="var(--paper)" />
-              <p className="serif" data-words="story" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.35, textAlign: "left" }}>
-                {line}
-                {under !== null && <span className="room9-proved">{under}</span>}
-              </p>
-            </div>
-          )}
-          {next}
-        </div>
-      )}
     </div>
   );
 }
