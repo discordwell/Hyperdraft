@@ -370,7 +370,8 @@ function Hunt(props: Props) {
   const last = slots[row.length - 1];
   const unseenAt = slots[cards.length];
   /** Where what is asked of the hand stands: over it, beside the food in the fall and not on it. */
-  const ask = { x: l.stage.x + u.food.x * u.k + 32, y: l.hand.y - 40 - (phone ? 0 : 30), w: 210 };
+  const askX = l.stage.x + u.food.x * u.k + 32;
+  const ask = { x: askX, y: l.hand.y - 40 - (phone ? 0 : 30), w: phone ? 210 : Math.min(210, l.hand.x + l.hand.w - askX - tap - 12) };
   /** BACK: beside it on a desk; over it on a phone, where a kin's number stands beside it. */
   const back: CSSProperties = phone ? { left: ask.x + (ask.w - 84) / 2, width: 84, top: ask.y - tap - 6 } : { left: ask.x + ask.w + 8, top: ask.y + 14 - tap / 2 };
   const done = m.legal.find((x) => packOf(x)?.t === "doneChoosing")?.key ?? null;
