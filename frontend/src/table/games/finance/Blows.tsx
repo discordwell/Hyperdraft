@@ -225,11 +225,11 @@ export function Numbers() {
   useEffect(() => {
     const over = own.current?.closest('.t-table')?.querySelector('.t-moving');
     if (!over || still() || typeof MutationObserver === 'undefined') return;
-    const all = new Map<HTMLElement, { row: Element; x: number; y: number }>();
+    const all = new Map<HTMLElement, { stat: Element; x: number; y: number }>();
     let frame = 0;
     const follow = () => {
-      for (const [number, { row, x, y }] of all) {
-        const r = row.getBoundingClientRect();
+      for (const [number, { stat, x, y }] of all) {
+        const r = stat.getBoundingClientRect();
         if (!number.isConnected) all.delete(number);
         else if (r.width) Object.assign(number.style, { marginLeft: `${r.left + r.width / 2 - x}px`, marginTop: `${r.top + r.height / 2 - y}px` });
       }
@@ -237,8 +237,8 @@ export function Numbers() {
     };
     const comes = new MutationObserver((changes) => {
       for (const number of changes.flatMap((c) => [...c.addedNodes])) {
-        const of = number instanceof HTMLElement && number.matches('.t-float') ? /^stat:(.+)\.[^.]+$/.exec(number.dataset.of ?? '')?.[1] : undefined, row = of && find.current(`thing:${of}`)?.querySelector('.fi-row'), r = row ? row.getBoundingClientRect() : null;
-        if (row && r?.width) all.set(number as HTMLElement, { row, x: r.left + r.width / 2, y: r.top + r.height / 2 });
+        const of = number instanceof HTMLElement && number.matches('.t-float') ? number.dataset.of ?? '' : '', stat = of.startsWith('stat:') ? find.current(of) : undefined, r = stat?.closest('.fi-trader') ? stat.getBoundingClientRect() : null;
+        if (stat && r?.width) all.set(number as HTMLElement, { stat, x: r.left + r.width / 2, y: r.top + r.height / 2 });
       }
       if (all.size && !frame) follow();
     });
