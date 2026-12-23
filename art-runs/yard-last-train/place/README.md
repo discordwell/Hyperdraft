@@ -13,6 +13,7 @@ Lists for the painter of what is painted again, one hand and one place: cards wh
 |---|---|---|
 | `ten` | 10, 5, 1 | The first ten, across all kinds, as painted; then what four of them wait for: Brace's and Full Freight's carriages at work, the Yard Bull and the Outrider striking and hit; Full Freight's at work once more, since the file that came was the old round's |
 | `soon` | 9, 1 | What a run shows in its first half hour, before every other list (asked for by the painter, 23 December): Headbutt's card and carriage, Cinder, Full Freight's carriage at work, and the cards Buck holds out. The second list is painted from the first at once |
+| `runs` | 3 | The dogs run: the heeler, the hound and the Outrider on his pony, each as one sheet with the four drawings of a stride; one sheet each, so that the four are the same animal. Written by hand: `kit.py` does not know this list |
 | `front` | 3 | Three things the pages round the fight stand on: the goods car the title's menu is lettered on, the inside of the Engine Shed, the full moon by itself. Written by hand, not from `rows/`: `kit.py` does not know this list |
 | `want-01` | 10, 20 | The foes that were flat, Yard Bull first, then the Hangman Express, the Rail Gang, the Company Town and the others |
 | `want-02` | 25, 14 | Headbutt's and Brace's carriages, then the common cards any train meets: Rivet Gun, Sand the Rails, Axle Grease, Mail Car, Cowcatcher |
