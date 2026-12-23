@@ -1,7 +1,7 @@
 // The bench: their ships above, her side below, her arms between. By itself it is alive; ?t=3 with ?scene=fleet|caught|grab|fire|break|rest|hands|stops|rubs stands still; &grip=0..1: how firmly they are held in caught; &how=0..1 and &lights=n: how far on the ships are with what they do; &again: as in a second fight; &worn=0: the kinds of arm.
 import type { Reach } from "../client/fight/arms-types.ts";
 import type { Hull } from "../client/fight/hulls-types.ts";
-import { peopleOf } from "../content/peoples.ts";
+import { peopleOf } from "../client/peoples.ts";
 import { ready, takeArms, takeHulls } from "./ahead.ts";
 import { HANDS } from "./arms.ts";
 import { hullPicture } from "./hulls.ts";
@@ -40,8 +40,8 @@ const seat = { field: fieldOfPicture(side, 0.28), at: { x: W / 2, y: H / 2 }, R:
 const hers = (now: number): Shield => ({ ...seat, id: "her", whose: "ours", touches: hulls.slugs?.() ?? [], pressed: 0, out: null, alpha: 1, seed: 0.3, blows: blows.slice(-8).map(({ t, ...b }) => ({ ...b, age: now - t })) });
 /** Something fast at each of them and at her; a turn's end; a slug from each. */
 const stops = (now: number): void => { for (const i of KINDS.keys()) { hulls.struck?.(`f${i}`, { x: place(i).x + radius * 0.5, y: H * 0.7 }, "stops", "ours", 1, 0); const hit = meets(seat, place(i), below(i)); if (hit !== null) blows.push({ ...hit, what: "stops", by: "melk", t: now, hard: 1 }); } };
-const rubs = (now: number): void => { for (const [i, kind] of KINDS.entries()) { hulls.struck?.(`f${i}`, below(i), "rubs", "ours", 0.8, 0); const hit = meets(seat, place(i), below(i)); if (hit !== null) blows.push({ ...hit, what: "rubs", by: peopleOf(kind), t: now, hard: 1 }); } };
-const fire = (i: number, now: number): void => { const at = below(i), hit = meets(seat, hulls.gun(`f${i}`) ?? place(i), at), lasts = num("lasts", 0.9); hulls.fires(`f${i}`, at, 5, hit?.at ?? null, lasts); if (hit !== null) blows.push({ ...hit, what: "closes", by: peopleOf(KINDS[i] as string), t: now + lasts * 0.9, hard: 1 }); };
+const rubs = (now: number): void => { for (const [i, kind] of KINDS.entries()) { hulls.struck?.(`f${i}`, below(i), "rubs", "ours", 0.8, 0); const hit = meets(seat, place(i), below(i)); if (hit !== null) blows.push({ ...hit, what: "rubs", by: peopleOf(kind) ?? "melk", t: now, hard: 1 }); } };
+const fire = (i: number, now: number): void => { const at = below(i), hit = meets(seat, hulls.gun(`f${i}`) ?? place(i), at), lasts = num("lasts", 0.9); hulls.fires(`f${i}`, at, 5, hit?.at ?? null, lasts); if (hit !== null) blows.push({ ...hit, what: "closes", by: peopleOf(KINDS[i] as string) ?? "melk", t: now + lasts * 0.9, hard: 1 }); };
 const draw = (now: number): void => { hulls.draw(ships(now), now, false); arms.draw(reaches(now), now, false, q.get("shield") === "0" ? [] : [...(hulls.shields?.() ?? []), hers(now)]); };
 /** A still at a time: the seconds before it are played first, so that what follows has followed. */
 const strip = (t: number): void => {

@@ -6,8 +6,8 @@ import type { GL, Grid, Pic, Program } from "./gl.ts";
 import { Pictures, Sheet, grid, pictures, program, sizeOf } from "./gl.ts";
 import type { Kept } from "./ahead.ts";
 import { grit } from "./grit.ts";
-import type { People } from "../content/peoples.ts";
-import { peopleOf } from "../content/peoples.ts";
+import type { People } from "../client/peoples.ts";
+import { peopleOf as knownOf } from "../client/peoples.ts";
 import { HULL_F, HULL_V } from "./hull-light.ts";
 import type { Blow, Shield, Touch, Whose } from "./shield.ts";
 import { fieldOfPicture, meets } from "./shield.ts";
@@ -18,6 +18,8 @@ const hashed = (s: string): number => { let h = 2166136261; for (let i = 0; i < 
 const smooth = (a: number, b: number, x: number): number => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** Its picture; a kind nobody has made one for is drawn as a Sentry. */
 const pictureOf = (kind: string): string => [`foe/${kind}`, `gear/${kind}`].find((n) => pictures.includes(n)) ?? "foe/picket";
+/** Whoever is nobody's rides with the Melk: they ride with anybody. */
+const peopleOf = (kind: string): People => knownOf(kind) ?? "melk";
 /** Nobody holds a shield round these: a cell stands in the shield of the long ship, and a line is no ship. */
 const BARE: ReadonlySet<string> = new Set(["station", "cable"]);
 /** The long ship is too large to drift, and its cells are part of it. */

@@ -13,7 +13,8 @@ import { CHECKED, USUAL } from "../../wiki/usual.ts";
 import type { Water } from "../../wiki/waters.ts";
 import { lying, standing, trip } from "../../wiki/waters.ts";
 import { ODDS_SAY, percent } from "../../wiki/words.ts";
-import { Chance, FoeArt, Picture, Say, To, bare, useWaters } from "./bits.tsx";
+import { Craft } from "../craft.tsx";
+import { Chance, Picture, Say, To, bare, useWaters } from "./bits.tsx";
 import { Shut } from "./stops.tsx";
 
 const { numbers } = book;
@@ -66,7 +67,7 @@ type Spot = { readonly act: number; readonly i: number };
 
 const StopPic = ({ step, size }: { readonly step: Step | { readonly kind: "boss" }; readonly size: number }) => {
   const lead = "group" in step && step.group !== undefined ? book.groups[step.group]?.foes[0] : undefined;
-  return lead === undefined ? <Picture e={entryAt.get(`t:${step.kind}`)!} size={size} /> : <span className="hb-foe-pic"><FoeArt id={lead} w={size * 1.25} /></span>;
+  return lead === undefined ? <Picture e={entryAt.get(`t:${step.kind}`)!} size={size} /> : <Craft id={lead} w={size * 1.25} />;
 };
 const Steps = ({ n, least, top, set }: { readonly n: number; readonly least: number; readonly top: number; readonly set: (n: number) => void }) => (
   <span className="hb-step"><button type="button" disabled={n <= least} aria-label={ODDS_SAY.less} onClick={() => set(n - 1)}>−</button><b>{n}</b><button type="button" disabled={n >= top} aria-label={ODDS_SAY.more} onClick={() => set(n + 1)}>+</button></span>

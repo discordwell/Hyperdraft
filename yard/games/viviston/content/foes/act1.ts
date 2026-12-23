@@ -7,7 +7,7 @@ import { dropsWhenCaught, graze, GRAZES, takesOrFires } from "./common.ts";
 /** Is a hand free on the turn it matters? */
 export const picket = foe({
   act: 1, hull: 36, pull: 8, wreck: 6, parts: CARRIES.picket, n: { hit: 13, every: 2, graze: 1 },
-  text: "Fires every other turn. Scrapes us for {graze} a turn, even caught.",
+  text: "Fires every other turn. Burns us for {graze} a turn, even caught.",
   plan: (f, turn, roll, n) => {
     const past = (turn + f.slot) % n.every;
     const wait = past > 0 ? n.every - past : turn === 1 ? n.every : 0;
@@ -19,7 +19,7 @@ export const picket = foe({
 /** What can't be held? */
 export const greaser = foe({
   act: 1, hull: 20, pull: 99, wreck: 5, parts: CARRIES.greaser, n: { first: 4, hit: 6, share: 2, graze: 1 },
-  text: "Slides out of every hand. Squeezing does half. Scrapes us for {graze} a turn.",
+  text: "Slides out of every hand. Squeezing does half. Burns us for {graze} a turn.",
   plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }, graze(n.graze)],
   does: GRAZES,
   on: {
@@ -32,7 +32,7 @@ export const greaser = foe({
 /** What takes a thing out of your hand? */
 export const bailiff = foe({
   act: 1, hull: 30, pull: 7, wreck: 5, parts: CARRIES.bailiff, n: { hit: 7 },
-  text: "Takes the thing we've held longest, and leaves with it a turn later, unless it's caught or broken by then. With no thing in our hands, it fires.",
+  text: "Takes the container, wreck or slug we've held longest, and leaves with it a turn later, unless it's caught or broken by then. With none in our hands, it fires.",
   plan: (f, _turn, roll, n) => [f.has.length > 0 ? { t: "leave" } : { t: "shot", rib: roll(5), n: n.hit }],
   on: {
     look: (c, f) => {
@@ -56,7 +56,7 @@ const hidden = (c: C, f: SeenFoe): boolean => {
 /** What hides behind another? */
 export const tagalong = foe({
   act: 1, hull: 20, pull: 5, wreck: 4, parts: CARRIES.tagalong, n: { first: 4, hit: 6, graze: 1 },
-  text: "Out of reach until the other ship with the most hull is caught. While a hand holds it, it stays in reach. Scrapes us for {graze} a turn, even caught.",
+  text: "Out of reach until the other ship with the most hull is caught. While a hand holds it, it stays in reach. Burns us for {graze} a turn, even caught.",
   plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }, graze(n.graze)],
   does: GRAZES,
   on: {

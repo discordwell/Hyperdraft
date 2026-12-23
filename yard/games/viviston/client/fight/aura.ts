@@ -1,5 +1,5 @@
 // The shield round her in the fight. Its outline is taken off her own canvas, once she stands there and again when she has changed; after that it goes where her ribs go.
-import type { People } from "../../content/peoples.ts";
+import type { People } from "../peoples.ts";
 import type { Blow, Field, Shield, Touch } from "../../ship-painted/shield.ts";
 import { fieldOfPicture, meets } from "../../ship-painted/shield.ts";
 import type { Spot } from "./arms-types.ts";

@@ -1,7 +1,7 @@
 // What a drawing of the enemy ships and their wrecks is told, sixty times a second. Places are in CSS pixels of the
 // canvas, which lies over the shots and under her arms. Numbers, rings and lines are the board's.
 
-import type { People } from "../../content/peoples.ts";
+import type { People } from "../peoples.ts";
 import type { Blow, Shield, Touch, Whose } from "../../ship-painted/shield.ts";
 import type { Spot } from "./arms-types.ts";
 

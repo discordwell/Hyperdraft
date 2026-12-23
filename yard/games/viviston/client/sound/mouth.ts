@@ -15,7 +15,7 @@ import { mix } from "./kit.ts";
 const settings = (): Settings => readSettings(localStorage, namespaceOf("viviston"));
 let mouth: AudioPlayer<Shape> | null = null;
 /** The pages where the people aboard have a say in what is chosen. */
-const CHOICES: ReadonlySet<string> = new Set(["signal", "lifeboat", "arm", "parts", "further", "home"]);
+const CHOICES: ReadonlySet<string> = new Set(["signal", "aboard", "arm", "parts", "further", "home"]);
 
 /** Made as the page loads, so that the first press makes every sound ready and the first blow is not late. */
 if (typeof window !== "undefined") {

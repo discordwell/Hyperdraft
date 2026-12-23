@@ -5,7 +5,7 @@ import type { Spot } from "../client/fight/arms-types.ts";
 import type { GL, Grid, Program } from "./gl.ts";
 import { grid, program } from "./gl.ts";
 import { grit } from "./grit.ts";
-import type { People } from "../content/peoples.ts";
+import type { People } from "../client/peoples.ts";
 
 /** Cells to a side, and how far it reaches, in shares of the larger half of what it is held round. */
 const N = 112, SPAN = 1.4;

@@ -11,11 +11,13 @@ import type { Water } from "../../wiki/waters.ts";
 import { sample } from "../../wiki/waters.ts";
 import type { Hers } from "../../wiki/hers.ts";
 import { FAR_SAY, HERS_SAY, PARTS_SAY, TIP_SAY, percent } from "../../wiki/words.ts";
+import { Craft, Piece } from "../craft.tsx";
 import { painted, partPicture } from "../art.ts";
-import { Grain, Grip, Hide, TALL } from "../card.tsx";
+import { Grain, Grip, Kin, Organ, TALL } from "../card.tsx";
 import { faceOf, lineOf } from "../face.ts";
+import { madeBy } from "../whose.ts";
 import type { MarkName } from "../marks.tsx";
-import { Face, FoeShape, Hand, Hands, Mark, STOP_MARK } from "../marks.tsx";
+import { Face, Figure, Hand, Hands, Mark, STOP_MARK } from "../marks.tsx";
 
 /** The bare id behind a page's. */
 export const bare = (page: string): string => page.slice(2);
@@ -129,19 +131,13 @@ export function Hovers({ go, children }: { readonly go: (page: string) => void; 
 // ---------------------------------------------------------------------------
 // Pictures.
 
-/** A part's own picture, taken of her with it on. */
-export function PartArt({ id, way = null }: { readonly id: string; readonly way?: Way | null }) {
-  const url = partPicture({ id, way });
-  return url === null ? <Mark name="her" /> : <img src={url} alt="" />;
+/** A part's own picture, in a frame. */
+export function PartArt({ id, way = null, style }: { readonly id: string; readonly way?: Way | null; readonly style?: CSSProperties }) {
+  const pic = partPicture({ id, way }), people = madeBy(id);
+  return <span className="hb-art" data-ground={pic?.ground} style={style}>{pic === null ? (people === null ? <Mark name="her" /> : <Piece people={people} />) : <img src={pic.url} alt="" />}</span>;
 }
 const Drawn = ({ slot, children }: { readonly slot: string; readonly children: ReactNode }) => { const url = painted(slot); return url === null ? <>{children}</> : <img src={url} alt="" />; };
-export const PersonArt = ({ id, size }: { readonly id: string; readonly size: number }) => <span className="hb-face" style={{ width: size, height: size }}><Face id={id} size={size} /></span>;
-/** Narrower than this a painting says less than the outline, which is also what stands on the chart. */
-const PAINTING = 140;
-export function FoeArt({ id, w }: { readonly id: string; readonly w: number }) {
-  const url = w < PAINTING ? null : painted(`foe/${id}`);
-  return url === null ? <FoeShape id={id} w={w} /> : <img className="hb-painted" src={url} alt="" style={{ width: w, height: Math.round(w * 0.58) }} />;
-}
+export const PersonArt = ({ id, size }: { readonly id: string; readonly size: number }) => <span className="hb-face" style={{ width: size, height: size }}>{size < 80 ? <Face id={id} size={size} /> : <Figure id={id} w={size} h={size} />}</span>;
 
 const BOSS = Object.values(book.groups).find((g) => g.rank === "boss")?.foes[0] ?? "";
 export const stopMark = (kind: string): MarkName => STOP_MARK[kind as Exclude<StopKind, "fight" | "hard" | "boss">] ?? (kind === "hard" ? "lock" : "her");
@@ -151,17 +147,17 @@ export const ArmPic = ({ id }: { readonly id: string }) => <Drawn slot={`arm/${i
 export function Picture({ e, size }: { readonly e: Entry; readonly size: number }) {
   const id = bare(e.id);
   switch (e.kind) {
-    case "part": return <span className="hb-art" style={{ width: size, height: size }}><PartArt id={id} /></span>;
+    case "part": return <PartArt id={id} style={{ width: size, height: size }} />;
     case "person": return <PersonArt id={id} size={size} />;
     case "arm": return <span className="hb-art" style={{ width: size, height: size }}><ArmPic id={id} /></span>;
-    case "foe": return holdsBack(id) === "all" ? <Mark name="gate" size={size * 0.7} /> : <span className="hb-foe-pic"><FoeArt id={id} w={size} /></span>;
+    case "foe": return holdsBack(id) === "all" ? <Mark name="gate" size={size * 0.7} /> : <Craft id={id} w={size} />;
     case "signal": return <Mark name="signal" size={size * 0.6} />;
-    case "stop": return ["fight", "boss"].includes(id) ? <span className="hb-foe-pic"><FoeShape id={id === "boss" ? BOSS : "picket"} w={size} /></span> : <Mark name={stopMark(id)} size={size * 0.6} />;
+    case "stop": return ["fight", "boss"].includes(id) ? <Craft id={id === "boss" ? BOSS : "picket"} w={size} /> : <Mark name={stopMark(id)} size={size * 0.6} />;
     case "rule": return <RuleMark id={id} size={size * 0.6} />;
   }
 }
 
-const RULE_MARKS: Readonly<Record<string, MarkName>> = { blood: "blood", rack: "port", part: "her", arm: "her", further: "own", graft: "her", eat: "blood", light: "lamp", day: "day", "open-water": "gate", aboard: "lifeboat", home: "home", between: "go", undo: "undo", difficulty: "lock", wreck: "graveyard", wound: "blood", bleed: "blood", open: "blood", plate: "metal", pays: "graveyard", siege: "lamp" };
+const RULE_MARKS: Readonly<Record<string, MarkName>> = { blood: "blood", rack: "home", part: "her", arm: "her", further: "own", graft: "her", eat: "blood", light: "lamp", day: "day", "open-water": "gate", aboard: "lifeboat", home: "home", between: "go", undo: "undo", difficulty: "lock", wreck: "graveyard", wound: "blood", bleed: "blood", open: "blood", plate: "metal", pays: "graveyard", siege: "lamp" };
 export function RuleMark({ id, size }: { readonly id: string; readonly size: number }) {
   if (["hand", "limp", "grab", "let-go", "come", "act", "finger", "place", "grip", "squeeze", "tire", "slip", "spent", "pass", "caught"].includes(id)) return <Hands n={1} size={size} />;
   if (id === "container" || id === "strip" || id === "rack") return <span className="hb-boxes" style={{ width: size * 1.1 }}>{[1, 4, 2].slice(0, id === "rack" ? 3 : 1).map((i) => <BoxShape key={i} i={i} open={id === "rack" && i === 2} />)}</span>;
@@ -172,7 +168,7 @@ export function RuleMark({ id, size }: { readonly id: string; readonly size: num
 const BoxShape = ({ i, open }: { readonly i: number; readonly open: boolean }) => <svg viewBox="0 0 34 20" aria-hidden="true"><rect x={1} y={1} width={32} height={18} rx={1} fill={open ? "none" : ["#a5503f", "#3d6c80", "#c0a24e", "#5b7a5c", "#8d9296"][i]} stroke="currentColor" strokeWidth={1.4} strokeDasharray={open ? "3 3" : undefined} />{!open && <path d="M6 4V16M11 4V16M16 4V16M21 4V16M27 2V18" stroke="#0005" strokeWidth={1.4} />}</svg>;
 
 // ---------------------------------------------------------------------------
-// A part as it lies on a page: the card of the game, with its plate in place of a picture of her.
+// A part as it lies on a page: the card of the game.
 
 /** What a part says further along, what growing changed marked. */
 export function Changed({ id, way }: { readonly id: string; readonly way: Way | null }) {
@@ -183,7 +179,7 @@ export const ChangedSay = ({ id, way }: { readonly id: string; readonly way: Way
 
 export function Leaf({ id, way = null, w, linked = false, foot }: { readonly id: string; readonly way?: Way | null; readonly w: number; readonly linked?: boolean; readonly foot?: ReactNode }) {
   const view = faceOf({ id, way });
-  const h = Math.round(w * TALL), long = view.text.length, size = w * (long > 120 ? 0.066 : long > 80 ? 0.071 : 0.077);
+  const h = Math.round(w * TALL), size = Math.max(12, w * (view.text.length > 120 ? 0.053 : 0.057));
   // The words take what they need and the picture has the rest: measured before the card is seen, and again when the letters have come.
   const at = useRef<HTMLSpanElement>(null), [words, setWords] = useState(h * 0.4);
   useLayoutEffect(() => {
@@ -193,13 +189,13 @@ export function Leaf({ id, way = null, w, linked = false, foot }: { readonly id:
     void document.fonts.ready.then(measure);
     return () => { live = false; };
   }, [id, way, w, h, foot === undefined]);
-  const pic = Math.max(0.2, Math.min(long > 90 ? 0.4 : 0.47, 1 - (words + size * 0.7) / h - 0.1));
+  const pic = Math.max(0.2, Math.min(0.62, 1 - (words + size) / h));
   return (
     <span className="hf-card hb-leaf" data-family={view.family} data-card={id} data-rarity={view.rarity} style={{ width: w, height: h, fontSize: size }}>
-      <Hide family={view.family} id={id} w={w} h={h} pic={{ url: partPicture({ id, way }), w, h: h * (pic + 0.05) }} />
-      <Grip face={view} size={w * 0.21} />
+      <Organ card={{ id, way }} w={w} h={h * pic} />
+      <Grip face={view} size={w * 0.18} said={w > 200} />
       {way !== null && <span className="hf-way" data-way={way}><Mark name={way} size={w * 0.13} /></span>}
-      <span ref={at} className="hf-words" style={{ top: h * (pic + 0.045) }}><b className="hf-card-name">{view.name}{view.way !== null && <i>{view.way}</i>}</b><Grain rarity={view.rarity} />{linked ? <ChangedSay id={id} way={way} /> : <Changed id={id} way={way} />}{foot !== undefined && <small>{foot}</small>}</span>
+      <span ref={at} className="hf-words" style={{ top: h * pic }}><b className="hf-card-name">{view.name}{view.way !== null && <i>{view.way}</i>}</b><Kin face={view} />{linked ? <ChangedSay id={id} way={way} /> : <Changed id={id} way={way} />}{foot !== undefined && <small>{foot}</small>}</span>
     </span>
   );
 }
@@ -231,7 +227,7 @@ export function Far({ days, label }: { readonly days: readonly number[]; readonl
 }
 
 /** Who stands in a group: its outlines, and their names. */
-export const Crew = ({ group, w = 92 }: { readonly group: string; readonly w?: number }) => <span className="hb-crew">{crewOf(group).filter(({ foe }) => !besideLast(foe)).map(({ foe, n }) => <To key={foe} to={`e:${foe}`} className="hb-crew-one">{Array.from({ length: n }, (_, i) => <FoeArt key={i} id={foe} w={w} />)}<b>{nameOf(foe)}{n > 1 ? ` ×${n}` : ""}</b></To>)}</span>;
+export const Crew = ({ group, w = 92 }: { readonly group: string; readonly w?: number }) => <span className="hb-crew">{crewOf(group).filter(({ foe }) => !besideLast(foe)).map(({ foe, n }) => <To key={foe} to={`e:${foe}`} className="hb-crew-one">{Array.from({ length: n }, (_, i) => <Craft key={i} id={foe} w={w} />)}<b>{nameOf(foe)}{n > 1 ? ` ×${n}` : ""}</b></To>)}</span>;
 
 // ---------------------------------------------------------------------------
 // Charts, drawn a few at a time so that the page stays quick, and kept.

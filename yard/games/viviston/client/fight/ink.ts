@@ -3,25 +3,25 @@
 import { raw } from "../theme.ts";
 
 export const C = {
-  chalk: raw("chalk"), bone: raw("bone"), flesh: raw("flesh"), wine: raw("wine"), plum: raw("plum"), lagoon: raw("lagoon"), sheen: raw("sheen"), steel: raw("steel"), gun: raw("gun"), lamp: raw("lamp"), abyss: raw("abyss"),
-  /** Will hurt. Lighter than on paper, because it stands on dark water. */
-  hurt: "#ff5b45", wound: "#b3122c", good: "#a9ecc6",
+  chalk: raw("chalk"), bone: raw("bone"), flesh: raw("flesh"), wine: raw("wine"), plum: raw("plum"), lagoon: raw("cold"), sheen: raw("sheen"), steel: raw("steel"), gun: raw("gun"), lamp: raw("heat"), abyss: raw("night"),
+  /** Will hurt: the one colour that says so, and says nothing else. */
+  hurt: raw("hurt"), wound: raw("blood"), good: raw("gain"),
 } as const;
 
-const SERIF = '"Averia Serif", Georgia, serif', SANS = '"Averia Sans", "Trebuchet MS", sans-serif', ORDER = '"Bodoni", "Bodoni 72", Didot, serif';
+const SERIF = "Spectral, Georgia, serif", SANS = 'Barlow, "Segoe UI", sans-serif';
 export type Face = "serif" | "sans" | "order";
-const FACE: Readonly<Record<Face, string>> = { serif: SERIF, sans: SANS, order: ORDER };
+const FACE: Readonly<Record<Face, string>> = { serif: SERIF, sans: SANS, order: SERIF };
 
 /** As a canvas has it. */
-export const font = (px: number, face: Face = "serif", weight = 700): string => `${weight} ${px}px ${FACE[face]}`;
-/** Writes with a dark edge, so that it can be read on her and on the water. */
-export function write(g: CanvasRenderingContext2D, text: string | number, x: number, y: number, px: number, color: string = C.chalk, align: CanvasTextAlign = "center", face: Face = "serif", weight = 700): void {
+export const font = (px: number, face: Face = "serif", weight = 600): string => `${weight} ${px}px ${FACE[face]}`;
+/** Writes with a dark edge, so that it can be read on her and on the sky. */
+export function write(g: CanvasRenderingContext2D, text: string | number, x: number, y: number, px: number, color: string = C.chalk, align: CanvasTextAlign = "center", face: Face = "serif", weight = 600): void {
   g.font = font(px, face, weight);
   g.textAlign = align;
   g.textBaseline = "middle";
   g.lineJoin = "round";
   g.lineWidth = Math.max(2.5, px / 4.6);
-  g.strokeStyle = "rgba(9,16,18,.82)";
+  g.strokeStyle = "rgba(4,6,10,.86)";
   g.strokeText(String(text), x, y);
   g.fillStyle = color;
   g.fillText(String(text), x, y);
@@ -79,7 +79,7 @@ export const UNDER = under(96);
 export function named(g: CanvasRenderingContext2D, name: string, wide: number, sizes: readonly { readonly px: number; readonly most: number }[], unit: number): { readonly lines: readonly string[]; readonly px: number; readonly fits: boolean } {
   let it: { readonly lines: readonly string[]; readonly px: number; readonly fits: boolean } = { lines: [name], px: 0, fits: false };
   for (const { px, most } of sizes) {
-    const lines = fold(g, name, wide, px * unit, "serif", 700);
+    const lines = fold(g, name, wide, px * unit, "serif", 600);
     g.font = font(px * unit);
     it = { lines, px: px * unit, fits: lines.length <= most && lines.every((q) => g.measureText(q).width <= wide) };
     if (it.fits) break;
@@ -88,11 +88,11 @@ export function named(g: CanvasRenderingContext2D, name: string, wide: number, s
 }
 /** What somebody says: in italics, line under line from its corner. */
 export function quote(t: CanvasRenderingContext2D, lines: readonly string[], x: number, y: number, px: number, color: string): void {
-  t.save(); spoken(t, px); t.textAlign = "left"; t.textBaseline = "middle"; t.lineJoin = "round"; t.lineWidth = Math.max(2.5, px / 4.6); t.strokeStyle = "rgba(9,16,18,.82)"; t.fillStyle = color;
+  t.save(); spoken(t, px); t.textAlign = "left"; t.textBaseline = "middle"; t.lineJoin = "round"; t.lineWidth = Math.max(2.5, px / 4.6); t.strokeStyle = "rgba(4,6,10,.86)"; t.fillStyle = color;
   lines.forEach((q, i) => { const at = y + (0.65 + 1.25 * i) * px; t.strokeText(q, x, at); t.fillText(q, x, at); });
   t.restore();
 }
-const spoken = (t: CanvasRenderingContext2D, px: number): void => { t.font = `italic 400 ${px}px "Averia Serif", serif`; };
+const spoken = (t: CanvasRenderingContext2D, px: number): void => { t.font = `italic 400 ${px}px ${SERIF}`; };
 /** The same words in lines no wider than this, and how wide they come out. */
 export function speech(t: CanvasRenderingContext2D, text: string, wide: number, px: number): { readonly lines: readonly string[]; readonly w: number; readonly h: number } {
   t.save(); spoken(t, px);
