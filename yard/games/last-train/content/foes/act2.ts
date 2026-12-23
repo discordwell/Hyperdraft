@@ -95,13 +95,14 @@ export const ACT2_FOES = {
     cycle: [move("Skip a Groove", "club", [hit(19)], 1), move("Turn the Tables", "club", [word("turn"), hit(16)], 1), move("Slow Number", "club", [drag(2), hit(14), block(10)])],
   },
   // ---- the boss ----
-  // Its move is one word to the train, whose words say both ways: with fewer than two of its models standing it builds the
-  // next out of its own health, else it shells Daisy and the back carriage (mechanics/train/foe-words/first.ts
-  // `townBuilds`), so its health is the length of its fight. A model's health goes by how many were built before it, never
-  // by the turn, and so does how hard it hits (`harder`). The Town has no Strength of its own, as its one word says the
-  // number it shells for.
-  // It has 460 and shells for 15: at 500 and 16 it ended one run in four that met it, at 420 and 13 it cost 8 health (players,
-  // whole runs on Hard, 2026-12-23).
+  // Its move is one word to the train (mechanics/train/foe-words/first.ts `town`): every turn it shells Daisy and the back
+  // carriage, and with fewer than two of its models standing it builds the next out of its own health. As it moves it mends
+  // each one standing, out of its own health too, so a hit on a model is a hit on the Town, and only a model felled stops
+  // hitting. Mended for nothing, a train that can't fell one in a turn got nowhere for ever.
+  // A model's health goes by how many were built before it, never by the turn, and so does how hard it hits (`harder`). The
+  // Town has no Strength of its own, as its one word says the number it shells for.
+  // At 560, shelling for 10, it cost the trains that reached it 18 health on Hard over 7 turns; at 460, shelling for 15 only
+  // where it built nothing, 14 (players, 46 runs kept as they reached it, 2026-12-23).
   // grown: 285, shells of 11, and models of 28 and 7 more each that cost it nothing, 2 harder each. small: 300, shells of 8,
   // models of 23 and 10 more each, none harder
   company_town: {
