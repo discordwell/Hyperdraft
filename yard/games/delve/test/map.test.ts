@@ -271,7 +271,9 @@ describe("map transitions", () => {
     // A3 r1 (the pool's offers, synthesis 6): a harder fight pays a keepsake too (economy `eliteRelicOffer`).
     // ADDENDUM-12 part 1 (2026-12-19; LN540): its gold is a range, said as one.
     expect(text).toMatch(/Ahead: .*Hard fight, 25 to 35 gold, a keepsake and a card/);
-    expect(text).toMatch(/Ahead: Fight, .*10 to 20 gold, a card and \d+ bluesilver ore/);
+    // Two Fights that pay differently are told by their places: the rows every path runs through pay no ore of their own.
+    expect(text).toMatch(/^ *Fight 1a, 4a: 10 to 20 gold and a card\.$/m);
+    expect(text).toMatch(/^ *Fight 2a, 3a, 5b: 10 to 20 gold, a card and 3 bluesilver ore\.$/m);
     // A3 r1: the pool holds keepsakes, said by the game's word where a stop pays one (the harder fight, the boss), and no lead.
     expect(text).not.toMatch(/Leads:/);
   });
