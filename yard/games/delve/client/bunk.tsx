@@ -29,7 +29,8 @@ import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { NIGHT_ACT, burnsWith } from "../mechanics/course/bunk.ts";
 import { metalName } from "./bar.tsx";
 import { besideHer, hersIn } from "./frame/herself.tsx";
-import { overBelt } from "./frame/room.ts";
+import { OverPage } from "./frame/over.tsx";
+import { WALL, overBelt } from "./frame/room.ts";
 import { WaysOn, placeOfAct } from "./grid.tsx";
 import { Peekable, nextFace } from "./peek.tsx";
 import type { DelveObs, Model, Msg, Night, NightWork, Shape, Spent } from "./shape.tsx";
@@ -427,7 +428,7 @@ export function Rest(props: Props) {
           </div>
         )}
       </div>
-      {under && open === "sit" && <NightList picks={nights!.cards.sit} kept={nights!.kept} picked={m.nightPick ?? null} o={o} room={room} send={props.send} />}
+      {under && open === "sit" && <OverPage><NightList picks={nights!.cards.sit} kept={nights!.kept} picked={m.nightPick ?? null} o={o} room={{ ...room, w: room.w - WALL.desk }} send={props.send} /></OverPage>}
       {under && open === "burn" && <FireOut picks={nights!.cards.burn} o={o} send={props.send} />}
     </Page>
   );

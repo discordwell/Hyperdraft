@@ -81,13 +81,13 @@ type Ground = { readonly act: number; readonly top: number } | { readonly act: n
 export function Herself(props: { readonly model: Model; readonly hers: Hers; readonly phone: boolean; readonly place?: Ground | undefined; /** The page draws her, or has nobody stand there. */ readonly plateOnly?: boolean }) {
   const { model, phone, place, plateOnly = false } = props, { feet, plate, height } = props.hers, o = pageObs(model), px = usePixels();
   const she = useMemo(() => figure("hero", "idle"), []);
-  const hp = model.view?.inner.hp ?? o?.inner.run.hp ?? 0, max = o?.inner.run.maxHp ?? 0, tip = useTip(heroSaid(hp, max));
+  const hp = model.view?.inner.hp ?? o?.inner.run.hp ?? 0, max = o?.inner.run.maxHp ?? 0;
   if (o === null) return null;
   const cell = cellOf(height, px, she.h), c = 3 / px;
   const wide = phone ? 150 : 268, high = place === undefined || !("top" in place) ? 0 : Math.min(height * 1.22, feet.y + 14 - place.top);
   const ground: Rect = place === undefined || "top" in place ? { x: feet.x - wide / 2, y: feet.y + 14 - high, w: wide, h: high } : { x: plate.x - 6, y: feet.y - 6, w: plate.w + 12, h: place.deep };
   return (
-    <div data-region="herself" style={{ position: "absolute", inset: 0, pointerEvents: "none", ...(place !== undefined && "deep" in place ? {} : { zIndex: 1 }) }}>
+    <div data-region="herself" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 1 }}>
       {place !== undefined && (
         <span aria-hidden="true" style={at(ground)}>
           <Cells of={("top" in place ? hollow : ledge)(`${Math.round(ground.w / c)}:${Math.round(ground.h / c)}:${place.act}`)} cell={c} />
@@ -98,8 +98,7 @@ export function Herself(props: { readonly model: Model; readonly hers: Hers; rea
           <Cells of={she} cell={cell} />
         </span>
       )}
-      <span {...tip} role="img" aria-label={`Health ${hp} of ${max}`} style={{ ...at(plate), pointerEvents: "auto" }} />
-      <Plate plate={moving({ figure: HERO, hp, maxHp: max, block: 0, owner: "hero", statuses: [], intent: null, tip: heroSaid(hp, max).line }, phone ? PHONE.u : 1)} name="Wren" rect={plate} clear emptyRow={false} style={plateInks(phone)} {...(phone ? { u: PHONE.u } : {})} />
+      <Plate plate={moving({ figure: HERO, hp, maxHp: max, block: 0, owner: "hero", statuses: [], intent: null, tip: heroSaid(hp, max).line }, phone ? PHONE.u : 1)} name="Wren" rect={plate} clear emptyRow={false} style={{ ...plateInks(phone), pointerEvents: "auto" }} {...(phone ? { u: PHONE.u } : {})} />
       <Rested model={model} plate={plate} />
     </div>
   );

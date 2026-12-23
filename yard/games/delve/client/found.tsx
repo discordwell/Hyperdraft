@@ -153,7 +153,7 @@ export function FoundSign(props: { readonly o: DelveObs; readonly phone: boolean
       <style>{FOUND_CSS}</style>
       <span aria-hidden="true" style={{ display: "grid", gridTemplateColumns: `repeat(${phone ? Math.ceil(now.per / 2) : now.per}, ${small.w}px)`, gap: 2 }}>
         {smallCards(now.found, then.found, now.per).map((as, i) => (
-          <span key={i} data-small={as} style={{ width: small.w, height: small.h, boxSizing: "border-box", border: "1px solid", borderRadius: 1.5, ...LOOK[as] }} />
+          <span key={i} data-small={as} style={{ width: small.w, height: small.h, boxSizing: "border-box", borderWidth: 1, borderStyle: "solid", borderRadius: 1.5, ...LOOK[as] }} />
         ))}
       </span>
       <span style={{ display: "inline-flex", alignItems: "center", gap: phone ? 1 : 3 }}>
