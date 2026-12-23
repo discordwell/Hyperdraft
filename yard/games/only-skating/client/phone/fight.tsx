@@ -5,10 +5,10 @@
 // - a tap on a card that takes no foe picks it up, and a tap on the stage plays it, as a drag there does;
 // - a tap on a card that takes a foe picks it up, raised, every foe it can go to ringed; a tap on that foe (its plate or
 //   its figure) plays it there, a tap on the card again puts it back; a drag onto the foe plays it too;
-// - a hand card is drawn by its spine: its cost, its name where it has the room, and what it gives as icons, its
-//   symbols, points and Block (the shell's Card `spine`, table.tsx `cardMarks`). A phone's card is too small for its
-//   words at the phone's 12 px (Handplant's 74 letters at 83 px wide), so its whole face is shown over the hand while it
-//   is pressed or up, and a hold opens its words;
+// - a hand card shows its cost, its picture, its name and what it gives as icons, its symbols, points and Block
+//   (hand-slim.tsx, table.tsx `cardMarks`). A phone's card is too small for its words at the phone's 12 px (Handplant's
+//   74 letters at 83 px wide), so its whole face stands over the hand while it is pressed or up, the others aside, and a
+//   hold opens its words;
 // - the line (phone/line.tsx) dragged onto a foe lands it there; a tap on a foe's landing ring lands too;
 // - a tap on the kicktail rides (or stays on); UNDO stands over it;
 // - a hold opens words on anything, and the lift after it plays nothing (the shell's anchors, ui/Tip.tsx).
@@ -19,7 +19,7 @@
 import { capitalize } from "../../../../packages/core/src/index.ts";
 import type { EnemyView, FoeTrait } from "../../../../packages/core/src/index.ts";
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
@@ -46,6 +46,7 @@ import { OwesMark, PartPops } from "../pops.tsx";
 import { Companion } from "../quits.tsx";
 import { TurnedUp } from "../trace.tsx";
 import { LiftFlight } from "../lifted.tsx";
+import { SignAnswers } from "../answers.tsx";
 import { ThrownCards } from "../thrown.tsx";
 import { PayFlight, PaysHere, SpotBoard, SpotMoves, SpotThing, guardOf, thingAt, wakes, wouldDo } from "../spot-board.tsx";
 import { FallenWords, FoePlate, walksOff } from "../fallen.tsx";
@@ -61,21 +62,24 @@ import { SCUFFED, Scuffed } from "../scuffed.tsx";
 import { Again, againAt } from "../again.tsx";
 import { HandStamp } from "../line.tsx";
 import { Asks, AsksElsewhere, debtOn } from "../asks.tsx";
+import { handCard } from "../hand-keys.ts";
 import { Carried, HerLight, inTheAir, teaches } from "../hand-moves.tsx";
+import { HAND_PLACE, useHandOn } from "../hand-on.ts";
+import { SlimFace } from "../hand-slim.tsx";
 import type { FightLayout, Shape, SkateObs } from "../shape.tsx";
 import { DROP, END, VALUE, ZONE, mechOf, pageObs } from "../shape.tsx";
 import { FightEnds } from "../last.tsx";
 import { usePaceVars } from "../pace.ts";
 import type { HandCard } from "../table.tsx";
-import { encounterOf, faceOf, foePlate, herPlaceAtTheEnd, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, nameInSight, nameNeeds, overFallen, presentedHand, risesAgain, standing } from "../table.tsx";
+import { encounterOf, faceOf, foePlate, herPlaceAtTheEnd, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, overFallen, presentedHand, risesAgain, standing } from "../table.tsx";
 import { LETTER } from "../closer.tsx";
 import { PhoneLine } from "./line.tsx";
-import { END_W, KERB, LINE_PRESS, PILE, RING, RING_ROOM, STICKER_H, TOP, WHEEL, besideHer, foesPart, phoneCard, phoneHandRow, ringTop } from "./table.ts";
+import { END_W, KERB, LINE_PRESS, PILE, RING, RING_ROOM, STICKER_H, TOP, WHEEL, besideHer, foesPart, phoneCard, phoneRow, ringTop } from "./table.ts";
 
 type Props = ViewProps<Shape>;
 
-/** The slots a phone's hand always lays, so it stands the same each turn (the desk's five). */
-export const PHONE_SLOTS = 5;
+/** A card pressed stays large this long after the finger is gone: till the tap has picked it up. */
+const PRESS_ENDS_MS = 60;
 
 /**
  * The fight's layout on a phone box with a place for every foe of the page (table.tsx `laidFoes`), on its place's set
@@ -89,9 +93,6 @@ export function phoneLayoutFor(m: Props["model"], box: Props["box"]): FightLayou
 }
 
 const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, n));
-
-/** How much of a hand card's spine its name may keep (table.tsx `nameInSight`, the desk's too). */
-export { nameInSight, nameNeeds };
 
 /**
  * Where Skate with her stands on a phone (LN621, LN622): in the sky beside Scuff, between the place's rule and the kerb. On
@@ -331,14 +332,16 @@ function SaidBeside(props: { readonly lines: ReturnType<typeof saidLines>; reado
 
 export function PhoneFight(props: Props) {
   const { model: m, send, box } = props;
-  const [pressed, setPressed] = useState<number | null>(null);
+  const on = useHandOn();
+  /** The card the last press of a finger was on. */
+  const pressed = useRef<number | null>(null);
   const [asksRide, setAsksRide] = useState(false);
   const dragged = useSyncExternalStore(drags.subscribe, draggedFromHand, draggedFromHand);
   const air = useSyncExternalStore(drags.subscribe, inTheAir, inTheAir);
   const lineHeld = useSyncExternalStore(drags.subscribe, draggingLine, draggingLine);
   const over = useSyncExternalStore(drags.subscribe, dragOver, dragOver);
   // The card she looks at: the one carried, the one under her finger, or the one picked up.
-  const looksAt = dragged ?? pressed ?? m.aim;
+  const looksAt = dragged ?? on.looked ?? m.aim;
   const { would, said } = useWould(m, looksAt, over);
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   usePaceVars();
@@ -410,13 +413,11 @@ export function PhoneFight(props: Props) {
     });
   };
   const card = phoneCard(box);
-  const slots = phoneHandRow(held.hand.length, l.hand.w, card, PHONE_SLOTS);
   // A card shows its whole face over the hand while it is pressed, or picked up for its foe, up to the line on the kerb's iron: what the card makes of its points is read there.
-  const peekUid = (dragged === null ? pressed : null) ?? aim;
-  const peekAt = peekUid === null ? -1 : held.hand.findIndex((x) => x.uid === peekUid);
-  const peeked = peekAt < 0 || slots[peekAt] === undefined ? null : { card: held.hand[peekAt]!, slot: slots[peekAt]! };
   const peekH = Math.min(Math.round(card.h * 1.5), l.hand.y + card.h - l.kerb.y - KERB.iron - 2);
   const peekW = Math.round((peekH * card.w) / card.h);
+  const lies = on.lay(held.hand.map((x) => x.uid), l.hand.w, phoneRow(card, peekW), aim, dragged !== null);
+  const peeked = held.hand[lies.at] ?? null;
   const bandH = box.size.h - l.bandTop;
   const speaks = m.said != null || (m.greeted !== true && opening.length > 0);
   // Two Styles lay over the heat of Suet's pot and the button on it: where nobody is to come and nothing is said, they hang over it.
@@ -463,7 +464,7 @@ export function PhoneFight(props: Props) {
         );
       })}
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch says={teaches(o, enc.turn, mech?.line ?? null)} />}
-      {mech !== null && <PhoneLine line={mech.line} then={would?.then.line ?? null} gets={getsNext(o, held.hand, heldUid, peekUid, m.shell.replayKind === "own")} same={looksAt} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} gripSaid={speaksOfGrip(held.hand)} asks={<AsksElsewhere debt={mech.debt} then={would?.then.debts ?? null} px={13} />} />}
+      {mech !== null && <PhoneLine line={mech.line} then={would?.then.line ?? null} gets={getsNext(o, held.hand, heldUid, peeked?.uid ?? null, m.shell.replayKind === "own")} same={looksAt} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} gripSaid={speaksOfGrip(held.hand)} asks={<AsksElsewhere debt={mech.debt} then={would?.then.debts ?? null} px={13} />} />}
       {/* The bar's middle is the choice's while one waits. */}
       {trick !== null && choice === null && <SpotBoard trick={trick} place={enc.case.name} lit={wouldDo(o.turn, trick)} then={would?.then.spot} paid={m.paid ?? null} wide={box.size.w} top={0} phone />}
       <div data-goes="all-out" style={{ display: "contents" }}>
@@ -482,6 +483,7 @@ export function PhoneFight(props: Props) {
       <BlowMarks layout={l} wide={box.size.w} unit={PHONE_UNIT} />
       <PayFlight paid={m.paid ?? null} wide={box.size.w} top={0} phone />
       <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} phone />
+      <SignAnswers draws={m.draws ?? null} />
       <ThrownCards flung={m.flung ?? null} deck={o.run.deck} l={l} phone />
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={20} wide={box.size.w} />
       <div data-goes="all-out" style={{ display: "contents" }}>
@@ -513,11 +515,28 @@ export function PhoneFight(props: Props) {
             <Pile glyph="discard" n={held.discard} title="Discard pile" line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
           </span>
         </div>
-        <div data-zone={ZONE.hand} style={{ position: "absolute", left: l.hand.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}>
-          {slots.map((r, i) => {
-            const h = held.hand[i];
-            if (h === undefined) return null;
-            const place = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, zIndex: i + 1 } as const;
+        {/* What a finger went down on is what it presses, though the row has made way since. */}
+        <div
+          data-zone={ZONE.hand}
+          ref={on.zone.ref}
+          onPointerDownCapture={(e) => {
+            pressed.current = on.finger(e);
+            on.see(pressed.current);
+          }}
+          onPointerUp={() => setTimeout(on.gone, PRESS_ENDS_MS, pressed.current)}
+          onPointerCancel={() => on.gone(pressed.current)}
+          onClickCapture={(e) => {
+            const uid = pressed.current;
+            if (e.detail === 0 || uid === null || uid === lies.under(e, true)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (choice === null) pick(uid);
+            else handCard(uid)?.closest("button")?.click();
+          }}
+          style={{ position: "absolute", left: l.hand.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}
+        >
+          {held.hand.map((h, i) => {
+            const p = lies.row.spots[i]!;
             const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as number) === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
@@ -525,21 +544,13 @@ export function PhoneFight(props: Props) {
             const stamp = stampOf(h, mech, holdsPart(o, "locals_only"));
             const full = costWith(would, h.uid) ?? plannedCost(mech?.line ?? null, h.uid, aim === h.uid);
             const drawn = faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech));
-            const face = (
-              <div {...(nameInSight(r, h.name) > 0 ? { "data-named": "" } : {})} {...(stamp?.barred === true ? { "data-roped": "" } : {})} style={{ display: "contents" }}>
-                <Scuffed counts={mech?.line.worn[String(h.uid)]} uid={h.uid}>
-                  <Card spine face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} inSight={nameInSight(r, h.name)} marksIn={r.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
-                </Scuffed>
-                {stamp !== null && (nameInSight(r, h.name) > 0 ? <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.05)} /> : <HandStamp stamp={stamp} brief left={26} top={4} />)}
-                {again?.uid === h.uid && <Again says={again.says} send={send} style={{ left: 0, top: -PHONE.text - 1, padding: "0 5px", lineHeight: `${PHONE.text}px`, fontSize: PHONE.text }} />}
-              </div>
-            );
-            const off = () => setPressed((p) => (p === h.uid ? null : p));
             return (
-              <div key={h.uid} style={place} onPointerDown={() => setPressed(h.uid)} onPointerUp={off} onPointerCancel={off} onPointerLeave={off}>
+              <div key={h.uid} {...{ [HAND_PLACE]: h.uid }} {...(stamp?.barred === true ? { "data-roped": "" } : {})} style={{ position: "absolute", left: p.x + (lies.way?.by[i] ?? 0), top: 0, width: p.w, height: card.h, zIndex: i + 1 }}>
                 <div style={{ position: "absolute", inset: 0, ...(air === h.uid ? { opacity: 0 } : {}) }}>
                   <HandControl card={h} note={stamp?.line} plays={plays} feeds={feeds} chosen={chosen} choosing={choice !== null} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style}>
-                    {face}
+                    <SlimFace counts={mech?.line.worn[String(h.uid)]} face={drawn} w={p.w} h={card.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} selected={aim === h.uid} inSight={p.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
+                    {stamp !== null && <HandStamp stamp={stamp} brief left={2} top={2} />}
+                    {again?.uid === h.uid && <Again says={again.says} send={send} style={{ left: 0, top: -PHONE.text - 1, padding: "0 5px", lineHeight: `${PHONE.text}px`, fontSize: PHONE.text }} />}
                   </HandControl>
                 </div>
               </div>
@@ -561,9 +572,9 @@ export function PhoneFight(props: Props) {
       </div>
       {/* The card up or under the finger, whole, over the plates its top reaches: it is what is being read. */}
       {peeked !== null && (
-        <div data-peek="" aria-hidden="true" style={{ position: "absolute", left: clamp(l.hand.x + peeked.slot.x, PHONE.edge, box.size.w - PHONE.edge - peekW), top: l.hand.y + card.h - peekH, width: peekW, height: peekH, zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--shadow))", ...LETTER }}>
-          <Scuffed counts={mech?.line.worn[String(peeked.card.uid)]} uid={peeked.card.uid}>
-            <Card face={faceOf(peeked.card, -1)} w={peekW} h={peekH} zone="peek" playable={peeked.card.playable} kindWord={false} />
+        <div data-peek="" data-peek-of={peeked.uid} aria-hidden="true" style={{ position: "absolute", left: l.hand.x + lies.way!.x, top: l.hand.y + card.h - peekH, width: peekW, height: peekH, zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--shadow))", ...LETTER }}>
+          <Scuffed counts={mech?.line.worn[String(peeked.uid)]} uid={peeked.uid}>
+            <Card face={faceOf(peeked, -1)} w={peekW} h={peekH} zone="peek" playable={peeked.playable} kindWord={false} />
           </Scuffed>
         </div>
       )}

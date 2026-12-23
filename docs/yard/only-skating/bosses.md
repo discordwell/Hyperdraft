@@ -305,6 +305,10 @@ Where the page led away from the plan:
 Fewer of his fights are over by turn 2, and he costs a little less, since what went was the blow nobody could answer. On Regular
 a deck built well is through with him as fast as before.
 
+**Played**, on the page: *16 cards, 84 of 85 health:* the first sign on turn 1, past the second on turn 2, and on turn 3 a 900 with
+No Spins up, which cost 12, and 501 through both signs and him: 28 health. *8 cards, 52 of 70:* five turns, each landing through
+every sign that stood and into him, and he never got up: 8 health.
+
 - **The other idea: smaller every time.** He gets up again and again, half as big, with a smaller No. Without the three kinds that
   kept him down it was five turns, 37 health and 11 runs of 29.
 

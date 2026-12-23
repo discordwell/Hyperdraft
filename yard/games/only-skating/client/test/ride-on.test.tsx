@@ -27,12 +27,12 @@ import type { End, Shape } from "../shape.tsx";
 import { turnOf } from "../turn.tsx";
 
 const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-/** The button's number for a state, as she reads it; "−?" where nobody knows. */
-function face(s: GameState): string {
+/** The button on the page for a state: its number and signs, as she reads them. */
+function face(s: GameState): { readonly said: string } {
   const m = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Sticker, { turn: turnOf(s), open: true, hp: s.run.hp })));
   const at = m.indexOf("data-ride-takes");
   const row = m.slice(m.indexOf(">", at) + 1).split(/<span[^>]*(?:data-does-trick| hidden)/)[0]!;
-  return row.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  return { said: row.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() };
 }
 const gameOf = (s: GameState) => gameForRun(game, s.run);
 const endTurn = (s: GameState): GameState => endTurnIn(gameOf(s), s).state;
@@ -63,8 +63,9 @@ describe("RIDE ON's number", () => {
   it("is the health riding on takes, over a run's fights, and what it is made of adds up to it", () => {
     let known = 0;
     for (const { at, s } of rides()) {
-      const ride = rideOf(s)!, after = endTurn(s), lost = s.run.hp - after.run.hp, said = face(s);
+      const ride = rideOf(s)!, after = endTurn(s), lost = s.run.hp - after.run.hp, { said } = face(s);
       if (ride.after === null) {
+        // A move of theirs is hidden: it takes health, and how much past what is sure nobody knows.
         expect(said, at).toMatch(/^−(\d+ − )?\?$/);
         continue;
       }
@@ -102,7 +103,7 @@ describe("RIDE ON's number", () => {
     expect(of("closes")).toBeGreaterThan(0);
     expect(of("falls")).toBeGreaterThan(0);
     expect(of("hits") + of("closes") + of("falls")).toBe(lost);
-    expect(face(s)).toBe(`−${lost}`);
+    expect(face(s).said).toBe(`−${lost}`);
     const said = rideLines(ride, s.run.hp);
     expect(said.filter((x) => /^Hits take|^They close in|^You wipe out/.test(x))).toHaveLength(3);
     expect(said.join(" ")).toContain(`They close in for ${of("closes")}`);
