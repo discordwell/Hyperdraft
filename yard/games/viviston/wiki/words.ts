@@ -131,7 +131,7 @@ export const SHIPS_SAY = {
 export const STOPS_SAY = {
   many: (least: number, most: number): string => (least === most ? `${least} in an act` : `${least} ${most - least > 1 ? "to" : "or"} ${most} in an act`),
   far: "Days from the way in", gives: "What it gives", choose: "Choices",
-  sample: "One chart of many", another: "Draw another", drawing: "Drawing charts", reads: "The dots on a lane are the days it takes. A stop she has not made cannot be passed by.",
+  sample: "One chart of many", another: "Draw another", drawing: "Drawing charts", reads: "Each stroke across a lane is a day. The two posts are the way in. A stop she has not made cannot be passed by.",
   afterwards: "It only comes after a choice at another signal.", lies: "What can lie there beside the parts", wants: (n: number): string => (n === 1 ? "1 hand" : `${n} hands`),
   made: (n: number): string => `Read off ${n} charts drawn by the game's own rules.`,
   costs: "Costs", gets: "Gives", nothing: "Nothing", nothingYet: "Nothing at once",
@@ -180,7 +180,7 @@ export const ODDS_SAY = {
   dark: (cost: number, relights: number): string => `${CITY.say(relights)} At 0 lights no light burns the last ship, and each day costs ${cost} blood.`,
   as: { seen: "Seen", able: "Could take" },
   means: "Seen: it lay before her at one of these stops. Could take: she could have had it there, too, if she chose it.",
-  follow: "Follow it", followed: "Followed, stop by stop", nobody: "Press the ring beside a part or a person below. Their odds after every stop then stand here.",
+  follow: "Follow it", followed: "Followed, stop by stop", nobody: "Press the box beside a part or a person below. Their odds after every stop then stand here.",
   upto: (stop: string | null): string => (stop === null ? "After the whole way" : `After ${stop.replace(/^Stop/, "stop")}`),
   all: (n: number): string => (n === 2 ? "Both" : `All ${n}`), some: "At least one", many: (n: number): string => (n === 0 ? "None" : n === 1 ? "Just one" : `Just ${n}`),
   shows: "What this way brings", kinds: { part: "Parts", person: "People" },

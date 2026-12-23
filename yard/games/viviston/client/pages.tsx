@@ -11,7 +11,7 @@ import { OPEN, OpenPart, PartCard, PartFits, PartTile } from "./card.tsx";
 import { nameOf } from "./engine.ts";
 import type { Pile } from "./face.ts";
 import { faceOf, linesOf, named, piles } from "./face.ts";
-import type { Laid } from "./fit.ts";
+import type { Laid, Written } from "./fit.ts";
 import { below, fit, letters, lettersAt } from "./fit.ts";
 import { Wreck } from "./craft.tsx";
 import { Box, Figure, Hand, Hands, Mark } from "./marks.tsx";
@@ -185,14 +185,16 @@ export function PartsPage(props: Props) {
 const TOPS = [0.41, 0.36, 0.31, 0.27] as const;
 const gapOf = (box: Props["box"]): number => (isPhone(box) ? 6 : 12);
 /** The table of a page of many parts, and where it begins. */
-function tableOf(box: Props["box"], cards: readonly CardOffer[], wide: number, most?: number, foot = 84): Laid & { readonly top: number } {
+function tableOf(box: Props["box"], cards: readonly CardOffer[], wide: number, most?: number, foot = 84, under?: (i: number) => string): Laid & { readonly top: number } {
   if (isPhone(box)) return { cols: 1, w: 0, h: 0, size: 0, top: restOf(box) };
   const { h } = box.size;
-  return below(cards.map(faceOf), wide, h - foot, gapOf(box), [TOPS[0] * h, TOPS[1] * h, TOPS[2] * h, TOPS[3] * h], most);
+  return below(cards.map((c, i) => footed(faceOf(c), under?.(i) ?? "")), wide, h - foot, gapOf(box), [TOPS[0] * h, TOPS[1] * h, TOPS[2] * h, TOPS[3] * h], most);
 }
 const wideOf = (box: Props["box"]): number => box.size.w - (isPhone(box) ? 24 : 110);
+/** A card with a line of this page under its own words. */
+const footed = (card: Written, foot: string): Written => (foot === "" ? card : { ...card, foot });
 /** Many parts at once, with their words where there is room, else as small as they must be. */
-function Many({ props, of, table, k, control, each }: { readonly props: Props; readonly of: readonly Pile[]; readonly table: ReturnType<typeof tableOf>; readonly k: (uid: string) => string; readonly control: string; readonly each: (c: CardInDeck) => { readonly over?: Partial<Parameters<typeof Choice>[0]>; readonly foot?: ReactNode } }) {
+function Many({ props, of, table, k, control, each }: { readonly props: Props; readonly of: readonly Pile[]; readonly table: ReturnType<typeof tableOf>; readonly k: (uid: string) => string; readonly control: string; readonly each: (c: CardInDeck) => { readonly over?: Partial<Parameters<typeof Choice>[0]>; readonly foot?: string } }) {
   const { box, send } = props;
   const phone = isPhone(box);
   const gap = gapOf(box);
@@ -201,8 +203,8 @@ function Many({ props, of, table, k, control, each }: { readonly props: Props; r
     <div className="hf-many" style={{ gap }}>
       {of.map(({ card, n, uids }) => {
         const { over, foot } = each(card);
-        const size = lettersAt(table, faceOf(card));
-        return <Choice key={card.uid} k={k(card.uid)} className="hf-take" control={control} card={card} send={send} peek={size === 0} {...(n > 1 && card.from === "start" ? { alike: uids } : {})} {...over}>{size > 0 ? <PartFits card={card} w={table.w} h={table.h} size={size} times={n} foot={foot} /> : <PartTile card={card} w={table.size > 0 ? Math.min(table.w, table.h / 1.02) : tile} times={n} />}</Choice>;
+        const size = lettersAt(table, footed(faceOf(card), foot ?? ""));
+        return <Choice key={card.uid} k={k(card.uid)} className="hf-take" control={control} card={card} send={send} peek={size === 0} {...(n > 1 && card.from === "start" ? { alike: uids } : {})} {...over}>{size > 0 ? <PartFits card={card} w={table.w} h={table.h} size={size} times={n} foot={foot === undefined ? undefined : <span className="hf-good">{foot}</span>} /> : <PartTile card={card} w={table.size > 0 ? Math.min(table.w, table.h / 1.02) : tile} times={n} />}</Choice>;
       })}
     </div>
   );
@@ -280,13 +282,13 @@ export function HomePage(props: Props) {
   // What was promised for it is said once when it is the same for everybody, else on each of them.
   const [all] = gives.length === 1 ? gives : [""];
   const of = piles(obs.deck.filter((c) => at.has(c.uid)), (c) => `${at.get(c.uid)?.frees}${at.get(c.uid)?.gives}`);
-  const table = tableOf(props.box, of.map((p) => p.card), wideOf(props.box));
+  const table = tableOf(props.box, of.map((p) => p.card), wideOf(props.box), undefined, 84, (i) => (all === "" ? at.get(of[i]?.card.uid ?? "")?.gives ?? "" : ""));
   return (
     <Page {...props} at="home" rest={table.top} foot={page.back ? <Choice k="back" control="back">Back</Choice> : undefined}>
       <Head under={<>{HOME.frees}{all !== "" && <b className="hf-promised">{all}</b>}</>}>{HOME.title}</Head>
       <Many props={props} of={of} table={table} k={(uid) => `home:${uid}`} control="home" each={(c) => {
         const it = at.get(c.uid);
-        return { over: { maybe: { is: "home", uid: c.uid }, will: it?.frees === true ? { rack: "free" } : {} }, ...(all === "" && it !== undefined && it.gives !== "" ? { foot: <span className="hf-good">{it.gives}</span> } : {}) };
+        return { over: { maybe: { is: "home", uid: c.uid }, will: it?.frees === true ? { rack: "free" } : {} }, ...(all === "" && it !== undefined && it.gives !== "" ? { foot: it.gives } : {}) };
       }} />
     </Page>
   );
@@ -298,11 +300,12 @@ export function HomePage(props: Props) {
 /** What it costs, standing beside the thing: the very containers it takes, which are the last in her racks. */
 const Price = ({ n, have, racks, size, told }: { readonly n: number; readonly have: number; readonly racks: number; readonly size: number; /** In words, too. */ readonly told: boolean }) => <span className="hf-price" data-poor={n > have}><span>{Array.from({ length: n }, (_, i) => <Box key={i} i={n > have ? i : have - 1 - i} racks={racks} size={size} />)}</span>{told && <b>{boxes(n)}</b>}</span>;
 /** Something to be had that is no part of the ship, laid out like a part. */
-function Deed({ picture, name, w, h, says, slim = false, children }: { /** Its words, where they can be long: the letters are then as small as they need. */ readonly says?: string; /** Its picture is narrow, and leaves the room to the words. */ readonly slim?: boolean; readonly picture: ReactNode; readonly name: string; readonly w: number; readonly h: number; readonly children: ReactNode }) {
+function Deed({ picture, name, w, h, says, slim = false, children }: { /** Its words, a piece for each line they begin, where they can be long: the letters are then as small as they need. */ readonly says?: readonly string[]; /** Its picture is narrow, and leaves the room to the words; they are left to a longer look where they have none even so. */ readonly slim?: boolean; readonly picture: ReactNode; readonly name: string; readonly w: number; readonly h: number; readonly children: ReactNode }) {
+  const px = says === undefined ? 16 : letters({ name, way: null, text: says[0] ?? "", ...(says.length > 1 ? { foot: says.slice(1).join(" ") } : {}) }, w, h - 12, 9);
   return (
-    <span className="hf-card hf-wide" data-family="grown" data-slim={slim} style={{ width: w, height: h, fontSize: Math.max(9.5, Math.min(h * 0.1, w * 0.056, (says !== undefined && letters({ name, way: null, text: says }, w, h - 8, 9)) || (says === undefined ? 16 : 9))) }}>
+    <span className="hf-card hf-wide" data-family="grown" data-slim={slim} style={{ width: w, height: h, fontSize: Math.max(9.5, Math.min(h * 0.1, w * 0.056, px || 9)) }}>
       <span className="hf-deed-pic">{picture}</span>
-      <span className="hf-words"><b>{name}</b><span>{children}</span></span>
+      <span className="hf-words"><b>{name}</b>{(px || !slim) && <span>{children}</span>}</span>
     </span>
   );
 }
@@ -349,7 +352,7 @@ export function PortPage(props: Props) {
               <span className="hf-goods">
                 {!d.done && <Price n={d.price} have={obs.containers} racks={obs.racks.all} size={phone ? 11 : 24} told={!tight} />}
                 {goods.kind === "part" ? bare(goods.card) ? <PartTile card={goods.card} w={cardH / 1.02} /> : <PartFits card={goods.card} w={w} h={cardH} size={letters(faceOf(goods.card), w, cardH, 9)} />
-                  : goods.kind === "person" ? <Deed name={nameOf(goods.id)} w={w} h={cardH} slim={phone} says={Object.values(linesOf(goods.id)).join(" ")} picture={<Figure id={goods.id} w={cardW * (phone ? 0.2 : 0.35)} h={cardH * 0.92} />}>{!phone && <Lines id={goods.id} />}</Deed>
+                  : goods.kind === "person" ? <Deed name={nameOf(goods.id)} w={w} h={cardH} slim={phone} says={Object.values(linesOf(goods.id)).filter((x) => x !== null)} picture={<Figure id={goods.id} w={cardW * (phone ? 0.2 : 0.35)} h={cardH * 0.92} />}><Lines id={goods.id} /></Deed>
                   : goods.kind === "blood" ? <Deed name={PORT.blood(d.done ? 0 : d.gets)} w={w} h={cardH} picture={<Mark name="blood" size={mark} />}>{d.done ? PORT.bloodGone : d.gets > 0 ? PORT.bloodIs(obs.blood + d.gets, obs.bloodMax) : PORT.bloodFull(goods.n)}</Deed>
                   : <Deed name={d.done ? PORT.surgeryGone.name : PORT.surgery} w={w} h={cardH} picture={<Mark name="own" size={mark} />}>{d.done ? PORT.surgeryGone.line : PORT.surgeryIs}</Deed>}
               </span>

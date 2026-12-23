@@ -57,24 +57,30 @@ let share: number | null = null;
 /** What her open wounds take each turn, those with a hand on them not counted. */
 let leaks = 0;
 let beating: ReturnType<typeof setTimeout> | undefined;
+/** What goes on by itself while she thinks is let go of, as an ear does it: so many times as it has come with nothing new in it, so much further away it is. It is near again with the next thing that happens. */
+const away = (times: number): number => -Math.min(9, times * 0.45);
+let beats = 0;
 function beat(): void {
   if (share === null) return;
   // Full, it is every four seconds and hardly there. Nearly empty, it is all there is.
-  const low = (1 - share) ** 1.6;
-  say("heart", { gain: mix(-11, 1, low), rate: mix(0.94, 1.1, low) });
+  const low = (1 - share) ** 1.6, far = away(beats++);
+  say("heart", { gain: mix(-11, 1, low) + far, rate: mix(0.94, 1.1, low) * between(0.97, 1.03) });
   // An open wound is a rush under every beat, until a hand is on it.
-  if (leaks > 0) say("rush", { after: 40, gain: mix(-9, 0, Math.min(1, leaks / 14)) });
-  beating = setTimeout(beat, mix(4100, 860, low) * (leaks > 0 ? 0.72 : 1) * (0.97 + Math.random() * 0.06));
+  if (leaks > 0) say("rush", { after: 40, gain: mix(-9, 0, Math.min(1, leaks / 14)) + far, rate: between(0.92, 1.06) });
+  // It goes by her breath, and never like a clock.
+  beating = setTimeout(beat, mix(4100, 860, low) * (leaks > 0 ? 0.72 : 1) * (1 + 0.09 * Math.sin(performance.now() / 2100)) * between(0.95, 1.05));
 }
+const between = (a: number, b: number): number => mix(a, b, Math.random());
 
 // ---------------------------------------------------------------------------
 // What creeps through the dark toward her, for as long as somebody says how near it is.
 
 let near: number | null = null;
 let creeping: ReturnType<typeof setTimeout> | undefined;
+let pulses = 0;
 function creep(): void {
   if (near === null) return;
-  say("creeps", { gain: mix(-10, 0, near), rate: mix(0.9, 1.12, near) });
+  say("creeps", { gain: mix(-10, 0, near) + away(pulses++), rate: mix(0.9, 1.12, near) });
   creeping = setTimeout(creep, mix(4600, 1500, near) * (0.96 + Math.random() * 0.08));
 }
 
@@ -95,6 +101,7 @@ export const sound = {
   blood(now: number | null): void {
     const was = share;
     share = now === null ? null : Math.max(0, Math.min(1, now));
+    if (share !== was) beats = 0;
     if (share === null) return clearTimeout(beating);
     if (was !== null && share >= was - 0.02) return;
     // A new wound is felt at once; the first time she is asked, she waits a moment.
@@ -102,7 +109,10 @@ export const sound = {
     beating = setTimeout(beat, was === null ? 900 : 350);
   },
   /** What her open wounds take each turn, without those a hand is on: a rush in her ears with each beat, until it is told 0. */
-  open: (now: number): void => void (leaks = now),
+  open(now: number): void {
+    if (now !== leaks) beats = 0;
+    leaks = now;
+  },
   breath: (how?: How): void => say("breath", how),
   groan: (how?: How): void => say("groan", how),
   // Her hands.
@@ -116,7 +126,7 @@ export const sound = {
   wound: (harm = 8, how: How = {}): void => say("wound", { gain: [-6, -2.5, 0][size(harm, 6, 14) - 1]!, dip: harm >= 6 ? 4 : 0, ...how }),
   shut: (how?: How): void => say("shut", how),
   seal: (how?: How): void => say("seal", how),
-  /** She holds her breath: somebody is about to fire. */
+  /** She holds her breath: somebody is about to strike. */
   brace: (how?: How): void => say("brace", how),
   // Her containers.
   leaves: (how?: How): void => say("leaves", how),
@@ -153,6 +163,7 @@ export const sound = {
   creeps(now: number | null): void {
     const was = near;
     near = now;
+    if (near !== was) pulses = 0;
     if (near === null) clearTimeout(creeping);
     else if (was === null) creeping = setTimeout(creep, 1200);
   },
@@ -167,7 +178,7 @@ export const sound = {
   absolute: (how: How = {}): void => say("absolute", { dip: 5, ...how }),
   // The radio.
   radio: (how?: How): void => say("radio", how),
-  /** One word: a quarter of the city is about to fire. */
+  /** One word: a quarter of the city is about to burn a ship. */
   word: (how?: How): void => say("word", how),
   // The page.
   take: (how?: How): void => say("take", how),

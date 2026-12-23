@@ -50,8 +50,8 @@ function cable(g: CanvasRenderingContext2D, f: Foe, ship: Spot | null, e: Eye): 
 
 /** From where to where the long ship reaches: past the last of its windows. */
 const reaches = (f: Foe, windows: readonly Foe[], e: Pick<Eye, "z" | "p" | "r">): readonly [number, number] => { const p = e.p(f.id), r = e.r(f.id); return [p.x - r - 40 * e.z, windows.reduce((x, w) => (moved(w) ? x : Math.max(x, e.p(w.id).x + e.r(w.id))), p.x + r) + 74 * e.z]; };
-/** Where the picture of it goes: a wall before the whole sky, further than one can see at the top and to the right, and its shutters in a row a little below its middle. */
-export const longship = (f: Foe, windows: readonly Foe[], e: Pick<Eye, "z" | "p" | "r">): { readonly at: Spot; readonly r: number } => { const [left] = reaches(f, windows, e), long = 1900 * e.z; return { at: { x: left - 70 * e.z + long / 2, y: e.p(f.id).y - 212 * e.z }, r: long / 2.85 }; };
+/** Where the picture of it goes: along the row of its shutters, a little past the first and the last of them. Drawn as a wall before the whole sky it lay over her and over every number (2026-12-23). */
+export const longship = (f: Foe, windows: readonly Foe[], e: Pick<Eye, "z" | "p" | "r">): { readonly at: Spot; readonly r: number } => { const [left, right] = reaches(f, windows, e); return { at: { x: (left + right) / 2, y: e.p(f.id).y }, r: (right - left) / 2.85 }; };
 
 function hull(g: CanvasRenderingContext2D, f: Foe, windows: readonly Foe[], e: Eye, painted: boolean): void {
   const { z } = e, p = e.p(f.id), [left, right] = reaches(f, windows, e), top = p.y - 74 * z, low = p.y + 74 * z, row = 13 * z;
