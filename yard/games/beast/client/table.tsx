@@ -17,6 +17,7 @@
 import type { CSSProperties } from "react";
 import type { ActionId, CardDef, CardFaceView, CardUid, EncounterView, EnemyDef, EnemyView, Game, IntentView, Observation, Op, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { GREY_MAN, HIS_SIGN, unlit } from "./all-along.ts";
+import { nameOver } from "./quiet.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
@@ -1107,7 +1108,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const close = closing(m);
     if (ownStage() && (close !== null || (gate?.stage === "script" && gate.turn >= LAST_TURN - 1))) figures.push({ id: ENTER_KEY.id, art: ENTER_KEY.art, faces: "left", ...enterStands(l.stage), weight: "medium", kind: "bystander", dark: false });
     const his = !unlit(m) && standing(m).some((e) => (e.enemy as string) === GREY_MAN);
-    return { rect: l.stage, ...(his ? { scenery: { sign: HIS_SIGN } } : {}), ...(cut === null ? {} : { shot: cut.shot }), ...(close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string, inTheRoom(m) ? "part" : gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
+    const sign = his ? HIS_SIGN : inTheRoom(m) ? null : nameOver(m, enc.case.id as string, standing(m).map((e) => e.enemy as string));
+    return { rect: l.stage, ...(sign === null ? {} : { scenery: { sign } }), ...(cut === null ? {} : { shot: cut.shot }), ...(close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string, inTheRoom(m) ? "part" : gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
   };
 }
 

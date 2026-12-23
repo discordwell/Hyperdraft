@@ -426,6 +426,9 @@ export type CageTold = {
   /** The Grey Man's coming in (lamps.tsx): the lamps are `out`, stuttering, or `lit` on him; `lampsAt`: when that was told. */
   readonly lamps?: "out" | "lit";
   readonly lampsAt?: number;
+  /** The quiet before a boss (quiet.ts): the `tape` runs, then it has stopped and he is `named` over the door; `quietAt`: when that was told. */
+  readonly quiet?: "tape" | "named";
+  readonly quietAt?: number;
   /** The last room's script (content/act3/script.ts; 2026-12-23): its turn, which of the turn's lines was told last and when in the replay, and whether what follows it is on; `part`: how far the close is. */
   readonly script?: { readonly turn: number; readonly line: number; readonly at: number; readonly over?: true; readonly part?: ClosePart };
 };
@@ -436,6 +439,8 @@ export type Msg =
   | { readonly t: "closes"; readonly part: ClosePart }
   /** The lamps stay on, on the Grey Man (lamps.tsx). */
   | { readonly t: "lit" }
+  /** The tape has stopped, and the boss's name is up (tape.tsx). */
+  | { readonly t: "named" }
   /** Something on the page is to be heard. */
   | ({ readonly t: "heard" } & Omit<Heard, "n">)
   /** The card he holds came over something it can be played on, or left it. */

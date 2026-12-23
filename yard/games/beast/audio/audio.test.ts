@@ -183,6 +183,8 @@ describe("the cue table", () => {
       if (s !== null) played.add(s);
     }
     for (const what of TOUCHES) for (const kind of ["card", "control"] as const) played.add(touchSound(what, kind)!);
+    // The machine's own No, and the tape before a boss (client/skin/no.ts, client/quiet.ts).
+    for (const s of [touchSound("refused", "control", "tray-duck")!, "tape.long", "tape.short"] as const) played.add(s);
     // These are the page's own (client/audio.ts `modelSound`).
     for (const s of ["card.over", "cage.rattle", "bars.shiver", "bars.rod", "price.counts", "bars.taken", "cell.sits", "lens.lands", "lens.knock", "fight.won"] as const) played.add(s);
     // In SCP-3125's room what goes is heard as it goes, and the Doorman's line with it (client/beats.tsx).
@@ -271,7 +273,7 @@ describe("the mechanic's own sounds", () => {
   // card's play; the cage's bars and its door as a turn ends; the show's Hype and its trophies; a dare and what pays it;
   // a thing's turn on him; the rooms between fights, and what is done at a stop.
   const NEIGHBOURS: Readonly<Record<string, readonly BeastSound[]>> = {
-    "the hand": ["card.draw", "card.play", "card.spent", "card.lift", "card.over", "card.back", "ui.full", "ui.dud", "ui.press", "ui.over", "ui.shut"],
+    "the hand": ["card.draw", "card.play", "card.spent", "card.lift", "card.over", "card.back", "ui.full", "ui.dud", "ui.press", "ui.over", "him.no"],
     "a scare": ["card.play", "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.flees", "thing.found", "thing.prized", "megaphone.blast", "status.star"],
     "the cage and its door": ["cage.rattle", "bars.shiver", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut", "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "thing.calms", "status.cornered"],
     "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "keys.jingle", "keys.clink"],
@@ -282,9 +284,10 @@ describe("the mechanic's own sounds", () => {
     "what lands on him": ["hit.beast", "hit.blocked", "block.breaks", "blow.deep", ...KIND_LANDS],
     "SCP-3125's room": ["star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs", "thing.lunge", "fright.panic", "door.shut"],
     "between fights": ["card.gain", "card.remove", "card.better", "trophy.take", "coins.in", "coins.out", "heal", "day.chalk", "act.up"],
-    "a stop": ["vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts", "card.gain", "card.remove", "trophy.take", "ui.press"],
+    "a stop": ["vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts", "card.gain", "card.remove", "trophy.take", "ui.press", "vend.back"],
     "the turns of a page": ["turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "day.chalk", "door.locked"],
     "the lamps of the block": ["lamps.out", "lamps.contact"],
+    "the quiet before a boss": ["fight.start", "tape.long", "tape.short", "thing.arrive.boss"],
   };
   for (const [group, ids] of Object.entries(NEIGHBOURS))
     test(`each sound of ${group} differs from its neighbours by ear`, async () => {

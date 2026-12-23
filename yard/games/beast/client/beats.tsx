@@ -55,6 +55,7 @@ import { LAST_DOOR, THUMB_AT, THUMB_MS, lastDoor, slamFor } from "./last-door.ts
 import type { LastDoor } from "./last-door.ts";
 import { CHANGES, KEYS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
 import { ALL_ALONG, ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
+import { quietOf } from "./quiet.ts";
 import { GREY_MAN } from "./all-along.ts";
 import { scriptBeats } from "./script-stage.tsx";
 import { stopBeats } from "./stops.ts";
@@ -1175,7 +1176,10 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "encounterEnded":
       // The win is heard as he puts his thumb up (`wonBeats`), or with the page where the fight ends without that.
       return [{ beat: "cut" }, ...(e.result === "victory" && lastFor(at) === null ? [{ beat: "sound", sound: "fight.won" } as const] : [])];
-    case "encounterStarted":
+    case "encounterStarted": {
+      const quiet = at.level === "off" ? null : quietOf(e.case as string);
+      return [{ beat: "cut" }, ...(quiet === null ? [] : [{ beat: "sound", sound: quiet.sound } as const, hold(quiet.tape + quiet.still, at)])];
+    }
     case "day":
     case "runEnded":
       return [{ beat: "cut" }];

@@ -2,7 +2,7 @@
 // bought whole or not at all, one price tag a tray (core `FenceDef.trays`).
 
 import type { CSSProperties } from "react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { CardFaceView, FenceView, Observation } from "../../../packages/core/src/index.ts";
 import { andList } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect } from "../../../packages/shell/src/game.ts";
@@ -19,7 +19,6 @@ import { Card, useCardPicture } from "./pictured.tsx";
 import { RaisedFace } from "./raised.tsx";
 import type { Shape } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
-import { useShakesHead } from "./stop-moves.ts";
 import { faceOf } from "./table.tsx";
 import { TrophyPicture } from "./trophy-picture.tsx";
 import { HalfMark, NotNow, OwnCaption, Price, UNSEEN, notNow, small } from "./views.tsx";
@@ -102,8 +101,6 @@ function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonl
   const size = { width: n * w + (n - 1) * GAP, height: h + TAG };
   const short = notNow(t.sold, t.price, props.o.run.gold);
   const why = useTip({ title: trayName(t), line: short });
-  const head = useRef<HTMLSpanElement>(null);
-  useShakesHead(head, t.k === null && !t.sold);
   if (t.sold) return <SoldTray what={trayName(t)} size={size} />;
   const off = t.k === null;
   const button = (
@@ -123,7 +120,7 @@ function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonl
     </ActionButton>
   );
   return (
-    <span ref={head} data-tray={t.id} {...(off ? { "data-short": "" } : {})} onPointerEnter={() => (setOver(true), props.onOver(t.id))} onPointerLeave={() => (setOver(false), props.onOver(null))} style={{ display: "inline-flex", flex: "none" }}>
+    <span data-tray={t.id} data-no-sale="" {...(off ? { "data-short": "" } : {})} onPointerEnter={() => (setOver(true), props.onOver(t.id))} onPointerLeave={() => (setOver(false), props.onOver(null))} style={{ display: "inline-flex", flex: "none" }}>
       {off ? <NotNow title={trayName(t)} why={short}>{button}</NotNow> : button}
     </span>
   );

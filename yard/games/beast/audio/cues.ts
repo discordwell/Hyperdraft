@@ -25,6 +25,7 @@ import { CAGE, DARE } from "../mechanics/types.ts";
 import type { ScriptHeard } from "../client/shape.tsx";
 import type { Move } from "../client/turns.ts";
 import type { BedId } from "./beds.ts";
+import { type Refuses, refusedBy } from "../client/skin/no.ts";
 import { KIND_ENTERS, KIND_LANDS } from "./kinds.ts";
 
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
@@ -57,11 +58,13 @@ export const SOUNDS = [
   // SCP-3125's room: the star, what comes out of it, and what lets go at the end
   "star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs",
   // How one page becomes the next
-  "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "lamps.out", "lamps.contact",
+  "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "lamps.out", "lamps.contact", "tape.long", "tape.short",
   // The last room's lines: a word of his and of hers, the terminal's window, its keys and hers
   "line.his", "line.hers", "term.opens", "term.shuts", "term.types", "term.keys", "term.enter", "term.sends",
   // The interface
-  "ui.full", "ui.dud", "ui.press", "ui.over", "ui.shut",
+  "ui.full", "ui.dud", "ui.press", "ui.over",
+  // The two who refuse (client/skin/no.ts)
+  "him.no", "vend.back",
 ] as const;
 export type BeastSound = (typeof SOUNDS)[number];
 
@@ -410,11 +413,15 @@ export function beatSoundOf(hero: string): (b: Beat) => BeastSound | null {
  * still (as asked: "a soft tick; the foe looks at the pointer"); a card up off the table and back in its place, a control
  * pressed, and one that takes no press now. What a press then does has its own cues.
  */
-export function touchSound(what: Touch, kind: Touched["kind"]): BeastSound | null {
+export function touchSound(what: Touch, kind: Touched["kind"], id = ""): BeastSound | null {
+  if (what === "refused") return NO_SOUND[refusedBy(kind, id)];
   if (what === "over") return kind === "card" ? "card.over" : "ui.over";
-  if (kind === "control") return what === "press" ? "ui.press" : what === "refused" ? "ui.shut" : null;
+  if (kind === "control") return what === "press" ? "ui.press" : null;
   return what === "lift" ? "card.lift" : what === "press" ? "ui.press" : "card.back";
 }
+
+/** The machine gives his coin back, and he shuts his mouth: one No for each, and no other (2026-12-23, as asked). */
+export const NO_SOUND: Readonly<Record<Refuses, BeastSound>> = { machine: "vend.back", him: "him.no" };
 
 /** What is heard as one page becomes the next, by what the camera does (client/turns.ts; 2026-12-23). */
 export const TURN_SOUND: Readonly<Record<Exclude<Move, "leaf">, SoundAsk & { readonly sound: BeastSound }>> = {
