@@ -16,7 +16,7 @@ import { NOISE_OPS, noisePort } from "./noise.ts";
 import { ROW_OPS, rowPort } from "./row.ts";
 import { STATUS_OPS, statusPort } from "./status.ts";
 import { STONE_OPS } from "./stones.ts";
-import { WALL_OPS, wallPort } from "./walls.ts";
+import { WALL_OPS } from "./walls.ts";
 
 /** The families, by the name the client's files and the contract's tests use. */
 export const FAMILIES = {
@@ -77,5 +77,11 @@ export const rideHit = (op: PoolOp, x: StandCtx, hit: Hit): void => handler(op).
 /** A standing pool op rides a foe's fall (family.ts `onFall`). */
 export const rideFall = (op: PoolOp, x: StandCtx, foe: FoeRef, held: Readonly<Partial<Record<StatusWord, number>>>): void => handler(op).onFall?.(op as never, x, foe, held);
 
+/** Whether a standing op adds to the hits of the cards beside it (`liftHit`). */
+export const liftsHits = (op: { readonly op: OpName }): op is PoolOp => isPoolOp(op) && handler(op).liftsHit !== undefined;
+
+/** What a standing pool op adds to a hit a card is about to land (family.ts `liftsHit`). */
+export const liftHit = (op: PoolOp, x: StandCtx, hit: Omit<Hit, "amount">): number => handler(op).liftsHit?.(op as never, x, hit) ?? 0;
+
 /** The pool's verbs of the real port over `es`, each family's slice joined (port.ts). */
-export const poolPort = (es: EncSim): PoolPort => ({ ...statusPort(es), ...wallPort(es), ...lightPort(es), ...rowPort(es), ...noisePort(es) });
+export const poolPort = (es: EncSim): PoolPort => ({ ...statusPort(es), ...lightPort(es), ...rowPort(es), ...noisePort(es) });

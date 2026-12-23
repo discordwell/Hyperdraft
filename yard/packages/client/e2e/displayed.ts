@@ -22,7 +22,7 @@ export type Shown = {
     readonly energy: number;
     readonly drunk: number;
     readonly block: number;
-    /** The heart tag's number with nothing staged (rule 154's afterBlock), or null when it is not drawn. */
+    /** The heart tag's number with nothing staged (the health ending the turn takes), or null when it is not drawn. */
     readonly heart: number | null;
     /** Each enemy's chips that it draws, as "symbol:number:hits", and whether its row is marked just in (rule 54). */
     readonly intents: readonly { readonly uid: number; readonly justIn: boolean; readonly chips: readonly string[] }[];
@@ -64,7 +64,8 @@ export async function shown(page: Page): Promise<Shown> {
         drunk: document.querySelector("[data-drunk]") === null ? 0 : num(document.querySelector("[data-drunk]"), "data-drunk"),
         block: plate?.querySelector("[data-block]") == null ? 0 : num(plate.querySelector("[data-block]"), "data-block"),
         heart: plate?.querySelector("[data-heart-tag]") == null ? null : num(plate.querySelector("[data-heart-tag]"), "data-heart-tag"),
-        intents: all("[data-intent-of]").map((row) => ({ uid: num(row, "data-intent-of"), justIn: row.dataset["justIn"] === "true" && row.querySelector("[data-just-in-mark]") !== null, chips: all("[data-chip-sym]", row).map((c) => `${c.dataset["chipSym"]}:${c.dataset["chipN"] ?? ""}:${c.dataset["chipHits"] ?? ""}`) })),
+        // Not the rows at the door: who comes in next turn, a foe the board does not hold yet (WayChips, `data-arrival-of`).
+        intents: all("[data-intent-of]:not([data-arrival-of])").map((row) => ({ uid: num(row, "data-intent-of"), justIn: row.dataset["justIn"] === "true" && row.querySelector("[data-just-in-mark]") !== null, chips: all("[data-chip-sym]", row).map((c) => `${c.dataset["chipSym"]}:${c.dataset["chipN"] ?? ""}:${c.dataset["chipHits"] ?? ""}`) })),
         // The spend limit is the number of slots (ui-v2 D19): open or holding a staged card, and one a card would close.
         spendLimit: all('[data-slot]:not([data-preview="true"]), [data-slot][data-cracked="true"]').length,
         steps: all("[data-step-key]:not([data-optional])").map((e) => ({ key: e.dataset["stepKey"]!, filled: e.dataset["filled"] === "true" })),
@@ -72,8 +73,9 @@ export async function shown(page: Page): Promise<Shown> {
         remaining: document.querySelector("[data-scry-count=new]") === null ? null : Number((document.querySelector("[data-scry-count=new]")?.textContent ?? "").replace("+", "")),
       };
     } else if (screen !== "title" && screen !== "newRun") {
-      out["keys"] = all("[data-action-key]:not([disabled])")
-        .map((e) => e.dataset["actionKey"]!)
+      // A card at the desk is picked up first; its key is on the press that upgrades it.
+      out["keys"] = all("[data-action-key]:not([disabled]), [data-pick-up]")
+        .map((e) => e.dataset["actionKey"] ?? e.dataset["pickUp"]!)
         .sort();
     }
     if (screen === "board") {
@@ -109,7 +111,7 @@ export function expected(o: Observation, room9: boolean): Shown {
           energy: s.energy,
           drunk: s.drunk,
           block: s.block,
-          heart: s.incoming.total === 0 && s.incoming.unknown.length === 0 ? null : s.incoming.afterBlock,
+          heart: s.incoming.total === 0 && s.incoming.early === undefined && s.incoming.lost <= 0 && s.incoming.unknown.length === 0 ? null : Math.max(0, s.incoming.lost),
           intents: s.enemies.flatMap((e) => {
             const chips: readonly Chip[] = s.intentsHidden ? [HIDDEN_CHIP] : e.intent === null ? [] : intentChips(e.intent, { actor: e.statuses, you: s.statuses, meter: s.meter, steps: s.beats.flatMap((b) => b.steps) });
             return chips.length === 0 ? [] : [{ uid: e.uid, justIn: e.justIn, chips: chips.map((c) => `${c.sym}:${c.n ?? ""}:${c.hit?.hits ?? ""}`) }];
@@ -121,8 +123,9 @@ export function expected(o: Observation, room9: boolean): Shown {
       };
     case "board":
       // Read in the case file (act1.spec's playThrough opens it): its FOLLOWs; a day off asks at its place first (the
-      // cot, the lamp, the shop's sign: hub look, defect 2), so its key shows only in its look.
-      return { screen, ...run, keys: keys.filter((k) => !k.startsWith("offDuty:")), leads: s.leads.map((l) => l.lead), today: o.run.day };
+      // cot, the lamp, the shop's sign: hub look, defect 2), so its key shows only in its look. While somebody calls at
+      // the office he is answered first (run/hub/Caller.tsx), and the leads show after.
+      return { screen, ...run, keys: keys.filter((k) => !k.startsWith("offDuty:")), leads: s.caller === undefined ? s.leads.map((l) => l.lead) : [], today: o.run.day };
     case "reward":
       return { screen, ...run, keys, offers: s.choice.choice === "card" ? s.choice.options.map((c) => c.card) : [], relicOffers: s.choice.choice === "bossRelic" || s.choice.choice === "eliteRelic" ? s.choice.options.map((r) => r.relic) : [] };
     case "fence":

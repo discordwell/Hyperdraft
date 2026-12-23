@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 
 from src.ai.draft.port import HAND, PORT, SEATS, DraftGame
+from src.ai.core.fork import fork
 from src.cards.cube import BENCH, CUBE
 from src.engine import draft_core as D
 from src.table.games import _draft_board as view
@@ -55,6 +56,16 @@ def test_an_attack_goes_on_with_the_goblin_that_has_to_join_it():
     t.do("go:attack")
     assert len(t.game.g.att) == 3
     assert {t.game.g.obj[i].card.name for i in t.game.g.att} == {"Legion Warboss", "Attended Knight", "Goblin"}
+
+
+def test_a_card_they_lose_by_chance_is_shown_and_not_to_be_taken_back():
+    """Hypnotic Specter's hit named a card of their hand, and the attack could be taken back."""
+    t = Table(Scene(mine=("Hypnotic Specter",), their_hand=["Island", "Swamp"], colours="B"))
+    start = fork(t.game)
+    t.do(f'send:{t.named("Hypnotic Specter")}')
+    assert not GAME.shows(start, t.game, SEATS[0], None)
+    t.do("go:attack")
+    assert len(t.game.g.hand[1]) == 1 and GAME.shows(start, t.game, SEATS[0], None)
 
 
 def test_a_choice_still_open_is_a_range_and_not_a_promise():

@@ -27,6 +27,10 @@ export const BookSign = (p: SVGProps<SVGSVGElement>) => (
 export const SoundSign = ({ off, ...p }: SVGProps<SVGSVGElement> & { off?: boolean }) => (
   <svg {...box(p)}><path {...line} d={`M4 9.5v5h3.5l5 4v-13l-5 4H4Z${off ? 'M16 9.5l5 5m0-5-5 5' : 'M16 9.2a4 4 0 0 1 0 5.6M18.6 6.6a7.6 7.6 0 0 1 0 10.8'}`} /></svg>
 );
+/** The air of the place: as it was made, quiet, or off. */
+export const PlaceSign = ({ loud, ...p }: SVGProps<SVGSVGElement> & { loud: 'off' | 'quiet' | 'made' }) => (
+  <svg {...box(p)}><path {...line} d={{ made: 'M3.5 9.5h9.7a2.6 2.6 0 1 0-2.4-3.6M3.5 13h14.2a2.7 2.7 0 1 1-2.5 3.7M3.5 16.5h7', quiet: 'M3.5 13h12.2a2.7 2.7 0 1 1-2.5 3.7M3.5 9.5h6', off: 'M3.5 13h8.2M3.5 9.5h6M3.5 16.5h4.5M16 9.5l5 5m0-5-5 5' }[loud]} /></svg>
+);
 export const LeaveSign = (p: SVGProps<SVGSVGElement>) => (
   <svg {...box(p)}><path {...line} d="M14 4.5H5.5v15H14M10 12h10.5M17 8.5l3.5 3.5-3.5 3.5" /></svg>
 );

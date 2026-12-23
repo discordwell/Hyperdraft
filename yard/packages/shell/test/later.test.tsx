@@ -1,0 +1,167 @@
+// The parts of the game's script that come behind its title (app/later.ts), and what a player who gets to one first is
+// shown meanwhile: a page that says so, never an empty one (2026-12-22).
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { App, WAIT_WORDS } from "../src/app/App.tsx";
+import { PartsContext, StoreContext } from "../src/app/context.tsx";
+import { behind, later } from "../src/app/later.ts";
+import type { Store } from "../src/app/store.ts";
+import { awaited, drawnEarly, forgetComing, letGo } from "../src/art/coming.ts";
+import type { GameShape } from "../src/game.ts";
+import { Stage, stagePart } from "../src/stage/Stage.tsx";
+import { LAYER_WORDS, PANEL, WikiLayer } from "../src/wiki/Layer.tsx";
+import { wiki } from "../src/wiki/store.ts";
+import { tiny } from "./fixture/game.tsx";
+import { render, tagsWith, testStore } from "./helpers.ts";
+
+beforeEach(() => forgetComing());
+afterEach(() => vi.unstubAllGlobals());
+
+/** A fetch that is answered by hand. */
+function byHand() {
+  const asks: { readonly come: (v: string) => void; readonly fail: () => void }[] = [];
+  return { asks, fetch: () => new Promise<string>((come, fail) => asks.push({ come, fail: () => fail(new Error("the line dropped")) })) };
+}
+
+const turns = async () => {
+  for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+};
+
+describe("a part that comes later", () => {
+  beforeEach(() => vi.stubGlobal("Image", class {}));
+
+  it("is fetched once however often it is wanted, and is one of the things the page waits for until it is here", async () => {
+    const hand = byHand();
+    const part = later(hand.fetch);
+    expect(awaited()).toEqual([]);
+    const both = [part.want(), part.want()];
+    expect(hand.asks).toHaveLength(1);
+    expect(awaited()).toHaveLength(1);
+    expect(part.now()).toEqual({ it: null, lost: false });
+    hand.asks[0]!.come("the stage");
+    expect(await Promise.all(both)).toEqual([true, true]);
+    expect(part.now()).toEqual({ it: "the stage", lost: false });
+    expect(awaited()).toEqual([]);
+    expect(await part.want()).toBe(true);
+    expect(hand.asks).toHaveLength(1);
+  });
+
+  it("is asked for again when the line drops, then given up on, and comes when it is wanted once more", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const hand = byHand();
+    const part = later(hand.fetch, [0]);
+    const told: boolean[] = [];
+    part.subscribe(() => told.push(part.now().lost));
+    const first = part.want();
+    hand.asks[0]!.fail();
+    await turns();
+    expect(hand.asks).toHaveLength(2);
+    expect(part.now().lost).toBe(false);
+    hand.asks[1]!.fail();
+    expect(await first).toBe(false);
+    expect(part.now()).toEqual({ it: null, lost: true });
+    expect(warn).toHaveBeenCalledOnce();
+    const again = part.want();
+    hand.asks[2]!.come("the stage");
+    expect(await again).toBe(true);
+    expect(told).toEqual([true, false]);
+    warn.mockRestore();
+  });
+
+  it("comes after what the page draws, and the next after it", async () => {
+    const [one, two] = [byHand(), byHand()];
+    let still = () => {};
+    const quiet = () => new Promise<void>((r) => (still = r));
+    void behind([later(one.fetch), later(two.fetch)], quiet);
+    await turns();
+    expect(one.asks).toHaveLength(0);
+    still();
+    await turns();
+    expect(one.asks).toHaveLength(1);
+    one.asks[0]!.come("the stage");
+    await turns();
+    expect(two.asks).toHaveLength(0);
+    still();
+    await turns();
+    expect(two.asks).toHaveLength(1);
+  });
+
+  it("has the line to itself: the pictures of a page that is gone are let go, those of the page on screen are not", () => {
+    const img = (isConnected: boolean, complete: boolean) => {
+      const i = { isConnected, complete, src: "a.webp", removeAttribute: () => void (i.src = "") };
+      drawnEarly(i as unknown as HTMLImageElement);
+      return i;
+    };
+    const [gone, here, whole] = [img(false, false), img(true, false), img(false, true)];
+    letGo();
+    expect([gone.src, here.src, whole.src]).toEqual(["", "a.webp", "a.webp"]);
+  });
+});
+
+describe("the wiki opened before its words are here", () => {
+  afterEach(() => wiki.close());
+
+  it("is a panel at once, its name and its close mark on it, that says the rules are loading", () => {
+    const { store } = testStore({ game: tiny });
+    wiki.open();
+    const html = render(store, createElement(WikiLayer));
+    expect(tagsWith(html, { "data-region": "wiki" })).toHaveLength(1);
+    expect(tagsWith(html, { "data-wiki-close": "" })).toHaveLength(1);
+    expect(tagsWith(html, { "data-loading": "" })).toHaveLength(1);
+    expect(html).toContain(LAYER_WORDS.coming);
+  });
+
+  it("says what it holds once they are", async () => {
+    const { store } = testStore({ game: { ...tiny, words: { ...tiny.words, terms: { game: "tiny", terms: [{ id: "mud", name: "Mud", kind: "status", short: "Slows the next step.", page: [], rules: [], makes: [], reads: [] }] } } } });
+    expect(await PANEL.want()).toBe(true);
+    wiki.open("t:mud");
+    const html = render(store, createElement(WikiLayer));
+    expect(html).not.toContain(LAYER_WORDS.coming);
+    expect(tagsWith(html, { "data-wiki-page": "t:mud" })).toHaveLength(1);
+    expect(html).toContain("Slows the next step.");
+  });
+});
+
+describe("a fight he comes to before its stage", () => {
+  const game = { ...tiny, words: { ...tiny.words, intro: { lines: ["You are the courier."], who: "the courier", doing: "carrying the letter" } } };
+
+  /** The app's page in a browser, as markup: the stage part is on its way there. */
+  function page(at: (store: Store<GameShape>) => void): string {
+    const { store } = testStore({ game });
+    at(store as unknown as Store<GameShape>);
+    vi.stubGlobal("location", { search: "" });
+    vi.stubGlobal("window", { innerWidth: 1440, innerHeight: 900, devicePixelRatio: 1, matchMedia: () => ({ matches: false }) });
+    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PartsContext.Provider, { value: { Stage } }, createElement(App))));
+  }
+  const waits = (html: string) => tagsWith(html, { "data-loading-page": "" }).length;
+
+  it("is on its way in a browser, and all here where the page draws its fights itself", () => {
+    vi.stubGlobal("location", { search: "" });
+    expect(stagePart(tiny.stage)).not.toBeNull();
+    vi.stubGlobal("location", { search: "?nowebgl" });
+    expect(stagePart(tiny.stage)).toBeNull();
+    vi.stubGlobal("location", undefined);
+    expect(stagePart(tiny.stage)).toBeNull();
+  });
+
+  it("says it is loading, in the fight's place", () => {
+    const html = page((store) => {
+      store.newRun("regular", { seed: 1, mode: "fixture" });
+      store.closeIntro();
+    });
+    expect(waits(html)).toBe(1);
+    expect(html).toContain(WAIT_WORDS);
+    expect(html).toContain(tiny.words.title);
+    expect(html).not.toContain('data-region="fight"');
+  });
+
+  it("draws the title, the new-run page and the run's introduction as they are", () => {
+    expect(waits(page(() => {}))).toBe(0);
+    expect(waits(page((store) => store.openNewRun()))).toBe(0);
+    const intro = page((store) => store.newRun("regular", { seed: 1 }));
+    expect(waits(intro)).toBe(0);
+    expect(intro).toContain('data-region="intro"');
+  });
+});

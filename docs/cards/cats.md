@@ -22,7 +22,7 @@ Each house has all three. A cat you win lies on your side of the place that was 
 
 Then the other side leads. So a turn is always: answer their cat, then lead one of yours. (The Prima Donna and Greg can change who leads. When both would, she does.)
 
-You start with five cats and get five more after round 5. Every cat you hold will be played, so what you keep for last matters.
+You start with six cats and get five more after round 5. You play one a round, so one of the eleven stays in your hand, and the last cat before the new ones come is still a choice between two.
 
 A cat's number is what is printed on it, plus 1 for each cat on your couch, plus what its breed, its power and the last trick's gift add. The number on the screen is always the whole of it.
 
@@ -67,4 +67,4 @@ A deck is fourteen different cats and a head, whose rule holds all match.
 - The head of each house with its rule, and a gift waiting for the next cat ("3 better").
 - Their hand, as far as you see it (always, with Gary at the head). Hovering over the ears behind the hedge names the cats still to come.
 - At the end, the ten rounds side by side: how far each went your way or theirs, and the one that turned the match.
-- Whose lead it is, the round out of ten, and that a new hand comes after the fifth.
+- Whose lead it is, the round out of ten, and that five more cats come after the fifth.

@@ -15,7 +15,7 @@ export const noirStatuses: StatusTable = [
     behaviour: "hitBonus",
     ticks: "never",
     name: "Grit",
-    note: "Grit adds 1 damage per stack to each hit of its owner's attacks, until the encounter ends (rule 73).",
+    note: "Grit adds 1 damage per stack to each hit of its owner's attacks, until the case ends (rule 73).",
   },
   {
     id: "exposed",
@@ -45,10 +45,13 @@ export const noirStatuses: StatusTable = [
 export const noirWords: Words = {
   hero: "Augie",
   fight: "case",
+  encounter: "case",
+  sorts: { elite: "hard", boss: "boss" },
   winFight: "close a case",
   fightBegins: "A case begins",
   fightWon: "Case closed",
   fightPassed: "Case closed by beating everyone",
+  fightUnpaid: "You go home with nothing",
   pass: "close",
   passed: "closed",
   ruleNumbers: true,
@@ -66,6 +69,7 @@ export const noirWords: Words = {
   finishUpgrades: "finish studying",
   leaveShop: "leave the shop",
   passDay: "go out",
+  ahead: "Ahead",
   power: "Habit",
   powers: "Habits",
   // The narration's lines as the first game's players read them (HG): a foe's act led by its kind, a total as ", to 8" (the

@@ -8,6 +8,7 @@ import { whyWon, type CatBeat } from './beats';
 import { Blow } from './Blow';
 import { Cat, Drawing, Painted, catJob, dense, pxFor } from './Drawn';
 import { useStirring } from './idle';
+import rules from './rules.json';
 import { layoutOf, poseAt, type Area, type HouseAt, type Layout } from './layout';
 import { PlainRoom } from './Plain';
 import { BOWL_BOX } from './paint/signs';
@@ -117,7 +118,7 @@ function Curtains({ at, px }: { at: Layout; px: number }) {
 
 /** Behind the hedge: ears of those in their hand that you cannot see. */
 function Neighbours({ at, board }: { at: Layout; board: CatsBoard }) {
-  const known = board.foe.hand.length, all = Math.max(board.foe.hand_size, known), gap = at.ears.w / Math.max(5, all);
+  const known = board.foe.hand.length, all = Math.max(board.foe.hand_size, known), gap = at.ears.w / Math.max(rules.hand, all);
   return (
     <>
       {Array.from({ length: all - known }, (_, i) => {

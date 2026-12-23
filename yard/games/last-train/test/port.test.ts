@@ -13,9 +13,9 @@ import type { CardKey } from "../content/keys.ts";
 import { card, fight, foe } from "../content/keys.ts";
 import { train } from "../mechanics/train/index.ts";
 import { portOf } from "../mechanics/train/port.ts";
-import type { TrainView } from "../mechanics/train/words.ts";
+import type { TrainView } from "../mechanics/train/view.ts";
 import type { TrainState } from "../mechanics/types.ts";
-import { TRAIN } from "../mechanics/types.ts";
+import { TRAIN, carsNamed } from "../mechanics/types.ts";
 import { edit, endTurn, read, trainIn } from "./helpers/train-fixture.ts";
 
 const DEV = seedsOf("dev", 1)[0]!;
@@ -41,41 +41,41 @@ function coupled(s: GameState, kinds: readonly CardKey[]): GameState {
   );
 }
 
-describe("the port names the car a boarder will board", () => {
-  it("a Repossessor serving papers on the third car of a two-car train is shown on the rear car, and boards it", () => {
+describe("the port names the carriage a boarder will board", () => {
+  it("a Repossessor serving papers on the third carriage of a two-carriage train is shown on the back carriage, and boards it", () => {
     const s = coupled(start("a2_repo", [["brace", 0], ["brace", 0], ["headbutt", 0], ["headbutt", 0], ["headbutt", 0]]), ["brace", "brace"]);
     const repo = read(s, game).enc.enemies.find((e) => e.enemy === foe("repo_man"))!;
-    const shown = portOf(read(s, game)).foes().find((f) => f.uid === repo.uid)!.names;
+    const shown = portOf(read(s, game)).names(repo.uid);
     expect(shown).toEqual([2]);
     const after = endTurn(s, "", game).state;
     expect(trainIn(after, game).boarders).toEqual({ "2": repo.uid });
   });
 });
 
-describe("the train's view reads each car at its tier", () => {
+describe("the train's view reads each carriage at its tier", () => {
   it("an upgraded Coal Shovel's chip says its tier's Heat", () => {
     const s = coupled(start("a1_gate", [["coal_shovel", 1], ["brace", 0], ["brace", 0], ["headbutt", 0], ["headbutt", 0]]), ["coal_shovel"]);
     const es = read(s, game);
     expect(es.run.deck[trainIn(s, game).cars["1"] as CardUid]!.tier).toBe(1);
     const view = train.observe!(es, es.enc.mech![TRAIN]!) as unknown as TrainView;
-    expect(view.flatcars[0]!.chip).toBe("Generate 3 Heat.");
+    expect(view.flatcars[0]!.chip).toBe("Generate 5 Heat.");
   });
 });
 
 /** The flatcars every foe's shown intent names now, in order. */
-const bracketed = (s: GameState): number[] => [...new Set(portOf(read(s, game)).foes().flatMap((f) => f.names))].sort((a, b) => a - b);
+const bracketed = (s: GameState): number[] => carsNamed(portOf(read(s, game)));
 
 // T4 r1 verifier, finding 9: the hook's "hooks your rear car" and the Devil's reach named no car, so Armour Plate ("for
 // each car a foe's intent names") left them out.
-describe("the port names the car the hook and the Devil's reach will take", () => {
-  it("the Hook Car's first move brackets the rear car, and the hook takes it", () => {
+describe("the port names the carriage the hook and the Devil's reach will take", () => {
+  it("the Hook Car's first move brackets the back carriage, and the hook takes it", () => {
     const s = coupled(start("a1_hangman", [["brace", 0], ["brace", 0], ["headbutt", 0], ["headbutt", 0], ["headbutt", 0]]), ["brace", "headbutt"]);
     expect(bracketed(s)).toEqual([2]);
     const rear = trainIn(s, game).cars["2"];
     expect(trainIn(endTurn(s, "", game).state, game).hook).toEqual([rear]);
   });
 
-  it("the Devil's Reach brackets the car that hit hardest last run, and the front car when none hit", () => {
+  it("the Devil's Reach brackets the carriage that hit hardest last pass, and the front carriage when none hit", () => {
     const base = coupled(start("a3_devil", [["brace", 0], ["brace", 0], ["headbutt", 0], ["headbutt", 0], ["headbutt", 0]]), ["brace", "headbutt", "brace"]);
     const reach = (lastRun: Record<string, number>) =>
       edit(
@@ -88,17 +88,23 @@ describe("the port names the car the hook and the Devil's reach will take", () =
         },
         game,
       );
-    expect(bracketed(reach({ "2": 2 }))).toEqual([2]);
+    expect(bracketed(reach({ [String(trainIn(base, game).cars["2"])]: 2 }))).toEqual([2]);
     expect(bracketed(reach({}))).toEqual([1]);
   });
 });
 
 // T4 r1 verifier, finding 7: two Heelers' Nip the Heels ("on your rear car") took two cars while the intents bracketed
 // one: the second hit landed on the car ahead once the first knocked the rear one loose.
-describe("a hit on a named car lands on the car the intent bracketed", () => {
-  it("two Heelers nipping at the rear car take only the car bracketed; the second nip finds it gone and lands on Daisy", () => {
+describe("a hit on a named carriage lands on the carriage the intent bracketed", () => {
+  it("two Heelers nipping at the back carriage take only the carriage bracketed; the second nip finds it gone and lands on Daisy", () => {
     const turn2 = endTurn(start("a1_heelers", [["brace", 0], ["brace", 0], ["brace", 0], ["brace", 0], ["brace", 0]]), "", game).state;
-    const s = coupled(turn2, ["brace", "brace"]);
+    const s = edit(
+      coupled(turn2, ["brace", "brace"]),
+      (x) => {
+        for (const e of x.enc.enemies) e.intent = { ...e.intent!, action: enemyDef(x.game.content, e.enemy).pattern.actions.find((a) => a.name === "Nip the Heels")!.id };
+      },
+      game,
+    );
     const es = read(s, game);
     const moveOf = (e: (typeof es.enc.enemies)[number]) => enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent?.action)?.name;
     expect(es.enc.enemies.map(moveOf)).toEqual(["Nip the Heels", "Nip the Heels"]);

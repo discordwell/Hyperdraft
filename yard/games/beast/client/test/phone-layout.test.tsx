@@ -1,0 +1,486 @@
+// The phone arrangement's tests (the YARD kit, beast stage 1, 2026-12-19; DESIGN 1.1, 1.2): every page's parts on every
+// phone box from 660 by 340 to 932 by 430, and the shell's shorter boxes down to 712 by 300, stand inside the box, none
+// over another, every tap target a finger's size, no text under 11 px and no card's rules under 12; the read band and
+// the raised card's sheet hold the pool's longest words; the hand's tabs hold whole names; the captions hold every
+// beat; the stage keeps him at least the figure gate's least and itself at least the figure band. Run from yard/:
+//   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/phone-layout.test.tsx
+
+import { describe, expect, it } from "vitest";
+import { cardTextAt, gameForRun, relicText, topTier } from "../../../../packages/core/src/index.ts";
+import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
+import { SAVE_REFUSED } from "../../../../packages/shell/src/game.ts";
+import { FIGURE_BAND, FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
+import { fallenIn } from "../../art/fallen.ts";
+import { game } from "../../content/index.ts";
+import { kindId } from "../../mechanics/cage/cards.ts";
+import { trophyId } from "../../content/keys.ts";
+import { NAN_DRAWS, NAN_TEN } from "../../content/relics.ts";
+import { FIGHT_CLOSES, FIGHT_LINES } from "../dress.tsx";
+import { fallenPlaces } from "../fallen.tsx";
+import type { ThingStand } from "../shape.tsx";
+import { HERO } from "../shape.tsx";
+import type { LayoutInput } from "../table.tsx";
+import { sizeOf } from "../table.tsx";
+import { BAR_ITEM, fightBarSlots, phoneBar } from "../phone/bar.tsx";
+import type { BarNeeds } from "../phone/bar.tsx";
+import type { PhoneFightLayout } from "../phone/fight.tsx";
+import { CAPTION_PX, LINE, TAB_IN, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds } from "../phone/fight.tsx";
+import { HUDDLE } from "../shares.ts";
+import type { FightNeeds } from "../phone/pages.tsx";
+import { bagStep } from "../bag.tsx";
+import { miniName } from "../trays.tsx";
+import { bagTrait } from "../../mechanics/cage/bag-words.ts";
+import { DRAWER_TAB, ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTitleLayout, phoneTraySheet, sheetParts } from "../phone/pages.tsx";
+import type { Page, Part } from "../phone/rect.tsx";
+import { BAR_H, PHONE_NARROW, PHONE_SHORT, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, lineH, meets, wrap } from "../phone/rect.tsx";
+
+// ---- the boxes and the pool --------------------------------------------------------------------------------------
+
+/**
+ * The phone boxes: the four the kit names, a grid from the narrowest to the widest both ways, its corners, and the
+ * shell's shorter boxes from 712 by 300 (rect.tsx `PHONE_SHORT`) up to the grid's foot.
+ */
+const SIZES: readonly Size[] = (() => {
+  const out: Size[] = [...PHONE_SIZES];
+  for (let w = PHONE_NARROW.w; w <= PHONE_WIDE.w; w += 34) for (let h = PHONE_NARROW.h; h <= PHONE_WIDE.h; h += 18) out.push({ w, h });
+  out.push(PHONE_WIDE, { w: PHONE_NARROW.w, h: PHONE_WIDE.h }, { w: PHONE_WIDE.w, h: PHONE_NARROW.h });
+  for (let w = PHONE_SHORT.w; w <= PHONE_WIDE.w; w += 44) for (let h = PHONE_SHORT.h; h < PHONE_NARROW.h; h += 20) out.push({ w, h });
+  return out;
+})();
+const at = (s: Size): string => `${s.w}x${s.h}`;
+
+const played = gameForRun(game, {});
+const TOP = topTier(played);
+const CARDS = Object.values(played.content.cards);
+/** Every card's name as a hand says it, made better ("+") where it can be, longest first: the hand's worst. */
+const NAMES = [...new Set(CARDS.flatMap((c) => [c.name, `${c.name}+`]))].sort((a, b) => b.length - a.length || (a < b ? -1 : 1));
+/** Every card's words at every tier, by its name made better: what a band or a sheet says. */
+const FACES = CARDS.flatMap((c) => Array.from({ length: TOP + 1 }, (_, tier) => ({ name: `${c.name}+`, text: cardTextAt({ game: played, combat: null }, c, tier) })));
+/** The longest, for the numbers the tests print. */
+const LONGEST = FACES.reduce((a, b) => (b.text.length > a.text.length ? b : a));
+/** Every trophy's name and words as its row says them, longest first. */
+const TROPHIES = Object.values(played.content.relics)
+  .map((r) => `${r.name} — ${relicText({ game: played, combat: null }, r)}`)
+  .sort((a, b) => b.length - a.length);
+const TROPHY_CHARS = TROPHIES[0]!.length;
+/** Nan's ten, of which the run's opening reward draws three (content `firstChoice`), longest first. */
+const NANS = NAN_TEN.map((k) => played.content.relics[trophyId(k)]!)
+  .map((r) => `${r.name} — ${relicText({ game: played, combat: null }, r)}`)
+  .sort((a, b) => b.length - a.length);
+/** The longest way out of a fight said over its reward, with its speaker. */
+const CLOSE = [...FIGHT_CLOSES.values()].map((n) => `${n[0]?.by ?? ""}: ${n.map((x) => x.text).join(" ")}`).reduce((a, b) => (b.length > a.length ? b : a), "");
+
+it("reads the pool's longest words (the measures the phone is held to)", () => {
+  // A card's words run to a hundred and forty-five letters (Mosh Pit made better; a hundred and seventy-six until the
+  // words gave way to the picture, 2026-12-22); a trophy's past a hundred and fifty (Clearance Sale).
+  expect(LONGEST.text.length).toBeGreaterThan(135);
+  expect(TROPHY_CHARS).toBeGreaterThan(150);
+  expect(NAMES[0]!.length).toBeGreaterThanOrEqual(22);
+});
+
+// ---- the rules every page keeps -------------------------------------------------------------------------------------
+
+/** Whether `a` stands in `b` by the `in` names, at any depth. */
+function within(parts: readonly Part[], a: Part, b: Part): boolean {
+  for (let p: Part | undefined = a; p?.in !== undefined; p = parts.find((x) => x.name === p!.in)) if (p.in === b.name) return true;
+  return false;
+}
+
+/** What breaks the phone's rules on a page: an empty list when nothing does. */
+function broken(page: Page): string[] {
+  const out: string[] = [];
+  const { size, parts } = page;
+  const names = new Set<string>();
+  for (const p of parts) {
+    if (names.has(p.name)) out.push(`${p.name}: two parts of this name`);
+    names.add(p.name);
+    if (!inside(p.r, size)) out.push(`${p.name} ${JSON.stringify(p.r)} stands outside ${at(size)}`);
+    if (!(p.r.w > 0 && p.r.h > 0)) out.push(`${p.name} ${JSON.stringify(p.r)} has no area`);
+    if ((p.kind === "control" || p.kind === "explain") && least(p.r) < TAP - 0.001) out.push(`${p.name}, a tap target, is ${Math.round(least(p.r))} px on its smaller side`);
+    if (p.px !== undefined && p.px < (p.rules === true ? RULES_LEAST : TEXT_LEAST)) out.push(`${p.name}'s text is ${p.px} px`);
+    if (p.in !== undefined) {
+      const box = parts.find((x) => x.name === p.in);
+      if (box === undefined) out.push(`${p.name} stands in ${p.in}, which the page has not`);
+      else if (!inside({ x: p.r.x - box.r.x, y: p.r.y - box.r.y, w: p.r.w, h: p.r.h }, box.r)) out.push(`${p.name} ${JSON.stringify(p.r)} stands out of ${p.in} ${JSON.stringify(box.r)}`);
+    }
+  }
+  for (let i = 0; i < parts.length; i++)
+    for (let j = i + 1; j < parts.length; j++) {
+      const a = parts[i]!;
+      const b = parts[j]!;
+      if ((a.layer ?? 0) < 0 || (a.layer ?? 0) !== (b.layer ?? 0)) continue;
+      if (meets(a.r, b.r) && !within(parts, a, b) && !within(parts, b, a)) out.push(`${a.name} ${JSON.stringify(a.r)} stands over ${b.name} ${JSON.stringify(b.r)}`);
+    }
+  return out;
+}
+
+/** The cover's title (the game's name, as the shell's build sets it). */
+const TITLE = "Everybody Back In";
+
+const keep = (page: Page, what: string): void => expect(broken(page), `${what} at ${at(page.size)}`).toEqual([]);
+
+/** The bar with everything in it a fight, or a page between fights, can hold. */
+const FIGHT_BAR: BarNeeds = { fight: true, trophies: 9, behind: true, owed: false, cells: false, map: true, out: true, used: true, variant: true, chapter: true };
+const RUN_BAR: BarNeeds = { fight: false, trophies: 9, behind: true, owed: true, cells: true, map: true, out: false, used: false, variant: true, chapter: true };
+
+// ---- the bar ----------------------------------------------------------------------------------------------------
+
+describe("the run bar on a phone", () => {
+  it("stands every item inside the box and none over another, folding what the row has no room for", () => {
+    for (const s of SIZES)
+      for (const need of [FIGHT_BAR, RUN_BAR, { ...RUN_BAR, trophies: 0, behind: false, owed: false, cells: false, variant: false }, { ...FIGHT_BAR, map: false, out: false, used: false }]) {
+        const bar = phoneBar(s, need);
+        keep(bar, `the bar (${need.fight ? "fight" : "run"}, folds ${bar.folds.join(" ")})`);
+        // Every item is a finger's size across and the bar's height down: 48, the shell's phone bar.
+        for (const p of bar.parts.filter((x) => x.in === "bar")) expect(p.r.h, p.name).toBe(BAR_H);
+      }
+  });
+
+  it("keeps the fight's piles and UNDO where the fight's layout says they are, whatever the left side holds", () => {
+    for (const s of SIZES) {
+      const slots = fightBarSlots(s.w);
+      for (const need of [FIGHT_BAR, { ...FIGHT_BAR, trophies: 0, out: false, used: false, behind: false }]) {
+        const bar = phoneBar(s, need);
+        for (const name of ["draw", "discard", "undo", "deck", "map", "settings"] as const) expect(bar.parts.find((p) => p.name === name)?.r, `${name} at ${at(s)}`).toEqual(slots[name]);
+      }
+    }
+  });
+
+  it("folds the dress before anything a player acts on, and keeps the dress whole at the widest", () => {
+    const wide = phoneBar(PHONE_WIDE, { ...FIGHT_BAR, trophies: 0, behind: false, out: false, used: false, variant: false });
+    expect(wide.folds).toEqual(["chapter"]);
+    const narrow = phoneBar(PHONE_NARROW, FIGHT_BAR);
+    expect(narrow.folds.slice(0, 2)).toEqual(["chapter", "dress"]);
+    expect(narrow.parts.some((p) => p.name === "channel")).toBe(true);
+    expect(BAR_ITEM.channel).toBeGreaterThanOrEqual(TAP);
+  });
+});
+
+// ---- the fight ---------------------------------------------------------------------------------------------------
+
+/** Every thing of the pack, the boss and the Hard ones first: a fight's roster of `n` takes the first `n`. */
+const ENEMIES = Object.entries(played.content.enemies)
+  .sort(([, a], [, b]) => ["boss", "elite", "regular"].indexOf((a as { role?: string }).role ?? "regular") - ["boss", "elite", "regular"].indexOf((b as { role?: string }).role ?? "regular"))
+  .map(([id]) => id);
+/** The most things a fight stands: the front gate, SCP-3125 and the nine Hard rooms walked past. */
+const MOST_THINGS = 10;
+
+/** How the things stand: all loose; some in the cage; some shut; a cell of three shut side by side and one in the cage. */
+const PATTERNS: readonly { readonly name: string; readonly stand: (k: number, n: number) => ThingStand; readonly cells?: (n: number) => number[][] }[] = [
+  { name: "loose", stand: () => "loose" },
+  { name: "caged", stand: (k) => (k % 3 === 1 ? "cage" : "loose") },
+  { name: "shut", stand: (k) => (k % 3 === 2 ? "shut" : k % 3 === 1 ? "cage" : "loose") },
+  { name: "cell", stand: (k, n) => (k >= n - 3 && n >= 4 ? "shut" : k === 0 ? "cage" : "loose"), cells: (n) => (n >= 4 ? [[n - 2, n - 1, n]] : []) },
+];
+
+function fightAt(s: Size, n: number, pattern: (typeof PATTERNS)[number], fallen = false): PhoneFightLayout {
+  const roster = Array.from({ length: n }, (_, k) => k + 1);
+  const enemyOf = (uid: number): string => ENEMIES[(uid - 1) % ENEMIES.length]!;
+  const i: LayoutInput = {
+    box: { size: s },
+    framed: null,
+    roster,
+    sizes: new Map(roster.map((uid) => [uid, sizeOf(enemyOf(uid), played)])),
+    stands: new Map(roster.map((uid, k) => [uid, pattern.stand(k, n)])),
+    ...(pattern.cells === undefined ? {} : { cells: pattern.cells(n) }),
+    fallen: fallen ? [...fallenIn(7, 1, 1, "beast_x"), ...fallenIn(11, 1, 2, "beast_y"), ...fallenIn(13, 1, 3, "beast_z")] : [],
+  };
+  return phoneFightLayout(i, (floor) => fallenPlaces(i.fallen, floor));
+}
+
+const NEEDS: readonly FightNeeds[] = [
+  { bar: FIGHT_BAR, hand: NAMES.slice(0, 5), hold: false, choice: false, dares: true, picked: false, raised: false, free: false },
+  { bar: FIGHT_BAR, hand: NAMES.slice(0, 7), hold: true, choice: false, dares: true, picked: true, raised: false, free: true },
+  { bar: FIGHT_BAR, hand: NAMES.slice(0, 3), hold: false, choice: true, dares: false, picked: false, raised: true, free: false },
+  { bar: { ...FIGHT_BAR, out: false, used: false, trophies: 0 }, hand: [], hold: false, choice: false, dares: false, picked: false, raised: false, free: false },
+];
+
+const overlap = (a: Rect, b: Rect, slack = 0.5): boolean => a.x + a.w > b.x + slack && b.x + b.w > a.x + slack && a.y + a.h > b.y + slack && b.y + b.h > a.y + slack;
+const holds = (a: Rect, b: Rect, slack = 1): boolean => a.x >= b.x - slack && a.y >= b.y - slack && a.x + a.w <= b.x + b.w + slack && a.y + a.h <= b.y + b.h + slack;
+
+describe("the fight on a phone", () => {
+  it("stands every part inside the box, none over another, every tap a finger's size, at every size and count", () => {
+    for (const s of SIZES)
+      for (let n = 1; n <= MOST_THINGS; n++)
+        for (const p of PATTERNS) {
+          const l = fightAt(s, n, p);
+          for (const need of NEEDS) keep(phoneFightPage(l, need), `the fight, ${n} things ${p.name}, ${need.hold ? "hold" : need.choice ? "choice" : "plain"}`);
+        }
+  });
+
+  // Regression (the fresh player, 2026-12-22): DONE of a card's choice lay where END TURN stands. The pick closed the choice,
+  // and the click he meant for DONE ended his turn.
+  it("a choice's DONE stands on no part of END TURN's place", () => {
+    for (const s of SIZES) for (let n = 1; n <= MOST_THINGS; n++) {
+      const l = fightAt(s, n, PATTERNS[0]!);
+      expect(overlap(l.done, l.ends, 0), `${at(s)}, ${n} things`).toBe(false);
+    }
+  });
+
+  it("stands every figure on the stage under the captions, clear of him, the cage, each other and the corner", () => {
+    for (const s of SIZES)
+      for (let n = 1; n <= MOST_THINGS; n++)
+        for (const p of PATTERNS) {
+          const l = fightAt(s, n, p, true);
+          const where = `${at(s)}, ${n} things ${p.name}`;
+          const capBottom = l.phone.caption.y + l.phone.caption.h;
+          const hero = l.hero.box;
+          expect(hero.y, `${where}: his head under the captions`).toBeGreaterThanOrEqual(capBottom - 0.5);
+          expect(overlap(hero, l.cage), `${where}: him clear of the cage`).toBe(false);
+          for (const t of l.things) {
+            expect(t.box.y, `${where}: ${t.figure} under the captions`).toBeGreaterThanOrEqual(capBottom - 0.5);
+            expect(holds(t.box, l.stage), `${where}: ${t.figure} on the stage`).toBe(true);
+            if (t.stand === "cage") {
+              expect(holds(t.box, l.cage), `${where}: ${t.figure} in the cage`).toBe(true);
+              continue;
+            }
+            for (const r of [hero, l.cage, l.dares, l.phone.mark, l.ends]) expect(overlap(t.box, r), `${where}: ${t.figure} clear of ${JSON.stringify(r)}`).toBe(false);
+          }
+          // A home's figure stands clear of every other home's but those of its own cell, which huddle; in a crowd, over
+          // a neighbour by HUDDLE of its width at the most (and the two boxes' rounding).
+          const cellOf = (f: string) => l.cells.findIndex((c) => c.includes(f as never));
+          const homes = l.things.filter((t) => t.stand !== "cage");
+          for (let a = 0; a < homes.length; a++)
+            for (let b = a + 1; b < homes.length; b++) {
+              const ca = cellOf(homes[a]!.figure);
+              if (ca >= 0 && ca === cellOf(homes[b]!.figure)) continue;
+              const A = homes[a]!.box;
+              const B = homes[b]!.box;
+              if (!l.phone.crowded) expect(overlap(A, B, 1), `${where}: ${homes[a]!.figure} clear of ${homes[b]!.figure}`).toBe(false);
+              else expect(Math.max(0, Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x)), `${where}: ${homes[a]!.figure} over ${homes[b]!.figure}`).toBeLessThanOrEqual(HUDDLE * Math.max(A.w, B.w) + 2);
+            }
+          // The fallen lie on the stage.
+          for (const f of l.fallen) expect(holds(f.box, l.stage, 2), `${where}: ${f.figure} on the stage`).toBe(true);
+        }
+  });
+
+  it("keeps him at least the figure gate's least, and the stage at least the figure band's share, at every size", () => {
+    // The floor: the harness's figure gate (L57) reads the tallest figure against FIGURE_LEAST of the screen's height,
+    // and a composed screen's figures stand in a band of five twelfths of its height (FIGURE_BAND). The phone's stage,
+    // from the bar's foot to the plates, keeps at least that band, and him at least the gate's least, in every fight.
+    const band = (FIGURE_BAND.bottom - FIGURE_BAND.top) / FIGURE_BAND.rows;
+    for (const s of SIZES)
+      for (const n of [1, 3, 5, MOST_THINGS]) {
+        const l = fightAt(s, n, PATTERNS[2]!);
+        expect(l.stands.get(HERO)!.height, `${at(s)}: his height`).toBeGreaterThanOrEqual(FIGURE_LEAST * s.h);
+        expect(l.stage.h, `${at(s)}: the stage`).toBeGreaterThanOrEqual(band * s.h);
+      }
+  });
+
+  it("gives every thing's line a finger's width, and a crowd its two rows only where one row would not hold it", () => {
+    for (const s of SIZES)
+      for (let n = 1; n <= MOST_THINGS; n++) {
+        const l = fightAt(s, n, PATTERNS[0]!);
+        for (const r of l.lines.values()) {
+          expect(r.w, `${at(s)}, ${n} things: a line's width`).toBeGreaterThanOrEqual(LINE.least);
+          expect(r.w, `${at(s)}, ${n} things: a line's width`).toBeLessThanOrEqual(LINE.most);
+        }
+        if (n <= 3) expect(l.phone.crowded, `${at(s)}: ${n} things in one row`).toBe(false);
+      }
+    // The front gate's ten crowd every phone; the Act 1 pack's three never do.
+    expect(fightAt(PHONE_WIDE, MOST_THINGS, PATTERNS[0]!).phone.crowded).toBe(true);
+  });
+
+  it("holds every beat of every fight's lines in the caption band, at 11 px at the least", () => {
+    for (const s of SIZES) {
+      const l = fightAt(s, 3, PATTERNS[0]!);
+      for (const [room, beats] of FIGHT_LINES)
+        for (const beat of beats) {
+          const said = beat.map((x) => (x.by === null ? x.text : `${x.by}: ${x.text}`)).join(" ");
+          expect(captionHolds(l.phone.caption, said), `${at(s)}: ${room}: "${said}"`).not.toBeNull();
+        }
+    }
+    // At the widest, every beat at the band's own 13 px.
+    const wide = fightAt(PHONE_WIDE, 3, PATTERNS[0]!);
+    for (const beats of FIGHT_LINES.values()) for (const beat of beats) expect(captionHolds(wide.phone.caption, beat.map((x) => (x.by === null ? x.text : `${x.by}: ${x.text}`)).join(" "))).toBe(CAPTION_PX);
+  });
+
+  it("holds every card's whole words, made better or not, in the read band and the sheet, at 12 px at the least", () => {
+    for (const s of SIZES) {
+      const l = fightAt(s, 3, PATTERNS[0]!);
+      const box = { x: 0, y: 0, w: s.w, h: s.h };
+      for (const f of FACES) {
+        for (const free of [false, true]) expect(bandHolds(phoneReadBand(l.phone.band, free).words, f.name, f.text), `${at(s)}: the band${free ? " with PLAY" : ""}, ${f.name}: ${f.text}`).not.toBeNull();
+        for (const act of [false, true]) expect(sheetHolds(phoneCardSheet(box, act).words, f.name, f.text), `${at(s)}: the sheet${act ? " with its act" : ""}, ${f.name}`).not.toBeNull();
+      }
+      const sheet = phoneCardSheet(box, true);
+      keep({ size: s, parts: sheetParts(sheet, 0) }, "a card's sheet");
+      // Under TAKE and BUY stands what the card does to the bag (bag.tsx), on one line: seen over the button's edges at 132 (2026-12-22).
+      for (const cards of [22, 28, 37]) expect(wrap(bagStep({ cards, free: 25, over: Math.max(0, cards - 25) }, 1), 12, sheet.act!.w - 8).lines, `${at(s)}: the bag under TAKE, ${cards} cards`).toBe(1);
+    }
+  });
+
+  it("names every hand card whole on its tab, a finger's size, at 11 px at the least, any hand", () => {
+    const scrollFrom = new Map<string, number>();
+    for (const s of SIZES) {
+      const l = fightAt(s, 3, PATTERNS[0]!);
+      for (let n = 0; n <= game.content.economy.handCap; n++) {
+        const names = NAMES.slice(0, n);
+        const tabs = phoneHandSlots(l, names);
+        expect(tabs.slots.length).toBe(n);
+        expect(tabs.px).toBeGreaterThanOrEqual(TEXT_LEAST);
+        tabs.slots.forEach((r, k) => {
+          expect(least(r), `${at(s)}: tab ${k + 1} of ${n}`).toBeGreaterThanOrEqual(TAP);
+          // In the face the tab draws it in: the display face, in capitals. Regression (beast-wiki, 2026-12-20): measured
+          // in the body face, "Surprise!" was cut mid-glyph on a tab of a hand of nine at 750 by 340 in Chromium.
+          const name = wrap(names[k]!, tabs.px, r.w - TAB_IN, "display");
+          expect(name.fits && name.lines <= tabs.lines, `${at(s)}: "${names[k]}" whole on its tab (${r.w} px)`).toBe(true);
+          if (k > 0) expect(r.x, `${at(s)}: tab ${k + 1} after tab ${k}`).toBeGreaterThan(tabs.slots[k - 1]!.x + tabs.slots[k - 1]!.w);
+        });
+        if (!tabs.scrolls) for (const r of tabs.slots) expect(r.x + r.w, `${at(s)}: ${n} tabs in the hand's row`).toBeLessThanOrEqual(l.hand.w + 0.5);
+        if (tabs.scrolls && !scrollFrom.has(at(s))) scrollFrom.set(at(s), n);
+      }
+    }
+    // The pool's five longest names stand in sight, unscrolled, at the kit's four phones; a starting hand of five never
+    // scrolls at any size. (Measured in the display face the tabs draw in, five of the longest scroll on the shell's
+    // narrowest boxes, 660 by 340 and the like, where they were cut before; beast-wiki, 2026-12-20.)
+    for (const s of PHONE_SIZES) expect(scrollFrom.get(at(s)) ?? Infinity, at(s)).toBeGreaterThan(5);
+    const starter = (["surprise", "put_up_bars", "duck", "hello", "surprise"] as const).map((k) => played.content.cards[kindId(k)]!.name);
+    for (const s of SIZES) expect(phoneHandSlots(fightAt(s, 3, PATTERNS[0]!), starter).scrolls, `${at(s)}: a starting hand`).toBe(false);
+    // Regression (2026-12-22): "Duck" broke over two lines at a finger's width, where the tab's border was left out of its need.
+    for (const s of SIZES) {
+      const tabs = phoneHandSlots(fightAt(s, 3, PATTERNS[0]!), [...starter, ...starter]);
+      tabs.slots.forEach((r, k) => expect(wrap([...starter, ...starter][k]!, tabs.px, r.w - TAB_IN, "display").fits, `${at(s)}: "${[...starter, ...starter][k]}" of ten`).toBe(true));
+    }
+  });
+});
+
+// ---- the pages between fights ------------------------------------------------------------------------------------
+
+describe("the pages between fights on a phone", () => {
+  it("draws the plan across with every room a finger's size and no two rooms over each other", () => {
+    for (const s of SIZES)
+      for (const perRow of [Array.from({ length: 12 }, () => 4), [1, 2, 3, 4, 3, 2, 1, 4, 4, 3, 2, 1]])
+        for (const offers of [[], ["rest", "study", "fence"], ["rest", "fence"]] as const) {
+          const page = phoneRunLayout(s, { bar: RUN_BAR, rows: 12, perRow, offers, rested: false, plain: offers.length === 0 ? 1 : 0 });
+          keep(page, `the run page, ${offers.join(" or ")}`);
+          expect(page.rowScrolls, `${at(s)}: the Rest room's offers in one row`).toBe(false);
+          // A room drawn leaves its corridors room: at least a quarter of the row's pitch between two rows' rooms.
+          expect(page.geometry.pitch.x - page.geometry.drawn.w).toBeGreaterThanOrEqual(page.geometry.pitch.x * 0.3);
+        }
+    for (const s of SIZES) keep(phoneRunLayout(s, { bar: RUN_BAR, rows: 12, perRow: [4], offers: [], rested: true, plain: 1 }), "the run page, rested");
+  });
+
+  it("stands the plan's columns as the desk's sheet does", () => {
+    expect([1, 2, 3, 4].map(columnsOf)).toEqual([[3], [2, 4], [1, 3, 5], [0, 2, 4, 6]]);
+    const g = phonePlanGeometry(12, { x: 0, y: 0, w: 636, h: 190 });
+    expect(g.room.w).toBeGreaterThanOrEqual(ROOM.least);
+    expect(g.room.h).toBeGreaterThanOrEqual(ROOM.least);
+  });
+
+  it("lays the reward, its cards at a read face's width and its trophies' words whole", () => {
+    for (const s of SIZES) {
+      // A fight's fullest cell gives two to five cards (mechanics/cage/pays.ts `cageOffer`), and is drawn over them.
+      for (const cards of [1, 2, 3, 4, 5]) {
+        const page = phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1 });
+        // The Doorman's sentence on the run's first card, and the bag's longest figures after it (bag.tsx, 2026-12-22).
+        for (const bag of [`The Doorman, your last fight: ${bagTrait(25).says} 10 → 11 of 25 free`, "28 cards, 25 free. Doorman's hits +3 → +4"]) keep(phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1, bag }), `the reward, ${cards} cards, with the bag's line`);
+        keep(page, `the reward, ${cards} cards`);
+        expect(page.cardsScroll, `${at(s)}: ${cards} cards in sight`).toBe(false);
+        expect(page.storyScrolls, `${at(s)}: the longest way out whole`).toBe(false);
+        expect(page.face.w, `${at(s)}: ${cards} cards' faces`).toBeGreaterThanOrEqual(cards > 3 ? 88 : 136);
+        // A room's bonus (A4) a finger's row of its own above the way out.
+        const bonus = phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1, bonus: 1 });
+        keep(bonus, `the reward, ${cards} cards and a bonus`);
+        expect(bonus.parts.find((x) => x.name === "bonus 1")?.r.h, `${at(s)}: the bonus`).toBe(TAP);
+      }
+      // A Hard room's choice of two (economy `eliteRelicOffer`) of the pool's longest; the opening's three of Nan's ten.
+      for (const trophies of [1, 2, NAN_DRAWS]) {
+        const opening = trophies === NAN_DRAWS;
+        const page = phoneRewardLayout(s, { bar: RUN_BAR, cards: 0, trophies: (opening ? NANS : TROPHIES).slice(0, trophies), paid: false, story: null, opening, ways: 2 });
+        keep(page, `the reward, ${trophies} trophies`);
+        expect(page.trophiesScroll, `${at(s)}: ${trophies} trophies in sight`).toBe(false);
+      }
+    }
+  });
+
+  // Regression (2026-12-22, measured on the page at 712 by 300): under the fullest cell a card is 146 high, and at 136 wide
+  // twenty-two cards lost their last line, Empty the Warehouse and Double Dare+ among them. At 168 every card's words stand whole.
+  it("gives a card offered in width what its words lose in height", () => {
+    for (const cards of [1, 2, 3]) {
+      const { face } = phoneRewardLayout({ w: 712, h: 300 }, { bar: RUN_BAR, cell: true, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1 });
+      expect(face.h, `${cards} cards`).toBeLessThan(face.w * 1.4 - 1);
+      expect(face.w, `${cards} cards`).toBe(168);
+    }
+  });
+
+  it("lays Nan's hatch and Ruth's page", () => {
+    for (const s of SIZES) {
+      for (const story of [null, "Nan Prices have gone up, dear. There's a breach on."]) {
+        const shop = phoneShopLayout(s, { bar: RUN_BAR, trays: 5, removal: true, story });
+        keep(shop, `the shop, five trays${story === null ? "" : " under Nan's line"}`);
+        // A thing on a tray says its whole name at 12 px, its long words broken at their syllables.
+        for (const name of [...Object.values(game.content.cards), ...Object.values(game.content.relics)].map((d) => d.name)) {
+          const said = miniName(name, shop.thing.w);
+          expect([name, said.fits, said.h + 8 <= shop.thing.h], `${at(s)}, ${shop.thing.w} by ${shop.thing.h}`).toEqual([name, true, true]);
+        }
+        if (story !== null) expect(wrap(story, 13, shop.parts.find((p) => p.name === "story")!.r.w - 16).lines * lineH(13) + 4, `${at(s)}: Nan's line beside her face`).toBeLessThanOrEqual(TAP);
+        const r = (name: string): Rect => shop.parts.find((p) => p.name === name)!.r;
+        expect(r("lift").y + r("lift").h - (r("tray 5").y + r("tray 5").h), `${at(s)}: the room left under the trays`).toBeLessThanOrEqual(4);
+      }
+      // A tray raised: its two things a read face's width, clear of each other, of BUY and of the close mark.
+      const room = { x: 0, y: BAR_H, w: s.w, h: s.h - BAR_H };
+      const sheet = phoneTraySheet(room, 2);
+      const [a, b] = [sheet.faces[0]!, sheet.faces[1]!];
+      expect([a.x >= room.x, a.x + a.w <= b.x, b.x + b.w <= sheet.act.x, a.y + a.h <= room.y + room.h, sheet.close.y + sheet.close.h <= sheet.act.y], at(s)).toEqual([true, true, true, true, true]);
+      expect(a.w, at(s)).toBeGreaterThanOrEqual(136);
+      for (const cards of [0, 5, 12, 24]) keep(phoneStudyLayout(s, { bar: RUN_BAR, cards, reading: true, ways: 3 }), `Ruth's page, ${cards} cards`);
+    }
+  });
+
+  it("lays the scene, the rest just taken, the ending and the title", () => {
+    for (const s of SIZES) {
+      keep(phoneSceneLayout(s, { bar: RUN_BAR, lineChars: 240 }), "a scene");
+      keep(phoneRestedLayout(s, { bar: RUN_BAR }), "the rest just taken");
+      for (const last of [false, true])
+        for (const won of [false, true])
+          for (const caught of [0, 3, MOST_THINGS]) keep(phoneEndingLayout(s, { bar: RUN_BAR, last, won, caught, block: true, buttons: last ? 2 : 1 }), `the ending, ${last ? "last" : "a"} page, ${won ? "won" : "lost"}, ${caught} caught`);
+      // The title on one line: "Everybody Back In" at 20 px at the least; a longer one smaller, the card unchanged.
+      for (const buttons of [3, 4, 5])
+        for (const titleChars of [TITLE.length, 24])
+          for (const ran of [false, true]) {
+            const title = phoneTitleLayout(s, { buttons, ran, titleChars, hookChars: 140 });
+            keep(title, `the title, ${buttons} buttons${ran ? ", his last runs" : ""}`);
+            if (titleChars === TITLE.length) expect(title.titlePx, at(s)).toBeGreaterThanOrEqual(20);
+            // With a save this build does not load said on the card too, his runs give their room before the card is cut.
+            const refused = phoneTitleLayout(s, { buttons, ran, titleChars, hookChars: 140, refusedChars: SAVE_REFUSED.unread.length });
+            keep(refused, `the title, ${buttons} buttons, a save not loaded${refused.ran ? ", his last runs" : ""}`);
+            if (ran && s.h >= 360) expect(refused.ran, at(s)).toBe(true);
+          }
+    }
+    expect(ENDING_BUTTON_W).toBeGreaterThanOrEqual(TAP);
+  });
+
+  it("pins a popout in the box, over its anchor where it has room, its close mark a finger's size", () => {
+    for (const s of SIZES)
+      for (const anchor of [{ x: 0, y: 0, w: 44, h: 48 }, { x: s.w - 44, y: s.h - 60, w: 44, h: 56 }, { x: s.w / 2, y: s.h / 2, w: 44, h: 44 }])
+        for (const h of [80, 200, 600]) {
+          const p = phonePopout(anchor, s, h);
+          expect(inside(p.box, s), `${at(s)}: the popout inside`).toBe(true);
+          expect(least(p.close)).toBeGreaterThanOrEqual(TAP);
+          expect(holds(p.close, p.box, 0)).toBe(true);
+          expect(p.scrolls).toBe(h > s.h - 8);
+        }
+  });
+});
+
+// ---- the drawers -------------------------------------------------------------------------------------------------
+
+describe("the drawers on a phone", () => {
+  it("lays every drawer's rows whole, a finger's size, and leaves a strip of the page that shuts it", () => {
+    for (const s of SIZES) {
+      for (const cards of [0, 10, 24, 40]) {
+        keep(phoneDrawerLayout(s, { kind: "deck", cards }), `the deck, ${cards} cards`);
+        keep(phoneDrawerLayout(s, { kind: "draw", cards }), `the draw pile, ${cards} cards`);
+      }
+      for (const [cards, out, used] of [[0, 0, 0], [5, 3, 2], [20, 8, 6]] as const) keep(phoneDrawerLayout(s, { kind: "discard", cards, out, used }), `the discard pile, ${cards}+${out}+${used}`);
+      keep(phoneDrawerLayout(s, { kind: "map", rows: 12, perRow: Array.from({ length: 12 }, () => 4) }), "the map");
+      for (const videos of [0, 1, 12]) keep(phoneDrawerLayout(s, { kind: "videos", videos }), `the videos, ${videos}`);
+      for (const caught of [0, 10, 30]) keep(phoneDrawerLayout(s, { kind: "video", acts: 3, caught }), `a past video, ${caught} caught`);
+      keep(phoneDrawerLayout(s, { kind: "book", pages: 30 }), "the book");
+      const under = phoneDrawerLayout(s, { kind: "deck", cards: 10 }).parts.find((p) => p.name === "page under")!;
+      expect(under.r.w, `${at(s)}: the page's strip`).toBeGreaterThanOrEqual(3 * TAP);
+    }
+    expect(DRAWER_TAB.h).toBeGreaterThanOrEqual(TAP);
+  });
+});

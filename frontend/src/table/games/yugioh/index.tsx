@@ -129,5 +129,5 @@ export default defineGame<DuelBoard>({
     const lost = whose(over.won ? 'foe' : 'you');
     return over.cause.includes('draw') ? `${lost} deck ran out` : over.cause.includes('life') ? `${lost} life is gone` : over.cause;
   },
-  dies: (from, to) => /monsters|backs|field/.test(from) && (to === null || /grave|banished/.test(to)),
+  dies: (from, to, card) => /monsters|backs|field/.test(from) && (to === null ? card.sub === 'token' : /grave|banished/.test(to)), // any other that is nowhere went to a hand or a deck
 });
