@@ -12,7 +12,7 @@ import { nameOf } from "./engine.ts";
 import type { Pile } from "./face.ts";
 import { faceOf, linesOf, named, piles } from "./face.ts";
 import type { Laid, Written } from "./fit.ts";
-import { below, fit, letters, lettersAt } from "./fit.ts";
+import { DRAWN_OUT, below, fit, letters, lettersAt } from "./fit.ts";
 import { Wreck } from "./craft.tsx";
 import { skinned } from "./shapes.ts";
 import { Box, Figure, Hand, Hands, Mark } from "./marks.tsx";
@@ -31,15 +31,13 @@ const askOf = <K extends string>(p: Props, ask: K): AskOf<K> | null => { const p
 const joins = (asks: boolean, more: Will = {}): Will => (asks ? more : { ...more, rack: "take" });
 
 /** Too little room for words that can be read: they are left to the whole card, which comes up beside it. */
-const small = (card: CardOffer, w: number, h: number): boolean => (h > 200 ? letters(faceOf(card), w, Math.min(h, w * MOST)) === 0 : w < 112);
-/** The most a narrow card may be drawn out, for its height by its width. */
-const MOST = 1.8;
+const small = (card: CardOffer, w: number, h: number): boolean => (h > 200 ? letters(faceOf(card), w, Math.min(h, w * DRAWN_OUT)) === 0 : w < 112);
 /** A card on a page: whole where there is room, lying on its side or small on a phone. */
 export function Shown({ card, w, h, foot }: { readonly card: CardOffer; readonly w: number; readonly h: number; readonly foot?: ReactNode }) {
   if (small(card, w, h)) return <PartTile card={card} w={Math.min(w, h / 1.02)} />;
   if (h < w * (h > 200 ? 0.95 : 1.05)) return <PartCard card={card} w={w} tall={h / w} wide foot={foot} />;
   // A narrow one is drawn out, so that its words need not be small.
-  if (h > 200 && w < 190) return <PartFits card={card} w={w} h={Math.min(h, w * MOST)} foot={foot} />;
+  if (h > 200 && w < 190) return <PartFits card={card} w={w} h={Math.min(h, w * DRAWN_OUT)} foot={foot} />;
   const wide = Math.min(w, h / 1.28);
   return <PartCard card={card} w={wide} tall={Math.min(1.42, h / wide)} foot={foot} />;
 }
@@ -294,13 +292,15 @@ export function HomePage(props: Props) {
 /** What it costs, standing beside the thing: the very containers it takes, which are the last in her racks. */
 const Price = ({ n, have, racks, size, told }: { readonly n: number; readonly have: number; readonly racks: number; readonly size: number; /** In words, too. */ readonly told: boolean }) => <span className="hf-price" data-poor={n > have}><span>{Array.from({ length: n }, (_, i) => <Box key={i} i={n > have ? i : have - 1 - i} racks={racks} size={size} />)}</span>{told && <b>{boxes(n)}</b>}</span>;
 /** Something to be had that is no part of the ship, laid out like a part. */
-function Deed({ id, picture, name, w, h, says, slim = false, children }: { readonly id: string; /** Its words, a piece for each line they begin, where they can be long: the letters are then as small as they need. */ readonly says?: readonly string[]; /** Its picture is narrow, and leaves the room to the words; they are left to a longer look where they have none even so. */ readonly slim?: boolean; readonly picture: ReactNode; readonly name: string; readonly w: number; readonly h: number; readonly children: ReactNode }) {
-  const px = says === undefined ? 16 : letters({ name, way: null, text: says[0] ?? "", ...(says.length > 1 ? { foot: says.slice(1).join(" ") } : {}) }, w, h - 12, 9);
+function Deed({ id, picture, name, w, h, says, slim = false, children }: { readonly id: string; /** Its words, a piece for each line they begin, where they can be long: the letters are then as small as they need. */ readonly says?: readonly string[]; /** Its picture is narrow, and leaves the room to the words; they are cut down to what somebody does where there is too little even so. */ readonly slim?: boolean; readonly picture: ReactNode; readonly name: string; readonly w: number; readonly h: number; readonly children: ReactNode }) {
+  const all = says === undefined ? 16 : letters({ name, way: null, text: says[0] ?? "", ...(says.length > 1 ? { foot: says.slice(1).join(" ") } : {}) }, w, h - 12, 9);
+  // Where not all of it can stand, what they do stands there and the rest is left to a longer look.
+  const px = all || (slim ? letters({ name, way: null, text: says?.[0] ?? "" }, w * 1.17, h, 8.5) : 0);
   return (
-    <span className="hf-card hf-wide" data-family="grown" data-slim={slim} style={{ width: w, height: h, fontSize: Math.max(9.5, Math.min(h * 0.1, w * 0.056, px || 9)) }}>
+    <span className="hf-card hf-wide" data-family="grown" data-slim={slim} style={{ width: w, height: h, fontSize: Math.max(slim ? 8.5 : 9.5, Math.min(slim ? 11 : h * 0.1, slim ? 11 : w * 0.056, px || 9)) }}>
       <Hide family="grown" id={id} w={w} h={h} />
       <span className="hf-deed-pic">{picture}</span>
-      <span className="hf-words"><b>{name}</b>{(px || !slim) && <span>{children}</span>}</span>
+      <span className="hf-words"><b>{name}</b>{all || !slim ? <span>{children}</span> : <span className="hf-lines"><Said text={says?.[0] ?? ""} /></span>}</span>
     </span>
   );
 }
