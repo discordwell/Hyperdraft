@@ -21,6 +21,11 @@ export function learnt(what: string): void {
 let hushed = false;
 export const hush = (on: boolean): void => { hushed = on; };
 export const leads = (): boolean => hushed;
+/** Who hears of what is carried: the fight if it were let go of here, null over nothing that takes it, undefined when it is carried no more. */
+type Hears = (would: Fight | null | undefined) => void;
+let hears: Hears | null = null;
+export const onCarry = (f: Hears | null): void => { hears = f; };
+export const carries: Hears = (would) => hears?.(would);
 
 export type Line = { readonly what: string; readonly at: string; readonly text: string };
 /** Lines that ask for something to be done: they may stand a second turn. All others are read in one. */
