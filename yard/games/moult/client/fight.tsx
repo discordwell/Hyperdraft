@@ -6,7 +6,7 @@
 // glyphs, their words in tooltips. A game with dress (dress.tsx) stands the fight in its window, dresses the bar, says
 // its line over the stage and draws END TURN beside its own drawing.
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Intent, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -37,6 +37,7 @@ import type { Layout, Placed } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
 import { viewOf } from "../mechanics/moult.ts";
 import { said } from "../mechanics/words.ts";
+import { alone } from "./stage/castnow.ts";
 import { BIG, CastPlate, Shelled } from "./stage/Moult.tsx";
 import { EmptyPlaces, JarFace, JarSays, jarCard, rackPlaces, spotIn } from "./stage/Rack.tsx";
 import { BAR_H, HAND_LAY, HERO, countField, encounterOf, enemyId, enemyPlate, faceOf, handSpots, heroPlate, intentOf, landing, layoutOf, presentedHand, standing, traitChips } from "./table.tsx";
@@ -153,7 +154,7 @@ function InHand(props: { readonly peek: "more" | "less" | null; readonly card: H
       {spot.w < HAND_LAY.whole ? (
         <NarrowFace face={card.face} w={spot.w} h={spot.h} inSight={spot.inSight} zone="hand" playable={state.playable} selected={state.up} says={card.says} />
       ) : (
-        <Card face={card.face} w={spot.w} h={spot.h} zone="hand" playable={state.playable} selected={state.up} kindWord={false} says={card.says} textLeast={14} nameLeast={14} tips />
+        <Card face={card.face} w={spot.w} h={spot.h} zone="hand" playable={state.playable} selected={state.up} kindWord={false} says={card.says} textLeast={14} tips />
       )}
       {cant && (
         <svg data-cant-play="" aria-hidden="true" width={26} height={26} viewBox="0 0 24 24" style={{ position: "absolute", left: 7, top: 7, pointerEvents: "none", overflow: "visible" }}>
@@ -190,6 +191,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const [peeking, setPeek] = useState(false);
   // The card the mouse is on.
   const [read, setRead] = useState<number | null>(null);
+  const won = useSyncExternalStore(alone.subscribe, alone.get, alone.get);
   const dress = props.dress ?? null;
   const o = m.shown ?? m.obs;
   const enc = encounterOf(o);
@@ -254,8 +256,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   };
   const reading = read === null || inHand != null ? null : [...cards, ...jarCards].find((c) => c.uid === read) ?? null;
   return (
-    <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
-      <style>{`[data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; }`}</style>
+    <div data-region="fight" data-won={won ? "" : undefined} style={{ position: "absolute", inset: 0 }}>
+      <style>{`[data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-region="fight"][data-won] > * { opacity: 0 !important; pointer-events: none; }`}</style>
+      {/* What a blow comes to is said by the stage, over whoever took it (stage/numbers.ts): the shell's own, at the plate, stands off the page. */}
+      {[HERO, "cast", ...enemies.map((e) => enemyId(e.uid))].map((id) => <span key={id} data-numbers-of={id} aria-hidden="true" style={{ position: "absolute", left: -4000, top: 0, width: 8, height: 8 }} />)}
       <RunBar
         style={{ ...at(l.bar) }}
         {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}

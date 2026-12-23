@@ -9,9 +9,10 @@ import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { SHARP } from "../../../../packages/shell/src/stage/resolution.ts";
-import { castNow } from "./castnow.ts";
+import { alone, castNow } from "./castnow.ts";
 import { CAST, Company } from "./company.ts";
 import { flatPainter } from "./flat.ts";
+import { numbersIn } from "./numbers.ts";
 import type { Ground, Painter } from "./paint.ts";
 import { painter } from "./paint.ts";
 import { PICTURES } from "./pictures.ts";
@@ -32,11 +33,13 @@ function Stage(props: StageProps) {
   const latest = useRef(props);
   latest.current = props;
   const canvas = useRef<HTMLCanvasElement>(null);
+  const over = useRef<HTMLDivElement>(null);
   const [flat, setFlat] = useState(unavailable);
   const update = useRef<() => void>(() => undefined);
   useLayoutEffect(() => {
     const surface = canvas.current;
-    if (surface === null) return;
+    if (surface === null || over.current === null) return;
+    const numbers = numbersIn(over.current);
     const { clock, replay } = latest.current;
     let paint: Painter;
     try {
@@ -67,6 +70,11 @@ function Stage(props: StageProps) {
       const moving = company.moving(now);
       const seen = company.at(p.frozen && p.holding?.() !== true && !moving ? 0 : now);
       paint.draw(seen, groundAt(p.scene.backdrop, w, feet), seen.t);
+      numbers.show(seen.numbers, now, company.still);
+      // The page goes with the table under it.
+      const page = document.querySelector<HTMLElement>('[data-region="fight"]'), { x, y } = seen.shove;
+      if (page !== null) page.style.translate = Math.abs(x) + Math.abs(y) < 0.05 ? "" : `${x.toFixed(2)}px ${y.toFixed(2)}px`;
+      if (over.current !== null) over.current.style.translate = page?.style.translate ?? "";
       drawn = clock.now();
       facts = {
         t: now, acting: company.acting() === null ? null : [company.acting()!], moving, renders: ++renders,
@@ -102,6 +110,7 @@ function Stage(props: StageProps) {
           company.beat(b, t, dur);
           if (b.beat === "hit" && b.who === CAST) castNow.loses(b.amount);
         }
+        alone.set(company.won);
       }
       end.ask();
     });
@@ -110,6 +119,7 @@ function Stage(props: StageProps) {
       company.still = levelOf(p.motion()) === "off";
       const playing = replay.progress() !== null;
       company.place(p.scene, time.now(), playing);
+      if (!company.won) alone.set(false);
       if (!playing) castNow.loses(null);
       if (p.frozen && p.holding?.() !== true) company.snap();
       for (const f of p.scene.figures) {
@@ -132,6 +142,7 @@ function Stage(props: StageProps) {
     if (typeof window !== "undefined" && new URLSearchParams(location.search).has("hooks")) (window as unknown as { __moultStage?: unknown }).__moultStage = { work: () => paint.work(), told: () => company.told(), now: () => time.now() };
     return () => {
       active = false;
+      alone.set(false);
       graphics?.stop();
       unsubscribe();
       replay.setReach(null);
@@ -147,6 +158,7 @@ function Stage(props: StageProps) {
   return (
     <div data-region="stage" aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, overflow: "hidden" }}>
       <canvas key={flat ? "flat" : "webgl"} ref={canvas} data-stage={flat ? "flat" : "webgl"} style={{ display: "block", width: "100%", height: "100%" }} />
+      <div ref={over} style={{ position: "absolute", inset: 0, pointerEvents: "none" }} />
     </div>
   );
 }

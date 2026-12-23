@@ -99,7 +99,7 @@ export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["c
   if (cast === 0 && stand === null) return null;
   const r = stand === null ? props.at.lies : props.at.stands;
   return (
-    <span {...tip} data-region="cast" data-tip-clear="" data-numbers-of="cast" className="plate" role="img" aria-label={stand === null ? `Cast ${cast}` : `Standing cast ${stand.hp} of ${stand.of}`} style={{ ...at(r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: 0, zIndex: "var(--z-live)" }}>
+    <span {...tip} data-region="cast" data-tip-clear="" className="plate" role="img" aria-label={stand === null ? `Cast ${cast}` : `Standing cast ${stand.hp} of ${stand.of}`} style={{ ...at(r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: 0, zIndex: "var(--z-live)" }}>
       <Glyph name={stand === null ? "cast" : "stand"} size={22} />
       <span className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1 }}>{stand === null ? cast : Math.max(0, stand.hp - lost)}</span>
     </span>

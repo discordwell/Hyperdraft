@@ -3,16 +3,14 @@
 // held clock shows the same picture twice. Pieces of a figure are cut out of its own picture, and what falls stays on
 // the ground until the fight is over.
 
-import type { Mark } from "./blows.ts";
 import { clamp, dice, ease, part } from "./shape.ts";
 
 export type Burst = {
-  readonly kind: "mark" | "chips" | "drops" | "dust" | "seat" | "limb" | "claw" | "sand" | "spray" | "dart" | "jar" | "crack";
+  readonly kind: "chips" | "drops" | "dust" | "litter" | "limb" | "claw" | "sand" | "spray" | "dart" | "jar" | "crack";
   readonly t: number; readonly x: number; readonly y: number;
   readonly dir: number; readonly force: number; readonly size: number; readonly seed: number;
-  readonly mark?: Mark;
-  /** A blow the shell held. */
-  readonly held?: boolean;
+  /** The ground it is thrown up off (`LITTER`). */
+  readonly ground?: string;
   /** The picture its pieces are cut from, how many, and whether they are great ones. */
   readonly of?: string; readonly n?: number; readonly big?: boolean;
   /** The ground they fall on. */
@@ -34,11 +32,20 @@ export type Sink = {
 const DARK: Ink = [0.075, 0.095, 0.11, 1];
 const PALE: Ink = [0.985, 0.97, 0.92, 1];
 const BONE: Ink = [0.9, 0.85, 0.72, 1];
-const DUST: Ink = [0.83, 0.78, 0.68, 0.9];
 const WET: Ink = [0.88, 0.92, 0.91, 0.62];
-const BLUE: Ink = [0.29, 0.38, 0.5, 1];
 const SAND: Ink = [0.8, 0.7, 0.5, 1];
 const STEAM: Ink = [0.93, 0.9, 0.78, 0.85];
+/** What lies about on each ground, to be thrown up off it. */
+type Litter = { readonly leaf: boolean; readonly bits: readonly Ink[]; readonly dust: Ink };
+const WOOD: Litter = { leaf: true, bits: [[0.55, 0.36, 0.18, 1], [0.44, 0.28, 0.15, 1], [0.64, 0.45, 0.25, 1], [0.36, 0.25, 0.16, 1], [0.7, 0.55, 0.35, 1]], dust: [0.72, 0.65, 0.54, 1] };
+export const LITTER: Readonly<Record<string, Litter>> = {
+  "ground/hanger-wood": WOOD, "ground/hollow-beech": WOOD,
+  "ground/fallen-oak": { leaf: false, bits: [[0.45, 0.4, 0.34, 1], [0.33, 0.28, 0.23, 1], [0.6, 0.55, 0.47, 1]], dust: [0.74, 0.7, 0.62, 1] },
+  "ground/sand-pit": { leaf: false, bits: [[0.82, 0.71, 0.5, 1], [0.7, 0.58, 0.38, 1], [0.88, 0.79, 0.6, 1]], dust: [0.86, 0.77, 0.58, 1] },
+  "ground/chalk-hole": { leaf: false, bits: [[0.9, 0.89, 0.85, 1], [0.76, 0.75, 0.71, 1], [0.6, 0.58, 0.53, 1]], dust: [0.9, 0.89, 0.86, 1] },
+};
+/** How long a burst can go on, ms. */
+export const lasts = (b: Burst): number => (b.kind === "litter" ? 3600 : 1400);
 const thin = (ink: Ink, a: number): Ink => [ink[0], ink[1], ink[2], ink[3] * a];
 
 /** A blade: from `a` to `b`, widest `at` of the way, `w` wide, bowed sideways by `bow`. */
@@ -67,108 +74,6 @@ function blob(out: Sink, ink: Ink, x: number, y: number, rx: number, ry: number,
   out.poly(p, ink);
 }
 
-// ---- where a blow lands ---------------------------------------------------------------------------------------------
-
-function mark(b: Burst, u: number, out: Sink): void {
-  const d = b.dir || 1, r = b.size * (0.34 + 0.4 * b.force), rnd = dice(b.seed), { x, y } = b;
-  if (b.held === true) {
-    // The shell holds: it glances off, two ribs of light where it struck.
-    const k = clamp(u / 190);
-    if (k < 1) for (let i = 0; i < 2; i++) blade(out, i === 0 ? DARK : PALE, x + d * (14 + i * 9) * (1 + k), y - r * (0.5 + 0.3 * k), x + d * (14 + i * 9) * (1 + k), y + r * (0.5 + 0.3 * k), (13 - i * 4) * (1 - k), 0.5, -d * r * 0.24);
-  }
-  switch (b.mark) {
-    case "crush": {
-      if (u < 90) {
-        const p: number[][] = [], n = 9, big = r * (u < 40 ? 0.62 : 0.4);
-        for (let i = 0; i < n; i++) {
-          const a = (i / n) * Math.PI * 2 + rnd(), l = big * (0.55 + 0.75 * rnd());
-          p.push([x + Math.cos(a - 0.3) * big * 0.32, y + Math.sin(a - 0.3) * big * 0.32, x + Math.cos(a) * l, y + Math.sin(a) * l, x + Math.cos(a + 0.3) * big * 0.32, y + Math.sin(a + 0.3) * big * 0.32]);
-        }
-        blob(out, PALE, x, y, big * 0.4, big * 0.4);
-        for (const q of p) out.poly(q, PALE);
-      }
-      const k = clamp(u / 210);
-      if (k >= 1) return;
-      for (let i = 0; i < 9; i++) {
-        const a = (i / 9) * Math.PI * 2 + 0.5 * rnd(), way = 1 + 0.5 * Math.cos(a) * d, near = r * (0.42 + 0.6 * ease.out(k)) * way, l = r * (0.4 + 0.45 * rnd()) * (1 - ease.in(k)) * way;
-        blade(out, DARK, x + Math.cos(a) * near, y + Math.sin(a) * near * 0.86, x + Math.cos(a) * (near + l), y + Math.sin(a) * (near + l) * 0.86, 15 * (0.6 + b.force) * (1 - k), 0.22);
-      }
-      return;
-    }
-    case "snip": {
-      const k = clamp(u / 150);
-      if (k >= 1) return;
-      const l = r * 1.15, tilt = (rnd() - 0.5) * 1.1 - 0.35 * d, ax = Math.cos(tilt) * l, ay = Math.sin(tilt) * l, from = -1 + 1.2 * ease.in(k);
-      blade(out, DARK, x + ax * from, y + ay * from, x + ax, y + ay, 15 * (1 - k * 0.8), 0.62, 26 * d);
-      blade(out, PALE, x + ax * (from + 0.1), y + ay * (from + 0.1), x + ax * 0.92, y + ay * 0.92, 7 * (1 - k * 0.8), 0.62, 26 * d);
-      return;
-    }
-    case "stab": {
-      const k = clamp(u / 190);
-      if (k >= 1) return;
-      const l = r * 1.7;
-      blade(out, DARK, x - d * l * (0.8 - 0.7 * k), y - 4, x + d * l * (0.5 + 0.35 * k), y + 3, 19 * (1 - k), 0.72);
-      blade(out, PALE, x - d * l * (0.6 - 0.55 * k), y - 3, x + d * l * (0.42 + 0.3 * k), y + 2, 8 * (1 - k), 0.72);
-      for (let i = -1; i <= 1; i += 2) blade(out, DARK, x + d * 6, y + i * 12, x + d * r * (0.35 + 0.4 * k), y + i * r * (0.3 + 0.35 * k), 9 * (1 - k), 0.3);
-      return;
-    }
-    case "bite": {
-      // Two jaws shut across it from above and below, and the nip where they meet.
-      const r = 0.62 * b.size * (0.34 + 0.4 * b.force), shut = ease.in(clamp(u / 45)), k = clamp((u - 60) / 140);
-      if (k >= 1) return;
-      for (const up of [-1, 1]) {
-        const hx = x - d * r * 0.5, hy = y + up * r * (0.95 - 0.25 * shut), tx = x + d * r * 0.3, ty = y + up * r * (0.75 - 0.72 * shut);
-        blade(out, DARK, hx, hy, tx, ty, r * 0.24 * (1 - k), 0.35, up * d * r * 0.34);
-        blade(out, PALE, hx + d * r * 0.1, hy, tx, ty, r * 0.07 * (1 - k), 0.35, up * d * r * 0.34);
-      }
-      for (let i = 0; shut >= 1 && i < 5; i++) {
-        const a = -1.1 + i * 0.55 + 0.2 * rnd(), near = r * (0.2 + 0.5 * ease.out(k));
-        blade(out, DARK, x + d * (r * 0.3 + Math.cos(a) * near), y + Math.sin(a) * near, x + d * (r * 0.3 + Math.cos(a) * (near + r * 0.3 * (1 - k))), y + Math.sin(a) * (near + r * 0.3 * (1 - k)), 9 * (1 - k), 0.3);
-      }
-      return;
-    }
-    case "butt": {
-      const k = clamp(u / 200);
-      if (k >= 1) return;
-      if (u < 50) blob(out, PALE, x, y, r * 0.3, r * 0.34);
-      for (let i = 0; i < 6; i++) {
-        const a = -1.25 + i * 0.5 + 0.2 * rnd(), near = r * (0.34 + 0.45 * ease.out(k));
-        blade(out, DARK, x + d * Math.cos(a) * near, y + Math.sin(a) * near, x + d * Math.cos(a) * (near + r * 0.42 * (1 - k)), y + Math.sin(a) * (near + r * 0.42 * (1 - k)), 12 * (1 - k), 0.3);
-      }
-      return;
-    }
-    case "shove": case "press": {
-      const k = clamp(u / 270), flat = b.mark === "press" ? 0.5 : 1;
-      if (k >= 1) return;
-      for (let i = 0; i < 3; i++) {
-        const far = r * (0.18 + 0.24 * i + 0.65 * ease.out(k)), h = r * (0.95 - 0.2 * i) * flat;
-        blade(out, i === 1 ? PALE : DARK, x + d * far, y - h, x + d * far, y + h * (b.mark === "press" ? 1.6 : 0.9), (20 - 5 * i) * (1 - k), 0.5, -d * h * 0.42);
-      }
-      return;
-    }
-    case "rake": {
-      for (let i = 0; i < 3; i++) {
-        const k = clamp((u - i * 22) / 190);
-        if (k <= 0 || k >= 1) continue;
-        const l = r * 1.1, oy = (i - 1) * r * 0.36, from = -1 + 1.3 * ease.in(k);
-        blade(out, DARK, x - d * l * -from * 1, y + oy + from * l * 0.3, x + d * l, y + oy + l * 0.34, 15 * (1 - k * 0.7), 0.6, -d * 24);
-        blade(out, PALE, x + d * l * (from + 0.12), y + oy + (from + 0.12) * l * 0.3, x + d * l * 0.9, y + oy + l * 0.3, 6 * (1 - k * 0.7), 0.6, -d * 24);
-      }
-      return;
-    }
-    case "splash": {
-      const k = clamp(u / 260);
-      if (k >= 1) return;
-      for (let i = 0; i < 12; i++) {
-        const a = -Math.PI / 2 + (rnd() - 0.5) * 3.4, near = r * (0.2 + 0.7 * ease.out(k)) * (0.6 + 0.6 * rnd());
-        blade(out, i % 3 === 0 ? DARK : BONE, x + Math.cos(a) * near, y + Math.sin(a) * near + 60 * k * k, x + Math.cos(a) * (near + 34 * (1 - k)), y + Math.sin(a) * (near + 34 * (1 - k)) + 60 * k * k, 11 * (1 - k), 0.7);
-      }
-      return;
-    }
-    default: return;
-  }
-}
-
 // ---- what falls -----------------------------------------------------------------------------------------------------
 
 /** A thing thrown from `x`, `y`, that bounces once and lies: where it is after `u`, and how far it has turned. */
@@ -188,15 +93,14 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
   if (u < 0) return true;
   const rnd = dice(b.seed * 7919 + 13), floor = b.floor ?? b.y, d = b.dir;
   switch (b.kind) {
-    case "mark": mark(b, u, out); return u < 320;
     case "chips": {
       const n = b.n ?? 6;
       for (let i = 0; i < n; i++) {
-        const size = b.size * (b.big === true ? 0.07 + 0.05 * rnd() : 0.026 + 0.038 * rnd()), way = d === 0 ? (rnd() < 0.5 ? -1 : 1) : d;
+        const size = b.size * (b.big === true ? 0.07 + 0.05 * rnd() : 0.028 + 0.05 * rnd() * rnd() + 0.022 * b.force), way = d === 0 || rnd() < 0.34 ? (rnd() < 0.5 ? -1 : 1) : d;
         const at = thrown(b.x + (rnd() - 0.5) * b.size * 0.16, b.y + (rnd() - 0.5) * b.size * 0.3, way * (0.08 + 0.55 * rnd()) * (0.5 + b.force), (0.25 + 0.75 * rnd()) * (0.5 + b.force * 0.7), floor - 12 + 34 * rnd(), (rnd() - 0.5) * 0.03, u);
-        const cu = 0.36 + 0.28 * rnd(), cv = 0.26 + 0.36 * rnd(), sides = 5, flat = at.down ? 0.42 : 0.55 + 0.45 * Math.abs(Math.cos(at.turn * 1.7)), p: number[] = [], q: number[] = [];
+        const cu = 0.36 + 0.28 * rnd(), cv = 0.26 + 0.36 * rnd(), sides = 4 + Math.floor(rnd() * 2), narrow = 0.34 + 0.6 * rnd(), flat = at.down ? 0.42 : 0.55 + 0.45 * Math.abs(Math.cos(at.turn * 1.7)), p: number[] = [], q: number[] = [];
         for (let j = 0; j < sides; j++) {
-          const a = (j / sides) * Math.PI * 2, r = 0.62 + 0.5 * rnd(), cx = Math.cos(a) * r, cy = Math.sin(a) * r;
+          const a = (j / sides) * Math.PI * 2, r = 0.6 + 0.62 * rnd(), cx = Math.cos(a) * r * 1.15, cy = Math.sin(a) * r * narrow;
           const X = cx * Math.cos(at.turn) - cy * Math.sin(at.turn), Y = cx * Math.sin(at.turn) + cy * Math.cos(at.turn);
           p.push(at.x + X * size, at.y + Y * size * flat);
           q.push(cu + cx * 0.05, cv + cy * 0.05);
@@ -275,25 +179,37 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
       return u < 1300;
     }
     case "dust": {
-      const n = Math.round(5 + 8 * b.force), ms = 420 + 380 * b.force;
-      const k = u / ms;
+      // Soft, and thin at its edges: many small breaths of it, one through another.
+      const ms = 520 + 520 * b.force, n = Math.round(16 + 26 * b.force), k = u / ms, ink = (LITTER[b.ground ?? ""] ?? WOOD).dust;
       if (k >= 1) return false;
       for (let i = 0; i < n; i++) {
-        const side = d === 0 ? (i % 2 === 0 ? 1 : -1) : rnd() < 0.8 ? d : -d, far = b.size * (0.1 + 0.6 * rnd()) * b.force * ease.out(k), r = b.size * (0.03 + 0.05 * rnd()) * (0.5 + b.force) * Math.sin(Math.PI * Math.min(1, k * 0.8 + 0.2));
-        blob(out, thin(DUST, 0.55 + 0.4 * rnd()), b.x + side * (b.size * 0.14 * rnd() + far), b.y - r * 0.4 - b.size * 0.05 * k * rnd() + 8 * (rnd() - 0.3), r * 1.5, r * 0.75, rnd() * 3);
+        const side = d === 0 ? (i % 2 === 0 ? 1 : -1) : rnd() < 0.8 ? d : -d, far = b.size * (0.06 + 0.5 * rnd()) * (0.4 + b.force) * ease.out(k), up = b.size * 0.16 * rnd() * rnd() * ease.out(k), r = b.size * (0.014 + 0.04 * rnd()) * (0.6 + 0.9 * ease.out(k));
+        blob(out, thin(ink, 0.25 * (1 - k)), b.x + side * (b.size * 0.12 * rnd() + far), b.y - r * 0.5 - up + 10 * (rnd() - 0.4), r * 1.5, r, rnd() * 3, 8);
       }
       return true;
     }
-    case "seat": {
-      // The plates go home, one lapped on the next.
-      for (let i = 0; i < 3; i++) {
-        const k = clamp((u - i * 38) / 170);
-        if (k <= 0 || k >= 1) continue;
-        const w = b.size * (0.42 - 0.13 * ease.out(k)), y = b.y - b.size * 0.16 + i * b.size * 0.15;
-        blade(out, BLUE, b.x - w, y, b.x + w, y, 22 * (1 - k * 0.6) * (0.6 + 0.6 * b.force), 0.5, b.size * 0.1);
-        blade(out, PALE, b.x - w, y - 4, b.x + w, y - 4, 7 * (1 - k), 0.5, b.size * 0.1);
+    case "litter": {
+      // Off the ground where the blow is felt, and down again: a leaf turns over as it comes, a crumb drops.
+      const g = LITTER[b.ground ?? ""] ?? WOOD, n = Math.round(4 + 20 * b.force);
+      let left = false;
+      for (let i = 0; i < n; i++) {
+        const ink = g.bits[Math.floor(rnd() * g.bits.length)]!, side = d === 0 || rnd() < 0.3 ? (rnd() < 0.5 ? -1 : 1) : d, x0 = b.x + (rnd() - 0.5) * b.size * 0.5, land = floor - 10 + 34 * rnd(), size = (g.leaf ? 7 + 8 * rnd() : 2.5 + 5 * rnd()) * (0.7 + 0.4 * b.force), v = u - 60 * rnd(), spin = rnd() * 6.3, turns = 0.005 + 0.01 * rnd();
+        if (v < 0) { left = true; continue; }
+        if (!g.leaf) {
+          const at = thrown(x0, land - 4, side * (0.04 + 0.4 * rnd()) * (0.4 + b.force), (0.25 + 0.7 * rnd()) * (0.4 + b.force), land, 0.01, v);
+          if (at.down && v > 1100) continue;
+          left = true;
+          blob(out, ink, at.x, at.y, size, size * 0.75, spin, 5);
+          continue;
+        }
+        const up = 170 + 150 * rnd(), high = b.size * (0.08 + 0.5 * rnd()) * (0.3 + b.force), over = side * b.size * (0.05 + 0.45 * rnd()) * (0.3 + b.force), sinks = 0.09 + 0.09 * rnd(), k = clamp(v / up), falls = Math.max(0, v - up);
+        const y = Math.min(land, land - high * ease.out(k) + falls * sinks), down = y >= land && falls > 0, lies = down ? v - up - high / sinks : 0;
+        if (lies > 700) continue;
+        left = true;
+        const x = x0 + over * ease.out(k) + 12 * Math.sin(Math.min(falls, high / sinks) * 0.009 + spin) * clamp(falls / 200), a = spin + (down ? 0 : v * turns), open = down ? 0.4 : 0.16 + 0.5 * Math.abs(Math.cos(v * turns * 1.6 + spin)), c = Math.cos(a), sn = Math.sin(a);
+        out.poly([[-1, 0], [-0.35, 0.55], [0.4, 0.5], [1, 0], [0.4, -0.5], [-0.35, -0.55]].flatMap(([p, q]) => [x + (p! * c - q! * open * sn) * size, y + (p! * sn + q! * open * c) * size]), thin(ink, 1 - clamp((lies - 350) / 350)));
       }
-      return u < 300;
+      return left;
     }
     case "sand": case "spray": {
       const go = b.to ?? { x: b.x + d * 400, y: b.y, ms: 200 }, jet = b.kind === "spray", n = jet ? 34 : 54, ink = jet ? STEAM : SAND;

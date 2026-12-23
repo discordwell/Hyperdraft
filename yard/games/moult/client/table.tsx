@@ -15,6 +15,7 @@ import type { Count } from "./engine.tsx";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
 import { viewOf } from "../mechanics/moult.ts";
 import { glyphOf, spokenText, terms } from "./pack.tsx";
+import { beastOf } from "./stage/beasts.ts";
 import { tallOf } from "./stage/outline.ts";
 import { CAST_AT } from "./stage/told.ts";
 import { PICTURES } from "./stage/pictures.ts";
@@ -134,7 +135,8 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   const row = least(all) <= room ? all : alive;
   const top = ground - win.y - 52;
   const sized = row.map((e) => {
-    const height = Math.min(top, she * tallOf(e.enemy)), [before, behind] = girth(e.enemy).map((n) => n * height) as [number, number];
+    const hangs = beastOf(e.enemy).hangs;
+    const height = Math.min(hangs === undefined ? top : top / (1.03 + hangs), she * tallOf(e.enemy)), [before, behind] = girth(e.enemy).map((n) => n * height) as [number, number];
     return { ...e, height, before, wide: before + behind };
   });
   // All of each is in the page, side by side with a leg's length between: smaller where there are more of them.

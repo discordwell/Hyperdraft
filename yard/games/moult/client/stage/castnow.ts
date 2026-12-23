@@ -1,4 +1,6 @@
-// What the cast before her has lost in the step that plays: the page's own number of it is the step's first until the step
+// What the page is told by the stage while a step plays.
+//
+// `castNow`: what the cast before her has lost in the step that plays: the page's own number of it is the step's first until the step
 // is over, and the plate under it counts down as each blow lands.
 
 let lost = 0;
@@ -16,5 +18,21 @@ export const castNow = {
     if (next === lost) return;
     lost = next;
     for (const f of heard) f();
+  },
+};
+
+let gone = false;
+const told = new Set<() => void>();
+/** The last blow of a boss has landed and he starts to fall: the page goes away, and she and he are alone on it. */
+export const alone = {
+  get: (): boolean => gone,
+  subscribe: (f: () => void): (() => void) => {
+    told.add(f);
+    return () => void told.delete(f);
+  },
+  set(now: boolean): void {
+    if (now === gone) return;
+    gone = now;
+    for (const f of told) f();
   },
 };

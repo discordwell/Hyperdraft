@@ -7,6 +7,8 @@
 //   --at <foe>     whom a card is played at (the Sexton else)      --shell <n>   what she has on (12; 0 is Soft)
 //   --cast <n>     a cast of so much lies behind her               --stand       and stands before her
 //   --out <dir>    where the pictures go (strips/ in the temp folder else)      --wide <px>  of one moment
+//   --all          the others of its fight stand there too            --hp <n>      the health of the first
+//   --few          six moments in one row, to lay many under one another
 //   --live         builds nothing: plays the page as it was last built
 //
 // Several names make a picture each. It wants ImageMagick's `montage` and `convert`, and the browser the graphics checks use.
@@ -22,7 +24,7 @@ import { serve } from "../../../packages/shell/gfx/serve.ts";
 import { openUp } from "../../../loops/page-up.ts";
 import { game } from "../content/index.ts";
 
-const TAKES = new Set(["at", "shell", "cast", "out", "wide"]);
+const TAKES = new Set(["at", "shell", "cast", "out", "wide", "hp"]);
 const names = [], opts = {};
 for (let i = 2, all = process.argv; i < all.length; i++) {
   if (!all[i].startsWith("--")) names.push(all[i]);
@@ -44,8 +46,8 @@ function fightWith(foe, cards) {
   state.run.deck = Object.fromEntries(cards.map((c, i) => [100 + i, { ...one, uid: 100 + i, card: cardId(c.replace("+", "")), tier: c.endsWith("+") ? 1 : 0 }]));
   startEncounter({ game, state, log: createLog(false) }, { caseId, soured: false, street: null });
   const enc = state.screen.enc, own = enc.mech.moult;
-  enc.enemies = [enc.enemies.find((e) => e.enemy === foe)];
-  enc.enemies[0].hp = Math.max(60, enc.enemies[0].hp);
+  if (opts.all !== true) enc.enemies = [enc.enemies.find((e) => e.enemy === foe)];
+  enc.enemies[0].hp = Number(opts.hp ?? Math.max(60, enc.enemies[0].hp));
   enc.player.block = Number(opts.shell ?? 12);
   enc.player.energy = 9;
   if (opts.cast !== undefined) own.cast = Number(opts.cast);
@@ -92,8 +94,10 @@ for (const name of names) {
   if (told === null) { console.log(`${name}: nothing was struck`); continue; }
   const b = told.blow, land = b.wind + b.wait + b.go, free = land + b.stop, home = free + b.stay + b.back;
   const at = [[0, "begins"], [b.wind * 0.55, "draws"], [b.wind, "drawn"], [b.wind + b.wait, "holds"], [land - b.go * 0.35, "goes"], [land + 8, "lands"], [land + b.stop * 0.7, "stopped"], [free + 50, "thrown"], [free + 130, "back"], [free + 280, ""], [free + 520, ""], [Math.max(home, free + 800), "home"]];
-  const wide = Number(opts.wide ?? 570), [x0, y0, x1, y1] = told.room, tag = name.replace("/", "-").replace("+", "-up");
+  if (opts.few === true) at.splice(0, 12, at[2], at[4], at[5], at[7], at[9], at[10]);
+  const wide = Number(opts.wide ?? (opts.few === true ? 286 : 570)), [x0, y0, x1, y1] = told.room, tag = name.replace("/", "-").replace("+", "-up");
   const clip = { x: Math.max(0, x0 - 60), y: Math.max(36, y0 - 60), width: Math.min(1728, x1 + 60) - Math.max(0, x0 - 60), height: Math.min(934, y1 + 90) - Math.max(36, y0 - 60) };
+  if (opts.few === true) at[0][1] = name;
   const dir = join(OUT, `.${tag}`), files = [];
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
@@ -106,7 +110,7 @@ for (const name of names) {
     files.push(file);
   }
   const out = join(OUT, `${tag}.png`);
-  spawnSync("montage", [...files, "-tile", "3x", "-geometry", "+3+3", out]);
+  spawnSync("montage", [...files, "-tile", opts.few === true ? "6x" : "3x", "-geometry", "+3+3", out]);
   rmSync(dir, { recursive: true, force: true });
   console.log(`${out}  winds ${b.wind}, waits ${b.wait}, goes ${b.go}, stops ${b.stop}, stays ${b.stay}, home ${b.back}${wrong.size === 0 ? "" : `  PAGE: ${[...wrong].join("; ")}`}`);
   await page.context().close();

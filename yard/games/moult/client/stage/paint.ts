@@ -14,21 +14,23 @@ const FALLS = { right: 0.62, back: 0.17 };
 
 const BEND = `#version 300 es
 precision highp float;
-layout(location=0) in vec2 at;
+layout(location=0) in vec2 corner;
 uniform vec2 uPage; uniform vec4 uTable; uniform vec3 uPunch;
 uniform vec4 uPlace; uniform vec4 uPic;
 uniform vec4 uMove; uniform vec4 uTurn; uniform vec4 uFront; uniform vec4 uMore;
-uniform float uSmear; uniform bool uShade; uniform vec2 uFalls;
+uniform float uSmear; uniform bool uShade; uniform vec2 uFalls; uniform vec4 uWing;
 out vec2 vUv; out float vUp; out vec2 vBody;
 float bump(float x, float c, float w) { float q = (x - c) / w; return exp(-q * q); }
 void main() {
+  // Wings that beat go above the picture's own edge: its sheet is taken higher.
+  vec2 at = vec2(corner.x, uWing.z > 0.0 ? corner.y * 1.3 - 0.3 : corner.y);
   // uPlace: feet x, feet y, height of the figure at rest px, face. uPic: width and height against it, foot x and y.
   float H = uPlace.z, face = uPlace.w;
   float fx = (at.x - uPic.z) * uPic.x * face, up = (uPic.w - at.y) * uPic.y;
   vUv = at; vBody = vec2(fx, up);
   float lean = uTurn.x, bend = uTurn.y, rot = uTurn.z, about = uTurn.w;
   float reach = uFront.x, rear = uFront.y, breath = uFront.z, shake = uFront.w;
-  float swing = uMore.x, sink = uMore.y, time = uMore.z;
+  float swing = uMore.x, sink = uMore.y, time = uMore.z, hover = uMore.w;
   float tallest = max(uPic.y, 0.2), h = clamp(up / tallest, 0.0, 1.2);
   float before = max(0.05, (face > 0.0 ? 1.0 - uPic.z : uPic.z) * uPic.x), q = clamp(fx / before, 0.0, 1.0);
   float x = fx, y = up;
@@ -51,8 +53,9 @@ void main() {
   vUp = y;
   vec2 p;
   if (uShade) {
-    float hy = max(y, 0.0);
-    p = vec2(uPlace.x + (x * face + hy * uFalls.x) * H, uPlace.y - hy * uFalls.y * H);
+    // What hangs in the air has its shadow under it, on the ground.
+    float hy = max(y - hover, 0.0);
+    p = vec2(uPlace.x + (x * face + (hy + hover * 0.3) * uFalls.x) * H, uPlace.y - hy * uFalls.y * H);
   } else {
     // Drawn out behind it along its way, in strands.
     float strand = 0.35 + 0.65 * fract(sin(floor(up * 34.0) * 12.99) * 437.5);
@@ -67,10 +70,29 @@ const FIGURE = `#version 300 es
 precision highp float;
 in vec2 vUv; in float vUp; in vec2 vBody;
 uniform sampler2D uTex; uniform vec4 uTone; uniform vec3 uRing; uniform float uSmear; uniform float uWide; uniform vec4 uStain; uniform float uWorn;
+uniform vec4 uWing; uniform vec4 uEdge;
 out vec4 o;
+// uWing: where the wings are hung, how far they beat, the beat; uEdge: their lower edge, flat to the first point, then to the second.
+vec4 pic(vec2 q) { return q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0 ? vec4(0.0) : texture(uTex, q); }
+float wing(vec2 q) {
+  float low = uEdge.y + (uEdge.w - uEdge.y) * clamp((q.x - uEdge.x) / (uEdge.z - uEdge.x), 0.0, 1.0) + 0.2 * max(0.0, q.x - uEdge.z);
+  return smoothstep(uWing.x, uWing.x + 0.04, q.x) * (1.0 - smoothstep(low - 0.006, low + 0.006, q.y));
+}
+vec4 beating(vec2 uv) {
+  vec4 blur = vec4(0.0), body = pic(uv) * (1.0 - wing(uv));
+  vec2 size = vec2(textureSize(uTex, 0)), d = (uv - uWing.xy) * size;
+  for (int i = 0; i < 7; i++) {
+    float k = float(i) / 6.0, a = mix(-0.13, 0.24, k) * uWing.z, s = sin(a), c = cos(a);
+    vec2 q = uWing.xy + vec2(d.x * c + d.y * s, -d.x * s + d.y * c) / size;
+    // Longest at the two ends of the beat, and more at the one it is at.
+    float w = 0.03 + 0.44 * abs(k - 0.5) + 0.16 * (k - 0.5) * uWing.w;
+    blur += pic(q) * wing(q) * w;
+  }
+  return blur + body * (1.0 - blur.a);
+}
 void main() {
   if (vUp < 0.0 && uTone.w > 0.5) discard;
-  vec4 c = texture(uTex, vUv);
+  vec4 c = uWing.z > 0.0 ? beating(vUv) : texture(uTex, vUv);
   if (abs(uSmear) > 2.0) {
     vec2 step = vec2(uSmear / uWide * 0.16, 0.0);
     for (int i = 1; i < 6; i++) c += texture(uTex, vUv + step * float(i));
@@ -102,7 +124,7 @@ precision mediump float;
 in vec2 vUv; in float vUp; in vec2 vBody;
 uniform sampler2D uTex; uniform float uStrength;
 out vec4 o;
-void main() { if (vUp < -0.02) discard; float a = texture(uTex, vUv).a * uStrength; o = vec4(a); }`;
+void main() { if (vUp < -0.02 || vUv.y < 0.0) discard; float a = texture(uTex, vUv).a * uStrength; o = vec4(a); }`;
 
 const FLOOR_V = `#version 300 es
 precision highp float;
@@ -319,7 +341,9 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     g.uniform4f(p.u("uMove"), s.x, s.y, s.sx, s.sy);
     g.uniform4f(p.u("uTurn"), s.lean, s.bend, s.rot, s.about);
     g.uniform4f(p.u("uFront"), s.reach, s.rear, s.breath, s.shake);
-    g.uniform4f(p.u("uMore"), l.swing, s.sink, t % 100000, 0);
+    g.uniform4f(p.u("uMore"), l.swing, s.sink, t % 100000, l.hover ?? 0);
+    const w = l.wings;
+    g.uniform4f(p.u("uWing"), w?.hung[0] ?? 0, w?.hung[1] ?? 0, w === undefined ? 0 : 1, Math.floor(t / 34) % 2 === 0 ? 1 : -1);
     g.uniform1f(p.u("uSmear"), l.smear);
     g.drawElements(g.TRIANGLES, COLS * ROWS * 6, g.UNSIGNED_SHORT, 0);
     count.draws += 1;
@@ -413,6 +437,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
       g.uniform4f(kit.figure.u("uTone"), l.flash, l.dark, 1, l.s.sink > 0 ? 1 : 0);
       g.uniform3f(kit.figure.u("uRing"), l.ring?.r ?? 0, 0.52, l.ring === undefined ? 0 : l.ring.inside ? 1 : 2);
       g.uniform1f(kit.figure.u("uWorn"), l.worn ?? 0);
+      if (l.wings !== undefined) g.uniform4f(kit.figure.u("uEdge"), ...l.wings.low);
       g.uniform1f(kit.figure.u("uWide"), (def.tall * def.w * l.tall) / def.h);
       mesh(kit.figure, l, t);
     }

@@ -43,6 +43,8 @@ export type Fall = {
   /** It stays as it came down, and does not lie flat. */
   readonly stays?: true;
 };
+/** `hung`, `low`: shares of the picture's width and height; `low` runs flat to its first point and on to its second. */
+export type Wings = { readonly hung: readonly [u: number, v: number]; readonly low: readonly [u0: number, v0: number, u1: number, v1: number] };
 export type Beast = {
   /** Its breath: how long one takes, and how much of it there is. */
   readonly breath: readonly [ms: number, deep: number];
@@ -54,8 +56,10 @@ export type Beast = {
   readonly holds?: Readonly<Record<string, string>>;
   /** Off the ground at rest, a share of its height, and how far it bobs. */
   readonly hangs?: number;
+  /** Its wings in its picture, beating: where they are hung, and their lower edge from one point to another (paint.ts). */
+  readonly wings?: Wings;
   /** What comes off it when it is hit. */
-  readonly sheds?: "chips" | "dust" | "bodies";
+  readonly sheds?: "chips" | "wet" | "bodies";
 };
 
 const over: Fall = { ms: 620, to: { rot: -2.9, about: 1, y: -0.06 }, pose: "dead", hop: 0.16, lands: 0.62, force: 0.5 };
@@ -113,7 +117,7 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
       lunge: bite({ wind: 60, wait: 0, go: 130, hit: { lean: 0.12, reach: 0.1, rot: 0.06 }, poses: ["rest", "bite"], at: 0.3, force: 0.5 }),
     },
   },
-  grub: { ...PLAIN, breath: [1900, 0.03], heavy: 1.5, moves: { bite: bite({ wind: 90, wait: 0, go: 100, leap: 0.3, draw: { sy: 0.8, sx: 1.12 }, hit: { sy: 1.1, rear: 0.1 }, poses: ["rest", "rest"], at: 0.15, force: 0.15, sounds: [null, "bite.small"] }) } },
+  grub: { ...PLAIN, sheds: "wet", breath: [1900, 0.03], heavy: 1.5, moves: { bite: bite({ wind: 90, wait: 0, go: 100, leap: 0.3, draw: { sy: 0.8, sx: 1.12 }, hit: { sy: 1.1, rear: 0.1 }, poses: ["rest", "rest"], at: 0.15, force: 0.15, sounds: [null, "bite.small"] }) } },
   // Lands and runs sideways under the edge of a plate; hit, it slips flat and the blow skids; dead, it drops like a button.
   ked: {
     ...PLAIN, breath: [900, 0.012], heavy: 1.4, hurt: { sy: 0.7, sx: 1.12, x: -0.12 }, falls: { ms: 340, to: { sy: 0.5, sx: 1.06 }, pose: "rest", hop: 0.3, lands: 0.7, force: 0.05 }, holds: { drinks: "on" },
@@ -194,7 +198,7 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   },
   // The whole front comes down like wet sailcloth; the dart is out and back before the horns have moved.
   wallfish: {
-    ...PLAIN, breath: [6200, 0.016], heavy: 0.15, hurt: { reach: -0.05, sy: 0.985 }, falls: { ms: 2300, reels: { rot: 0.16, rear: 0.2, reach: -0.06 }, to: { rot: -1.35, about: 1, y: -0.12, sy: 0.96 }, pose: "dead", lands: 0.62, force: 1, how: "sinks", stays: true }, holds: { dart: "dart", shut: "shut" },
+    ...PLAIN, breath: [6200, 0.016], sheds: "wet", heavy: 0.15, hurt: { reach: -0.05, sy: 0.985 }, falls: { ms: 2300, reels: { rot: 0.16, rear: 0.2, reach: -0.06 }, to: { rot: -1.35, about: 1, y: -0.12, sy: 0.96 }, pose: "dead", lands: 0.62, force: 1, how: "sinks", stays: true }, holds: { dart: "dart", shut: "shut" },
     moves: {
       rasps: rush({ wind: 520, wait: 120, go: 220, stop: 120, stay: 300, back: 640, step: 0.95, draw: { rear: 0.16 }, hit: { rear: -0.1, reach: 0.12 }, poses: ["rear", "rest"], mark: "rake", force: 0.6, sounds: [null, "rasp"] }),
       draws: quiet({ wind: 640, draw: { reach: -0.08, rear: 0.06 }, hit: { reach: -0.1, rear: 0.07 }, poses: ["rest", "rest"] }),
@@ -207,7 +211,7 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   },
   // Swings in sideways, works at a joint with its head, and backs off carrying something; hit, it drops a yard and climbs again.
   hornet: {
-    ...PLAIN, breath: [1100, 0.004], hangs: 0.16, heavy: 0.6, hurt: { y: -0.12, rot: -0.12 }, falls: { ms: 1900, reels: { y: 0.24, rot: 0.3, shake: 0.03 }, to: { y: 0, rot: -2.95, about: 1 }, pose: "dead", lands: 0.6, force: 0.8, how: "drops", stays: true }, holds: { sting: "sting" },
+    ...PLAIN, breath: [1100, 0.004], hangs: 0.16, wings: { hung: [0.43, 0.155], low: [0.62, 0.183, 0.83, 0.305] }, heavy: 0.6, hurt: { y: -0.12, rot: -0.12 }, falls: { ms: 1900, reels: { y: 0.24, rot: 0.3, shake: 0.03 }, to: { y: 0, rot: -2.95, about: 1 }, pose: "dead", lands: 0.6, force: 0.8, how: "drops", stays: true }, holds: { sting: "sting" },
     moves: {
       bites: bite({ wind: 220, wait: 40, go: 170, stop: 60, stay: 90, back: 460, leap: 0.12, draw: { y: 0.12, x: -0.12, rot: -0.1 }, hit: { rot: 0.14 }, poses: ["rest", "bite"], at: 0.7, force: 0.35 }),
       worries: bite({ wind: 180, wait: 20, go: 150, stop: 50, stay: 70, back: 460, leap: 0.12, draw: { y: 0.1, x: -0.1, rot: -0.1 }, hit: { rot: 0.16 }, poses: ["rest", "bite"], at: 0.7, force: 0.35 }),
