@@ -8,7 +8,7 @@ import { BACK_MS, travel, wayIn } from './camera';
 import { Corridor } from './Corridor';
 import { warmGreat } from './curtain';
 import { Face } from './Face';
-import { DARK_MS, Fallen } from './Fallen';
+import { DARK_MS, Fallen, Robbed, robbedOf } from './Fallen';
 import type { Glow } from './glow';
 import { House, HouseLight, wonBy } from './House';
 import { Filters, Sign } from './marks';
@@ -18,7 +18,7 @@ import { Reveal, Spread, greatPower } from './Reveal';
 import { Says } from './Says';
 import { Sends, useSent } from './Sent';
 import { HallLight } from './Stretch';
-import { known, placeNumber, sideOf, type Run, type Scp, type SideName } from './types';
+import { known, placeNumber, placesOf, sideOf, type Run, type Scp, type SideName } from './types';
 import { CURTAIN } from './tempo';
 import { useLeaving } from './useLeaving';
 import { useHired } from './Water';
@@ -119,11 +119,15 @@ function useLandings(own: RefObject<HTMLElement | null>, board: Scp) {
 }
 
 /** The crew goes under when the guards have won, or is off with the box when it has, and is heard to. A match that was over when it was opened has seen it. */
-function useEnd(won: SideName | null, crew: number) {
+function useEnd(won: SideName | null, crew: number, guards: boolean) {
   const been = useRef(won !== null);
   useEffect(() => {
     if (won === null || been.current) return;
     been.current = true;
+    if (won === 'thieves' && guards) { // the alarm in their office, and the power goes (`Robbed`)
+      say('klaxon', { after: 0.12, gain: -5, pan: -0.4 });
+      say('out', { after: 0.42, pan: 0.2 });
+    }
     if (won === 'thieves') { // the box is shut, and they are off with it
       say('door-set', { after: 0.53, gain: -5, pan: -0.5 });
       say('away', { after: 0.78, gain: 4, pan: -0.4 });
@@ -154,8 +158,8 @@ export function Table({ board, table }: BoardProps<Scp>) {
   const settled = useSettled();
   useLandings(own, board);
   useHired(own, board, table);
-  const won = wonBy(table, board), burning = beat?.kind === 'burn';
-  useEnd(won, 1 + board[sideOf(board, 'thieves')].table.filter((id) => board.cards[id]?.kind === 'crew').length);
+  const won = wonBy(table, board), guards = board.you.side === 'guards', burning = beat?.kind === 'burn';
+  useEnd(won, 1 + board[sideOf(board, 'thieves')].table.filter((id) => board.cards[id]?.kind === 'crew').length, guards);
   const pyre = useMemo(() => (burning ? { x: s.house.size[0] / 2, y: s.house.size[1] / 2 } : null), [burning, s]); // what burns lights the house, and it goes dim round it
   const onFlame = useCallback((at: { x: number; y: number } | null) => setFlame(at), []);
   const inside = scene.shown !== null && !scene.gone, [hall, setHall] = useState<Glow | null>(null);
@@ -169,7 +173,8 @@ export function Table({ board, table }: BoardProps<Scp>) {
           <House s={s} seen={seen} flight={flight} lit={flame !== null} />
           <Near s={s} onFlame={onFlame} away={inside} />
           <Sends s={s} flight={flight} />
-          {won === 'guards' && <Fallen s={s} />}
+          {won === 'guards' && <Fallen s={s} kept={guards ? placesOf(board).map(({ card }) => card !== null && board.cards[card]?.kind === 'monster') : null} />}
+          {won === 'thieves' && guards && <Robbed s={s} place={robbedOf(table.steps)} />}
         </div>
       </div>
       {(settled || board.run) && <HallLight run={run} s={s} seen={run !== null} on={inside} glow={hall} ready={setHall} />}
