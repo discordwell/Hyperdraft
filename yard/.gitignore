@@ -15,3 +15,5 @@ runs/*/lab/*.chunks/
 # A game's music, built from its pinned download (tools/audio/build.ts): neither is committed.
 games/*/audio/cache/
 games/*/audio/built/
+# The small pictures of her as her body bakes them (client/bake/bake.mjs), before anybody puts them in the place of the old ones.
+games/viviston/baked/
