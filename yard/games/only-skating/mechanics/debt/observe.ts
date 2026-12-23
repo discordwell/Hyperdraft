@@ -14,7 +14,7 @@ import { bailiffsStanding, lineOf } from "../state.ts";
 import type { DebtState, DebtTuning, DebtView, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS, dueFlag, emptyBar } from "../types.ts";
 import { awayWords } from "./away.ts";
-import { bailiffName, sendOff, waitsFor, yoursHits } from "./bailiff.ts";
+import { sendOff, waitsFor } from "./bailiff.ts";
 import { blessingDef, blessingsOf } from "./blessings.ts";
 import { openDebt } from "./fight.ts";
 import { moreEach } from "./price.ts";
@@ -46,12 +46,6 @@ export const outWords = (god: Kind): string => `${God(god)}'s Bailiff is out for
 /** The acts the gods' screen has places for: eight a run, two an act (LN612). */
 const actsOf = (t: DebtTuning): number => Math.max(1, Math.ceil(t.perRun / Math.max(1, t.perAct)));
 
-/** The Bailiffs on her side as the screen reads them: what each would hit for if she landed the line she holds now. */
-function yoursNow(es: EncSim): DebtView["yours"] {
-  const line = lineOf(es);
-  return yoursHits(es, line === null ? emptyBar() : barLanded(es, line.bar)).map(({ debt, ...b }) => ({ id: debt, ...b }));
-}
-
 export function debtObserve(es: EncSim, s: DebtState): Json {
   const t = debtTuning(es.game);
   const now = Number(es.run.act);
@@ -68,7 +62,6 @@ export function debtObserve(es: EncSim, s: DebtState): Json {
     places,
     owed: s.owed.map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, bailiff: standing.has(d.id) ? "standing" : s.out.includes(d.id) ? "out" : null, asks: askWords(d.god, now, s.seen) })),
     letGo: s.letGo.length,
-    yours: yoursNow(es),
     seen: [...s.seen],
     waits: es.enc.enemies.flatMap((e) => {
       const n = e.hp > 0 ? waitsFor(es, e) : 0;
@@ -93,7 +86,6 @@ export function debtNarrate(view: Json, _words: Words): readonly string[] {
   }
   const held = v.places.flatMap((p) => (p.blessing === null ? [] : [p.blessing]));
   if (held.length > 0) lines.push(`Your blessings: ${list(held.map((b) => b.name))}.`);
-  if (v.yours.length > 0) lines.push(`On your side: ${list(v.yours.map((b) => `${bailiffName(b.god)}, who hits for ${b.hits} when you land`))}.`);
   if (v.line !== null) lines.push(`The gods: “${v.line}”`);
   return lines;
 }
@@ -106,8 +98,6 @@ const TELLS: Readonly<Record<string, (n: number) => string | null>> = {
   [DEBT_EV.bailiff]: () => "A Bailiff comes for what you owe.",
   // LN264: the owner's line, each time a debt goes by a feat, to the letter.
   [DEBT_EV.letGo]: () => `The gods let a debt go: “${OWNER_LINE}”`,
-  [DEBT_EV.helps]: () => "A Bailiff hits for you.",
-  [DEBT_EV.turned]: () => "His Bailiff fights for you now.",
   [DEBT_EV.seen]: () => `The gods: “${said("seen") ?? "we've seen that."}”`,
   [DEBT_EV.away]: (n) => (KINDS[n] === undefined ? null : awayWords(KINDS[n])),
   [DEBT_EV.refused]: () => "You walk on.",
@@ -211,7 +201,7 @@ export function debtRules(t: DebtTuning = DEBT_TUNING): readonly MechRule[] {
     },
     {
       id: "debt.pay",
-      text: `Land his feat while he stands and the debt is paid. From then on he fights for you, in every fight: each time you land he hits too, for ${each(t.yours.per)} in Acts 1 to 4 for each trick of his god's kind you've landed in that fight.`,
+      text: "Land his feat while he stands and the debt is paid. He leaves for good, and you keep the blessing.",
     },
     {
       id: "debt.manners",

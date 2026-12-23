@@ -3,6 +3,7 @@
 // hall with the lights off, and one lamp a long way down it.
 
 import * as T from 'three';
+import { glass, vault } from '../deeps.ts';
 import { box, cord, egg, loft, plate, rod } from '../materials.ts';
 import { CONE, across, card, footAt, hanger, plain, plinth, ropes, shine, written } from '../museum.ts';
 import { P } from '../palette.ts';
@@ -26,7 +27,7 @@ const RELICS: readonly ((g: T.Group) => void)[] = [
 
 const set: SpotSet = {
   ground: 'street',
-  skyline: { at: [0, 20], without: ['future:plinth-fields'] },
+  skyline: { far: (far, id) => (id === 'plinths' ? glass : vault)(far) },
   build(k) {
     const { x, y, deck, hero, floor, r } = k, far = k.id === 'plinths-far', top = y(hero.y), walk = y(floor), clock = { value: 0 };
     const shaft = far ? P.stone : P.aged, cap = far ? P.pewter : P.alabaster;

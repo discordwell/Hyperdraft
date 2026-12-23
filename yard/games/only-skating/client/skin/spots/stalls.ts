@@ -71,7 +71,7 @@ const set: SpotSet = {
     const arch = k.back(1.6), side = k.pin(1.004, floor, 2.3), left = k.pin(-.006, floor, 2.2);
     box(arch, P.shadow, 0, 470, -10, 2700, 90, 40); box(arch, GILT, 0, 424, 10, 2700, 9, 26); box(arch, GILT, 0, 448, 12, 2700, 4, 26);
     for (let i = 0; i<13; i++) { const a = -1220+i*190; drape(arch, WINE, a+95, 424, 14, 184, 62+r()*16, 3, 7, 12, i); }
-    face(arch, -150, 414, 40, .82, 1); face(arch, -62, 408, 44, .82, -1);
+    face(arch, -530, 414, 40, .82, 1); face(arch, -442, 408, 44, .82, -1);
     for (const [p, s] of [[side, -1], [left, 1]] as const) {
       box(p, P.shadow, s*16, 330, 0, 96, 700, 80); for (const e of [-1, 1]) box(p, GILT, s*16+e*40, 330, 42, 6, 700, 5);
       for (let i = 0; i<5; i++) plate(p, GILT, round(s*16, 90+i*124, 24, 8, .72), 42, 5, 0);
