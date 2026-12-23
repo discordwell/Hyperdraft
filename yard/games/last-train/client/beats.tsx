@@ -686,13 +686,13 @@ const DIES_MS = { seen: 2000, still: 700 } as const;
 const FREE_MS = 170;
 /**
  * What comes then, on the land that lies open until what the fight paid is offered (going.ts `GOES.after`): the hand put
- * down, the fight won, a long whistle and the train running free; and its money and the health it healed as each gets to
- * the bar (going.ts). The page has turned long before the events that say so.
+ * down, the fight won, a long whistle and the train running free; and the health it healed as that gets to the bar
+ * (going.ts). Its money is heard there by the page's own word (`PAID_HEARD`), as a press brings it sooner. The page has
+ * turned long before the events that say so.
  */
 const paidBeats = (at: At): readonly Beat[] => [
   heard("case.closed", { after: 60 }),
   ...(at.level === "off" ? [] : [heard("card.slide", { rate: 0.72, gain: -3 }), heard("whistle.long", { after: FREE_MS, gain: -2, dip: 9 }), { beat: "scenery", cue: "won", after: FREE_MS } as const]),
-  ...((at.obs?.inner.run.gold ?? 0) > (at.before?.inner.run.gold ?? 0) ? [there("scrip.in", GOES.comes, at)] : []),
   ...((at.obs?.inner.run.hp ?? 0) > at.view.inner.hp ? [there("mark.heals", GOES.comes + GOES.behind, at)] : []),
 ];
 

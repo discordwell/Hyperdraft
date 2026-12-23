@@ -224,7 +224,7 @@ describe("the cue table on the train's whistle", () => {
     expect(beats(won.laid).some((x) => x.b.beat === "cut")).toBe(false);
   });
 
-  it("leaves a felled foe behind, at its weight, the win and its money heard with his fall, and no cut after it", () => {
+  it("leaves a felled foe behind, at its weight, the win heard with his fall, and no cut after it", () => {
     const s = fightStart(game, EXAMPLE.fight);
     const low = structuredClone(s);
     if (low.inner.screen.screen === "encounter") low.inner.screen.enc.enemies[0]!.hp = 1;
@@ -233,7 +233,10 @@ describe("the cue table on the train's whistle", () => {
     const fell = first(laid, (b) => b.beat === "defeat");
     expect(fell.b).toEqual({ beat: "defeat", who: gang, how: "fall", weight: "medium" });
     expect(beats(laid).some((x) => x.b.beat === "cut")).toBe(false);
-    for (const sound of ["case.closed", "scrip.in"]) expect(beats(laid).filter((x) => x.b.beat === "sound" && x.b.sound === sound).map((x) => x.i), sound).toEqual([fell.i]);
+    const heardAt = (sound: string): readonly number[] => beats(laid).filter((x) => x.b.beat === "sound" && x.b.sound === sound).map((x) => x.i);
+    expect(heardAt("case.closed")).toEqual([fell.i]);
+    // Regression (the look at the wagon, 2026-12-23): the money was heard a second before it was there. The page says when (going.ts `PAID_HEARD`; touch.test.tsx).
+    expect(heardAt("scrip.in")).toEqual([]);
   });
 
   it("couples each laid card from its carriage onto its carriage, in carriage order, before the first carriage activates", () => {

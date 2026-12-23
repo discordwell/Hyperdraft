@@ -995,7 +995,7 @@ export type StageFigure = {
 /**
  * A figure turned over: its struck drawing (its `hit`, else its idle) turned about that drawing's middle, `turn` radians
  * clockwise for one that faces left and the other way for one that faces right, the shares below with it. They are shares
- * of that drawing's whole height. `foot`: how far under its middle its lowest part then is, which lies on the ground.
+ * of that drawing's whole height. `foot`: how far under its middle the line it lies on then is.
  * `from`, `to`: where its shadow begins and ends beside its middle. `cut`: how much of the drawing is left out at its top,
  * where it shows what struck it.
  */
