@@ -26,6 +26,7 @@ import { TopBar, kitDoes } from "../bar.tsx";
 import { OFFERS } from "../card.tsx";
 import { KIT_FLAGS } from "../../content/kit.ts";
 import { WaysOn, placeOfAct } from "../grid.tsx";
+import type { Rock } from "../hillmap.tsx";
 import { HOUSE_W, HillPicture, phonePlaces } from "../hillmap.tsx";
 import { OfferedPair } from "../pair.tsx";
 import { Peekable } from "../peek.tsx";
@@ -103,9 +104,11 @@ function PhonePage(props: Props & { readonly region: string; readonly children: 
   );
 }
 
-/** A page as it stands inside her frame (frame/asked.ts), or as it is. */
+/** The box a phone's page lays itself out in: inside her frame (frame/asked.ts), or the whole of its own. */
+export const pageBox = (size: Size): Size => (FRAMED ? insideFrame(size, BAR_H) : size);
+/** A page as it stands inside her frame, or as it is. */
 export function inFrame(View: (props: Props) => ReactNode): (props: Props) => ReactNode {
-  return FRAMED ? (props) => <View {...props} box={{ ...props.box, size: insideFrame(props.box.size, BAR_H) }} /> : View;
+  return FRAMED ? (props) => <View {...props} box={{ ...props.box, size: pageBox(props.box.size) }} /> : View;
 }
 
 /** Each leftover action at its rect, named as the engine names it. */
@@ -167,31 +170,41 @@ function HereToo(props: { readonly model: Model; readonly o: DelveObs; readonly 
   return <Herself model={props.model} feet={{ x: h.feet.x, y: feet }} plate={{ ...h.plate, y: h.plate.y + BAR_H }} h={h.height} place={{ act: props.o.inner.run.act, deep: props.deep ?? props.size.h - feet + 6 }} phone />;
 }
 
-/** The run page on a phone: the act's rock cut open under it all (hillmap.tsx), the place's name, the act's map across, the forge in the column. */
-export function PhoneRun(props: Props) {
-  const m = props.model;
-  const o = pageObs(m);
-  const { layer, stops, tiles, rest } = runParts(m), walk = useWalk(m.walk);
-  if (o === null || layer.map === undefined) return <PhonePage {...props} region="run">{null}</PhonePage>;
-  const size = props.box.size;
-  const pageW = FRAMED ? wholeOf(size, BAR_H).w : size.w;
-  const map = layer.map;
+/** The run page's layout on a phone, `m`'s map across it, its rooms where the page has them under `top` of it; null without a map. */
+function runLaid(m: Model, size: Size) {
+  const { layer: { map }, stops, tiles, rest } = runParts(m);
+  if (map === undefined) return null;
   const shape = acrossCentres(map, { x: 0, y: 0, w: 100, h: 100 });
   const rows = new Set([...shape.at.values()].map((p) => p.x)).size;
   const widest = Math.max(1, ...[...new Set([...shape.at.values()].map((p) => p.x))].map((x) => [...shape.at.values()].filter((p) => p.x === x).length));
   // With her frame she stands at the left where she stands in a fight, and the map past her plate.
-  const hers = FRAMED ? hersIn({ size: wholeOf(size, BAR_H), form: "phone" }) : null, past = hers === null ? 0 : hers.plate.x + hers.plate.w - 4;
+  const whole = FRAMED ? wholeOf(size, BAR_H) : size, hers = FRAMED ? hersIn({ size: whole, form: "phone" }) : null, past = hers === null ? 0 : hers.plate.x + hers.plate.w - 4;
   const l = movedBy(phoneRunLayout({ ...size, w: size.w - past }, { tiles: tiles.length, leftover: rest.length, rows, widest }), past);
-  // The rooms in page coordinates, for the signs, and under the bar, for the rock.
   const head = rectOf(l, "place")!, clear = head.x + head.w + 16;
   const placesFrom = (top: number) => {
     const box = { ...l.map, y: l.map.y - top };
     return phonePlaces(map, box, acrossCentres(map, box), clear + HOUSE_W > box.x + box.w ? null : clear);
   };
+  return { map, stops, tiles, rest, l, head, hers, w: whole.w, placesFrom };
+}
+
+/** What the run page's rock is drawn from on a phone (hillmap.tsx), the page's box (`pageBox`) `size`: the rooms under the bar. */
+export function phoneRock(m: Model, size: Size): Rock | null {
+  const o = pageObs(m), laid = runLaid(m, size);
+  return o === null || laid === null ? null : { map: laid.map, open: laid.stops, act: o.inner.run.act, dug: o.dug ?? [], heads: o.heads, places: laid.placesFrom(BAR_H), room: { w: laid.w, h: size.h - BAR_H }, form: "phone" };
+}
+
+/** The run page on a phone: the act's rock cut open under it all (hillmap.tsx), the place's name, the act's map across, the forge in the column. */
+export function PhoneRun(props: Props) {
+  const m = props.model;
+  const o = pageObs(m), size = props.box.size;
+  const laid = runLaid(m, size), rock = phoneRock(m, size), walk = useWalk(m.walk);
+  if (o === null || laid === null || rock === null) return <PhonePage {...props} region="run">{null}</PhonePage>;
+  const { map, stops, tiles, rest, l, head, hers, placesFrom } = laid;
   return (
     <PhonePage {...props} region="run">
-      <div style={{ position: "absolute", left: 0, top: BAR_H, width: pageW, height: size.h - BAR_H }}>
-        <HillPicture map={map} open={stops} act={o.inner.run.act} dug={o.dug ?? []} heads={o.heads} places={placesFrom(BAR_H)} room={{ w: pageW, h: size.h - BAR_H }} form="phone" walk={walk} />
+      <div style={{ position: "absolute", left: 0, top: BAR_H, width: rock.room.w, height: rock.room.h }}>
+        <HillPicture {...rock} walk={walk} />
       </div>
       {hers !== null && <Herself model={m} feet={{ ...hers.feet, y: hers.feet.y + BAR_H }} plate={{ ...hers.plate, y: hers.plate.y + BAR_H }} h={hers.height} place={{ act: o.inner.run.act, top: 50 + BAR_H }} phone />}
       <PlaceHead o={o} r={head} />

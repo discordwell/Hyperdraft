@@ -4,6 +4,8 @@
 //
 // Reported 2026-12-22: a new player on a slow machine met three offered cards as their signs, beside starting cards that
 // had their pictures.
+//
+// So is the rock of the act's map (hillmap.tsx), while the page before it still stands.
 
 import { useEffect } from "react";
 import type { DesignBox, Size } from "../../../packages/shell/src/game.ts";
@@ -11,15 +13,18 @@ import { windowWhole } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { game } from "../content/index.ts";
 import { LESSON_CARDS } from "../content/lesson.ts";
 import { usePixels } from "./card.tsx";
-import { pagesNext } from "./engine.tsx";
+import { mapsNext, onMap, pagesNext } from "./engine.tsx";
+import type { Rock } from "./hillmap.tsx";
+import { paintRockAhead } from "./hillmap.tsx";
 import { deskPair } from "./pair.tsx";
 import { phoneRewardLayout, phoneTraderLayout } from "./phone/pages.tsx";
+import { pageBox, phoneRock } from "./phone/views.tsx";
 import type { DelveObs, Model } from "./shape.tsx";
 import { askStill, askedStill, stillKey, stillSize } from "./skin/stills.ts";
 import type { When } from "./skin/asked.ts";
 import { stallOf } from "./stall.tsx";
 import { handCardOf } from "./table.tsx";
-import { CARD } from "./views.tsx";
+import { CARD, deskRock } from "./views.tsx";
 
 /** A card a page offers, and how wide it is laid out there, in the page's px. */
 export type Offered = { readonly card: string; readonly w: number };
@@ -71,27 +76,58 @@ export function useFirstPictures(size: Size): void {
   }, [px, w, h]);
 }
 
-/** Has what the page after this one offers drawn next: the page a step has led to while that step is still played, else the one behind each way on. */
-export function useOfferedNext(m: Model, box: Box): void {
-  const px = usePixels(), { obs, shown } = m, played = shown === null, { w, h } = box.size, { form } = box;
+/** What the rock of the map `m` stands on is drawn from, in either form; null without a map. */
+export const rockOf = (m: Model, box: Box): Rock | null => (box.form === "phone" ? phoneRock(m, pageBox(box.size)) : deskRock(m, box.size));
+
+/** What is drawn before its page comes: the cards it offers, or the rock of the act's map. */
+export type Ahead = { readonly cards: readonly Offered[] } | { readonly rock: Rock };
+
+/**
+ * What the page after this one shows, a piece at a time: the page a step has led to, while that step is still played; at
+ * rest what is behind each way on, stepped to see what is there, and the first map behind any of them.
+ *
+ * Regression (2026-12-23): it asked for no `shown` at rest, where the shell gives the page itself, and so a stall's cards
+ * were never looked for from the map.
+ */
+export function* aheadOf(m: Model, box: Box): Generator<Ahead | null, void> {
+  const { obs, shown } = m;
+  if (obs === null) return;
+  const rockAt = (o: DelveObs): Ahead | null => {
+    const rock = rockOf({ ...m, obs: o, shown: o }, box);
+    return rock && { rock };
+  };
+  yield { cards: wantedOn(obs, box) };
+  // The page of a night spent stands over the map it leads to, too.
+  if (onMap(obs)) yield rockAt(obs);
+  if (shown !== obs) return;
+  for (const open of pagesNext(obs)) {
+    const page = open();
+    yield page && { cards: wantedOn(page, box) };
+  }
+  for (const open of mapsNext(obs)) {
+    const map = open();
+    yield map && rockAt(map);
+    if (map !== null) return;
+  }
+}
+
+/** Has what the page after this one shows drawn next: what is known of it at once, and one way on looked behind in an idle moment. */
+export function useDrawnAhead(m: Model, box: Box): void {
+  const px = usePixels(), { obs, shown } = m, { w, h } = box.size, { form } = box;
   useEffect(() => {
-    if (obs === null) return;
-    const ask = (o: DelveObs | null) => {
-      if (o !== null) for (const c of wantedOn(o, { size: { w, h }, form })) askStill(stillAt(c.card, c.w, px), "next");
-    };
     for (const card of Object.keys(game.content.cards)) if (!askedStill(card)) askStill(stillAt(card, CARD.w, px), "later");
-    if (!played) return ask(obs);
-    // A way on is stepped to see what is there: one in an idle moment.
-    const pages = [...pagesNext(obs)];
-    if (pages.length === 0 || typeof requestIdleCallback !== "function") return;
+    const all = aheadOf(m, { size: { w, h }, form });
     let call = 0;
     const one = () => {
-      const page = pages.shift();
-      if (page === undefined) return;
-      ask(page());
-      call = requestIdleCallback(one, { timeout: 200 });
+      const { done, value } = all.next();
+      if (done) return;
+      if (value !== null && "rock" in value) paintRockAhead(value.rock, px);
+      else for (const c of value?.cards ?? []) askStill(stillAt(c.card, c.w, px), "next");
+      if (typeof requestIdleCallback === "function") call = requestIdleCallback(one, { timeout: 200 });
     };
-    call = requestIdleCallback(one, { timeout: 200 });
-    return () => cancelIdleCallback(call);
-  }, [obs, played, px, w, h, form]);
+    one();
+    return () => {
+      if (call !== 0) cancelIdleCallback(call);
+    };
+  }, [obs, shown, px, w, h, form]);
 }
