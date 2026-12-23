@@ -453,8 +453,8 @@ export function PhoneFight(props: Props) {
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch says={teaches(o, enc.turn, mech?.line ?? null)} />}
       {mech !== null && <PhoneLine line={mech.line} then={would?.then.line ?? null} gets={getsNext(o, held.hand, heldUid, peekUid, m.shell.replayKind === "own")} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} />}
       {/* The bar's middle is the choice's while one waits. */}
-      {trick !== null && choice === null && <SpotBoard trick={trick} place={enc.case.name} lit={wouldDo(o.turn)} then={would?.then.spot} paid={m.paid ?? null} wide={box.size.w} top={0} phone />}
-      {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
+      {trick !== null && choice === null && <SpotBoard trick={trick} place={enc.case.name} lit={wouldDo(o.turn, trick)} then={would?.then.spot} paid={m.paid ?? null} wide={box.size.w} top={0} phone />}
+      {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} live={m.shell.replayKind !== "other"} phone />}
       {mech !== null && dealt && <NextIn line={mech.line} short style={{ left: NEXT_IN_X, top: PHONE.bar / 2, transform: "translateY(-50%)" }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} phone />}

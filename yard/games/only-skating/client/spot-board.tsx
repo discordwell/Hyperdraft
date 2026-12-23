@@ -23,7 +23,7 @@ import type { FoeTrait } from "../../../packages/core/src/index.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { GOES_WITH_IT, HOLD } from "./beats.tsx";
 import { BestLine, Claim, EdgeWord, LAND, LINE_LOOK, LandHarm, afterLine, claimsOf, tookWords, written } from "./line.tsx";
-import { Num, ON_PAPER, WOULD_GO, wayInk, wouldCome } from "./num.tsx";
+import { Num, ON_PAPER, WORSE_INK, WOULD_GO, wayInk, wouldCome } from "./num.tsx";
 import { figure, whole } from "./sum.tsx";
 import type { End, FightLayout, GlyphName, Landed, LineTurn, LineView, Paid, PlacePaid, Share } from "./shape.tsx";
 import { ART, CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
@@ -166,10 +166,10 @@ export function boardAt(w: number, phone: boolean, foes: FightLayout["foes"] = [
   return { x, w: wide, drop: x === at.x ? 0 : DESK.drop };
 }
 
-/** Whether the line as it stands would do the trick, by one end of the turn or another. */
-export const wouldDo = (turn: LineTurn | null): boolean => turn?.ends.some((e) => e.trick !== undefined) === true;
+/** Whether the line as it stands would do the trick, by one end of the turn or another, or has the place on its side already. */
+export const wouldDo = (turn: LineTurn | null, trick: Pick<SpotTrickView, "good">): boolean => trick.good || turn?.ends.some((e) => e.trick !== undefined) === true;
 /** Whether the thing's chalk is awake: the line would do the trick, or it would with the card looked at (`then`). */
-export const wakes = (turn: LineTurn | null, then: Numbers["spot"] | undefined): boolean => (then == null ? wouldDo(turn) : then.does === true || then.state === "done");
+export const wakes = (turn: LineTurn | null, trick: Pick<SpotTrickView, "good">, then: Numbers["spot"] | undefined): boolean => (then == null ? wouldDo(turn, trick) : then.does === true || then.state === "done");
 
 /**
  * The board: the place's name with how far its thing is, the sentence and what it pays. Lit while the line would do it; dark once it can't be done
@@ -184,7 +184,7 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
   const pays = trick.pays;
   const up = paid !== null && paid.to === null && row?.again !== true;
   const tip = useTip({ title: props.place, line: `${trick.rule}${trick.note === null ? "" : ` Now: ${trick.note}.`} ${pays.length === 0 ? "" : `It pays ${payWords(pays, row?.either)}.`}`.trim() });
-  if (row === null || (trick.state === "done" && row.again !== true)) return null;
+  if (row === null || trick.here === "foes" || (trick.state === "done" && row.again !== true)) return null;
   const r = boardAt(props.wide, p, props.foes, trick.says);
   const then = props.then ?? null;
   const gone = trick.state === "gone";
@@ -193,11 +193,11 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
   // fresh player at The Play, Again): it went dark as the first man fell, and each landing took her 6 health as before.
   const dim = (gone && !trick.still) || spoilt;
   const lit = then === null ? props.lit : then.does === true || then.state === "done";
-  const note = then === null ? trick.note : then.note;
-  /** How far the thing is, for a trick that takes more than one: "two left". */
+  const note = then === null ? trick.note : then.note, noteBad = then === null ? trick.noteBad : then.noteBad === true;
+  /** How far the thing is, for a trick that takes more than one: "two left"; in the colour of good news only where the line would do it, and of a loss where that is what it says. */
   const stands =
     note === null ? null : (
-      <span key={note} data-words="line" data-spot-note="" style={{ color: "var(--hot)", whiteSpace: "nowrap", ...(note === trick.note ? {} : wouldCome()) }}>
+      <span key={note} data-words="line" data-spot-note={noteBad ? "bad" : lit ? "good" : ""} style={{ ...(noteBad ? { color: WORSE_INK } : lit ? { color: "var(--hot)" } : {}), whiteSpace: "nowrap", ...(note === trick.note ? {} : wouldCome()) }}>
         {note}
       </span>
     );
@@ -340,7 +340,8 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
   }, [things, turn, him?.x, him?.y]);
   const was = useRef(false);
   if (next === props.trick) was.current = props.lit;
-  const mark = stands({ trick: props.trick, next, lit: props.lit, was: was.current, struck: paid !== null && paid.to === null });
+  // Only what can be done something to is ringed.
+  const mark = trick.here !== "trick" ? "off" : stands({ trick: props.trick, next, lit: props.lit, was: was.current, struck: paid !== null && paid.to === null });
   useEffect(() => {
     chalk(mark);
     return () => chalk("off");
@@ -440,7 +441,7 @@ export function SpotThing(props: { readonly line: LineView; readonly paid: Paid 
   return (
     <>
       {props.phone !== true && <RingSays trick={trick} at={to} r={Math.round((props.l.stage.h * RING_R) / 1000)} />}
-      <ChalkedNumbers trick={trick} paid={props.paid} stage={props.l.stage} lit={props.live && wakes(props.turn, props.then?.spot)} phone={props.phone === true} />
+      <ChalkedNumbers trick={trick} paid={props.paid} stage={props.l.stage} lit={props.live && wakes(props.turn, trick, props.then?.spot)} phone={props.phone === true} />
     </>
   );
 }
