@@ -1,58 +1,59 @@
 // The game's own page (play/) in the shell: a window of its own, over everything, in which play/grid/shadow/page.js runs
-// as it runs alone. It has its own window because it was made for one: its keys, its sizes and its styles stay in it,
-// and it goes whole when the player goes back to the title. What it asks of the run it asks `host` below; the run itself
-// is the session's (engine.ts).
+// as it runs alone. It has its own window because it was made for one: its keys, its sizes and its styles stay in it.
+// The title lies over the same window (title.tsx). There the page shows the first page, both ships as a match begins, and
+// from the press on Hard it goes on with the same ship (play/grid/board/title.js). Until it can, the picture of it stands
+// there (title.webp), in the page itself before any script has come. Whoever goes back to the title leaves the window, and
+// behind the picture a new one opens. What the page asks of the run it asks `host` below; the run itself is the session's
+// (engine.ts).
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Store } from "../../../packages/shell/src/app/store.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Run } from "../play/run/road.mjs";
 import type { Shape } from "./engine.ts";
+import { Title } from "./title.tsx";
+import picture from "./title.webp?inline";
+import { MENU, setPage } from "./window.ts";
+import type { Host, PageWindow } from "./window.ts";
+import { pageNow } from "./window.ts";
 
-/** What the page may ask of whoever holds the run (play/grid/board/road.js, `table.host`). */
-export type Host = {
-  /** The run as it is held now. */
-  run(): Run;
-  /** One key played, once: the run after it, or null where it was refused. */
-  step(key: string): Run | null;
-  undo(): boolean;
-  /** The next run, as hard as this one. */
-  again(): void;
-  menu(): void;
-  /** Whether sound is on; and the page's own key for it. */
-  loud(): boolean;
-  sound(on: boolean): void;
-};
+const CSS = `
+body[data-page-kind="ending"] [data-region="page-rules"]{display:none}
+.sa-picture{background:var(--game-night) 50% 30%/cover no-repeat;transition:opacity .35s linear,visibility 0s .35s}
+.sa-picture.sa-gone{opacity:0;visibility:hidden}
+.sa-comes{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--game-pale);transform-origin:0 0;animation:sa-comes 6s .4s cubic-bezier(.1,.6,.3,1) both}
+@keyframes sa-comes{from{transform:scaleX(0)}to{transform:scaleX(.95)}}
+`;
 
-/** What the shell asks of the page. */
-type Table = { readonly road: { back(): boolean } | null; hear(on: boolean): void; how(): void; lesson: (() => void) | null };
-type PageWindow = Window & { host?: Host; table?: Table };
+type Box = ViewProps<Shape>["box"];
+/** `inset: 0` of the window, inside the shell's scaled box: as many pixels of its own as the window has. */
+const whole = (box: Box) => ({ position: "absolute", left: -box.offset.x / box.scale, top: -box.offset.y / box.scale, width: "100vw", height: "100dvh", border: 0, transform: `scale(${1 / box.scale})`, transformOrigin: "0 0" }) as const;
+/** The same place for what only fills it, in the box's own measure: the page before the script is drawn without knowing the scale. */
+const filled = ({ bleed }: Box) => ({ position: "absolute", left: -(bleed?.left ?? 0), right: -(bleed?.right ?? 0), top: -(bleed?.top ?? 0), bottom: -(bleed?.bottom ?? 0) }) as const;
 
-let page: PageWindow | null = null;
-/** The page as it stands, for the drawer that opens over it; null on the title. */
-export const pageNow = (): Table | null => page?.table ?? null;
-
-export const MENU = "menu";
-
-export const comes = () => import("./page.ts");
-/** The page's script is large: it is fetched while the title is read, so that the first press has it. */
-export const fetched = (): void =>
-  void comes().then(({ pageUrl }) => {
-    if (document.head.querySelector(`link[href="${pageUrl}"]`) === null) document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "script", href: pageUrl }));
-  });
-
-/** `inset: 0` of the window, inside the shell's scaled box. */
-export const whole = (box: ViewProps<Shape>["box"]) => ({ position: "absolute", left: -box.offset.x / box.scale, top: -box.offset.y / box.scale, width: "100vw", height: "100dvh", border: 0, transform: `scale(${1 / box.scale})`, transformOrigin: "0 0" }) as const;
-
-export function Play({ box }: ViewProps<Shape>) {
+/** The title and all of a run: one view for every page of the shell, so that the window it holds stays when a run begins. */
+export function Game(props: ViewProps<Shape>) {
+  const { box } = props;
   const store = useStore() as unknown as Store<Shape>;
   const snap = useSnap();
+  const front = snap.shell.screen !== "game";
+  /** How often the title was come to: a window for each. None before the title has been drawn once. */
+  const [visit, setVisit] = useState(0);
+  const [stands, setStands] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
   /** The run the page has been given last. */
   const seen = useRef<Run | null>(null);
 
   useEffect(() => {
+    if (!front) return pageNow()?.goesOn?.();
+    setStands(false);
+    let drawn = requestAnimationFrame(() => (drawn = requestAnimationFrame(() => setVisit((n) => n + 1))));
+    return () => cancelAnimationFrame(drawn);
+  }, [front]);
+
+  useEffect(() => {
+    if (visit === 0) return;
     const at = frame.current!;
     const win = at.contentWindow as PageWindow;
     const doc = at.contentDocument!;
@@ -73,9 +74,11 @@ export function Play({ box }: ViewProps<Shape>) {
       menu: () => void store.send({ kind: "drawer", open: MENU }),
       loud: () => store.getSnapshot().shell.settings.sound,
       sound: (on) => void store.send({ kind: "settings", patch: { sound: on } }),
+      front: () => store.getSnapshot().shell.screen !== "game",
+      stands: () => setStands(true),
     };
     let gone = false;
-    void comes().then(({ HTML, pageUrl }) => {
+    void import("./page.ts").then(({ HTML, pageUrl }) => {
       if (gone) return;
       doc.open();
       doc.write(HTML);
@@ -83,35 +86,35 @@ export function Play({ box }: ViewProps<Shape>) {
       win.host = host;
       const script = doc.createElement("script");
       script.src = pageUrl;
-      script.onload = () => win.focus();
       doc.body.append(script);
-      page = win;
+      setPage(win);
     });
     return () => {
       gone = true;
-      page = null;
+      seen.current = null;
+      setPage(null);
     };
-  }, [store]);
+  }, [store, visit]);
 
   // Another run has begun, or something outside the page has moved this one.
   useEffect(() => {
-    if (seen.current !== null && store.obs() !== null && store.obs() !== seen.current) pageNow()?.road?.back();
-  }, [store, snap.shell.revision, snap.shell.session, snap.obs]);
+    if (!front && seen.current !== null && store.obs() !== null && store.obs() !== seen.current) pageNow()?.road?.back();
+  }, [store, front, snap.shell.revision, snap.shell.session, snap.obs]);
 
   const { sound } = snap.shell.settings;
   useEffect(() => pageNow()?.hear(sound), [sound]);
-  // The keys go back to the page when what lay over it has gone.
+  // The keys go to the page when nothing lies over it.
   const { drawer } = snap.shell;
   useEffect(() => {
-    if (drawer === null) frame.current?.contentWindow?.focus();
-  }, [drawer]);
+    if (drawer === null && !front) frame.current?.contentWindow?.focus();
+  }, [drawer, front, stands]);
 
   return (
     <>
-      {/* The shell stands its Rules button at the top right of a run that is over. There the page has his name and his hull, also in the look back; the menu has the rules. */}
-      <style>{`body[data-page-kind="ending"] [data-region="page-rules"] { display: none; }`}</style>
-      <iframe ref={frame} title={store.game.words.title} data-region="play" style={whole(box)} />
+      <style>{CSS}</style>
+      {visit > 0 && <iframe key={visit} ref={frame} title={store.game.words.title} data-region={front ? undefined : "play"} aria-hidden={front} tabIndex={front ? -1 : undefined} style={whole(box)} />}
+      <div className={`sa-picture${stands ? " sa-gone" : ""}`} aria-hidden="true" style={{ ...filled(box), backgroundImage: `url("${picture}")` }}>{!front && <i className="sa-comes" />}</div>
+      {front && <Title {...props} />}
     </>
   );
 }
-

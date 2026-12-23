@@ -2,7 +2,7 @@
 
 import { RECORD_NOTE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import { pageNow } from "./play.tsx";
+import { pageNow } from "./window.ts";
 
 function Switch(props: { readonly name: string; readonly label: string; readonly on: boolean; readonly onPick: (on: boolean) => void }) {
   return (

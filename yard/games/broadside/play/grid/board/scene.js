@@ -369,7 +369,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
 
   const cards = makeCards({ R, space, ship, her: () => on.get('me'), board: () => [B.group, marks] })
   return {
-    cards: { ...cards, ...Object.fromEntries(['draw', 'above'].map((k) => [k, (...a) => (guest?.apart ? guest.apart(() => cards[k](...a)) : cards[k](...a))])) }, lend: (make) => { home(); const h = on.get('me'); ship.swings(h, 0); if (h?.at0.hurt > 0.999) ship.pose(h, { hurt: 0 }) /* another run: she lives */; guest = make({ R, cam, space, ship, her: on.get('me') }) }, home,
+    cards: { ...cards, ...Object.fromEntries(['draw', 'above'].map((k) => [k, (...a) => (guest?.apart ? guest.apart(() => cards[k](...a)) : cards[k](...a))])) }, shapes: (great) => ship.shapes(great === 'me' ? 'her' : ship.shipOf(great)), lend: (make) => { home(); const h = on.get('me'); ship.swings(h, 0); if (h?.at0.hurt > 0.999) ship.pose(h, { hurt: 0 }) /* another run: she lives */; guest = make({ R, cam, space, ship, her: on.get('me'), him: on.get('him') }) }, home,
     /** The next time everybody is put where they belong, the picture stands there at once. */
     stands: () => { voice.cut(); eye.new = !!(B?.open || B?.turns) },
     lift, cast: ship.cast,
