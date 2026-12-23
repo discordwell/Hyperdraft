@@ -8,10 +8,11 @@ import type { RackView } from "../../../../packages/core/src/index.ts";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import type { HandSpot } from "../../../../packages/shell/src/ui/hand/lay.ts";
 import type { HandCard, Way } from "../../../../packages/shell/src/ui/hand/plays.ts";
+import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { jar } from "../art.tsx";
+import { INK } from "../inks.ts";
 import { useMeanings } from "../pages/meaning.tsx";
 import { faceOf } from "../table.tsx";
 
@@ -36,12 +37,6 @@ export function jarCard(r: RackView, ways: readonly Way[]): HandCard {
   return { uid, face: faceOf(r.card, uid), ways, why, says: null, tip: { title: r.card.name, line: `${r.card.text} ${why ?? "Costs nothing. Used once."}` } };
 }
 
-/** The jar itself, as it stands in the shop and on the bar; where there is none, any. */
-function Vessel(props: { readonly id: string; readonly size: number }) {
-  if (props.id === "") return <Glyph name="potion" size={props.size} />;
-  return <span aria-hidden="true" style={{ flex: "none", display: "block", width: props.size, height: props.size }} dangerouslySetInnerHTML={{ __html: jar(`jar/${props.id}`)({ w: props.size, h: props.size }) }} />;
-}
-
 /** What a card or a jar that is picked up says on itself: the words the lead asked for, 2026-12-23. */
 export const AGAIN = "Press again to use it";
 export const AT_A_FOE = "Press a foe";
@@ -63,24 +58,24 @@ export function Lifts(props: { readonly up: boolean; readonly by: readonly [x: n
 }
 export const LIFTS_CSS = [0, 1].map((n) => `@keyframes put-back-${n} { 0% { transform: translate(var(--lift-x), var(--lift-y)); } 55% { transform: translate(calc(var(--lift-x) * -.22), calc(var(--lift-y) * -.5)); } 78% { transform: translate(calc(var(--lift-x) * .06), calc(var(--lift-y) * .1)); } 100% { transform: none; } }`).join(" ");
 
-/** A jar in its place: what it is in, and its name; held, what it waits for. */
+/** A place wide enough for words beside its jar. */
+const isWide = (place: { readonly w: number }): boolean => place.w >= 96;
+/** How large a jar stands in a place, in px. */
+const sizeIn = (place: { readonly w: number; readonly h: number }): number => Math.min(isWide(place) ? 48 : 38, place.w - 4, place.h - 4);
+
+/** A jar in its place, and nothing round it: its name and what it does stand beside it while it is pointed at. Picked up, it says what it waits for. */
 export function JarFace(props: { readonly card: HandCard; readonly id: string; readonly spot: HandSpot; readonly up: boolean; readonly can: boolean }): ReactNode {
-  const { spot } = props;
-  const wide = spot.w >= 96;
+  const { spot, up } = props, size = sizeIn(spot), wide = isWide(spot);
   return (
-    <Lifts up={props.up} by={[wide ? 30 : 0, wide ? 0 : -16]}>
-      <span
-        data-jar={props.id}
-        data-card-uid={props.card.uid}
-        data-card-zone="hand"
-        style={{ position: "absolute", inset: 0, right: props.up && wide ? -42 : 0, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: wide ? "flex-start" : "center", gap: 6, padding: wide ? "0 6px 0 7px" : 0, background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", outline: props.up ? "4px solid var(--focus)" : "none", opacity: props.can ? 1 : 0.6, boxShadow: props.up ? "0 10px 14px var(--ink)" : "none" }}
-      >
-        <Vessel id={props.id} size={Math.min(30, spot.h - 16)} />
-        {wide && <span className="display" style={{ fontSize: 15, lineHeight: 1.02, textAlign: "left", overflowWrap: "anywhere" }}>{props.up ? (props.card.answer === undefined ? AT_A_FOE : AGAIN) : props.card.face.title}</span>}
+    <Lifts up={up} by={[wide ? size / 2 + 8 - spot.w / 2 : 0, wide ? 0 : -14]}>
+      <span data-jar={props.id} data-up={up ? "" : undefined} data-cant={props.can ? undefined : ""} data-card-uid={props.card.uid} data-card-zone="hand" style={{ position: "absolute", inset: 0, display: "grid", placeItems: wide ? "center" : "end center" }}>
+        <Art artKey={`jar/${props.id}`} w={size} h={size} fit="contain" style={{ width: size, height: size }} />
       </span>
+      {up && wide && <span className="display" style={{ position: "absolute", left: (spot.w + size) / 2 + 12, top: 0, bottom: 0, width: spot.w - size - 14, display: "flex", alignItems: "center", fontSize: 19, lineHeight: 1.1, color: INK.iron }}>{props.card.answer === undefined ? AT_A_FOE : AGAIN}</span>}
     </Lifts>
   );
 }
+export const JAR_CSS = `[data-fan]:has([data-jar]):not(:focus-visible) { outline: none !important; } [data-jar] > * { transition: transform .12s ease-out; } [data-jar][data-cant] { opacity: .5; } :hover > * > [data-jar]:not([data-cant]) > *, [data-jar][data-up] > * { transform: scale(1.12); }`;
 
 /** The three places, as one plate: those with nothing in them are only marked on it. */
 export function EmptyPlaces(props: { readonly rack: Rect; readonly places: readonly Rect[]; readonly full: number }) {
@@ -88,8 +83,8 @@ export function EmptyPlaces(props: { readonly rack: Rect; readonly places: reado
   return (
     <span {...tip} data-region="rack" role="img" aria-label={`Jars, ${props.full} of ${PLACES}`} className="plate" style={{ ...at(props.rack), boxSizing: "border-box", padding: 0 }}>
       {props.places.slice(props.full).map((p) => (
-        <span key={`${p.x},${p.y}`} style={{ ...at({ x: p.x - props.rack.x, y: p.y - props.rack.y, w: p.w, h: p.h }), display: "grid", placeItems: "center", opacity: 0.16 }}>
-          <Vessel id="" size={26} />
+        <span key={`${p.x},${p.y}`} style={{ ...at({ x: p.x - props.rack.x, y: p.y - props.rack.y, w: p.w, h: p.h }), display: "grid", placeItems: isWide(p) ? "center" : "end center", opacity: 0.16 }}>
+          <Glyph name="potion" size={Math.min(34, sizeIn(p))} />
         </span>
       ))}
     </span>

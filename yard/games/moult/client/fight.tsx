@@ -37,6 +37,7 @@ import type { Layout, Placed } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
 import { viewOf } from "../mechanics/moult.ts";
 import { said } from "../mechanics/words.ts";
+import { miniatureOn } from "./book/Leaf.tsx";
 import { useMeanings } from "./pages/meaning.tsx";
 import { aimed as aimedAt, alone, did, laid, spoken } from "./stage/castnow.ts";
 import { quiet } from "./stage/quiet.ts";
@@ -52,7 +53,7 @@ import { GIVE_CSS, GIVEN, GiveButton, Given, askOf, goes, useMarked } from "./st
 import { BIG, CastPlate, Shelled } from "./stage/Moult.tsx";
 import { useOver } from "./stage/over.ts";
 import { PhoneCard, PhoneLook, PhoneSheet, phoneJars, phoneSpots } from "./stage/phone.tsx";
-import { AGAIN, AT_A_FOE, EmptyPlaces, JarFace, JarSays, LIFTS_CSS, Lifts, jarCard, rackPlaces, rowWith, spotIn } from "./stage/Rack.tsx";
+import { AGAIN, AT_A_FOE, EmptyPlaces, JAR_CSS, JarFace, JarSays, LIFTS_CSS, Lifts, jarCard, rackPlaces, rowWith, spotIn } from "./stage/Rack.tsx";
 import { BAR_H, HAND_LAY, HERO, countField, encounterOf, enemyId, enemyPlate, faceOf, handSpots, heroPlate, intentOf, landing, layoutOf, presentedHand, standing, traitChips } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -202,8 +203,12 @@ function PlaySays(props: { readonly answer: number | undefined; readonly hp: num
   );
 }
 
-/** Where what is held can go: a line nobody misses, over any ground. */
-const TABLE_RING: CSSProperties = { borderWidth: 6, borderColor: "var(--focus)", boxShadow: "inset 0 0 0 3px var(--ink), 0 0 0 3px var(--ink)", outline: "none" };
+/** Where what is held can go, a line nobody misses: on the frame of the miniature: the captions under it are part of the place (`on`) a card is dropped on, and are to be read meanwhile. */
+const tableRing = (on: Rect, frame: Rect): CSSProperties => {
+  const x = frame.x - on.x - 3, y = Math.max(0, frame.y - on.y - 3), w = frame.w + 6, h = frame.h + 6;
+  const line = (left: number, top: number, wide: number, high: number): string => `linear-gradient(var(--focus) 0 0) ${left}px ${top}px / ${wide}px ${high}px no-repeat`;
+  return { borderWidth: 0, outline: "none", background: [line(x, y, w, 6), line(x, y + h - 6, w, 6), line(x, y, 6, h), line(x + w - 6, y, 6, h)].join(", ") };
+};
 const FOE_RING: CSSProperties = { borderWidth: 4, borderColor: "var(--focus)", outline: "none" };
 
 /** From the middle of one foe's intent to the next one's, for two blows side by side and the next foe's own. */
@@ -410,7 +415,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const reading = read === null || inHand != null || choice !== null ? null : [...cards, ...jarCards].find((c) => c.uid === read) ?? null;
   return (
     <div ref={aims.page} data-region="fight" data-deadly={deadly ? "" : undefined} data-won={won ? "" : undefined} data-bare={painted ? undefined : ""} data-closes={closes && !still ? "" : undefined} style={{ position: "absolute", inset: 0 }}>
-      <style>{`${LIFTS_CSS} ${GIVE_CSS} ${NEXT_CSS} ${AIM_CSS} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-closes] [data-hand-card] { transition: left .16s ease-out; } [data-region="fight"][data-won] > * { opacity: 0 !important; pointer-events: none; } [data-region="fight"][data-bare] > :not([data-region="run-bar"]) { opacity: 0 !important; }`}</style>
+      <style>{`${LIFTS_CSS} ${JAR_CSS} ${GIVE_CSS} ${NEXT_CSS} ${AIM_CSS} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-closes] [data-hand-card] { transition: left .16s ease-out; } [data-region="fight"][data-won] > * { opacity: 0 !important; pointer-events: none; } [data-region="fight"][data-bare] > :not([data-region="run-bar"]) { opacity: 0 !important; }`}</style>
       {/* What a blow comes to is said by the stage, over whoever took it (stage/numbers.ts): the shell's own, at the plate, stands off the page. */}
       {[HERO, "cast", ...enemies.map((e) => enemyId(e.uid))].map((id) => <span key={id} data-numbers-of={id} aria-hidden="true" style={{ position: "absolute", left: -4000, top: 0, width: 8, height: 8 }} />)}
       {phone && <PhoneSheet box={box} foes={enemies.length} />}
@@ -526,7 +531,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <EmptyPlaces rack={l.rack} places={jars} full={rack.length} />
       <Hand
         cards={[...cards.map(again), ...jarCards]}
-        ring={heldWays.some((w) => w.at === TABLE) ? TABLE_RING : FOE_RING}
+        ring={heldWays.some((w) => w.at === TABLE) ? tableRing(l.ground, miniatureOn(l.stage, hero.feet.y - l.stage.y)) : FOE_RING}
         up={m.aim}
         onUp={(card) => choice !== null ? card !== null && picks.press(card) : send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
         onGive={(card) => !marked.includes(card) && picks.press(card)}

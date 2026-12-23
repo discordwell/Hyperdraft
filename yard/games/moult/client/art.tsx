@@ -13,6 +13,7 @@ import { DRAW } from "./skin.tsx";
 import { PLATES } from "./pages/pictures.ts";
 import { PICTURES } from "./stage/pictures.ts";
 import { Stage } from "./book/Leaf.tsx";
+import type { Paint } from "./signs/brush.ts";
 import { emblemOf, jarOf, tagOf } from "./signs/things.ts";
 
 const svg = (w: number, h: number, body: string, box = `0 0 ${w} ${h}`): string => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}" viewBox="${box}" preserveAspectRatio="xMidYMax meet">${body}</svg>`;
@@ -67,8 +68,13 @@ function tag(key: string): Drawn {
   return tagOf(aboutOf(relic === undefined ? "" : relicText({ game, combat: null }, relic)), pick(hashId(key), 1, -9, 9));
 }
 
-/** A jar until it is painted (`jar/<id>`): what it is for, on its belly, and a glaze of its own. */
-export const jar = (key: string): Drawn => jarOf(aboutOf(cardFace(`jar_${key.slice(4)}`)?.text ?? ""), hashId(key));
+/** What is in each jar, by its colour, and what it is for. */
+const IN_JAR: Readonly<Record<string, readonly [Paint, string]>> = {
+  slime: ["green", "slip"], chalk: ["bone", "guard"], vinegar: ["umber", "exposed"], ammonia: ["slate", "draw"], broth: ["ochre", "health"], guts: ["blue", "moult"], glue: ["umber", "cast"],
+  blister: ["red", "grit"], spirit: ["slate", "energy"], clove: ["umber", "limb"], lime: ["bone", "hit"], meat: ["red", "still"], honey: ["ochre", "hit"], pepper: ["red", "act"],
+};
+/** A jar until it is painted (`jar/<id>`): what is in it, and what it is for on its label. */
+const jar = (key: string): Drawn => { const [paint, mark] = IN_JAR[key.slice(4)] ?? ["blue", "potion"]; return jarOf(mark, paint); };
 
 /** The sheet an act's map is drawn on (`map/act<n>`): bare, so nothing on it reads as a road. */
 const sheet: Drawn = (size) => svg(size.w, size.h, `<rect width="${size.w}" height="${size.h}" fill="${DRAW.ground}"/>`);
