@@ -587,6 +587,7 @@ describe("the Goosebeak", () => {
     const whale = w.follower("sperm-whale").id;
     // One that sinks of it, and one that lives through another strike of its, cost it nothing.
     expect(["", `${w.follower("krill").id}:g>h`, `${whale}:g>h2`, `${whale}:g>h`].map((x) => endAhead(w.es, x)!.own!.count!.n)).toEqual([5, 5, 5, 4]);
+    expect(fallNarrate(fallView(w.es, w.s) as never, {} as never).join(" ")).toMatch(/Now 6 of 7 breaths\. It goes up for air after turn 7, and you win\..* It will then have [45] of 7 breaths\./);
     const heard = saidAs(w, () => w.end([["sperm-whale", "g>h"]]));
     expect(heard.filter((x) => /Sperm Whale.* lives through its first strike, and that costs it a breath: five left/.test(x))).toHaveLength(1);
     expect(left(w)).toEqual([4, "It goes up for air after turn 6, and you win."]);
