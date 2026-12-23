@@ -218,7 +218,7 @@ const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? ""
 /** A figure of each act, in a list: "10 in Act 1, 35 in Act 2 and 50 in Act 3". */
 const byAct = (of: readonly number[]): string => listed(game.content.acts.map(({ act }) => `${of[act - 1]} in Act ${act}`));
 /** What a dig on gives, and its price (rule course.dig-on), which neither the run's page nor the page a run is planned on said until 2026-12-22. */
-const DIG_ON = `After a fight won, but not the act's boss's, you may dig on, at most ${said(COURSE.digOnMost)} times there. A dig gives ore of that fight's seam: ${byAct(COURSE.digOnOre)}. Where nobody waits with the act's boss yet, it wakes one who goes to wait there. Where one does, it gives him more health for every dig of the act so far, itself counted: ${byAct(COURSE.digOnHealth)}.`;
+const DIG_ON = `After a fight won, but not the act's boss's, you may dig on, at most ${said(COURSE.digOnMost)} times there. A dig gives ore of that fight's seam: ${byAct(COURSE.digOnOre)}. It gives who waits with the act's boss more health for each noise of that fight, your digs there counted: ${byAct(COURSE.digOnHealth)}. Where nobody waits yet, it wakes one who goes to wait there, with that health where it is more than his own.`;
 const ACTS_SAID = (acts: readonly number[]): string => (acts.length === 1 ? `Act ${acts[0]}` : `Acts ${listed(acts.map(String))}`);
 
 /** The offers' tier in an act (core rewards.ts `actTier`): the act's tier, or one below at the act's share, never below stone. */

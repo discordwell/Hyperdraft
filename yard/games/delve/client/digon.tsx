@@ -1,6 +1,7 @@
 // Dig on, on the page after a fight won (2026-12-22; mechanics/course/digon.ts): one control that shows all of its price
-// before the press. At its left the face as blocks, those she has dug on here gone; then the ore it gives; then the boss's
-// own head and who waits with him, the health that one has by now, and what this dig adds to it. Its words are a tooltip.
+// before the press. At its left the face as blocks, those she has dug on here gone; then the ore it gives; then how loud it
+// was here, with this dig; then the boss's own head and who waits with him, who hears it: the health that one has by now,
+// and what this dig adds to it. Its words are a tooltip.
 // A press is seen: on a desk Wren digs a course out of the face in the room behind the page (skin/digs.ts), on a page with
 // no room for her the pick comes down on the control's own block (`Swing`). Either way its ore flies up to the pack, and
 // what the noise wakes hears it, and only then does the control say who waits now.
@@ -58,7 +59,7 @@ export function digOnWords(f: OpenFace): string {
   const { who, was } = f.more;
   const goes = was === null ? `Its noise wakes ${oneOf(who.name)} with ${who.hp} health, which waits with ${f.boss} and steps in front of him on turn ${NOISE_TUNING.waitTurn}.` : `The ${was.name} waiting with ${f.boss} comes with ${who.hp} health, not ${was.hp}.`;
   const grown = was === null ? "" : grewWords(f.grew, was, f.boss);
-  return `${grown === "" ? "" : `${grown} `}Take ${digOnOreWords(f)}. ${goes} You can do this ${timesWord(f.left)}${f.made > 0 ? " more" : ""} here.`;
+  return `${grown === "" ? "" : `${grown} `}Take ${digOnOreWords(f)} at ${f.loud} noise. ${goes} You can do this ${timesWord(f.left)}${f.made > 0 ? " more" : ""} here.`;
 }
 
 /** The parts of a dig, each in slow moves of the shell's (320 ms) from the press: when it starts, and how long it takes. */
@@ -201,6 +202,13 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
       {`+${f.ore}`}
     </span>
   );
+  // 2026-12-23, asked for: the sound that makes the price, in signs, between the ore and him who hears it.
+  const loud = f.left > 0 && (
+    <span aria-hidden="true" data-dig-loud={(before ?? f).loud} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: tight ? 12.5 : px, lineHeight: 1 }}>
+      <Glyph name="noise" size={tight ? 12 : px} />
+      {(before ?? f).loud}
+    </span>
+  );
   const heads = (
     <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center" }}>
       <BossHead foe={f.foe} h={Math.round(h * (tight ? 0.52 : 0.8))} />
@@ -241,12 +249,14 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
         {tight ? (
           <span style={{ position: "relative", flex: "1 1 auto", height: h - 8 }}>
             {f.left > 0 && <span style={{ position: "absolute", left: 0, top: 2, display: "flex" }}>{ore}</span>}
+            <span style={{ position: "absolute", left: 0, bottom: 1, display: "flex" }}>{loud}</span>
             <span style={{ position: "absolute", right: 0, top: 0, display: "flex" }}>{heads}</span>
             <span style={{ ...HIS_CHIP, position: "absolute", right: -3, bottom: -1, padding: "1px 4px" }}>{tally}</span>
           </span>
         ) : (
           <>
             {f.left > 0 && ore}
+            {loud}
             <span style={{ display: "inline-flex", alignItems: "center", gap: Math.round(h * 0.1) }}>
               {heads}
               <span style={{ ...HIS_CHIP, padding: "3px 7px" }}>{tally}</span>

@@ -574,6 +574,12 @@ export function sendAhead(run: RunState, w: Wait, grows: number, room: WaitRoom 
   run.mech = { ...(run.mech ?? {}), [NOISE]: next as unknown as Json };
 }
 
+/** How loud the last fight won was, in whole noises: for the course's dig on, which writes and reads nothing of the noise's itself (promise 11). None in a run saved before it was kept. */
+export function fightHeard(game: Game, run: RunState): number {
+  const r = (run.mech?.[NOISE] ?? null) as NoiseRun | null;
+  return r !== null && r.act === run.act ? Math.floor((r.fight ?? 0) / noiseTuning(game).unit) : 0;
+}
+
 /** Who waits with the act's boss, or in the next fight's room, as every screen shows them. */
 export const waitsView = (game: Game, run: RunState, room: WaitRoom = "boss"): ArrivalView | null => {
   const w = waitsIn(run, room);
@@ -719,7 +725,7 @@ export const noise: Mechanic = {
       }
       const [was, sent] = [waitsIn(es.run, "boss", r), n === null ? [] : goesOn(es, n)];
       const waits = joined(was, sent);
-      return { act: es.run.act, count: (prev.act === es.run.act ? prev.count : 0) + heard + cellOf(es.game, es.enc.caseId), ...(waits === null ? {} : { waits }), ...(sent[0] === undefined ? {} : { grew: { by: sent[0].kind, was } }) } satisfies NoiseRun;
+      return { act: es.run.act, count: (prev.act === es.run.act ? prev.count : 0) + heard + cellOf(es.game, es.enc.caseId), fight: heard, ...(waits === null ? {} : { waits }), ...(sent[0] === undefined ? {} : { grew: { by: sent[0].kind, was } }) } satisfies NoiseRun;
     },
   },
   cleared: { most: 1, say: clearedSay },

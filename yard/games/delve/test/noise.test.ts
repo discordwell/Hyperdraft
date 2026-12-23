@@ -621,7 +621,7 @@ describe("promise 15: everything heard goes on to the act's count", () => {
     const es = read(fight("first"));
     Object.assign(es.run, { act: 2 });
     const s = es.enc.mech!["noise"] as unknown as NoiseState;
-    expect(noise.run!.close(es, { ...s, heard: 30 } as unknown as Json, { act: 1, count: 120 })).toEqual({ act: 2, count: 30 + NOISE_TUNING.cell });
+    expect(noise.run!.close(es, { ...s, heard: 30 } as unknown as Json, { act: 1, count: 120 })).toEqual({ act: 2, count: 30 + NOISE_TUNING.cell, fight: 30 });
   });
 
   // LN28 (2026-12-09, the maintainer; synthesis 12.1): each cell opened adds to the act's count, a harder fight's two
@@ -636,9 +636,9 @@ describe("promise 15: everything heard goes on to the act's count", () => {
       expect(s.run.lastEncounter?.result).toBe("victory");
       return s;
     };
-    expect(noiseRunOf(won("first", "hit:99"))).toEqual({ act: 1, count: NOISE_TUNING.cell });
-    expect(noiseRunOf(won("pair", "hit:99"))).toEqual({ act: 1, count: NOISE_TUNING.cellHarder });
-    expect(noiseRunOf(won("pair", "dug:2,hit:99"))).toEqual({ act: 1, count: 2 * NOISE_TUNING.ore + NOISE_TUNING.cellHarder });
+    expect(noiseRunOf(won("first", "hit:99"))).toEqual({ act: 1, count: NOISE_TUNING.cell, fight: 0 });
+    expect(noiseRunOf(won("pair", "hit:99"))).toEqual({ act: 1, count: NOISE_TUNING.cellHarder, fight: 0 });
+    expect(noiseRunOf(won("pair", "dug:2,hit:99"))).toEqual({ act: 1, count: 2 * NOISE_TUNING.ore + NOISE_TUNING.cellHarder, fight: 2 * NOISE_TUNING.ore });
   });
 
   it("break: a ring not carried to the act's count (round 1), caught by promise 15", () => {
@@ -845,7 +845,7 @@ describe("A3 r1 S43: Hush lowers the fight's noise, as its Work ends", () => {
 
   it("what it takes off is off the act's count too", () => {
     const won = work(fight("first", 7), "dug:2,hushed:1,hit:99").state;
-    expect(noiseRunOf(won)).toEqual({ act: 1, count: NOISE_TUNING.ore + NOISE_TUNING.cell });
+    expect(noiseRunOf(won)).toEqual({ act: 1, count: NOISE_TUNING.ore + NOISE_TUNING.cell, fight: NOISE_TUNING.ore });
   });
 
   it("the course's port says a hush as the course's `hushed`, which the noise hears as the Work ends", () => {
@@ -1039,6 +1039,6 @@ describe("A3 r1: the noise keepsakes, each at its point", () => {
     const says = (key: NoiseKeepsake): string => pack.content.relics[keepsakeId(key) as keyof typeof pack.content.relics]!.says ?? "";
     expect([says("felt"), says("cloth")].map((w) => /\bkeepsake\b/.test(w))).toEqual([true, true]);
     const carried = win(work(holding(["cloth"]), "rang:1", kept).state);
-    expect(noiseRunOf(carried)).toEqual({ act: 1, count: NOISE_TUNING.cell });
+    expect(noiseRunOf(carried)).toEqual({ act: 1, count: NOISE_TUNING.cell, fight: 0 });
   });
 });
