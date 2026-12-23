@@ -19,11 +19,11 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { DARE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import { LOST_DARE, runSaid } from "../ran.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
 import { WON_WORDS, endingPagesOf } from "../views.tsx";
+import { script } from "./scripted.ts";
 
 const DESK: Size = { w: 1440, h: 900 };
 const PHONE: Size = { w: 750, h: 340 };

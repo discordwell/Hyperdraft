@@ -8,7 +8,7 @@ import { STRENGTH } from "./foes.ts";
 /**
  * The hard setting's junk (core `hardJunk`), added to the starter on Hard: Daisy's ear tag from the yards, her lot
  * number in the Devil's tally book (the story's "Lot Nine Hundred and Four"). It does nothing and never leaves. Its face
- * is the train's (words.ts `hardJunkWords`): `words.hardJunk`, its lay, then this `says` (ask T7-ear-tag-words; early
+ * is the train's (words.ts `hardJunkWords`): `words.hardJunk`, then its lay (ask T7-ear-tag-words; early
  * slice, verifier r1 finding 9: the face's five lines stood at its least size).
  */
 export const EAR_TAG: JunkCardDef = {
@@ -17,7 +17,6 @@ export const EAR_TAG: JunkCardDef = {
   name: "Ear Tag",
   rarity: "special",
   leaves: "never",
-  says: "Your lot number from the yards.",
 };
 
 /**
@@ -37,12 +36,13 @@ export const words: Partial<Words> = {
   dayOff: "stop",
   daysOff: "stops",
   dayOffName: { rest: "Water tower", study: "Engine shed", fence: "Shop" },
-  dayOffAction: { rest: "take on water", study: "make a card better", fence: "shop" },
+  dayOffAction: { rest: "heal", study: "upgrade a card", fence: "shop" },
   finishUpgrades: "leave the engine shed",
   leaveShop: "leave the shop",
   passDay: "roll on",
   eliteLead: "hard fight",
   health: "health",
+  foe: "foe",
   foeNumbers: "twins",
   notesOnIntent: true,
   statusEnds: "ends",

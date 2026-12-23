@@ -45,7 +45,7 @@ const storeOf = (state: GameState | null): Store<GameShape> => {
 const drawn = (node: ReactNode, state: GameState | null = null): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(state) }, node));
 /** The uid of the card that stands beside the Copy, with these plays of a held card. */
 const beside = (o: BeastObs, plays: readonly (PlayPreview | null)[] = []): number | null => {
-  const html = drawn(createElement(Mores, { cage: o.turn!.cage, turn: o.turn, plays, feetOf: (uid: number) => ({ x: uid * 300, y: 500 }), drawn: (uid: number) => createElement(Twice, { uid, o }) }));
+  const html = drawn(createElement(Mores, { cage: o.turn!.cage, turn: o.turn, plays, feetOf: (uid: number) => ({ x: uid * 300, y: 500, beside: uid * 300 + 100 }), drawn: (uid: number) => createElement(Twice, { uid, o }) }));
   const uid = /data-twice="(\d+)"/.exec(html)?.[1];
   return uid === undefined ? null : Number(uid);
 };

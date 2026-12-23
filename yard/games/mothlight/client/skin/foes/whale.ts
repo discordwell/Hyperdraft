@@ -146,7 +146,7 @@ export const whale: Build = (kit) => {
     return [side * (out + 0.4), 3 + out * 0.42 - back * 0.55 + (u - 0.42) * wide * (1.4 - 0.3 * v), 2.2 * (1 - v) * sin(u * PI) + 3 * v * v];
   }, false, (u, v) => 0.2 + 0.6 * u * (1 - 0.4 * v));
 
-  kit.moves(({ time, wind, strike, blow, hit, move, tell }) => {
+  kit.moves(({ time, wind, strike, flares, blow, hit, move, tell }) => {
     const fallen = tell("fallen"), gulp = tell("gapes"), holds = tell("belly"), is = (n: number, x: number): number => (move === n ? x : 0);
     const breath = 0.5 + 0.5 * sin(time * 0.8);
     const sing = is(2, wind + strike) * (0.6 + 0.4 * sin(time * 9));
@@ -154,7 +154,7 @@ export const whale: Build = (kit) => {
     jaw.rotation.z = 0.3 * open;
     jaw.scale.set(1 + 0.012 * breath, 1 + 0.02 * breath + 0.06 * gulp + 0.07 * is(3, strike), 1 + 0.03 * breath + 0.08 * gulp + 0.1 * is(3, strike));
     // Brighter with each it holds, and it beats a little as a flame does; it runs out of it as it falls.
-    kit.lamps[LAMP] = (0.5 + 0.07 * Math.min(holds, 8)) * (0.94 + 0.06 * sin(time * 5.3) * sin(time * 3.1)) * (1 + 0.7 * strike + 0.6 * gulp + 0.5 * sing) * (1 - 0.8 * fallen);
+    kit.lamps[LAMP] = (0.5 + 0.07 * Math.min(holds, 8)) * (0.94 + 0.06 * sin(time * 5.3) * sin(time * 3.1)) * (1 + 0.7 * flares + 0.6 * gulp + 0.5 * sing) * (1 - 0.8 * fallen);
     afloat.forEach((card, i) => {
       kit.lamps[CARD + i] = (0.03 + clamp(holds - i) * (0.8 + 0.2 * sin(time * 2.2 + i * 1.7))) * (1 - fallen);
       card.scale.setScalar(Math.max(0.001, ramp(clamp(holds - i), 0, 0.6)));

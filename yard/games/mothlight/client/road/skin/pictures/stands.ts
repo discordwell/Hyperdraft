@@ -9,6 +9,7 @@ export type Act = 1 | 2 | 3;
 function moon(p: Paint, act: Act, x: number, y: number, r: number): void {
   if (act === 3) {
     p.sky(null, 0.6);
+    p.moon = [x, y];
     p.add(`<circle cx="${x}" cy="${y}" r="${r * 4.6}" fill="${p.rad([[0, p.night.moon, 0.5], [0.2, p.night.moon, 0.3], [0.42, p.night.haze, 0.12], [1, p.night.haze, 0]])}"/><circle cx="${x}" cy="${y}" r="${r * 1.05}" fill="${p.night.moon}"/><circle cx="${x - r * 0.05}" cy="${y - r * 0.03}" r="${r}" fill="${p.night.zenith}"/>`);
   } else p.sky({ x, y, r, dark: act === 1 ? 0.8 : 0.45 }, 0.6);
 }
@@ -40,7 +41,7 @@ export function wreck(act: Act): string {
   for (let i = 0; i < 26; i++) gold += `<ellipse cx="${f(p.between(640, 714))}" cy="${f(p.between(654, 668))}" rx="7" ry="3.500"/>`;
   p.add(`<g fill="${FLAME.glow}" stroke="#a8622a" stroke-width="1">${gold}</g><path d="M664 654l6 -20l10 -4l4 22" fill="none" stroke="${FLAME.heart}" stroke-width="4"/>`, p.sparks(676, 660, 90, 130, 18, FLAME.glow));
   p.add(p.foam(230, 1000, 748, 0.8), p.foam(560, 800, 738, 0.8));
-  p.add(p.rock(330, 880, 380, 118, { hot: { x: 520, y: 760, r: 230 } }), p.pip(516, 772, 120));
+  p.add(p.rock(330, 880, 380, 118, { hot: { x: 520, y: 760, r: 230 } }), p.pip(500, 776, 146, { stance: "lifts", look: [44, 10] }));
   return p.svg();
 }
 
@@ -62,11 +63,12 @@ export function cove(act: Act): string {
   // The bed: a boat drawn up, a mattress in it, a patched blanket over its side.
   p.add(`<ellipse cx="470" cy="668" rx="340" ry="26" fill="${n.deep}" opacity=".7"/>`);
   p.add(p.solid(blob([[250, 540], [300, 496], [420, 508], [560, 512], [690, 500], [700, 560], [500, 590], [300, 590]] as P[]), ["#d8cdbb", "#74687c"], { hot, edge: [-2, 4] }), p.solid(blob([[262, 526], [270, 474], [320, 456], [384, 470], [396, 520], [330, 540]] as P[]), ["#efe6d2", "#8d8098"], { hot, edge: [-3, 4], more: `<path d="M300 484q30 14 70 8" stroke="#8d8098" stroke-width="4" fill="none"/>` }));
+  p.add(p.pip(362, 552, 150, { stance: "sleeps", look: [16, 0], when: "asleep", as: `cove-${act}-asleep` }));
   p.add(boat(p, 470, 660, 560, { hot, lean: 0, tones: ["#6a4a3e", "#1f1620"] }));
-  const quilt = "M430 510Q540 484 676 502Q700 560 688 612Q664 634 640 616Q610 640 580 620Q548 644 516 622Q486 642 452 622Q436 570 430 510Z";
+  const quilt = "M386 512Q520 476 676 502Q700 560 688 612Q664 634 640 616Q610 640 580 620Q548 644 516 622Q486 642 452 622Q424 636 402 606Q388 560 386 512Z";
   let patch = "";
   const cloth = ["#8b3f3a", "#c08a4a", "#4f6a86", "#6d5a86", "#a9a08c"];
-  for (let y = 490; y < 640; y += 38) for (let x = 424; x < 700; x += 46) patch += `<rect x="${x}" y="${y}" width="46" height="38" fill="${cloth[Math.floor(p.roll() * 5)]}" stroke="#2b1f2b" stroke-width="2" stroke-opacity=".55"/>`;
+  for (let y = 490; y < 640; y += 38) for (let x = 378; x < 700; x += 46) patch += `<rect x="${x}" y="${y}" width="46" height="38" fill="${cloth[Math.floor(p.roll() * 5)]}" stroke="#2b1f2b" stroke-width="2" stroke-opacity=".55"/>`;
   p.add(p.solid(quilt, ["#8b3f3a", "#5a2f36"], { hot, edge: [-2, 4], more: `<g transform="rotate(3 560 560)">${patch}</g><path d="${quilt}" fill="${p.lin([[0, "#000", 0], [0.4, "#000", 0.06], [1, n.deep, 0.62]])}"/>` }));
   // The bench: a plank on two barrels, thread, shears, a pattern of a wing pinned out.
   const barrel = (x: number) => p.solid(`M${x - 46} 540Q${x - 64} 604 ${x - 46} 668H${x + 46}Q${x + 64} 604 ${x + 46} 540Z`, ["#6a4a3e", "#1f1620"], { hot, edge: [4, 2], more: `<path d="M${x - 60} 574H${x + 60}M${x - 60} 634H${x + 60}" stroke="#1b1420" stroke-width="9"/><path d="M${x - 20} 540v130M${x + 18} 540v130" stroke="#1b1420" stroke-width="3" stroke-opacity=".7"/>` });
@@ -77,7 +79,7 @@ export function cove(act: Act): string {
   for (const [x, c] of [[1040, "#c4502c"], [1076, "#5b8fd0"], [1474, "#d9b45a"]] as const) p.add(`<path d="M${x - 14} 520v-34h28v34Z" fill="${c}"/><path d="M${x - 17} 520v-6h34v6ZM${x - 17} 490v-6h34v6Z" fill="#c9a98a"/><path d="M${x - 14} 498h28M${x - 14} 506h28" stroke="#000" stroke-opacity=".25" stroke-width="2"/>`);
   p.add(`<path d="M1120 516l54 -18M1120 504l54 14" stroke="#b9c6d8" stroke-width="6" stroke-linecap="round"/><circle cx="1114" cy="520" r="8" fill="none" stroke="#b9c6d8" stroke-width="5"/><circle cx="1112" cy="500" r="8" fill="none" stroke="#b9c6d8" stroke-width="5"/>`);
   // The lamp on its driftwood between them, and Pip with nothing to fight.
-  p.add(p.glow(806, 416, 420, 0.9), p.solid("M852 640L856 372Q820 340 802 346L800 334Q836 326 864 352L876 336L886 342L874 372L878 640Z", ["#6b5148", "#241a22"], { hot, edge: [-3, 3] }), `<path d="M806 342v22" stroke="#241a22" stroke-width="3"/>`, p.lantern(806, 446, 84), p.pip(864, 700, 128));
+  p.add(p.glow(806, 416, 420, 0.9), p.solid("M852 640L856 372Q820 340 802 346L800 334Q836 326 864 352L876 336L886 342L874 372L878 640Z", ["#6b5148", "#241a22"], { hot, edge: [-3, 3] }), `<path d="M806 342v22" stroke="#241a22" stroke-width="3"/>`, p.lantern(806, 446, 84), p.pip(806, 670, 150, { stance: "sits", look: [8, 4], when: "awake" }));
   return p.svg();
 }
 
@@ -118,7 +120,6 @@ export function sea(act: Act): string {
   moon(p, act, 470, 180, 54);
   const far = shore(p, act);
   p.add(far); p.haze(0.45); p.water(far); p.glitter(470, 260, 130, p.night.moon, 0.7);
-  p.add(p.rock(40, 860, 380, 180, { hot: { x: 230, y: 690, r: 240 } }), p.pip(226, 700, 120));
   return p.svg();
 }
 

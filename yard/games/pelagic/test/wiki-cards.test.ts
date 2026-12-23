@@ -316,8 +316,8 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
     [{ floor: ["vampire-squid"], hand: ["false-bottom", "settle"] }, (w) => w.cast("false-bottom").ink("settle"), { dealt: 2, floor: ["vampire-squid 4/6", "ghost 0/3", "ghost 0/3"] }],
   ],
   "nine-brains": [
-    [{ hand: ["nine-brains", "feel-around", "moray", "moray"] }, (w) => w.cast("nine-brains").cast("feel-around", { name: ["moray", "moray"] }), { dealt: 3 }],
-    [{ hand: ["nine-brains"] }, (w) => w.cast("nine-brains").end(), { dealt: 2 }],
+    [{ hand: ["nine-brains", "feel-around", "moray", "moray"] }, (w) => w.cast("nine-brains").cast("feel-around", { name: ["moray", "moray"] }), { dealt: 1 + 3 }],
+    [{ hand: ["nine-brains"], deck: ["nip", "scraps", "krill"], keepsakes: ["ambergris"] }, (w) => w.cast("nine-brains"), { dealt: 3, hand: ["krill", "nip", "scraps"] }],
   ],
   "leave-it-to-wait": [
     [{ hand: ["leave-it-to-wait", "wreckfish"] }, (w) => { w.cast("leave-it-to-wait", { name: ["wreckfish"] }); expect(w.paid).toBe(1); w.end().end(); }, { floor: ["wreckfish 4/4"], paid: 0 }],
@@ -330,7 +330,10 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   siphonophore: [[{ floor: ["siphonophore", "krill", "lanternfish", "whiptail-gulper"] }, () => 0, { also: (w) => expect(w.floor[0]).toBe("siphonophore 8/9") }]],
   hatching: [[{ floor: ["frilled-shark", "fry", "fry", "fry"], hand: ["hatching"] }, (w) => w.cast("hatching").end(Array(4).fill(["frilled-shark", "s"]) as [string, string][]), { dealt: 12 }]],
   "the-shoal-turns": [[{ floor: Array(5).fill("krill") as string[], hand: ["the-shoal-turns"] }, (w) => { w.cast("the-shoal-turns"); expect(w.dealt).toBe(25); w.end(Array(5).fill(["krill", "s"]) as [string, string][]); }, { dealt: 50 }]],
-  "the-bloom": [[{ floor: ["herring-ball"], hand: ["false-bottom", "the-bloom"] }, (w) => w.cast("false-bottom").cast("the-bloom"), { dealt: 6 + 1, also: (w) => expect(w.floor[0]).toBe("herring-ball 7/10") }]],
+  "the-bloom": [
+    [{ floor: ["herring-ball"], hand: ["false-bottom", "the-bloom"] }, (w) => w.cast("false-bottom").cast("the-bloom"), { dealt: 6 + 1, also: (w) => expect(w.floor[0]).toBe("herring-ball 7/10") }],
+    [{ hand: ["the-bloom"], keepsakes: ["message-in-a-bottle"] }, (w) => w.cast("the-bloom"), { paid: 0, dealt: 6, floor: Array(6).fill("fry 1/1") as string[] }],
+  ],
   "black-swallower": [[{ floor: ["wreckfish^2"], hand: ["black-swallower"], kin: ["kin-isopod-1"] }, (w) => w.cast("black-swallower", { at: "kin-isopod-1" }).end([["wreckfish", "g>h"]]), { kin: [], floor: ["wreckfish 6/6", "black-swallower 3/4"], hurt: 0 }]],
   "what-falls": [[{ floor: ["pelican-eel", "rockfish", "krill"], hand: ["what-falls"], food: 5 }, (w) => w.cast("what-falls"), { floor: ["pelican-eel 11/14", "rockfish 12/12", "krill 11/11"] }]],
   "ocean-sunfish": [[{ hand: ["ocean-sunfish", "scraps"] }, (w) => { w.cast("ocean-sunfish", { young: true }).cast("scraps"); expect(w.paid).toBe(1 + 1); w.end().end([["ocean-sunfish", "e"]]); }, { floor: ["ocean-sunfish 8/8"] }]],
@@ -345,6 +348,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   ],
   "black-smoker": [
     [{ hand: ["black-smoker", "hot-plume"], food: 8 }, (w) => w.cast("black-smoker").cast("hot-plume"), { dealt: 52 }],
+    [{ hand: ["black-smoker"], food: 8, keepsakes: ["kettle"] }, (w) => w.cast("black-smoker").end(), { dealt: 52, food: 0 }],
     [{ hand: ["hot-plume"], food: 8 }, (w) => w.cast("hot-plume"), { dealt: 24 }],
   ],
   "elephant-seal": [[{ hand: ["elephant-seal", "gobble"], food: 5 }, (w) => { w.cast("elephant-seal").cast("gobble", { name: ["elephant-seal"] }).act("elephant-seal"); expect(w.paid).toBe(4 + 3 - 5); w.end().act("elephant-seal"); }, { paid: -5 }]],

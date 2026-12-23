@@ -13,7 +13,7 @@
 // them pick one"): the same panel shows the cards, a press on one takes it into the hand, and its key is that card's.
 // Where a card she does not keep goes is the game's word (`SortParts.letGo`): the discard pile, or the bottom of her deck.
 
-import type { CardFace, GameClient, GameShape, Gesture, LetGo, ObsOf, Rarity } from "../game.ts";
+import type { CardFace, GameClient, GameShape, Gesture, LetGo, ObsOf, Rarity, SortParts } from "../game.ts";
 
 /** A card a look shows, as the chassis's observation gives it (core observe.ts `CardView`): the fields read here. */
 export type SortCardView = {
@@ -49,20 +49,28 @@ export function sortChoiceOf(obs: unknown): SortChoice | null {
   return { cards, by: isCard(p.by) ? p.by : null, takes: p.take === 1 };
 }
 
-/** The look the engine waits on in a game's observation, read off the chassis's observation inside it, or null. */
-export function lookIn<G extends GameShape>(game: Pick<GameClient<G>, "sort">, obs: ObsOf<G> | null): SortChoice | null {
-  if (obs === null) return null;
-  const read = game.sort?.observation;
-  return sortChoiceOf(read === undefined ? obs : read(obs));
-}
+/** What a game says of the shared look; nothing where its page draws its looks itself. */
+const partsOf = <G extends GameShape>(game: Pick<GameClient<G>, "sort">): SortParts<G> | undefined => (game.sort === "own" ? undefined : game.sort);
+
+/** The chassis's observation, out of the game's own where it wraps it (`SortParts.observation`). */
+export const chassisOf = <G extends GameShape>(game: Pick<GameClient<G>, "sort">, obs: ObsOf<G>): unknown => {
+  const read = partsOf(game)?.observation;
+  return read === undefined ? obs : read(obs);
+};
+
+/** The look the shell draws, read off the chassis's observation: null while the engine waits on none, and in a game that draws its looks itself. */
+export const lookIn = <G extends GameShape>(game: Pick<GameClient<G>, "sort">, obs: ObsOf<G> | null): SortChoice | null => (obs === null || game.sort === "own" ? null : sortChoiceOf(chassisOf(game, obs)));
 
 /** The look's one line: the shell's (`SORT_WORDS.line`), or the game's own (`GameClient.sort.line`). */
 export function sortLine<G extends GameShape>(game: Pick<GameClient<G>, "sort">, choice: SortChoice, obs: ObsOf<G> | null): string {
-  const own = game.sort?.line?.(choice, obs);
+  const own = partsOf(game)?.line?.(choice, obs);
   if (own !== undefined) return own;
   const words = wordsOf(game, obs);
   return choice.takes ? words.take(choice.cards.length) : words.line(choice.cards.length);
 }
+
+/** A card of the look as the game draws it, or as the shell does (`plainFace`). */
+export const lookFace = <G extends GameShape>(game: Pick<GameClient<G>, "sort">, card: SortCardView, obs: ObsOf<G> | null): CardFace => partsOf(game)?.face?.(card, obs) ?? plainFace(card);
 
 /** A card's face as the shell draws it when the game gives none (`GameClient.sort.face`): its name, words, kind and cost. */
 export function plainFace(c: SortCardView): CardFace {
@@ -170,7 +178,7 @@ export const sortWords = ({ word, marked, place }: LetGo) =>
     /** What a card of the panel says to a screen reader: how it moves. */
     cardHow: "Drag it to a new place, or press it and then the card whose place it takes; the arrow keys move it too.",
     /** A card's tooltip, under its name. */
-    cardLine: "Drag it to a new place, or tap it and then the card whose place it takes.",
+    cardLine: "Drag it to a new place, or press it and then the card whose place it takes.",
     discardTip: { title: said(word), line: `It goes to ${place} when you press Done.` },
     discardedTip: { title: said(marked), line: `It goes to ${place} when you press Done. Press again to keep it.` },
     /** The control that hides the panel to show what it covers, and brings it back. */
@@ -188,6 +196,6 @@ export const SORT_WORDS = sortWords(LET_GO);
 
 /** The panel's words in this game, for the look its observation shows. */
 export function wordsOf<G extends GameShape>(game: Pick<GameClient<G>, "sort">, obs: ObsOf<G> | null) {
-  const to = game.sort?.letGo;
+  const to = partsOf(game)?.letGo;
   return to === undefined ? SORT_WORDS : sortWords(typeof to === "function" ? to(obs) : to);
 }

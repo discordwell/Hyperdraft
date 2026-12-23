@@ -106,15 +106,24 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     caught: does === "shut" ? inside.filter((uid) => !outs.includes(uid)) : [],
     out: does === "burst" ? inside : [],
     walksIn: inside.filter((uid) => !now.includes(uid)),
+    slips: does === "shut" ? inside.filter((uid) => outs.includes(uid)).length : 0,
     clears: p.closes,
     // Any part that cannot be known (a hidden intent, a card not yet seen): the numbers are then the known part.
     hits: { total, bars, afterBlock, unknown },
     barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : does === "burst" ? Math.max(0, (cage.door.then?.bars ?? cage.bars) - bars) : barsStanding(game, state, o, l, unknown),
     cellBars: does === "shut" ? cellBarsOf(cage, mech) : NO_CELL_BARS,
     doors: doorsAhead(encSim({ game, state, log: createLog(false) }), payload),
+    ...sinksIn(mech, cage),
     endsRun: p.falls,
     dare,
   };
+}
+
+/** The card SCP-106 takes with him in an end's plan: the one he is behind now. */
+function sinksIn(mech: readonly MechEvent[], cage: CageView): Pick<EndOffer, "sinks"> {
+  const on = mech.flatMap((e) => signIn(e) ?? []).find((s) => s.kind === "sinks")?.on;
+  const at = cage.things.flatMap((x) => x.foe?.behind ?? []).find((b) => on !== undefined && "card" in on && b.card === on.card);
+  return at === undefined ? {} : { sinks: { card: at.card, name: at.name } };
 }
 
 const NO_CELL_BARS: EndOffer["cellBars"] = { spare: 0, kept: 0, taken: 0 };

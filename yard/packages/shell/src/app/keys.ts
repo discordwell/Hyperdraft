@@ -15,9 +15,9 @@ import { sendOf } from "./store.ts";
 /** The part of a key press the router reads; a browser's KeyboardEvent is one. */
 export type KeyPress = Pick<KeyboardEvent, "key" | "repeat" | "metaKey" | "altKey" | "ctrlKey" | "shiftKey" | "target" | "preventDefault">;
 
-/** Whether a key press is typing into a field, which no key of the page takes. */
+/** Whether a key press is typing into a field, which no key of the page takes; a slider is no field, and Escape shuts the page it is on. */
 function typing(target: EventTarget | null): boolean {
-  return (typeof HTMLInputElement !== "undefined" && target instanceof HTMLInputElement) || (typeof HTMLTextAreaElement !== "undefined" && target instanceof HTMLTextAreaElement);
+  return (typeof HTMLInputElement !== "undefined" && target instanceof HTMLInputElement && target.type !== "range") || (typeof HTMLTextAreaElement !== "undefined" && target instanceof HTMLTextAreaElement);
 }
 
 /** The layer over the page now that takes it from the player (the intro, a drawer, a panel), or null. */

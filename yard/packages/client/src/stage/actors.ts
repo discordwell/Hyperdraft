@@ -18,7 +18,7 @@ import { DRAWINGS } from "../shared/app/parts.ts";
 import { artIdOf, enemyFile, keepsPose } from "../shared/assets/catalog.ts";
 import { shapeAt } from "../shared/assets/shapes.ts";
 import type { ManifestPerson } from "../shared/assets/catalog.ts";
-import { AUGIE_POSES, BOSS_POSES, ENEMY_POSES } from "../shared/assets/catalog.ts";
+import { AUGIE_POSES, BOSS_POSES, DRESSED_POSES, ENEMY_POSES } from "../shared/assets/catalog.ts";
 import type { RowFigure } from "../shared/layout/encounter.ts";
 import { HEAD } from "../shared/layout/encounter.ts";
 import type { Shape } from "./shape.ts";
@@ -32,7 +32,7 @@ import { RIM_PX, SHADE } from "./figure-shade.ts";
 import { raster } from "./raster.ts";
 import { tieFilter } from "./tie.ts";
 import type { Reach } from "./body.ts";
-import { bodyOf, canAct, isMade, reachIn } from "./body.ts";
+import { bodyOf, bodyState, canAct, isMade, reachIn } from "./body.ts";
 import type { Body, Sample, Stride, Wound } from "./rig.ts";
 import { deformAt } from "./rig.ts";
 
@@ -131,10 +131,14 @@ export function poseShape(id: string, pose: string, act: number, kind: "char" | 
   return art;
 }
 
+/** The detective's blow at a foe on the floor: his only in a fight that has one (`ActorView.stoops`). */
+export const LOW = "low";
+
 /** Every pose a figure is loaded in: its catalog's, Augie's left-facing ones, and those art top-up 4 painted for it. */
 export function posesOf(id: string, role: string): readonly string[] {
   if (role === "person") return ["idle"];
-  if (id === "augie") return [...AUGIE_POSES, ...AUGIE_POSES.filter((p) => leftFacing(p) !== null).map((p) => `${p}.left`), ...morePoses(id)];
+  if (id === "augie") return [...AUGIE_POSES, ...AUGIE_POSES.filter((p) => leftFacing(p) !== null).map((p) => `${p}.left`), ...morePoses(id).filter((p) => p !== LOW)];
+  if (role === "augie") return DRESSED_POSES;
   return [...(role === "boss" ? BOSS_POSES : ENEMY_POSES), ...morePoses(id)];
 }
 
@@ -311,12 +315,16 @@ export class ActorView {
   private shown: PoseArt | null = null;
   private filter: "none" | "flash" | "ink" | "shade" | "tie" = "none";
   id = "";
+  /** Which way he strikes: right for the detective, left for everyone he fights. */
+  private faces: 1 | -1 = -1;
   act = 1;
   /** The enemies' row scale this frame (layout/encounter.ts `rowFit`), 1 for Augie. */
   rowK = 1;
   private loading = "";
   /** He fights in a body made of the painting he stands in. */
   private solid = false;
+  /** The pose he is in, and whether his joints do it (`acts`), as it was when he began it. */
+  private begun: { readonly pose: string; readonly joints: boolean } = { pose: "", joints: false };
   destroyed = false;
 
   constructor() {
@@ -340,6 +348,7 @@ export class ActorView {
     this.loading = want;
     const kind = role === "person" ? "person" : "char";
     this.id = id;
+    this.faces = role === "augie" ? 1 : -1;
     this.act = act;
     // The filter is the act's (Augie's tie): chosen again on the next draw.
     this.filter = "none";
@@ -347,6 +356,7 @@ export class ActorView {
     this.arts.clear();
     this.asked.clear();
     this.idle = null;
+    this.begun = { pose: "", joints: false };
     // Whoever fights in a body with a painting of his rest alone does the rest by his joints: nothing else is fetched for him.
     this.solid = needs === "measures" && poseShape(id, "idle", act) !== null && isMade(paintingFile(id, role, "idle"));
     const poses = needs === "one" ? ["idle"] : posesOf(id, role).filter((pose) => !this.solid || !canAct(pose) || poseShape(id, pose, act) !== null);
@@ -363,6 +373,12 @@ export class ActorView {
         if (pose === "idle") this.idle = art;
       }),
     );
+  }
+
+  /** Gives him his blow at the floor, now that there is somebody down there to hit. */
+  stoops(): void {
+    const art = this.id !== "augie" || !this.solid || this.arts.has(LOW) ? null : poseShape(this.id, LOW, this.act);
+    if (art !== null) this.arts.set(LOW, art);
   }
 
   /**
@@ -557,15 +573,21 @@ export class ActorView {
     return own !== undefined && !this.acts(pose) ? own : this.idle;
   }
 
-  /** Whether his standing body does `pose` by its joints: it has no painting of its own. */
+  /**
+   * Whether his standing body does `pose` by its joints: it has no painting of its own, or the body painted for it has not
+   * come yet (they are fetched last). What he began by his joints he ends by them, though it comes meanwhile. Regression (a
+   * player's film, 2026-12-23): the giant, struck soon after the start, took 70 upright, stood there with no health and
+   * turned black, for his painted fall was still on its way.
+   */
   acts(pose: string): boolean {
-    return this.solid && !this.hasArt(pose) && canAct(pose, bodyOf(paintingFile(this.id, "", "idle")));
+    if (this.begun.pose === pose) return this.begun.joints;
+    return this.solid && canAct(pose, bodyOf(paintingFile(this.id, "", "idle"))) && !(this.hasArt(pose) && bodyState(paintingFile(this.id, "", pose)) === "ready");
   }
 
   /** How far his standing body reaches as it does `pose` by its joints, or null where a painting shows it. */
   private reach(pose: string): Reach | null {
     const body = this.acts(pose) ? bodyOf(paintingFile(this.id, "", "idle")) : null;
-    return body === null ? null : reachIn(body, pose, this.id === "augie" ? 1 : -1);
+    return body === null ? null : reachIn(body, pose, this.faces);
   }
 
   /**
@@ -703,8 +725,9 @@ export class ActorView {
    * a fighter with one keeps his rest pose until a blow's has come, and comes back to rest by his joints.
    */
   stance(r: Rig, s: Sample, body?: (file: string) => boolean): Stance | null {
-    const can = this.arts.has(s.pose) && (body === undefined || body(paintingFile(this.id, r.role, s.pose)));
-    const act = !can && this.acts(s.pose);
+    if (this.begun.pose !== s.pose) this.begun = { pose: s.pose, joints: this.acts(s.pose) };
+    const act = this.begun.joints;
+    const can = !act && this.arts.has(s.pose) && (body === undefined || body(paintingFile(this.id, r.role, s.pose)));
     const pose = can ? s.pose : "idle";
     const solid = body?.(paintingFile(this.id, r.role, pose)) === true;
     const art = this.arts.get(pose) ?? this.idle;
@@ -729,7 +752,8 @@ export class ActorView {
       from: s.from === null || s.drain > 0 ? null : { left: s.from.left },
       stride: s.stride ?? null,
       does: act ? s.pose : "",
-      winds: s.winds != null && this.acts(s.winds.pose) ? s.winds : null,
+      // Whoever strikes is drawn back for it first, by the joints of the body he stands in: a painted blow has none of its own.
+      winds: s.winds == null ? null : this.acts(s.winds.pose) ? s.winds : { ...s.winds, pose: "attack" },
       blows: s.blows ?? 0,
     };
   }

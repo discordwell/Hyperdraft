@@ -20,6 +20,9 @@ type Props = ViewProps<Shape>;
 
 const onRoad = (Road: ComponentType<Props>) => (props: Props): ReactNode => {
   const store = useStore(), due = isDue(store);
+  // Under the opening the road is already here. As the opening closes the lesson comes in the same breath, before a page is
+  // drawn, so that the page turns from the King's picture straight to it. A road that opens with no opening over it: at once.
+  useEffect(() => store.subscribe(() => { if (isDue(store)) comes(store); }), [store]);
   useLayoutEffect(() => { if (due) comes(store); }, [due, store]);
   return due ? null : <Road {...props} />;
 };
@@ -103,6 +106,8 @@ function useShut(on: boolean): boolean {
   return shut > 0;
 }
 
+/** In this step she stands up again before what she climbed out of, further in and to the picture's top: its words are on her other side. */
+const BESIDE = 3;
 const RING = "outline: 5px solid var(--focus) !important; outline-offset: 3px;";
 
 function Slip(props: Props & { readonly lesson: Lesson }): ReactNode {
@@ -121,7 +126,7 @@ function Slip(props: Props & { readonly lesson: Lesson }): ReactNode {
   // Over nothing that is read or pressed: on a desk between her head and what the foe means to do, on a phone in the bar, between the gold and the deck.
   // On a narrow desk that is little room, and what the foe means to do, large while the moult is pointed at, lies over the slip.
   const room = Math.round(Math.max(380, Math.min(500, box.size.w * 0.405 - 165)));
-  const at: CSSProperties = phone ? { left: 66, right: 240, top: 1, minHeight: 46, padding: "0 1px 0 9px", alignItems: "center", gap: 8 } : { left: Math.round(box.size.w * 0.3), top: 68, width: room, padding: "10px 14px 13px 18px", alignItems: "center", gap: 16 };
+  const at: CSSProperties = phone ? { left: 66, right: 240, top: 1, minHeight: 46, padding: "0 1px 0 9px", alignItems: "center", gap: 8 } : { left: Math.round(box.size.w * (n === BESIDE ? 0.39 : 0.3)), top: 68, width: room, padding: "10px 14px 13px 18px", alignItems: "center", gap: 16 };
   return (
     <>
       {rings !== "" && <style>{`${rings} { ${RING} }`}</style>}
