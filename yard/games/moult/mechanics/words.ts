@@ -122,6 +122,8 @@ function lands(effect: Effect, blow: number, es: EncSim, card: CardUid): Often {
   const of = (x: Op): number => played.filter((y) => y === x).length;
   // A cast falls once, on each foe as often as an attack hits.
   if (op?.op === "mech" && op.ev === "topple") return { happens: 1, hits: s.swings };
+  // One that comes to nothing as it is played (the Taster has it) still says what it is.
+  if (of(step) === 0) return ONCE;
   return { happens: of(step), hits: op === undefined ? 1 : of(hit) / of(step) };
 }
 

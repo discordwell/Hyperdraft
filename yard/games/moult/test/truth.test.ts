@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, legalActions, observe, step } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { cards } from "../content/cards/index.ts";
 import type { Fight } from "../mechanics/moult.ts";
 import { BLOW, blowSaid, cardWords } from "../mechanics/words.ts";
@@ -188,4 +188,15 @@ describe("a word means what it says and no more", () => {
     };
     expect([paid(["letthem", "letthem"]), paid(["letthem", "letthem+"])]).toEqual([2 * paid(["letthem"]), paid(["letthem"]) + paid(["letthem+"])]);
   });
+});
+
+// All Four at Once read "for 8 damage (NaN hits)" across from the Taster, who has the first card of each turn (2026-12-23).
+it("a card the Taster is about to eat says what it would do uneaten", () => {
+  const state = newRun(game, { seed: seed(4), difficulty: "regular", deck: ATTACKS.map((c) => ({ card: c.replace("+", ""), upgraded: c.endsWith("+") })) } as never);
+  startEncounter({ game, state, log: createLog(false) }, { caseId: "a3_table" as never, soured: false, street: null });
+  encOf(state).piles.hand = Object.keys(state.run.deck).map((k) => ({ uid: Number(k) as CardUid, paired: false }));
+  const { screen } = observe(game, state);
+  if (screen.view !== "encounter") throw new Error("no fight");
+  for (const c of screen.hand) expect(c.text, c.name).not.toContain("NaN");
+  expect(screen.hand.find((c) => c.name.startsWith("All Four at Once"))!.text).toContain("(4\u00a0hits)");
 });
