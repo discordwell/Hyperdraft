@@ -1,4 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
+import { comes } from "../client/fight/play.ts";
 import type { Ev, Fight } from "../client/fight/seam.ts";
 
 const heard: unknown[][] = [];
@@ -49,4 +50,10 @@ test("a missile comes nearer as her hands are spent, and by the turn; nothing cr
   expect(creeping({ ...fight([slug]), over: "won" })).toBeNull();
   expect(creeping(fight([slug], [hand("f1")]))!).toBeGreaterThan(creeping(fight([slug]))!);
   expect(creeping(fight([fire(0)]))!).toBeGreaterThan(creeping(fight([fire(2)]))!);
+});
+test("whoever strikes first has the time to come in, at a hand too", () => {
+  const first = (...events: readonly Ev[]): number => comes(events, events.findIndex((e) => e.t !== "hurt"));
+  expect(first({ t: "hurt", id: "f1", n: 3 }, { t: "wound", by: "f1", rib: 1, n: 4 })).toBeGreaterThanOrEqual(500);
+  expect(first({ t: "hurt", id: "f1", n: 3 }, { t: "act", by: "f1", act: "snip" }, { t: "letgo", arm: "a1", from: "f1", why: "made" })).toBeGreaterThanOrEqual(500);
+  expect(first({ t: "hurt", id: "f1", n: 3 }, { t: "act", by: "f1", act: "graze" }, { t: "bleed", rib: null, n: 1 })).toBeLessThan(500);
 });

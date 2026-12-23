@@ -12,7 +12,7 @@ export function metalOf(kind: string): Metal {
   const im = picture(slot); if (im === null) return null; const made = plates(im); cut.set(slot, made); return made;
 }
 const canvas = (w: number, h: number): readonly [HTMLCanvasElement, CanvasRenderingContext2D] => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d", { willReadFrequently: true }) as CanvasRenderingContext2D]; };
-/** The square of a hull that shows its plates without a loud pattern of its own: all metal, no sky and nothing that glows. Laid out with its mirror images, so that no seam shows. */
+/** The square of a hull that shows its plates without a loud pattern of its own: all metal, no sky and nothing that glows. */
 function plates(im: HTMLImageElement): Metal {
   const W = 240, k = W / im.naturalWidth, H = Math.round(im.naturalHeight * k), [, g] = canvas(W, H); g.drawImage(im, 0, 0, W, H); const { data } = g.getImageData(0, 0, W, H);
   for (const side of [38, 28, 20, 14, 9]) {
@@ -22,8 +22,13 @@ function plates(im: HTMLImageElement): Metal {
       if (!whole) continue; const many = Math.ceil(side / 2) ** 2, mean = sum / many, n = -Math.abs(Math.sqrt(Math.max(0, square / many - mean * mean)) - 24) - (3 * hot) / many - 0.3 * Math.max(0, 60 - mean); if (best === null || n > best.n) best = { x, y, n };
     }
     if (best === null) continue;
-    const s = Math.round(side / k), [tile, t] = canvas(2 * s, 2 * s); for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const) { t.setTransform(a, 0, 0, b, a < 0 ? 2 * s : 0, b < 0 ? 2 * s : 0); t.drawImage(im, best.x / k, best.y / k, s, s, 0, 0, s, s); }
-    const made = t.createPattern(tile, "repeat"); made?.setTransform(new DOMMatrix().scale(104 / s)); return made;
+    // Each edge fades into what lies half a tile further on: laid out beside its mirror image it made faces.
+    const s = Math.round(side / k), [tile, t] = canvas(s, s); t.drawImage(im, best.x / k, best.y / k, s, s, 0, 0, s, s);
+    for (const [x, y] of [[s, 0], [0, s]] as const) {
+      const [over, o] = canvas(s, s), fade = o.createLinearGradient(0, 0, x, y); for (const half of [-0.5, 0.5]) o.drawImage(tile, x * half, y * half);
+      for (const [at, how] of [[0, 1], [0.35, 0], [0.65, 0], [1, 1]] as const) fade.addColorStop(at, `rgba(0,0,0,${how})`); o.globalCompositeOperation = "destination-in"; o.fillStyle = fade; o.fillRect(0, 0, s, s); t.drawImage(over, 0, 0);
+    }
+    const made = t.createPattern(tile, "repeat"); made?.setTransform(new DOMMatrix().rotate(24).scale(120 / s)); return made;
   }
   return null;
 }

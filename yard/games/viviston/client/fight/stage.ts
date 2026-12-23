@@ -48,7 +48,7 @@ import { PROVOST } from "../../story/seams.ts";
 const LASTS: ReadonlySet<string> = new Set([...THEY_SAY.departments, ...THEY_SAY.provost, ...SHE_SAYS.brokenOpen]);
 /** What is told when the last ship is gone: the first line of its own scene. */
 const SKY = PROVOST.says.find((x): x is string => typeof x === "string") ?? "";
-import { RIBS, benched, caughtIn, foeOf, handOf, handsOn, isWound, moveOf, thingOf } from "./seam.ts";
+import { RIBS, benched, caughtIn, foeOf, handOf, handsOn, holds, isWound, moveOf, thingOf } from "./seam.ts";
 import { does } from "./foretell.ts";
 
 /** Whether a hand was ever taken up by its number: until then the numbers beside the hands say nothing to anybody (asked for so by the lead, 2026-12-22). */
@@ -462,12 +462,14 @@ export class Stage {
     const x = gun.x - q.x - (a?.x ?? 0), y = gun.y - q.y - (a?.y ?? 0), c = Math.cos(-(a?.lean ?? 0)), n = Math.sin(-(a?.lean ?? 0)); // A tool is made fast behind the tip of the bow: at the very end of a needle it looked balanced there.
     const on = BLOWS[this.weapon(f)].by === undefined ? 0.84 : 1; return { x: on * (c * x - n * y), y: on * (n * x + c * y) };
   }
-  /** `to`: what it strikes. The great ones, the shutters and what clings to a hand stay where they are. */
-  private strikesAt(f: Foe, to: Spot, self = false): Aim { return { id: f.id, weapon: this.weapon(f), to, bow: this.bow(f), size: Math.max(0.8, Math.min(1.35, this.radius(f.id) / (92 * this.z))), fixed: HEAVY.has(f.kind), self }; }
+  /** `to`: what it strikes. The great ones, the shutters and what clings to a hand stay where they are, and whoever strikes the very hand that has it. */
+  private strikesAt(f: Foe, to: Spot, self = false, held = false): Aim { return { id: f.id, weapon: this.weapon(f), to, bow: this.bow(f), size: Math.max(0.8, Math.min(1.35, this.radius(f.id) / (92 * this.z))), fixed: held || HEAVY.has(f.kind), self }; }
+  /** A ship that goes for a hand of hers: for its wrist, on the side of it where her body is. */
+  private cutsAt(f: Foe, hand: string): Aim { const p = this.p(hand), m = this.middle, x = (this.roots.get(hand) ?? p.x) - p.x, y = m.y - p.y, far = (1.7 * this.palm(hand)) / Math.max(1, Math.hypot(x, y)), a = handOf(this.view as Fight, hand); return this.strikesAt(f, { x: p.x + x * far, y: p.y + y * far }, false, a !== undefined && holds(a, f.id)); }
   /** Whoever strikes this turn or the next, with where to: they hold their weapons ready, for all to see. */
   private armed(v: Fight): readonly Aim[] {
     return v.foes.flatMap((f): Aim[] => {
-      if (f.kind === "everythingInItsPlace" || this.felled.has(f.id) || this.o.rules.caught(v, f)) return []; const i = f.acts.findIndex((a) => ["shot", "lob", "blast", "load"].includes(a.t) && a.n !== undefined && (a.in ?? 0) <= 1), a = f.acts[i]; if (a === undefined) return [];
+      if (f.kind === "everythingInItsPlace" || this.felled.has(f.id) || this.o.rules.caught(v, f)) return []; const hand = f.acts.find((a) => (a.in ?? 0) <= 1 && a.id !== undefined && handOf(v, a.id) !== undefined && a.t !== "stick")?.id; if (hand !== undefined) return [this.cutsAt(f, hand)]; const i = f.acts.findIndex((a) => ["shot", "lob", "blast", "load"].includes(a.t) && a.n !== undefined && (a.in ?? 0) <= 1), a = f.acts[i]; if (a === undefined) return [];
       const rib = this.aim(f, a), p = this.place(f.id); return [this.strikesAt(f, typeof rib === "number" ? this.rib(rib) : { x: p.x - 40 * this.z, y: this.rib(2).y }, a.t === "blast")];
     });
   }
@@ -1259,6 +1261,8 @@ export class Stage {
     const from = this.p(id), at = how === "stops" ? (this.aura.skin(from, to)?.at ?? to) : to; this.strikes.add(this.strikesAt(f, at, how === "self"), this.now, lead, this.o.calm); if (this.o.calm) return true;
     this.aura.struck(how === "stops" ? "stops" : "closes", from, to, peopleOf(f.kind), 1, this.now + lead * (how === "stops" ? 1 : 0.85)); return true;
   }
+  /** The same for a hand of hers. That one is out there, before her shield. */
+  cuts(id: string, hand: string, lead: number): boolean { const f = this.view === null ? undefined : foeOf(this.view, id); if (f === undefined) return false; this.strikes.add(this.cutsAt(f, hand), this.now, lead, this.o.calm); return true; }
   /** Whether what it strikes with goes off where it lands. */
   bursts(id: string): boolean { const f = this.view === null ? undefined : foeOf(this.view, id); return f !== undefined && BLOWS[this.weapon(f)].by === "flies"; }
   /** What stood in its way gives, and the same blow goes on into her. */
