@@ -37,15 +37,15 @@ const MARKS = {
   blood: <path d="M24 4C31 15 38 22 38 31A14 14 0 0 1 10 31C10 22 17 15 24 4Z" fill="currentColor" />,
   lamp: <><path d="M8 8H15V15H8ZM20.5 8H27.5V15H20.5ZM33 20.5H40V27.5H33ZM8 20.5H15V27.5H8ZM20.5 20.5H27.5V27.5H20.5ZM20.5 33H27.5V40H20.5ZM33 33H40V40H33Z" fill="currentColor" /><path d="M33 8H40V15H33ZM8 33H15V40H8Z" fill="currentColor" fillOpacity={0.28} /></>,
   day: <><circle cx={24} cy={24} r={17} {...S} /><path d="M24 7A17 17 0 0 1 24 41A24 24 0 0 0 24 7Z" fill="currentColor" stroke="currentColor" strokeWidth={2.6} strokeLinejoin="round" /></>,
-  gate: <path d="M9 5V43M39 5V43M9 24H17M39 24H31" {...S} strokeWidth={4.4} strokeLinecap="butt" />,
-  port: <><path d="M18 6H7V42H18M30 6H41V42H30" {...S} strokeWidth={4.4} strokeLinecap="butt" strokeLinejoin="miter" /><path d="M17 17H31V31H17Z" fill="currentColor" /></>,
-  quiet: <circle cx={24} cy={24} r={17} fill="none" stroke="currentColor" strokeWidth={4.2} strokeDasharray="7.6 5.75" />,
-  lifeboat: <path d="M24 29V13M12.6 34L5.4 23.6M35.4 34L42.6 23.6" {...S} strokeWidth={8.8} />,
-  graveyard: <path d="M21 6L5 23L13 32L18 25L14 19L23 11ZM28 9L43 26L26 44L20 37L29 28L25 20Z" {...S} strokeWidth={3.4} strokeLinejoin="miter" />,
-  signal: <path d="M2 36H13L16 29L19 36H21L26 4L31 36H35L38 30L41 36H46" {...S} strokeWidth={3.6} />,
-  fight: <path d="M24 4L42 24L24 44L6 24Z" fill="currentColor" />,
-  hard: <><path d="M24 4.5L43.5 24L24 43.5L4.5 24Z" {...S} strokeWidth={5} strokeLinejoin="miter" /><path d="M17.5 11.5V36.5M30.5 11.5V36.5" {...S} strokeWidth={4.4} strokeLinecap="butt" /></>,
-  boss: <><path d="M4 9V39M44 9V39M4 24H44" {...S} strokeWidth={4.6} strokeLinecap="butt" /><path d="M24 9L38 24L24 39L10 24Z" fill="currentColor" /></>,
+  gate: <path d="M10 6V42M38 6V42M10 24H17M38 24H31" {...S} strokeWidth={4} />,
+  port: <><path d="M24 4V10M24 10L9 21M24 10L39 21" {...S} /><rect x={6} y={21} width={36} height={20} rx={1.6} fill="currentColor" fillOpacity={0.22} {...{ stroke: "currentColor", strokeWidth: 2.8 }} /><path d="M14 26V36M20.7 26V36M27.3 26V36M34 26V36" {...S} /></>,
+  quiet: <><path d="M29 7A17.4 17.4 0 1 0 41.6 30.6A14.6 14.6 0 0 1 29 7Z" fill="currentColor" fillOpacity={0.22} stroke="currentColor" strokeWidth={2.8} strokeLinejoin="round" /><circle cx={37.5} cy={14} r={1.9} fill="currentColor" /><circle cx={42.5} cy={21} r={1.3} fill="currentColor" /></>,
+  lifeboat: <><rect x={3} y={13} width={42} height={22} rx={11} fill="currentColor" fillOpacity={0.18} stroke="currentColor" strokeWidth={2.8} /><circle cx={13.5} cy={24} r={4} fill="currentColor" /><circle cx={24} cy={24} r={4} fill="currentColor" /><circle cx={34.5} cy={24} r={4} fill="currentColor" /></>,
+  graveyard: <path d="M29.6 3.4L33.4 16.6L28.8 20.6L25.6 16.4L22.6 21.4L23.6 13.4ZM15.2 25.4L19.2 22.4L22.6 28.4L27 24L30.4 27.6L41 41.6L28.6 37.4L26.4 44L22 39.8L17 42.8L15.6 35.8L3.6 37.4Z" fill="currentColor" stroke="currentColor" strokeWidth={1.6} strokeLinejoin="round" />,
+  signal: <><circle cx={24} cy={24} r={4.6} fill="currentColor" /><path d="M15.4 15.4A12.2 12.2 0 0 0 15.4 32.6M32.6 15.4A12.2 12.2 0 0 1 32.6 32.6M9.2 9.2A21 21 0 0 0 9.2 38.8M38.8 9.2A21 21 0 0 1 38.8 38.8" {...S} strokeWidth={3.2} /></>,
+  fight: <path d="M24 3L28.4 20.4L43 37.4L30.4 34.6L28.6 41.4L24 37.6L19.4 41.4L17.6 34.6L5 37.4L19.6 20.4Z" fill="currentColor" stroke="currentColor" strokeWidth={1.6} strokeLinejoin="round" />,
+  hard: <><circle cx={24} cy={20.4} r={5} fill="currentColor" fillOpacity={0.5} /><path d="M13.6 40C13.6 26 34.4 26 34.4 40Z" fill="currentColor" fillOpacity={0.5} /><rect x={6.4} y={6.4} width={35.2} height={35.2} rx={3.4} {...S} strokeWidth={3.6} /><path d="M15.2 7V41M24 7V41M32.8 7V41" {...S} strokeWidth={3} /></>,
+  boss: <><path d="M5 5V43M43 5V43" {...S} strokeWidth={4} /><path d="M24 8L27.2 20.6L37.4 33L28.6 31L27.4 36L24 33.2L20.6 36L19.4 31L10.6 33L20.8 20.6Z" fill="currentColor" stroke="currentColor" strokeWidth={1.4} strokeLinejoin="round" /></>,
   undo: <path d="M17 9L7 18L17 27M8 18H28A12 12 0 0 1 28 42H20" {...S} strokeWidth={4} />,
   go: <path d="M8 24H38M27 12L39 24L27 36" {...S} strokeWidth={4} />,
   close: <path d="M12 12L36 36M36 12L12 36" {...S} strokeWidth={4} />,
@@ -65,10 +65,9 @@ export type MarkName = keyof typeof MARKS;
 
 export const Mark = ({ name, size = 20 }: { readonly name: MarkName; readonly size?: number }) => <svg className="hf-mark" viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">{MARKS[name]}</svg>;
 /**
- * The mark of a kind of stop, as a plot has them, each another shape: theirs are diamonds, whole where they fight, hollow
- * and barred where they hold somebody, broken where they are wrecks; a dock is two arms round a berth, the drift a ring that
- * is hardly there, pods are three, a signal is a spike out of the noise, and the way in two posts with a gap. The way out
- * has a bar and a ship across it.
+ * The mark of a kind of stop, in the same soft hand: a warship seen from above where they fight, somebody behind bars on a
+ * prison ship, the same warship in two where wrecks lie and between two posts on the way out; a container on its hook at a
+ * dock, a moon for the drift, a pod with three in it, a call that goes out both ways.
  */
 export const STOP_MARK: Readonly<Record<StopKind, MarkName>> = { gate: "gate", fight: "fight", hard: "hard", port: "port", quiet: "quiet", lifeboat: "lifeboat", graveyard: "graveyard", signal: "signal", boss: "boss" };
 

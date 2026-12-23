@@ -100,13 +100,12 @@ export function WrecksPage(props: Props) {
 
 /** One who asks: whole and large on the page's paper, and of each the same things in the same rows. All of it is the press. */
 function Asker({ id }: { readonly id: string }) {
-  const { gives, asks } = linesOf(id), says = personSays(id);
+  const { gives, asks } = linesOf(id);
   return (
     <Choice k={`yes:${id}`} className="hf-asker" control="yes">
       <span className="hf-whole"><Figure id={id} w="100%" h="100%" /></span>
       <b>{nameOf(id)}</b>
-      <small>{says?.was}</small>
-      <q>{says?.aboard}</q>
+      <small>{personSays(id)?.was}</small>
       <span className="hf-does"><i>{ABOARD.does}</i><span><Said text={gives} /></span></span>
       <span className="hf-costs"><i>{ABOARD.costs}</i><span><Said text={asks ?? ABOARD.nothing} /></span></span>
     </Choice>
@@ -333,7 +332,7 @@ export function PortPage(props: Props) {
   return (
     <Page {...props} at="port" bare rest={rest} foot={<Go k="leave">{PORT.leave}</Go>}>
       <h1 className="hf-corner-head">{PORT.title}</h1>
-      <div className="hf-port" style={{ gridTemplateColumns: `repeat(${cols}, ${slipW}px)`, gridAutoRows: slipH, gap }}>
+      <div className="hf-port" style={{ "--slip-w": `${slipW}px`, "--slip-h": `${slipH}px`, gap } as CSSProperties}>
         {page.deals.map((d) => {
           const { goods } = d;
           const paid: Will = { containers: obs.containers - d.price };
@@ -377,13 +376,12 @@ export function QuietPage(props: Props) {
   const skin = (id: string): ReactNode => <svg className="hf-hide" viewBox={`0 0 ${bw} ${bh}`} width={bw} height={bh} aria-hidden="true"><defs><radialGradient id={`deed-${id}`} cx="34%" cy="16%" r="92%"><stop offset="0" stopColor="#fff6ee" /><stop offset=".5" stopColor="#f0dacd" /><stop offset="1" stopColor="#d3a29f" /></radialGradient></defs><path d={skinned(`quiet-${id}`, bw, bh, 1.6)} fill={`url(#deed-${id})`} /></svg>;
   return (
     <Page {...props} at="quiet" foot={<Go k="leave" quiet>{QUIET.leave}</Go>}>
-      <Head>{QUIET.title}</Head>
+      <Head under={page.grow.open ? <Exchange obs={obs} room={page.grow} /> : null}>{QUIET.title}</Head>
       <div className="hf-row hf-offer hf-still">
         <Choice k="heal" {...deed} control="heal" can={page.heal} will={{ ...will, blood: page.heal.to }}>{skin("heal")}<Mark name="blood" size={size} /><b>{QUIET.heal.title}</b><span className="hf-good">{QUIET.heal.gives(page.heal.n)}</span>{price}</Choice>
         <Choice k="further" {...deed} control="further" can={page.further} will={will}>{skin("further")}<Mark name="own" size={size} /><b>{QUIET.further.title}</b><span>{QUIET.further.line}</span>{price}</Choice>
         <Choice k="grow" {...deed} control="grow" can={page.grow} will={will}>{skin("grow")}<Mark name="hand" size={size} /><b>{QUIET.grow.title}</b><span>{QUIET.grow.line(page.grow.n)}</span>{price}</Choice>
       </div>
-      {page.grow.open && <p className="hf-under-row"><Exchange obs={obs} room={page.grow} /></p>}
     </Page>
   );
 }
@@ -401,7 +399,7 @@ export function GraveyardPage(props: Props) {
   const any = page.things.some((t) => t.lifted);
   return (
     <Page {...props} at="graveyard" foot={<Go k="done" quiet={!any}>{any ? GRAVES.done : GRAVES.nothing}</Go>}>
-      <Head under={<span className="hf-lifting">{Array.from({ length: page.hands }, (_, i) => <Hand key={i} size={phone ? 18 : 30} open={i >= page.held} />)}<b>{GRAVES.held(page.held, page.hands)}</b>{page.overboard > 0 && <em>{GRAVES.overboard(page.overboard)}</em>}{page.behind > 0 && <em>{GRAVES.behind(page.behind)}</em>}</span>}>{GRAVES.title}</Head>
+      <Head under={<><span className="hf-lifting">{Array.from({ length: page.hands }, (_, i) => <Hand key={i} size={phone ? 18 : 30} open={i >= page.held} />)}<b>{GRAVES.held(page.held, page.hands)}</b>{page.overboard > 0 && <em>{GRAVES.overboard(page.overboard)}</em>}{page.behind > 0 && <em>{GRAVES.behind(page.behind)}</em>}</span>{obs.racks.free > 0 && page.overboard === 0 && page.things.some((t) => t.card !== null) && <Exchange obs={obs} room={{ open: true, why: null, overboard: false }} />}</>}>{GRAVES.title}</Head>
       <div className="hf-row hf-graves">
         {page.things.map((t, i) => (
           <span key={i} className="hf-thing" data-lifted={t.lifted}>
@@ -418,7 +416,6 @@ export function GraveyardPage(props: Props) {
           </span>
         ))}
       </div>
-      {obs.racks.free > 0 && page.overboard === 0 && page.things.some((t) => t.card !== null) && <p className="hf-under-row"><Exchange obs={obs} room={{ open: true, why: null, overboard: false }} /></p>}
     </Page>
   );
 }
