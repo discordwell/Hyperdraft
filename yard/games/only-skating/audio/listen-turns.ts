@@ -54,7 +54,7 @@ function write(name: string, x: Float32Array): string {
   const rows = Array.from({ length: Math.ceil(x.length / RATE / 4) }, (_, i) => {
     const row = join(dir, `${name}.${i}.ppm`), part = new Float32Array(4 * RATE);
     part.set(x.subarray(i * 4 * RATE, (i + 1) * 4 * RATE));
-    writeFileSync(row, picture(part, 0.45, -30, 62));
+    writeFileSync(row, picture(part, 0.45, -20, 60));
     return row;
   });
   const laid = spawnSync("montage", [...rows, "-tile", "1x", "-geometry", "+0+3", "-background", "#181820", join(dir, `${name}.png`)], { encoding: "utf8" });

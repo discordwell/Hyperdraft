@@ -135,7 +135,8 @@ function poseAsks(poses: readonly BeatOf<"pose">[], at: At): readonly Ask[] {
     if (p.pose.startsWith("slam")) {
       const from = p.after ?? 0, wind = (p.ms ?? 0) * SLAM_LANDS, rise = RISES.find(([, ms]) => ms <= wind + 30) ?? RISES[2];
       if (line.length === 0) out.push({ sound: "land.breath", after: Math.max(0, from - 200) });
-      out.push({ sound: rise[0], after: Math.max(0, Math.round(from + wind - rise[1])) });
+      // The music goes out of the street with the air.
+      out.push({ sound: rise[0], after: Math.max(0, Math.round(from + wind - rise[1])), dip: 9 });
       continue;
     }
     if (isFive(p.pose)) out.push({ sound: p.pose, after: p.after ?? 0, dip: 10 });

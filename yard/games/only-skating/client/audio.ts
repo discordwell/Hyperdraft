@@ -8,6 +8,7 @@ import { sharedAudio, soundsFrom } from "../../../packages/shell/src/audio/share
 import type { GameAudio, ModelOf, PageKind, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { AIR, airOf } from "../audio/beds.ts";
 import { MIX } from "../audio/mix.ts";
+import type { SkateSound } from "../audio/patches.ts";
 import { PATCHES } from "../audio/patches.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { isUnder } from "./shape.tsx";
@@ -34,8 +35,12 @@ function handled(from: ModelOf<Shape>, to: ModelOf<Shape>): SoundAsk | null {
   return { sound: to.aim === null ? "card.back" : "card.lift" };
 }
 
+/** What the first minute asks for, in its order: the sounds are drawn one after another from the first press on. */
+const FIRST: readonly SkateSound[] = ["page.turn", "ui.press", "board.push", "card.draw", "card.lift", "card.play", "line.note", "board.pop", "board.down", "board.roll", "card.back", "trick.flip", "trick.spin", "trick.grind", "trick.hands", "block.up", "card.slide", "foes.boots", "foe.comes.1", "foe.swing.1", "foe.comes.2", "foe.swing.2", "her.hurt.1", "her.block.1", "land.breath"];
+const sounds = { ...soundsFrom(PATCHES), ...OWN_SOUNDS };
+
 export const audio: GameAudio<Shape> = {
-  sounds: { ...soundsFrom(PATCHES), ...OWN_SOUNDS },
+  sounds: { ...Object.fromEntries(FIRST.map((id) => [id, sounds[id]!])), ...sounds },
   beds: { ...AIR, ...shared.beds },
   // `part`: below the city's streets, where the act's own air does not reach.
   at: (o) => ({ act: o.run.act, boss: false, part: isUnder(o) ? 1 : 0 }),
