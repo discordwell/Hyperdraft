@@ -8,8 +8,8 @@ import { game } from "../../content/index.ts";
 import { ART_STEPS, GLYPH_WINDOW, NARROW_UNDER, windowHeight } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { bareFrom, cardPicture } from "../pictured.tsx";
 import { keyOf } from "../skin/acts.ts";
-import { pictureOf } from "../skin/pictures.ts";
-import { BY_FOOT, BY_TOP, SHOTS, shotOf } from "../skin/shots.ts";
+import { faceAcross, liesIn, pictureOf } from "../skin/pictures.ts";
+import { ACROSS, BY_FOOT, BY_TOP, SHOTS, shotOf } from "../skin/shots.ts";
 import { STAGED } from "../skin/staged.ts";
 import { shots } from "../skin/stills.ts";
 
@@ -49,10 +49,22 @@ describe("the cards' pictures", () => {
       window.remove();
       return place;
     };
-    expect(["beast_duck", "beast_surprise", "beast_selfie"].map(at)).toEqual(["50% 100%", "50% 0%", "50% 38%"]);
+    const three = ["beast_duck", "beast_surprise", "beast_selfie"];
+    expect(three.map(at)).toEqual(["50% 100%", "50% 0%", "50% 38%"]);
+    // A tab of the phone's hand, which places its picture itself.
+    expect(three.map((card) => liesIn(pictureOf(card), 132, 47))).toEqual(["50% 100%", "50% 0%", "50% 38%"]);
     const placed = [...BY_TOP, ...BY_FOOT];
     expect(placed.filter((card) => !CARDS.map(keyOf).includes(card))).toEqual([]);
     expect(new Set(placed).size).toBe(placed.length);
+  });
+
+  // Regression (a desk's hand of ten, 2026-12-23): Found You! showed the edge of his teeth, and Duck half his grin.
+  it("shows the thing itself in a window that is too narrow for the picture, where it does not stand in the middle", () => {
+    // A covered card of ten: 110 px in sight of a window 164 by 174.
+    const seenAt = (card: string): number => faceAcross(pictureOf(card)) * 348 + (parseFloat(liesIn(pictureOf(card), 164, 174, 110)) / 100) * (164 - 348);
+    for (const card of ["beast_duck", "beast_found_you", "beast_dont_flinch"]) expect(seenAt(card), card).toBeCloseTo(55, 0);
+    expect(faceAcross(pictureOf("beast_found_you"))).toBeLessThan(0.42);
+    expect(Object.keys(ACROSS).filter((card) => !CARDS.map(keyOf).includes(card))).toEqual([]);
   });
 
   it("leaves a card its sign where the page draws no 3D", () => {

@@ -75,12 +75,23 @@ export const BY_TOP: readonly string[] = [
   "give_away", "crowd_barrier", "giveaway", "eleven", "jumble_sale", "triple_dog", "winner_takes", "read_rules",
   "cold_spot", "mixed_company", "monster_vents", "bargain_bin", "plus_one", "carry_set", "lean_on_it", "bars_house",
   "go_viral", "surprise", "front_row", "speaker_stack", "hype_man", "put_up_bars", "creepy_mask", "lights_out", "shout_out",
-  "wait_for_it", "reaction_shot", "double_up", "last_to_leave", "over_shoulder", "ghost_story",
+  "wait_for_it", "reaction_shot", "double_up", "last_to_leave", "over_shoulder", "ghost_story", "house", "like_sub",
 ];
 export const BY_FOOT: readonly string[] = [
   "duck", "under_bed", "under_covers", "ringing_ears", "lights_low", "bring_friend", "nightmare_fuel", "warehouse",
-  "got_you",
+  "got_you", "bury_tape", "mic_drop",
 ];
+
+/**
+ * Where across the finished picture, from its left, the thing stands that a window narrower than the picture shows, where
+ * that is not the middle its shot is built round. Regression (a desk's hand of ten, 2026-12-23): Found You! showed the
+ * edge of his teeth, Duck half his grin, and Don't Flinch the gap between two faces.
+ */
+export const ACROSS: Readonly<Record<string, number>> = {
+  duck: 0.44, hello: 0.54, dont_flinch: 0.34, encore: 0.56, found_you: 0.38, brace: 0.6, bet_cant: 0.56, there_there: 0.58,
+  louder: 0.46, slam: 0.44, not_you: 0.55, help_me_out: 0.42, knitted: 0.34, double_feature: 0.36, eleven: 0.58,
+  plus_one: 0.46, jumble_sale: 0.46, dinner_gong: 0.6, boo: 0.58, domino: 0.55, lean_on_it: 0.44, going_live: 0.54,
+};
 
 /** How a card's picture is taken, by its key in the pool; a card with no row yet is a scare. */
 export function shotOf(card: string): Shot {
