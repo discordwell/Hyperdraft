@@ -109,7 +109,7 @@ export function* thinking(M, s, T, how = HARD, first = true) {
   for (const set of new Set([...front.slice(0, how.sets), start])) {
     let lay = [set, ...(fire ? [add(set, ['fire'])] : [])].filter(Boolean)
     for (let i = 0; i < 6; i++) {
-      const next = []; for (const p of lay) { const kinds = new Set(); for (const c of p.mid.hand) { if (kinds.has(c.id)) continue; kinds.add(c.id); for (const keys of M.lays(p.mid, c)) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } } for (const keys of [...M.loads(p.mid), ...M.twices(p.mid), ...M.draws(p.mid)]) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } }
+      const next = []; for (const p of lay) { const kinds = new Set(); for (const c of p.mid.hand) { if (kinds.has(c.id)) continue; kinds.add(c.id); for (const keys of M.lays(p.mid, c)) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } } for (const keys of [...M.loads(p.mid), ...M.twices(p.mid), ...(M.canFire(p.mid) ? [['fire']] : [])]) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } }
       if (!next.length) break; lay = next.sort((a, b) => b.b - a.b).slice(0, how.cards)
     }
   }

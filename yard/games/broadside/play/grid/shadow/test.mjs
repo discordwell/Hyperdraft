@@ -156,6 +156,15 @@ test('where a torpedo in a bay is told to meet him is where it meets him, for ea
   assert.ok(met > 5, `${met}`)
 })
 
+test('one ship that is out can be told to work twice: both blows are told together, it costs its orders, a flight burns two turns of fuel, and coming home gives the orders back', () => {
+  let s = rules.now(rules.start(2, 'match.headlong', 'hard', { deck: ['corvette', 'fighters', 'fighters', 'fighters', 'fighters'] })); const [x, y] = cell(s.him, 0, 2)
+  s.rubble = []; s.ships = ['corvette', 'fighters'].map((id, i) => ({ id: s.next++, kind: id, card: id, x: x + (s.him.face % 2 ? 0 : i), y: y + (s.him.face % 2 ? i : 0), face: 0, hull: CARDS[id].hull, of: CARDS[id].hull, go: CARDS[id].go, fuel: CARDS[id].fuel ?? null, load: 0, guard: 0, sent: 0, on: 'him', keep: [0, 2], bay: null, prey: null, boarded: 0, age: 1, struck: 0 }))
+  const [c, f] = s.ships.map((p) => `s${p.id}`), at = (q, id) => rules.see(q).ships.find((p) => p.id === id), brings = (q, id) => at(q, id).work.reduce((n, w) => n + w.n, 0)
+  assert.deepEqual([at(s, c).canTwice, brings(s, c)], [true, 2]); const on = press(s, `twice:${c}`); assert.deepEqual([at(on, c).twice, at(on, c).canTwice, brings(on, c), brings(on, f), s.orders - on.orders], [true, false, 4, 1, RULES.twice])
+  const flew = press(s, `twice:${f}`); assert.equal(press(flew, 'end').ships.find((p) => p.card === 'fighters').fuel, CARDS.fighters.fuel - 2); assert.ok(!press(on, 'end').ships.some((p) => p.twice))
+  const home = rules.legal(flew).find((k) => k.key.startsWith(`send:${f}:b`)); if (home) assert.equal(press(flew, home.key).orders, s.orders)
+})
+
 test('a mine under a great ship brings what its card says, past the armor of the bow that comes over it', () => { // 23 December: four of its five were stopped there
   const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })), [x, y] = cell(s.him, 4, 0); s.rubble = []; s.torps = [{ id: s.next++, kind: 'mine', card: 'mine', mine: 1, x, y, face: 0, n: CARDS.mine.hits, run: 0, turns: 0, hull: 1 }]
   assert.equal(s.him.lights - press(s, 'his:', 'end').him.lights, CARDS.mine.hits)

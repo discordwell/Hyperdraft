@@ -1,7 +1,7 @@
 // The rules on the shared table: core.mjs, ships.mjs and foes.mjs in the words of the door (README.md).
 import { DRILLED, NOTES, WORDS } from './words.mjs'
 import { ACTS, BY_ACT, FIGHTS, MATCHES, TRADES } from './road.mjs'
-import { B, canLoad, CARDS, FOES, IN, PARTS, ROWS, RULES, W, armorAt, bodyOf, canFire, canPull, canRing, canWheel, cell, cellsOf, clone, costs, count, course, end, farOf, fid, fire, fromMass, fullSide, grid, inMass, inRubble, inWake, lay, lineOf, listen, marksOf, newFight, plain, platesOf, pull, quick, reload, ring, shuffle, smallOf, twice, canTwice, canDraw, drawOne, wheel } from './core.mjs'
+import { B, canLoad, CARDS, FOES, IN, PARTS, ROWS, RULES, W, armorAt, bodyOf, canFire, canPull, canRing, canWheel, cell, cellsOf, clone, costs, count, course, end, farOf, fid, fire, fromMass, fullSide, grid, inMass, inRubble, inWake, lay, lineOf, listen, marksOf, newFight, plain, platesOf, pull, quick, reload, ring, shuffle, smallOf, twice, canTwice, wheel } from './core.mjs'
 import { fallsOf } from './foes.mjs'
 import { carried } from './left.mjs'
 import { PARTS_OF, besideFoe, fits, homes, hullOf, mark, mayOut, nearest, out, partOf, send, shipOf, shutBy, sid, stopper, target, ways } from './ships.mjs'
@@ -126,7 +126,6 @@ export function legal(s) {
   for (const by of [1, -1]) if (canRing(s, by)) keys.push({ key: `ring:${by}`, kind: 'helm', hot: by > 0 ? 'W' : 'S', text: `${by > 0 ? 'Faster' : 'Slower'}: ${s.speed + by} ahead`, brief: `${by > 0 ? 'Faster' : 'Slower'} ${s.speed + by}` })
   if (canFire(s)) keys.push({ key: 'fire', kind: 'fire', text: 'Fire', hot: 'F' })
   for (let b = 0; b < 6; b++) if (canLoad(s, b)) keys.push({ key: `load:${b}`, kind: 'load', bay: b, text: `Load the ${NAMES[s.guns[b]]}`, to: { own: outer(s, b) }, undo: `${NAMES[s.guns[b]]} loaded, ${BAYS[b]}` })
-  if (canDraw(s)) keys.push({ key: 'draw', kind: 'draw', text: 'Draw a card' })
   for (const p of s.ships) if (canTwice(s, p)) keys.push({ key: `twice:${sid(p)}`, kind: 'twice', ship: sid(p), text: `${NAMES[p.card]} works twice`, undo: `${NAMES[p.card]}, twice` })
   for (const c of s.hand) if (s.orders >= costs(s, c)) {
     const K = CARDS[c.id], name = NAMES[c.id], add = (k, to, where) => keys.push({ key: `card:${c.uid}:${k}`, kind: 'card', text: name, card: c.uid, to, undo: `${name}, ${where}` })
@@ -151,14 +150,14 @@ export function legal(s) {
 const with1 = (s, x, y) => { if (s.him) return mark(s, { on: null, x, y }); const f = target(s, { on: null, x, y }); return f && { id: fid(f) } }
 function act(s, key) {
   const [what, a, b, how] = key.split(':'), i = what === 'card' ? s.hand.findIndex((c) => c.uid === a) : -1
-  return what === 'end' ? end(s) : what === 'fire' ? fire(s) : what === 'load' ? reload(s, Number(a)) : what === 'twice' ? twice(s, a) : what === 'draw' ? drawOne(s) : what === 'wheel' ? wheel(s, Number(a)) : what === 'tugs' ? pull(s, Number(a)) : what === 'ring' ? ring(s, Number(a)) : what === 'send' ? send(s, a, b, how) : i >= 0 && (/^[fmsw]/.test(b) ? lay(s, i, -1, b) : lay(s, i, Number(b)))
+  return what === 'end' ? end(s) : what === 'fire' ? fire(s) : what === 'load' ? reload(s, Number(a)) : what === 'twice' ? twice(s, a) : what === 'wheel' ? wheel(s, Number(a)) : what === 'tugs' ? pull(s, Number(a)) : what === 'ring' ? ring(s, Number(a)) : what === 'send' ? send(s, a, b, how) : i >= 0 && (/^[fmsw]/.test(b) ? lay(s, i, -1, b) : lay(s, i, Number(b)))
 }
 /** His orders, in his own chair: `his:<key>;<key>`, or `his` alone and minds.captain gives them. */
 function orders(s, key) {
   if (!s.waits) return false
   const thinks = () => { const was = listen(null); try { return minds.captain(veiled(turned(s)), s.captain.temper) } finally { listen(was) } } // what he only thinks of is not told (23 December: every turn he had played through in his head stood among the events)
-  let keys = key === 'his' ? thinks() : key.slice(4).split(';').filter(Boolean)
-  for (let i = 0; i < 4; i++) { const at = keys.indexOf('draw'); for (const k of at < 0 ? keys : keys.slice(0, at + 1)) if (k !== 'end') them(s, () => act(s, k)); if (at < 0 || key !== 'his') break; keys = thinks() }
+  const keys = key === 'his' ? thinks() : key.slice(4).split(';').filter(Boolean)
+  for (const k of keys) if (k !== 'end') them(s, () => act(s, k))
   s.waits = 0; return true
 }
 export function step(from, key) {
