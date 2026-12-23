@@ -438,7 +438,7 @@ function afterArt(plan) {
   const n = {}; for (const e of plan.evs) { if (e.t === 'hurt') n[e.id] = (n[e.id] ?? 0) + e.n }
   for (const p of st.people) { const now = at.people.find((x) => x.id === p.id), A = p.hold ? endOf(V.P, p.hold) : pt(p.cell), gone = !now
     if (now && now.cell !== p.cell && now.cell !== NOWHERE) a += arrow(A, pt(now.cell), HUE[p.kind], 9)
-    if (n[p.id]) a += gone ? loud(A.x, A.y - S * .5, 'GIVES UP', 27, HUE.good) : loud(A.x, A.y - S * .5, '−' + n[p.id], 38, HUE.bad) }
+    if (n[p.id]) a += gone ? loud(A.x, A.y + S * .95, 'GIVES UP', 27, HUE.good) : loud(A.x, A.y + S * .98, '−' + n[p.id], 38, HUE[p.kind]) }
   for (const c of st.chairs) { const now = at.chairs.find((x) => x.id === c.id); if (!now) a += loud(pt(c.cell).x, pt(c.cell).y + 10, '✕', 44, HUE.bad); else if (now.cell !== c.cell) a += arrow(pt(c.cell), pt(now.cell), '#6d4320', 9) }
   for (const c of at.chairs) if (!st.chairs.some((x) => x.id === c.id)) a += chairArt(pt(c.cell), true)
   return a
@@ -493,7 +493,7 @@ function underArt() {
     a += LESSON.map((_, i) => `<circle cx="${x - w / 2 + 60 + i * 26}" cy="${y + S * 2.75}" r="8" fill="${i <= lesson ? '#ffd95e' : '#5a606a'}"/>`).join('') + `<rect x="${x + w / 2 - 170}" y="${y + S * 2.3}" width="150" height="56" rx="12" fill="#e8e3d8"/>` + txt(x + w / 2 - 95, y + S * 2.3 + 39, 'SKIP', 28)
     hit(x + w / 2 - 170, y + S * 2.3, 150, 56, () => { lesson = null; learned(); begin() })
     if (T.grab && !busy && !drag) { const e = T.grab === 'w' ? midOf(V.P) : endOf(V.P, T.grab); a += `<circle cx="${e.x}" cy="${e.y}" r="${S * .78}" fill="none" stroke="#ffd95e" stroke-width="9"/>` }
-  } else [...Object.entries(st.stays).map(([k, n]) => CARDS[k].name + (n > 1 ? ' ×' + n : '') + (k === 'momentum' ? '  +' + st.spin * n : '') + (k === 'patter' ? '  +' + st.words * n : '')), ...(st.helpers ? [st.helpers + ' HELPING'] : [])].forEach((s, i) => { a += txt(x, y + 40 + i * 36, s, 27, '#ffd95e') })
+  } else if (!st.over || busy) [...Object.entries(st.stays).map(([k, n]) => CARDS[k].name + (n > 1 ? ' ×' + n : '') + (k === 'momentum' ? '  +' + st.spin * n : '') + (k === 'patter' ? '  +' + st.words * n : '')), ...(st.helpers ? [st.helpers + ' HELPING'] : [])].forEach((s, i) => { a += txt(x, y + 40 + i * 36, s, 27, '#ffd95e') })
   return a
 }
 const learned = () => { try { localStorage.setItem('corner-lesson', '1') } catch { } }
@@ -519,10 +519,11 @@ function draw() {
   if (!busy && !drag && sel == null && !st.over) for (const end of ['s', 'q']) if (over_?.end === end) { const e = endOf(V.P, end); a += `<circle cx="${e.x}" cy="${e.y}" r="${S * .62}" fill="none" stroke="#fff" stroke-width="6"/>` }
   for (const f of floats) a += `<g opacity="${f.o}">${loud(f.x, f.y, f.s, f.size ?? 40, f.hue)}</g>`
   a += sideArt(plan) + underArt()
-  a += `<rect x="12" y="12" width="64" height="54" rx="12" fill="#e8e3d8"/><path d="M28 28h32M28 39h32M28 50h32" stroke="#1d2127" stroke-width="5"/>`; hit(6, 6, 80, 70, () => { menu = !menu; draw() })
+  a += `<g transform="translate(0 ${VH - 78})"><rect x="12" y="12" width="64" height="54" rx="12" fill="#e8e3d8"/><path d="M28 28h32M28 39h32M28 50h32" stroke="#1d2127" stroke-width="5"/></g>`; hit(0, VH - 78, 92, 78, () => { menu = !menu; draw() })
   if (plan && plan.at.over === 'won' && plan.keys.length) a += loud(540, 70, 'OUT BY THE STAIR', 44, HUE.good)
   if (tip && !drag) a += tipArt(tip)
-  if (st.over && !busy && lesson == null) { a += `<rect x="250" y="${VH / 2 - 120}" width="580" height="240" rx="22" fill="#14171b" opacity=".94"/>` + txt(540, VH / 2 - 40, st.over === 'won' ? 'PAST THIS FLOOR' : st.hp <= 0 ? 'WORN OUT' : 'IT STAYS HERE', 50, st.over === 'won' ? '#7be495' : '#ff8d80') + `<rect x="290" y="${VH / 2 + 10}" width="240" height="76" rx="14" fill="#e8e3d8"/><rect x="550" y="${VH / 2 + 10}" width="240" height="76" rx="14" fill="#ffd95e"/>` + txt(410, VH / 2 + 58, 'AGAIN', 30) + txt(670, VH / 2 + 58, 'ANOTHER', 30); box.unshift({ x: 290, y: VH / 2 + 10, w: 240, h: 76, act: () => begin() }, { x: 550, y: VH / 2 + 10, w: 240, h: 76, act: () => begin({ seed: saved.seed + 1 }) }) }
+  if (st.over && !busy && lesson == null) { const x = OX + S * 7.5, y = OY + S * SQ * 5.08; a += txt(x, y + 46, st.over === 'won' ? 'PAST THIS FLOOR' : st.hp <= 0 ? 'WORN OUT' : 'IT STAYS HERE', 46, st.over === 'won' ? '#7be495' : '#ff8d80')
+    ;[['AGAIN', '#e8e3d8', () => begin()], ['ANOTHER', '#ffd95e', () => begin({ seed: saved.seed + 1 })]].forEach(([t, hue, act], i) => { const X = x - 250 + i * 255; a += `<rect x="${X}" y="${y + 72}" width="245" height="76" rx="14" fill="${hue}"/>` + txt(X + 122, y + 121, t, 32); box.unshift({ x: X, y: y + 72, w: 245, h: 76, act }) }) }
   if (menu) a += menuArt()
   svg.innerHTML = a
 }
@@ -552,7 +553,7 @@ async function play(evs, first) {
     }
     if ((e.t === 'pushed' || e.t === 'ducks' || e.t === 'flies') && (p ?? c)) { const o = p ?? c, a = { x: o.x, y: o.y }, b = pt(e.to); if (p) p.hold = ''; await tween(200, (k) => { o.x = a.x + (b.x - a.x) * k; o.y = a.y + (b.y - a.y) * k }) }
     if (e.t === 'breaks' && c) delete V.chairs[e.id]
-    if (e.t === 'hurt' && p) { p.hp -= e.n; const at = p.hold ? holdSpot(V.P, p) : p; float(at.x, at.y - 20, '−' + e.n, HUE.bad); await wait(140) }
+    if (e.t === 'hurt' && p) { p.hp -= e.n; const at = p.hold ? holdSpot(V.P, p) : p; float(at.x, at.y + 40, '−' + e.n, HUE[p.kind]); await wait(140) }
     if ((e.t === 'leaves' || e.t === 'helps') && p) { const at = p.hold ? holdSpot(V.P, p) : p; float(at.x, at.y - 40, e.t === 'helps' ? 'HELPS' : 'GIVES UP', HUE.good, 30); await tween(300, (k) => { p.o = 1 - k }); delete V.people[e.id] }
     if (e.t === 'walks' && p) for (const cell of e.path.slice(1)) { const a = { x: p.x, y: p.y }, b = pt(cell); await tween(170, (k) => { p.x = a.x + (b.x - a.x) * k; p.y = a.y + (b.y - a.y) * k }) }
     if (e.t === 'holds' && p) { p.hold = e.end; draw(); await wait(200) }
