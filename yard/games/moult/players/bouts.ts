@@ -13,29 +13,40 @@ import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
-import type { GameState } from "../../../packages/core/src/index.ts";
+import type { EventBlock, GameState } from "../../../packages/core/src/index.ts";
 import { actionKey, caseDef, createCard, createLog, giveRelic, legalAction, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
+import { PLAYER } from "../mechanics/beasts/own.ts";
 import { dial } from "./dial.ts";
 import { PILOTS } from "./run.ts";
 
 type Before = { readonly pilot: string; readonly seed: number; readonly act: number; readonly tier: string; readonly id: string; readonly state: GameState };
-type Bout = { readonly dial: string; readonly give: string; readonly pilot: string; readonly seed: number; readonly id: string; readonly from: number; readonly to: number; readonly turns: number; readonly moults: number };
+type Bout = { readonly dial: string; readonly give: string; readonly pilot: string; readonly seed: number; readonly id: string; readonly from: number; readonly to: number; readonly turns: number; readonly moults: number;
+  /** Her Might as turns 3 and 5 begin, and what each source had given by then: `shed` her own moult, `shed:ID` one a card or jar made, else what the log calls it. */
+  readonly at: Readonly<Record<string, number>>; readonly by: Readonly<Record<string, Readonly<Record<string, number>>>>; /** Each moult: the turn, the Shell, the Might. */ readonly shed: readonly (readonly [number, number, number])[] };
 
 const [mode, ...argv] = process.argv.slice(2);
 const flag = (name: string, or: string): string => { const i = argv.indexOf(`--${name}`); return i < 0 ? or : argv[i + 1]!; };
 const [part, of] = flag("part", "-1/1").split("/").map(Number) as [number, number];
 const say = (x: Before | Bout): void => void process.stdout.write(`${JSON.stringify(x)}\n`);
 const still = (): number => 0;
+const HERS = JSON.stringify(PLAYER);
 
+type Told = { readonly e: string; readonly ev?: string; readonly n?: number; readonly told?: string; readonly unit?: unknown; readonly status?: string; readonly delta?: number };
+/** Everything that happened, in order, each with the label of the card, relic or turn it happened in. */
+const flat = (blocks: readonly EventBlock[]): { readonly x: Told; readonly in: string }[] => {
+  const inside = (b: EventBlock): { readonly x: Told; readonly in: string }[] => b.children.flatMap((c) => ("children" in c ? inside(c) : [{ x: c as unknown as Told, in: b.label }]));
+  return blocks.flatMap(inside);
+};
+type Went = { readonly state: GameState; readonly key: string; readonly events: readonly EventBlock[] };
 /** A move of this player's, and where it leads. */
-function on(p: ReturnType<(typeof PILOTS)[string]>, state: GameState): { readonly state: GameState; readonly key: string } | null {
+function on(p: ReturnType<(typeof PILOTS)[string]>, state: GameState): Went | null {
   const o = observe(game, state);
   if (o.legal.length === 0) return null;
   const m = o.screen.view === "encounter" ? p.fight(game, state, o, still) : p.road(game, state, o, still);
   const key = typeof m === "string" ? m : actionKey(m);
   const went = step(game, state, legalAction(game, state, key as never)!.action);
-  return went.ok ? { state: went.state, key } : null;
+  return went.ok ? { state: went.state, key, events: went.events } : null;
 }
 
 if (mode !== "read" && part < 0) {
@@ -92,14 +103,27 @@ if (mode !== "read" && part < 0) {
       const from = state.run.hp;
       startEncounter(sim, { caseId: id as never, soured: false, street: null });
       let turns = 0, moults = 0;
+      const at: Record<string, number> = {}, by: Record<string, Record<string, number>> = {}, got: Record<string, number> = {}, shed: [number, number, number][] = [];
+      if ((state.screen as { screen: string }).screen === "encounter") got["as it began"] = (state.screen as unknown as { enc: { player: { statuses: { grit: number } } } }).enc.player.statuses.grit;
       while (state.screen.screen === "encounter" && turns <= 80) {
         turns = state.screen.enc.turn;
+        if ((turns === 3 || turns === 5) && at[turns] === undefined) { at[turns] = (state.screen.enc.player.statuses as unknown as { grit: number }).grit; by[turns] = { ...got }; }
         const went = on(p, state)!;
         if (went.key.startsWith("mech:moult:moult")) moults++;
+        const card = went.key.startsWith("play:") ? state.run.deck[Number(went.key.split(":")[1]) as never]!.card as string : null;
+        let off: number | null = null;
+        for (const { x, in: label } of flat(went.events)) {
+          if (x.e === "mech" && x.ev === "moult") { shed.push([turns, x.n!, 0]); off = x.told?.endsWith("Might.") === true ? x.n! : null; }
+          if (x.e !== "status" || x.status !== "grit" || JSON.stringify(x.unit) !== HERS) continue;
+          const from = off !== null ? (card === null ? "shed" : `shed:${card}`) : label;
+          if (off !== null) shed.at(-1)![2] = x.delta!;
+          off = null;
+          got[from] = (got[from] ?? 0) + x.delta!;
+        }
         state = went.state;
       }
       const lost = state.screen.screen === "encounter" || (state.screen.screen === "over" && (state.screen as { result: string }).result === "lost");
-      say({ dial: dials[d]!, give: /^whole:(\w+)/.exec(give)?.[1] ?? give, pilot: b.pilot, seed: b.seed, id, from, to: lost ? 0 : state.run.hp, turns, moults });
+      say({ dial: dials[d]!, give: /^whole:(\w+)/.exec(give)?.[1] ?? give, pilot: b.pilot, seed: b.seed, id, from, to: lost ? 0 : state.run.hp, turns, moults, at, by, shed });
     }
   }
 } else {
