@@ -15,7 +15,7 @@ import { MOULT, viewOf } from "./view.ts";
 import type { Shape } from "../engine.tsx";
 import { HUSK, beastOf } from "../stage/beasts.ts";
 import { fromAbove } from "../stage/reach.ts";
-import { COIN, DEALS, TAKES_MS, TRADES, WALK_MS, WALK_STEPS } from "../pages/times.ts";
+import { COIN, DEALS, TAKES_MS, TRADES, UPGRADES, WALK_MS, WALK_STEPS } from "../pages/times.ts";
 import type { CameAt, Told } from "../../mechanics/road.ts";
 import type { Fall, Foe } from "./foes.ts";
 import { FALLS, GREAT, STUFF, foeOf } from "./foes.ts";
@@ -445,8 +445,9 @@ function theirs(turn: Block<GameEvent>, at: At, gain: number): Ask[] {
   return overHim(at) || !turn.children.some((c) => "children" in c && c.block === "enemyAct") ? [] : [{ sound: act === 2 ? "their.house" : act === 3 ? "their.king" : "their.wood", gain }];
 }
 
-/** An upgrade held on the page: the old words scraped off in 250 ms, the new written in 450, gold laid on the frame in 150, and the card goes to the deck. */
-const REWRITTEN: readonly Ask[] = [{ sound: "knife" }, { sound: "pen", after: 250 }, { sound: "gilt", after: 700 }, { sound: "card.gain", after: 860 }];
+/** An upgrade held on the page (pages/rewrite.tsx): the knife, the pen, the gold on the frame, and the card into the deck. */
+const WROTE = UPGRADES.scrape + UPGRADES.write;
+const REWRITTEN: readonly Ask[] = [{ sound: "knife" }, { sound: "pen", after: UPGRADES.scrape }, { sound: "gilt", after: WROTE }, { sound: "card.gain", after: WROTE + UPGRADES.gild + UPGRADES.stands + TAKES_MS.goes - 150 }];
 
 /** The sounds of one cue; `seen` is what the stage shows for it. */
 export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): readonly Ask[] {

@@ -43,6 +43,11 @@ export function lift(page: HTMLElement, el: Element, to: Element): { readonly co
   page.append(copy);
   return { copy, by: [((b.right + b.left) / 2 - (a.left + a.right) / 2) / k, ((b.top + b.bottom) / 2 - (a.top + a.bottom) / 2) / k], small: Math.min(1, (30 * k) / a.height) };
 }
+/** It rises a little and goes there. */
+export const flies = (copy: HTMLElement, [x, y]: readonly [x: number, y: number], small: number, ms: number): Animation => copy.animate(
+  [{ transform: "none", easing: "ease-out" }, { transform: `translate(${x * 0.06}px, ${-0.05 * copy.offsetHeight}px) scale(1.04)`, offset: 0.3, easing: "cubic-bezier(.5, 0, .8, .6)" }, { transform: `translate(${x}px, ${y}px) scale(${small})` }],
+  { duration: ms, fill: "forwards" },
+);
 export const lands = (to: Element, ms: number, by = 1.28): void => void to.animate([{ scale: 1 }, { scale: by }, { scale: 1 }], { duration: ms, easing: "ease-out" });
 
 /** Sends what is new to the bar while the page is held. True once it is there, and the bar may say so. */
@@ -57,12 +62,9 @@ export function useGoes(page: RefObject<HTMLElement | null>, m: Model): boolean 
     for (const { what, to } of now) {
       const el = on.querySelector<HTMLElement>(`[data-goes="${CSS.escape(what)}"]`), end = on.querySelector(to);
       if (el === null || end === null) continue;
-      const { copy, by: [x, y], small } = lift(on, el, end), up = -0.05 * copy.offsetHeight;
+      const { copy, by, small } = lift(on, el, end);
       el.style.visibility = "hidden";
-      const flight = copy.animate(
-        [{ transform: "none", easing: "ease-out" }, { transform: `translate(${x * 0.06}px, ${up}px) scale(1.04)`, offset: 0.3, easing: "cubic-bezier(.5, 0, .8, .6)" }, { transform: `translate(${x}px, ${y}px) scale(${small})` }],
-        { duration: TAKES_MS.goes * pace, fill: "forwards" },
-      );
+      const flight = flies(copy, by, small, TAKES_MS.goes * pace);
       flight.onfinish = () => {
         copy.remove();
         lands(end, TAKES_MS.lands * pace);
