@@ -40,6 +40,10 @@ export type Fall = {
   readonly how?: "sinks" | "sits" | "drops" | "flat";
   /** What it does before it comes down: a great one reels. */
   readonly reels?: Bent;
+  /** Where a picture of it lying (`pose`) takes its place as it meets the ground: how its standing one is bent by then. Without this it is pressed as low as that one is high. */
+  readonly meets?: Bent;
+  /** Its own lying picture does not give as it lands: a house stands round it. */
+  readonly firm?: true;
   /** It stays as it came down, and does not lie flat. */
   readonly stays?: true;
 };
@@ -69,5 +73,5 @@ export type Beast = {
 export const over: Fall = { ms: 620, to: { rot: -2.9, about: 1, y: -0.06 }, pose: "dead", hop: 0.16, lands: 0.62, force: 0.5 };
 export const crumple: Fall = { ms: 560, to: { sy: 0.62, sx: 1.14, bend: 0.16, lean: 0.1 }, pose: "dead", lands: 0.55, force: 0.35 };
 /** A shell with nobody in it any more: it comes down where it stood. */
-export const HUSK: Fall = { ms: 900, reels: { rot: 0.12, sy: 1.02 }, to: { sy: 0.52, sx: 1.14, rot: 0.2 }, pose: "dead", lands: 0.6, force: 0.9, how: "sinks", stays: true };
+export const HUSK: Fall = { ms: 900, reels: { rot: 0.12, sy: 1.02 }, to: { sy: 0.52, sx: 1.14, rot: 0.2 }, pose: "husk", lands: 0.6, force: 0.9, how: "sinks", stays: true };
 export const PLAIN: Omit<Beast, "moves"> = { breath: [3400, 0.012], hurt: { x: -0.16, rot: -0.1, bend: -0.08, sy: 0.95 }, heavy: 1, falls: crumple };
