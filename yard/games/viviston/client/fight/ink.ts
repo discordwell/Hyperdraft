@@ -1,5 +1,7 @@
 // The board's colours and its writing on a canvas.
 
+import type { Mark } from "./marks.ts";
+
 // The colours and letters of the first look, whatever the pages have at the moment (asked for so, 2026-12-23).
 export const C = {
   chalk: "#f8f4ec", bone: "#ebe4d8", flesh: "#e8cbbf", wine: "#6f1d3b", plum: "#43142b", lagoon: "#8fbcb2", sheen: "#8da0b3", steel: "#1b1f25", gun: "#39424d", lamp: "#ffe6a3", abyss: "#14211f",
@@ -13,10 +15,22 @@ const FACE: Readonly<Record<Face, string>> = { serif: SERIF, sans: SANS, order: 
 
 /** As a canvas has it. */
 export const font = (px: number, face: Face = "serif", weight = 700): string => `${weight} ${px}px ${FACE[face]}`;
+/** The words on a canvas since it was wiped. Whatever is written is among them, so that no note lies on a word nobody thought of: one lay on "can't be caught" (asked for so, 2026-12-23). */
+type Word = { readonly text: string; readonly x: number; readonly y: number; readonly px: number; readonly font: string; readonly align: CanvasTextAlign };
+const STAND = new WeakMap<CanvasRenderingContext2D, Word[]>();
+export const wiped = (g: CanvasRenderingContext2D): void => void STAND.set(g, []);
+const stands = (g: CanvasRenderingContext2D, text: string, x: number, y: number, px: number, align: CanvasTextAlign): void => void STAND.get(g)?.push({ text, x, y, px, font: g.font, align });
+/** The same as marks, side by side along each. */
+export function standing(g: CanvasRenderingContext2D): readonly Mark[] {
+  g.save();
+  const all = (STAND.get(g) ?? []).flatMap(({ text, x, y, px, font: f, align }) => { g.font = f; const w = g.measureText(text).width, n = Math.max(1, Math.ceil(w / px)), left = align === "left" ? x : align === "right" ? x - w : x - w / 2; return Array.from({ length: n }, (_, i) => ({ x: left + ((i + 0.5) * w) / n, y, r: 0.62 * px })); });
+  g.restore(); return all;
+}
 /** Writes with a dark edge, so that it can be read on her and on the water. */
 export function write(g: CanvasRenderingContext2D, text: string | number, x: number, y: number, px: number, color: string = C.chalk, align: CanvasTextAlign = "center", face: Face = "serif", weight = 700): void {
   g.font = font(px, face, weight);
   g.textAlign = align;
+  stands(g, String(text), x, y, px, align);
   g.textBaseline = "middle";
   g.lineJoin = "round";
   g.lineWidth = Math.max(2.5, px / 4.6);
@@ -83,10 +97,12 @@ export function drop(g: CanvasRenderingContext2D, x: number, y: number, r: numbe
 
 /** The smallest writing on the board of a desk, in a window 934 high; as `--least` in css.ts has it for the pages (asked for so by the lead, 2026-12-23). */
 export const SMALL = 16.3;
-/** No words under a hand are set smaller than this, in pixels of whatever window (asked for by the lead, 2026-12-23). */
+/** No words on the board of a desk are smaller than this, in pixels of whatever window: at 1280 x 692 the names of the ships were 12 (asked for so, 2026-12-23). */
+export const DESK = 14;
+/** The words under a hand of the first look, which stand under all of them at once: these are not set smaller than this (asked for by the lead, 2026-12-23). */
 export const LEAST = 11.5;
 /** The words under a hand, for a window 934 high, `z` being how large this one is beside that: two lines that are read in passing, in a short form of the rule (`content/shorts.ts`). The whole rule is on the hand's card, which opens by pointing (asked for so by the lead, 2026-12-23). */
-export const UNDER = 2, under = (z: number): number => Math.max(SMALL, LEAST / z);
+export const UNDER = 2, under = (z: number, least = LEAST): number => Math.max(SMALL, least / z);
 
 /** A name under a hand, no wider than its place so that it never runs into the next one: smaller, or on more lines. `unit`: pixels for each px of these sizes. */
 export function named(g: CanvasRenderingContext2D, name: string, wide: number, sizes: readonly { readonly px: number; readonly most: number }[], unit: number): { readonly lines: readonly string[]; readonly px: number; readonly fits: boolean } {
@@ -102,7 +118,7 @@ export function named(g: CanvasRenderingContext2D, name: string, wide: number, s
 /** What somebody says: in italics, line under line from its corner. */
 export function quote(t: CanvasRenderingContext2D, lines: readonly string[], x: number, y: number, px: number, color: string): void {
   t.save(); spoken(t, px); t.textAlign = "left"; t.textBaseline = "middle"; t.lineJoin = "round"; t.lineWidth = Math.max(2.5, px / 4.6); t.strokeStyle = "rgba(9,16,18,.82)"; t.fillStyle = color;
-  lines.forEach((q, i) => { const at = y + (0.65 + 1.25 * i) * px; t.strokeText(q, x, at); t.fillText(q, x, at); });
+  lines.forEach((q, i) => { const at = y + (0.65 + 1.25 * i) * px; stands(t, q, x, at, px, "left"); t.strokeText(q, x, at); t.fillText(q, x, at); });
   t.restore();
 }
 const spoken = (t: CanvasRenderingContext2D, px: number): void => { t.font = `italic 400 ${px}px ${SERIF}`; };
@@ -116,7 +132,7 @@ export function speech(t: CanvasRenderingContext2D, text: string, wide: number, 
   return { lines, w, h: 1.3 * px * lines.length };
 }
 /** The sizes of a name: for a window 934 high, and as they are on a phone. */
-export const NAMES = [{ px: 20, most: 1 }, { px: 18, most: 2 }, { px: 16, most: 2 }, { px: 14, most: 3 }] as const, NAMES_PHONE = [{ px: 13, most: 1 }, { px: 12, most: 2 }, { px: 12, most: 3 }, { px: 11, most: 3 }, { px: 10, most: 3 }] as const;
+export const NAMES = [{ px: 20, most: 1 }, { px: 18, most: 2 }, { px: 16, most: 2 }, { px: 16, most: 3 }] as const, NAMES_PHONE = [{ px: 13, most: 1 }, { px: 12, most: 2 }, { px: 12, most: 3 }, { px: 11, most: 3 }, { px: 10, most: 3 }] as const;
 /** The places of so many hands under her: from middle to middle, and how wide a name and the words may be there. */
 export function pitch(w: number, z: number, hands: number, phone: boolean): { readonly step: number; readonly name: number; readonly words: number } {
   const step = Math.min(196 * z, (w * (phone ? 0.62 : 0.66)) / Math.max(1, hands));

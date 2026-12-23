@@ -17,6 +17,7 @@ import { lasts } from "../client/fight/play.ts";
 import { door as makeDoor } from "../fight/door.ts";
 import { keys, RULES, step } from "../fight/engine.ts";
 import type { Act, State } from "../fight/types.ts";
+import { FLANK, SITS } from "../look/flank.ts";
 import { BOOK, K, ask, board, end } from "./board.ts";
 
 const door = makeDoor(BOOK);
@@ -26,7 +27,7 @@ vi.mock("../client/art.ts", () => ({ painted: () => null }));
 
 /** Answers to every name and every call with itself. */
 const nothing: unknown = new Proxy(() => undefined, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : k === "width" ? 10 : nothing), set: () => true, apply: () => nothing });
-type Written = { readonly s: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+type Written = { readonly s: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** How large its letters are, in pixels of the window. */ readonly px: number };
 /** What the top canvas has on it since it was last cleared. */
 let written: Written[] = [];
 /** The filled discs on it, each with how much had been written before it: a picture that may lie on a number. */
@@ -44,7 +45,7 @@ function paper(canvas: { readonly className: string }): unknown {
     setTransform: (k: number) => { at = { k, x: 0, y: 0 }; kept = []; }, translate: (x: number, y: number) => { at = { ...at, x: at.x + x * at.k, y: at.y + y * at.k }; }, scale: (k: number) => { at = { ...at, k: at.k * k }; },
     clearRect: () => { if (canvas.className === "hff-top") { written = []; discs = []; rings = []; plates = []; } }, fillRect: () => { if (own["globalCompositeOperation"] === "destination-in" && Number(/([\d.]+)\)$/.exec(String(own["fillStyle"]))?.[1]) <= 0.3) (does["clearRect"] as () => void)(); }, beginPath: () => { disc = null; }, arc: (x: number, y: number, r: number) => { disc = { x: at.x + x * at.k, y: at.y + y * at.k, r: r * at.k }; }, stroke: () => { if (disc !== null && canvas.className === "hff-top") rings.push({ ...disc, color: String(own["strokeStyle"]) }); }, fill: () => { if (disc !== null && disc.r > 11 && canvas.className === "hff-top") discs.push({ ...disc, after: written.length }); }, measureText: (s: string) => ({ width: wide(String(s)) }),
     roundRect: () => { if (canvas.className === "hff-top" && own["fillStyle"] === "rgba(13,23,25,.92)" && [C.good, "#ff9384"].includes(String(own["strokeStyle"]))) plates.push(String(own["strokeStyle"])); },
-    fillText: (s: string, x: number, y: number) => { const w = wide(String(s)), left = own["textAlign"] === "left" ? 0 : own["textAlign"] === "right" ? w : w / 2; if (canvas.className === "hff-top" && Number(own["globalAlpha"]) > 0.3) written.push({ s: String(s), x: at.x + (x - left) * at.k, y: at.y + (y - 0.36 * px()) * at.k, w: w * at.k, h: 0.72 * px() * at.k }); },
+    fillText: (s: string, x: number, y: number) => { const w = wide(String(s)), left = own["textAlign"] === "left" ? 0 : own["textAlign"] === "right" ? w : w / 2; if (canvas.className === "hff-top" && Number(own["globalAlpha"]) > 0.3) written.push({ s: String(s), x: at.x + (x - left) * at.k, y: at.y + (y - 0.36 * px()) * at.k, w: w * at.k, h: 0.72 * px() * at.k, px: px() * at.k }); },
   };
   return new Proxy({}, { get: (_, k) => does[k as string] ?? own[k as string] ?? nothing, set: (_, k, to) => { own[k as string] = to; return true; } });
 }
@@ -88,14 +89,17 @@ let astray = 0;
 /** Whether her hands rest on her back, and how bright each of her ribs was lit last. */
 /** Whether it is known where her back is. */
 let backed = false;
+/** Whether she lies where the new look paints her: her ribs, and the line of her back. */
+let painted = false;
+const lying = (w: number, h: number): { readonly rib: (i: number) => Spot; readonly under: (x: number) => Spot } => { const long = 0.8 * w, k = long / FLANK.w, ox = 0.5 * w - long / 2 + SITS.x * long, oy = 0.57 * h - (FLANK.h * k) / 2 + SITS.y * long, { back } = FLANK; return { rib: (i) => ({ x: ox + FLANK.lanes[i]![0] * k, y: oy + FLANK.lanes[i]![1] * k }), under: (x) => ({ x, y: oy + (back.reduce((a, b) => (Math.abs(b[0] - (x - ox) / k) < Math.abs(a[0] - (x - ox) / k) ? b : a))[1] + 6) * k }) }; };
 let rests = false, glows: Readonly<Record<string, number>> = {};
 function up(w = 1728, h = 934, phone = false, calm = true): Stage {
-  const k = w / 1728;
+  const k = w / 1728, lay = lying(w, h);
   const stage = new Made({ dataset: {}, style: {}, append: () => undefined, replaceChildren: () => undefined, querySelector: () => null, querySelectorAll: () => [] } as unknown as HTMLElement, {
     rules, calm, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: (what: ({ readonly told: { readonly title: string } } & NonNullable<typeof asks>) | null) => { card = what?.told.title ?? null; asks = what; }, city: null, living: (now: Living, goes: Goes) => { if (lit.at(-1) !== now.lights) lit.push(now.lights); bar = { now, goes }; },
-    her: { place: (id: string) => (cargo.get(id) ?? (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: (x: number) => (backed ? { x, y: 0.53 * h, nx: 0, ny: -1, tone: 0 } : null), canvas: () => null, grasps: whole, arms: (host: HTMLElement) => (whole ? { ...makeArms(host, () => null), draw: (arms: readonly Reach[]) => { reached = arms; } } : makeArms(host, () => null)), get rests() { return rests; }, tell: (what: { readonly lights?: typeof glows }) => { glows = what.lights ?? glows; }, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
+    her: { place: (id: string) => (cargo.get(id) ?? (id.startsWith("rib:") ? painted ? { ...lay.rib(+id.slice(4)), r: 30 * k } : { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: (x: number) => (painted ? { ...lay.under(x), nx: 0, ny: -1, tone: 0 } : backed ? { x, y: 0.53 * h, nx: 0, ny: -1, tone: 0 } : null), canvas: () => null, grasps: whole, arms: (host: HTMLElement) => (whole ? { ...makeArms(host, () => null), draw: (arms: readonly Reach[]) => { reached = arms; } } : makeArms(host, () => null)), get rests() { return rests; }, tell: (what: { readonly lights?: typeof glows }) => { glows = what.lights ?? glows; }, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
-  stage.size(w, h, phone ? 34 : 54, phone);
+  stage.size(w, h, phone ? 34 : painted ? 54 * k : 54, phone);
   return stage;
 }
 /** It opens when everybody can be drawn. */
@@ -2033,4 +2037,34 @@ test("a painted ship is told what it has of ours, and what it catches in its net
   const f = seen.p("f1"); expect(Math.hypot((last as unknown as Spot).x - f.x, (last as unknown as Spot).y - f.y)).toBeLessThan(140);
   expect(burst).not.toContain("chips");
   stage.dispose();
+});
+
+// What it takes to catch a ship was 12 pixels high at 1280 x 692, a large ship's name lay on a hand's, and a yellow note on "can't be caught" (2026-12-23).
+test("on a desk no word of a fight has letters under 14 pixels, nor under 16 in a window 934 high; none lies on another, and no note on any", async () => {
+  const kinds = Object.keys(KINDS).filter((k) => !["everythingInItsPlace", "station", "cable"].includes(k) && !k.startsWith("turret")), some = ["palm", "greatArm", "sling", "seam", "palm+own", "greatArm+metal", "sling"], note = [330, 80] as const;
+  const rows = kinds.flatMap((_, i) => (i % 3 === 0 ? [{ foes: kinds.slice(i, i + (i % 2 === 0 ? 3 : 4)), hands: 5 + ((i / 3) % 3), stuck: null as number | null, on: {} as Readonly<Record<string, string>> }] : []));
+  const wrong = new Set<string>(); let clock = 1000, notes = 0;
+  rests = painted = true;
+  try {
+    for (const [w, h, least] of [[1280, 692, 14], [1366, 768, 14], [1440, 900, 14], [1728, 934, 16], [1920, 1080, 16]] as const) for (const { foes, hands, stuck, on } of [...rows,
+      // A ship clings to each of six hands in turn, three others over it.
+      ...[0, 1, 2, 3, 4, 5].map((stuck) => ({ foes: ["bumboat", "tagalong", "picket", "limpet"], hands: 6, stuck, on: {} })),
+      // Six hands on one ship, two others beside it; and the great one with two.
+      { foes: ["monitor", "picket", "cutter"], hands: 6, stuck: null, on: { a0: "f1", a1: "f1", a2: "f1", a3: "f1", a4: "f1", a5: "f1" } }, { foes: ["usualChannels", "cutter", "cutter"], hands: 7, stuck: null, on: {} }, { foes: ["usualChannels", "cutter"], hands: 7, stuck: null, on: { a0: "f1", a1: "f1", a2: "f1" } }]) {
+      const s = board({ hand: some.slice(0, hands), deck: ["palm", "palm", "palm"], gone: ["palm"], foes, on, crates: 4, turn: 8, lights: 13, wounds: { 2: 4 }, things: [{ kind: "wreck", n: 5, of: "picket" }] }), stage = up(w, h), seen = stage as unknown as { p(id: string): Spot; radius(id: string): number; z: number; hulls: unknown };
+      if (stuck !== null) s.arms[stuck]!.stuck = "f4";
+      seen.hulls = { draw: () => undefined, way: () => null, gun: () => null, breaks: () => undefined, size: () => undefined, dispose: () => undefined, great: (kind: string) => kind === "usualChannels" };
+      await lies(stage, s);
+      const looks = (when: string): void => { const where = `${w}, ${foes.join()}${stuck === null ? "" : `, on hand ${stuck}`}, ${when}`; for (const q of written) if (q.px < least - 0.01) wrong.add(`${where}: "${q.s}" is ${q.px.toFixed(1)} high`); for (const c of clashes()) wrong.add(`${where}: ${c}`); };
+      looks("at rest");
+      for (const f of s.foes) {
+        const n = stage.beside({ ...seen.p(f.id), r: seen.radius(f.id) + 20 * seen.z }, ...note, stage.readable); if (n.clear) notes++;
+        for (const q of written) if (n.clear && Math.min(n.x + note[0], q.x + q.w) - Math.max(n.x, q.x) > 1 && Math.min(n.y + note[1], q.y + q.h) - Math.max(n.y, q.y) > 1) wrong.add(`${w}, ${foes.join()}: a note at ${f.kind} lies on "${q.s}"`);
+      }
+      const from = { ...seen.p("a0") }; if (w !== 1366 && w !== 1920) { stage.down(from); for (const to of ["f1", "f2", "w2"]) if (stage.busy === false && s.arms[0]!.on === null) { const at = { ...seen.p(to) }; stage.move({ x: (from.x + at.x) / 2, y: (from.y + at.y) / 2 }); stage.move(at); for (let t = 0; t < 3; t++) frame?.((clock += 200)); looks(`a hand over ${to}`); } stage.cancel(); }
+      stage.dispose();
+    }
+  } finally { rests = painted = false; }
+  expect([...wrong]).toEqual([]);
+  expect(notes).toBeGreaterThan(200);
 });

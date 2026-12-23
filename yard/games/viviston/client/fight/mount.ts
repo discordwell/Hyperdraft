@@ -78,7 +78,7 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     if (note.textContent !== what.text) note.textContent = what.text;
     const says = `${what.turn} ${innerWidth} ${innerHeight} ${what.text}`, had = stood?.says === says ? still(stood, what.at) : null;
     if (had === null || (!what.moving && stood?.acts !== what.acts)) {
-      const p = what.shy && what.moving ? null : stage.beside(what.at, note.offsetWidth, note.offsetHeight, [], had);
+      const p = what.shy && what.moving ? null : stage.beside(what.at, note.offsetWidth, note.offsetHeight, stage.readable, had);
       // A lesson never lies on a number: it waits until there is room.
       if (p === null || (what.shy && !p.clear)) { stood = null; note.style.visibility = "hidden"; return false; }
       stood = { x: p.x, y: p.y, by: { x: what.at.x, y: what.at.y }, says, acts: what.moving ? NaN : what.acts };
