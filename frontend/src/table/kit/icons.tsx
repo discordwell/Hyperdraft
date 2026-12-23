@@ -15,6 +15,9 @@ export const Question = (p: SVGProps<SVGSVGElement>) => (
 export const Back = (p: SVGProps<SVGSVGElement>) => (
   <svg {...box(p)}><path {...line} strokeWidth={2.4} d="M9 5 4 10l5 5M4.5 10H14a5.5 5.5 0 0 1 0 11h-2" /></svg>
 );
+export const Tick = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...box(p)}><path {...line} strokeWidth={3.4} d="m5 12.8 4.6 4.7L19 7" /></svg>
+);
 export const LogSign = (p: SVGProps<SVGSVGElement>) => (
   <svg {...box(p)}><path {...line} d="M12 7.5V12l3 2M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3.5 8.3M3.5 4v4.3h4.3" /></svg>
 );

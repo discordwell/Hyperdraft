@@ -171,6 +171,7 @@ class HandPort(P.MTGPort):
         game.combat_manager.combat_state.damage_order[divide["attacker"]] = divide["order"]
         me["divide"] = None
         P._decided(game)
+        P._did(game)
         before = len(game.state.event_log)
         P._advance(game)
         return Result(True, "", tuple(e.type.name for e in game.state.event_log[before:]))
@@ -287,12 +288,12 @@ def _choosing(game: Any, words: Words, seat: str, me: dict) -> list[Action]:
     for option in options:
         ident = P.option_id(option)
         text = json.dumps(ident, separators=(",", ":"))
-        card = ident if isinstance(ident, str) and ident in game.state.objects else None
+        on = (ident,) if isinstance(ident, str) and ident in game.state.objects else ()
         label = words.option(option)
         if ident in picked:
-            out.append(Action(f"drop:{text}", f"Do not choose {label}", "drop", source=card))
-        elif len(picked) < most:
-            out.append(Action(f"pick:{text}", f"Choose {label}", "pick", source=card))
+            out.append(Action(f"drop:{text}", f"Do not choose {label}", "mark", targets=on))
+        else:
+            out.append(Action(f"pick:{text}", f"Choose {label}", "mark", targets=on, disabled_reason=None if len(picked) < most else f"Only {most}"))
     ok, why = (len(picked) >= least, f"Choose {least}") if choice is None else choice.validate_selection(picked)
     if len(picked) < least:
         ok, why = False, f"Choose {least if least == most else f'at least {least}'}"

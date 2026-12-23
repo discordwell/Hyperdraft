@@ -1,10 +1,14 @@
 {
- "commit": "753e07f22350867edd0e2648c4cbeb7717cb788e",
+ "commit": "d9a5ca5e1c9bbfdafe3d97fb34ae8f73db8d9264",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-22T09:24:55Z"
+ "moved": "2026-12-22T23:15:41Z",
+ "news": {
+  "said": "SCP-914 works on your cards",
+  "at": "2026-12-22T23:15:41Z"
+ }
 }

@@ -264,13 +264,13 @@ def table(s: Site, side: int, key: str) -> int:
     return c
 
 
-def test_who_looks_at_the_portrait_burns_its_heat_and_pays_the_director():
+def test_who_looks_at_the_portrait_burns_its_heat_and_the_director_draws():
     s = site("blackfiles", "serpent")
     portrait = hold(s, GUARDS, lambda card: card.key == "portrait")
     laid(s, portrait, 1, 2)
-    money, hand = s.money[GUARDS], len(s.hand[THIEVES])
+    files, hand = len(s.hand[GUARDS]), len(s.hand[THIEVES])
     s.do(("use", next(c for c in s.table[THIEVES] if s.cards[c].key == "ilya"), 1))
-    assert len(s.hand[THIEVES]) == hand - 2 and s.money[GUARDS] == money + 2
+    assert len(s.hand[THIEVES]) == hand - 2 and len(s.hand[GUARDS]) == files + 1
     assert s.cells[1].card == portrait  # looked at, not opened
 
 
@@ -290,7 +290,7 @@ def test_in_the_aftercare_ward_what_was_stolen_warms_what_is_laid():
 
 @pytest.mark.parametrize(("money", "burned", "left"), [(7, 0, 1), (3, 2, 1), (1, 3, 1)])
 def test_the_benefactor_takes_money_before_a_lie_takes_cards(money, burned, left):
-    s = site("corridor", "graves")
+    s = site("corridor", "wreckers")
     laid(s, hold(s, GUARDS, lambda card: card.kind == "order"), 1, 2)  # burns three
     table(s, THIEVES, "benefactor")
     s.money[THIEVES], hand = money, len(s.hand[THIEVES])
@@ -308,3 +308,67 @@ def test_a_bot_with_the_match_in_hand_wins_it_now():
     s.score[GUARDS] = C.TARGET[GUARDS] - 1
     game = Game(s)
     assert Bot("guards", "hard", random.Random(1)).decide(game, PORT.decision(game), PORT).kind == "lock"
+
+
+def test_what_the_other_side_hears_is_said_from_its_side():
+    """The guards read "1 of your cards burn" when it was the thieves' card (2026-12-22)."""
+    rng = random.Random(3)
+    heard = set()
+    for g, t in PAIRS:
+        s = site(g, t, seed=rng.randrange(999))
+        while s.over is None:
+            moves = s.moves()
+            heard |= {PORT.action(s, m).label for m in moves}
+            s.do(rng.choice(moves))
+    assert any("of their cards" in label for label in heard)
+    assert [label for label in heard if " your " in f" {label} " or " them " in f" {label} "] == []
+
+
+def test_guards_on_regular_have_a_card_behind_a_door_by_the_second_round():
+    """A first match, thieves against Regular, was won 11-0 without one door before a cell (2026-12-22)."""
+    guarded = 0
+    for n, pair in enumerate(PAIRS * 2):
+        match = registry.build_match(n, *pair, *(registry.BOTS[b](n, d) for b, d in zip(("regular", "quick"), pair)))
+        s = match.game.site
+        while s.over is None and s.turn < 4:
+            d = PORT.decision(match.game)
+            assert PORT.apply(match.game, match.bots[d.seat].decide(match.game, d, PORT)).ok
+        guarded += any(s.cells[p].doors for p in s.laid())
+    assert guarded >= 20, f"{guarded} of {2 * len(PAIRS)}"
+
+
+def test_hard_turns_back_when_a_lie_would_end_the_match_and_only_a_liar_would_have_closed_that_door():
+    """At 8 of 9 with three cards it walked past two alarms into a lie that burned five (2026-12-22)."""
+    s = site(seed=5)
+    s.turn, s.seat, s.acts, s.score, s.money = 16, THIEVES, 3, [4, 8], [7, 10]
+    named = lambda *keys: [hold(s, GUARDS, lambda card: card.key == k) for k in keys]  # noqa: E731, B023
+    for k in ("sato", "cross"):
+        c = hold(s, THIEVES, lambda card: card.key == k)  # noqa: B023
+        s.hand[THIEVES].remove(c)
+        s.table[THIEVES].append(c)
+    cell = s.cells[2]
+    cell.doors, s.cells[1].doors, (cell.card,) = named("choir", "theater", "team"), named("vault", "lastdoor"), named("hallway")
+    cell.laid, cell.heat = 15, 1
+    stay = {cell.card, *cell.doors, *s.cells[1].doors}
+    s.gone[GUARDS] += [c for c in s.hand[GUARDS] if c not in stay] + [s.deck[GUARDS].pop() for _ in range(8)]
+    s.gone[THIEVES] += s.hand[THIEVES][3:] + [s.deck[THIEVES].pop() for _ in range(12)]
+    s.hand[GUARDS], s.hand[THIEVES], s.seen = [], s.hand[THIEVES][:3], set(s.gone[GUARDS])
+    s.shut.add(cell.doors[1])
+    for m in (("run", 2), ("close",), ("take",)):
+        s.do(m)
+    assert s.lie_burns(-1, cell.heat) > len(s.hand[THIEVES]) and ("back",) in s.moves()
+    game = Game(s)
+    picks = [Bot("thieves", "hard", random.Random(n)).decide(game, PORT.decision(game), PORT).kind for n in range(4)]
+    assert picks == ["back"] * 4
+
+
+def test_a_fourth_door_is_refused_with_its_reason():
+    """It slid back to the hand without a word (2026-12-22)."""
+    s = site()
+    s.acts = 20
+    doors = [hold(s, GUARDS, lambda card: card.door) for _ in range(4)]
+    for d in doors[:3]:
+        s.do(("door", d, 2))
+    game = Game(s)
+    told = {a.placement: a.disabled_reason for a in HAND.legal(game, HAND.decision(game)) if a.source == f"k{doors[3]}" and a.kind == "door"}
+    assert told["door/2"] and told["door/1"] is None

@@ -47,8 +47,14 @@ export interface Card {
   ruled_out?: string[];
 }
 
+/** The places the next card from the hand comes to: face-up, and face-down. The same twice when one is left, -1 when none is. */
+export type Next = [up: number, down: number];
+
 export interface Half {
   life: number;
+  /** The most the other side's monsters can take from it in battle, as the table stands: this turn if it is theirs, else in their next. */
+  can_lose: number;
+  next: { monsters: Next; backs: Next };
   hand: string[];
   hand_size: number;
   deck: number;
@@ -107,6 +113,8 @@ export interface DuelBoard extends Board {
   guess: { at: string[]; cost: number; done: boolean };
   asks: { asked: Side; card: string | null; what: string; may?: boolean } | null;
   clashes: Record<string, Record<string, Clash>>;
+  /** The moves, by id, that close the battle while another monster could still attack. */
+  ends_battle?: string[];
   unseen: Unseen[];
   cards: Record<string, Card & Record<string, unknown>>;
 }

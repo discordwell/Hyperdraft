@@ -11,7 +11,7 @@ from src.ai.cat_house.port import PORT, SEATS, action, cat_id, covered, heard
 from src.ai.cats import registry
 from src.ai.core.fork import as_world
 from src.ai.core.port import Action
-from src.cards.cats.house import BREED_TEXT, DECKS
+from src.cards.cats.house import BREED_SHORT, BREED_TEXT, DECKS
 from src.engine import cat_house as E
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
@@ -23,12 +23,19 @@ GUEST_LOOKS = 60_000  # at most, for one look at a turn: some three seconds
 
 class Cats(TableGame):
     id, name, port = "cats", "Cats", PORT
+    passing = {"House.events": None}
 
     def decks(self) -> list[Deck]:
         return [Deck(d.name, d.name, d.line, art=f"cat:{d.head.key}") for d in DECKS.values()]
 
     def first_match(self) -> tuple[str, str]:
         return "Couch Empire", "Greg's Diary"
+
+    def printed(self) -> dict[str, Any]:
+        return {**E._CATS, **{f"head of the house: {key}": head for key, head in E._HEADS.items()}}
+
+    def stood(self, game: E.House) -> None:
+        E.add_up(game)
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
@@ -110,7 +117,7 @@ class Cats(TableGame):
             spec = h.cats[cat]
             return {"name": spec.name, "kind": "cat", "key": spec.key, "number": spec.number, "breed": spec.breed,
                     "text": spec.power.text, "short": spec.power.short, "breed_text": BREED_TEXT[spec.breed],
-                    "flavor": spec.flavor, "owner": WHO[cat // E.SIDE != me]}
+                    "breed_short": BREED_SHORT[spec.breed], "flavor": spec.flavor, "owner": WHO[cat // E.SIDE != me]}
 
         def show(cat: int) -> str:
             cards[cat_id(cat)] = face(cat)
@@ -230,13 +237,14 @@ def _still(h: E.House, unknown: list[int], held: int) -> str:
 
 def _bets(h: E.House, me: int) -> dict[str, Any]:
     """What each cat in your hand may meet and bring, where that is not certain (``cat_house/bets.py``): by place while you
-    lead, and by itself while a blanket waits for your answer. The cat you have led keeps its own until it is answered."""
+    lead, and by itself while a blanket waits for your answer or somebody would have something to choose after it. The cat
+    you have led keeps its own until it is answered."""
     if h.phase == E.LEAD and h.leader == me:
         return {cat_id(c): {E.PLACES[p]: bets.bet(h, me, c, p) for p in range(3)} for c in h.hand[me]}
     if h.phase == E.ANSWER and h.leader == me:
         return {cat_id(h.trick.lead): bets.bet(h, me, h.trick.lead, h.trick.place)}
-    if covered(h, me):
-        return {cat_id(c): bets.bet(h, me, c) for c in h.hand[me]}
+    if h.phase == E.ANSWER:
+        return {cat_id(c): bets.bet(h, me, c) for c in h.hand[me] if covered(h, me) or bets.asks(h, me, c)}
     return {}
 
 
@@ -270,7 +278,9 @@ def _told(board: dict[str, Any]) -> Iterator[str]:
             f"{name} {say(m['number']) if 'number' in m else by_place(m)}"
             + {True: " wins", False: " loses"}.get(m["wins"] if m.get("wins") in (True, False) else None, "")
             + (" by its power" if m.get("why") == "power" else "")
-            + (f" (beaten by {_beaten(bet)} it may be)" if bet else "") for name, m, bet in marks)
+            + (f" (beaten by {_beaten(bet)} it may be)" if bet and trick["covered"] is True else "")
+            + (f" (then {' or '.join({'you': 'you', 'foe': 'they'}[who] for who in bet['asks'])} may choose more)" if bet and bet["asks"] else "")
+            for name, m, bet in marks)
     elif board["phase"] == "lead" and board["leader"] == "you":
         yield "Your cats if they lead, for couch/sunbeam/bowl: " + "; ".join(
             f"{name} {by_place(m)}" + (f" (beaten by {'/'.join(_beaten(bet[p], '') for p in E.PLACES)} of the "

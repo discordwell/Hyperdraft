@@ -35,9 +35,11 @@ export function YourRecord({ game, of, level, few = false }: Props) {
   const top = kind === 'runs' && tally ? (tally as RunTally).top.join('–') : null;
   return (
     <span className="t-record" data-few={few || undefined}>
+      {!few && <span>{`last ${kind === 'runs' ? 'draft' : 'match'}${shown.length === 1 ? '' : kind === 'runs' ? 's' : 'es'}`}</span>}
       <span className="t-record-last" role="img" aria-label={`Your last, the newest at the end: ${shown.map((e) => `${cameTo(e)} on ${LEVEL_WORDS[e.level]}`).join(', ')}`}>
         {shown.map((e) => <i key={e.id} data-level={e.level} title={`${cameTo(e)} on ${LEVEL_WORDS[e.level]}`} style={{ '--won': share(e) } as CSSProperties} />)}
       </span>
+      {!tally && <span className="t-record-now"><span>{LEVEL_WORDS[at]}</span><span>none yet</span></span>}
       {tally && (!few || tally.streak > 0) && (
         <span className="t-record-now" title={`${LEVEL_WORDS[at]}: ${tally.won} won of ${tally.played}`}>
           {!few && <span>{LEVEL_WORDS[at]}</span>}

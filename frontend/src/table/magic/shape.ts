@@ -33,11 +33,17 @@ export interface Card {
   sick?: boolean;
   /** Of a Class, or how many doors of a room are open: 2 or more. */
   level?: number;
+  /** The card's own name, where it goes by the names of its open doors. */
+  room?: string;
   /** What it is attached to. */
   on?: string;
   /** Cards it keeps in exile. */
   held?: string[];
   modes?: string[];
+  /** In your hand: what else it can be cast for than its cost. */
+  also?: { how: 'warp' | 'adventure' | 'door' | 'spree'; cost: string; name?: string }[];
+  /** What it was cast for by its warp: it leaves at end of turn, and may be cast from exile later. */
+  warped?: string;
   /** What can be done with it besides; a move finds its own by place in this list, or by `id` ("use:evoke"). */
   uses?: { id?: string; label: string; cost: string; tap: boolean }[];
   [key: string]: unknown;
@@ -108,7 +114,7 @@ export interface MagicBoard extends Board {
   stack: Item[];
   combat: Combat | null;
   ask: { kind: string; prompt: string; source: string | null; options: { id: string; label: string; card?: string }[]; picked: string[] } | null;
-  stops: { hold: boolean } | null;
+  stops: { hold: boolean; you: string[]; foe: string[] } | null;
   cards: Record<string, Card>;
 }
 
@@ -132,3 +138,10 @@ export function weighed(now: Combat | null, then: Combat | null): Combat | null 
 export const has = (card: Card | undefined, type: string): boolean => !!card?.types?.includes(type);
 /** The picture's address under `/api/pic/`, which can be had at a width. */
 export const drawn = (address: string): string => decodeURIComponent(address.replace(/^\/api\/pic\//, ''));
+/** Of a row at home, who is drawn there while a move is weighed. Whoever is out in the fight, or would come to be, is drawn
+ * out there; whoever stands out there now and would come home is only a ghost here: let go on it, and home it goes. */
+export function athome<T extends { id: string; ghost: boolean }>(row: T[], now: Combat | null, then: Combat | null): T[] {
+  const those = (c: Combat | null) => new Set((c?.lanes ?? []).flatMap((l) => [l.attacker, ...(l.instead ? [l.instead] : []), ...l.blockers]));
+  const out = those(now), will = those(then);
+  return row.filter((c) => !(will.has(c.id) && (out.has(c.id) || c.ghost))).map((c) => ({ ...c, ghost: c.ghost || out.has(c.id) }));
+}

@@ -1,7 +1,8 @@
 """The table's and the bots' way into a Yu-Gi-Oh! duel: ``src/engine/yugioh_core.py`` behind ``GamePort``.
 
 A duel's move (verb, card, picks) is an ``Action`` whose id is ``verb:card:pick+pick``, ``source`` the card, ``targets``
-the cards it picks, ``placement`` where a card of the hand is put. ``PORT`` words a move as both sides may read it ("Sets a
+the cards it picks, ``placement`` where a card of the hand is put, or a monster goes that aims at no card: at the other
+player ("foe"), or over into defence or attack ("turn"). ``PORT`` words a move as both sides may read it ("Sets a
 card"); ``HAND`` is the person's own: it names what they hold, lists every copy, and adds the cards that can do nothing
 now with the reason.
 """
@@ -44,7 +45,7 @@ PICK_WORDS = {"hurt": "they take 800", "heal": "gain 1200", ATK: "in attack", DE
 GUESS_WORDS = {"attack": "an attack", "summon": "a summon", "neither": "neither attack nor summon"}
 CHOICE_WORDS = {"discard": "Discard", "limit": "Discard", "take": "Take", "summon": "Summon", "destroy": "Destroy",
                 "banish": "Banish", "send back": "Send back", "turn down": "Turn down", "tribute": "Tribute",
-                "banish both": "Banish both:", "grow": "Grow:", "lay": "Lay face-down:", "hero": "With Stratos:", "steal": "Two cards" }
+                "banish both": "Banish both:", "grow": "Grow:", "steal": "Two cards" }
 
 NONE_WORDS = {"banish both": "Banish neither", "lay": "Lay none", "hero": "Take none"}
 
@@ -121,6 +122,10 @@ class _Words:
             return f"Guess {self.name(cid)}: it answers {GUESS_WORDS[picks[0]]}"
         if verb == "pick":
             what = d.ask.about[1]
+            if what.startswith("pay "):
+                return f"{what.capitalize()} for {d.name[cid]}" if picks else f"Let {d.name[cid]} go"
+            if what == "take back":
+                return f"Take {d.name[cid]} back to hand" if picks else f"Leave {d.name[cid]} in the graveyard"
             if not picks:
                 return NONE_WORDS.get(what) or f"{CHOICE_WORDS.get(what, what.capitalize())} none".replace(":", "")
             if what == "banish both":
@@ -129,6 +134,10 @@ class _Words:
                 return f"Grow {d.name[cid]}"
             if what == "steal":
                 return "A random card of their hand" if picks[0] == "hand" else "The top 2 of their deck"
+            if what == "hero":
+                return f"{'Take' if d.side(picks[0]) < 0 else 'Destroy'} {self.name(picks[0])}"
+            if what == "lay":
+                return f"Lay {self.name(picks[0])} face-down"
             return f"{CHOICE_WORDS.get(what, what.capitalize())} {self.name(picks[0])}"
         lead = {"play": "Play", "answer": "Answer with", "use": "Use"}[verb]
         words = f"{lead} {self.name(cid) if verb == 'use' else d.name[cid]}"
@@ -153,7 +162,7 @@ def heard(d: Duel, action_id: str) -> str:
     return _Words(d, -1).of((verb, cid, tuple(p for p in picks.split("+") if p)))
 
 
-MODES = ("hurt", "heal", "hand", "deck", *Y.GUESSES, *sorted({c.race for c in CARDS.values() if c.race}), ATK, DEF)
+MODES = ("hurt", "heal", "hand", "deck", *Y.GUESSES, *sorted({c.race for c in CARDS.values() if c.race}), ATK, DEF, "yes")
 
 
 def _action(d: Duel, move: Move, words: _Words, *, chance: bool = False) -> Action:
@@ -163,6 +172,10 @@ def _action(d: Duel, move: Move, words: _Words, *, chance: bool = False) -> Acti
         where = ATK
     elif verb == "set":
         where = SET
+    elif verb == "attack" and not picks:
+        where = "foe"
+    elif verb == "turn":
+        where = "turn"
     # How a monster that is brought back stands is a mode, asked after which one: only a monster from the hand is put in a place.
     # A pick starts at nothing: the cards to choose from are what lights up, and the question names the card that asks.
     return Action(move_id(move), words.of(move), verb, source=None if verb == "pick" else cid or None, targets=tuple(p for p in picks if p in d.name),
@@ -173,12 +186,17 @@ def _action(d: Duel, move: Move, words: _Words, *, chance: bool = False) -> Acti
 
 # ------------------------------------------------------------------------------------------------ why a card can do nothing
 
+SHEEP_ONLY = "No other summon on the turn you play Scapegoat"
+
+
 def why_not(d: Duel, seat: int, cid: str) -> str:
     """Why this card of ``seat`` has no move at its main decision."""
     card = d.card(cid)
     m, b = d.mon(cid), d.spell(cid)
     if m is not None:
         if m.pos == SET:
+            if d.flag("no_summon", seat):
+                return SHEEP_ONLY
             return "It cannot be flipped on the turn it was set"
         no = Y.why_no_attack(d, m)
         if no is not None and m.pos == ATK:
@@ -197,8 +215,6 @@ def why_not(d: Duel, seat: int, cid: str) -> str:
             return "It waits for their move"
         return _why_unplayable(d, seat, cid)
     if card.kind == MONSTER:
-        if d.flag("no_summon", seat):
-            return "You cannot summon this turn"
         if "no_normal" in card.tags:
             return "It comes only in its own way"
         if d.summoned:
@@ -214,6 +230,13 @@ def why_not(d: Duel, seat: int, cid: str) -> str:
 
 def _why_unplayable(d: Duel, seat: int, cid: str) -> str:
     card = d.card(cid)
+    if d.flag("no_summon", seat):
+        free = d.copy()
+        free.flags.pop(("no_summon", seat))
+        if Y.playable(free, seat, cid, card):
+            return SHEEP_ONLY
+    if card.name == "Scapegoat" and d.flag("came", seat):
+        return SHEEP_ONLY
     if card.pay is not None and card.pay(d, seat) >= d.lp[seat]:
         return "You cannot pay for it"
     if card.discard is not None and not [c for c in card.discard(d, seat) if c != cid]:
@@ -247,6 +270,9 @@ class DuelPort:
                 [b.id for b in duel.backs(ask.seat) if not b.up]
             out += [Action(f"no:{c}:", duel.name[c], "no", source=c, disabled_reason=why_not(duel, ask.seat, c))
                     for c in mine if c not in busy]
+            if duel.flag("no_summon", ask.seat):  # those that may only be set
+                out += [Action(f"no:{c}:summon", f"Summon {duel.name[c]}", "no", source=c, placement=ATK, disabled_reason=SHEEP_ONLY)
+                        for c in duel.hand[ask.seat] if c in busy and duel.card(c).kind == MONSTER]
         return out
 
     def apply(self, game: DuelGame, a: Action) -> Result:

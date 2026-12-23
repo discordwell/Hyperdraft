@@ -8,7 +8,7 @@ import { Asked, modeName, pickWord } from './Asked';
 import { beat } from './beat';
 import { Fx } from './Fx';
 import { PokemonHand } from './Hand';
-import { Mon, Scan, ready } from './Mon';
+import { Mon, Scan, abilityAimed, ready } from './Mon';
 import { Place as Court, Scenery, isDark } from './scenes';
 import { Back, Bead, COLOURS, FlagSign, PersonSign, SwapSign } from './signs';
 import type { Card, PkBeat, PokemonBoard, Side, Type } from './types';
@@ -119,6 +119,13 @@ function Once({ side }: { side: Side }) {
   );
 }
 
+/** The buttons by the hand. While the Active's Ability is pointed out, the big one uses it. */
+function Buttons() {
+  const play = usePlay<PokemonBoard>();
+  const ability = abilityAimed(play);
+  return <Controls>{ability && <button type="button" className="t-button t-end pk-use" onClick={() => play.make(ability)}>{modeName(ability, play.board)}</button>}</Controls>;
+}
+
 /** The Stadium card, as the sign of the place. */
 function Sign({ id }: { id: string }) {
   const { card } = usePlay<PokemonBoard>();
@@ -148,7 +155,7 @@ function Table({ board }: BoardProps<PokemonBoard>) {
         <Piles who="you" side={board.you} />
       </div>
       <PokemonHand />
-      <div className="pk-end"><Once side={board.you} /><Controls /></div>
+      <div className="pk-end"><Once side={board.you} /><Buttons /></div>
       <Asked board={board} />
       <Fx />
     </div>
@@ -173,7 +180,7 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
     case 'stadium': return `uses ${name}`;
     case 'ability': return `uses ${card(step.source?.split(':')[0])?.ability?.name ?? was(step.source?.split(':')[0])?.ability?.name ?? 'an Ability'}${at ? ` on ${at}` : ''}${tail}`;
     case 'attack': return `attacks with ${step.label.split(':')[0]}${tail}`;
-    case 'pick': case 'part': {
+    case 'pick': case 'part': case 'promote': {
       const cards = beats.find((b) => b.kind === 'find' || b.kind === 'recover' || b.kind === 'discard');
       if (cards?.names?.length) return `${cards.kind === 'discard' ? 'throws away' : 'takes'} ${cards.names.join(', ')}`;
       if (hits.length && step.label.startsWith('Puts ')) return `p${step.label.slice(1).split(':')[0]}${tail}`; // damage counters
@@ -192,10 +199,11 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
 function reminder(board: PokemonBoard): string | null {
   const { you, cards } = board;
   const active = you.active ? cards[you.active] : undefined;
-  const attacks = !!active?.attacks?.some(ready);
+  const attacks = active?.attacks?.filter(ready) ?? [];
   const energy = !you.energy_attached_this_turn && you.hand.some((id) => cards[id]?.kind === 'Energy');
-  if (attacks) return energy ? 'Energy first, then attack' : 'Attack to end your turn';
-  return energy ? 'No Energy attached yet' : null;
+  if (attacks.some((a) => !a.nothing)) return energy ? 'Energy first, then attack' : 'Attack to end your turn';
+  if (energy) return 'No Energy attached yet';
+  return attacks[0]?.nothing ?? null;
 }
 
 const Show = ({ cards, children, place = '' }: { cards: [string, string][]; children?: ReactNode; place?: string }) => (

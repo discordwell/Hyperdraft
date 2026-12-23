@@ -2,6 +2,7 @@ import { defineGame } from '../../module';
 import { Table } from './Board';
 import { Face } from './Face';
 import { BreakScreen, DeckPicture, DoorPicture, HouseScreen } from './Screens';
+import { Story } from './Story';
 import { TERMS, aboutCard, beat, cause, tell } from './words';
 import type { Scp } from './types';
 import './scp.css';
@@ -26,6 +27,7 @@ export default defineGame<Scp>({
   },
   Board: Table,
   Face,
+  Story,
   Picture: DoorPicture,
   DeckFace: DeckPicture,
   terms: TERMS,
@@ -33,7 +35,7 @@ export default defineGame<Scp>({
   reminder: 'Heat makes a lie burn more',
   calmDeck: true,
   intro: [
-    { title: 'What is behind the curtain?', text: 'The guards hide monsters in the cells, and lies. The thieves break in to find out. A lie burns one card of their hand, and one more for each heat on it.', picture: <HouseScreen /> },
+    { title: 'What is behind the curtain?', text: 'The guards lay monsters in the cells, and lies. A monster that is hot enough and has stayed a night is locked up. The thieves break in to steal it first. A lie burns one card of their hand, and one more for each heat on it.', picture: <HouseScreen /> },
     { title: 'One door at a time', text: 'The guards pay to close a door. The thieves pay to break it, or turn back.', picture: <BreakScreen /> },
   ],
   tell,
@@ -41,7 +43,8 @@ export default defineGame<Scp>({
   cause,
   turnName: (board) => `Round ${board.turn} of ${board.last_turn}`,
   banner: () => 'Your turn',
-  endMove: (moves) => moves.find((m) => m.kind === 'end_turn') ?? moves.find((m) => m.kind === 'pick' && m.placement === null && !m.targets.length), // "Take nothing more", "Pay them"
+  pickWord: (m) => (m.kind === 'drop' ? 'Throw away' : m.label),
+  endMove: (moves) => moves.find((m) => m.kind === 'end_turn') ?? (moves.some((m) => m.placement !== null) ? undefined : moves.find((m) => m.kind === 'pick' && !m.targets.length)), // "Take nothing more"
   modeName: (m, board) => { // the last card left to take is a card too, not a line of words
     const id = m.kind === 'pick' ? m.targets[0] : undefined;
     return id && board.cards[id] ? <span data-look={id}><Face id={id} card={board.cards[id]} size="hand" /></span> : undefined;

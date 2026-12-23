@@ -1,7 +1,7 @@
 /** A creature cut from its painting and woven into the cloth; its numbers and signs lie over everything woven. */
-import { memo, useId, useMemo, type CSSProperties } from 'react';
+import { memo, useId, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { Painting, Skull, Thing, usePlay } from '../../kit';
-import { SignOf, drawn, has, meaning, signsOf, type Card, type MagicBoard } from '../../magic';
+import { Moon, SignOf, drawn, has, meaning, signsOf, withSigns, type Card, type MagicBoard } from '../../magic';
 import { useBaked, type Job } from './cloth/bake';
 import { INK, seedOf, type Dye } from './cloth/dye';
 import { HANG, PAD, SHEET_W, type Cut } from './cloth/weave';
@@ -59,8 +59,15 @@ export function Figure({ id, ghost, spot, dyes, doom, size, fights, worn = [] }:
         {worn.length > 0 && <span className="ty-worn">{worn.map((o) => <Badge key={o} id={o} />)}</span>}
       </span>
       {air && <Cloud />}
+      <Chosen id={id} />
     </Thing>
   );
+}
+
+/** The sign on one of several that are chosen: another click takes it back. */
+export function Chosen({ id }: { id: string }) {
+  const { ask } = usePlay<MagicBoard>().board;
+  return ask?.kind !== 'divide' && ask?.picked.includes(id) ? <b className="ty-chosen" aria-label="Chosen">✓</b> : null;
 }
 
 /** An aura or a weapon it wears: a round of its painting at its shoulder. */
@@ -84,12 +91,20 @@ export function tagOf(card: Card | undefined, phone: boolean, mine: boolean): nu
   return pair + sign * Math.min(4, signsOf(card).length) + (waits(card, mine) ? snail : 0) + (card?.counters?.['+1/+1'] ? more : 0);
 }
 
+/** A creature's name under its numbers: whole, or without what follows a comma or "of the", a little smaller where it is
+ *  crowded, and none where they stand too close to read it. */
+export function Called({ card, room = 0, phone }: { card: Card | undefined; room?: number; phone: boolean }) {
+  const whole = card?.name?.split(/,| \/\/ /)[0] ?? '', fits = (name: string) => room / (name.length * (phone ? 5.4 : 8.2) + 6);
+  const name = [whole, whole.split(/ (?:of|the|from) /)[0]].find((n) => n && fits(n) >= 0.8);
+  return name ? <span className="ty-called" style={{ '--s': Math.min(1, fits(name)) } as CSSProperties}>{name}</span> : null;
+}
+
 const num = (v: unknown): number | undefined => (typeof v === 'number' ? v : undefined);
 
 /** Power and what is left of toughness, as they will be: the old pair struck out above when something changes them, and a skull
  *  for one that dies. */
-export function Plate({ id, spot, ghost, fall, then, count, mine }: {
-  id: string; spot: Spot; ghost: boolean; fall: Fall | null; then: MagicBoard | null; count: number; mine: boolean;
+export function Plate({ id, spot, ghost, fall, then, count, mine, children }: {
+  id: string; spot: Spot; ghost: boolean; fall: Fall | null; then: MagicBoard | null; count: number; mine: boolean; children?: ReactNode;
 }) {
   const { card: find, bind } = usePlay<MagicBoard>();
   const card = find(id);
@@ -100,6 +115,7 @@ export function Plate({ id, spot, ghost, fall, then, count, mine }: {
     return (
       <div className="ty-plate" data-kind="loyalty" data-ghost={ghost ? '' : undefined} style={at}>
         <span className="ty-tag"><span className="ty-loyalty" ref={bind(`stat:${id}.loyalty`)} data-new={changes ? '' : undefined}>{changes && <s>{now}</s>}<b data-way={changes ? (after! > now! ? 'up' : 'down') : undefined}>{fall?.dies ? <Skull /> : changes ? after : now}</b></span></span>
+        {children}
       </div>
     );
   }
@@ -108,6 +124,7 @@ export function Plate({ id, spot, ghost, fall, then, count, mine }: {
   const was = left(card), next = then?.cards[id], stays = !!next && has(next, 'Creature') && [...then!.you.creatures, ...then!.foe.creatures].includes(id);
   const will = stays ? left(next!) : was;
   if (fall && !fall.dies && will.t !== undefined) will.t -= fall.hurt;
+  const warped = (ghost ? then?.cards[id] : card)?.warped;
   const changes = !ghost && !fall?.dies && (will.p !== was.p || will.t !== was.t) && will.p !== undefined && will.t !== undefined;
   const shown = changes ? will : was, [p0, t0] = card.base ?? [];
   const way = (v: number | undefined, old: number | undefined, printed: number | undefined) => (changes && v !== old ? (v! > old! ? 'up' : 'down') : v === undefined || printed === undefined || v === printed ? undefined : v > printed ? 'grown' : 'hurt');
@@ -125,8 +142,14 @@ export function Plate({ id, spot, ghost, fall, then, count, mine }: {
           {!!more && <em className="ty-more" title={`${more} +1/+1 counters`}>+{more}</em>}
         </span>
         {all.length > half && <span className="ty-signs">{all.slice(half).map(sign)}</span>}
+        {warped && !fall?.dies && (
+          <span className="ty-leaves" title={`Cast for its warp cost: it leaves at end of turn, and ${mine ? 'you' : 'they'} may cast it again on a later turn.`}>
+            {ghost && <span>{withSigns(`Warp ${warped}`)}</span>}<span><Moon />Leaves at end of turn</span>{ghost && <span>Cast it again later</span>}
+          </span>
+        )}
         {count > 1 && <span className="ty-count">×{count}</span>}
       </span>
+      {children}
     </div>
   );
 }

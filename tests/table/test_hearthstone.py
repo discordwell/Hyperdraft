@@ -3,16 +3,20 @@ from __future__ import annotations
 
 import json
 import random
+from math import inf
 
 import pytest
 
 from src.ai.hearthstone.bot import Bot
 from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, deal, move_id
+from src.ai.hearthstone.win import Eyes
 from src.cards.hearth.decks import CLASSES
-from src.engine.hearthstone_core import CARDS, FIRE, HEARTH_MAX, KEYWORDS, LIFE, SHIELD, TAUNT, Card, Minion, Move, Stone
+from src.engine.hearthstone_core import CARDS, FIRE, HEARTH_MAX, KEYWORDS, LIFE, SHIELD, TAUNT, Card, Game, Minion, Move, Stone
 from src.table.game import Dealt, Setup
 from src.table.games.hearthstone import GAME, Hearthstone
+from src.table.guest import Guest, Seat, new_code
 from src.table.match import Match
+from src.table.thinking import look_twice, think, weigh
 
 
 def table(mine: str = "Mage", theirs: str = "Warrior") -> tuple[Hearth, int, int]:
@@ -222,7 +226,8 @@ def test_every_move_of_every_deck_can_be_made_and_is_told_apart(cls):
             assert done.ok, done.reason
             if picked.kind == "pick" and (card := int(picked.source or (picked.targets or (0,))[0])) in was:
                 # A card chosen to go somewhere is chosen by putting it there: the fire refused it (a stranger, 2026-12-22).
-                assert lies(game, card) in ("", asks.into or was[card]), f"{asks.source}: say where the card goes with into="
+                # What Molten Steel melts is gone, or in the hand where Master of the Forge stands.
+                assert lies(game, card) in ("", asks.into or was[card], "hand" if asks.source == "pour" else ""), f"{asks.source}: say where the card goes with into="
             for s in g.sides:
                 assert s.mana >= 0 and len(s.hearth) <= HEARTH_MAX
             ids = [c.id for s in g.sides for c in (*s.deck, *s.hand, *s.grave, *(x.card for x in s.hearth), *s.board)]
@@ -245,21 +250,21 @@ def test_the_lines_weighed_for_a_visiting_ai_do_not_hang_on_what_it_cannot_see()
         second = next(c for c in game.core.sides[foe].deck if c.key == "powder_keg")
         game.core.sides[foe].deck = kept + [second._replace(key=other)]
         game.core.sides[foe].hearth.append(Stone(first._replace(key=trap), True))
-        return [[a.label for a in line] for line in GAME.lines(game, "p1", "Warrior", 5.0, seed)]
+        return [[a.label for a in line] for line in GAME.lines(game, "p1", "Warrior", inf, seed)]  # no clock: one that runs out on a busy machine leaves only "End turn"
 
     for seed in range(12):
         assert seen("snare", seed) == seen("powder_keg", seed)
 
 
 
-def seated(game: Hearth) -> Match:
-    """That game as a match, with a person as its first seat."""
+def seated(game: Hearth, guest: int | None = None) -> Match:
+    """That game as a match, with a person as its first seat, or somebody's AI in the seat ``guest``."""
 
     class Laid(Hearthstone):
         def deal(self, setup: Setup) -> Dealt:
             return Dealt(game, SEATS, {})
 
-    return Match("laid", Setup("hearthstone", ("", ""), 0, "regular", 1), Laid())
+    return Match("laid", Setup("hearthstone", ("", ""), 0 if guest is None else None, "regular", 1, guest=guest), Laid())
 
 
 TRAPS = ("ambush", "jaws", "powder_keg", "snare")
@@ -273,9 +278,7 @@ def before_a_trap(trap: str) -> tuple[Hearth, int, int]:
     g.sides[me].mana = 9
     mine = stand(game, me, "trapper")
     held = hold(game, me, "pack_mother")[0]
-    of = {c.key: c for c in g.sides[foe].deck if c.key in TRAPS}
-    ids = sorted(c.id for c in of.values())  # which trap has which id says nothing
-    assert len(ids) == len(TRAPS), of
+    ids = [g.make(k).id for k in TRAPS]  # which trap has which id says nothing
     first, *rest = [Card(id, key) for id, key in zip(ids, (trap, *(k for k in TRAPS if k != trap)))]
     g.sides[foe].deck = [c for c in g.sides[foe].deck if c.key not in TRAPS][:3] + rest
     g.sides[foe].hearth.append(Stone(first, True))
@@ -456,6 +459,110 @@ def test_a_bot_does_not_forget_a_blow_that_costs_nothing(level):
     assert game.core.sides[foe].life == 25
 
 
+@pytest.mark.parametrize("level", ["regular", "hard"])
+def test_a_bot_strikes_with_its_weapon_when_nothing_is_in_the_way(level):
+    """The Warrior, at 6 life, never swung a fresh sword at the hero (a player's match, 2026-12-22)."""
+    game, me, foe = table("Warrior", "Mage")
+    game.core.sides[me].mana = 0
+    game.core.sides[me].tended = "burn"
+    game.core.equip(me, game.core.make("ember_blade"))
+    bot = Bot(me, level, random.Random(2))
+    while game.core.active == me:
+        make(game, move_id(bot.move(game.core)))
+    assert game.core.sides[foe].life == 28
+
+
+def hards_turn(game: Hearth, seed: int) -> tuple[Game, Game]:
+    """Hard plays the turn of a copy: the game as the turn ends, and just before."""
+    g = game.core.clone()
+    bot, turn, before = Bot(g.active, "hard", random.Random(seed)), g.turn, g
+    while not g.over and g.turn == turn:
+        before = g.clone()
+        g.do(bot.move(g))
+    return g, before
+
+
+def dies(g: Game) -> bool:
+    """Whether what lies open kills the side to move if it ends its turn here."""
+    eyes = Eyes(g)
+    return eyes.dies(eyes.world, 4000)
+
+
+def test_hard_takes_the_win_on_the_table():
+    """22 life and nothing in the way: the five strike for 17, the Dagger for 1, and Red Cut deals 4 after another card. Hard struck
+    first and had no other card left for Red Cut; in 161 of its own matches it missed two sure wins in five (2026-12-22)."""
+    game, me, foe = table("Rogue", "Priest")
+    s, f = game.core.sides
+    s.life, s.mana, f.life, game.core.turn = 27, 4, 22, 16
+    for key in ("night_smuggler", "throat_cutter", "ashborn_falconer", "grandmaster", "ashborn_falconer"):
+        stand(game, me, key)
+    s.weapon, s.blade = game.core.make("dagger"), [1, 1]
+    hold(game, me, "red_cut", "lantern_goblin")
+    lay(game, me, "first_strike", "lone_shadow", "red_cut", "strike_force", "smoke_bomb", "twin_knives")
+    stand(game, foe, "smoke_drinker")
+    lay(game, foe, "temple_guardian", "whisper", "call_back", "last_rites")
+    assert all(hards_turn(game, seed)[0].winner == me for seed in range(4))
+    told = GAME.sure(game, "p1", 5.0, 1)
+    for move in told:
+        assert HAND.apply(game, move).ok
+    assert game.core.winner == me, "a visiting AI is told the same win"
+
+
+def before_the_steed() -> Hearth:
+    """The Hunter's five strike for 11, and the Spirit Steed in its hearth brings 5 more, enough for the Rogue's 16 life: the Stone
+    Breaker can melt it."""
+    game, me, foe = table("Rogue", "Hunter")
+    s, f = game.core.sides
+    s.life, s.mana, f.life, game.core.turn = 16, 5, 3, 13
+    hold(game, me, "roof_runner", "twin_knives")
+    lay(game, me, "night_smuggler", "ashborn_falconer", "ashborn_falconer", "stone_breaker")
+    for key in ("pack_leader", "trapper", "hearth_keeper", "hound"):
+        stand(game, foe, key)
+    lay(game, foe, "jaws", "spirit_steed", "ashborn_falconer", "pack_mother")
+    lay(game, foe, "powder_keg", "ambush", down=True)
+    assert dies(game.core)
+    return game
+
+
+def test_hard_ends_no_turn_open_to_a_win_in_plain_sight():
+    """Hard melted a sprung trap and left the Spirit Steed (its own match, 2026-12-22)."""
+    game = before_the_steed()
+    for seed in range(3):
+        _, before = hards_turn(game, seed)
+        assert not dies(before)
+
+
+def test_a_line_of_the_guests_own_that_leaves_a_death_open_is_told_so():
+    """Playing on walks past the Steed's 5 in some deals and called ending the turn a win there; only our own lines were asked
+    whether the other side kills after them (2026-12-22)."""
+    game = before_the_steed()
+    end = tuple(a for a in HAND.legal(game, HAND.decision(game)) if a.id == "end")
+    assert GAME.at_risk(game, "p1")
+    [w] = look_twice(GAME, game, "p1", weigh(GAME, game, "p1", [end], 1, tries=12), 1, own=[end], deals=12)
+    assert w.won > 0 and w.struck == w.looked > 0 and w.mean == 0
+    match = seated(game, guest=0)
+    chair = Seat(match, Guest(new_code()))
+    assert any("They then win at once" in think(chair, seconds, [end]) for seconds in (4.0, 25.0)), "a busy machine plays too few deals in four"
+
+
+def test_a_sure_win_counts_on_nothing_hidden():
+    """The dragon's 7 are enough, but not where the stone that lies face down may be a Snare; nor does a card still to be drawn count."""
+    game, me, foe = table("Mage", "Hunter")
+    game.core.sides[foe].life, game.core.sides[me].mana = 7, 2
+    stand(game, me, "red_sky_dragon")
+    assert Eyes(game.core).winning(2000)
+    for trap in ("snare", "ambush"):
+        look = game.copied()
+        lay(look, foe, trap, down=True)
+        assert Eyes(look.core).winning(2000) is None
+    game.core.sides[foe].life, game.core.sides[me].mana = 13, 5
+    hold(game, me, "lantern_goblin")
+    game.core.sides[me].deck[-1] = Card(9002, "falling_star")
+    assert Eyes(game.core).winning(2000) is None
+    hold(game, me, "falling_star")
+    assert Eyes(game.core).winning(2000)
+
+
 def test_a_turn_begins_with_the_mana_the_board_told_when_the_deck_is_empty():
     """The deck's end takes the oldest stones back since cards/hearthstone-balance; the board still told of them and of a hurt hero."""
     game, me, foe = table("Mage", "Hunter")
@@ -475,3 +582,155 @@ def test_a_turn_begins_with_the_mana_the_board_told_when_the_deck_is_empty():
     make(game, "end")
     make(game, "end")
     assert s.life == LIFE - 1 and s.mana == told["mana_next_turn"]
+
+
+def test_what_lies_in_the_hearth_sets_the_price_of_what_leans_on_it():
+    """A candle makes the Paladin's power cheaper and an Ember The Moon Queen, only for as long as it burns there."""
+    game, me, foe = table("Paladin", "Mage")
+    g, dear = game.core, game.core.power_cost(me)
+    [banner, muster] = lay(game, me, "banner_bearer", "muster")
+    assert g.power_cost(me) == dear - 1, "a stone without a Glow is no candle"
+    g.melt(me, banner)
+    assert g.power_cost(me) == dear
+
+    game, me, foe = table("Mage", "Paladin")
+    g = game.core
+    [queen] = hold(game, me, "moon_queen")
+    price = lambda: g.cost(me, next(c for c in g.sides[me].hand if c.id == queen))
+    dear = price()
+    [star, reader] = lay(game, me, "falling_star", "cloud_reader")
+    assert price() == dear - 1
+
+
+def test_an_empty_castle_is_filled_after_the_enemys_turn():
+    for left, come in ((0, 2), (1, 0)):
+        game, me, foe = table("Paladin", "Mage")
+        g = game.core
+        lay(game, me, "candle_priestess")
+        if left:
+            stand(game, me, "loyal_hound")
+        g.do(Move("end"))
+        assert len(g.sides[me].board) == left, "not after its own turn"
+        g.do(Move("end"))
+        assert len(g.sides[me].board) == left + come
+
+
+def test_the_forge_that_melted_a_stone_feeds_itself():
+    for melted in (False, True):
+        game, me, foe = table("Warrior", "Mage")
+        g, s = game.core, game.core.sides[me]
+        old, *_ = lay(game, me, *["old_river"] * 4)
+        s.mana = 5
+        if melted:
+            g.melt(me, old)
+        stones, cards = len(s.hearth), len(s.deck)
+        g.do(next(m for m in g.legal() if m.kind == "power"))
+        assert (len(s.hearth) - stones, cards - len(s.deck)) == ((1, 1) if melted else (0, 0))
+
+
+def test_a_card_with_a_condition_may_choose_a_hero_too():
+    game, me, foe = table("Rogue", "Mage")
+    g = game.core
+    g.sides[me].mana = 9
+    stand(game, foe, "temple_guardian")
+    first, knives = hold(game, me, "red_cut", "twin_knives")
+    face = g.sides[foe].hero_id
+    assert Move("play", knives, face) not in g.legal(), "nothing was played before it"
+    g.do(Move("play", first, face))
+    left = g.sides[foe].life
+    g.do(Move("play", knives, face))
+    assert g.sides[foe].life < left
+
+
+def test_the_last_fire_throws_its_stones_one_by_one_and_tells_the_whole_blow():
+    """At 7 life a blow of 14 was told as 7, the life that was left, and all of it in one small flame (a stranger, 2026-12-22)."""
+    game, me, foe = table("Warlock", "Rogue")
+    card, = hold(game, me, "last_fire")
+    stones = lay(game, me, *["old_river"] * 7)
+    game.core.sides[me].mana, game.core.sides[foe].life, game.core.sides[foe].armor = 8, 7, 3
+    before = GAME.board(game, SEATS[me])
+    match = seated(game)
+    assert match.act(f"play:{card}") is None
+    step = match.steps[-2]
+    assert [(b["kind"], b["source"]) for b in step.beats] == [("stone", str(s)) for s in stones]
+    seen = [(b["set"]["foe.armor"], b["set"]["foe.life"], b["set"]["foe.damage_this_turn"]) for b in step.beats]
+    assert seen == [(3, 7, 0), (1, 7, 2), (0, 6, 4), (0, 4, 6), (0, 2, 8), (0, 0, 10), (0, 0, 12)], "each lands as the next one leaves"
+    assert step.beats[-1]["set"]["you.hearth"] == []
+    assert before["foe"]["damage_this_turn"] == 0 and step.board["foe"]["damage_this_turn"] == 14 and step.board["foe"]["life"] == 0
+
+
+def test_a_card_that_counts_the_match_says_how_far_it_has_counted():
+    """Nothing told how many Shades Out of the Dark would bring (a stranger, 2026-12-22)."""
+    game, me, foe = table("Mage", "Rogue")
+    dark, = lay(game, foe, "strike_force")
+    game.core.sides[foe].taken = 4
+    board = GAME.board(game, SEATS[me])
+    assert board["cards"][str(dark)]["count"] == 4 and "counts 4 now" in GAME.tell(board)
+
+
+@pytest.mark.parametrize("cls, key", [("Priest", "last_rites"), ("Warrior", "hammer_ring")])
+def test_a_card_burned_for_mana_need_not_hurt_your_own(cls, key):
+    """With only your own minions standing its Ember had to hit one of them."""
+    game, me, _ = table(cls)
+    mine, (burned,) = stand(game, me, "temple_guardian"), hold(game, me, key)
+    match = seated(game)
+    name = CARDS[key].name
+    assert [m.label for m in match.legal() if m.id.startswith("burn")] == [f"Burn {name}, Ember on your Temple Guardian (2/7)", f"Burn {name}: hurt nobody"]
+    before, seen = game.core.sides[me].mana, match.preview(f"burn:{burned}")["board"]
+    assert match.act(f"burn:{burned}") is None
+    after = match.game.core.sides[me]
+    assert after.mana == before + 1 and [(m.id, m.hp) for m in after.board] == [(mine, 7)]
+    assert seen["cards"][str(mine)]["health"] == 7
+
+
+def test_the_ember_of_a_card_burned_by_another_may_be_refused_too():
+    game, me, _ = table("Priest")
+    mine, (gleaner, _) = stand(game, me, "temple_guardian"), hold(game, me, "ash_gleaner", "last_rites")
+    stone = lay(game, me, *["lantern_goblin"] * 6)[0]
+    game.core.sides[me].mana = 7
+    make(game, f"play:{gleaner}:{stone}")
+    make(game, next(a.id for a in HAND.legal(game, HAND.decision(game)) if a.label == "Burn Last Rites"))
+    none = next(a for a in HAND.legal(game, HAND.decision(game)) if not a.targets)
+    assert none.label == "Hurt nobody"
+    make(game, none.id)
+    assert game.core.minion(mine)[1].hp == 7 and game.core.ask is None
+
+
+def test_mirror_maiden_may_stay_what_she_is():
+    game, me, _ = table()
+    token, (maiden,) = stand(game, me, "lantern_goblin"), hold(game, me, "mirror_maiden")
+    game.core.sides[me].mana = 5
+    match = seated(game)
+    assert [m.label for m in match.legal() if m.source == str(maiden) and m.kind == "play"] == [
+        "Play Mirror Maiden on your Lantern Goblin (2/2)", "Play Mirror Maiden: copy nobody"]
+    assert match.act(f"play:{maiden}") is None
+    assert match.game.core.minion(maiden)[1].key == "mirror_maiden"
+
+
+def bots_turn(game: Hearth, me: int, cls: str, level: str) -> list[str]:
+    bot, moves = GAME.bot(SEATS[me], cls, level, 3), []
+    while not game.core.over and game.core.active == me:
+        a = bot.decide(game, PORT.decision(game), PORT)
+        moves.append(a.id)
+        assert PORT.apply(game, a).ok
+    return moves
+
+
+@pytest.mark.parametrize("level", ["regular", "hard"])
+@pytest.mark.parametrize("cls, key", [("Priest", "last_rites"), ("Warrior", "hammer_ring")])
+def test_a_bot_burns_for_the_mana_and_spares_its_own(cls, key, level):
+    """The only minion its Ember could hit was its own, so it never burned the card."""
+    game, me, _ = table(cls)
+    goblin, (burned, guardian) = stand(game, me, "lantern_goblin"), hold(game, me, key, "temple_guardian")
+    game.core.sides[me].mana = CARDS["temple_guardian"].cost - 1
+    assert {f"burn:{burned}", f"play:{guardian}"} <= set(bots_turn(game, me, cls, level))
+    assert goblin in [m.id for m in game.core.sides[me].board]
+
+
+@pytest.mark.parametrize("level", ["regular", "hard"])
+def test_a_bot_leaves_mirror_maiden_what_she_is_beside_a_smaller_minion(level):
+    game, me, _ = table()
+    stand(game, me, "lantern_goblin")
+    maiden = hold(game, me, "mirror_maiden")[0]
+    game.core.sides[me].mana, game.core.sides[me].tended = 5, "burn"
+    assert f"play:{maiden}" in bots_turn(game, me, "Mage", level)

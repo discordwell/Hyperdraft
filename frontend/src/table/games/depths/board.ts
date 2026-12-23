@@ -5,13 +5,24 @@ export type Depth = 0 | 1 | 2 | 3 | 4;
 export const DEPTHS = [0, 1, 2, 3, 4] as const;
 export const DEPTH_NAMES = ['Surface', 'Periscope', 'Mid', 'Deep', 'Crush'] as const;
 
+/** The hull of every boat that a shot leaves with another than it has now, whatever took it: 0 for one that sinks. */
+export type HullLeft = Record<string, number>;
+
+/** What comes of it when a boat steps into a torpedo's way: what it takes, and what it gives back. */
+export interface Answer {
+  takes: number;
+  back: number;
+  hull_left: HullLeft;
+}
+
 /** What one of my boats would do to an enemy it can aim at. */
 export interface Aim {
   damage: number;
-  sinks: boolean;
   loss: number;
-  /** Boats of theirs in the torpedo's way that may take it instead. */
-  guards: string[];
+  /** If nobody steps in. */
+  hull_left: HullLeft;
+  /** Boats of theirs in the torpedo's way that may take it instead; null for a dark shape, which may be anything. */
+  guards: Record<string, Answer | null>;
 }
 
 export interface Card {
@@ -46,6 +57,8 @@ export interface Card {
   dive?: number;
   /** One of mine that the other side has seen before, or that has done what only it does. */
   they_know_it?: boolean;
+  /** A boat of the other side that comes to its depth is found. */
+  finds_visitors?: boolean;
   [key: string]: unknown;
 }
 
@@ -81,10 +94,11 @@ export interface Shot {
   to: string;
   power: number;
   damage: number;
-  sinks: boolean;
+  /** If nobody steps in. */
+  hull_left: HullLeft;
   seen: boolean;
   look: number;
-  guards: Record<string, { takes: number; sinks: boolean; back: number; sinks_it: boolean }>;
+  guards: Record<string, Answer>;
 }
 
 export interface DepthsBoard extends Board {

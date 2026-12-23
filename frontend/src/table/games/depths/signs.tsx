@@ -81,20 +81,22 @@ export interface PlateProps {
   then?: boolean;
   /** What it was, before what it would become. */
   was?: boolean;
+  /** What it may become, if somebody steps in. */
+  maybe?: boolean;
   className?: string;
   style?: CSSProperties;
   title?: string;
 }
 
-export function Plate({ is, children, foe = false, max, spent = false, then, was, className = '', style, title }: PlateProps) {
+export function Plate({ is, children, foe = false, max, spent = false, then, was, maybe, className = '', style, title }: PlateProps) {
   const n = typeof children === 'number' ? children : null;
   const seed = (n ?? 5) % 7;
   const { w, h } = FORMS[is];
   return (
     <i
       className={`dp-plate ${className}`} data-is={is} data-foe={foe ? '' : undefined} data-spent={spent ? '' : undefined}
-      data-then={then ? '' : undefined} data-was={was ? '' : undefined} title={title}
-      style={{ ...style, aspectRatio: `${w} / ${h}`, backgroundImage: plate(is, seed, foe && is === 'power', max && n !== null ? 1 - n / max : 0, spent) }}
+      data-then={then ? '' : undefined} data-was={was ? '' : undefined} data-maybe={maybe ? '' : undefined} title={title}
+      style={{ ...style, aspectRatio: `${w} / ${h}`, backgroundImage: plate(is, seed, foe && is === 'power', max && n !== null ? 1 - n / max : 0, spent || !!maybe) }}
     >
       <b>{children}</b>
     </i>
@@ -112,8 +114,8 @@ export function Price({ of: [torpedoes, sonar], className = '' }: { of: readonly
 }
 
 /** Seen by the other side, or out of its sight. */
-export const Eye = ({ shut = false, className = '' }: { shut?: boolean; className?: string }) => (
-  <svg className={`dp-eye ${className}`} viewBox="0 0 44 28" aria-hidden>
+export const Eye = ({ shut = false, then = false }: { shut?: boolean; then?: boolean }) => (
+  <svg className="dp-eye" data-then={then ? '' : undefined} viewBox="0 0 44 28" aria-hidden>
     <path d="M2 14C10 3 34 3 42 14C34 25 10 25 2 14Z" fill={shut ? 'none' : '#f1ead3'} stroke={shut ? '#f1ead3' : '#17262c'} strokeWidth="2.6" />
     {shut ? <path d="M7 25L37 3" stroke="#f1ead3" strokeWidth="3" /> : <><circle cx="22" cy="14" r="7" fill="#17262c" /><circle cx="24.5" cy="11.5" r="2" fill="#f1ead3" /></>}
   </svg>

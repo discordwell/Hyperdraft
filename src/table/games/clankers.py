@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import random
 import re
-from typing import Any, Optional
+import time
+from dataclasses import replace
+from typing import Any, Optional, Sequence
 
 from src.ai.clankers import registry
-from src.ai.clankers.bot import HARD, Bot, play_on
-from src.ai.clankers.port import HAND, PORT, SEATS, ClankersGame
+from src.ai.clankers.bot import GUIDE, QUICKER, QUICKEST, Bot, Level, opened, play_on, tried
+from src.ai.clankers.port import HAND, PORT, SEATS, SEND_ALL, ClankersGame
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action
 from src.engine import clankers_core as C
@@ -15,6 +17,14 @@ from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 
+#: what of the board follows from the rest: an AI is not told when it changes
+UNSAID = frozenset({
+    "cost_on", "cost_alone", "turns_begun", "this_turn", "library", "workshop_if_they_all_strike_back", "called", "on", "layer", "outermost",
+    "mounts", "parts", "chassis_power", "chassis_body", "chassis_full_body", "power_from_others", "power_this_turn_only", "may_attack",
+    "why_it_may_not_attack", "may_attack_next_turn", "may_block", "built_this_turn", "sent", "can_do", "paid"})
+#: Who plays a guest's line on for both sides, and who does once the floors are crowded. Without looking for a win when the
+#: workshop is nearly in reach they overlooked four of nine, and a line read "WINS 100%" before the turn that lost the match.
+PLAYER, IN_A_CROWD = replace(QUICKER, sure=600, near=8.0), replace(QUICKEST, sure=600, near=8.0)
 PAINTED = {"Affection Module": "affectionexe_add_on"}  # the paintings that are not called what their card is
 
 
@@ -25,6 +35,7 @@ def picture(name: str) -> str:
 
 class Clankers(TableGame):
     id, name, port, hand = "clankers", "Clankers", PORT, HAND
+    passing = {"State.log": []}
 
     def decks(self) -> list[Deck]:
         return [Deck(d.id, d.name, d.line, picture(d.face)) for d in C.decks().values()]
@@ -32,12 +43,21 @@ class Clankers(TableGame):
     def first_match(self) -> tuple[str, str]:
         return "forge", "bulwark"
 
+    def printed(self) -> dict[str, Any]:
+        return C.catalog()
+
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
 
     def heard(self, game: ClankersGame, action: Action) -> str:
-        """The other side does not hear which card of the opening hand goes back."""
-        return "Puts a card back under the deck" if action.kind == "back under" else action.label
+        """The other side does not hear which card of the opening hand goes back, and what is "their" to the one is "your" to it."""
+        return "Puts a card back under the deck" if action.kind == "back under" else re.sub(r"\b[Tt]heirs?\b|\b[Yy]ours?\b", _turned, action.label)
+
+    def guessed(self, game: ClankersGame, action: Action) -> str:
+        return self.heard(game, action)
+
+    def changes(self, before: dict[str, Any], after: dict[str, Any]) -> list[str]:
+        return telling.changes(before, after, UNSAID)
 
     def library(self, game: ClankersGame, seat: str) -> list[str]:
         s = game.state
@@ -98,7 +118,7 @@ class Clankers(TableGame):
                 "ready": r.ready, "built_this_turn": r.fresh and s.active == i, "stays_exhausted_next_turn": r.stuck,
                 "may_attack": i == s.active and why is None and not s.fought, "why_it_may_not_attack": why,
                 "may_attack_next_turn": not (r.stuck or C.flag(r, "rooted") or C.shut(r)),
-                "may_block": (r.ready or C.flag_on(r, "always_blocks")) and not C.shut(r), "sent": r.id in s.sent,
+                "may_block": C.why_no_block(r) is None, "held_by": C.shut(r), "sent": r.id in s.sent,
                 "hits_smaller_by": c.hard + sum(p.card.hard for p in r.parts), "hits_the_chassis_first": C.flag(r, "needle")}
             if c.acts:
                 told["can_do"] = acts(c, r, None, i)
@@ -175,25 +195,56 @@ class Clankers(TableGame):
     # ── what an AI at the table asks of our search ──────────────────────────
 
     def lines(self, game: ClankersGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
-        world = fork_for_seat(game, seat, PORT, random.Random(seed))
-        out = []
-        for line in Bot(seat, HARD, random.Random(seed)).lines(world.state, 6):
-            then, moves = world.copied(), []
-            for m in line:
-                d = PORT.decision(then)
-                move = next((a for a in PORT.legal(then, d) if a.id == m), None) if d is not None and d.seat == seat else None
-                if move is None:
-                    break
-                moves.append(move)
-                if move.chance or not PORT.apply(then, move).ok:
-                    break
-            if moves and tuple(moves) not in out:
-                out.append(tuple(moves))
-        return out
+        world, bot = self._advised(game, seat, seed)
+        return list(dict.fromkeys(line for x in bot.lines(world.state, 6) if (line := self._spelled(world, seat, x))))
+
+    def sure(self, game: ClankersGame, seat: str, seconds: float, seed: int) -> tuple[Action, ...]:
+        world, bot = self._advised(game, seat, seed)
+        return self._spelled(world, seat, bot.sure(world.state))
+
+    def _advised(self, game: ClankersGame, seat: str, seed: int) -> tuple[ClankersGame, Bot]:
+        """A deal of what ``seat`` cannot see, and the bot that looks at it, for no longer than Hard would."""
+        bot = Bot(seat, GUIDE, random.Random(seed))
+        bot.clock = time.monotonic
+        return fork_for_seat(game, seat, PORT, random.Random(seed)), bot
+
+    def _spelled(self, world: ClankersGame, seat: str, line: Sequence[str]) -> tuple[Action, ...]:
+        """A line of the bot's in the moves of the person's port, up to the first that turns something up."""
+        then, moves = world.copied(), []
+        for m in line:
+            d = HAND.decision(then)  # of two cards alike the bots' port lists one, and a line may use both
+            move = next((a for a in HAND.legal(then, d) if a.id == m and not a.disabled_reason), None) if d and d.seat == seat else None
+            if move is None:
+                break
+            moves.append(move)
+            if move.chance or not HAND.apply(then, move).ok:
+                break
+        return tuple(moves)
 
     def play_out(self, game: ClankersGame, seat: str, seed: int) -> float:
-        """How the match ends for ``seat`` when a quick player goes on for both: 1.0, 0.5 or 0.0."""
-        return play_on(game.state, SEATS.index(seat), random.Random(seed))
+        """The chance of ``seat`` once a quick player has gone on for both for some turns. To the end of the match it told the
+        better line less often."""
+        return play_on(game.state, SEATS.index(seat), random.Random(seed), *_played_on(game.state))
+
+    def try_line(self, game: ClankersGame, seat: str, line: Sequence[Action], seed: int) -> float:
+        moves = [a.id for a in line]
+        if SEND_ALL in moves:  # a move of the person's port alone
+            return super().try_line(game, seat, line, seed)
+        weigh = opened if game.state.phase == "mulligan" else tried
+        return weigh(game.state, SEATS.index(seat), moves, seed, *_played_on(game.state))
+
+
+def _played_on(s: C.State) -> tuple[int, Level]:
+    """Up to which turn a guest's line is played on before it is judged, and who plays both sides. Farther and better tells a
+    little more, but takes 20 to 100 ms once the floors fill: on a busy machine a line then got three tries."""
+    robots = len(s.seats[0].floor) + len(s.seats[1].floor)
+    ahead = 6 if s.phase == "mulligan" else 4 if robots < 3 else 2
+    return s.turn + ahead, PLAYER if robots < 10 else IN_A_CROWD
+
+
+def _turned(whose: re.Match) -> str:
+    word = whose[0]
+    return word.replace("their", "your").replace("Their", "Your") if word[0] in "tT" else word.replace("your", "their").replace("Your", "Their")
 
 
 def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
@@ -254,7 +305,9 @@ def _told(board: dict[str, Any]) -> str:
             marks.append("built this turn, so it cannot attack yet")
         marks += [words for key, words in (("stays_exhausted_next_turn", "stays exhausted next turn"), ("sent", "sent to attack"),
                                            ("hits_the_chassis_first", "hits the chassis first")) if c[key] is True]
-        if c["may_attack_next_turn"] is False and c["stays_exhausted_next_turn"] is False:
+        if c["held_by"]:
+            marks.append(f"{val(c['held_by'])} keeps it from attacking and blocking")
+        elif c["may_attack_next_turn"] is False and c["stays_exhausted_next_turn"] is False:
             marks.append("cannot attack")
         if c["hits_smaller_by"]:
             marks.append(f"every hit on it {val(c['hits_smaller_by'])} smaller")
@@ -274,8 +327,8 @@ def _told(board: dict[str, Any]) -> str:
             said += f" {val(c['power'])}/{val(c['body'])}"
         if c.get("mounts"):
             said += f", {val(c['mounts'])} mounts"
-        if (c.get("takes_mounts") or 1) != 1:
-            said += f", takes {val(c['takes_mounts'])} mounts"
+        if c.get("takes_mounts", 1) != 1:
+            said += f", takes {val(c['takes_mounts']) or 'no'} mounts"
         return said + f", costs {val(c['cost'])}{', alone ' + val(c['cost_alone']) if 'cost_alone' in c else ''})"
 
     you, foe = board["you"], board["foe"]

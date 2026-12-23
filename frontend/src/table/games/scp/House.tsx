@@ -1,19 +1,21 @@
 /** The house cut open: the guards' rooms above, the thieves in the drain below, and between them cells with curtains and
  *  shafts with doors. The same house from both sides; only what you know of it differs. */
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { MoveButton, Painting, Pile, Place, Stat, Thing, usePlay } from '../../kit';
+import { MoveButton, Painting, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from '../../kit';
 import type { Move } from '../../types';
 import { Back, focusOf, personOf } from './Face';
 import { Glow, type Lit } from './glow';
 import { bakedHouse, fittings, houseLights } from './lamps';
 import { Life, Sign } from './marks';
 import { box, slotOf, spot, unit, type Rect, type Site } from './plan';
+import { Share, Suspects } from './Suspects';
+import { useLeaving } from './useLeaving';
 import { SAYS } from './words';
 import { known, placeName, placesOf, sideOf, type Card, type Cell, type Scp } from './types';
 
-/** Puts light on a canvas behind the board. */
-export function useGlow(make: (canvas: HTMLCanvasElement) => Glow, lit: Lit, s: Site, key: string, on = true) {
-  const canvas = useRef<HTMLCanvasElement>(null), glow = useRef<Glow | null>(null);
+/** The canvas behind the board that light is put on. */
+export function Light({ make, lit, s, on }: { make: (canvas: HTMLCanvasElement) => Glow; lit: Lit; s: Site; on: boolean }) {
+  const canvas = useRef<HTMLCanvasElement>(null), glow = useRef<Glow | null>(null), key = useCanvasKey(canvas, s.phone ? 'phone' : 'desk');
   useEffect(() => {
     const own = glow.current = make(canvas.current!);
     own.load().catch(() => undefined); // the page's own colours stay
@@ -26,7 +28,7 @@ export function useGlow(make: (canvas: HTMLCanvasElement) => Glow, lit: Lit, s: 
   useEffect(() => glow.current?.resize(s.w, s.h, s), [s, key]);
   useEffect(() => glow.current?.set(lit), [lit, key]);
   useEffect(() => glow.current?.show(on), [on, key]);
-  return canvas;
+  return <canvas key={key} ref={canvas} className="scp-light" aria-hidden />;
 }
 
 export function HouseLight({ s, flame, on }: { s: Site; flame: { x: number; y: number } | null; on: boolean }) {
@@ -36,22 +38,22 @@ export function HouseLight({ s, flame, on }: { s: Site; flame: { x: number; y: n
     return typeof to === 'number' ? to : null;
   };
   const lit = houseLights(board, { heat, flame }); // `Glow` draws only what has changed
-  const canvas = useGlow((c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s)), lit, s, s.phone ? 'phone' : 'desk', on);
-  return <canvas key={s.phone ? 'phone' : 'desk'} ref={canvas} className="scp-light" aria-hidden />;
+  return <Light make={(c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s))} lit={lit} s={s} on={on} />;
 }
 
 const refusedAt = (moves: readonly Move[], kind: string, placement: string) => moves.find((m) => m.kind === kind && m.placement === placement && m.why_not !== null)?.why_not;
 
 /** What a break-in would meet and what it stakes, over the curtain before the match is spent. */
-function Stake({ cell, card }: { cell: Cell; card: Card | undefined }) {
+function Stake({ cell, card, phone }: { cell: Cell; card: Card | undefined; phone: boolean }) {
   const { board } = usePlay<Scp>(), burns = cell.lie_burns ?? 0, hand = board.you.hand_size;
-  if (cell === board.office) return <span className="scp-stake"><small>One of their {board.foe.hand_size} cards, at random</small></span>;
+  if (cell === board.office) return <span className="scp-stake"><small>One of their {board.foe.hand_size} cards, at random</small>{!phone && <small><Share unseen={board.unseen} /></small>}</span>;
   if (known(card) && card.kind === 'monster') return <span className="scp-stake" data-sure=""><b><Sign is="open" />+{card.worth}</b></span>;
   return (
     <span className="scp-stake">
       <small>If it is a lie</small>
       <Life cards={hand} burning={Math.min(burns, hand)} />
       <b><Sign is="burn" />{burns}{burns > hand && <em>you lose</em>}</b>
+      {!phone && !known(card) && <Suspects unseen={board.unseen} heat={cell.heat} mine={false} />}
     </span>
   );
 }
@@ -81,6 +83,9 @@ function Room({ cell, place, s }: { cell: Cell; place: number; s: Site }) {
   const lock = table.moves.find((m) => m.kind === 'lock' && m.placement === `lock/${place}` && m.why_not === null);
   const why = !hold ? refusedAt(table.moves, 'run', cell.place) : undefined;
   const monster = sees && card.kind === 'monster';
+  const heat = play.preview?.change(`cells.${place - 1}.heat`)?.to ?? cell.heat;
+  const worked = useLeaving(table.beat?.kind === 'back' && table.beat.place === cell.place ? String(table.beat.tape) : null, 1900); // it outlasts its beat, to be read while they go on
+  const tomorrow = guards && monster && !card.nights && typeof heat === 'number' && heat >= (card.need ?? 0); // hot enough, and laid this turn
   return (
     <>
       <Place
@@ -95,9 +100,11 @@ function Room({ cell, place, s }: { cell: Cell; place: number; s: Site }) {
             {guards && card?.known && <span className="scp-laid-known" data-say="The thieves have seen it."><Sign is="eye" /></span>}
           </Thing>
         )}
-        {breaking && <Stake cell={cell} card={card} />}
+        {breaking && <Stake cell={cell} card={card} phone={s.phone} />}
         {breaking && !hold && <span className="scp-meant scp-tape">Break in</span>}
         {meant && guards && aimed?.kind === 'heat' && <span className="scp-meant scp-tape"><Sign is="heat" />+1</span>}
+        {worked.shown && <span className="scp-worked scp-tape" data-gone={worked.gone ? '' : undefined}>{worked.shown}</span>}
+        {tomorrow && !hold && <span className="scp-lock"><span className="scp-tape" data-off="" data-say={SAYS.noNight}><Sign is="lock" />Next turn</span></span>}
         {lock && !hold && <span className="scp-lock" data-move={lock.id}><MoveButton move={lock} twice className="scp-tape"><Sign is="lock" />Lock up</MoveButton></span>}
       </Place>
       <Place name={cell.corridor} theirs={cell.corridor} className="scp-shaft" style={box(c)} label={`The way to ${office ? 'the office' : `cell ${place}`}`}>
@@ -111,6 +118,7 @@ function Room({ cell, place, s }: { cell: Cell; place: number; s: Site }) {
               {monster && <i>/{card.need}</i>}
             </span>
             {guards && sees && !monster && <span className="scp-cut scp-bait" data-say={SAYS.lie(cell.lie_burns ?? 0)}><Sign is="burn" /><Stat of={`cells.${place - 1}.lie_burns`} floats={false} label="What this lie burns" /></span>}
+            {guards && monster && !card.nights && <span className="scp-nights" data-none="" data-say={SAYS.noNight}><Sign is="moon" /></span>}
             {!!card?.nights && <span className="scp-nights" data-say={SAYS.nights(card.nights)}>{Array.from({ length: Math.min(card.nights, 5) }, (_, i) => <Sign key={i} is="moon" />)}</span>}
           </>
         )}
@@ -163,6 +171,7 @@ function Upstairs({ s }: { s: Site }) {
           </span>
         ))}
       </div>
+      {s.phone && <span className="scp-vault-n scp-cut" data-say={SAYS.lockedUp(side.target)} style={box([h.vault[0][0], h.vault[0][3] + 1, h.vault[h.vault.length - 1][2], h.places[0][1]])}><Sign is="lock" /><Stat of={`${who}.score`} label="Locked up" /><i>/{side.target}</i></span>}
       {!s.phone && (
         <>
           {h.deck && <Label r={h.deck} say={SAYS.deck(who === 'you' ? 'Your' : 'Their')}><Sign is="deck" /><Stat of={`${who}.library`} floats={false} /></Label>}
@@ -185,13 +194,14 @@ function Drain({ s }: { s: Site }) {
   const people = all.filter((a) => a.person), gear = all.filter((a) => !a.person);
   const [x0, x1, foot, tall] = s.phone ? [50, theirs ? 232 : 288, 606, 108] : [176, 684, 876, 206];
   const wide = (a: (typeof all)[number]) => (a.person ? 0.62 : 0.5) * tall;
-  const total = [...people, ...gear].reduce((n, a) => n + wide(a), 0), k = Math.min(1, (x1 - x0) / total);
+  const line = [...people, ...gear], end = line.length ? wide(line[line.length - 1]) : 0; // the last one stands whole, before the edge
+  const before = line.reduce((n, a) => n + wide(a), 0) - end, k = before > 0 ? Math.min(1, (x1 - x0 - end) / before) : 1;
   let x = x0;
   const loot = side.won.flatMap((id) => Array.from({ length: Math.max(1, board.cards[id]?.worth ?? 1) }, () => id));
   const [bx, by, b, gap] = s.phone ? [298, 484, 26, 3] : [30, 638, 36, 5];
   return (
     <>
-      {[...people, ...gear].map((a, i) => {
+      {line.map((a, i) => {
         const w = wide(a), at = x, h = a.person ? tall * (a.id === side.boss ? 1 : 0.94) : tall * 0.5;
         x += w * k;
         return (

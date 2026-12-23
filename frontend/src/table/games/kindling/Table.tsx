@@ -1,5 +1,5 @@
 /** The whole table. The two rows of creatures, the shadows one of them throws on the wall, the candles, the ghosts, and what lies by your hand. */
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Controls, Hand, Pile, Place, usePlay } from '../../kit';
 import type { BoardProps } from '../../module';
 import type { Who } from '../../types';
@@ -42,7 +42,8 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
 function useShown(board: KinBoard, pointed: string | null): Record<Who, string | null> {
   const { hold, aim, aimed, table } = usePlay<KinBoard>();
   const fed = aim?.startsWith('place:mouth_') ? aim.slice('place:mouth_'.length) : aimed?.placement?.startsWith('mouth_') ? aimed.placement.slice('mouth_'.length) : null;
-  const doing = table.beat as { to?: string; id?: string } | null;
+  // Not of one that is only laid, struck or healed: the wall would blink at everything that happens.
+  const doing = /^(feed|eat|light|unlight|dye|grow|shrink)$/.test(table.beat?.kind ?? '') ? (table.beat as { to?: string; id?: string }) : null;
   const told = doing?.to ?? doing?.id ?? (table.coming?.placement?.startsWith('mouth_') ? table.coming.placement.slice('mouth_'.length) : null);
   const taking = aim?.startsWith('thing:') ? aim.slice('thing:'.length) : null; // a charm over it
   const pick = (who: Who): string | null => {
@@ -53,13 +54,28 @@ function useShown(board: KinBoard, pointed: string | null): Record<Who, string |
   return { you: pick('you'), foe: pick('foe') };
 }
 
+const ON_ITS_WAY = 1200; // ms
+
+/** The creature pointed at. It stays so for a moment after the pointer has left it, which may be on its way to a shadow to read it. */
+function usePointed(): [string | null, (id: string | null) => void] {
+  const [pointed, set] = useState<string | null>(null);
+  const leaves = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const point = useCallback((id: string | null) => {
+    clearTimeout(leaves.current);
+    if (id) set(id);
+    else leaves.current = setTimeout(() => set(null), ON_ITS_WAY);
+  }, []);
+  useEffect(() => () => clearTimeout(leaves.current), []);
+  return [pointed, point];
+}
+
 function On({ board }: { board: KinBoard }) {
-  const [pointed, point] = useState<string | null>(null);
+  const [pointed, point] = usePointed();
   const shown = useShown(board, pointed);
   return (
     <>
       <Room board={board} />
-      {SIDES.map((who) => <Wall key={who} who={who} id={shown[who]} />)}
+      {SIDES.map((who) => <Wall key={who} who={who} id={shown[who]} onPoint={point} />)}
       <PlaceOnWall board={board} />
       {SIDES.map((who) => <Candles key={who} who={who} board={board} />)}
       {SIDES.map((who) => <Ghosts key={who} who={who} />)}
@@ -78,7 +94,7 @@ function On({ board }: { board: KinBoard }) {
 
 function Creatures({ who, board, shown, onPoint }: { who: Who; board: KinBoard; shown: string | null; onPoint: (id: string | null) => void }) {
   const plan = usePlan();
-  const { zone } = usePlay<KinBoard>();
+  const { zone, table } = usePlay<KinBoard>();
   const half = plan.half[who];
   const side = board[who];
   const front = zone(`${who}.front`).filter((c) => !c.ghost || !side.front); // who would come forward keeps its place until it does
@@ -93,11 +109,11 @@ function Creatures({ who, board, shown, onPoint }: { who: Who; board: KinBoard; 
     <>
       <span className="kin-ring" data-who={who} style={{ ...at(plan, half.front), ...ring(plan.ring.front) }} />
       {slots.map((i) => <span key={i} className="kin-ring" data-who={who} data-empty={bench[i] ? undefined : ''} style={{ ...at(plan, half.bench(i)), ...ring(plan.ring.bench) }} />)}
-      {who === 'you' && <Place name="bench" theirs="bench" className="kin-bench" label="Your bench"
+      {who === 'you' && <Place name="bench" className="kin-bench" label="Your bench"
         style={{ ...at(plan, [mid, y0]), width: u(reach * 2 + (plan.wide ? 110 : 44)), height: u(plan.wide ? 190 : 84) }} />}
       {bench.map((c, i) => <Kin key={c.id} id={c.id} who={who} spot={i} ghost={c.ghost} onPoint={onPoint} />)}
       {front.map((c) => <Kin key={c.id} id={c.id} who={who} spot="front" ghost={c.ghost} behind={shown !== null && shown !== c.id} onPoint={onPoint} />)}
-      {!side.front && !board.deciding?.match(/open|promote/) && !front.length && <span className="kin-bare" style={at(plan, half.front)}>Empty: an attack puts out a candle</span>}
+      {!side.front && table.yours && board.deciding === 'main' && !front.length && <span className="kin-bare" style={at(plan, half.front)}>Empty: an attack puts out a candle</span>}
       <Place name={who === 'you' ? 'front' : 'front_foe'} exact={who === 'you' && !!side.front} className="kin-front" label={who === 'you' ? 'In front' : 'Their front is empty'}
         style={{ ...at(plan, half.front), width: u(plan.wide ? 330 : 140), height: u(plan.wide ? 330 : 140) }} />
     </>

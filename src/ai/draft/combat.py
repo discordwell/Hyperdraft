@@ -320,7 +320,8 @@ def most_stopped(att: list[Unit], able: list[Unit]) -> tuple[tuple[str, str], ..
         a, most = att[k], on(k + 1, left)
         if len(best) < 4000:
             can = [kind for kind in left if may_block(kinds[kind][0], a)]
-            groups = set() if a.f & MENACE else {(kind,) for kind in can}
+            # Of any length: from the ones in sight mypyc would take each group for one of a single kind.
+            groups: set[tuple] = set() if a.f & MENACE else {(kind,) for kind in can}
             if a.f & (MENACE | TRAMPLE):
                 groups |= {(b, c) for i, b in enumerate(can) for c in can[i + 1:]}
             if a.f & TRAMPLE and len(can) > 2:
