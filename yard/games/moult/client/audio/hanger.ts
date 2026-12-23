@@ -191,7 +191,7 @@ async function breath(d: Desk): Promise<void> {
     });
     d.play(one, to, at, 0.32);
     at += into + out + d.between(0.35, 0.8) + (deep ? 1.1 : 0);
-    if (k % 2 === 1) await d.rest();
+    await d.rest();
   }
 }
 

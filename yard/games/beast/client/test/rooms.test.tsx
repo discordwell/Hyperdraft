@@ -521,7 +521,7 @@ describe("a face drawn without its rules", () => {
     const row = page.slice(page.indexOf('data-region="take-out-deck"'));
     expect(row).not.toBe(page.slice(-1));
     expect(count(row, "data-bare-face=")).toBeGreaterThan(0);
-    expect(count(row, "data-loud-off=")).toBe(0);
+    expect(count(row, 'class="card-over"')).toBe(0);
     for (const face of row.split("data-bare-face=").slice(1)) {
       const marks = face.split("data-face-numbers=")[1] ?? "";
       if (face.includes("data-loud=")) expect(marks).toContain("data-loud=");

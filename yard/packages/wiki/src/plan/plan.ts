@@ -260,6 +260,8 @@ export type RunPlan = {
   readonly title: string;
   /** What the game calls a foe's health (`Foe.health`); absent, "health". */
   readonly health?: string;
+  /** What it calls a card made better, as a card "comes" so (`Offer.improved`): "refitted"; absent, "upgraded". */
+  readonly better?: string;
   /** The lists of things, in the page's order. */
   readonly kinds: readonly Kind[];
   readonly things: readonly Thing[];
