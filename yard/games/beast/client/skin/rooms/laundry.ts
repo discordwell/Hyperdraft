@@ -1,25 +1,17 @@
 import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Pen } from "../brush.ts";
 import { FLOOR, type Room } from "../room.ts";
+import { TAU, ball, disc } from "./strokes.ts";
 
 // The laundry (2026-12-23): two rows of dryers from wall to wall, and one of them lit and going round with a moth in it.
 // "Every dryer in the laundry is still going round, and moths are coming out of all of them."
 
 const { deep, steel, light, signal } = ROOM_INKS.laundry;
-const TAU = Math.PI * 2;
 
 /** The dryers: how far apart, their two rows' middles, and how wide a door is from its middle. */
 const EVERY = 364, ROWS = [246, 572] as const, DOOR = 138;
 /** The one that is on: its door's middle. Nothing of the fight stands before it. */
 const ON = { x: -455, y: ROWS[0] } as const;
-
-const round = (pen: Pen, x: number, y: number, r: number, fill: string | CanvasGradient): void => { pen.fillStyle = fill; pen.beginPath(); pen.arc(x, y, r, 0, TAU); pen.fill(); };
-/** Light on a round thing, from up and left of its middle. */
-function ball(pen: Pen, x: number, y: number, r: number, ...colors: readonly string[]): CanvasGradient {
-  const g = pen.createRadialGradient(x - r * 0.35, y - r * 0.45, r * 0.05, x, y, r);
-  colors.forEach((c, i) => g.addColorStop(i / (colors.length - 1), c));
-  return g;
-}
 
 /** A sock, a shirt's arm, a towel: something soft in a drum, `a` round from its top. */
 function washing(pen: Pen, a: number, far: number, size: number, color: string, dark: string): void {
@@ -44,7 +36,7 @@ function washing(pen: Pen, a: number, far: number, size: number, color: string, 
 function drum(pen: Pen, r: number): void {
   const fire = pen.createRadialGradient(0, 0, r * 0.08, 0, 0, r);
   for (const [at, c] of [[0, "#fff0b8"], [0.38, "#ffc65e"], [0.74, "#e9842f"], [1, "#8d3f1c"]] as const) fire.addColorStop(at, c);
-  round(pen, 0, 0, r, fire);
+  disc(pen, 0, 0, r, fire);
   pen.fillStyle = "#7d3516aa";
   for (let k = 0; k < 24; k++) for (const far of [0.93, 0.83]) { const a = (k + (far < 0.9 ? 0.5 : 0)) * TAU / 24; pen.beginPath(); pen.arc(Math.cos(a) * r * far, Math.sin(a) * r * far, r * 0.026, 0, TAU); pen.fill(); }
   const k = r / 110;
@@ -84,24 +76,24 @@ function dryer(pen: Pen, x: number, y: number, on: boolean, tone: number): void 
   pen.roundRect(x - w / 2, top, w, h, 18);
   pen.fill();
   // Its strip of knobs: a lamp, a dial, the slot for a coin.
-  round(pen, x - 140, top + 34, 9, on ? signal : "#2f5a50");
+  disc(pen, x - 140, top + 34, 9, on ? signal : "#2f5a50");
   if (on) b.glow(x - 140, top + 34, 46, 46, `${signal}cc`);
-  round(pen, x + 138, top + 36, 17, "#24473f");
-  round(pen, x + 136, top + 33, 15, ball(pen, x + 136, top + 33, 15, "#fbfff4", "#b9cdbf", "#5c776c"));
+  disc(pen, x + 138, top + 36, 17, "#24473f");
+  disc(pen, x + 136, top + 33, 15, ball(pen, x + 136, top + 33, 15, "#fbfff4", "#b9cdbf", "#5c776c"));
   b.stroke("#24473f", 4, [x + 136, top + 33], [x + (on ? 145 : 136), top + (on ? 25 : 21)]);
   b.round(x - 118, top + 28, 34, 9, 4, "#24473f");
   // The door: its shadow, a chrome ring, the rubber, the glass.
-  round(pen, x + 7, y + 13, DOOR + 7, "#0f2f2a80");
-  round(pen, x, y, DOOR, ball(pen, x, y, DOOR, "#ffffff", "#dbe9e2", "#8ba59d", "#3c5a53"));
-  round(pen, x, y, DOOR - 15, "#dfeee6");
-  round(pen, x, y, DOOR - 18, ball(pen, x + 20, y + 40, DOOR, "#7f9c92", "#4e6b63", "#2a453f"));
-  round(pen, x, y, DOOR - 27, "#0a1b1b");
+  disc(pen, x + 7, y + 13, DOOR + 7, "#0f2f2a80");
+  disc(pen, x, y, DOOR, ball(pen, x, y, DOOR, "#ffffff", "#dbe9e2", "#8ba59d", "#3c5a53"));
+  disc(pen, x, y, DOOR - 15, "#dfeee6");
+  disc(pen, x, y, DOOR - 18, ball(pen, x + 20, y + 40, DOOR, "#7f9c92", "#4e6b63", "#2a453f"));
+  disc(pen, x, y, DOOR - 27, "#0a1b1b");
   b.round(x + DOOR - 24, y - 26, 30, 52, 10, b.across(x + DOOR - 24, x + DOOR + 6, "#f6fff8", "#7e988f"));
   if (on) return;
   const g = pen.createRadialGradient(x, y + 40, 10, x, y, DOOR - 27);
   g.addColorStop(0, "#29514d");
   g.addColorStop(1, "#0a1b1b");
-  round(pen, x, y, DOOR - 29, g);
+  disc(pen, x, y, DOOR - 29, g);
 }
 
 /** The glass of a door before what is in it: a bright bow up on the left, a faint one down on the right. */

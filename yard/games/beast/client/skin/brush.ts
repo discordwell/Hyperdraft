@@ -24,6 +24,15 @@ export const ROOM_INKS = {
   laundry: { deep: "#16303a", steel: "#7fb0b4", light: "#d8fff2", signal: "#ffb35c" },
   boiler: { deep: "#1c0d0c", steel: "#6b3a2c", light: "#ff8a3c", signal: "#ffd05a" },
   padded: { deep: "#2c2017", steel: "#cbb389", light: "#fff0cf", signal: "#ff9f6e" },
+  showers: { deep: "#161d38", steel: "#a9b9d8", light: "#eef6ff", signal: "#7cc4ff" },
+  isolation: { deep: "#1a1630", steel: "#a59dc2", light: "#e6f58c", signal: "#fff48a" },
+  fire_door: { deep: "#17181d", steel: "#a6a8ab", light: "#ff5a40", signal: "#ff3a22" },
+  crates: { deep: "#11130f", steel: "#8f9a68", light: "#ffdf8c", signal: "#ffb93c" },
+  cupboard: { deep: "#130f26", steel: "#8f7cc9", light: "#ffe9a8", signal: "#f2b338" },
+  gym: { deep: "#0d1c17", steel: "#d9a254", light: "#fff3c0", signal: "#ff6b35" },
+  lockers: { deep: "#161226", steel: "#d4a83e", light: "#ffe27a", signal: "#ffb52e" },
+  nine: { deep: "#0b0b0d", steel: "#8d8982", light: "#ffecc4", signal: "#ffb84a" },
+  old_wing: { deep: "#0d130d", steel: "#8f9359", light: "#f7e58c", signal: "#c9bd68" },
 } as const satisfies Readonly<Record<string, Inks>>;
 export type RoomName = keyof typeof ROOM_INKS;
 

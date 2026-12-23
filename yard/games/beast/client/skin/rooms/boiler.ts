@@ -1,25 +1,18 @@
 import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
 import { FLOOR, type Room } from "../room.ts";
+import { TAU, ball, disc } from "./strokes.ts";
 
 // The boiler room (2026-12-23): one great fire behind bars, and the bars lie across the floor in its light. Two night
 // guards have barricaded themselves in with it. Asked for so (2026-12-23): nothing on a wall has a face, in any room, or
 // somebody new tries to frighten it: one arched grate, the gauges at different heights along the pipes, a wheel on a pipe.
 
 const { deep, steel, light, signal } = ROOM_INKS.boiler;
-const TAU = Math.PI * 2;
 
 /** The boiler's middle, across, where nothing of the fight stands before it; and its grate, with the box a patch lays over it. */
 const AT = -560;
 const GRATE = { x: AT - 230, y: 190, w: 460, h: 420 } as const;
 const arch = (grow = 0): string => `M${AT - 200 - grow} ${586 + grow}V${410}A${200 + grow} ${200 + grow} 0 0 1 ${AT + 200 + grow} ${410}V${586 + grow}Z`;
-
-const disc = (pen: Pen, x: number, y: number, r: number, fill: string | CanvasGradient): void => { pen.fillStyle = fill; pen.beginPath(); pen.arc(x, y, r, 0, TAU); pen.fill(); };
-function ball(pen: Pen, x: number, y: number, r: number, ...colors: readonly string[]): CanvasGradient {
-  const g = pen.createRadialGradient(x - r * 0.3, y - r * 0.4, r * 0.05, x, y, r);
-  colors.forEach((c, i) => g.addColorStop(i / (colors.length - 1), c));
-  return g;
-}
 
 /** Iron, and brass, from the lit side of a round thing to its dark one. */
 const IRON = ["#8d5a47", "#5b3a36", "#33242a", "#1a1319"], COPPER = ["#ffcf94", "#c97a45", "#7c3b26", "#35160f"];
