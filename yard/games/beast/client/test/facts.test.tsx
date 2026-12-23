@@ -90,12 +90,14 @@ describe("the scripted frames", () => {
       for (const f of scripts.get(v)!.frames) {
         if (f.save === null) continue;
         const back = JSON.parse(JSON.stringify(f.save)) as BeastState;
-        expect(engine.observe(back), f.id).toEqual(engine.observe(f.save as BeastState));
+        const o = engine.observe(back), c = engine.counted!(back);
+        expect(o, f.id).toEqual(engine.observe(f.save as BeastState));
+        expect([facts.truth(c), facts.where!(c)], `${f.id}, by its counts alone`).toEqual([facts.truth(o), facts.where!(o)]);
         // The sponsors' frames play a deal of the game's; every other plays the variant asked for.
         expect(engine.variantOf(back), f.id).toEqual(/deal/.test(f.id) ? expect.stringMatching(/^deal-/) : v);
         engine.present(back);
         const over = back.screen.screen === "over";
-        expect(engine.legal(engine.observe(back)).length > 0, `${f.id} has a legal action unless the run is over`).toBe(!over);
+        expect(engine.legal(o).length > 0, `${f.id} has a legal action unless the run is over`).toBe(!over);
       }
   });
 
