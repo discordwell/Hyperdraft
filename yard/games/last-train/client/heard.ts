@@ -15,7 +15,7 @@ import { KINDS } from "../mechanics/train/cards.ts";
 import { TRAIN, flatActs } from "../mechanics/types.ts";
 import type { Sound } from "./audio.ts";
 import { nearEnd } from "./beds.ts";
-import { sizeOf, sizeTold } from "./blow.ts";
+import { LAYS_MS, sizeOf, sizeTold } from "./blow.ts";
 import type { LtEvent, LtObs, Shape } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
 
@@ -250,6 +250,8 @@ export function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly B
   let turns: FigureId | null = null;
   let strikes = false;
   for (const b of beats) {
+    // A card laid is heard as it is down on its flatcar.
+    if (b.beat === "card" && b.to.startsWith("lay:")) out.push(ask("train.lay", { after: LAYS_MS }));
     if (b.beat === "turn" && b.who !== null && isFoe(b.who)) turns = b.who;
     if (b.beat === "attack" && b.hits > 0) {
       strikes = true;

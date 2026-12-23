@@ -44,15 +44,14 @@ const TOLD: ReadonlySet<Beat["beat"]> = new Set(["hit", "guard", "defeat", "heal
 const onCar = (zone: string): boolean => zone.startsWith("car:");
 
 /**
- * A card's flight onto a carriage is the carriage's: laid there to go on as the turn ends, or coupled. One off a carriage to
+ * A card's flight onto a carriage is the carriage's, coupled there (one laid there: heard.ts). One off a carriage to
  * the discard pile is heard by what took it off (beats.tsx): a carriage that burns up is a burst, and no card put away.
  */
 function beatSound(b: Beat): Sound | null {
   if (TOLD.has(b.beat)) return null;
   if (b.beat !== "card") return sharedBeat(b);
   if (onCar(b.to)) return "train.couple";
-  if (b.to.startsWith("lay:")) return "train.lay";
-  return onCar(b.from) && b.to === ZONE.discard ? null : sharedBeat(b);
+  return b.to.startsWith("lay:") || (onCar(b.from) && b.to === ZONE.discard) ? null : sharedBeat(b);
 }
 
 /**

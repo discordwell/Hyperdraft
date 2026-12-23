@@ -17,7 +17,7 @@ import { FIGHT_KEYS, STARTER, card, fight } from "../../content/keys.ts";
 import { fightStart } from "../../players/record.ts";
 import { PART, bedAt, bedsAhead, bedsUnder } from "../beds.ts";
 import { engine } from "../engine.tsx";
-import { DROPS_MS, weightOf } from "../blow.ts";
+import { DROPS_MS, LAYS_MS, weightOf } from "../blow.ts";
 import { FOES, strikesWith, withSound } from "../heard.ts";
 import { client } from "../index.tsx";
 import { CRUISE, HARD, RUN } from "../rail/parts.ts";
@@ -153,6 +153,11 @@ describe("a carriage", () => {
     const ids = heard(beats).map((b) => b.sound);
     expect(ids).toContain("train.torn");
     expect(ids).not.toContain("card.slide");
+  });
+
+  it("with a card laid on it is heard as the card is down", () => {
+    const beats = client.cues.beats({ t: "event", event: { e: "mech", by: "train", ev: "lay", n: 0, about: { card: 3, block: 1 } } as unknown as LtEvent, within: [] }, NOWHERE);
+    expect(heard(beats).map((b) => [b.sound, b.after])).toEqual([["train.lay", LAYS_MS]]);
   });
 
   it("coupled clanks as it is down on its flatcar", () => {
