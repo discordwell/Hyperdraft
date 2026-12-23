@@ -129,8 +129,8 @@ describe("the floor", () => {
     const more = at({ floor: ["big^2", ...FULL.slice(1)], hand: ["shoaler"] }).cast("shoaler", { on: "big" });
     expect([more.floor.length, more.floor.includes("big 7/7"), more.floor.at(-1)]).toEqual([6, false, "shoaler 4/4"]);
     // With a place free there is nobody to take it from, a trick takes none, and nothing of this is on the menu.
-    expect(() => at({ floor: ["big"], hand: ["krill"] }).cast("krill", { on: "big" })).toThrow(/room for it/);
-    expect(() => at({ floor: FULL, hand: ["pull"] }).cast("pull", { on: "big", name: ["big"] })).toThrow(/takes no place/);
+    expect(() => at({ floor: ["big"], hand: ["krill"] }).cast("krill", { on: "big" })).toThrow(/refused/);
+    expect(() => at({ floor: FULL, hand: ["pull"] }).cast("pull", { on: "big", name: ["big"] })).toThrow(/refused/);
     expect(legalActions(at(full).game, at(full).state).some((l) => l.action.t === "play" && (l.action.how ?? "").includes("in="))).toBe(false);
   });
   it("a card that leaves or sinks as it joins lies where it went, once", () => {

@@ -15,6 +15,7 @@ import { deckSaid } from "../mechanics/fall/words.ts";
 import type { ActionKey, Legal, Rect, Send, Views, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -222,19 +223,13 @@ function EndTurnFace(props: { readonly words: string; readonly phone: boolean; r
 export const END_TURN_LINE = { end: "Your followers act on their orders, then the hunt takes its turn.", spend: "You will hold more cards than your hand's limit: pick the ones to spend first." } as const;
 
 /**
- * END TURN with an ink half given: the cards come back to the hand and the water says what it still needed, so that the
- * next press ends the turn knowingly. True where it did. Regression (the player of 2026-12-22): two cards in her arms went
- * without a word.
+ * END TURN with an ink half given ends the turn, and what is in her arms is seen to go home to the hand as it does (ink.tsx).
+ * What the ink still wants is seen before the press: the arm that waits. Regressions: two cards in her arms went without a
+ * word (the player of 2026-12-22); then the press only gave them back and the turn went on (a stranger, 2026-12-23: "with one
+ * card in and one place empty I pressed End Turn: the turn did not end"; the lead: a press goes through).
  */
-function inkWaits(m: Model, send: Send<Shape>): boolean {
-  const { arms } = m.local;
-  const takes = mechOf(m.obs)?.fall.ink.takes ?? 0;
-  if (arms.length === 0) return false;
-  const n = takes - arms.length;
-  const maren = live.scene?.actor(FIG.hero);
-  if (maren !== undefined) live.say(n === 0 ? "This ink still needs a colour" : `This ink needs ${n} more card${n === 1 ? "" : "s"}`, "water", { x: maren.x, y: maren.y - 120 });
-  send({ kind: "local", msg: { t: "arms", arms: [] } });
-  return true;
+function armsHome(m: Model, send: Send<Shape>): void {
+  if (m.local.arms.length > 0) send({ kind: "local", msg: { t: "arms", arms: [] } });
 }
 
 function EndTurnButton(props: { readonly actionKey: ActionKey | null; /** What she has to do before it takes a press. */ readonly first: string | null; readonly spend: boolean; readonly words: string; readonly phone: boolean; readonly verdict: Board["verdict"] }) {
@@ -452,7 +447,7 @@ function Hunt(props: Props) {
       {looming !== null && <style>{LOOMS}</style>}
       <RunBar m={m} box={box} send={send} foot={l.bandTop} {...(phone ? { middle: piles } : {})} />
       <Ground backdrop={backdrop} top={l.bandTop} w={box.size.w} h={box.size.h - l.bandTop} phone={phone} />
-      <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(uid, colour) => inked(m.local.arms.map((x) => (x.card === uid ? { card: uid, colour } : x)))} onLook={setInkSeen} />
+      <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} still={levelOf(m.shell.settings.motion) === "off"} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(uid, colour) => inked(m.local.arms.map((x) => (x.card === uid ? { card: uid, colour } : x)))} onLook={setInkSeen} />
       {/* While a look waits, what is in the water takes no press (inert) until she picks. */}
       <div data-in-water="" inert={looking} style={{ display: "contents" }}>
         <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} />
@@ -479,8 +474,8 @@ function Hunt(props: Props) {
       <UndoControl rect={l.undo} phone={phone} kept={m.local.kept ?? null} given={m.local.laid > 0 ? (hands.hand.find((x) => x.uid === m.local.arms.at(-1)?.card)?.name ?? null) : null} />
       <div
         className="row"
-        onClickCapture={(e) => {
-          if (end !== null && inkWaits(m, send)) e.stopPropagation();
+        onClickCapture={() => {
+          if (end !== null) armsHome(m, send);
         }}
         style={{ position: "absolute", left: l.endTurn.x, top: l.endTurn.y, width: l.endTurn.w, height: l.endTurn.h }}
       >
@@ -592,7 +587,8 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   if (key !== "e") return false;
   const end = endTurnKey(m.legal);
   if (end === null) return false;
-  if (!inkWaits(m, send)) send({ kind: "act", key: end });
+  armsHome(m, send);
+  send({ kind: "act", key: end });
   return true;
 };
 
