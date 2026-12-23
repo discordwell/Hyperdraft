@@ -9,7 +9,7 @@ import { App, WAIT_WORDS } from "../src/app/App.tsx";
 import { PartsContext, StoreContext } from "../src/app/context.tsx";
 import { behind, later } from "../src/app/later.ts";
 import type { Store } from "../src/app/store.ts";
-import { awaited, drawnEarly, forgetComing, hasLanded, letGo } from "../src/art/coming.ts";
+import { askFor, awaited, drawnEarly, forgetComing, hasLanded, letGo } from "../src/art/coming.ts";
 import type { GameShape, StageProps } from "../src/game.ts";
 import { Stage, stagePart } from "../src/stage/Stage.tsx";
 import { LAYER_WORDS, PANEL, WikiLayer } from "../src/wiki/Layer.tsx";
@@ -178,6 +178,10 @@ describe("a fight he comes to before its stage", () => {
     expect(drawn()).toEqual({ page: false, story: true });
     expect(drawn((store) => store.closeIntro())).toEqual({ page: true, story: false });
     hasLanded("assets/door.webp");
+    // Nor while the story asks for what comes right after it.
+    const here = askFor("assets/cab.webp");
+    expect(drawn()).toEqual({ page: false, story: true });
+    here();
     expect(drawn()).toEqual({ page: true, story: true });
   });
 

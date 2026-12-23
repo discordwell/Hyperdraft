@@ -42,3 +42,30 @@ export function usePointerMoves(hear: (p: Point) => void): void {
     return () => window.removeEventListener("pointermove", on, true);
   }, []);
 }
+
+/** Presses closer together than this, ms, are one row of them: whoever makes them hurries on, and chooses nothing. */
+const ROW = 500;
+/** How far apart, in the window's px, two of them are made for one place. */
+const ONE_PLACE = 24;
+let row: { readonly from: number; readonly last: number; readonly at: Point | null } = { from: Number.NEGATIVE_INFINITY, last: Number.NEGATIVE_INFINITY, at: null };
+let seen = Number.NEGATIVE_INFINITY;
+
+/** The row a press at `t` belongs to: the one before it goes on, by the same means and in the same place, or it begins one. Pure. */
+export function rowWith(was: typeof row, t: number, at: Point | null): typeof row {
+  const goesOn = t - was.last <= ROW && (at === null ? was.at === null : was.at !== null && Math.hypot(at.x - was.at.x, at.y - was.at.y) <= ONE_PLACE);
+  return { from: goesOn ? was.from : t, last: t, at };
+}
+
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  window.addEventListener("pointerdown", (e) => void (row = rowWith(row, e.timeStamp, { x: e.clientX, y: e.clientY })), true);
+  window.addEventListener("keydown", (e) => void (row = rowWith(row, e.timeStamp, null)), true);
+}
+
+/** What the page offers can be seen from `at` on (going.ts `useComes`). */
+export const seenFrom = (at: number): void => void (seen = at);
+
+/**
+ * Whether the last press is one of a row that began before what the page offers could be seen. The way on then takes none
+ * of it: it lies where the lever ended the turn that won the fight, and leaves the offer for good.
+ */
+export const inARow = (): boolean => row.from < seen;

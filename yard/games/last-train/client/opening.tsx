@@ -41,7 +41,7 @@ export const PAGES: readonly Page[] = [
     shows: "The Devil's desk under a big sign: LOSERTOWN. On the doors: return to middle school, fired on the first day, 40 and single. Daisy stands before him.",
     breaks: ["And so you were sent"],
     desk: { keeps: [0.9, 0.5], told: { x: 48 / 1728, y: 40, px: 60 }, said: [{ mouth: [0.822, 0.553], side: "right", toward: "right", along: 18, w: 272, lines: ["Now, what am I"] }] },
-    phone: { keeps: [0.9, 0.4], told: { x: 18 / 844, y: 14, px: 28 }, said: [{ mouth: [0.822, 0.553], side: "right", toward: "right", along: 9, w: 144, lines: ["Now, what am I"] }] },
+    phone: { keeps: [0.9, 0.45], told: { x: 18 / 844, y: 14, px: 28 }, said: [{ mouth: [0.822, 0.553], side: "right", toward: "right", along: 9, w: 144, lines: ["Now, what am I"] }] },
   },
   {
     shows: "Daisy in the cab of a steam engine under way, and the Devil riding beside it with a hand to his hat.",

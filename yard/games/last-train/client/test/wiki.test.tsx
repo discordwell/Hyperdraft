@@ -293,8 +293,8 @@ describe("the game's terms", () => {
     // Each surface: its frame, its region, and a term its sentence says.
     for (const [frame, region, term] of [
       ["run-pickup", "stop-way", "carriage"],
-      ["reward-berth-carriage", "berth-head", "carriage"],
-      ["reward-berth-set", "berth-set", "carriage"],
+      ["run-berth-carriage", "berth-head", "carriage"],
+      ["run-berth-set", "berth-set", "carriage"],
       ["run-picked", "picked", "carriage"],
       ["run-offDuty", "stop-choice", "water"],
     ] as const)

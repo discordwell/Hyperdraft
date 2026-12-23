@@ -27,7 +27,7 @@ import { hookLoadRect, lostLine } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { enemyPlate, holdsFor, hookedBy, hookedLine, trainLine } from "../table.tsx";
 import { trainLayout } from "../layout.tsx";
-import { PaidFittings, payWords } from "../pages.tsx";
+import { payWords, unasked } from "../offer.tsx";
 import type { LtEvent, Shape } from "../shape.tsx";
 import { ART } from "../shape.tsx";
 import { lostBy, slice, wonBy } from "../slice.tsx";
@@ -213,7 +213,7 @@ describe("a fight won", () => {
   // Regression (a player's run, 2026-12-23): the tab took the fight's pay, and the page showed none and said nothing.
   it("says what of its pay the tab took, and that it is paid off when that is not all of it", () => {
     const paid = (took: number) => wonBy(obs({ view: "encounter", case: { name: "Heelers" } }), obs({ view: "reward" }), [ev({ e: "encounterEnded", result: "victory", way: null, turn: 4 }), ev({ e: "gold", delta: 34, after: 132 }), ev({ e: "gold", delta: -took, after: 132 - took })])!;
-    expect([payWords(paid(34)).n, payWords(paid(20)).n]).toEqual(["+34, to the tab", "+34, 20 to the tab: paid off"]);
+    expect([paid(34), paid(20)].map((w) => [payWords(w).n, payWords(w).tab])).toEqual([["+34", "to the tab"], ["+34", "20 to the tab: paid off"]]);
   });
 
   // Regression (a player's run, 2026-12-23): the fitting the Bum Steer's fight paid was on the bar and nowhere on the page.
@@ -221,7 +221,7 @@ describe("a fight won", () => {
     const won = wonBy(obs({ view: "encounter", case: { name: "Heelers" } }), obs({ view: "reward" }), [ev({ e: "encounterEnded", result: "victory", way: null, turn: 4 }), ev({ e: "gold", delta: 11, after: 70 }), ev({ e: "relic", relic: "pressure_gauge" as never })])!;
     expect(won.fittings).toEqual(["pressure_gauge"]);
     const o = { run: { relics: [{ relic: "bigger_whistle", name: "Bigger Whistle", text: "" }, { relic: "pressure_gauge", name: "Pressure Gauge", text: "" }] } } as unknown as Observation;
-    expect(PaidFittings({ won, o }).map((x) => x.key)).toEqual(["pressure_gauge"]);
+    expect(unasked(won, o).map((x) => x.relic)).toEqual(["pressure_gauge"]);
   });
 
   // Regression (a player's run, 2026-12-23): the page drew the train the run rides with most often, without the gun that won.

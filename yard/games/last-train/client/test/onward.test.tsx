@@ -231,10 +231,13 @@ describe("a card still being dragged as the last foe falls", () => {
 describe("the page that goes", () => {
   // Regression (the shell's turn.ts, 2026-12-23): the shell names both ends as `data-turn-…` once the page that goes has been
   // kept, and the fight's ground, hand and lever, named by those, went as one picture with the land.
-  it("has its pieces named while the shell keeps it, not after", () => {
+  it("has its pieces named while the shell keeps it, not after, but for the lever, which stands on the page that comes too", () => {
     const named = TURNS_CSS.split("\n").filter((rule) => rule.includes("view-transition-name"));
-    expect(named).toHaveLength(9);
-    for (const rule of named) for (const on of rule.slice(0, rule.indexOf("{")).split(",")) expect(on).toMatch(/^ ?html\[data-goes-from\b/);
+    const stays = 'html[data-turn-from="fight"][data-turn-to="reward"] [data-region="lever"]';
+    expect(named.filter((rule) => rule.startsWith(stays))).toHaveLength(1);
+    const goes = named.filter((rule) => !rule.startsWith(stays));
+    expect(goes).toHaveLength(9);
+    for (const rule of goes) for (const on of rule.slice(0, rule.indexOf("{")).split(",")) expect(on).toMatch(/^ ?html\[data-goes-from\b/);
   });
 });
 
