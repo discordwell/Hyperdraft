@@ -79,7 +79,7 @@ export function cove(act: Act): string {
   for (const [x, c] of [[1040, "#c4502c"], [1076, "#5b8fd0"], [1474, "#d9b45a"]] as const) p.add(`<path d="M${x - 14} 520v-34h28v34Z" fill="${c}"/><path d="M${x - 17} 520v-6h34v6ZM${x - 17} 490v-6h34v6Z" fill="#c9a98a"/><path d="M${x - 14} 498h28M${x - 14} 506h28" stroke="#000" stroke-opacity=".25" stroke-width="2"/>`);
   p.add(`<path d="M1120 516l54 -18M1120 504l54 14" stroke="#b9c6d8" stroke-width="6" stroke-linecap="round"/><circle cx="1114" cy="520" r="8" fill="none" stroke="#b9c6d8" stroke-width="5"/><circle cx="1112" cy="500" r="8" fill="none" stroke="#b9c6d8" stroke-width="5"/>`);
   // The lamp on its driftwood between them, and Pip with nothing to fight.
-  p.add(p.glow(806, 416, 420, 0.9), p.solid("M852 640L856 372Q820 340 802 346L800 334Q836 326 864 352L876 336L886 342L874 372L878 640Z", ["#6b5148", "#241a22"], { hot, edge: [-3, 3] }), `<path d="M806 342v22" stroke="#241a22" stroke-width="3"/>`, p.lantern(806, 446, 84), p.pip(806, 692, 150, { stance: "sits", look: [8, 4], when: "awake" }));
+  p.add(p.glow(806, 416, 420, 0.9), p.solid("M852 640L856 372Q820 340 802 346L800 334Q836 326 864 352L876 336L886 342L874 372L878 640Z", ["#6b5148", "#241a22"], { hot, edge: [-3, 3] }), `<path d="M806 342v22" stroke="#241a22" stroke-width="3"/>`, p.lantern(806, 446, 84), p.pip(806, 670, 150, { stance: "sits", look: [8, 4], when: "awake" }));
   return p.svg();
 }
 

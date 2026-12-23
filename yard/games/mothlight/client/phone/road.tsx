@@ -272,7 +272,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
       }
     >
       <div ref={comes} className="ph-last" data-scrolls="">
-        <header style={{ position: "relative", ...(stands ? { minHeight: windowIn(box).h / 2 - 14 } : {}) }}>
+        <header style={{ position: "relative", ...(stands ? { minHeight: windowIn(box).h / 2 - 26 } : {}) }}>
           <div>
             <h1>{won ? "She sees your light." : "Your light went out."}</h1>
             <p>{endedWords(won, run, road)} {burnedWords(road)}</p>

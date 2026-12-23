@@ -2,7 +2,7 @@
 // page rested on (and that page is left under it) or, for the warm bed, over the page until morning.
 
 /** Between Pip's face and his lantern as he sleeps in the cove's picture, that picture's size, and where he sits in it by day: road/skin/pictures/stands.ts draws them there. */
-const LAMP = { x: 304, y: 508, w: 1728, h: 898 }, DAY = { x: 806, y: 560 };
+const LAMP = { x: 304, y: 508, w: 1728, h: 898 }, DAY = { x: 806, y: 545 };
 /** How far the light reaches: over all of a page, around the lantern alone, and no more. */
 const DARKEST = 0.52, FAR = "2600px", NEAR = "190px", OUT = "0px";
 
