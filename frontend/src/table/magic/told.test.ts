@@ -24,3 +24,9 @@ it('nobody has a turn yet while the hands are drawn and paid for: the strip asks
   expect(said(at(1, 'mulligan', 'choose'))).toEqual(['The first hand', 'What goes to the bottom?', null]); // the drafted game counts from one
   expect(said(at(1, 'main1', 'main'))).toEqual(['Turn 1', 'Your turn', 'Your turn']);
 });
+
+// On 2026-12-23 Marang River Regent, put down where Llanowar Elves stood, had chosen the elves to go back to the hand.
+it('a creature let go on one of theirs means that one with what it asks; let go on your own ground it means nobody', () => {
+  const b = { ...board(['cub']), you: side(['elf']), ask: { kind: 'target', source: 'regent' } } as unknown as MagicBoard;
+  expect([magic.asking!(b, 'cub'), magic.asking!(b, 'elf')]).toEqual(['regent', null]);
+});

@@ -134,7 +134,7 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
       <Sill at={at} board={board} over={over} fight={fight} struck={struck} stands={new Set(spots.flatMap((s) => (s.where === 'sill' ? [s.id] : [])))} />
       <Painted rank={FIRST} job={{ what: 'lap', at, px }} className="cats-lap" style={{ left: 0, top: at.lap.y - 60, width: at.W, height: at.H - at.lap.y + 60, zIndex: Z.lap }} />
       <div className="cats-blanket" data-hand="" style={{ left: 0, top: at.lap.y, width: at.W, height: at.H - at.lap.y, zIndex: Z.lap }} />
-      {spots.map((s, i) => <Stander key={s.ghost ? `${s.id}~` : s.id} spot={s} at={at} bout={fight?.bout ?? null} struck={struck} order={i} waits={s.where === 'hand' && !s.ghost && (s.nth ?? 0) >= dealt} stands={stands.current} veiled={veiled.current && s.id === board.trick?.lead} />)}
+      {spots.map((s, i) => <Stander key={s.ghost ? `${s.id}~` : s.id} spot={s} at={at} bout={fight?.bout ?? null} order={i} waits={s.where === 'hand' && !s.ghost && (s.nth ?? 0) >= dealt} stands={stands.current} veiled={veiled.current && s.id === board.trick?.lead} />)}
       <div className="cats-fx" data-behind="" style={{ zIndex: Z.sill + 1 }} aria-hidden />
       <div ref={fx} className="cats-fx" style={{ zIndex: Z.fx }} aria-hidden />
       <Tools at={at} board={board} />
@@ -466,12 +466,12 @@ function Tools({ at, board }: { at: Layout; board: CatsBoard }) {
   );
 }
 
-/** On a phone: what the cat you have taken up does, in full, and what its number is. */
+/** On a phone: what the cat you have taken up does, in full, and what its number is. It ends over the ears of the head of the house. */
 function Ribbon({ at, board }: { at: Layout; board: CatsBoard }) {
   const { hold, raised, card: find } = usePlay<CatsBoard>(), id = hold?.source ?? raised, card = id ? find(id) : undefined;
   if (!card || card.kind !== 'cat' || (hold && board.phase === 'answer')) return null; // there it says it on the sill
   return (
-    <div className="cats-ribbon" style={{ top: at.sill.y + at.sill.h + 2, zIndex: Z.tools }}>
+    <div className="cats-ribbon" style={{ top: at.you.head.y - 118 * at.you.head.u * at.s, zIndex: Z.tools }}>
       <b>{card.name}</b> {card.text} <i><Patch of={card.breed} size={20} />{card.breed_text}</i>
     </div>
   );

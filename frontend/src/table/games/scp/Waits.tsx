@@ -34,8 +34,8 @@ export function useWaits(own: RefObject<HTMLElement>, u: number, last: boolean):
       const { much, ms } = round(n), all = (of: string) => [...own.current?.querySelectorAll<HTMLElement>(of) ?? []], long = Math.min(ms * 0.8, 380), first = n++ === 0;
       const goes = (of: string, frames: (el: HTMLElement) => Keyframe[], duration = long) => all(of).flatMap((el) => el.animate?.(frames(el), { duration, easing: 'ease-in-out' }) ?? []);
       const leans = (x: number, y: number, turn: number) => goes('.scp-figure[data-main] img', () => [HOME, { ...there(x * much, y * much, turn * much, u), offset: 0.4 }, HOME]);
-      moves = stirs === 'door' ? [...leans(20, 4, 3), ...goes('.scp-doorway[data-now] > .scp-leaves', () => jerks(2 + 5 * much, u), long * 0.7)]
-        : stirs === 'cloth' ? [...leans(22, 0, 2), ...goes('.scp-doorway[data-now] > .scp-cloth', () => [HOME, { transform: `scale(${1 + 0.035 * much}, 1) skewX(${(first ? 0.6 : -1) * much}deg)`, offset: 0.45 }, HOME], ms)]
+      moves = stirs === 'door' ? [...leans(38, 6, 4), ...goes('.scp-doorway[data-now] > .scp-leaves', () => jerks(3 + 8 * much, u), long * 0.7)]
+        : stirs === 'cloth' ? [...leans(34, 0, 3), ...goes('.scp-doorway[data-now] > .scp-cloth', () => [HOME, { transform: `scale(${1 + 0.05 * much}, 1) skewX(${(first ? 1 : -1.6) * much}deg)`, offset: 0.45 }, HOME], ms)]
         : stirs === 'steps' ? leans(n % 2 ? 12 : 18, -8, n % 2 ? 1.6 : -1)
         : ['l', 'r'].flatMap((side) => goes(`.scp-doorway[data-now] > .scp-leaves .scp-leaf-${side}`, () => { const by = (side === 'l' ? 9 : -9) * much; return [HOME, { transform: `translateX(${by}%)`, offset: 0.35 }, { transform: `translateX(${by * 0.4}%)`, offset: 0.6 }, HOME]; }));
       if (n < 9) say(VOICE[stirs], { gain: -7 + 7 * much, pan: stirs === 'steps' ? -0.35 : 0 });

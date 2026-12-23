@@ -33,6 +33,7 @@
 .cats-thing::after { display: none; }
 .cats[data-asking] .cats-thing[data-where=house] { pointer-events: none; }
 .cats-thing > * { pointer-events: none; } /* a cat is touched on its own box: its tail lies over its neighbour */
+.cats-upright { position: absolute; left: 0; top: 0; }
 .cats-act { position: absolute; width: 0; height: 0; transition: transform .16s cubic-bezier(.2, .8, .25, 1), translate .2s cubic-bezier(.2, .8, .25, 1), rotate .2s cubic-bezier(.2, .8, .25, 1); }
 .cats-thing[data-waits] > * { opacity: 0; }
 .cats-thing[data-where=hand] { border-radius: 0; cursor: grab; }
@@ -80,7 +81,7 @@
 .cats-sign[data-sick] .cats-plate, .cats-plate[data-sick] { background: linear-gradient(112deg, rgb(255 255 255 / .22) 0 40%, transparent 41%), #6f8f35; }
 .cats-score .cats-plate { animation: cats-bump .4s; pointer-events: auto; }
 .cats-pays { position: absolute; left: calc(var(--h) * -1.9); height: calc(var(--h) * .86); min-width: calc(var(--h) * 1.1); }
-.cats-more { position: absolute; left: calc(var(--h) * -.98); top: calc(var(--h) * .16); display: flex; align-items: center; gap: calc(var(--h) * .05); height: calc(var(--h) * .4); padding: 0 calc(var(--h) * .11); border-radius: calc(var(--h) * .1); color: #fff; background: #2f58b8; box-shadow: inset 0 0 0 calc(var(--h) * .03) #f6f5ee, calc(var(--h) * .02) calc(var(--h) * .04) calc(var(--h) * .06) rgb(25 15 50 / .45); pointer-events: auto; }
+.cats-more { position: absolute; left: calc(var(--h) * .74); top: calc(var(--h) * .12); /* beside the plate, over the wall: it covers no number, and what is added to it rises beside it */ display: flex; align-items: center; gap: calc(var(--h) * .05); height: calc(var(--h) * .4); padding: 0 calc(var(--h) * .11); border-radius: calc(var(--h) * .1); color: #fff; background: #2f58b8; box-shadow: inset 0 0 0 calc(var(--h) * .03) #f6f5ee, calc(var(--h) * .02) calc(var(--h) * .04) calc(var(--h) * .06) rgb(25 15 50 / .45); pointer-events: auto; }
 .cats-more > svg:first-child { height: calc(var(--h) * .22); }
 .cats-more[data-none] { visibility: hidden; }
 .cats-ticket { position: relative; z-index: 3; display: grid; place-items: center; font-size: calc(var(--h) * .56); padding: .24em .34em; --c: .22em; border-radius: var(--c); color: #fff; background: #6d6285; rotate: 4deg; box-shadow: inset 0 0 0 .07em rgb(255 255 255 / .7), 1px 3px 5px rgb(25 15 50 / .45); animation: t-pop .14s; }
@@ -102,8 +103,11 @@
 .cats-sign[data-over] .cats-tickets { left: 0; top: calc(var(--up) * -1px); translate: -50% 0; scale: 1.25; } /* at the upper edge of the place: the cat that is carried hangs down over the sign */
 .cats-tickets { transition: opacity .14s; }
 .cats-score .cats-ticket { font-size: calc(var(--h) * .44); }
-.cats-score > :is(.cats-ticket, .cats-torn) { position: absolute; right: calc(var(--h) * -1.36); bottom: calc(var(--h) * .44); }
-.cats-score[data-who=foe] > :is(.cats-ticket, .cats-torn) { bottom: calc(var(--h) * .38); }
+.cats-score > :is(.cats-ticket, .cats-torn) { position: absolute; right: calc(var(--h) * -1.36); bottom: calc(var(--h) * .58); }
+.cats-score[data-who=foe] > :is(.cats-ticket, .cats-torn) { right: auto; left: calc(var(--h) * .74); bottom: calc(var(--h) * -.06); }
+.t-table[data-game=cats] .t-float { animation-name: cats-gains; animation-duration: .65s; } /* it is gone before the next thing begins, and rises so little that it stays below the house number */
+@keyframes cats-gains { 0% { opacity: 0; transform: scale(.4); } 18% { opacity: 1; transform: scale(1.25); } 32% { transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-.35em); } }
+.t-table:has(.cats[data-phone]) .t-float[data-of$='.points.more'] { margin: -26px 0 0 -38px; } /* on the wall over the paw plate: beside it are the paper and the couch */
 .cats[data-phone] .cats-ticket small { font-size: 11px; }
 .cats[data-phone] .cats-ticket > small { margin-bottom: 2px; }
 .cats[data-phone] .cats-torn > .cats-ticket[data-kind=better]:has(> small) { padding-inline: .4em; }
@@ -150,6 +154,7 @@
 .cats-stake[data-small] > span:not(.cats-token) { background: #c93654; color: #fff; }
 .cats-stake small { display: block; font-size: .84em; font-weight: 500; }
 .cats-rivals { position: absolute; translate: 0 -100%; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; pointer-events: none; animation: t-in .16s; }
+.cats[data-phone] .cats-rivals { min-height: var(--high); } /* over the line that says which number wins, not on it */
 .cats-rivals > b { padding: .06em .6em .14em; border-radius: 99px; background: rgb(255 250 232 / .94); color: #3a2d45; font-family: var(--t-font); font-weight: 800; line-height: 1.15; white-space: nowrap; box-shadow: 0 1px 4px rgb(40 50 20 / .3); }
 .cats-rivals > span { display: grid; grid-template-columns: repeat(var(--per), var(--r)); }
 .cats-rival { position: relative; width: var(--r); height: var(--r); pointer-events: auto; }
@@ -164,8 +169,6 @@
 .cats-words small { margin-top: .2em; font-size: .86em; font-weight: 700; color: #a2632a; white-space: pre-wrap; }
 .cats-words em { font-style: normal; color: #4a4f78; }
 .cats-words em[data-wins] { color: var(--t-good); }
-.cats-margin { position: absolute; top: calc(-150px * var(--k)); font: 800 calc(34px * var(--k)) var(--t-display); color: #fff; -webkit-text-stroke: 6px #c93654; paint-order: stroke fill; scale: calc(.8 + .1 * var(--by, 1)); animation: cats-struck .34s cubic-bezier(.2, .8, .3, 1); }
-.cats[data-phone] .cats-margin { left: 0 !important; right: auto !important; top: calc(-128px * var(--k)); translate: -50% 0; }
 .cats-under > .cats-at { animation: cats-under .56s cubic-bezier(.3, .3, .5, 1); }
 
 /* ---- behind the hedge */
@@ -230,10 +233,12 @@
 /* what is picked says itself on the button: the longest takes four lines, and grows upwards */
 .cats[data-phone]:is([data-phase=place], [data-phase=choose]) .cats-tools .t-controls { grid-template-rows: 100%; align-items: end; }
 .cats[data-phone]:is([data-phase=place], [data-phase=choose]) .cats-tools .t-end { height: auto; min-height: 100%; font-size: 14.5px; line-height: 1.04; text-wrap: balance; }
-.cats-ribbon { position: absolute; left: 6px; right: 6px; padding: 6px 12px 8px; border-radius: 10px; background: #fdf6e4; color: #3a2d45; font: 500 14.5px/1.16 var(--t-font); text-align: center; text-wrap: balance; box-shadow: 0 4px 14px rgb(15 10 50 / .5); pointer-events: none; animation: t-in .12s; }
+.cats-ribbon { translate: 0 -100%; position: absolute; left: 6px; right: 6px; padding: 6px 12px 8px; border-radius: 10px; background: #fdf6e4; color: #3a2d45; font: 500 14.5px/1.16 var(--t-font); text-align: center; text-wrap: balance; box-shadow: 0 4px 14px rgb(15 10 50 / .5); pointer-events: none; animation: t-in .12s; }
 .cats-ribbon b { margin-right: .3em; font: italic 700 15.5px/1.1 var(--t-display); }
 .cats-ribbon i { opacity: .74; }
 .cats-ribbon .cats-patch { margin-right: .3em; }
+
+.cats-flat { opacity: 0; } /* only while a large one sits on it (`flat` of the bout) */
 
 /* ---- how each breed wins: fight.ts has the movements, act.ts the bits that fly */
 .cats-fx { position: absolute; inset: 0; pointer-events: none; }
@@ -367,7 +372,6 @@
 @keyframes cats-slip { from { transform: translateY(8px) scale(.96); opacity: 0; } }
 @keyframes cats-breath { 50% { transform: scale(1.008, 1.03); } }
 @keyframes cats-looks { 0% { transform: none; } 45% { transform: rotate(-7deg) translateY(-3px); } 100% { transform: none; } }
-@keyframes cats-struck { 0% { transform: scale(2.1) rotate(9deg); opacity: 0; } 45% { transform: scale(.88) rotate(-4deg); opacity: 1; } 100% { transform: none; } }
 @keyframes cats-nod { 28%, 62% { transform: rotate(4deg) translateY(-1px); } }
 @keyframes cats-tail { 22% { transform: rotate(9deg); } 46% { transform: rotate(-6deg); } 70% { transform: rotate(7deg); } }
 @keyframes cats-blink { 0%, 38%, 50%, 100% { opacity: 0; } 41%, 47% { opacity: 1; } }
@@ -412,7 +416,7 @@
 .cats-end[data-phone] .cats-end-garden { gap: 12px; }
 .cats-end[data-phone] .cats-end-garden:not([data-flat]) { flex-direction: column; gap: 5px; }
 .cats-end[data-phone] .cats-end-lap { display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 7px; padding: 12px 8px 7px; }
-.cats-end[data-phone] .cats-end-record { display: none; }
+.cats-end[data-phone] .cats-end-record { text-align: center; line-height: 1.1; }
 .cats-end[data-phone] .cats-end-patch { padding: 7px 9px 8px; border-radius: 10px; outline-offset: -4px; }
 .cats-end[data-phone] .cats-end-patch .cats-story-rounds { height: 86px; }
 .cats-end[data-phone] .cats-end-patch .cats-story-line { font-size: 15px; min-height: 36px; }

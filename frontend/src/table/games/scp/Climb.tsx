@@ -17,8 +17,8 @@ export interface Climb {
   rungs: number;
 }
 const WAY_MS = 230;
-/** One rung: how high it is (`low`: on a phone, where they are up after a few and go in), and how long it takes them; the next one is quicker. */
-const RUNG = { high: 19, low: 9.5, ms: 235, least: 140 } as const;
+/** One rung: how high it is (`low`: on a phone, where they are up after a few and go in), and how long it takes them; the next one is quicker. `apart`: from one of them to the next. */
+const RUNG = { high: 19, low: 9.5, apart: 58, ms: 235, least: 140 } as const;
 
 /** Rung after rung for as long as it is asked: up the ladder and out of sight, and heard after that. */
 function useRungs(asked: boolean, climbs: boolean, pan: number): number {
@@ -111,6 +111,7 @@ export function Climbs({ id, home, s, crew, nth, children }: { id: string; home:
   const goes = climb && (leads || climb.gone) ? climb : null, hangs = held?.id === id;
   const free = table.yours && board.you.side === 'thieves' && !board.run && !board.question && !table.moves.some((m) => m.source === id) && table.moves.some((m) => m.kind === 'run' && m.why_not === null);
   const climbs = !!goes?.rungs, to = goes && rung(s, goes.place, placesOf(board)[goes.place]?.doors.length ?? 0, goes.gone && !climbs);
+  if (to && climbs && !leads) to.y += Math.max(1, nth) * RUNG.apart * (s.phone ? 0.4 : 1); // one under the other
   if (to && climbs) Object.assign(to, s.phone ? { x: to.x + Math.min(18, Math.max(0, goes.rungs * RUNG.low - BELOW) * 0.5), y: to.y - Math.min(BELOW, goes.rungs * RUNG.low) } : { y: to.y - goes.rungs * RUNG.high });
   const style: CSSProperties | undefined = hangs ? { translate: `${held.x}px ${held.y}px` }
     : to ? { translate: `${((to.x + (leads ? 0 : nth * 9 - 14) - (home[0] + home[2]) / 2) * s.u).toFixed(1)}px 0`, transform: `translateY(${((to.y - home[3]) * s.u).toFixed(1)}px) scale(${to.k})`, transitionDelay: leads ? undefined : `${nth * 55}ms, ${nth * 55 + (climbs ? 0 : 90)}ms`, ...(climbs && !s.phone && { filter: `brightness(${Math.max(0.12, 1 - 0.11 * goes.rungs).toFixed(2)})` }) } : undefined;
