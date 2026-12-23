@@ -4,6 +4,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Bone } from "three";
 import { Quaternion, Vector3 } from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -20,6 +21,7 @@ import type { Body, BodyId } from "../bodies.ts";
 import { BODIES, STRIKES, WHOSE, bodiesAt, bodiesIn, bodiesOf, hasLegs, standsIn, whoseBody } from "../bodies.ts";
 import { LESSON_FOES, fightIn, lesson, steps } from "../lesson.ts";
 import { bodiesAhead } from "../sets-ahead.ts";
+import type { Told } from "../../../../packages/shell/src/stage/director.ts";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { DRAWN_SHARE, FEET_DROP } from "../shape.tsx";
 import type { LayoutOf } from "../shape.tsx";
@@ -28,6 +30,7 @@ import { layoutOf, placeIn } from "../table.tsx";
 
 const fileOf = (id: string): string => join(import.meta.dirname, `../skin/figures/${id}.glb`);
 const IDS = Object.keys(BODIES) as BodyId[];
+type Felled = NonNullable<Told["felled"]>;
 /** The names of a file's nodes. */
 const namesIn = (glb: Buffer): readonly string[] => (JSON.parse(glb.toString("utf8", 20, 20 + glb.readUInt32LE(12))) as { nodes: { name?: string }[] }).nodes.map((n) => n.name ?? "");
 
@@ -67,7 +70,7 @@ describe("the bodies out of files", () => {
       const body: Body = BODIES[id];
       if (body.posed) continue;
       if (body.breaks !== undefined) expect(namesIn(readFileSync(fileOf(id))), id).toContain(body.breaks);
-      expect(PATCHES, id).toHaveProperty([body.foot]);
+      for (const sound of [body.foot, body.plate, body.lies]) if (sound !== undefined) expect(PATCHES, id).toHaveProperty([sound]);
     }
   });
 
@@ -293,6 +296,39 @@ describe("the bodies out of files", () => {
     expect(second.filter((up) => up > 0.03)).toHaveLength(1);
     expect(first.findIndex((up) => up > 0.03)).not.toBe(second.findIndex((up) => up > 0.03));
     for (const up of [...hops(3, s, 700), ...hops(4, () => 0)]) expect(up).toBeLessThan(0.02);
+  });
+
+  // Regression (2026-12-23, seen by his maker): he went from lying to standing in a jump, and lay with his boots and his arm in the floor.
+  it("has the Oathless Knight lie on the floor with all of him, and get up again along his sword without a jump", async () => {
+    const { falls, goes, strikes } = BODIES.oathless, cast = stand(await read("oathless"), { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes } }), told = { struck: null, walked: null };
+    const bones: Bone[] = [];
+    cast.root.traverse((o) => { if ((o as Bone).isBone && !o.name.startsWith("hang")) bones.push(o as Bone); });
+    // He stands somewhere on the stage, not in the middle of all there is.
+    const [x, floor] = [4, 1.7];
+    cast.root.position.set(x, floor, -2);
+    // Every joint of him, and the lowest corner of all he is: at every picture of his fall, as he lies, as he gets up and as he stands again.
+    const seen = (time: number, felled?: Felled): readonly Vector3[] => {
+      cast.animate(time, 0, 0, null, { ...told, ...(felled === undefined ? {} : { felled }) });
+      settle(cast.root);
+      return bones.map((b) => b.getWorldPosition(new Vector3()));
+    };
+    const low = (): number => Math.min(...meshesOf(cast.root).flatMap((m) => Array.from({ length: Math.ceil(m.geometry.getAttribute("position").count / 5) }, (_, i) => cornerOf(m, i * 5, new Vector3()).y))) - floor;
+    const long = cast.rises!, frame = 0.016, most = { falls: 0, rises: 0 }, lows: number[] = [];
+    let was = seen(1), time = 1;
+    const goesOn = (part: keyof typeof most, felled?: Felled): void => {
+      const now = seen(time += frame, felled);
+      most[part] = Math.max(most[part], ...now.map((p, i) => p.distanceTo(was[i]!)));
+      was = now;
+    };
+    for (let ms = 0; ms <= 1200; ms += 16) goesOn("falls", { ms, left: 1 });
+    expect(low(), "he lies").toBeGreaterThan(-0.045);
+    for (let ms = 0; ms < long; ms += 16) {
+      goesOn("rises", { ms: 1200 + ms, left: 1 - ms / long, up: ms / long });
+      if (ms % 64 === 0) lows.push(low());
+    }
+    goesOn("rises");
+    expect(most.rises).toBeLessThan(most.falls);
+    expect(Math.min(...lows), "he gets up").toBeGreaterThan(-0.045);
   });
 
   it("knows who steps in later in a fight, and has the next fight's bodies fetched before the rest of the act's", () => {
