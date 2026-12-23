@@ -2,6 +2,8 @@
 // hunt, in a real browser: no turn from one page to the next holds a press up, and nothing of one is left on the page.
 // Nor does the page that goes change before the browser has its picture. Regression (filmed 2026-12-23): as every run began,
 // Maren leapt a fifth larger and stood so for a tenth of a second, moved by the rule for the page that comes.
+// And from the map she swims to the stop that is pressed. Regression (2026-12-23): she faded with the page where she was, for
+// what named her to the browser was said only after it had its picture.
 // Each press goes to the element that stands under its middle, as a finger's does. On a page served by
 // `pnpm yard play --game pelagic --live --port 5301`, from yard/:
 //   node games/pelagic/client/test/turns.browser.ts [--url http://127.0.0.1:5301/] [--size 1728x934] [--most 600]
@@ -28,8 +30,9 @@ await page.evaluate(() => {
   const bent: string[] = ((window as unknown as { bent: string[] }).bent = []);
   const start = document.startViewTransition.bind(document);
   let came = new Set<Animation>();
-  document.startViewTransition = ((change: () => void) =>
-    start(() => {
+  const swims: string[] = ((window as unknown as { swims: string[] }).swims = []);
+  document.startViewTransition = ((change: () => void) => {
+    const turn = start(() => {
       const { goesFrom, goesTo } = document.documentElement.dataset;
       for (const a of document.getAnimations()) {
         const on = a.effect as KeyframeEffect;
@@ -37,7 +40,10 @@ await page.evaluate(() => {
       }
       change();
       came = new Set(document.getAnimations());
-    })) as typeof document.startViewTransition;
+    });
+    void turn.ready.then(() => swims.push(...document.getAnimations().flatMap((a) => ((a.effect as KeyframeEffect).pseudoElement === "::view-transition-group(pelagic-her)" ? [(a as CSSAnimation).animationName] : []))), () => undefined);
+    return turn;
+  }) as typeof document.startViewTransition;
 });
 
 const walk = ['[data-control="new-run"]', '[data-control="start"]', '[data-control="intro-continue"]', '[data-control="intro-continue"]', '[data-control="intro-continue"]', '[data-stop-been="next"]'];
@@ -73,6 +79,7 @@ const left = await page.evaluate(() => ({
   pictures: document.getAnimations().filter((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition") === true).length,
 }));
 for (const b of await page.evaluate(() => (window as unknown as { bent: string[] }).bent)) fault("moved before its picture was taken", b);
+if (!(await page.evaluate(() => (window as unknown as { swims: string[] }).swims)).includes("pelagic-she-goes")) fault("she did not swim to the stop");
 if (!left.hunt) fault("the walk did not come to a hunt");
 if (left.scenes > 0 || left.turn !== null || left.pictures > 0) fault("something of a turn is left", JSON.stringify(left));
 console.log(`waited ${waited.join(", ")} ms; ${faults} faults`);
