@@ -351,6 +351,11 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
       <Words text={goneNow(m, closes) > 0 ? "End without spending? Your hand is gone for good." : "End without spending? Your hand is discarded."} />
     </span>
   );
+  const status = snap.status !== null && (
+    <div className="small" data-region="status" data-words="prompt" role="status" style={{ flexBasis: "100%", fontFamily: "var(--font-body)" }}>
+      <Words text={snap.status} />
+    </div>
+  );
   return (
     <>
       <div data-region="clip" className="enc-panel" style={at(layout.clip, { outline: hot ? "var(--stroke-heavy) solid var(--spot)" : undefined })} />
@@ -430,19 +435,16 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
             <Sym name="wild" size={sym} style={{ color: "var(--glyph)" }} />
           </Part>
         ) : null}
-        {snap.status !== null && (
-          <div className="small" data-region="status" data-words="prompt" role="status" style={{ flexBasis: "100%", fontFamily: "var(--font-body)" }}>
-            <Words text={snap.status} />
-          </div>
-        )}
+        {layout.phone !== true && status}
         {layout.phone !== true && question}
         </div>
       </div>
       {/* On a phone the foes' marks share the row over the clip, so the question stands over them on the forecast's paper,
-          under their HP (the hosted phone build, 2026-12-20: its first half lay under the forecast). */}
-      {layout.phone === true && asking && (
-        <div data-region="end-turn-question" className="paper enc-receipt" style={{ position: "absolute", right: layout.backdrop.w - right(layout.endTurn), bottom: layout.backdrop.h - layout.clip.y + 4, zIndex: "var(--z-inspect)", padding: "4px 10px", border: "var(--stroke) solid var(--ink)", boxShadow: "var(--shadow-hard)" }}>
-          {question}
+          under their HP (the hosted phone build, 2026-12-20: its first half lay under the forecast). Why a press was
+          refused stands there too: in the rows it lay under the marks (a case by touch, 2026-12-23). */}
+      {layout.phone === true && (asking || snap.status !== null) && (
+        <div data-region={asking ? "end-turn-question" : "refused-why"} className="paper enc-receipt" style={{ position: "absolute", right: layout.backdrop.w - right(layout.endTurn), bottom: layout.backdrop.h - layout.clip.y + 4, zIndex: "var(--z-inspect)", padding: "4px 10px", border: "var(--stroke) solid var(--ink)", boxShadow: "var(--shadow-hard)" }}>
+          {asking ? question : status}
         </div>
       )}
       <UndoButton m={m} reduced={reduced} />
