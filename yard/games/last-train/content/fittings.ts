@@ -13,9 +13,10 @@ import type { Rule } from "../mechanics/types.ts";
 /**
  * A fitting. `berth`: it holds a card for one of so many of the front carriages, the one thing no rule says
  * (mechanics/train/runstate.ts). `needs`: a run is offered it only while a card of its deck does this
- * (mechanics/train/offers.ts): burns you for the Heat you hold (`boiler`), or spends Heat (`spend`).
+ * (mechanics/train/offers.ts): burns you for the Heat you hold (`boiler`), or spends Heat (`spend`). `from`: the act a run
+ * is first offered it in, wherever fittings are offered.
  */
-export type FittingRow = { readonly name: string; readonly rarity: RelicRarity; readonly rules: readonly Rule[]; readonly says?: string; readonly berth?: number; readonly needs?: "boiler" | "spend" };
+export type FittingRow = { readonly name: string; readonly rarity: RelicRarity; readonly rules: readonly Rule[]; readonly says?: string; readonly berth?: number; readonly needs?: "boiler" | "spend"; readonly from?: 2 | 3 };
 export type FittingRows = Readonly<Record<string, FittingRow>>;
 
 /** Each by its key, which is its relic's id and names its picture. */
