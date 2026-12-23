@@ -547,8 +547,9 @@ describe("a face drawn without its rules", () => {
 });
 
 describe("every card the rooms draw opens its raised face (raised.tsx `RaisedFace`)", () => {
-  it("hands every card face of the reward, the shop, Ruth's page and the deck drawer to the raised face", () => {
-    for (const p of ["card", "fence", "study"] as const) {
+  // On Ruth's page the card made better stands beside the one pointed at (study.test).
+  it("hands every card face of the reward, the shop and the deck drawer to the raised face", () => {
+    for (const p of ["card", "fence"] as const) {
       const markup = renderPage(PAGES.get(p)!);
       expect(count(markup, "data-card="), p).toBeGreaterThan(0);
       expect(count(markup, "data-raised-of="), p).toBe(count(markup, "data-card="));
