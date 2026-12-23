@@ -122,7 +122,7 @@ const draggedOver = (): string | null => {
 };
 
 /** Why a card can go nowhere, in the game's words where it has any. */
-const cantSay = (card: HandCard): string => card.why ?? (card.face.cost === null ? "It can't be played." : "It can't be played now.");
+const cantSay = (card: HandCard): string => card.why ?? card.tip?.line ?? (card.face.cost === null ? "It can't be played." : "It can't be played now.");
 
 /** What a card's control says it can do, or why it can do nothing. */
 function howSaid(card: HandCard, places: readonly Place[], isUp: boolean): string {
@@ -317,11 +317,6 @@ export function Hand(props: HandProps) {
     const o = designRect(root.current);
     setRefused({ why, x: at.x - o.x, y: at.y - o.y - (inputKind() === "touch" ? OVER_FINGER : 0) });
   };
-  /** Says over a card that can go nowhere why it can't. */
-  const refuseCard = (card: HandCard): void => {
-    const r = rectOf(card.uid);
-    setRefused({ why: cantSay(card), x: r.x + r.w / 2, y: r.y - KEY_UP });
-  };
   const placeEls = (): HTMLElement[] => [...(root.current?.querySelectorAll<HTMLElement>("[data-spot]") ?? [])];
   /** Gives the first of the card's places the focus, or, where one has it, the one that way. */
   const focusPlace = (way: readonly [dx: number, dy: number] | null): boolean => {
@@ -395,7 +390,10 @@ export function Hand(props: HandProps) {
         focusQuietly(control(card.uid));
         if (card.answer !== undefined) return true;
         settle(card.uid, pressCard(card, false) ?? (props.up === null ? null : { t: "back" }));
-        if (!lifts(card)) refuseCard(card);
+        if (!lifts(card)) {
+          const r = rectOf(card.uid);
+          setRefused({ why: cantSay(card), x: r.x + r.w / 2, y: r.y - KEY_UP });
+        }
         return true;
       }
       if (e.key === "Enter") {
@@ -526,7 +524,6 @@ export function Hand(props: HandProps) {
       const reads = !lifts(card) && (ownLook || input === "touch") && pinned !== card.uid;
       settle(card.uid, pressCard(card, props.up === card.uid) ?? { t: "back" });
       if (reads) setPinned(card.uid);
-      else if (!lifts(card) && card.waits !== true && !ownLook && input !== "touch") refuseCard(card);
     } else if (oneKey(card) === null) enter(card);
   };
 
