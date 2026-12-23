@@ -55,7 +55,7 @@ import { MEANS, meansBeside, raisedTo, withComing } from "./hand/raised.ts";
 import { INK } from "./inks.ts";
 import { Slip } from "./stage/Slip.tsx";
 import { SUIT } from "./stage/suit.ts";
-import { Tags, tagsTo } from "./tags.tsx";
+import { Tags, tagsIn, tagsTo } from "./tags.tsx";
 import { LOY } from "../content/story.ts";
 import type { BeastsView } from "../mechanics/beasts.ts";
 import { givesFood } from "../mechanics/moult.ts";
@@ -63,12 +63,13 @@ import { game } from "../content/index.ts";
 import type { Going, Question } from "./stage/Give.tsx";
 import { GIVE_CSS, GIVEN, GiveButton, Given, askOf, goes, useMarked } from "./stage/Give.tsx";
 import type { Climb } from "./stage/Moult.tsx";
-import { BIG, CastPlate, Shelled } from "./stage/Moult.tsx";
+import { bodyRect, noteAt, noteCss, skyIn } from "./stage/note.ts";
+import { BIG, CastPlate, Shelled, climbWords } from "./stage/Moult.tsx";
 import { EndButton, OnEndTurn } from "./ends.tsx";
 import { MOULT_KEY } from "./stage/keys.ts";
 import { AtFeet, FEET_CSS } from "./stage/AtFeet.tsx";
 import type { Needs } from "./stage/phone.tsx";
-import { PhoneCard, PhoneLook, PhoneSheet, phoneJars, phoneSpots, tagsAt } from "./stage/phone.tsx";
+import { PhoneCard, PhoneLook, PhoneSheet, phoneJars, phoneSpots, skyOf, tagsAt } from "./stage/phone.tsx";
 import { CORNER, CORNER_CSS, Corner, cornerHigh } from "./stage/Corner.tsx";
 import { EmptyPlaces, JAR_CSS, JarFace, JarSays, LIFTS_CSS, Lifts, jarCard, rackPlaces, rowWith, spotIn } from "./stage/Rack.tsx";
 import { BAR_H, COUNTERS, HERO, allOf, countField, encounterOf, enemyId, enemyPlate, faceOf, foeShown, heroPlate, intentOf, landing, layoutOf, meansAt, presentedHand, signOfRule, standing, toldOf, withSigns } from "./table.tsx";
@@ -88,7 +89,6 @@ function foeRect(f: Placed): Rect {
 }
 
 /** All of a beast, from over its head to its feet: its words open beside it, never on it. */
-const bodyRect = (f: Placed): Rect => ({ x: f.feet.x - f.before, y: f.feet.y - f.height, w: f.before + f.behind, h: f.height });
 
 /**
  * What a hand card's cost mark says its play takes (page.ts `Says`): its cost, of the energy the page counts, on each of
@@ -158,24 +158,29 @@ function Did(props: { readonly deed: Deed; readonly f: Placed; readonly phone: b
   );
 }
 
+function orderAt(her: Placed, f: Placed): { readonly x: number; readonly w: number } {
+  const from = her.feet.x + her.height * 0.17, room = f.feet.x - f.before - 10 - from, w = Math.max(190, Math.min(330, room));
+  return { x: from + (room - w) / 2, w };
+}
 /** The order of this turn, and of the next, of one that gives them: a scroll that hangs from the border between her and it, clear of both. What breaks it is said where it is pointed at. */
 function Orders(props: { readonly e: EncounterView["enemies"][number]; readonly at: Layout["window"]; readonly her: Placed; readonly f: Placed }) {
   const of = (id: string) => (props.e.traits ?? []).find((t) => t.id === id), now = of("order"), next = of("orderNext");
   const tip = useTip({ title: now?.name ?? "", line: `${now?.says ?? ""}${next === undefined ? "" : ` ${next.name}. ${next.says}`}` });
   if (now === undefined) return null;
-  const broken = now.says.startsWith("Broken"), from = props.her.feet.x + props.her.height * 0.17, room = props.f.feet.x - props.f.before - 10 - from, w = Math.max(190, Math.min(330, room));
+  const broken = now.says.startsWith("Broken"), { x, w } = orderAt(props.her, props.f);
   return (
-    <div {...tip} data-region="orders" role="status" aria-label={`${now.name}. ${now.says}`} style={{ ...VELLUM, position: "absolute", left: Math.round(from + (room - w) / 2), width: Math.round(w), boxSizing: "border-box", top: props.at.y + 22, padding: "8px 10px 10px", textAlign: "center", textWrap: "balance", zIndex: "calc(var(--z-live) + 1)", ...(broken ? { borderColor: "var(--hot)" } : {}) }}>
+    <div {...tip} data-region="orders" role="status" aria-label={`${now.name}. ${now.says}`} style={{ ...VELLUM, position: "absolute", left: Math.round(x), width: Math.round(w), boxSizing: "border-box", top: props.at.y + 22, padding: "8px 10px 10px", textAlign: "center", textWrap: "balance", zIndex: "calc(var(--z-live) + 1)", ...(broken ? { borderColor: "var(--hot)" } : {}) }}>
       <span className="display" style={{ display: "block", fontSize: "var(--fs-2xl, 30px)", lineHeight: 1.1, ...(broken ? { color: "var(--hot)", textDecoration: "line-through", textDecorationThickness: 2 } : {}) }}>{now.name}</span>
       {next !== undefined && <span style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 7, marginTop: 4, fontSize: "var(--fs-md)", lineHeight: 1.2 }}><Glyph name="orderNext" size={24} /><span style={{ opacity: 0.75 }}>{next.name.replace(/^Next turn: /, "")}</span></span>}
     </div>
   );
 }
+const eatsAt = (her: Placed, f: Placed): number => (her.feet.x + her.height * 0.2 + f.feet.x - f.before - 10) / 2;
 /** What the Taster does to the card she plays first hangs at the picture's top: over the cards it would lie on their names. It is the sign at its feet, larger. */
 function Eats(props: { readonly at: Layout["window"]; readonly her: Placed; readonly f: Placed; readonly phone: boolean }) {
-  const { her, f, phone } = props, from = her.feet.x + her.height * 0.2, to = f.feet.x - f.before - 10, tip = useTip({ title: "Tastes the next card", line: "The next card you play does nothing." });
+  const { f, phone } = props, tip = useTip({ title: "Tastes the next card", line: "The next card you play does nothing." });
   return (
-    <span {...tip} data-region="eats" role="status" aria-label="The next card you play does nothing" style={{ ...VELLUM, borderColor: "var(--hot)", position: "absolute", left: Math.round((from + to) / 2), translate: "-50% 0", top: props.at.y + (phone ? 18 : 34), padding: phone ? 5 : 9, display: "flex", zIndex: "calc(var(--z-live) + 1)" }}>
+    <span {...tip} data-region="eats" role="status" aria-label="The next card you play does nothing" style={{ ...VELLUM, borderColor: "var(--hot)", position: "absolute", left: Math.round(eatsAt(props.her, f)), translate: "-50% 0", top: props.at.y + (phone ? 18 : 34), padding: phone ? 5 : 9, display: "flex", zIndex: "calc(var(--z-live) + 1)" }}>
       <Glyph name="hungry" size={phone ? 34 : 52} />
     </span>
   );
@@ -518,6 +523,13 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const pic = miniatureOn(l.stage, l.floor - l.stage.y), rim = phone ? 0 : 28;
   const overs = [...signs].flatMap(([uid, { sign, across }]): Over[] => ((f) => (sign === null || f.face !== undefined ? [] : [{ id: f.id, x: f.intent.x, foot: f.intent.y, intent: sign, other: across }]))(placed(enemyId(uid))));
   const heads = overHeads(overs, { from: hero.feet.x + hero.height * 0.16, to: pic.x + pic.w - rim, top: pic.y + rim }, phone);
+  const habits = enc.habits.map((h) => faceOf(h)), tagged = phone ? tagsAt(box.size) : l.stage.y + INSIDE.y, moulting: Climb = { then: climb, hit: atMoult(o, enemies) };
+  // The note of the moult lies on nothing that the moult changes: no card's words, not her nor a shell of hers, no foe and no sign.
+  const first = enemies[0] === undefined ? undefined : placed(enemyId(enemies[0].uid)), order = enemies.find((e) => (e.traits ?? []).some((t) => t.id === "order")), hung = order === undefined || phone ? undefined : orderAt(hero, placed(enemyId(order.uid)));
+  const note = shell === null ? null : noteAt(climbWords(shell, moulting), l, written.at, phone ? skyOf(box.size, order !== undefined) : skyIn(l, pic.y + 4), shell, [
+    ...overs.map((x) => boxOf(x, heads.get(x.id)!, phone)), ...tagsIn(habits, phone ? { x: l.hand.x, y: tagged } : { x: l.stage.x + INSIDE.x, y: tagged }, phone, letters),
+    ...(hung === undefined ? [] : [{ ...hung, y: l.window.y, h: 130 }]), ...(beasts?.eats === true && first !== undefined ? [{ x: eatsAt(hero, first) - 36, y: l.window.y, w: 72, h: 110 }] : []),
+  ], letters, phone);
   return (
     <div data-region="fight" data-deadly={deadly ? "" : undefined} data-won={won ? "" : undefined} data-bare={painted ? undefined : ""} style={{ position: "absolute", inset: 0, ["--pace" as string]: pace }}>
       <Inked />
@@ -525,14 +537,15 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* What a blow comes to is said by the stage, over whoever took it (stage/numbers.ts): the shell's own, at the plate, stands off the page. */}
       {[HERO, "cast", ...enemies.map((e) => enemyId(e.uid))].map((id) => <span key={id} data-numbers-of={id} aria-hidden="true" style={{ position: "absolute", left: -4000, top: 0, width: 8, height: 8 }} />)}
       {phone && <PhoneSheet box={box} foes={enemies.length} />}
+      {note !== null && <style>{noteCss(note, phone)}</style>}
       <Binding box={box} model={m} send={send} fight />
-      <Tags faces={enc.habits.map((h) => faceOf(h))} most={shell?.most ?? null} fired={m.fired} phone={phone} style={{ left: l.stage.x + INSIDE.x, top: l.stage.y + INSIDE.y }} />
+      <Tags faces={habits} most={shell?.most ?? null} fired={m.fired} phone={phone} style={{ left: l.stage.x + INSIDE.x, top: l.stage.y + INSIDE.y }} />
       <FigureTip name="Dame Gunnora Tull" line={mine.tip ?? ""} own={toldOf(mine)} rect={bodyRect(hero)} />
       <AtFeet plate={mine} name="Dame Gunnora Tull" rect={hero.plate} written={l.written!.get(HERO)!} vellum={phone} />
       {hers !== undefined && <HerSays took={hers} hp={hp} shell={v?.block ?? enc.block} at={hero} phone={phone} />}
-      {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} told={o !== m.obs} climb={{ then: climb, hit: atMoult(o, enemies), ends: ((now, after) => (now === null || after === null ? null : { now, after }))(endsOf(null), endsOf([MOULT_KEY as ActionKey])) }} peek={wakesAs ?? viewOf(then ?? {})} woken={woken !== null} wakes={theirs ? null : ends?.shell ?? null} onPeek={peeks("moult")} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} wide={l.shell.w} style={{ ...at(l.shell), height: "auto" }} />}
+      {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} told={o !== m.obs} climb={moulting} peek={wakesAs ?? viewOf(then ?? {})} woken={woken !== null} wakes={theirs ? null : ends?.shell ?? null} onPeek={peeks("moult")} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} wide={l.shell.w} style={{ ...at(l.shell), height: "auto" }} />}
       {hurdle !== null && <HurdleSays at={hurdle} held={heldUid !== null} />}
-      {shell !== null && <CastPlate v={shell} at={l.cast} lodger={o.run.relics.some((r) => (r.relic as string) === "lodger")} her={hero} under={(phone ? tagsAt(box.size) : l.stage.y + INSIDE.y) + tagsTo(enc.habits.map((h) => faceOf(h)), phone)} />}
+      {shell !== null && <CastPlate v={shell} at={l.cast} lodger={o.run.relics.some((r) => (r.relic as string) === "lodger")} her={hero} under={tagged + tagsTo(habits, phone)} />}
       {enemies.map((e) => {
         if (climbs(e)) return null;
         const f = placed(enemyId(e.uid));

@@ -8,7 +8,7 @@ import { changeStacks, defeatEnemies, enemyDef, enemyMaxHp, hasFlag, loseBlock, 
 import { LEFT, LOY as SAYS } from "../../content/story.ts";
 import { TUNING, atCast } from "../moult.ts";
 import { hasStruck } from "./king.ts";
-import type { At, Beasts, Coming, DeedOf, Table } from "./own.ts";
+import type { At, Beasts, Blow, Coming, DeedOf, Table } from "./own.ts";
 import { becomes, breaksBy, comesNext, isRest, might, pick, quarterOf, risesAs, say, unit, whole, yourTurn } from "./own.ts";
 
 /** The shells of the bosses by act, and the first and the last of them all. The flag of a boss she broke is `broke_` and its id. */
@@ -105,14 +105,11 @@ function dresses(a: At): void {
 /** He makes no move this turn: a shell that has still to come down does so on the next. */
 const waits = (a: At): boolean => a.e.intent?.hesitate === true;
 /** A blow she put off, as it lands next turn. */
-function putOff(a: At, move: string): { readonly each: number; readonly times: number } {
-  const { n, times } = a.opens(a.e.enemy as string, move);
-  return { each: n * 2 ** a.s.waiters.filter((w) => w.foe === a.e.uid).length, times };
-}
+const putOff = (a: At, move: string): readonly Blow[] => a.opens(a.e.enemy as string, move).each.map(({ n, times }) => ({ n: n * 2 ** a.s.waiters.filter((w) => w.foe === a.e.uid).length, times }));
 /** What of his meets the cast in front of her before he can run for it: what he does this turn, and what she has put off. */
 function before(a: At): number {
-  const { each, times } = waits(a) ? putOff(a, comesDown(a.s.beasts.loy) ?? "takes_cast") : { each: 0, times: 0 };
-  return atCast(a.es, a.s, a.e) + each * times;
+  const off = waits(a) ? putOff(a, comesDown(a.s.beasts.loy) ?? "takes_cast") : [];
+  return atCast(a.es, a.s, a.e) + off.reduce((sum, { n, times }) => sum + n * times, 0);
 }
 /** The cast he will be in as things stand; out of the King's the boathook is still to come. */
 const goesFor = (a: At): ReturnType<typeof castFor> => castFor(a, before(a) + (comesDown(a.s.beasts.loy) === "tumbles_king" ? a.opens(OPEN, "takes_cast").n : 0));
@@ -124,12 +121,11 @@ function nextTurn(a: At): readonly FoeTrait[] {
   const loy = a.s.beasts.loy!, falls = comesDown(loy);
   if (waits(a)) {
     if (falls === null) return [];
-    const { each, times } = putOff(a, falls);
-    return [comesNext("The shell comes down on you", each, times)];
+    return [comesNext("The shell comes down on you", putOff(a, falls))];
   }
-  if (falls === "tumbles_king") return castFor(a, before(a)) !== null ? [comesNext("Boathook", a.opens(OPEN, "takes_cast").n, 1)] : [{ id: "next", name: "Runs next turn", says: "No blow." }];
-  const into = (a.e.enemy as string) !== OPEN ? (a.e.enemy as string) : goesFor(a) !== null ? CAST : loy.shells[loy.at]!, { name, n, times } = a.opens(into);
-  return [comesNext(name, n, times)];
+  if (falls === "tumbles_king") return castFor(a, before(a)) !== null ? [comesNext("Boathook", [{ n: a.opens(OPEN, "takes_cast").n, times: 1 }])] : [{ id: "next", name: "Runs next turn", says: "No blow." }];
+  const into = (a.e.enemy as string) !== OPEN ? (a.e.enemy as string) : goesFor(a) !== null ? CAST : loy.shells[loy.at]!, { name, each } = a.opens(into);
+  return [comesNext(name, each)];
 }
 
 /** What the shell he wears comes down for if she breaks it now: "Break the shell and it comes down on you", and nowhere for how much (a player, 2026-12-23). `as`: what he is then. */

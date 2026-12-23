@@ -13,15 +13,15 @@ import type { KingRule } from "./beasts/king.ts";
 import { GUARDS, KING, KING_DEEDS } from "./beasts/king.ts";
 import type { LoyRule } from "./beasts/loy.ts";
 import { LOY, LOY_DEEDS, nextOf, runsFor } from "./beasts/loy.ts";
-import type { At, Beasts, Coming, DeedOf, Own, RuleOf, S, Table } from "./beasts/own.ts";
-import { ASIDE, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, might, pick, plates, say, shows, unit, yourTurn } from "./beasts/own.ts";
+import type { At, Beasts, Blow, Coming, DeedOf, Own, RuleOf, S, Table } from "./beasts/own.ts";
+import { ASIDE, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, comesNext, might, pick, plates, say, shows, smellsSays, unit, yourTurn } from "./beasts/own.ts";
 import type { WoodRule } from "./beasts/wood.ts";
 import { WOOD, WOOD_DEEDS } from "./beasts/wood.ts";
 import type { Fight } from "./moult.ts";
 import { LUNGE, arrives, holdsNow } from "./moult.ts";
 import { MOULT } from "./kinds.ts";
 
-export { ASIDE, BANG, FALL, GRUB, GUARDS, OVER, PAST, STAYS_DRAWN };
+export { ASIDE, BANG, FALL, GRUB, GUARDS, OVER, PAST, STAYS_DRAWN, smellsSays };
 export type Rule = WoodRule | HaspRule | KingRule | LoyRule;
 
 /** A beast's own data, under `mech.moult`: its rules, what each of its moves grows by, and the moves in which it cannot smell. */
@@ -39,11 +39,12 @@ const answers = (r: Rule): RuleOf<Rule> => RULES[r.is] as unknown as RuleOf<Rule
 export const traitsOf = (rules: readonly Rule[]): readonly TraitDef[] =>
   rules.flatMap((r) => { const { words } = answers(r); return words === null ? [] : [{ id: r.is, name: words.name, says: words.says(r) }]; });
 
+const SMELLS = "smells_moult";
 /** What is true of a beast's rules and is not on the fight's page, for the wiki: each rule's name, and what else there is to it. */
 export function moreOf(e: EnemyDef): readonly { readonly name: string; readonly says: string }[] {
   const rules = (e.mech?.[MOULT] as unknown as BeastData | undefined)?.rules ?? [];
   const more = rules.flatMap((r) => { const { words } = answers(r), says = words?.more?.(r) ?? ""; return says === "" ? [] : [{ name: words!.name, says }]; });
-  const smells = e.traits?.find((t) => t.id === "smells_moult");
+  const smells = e.traits?.find((t) => t.id === SMELLS);
   return smells !== undefined && e.pattern.actions.some(drawsBack) ? [...more, { name: smells.name, says: STAYS_DRAWN }] : more;
 }
 
@@ -84,8 +85,8 @@ const about = (es: EncSim, s: S, e: EnemyState, mine: Own, cracked = es.enc.play
   hitsNext: () => hitsOf(es, s, { ...e, statuses: byNextTurn(es, e) }, ordered(enemyDef(es.game.content, e.enemy), e, 1), crackedNext(es)),
   opens: (id, move, kept) => {
     const def = enemyDef(es.game.content, id as EnemyId), first = move ?? ordered(def, { ...e, cursor: { ...e.cursor, taken: 1 } }, 0);
-    const { n, times } = hitsOf(es, s, { ...e, enemy: def.id, statuses: byNextTurn(es, e) }, first, crackedNext(es), kept);
-    return { name: def.pattern.actions.find((x) => (x.id as string) === first)!.name, n, times };
+    const { n, times, each } = hitsOf(es, s, { ...e, enemy: def.id, statuses: byNextTurn(es, e) }, first, crackedNext(es), kept);
+    return { name: def.pattern.actions.find((x) => (x.id as string) === first)!.name, n, times, each };
   },
   turnsTo: (id, move) => ((as: EnemyState) => hitsOf(es, s, as, move, cracked, fresh(es, as)))({ ...e, enemy: id as EnemyId, statuses: Object.fromEntries(Object.keys(e.statuses).map((k) => [k, 0])) as unknown as EnemyState["statuses"] }),
   after: (id) => comingAfter(es, s, { ...e, enemy: id as EnemyId }),
@@ -179,13 +180,13 @@ function byNextTurn(es: EncSim, e: EnemyState): EnemyState["statuses"] {
   return { ...e.statuses, shaken: Math.max(0, e.statuses.shaken - 1), grit: e.statuses.grit + (es.enc.turn + 1 >= from && !young(es, e) ? n : 0) };
 }
 /** The hits of a move as they would land now, statuses and all: the first and how many of it, and all of them together; 0 for a move that does not strike. */
-function hitsOf(es: EncSim, s: S, e: EnemyState, move: string, cracked = es.enc.player.statuses.exposed, kept?: Partial<Own>): { readonly n: number; readonly times: number; readonly all: number } {
+function hitsOf(es: EncSim, s: S, e: EnemyState, move: string, cracked = es.enc.player.statuses.exposed, kept?: Partial<Own>): { readonly n: number; readonly times: number; readonly all: number; readonly each: readonly Blow[] } {
   const a = seen(es, s, e, cracked), by = kept === undefined ? a : about(es, s, e, { ...a.mine, ...kept }, cracked);
   const ops = enemyDef(es.game.content, e.enemy).pattern.actions.filter((x) => (x.id as string) === move).flatMap((x) => opsIn(x.effect)).flatMap((o) => (o.op === "attack" && typeof o.amount === "number" && typeof o.times === "number" ? [{ amount: o.amount, times: again(by, move, o.times), flags: o.flags ?? [] }] : []));
   const land = (o: FoeAttack): number => computeHit(sized(by, move, o.amount, o), e.statuses, { ...es.enc.player.statuses, exposed: cracked }, true, undefined, es.game.statuses);
   const [first] = ops;
   // The rest is worked out only when asked for: what follows a first hit may hang on it.
-  return { n: first === undefined ? 0 : land(first), times: first?.times ?? 0, get all() { return ops.reduce((sum, o) => sum + land(o) * o.times, 0); } };
+  return { n: first === undefined ? 0 : land(first), times: first?.times ?? 0, get all() { return ops.reduce((sum, o) => sum + land(o) * o.times, 0); }, get each() { return ops.map((o) => ({ n: land(o), times: o.times })); } };
 }
 
 /** What a deed comes to now, for its intent. */
@@ -306,11 +307,22 @@ const drags = (es: EncSim): { readonly from: number; readonly n: number } => ({ 
 /** One that gains nothing as a fight drags on. */
 const young = (es: EncSim, e: EnemyState): boolean => dataOf(es, e.enemy).rules.some((r) => r.is === "young");
 
+/** What it comes with if it smells her, as that stands now. With 40 in the Gunner's claw it said "20 or more", and 40 came (2026-12-23). */
+function smellsNow(a: At): readonly FoeTrait[] {
+  const def = enemyDef(a.es.game.content, a.e.enemy), smells = def.traits?.find((t) => t.id === SMELLS), lunge = def.pattern.actions.find((x) => (x.id as string) === "lunge");
+  if (smells === undefined || lunge === undefined) return [];
+  const { n, times } = a.hits("lunge");
+  return [{ id: SMELLS, name: smells.name, says: smellsSays(lunge.name, `${n}`, times, opsIn(lunge.effect).some((o) => o.op === "attack" && o.flags?.includes(PAST) === true)) }];
+}
 /** What it carries of its own rule now, beside the rule itself. */
 function marks(a: At): FoeTrait[] {
-  const out: FoeTrait[] = [];
+  const out: FoeTrait[] = [...smellsNow(a)];
   ask(a, (rule, r) => void out.push(...(rule.marks?.(a, r) ?? [])));
-  return out;
+  // A move that draws its blow back says which it is and what each hit of it is: one blow is told once, whatever else would tell it.
+  const def = enemyDef(a.es.game.content, a.e.enemy), move = def.pattern.actions.find((x) => (x.id as string) === shows(a.e));
+  if (move === undefined || !opsIn(move.effect).some((o) => o.op === "mech" && isDeed(o.ev) && deedOf(o.ev).next === true)) return out;
+  const { each, all } = a.hitsNext(), after = a.order(1);
+  return all === 0 ? out : [...out.filter((t) => t.id !== "next"), comesNext(def.pattern.actions.find((x) => (x.id as string) === after)!.name, each)];
 }
 
 /** What the beasts' rules leave for the turns to come, in health, for the players that measure the game. */
@@ -418,7 +430,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
         if (e !== null) { const a = at(es, s, e); ask(a, (rule, r) => rule.struck?.(a, r)); }
       },
       traits: (es, s, uid) => { const e = foeAt(es, uid); return [...(m.foes?.traits?.(es, s, uid) ?? []), ...(e === null ? [] : marks(seen(es, s, e)))]; },
-      traitsOver: (es, s, uid) => { const e = foeAt(es, uid); return [...(m.foes?.traitsOver?.(es, s, uid) ?? []), ...(e === null ? [] : ((a) => dataOf(es, e.enemy).rules.flatMap((r) => (answers(r).over?.(a, r) === true ? [r.is] : [])))(seen(es, s, e)))]; },
+      traitsOver: (es, s, uid) => { const e = foeAt(es, uid); return [...(m.foes?.traitsOver?.(es, s, uid) ?? []), SMELLS, ...(e === null ? [] : ((a) => dataOf(es, e.enemy).rules.flatMap((r) => (answers(r).over?.(a, r) === true ? [r.is] : [])))(seen(es, s, e)))]; },
       acted: (es, s, uid) => { m.foes?.acted?.(es, s, uid); const e = foeAt(es, uid); if (e !== null) acted(es, s, e); },
     },
     hitBonus: (es, s, uid, source) => {

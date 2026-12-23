@@ -14,6 +14,7 @@ import { CUT_OUT } from "./signs/signs.ts";
 import type { EndCost } from "../mechanics/ends.ts";
 import type { BeastsView } from "../mechanics/beasts.ts";
 import { FALL, OVER, PAST, beastsIn } from "../mechanics/beasts.ts";
+import type { NextBlow } from "../mechanics/beasts/own.ts";
 import { OPEN } from "../mechanics/beasts/loy.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import type { ThingView } from "../mechanics/things.ts";
@@ -419,13 +420,21 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
   }
 }
 
+/** The blows of the turn after, each with how often it comes, where the rules tell them (mechanics/beasts/own.ts `comesNext`). */
+const nextOf = (traits: EnemyView["traits"]): Pick<NextBlow, "what" | "hits"> => { const { what = "", hits = [] } = ((traits ?? []).find((t) => t.id === "next") ?? {}) as Partial<NextBlow>; return { what, hits }; };
+/** Each as this turn's stand on their signs: 26 three times, and not 78. The first says what it is. */
+const nextChips = (traits: EnemyView["traits"]): readonly IntentChip[] => (({ what, hits }) => hits.map(({ n, times }, k) => ({ glyph: "winds", n, times, tip: `Next turn: ${k === 0 ? `${what}:` : "And"} ${blowOf(n, times)}.` })))(nextOf(traits));
+/** Whether that part of a move is such a blow, and its number all of it. */
+export const isNext = (p: PartView, traits: EnemyView["traits"]): boolean => p.part === "mech" && p.n > 0 && deedGlyph(p.ev, p.by, p.n) === "winds" && nextOf(traits).hits.length > 0;
 /** What comes a turn later, where a rule of its own tells it and its move does not: the blow it only puts off, the door's behind which it stands; or that none comes, for he runs. One that only looks says so at its feet (`COUNTS_OF`). */
 export const laterOf = (traits: EnemyView["traits"], parts: readonly PartView[]): Intent["chips"] => (traits ?? []).flatMap((t, _i, all): IntentChip[] => {
   // One blow, one sign: the move that draws it back shows it already.
-  if (t.id === "next" && t.n !== undefined && parts.some((p) => p.part === "mech" && p.n > 0 && deedGlyph(p.ev, p.by, p.n) === "winds")) return [];
-  const glyph = COMES.has(t.id) ? t.id : t.id !== "next" ? null : t.n !== undefined ? "winds" : all.some((r) => r.id === COUNTS_OF["next"]) ? null : "runs";
-  return glyph === null ? [] : [{ glyph, n: glyph === "winds" ? t.n! : null, times: 1, tip: `${t.name}: ${t.says}` }];
+  if (t.id === "next" && t.n !== undefined) return parts.some((p) => isNext(p, traits)) ? [] : [...nextChips(traits)];
+  const glyph = COMES.has(t.id) ? t.id : t.id !== "next" || all.some((r) => r.id === COUNTS_OF["next"]) ? null : "runs";
+  return glyph === null ? [] : [{ glyph, n: null, times: 1, tip: `${t.name}: ${t.says}` }];
 });
+/** The signs of a move's parts, as they stand: a blow it draws back is written out. */
+export const partsAs = <T,>(parts: readonly PartView[], traits: EnemyView["traits"], as: (p: PartView) => T): readonly (T | IntentChip)[] => parts.flatMap((p): readonly (T | IntentChip)[] => (isNext(p, traits) ? nextChips(traits) : [as(p)]));
 /** A blow that her Shell does not stop, or that no cast standing before her takes, says so beside its number. */
 export function passing(parts: readonly PartView[], stands: boolean): Intent["chips"] {
   const has = (...flags: readonly string[]): boolean => parts.some((p) => p.part === "hit" && p.flags?.some((f) => flags.includes(f)) === true);
@@ -453,7 +462,7 @@ export function intentOf(i: IntentView | null, hidden: boolean, traits: EnemyVie
   if (i.parts.length === 0) return { chips: [{ glyph: eats(traits) ? "busy" : "still", n: null, times: 1, tip: eats(traits) ? "It is eating and makes no move." : "It makes no move." }, ...later], unread: false };
   // The Headsman's cut is the same hatchet whomever it is for, and stands again on whoever that is (stage/waits.ts `worstHurt`).
   const cuts = (p: PartView): boolean => traits?.some((t) => t.id === "worst") === true && p.part === "hit" && p.flags?.includes(PAST) === true;
-  return { chips: [...i.parts.reduce<readonly IntentChip[]>((all, p) => (cuts(p) ? [...all, { ...chipOf(p, i), glyph: "cutsOther", tip: `${i.name}: ${blowOf(p.part === "hit" ? p.perHit : 0, 1)}, past Shell.` }] : withPart(all, p, i)), []), ...passing(i.parts.filter((p) => !cuts(p)), stands), ...later], unread: false };
+  return { chips: [...i.parts.reduce<readonly IntentChip[]>((all, p) => (cuts(p) ? [...all, { ...chipOf(p, i), glyph: "cutsOther", tip: `${i.name}: ${blowOf(p.part === "hit" ? p.perHit : 0, 1)}, past Shell.` }] : isNext(p, traits) ? [...all, ...nextChips(traits)] : withPart(all, p, i)), []), ...passing(i.parts.filter((p) => !cuts(p)), stands), ...later], unread: false };
 }
 
 /** What is in the number of a blow already, and who takes it first: said after it. A blow that a rule of the game deals has none of it. */

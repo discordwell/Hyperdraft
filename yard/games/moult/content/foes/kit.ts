@@ -4,7 +4,7 @@
 import type { ActionDef, CaseDef, CaseTier, EnemyDef, Json, Op, PatternDef, TraitDef } from "../../../../packages/core/src/index.ts";
 import { actionId, caseId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { BeastData, Begins, RoomData, Rule } from "../../mechanics/beasts.ts";
-import { ASIDE, BANG, FALL, GUARDS, OVER, PAST, does, drawsBack, traitsOf } from "../../mechanics/beasts.ts";
+import { ASIDE, BANG, FALL, GUARDS, OVER, PAST, does, drawsBack, smellsSays, traitsOf } from "../../mechanics/beasts.ts";
 import { MOULT } from "../../mechanics/kinds.ts";
 
 export const strikes = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
@@ -55,10 +55,8 @@ type Beast = {
 function nose(b: Beast): TraitDef[] {
   const op = b.lunge?.effect.find((o) => o.op === "attack");
   if (b.lunge === undefined || op === undefined || op.op !== "attack") return [];
-  const times = typeof op.times === "number" && op.times > 1 ? (op.times === 2 ? ", twice" : `, ${op.times} times`) : "";
   const more = b.grows?.["lunge"] !== undefined || b.rules?.some((r) => r.is === "waits" || r.is === "buries" || r.is === "loads") === true;
-  const past = op.flags?.includes(PAST) === true ? ", past Shell" : "";
-  return [{ id: "smells_moult", name: "Smells a moult", says: `Moult while it is not attacking, and it comes for you: ${b.lunge.name}, ${op.amount}${more ? " or more" : ""}${times}${past}.` }];
+  return [{ id: "smells_moult", name: "Smells a moult", says: smellsSays(b.lunge.name, `${op.amount}${more ? " or more" : ""}`, typeof op.times === "number" ? op.times : 1, op.flags?.includes(PAST) === true) }];
 }
 
 /** The lunge. That of a foe which draws a blow back shows the blow that is still to come: whatever else it does that is no attack, it cannot smell her in. */
