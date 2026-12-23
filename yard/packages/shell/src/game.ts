@@ -238,7 +238,12 @@ export type ShellState = {
   readonly intro: boolean;
   /** While it is drawn, the screen of it drawn now, from 0 (an intro of one page of words has one). */
   readonly introAt: number;
+  /** The step of the lesson on the page (`GameClient.lesson`), from 0, and how often he went wrong at it; null outside it. */
+  readonly lesson: LessonAt | null;
 };
+
+/** Where the lesson on the page is: its step, from 0, and his wrong tries at it. */
+export type LessonAt = { readonly at: number; readonly wrong: number };
 
 /** The one input path. Every press a view makes is one of these, sent to the shell's store. */
 export type Input<Msg> =
@@ -1573,6 +1578,11 @@ export type GameClient<G extends GameShape> = {
    * skipped at any step and never returns unasked (Settings can ask for it again). Absent: no guide.
    */
   readonly tutorial?: readonly TutorialStep<G>[];
+  /**
+   * The lesson (wiki/Lesson.tsx): a few steps on the real fight page, each done by doing it. A browser's first run opens
+   * on it, once its introduction is gone through; Settings opens it again. Absent: no lesson.
+   */
+  readonly lesson?: Lesson<G>;
   /** What the in-game wiki draws with the game's own parts (`WikiParts`); absent, its pages are words alone. */
   readonly wiki?: WikiParts<G>;
   /**
@@ -1649,6 +1659,36 @@ export type TutorialStep<G extends GameShape = GameShape> = {
   when?(seen: TutorialSeen<G>): boolean;
   done(seen: TutorialSeen<G>): boolean;
 };
+
+/**
+ * A lesson (`GameClient.lesson`): positions the game stands up, played on its own fight page by its own engine. It keeps
+ * nothing of what is played in it, and his run waits as it stood.
+ */
+export type Lesson<G extends GameShape = GameShape> = { readonly steps: readonly LessonStep<G>[] };
+
+/**
+ * One step of a lesson: one thing to do, one sentence (`says`, at most eight words), and what it points at (`at`,
+ * `clear`), as a guide's step has them. It is read with the page at rest. `begins`: the position it opens on where the
+ * one he comes with does not serve (`serves`); the first step has one. `done`: whether he has done it. `missed`: whether
+ * it can no longer be done from here; the page then goes back to where the step began. `from`: the observation it began
+ * on. `puzzle`: what it points at is shown only after `LESSON_TRIES` wrong tries. `teaches`: the ids of the first
+ * fight's guide's steps that need not be said once this one is done.
+ */
+export type LessonStep<G extends GameShape = GameShape> = {
+  readonly id: string;
+  says(seen: TutorialSeen<G>): string;
+  readonly at: string | ((seen: TutorialSeen<G>) => string);
+  readonly clear?: string;
+  readonly begins?: () => StateOf<G>;
+  serves?(seen: TutorialSeen<G>): boolean;
+  done(seen: TutorialSeen<G>, from: ObsOf<G>): boolean;
+  missed(seen: TutorialSeen<G>, from: ObsOf<G>): boolean;
+  readonly puzzle?: true;
+  readonly teaches?: readonly string[];
+};
+
+/** The wrong tries at a lesson's puzzle before it shows the move. */
+export const LESSON_TRIES = 2;
 
 /** What a refused action's Why sends as the fight's state (the ask endpoint's `state`, kind "why"): small, the game's own words. */
 export type WhyState = { readonly hand?: readonly string[]; readonly table?: unknown };

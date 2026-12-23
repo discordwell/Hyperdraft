@@ -17,6 +17,7 @@ import { guideAgain } from "../wiki/Tutorial.tsx";
 
 /** What asking for the guide again says when pointed at. */
 const GUIDE_AGAIN_TIP = { title: "Show the guide again", line: "The next fight shows the first steps again." } as const;
+const LESSON_TIP = { title: "Play the lesson", line: "Your run waits where it is." } as const;
 
 /** A choice of the drawer: its value, its words, and what it does in a sentence, its tooltip (ask T7-tip-shell-more). */
 type Option<T extends string> = { readonly v: T; readonly label: string; readonly line: string };
@@ -102,10 +103,18 @@ export function Settings() {
                 RULES
               </TipButton>
             )}
-            {(store.game.tutorial ?? []).length > 0 && (
-              <TipButton words={GUIDE_AGAIN_TIP} data-control="guide-again" onClick={() => (guideAgain(store.deviceStore(), store.game.ns), store.openDrawer(null))} style={{ alignSelf: "flex-start" }}>
-                SHOW THE GUIDE AGAIN
-              </TipButton>
+            {store.game.lesson !== undefined ? (
+              snap.shell.lesson === null && (
+                <TipButton words={LESSON_TIP} data-control="lesson" onClick={() => store.openLesson()} style={{ alignSelf: "flex-start" }}>
+                  PLAY THE LESSON
+                </TipButton>
+              )
+            ) : (
+              (store.game.tutorial ?? []).length > 0 && (
+                <TipButton words={GUIDE_AGAIN_TIP} data-control="guide-again" onClick={() => (guideAgain(store.deviceStore(), store.game.ns), store.openDrawer(null))} style={{ alignSelf: "flex-start" }}>
+                  SHOW THE GUIDE AGAIN
+                </TipButton>
+              )
             )}
           </Group>
         )}

@@ -58,6 +58,24 @@ export function guideAgain(storage: KeyValueStore | null, ns: Namespace): void {
   }
 }
 
+/** The steps of the guide the lesson has taught on this device, by id; null while no lesson was opened here. */
+export function readTaught(storage: KeyValueStore | null, ns: Namespace): readonly string[] | null {
+  try {
+    const v = storage?.getItem(storageKey(ns, "lesson")) ?? null;
+    return v === null ? null : v.split(" ").filter((id) => id !== "");
+  } catch {
+    return null;
+  }
+}
+
+export function writeTaught(storage: KeyValueStore | null, ns: Namespace, ids: readonly string[]): void {
+  try {
+    storage?.setItem(storageKey(ns, "lesson"), [...new Set(ids)].join(" "));
+  } catch {
+    // A store that refuses (a private window): the lesson comes again with the next page.
+  }
+}
+
 /** Whether the guide under way was asked for again (`guideAgain`). */
 export function guideAsked(storage: KeyValueStore | null, ns: Namespace): boolean {
   try {
@@ -121,7 +139,9 @@ export const GUIDE_WORDS = { skip: "Skip" } as const;
  */
 export function TutorialLayer(props: { readonly page: PageKind; readonly covered: boolean }) {
   const store = useStore();
-  const steps = store.game.tutorial;
+  // What the lesson has taught on this device is not said again, unless he asks for the guide.
+  const taught = guideAsked(store.deviceStore(), store.game.ns) ? [] : (readTaught(store.deviceStore(), store.game.ns) ?? []);
+  const steps = store.game.tutorial?.filter((s) => !taught.includes(s.id));
   if (steps === undefined || steps.length === 0) return null;
   return <Guide page={props.page} covered={props.covered} steps={steps as readonly TutorialStep<GameShape>[]} />;
 }
@@ -252,7 +272,7 @@ function drawn(box: HTMLElement, scale: number, what: string, is: (el: HTMLEleme
 }
 
 /** The guide's words beside what they point at, never over it, what they speak about or a live control; a ring round it; Skip. */
-function Bubble(props: { readonly id: string; readonly at: string; readonly clear: string | undefined; readonly by: string | undefined; readonly words: string; readonly phone: boolean; readonly onSkip: () => void }) {
+export function Bubble(props: { readonly id: string; readonly at: string; readonly clear: string | undefined; readonly by: string | undefined; readonly words: string; readonly phone: boolean; readonly onSkip: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   // Said aloud by somebody, it is as big as a spoken line (ui/Caption.tsx).
   const spoken = props.by !== undefined;

@@ -125,6 +125,11 @@ export class Session<G extends GameShape> {
     return new Session(game, state, { mode: "fixture", store: null, profile });
   }
 
+  /** A fixture that stands where this session stands now: a lesson's step goes back to where it began (app/store.ts). */
+  copy(): Session<G> {
+    return Session.fixture({ id: "", engine: this.engine, ns: this.ns }, this.state, this.profile);
+  }
+
   obs(): ObsOf<G> {
     return this.observation;
   }
