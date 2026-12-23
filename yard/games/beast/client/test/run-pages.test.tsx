@@ -1428,6 +1428,11 @@ describe("the pages between fights", () => {
     expect(markup).toContain(">Take one card out of your deck<");
     expect(markup).toContain(">KEEP THEM ALL<");
     expect(markup).not.toMatch(/better<|REMOVECARD/);
+    // His whole deck stands there. Regression (2026-12-23): the last Hello, Everybody! was left off the page, and nothing said why.
+    expect(parts.cards.map((c) => c.uid).sort()).toEqual(obsOf(state).run.deck.map((c) => c.uid).sort());
+    const kept = parts.cards.filter((c) => c.k === null);
+    expect(kept.map((c) => c.card.name)).toContain("Hello, Everybody!");
+    for (const c of kept) expect(html2text(markup)).toContain(`${c.card.name}. ${keptWhy(c.card, null, true)}`);
   });
 
   // Regression (a first-time player, 2026-12-22, shots 0143 and 0144): a card made better left the row, and the cards after

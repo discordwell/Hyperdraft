@@ -9,12 +9,12 @@ export type Tagged = { readonly name: string; readonly text: string };
 export type InLocker = { readonly name: number; readonly words: number; readonly pad: number; readonly tag: number; readonly head: number; readonly thing: number };
 
 /** TAKE on the desk's tag, under its words; on a phone, a finger's size beside its name. */
-export const TAKE = { desk: { h: 34 }, phone: { w: 52, h: TAP } } as const;
+export const TAKE = { desk: { h: 34 }, phone: { w: 46, h: TAP } } as const;
 
 const PAD = { desk: 10, phone: 4 } as const;
 /** The most a thing is drawn: something he can carry off, however wide its locker. */
 const THING_MOST = 300;
-const NAMES = [15, 14, 13, 12] as const;
+const NAMES = [15, 14, 13, 12, 11] as const;
 const WORDS = [16, 15, 14, 13, 12] as const;
 
 export function inLocker(t: Tagged, { w, h }: Size, form: LockerForm): InLocker {
@@ -22,7 +22,7 @@ export function inLocker(t: Tagged, { w, h }: Size, form: LockerForm): InLocker 
   const across = w - 2 * pad;
   const beside = across - TAKE.phone.w - pad;
   const lines = (px: number): number => wrap(t.name, px, beside, "display").lines * lineH(px);
-  const name = form === "desk" ? 20 : (NAMES.find((px) => wrap(t.name, px, beside, "display").fits && lines(px) <= TAP) ?? 12);
+  const name = form === "desk" ? 20 : (NAMES.find((px) => wrap(t.name, px, beside, "display").fits && lines(px) <= TAP) ?? 11);
   const head = form === "desk" ? wrap(t.name, name, across, "display").lines * lineH(name) + TAKE.desk.h + pad : Math.max(TAP, lines(name));
   const tall = (px: number): number => head + wrap(t.text, px, across).lines * lineH(px) + 3 * pad;
   const words = form === "desk" ? (WORDS.find((px) => tall(px) <= h * 0.55) ?? 12) : 12;

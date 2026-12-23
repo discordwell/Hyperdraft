@@ -1218,12 +1218,17 @@ export const PAGE_WORK: Readonly<Record<DeckWork, { readonly glyph: GlyphName; r
   copy: { glyph: "deck", press: "Click it to take a second one.", act: "TAKE A SECOND", says: (title) => `Take a second ${title}` },
 };
 
-/** Ruth's page: each card of the deck she can make better, drawn as it will be, and done; or each card that can go, or be had twice. */
+/**
+ * Ruth's page: each card of the deck she can make better, drawn as it will be, and done; or each card that can go, or be
+ * had twice. Where one goes, the cards his deck keeps stand after them with no key, each saying why (`keptWhy`), as in the
+ * Shop's take-out: 2026-12-23, ten of his twelve stood there and nothing said where Hello, Everybody! was.
+ */
 export function studyParts(m: Model): { readonly cards: readonly Offered[]; readonly plain: readonly Legal<Shape>[] } {
   const o = pageObs(m);
   const legal = m.legal;
   const cards = o?.screen.view === "study" ? o.screen.upgrades.map((c) => ({ card: c, uid: c.uid, k: keyOf(legal, (a) => (a.t === "upgrade" || a.t === "removeCard" || a.t === "copyCard") && a.card === c.uid) })) : [];
-  return { cards, plain: leftOver(legal, cards.map((c) => c.k)) };
+  const keeps = o !== null && workOf(o) === "remove" ? o.run.deck.filter((d) => cards.every((c) => c.uid !== d.uid)).map((d) => ({ card: d, uid: d.uid, k: null })) : [];
+  return { cards: [...cards, ...keeps], plain: leftOver(legal, cards.map((c) => c.k)) };
 }
 
 /** A place on Ruth's page: a card she can make better, or one made better on this visit, as the deck holds it now. */
