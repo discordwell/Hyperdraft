@@ -313,7 +313,7 @@ describe("what a wreck offers", () => {
   const DOES: Readonly<Record<string, readonly string[]>> = {
     hits: ["sorryGun", "bootScraper", "looseOne", "longNose", "bigLoudOne", "stillTicking", "tinOpener", "goodSilver", "politeCough", "niceGun"],
     holds: ["coatHooks", "coldHands", "kettleLid", "frontDoor", "doorstop", "dogLead", "letterbox", "sundayBest", "bagOfBolts"],
-    odd: ["coldHands", "niceGun", "hatStand", "goodBoots", "teaUrn", "oneWithButtons", "captainsChair", "bilgePump", "jackInTheBox"],
+    odd: ["coldHands", "niceGun", "hatStand", "goodBoots", "teaUrn", "oneWithButtons", "captainsChair", "bilgePump", "jackInTheBox", "readingLamp"],
   };
   const rows = Object.entries(CARRIES) as [string, readonly string[]][];
   const START = begin(1);
@@ -336,12 +336,22 @@ describe("what a wreck offers", () => {
     });
   });
 
+  test("a run that set out another way is shown what goes with it more often, the usual one is not", () => {
+    const other = run.newRun({ seed: 1, difficulty: "hard", start: "wounds" }), first = (s: RunState): number => seeds(300).filter((seed) => lay(s, "cutter", seed)[0]?.[0] === "readingLamp").length;
+    // Of three parts one weighs twice as much: it lies uppermost on a half of the wrecks, and not on a third or so.
+    expect(first({ ...START, deck: other.deck })).toBeLessThan(135);
+    expect(first(other)).toBeGreaterThan(145);
+  });
   test("of three parts of a row one hits, one holds and one does something odd", () => {
     const is = (id: string, what: string): boolean => DOES[what]?.includes(id) ?? false;
     for (const [foe, row] of rows) {
       expect(new Set(row).size, foe).toBe(row.length);
       expect(row.some((a) => is(a, "hits") && row.some((b) => b !== a && is(b, "holds") && row.some((c) => c !== a && c !== b && is(c, "odd")))), `${foe}: ${row.join(", ")}`).toBe(true);
     }
+  });
+
+  test("no part is on more than seven ships", () => {
+    for (const id of new Set(rows.flatMap(([, parts]) => parts))) expect(rows.filter(([, parts]) => parts.includes(id)).length, id).toBeLessThanOrEqual(7);
   });
 
   test("ships that come in one boss fight have different rows", () => {
