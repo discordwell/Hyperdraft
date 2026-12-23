@@ -380,8 +380,8 @@ const GATE_BEATS: Readonly<Partial<Record<GateStage, readonly (readonly Said[])[
 
 /** Whether the room's part is shut in by what the page has told of the step, though the step's first observation has it standing. */
 const partIsShut = (o: BeastObs, view: Model["view"]): boolean => {
-  const has = (all: readonly { readonly enemy: unknown }[] | undefined): boolean => all?.some((e) => e.enemy === BOSSES_LATER.enemies.scp3125) === true;
-  return o.screen.view === "encounter" && has(o.screen.enemies) && view?.encounter != null && !has(view.encounter.enemies);
+  const part = o.screen.view === "encounter" ? o.screen.enemies.find((e) => e.enemy === BOSSES_LATER.enemies.scp3125) : undefined;
+  return part !== undefined && view?.encounter != null && !view.encounter.enemies.some((e) => e.uid === part.uid);
 };
 
 /** The front gate's captions by its chain (the cage's `gate` view), or null in any other fight. */

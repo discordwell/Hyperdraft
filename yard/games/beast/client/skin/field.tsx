@@ -5,18 +5,18 @@ import { run } from "../door.tsx";
 import { ZONE } from "../shape.tsx";
 import { unstanced } from "./foe-acts.ts";
 import { ease } from "./foe-pose.ts";
+import { SMUDGE } from "./names.ts";
 
 // SCP-3125's field (2026-12-23, as asked): while its part stands, loose or in the open cage, the room round it is drained
 // of its colour and five-sided rings go out from it over the floor, and the card it takes from his hand goes into it
 // (`ZONE.field`). As the door shuts on it the rings are drawn in for a moment, and then the field bursts: they fly out to
 // the walls and the colour comes back behind them. Seen and not heard: the slam is the last sound before Ruth's steps.
 
-const PART = "enemy/beast_a3_scp_3125";
 /** Its middle in the scene's own px, and how tall it stands. */
 type Spot = { readonly x: number; readonly y: number; readonly h: number };
 /** Where the field comes from, or null with none in the room. */
 export function fieldOf(scene: Pick<StageScene, "figures">): Spot | null {
-  const part = scene.figures.find((f) => f.kind === "fighter" && unstanced(f.art)[0] === PART);
+  const part = scene.figures.find((f) => f.kind === "fighter" && unstanced(f.art)[0] === SMUDGE);
   return part === undefined ? null : { x: part.feet.x, y: part.feet.y - 0.52 * part.height, h: part.height };
 }
 

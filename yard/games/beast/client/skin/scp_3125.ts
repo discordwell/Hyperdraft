@@ -653,7 +653,7 @@ const terminal: Build = ({ body, joint, move, turn, wears, mood }) => {
   move(t => {
     repaint(t);
     // 2026-12-23: her desk stands in the room before she does, and she runs in to it (room-acts.ts `runsIn`).
-    const here = mood.comes !== null || wears('empty') < .5, runs = mood.comes !== null;
+    const runs = mood.comes !== null, here = runs || wears('empty', t) < .5;
     const { far, up, stride, hop, holds, open } = ruthAt(mood.comes);
     for (const part of [back,limbs,laptop]) part.visible = here;
     sitting.visible = here && up === 0;

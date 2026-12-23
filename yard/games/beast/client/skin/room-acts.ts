@@ -12,7 +12,7 @@ const { sin, max, min } = Math;
 const RIPS = 460;
 /** When a spider is through, lets go of the star's edge and jumps, and when it lands ("spider.comes"). */
 const JUMPS = 360;
-const LANDS = 780;
+export const LANDS = 780;
 
 /** Ruth runs in with the laptop: when she is at her stool and hops on, sits, has put it down, and has the lid open ("ruth.runs"). */
 export const RUTH = { step: 118, there: 620, sits: 800, put: 900, opens: 960, open: 1260 } as const;
