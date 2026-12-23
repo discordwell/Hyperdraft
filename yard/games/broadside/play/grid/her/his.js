@@ -1,7 +1,7 @@
 // his.js: what he is built of. As long and as wide as she is, with his bays at the same places, and by other hands: long low narrow slabs laid beside each other with nothing between them, six bays that hang on them like buckles, black, and red where he opens.
 // From above one tells him from her by the holes in him: she is one mass, he is a frame. In front three thick plates to a side, one behind the other, swept back; behind them nothing is covered, and at his stern his engines hang in the open.
 import { barrel, bake, bell, cut, hue, KIND, rect, steps } from './build.js'
-import { BAYS, MOUTH } from './line.js'
+import { BAYS, HIS, MOUTH } from './line.js'
 
 const DECK = 12, FLOOR = 1, BACK = 22, WIDE = 58
 const O = { side: '#25282d', deck: '#363a41', slab: '#2d3136', edge: '#5b626b', red: '#58302b', deep: '#3a2020', dark: '#101216', steel: '#474d55' }
@@ -58,7 +58,7 @@ const gate = (g) => { for (let i = 0; i < 2; i++) hue(g, i ? O.slab : O.side).bo
 
 let made = null
 export const his = {
-  shapes: () => (made ??= { hull: bake(hull), lid: bake(lid, 8), gate: bake(gate, 8), great: bake(great, 6, 0) }),
+  side: HIS.side, shapes: () => (made ??= { hull: bake(hull), lid: bake(lid, 8), gate: bake(gate, 8), great: bake(great, 6, 0) }),
   deck: DECK, floor: FLOOR, back: BACK, lid: { y: DECK - 0.7, in: -20, shut: BACK - 0.5 }, gate: { z: WIDE - 2.4, down: -3, up: DECK - 1.2 }, besides: null, great: GREAT,
   muzzles: GREAT.at.map((x) => [x, GREAT.in + GREAT.out, GREAT.y, 0.8]),
   engines: [[-181, -2, -15.5, 9.6], [-181, -2, 15.5, 9.6], [-174, -4, -38, 6.6], [-174, -4, 38, 6.6]], jets: [[126, 2, 50], [-140, -2, 55]], lamp: '#7a3a30', burns: ['#ff5a48', '#ffd8cc']

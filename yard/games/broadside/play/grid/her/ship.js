@@ -2,7 +2,7 @@
 // WHAT ONE SEES OF A SHIP IS WHAT IT CAN DO. A bay stands open and lit: something can be laid there. A ship lies in it, bow out: it leaves; bow in: it has come home. A torpedo, a mine: it leaves. Guns are rolled into it and run out: it fires. Its lid is over it: nothing goes in or out this turn.
 import * as T from 'three'
 import { Light } from '../pieces/light.js'
-import { BOATS, body } from '../pieces/hulls.js'
+import { boatOf, body } from '../pieces/hulls.js'
 import { hullOf } from '../pieces/models.js'
 import { after, fails, FIRST, STEP } from '../pieces/hurt.js'
 import { clamp, ICE, lerp, LIGHTS, ownU, SHOTS, smooth, SUN, U } from './look.js'
@@ -19,6 +19,8 @@ export { hear } from './voice.js'
 /** the great ships by what the table calls them: how each is built, and what it is called in a lane (ring.js) */
 const GREATS = { her: { build: slabs, who: 'me', there: ['uHers', 'x'] }, his: { build: his, who: 'him', there: ['uHis', 'y'] } }
 export const has = (kind) => kind in GREATS
+/** the great ships that are there, hers first */
+export const there = () => [...ships].sort((a, b) => (a.kind === 'her' ? -1 : b.kind === 'her' ? 1 : 0))
 
 /** a little over the ring: where a mark on it is drawn */
 export const SEA = ICE + 0.5
@@ -63,7 +65,7 @@ export function bays(p, list, { quiet = false } = {}) {
 }
 /** what lies in a bay, as it is outside: a swarm stands in rows */
 function load(p, b, name, holds) {
-  const it = BOATS[name], w = it.swarm, g = new T.Group(), k = Math.min(1.2, 40 / it.long), hull = body(name); if (w) hull.fly?.(0, 0, 1); hull.dress?.({ uFloor: -60 }); hull.scale.setScalar(k); g.add(hull)
+  const it = boatOf(name, p.side), w = it.swarm, g = new T.Group(), k = Math.min(1.4, 32 / it.long, 38 / it.wide), hull = body(name, it); if (w) hull.fly?.(0, 0, 1); hull.scale.setScalar(k); g.add(hull)
   g.position.set(b.x, p.build.floor + (holds === 'torpedo' ? 3 : 1.4 * k), b.s * Math.max(p.build.back + 3 + it.long * k / 2, 44)); g.rotation.y = -b.s * Math.PI / 2 * (holds === 'home' ? -1 : 1); p.sway.add(g); return g
 }
 // ---------------------------------------------------------------- the ship itself
