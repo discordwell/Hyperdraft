@@ -1,3 +1,5 @@
+import { smallAt } from '../life.ts';
+import { cityLives, type Where } from './living.ts';
 import { park, pump } from './collection.ts';
 import { batches } from './batches.ts';
 import { fightTerraces, levels, terraces } from './terraces.ts';
@@ -752,7 +754,7 @@ function footlights(root: T.Group, act: number, beyond: boolean, own?: { readonl
     [[.155,.204],[.277,.349],[.19,.313]],
     [[.155,.204],[.158,.325],[.13,.326],[.16,.323]]
   ][own ? 1 : act]!;
-  const pos:number[]=[], uv:number[]=[], centers:number[]=[], index:number[]=[];
+  const pos:number[]=[], uv:number[]=[], centers:number[]=[], drops:number[]=[], index:number[]=[];
   stations.forEach(([x,y],i)=>{
     const [w,h]=sizes[i]!;
     // Cooler sky near the lip, reflected from the water in the bowl.
@@ -761,6 +763,7 @@ function footlights(root: T.Group, act: number, beyond: boolean, own?: { readonl
     for(const a of [-1,1]) for(const b of [-1,1]) {
       pos.push(a*w!*(shaft===2?1.53:1.42),b*h!*1.23,0);
       centers.push(2*x-1,.5-y+h!*.64,+shaft);
+      drops.push(i || !act && !own ? 0 : h!*.6);
       uv.push(a,b);
     }
     const j=i*4;
@@ -770,18 +773,23 @@ function footlights(root: T.Group, act: number, beyond: boolean, own?: { readonl
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   geo.setAttribute('station',new T.Float32BufferAttribute(centers,3));
+  geo.setAttribute('drop',new T.Float32BufferAttribute(drops,1));
   geo.setIndex(index);
   const mat=new T.ShaderMaterial({
-    uniforms:{field:{value:soot()},push:{value:+beyond},her:{value:new T.Vector3(...(own?.hour ?? PLAIN).haze.her)},them:{value:new T.Vector3(...(own?.hour ?? PLAIN).haze.them)}},
+    uniforms:{low:{value:0},field:{value:soot()},push:{value:+beyond},her:{value:new T.Vector3(...(own?.hour ?? PLAIN).haze.her)},them:{value:new T.Vector3(...(own?.hour ?? PLAIN).haze.them)}},
     transparent:true,depthWrite:false,side:T.FrontSide,
     vertexShader:`
       attribute vec3 station;
-      varying float shaft;
+      attribute float drop;
+      uniform float low;
+      varying float shaft,near;
       varying vec2 at, sampleAt;
       void main(){
         at=uv;
         shaft=station.z;
-        vec3 q=vec3(station.x/projectionMatrix[0][0],station.y,0.)+position;
+        // The light behind her goes down to her board as her health does.
+        near=drop>0. ? low : 0.;
+        vec3 q=vec3(station.x/projectionMatrix[0][0],station.y-drop*near,0.)+position*mix(vec3(1.),vec3(.62,.27,1.),near);
         sampleAt=q.xy;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);
       }`,
@@ -790,7 +798,7 @@ function footlights(root: T.Group, act: number, beyond: boolean, own?: { readonl
       uniform float push;
       uniform vec3 her,them;
       varying vec2 at,sampleAt;
-      varying float shaft;
+      varying float shaft,near;
       void main(){
         vec3 n=texture2D(field,sampleAt*vec2(1.13,1.91)).rgb-.5;
         vec2 v=at+vec2(.122*at.y,.0)+n.rb*.27;
@@ -805,17 +813,39 @@ function footlights(root: T.Group, act: number, beyond: boolean, own?: { readonl
         else if(shaft>=2.5) light=vec3(.366,.446,.635);
         if(shaft>3.5) light=shaft<4.5?her:them;
         light+=n.b*.15+vec3(.048,-.024,.018)*sin(sampleAt.x*14.+sampleAt.y*5.+n.g*2.);
-        gl_FragColor=vec4(light-vec3(.044,.042,.034)*push,mist);
+        gl_FragColor=vec4(light*(1.+.3*near)-vec3(.044,.042,.034)*push,mist);
       }`
   });
   const shafts=mesh(root,mat,geo,0,0,2.38);
   shafts.scale.setScalar(2.62);
   shafts.frustumCulled=false;
   shafts.renderOrder=4;
+  return mat.uniforms['low']!;
+}
+
+/** How long her light takes down to her board, and back up from it, s. */
+const EBBS=.6;
+/** Takes her light where the fight's mood has it (`low`, 0 to 1: table.tsx); at once where the picture stands still. */
+function ebbing(light:T.IUniform<number>|undefined) {
+  let last=0;
+  return (time:number,mood?:Readonly<Record<string,number>>)=>{
+    if(!light) return;
+    const want=mood?.['low'] ?? 0, step=time>last ? (time-last)/EBBS : 1;
+    last=time;
+    light.value+=Math.max(-step,Math.min(step,want-light.value));
+  };
 }
 
 // Stub planes on a low, blunt landing hull. Far enough off that the
 // cabin ports are pinpricks even against a flare.
+/** What goes on far off behind the skyline now and then (life.ts); with nothing moving on the page, nothing. */
+function farOff(root:T.Group, where:Where) {
+  const lives=cityLives(where);
+  // Before the sky, behind the furthest roofs.
+  layer(root,-70).add(lives.root);
+  return (time:number) => { const small=time===0 ? null : smallAt(); lives.draw(small?.what==='light' ? small : null,time); };
+}
+
 function dropShips(root:T.Group,intro:boolean,playing=false) {
   const ships=group(layer(root,-32));
   ships.name='future:drop-ship';
@@ -952,8 +982,8 @@ function buildWorld(backdrop: string, title: boolean, step: Step, aspect:number)
   if (!intro) floor(scene, map, front, inside, stair,beyond,home);
   const apron=fight ? fightTerraces(scene,fight) : undefined;
   if (!playing && !intro && !home && !backdrop.startsWith('art/')) terraces(root,front?2:inside?3:1);
-  if (!intro && !title && !backdrop.startsWith('art/') && (!backdrop.startsWith('bg.') || playing))
-    footlights(scene, home?0:front?2:inside?3:1, beyond);
+  const ebb = ebbing(intro || title || backdrop.startsWith('art/') || (backdrop.startsWith('bg.') && !playing) ? undefined :
+    footlights(scene, home?0:front?2:inside?3:1, beyond));
   finish(scene,1,step,inside || front);
   const rail=root.getObjectByName('oldest-rail');
   const joints:T.Object3D[]=rail?[rail]:[];
@@ -973,7 +1003,8 @@ function buildWorld(backdrop: string, title: boolean, step: Step, aspect:number)
     // Its model spans two view heights, so only the aspect ratio remains.
     if(apron) apron.scale.x=apron.scale.y*a/2;
   });
-  return { root:scene, animate(time: number) { clock.value = time; } };
+  const lives=playing ? farOff(root,front ? 'front' : inside ? 'dome' : 'street') : undefined;
+  return { root:scene, animate(time: number, mood?: Readonly<Record<string,number>>) { clock.value = time; ebb(time,mood); lives?.(time); } };
 }
 
 /** A skyline nobody looks into part by part, as one piece in one draw: a spot's own things take the rest of what the stage can carry. */
@@ -1007,17 +1038,18 @@ function spotWorld(spot:SpotId, set:SpotSet, backdrop:string, step:Step) {
   else if(set.ground==='smoke') scene.add(smokeSea(soot(),clock,hour.sky));
   if(hour.falls!=='nothing') fallout(scene,clock,beyond,hour.falls);
   const {hero,floor:walk}=stand;
-  footlights(scene,1,beyond,{hour,at:[[hero.x,hero.y],...(spotOf(spot).lit ?? [.56,.74,.92]).map(x=>[x,walk] as const)]});
+  const ebb=ebbing(footlights(scene,1,beyond,{hour,at:[[hero.x,hero.y],...(spotOf(spot).lit ?? [.56,.74,.92]).map(x=>[x,walk] as const)]}));
   finish(scene,1,step,inside||front,{light:hour.far});
   onePiece(far);
   batches(scene,[root,far]);
+  const lives=farOff(root,front ? 'front' : inside ? 'dome' : 'street');
   const stands=standSet(scene,set,spot,stand,hour,step,inside||front);
   fitView(scene,a=>{
     root.scale.x=Math.max(1,a/2.18);
     if(ships) ships.position.x=a>2.8 ? 58*a : -500;
     stands.fit(a);
   });
-  return {root:scene,animate(time:number){clock.value=time;stands.animate(time);}};
+  return {root:scene,animate(time:number,mood?:Readonly<Record<string,number>>){clock.value=time;ebb(time,mood);lives(time);stands.animate(time);}};
 }
 
 export function patina(root: T.Group, strength = 1) {

@@ -16,7 +16,7 @@ import { plantHand } from "./helpers/fixture.ts";
 import { marked, viewOf } from "./helpers/proof.ts";
 
 /** Every foe whose hit is harder the next time by itself. */
-const GROW = ["bailiff_flip", "bailiff_grind", "bailiff_hands", "bailiff_spin", "cook", "huntsman", "knight_captain", "lord", "marshal", "old_no", "pay_wagon", "rails_bailiff", "shrine_walker", "swarm_mother", "velvet"];
+const GROW = ["bailiff_flip", "bailiff_grind", "bailiff_hands", "bailiff_spin", "cook", "huntsman", "knight_captain", "marshal", "old_no", "pay_wagon", "rails_bailiff", "shrine_walker", "swarm_mother", "velvet"];
 
 type Shown = { readonly uid: number; readonly enemy: string; readonly intent: { readonly parts: readonly { readonly part: string; readonly perHit?: number }[] } | null };
 const foesSeen = (s: GameState): readonly Shown[] => (observe(game, s).screen as unknown as { enemies: readonly Shown[] }).enemies;

@@ -1113,20 +1113,20 @@ twenty tricks is allowed. The numbers are in one place (`mechanics/line/spots-ha
 
 - **The Oathless.** "Every five tricks on your bar make a fist. Each hits you for 4 a turn." The stone hand shuts a finger
   for each trick on her bar, those the worm holds too, and as her turn ends, landed or ridden, its fists come down. Block
-  meets them; the landing that wins the fight comes before them. **`FIST` makes it harder**: at 6 it cost middling decks 47
-  health. *On the stage:* `hand` shuts, `fist` comes down.
+  meets them; the landing that wins the fight comes before them. **`FIST` makes it harder**: at 6, against knights of
+  110 health who called each other, careful decks lost 47 health a fight, and at 0 they lost 14. *On the stage:* `hand` shuts, `fist` comes down.
 - **Private View.** "The mirror throws back each ×10 you land: you lose 5 health." What the guests were asked to see is a
   mirror, and it has her line in it. Block does nothing here: landing in two goes does, or riding on. **`STARES` makes it
   harder.** *On the stage:* `cloth` slips as the line's multiplier grows and is off at ×10.
-- **Why ×10, and no count of tricks.** Ten tricks in a turn was too many to ask: a strong deck plays two to four cards a
-  turn and never met it. A middling deck lands at ×5 to ×9 and pays nothing, a strong one at ×12 to ×25 and pays 5 or 10.
-  At ×5 for 3 the middling ones paid at nearly every landing, 33 health a fight.
+- **Why ×10, and no count of tricks.** A line can be far too big with two or three cards in it, so a count of tricks asks
+  nothing of it, and what the line is multiplied by does. A middling deck lands at ×5 to ×9 and pays nothing. At ×5 for 3,
+  with one more foe in each of the later rooms, careful decks lost 33 health a fight.
 - **Who comes.** Four Oathless of 80 health, one behind another, and in the Private View three rooms of two. Whoever steps
   in hits her as he comes, so a room cleared every turn is no turn without a blow, and whoever comes last begins with the
   worst he does.
 - **Rows** (ten decks of whole runs at the door on Hard, one meeting each, by a player who plays every trick that costs
   nothing; health lost on average): the Oathless 7 for three quick decks, 28 for four careful ones, one of them dead, 55 for
-  three small ones, two dead; about 5.5 turns. The Private View 11, 27 with two dead, and 66 with two dead; about 4 turns.
+  three small ones, two dead; about 5 turns. The Private View 11, 27 with two dead, and 66 with two dead; about 4 turns, the small ones more.
   Before either had a rule both cost about 8. The small decks fall to the foes: they have few tricks to pay for.
 
 ## What each room of Act 3 asks
