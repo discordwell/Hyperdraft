@@ -230,7 +230,7 @@ const MAP = `
 .m-map[data-form="phone"] { --s: 30px; }
 .m-map[data-form="phone"] .m-stop i { width: var(--s) !important; height: var(--s) !important; border-width: 1.5px; }
 .m-map[data-form="phone"] .m-boss { translate: -50% -50%; width: 124px; height: 84px; }
-.m-map[data-form="phone"] .m-boss b { left: auto; right: 0; top: calc(100% + 5px); translate: none; max-width: 124px; white-space: normal; text-align: right; font-size: 19px; line-height: .95; }
+.m-map[data-form="phone"] .m-boss b { left: auto; right: 0; top: calc(100% + 5px); translate: none; max-width: 124px; white-space: normal; text-align: right; font-size: 19px; line-height: .95; /* The flight up to him goes under the first letter. */ text-shadow: ${Array.from({ length: 5 }, () => `0 0 3px ${INK.vellum}`).join(", ")}; }
 .m-map[data-form="phone"] .m-ahead { left: auto; right: 14px; top: 6px; width: auto; }
 .m-map[data-form="phone"] .m-ahead h1 { font-size: 16px; }
 `;
