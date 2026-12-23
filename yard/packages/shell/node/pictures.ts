@@ -13,6 +13,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, ren
 import { availableParallelism } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import type { Plugin } from "vite";
+import type { Painted } from "../src/art/coming.ts";
 import type { SentTable } from "../src/art/sent.ts";
 import { SENT, sentRow } from "../src/art/sent.ts";
 
@@ -161,8 +162,8 @@ export async function stillFrom(file: string, across: number): Promise<string | 
 }
 
 /** The same of a scene painted in code (src/art/use-coming.ts `useEarlyPainting`): every pixel as it is, for its page draws it with hard edges. */
-export function stillOfPainting(p: { readonly w: number; readonly h: number; readonly rgb: Uint8Array }): Promise<string | null> {
-  return webpAddress(["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", `${p.w}x${p.h}`, "-i", "-"], ["-lossless", "1", "-quality", "100"], p.rgb);
+export function stillOfPainting(p: Painted): Promise<string | null> {
+  return webpAddress(["-f", "rawvideo", "-pix_fmt", p.clear === true ? "rgba" : "rgb24", "-s", `${p.w}x${p.h}`, "-i", "-"], ["-lossless", "1", "-quality", "100"], p.rgb);
 }
 
 /** One picture through ffmpeg into a WebP's address, or null where it writes none. */

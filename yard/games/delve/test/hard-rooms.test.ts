@@ -64,11 +64,11 @@ function felled(s: GameState): GameState {
 }
 
 describe("the one more foe on Hard", () => {
-  it("is in every fight of Acts 2 and 3 but the bosses', the two whose own second wave comes by a turn, Watch on the Shelf and Crawlers, and in none of Act 1", () => {
+  it("is in every fight of Acts 2 and 3 but the bosses', the two whose own second wave comes by a turn and Watch on the Shelf, and in none of Act 1", () => {
     const with_ = Object.values(game.content.cases).filter((c) => c.hardWaves !== undefined);
-    expect(with_.map((c) => c.name).sort()).toEqual([...ALL, ...MIDDLE_ROOMS].map(([name]) => name).sort());
+    expect(with_.map((c) => c.name).sort()).toEqual([...ALL, ...MIDDLE_ROOMS, ["Crawlers"]].map(([name]) => name).sort());
     const none = Object.values(game.content.cases).filter((c) => c.act > 1 && c.hardWaves === undefined);
-    expect(none.map((c) => c.name).sort()).toEqual(["Crawlers", "Shell and Eel", "Stone Hounds", "The King", "The Mason", "Watch on the Shelf"].sort());
+    expect(none.map((c) => c.name).sort()).toEqual(["Shell and Eel", "Stone Hounds", "The King", "The Mason", "Watch on the Shelf"].sort());
   });
 
   it.each(ALL)("%s on Hard: one more %s is named on turn one, and stands all of turn two with his move in sight", (name, who) => {
@@ -80,6 +80,24 @@ describe("the one more foe on Hard", () => {
     const him = now.at(-1)!;
     expect([now.length, him.name, him.justIn, him.intent !== null || him.intentHidden === true]).toEqual([first + 1, who, false, true]);
     expect(him.hp).toBe(enemyMaxHp(game, s.run, game.content.enemies[him.enemy]!));
+  });
+
+  // 2026-12-23: on turn two a third Crawler was too many there.
+  it("Crawlers on Hard: one more is named on turn three, and stands all of turn four with its move in sight; on Regular nobody", () => {
+    const by = (difficulty: Difficulty) => {
+      let s = open("Crawlers", difficulty);
+      return Array.from({ length: 4 }, () => {
+        const third = fightOf(s)!.enemies[2];
+        const now = [coming(s), third === undefined ? null : [third.name, third.justIn, third.intent !== null || third.intentHidden === true]];
+        // At a health the four turns cannot take.
+        const well = structuredClone(s);
+        well.run.hp = well.run.maxHp = 500;
+        s = bareTurn(well);
+        return now;
+      });
+    };
+    expect(by("hard")).toEqual([[[], null], [[], null], [["Crawler"], null], [[], ["Crawler", false, true]]]);
+    expect(by("regular")).toEqual(Array.from({ length: 4 }, () => [[], null]));
   });
 
   it.each(ROOMS)("%s on Hard: a Work that fells the first ends no fight, and nothing of it strikes %s", (name, who) => {

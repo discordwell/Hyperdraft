@@ -50,7 +50,8 @@ const LEAST = 14;
 type Pictured = { readonly art: string | null; readonly attrs: Readonly<Record<string, string>> };
 
 /** The screen's own pixels to one of the page's. */
-export const usePixels = (): number => (useDesignBox()?.scale ?? 1) * (typeof devicePixelRatio === "number" ? devicePixelRatio : 1);
+export const usePixels = (): number => pixelsOf(useDesignBox());
+export const pixelsOf = (box: { readonly scale: number } | null): number => (box?.scale ?? 1) * (typeof devicePixelRatio === "number" ? devicePixelRatio : 1);
 
 /** `card`'s picture for a window `w` by `h` of the page's px, null before it is laid out: the last one made of the card at another size until its own is there. `ahead`: cards to draw at this size once there is time. */
 function useStill(card: string | undefined, at: { readonly w: number; readonly h: number } | null, ahead?: string): Pictured {

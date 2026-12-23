@@ -24,8 +24,8 @@ import { numbers } from "./numbers.tsx";
 import { glyphs } from "./glyphs.tsx";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
-import { skins, SIGNS_CSS } from "./skin.tsx";
-import { Descent } from "./skin/theatre.tsx";
+import { voxel, SIGNS_CSS } from "./skin.tsx";
+import { Descent, lanternCss } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
 import { TURN_CSS, turn } from "./turns.ts";
 import { ANSWERS_CSS } from "./answers.ts";
@@ -114,16 +114,19 @@ export const words: GameWords = {
 /** The notes a mouse opens are 17 px (2026-12-23, off a film). */
 const NOTES_CSS = "@media (hover: hover) { .tip { --fs-sm: 17px; } }\n";
 
-// The turns' dress, the blocks' look, what answers the pointer and the size of a card's signs and notes stand with the document, for every page.
+// The turns' dress, what answers the pointer and the size of a card's signs and notes stand with the document, for every page.
 if (typeof document !== "undefined") {
   const dress = document.createElement("style");
   dress.dataset["turns"] = "";
-  dress.textContent = TURN_CSS + blockCss() + ANSWERS_CSS + SIGNS_CSS + NOTES_CSS + NO_CSS;
+  dress.textContent = TURN_CSS + ANSWERS_CSS + SIGNS_CSS + NOTES_CSS + NO_CSS;
   document.head.append(dress);
   // The built page's title is drawn in Node, where a document stands in for the sheets and nobody presses. Regression
   // (2026-12-23): this listened on a window there, and the built game opened on a bare waiting page.
   if (typeof window !== "undefined") watchNo();
 }
+
+/** The skin with the game's own rules: the blocks' look, and the lantern by the title's name. They are the skin's, for the page has its sheet before its script (2026-12-23: the title's buttons and their words moved by 2 px as it came). */
+const dressed = { ...voxel, sheet: blockCss() + lanternCss() };
 
 export default defineGame<Shape>({
   id,
@@ -136,7 +139,7 @@ export default defineGame<Shape>({
   tutorial,
   boards,
   engine,
-  skin: skins,
+  skin: { skins: [dressed], pick: () => dressed },
   art,
   glyphs,
   views,
@@ -164,5 +167,5 @@ export default defineGame<Shape>({
   runSaid,
   goesOn,
   // The title's mine and Wren at its mouth, on a phone held upright: the scene is painted at any shape.
-  cover: { scene: Descent },
+  cover: { scene: Descent, early: true },
 });
