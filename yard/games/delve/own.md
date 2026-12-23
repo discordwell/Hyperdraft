@@ -1,5 +1,54 @@
 # What this game does its own way
 
+**His message, whole,** and under it what he said later, each with its day. Whoever designs, writes or orders a picture for this game gets these
+words, with `key.png` beside them, and nothing else of this page:
+
+> 2. I want to go ahead and make another roguelike three-act structure using the
+> harness tools that you have. This one should play differently from both SCS
+> and the... It shouldn't just be a basic clone but it shouldn't have the same
+> symbol mechanic as the detective one. This one is going to be themed around
+> Minecraft.
+
+> (12-10) I feel like if he summoned a fuck ton of dudes, that would be kind of cool:
+> summon a bunch of dudes in front of him and force you to chomp through
+> them, or something with the sun. Again I don't know if this needs to be a
+> separate harness or a design harness or what but you need to look at how
+> you are getting scaling. Keep in mind that you want some scaling. You want
+> the player to feel like they're breaking the game a little bit but you want
+> them to have more than one way of doing that.
+>
+> And also this can use a visual pass, like the fact that you can only select
+> from the three options. I don't know what the hard fight is. It's cool that
+> you have some fights that are harder than others but does that give you any
+> reward? Because generally if you're fighting tougher enemies, you get
+> something for it. Give me an actual intro, a little bit of story (or maybe
+> not story), or a couple of screens for cutscenes. You can just pick from
+> one of the three. Show that the side walls are all blocked off and make it
+> visually obvious, kind of, what you're doing.
+
+> (12-10) Also I kind of thought this would be more like Minecraft. Maybe we should
+> have the characters look like the visual voxel style. I don't know what the
+> best way to do that would be. You have to render them in Blender or
+> something. It's like a decent roguelike. I just expected more Minecraft
+> reference and less like, "Oh you're underground and chasing down the sun."
+
+> (12-12) Delve!: Night one: You built a house but *somebody* keeps sending
+> monsters to blow it up. Dig deep in this mining and card positioning
+> roguelike.
+
+> (12-19) the graphics need to be more minecraft-like; these aren't really voxel
+> they look too similar to the other Astra slop. Spin up an astra agent
+> for this.
+
+> (12-20) Honestly this might just be me on the story; like many roguelike
+> players I kinda skip through it to get straight to the gameplay.
+> yes agreed.
+> I would like to rename King Below to DELVE! The mountain can be named
+> "Slop Mountain"
+
+> (12-20) Let's compromise and make the title "Delve!" I will probably change it
+> a couple more times :-/
+
 **Its one tension, in a sentence a player would say:**
 
 "One more swing is more ore, and something hears it."

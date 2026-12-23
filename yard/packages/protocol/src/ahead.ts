@@ -37,7 +37,7 @@ function linesOf(game: Game, state: GameState, obs: Observation, action: Action,
     const r = step(game, at, next, { events: true, betweenTurns: (es) => es.enc.enemies.forEach((e) => hidden.has(e.uid) && (e.intent = null)) });
     if (!r.ok) return { refused: r.rejected.reason === "illegal" ? (r.rejected.why ?? "illegal") : r.rejected.reason };
     const after = observe(game, r.state);
-    out.push(...narrate(thisTurn(r.events), before, after, { unseen }));
+    out.push(...narrate(thisTurn(r.events), before, after, { unseen, content: game.content }));
     for (const uid of shuffledIn(r.events)) unseen.add(uid);
     [at, before] = [r.state, after];
     // A look at the deck is hers to answer: another card in each way.

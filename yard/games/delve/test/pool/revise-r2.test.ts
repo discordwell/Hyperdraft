@@ -42,14 +42,15 @@ describe("A3 r2: strikes after Cast the Light, and the block a strike names (the
     expect([...struck].sort()).toEqual([100, 101]);
   });
 
-  it("the card after Cast the Light has the wall it is laid beside strike every foe under the Fold, and Cast the Light itself one", () => {
+  // 2026-12-23: a wall strikes for the card to its right alone, and the card after Cast the Light has Cast the Light there.
+  it("under the Fold Cast the Light has the wall to its left strike one foe, and the card after it mends the wall to its right", () => {
     const { f } = workOnce([laid(5, cast, 2), laid(6, edge, 3)], {
       foes: [{ hp: 999 }, { hp: 999 }],
       cards: [fold, wallCard],
       course: { len: 5, built: [built(1, fold, 0, { health: 10 }), built(2, wallCard, 1, { health: 10 }), built(3, wallCard, 4, { health: 10 })] },
     });
     const struck = (card: number) => callsOf(f.calls, "hit").filter((h) => h.card === card).map((h) => h.foe);
-    expect([struck(2), struck(3)]).toEqual([[100], [100, 101]]);
+    expect([struck(2), struck(3)]).toEqual([[100], []]);
   });
 
   it("Brittle Ground to the left of Topple cracks the foe Topple hits further, once", () => {

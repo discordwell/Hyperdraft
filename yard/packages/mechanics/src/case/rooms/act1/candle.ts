@@ -42,7 +42,7 @@ export const candleRule: RoomRule<Candle | null> = {
   },
   observe: (es, s) => {
     const { left, dark } = candle(es, s);
-    return { left: { n: left, of: dataOf(es).tallow }, short: dark ? "Dark: every rat bites twice" : "Each rat eats 1 of the candle a turn" };
+    return { left: { n: left, of: dataOf(es).tallow }, short: dark ? "Dark: every rat bites twice" : "Each rat eats 1 of the candle" };
   },
   narrate: (now) => [`Candle left: ${(now as { readonly left: { readonly n: number } }).left.n}.`],
   value: (es, s) => LIGHT * candle(es, s).left,

@@ -5,6 +5,7 @@ import type { Action, ActionCardDef, Game, Observation, Op } from "@yard/core";
 import { actionKey, cardId, indexById, newRun, observe, relicId, seed } from "@yard/core";
 import { game as asPlayed } from "../../../games/mothlight/content/index.ts";
 import { botOptions, condShare, dot, effectFeatures, loadTable, makeBot, parseFlags, publicModel, runChoice, runFeatures, runPolicyFor, scoreRunActions } from "../src/index.ts";
+import { ratesIn, relicFeatures } from "../src/policy.ts";
 import { PRIOR_RATES } from "../src/run-policy.ts";
 import { testDir } from "../../tmp/src/test.ts";
 
@@ -153,5 +154,16 @@ describe("a module that says what a deck is worth", () => {
     expect(storm).toBeGreaterThan(jar!);
     const [same, other] = pick([dig]);
     expect(other).toBe(same);
+  });
+
+  it("has a relic read in the deck where that is all the module says, and the cards by their faces still", () => {
+    const { deckWorth: _all, ...relics } = priced.rules.mechanics.defining!;
+    const { game, obs } = offered([plain], dig);
+    const only: Game = { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining: relics } } };
+    const bare: Game = { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining } } };
+    const p = { rates: PRIOR_RATES };
+    const storm = (g: Game, deck: ActionCardDef[]) => relicFeatures(g.content.relics[relicId("moth_storm")]!, 10, ratesIn(g, p, deck.map((c) => ({ card: c.id, upgraded: false })), []), 0, g);
+    expect(storm(only, [plain])["misc"]!).toBeCloseTo(5 * storm(only, [dig])["misc"]!);
+    expect(scoreRunActions(only, obs).map((s) => s.score)).toEqual(scoreRunActions(bare, obs).map((s) => s.score));
   });
 });

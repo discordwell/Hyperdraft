@@ -1,3 +1,6 @@
+/// <reference lib="dom" />
+// The line above, since a game's wiki reads what its client writes, and compiles where no page is.
+
 // What a game hands the shell, and what the shell's parts hand each other (docs/yard/harness/X5-shell.md). A game's
 // client is one module that default-exports a `GameClient`; the shell's build reaches it as `virtual:yard-game`,
 // resolved from the manifest's `client` (packages/core/src/manifest.ts `clientOf`). Nothing in the shell names a game.
@@ -55,9 +58,9 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
 /**
  * The names a page stores under its namespace: every key it keeps, the anonymous player id's included, so two games
  * on one site share none (the site's build refuses two games whose storage prefixes meet). `run.` is a prefix: one key
- * a kept run.
+ * a kept run. `next` and `sought` are the tab's own, kept over a reload (app/newest.ts).
  */
-export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood" } as const;
+export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood", next: "next", sought: "sought" } as const;
 
 export const storageKey = (ns: Namespace, name: string): string => `yard.${ns}.${name}`;
 
@@ -258,6 +261,8 @@ export type Input<Msg> =
   | { readonly kind: "newRunPage" }
   /** Starts a run. `again`: the ending's one press to the next run (ui/Again.tsx), which does not show the run's introduction again. */
   | { readonly kind: "newRun"; readonly difficulty: Difficulty; readonly variant: string | null; readonly again?: true }
+  /** Opens one of the game's starts (Engine.starts) by its name. */
+  | { readonly kind: "start"; readonly name: string }
   | { readonly kind: "continue" }
   | { readonly kind: "title" };
 
@@ -358,8 +363,12 @@ export type RunLayer<P> = {
   readonly ahead?: AheadFacts;
 };
 
-/** Where the game's model says the page is. The shell's own title and new-run pages are routed before a run. */
-export type Route = { readonly view: "run" | "fight" | "reward" | "rest" | "ending" } | { readonly view: "service"; readonly service: string };
+/**
+ * Where the game's model says the page is. The shell's own title and new-run pages are routed before a run. `part`: which
+ * part of its page stands there, where one page shows one thing after another (a fight's card, then its trophy): it goes
+ * from part to part as from page to page (app/turn.ts).
+ */
+export type Route = ({ readonly view: "run" | "fight" | "reward" | "rest" | "ending" } | { readonly view: "service"; readonly service: string }) & { readonly part?: string };
 
 /**
  * How a game draws its deals (engine.ts `DealTable`; ui/Deals.tsx lays them out, and says each by its own face): each a
@@ -373,6 +382,8 @@ export type DealDress = {
   readonly Card: ComponentType<{ readonly deal: Deal | null; readonly held: boolean; readonly won: number; readonly phone: boolean }>;
   /** A deal's own mark in a square of `size` px, on the wall and in the run bar: hidden, met, tried, or won with and how often. */
   readonly Mark: ComponentType<{ readonly mark: DealMark; readonly size: number }>;
+  /** What pointing at a laid deal says, for a card that does not print the deal's whole rule; that a press starts the run when absent. */
+  readonly rule?: (deal: Deal) => string;
   readonly words: {
     /** What the game calls them, over the wall ("Sponsors"). */
     readonly wall: string;
@@ -535,14 +546,14 @@ export type Settled = { readonly replay: number; readonly foldOk: boolean; reado
  * Where the playing replay is: its clock in ms, and the speed its cues were laid at (1 Normal, 0.5 Fast). A skip does
  * not change `factor`: after a first skip `t` runs 4 times faster (`rate`; absent: 1). The stage's time is `t / factor`.
  */
-export type ReplayProgress = { readonly replay: number; readonly t: number; readonly factor: number; readonly rate?: number };
+export type ReplayProgress = { readonly replay: number; readonly t: number; readonly factor: number; readonly rate?: number; /** How long it runs in all, on the same clock as `t`. */ readonly total: number };
 
 /** The event player: lays a step's cues on the clock, folds each event as its cue starts, and delivers the cues. */
 export type Replayer<G extends GameShape> = {
   play(replay: Replay<G>): void;
   busy(): boolean;
   kind(): "own" | "other" | null;
-  /** The first press plays the rest at 4 times speed, the second jumps to the end. */
+  /** The first press plays the rest at 4 times speed, the second jumps to the end. One in a hold or a pace that a press ends (`Beat`) only ends that. */
   skip(): void;
   /** Jumps to the end now. `stop`: no further than where the page waits (`ReplayerDeps.held`), as a skip does. */
   finish(stop?: "waits"): void;
@@ -613,8 +624,8 @@ export type FallHow = "fall" | "flee" | "down";
 export type Beat =
   /** The light moves to who acts now; null: nobody. */
   | { readonly beat: "turn"; readonly who: FigureId | null }
-  /** A wind-up and a lunge, a throw or a shot toward `at`, `hits` times. */
-  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight }
+  /** A wind-up and a lunge, a throw or a shot toward `at`, `hits` times. `stays`: it never leaves its place, so nothing after its last blow waits for it to be back. */
+  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean }
   /**
    * A hit lands: a knock, a flash and a shake, held longer for a heavy blow. `blocked`: Block took all of it. `force`: a
    * blow the game built up to, 0 to 1 for how much of one: the stage shakes, flashes and stops for it as far as that says.
@@ -646,15 +657,16 @@ export type Beat =
   | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[]; readonly quick?: boolean }
   /** A figure lies over, having acted, or stands up again (`StageFigure.turned`), as it happens; the scene says it at rest. */
   | { readonly beat: "turned"; readonly who: FigureId; readonly over: boolean }
-  /** A card flies between zones (page.ts `data-zone`). */
-  | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string }
+  /** A card flies between zones (page.ts `data-zone`). `quick`: one of a whole hand on the move, the next close behind it. */
+  | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string; readonly quick?: boolean }
   /** The picture changes: a dip to dark while the stage is set again. */
   | { readonly beat: "cut" }
   /**
    * The game's own moment, with no motion of the shell's: time for its view to show something. `press`: a press while it
-   * holds goes straight to its end, and what follows it is still seen.
+   * holds goes straight to its end, and what follows it is still seen. `real`: it waits for something that goes by the
+   * page's own clock (a control's own move, a sound), which Fast does not hurry, so Fast does not shorten it.
    */
-  | { readonly beat: "hold"; readonly ms: number; readonly press?: "ends" }
+  | { readonly beat: "hold"; readonly ms: number; readonly press?: "ends"; readonly real?: true }
   /**
    * A move only the game's own stage (`StageTable.renderer`) knows, by its name: who makes it, at whom, with what number,
    * and how long the replay gives it. The shell's stage, its numbers and its sounds do nothing with it.
@@ -667,9 +679,17 @@ export type Beat =
   | ({ readonly beat: "sound" } & SoundAsk)
   /**
    * A moment for the game's own drawing on the stage (`StageTable.scenery`): a train's run starting, its highball. The
-   * shell moves nothing for it. `ms` holds the next cue that long (absent: it starts with this one).
+   * shell moves nothing for it. `ms` holds the next cue that long (absent: it starts with this one). `after`: the drawing
+   * starts it this long after its cue, ms of the page's own clock, as a sound's `after` is that is `real`: the two are
+   * seen and heard together.
    */
-  | { readonly beat: "scenery"; readonly cue: string; readonly who?: FigureId; readonly n?: number; readonly ms?: number };
+  | { readonly beat: "scenery"; readonly cue: string; readonly who?: FigureId; readonly n?: number; readonly ms?: number; readonly after?: number }
+  /**
+   * From this cue on the replay, and all that moves with it, runs `rate` times as fast, until the next pace (1: as it
+   * was): what the player has seen once this turn may go by quicker the second time. It takes no time itself. `press`: a
+   * press while it runs goes straight to the next pace that says none, and what follows is still seen.
+   */
+  | { readonly beat: "pace"; readonly rate: number; readonly press?: "ends" };
 
 /** A sound asked for, and how it is played this time: one take serves a light blow and a heavy one. */
 export type SoundAsk = {
@@ -680,6 +700,11 @@ export type SoundAsk = {
   readonly gain?: number;
   /** How long after its cue it starts, ms at Normal: a replay that plays faster brings it as much sooner as everything else. */
   readonly after?: number;
+  /**
+   * Its `after` goes by the page's own clock, which no speed of the replay hurries: it keeps step with a control's own
+   * move, with a drawing's (`scenery`), or with a sound before it. The `hold` that waits for it is `real` too.
+   */
+  readonly real?: true;
   /** How far the beds sink under it, dB, coming back over about a second: a blow that is felt. */
   readonly dip?: number;
   /**
@@ -771,6 +796,11 @@ export type StageScene = {
   readonly rect: Rect;
   /** The backdrop's key, which the stage table draws. */
   readonly backdrop: string;
+  /**
+   * How far the backdrop's picture stands over its own place, in stage px, for a scene whose ground lies higher than the
+   * picture's: the strip that leaves bare at the stage's foot is the page's to cover (its bottom band). Absent: 0.
+   */
+  readonly raised?: number;
   readonly figures: readonly StageFigure[];
   /** Who stands in the light at rest. */
   readonly acting: FigureId | null;
@@ -863,9 +893,10 @@ export type StageTable = {
     /**
      * It leaps at one who stands on higher ground (a dog on the grass at a car on its rail; ask last-train
      * T6-train-stage): its blow carries it up to its victim, and it drops back as it recoils. Absent: it strikes along
-     * the ground it stands on.
+     * the ground it stands on. `swerves`: one on wheels, which runs up to its victim's line first and along it, its shadow
+     * under it, and back to its own the same way: past whoever stands on its line, never through them.
      */
-    readonly leaps?: true;
+    readonly leaps?: true | "swerves";
   };
   /** A backdrop by key: a picture from the art table, or a drawing made in code (blocks, ground, a room dug out). */
   backdrop(key: string): {
@@ -974,6 +1005,13 @@ export type CardFace = {
    * its `glyph` alone stands there.
    */
   readonly marks?: readonly (readonly CardMark[])[];
+  /**
+   * What playing it takes besides its cost, as it stands now (health, for the energy she is short of): a mark
+   * under the cost, off the name, wherever the face is drawn.
+   */
+  readonly also?: CardMark;
+  /** What the game has pinned on this card, by the name its `CardSlots.pinned` draws it by (a bill of sale). */
+  readonly pinned?: string;
 };
 
 /** One icon with its number, an icon alone, or a number or sign alone. */
@@ -989,6 +1027,8 @@ export type CardSlots = {
    * narrow face, the shell leaving room only for its own corner). Absent: the shell's corner's room.
    */
   readonly rarityRoom?: (face: CardFace, w: number) => number;
+  /** What is pinned on a card (`CardFace.pinned`), placed by itself over a face `h` high, or over as much of a narrow one as is in sight. */
+  readonly pinned?: (what: string, h: number) => ReactNode;
   /** The strip across the face's foot; `small`: the face is as low as a finger, and it stands on the picture's corner (ui/card/Brief.tsx). */
   readonly band?: (face: CardFace, small?: boolean) => ReactNode;
   /**
@@ -1165,6 +1205,8 @@ export type ArtTable = {
   readonly hero?: string;
   /** A figure's idle as it was painted: the sheet's size and the painted part on it (left, top, right, bottom). Absent, or null, the shell shows the sheet whole (ui/Foe.tsx). */
   painted?(art: string): Painted | null;
+  /** Which way a figure's pictures are painted facing: the stage draws them left for right where the scene has it face the other way (`StageFigure.faces`). Absent, or null: as painted, whichever way it faces. */
+  drawnFacing?(art: string): "left" | "right" | null;
 };
 
 export type Painted = { readonly w: number; readonly h: number; readonly box: readonly [number, number, number, number] };
@@ -1212,8 +1254,7 @@ export type IntroDrawn = {
  * which the shell draws over the run's first page when a new run starts. Either one page of words (`lines`), pressed
  * to go on, or screens drawn one at a time (`screens`), each a picture with its lines under it, with one control to go
  * on and one to skip the rest. `who` and `doing` are what a newcomer should be able to say after reading it, in the
- * game's own words: the intro question's right answers (harness/readers/intro.ts), never shown. A game's story stage
- * writes it from its story's opening.
+ * game's own words, never shown.
  */
 export type Intro = {
   /** Who the player is. */
@@ -1348,7 +1389,7 @@ export type FactsTable<G extends GameShape> = {
    * Who the fight's picture shows doing what (L78, the owner 2026-12-04: "the characters will need to change their
    * positions relative to what they're doing ... it should still make sense"), from the step's declared cast: who
    * acts, on whom, who stands by, each by the name the screen gives them. Null off a fight; absent for a game that
-   * declares no cast. The staging question (harness/readers/staging.ts) is graded by it.
+   * declares no cast.
    */
   staging?(obs: ObsOf<G>): Staging | null;
   /** On a fight, each figure as the state holds it (page.ts `FigureFacts`), from the observation and never from the views. */
@@ -1363,7 +1404,7 @@ export type FactsTable<G extends GameShape> = {
    * Where each thing a claim of the page's names (page.ts `Says`: a card by `card:<uid>`, a built thing by the game's
    * id) is, as the state holds it: "hand", "discard", "block:5", "beside". From the observation and never from the views:
    * a page that says a thing stays or leaves is held to it before and after the action it says it of (the generated
-   * sweep, harness/checks/page/sweep.tsx). Absent: no claim of what stays or leaves can be read, and the sweep counts each as unread.
+   * sweep, node/sweep.tsx). Absent: no claim of what stays or leaves can be read, and the sweep counts each as unread.
    */
   where?(obs: ObsOf<G>): Readonly<Record<string, string>>;
 };
@@ -1392,6 +1433,8 @@ export type AudioTable = {
 export type BedAt = {
   readonly act: number | null;
   readonly boss: boolean;
+  /** Which boss it is, by the game's own key for it, for a game with more than one at a depth: absent for none. */
+  readonly who?: string;
   /** How far on the boss's fight is, for a game whose music follows it: the game's own count, absent for none. */
   readonly part?: number;
 };
@@ -1419,11 +1462,13 @@ export type AudioSound = {
  * several tasks, so that the page never stops for it. With `tail`, it is drawn that much longer and what runs past its
  * end is laid over its start, so a note let go at the end rings on into the next round and the loop has no join. `rate`:
  * the sample rate it is drawn and kept at (absent, 48 kHz): a dark sound needs less. `layerOf`: the loop, as long as this
- * one, that it is a layer of: it joins that one in step, wherever it stands.
+ * one, that it is a layer of: it joins that one in step, wherever it stands. `enters`: a layer with a beginning that is to
+ * be heard (a boss's own part, the last page's tune) starts at it, on the next multiple of so many seconds of the loop it
+ * lies on, once the tunes before it are gone.
  */
 export type AudioBed =
   | { readonly files: readonly string[] }
-  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; draw(ctx: BaseAudioContext): void | Promise<void> };
+  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; draw(ctx: BaseAudioContext): void | Promise<void> };
 
 /** How the shell mixes a game's sound. A part left out is the first game's (audio/mix.ts `MIX`). */
 export type AudioMix = {
@@ -1441,7 +1486,23 @@ export type AudioMix = {
   readonly groundUnder?: number;
   /** What sounds when a replay is skipped or overtaken by the next action rings out; absent, it stops at once. */
   readonly ringOn?: boolean;
+  /**
+   * How far the beds give way to a heavy blow, dB, and to a lighter one by what it takes, coming back within a second. It
+   * holds for a blow none of whose sounds asks for a dip of its own (`SoundAsk.dip`; one of 0 asks for none). Absent: 6;
+   * 0: never.
+   */
+  readonly giveWay?: number;
+  /** How many of one sound may play over each other, at any pitch: with one more the oldest dies away. Absent: 6. */
+  readonly voices?: number;
 };
+
+/** What a pointer, a finger or a key does to a thing on the page (`GameAudio.touch`). */
+export type Touch = "over" | "press" | "lift" | "back" | "refused";
+/**
+ * The thing it does it to. `id`: a control's action key, or its name where it has none (page.ts `data-control`); a card's
+ * uid, with the `zone` it lies in.
+ */
+export type Touched = { readonly kind: "control" | "card"; readonly id: string; readonly zone?: string };
 
 /**
  * What a game gives the shell to be heard (asks G5-shell-plays, G5-shell-audio-shape): its sounds and beds, its mix,
@@ -1470,13 +1531,25 @@ export type GameAudio<G extends GameShape = GameShape> = {
    * boss's music is there as he is. Absent: each is drawn as it is wanted.
    */
   soon?(page: PageKind, at: BedAt): readonly string[];
-  /** The sound the page makes as it turns from one kind to another; null for none. */
-  page?(from: PageKind, to: PageKind): SoundAsk | null;
+  /** The sound the page makes as it turns from one kind to another, and what the page then shows of the run (null with none open); null for none. */
+  page?(from: PageKind, to: PageKind, obs: ObsOf<G> | null): SoundAsk | null;
   /**
    * The sound as what lies over the page turns, by its name (`Views.over`'s, or `intro:` and the introduction's screen);
    * null for nothing over it.
    */
-  over?(from: string | null, to: string | null): SoundAsk | null;
+  over?(from: string | null, to: string | null, obs: ObsOf<G> | null): SoundAsk | null;
+  /**
+   * The sound of a change of the page that no cue tells and no page turns with, by its model before and after: a control
+   * of the game's own going back to its place as a turn's replay settles. Null for none, as nearly every change is.
+   */
+  model?(from: ModelOf<G>, to: ModelOf<G>): SoundAsk | null;
+  /**
+   * The sound of the player's own hand on the page; null for none. `over`: the mouse, or the keys' focus, comes to a thing
+   * that can be pressed, once for each and never while a replay plays. `press`: a control pressed. `lift`: a card of the
+   * hand picked up, by a press or a drag. `back`: put back, or let go over nothing. `refused`: a control or a card pressed
+   * that takes no press now, or a card let go where it cannot go. What an action then does is heard by its cues.
+   */
+  touch?(what: Touch, on: Touched): SoundAsk | null;
   /**
    * Draws the page's drawn beds and the interface's sounds before the first press, once the page waits for none of its
    * pictures, so that press neither stalls nor waits. Absent: all is drawn from the first press on.
@@ -1544,6 +1617,14 @@ export type GameClient<G extends GameShape> = {
    * one needs it: under a thumb the page's buttons stand in one corner, page after page.
    */
   readonly settleMs?: number | Partial<Record<Form, number>>;
+  /**
+   * How long one page takes to give way to the next, in ms at Normal (app/turn.ts, which says how the game's own sheet draws
+   * it). Absent: a plain fade of the page that goes off the one that comes, a short one where only a panel or a drawer over
+   * the page comes or goes. `false`: every page comes by a cut, as it did. A function: by both ends' names, a page's kind
+   * ("title", "newRun", "run", "fight"), a service's own ("service:shop"), either with its part ("reward:trophy", `Route`),
+   * or what lies over the page ("intro", "over:scene", "drawer:deck"); null for a cut, undefined for the shell's.
+   */
+  readonly turn?: false | ((from: string, to: string) => { readonly ms: number } | null | undefined);
   /**
    * Where a run stands and what beat it, in the game's words, for the runs the shell remembers (session/past.ts; the
    * new-run page, the endings, the marks of his last runs): off the newest observation, and `end`, the step that ended
@@ -1630,8 +1711,9 @@ export type TutorialSeen<G extends GameShape = GameShape> = {
 /**
  * One step of the first fight's guide (`GameClient.tutorial`): data and small predicates over what the shell knows.
  * `says`: a few words a person would say, by `seen.input` where the gesture differs ("Drag a card onto a slot." /
- * "Tap a card, then a slot."). `at`: what it points at, a selector of the game's own page attributes; the first element
- * it names that is drawn (a step whose thing is not drawn waits unshown). `clear`: what else its words speak about, a
+ * "Tap a card, then a slot."). `at`: what it points at, a selector of the game's own page attributes, or what gives one
+ * where its words ask for one thing or another as the fight stands; the first element it names that is drawn (a step
+ * whose thing is not drawn waits unshown). `clear`: what else its words speak about, a
  * selector of all of it (the things of "click a thing", their numbers too): the words never stand on it. `when`:
  * whether this is its moment (absent: always); a step not done waits for it, and the steps after it wait too. `done`:
  * whether the player has done it, read as the fight is drawn and after every step they take.
@@ -1641,7 +1723,7 @@ export type TutorialStep<G extends GameShape = GameShape> = {
   says(seen: TutorialSeen<G>): string;
   /** Who says it, for a game whose guide is spoken by someone in it: the name stands before the words. Absent, no one. */
   readonly by?: string;
-  readonly at: string;
+  readonly at: string | ((seen: TutorialSeen<G>) => string);
   readonly clear?: string;
   when?(seen: TutorialSeen<G>): boolean;
   done(seen: TutorialSeen<G>): boolean;

@@ -48,7 +48,7 @@ it("is given a place, a size and a strength for every mark, at every moment of e
     for (let t = 0; t <= ms; t += 15) for (const k of [0, 2]) {
       doing = `${name} at ${t} ms`;
       const sky: Weather = { knock: 0, dawn: 0, calm: 0, dark: 0, blood: 0, glows: [], rings: [] };
-      const spots = { time: 3.1, ground: -0.75, half: 4.6, lamp: { x: -2, y: 0 }, list: [pip, foe, other] };
+      const spots = { time: 3.1, ground: -0.75, half: 4.6, lamp: { x: -2, y: 0 }, beacon: [3.6, 1.4] as const, list: [pip, foe, other] };
       paint({ pen, sky, spots, pip, to: way === "to" ? foe : pip, from: way === "to" ? [-2, 0] : [2, 0.2], last: k > 0 ? other : null, power: 0.6, k, amount: 7, marks, act: 1 + k }, t);
       for (const r of sky.rings) check(r.x, r.r, r.power);
       for (const g of sky.glows) check(g.x, g.y, g.reach, g.power);

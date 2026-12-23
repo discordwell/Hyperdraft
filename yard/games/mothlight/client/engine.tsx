@@ -8,6 +8,7 @@ import { game } from "../content/index.ts";
 import type { Lantern } from "../mechanics/wick.ts";
 import { lanternOf } from "../mechanics/wick.ts";
 import type { Locks } from "./locks.tsx";
+import type { PlayedCard } from "./flight.tsx";
 import { readFrom } from "./outcome.tsx";
 import { played } from "./played.ts";
 import { goOn } from "./saved.ts";
@@ -26,9 +27,9 @@ export type Paid = { readonly gold: number; readonly health: number };
  * `rest`: what the cove just healed, said once on the chart. `lit`: the act whose beacon has just been lit, as the page
  * was before the next act's chart, until it has swept. `chart`: the chart held open over a fight or a page. `fired`: the
  * Power that did something last in the step replayed, for its plaque to light. `locks`: the Verger's, as that step tells
- * of them.
+ * of them. `burnt`: the cards it burned off the draw pile, so far (burnt.tsx).
  */
-export type Local = { readonly fired: Fired | null; readonly paid: Paid | null; readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly lit: MothObs | null; readonly chart: boolean; readonly scene: number; readonly locks: Locks };
+export type Local = { readonly burnt: readonly number[]; readonly fired: Fired | null; readonly paid: Paid | null; readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly lit: MothObs | null; readonly chart: boolean; readonly scene: number; readonly locks: Locks; /** The last foe is down, and the fight is on its way out. */ readonly won: boolean; readonly played: PlayedCard | null; /** A fight comes in, or the foes have their turn: the hand is not dealt yet. */ readonly waits: boolean; /** What the last stop's answer gave and took. */ readonly got: string | null };
 export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "swept" } | { readonly t: "chart"; readonly open: boolean } | { readonly t: "scene" };
 
 export type Model = {
@@ -44,7 +45,12 @@ export type Model = {
   readonly chart: boolean;
   readonly paid: Paid | null;
   readonly fired: Fired | null;
+  readonly burnt: readonly number[];
   readonly locks: Locks;
+  readonly won: boolean;
+  readonly played: PlayedCard | null;
+  readonly waits: boolean;
+  readonly got: string | null;
 
   readonly scene: number;
   readonly shell: ShellState;

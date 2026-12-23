@@ -17,7 +17,7 @@ import * as C from "../src/act1/cases.ts";
 import * as L from "../src/act1/leads.ts";
 import * as S from "../src/act1/street.ts";
 import { SORKINS_VAULT, THE_ROOFS } from "../src/act1/spine.ts";
-import { attackCard, caseShape, enc, end, edit, play, skill, start, sym, noir } from "./verify/helpers.ts";
+import { act, attackCard, caseShape, enc, end, edit, play, skill, start, sym, noir } from "./verify/helpers.ts";
 
 // ---------------------------------------------------------------------------
 // The game: noir plus a few plain test cards.
@@ -203,10 +203,15 @@ describe("The Packard on Pier Nine (story A1-4)", () => {
 });
 
 describe("No Name on the Tag (story A1-5)", () => {
-  it("closing it sets joe_named", () => {
-    const s = oneSymbolRun(C.CLEAN_HANDS, "lens", 3);
-    expect(won(s)).toBe(true);
-    expect(s.run.flags).toContain(JOE_NAMED);
+  it("closing it by the name sets joe_named, and beating everybody does not", () => {
+    let s = begin(C.CLEAN_HANDS, 3, [plain("lens"), plain("lens"), ...Array<string>(8).fill(plain("lips"))], { hp: 999 });
+    for (let i = 0; i < 20 && s.screen.screen === "encounter"; i++) {
+      const open = enc(s).progress.beats[0]!.steps[0]!.filled ? "lips" : "lens";
+      s = end(game, s, view(s).hand.filter((c) => c.symbols.includes(open)).slice(0, 2).map((c) => c.uid as number));
+    }
+    expect([won(s), s.run.flags.includes(JOE_NAMED)]).toEqual([true, true]);
+    const beaten = oneSymbolRun(C.CLEAN_HANDS, "lens", 3);
+    expect([won(beaten), beaten.run.flags.includes(JOE_NAMED)]).toEqual([true, false]);
   });
 });
 
@@ -399,6 +404,13 @@ describe("street cases", () => {
     const s0 = start(game, { case: S.JUNGLE_COFFEE, deck: deckOf(plain("lips"), plain("boot"), plain("boot"), plain("boot"), plain("boot")), hp: 60 });
     expect(end(game, s0, [1, 2], true).run.hp - end(game, s0, [1, 2], false).run.hp).toBe(4);
   });
+  it("Coffee in the Jungle: with the new man down, the last cup clears the room and the case is passed", () => {
+    let s = start(game, { case: S.JUNGLE_COFFEE, deck: deckOf(plain("lips"), plain("boot"), plain("boot"), plain("boot"), plain("boot")), hp: 60 });
+    s = edit(s, (c) => { const e = enc(c); e.enemies = e.enemies.filter((x) => x.enemy === "the_road_kid"); });
+    const kid = enc(s).enemies[0]!.uid;
+    s = act(game, s, { t: "answer", enemy: kid, card: enc(s).piles.hand.find((h) => h.uid === 1)!.uid }).state;
+    expect(won(s)).toBe(true);
+  });
   it("every street case is a street case of Act 1 that sets no flag", () => {
     for (const c of S.streetCases) {
       expect(c.street).toBe(true);
@@ -483,7 +495,7 @@ describe("engine text", () => {
   const tc = { game, combat: null };
   it("on-fill, on-close and optional rewards", () => {
     expect(clauses(withVoice(tc, "it"), S.shellGame.beats[0]!.steps[0].onFill)).toBe("the shell man flees");
-    expect(clauses(tc, C.cleanHands.onClose)).toBe("set *joe_named*");
+    expect(clauses(tc, C.cleanHands.onClose)).toBe("set *joe_named*, unless the case was passed by fighting");
     // Ruling 18 (2026-12-04): passed by fighting, the Ragman hears of it. The tickets are an exhibit with a name (Her Mark
     // 4d, item 2), so the close names them: you gain them (engine's setFlag text, 4d).
     expect(clauses(tc, C.sorkin.onClose)).toBe("gain Sorkin's pawn tickets and if the case was passed by fighting, set *ragman_warned*");

@@ -5,7 +5,19 @@
 // (shared/assets/carried.ts).
 
 import { SOUNDS, fileAt } from "../shared/assets/carried.ts";
-import type { BedId } from "./beds.ts";
+
+export type BedId =
+  | "once-in-a-while"
+  | "stay-around"
+  | "drunken-saloon"
+  | "moil"
+  | "spy-loop"
+  | "passenger"
+  | "ambient-horror"
+  | "shadows-gather"
+  | "rain"
+  | "bar"
+  | "room-tone";
 
 export type BedFormat = "webm" | "m4a";
 /** The effects are rendered as WAV; FLAC is the same samples in two thirds of the bytes, with nothing added at either end. */

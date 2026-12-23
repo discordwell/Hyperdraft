@@ -11,6 +11,8 @@ type Part = {
   path: T.Vector3[], oval?: boolean, color: string, finish: number, belly?: string | undefined, depth: number
   /** On the socket of an eye: the ring of its iris. */
   ring?: T.Vector3[] | undefined
+  /** The joint it hangs on. */
+  on?: FlatJoint
 }
 /** The iris of the eye whose socket is the `i`-th of a joint's parts; sculpt.ts `eye` lays its ovals in a row: the socket, the iris, the pupil, the glint. */
 function irisOf(parts: readonly Part[], i: number) {
@@ -107,9 +109,15 @@ export class FlatJoint extends Joint {
 /** A posture for a picture that is no pose of a fight's: how far each of its motions has gone, and Maren's arms laid by hand. */
 export type Held = Partial<Motion> & { reach?: true | Arms }
 
-function projected(id: Animal, act: Act, fighting: boolean, held: Held) {
+/** The animal built, not yet held in any posture. */
+function built(id: Animal, act: Act, fighting: boolean, held: Held) {
   const root = new FlatJoint(false), r = rig(false, root)
   model(r, id, act, held.reach, undefined, fighting)
+  return { root, r }
+}
+
+/** Every outline of the animal as it is held, flat, the farthest first. */
+function projected(id: Animal, held: Held, { root, r }: ReturnType<typeof built>) {
   r.hold({ ...sample('idle', 0), ...held })
   root.updateMatrixWorld()
   const parts: Part[] = []
@@ -117,12 +125,14 @@ function projected(id: Animal, act: Act, fighting: boolean, held: Held) {
   const box = new T.Box3()
   root.traverseVisible(j => {
     if (!(j instanceof FlatJoint)) return
+    // A flat part is wholly over the next or wholly under it. What starts behind another and ends before it says itself how near it counts.
+    const near: unknown = j.userData['flat']
     for (const [i, part] of j.parts.entries()) {
       const path = part.path.map(v => v.applyMatrix4(j.matrixWorld))
       for (const v of path) box.expandByPoint(v)
       if (school.length && j !== school[0]) continue
       const z = path.reduce((n, v) => n + v.z, 0) / path.length
-      parts.push({ ...part, path, depth: z + part.depth, ring: irisOf(j.parts, i)?.path })
+      parts.push({ ...part, path, depth: typeof near === 'number' ? near + i*.001 : z + part.depth, ring: irisOf(j.parts, i)?.path, on: j })
     }
   })
   r.material.dispose()
@@ -192,28 +202,32 @@ function schoolOf(id: string, member: string, school: T.Object3D[], scale: numbe
   return group
 }
 
+/** One outline in its coat, and bare. */
+function painted(part: Part, key: string, scale: number, x: number, y: number) {
+  const { color, belly, finish } = part
+  const bounds = new T.Box3().setFromPoints(part.path)
+  const span = bounds.getSize(new T.Vector3())
+  const d = contour(part, scale, x, y)
+  if (!d) return { paint: '', shape: '' }
+  let ink = color
+  if (finish !== 1 && finish !== 2 && Math.min(span.x, span.y) > 3) {
+    ink = `url(#coat${color.slice(1)}${belly?.slice(1) ?? ''})`
+  }
+  const mottled = (finish === 3 || finish === 4) && span.x >= 20 && span.y >= 14
+  const attr = mottled ? ` id="${key}"` : ''
+  return { paint: `<path${attr} fill="${ink}" d="${d}"/>` + (mottled ? spots(part,bounds,key,scale,x,y) : ''), shape: `<path d="${d}"/>` }
+}
+
 function draw(animal: Animal, act: Act, fighting: boolean, held: Held, id: string) {
-  const { parts, box, school } = projected(animal, act, fighting, held)
+  const { parts, box, school } = projected(animal, held, built(animal, act, fighting, held))
   const { x, y } = box.getCenter(new T.Vector3()), { x: w, y: h } = box.getSize(new T.Vector3())
   const scale = 360 / Math.max(w,h)
   const center = school.length ? new T.Vector3().setFromMatrixPosition(school[0]!.matrixWorld) : { x,y }
   let paint = '', shape = ''
   for (const [i, part] of parts.entries()) {
-    const { color, belly, finish } = part
-    const bounds = new T.Box3().setFromPoints(part.path)
-    const span = bounds.getSize(new T.Vector3())
-    const d = contour(part, scale, center.x, center.y)
-    if (!d) continue
-    let ink = color
-    if (finish !== 1 && finish !== 2 && Math.min(span.x, span.y) > 3) {
-      ink = `url(#coat${color.slice(1)}${belly?.slice(1) ?? ''})`
-    }
-    const mottled = (finish === 3 || finish === 4) && span.x >= 20 && span.y >= 14
-    const key = id+i
-    const attr = mottled ? ` id="${key}"` : ''
-    paint += `<path${attr} fill="${ink}" d="${d}"/>`
-    if (mottled) paint += spots(part,bounds,key,scale,center.x,center.y)
-    shape += `<path d="${d}"/>`
+    const drawn = painted(part, id+i, scale, center.x, center.y)
+    paint += drawn.paint
+    shape += drawn.shape
   }
   const copies = (drawing: string) => school.length ? schoolOf(id+'-one',drawing,school,scale,x,y) : drawing
   // Repaint without the inherited stroke to leave only the outside edge.
@@ -232,7 +246,7 @@ function draw(animal: Animal, act: Act, fighting: boolean, held: Held, id: strin
     const over = (part: Part) => roundOf(part.path).r > 1.25*r && holds(part.path,u,v)
     if (parts.slice(i).some(over)) return []
     const skin = parts.slice(0,i).findLast(over) ?? parts.reduce((a, b) => roundOf(b.path).r > roundOf(a.path).r ? b : a)
-    return [{ x: (u-center.x)*scale, y: (center.y-v)*scale, r: r*scale, color: skin.color, belly: skin.belly }]
+    return [{ part: i, x: (u-center.x)*scale, y: (center.y-v)*scale, r: r*scale, color: skin.color, belly: skin.belly }]
   })
   return { w: w + 2*edge, h: h + 2*edge, x, y, scale, body: drawing, shadow, eyes }
 }
@@ -250,6 +264,79 @@ function holds(path: readonly T.Vector3[], x: number, y: number) {
     if ((a.y > y) !== (b.y > y) && x < (b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x) inside = !inside
   })
   return inside
+}
+
+/**
+ * What of a figure moves as one: its line and what is painted over it, in the drawing's own units, the box both lie in, and
+ * where it has gone at each moment asked for, as a matrix over where it is drawn. `eyes`: those that lie on it, by `profile`'s `part`.
+ */
+export type Limb = {
+  readonly line: string, readonly paint: string, readonly box: readonly [x: number, y: number, w: number, h: number]
+  readonly way: readonly Matrix[], readonly eyes: readonly number[]
+}
+export type Matrix = readonly [a: number, b: number, c: number, d: number, x: number, y: number]
+
+/** The map of the plane that takes `from` nearest to `to`: a joint turning a little out of the picture is a stretch in it. */
+function affine(from: readonly XY[], to: readonly XY[]): Matrix {
+  const n = from.length, mean = (all: readonly XY[]) => [0,1].map(i => all.reduce((sum, v) => sum+v[i]!,0)/n) as [number,number]
+  const [fx,fy] = mean(from), [tx,ty] = mean(to)
+  // A thin limb says little of what happens across it: there it is held to what it is at rest.
+  let xx = 1, xy = 0, yy = 1, ux = 1, uy = 0, vx = 0, vy = 1
+  from.forEach(([x,y],i) => {
+    const [a,b] = [x-fx,y-fy], [u,v] = [to[i]![0]-tx,to[i]![1]-ty]
+    xx += a*a; xy += a*b; yy += b*b
+    ux += u*a; uy += u*b; vx += v*a; vy += v*b
+  })
+  const det = xx*yy-xy*xy
+  const a = (ux*yy-uy*xy)/det, c = (uy*xx-ux*xy)/det, b = (vx*yy-vy*xy)/det, d = (vy*xx-vx*xy)/det
+  return [a,b,c,d,tx-a*fx-c*fy,ty-b*fx-d*fy]
+}
+/** How far, in the drawing's units, two joints may drift apart and still be drawn as one. */
+const ONE = .5
+
+/**
+ * The figure limb by limb, the farthest first, for a page that moves each by itself (story/alive.ts): what it is at rest is
+ * `profile`'s drawing of it. Null for a school, which is many.
+ */
+export function limbs(id: Animal, act: Act, held: Held, moments: readonly Partial<Motion>[]): readonly Limb[] | null {
+  if (isSchool(id)) return null
+  const it = built(id, act, false, held), art = profile(id, act, false, held)
+  const flat = (v: T.Vector3): XY => [(v.x-art.x)*art.scale,(art.y-v.y)*art.scale]
+  const own = new Map<FlatJoint, T.Vector3[]>()
+  it.root.traverse(j => { if (j instanceof FlatJoint) own.set(j, j.parts.flatMap(part => part.path.map(v => v.clone()))) })
+  const seen = () => new Map([...own].map(([j, points]) => [j, points.map(v => flat(v.clone().applyMatrix4(j.matrixWorld)))] as const))
+  const at = (motion: Partial<Motion>) => { it.r.hold({ ...sample('idle', 0), ...held, ...motion }); it.root.updateMatrixWorld(); return seen() }
+  const moved = moments.map(at)
+  const { parts } = projected(id, held, it)
+  // `projected` has moved the outlines themselves; where they rest is read off them again.
+  it.root.updateMatrixWorld()
+  const rest = seen()
+  type Group = { readonly way: readonly Matrix[], readonly parts: (readonly [Part, number])[], depth: number, size: number }
+  const groups: Group[] = [], of = new Map<FlatJoint, Group>()
+  for (const [i, part] of parts.entries()) {
+    const j = part.on!, points = rest.get(j)!
+    let group = of.get(j)
+    if (!group) {
+      group = groups.find(g => moved.every((m, k) => { const [a,b,c,d,e,f] = g.way[k]!, to = m.get(j)!; return points.every(([x,y], n) => Math.hypot(a*x+c*y+e-to[n]![0], b*x+d*y+f-to[n]![1]) < ONE) }))
+      if (!group) groups.push(group = { way: moved.map(m => affine(points, m.get(j)!)), parts: [], depth: 0, size: 0 })
+      of.set(j, group)
+    }
+    group.parts.push([part, i])
+    const box = new T.Box3().setFromPoints(part.path).getSize(new T.Vector3()), size = box.x*box.y
+    if (size > group.size) [group.size, group.depth] = [size, part.depth]
+  }
+  return groups.sort((a, b) => a.depth-b.depth).map(({ way, parts: mine }) => {
+    let line = '', paint = ''
+    const all = new T.Box2()
+    for (const [part, i] of mine) {
+      const drawn = painted(part, `${id}-limb${i}`, art.scale, art.x, art.y)
+      line += drawn.shape
+      paint += drawn.paint
+      for (const v of part.path) all.expandByPoint(new T.Vector2(...flat(v)))
+    }
+    const edge = 8, { min, max } = all
+    return { line, paint, way, box: [Math.floor(min.x)-edge, Math.floor(min.y)-edge, Math.ceil(max.x-min.x)+2*edge, Math.ceil(max.y-min.y)+2*edge], eyes: mine.flatMap(([part,i]) => part.ring ? [i] : []) }
+  })
 }
 
 /** A short name for a long text, the same every time. */

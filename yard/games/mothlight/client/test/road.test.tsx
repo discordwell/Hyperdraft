@@ -1,7 +1,7 @@
 // The road's pages as they are drawn: the chart that holds still under an answer, and the beacons that burn only once lit.
 
 import { expect, it } from "vitest";
-import { renderState } from "../../../../harness/checks/page/sweep.tsx";
+import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import type { ActNo, GameState, MapStop } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, legalAction, makeMap, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
@@ -75,10 +75,11 @@ it("lights this act's beacon behind a reward only once its keeper is beaten", ()
 });
 
 it("the chart says what the dark costs past Act 1, and promises no light to a lantern that never stays lit", () => {
-  const at = (act: number, lit: number, dark = false, never = false) => lightSaid({ act, lit, dark, all: false, road: { reach: 3, never } });
+  const at = (act: number, lit: number, dark = false, never = false, short = true) => lightSaid({ act, lit, dark, all: false, road: { reach: 3, never, short } });
   expect([at(1, 0), at(1, 1), at(1, 0, false, true)]).toEqual([null, null, null]);
   expect(at(1, 0, true)).toBe("Your lantern is out. Win with 1 energy left and it shows what waits in the dark water.");
   expect(at(2, 0)).toBe("Your lantern is out. You start with 1 card fewer, foes with Flame. Win with 1 energy left and it is lit.");
+  expect(at(2, 0, false, false, false)).toBe("Your lantern is out. Foes start with Flame. Win with 1 energy left and it is lit.");
   expect(at(2, 0, true, true)).toBeNull();
   expect(at(3, 2, true)).toBe("Your lantern shows the next 3 rows.");
 });

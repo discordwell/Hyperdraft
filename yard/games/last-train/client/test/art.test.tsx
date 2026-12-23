@@ -26,11 +26,13 @@ import { artPaths, catalogFor, loadGame } from "../../../../tools/art/catalog.ts
 import { isSkip, skipAs } from "../../../../tools/art/jobs.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
+import { drawnAs } from "../../content/keys.ts";
 import type { CardData } from "../../mechanics/types.ts";
 import { PAINTS, TRAIN } from "../../mechanics/types.ts";
 import { FINAL_DIR, readSizesFile, sizeFaults, sizesFile, webpSize } from "../../art/sizes.ts";
+import { readGrown } from "../../art/grown.ts";
 import { FRAMES, SCREENS, jobsOf, missingScreens } from "../../art/screens.ts";
-import { FINAL_NAMES, HERO_ART, LOGO, aspectOf, art, figureUrl, finalUrl, paintedId, sentShare, stage, standInKind } from "../art.tsx";
+import { FINAL_NAMES, HERO_ART, LOGO, aspectOf, art, figureUrl, finalUrl, hasOwnCar, paintedId, sentShare, stage, standInKind } from "../art.tsx";
 import { SHELL_GLYPHS, glyphs } from "../glyphs.tsx";
 import { INTRO } from "../intro.ts";
 import type { Staging } from "../staged.tsx";
@@ -38,6 +40,7 @@ import { Front, STAGINGS, actStaging, painted } from "../staged.tsx";
 import { GLYPHS, type Model } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
 import { ALL_INKS, INK, NIGHT, PAINT, RARITY, nightLine, skins } from "../skin.tsx";
+import { START_LINK } from "../start.tsx";
 import { MARK_TIPS, TITLE_LINE, Title, titleLayout } from "../title.tsx";
 
 const YARD = join(import.meta.dirname, "../../../..");
@@ -47,9 +50,11 @@ const MANIFEST = readManifest("last-train");
 const FINALS_DIR = join(MANIFEST.root, MANIFEST.art?.run ?? "", "final", MANIFEST.art?.style ?? "");
 const STAND_IN_BOX = { w: 240, h: 480 } as const;
 const ENEMIES = Object.keys(game.content.enemies);
-const CARDS = game.content.cards as Readonly<Record<string, { readonly mech?: Readonly<Record<string, unknown>> }>>;
+const CARDS = game.content.cards as Readonly<Record<string, { readonly name: string; readonly mech?: Readonly<Record<string, unknown>> }>>;
+/** The junk cards, which the train carries on a bare flatcar. */
+const JUNK: readonly string[] = ["cinder", "ear_tag", "boxcar"];
 /** The cards the train carries as a car (every card but the junk ones). */
-const CAR_KINDS = Object.keys(CARDS).filter((k) => (CARDS[k]!.mech?.[TRAIN] as CardData | undefined) !== undefined && FINAL_NAMES.includes(`char.car_${k}.idle`));
+const CAR_KINDS = Object.keys(CARDS).filter((k) => (CARDS[k]!.mech?.[TRAIN] as CardData | undefined) !== undefined && !JUNK.includes(k));
 /** Every design box of the grid's sides: its narrowest and widest. */
 const BOXES = [[1024, 768], [1440, 900], [1024, 900], [1440, 768]] as const;
 
@@ -162,24 +167,39 @@ describe("the finals", () => {
     }
   });
 
+  /** Asked of the painter and not painted yet (art/grown.json): it may be missing, and the page draws its stand-in. */
+  const ASKED = (() => {
+    const g = readGrown();
+    return new Set([...Object.keys(g.cards).flatMap((k) => [`card.${k}`, `char.car_${k}.idle`, `char.car_${k}.attack`]), ...Object.keys(g.fittings).map((k) => `relic.${k}`), "card.boxcar"]);
+  })();
+  /** Whether the page draws the picture where it is painted, and nothing under its name where it is only asked for. */
+  const placed = (name: string, url: string | null): boolean => (FINAL_NAMES.includes(name) ? isFinal(url, name) : ASKED.has(name));
+
   it("gives every card of the pack its picture, and every card the train carries its car at rest and at work", () => {
-    for (const kind of Object.keys(CARDS)) expect(isFinal(art.picture(`card/${kind}`), `card.${kind}`), kind).toBe(true);
-    expect(CAR_KINDS.length).toBeGreaterThanOrEqual(30);
+    for (const kind of Object.keys(CARDS)) expect(placed(`card.${kind}`, art.picture(`card/${kind}`)), kind).toBe(true);
+    expect(CAR_KINDS.length).toBeGreaterThanOrEqual(39);
     for (const kind of CAR_KINDS) {
-      expect(isFinal(art.figure(`car_${kind}`, "idle"), `char.car_${kind}.idle`), kind).toBe(true);
-      expect(isFinal(art.figure(`car_${kind}`, "attack"), `char.car_${kind}.attack`), kind).toBe(true);
+      expect(placed(`char.car_${kind}.idle`, art.figure(`car_${kind}`, "idle")), kind).toBe(true);
+      expect(placed(`char.car_${kind}.attack`, art.figure(`car_${kind}`, "attack")), kind).toBe(true);
     }
+    const pictures = Object.keys(CARDS).flatMap((kind) => art.picture(`card/${kind}`) ?? []);
+    expect(new Set(pictures).size).toBe(pictures.length);
+  });
+
+  it("draws a carriage not painted at work as it stands at rest, and one not painted at all as the bare carriage", () => {
+    for (const kind of CAR_KINDS)
+      if (!FINAL_NAMES.includes(`char.car_${kind}.attack`)) expect(art.figure(`car_${kind}`, "attack"), kind).toBe(art.figure(hasOwnCar(kind) ? `car_${kind}` : "car_empty", "idle"));
   });
 
   it("gives every fitting of the pack its picture", () => {
-    for (const id of Object.keys(game.content.relics)) expect(isFinal(art.picture(`relic/${id}`), `relic.${id}`), id).toBe(true);
+    for (const id of Object.keys(game.content.relics)) expect(placed(`relic.${id}`, art.picture(`relic/${id}`)), id).toBe(true);
   });
 });
 
 describe("the figures", () => {
   it("draws Daisy as hero and as player, and every foe of the pack in its idle, attack and hit", () => {
     for (const key of ["hero", "player"]) for (const pose of ["idle", "attack", "hit"]) expect(isFinal(art.figure(key, pose), `char.player.${pose}`), `${key} ${pose}`).toBe(true);
-    for (const id of ENEMIES) for (const pose of ["idle", "attack", "hit"]) expect(isFinal(art.figure(`enemy/${id}`, pose), `char.${id}.${pose}`), `${id} ${pose}`).toBe(true);
+    for (const id of ENEMIES) for (const pose of ["idle", "attack", "hit"]) expect(isFinal(art.figure(`enemy/${id}`, pose), `char.${drawnAs(id)}.${pose}`), `${id} ${pose}`).toBe(true);
   });
 
   it("draws the train's own figures by their bare ids", () => {
@@ -215,6 +235,8 @@ describe("the figures", () => {
   it("names no renderer, flashes a struck figure toward white fire, leaves the beaten behind, stands each place as a picture on its rail", () => {
     expect("renderer" in stage).toBe(false);
     expect(stage.looks("enemy/devil")).toEqual({ hit: "flash", defeat: "slides", enters: "slides" });
+    // On wheels it drives up against the train to strike it, and past those beside it.
+    for (const id of ["hangman", "hook_car", "slag_ladle", "town_model", "company_town"]) expect(stage.looks(`enemy/${id}`), id).toMatchObject({ leaps: "swerves" });
     expect(stage.looks("enemy/yard_bull")).toMatchObject({ defeat: "tumbles" });
     // The train is there already, running, and the shell draws no oval under it.
     for (const id of ["engine", "car_steam_hammer", "car_caboose", "player"]) expect(stage.looks(id)).toMatchObject({ enters: "stands", floor: false });
@@ -302,7 +324,7 @@ describe("the stand-ins", () => {
     ["card/steam_hammer", "card"],
     ["panel/intro_road", "panel"],
     ["scene/back_car", "panel"],
-    ["relic/headlamp", "fitting"],
+    ["relic/cab_lantern", "fitting"],
     ["logo/last_train", "logo"],
     ["logo/cowtrans", "logo"],
     ["something/else", "missing"],
@@ -322,8 +344,8 @@ describe("the stand-ins", () => {
     expect(new Set(kinds.values()).size).toBe(kinds.size);
   });
 
-  it("gives no two foes the same stand-in, and paints a car's machine in its card's paint", () => {
-    const foes = ENEMIES.map((id) => art.standIn(`enemy/${id}`)(STAND_IN_BOX));
+  it("gives no two foes the same stand-in, but twins, and paints a car's machine in its card's paint", () => {
+    const foes = ENEMIES.filter((id) => drawnAs(id) === id).map((id) => art.standIn(`enemy/${id}`)(STAND_IN_BOX));
     expect(new Set(foes).size).toBe(foes.length);
     const paint = (CARDS["coal_shovel"]!.mech![TRAIN] as CardData).paint;
     expect(coloursIn(art.standIn("car_coal_shovel")(STAND_IN_BOX))).toContain(PAINT[paint].toUpperCase());
@@ -343,7 +365,7 @@ describe("the glyphs", () => {
       const g = glyphs[name]!;
       expect(g.svg, name).toMatch(/<(path|circle|rect)\b/);
       expect(g.svg, name).not.toMatch(/#[0-9A-Fa-f]{3,6}\b/);
-      expect(g.title, name).toMatch(/^[A-Z][a-z]+( [a-z]+)*$|^Cash Cow$/);
+      expect(g.title, name).toMatch(/^[A-Z][a-z]+( ([a-z]+|Heat))*$|^Cash Cow$/);
     }
     expect(new Set(names.map((n) => glyphs[n]!.svg)).size).toBe(names.length);
     expect(new Set(names.map((n) => glyphs[n]!.title)).size).toBe(names.length);
@@ -456,7 +478,7 @@ describe("the story's paintings", () => {
       const size = webpSize(readFileSync(join(FINALS_DIR, `${s.picture.replace("/", ".")}.webp`)))!;
       expect(front(s), s.picture).toMatch(new RegExp(`width:min\\(100cqw, calc\\(100cqh \\* ${String(size.w / size.h).slice(0, 5).replace(".", "\\.")}`));
     }
-    expect(front(actStaging("bg/steerworks/flats", []))).toContain("width:max(100cqw");
+    expect(front(actStaging("bg/steerworks/flats", { cars: [], bills: [], seated: [] }))).toContain("width:max(100cqw");
   });
 });
 
@@ -507,9 +529,9 @@ describe("the title page", () => {
     expect(stale).toContain(`data-why="it was made by another build"`);
     expect(stale).toContain(SAVE_REFUSED.version.replace("'", "&#x27;"));
     expect(stale).not.toContain("Save not loaded");
-    // the page's words: the pitch's line and the controls' words; the rest is pictures and their tooltips
+    // the page's words: the pitch's line, the controls' words and the Slag Run's link; the rest is pictures and their tooltips
     const words = fresh.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").split(/\s+/).filter((w) => w !== "");
-    expect(words.join(" ")).toBe(`${TITLE_LINE} NEW RUN SETTINGS`);
+    expect(words.join(" ")).toBe(`${TITLE_LINE} NEW RUN SETTINGS ${START_LINK}`);
   });
 
   it("stands the engine on the rail under the logo and keeps every part inside the box at each size of the grid", () => {
@@ -593,7 +615,7 @@ describe("the style packet's mends (LN279), in the copy the catalog reads (G1)",
 
 describe("a car with no picture of its own (verifier r2 finding 8)", () => {
   it("draws the bare flatcar's final, sized and posed as it, for every card the game can lay that the art run paints no car for", () => {
-    const bare = Object.keys(CARDS).filter((k) => !FINAL_NAMES.includes(`char.car_${k}.idle`));
+    const bare = Object.keys(CARDS).filter((k) => !FINAL_NAMES.includes(`char.car_${k}.idle`) && !CAR_KINDS.includes(k));
     expect(bare.length).toBeGreaterThan(0);
     for (const k of bare) {
       expect(paintedId(`car_${k}`), k).toBe("car_empty");
@@ -649,14 +671,18 @@ describe("a car's words, as the painter gets them (G1 r3)", () => {
     }
   });
 
+  // Wide open's nine cards and the grown game's (art/grown.json) are painted whole, their pictures measured within the
+  // cast's band (2026-12-22): a mean chroma of 15.7 a car, and 28 at the most, beside the banded cars' 20.
+  const ENAMELLED: readonly string[] = ["buckshot", "cow_tipping", "cowhand", "kerosene", "kitchen_car", "powder_car", "trip_hammer", "well_done", ...Object.keys(readGrown().cards)];
+
   it("keeps a strong paint to a band: no other part of the car is painted in it", async () => {
-    const colour = { lemon: "yellow", azure: "blue", jade: "green", ash: "lilac" } as const;
+    const colour = { lemon: "yellow", azure: "blue", jade: "green", ash: "lilac", pink: "pink" } as const;
     const strong = (await jobs()).flatMap((j) => {
       const card = carOf(j.file);
       const paint = card === null ? undefined : (CARDS[card]?.mech?.[TRAIN] as CardData | undefined)?.paint;
-      return paint === undefined || paint === "bone" ? [] : [{ ...j, word: colour[paint] }];
+      return paint === undefined || paint === "bone" || ENAMELLED.includes(card!) ? [] : [{ ...j, word: colour[paint] }];
     });
-    expect(strong.length).toBeGreaterThan(40);
+    expect(strong.length).toBeGreaterThan(20);
     for (const j of strong) expect(j.prompt, j.file).toMatch(new RegExp(`(?:no other part of the car is painted|the rest of the car is not) ${j.word}\\b`));
   });
 });

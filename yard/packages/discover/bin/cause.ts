@@ -90,7 +90,7 @@ const write = (m: CauseMeasured): void => {
   mkdirSync(dirname(out), { recursive: true });
   // The content it was read on, so a check sets aside a reading of a game that has changed since (lab-result.ts).
   writeWhole(out, `${JSON.stringify({ ...m, contentHash: hash, making: wholeRuns("sim:cause", own.has("--full")) }, null, 1)}\n`);
-  // A job chunk's summary (harness/jobs/T5.job.ts causeChunk): the verdict and its two numbers.
+  // `--summary`: the verdict and its two numbers, for a script that runs many.
   if (summary !== undefined) writeWhole(summary, `${JSON.stringify({ tool: "sim:cause", file: out, verdict: m.verdict, turnsBeaten: m.turns.share, headline: { name: m.headline.name, diff: m.headline.diff, lo: m.headline.lo, hi: m.headline.hi }, sample: m.sample, budget: m.budget })}\n`);
 };
 const budget = limit === null ? null : new MeasureBudget(own.has("--no-cache") ? null : budgetFile, key, limit);

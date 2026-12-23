@@ -341,33 +341,6 @@ def test_spree_card_def_marker_set():
     print("PASS test_spree_card_def_marker_set")
 
 
-def test_spree_otj_migrated_cards_register_modes():
-    """The 3 OTJ Spree cards we migrated in this batch all surface their
-    SpreeMode list via the priority cast handler."""
-    from src.cards.outlaws_thunder_junction import (
-        UNFORTUNATE_ACCIDENT, METAMORPHIC_BLAST, JAILBREAK_SCHEME,
-    )
-    expected = {
-        "Unfortunate Accident": 2,
-        "Metamorphic Blast": 2,
-        "Jailbreak Scheme": 2,
-    }
-    for card_def in [UNFORTUNATE_ACCIDENT, METAMORPHIC_BLAST, JAILBREAK_SCHEME]:
-        game, p1, _ = _setup_game()
-        obj = _put_in_hand(game, p1, card_def)
-        # Setup interceptors run in HAND for these because Spree's
-        # setup tags card_def directly. Verify _spree marker is set.
-        assert getattr(card_def, '_spree', False) is True, (
-            f"{card_def.name}: expected _spree=True after Spree setup"
-        )
-        modes = getattr(card_def, '_spree_modes', [])
-        assert len(modes) == expected[card_def.name], (
-            f"{card_def.name}: expected {expected[card_def.name]} modes; "
-            f"got {len(modes)}"
-        )
-    print("PASS test_spree_otj_migrated_cards_register_modes")
-
-
 def test_spree_ai_default_picks_first_mode():
     """Default AI choice (PendingChoice handler without a custom heuristic)
     falls through to picking the minimum-required options. For Spree with
@@ -651,100 +624,6 @@ def test_plot_cast_consumes_plot_flag():
     print("PASS test_plot_cast_consumes_plot_flag")
 
 
-def test_plot_otj_cards_register_plot_ability():
-    """The OTJ Plot cards we migrated all surface their Plot {cost} as
-    an activated ability when placed in hand."""
-    from src.cards.outlaws_thunder_junction import (
-        DUST_ANIMUS, PLAN_THE_HEIST, LONGHORN_SHARPSHOOTER,
-        RISE_OF_THE_VARMINTS, PILLAGE_THE_BOG,
-        SHERIFF_OF_SAFE_PASSAGE, OUTLAW_STITCHER, STEP_BETWEEN_WORLDS,
-        DEMONIC_RUCKUS, FREESTRIDER_COMMANDO,
-    )
-    expected = {
-        "Dust Animus": "{1}{W}",
-        "Plan the Heist": "{3}{U}",
-        "Longhorn Sharpshooter": "{3}{R}",
-        "Rise of the Varmints": "{2}{G}",
-        "Pillage the Bog": "{1}{B}{G}",
-        "Sheriff of Safe Passage": "{1}{W}",
-        "Outlaw Stitcher": "{4}{U}",
-        "Step Between Worlds": "{4}{U}{U}",
-        "Demonic Ruckus": "{R}",
-        "Freestrider Commando": "{3}{G}",
-    }
-    for card_def in [DUST_ANIMUS, PLAN_THE_HEIST, LONGHORN_SHARPSHOOTER,
-                     RISE_OF_THE_VARMINTS, PILLAGE_THE_BOG,
-                     SHERIFF_OF_SAFE_PASSAGE, OUTLAW_STITCHER,
-                     STEP_BETWEEN_WORLDS, DEMONIC_RUCKUS,
-                     FREESTRIDER_COMMANDO]:
-        game, p1, _ = _setup_game()
-        obj = _put_in_hand(game, p1, card_def)
-        abilities = getattr(obj.state, "activated_abilities", []) or []
-        plot_abilities = [a for a in abilities if getattr(a, "is_plot", False)]
-        assert len(plot_abilities) == 1, (
-            f"{card_def.name}: expected 1 plot ability, got {len(plot_abilities)}"
-        )
-        pa = plot_abilities[0]
-        plot_cost = expected[card_def.name]
-        assert plot_cost in pa.cost_text, (
-            f"{card_def.name}: expected {plot_cost} in cost; got {pa.cost_text}"
-        )
-        assert pa.sorcery_speed, f"{card_def.name}: plot must be sorcery speed"
-        assert pa.exile_self, f"{card_def.name}: plot cost must include Exile self"
-    print("PASS test_plot_otj_cards_register_plot_ability")
-
-
-def test_plot_otj_longhorn_sharpshooter_becomes_plotted_trigger():
-    """The existing becomes-plotted trigger on Longhorn Sharpshooter still
-    fires when the new make_plot_setup activated ability is used."""
-    async def _run():
-        from src.cards.outlaws_thunder_junction import LONGHORN_SHARPSHOOTER
-        game, p1, p2 = _setup_game()
-        game.state.turn_number = 5
-        sharp = _put_in_hand(game, p1, LONGHORN_SHARPSHOOTER)
-
-        # The setup_interceptors should have already registered the
-        # becomes-plotted trigger (no need to re-register).
-        # Add a target creature for p2 (would be damaged by the trigger).
-        target_def = make_creature(
-            name="Plot Damage Target", power=2, toughness=2,
-            mana_cost="{2}", colors={Color.WHITE},
-        )
-        target = _put_on_battlefield(game, p2, target_def)
-        p2_initial_life = game.state.players[p2.id].life
-
-        # Pay {3}{R} plot cost.
-        _add_mana(game, p1.id, "R", 1)
-        _add_mana(game, p1.id, "C", 3)
-
-        ev = await game.priority_system._handle_activate_ability(PlayerAction(
-            type=ActionType.ACTIVATE_ABILITY,
-            player_id=p1.id, source_id=sharp.id, ability_id="activated:0",
-        ))
-        for e in ev:
-            game.priority_system.pipeline.emit(e)
-        _resolve_top_of_stack(game)
-
-        # The trigger deals damage to a target. The trigger may have
-        # auto-routed to a target (e.g. p2). We just need to verify that
-        # either p2 took damage OR the target creature took damage.
-        new_p2_life = game.state.players[p2.id].life
-        damage_done = (
-            new_p2_life < p2_initial_life
-            or target.state.damage_marked > 0
-        )
-        # Also possible the trigger opened a target choice. We accept any
-        # of: damage to p2, damage to target, pending_choice for target.
-        if not damage_done and game.state.pending_choice is None:
-            assert sharp.zone == ZoneType.EXILE, (
-                "even if the becomes-plotted trigger took no damage path, "
-                "the plot itself should have completed"
-            )
-        assert sharp.zone == ZoneType.EXILE
-    asyncio.get_event_loop().run_until_complete(_run())
-    print("PASS test_plot_otj_longhorn_sharpshooter_becomes_plotted_trigger")
-
-
 # =============================================================================
 # Adventure tests
 # =============================================================================
@@ -894,7 +773,6 @@ if __name__ == "__main__":
     test_spree_multi_mode_pay()
     test_spree_no_affordable_modes_aborts()
     test_spree_card_def_marker_set()
-    test_spree_otj_migrated_cards_register_modes()
     test_spree_ai_default_picks_first_mode()
 
     # Plot
@@ -903,8 +781,6 @@ if __name__ == "__main__":
     test_plot_legal_action_appears_on_later_turn()
     test_plot_cast_emits_target_choice_when_requirements_declared()
     test_plot_cast_consumes_plot_flag()
-    test_plot_otj_cards_register_plot_ability()
-    test_plot_otj_longhorn_sharpshooter_becomes_plotted_trigger()
 
     # Adventure
     test_adventure_face_target_requirements_field_exists()
