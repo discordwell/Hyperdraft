@@ -174,7 +174,7 @@ describe("P-dread: each word played", () => {
     playKind(r, "flicker", null);
     expect(r.fright(1) - f0).toBe(4 * 3 + 1);
     expect(creepOf(r.s, 1)).toBe(0);
-    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toBe("All Creeped Out becomes Fright ×3. Put up bars for the push it drives in. Stays until played. Loud 1.");
+    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toBe("Each Chill becomes 3 Fright. Put up as many bars as what runs in pushes. Stays until played. Loud 1.");
   });
 
   // A3 r2 (judge-bold B15): what the cash-in runs in puts up bars of all its push, so the room it runs in at once has a
@@ -479,7 +479,7 @@ describe("P-dread: its trophies", () => {
       expect(cageRelicWorth(game, trophyId(k)), k).toBeGreaterThan(0);
       expect(dread.trophies[k]!.text(game)).toMatch(/^[A-Z].*\.$/);
     }
-    expect(dread.trophies.creepy_doll!.text(game)).toContain(`Creeped Out ${DREAD_TROPHY.doll}`);
+    expect(dread.trophies.creepy_doll!.text(game)).toContain(`${DREAD_TROPHY.doll} Chills`);
     expect(dread.trophies.found_footage!.text(game)).toContain(`push ${DREAD_TROPHY.footagePush} more`);
   });
 });
@@ -570,7 +570,7 @@ describe("P-dread: in a real fight", () => {
     });
     s = play(s, fuel).state;
     const mark = (now: typeof s) => (cage.observe!(read(now), cageIn(now) as never) as unknown as CageView).things[0]!.family.find((m) => m.id === "creeped")!;
-    expect(mark(s).tip).toBe("Your first card next turn also gives it 6 Fright, and then its Creeped Out doubles. So on every turn, until it is shut in.");
+    expect(mark(s).tip).toBe("Your first card next turn also gives it 6 Fright, and then its Chills double. So on every turn, until a door shuts on it.");
     s = edit(endTurn(s, "press").state, (es) => toHand(es, duck));
     const before = frightOf(s, eyes);
     expect(mark(s).lands).toBe(6);
@@ -615,20 +615,20 @@ describe("P-dread: words and worth", () => {
   // Each card says what its words do, in its own words, at both faces (L52: the words are rendered from the effects).
   it("each card says its Dread words", () => {
     const said: Readonly<Record<keyof typeof DREAD_KINDS, readonly [string, string]>> = {
-      under_bed: ["Give a thing Creeped Out 4. Frighten it 2.", "Give a thing Creeped Out 4. Frighten it by its Creeped Out."],
-      cold_spot: ["Give every loose thing Creeped Out 1, +1 for every 2 quiet cards played before it this turn.", "Give every loose thing Creeped Out 1, +1 for each quiet card played before it this turn."],
-      look_behind: ["Frighten a thing 5. All Creeped Out doubles.", "Frighten a thing 9. All Creeped Out doubles."],
-      overnight: ["each turn's first card gives every loose thing Creeped Out 1 before it lands", "your first 2 cards each turn both give every loose thing Creeped Out 1"],
-      night_terrors: ["Double its Creeped Out.", "Give a thing Creeped Out 4."],
-      flicker: ["All Creeped Out becomes Fright ×3.", "All Creeped Out becomes Fright ×4."],
-      boo: ["Frighten it by twice its Creeped Out.", "Frighten it by three times its Creeped Out."],
+      under_bed: ["Give a thing 4 Chills. Frighten it 2.", "Give a thing 4 Chills. Frighten it by its Chills."],
+      cold_spot: ["Give every loose thing 1 Chill, +1 for every 2 quiet cards played before it this turn.", "Give every loose thing 1 Chill, +1 for each quiet card played before it this turn."],
+      look_behind: ["Frighten a thing 5. All Chills double.", "Frighten a thing 9. All Chills double."],
+      overnight: ["each turn's first card gives every loose thing 1 Chill.", "your first 2 cards each turn both give every loose thing 1 Chill."],
+      night_terrors: ["Double its Chills.", "Give a thing 4 Chills."],
+      flicker: ["Each Chill becomes 3 Fright.", "Each Chill becomes 4 Fright."],
+      boo: ["Frighten a thing 4, +2 for each Chill on it.", "Frighten a thing 4, +3 for each Chill on it."],
       ghost_story: ["plus half its Fright", "plus ¾ of its Fright"],
-      monster_vents: ["Give a thing Creeped Out 3.", "Give a thing Creeped Out 5."],
-      under_covers: ["Gain Block equal to half the loose Creeped Out.", "¾ of the loose Creeped Out"],
-      across_hall: ["Copy half its Creeped Out onto the rest.", "Copy ¾ of its Creeped Out"],
-      contagious: ["what runs in copies its Creeped Out onto the rest, +1 now.", "what runs in copies 1½ times its Creeped Out onto the rest"],
-      nightmare_fuel: ["This fight, Creeped Out doubles as it lands. Each door passes it on.", "Creeped Out doubles now and, this fight, as it lands. Each door passes it on."],
-      double_feature: ["Give every loose thing Creeped Out 1. This fight, it lands once more each turn.", "Give every loose thing Creeped Out 3. This fight, it lands once more each turn."],
+      monster_vents: ["Give a thing 3 Chills.", "Give a thing 5 Chills."],
+      under_covers: ["Gain 4 Block, plus half the Chills on loose things.", "plus ¾ of the Chills on loose things"],
+      across_hall: ["Copy half its Chills onto the rest.", "Copy ¾ of its Chills"],
+      contagious: ["what runs in copies its Chills onto the rest. Give all 1 now.", "what runs in copies 1½ times its Chills onto the rest"],
+      nightmare_fuel: ["This fight, Chills double after they frighten. Each door passes its Chills on.", "Chills double now and, this fight, after they frighten. Each door passes its Chills on."],
+      double_feature: ["Give every loose thing 1 Chill. This fight, Chills frighten once more each turn.", "Give every loose thing 3 Chills. This fight, Chills frighten once more each turn."],
     };
     for (const [k, [base, better]] of Object.entries(said)) {
       expect(text(k as KindKey, 0), k).toContain(base);

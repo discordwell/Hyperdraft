@@ -106,8 +106,15 @@ function stakeOf(t: DareNumbers, ev: DareCardEv, n: number): Pick<OpenDare, "bet
 const betsOn = (d: Pick<OpenDare, "bet" | "tight" | "clean">, door: string, catches: string, heads: (n: number) => string = headWord): string =>
   d.clean !== undefined ? `${door} ${SHUTS_CLEAN}` : d.tight === true ? `${door}'s bars hold with ${d.bet} or fewer to spare` : `${door} ${catches} ${heads(d.bet)} or more`;
 
-/** The same on a card's face, where "dare" is underlined and its tip says the next door judges it and the card is used up (2026-12-23, fewer words on a face). */
-const betShort = (d: Pick<OpenDare, "bet" | "tight" | "clean">): string => (d.clean !== undefined ? "shut with no extra push" : d.tight === true ? `${d.bet} or fewer bars spare` : `catch ${d.bet} or more`);
+/**
+ * The same on a card's face, in the dare's own sentence (as asked, 2026-12-23). The two dares that promise more than money
+ * are the longest, and say the door in fewer words.
+ */
+function betShort(d: Pick<OpenDare, "bet" | "tight" | "clean" | "ahead">): string {
+  if (d.clean !== undefined) return d.clean.perHead > 0 ? "shut with no extra push" : "your next door shuts with no extra push in the cage";
+  if (d.tight === true) return `your next door holds by ${d.bet} bars or fewer`;
+  return `${d.ahead === undefined ? "your " : ""}next door shuts on ${d.bet} or more`;
+}
 
 /** A dare's forfeit as it is taken in this fight (`forfeitAt`). The dare keeps it, so what the screen shows is what lands. */
 export function forfeitFor(es: EncSim, open: number): number {
@@ -495,7 +502,7 @@ export function carriedText(r: DareRun | null): string | null {
 
 /**
  * A bet's clause on a card (`cardOp.text`), its stakes on the card before it is played (T5 r4, M10). "dare 7 health for
- * 10 prize money: next door catches 2 or more" (2026-12-22, the words give way to the picture). The cage words the whole card and opens a dare card with
+ * 10 prize money: your next door shuts on 2 or more" (as asked, 2026-12-23: one sentence, its stake first). The cage words the whole card and opens a dare card with
  * this clause (`page.look-alike`).
  *
  * Read for a run (`at`: the game and the relics held), it says the stakes the run's trophies set for the whole run: the
@@ -514,16 +521,16 @@ export function betText(ev: string, n: Amount, said: (noun: (n: number) => strin
   const t = at === undefined ? DARE_TUNING : dareTuning(at.game);
   const relics = at?.held ?? [];
   const lost = `dare ${forfeitAt(t, 0, relics)} health for`;
-  if (typeof n !== "number") return `${lost} ${t.paysPerHead} ${MONEY} a head: catch ${said((k) => (k === 1 ? "thing" : "things"))} or more`;
+  if (typeof n !== "number") return `${lost} ${t.paysPerHead} ${MONEY} for each thing: your next door shuts on ${said((k) => (k === 1 ? "thing" : "things"))} or more`;
   const x = stakeOf(t, ev, n);
   const ahead = x.ahead === undefined ? "" : `, +${x.ahead} bars next fight`;
-  const more = x.clean === undefined || x.clean.perHead === 0 ? "" : `, +${x.clean.perHead} a head past the first`;
+  const more = x.clean === undefined || x.clean.perHead === 0 ? "" : `, +${x.clean.perHead} a thing past the first`;
   return `${lost} ${x.pays} ${MONEY}${more}${ahead}: ${betShort(x)}`;
 }
 
 /** The Stunt Mat's words, from the rule it reads (TT-0.3); Prize Budget's are its cage half's (cage-side.ts). */
 export function dareRelicText(_game: Game, relic: Pick<RelicDef, "id">): string | null {
-  if (relic.id === trophyId("stunt_mat")) return `${plainSaid("stunt_mat")} Each dare you take has its forfeit halved, rounded down.`;
+  if (relic.id === trophyId("stunt_mat")) return `${plainSaid("stunt_mat")} A lost dare costs half as much health.`;
   return null;
 }
 

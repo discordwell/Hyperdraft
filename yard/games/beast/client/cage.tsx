@@ -42,15 +42,18 @@ import { BlockShield } from "../../../packages/shell/src/ui/plate/PlateParts.tsx
 import { arrivedStyle, useAlong, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_OVER, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import type { StatusKey } from "../../../packages/core/src/index.ts";
 import { andList } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { BAG, COUNTED, CORNERED, STARSTRUCK } from "../content/keys.ts";
 import { TROPHIES } from "../content/relics.ts";
+import { answersTo } from "../content/statuses.ts";
+import type { Kind } from "../mechanics/cage/cards.ts";
 import { KINDS } from "../mechanics/cage/cards.ts";
 import { cageCounts } from "../mechanics/cage/counts.ts";
 import type { CageCountId } from "../mechanics/cage/counts.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { ENTER_TIP, MARKS, cageLine, cageTrophyText, nextSaid, numberWord, stepLine, storedSaid, wanedSaid } from "../mechanics/cage/words.ts";
+import { ENTER_TIP, MARKS, cageLine, cageTrophyText, harder, nextSaid, numberWord, stepLine, storedSaid, wanedSaid } from "../mechanics/cage/words.ts";
 import { headWord } from "../mechanics/dare/index.ts";
 import { CLEAN_DOOR, cleanPaySaid } from "../mechanics/dare/clean.ts";
 import { CAGE } from "../mechanics/types.ts";
@@ -102,14 +105,12 @@ export function namesOf(names: readonly string[]): string {
   return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]!}`;
 }
 
-/** A share in basis points as a person says it of how hard a thing hits: "half again", "a quarter more". */
-const harder = (bps: number): string => (bps === 5000 ? "half again as hard" : bps === 10000 ? "twice as hard" : `${bps / 100}% harder`);
 /** What a burst leaves of a thing's nerve, of one thing or of several: "half the Fright it breaks at". */
 const burstShare = (bps: number, one: boolean): string => `${bps === 5000 ? "half" : `${bps / 100}% of`} the Fright ${one ? "it breaks" : "they break"} at`;
 
 /**
  * What a burst does to the `n` things in the cage, as a clause: "the cage bursts, and both get out at half the Fright they break at,
- * Cornered: each hits half again as hard until you cage it". A4 r3 (LN704, LN717): a burst no longer takes every bar;
+ * and hit half again as hard until a door shuts on them". A4 r3 (LN704, LN717): a burst no longer takes every bar;
  * what the bars take of the hits after it is `breaksLine`'s. `waned`: what is said of one that gets out with less each
  * time (words.ts `wanedSaid`).
  */
@@ -117,7 +118,7 @@ export function burstClause(n: number, waned: string | null = null): string {
   const one = n === 1;
   const who = one ? "it gets" : n === 2 ? "both get" : `all ${numberWord(n)} get`;
   const at = burstShare(CAGE_TUNING.burstBps, one);
-  return `the cage bursts, and ${who} out ${waned === null ? `at ${at}` : one ? waned : `at ${at}, ${waned}`}, Cornered: ${one ? "it hits" : "each hits"} ${harder(CAGE_TUNING.cornerBps)} until you cage it`;
+  return `the cage bursts, and ${who} out ${waned === null ? `at ${at}` : one ? waned : `at ${at}, ${waned}`}, and ${one ? "hits" : "hit"} ${harder(CAGE_TUNING.cornerBps)} until a door shuts on ${one ? "it" : "them"}`;
 }
 
 const barsStay = (n: number): string => `${n} ${n === 1 ? "bar stays" : "bars stay"} up`;
@@ -470,8 +471,8 @@ export function aimSays(turn: CageTurn | null, pv: PlayPreview | null, uid: numb
 /** The number a mark's chip draws: its count, for a mark that has one (Spooked, who waits behind the Doorman's doors, what his cards can still take this turn), the half of a push There, There halved, and the double of one left over. */
 export const markN = (m: CageThing["marks"][number]): number | string | null => (m.id === "halved" ? "½" : m.id === "leftOver" ? "×2" : (m.n ?? null));
 
-/** The words of a card's own mark on a thing: its name with its count, and what it does to that thing now. */
-export const familyWords = (m: FamilyMark): TipWords => ({ title: `${m.name} ${m.n}`, line: m.tip });
+/** The words of a card's own mark on a thing: its title, and what it does to that thing now. */
+export const familyWords = (m: FamilyMark): TipWords => ({ title: m.title, line: m.tip });
 
 /**
  * The cards' own marks a thing's line draws, each with its count: those on it, and, while a card is held or pointed at,
@@ -485,15 +486,20 @@ export function familyShown(x: CageThing, pv: ThingAfter | null): readonly { rea
   const news = Object.entries(after ?? {}).flatMap(([id, n]) => {
     const f = FAMILY_GLYPH[id as FamilyMark["id"]];
     if (f === undefined || n <= 0 || x.family.some((m) => m.id === id)) return [];
-    return [{ id: id as FamilyMark["id"], n: null, ghost: n, lands: false, tip: { title: `${glyphs[f].title} ${n}`, line: "This card puts it on." } }];
+    return [{ id: id as FamilyMark["id"], n: null, ghost: n, lands: false, tip: { title: pv?.titles?.[id] ?? `${glyphs[f].title} ${n}`, line: "This card puts it on." } }];
   });
   return [...on, ...news];
 }
 
-/** Cornered's hover: the count's sentence, and how many times it got out. */
-export function corneredLine(out: number): string {
-  const times = out === 1 ? "once" : out === 2 ? "twice" : `${numberWord(out)} times`;
-  return `${says("cornered")} So far it has got out ${times}.`;
+/** What ends a mark, on its chip. */
+const TILL_SHUT = "This lasts until a door shuts on it.";
+/** The card that takes a status off, for its chip (content/statuses.ts `answersTo`). */
+const takenOff = (id: StatusKey): string => answersTo(id, Object.values(KINDS) as Kind[]).map((x) => ` ${x}`).join("");
+
+/** The hover of a thing that got out `out` times: what that does to its hits is its title, since the cards have no word for it (2026-12-23). */
+export function corneredTip(out: number): TipWords {
+  const how = out === 1 ? "It got out when the cage burst." : `It got out of the cage ${out === 2 ? "twice" : `${numberWord(out)} times`}.`;
+  return { title: `Hits ${harder(CAGE_TUNING.cornerBps * out)}`, line: `${how} ${TILL_SHUT}${takenOff(CORNERED)}` };
 }
 
 /** The pick mark's words (T3-noise-count (3)): what the card held does to this thing. */
@@ -568,11 +574,10 @@ export function statusesShown(statuses: Readonly<Record<string, number>>, thing:
   return thing !== null && thing.out > 0 ? { ...held, [CORNERED]: thing.out } : held;
 }
 
-/** A status's words from the game's table: its name, and its note without the name it opens with; `why`, what raises it. */
+/** A status's words from the game's table: its name, and its note without the name it opens with. What a thing's own moves add to its hits is said by its number, with `why`, what raises it. */
 export function statusWords(id: string, n: number, why: string | null = null): TipWords {
-  const def = (game.statuses ?? []).find((d) => d.id === id);
-  const name = def?.name ?? id;
-  return { title: id === COUNTED ? `${name} ${n}` : name, line: `${statusLine(id)}${id === COUNTED && why !== null ? ` ${why}` : ""}` };
+  if (id === COUNTED) return { title: `Hits ${n} harder`, line: `${why === null ? "" : `${why} `}${TILL_SHUT}${takenOff(COUNTED)}` };
+  return { title: (game.statuses ?? []).find((d) => d.id === id)?.name ?? id, line: statusLine(id) };
 }
 
 /** Whether the gate stands at the end of a thing's Fright: while it is loose and has not broken (`CageThing.waits`: one kept waiting has). */
@@ -744,12 +749,7 @@ export type SignChip = PlateSign & {
   readonly tone?: "his" | "warn" | "exact";
   /** What the held card makes of its number. */
   readonly ghost?: number | null;
-  /** What it does, for its row in the list of the folded, where its tooltip's first sentence says how it came. */
-  readonly does?: string;
 };
-
-/** What Cornered does to it now, for its row in the list of the folded: its tooltip opens with how it came, and gives the share for each time it got out. */
-export const corneredDoes = (x: Pick<CageThing, "name" | "out">): string => asWho(x.name, `Each of its hits lands ${harder(CAGE_TUNING.cornerBps * x.out)} until it is caged.`);
 
 /** Which of a thing's signs its plate shows now (plate-signs.ts), kept through the turn while the plate is drawn. `turn`: the turn, of whom, and what of his his figure wears, so another's plate or another stage begins again. `fits`: what its room holds. */
 export function usePlateSigns<T extends PlateSign>(turn: string, signs: readonly T[], held: boolean, fits?: (up: readonly T[], more: boolean) => boolean): { readonly shown: readonly T[]; readonly folded: readonly T[] } {
@@ -769,7 +769,7 @@ export function FoldedRows(props: { readonly signs: readonly SignChip[] }) {
         <li key={s.key} data-folded-row={s.key} style={{ display: "contents" }}>
           <span style={{ alignSelf: "start" }}><Glyph name={s.glyph} style={{ width: "1.3em", height: "1.3em" }} /></span>
           <b className="display">{s.n}</b>
-          <span><b>{nameOf(s)}</b>. {firstSentence(s.does ?? s.tip.line)}</span>
+          <span><b>{nameOf(s)}</b>. {firstSentence(s.tip.line)}</span>
         </li>
       ))}
     </ul>
@@ -850,7 +850,7 @@ export function ThingLine(props: ThingLineProps) {
     ...(props.signs ?? []).map((m) => ({ key: m.key, now: true, tone: "warn" as const, glyph: m.glyph, n: m.n, attrs: { "data-sign": m.glyph, "data-sign-on": fig, "data-preview": "" }, tip: m.tip })),
     { key: "push", glyph: "push", n: x.push, ghost: ghostOf(x.push, pv?.push), field: VALUE.thingPush(fig), attrs: CLEAR, tip: { title: `Push: ${x.push}`, line: pushOfLine(x) } },
     ...(x.inCage ? [{ key: "in-cage", tone: "his" as const, glyph: "cage" as const, n: null, attrs: { "data-line-in-cage": fig }, tip: tipOf(x.name, IN_CAGE_TIP) }] : []),
-    ...(x.out > 0 ? [{ key: `status-${CORNERED}`, glyph: "cornered" as const, n: x.out, field: VALUE.out(fig), attrs: { "data-status-of": fig, "data-status": CORNERED }, tip: tipOf(x.name, { title: "Cornered", line: corneredLine(x.out) }), does: corneredDoes(x) }] : []),
+    ...(x.out > 0 ? [{ key: `status-${CORNERED}`, glyph: "cornered" as const, n: x.out, field: VALUE.out(fig), attrs: { "data-status-of": fig, "data-status": CORNERED }, tip: tipOf(x.name, corneredTip(x.out)) }] : []),
     ...plateMarks(x, pv, props.onBody).map((m) => {
       const ghost = m.id === "spooked" ? ghostOf(m.n ?? 1, pv?.marks?.[m.id]) : null;
       return { key: `mark-${m.id}`, changed: ghost !== null, ...(m.id === "leftOver" ? { tone: "warn" as const } : {}), glyph: MARK_GLYPH[m.id], n: markN(m), ghost, attrs: { "data-mark": m.id, "data-mark-of": fig }, tip: tipOf(x.name, { title: m.name, line: m.tip }) };

@@ -67,11 +67,11 @@ export const jitteryOn = (s: CageState, uid: number): number => s.fam?.marks?.ji
 /** The points the card being played took off its thing's hits, each hit softer by them (Lose Count's reader, ops/aims.ts). */
 export const softenedBy = (s: CageState): number => s.fam?.marks?.softened ?? 0;
 
-/** Jittery's chip as the fight page says it (TT-0.6: a count drawn on the page; graphics draws it). */
-export const jitteryTip = (n: number, lamp = false): string => {
-  const hit = n * (lamp ? TROPHY_NUMBERS.seekers_lamp.times : 1);
-  return `Each card you aim at it frightens it ${hit} more.`;
-};
+/** Jittery's name where one stands: the cards write it out, so what it does is its name (2026-12-23). */
+const AIMED_MORE = "more Fright when aimed at";
+
+/** The title of Jittery's chip: what it does to this thing, under The Seeker's Lamp too. */
+export const jitteryTitle = (n: number, lamp = false): string => `Takes ${n * (lamp ? TROPHY_NUMBERS.seekers_lamp.times : 1)} more Fright from each card aimed at it`;
 
 // ---- the words' acts --------------------------------------------------------------------------------------------------
 
@@ -167,11 +167,13 @@ const until = (k: number): string => (k <= 1 ? "until your next turn" : `until $
 function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): string {
   const num = q(() => "");
   const a = who === "a thing";
+  // The Seeker's Lamp sets it for the whole run, so the face says it (words.ts `Said`).
+  const aimedMore = said.held.has("seekers_lamp") ? String(k * TROPHY_NUMBERS.seekers_lamp.times) : num;
   switch (ev) {
     case "jitter":
-      return `give ${who} ${num} Jittery`;
+      return `${who} takes ${aimedMore} more Fright when aimed at`;
     case "jitterLoose":
-      return `give every loose thing ${num} Jittery`;
+      return `loose things take ${aimedMore} more Fright when aimed at`;
     case "starLoose":
       // As `star` says it (words.ts, B6): it stacks, and softens its hits until it is caged.
       return "make every loose thing Starstruck";
@@ -180,7 +182,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "unstar":
       return a ? "take a thing's Starstruck off" : "take its Starstruck off";
     case "uncount":
-      return `take off ${a ? "a thing's" : "its"} Cornered and count`;
+      return `${a ? "a thing's" : "its"} hits lose what bursts and counting added`;
     case "spookLoose":
       // As `spook` says it (words.ts, B7).
       return `make every loose thing Spooked${k > 1 ? ` ${k === 2 ? "twice" : `${k} times`}` : ""}`;
@@ -203,15 +205,15 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
   const it = names[0] ?? "It";
   switch (ev) {
     case "marks:jittery":
-      return `${it} is Jittery ${n}: each card you aim at it frightens it ${n} more.`;
+      return `Each card you aim at ${it} now frightens it ${n} more.`;
     case "marks:jitterHit":
-      return `Jittery: ${it} takes ${n} more Fright.`;
+      return `${it} takes ${n} more Fright for being aimed at.`;
     case "marks:noStar":
       return `${it} is not Starstruck: there is nothing to cash in.`;
     case "marks:softened":
       return `Each of ${it}'s hits is ${n} softer.`;
     case "marks:noCount":
-      return `${it} is not Cornered and has no count to take off.`;
+      return `Nothing has made ${it}'s hits harder, so there is nothing to take off.`;
     case "marks:welded":
       return `Nothing can cut your bars ${until(n)}.`;
     case "marks:hush":
@@ -307,7 +309,7 @@ function counts(): readonly CountDef[] {
   return [
     {
       id: "jittery",
-      name: "Jittery",
+      name: AIMED_MORE,
       on: "foe",
       read: (es, s) => Object.fromEntries(es.enc.enemies.map((e) => [e.uid, jitteryOn(stateOf(s), e.uid)])),
       set: (es, s, n, foe) => {
@@ -407,5 +409,5 @@ export const marks: Family = {
     return { fight: m.drawMore > 0 ? [say("drawMore", m.drawMore)] : [], turn: [...(m.welded > 0 ? [say("weld", m.welded)] : []), ...(m.hush !== null ? [say("hushNext", m.hushLeft ?? 1)] : [])] };
   },
   // Jittery, for Never Seen This Before's and Prop Box's list (TT-0.4).
-  marks: { names: ["Jittery"], on: (s, th) => (jitteryOn(s, th.uid) > 0 ? ["Jittery"] : []) },
+  marks: { names: [AIMED_MORE], on: (s, th) => (jitteryOn(s, th.uid) > 0 ? [AIMED_MORE] : []) },
 };

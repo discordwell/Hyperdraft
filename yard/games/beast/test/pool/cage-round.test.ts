@@ -366,7 +366,7 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
     });
     it("counts the guest its own card makes, and leaves the number out where the target decides it", () => {
       const guests = (...at: readonly number[]): Change => (es, c) => at.forEach((i) => guest(c, es.enc.enemies[i]!.uid));
-      expect(says("mixed", "plus_one", 1)).toContain("Frighten it 5, +4 for each Special Guest (9 now).");
+      expect(says("mixed", "plus_one", 1)).toContain("Frighten it 5, +4 for each such thing (9 now).");
       expect(says("mixed", "knitted", 1, guests(0, 1, 2))).toContain("(9 now)");
       expect(says("mixed", "plus_one", 1, guests(1))).not.toContain("now)");
     });

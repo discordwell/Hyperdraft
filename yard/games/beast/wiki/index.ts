@@ -177,7 +177,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Short on bars",
-        text: `You choose. Hold the door: you lose ${DOOR} health for each bar short, and Block does not stop it. Or let the cage burst: everything in it gets out at half the Fright it breaks at, Cornered. Its hits break the bars first, a bar for each point, and only the rest reaches you. Bars it does not break stay up. A Cornered thing hits harder for each time it got out.`,
+        text: `You choose. Hold the door: you lose ${DOOR} health for each bar short, and Block does not stop it. Or let the cage burst: everything in it gets out at half the Fright it breaks at, and hits half again as hard for each time it got out. Its hits break the bars first, a bar for each point, and only the rest reaches you. Bars it does not break stay up.`,
         rules: rules("cage.short", "cage.cornered"),
       },
       {
@@ -188,7 +188,7 @@ export const wikiData: PackWikiData = {
       {
         title: "The last door wins",
         // W1 r2, looker-first-timer 4: a room that clears may bring more in, and the fight goes on.
-        text: "A fight is won when its last thing is shut in and no more are left to come in: some rooms bring in more as they clear. As the fight is won, each cell pays prize money by the square of its head count, and the fullest cell counts the cards you choose from: one more than it held.",
+        text: "A fight is won when its last thing is shut in and no more are left to come in: some rooms bring in more as they clear. As the fight is won, each cell pays prize money by the square of how many are in it, and the fullest cell counts the cards you choose from: one more than it held.",
         rules: rules("cage.win"),
       },
       {
@@ -206,7 +206,7 @@ export const wikiData: PackWikiData = {
       // W1 r1, looker-first-timer surprises 1 to 3: what changed outcomes in Act 1 that the front page did not say.
       {
         title: "Counts only some cards read",
-        text: "Hype and the big noise do nothing by themselves: only the cards and trophies that name them use them. A Creeped Out thing takes as much Fright as its Creeped Out with your first card each turn.",
+        text: "Hype and the big noise do nothing by themselves: only the cards and trophies that name them use them. Chills on a thing frighten it with your first card each turn.",
         rules: rules("cage.hype", "cage.big-noise"),
       },
       ...(LOOSE_AHEAD

@@ -631,7 +631,7 @@ describe("a door shut on the things in the cage", () => {
     const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxAt(1440, 900) })));
     expect(page).toContain('data-paid-cell="2"');
     expect(page).toContain(`data-value-of="${VALUE.paid}">4<`);
-    expect(page).toContain("each pays the square of its head count");
+    expect(page).toContain("each pays the square of how many are in it");
   });
 
   // Regression (T7 r10 p1, the three lookers, 2026-12-15): on the press that shut the room's last things, they walked out
@@ -1010,7 +1010,7 @@ describe("a thing that holds a prize", () => {
     const lost = (enemy: string) => intentOf({ intent: { hesitate: true, parts: [] } as never, enemy: enemy as never } as Parameters<typeof intentOf>[0], false, game, [], "prize")!.chips[0]!;
     const boss = lost(thingId("grey"));
     expect(boss.glyph).toBe("lost");
-    expect(boss.tip).toMatch(/loses his next move\. He still counts that move: his Counted goes up by \d+\./);
+    expect(boss.tip).toMatch(/loses his next move\. That move still adds \d+ to his hits\./);
     expect(lost(thingId("moth")).tip).toBe("It holds a prize, so it loses its next move.");
     for (const t of [boss.tip, lost(thingId("moth")).tip]) expect(t).not.toMatch(/does nothing/);
   });

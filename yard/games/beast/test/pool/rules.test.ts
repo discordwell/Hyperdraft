@@ -142,7 +142,7 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
   // A3 r1's integrator: the list held the cage's four alone, so a thing Creeped Out, Jittery, On Camera or a Special
   // Guest counted none of them, and the words named four of eight (TT-0.4; P-rules' report, item 2).
   it("TT-0.4: the families' marks join the list and the count", () => {
-    expect(statusNames()).toEqual(["Cornered", "Spooked", "Starstruck", "a prize", "Jittery", "On Camera", "Creeped Out", "Special Guest"]);
+    expect(statusNames()).toEqual(["harder hits", "Spooked", "Starstruck", "a prize", "more Fright when aimed at", "On Camera", "Chills", "counting as 2 in the cage"]);
     const r = fakeRoom([BIG, { nerve: 60, push: 3, hit: 4 }]);
     for (const k of ["peekaboo", "thumbnail", "under_bed", "plus_one"] as const) playKind(r, k, 1);
     expect(statusesOn(r.s, r.port.things()[0]!)).toBe(4);
@@ -199,7 +199,7 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
       const s = edit(fightOf("moths", []), (es, c) => d.set(es, c as unknown as Json, n, es.enc.enemies[0]!.uid));
       const v = cage.observe!(read(s), cageIn(s) as unknown as Json) as unknown as CageView;
       const chip = v.things[0]!.family.find((m) => m.id === d.id);
-      expect([d.id, chip?.n, chip?.name, /^[A-Z].*\.$/.test(chip?.tip ?? "")]).toEqual([d.id, n, d.name, true]);
+      expect([d.id, chip?.n, /^[A-Z].*\d/.test(chip?.title ?? ""), /^[A-Z].*\.$/.test(chip?.tip ?? "")]).toEqual([d.id, n, true, true]);
       expect([d.id, v.things[1]!.family.some((m) => m.id === d.id)]).toEqual([d.id, false]);
     }
     const spooked = edit(fightOf("moths", []), (es, c) => void c.spooked.push(es.enc.enemies[0]!.uid, es.enc.enemies[0]!.uid));

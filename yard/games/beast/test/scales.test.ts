@@ -196,7 +196,7 @@ describe("breaks of the cage's statement and words", () => {
 
   it("break: a scaler's statement dropped (Peer Pressure states nothing), caught by the agreement example and by mechanic.scales-said", async () => {
     const dropped = planted({ scales: dropPeer });
-    expect(disagreements(dropped)).toEqual(["Peer Pressure at tier 0: says heads in the cage, states nothing", "Peer Pressure at tier 1: says heads in the cage, states nothing"]);
+    expect(disagreements(dropped)).toEqual(["Peer Pressure at tier 0: says things in the cage, states nothing", "Peer Pressure at tier 1: says things in the cage, states nothing"]);
     const v = await saidCheck.run(dropped, ctx);
     expect([v.state, v.faults?.map((f) => `${f.code} ${f.path}`)]).toEqual(["fail", [`mechanic.scales-missed cards.${kindId("peer_pressure")}`]]);
   });
@@ -212,13 +212,13 @@ describe("breaks of the cage's statement and words", () => {
     expect(v.faults?.map((f) => `${f.code} ${f.path}`)).toEqual([`mechanic.scales-missed cards.${kindId("crowd_wild")}`]);
   });
 
-  it("break: a scaler worded as an adder (Head Count's \"for each head in the cage\" dropped), caught by the agreement example and by mechanic.scales-said", async () => {
+  it("break: a scaler worded as an adder (Head Count's \"for each thing in the cage\" dropped), caught by the agreement example and by mechanic.scales-said", async () => {
     const flat: NonNullable<Mechanic["cardText"]> = (g, c, tier) => {
       const text = cageCardText(g, c, tier);
-      return c.id === kindId("head_count") && text !== null ? text.replace(" for each head in the cage", "") : text;
+      return c.id === kindId("head_count") && text !== null ? text.replace(" for each thing in the cage", "") : text;
     };
     const worded = planted({ cardText: flat });
-    expect(disagreements(worded)).toEqual(["Head Count at tier 0: states heads in the cage, says nothing", "Head Count at tier 1: states heads in the cage, says nothing"]);
+    expect(disagreements(worded)).toEqual(["Head Count at tier 0: states things in the cage, says nothing", "Head Count at tier 1: states things in the cage, says nothing"]);
     const v = await saidCheck.run(worded, ctx);
     expect(v.faults?.map((f) => `${f.code} ${f.path}`)).toEqual([`mechanic.scales-stray cards.${kindId("head_count")}`]);
   });

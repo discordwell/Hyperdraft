@@ -163,9 +163,9 @@ export function plainSaid(k: keyof typeof PLAIN): string {
     case "fight":
       if (u.fright !== undefined) return `As each fight starts, every loose thing takes ${u.fright} Fright.`;
       if (u.spook !== undefined) return "Each fight starts with one thing Spooked.";
-      if (u.creep !== undefined) return `Each fight starts with every thing Creeped Out ${u.creep}.`;
+      if (u.creep !== undefined) return `Each fight starts with ${u.creep} ${u.creep === 1 ? "Chill" : "Chills"} on every thing.`;
       if (u.hype !== undefined) return `Each fight starts with ${u.block} Block, ${u.bars} bars and ${u.hype} Hype.`;
-      if (u.jitter !== undefined) return `Each fight starts with every thing Jittery ${u.jitter}.`;
+      if (u.jitter !== undefined) return `Each fight's first things take ${u.jitter} more Fright when aimed at.`;
       return `Each fight starts with ${u.block} Block${u.each === "loose" ? " for each loose thing" : ""}.`;
     case "second":
       return `As each fight's second turn starts, draw ${cards(u.draw!)}.`;

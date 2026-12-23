@@ -20,7 +20,7 @@ import { pieceCaseId } from "../content/fights.ts";
 import { fightId } from "../content/keys.ts";
 import { cageCounts } from "../mechanics/cage/counts.ts";
 import { cage } from "../mechanics/cage/index.ts";
-import { jitteryTip } from "../mechanics/cage/ops/marks.ts";
+import { jitteryTitle } from "../mechanics/cage/ops/marks.ts";
 import type { KindKey, KindOp } from "../mechanics/cage/cards.ts";
 import { CARDS as SKELETON } from "../content/pool/skeleton.ts";
 import { KINDS, KIND_KEYS, PREFIX, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
@@ -140,26 +140,25 @@ describe("a card's words, read from its operations", () => {
   });
 
   it("an aimed card names its thing once: the first aimed word says a thing, the words after it say it", () => {
-    expect(textAt("selfie", 0)).toBe(`Frighten a thing ${num("selfie", 0, "scare")}. It is Starstruck. Quiet.`);
-    expect(textAt("creepy_mask", 1)).toBe(`Frighten a thing ${num("creepy_mask", 1, "scare")}. It is Spooked twice. Loud 1.`);
-    expect(textAt("prize", 0)).toBe("Give a thing a prize. Used up. Loud 1.");
-    expect(textAt("double_take", 0)).toBe("Pick a thing and double its Fright. Loud 1.");
-    for (const k of KEYS) if (KINDS[k].aimed) for (const tier of [0, 1]) expect([k, tier, textAt(k, tier).split(/\ba thing\b/).length - 1]).toEqual([k, tier, 1]);
+    expect(textAt("selfie", 0)).toBe(`Frighten a thing ${num("selfie", 0, "scare")}. Make it Starstruck. Quiet.`);
+    expect(textAt("creepy_mask", 1)).toBe(`Frighten a thing ${num("creepy_mask", 1, "scare")}. Make it Spooked twice. Loud 1.`);
+    expect(textAt("prize", 0)).toBe("Give a thing a prize: it loses its next move. Used up. Loud 1.");
+    expect(textAt("double_take", 0)).toBe("Double a thing's Fright. Loud 1.");
+    for (const k of KEYS) if (KINDS[k].aimed) for (const tier of [0, 1]) expect([k, tier, textAt(k, tier).split(/\ba thing\b/i).length - 1]).toEqual([k, tier, 1]);
   });
 
   // The coordinator, 2026-12-22: "A word with a popout of its own is not explained again on the card", so what a mark does
   // stands in its term, and Thumbnail Face keeps its picture.
   it("a mark is named on a card and explained in its popout alone", () => {
-    const marks = ["Spooked", "Starstruck", "On Camera", "Special Guest", "Jittery", "prize"];
+    const marks = ["Spooked", "Starstruck", "On Camera", "Chills", "prize"];
     const explained = new RegExp(`\\b(?:${marks.join("|")})(?: twice)?:`);
     for (const k of KEYS) for (const tier of [0, 1]) expect([k, tier, textAt(k, tier)]).toEqual([k, tier, expect.not.stringMatching(explained)]);
     const says = Object.fromEntries(terms.terms.map((t) => [t.name, t.short]));
     expect(marks.map((m) => says[m])).toEqual([
-      "Every Loud number lands on it once more for each Spooked on it, until it is caged.",
-      "Its hits are a quarter softer until it is caged.",
-      "Each card whose Fright or Loud reaches it gives you 1 Hype for each On Camera on it.",
-      "In the cage it counts 1 more head for each, at its door, in its cell and in a dare.",
-      "Each card you aim at it frightens it 1 more for each Jittery on it, until it is caged.",
+      "Every Loud lands on it one more time, until a door shuts on it.",
+      "Its hits are a quarter softer until a door shuts on it.",
+      "Each card that frightens it gives you 1 Hype, until a door shuts on it.",
+      "Your first card each turn frightens a thing 1 for each Chill on it. They stay until a door shuts on it.",
       "A thing holding a prize loses its next move.",
     ]);
   });
@@ -192,7 +191,7 @@ describe("a card's words, read from its operations", () => {
   });
 
   it("A Hundred Days says the owner's hundred from the tuning (LN7), and that the bars stay up (LN249)", () => {
-    expect(textAt("hundred_days", 0)).toBe(`Shut the hardest pusher in its own cell for ${CAGE_TUNING.hundred} days. The bars stay. Used up. Quiet.`);
+    expect(textAt("hundred_days", 0)).toBe(`Shut what pushes hardest in its own cell for ${CAGE_TUNING.hundred} days. The bars stay. Used up. Quiet.`);
   });
 
   // A3 r1: the probe's words; each pool word's own words are its family's, held by its part's test (test/pool/<part>.test.ts).
@@ -259,7 +258,7 @@ describe("a card's words under the trophies the run holds (TT-4)", () => {
       expect([k, held, under(k, []).includes(printed), under(k, [held]).includes(lifted)]).toEqual([k, held, true, true]);
     }
     // What a trophy sets of a mark is said on the thing that wears it.
-    expect([jitteryTip(1), jitteryTip(1, true)]).toEqual(["Each card you aim at it frightens it 1 more.", "Each card you aim at it frightens it 3 more."]);
+    expect([jitteryTitle(1), jitteryTitle(1, true)]).toEqual(["Takes 1 more Fright from each card aimed at it", "Takes 3 more Fright from each card aimed at it"]);
   });
 
   // A3 r2 referee (G1, L52): the dare's clause took no trophies, so every dare face printed the base stakes for the whole
@@ -279,7 +278,7 @@ describe("openings: no two cards read alike and differ in what stays or leaves (
   it("the dare cards open with their dare, Scaffolding with its rule, and each power with a sentence of its own", () => {
     for (const k of ["last_to_leave", "bet_i_can", "double_dare"] as const) for (const tier of [0, 1]) expect([k, tier, textAt(k, tier)]).toEqual([k, tier, expect.stringMatching(/^Dare: /)]);
     // A3 r1 (B5): a second Scaffolding puts up its bars at each door that keeps the surplus.
-    expect(textAt("scaffolding", 0)).toMatch(/^This fight, doors take only the bars they need\. /);
+    expect(textAt("scaffolding", 0)).toMatch(/^This fight, bars a door does not need stay up\. /);
     // Every power of the pack says its rule in a sentence of its own, "This fight, ...", and no two say one
     // rule (a floor before it, as Superfan's and The Crowd Goes Wild's Hype, is the part's to order; page.look-alike reads
     // only staying and leaving, and every power is used up).
@@ -325,7 +324,7 @@ describe("the rules, one an entry, as section 2 says them", () => {
     }
   });
 
-  it("the rules say the tuning's numbers and the kept cards: the door's price, the big noise's Loud, a burst's half and Cornered's half again", () => {
+  it("the rules say the tuning's numbers and the kept cards: the door's price, the big noise's Loud, a burst's half and the half again of what got out", () => {
     const text = (id: string): string => CAGE_RULES.find((r) => r.id === id)!.text;
     expect(text("cage.short")).toContain(`lose ${CAGE_TUNING.doorPrice} health for each bar short`);
     expect(text("cage.short")).toContain("at half the Fright it breaks at");
@@ -557,7 +556,7 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
       "each head shut in gives 1 Hype",
       `each Loud of ${CAGE_TUNING.bigLoud} or more counts once more`,
     ]);
-    expect(v.turn).toEqual(["every Loud number counts once more", "each card you aim frightens by your Hype too"]);
+    expect(v.turn).toEqual(["every Loud lands once more", "cards you aim frighten 1 more for each Hype"]);
   });
 });
 
@@ -572,12 +571,12 @@ describe("the text game's lines for the view", () => {
     const lines = cageNarrate(view({ bars: 4, push: 7, door: { heads: 1, short: 3, press: "burst", hold: 6, holdOff: null, takes: 0 }, things: [moth] }) as never, { ...CHASSIS_WORDS, health: "nerve" });
     expect(lines).toEqual([
       "Cage: Hall Moth 1, pushing 7 against 4 bars: 3 short.",
-      "  End of turn: hold the door (take 6), and the cell takes every bar, or the cage bursts: 1 gets out at half the Fright it breaks at, Cornered, and each point of its hits breaks one of the 4 bars before it reaches you.",
+      "  End of turn: hold the door (take 6), and the cell takes every bar, or the cage bursts: 1 gets out at half the Fright it breaks at, and hits half again as hard, and each point of its hits breaks one of the 4 bars before it reaches you.",
       "  Hall Moth 1 (class Safe): Fright 11 of 8, extra push 3; in the cage, pushing 7.",
     ]);
     // T5 r7, looker-first-timer F5: a hold its price would end the run is not offered, and the line says why.
     const off = cageNarrate(view({ bars: 4, push: 7, door: { heads: 1, short: 3, press: "burst", hold: null, holdOff: 6, takes: 0 }, things: [moth] }) as never, CHASSIS_WORDS);
-    expect(off[1]).toBe("  End of turn: the cage bursts: 1 gets out at half the Fright it breaks at, Cornered, and each point of its hits breaks one of the 4 bars before it reaches you; holding the door would cost 6, the last of your health.");
+    expect(off[1]).toBe("  End of turn: the cage bursts: 1 gets out at half the Fright it breaks at, and hits half again as hard, and each point of its hits breaks one of the 4 bars before it reaches you; holding the door would cost 6, the last of your health.");
   });
 
   it("an empty cage, Hype and the big noise, the powers, the picks, the cells and a thing's marks", () => {

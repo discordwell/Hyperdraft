@@ -134,7 +134,7 @@ export function cageCounts(): readonly CountDef[] {
         for (const e of named(es, foe)) setFright(stateOf(s), e, n);
       },
       // A3 r1 (synthesis 9.1, judge-true-text): Creeped Out's tick lands Fright with his first card each turn too.
-      says: "My scares and my noise raise it, and Creeped Out adds to it with my first card each turn. When it reaches what the thing breaks at, the thing runs into my cage, and the door shuts it in at the end of my turn.",
+      says: "My scares and my noise raise it, and Chills add to it with my first card each turn. When it reaches what the thing breaks at, the thing runs into my cage, and the door shuts it in at the end of my turn.",
       // A burst lets it out at half its nerve (the turn); a calm takes the panic out of it, or half (a card). Taken away, what is in
       // the cage is under its nerve and out of it, and the door does not shut on it.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "out", when: "turn-end" }] },
@@ -207,7 +207,7 @@ export function cageCounts(): readonly CountDef[] {
     },
     {
       id: "cornered",
-      name: "Cornered",
+      name: "harder hits",
       on: "foe",
       read: (es, s) => {
         const c = stateOf(s);
@@ -217,7 +217,7 @@ export function cageCounts(): readonly CountDef[] {
         for (const e of named(es, foe)) setCornered(es, stateOf(s), e, n);
       },
       // A card lowers it while a card of the pack answers Cornered (content/statuses.ts `ANSWERS`): read from the pack.
-      says: `It got out of my cage. It hits half again as hard for each time, until I cage it${uncornered ? " or a card takes it off" : ""}.`,
+      says: `It got out of my cage. It hits half again as hard for each time, until a door shuts on it${uncornered ? " or a card takes that off" : ""}.`,
       // Raised by a burst at the turn's end, and gone with the thing into a cell. Taken away, its hits land softer.
       claims: { raisedBy: ["turn"], loweredBy: uncornered ? ["card"] : [], does: [{ move: "costs", when: "foes" }] },
       mechanic: "the cage",

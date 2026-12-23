@@ -628,8 +628,8 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     const said = share === 0.5 ? "half" : share === 0.25 ? "a quarter" : `${Math.round(share * 100)}% of`;
     expect(burstClause(1)).toContain(`out at ${said} the Fright it breaks at`);
     // One that gets out with less each time (the Doorman, 2026-12-22), alone and beside another.
-    expect(burstClause(1, "a quarter short of breaking")).toContain("it gets out a quarter short of breaking, Cornered");
-    expect(burstClause(2, "The Doorman a quarter short of breaking")).toContain("both get out at half the Fright they break at, The Doorman a quarter short of breaking, Cornered");
+    expect(burstClause(1, "a quarter short of breaking")).toContain("it gets out a quarter short of breaking, and hits half again as hard until a door shuts on it");
+    expect(burstClause(2, "The Doorman a quarter short of breaking")).toContain("both get out at half the Fright they break at, The Doorman a quarter short of breaking, and hit half again as hard until a door shuts on them");
     const press = turn(short).ends.find((o) => o.payload === "press")!;
     expect(press.does).toBe("burst");
     expect(endLine(press)).toContain(`${said} the Fright`);

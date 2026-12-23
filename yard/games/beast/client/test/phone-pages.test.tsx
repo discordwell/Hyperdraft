@@ -349,7 +349,7 @@ describe("the words for the hand that plays", () => {
     expect(sayFor("touch", AIM_WHY)).toBe("Tap a loose thing to play it on. One in the cage can't be picked.");
     for (const [, touch] of TOUCH_SAYS) expect(touch).not.toMatch(MOUSE_WORDS);
     // No false hits: the Clicker trophy keeps its name, and no card's or trophy's words change, at any tier.
-    expect(sayFor("touch", "Clicker: Cards that count heads in the cage count 2 more.")).toBe("Clicker: Cards that count heads in the cage count 2 more.");
+    expect(sayFor("touch", "Clicker: Cards that count things in the cage count 2 more.")).toBe("Clicker: Cards that count things in the cage count 2 more.");
     const ctx = { game, combat: null };
     for (const c of Object.values(game.content.cards)) for (let tier = 0; tier <= topTier(game); tier++) expect(sayFor("touch", cardTextAt(ctx, c, tier))).toBe(cardTextAt(ctx, c, tier));
     for (const r of Object.values(game.content.relics)) {

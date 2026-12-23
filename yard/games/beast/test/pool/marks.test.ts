@@ -331,9 +331,9 @@ describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
   const note = (id: string, table = STATUSES): string => table.find((d: StatusDef) => d.id === id)!.note!;
 
   it("each note ends with the pack's answers, in the words the fixer gave", () => {
-    expect(note(CORNERED)).toBe("Cornered: it got out of your cage, and each of its hits lands half again as hard for each time, until it is caged. The card Lose Count takes it off.");
-    expect(note(STARSTRUCK)).toBe("Starstruck: its hits are a quarter softer until it is caged. The card Short Circuit cashes it in.");
-    expect(note(COUNTED)).toBe("Counted: every hit lands harder by the count. The card Lose Count takes it off.");
+    expect(note(CORNERED)).toBe("harder hits: it got out of your cage, and each of its hits lands half again as hard for each time, until a door shuts on it. The card Lose Count takes it off.");
+    expect(note(STARSTRUCK)).toBe("Starstruck: its hits are a quarter softer until a door shuts on it. The card Short Circuit cashes it in.");
+    expect(note(COUNTED)).toBe("growing hits: each of its moves makes its hits harder, until a door shuts on it. The card Lose Count takes it off.");
   });
 
   it("every card of the pack that carries an answer is named in the note of each status it acts on", () => {
@@ -346,7 +346,7 @@ describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
 
   it("break: a pack with no answer cards says only what the status does", () => {
     const kinds = (Object.entries(KINDS) as [string, Kind][]).filter(([k]) => !["short_circuit", "lose_count"].includes(k)).map(([, v]) => v);
-    expect(note(CORNERED, statusTable(kinds))).toBe("Cornered: it got out of your cage, and each of its hits lands half again as hard for each time, until it is caged.");
+    expect(note(CORNERED, statusTable(kinds))).toBe("harder hits: it got out of your cage, and each of its hits lands half again as hard for each time, until a door shuts on it.");
     expect(answersTo(STARSTRUCK, kinds)).toEqual([]);
   });
 
@@ -377,7 +377,7 @@ describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
 
 describe("words, worth and growth", () => {
   it("each card says its own words at both faces, its readers in the words plan.scalesSaid holds", () => {
-    expect(textAt("peekaboo", 0)).toBe("Frighten a thing 1 and give it 1 Jittery, three times. Each counts as a card you aim. Quiet.");
+    expect(textAt("peekaboo", 0)).toBe("Aim at a thing three times: 1, 2, then 3 Fright. It then takes 3 more when aimed at. Quiet.");
     expect(textAt("short_circuit", 1)).toBe("Frighten a thing 5, +6 for each Starstruck on any loose thing, then take them off. Loud 2.");
     expect(textAt("got_you", 0)).toContain("+4 for each card already aimed at it this turn");
     expect(textAt("tally_marks", 0)).toBe("Put up 6 bars, +1 for every 5 things shut in this run. Quiet.");
@@ -385,9 +385,9 @@ describe("words, worth and growth", () => {
     expect(textAt("steel_bars", 0)).toBe("Put up 6 bars, +6 as your next turn starts. Nothing cuts your bars until then. Quiet.");
     expect(textAt("quiet_set", 1)).toBe("Calm the cage. This turn's next 2 cards are quiet. Draw a card, +1 per 8 push calmed. Quiet.");
     expect(textAt("found_you", 0)).toBe("Frighten a thing 6, +4 for each turn before this one. Find every hiding thing. Loud 2.");
-    expect(textAt("lose_count", 0)).toBe("Take off a thing's Cornered and count. Frighten it 4. Used up. Quiet.");
+    expect(textAt("lose_count", 0)).toBe("A thing's hits lose what bursts and counting added. Frighten it 4. Used up. Quiet.");
     expect(textAt("free_samples", 0)).toBe("Make every loose thing Starstruck. Used up. Quiet.");
-    expect(textAt("musical_chairs", 0)).toBe("Give every loose thing 3 Jittery. Draw a card. Quiet.");
+    expect(textAt("musical_chairs", 0)).toBe("Loose things take 3 more Fright when aimed at. Draw a card. Quiet.");
   });
 
   it("a card of this part that opens as another card of the pack does stays as a plain card and says nothing more of what stays or leaves (page.look-alike)", () => {
