@@ -518,6 +518,18 @@ const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number
     expect(s.wounds[1]?.n).toBe(0);
     expect(end(s).wounds[1]?.n).toBe(5);
   },
+  // Asked by the owner of a part that multiplies its squeeze (2026-12-23): whether it catches so, too.
+  "squeeze-only": () => {
+    const turn = (hand: readonly string[], on: Readonly<Record<string, string>>, pull: number) => end(board({ hand: [...hand], foes: [{ hull: 99, pull, acts: [shoots(5)] }], on }));
+    for (const [hand, on, grip] of [[["stillTicking+metal:5"], { a0: "f1" }, 5], [["politeCough:2"], { a0: "f1" }, 2], [["palm:3", "goodBoots"], { a0: "f1", a1: "a0" }, 3]] as const) {
+      expect(turn(hand, on, grip).wounds[1]?.n, `${hand[0]} catches with ${grip}`).toBe(0);
+      expect(turn(hand, on, grip + 1).wounds[1]?.n, `${hand[0]} does not catch with more`).toBe(5);
+    }
+    // One that has squeezed for twice its grip still catches with what is left of it.
+    const once = end(board({ hand: ["stillTicking+metal:5"], foes: [{ hull: 99, pull: 5, acts: [shoots(5)] }], on: { a0: "f1" } })), twice = end(once);
+    expect([99 - (once.foes[0]?.hull ?? 0), (once.foes[0]?.hull ?? 0) - (twice.foes[0]?.hull ?? 0), twice.wounds[1]?.n]).toEqual([5, 8, 5]);
+    for (const [id, way] of [["stillTicking", "metal"], ["politeCough", null], ["goodBoots", null]] as const) expect(tongue.card(id, way).text).toMatch(/For catching, (its|that hand's) grip stays as it is\./);
+  },
   "caught-scrapes": () => {
     const s = board({ hand: ["palm"], foes: [{ kind: "kettle", pull: 1, acts: [{ ...shoots(5), n: 5 }, { t: "graze", n: 3, always: true }] }], on: { a0: "f1" } }), after = end(s);
     expect([after.blood, after.wounds.every((w) => w.n === 0)]).toEqual([s.blood - 3, true]);
