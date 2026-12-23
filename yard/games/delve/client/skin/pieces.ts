@@ -381,12 +381,13 @@ export function trickle(v: View, o: Trickle, x: number, floor: number) {
   const since = (v.t-o.t)/o.pace, cell = v.k*v.unit, fades = 1-clamp((since-o.ms)/TRICKLE_GOES);
   if (fades <= 0) return;
   for (const [i, lands] of [...o.runs, o.last].entries()) {
-    const last = i === o.runs.length, size = last ? 3 : 2, to = x+(chance(i, 11)-.5)*26*cell, way = chance(i, 12) < .5 ? -1 : 1, down = clamp((since-lands+DROPS)/DROPS), hop = clamp((since-lands)/HOPS);
-    if (o.falls && down < 1 && down > 0) chip(v, I.stone, [to, floor*down*down], size);
+    const last = i === o.runs.length, size = last ? 1 : .5+.2*chance(i, 10), to = x+(chance(i, 11)-.5)*34*cell, way = chance(i, 12) < .5 ? -1 : 1, down = clamp((since-lands+DROPS)/DROPS), hop = clamp((since-lands)/HOPS);
+    const stone = (turns: number, at: readonly [number, number], alpha = 1) => put(v, thing({ kind: "stone", size, ink: i%2 ? I.slateLight : I.stone }, Math.floor(turns*4)*30, v.k), at, alpha);
+    if (o.falls && down < 1 && down > 0) stone(down, [to, floor*down*down]);
     if (since < lands) continue;
-    const y = floor-(last ? 9 : 7-i)*cell*4*hop*(1-hop);
-    chip(v, i%2 ? I.slateLight : I.stone, [to+way*hop*5*cell, y-size*v.unit], size, fades);
-    for (let k = 0; k < 3; k++) if (hop < 1) chip(v, I.granite, [to+(chance(i*4+k, 13)-.5)*12*cell*(.4+hop), floor-5*cell*4*hop*(1-hop)*chance(i*4+k, 14)], 1, 1-hop);
+    stone(way*hop, [to+way*hop*6*cell, floor-(last ? 12 : 9-i)*cell*4*hop*(1-hop)], fades);
+    // The dust each knocks up.
+    for (let k = 0; k < (last ? 7 : 4); k++) if (hop < 1) chip(v, k%2 ? I.granite : I.slateLight, [to+(chance(i*8+k, 13)-.5)*18*cell*(.4+hop), floor-7*cell*4*hop*(1-hop)*chance(i*8+k, 14)], last ? 2 : 1, 1-hop);
   }
 }
 /** Its dust hangs along its way for a moment, so the eye has the wall it came from; and it breaks where it lands. */
