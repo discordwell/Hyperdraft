@@ -1,0 +1,10 @@
+# teach: the lesson (began 14:59 UTC). Worktree ~/wt/teach, branch pelagic/teach, page 5351, pictures ~/play/teach
+## 15:2x design (from the rules)
+- As it was: at 2831 ms after END TURN all is new in one frame: Maren 80 -> 4 pale, arm, YOU DIE, while she is still up left.
+- Rules used: a kin squid is 2/2, a guard hits it back, it leaves 2 food; an eater takes 2 before anything strikes, +1/+1 each; one new may guard only; Glow ink: no kin strikes or blocks; a win comes before the hunt's turn.
+- One little hunt instead of four stages. Bosun 2/3 all through. Maren small and whole (2 of 2), so no jolt 80 -> 4 and she is not pale.
+  W1 strike (hunter 2) -> she swims on -> W2, one hunt of three turns, never laid anew on the page:
+  guard (squid strikes 2) -> it sinks, 2 food | feed Bosun (4/5), then source and Whisk | two squids: ink, then Bosun 4 + Whisk 1 = the hunter's 5 -> beaten -> she goes on down to the run.
+- How: each step's state is the engine's own end of the step before it (+ who comes and the card), so the page is not laid anew; live.anew only for W1->W2, a wrong move, and the end.
+- The way on = a pan: sea and sand slide left by one page, the next page of them is the same picture mirrored (no seam); the beaten one goes with them; she and Bosun swim on; the hunter comes in; only then lanes, numbers, words ("quiet" board until then, or until a hand is on something).
+- Two pans (W1->W2, W2->the run) end unmirrored, so the page after the first hunt (stilled.tsx) takes the canvases as they are.

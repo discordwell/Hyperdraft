@@ -31,3 +31,12 @@ The checks deck.browser and homing.browser (phone) of 12:20 to 12:35 ran in an o
 13:03 The camera (5892) and the page (5891) are stopped. Nothing of mine is unlanded; deck.browser is with choices (board 12:56 and 13:03).
 
 13:23 `f0e43ef183`: water.test at 1024x768 green again: words in the water 13 px at least under 1280 wide (61a6cfd8c1 had made them 16 there; not the line's width, tried).
+
+## Last piece, 15:14: settings page, course, story's door, what is pressed (landed 2e845911aa)
+- client/bed.tsx (SeaBed over useSettings), in pages.tsx, the first part behind the title; opened before it is here the shell's own Settings stand.
+- client/begin.tsx Story: bubble with scenes.tsx Picture of intro_1 (first.made.ts). Dress in title.tsx.
+- skin/line.ts bubbleArt, netArt; client/line.tsx Pressed has bubble=[wide, top, aside].
+- client/letters.ts holds only readable(); the rest is the shell's or skin.tsx SHEET (a tooltip's own hint at 16 px, one long name in a hand of eleven).
+- Checks: ~/play/line/bed.sh [--small], chk.sh letters, faces.sh CSS --n N (all need my camera's tunnel and page 5891).
+- A check that presses right after a page or drawer closes must wait until html has no data-turn-from.
+- Known: bed.browser --small faults at 667x375 (tap targets 41 to 43 px, the page scrolls there).

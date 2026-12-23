@@ -16,3 +16,18 @@ Tools: ~/play/bar2/b.sh (pnpm yard film on w3), x.mts (real Chrome on Xvfb :77 +
 - RETURN (cont-c.jpg): reload in mid turn: title, CONTINUE first, then the same hand, mana, catch and UNDO: works. CONTINUE does not say where the run stands (depth, health): title 2.
 - MAP (map1.jpg): reads well, everything lives; 14 fights are the same picture with the same eyes the same way; the open stops only glow softly; Maren hangs by no current; key of six words at the right.
 - STORY (run3.jpg): another Maren (pointed arm ends, flat) than title and hunt; "?" lone; box with thin edge.
+- INK (inka.jpg): card shrinks into the raised arm, she dips, cloud grows and swims off to be a ghost, sound on the frame: 3. Lesson's flash of light over the squids too.
+- NEW ACT (x-act2.jpg, act2-b.jpg, act2-c.jpg): picture of its own without words, other ground, light, music (BED sparks), then the slope unrolls downwards: 3. The eyes on the map blink.
+- BOSS IN (x-bin.jpg, bin-end.jpg): rush from the map, dark, black swordfish passes behind her, she looks after him, light with him: 3.
+- BOSS'S DEATH (x-bdie.jpg): dark, -11, ring, ploughs the sand with a wave, lies about 2 s, sound end.ploughs + fight.won: 3.
+- PHONE HUNT by touch (ph-all.jpg, 844x390): tap opens the card large, drag plays, ink kinds seen, previews at every strike, UNDO names Bosun: playable, every word readable. But: the old strip on top is still there on a phone (nine signs, five of them unnamed); the advice bubble lies over the food (count and pearls not seen) the whole turn; a tapped card lies over Maren and her health and a tap on open water does not put it back; END TURN's shell is cut in half.
+- PHONE HAND of 8 (ph-z.jpg, saves cookies-a, sB after one turn): THE SHOAL TURNS has no name on its card; the colour pearls lie on the first letters of Lantern, Hatchetfish, Cleaner, Flashlight; "4 or 1" covers Wreckfish's power.
+- PRACTISE (rs.jpg upper): one row of stones, old and new beside each other, new words green, lost words grey: upgrade 3. SHOP (rs.jpg lower): 3. RULES drawer (yard.jpg): a stock drawer over the page with a white browser text field in another typeface; not of this world.
+- s-all.jpg: map in mid run, THE GANG (two dark boxes, small words: the plainest page left), settings as sea floor (being changed: three steps, no size of words, no shake), loss page 3 for the picture, won page 3, map before Carmine.
+- LINE: the word "Kit" stands on the line where every other thing is a picture (s-zoom.jpg, act 3 save gate-boss_3; bar.tsx Kit): a stand-in.
+- MUSIC FILES: 86, places apart, main pieces 137 to 178 s, title 92, shop 77, den 80, unknown 84; -19 to -27 LUFS, peaks under -2.6; voices of danger 9 to 19 s long, over and over. BED log follows page, act, boss, stage. 3 by log and file, not by ear.
+- POINTING (pt-all.jpg): the card stands straight with a green edge and a tick; it hardly comes up; the tip says the marked words now. The ellipse in the mana shell is NOT there on the real glass: tool only.
+- MARKS on 3d4192044b, 410 of 486 (37 moments): 2 for speed title lesson new-run page-change stillness words pointing explanation small-huge shield chain being-hit after buttons one-hand return; 3 for the rest. No mark: choices, taking, event, settings.
+- Carried from the morning, not filmed again: aim, let-go. On abf3478266 still so by the code: force() full at 14, "Kit" a word, no murmurs in a hunt or on the slope.
+- PHONE pages (q-all.jpg): scroll bars there are the desktop browser's, not counted.
+- 15:25 finished; server 4840, browsers, Xvfb :77 on w3 stopped. ~/wt/bar2 and w3:~/job/bar2, ~/film-bar2 may go.

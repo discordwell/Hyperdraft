@@ -47,3 +47,7 @@ START so far: branch pelagic/smooth, parts PAGES, STORY, DRAWINGS, DEEP in clien
 
 ## 14:50
 - LANDED shell-made (*.made.ts + guard). ITEM 1 (boss): written in ~/wt/smooth, not committed: board/cast.ts early figures (readyOne draws Maren and the boss once at rest), sea drawn once, glass widened before a boss, ready.ts Thing may give false = not yet. Test in looms.test.tsx. To measure: build g8, boss.ts / bossgl.ts g7-names against g8-names on w2.
+## 15:20 findings
+- BOSS (g7 landed screen, g8 mine): firsts.ts counts: after the press g7 draws with 4 programs for the first time and sends 109 buffers, 778 KB; g8 none, 8 buffers, 14 KB. Page's own work in the first half second 106 to 134 ms -> 77 to 81 (first of a visit), 72 to 89 -> 47 (gate-1). NOT YET LANDED (commit 338157ad5b in ~/wt/smooth, tests 138 green).
+- FIRST CARD: skp.ts counts Skia programs (GPU drawing programs the browser makes): 7 as a card is first pointed at, 32 as it is taken up, 8 as it is let go; the second time none. Each is compiled by the graphics driver: this is the freeze. Mend: draw those things once at rest.
+- Also: the first press of a visit makes the AudioContext (42 to 73 ms wait here, macOS more) and all sounds back to back: branch origin/pelagic/shell-sounds (28bb146d6e) makes the context ahead (early games) and draws the sounds as the page rests. Shell tests audio 72 green. To offer to yardkit.

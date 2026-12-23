@@ -45,3 +45,8 @@ Next: bosses' longer ends (Broadbill one long furrow, Glim's light out and the w
 - Stranger, one glance: won, take one of three, PASS for none: right on both stills. Unsure: "15 catch" a cost or a gain; LEAVE: none, or go on.
 
 ## 14:30 LANDED bd814a593d piece 4. Next, from the coordinator (14:20): (1) the view that goes down to the beaten one stands still 0.27 s at its start; (5) a boss's second sentence (OwnRule in board/water.tsx) fades in only once her cards are dealt, in the space kept for it, both at once with MOTION off.
+
+## 15:19 LANDED abf3478266: no standstill from the last blow to the page after it; a boss's second sentence after the deal
+- ends.ts endMs/toldOf: the fall is told 300 ms shorter than it lasts, for the shell's cut. fight.tsx WON (data-won): hand sinks, all else fades while he falls; turns.ts cleared(): then the page comes by a cut, no view transition. board/left.ts: paints (the hunt's two 2D canvases, fade 260 ms in stilled.tsx), held (who was in the mouth), riders come along.
+- water.tsx useWaits: the later sentence waits for replayKind null after looming.
+- tools: ~/play/ends/diff.sh NAME FROM (how much moves from picture to picture), prof.ts (what React spends on the page after); z.sh now films on worker 2 by itself.

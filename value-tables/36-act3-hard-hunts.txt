@@ -1,0 +1,13 @@
+Act 3's five hard hunts on the 28 decks of the bold thirty (reference/bold719), health as they came, each deck twice against each hunt, the searching bot at 6000 steps, Hard.
+Build: 64ce8c0d32 (pelagic/value). Phantom, Goosebeak and Long Legs were measured at 354e1df26e and Brisinga at 13207a7408; their numbers have not changed since. Before: fe6ba2f1e5.
+Seeds not tuned on: 80000 (before; Phantom, Goosebeak, Long Legs), 90000 (Brisinga), 95000 and 97000 (Unfed). Health lost to hits.
+
+hunt               before        now           0-3  4-7  8-30  31-45  46+   runs ended   turns
+Phantom Jelly      14.3 +-2.0    17.2 +-2.6     18    5    23      3    7    4 of 56      6.0
+Goosebeak          14.0 +-1.9    18.3 +-2.5     12    8    28      3    5    3 of 56      5.2
+Brisinga           12.5 +-1.7    17.8 +-2.3     11    8    26      6    5    2 of 56      6.5
+Hasn't Eaten       17.0 +-2.5    20.7 +-1.9     26   12    45     13   16    7 of 112     6.6
+Long Legs          24.9 +-2.7    20.1 +-2.5     10    7    27      6    6    2 of 56      6.1
+all five           16.5          18.8                                        18 of 336 (5 in 100; before 9 of 280, 3 in 100)
+
+The spread is mostly the decks and not the hunts: over all five hunts a deck's own mean goes from 1.5 (deck 12: 20 cards, 10 keepsakes) to 46 and 47 (decks 20 and 21); five decks lose under 8, seven lose over 25.
