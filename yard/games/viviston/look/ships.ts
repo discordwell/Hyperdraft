@@ -1,7 +1,7 @@
 // Which ship looks how: from the kind in the rules to its pictures and its numbers. The fight, the chart and "Hers now" all ask here; how it is drawn is in corvettes.ts.
 
 import type { Way } from '../client/fight/blows.ts';
-import { BEATS, BITES, CUTS, DRILLS, FLAYS, GOES_OFF, HOOKS, KNOCKS, LETS_GO, LOOMS, NOOSES, RAKES, RUBS, SAWS, SLIDES, SNIPS, STAYS, STOOPS, SWINGS } from './moves.ts';
+import { BEATS, BITES, CHOPS, CUTS, DARTS, DRILLS, FLAYS, GOES_OFF, HOOKS, KNOCKS, LETS_GO, LOOMS, NOOSES, RAKES, RUBS, SAWS, SLIDES, SNIPS, STAYS, STOOPS, SWINGS } from './moves.ts';
 
 export type P = readonly [number, number];
 /** What a ship is laid together of. */
@@ -38,6 +38,7 @@ export type Ship = {
   /** The middle of the back end of each engine, and how high its flame is. */ readonly fires: readonly (readonly [number, number, number])[];
   /** How it hangs there, in radians, if not as the Melk do; the middle of its glass, that is lit from inside; and its flame, if it is not theirs. */ readonly turn?: number; readonly glass?: P; readonly flame?: string; /** From where to where it is no more than a spar. */ readonly spar?: P; /** Its toothed line leaves its drum here and runs to the next one of its kind. */ readonly line?: P;
   /** How thick its hull is where a hand crushes it. */ readonly thick: number;
+  /** Beside the place where a hand crushes it other spars run on, from its bow to behind it: only what is as thick as that breaks off there. */ readonly forks?: true;
   /** Where the middle of a thing of ours hangs that it has taken, in dots of its tool, or of its hull if it has none; how much smaller than at her ribs, and how far it lies along the hull, 0 to 1. */ readonly hangs?: { readonly at: P; readonly size: number; readonly along: number };
   /** How it hangs, in radians, if not as the others do; it is larger than its room then, stands behind the others and runs out of the picture. And how far the dark has it there, from its stern on, 0 to 1; no part of it is quite out of it. */ readonly great?: { readonly turn: number; readonly dark: number; /** What it shoots out of its bow, and from where. */ readonly tine: string; readonly root: P; /** Where others come out of it. */ readonly gate: P; /** Where hands can push against the back of its bow. */ readonly plates: readonly P[] };
   /** How long it is on the board, for half the room it has: far off, and in her hand. */ readonly long: { readonly far: number; readonly held: number };
@@ -94,6 +95,10 @@ const OWN: Readonly<Record<string, Ship>> = {
   pressBoat: whole('magpie', null, NOOSES, { w: 1240, mid: [622, 91], bow: [60, 99], fires: [[1236, 93, 54]], ...BITAXI, glass: [899, 106], spar: [160, 620], thick: 110, left: { x: 700, hulls: [[109, 62]] }, long: { far: 5.8, held: 6 } }),
   // Eider: loose blades, layer on layer, and no hull to be seen.
   leastSaid: whole('eider', null, RUBS, { w: 1240, mid: [622, 102], bow: [420, 178], fires: [[1236, 111, 50]], ...BITAXI, glass: [744, 112], thick: 160, left: { x: 700, hulls: [[105, 170]] }, long: { far: 5.6, held: 5.8 } }),
+  // Rook: a point, a pane of glass and an engine, and nothing smaller flies.
+  pigeon: whole('rook', null, DARTS, { w: 482, mid: [241, 78], bow: [2, 126], fires: [[480, 93, 48]], ...BITAXI, glass: [300, 86], spar: [0, 145], thick: 84, left: { x: 236, hulls: [[96, 70]] }, long: { far: 3.2, held: 3.5 } }),
+  // Lapwing: one straight edge, as wide as all of it is long, and two spars swept back from it.
+  porter: whole('lapwing', null, CHOPS, { w: 565, mid: [205, 390], bow: [3, 415], fires: [[374, 409, 60]], ...BITAXI, glass: [105, 409], thick: 120, forks: true, left: { x: 150, hulls: [[116, 100], [409, 116], [711, 100]] }, long: { far: 1.7, held: 1.84 } }),
   // Ambush: every plate shut, five blades in their slots.
   seenAndNotHeard: { made: { t: 'blades', rest: 'ambush', strikes: 'ambush-strikes', at: [[416, 454], [580, 620], [744, 788], [907, 950], [1070, 1114]] }, way: LOOMS, w: 1500, mid: [752, 202], bow: [4, 204], fires: [[1492, 103, 84], [1492, 175, 84], [1492, 251, 84]], thick: 290, left: { x: 690, hulls: [[200, 306]] }, long: { far: 7.6, held: 7.6 } },
 };
