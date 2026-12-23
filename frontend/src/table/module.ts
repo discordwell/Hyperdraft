@@ -115,6 +115,9 @@ export interface GameModule<B extends Board = Board> {
 
   /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. */
   Picture?: ComponentType<{ you: string; foe: string }>;
+  /** Paints that picture ahead, where the game draws it itself: the shelf stands until it is done, and the box that was pressed opens into the
+   * picture and not into the ground. Whoever pressed waits for it: end it yourself when it takes long. */
+  paints?: () => Promise<unknown>;
   /** A deck's face card on the door. Default: its `art`. */
   DeckFace?: ComponentType<{ deck: Deck }>;
   /** A picture the game draws itself, for an `art` that is no file. It fills its box, about `width` px wide (the wiki shows cards and decks by it). */
