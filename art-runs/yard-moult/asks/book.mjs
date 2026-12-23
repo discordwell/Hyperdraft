@@ -94,13 +94,15 @@ const RANK = JSON.parse(readFileSync(here("./card-order.json"), "utf8"));
 const cards = (first) => { const all = [...OLD.keys()].filter((k) => k.startsWith("card/")).sort((a, b) => (RANK.indexOf(a.slice(5)) + 1 || 999) - (RANK.indexOf(b.slice(5)) + 1 || 999)); return first ? all.slice(0, 50) : all.slice(50); };
 const LISTS = {
   // What the first fights need, whole: her, the shell behind her, Hanger wood and who lives in it.
-  101: ["hero/idle", "hero/crush", "hero/jab", "hero/guard", "hero/hurt", ["hero/soft", { as: "hero/soft-a" }], "hero/soft-jab", "hero/soft-hurt", "hero/out", "hero/soft-out", "cast/stand", "cast/fallen",
-    "ground/hanger-wood", "ground/hollow-beech", "ground/chalk-hole", "ground/sand-pit", "ground/fallen-oak",
-    ...rest("watchman/rest", "ked/rest", "squire/rest", "pismire/rest", "trapjaw/rest", "bombardier/rest", "grub/rest", "slater/rest", "snail-hunter/rest", "corpse-carrier", "sexton", "sexton-hen/rest", "antlion/rest", "stag", "wallfish/rest", "hornet/rest", "annis/rest")],
+  101: ["hero/idle", "hero/crush", "hero/jab", "hero/guard", "hero/hurt", ["hero/soft", { as: "hero/soft-a" }], "hero/soft-jab", "hero/soft-hurt", "hero/out", "hero/soft-out", "cast/stand", "cast/fallen"],
+  // Who lives in Hanger wood, before the cards: every first run looks at these, and a pale drawing with thin legs is lost on the green.
+  115: [...rest("watchman/rest", "ked/rest", "squire/rest", "pismire/rest", "trapjaw/rest", "bombardier/rest", "grub/rest", "slater/rest", "snail-hunter/rest", "corpse-carrier", "sexton", "sexton-hen/rest", "antlion/rest", "stag", "wallfish/rest", "hornet/rest", "annis/rest")],
+  // The nine grounds of Acts 1 and 2, as friezes.
+  112: ["ground/hanger-wood", "ground/hollow-beech", "ground/chalk-hole", "ground/sand-pit", "ground/fallen-oak", "ground/hasp-street", "ground/hasp-stair", "ground/hasp-kitchen", "ground/hasp-front"],
   // What they strike with and what the blow leaves: the poses pins cannot give.
   102: rest("watchman/charge", "watchman/back", "trapjaw/shut", "trapjaw/sting", "corpse-carrier/stab", "corpse-carrier/half", "corpse-carrier/bare", "bombardier/spray", "sexton/bite", "sexton/lift", "pismire/bite", "snail-hunter/reach", "squire/dressed", "squire/down", "antlion/snap", "slater/whole", "slater/bare",
     "stag/throw", "stag/land", "stag/dead", "wallfish/dart", "wallfish/shut", "hornet/sting", "hornet/carries", "hornet/dead", "annis/windup", "annis/crush", "annis/done"),
-  103: ["ground/hasp-street", "ground/hasp-stair", "ground/hasp-kitchen", "ground/hasp-front",
+  103: [
     ...rest("victuallers-man", "victuallers-man-2", "victuallers-man-3", "blackbeetle", "blackbeetle-headless", "sabre-wasp", "chinch", "chinch-full", "dubber", "spitter", "long-legs", "chucker-out", "chucker-out-2", "earwig", "earwig-bare", "earwig-young", "thumb-splitter", "queue-1", "queue-2", "queue-3", "queue-4", "death-watch", "number-nine", "number-nine-shut", "robber", "victualler")],
   104: ["ground/king-stairs", "ground/king-back", "ground/king-door", "person/loy",
     ...rest("vinegaroon", "seam-louse", "courser", "doorhead", "doorhead-open", "master-gunner", "barber-surgeon", "taster", "headsman", "petitioner", "sir-aubrey", "bet-hannaway", "kings-leg", "kings-tongue", "dowager-1", "dowager-2", "king-at-nineteen", "loy-kings-shell", "loy-hers", "loy-running", "loy-sitting", "loy-walks", "loy-gauntlet")],
@@ -112,8 +114,10 @@ const LISTS = {
   108: [...OLD.keys()].filter((k) => /^(relic|jar)\//.test(k)),
 };
 let all = 0;
+/** What the first lists (110.mjs, scenes.mjs) ask for already is not asked for twice. */
+const ASKED = new Set([110, 111, 113, 114].flatMap((n) => JSON.parse(readFileSync(here(`./${n}.json`), "utf8")).map((e) => e.out.slice("../book/".length, -4))));
 for (const [n, keys] of Object.entries(LISTS)) {
-  const l = keys.map((k) => (typeof k === "string" ? over(k) : over(k[0], k[1])));
+  const l = keys.filter((k) => !ASKED.has(typeof k === "string" ? k : k[0]) || (n === "112" && k === "ground/hanger-wood")).map((k) => (typeof k === "string" ? over(k) : over(k[0], k[1])));
   writeFileSync(here(`./${n}.json`), `${JSON.stringify(l, null, 1)}\n`);
   all += l.length;
   console.log(`${n}: ${l.length} pictures, ${l.filter((e) => e.refs[0].startsWith("../in/")).length} made over`);
