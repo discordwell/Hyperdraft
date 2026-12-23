@@ -49,6 +49,7 @@ const DRESS = `
 @keyframes slope-lights { from { opacity: 0; } }
 [data-mote] { animation: slope-mote 900ms cubic-bezier(.4,0,.6,1) infinite; }
 @keyframes slope-mote { from { transform: translate(0, 0) scale(.5); opacity: 0; } 25% { opacity: 1; } 80% { opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; } }
+[data-slope=""] [data-her] :is(div, img) { animation: none !important; transition: none !important; }
 [data-her-turns] { transition: transform 240ms cubic-bezier(.3,1.3,.5,1); }
 [data-part="waits"] { transition: scale 600ms cubic-bezier(.2,.8,.3,1), translate 600ms cubic-bezier(.2,.8,.3,1); }
 [data-slope-wakes] [data-part="waits"] { scale: 1.1; translate: -46px -10px; }
@@ -183,12 +184,12 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
         )}
         <div data-wipe="" style={{ position: "absolute", inset: 0 }}>
           <div style={{ position: "absolute", inset: 0 }}>
-            <RunMap map={map} open={open} w={w} h={h} glyphs={mapGlyphs()} direction="down" legend={scrolls} {...(alive ? { here: "" } : {})} />
+            <RunMap map={map} open={open} w={w} h={h} glyphs={mapGlyphs()} direction="down" legend={scrolls} {...(it !== null ? { here: "" } : {})} />
           </div>
         </div>
-        {alive && her !== null && (
+        {it !== null && her !== null && (
           <>
-            {to !== null && open[pointed!] !== undefined && <div data-mote="" key={pointed} aria-hidden="true" style={{ position: "absolute", left: her.x - 7, top: her.y - 7, width: 14, height: 14, borderRadius: "50%", background: "radial-gradient(var(--paper), var(--hot) 60%, transparent)", pointerEvents: "none", ["--dx" as string]: `${to.x - her.x}px`, ["--dy" as string]: `${to.y - her.y}px` }} />}
+            {alive && to !== null && open[pointed!] !== undefined && <div data-mote="" key={pointed} aria-hidden="true" style={{ position: "absolute", left: her.x - 7, top: her.y - 7, width: 14, height: 14, borderRadius: "50%", background: "radial-gradient(var(--paper), var(--hot) 60%, transparent)", pointerEvents: "none", ["--dx" as string]: `${to.x - her.x}px`, ["--dy" as string]: `${to.y - her.y}px` }} />}
             <div data-her="" aria-hidden="true" style={{ position: "absolute", left: her.x - hers / 2, top: her.y - (hers * it.HER.h) / it.HER.w / 2, width: hers, height: (hers * it.HER.h) / it.HER.w, pointerEvents: "none", zIndex: 3 }}>
               <div data-her-turns="" style={{ position: "absolute", inset: 0, transform: `rotate(${lean}deg) scaleX(${face})` }}>
                 <Maren act={act} w={hers} />

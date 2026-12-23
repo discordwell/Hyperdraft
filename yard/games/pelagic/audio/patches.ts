@@ -570,6 +570,8 @@ const HAND: { readonly [K in Hand]: Patch } = {
   "ui.picture": fx(1250, -7, (s) => { s.rush(0, 0.95, 620, 260, 1, 0.42, 0.7); s.bubbles(0.3, 0.45, 5, 320, 780, 0.2); s.chain(s.osc("triangle", D3, 0.02, 0.95), s.swell(0.02, 0.4, 0.05, 0.5, 0.2)); }, 3, 0.6, 0.5),
   // A page of water passes over: down, long and darker as it goes, and up, shorter and into the light.
   "ui.down": fx(1650, -6, (s) => { s.rush(0, 1.2, 1500, 190, 1, 0.3, 0.6); s.rush(0.12, 1, 420, 120, 0.55, 0.45, 0.7); s.bubbles(0.3, 0.7, 8, 300, 1000, 0.24); }, 2, 0.6, 0.6),
+  // Down to the slope: the water goes by, and its stops come up one below another as the light gets to them (client/slope.tsx `DOWN_MS`).
+  "ui.slope": fx(1900, -6, (s) => { s.rush(0, 1.2, 1500, 190, 1, 0.3, 0.6); s.rush(0.12, 1, 420, 120, 0.5, 0.45, 0.7); for (let i = 0; i < 12; i++) s.drop(0.1 + i * 0.068, note(D4, 9 - i) * s.between(0.99, 1.01), 0.06 + i * 0.004, 0.34 - i * 0.012, 1.3); s.boom(0.98, 70, 0.4, 0.4, 0.15); }, 2, 0.6, 0.7),
   "ui.up": fx(900, -7, (s) => { s.rush(0, 0.62, 290, 1650, 1, 0.55, 0.6); s.bubbles(0.18, 0.36, 6, 480, 1500, 0.22); }, 2, 0.55, 0.45),
   // Down from the page to the whale: the water goes by, she sinks with a long breath out, and her last air goes up.
   "ui.whale": fx(3600, -6, (s) => { s.rush(0, 1.2, 1500, 190, 1, 0.3, 0.6); s.call(0.7, 2.5, [[0, 185], [0.3, 220], [1, 78]], 1.1); s.bubbles(0.5, 2.2, 16, 240, 980, 0.24); s.rush(1, 2.2, 240, 90, 0.4, 0.4, 0.7); }, 2, 0.8, 1),

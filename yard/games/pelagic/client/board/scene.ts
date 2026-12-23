@@ -604,6 +604,19 @@ export class Scene {
     this.mood.quake = 0;
   }
 
+  /** A hunt begins, everyone in their places: she comes down into it from the water above, and who hunts her in from the open. */
+  dive(): void {
+    const slows = (t: number): number => 1 - (1 - t) ** 3;
+    const her = this.actor(FIG.hero);
+    const foe = this.board.hunter === null ? undefined : this.actor(this.board.hunter.fig);
+    for (const [a, from, secs] of [[her, { x: -300, y: -300, rot: 0.7 }, 0.85], [foe, { x: this.m.W - (foe?.x ?? 0) + (foe?.w ?? 0) * 0.6, y: -40, rot: 0 }, 1.05]] as const) {
+      if (a === undefined) continue;
+      const { x, y, rot } = a;
+      Object.assign(a, { x: x + from.x, y: y + from.y, rot: rot + from.rot });
+      this.glide(a, { x, y, rot }, secs, slows);
+    }
+  }
+
   /** Whether anything but the idle breath is under way. */
   moving(): boolean {
     if (this.timers.length > 0 || this.hand !== null || this.drops.length > 0) return true;

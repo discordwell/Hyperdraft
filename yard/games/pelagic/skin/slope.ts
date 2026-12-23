@@ -125,8 +125,8 @@ export function slopePieces(n: number, act: Act, key?: string, wide = 1024): rea
   const haze = gradient('haze',[p.ink+'00','#4539612b',n===2 ? '#645971' : '#70578a']) + path(`M0 0H${wide}V1400H0Z`,'url(#haze)')
   const moss = oval(374*long,873,496*long,335,'url(#pool)',.23)
   // Who waits hangs in the open water beside the rock's foot, larger where there is more of it.
-  const [x,y,k] = wide > 1500 ? [round(wide*.825),1100,1.7] : [round(wide*.72),1096,1]
-  const c = wide > 1500 ? 1.45 : 1, whale = portrait('whale',act,x-98*k,wide > 1500 ? 1282 : 1296,(341+n*115)*c,163*c,true,n===3 ? 0 : -4,'#403654')
+  const k = min(1.7,max(1,1+(wide-1024)/1000)), y = 1098, x = round(min(wide*.825,wide-226*k))
+  const c = min(1.45,k), whale = portrait('whale',act,round(x-98*k),round(1296-30*(c-1)),(341+n*115)*c,163*c,true,n===3 ? 0 : -4,'#403654')
   const light = gradient('rim',[p.core,p.glow+'88',p.light+'00'],true) + oval(x,y,338*k,164*k,'url(#rim)')
   return [
     still(water + gorge + horizon + shaft + (act === 'bottom' ? distantBank(wide) : '') + terrain + haze + moss + whale),

@@ -16,6 +16,7 @@ import type { Hand } from "./scene.ts";
 import { Scene } from "./scene.ts";
 import type { Act } from "../../skin/palette.ts";
 import { sameOrder } from "../turn.tsx";
+import { diving } from "../turns.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import type { Spot } from "./stand.ts";
 
@@ -156,6 +157,7 @@ class Live {
       this.spots.clear();
       s = this.scene = new Scene(board, m, this.spots);
       s.settle();
+      if (!atOnce && diving()) s.dive();
     } else {
       if (s.m.W !== m.W || s.m.H !== m.H || s.m.k !== m.k) s.measure(m);
       else s.m = m;

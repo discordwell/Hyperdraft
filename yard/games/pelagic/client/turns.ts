@@ -88,6 +88,11 @@ function say(next: Comes | null): void {
   for (const fn of [...listeners]) fn();
 }
 
+/** When the turn into a hunt that is under way began, by the page's clock. */
+let dove = Number.NEGATIVE_INFINITY;
+/** Whether the page is just now turning into a hunt: everyone in it swims in, and is there no later than a page that slept. */
+export const diving = (): boolean => performance.now() - dove < 2000;
+
 const px = (n: number): string => `${Math.round(n)}px`;
 /** Says to the sheet where on the slope she is: in the window, and in the page that is moved about her. */
 export function fixOn(her: Element): void {
@@ -114,6 +119,7 @@ const SHEET_ID = "pelagic-turns";
 export const turn: NonNullable<Exclude<GameClient<Shape>["turn"], false>> = (from, to) => {
   const move = moveOf(from, to);
   if (move === null) return undefined;
+  if (to === "fight") dove = performance.now();
   if (move === "into" && typeof document !== "undefined") {
     const her = document.querySelector("[data-her]");
     if (her !== null) aimed(her);
