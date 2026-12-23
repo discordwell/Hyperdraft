@@ -1265,6 +1265,25 @@ it("gives every foe of a room the health the room is written with, in a hard fig
   expect(wrong).toEqual([]);
 });
 
+// Regression (a stranger who kept the lantern lit, 2026-12-23): "The next two groups each died in one turn." A room of the
+// first act had the same health at its third stop and at its eighth, where the lantern gives three times the Flame.
+it("makes the first act's ordinary rooms tougher towards its end, the small ones most, and leaves its first stops as written", () => {
+  const health = (room: string, day: number): number => {
+    const s = fight(room, []);
+    s.run.day = day;
+    laid.begin(s, room);
+    return foes(s).reduce((sum, f) => sum + f.maxHp, 0);
+  };
+  const rooms = Object.values(built.content.cases).filter((c) => c.act === 1 && c.tier === "normal").map((c) => c.id.replace("moth_", ""));
+  expect(rooms.length).toBeGreaterThan(8);
+  for (const room of rooms) {
+    const [first, third, sixth, last] = [1, 3, 6, 8].map((day) => health(room, day)) as [number, number, number, number];
+    expect(third, room).toBe(first);
+    expect(last, room).toBeGreaterThanOrEqual(95);
+    if (last > first) expect(sixth, room).toBeGreaterThan(first);
+  }
+});
+
 // Six hard rooms had only the act's ordinary foes in them, and were dealt no more; now each has a foe of its own (2026-12-23).
 describe("the hard rooms' own six", () => {
   const flashes = Array.from({ length: 12 }, () => "flash"), aimed = (state: GameState): string => legalOf(state).find((k) => k.startsWith("play:") && k.endsWith(":e1"))!;

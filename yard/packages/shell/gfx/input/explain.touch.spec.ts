@@ -10,7 +10,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Finger, Point, Win } from "./finger.ts";
-import { ACT_MS, cardsUp, fightWhere, finger, handOfTabs, hold, opened, pressable, revision, tap } from "./finger.ts";
+import { ACT_MS, cardsUp, fightWhere, finger, handOfTabs, hold, nowhere, opened, pressable, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -236,8 +236,9 @@ for (const size of SIZES) {
         if (n > 3) expect(got.scrolls).toBe(true);
         if (n === 3 && drawn === 3) expect(got.scrolls, "three faces stand side by side").toBe(false);
       }
-      // A tap outside closes it; a plain tap on the card takes it.
-      await tap(f, { x: size.width - 8, y: 8 });
+      // A tap outside closes it, away from the page's own controls; a plain tap on the card takes it.
+      const free = await nowhere(page);
+      if (free !== null) await tap(f, free);
       await page.waitForTimeout(250);
       if ((await chain(page)).length > 0) await page.keyboard.press("Escape");
       const now = await revision(page);

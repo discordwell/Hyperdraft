@@ -636,7 +636,7 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * the number over one just in is the one he will hit for (a pot that grows each turn). Absent: nothing of it does.
    */
   readonly turnAhead?: (es: EncSim, s: S) => void;
-  /** Why this card cannot be played now, or null. */
+  /** Why this card, or this favor thrown as one, cannot be played now, or null. */
   readonly canPlay?: (es: EncSim, s: S, card: CardUid, face: CardFace) => string | null;
   /**
    * The cost printed on this hand card as the run plays it, before anything takes off it (a relic's "every card costs 1").
