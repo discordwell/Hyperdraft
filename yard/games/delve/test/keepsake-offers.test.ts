@@ -9,7 +9,9 @@ import { DIGS } from "../content/digs.ts";
 import type { DigKey } from "../content/digs.ts";
 import { game } from "../content/index.ts";
 import { digAt, swingWorths } from "../mechanics/course/digsite.ts";
-import { KEEPSAKE_WORDS, keepsakeId } from "../mechanics/course/keepsakes.ts";
+import { keepsakesLeft } from "../mechanics/course/changes.ts";
+import { KEEPSAKE_WORDS, PRICED, keepsakeId } from "../mechanics/course/keepsakes.ts";
+import type { CourseKeepsake } from "../mechanics/course/keepsakes.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { canAct } from "../mechanics/course/offers.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -150,6 +152,25 @@ describe("what a keepsake asks of a run is worked out once", () => {
       const { game: g, lists } = counted();
       swingWorths(g, run, d);
       expect(lists.relics, `${key}, ${def.faces.length} faces`).toBeLessThanOrEqual(chests);
+    }
+  });
+});
+
+// The owner, 2026-12-22 (BRIEF 5.104), of gifts with drawbacks: "it would be nice to be able to avoid taking them if we desire".
+describe("an event and a dug hole, which give a keepsake before it is read", () => {
+  /** What a keepsake's words say where it costs something. */
+  const COSTS = /\brings\b|makes \d+ noise|noise level|levels higher|wakes one thing more|no longer|join(s)? your deck|Every foe gains Rise|prices are .* as high/;
+
+  it("never give one with a price of its own; a hard fight, where it is read and may be left, still offers each", () => {
+    const below = (Object.keys(KEEPSAKE_WORDS) as CourseKeepsake[]).filter((k) => game.content.relics[keepsakeId(k) as never] !== undefined && (game.content.relics[keepsakeId(k) as never] as { readonly rarity: string }).rarity !== "boss");
+    expect(below.filter((k) => COSTS.test(KEEPSAKE_WORDS[k])).sort()).toEqual([...PRICED].sort());
+    for (const act of [1, 2, 3] as const) {
+      for (const run of runsAt(act, (x) => x.kind === "bench")) {
+        const gives = keepsakesLeft(game, run) as readonly string[];
+        expect(gives.length, `act ${act}`).toBeGreaterThan(10);
+        expect(PRICED.filter((k) => gives.includes(keepsakeId(k))), `act ${act}`).toEqual([]);
+      }
+      for (const run of runsAt(act, hard)) for (const k of PRICED) expect([k, offered(run, keepsakeId(k))]).toEqual([k, true]);
     }
   });
 });
