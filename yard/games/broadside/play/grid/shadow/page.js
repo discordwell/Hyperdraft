@@ -538,6 +538,7 @@ function land(what, d, t) {
   const clear = () => t.root.querySelectorAll('.tag.chip').forEach((e) => e.remove()), redraw = () => { clear(); t.scene.high.clear(); for (const c of was.bays) bay(t, was.me, c); t.scene.high.done() }
   if (what === 'act' && d.falls && was) { was.falls = was.falls.filter((c) => c.id !== d.falls); t.draw() } // it is there itself now, and not the word of it
   if (what === 'act') { if ((d.do === 'side' || ['move', 'turn'].includes(d.do) && d.id === 'me') && was?.bays.length) { was.bays = []; clear(); t.scene.high.clear(); t.scene.high.done() } return false }
+  if (what === 'order' && d.id === 'bulkheads') t.scene.shuts()
   if (what === 'order' && d.what === 'part') t.fly(t.seen.him.at, `${WORDS.parts[d.id].name} from now on`, 'has')
   if (what === 'hit' && d.plate !== undefined) sheds(t, d)
   if (what === 'hit' && d.to === 'me' && d.last && was) { was.bays = []; clear(); t.scene.low.clear(); t.scene.low.done(); t.scene.high.clear(); t.scene.high.done() } // what lay ready is nothing any more

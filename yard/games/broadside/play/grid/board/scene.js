@@ -234,7 +234,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     const her = on.get('me'), round = (h, p) => { const c = Math.cos(h.turn), n = Math.sin(h.turn), x = p.x - h.x, z = p.z - h.z; return { x: x * c + z * n, z: z * c - x * n, turn: p.turn - h.turn } }, was = glide && her && B.open ? new Map([...on].map(([id, p]) => [id, round(her.at0, p.at0)])) : null
     const stay = new Set(bodies.map((b) => b.id))
     for (const [id, p] of on) if (!stay.has(id)) { drop(p); on.delete(id) }
-    for (const b of bodies) { const p = put(b); if (p.wreck) continue /* it lies as it broke: put where it belongs, it was whole again beside the last page (lost in a merge, 2026-12-23; held.check.mjs) */; cut(p); pose(p, rest(b)); p.whole = b.hullMax; if (p.boat) boats.counts(p, b); if (ship.has(p.kind)) arm(b, glide > 0) }
+    for (const b of bodies) { const p = put(b); if (p.wreck) continue /* it lies as it broke: put where it belongs, it was whole again beside the last page (lost in a merge, 2026-12-23; held.check.mjs) */; cut(p); pose(p, rest(b)); p.whole = b.hullMax; if (p.boat) boats.counts(p, b); if (ship.has(p.kind)) arm(b, glide > 0); if (b.id === 'him') ship.walled(p, !!b.most, false, !!(b.most || b.later)) }
     for (const b of bodies) if (b.rides) { const p = on.get(b.id), h = on.get('me').at0, q = round(h, p.at0); p.rides = q; aboard(p) }
     const me = on.get('me'); if (me && (eye.new || glide)) me.late = null // somebody wanted to see the end: she lies there
     if (eye.new) { comes = null; blows.done(); ridges.done(); hurt.clear(); for (const p of on.values()) if (ship.has(p.kind)) ship.stands(p, true) }
@@ -254,6 +254,8 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const aboard = (p) => boats.beside(p, on.get('me'), p.rides)
   /** What is bolted to her, each at the bay it has: [{ id, bay }], ../her/fit.js */
   const parts = (list) => { const her = on.get('me'); if (her) ship.fit(her, list) }
+  /** His bulkheads shut as one looks (../her/lives.js) */
+  const shuts = () => { const him = on.get('him'); if (him) ship.walled(him, true, true) }
 
   // ------------------------------------------------ a turn, act by act
   const wait = (s) => new Promise((go) => { if (s <= 0) return go(); waits.add({ t: clock + s, go }) })
@@ -457,7 +459,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     jolt, falls, heaps, mass,
     sound: (name, later) => sound(name, on.get('me'), later),
     field, open, hold, lean, dies,
-    get aside() { return aside }, deck, resize, frees, settle, rests, wrecks: () => boats.lies().map((w) => px([w.x, w.z], w.y)), arm, parts, seat: ship.seat, world: ship.heavens, seen, lies, arrive, shot, run, tick, px, flat, poly, face, low, high,
+    get aside() { return aside }, deck, resize, frees, settle, rests, wrecks: () => boats.lies().map((w) => px([w.x, w.z], w.y)), arm, parts, shuts, seat: ship.seat, world: ship.heavens, seen, lies, arrive, shot, run, tick, px, flat, poly, face, low, high,
     hear, loud, ready, voice, UP, S,
     rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
     edge: (c, f) => { const p = poly(c); return [p[f], p[(f + 1) % g.turns]] },
