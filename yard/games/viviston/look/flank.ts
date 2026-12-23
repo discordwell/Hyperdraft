@@ -6,6 +6,7 @@ export type Flank = {
   /** the line of her back, from the stern on: arms grow out of it between the first of these places and the last */ back: readonly (readonly [number, number])[];
   /** where her containers lie, seen through the openings: the far edge by the stern, the floor, how many beside and above one another, and how large each is */ hold: { x: number; floor: number; across: number; up: number; w: number; h: number };
   /** the line between her lips, from its corner to the tip of her bow: what is under it is her lower jaw. Left out, her mouth stays shut */ mouth?: readonly (readonly [number, number])[];
+  /** the middle of her eye. Left out, she has none */ eye?: readonly [number, number];
   /** the skin an arm grows out of */ skin: readonly [number, number, number];
 };
 /** Cut out of the picture of her whole body, her arms taken away. */
@@ -23,6 +24,7 @@ export const BARE: Flank = {
   back: [[150, 50], [190, 41], [220, 33], [280, 19], [340, 11], [400, 6], [460, 3], [520, 1], [940, 0], [1060, 2], [1120, 5], [1180, 10], [1240, 16]],
   hold: { x: 194, floor: 253, across: 6, up: 3, w: 154, h: 66 },
   mouth: [[1047, 277], [1090, 267], [1147, 255], [1197, 241], [1263, 219], [1313, 205], [1380, 191], [1430, 184], [1490, 183]],
+  eye: [1188, 168],
   skin: [0.80, 0.64, 0.62],
 };
 /** THE ONE LINE TO CHANGE for another flank. */
