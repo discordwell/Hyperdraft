@@ -26,7 +26,7 @@ function placeAt(l: FightLayout, i: number, n: number): { readonly x: number; re
   const h = l.hero.height;
   const back = i % 2;
   const room = (l.hero.feet.x - l.stage.x) / h - NEAREST - HALF;
-  const apart = Math.max(0.08, Math.min(0.3, room / Math.max(1, n - 1)));
+  const apart = Math.max(0.05, Math.min(0.3, room / Math.max(1, n - 1)));
   return { x: l.hero.feet.x - h * (NEAREST + apart * i), y: l.hero.feet.y - h * (0.04 + 0.09 * back), h: h * (0.88 - 0.12 * back) };
 }
 

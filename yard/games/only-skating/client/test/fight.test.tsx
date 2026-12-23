@@ -122,7 +122,7 @@ const tagsWith = (markup: string, attr: string): { readonly tag: string; readonl
 describe("a page of her deck", () => {
   // Regression (2026-12-23, a run of 37 cards at 1728 by 934): "Take one out" stood under the bar and Done off the page.
   it("holds a deck of up to 48 between what it asks and its button, on the owner's desk", () => {
-    const b = boxFor({ w: 1728, h: 934 });
+    const b = boxFor({ w: 1728, h: 934 }, "desk", true);
     if (!b.ok) throw new Error("no box");
     const edge = 16;
     const room = { w: b.box.size.w - 2 * edge, h: b.box.size.h - BAR_H - 2 * edge };
