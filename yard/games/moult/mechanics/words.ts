@@ -111,7 +111,7 @@ function same(op: Op, now: Now, of: (foe: EffectCtx["target"]) => number): numbe
 function land(op: Op, now: Now, n: (foe: EffectCtx["target"]) => number): number | null {
   const ev = op.op === "mech" ? op.ev : null;
   if (op.op === "damage" || ev === "pierce" || ev === "pierceAll" || ev === "topple") {
-    const amount = (foe: EffectCtx["target"]): number => (ev === "topple" ? n(foe) * count(now, "standing") : n(foe));
+    const amount = (foe: EffectCtx["target"]): number => (ev === "topple" ? n(foe) * count(now, "casts") : n(foe));
     // A foe with marks of its own takes another number than the rest: the card says what it does to one with none.
     return same(op, now, (foe) => hits(now, amount(foe), foe)) ?? same(op, now, (foe) => hits(now, amount(foe), null));
   }

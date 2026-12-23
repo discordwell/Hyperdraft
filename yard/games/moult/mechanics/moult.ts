@@ -190,9 +190,17 @@ function layCast(es: EncSim, s: Fight, n: number): void {
 }
 /** The cast that lies there is used up. */
 function castGone(es: EncSim, s: Fight): number {
-  const had = s.cast;
-  s.cast = 0;
+  const had = castTaken(s);
   if (had > 0) later(es, s, "gone");
+  return had;
+}
+
+/** The Shell in her cast: the one lying there, else the one standing in front of her. */
+const castOf = (s: Fight): number => (s.cast > 0 ? s.cast : (s.stand?.hp ?? 0));
+function castTaken(s: Fight): number {
+  const had = castOf(s);
+  if (s.cast > 0) s.cast = 0;
+  else Object.assign(s, { stand: null, roped: 0 });
   return had;
 }
 
@@ -386,13 +394,14 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
   },
   shutIn(es, s, n, ctx) {
     const foe = aimOf(es, ctx);
-    if (foe === null || s.cast <= 0) return;
-    s.shut.push({ foe, hp: s.cast, of: s.cast, open: n === 2 });
-    emitMech(es, MOULT, "shutIn", s.cast, () => "In it goes.", { foe });
-    s.cast = 0;
+    const hp = foe === null ? 0 : castTaken(s);
+    if (foe === null || hp <= 0) return;
+    s.shut.push({ foe, hp, of: hp, open: n === 2 });
+    emitMech(es, MOULT, "shutIn", hp, () => "In it goes.", { foe });
   },
   rope: (_es, s, n) => { if (s.stand !== null) s.roped = Math.max(s.roped, n) as 1 | 2; },
   topple(es, s, n, ctx) {
+    DOES.stand(es, s, 1, ctx);
     if (s.stand === null) return;
     const falls = Math.floor(s.stand.hp * n);
     s.stand = null;
@@ -409,8 +418,12 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
     later(es, s, "ate", ate);
   },
   wear: (es, s) => addBlock(es, PLAYER, castGone(es, s), SELF.source),
-  wearKeep: (es, s) => addBlock(es, PLAYER, s.cast, SELF.source),
-  chip(es, s, n) { if (s.cast > n) s.cast -= n; else castGone(es, s); },
+  wearKeep: (es, s) => addBlock(es, PLAYER, castOf(s), SELF.source),
+  chip(es, s, n) {
+    if (castOf(s) <= n) castGone(es, s);
+    else if (s.cast > 0) s.cast -= n;
+    else s.stand!.hp -= n;
+  },
   prop: (_es, s, n) => void (s.stand !== null && (s.stand = { hp: s.stand.hp + n, of: Math.max(s.stand.of, s.stand.hp + n) })),
   bait(es, s, _n, ctx) { const foe = aimOf(es, ctx); if (foe !== null) { castGone(es, s); busy(es, s, foe); } },
   baitHurt(es, s, _n, ctx) {
@@ -562,9 +575,11 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   limbsLeft: (_es, s) => limbsOf(s),
   limbsFight: (_es, s) => limbsOf(s) + s.lostFight,
   already: (_es, s) => (s.lost > 1 ? 1 : 0),
-  cast: (_es, s) => s.cast,
-  castTens: (_es, s) => Math.floor(s.cast / 10),
-  castHalf: (_es, s) => Math.floor(s.cast / 2),
+  cast: (_es, s) => castOf(s),
+  lying: (_es, s) => s.cast,
+  casts: (_es, s) => s.cast + (s.stand?.hp ?? 0),
+  castTens: (_es, s) => Math.floor(castOf(s) / 10),
+  castHalf: (_es, s) => Math.floor(castOf(s) / 2),
   standing: (_es, s) => s.stand?.hp ?? 0,
   anyCast: (_es, s) => (s.cast > 0 || s.stand !== null ? 1 : 0),
   soft: (es) => (soft(es) ? 1 : 0),
@@ -579,7 +594,7 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   metNow: (_es, s, ctx) => (ctx.target === null ? 0 : 3 * (s.met[ctx.target] ?? 0)),
   metEver: (_es, s, ctx) => (ctx.target === null ? 0 : 3 * (s.met[ctx.target] ?? 0) + 2 * (s.metEver[ctx.target] ?? 0)),
   aimEights: (es, _s, ctx) => (ctx.target === null ? 0 : Math.floor(blowOf(es, ctx.target) / 8)),
-  castThirds: (_es, s) => Math.floor(s.cast / 3),
+  castThirds: (_es, s) => Math.floor(castOf(s) / 3),
   before: (es) => es.enc.turnState.played,
   opens: (es) => (es.enc.turnState.played === 0 ? 1 : 0),
   rapped: (es, s, ctx) => (3 + es.enc.player.statuses.grit) * (2 ** (s.raps[cardOf(ctx) ?? -1] ?? 0) - 1),
@@ -725,7 +740,7 @@ export const RULES = [
   { id: "moult.moult", text: `Once a turn, for ${TUNING.cost} energy, moult: shed all your Shell. Gain 1 Might for every ${TUNING.per} Shell shed, your shell holds ${TUNING.grows} more, and lost limbs grow back.` },
   { id: "moult.smell", text: "Foes smell a moult. One that was going to do anything but attack goes for you instead." },
   { id: "moult.limb", text: "Each limb you have lost is one card fewer drawn each turn. You have four and can lose three." },
-  { id: "moult.cast", text: "The cast is the last shell you shed. It lies there until a card uses it. A standing cast takes the hits before you do." },
+  { id: "moult.cast", text: "The cast is the last shell you shed. It lies behind you until a card uses it. Stood up in front, it takes the hits before you do." },
 ] as const;
 
 const PAYLOAD = "moult";
@@ -816,11 +831,12 @@ const mechanic: Mechanic<Fight & Json> = {
     let { amount } = hit;
     if (s.wedge === 1) amount = Math.floor(amount / 2);
     const barely = Math.max(0, ...rules(es, "barely"));
-    if (barely > 0 && amount <= es.enc.player.statuses.grit) {
-      emitMech(es, MOULT, "barely", amount, () => "She barely felt it.", foe);
-      if (barely === 1 || from === null) return { pass: 0, block: true, amount: 0 };
-      later(es, s, "shrugged", amount, foe);
-      return { pass: amount, block: true, to: from };
+    const less = barely > 0 ? Math.min(amount, es.enc.player.statuses.grit) : 0;
+    if (less > 0) {
+      amount -= less;
+      emitMech(es, MOULT, "barely", less, () => `She barely felt it: ${less} less.`, foe);
+      if (barely === 2 && from !== null) pushEffect(es, [own("fallOn", less)], { ...SELF, subject: { subj: "enemy", uid: from } }, null);
+      if (amount === 0) return { pass: 0, block: true, amount: 0 };
     }
     if (s.slip > 0) {
       s.slip -= 1;

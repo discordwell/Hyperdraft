@@ -121,8 +121,8 @@ export type CountOf =
   | "moultsNow" | "moults" | "moulted"
   /** Limbs she lacks; has; has lost in the whole fight. 1 where she lacked one before the one just lost. */
   | "limbsLost" | "limbsLeft" | "limbsFight" | "already"
-  /** The Shell in the cast that lies there; 1 for every 10 of it; half of it; in the one that stands; 1 where there is a cast, lying or standing. */
-  | "cast" | "castTens" | "castHalf" | "standing" | "anyCast"
+  /** The Shell in her cast, the one lying there or else the one standing; 1 for every 10 of it; half of it; in the one that lies, the one that stands, both; 1 where there is a cast. */
+  | "cast" | "castTens" | "castHalf" | "lying" | "standing" | "casts" | "anyCast"
   /** 1 while she has no Shell; 1 while she has some. */
   | "soft" | "shelled"
   /** Hits of the next blows that will miss; limbs holding on to foes. */
@@ -180,7 +180,7 @@ export type Rule =
   | "nest" | "nestKnocked"
   /** For each limb a moult grows back, her next n attacks hit once more. */
   | "milk"
-  /** Hits no bigger than her Might do nothing to her (n 1), and land on whoever threw them (n 2). */
+  /** Every hit on her is smaller by her Might (n 1), and the foe takes the difference (n 2). */
   | "barely"
   /** A moult costs her n energy; gives 1 Might for every n Shell. */
   | "dear" | "per"
