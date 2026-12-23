@@ -11,6 +11,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Alive, dims, mote, type Patch } from "./alive.tsx";
+import { StripEnd } from "./black-bar.tsx";
 import { RESTED_CHIP, healedWords } from "./fight.tsx";
 import { sign, worn } from "./low-security.tsx";
 import { TAP, lineH, wrap } from "./phone/rect.tsx";
@@ -97,6 +98,12 @@ function Thing(props: { readonly of: Offer["what"]; readonly side: number }) {
   return <img alt="" draggable={false} src={still.url} style={{ display: "block", width: side, height: side }} />;
 }
 
+/**
+ * How many cards Ruth makes better: the mark such a card has on her page, and the number. As asked, 2026-12-23: on a page
+ * stands an icon and its number, and its sentence is behind the pointer; "Pick three cards of your deck, one at a time." stood here.
+ */
+const Betters = (props: { readonly n: number; readonly size: number }) => <><StripEnd h={props.size} /><span data-betters={props.n}>{props.n}</span></>;
+
 function Bay(props: { readonly offer: Offer; readonly at: Rect; readonly heal: number; readonly study: number; readonly line: ReactNode; readonly form: Form }) {
   const { offer, at, form } = props;
   const w = offerWords(offer.what, props.heal, props.study);
@@ -158,7 +165,7 @@ export function RestRoom(props: { readonly things: readonly Offer[]; readonly sl
       <div data-region="choice" role="group" aria-label="Rest" style={{ position: "relative", flex: "none", width: w, height: h }}>
         <Painted w={w} h={h} of={`rest ${form} ${things.map((t) => t.what).join()}`} draw={(b, pen) => wall(b, pen, p, h, things.map((t) => THINGS[t.what].lamp), tagH(form))} />
         {things.map((t, i) => (
-          <Bay key={t.what} offer={t} at={p.bays[i]!} heal={props.heal} study={props.study} form={form} line={t.what === "rest" ? <><Glyph name="health" size={size} /><span>{props.hp} → {props.hp + props.heal}/{props.most}</span></> : offerWords(t.what, 0, props.study).tip.line} />
+          <Bay key={t.what} offer={t} at={p.bays[i]!} heal={props.heal} study={props.study} form={form} line={t.what === "rest" ? <><Glyph name="health" size={size} /><span>{props.hp} → {props.hp + props.heal}/{props.most}</span></> : t.what === "study" ? <Betters n={props.study} size={size} /> : offerWords(t.what, 0).tip.line} />
         ))}
       </div>
       {/* The dark, over the whole room: while he sleeps a press anywhere on it goes on. */}
