@@ -1055,7 +1055,7 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
       </div>
       {o.face !== undefined && pit !== null && (
         <div data-pit="" data-tip-clear="" style={at(pit)}>
-          <DigOnButton face={o.face} k={dig} form="desk" r={{ x: 0, y: 0, w: pit.w, h: pit.h }} up={pit.y - Math.max(0, ...places.offers.map((r) => r.y + r.h))} />
+          <DigOnButton face={o.face} k={dig} form="desk" r={{ x: 0, y: 0, w: pit.w, h: pit.h }} />
         </div>
       )}
       {cards.length > 0 && (
