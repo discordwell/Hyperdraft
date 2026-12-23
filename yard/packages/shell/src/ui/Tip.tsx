@@ -30,6 +30,7 @@ import { PopoutTerms, Words } from "./Words.tsx";
 import { looked, tipLook } from "../app/looks.ts";
 import { isGuarded, swallowReleaseClick } from "./click.ts";
 import { eventNow, whenHeld } from "./hold.ts";
+import { ATTR } from "../page.ts";
 import { BoxContext } from "../app/box.ts";
 import { StoreContext } from "../app/context.tsx";
 import type { CardFace, Namespace } from "../game.ts";
@@ -154,7 +155,9 @@ export function actsOf(el: Element, acts?: boolean): boolean {
 export const TAP_WHOLE = "data-tap-whole";
 
 /** Whether an anchor is a control that does nothing now (disabled): its words say why. */
-const refuses = (el: Element): boolean => (el as Partial<HTMLButtonElement>).disabled === true || el.getAttribute?.("aria-disabled") === "true";
+const refuses = (el: Element): boolean => (el as Partial<HTMLButtonElement>).disabled === true || el.getAttribute?.("aria-disabled") === "true" || saysWhy(el);
+/** Whether it says why where it is pressed (ui/refused.ts), itself or what it stands in. */
+const saysWhy = (el: Element): boolean => el.closest?.(`[${ATTR.whyNot}]`) != null;
 
 /** The attribute an anchor carries where it says whether it acts (`useTip`'s `acts`); none where it leaves it to its kind. */
 const TIP_ACTS = "data-tip-acts";
@@ -625,7 +628,9 @@ export class Tips {
    * pressed with a still mouse, over the foes' statuses and the forecast, after 56 of 66 Works at 1024 by 768. On a
    * control that does nothing now, whose words say why (a card that costs more energy than is left), they stay open, or
    * open at once: the press asked. Regression (the kit's look at a train game, 2026-12-22): a click on such a card took
-   * its words away and did nothing else.
+   * its words away and did nothing else. So it is where the press falls on a word of such a card: the card's own words open
+   * in place of the word's (a lead's look, 2026-12-23: there it said nothing). What says why where it is pressed
+   * (ui/refused.ts) has said it: nothing opens for it, and what is open stays.
    */
   pressed(e: PointerAt & Partial<TouchAt>): void {
     // Every press starts with its tap free to open words (`holdOnly` takes that from it).
@@ -638,8 +643,10 @@ export class Tips {
     this.last = { x: e.clientX, y: e.clientY };
     this.disarm();
     const on = this.innermost();
-    if (on !== undefined && refuses(on.el) && !this.hushed) {
-      if (this.open === null) this.show(on.id, on.words(), on.anchor(), false, on.el);
+    const shut = on !== undefined && (refuses(on.el) || !actsOf(on.el)) ? this.hovered.filter((x) => x.el.isConnected && refuses(x.el)).at(-1) : undefined;
+    if (shut !== undefined && !this.hushed) {
+      if (saysWhy(shut.el)) this.waiting = this.open === null ? shut.id : null;
+      else if (this.open?.id !== shut.id && this.open?.pinned !== true) this.show(shut.id, shut.words(), shut.anchor(), false, shut.el);
       return;
     }
     if (this.open !== null && !this.open.pinned) this.clear();
@@ -944,10 +951,11 @@ const PRESSED_BY = `[data-card], ${ACTING}`;
 /**
  * Whether a mouse's click on an anchor goes to its page (rule 6): the anchor is the innermost under the click, acts on
  * no click itself, and stands in nothing that does (a word inside a hand card is the card's to pick up; LN503, the owner
- * could not play a card picked up by a click).
+ * could not play a card picked up by a click), nor in what has just said why it takes no press (ui/refused.ts): a click on
+ * a thing in a shop that is too dear opened the rules at one of its words (a player's film, 2026-12-23).
  */
 export function clickGoesToPage(el: HTMLElement, target: Element, acts?: boolean): boolean {
-  if (target.closest("[data-tip]") !== el) return false;
+  if (target.closest("[data-tip]") !== el || saysWhy(target)) return false;
   if (actsOf(el, acts) || el.parentElement?.closest(PRESSED_BY) != null) return false;
   const actor = target.closest(PRESSED_BY);
   return actor === null || actor === el || !el.contains(actor);
