@@ -4,8 +4,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { goingOn } from "../../../../packages/shell/src/app/going-on.ts";
 import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
 import type { Said } from "../../../../packages/shell/src/lesson/lead.ts";
+import { told } from "../../../../packages/shell/src/lesson/lead.ts";
 import { lessonLeft, playLesson } from "../../../../packages/shell/src/lesson/play.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
@@ -57,7 +59,7 @@ ${leaves ? '[data-region="water"] > * { opacity: 0 !important; transition: opaci
 `;
 
 /** Where what is moved is on the page. */
-const TAKES = (take: Move["take"]): string => (take === "card" ? '[data-hand-card]:not([data-cant])' : `[data-figure-of="${FIG.follower(take.follower)}"]`);
+const TAKES = ({ take, to }: Move): string => (take === "card" ? `[data-hand-card]${to === "maren" ? "" : ":not([data-cant])"}` : `[data-figure-of="${FIG.follower(take.follower)}"]`);
 const TO: Readonly<Record<Move["to"], string>> = { strike: '[data-drop="place:s"]', guard: '[data-drop^="place:g"]', food: '[data-drop="place:e"]', water: '[data-region="water"]', maren: '[data-region="ink"] > span' };
 const ENDS = '[data-control="end-turn"]';
 
@@ -137,10 +139,22 @@ export function LessonLook(props: { readonly m: Model; readonly box: DesignBox; 
     dives();
     live.anew();
   }, []);
+  // Asked for on the title with no run under way, it leads to the page where one begins: a stranger stood at the title again "without a word" (2026-12-23).
+  useEffect(() => store.subscribe(() => {
+    const { screen, save } = store.getSnapshot().shell;
+    if (screen === "title" && goingOn(save) === null) store.send({ kind: "newRunPage" });
+  }), [store]);
   const [at, setAt] = useState<{ readonly take: Rect | null; readonly to: Rect } | null>(null);
   const now = m.obs === null ? null : lesson.at(m.obs);
-  const next = said.waits === null || plays || now === null ? null : waters()[said.at]!.move(now);
-  const [take, to] = next === null ? [null, null] : next === "end" ? [null, ENDS] : [TAKES(next.take), TO[next.to]];
+  const step = waters()[said.at]!;
+  // While a card in her arm waits for its colour the three of them are over it, and none is pointed at.
+  const inArm = m.local.arms.length > 0 && step.inArm !== undefined;
+  const next = said.waits === null || plays || inArm || now === null ? null : step.move(now);
+  const text = said.good !== null || now === null ? said.text : inArm ? step.inArm!() : told(step, now).text;
+  useLayoutEffect(() => {
+    if (text !== said.text) store.say({ ...said, text });
+  }, [store, said, text]);
+  const [take, to] = next === null ? [null, null] : next === "end" ? [null, ENDS] : [TAKES(next), TO[next.to]];
   useLayoutEffect(() => {
     if (to === null) return setAt(null);
     const look = (): void => {

@@ -30,9 +30,10 @@ const TURN = 3;
 const LIFE = 2;
 /** The two hunters' health: what Bosun takes as he is; and what he takes once he has eaten, with Whisk beside him. */
 const HUNTER = { first: 2, second: 5 } as const;
-/** Everyone in the second water is somebody else than in the first; three more squids than two followers can stop. */
-const UID = { hunter: 11, squid: 2, more: [4, 5, 6] } as const;
-const CARDS = { bosun: "grouper", source: "source_glow", whisk: "goatfish", ink: "source_glow" } as const;
+/** Everyone in the second water is somebody else than in the first; and then more squids than two followers and a ghost can stop. */
+const UID = { hunter: 11, squid: 2, more: [4, 5, 6, 7] } as const;
+/** What goes into the ink is too dear to be played, and of no colour: she picks what it does. */
+const CARDS = { bosun: "grouper", source: "source_glow", whisk: "goatfish", ink: "rockfish" } as const;
 /** The Pack Squid's: it has no rule of its own to read, and its kin are squids. */
 const HUNT = fightId("a1-first-stragglers");
 /** What a foe does, by its actions' names: the hunter only grows, a squid strikes. */
@@ -136,7 +137,12 @@ const orders = (w: Water): readonly { readonly follower: number; readonly kind: 
 const sent = (w: Water, kinds: string): boolean => orders(w).some((o) => kinds.includes(o.kind));
 const lives = (w: Water): boolean => w.obs.run.hp > 0;
 const beaten = (w: Water): boolean => w.obs.screen.view === "encounter" && w.obs.screen.enemies.length === 0;
-const inked = (w: Water): boolean => fallOf(w).hand.length === 0 && fallOf(w).sources.length < 2;
+const inked = (w: Water): boolean => fallOf(w).hand.length === 0;
+/** What END TURN would come to now. */
+const comesTo = (w: Water): "won" | "lost" | null => {
+  const o = w.obs.turn?.outcome ?? null;
+  return winsOf(o, UID.hunter) ? "won" : o?.after?.hp === 0 ? "lost" : null;
+};
 /** For the hand that drags; with the keys nothing is dragged. */
 const by = (says: string): string => (inputKind() === "keys" ? says.replace("Drag", "Put") : says);
 /** The water she has just tried and lost: why is said with what it asks again, not before. */
@@ -145,7 +151,7 @@ export const misses = (over: string | null): void => void (missed = over);
 
 /** What is taken hold of, and where it goes: for the bubbles that show it (look.tsx). A follower by its id, or a card of the hand. */
 export type Move = { readonly take: { readonly follower: number } | "card"; readonly to: "strike" | "guard" | "food" | "water" | "maren" };
-type Taught = Step<Water> & { /** It goes on in the water, and in the turn, the step before it left. */ readonly goesOn?: true; /** More of the hunt comes as it begins. */ readonly comes?: true; /** What is heard as it goes on. */ readonly heard?: string; /** What is to be done next, for as long as the page points at it; "end": END TURN. */ move(now: Water): Move | "end" | null };
+type Taught = Step<Water> & { /** It goes on in the water, and in the turn, the step before it left. */ readonly goesOn?: true; /** More of the hunt comes as it begins. */ readonly comes?: true; /** What is heard as it goes on. */ readonly heard?: string; /** What is to be done next, for as long as the page points at it; "end": END TURN. */ move(now: Water): Move | "end" | null; /** Said while a card stands in her arm and waits for its colour. */ readonly inArm?: () => string };
 
 const WITH_INK = /^(order|play|mech:fall:ink):/;
 
@@ -213,16 +219,22 @@ const steps = (): readonly Taught[] => {
       state: ink,
       moves: WITH_INK,
       also: WITH_INK,
-      // Without ink nothing stops the squids; inked, everyone she has is just enough.
-      given: (w) => !inked(w) || winsOf(w.obs.turn?.outcome ?? null, UID.hunter),
-      asks: "",
-      then: [(w) => (inked(w) ? "" : by(missed === "Ink" ? "Nothing stopped them. Drag the card to Maren as ink." : "Drag the card to Maren as ink: its light stops every squid."))],
+      // Closed only where her turn would neither win nor lose it: the squids are dazzled, and not everyone strikes yet.
+      given: (w) => !inked(w) || comesTo(w) !== null,
+      asks: "Dazzled squids neither strike nor block.",
+      then: [(w) => {
+        if (inked(w)) return comesTo(w) === "lost" ? "The ghost guards one strike, and four come. Press UNDO." : "";
+        return by(missed === "Ink" ? "A squid got to Maren. Drag the card to her as ink." : "Four squids, two fish. Drag the card to Maren as ink.");
+      }],
+      inArm: () => (missed === "Ink" ? "Glow stops every squid. Heat kills every squid." : "This card has no colour: pick what its ink does."),
       good: beaten,
       answer: "",
       move: (w) => {
-        if (!inked(w)) return fallOf(w).hand.length > 0 ? { take: "card", to: "maren" } : null;
+        if (!inked(w)) return { take: "card", to: "maren" };
+        const is = comesTo(w);
+        if (is !== null) return is === "won" ? "end" : null;
         const waits = fallOf(w).followers.find((f) => !orders(w).some((o) => o.follower === f.id && o.kind === "s"));
-        return waits === undefined ? "end" : { take: { follower: waits.id }, to: "strike" };
+        return waits === undefined ? null : { take: { follower: waits.id }, to: "strike" };
       },
     },
   ];
