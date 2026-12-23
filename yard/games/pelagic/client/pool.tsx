@@ -1,0 +1,256 @@
+// What she pays with: the sources laid, each a token over the shell cup her mana stands in, and how mana comes into it. A
+// source goes from where its card was let go to its place there, and a drop of its colour falls from it into the cup; as
+// her turn comes round every one of them lets a drop fall; and what a card gives comes from where that was let go. The
+// number counts each drop as it is in. What is paid is gone from it at once.
+
+import type { CSSProperties } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
+import type { Point, Rect } from "../../../packages/shell/src/game.ts";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { at } from "../../../packages/shell/src/ui/place.ts";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { COLOUR_WORD } from "../mechanics/types.ts";
+import { cup } from "../skin/ui.ts";
+import type { Laying } from "./board/live.ts";
+import { live } from "./board/live.ts";
+import { CHIP, Count } from "./count.tsx";
+import { landed, nudge, swim } from "./offered.tsx";
+import type { Colour, FallView } from "./shape.tsx";
+import { THING, VALUE, ZONE } from "./shape.tsx";
+import { StoneToken } from "./stones.tsx";
+import { TERM } from "./table.tsx";
+
+const COLOURS: readonly Colour[] = ["glow", "drift", "heat"];
+
+const word = (c: string): string => `${c[0]!.toUpperCase()}${c.slice(1)}`;
+
+/** The mana's words: all she may spend now, and what each colour holds. */
+export function manaLine(fall: Pick<FallView, "manaNow" | "mana">): string {
+  const each = [...COLOURS.filter((c) => fall.mana[c] > 0).map((c) => `${fall.mana[c]} ${c}`), ...(fall.mana.any > 0 ? [`${fall.mana.any} of any colour`] : [])];
+  // No "seam" (the module's word for a two-colour source, which no player is told; the first-timer's reading).
+  return `${fall.manaNow} to spend now, from your sources; a source of two colours gives either.${each.length === 0 ? "" : ` In the pool: ${each.join(", ")}.`}`;
+}
+
+/** The skin's shell cup (skin/ui.ts `cup`), the mana's ground (L61). */
+const CUP_SVG = cup();
+/**
+ * The mana as the packet draws it (L61; packet-lime-mat.md sections 3 and 5, the table's "Mana" row): lit beads in a
+ * shell's cup, all she may spend now as the big number in it, each colour's bead under that with its count and a pearl for
+ * mana of any colour with the amount beside it. With a play in the hand the number says what it leaves.
+ */
+function ManaCup(props: { readonly fall: FallView; readonly then: number | null; readonly w: number; readonly h: number; readonly quiet: boolean }) {
+  const { fall } = props;
+  const pool = COLOURS.filter((c) => fall.mana[c] > 0);
+  const then = props.then === null || props.then === fall.manaNow ? null : props.then;
+  // On a phone the two numbers of a held card stand past the cup's sides, as large as its text is anywhere.
+  const big = Math.max(props.quiet && then !== null ? PHONE.text : 0, Math.round(Math.min(props.h * 0.36, 30) * (then === null ? 1 : 0.8)));
+  const bead = Math.max(PHONE.text, Math.round(props.h * 0.2));
+  return (
+    <div data-region="mana" style={{ position: "relative", width: props.w, height: props.h, flex: "none" }}>
+      <svg aria-hidden="true" viewBox="-76 -54 152 108" preserveAspectRatio="none" width={props.w} height={props.h} style={{ position: "absolute", inset: 0 }} dangerouslySetInnerHTML={{ __html: CUP_SVG }} />
+      <span className="row" style={{ position: "absolute", left: "8%", right: "8%", top: "21%", justifyContent: "center", alignItems: "center", gap: 3, flexWrap: "nowrap", fontSize: big, lineHeight: 1, color: "var(--game-glow)" }}>
+        <Count n={fall.manaNow} title="Mana" line={manaLine(fall)} field={VALUE.manaNow} thing={THING.term(TERM.mana)} size={big} quiet={props.quiet} style={{ minWidth: 0, minHeight: 0, ...(then === null ? {} : { color: "var(--paper)", fontSize: props.quiet ? big : Math.round(big * 0.8) }) }} />
+        {then !== null && <span className="display" data-mana-then={then} style={{ whiteSpace: "nowrap" }}>→ {then}</span>}
+      </span>
+      {/* On a phone the cup is as small as its number: each colour stands beside it. */}
+      <div className={props.quiet ? "col" : "row"} style={{ position: "absolute", ...(props.quiet ? { left: "100%", bottom: -3, gap: 0, lineHeight: 1 } : { left: "4%", right: "4%", top: "57%", gap: pool.length + (fall.mana.any > 0 ? 1 : 0) > 3 ? 3 : 6 }), justifyContent: "center", alignItems: "center", flexWrap: "nowrap" }}>
+        {pool.map((c) => (
+          <Count key={c} glyph={c} n={fall.mana[c]} title={word(c)} line={`${word(c)} mana in the pool.`} field={VALUE.mana(c)} thing={THING.term(c)} size={bead} quiet={props.quiet} style={{ color: "var(--paper)", minWidth: 0, minHeight: 0, flex: "none", gap: 2 }} />
+        ))}
+        {fall.mana.any > 0 && <Count glyph="generic" n={fall.mana.any} title="Any colour" line="Mana of any colour in the pool." size={bead} quiet={props.quiet} style={{ color: "var(--paper)", minWidth: 0, minHeight: 0, flex: "none", gap: 2 }} />}
+      </div>
+    </div>
+  );
+}
+
+export type Laid = { readonly tokens: readonly Rect[]; readonly cupH: number };
+/** How the sources' tokens lie over the mana's cup: their places in `rect`, and the cup's height. */
+export function sourcesAt(rect: Rect, n: number, size: number, phone: boolean): Laid {
+  // On a phone they stand in one row, one over another past what it holds, so none lies on the water over it.
+  const perRow = phone ? Math.max(1, n) : Math.max(1, Math.floor((rect.w + 3) / (size + 3)));
+  const rows = Math.ceil(n / perRow);
+  const step = size + (phone && n > 1 ? Math.min(3, (rect.w - n * size) / (n - 1)) : 3);
+  const cupH = Math.max(phone ? 28 : 36, Math.min(Math.round(rect.w * 0.6), rect.h - rows * (size + 3) - 4));
+  const top = rect.y + rect.h - cupH - 4 - rows * (size + 3) + 3;
+  return { cupH, tokens: Array.from({ length: n }, (_, i): Rect => {
+    const row = Math.floor(i / perRow);
+    const wide = step * (Math.min(perRow, n - row * perRow) - 1) + size;
+    return { x: rect.x + (rect.w - wide) / 2 + (i % perRow) * step, y: top + row * (size + 3), w: size, h: size };
+  }) };
+}
+
+/** A source's name, as a player says it (the cold read read "Source drift"). */
+export const sourceName = (colours: readonly Colour[]): string => `${colours.map((c) => COLOUR_WORD[c]).join(" or ")} source`;
+
+/**
+ * The sources laid, each a round token of its colours (a rested one dim), over the mana's cup. On a phone the sources
+ * and the mana are one anchor of words a finger finds (LN4011: each token and each count was under a tap), its line
+ * saying each source and the pool; on a desk each part has its own.
+ */
+export function Sources(props: {
+  readonly fall: FallView;
+  readonly rect: Rect;
+  readonly size: number;
+  readonly laid: Laid;
+  /** What is left to spend after the play she holds. */
+  readonly then: number | null;
+  /** Whether a step is being told, her turn, and by how much every time here is multiplied (offered.tsx `paceOf`). */
+  readonly telling: boolean;
+  readonly turn: number;
+  readonly pace: number;
+}) {
+  const { rect, size, pace } = props;
+  const phone = useForm() === "phone";
+  const { tokens, cupH } = props.laid;
+  const cupW = Math.min(rect.w, Math.round(cupH * (phone ? 1.4 : 1.75)));
+  const { fall, beads, over } = usePour(props);
+  const stones = fall.stones.colours ?? [];
+  const laid = fall.sources.length === 0 ? "No source laid." : `${fall.sources.length} ${fall.sources.length === 1 ? "source" : "sources"} laid: ${fall.sources.map((s) => `${s.colours.join(" or ")}${s.rested ? " (spent)" : ""}`).join(", ")}.`;
+  const tip = useTip({ title: "Sources and mana", line: `${laid}${stones.length === 0 ? "" : ` ${stones.length === 1 ? "Stone" : "Stones"}: ${stones.map((c) => COLOUR_WORD[c]).join(", ")}.`} ${manaLine(fall)}` }, { page: THING.term(TERM.source) });
+  const cell = (r: Rect): CSSProperties => ({ ...at({ ...r, x: r.x - rect.x, y: r.y - rect.y }), ...(pace === 0 ? {} : { transition: `left ${120 * pace}ms ease-out, top ${120 * pace}ms ease-out` }) });
+  const cupEl = useRef<HTMLDivElement>(null);
+  const newest = useRef<HTMLDivElement>(null);
+  const last = fall.sources.at(-1)?.card ?? null;
+  const was = useRef({ last, n: fall.sources.length });
+  useLayoutEffect(() => {
+    if (fall.sources.length > was.current.n && last !== was.current.last && props.telling) nudge(newest.current, pace);
+    was.current = { last, n: fall.sources.length };
+  }, [last, fall.sources.length]);
+  const cupAt: Rect = { x: rect.x + (rect.w - cupW) / 2, y: rect.y + rect.h - cupH, w: cupW, h: cupH };
+  return (
+    <>
+      <div {...(phone ? tip : {})} data-zone={ZONE.sources} style={at(rect)}>
+        {fall.sources.map((s, i) => <div key={s.card} ref={s.card === last ? newest : null} style={cell(tokens[i]!)}><SourceToken card={s.card} colours={s.colours} rested={s.rested} size={size} quiet={phone} /></div>)}
+        {stones.map((c, i) => <div key={`stone-${i}`} style={cell(tokens[fall.sources.length + i]!)}><StoneToken nth={i} colour={c} size={size} quiet={phone} /></div>)}
+        <div ref={cupEl} style={{ position: "absolute", left: (rect.w - cupW) / 2, bottom: 0 }}>
+          <ManaCup fall={fall} then={props.then} w={cupW} h={cupH} quiet={phone} />
+        </div>
+      </div>
+      <OnItsWay {...props} />
+      {beads.map((b) => (
+        <Falls key={b.id} bead={b} cup={cupAt} pace={pace} onIn={() => {
+          answers(cupEl.current, b.colour, pace);
+          // One of several is a little higher than the one before it.
+          landed("shows", Math.min(6, Math.round(b.after / MS.apart)));
+          over(b.id);
+        }} />
+      ))}
+    </>
+  );
+}
+
+/** A source laid: a round token of its colours. `quiet`: a part of the phone's one anchor, no card a finger presses. */
+function SourceToken(props: { readonly card: number; readonly colours: readonly Colour[]; readonly rested: boolean; readonly size: number; readonly quiet: boolean }) {
+  const name = sourceName(props.colours);
+  const tip = useTip({ title: name, line: `It gives one ${props.colours.map((c) => COLOUR_WORD[c]).join(" or ")} mana a turn${props.rested ? "; spent this turn" : ""}.` }, { page: THING.term(TERM.source) });
+  const card = props.quiet ? {} : { "data-card-uid": props.card, "data-card-zone": ZONE.sources };
+  return (
+    <span {...(props.quiet ? {} : tip)} {...card} role="img" aria-label={name} data-rested={props.rested ? "" : undefined} style={{ ...CHIP, width: props.size, height: props.size, borderRadius: props.size / 2, display: "flex", alignItems: "center", justifyContent: "center", opacity: props.rested ? 0.45 : 1, boxSizing: "border-box" }}>
+      {props.colours.map((c) => (
+        <Glyph key={c} name={c} size={Math.round(props.size * (props.colours.length > 1 ? 0.45 : 0.7))} />
+      ))}
+    </span>
+  );
+}
+
+
+// ---- on its way into the cup ------------------------------------------------------------------------------------------------
+
+/** How long a source takes from where its card was let go to its place (beats.tsx `lays`); a drop of its mana from there into the cup, and one from out in the water; and how long after each other several fall, in ms at Normal. */
+const MS = { falls: 90, comes: 230, apart: 45 } as const;
+type Tint = Colour | "any";
+const TINTS: readonly Tint[] = [...COLOURS, "any"];
+const tint = (c: Tint): string => (c === "any" ? "var(--paper)" : `var(--game-${c})`);
+/** A drop of mana on its way: from its source, or from out in the water. */
+type Bead = { readonly id: number; readonly colour: Tint; readonly from: Point; readonly ms: number; readonly after: number };
+/** What stood when the pool was last read, the turn it was last filled on, and what has come since and is still under way. */
+type Pour = { readonly fall: FallView; readonly filled: number; readonly beads: readonly Bead[]; readonly made: number };
+
+const middle = (r: Rect): Point => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+const samePool = (a: FallView, b: FallView): boolean => a.manaNow === b.manaNow && a.sources.map((x) => x.card).join() === b.sources.map((x) => x.card).join() && TINTS.every((c) => a.mana[c] === b.mana[c]);
+
+/** Where the drops of what has come into the pool set out from, and in what colours. `anew`: her turn fills it from all she has. */
+export function poured(from: FallView, to: FallView, anew: boolean, laid: Laid): readonly Omit<Bead, "id">[] {
+  const { sources } = to;
+  const of = (i: number): Bead["from"] => middle(laid.tokens[i] ?? laid.tokens.at(-1)!);
+  const falls = (i: number, colours: readonly Colour[], nth: number): Omit<Bead, "id"> => ({ colour: colours[0] ?? "any", from: of(i), ms: MS.falls, after: nth * MS.apart });
+  if (anew) return [...sources.flatMap((s, i) => (s.rested ? [] : [{ i, colours: s.colours }])), ...(to.stones.colours ?? []).map((c, i) => ({ i: sources.length + i, colours: [c] }))].map(({ i, colours }, nth) => falls(i, colours, nth));
+  const isNew = sources.flatMap((s, i) => (s.rested || from.sources.some((x) => x.card === s.card) ? [] : [falls(i, s.colours, 0)]));
+  if (isNew.length > 0) return isNew;
+  const water = live.letGo ?? { x: laid.tokens[0]?.x ?? 0, y: 0 };
+  return TINTS.flatMap((c) => Array.from({ length: Math.max(0, to.mana[c] - from.mana[c]) }, () => c)).slice(0, 6).map((colour, i) => ({ colour, from: water, ms: MS.comes, after: i * MS.apart }));
+}
+
+/** The pool as it is seen: what is paid is gone at once, and what comes is in it as each drop of that is. */
+function usePour(o: { readonly fall: FallView; readonly laid: Laid; readonly telling: boolean; readonly turn: number; readonly pace: number }): { readonly fall: FallView; readonly beads: readonly Bead[]; readonly over: (id: number) => void } {
+  const { fall, turn, pace } = o;
+  const [s, set] = useState<Pour>({ fall, filled: turn, beads: [], made: 0 });
+  let now = s;
+  if (!samePool(fall, s.fall)) {
+    const rose = fall.manaNow > s.fall.manaNow;
+    const anew = rose && turn > s.filled;
+    const comes = rose && pace > 0 && (anew || o.telling) ? poured(s.fall, fall, anew, o.laid).map((b, i): Bead => ({ ...b, id: s.made + i })) : [];
+    now = { fall, filled: anew ? turn : s.filled, beads: rose ? [...s.beads, ...comes] : [], made: s.made + comes.length };
+    set(now);
+  }
+  const over = useCallback((id: number) => set((x) => ({ ...x, beads: x.beads.filter((b) => b.id !== id) })), []);
+  const { beads } = now;
+  const less = (n: number, by: readonly Bead[]): number => Math.max(0, n - by.length);
+  const mana = beads.length === 0 ? fall.mana : (Object.fromEntries(TINTS.map((c) => [c, less(fall.mana[c], beads.filter((b) => b.colour === c))])) as FallView["mana"]);
+  return { fall: { ...fall, mana, manaNow: less(fall.manaNow, beads) }, beads, over };
+}
+
+const BEAD = 17;
+/** A drop of mana, on its way into the cup. */
+function Falls(props: { readonly bead: Bead; readonly cup: Rect; readonly pace: number; readonly onIn: () => void }) {
+  const { bead, cup, pace } = props;
+  const el = useRef<HTMLSpanElement>(null);
+  const box = (p: Point, size: number): Rect => ({ x: p.x - size / 2, y: p.y - size / 2, w: size, h: size });
+  // One that has far to come is larger, so that it is seen to come.
+  const home = box(bead.from, bead.ms > MS.falls ? BEAD * 1.6 : BEAD);
+  useLayoutEffect(() => {
+    if (el.current === null) return;
+    const falls = swim(el.current, home, home, box({ x: cup.x + cup.w / 2, y: cup.y + cup.h * 0.3 }, BEAD * 0.8), { ms: bead.ms * pace, after: bead.after * pace, ease: "in", over: true });
+    falls.onfinish = props.onIn;
+    return () => falls.cancel();
+  }, []);
+  return <span ref={el} aria-hidden="true" data-mana-falls={bead.colour} style={{ position: "absolute", left: home.x, top: home.y, width: home.w, height: home.h, boxSizing: "border-box", zIndex: "var(--z-flight)", pointerEvents: "none", borderRadius: "50%", border: "2px solid var(--ink)", background: `radial-gradient(circle at 34% 30%, var(--paper) 0 16%, ${tint(bead.colour)} 34%)` }} />;
+}
+
+/** The cup gives as a drop falls into it, and a ring of its colour goes out over it. */
+function answers(cup: HTMLElement | null, colour: Tint, pace: number): void {
+  if (cup === null || pace === 0) return;
+  nudge(cup.querySelector(`[data-value-of="${VALUE.manaNow}"]`), pace);
+  const ring = document.createElement("span");
+  Object.assign(ring.style, { position: "absolute", left: "18%", right: "18%", top: "10%", height: "44%", borderRadius: "50%", border: `3px solid ${tint(colour)}`, pointerEvents: "none" });
+  ring.setAttribute("aria-hidden", "true");
+  cup.append(ring);
+  ring.animate([{ transform: "scale(.2)", opacity: 1 }, { transform: "scale(1.25)", opacity: 0 }], { duration: 260 * pace, easing: "ease-out" }).onfinish = () => ring.remove();
+}
+
+/** A source on its way from where its card was let go to its place over the cup: the token it will be, large as it comes out of the card. */
+function OnItsWay(props: Parameters<typeof Sources>[0]) {
+  const { fall, rect, size, pace } = props;
+  const phone = useForm() === "phone";
+  const all = useSyncExternalStore(live.subscribe, live.laying, live.laying).filter((x) => !fall.sources.some((s) => s.card === x.card));
+  const { tokens } = sourcesAt(rect, fall.sources.length + 1 + fall.stones.n, size, phone);
+  return all.map((x) => <Goes key={x.id} {...x} to={tokens[fall.sources.length]!} phone={phone} pace={pace} />);
+}
+function Goes(props: Laying & { readonly to: Rect; readonly phone: boolean; readonly pace: number }) {
+  const { to, phone, from } = props;
+  const el = useRef<HTMLSpanElement>(null);
+  const big = phone ? 44 : 78;
+  const home: Rect = { x: from.x - big / 2, y: from.y - big / 2, w: big, h: big };
+  useLayoutEffect(() => {
+    if (el.current === null) return;
+    const goes = swim(el.current, home, home, to, { ms: Math.max(1, props.ms - 24), ease: "in", over: true });
+    return () => goes.cancel();
+  }, []);
+  return (
+    <span ref={el} aria-hidden="true" data-source-goes={props.card} style={{ position: "absolute", left: home.x, top: home.y, zIndex: "var(--z-flight)", pointerEvents: "none" }}>
+      <SourceToken card={props.card} colours={props.colours} rested={false} size={big} quiet />
+    </span>
+  );
+}

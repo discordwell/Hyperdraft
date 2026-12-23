@@ -1,7 +1,9 @@
 // One whole run of a test player on one build, as `bin/play-build.ts` writes it: a line of JSON. What each field means is
 // said here once; the readers (reading.ts, the route's numbers, the habits' shares) take rows and nothing else.
 //
-// A kit file (kit.ts): it is copied into the build it runs on, so it imports nothing.
+// A kit file (kit.ts): it is copied into the build it runs on, so it imports nothing but types.
+
+import type { ActsPart } from "./acts.ts";
 
 /** A fight of the run. */
 export type KitFight = {
@@ -48,6 +50,8 @@ export type KitRow = {
   readonly salt: number;
   /** The run log the start came from (`--starts`), by its run id. */
   readonly start?: string;
+  /** Of a fight set up by hand (`--positions`, whose id `start` is): what the run's modules hold as it ends, a best line or a purse of their own. */
+  readonly mech?: unknown;
   /** "capped": cut off, by the sim's own limits on a fight's turns and a run's actions, with no end. */
   readonly result: "won" | "lost" | "capped";
   /**
@@ -101,6 +105,8 @@ export type KitRow = {
   /** The cards owned at the end that sat out the fights, said as `deck` says its own; absent where none did. */
   readonly home?: readonly string[];
   readonly relics: readonly string[];
+  /** With `--acts`: what there was to do in each turn and what was done, and every choice between fights (acts.ts). */
+  readonly acts?: ActsPart;
   /** What the player was on this build, spelled out: the flags of the build's own sim, and what the kit laid on top. */
   readonly plays: string;
   /** The kit that played it, by the hash of its files. */

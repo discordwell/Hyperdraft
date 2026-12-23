@@ -30,13 +30,13 @@ import { useId, useLayoutEffect, useRef } from "react";
 import { andList, capitalize } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, FigureId, Point, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
-import { saysAttrs } from "../../../packages/shell/src/page.ts";
+import { ATTR, saysAttrs } from "../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
-import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
+import { arrivedStyle, useAlong } from "../../../packages/shell/src/ui/presence.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { TipProps, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -876,8 +876,8 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
   const took = tookWords(e.took, props.name);
   const ult = e.ultimates.length === 0 ? "" : ` ${ultimateWords(e.ultimates)}: ${e.ultimates.length === 1 ? `an ${ULTIMATE}` : `${e.ultimates.length} ${ULTIMATE}s`}.`;
   const tip = useTip({ title: `Land on ${props.name(e.foe ?? 0)}: ${whole(deals)} damage`, line: `${e.words}${ult}${took === "" ? "" : ` ${took}.`}${e.goesOn === true ? "" : ` ${afterLine(e, props.hp ?? null)}`}` });
-  // Its foe first: a mark never stands at an empty spot (ui/presence.ts), as a plate and an intent wait.
-  const arrived = useArrived(FIG.foe(e.foe ?? 0));
+  // Its foe first: a mark never stands at an empty spot (ui/presence.ts). It goes along with it, as its plate and its intent do.
+  const arrived = useAlong(FIG.foe(e.foe ?? 0));
   const phone = props.phone === true;
   const lit = props.ready === true || props.ringed === true;
   const crack = phone ? LETS_GO_PHONE : 22;
@@ -910,7 +910,7 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
       actionKey={e.key}
       tip={tip}
       // No tooltip lies over it, the line's own above all: it is what she reads the line for (shell `placeTip`).
-      attrs={{ "data-tip-clear": "", "data-land": FIG.foe(e.foe ?? 0), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(props.ready === true ? { "data-ready": "true" } : {}), ...(props.ringed === true ? { "data-ringed": "true" } : {}) }}
+      attrs={{ "data-tip-clear": "", "data-land": FIG.foe(e.foe ?? 0), [ATTR.goesWith]: FIG.foe(e.foe ?? 0), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(props.ready === true ? { "data-ready": "true" } : {}), ...(props.ringed === true ? { "data-ringed": "true" } : {}) }}
       style={{ ...at(props.rect), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, background: lit ? "var(--hot)" : "var(--paper)", color: lit ? "var(--on-hot)" : "var(--on-paper)", border: `${phone ? "2px" : "var(--stroke-heavy)"} solid ${lit ? "var(--ink)" : "var(--hot)"}`, display: "flex", flexDirection: "column", gap: phone ? 1 : 3, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: "auto", ...(props.fell ? { outline: `${phone ? 2 : 3}px solid ${lit ? "var(--ink)" : "var(--hot)"}`, outlineOffset: phone ? 0 : -1 } : {}), ...(props.ready === true ? { animation: "skate-land-ready 1.5s ease-in-out infinite" } : {}), ...(props.ringed === true ? { outline: "3px solid var(--hot)", outlineOffset: 4 } : {}), ...arrivedStyle(arrived) }}
     >
       {props.ready === true && <style>{PULSE}</style>}
@@ -1084,6 +1084,7 @@ export function Sticker(props: { readonly turn: LineTurn | null; /** What the ri
       {priced !== null && (
         <span className="display" data-ride-takes={takes ?? "unknown"} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", lineHeight: 1, ...moves }}>
           <Harm after={priced.after} hp={hp} glyph={15} {...(lit ? { ink: ON_LIT } : {})} then={then == null ? undefined : sureAfter(then.after)} />
+          {priced.stops !== undefined && <Glyph name="waits" size={17} />}
           {KEPT_BADGES.filter((g) => badges.includes(g) || thenBadges.includes(g)).map((g) => (
             <Glyph key={g} name={g} size={17} style={badges.includes(g) ? (thenBadges.includes(g) ? {} : { opacity: 0.35 }) : wouldCome()} />
           ))}

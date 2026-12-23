@@ -26,11 +26,11 @@ const popNumber = (it: Pop): string => it.n.toLocaleString("en-US");
 export const popText = (it: Pop): string => popSign(it) + popNumber(it);
 
 /**
- * A number's size by the force behind it: a game's sheet may set the least (`--pop-least`) and what the greatest adds
- * (`--pop-more`). One on a figure stays inside the width it is given.
+ * A number's size by the force behind it: a game's sheet may set the least (`--game-pop-least`) and what the greatest adds
+ * (`--game-pop-more`). One on a figure stays inside the width it is given.
  */
 const popSize = (it: Pop): string => {
-  const size = `calc(var(--pop-least, 28px) + ${it.force} * var(--pop-more, 56px))`;
+  const size = `calc(var(--game-pop-least, 28px) + ${it.force} * var(--game-pop-more, 56px))`;
   return it.room === null ? size : `min(${size}, ${Math.round(it.room / (popNumber(it).length * SIGN_EM))}px)`;
 };
 /** A sign of a number at its widest, in em of its size. */
@@ -48,7 +48,7 @@ function OnBody(props: { readonly it: Pop; readonly since: number; readonly left
   const slam = it.still ? 1 : 1 + 0.25 * (1 - ease(Math.min(1, since / ON_BODY.lands)));
   return (
     <div data-fx="pop" data-fx-of={it.of} data-fx-who={it.who} data-fx-still={it.still ? "true" : undefined} style={{ position: "absolute", left: it.at.x, top: it.at.y - POP_RISE * going ** 2, opacity: 1 - going, transform: `translate(-50%, -50%) scale(${slam})` }}>
-      <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: "0.12em", fontSize: popSize(it), lineHeight: 1, whiteSpace: "nowrap", color: it.force > 0.45 ? "var(--pop-hot, inherit)" : undefined, textShadow: "var(--pop-edge, 0 0 4px var(--ink), 0 2px 0 var(--ink))" }}>
+      <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: "0.12em", fontSize: popSize(it), lineHeight: 1, whiteSpace: "nowrap", color: it.force > 0.45 ? "var(--game-pop-hot, inherit)" : undefined, textShadow: "var(--game-pop-edge, 0 0 4px var(--ink), 0 2px 0 var(--ink))" }}>
         {it.of === "blocked" && <Glyph glyphs={props.glyphs} name={props.glyphs["guard"] === undefined ? "block" : "guard"} size="0.72em" />}
         <span>
           <span data-fx-sign={popSign(it)}>{popSign(it)}</span>

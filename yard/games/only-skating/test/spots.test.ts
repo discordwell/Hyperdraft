@@ -215,6 +215,9 @@ describe("The Teeming", () => {
     expect(standing(one)).toHaveLength(2);
     const few = endTurn(game, lineFor(S, 5), `land:${first(S)}`).state;
     expect(viewOf(few).next.map((x) => x.n), "and the sign says how many").toEqual([2]);
+    // Each of them bites for 10 as he comes up, and the sign says that too: at first of all three.
+    expect([viewOf(S).nextSwing, viewOf(few).nextSwing]).toEqual([30, 20]);
+    expect(S.run.hp - one.run.hp).toBe(20);
     const two = endTurn(game, lineFor(one, 5), `land:${first(one)}`).state;
     expect(standing(two)).toHaveLength(1);
     const price = landing(lineFor(two, 5), first(two));
@@ -231,12 +234,21 @@ describe("The Licensed", () => {
     expect(landing(lineFor(S, 120), him).landing.trick).toBeUndefined();
     expect(landing(lineFor(S, 40), standing(S)[1]!.uid).landing.trick).toBeUndefined();
   });
+  it("costs 4 health for each landing till she has it, and nothing for the one that takes it or any after", () => {
+    const quiet = (s: GameState) => edit(game, s, (es) => es.enc.enemies.forEach((e) => (e.intent!.hesitate = true)));
+    const trooper = standing(S)[1]!.uid;
+    const lost = (s: GameState, uid: number) => s.run.hp - endTurn(game, quiet(s), `land:${uid}`).state.run.hp;
+    expect(landing(lineFor(S, 5), trooper).words).toContain("No licence: you lose 4 health.");
+    expect([lost(lineFor(S, 5), trooper), lost(lineFor(S, 5), him)]).toEqual([4, 0]);
+    const taken = endTurn(game, quiet(lineFor(S, 5)), `land:${him}`).state;
+    expect(lost(lineFor(taken, 5), trooper)).toBe(0);
+  });
   it("then no Privateer charges her for riding, and each new one gives her 15 coin, for the rest of the act", () => {
     // Nobody but him does anything.
     const alone = (s: GameState) => edit(game, s, (es) => es.enc.enemies.filter((e) => (e.uid as number) !== him).forEach((e) => (e.intent!.hesitate = true)));
     const rich = edit(game, S, (es) => void (es.run.gold = 100));
     const rides = (s: GameState) => endTurn(game, alone(lineFor(s, 10)), "ride").state;
-    expect(rides(rich).run.gold).toBe(100 - 8);
+    expect(rides(rides(rich)).run.gold).toBe(100 - 8);
     const taken = endTurn(game, alone(lineFor(rich, 40)), `land:${him}`).state;
     expect(rides(rides(taken)).run.gold, "both his moves, and he charges for neither").toBe(100);
     // The two of the next fight, as it opens.
@@ -259,6 +271,14 @@ describe("More Licences", () => {
     const intent = read(game, three).enc.enemies[0]!.intent;
     expect(intent).not.toBeNull();
     expect(trickNow(three)!.n).toBe(0);
+  });
+  it("costs 5 health for each page he reads: a ride, or a landing on somebody else, and one more from the next as he comes in", () => {
+    const quiet = (s: GameState) => edit(game, s, (es) => es.enc.enemies.slice(1).forEach((e) => (e.intent!.hesitate = true)));
+    const lost = (s: GameState, end: string) => s.run.hp - endTurn(game, quiet(s), end).state.run.hp;
+    const trooper = standing(S)[1]!.uid;
+    expect(landing(lineFor(S, 5), trooper).words).toContain("He reads on: you lose 5 health.");
+    expect([lost(lineFor(S, 0), "ride"), lost(lineFor(S, 5), `land:${trooper}`), lost(lineFor(S, 5), `land:${him}`)], "2 of the ride's are for closing in").toEqual([7, 5, 0]);
+    expect(lost(lineFor(S, 5000), `land:${him}`), "all three at once, and the next one reads as he comes").toBe(5);
   });
   it("sends him back to the first page with a landing that leaves him up", () => {
     const three = wait(wait(S));
@@ -332,6 +352,13 @@ describe("The Bought", () => {
     const only = edit(game, s, (es) => es.enc.enemies.slice(1).forEach((e) => (e.intent!.hesitate = true)));
     const after = endTurn(game, only, `land:${standing(S)[1]!.uid}`).state;
     expect(after.run.hp, "nobody hit her").toBe(only.run.hp);
+    // On anything else it costs her 4, whether she lands or rides, and he hits as he meant to.
+    const still = edit(game, lineFor(S, 5), (es) => es.enc.enemies.forEach((e) => (e.intent!.hesitate = true)));
+    expect(landing(still, standing(S)[1]!.uid).words).toContain("Not his trick: you lose 4 health.");
+    const lost = (s: GameState, end: string): number => s.run.hp - endTurn(game, s, end).state.run.hp;
+    expect(lost(still, `land:${standing(S)[1]!.uid}`)).toBe(4);
+    const mine = edit(game, same(still), (es) => es.enc.enemies.forEach((e) => (e.intent!.hesitate = true)));
+    expect(lost(still, "ride") - lost(mine, "ride"), "a ride that isn't on it").toBe(4);
     expect(trickNow(after)!.n).toBe(1);
     expect(hpOf(after, him)).toBe(112);
   });
@@ -429,9 +456,17 @@ describe("Acquired", () => {
     expect(over(out)).toBe(true);
     expect(out.run.relics).toContain(part("velvet_rope"));
   });
+  it("has the Attendant at the back: no landing reaches him while a Crawler stands", () => {
+    const him = first(S);
+    const lands = (s: GameState) => viewOf(s).lands.map((l) => l.foe);
+    expect(lands(lineFor(S, 500))).not.toContain(him);
+    const s = endTurn(game, lineFor(S, 500), `land:${standing(S)[1]!.uid}`).state;
+    expect(hpOf(s, him), "nor runs on to him").toBe(128);
+    expect(lands(lineFor(s, 10))).toEqual([him]);
+  });
   it("is an ordinary fight once the Attendant is down", () => {
     const him = first(S);
-    const s = endTurn(game, lineFor(S, 128), `land:${him}`).state;
+    const s = endTurn(game, lineFor(edit(game, S, (es) => void (es.enc.enemies = es.enc.enemies.slice(0, 1))), 128), `land:${him}`).state;
     expect(trickNow(s)!.state).toBe("gone");
   });
 });

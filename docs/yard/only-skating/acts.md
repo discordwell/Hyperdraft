@@ -93,13 +93,17 @@ energy for each card that was free), *Sleep When You're Dead* (0 of 15, −10), 
 **What hardly exists.** Of 168 cards 60 give, 35 save, 4 deny (Chicken, Hush Money, Yank, Did You See That?), 3 return and 72 are
 size alone. Two ways to play are missing: the deck that keeps them from moving, and the deck that plays one card all fight.
 
-**Where foes have no answer.** To Block that stays: only the Receiver, and the Scab's Bailiff if she owes. To many tricks a
-turn: only the Critic, past the sixth. To what she draws and to her energy: nobody takes either. Most of what the foes of Acts 2
-and 3 do punishes riding, which she does on one turn in sixteen.
+**Where foes have an answer.** To Block that stays: the Picture Framer, the Receiver, and the Scab's Bailiff if she owes. To many
+tricks a turn: only the Critic, past the sixth. To what she draws: a Licensed Privateer in Act 2 and the Critic in Act 3, a card
+each. To her energy: nobody. Most of what the foes of Acts 2 and 3 do punishes riding, which she does on one turn in sixteen.
+
+**A foe's answer has to be his first move.** The three were first given theirs as a second or a third move, and in 56 fights of
+Act 3 not one was made in time to change anything; in 42 of Act 2, three were. Whoever is still up at the end of her first turn
+makes one move, and most fights end on the next.
 
 ## Eight changes, the weightiest first
 
-Weight is from 1 to 5. Only the first is in the game.
+Weight is from 1 to 5. The first, the third and the sixth are in the game.
 
 1. **Whoever steps into a cleared room of Act 3 swings as he comes in** (5; done, `content/act3.ts` `swingsIn`). His first hit, on
    the Block she lands with; the sign of who is next in and the landing's words say it before. Clearing a room now has a price,
@@ -108,15 +112,16 @@ Weight is from 1 to 5. Only the first is in the game.
    Act 2, at its level.
 2. **A second room for the Huntsman and for Act 1's boss and hard fights, on Hard** (5; `content/act2.ts` `WAVES2`, `content/act1.ts`
    `ACT1_WAVES`). They fall by turn 2 in 61 to 89 of 100; Suet, with two rooms, in 28. Before any more health.
-3. **A foe of Act 3 takes the Block she has left** (4; the Picture Framer's *Straighten It*: `collect`, the Receiver's word, and
-   `keepers` in `SAID_BY`, `mechanics/line/foes.ts`). He hangs her wall on himself. A wall that stays is then something to spend.
+3. **A foe of Act 3 takes the Block she has left** (4; done: the Picture Framer's *Straighten It*, `collect`, the Receiver's word).
+   He hangs her wall on himself. A wall that stays is then something to spend.
 4. **Riding on keeps the energy she has not spent** (4; one line in `mechanics/line/ride.ts` `rideOn`, `s.next.energy`). Tried on 23
    of the same runs: she rides on 19 turns of a hundred in Act 1 for 13 before, 12 for 7 in Act 2, 6 for 5 in Act 3; 18 won for 19. The
    wager is a wager in two acts, and no more runs are won. Not on *Hold It*, where riding is always right already.
 5. **Finders Keepers begins its wait again with each fight** (4; `mechanics/line/company.ts` `companyOpens`). The wait grows from fight
    to fight without end, and a person who had it called the run decided on day 3 of Act 2.
-6. **Someone takes a card or an energy from her** (3; a new foe's word beside `rope`, on `s.next.draw` or `s.next.energy`, for a foe of
-   Act 2 and one of Act 3). It is the one answer to two more cards a turn and to free tricks, and no foe has it.
+6. **Someone takes a card from her** (3; done: the Licensed Privateer's *Impound* in Act 2 and the Critic's *Cut That* in Act 3, the
+   word `lift`, `mechanics/line/foes.ts`). Her next hand is a card short, never of its last. A card and not an energy, since she
+   ends a turn with two or three cards over and one energy, and cards seen are what the runs that win have more of.
 7. **The parts nobody takes** (3; `mechanics/line/parts.ts`, `tuning.ts`). Flat Bar: a card costs 1 *at most*, and a free one stays
    free. Training Wheels: the multiplier stops at 8, not 4 (`timesMost`). Razor Tail: plain cards cost 0 and do not Snap.
 8. **A wish: three cards that deny and three that return** (3; `mechanics/line/cards.ts`). Deny: a trick that makes the foe in front
@@ -332,7 +337,7 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Razor Tail | gives | an energy for each plain card, once a fight | Your plain cards cost 0 and Snap. | a place | boss; Act 1, a boss |
 | The Strongbox | size only |  |  | a place | boss; Act 1, its boss |
 | Wood Chipper | gives | 3 plays a fight, card and energy; a card of the deck | Once a fight you can feed it a card from your hand. Three copies come out, each good for one free play. The card is gone from your deck for good. | a place | rare; Act 1, the first stash |
-| The Provost's Whistle | denies | every foe's first turn | Every foe loses its turn on the first turn of a fight, and when a line rides on a second time. | a place | common; Act 1, one hard fight's own |
+| The Provost's Whistle | denies | every foe's turn at her first ride, and at a line's second | The first time you ride on in a fight, and when a line rides on a second time, every foe loses its turn. | a place | common; Act 1, one hard fight's own |
 | Shopping Cart | size only |  |  | a place | uncommon; Act 1, a shop |
 | Bail Money | denies | one turn, the one she would die on | When you would die, pay all your coin and get 1 health for every 3. Nothing hurts you again until your next turn. | a place | uncommon; Act 1, a shop |
 | Stencil | size only |  |  | a place | common; Act 1, a shop |
@@ -361,7 +366,6 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Loose Trucks | gives | 1 energy a turn, from turn 2 | 1 more energy every turn. Each fight starts with a wipe-out. | a place | boss; Act 1, a boss |
 | Twin Tail | gives | a trick for each one played at no energy | Your tricks that cost 0 happen twice. | a place | boss; Act 1, a boss |
 | Pro Model | gives | a card and an energy for each Style, once a fight | Each fight starts with all your Styles in play. | a place | rare; Act 1, any shop or hard fight |
-| Crossed Ledger | denies | every Bailiff's turn, while another foe stands | Bailiffs you owe hit the other foes, not you, while any stand. Those on your side hit twice as hard. | a place | rare; Act 1, any shop or hard fight |
 | Worn-In Deck | size only |  |  | a place | rare; Act 1, the first stash |
 | Two-Tone Deck | size only |  |  | a place | rare; Act 1, any shop or hard fight |
 | Notched Deck | size only |  |  | a place | rare; Act 2, one hard fight's own |

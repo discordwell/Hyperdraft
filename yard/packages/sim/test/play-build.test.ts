@@ -7,6 +7,8 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { describe, expect, it } from "vitest";
+import type { CardId } from "@yard/core";
+import { game as stubMap } from "../../../games/stub-map/content/index.ts";
 import { measuringRung } from "../../../harness/jobs/ladder.ts";
 import { linkModules } from "../../../harness/run/on-build.ts";
 import { readManifest } from "../../core/node/manifest.ts";
@@ -152,6 +154,47 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     expect(play("camp.jsonl", ...random, "--camp", "0").code).toBe(0);
     expect(rowsOf("camp.jsonl").map((r) => r.player)).toEqual(["--bot random --camp 0", "--bot random --camp 0"]);
     expect(play("none.jsonl", ...random, "--camp", "half").said).toContain("--camp takes a share");
+  }, 60_000);
+
+  it("writes what each turn came to and changes no run by it", () => {
+    const random = ["--player", "--bot random", "--runs", "6"];
+    expect(play("quiet.jsonl", ...random).code).toBe(0);
+    expect(play("acts.jsonl", ...random, "--acts").code).toBe(0);
+    const [quiet, acts] = [same(rowsOf("quiet.jsonl")), same(rowsOf("acts.jsonl"))];
+    expect(acts.map(({ acts: _, ...r }) => r)).toEqual(quiet);
+    for (const r of acts) expect(r.acts!.turns.filter((t) => t.turn === 1)).toHaveLength(r.fights.length);
+  }, 60_000);
+
+  it("turns a choice of a player round, says so in its rows, and refuses words that name none", () => {
+    const random = ["--player", "--bot random", "--runs", "6", "--acts"];
+    expect(play("turned.jsonl", ...random, "--turned", "always skipCard").code).toBe(0);
+    const rows = rowsOf("turned.jsonl");
+    const took = (rs: typeof rows): string[] => rs.flatMap((r) => r.acts!.chose.filter((c) => c.open.includes("skipCard")).map((c) => c.took));
+    expect(rows[0]!.player).toBe("--bot random --turned always skipCard");
+    expect(new Set(took(rows))).toEqual(new Set(["skipCard"]));
+    expect(new Set(took(rowsOf("acts.jsonl"))).size).toBeGreaterThan(1);
+    expect(play("none.jsonl", ...random, "--turned", "rather skipCard").said).toContain("--turned takes never");
+  }, 60_000);
+
+  it("goes through runs again by their own actions, whoever is named as the player", () => {
+    const again = play("again.jsonl", "--player", "--bot greedy", "--acts", "--again", join(dir, "acts.jsonl"));
+    expect(again.code).toBe(0);
+    const [first, second] = [same(rowsOf("acts.jsonl")), same(rowsOf("again.jsonl"))];
+    const ran = (rs: typeof first) => rs.map(({ plays: _, player: __, ...r }) => r);
+    expect(ran(second)).toEqual(ran(first));
+    expect(play("no.jsonl", "--player", "--bot greedy", "--again", join(dir, "quiet.jsonl")).said).toContain("holds no run with its actions");
+  }, 60_000);
+
+  it("plays a fight set up by hand, by the player and by the line that goes with it", () => {
+    const deck = Object.keys(stubMap.content.cards).filter((c) => stubMap.content.cards[c as CardId]!.rarity === "starter");
+    const at = { id: "one", case: Object.keys(stubMap.content.cases)[0], deck: [...deck, ...deck, ...deck], hand: [deck[0], deck[1]], turns: 1, foes: [500], mech: { gathered: { n: 3 } } };
+    writeFileSync(join(dir, "positions.json"), JSON.stringify([{ ...at, line: [[deck[1]]] }]));
+    expect(play("positions.jsonl", "--player", "--bot greedy", "--runs", "2", "--acts", "--positions", join(dir, "positions.json")).code).toBe(0);
+    const rows = rowsOf("positions.jsonl");
+    expect(rows.map((r) => r.start).sort()).toEqual(["one", "one", "one by the line", "one by the line"]);
+    for (const r of rows) expect(r.acts!.turns).toMatchObject([{ turn: 1, fresh: 2 }]);
+    for (const r of rows) expect(r.mech).toMatchObject({ gathered: { n: 3 } });
+    for (const r of rows.filter((x) => x.start === "one by the line")) expect(r.acts!.turns[0]!.did).toEqual([deck[1]]);
   }, 60_000);
 
   it("refuses a file whose runs under that name were another player's, and flags that are no player's", () => {

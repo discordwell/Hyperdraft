@@ -141,8 +141,6 @@ export function lineOffersCard(game: Game, run: RunState, card: CardId): boolean
 const WANTS: Readonly<Partial<Record<PartKey, (game: Game, run: RunState) => boolean>>> = {
   // A Style to have out.
   pro_model: (game, run) => Object.values(run.deck).some((c) => game.content.cards[c.card]?.type === "habit"),
-  // A Bailiff to turn on somebody, or one who is on her side already.
-  crossed_ledger: (_game, run) => (debtRunOf(run)?.blessings.length ?? 0) > 0,
   // A blessing, whose debt may still be paid.
   cracked_deck: (_game, run) => (debtRunOf(run)?.blessings.length ?? 0) > 0,
   gods_wheels: (_game, run) => (debtRunOf(run)?.blessings.length ?? 0) > 0,

@@ -9,5 +9,6 @@ export { picturesIn } from "../skin/alive.ts";
 export { HER, HIGH, herAlive, slopeAlive, wideFor } from "../skin/slope.ts";
 export { frame as storyFrame } from "../skin/story/frame.ts";
 export { hoopArt, stopAlive } from "../skin/stops/index.ts";
+export { unknownAlive } from "../skin/unknowns/index.ts";
 export { storyAlive } from "../skin/story/index.ts";
 export { sceneOf } from "./table.tsx";

@@ -464,7 +464,10 @@ export class Effects {
       }
       case "status": {
         if (b.delta <= 0 || this.level() === "off") return;
-        const plate = this.locate(attrIs(ATTR.plateOf, b.who));
+        // Over the figure where its numbers are: one that has just run off left its plate where it was. A mark a game puts
+        // off the page hides the numbers alone.
+        const born = this.locate(attrIs(ATTR.numbersOf, b.who));
+        const plate = born !== null && born.x + born.w > 0 ? born : this.locate(attrIs(ATTR.plateOf, b.who));
         if (plate === null) return;
         this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: plate, from: t0, until: t0 + Math.max(dur, STAMP_MS) });
         return;
