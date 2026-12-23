@@ -40,8 +40,9 @@ export type Board = {
   readonly seed: number;
   /** The share of the most health it begins with. */
   readonly health: number;
-  /** The foe's health times this. */
+  /** The foe's health times this; and the foes' altogether no less than `least`, for a deck that would still be done with them in a few turns. */
   readonly long: number;
+  readonly least?: number;
   /** Turns played before the fight is left. */
   readonly turns: number;
   /** The shuffle is one that deals the cards tried into the first hand. */
@@ -211,7 +212,7 @@ function runWith(game: Game, base: RunState, act: number, things: readonly strin
 const DEALS = 60;
 
 /** The fight of `board` as it begins, with `things` owned. `pair`: both things of the pair, whichever are owned. */
-export function begin(game: Game, usual: readonly Usual[], board: Board, things: readonly string[], pair: readonly string[] = things): GameState {
+export function begin(game: Game, usual: readonly Usual[], board: Board, things: readonly string[], pair: readonly string[] = things): { readonly state: GameState; /** The foes' health before it was made longer. */ readonly foe: number } {
   const base = board.base === "start" ? started(game).run : usual[board.base]!.run;
   const own = runWith(game, base, board.act, things, pair);
   own.run.hp = Math.max(1, Math.round(own.run.maxHp * board.health));
@@ -221,7 +222,7 @@ export function begin(game: Game, usual: readonly Usual[], board: Board, things:
     const state = core.cloneState({ ...own, run: { ...own.run, seed: core.seed(mix(board.seed, k, 0x9a1)) } });
     const def = caseOf(game, board.case);
     core.startEncounter({ game, state, log: quietLog }, { caseId: def.id, soured: false, street: def.street ? { act: state.run.act, day: 2 } : null });
-    if (state.screen.screen !== "encounter") return state;
+    if (state.screen.screen !== "encounter") return { state, foe: 0 };
     const hand = state.screen.enc.piles.hand.map((h) => state.run.deck[h.uid]?.card);
     let held = 0;
     for (const c of cards) {
@@ -234,13 +235,15 @@ export function begin(game: Game, usual: readonly Usual[], board: Board, things:
     if (held === cards.length) break;
   }
   const state = best!.state;
-  if (board.long !== 1 && state.screen.screen === "encounter") {
+  const foe = foesHealth(state);
+  const times = Math.max(board.long, (board.least ?? 0) / Math.max(1, foe));
+  if (times !== 1 && state.screen.screen === "encounter") {
     for (const e of state.screen.enc.enemies) {
-      e.hp = Math.round(e.hp * board.long);
-      e.maxHp = Math.round(e.maxHp * board.long);
+      e.hp = Math.round(e.hp * times);
+      e.maxHp = Math.round(e.maxHp * times);
     }
   }
-  return state;
+  return { state, foe };
 }
 
 const starts = new WeakMap<Game, GameState>();
@@ -433,11 +436,12 @@ const MOST_ACTS = 3000;
 export function playFight(game: Game, usual: readonly Usual[], job: FightJob, pair: readonly string[] = job.things): Fight {
   const from = process.cpuUsage();
   const { board } = job;
-  let state = begin(game, usual, board, job.things, pair);
+  const begun = begin(game, usual, board, job.things, pair);
+  let { state } = begun;
+  const { foe } = begun;
   const player = new Player(game, job);
   const maxHp = state.run.maxHp;
   const hp0 = state.run.hp;
-  const foe = Math.round(foesHealth(state) / board.long);
   const hp: number[] = [];
   const dealt: number[] = [];
   const plays: number[] = [];

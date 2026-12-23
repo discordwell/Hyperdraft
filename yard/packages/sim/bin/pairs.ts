@@ -212,7 +212,7 @@ function told(job: FightJob, f: Fight, where: string): string {
   const { board } = job;
   const base = board.base === "start" ? "the starting deck" : `usual deck ${board.base}`;
   return [
-    `\n${job.things.join(" + ")} at ${where}, in ${base}, by the ${job.who} player${board.dealt === true ? ", dealt into the first hand" : ""}, foe ${f.foe} health times ${board.long}: ${f.end} on turn ${f.turns}, health ${f.hp0} to ${f.hp.at(-1)} of ${f.maxHp}, blows for ${f.swung} in all, ${f.healed} healed, a foe did something in ${f.acted} of ${f.foeTurns} turns`,
+    `\n${job.things.join(" + ")} at ${where}, in ${base}, by the ${job.who} player${board.dealt === true ? ", dealt into the first hand" : ""}, foe ${f.foe} health times ${board.long}${board.least === undefined ? "" : ` or ${board.least} in all`}: ${f.end} on turn ${f.turns}, health ${f.hp0} to ${f.hp.at(-1)} of ${f.maxHp}, blows for ${f.swung} in all, ${f.healed} healed, a foe did something in ${f.acted} of ${f.foeTurns} turns`,
     ...(f.log === undefined ? [`  health by turn: ${f.hp.join(" ")}`, `  damage by turn: ${f.dealt.join(" ")}`] : f.log.map((t, n) => `  ${n + 1}. ${t.did.join(", ")} | ${t.foes} | health ${t.hp}, foe ${t.left} (${t.good} of ${t.ways} ways as good)`)),
   ].join("\n");
 }

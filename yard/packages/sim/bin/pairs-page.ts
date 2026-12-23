@@ -71,7 +71,7 @@ export function page(o: PageOf): string {
       : m.plays >= 25 ? `Up to ${Math.round(m.plays)} cards are played in one turn${against(w.plays)}.`
       : m.healed * 2 >= m.late - m.early && m.healed >= 0.5 ? `${n1(m.healed)} health comes back a turn${against(w.healed)}, and ${n1(m.lost)} is lost${against(w.lost)}.`
       : `Damage grows from ${n1(m.early)} a turn to ${n1(m.late)}${f.pair.length === 1 ? "" : ` (${n1(w.early)} to ${n1(w.late)} without)`}, and ${n1(m.lost)} health is lost a turn${against(w.lost)}.`;
-    return `${what} It held in ${within(held)} fights against foes with four times their health (${decks})${alone}.`;
+    return `${what} It held in ${within(held)} fights against foes with four times their health or more (${decks})${alone}.`;
   };
   const decides = (f: Found): string => {
     const d = f.decides!;
@@ -134,7 +134,7 @@ export function page(o: PageOf): string {
     "## How to read it, and what it cannot see",
     "",
     "- Lock: nothing is lost after the third turn, however long the fight. At once: the fight is won in a turn or two. For ever: health or damage comes back or grows without end.",
-    "- Each pair is played in the starting deck and in decks that runs of the build's quick player come to hold, at bosses and hard fights with one foe, both things in the first hand. A foe has four times its health for a lock, so an ordinary pair is beaten first.",
+    "- Each pair is played in the starting deck and in decks that runs of the build's quick player come to hold, at bosses and hard fights with one foe, both things in the first hand. For a lock a foe is given four times its health, or as much as the deck cannot take in fourteen turns, so an ordinary pair is beaten first.",
     "- The players look one turn ahead. A pair that needs three turns of building before it does anything, or a third thing beside it, is not seen.",
     "- Not tried: cards made better, fights with several foes that are not a boss's or an act's only hard ones, and what is owned outside the deck and the relics.",
   ].join("\n")}\n`;

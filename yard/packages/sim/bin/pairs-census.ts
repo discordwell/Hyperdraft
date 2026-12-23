@@ -214,14 +214,25 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
     const from = all.length === 0 ? 0 : (s.salt * 7) % all.length;
     return [...all.slice(from), ...all.slice(0, from)].filter((_, i) => i % Math.max(1, Math.floor(all.length / 2)) === 0).slice(0, 2);
   };
-  // The two boards every pair is tried on: one where the starting deck slowly dies, early, and one where a usual deck does.
   const first = fights.filter((c) => c.act <= 2);
-  const base = first.flatMap((c): Board[] => {
-    const at = { case: c.id, act: c.act, seed: 0, health: 1, long: LONG, turns: 8 };
-    return [{ ...at, base: "start" }, ...usualAt(c.act).map((u): Board => ({ ...at, base: u }))];
-  });
-  const bare = await play("bare", base.map((b): Unit => ({ pair: [], jobs: [0, 1, 2, 3].map((k) => ({ things: [], board: { ...b, seed: seedOf(k) }, who: "quick" })) })));
-  const worth = base.map((board, i) => ({ board, rate: mean(bare[i]!.map((f) => lossRate(f))), long: mean(bare[i]!.map((f) => f.turns)) / board.turns }));
+  const base = [
+    ...first.flatMap((c) => (["start", ...usualAt(c.act)] as const).map((b) => ({ c, b }))),
+    ...fights.filter((c) => c.act > 2 && c.tier === "boss").flatMap((c) => usualAt(c.act).map((b) => ({ c, b }))),
+  ].map(({ c, b }): Board => ({ case: c.id, act: c.act, base: b, seed: 0, health: 1, long: LONG, turns: 8 }));
+  const bareUnit = (b: Board): Unit => ({ pair: [], jobs: [0, 1, 2, 3].map((k) => ({ things: [], board: { ...b, seed: seedOf(k) }, who: "quick" })) });
+  const bare = await play("bare", base.map(bareUnit));
+  // A deck that is done with such foes before the turns are out is given longer ones: none of its fights would tell how long a pair holds.
+  const least = new Map<Board["base"], number>();
+  for (const [i, b] of base.entries()) {
+    const fs = bare[i]!;
+    if (fs.filter((f) => f.end === "won").length * 2 > fs.length) least.set(b.base, Math.max(least.get(b.base) ?? 0, Math.round(18 * mean(fs.map((f) => total(f.dealt) / f.turns)))));
+  }
+  const lengthen = (b: Board): Board => (b.long === 1 || !least.has(b.base) ? b : { ...b, least: least.get(b.base)! });
+  const longer = base.filter((b) => least.has(b.base));
+  const again = new Map((await play("bare", longer.map((b) => bareUnit(lengthen(b))))).map((fs, i) => [longer[i]!, fs]));
+  // The two boards every pair is tried on: one where the starting deck slowly dies, early, and one where a usual deck does.
+  const worth = base.map((b, i) => ({ b, fs: again.get(b) ?? bare[i]! })).filter((x) => x.b.act <= 2)
+    .map(({ b, fs }) => ({ board: lengthen(b), rate: mean(fs.map((f) => lossRate(f))), long: mean(fs.map((f) => f.turns)) / b.turns }));
   const good = (w: (typeof worth)[number]): number => w.rate * Math.min(1, w.long / 0.7) ** 2;
   const bySlow = [...worth].sort((x, y) => good(y) - good(x));
   const most = Math.max(...first.map((c) => c.act));
@@ -286,7 +297,7 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
   // Those that stood out: on the two boards and a third, by two players.
   const third = bySlow.find((w) => !screens.some((x) => x.board.case === w.board.case))?.board;
   const at2 = [...screens.map((x) => x.board).flatMap((b) => [0, 1].map((k): Board => ({ ...b, seed: seedOf(20 + k) }))), ...(third === undefined ? [] : [{ ...third, seed: seedOf(20) }])].map((b): Board => ({ ...b, turns: 12, dealt: true }));
-  const real2 = at2.map((b): Board => ({ ...b, ...real }));
+  const real2 = at2.map(({ least: _, ...b }): Board => ({ ...b, ...real }));
   const unitOf = (pair: readonly string[]): Unit => ({ pair, jobs: [...longJobs(pair, at2, QUICKER), ...longJobs(pair, real2, QUICKER)] });
   const read = (fs: readonly Fight[]): Read => {
     const long = groups(fs.slice(0, at2.length * QUICKER.length), QUICKER.length);
@@ -321,10 +332,10 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
   const boardsIn = (cs: readonly CaseSeen[]): Board[] =>
     cs.flatMap((c): Board[] => {
       const at = { case: c.id, act: c.act, health: healthIn(c.act), long: LONG, turns: 14, dealt: true } as const;
-      return [...Array.from({ length: sizes.shuffles }, (_, k): Board => ({ ...at, base: "start", seed: seedOf(40 + k) })), ...usualAt(c.act).map((u, i): Board => ({ ...at, base: u, seed: seedOf(50 + i) }))];
+      return [...Array.from({ length: sizes.shuffles }, (_, k): Board => ({ ...at, base: "start", seed: seedOf(40 + k) })), ...usualAt(c.act).map((u, i): Board => lengthen({ ...at, base: u, seed: seedOf(50 + i) }))];
     });
   const long = boardsIn(fights.filter((c) => c.tier !== "normal"));
-  const short = boardsIn(fights).map((b): Board => ({ ...b, ...real }));
+  const short = boardsIn(fights).map(({ least: _, ...b }): Board => ({ ...b, ...real }));
   const jobsOn = (things: readonly string[], ls: readonly Board[], ss: readonly Board[]): FightJob[] => [...longJobs(things, ls, THINKERS), ...longJobs(things, ss, QUICKER)];
   const tried = [...last, ...strong.map((k) => [k])];
   const all = await play("third", tried.map((pair): Unit => ({ pair, jobs: jobsOn(pair, long, short) })));
