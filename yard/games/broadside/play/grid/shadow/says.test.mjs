@@ -28,8 +28,8 @@ test('what a ship does names whom it does it to, and whose that is', () => {
 
 // How a match ends was told nowhere on the page. (A player on the phone, 2026-12-23: one captain gave up at 3 of 6, the next fought on at 2 of 6, "so I do not know the giving-up rule at all".)
 const match = (turn, left) => { const s = start(5, 'match.headlong', 'hard'), h = s.him; Object.assign(s, { turn, waits: 0, helm: null, rubble: [], ships: [], hand: [], bays: Array(6).fill(null) }); Object.assign(h, { helm: null, ships: [], hand: [], bays: Array(6).fill(null), lights: left(h.lightsMax) }); return s }
-test('the notch in his bar is the rule: with that much left when he breaks off he is beaten, with one more he gets away', () => {
-  const { half, of } = WORDS.lasts(see(match(1, (all) => all)))
+test('the wall in his hull is the rule: with that much left when he breaks off he is beaten, with one more he gets away', () => {
+  const { half, of, here } = WORDS.lasts(see(match(1, (all) => all))); assert.match(here, new RegExp(`turn ${of} `))
   for (const [more, ends] of [[0, 'won'], [1, 'away']]) { const s = match(of, () => half + more); assert.equal(see(s).left, 1); assert.equal(step(s, 'end').state.over, ends) }
   assert.equal(step(match(of - 1, () => half), 'end').state.over, null, 'one turn sooner nobody breaks off')
 })
@@ -50,3 +50,6 @@ test('two orders that go together go in either order, and an order that stands t
   }
   }
 })
+
+// "On Fire: 3 to the first foe that passes" was read as "is my ship burning?", at both sizes. The lead's words: "When you fire: 3 to the first foe that passes." (2026-12-23, letter 38)
+test('no sentence of a card begins with "On Fire"', () => { const all = Object.values(WORDS.cards).flatMap((c) => [c.text, c.brief, c.drilled, c.drilledBrief]).filter(Boolean); assert.ok(all.includes('When you fire: 3 to the first foe that passes.')); assert.deepEqual(all.filter((l) => /^On Fire/.test(l)), []) })

@@ -40,17 +40,19 @@ export function plan(t, f, left = new Map(), idle = new Map()) {
   // where the foes go
   for (const q of v.foes) { const to = after.get(q.id); if (!to || same(q.at, to.at)) continue; low.line([at(q.at), at(to.at)], 1.8, THEIRS, 0.55, { dash: 8 }); ghost(q.kind, to.at, to.face, THEIRS, 0.42, q.cells.length > 1 ? 1.7 : 1); t.outline(low, to.cells, THEIRS, 0.4, { w: 1.4 }) }
 
-  // where hers will lie, and what goes out
+  // where hers will lie, and what goes out. Whoever is only carried along with a great ship goes where that one goes, and its way is drawn when one points at it or at that ship: five dashed lines and five shadows beside his hull were "tiny, dark and tangled" (the lead, 2026-12-23, letter 35)
+  const looks = (id) => id != null && [t.focus, t.held, t.near].includes(id), carried = (id, mine) => { const by = turn.events.filter((e) => e.id === id && ['shove', 'go'].includes(e.t)); return by.length > 0 && by.every((e) => e.t === 'shove' && ['me', 'him'].includes(e.by)) && !looks(id) && t.focus !== (mine ? 'me' : 'him') }
   for (const [id, to] of after) if (to.ship) {
     const q = body.get(id), from = q?.at ?? v.me.bays?.find((b) => b.holds === 'out' && b.card && to.kind === String(b.card).replace(/2$/, '') && !taken.has(b.bay) && taken.add(b.bay))?.at
-    if (from && same(from, to.at)) continue
-    const tone = to.mine ? HERS : THEIRS; ghost(to.kind, to.at, to.face, tone, 0.6); if (from) low.line(short(at(from), at(to.at), 14), 1.8, tone, 0.5, { dash: 7 })
+    if (from && same(from, to.at) || (q ? carried(id, to.mine) : !to.mine && t.focus !== 'him')) continue
+    const tone = to.mine ? HERS : THEIRS; ghost(to.kind, to.at, to.face, tone, 0.75); if (from) low.line(short(at(from), at(to.at), 14), 2.4, tone, 0.75, { dash: 7 })
   }
   taken.clear()
 
   // what each does to its foe. late: the match is over before she has it (the lead, 2026-12-23: what comes to nothing is seen beforehand)
   const late = (w) => w.how === 'board' && t.seen.left != null && w.of - w.n > t.seen.left - 1
   const told = new Set(), many = (h, key, n, at) => { const s = h.sums.get(key) ?? { n: 0, at: [] }; h.sums.set(key, s); s.n += n; s.at.push(at); told.add(h) }, among = (list) => [0, 1].map((i) => list.reduce((n, c) => n + c[i], 0) / list.length)
+  const dealt = new Map(); for (const q of ships) if (q.cell) for (const w of [q.work ?? []].flat()) if (w.how === 'hit') dealt.set(w.to, (dealt.get(w.to) ?? 0) + w.n)
   for (const q of ships) {
     const works = []; for (const w of [q.work ?? []].flat()) { const was = works.find((o) => o.to === w.to && o.how === w.how && (o.n === w.n || w.how === 'board')); if (!was) works.push({ ...w, times: 1 }); else if (w.how === 'board') was.n = w.n /* it tells how far it is by now */; else was.times++ }
     if (q.cell) for (const w of works) { const foe = body.get(w.to); if (!foe) continue
@@ -65,7 +67,7 @@ export function plan(t, f, left = new Map(), idle = new Map()) {
   // what they shoot, at whom, and what stands in the way
   const lands = new Map(), add = (at, e) => { const c = e.bay >= 0 ? v.me.bays?.[e.bay]?.at ?? at : at, k = String(c); if (!lands.has(k)) lands.set(k, { c, all: [] }); lands.get(k).all.push(e) }
   for (const s of turn.shots) {
-    if (s.guns) { for (const l of s.lines) if (l.cells.length) { const [a, b] = [at(l.from), at(l.cells.at(-1))]; low.line([a, b], 5, s.by === 'him' ? HARM : GOLD, 0.8, { y: 0.9 }) } for (const h of s.hits) if (h.cell && h.n) t.tag(at(h.cell), 6, h.n, 'work gun'); continue }
+    if (s.guns) { for (const l of s.lines) if (l.cells.length) { const [a, b] = [at(l.from), at(l.cells.at(-1))]; low.line([a, b], 5, s.by === 'him' ? HARM : GOLD, 0.8, { y: 0.9 }) } for (const h of s.hits) if (h.cell && h.n) t.tag(at(h.cell), 6, h.n, `work ${s.by === 'him' ? 'theirs' : 'gun'}`); continue }
     if (s.mine) continue // the line of a ship of hers is there already
     const l = s.lines[0], from = body.get(s.by), hits = s.hits.filter((h) => h.to === 'me' || String(h.to)[0] === 's'), end = l.at ?? l.cells.at(-1); if (!from || !end) continue
     const met = hits[0] ? hits[0].to : turn.gone.find((g) => ships.some((q) => q.id === g.id) && same(body.get(g.id).at, end))?.id, on = met === 'me' ? high : low, k = met ? 0.95 : 0.35
@@ -79,22 +81,24 @@ export function plan(t, f, left = new Map(), idle = new Map()) {
 
   // hers: what hits it, whether it is gone, the fuel that is left
   for (const q of ships) if (q.cell) {
-    const gone = q.ends === 'lost' || q.ends === 'fuel', pips = q.fuel != null ? `<u class="${q.fuel < 2 ? 'low' : ''}">${'<s></s>'.repeat(Math.max(0, q.fuel))}</u>` : '', hurt = q.hull < q.of && !gone ? `<b>hull ${q.hull} of ${q.of}</b>` /* "1 of 2" between the two bows, and nobody knew of what (a fresh player, 2026-12-23) */ : ''
+    const gone = q.ends === 'lost' || q.ends === 'fuel', seen = looks(q.id), pips = q.fuel != null && (q.fuel < 2 || seen) /* the last of it, and all of it where one points */ ? `<u class="${q.fuel < 2 ? 'low' : ''}">${'<s></s>'.repeat(Math.max(0, q.fuel))}</u>` : '', hurt = seen && q.hull < q.of && !gone ? `<b>hull ${q.hull} of ${q.of}</b>` /* "1 of 2" between the two bows, and nobody knew of what (a fresh player, 2026-12-23) */ : ''
     if (q.ends === 'crushed') { const his = q.mine === false; low.poly(sc.poly(q.cell), his ? HERPANE : HISPANE, 0.6, 0.7); t.outline(low, [q.cell], his ? EDGE : HARM, 1, { w: 4.5, y: 1.2 }) } // it lies in the way of a great ship, hers or his
     const end = q.ends === 'fuel' && turn.gone.find((e) => e.id === q.id)?.at, wreck = end && turn.after.rubble?.some((c) => same(c, end)); if (wreck) { stones(sc, end); if (!same(end, q.cell)) low.line([at(q.cell), at(end)], 2, '#cfdeee', 0.7, { y: 1, dash: 6 }) }
     const rests = q.rests && !q.ends ? '<em class="rests">rests</em>' : '' // it worked twice the turn before: said beside it, for it is seen to lie there dark (the lead, 2026-12-23)
     const lies = idle.get(q.id); if (lies) t.tag(at(q.cell), 0, '<s></s>', 'idling').dataset.at = q.cell
     const h = !/^decoy/.test(q.card) && heap(q) /* a hollow ship keeps its name in a heap */; if (h) { if (rests) t.tag(at(q.cell), 0, rests, `own${q.mine === false ? ' his' : ''}`); if (lies) h.idle.push({ ...lies, at: at(q.cell) }); if (q.ends === 'crushed') h.crushed.push(at(q.cell)); else if (gone) h.lost.push(at(q.cell)); told.add(h); continue }
-    const html = `${/^decoy/.test(q.card) ? `<b>${q.name}</b>` : '' /* a hollow ship was taken for a real one (a player, 2026-12-23) */}${q.hit ? `<em>−${q.hit}</em>` : ''}${q.ends === 'fuel' ? `<em>no fuel${wreck ? ': rubble' : ''}</em>` : ''}${q.ends === 'crushed' ? '<em class="crush">crushed</em>' : ''}${gone ? '<em class="x">✕</em>' : ''}${lies ? lie([lies]) : ''}${rests}${hurt}${gone ? '' /* whoever is lost needs no fuel */ : pips}`; if (html) t.tag(at(q.cell), 0, html, `own${lies ? ' idles' : ''}${gone ? ' gone' : ''}${q.mine === false ? ' his' : ''}`)
+    const html = `${/^decoy/.test(q.card) ? `<b>${q.name}</b>` : '' /* a hollow ship was taken for a real one (a player, 2026-12-23) */}${q.hit && !(q.hit <= (dealt.get(q.id) ?? 0)) /* the arrows to it have their numbers */ ? `<em>−${q.hit}</em>` : ''}${q.ends === 'fuel' ? `<em>no fuel${wreck && seen ? ': rubble' : ''}</em>` : ''}${q.ends === 'crushed' ? '<em class="crush">crushed</em>' : ''}${gone ? '<em class="x">✕</em>' : ''}${lies && (lies.n || !gone) /* its ring says that it lies there, and that it is lost comes first */ ? lie([lies]) : ''}${rests}${hurt}${gone ? '' /* whoever is lost needs no fuel */ : pips}`; if (html) t.tag(at(q.cell), 0, html, `own${lies ? ' idles' : ''}${gone ? ' gone' : ''}${q.mine === false ? ' his' : ''}`)
   }
 
   for (const h of told) if (!h.asked) { for (const [cls, { n, at }] of h.sums) t.tag(among(at), cls === 'burns' ? sc.UP : 4, cls === 'burns' ? `−${n}` : n, cls); if (h.crushed.length) t.tag(among(h.crushed), 0, `<em class="crush">crushed${h.crushed.length > 1 ? ` ×${h.crushed.length}` : ''}</em>`, 'own'); if (h.idle.length) t.tag(among(h.idle.map((q) => q.at)), 0, lie(h.idle), 'own idles'); if (h.lost.length) t.tag(among(h.lost), 0, `<em class="x">✕${h.lost.length > 1 ? ` ${h.lost.length}` : ''}</em>`, 'own gone') }
 
   // where each torpedo runs, and where it arrives
-  for (const q of v.small ?? []) if (q.run?.length) track(t, q, hurts.get(q.id), left.get(q.id))
+  // What reaches her at the END after this one has its number at the bay it comes to, dashed (soon, page.js): said once, and at the end of its way when one points at it or at her. Its way is always there
+  const soon = new Set((f.turns[1]?.shots ?? []).flatMap((s) => s.hits).concat(f.turns[1]?.bumps ?? []).filter((h) => h.to === 'me').map((h) => h.by))
+  for (const q of v.small ?? []) if (q.run?.length) track(t, q, hurts.get(q.id), left.get(q.id), soon.has(q.id) && !looks(q.id) && t.focus !== 'me')
 }
 /** One torpedo's way, turn by turn, and whom it meets: { at, face, mine, run }. */
-export function track(t, q, burn = 0, left = undefined) {
+export function track(t, q, burn = 0, left = undefined, told = false) {
   const sc = t.scene, { low } = sc, at = (c) => sc.flat(c), color = q.mine ? HERS : HARM; let from = q.at, met = null, face = q.face
   for (const leg of q.run) {
     const end = leg.cells.at(-1); if (!end) break
@@ -108,7 +112,7 @@ export function track(t, q, burn = 0, left = undefined) {
   if (burn) return void t.tag(at(from), sc.UP, toll(burn, left), 'burns')
   // A great ship: this turn its armor says what becomes of it, there; for a later one the armor on the side it comes to stands beside the number, so that one sees when it comes to nothing. (The lead, 2026-12-23: "what is swallowed without a trace".)
   const great = met.meets === 'me' ? t.seen.me : met.meets === 'him' ? t.seen.him : null, stops = great?.armor?.[sideFrom(great, face, sc.g.dirs)].armor
-  if (great?.armor && n === 1) return
+  if (great?.armor && n === 1 || told) return
   t.tag(at(from), met.meets === 'me' ? sc.UP : 4, `${met.n}${stops ? `<s>${stops}</s>` : ''}${n > 1 ? `<i>in ${n}</i>` : ''}`, `runs${q.mine ? '' : ' theirs'}`)
 }
 /** Which side of a great ship something comes to that goes this way, as she lies now. */
