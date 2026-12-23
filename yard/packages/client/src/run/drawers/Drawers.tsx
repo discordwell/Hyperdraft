@@ -2,7 +2,8 @@
 // the key help. Each lists public data only; the draw pile shows the window in
 // order, then the other unseen cards sorted by name under ORDER UNKNOWN.
 
-import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { CardSymbol, CardType, CardView, LeadView, RunView } from "@yard/core";
 import { TURN_RULE } from "@yard/protocol";
 import type { Told } from "@yard/content-noir";
@@ -17,6 +18,8 @@ import { Drawer, DrawerIs } from "../../shared/ui/Drawer.tsx";
 import { ScaledCard } from "../../shared/ui/card/Card.tsx";
 import { Portrait } from "../../shared/ui/Face.tsx";
 import { RelicTile } from "../../shared/ui/RelicTile.tsx";
+import type { Listed } from "../CardRoom.tsx";
+import { CardRoom, LIST_K, Many, once } from "../CardRoom.tsx";
 import { Settings } from "../Settings.tsx";
 import { Credits } from "../Credits.tsx";
 import { SYMBOL_ORDER } from "../parts.tsx";
@@ -41,17 +44,39 @@ export function sortedDeck(cards: readonly CardView[], by: Sort): CardView[] {
   return [...cards].sort((a, b) => key(a) - key(b) || a.name.localeCompare(b.name) || Number(a.upgraded) - Number(b.upgraded) || a.uid - b.uid);
 }
 
-/** The cards themselves, as the hand draws them, at their own size. */
-function Faces(props: { readonly cards: readonly CardView[]; readonly act: number }) {
+/** Cards of a drawer, equal ones once; `each`, where their order is told, every one by itself. */
+const listed = (cards: readonly CardView[], each = false): readonly Listed<CardView>[] => (each ? cards.map((c) => [c] as const) : once(cards, (c) => c)).map((all) => ({ id: String(all[0]!.uid), now: all[0]!, n: all.length }));
+
+/** The cards themselves, as the hand draws them, at a size their words are read at. */
+function Faces(props: { readonly cards: readonly Listed<CardView>[]; readonly act: number }) {
   const phone = useFrameNow()?.form === "phone";
+  const k = phone ? 1 : LIST_K;
   return (
-    <div className="drawer-cards">
+    <div className="drawer-cards" style={{ ["--face-k" as string]: k }}>
       {props.cards.map((c) => (
-        <div key={c.uid} data-card-uid={c.uid}>
-          <ScaledCard face={c} act={props.act} textFloor={phone ? phoneTextFloor(1) : undefined} />
+        <div key={c.id} data-card-uid={c.now.uid} data-listed={c.id} style={{ position: "relative" }}>
+          <ScaledCard face={c.now} act={props.act} textFloor={phone ? phoneTextFloor(k) : undefined} />
+          <Many n={c.n} />
         </div>
       ))}
     </div>
+  );
+}
+
+/** A drawer of cards, with the one pointed at large beside them. */
+function CardDrawer(props: { readonly title: string; readonly kind: string; readonly act: number; readonly head?: ReactNode; /** Its cards, each stretch of them under its heading, where it has one. */ readonly parts: readonly { readonly head?: string; readonly cards: readonly Listed<CardView>[] }[] }) {
+  return (
+    <Drawer title={props.title} kind={props.kind} cards>
+      <CardRoom cards={props.parts.flatMap((p) => p.cards)} act={props.act}>
+        {props.head}
+        {props.parts.map((p, i) => (
+          <Fragment key={i}>
+            {p.head !== undefined && <h3>{p.head}</h3>}
+            <Faces cards={p.cards} act={props.act} />
+          </Fragment>
+        ))}
+      </CardRoom>
+    </Drawer>
   );
 }
 
@@ -97,17 +122,22 @@ function DrawerOf(props: { readonly kind: DrawerKind }) {
   switch (props.kind) {
     case "deck":
       return (
-        <Drawer title={`DECK ${obs.run.deck.length}`} kind="deck" wide>
-          <div className="row" role="radiogroup" aria-label="Sort by" style={{ gap: 6, alignItems: "center", marginBottom: 10 }}>
-            <span className="kicker">SORT BY</span>
-            {(["symbol", "type", "cost"] as const).map((s) => (
-              <button type="button" key={s} role="radio" aria-checked={sort === s} data-selected={sort === s ? "true" : undefined} onClick={() => setSort(s)} style={{ fontSize: "var(--fs-md)" }}>
-                {s}
-              </button>
-            ))}
-          </div>
-          <Faces cards={sortedDeck(obs.run.deck, sort)} act={act} />
-        </Drawer>
+        <CardDrawer
+          title={`DECK ${obs.run.deck.length}`}
+          kind="deck"
+          act={act}
+          head={
+            <div className="row" role="radiogroup" aria-label="Sort by" style={{ gap: 6, alignItems: "center", marginBottom: 10 }}>
+              <span className="kicker">SORT BY</span>
+              {(["symbol", "type", "cost"] as const).map((s) => (
+                <button type="button" key={s} role="radio" aria-checked={sort === s} data-selected={sort === s ? "true" : undefined} onClick={() => setSort(s)} style={{ fontSize: "var(--fs-md)" }}>
+                  {s}
+                </button>
+              ))}
+            </div>
+          }
+          parts={[{ cards: listed(sortedDeck(obs.run.deck, sort)) }]}
+        />
       );
     case "relics":
       return (
@@ -191,25 +221,24 @@ function DrawerOf(props: { readonly kind: DrawerKind }) {
       const shown = new Set<number>([...enc.hand, ...enc.window, ...enc.discard, ...enc.exhausted, ...enc.habits].map((c) => c.uid));
       const unseen = obs.run.deck.filter((c) => !shown.has(c.uid)).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
       return (
-        <Drawer title={`DRAW ${enc.window.length + enc.unseenCount}`} kind="draw" wide>
-          <h3>WINDOW</h3>
-          <Faces cards={enc.window} act={act} />
-          <h3>ORDER UNKNOWN</h3>
-          <Faces cards={unseen} act={act} />
-        </Drawer>
+        <CardDrawer
+          title={`DRAW ${enc.window.length + enc.unseenCount}`}
+          kind="draw"
+          act={act}
+          parts={[
+            { head: "WINDOW", cards: listed(enc.window, true) },
+            { head: "ORDER UNKNOWN", cards: listed(unseen) },
+          ]}
+        />
       );
     }
     case "discard":
       return enc === null ? null : (
-        <Drawer title={`DISCARD ${enc.discard.length}`} kind="discard" wide>
-          <Faces cards={enc.discard} act={act} />
-        </Drawer>
+        <CardDrawer title={`DISCARD ${enc.discard.length}`} kind="discard" act={act} parts={[{ cards: listed(enc.discard) }]} />
       );
     case "exhausted":
       return enc === null ? null : (
-        <Drawer title={`EXHAUSTED ${enc.exhausted.length}`} kind="exhausted" wide>
-          <Faces cards={enc.exhausted} act={act} />
-        </Drawer>
+        <CardDrawer title={`EXHAUSTED ${enc.exhausted.length}`} kind="exhausted" act={act} parts={[{ cards: listed(enc.exhausted) }]} />
       );
   }
 }

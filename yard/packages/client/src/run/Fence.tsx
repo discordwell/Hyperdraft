@@ -22,10 +22,10 @@ import { usePace } from "../shared/app/pace.ts";
 import { keyOf, legalOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
-import { CardFace } from "../shared/ui/CardFace.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { cardLine, cardWords } from "../shared/ui/card/words.ts";
 import { Find } from "../shared/ui/card/rarity.tsx";
+import { useFrameNow } from "../shared/layout/phone.ts";
 import type { Frame } from "../shared/layout/screens.ts";
 import { WIDE } from "../shared/layout/screens.ts";
 import { hisPlaces } from "../shared/layout/his.ts";
@@ -35,6 +35,7 @@ import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
+import { CardRoom, LIST_K, Many, once } from "./CardRoom.tsx";
 import { InHand, PickTile, PickedUp } from "./PickedUp.tsx";
 import { Fact, RunScreen } from "./parts.tsx";
 import { DayMark, LookBack } from "./hub/dayoff.tsx";
@@ -376,29 +377,32 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
   const act = obs.run.act;
   const pick = snap.removal?.pick ?? null;
   const picked = deck.find((c) => c.uid === pick) ?? null;
+  const phone = useFrameNow()?.form === "phone";
+  const can = (c: CardView) => keyOf(obs, "removeCard", (a) => a.card === c.uid) !== null;
+  const cards = once(deck, (c) => c).map((all) => ({ id: String(all[0].uid), now: all[0], n: all.length }));
   return (
     <>
       <div data-dialog-outside="true" aria-hidden="true" onPointerDown={() => store.setRemoval(null)} style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)" }} />
-      <div role="dialog" aria-label="Remove a card" data-region="remove-dialog" className="dialog" style={{ left: "50%", top: "50%", width: 820, maxWidth: "calc(100% - 16px)", height: 720, maxHeight: "calc(100% - 16px)", transform: "translate(-50%, -50%)" }}>
+      <div role="dialog" aria-label="Remove a card" data-region="remove-dialog" className="dialog" style={{ left: "50%", top: "50%", width: phone ? 820 : 1330, maxWidth: "calc(100% - 16px)", height: phone ? 720 : 860, maxHeight: "calc(100% - 16px)", transform: "translate(-50%, -50%)" }}>
         <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
           <Fact sym="remove" tone="paper" size={30} tip={{ page: "t:removal", title: "Remove a card", line: "Pick a card to take out of your deck for good." }} />
           <Price price={props.price} short={0} />
         </div>
-        <div className="remove-grid">
-          {deck.map((c) => {
-            const can = keyOf(obs, "removeCard", (a) => a.card === c.uid) !== null;
-            return (
-              <div key={c.uid} className="col" style={{ gap: 2, alignItems: "center" }}>
-                <button type="button" className="pick" data-pick="" data-card-uid={c.uid} data-selected={pick === c.uid ? "true" : undefined} data-stays={can ? undefined : "true"} aria-label={`${c.name}${c.upgraded ? "+" : ""}${can ? "" : `. ${staysLine(c)}`}`} onClick={() => store.setRemoval({ pick: c.uid })}>
-                  <CardFace face={c} act={act} />
+        <CardRoom cards={cards} act={act} held={picked === null ? null : cards.find((c) => c.now.uid === picked.uid)?.id}>
+          <div className="remove-grid" style={{ ["--face-k" as string]: phone ? 1 : LIST_K }}>
+            {cards.map(({ id, now: c, n }) => (
+              <div key={id} data-listed={id} style={{ position: "relative" }}>
+                <button type="button" className="pick" data-pick="" data-card-uid={c.uid} data-selected={pick === c.uid ? "true" : undefined} data-stays={can(c) ? undefined : "true"} aria-label={`${c.name}${c.upgraded ? "+" : ""}${can(c) ? "" : `. ${staysLine(c)}`}`} onClick={() => store.setRemoval({ pick: c.uid })}>
+                  <ScaledCard face={c} act={act} tips={false} textFloor={phone ? phoneTextFloor(1) : undefined} />
                 </button>
+                <Many n={n} />
               </div>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        </CardRoom>
         <div className="row" style={{ alignItems: "center", flexWrap: "nowrap" }}>
           <span className="serif" style={{ flex: 1 }}>
-            {picked === null ? "" : keyOf(obs, "removeCard", (a) => a.card === picked.uid) === null ? staysLine(picked) : `${picked.name}${picked.upgraded ? "+" : ""} leaves your deck.`}
+            {picked === null ? "" : !can(picked) ? staysLine(picked) : `${picked.name}${picked.upgraded ? "+" : ""} leaves your deck.`}
           </span>
           <button type="button" onClick={() => store.setRemoval(null)}>
             BACK

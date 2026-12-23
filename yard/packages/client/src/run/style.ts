@@ -242,6 +242,16 @@ button.ware-remove { color: var(--paper); }
 /* Study (SPEC §7.5, screen R4): each card once, its upgrade marked on it; the card is the button. */
 .picked-up-behind { position: absolute; inset: 0; z-index: var(--z-dialog); background: var(--ink); opacity: 0.6; }
 .picked-up { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px 24px; gap: 18px; }
+/* A list of cards and the large one beside it (run/CardRoom.tsx). */
+.card-room { flex: 1; min-width: 0; min-height: 0; display: flex; align-items: stretch; }
+.card-room-list { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.beside { flex: none; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding: 16px; }
+.beside-in { display: flex; flex-direction: column; gap: 18px; min-height: 0; }
+.run-screen .beside { background: color-mix(in srgb, var(--ink) 72%, transparent); }
+.drawer .card-room { gap: 4px; }
+.drawer .card-room-list { display: block; overflow-y: auto; padding: 8px 8px 12px 0; }
+.drawer .beside { padding: 0 4px 0 16px; border-left: var(--stroke-hair) dashed var(--ink); }
+.many { position: absolute; right: 0; top: -6px; z-index: 1; min-width: 34px; padding: 2px 7px; font-family: var(--font-display); font-size: 20px; line-height: 1.1; text-align: center; background: var(--ink); color: var(--paper); border: var(--stroke-hair) solid var(--paper); border-radius: var(--radius); pointer-events: none; }
 .study-head { align-items: center; gap: 18px; padding: 12px 16px; border-bottom: var(--stroke-hair) solid var(--paper); flex-wrap: nowrap; }
 .study-head .count-sym { display: inline-flex; color: var(--paper); --cut: var(--ground); }
 .study-head .count-sym[data-on="false"] { filter: brightness(0.35); }
@@ -426,10 +436,8 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .under-counter { font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: 0.08em; color: var(--mark); }
 .fence-relics { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; align-items: stretch; }
 /* The deck to pawn from: every card the same height, and room under the last row so it never reads as cut (hub look, defect 12). */
-.remove-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--card-w) * 0.8 + 6px), 1fr)); grid-auto-rows: 1fr; gap: 10px; align-content: start; padding: 2px 2px 12px; }
-.remove-grid > .col { height: 100%; }
-.remove-grid .pick { height: 100%; display: flex; align-items: stretch; }
-.remove-grid .pick > * { flex: 1; }
+.remove-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, calc(var(--card-w) * var(--face-k) + 6px)); gap: 12px; align-content: start; padding: 8px 2px 12px; }
+.dialog .beside { padding: 0 0 0 16px; }
 .study-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--card-w) * var(--face-k) + 12px), 1fr)); gap: 14px; padding: 16px; align-content: start; }
 .over-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 440px 1fr; gap: 28px; padding: 24px 28px; }
 @media (max-width: 1279px) {

@@ -221,7 +221,7 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 .drawer[data-drawer="going"] { animation: drawer-out calc(130ms * var(--pace)) var(--ease-in) forwards; pointer-events: none; }
 @keyframes drawer-in { from { translate: 103% 0; } }
 @keyframes drawer-out { to { translate: 103% 0; } }
-.drawer-cards { display: grid; grid-template-columns: repeat(auto-fill, var(--card-w)); gap: 12px; justify-content: space-between; }
+.drawer-cards { display: grid; grid-template-columns: repeat(auto-fill, calc(var(--card-w) * var(--face-k, 1))); gap: 14px 12px; justify-content: space-between; }
 /* The dark is black (hub look, defect 14: it was the skin's navy ink): the ink taken down to near-black. */
 .dark { isolation: isolate; }
 .dark::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); filter: brightness(0.18) saturate(0.4); }

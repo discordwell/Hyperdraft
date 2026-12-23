@@ -690,7 +690,8 @@ export class Tips {
     if (this.open !== null && !this.open.pinned && this.quiet(this.open.from ?? this.open.el)) this.clear();
   }
   private quiet(el: HTMLElement): boolean {
-    return this.hushed !== null && el.closest?.(this.hushed) != null;
+    // A card of a list stands large beside it (run/CardRoom.tsx): its words over its neighbours would be the same again.
+    return (this.hushed !== null && el.closest?.(this.hushed) != null) || (el.matches?.(".enc-card, .pick, .study-card") === true && el.closest("[data-card-list]") !== null);
   }
   private disarm(): void {
     if (this.hoverTimer !== null) clearTimeout(this.hoverTimer);
