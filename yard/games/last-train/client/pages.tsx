@@ -113,6 +113,8 @@ export function Price(props: { readonly n: number; readonly on: readonly string[
  * their ink the wares he would save for were the ones he could not read.
  */
 const NOT_YET: CSSProperties = { filter: "saturate(0.3)", opacity: 0.78 };
+/** The same for the shell's tile of a thing, over its look for a button that is shut. */
+const NOT_YET_TILE = `[data-offer][data-offer] > button:disabled { border-style: solid; filter: ${NOT_YET.filter}; opacity: ${NOT_YET.opacity} }`;
 
 /** A card offered: the whole card the control that takes it, or drawn dim with no control when it can't be taken. */
 export function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly zone: string; readonly w: number; readonly h: number; readonly tip?: TipWords; readonly why?: TipWords; readonly kindWord?: boolean; readonly grown?: number }) {
@@ -601,10 +603,8 @@ export function Shop(props: Props) {
             <div key={r.relic} className="col" {...whyNot(r.sold ? null : shortOf(r.price, o.run.gold))} style={{ alignItems: "center", gap: 4, width: relicW }}>
               {r.sold ? (
                 <SoldSlot w={relicW} h={card.h} />
-              ) : k === null ? (
-                <RelicDim width={relicW} name={r.name} text={r.text} relic={r.relic} why={{ title: `${r.name} costs ${r.price}`, line: `You have ${o.run.gold}.` }} />
               ) : (
-                <ThingOffer thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={k} width={relicW} take={{ title: `Buy ${r.name} for ${r.price}`, line: `Bolt this ${RELIC} on for the rest of the run.` }} style={{ width: relicW }} />
+                <FittingFor r={r} actionKey={k} gold={o.run.gold} style={{ width: relicW }} />
               )}
               {!r.sold && <Price n={r.price} on={k === null ? [] : [k]} tip={{ title: `Costs ${r.price}`, line: "What she asks for it." }} dim={k === null} />}
             </div>
@@ -849,24 +849,19 @@ export function SoldSlot(props: { readonly w: number; readonly h: number }) {
 }
 
 /**
- * A fitting Daisy can't pay for: drawn dim, no control, with what it does as a fitting she can buy says it, and in its
- * tooltip. Regression (early slice, verifier r1 finding 8): it drew its name alone and its tooltip said only "150 scrip.
- * You have 129.", so Asbestos Gloves, which the Cinder card names, could not be looked up.
+ * A fitting for sale: its picture, its name and what it does, on one tile that she buys it by. While she can't pay for it
+ * the same tile stands there greyed, and says in its tooltip what it costs and what she has. Regressions: its name stood
+ * alone and Asbestos Gloves, which the Cinder card names, could not be looked up (early slice, verifier r1 finding 8); it
+ * shrank to a small picture in a dashed box as she bought the thing beside it (a film, 2026-12-23).
  */
-export function RelicDim(props: { readonly relic: string; readonly name: string; readonly text: string; readonly why: TipWords; readonly width: number; /** The least it stands tall: the cards beside it, on a phone. */ readonly least?: number }) {
-  const tip = useTip({ title: props.why.title, line: `${props.text} ${props.why.line}` });
+export function FittingFor(props: { readonly r: { readonly relic: string; readonly name: string; readonly text: string; readonly price: number }; readonly actionKey: ActionKey | null; readonly gold: number; readonly style: CSSProperties & { readonly width: number } }) {
+  const { r, actionKey } = props;
+  const take = actionKey === null ? { title: `${r.name} costs ${r.price}`, line: `You have ${props.gold}.` } : { title: `Buy ${r.name} for ${r.price}`, line: `Bolt this ${RELIC} on for the rest of the run.` };
   return (
-    <span {...tip} role="img" aria-label={props.why.title} className="col" style={{ alignItems: "center", gap: 6, width: props.width, minHeight: props.least, padding: 12, ...NOT_YET, border: "var(--stroke-hair) dashed var(--line)", borderRadius: "var(--radius)" }}>
-      <span style={{ width: 80, height: 80 }}>
-        <Art artKey={`relic/${props.relic}`} w={80} h={80} fit="contain" />
-      </span>
-      <span className="display" style={{ fontSize: "var(--fs-md)", textAlign: "center" }}>
-        {props.name}
-      </span>
-      <span data-words="rules" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3, textAlign: "center" }}>
-        <RulesText text={props.text} size={13} tips={false} />
-      </span>
-    </span>
+    <>
+      <style>{NOT_YET_TILE}</style>
+      <ThingOffer thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={actionKey} width={props.style.width} take={take} style={props.style} />
+    </>
   );
 }
 

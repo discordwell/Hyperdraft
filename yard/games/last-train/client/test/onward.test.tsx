@@ -16,7 +16,7 @@ import { stageScene } from "../scene.tsx";
 import type { Local, LtEvent, LtObs, LtState, LtView, Model, Shape } from "../shape.tsx";
 import { ART, FIG, keptDeck, pageObs } from "../shape.tsx";
 import { slice } from "../slice.tsx";
-import { TURNS, turn } from "../turn.tsx";
+import { TURNS, TURNS_CSS, turn } from "../turn.tsx";
 import { drawnAt } from "./page-at.tsx";
 
 /** The run played by the sim's player to the step that wins its first fight, the state after it, and the fight as it began. */
@@ -220,6 +220,16 @@ describe("a card still being dragged as the last foe falls", () => {
     };
     expect(press([450, 822], [620, 540])).toBe(false);
     expect(press([620, 540], [622, 543])).toBe(true);
+  });
+});
+
+describe("the page that goes", () => {
+  // Regression (the shell's turn.ts, 2026-12-23): the shell names both ends as `data-turn-…` once the page that goes has been
+  // kept, and the fight's ground, hand and lever, named by those, went as one picture with the land.
+  it("has its pieces named while the shell keeps it, not after", () => {
+    const named = TURNS_CSS.split("\n").filter((rule) => rule.includes("view-transition-name"));
+    expect(named).toHaveLength(4);
+    for (const rule of named) for (const on of rule.slice(0, rule.indexOf("{")).split(",")) expect(on).toMatch(/^ ?html\[data-goes-from="[^"]+"\]\[data-goes-to\^?="[^"]+"\] \[data-/);
   });
 });
 
