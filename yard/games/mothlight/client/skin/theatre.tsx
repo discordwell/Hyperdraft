@@ -33,6 +33,20 @@ import type { Lights, Stand } from "./show.ts";
 import { makeShow } from "./show.ts";
 import { frays, makeSilk } from "./silk.ts";
 
+/** How long the last picture of an open page takes to go once a fight stands in its place, in ms. */
+const GONE_MS = 420;
+/** Lays what `of` shows now over it, under `under`, and lets it go. In the task it was drawn in, or there is nothing to copy. */
+function goesOver(of: HTMLCanvasElement, under: HTMLElement) {
+  const copy = document.createElement("canvas"), pen = copy.getContext("2d");
+  [copy.width, copy.height] = [of.width, of.height];
+  if (pen === null || typeof copy.animate !== "function") return;
+  pen.drawImage(of, 0, 0);
+  Object.assign(copy.style, { position: "absolute", inset: "0", width: "100%", height: "100%" });
+  under.before(copy);
+  const gone = () => copy.remove();
+  copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: GONE_MS, easing: "ease-in-out", fill: "forwards" }).finished.then(gone, gone);
+}
+
 /** One unit of a figure's model, and how far over its feet the model's middle stands, as shares of its height. */
 const UNIT = 0.92, MIDDLE = 0.53;
 
@@ -342,7 +356,7 @@ export function Crossing(props: StageProps) {
       // The whole picture at once: the sky, the tower and the water are one glass.
       if (jolt !== null || shaken) surface!.style.transform = jolt === null ? "" : `translate(${jolt.x * h}px, ${jolt.y * h}px) scale(${1 + 2 * jolt.grown})`;
       shaken = jolt !== null;
-      show.draw(cast.map((c) => c.stand), ground, { ...lights, dark: Math.max(lights.dark, reduced ? 0 : Math.max(QUIET * quake.quiet(stamp), rises.dark(stamp))), within: passage.at(stamp), silk: held }, (pen, spots, sky) => {
+      show.draw(cast.map((c) => c.stand), ground, { ...lights, dark: Math.max(lights.dark, reduced ? 0 : Math.max(QUIET * quake.quiet(stamp), rises.dark(stamp))), within: passage.at(stamp), silk: held, ...(reduced ? {} : { at: stamp }) }, (pen, spots, sky) => {
         fray.draw(stamp, pen, spots, sky);
         const pip = spots.list.find((s) => !s.foe);
         if (held !== null && pip !== undefined) frays(held, pip, spots.ground, pen, sky);
@@ -354,7 +368,7 @@ export function Crossing(props: StageProps) {
           box: { x: x - size * 0.5, y: y - size, w: size, h: size }, ...(act === null ? {} : { act: { name: act.name, at: act.at } }),
         };
       });
-      facts = { t: stamp, acting: director.lit(), figures, moving: slept || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || quake.moving(stamp) || silk.moving(stamp) || rises.moving(stamp), renders: ++renders };
+      facts = { t: stamp, acting: director.lit(), figures, moving: slept || show.fading() || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || quake.moving(stamp) || silk.moving(stamp) || rises.moving(stamp), renders: ++renders };
       if (slept && real) {
         slept = false;
         // What it drew is on the page a frame after: until then the page's own picture of it stands.
@@ -370,6 +384,8 @@ export function Crossing(props: StageProps) {
       if (now.frozen === true || moodNow().page === PAGE.fight) show.wake();
       const playing = replay.progress() !== null;
       const mood = moodNow(), before = page, held = now.frozen === true && now.holding?.() !== true;
+      // Gone on with from the title, a fight has another water, and the title's was gone in one frame (filmed 2026-12-23).
+      if (before === PAGE.open && mood.page === PAGE.fight && !still && !held && !slept) { draw(); goesOver(surface!, host!); }
       page = mood.page;
       if (page === PAGE.fight && (before !== PAGE.fight || fought !== now.scene.backdrop)) {
         const was = driver.time.now();
