@@ -35,7 +35,7 @@ function Piece(props: { readonly piece: LeavingPieceView; readonly inDeck: numbe
         {p.pays !== undefined && (
           <>
             {" "}
-            <Sym name="coin" size={18} /> +{p.pays}
+            <Sym name="coin" size={18} style={{ ["--cut" as string]: "var(--ink)" }} /> +{p.pays}
           </>
         )}
       </ActionButton>
@@ -57,7 +57,7 @@ export function LeavePiece(props: { readonly frame: Frame; readonly pieces: read
           <h1 className="display enc-line" style={{ fontSize: "var(--fs-xl)", margin: 0 }}>
             YOUR KIT IS FULL. WHICH ONE STAYS BEHIND?
           </h1>
-          <div data-region="options" data-choice="leavePiece" className="row piece-offers">
+          <div data-region="options" data-choice="leavePiece" className="piece-offers">
             {props.pieces.map((p) => (
               <Piece key={p.kind} piece={p} inDeck={counts.get(p.symbol) ?? 0} act={act} width={260 * Math.max(1, props.frame.size.w / WIDE.w)} actionKey={keyOf(obs, "leavePiece", (a) => a.kind === p.kind)} />
             ))}

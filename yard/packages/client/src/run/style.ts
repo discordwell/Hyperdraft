@@ -183,12 +183,12 @@ span.ware[data-cannot="true"]:focus-visible { outline: 2px solid var(--paper); o
 .relic-face .emblem { width: 72px; height: 72px; align-self: center; }
 .relic-face .nm { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; text-transform: uppercase; text-align: center; }
 .relic-face .tx { font-family: var(--font-body); font-size: 16px; line-height: 1.35; }
-.piece-offers { align-items: stretch; justify-content: center; gap: 20px; max-width: 100%; }
+.piece-offers { display: flex; align-items: stretch; justify-content: center; gap: 20px; max-width: 100%; }
 .piece-offer { gap: 10px; }
 .piece-offer .relic-face { position: relative; box-sizing: border-box; }
 .piece-new { position: absolute; top: 8px; left: 8px; padding: 1px 7px; background: var(--ink); color: var(--paper); font-size: var(--fs-md); }
 .piece-symbol { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--fs-md); }
-.piece-offer[data-new="true"] .relic-face { outline: var(--stroke) solid var(--spot); outline-offset: 2px; }
+.piece-offer[data-new="true"] .relic-face { outline: var(--stroke) solid var(--spot); outline-offset: calc(-1 * var(--stroke)); }
 .relic-offer > .ware, .fence-relics .ware { width: 100%; height: 100%; }
 .relic-ware { background: transparent; color: var(--paper); padding: 0; gap: 6px; align-items: center; }
 .relic-ware .emblem { width: 96px; height: 96px; filter: drop-shadow(0 8px 6px color-mix(in srgb, var(--ink) 70%, transparent)); }
@@ -312,6 +312,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .reward-grid > .col:has(.relic-offer) { justify-content: safe center !important; overflow-y: auto; }
 [data-form="phone"] .reward-grid .relic-face { padding: 8px; gap: 6px; }
 [data-form="phone"] .reward-grid .relic-face .emblem { width: 44px; height: 44px; }
+[data-form="phone"] .piece-offers { gap: 10px; }
 [data-form="phone"] .reward-grid .relic-face .nm { font-size: var(--fs-lg); }
 [data-form="phone"] .reward-grid .relic-face .tx { font-size: var(--fs-sm); }
 [data-form="phone"] .fence-grid { grid-template-columns: 148px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; padding: 8px; }

@@ -39,7 +39,7 @@ const POINTERS: Readonly<Record<number, readonly [string, string]>> = {
   169: ["Only rule 13's draw is rolled.", "Only the cards you draw as your turn starts are rolled."],
   171: ["(after rule 21) ", ""],
   179: ["after rule 55's cap where it can still cut them", "after any limit on how many can be there"],
-  189: ["only as rule 191 replaces it", "only when an elite case's piece takes its place"],
+  189: ["only by rule 191", "only for an elite case's piece"],
   192: ["(ties in rule 1's order)", "(on a tie, the first of boot, lens, lips, key and book)"],
 };
 
