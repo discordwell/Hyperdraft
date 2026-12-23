@@ -55,7 +55,7 @@ The owner, 23 December: each part is good by itself in most decks, and what it d
 | Part | Gives | Takes | From act |
 |---|---|---|---|
 | Second Hangar | Seven ships out, not five, and each has 1 more hull | Nothing | 2 |
-| Long Tanks | Every ship goes one space further | A hit on a bay costs hull as well | 1 |
+| Long Tanks | Every ship goes one space further | A hit on a bay with something in it takes that, and hull as well | 1 |
 | Launch Rail | What is laid on her port bow bay leaves at once | No gun lies there | 1 |
 | Ram | Whoever she pushes aside takes 7, a great ship she rams as well, and it costs her nothing | A hit on her bow costs double | 1 |
 | Magazine | A Torpedo lies ready in both bow bays when a fight begins, torpedoes bring 1 more | Nothing | 1 |
