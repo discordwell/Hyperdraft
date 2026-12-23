@@ -26,13 +26,16 @@ export interface PaintingProps {
   children?: ReactNode;
 }
 
+/** What has been seen once is there with the next frame: an element made anew for it (a card lifted, one that comes to the table) is no blank sheet. */
+const seen = new Set<string>();
+
 export function Painting({ art, width, alt = '', className = '', focus, children }: PaintingProps) {
   const [broken, setBroken] = useState<string | null>(null);
   if (!art || broken === art) return <div className={`t-painting t-blank ${className}`}>{children}</div>;
   const own = pic(art, width);
   return (
     <img
-      className={`t-painting ${className}`} src={own} alt={alt} draggable={false} decoding="async"
+      className={`t-painting ${className}`} src={own} alt={alt} draggable={false} decoding={seen.has(own) ? 'sync' : 'async'} onLoad={() => seen.add(own)}
       srcSet={own.startsWith('/api/pic/') ? `${own} 1x, ${pic(art, width * 2)} 2x` : undefined}
       style={focus ? { objectPosition: focus } : undefined} onError={() => setBroken(art)}
     />

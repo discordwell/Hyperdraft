@@ -8,7 +8,6 @@ import type { Beat, Board, Step } from '../types';
 import { changeAt, diesByDefault, fatesOf, zonesOf } from './compare';
 import { thing } from './acting';
 import { drawn, goesDown, heavyOf } from './carry';
-import { CardBack } from './face';
 
 interface Stood {
   rect: DOMRect;
@@ -110,6 +109,10 @@ interface Drawn {
   beat: Beat | null;
 }
 
+/** A thing whose game brings it in by itself (`data-own-way` on it), and a board that draws its blows by itself (`data-own-blow` on it or around it). */
+const ownWay = (el: HTMLElement): boolean => el.dataset.ownWay !== undefined;
+const ownBlow = (el: HTMLElement): boolean => el.closest('[data-own-blow]') !== null;
+
 /** The kinds of a beat or a step in which its source goes at its target. */
 export const LUNGES = /attack|strike|fight/i;
 
@@ -157,7 +160,7 @@ class Mover extends Component<Drawn & { play: Play }> {
     let nth = 0;
     for (const [key, to] of stands) {
       const el = play.el(key)!;
-      if (!key.startsWith('thing:') || typeof el.animate !== 'function' || !to.width) continue;
+      if (!key.startsWith('thing:') || typeof el.animate !== 'function' || !to.width || ownWay(el)) continue;
       const id = key.slice(6), fate = fates.get(id), dealt = next && !!fate?.to && HAND.test(fate.to) && !stood.has(key);
       const shown = landed?.id === id ? landed.rect : next ? stood.get(`held:${id}`)?.rect : undefined;
       const from = shown ?? stood.get(key)?.rect ?? (dealt ? this.deck(fate!.to!) : undefined);
@@ -273,7 +276,7 @@ class Mover extends Component<Drawn & { play: Play }> {
     el.animate(face, { duration: ms, delay, fill: 'backwards' });
     const sample = this.over?.querySelector<HTMLElement>('.t-moving-back');
     if (!sample) return;
-    const flies = sample.cloneNode(true) as HTMLElement, w = el.offsetWidth, h = el.offsetHeight;
+    const flies = copyOf(sample), w = el.offsetWidth, h = el.offsetHeight;
     flies.hidden = false;
     Object.assign(flies.style, { left: `${centre(to).x - w / 2}px`, top: `${centre(to).y - h / 2}px`, width: `${w}px`, height: `${h}px` });
     this.over!.append(flies);
@@ -308,7 +311,7 @@ class Mover extends Component<Drawn & { play: Play }> {
     const source = play.el(thing(by));
     const from = source?.getBoundingClientRect();
     const hit = play.el(thing(at))?.getBoundingClientRect() ?? stood?.get(thing(at))?.rect;
-    if (!source || !from || !hit || typeof source.animate !== 'function') return;
+    if (!source || !from || !hit || typeof source.animate !== 'function' || ownBlow(source)) return;
     const a = centre(from);
     const b = centre(hit);
     source.animate(
@@ -318,7 +321,9 @@ class Mover extends Component<Drawn & { play: Play }> {
   }
 
   render() {
-    return <div className="t-moving" aria-hidden ref={(el) => { this.over = el; }}><span className="t-moving-back" hidden><CardBack /></span></div>;
+    const { Face } = this.props.play.game;
+    // A card nobody knows is drawn as its game's back.
+    return <div className="t-moving" aria-hidden ref={(el) => { this.over = el; }}><span className="t-moving-back" hidden><Face id="?" card={undefined} size="hand" /></span></div>;
   }
 }
 
