@@ -27,6 +27,7 @@ ${it}::after { content: ""; position: absolute; left: 0; right: 0; top: calc(50%
 const PLAIN = `.lt-rows button:not([class], :has([data-card]))`;
 
 export const ROWS_CSS = `
+/* The flap that is chosen and the one that was each open anew: two names, so that a change of side is a change of animation. */
 @keyframes lt-turns-on { from { transform: scaleY(.42); } }
 @keyframes lt-turns-off { from { transform: scaleY(.42); } }
 .lt-post { position: absolute; z-index: var(--z-dialog); width: 25px; box-sizing: border-box; background: ${INK.slate}; border: 3px solid ${INK.plumDeep}; }
