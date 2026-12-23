@@ -107,6 +107,12 @@ const lastShut = (m: Model): boolean => {
   return was?.view === "encounter" && (m.view?.encounter?.caged?.length ?? 0) > (was.caged?.length ?? 0);
 };
 
+/** What ends the run's last fight has been seen, Ruth's desk or the open door left behind: it is quiet till the ending (2026-12-23, asked for so). */
+const runIsWon = (m: Model): boolean => {
+  const now = m.obs?.screen, was = m.shown?.screen;
+  const left = was?.view === "encounter" ? was.enemies.find((e) => e.enemy === BOSSES_LATER.enemies.terminal || e.enemy === BOSSES_LATER.enemies.door) : undefined;
+  return now?.view === "over" && now.result === "won" && left !== undefined && m.view?.encounter?.enemies.some((e) => e.uid === left.uid) !== true;
+};
 /** How far under its place the hall's hum is as he does what he does for a won fight, dB: the win is heard over it. */
 const HUM = 6;
 
@@ -173,7 +179,8 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     mix: { gain: { master: 6.2, music: -8 }, giveWay: 9 },
     // How one page becomes the next is heard as what his camera does (turns.ts; 2026-12-23), and so is each picture of a
     // story laid over a page, and of a run's end.
-    page: (from, to, o) => turnSound(from, to, o?.screen.view === "over" && o.screen.result === "lost"),
+    // A run that is won ends in one sound, its own (`run.won`).
+    page: (from, to, o) => (o?.screen.view === "over" && o.screen.result === "won" && from === "fight" ? null : turnSound(from, to, o?.screen.view === "over" && o.screen.result === "lost")),
     over: (from, to, o) => {
       // The opening's first picture comes as its page does, and is heard with it.
       if (to === "intro:0") return null;
@@ -189,6 +196,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     hush: (page, _obs, m) => {
       if (m === null) return 0;
       if (closing(m) !== null || (page === "fight" && (unlit(m) || inQuiet(m)))) return 80;
+      if (page === "fight" && runIsWon(m)) return 80;
       if (page === "reward") return wonModel(m) !== null ? 80 : 0;
       if (page !== "fight" || !lastShut(m)) return 0;
       return lastDoor(m.won?.shown) === "boss" ? 80 : m.told?.won === true ? HUM : 20;

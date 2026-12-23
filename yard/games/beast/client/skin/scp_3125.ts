@@ -796,6 +796,19 @@ const door: Build = ({ body, joint, move, turn, stands }) => {
     beam.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     body.add(new THREE.Mesh(beam, radiance));
   }
+  // Its light lies far out over the yard's floor, down the picture and toward him, as in the ending's painting of it, and is
+  // all there is there once he has walked away (2026-12-23, asked for so). The yard is seen from higher up than a figure is,
+  // so it is drawn as it lies in the picture; and small in the first pose, which the cast measures the door by.
+  const spill = new THREE.PlaneGeometry(2, 1, 24, 24), at = spill.getAttribute('position'), glows: number[] = [];
+  for (let k = 0; k < at.count; k++) {
+    const x = at.getX(k), d = .5 - at.getY(k), glow = .6 * (1-d)**1.3 * Math.min(1, (1-Math.abs(x)) * (2 + 6*(1-d)));
+    at.setXYZ(k, x * (24 + d*34) - d*46, -d*46, 0);
+    glows.push(glow, glow, glow);
+  }
+  spill.setAttribute('color', new THREE.Float32BufferAttribute(glows, 3));
+  const pool = joint(body, 0, -46, 13);
+  pool.add(new THREE.Mesh(spill, radiance));
+  let measured = false;
   const openAt = opens(stands, 'closed', ROOM_OPENS);
   const leaf = joint(body, 25, -1.7, 8);
   for (let i = 0; i < 5; i++) {
@@ -863,6 +876,8 @@ const door: Build = ({ body, joint, move, turn, stands }) => {
   front.cord(steel, 1.5, [0,0,1], [0,0,5], [3,0,6], [12,0,6]);
   move(t => {
     const open = openAt(t);
+    pool.scale.setScalar(measured ? 1 : .01);
+    measured = true;
     body.rotation.x = .21;
     radiance.opacity = (.85 + .13 * cos(t*3)) * open;
     leaf.rotation.y = (2.49 + .15*cos(t*1.34)) * open;
