@@ -74,7 +74,7 @@ export const beasts3: EnemyDef[] = [
     acts, hp: 120,
     moves: [move("waves", "Waves", null, does("waves", 9))],
     put: [move("sucks", "Drinks", "bite", past(12))],
-    rules: [{ is: "begs", n: 12, more: 3 }], grows: { sucks: 3 },
+    rules: [{ is: "begs", n: 12, more: 3, deep: 25 }], grows: { sucks: 3 },
   }),
 
   // ---- hard ----
