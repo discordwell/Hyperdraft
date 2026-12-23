@@ -187,7 +187,7 @@ const HUNG = {
 /** How each of them hangs askew, in degrees. */
 const HANGS = [-2, 1.4, -1.2, 2] as const;
 /** A strip of tape with a part's words on it. */
-const TAPED: CSSProperties = { boxSizing: "border-box", width: "100%", background: "var(--game-tape)", color: "var(--game-tape-ink)", boxShadow: "0 3px 6px var(--shadow)", clipPath: "polygon(0 6%, 1.2% 0, 100% 0, 99% 30%, 100% 62%, 98.800% 100%, 0.6% 100%, 0 70%, 1% 38%)" };
+const TAPED = { "--paper": "var(--game-tape-ink)", boxSizing: "border-box", width: "100%", background: "var(--game-tape)", color: "var(--game-tape-ink)", boxShadow: "0 3px 6px var(--shadow)", clipPath: "polygon(0 6%, 1.2% 0, 100% 0, 99% 30%, 100% 62%, 98.800% 100%, 0.6% 100%, 0 70%, 1% 38%)" } as CSSProperties;
 
 /** A part in a tray, the whole of its cell the control that brings it up close, where it is taken, or that takes it. */
 function PartCell(props: PartsProps & { readonly part: Part; readonly nth: number; readonly back: boolean; readonly onLit: (on: boolean) => void }) {

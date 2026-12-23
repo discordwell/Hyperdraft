@@ -229,7 +229,7 @@ type LostProps = { readonly o: SkateObs; readonly best: Best | null; readonly le
 
 /** A run lost: her board in his glass (glass.tsx), on his plate how close it was, what the run was and where she fell, and the one press to the next run. */
 function LostPage(props: LostProps) {
-  const { o, best, box } = props, phone = box.form === "phone", store = useStore(), { again } = useDress().words, deal = store.deal();
+  const { o, best, box } = props, store = useStore(), { again } = useDress().words, deal = store.deal();
   usePaceVars();
   const pace = paceOf(useSnap().shell.settings), on = deal === null ? `on ${DIFFICULTY_NAME[o.run.difficulty]}` : (again?.on(deal.name) ?? `with ${deal.name}`);
   return (
@@ -273,7 +273,7 @@ function LostPage(props: LostProps) {
             {props.where}
           </p>
         )}
-        <EndLine style={{ ...P, fontSize: phone ? 12 : "inherit" }} />
+        <EndLine style={{ ...P, fontSize: "inherit" }} />
       </Glass>
     </div>
   );

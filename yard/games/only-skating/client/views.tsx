@@ -323,10 +323,10 @@ export const atPump = (o: Observation | null): boolean => (o?.run.act ?? 0) >= 4
 
 // ---- after a fight: the reward, and the offer beside it ----------------------------------------------------------------------
 
-/** The heights round a page's offered cards: the coin a fight paid, a boss lying down beside his name, what her parts say; and the column's gap. */
-const ROUND_CARDS = { won: 36, down: 106, note: 46, gap: 18 } as const;
-/** The wall the offered stickers hang on, in shares of the page's width: its own, her board's on it, the most and the least room between two stickers, and how far it reaches past them. */
-const WALL = { wide: 0.852, board: 0.77, between: 150, least: 24, past: 24 } as const;
+/** The heights round a page's offered cards: the coin a fight paid, a boss lying down beside his name, what her parts say, parts that hang with their words; and the column's gap. */
+const ROUND_CARDS = { won: 36, down: 106, note: 46, parts: 450, gap: 18 } as const;
+/** The wall the offered stickers hang on, in shares of the page's width: its own, her board's on it, the most and the least room between two stickers, how far it reaches past them, and the smallest her board is drawn, in px. */
+const WALL = { wide: 0.852, board: 0.77, between: 150, least: 24, past: 24, smallest: 520 } as const;
 /** Between two stickers this far apart stands the coin the fight paid; closer, over them. */
 const COIN_ROOM = 110;
 /** A part a fight pays has this much of the page across. */
@@ -363,13 +363,15 @@ function Reward(props: Props) {
     );
   const { w, h } = props.box.size;
   // What stands over the cards, and her board under them, each with the column's gap: they have the rest of the page.
-  const { won: wonH, down, note, gap } = ROUND_CARDS;
-  const boardW = Math.round(w * WALL.board), partsW = Math.min(body.w, relics.length * PRIZE_W), n = choice?.choice === "card" ? choice.options.length : 0;
+  const { won: wonH, down, note, parts, gap } = ROUND_CARDS;
+  const widest = Math.round(w * WALL.board), partsW = Math.min(body.w, relics.length * PRIZE_W), n = choice?.choice === "card" ? choice.options.length : 0;
   const plain = m.beaten == null && m.later == null;
+  const over = (coinOver: boolean): number => [...(m.won != null && (!plain || coinOver) ? [m.beaten == null ? wonH : down] : []), ...(o !== null && choice?.choice === "card" && offerNotes(o.run, choice) > 0 ? [note] : [])].reduce((sum, x) => sum + x + gap, 0);
+  // Stickers take what her board leaves them; parts are as tall as their words, and she has the rest.
+  const left = Math.floor((body.h - over(true) - parts - gap) / BOARD_HIGH), boardW = n > 0 || left >= widest ? widest : left < WALL.smallest ? 0 : left;
   const sized = (coinOver: boolean): { readonly size: Size; readonly between: number } => {
-    const rows = [...(m.won != null && (!plain || coinOver) ? [m.beaten == null ? wonH : down] : []), ...(o !== null && choice?.choice === "card" && offerNotes(o.run, choice) > 0 ? [note] : []), Math.round(boardW * BOARD_HIGH)];
-    const picked = pickSize(n, { w: body.w, h: body.h - rows.reduce((sum, x) => sum + x + gap, 0) }, WALL.least, cardMost(h)), size = picked.w < CARD.w ? CARD : picked;
-    return { size, between: Math.max(WALL.least, Math.min(WALL.between, Math.floor((boardW - n * size.w) / Math.max(1, n - 1)))) };
+    const picked = pickSize(n, { w: body.w, h: body.h - over(coinOver) - Math.round(boardW * BOARD_HIGH) - gap }, WALL.least, cardMost(h)), size = picked.w < CARD.w ? CARD : picked;
+    return { size, between: Math.max(WALL.least, Math.min(WALL.between, Math.floor((widest - n * size.w) / Math.max(1, n - 1)))) };
   };
   const roomy = sized(false), coinOver = n < 2 || roomy.between < COIN_ROOM, { size, between } = coinOver ? sized(true) : roomy;
   if (choice?.choice === "thing")
@@ -390,10 +392,14 @@ function Reward(props: Props) {
         {m.won != null && <FightWon coin={m.won} boss={m.beaten ?? null} later={m.later ?? null} {...(plain && !coinOver ? { at: { left: Math.round((body.w - n * size.w - (n - 1) * between) / 2 + size.w + between / 2), top: 40, translate: "-50% 0" } } : {})} />}
         {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} choice={choice} />}
         {choice?.choice === "card" && <Offered zone={ZONE.reward} size={size} gap={between} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
-        {relics.length === 1 && <QuitsHead relic={relics[0]!.relic} tall={Math.min(300, Math.round(body.h * 0.4))} />}
-        {/* A part offered (the first stash's, a hard fight's, a boss's): its picture, name and what it does, the button that takes it. */}
-        {relics.length > 0 && <PrizeTray parts={relics} keep={keep} fit={(relic) => fit?.(relic) ?? null} wide={partsW} phone={false} />}
-        {o !== null && <WallBoard deck={o.run.deck as unknown as readonly Owned[]} wide={boardW} next={n > 0} />}
+        {/* A part offered (the first stash's, a hard fight's, a boss's): its picture, name and what it does, the button that takes it; beside it whoever it is of, who quits. */}
+        {relics.length > 0 && (
+          <div className="row" style={{ alignItems: "center", justifyContent: "center", gap: 40 }}>
+            {relics.length === 1 && <QuitsHead relic={relics[0]!.relic} tall={Math.min(300, Math.round(body.h * 0.4))} />}
+            <PrizeTray parts={relics} keep={keep} fit={(relic) => fit?.(relic) ?? null} wide={partsW} phone={false} />
+          </div>
+        )}
+        {o !== null && boardW > 0 && <WallBoard deck={o.run.deck as unknown as readonly Owned[]} wide={boardW} next={n > 0} />}
       </Body>
       <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />
       <BandOffer {...props} o={o} />

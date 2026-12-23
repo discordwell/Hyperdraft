@@ -3,7 +3,7 @@
 // of a board, at the right as on every page. The words are the page's (end.tsx); this is what they stand on.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { useFoePicture } from "../../../packages/shell/src/ui/Foe.tsx";
@@ -19,7 +19,7 @@ type Four = readonly [x: number, y: number, w: number, h: number];
 type Plan = { readonly page: readonly [w: number, h: number]; readonly glass: Four; readonly board: readonly [y: number, w: number]; readonly said: number; readonly plinth: Four; readonly plate: Four; readonly tail: Four; readonly ways: { readonly x: number; readonly foot: number; readonly h: number; readonly rules: number; readonly gap: number }; readonly title: number; readonly line: number; readonly stop: number };
 const PLAN: Readonly<Record<"desk" | "phone", Plan>> = {
   desk: { page: [1728, 934], glass: [228, 46, 1272, 546], board: [176, 1213], said: 70, plinth: [190, 590, 1348, 344], plate: [262, 622, 740, 232], tail: [1050, 744, 660, 150], ways: { x: 44, foot: 18, h: 46, rules: 112, gap: 18 }, title: 84, line: 20, stop: 28 },
-  phone: { page: [844, 390], glass: [105, 8, 635, 237], board: [48, 568], said: 14, plinth: [80, 243, 684, 147], plate: [96, 250, 350, 98], tail: [452, 290, 384, 90], ways: { x: 10, foot: 4, h: 36, rules: 66, gap: 8 }, title: 34, line: 13, stop: 16 },
+  phone: { page: [844, 390], glass: [105, 8, 635, 214], board: [48, 568], said: 14, plinth: [80, 222, 684, 168], plate: [96, 228, 350, 118], tail: [452, 290, 384, 90], ways: { x: 10, foot: 4, h: 36, rules: 66, gap: 8 }, title: 30, line: 12.5, stop: 14 },
 };
 /** The tail's picture, 660 by 368: its bolts and its round end keep their shape, and what lies between is as long as it takes. */
 const TAIL = { art: "thing/kerb_tail", high: 368, left: 130, right: 300 } as const;
@@ -71,6 +71,25 @@ function Him(props: { readonly foe: string; readonly x: number; readonly feet: n
   return <img data-region="end-picture" src={url} alt="" draggable={false} onLoad={(e) => stand(e.currentTarget)} style={{ position: "absolute", maxWidth: "none", ...(at?.url === url ? at.style : { visibility: "hidden" }) }} />;
 }
 
+const ROW: CSSProperties = { display: "flex", alignItems: "center" };
+/** A page at least this wide has the plate's lines beside its title; on a narrower one they lie under it, across the plate. */
+const BESIDE = 1300;
+
+/** The plate's lines, as large as all of them have room. */
+function Words(props: { readonly most: number; readonly least: number; readonly children: ReactNode }) {
+  const { most, least } = props, room = useRef<HTMLDivElement>(null), [px, setPx] = useState(most);
+  useLayoutEffect(() => setPx(most), [most]);
+  useLayoutEffect(() => {
+    const at = room.current, lines = at?.firstElementChild;
+    if (at !== null && lines instanceof HTMLElement && lines.offsetHeight > at.clientHeight && px > least) setPx(Math.max(least, px - 0.5));
+  });
+  return (
+    <div ref={room} style={{ ...ROW, flex: "1 1 0", alignSelf: "stretch", minWidth: 0, minHeight: 0, fontSize: px, lineHeight: 1.18 }}>
+      <div className="col" style={{ alignItems: "flex-start", gap: 0, width: "100%" }}>{props.children}</div>
+    </div>
+  );
+}
+
 /**
  * `again`: the page's one large press, drawn with the look it is given; `on`, what the next run is played on, small under
  * it. `children` are the lines on the plate, `title` the largest; `said`, the line the story keeps for the act.
@@ -82,6 +101,10 @@ export function Glass(props: { readonly o: SkateObs; readonly box: DesignBox; re
   const line = Math.max(phone ? 12 : 15, Math.round(p.line * k)), boardW = Math.round(p.board[1] * kx), glass = at(p.glass), tail = p.tail[3] * ky;
   const by = store.ended()?.by?.foe ?? null, tailArt = store.game.art.picture(TAIL.art);
   const part = tail / TAIL.high, sprayed = Math.min(p.tail[2] * kx - (TAIL.left * 0.55 + 20) * part - 24 * k, (tail * 0.68 * AGAIN_SPRAYED.w) / AGAIN_SPRAYED.h);
+  const inPlate = Math.round(p.plate[2] * kx * 0.816), titlePx = Math.max(phone ? 0 : 48, Math.round(p.title * k));
+  const title = <h1 style={{ margin: 0, flex: "none", fontSize: titlePx, lineHeight: 0.95, color: "inherit" }}>{props.title}</h1>;
+  const road = <Road o={o} stop={Math.max(phone ? 0 : 20, Math.round(p.stop * k))} link={Math.round(16 * k)} wide={phone ? inPlate - titlePx * 3.6 - 12 : inPlate} />;
+  const words = <Words most={line} least={phone ? 11 : Math.min(16, line * 0.85)}>{props.children}</Words>;
   return (
     <div data-region="glass" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <style>{comes(still) + tapes(p, phone)}</style>
@@ -105,11 +128,7 @@ export function Glass(props: { readonly o: SkateObs; readonly box: DesignBox; re
           <span style={{ position: "absolute", inset: `${8 * k}px`, background: "radial-gradient(closest-side, color-mix(in srgb, var(--game-brass) 78%, transparent) 55%, transparent)" }} />
         </div>
         <div style={{ position: "relative", height: "100%", boxSizing: "border-box", padding: `${Math.round(18 * ky)}px ${Math.round(p.plate[2] * kx * 0.092)}px ${Math.round(24 * ky)}px`, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 4 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: Math.round(24 * k), flex: 1, minHeight: 0 }}>
-            <h1 style={{ margin: 0, flex: "none", fontSize: Math.max(phone ? 30 : 48, Math.round(p.title * k)), lineHeight: 0.95, color: "inherit" }}>{props.title}</h1>
-            <div className="col" style={{ flex: 1, minWidth: 0, alignItems: "flex-start", gap: phone ? 0 : 2, fontSize: line, lineHeight: 1.18 }}>{props.children}</div>
-          </div>
-          <Road o={o} stop={Math.max(phone ? 14 : 20, Math.round(p.stop * k))} link={Math.round(16 * k)} wide={Math.round(p.plate[2] * kx * 0.8)} />
+          {phone ? <><div style={{ ...ROW, gap: 12 }}>{title}{road}</div>{words}</> : w < BESIDE ? <>{title}{words}{road}</> : <><div style={{ ...ROW, gap: Math.round(24 * k), flex: 1, minHeight: 0 }}>{title}{words}</div>{road}</>}
         </div>
       </div>
       <img data-paint="" src={OVER_GLASS[phone ? "phone" : "desk"]} alt="" draggable={false} style={{ position: "absolute", left: 0, top: 0, width: w, height: h, maxWidth: "none", pointerEvents: "none" }} />
