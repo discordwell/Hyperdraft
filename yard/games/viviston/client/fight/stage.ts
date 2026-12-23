@@ -217,9 +217,11 @@ export class Stage {
     this.frame = requestAnimationFrame(this.loop);
   }
   /** In the lesson, and in the fight after it, one board makes room for the next as one movement (asked for so by the lead, 2026-12-23): the ships fly in and off over the top, and her hands go in and grow out. */
-  private readonly arrives: boolean;
+  private arrives: boolean;
   private cameAt: number | null = null;
   private get young(): boolean { return this.arrives && this.now - (this.cameAt ??= this.now) < 1.4; }
+  /** How much is seen of what is written about the ships: as a fight begins they fly in with none of it, and it comes all at once when they are there. Her hands and what she has are there from the start, and so is the end of the turn: nobody waits (asked for so by the lead, 2026-12-23). */
+  private legible = 1;
   private cleared: Promise<unknown> | null = null;
   putAway(): Promise<unknown> { return (this.cleared ??= this.o.calm || this.cameAt === null ? Promise.resolve() : this.host.animate([{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { duration: 480, fill: "forwards" }).finished); }
   private outside(id: string, p: Spot): Spot { return id[0] === "a" ? { x: p.x, y: this.rib(2).y + 80 * this.k } : foeOf(this.view as Fight, id) === undefined ? p : { x: p.x, y: -200 * this.z }; }
@@ -242,6 +244,7 @@ export class Stage {
     if (was !== null && was.see !== s.see) this.refusal = null;
     this.outlook = null;
     this.moves = [...s.legal].flatMap((k) => moveOf(k) ?? []);
+    if (was === null) { this.arrives ||= !this.o.calm && s.see.turn === 1 && s.see.arms.every((a) => !a.acted && a.on === null); if (this.arrives) this.legible = 0; }
     if (was === null) void ready({ hands: s.see.arms.map((a) => this.o.rules.looks(a).looks), foes: s.see.foes.map((f) => f.kind) }).then(() => { this.open = true; this.sat = 0; });
     if (this.view === null || was === null) { this.view = clone(s.see); this.played = s.played?.n ?? -1; return; }
     // An undo brings the count of the act before it back with it: that act has been seen, and nothing plays it.
@@ -839,6 +842,8 @@ export class Stage {
       }
       q.shake = Math.max(0, q.shake - dt * 3.4); q.seen = this.now;
     }
+    // Whoever takes something up at once sees at once what it is worth.
+    if (this.legible > 0 || !young || this.grab !== null || v.foes.every((f) => { const q = this.pos.get(f.id), to = at.get(f.id); return q === undefined || to === undefined || Math.hypot(q.x - to.x, q.y - to.y) < 16 * this.z; })) this.legible = Math.min(1, this.legible + dt / 0.22);
     for (const g of this.givers.caught(this.now)) this.grows(g);
     for (const [id, q] of this.pos) if (q.seen !== this.now && this.now - q.seen > 1.2) this.pos.delete(id);
     this.strikes.ready(this.armed(v), this.o.calm ? Infinity : dt); this.hauls.ready(this.takers(v), this.o.calm ? Infinity : dt);
@@ -1229,7 +1234,7 @@ export class Stage {
           // Under her arms it is still one line: it runs over them, paler, so that two never read as one that bends.
           if (!off && !harmless && f.kind !== "station") { this.way(t, muzzle, to, false, 0.6 * dim, about?.has(id) === true, flies); }
           // One that comes itself stands there already, as an outline.
-          if (!off && !harmless && (weapon === "ram" || weapon === "hammer") && !HEAVY.has(f.kind)) { const at = this.place(f.id), d = goesTo(this.strikesAt(f, to), at, z); this.ghosts.push({ id: f.id, at: { x: at.x + d.x, y: at.y + d.y }, lean: d.lean, seen: (about?.has(id) === true ? 1 : 0.7) * dim }); }
+          if (!off && !harmless && (weapon === "ram" || weapon === "hammer") && !HEAVY.has(f.kind)) { const at = this.place(f.id), d = goesTo(this.strikesAt(f, to), at, z); this.ghosts.push({ id: f.id, at: { x: at.x + d.x, y: at.y + d.y }, lean: d.lean, seen: (about?.has(id) === true ? 1 : 0.7) * dim * this.legible }); }
           numbers.push({ id, text: `${n}`, was: a.n, with: weapon, ...(waits ? { note: when(a.in ?? 1) } : harmless ? { note: "does nothing" } : {}), at: { x: to.x, y: to.y - (a.t === "lob" ? 4 : harmless ? 34 : 24) * z }, to: muzzle, color: off || harmless ? C.bone : "#ffc9bd", alpha: off ? 0.32 : Math.max(0.35, harmless ? 0.75 * dim : dim) });
         });
       }
@@ -1264,6 +1269,7 @@ export class Stage {
     this.sign(t, v, then, seen, end, busy ? null : rules.next(then), eye);
     for (const f of seen) this.foe(g, t, f, end?.state ?? null, about !== null && !about.has(f.id) ? 0.45 : 1);
     moorings(g, v, eye, quiet);
+    if (this.legible < 1) for (const c of [g, t]) { c.save(); c.globalCompositeOperation = "destination-in"; c.fillStyle = `rgba(0,0,0,${this.legible})`; c.fillRect(-this.w, -this.h, 3 * this.w, 3 * this.h); c.restore(); }
     this.ships(v, standing, lands, about);
     if (this.missing) { this.arms.draw([], this.now, this.o.calm); this.o.note(null); this.o.tell(null); g.restore(); t.restore(); return; }
     this.drifting.length = 0;
@@ -1285,11 +1291,11 @@ export class Stage {
     for (const { id, text, at, to, color, alpha, note, px = 31, with: weapon, was = parseInt(text) } of numbers) {
       const p = stays(id) ?? aside(at, to, read, had.get(id), z, seen.filter((f) => this.loose(f) && !id.startsWith(`x${f.id}.`)).map((f) => ({ ...this.p(f.id), r: this.radius(f.id) })));
       this.incoming.set(id, p); read.push({ ...p, r: 25 * z });
-      t.globalAlpha = note === undefined || px < 31 ? alpha : 0.75; this.then(t, text, was, parseInt(text), false, p.x, p.y, px * z, color); if (note !== undefined) write(t, note, p.x, p.y + (px - 8) * z, this.phone ? 10 : 14 * z, C.bone, "center", "sans");
+      t.globalAlpha = (note === undefined || px < 31 ? alpha : 0.75) * this.legible; this.then(t, text, was, parseInt(text), false, p.x, p.y, px * z, color); if (note !== undefined) write(t, note, p.x, p.y + (px - 8) * z, this.phone ? 10 : 14 * z, C.bone, "center", "sans");
       if (weapon !== undefined) { mark(t, weapon, p.x, p.y - 32 * z, (this.phone ? 17 : 25) * z, color); read.push({ x: p.x, y: p.y - 32 * z, r: 10 * z }); }
       t.globalAlpha = 1;
     }
-    this.blood(t, v, then, end?.state ?? null);
+    t.save(); this.blood(t, v, then, end?.state ?? null); t.restore();
     this.hers(t, v, then, end?.state ?? null);
     this.living(v, end?.state ?? null);
     this.piles(t, v);
@@ -1532,6 +1538,7 @@ export class Stage {
     }
     // One that is stopped by the act in the hand says so where it would have landed.
     if (adds > 0 || added > 0) {
+      t.globalAlpha = alpha * this.legible;
       t.strokeStyle = adds > 0 ? C.hurt : C.good; t.lineWidth = 3.4 * z; t.setLineDash([8 * z, 7 * z]); t.lineDashOffset = this.o.calm ? 0 : -this.now * 14 * z; t.beginPath(); t.ellipse(p.x, p.y, 54 * z, 33 * z, 0, 0, 7); t.stroke(); t.setLineDash([]);
       if (w.n > 0 && many && events !== null) { t.restore(); return; }
       // In its middle, or beside the wound's number; above that where the next wound along writes what it bleeds; and on no hand's number.
@@ -1777,6 +1784,7 @@ export class Stage {
     if (lost) { const cx = x + 78 * z, cy = y - 60 * z, c = t.createRadialGradient(cx, cy, 0, cx, cy, 92 * z); c.addColorStop(0, "rgba(255,52,34,.75)"); c.addColorStop(1, "rgba(255,40,30,0)"); t.fillStyle = c; t.beginPath(); t.arc(cx, cy, 92 * z, 0, 7); t.fill(); }
     drop(t, x, y, 21 * z, C.wound); write(t, v.blood, x + 34 * z, y, 62 * z, C.chalk, "left");
     if (lost) { write(t, "→0", x + 34 * z, y - 60 * z, 58 * z * (this.o.calm ? 1 : 1 + 0.07 * Math.sin(this.now * 6)), "#ffffff", "left"); return; }
+    t.globalAlpha = this.legible;
     const was = this.rest?.state.blood ?? after, told = after !== v.blood || was !== after;
     if (told) this.then(t, `→${after}`, was, after, true, x + 34 * z, y - 52 * z, 38 * z, after < v.blood ? "#ff9384" : C.good, "left");
     const none = [0, 0] as const, [least, more] = this.busy || v.over !== null ? none : (this.o.rules.next(then)?.bleeds ?? none), [low, high] = this.rest === null ? [least, more] : (this.o.rules.next(v)?.bleeds ?? none);
@@ -1861,7 +1869,7 @@ export class Stage {
   private teach(t: CanvasRenderingContext2D, v: Fight): void {
     const s = this.shown as Shown;
     // No word stands on a board whose ships are still coming, or going.
-    if (this.busy || this.young || this.cleared !== null || s.see.over !== null) { this.o.note(null); return; }
+    if (this.busy || this.legible < 1 || this.cleared !== null || s.see.over !== null) { this.o.note(null); return; }
     if (this.refusal !== null) { this.speak(v, this.refusal); return; }
     // The line about what is new. It goes for good when it is pressed away, or when what it is about has passed.
     const now = line(v, this.o.rules, this.grab?.id ?? null, new Map([...this.dropped].flatMap(([id, { what, turn }]) => (turn === v.turn ? [[id, what] as const] : []))));
