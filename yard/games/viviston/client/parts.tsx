@@ -35,7 +35,7 @@ import { leaving } from "./move/leave.ts";
 import type { Will } from "./point.ts";
 import { point, usePoint } from "./point.ts";
 import { Collars, Station } from "./station.tsx";
-import { wanted } from "../look/index.ts";
+import { wanted } from "../look/wanted.ts";
 import { Water } from "./water.tsx";
 import { BAR, FURTHER, ROOM, SAID, UNDO, WHY, days } from "./words.ts";
 import { Said } from "./steps/said.tsx";
