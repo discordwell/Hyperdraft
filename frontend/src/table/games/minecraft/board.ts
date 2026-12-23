@@ -91,3 +91,11 @@ export const MOBS = new Set<Kind>(['folk', 'monster']);
 export const known = (card: unknown): card is McCard => typeof (card as McCard | undefined)?.name === 'string';
 /** Blows itself up as it strikes: from the contact on there is nothing left of it. */
 export const blasts = (card: unknown): boolean => known(card) && (card.name === 'Creeper' || card.name === 'Hidden Creeper');
+
+/** How the largest come: out of the ground that breaks open, down out of the sky, or as a weight that falls. */
+export type Coming = 'ground' | 'sky' | 'falls';
+export const comingOf = (card: unknown): Coming | undefined => (
+  !known(card) || !MOBS.has(card.kind) || (card.attack ?? 0) + (card.max_health ?? card.health ?? 0) < 10 ? undefined
+    : card.keywords.includes('Flies') ? 'sky' : card.kind === 'monster' ? 'ground' : 'falls');
+/** So long, ms at the common pace, until it stands there, has been seen close and has roared. What it does comes after that. */
+export const COMING_MS: Record<Coming, number> = { ground: 1250, sky: 1100, falls: 760 };
