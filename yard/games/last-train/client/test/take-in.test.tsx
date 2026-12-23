@@ -43,6 +43,19 @@ describe("what a run of take-in takes", () => {
     expect(ids(planOf("later", [card, car, foe], painted([...card.names, ...car.names, ...foe.names]), has({})).make)).toEqual(["card.meltdown", "char.car_meltdown.idle", "char.auditor.idle"]);
   });
 
+  it("takes a foe by its rest alone where it is told to, its older blow and hit going out, and the two that come later with it", () => {
+    const rest = painted(["char.auditor.idle"]);
+    const older = has({ first: taken(painted(foe.names, "old")) });
+    const [set, ...others] = planOf("later", [foe, car], rest, older, [], ["char.auditor"]).make;
+    expect([set!.names, set!.drops, others]).toEqual([["char.auditor.idle"], ["char.auditor.attack", "char.auditor.hit"], []]);
+    const next = grownAfter({ cards: {}, foes: {}, riders: {}, fittings: {}, panels: {}, ...older }, "later", [set!], rest);
+    expect(next.taken).toEqual({ first: {}, later: { "char.auditor.idle": "first char.auditor.idle" } });
+    const now = has(next.taken);
+    expect(planOf("later", [foe], rest, now).make).toEqual([]);
+    expect(planOf("later", [foe], painted(["char.auditor.idle", "char.auditor.hit"]), now).make).toEqual([]);
+    expect(planOf("later", [foe], painted(foe.names), now).make).toEqual([foe]);
+  });
+
   it("takes nothing the second time, and again what was painted again or is named, with its other poses", () => {
     const there = painted(foe.names);
     const now = has({ later: taken(there) });
@@ -98,6 +111,8 @@ describe("a foe's row in foes.json, as its pictures change", () => {
   it("loses all that was measured on another's picture, and goes on as it did", () => {
     expect(rowAfter({ gait: "wheels", rig: "model", drawn: { hit: 1.2 }, level: { hit: 9 }, wheels: { idle: [[1, 2, 3]] } }, "machine", true, [])).toEqual({ gait: "wheels" });
     expect(rowAfter({ gait: "hooves", rig: "engine", rails: true }, "train", true, [])).toEqual({ gait: "wheels", rails: true });
+    // What it strikes with is its own and not its picture's. Regression (2026-12-23): the Hangman's steam and the Hook Car's hook would have become bolts.
+    expect(rowAfter({ gait: "wheels", burst: true, foot: 0.5, rails: true, rig: "engine", throws: "steam" }, "train", true, [])).toEqual({ gait: "wheels", rails: true, throws: "steam" });
     // Its pictures were turned round as they were taken in, and the new ones are too.
     expect(rowAfter({ gait: "trolley", round: true, drawn: { hit: 1.1 } }, "imp", true, [])).toEqual({ gait: "trolley", round: true });
   });
