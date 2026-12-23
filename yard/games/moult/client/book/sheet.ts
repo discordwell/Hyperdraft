@@ -45,7 +45,6 @@ export function bookCss(b: Book): string {
   ]).join("\n");
 
   const SHEETS = ':root, body, .m-page, .m-told, .m-front, .m-out, .m-large, [data-region^="drawer-"], [data-region="take-out"], [data-region="wiki"] > [role="dialog"]';
-  const SLIP = ".m-tile, .m-tile:hover, button.m-tile.m-tile:disabled";
   /** The one way on of a page. */
   const MAIN = ".m-way.m-main, .m-spread > .m-more, .m-take.m-take:not(:disabled)";
   return `
@@ -58,7 +57,7 @@ ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; 
 .b-miniature { position: absolute; }
 .b-miniature { --in: ${BORDER - 2}px; }
 .b-miniature > * { position: absolute; inset: var(--in); }
-.b-field[data-field="gold"] { background: ${at(b.sheets)}, ${at(b.gold)}; } .b-field[data-field="blue"] { background: ${at(b.blue)}; } .b-field[data-field="dark"] { background: ${at(b.dark)}; }
+.b-field[data-field="gold"] { background: ${at(b.sheets)}, #d3ad5c ${at(b.gold)}; } .b-field[data-field="blue"] { background: ${at(b.blue)}; } .b-field[data-field="dark"] { background: ${at(b.dark)}; }
 .b-field { overflow: hidden; }
 /* Worn to its red ground: finely along the joins of the sheets, which lie at the same place, and where a hand has rubbed one corner; only over the heads of whoever stands there. */
 .b-field > i { position: absolute; left: 0; top: 0; height: 100px; background: url("${b.worn.url}") 0 0 / ${b.worn.px}px 200px; }
@@ -87,7 +86,6 @@ ${FLOOR_CSS}
 .b-miniature > .b-border { inset: 0; width: 100%; height: 100%; overflow: visible; }
 .b-miniature > .b-chips { width: 100%; height: 100%; overflow: visible; fill: #8a4a32; stroke: ${low}; stroke-width: 1.4; }
 
-${SLIP} { background: ${INK.flake} ${at(b.vellum)} !important; box-shadow: none !important; border-image: ${line}; outline: none; }
 button { border-radius: 0 !important; box-shadow: none !important; }
 button[data-control="end-turn"], button[data-control="moult"], button[data-control="undo"], button[data-control="give"] { background: ${b.initial.skill}; color: ${INK.flake}; border: none; border-image: ${panel}; text-transform: lowercase; }
 button[data-control="undo"] { background: ${b.initial.junk}; }
