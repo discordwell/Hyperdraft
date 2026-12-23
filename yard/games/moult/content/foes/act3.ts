@@ -210,8 +210,8 @@ export const beasts3: EnemyDef[] = [
   beast("loy_her", "Loy in your old shell", {
     acts, hp: 370, role: "boss",
     moves: [
-      move("cuts", "Cut, Cut, Plate", "hatchet", strikes(23, 2), plates(18)), move("plates", "Plate, Plate, Cut", "hatchet", strikes(23), plates(36)),
-      move("crusher", "Climbs out, Crusher", "club", does("sheds"), strikes(46)), move("leaves", "Leave Him the Arm, Cut, Plate", "hook", strikes(42), strikes(23), plates(18)),
+      move("cuts", "Cut, Cut, Plate", "hatchet", strikes(20, 2), plates(18)), move("plates", "Plate, Plate, Cut", "hatchet", strikes(20), plates(36)),
+      move("crusher", "Climbs out, Crusher", "club", does("sheds"), strikes(40)), move("leaves", "Leave Him the Arm, Cut, Plate", "hook", strikes(37), strikes(20), plates(18)),
     ],
     put: COMES_DOWN,
     rules: [{ is: "wears", last: true }, { is: "copies", on: "crusher", times: 3 }, { is: "mended" }, { is: "again" }],

@@ -47,25 +47,25 @@ export const THINGS = {
     t.band(0, 0.05, { f: [t.vary(1100, 0.08), 2500], q: 0.9, peak: 0.6, rough: 0.7, shape: (u) => swell(u, 0.5, 0.3) });
     t.strike(0.044, skin(t.vary(690, 0.06), 0.016), 0.7, 0.0008, 0.5);
   }, "ui"),
-  "card.back": fx(100, -15, 3, (t) => {
+  "card.back": fx(100, -10, 3, (t) => {
     t.band(0, 0.045, { f: [t.vary(1900, 0.08), 900], q: 0.8, peak: 0.5, rough: 0.7, shape: (u) => swell(u, 0.3, 0.5) });
     t.strike(0.042, skin(t.vary(330, 0.06), 0.03), 0.9, 0.002, 0.5);
   }, "ui"),
   /** A stop of the map under the pointer: a fingertip set down on the leaf. */
-  "place.under": fx(80, -13, 3, (t) => {
+  "place.under": fx(80, -5, 3, (t) => {
     t.strike(0, skin(t.vary(410, 0.08), 0.024), 0.9, 0.004, 0.6);
     t.band(0, 0.03, { f: [1700, 900], q: 0.8, peak: 0.3, shape: (u) => (1 - u) ** 2 });
   }, "ui"),
   /** A button or a way on under the pointer: the edge of a nail on gold. */
-  "tick": fx(60, -4, 4, (t) => {
+  "tick": fx(60, 4, 4, (t) => {
     t.strike(0, [{ f: t.vary(2250, 0.05), t: 0.014, a: 1 }, { f: 3900, t: 0.008, a: 0.4 }, { f: 760, t: 0.012, a: 0.35 }], 0.8, 0.0008, 0.3);
   }, "ui"),
-  "press": fx(90, -5, 3, (t) => {
+  "press": fx(90, 3, 3, (t) => {
     t.strike(0, skin(t.vary(360, 0.06), 0.03), 1, 0.0018, 0.5);
     t.strike(0.006, timber(300, 0.02), 0.25, 0.0014);
   }, "ui"),
   /** It does not go: two short knocks of a knuckle on the desk under the book. */
-  "refused": fx(190, -12, 2, (t) => {
+  "refused": fx(190, 1, 2, (t) => {
     t.strike(0, timber(t.vary(172, 0.04), 0.035), 1, 0.0032, 0.4);
     t.strike(0.082, timber(t.vary(158, 0.04), 0.035), 0.75, 0.0036, 0.4);
   }, "ui"),
