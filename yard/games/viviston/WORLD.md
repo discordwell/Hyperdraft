@@ -20,7 +20,8 @@ sense in a kitchen, an office or a harbour, it does not belong.
    - So a ship alongside **burns** us, caught or not: two shields rubbing burn, and ours has skin behind it. Broken, it stops.
    - Light goes through a shield, or everybody would be blind. That is why the mirrors of Viviston are weapons, and why the siege takes them first.
    - It shows. Something fast hits a shield, flashes and stops dead. A hand laid on it slowly: the shield dints round the fingers, holds, and lets it in.
-2. **Thrust costs mass.** Nobody turns back, everybody falls. Distance is days. To take a ship, or to stop one, you match its fall and come alongside.
+2. **Thrust costs mass.** Everything here falls, and distance is days. The stops of an act go round Corrigan at about the same height, so a ship can cross between them, and back; what she has
+   not the mass for is to climb out again, to the act before. To take a ship, or to stop one, you match its fall and come alongside. (Corrected 2026-12-23: it said that nobody turns back, and on the chart one can.)
 3. **That is where we are strong.** Every navy has built for arm's length for three hundred years, and she is the only thing in the system
    with arms. She has loaded cargo gently all her life, and gently is what goes through a shield. A ship is caught when our grip is more than its thrust.
 4. **What hits us is mass.** It opens a wound, and the wound bleeds until it is held shut. Blood is what cools her, feeds her and carries
@@ -60,8 +61,17 @@ with feathers, the guy in a suit with wolf fur instead of hair, flexible feet. T
 - Living and grown, never bolted on: no metal, no cables, nothing that glows for show. Not a costume, not an animal, not a monster, no joke.
 
 **Freeport Viviston** is where all shapes go, and some of the Melk, of the Bitaxi and even of the Court have gone there too. It hangs in the long night behind
-Corrigan, a ringed giant, sixty kilometres of grown city that lives on borrowed light: forty mirrors in high orbit, a quarter of the city to each. The siege takes the mirrors.
-Every day one more quarter goes dark. It lives, but it is cold and can do nothing. A lit quarter can turn its mirror on a ship.
+Corrigan, a ringed giant, sixty kilometres of grown city that lives on borrowed light: forty mirrors in high orbit, a quarter of the city to each. The siege lets nothing
+through, and every day one more quarter goes dark. It lives, but it is cold and can do nothing. A lit quarter can turn its mirror on a ship.
+
+**The mirrors are grown** (the lead's, 2026-12-23). A mirror is a living sail. Muscle holds it open and aims it, and that muscle has to be fed, and trimmed by a crew. The city has run short of both, so
+each day one more mirror closes: that is a light gone out on the chart. Food or people sent to the city open some again. The mirrors shine on us on the way and keep us warm, they
+heat the ships of the siege from afar, and up close they burn the last one.
+
+**Feedstock** (the lead's, 2026-12-23) is what is in every container: sugar, fat and iron, from which bodies are grown and on which they live. So it is food, money and building material at once, every
+dock wants it, and one container fed to a mirror opens it. The game does not explain this. A signal says the word only where a choice cannot be understood without it, and the wiki says it once.
+
+The reason for everything else a player meets: `story/REASONS.md`.
 
 ## Them
 
