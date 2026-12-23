@@ -212,5 +212,6 @@ it('what an attack will leave stays foreseen until it hits', async () => {
   press(attack, 'mouse');
   await waitFor(() => expect(said[said.length - 1]).toBe('30'), { timeout: 5000 });
   clearInterval(watch);
-  expect(said).toEqual([whole, '30 foreseen', '30']);
+  expect(said.slice(0, 2)).toEqual([whole, `${whole} then 30`]);
+  expect(said.slice(2)).not.toContain(whole); // it only counts down now
 });
