@@ -35,3 +35,41 @@ boss-2: 104 pairs
    keep:bill-chip             costs  27.1, lost   5, turns 8.6, cast in 0%, on the floor 0.0 times
    keep:none                  costs  30.1, lost   9, turns 10.2, cast in 0%, on the floor 0.0 times; against keep:bill-chip  +3.0 +-1.7, lost there and won here 1, the other way 5
    keep:torn-sail             costs  16.8, lost   0, turns 8.5, cast in 0%, on the floor 0.0 times; against keep:bill-chip -10.2 +-1.7, lost there and won here 5, the other way 0
+
+GLIM'S ROD beside SCRAP OF GLIM'S LIGHT, the same way: Act 3's seven ordinary hunts (decks and keepsakes of the middle of Act 3, 50 decks) and Carmine (49 decks), commit 7c8025904 (the stronger Scrap is in it; Act 3's hunts and Carmine have changed since). Over an act (4.4 ordinary hunts and Carmine) the Rod is 13.7 (+-5.3) health behind the Scrap, and 18 ahead of neither.
+a3-first-slime: 20 pairs
+   keep:none                  costs   7.5, lost   0, turns 6.2, cast in 0%, on the floor 0.0 times; against keep:scrap-of-glims-light  +7.2 +-2.0, lost there and won here 0, the other way 0
+   keep:glims-rod             costs   7.0, lost   0, turns 6.1, cast in 0%, on the floor 0.0 times; against keep:scrap-of-glims-light  +6.7 +-2.3, lost there and won here 0, the other way 0
+   keep:scrap-of-glims-light  costs   0.3, lost   0, turns 5.3, cast in 0%, on the floor 0.0 times
+a3-first-shells: 20 pairs
+   keep:none                  costs  14.3, lost   1, turns 7.0, cast in 0%, on the floor 0.0 times; against keep:scrap-of-glims-light +13.6 +-4.6, lost there and won here 0, the other way 1
+   keep:glims-rod             costs   7.7, lost   1, turns 6.2, cast in 0%, on the floor 0.0 times; against keep:scrap-of-glims-light  +7.0 +-4.1, lost there and won here 0, the other way 1
+   keep:scrap-of-glims-light  costs   0.8, lost   0, turns 5.9, cast in 0%, on the floor 0.0 times
+a3-first-frozen: 20 pairs
+   keep:none                  costs   5.7, lost   0, turns 5.6, cast in 0%, on the floor 0.0 times; against keep:scrap-of-glims-light  +3.4 +-1.7, lost there and won here 0, the other way 0
+   keep:glims-rod             costs   4.3, lost   0, turns 5.7, cast in 0%, on the floor 0.0 times; against keep:scrap-of-glims-light  +2.0 +-1.1, lost there and won here 0, the other way 0
+   keep:scrap-of-glims-light  costs   2.3, lost   0, turns 5.2, cast in 0%, on the floor 0.0 times
+a3-rattails: 20 pairs
+   keep:none                  costs   5.5, lost   0, turns 5.8, cast in 0%, on the floor 0.0 times; against keep:scrap-of-glims-light  +0.3 +-1.3, lost there and won here 0, the other way 0
+   keep:glims-rod             costs   3.3, lost   0, turns 5.5, cast in 0%, on the floor 0.0 times; against keep:scrap-of-glims-light  -1.9 +-1.3, lost there and won here 0, the other way 0
+   keep:scrap-of-glims-light  costs   5.2, lost   0, turns 5.5, cast in 0%, on the floor 0.0 times
+a3-lizardfish: 20 pairs
+   keep:none                  costs   6.7, lost   0, turns 5.7, cast in 0%, on the floor 0.0 times; against keep:scrap-of-glims-light  -0.2 +-2.9, lost there and won here 0, the other way 0
+   keep:glims-rod             costs   4.8, lost   0, turns 5.8, cast in 0%, on the floor 0.0 times; against keep:scrap-of-glims-light  -2.0 +-3.1, lost there and won here 0, the other way 0
+   keep:scrap-of-glims-light  costs   6.9, lost   0, turns 5.6, cast in 0%, on the floor 0.0 times
+a3-wavers: 20 pairs
+   keep:none                  costs   5.2, lost   0, turns 5.7, cast in 0%, on the floor 0.0 times; against keep:scrap-of-glims-light  +4.8 +-3.8, lost there and won here 0, the other way 0
+   keep:glims-rod             costs   4.5, lost   0, turns 5.7, cast in 0%, on the floor 0.0 times; against keep:scrap-of-glims-light  +4.1 +-2.4, lost there and won here 0, the other way 0
+   keep:scrap-of-glims-light  costs   0.4, lost   0, turns 5.4, cast in 0%, on the floor 0.0 times
+a3-carrier: 20 pairs
+   keep:none                  costs   3.0, lost   0, turns 6.5, cast in 0%, on the floor 0.0 times; against keep:scrap-of-glims-light  +2.6 +-1.6, lost there and won here 0, the other way 0
+   keep:glims-rod             costs   4.0, lost   0, turns 6.2, cast in 0%, on the floor 0.0 times; against keep:scrap-of-glims-light  +3.6 +-1.8, lost there and won here 0, the other way 0
+   keep:scrap-of-glims-light  costs   0.5, lost   0, turns 5.8, cast in 0%, on the floor 0.0 times
+a3-first-slime+a3-first-shells+a3-first-frozen+a3-rattails+a3-lizardfish+a3-wavers+a3-carrier: 140 pairs
+   keep:none                  costs   6.8, lost   1, turns 6.1, cast in 0%, on the floor 0.0 times; against keep:scrap-of-glims-light  +4.5 +-1.1, lost there and won here 0, the other way 1
+   keep:glims-rod             costs   5.1, lost   1, turns 5.9, cast in 0%, on the floor 0.0 times; against keep:scrap-of-glims-light  +2.8 +-1.0, lost there and won here 0, the other way 1
+   keep:scrap-of-glims-light  costs   2.3, lost   0, turns 5.5, cast in 0%, on the floor 0.0 times
+boss-3: 98 pairs
+   keep:scrap-of-glims-light  costs  35.3, lost  23, turns 8.8, cast in 0%, on the floor 0.0 times
+   keep:none                  costs  47.5, lost  33, turns 9.3, cast in 0%, on the floor 0.0 times; against keep:scrap-of-glims-light +12.2 +-3.4, lost there and won here 12, the other way 22
+   keep:glims-rod             costs  36.8, lost  16, turns 9.7, cast in 0%, on the floor 0.0 times; against keep:scrap-of-glims-light  +1.5 +-3.2, lost there and won here 15, the other way 8

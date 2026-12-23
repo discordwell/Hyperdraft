@@ -1,0 +1,38 @@
+commit 862be7e29 (7c8025904 and a scratch keepsake; no rule or card in play changed), Hard, full health, the searching bot. 21 decks of real runs of the strongest player that held a Ventworm, most of them practised, in Act 2 and at Carmine. In the Ventworm's place: itself (as-it-is), itself with 'drop 2 food' for 'drop 1' (ventworm=drop2), a Rockfish, or Spawn and Die (the uncommon most often offered beside it), practised where the Ventworm was. Health lost a fight, a lost fight counted as all 80; minus is better than the Rockfish.
+
+a2-blackfish: 42 pairs
+   as-it-is                   costs   7.1, lost   0, turns 7.3, cast in 0%, on the floor 0.0 times; against rockfish  -3.0 +-1.0, lost there and won here 0, the other way 0
+   ventworm=drop2             costs   6.9, lost   0, turns 7.1, cast in 86%, on the floor 1.0 times; against rockfish  -3.3 +-0.9, lost there and won here 0, the other way 0
+   rockfish                   costs  10.2, lost   0, turns 7.6, cast in 76%, on the floor 1.0 times
+   spawn-and-die              costs   8.8, lost   0, turns 7.4, cast in 67%, on the floor 0.0 times; against rockfish  -1.4 +-0.7, lost there and won here 0, the other way 0
+a2-fangtooth: 42 pairs
+   as-it-is                   costs  14.8, lost   0, turns 7.2, cast in 0%, on the floor 0.0 times; against rockfish  -2.4 +-1.8, lost there and won here 0, the other way 0
+   ventworm=drop2             costs  10.6, lost   0, turns 6.9, cast in 81%, on the floor 0.9 times; against rockfish  -6.5 +-2.7, lost there and won here 0, the other way 0
+   rockfish                   costs  17.1, lost   0, turns 7.2, cast in 69%, on the floor 0.9 times
+   spawn-and-die              costs  15.8, lost   0, turns 7.2, cast in 60%, on the floor 0.0 times; against rockfish  -1.3 +-2.3, lost there and won here 0, the other way 0
+a2-blackfish+a2-fangtooth: 84 pairs
+   as-it-is                   costs  10.9, lost   0, turns 7.3, cast in 0%, on the floor 0.0 times; against rockfish  -2.7 +-1.0, lost there and won here 0, the other way 0
+   ventworm=drop2             costs   8.8, lost   0, turns 7.0, cast in 83%, on the floor 0.9 times; against rockfish  -4.9 +-1.4, lost there and won here 0, the other way 0
+   rockfish                   costs  13.6, lost   0, turns 7.4, cast in 73%, on the floor 1.0 times
+   spawn-and-die              costs  12.3, lost   0, turns 7.3, cast in 63%, on the floor 0.0 times; against rockfish  -1.3 +-1.2, lost there and won here 0, the other way 0
+boss-3: 84 pairs
+   spawn-and-die              costs  36.9, lost  18, turns 8.6, cast in 75%, on the floor 0.0 times; against rockfish  -4.2 +-3.1, lost there and won here 12, the other way 6
+   ventworm=drop2             costs  32.3, lost  26, turns 7.0, cast in 89%, on the floor 1.1 times; against rockfish  -8.8 +-4.2, lost there and won here 12, the other way 14
+   rockfish                   costs  41.1, lost  24, turns 9.5, cast in 68%, on the floor 1.1 times
+   as-it-is                   costs  38.6, lost  27, turns 7.4, cast in 0%, on the floor 0.0 times; against rockfish  -2.5 +-4.4, lost there and won here 11, the other way 14
+
+Food a fight: dropped, eaten and gulped by her followers, burned
+   a2-blackfish  rockfish         dropped  10.8 eaten   6.1 burned   2.0 turns 7.6
+   a2-blackfish  as-it-is         dropped  12.8 eaten   4.3 burned   5.3 turns 7.3
+   a2-blackfish  ventworm=drop2   dropped  14.2 eaten   4.3 burned   6.4 turns 7.1
+   a2-blackfish  spawn-and-die    dropped  13.8 eaten   9.7 burned   1.7 turns 7.4
+   a2-fangtooth  rockfish         dropped  13.8 eaten   7.6 burned   2.3 turns 7.2
+   a2-fangtooth  as-it-is         dropped  14.7 eaten   5.7 burned   6.9 turns 7.2
+   a2-fangtooth  ventworm=drop2   dropped  15.7 eaten   5.3 burned   8.4 turns 6.9
+   a2-fangtooth  spawn-and-die    dropped  16.2 eaten  14.9 burned   2.3 turns 7.2
+   boss-3        rockfish         dropped  26.2 eaten  38.0 burned  12.0 turns 9.5
+   boss-3        as-it-is         dropped  22.9 eaten  17.5 burned  26.7 turns 7.4
+   boss-3        ventworm=drop2   dropped  25.7 eaten  18.7 burned  27.7 turns 7.0
+   boss-3        spawn-and-die    dropped  43.2 eaten  39.3 burned  14.3 turns 8.6
+
+Against Carmine, in pairs: Ventworm lost and the other won / the other way: Rockfish 14 / 11, Spawn and Die 16 / 7, drop 2 for drop 1 9 / 8 (the one with 2 lost 8). Drop 2 costs 6.3 (+-3.6) less than the Ventworm as it is there, 2.2 (+-1.1) less in the two hunts of Act 2.

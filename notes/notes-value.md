@@ -258,3 +258,17 @@ Two copies against two Rockfish in their place, random Act 2 decks of the card's
 ## 00:41 Immortal Jelly (value-tables/28), pairs begun
 - 55c9bdaca: against Carmine -3.9 +-3.0 for a Rockfish, -6.1 +-2.6 for Sea Pigs (131 pairs); Four Ribbons -2.5 +-2.5; They're Not Waving -0.1. In my own sixty runs 12 of 41 winners held it and 1 of 9 who fell in Act 3: the same leaning as the players', and it is mostly who drafts it. No change proposed.
 - pairsA (w3): sail-boss 23000, sail-mid 22000. pairsB (w1): rod-boss 25000, rod-mid 24000. Commit 7c8025904. Then Ventworm: /tmp/worm2.jsonl and worm3.jsonl (21 decks each that held it, 18 and 20 practised), --practised, ways as-it-is, rockfish, spawn-and-die; a2-blackfish, a2-fangtooth, boss-3.
+
+## 02:06 The Rod, the Seal, and the bot's blind spot for the Chip
+- Rod against Scrap (7c8025904): ordinary hunts of Act 3 +2.8 +-1.0 (140 pairs), Carmine +1.5 +-3.2 (98): 13.7 +-5.3 over the act. Table 29.
+- Sail against Chip, Chip +2: tables 29, 30 (board 01:29, 01:55).
+- The Seal: with +2 the bot woke it sooner in 5 of 7 pairs (T3 or T4 for T5, most often by ink on purpose), in the other two on the same turn and still lost 7 and 9 more. mechanics/fall/value.ts never read `firststriker` in the fight played out: `leads` (e6f06e317, local on pelagic/value) does. /tmp/a1/seal.mjs, seal2.mjs, seal3.mjs.
+- Still not in the outlook: Torn Sail, Glim's Rod, Scrap of Glim's Light (all act each turn; what they do now is seen, what they will do is not).
+- Running on w2: chipold-boss (fd66a6655, the bot before), then chipnew-boss and chipnew-mid (e6f06e317), seeds 23000 and 22000. On w1 worm-two, on w3 worm-boss (862be7e29).
+
+## 02:13 Landed: the bot sees the Chip coming. Ventworm measured.
+- pelagic/screen 9cce3388f (mine: value.ts `leads`, one case in value.test.ts, 1488 of 1488).
+- Ventworm: table 31. Average card, not the reason runs are lost; drop 2 for drop 1 is the one change I would name.
+- Lead, 02:07: the Rod is to be within about 4 health of the Scrap over Act 3 and not above. Two trials in slot.ts KEEP["glims-rod"]: two, hit. Running rod2-mid1/2 (w1, seeds 24000, 24020), rod2-boss1/2 (w3, 25000, 25098) on 9cce3388f with scrap, rod, two, hit; /tmp/a1/rod2m.sh, rod2b.sh. Decks act3-mid, act3-boss.
+- The Chip again: chipold-boss (fd66a6655) 23.2 at Glim; chipnew-boss, chipnew-mid (9cce3388f, Chip and Sail) on w2, /tmp/a1/chip2.sh.
+- A queue made of `while pgrep -f "bash x.sh"` finds itself and waits for ever: use a file's being there, not pgrep.
