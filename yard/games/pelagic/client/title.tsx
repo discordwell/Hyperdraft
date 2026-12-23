@@ -69,6 +69,7 @@ body { background: none; }
 [data-region="new-run"] > :is([aria-label="Difficulty"], [data-tip-clear]) { width: 280px; flex-wrap: nowrap; }
 [data-region="new-run"] > :is([aria-label="Difficulty"], [data-tip-clear]) > button { flex: 1; }
 [data-title-words="desk"] [aria-label="Difficulty"] { margin-top: 86px; }
+[data-title-words="phone"] [data-region="new-run"] > :is([aria-label="Difficulty"], [data-tip-clear]) { width: 330px; }
 [data-title-words="phone"] [data-region="new-run"] p { text-align: left !important; }
 [data-title-words] button:where(:not([data-selected])) { background: color-mix(in srgb, var(--ink) 86%, transparent); }
 [data-title-words] [data-control="story"] { position: absolute; left: 0; right: 0; top: calc(100% + 18px); width: fit-content; margin-inline: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: none; background: none; color: var(--paper); text-shadow: 0 1px 6px ${p.ink}; }

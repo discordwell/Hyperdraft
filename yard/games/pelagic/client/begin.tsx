@@ -45,7 +45,7 @@ export function Begin() {
     <div data-region="new-run" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: !phone ? 18 : high < 360 ? 6 : 12, padding: phone ? PHONE.edge : 24, boxSizing: "border-box" }}>
       <h2 style={{ fontSize: "var(--fs-xl)" }}>{store.game.words.title}</h2>
       <HowHard difficulty={difficulty} onPick={setDifficulty} />
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: phone ? 14 : 28, width: phone ? 360 : 470, maxWidth: "100%" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: phone ? 10 : 28, width: phone ? 330 : 470, maxWidth: "100%" }}>
         {SETTINGS.map((d) => (
           <p key={d} data-says={d} onClick={() => setDifficulty(d)} style={{ margin: 0, textAlign: d === "regular" ? "right" : "left", textWrap: "balance", fontSize: phone ? "var(--fs-sm)" : 17, lineHeight: 1.35, color: "var(--paper)", opacity: d === difficulty ? 1 : 0.62 }}>
             {difficultyLine(store.game.words, d)}
