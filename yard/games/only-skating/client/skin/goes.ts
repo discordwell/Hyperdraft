@@ -17,21 +17,25 @@ type Way = {
   readonly stride: number;
   /** What each stride of a heavy one jolts the ground by, px. */
   readonly jolt?: number;
-  /** How far before his middle his blow ends as it lands, in his own heights: he stops that far short of her. */
+  /** How far before his middle his blow ends as it lands, in his own heights, as drawn (`LANDS`): he stops that far short of her. */
   readonly reach: number;
+  /** The same of his boot, where he has legs to put one out with. */
+  readonly kicks?: number;
 };
-const MAN: Way = { on: 'legs', stride: 88, reach: .55 };
+const MAN: Way = { on: 'legs', stride: 88, reach: .85, kicks: .64 };
 const WAYS: Readonly<Record<string, Way>> = {
-  levy: { ...MAN, reach: .72 }, sergeant: { ...MAN, reach: .78 }, attendant: { ...MAN, reach: .74 }, bailiff: { ...MAN, reach: .72 }, alabaster: { ...MAN, stride: 120, reach: .62 },
-  unbending: { on: 'legs', stride: 118, jolt: 1.2, reach: .72 }, greedygut: { on: 'legs', stride: 108, jolt: 1, reach: .74 }, cook: { on: 'legs', stride: 124, jolt: 1.6, reach: .6 },
-  velvet: { on: 'rides', stride: 200, reach: .5 }, bought: { on: 'rides', stride: 200, reach: .56 }, receiver: { on: 'legs', stride: 130, reach: .74 },
+  levy: { ...MAN, reach: .92 }, sergeant: { ...MAN, reach: 1.1 }, bailiff: { ...MAN, reach: .72, kicks: .5 },
+  attendant: { ...MAN, reach: .8, kicks: .46 }, alabaster: { ...MAN, stride: 120, reach: .52, kicks: .46 },
+  unbending: { on: 'legs', stride: 118, jolt: 1.2, reach: .98, kicks: .76 }, greedygut: { on: 'legs', stride: 108, jolt: 1, reach: 1.24, kicks: .78 },
+  cook: { on: 'legs', stride: 124, jolt: 1.6, reach: 1.24, kicks: .78 }, receiver: { on: 'legs', stride: 130, reach: 1.06, kicks: .5 },
+  velvet: { on: 'rides', stride: 200, reach: .5 }, bought: { on: 'rides', stride: 200, reach: .7 },
   shrine_walker: { on: 'hops', stride: 120, jolt: 1.2, reach: .5 }, crawler: { on: 'hops', stride: 70, reach: .5 }, swarm_mother: { on: 'hops', stride: 110, jolt: 1, reach: .55 },
 };
 /** How `key`'s figure goes, or null for one that never leaves its place: the Pay Wagon shoots, and stands on its track. */
 export function wayOf(key: string): Way | null {
   const raw = key.split('/').pop()!, name = aliases[raw] ?? raw;
   if (raw === 'pay_wagon') return null;
-  return WAYS[raw] ?? WAYS[name] ?? (isBelow(name) ? { ...MAN, on: 'hops' } : MAN);
+  return WAYS[raw] ?? WAYS[name] ?? (isBelow(name) ? { on: 'hops', stride: 88, reach: .55 } : MAN);
 }
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n)), soft = (n: number) => n*n*(3-2*n);
@@ -73,7 +77,7 @@ const STEP = { up: .018, hop: .06, rock: .03, leans: .1 } as const;
 export function goes(way: Way, root: Object3D, inner: Cast['animate']): Pick<Cast, 'animate' | 'gait' | 'reach'> {
   return {
     gait: { stride: way.stride, jolt: way.jolt ?? 0 },
-    reach: way.reach,
+    reach: (using) => using === BOOT ? way.kicks ?? way.reach : way.reach,
     animate(time, attack, hit, act, told) {
       const moved = inner(time, attack, hit, act, told), steps = told?.steps;
       if (!steps) return moved;

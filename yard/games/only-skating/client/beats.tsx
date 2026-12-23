@@ -149,7 +149,7 @@ const ENDS_HER = { force: 0.68, after: 70, ms: 1250 } as const;
  * what he draws back for that), stands beside her at the most for `stands`, and has only to raise his weapon for his own
  * blow (`again`).
  */
-export const COMES = { raises: 150, push: 200, boot: 90, again: 60, stands: 1600, home: 380 } as const;
+export const COMES = { raises: 150, push: 200, boot: 90, again: 90, stands: 1600, home: 350 } as const;
 /** Her board up between her and a blow her Block is there for: it is up when he comes, and down again after his last. */
 const GUARDS = { ms: 1050, more: 290, both: 750 } as const;
 

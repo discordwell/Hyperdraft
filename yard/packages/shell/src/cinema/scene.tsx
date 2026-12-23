@@ -46,8 +46,8 @@ export interface Cast {
   lens?(held:number): void;
   /** It goes on legs of its own: the shell leaves out its bob and its lean on the way, and tells it of its strides and its blow (`Told`). */
   readonly gait?:Gait;
-  /** How far before its middle its blow ends as it lands, in the units it is built in: it stops that far short of whom it strikes. Absent: reckoned from its height. */
-  readonly reach?:number;
+  /** How far before its middle its blow ends as it lands, in the units it is built in: it stops that far short of whom it strikes. `using`: what it strikes with, where the game has said (game.ts Beat "attack" `with`). Absent: reckoned from its height. */
+  reach?(using:string|null):number;
 }
 
 /** One shot this frame, in the units the cast stands in: the stage five high, right and up from its middle. */
@@ -483,7 +483,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   }
   const gait = (id:string) => cast.get(id)?.gait ?? null;
   /** How far before its middle the blow of the figure standing as `id` ends, in the units it is built in, or null where it does not say. */
-  const reach = (id:string) => cast.get(id)?.reach ?? null;
+  const reach = (id:string, using:string|null) => cast.get(id)?.reach?.(using) ?? null;
   /** Has the figure standing as `id` look into the lens, or no more (`actor`'s `lens`). */
   function lens(id:string, on:boolean, ms:number) {
     cast.get(id)?.lens(on,ms);

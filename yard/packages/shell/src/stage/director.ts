@@ -498,9 +498,10 @@ export type DirectorEnv = {
   readonly pictured: (art: string, pose: string) => boolean;
   /**
    * How far a figure's drawing in `pose` reaches from its feet toward the other side, in px as drawn (actors.ts
-   * `front`), or null until loaded; without it a blow's contact is reckoned from the figures' heights.
+   * `front`), or null until loaded; without it a blow's contact is reckoned from the figures' heights. `using`: what it
+   * strikes with, where its attack has said (game.ts Beat "attack" `with`).
    */
-  front?(who: FigureId, pose: string): number | null;
+  front?(who: FigureId, pose: string, using?: string | null): number | null;
   /** How high above its feet that furthest point stands, in px as drawn (actors.ts `endUp`). */
   endUp?(who: FigureId, pose: string): number | null;
   /**
@@ -1396,13 +1397,15 @@ export class Director {
         r.lunge.to(t, 0, r.lunge.at(t));
         r.walk = null;
         r.homing = r.homeFrom = Number.NEGATIVE_INFINITY;
+        // What it strikes with now may reach further than what it struck with first: it draws back to where that lands.
+        r.approach = Math.min(r.approach, this.approachOf(r, v, pose) || r.approach);
       } else r.approach = this.approachOf(r, v, pose);
       const want = there ? 0 : stepOutMs(r.weight, this.wayTo(r, v, pose) / this.scale());
       // It draws back, then its steps out, then its blow from there; with less time than they need, they share what there is.
       const k = Math.min(1, (at - t) / (raises + want + lead));
       if (want > 0 || raises > 0) from = at - lead * k;
       const sets = from - want * k;
-      if (raises > 0) this.drawBack(r, sets - raises * k, raises * k);
+      if (raises > 0) this.drawBack(r, sets - raises * k, raises * k, there ? r.approach : undefined);
       if (want > 0) this.goOut(r, sets, want * k, this.leapOf(r, v));
       if (own) r.swung = raises > 0 ? { from: sets - raises * k, up: sets, goes: Math.max(from, at - STRIKES_MS * k), blow: at, on: false } : { from, up: (from + at) / 2, goes: (from + at) / 2, blow: at, on: false };
     }
@@ -1483,8 +1486,8 @@ export class Director {
    * How far a blow must carry its figure from where it stands for its drawing in `pose` to land `OVERLAP_PX` into its
    * victim standing at rest (px as drawn): the room between them less both drawings' reach (actors.ts `front`).
    */
-  private contact(a: Rig, v: Rig, pose: string): number {
-    const reachA = this.env.front?.(a.who, pose) ?? 0.3 * a.height;
+  private contact(a: Rig, v: Rig, pose: string, using: string | null): number {
+    const reachA = this.env.front?.(a.who, pose, using) ?? 0.3 * a.height;
     const reachV = this.env.front?.(v.who, v.rest) ?? 0.25 * v.height;
     return Math.abs(a.slot.final() - v.slot.final()) - reachA - reachV + OVERLAP_PX * this.scale();
   }
@@ -1493,10 +1496,10 @@ export class Director {
    * How far a figure steps out before its blow (px as drawn): none when its lunge carries it there (up to `SLACK` times
    * its class's reach), else the rest of the way after its class's lunge (BRIEF 5.4: a blow reaches the one it hits).
    */
-  private approachOf(a: Rig, v: Rig, pose: string): number {
+  private approachOf(a: Rig, v: Rig, pose: string, using = a.using): number {
     if (!this.faces(a, v)) return 0;
     const full = this.fullReach(a);
-    const c = this.contact(a, v, pose);
+    const c = this.contact(a, v, pose, using);
     return c > SLACK * full ? c - full : 0;
   }
 
@@ -1510,7 +1513,7 @@ export class Director {
     const full = this.fullReach(a);
     if (a.approach > 0) return a.approach + full;
     if (v === undefined) return full;
-    return Math.min(SLACK * full, Math.max(CLOSE_SHARE * full, this.contact(a, v, pose)));
+    return Math.min(SLACK * full, Math.max(CLOSE_SHARE * full, this.contact(a, v, pose, a.using)));
   }
 
   /**
@@ -1527,7 +1530,7 @@ export class Director {
 
   /** How far a figure goes before its blow, in px as drawn: its step out, and one on wheels up to its victim's line too. */
   private wayTo(a: Rig, v: Rig, pose: string): number {
-    const out = this.approachOf(a, v, pose);
+    const out = this.approachOf(a, v, pose, null);
     return swerves(a) ? Math.hypot(this.overIt(a, v, pose) ?? out, this.leapOf(a, v)) : out;
   }
 
@@ -1569,8 +1572,7 @@ export class Director {
   }
 
   /** Its weight goes back on its own spot from `t0` over `ms`, before it sets out (game.ts Beat "attack" `raises`). */
-  private drawBack(r: Rig, t0: number, ms: number): void {
-    const base = r.lunge.at(t0);
+  private drawBack(r: Rig, t0: number, ms: number, base = r.lunge.at(t0)): void {
     const k = this.roomBack(r, DRAWS.back * r.height, DRAWS.lean, base);
     r.lunge.to(t0, ms, base - DRAWS.back * r.height * k, ease.out);
     r.tilt.to(t0, ms, -DRAWS.lean * Math.max(0, k), ease.out);
@@ -2077,7 +2079,7 @@ export class Director {
   private meet(a: Rig, v: Rig, t: number): number | null {
     if (!this.faces(a, v)) return null;
     const pose = a.pose.at(t);
-    const ahead = this.env.front?.(a.who, pose) ?? null;
+    const ahead = this.env.front?.(a.who, pose, a.using) ?? null;
     const behind = this.env.front?.(v.who, v.pose.at(t)) ?? null;
     if (ahead === null || behind === null) return null;
     // As rig.ts `sample` draws them (the idles left out): the feet, the stretch, the lean.
@@ -2183,7 +2185,7 @@ export class Director {
     const on = more ? this.goesOnTo(a, v, t, t + hs) : null;
     if (on !== null) {
       // Straight from the one it has struck to the next, there as that blow lands.
-      const far = this.overIt(a, on.v, a.pose.at(t)) ?? this.contact(a, on.v, a.pose.at(t));
+      const far = this.overIt(a, on.v, a.pose.at(t)) ?? this.contact(a, on.v, a.pose.at(t), a.using);
       a.lunge.set(t, reach).to(t + hs, on.t - t - hs, far, ease.linear);
       if (a.looks.leaps !== undefined) a.leap.to(t + hs, on.t - t - hs, this.leapOf(a, on.v), ease.linear);
       if (a.approach > 0) a.approach = Math.max(a.approach, far - this.fullReach(a));
