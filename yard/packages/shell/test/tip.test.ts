@@ -7,7 +7,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Hover, TipWords } from "../src/ui/Tip.tsx";
-import { TIP_HOVER_MS, tips } from "../src/ui/Tip.tsx";
+import { TIP_HOVER_MS, moreUnder, tips } from "../src/ui/Tip.tsx";
 
 const el = () => ({ isConnected: true, getAttribute: () => null, matches: () => false }) as unknown as HTMLElement;
 
@@ -313,5 +313,13 @@ describe("a tooltip whose anchor leaves the page", () => {
     move();
     wait();
     expect(open()).toBeNull();
+  });
+});
+
+// Regression (2026-12-23, a phone's first act by finger): a long foe's words ended at the window's foot on a whole line.
+describe("a held explanation taller than its window", () => {
+  it("has more under its foot until it is scrolled to its end, and none where all of it shows", () => {
+    const at = (scrollTop: number, scrollHeight = 537) => moreUnder({ scrollHeight, scrollTop, clientHeight: 370 });
+    expect([at(0), at(120), at(167), at(166.4), at(0, 370)]).toEqual([true, true, false, false, false]);
   });
 });
