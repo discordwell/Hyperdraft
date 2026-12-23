@@ -5,6 +5,7 @@ import type { Beat, Board, Deck, Move, Page, Step, Who, Level } from './types';
 import type { Table } from './useTable';
 import type { Lesson } from './lesson';
 import type { Dies } from './kit/compare';
+import type { Drifts } from './kit/drift';
 import type { Way } from './kit/read';
 
 export type CardOf<B extends Board> = B['cards'][string];
@@ -176,6 +177,8 @@ export interface GameModule<B extends Board = Board> {
    * also where `last` was your own (you fire, and this is their answer), or this is yours to theirs (they attack, and you have said who blocks).
    * Default, and for undefined: what is picked or chosen (`ANSWERS` in pace.ts), which still has its time when it falls on you. */
   goesOn?: (step: Step<B>, last: Step<B>) => boolean | undefined;
+  /** How their card goes while it is read, from where it is held up toward what it is for, in the hand of this table (`kit/drift.ts`). Default: `slides`. */
+  drifts?: Drifts;
   /** How long what this step brought is still at it on the board (a creature is woven, a small one grows into a giant), as a part of the pace:
    * neither their `next` step begins before that nor is your turn called (no `next`: this very step calls it). Default: none. What dies or is taken off the table is waited for anyway. */
   leaves?: (step: Step<B>, before: B, next?: Step<B>) => number;

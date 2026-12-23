@@ -27,6 +27,7 @@ export default defineGame<KinBoard>({
     '--t-display': "'Young Serif', Georgia, serif", '--t-font': "'Alegreya', Georgia, serif",
   },
   fonts: 'https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&family=Young+Serif&display=swap',
+  drifts: 'blown', // a slip of paper over a fire
   Board: KinTable,
   Face: Slip,
   Picture: DoorPicture,

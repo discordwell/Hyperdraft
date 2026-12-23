@@ -102,6 +102,13 @@ const voices = { // drawn in this order: what is heard first comes first
     wood(s, 0.03, 205, 0.5, 0.1);
     struck(s, { at: 0.034, f: note('D5'), ring: 0.32, peak: 0.16, modes: MODES.bell, dull: 1.4 });
   }),
+  takes: v(280, -13, (s) => { // it goes into a boat: a hatch falls to under water, and is turned
+    slap(s, 0, 150, 0.4);
+    struck(s, { at: 0.012, f: s.vary(196, 0.04), ring: 0.13, peak: 0.8, dull: 1.4 });
+    knock(s, 0.012, 1000, 0.7, 0.01);
+    knock(s, 0.09, 1700, 0.35, 0.008);
+    rising(s, 0.05, 0.16, 4, 520, 0.14);
+  }),
   draw: v(160, -12, (s) => {
     paper(s, 0, 0.1, 2500, 900);
     slap(s, 0.075, 210, 0.3);
@@ -411,7 +418,7 @@ export default {
   },
   hears({ is, step, beat, before, after, theirs, usual }) {
     // The boats themselves are heard as they go in (`boatsMove`), and a torpedo from its tube on (the stage).
-    if (is === 'move') return ['launch', 'dive', 'rise', 'fire', 'look'].includes(step.kind) || (theirs && step.kind === 'end') ? [] : usual; // your bell follows on theirs
+    if (is === 'move') return ['launch', 'dive', 'rise', 'fire', 'look'].includes(step.kind) || (theirs ? step.kind === 'end' : step.kind === 'play' && step.beats.some((b) => b.kind === 'play')) ? [] : usual; // your bell follows on theirs, and your order is heard where it arrives (the stage)
     const heard = boatsMove(before, after, theirs || step.kind === 'play');
     if (after.light !== before.light) heard.push({ voice: after.light > before.light ? 'sinking' : 'lifting' });
     if (beat?.kind === 'load') heard.push({ voice: 'loads', pan: pan(sideOf(after, String(beat.to)) === 'you') });
