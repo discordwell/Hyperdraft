@@ -1336,7 +1336,9 @@ export class Director {
         this.lightUp(b.who, t);
         return;
       case "attack":
-        this.attack(b, t, t + dur);
+        // One who strikes as he comes in is on the stage with the next frame only.
+        if (this.rigs.has(b.who)) this.attack(b, t, t + dur);
+        else this.early.set(b.who, () => this.attack(b, t, t + dur));
         return;
       case "hit":
         this.hit(b.who, b.amount, b.blocked, b.by, t + (b.after ?? 0), dur, b.force, b.after !== undefined, b.toward, b.pause, b.jolt, b.held);
@@ -1460,6 +1462,16 @@ export class Director {
         // What it strikes with now may reach further than what it struck with first: it draws back to where that lands.
         r.approach = Math.min(r.approach, this.approachOf(r, v, pose) || r.approach);
       } else r.approach = this.approachOf(r, v, pose);
+      if (!r.slot.still(t)) {
+        // On its way in from the edge it goes on to whom it strikes without a stop at its place, and draws back as it comes.
+        const ms = at - lead - t, steps = Math.max(2, Math.round(ms / (this.env.gait?.(r.who)?.stride ?? 110)));
+        r.slot.to(t, ms, r.slot.final(), strides(steps));
+        this.goOut(r, t, ms, this.leapOf(r, v));
+        if (own) r.swung = { from: t + ms / 2, up: at - lead, goes: Math.max(at - lead, at - STRIKES_MS), blow: at, on: false };
+        r.coil = { from: at - lead, blow: at, raise: t };
+        this.windUp(r);
+        return;
+      }
       const want = there ? 0 : stepOutMs(r.weight, this.wayTo(r, v, pose) / this.scale());
       // It draws back, then its steps out, then its blow from there; with less time than they need, they share what there is.
       const k = Math.min(1, (at - t) / (raises + want + lead));

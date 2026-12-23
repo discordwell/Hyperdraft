@@ -382,7 +382,24 @@ function comesIn(e: Of<"arrived">, cue: EventCue, at: At): readonly Beat[] {
   if (at.level === "off") return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "right" }];
   // A sign has no turn of its own to be told after it, so it swings up as it comes in, and rings.
   if (isSign(e.def as string)) return [{ beat: "pose", who: FIG.foe(e.enemy), pose: RISE, as: "move", ms: SIGN_UP.ms }, { beat: "sound", sound: "foe.block", rate: 0.7, after: 300 }, { beat: "hold", ms: SIGN_UP.seen }];
-  return isHandful(e.def as string) ? [{ beat: "hold", ms: UP_AFTER }] : [{ beat: "arrive", who: FIG.foe(e.enemy), from: "right" }];
+  if (isHandful(e.def as string)) return [{ beat: "hold", ms: UP_AFTER }];
+  return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "right" }, ...swingsIn(e, cue, at)];
+}
+/**
+ * How whoever steps in swings as he comes (content/act2.ts, act3.ts), ms at Normal: from the edge straight on to her, `comes`
+ * until he is there; what follows starts `goesOn` after his blow, no later than if he had taken his place first, and he goes to that under it.
+ */
+const STEPS_IN = { comes: 350, goesOn: 150 } as const;
+/** One blow for all of them who come: it is the last one's. */
+function swingsIn(e: Of<"arrived">, cue: EventCue, at: At): readonly Beat[] {
+  const { list, i } = placeOf(cue), next = list[i + 1], who = FIG.foe(e.enemy);
+  if (next === undefined || isBlock(next) || !isHerHit(next) || actorAt(cue, at) !== null || staysPut(e.def as string)) return [];
+  return [...guardsHer([next], at), { beat: "attack", who, at: [HERO], hits: 1, swing: "blow", weight: weightOf(who, at), raises: STEPS_IN.comes, overlaps: true, home: COMES.home }];
+}
+/** Whether this hit is the blow of whoever has just stepped in. */
+function swungIn(cue: EventCue, at: At): boolean {
+  const { list, i } = placeOf(cue), last = list[i - 1];
+  return at.level !== "off" && last !== undefined && !isBlock(last) && last.e === "arrived" && swingsIn(last, { ...cue, event: last }, at).length > 0;
 }
 /** Whether foe `uid`, one that gets back up, falls after this event: it is back on the board where it lay, or is kept down. */
 function goesOver(uid: number, cue: EventCue): boolean {
@@ -1029,7 +1046,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       }
       // The blow that ends her knocks her off her board for good, and the page stands until she has been seen to lie there.
       if (endsHer(cue, at)) return [{ ...(hitBeat(e) as Extract<Beat, { readonly beat: "hit" }>), force: ENDS_HER.force }, ...goesDownForGood(at)];
-      return [{ ...hitBeat(e), ...(bootOnly(cue, at) ? { next: COMES.goesOn } : {}) } as Beat, ...(isHeroHit(e) ? lootOf(cue, at) : [])];
+      return [{ ...hitBeat(e), ...(bootOnly(cue, at) ? { next: COMES.goesOn } : swungIn(cue, at) ? { next: STEPS_IN.goesOn } : {}) } as Beat, ...(isHeroHit(e) ? lootOf(cue, at) : [])];
     case "gold": {
       const { list, i } = placeOf(cue), last = list[i - 1];
       if (last !== undefined && !isBlock(last) && isMech(last, LINE, LINE_EV.hand)) return handPays(e.delta, at);

@@ -72,8 +72,8 @@ export const BLOWS = {
   },
   /** With his mouth, and all of his belly behind it: his arms and what he carries are out of its way. */
   bite: {
-    drawn: { hips: { ahead: -0.09, down: 0.06, faces: 46 }, trunk: { bent: -20, turned: 0 }, head: { faces: 30, down: -26 }, front: foot(0.1), back: foot(-0.15), hand: hand(-82, 0.9, 0.04), holds: -80, other: hand(-98, 0.9, 0.04) },
-    lands: { hips: { ahead: 0.23, down: 0.13, faces: 32 }, trunk: { bent: 57, turned: 0 }, head: { faces: 14, down: -36 }, front: foot(0.04), back: foot(0, 40), hand: hand(-196, 0.95, 0.04), holds: -196, other: hand(-204, 0.95, 0.04) },
+    drawn: { hips: { ahead: -0.09, down: 0.06, faces: 46 }, trunk: { bent: -20, turned: 0 }, head: { faces: 30, down: -26 }, front: foot(0.1), back: foot(-0.08), hand: hand(-82, 0.9, 0.04), holds: -80, other: hand(-98, 0.9, 0.04) },
+    lands: { hips: { ahead: 0.17, down: 0.09, faces: 36 }, trunk: { bent: 54, turned: 0 }, head: { faces: 20, down: -34 }, front: foot(0.24), back: foot(0, 16), hand: hand(-146, 0.9, 0.05), holds: -140, other: hand(-140, 0.85, 0.08) },
     hangs: { hips: { ahead: 0.03, down: 0.02 }, trunk: { bent: 4 }, head: { down: 30 } },
     ends: "head", frees: true,
   },
@@ -158,6 +158,13 @@ export const BLOWS = {
     lands: { hips: { ahead: 0.02, down: -0.01, faces: 52 }, trunk: { bent: -6, turned: -12 }, head: { faces: 24, down: -8 }, front: foot(0.1), back: foot(-0.08), hand: hand(-96, 0.95), holds: -90, other: hand(84, 1.1) },
     hangs: { other: { at: 6 }, trunk: { bent: -2 } },
     ends: "nothing", frees: true,
+  },
+  /** One too heavy to go down on his knees behind it: where he stands, his head drawn in and what he has before it. */
+  hunch: {
+    drawn: { hips: { ahead: 0, down: 0.01, faces: 46 }, trunk: { bent: -4, turned: 0 }, head: { faces: 26, down: 0 }, front: foot(0.11), back: foot(-0.13), hand: hand(-50, 0.8), holds: 0, other: hand(-50, 0.8) },
+    lands: { hips: { ahead: -0.03, down: 0.05, faces: 40 }, trunk: { bent: 20, turned: 6 }, head: { faces: 24, down: 18 }, front: foot(0.14), back: foot(-0.14), hand: hand(16, 0.95), holds: 20, other: hand(-8, 0.75) },
+    hangs: { hips: { down: 0.01 }, head: { down: 4 } },
+    ends: "nothing",
   },
   /** Down behind what he has, both arms before his face. */
   guard: {
