@@ -258,6 +258,16 @@ const fewer = (i: Intent | null, left: number): Intent | null => (i === null || 
 /** The signs of a blow that does not come as things stand. */
 const PALE: CSSProperties = { filter: "saturate(.25)", opacity: 0.8 };
 
+/** What the purse holds, and that it has just had to pay. */
+function Purse(props: { readonly n: number }) {
+  const { n } = props, el = useRef<HTMLSpanElement>(null), was = useRef(n), pace = usePace();
+  useLayoutEffect(() => {
+    if (n < was.current && pace > 0) el.current!.animate([{ color: "var(--hot)", scale: 1 }, { color: "var(--hot)", scale: 1.35, offset: 0.25 }, { scale: 1 }], { duration: 900 * pace, easing: "ease-out" });
+    was.current = n;
+  }, [n]);
+  return <span ref={el} style={{ display: "inline-flex" }}><BarItem glyph="gold" n={n} valueOf="gold" label={`Pearls ${n}`} tip={{ title: pearls(n), line: "Spent between fights." }} /></span>;
+}
+
 /** A blow that comes a turn later says so in words on its own chip ("next turn" left two strangers asking: this End turn, or the one after?), over a sign and a number paler and smaller than those of a blow that comes now; and so does a foe that makes no move at all. */
 const SAYS: Readonly<Record<string, string>> = { winds: "not yet", looks: "not yet", behind: "not yet", ropes: "not yet", feelers: "not yet", lies: "on its back", busy: "eating", still: "no move", goes: "leaves" };
 const chipSays = (then: string): string => `:is(${Object.keys(SAYS).map((g) => `[data-region="fight"] [data-intent-of] [data-chip-glyph="${g}"] > .display`).join(", ")})${then}`;
@@ -500,7 +510,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <RunBar
         style={{ ...at(l.bar) }}
         {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
-        left={<BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Pearls ${o.run.gold}`} tip={{ title: pearls(o.run.gold), line: "Spent between fights." }} />}
+        left={<Purse n={o.run.gold} />}
         right={
           <>
             <BarItem glyph="deck" n={o.run.deck.length} valueOf="deck" label={`Deck ${o.run.deck.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own." }} />
