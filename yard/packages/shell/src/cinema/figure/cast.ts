@@ -316,12 +316,14 @@ export function stand(figure: Figure, as: Stands): Cast {
     ...(body === null ? {} : { strikes: true as const, reach }),
     animate(time, attack, hit, _act, told?: Told | null) {
       const felled = told?.felled ?? null, steps = felled ? null : (told?.steps ?? null), swing = felled ? null : (told?.swing ?? null);
-      const stride = steps && goes.at(steps.at, steps.of);
+      // Home from a blow he backs off with his front and what he carries towards her: a stride out, run the other way.
+      const backs = steps !== null && steps.way !== faces, trod = steps && (backs ? steps.of - steps.at : steps.at);
+      const stride = steps && goes.at(trod!, steps.of);
       footfalls(steps);
       // As he stands among the others of his kind; in his blow he is the clip's alone.
       const blow = swing && body ? blowOf(swing.by, swing.with) : null, calm = 1 - (swing ? soft(swing.left) * soft(swing.at / 0.12) : 0);
       bones.back();
-      show(time, swing ? { at: swing.at, weight: blow ? 0 : 1 - calm } : { at: 0.5 * attack, weight: told === undefined ? soft(attack / 0.2) : 0 }, hit, steps ? { at: steps.at / 2, weight: clamp(Math.min(steps.at, steps.of - steps.at) * 3) } : still);
+      show(time, swing ? { at: swing.at, weight: blow ? 0 : 1 - calm } : { at: 0.5 * attack, weight: told === undefined ? soft(attack / 0.2) : 0 }, hit, steps ? { at: trod! / 2, weight: clamp(Math.min(steps.at, steps.of - steps.at) * 3) } : still);
       bones.keep();
       bones.turn("crown", Y, look * calm);
       bones.turn("chest", X, bend * calm);
@@ -330,20 +332,20 @@ export function stand(figure: Figure, as: Stands): Cast {
       lies = 0;
       let up = 0;
       if (stride && steps) {
-        // His side to the one who plays as he goes; on his way home he turns to where he goes, and back as he gets there.
-        const turned = soft(clamp(Math.min(steps.at, steps.of - steps.at) * 1.6));
-        round.rotation.y *= 1 + (steps.way === faces ? 0.75 : -2.5) * turned;
+        // His side to the one who plays as he goes.
+        const turned = soft(clamp(Math.min(steps.at, steps.of - steps.at) * 1.6)), lean = stride.lean * (backs ? -0.35 : 1);
+        round.rotation.y *= 1 + (backs ? 0.3 : 0.75) * turned;
         up = body?.steps ? 0 : stride.up * as.height;
         if (figure.clips.walk === undefined && body?.steps) {
-          model.rotation.set(stride.lean, 0.5 * stride.twist, 0);
-          bones.turn("crown", X, -0.6 * stride.lean);
+          model.rotation.set(lean, 0.5 * stride.twist, 0);
+          bones.turn("crown", X, -0.6 * lean);
           model.position.y -= stride.gives * figure.tall;
           body.steps(stride);
         } else if (figure.clips.walk === undefined) {
-          model.rotation.set(stride.lean, stride.twist, stride.rock);
+          model.rotation.set(lean, stride.twist, stride.rock);
           bones.turn("chest", Y, -1.5 * stride.twist);
-          bones.turn("crown", X, -0.6 * stride.lean);
-          legs([-stride.legs[0] - stride.lean, -stride.legs[1] - stride.lean], 0.75 * stride.on);
+          bones.turn("crown", X, -0.6 * lean);
+          legs([-stride.legs[0] - lean, -stride.legs[1] - lean], 0.75 * stride.on);
           bones.turn("hips", Z, -0.6 * stride.rock);
           bones.drop("hips", stride.gives * figure.tall);
           // Whichever foot is lowest stands on the floor, or as far over it as the stride has him.
