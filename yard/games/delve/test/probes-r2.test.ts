@@ -80,7 +80,7 @@ describe("looker-first-timer F4: a spike's ring says what it does", () => {
   it("F4: a spike's words say a ring is noise the dark hears", () => {
     const g = withTuning({});
     expect(course.cardText!(g, g.content.cards["delve_fold" as never]!, 1)).toMatch(/ Noise 1\.$/);
-    expect(course.cardText!(g, g.content.cards["delve_temper" as never]!, 1)).toMatch(/ Noise 1 when laid or lifting\. The forge can't raise it\.$/);
+    expect(course.cardText!(g, g.content.cards["delve_temper" as never]!, 1)).toMatch(/ Noise 1 laid or lifting\.$/);
     expect(course.cardText!(g, g.content.cards["delve_lode" as never]!, 1)).toMatch(/ Shake 1 ore loose\. /);
   });
 });

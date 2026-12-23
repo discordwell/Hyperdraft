@@ -2,8 +2,10 @@
 import { AudioPlayer, browserWorld } from "../../../../../packages/shell/src/audio/player.ts";
 import type { Settings } from "../../../../../packages/shell/src/game.ts";
 import { DEFAULT_SETTINGS } from "../../../../../packages/shell/src/game.ts";
-import type { Bed, Place, Sound } from "../index.ts";
-import { SAID, SOUND } from "../index.ts";
+import type { Bed, Place } from "../index.ts";
+import { SOUND } from "../index.ts";
+import type { Sound } from "../sounds.ts";
+import { SAID } from "../sounds.ts";
 import type { People } from "../../peoples.ts";
 
 let settings: Settings = DEFAULT_SETTINGS;

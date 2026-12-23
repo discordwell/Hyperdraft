@@ -8,7 +8,8 @@ import type { PageEvent } from "../engine.ts";
 import { ARRIVED, lands, quick, sails } from "../move/pace.ts";
 import type { People } from "../peoples.ts";
 import { peopleOf } from "../peoples.ts";
-import type { Sound } from "./index.ts";
+import type { Sound } from "./sounds.ts";
+import { needs } from "./sounds.ts";
 import { varied } from "./varied.ts";
 
 type Ask = SoundAsk & { readonly sound: Sound };
@@ -57,6 +58,9 @@ function asks(e: PageEvent, before: Observation | null, last: Observation | null
   }
 }
 /** What is heard of this. `before`: as the step began; `last`: as it ends. */
-export const heard = (e: PageEvent, before: Observation | null, last: Observation | null = null): readonly Beat[] => asks(e, before, last).map((a): Beat => ({ beat: "sound", ...a, rate: varied(a.sound, a.rate, a.after) }));
+export const heard = (e: PageEvent, before: Observation | null, last: Observation | null = null): readonly Beat[] => asks(e, before, last).map((a): Beat => {
+  needs(a.sound);
+  return { beat: "sound", ...a, rate: varied(a.sound, a.rate, a.after) };
+});
 /** What the shell has to have drawn for it. */
 export const HEARD = ["breath", "day", "eat", "seal", "leaves", "rack", "home", "grow", "aboard", "groan", "radio", "comes.melk", "comes.bitaxi", "comes.court", "absolute"] as const satisfies readonly Sound[];

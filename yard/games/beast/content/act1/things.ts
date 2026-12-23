@@ -71,10 +71,10 @@ export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   gold: { name: "The Thing in Gold", role: "regular", nerve: 16, push: 5, cls: "keter", moves: [move("Gilded Grip", "reach", 5), move("Golden Touch", "reach", 3, 2)] },
   // One of two: a step out, a reach from both doorways, a lean through. Two of them a room hit 12, 12 and 18: a little
   // less than the 14, 16 and 22 of before their question (mechanics/cage/foes/twin.ts; 2026-12-22). A plain fight's since
-  // A4 r3, as the Barricade's three guards are (42 of nerve, 18 to 27 a turn).
+  // A4 r3, as the Barricade's three guards were (42 of nerve, 18 to 27 a turn).
   twin: { name: "The Same Thing", role: "regular", nerve: 18, push: 7, cls: "keter", moves: [move("Step Out", "reach", 6), move("Both Doorways", "reach", 3, 2), move("Lean Through", "reach", 9)], winds: ["Look Round the Door", "Out of Both Doorways"] },
   // Long arms, then grey fingers: 6, 9. Alone in its room.
-  old_wing: { name: "The Thing in the Old Wing", role: "regular", nerve: 24, push: 8, cls: "keter", moves: [move("Long Arms", "reach", 6), move("Grey Fingers", "reach", 3, 3)], winds: ["Uncurl", "Every Finger It Has"] },
+  old_wing: { name: "The Thing in the Old Wing", role: "regular", nerve: 24, push: 8, cls: "keter", moves: [move("Long Arms", "reach", 6), move("Grey Fingers", "reach", 3, 3)], winds: ["Uncurl", "Every Finger It Has"], long: true },
   // SCP-173 (LN703, LN716): the snap, then a scrape closer. 14, 6, from turn two; the last card of a turn aimed at it keeps
   // it still (mechanics/cage/foes/scp_173.ts; 2026-12-22). The snap was second, and it was in the cage before it came to it.
   scp_173: { name: "SCP-173", role: "elite", nerve: 26, push: 10, cls: "euclid", moves: [move("Snap", "reach", 14), move("Scrape Closer", "reach", 6)], waits: STANDS, late: true },

@@ -1,6 +1,7 @@
 // Somebody comes in out of the dark, from far off and small, and lies beside her.
 
 import { picture } from "../../fight/foes.ts";
+import type { Metal } from "../../fight/metal.ts";
 import { metalOf } from "../../fight/metal.ts";
 import { BLOWS } from "../../fight/blows.ts";
 import { painting } from "../draw.ts";
@@ -19,6 +20,10 @@ function line(g: G, a: Spot, b: Spot, slack: number, k: number): void {
   }
 }
 
+/** The hammer of a Melk ship, torn off with its foot: its face up, where it strikes at 0, 0. */
+export function towed(g: G, turn: number, now: number, m: Metal): void {
+  g.save(); g.scale(1.16, -1.16); g.translate(96, -50); g.rotate(turn); g.translate(-96, 50); BLOWS.hammer.draw(g, { near: 1, turn: 0 }, now, m); g.restore();
+}
 /** He stops; what he tows does not, goes past him as far as its line, and knocks on her side. */
 function tows(at: Place, t: number, behind: G, him: Spot & { readonly size: number }, u: number): readonly Palm[] {
   const arm = nearest(at, at.room.left), root = at.roots[arm] ?? null;
@@ -26,11 +31,10 @@ function tows(at: Place, t: number, behind: G, him: Spot & { readonly size: numb
   const hits = { x: root.x - 46 * at.k, y: root.y + 7 * at.k }, far = { x: him.x - 170 * u * him.size, y: him.y + 96 * u * him.size }, rests = { x: hits.x - 10 * u, y: hits.y + 30 * u };
   // Behind him until he slows; from then on it has only its own weight.
   const on = soft(AT.there * 0.4, AT.taut, t) * 0.55 + 0.45 * falls(AT.taut - 120, AT.strikes, t, 1.5), off = comes(AT.strikes, AT.strikes + 520, t);
-  const p = t < AT.strikes ? between(far, hits, clamp(on)) : between(hits, rests, off), size = u * 1.16 * mix(him.size * 0.8, 1, clamp(on)), turn = t < AT.strikes ? mix(0.95, 0, clamp(on)) : 0.16 * off + 0.05 * rings(AT.strikes, 600, t, 1.5);
-  const eye = { x: p.x + 96 * size, y: p.y + 50 * size };
+  const p = t < AT.strikes ? between(far, hits, clamp(on)) : between(hits, rests, off), size = u * mix(him.size * 0.8, 1, clamp(on)), turn = t < AT.strikes ? mix(0.95, 0, clamp(on)) : 0.16 * off + 0.05 * rings(AT.strikes, 600, t, 1.5);
+  const eye = { x: p.x + 111 * size, y: p.y + 58 * size };
   line(behind, { x: him.x - 6 * u * him.size, y: him.y + 18 * u * him.size }, eye, (1 - soft(AT.taut - 160, AT.taut, t)) * 34 * u + 7 * u * rings(AT.taut, 340, t, 4) + 9 * u * off, u);
-  behind.save(); behind.translate(p.x, p.y); behind.scale(size, -size); behind.translate(96, -50); behind.rotate(turn); behind.translate(-96, 50);
-  behind.globalAlpha = soft(0, 180, t); BLOWS.hammer.draw(behind, { near: 1, turn: 0 }, at.now, metalOf("picket")); behind.restore();
+  behind.save(); behind.translate(p.x, p.y); behind.scale(size, size); behind.globalAlpha = soft(0, 180, t); towed(behind, turn, at.now, metalOf("picket")); behind.restore();
   // The hand that hangs beside it is pushed off, and swings.
   const hang = hangs(at, arm);
   if (hang === null) return [];

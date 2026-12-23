@@ -2,7 +2,7 @@
 // scenes (bible/story.ts `a1-intro`, `a1-call`; story synthesis 8) as three pictures, each with two of the bible's lines
 // as the bible says them. The text game prints it before the first screen, and the shell draws it over a new run
 // (client/intro.ts draws this one), so a first-time player meets the Beast, Ruth, the Doorman and the Grey Man before
-// Nan and Ruth speak of them (T5 r8, looker-screen S2). There is no narrator: the Beast tells his own video to his
+// Ruth speaks of them (T5 r8, looker-screen S2). There is no narrator: the Beast tells his own video to his
 // camera, and whoever answers him speaks for themselves. A picture is the art table's key (art/tables.ts `intro_1` to
 // `intro_3`, as round 1's client drew them).
 //
