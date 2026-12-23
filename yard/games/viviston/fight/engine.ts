@@ -562,7 +562,7 @@ export class Fight implements C {
     }
     for (const l of lets) this.ev.push({ t: "letgo", arm: a.id, from: l.id, why });
     if (a.on === null) for (const b of s.arms.slice()) if (holds(b, a.id)) this.release(b, [a.id], "gone");
-    for (const l of lets) l.last = this.settle(l.id);
+    for (const l of lets) l.last = this.settle(l.id, why === "drop" ? a : undefined);
     if (a.on === null && !s.letBy.includes(a.id)) {
       s.letBy = [...s.letBy, a.id];
       s.now.let++;
@@ -574,19 +574,19 @@ export class Fight implements C {
       this.stir({ t: "letGo", hand: a, l });
     }
   }
-  private adrifts(x: Thing): void {
+  private adrifts(x: Thing, opened?: Arm): void {
     if (x.id === this.going || x.left === null || x.stands || this.isHeld(x.id)) return;
-    this.all("drifts", x);
+    this.all("drifts", x, opened);
   }
   /** What nobody holds any more drifts, or is loose. Answers whether that is so. */
-  private settle(id: string): boolean {
+  private settle(id: string, opened?: Arm): boolean {
     if (this.isHeld(id)) return false;
     const x = this.thing(id);
     if (x && !x.stands && x.home === null && x.land === null) {
       x.rib = null;
       x.left = RULES.drift;
       x.held = 0;
-      this.adrifts(x);
+      this.adrifts(x, opened);
     }
     const f = this.foe(id);
     if (f) {

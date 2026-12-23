@@ -34,7 +34,7 @@ in vec2 at;uniform vec4 bone[N];/* x, y, half its width, how far along in widths
 vec4 knot(int i){return bone[clamp(i,0,N-1)];}
 void main(){float f=at.x*float(N-1);int i=int(min(floor(f),float(N-2)));float t=f-float(i);vec4 a=knot(i-1),b=knot(i),c=knot(i+1),d=knot(i+2);
  vec4 p=.5*(2.*b+(c-a)*t+(2.*a-5.*b+4.*c-d)*t*t+(3.*b-a-3.*c+d)*t*t*t),v=.5*((c-a)+2.*(2.*a-5.*b+4.*c-d)*t+3.*(3.*b-a-3.*c+d)*t*t);
- way=normalize(v.xy+vec2(1e-4,0));float on=(at.x-ring.x)/(ring.y-ring.x),w=p.z*(1.+.20*ring.z*smoothstep(-.12,.10,on)*smoothstep(1.12,.90,on))+fat;if(worn.x==4.&&fat==0.){float x=(p.w-worn.y)*worn.z/w;w*=1.+.42*exp(-x*x*9.);}vec2 n=vec2(way.y,-way.x);uv=vec2(p.w,at.y*2.-1.);along=at.x;px=w;gl_Position=onto(p.xy+n*uv.y*w);}`;
+ way=normalize(v.xy+vec2(1e-4,0));float on=(at.x-ring.x)/(ring.y-ring.x),w=p.z*(1.+.20*ring.z*smoothstep(-.12,.10,on)*smoothstep(1.12,.90,on))+fat;if(worn.x==4.&&fat==0.){float x=(p.w-worn.y)*worn.z/w;w*=1.+.42*exp(-x*x*9.);}if(worn.x==7.){float x=(p.w-worn.y)*worn.z/p.z;w*=1.+.34*smoothstep(.16,-.05,x)+.05*sin(x*5.1+worn.w)*step(x,-.6);}vec2 n=vec2(way.y,-way.x);uv=vec2(p.w,at.y*2.-1.);along=at.x;px=w;gl_Position=onto(p.xy+n*uv.y*w);}`;
 const ARM_F = `${NOISE}${LIGHT}${GROWN}
 in vec2 uv;in vec2 way;in float along;in float px;out vec4 o;uniform sampler2D skin,relief;uniform float fat,tired,lit1,seed,pull,now,root;uniform vec3 tint,ring;uniform vec4 worn;
 /* a thing of metal on the arm: lean: how its face turns along it and across it */
@@ -82,10 +82,15 @@ void main(){float v=uv.y,rim=1.-smoothstep(1.-2.2/max(px,2.),1.,abs(v));
   else if(worn.x==5.){/* its blood shows: a red vein and a green one, and the beat goes down them */
    float in1=smoothstep(root*.7,root*1.5,along);e=mix(e,e*vec3(1.28,.60,.60),.75*in1);for(int i=0;i<2;i++){float f=float(i),y=(f*2.-1.)*.30+.20*sin(uv.x*1.1+seed*6.+f*2.4)+.07*sin(uv.x*3.7+f),q=(v-y)/(.25-.06*f),ve=exp(-q*q*1.3)*in1,beat=pow(max(0.,sin(uv.x*.7-now*4.2+f)),6.);
     vec3 kk=i==0?vec3(.40,.018,.022):vec3(.045,.30,.21);e=mix(e,forged(vec2(0.,clamp(q*.55+g*.5,-.9,.9)),d,kk*(.7+.9*beat),.6),ve*.86);e+=kk*beat*ve*.55;}}
+  else if(worn.x==7.){/* a sleeve down to the wrist: an old work suit, quilted against the cold, faded orange, with a grey cuff */
+   float on=smoothstep(.10,-.02,x),cuff=smoothstep(-.62,-.56,x),c=fract(x/1.30+.06*sin(v*2.+seed*9.))-.5,creases=grain(vec2(x*2.3+seed*5.,v*2.2))-.5;
+   vec2 ln=mix(vec2(-c*1.15+creases*.75,g*.86+creases*.35),vec2(smoothstep(-.20,.06,x)*.7-smoothstep(-.40,-.62,x)*.6,g*.92),cuff);vec3 ns=vec3(ln,0.);ns.z=sqrt(max(.08,1.-min(.92,dot(ln,ln))));ns=normalize(vec3(d.x*ns.x-d.y*ns.y,d.y*ns.x+d.x*ns.y,ns.z));
+   vec3 cloth=mix(vec3(.265,.118,.056),vec3(.200,.135,.098),smoothstep(.36,.66,wear));cloth=mix(cloth,vec3(.090,.092,.096),cuff)*(.80+.40*grain(uv*vec2(38.,26.)));cloth*=1.-.50*smoothstep(.40,.5,abs(c))*(1.-cuff);
+   cloth*=.34+.66*edge;cloth=lit(cloth*1.5,vec3(0,0,1),ns,0.,.10,1.);e*=1.-.6*smoothstep(.55,.0,x)*step(0.,x);e=mix(e,cloth,on);}
  }
  o=vec4(show(e)*a,a);}`;
-/** What each kind of arm (`content/arms.ts`) wears between the shoulder and the hand. */
-const WORN: Readonly<Record<string, number>> = { davit: 1, shyOne: 2, nightWatch: 3, backDoor: 4, redArm: 5, crane: 6 };
+/** What each kind of arm (`content/arms.ts`) wears between the shoulder and the hand; and the sleeve of somebody aboard who reaches in. */
+const WORN: Readonly<Record<string, number>> = { davit: 1, shyOne: 2, nightWatch: 3, backDoor: 4, redArm: 5, crane: 6, sleeve: 7 };
 /** The shoulder: her own skin swollen over the joint. Places are in sizes of the hand: x along her outline, y out of her, 0 on it. Below, it has an edge; inside her it runs out into her skin. It is never wider than two to each side: her wounds open between the arms. */
 const JOINT = 1.15;
 const HUMP_V = `${SCREEN}
@@ -230,7 +235,7 @@ export class Limbs {
     const warm = a.metal ? 0.3 : 1, tint = (p: Program): void => { gl.uniform3f(p.at("tint"), (1 + 0.34 * warm) * (1 - a.limp * 0.66), (1 + 0.08 * warm) * (1 - a.limp * 0.56), (1 - 0.04 * warm) * (1 - a.limp * 0.44)); };
     const p = this.arm; gl.useProgram(p.it); gl.uniform2f(p.at("field"), w, h); gl.uniform4fv(p.at("bone[0]"), bone); this.bind(p, "skin", 0, skin.skin); this.bind(p, "relief", 1, skin.relief);
     gl.uniform1f(p.at("tired"), a.tired); gl.uniform1f(p.at("lit1"), a.lit); gl.uniform1f(p.at("tone"), a.tone ?? 0); gl.uniform1f(p.at("seed"), seed); gl.uniform1f(p.at("pull"), pull); gl.uniform1f(p.at("now"), calm ? 0 : now); gl.uniform1f(p.at("root"), clamp((a.size * 1.3) / Math.max(1, run), 0.04, 0.26)); gl.uniform3f(p.at("ring"), (a.size * 1.15) / Math.max(1, run), (a.size * 2.05) / Math.max(1, run), a.metal ? 1 : 0); tint(p);
-    const one = wide * thick * 0.8; gl.uniform4f(p.at("worn"), WORN[a.arm ?? ""] ?? 0, (a.size * (a.metal ? 2.95 : 2.7)) / one, one, 0);
+    const one = wide * thick * 0.8; const worn = WORN[a.arm ?? ""] ?? 0; gl.uniform4f(p.at("worn"), worn, (worn === WORN["sleeve"] ? Math.max(0, run - a.size * 1.15) : a.size * (a.metal ? 2.95 : 2.7)) / one, one, seed * 40);
     const q = this.hand; const seat = (): void => {
       gl.useProgram(q.it); gl.uniform2f(q.at("field"), w, h); gl.uniform4f(q.at("seat"), sx, sy, px, turn); gl.uniform4f(q.at("wrists"), g(0), g(1), other[0] as number, other[1] as number);
       this.bind(q, "skinA", 0, open.skin); this.bind(q, "reliefA", 1, open.relief); this.bind(q, "skinB", 2, shutPic.skin); this.bind(q, "reliefB", 3, shutPic.relief); this.bind(q, "armSkin", 4, skin.skin);

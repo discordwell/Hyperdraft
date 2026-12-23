@@ -289,12 +289,16 @@ export const PEOPLE = {
   junho: {
     tier: "plain", looks: "hook",
     fight: rule({
-      n: {}, text: "The first container, wreck or missile each turn that would drift lands in an empty hand, which can throw it at once.",
+      n: {}, text: "Every container, wreck or missile that would drift lands in an empty hand, which can throw it at once.",
       on: {
-        drifts: (c, _a, _n, x) => {
-          // One that has let go this turn only if there is no other; one that has slipped has no grip to hold it with.
-          const hand = c.s.arms.find(isFree) ?? c.s.arms.find((a) => a.grip > 0 && isEmpty(a));
-          if (hand && x.card === null && isFirst(c, "junho", c.s.turn, x.id)) c.give(hand, x.id);
+        drifts: (c, _a, _n, x, opened) => {
+          if (x.card !== null || c.holders(x.id).length > 0) return;
+          // Letting go costs nothing: he catches each of them once a turn (on a Lap twice), or one container would go round for ever.
+          const [turn, times] = String(x.memo["junho"] ?? "").split(":"), had = turn === String(c.s.turn) ? Number(times) : 0;
+          const empty = c.s.arms.filter((a) => a !== opened && a.grip > 0 && isEmpty(a)), hand = empty.find((a) => !a.limp && !a.acted) ?? empty[0];
+          if (!hand || had > c.holders("qjunho").length) return;
+          c.memo(x, "junho", `${c.s.turn}:${had + 1}`);
+          c.give(hand, x.id);
         },
       },
       asks: { text: "He does not ask first: that hand is full then, wanted or not.", on: {} },
