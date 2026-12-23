@@ -99,7 +99,7 @@ export function tell(grown: number | null): void {
 }
 const grownOf = (o: Observation): number => told ?? Math.min(1, (o.racks.parts / 12) * 0.7 + (o.arms.length - 4) * 0.15);
 
-type Where = { readonly act: number | null; readonly boss: boolean; readonly place?: Place; readonly step?: Step; /** Where she may be next, the likeliest first. */ readonly next?: readonly Place[]; /** What of the sounds may be needed there. */ readonly near?: Near };
+type Where = { readonly act: number | null; readonly boss: boolean; readonly place?: Place; readonly step?: Step; /** Where she may be next, the likeliest first. */ readonly next?: readonly Place[]; /** What of the sounds may be needed there. */ readonly near?: Near; /** A boss who has not come yet. */ readonly awaits?: boolean };
 const act3 = (act: number): 1 | 2 | 3 => (act >= 3 ? 3 : act === 2 ? 2 : 1);
 
 const liesAt = (o: Observation): StopKind | undefined => o.chart.stops.find((x) => x.here)?.kind;
@@ -149,6 +149,8 @@ function nearBy(o: Observation): Near {
 /** The beds are the shell's; this is what makes them give way under what the page says itself (mouth.ts). */
 export let hand: BedHand | null = null;
 
+let awaited = false;
+
 /** The music of a place is half up 300 ms after it has begun, while the last one's still goes. ms */
 const RISES = 600;
 /** The shell plays the beds and what a step of the run did (heard.ts); what happens inside a page or a turn the page says (mouth.ts). */
@@ -161,17 +163,15 @@ export const SOUND: GameAudio<Shape> = {
   mix: { busPeak: { effects: -6, ui: -12 }, momentaryUnderPeak: 9, crossfadeMs: 2200, riseMs: RISES, gain: { master: 3, ui: 0 } },
   at: (shown): Where => {
     const o = bound(shown);
-    return { act: o.act, boss: "at" in o.page && o.page.at === "fight" && o.page.rank === "boss", place: placeOf(o), step: Math.round(grownOf(o) * 3) as Step, next: nextOf(o), near: nearBy(o) };
+    return { act: o.act, boss: "at" in o.page && o.page.at === "fight" && o.page.rank === "boss", place: placeOf(o), step: Math.round(grownOf(o) * 3) as Step, next: nextOf(o), near: nearBy(o), awaits: "at" in o.page && o.page.at === "fight" && meets(o.page.fight as Fight) };
   },
   bed: (page: PageKind, at: Where): Bed => (at.place === undefined || page === "title" || page === "newRun" ? "title" : named(at.place, at.step ?? 0)),
-  // To a boss she comes in silence: the shell lays the beds of the page right after it has asked here, and that moment the boss's own is over again, until the board says that it comes (`fight/voice.ts`, "pushes"; asked for so, 2026-12-23).
-  page: (from, _to, o) => {
-    if (o !== null && "at" in o.page && o.page.at === "fight" && meets(o.page.fight as Fight) && !/^drawer:/.test(from)) queueMicrotask(() => hand?.end(0));
-    return null;
-  },
   // What may come next: the shell draws its beds, and the sounds are drawn from here.
   soon(_page, at: Where): readonly Bed[] {
     comes(at.near ?? NEAR.start);
+    // To a boss she comes in silence. The shell asks here and then begins its music at once, seconds before the page is another where the chart is slow to go: that moment it is over again, until the board says that the boss comes (`fight/voice.ts`, "pushes"; asked for so, 2026-12-23).
+    if (at.awaits === true && !awaited) queueMicrotask(() => hand?.end(0));
+    awaited = at.awaits === true;
     return (at.next ?? []).map((x) => named(x, at.step ?? 0));
   },
 };
