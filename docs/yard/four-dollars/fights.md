@@ -1051,7 +1051,7 @@ The members' room, the Athenaeum Club · a room of its own, `case/the_croupier`
 - **Who:** Valentine Orr, 165, *gets up*. The top card of your draw pile lies face up on the table all fight, and what counts is the one lying there as your turn ends. T2 is red, T3 black, turn about: red hits you for 18 an energy, black gives you that much energy next turn. An Usher on T2, another on T4: he was alone for two turns, and a strong deck needed no more.
 - **Asks:** *The wheel*, lens or key 5, and *The house book*, book or lips 4. Beat Orr.
 - **Pays:** an elite's prize.
-- **On Hard** he stands you a drink on T1: 5 Drunk, and 1 more energy next turn, *answer: lips*.
+- **On Hard** he stands you a drink on T1: 3 Drunk, and 1 more energy next turn, *answer: lips*.
 - **Breaks:** scrying only to throw junk away. A Hangover on top costs nothing, so on red it is the best card you own. Rewards Tip-Off, Palm a Card, Stack the Deck.
 - **Best:** a free card on red, a two-cost on black, turn about: drawing one card changes what lies there. **Wrong:** end a red turn with Haymaker on the table, for 36.
 - **Cost** little for a deck that looks, 18 to 36 a time for one that doesn't · **Needs** own rule (what the top card costs); gets up

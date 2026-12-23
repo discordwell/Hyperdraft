@@ -11,7 +11,7 @@ import type { CardSymbol } from "@yard/core";
  * `aim` it has him, `back` it is home and nothing is spent, `clip` and `unclip` a card into and out of the clip, `turnEnd`.
  * The case: `away` a symbol leaves its card, `home` it goes into its ring (`sym` and `ring` with both).
  * The pages: `open` and `close` a sheet comes and goes, `book` and `bookShut` the notebook, `leaf` a day is gone, `pin` a
- * lead has come, `turn` a page, `flip` a card turned over, `fly` it is yours, `coin` one coin, `stamp` it is settled, `step`
+ * lead has come, `turn` a page, `flip` a card turned over, `fly` it is yours, `taken` the deck has it, `coin` one coin, `stamp` it is settled, `step`
  * a foot on the street, `place` another place opens, `painting` one picture laid over the last, `act` the act's card.
  * From outside: `bell` the telephone rings twice, `knock` somebody at the door, `door` it opens, `shop` the bell over the
  * pawnbroker's, `flash` a press camera, `bulb` it comes on, `key` a typed letter, `paperDown` the newspaper.
@@ -19,7 +19,7 @@ import type { CardSymbol } from "@yard/core";
 export type DoorName =
   | "over" | "press" | "lift" | "carry" | "aim" | "back" | "clip" | "unclip" | "turnEnd"
   | "away" | "home"
-  | "open" | "close" | "book" | "bookShut" | "leaf" | "pin" | "turn" | "flip" | "fly" | "coin" | "stamp" | "step" | "place" | "painting" | "act"
+  | "open" | "close" | "book" | "bookShut" | "leaf" | "pin" | "turn" | "flip" | "fly" | "taken" | "coin" | "stamp" | "step" | "place" | "painting" | "act"
   | "bell" | "knock" | "door" | "shop" | "flash" | "bulb" | "key" | "paperDown";
 
 export type Told = {
