@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameAudio } from "../../../../packages/shell/src/game.ts";
 import { playable } from "../../../../packages/shell/src/game.ts";
+import { endMusic } from "../skin/quiet.ts";
 import { installAudio } from "../../../../packages/shell/src/audio/install.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { RecordingWorld } from "../../../../packages/shell/node/audio-world.ts";
@@ -166,5 +167,23 @@ describe("the beds block world asks the browser for", () => {
     await flush();
     expect(p.asked()).toEqual(["home", "meadow"]);
     expect(p.world.bedsHeard()).toEqual(["/assets/home.webm"]);
+  });
+
+  // A fight's last blow ends its music, and the page after it asks for the same bed: what is over stays over while it is asked for, so the act would have gone on in silence.
+  it("begins the act's music again on the page after a fight, whose last blow ended it", async () => {
+    const p = title();
+    p.press();
+    p.store.newRun("regular", { seed: 1 });
+    p.store.settleNow();
+    for (let i = 0; i < 6 && !p.asked().includes("meadow"); i++) {
+      p.store.send({ kind: "continue" });
+      p.store.settleNow();
+    }
+    await flush();
+    endMusic();
+    expect(p.world.bedsHeard()).toEqual([]);
+    heard.audio.page!("fight", "reward", null, null);
+    await flush();
+    expect(p.world.bedsHeard()).toEqual(["/assets/meadow.webm"]);
   });
 });

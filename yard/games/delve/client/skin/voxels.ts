@@ -57,7 +57,7 @@ export type V3 = readonly [number, number, number];
 /** Where a turned part's own lattice lies: its corner and its three axes, each of length one. */
 export type Frame = { readonly o: V3; readonly axes: readonly [V3, V3, V3] };
 const through = (f: Frame, [x,y,z]: V3, o: V3 = [0,0,0]): V3 => [0,1,2].map(k => o[k]! + f.axes[0][k]!*x + f.axes[1][k]!*y + f.axes[2][k]!*z) as unknown as V3;
-type Light = { x: number; y: number; z: number; radius: number };
+type Light = { x: number; y: number; z: number; radius: number; most: number };
 /** A thing in a picture that lives (alive.ts), and the cells it takes there, from the left and the top. A `light` is a lamp of another picture, laid over this one. */
 export type Lives = { readonly what: "lamp" | "light" | "window" | "fire" | "smoke" | "star" | "tuft"; readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
@@ -94,8 +94,9 @@ export class Raster {
     }
   }
 
-  lamp(x: number, y: number, z: number, radius: number) {
-    this.lights.push({ x, y, z, radius });
+  /** A lamp, and by how many steps of light it brightens what stands beside it (`most`). */
+  lamp(x: number, y: number, z: number, radius: number, most = 6) {
+    this.lights.push({ x, y, z, radius, most });
   }
 
   // At an inside corner the nearer return blocks the sky. The depth of a
@@ -159,7 +160,7 @@ export class Raster {
         let pool = 0;
         for (const l of this.lights) {
           const q = ((x+a-l.x)**2 + (y+b-l.y)**2 + (hit-l.z)**2) / (l.radius*l.radius);
-          if (q < 1) pool = Math.max(pool, Math.ceil(6*(1-Math.sqrt(q))));
+          if (q < 1) pool = Math.max(pool, Math.ceil(l.most*(1-Math.sqrt(q))));
         }
         level += pool;
         if (view) this.occluded[at] = colors[Math.max(0, Math.min(15, 8 + level))]!;
@@ -226,7 +227,7 @@ export class Raster {
         let pool = 0;
         for (const p of this.lights) {
           const q = ((X-p.x)**2 + (Y-p.y)**2 + (near-p.z)**2) / (p.radius*p.radius);
-          if (q < 1) pool = Math.max(pool, Math.ceil(6*(1-Math.sqrt(q))));
+          if (q < 1) pool = Math.max(pool, Math.ceil(p.most*(1-Math.sqrt(q))));
         }
         level += pool;
         if (view) this.occluded[at] = colors[Math.max(0, Math.min(15, 8 + level))]!;
