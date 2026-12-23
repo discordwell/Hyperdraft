@@ -145,7 +145,9 @@ function copied(g: Going, el: Element, most = 1): Carried | null {
   if (box === null) return null;
   const c = el.cloneNode(true) as HTMLElement;
   for (const x of [c, ...c.querySelectorAll("*")]) for (const m of MARKS) x.removeAttribute(m);
-  Object.assign(c.style, { position: "static", margin: "0", transform: "none", transition: "none", visibility: "visible", zoom: String(most), width: `${box.w}px`, height: `${box.h}px` });
+  // A card whose words are drawn larger than it is laid out (yard.tsx) is so in the air too.
+  const drawn = Number(el.closest<HTMLElement>("[data-drawn]")?.dataset["drawn"] ?? 1);
+  Object.assign(c.style, { position: "static", margin: "0", transform: "none", transition: "none", visibility: "visible", zoom: String(most * drawn), width: `${box.w / drawn}px`, height: `${box.h / drawn}px` });
   return hung(g, c, box, most);
 }
 
@@ -520,6 +522,8 @@ function fresh(was: Element, now: Element): readonly HTMLElement[] {
  * it what it is now; what is new on it lights, piece by piece, and it goes home.
  */
 function practised(g: Going, pair: Element): ((at: number) => void) | null {
+  // One pressed while its cards still come up (yard.tsx) goes from where they will be: they were a fifth of their size there, and a card five times too large went through the hoop.
+  for (const a of pair.getAnimations({ subtree: true })) a.finish();
   const [old, up] = pair.querySelectorAll<HTMLElement>(".card");
   const lies = old === undefined ? null : boxOf(g.app, old);
   if (old === undefined || up === undefined || lies === null) return null;
@@ -542,9 +546,14 @@ function practised(g: Going, pair: Element): ((at: number) => void) | null {
   g.layer.appendChild(film.el);
   const near = half(true);
   away(g, old);
-  b.el.style.display = "none";
+  // On its way in it is only what it was: what goes from its words is marked on the page (yard.tsx).
+  for (const goes of a.el.querySelectorAll("mark.card-new")) goes.className = "";
   const news = fresh(a.el, b.el);
   for (const n of news) Object.assign(n.style, { display: "inline-block", willChange: "transform" });
+  // How far each swells: a long one no further than the card's own edge, which cut its first and last letters off.
+  const wide = up.offsetWidth * 0.95;
+  const swells = news.map((n) => Math.max(0.08, Math.min(0.5, 2.1 * (wide / Math.max(1, n.offsetWidth) - 1))));
+  b.el.style.display = "none";
   for (const o of [film, dark, far, near]) o.to(ring.x, ring.y, 1, 0, 0);
 
   return (at) => {
@@ -576,7 +585,7 @@ function practised(g: Going, pair: Element): ((at: number) => void) | null {
     g.parts.push({ at: t2, ms: 0, end: () => (say("card.better"), rings(g, g.t, { x: to, y: ring.y }, h * 0.8, 0.9), bubbles(g, g.t, { x: to, y: ring.y + h * 0.3 }, 12, w * 0.6)) });
     g.parts.push({ at: t2, ms: reads, draw: (k) => { const spring = Math.exp(-5 * k) * Math.sin(k * 19); b.to(to + 10 * k, ring.y - 6 * k, size * (1 + 0.1 * spring), 2.4 * spring); b.el.style.filter = `drop-shadow(0 0 ${26 * (1 - k) + 6}px var(--game-glow))`; } });
     news.forEach((n, i) =>
-      g.parts.push({ at: t2 + 40 + i * 70, ms: 420, draw: (k) => { const s = 1 + 0.5 * Math.exp(-3 * k) * Math.sin(Math.PI * Math.min(1, k * 1.6)); n.style.transform = `scale(${s})`; n.style.filter = `drop-shadow(0 0 ${9 * (1 - k)}px var(--game-glow))`; } }),
+      g.parts.push({ at: t2 + 40 + i * 70, ms: 420, draw: (k) => { const s = 1 + swells[i]! * Math.exp(-3 * k) * Math.sin(Math.PI * Math.min(1, k * 1.6)); n.style.transform = `scale(${s})`; n.style.filter = `drop-shadow(0 0 ${9 * (1 - k)}px var(--game-glow))`; } }),
     );
     home(g, b, t3, () => ({ x: to + 10, y: ring.y - 6, size }), deckMark(g), (mark) => (say("card.home"), lands(g, mark)));
   };

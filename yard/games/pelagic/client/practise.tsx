@@ -1,6 +1,6 @@
 // The cleaners' practice (mechanics/fall/gang.ts: a card of hers for catch, dearer each time), in the place of the
-// clean-out a shop sells where no card is hers to keep. Closed, a button with its price; pressed, each card beside what it
-// becomes, the pair the button that pays for it, and BACK, which pays nothing (`Local.removal`, as the clean-out's list).
+// clean-out a shop sells where no card is hers to keep. Closed, a button with its price; pressed, her gang in the yard
+// (yard.tsx), each the button that pays for it, and BACK, which pays nothing (`Local.removal`, as the clean-out's list).
 
 import type { HubView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -14,7 +14,8 @@ import { FALL } from "../mechanics/types.ts";
 import type { PgObs, Shape } from "./shape.tsx";
 import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
 import type { StepCard } from "./stops.tsx";
-import { StepPairs, StopPage, Title, facesFor, kindsOf, stopLayout } from "./stops.tsx";
+import { STOP_WORDS, Title, stopLayout } from "./stops.tsx";
+import { YardPage, learners } from "./yard.tsx";
 
 export const PRACTISE_WORDS = {
   practise: "PRACTISE",
@@ -82,29 +83,16 @@ export function Practise(props: ViewProps<Shape>) {
     </UiButton>
   );
   const said = (
-    <>
+    <span className="row" style={{ gap: "2px 16px", alignItems: "center", justifyContent: "center" }}>
       <Cost n={o.deck?.practice ?? 0} on={cards.map((c) => c.key)} />
-      {o.deck !== null && <span style={{ fontSize: "var(--fs-sm)" }}>{PRACTISE_WORDS.next(o.deck.dearer)}</span>}
-    </>
+      <span style={{ fontSize: "var(--fs-md)" }}>{STOP_WORDS.practiseLeft(1)}</span>
+      {o.deck !== null && <span style={{ fontSize: "var(--fs-md)" }}>{PRACTISE_WORDS.next(o.deck.dearer)}</span>}
+    </span>
   );
-  // On a phone the price stands beside the title, so a line of pairs stands whole under it.
-  const phone = props.box.form === "phone";
   const title = (
     <Title word={PRACTISE_WORDS.title} thing={THING.term(TERM.practised)} box={props.box}>
-      {!phone && said}
+      {said}
     </Title>
   );
-  const head = phone ? (
-    <div className="row" style={{ gap: 16, alignItems: "center", justifyContent: "center", flex: "none" }}>
-      {title}
-      {said}
-    </div>
-  ) : (
-    title
-  );
-  return (
-    <StopPage m={props.model} box={props.box} send={props.send} region="practise" foot={foot} head={head} behind={{ art: ART.stop(`shop-${o.run.act}`) }}>
-      <StepPairs cards={cards} deck={o.run.deck} size={facesFor(props.box, l, kindsOf(cards, (c) => c.face).length, { under: 48, pair: true })} gap={l.gap} />
-    </StopPage>
-  );
+  return <YardPage m={props.model} box={props.box} send={props.send} region="practise" zone="unknown" all={learners(cards)} title={title} under={26} foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`) }} />;
 }

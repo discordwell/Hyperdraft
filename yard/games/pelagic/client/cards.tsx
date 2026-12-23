@@ -7,6 +7,7 @@
 import type { CardDef, CardFaceView, CardId } from "../../../packages/core/src/index.ts";
 import { mechCardHead, mechCardText, tierMark } from "../../../packages/core/src/index.ts";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
+import { wordDiff } from "../../../packages/shell/src/ui/card/diff.ts";
 import { game } from "../content/index.ts";
 import type { HandView } from "../mechanics/fall/observe.ts";
 import { plateOf } from "../mechanics/fall/observe.ts";
@@ -107,8 +108,38 @@ export function headOfFace(f: CardFace): CardHead | null {
   return (f as Partial<PgFace>).head ?? null;
 }
 
-/** A face beside the card it is made of by practice: what is new in its words is marked (`CardFace.was`). */
-export const betterThan = (up: PgFace, was: Pick<CardFaceView, "text">): PgFace => ({ ...up, was: { text: was.text, cost: null } });
+/** A word without the stops and commas after it. */
+const bare = (word: string): string => word.replace(/[.,:;]+$/, "") || word;
+/** As many words between two changes, or fewer, are the same by chance: "1 more" in "drop 1 more food" and "1 more for each trick". */
+const CHANCE = 2;
+/**
+ * What a card said, to be read against what it says now (`CardFace.was`): with the stops and commas of what it says now
+ * wherever a word is the same but for those, so that none of them marks a word as new, and without the words that are the
+ * same by chance. Regression (2026-12-23): "1" was marked in "deals 1 and is Stung", for "deals 1." before.
+ */
+export function saidAs(was: string, now: string): string {
+  const [a, b] = [was.split(/\s+/), now.split(/\s+/)];
+  const parts = wordDiff(a.map(bare).join(" "), b.map(bare).join(" ")).map((p) => ({ ...p, n: p.text === "" ? 0 : p.text.split(" ").length }));
+  /** How many words changed at one side of the `i`-th part. */
+  const beside = (i: number, step: 1 | -1): number => {
+    let most = 0;
+    for (let k = i + step; parts[k] !== undefined && parts[k]!.kind !== "same"; k += step) most = Math.max(most, parts[k]!.n);
+    return most;
+  };
+  let [i, j] = [0, 0];
+  const out: string[] = [];
+  parts.forEach((p, at) => {
+    const same = p.kind === "same" && !(p.n <= CHANCE && Math.min(beside(at, -1), beside(at, 1)) >= p.n && beside(at, -1) + beside(at, 1) > 2 * p.n);
+    if (same) out.push(...b.slice(j, j + p.n));
+    if (p.kind === "old") out.push(...a.slice(i, i + p.n));
+    if (p.kind !== "new") i += p.n;
+    if (p.kind !== "old") j += p.n;
+  });
+  return out.join(" ");
+}
+
+/** A face beside the card it is made of by practice, or that card beside it: what the other does not say is marked in its words (`CardFace.was`). */
+export const besideThe = (face: PgFace, other: Pick<CardFaceView, "text">): PgFace => ({ ...face, was: { text: saidAs(other.text, face.text), cost: null } });
 
 /** The card id a face is of, or null for a face that is not Pelagic's. */
 export function cardOfFace(f: CardFace): string | null {
@@ -144,5 +175,5 @@ export function upgradesOf(face: CardFace): readonly PgFace[] | null {
   const from = face.tier ?? (face.upgraded ? 1 : 0);
   // Each read against the one before it, so what a practice changes is marked wherever the shell shows them.
   const tiers = Array.from({ length: Math.max(1, top - from + 1) }, (_, i) => printedFace(def, from + i));
-  return tiers.slice(1).map((up, i) => betterThan(up, tiers[i]!));
+  return tiers.slice(1).map((up, i) => besideThe(up, tiers[i]!));
 }
