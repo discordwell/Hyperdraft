@@ -328,7 +328,7 @@ export function wasOf(es: EncSim, s: FallState, who: Who): Was {
 /** The module's `standing`: the cards of the exhausted pile that are on the board and not used up. */
 export function fallStanding(_es: EncSim, s: FallState): readonly CardUid[] {
   const out: number[] = [];
-  for (const f of allMine(s)) {
+  for (const f of [...allMine(s), ...(s.mouth ?? []).flatMap((x) => [x, ...x.guests])]) {
     if (f.card !== null) out.push(f.card);
     out.push(...f.held);
   }

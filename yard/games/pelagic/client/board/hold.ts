@@ -45,7 +45,9 @@ export function placeAt(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null, finge
   }
   const down = rect(m.bed.l, m.bed.t, m.bed.r, m.H + 80);
   put({ kind: "e" }, down);
-  const best = list.sort((a, b) => a.d - b.d)[0]!;
+  // The attack holds nobody who has left its zone for the middle of a strike: of five strikes the first runs close under it.
+  const out = cur?.kind === "s" && list.some((x) => x.order.kind === "s" && x.d > -16) && list.some((x) => x.order.kind === "g" && x.d <= 0);
+  const best = (out ? list.filter((x) => x.order.kind !== "s") : list).sort((a, b) => a.d - b.d)[0]!;
   if (best.d > REACH) return null;
   return may(best.order) ? { order: best.order, side, does: null } : null;
 }
