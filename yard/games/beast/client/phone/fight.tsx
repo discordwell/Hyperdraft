@@ -31,7 +31,7 @@ import type { Floor } from "../fallen.tsx";
 import type { Placed, ThingStand } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
-import { HUDDLE, cagedSpots, lastRoom, sharesOf } from "../shares.ts";
+import { CAGE_BODY, HUDDLE, cagedSpots, lastRoom, sharesOf } from "../shares.ts";
 import { fightBarSlots } from "./bar.tsx";
 import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
@@ -282,7 +282,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
 
   // The things in the cage, huddled inside its bars (table.tsx's rule), the cage as tall as what stands in it, its top
   // under the room its things' intents take over it (none in a crowd: theirs are in their lines).
-  const cageRoom = cageTo - cageFrom - 2 * CAGE_PAD;
+  const cageRoom = (cageTo - cageFrom) * CAGE_BODY - 2 * CAGE_PAD;
   const cageMost = Math.min(heroH * CAGE_MOST, ground + 2 - capBottom - (crowded ? 4 : INTENT_ROOM));
   const tall = (uid: number): number => Math.min(styled(uid), cageMost - 2 * CAGE_PAD);
   // Each as wide as the box it stands in (`boxOf`: at least BOX_HALF of its height each side), so a figure drawn narrower
