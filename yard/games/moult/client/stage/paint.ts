@@ -18,7 +18,7 @@ const COLS = 18, ROWS = 26;
 const PAD = 0.08;
 /** The line round one that a card can go to, round the one pointed at, and the dark hair about both. */
 const AIMS = { can: [0.98, 0.95, 0.86], over: [0.99, 0.86, 0.36], edge: [0.17, 0.11, 0.075] } as const;
-/** The leaf left bare round everybody who stands on blue or dark, px, at a desk and on a phone: what is dark on them is lost in it otherwise. */
+/** The leaf left bare round everybody, px, at a desk and on a phone: on blue and in the wood alike, what is dark or brown on them is lost otherwise. */
 const SPARED = [2.2, 1] as const;
 const WHOLE: Made = { done: 1, drawn: 1, scraped: 0, lag: [0, 0], cracked: false, numb: false, leaking: false, dice: 0 };
 /** The light: from the upper left and a little before, so a shadow falls right, and slightly back. */
@@ -337,7 +337,7 @@ type Tex = { readonly t: WebGLTexture; ready: boolean };
 const BIT_FLOATS = 8;
 const BITS_MOST = 6000;
 
-export type Ground = { readonly pic: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** Hasp on deep blue, and the King's house, nearly black. */ readonly dark: boolean; /** Where the picture begins under its border. */ readonly top: number };
+export type Ground = { readonly pic: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** Where the picture begins under its border. */ readonly top: number };
 export type Painter = {
   /** The page's size in design px, and the buffer's pixels for each of them; of a leaf besides how much of it is above the stage, and its first ruled line under the miniature. */
   size(w: number, h: number, per: number, head?: number, ruled?: number): void;
@@ -685,7 +685,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
             g.uniform4f(kit.figure.u("uAim"), ink[0], ink[1], ink[2], px / l.tall);
             pieces(l, 0.36);
           }
-        } else if (ground.dark) {
+        } else {
           g.uniform4f(kit.figure.u("uAim"), 0, 0, 0, -SPARED[ground.w < 1000 ? 1 : 0] / l.tall);
           pieces(l);
         }

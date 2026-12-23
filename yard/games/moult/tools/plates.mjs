@@ -94,12 +94,23 @@ ${all.map(shape).join("\n")}
 `);
 
 // A ground is a frieze, three times as wide as it is high, clear where its field goes; one of another shape is not for here.
+// It lies further back than whoever stands before it: a wash is laid over it, so much in 100, and a third of that over the
+// strip of floor at its foot; the field behind it stays as it is. The wash is the vellum's colour, and where a place is pale
+// itself a deeper one: she is bare vellum when she is Soft, and is not seen on chalk.
+const VELLUM = "#f4e8cc", DEEPER = "#d2bd92", WOOD = [VELLUM, 50];
+const BACK = { "chalk-hole": [DEEPER, 58], "sand-pit": [DEEPER, 62], "hasp-front": [DEEPER, 42], "hasp-kitchen": [DEEPER, 46], "hasp-stair": [DEEPER, 42], "hasp-street": [DEEPER, 42], "king-back": [VELLUM, 26], "king-door": [DEEPER, 34], "king-stairs": [VELLUM, 26] }, FLOOR = 0.87;
+/** The grounds as they were laid last: another wash is another picture. */
+const LAID = join(dirname(fileURLToPath(import.meta.url)), "laid.json"), laid = existsSync(LAID) ? JSON.parse(readFileSync(LAID, "utf8")) : {};
 for (const f of pictures(join(root, "ground"))) {
   const from = join(root, "ground", f), to = join(PLACES, `${id(f)}.webp`), [w, h] = sizeOf(from);
-  if (w / h < 2.5 || !newer(from, to)) continue;
-  fit("2172x", "84")(from, to);
+  const [wash, back] = BACK[id(f)] ?? WOOD, high = Math.round((2172 * h) / w), foot = Math.round(high * FLOOR);
+  if (w / h < 2.5 || (!newer(from, to) && laid[id(f)] === `${wash} ${back}`)) continue;
+  const grey = (n) => `gray(${n.toFixed(1)}%)`;
+  convert(from, "-resize", `2172x${high}!`, "(", "-size", `2172x${high}`, `xc:${wash}`, "(", "-size", `2172x${high}`, `xc:${grey(back)}`, "-fill", grey(back / 3), "-draw", `rectangle 0,${foot} 2172,${high}`, ")", "-alpha", "off", "-compose", "CopyOpacity", "-composite", ")", "-compose", "Atop", "-composite", "-quality", "84", to);
+  laid[id(f)] = `${wash} ${back}`;
   console.log(`ground/${id(f)}`);
 }
+writeFileSync(LAID, `${JSON.stringify(laid)}\n`);
 writeFileSync(GROUNDS, `// Written by tools/plates.mjs. Do not edit.
 
 /** The grounds that are painted, by the name the stage has for each. */
