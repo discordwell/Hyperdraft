@@ -231,7 +231,9 @@ describe("the store", () => {
   // Regression (a player's film, 2026-12-23): a card taken, the reward's Skip read "Go to the Fight" for the 150 ms until
   // the page cut, and a Stash opened drew the thirteen "Fix" buttons of the page after it on itself.
   it("leaves the page a step is taken on its own controls, by their own names, until the page changes", () => {
-    const { store, clock } = testStore({ speed: "normal" });
+    // The page holds while what was taken goes where it goes, and then cuts.
+    const beats: typeof tiny.cues.beats = (c, at) => (c.t !== "event" ? tiny.cues.beats(c, at) : c.event.e === "page" ? [{ beat: "hold", ms: 300 }] : c.event.e === "arrive" ? [{ beat: "cut" }] : tiny.cues.beats(c, at));
+    const { store, clock } = testStore({ speed: "normal", game: { ...tiny, cues: { ...tiny.cues, beats } } });
     store.newRun("regular", { seed: 1, mode: "fixture" });
     for (let n = 0; n < 200 && store.getSnapshot().obs?.page === "fight"; n++) {
       store.press(choose("greedy", store.getSnapshot().legal, () => 0));
