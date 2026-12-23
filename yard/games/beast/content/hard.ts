@@ -22,16 +22,17 @@ export const HARD_PUSH = [0, 1, 1] as const;
  * `hardBlowIn`): turn one stays what a first hand can stop. 2026-12-23: with the trophies as strong as they are the
  * strongest test player won 25 runs of 30 on Hard, and an ordinary room cost it 8.4 health in Act 2 and 6.5 in Act 3. At
  * the front gate it is the Doorman's alone. Act 2's Hard rooms cost enough. Later that day: with
- * the whole of it the strongest won 4 runs of 25, so O-5 and the three rooms that cost most gave about a third back.
+ * the whole of it the strongest won 9 runs of 30, about the one in four asked for, so only the three ordinary rooms that cost
+ * more than their act's Hard rooms gave about a quarter back.
  */
-const HARD_BLOW = { 2: { room: 8, hard: 0, boss: 4 }, 3: { room: 10, hard: 3, boss: 3 } } as const;
+const HARD_BLOW = { 2: { room: 8, hard: 0, boss: 5 }, 3: { room: 10, hard: 3, boss: 3 } } as const;
 /**
  * The rooms with a blow of their own. None: the rooms Act 2 starts with, which bring a middling player to Act 3, and the
- * ordinary rooms that cost the strongest 14 to 20 as they were. Less: those that cost it 25 to 29 with the whole of it.
+ * ordinary rooms that cost the strongest 14 to 20 as they were. Less: those that cost it 25 to 31 with the whole of it.
  */
 const OWN_BLOW: Readonly<Record<string, number>> = {
   a2_nets: 0, a2_rats: 0, a2_typing: 0, a2_filing: 0, a2_meeting: 0, a2_late: 0, a3_dock: 0, a3_watchtower: 0,
-  a2_overtime: 4, a2_lab: 5, a3_fence: 8,
+  a2_overtime: 6, a2_lab: 6, a3_fence: 8,
 };
 
 /** A room's harder blow on Hard, for its case's data; none in a room one hand long. */
@@ -49,7 +50,7 @@ export function hardBlowOf(act: 2 | 3, p: { readonly key: string; readonly kind:
  * the Vents, who took 52 health from the strongest with half again and a guard at its door.
  */
 const HARD_NERVE = {
-  2: { specimen: 50, masked: 50, quiet: 50, white: 50, director: 15 },
+  2: { specimen: 50, masked: 50, quiet: 50, white: 50, director: 25 },
   3: { kennel_dog: 50, fence_walker: 50, big_moth: 50, storm_arm: 50, gate_guard: 50, extra_dog: 50, runner: 50, scp_079: 20, scp_035: 20, scp_682: 20, gate_one: 25, gate_two: 25 },
 } as const;
 
