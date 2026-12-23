@@ -282,8 +282,8 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   },
   // Whose blood they smell: what each of the two has lost since her turn started, his Sting too, read as each of the pack strikes.
   blood: {
-    later: (own, at) => `At ${at(own.at)} health his pack goes mad: it bites everyone who bled.`,
-    now: ({ s }) => (s.flags[TURNED] === undefined ? null : "His pack is mad: it bites everyone who bled."),
+    later: (own, at) => `At ${at(own.at)} health his pack goes mad: it bites you both every turn.`,
+    now: ({ s }) => (s.flags[TURNED] === undefined ? null : "His pack is mad: it bites you both every turn."),
     figure: ({ s }) => (s.flags[TURNED] === undefined ? 0 : 1),
     hurt: ({ es, s, e, own }, lost) => {
       s.flags[HE_BLED] = (s.flags[HE_BLED] ?? 0) + lost;
@@ -294,8 +294,8 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     reached: ({ s }, lost) => void (s.flags[SHE_BLED] = (s.flags[SHE_BLED] ?? 0) + lost),
     goesAt: ({ es, s }) => {
       const [she, he] = [s.flags[SHE_BLED] ?? 0, s.flags[HE_BLED] ?? 0];
-      if (es.enc.turn >= (s.flags[TURNED] ?? Infinity)) return { her: she > 0, him: he > 0 };
-      return { her: she > he, him: he > she };
+      const mad = es.enc.turn >= (s.flags[TURNED] ?? Infinity);
+      return { her: mad || she > 0, him: mad || he > 0 };
     },
   },
   smallest: {
