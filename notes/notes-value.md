@@ -288,3 +288,15 @@ Two copies against two Rockfish in their place, random Act 2 decks of the card's
 - The four runs replayed to the letter from the orders in the players' transcripts: /tmp/a1/hand/ (parse.py, replay.mjs, fights.mjs, cut.mjs; copies in value-tools/hand). /tmp/handfights.json has the 81 fights with their start states; handfight.ts/hand.sh give them to the bot (seed 0 the hand's own draws).
 - ~/wt/value-base is now a scratch commit: fd66a6655 (their rules) with value.ts and keepsakes.ts of 6283df731.
 - Running: hand-exact (all 81), hand-ten (Glim, Carmine, four hunts of Act 3, ten shuffles) on w3; ks-2-mid on w2.
+
+## 03:15 Hand beside bot: it is the decks
+- Same start, same draws, 81 fights: hand 4.7 turns 7.7 health, bot 6.1 turns 5.9 (lost 2: 5101's Lizardfish, 5104's Humpback). Ten other shuffles: Glim 6.0 health 6.2 turns (hand 3.2, 4.8), Carmine 13.3 (hand 26), none of 80 lost. The bot's own decks: Glim 22, 7.8 turns. handread.py /tmp/hand-exact.jsonl --all, /tmp/hand-ten.jsonl.
+- One deck it plays far worse than the hand: 5101 (two practised Vampire Squids, Shape in the Ink, Inkwell, The Shoal Turns): Glim 14.3 against 0, Lizardfish 44.8 against 0, Brisinga 24 against 0.
+- Keepsakes at Glim: hand 4, 8, 6, 9; bot 3.0. At Carmine 10, 12, 8, 11; bot 5.4. Hard hunts a run: hand 4, 4, 5, 6; bot 1.0. Rests spent on practising: hand about half; bot 1 in 4.
+- Keepsakes of Act 2 one by one, ks-2-mid: ksread.py. Those that do nothing at all still "save" 2.8 beside none (the search guesses otherwise once a keepsake is there), so read against those: 17 of 57 never fire in the bot's decks.
+
+## 03:29 Glim with the hands' decks; the ink engine begun
+- Glim, 8053f23db7, hand-2.1..4, seeds 35000-35009: 116 (light 58) 9.8 +-1.7, 140 (light 70) 13.9 +-2.3 (1 of 40 lost). By deck 21.8/2.8/4.9/9.8 and 29.5/7.5/7.4/11.1. /tmp/glim-value.json, /tmp/glim-value-g140.json. Told the lead.
+- Swap at Glim, 48 seeds: hand's cards and keepsakes 5.5, hand's cards with as few keepsakes as the bot 16.0, unpractised 6.6, bot's cards with hand's keepsakes 4.7, bot's both 20.6.
+- /tmp/a1/glim.sh (w2: Glim twice, then Carmine to /tmp/carm-value.json), then /tmp/a1/road-own.sh (w2, waits for /tmp/glim.done) from ~/wt/value-road at 6283df731. x.sh stopped after xr3-H; xr3-B/-Bkeep/-Hfew/-Hplain not run.
+- Ink: middling.ts learns what a card or keepsake does as she inks (Deeds.inks), value.ts plays inks out (twice, fewer, Inkwell's three clouds). Uncommitted in ~/wt/value, scratch commit in ~/wt/value-ink. First try on hand-2.1: 21.8 to 15.6 (10 seeds). Trial tool /tmp/a1/m.sh <w> <worktree> <out> <measure flags>.
