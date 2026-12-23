@@ -1076,7 +1076,7 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
   const words = [e.ultimates.length > 0 && "ultimate", e.trick !== undefined && "trick", bestLine(e, then) > 0 && "best"].filter((x) => x !== false);
   // What the Receiver takes has the height of one of them. A desk's hang under the sign in one row, as wide as his part.
   const ranked = [...words.filter((x) => x === "trick"), ...words.filter((x) => x === "best"), ...words.filter((x) => x === "ultimate")];
-  const room = !phone ? wordsIn(props.rect.w, ranked.map((x) => (x === "ultimate" ? ULTIMATE : x === "trick" ? e.trick!.name : bestSays(bestLine(e, then))))) : props.tags === undefined ? words.length : Math.max(1, props.tags - (more > 0 ? 1 : 0));
+  const room = !phone ? wordsIn(props.rect.w, ranked.map((x) => (x === "ultimate" ? ULTIMATE : x === "trick" ? e.trick!.name : bestSays(bestLine(e, then))))) : props.tags === undefined ? words.length : Math.max(Math.min(1, props.tags), props.tags - (more > 0 ? 1 : 0));
   const tags = words.length <= room ? words : ranked.slice(0, room);
   const edge = { phone, inRow: !phone, beside: props.tagsOver === undefined ? undefined : 0 };
   return (
@@ -1230,8 +1230,8 @@ const wordsIn = (wide: number, words: readonly string[]): number => {
   let used = 0;
   return Math.max(1, words.filter((w) => (used += w.length * 5.6 + 18) <= wide * 1.15).length);
 };
-/** How many words a landing's button on a phone has room for over it, in `room` px: one always. */
-export const tagsIn = (room: number): number => Math.max(1, Math.floor((room - EDGE_OFF) / EDGE_STEP.phone));
+/** How many words a landing's button on a phone has room for over it, in `room` px: one always, but none where his sign hangs down over the button itself, as every second one's of a crowd does. */
+export const tagsIn = (room: number): number => (room < 0 ? 0 : Math.max(1, Math.floor((room - EDGE_OFF) / EDGE_STEP.phone)));
 
 /**
  * A word on the top edge of a button that ends the turn: the Ultimate a landing lands, the spot's trick (`trick`) by its
