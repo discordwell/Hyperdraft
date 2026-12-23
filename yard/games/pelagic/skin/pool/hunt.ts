@@ -29,6 +29,12 @@ function tooth(j: Joint, [x, y, z]: V, [tx, ty, tz]: V, r: number, color: string
   j.tube(color, [[x, y, z, r], [lerp(x, tx, .5) + bow, lerp(y, ty, .5), lerp(z, tz, .5), r * .7], [tx, ty, tz, .05]], 0, undefined, 2)
 }
 
+/** A part that is not always there. What is gone takes up no room: the stage measures hidden parts too. */
+function show(j: T.Object3D, k: number) {
+  j.visible = k > .02
+  j.scale.setScalar(max(.001, k))
+}
+
 /** An eye that stares: the whole ring of it shows, and the pupil is a pinprick. */
 function stare(j: Joint, x: number, y: number, z: number, r: number, iris: string, pupil: number) {
   j.oval(p.pupil, x, y, z, r * 1.14, r * 1.14, r * .64)
@@ -282,15 +288,21 @@ function daggertooth({ body, moves }: Rig) {
   flesh(upper, back, [[-14, 6, 0, 3, 5], [-2, 9, 0, 3.4, 5.6], [12, 9.4, 0, 2.8, 5], [28, 7, 0, 2, 3.4], [46, 3.6, 0, 1.6, 2]], back, 10)
   flesh(lower, coat, [[-12, 1, 0, 6, 6.6], [2, -3, 0, 6.4, 7.6], [22, -4.4, 0, 5, 6.2], [44, -3, 0, 3.8, 4.4], [60, -.4, 0, 3, 3.2]], p.foam, 14)
   flesh(lower, tip, [[56, -1.2, 0, 3.6, 3.8], [68, 1.6, 0, 2.8, 2.8], [76, 6.4, 0, 1.8, 1.8], [79, 9.4, 0, .1]], tip, 7)
-  // Three daggers, and they point forward.
-  for (const [x, h] of [[20, 19], [32, 21], [43, 15]] as const) {
-    tooth(upper, [x, -1.6, 4], [x + 9, -1.6 - h, 4], 3, p.foam, -1)
-  }
-  for (const x of [12, 19, 26, 33, 40, 47, 54]) tooth(lower, [x, -.6 + max(0, x - 40) * .06, 4], [x + 2, 6.4 + (x % 2) * 2.4, 4], 1.9)
+  // Three daggers, and they point forward. In its own hunt as many stand out as strike it, up and down by turns, the middle
+  // ones first; the rest lie back in its jaws, and the small ones with them.
+  const daggers = ([[32, 21, 1], [40, 30, -1], [20, 21, 1], [26, 30, -1], [43, 21, 1], [13, 28, -1], [53, 15, 1], [53, 22, -1]] as const).map(([x, h, up]) => {
+    const dagger = (up > 0 ? upper : lower).joint(x, up > 0 ? -1.6 : -.6, 5)
+    tooth(dagger, [0, 0, 0], [9, -up * h, 0], 3.6, p.foam, -1)
+    return dagger
+  })
+  const comb = lower.joint()
+  for (const x of [12, 19, 26, 33, 40, 47, 54]) tooth(comb, [x, -.6 + max(0, x - 40) * .06, 4], [x + 2, 6.4 + (x % 2) * 2.4, 4], 1.9)
   eye(upper, 7, 4.6, 7, 6.4, p.foam)
   for (let i = 0; i < 2; i++) upper.tube(web, [[-9 - i * 5, 5, 7.4, .2], [-11 - i * 5, -1, 8.6, 1.5], [-8 - i * 5, -7, 7.4, .2]], 0, undefined, 2)
-  moves.push(({ t, breath, strike, coil, recoil, sink, leave }) => {
-    const live = 1 - sink
+  moves.push(({ t, breath, strike, coil, recoil, sink, leave, n }) => {
+    const live = 1 - sink, wide = n === undefined ? 0 : min(1, n / 5)
+    daggers.forEach((dagger, i) => show(dagger, n === undefined ? (i % 2 === 0 && i < 5 ? 1 : 0) : (i % 2 === 0 ? 1.4 : 1) * min(1, max(0, n - i))))
+    comb.scale.y = n === undefined ? 1 : .55
     // Cocked in a bow; then nothing in it is bent, and it turns on its own length as it goes in.
     const bow = (.34 + .05 * breath) * (1 - strike) + .75 * coil
     const way = (u: number) => bow * (ease(u, 0, .4) * -1.1 + 2.1 * ease(u, .3, 1)) + .09 * sin(u * 5 - t * 2.2) * live * u - 1.5 * recoil * ease(u, .1, .7) + recoil * .5
@@ -298,7 +310,7 @@ function daggertooth({ body, moves }: Rig) {
     lie.turn(x, y, way, { yaw: u => .3 * sin(t * 2.8 - u * 3) * live * u * u * (1 - strike) })
     head.position.set(x, y, .5)
     head.rotation.z = way(0) + .25 * recoil
-    const gape = .2 + .03 * sin(t * 1.3) * live + .3 * coil + .46 * strike - .12 * recoil + .1 * sink
+    const gape = .2 + .03 * sin(t * 1.3) * live + .3 * coil + .46 * strike - .12 * recoil + .1 * sink + .42 * wide * (1 - strike)
     upper.rotation.z = gape * .8
     lower.rotation.z = -gape
     body.rotation.set(.06 + .3 * strike, -.2 + .1 * strike, -.4 + .03 * breath + .12 * coil + .16 * strike + .5 * recoil)

@@ -21,6 +21,8 @@ import { TAU, along, clamp, inZone, lerp, reachX, smooth, swimway } from "./meas
 import { placeOn, small } from "./saddle.ts";
 import type { Score } from "./rehearse.ts";
 import { edgeOf } from "./skin-pale.ts";
+import type { SparksNow } from "./sparks.ts";
+import { newSparks, stepSparks } from "./sparks.ts";
 import { homeward, metIn, planKey, runOf, scoreOf, swellsOf } from "./rehearse.ts";
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
@@ -214,6 +216,8 @@ export class Scene {
   marks: ReadonlyMap<string, Pt> = new Map();
   /** What moves of a boss's own rule (boss.ts). */
   readonly boss: BossNow = newBoss();
+  /** What moves of the rules of the Sparks' hunts (sparks.ts). */
+  readonly sparks: SparksNow = newSparks();
   /** What the replay has told so far of what the hunter's rule counts and of her places; between replays the board's own. */
   private counted: number | null = null;
   private shut = 0;
@@ -299,6 +303,7 @@ export class Scene {
       this.muds = [];
       this.counted = null;
       Object.assign(this.boss, newBoss());
+      Object.assign(this.sparks, newSparks());
       this.whips = [];
       this.pearls = [];
       this.bits = [];
@@ -764,7 +769,9 @@ export class Scene {
           const end = this.runEnd(id, at);
           const there = Math.abs(a.x - end.x) < 160;
           if (n > 0) this.wound(at, there ? a.x + 60 : end.x + 12, (there ? a.y : end.y) - 22, n, false);
-          if (there) this.after(0.12, () => (a.play = null));
+          // One whose strike it answers is held there till its teeth have shut.
+          if (there && this.sparks.bites.has(id)) a.play = { strike: 0.6, x: a.x, y: a.y, w: 40 };
+          else if (there) this.after(0.12, () => (a.play = null));
         }
         return;
       }
@@ -847,9 +854,13 @@ export class Scene {
         this.after(this.calm ? 0 : secs * 0.3, () => this.hit(a, n));
         return;
       case "hurt": {
+        const fish = ofFish(b.who);
+        // The jaw over one that has struck the Daggertooth shuts on it; what that takes stands clear of what its own strike took.
+        const cut = fish !== null && this.sparks.bites.has(fish) && b.to === this.board.hunter?.fig;
+        if (cut) this.sparks.bitten.set(fish, this.clock);
         this.burst(a.x, a.y, WATER.flash, 10);
         this.thrown(a, a.side === "hers" ? -0.5 : 0.5);
-        if (n > 0) this.tally(a.id, { x: a.x - 20, y: a.y - a.h * 0.5 - 14 }, "hurt", n, "flies");
+        if (n > 0) this.tally(a.id, cut ? { x: a.x - a.w * 0.5 - 26, y: a.y + 4 } : { x: a.x - 20, y: a.y - a.h * 0.5 - 14 }, "hurt", n, "flies");
         return;
       }
       case "sting": {
@@ -2447,6 +2458,7 @@ export class Scene {
 
     this.light(dt);
     stepBoss(this, dt);
+    stepSparks(this, dt);
 
     for (const x of this.bits) {
       x.age += dt;

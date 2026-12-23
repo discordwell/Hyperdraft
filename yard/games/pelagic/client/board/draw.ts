@@ -21,6 +21,7 @@ import { paintBoarding, paintPale } from "./skin-pale.ts";
 import { paintBossOver, paintBossUnder, paintBossWater, withBoss } from "./skin-boss.ts";
 import { paintBottomOver, paintBottomUnder } from "./skin-bottom.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
+import { paintSparksOver } from "./skin-sparks.ts";
 import { buttonAt, homes, isUnder, postOf, struckAt, width, folds } from "./stand.ts";
 
 // ---- the animals ---------------------------------------------------------------------------------------------------------
@@ -356,6 +357,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
   paintOwnOver(g, s, act);
   paintBossOver(g, s);
   paintBottomOver(g, s);
+  paintSparksOver(g, s, act);
   ghosts(g, s, act, true);
   paintBoarding(g, s, act);
 
