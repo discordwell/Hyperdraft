@@ -2,18 +2,29 @@
 // and playing moves him on, so the order of the cards brings him to the one that is worth most against him.
 // He stands alone for his whole room, and before this little he chose in it mattered. Counted on 24 doors of real Hard runs,
 // each hand played at him in ten random orders and the best one found: 35 orders of a hundred were worse than the best, by
-// 2 Fright of 33. Now 85 are, by 11 of 46. He took the card that caught him for the fight as well, on trial: it changed
-// neither what he costs nor what minding him saves, so he takes none.
+// 2 Fright of 33. With his card twice over 85 were, by 11 of 46, and still one who never looked where he stands lost only
+// 1.7 more health to the room than one who minded him: his place was a gift and no question. So it is three times over and
+// he hits harder, and the one loses 13.5 and the other 21.6.
+//
+// And the card he is behind as the turn ends goes with him, so leaving him there is a loss to see and not a gift let go.
+// It is three cards at most, and never the last of the deck's that frightens or puts up bars: every deck keeps a turn to
+// play. The taking weighs little by itself, about 1 of the 8 between the two players.
 //
 // Its own state (`me.own`), never shown as it stands: `behind`, the card he is behind, by uid; `just`, the last card
 // played; and each card's place in the row, by its uid.
 
-import type { CageState, FoeState } from "../../types.ts";
+import type { CageState, CardInfo, FoeState } from "../../types.ts";
 import { nextIn, slotsOf } from "../row.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 
 /** How many times over the card he is behind frightens him. */
-export const TIMES = 2;
+export const TIMES = 3;
+
+/** The most cards of his that he keeps at once. */
+export const MOST = 3;
+
+/** What a deck must keep one of: a card that frightens what it is aimed at, and one that puts up bars. */
+const NEEDED: readonly ((c: CardInfo) => boolean)[] = [(c) => c.aimed, (c) => c.words?.some((w) => w.startsWith("bars")) === true];
 
 const rowOf = (me: FoeState): ReadonlyMap<number, number> => new Map(Object.entries(me.own ?? {}).flatMap(([k, slot]) => (/^\d+$/.test(k) ? [[Number(k), slot] as const] : [])));
 
@@ -32,11 +43,13 @@ export function behindOf(s: CageState, uid: number, hand: readonly number[]): { 
 }
 
 export const scp106: Foe = {
-  says: () => "He hides behind a card. Play another and he moves to the next; play his, and it frightens him twice.",
+  says: () => "Play the card he's behind: it frightens him three times over. Leave him behind one, and he takes it.",
   more: [
-    "As your turn starts he is behind the first card of your hand. The card he goes to next has a stain on it, and after the last he goes round to the first.",
-    "Twice is all the Fright his card gave him, its Loud too, once more. What comes again never takes him past his nerve, so it brings no panic.",
+    "As your turn starts he is behind the first card of your hand. Play another card and he moves to the next, which has a stain on it. After the last he goes round to the first.",
+    "Three times over is all the Fright his card gave him, its Loud too, twice more. What comes again never takes him past his nerve, so it brings no panic.",
     "Once you have played his card he is gone into the wall, and he is behind no card until your next turn.",
+    "He takes the card he is behind as your turn ends, and has three of yours at most. They are in no pile of yours, and you get them all back as he runs into your cage.",
+    "He never takes your last card that frightens the thing you aim it at, nor your last one that puts up bars.",
   ],
   starts: (x) => {
     if (x.inside) return void delete x.me.own;
@@ -67,4 +80,13 @@ export const scp106: Foe = {
     stand(x, to, card.uid, row);
     if (to !== null && to !== behind) x.sign("comesUp", { card: to });
   },
+  overnight: (x) => {
+    const card = x.port.hand().find((c) => c.uid === x.me.own?.["behind"]);
+    if (card === undefined || (x.me.holds?.length ?? 0) >= MOST) return;
+    const rest = x.port.deck().filter((c) => c.uid !== card.uid);
+    if (NEEDED.some((is) => is(card) && !rest.some(is))) return;
+    delete x.me.own;
+    x.take([card.uid], "sinks");
+  },
+  at: { ran: (x, p) => void (p.mine && x.giveBack()) },
 };

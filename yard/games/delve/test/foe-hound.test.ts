@@ -1,5 +1,5 @@
-// The Stone Hound's question (mechanics/course/foes/hound.ts; 2026-12-22): "It bites as your Work comes to its block, past
-// any wall right of it, unless it falls first. Then it runs a block nearer." Each turn is played as it was shown (`asShown`).
+// The Stone Hound's question (mechanics/course/foes/hound.ts, its line in `says`; 2026-12-22). Each turn is played as it
+// was shown (`asShown`).
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";

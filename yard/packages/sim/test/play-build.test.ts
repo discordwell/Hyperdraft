@@ -208,12 +208,13 @@ describe.skipIf(!COMMITTED)("play-build", () => {
 
   it("plays a fight set up by hand, by the player and by the line that goes with it", () => {
     const deck = Object.keys(stubMap.content.cards).filter((c) => stubMap.content.cards[c as CardId]!.rarity === "starter");
-    const at = { id: "one", case: Object.keys(stubMap.content.cases)[0], deck: [...deck, ...deck, ...deck], hand: [deck[0], deck[1]], turns: 1, foes: [500] };
+    const at = { id: "one", case: Object.keys(stubMap.content.cases)[0], deck: [...deck, ...deck, ...deck], hand: [deck[0], deck[1]], turns: 1, foes: [500], mech: { gathered: { n: 3 } } };
     writeFileSync(join(dir, "positions.json"), JSON.stringify([{ ...at, line: [[deck[1]]] }]));
     expect(play("positions.jsonl", "--player", "--bot greedy", "--runs", "2", "--acts", "--positions", join(dir, "positions.json")).code).toBe(0);
     const rows = rowsOf("positions.jsonl");
     expect(rows.map((r) => r.start).sort()).toEqual(["one", "one", "one by the line", "one by the line"]);
     for (const r of rows) expect(r.acts!.turns).toMatchObject([{ turn: 1, fresh: 2 }]);
+    for (const r of rows) expect(r.mech).toMatchObject({ gathered: { n: 3 } });
     for (const r of rows.filter((x) => x.start === "one by the line")) expect(r.acts!.turns[0]!.did).toEqual([deck[1]]);
   }, 60_000);
 

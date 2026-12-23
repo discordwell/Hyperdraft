@@ -12,7 +12,7 @@ import { setInputKind } from "../../src/app/input.ts";
 import { SETTINGS_DRAWER, Store, sendOf } from "../../src/app/store.ts";
 import type { DesignBox, GameClient, GameShape } from "../../src/game.ts";
 import { boxOf } from "../../src/layout/screens.ts";
-import { DEALS_TAG } from "../../src/page.ts";
+import { dealsDrawn } from "../../src/page.ts";
 import { CREDITS_DRAWER } from "../../src/ui/Credits.tsx";
 import { pageOfOpen } from "../../src/ui/Tip.tsx";
 import { setGameTerms, setThingPages } from "../../src/wiki/pages.ts";
@@ -99,7 +99,7 @@ export function marksOf(game: Game, steps: number): { readonly marks: readonly M
     else store.loadFixture(f.save);
     store.settleNow();
     const tag = (name: string) => f.tags.find((t) => t.startsWith(`${name}:`))?.slice(name.length + 1);
-    store.openDeals(f.tags.includes(DEALS_TAG));
+    store.openDeals(dealsDrawn(f.tags));
     if (tag("page") === "newRun") store.openNewRun();
     if (tag("drawer") !== undefined) store.openDrawer(tag("drawer")!);
     game.frames.place(f.tags, sendOf(store));

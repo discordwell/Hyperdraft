@@ -3,10 +3,13 @@
 // elements that ride on the animals. Nothing here is the game's state: an order is a key the engine takes, and all of
 // this is made again from the observation.
 
-import type { Input } from "../../../../packages/shell/src/game.ts";
+import type { Beat, Input, Point } from "../../../../packages/shell/src/game.ts";
+import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
+import type { Colour } from "../../mechanics/types.ts";
 import type { Held, Msg, OrderChoice } from "../shape.tsx";
 import { actKey, riseKey } from "./act.ts";
 import type { Board } from "./board.ts";
+import { isIn } from "./looms.ts";
 import type { Measure, Pt } from "./measure.ts";
 import type { Pin } from "./pins.ts";
 import { livePins } from "./pins.ts";
@@ -79,6 +82,15 @@ type Put = (fish: number, place: OrderChoice) => OrderChoice;
 /** What a fish was let go to do: the order of the place it was over, or what it does there. `refused`: that place would not have it. */
 export type Dropped = { readonly fish: number; readonly order: OrderChoice; readonly does: Does | null; readonly refused: boolean };
 
+/** A source on its way from where its card was let go to its place over the cup (pool.tsx): the page's units. */
+export type Laying = { readonly id: number; readonly card: number; readonly colours: readonly Colour[]; readonly from: Point; readonly ms: number };
+/** A card that goes from her arm into her ink (../ink.tsx): which arm it is in, of how many, and where it was let go if that was only now. */
+export type Wrung = { readonly id: number; readonly card: number; readonly i: number; readonly of: number; readonly from: Point | null; readonly ms: number };
+/** How long what is under way is still kept once it is there, for the page that has not drawn it in its place yet. */
+const LAID_MS = 400;
+/** From a card gone into her ink until what is left of it is with the spent ones, at the most. */
+const GONE_MS = 700;
+
 class Live {
   scene: Scene | null = null;
   readonly spots = new Map<number, Spot>();
@@ -92,6 +104,23 @@ class Live {
   private put: Put = (_, place) => place;
 
   // ---- the page's side
+
+  /** A boss is on its way in: nothing of it is written while it is still "dark"; "in", it all comes up with it. Null once it is there. */
+  private coming: "dark" | "in" | null = null;
+  looming = (): "dark" | "in" | null => this.coming;
+  /** The page holds its first turn back for a boss (beats.tsx `looms`), from there on and till a press. The page may have the boss only after that, so the scene is told as it does. */
+  private awaited = false;
+  cued(d: { readonly beats: readonly Beat[]; readonly snap: boolean }): void {
+    if (d.snap) this.awaited = false;
+    else if (d.beats.some((b) => b.beat === "own" && b.move === "looms" && b.ms > 0)) this.awaited = true;
+  }
+  private looks(): void {
+    const L = this.scene?.looms ?? null;
+    const now = L === null ? null : isIn(L, this.scene!.clock) ? "in" : "dark";
+    if (now === this.coming) return;
+    this.coming = now;
+    this.told();
+  }
 
   subscribe = (fn: () => void): (() => void) => {
     this.pages.add(fn);
@@ -143,10 +172,51 @@ class Live {
     setTimeout(() => this.word?.id === id && this.hush(), WORD_MS);
   }
   said = (): Word | null => this.word;
+  /** Where a card was let go last, in the page's units (hand.tsx `useEnterFrom`). */
+  letGo: Point | null = null;
+  private under: readonly Laying[] = [];
+  laying = (): readonly Laying[] => this.under;
+  /** The source `to` says sets out (beats.tsx `lays`): from where its card was let go, or from the pile it comes out of. */
+  lays(to: string, secs: number): void {
+    const [card, zone, colours] = to.split("|");
+    const pile = zone === "hand" ? null : designRect(globalThis.document?.querySelector(`[data-zone="${zone}"]`) ?? null);
+    const from = pile === null ? this.letGo : { x: pile.x + pile.w / 2, y: pile.y + pile.h / 2 };
+    if (from === null) return;
+    const it: Laying = { id: ++this.words, card: Number(card), colours: colours!.split(",") as Colour[], from, ms: secs * 1000 };
+    this.under = [...this.under, it];
+    this.told();
+    setTimeout(() => {
+      this.under = this.under.filter((x) => x !== it);
+      this.told();
+    }, it.ms + LAID_MS);
+  }
+
+  private inked: readonly Wrung[] = [];
+  wrung = (): readonly Wrung[] => this.inked;
+  /** Her ink draws in the cards it is made of (beats.tsx `ink`): the last of them was let go just now, the others stood in her arms. */
+  wrings(cards: string, secs: number): void {
+    const all = cards.split("+");
+    const its = all.map((c, i): Wrung => ({ id: ++this.words, card: Number(c.split(":")[0]), i, of: all.length, from: i === all.length - 1 ? this.letGo : null, ms: secs * 1000 }));
+    this.inked = [...this.inked, ...its];
+    this.told();
+    setTimeout(() => {
+      this.inked = this.inked.filter((x) => !its.includes(x));
+      this.told();
+    }, secs * 1000 + GONE_MS);
+  }
+
   hush(): void {
     if (this.word === null) return;
     this.word = null;
     this.told();
+  }
+
+  /** The water the lesson has just let go of: who is in the next one too comes from where it was there. */
+  private was: Scene | null = null;
+  /** The next board is a water of its own, whatever hunt it says it is of (lesson/look.tsx). */
+  anew(): void {
+    this.was = this.scene ?? this.was;
+    this.scene = null;
   }
 
   /** The page's board, laid for its stage: the scene takes it, and the stage draws. `atOnce`: a player who asked for no replays meets everyone in their places. */
@@ -156,6 +226,8 @@ class Live {
     if (s === null || s.board.key !== board.key) {
       this.spots.clear();
       s = this.scene = new Scene(board, m, this.spots);
+      s.lays = (to, secs) => this.lays(to, secs);
+      s.wrings = (cards, secs) => this.wrings(cards, secs);
       s.settle();
       if (!atOnce && diving()) s.dive();
     } else {
@@ -166,6 +238,12 @@ class Live {
         if (atOnce && s.hand === null) s.settle();
       }
     }
+    if (!atOnce && (board.hunter?.boss === true ? this.awaited : diving())) s.meets();
+    if (board.hunter !== null) this.awaited = false;
+    // After those that swim in: the rest come from where they were.
+    if (!atOnce && this.was !== null) s.ebb(this.was);
+    this.was = null;
+    this.looks();
     s.may = may;
     if (s.hand !== null && (!board.planning || !board.fish.some((f) => f.id === s.hand!.id))) {
       s.hand = null;
@@ -178,6 +256,8 @@ class Live {
   leave(): void {
     if (this.scene?.hand != null) tips.quiet(false);
     this.scene = null;
+    this.coming = null;
+    this.awaited = false;
     this.card = null;
     this.spots.clear();
     this.word = null;
@@ -201,6 +281,7 @@ class Live {
   }
   /** Puts every pinned element where its animal is now. */
   ride(): void {
+    this.looks();
     const s = this.scene;
     if (s === null || this.pinned.size === 0) return;
     const at = livePins(s);

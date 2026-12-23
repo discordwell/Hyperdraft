@@ -1020,13 +1020,10 @@ const CARDS: Readonly<Record<string, Rows>> = {
     ],
   },
   "nine-brains": {
-    // For the rest of the fight, when you draw a card, the hunter takes 1. (And for the two of each turn.)
-    plain: [[{ hand: ["nine-brains", "little-fry"] }, (w) => w.cast("nine-brains").cast("little-fry").end(), { dealt: 1 + 2 }]],
-    // For the rest of the fight, when you draw a card, the hunter takes 1 for each card you drew this turn. (Her third; the next turn's first and second. Two drawn by one card are two as well.)
-    practised: [
-      [{ hand: ["nine-brains+", "little-fry"] }, (w) => w.cast("nine-brains+").cast("little-fry").end(), { dealt: 3 + 1 + 2 }],
-      [{ floor: ["wreckfish"], hand: ["nine-brains+", "sinking"] }, (w) => w.cast("nine-brains+").cast("sinking", { name: ["wreckfish"] }), { dealt: 3 + 4, hand: HAND(2) }],
-    ],
+    // For the rest of the fight, when you draw a card, the hunter takes 1. Draw a card. (And for the two of each turn.)
+    plain: [[{ hand: ["nine-brains", "little-fry"] }, (w) => w.cast("nine-brains").cast("little-fry").end(), { dealt: 1 + 1 + 2 }]],
+    // For the rest of the fight, when you draw a card, each foe takes 1. Draw a card.
+    practised: [[{ hand: ["nine-brains+", "little-fry"], kin: ["kin-hagfish-1"] }, (w) => w.cast("nine-brains+").cast("little-fry"), { dealt: 1 + 1, kin: [] }]],
   },
   "leave-it-to-wait": {
     // Set a card from your hand aside. After as many turns as half its cost, you play it for nothing. (4: two turns. 3: two as well.)

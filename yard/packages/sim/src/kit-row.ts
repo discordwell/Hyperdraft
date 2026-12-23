@@ -50,6 +50,8 @@ export type KitRow = {
   readonly salt: number;
   /** The run log the start came from (`--starts`), by its run id. */
   readonly start?: string;
+  /** Of a fight set up by hand (`--positions`, whose id `start` is): what the run's modules hold as it ends, a best line or a purse of their own. */
+  readonly mech?: unknown;
   /** "capped": cut off, by the sim's own limits on a fight's turns and a run's actions, with no end. */
   readonly result: "won" | "lost" | "capped";
   /**

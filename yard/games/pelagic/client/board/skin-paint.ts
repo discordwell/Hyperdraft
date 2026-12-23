@@ -4,7 +4,7 @@
 // a place a fish may go is a pool of clearer water. Colours are the depth's own (`LOOKS`), each chosen to stand off it.
 
 import type { Act } from "../../skin/palette.ts";
-import { p as C } from "../../skin/palette.ts";
+import { p as C, hers } from "../../skin/palette.ts";
 import type { Pt, Way } from "./measure.ts";
 import { TAU, along, clamp, lerp, smooth } from "./measure.ts";
 
@@ -27,6 +27,9 @@ export const LOOKS: Readonly<Record<Act, Readonly<Record<Kind, Look>>>> = {
 /** What is lost, and what dies: a colour of their own, never the frames' lime (the undo check, 2026-12-21). */
 export const LOSS = "#f0bcd2";
 export const DOOM = "#7a1c50";
+
+/** The dark a boss comes out of (stage.tsx): whole over the water, and gone toward one end. */
+export const GLOOM = "linear-gradient(90deg, rgba(6,26,34,.88) 73%, rgba(6,26,34,0))";
 
 /** The water's other colours, by what they are for. */
 export const WATER = {
@@ -56,6 +59,8 @@ export const WATER = {
   /** Clear skin with the water in it, the dark inside one that somebody lives in, and that one's eyes. */
   clear: "#a8e6da",
   gloom: "#241d3a",
+  /** One that is only its shape against the water (skin/cast.ts has the same). */
+  shape: "#03090b",
   redEye: "#f0213f",
   /** The light of a small shark's belly, far off. */
   far: "#a9ffc4",
@@ -68,6 +73,8 @@ export const PLATE = {
   bar: "#0f2b23",
   going: (col: string): string => `repeating-linear-gradient(115deg, #fcfff5 0 4px, ${col} 4px 9px)`,
   shine: "inset 0 5px 0 rgba(255,255,255,.26)",
+  /** A name written on the water itself. */
+  name: "0 .05em 0 #0a241d, 0 0 .14em #0a241d, 0 0 .14em #0a241d, 0 0 .4em rgba(6,26,34,.8)",
   dark: "linear-gradient(90deg, rgba(24,16,38,0), rgba(24,16,38,.72) 60%)",
   aimed: { border: "3px solid #fcfff5", boxShadow: "0 0 0 3px rgba(27,65,53,.6), inset 0 0 26px rgba(252,255,245,.55)" },
   /** The one of them the held card is over. */
@@ -398,7 +405,7 @@ const ARMS: Readonly<Record<Arm, { readonly skin: string; readonly shade: string
   arm: { skin: "#f3ebf1", shade: "#cbb9d3", dot: "#c06f9b", thick: 1 },
   feeler: { skin: "#d5cedd", shade: "#a79fb1", dot: "#8d839c", thick: 0.86 },
   thread: { skin: "#efe6f2", shade: "#c7b5cf", dot: "#dff09a", thick: 0.66 },
-  hers: { skin: "#a9708f", shade: "#7d4a69", dot: "#e6c3d4", thick: 1.2 },
+  hers: { skin: "#a8577f", shade: hers.deep, dot: hers.ring, thick: 1.2 },
   hooks: { skin: "#dce4f1", shade: "#93a4bb", dot: "#3b2c55", thick: 1.25 },
   ribbon: { skin: "#a33a45", shade: "#6d212d", dot: "#c9666b", thick: 1.3 },
   ray: { skin: "#ef8a4a", shade: "#b9572a", dot: "#ffd9a0", thick: 1 },
@@ -555,7 +562,7 @@ export function tentacle(g: G, pts: readonly Pt[], w0: number, w1: number, kind:
       g.fill();
       g.beginPath();
       g.arc(x, y, r * 0.5, 0, TAU);
-      g.fillStyle = "#f0c4da";
+      g.fillStyle = kind === "hers" ? hers.well : "#f0c4da";
       g.fill();
     }
   }

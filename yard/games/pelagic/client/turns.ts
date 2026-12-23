@@ -8,24 +8,27 @@
 
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { lastPress } from "../../../packages/shell/src/ui/click.ts";
+import { DARK_WATER } from "./ends.ts";
 import type { Shape } from "./shape.tsx";
 import { wonSheet, wonTurn } from "./turns-won.ts";
 
-type Move = "words" | "down" | "up" | "into" | "out" | "won" | "next";
-const MS: Readonly<Record<Move, number>> = { words: 240, down: 560, up: 420, into: 460, out: 460, won: 540, next: 300 };
+type Move = "words" | "down" | "up" | "into" | "out" | "won" | "next" | "fades";
+const MS: Readonly<Record<Move, number>> = { words: 240, down: 560, up: 420, into: 460, out: 460, won: 540, next: 300, fades: 1100 };
 
 /** The pages by the beginnings of their names, from and to; the first row that fits. A turn that is not here is the shell's own. */
 const MOVES: readonly (readonly [from: readonly string[], to: readonly string[], move: Move])[] = [
   [["title"], ["newRun"], "words"],
   [["newRun"], ["title"], "words"],
-  [["title", "newRun"], ["intro", "over:scene", "run"], "down"],
+  [["title", "newRun", "ending"], ["intro", "over:scene", "run"], "down"],
   [["intro", "over:scene"], ["run"], "down"],
   [["reward", "service:", "fight"], ["over:scene"], "down"],
   // From a hunt to the one that was beaten, and from its keepsakes to its cards.
   [["fight"], ["reward"], "won"],
+  // From the hunt a run ended in to its ending: that water goes dark, and the other comes out of the dark.
+  [["fight"], ["ending"], "fades"],
   [["reward:keepsake"], ["reward"], "next"],
   // Out of a run, wherever it is: up again to where it began.
-  [["run", "fight", "reward", "rest", "service:", "over:scene", "intro"], ["title"], "up"],
+  [["run", "fight", "reward", "rest", "service:", "over:scene", "intro", "ending"], ["title"], "up"],
   [["run"], ["fight", "rest", "service:", "reward"], "into"],
   [["fight", "rest", "service:", "reward"], ["run"], "out"],
   // From one stop straight to the next, by its button on the page of the first.
@@ -44,6 +47,13 @@ const each = (move: Move, part: string, css: string): string =>
   `${MOVES.filter(([, , m]) => m === move).flatMap(([f, t]) => f.flatMap((a) => t.map((b) => `html[data-turn-from^="${a}"][data-turn-to^="${b}"]${part}`))).join(",")}{${css}}`;
 
 const OLD = "::view-transition-old(root)";
+/**
+ * Once the browser has its picture of the page that goes, and the page that comes is there (packages/shell/src/app/turn.ts
+ * says so by this one style). The names of both ends stand on the root before that, so a rule for what is on both pages
+ * without it bends the page that goes: Maren leapt a fifth larger and stood so for a tenth of a second as every run began
+ * (filmed 2026-12-23).
+ */
+const COMES = '[style*="view-transition-name: none"]';
 /** Maren on the slope, as a turn carries her by herself. */
 const HER = "pelagic-her";
 /** What of the page that comes moves in: a picture of the story, the slope under its bar, or her water on the title. */
@@ -57,13 +67,13 @@ const SHEET = [
   "@keyframes pelagic-from-above{from{transform:translateY(-9%) scale(1.2)}}",
   // The title's words: what they were goes at once, and what they are comes up.
   each("words", OLD, "animation:pelagic-goes 110ms linear both"),
-  each("words", ' [data-title-words] :is([data-region="title"],[data-region="new-run"])>:not(h1,h2)', "animation:pelagic-words 240ms cubic-bezier(.2,.8,.3,1) both"),
+  each("words", COMES + ' [data-title-words] :is([data-region="title"],[data-region="new-run"])>:not(h1,h2)', "animation:pelagic-words 240ms cubic-bezier(.2,.8,.3,1) both"),
   each("down", OLD, "animation:pelagic-up-past var(--turn-ms) cubic-bezier(.3,.5,.3,1) both"),
-  each("down", WATER, "animation:pelagic-from-below var(--turn-ms) cubic-bezier(.22,.7,.3,1) both"),
+  each("down", COMES + WATER, "animation:pelagic-from-below var(--turn-ms) cubic-bezier(.22,.7,.3,1) both"),
   // The strip with the story's words stands before the water, and comes up by itself.
-  each("down", " [data-strip]", "animation:pelagic-words 320ms 160ms cubic-bezier(.2,.8,.3,1) both"),
+  each("down", COMES + ' [data-strip]', "animation:pelagic-words 320ms 160ms cubic-bezier(.2,.8,.3,1) both"),
   each("up", OLD, "animation:pelagic-down-past var(--turn-ms) cubic-bezier(.3,.5,.3,1) both"),
-  each("up", WATER, "animation:pelagic-from-above var(--turn-ms) cubic-bezier(.22,.7,.3,1) both"),
+  each("up", COMES + WATER, "animation:pelagic-from-above var(--turn-ms) cubic-bezier(.22,.7,.3,1) both"),
   // Into a stop: she darts to it, ahead of the slope, which comes up to the glass about the place he pressed and is gone.
   // She is gone before it: she is in the page that comes, too.
   "@keyframes pelagic-nears{54%{opacity:1}to{opacity:0;transform:scale(2.6)}}",
@@ -77,10 +87,15 @@ const SHEET = [
   "@keyframes pelagic-leaves{50%,to{opacity:0}to{transform:scale(.16)}}",
   "@keyframes pelagic-stands-back{from{transform:scale(1.7)}}",
   each("out", OLD, "transform-origin:var(--her-x,50%) var(--her-y,50%);animation:pelagic-leaves var(--turn-ms) cubic-bezier(.3,.3,.3,1) both"),
-  each("out", ' [data-region="run"]', "transform-origin:var(--her-in-x,50%) var(--her-in-y,50%);animation:pelagic-stands-back var(--turn-ms) cubic-bezier(.2,.7,.2,1) both"),
+  each("out", COMES + ' [data-region="run"]', "transform-origin:var(--her-in-x,50%) var(--her-in-y,50%);animation:pelagic-stands-back var(--turn-ms) cubic-bezier(.2,.7,.2,1) both"),
   // She slept: night falls on the bed where it stands (rest.tsx `Slept`), and the slope behind it waits.
   each("out", `:has([data-region="slept"])${OLD}`, "animation:pelagic-goes 380ms ease-in-out both"),
-  each("out", ':has([data-region="slept"]) [data-region="run"]', "animation:none"),
+  each("out", COMES + ':has([data-region="slept"]) [data-region="run"]', "animation:none"),
+  "@keyframes pelagic-out-of-dark{0%,42%{opacity:0}}",
+  "@keyframes pelagic-to-dark{58%,to{opacity:0}}",
+  each("fades", " body", `background:${DARK_WATER}`),
+  each("fades", OLD, "animation:pelagic-to-dark var(--turn-ms) ease-in-out both"),
+  each("fades", ' [data-region="ending"]>*', "animation:pelagic-out-of-dark var(--turn-ms) ease-in-out both"),
   ...wonSheet(each),
 ].join("\n");
 
@@ -105,6 +120,8 @@ function say(next: Comes | null): void {
 let dove = Number.NEGATIVE_INFINITY;
 /** Whether the page is just now turning into a hunt: everyone in it swims in, and is there no later than a page that slept. */
 export const diving = (): boolean => performance.now() - dove < 2000;
+/** The same for a hunt that no turn of the page leads into: the next water of the lesson (lesson/look.tsx). */
+export const dives = (): void => void (dove = performance.now());
 
 const px = (n: number): string => `${Math.round(n)}px`;
 /** Says to the sheet where on the slope she is: in the window, and in the page that is moved about her. */
