@@ -169,7 +169,7 @@ export function powerOf(es: EncSim, s: FallState, f: Follower): number {
 /** Its whole toughness now, damage not taken off. */
 export function toughnessOf(es: EncSim, s: FallState, f: Follower): number {
   const top = topOf(s, f);
-  let n = top.toughness + top.growth + top.pump.toughness + wordsSize(es, s, top) + s.floorPump.toughness;
+  let n = top.toughness - (top.holes ?? 0) + top.growth + top.pump.toughness + wordsSize(es, s, top) + s.floorPump.toughness;
   if (top.guests.length > 0) {
     for (const g of top.guests) n += g.toughness + g.growth + g.pump.toughness + wordsSize(es, s, g);
     n += keepsakeStatic(es, s, "host_tough");

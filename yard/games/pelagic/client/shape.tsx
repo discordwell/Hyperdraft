@@ -153,6 +153,8 @@ export type StrikeAhead = {
   readonly comes: boolean;
   readonly lands: number;
   readonly reaches: number;
+  /** Whom of hers it bites, unguarded, by a rule that has it leave Maren alone. */
+  readonly bites: number | null;
   readonly guards: readonly { readonly follower: number; readonly takes: number }[];
 };
 
@@ -209,8 +211,8 @@ export type FoeAfter = {
   readonly eats: number;
 };
 
-/** A strike at Maren in the hunt's turn: which of those shown it is, how hard it comes, what reaches her health, and who guards and takes what. */
-export type HuntStrike = { readonly ref: StrikeRef; readonly foe: number; readonly lands: number; readonly reaches: number; readonly guards: readonly { readonly follower: number; readonly takes: number }[] };
+/** A strike at Maren in the hunt's turn: which of those shown it is, how hard it comes, what reaches her health, whom it bites in her stead, and who guards and takes what. */
+export type HuntStrike = { readonly ref: StrikeRef; readonly foe: number; readonly lands: number; readonly reaches: number; readonly bites: number | null; readonly guards: readonly { readonly follower: number; readonly takes: number }[] };
 
 /** A way a follower may act: the order, its key where it may take it now, and the module's why where it may not. */
 export type Way = { readonly order: OrderChoice; readonly key: ActionKey | null; readonly why: string | null };

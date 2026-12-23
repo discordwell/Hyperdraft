@@ -1,6 +1,6 @@
 // END TURN, in the order of rules 2, and a strike made now, in the middle of her turn (rules 5).
 //
-// The eaters eat; the strikers set out, each gulping and doing what it does as it strikes; the kin choose whom to block;
+// The eaters eat (kin that race her for the food before them); the strikers set out, each gulping and doing what it does as it strikes; the kin choose whom to block;
 // then the strikes land one after another in the order the strikers joined, each finished with all it set off before the
 // next, so one that sinks before its strike does not strike, and its numbers are read as it lands. Then what says "as your
 // turn ends", the mana and the hand; and the hunt's turn begins with its Sting.
@@ -134,6 +134,7 @@ const STRIKE = ruleCause("strike");
 export function setOut(es: EncSim, s: FallState, orders: readonly Order[]): ReadonlySet<string> {
   s.flags[ENDED] = 1;
   s.orders = [...ordersTaken(es, s, orders)];
+  ownHears(es, s, "feeds");
   const out = new Set<string>();
   for (const f of ordered(s, "e")) {
     if (!fit(es, s, f)) continue;

@@ -20,7 +20,7 @@ import { FALL, FALL_EV, FOE_EVS, HIT_FLAGS } from "../types.ts";
 import { hasStruck } from "./block.ts";
 import { cardOf, caseOf, comesOn, foeOf, idOf } from "./data.ts";
 import { allMine, anyStatic, biggest, foeMark, foeRead, isKin, kinPower, leftOf, staticOf, stingWears, theHunter } from "./floor.ts";
-import { ownForm, ownForms, ownHears, ownTakes } from "./own.ts";
+import { WOKE, ownForm, ownForms, ownHears, ownTakes } from "./own.ts";
 import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 import { drop } from "./verbs/food.ts";
@@ -167,6 +167,20 @@ export const blotted = (es: EncSim, s: FallState): boolean => s.ledger.turn.inke
 /** The flag that keeps what the hunter ate this round: it is stronger by it from the next round on, so the strikes it shows are the strikes that come. */
 const ATE = "turn.ate";
 
+/** The flag of a kin that has eaten before the hunt's turn, by its uid. */
+const FED_FIRST = "turn.fedfirst ";
+/** Each kin that goes for the food eats now, as her turn ends, and does not again in the hunt's. A Dazzled one does nothing. */
+export function kinFeed(es: EncSim, s: FallState): void {
+  for (const e of es.enc.enemies) {
+    const a = isKin(es, e) && e.hp > 0 && foeRead(s, e.uid).dazzled <= 0 ? shownAction(es, e) : null;
+    for (const op of a?.effect ?? []) {
+      if (op.op !== "mech" || !isFall(op, "eat")) continue;
+      s.flags[`${FED_FIRST}${e.uid}`] = 1;
+      eats(es, s, e, Number(op.n));
+    }
+  }
+}
+
 function eats(es: EncSim, s: FallState, e: EnemyState, n: number): void {
   // Going to eat is what it does this turn, whatever is left to eat: a kin is tapped by it.
   if (isKin(es, e)) foeMark(s, e.uid).tapped = true;
@@ -221,8 +235,13 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     if (e === null || e.hp <= 0) return;
     acts(s, e.uid);
     const own = { who: { e: e.uid }, cause: foeCause(es, e.uid) } as const;
-    if (ev === "eat") eats(es, s, e, n);
-    else if (ev === "rake") rakes(es, s, e, n);
+    if (ev === "eat") {
+      // One that went to eat before her followers did has been, whatever has sunk since: its going taps it, as any other's.
+      if (s.flags[`${FED_FIRST}${e.uid}`] === 1) {
+        foeMark(s, e.uid).tapped = true;
+        tell(es, s, FALL_EV.fed, 0, own);
+      } else eats(es, s, e, n);
+    } else if (ev === "rake") rakes(es, s, e, n);
     else if (ev === "tail") tails(es, s, e);
     else if (ev === "swallow") swallows(es, s, e);
     else if (ev === "stir") drop(es, s, n, foeCause(es, e.uid), false);
@@ -284,9 +303,11 @@ export function stageOf(foe: FallFoe, turn: number): 1 | 2 | 3 {
 
 /** The same, in a hunt that may have turned: from then on it is in its frenzy, or, where its own rule says so, hunts on without one. */
 export function stageNow(s: FallState, foe: FallFoe, turn: number): 1 | 2 | 3 {
-  if (foe.turned === undefined || turnsSince(s, turn) === 0) return stageOf(foe, turn);
+  if (foe.turned === undefined || turnsSince(s, turn) === 0) return Math.max(stageOf(foe, turn), turn >= huntsFrom(s, foe) ? 2 : 1) as 1 | 2 | 3;
   return foe.turned.frenzy ? 3 : 2;
 }
+/** The turn it begins to hunt as the hunt stands: one that slept hunts from the turn it was woken for. */
+export const huntsFrom = (s: FallState, foe: FallFoe): number => Math.min(foe.stages?.hunts ?? 2, s.flags[WOKE] ?? Infinity);
 /** The turn its frenzy begins as the hunt stands; Infinity for never. */
 export function frenziesFrom(s: FallState, foe: FallFoe): number {
   const at = foe.stages?.frenzies ?? Infinity;
