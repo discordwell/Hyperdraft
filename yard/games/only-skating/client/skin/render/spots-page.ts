@@ -14,7 +14,7 @@ import { vigil } from '../theatre.tsx';
 import { makeWorld } from '../world.ts';
 
 const CASES = game.content.cases as unknown as Readonly<Record<string, { readonly act: number; readonly enemies: readonly (string | { readonly enemy: string })[] }>>;
-type Ask = { readonly fight: string; readonly w: number; readonly h: number; readonly foes?: readonly string[]; readonly time: number; readonly plays: readonly (readonly [string, number])[]; readonly bare: boolean; readonly old: boolean };
+type Ask = { readonly fight: string; readonly w: number; readonly h: number; readonly foes?: readonly string[]; readonly time: number; readonly plays: readonly (readonly [string, number, { readonly x: number; readonly y: number } | null])[]; readonly bare: boolean; readonly old: boolean };
 
 let scene: ReturnType<typeof world> | null = null;
 
@@ -46,7 +46,7 @@ async function draw(a: Ask) {
   canvas.style.cssText = `position:absolute;left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;display:block`;
   page.append(canvas); root.replaceChildren(page);
   const began = performance.now(), s = scene = world(canvas, vigil, PLATE[place]), built = performance.now()-began;
-  for (const [name, at] of a.plays) play(name, at);
+  for (const [name, at, where] of a.plays) play(name, at, where ?? undefined);
   s.size(box.scale, box.form);
   const unit = 5/r.h, marks: string[] = [];
   const figures = [{ id: FIG.hero, art: heroArt([]), feet: l.hero.feet, height: l.hero.height }, ...l.foes.map((f, i) => ({ id: FIG.foe(f.uid), art: ART.foe(kinds[i]!), feet: f.feet, height: f.height }))];

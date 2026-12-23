@@ -25,7 +25,7 @@ export type Spot = SetLevels & {
   readonly lit?: readonly number[];
   /** Where the sign of the spot's trick stands, on the thing the trick is done to. */
   readonly sign: Share;
-  /** What moves here, by the names spot-play.ts `play` takes. */
+  /** What moves here when the spot's trick is done, by the names spot-play.ts `play` takes: its set draws every one. */
   readonly moves: readonly string[];
 };
 
@@ -44,41 +44,41 @@ export const SPOTS = {
   // ---- Act 1, Holy Ground.
 
   // The foot of the longest stair in the city, straight up out of the picture; a pram left at the bottom of it.
-  stair: { in: "holy-ground", fights: ["a1-new-boots", "a1-first-boots"], rides: "the two planks laid down it for prams' wheels", hour: "rain-before-day", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  stair: { in: "holy-ground", fights: ["a1-new-boots", "a1-first-boots"], rides: "the two planks laid down it for prams' wheels", hour: "rain-before-day", ...LEVELS["holy-ground"], sign: SIGN, moves: ["helmets"] },
   // A handbell on every tenth step.
-  "stair-dawn": { in: "holy-ground", set: "stair", fights: ["a1-first-bell"], rides: "the two planks laid down it for prams' wheels", hour: "first-light", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  "stair-dawn": { in: "holy-ground", set: "stair", fights: ["a1-first-bell"], rides: "the two planks laid down it for prams' wheels", hour: "first-light", ...LEVELS["holy-ground"], sign: SIGN, moves: ["bell"] },
   // The Wrights have leaned a row of cart wheels against it.
-  "stair-dusk": { in: "holy-ground", set: "stair", fights: ["a1-first-shrine"], rides: "the two planks laid down it for prams' wheels", hour: "late-dusk", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  "stair-dusk": { in: "holy-ground", set: "stair", fights: ["a1-first-shrine"], rides: "the two planks laid down it for prams' wheels", hour: "late-dusk", ...LEVELS["holy-ground"], sign: SIGN, moves: ["pram"] },
   // Half way up: a saint's foot in bronze, big as a tram, its toe kissed bright.
-  foot: { in: "holy-ground", fights: ["a1-pilgrims"], rides: "the handrail polished by hands", hour: "candle-smoke", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  foot: { in: "holy-ground", fights: ["a1-pilgrims"], rides: "the handrail polished by hands", hour: "candle-smoke", ...LEVELS["holy-ground"], sign: SIGN, moves: ["steps"] },
   // The candles are all the light there is.
-  "foot-night": { in: "holy-ground", set: "foot", fights: ["a1-knees"], rides: "the handrail polished by hands", hour: "candles-only", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  "foot-night": { in: "holy-ground", set: "foot", fights: ["a1-knees"], rides: "the handrail polished by hands", hour: "candles-only", ...LEVELS["holy-ground"], sign: SIGN, moves: ["flight"] },
   // One spoked wheel as high as the hall, small ones hung round it like bells.
-  shrine: { in: "holy-ground", fights: ["a1-hung"], rides: "the altar rail", hour: "oil-lamps", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  shrine: { in: "holy-ground", fights: ["a1-hung"], rides: "the altar rail", hour: "oil-lamps", ...LEVELS["holy-ground"], sign: SIGN, moves: ["wheels"] },
   // The great wheel is down on the work table, half its spokes out.
-  "shrine-late": { in: "holy-ground", set: "shrine", fights: ["a1-rite"], rides: "the altar rail", hour: "oil-lamps-low", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  "shrine-late": { in: "holy-ground", set: "shrine", fights: ["a1-rite"], rides: "the altar rail", hour: "oil-lamps-low", ...LEVELS["holy-ground"], sign: SIGN, moves: ["wheel"] },
   // Her own face in torn paper, four floors high, with a price.
-  wanted: { in: "holy-ground", fights: ["a1-poster"], rides: "the curl of old posters at the wall's foot", hour: "street-light-drizzle", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  wanted: { in: "holy-ground", fights: ["a1-poster"], rides: "the curl of old posters at the wall's foot", hour: "street-light-drizzle", ...LEVELS["holy-ground"], sign: SIGN, moves: ["poster"] },
   // The great cracked bell in the open top of the tower, and the ramp of old bells down from it.
   bells: { in: "holy-ground", fights: ["a1-bells"], rides: "the lip of a ramp of old bells", hour: "windy-dusk", hero: { x: 0.165, y: 0.588 }, floor: 0.733, perches: [{ x: 0.86, y: 0.676 }], sign: { x: 0.395, y: 0.3 }, moves: ["great-bell", "bell-1", "bell-2", "bell-3", "fall-1", "fall-2", "fall-3"] },
   // A gallows with a skateboard hanged on it.
   square: { in: "holy-ground", fights: ["a1-example"], rides: "the top beam of a row of stocks", hour: "grey-noon", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
   // Every shutter closed, a nightcap on the street lamp.
-  "square-asleep": { in: "holy-ground", set: "square", fights: ["a1-curfew"], rides: "the top beam of a row of stocks", hour: "after-curfew", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  "square-asleep": { in: "holy-ground", set: "square", fights: ["a1-curfew"], rides: "the top beam of a row of stocks", hour: "after-curfew", ...LEVELS["holy-ground"], sign: SIGN, moves: ["windows"] },
   // A pair of grain scales as high as a house, a pile of boots in one pan.
-  scales: { in: "holy-ground", fights: ["a1-shares"], rides: "the sack chute down from the loft", hour: "dusty-afternoon", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  scales: { in: "holy-ground", fights: ["a1-shares"], rides: "the sack chute down from the loft", hour: "dusty-afternoon", ...LEVELS["holy-ground"], sign: SIGN, moves: ["scales"] },
   // The press gang's tram, bars on its windows.
-  tram: { in: "holy-ground", fights: ["a1-sacks"], rides: "the granite edge of the tram stop", hour: "wet-headlamp", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
-  // The same tram on its side, smoking.
-  "tram-over": { in: "holy-ground", set: "tram", fights: ["a1-again"], rides: "the granite edge of the tram stop", hour: "smoke-and-fire", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  tram: { in: "holy-ground", fights: ["a1-sacks"], rides: "the granite edge of the tram stop", hour: "wet-headlamp", ...LEVELS["holy-ground"], sign: SIGN, moves: ["doors"] },
+  // The tram out in the dark with its one lamp, and then it runs through.
+  "tram-night": { in: "holy-ground", set: "tram", fights: ["a1-again"], rides: "the granite edge of the tram stop", hour: "dark-one-lamp", ...LEVELS["holy-ground"], sign: SIGN, moves: ["tram"] },
   // A censer as big as a boat, swinging on its chain.
-  nave: { in: "holy-ground", fights: ["a1-marble"], rides: "the lid of a knight's black marble tomb", hour: "coloured-window", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  nave: { in: "holy-ground", fights: ["a1-marble"], rides: "the lid of a knight's black marble tomb", hour: "coloured-window", ...LEVELS["holy-ground"], sign: SIGN, moves: ["reflection"] },
   // Brass stoppers along the tomb, and a label on everything.
-  "nave-labelled": { in: "holy-ground", set: "nave", fights: ["a1-label"], rides: "the lid of a knight's black marble tomb", hour: "coloured-window-low", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  "nave-labelled": { in: "holy-ground", set: "nave", fights: ["a1-label"], rides: "the lid of a knight's black marble tomb", hour: "coloured-window-low", ...LEVELS["holy-ground"], sign: SIGN, moves: ["stopper"] },
   // A rider with no head, and the head in the basin.
-  statue: { in: "holy-ground", fights: ["a1-statue"], rides: "the lip of the dry fountain", hour: "hard-moon", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  statue: { in: "holy-ground", fights: ["a1-statue"], rides: "the lip of the dry fountain", hour: "hard-moon", ...LEVELS["holy-ground"], sign: SIGN, moves: ["statue"] },
   // A drawbridge stuck half up, its chains straining.
-  bridge: { in: "holy-ground", fights: ["a1-bridge"], rides: "the broken end of the parapet", hour: "fog-red-lamp", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  bridge: { in: "holy-ground", fights: ["a1-bridge"], rides: "the broken end of the parapet", hour: "fog-red-lamp", ...LEVELS["holy-ground"], sign: SIGN, moves: ["parapet"] },
   // Organ pipes going up out of the picture.
   organ: { in: "holy-ground", fights: ["a1-walker"], rides: "the longest pipes, bent into a quarter pipe", hour: "thunder", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
   // Twelve statues of the Unbending in a row, and one empty plinth.
@@ -100,33 +100,33 @@ export const SPOTS = {
   // ---- Act 2, No Man's Land.
 
   // A landing ship nose down in the mud.
-  lander: { in: "no-mans-land", fights: ["a2-first-scouts"], rides: "its dropped ramp", hour: "rain-first-light", ...LEVELS["no-mans-land"], sign: SIGN, moves: [] },
+  lander: { in: "no-mans-land", fights: ["a2-first-scouts"], rides: "its dropped ramp", hour: "rain-first-light", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["furrow"] },
   // A concrete stair with a bite out of it.
-  bitten: { in: "no-mans-land", fights: ["a2-first-swarm"], rides: "what is left of its landing", hour: "sick-dusk", ...LEVELS["no-mans-land"], sign: SIGN, moves: [] },
+  bitten: { in: "no-mans-land", fights: ["a2-first-swarm"], rides: "what is left of its landing", hour: "sick-dusk", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["holes"] },
   // Six steps left, a rope round them.
-  "bitten-more": { in: "no-mans-land", set: "bitten", fights: ["a2-rubble"], rides: "what is left of its landing", hour: "sick-dusk-late", ...LEVELS["no-mans-land"], sign: SIGN, moves: [] },
+  "bitten-more": { in: "no-mans-land", set: "bitten", fights: ["a2-rubble"], rides: "what is left of its landing", hour: "sick-dusk-late", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["steps"] },
   // The trench running away to a point, signposts for streets it has not got.
-  trench: { in: "no-mans-land", fights: ["a2-trench"], rides: "its sandbag lip", hour: "flares", ...LEVELS["no-mans-land"], sign: SIGN, moves: [] },
+  trench: { in: "no-mans-land", fights: ["a2-trench"], rides: "its sandbag lip", hour: "flares", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["daylight"] },
   // A toll booth on each side, the striped poles down.
-  "trench-tolls": { in: "no-mans-land", set: "trench", fights: ["a2-fees"], rides: "its sandbag lip", hour: "flares-out", ...LEVELS["no-mans-land"], sign: SIGN, moves: [] },
+  "trench-tolls": { in: "no-mans-land", set: "trench", fights: ["a2-fees"], rides: "its sandbag lip", hour: "flares-out", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["poles"] },
   // A rubber stamp as tall as a house, on a gibbet.
-  toll: { in: "no-mans-land", fights: ["a2-seal"], rides: "the licence office's counter", hour: "sunless-noon", ...LEVELS["no-mans-land"], sign: SIGN, moves: [] },
+  toll: { in: "no-mans-land", fights: ["a2-seal"], rides: "the licence office's counter", hour: "sunless-noon", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["stamp"] },
   // A second storey of forms, and the stamp come down.
-  "toll-more": { in: "no-mans-land", set: "toll", fights: ["a2-bigger"], rides: "the licence office's counter", hour: "sunless-evening", ...LEVELS["no-mans-land"], sign: SIGN, moves: [] },
+  "toll-more": { in: "no-mans-land", set: "toll", fights: ["a2-bigger"], rides: "the licence office's counter", hour: "sunless-evening", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["forms"] },
   // A whole crater lifted out of the ground on four chains.
-  crater: { in: "no-mans-land", fights: ["a2-bowl"], rides: "its rim", hour: "searchlight-under", ...LEVELS["no-mans-land"], sign: SIGN, moves: [] },
+  crater: { in: "no-mans-land", fights: ["a2-bowl"], rides: "its rim", hour: "searchlight-under", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["chains"] },
   // A tank gun pointing straight up, and a man floating over it.
-  gun: { in: "no-mans-land", fights: ["a2-air"], rides: "the barrel fallen flat beside it", hour: "still-blue", ...LEVELS["no-mans-land"], sign: SIGN, moves: [] },
+  gun: { in: "no-mans-land", fights: ["a2-air"], rides: "the barrel fallen flat beside it", hour: "still-blue", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["floater"] },
   // Burnt, and the man's harness empty.
-  "gun-embers": { in: "no-mans-land", set: "gun", fights: ["a2-debt"], rides: "the barrel fallen flat beside it", hour: "embers", ...LEVELS["no-mans-land"], sign: SIGN, moves: [] },
-  // A ladle as big as a rowing boat over a fire.
-  spit: { in: "no-mans-land", fights: ["a2-gravy"], rides: "the roasting spit", hour: "firelight", ...LEVELS["no-mans-land"], sign: SIGN, moves: [] },
+  "gun-embers": { in: "no-mans-land", set: "gun", fights: ["a2-debt"], rides: "the barrel fallen flat beside it", hour: "embers", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["letters"] },
+  // A pot on a fire, and a ladle in it as big as a rowing boat.
+  spit: { in: "no-mans-land", fights: ["a2-gravy"], rides: "the roasting spit", hour: "firelight", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["lid"] },
   // Four shelves up into the dark, tinned men's boots on every one.
-  larder: { in: "no-mans-land", fights: ["a2-larder"], rides: "the second shelf", hour: "cold-store", ...LEVELS["no-mans-land"], sign: SIGN, moves: [] },
+  larder: { in: "no-mans-land", fights: ["a2-larder"], rides: "the second shelf", hour: "cold-store", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["shelves"] },
   // Three pots as big as houses.
-  pots: { in: "no-mans-land", fights: ["a2-pots"], rides: "the lid of the nearest", hour: "steam-lamps", ...LEVELS["no-mans-land"], sign: SIGN, moves: [] },
+  pots: { in: "no-mans-land", fights: ["a2-pots"], rides: "the lid of the nearest", hour: "steam-lamps", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["pots"] },
   // The road ending in the air, a lorry hanging off it.
-  flyover: { in: "no-mans-land", fights: ["a2-gap"], rides: "the crash barrier to the broken end", hour: "high-wind", ...LEVELS["no-mans-land"], sign: SIGN, moves: [] },
+  flyover: { in: "no-mans-land", fights: ["a2-gap"], rides: "the crash barrier to the broken end", hour: "high-wind", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["gap"] },
   // One girder across a pit, and the pit looks back.
   girder: { in: "no-mans-land", fights: ["a2-road"], rides: "the girder", hour: "black-eyes", ...LEVELS["no-mans-land"], sign: SIGN, moves: [] },
   // A dead tree hung with skateboards, all with teeth marks.
@@ -137,39 +137,39 @@ export const SPOTS = {
   // ---- Act 3, the Deep End.
 
   // A museum of plinths, one of them with a rope round nothing.
-  plinths: { in: "deep-end", fights: ["a3-first-brooms"], rides: "the tops of three plinths", hour: "white-morning", ...LEVELS["deep-end"], sign: SIGN, moves: [] },
+  plinths: { in: "deep-end", fights: ["a3-first-brooms"], rides: "the tops of three plinths", hour: "white-morning", ...LEVELS["deep-end"], sign: SIGN, moves: ["case"] },
   // Lights off, and one spot on a bag a long way away.
-  "plinths-far": { in: "deep-end", set: "plinths", fights: ["a3-lost"], rides: "the tops of three plinths", hour: "one-spot", ...LEVELS["deep-end"], sign: SIGN, moves: [] },
+  "plinths-far": { in: "deep-end", set: "plinths", fights: ["a3-lost"], rides: "the tops of three plinths", hour: "one-spot", ...LEVELS["deep-end"], sign: SIGN, moves: ["bag"] },
   // A cart with a painted sea on it, in an emptied pool.
-  cart: { in: "deep-end", fights: ["a3-first-play"], rides: "the front boards of its stage", hour: "footlights", ...LEVELS["deep-end"], sign: SIGN, moves: [] },
+  cart: { in: "deep-end", fights: ["a3-first-play"], rides: "the front boards of its stage", hour: "footlights", ...LEVELS["deep-end"], sign: SIGN, moves: ["sea"] },
   // The scenery up backwards, the props all over.
-  "cart-again": { in: "deep-end", set: "cart", fights: ["a3-rewrite"], rides: "the front boards of its stage", hour: "footlights-red", ...LEVELS["deep-end"], sign: SIGN, moves: [] },
+  "cart-again": { in: "deep-end", set: "cart", fights: ["a3-rewrite"], rides: "the front boards of its stage", hour: "footlights-red", ...LEVELS["deep-end"], sign: SIGN, moves: ["curtain"] },
   // The curtain, two floors of it, with one hole for an eye.
-  stalls: { in: "deep-end", fights: ["a3-review"], rides: "the seat backs of the front row", hour: "house-lights-down", ...LEVELS["deep-end"], sign: SIGN, moves: [] },
+  stalls: { in: "deep-end", fights: ["a3-review"], rides: "the seat backs of the front row", hour: "house-lights-down", ...LEVELS["deep-end"], sign: SIGN, moves: ["stars"] },
   // A hundred white ledges and not a scratch on them.
-  plaza: { in: "deep-end", fights: ["a3-ledges"], rides: "the nearest ledge", hour: "hard-noon", ...LEVELS["deep-end"], sign: SIGN, moves: [] },
+  plaza: { in: "deep-end", fights: ["a3-ledges"], rides: "the nearest ledge", hour: "hard-noon", ...LEVELS["deep-end"], sign: SIGN, moves: ["ledges"] },
   // Her scratch has a frame, and a rope round it.
-  "plaza-roped": { in: "deep-end", set: "plaza", fights: ["a3-seen"], rides: "the nearest ledge", hour: "closing-time", ...LEVELS["deep-end"], sign: SIGN, moves: [] },
+  "plaza-roped": { in: "deep-end", set: "plaza", fights: ["a3-seen"], rides: "the nearest ledge", hour: "closing-time", ...LEVELS["deep-end"], sign: SIGN, moves: ["rope"] },
   // A sundial with the shadow of somebody who is not there.
-  dial: { in: "deep-end", fights: ["a3-masks"], rides: "the blade of the dial", hour: "long-shadow", ...LEVELS["deep-end"], sign: SIGN, moves: [] },
+  dial: { in: "deep-end", fights: ["a3-masks"], rides: "the blade of the dial", hour: "long-shadow", ...LEVELS["deep-end"], sign: SIGN, moves: ["shadow"] },
   // A storm drain cut out whole and set on a plinth.
-  ditch: { in: "deep-end", fights: ["a3-ditch"], rides: "its concrete lip", hour: "gallery-lamp", ...LEVELS["deep-end"], sign: SIGN, moves: [] },
+  ditch: { in: "deep-end", fights: ["a3-ditch"], rides: "its concrete lip", hour: "gallery-lamp", ...LEVELS["deep-end"], sign: SIGN, moves: ["water"] },
   // A gold frame as big as a house, with nothing in it.
-  frame: { in: "deep-end", fights: ["a3-hook"], rides: "the bottom of the frame", hour: "picture-lights", ...LEVELS["deep-end"], sign: SIGN, moves: [] },
+  frame: { in: "deep-end", fights: ["a3-hook"], rides: "the bottom of the frame", hour: "picture-lights", ...LEVELS["deep-end"], sign: SIGN, moves: ["frame"] },
   // A lot number on it, half in its crate.
-  "frame-sold": { in: "deep-end", set: "frame", fights: ["a3-bids"], rides: "the bottom of the frame", hour: "sale-lights", ...LEVELS["deep-end"], sign: SIGN, moves: [] },
+  "frame-sold": { in: "deep-end", set: "frame", fights: ["a3-bids"], rides: "the bottom of the frame", hour: "sale-lights", ...LEVELS["deep-end"], sign: SIGN, moves: ["paddle"] },
   // A wall of letters never delivered.
-  post: { in: "deep-end", fights: ["a3-blind"], rides: "the sorting bench", hour: "grey-skylight", ...LEVELS["deep-end"], sign: SIGN, moves: [] },
+  post: { in: "deep-end", fights: ["a3-blind"], rides: "the sorting bench", hour: "grey-skylight", ...LEVELS["deep-end"], sign: SIGN, moves: ["letter"] },
   // A ticket machine and its number, seven figures long.
-  queue: { in: "deep-end", fights: ["a3-next"], rides: "the brass bar of the queue, wound down into a bowl", hour: "strip-light", ...LEVELS["deep-end"], sign: SIGN, moves: [] },
+  queue: { in: "deep-end", fights: ["a3-next"], rides: "the brass bar of the queue, wound down into a bowl", hour: "strip-light", ...LEVELS["deep-end"], sign: SIGN, moves: ["number"] },
   // A thing under a cloth, and nobody has lifted it.
   buffet: { in: "deep-end", fights: ["a3-private"], rides: "the long table, between the glasses", hour: "chandelier", ...LEVELS["deep-end"], sign: SIGN, moves: [] },
   // A stone hand as big as a bus that has let go of a sword.
   sword: { in: "deep-end", fights: ["a3-oath"], rides: "the sword, flat", hour: "cold-behind", ...LEVELS["deep-end"], sign: SIGN, moves: [] },
   // A room with everything taken, pale shapes where it hung.
-  empty: { in: "deep-end", fights: ["a3-early"], rides: "the last radiator", hour: "bare-bulb", ...LEVELS["deep-end"], sign: SIGN, moves: [] },
+  empty: { in: "deep-end", fights: ["a3-early"], rides: "the last radiator", hour: "bare-bulb", ...LEVELS["deep-end"], sign: SIGN, moves: ["shapes"] },
   // Twelve steps under glass, and a rail everybody has seen a picture of.
-  "old-stairs": { in: "deep-end", fights: ["a3-famous"], rides: "the low wall down the side of them", hour: "flashbulb", ...LEVELS["deep-end"], sign: SIGN, moves: [] },
+  "old-stairs": { in: "deep-end", fights: ["a3-famous"], rides: "the low wall down the side of them", hour: "flashbulb", ...LEVELS["deep-end"], sign: SIGN, moves: ["wall"] },
   // The Deep End itself, the sand carts tipping into it.
   pool: { in: "deep-end", fights: ["a3-boss"], rides: "the coping", hour: "sand-dust", ...LEVELS["deep-end"], sign: SIGN, moves: [] },
 } as const satisfies Readonly<Record<string, Spot>>;
