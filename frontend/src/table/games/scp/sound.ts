@@ -4,7 +4,7 @@
  * roguelikes' yard. Nothing here is funny: the jokes are the people's, never the monsters'.
  */
 import type { Cue, Moment, Palette, Voice } from '../../audio';
-import { MODES, bubble, chain, creak, embers, flame, glass, knock, paper, scrape, slap, splash, struck, thud } from '../../audio/stuff';
+import { MODES, bubble, chain, creak, drone, embers, flame, glass, knock, paper, scrape, slap, splash, struck, thud } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import { known, sideOf, type Scp } from './types';
 
@@ -125,13 +125,14 @@ const voices: Record<string, Voice> = {
   }),
   // a card goes out of the hand, and touches concrete; what it is, is heard then too (`useLandings`)
   play: v(150, -13, (s) => paper(s, 0, 0.12, 1500, 2900)),
-  down: v(190, -9, (s) => {
-    slap(s, 0, 170, 0.8);
-    knock(s, 0, 900, 0.7, 0.02);
+  down: v(240, -9, (s) => {
+    slap(s, 0, 160, 0.7);
+    thud(s, 0, 138, 0.12, 0.6);
+    knock(s, 0, 900, 0.6, 0.02);
   }),
   curtain: v(520, -9, (s) => curtain(s, 0, 0.44)),
   'door-set': v(430, -7, (s) => {
-    thud(s, 0, 118, 0.16);
+    thud(s, 0, 112, 0.2, 1.2);
     iron(s, 0, 270, 0.34, 0.8);
     bolt(s, 0.11, 480, 0.35);
   }, 2),
@@ -140,9 +141,10 @@ const voices: Record<string, Voice> = {
     boot(s, 0.02, 0.6);
     splash(s, 0.2, 0.26, 1100, 460, 0.5, 2);
   }),
-  heat: v(640, -8, (s) => { // the lamps behind the curtain take
-    flame(s, 0, 0.5, 105);
-    for (const f of [220, 332]) s.chain(s.osc('triangle', f, 0.03, 0.55, f * 1.26), s.swell(0.03, 0.14, 0.08, 0.32, 0.16));
+  heat: v(480, -10, (s) => { // the lamps behind the curtain take; heard more often than anything here
+    flame(s, 0, 0.36, s.vary(105, 0.06));
+    const f = s.vary(220, 0.04);
+    for (const x of [f, f * 1.51]) s.chain(s.osc('triangle', x, 0.03, 0.42, x * 1.26), s.swell(0.03, 0.1, 0.05, 0.24, 0.16));
   }),
   wreck: v(1000, -3, (s) => s.hall(0.6, 1400, -12, () => {
     creak(s, 0, 0.16, 90, 0.7);
@@ -214,8 +216,8 @@ const voices: Record<string, Voice> = {
     s.chain(s.noise(0, 0.5), s.filter('bandpass', 300, 1.2, { to: 1500, at: 0, until: 0.44 }), s.swell(0, 0.42, 0.01, 0.05, 1));
     cards(s, 0.42, 0.42);
   }, 1),
-  body: v(260, -7, (s) => {
-    thud(s, 0, 112, 0.2);
+  body: v(320, -6, (s) => {
+    thud(s, 0, 106, 0.24);
     slap(s, 0, 120, 0.6);
     boot(s, 0.12, 0.4);
   }, 1),
@@ -252,7 +254,7 @@ const voices: Record<string, Voice> = {
     bolt(s, 0.16, 400, 0.8);
     bolt(s, 0.27, 360, 0.8);
   }), 2),
-  kept: v(240, -9, (s) => {
+  kept: v(280, -8, (s) => {
     thud(s, 0, 130, 0.14, 0.8);
     slap(s, 0, 170, 0.6);
     struck(s, { at: 0, f: 300, ring: 0.2, peak: 0.6, modes: MODES.casting, dull: 1.3 });
@@ -261,16 +263,17 @@ const voices: Record<string, Voice> = {
 };
 
 const rooms = {
-  /** The drain under the house: water, drops in a long hall, and the strip lights above. */
+  /** The drain under the house: water, drops in a long hall; a strip light that catches, a door far off, somebody on the grating above. */
   drain: {
-    seconds: 26, level: -18,
+    seconds: 39, level: -18,
     draw(s: Synth) {
-      s.from(-0.35, () => s.air({ type: 'bandpass', freq: 480, q: 1.1, peak: 0.42, sways: { times: 5, by: 0.4, moves: 0.16 } }));
-      s.from(0.45, () => s.air({ type: 'bandpass', freq: 1150, q: 1.6, peak: 0.14, sways: { times: 9, by: 0.6, moves: 0.2 } }));
-      s.hum({ type: 'sawtooth', freq: 120, lowpass: 620, peak: 0.05, sways: { times: 3, by: 0.3 } });
-      s.hum({ type: 'triangle', freq: 241, peak: 0.018, sways: { times: 7, by: 0.5 } });
-      s.from(-0.2, () => s.strew(22, (at) => bubble(s, at, s.between(260, 620), s.between(0.02, 0.08))));
-      s.hall(1.8, 1500, -4, () => s.strew(11, (at) => {
+      s.from(-0.35, () => s.air({ type: 'bandpass', freq: 480, q: 1.1, peak: 0.168, sways: { times: 5, by: 0.4, moves: 0.16 } }));
+      s.from(0.45, () => s.air({ type: 'bandpass', freq: 1150, q: 1.6, peak: 0.056, sways: { times: 9, by: 0.6, moves: 0.2 } }));
+      s.air({ type: 'lowpass', freq: 210, q: 0.5, peak: 0.16, sways: { times: 3, by: 0.4 } });
+      for (const [at, pan] of [[8.5, 0.7], [29, -0.6]] as const) s.from(pan, () => { for (const [late, peak] of [[0, 0.05], [0.21, 0.04], [0.5, 0.08]] as const) tube(s, at + late, peak); });
+      s.hall(1.5, 700, -3, () => s.from(0.5, () => { for (let i = 0; i < 5; i++) boot(s, 18 + i * 0.7 + s.between(0, 0.06), 0.13 - 0.02 * i); }));
+      s.from(-0.2, () => s.strew(32, (at) => bubble(s, at, s.between(260, 620), s.between(0.02, 0.08))));
+      s.hall(1.8, 1500, -4, () => s.strew(16, (at) => {
         const f = s.between(680, 1500);
         s.from(s.between(-0.8, 0.8), () => s.tone({ type: 'sine', freq: f, to: f * s.between(1.3, 1.7), at, dur: s.between(0.05, 0.1), attack: 0.003, peak: s.between(0.06, 0.2) }));
       }));
@@ -279,10 +282,10 @@ const rooms = {
   },
   /** At the doors, and near the end: what is behind the curtains can be heard. */
   behind: {
-    seconds: 26, level: -19,
+    seconds: 43, level: -22,
     draw(s: Synth) {
-      s.hum({ type: 'sawtooth', freq: 58, lowpass: 360, peak: 0.3, sways: { times: 5, by: 0.4 } });
-      s.hum({ type: 'sawtooth', freq: 61.4, lowpass: 420, peak: 0.24, sways: { times: 4, by: 0.4 } });
+      s.hall(1.2, 500, -5, () => s.strew(5, (at, i) => s.from(i % 2 ? 0.5 : -0.5, () => breath(s, at, s.between(2.6, 3.6), [58, 52, 61, 49, 55][i], 0.3)))); // something that sleeps, or waits
+      s.strew(3, (at, i) => drone(s, at, [116.5, 98, 110][i], 5, 0.12, 360));
       s.air({ type: 'bandpass', freq: 330, q: 1.4, peak: 0.3, sways: { times: 6, by: 0.8, moves: 0.25 } });
       s.strew(3, (at) => s.from(s.between(-0.5, 0.5), () => curtain(s, at, 1.4, 0.05)));
     },
