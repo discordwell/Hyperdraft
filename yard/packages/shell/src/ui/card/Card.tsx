@@ -664,6 +664,12 @@ export const NARROW_UNDER = 136;
 const PLUS_CLEAR = "0 3px 2px";
 
 /**
+ * How far under its last line a face of words is still drawn, down to its frame: a letter's foot stands a little out of its
+ * line, and the last line's was cut there (2026-12-23).
+ */
+const WORDS_FOOT = 2;
+
+/**
  * A face that says what it does in words (`CardFace.first`). `sizes`: what its words are tried at, the largest a face has the
  * height for first (`perPx`), `least` of its card the last; `first`: the size of the first thing it does, whose number is larger
  * still (style.ts `.card-first`), against its words' (`over`) and at the most, and the steps it gives way by where a long one is
@@ -999,6 +1005,7 @@ export function Card(props: CardProps) {
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   /** Its words stand under `first`, with no signs among them, and its window has what they leave (`WORDED`). */
   const worded = f.first !== undefined, wordsLeast = textLeast ?? (phone ? Math.max(PHONE.rules, Math.min(WORDED.phone.most, Math.round(h / WORDED.phone.perPx))) : TEXT_SIZES.at(-1)!);
+  const lastFoot = worded && band === 0 ? WORDS_FOOT : 0;
   const said: WordedFit = fit.fit.words ?? { px: wordsLeast, first: wordsLeast, broken: false, high: Math.round(h * 0.3), lines: Infinity };
   const row = useContext(LevelContext), rowsLevel = useSyncExternalStore((row ?? NO_LEVEL).subscribe, (row ?? NO_LEVEL).get, (row ?? NO_LEVEL).get), me = useRef(0);
   if (me.current === 0) me.current = ++cardsDrawn;
@@ -1033,7 +1040,7 @@ export function Card(props: CardProps) {
       const column = text.parentElement!, bar = column.firstElementChild as HTMLElement;
       // A name still stepping down gives the words other room, and asks nothing of the row yet.
       if (next === now) {
-        const room = column.clientHeight - bar.offsetHeight - 2 * (narrow ? 2 : 3), level = (own: Asks | null): number => {
+        const room = column.clientHeight - lastFoot - bar.offsetHeight - 2 * (narrow ? 2 : 3), level = (own: Asks | null): number => {
           row?.set(me.current, own);
           return row?.get() ?? 0;
         };
@@ -1150,7 +1157,7 @@ export function Card(props: CardProps) {
       ) : (
         <>
           {rarityMark}
-          <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band === 0 ? pad : band + pad + OVER_FOOT, display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
+          <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band === 0 ? pad - lastFoot : band + pad + OVER_FOOT, ...(lastFoot === 0 ? {} : { paddingBottom: lastFoot }), display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
             <div className="card-bar" style={{ display: "flex", alignItems: props.spine === true && named === null ? "flex-start" : "center", gap: 5, ...(ownRow ? { flexWrap: "wrap", rowGap: 2 } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots) : 4, paddingLeft: cost === null && f.upgraded ? 3 : 0, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
               {cost}
               <span className="display" style={{ flex: 1, minWidth: 0, ...(ownRow ? { flexBasis: "100%", ...(f.upgraded ? { paddingLeft: 3 } : {}) } : {}), display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
@@ -1176,7 +1183,7 @@ export function Card(props: CardProps) {
             </div>
             {/* The words stand in the middle of their box, as a printed card's do: what a short text leaves free is split
                 above and below it, never one blank band at the foot (ask T7-card-text-fill). */}
-            <div ref={textRef} className="card-text" data-words="rules" data-worded={worded ? "" : undefined} data-broken={worded && said.broken ? "" : undefined} data-fit-text={now.text} data-fit-art={now.art} data-fit-tall={now.tall} style={{ fontSize: worded ? said.px : textSize, lineHeight: worded ? WORDED.line : now.art > 0 ? LINE.cut : LINE.whole, ...(worded ? ({ "--first": `${said.first}px` } as CSSProperties) : {}), overflow: "hidden", ...(f.upgraded ? { padding: PLUS_CLEAR } : {}), ...(band === 0 ? {} : { marginTop: -OVER_FOOT }), flex: 1, minHeight: 0, ...(worded ? {} : { textAlign: "center" as const }), display: "flex", flexDirection: "column", justifyContent: worded ? "flex-start" : "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
+            <div ref={textRef} className="card-text" data-words="rules" data-worded={worded ? "" : undefined} data-broken={worded && said.broken ? "" : undefined} data-fit-text={now.text} data-fit-art={now.art} data-fit-tall={now.tall} style={{ fontSize: worded ? said.px : textSize, lineHeight: worded ? WORDED.line : now.art > 0 ? LINE.cut : LINE.whole, ...(worded ? ({ "--first": `${said.first}px` } as CSSProperties) : {}), overflow: "hidden", ...(lastFoot === 0 ? {} : { marginBottom: -lastFoot, paddingBottom: lastFoot }), ...(f.upgraded ? { padding: PLUS_CLEAR } : {}), ...(band === 0 ? {} : { marginTop: -OVER_FOOT }), flex: 1, minHeight: 0, ...(worded ? {} : { textAlign: "center" as const }), display: "flex", flexDirection: "column", justifyContent: worded ? "flex-start" : "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
               <div>
                 {worded && f.first !== "" && <FirstSaid words={f.first!} was={f.was?.first} stopped={f.stopped === true} size={said.px} tips={props.tips ?? false} />}
                 {worded ? <RestSaid first={f.first!} rest={rules} lines={said.lines} was={f.was?.text} size={said.px} tips={props.tips ?? false} names={now.names} /> : <RulesText text={rules} size={textSize} tips={props.tips ?? false} names={now.names} was={f.was?.text} />}

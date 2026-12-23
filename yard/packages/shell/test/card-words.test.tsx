@@ -40,6 +40,12 @@ describe("the last line of a face of words", () => {
     for (const k of [0.8535, 1, 7 / 6, 1.211]) expect([95, 95.2, 95.45, 95.6].map((tall) => standsTall(set(tall, k))), `drawn ${k} times`).toEqual([95, 95, 96, 96]);
   });
 
+  it("is drawn a little under its line too, where a letter's foot stands, and up to the frame", () => {
+    const text = /<div class="card-text"[^>]*style="([^"]*)"/.exec(drawn(face))![1]!.replace(/ /g, "");
+    expect(text).toContain("margin-bottom:-2px");
+    expect(text).toContain("padding-bottom:2px");
+  });
+
   it("gives up nothing to a window that holds no picture", () => {
     const window = (html: string) => /<div class="card-window"[^>]*style="([^"]*)"/.exec(html)![1]!.replace(/ /g, "");
     expect(window(render(testStore().store, createElement(Card, { face, w: 152, h: 212, windowMost: 0 })))).toMatch(/height:0.*border:0/);
