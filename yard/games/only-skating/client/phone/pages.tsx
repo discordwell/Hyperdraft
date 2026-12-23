@@ -328,7 +328,7 @@ function PhoneRun(props: Props) {
     <Page {...props} region="run" map={false}>
       {o !== null && map !== undefined && (
         <div style={{ position: "relative" }}>
-          <ZineBox map={map} open={stopsOpen(m.legal)} room={r} act={o.run.act} reads={readsOf(o.run)} bound={offTo(m.shown, m.obs)} />
+          <ZineBox map={map} open={stopsOpen(m.legal)} room={r} act={o.run.act} reads={readsOf(o.run, m.came)} bound={offTo(m.shown, m.obs)} />
           <div style={{ position: "absolute", left: 6, top: 4 }}>
             <PartNote part="bolt_cutters" relics={o.run.relics} phone />
           </div>
@@ -344,7 +344,7 @@ function PhoneMapDrawer(props: Props) {
   const map = layerOf(props.model).map;
   if (o === null || map === undefined) return null;
   const sheet = Math.max(360, Math.round(props.box.size.w * 0.64));
-  return <ZineBox map={map} open={{}} room={{ w: sheet - 2 * PHONE.edge - 4, h: props.box.size.h - 72 }} act={o.run.act} reads={readsOf(o.run)} />;
+  return <ZineBox map={map} open={{}} room={{ w: sheet - 2 * PHONE.edge - 4, h: props.box.size.h - 72 }} act={o.run.act} reads={readsOf(o.run, props.model.came)} />;
 }
 
 // ---- a Rest: rest, or fix a card --------------------------------------------------------------------------------------------
@@ -442,12 +442,12 @@ function PhoneReward(props: Props) {
   const noted = o !== null && choice?.choice === "card" ? offerNotes(o.run, choice) : 0;
   const notes = noted === 0 ? 0 : 28 + PHONE.gap, least = (n > 0 ? WALLED.least : WALLED.parts) + PHONE.gap;
   // The coin stands beside her board where there is room, else in a row over what is offered.
-  const beside = won && m.beaten == null && m.later == null && r.w - boardIn(r.w, r.h - notes - least) >= 2 * WALLED.beside && boardIn(r.w, r.h - notes - least) > 0;
+  const beside = won && m.beaten == null && m.place == null && r.w - boardIn(r.w, r.h - notes - least) >= 2 * WALLED.beside && boardIn(r.w, r.h - notes - least) > 0;
   const top = (won && !beside ? (m.beaten == null ? 32 : 42) + PHONE.gap : 0) + notes;
   const board = boardIn(r.w, r.h - top - least), high = r.h - top - (board === 0 ? 0 : Math.round(board * BOARD_HIGH) + PHONE.gap);
   const across = n === 0 ? 0 : Math.min(WALLED.card, Math.floor((r.w - (n - 1) * PHONE.gap) / n)), tall = Math.min(high, Math.round((across * CARD.h) / CARD.w));
   const size = tall < SMALL.h || across < SMALL.w ? SMALL : { w: across, h: tall }, between = Math.min(WALLED.between, Math.floor((r.w - n * size.w) / Math.max(1, n - 1)));
-  const coin = won && <FightWon coin={m.won!} boss={m.beaten ?? null} later={m.later ?? null} phone {...(beside ? { at: { right: `calc(100% + ${2 * PHONE.gap}px)`, top: "50%", translate: "0 -50%" } } : {})} />;
+  const coin = won && <FightWon coin={m.won!} boss={m.beaten ?? null} paid={m.place ?? null} phone {...(beside ? { at: { right: `calc(100% + ${2 * PHONE.gap}px)`, top: "50%", translate: "0 -50%" } } : {})} />;
   const partsW = Math.min(r.w, relics.length * PRIZE_W);
   const ways = <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />;
   if (choice?.choice === "thing")
@@ -526,7 +526,7 @@ function PhoneFix(props: Props) {
       find={(name) => fixCloser(m, name)}
       page={(look) => (
         <Page {...props} region="study" way={back && finish !== undefined ? <Tail><ActionButton actionKey={finish.key} moveOn="back">Back</ActionButton></Tail> : <Actions legal={legal} except={isWork} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />} align={cards.length <= 3 ? "safe center" : "flex-start"} behind={<PlaceBehind o={pageObs(props.model)} w={props.box.size.w} h={props.box.size.h - PHONE_KERB_H} region="study" />}>
-          {study !== null && <WorkAsked study={study} phone />}
+          {study !== null && <WorkAsked study={study} paid={props.model.place ?? null} phone />}
           {o !== null && <FixNotes o={o} phone />}
           <Offered zone={ZONE.fix} size={size} take={LOOK_TAP} onLook={look} cards={cards.map((c) => ({ face: c, key: fixKey(m, c.uid), uid: c.uid, at: fixName(c.uid, workOf(study!)) }))} />
         </Page>

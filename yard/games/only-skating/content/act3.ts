@@ -10,7 +10,7 @@
 // - The Oathless hand her *Sign Here* through the debt's `sign`, and every hit of theirs is 3 harder for each debt she
 //   owes through the hit word `oath` (2.12; types.ts `HitFlag`).
 // - *The Bailiffs* (a3-early) are three gods' (content/gods.ts), each in his god's coin. They have come about no debt of
-//   hers. The debt sizes each by the act, his hook doubling each turn he stands (mechanics/debt/bailiff.ts `sizePlaced`),
+//   hers. Each has the health the debt's numbers give a room's own (content/act1.ts `caseDefOf`), and the debt his hook, doubling each turn he stands (mechanics/debt/bailiff.ts `firstHitOf`),
 //   and what felling one pays is the place's to say (mechanics/line/spots3.ts).
 // - Lord Alabaster (the Scab's buyer, 2.12) is a fight about his floor, which the simulation has not: his numbers and
 //   what a mark does are mechanics/line/spots-bosses.ts's.
