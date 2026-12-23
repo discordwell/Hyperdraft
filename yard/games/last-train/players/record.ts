@@ -18,7 +18,7 @@
 // Berth after the first boss beaten.
 
 import type { Action, CardId, CaseId, Difficulty, Game, GameEvent, GameState, LegalAction, LogEntry, RelicId, RunState } from "../../../packages/core/src/index.ts";
-import { SCHEMA, caseDef, cloneState, contentHash, createLog, finishEndedEncounters, initialRun, legalAction, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { SCHEMA, caseDef, cloneState, contentHash, createCard, createLog, finishEndedEncounters, gainPlace, initialRun, legalAction, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { flat, hpAfterFight, publicModel } from "../../../packages/sim/src/index.ts";
 import type { Build, Slot } from "../../../packages/discover/src/types.ts";
@@ -28,7 +28,7 @@ import { TRAIN } from "../mechanics/types.ts";
 import { parsePayload, payloadOf } from "../mechanics/train/payload.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import type { BerthOn, CardKey, FittingKey } from "../content/keys.ts";
-import { BERTH, CARD_KEYS, fitting } from "../content/keys.ts";
+import { BERTH, CARD_KEYS, card, fitting } from "../content/keys.ts";
 
 // ---- the records ----------------------------------------------------------------------------------------------------
 
@@ -278,6 +278,37 @@ export function fightStart(game: Game, f: FightSetup): GameState {
   const state: GameState = { schema: SCHEMA, contentHash: hashOf(game), run, screen: { screen: "board" } };
   const sim = { game, state, log: createLog(false) };
   startEncounter(sim, { caseId: f.caseId, soured: false, street: def.street ? { act: run.act, day: 2 } : null });
+  finishEndedEncounters(sim);
+  return state;
+}
+
+/** A run between fights with these put on its train and into its deck: fittings, and cards ("ram+" is the upgraded one). */
+export function given(game: Game, state: GameState, things: readonly string[]): GameState {
+  const s = cloneState(state);
+  for (const k of things) {
+    if (k in game.content.relics) s.run.relics = [...new Set([...s.run.relics, k as RelicId])];
+    else if (k.replace("+", "") in KINDS) createCard(s.run, card(k.replace("+", "") as CardKey), k.endsWith("+") ? 1 : 0, "run", gainPlace(s));
+    else fail(`no fitting and no card is called ${k}`);
+  }
+  return s;
+}
+
+/**
+ * A fight of a run kept between fights, as it starts: its train, deck, riders and debts, with this health. The cards named
+ * in `coupled` start it coupled, on the second carriage and those behind it, as the First-Class Berth's does.
+ */
+export function fightOfRun(game: Game, kept: GameState, f: { readonly fight: CaseId; readonly hp: number; readonly seed: number; readonly coupled?: readonly string[] }): GameState {
+  const state: GameState = { ...cloneState(kept), schema: SCHEMA, contentHash: hashOf(game), screen: { screen: "board" } };
+  const { run } = state;
+  const def = caseDef(game.content, f.fight);
+  Object.assign(run, { seed: seed(f.seed), act: def.act, hp: f.hp });
+  const riding = Object.fromEntries((f.coupled ?? []).map((k, i): [BerthOn, number] => [`berth_${i + 2}` as BerthOn, Object.values(run.deck).findLast((c) => c.card === card(k.replace("+", "") as CardKey))!.uid as number]));
+  if (f.coupled !== undefined && f.coupled.length > 0) {
+    run.relics = [...new Set([...run.relics, fitting(BERTH)])];
+    run.mech = { ...run.mech, [TRAIN]: { ...trainRunOf(run)!, berths: { ...trainRunOf(run)!.berths, ...riding } } satisfies TrainRun };
+  }
+  const sim = { game, state, log: createLog(false) };
+  startEncounter(sim, { caseId: f.fight, soured: false, street: def.street ? { act: run.act, day: run.day } : null });
   finishEndedEncounters(sim);
   return state;
 }
