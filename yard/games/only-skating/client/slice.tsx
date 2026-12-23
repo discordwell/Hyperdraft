@@ -17,11 +17,12 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
+import type { SpotPay } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { bestOf, bestRead, leftOf, leftRead } from "./end.tsx";
 import { NEW_ROAD, hindsight, roadAfter, roadRead } from "./hindsight.ts";
 import { cardLanding, landedIn, landedOn } from "./playback.ts";
-import type { Answer, Beaten, EndingKey, Fallen, Local, Said, SeamPicture, Shape, SkateObs, Turned } from "./shape.tsx";
+import type { Answer, Beaten, EndingKey, Fallen, Local, Paid, Said, SeamPicture, Shape, SkateObs, Turned } from "./shape.tsx";
 import { ART, FIG, placeOfFight, readHub } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, scene: 0, said: null, answer: null, seam: null };
@@ -137,6 +138,12 @@ export function fallenAt(d: Pick<Delivered<GameEvent>, "cue" | "beats" | "replay
   if (e.e === "arrived" && d.beats.some((b) => b.beat === "arrive" && b.from === "floor")) return { uid: e.enemy as number, up: e.hp, replay: d.replay, at: d.at };
   if (e.e === "mech" && e.by === LINE && e.ev === FOE_EV.staysDown && e.about?.foe !== undefined) return { uid: e.about.foe as number, up: null, replay: d.replay, at: d.at };
   return fallen;
+}
+
+/** The spot's trick as it is done (the line's `spotDone`), with what it pays; any other cue leaves it. */
+export function paidAt(d: Pick<Delivered<GameEvent>, "cue" | "replay" | "at">, paid: Paid | null): Paid | null {
+  const e = d.cue.t === "event" ? d.cue.event : null;
+  return e === null || e.e !== "mech" || e.by !== LINE || e.ev !== LINE_EV.spotDone ? paid : { pays: (e.about?.own as unknown as readonly SpotPay[] | undefined) ?? [], replay: d.replay, at: d.at };
 }
 
 /** The card a cue says did something (the line's `fired`), counted on so the same card twice lights twice; any other cue leaves it. */
@@ -298,7 +305,7 @@ const kept = (raw: unknown, key: string): unknown => (typeof raw === "object" &&
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, fallen: i.local.fallen ?? null, answer: i.local.answer, seam: i.local.seam ?? null, won: i.local.won ?? null, turned: i.local.turned ?? NONE_TURNED, beaten: i.local.beaten ?? null, told: i.local.told ?? null, ending: i.local.ending ?? null, fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, best: i.local.best ?? null, left: i.local.left ?? null, nibs: i.local.nibs ?? null, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, fallen: i.local.fallen ?? null, paid: i.local.paid ?? null, answer: i.local.answer, seam: i.local.seam ?? null, won: i.local.won ?? null, turned: i.local.turned ?? NONE_TURNED, beaten: i.local.beaten ?? null, told: i.local.told ?? null, ending: i.local.ending ?? null, fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, best: i.local.best ?? null, left: i.local.left ?? null, nibs: i.local.nibs ?? null, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -338,14 +345,15 @@ export const slice: Slice<Shape> = {
     const own = d.cue.t === "event" ? cardLanding(d.cue.event) : null;
     const landed = own !== null ? { foe: null, own: own.landing, replay: d.replay, at: d.at } : d.cue.t === "block" && d.cue.edge === "start" && landedIn(d.cue.block) !== null ? { foe: landedOn(d.cue.block.children), replay: d.replay, at: d.at } : (local.landed ?? null);
     const fallen = fallenAt(d, local.fallen ?? null);
+    const paid = paidAt(d, local.paid ?? null);
     const fired = firedAt(d, local.fired ?? null);
     const pops = poppedAt(d, local.pops ?? NO_POPS);
     const over = turnedIn(d);
     const turned = over === null ? (local.turned ?? NONE_TURNED) : [...(local.turned ?? NONE_TURNED), over];
-    return said === local.said && landed === (local.landed ?? null) && fallen === (local.fallen ?? null) && fired === (local.fired ?? null) && pops === (local.pops ?? NO_POPS) && over === null ? local : { ...local, said, landed, fallen, fired, pops, turned, greeted: said === local.said && local.greeted === true };
+    return said === local.said && landed === (local.landed ?? null) && fallen === (local.fallen ?? null) && paid === (local.paid ?? null) && fired === (local.fired ?? null) && pops === (local.pops ?? NO_POPS) && over === null ? local : { ...local, said, landed, fallen, paid, fired, pops, turned, greeted: said === local.said && local.greeted === true };
   },
   // Once the player can act, nothing is said over the stage any more, but the last fight's turns (`SAID_TO_READ`): a line said is a moment of the replay, never a word at rest.
-  onSettle: (obs, local) => ({ ...local, said: toRead(local.said) ? local.said : null, landed: null, fallen: null, greeted: false, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
+  onSettle: (obs, local) => ({ ...local, said: toRead(local.said) ? local.said : null, landed: null, fallen: null, paid: null, greeted: false, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
   cancel,
   // A seam not yet gone through: core keeps it in the step's log alone, so a reload on it would lose it.
   // The story's ending a Last Park win plays: the step chose it, and the over view does not say which (`endingOf`).

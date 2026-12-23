@@ -73,3 +73,9 @@ Settled since (`docs/yard/BRIEF.md` 5.39): the gods, the factions and their mark
 picture of Games Workshop's is in it.
 
 What else he said of it, on single cards, controls and scenes, is in `docs/yard/BRIEF.md`: 5.42, 5.53, 5.58, 5.59.
+
+**Its one tension, in a sentence a player would say:**
+
+"One more trick makes it bigger, and they hit me while I ride."
+
+**Why things are there** is in `docs/yard/only-skating/story/reasons.md`, a plain sentence each, said nowhere in the game.

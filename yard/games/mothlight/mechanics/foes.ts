@@ -344,7 +344,9 @@ export const outOfReach = (es: EncSim, uid: EnemyUid): boolean => (mechState(es,
 function darken(es: EncSim, e: EnemyState): void {
   const { lit, waiting, dreads } = es.enc.mech?.[WICK] as unknown as { readonly lit: number; readonly waiting: readonly Waiting[]; readonly dreads: boolean };
   const dark = Math.max(0, (roomOf(es)?.dark ?? 0) - waiting.reduce((n, w) => n + (w.from === AMBUSH ? (w.foes?.flame ?? 0) : 0), 0));
-  const flame = (lit === 0 && dreads ? dark : 0) + (lightIsTaken(es.game) ? THEIRS : 0);
+  // Not at a beacon: the Harbour Master strikes eight times, and there the first act cost 24 health of 64 where it costs 8 (29 trial runs, 2026-12-23).
+  const theirs = lightIsTaken(es.game) && es.game.content.cases[es.enc.caseId]?.tier !== "boss" ? THEIRS : 0;
+  const flame = (lit === 0 && dreads ? dark : 0) + theirs;
   if (flame > 0) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", flame, { source: { src: "case" }, target: null, subject: null, paired: false });
 }
 
@@ -394,9 +396,10 @@ function opening(es: EncSim, s: Fight, next: Rise): string {
     const named = `${at.enc.enemies.some((x) => x !== e && x.enemy === e.enemy) ? "each" : "the"} ${nameOf(at, e.enemy).replace(/^The /, "")}`;
     const move = moveText(at, e, e.intent!.action);
     if (traitOf(at, e, "answers") !== undefined) return marksOf(at, then, e).find((m) => m.id === "answers")!.says;
-    if (traitOf(at, e, "dial") !== undefined) {
+    const turns = traitOf(at, e, "dial");
+    if (turns !== undefined) {
       const { at: late } = comes(s.plays), last = late.enc.enemies[i]!;
-      return `If your next card fells this, ${named} opens with ${move}. If you play no more cards: ${moveText(late, last, last.intent!.action)}.`;
+      return `If your next card fells this, ${named} opens with ${move}. If you play no more cards: ${moveText(late, last, last.intent!.action)}. ${traitDef(turns, "").says}`;
     }
     const drinks = traitOf(at, e, "drinks");
     return `${named[0]!.toUpperCase()}${named.slice(1)} opens with ${move}.${drinks === undefined ? "" : ` ${traitDef(drinks, "").says}`}`;

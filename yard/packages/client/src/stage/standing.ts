@@ -121,6 +121,37 @@ vec3 bent(vec3 p) {
 }
 `;
 
+/** The most strands that drift and boxes that run in one body (body-file.ts `Stir`, `Run`). */
+const STIRS = 4;
+
+/** What moves on a body by itself: cloth and hair that drift, and paint that runs down and hangs lower by turns. `uWet`: how much more it runs. */
+const STIRRED = `
+uniform vec4 uStirs[${STIRS * 2}], uRuns[${STIRS * 2}];
+uniform float uNow, uWet;
+vec3 stirred(vec3 p) {
+  vec2 at = p.xy;
+  for (int i = 0; i < ${STIRS}; i++) {
+    vec4 a = uStirs[i * 2], b = uStirs[i * 2 + 1];
+    if (b.x <= 0.0) break;
+    vec2 d = a.zw - a.xy;
+    float len = length(d);
+    vec2 n = vec2(-d.y, d.x) / len;
+    float u = clamp(dot(at - a.xy, d) / (len * len), 0.0, 1.0);
+    float w = u * u * (1.0 - smoothstep(0.55 * b.x, b.x, abs(dot(at - a.xy, n))));
+    float turn = uNow * b.z + b.w - 2.4 * u;
+    p.xy += n * w * b.y * (sin(turn) + 0.35 * sin(2.3 * turn + 1.0));
+    p.z += w * b.y * 0.6 * cos(turn);
+  }
+  for (int i = 0; i < ${STIRS}; i++) {
+    vec4 a = uRuns[i * 2], b = uRuns[i * 2 + 1];
+    if (b.x <= 0.0) break;
+    float u = clamp((a.y - at.y) / (a.y - a.w), 0.0, 1.0) * step(a.x, at.x) * step(at.x, a.z);
+    p.y -= u * u * b.z * (1.0 + uWet) * (0.5 + 0.5 * sin(at.x * 0.09 + uNow * 0.7 + 1.7 * sin(at.x * 0.031)));
+  }
+  return p;
+}
+`;
+
 type Uniforms = {
   readonly uBody: { value: THREE.Vector4 };
   readonly uFigure: { value: number };
@@ -145,6 +176,13 @@ type Uniforms = {
   readonly uJoints: { value: THREE.Vector4[] };
   /** How far back the cloth under another part is pushed, in the scene's units. */
   readonly uUnder: { value: number };
+  /** Nothing of him shows under this height of the canvas, in the scene's units: the floor one goes down through. */
+  readonly uFloor: { value: number };
+  /** What drifts and runs on him (`STIRRED`): the seconds, how much more it runs than at rest, and each strand and box. */
+  readonly uNow: { value: number };
+  readonly uWet: { value: number };
+  readonly uStirs: { value: THREE.Vector4[] };
+  readonly uRuns: { value: THREE.Vector4[] };
 };
 
 /** The most corners an opening has (the manifest's `ways`: a viaduct's arch is the most). */
@@ -156,13 +194,13 @@ const SEEN = `
   varying vec2 vAt;
   uniform mat3 normalMatrix;
   uniform sampler2D uRelief;
-  uniform float uCarved, uKeep, uHue, uFigure, uSelf;
+  uniform float uCarved, uKeep, uHue, uFigure, uSelf, uFloor;
   uniform vec4 uTint, uRim;
   uniform vec2 uRimWide, uClip[${CORNERS}];
   uniform int uCorners;
   ${TIE_GLSL}
   bool seen() {
-    if (vUp > uKeep) return false;
+    if (vUp > uKeep || vAt.y < uFloor) return false;
     if (uCorners == 0) return true;
     bool within = false;
     vec2 b = uClip[uCorners - 1];
@@ -213,6 +251,32 @@ function paintMaterial(u: Uniforms): THREE.MeshStandardMaterial {
 /** How much a body's paint takes of the light that falls on it, and how soon more light stops making it brighter. */
 const LIT = { self: "0.85", much: "1.9", soft: "0.9" } as const;
 
+/** The paint in a box that runs (`Run`), going down him: two of itself a half turn apart, each let go where it starts again. */
+const RUNNING = `
+uniform vec4 uRuns[${STIRS * 2}];
+uniform float uNow, uWet;
+/** How far ahead of the rest this thread of wet paint runs off, 0 to 1. */
+float ahead(float x) {
+  return clamp(0.5 + 0.3 * sin(x * 0.17) + 0.2 * sin(x * 0.43 + 1.0), 0.0, 1.0);
+}
+vec3 running(vec3 shown) {
+  float high = float(textureSize(map, 0).y);
+  for (int i = 0; i < ${STIRS}; i++) {
+    vec4 a = uRuns[i * 2], b = uRuns[i * 2 + 1];
+    if (b.x <= 0.0) break;
+    vec2 in2 = min(vPaint - a.xw, a.zy - vPaint);
+    float within = smoothstep(0.0, 14.0, min(in2.x, in2.y)) * (1.0 - vSide.x);
+    if (within <= 0.0) continue;
+    float room = min(b.x, a.y - vPaint.y) / high;
+    float go = fract(uNow * b.y);
+    vec3 down = mix(texture2D(map, vMapUv - vec2(0.0, go * room)).rgb, texture2D(map, vMapUv - vec2(0.0, fract(go + 0.5) * room)).rgb, abs(2.0 * go - 1.0));
+    vec3 most = max(shown, down);
+    float lit = max(most.r, max(most.g, most.b));
+    shown = mix(shown, down, within * (b.w <= 0.0 ? 1.0 : smoothstep(b.w - 0.1, b.w + 0.1, lit)));
+  }
+  return shown;
+}`;
+
 /** A body's own paint (body.ts): the colours are its sheet's, the folds its painting's relief, its sides and back its own shape's. */
 function bodyMaterial(u: Uniforms): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0, transparent: true });
@@ -221,8 +285,8 @@ function bodyMaterial(u: Uniforms): THREE.MeshStandardMaterial {
     s.vertexShader = s.vertexShader
       .replace(
         "#include <common>",
-        `#include <common>\n${BEND}
-        varying float vUp; varying vec2 vAt, vFoldUv, vSide; varying mat3 vCarried;
+        `#include <common>\n${BEND}${STIRRED}
+        varying float vUp; varying vec2 vAt, vFoldUv, vSide, vPaint; varying mat3 vCarried;
         uniform vec4 uJoints[${JOINTS.length * 2}];
         uniform float uUnder;
         attribute vec3 bone, weight;
@@ -237,16 +301,19 @@ function bodyMaterial(u: Uniforms): THREE.MeshStandardMaterial {
         vCarried = mat3(1.0 - q.y * q2.y - q.z * q2.z, q.x * q2.y + q.w * q2.z, q.x * q2.z - q.w * q2.y, q.x * q2.y - q.w * q2.z, 1.0 - q.x * q2.x - q.z * q2.z, q.y * q2.z + q.w * q2.x, q.x * q2.z + q.w * q2.y, q.y * q2.z - q.w * q2.x, 1.0 - q.x * q2.x - q.y * q2.y);
         vec3 moved = 2.0 * (q.w * d.xyz - d.w * q.xyz + cross(q.xyz, d.xyz));
         vec3 objectNormal = vCarried * normal;`)
-      .replace("#include <begin_vertex>", "vFoldUv = foldUv; vSide = side; vec3 transformed = vCarried * bent(position) + moved; vUp = position.y; vAt = (modelMatrix * vec4(transformed, 1.0)).xy;")
+      .replace("#include <begin_vertex>", "vFoldUv = foldUv; vSide = side; vPaint = position.xy; vec3 transformed = vCarried * bent(stirred(position)) + moved; vUp = position.y; vAt = (modelMatrix * vec4(transformed, 1.0)).xy;")
       // Cloth that runs in under another part lies behind it at every turn: the last few pixels of depth are not left to the
       // two shapes, which would bite saw teeth into the upper one's edge.
       .replace("#include <project_vertex>", "#include <project_vertex>\n gl_Position.z = (projectionMatrix * (mvPosition - vec4(0.0, 0.0, side.y * uUnder, 0.0))).z;");
     s.fragmentShader = s.fragmentShader
-      .replace("#include <common>", `#include <common>\n${SEEN}\nvarying vec2 vFoldUv, vSide;\nvarying mat3 vCarried;`)
+      .replace("#include <common>", `#include <common>\n${SEEN}\nvarying vec2 vFoldUv, vSide, vPaint;\nvarying mat3 vCarried;`)
+      .replace("#include <map_pars_fragment>", `#include <map_pars_fragment>\n${RUNNING}`)
       .replace(
         "#include <map_fragment>",
         `if (!seen()) discard;
-        vec3 shown = texture2D(map, vMapUv).rgb;
+        // Wet paint leaves in threads, some long gone while others still hang.
+        if (uWet > 0.0 && vUp + min(1.6 * (uFigure - uKeep), 0.6 * uFigure) * ahead(vPaint.x) > uKeep) discard;
+        vec3 shown = running(texture2D(map, vMapUv).rgb);
         if (uHue >= 0.0) shown = tieTurned(shown, uHue);
         shown = pow(shown, vec3(2.2));
         diffuseColor.rgb *= shown;`,
@@ -351,6 +418,8 @@ export type Shown = {
   readonly alpha: number;
   /** The foot of the pole he stands on top of, on the canvas, and whether his painting has the top of it. */
   readonly pole?: { readonly x: number; readonly y: number; readonly topped: boolean } | null;
+  /** Asleep on his feet, his head down. */
+  readonly asleep?: boolean;
   /** How lit his rim is while he waits, 0 for none, and its colour. */
   readonly rim: number;
   readonly rimColor: THREE.Color;
@@ -374,6 +443,8 @@ export type Shown = {
   readonly turn?: number;
   /** How far the wind lifts a body's coat, radians. */
   readonly wind?: number;
+  /** How far he has gone down through the floor, 0 to 1 (manner.ts `sinks`): nothing under it shows. */
+  readonly sunk?: number;
   /** Where his shadow's head falls on the floor, across and up it, in his heights; away from the fights' key light unless said. */
   readonly falls?: readonly [across: number, up: number];
   /** The breaths left to one who wears a diver's helmet; absent on dry land. */
@@ -453,6 +524,11 @@ export class Standing {
     uClip: { value: Array.from({ length: CORNERS }, () => new THREE.Vector2()) },
     uCorners: { value: 0 },
     uUnder: { value: 0 },
+    uFloor: { value: -1e6 },
+    uNow: { value: 0 },
+    uWet: { value: 0 },
+    uStirs: { value: Array.from({ length: STIRS * 2 }, () => new THREE.Vector4()) },
+    uRuns: { value: Array.from({ length: STIRS * 2 }, () => new THREE.Vector4()) },
     uFalls: { value: new THREE.Vector2() },
     uJoints: { value: JOINTS.flatMap(() => [new THREE.Vector4(), new THREE.Vector4()]) },
   };
@@ -512,8 +588,9 @@ export class Standing {
     if (now.file !== s.file) this.shown = { file: s.file, does, blow, since: now.file === "" ? o.time - 10 : o.time, was: bodyOf(now.file), did: "" };
     else if (now.does !== does || now.blow !== blow) this.shown = { file: s.file, does, blow, since: o.time, was: null, did: now.does };
     if (body !== null) {
-      pose(body, turnsOf(body, { file: s.file, now: o.now, since: o.time - this.shown.since, lean: s.lean, side: o.side, was: this.shown.was, left: s.from?.left ?? null, stride: s.stride ?? null, turn: o.turn ?? 0, does, did: this.shown.did, winds: s.winds ?? null, wind: o.wind ?? 0 }), this.joints);
+      pose(body, turnsOf(body, { file: s.file, now: o.now, since: o.time - this.shown.since, lean: s.lean, side: o.side, was: this.shown.was, left: s.from?.left ?? null, stride: s.stride ?? null, turn: o.turn ?? 0, does, did: this.shown.did, winds: s.winds ?? null, wind: o.wind ?? 0, asleep: o.asleep === true }), this.joints);
       mixable(this.joints, this.u.uJoints.value);
+      this.stir(body, s.file, does, o);
       this.wear(this.flesh, body.geometry, body.sheet);
       this.thrown.uniforms["map"]!.value = body.sheet;
       this.shadow.geometry = body.shadow;
@@ -534,7 +611,7 @@ export class Standing {
     const k = this.since === null || o.still === true ? 1 : Math.min(1, Math.max(0, (o.time - this.since) / LIGHTS_UP));
     this.lit = o.dark === true ? 0 : k * k * (3 - 2 * k);
     const value = UNLIT + (o.value - UNLIT) * this.lit;
-    const tall = s.art.bottom - s.art.top;
+    const tall = Math.max(s.art.bottom, s.ay) - s.art.top;
     const b = s.body ?? REST;
     this.u.uBody.value.set(b.rise, b.nod, b.waist, b.hem);
     this.u.uFigure.value = tall;
@@ -563,7 +640,7 @@ export class Standing {
       m.color.setScalar(value ** 2.2);
       m.opacity = o.alpha;
     }
-    for (const m of [this.cast, this.thrown]) m.uniforms["uAlpha"]!.value = 0.62 * o.alpha * (1 - 0.6 * o.drain) * (1 - fallen) * this.lit;
+    for (const m of [this.cast, this.thrown]) m.uniforms["uAlpha"]!.value = 0.62 * o.alpha * (1 - 0.6 * o.drain) * (1 - fallen) * (1 - (o.sunk ?? 0)) * this.lit;
     this.dark.uniforms["uAlpha"]!.value = o.alpha;
     const x = (s.x - cx) * unit;
     const z = standsAt(rank);
@@ -574,6 +651,7 @@ export class Standing {
     const kx = s.sx * unit;
     const ky = s.sy * unit;
     this.u.uUnder.value = UNDER * ky;
+    this.u.uFloor.value = (o.sunk ?? 0) > 0 ? (cy - s.ground) * unit : -1e6;
     const over = Math.sin(s.lean + s.turn) * ky;
     const up = Math.cos(s.lean + s.turn) * ky;
     const ct = Math.cos(s.turn) * kx;
@@ -599,7 +677,7 @@ export class Standing {
     }
     for (const [i, q] of this.soles.entries()) {
       const foot = body?.soles[i];
-      q.visible = foot !== undefined && o.clip === null && lift < 0.02 && o.drain < 0.5 && fallen < 0.2;
+      q.visible = foot !== undefined && o.clip === null && lift < 0.02 && o.drain < 0.5 && fallen < 0.2 && (o.sunk ?? 0) === 0;
       if (foot === undefined) continue;
       const across = (foot.right - foot.left) * kx;
       q.position.set(x + ((foot.left + foot.right) / 2) * kx, floor + (foot.up + 0.004 * tall) * ky, -7.4);
@@ -609,6 +687,14 @@ export class Standing {
     this.pool.position.set(x, floor, -9);
     this.pool.scale.set(wide * (1.3 + 1.3 * o.lamp), wide * (0.24 + 0.2 * o.lamp), 1);
     this.pool.material.uniforms["uAlpha"]!.value = 0.3 * o.lamp * o.alpha;
+  }
+
+  /** What drifts and runs on him this frame. A blow makes wet paint run further, and beaten he runs all the way down. */
+  private stir(body: Solid, file: string, does: string, o: Shown): void {
+    this.u.uNow.value = o.now;
+    const s = o.time - this.shown.since;
+    this.u.uWet.value = does === "hit" || file.endsWith(".hit") ? 2.5 * Math.exp(-3 * s) : file.endsWith(".defeat") ? 6 * Math.min(1, s / 0.6) : 0;
+    for (const [to, from] of [[this.u.uStirs.value, body.stirs], [this.u.uRuns.value, body.runs]] as const) for (const [i, v] of to.entries()) from[i] === undefined ? v.set(0, 0, 0, 0) : v.copy(from[i]);
   }
 
   /** Puts the helmet on his head as he stands now, or takes it off. */

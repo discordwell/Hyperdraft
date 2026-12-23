@@ -39,6 +39,9 @@ Then `node tools/audio/build.ts --game <id>` and `node tools/audio/report.ts --g
   `sounds: soundsFrom({ ...SHARED_PATCHES, ...PATCHES })`, and answer `event` and `beat` first. A sound that depends on
   more than its one event (the third of a run, 200 ms late, the music down under it) is a `sound` beat in the game's cue
   table. `node games/last-train/audio/listen.ts --out <dir>` writes each sound and whole turns with the track as files.
-- **In step with a control of the game's own:** a control moves by the page's clock, which Fast does not hurry, and so do
-  sounds and their `after`. Wait for it with a `hold` that is `real`, and start a drawing with it by the `after` of its
+- **Behind its cue:** `after`, ms at Normal. At Fast, and once a press hurries the replay, it comes as much sooner as the
+  replay does, so a sound laid behind a blow stays with it.
+- **In step with a control of the game's own:** a control moves by the page's clock, which Fast does not hurry. Say
+  `real: true` beside the sound's `after`, and it goes by that clock too; so does one laid behind another sound, which
+  plays no quicker at Fast. Wait for it with a `hold` that is `real`, and start a drawing with it by the `after` of its
   `scenery` beat. A control that moves once no cue is left to tell it (a lever falling home) is heard through `model`.

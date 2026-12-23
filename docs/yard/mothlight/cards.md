@@ -63,7 +63,7 @@ You hold one energy back. Landing on 1 pays in Flame, cards and damage, and some
 | **Burn Both Ends** `ends` | 0 | uncommon | Draw 2 cards. While your lantern is lit, put out a light and gain 1 energy. Burns. | Draw 3 cards. While your lantern is lit, put out a light and gain 1 energy. Burns. | A light for energy and cards | the Wings | 1, 14 |
 | **Night Watch** `vigil` (Power) | 1 | rare | Gain 6 Block. End your turn with 1 energy: next turn, gain 1 energy and draw 2 cards. | Gain 6 Block. End your turn with 1 energy: next turn, gain 2 energy and draw 2 cards. | One energy kept makes the next turn big | the Tide | small+ |
 | **Smoulder** `smoulder` (Power) | 0 | rare | 0 energy counts as 1, but not as you win. Each time you come to 0, put a Shadow on top of your draw pile. | 0 energy counts as 1, but not as you win. | Changes the one number everything reads |  | 2 |
-| **Everburning Lamp** `everlamp` (Power) | 2 | rare | Gain 3 Flame. The first time the wick catches each turn, burn the top card of your draw pile and gain 1 energy. | Gain 3 Flame. Whenever the wick catches, burn the top card of your draw pile and gain 1 energy. | Burns the draw pile for energy | the Ash | 2, 5 |
+| **Everburning Lamp** `everlamp` (Power) | 2 | rare | Gain 3 Flame. The first time the wick catches each turn, burn the top card of your draw pile for 1 energy. | Gain 3 Flame. Whenever the wick catches, burn the top card of your draw pile for 1 energy. | Burns the draw pile for energy | the Ash | 2, 5 |
 | **White Flame** `furnace` | 1 | rare | Put out every light in your lantern. Gain 5 Flame, 2 more for each light put out. Burns. | Put out every light in your lantern. Gain 5 Flame, 3 more for each light put out. Burns. | Payoff: the whole streak for one fight |  | 1, 14 |
 
 ## The Wall
@@ -233,7 +233,7 @@ About a third of the relics give something in every fight and ask for nothing. T
 | **Whalebone** `whale` | uncommon | When your Block stops a whole attack, gain 2 Flame. | Block to the last point | the Wall, the Wick | 9 |
 | **Warm Nest** `warmnest` | uncommon | Whenever you play a Cocoon, put a Firefly in your hand. | Keep the Cocoons | the Wings, the Wall | 4 |
 | **Glass Float** `float` | uncommon | After a turn of 3 cards or fewer, gain 1 more energy. | Dear cards, or a turn let go | the Tide, the Wall | small |
-| **Tide Table** `table` | uncommon | When your turn ends, gain 2 Block, and 5 more for each thing set for next turn. | Safe while you wait | the Tide | 8 |
+| **Tide Table** `table` | uncommon | When your turn ends, gain 4 Block, and 4 more for each thing set for next turn. | Safe while you wait | the Tide | 8 |
 | **Wind Chime** `chime` | uncommon | When your turn ends, deal 2 damage to every foe for each card you played. | Every play counts, Block too | the Wings |  |
 | **Salt Lamp** `lamp` | uncommon | Whenever you gain Flame, every foe gets 3 Bleeding. | Flame cards mark as well | the Brine, the Wick |  |
 | **Double Wick** `doublewick` | rare | 2 energy counts as 1, but not as you win. Whenever the wick catches, gain 3 Block. | Two chances to land | the Wick | 2 |

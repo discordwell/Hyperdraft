@@ -28,7 +28,7 @@ const people: readonly EnemyDef[] = [
 export const lindauers: Fight = {
   kase: {
     id: CASE, name: "After Hours at Lindauer's", act: 3, tier: "normal", street: false,
-    mech: says("They come a step nearer every turn. Each lens you spend holds one of them still, and a scry holds them all.", "A lens holds one still, a scry all", { rule: { id: "stiff", steps: STEPS, nearer: nearer.id, swing: swing.id, stiff: stiff.id } }),
+    mech: says("They come a step nearer every turn. Each lens you spend holds one of them still, and a scry holds them all.", "A lens holds one, a scry all", { rule: { id: "stiff", steps: STEPS, nearer: nearer.id, swing: swing.id, stiff: stiff.id } }),
     place: { plate: "bg/case/after_hours_at_lindauers", mirror: true, ways: [] },
     opening: null,
     people: [],
