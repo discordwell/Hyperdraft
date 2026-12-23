@@ -166,10 +166,10 @@ const SCENE_SOURCES: readonly Scene[] = story.scenes.filter((s) => (MAP_SLOTS as
  * Regression (2026-12-23, a fresh player who took every gift): the scene came with the map, so "Whatever you get off her,
  * you pay for" was said after they had bought two.
  */
-const AT_THE_STASH = "a1-home";
+export const AT_THE_STASH = "a1-home";
 
 /** Each played as the run comes to the next row of stops, whatever stop it then takes; in act and row order. */
-export const SCENES: readonly RowScene[] = SCENE_SOURCES.map((s): RowScene => ({ id: s.key, act: s.act as ActNo, row: rowOfDay(s.day), ...(s.key === AT_THE_STASH ? { at: "firstChoice" as const } : {}), panels: panelsOf(s.key, spoken(s)) })).sort((a, b) => a.act - b.act || a.row - b.row);
+export const SCENES: readonly RowScene[] = SCENE_SOURCES.map((s): RowScene => ({ id: s.key, act: s.act as ActNo, row: rowOfDay(s.day), panels: panelsOf(s.key, spoken(s)) })).sort((a, b) => a.act - b.act || a.row - b.row);
 
 // ---- the seams between acts ----------------------------------------------------------------------------------------
 

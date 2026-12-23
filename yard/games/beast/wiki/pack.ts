@@ -5,13 +5,16 @@
 import { goldText } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
+import { trophyId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { freeCards } from "../mechanics/cage/bag.ts";
+import { WAITS_FOR, makersFor } from "../mechanics/cage/offers.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
 import { dareTuning } from "../mechanics/dare/tuning.ts";
+import type { TrophyKey } from "../mechanics/types.ts";
 
 export { numberWord };
 
@@ -27,7 +30,9 @@ export function share(bps: number): string {
   if (bps === 1000) return "a tenth";
   return bps % 1000 === 0 ? `${numberWord(bps / 1000)} tenths` : `${bps / 100}%`;
 }
-export const listedAnd = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+const listed = (xs: readonly string[], word: "and" | "or"): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} ${word} ${xs.at(-1)}`);
+export const listedAnd = (xs: readonly string[]): string => listed(xs, "and");
+export const listedOr = (xs: readonly string[]): string => listed(xs, "or");
 
 // ---- the cage and the dare ---------------------------------------------------------------------------------------------
 
@@ -98,3 +103,19 @@ const kinds = content.map!.kinds;
 /** How many Hard fights an act's map has, and how many trophies a Stores room offers. */
 export const hardAnAct = numberWord(content.map!.counts!["hard"]!.most!);
 export const storesOffer = numberWord((kinds["stores"]!.does as { readonly relics: number }).relics);
+
+/** The rarities a card is offered at, commonest first. */
+const OFTEN: readonly string[] = ["common", "uncommon", "rare"];
+/**
+ * The trophies that come only to a run that holds something they act on (mechanics/cage/offers.ts), each with what that is
+ * and everything that brings it by name, cards first; `some` is three of them, the commonest cards and a trophy last.
+ */
+export const waiting = Object.keys(WAITS_FOR).map((key) => {
+  const id = trophyId(key as TrophyKey);
+  const { mark, cards, relics } = makersFor(game, id)!;
+  const trophies = relics.map((r) => content.relics[r]!.name);
+  const often = [...cards].sort((a, b) => OFTEN.indexOf(content.cards[a]!.rarity) - OFTEN.indexOf(content.cards[b]!.rarity)).map((c) => content.cards[c]!.name);
+  return { key, id, name: content.relics[id]!.name, mark, makers: [...cards.map((c) => content.cards[c]!.name), ...trophies], some: [...often.slice(0, trophies.length > 0 ? 2 : 3), ...trophies.slice(0, 1)] };
+});
+/** What makes a mark that some trophy waits for, by name. */
+export const makersOf = (mark: (typeof waiting)[number]["mark"]): readonly string[] => waiting.find((w) => w.mark === mark)!.makers;

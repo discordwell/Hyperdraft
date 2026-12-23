@@ -1,10 +1,10 @@
-# Everybody Back In: the Doorman with his keys (2655b1ea1), read by 22:41 on 22 December 2026
+# Everybody Back In: the build that was live from 02:20 to 02:52 on 23 December 2026 (64ad8fdb6), read by 02:55
 
-- **The build that is live since 22:28 (f56bcfad4) has the same fights,** with one deal more and small changes beside, so this page holds for it too.
-- **On Hard it is harder than the build of 19:12.** The strongest test player won 19 of 40 runs, so 33 to 63 in 100; on the 38 starts both builds have it won 18, where it won 25. The player with a person's habits won 7 of 40, so 9 to 32 in 100 (5 before).
-- **The Doorman, the last fight,** hangs a key on his ring for each card put to work and takes 37 health in 8 turns, where he took 31. Of all that came to him with 45 health or more 46 of 76 beat him; with less, 9 of 20.
-- **Four of the six kinds of deck do well against him, two do not:** coming with 45 health or more, Creeped Out beat him 2 times in 7 and the Crowd 2 in 5. The Show, the Volume, Bars and the Giveaway together did 22 in 34.
-- **O-5, the boss of Act 2, ends the most runs of a player with habits,** 11 of the 28 that met her. Coming with less than 45 health 16 of 34 fell to her, with more 12 of 122. She herself takes what she took.
-- **Act 3 got dearer in three rooms:** The Kennels 18 health (7 before), The Queue 14, and it ended four runs, The Mask 22. The Storm Drains and First One Out got cheaper, 16 and 12.
-- **Acts 1 and 2 cost what they did:** 5 and 7 health an ordinary fight.
-- How: 175 runs on Hard: 40 each by two test players that see only what a player sees, and 95 with the deck held to one of six kinds.
+- **A strong human should win about three runs in four on Hard.** Our strongest test player won 22 of 30 runs, so 56 to 86 in 100. On the same starts of the build before (4d3f6e743) it won 23.
+- **A player with a person's habits wins about one run in three:** 10 of 30, so 19 to 51 in 100, and 9 on the build before.
+- **Through the Walls, where SCP-106 now waits behind a card of your hand, is fair.** It costs 12 health in four turns, where it cost 14 or 15 in six, and ended one run of the 21 that met it.
+- **The last fight is what is left to lose to.** The Front Gate ended 7 of the strongest player's 8 lost runs. It takes 39 health in eight turns from a player who comes to it with 66 of 70. On the build before it ended 3 of 26 and took 29. Its own moves are the same, so part of that may be chance.
+- **The way there asks little of a strong player.** Of the ordinary fights of Acts 2 and 3, more than four in ten cost it nothing at all, and more than half are over by the second turn.
+- **What ends the runs of a player with habits is spread out:** O-5 four, The Front Gate three, The Plague Doctor three, and two or fewer anywhere else.
+- **What to change first:** the ordinary rooms of Acts 2 and 3, so that each asks something of a strong deck. By a rough count, three more health lost in each would take the strongest player from 22 wins to about 16. More at The Front Gate would only make the last fight decide more.
+- How: 60 runs on Hard, the same 30 starts for two test players that see only what a player sees. The six kinds of deck were not played. The build that went live at 02:52 changes one card, Nightmare Fuel, and when some trophies are offered; it has not been played yet.

@@ -5,7 +5,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Win } from "./finger.ts";
-import { opened, pressable } from "./finger.ts";
+import { opened, pressable, towardFight } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no run");
 
@@ -32,10 +32,7 @@ async function firstFight(page: Page): Promise<boolean> {
       continue;
     }
     if ((await pageKind(page)) === "fight") return true;
-    const ahead = await page.evaluate(() => (window as unknown as Win).__yard.ahead());
-    const go = ahead.find((a) => a.page === "fight") ?? ahead[0];
-    if (go === undefined) return false;
-    await page.evaluate((key) => (window as unknown as Win).__yard.press(key), go.key);
+    if (!(await towardFight(page))) return false;
   }
   return false;
 }

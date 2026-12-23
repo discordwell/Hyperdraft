@@ -94,7 +94,7 @@ describe("the breakout", () => {
     play(f, "Bars");
     expect(bars(f)).toBe(9);
     const hp = f.state.run.hp;
-    // The Cornered one's Bite in a Panic, 3 twice, and the three others' 2 twice: all of it reaches him, and every bar stays up.
+    // The Cornered one's Bite and Hold On, 3 twice, and the three others' 2 twice: all of it reaches him, and every bar stays up.
     expect(press(f)).toEqual([]);
     expect(hp - f.state.run.hp).toBe(18);
     expect(bars(f)).toBe(9);
