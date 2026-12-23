@@ -11,6 +11,9 @@ export type Seat = { readonly x: number; readonly y: number; readonly w: number;
 /** The part of the day-one painting that is his cell: from its door to past his camera. */
 export const HIS = { x: 26, y: 0, w: 1540, h: 941 } as const;
 
+/** The least his cell is wide for its height, with all that must stay in it: from the hand on its door to his hand with the chalk (framing.ts). */
+const LEAST = 1.43;
+
 /**
  * Where `n` cells stand round his, in a picture of a size: rows of them, his across the middle of the upper ones, as few
  * rows as hold them all, so that they are drawn as large as they can be. The cells he filled are those beside his, then
@@ -22,7 +25,7 @@ export function seats(count: number, { w, h }: Size): { readonly his: Seat; read
   for (let rows = 3; ; rows++) {
     const tall = (h - head - foot) / rows;
     const deep = Math.max(2, Math.round((h * 0.6) / tall));
-    const wide = Math.min(w * 0.64, (deep * tall * HIS.w) / HIS.h);
+    const wide = Math.min(Math.max(w * 0.64, deep * tall * LEAST), (deep * tall * HIS.w) / HIS.h);
     const side = (w - wide) / 2;
     const beside = Math.floor(side / (tall * 0.68)), below = Math.max(1, Math.round(w / (tall * 0.94)));
     if ((beside < 1 || 2 * beside * deep + (rows - deep) * below < count) && rows < 14) continue;
@@ -75,6 +78,12 @@ export function cellBars(s: Seat): string {
   for (let i = 1; i <= many; i++) { const x = r.x + (r.w * i) / (many + 1); out += inked(box(x - thick / 2, r.y, thick, r.h), BAR, p * 0.7) + flat(box(x - thick / 2 + thick * 0.18, r.y, thick * 0.26, r.h), BAR_LIT); }
   const t = s.h * 0.09;
   return out + inked(box(r.x, r.y + r.h - thick * 0.6, r.w, thick * 1.2), FRAME_SHADE, p * 0.7) + inked(box(r.x + r.w - t * 0.7, r.y + r.h * 0.46, t, t * 1.3), TAG, p * 0.8);
+}
+
+/** The light that falls into a cell from the lamp under its lintel, and out over its foot. */
+export function lampLight(s: Seat): string {
+  const r = room(s), foot = r.y + r.h + s.h * 0.05;
+  return `M${n(r.x + r.w * 0.36)} ${n(r.y)}H${n(r.x + r.w * 0.64)}L${n(r.x + r.w)} ${n(foot)}H${n(r.x)}Z`;
 }
 
 /** A cell nobody is in: its door shut, with no mark on it. */

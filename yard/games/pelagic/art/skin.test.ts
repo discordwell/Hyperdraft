@@ -59,6 +59,18 @@ describe("the figures", () => {
   });
 });
 
+describe("Maren", () => {
+  it("looks out of two eyes, the near one larger, and out of none with her lids down", async () => {
+    // Her den dozes and her ghosts look by these (alive.ts, client/board/skin-cloud.ts); before 2026-12-23 she had none to find.
+    const { eyeOf, profile } = await import("../skin/profile.ts");
+    const [far, near, ...more] = profile("maren", "blue").eyes();
+    expect(more).toEqual([]);
+    expect(near!.r).toBeGreaterThan(far!.r);
+    expect(eyeOf("maren")).not.toBeNull();
+    expect(profile("maren", "blue", false, { shut: 1 }).eyes()).toEqual([]);
+  });
+});
+
 describe("the Bottom's plates", () => {
   // Story 7.4: before the turn the old bones are "a long, low white ridge with red tufts" that "looks like a ridge of
   // rock"; the turn (*Like the Reef*) is the first time they are ribs. A fight on the Bottom that showed the ribs before

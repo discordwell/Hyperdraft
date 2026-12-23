@@ -10,6 +10,7 @@ import { IntroPanel, introLayout, linesRoom } from "../src/app/Intro.tsx";
 import { INTRO_OPEN } from "../src/app/store.ts";
 import { boxFor } from "../src/layout/screens.ts";
 import { introScreenOf } from "../src/page.ts";
+import { memoryStore } from "../src/session/save.ts";
 import { tiny } from "./fixture/game.tsx";
 import { boxAt, render, tagsWith, testStore } from "./helpers.ts";
 
@@ -38,6 +39,22 @@ describe("the run's introduction", () => {
   });
 });
 
+// A critic of ten games' films and a lead, 2026-12-23: it stood before every new run, between the player and his first card.
+it("opens by itself until a run is behind him; from then on the new-run page has it for who asks", () => {
+  const { store } = testStore({ game: withIntro, storage: memoryStore() });
+  const drawn = () => [store.getSnapshot().shell.screen, store.getSnapshot().shell.intro];
+  store.newRun("regular", { seed: 1 });
+  expect([drawn(), store.story]).toEqual([["game", true], false]);
+  store.closeIntro();
+  store.newRun("regular", { seed: 2 });
+  expect([drawn(), store.story]).toEqual([["game", false], true]);
+  store.openNewRun();
+  store.openIntro();
+  expect(drawn()).toEqual(["newRun", true]);
+  store.introOn();
+  expect(drawn()).toEqual(["newRun", false]);
+});
+
 // Asks T2-intro-pictures (the second and third games' story stages, 2026-12-10; BRIEF 5.24, the owner: "Give me an
 // actual intro... a couple of screens for cutscenes"): an introduction of screens, each a picture and its lines, drawn
 // one at a time, with one control to go on and one to skip; a game that gives only lines is drawn as before.
@@ -52,21 +69,8 @@ const screens: Intro = {
 };
 const withScreens = { ...tiny, words: { ...tiny.words, intro: screens } };
 
-describe("an introduction told once", () => {
-  it("opens the first run of a browser, none after it, and the next once it is asked for again", () => {
-    const game = { ...withScreens, words: { ...withScreens.words, intro: { ...screens, once: true as const } } };
-    const { store } = testStore({ game });
-    const opens = () => (store.newRun("regular"), store.getSnapshot().shell.intro);
-    expect(opens()).toBe(true);
-    // Not gone through yet: it is told again.
-    expect(opens()).toBe(true);
-    store.closeIntro();
-    expect(opens()).toBe(false);
-    store.tellAgain();
-    expect(opens()).toBe(true);
-  });
-
-  it("remembers what a run told, and no frame's", () => {
+describe("the pictures of a story's way", () => {
+  it("are told once in a browser, by a run and no frame, and again once the lesson is asked for", () => {
     const { store } = testStore({ game: withScreens });
     const told = () => [...(store.getSnapshot().shell.told ?? [])];
     store.newRun("regular", { mode: "fixture" });
@@ -76,7 +80,9 @@ describe("an introduction told once", () => {
     store.send({ kind: "told", what: ["home"] });
     expect(told()).toEqual(["home"]);
     store.newRun("regular");
-    expect(told()).toEqual(["home"]);
+    expect([told(), store.tells]).toEqual([["home"], true]);
+    store.tellAgain();
+    expect([told(), store.tells]).toEqual([[], false]);
   });
 });
 

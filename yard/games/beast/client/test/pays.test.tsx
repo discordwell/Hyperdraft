@@ -103,7 +103,7 @@ describe("what the cage pays", () => {
   });
 
   // Regression (a first-time player, 2026-12-22): the tag dashed the price of so many things as they stood before the
-  // play, so Knitted for You, whose Special Guest counts for two, promised 1 and paid 4.
+  // play, so Under Observation, whose Special Guest counts for two, promised 1 and paid 4.
   it("rings the price the play itself makes of it: a Special Guest counts for two, one already in the cage too", () => {
     let guests = 0;
     for (const s of [3, 5, 7].flatMap((seed) => [...played(start("lockers", seed, [], [...DECK, "knitted", "knitted", "knitted", "knitted"]))])) {
@@ -194,7 +194,7 @@ describe("a room one hand long, before he ends the turn", () => {
           const cage = s.screen.screen === "encounter" ? seen(s).turn?.cage : undefined;
           const room = cage?.oneHand;
           if (cage === undefined || room === undefined) continue;
-          const at = drawn(createElement(Mores, { cage, turn: null, plays: [], feetOf: () => ({ x: 0, y: 0 }) }));
+          const at = drawn(createElement(Mores, { cage, turn: null, plays: [], feetOf: () => ({ x: 0, y: 0, beside: 0 }) }));
           for (const x of room.more.map(({ doors, ...more }) => ({ ...more, costs: doors[0]!.costs }))) {
             const sign = at.split(/(?=<div [^>]*(?:data-one-more|data-sleeps-on)=)/).find((d) => new RegExp(`(?:data-one-more|data-sleeps-on)="${x.uid}"`).test(d));
             expect(sign !== undefined).toBe(x.wins.length > 0);
@@ -219,7 +219,7 @@ describe("a room one hand long, before he ends the turn", () => {
         const turn = seen(s).turn!;
         const more = turn.cage.oneHand!.more.find((x) => x.doors.length > 1);
         if (more === undefined) break;
-        const signOf = (plays: readonly PlayPreview[]) => drawn(createElement(Mores, { cage: turn.cage, turn, plays, feetOf: () => ({ x: 0, y: 0 }) })).split(/(?=<div [^>]*data-sleeps-on=)/).find((d) => d.includes(`data-sleeps-on="${more.uid}"`))!;
+        const signOf = (plays: readonly PlayPreview[]) => drawn(createElement(Mores, { cage: turn.cage, turn, plays, feetOf: () => ({ x: 0, y: 0, beside: 0 }) })).split(/(?=<div [^>]*data-sleeps-on=)/).find((d) => d.includes(`data-sleeps-on="${more.uid}"`))!;
         const [, cards, push] = /It takes at least (\w+) of your cards, and by then it pushes (\d+)\./.exec(signOf([])) ?? [];
         const costs = /data-one-more-costs="(\w+)"/.exec(signOf([]))?.[1] ?? "0";
         const best = Object.entries(turn.previews).filter(([k]) => k.endsWith(`:e${more.uid}`)).sort(([, a], [, b]) => b.things[String(more.uid)]!.fright - a.things[String(more.uid)]!.fright)[0];
@@ -247,7 +247,7 @@ describe("a room one hand long, before he ends the turn", () => {
   it("stands two signs that would overlap one above the other, and two that would not side by side", () => {
     const { cage } = seen(start("more", 1)).turn!;
     const tops = (gap: number): readonly string[] =>
-      [...drawn(createElement(Mores, { cage, turn: null, plays: [], feetOf: (uid) => ({ x: uid * gap, y: 500 }) })).matchAll(/data-one-more="\d+"[^>]*?top:([\d.]+)px/g)].map((m) => m[1]!);
+      [...drawn(createElement(Mores, { cage, turn: null, plays: [], feetOf: (uid) => ({ x: uid * gap, y: 500, beside: uid * gap }) })).matchAll(/data-one-more="\d+"[^>]*?top:([\d.]+)px/g)].map((m) => m[1]!);
     expect(tops(400)).toEqual(["500", "500"]);
     expect(new Set(tops(60)).size).toBe(2);
   });

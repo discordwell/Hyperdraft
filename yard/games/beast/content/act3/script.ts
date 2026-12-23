@@ -1,7 +1,7 @@
 // The front gate's script (A4 r3, the act-three author, 2026-12-21): the Doorman's words as he first gets out (LN696),
 // and SCP-3125's scripted fight turn by turn as the owner wrote it (LN699, LN711, LN723), with Ruth where his words say
 // Jean (LN727, LN728). The cage plays it (mechanics/cage/gate.ts: the spiders, the portal, the reset, the close), the
-// fight's captions show it (client/dress.tsx), and the log says it (words.ts, the gate's events). Plain data: it imports
+// stage shows it (client/script-stage.tsx), and the log says it (words.ts, the gate's events). Plain data: it imports
 // nothing, so the mechanics and the client read it alike.
 //
 // Each line the owner put in quotes is kept letter for letter, marked beside it with its row (LN714). What stands around
@@ -51,8 +51,8 @@ const TERMINAL: Readonly<Record<FightTurn, string>> = {
 export const terminalLine = (t: FightTurn): string => `${LOGO} ${SPINNER[t]} ${TERMINAL[t]}`;
 
 /**
- * The cutscene at the end of T5 (LN699): the Beast, then Ruth to Claude. Played as T5 ends and shown over T6's first
- * captions.
+ * The cutscene at the end of T5 (LN699): the Beast, then Ruth to Claude. Told once he has come through T5, before
+ * T6's own line.
  */
 export const AFTER_FIVE: readonly ScriptLine[] = [
   // 2026-12-21, LN699, the owner's exact words: "this thing is more scripted than a Dream manhunt."
@@ -63,7 +63,7 @@ export const AFTER_FIVE: readonly ScriptLine[] = [
 
 /**
  * The closing cutscene, as the end of T7 is survived (LN711): the camera's permission on the screen, and Ruth's finger on
- * enter. Played as T7 ends and shown over T8, the free turn.
+ * enter. Told once he has come through T7, as T8, the free turn, begins.
  */
 export const CLOSING: readonly ScriptLine[] = [
   // 2026-12-21, LN711, the owner's exact words: "Claude Desktop is requesting permission to access your camera (Reason: distribution of formal proof that SCP-3125 is a little bitch)"
@@ -74,7 +74,7 @@ export const CLOSING: readonly ScriptLine[] = [
 
 /**
  * The lines of each turn of the script, by the script's turn (the fight's turn less the turn SCP-3125's part was shut
- * in), as the captions show them from that turn's start: T1 Ruth at the computer (LN699, LN715: the command line, then
+ * in), as the stage shows them from that turn's start: T1 Ruth at the computer (LN699, LN715: the command line, then
  * what a person types to start ultracode and fast mode); T2 the exchange, as his state is reset and the portal opens;
  * T3 to T7 the terminal; T6 opens on the end of T5's cutscene; T8, the free turn, on the closing cutscene.
  */

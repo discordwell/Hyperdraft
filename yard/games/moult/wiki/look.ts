@@ -59,7 +59,9 @@ ${Object.entries(book.behind).map(([kind, colour]) => `.cf-${kind}:not([data-rar
 .cf-art::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 1.6px ${ink.iron}; }
 .cardface[data-rarity="uncommon"] .cf-art::after, .cardface[data-rarity="rare"] .cf-art::after { box-shadow: ${fillet}; }
 
-/* A beast on its own page stands in the painted border. */
+/* A beast is never cut: it stands whole in whatever window it has. */
+.pic img[data-art^="char/"] { object-fit: contain; object-position: 50% 100%; }
+/* On its own page it stands in the painted border. */
 .pic-figure.pic-big { border: ${BAR}px solid transparent; border-image: ${BORDER} ${BAR} / ${BAR}px round; box-sizing: border-box; }
 .lead-tile .pic-figure.pic-big { border: 0; }
 `;

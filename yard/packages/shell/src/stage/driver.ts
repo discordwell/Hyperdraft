@@ -63,6 +63,7 @@ export class StageClock {
 export class StageDriver {
   readonly director: Director;
   readonly time: StageClock;
+  private under = false;
 
   constructor(clock: Clock, replayer: ReplayClock, env: DirectorEnv) {
     this.time = new StageClock(clock, replayer);
@@ -87,9 +88,17 @@ export class StageDriver {
     for (const b of d.beats) this.director.beat(b, t, dur, b.beat === "pose" ? blows(b.who) : []);
   }
 
-  /** The scene from the page's latest render. `playing`: a replay is under way, and its beats move the light. */
-  place(scene: StageScene, reduced: boolean, playing: boolean): void {
+  /**
+   * The scene from the page's latest render. `playing`: a replay is under way, and its beats move the light. `under`:
+   * the introduction lies over it (StageProps.under), and the fight begins once that is gone.
+   * Regression (played, 2026-12-23): a run's first foes came in behind the introduction's pictures and stood there when
+   * they closed, in the one fight where nobody has seen a foe come in yet. `clears`: whoever is no longer in the scene
+   * runs off it (StageProps.clears).
+   */
+  place(scene: StageScene, reduced: boolean, playing: boolean, under = false, clears = false): void {
+    if (this.under && !under) this.director.again();
+    this.under = under;
     this.director.reduced = reduced;
-    this.director.place(scene, this.time.now(), playing);
+    this.director.place(scene, this.time.now(), playing, clears);
   }
 }

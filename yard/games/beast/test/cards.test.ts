@@ -13,6 +13,7 @@ import type { Kind, KindKey } from "../mechanics/cage/cards.ts";
 import { KINDS, KIND_KEYS } from "../mechanics/cage/cards.ts";
 import { boxed } from "../mechanics/cage/box.ts";
 import { CAGE_POOL, cageTuning } from "../mechanics/cage/tuning.ts";
+import { PLAIN } from "../content/relics.ts";
 import type { CageState, TrophyKey } from "../mechanics/types.ts";
 import { DARE } from "../mechanics/types.ts";
 import { CARDS } from "../content/pool/skeleton.ts";
@@ -575,10 +576,10 @@ describe("the trophies the cage reads as a card plays and a door shuts (synthesi
   });
 
   // T5 r5 triage F7: it frightened by all of it, a cash-in that kept half its fuel; a converter reads what it spends.
-  it("Confetti Cannon: The Big Reveal spends half his Hype and frightens by the half it spent", () => {
+  it("Confetti Cannon: The Big Reveal spends half his Hype and frightens by the half it spent, and what runs in frightens the rest", () => {
     const { s, uids } = opening("eyes", [["big_reveal", 0]], (_es, c) => void (c.hype = 4), { trophies: ["confetti"] });
     const after = play(s, uids[0]!).state;
-    expect([cageIn(after).hype, moved(s, after, thingAt(s, 0))]).toEqual([2, opt("big_reveal", 0, "scareLoose") + 2 * num("big_reveal", 0, "reveal") + loud("big_reveal", 0)]);
+    expect([cageIn(after).hype, moved(s, after, thingAt(s, 0))]).toEqual([2, opt("big_reveal", 0, "scareLoose") + 2 * num("big_reveal", 0, "reveal") + loud("big_reveal", 0) + PLAIN.confetti.fright]);
   });
 
   // T5 r6: the Chalk landed at the door, so a door at the turn's end raised Fright by the turn (content.counts-explained).
@@ -586,13 +587,15 @@ describe("the trophies the cage reads as a card plays and a door shuts (synthesi
     const { s, uids } = opening("three", [["slam", 0], ["put_up_bars", 0]], (es, c) => {
       inCage([0, 0], [1, 0])(es, c);
       c.bars = 20;
+      // Nerve enough to be loose still when the card after the door is played.
+      Object.assign(es.enc.enemies[2]!, { hp: 60, maxHp: 60 });
     }, { trophies: ["ring_light", "chalk"] });
     const left = thingAt(s, 2);
     const after = play(s, uids[0]!).state;
-    // Slam's own Fright and Loud land; the Chalk waits for the card after it.
-    expect([cageIn(after).hype, moved(s, after, left), cageIn(after).chalk]).toEqual([cageTuning(fixture).ringLight, num("slam", 0, "scareLoose") + loud("slam", 0), { ready: cageTuning(fixture).chalk, pending: 0 }]);
+    // The fight's first card has the Chalk's Fright beside Slam's own and its Loud; the door's waits for the card after it.
+    expect([cageIn(after).hype, moved(s, after, left), cageIn(after).chalk]).toEqual([cageTuning(fixture).ringLight, num("slam", 0, "scareLoose") + loud("slam", 0) + cageTuning(fixture).chalk, { ready: 2 * cageTuning(fixture).chalk, pending: 0 }]);
     const next = play(after, uids[1]!).state;
-    expect([moved(after, next, left), cageIn(next).chalk]).toEqual([cageTuning(fixture).chalk, { ready: 0, pending: 0 }]);
+    expect([moved(after, next, left), cageIn(next).chalk]).toEqual([2 * cageTuning(fixture).chalk, { ready: 0, pending: 0 }]);
   });
 
   // A3 r1 (synthesis 2, no first): every door leaves half the bars it did not need.

@@ -6,66 +6,17 @@
 // while its fight is covered (the run's introduction, a drawer, the wiki).
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { GameShape, Namespace, PageKind, TutorialSeen, TutorialStep } from "../game.ts";
-import { storageKey } from "../game.ts";
+import type { GameShape, PageKind, TutorialSeen, TutorialStep } from "../game.ts";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { useInputKind } from "../app/input.ts";
-import type { KeyValueStore } from "../session/save.ts";
 import { ACTING, placeTip } from "../ui/Tip.tsx";
+import type { GuideFlag } from "./taught.ts";
+import { guideAsked, readGuide, readTaught, writeGuide } from "./taught.ts";
 
-/** The guide's flag on this device: absent before its first fight, the step it is at during it, "done" after. */
-export const guideKey = (ns: Namespace): string => storageKey(ns, "guide");
-
-export type GuideFlag = "done" | number | null;
-
-export function readGuide(storage: KeyValueStore | null, ns: Namespace): GuideFlag {
-  try {
-    const v = storage?.getItem(guideKey(ns)) ?? null;
-    if (v === null) return null;
-    if (v === "done") return "done";
-    const n = Number(v);
-    return Number.isInteger(n) && n >= 0 ? n : null;
-  } catch {
-    return null;
-  }
-}
-
-export function writeGuide(storage: KeyValueStore | null, ns: Namespace, flag: GuideFlag): void {
-  try {
-    if (flag === null) storage?.removeItem(guideKey(ns));
-    else storage?.setItem(guideKey(ns), String(flag));
-    if (flag === "done") storage?.removeItem(againKey(ns));
-  } catch {
-    // A store that refuses (a private window): the guide is this page's alone.
-  }
-}
-
-/** That the guide was asked for again, on this device until that guide is done. */
-const againKey = (ns: Namespace): string => storageKey(ns, "guide-again");
-
-/**
- * Settings' "show the guide again": the next fight of a run shows it from its first step. The steps are told it was
- * asked for (`TutorialSeen.again`): a game's own record of what this device has done leaves a step out only unasked.
- * Regression (the YARD kit, 2026-12-21): asked for on a device that had done every step, the guide showed nothing.
- */
-export function guideAgain(storage: KeyValueStore | null, ns: Namespace): void {
-  writeGuide(storage, ns, null);
-  try {
-    storage?.setItem(againKey(ns), "1");
-  } catch {
-    // A store that refuses keeps no flag either: the guide is this page's alone.
-  }
-}
-
-/** Whether the guide under way was asked for again (`guideAgain`). */
-export function guideAsked(storage: KeyValueStore | null, ns: Namespace): boolean {
-  try {
-    return (storage?.getItem(againKey(ns)) ?? null) !== null;
-  } catch {
-    return false;
-  }
-}
+// The guide's flag is kept in taught.ts, beside the lesson's list; games read it from here, where it was first.
+export type { GuideFlag } from "./taught.ts";
+export { guideAgain, guideAsked, guideKey, readGuide, writeGuide } from "./taught.ts";
 
 /** Where the page is, for the guide's flag (`guideFlagAt`). */
 export type GuideWhere = {
@@ -100,7 +51,7 @@ export function stepAt<G extends GameShape>(steps: readonly TutorialStep<G>[], a
   return i;
 }
 
-const safe = (f: () => boolean): boolean => {
+export const safe = (f: () => boolean): boolean => {
   try {
     return f();
   } catch {
@@ -109,7 +60,7 @@ const safe = (f: () => boolean): boolean => {
 };
 
 /** What a step points at for what is seen, a selector (`TutorialStep.at`). */
-export const targetOf = <G extends GameShape>(step: TutorialStep<G>, seen: TutorialSeen<G>): string => (typeof step.at === "string" ? step.at : step.at(seen));
+export const targetOf = <G extends GameShape>(step: Pick<TutorialStep<G>, "at">, seen: TutorialSeen<G>): string => (typeof step.at === "string" ? step.at : step.at(seen));
 
 /** The guide's words. */
 export const GUIDE_WORDS = { skip: "Skip" } as const;
@@ -121,7 +72,9 @@ export const GUIDE_WORDS = { skip: "Skip" } as const;
  */
 export function TutorialLayer(props: { readonly page: PageKind; readonly covered: boolean }) {
   const store = useStore();
-  const steps = store.game.tutorial;
+  // What the lesson has taught on this device is not said again, unless he asks for the guide.
+  const taught = guideAsked(store.deviceStore(), store.game.ns) ? [] : (readTaught(store.deviceStore(), store.game.ns) ?? []);
+  const steps = store.game.tutorial?.filter((s) => !taught.includes(s.id));
   if (steps === undefined || steps.length === 0) return null;
   return <Guide page={props.page} covered={props.covered} steps={steps as readonly TutorialStep<GameShape>[]} />;
 }
@@ -143,7 +96,8 @@ function Guide(props: { readonly page: PageKind; readonly covered: boolean; read
     setFlag(readGuide(storage, ns));
   }, [snap.shell.drawer, storage, ns]);
   const inRun = snap.shell.screen === "game" && store.sessionMode() === "run";
-  const fight = inRun && props.page === "fight";
+  // Under the introduction the fight has not begun: the lesson, which opens as that closes, still finds a new device.
+  const fight = inRun && props.page === "fight" && !snap.shell.intro;
   const newRun = snap.shell.screen === "newRun";
   // Its fight left (won, lost, the run left for the title), the guide is done. App.tsx draws this layer on every
   // screen, so it sees the title come.
@@ -174,10 +128,24 @@ function Guide(props: { readonly page: PageKind; readonly covered: boolean; read
   return <Bubble key={step.id} id={step.id} at={target} clear={step.clear} by={step.by} words={words} phone={phone} onSkip={() => set("done")} />;
 }
 
-type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+export type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
-const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+export const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const overlap = (a: Box, b: Box): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+/** The scale the page's box is drawn at. */
+const scaleOf = (box: HTMLElement): number => (box.offsetWidth === 0 ? 1 : box.getBoundingClientRect().width / box.offsetWidth);
+
+/** Where `el` is drawn in `box`, in its design pixels. */
+export function placeIn(box: HTMLElement, el: HTMLElement): Box {
+  const [b, r, scale] = [box.getBoundingClientRect(), el.getBoundingClientRect(), scaleOf(box)];
+  return { x: (r.left - b.left) / scale, y: (r.top - b.top) / scale, w: r.width / scale, h: r.height / scale };
+}
+
+/** The ring round what the words point at. */
+export const Ring = (props: { readonly at: Box }) => (
+  <div data-guide-ring="" aria-hidden="true" style={{ position: "absolute", left: props.at.x - 4, top: props.at.y - 4, width: props.at.w + 8, height: props.at.h + 8, border: "var(--stroke-heavy) solid var(--focus)", borderRadius: "var(--radius)", zIndex: "calc(var(--z-flight) + 5)", pointerEvents: "none" }} />
+);
 
 /** The step, in design pixels, of the places the guide tries over the whole box when none beside its target is clear. */
 const SCAN = 8;
@@ -239,7 +207,7 @@ const liveControls = (box: HTMLElement, scale: number): Box[] =>
   drawn(box, scale, `${ACTING}, [data-control], [data-card-zone=hand]`, (el) => (el as HTMLButtonElement).disabled !== true && el.getAttribute("aria-disabled") !== "true");
 
 /** Where everything `what` names is drawn in `box`, in its design pixels: a box, not hidden, not under an inert layer, not the guide's own. */
-function drawn(box: HTMLElement, scale: number, what: string, is: (el: HTMLElement) => boolean = () => true): Box[] {
+export function drawn(box: HTMLElement, scale: number, what: string, is: (el: HTMLElement) => boolean = () => true): Box[] {
   const b = box.getBoundingClientRect();
   const out: Box[] = [];
   for (const el of box.querySelectorAll<HTMLElement>(what)) {
@@ -251,27 +219,48 @@ function drawn(box: HTMLElement, scale: number, what: string, is: (el: HTMLEleme
   return out;
 }
 
+/** How long another place must be the best one before the guide's box goes there, in ms, while what it points at stands still. */
+const SETTLES = 300;
+type Better = { readonly x: number; readonly y: number; readonly since: number };
+
+/**
+ * The better place `at` as it is waited for at `now`, or null once it has been the best one long enough to go there.
+ * Regression (from play, 2026-12-23): the guide stood in four places within half a second as the first hand was dealt, one
+ * for each card in the air.
+ */
+export function waitsFor(better: Better | null, at: { readonly x: number; readonly y: number }, now: number): Better | null {
+  const same = better !== null && better.x === at.x && better.y === at.y ? better : { x: at.x, y: at.y, since: now };
+  return now - same.since < SETTLES ? same : null;
+}
+
 /** The guide's words beside what they point at, never over it, what they speak about or a live control; a ring round it; Skip. */
 function Bubble(props: { readonly id: string; readonly at: string; readonly clear: string | undefined; readonly by: string | undefined; readonly words: string; readonly phone: boolean; readonly onSkip: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   // Said aloud by somebody, it is as big as a spoken line (ui/Caption.tsx).
   const spoken = props.by !== undefined;
   const [place, setPlace] = useState<{ readonly target: Box; readonly x: number; readonly y: number } | null>(null);
+  const stands = useRef(place), better = useRef<Better | null>(null);
+  const put = (p: typeof place) => {
+    better.current = null;
+    if (p !== stands.current) setPlace((stands.current = p));
+  };
   const measure = () => {
     const el = ref.current;
     const box = el?.offsetParent as HTMLElement | null | undefined;
     const target = box?.querySelector<HTMLElement>(props.at) ?? null;
-    if (el === null || box === null || box === undefined || target === null) return setPlace((p) => (p === null ? p : null));
-    const b = box.getBoundingClientRect();
-    const scale = box.offsetWidth === 0 ? 1 : b.width / box.offsetWidth;
-    const r = target.getBoundingClientRect();
-    const t = { x: (r.left - b.left) / scale, y: (r.top - b.top) / scale, w: r.width / scale, h: r.height / scale };
+    if (el === null || box === null || box === undefined || target === null) return put(null);
+    const scale = scaleOf(box);
+    const t = placeIn(box, target);
     const size = { w: el.offsetWidth, h: el.offsetHeight };
     const room = { w: box.offsetWidth, h: box.offsetHeight };
     const s = el.querySelector<HTMLElement>("[data-guide-skip]");
     const skip = s === null ? { x: 0, y: 0, w: 0, h: 0 } : { x: s.offsetLeft, y: s.offsetTop, w: s.offsetWidth, h: s.offsetHeight };
     const at = guidePlace(t, size, skip, room, liveControls(box, scale), props.clear === undefined ? [] : drawn(box, scale, props.clear));
-    setPlace((p) => (p !== null && p.x === at.x && p.y === at.y && p.target.x === t.x && p.target.y === t.y && p.target.w === t.w && p.target.h === t.h ? p : { target: t, ...at }));
+    const p = stands.current, still = p !== null && p.target.x === t.x && p.target.y === t.y && p.target.w === t.w && p.target.h === t.h;
+    if (still && p.x === at.x && p.y === at.y) return put(p);
+    // Only what it keeps off moves.
+    if (still && (better.current = waitsFor(better.current, at, performance.now())) !== null) return;
+    put({ target: t, x: at.x, y: at.y });
   };
   useLayoutEffect(measure);
   // What it points at moves (a card dealt, a window resized): it follows.
@@ -281,7 +270,7 @@ function Bubble(props: { readonly id: string; readonly at: string; readonly clea
   }, [props.at]);
   return (
     <>
-      {place !== null && <div data-guide-ring="" aria-hidden="true" style={{ position: "absolute", left: place.target.x - 4, top: place.target.y - 4, width: place.target.w + 8, height: place.target.h + 8, border: "var(--stroke-heavy) solid var(--focus)", borderRadius: "var(--radius)", zIndex: "calc(var(--z-flight) + 5)", pointerEvents: "none" }} />}
+      {place !== null && <Ring at={place.target} />}
       <div
         ref={ref}
         data-region="guide"

@@ -1,19 +1,20 @@
 // Blows from behind (2026-12-23, as asked): on Hard, in the fights of Acts 2 and 3 that are no boss's, a part of each
-// blow of a foe comes from behind Wren, from the fight's third turn on. A fight's own data may leave it out (`noHole`). By then 661 health of wall stood in the middle fight of
-// Act 3, so blows two and three times as hard cost her nothing: something had to come from where no wall stands.
+// blow of a foe comes from behind Wren, from the fight's second turn on. A fight's own data may leave it out (`noHole`). By then 661 health of wall stood in the
+// middle fight of Act 3, so blows two and three times as hard cost her nothing: something had to come from where no wall
+// stands.
 //
 // The part is of the blow and never on top of it. It meets her Guard and no wall; the rest meets what Guard is left, then
 // her walls (index.ts `beforeBlock`). The move's attack carries the word `behind` while the rule holds (index.ts
 // `foeAttack`), so the plan over a foe's head and the blow it strikes read one source. A blow that goes past walls by a
 // rule of its own does not carry it. The turn and the parts are tuning, by act (`behindFrom`, `behindPart`).
 
-import type { EncSim } from "../../../../packages/core/src/index.ts";
+import type { CaseId, EncSim, Game } from "../../../../packages/core/src/index.ts";
 import type { BehindView, CourseTuning, HitFlag } from "../types.ts";
 import { caseData } from "./data.ts";
 import { courseTuning } from "./tuning.ts";
 
 /** A part in words, as a person says it: "a third", "half", "two fifths"; any other in percent. */
-function partWord(part: number): string {
+export function partWord(part: number): string {
   const known = ([[1 / 4, "a quarter"], [1 / 3, "a third"], [2 / 5, "two fifths"], [1 / 2, "half"], [3 / 5, "three fifths"], [2 / 3, "two thirds"], [3 / 4, "three quarters"]] as const).find(([n]) => Math.abs(n - part) < 0.005);
   return known === undefined ? `${Math.round(part * 100)}%` : known[1];
 }
@@ -21,13 +22,15 @@ function partWord(part: number): string {
 /** The hit word a blow carries while a part of it comes from behind. */
 export const BEHIND = "behind" satisfies HitFlag;
 
-/** The turn the first part comes in this fight and how much of each blow it is; null where none ever does. */
-function opensIn(es: EncSim, t: CourseTuning): { readonly from: number; readonly part: number } | null {
-  const fight = es.game.content.cases[es.enc.caseId];
-  if (es.run.difficulty !== "hard" || fight === undefined || fight.tier === "boss" || caseData(es.game, es.enc.caseId)?.noHole === true) return null;
+/** The hole behind her in a fight as Hard plays it: the turn the first part comes and how much of each blow it is; null in a fight that has none. */
+export function holeIn(g: Game, id: CaseId, t: CourseTuning): { readonly from: number; readonly part: number } | null {
+  const fight = g.content.cases[id];
+  if (fight === undefined || fight.tier === "boss" || caseData(g, id)?.noHole === true) return null;
   const from = t.behindFrom[fight.act - 1] ?? 0, part = t.behindPart[fight.act - 1] ?? 0;
   return from > 0 && part > 0 ? { from, part } : null;
 }
+
+const opensIn = (es: EncSim, t: CourseTuning) => (es.run.difficulty === "hard" ? holeIn(es.game, es.enc.caseId, t) : null);
 
 /** How much of each blow of a foe comes from behind her this turn, from 0 to 1. */
 export function partBehind(es: EncSim): number {

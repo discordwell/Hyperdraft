@@ -12,7 +12,7 @@ import { setInputKind } from "../../src/app/input.ts";
 import { SETTINGS_DRAWER, Store, sendOf } from "../../src/app/store.ts";
 import type { DesignBox, GameClient, GameShape } from "../../src/game.ts";
 import { boxOf } from "../../src/layout/screens.ts";
-import { DEALS_TAG } from "../../src/page.ts";
+import { dealsDrawn } from "../../src/page.ts";
 import { CREDITS_DRAWER } from "../../src/ui/Credits.tsx";
 import { pageOfOpen } from "../../src/ui/Tip.tsx";
 import { setGameTerms, setThingPages } from "../../src/wiki/pages.ts";
@@ -42,21 +42,18 @@ export function marksIn(markup: string): { readonly says: string; readonly page:
 }
 
 /** The windows a page is drawn in: a desk's, and an iPhone's in Safari held sideways for a game with a phone's form. */
-const DESK = { w: 1440, h: 900, form: "desk", by: "mouse" } as const;
-const PHONE = { w: 750, h: 340, form: "phone", by: "touch" } as const;
+export type Window = { readonly w: number; readonly h: number; readonly form: "desk" | "phone"; readonly by: "mouse" | "touch" };
+export const DESK: Window = { w: 1440, h: 900, form: "desk", by: "mouse" };
+export const PHONE: Window = { w: 750, h: 340, form: "phone", by: "touch" };
 
 /**
- * The marks on a game's pages, the first place each page is named from: every frame it scripts on the desk, the first of
- * each kind of page on a phone too, every drawer over a run's first page, and a run of `steps` random actions.
+ * A game's pages as drawn, each handed to `see` with its window and where it stood: every frame the game scripts, every
+ * drawer over a run's first page, and a run of `steps` random actions, in the windows `windows` gives for a kind of page.
  */
-export function marksOf(game: Game, steps: number): { readonly marks: readonly Mark[]; readonly drawn: number } {
+export function drawPages(game: Game, steps: number, windows: (kind: string) => readonly Window[], see: (markup: string, at: Window, where: string, played: boolean) => void): void {
   // As the page's tooltip layer hands them in (ui/Tip.tsx `TipLayer`).
   setGameTerms(game.words.terms, game.words.title);
   setThingPages(game.wiki?.thingPage);
-  const marks = new Map<string, Mark>();
-  let drawn = 0;
-  const onPhone = new Set<string>();
-
   const markupOf = (store: Store<GameShape>, box: DesignBox): string => {
     const { model, shell } = store.getSnapshot();
     const send = sendOf(store);
@@ -69,22 +66,13 @@ export function marksOf(game: Game, steps: number): { readonly marks: readonly M
     ];
     return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(BoxContext.Provider, { value: box }, ...layers)));
   };
-  const read = (store: Store<GameShape>, { w, h, form, by }: typeof DESK | typeof PHONE, where: string, played: boolean): void => {
-    const fit = boxOf({ w, h }, game.forms ?? ["desk"], undefined, game.fillsWindow === true);
-    if (!fit.ok || (fit.box.form ?? "desk") !== form) return;
-    setInputKind(by, undefined);
-    drawn++;
-    for (const m of marksIn(markupOf(store, fit.box))) {
-      const had = marks.get(m.page);
-      if (had === undefined || (played && !had.played)) marks.set(m.page, { ...m, where: `${where}, ${form}`, played });
-    }
-  };
-  /** `kind`: the page it is, drawn on a phone once. */
   const draw = (store: Store<GameShape>, kind: string, where: string, played: boolean): void => {
-    read(store, DESK, where, played);
-    if (onPhone.has(kind)) return;
-    onPhone.add(kind);
-    read(store, PHONE, where, played);
+    for (const at of windows(kind)) {
+      const fit = boxOf({ w: at.w, h: at.h }, game.forms ?? ["desk"], undefined, game.fillsWindow === true);
+      if (!fit.ok || (fit.box.form ?? "desk") !== at.form) continue;
+      setInputKind(at.by, undefined);
+      see(markupOf(store, fit.box), at, where, played);
+    }
   };
   const opened = (): Store<GameShape> => {
     const store = new Store<GameShape>({ randomSeed: () => 1, strict: false, game, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
@@ -99,7 +87,7 @@ export function marksOf(game: Game, steps: number): { readonly marks: readonly M
     else store.loadFixture(f.save);
     store.settleNow();
     const tag = (name: string) => f.tags.find((t) => t.startsWith(`${name}:`))?.slice(name.length + 1);
-    store.openDeals(f.tags.includes(DEALS_TAG));
+    store.openDeals(dealsDrawn(f.tags));
     if (tag("page") === "newRun") store.openNewRun();
     if (tag("drawer") !== undefined) store.openDrawer(tag("drawer")!);
     game.frames.place(f.tags, sendOf(store));
@@ -127,5 +115,23 @@ export function marksOf(game: Game, steps: number): { readonly marks: readonly M
     store.press(legal[Math.floor((x / 4294967296) * legal.length)]!.key);
     store.settleNow();
   }
+}
+
+/**
+ * The marks on a game's pages, the first place each page is named from: every page drawn on the desk (`drawPages`), and
+ * the first of each kind on a phone too.
+ */
+export function marksOf(game: Game, steps: number): { readonly marks: readonly Mark[]; readonly drawn: number } {
+  const marks = new Map<string, Mark>();
+  let drawn = 0;
+  const onPhone = new Set<string>();
+  const windows = (kind: string): readonly Window[] => (onPhone.has(kind) ? [DESK] : (onPhone.add(kind), [DESK, PHONE]));
+  drawPages(game, steps, windows, (markup, { form }, where, played) => {
+    drawn++;
+    for (const m of marksIn(markup)) {
+      const had = marks.get(m.page);
+      if (had === undefined || (played && !had.played)) marks.set(m.page, { ...m, where: `${where}, ${form}`, played });
+    }
+  });
   return { marks: [...marks.values()], drawn };
 }

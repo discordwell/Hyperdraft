@@ -1,0 +1,54 @@
+// Three decks that stood before the Front Gate (2026-12-23, asked for so: a way to set out at the last fight, with a deck
+// a run really came there with). Each is a whole run's of the strongest test player's, on Hard: the cards and the trophies it held
+// as it came to the gate, the Hard rooms it had been in, and the health the Doorman left it. One beat him with much to
+// spare, one with 1 health, one is of another kind. Nothing here is dealt in a run.
+
+export type GateDeck = {
+  readonly id: string;
+  /** Its kind of deck, in the game's own word for it (deck-kinds.ts). */
+  readonly name: string;
+  /** Its cards, a card made better with a plus after it. */
+  readonly cards: readonly string[];
+  readonly trophies: readonly string[];
+  /** The Hard rooms the run went into: what stands in every other one waits at the gate (content/map.ts `passed`). */
+  readonly fought: readonly string[];
+  /** The health the run had left as the gate was won. */
+  readonly left: number;
+  /** The three of its cards it is shown by. */
+  readonly shows: readonly [string, string, string];
+};
+
+const STARTER = ["put_up_bars", "put_up_bars", "put_up_bars", "surprise+", "surprise+", "surprise+", "surprise+", "buffering"] as const;
+
+export const GATE_DECKS: readonly GateDeck[] = [
+  {
+    id: "dread",
+    name: "Creeped Out",
+    // prettier-ignore
+    cards: [...STARTER, "duck", "duck", "hello", "bring_friend", "clear_shelves", "contagious", "domino", "dont_flinch", "double_feature+", "flicker", "flicker+", "ghost_story+", "gift_card", "jump_scare+", "look_behind", "peekaboo+", "prize", "prize", "selfie", "stage_dive", "steel_bars", "superfan", "superfan"],
+    trophies: ["clipboard", "studio_audience", "seekers_lamp", "hard_hat", "snack_bag", "found_footage", "mixed_bag", "collector_shelf", "folding_chairs", "gift_bag", "biscuit", "prize_wheel"],
+    fought: ["room_1048", "a2_clockworks", "a2_rot", "a3_mask"],
+    left: 56,
+    shows: ["contagious", "ghost_story+", "superfan"],
+  },
+  {
+    id: "show",
+    name: "The Show",
+    // prettier-ignore
+    cards: [...STARTER, "duck", "duck", "hello", "boo", "cardboard_box", "check_locks", "check_locks+", "check_locks+", "crowd_wild", "crowd_wild", "got_you", "house", "jump_scare+", "live_stream", "over_shoulder+", "peekaboo+", "peekaboo+", "selfie", "short_circuit", "unboxing", "winner_takes"],
+    trophies: ["clipboard", "bedtime", "ring_light", "second_camera", "donation_box", "sticky_note", "echo_chamber", "boombox", "feedback_loop", "padlock", "gift_bag"],
+    fought: ["room_1048", "a2_surgery", "a3_machine_room"],
+    left: 1,
+    shows: ["live_stream", "crowd_wild", "winner_takes"],
+  },
+  {
+    id: "giveaway",
+    name: "The Giveaway",
+    // prettier-ignore
+    cards: [...STARTER, "duck+", "duck+", "hello+", "cardboard_box", "check_locks+", "clear_shelves", "double_dare", "gift_card+", "gift_card+", "gift_card+", "give_away", "got_you+", "knitted+", "mic_drop+", "packed_house", "prize+", "read_rules", "selfie+", "steel_bars+", "wait_for_it", "winner_takes+"],
+    trophies: ["toolbox", "teleprompter", "name_tags", "seekers_lamp", "clipboard", "sticky_note", "boombox", "snack_bag", "clown_car", "prop_box", "night_vision", "collector_shelf"],
+    fought: ["room_1048", "a2_surgery", "a3_reptile"],
+    left: 62,
+    shows: ["give_away", "gift_card+", "packed_house"],
+  },
+];

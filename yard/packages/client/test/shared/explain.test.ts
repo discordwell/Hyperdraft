@@ -10,7 +10,7 @@ import { EXPLAIN_DEPTH, IN_GRACE_MS, IN_HOVER_MS } from "../../../shell/src/ui/e
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Held, Press, TipWords } from "../../src/shared/ui/Tip.tsx";
 import { TIP_PRESS_MS, Tips, pageOf, tips as pageTips } from "../../src/shared/ui/Tip.tsx";
-import { TipLayer, placeBeside, placeTip } from "../../src/shared/ui/TipLayer.tsx";
+import { TipLayer, placeBeside, placeByRow, placeTip } from "../../src/shared/ui/TipLayer.tsx";
 import { cardWords } from "../../src/shared/ui/card/words.ts";
 import { printedCard } from "../../src/shared/wiki/pages.ts";
 import { assets, s1 } from "../encounter/helpers.ts";
@@ -223,6 +223,18 @@ describe("where an explanation stands", () => {
     expect(placeTip({ x: 400, y: 380, w: 150, h: 212 }, { w: 300, h: 200 }, room, { beside: true })).toEqual({ x: 558, y: 380 });
     expect(placeTip({ x: 840, y: 380, w: 150, h: 212 }, { w: 300, h: 200 }, room, { beside: true })).toEqual({ x: 532, y: 380 });
     expect(placeTip({ x: 0, y: 300, w: 40, h: 40 }, { w: 300, h: 100 }, room).x).toBe(8);
+  });
+
+  it("stands a hand card's words beside the row at the nearer end, never on another card, and over the card in a full hand", () => {
+    const wide = { w: 1440, h: 900 };
+    const cards = (n: number, step: number) => Array.from({ length: n }, (_, i) => ({ x: 400 + i * step, y: 680, w: 150, h: 212 }));
+    const sized = (w: number) => ({ w: Math.min(w, 280), h: 180 });
+    const row = { cards: cards(4, 168), from: 160, to: 1400 };
+    const at = (i: number, r = row) => placeByRow({ ...r.cards[i]!, y: 640, h: 250 }, r, sized, wide);
+    expect(at(0).x + 224).toBe(392);
+    expect(at(3)).toEqual({ x: 1062, y: 680 });
+    const full = { cards: cards(8, 110), from: 160, to: 1400 };
+    expect(at(2, full).y).toBe(640 - 8 - 180);
   });
 
   it("opened from a word, covers neither the word nor the one before it", () => {

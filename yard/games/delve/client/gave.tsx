@@ -20,9 +20,11 @@ import type { Gave } from "./event.ts";
 import { Named, namedIn } from "./named.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
-import { useMoves } from "./refused.tsx";
+import { hurried } from "./hurry.ts";
+import { usePace } from "./lively.ts";
 import type { DelveObs, GivenNow, Model } from "./shape.tsx";
 import { CONTROL, keepsakeArt } from "./shape.tsx";
+import { WARE } from "./stall-times.ts";
 import { faceFor, faceOf } from "./table.tsx";
 import { keepsakePage } from "./things.tsx";
 import { CARD, Gain, SmallCard, pageObs } from "./views.tsx";
@@ -80,7 +82,7 @@ export function gaveWords(g: Extract<Gave, { readonly n: number }>): { readonly 
     case "ore":
       return { title: "Ore", line: `You got ${g.n} ${metalName(g.metal)} ore.` };
     case "raise":
-      return { title: "The forge", line: `Keld raises ${g.n === 1 ? "a card" : `${numberWord(g.n)} cards`} for you at the forge, for nothing.` };
+      return { title: "The forge", line: `You can raise ${g.n === 1 ? "a card" : `${numberWord(g.n)} cards`} at the forge for no ore.` };
     case "hp":
       return { title: "Health", line: `You got back ${g.n} health.` };
   }
@@ -116,27 +118,42 @@ export function Given(props: { readonly gave: readonly Gave[]; readonly healed: 
 
 // ---- on its way ----------------------------------------------------------------------------------------------------------
 
-type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
-type Flight = { readonly key: string; readonly thing: { readonly relic: string } | { readonly card: CardView }; readonly from: Box; readonly to: Box; readonly into: Element; readonly own: boolean; readonly wait: number };
+export type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+type Flight = { readonly key: string; readonly thing: { readonly relic: string } | { readonly card: CardView }; readonly from: Box; readonly to: Box; readonly into: Element; readonly own: boolean; readonly wait: number; readonly ms: number };
 
-/** How long a thing takes to where it is kept, how long it stands first where it can be read, and how long its place there answers it. */
+/** How long a thing takes to where it is kept, how long it stands first where it can be read, and how long its place there answers it: ms at Normal. A ware's own is stall-times.ts `WARE`. */
 const FLY = { ms: 620, read: 500, dug: 1100, lands: 260 } as const;
 
 const is = (attr: string, v: string): string => `[${attr}="${v}"]`;
-const SOLD = '[data-stock="sold"]';
+/** The place a ware just left (views.tsx `EmptyPlace`). */
+const LEFT = '[data-stock="sold"] [data-empty]';
 const PICTURE = " [data-art]";
 
-/** Where a thing just given stands on the page, the first of these it has: an event's page, a dug hole's, the bunk's, a ware of Tansy's. */
+/** Where a thing just given stands on the page, the first of these it has: an event's page, a dug hole's, the bunk's, a stall's shelf. */
 const FROM = {
-  relic: (r: string) => [`${is("data-gave-relic", r)}${PICTURE}`, `${is("data-dig-got", r)}${PICTURE}`, `${is("data-keepsake-ware", r)}${SOLD}${PICTURE}`],
+  relic: (r: string) => [`${is("data-gave-relic", r)}${PICTURE}`, `${is("data-dig-got", r)}${PICTURE}`, `${is("data-keepsake-ware", r)}${LEFT}`],
   card: (c: CardView) => [
     ...[GAVE_ZONE, "sit"].map((zone) => `${is("data-card-uid", String(c.uid))}${is("data-card-zone", zone)}`),
     `${is("data-dig-got", c.card)}${PICTURE}`,
-    ...["data-ware", "data-trade"].map((ware) => `${is(ware, c.card)}${SOLD} [data-card-uid]`),
+    ...["data-ware", "data-trade"].map((ware) => `${is(ware, c.card)}${LEFT}`),
   ],
 } as const;
 
-const first = (among: readonly string[]): Element | null => among.reduce<Element | null>((found, s) => found ?? document.querySelector(s), null);
+/** The first of these the page has. */
+export const first = (among: readonly string[]): Element | null => among.reduce<Element | null>((found, s) => found ?? document.querySelector(s), null);
+
+/** The page a thing crosses, whatever it is drawn on. */
+export const wholePage = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-region="app"]');
+
+/** Where an element stands in `host`, in the px it is laid out in. */
+export function boxIn(host: HTMLElement): (el: Element) => Box {
+  const b = host.getBoundingClientRect();
+  const k = host.offsetWidth === 0 ? 1 : b.width / host.offsetWidth;
+  return (el) => {
+    const r = el.getBoundingClientRect();
+    return { x: (r.left - b.left) / k, y: (r.top - b.top) / k, w: r.width / k, h: r.height / k };
+  };
+}
 
 /** Whether an element can be seen: a card of a pack that scrolls may be past its edge. */
 function seen(el: Element | null): el is Element {
@@ -147,24 +164,20 @@ function seen(el: Element | null): el is Element {
 }
 
 /** The flights of what was just given, from where it stands on the page to where it is kept; none while the page does not show it. */
-function flights(given: GivenNow, o: DelveObs, host: HTMLElement): readonly Flight[] {
-  const b = host.getBoundingClientRect();
-  const k = host.offsetWidth === 0 ? 1 : b.width / host.offsetWidth;
-  const boxOf = (el: Element): Box => {
-    const r = el.getBoundingClientRect();
-    return { x: (r.left - b.left) / k, y: (r.top - b.top) / k, w: r.width / k, h: r.height / k };
-  };
+function flights(given: GivenNow, o: DelveObs, host: HTMLElement, pace: number): readonly Flight[] {
+  const boxOf = boxIn(host);
   const flight = (key: string, thing: Flight["thing"], from: Element | null, own: Element | null, else_: Element | null): Flight[] => {
     const into = seen(own) ? own : else_;
     if (from === null || into === null) return [];
     const at = boxOf(from);
     // A card flies as a card, whatever stood for it on the page.
     const h = "card" in thing ? (at.w * CARD.h) / CARD.w : at.h;
-    const wait = from.closest("[data-stock]") !== null ? 0 : from.closest("[data-dig-got]") !== null ? FLY.dug : FLY.read;
-    return [{ key, thing, from: { ...at, y: at.y + (at.h - h) / 2, h }, to: boxOf(into), into, own: into === own, wait }];
+    const [wait, ms] = from.closest("[data-stock]") !== null ? [WARE.waits, WARE.goes] : [from.closest("[data-dig-got]") !== null ? FLY.dug : FLY.read, FLY.ms];
+    return [{ key, thing, from: { ...at, y: at.y + (at.h - h) / 2, h }, to: boxOf(into), into, own: into === own, wait: wait * pace, ms: ms * pace }];
   };
   return [
-    ...given.relics.flatMap((r) => flight(r, { relic: r }, first(FROM.relic(r)), document.querySelector(is("data-relic", r)), document.querySelector("[data-relic-more], [data-keepsakes]"))),
+    // A phone's bar shows only the first of the keepsakes, for them all: where there is one, that is its own place.
+    ...given.relics.flatMap((r) => flight(r, { relic: r }, first(FROM.relic(r)), document.querySelector(`${is("data-relic", r)}, ${is("data-keepsakes", "1")}`), document.querySelector("[data-relic-more], [data-keepsakes]"))),
     ...given.cards.flatMap((uid) => {
       const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === uid);
       return card === undefined ? [] : flight(String(uid), { card }, first(FROM.card(card)), document.querySelector(is("data-pack-card", String(uid))), document.querySelector(is("data-control", CONTROL.deck)));
@@ -186,17 +199,17 @@ function Flying(props: { readonly f: Flight; readonly o: DelveObs; readonly over
     const dx = to.x + to.w / 2 - (from.x + from.w / 2);
     const dy = to.y + to.h / 2 - (from.y + from.h / 2);
     const k = Math.min(1, to.w / from.w, to.h / from.h);
-    const flies = el.animate(
+    const flies = hurried(el.animate(
       [
         { transform: "none", easing: "cubic-bezier(.3, 0, .5, 1)" },
         { transform: "translateY(-14px) scale(1.06)", offset: 0.24, easing: "cubic-bezier(.5, 0, .4, 1)" },
         { transform: `translate(${dx}px, ${dy}px) scale(${k})` },
       ],
-      { duration: FLY.ms, delay: f.wait, fill: "both" },
-    );
-    const waits = f.own ? f.into.animate([{ opacity: 0 }, { opacity: 0 }], { duration: FLY.ms + f.wait }) : null;
+      { duration: f.ms, delay: f.wait, fill: "both" },
+    ));
+    const waits = f.own ? hurried(f.into.animate([{ opacity: 0 }, { opacity: 0 }], { duration: f.ms + f.wait })) : null;
     flies.onfinish = () => {
-      f.into.animate([{ transform: "scale(1)" }, { transform: "scale(1.3)", offset: 0.35 }, { transform: "scale(1)" }], { duration: FLY.lands, easing: "ease-out" });
+      f.into.animate([{ transform: "scale(1)" }, { transform: `scale(${f.own ? 1.1 : 1.3})`, offset: 0.35 }, { transform: "scale(1)" }], { duration: FLY.lands, easing: "ease-out" });
       over.current();
     };
     return () => {
@@ -226,14 +239,14 @@ const flown = new WeakSet<GivenNow>();
 export function Flights(props: { readonly model: Model }): ReactNode {
   const given = props.model.given ?? null;
   const o = pageObs(props.model);
-  const moves = useMoves();
+  const pace = usePace();
   const [air, setAir] = useState<{ readonly host: HTMLElement; readonly all: readonly Flight[] } | null>(null);
   // At each draw until it is sent: a step's page may stand as it was for a moment before it shows what came.
   useLayoutEffect(() => {
     if (given === null || o === null || flown.has(given)) return;
-    const host = document.querySelector<HTMLElement>('[data-region="app"]');
-    if (host === null || !moves || document.documentElement.dataset["frozen"] !== undefined) return;
-    const all = flights(given, o, host);
+    const host = wholePage();
+    if (host === null || pace === 0) return;
+    const all = flights(given, o, host, pace);
     if (all.length === 0) return;
     flown.add(given);
     setAir({ host, all });

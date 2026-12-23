@@ -37,7 +37,7 @@ const laden = (_es: EncSim, c: CourseState): void => void Object.values(c.foes!)
 
 describe("the King takes the card that hurt most, and its block", () => {
   // His opening Call the Rows, the first by that name, has no blow (2026-12-22).
-  it.each([[false, 980, [0, 38, 10, 26], 80, 14], [true, 2706, [0, 48, 14, 38], 171, 20]] as const)("on Hard %s: %i health and blows of %j; his Hall Miners %i and %i", (hard, hp, blows, minerHp, strike) => {
+  it.each([[false, 980, [0, 38, 10, 26], 80, 14], [true, 3690, [0, 48, 14, 38], 171, 20]] as const)("on Hard %s: %i health and blows of %j; his Hall Miners %i and %i", (hard, hp, blows, minerHp, strike) => {
     const f = fight([], { hard });
     expect(read(f.s, game).enc.enemies.map((e) => e.hp)).toEqual([minerHp, minerHp, hp]);
     expect(["Call the Rows", "The Great Blow", "Stand in the Dark", "Blow"].map((move) => asShown(fight([], { hard, foes: [{ ...KING, move }] })).lost)).toEqual(blows);
@@ -169,13 +169,13 @@ describe("the King takes the card that hurt most, and its block", () => {
       });
 
       // 2026-12-23, as asked: "at the cap of three a man already standing steps down onto the course, so three notches at once cost the last three blocks that have not fired."
-      it("past both notches at one blow the last two blocks are taken, though two of his men stand already: the one called, then of those in front of him the last", () => {
+      it("past two notches at one blow the last two blocks are taken, though two of his men stand already: the one called, then of those in front of him the last", () => {
         const row: Row = ["chisel", null, "pick", "pick", "pick", "pick"];
         const strikes = asShown(fight(row, { before: tough })).hits[0]![1];
-        // One blow of the Chisel, which finds the farthest, takes him past both.
+        // One blow of the Chisel, which finds the farthest, takes him past two.
         const f = fight(row, { before: (es) => {
           tough(es);
-          const part = Math.floor((strikes - 1) / (TOP - 1));
+          const part = strikes - 1;
           Object.assign(es.enc.enemies.at(-1)!, { hp: part * TOP + 1, maxHp: part * KING_PARTS });
         } });
         const turn = asShown(f);
@@ -271,7 +271,7 @@ describe("the King takes the card that hurt most, and its block", () => {
       expect(all(open(3))).toBe(all(open(undefined)));
     });
 
-    it("a wall there takes the whole hit, even as it falls; any other standing thing is thrown down; what is laid there and does not stand holds nothing, nor does what lies flat", () => {
+    it("what stands there holds off its share, a wall its health where that is more, and any other thing is thrown down; what is laid there and does not stand holds nothing, nor does what lies flat", () => {
       const on = (row: Row, foes: readonly FoePut[] = [], guard = 500) => {
         const f = staffed(row, 0, { guard, foes: [...foes, { ...KING, move: "Blow" }] });
         const turn = asShown(f), c = courseIn(turn.next, game);
@@ -280,12 +280,46 @@ describe("the King takes the card that hurt most, and its block", () => {
       // What a wall gains each Work is there before his blow.
       const [WALL, GAINS] = [60, 5];
       expect(on([{ stands: { kind: "wall", health: WALL } }, "pick"])).toEqual({ lost: 0, signs: [["holds", { block: 0 }, 19, "it"]], stands: [WALL + GAINS - 19] });
-      expect(on([{ stands: { kind: "wall", health: 5 } }, "pick"])).toEqual({ lost: 0, signs: [["holds", { block: 0 }, 19, "it"]], stands: [] });
-      expect(on([{ stands: "cairn" }, "pick"])).toEqual({ lost: 0, signs: [["holds", { block: 0 }, 19, "it"], ["throws", "it", undefined, undefined]], stands: [] });
-      expect(on(["wall"]).lost, "one she lays there this turn").toBe(0);
+      const HELD = NUMBERS.held, LEFT = 19 - HELD;
+      expect(on([{ stands: { kind: "wall", health: 1 } }, "pick"])).toEqual({ lost: LEFT, signs: [["holds", { block: 0 }, HELD, "it"], ["heaves", { block: 0 }, LEFT, "it"]], stands: [] });
+      expect(on([{ stands: "cairn" }, "pick"])).toEqual({ lost: LEFT, signs: [["holds", { block: 0 }, HELD, "it"], ["throws", "it", undefined, undefined], ["heaves", { block: 0 }, LEFT, "it"]], stands: [] });
+      expect(on([{ kind: "wall", tier: 3 }]).lost, "one she lays there this turn").toBe(0);
       expect(on(["pick"])).toEqual({ lost: 19, signs: [["heaves", { block: 0 }, 19, undefined]], stands: [] });
       const turf = [{ stands: { kind: "turf", health: 5 } }] as const;
       expect([on(turf, [], 0), on(turf, [RANK[0]!], 0)].map((t) => t.signs[0]![0]), "a Hall Miner's strike has laid it flat before his blow").toEqual(["holds", "heaves"]);
+    });
+
+    // 2026-12-23, as asked: "he takes 30 and more from the ones that win, by things one can see coming and answer".
+    it("each time he sets it again that hit gains as much, on Regular and on Hard, and a turn he loses gains it nothing", () => {
+      const wall = [{ stands: { kind: "wall", health: 900 } }] as const;
+      for (const hard of [false, true]) {
+        const deeper = NUMBERS.deeper[hard ? 1 : 0], ups: number[] = [];
+        const f = staffed(wall, 3, { hard });
+        let s = f.s;
+        for (let k = 0; k < 3; k++) {
+          const turn = asShown({ ...f, s });
+          ups.push(did(turn, "heaves", "holds")[0]!.n!);
+          s = turn.next;
+        }
+        const [blow, dark] = hard ? [19, 14] : [13, 10];
+        expect(ups).toEqual([blow, dark! + deeper, blow! + 2 * deeper]);
+      }
+      const deepOf = (s: GameState, f: FoeFight) => stateOfFoe(s, f.foes.at(-1)!)?.own?.["deep"];
+      const first = fight([], { foes: [KING], before: tough }), once = press(first).next, lost = staffed([], 2, { foes: [{ ...KING, stilled: true }] });
+      expect([deepOf(once, first), deepOf(press({ ...first, s: once }).next, first), deepOf(press(lost).next, lost)]).toEqual([undefined, 1, undefined]);
+    });
+
+    it("what is left of it is hers past any Guard, as Work says", () => {
+      const deep = (row: Row, k: number) => staffed(row, 0, { guard: 500, before: (es, c) => void (c.foes![es.enc.enemies.at(-1)!.uid]!.own = { deep: k }) });
+      const up = 19 + 2 * NUMBERS.deeper[1], GAINS = 5;
+      const holds = (row: Row) => {
+        const turn = asShown(deep(row, 2));
+        return [turn.lost, ...did(turn, "holds", "heaves").map((x) => x.n)];
+      };
+      for (const row of [[{ stands: "cairn" }], [{ stands: { kind: "wall", health: 1 } }]] as const) expect(holds(row)).toEqual([up - NUMBERS.held, NUMBERS.held, up - NUMBERS.held]);
+      expect(holds([{ stands: { kind: "wall", health: up - 1 - GAINS } }])).toEqual([1, up - 1, 1]);
+      expect(holds([{ stands: { kind: "wall", health: up } }])).toEqual([0, up]);
+      expect(asShown(deep([], 2)).lost).toBe(up);
     });
 
     it("the number over his head is what comes over the course, and his Rise is in both", () => {

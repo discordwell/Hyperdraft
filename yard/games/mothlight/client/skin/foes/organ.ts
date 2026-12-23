@@ -85,11 +85,11 @@ export const organ: Build = (kit) => {
     f.plume(fire, 1, [0, -0.6, 0, 1], [0, 1.8, 0, 1.9], [0, 6, 0, 0]);
     return f;
   });
-  kit.moves(({ time, wind, strike, hit, move, tell }) => {
+  kit.moves(({ time, wind, strike, flares, hit, move, tell }) => {
     const told = 5 - (tell("counts") || 5), loose = 1 - tell("health"), fallen = tell("fallen"), sounds = move < 0 ? strike : 0;
     times(5, (i) => {
       const warn = i === 4 ? clamp(told - 3) * (0.3 + 0.28 * sin(time * 9)) : 0;
-      kit.lamps[SPEAKS + i] = (ramp(told, i + 0.1, i + 0.9) * (0.95 + 0.08 * sin(time * 4 + i)) + warn + 1.1 * sounds + 0.5 * strike) * (1 - fallen);
+      kit.lamps[SPEAKS + i] = (ramp(told, i + 0.1, i + 0.9) * (0.95 + 0.08 * sin(time * 4 + i)) + warn + 1.1 * sounds + 0.5 * flares) * (1 - fallen);
     });
     const breath = 0.5 + 0.5 * sin(time * 1.5);
     pipes.forEach(({ part, x, y, seed }) => {
@@ -160,7 +160,7 @@ export const pipeEel: Build = (kit: Kit) => {
   last.plume(fin, 0.2, [9, 0, 0, 2], [16, -4, 0, 3.6], [23, -9, 0, 0]);
   for (const s of sides) pipe.plume(fin, 0.18, [6, -9, s * 8, 2.4], [12, -17, s * 13, 5], [20, -22, s * 14, 0]);
   const bubbles = [0, 1, 2, 3].map((i) => { const b = joint(body, 0, 0, 0); b.oval(["#aeeaff", 0.3, 0.08, 0.5], 0, 0, 0, 2.7 - i * 0.4); b.oval(fire, -0.9, 0.9, 1.8, 0.5); return b; });
-  kit.moves(({ time, wind, strike, hit, move, tell }) => {
+  kit.moves(({ time, wind, strike, flares, hit, move, tell }) => {
     const nth = Math.round(tell("nth")), pitch = 1 + nth * 0.4, fallen = tell("fallen"), long = LENGTHS[nth] ?? 0.62, wheeze = move === 1 ? strike : 0, blast = strike - wheeze;
     // They keep time with each other: a third of a turn apart round the same slow ring.
     const turn = time * 1.5 + nth * (TAU / 3);
@@ -170,7 +170,7 @@ export const pipeEel: Build = (kit: Kit) => {
     swim.forEach((s, i) => { s.rotation.z = 0.24 * sin(time * 3.1 * pitch ** 0.5 - i * 0.95 + nth) + CURL[i]! * (1 - 0.7 * strike) - 0.3 * fallen; s.rotation.y = 0.18 * cos(time * 3.1 - i * 0.9); });
     eye.scale.y = max(0.08, (1 - 0.92 * max(0, sin(time * 1.4 + nth)) ** 160) * (1 - 0.88 * hit) * (1 - 0.35 * strike) * (1 - 0.9 * fallen));
     lid.position.y = 10 - 2.6 * strike - 2 * hit + 0.6 * tell("company");
-    kit.lamps[SPEAKS] = (0.25 + 0.2 * tell("company") + 0.12 * sin(time * 3 * pitch) + 1.1 * strike) * (1 - fallen);
+    kit.lamps[SPEAKS] = (0.25 + 0.2 * tell("company") + 0.12 * sin(time * 3 * pitch) + 1.1 * flares) * (1 - fallen);
     bubbles.forEach((b, i) => {
       const go = (time * (0.42 + 0.1 * i) * pitch + i * 0.27 + strike * 0.3) % 1;
       const tip = pipe.rotation.z;

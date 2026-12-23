@@ -1,25 +1,41 @@
 import * as T from 'three'
-import { p } from './palette.ts'
-import { eye, type Joint, type Knot } from './sculpt.ts'
+import { hers, p } from './palette.ts'
+import { CUPS, eye, type Cup, type Joint, type Knot } from './sculpt.ts'
 import type { Rig } from './poses.ts'
 
-/** An arm of Maren's: its skin, its pale side and the cups along it. */
-export function suckers(j: Joint, path: Knot[], spacing: number, side: number) {
-  const curve = j.tube(p.rose, path, 3, p.pink, 6)
-  const count = Math.floor(curve.getLength() / spacing)
-  for (let i = 1; i < count; i++) {
-    const t = (i + .1) / count, u = curve.getUtoTmapping(t, 0)
-    const at = curve.getPoint(u), dir = curve.getTangent(u)
-    const q = u * (path.length - 1), k = Math.floor(q)
-    const r = T.MathUtils.lerp(path[k]![3], path[k + 1]![3], q - k)
-    if (r < .6) continue
-    at.addScaledVector(new T.Vector3(dir.y, -dir.x, 0).normalize(), r * .68 * side)
-    at.z += r * .68
-    const tilt = Math.atan2(dir.y, dir.x), size = Math.min(spacing * .46, r * .405)
-    j.oval(p.pink, at.x, at.y, at.z, size, size * .76, size * .41, tilt)
-    if (j.detail) j.oval('#aa6287', at.x, at.y, at.z + size * .38, size * .53, size * .35, size * .12, tilt)
+/** An arm of Maren's: its skin, its pale side and the two rows of cups along that. */
+export function suckers(j: Joint, path: Knot[], spacing: number, side: 1 | -1) {
+  const curve = j.tube(hers.back, path, 3, hers.pale, 4, side), length = curve.getLength(), n = path.length-1
+  const cups: Cup[] = []
+  // `u` runs along the line's own points, as its thickness does.
+  const thick = (u: number) => { const q = Math.min(u*n, n-1e-6), k = Math.floor(q); return T.MathUtils.lerp(path[k]![3], path[k+1]![3], q-k) }
+  for (const row of [-1, 1]) {
+    for (let d = length*(row < 0 ? .13 : .16); d < length*.97;) {
+      const u = curve.getUtoTmapping(d/length, 0), r = thick(u), way = curve.getTangent(u)
+      const size = Math.min(r*.37, spacing*.35)*T.MathUtils.smoothstep(d/length, .06, .34)
+      d += Math.max(1.4, size*2.75)
+      if (size < .8) continue
+      const turn = Math.atan2(CUPS.front, CUPS.side)+row*.55
+      const out = new T.Vector3(way.y, -way.x, 0).normalize().multiplyScalar(side*Math.cos(turn)).setZ(Math.sin(turn))
+      const at = curve.getPoint(u).addScaledVector(out, r*.93)
+      cups.push({ x: at.x, y: at.y, z: at.z, r: size, face: out, way })
+    }
   }
+  j.cups(cups, hers.ring, hers.well)
 }
+/** An arm's line with its end rolled up: so long, so many times round, against the clock or with it. */
+function rolled(line: readonly Knot[], long: number, turns: number): Knot[] {
+  const [a, b] = line.slice(-2) as [Knot, Knot], from = Math.atan2(b[1]-a[1], b[0]-a[0]), N = 7
+  const all = [...line]
+  let [x, y, z] = b
+  for (let i = 1; i <= N; i++) {
+    const v = i/N, angle = from+turns*2*Math.PI*(.5*v+.5*v**2)
+    x += Math.cos(angle)*long/N; y += Math.sin(angle)*long/N; z += .25
+    all.push([x, y, z, b[3]*(1-v)**.8+.12])
+  }
+  return all
+}
+
 export function bottle(j: Joint, glass?: T.Material) {
   const section = [[0, -7], [3, -7], [4, -6], [4, 2], [3.6, 3], [1.8, 4], [1.8, 6], [2.4, 6], [2.4, 7], [1.6, 7], [1.6, 5], [0, 5]]
   const vessel = new T.LatheGeometry(section.map(([x, y]) => new T.Vector2(x, y)), glass ? 72 : 12)
@@ -41,41 +57,62 @@ export function bottle(j: Joint, glass?: T.Material) {
 export type Arms = Readonly<Partial<Record<number, Knot[]>>>
 
 export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean | Arms) {
+  j.smooth = true
+  const { back, pale } = hers
   const dome = j.joint(-4, 9, -4)
-  dome.oval(p.rose, -6, 10, -1, 21, 24, 20, .52, 3, p.pink)
+  dome.oval(back, -6, 10, -1, 21, 24, 20, .52, 3, pale)
   moves.push(({ breath: b, strike: a, recoil: h }) => {
     j.rotation.y = .25 + .07 * b + .11 * h - .23 * a
     dome.scale.set(1 - .04 * b + .26 * a - .22 * h, 1 + .035 * b - .23 * a, 1 + .035 * b)
     dome.rotation.z = .05 * b + .75 * a - .25 * h
   })
-  j.oval(p.rose, 4, 5, 4, 19, 15, 16, -.1, 3, p.pink)
-  j.oval(p.rose, 3, -3, 3, 19.4, 10, 15, 0, 3, p.pink)
-  // The far eye turns out away from us, with just its gold edge visible.
-  for (const side of [-1, 1]) {
-    const near = side < 0
-    const bump = j.joint(near ? 1 : 19, near ? 14 : 15, near ? 16 : -1)
-    bump.scale.setScalar(.67)
-    bump.rotation.y = near ? -.08 : .63
-    bump.oval(p.rose, 0, 0, 0, 8.5, 9.5, 8, 0, 3, p.pink)
-    bump.oval(p.wine, 0, 1, 5, 7.3, 6.4, 4)
-    bump.oval('#ecdb9c', 0, 1, 6.9, 6.8, 5.7, 3.4)
-    const pupil = new T.SphereGeometry(1, j.detail ? 24 : 14, j.detail ? 8 : 5).scale(6.46, 1.08, .12)
-    const v = pupil.attributes['position']!
-    for (let i = 0; i < v.count; i++) {
-      const z = Math.sqrt(1 - (v.getX(i) / 6.8) ** 2 - (v.getY(i) / 5.7) ** 2)
-      v.setZ(i, v.getZ(i) + 7.06 + 3.4 * z)
-    }
-    bump.paint(pupil.translate(0, 1, 0), p.pupil, 1)
-    bump.oval(p.foam, -2, 2.65, 10, .67, .52, .4, 0, 1)
+  // In a flat drawing her head lies over the roots of her arms, which come out of it in a round one.
+  const head = j.joint()
+  if (j.flat) {
+    head.userData['flat'] = 27
+    head.oval(back, 3.7, 3.4, 4, 19.4, 16.4, 16, -.05, 3, pale)
+  } else {
+    head.oval(back, 4, 5, 4, 19, 15, 16, -.1, 3, pale)
+    head.oval(back, 3, -3, 3, 19.4, 10, 15, 0, 3, pale)
+  }
+  // The far eye turns out away from us, past the edge of her head.
+  for (const near of [true, false]) {
+    const brow = near ? j.joint(7, 12, 14) : j.joint(19.5, 13.5, 1), R = near ? 6.8 : 6
+    brow.rotation.y = near ? .1 : .72
+    brow.oval(back, 0, 0, 0, R * 1.3, R * 1.3, R * 1.1, 0, 3, pale)
+    const ball = brow.joint(0, 0, R * .5)
+    // The gold lies in the ball as deep as the amber round it, so that one ends where the other begins.
+    const on = (x: number, y = 0) => j.flat ? R * .5 : R * (.3 + .6 * Math.sqrt(Math.max(0, 1 - (x * x + y * y) / .66)))
+    ball.oval(p.pupil, 0, 0, 0, R * 1.1, R * 1.08, R * .5)
+    ball.oval(hers.amber, 0, 0, 0, R * .96, R * .94, R * .84, 0, 1)
+    ball.oval(hers.gold, 0, -.03 * R, R * .3, R * .81, R * .79, R * .6, 0, 1)
+    // A bar with round ends, that stays level however she turns.
+    ball.tube(p.pupil, [[-.66, .04, .01], [-.58, .03, .12], [-.36, 0, .19], [0, -.02, .22], [.36, 0, .19], [.58, .03, .12], [.66, .04, .01]].map(([x, y, r]): Knot => [x! * R, y! * R, on(x!), r! * R, .2]), 1)
+    ball.oval(p.foam, -.3 * R, .38 * R, on(.3, .38), .19 * R, .16 * R, .1 * R, .3, 1)
+    ball.oval(p.foam, .4 * R, -.36 * R, on(.4, .36), .08 * R, .07 * R, .05 * R, 0, 1)
+    const lid = brow.joint(0, 0, R * .5)
+    for (const [i, part] of [brow, ball, lid].entries()) part.userData['flat'] = (near ? 28 : 10)+i
+    lid.lid(back, R * 1.1, 3, pale, p.pupil)
+    moves.push(({ t, breath: b, strike: a, recoil: h, coil: c, sink: s, shut = 0, look = [0, 0] }) => {
+      // Only a fight's clock runs past one round of her limbs (alive.ts): a drawing's lids are its own.
+      const blink = t > 6.4 && t % 7.1 > 6.86 ? Math.sin((t % 7.1 - 6.86) / .24 * Math.PI) : 0
+      const down = Math.min(1, Math.max(shut, blink, h, .4 * c * (1 - a)))
+      ball.visible = down < .95
+      // Up, it lies in her brow with its lash: a dark line over an open eye is a frown.
+      lid.visible = j.flat ? !ball.visible : down > .02
+      lid.rotation.x = -2.5 * (1 - down) ** 1.9
+      ball.rotation.set(-.3 * look[1], .3 * look[0] + .1 * a - (near ? 0 : .34), .7 * (.19 * a - .28 * c - .49 * h + .95 * s) - .04 * b)
+      lid.rotation.z = (near ? -.3 : .3) * h
+    })
   }
   const arms: Knot[][] = [
-    [[-8, 0, -5, 6], [-25, -2, -9, 5], [-37, 8, -6, 3], [-47, 6, -3, 2], [-46, -2, 0, 1.4], [-42, -1, 0, .1]],
-    [[-6, -5, 1, 8], [-24, -14, 3, 6], [-39, -11, 4, 4], [-49, -18, 6, 2.5], [-46, -25, 7, 1.7], [-41, -23, 8, .1]],
-    [[-3, -4, -8, 6], [-7, -19, -6, 5.6], [-23, -40, 0, 3], [-29, -37, 1, 2], [-26, -33, 2, .1]],
-    [[10, -3, -7, 7], [16, -20, -7, 5], [24, -37, -1, 3.3], [34, -37, 0, 2], [36, -31, 1, .1]],
-    [[14, -1, -1, 6], [27, -5, -3, 4.7], [38, 2, -1, 3.7], [40, 14, 1, 2.6], [46, 16, 2, 1.9], [48, 12, 3, 1], [45, 11, 4, .1]],
-    [[11, -4, 6, 7], [24, -14, 7, 5.4], [37, -15, 8, 3.6], [45, -8, 7, 2.4], [51, -10, 6, 1.7], [51, -16, 6, .2]],
-    [[9, -3, 11, 7], [9, -18, 14, 5.7], [18, -29, 17, 4], [20, -39, 19, 2.5], [12, -42, 20, 1.6], [10, -38, 21, .2]],
+    rolled([[-8, 0, -5, 6], [-25, -2, -9, 5], [-37, 8, -6, 3.4], [-43, 13, -4, 2.4]], 21, 1.15),
+    rolled([[-6, -5, 1, 8], [-24, -14, 3, 6], [-39, -11, 4, 4], [-46, -14, 5, 2.8]], 22, 1.05),
+    rolled([[-3, -4, -8, 6], [-7, -19, -6, 5.6], [-23, -36, -1, 3.4]], 20, -1.1),
+    rolled([[10, -3, -7, 7], [16, -20, -7, 5], [24, -35, -1, 3.3]], 20, 1.1),
+    rolled([[14, -1, -1, 6], [27, -5, -3, 4.7], [38, 2, -1, 3.7], [41, 11, 1, 2.8]], 21, 1.15),
+    rolled([[11, -4, 6, 7], [24, -14, 7, 5.4], [37, -15, 8, 3.6], [44, -10, 7, 2.6]], 20, -1.05),
+    rolled([[9, -3, 11, 7], [9, -18, 14, 5.7], [18, -29, 17, 4], [19.5, -38, 19, 2.8]], 19, -1.05),
     [[0, -3, 11, 8], [-9, -12, 19, 6.5], [-12, -23, 21, 4.5], [-5, -26, 28, 3.1], [1, -22, 29, 2], [-1, -18, 29, .2]],
   ]
   if (healed) arms[4] = [[14, -1, -1, 6], [24, -2, 2, 5.1], [30, 1, 5, 4.5], [33, 5, 6, 4.3]]
@@ -88,8 +125,8 @@ export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean |
     // Where another's arm goes round this one, and which way it runs there (client/board/holdfast.ts).
     for (const [name, k] of [['elbow', 1], ['wrist', 2]] as const) if (path[k]) arm.joint(path[k]![0], path[k]![1], path[k]![2]).name = name + i
     if (healed && i === 4) {
-      arm.oval(p.pink, 19, 6, 7, 4.3, 3.1, 4.4, -.56)
-      arm.oval('#b98ca4', 20, 7.6, 7.6, 3.5, 1.7, 3.5, -.56)
+      arm.oval(pale, 19, 6, 7, 4.3, 3.1, 4.4, -.56)
+      arm.oval(hers.scar, 20, 7.6, 7.6, 3.5, 1.7, 3.5, -.56)
     }
     if (i === 7) {
       const glass = arm.joint(-5, -19, 12); glass.rotation.z = -.32

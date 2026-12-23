@@ -113,6 +113,8 @@ const LOOPS_KEPT = 5;
  * fast they sink where a page asks for quiet with no blow to cover it.
  */
 const DIP = { down: 0.015, hold: 0.12, up: 0.4, hush: 0.08 } as const;
+/** The beds through a wall (game.ts `GameAudio.muffled`): what of them passes it, Hz, and in the open; and how fast it is between them, a time constant, s. */
+const WALL = { behind: 480, open: 18_000, opens: 0.12, shuts: 0.2 } as const;
 /**
  * The same sound asked for again this soon after itself, at the same pitch, is one of a burst (coins, points, ticks): each
  * stands `step` dB under the one before it, down to `most`, so a burst is no louder than two of them.
@@ -130,7 +132,7 @@ const TURNS = 0.4;
 /** What a tune is heard through: two filters each way, so that what is outside is gone and not only less, and its level. */
 type Way = { readonly from: readonly BiquadFilterNode[]; readonly to: readonly BiquadFilterNode[]; readonly gain: GainNode };
 
-type Buses = { readonly master: GainNode; readonly music: GainNode; readonly effects: GainNode; readonly ui: GainNode; readonly dip: GainNode };
+type Buses = { readonly master: GainNode; readonly music: GainNode; readonly effects: GainNode; readonly ui: GainNode; readonly dip: GainNode; readonly wall: BiquadFilterNode | null };
 /**
  * A bed playing: `resume` plays a file bed's element again (and fades it in), after the page was hidden. `loop`: when a
  * drawn loop's round began or will begin, on the audio clock, for a layer of it to join in step. `level`: how loud it
@@ -177,6 +179,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   private dipped = { dB: 0, until: 0 };
   /** How far they stand down whatever sounds, dB, for as long as the page asks for it (game.ts `GameAudio.hush`). */
   private hushed = 0;
+  /** Whether they are heard through a wall (game.ts `GameAudio.muffled`). */
+  private behind = false;
   private wanted: readonly string[] = [];
   private soon: readonly string[] = [];
   /** Whether a loop is being drawn ahead of its page. */
@@ -251,7 +255,15 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     const master = gain(limiter);
     const dip = gain(master);
     dip.gain.value = dbToGain(-this.hushed);
-    this.buses = { master, music: gain(dip), effects: gain(master), ui: gain(master), dip };
+    // Only a game that has a wall has the filter in its beds' way.
+    const wall = this.audio.muffled === undefined ? null : ctx.createBiquadFilter();
+    if (wall !== null) {
+      wall.type = "lowpass";
+      wall.Q.value = 0.5;
+      wall.frequency.value = this.behind ? WALL.behind : WALL.open;
+      wall.connect(dip);
+    }
+    this.buses = { master, music: gain(wall ?? dip), effects: gain(master), ui: gain(master), dip, wall };
     this.applyVolumes();
     void ctx.resume();
     // Every file bed's element, loaded inside this press, so each may play later outside one (iOS); for a game whose beds
@@ -448,7 +460,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     }
   }
 
-  /** A drawn bed's loop, drawn once; past `LOOPS_KEPT`, the one longest unasked for is let go. */
+  /** A drawn bed's loop, drawn once; past `GameAudio.loopsKept`, the one longest unasked for is let go. */
   private loopOf(id: string, bed: DrawnBed): Loop {
     const had = this.loops.get(id);
     if (had !== undefined) {
@@ -465,7 +477,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       ),
     };
     this.loops.set(id, loop);
-    for (const old of [...this.loops.keys()]) if (this.loops.size > LOOPS_KEPT && !this.wanted.includes(old) && !this.soon.includes(old) && !this.beds.has(old)) this.loops.delete(old);
+    for (const old of [...this.loops.keys()]) if (this.loops.size > (this.audio.loopsKept ?? LOOPS_KEPT) && !this.wanted.includes(old) && !this.soon.includes(old) && !this.beds.has(old)) this.loops.delete(old);
     return loop;
   }
 
@@ -646,9 +658,24 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     this.ask({ ...a, from: "touch" }, { snap: false, replay: -1, seq: -1 }, LEAD * 1000, 1, 0);
   }
 
+  /** A volume let go in the settings: the game's own blow at it (game.ts `GameAudio.blow`), as soon as it is drawn; none is too late for it. */
+  onTried(a: SoundAsk): void {
+    if (this.ctx === null || this.audio.sounds[a.sound] === undefined) return this.onTouch(a);
+    void this.takesOf(a.sound).then(() => this.onTouch(a));
+  }
+
   /** The page turned: the sound its table gives the turn (game.ts `GameAudio.page`). */
   onPage(a: SoundAsk): void {
     this.ask({ ...a, from: "page" }, { snap: false, replay: -1, seq: -1 }, 0, 1, 0);
+  }
+
+  /** Whether a far sound may be heard now: the page is shown and its sound on, and nothing sounds but its beds. */
+  quiet(): boolean {
+    return this.ctx !== null && !this.hidden && this.settings.sound && this.sounding.size === 0;
+  }
+  /** A sound far off (game.ts `GameAudio.far`). */
+  onFar(a: SoundAsk): void {
+    this.ask({ ...a, from: "far" }, { snap: false, replay: -1, seq: -1 }, 0, 1, 0);
   }
 
   private ask(a: Asked, d: Pick<Delivered<GameEvent>, "snap" | "replay" | "seq">, lateMs: number, pace: number, lasts: number): void {
@@ -733,6 +760,16 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     const dip = this.buses!.dip.gain;
     dip.cancelScheduledValues(at);
     dip.setTargetAtTime(dbToGain(-dB), at, lower ? DIP.hush : DIP.up);
+  }
+
+  /** The page's beds come through a wall from now on, or no longer (game.ts `GameAudio.muffled`). */
+  setMuffled(behind: boolean): void {
+    if (behind === this.behind) return;
+    this.behind = behind;
+    const to = this.buses?.wall?.frequency;
+    if (this.ctx === null || to === undefined) return;
+    to.cancelScheduledValues(this.ctx.currentTime);
+    to.setTargetAtTime(behind ? WALL.behind : WALL.open, this.ctx.currentTime, behind ? WALL.shuts : WALL.opens);
   }
 
   /** A sound dies away from `at`, too fast to hear it end and too slowly to click. */

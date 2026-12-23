@@ -74,6 +74,14 @@ function rap(s: Synth, at: number, f: number, peak: number): void {
   s.burst({ at, dur: 0.02, type: "bandpass", freq: f * 3.2, q: 0.7, attack: 0.0008, peak: 0.7 * peak });
 }
 
+/** When the clam's shell claps to in its voice, ms. */
+export const CLAP = 200;
+/** Two halves of a brass shell, met. */
+function shell(s: Synth, at: number): void {
+  s.burst({ at, dur: 0.035, type: "bandpass", freq: 1500, q: 0.6, attack: 0.0006, peak: 1 });
+  s.modal(at, [{ f: s.vary(540, 0.04), decay: 0.1, amp: 0.8 }, { f: 1190, decay: 0.07, amp: 0.4 }, { f: 1720, decay: 0.34, amp: 0.3 }, { f: 2650, decay: 0.2, amp: 0.1 }]);
+}
+
 /** Noise through a mouth, `turns` times a second caught and let go: stone that sticks and slips, a wet lip, a gill. */
 function rasp(s: Synth, at: number, dur: number, from: number, to: number, q: number, turns: number, peak: number): void {
   const gate = s.ctx.createGain();
@@ -207,11 +215,20 @@ export const VOICES = {
       iron(s, at + 0.02, s.vary(1650, 0.08), 0.1, 0.28);
     }
   }),
-  // A brass shell eased open, and shut.
+  // A brass shell eased open, and shut. Its bite is the same two; between turns it does the one or the other.
   "voice.clam": fx("effects", 440, -4, 2, (s) => {
     s.grains({ at: 0, span: 0.17, count: 7, dur: [0.004, 0.008], freq: [900, 1500], q: 3, db: [-19, -13], accel: 0.8 });
-    s.burst({ at: 0.2, dur: 0.035, type: "bandpass", freq: 1500, q: 0.6, attack: 0.0006, peak: 1 });
-    s.modal(0.2, [{ f: s.vary(540, 0.04), decay: 0.1, amp: 0.8 }, { f: 1190, decay: 0.07, amp: 0.4 }, { f: 1720, decay: 0.34, amp: 0.3 }, { f: 2650, decay: 0.2, amp: 0.1 }]);
+    shell(s, CLAP / 1000);
+  }),
+  "shell.opens": fx("effects", 520, -6, 2, (s) => {
+    s.grains({ at: 0, span: 0.36, count: 13, dur: [0.004, 0.009], freq: [800, 1500], q: 3, db: [-15, -8], accel: 1.3 });
+    creak(s, 0.01, 0.38, s.vary(96, 0.05), 0.5);
+    s.modal(0.36, [{ f: s.vary(540, 0.04), decay: 0.07, amp: 0.2 }, { f: 1720, decay: 0.24, amp: 0.13 }, { f: 2650, decay: 0.12, amp: 0.04 }]);
+  }),
+  "shell.shuts": fx("effects", 420, -6, 2, (s) => {
+    s.burst({ at: 0, dur: 0.06, type: "bandpass", freq: 700, to: 1300, q: 0.9, attack: 0.045, peak: 0.3 });
+    shell(s, 0.06);
+    s.burst({ at: 0.065, dur: 0.09, type: "lowpass", freq: 480, q: 0.7, attack: 0.002, peak: 0.6 });
   }),
   // Three flicks of a small fish at the top of the water.
   "voice.fish": fx("effects", 260, -7, 3, (s) => {
@@ -682,6 +699,8 @@ const VOICE_OF: Readonly<Record<string, Call>> = {
 
 /** The few moves that have a sound of their own, laid under the voice. */
 export const MOVES: Readonly<Record<string, keyof typeof VOICES>> = { moth_1_wright_2: "slip", moth_1_wright_3: "tacks", moth_2_flow_0: "sung.run", moth_2_abbot_1: "beads" };
+/** The clam's bite: its own voice, and the clap of it is the blow. */
+export const BITE = "moth_1_clam_0";
 /** Whose Block is planks: heard going on, and coming off. */
 export const PLANKED = "moth_1_wright";
 

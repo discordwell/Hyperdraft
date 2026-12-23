@@ -70,6 +70,8 @@ function handled(what: Touch, on: Touched): SoundAsk | null {
       touchedAt = now;
       return { sound: "card.over", ...(on.kind === "card" ? {} : { rate: 0.8, gain: -6 }) };
     }
+    case "down":
+      return null;
     case "press":
       if (pressAnswered()) return null;
       // One pressed that is not in her hand is picked up to be looked at, or taken.
@@ -127,5 +129,6 @@ export const audio: GameAudio<Shape> = {
   over: overTurned,
   model: changed,
   touch: handled,
+  blow: { sound: "land.hit.2" },
   early: true,
 };
