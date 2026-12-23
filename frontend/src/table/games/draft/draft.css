@@ -1,0 +1,4 @@
+/* The dining car: ivory cloth in the sun, lilac in the shade, and the strip the lacquer of its wall. */
+.t-table[data-game=draft] { background: linear-gradient(100deg, #a0b6e2, #aeb0dc 50%, #c2a4ce); }
+.t-table[data-game=draft] .t-strip { background: #0e2a33; color: #e3ece6; --t-ink-2: #a9bfc0; --t-line: rgb(255 255 255 / .14); }
+.t-table[data-game=draft] .t-strip .t-button { background: none; color: inherit; border-radius: 8px; padding: 0 10px; font-weight: 500; } .t-table[data-game=draft] .t-strip .t-button:hover { background: var(--t-line); }

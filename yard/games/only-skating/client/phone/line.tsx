@@ -22,7 +22,7 @@ import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { termPage, useTerms } from "../../../../packages/shell/src/wiki/terms.ts";
 import type { LineChip } from "../line.tsx";
 import { GOD_TRICK_WORDS, KIND_FOR, KIND_NAME, LINE_LOOK, LINE_UID, SPOT_WORDS, ULTIMATE, closingWords, landingAt, landings, spotEaten, spotLine, sumOf, sumWords } from "../line.tsx";
-import { figure, partsSaid } from "../sum.tsx";
+import { figure, partsSaid, wholeFigure } from "../sum.tsx";
 import type { GlyphName, Kind, LineTurn, LineView, SpotShape } from "../shape.tsx";
 import { CONTROL, KINDS, TERM, VALUE, ZONE, kindGlyph, spotGlyph } from "../shape.tsx";
 import { LINE_CELL, LINE_H } from "./table.ts";
@@ -55,8 +55,8 @@ const cellLook = (w: number, extra?: CSSProperties): CSSProperties => ({
   ...extra,
 });
 
-/** The size `said` is written at in the points' cell, `most` where it fits: a digit of the plain face is 0.57 em wide. */
-const inCell = (said: string, most: number): number => Math.min(most, Math.floor((LINE_CELL.points - 4) / (said.length * 0.57)));
+/** The size `said` is written at in a cell `w` wide (the points' own), `most` where it fits: a digit of the plain face is 0.57 em wide. */
+const inCell = (said: string, most: number, w: number = LINE_CELL.points): number => Math.min(most, Math.floor((w - 4) / (said.length * 0.57)));
 
 /** One count of the line: its glyph over its number, its words a tap's popout, its term where it has one. */
 function Cell(props: { readonly glyph: GlyphName; readonly n: number | string; readonly valueOf?: string; readonly term: string | null; readonly title: string; readonly line: string; readonly w?: number; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>>; readonly children?: ReactNode }) {
@@ -64,8 +64,8 @@ function Cell(props: { readonly glyph: GlyphName; readonly n: number | string; r
   return (
     <span {...tip} {...props.attrs} role="img" aria-label={`${props.title}: ${props.n}`} className="display" style={cellLook(props.w ?? LINE_CELL.count, props.style)}>
       <Glyph name={props.glyph} size={18} />
-      <span data-value-of={props.valueOf} style={{ fontSize: "var(--fs-md)" }}>
-        {props.n}
+      <span data-value-of={typeof props.n === "number" && !wholeFigure(props.n) ? undefined : props.valueOf} style={{ fontSize: typeof props.n === "number" ? inCell(figure(props.n), 16, props.w ?? LINE_CELL.count) : "var(--fs-md)" }}>
+        {typeof props.n === "number" ? figure(props.n) : props.n}
       </span>
       {props.children}
     </span>
@@ -132,7 +132,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
   const title = open ? `Your line: ${sumWords(v)}` : "Your line";
   const sum = sumOf(v);
   const times = sum.times;
-  const points = String(sum.points);
+  const points = figure(sum.points);
   const stacked = sum.plain > 0 && inCell(`${points}×${figure(times)}`, 12) < 12;
   const named = props.cards.map((c) => `${c.name} +${c.points}${c.framed === undefined ? "" : ` (${c.framed} has it in a frame: it counts only if you land there)`}`).join(", ");
   const pointsLine = `What your cards add up to: ${v.points.tricks} from tricks${times === 1 ? "" : `, times ${figure(times)} (${partsSaid(v.times.parts)})`}, and ${v.points.plain} from plain cards, added after. Nothing hits until you land it.${named === "" ? "" : ` In it: ${named}.`}${v.counter === null ? "" : ` ${v.counter}`}`;
@@ -190,7 +190,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
             are too wide for the cell. */}
         {props.dealt && (
           <span style={{ display: "inline-flex", flexDirection: sum.plain > 0 && !stacked ? "row" : "column", alignItems: "center", gap: 1, fontSize: sum.plain > 0 ? 12 : inCell(points, 16), letterSpacing: sum.plain > 0 ? 0 : undefined }}>
-            <span data-value-of={VALUE.line}>{sum.points}</span>
+            <span data-value-of={wholeFigure(sum.points) ? VALUE.line : undefined}>{points}</span>
             {times !== 1 && (
               <span data-line-times={figure(times)} style={{ fontSize: sum.plain > 0 ? 12 : inCell(`×${figure(times)}`, 14), color: "var(--game-spin)" }}>
                 ×{figure(times)}
@@ -199,8 +199,8 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
           </span>
         )}
         {props.dealt && sum.plain > 0 && (
-          <span data-value-of={VALUE.linePlain} style={{ fontSize: stacked ? 12 : inCell(`+${sum.plain}`, 16) }}>
-            +{sum.plain}
+          <span data-value-of={wholeFigure(sum.plain) ? VALUE.linePlain : undefined} style={{ fontSize: stacked ? 12 : inCell(`+${figure(sum.plain)}`, 16) }}>
+            +{figure(sum.plain)}
           </span>
         )}
       </span>

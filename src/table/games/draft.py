@@ -9,7 +9,7 @@ from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Result
 from src.ai.draft import quick, registry
-from src.ai.draft.port import SEAT_INDEX, SEATS, DraftGame, DraftPort, HandPort, new_game, read
+from src.ai.draft.port import SEAT_INDEX, SEATS, DraftGame, DraftPort, HandPort, go_on, new_game, read
 from src.ai.draft.words import Words
 from src.cards.cube.decks import DECKS
 from src.cards.cube.plans import PLANS
@@ -19,7 +19,6 @@ from src.table.games import _draft_board as view
 from src.table.games._mtg_tell import tell
 
 _OWN_AFFAIR = ("send", "home", "send_all", "guard", "unguard", "hold", "first")  # what comes before a move is one
-_LETS_GO = ("go:end", "go:combat", '["pass"]')      # they do nothing themselves: their step shows the board as it was
 
 
 class _Watched:
@@ -32,7 +31,7 @@ class _Watched:
             return super().apply(game, a)
         readers = game.people or (0,)
         said = {s: _said(game, a, s) for s in readers}
-        still = {s: view.board(game, SEATS[s]) for s in readers} if a.id in _LETS_GO else {}
+        still = {s: view.board(game, SEATS[s]) for s in readers}
         told: dict[int, list[Happening]] = {s: [] for s in readers}
 
         def hear(kind: str, source: Optional[str], facts: dict[str, Any]) -> None:
@@ -45,9 +44,9 @@ class _Watched:
         finally:
             g.witness = None
         for s, things in told.items():
-            own = still.get(s)
-            if things and _is_the_move(a, things[0]):
-                own = things.pop(0).board
+            own = None      # what the move leaves; where something else happens first (they let it through), as it was
+            if things:
+                own = things.pop(0).board if _is_the_move(a, things[0]) else still[s]
             things.insert(0, Happening("move", said[s], own))
         game.told = {SEATS[s]: things for s, things in told.items()}
         return result
@@ -67,9 +66,25 @@ def _said(game: DraftGame, a: Action, reader: int) -> str:
         return ""
     if a.id.startswith("go:"):
         return a.label
+    if a.kind == "choose" and isinstance(option := read(a.id)[1], tuple) and option[0] == "scry":
+        return f"Scry: {len(option[1])} on top, {len(option[2])} on the bottom"
     if a.kind == "choose" and any(t in g.obj and not view.visible(g, t, reader) for t in a.targets):
         return "Chooses a card"
     return Words(g, reader).move(read(a.id))
+
+
+def _no_more(game: DraftGame, me: int) -> Optional[DraftGame]:
+    """A look ahead at the first of "up to two": as if nothing else were chosen, for what it does would not show before
+    the second is."""
+    g = game.g
+    if g.quiet != me or g.ask is None or g.ask.seat != me or None not in g.ask.options:
+        return None
+    waits = D.being_aimed(g, me) if g.ask.window == "trigger" else None
+    if waits is None or not waits.tg:
+        return None
+    then = game.copied()
+    go_on(then, ("pick", None))
+    return then
 
 
 class _BotPort(_Watched, DraftPort):
@@ -83,6 +98,7 @@ class _PersonPort(_Watched, HandPort):
 class DraftTable(TableGame):
     id, name, port, hand = "draft", "Draft", _BotPort(), _PersonPort()
     asides = frozenset({"hold"})
+    passing = {"Game.vw": None, "Game.log": [], "DraftGame.told": {}}
 
     def decks(self) -> list[Deck]:
         return [Deck(pair, PLANS[pair].name, PLANS[pair].line, view.picture(D.CARDS[PLANS[pair].sign])) for pair in DECKS]
@@ -90,15 +106,21 @@ class DraftTable(TableGame):
     def first_match(self) -> tuple[str, str]:
         return registry.FIRST
 
+    def printed(self) -> dict[str, Any]:
+        return D.CARDS
+
     def deal(self, setup: Setup) -> Dealt:
         lists = setup.options.get("lists") or [registry.deck_list(d) for d in setup.decks]
         people = tuple(s for s in (setup.you, setup.guest) if s is not None)
-        game = new_game((list(lists[0]), list(lists[1])), setup.seed, people)
+        game = new_game((list(lists[0]), list(lists[1])), setup.seed, people, setup.options.get("prizes") or (None, None))
         bots = {seat: self.bot(seat, setup.decks[k], setup.level, setup.seed) for k, seat in enumerate(SEATS) if k not in people}
         return Dealt(game, SEATS, bots)
 
     def board(self, game: DraftGame, seat: str) -> dict[str, Any]:
-        return view.board(game, seat)
+        board = view.board(game, seat)
+        if (then := _no_more(game, SEAT_INDEX[seat])) is not None:
+            board = {**view.board(then, seat), "ask": board["ask"]}
+        return board
 
     def tell(self, board: dict[str, Any]) -> str:
         return tell(board)
@@ -117,7 +139,7 @@ class DraftTable(TableGame):
 
     def foresee(self, game: DraftGame, action: Action, seat: str) -> tuple[Result, bool]:
         """The move, and what it sets going if the other side lets it all happen: not sure where that side has a card
-        and mana, or something on the table, to answer with."""
+        and mana, or something on the table, to answer with, nor of "up to two" before the second is chosen."""
         g, asked = game.g, []
 
         def hear(kind: str, _source: Optional[str], facts: dict[str, Any]) -> None:
@@ -129,7 +151,7 @@ class DraftTable(TableGame):
             result = self.hand.apply(game, action)
         finally:
             g.witness = None
-        return result, not asked
+        return result, not asked and _no_more(game, SEAT_INDEX[seat]) is None
 
     def heard(self, game: DraftGame, action: Action) -> str:
         return _said(game, action, 1 - game.g.ask.seat)

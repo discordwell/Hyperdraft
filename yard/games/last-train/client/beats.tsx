@@ -207,6 +207,8 @@ const WON_MS = 900;
 
 /** One of the game's sounds, played as it must be here (client/audio.ts). */
 const heard = (sound: Sound, how: Omit<SoundAsk, "sound"> = {}): Beat => ({ beat: "sound", sound, ...how });
+/** One laid `after` its cue by the page's own clock, which Fast does not hurry: the lever's arm, the fire and the cows go by it. */
+const instep = (sound: Sound, after: number, how: Omit<SoundAsk, "sound" | "after" | "real"> = {}): Beat => heard(sound, { ...how, after, real: true });
 /** When the arm passes a notch on its way, and when it lands, ms from the pull (lever.tsx `PULL`). */
 const NOTCH_MS = { highball: [90], wide: [230, 420] } as const;
 const LANDS_MS = { end: 130, highball: 185 } as const;
@@ -222,7 +224,7 @@ const WHISTLE_AFTER_MS = 200;
 /** Fire taking hold, `nth` of a run of them a little higher than the one before, and each after the first further under it: a train catching is one breath. The music stays down while the lever's fire goes along it. */
 const catching = (nth: number, wide: boolean): Beat => heard("fire.catch", { rate: 0.9 + 0.05 * nth, gain: nth === 0 ? 0 : -2 - 0.5 * nth, ...(wide ? { dip: 9 } : {}) });
 /** Hooves on a deck. */
-const hooves = (after: number): Beat => heard("cow.hooves", { after });
+const hooves = (after: number): Beat => instep("cow.hooves", after);
 /** How long a cow is in the air: up from beside the line, and from a carriage that goes (rail/cows.ts). */
 const CLIMB_MS = 500;
 const THROWN_MS = 430;
@@ -241,11 +243,11 @@ function pulledHighball(b: Block<LtEvent>, told: readonly Mech[]): boolean {
 function endBeats(b: Block<LtEvent>): readonly Beat[] {
   const told = flat(b).filter(isTrain);
   const light: Beat = { beat: "turn", who: FIG.engine };
-  if (told.some((e) => e.ev === "wide")) return [light, waits(WIDE_STOP_MS), ...NOTCH_MS.wide.map((after, i) => heard("lever.notch", { after, rate: 1 - 0.08 * i, gain: 2 * i })), heard("lever.stop", { after: WIDE_STOP_MS, gain: 2, dip: 9 })];
+  if (told.some((e) => e.ev === "wide")) return [light, waits(WIDE_STOP_MS), ...NOTCH_MS.wide.map((after, i) => instep("lever.notch", after, { rate: 1 - 0.08 * i, gain: 2 * i })), instep("lever.stop", WIDE_STOP_MS, { gain: 2, dip: 9 })];
   const lands = LANDS_MS.highball;
-  if (pulledHighball(b, told)) return [light, waits(lands + KNOCKS_MS), { beat: "scenery", cue: "highball", ms: WHISTLE_MS, after: lands }, heard("lever.notch", { after: NOTCH_MS.highball[0] }), heard("lever.drop", { after: lands }), heard("whistle.short", { after: lands })];
+  if (pulledHighball(b, told)) return [light, waits(lands + KNOCKS_MS), { beat: "scenery", cue: "highball", ms: WHISTLE_MS, after: lands }, instep("lever.notch", NOTCH_MS.highball[0]), instep("lever.drop", lands), instep("whistle.short", lands)];
   // A card couples quietly at first; anything else waits for the second knock too.
-  return [light, waits(LANDS_MS.end + (told.some((e) => e.ev === "couple") ? 0 : KNOCKS_MS)), heard("lever.drop", { after: LANDS_MS.end })];
+  return [light, waits(LANDS_MS.end + (told.some((e) => e.ev === "couple") ? 0 : KNOCKS_MS)), instep("lever.drop", LANDS_MS.end)];
 }
 
 /** A fight won with fire on the train: the page is held on it, whatever burned up in the winning. */
@@ -313,7 +315,7 @@ function ridingBeats(e: Mech, parent: Block<LtEvent> | undefined): readonly Beat
   switch (e.ev) {
     case "wide":
       // The whistle, and the firebox opening under it as its door is seen to (rail/wide.ts).
-      return [STEADY, { beat: "scenery", cue: "wide", n: e.n, ms: WIDE_MS }, heard("whistle.long", { after: WHISTLE_AFTER_MS, dip: 9 }), heard("firebox.open", { after: 110, gain: 3 })];
+      return [STEADY, { beat: "scenery", cue: "wide", n: e.n, ms: WIDE_MS }, instep("whistle.long", WHISTLE_AFTER_MS, { dip: 9 }), instep("firebox.open", 110, { gain: 3 })];
     case "light": {
       const { before } = beside(e, parent);
       const nth = before.findIndex((x) => !(isTrain(x) && x.ev === "light"));
@@ -335,7 +337,7 @@ function ridingBeats(e: Mech, parent: Block<LtEvent> | undefined): readonly Beat
       const next = cows === undefined ? null : flatcarOf(cows);
       // The first cows thrown in a turn say so, and no others: it is funny once.
       const throws = (x: LtEvent): boolean => isTrain(x) && (x.ev === "cows" || x.ev === "cab") && inBurnUp(x, parent);
-      const moo = after.slice(0, end < 0 ? after.length : end).some(throws) && !before.some(throws) ? [heard("cow.moo", { after: 150 })] : [];
+      const moo = after.slice(0, end < 0 ? after.length : end).some(throws) && !before.some(throws) ? [instep("cow.moo", 150)] : [];
       return [STEADY, { beat: "scenery", cue: "burnUp", ...who, ...(next === null ? {} : { n: next }), ms: BURN_UP_MS }, ...(card === undefined || n === null ? [] : [{ beat: "card", uid: card, from: ZONE.car(n), to: ZONE.discard } as Beat]), ...allTaken(hits), going, heard("hit.attack", { gain: -8 }), ...moo];
     }
     // Cows thrown from a carriage that burned up are in the air already.

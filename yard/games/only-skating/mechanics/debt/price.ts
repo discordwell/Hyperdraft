@@ -32,8 +32,8 @@ export const EACH_ONCE = "Each works once, for one debt.";
 export const ONE_EACH = "That pays one debt. With two debts you have to land it twice.";
 const onceWords = (ways: readonly Way[]): string => (ways.some((w) => w.feat === "fourByFour" || w.feat === "groove") ? ` ${ONE_EACH}` : ways.filter((w) => !w.seen).length > 1 ? ` ${EACH_ONCE}` : "");
 
-/** What his Bailiff does that his numbers do not show: how his hit grows, and his manner (the Carver's is in his hit). */
-export const hisWords = (god: Kind): string => `His hit doubles every turn.${god === "spin" ? "" : ` ${MANNER[god]}`}`;
+/** What his Bailiff does that his numbers do not show: how his hit grows, and his manner (the Carver's is the size of his hit). */
+export const hisWords = (god: Kind): string => (god === "spin" ? "His hit is half as hard again as another god's, and doubles every turn." : `His hit doubles every turn. ${MANNER[god]}`);
 
 /** The price as words: what pays it (and that it pays one debt, for whoever `owes` one already), who comes until then and in what manner, and that he is hers from then on. */
 export function priceWords(p: DebtPrice, owes = 0): string {

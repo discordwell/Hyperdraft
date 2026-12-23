@@ -7,7 +7,7 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, EnemyDef, EnemyId, EnemySlot, FlagId, Game, Gold, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
-import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, enemiesOfCase, enemyCount, favorDef, goesByName, goldRange, goldText, healthWord, lateCasesOf, mechFoeBody, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
+import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, enemiesOfCase, enemyCount, favorDef, fightHeal, goesByName, goldRange, goldText, healthWord, lateCasesOf, mechFoeBody, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, healthIn, pickOdds } from "./behaviour.ts";
@@ -261,9 +261,9 @@ function slotOnly(game: Game, slot: EnemySlot): string | null {
 /**
  * Who is in a fight and how much each can take there, for a page that sets fights side by side: those it opens with, each
  * kind once, then every later wave, then those a move or a step of it calls in. Regression (2026-12-22, hyperdraft): a
- * reader who planned a run of Delve! had to open seventeen pages for the foes of its first act.
+ * reader who planned a run of Delve! had to open seventeen pages for the foes of its first act. `sized`: own.ts `health`.
  */
-export function foesOf(game: Game, c: CaseDef): readonly Foes[] {
+export function foesOf(game: Game, c: CaseDef, sized?: WikiOwn["health"]): readonly Foes[] {
   const { enemies } = game.content;
   const said = (id: EnemyId, difficulty: "regular" | "hard"): string => [...new Set(healthIn(game, enemies[id]!, difficulty, c))].sort((a, b) => a - b).join(" to ");
   const group = (slots: readonly EnemySlot[]): readonly Foe[] => {
@@ -273,7 +273,7 @@ export function foesOf(game: Game, c: CaseDef): readonly Foes[] {
       const key = `${slot.enemy} ${only}`;
       const had = by.get(key);
       // A creature with a body of its own is said by it (core mechanic.ts `foeBody`), and no setting changes it here.
-      const body = mechFoeBody(game, slot.enemy);
+      const body = mechFoeBody(game, slot.enemy) ?? sized?.(slot.enemy, c.id) ?? null;
       const [health, hard] = body === null ? [said(slot.enemy, "regular"), said(slot.enemy, "hard")] : [body, body];
       by.set(key, had === undefined ? { name: enemies[slot.enemy]!.name, page: `e:${slot.enemy}`, health, ...(hard === health ? {} : { hard }), ...(only === null ? {} : { only }) } : { ...had, n: (had.n ?? 1) + 1 });
     }
@@ -672,7 +672,8 @@ export function paysText(game: Game, c: CaseDef): string {
   const relics = pluralOf(relicWord(w));
   // A pay of none is not said (W1 r1, looker-rules F10: "0 prize money; heal 0 health (Hard 0)" on a fight whose cells
   // pay it): a game whose fights pay their money another way says so in its own lines.
-  const heal = eco.healAfterCase.regular === 0 && eco.healAfterCase.hard === 0 ? [] : [`heal ${eco.healAfterCase.regular} ${hp} (Hard ${eco.healAfterCase.hard})`];
+  const { regular, hard } = fightHeal(game.content, c.act);
+  const heal = regular === 0 && hard === 0 ? [] : [`heal ${regular} ${hp} (Hard ${hard})`];
   // A tier's money is a number or a range, whichever way the game or the act states it (core `goldRange`): "15", or "10 to 20".
   const money = (g: Gold) => (goldText(g) === "0" ? [] : [`${goldText(g)} ${gold}`]);
   const goldOf = (tier: CaseTier): Gold => {

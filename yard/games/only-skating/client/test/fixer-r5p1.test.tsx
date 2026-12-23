@@ -388,7 +388,7 @@ describe("the map key's Fight (first-timer 3)", () => {
       // Every stop ahead worded Fight is of this kind, so the key names Fight by it.
       const stops = map.stops.map((x) => (map.kinds[x.kind] === map.kinds["fight"] ? { ...x, kind } : x));
       const box = desk();
-      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(MapKey, { map: { ...map, stops }, faces }))));
+      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(MapKey, { map: { ...map, stops }, faces, act: 1 }))));
       const item = html.match(new RegExp(`data-key-stop="${kind}"[\\s\\S]*?</span></span>`))?.[0] ?? "";
       expect((item.match(/data-glyph="face-/g) ?? []).length, kind).toBe(faces.length);
     }

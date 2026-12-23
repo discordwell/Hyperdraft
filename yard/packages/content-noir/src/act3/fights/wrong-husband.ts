@@ -29,7 +29,7 @@ export const wrongHusband: Fight = {
     id: CASE, name: "The Wrong Husband", act: 3, tier: "normal", street: false,
     mech: says("What lands on one lands on both. Drop them both, and Mrs. Sabo is a widow.", "One's hurt is both's"),
     place: { plate: "bg/case/the_wrong_husband", mirror: false, ways: [] },
-    opening: { who: { by: "person", person: MRS_SABO_PERSON }, says: "They both take sugar. They both know my mother's name." },
+    opening: null,
     people: [{ who: MRS_SABO_PERSON, at: { x: 0.06, lift: 0.05 }, figure: "person.mrs_sabo_supper" }],
     enemies: [slot(JANOS), slot(JANOS)],
     // With both men down he gets up as himself, so a widow's supper is no way out of the fight.
@@ -57,7 +57,7 @@ export const wrongHusband: Fight = {
   leads: [
     {
       def: { id: leadId("a3_61_the_wrong_husband"), act: 3, kind: "pool", title: "The Wrong Husband", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [] },
-      says: "My husband came home from work tonight. An hour later he came home again. They're both at the table.",
+      says: "My husband came home tonight. An hour later he came home again. They're both at the table.",
       by: "bust/mrs_sabo",
       story: { channel: "door", circles: ["flats"] },
     },
@@ -65,8 +65,7 @@ export const wrongHusband: Fight = {
   spot: { district: "flats", spot: [0.17, 0.5] },
   story: {
     speaker: "bust/mrs_sabo", knows: ["flats"],
-    cracked: ["Sit. Eat. He's asked me three times whether you got enough."],
-    passed: ["I had two husbands at supper. Get out of my kitchen."],
+    cracked: [],
     hands: {},
   },
 };

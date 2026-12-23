@@ -6,6 +6,7 @@
 // and the plays limit (rule 160) are a glyph and numbers. Every word each part
 // used to print is its tooltip.
 
+import type { CaseView } from "@yard/mechanics";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import type { ReactNode } from "react";
 import { skin } from "../shared/theme/skin.ts";
@@ -49,16 +50,18 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
   const gold = enc.paysGold === true;
   const have = gold ? `${pv.energy} gold` : store ? `Energy ${pv.energy}` : `Energy ${pv.energy} of ${per}`;
   const after = (n: number): string => (gold ? `${n} gold after this card` : `Energy ${n} after this card`);
+  // Where no card costs any (Fingers Farrow) the energy is drawn only in a room where it buys symbols.
+  const starless = enc.playsFree === true && (enc.mech?.["case"] as CaseView | undefined)?.sale?.pays !== "energy";
   const label = `${have}${next === null ? "" : `, ${next} after this card`}`;
   // Screen look 2, defect 11 (2026-12-04): the burst had no tooltip by hover, focus or long-press.
-  const burstTip = useTip({ page: "t:energy", title: have, line: gold ? "A card costs the gold on its corner. There is no energy, and what you don't spend is yours." : `A card costs the energy on its corner. ${store ? `This is all there is for the whole case${per === 0 ? "" : `, and ${per} more each turn`}.` : `Each turn starts with ${per}.`}` }, { reduced: props.reduced });
+  const burstTip = useTip({ page: "t:energy", title: have, line: enc.playsFree === true ? "No card costs any. What you have is for the case." : gold ? "A card costs the gold on its corner. There is no energy, and what you don't spend is yours." : `A card costs the energy on its corner. ${store ? `This is all there is for the whole case${per === 0 ? "" : `, and ${per} more each turn`}.` : `Each turn starts with ${per}.`}` }, { reduced: props.reduced });
   const f = energyFigures(pv.energy, per, store);
   if (layout.phone === true)
     // The phone's column (encounter-phone.ts), under the left thumb: from its foot up, the energy, the piles, then what
     // stands beside the energy on the desk (the energy after this card, what carries, the plays) and the window.
     return (
       <div data-region="left-column" style={at(layout.leftColumn, { display: "flex", flexDirection: "column-reverse", alignItems: "stretch", gap: 4, zIndex: 2 })}>
-        {enc.playsFree !== true && (
+        {!starless && (
           <span {...burstTip} data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" role="img" aria-label={label} style={{ position: "relative", flex: "none", width: 56, height: 56, margin: "-4px 0 -4px -2px" }}>
             <EnergyBurst size={60} value={pv.energy} per={per} store={store} />
           </span>
@@ -86,7 +89,7 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
   return (
     <div data-region="left-column" className="enc-panel" style={at(layout.leftColumn, { display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 6 * u })}>
       <div style={{ display: "flex", alignItems: "center", gap: 6 * u, flex: "none" }}>
-        {enc.playsFree === true ? null : skin.parts.energy === "burst" ? (
+        {starless ? null : skin.parts.energy === "burst" ? (
           <span {...burstTip} data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" role="img" aria-label={label} style={{ position: "relative", flex: "none", width: burst + 6, height: burst + 6, margin: "-8px 0 -8px -8px" }}>
             <EnergyBurst size={burst} value={pv.energy} per={per} store={store} />
           </span>

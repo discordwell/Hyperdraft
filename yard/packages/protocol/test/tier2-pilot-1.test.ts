@@ -133,8 +133,8 @@ describe("wording 8: wilds lost are not called spent symbols, and a Fill says it
     const r = act(game, s, spendAction([cardUid(2), cardUid(3)]));
     const said = narrate(r.events, observe(game, s), observe(game, r.state));
     expect(said).toContain("2 spent symbols lost: no step could take them.");
-    expect(said).toContain("The Floor: 1 wild.");
-    expect(said).toContain("1 Floor wild lost: no step could take it.");
+    expect(said).toContain("None of the cards you spent fit: you get 1 wild.");
+    expect(said).toContain("1 wild lost: no step could take it.");
   });
 });
 
@@ -145,7 +145,7 @@ describe("wording 14: a Junk card an enemy adds names the enemy and the pile", (
       enc(c).enemies[0]!.intent = { action: "rags" as never, hesitate: false };
     });
     const r = act(game, s, spendAction([]));
-    expect(narrate(r.events, observe(game, s), observe(game, r.state))).toContain("Ragpicker: Bruise goes into your discard pile (it leaves at the end of the encounter).");
+    expect(narrate(r.events, observe(game, s), observe(game, r.state))).toContain("Ragpicker: Bruise goes into your discard pile (it leaves at the end of the case).");
     // It went to the discard pile, as the intent said ("Rags: adds a Bruise to your discard pile").
     const moves = flat(r.events).filter((e) => e.e === "cardMoved" && e.from === "deck");
     expect(moves.map((e) => (e.e === "cardMoved" ? e.to : null))).toEqual(["discard"]);

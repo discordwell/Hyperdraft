@@ -9,21 +9,23 @@
 //   says it where its intent would stand (2.13: the one thing hidden, and its answer).
 // - The Oathless hand her *Sign Here* through the debt's `sign`, and every hit of theirs is 3 harder for each debt she
 //   owes through the hit word `oath` (2.12; types.ts `HitFlag`).
-// - *The Bailiffs* (a3-early) are three gods' (content/gods.ts), each in his god's coin. Collecting no debt, they let
-//   none go and felling one pays none. The debt sizes each by the act, his hook doubling each turn he stands
-//   (mechanics/debt/bailiff.ts `sizePlaced`): the fight is a race.
+// - *The Bailiffs* (a3-early) are three gods' (content/gods.ts), each in his god's coin. They have come about no debt of
+//   hers. The debt sizes each by the act, his hook doubling each turn he stands (mechanics/debt/bailiff.ts `sizePlaced`),
+//   and what felling one pays is the place's to say (mechanics/line/spots3.ts).
 // - Lord Alabaster (the Scab's buyer, 2.12) holds Block in the pool: the floor heaves up as a wall with a hit of 9.
 //   Round 1's heave took two tricks off a riding line, which types.ts no longer holds. His sand takes 6 off her next
 //   landing. His last act is "Off the floor, please" at 16 and 4 more each time, each its own action showing its number,
 //   and a trait says it on him; no other hit of his grows. His Attendant comes in one at a time (T5 fixer).
 
-import type { ActionId, NonEmpty } from "../../../packages/core/src/index.ts";
+import type { ActionId, NonEmpty, Op } from "../../../packages/core/src/index.ts";
 import type { Later } from "./act1.ts";
-import { LEVY, actPackOf, onceClear } from "./act1.ts";
+import { LEVY, actPackOf } from "./act1.ts";
 import type { Foe } from "./act2.ts";
 import { block, calls, castName, foeDefOf, hit, move, onDebt, onLine, summon } from "./act2.ts";
 import { BAILIFF_OF } from "./gods.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
+import { foe } from "./keys.ts";
+import { LEVEL, REGULAR } from "./level.ts";
 
 /** What a Forewarned foe shows where its intent would stand (core trait, rule 188): its move is hidden while her line rides. */
 const FOREWARNED = { id: "forewarned", name: "Forewarned", says: "Its move is hidden while your line rides. Land, and the next turn shows it." } as const;
@@ -137,6 +139,22 @@ const WAVES3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a3-famous": ["deep_attendant"],
 };
 
+/**
+ * Whoever steps into a cleared room of Act 3 swings as he comes in: his first hit, at the act's level. He sits their turn out
+ * like any foe who has just come in, and she clears a room at one landing: without this, a room cleared each turn is a fight
+ * in which nobody ever moves (docs/yard/only-skating/acts.md). The Block she lands with is what meets it, and the sign of who
+ * is next in says it from the fight's first turn (`stepsIn`, line/observe.ts). One blow for all of them who do come: a place
+ * can keep some away.
+ */
+const swingsIn = (foes: NonEmpty<FoeKey>, share: number): readonly Op[] =>
+  [...new Set(foes)].flatMap((k): Op[] => {
+    const first = FOES3.find((f) => f.key === k)?.cycle.flatMap((m) => m.does.flatMap((d) => ("hit" in d ? [d.hit] : [])))[0];
+    return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first * LEVEL[3].plain.hit * share), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1 }];
+  });
+/** The rooms whose place has a price of its own for a landing made (line/spots3.ts): nobody swings as he steps into them. */
+const PLACE_PRICES: ReadonlySet<string> = new Set(["a3-ledges", "a3-masks", "a3-famous"]);
+const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> => Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes, ...(PLACE_PRICES.has(k) ? {} : { onIn: { regular: swingsIn(foes, REGULAR.hit), hard: swingsIn(foes, 1) } }) }]]));
+
 /** The worst each of them does, by the move's name. */
 const WORST: Readonly<Partial<Record<FoeKey, string>>> = { oathless: "Great Swing", critic: "Two Stars", framer: "Hang It Up", lord: "Off the Floor, Please" };
 /** Those moves, the first time each is made: what whoever comes last opens on. */
@@ -161,5 +179,5 @@ const LATER3: Readonly<Record<string, readonly Later[]>> = {
 
 /** Act 3, as the story's act card names it. Its midpoint is *The Bailiffs*, the plain fight nearest the act's middle row. */
 export function act3(): ActPack {
-  return actPackOf(3, "The Deep End", FOES3.map(foeDefOf), ROOMS3, "a3-early", { ...onceClear(WAVES3), ...LATER3 });
+  return actPackOf(3, "The Deep End", FOES3.map(foeDefOf), ROOMS3, "a3-early", { ...comeIn(WAVES3), ...LATER3 });
 }

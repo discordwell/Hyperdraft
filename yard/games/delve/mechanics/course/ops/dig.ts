@@ -234,7 +234,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
         if (next !== null && !isDigger(next.card, next.data, x.r)) x.port.emit("nothing", 1, { card: x.s.uid, block: x.b });
       }
     },
-    words: (op) => `${op.at === "next" ? "if the next card digs, it digs" : "every card to the right that digs, digs"} as if it were on the seam's face, even a covered one. That ore counts as ore beyond the seam's own`,
+    words: (op) => `${op.at === "next" ? "if the next card digs, it digs where it lies" : "every card to the right that digs, digs where it lies"}, as beyond the seam`,
     worth: () => 0,
     scales: () => [],
   },
@@ -258,7 +258,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     part: "P-lode",
     fields: {},
     fire: (_op, x) => take(x, x.c.seam.ore, true),
-    words: () => "dig all the ore left in the seam, whatever its metal. It counts as ore beyond the seam's own",
+    words: () => "dig all the ore left in any seam. It counts as beyond the seam",
     worth: () => 0,
     scales: () => [],
   },
@@ -267,7 +267,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     part: "P-lode",
     fields: { d: is.count },
     fire: (op, x) => take(x, Math.min(op.d * digAt(x.r.t, x.tier), x.c.seam.ore), false),
-    words: (op, s) => `at every Work it digs ${ore(op.d * digAt(s.t, s.tier))} from the seam, even with the face covered`,
+    words: (op, s) => `dig ${ore(op.d * digAt(s.t, s.tier))} from the seam, even with its face covered`,
     worth: (op, _n, thing, r) => Math.min(op.d * digAt(r.t, thing.tier), r.c.seam.ore) * r.b.ore,
     scales: () => [],
   },
@@ -282,7 +282,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
       x.port.emit("seamed", n, { card: x.s.uid, block: x.b });
     },
     // A3 r2: one sentence, so Mother Lode's face, which says it beside its own, keeps within the words a card holds.
-    words: (op, s) => `the seam gains ${ore(op.d * digAt(s.t, s.tier))}; ore dug past the seam's own counts as beyond it`,
+    words: (op, s) => `the seam gains ${ore(op.d * digAt(s.t, s.tier))}; ore dug past what it held counts as beyond the seam`,
     worth: () => 0,
     scales: () => [],
   },
@@ -291,7 +291,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     part: "P-lode",
     fields: { d: is.count },
     fire: () => undefined,
-    words: (op, s) => `while it stands, every card that digs digs ${op.d * digAt(s.t, s.tier)} more`,
+    words: (op, s) => `every card that digs digs ${op.d * digAt(s.t, s.tier)} more`,
     worth: (op, _n, thing, r) => DIG_SHARE * Math.min(r.c.seam.ore, op.d * digAt(r.t, standingTier(thing))) * r.b.ore,
     scales: () => [],
   },
@@ -300,7 +300,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     part: "P-lode",
     fields: { n: is.whole },
     fire: () => undefined,
-    words: (op, s) => `while it stands, each ore dug from the seam puts ${stepsAt(op.n, s.tier) === 1 ? "one more" : `${stepsAt(op.n, s.tier)} more`} in your pack. That ore makes no noise and does not count as dug`,
+    words: (op, s) => `each ore you dig puts ${stepsAt(op.n, s.tier) === 1 ? "one" : stepsAt(op.n, s.tier)} more in your pack, silent and not counted as dug`,
     worth: (op, _n, thing, r) => stepsAt(op.n, standingTier(thing)) * oreAWork(r.c, r.t) * r.b.ore,
     scales: () => [],
   },
@@ -310,7 +310,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     part: "P-lode",
     fields: { n: is.whole },
     fire: () => undefined,
-    words: (op, s) => `while it stands, each ore dug from the seam counts ${moreTimes(stepsAt(op.n, s.tier))}, as ore beyond the seam's own`,
+    words: (op, s) => `each ore you dig counts ${moreTimes(stepsAt(op.n, s.tier))}, as beyond the seam`,
     // Priced by the lode's term, which reads the deck for a Burst of the Vein (`lodeTerm`); alone it is worth nothing.
     worth: () => 0,
     scales: () => [],

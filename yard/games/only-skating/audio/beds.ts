@@ -40,18 +40,16 @@ function round(s: Synth): Synth {
 }
 
 const NOISE = new WeakMap<BaseAudioContext, AudioBuffer>();
-/** Noise as long as the loop: one that came round again each second would be heard to. Each that asks reads the same from a place of its own, for to draw it is all the work there is in an air. */
+/** The noise an air is made of, as long as its loop: one that came round again each second would be heard to. */
+function blow(s: Synth): void {
+  const long = Math.ceil(s.ctx.sampleRate * ALL), buffer = s.ctx.createBuffer(1, long, s.ctx.sampleRate), d = buffer.getChannelData(0);
+  for (let i = 0; i < long; i++) d[i] = s.rng() * 2 - 1;
+  NOISE.set(s.ctx, buffer);
+}
+/** It, read from a place of its own by each that asks. */
 function hiss(s: Synth): AudioBufferSourceNode {
-  const { ctx } = s, long = Math.ceil(ctx.sampleRate * ALL);
-  let buffer = NOISE.get(ctx);
-  if (buffer === undefined) {
-    buffer = ctx.createBuffer(1, long, ctx.sampleRate);
-    const d = buffer.getChannelData(0);
-    for (let i = 0; i < long; i++) d[i] = s.rng() * 2 - 1;
-    NOISE.set(ctx, buffer);
-  }
-  const src = ctx.createBufferSource();
-  src.buffer = buffer;
+  const src = s.ctx.createBufferSource();
+  src.buffer = NOISE.get(s.ctx)!;
   src.loop = true;
   src.start(0, s.between(0, ALL - 1));
   return src;
@@ -72,17 +70,17 @@ function gusts(s: Synth, every: number, low: number, high: number): readonly (re
  * `sings`: what it finds to sing on, bars and wires, narrow and hardly there until it blows.
  */
 function wind(s0: Synth, o: { readonly bands: readonly (readonly [hz: number, q: number, level: number])[]; readonly sings?: readonly (readonly [hz: number, level: number])[]; readonly every: number; readonly least: number }): void {
-  const s = round(s0), { ctx } = s, blow = gusts(s, o.every, o.least, 1);
+  const s = round(s0), { ctx } = s, gust = gusts(s, o.every, o.least, 1);
   o.bands.forEach(([hz, q, level], i) => {
     const f = s.filter("bandpass", hz, q), g = ctx.createGain(), p = ctx.createStereoPanner();
-    along(f.frequency, blow.map(([t, v]) => [t, hz * (0.72 + 0.56 * v)]));
-    along(g.gain, blow.map(([t, v]) => [t, level * v ** (1 + 0.35 * i)]));
+    along(f.frequency, gust.map(([t, v]) => [t, hz * (0.72 + 0.56 * v)]));
+    along(g.gain, gust.map(([t, v]) => [t, level * v ** (1 + 0.35 * i)]));
     p.pan.value = [-0.35, 0.4, 0, -0.6][i % 4]!;
     s.chain(hiss(s), f, g, p);
   });
   o.sings?.forEach(([hz, level], i) => {
     const f = s.filter("bandpass", hz, 55), f2 = s.filter("bandpass", hz * 1.004, 40), g = ctx.createGain(), p = ctx.createStereoPanner();
-    along(g.gain, blow.map(([t, v]) => [t, level * Math.max(0, v - 0.35) ** 2]));
+    along(g.gain, gust.map(([t, v]) => [t, level * Math.max(0, v - 0.35) ** 2]));
     along(f.detune, gusts(s, 2.4, -26, 26));
     p.pan.value = i % 2 === 0 ? -0.55 : 0.6;
     s.chain(hiss(s), f, f2, g, p);
@@ -164,17 +162,20 @@ const air = (id: string, loud: number, lay: (s: Synth) => void): AudioBed => ({
   seconds: LONG,
   tail: TAIL,
   rate: AIR_RATE,
-  draw(ctx) {
+  async draw(ctx) {
     const s = new Synth(ctx, takeSeed(id, 0));
+    blow(s);
+    // The page draws a frame between the two halves of the work.
+    await new Promise((go) => setTimeout(go, 0));
     lay(at(s, loud));
   },
 });
 
 export const AIR = {
-  "air.city": air("air.city", 1.1, city),
-  "air.front": air("air.front", 1.1, front),
-  "air.halls": air("air.halls", 1.3, halls),
-  "air.drain": air("air.drain", 1.4, drain),
+  "air.city": air("air.city", 0.8, city),
+  "air.front": air("air.front", 0.8, front),
+  "air.halls": air("air.halls", 0.9, halls),
+  "air.drain": air("air.drain", 1.1, drain),
 } as const satisfies Readonly<Record<string, AudioBed>>;
 
 export type AirName = keyof typeof AIR;

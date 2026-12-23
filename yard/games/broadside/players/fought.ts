@@ -3,7 +3,8 @@
 import { fight } from "../content/index.ts";
 import type { Ev, Fight } from "../fight/index.ts";
 import { SIDES } from "../fight/index.ts";
-import type { CardInDeck, Held, Rank, RunEvent, RunState } from "../rules/types.ts";
+import type { CardInDeck, Held, Rank } from "../../../packages/run/src/types.ts";
+import type { RunEvent, RunState } from "../content/types.ts";
 
 /** Of the times a card was drawn: into a side, to the wheel, or neither; `harm`: what its honks took off drivers. */
 export type Used = { loaded: number; wheel: number; idle: number; harm: number };
@@ -69,8 +70,8 @@ export class Fought {
   over(after: RunState, won: boolean): FightLog {
     const { from, rank, group, used } = this;
     return {
-      act: from.act, rank, group, hull: from.hull, hullMax: from.hullMax, won, deck: from.deck, artifacts: from.artifacts, used,
-      lost: won ? after.tally.hullLost - from.tally.hullLost : from.hull, turns: after.tally.turns - from.tally.turns,
+      act: from.act, rank, group, hull: from.health, hullMax: from.healthMax, won, deck: from.deck, artifacts: from.artifacts, used,
+      lost: won ? after.tally.healthLost - from.tally.healthLost : from.health, turns: after.tally.turns - from.tally.turns,
     };
   }
 }

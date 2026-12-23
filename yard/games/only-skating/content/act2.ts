@@ -34,9 +34,11 @@ import { story } from "../bible/story.ts";
 import type { DebtFoeEv, FoeLine, HitFlag, LineFoeEv } from "../mechanics/types.ts";
 import { habitTrait, getsUpTrait } from "../mechanics/line/habits.ts";
 import { DEBT, LINE } from "../mechanics/types.ts";
-import { LEVY, ROLE, actPackOf, actsOf, onceClear } from "./act1.ts";
+import type { Later, Orders } from "./act1.ts";
+import { LEVY, ROLE, actPackOf, actsOf } from "./act1.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
 import { FOES, foe } from "./keys.ts";
+import { LEVEL, REGULAR } from "./level.ts";
 
 // ---- a foe's moves ----------------------------------------------------------------------------------------------------
 
@@ -265,7 +267,38 @@ const WAVES2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a2-boss": ["cook"],
 };
 
+/**
+ * Who swings as he steps in: his first hit, at the act's level. A turn that clears a room is otherwise a turn nobody
+ * moves in, so a deck that fells them as they come pays nothing, and one that is a few points short pays all of it. The
+ * Block she lands with meets it, and the sign of who is next in says it from the fight's first turn (as in Act 3, act3.ts).
+ */
+const SWINGS_IN: ReadonlySet<string> = new Set(["a2-gravy", "a2-larder", "a2-bowl"]);
+const swingsIn = (foes: NonEmpty<FoeKey>, level: number): readonly Op[] =>
+  [...new Set(foes)].flatMap((k): Op[] => {
+    const first = FOES2.find((f) => f.key === k)?.cycle.flatMap((m) => m.does.flatMap((d) => ("hit" in d ? [d.hit] : [])))[0];
+    return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first * level), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1 }];
+  });
+const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> =>
+  Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes, ...(SWINGS_IN.has(k) ? { onIn: { regular: swingsIn(foes, LEVEL[2].plain.hit * REGULAR.hit), hard: swingsIn(foes, LEVEL[2].plain.hit) } } : {}) }]]));
+
+/** A foe's moves by their names. */
+const does = (key: FoeKey, ...names: readonly string[]): readonly ActionId[] => {
+  const { actions } = foeDefOf(FOES2.find((f) => f.key === key)!).pattern;
+  return names.map((name) => actions.find((a) => a.name === name)!.id);
+};
+
+/** He has hold of her, ties his bib on, and then he bites: the bite is told a turn before on his own chest. */
+const BIB_FIRST = does("brute", "Grab", "Bib Up", "Take a Bite");
+
+/** What each of a room does first, where it isn't his own order from its start. */
+const ORDERS2: Orders = {
+  // They bite in turns: one ties his bib on while the other has his mouth full, and from there he is a move behind him.
+  "a2-larder": [[], does("brute", "Grab", "Bib Up", "Take a Bite", "Bib Up")],
+  // His bite isn't the turn the other one hits hardest on.
+  "a2-gravy": [BIB_FIRST],
+};
+
 /** Act 2, as the story's act card names it. Its midpoint is the field kitchen, the plain fight nearest the act's middle row. */
 export function act2(): ActPack {
-  return actPackOf(2, "No Man's Land", FOES2.map(foeDefOf), ROOMS2, "a2-pots", onceClear(WAVES2));
+  return actPackOf(2, "No Man's Land", FOES2.map(foeDefOf), ROOMS2, "a2-pots", comeIn(WAVES2), ORDERS2);
 }
