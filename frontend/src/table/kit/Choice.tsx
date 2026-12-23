@@ -1,5 +1,5 @@
 /** Pick one: of cards, or of words. Resting on one shows on the board what it would do. */
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { usePlay } from '../here';
 import type { Move } from '../types';
 import { TABLE, endMoveOf, outOfReach, thing, type Spot } from './acting';
@@ -17,7 +17,7 @@ export interface ChoiceProps {
 }
 
 export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
-  const { game, board, card, el, hold } = usePlay();
+  const { game, board, card, el, hold, landed } = usePlay();
   const own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = own.current;
@@ -58,8 +58,13 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
       {some.map((m) => <MoveButton key={m.id} move={m} twice={lone !== undefined ? false : faces ? 'card' : true} autoFocus={m === moves[0]} className="t-choice-one">{lone ?? (children ?? face)(m)}</MoveButton>)}
     </div>
   );
+  /** The one that is taken comes to the hand from here: it lies on the table already, and nothing is drawn. */
+  const taken = (e: MouseEvent) => {
+    const one = (e.target as Element).closest('.t-choice-one')?.querySelector<HTMLElement>('[data-look]');
+    if (one) landed.current = { id: one.dataset.look!, rect: one.getBoundingClientRect() };
+  };
   return (
-    <div ref={own} className="t-choice" data-at={at === undefined ? undefined : ''} role="dialog" aria-label={typeof title === 'string' ? title : 'Choose one'}>
+    <div ref={own} className="t-choice" onClickCapture={taken} data-at={at === undefined ? undefined : ''} role="dialog" aria-label={typeof title === 'string' ? title : 'Choose one'}>
       {(title || at === undefined) && <div className="t-choice-head">{title ?? 'Choose one'}</div>}
       {rows.size > 1 ? <div className="t-choice-rows">{[...rows].map(row)}</div> : row([...rows][0] ?? ['', []])}
       {onClose && <button type="button" className="t-button t-choice-close" onClick={onClose}>Put back</button>}

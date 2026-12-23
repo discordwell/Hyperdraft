@@ -94,17 +94,19 @@ export function Blows() {
   // A blow: everybody in the lane goes at the first it hits, and each leaves its mark.
   useLayoutEffect(() => {
     if (beat?.kind !== 'blow') return;
-    const clock = clockOf(beatMs, beat), last = isLast(beat), { wind, lands, felt, over } = clock, moved = new Set<string>(), hits = beat.blows as Hit[], dying = new Set((beat.falls as string[] | undefined) ?? []);
+    const clock = clockOf(beatMs, beat), last = isLast(beat), { wind, lands, felt, over } = clock, moved = new Set<string>(), hits = beat.blows as Hit[], dying = new Set((beat.falls as string[] | undefined) ?? []), struck = new Set<string>();
     say('swing', { after: Math.max(0, wind - 20) / 1000 });
-    draw(hits.flatMap(([from, to, n], nth) => {
-      const a = lay(from), b = lay(to), { way, mark } = strikeOf(card(from)), whom = card(to), dies = dying.has(to);
+    draw(hits.flatMap(([from, to, one], nth) => {
+      // Several who come for a player at once are one blow to them: its light, its sound and its weight are of all together.
+      const a = lay(from), b = lay(to), { way, mark } = strikeOf(card(from)), whom = card(to), dies = dying.has(to), again = !whom && struck.has(to), n = whom ? one : hits.reduce((sum, [, t, m]) => sum + (t === to ? m : 0), 0);
       if (!b) return [];
-      if (!whom && to === board.you.id) say('hurt', { after: lands / 1000, pan: pan(b.x), gain: last ? -3 : Math.min(3, n * 0.5 - 2) });
+      struck.add(to);
+      if (again) { /* heard already */ } else if (!whom && to === board.you.id) say('hurt', { after: lands / 1000, pan: pan(b.x), gain: last ? -3 : Math.min(3, n * 0.5 - 2) });
       else if (whom || !last) say(!whom || dies ? weigh(n, dies || n >= 4) : n <= 1 ? 'graze' : 'blocked', { after: lands / 1000, pan: pan(b.x), gain: Math.min(2, n * 0.4 - 1.5) });
-      if (last && !whom) say('slam', { after: lands / 1000, pan: pan(b.x), gain: 2 }); // the last blow is one
+      if (last && !whom && !again) say('slam', { after: lands / 1000, pan: pan(b.x), gain: 2 }); // the last blow is one
       const mine: Omit<Drawn, 'key'>[] = whom || way === 'throw' ? [{ mark, x: b.x, y: b.y, from: way === 'throw' ? a : null, n: whom ? n : null /* a life says itself what it loses */, spent: !whom, size: Math.min(1.5, 0.8 + n * 0.09), late: lands, flew: lands - wind }] : [];
       if (!a || still()) return mine;
-      if (!whom) startles(el(`thing:${to}`), b.x - a.x, n, felt, last);
+      if (!whom && !again) startles(el(`thing:${to}`), b.x - a.x, n, felt, last);
       const thing = el(`thing:${from}`), body = thing?.querySelector<HTMLElement>('.mx-unit-in'), dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy) || 1;
       if (body && !moved.has(from)) {
         moved.add(from);
@@ -113,6 +115,7 @@ export function Blows() {
         body.animate(goes(way, dx * near, dy * near, clock), { duration: over });
         thing!.animate([{ zIndex: met ? 29 : 30 }, { zIndex: met ? 29 : 30 }], { duration: over });
       }
+      if (again) return mine;
       const hit = el(`thing:${to}`)?.querySelector<HTMLElement>('.mx-unit-in, .mx-life');
       flares(hit, lands, felt, 1.5 + Math.min(0.9, n * 0.12));
       gives(hit, dx, dy, n * (whom ? 0.8 : 1.3), { after: felt, turn: 0.6 });

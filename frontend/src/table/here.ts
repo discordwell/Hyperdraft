@@ -75,6 +75,8 @@ export interface Play<B extends Board = Board> {
   /** The hand card under the pointer or finger. */
   raised: string | null;
   looking: Look | null;
+  /** Where the card stood that was read last: taken up, it comes from there. */
+  readAt: MutableRefObject<{ id: string; rect: DOMRect } | null>;
   notes: Note | null;
   pointer: MutableRefObject<{ x: number; y: number; touch: boolean }>;
   /** Where it was last pressed down. */
