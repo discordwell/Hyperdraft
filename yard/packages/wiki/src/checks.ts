@@ -17,6 +17,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { ActionDef, ActionId, CardDef, CaseDef, CaseId, Content, Effect, EnemyDef, EnemyId, Op, PatternDef, StepKey } from "@yard/core";
 import type { Behaviour } from "./behaviour.ts";
+import { climbSays, movesOf } from "./behaviour.ts";
 import { actionText, cardText, caseSteps, conditionText, endsWith, enemiesOfCase, standsAsClause, withVoice } from "@yard/core";
 import { openingView } from "./cases.ts";
 import { flagsSaid } from "./flag-words.ts";
@@ -299,8 +300,9 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
       details.push(`${who}: no pattern on its page`);
       return;
     }
-    for (const a of pattern.actions) {
-      const said = printed(a, actor);
+    for (const a of movesOf(pattern)) {
+      const words = printed(a, actor);
+      const said = words === null ? null : `${words}${climbSays(pattern, a.id)}`;
       if (said !== null && !text.includes(said)) details.push(`${who}: its page does not print “${said}”`);
     }
   };

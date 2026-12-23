@@ -280,8 +280,8 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
       for (const t of tracks)
         claim.actions.forEach((a, i) => {
           const got = t.actions.get(i);
-          // A move a rule of the game or of the place shows stands in the order's place, here as in the cycle below.
-          if (got === undefined || t.ruled?.has(i) === true || setByFight.includes(got)) return;
+          // One the game's own rule put there says nothing of the opening (2026-12-23, Only Skating: in one fight no Wright starts with his Seize).
+          if (got === undefined || setByFight.includes(got) || t.ruled?.has(i) === true) return;
           seen++;
           if (!is(got, a)) bad++;
         });
@@ -300,6 +300,19 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
           if (t.ruled?.has(i) === true || !claim.order.some((want) => is(got, want))) continue;
           seen++;
           if (!is(got, claim.order[(i - claim.after) % claim.order.length]!)) bad++;
+        }
+      return { claim, ok: seen > 0 && bad === 0, seen, measured: null, detail: seen === 0 ? "never seen" : `${bad} of ${seen} out of order` };
+    }
+    case "rounds": {
+      let seen = 0;
+      let bad = 0;
+      const n = claim.round.length;
+      for (const t of tracks)
+        for (const [i, got] of t.actions) {
+          if (i < claim.after || setByFight.includes(got) || t.ruled?.has(i) === true) continue;
+          seen++;
+          const ids = claim.round[(i - claim.after) % n]!;
+          if (!is(got, ids[Math.min(Math.floor((i - claim.after) / n), ids.length - 1)]!)) bad++;
         }
       return { claim, ok: seen > 0 && bad === 0, seen, measured: null, detail: seen === 0 ? "never seen" : `${bad} of ${seen} out of order` };
     }
