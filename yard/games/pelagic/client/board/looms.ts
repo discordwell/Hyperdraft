@@ -3,13 +3,14 @@
 // frozen page) has everyone in their places at once.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
+import type { LoomSound } from "../../audio/cues.ts";
 import type { Coming, Way } from "../looms.ts";
-import { NAMED, SHOWS, SINKS } from "../looms.ts";
+import { NAMED, SHOWS, SINKS, loomsHeard } from "../looms.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import type { Pt } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
 
-export type Looms = { readonly who: FigureId; readonly at: number; readonly how: Coming; /** Its kin come in after it. */ readonly kin: readonly FigureId[] };
+export type Looms = { readonly who: FigureId; readonly at: number; readonly how: Coming; /** Its kin come in after it. */ readonly kin: readonly FigureId[]; /** What is yet to be heard of it. */ readonly heard: ReturnType<typeof loomsHeard>[number][] };
 
 /** Where it is, which way it faces and how large, how much of it is only a shape, and how it holds itself. */
 type Pose = Pt & { readonly rot: number; readonly s: number; readonly f: number; readonly shape: number; readonly coil?: number; readonly strike?: number };
@@ -84,7 +85,7 @@ export function looms(s: Scene, how: Coming): void {
   const H = s.board.hunter!;
   const a = s.actor(H.fig);
   if (a === undefined) return;
-  s.looms = { who: H.fig, at: s.clock, how, kin: s.board.kin.map((k) => k.fig) };
+  s.looms = { who: H.fig, at: s.clock, how, kin: s.board.kin.map((k) => k.fig), heard: [...loomsHeard(how)] };
   // The water it brings with it, as it stops.
   const pushed = (secs: number, n: number, way: 1 | -1): void => s.after(secs, () => {
     for (let i = 0; i < n; i++) {
@@ -98,6 +99,12 @@ export function looms(s: Scene, how: Coming): void {
     pushed(how.comes + 0.08, 30, -1);
   }
   if (how.way === "unfolds") for (const u of [0.2, 0.62]) pushed(how.comes + u * how.secs, 14, 1);
+}
+
+/** What is heard of it now. What a long frame went past together is heard together, the hush once. */
+export function heardNow({ at, heard }: Looms, clock: number): readonly LoomSound[] {
+  const due = heard.findIndex((x) => at + x.at > clock);
+  return [...new Set(heard.splice(0, due < 0 ? heard.length : due).map((x) => x.sound))];
 }
 
 /** One of the hunt's as it comes in. False once it is there, and for whoever has no part in it. */

@@ -17,7 +17,7 @@ import type { Shape } from "./shape.tsx";
 import { FIG, ZONE } from "./shape.tsx";
 import { LONGER, goesOf, heardAs } from "./ends.ts";
 import { isBoss, isHunter, weightOf } from "./foes.ts";
-import { comingOf, loomsHeard, loomsMs } from "./looms.ts";
+import { comingOf, loomsMs } from "./looms.ts";
 import { RUSH, feltMs, heardComing, heardGoing, heardLanding, rowOf, throughMs, windMs } from "./blow.ts";
 import { blowOf, clashes } from "./strikes.ts";
 import type { Works } from "./works.ts";
@@ -793,10 +793,9 @@ function coreBeats(e: GameEvent, at: At): readonly Beat[] {
   switch (e.e) {
     case "turnStarted":
       return [{ beat: "turn", who: FIG.hero }];
-    case "encounterStarted": {
-      const boss = at.level === "off" ? null : bossOf(at);
-      return [{ beat: "cut" }, ...(boss === null ? [{ sound: "fight.start" }] : loomsHeard(comingOf(boss.key))).map((x) => ({ beat: "sound", ...x }) as const)];
-    }
+    case "encounterStarted":
+      // A boss is heard as the stage brings it in (board/looms.ts).
+      return [{ beat: "cut" }, ...(at.level !== "off" && bossOf(at) !== null ? [] : [{ beat: "sound", sound: "fight.start" } as const])];
     case "encounterEnded":
     case "day":
     case "runEnded":

@@ -6,10 +6,12 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FigureId, StageProbe, StageProps } from "../../../../packages/shell/src/game.ts";
+import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
 import { StageClock } from "../../../../packages/shell/src/stage/driver.ts";
 import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
+import { LOOM } from "../../audio/touch.ts";
 import { depthOf } from "../../skin/places.ts";
 import { coast, svg } from "../../skin/sea.ts";
 import { makesWebgl2 } from "../../skin/theatre.ts";
@@ -17,6 +19,7 @@ import type { Cast } from "./cast.ts";
 import { cast3d, castFlat, onSheet } from "./cast.ts";
 import { figuresNow, order, paintOver, paintUnder } from "./draw.ts";
 import { live } from "./live.ts";
+import { heardNow } from "./looms.ts";
 import type { Scene } from "./scene.ts";
 import type { Sea } from "./sea.ts";
 import { sea3d } from "./sea.ts";
@@ -110,6 +113,7 @@ export function WaterStage(props: StageProps) {
         // Never a leap: a page that slept wakes where it was.
         let dt = Math.min(0.12, Math.max(0, now - at) / 1000);
         for (; dt > 0; dt -= 0.034) s.step(Math.min(dt, 0.034));
+        if (s.looms !== null) for (const sound of heardNow(s.looms, s.clock)) sayTouch("back", { kind: "control", id: `${LOOM}${sound}` });
       }
       at = now;
       const { w, h } = latest.current.scene.rect;

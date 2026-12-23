@@ -2,7 +2,6 @@
 // Maren, and then it is there, each in the way its body asks for, and light and music with it. The same in the picture
 // (board/looms.ts), in the time it takes (beats.tsx) and in its sound (audio/cues.ts). A press goes past all of it.
 
-import type { SoundAsk } from "../../../packages/shell/src/game.ts";
 import type { LoomSound } from "../audio/cues.ts";
 
 /** Broadbill is one line; Gloves is in no hurry; of Auntie Glim there is a light first; Mother Holdfast hauls herself up; Carmine shoots past. */
@@ -29,10 +28,11 @@ export const NAMED = { secs: 1.2, shrinks: 0.32 } as const;
 /** What the page holds its first turn back for, ms: till it is as good as there. */
 export const loomsMs = (c: Coming): number => Math.round(1000 * (c.comes + 0.6 * c.secs));
 
-/** What is heard of it: nothing, for as long as the light sinks; the water it pushes as it goes by; and itself. */
-export function loomsHeard(c: Coming): readonly (SoundAsk & { readonly sound: LoomSound })[] {
+/** What is heard of it, and when, s: nothing, for as long as the light sinks; the water it pushes as it goes by; and itself. */
+export const loomsHeard = (c: Coming): readonly { readonly at: number; readonly sound: LoomSound }[] => [
   // The shell's dip lets go at once, so it is asked for again for as long as the dark lasts.
-  const quiet = Array.from({ length: Math.floor((1000 * c.comes) / HUSH) }, (_, i) => ({ sound: "boss.hush", dip: 46, after: HUSH * i }) as const);
-  return [...quiet, { sound: "boss.nears", after: 1000 * SINKS }, { sound: `boss.${c.way}`, after: 1000 * c.comes, dip: 10 }];
-}
-const HUSH = 110;
+  ...Array.from({ length: Math.floor(c.comes / HUSH) }, (_, i) => ({ at: HUSH * i, sound: "boss.hush" }) as const),
+  { at: SINKS, sound: "boss.nears" } as const,
+  { at: c.comes, sound: `boss.${c.way}` } as const,
+].sort((a, b) => a.at - b.at);
+const HUSH = 0.1;

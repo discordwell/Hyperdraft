@@ -10,6 +10,7 @@ import { Water } from "../../test/helpers/water.ts";
 import { cues } from "../beats.tsx";
 import { boardOf } from "../board/board.ts";
 import { live } from "../board/live.ts";
+import { heardNow } from "../board/looms.ts";
 import { measureOf } from "../board/measure.ts";
 import { Scene } from "../board/scene.ts";
 import { engine } from "../engine.tsx";
@@ -45,14 +46,18 @@ describe("a boss", () => {
     const { s, a, how } = opened(hunt);
     let far = 0;
     let dark = 0;
+    const heard: [string, number][] = [];
     for (let t = 0; t < 4; t += 0.016) {
       const was = { x: a.x, y: a.y };
       s.step(0.016);
+      for (const sound of s.looms === null ? [] : heardNow(s.looms, s.clock)) heard.push([sound, t]);
       dark = Math.max(dark, s.gloom);
       if (t > how.comes + 0.9 * how.secs) far = Math.max(far, Math.hypot(a.x - was.x, a.y - was.y));
       if (t < how.comes) expect(a.shape).toBe(1);
     }
     expect(dark).toBe(1);
+    expect(heard.filter(([sound]) => sound !== "boss.hush").map(([sound]) => sound)).toEqual(["boss.nears", `boss.${how.way}`]);
+    expect(Math.abs(heard.at(-1)![1] - how.comes)).toBeLessThan(0.02);
     expect(far).toBeLessThan(12);
     expect({ looms: s.looms, shape: a.shape, gloom: s.gloom }).toEqual({ looms: null, shape: 0, gloom: 0 });
     expect(Math.hypot(a.x - a.goal.x, a.y - a.goal.y)).toBeLessThan(6);
