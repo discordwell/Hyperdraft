@@ -114,6 +114,8 @@ describe("the Beast and what stands still while he looks at it", () => {
   it("has his head on it without a blink for as long, and off it for a moment once he looks elsewhere", () => {
     const him = makeCast("hero");
     const head = (): THREE.Object3D => him.root.getObjectByName("head")!;
+    /** The joint of his two whites, which holds that of his pupils. */
+    const eyes = head().children.find((x) => x.position.z === 21 && x.children.some((y) => y.type === "Group"))!;
     /** How far round to it his face is, in the room, and how far open his eyes are, over a stretch of time. */
     const over = (from: number, to: number) => {
       const seen: { readonly turned: number; readonly open: number }[] = [];
@@ -121,7 +123,7 @@ describe("the Beast and what stands still while he looks at it", () => {
         him.animate(t, 0, 0);
         him.root.updateMatrixWorld(true);
         const facing = new THREE.Vector3(0, 0, 1).applyQuaternion(head().getWorldQuaternion(new THREE.Quaternion()));
-        seen.push({ turned: Math.atan2(facing.x, facing.z), open: Math.min(...head().children.filter((x) => x.children.length === 4).map((x) => x.scale.y)) });
+        seen.push({ turned: Math.atan2(facing.x, facing.z), open: eyes.scale.y });
       }
       return seen;
     };
