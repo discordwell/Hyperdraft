@@ -47,7 +47,8 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     motion: motionOf(a, s.calm),
     // Under the foot of the water it is only its shadow.
     light: 1 - 0.42 * clamp(a.sleep) - 0.18 * clamp(a.wan) - 0.16 * clamp(s.mood.dusk) - (a.id === s.board.hunter?.fig && isUnder(s.board.hunter) ? 0.32 * clamp(a.count?.n ?? 0) : 0) - (a.id === s.board.hunter?.fig ? 0.9 * clamp(s.sparks.glare.hides) : 0),
-    pale: Math.max(0.86 * clamp(a.dead), 0.72 * clamp(a.wan)),
+    // Whoever has been bitten hollow is that much paler, for as long as it lives.
+    pale: Math.max(0.86 * clamp(a.dead), 0.72 * clamp(a.wan), a.side === "hers" && a.id !== FIG.hero ? 0.1 * Math.min(5, s.holes.get(a.id) ?? 0) : 0),
     glass: clamp(a.glass),
     dark: clamp(a.haunt),
   };

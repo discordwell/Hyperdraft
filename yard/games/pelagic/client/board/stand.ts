@@ -227,7 +227,9 @@ export const buttonAt = (m: Measure, which: "eat" | "act"): Pt & { readonly r: n
 
 /** How big a fish is drawn for what it has eaten and will eat now. */
 export const grown = (n: number): number => 1 + 0.04 * Math.min(6, n);
-export const fishScale = (f: Pick<Fish, "view" | "ate">): number => grown(f.view.growth) * (f.ate > 0 ? 1 + 0.05 * Math.min(4, f.ate) : 1);
+/** Each round hole a Cookiecutter leaves takes some of its body for good, as it takes 1 power and 1 toughness. */
+const worn = (holes: number): number => 1 - 0.07 * Math.min(5, holes);
+export const fishScale = (f: Pick<Fish, "view" | "ate">): number => grown(f.view.growth) * worn(f.view.holes) * (f.ate > 0 ? 1 + 0.05 * Math.min(4, f.ate) : 1);
 /** On a phone, whose numbers are written as large as ever, one that waits behind Maren fills its place, so it is more than its numbers. */
 export const roomy = (f: Pick<Fish, "art" | "order" | "pulled">, m: Measure): number => (m.phone && f.order.kind === "w" && f.pulled === null ? Math.min(1.38, (m.col - 8) / fishSize(f).w) : 1);
 
