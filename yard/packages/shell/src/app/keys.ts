@@ -8,6 +8,7 @@ import type { GameShape } from "../game.ts";
 import { ATTR } from "../page.ts";
 import { drags } from "../ui/drag.ts";
 import { handKey } from "../ui/hand/now.ts";
+import { pageHeld } from "./held.ts";
 import { leftByPointer } from "./input.ts";
 import type { Store } from "./store.ts";
 import { sendOf } from "./store.ts";
@@ -69,7 +70,7 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
   if (typing(e.target)) return false;
   const now = store.getSnapshot();
   if (e.key === " ") {
-    if (now.shell.busy) store.skip();
+    if (now.shell.busy && !pageHeld()) store.skip();
     else if (!spendsOnSpace(e)) return false;
     e.preventDefault();
     return true;

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { useDesignBox } from "../app/box.ts";
+import { lived } from "../app/held.ts";
 import type { Rect, StageScene } from "../game.ts";
 import type { Form } from "../layout/screens.ts";
 import type { Act, Told } from "../stage/director.ts";
@@ -553,15 +554,15 @@ export function makeTitle(style:Cinema) {
       };
     };
     let pressed:number | null = null;
-    const eye = lookout(performance.now());
+    const eye = lookout(lived(performance.now()));
     const leave = sees === undefined ? undefined : watchSomebody({
-      comes: () => eye.comes(performance.now()),
-      stirs: () => eye.stirs(performance.now()),
+      comes: () => eye.comes(lived(performance.now())),
+      stirs: () => eye.stirs(lived(performance.now())),
       press: (x,y,on) => {
         // Only where nothing of the page is under it: what the picture lies in, and no control, card or window over it.
         if (pressed !== null || !on.contains(canvas)) return;
         const at = fromHim(x,y);
-        if (Math.hypot(at.x/.5,at.y/.52) <= 1) pressed = performance.now();
+        if (Math.hypot(at.x/.5,at.y/.52) <= 1) pressed = lived(performance.now());
       },
     });
     let drawn = 0, points = 0, free = 1, blown = false, knock = 0, knocks = false, wheel = {x:0,y:0};
@@ -606,8 +607,9 @@ export function makeTitle(style:Cinema) {
       hero.rotation.y = (style.turn ?? -.52) + Math.sin(time*.6)*.09;
       scene.draw(time,.35*close.knock);
     };
-    let previous = performance.now();
-    function tick(ms:number) {
+    let previous = lived(performance.now());
+    function tick(at:number) {
+      const ms = lived(at);
       // Nobody can have touched him before he stood there: a slow machine is seconds at its first picture.
       if (opened === null) { opened = ms; eye.stirs(ms); }
       if (ms - previous >= 32) { draw(ms); previous = ms; }
