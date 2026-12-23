@@ -23,7 +23,7 @@ import { doLine, doOwn, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
 import { costOf, dearest, draw, handOf, kindOf, lies, look, moveCard, spentOf } from "./card.ts";
 import { BURNED, drop, grow, gulp, vent } from "./food.ts";
-import { gain, lay, unlay } from "./ground.ts";
+import { SHUT, gain, lay, unlay } from "./ground.ts";
 import { RAISED, SAVES, board, cheaper, comeBack, copy, fuse, guestsLike, join, lift, rejoin, rise, sink, sinkRaised, spit, sunkAway, swallow, turnKin } from "./join.ts";
 import { cash, dazzle, doubleSting, numb, sting } from "./mark.ts";
 import type { Hit } from "./strike.ts";
@@ -597,7 +597,9 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   sourceback: v("", 0, (c) => takeBack(c, cardIn(c.it as Any))),
   stone: v("n", 1, (c, n) => {
     c.s.flags[MORE_MANA] = (c.s.flags[MORE_MANA] ?? 0) + whole(n);
-    gain(c.es, c.s, whole(n), c.cause);
+    // While the pool is shut, what fills it next has this in it.
+    if (c.s.flags[SHUT] === 1) tell(c.es, c.s, FALL_EV.mana, whole(n), { cause: c.cause });
+    else gain(c.es, c.s, whole(n), c.cause);
   }),
   // ---- the run and Maren
   heal: v("n most", 2, (c, n, most) => {
