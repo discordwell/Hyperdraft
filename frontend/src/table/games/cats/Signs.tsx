@@ -4,8 +4,8 @@
  * where it hangs on who wins. A sick bowl's enamel turns the colour of moss.
  */
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
-import { usePlay } from '../../kit';
-import { betAt, betOf, between, outcomes, rivalsSay, signed, takes, usually, wayOf, type Bet, type Rival, type Span } from './bets';
+import { usePlay, useSeen } from '../../kit';
+import { betAt, betOf, between, outcomes, rivalsSay, signed, takes, usually, wayOf, type Bet, type Change, type Rival, type Span } from './bets';
 import { Drawing, Head, Num } from './Drawn';
 import type { Area } from './layout';
 import rules from './rules.json';
@@ -63,18 +63,18 @@ const WINS: Record<Who, string> = { you: 'you win', foe: 'they win' };
 const ASKS: Record<Who, string> = { you: 'you choose', foe: 'they choose' };
 
 /** What a bet may bring a house, torn in two where it hangs on who wins: your win on the left, theirs on the right. */
-function Torn({ bet, who, what = 'points', say, plain }: { bet: Bet; who: Who; what?: 'points' | 'better'; say: (by: Span) => string; plain?: boolean }) {
-  const ends = outcomes(bet, who, what, say);
-  return ends.length ? <span className="cats-torn">{ends.map((e) => <Ticket key={e.if} by={e.by} who={who} kind={what} when={plain ? null : e.if ? WINS[e.if] : e.asks && e.by[0] !== e.by[2] ? ASKS[e.asks] : null}>{say(e.by)}</Ticket>)}</span> : null;
+function Torn({ bet, who }: { bet: Bet; who: Who }) {
+  const ends = outcomes(bet, who, 'points', between);
+  return ends.length ? <span className="cats-torn">{ends.map((e) => <Ticket key={e.if} by={e.by} who={who} when={e.if ? WINS[e.if] : e.asks && e.by[0] !== e.by[2] ? ASKS[e.asks] : null}>{between(e.by)}</Ticket>)}</span> : null;
 }
 
 /** What is certain, or "?". Nothing changes: no ticket. */
 const Sure = ({ by, who, kind }: { by: number | null | undefined; who: Who; kind?: 'points' | 'better' }) =>
   (by ? <Ticket by={[by, by, by]} who={who} kind={kind}>{signed(by)}</Ticket> : by === null ? <Ticket by={null} who={who} kind={kind}>?</Ticket> : null);
 
-/** What a preview would change at a path: a number, null when nobody can say yet, undefined when nothing changes. */
-export function useChange(path: string): number | null | undefined {
-  const change = usePlay<CatsBoard>().preview?.change(path);
+/** What a preview would change at a path, until it has, `late` ms after the board: a number, null when nobody can say yet, undefined when nothing changes. */
+export function useChange(path: string, late = 0): number | null | undefined {
+  const { then: change } = useSeen(path, late); // what it came to rises off the number by itself (`data-good`)
   return !change ? undefined : change.unsure || change.by === null ? null : change.by;
 }
 
@@ -84,9 +84,11 @@ const goodFor = (who: Who) => (who === 'foe' ? 'down' : undefined);
 /** What a place of `house` is worth now (it changes when who changes it has come there, `late` ms after the board has), and beside it what the move in the hand would make of it, or may, while that hangs on a cat you cannot see. */
 export function PlaceSign({ who, house, late, place, size, over, style }: { who: Who; house: House; late?: number; place: PlaceName; size: number; over: PlaceName | null; style?: CSSProperties }) {
   const { board, bind, preview, hold } = usePlay<CatsBoard>(), couch = place === 'couch', sick = place === 'bowl' && house.sick;
-  const better = useChange(`${who}.couch_better`), points = useChange(`${who}.points.${place}`);
-  const bet = betAt(board, hold, place), blind = !!board.trick?.covered && hold !== null, meant = over === place || blind;
+  const better = useChange(`${who}.couch_better`, late), points = useChange(`${who}.points.${place}`, late);
+  const bet = betAt(board, hold, place), blind = !!board.trick?.covered && hold !== null;
   const eats = (preview?.board as CatsBoard | undefined)?.[who].counts.bowl;
+  // One number: the points this place brings whoever of the two takes the trick there, yours on your side and theirs on theirs; and where it brings none, how much better the couch gets.
+  const tells = ({ points: by, better: more }: Change) => (by[1] ? <Ticket by={by} who={who}>{usually(by)}</Ticket> : more[1] ? <Ticket by={more} who={who} kind="better">{usually(more)}</Ticket> : null);
   return (
     <span className="cats-sign" data-place-sign={place} data-sick={sick ? '' : undefined} data-dim={over && over !== place ? '' : undefined} style={{ '--h': `${size}px`, ...style } as CSSProperties}>
       {couch && (
@@ -100,10 +102,8 @@ export function PlaceSign({ who, house, late, place, size, over, style }: { who:
         </span>
       )}
       <span className="cats-tickets">
-        {(couch ? ['better', 'points'] as const : ['points'] as const).map((what) => {
-          if (bet && meant) return <Torn key={what} bet={bet} who={who} what={what} say={usually} plain={what === 'points'} />; // whose half is whose stands at the score
-          const by = bet && takes(bet, who)[what], sure = what === 'better' ? better : points;
-          if (by) return by[1] ? <Ticket key={what} by={by} who={who} kind={what}>{usually(by)}</Ticket> : null;
+        {bet ? tells(takes(bet, who)) : (couch ? ['better', 'points'] as const : ['points'] as const).map((what) => {
+          const sure = what === 'better' ? better : points;
           return blind && sure === null ? null : <Sure key={what} by={sure} who={who} kind={what} />;
         })}
       </span>
@@ -125,9 +125,9 @@ function Mouths({ eat, then, holds }: { eat: number; then: number | null; holds:
 }
 
 /** The house number: its points. What of them lies nowhere in the room has a plate of its own, so that they add up. */
-export function Score({ who, house, size, over, style }: { who: Who; house: House; size: number; over: PlaceName | null; style?: CSSProperties }) {
-  const { board, bind, hold } = usePlay<CatsBoard>(), change = useChange(`${who}.score`), { score, points: { more } } = house;
-  const bet = hold && betOf(board, hold, over);
+export function Score({ who, house, late, size, over, style }: { who: Who; house: House; late?: number; size: number; over: PlaceName | null; style?: CSSProperties }) {
+  const { board, bind, hold } = usePlay<CatsBoard>(), change = useChange(`${who}.score`, late), { score, points: { more } } = house;
+  const bet = hold && betOf(board, hold, over), there = !!over && !!betAt(board, hold, over); // then the place says it
   return (
     <span className="cats-score" data-who={who} style={{ '--h': `${size}px`, ...style } as CSSProperties}>
       <span className="cats-plate" key={score} data-look={`${who}_points`} aria-label={`${who === 'you' ? 'Your' : 'Their'} points: ${score}`}>
@@ -136,7 +136,7 @@ export function Score({ who, house, size, over, style }: { who: Who; house: Hous
       <span ref={bind(`stat:${who}.points.more`)} data-good={goodFor(who)} className="cats-more" data-look={`${who}_points`} data-none={more ? undefined : ''} aria-label={`${more} more from what cats do`}>
         <Paw /><Num size="calc(var(--h) * .26)">{signed(more)}</Num>
       </span>
-      {bet ? <Torn bet={bet} who={who} say={between} /> : <Sure by={change} who={who} />}
+      {there ? null : bet ? <Torn bet={bet} who={who} /> : <Sure by={change} who={who} />}
     </span>
   );
 }
@@ -145,9 +145,10 @@ const Paw = () => (
   <svg viewBox="0 0 40 36" aria-hidden><path fill="currentColor" d="M20 15c6 0 12 7 12 13 0 5-5 6-12 6S8 33 8 28c0-6 6-13 12-13Z" /><ellipse cx="6.5" cy="15" rx="4" ry="5.5" fill="currentColor" /><ellipse cx="15" cy="7" rx="4.2" ry="6" fill="currentColor" /><ellipse cx="25" cy="7" rx="4.2" ry="6" fill="currentColor" /><ellipse cx="33.5" cy="15" rx="4" ry="5.5" fill="currentColor" /></svg>
 );
 
-/** Whom of theirs your cat may meet, by face: who beats it stands in front, in the light; who does not, behind. */
-export function Rivals({ rivals, box, blanket, held }: { rivals: Rival[]; box: Area; blanket: boolean; held: boolean }) {
-  const { board } = usePlay<CatsBoard>(), say = rivalsSay(rivals, blanket, held, (key) => board.cards[`~${key}`]?.name ?? 'one of theirs');
+/** Whom of theirs your cat may meet, by face: under a blanket all who may lie there, else only who beats it. */
+export function Rivals({ rivals: all, box, blanket, held }: { rivals: Rival[]; box: Area; blanket: boolean; held: boolean }) {
+  const { board } = usePlay<CatsBoard>(), say = rivalsSay(all, blanket, held, (key) => board.cards[`~${key}`]?.name ?? 'one of theirs');
+  const rivals = blanket ? all : all.filter(([, , beats]) => beats !== false);
   const line = Math.min(20, box.h * 0.22), room = box.h - line - 4;
   let r = 0, rows = 1; // the largest faces that fit
   for (let n = 1; n <= 4; n++) {
@@ -181,6 +182,6 @@ export function Token({ place, size, className = '' }: { place: PlaceName | null
   );
 }
 
-export function Paper({ children, className = '', style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
-  return <span className={`cats-paper ${className}`} style={style}>{children}</span>;
+export function Paper({ children, className = '', of, style }: { children: ReactNode; className?: string; of?: string; style?: CSSProperties }) {
+  return <span className={`cats-paper ${className}`} data-of={of} style={style}>{children}</span>;
 }

@@ -12,8 +12,10 @@ import { known, type Card, type Hearthstone } from './types';
 
 /** A blow: it draws back, drives, is held for a moment where it lands, and goes home. In ms. */
 export const BLOW = { back: 150, drive: 90, held: 65, home: 260 };
-/** A pane is set into the window; a card goes into the fire and its stone into the bed; a round of glass is held to the sun. */
-export const SET = 200, SWALLOWED = 170, BORN = 430, THEIRS_BORN = 380, CAST = 130;
+/** A pane is set into the window; a card goes into the fire and its stone into the bed; a round of glass is held to the sun.
+ * Theirs come from where they were held up to be read, which is farther. */
+export const SET = 200, THEIRS_SET = 300, SWALLOWED = 170, BORN = 430, THEIRS_BORN = 480, CAST = 130;
+export const setsIn = (by: 'you' | 'foe') => (by === 'you' ? SET : THEIRS_SET);
 /** A weapon is in its hero's hand. */
 export const ARMED = 190;
 /** Gold runs up the leads of one that grows; when it closes at the top, the new numbers are there. */
@@ -53,6 +55,8 @@ export interface Doing {
   called: readonly string[];
   /** What went into a hearth now. */
   born: string | null;
+  /** Of those called, the ones that step out of a hearth, each with the stone it was. */
+  rises: ReadonlyMap<string, string>;
   /** When stones that are melted run out of their beds: once what melts them has arrived. */
   melts: number;
 }
@@ -104,9 +108,20 @@ export function slowness(theirs: boolean): number {
 }
 
 /** Stones that are gone from a hearth and came to no hand and no table. */
-export function meltedOf({ before, board, source }: Pick<Doing, 'before' | 'board' | 'source'>, who: 'you' | 'foe'): string[] {
-  const left = before[who].hearth.filter((id) => !(['you', 'foe'] as const).some((w) => board[w].hearth.includes(id) || board[w].minions.includes(id) || board[w].hand.includes(id)) && id !== source);
+export function meltedOf({ before, board, source, rises }: Pick<Doing, 'before' | 'board' | 'source' | 'rises'>, who: 'you' | 'foe'): string[] {
+  const rose = new Set(rises.values());
+  const left = before[who].hearth.filter((id) => !(['you', 'foe'] as const).some((w) => board[w].hearth.includes(id) || board[w].minions.includes(id) || board[w].hand.includes(id)) && id !== source && !rose.has(id));
   return who === 'foe' && board.foe.hand_size > before.foe.hand_size ? [] : left; // taken back into a hand nobody sees
+}
+
+/** Which of the minions that are new were stones before: a minion has another id than the card it was. */
+function risen(before: Hearthstone, board: Hearthstone, called: readonly string[]): Map<string, string> {
+  const out = new Map<string, string>(), left = (['you', 'foe'] as const).flatMap((w) => before[w].hearth.filter((id) => !board[w].hearth.includes(id)));
+  for (const id of called) {
+    const now = board.cards[id], at = left.findIndex((x) => { const was = before.cards[x]; return x === id || (known(was) && known(now) && was.name === now.name); });
+    if (at >= 0) out.set(id, left.splice(at, 1)[0]);
+  }
+  return out;
 }
 
 /** Pure: what is to be seen of a step, or of one beat in it. */
@@ -116,10 +131,11 @@ export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step
   const stood = new Set([...before.you.minions, ...before.foe.minions]), new_ = [...board.you.minions, ...board.foe.minions].filter((id) => !stood.has(id));
   const set = !rest && kind !== 'power' && source !== null && new_.includes(source) && !before[by].hearth.includes(source) ? source : null;
   const born = (['you', 'foe'] as const).flatMap((w) => board[w].hearth.filter((id) => !before[w].hearth.includes(id) && !before[w === 'you' ? 'foe' : 'you'].hearth.includes(id)))[0] ?? null;
-  const all = changed(before, board), out: Doing = { before, board, kind, source, targets, by, beat, rest, threw, slow, hits, grown, late, set, called: new_.filter((id) => id !== set), born, melts: 0 };
+  const called = new_.filter((id) => id !== set);
+  const all = changed(before, board), out: Doing = { before, board, kind, source, targets, by, beat, rest, threw, slow, hits, grown, late, set, called, rises: risen(before, board, called), born, melts: 0 };
 
   const land = kind === 'attack' ? (BLOW.back + BLOW.drive) * slow
-    : (kind === 'burn' ? SWALLOWED + 30 : set !== null ? SET : cardIn(out, source)?.kind === 'spell' && !rest && kind !== 'hit' ? CAST : 0) * slow + HIT_MS;
+    : (kind === 'burn' ? SWALLOWED + 30 : set !== null ? setsIn(by) : cardIn(out, source)?.kind === 'spell' && !rest && kind !== 'hit' ? CAST : 0) * slow + HIT_MS;
   const thrown = beat?.kind === 'stone' || threw; // the stones say themselves when they land
   let nth = 0;
   const first = kind === 'attack' ? [targets[0], source] : [];

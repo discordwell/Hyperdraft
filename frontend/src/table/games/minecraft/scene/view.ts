@@ -1,6 +1,6 @@
 /** A board as a scene: who stands where, in what light. No WebGL here. */
 import type { Who } from '../../../types';
-import { MOBS, known, type McBoard, type McCard } from '../board';
+import { MOBS, blasts, known, type McBoard, type McCard } from '../board';
 import type { Fig } from './folk.js';
 import { hero, type Worn } from './folk2.js';
 import type { P3 } from './gl.js';
@@ -62,12 +62,13 @@ export function wornBy(board: McBoard, who: Who): Worn {
 /** How somebody strikes: each in the way it is made for. */
 export type Blow = 'slash' | 'charge' | 'slam' | 'swoop' | 'blink' | 'blast' | 'arrow' | 'fire' | 'snow' | 'beam';
 const BLOWS: Record<string, Blow> = {
-  Creeper: 'blast', 'Hidden Creeper': 'blast', 'Skeleton Archer': 'arrow', 'Pillager Patrol': 'arrow', Blaze: 'fire', 'Ender Dragon': 'fire', Wither: 'fire',
+  'Skeleton Archer': 'arrow', 'Pillager Patrol': 'arrow', Blaze: 'fire', 'Ender Dragon': 'fire', Wither: 'fire',
   'Snow Golem': 'snow', 'Elder Guardian': 'beam', 'Atraxa, Grand Unifier': 'beam', 'The Old Watcher': 'beam', Enderman: 'blink', 'The Man from the Fog': 'blink', 'Shadow Crawler': 'blink', 'Lost Soul': 'blink',
   'Iron Golem': 'slam', Warden: 'slam', 'Vorinclex, Voice of Hunger': 'slam', 'Sheoldred, the Whispering One': 'charge', 'Shulker Sentry': 'charge',
 };
 export function blowOf(card: McCard | undefined): Blow {
   if (!known(card)) return 'slash';
+  if (blasts(card)) return 'blast';
   return BLOWS[card.name] ?? (card.keywords.includes('Flies') ? 'swoop' : /beast|spider/.test(figOf(card).kind ?? '') ? 'charge' : 'slash');
 }
 
@@ -102,10 +103,10 @@ export function rowOf(board: McBoard, places: Places, who: Who, n: number): { mo
 
 const heft = (n: number, most: number) => Math.min(1, n / most);
 
-export interface Seen { decks: Partial<Record<Who, string>>; ghosts?: ReadonlySet<string> }
+export interface Seen { decks: Partial<Record<Who, string>>; ghosts?: ReadonlySet<string>; /** The lanes whose torch burns low: the move in the hand would put it out. */ fails?: readonly number[] }
 
 /** `light` is the board the light is taken from: the previewed one while a torch or a night is in the hand. */
-export function viewOf(board: McBoard, light: McBoard, places: Places, { decks, ghosts }: Seen): View {
+export function viewOf(board: McBoard, light: McBoard, places: Places, { decks, ghosts, fails }: Seen): View {
   const { phone, size } = places;
   const actors: Actor[] = [];
   const { clock } = light;
@@ -165,9 +166,9 @@ export function viewOf(board: McBoard, light: McBoard, places: Places, { decks, 
 
   light.lanes.forEach((lane, n) => {
     if (!lane.torch || clock.fog) return;
-    const at = places.torch(n);
-    actors.push({ id: `torch${n}`, fig: thing('Lamp'), at, yaw: phone ? -90 : 0, how: 'stand', size: phone ? 0.85 : 1, as: 'thing', fade: board.lanes[n].torch ? undefined : 0.55, up: 0, shadow: 0.2, weight: 0.1 });
-    lamps.push(phone ? [at[0], at[1] + 0.9, at[2] + 0.2, 3.1] : [at[0] + 0.2, at[1] + 1, at[2] + 0.02, 3.1]);
+    const at = places.torch(n), low = fails?.includes(n) ? 0.6 : 1;
+    actors.push({ id: `torch${n}`, fig: thing('Lamp'), at, yaw: phone ? -90 : 0, how: 'stand', size: phone ? 0.85 : 1, as: 'thing', fade: board.lanes[n].torch ? undefined : 0.55, tint: low < 1 ? [0.5, 0.45, 0.5] : undefined, up: 0, shadow: 0.2, weight: 0.1 });
+    lamps.push(phone ? [at[0], at[1] + 0.9, at[2] + 0.2, 3.1 * low] : [at[0] + 0.2, at[1] + 1, at[2] + 0.02, 3.1 * low]);
   });
   // a light in the hand: what the move would light and nothing standing there says so yet
   (['you', 'foe'] as const).forEach((who) => light[who].base.forEach((square, q) => {

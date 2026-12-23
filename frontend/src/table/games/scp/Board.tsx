@@ -98,12 +98,16 @@ function useLandings(own: RefObject<HTMLElement | null>, board: Scp) {
   }, [own]);
 }
 
-/** The crew goes under when the guards have won, and is heard to. A match that was over when it was opened has seen it. */
+/** The crew goes under when the guards have won, or is off with the box when it has, and is heard to. A match that was over when it was opened has seen it. */
 function useEnd(won: SideName | null, crew: number) {
   const been = useRef(won !== null);
   useEffect(() => {
     if (won === null || been.current) return;
     been.current = true;
+    if (won === 'thieves') { // the box is shut, and they are off with it
+      say('door-set', { after: 0.53, gain: -5, pan: -0.5 });
+      say('away', { after: 0.78, gain: 4, pan: -0.4 });
+    }
     if (won === 'guards') for (let i = 0; i < Math.min(3, crew); i++) say('splash', { after: 0.75 + i * 0.13, gain: -5 - 2 * i, pan: -0.3 + 0.15 * i });
     // Once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
