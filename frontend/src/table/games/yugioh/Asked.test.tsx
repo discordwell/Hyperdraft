@@ -24,6 +24,21 @@ it.each([['at a desk', 1728, 894], ['on a phone', 390, 800]])('holds out cards f
   expect(foot - top).toBeGreaterThan(200);
 });
 
+/** Stratos came down beside the Captain, and the HEROes of the deck were held out over both of them, though the other half was empty. */
+it('holds cards out of a deck where nobody stands', () => {
+  const court = courtOf(1728, 894), row = [null, null, 'captain', null, null], none = { monsters: [null, null, null, null, null], backs: [null, null, null, null, null], hand: [], grave: [], banished: [], extra: [] };
+  const moves = [{ id: 'pick:hero', label: 'hero', kind: 'pick', source: null, targets: ['hero'], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [] }] as Move[];
+  const play = {
+    board: { you: { ...none, monsters: row }, foe: none, cards: { s: { name: 'Stratos' }, captain: { atk: 1200 } }, asks: { asked: 'you', card: 's', what: 'hero' } }, table: { moves }, asked: { spots: new Map([['thing:hero', moves]]), whole: [] },
+    hold: null, sent: null, ways: null, gathered: new Set<string>(), standing: () => null, card: () => ({ name: 'Wildheart', kind: 'monster', yours: true, answers: [], printed: [1500, 1600], atk: 1500, def: 1600 }), bind: () => () => {}, pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } }, rest: () => {},
+  } as unknown as Play;
+  const { container } = render(<Here.Provider value={play}><Place3.Provider value={court}><Tray /></Place3.Provider></Here.Provider>);
+  const { style } = container.querySelector<HTMLElement>('.yg-tray')!, top = parseFloat(style.getPropertyValue('--yg-from')), foot = top + parseFloat(style.getPropertyValue('--yg-room'));
+  const [from, to] = spanOf(court, court.monster('you', 2, row, 'atk', 1200));
+  expect(foot <= from || top >= to).toBe(true);
+  expect(foot - top).toBeGreaterThan(300);
+});
+
 /** Don Zaloog's two answers have no card to touch, as "none" has not: the button "None" took a card of their hand. */
 it('names an answer that no card stands for, and offers each', () => {
   const pick = (id: string, label: string, modes: number[]): Move => ({ id, label, kind: 'pick', source: null, targets: [], modes, placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [] });

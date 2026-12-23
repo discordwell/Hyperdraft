@@ -335,7 +335,18 @@
 .pk-spread { animation: pk-spread .24s cubic-bezier(.2, .9, .3, 1) backwards; }
 .pk-spread[data-goes] { animation: none; pointer-events: none; }
 .pk-spread[data-goes] * { pointer-events: none; }
-.pk-spread[data-n=few] { --card: 236; }
+@media (min-width: 701px) {
+  .pk-spread:is([data-n=few], [data-n=row]) { --card: 138; max-width: calc(1110 * var(--u)); min-width: calc(620 * var(--u)); }
+  .pk-spread[data-n=row] { --card: 112; }
+  .pk-spread:is([data-n=few], [data-n=row]):not([data-aside]) { top: auto; bottom: calc(10 * var(--u)); translate: -50% 0; }
+  .t-table .pk-spread.t-large:is([data-n=few], [data-n=row]) { padding-block: 4px 6px; }
+  .pk-spread:is([data-n=few], [data-n=row]) .pk-spread-cards { gap: calc(24 * var(--u)); padding-block: calc(12 * var(--u)) calc(14 * var(--u)); }
+  .pk-spread:is([data-n=few], [data-n=row]) .pk-spread-group { gap: calc(12 * var(--u)); }
+  /* What is chosen is taken where a turn is ended, as everything else is. */
+  .pk-spread-head .t-main { display: none; }
+  .pk:has(.pk-spread[data-marked]) .pk-end { z-index: 26; }
+  .pk:has(.pk-spread[data-marked]) .pk-end .t-end.t-end { visibility: visible; min-width: 0; font-size: calc(19 * var(--u)); line-height: 1.1; white-space: normal; }
+}
 .pk-spread[data-n=many] { --card: 148; }
 .pk-spread[data-n=all] { --card: 118; }
 /* The pile is not the table: no card there is said to go, and the one you point out is taken by the button beside your words. */
@@ -572,6 +583,9 @@
   .pk-spread-head strong { font-size: 18px; line-height: 1.15; }
   .pk-spread-head .t-button { flex: 1; }
   .pk-spread-head .t-button { min-height: 40px; padding: 0 12px; font-size: 14px; }
+  /* The answer has its place beside the others: no row more, or the cards would slide away under the thumb. */
+  .pk-spread[data-marked] .pk-spread-head .t-button { flex: 1 1 26%; min-width: 0; padding: 0 6px; line-height: 1.1; white-space: normal; }
+  .pk-spread[data-marked] .pk-spread-head .t-button:not(.t-main) { background: rgb(255 255 255 / .18); color: #fff; box-shadow: none; }
   .pk-spread-cards { gap: 10px; padding: 10px 10px 12px; align-content: flex-start; }
   .pk-spread-group { gap: 9px; }
   .pk-spread-card { width: calc((100vw - 70px) / 3); }
