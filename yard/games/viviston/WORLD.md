@@ -54,7 +54,9 @@ forearm along her flank. In her ribs lies cargo and nothing else: whoever travel
 **Her hold is open** (the owner, 2026-12-23: "to really get the harbor crane look you have to see how they could be hauling cargo, and that works better if you have large exposed areas where they can clearly reach in and take the cargo."
 And, of the design chosen: "I like the five open bays, although they should be open to space at the 'back' and have a horizontal rib in the center because this all does need support, and our ship needs somewhere to put the upgrades that
 visually replace cargo capacity."). Five bays, one at each rib, a level rib through the middle of them; one sees through her into space. What has joined her stands in a bay where a container stood, metal set in her hide like a tooth in a gum.
-**Her head is more of a ship** (the owner, 2026-12-23: "instead of being a whale with a whale mouth the ship should have more ship parts (and eyes) but that is extremely evocative of a whale."): no mouth, several eyes, each looking at something of its own.
+**Her head is more of a ship** (the owner, 2026-12-23: "instead of being a whale with a whale mouth the ship should have more ship parts (and eyes) but that is extremely evocative of a whale."): no mouth, several eyes, each looking at something of its own, a small one at the foot of every arm. What she takes in goes
+in by a cargo hatch behind the bow; in front she has a broad steel buffer. Her back is the deep plum of slate, nearly the colour of the night, her belly pale rose, one long clear wave between them, as with many that swim. Her arms are dark at the root and
+pale from the elbow to the hand, and her hands are the brightest thing there is on a page. Hard parts of a ship sit in her hide like a tooth in a gum.
 
 **How a person of ours is thought out.** The owner's words, 2026-12-23; the people and the word in them stay as they are: "some people are going
 to go for efficiency, like Doctor Weight (a xenosurgeon who has extremely precise fingers). A few terratos, people who have adapted themselves to
