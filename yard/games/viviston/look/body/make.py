@@ -12,7 +12,7 @@
 #   neck    may be left out: how far to the right the three pieces at the last post go. Without it there are four, as wide as those at the first
 #   stem    may be left out: rectangles on her tail, from her strip outwards, for more pieces than those
 #   hatch   a rectangle
-#   eyes    { side, watch, arm }: the outlines of her panes, [[x, y], ...] each: the great one, the small ones that keep watch, and those at the roots of arms (`bench/trace.py` finds them).
+#   eyes    { side, watch }: the outlines of her panes, [[x, y], ...] each: the great one, and the small ones all over her (`bench/trace.py` finds them).
 #           Whatever is painted in such a pane is taken out of it: what looks out there is drawn (`eyes.ts`). Eyes that are to stay as they are painted are left out
 #   tones   may be left out: her hide where an arm leaves her, her skin, and her strip, 0 to 1 each; then they are read at her roots, above and below, and between her wounds
 import json, sys
@@ -83,7 +83,7 @@ def main():
     X, Y = lambda x: round((x - l) * s), lambda y: round((y - t) * s)
     def room(q): x0, y0, x1, y1 = X(q[0]), Y(q[1]), X(q[2]), Y(q[3]); return {'x': (x0 + x1) / 2, 'y': (y0 + y1) / 2, 'wide': x1 - x0, 'high': y1 - y0}
     root = lambda q: {'x': X(q[0]), 'y': Y(q[1]), 'wide': round(q[2] * s)}
-    panes = {k: [[(round((x - l) * s, 1), round((y - t) * s, 1)) for x, y in q] for q in given.get('eyes', {}).get(k, [])] for k in ('side', 'watch', 'arm')}
+    panes = {k: [[(round((x - l) * s, 1), round((y - t) * s, 1)) for x, y in q] for q in given.get('eyes', {}).get(k, [])] for k in ('side', 'watch')}
     picture = glazed(picture, [q for k in panes for q in panes[k]])
     places, wounds = sorted(map(room, given['places']), key=lambda p: -p['x']), sorted(map(room, given['wounds']), key=lambda p: -p['x'])
     if len(places) != 10 or len(wounds) != 5: sys.exit(f'ten places and five wounds are needed, here are {len(places)} and {len(wounds)}')

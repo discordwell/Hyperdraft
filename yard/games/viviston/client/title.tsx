@@ -23,6 +23,7 @@ import { Her, afterHer, within } from "./her-layer.tsx";
 import { lastLook } from "./last.ts";
 import { Mark } from "./marks.tsx";
 import { picture } from "../look/art.ts";
+import { wanted } from "../look/wanted.ts";
 import { STOP_PICTURES } from "./node.tsx";
 import { leaving } from "./move/leave.ts";
 import type { Props } from "./parts.tsx";
@@ -70,7 +71,7 @@ export function Title({ box, model, send }: Props) {
   const body = useMemo(() => (waits === null ? startBody(other) : bodyOf(waits)), [waits, other]);
   // No run goes on: the ship of the last one lies far off.
   const none = runs === null, last = useMemo(() => (none ? lastLook() : null), [none]);
-  const view = phone ? within(box, 104, h - (notice ? 94 : 78), 0.7) : sitting(within(box, 182, h - 144), (h + 152) / 2);
+  const view = phone ? within(box, 104, h - (notice ? 94 : 78), 0.7) : sitting(within(box, 182, h - 144), (h + 152) / 2 + (wanted ? /* clear of the words over her with her hands up (2026-12-23) */ 32 : 0));
   const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: way });
   const press = (difficulty: Difficulty): void => (saved || runs !== null ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty));
   return (

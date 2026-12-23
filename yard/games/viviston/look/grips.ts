@@ -14,12 +14,14 @@ const OWN: Readonly<Record<string, Held>> = {
   'shears': { wrist: [68.1, 130.1, 42], whole: [93.7, 125.4, 44.6], heel: [134.8, 125.4], tip: [431.4, 151], lean: 0.16, long: 306, s: 0.01132, how: 'point', into: 85 },
   'ram-head': { wrist: [2.0, 156.0, 58.0], whole: [38.0, 156.0, 61.0], heel: [48.0, 157.0], tip: [393.1, 155.3], lean: -0.01, long: 345, s: 0.0082, how: 'flat', into: 6 },
   'shutter': { wrist: [2.2, 149.5, 48.5], whole: [45.4, 145.0, 56.0], heel: [94.0, 150.0], tip: [356.6, 180.2], lean: 0.04, long: 264, s: 0.0082, how: 'flat', into: 14 },
+  'long-lance': { wrist: [0, 158, 20], whole: [40, 158, 20], heel: [70, 158], tip: [216, 0.4], lean: -0.79, long: 215, s: 0.0286, how: 'point', into: 40 },
+  'stoop': { wrist: [0, 108, 44], whole: [50, 108, 44], heel: [80, 108], tip: [462.1, 242.2], lean: 0.34, long: 405, s: 0.0167, how: 'flat', into: 10 },
   'interdict': { wrist: [2.5, 167.0, 34.0], whole: [23.0, 168.5, 32.5], heel: [46.0, 170.5], tip: [367.6, 59.2], lean: -0.85, long: 340, s: 0.0118, how: 'flat', into: 6 },
 };
 /** What each does to a hull, where that is more than to lie flat against it; and which way it works, where that is not the way it is shown at a dock: 0 straight on from her arm. */
 const DOES: Readonly<Record<string, Partial<Pick<Held, 'how' | 'into' | 'hangs'>> & { readonly way?: number }>> = {
   'wreck-lance': { how: 'point', into: 60 }, 'magnet': { into: 60 }, 'ring': { into: 60 }, 'net': { how: 'over', into: 40, way: 0 },
-  'long-lance': { how: 'point', into: 60 }, 'stoop': { into: 10 }, 'flaying-edge': { how: 'point', into: 40, way: 0.84 }, 'second-lance': { how: 'point', into: 60 }, 'breakers-saw': { how: 'point', into: 120, way: 0.06 }, 'quick-spur': { how: 'point', into: 24 },
+  'flaying-edge': { how: 'point', into: 40, way: 0.84 }, 'second-lance': { how: 'point', into: 60 }, 'breakers-saw': { how: 'point', into: 120, way: 0.06 }, 'quick-spur': { how: 'point', into: 24 },
   'override': { way: 0.1, hangs: 0.5 }, 'garden-heart': { way: 0 }, 'hull-iron': { way: 0 }, 'keel-line': { way: 0 },
 };
 /** How far behind the heel of the hand its forearm is wholly there, and where it ends, for all of it that is painted. */
@@ -38,7 +40,11 @@ function held(part: string): Held | null { const name = partOf(part) ?? ''; let 
 /** The name of the picture of the hand that keeps this part; null: it has none, and the hand is empty. */
 export const gripOf = (part: string | undefined): string | null => (part === undefined || held(part) === null ? null : partOf(part));
 /** The picture of that hand for the fight, its forearm cut close behind its wrist, and where its forearm is in it. */
-export async function gripIn(part: string): Promise<{ readonly picture: HTMLImageElement | HTMLCanvasElement; readonly held: Held }> {
+export function gripIn(part: string): Promise<Gripped> { let it = cut.get(part); if (it === undefined) { cut.set(part, (it = cutOf(part))); it.catch(() => cut.delete(part)); } return it; }
+type Gripped = { readonly picture: HTMLImageElement | HTMLCanvasElement; readonly held: Held };
+/** Each is cut once. */
+const cut = new Map<string, Promise<Gripped>>();
+async function cutOf(part: string): Promise<Gripped> {
   const name = partOf(part)!, it = held(part)!; if (OWN[name] !== undefined) return { picture: await picture(`grip-${name}`), held: it };
   const im = await picture(`part-${name}`), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!; c.width = im.naturalHeight; c.height = im.naturalWidth; g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(im, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
   /** The middle of the forearm in this column, and half of it. */ const across = (x: number): readonly [number, number] => { const { data } = g.getImageData(Math.round(x), 0, 1, c.height); let from = 0, best = [0, 0] as readonly [number, number]; for (let y = 0; y <= c.height; y++) if (y === c.height || data[4 * y + 3]! < 128) { if (y - from > best[1] - best[0]) best = [from, y]; from = y + 1; } return [(best[0] + best[1]) / 2, (best[1] - best[0]) / 2]; };

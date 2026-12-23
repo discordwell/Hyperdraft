@@ -6,7 +6,7 @@ import { boxPaint, paintNumber } from '../client/racks.ts';
 import { shortened } from '../client/short.ts';
 import { MAYBE } from '../client/her.ts';
 import { BAYS, machinesOf, SEATS } from '../rules/reckon.ts';
-import { skin } from '../painted/page.ts';
+import { skin } from '../painted/skin.ts';
 import { dims, drifts } from '../ship/dead.ts';
 import { clamp, has, hash, herBack, layer, picture, url } from './art.ts';
 import { besideOf, type Bays, frontOf, postOf, type Room, seatAt, standsIn } from './bays.ts';
@@ -45,10 +45,11 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   // With her hold open what is in it is on a layer of its own, and what reaches into it on the next: her walls and the rim are before both.
   const deep = F.bays === undefined ? null : layer(host), /* and before that the leaves of her hatches, behind her hide */ doors = F.bays === undefined || F.shut === undefined ? null : layer(host);
   const [canvas, g] = layer(host); canvas.dataset['her'] = 'coming';
-  const [whale, ...long] = await Promise.all([F.picture, 'box-0', 'box-1', 'box-2', 'box-3', 'box-4', 'box-5'].map(picture)) as [HTMLImageElement, ...HTMLImageElement[]], cuts = await Promise.all(['wound-small', 'wound-large'].map((name) => picture(F.bays !== undefined && has(`${name}-lit`) ? /* on her dark strip they are red from within */ `${name}-lit` : name)));
+  // All that she is seen by is asked for at once.
+  if (doors !== null) void picture(F.shut!); const [[whale, ...long], cuts] = await Promise.all([Promise.all([F.picture, 'box-0', 'box-1', 'box-2', 'box-3', 'box-4', 'box-5'].map(picture)) as Promise<[HTMLImageElement, ...HTMLImageElement[]]>, Promise.all(['wound-small', 'wound-large'].map((name) => picture(F.bays !== undefined && has(`${name}-lit`) ? /* on her dark strip they are red from within */ `${name}-lit` : name)))]);
   const boxes = long.map((im) => (F.bays === undefined ? im : shortened(im, F.bays.box.high / F.bays.box.wide)));
   const [glow, r] = layer(host), eyes = eyesOn(host, still, F), sheets = [canvas, glow, ...(deep === null ? [] : [deep[0]]), ...(doors === null ? [] : [doors[0]]), ...(eyes === null ? [] : [eyes.canvas])], lit = new Map<string, number>(); let want: Readonly<Record<string, number>> = {};
-  const bright = document.createElement('canvas'); bright.width = F.w; bright.height = F.h; light(bright.getContext('2d')!, whale);
+  const bright = document.createElement('canvas'); bright.width = F.w; bright.height = F.h; light(bright.getContext('2d', { willReadFrequently: true })!, whale); /* its dots are read at once: out of a graphics card that takes as long as all else together (measured 2026-12-23) */
   const rims = edges(whale), eye = await eyeOn(host, still);
   // Her hatches. Each stands open while she is told so, behind it is a machine, a container behind it is meant, or one has just gone in or out; else it is shut (asked for so, 2026-12-23).
   const hatches = doors === null || F.bays === undefined ? [] : hatchesOf(F.bays), closedHer = doors === null ? whale : await picture(F.shut!);
@@ -274,7 +275,9 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const posts = F.bays?.roots.above ?? [];
   const footOf = (i: number, many: number, low_ = false): Place => { if (!low_ && allOpen && many <= posts.length) return { ...posts[Math.floor(((i + 0.5) * posts.length) / many)]!, r: 26 }; const x = footAt(i, many, low_ ? 'under' : 'back') * F.w; return { x, y: low_ ? (low[Math.round(x)] ?? F.h) : back(x / F.w)[1], r: 26 }; };
   const stem = (id: string): Place => { const [what, at] = id.split(':') as [string, string], [i, many] = at.split('/').map(Number) as [number, number]; return footOf(i, many, what === 'under'); };
-  const place: Answers['place'] = (id, level = false) => { const s = !seen() ? undefined : id.startsWith('rack:') ? rackOf(id) : id.startsWith('hatch:') ? (() => { const h = hatches.find((q) => q.id === id); return h === undefined ? undefined : took(h.room); })() : id.startsWith('seat:') ? (F.bays === undefined ? undefined : took(seatAt(F.bays, Number(id.slice(5))))) : id.startsWith('meets:') ? meets(Number(id.slice(6))) : id.startsWith('bleeds:') ? bleeds(Number(id.slice(7))) : id.startsWith('blows:') ? blows(Number(id.slice(6))) : id.startsWith('front:') ? front(Number(id.slice(6))) : id.startsWith('belly:') ? belly(Number(id.slice(6))) : /^(arm|under):.*\//.test(id) ? stem(id) : places.get(id); if (s === undefined) return null; const at = { x: ox + s.x * k, y: oy + s.y * k }; const wide = s.half === undefined ? {} : { wide: 2 * s.half[0] * k, high: 2 * s.half[1] * k }; if (level) return { ...at, r: s.r * k, ...wide }; const o = shift(); return { ...moved(at.x, at.y, o), r: s.r * k * o.s, ...wide }; };
+  /** Her great eye, where she has panes. */
+  const pane = (): Place | undefined => { const all = F.eyes?.side[0]; if (all === undefined) return undefined; const xs = all.map(([x]) => x), ys = all.map(([, y]) => y), [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; return { x: (l + r) / 2, y: (t + b) / 2, r: Math.max(r - l, b - t) / 2 }; };
+  const place: Answers['place'] = (id, level = false) => { const s = !seen() ? undefined : id === 'eye' ? pane() : id.startsWith('rack:') ? rackOf(id) : id.startsWith('hatch:') ? (() => { const h = hatches.find((q) => q.id === id); return h === undefined ? undefined : took(h.room); })() : id.startsWith('seat:') ? (F.bays === undefined ? undefined : took(seatAt(F.bays, Number(id.slice(5))))) : id.startsWith('meets:') ? meets(Number(id.slice(6))) : id.startsWith('bleeds:') ? bleeds(Number(id.slice(7))) : id.startsWith('blows:') ? blows(Number(id.slice(6))) : id.startsWith('front:') ? front(Number(id.slice(6))) : id.startsWith('belly:') ? belly(Number(id.slice(6))) : /^(arm|under):.*\//.test(id) ? stem(id) : places.get(id); if (s === undefined) return null; const at = { x: ox + s.x * k, y: oy + s.y * k }; const wide = s.half === undefined ? {} : { wide: 2 * s.half[0] * k, high: 2 * s.half[1] * k }; if (level) return { ...at, r: s.r * k, ...wide }; const o = shift(); return { ...moved(at.x, at.y, o), r: s.r * k * o.s, ...wide }; };
   /** Her cargo on its way, on sheets of its own before her: they go with her as she heaves. */
   let cargo: Promise<Cargo> | null = null;
   const hauls = (bays: Bays): Promise<Cargo> => (cargo ??= cargoOn(host, glow, {
