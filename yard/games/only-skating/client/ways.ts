@@ -4,6 +4,7 @@
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, Cue, CueTable } from "../../../packages/shell/src/game.ts";
+import { PACE } from "./pace.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
 import { HOLDS } from "./turns.ts";
