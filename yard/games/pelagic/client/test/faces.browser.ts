@@ -1,9 +1,10 @@
 // Every face of the pool in the hand, plain and practised, in a real browser: at 1728 by 934, or with --phone at 844 by 390,
-// in hands of one to twelve (each width a card has there once). By the browser's own boxes, the letters of a name touch
-// neither its numbers nor its cost nor its pearls, its cost and its numbers stand apart, every card has its name, and the letters are all inside the box they are drawn in; on a desk its words stand
-// at 16 px wherever the hand keeps them so (client/table.tsx `wordsAt`). With --phone the card read over the hand is held to
-// the same. Regression (2026-12-23): with the numbers at the card's top, "Wreckfish" ran 15 px under its own 4/4 in a hand of
-// seven. Then it says how large the words stand and what the pictures keep.
+// in hands of one to twelve (each width a card has there once). Every card has its name. By the browser's own boxes its
+// letters touch neither the card's numbers nor its cost nor its pearls and are all inside the box they are drawn in, and
+// cost and numbers stand apart. On a desk its words stand at 16 px wherever the hand keeps them so (client/table.tsx
+// `wordsAt`). With --phone the card read over the hand is held to the same. Then it says how large the words stand and what
+// the pictures keep. Regressions (2026-12-23): with the numbers at the card's top, "Wreckfish" ran 15 px under its own 4/4 in
+// a hand of seven; and in a phone's hand of eight The Shoal Turns had no name.
 // On a page served by `pnpm yard play --game pelagic --live --port 5301`, from yard/:
 //   node games/pelagic/client/test/faces.browser.ts [--url http://127.0.0.1:5301/] [--phone] [--n 7] [--card wreckfish] [--css "..."] [--shots DIR]
 
