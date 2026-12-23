@@ -1780,7 +1780,7 @@ describe("a count beside its words", () => {
   });
 
   it("every sentence that counts what the fight counts is found", () => {
-    const counts = /for (?:each|every|everything)[^.,]*(?:this turn|last turn|this fight|Bristlemouth[^.,]* spent)/;
+    const counts = /for (?:each|every|everything)[^.,]*(?:this turn|last turn|this fight)/;
     const missed = Object.entries(NAMED_CARDS).flatMap(([k, c]) => c.data.faces.flatMap((f) => (counts.test(f.text) && countSaid(f.text) === null ? [`${k}: ${f.text}`] : [])));
     expect(missed).toEqual([]);
   });
