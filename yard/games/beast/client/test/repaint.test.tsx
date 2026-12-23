@@ -176,7 +176,7 @@ describe("a fight's own room", () => {
     return made.find(({ canvas }) => canvas.width > 2000)!.done.join("\n");
   };
   it("is a place of its own for every fight told in one, each with a wall like no other's", () => {
-    const hall = wallOf(look.backdrop("beast_moths" as CaseId));
+    const hall = wallOf(look.backdrop("beast_monitor" as CaseId));
     expect(hall).toContain("DEEP CELLS");
     const cases = Object.keys(ROOMS) as CaseId[];
     expect(cases.filter((c) => roomNamed(look.backdrop(c)) === null)).toEqual([]);

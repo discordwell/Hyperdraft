@@ -3,6 +3,8 @@ import type { RoomName } from "../brush.ts";
 import type { Room } from "../room.ts";
 import { boiler_room } from "./boiler.ts";
 import { burned } from "./burned.ts";
+import { cloakroom } from "./cloakroom.ts";
+import { corner } from "./corner.ts";
 import { crates } from "./crates.ts";
 import { cupboard } from "./cupboard.ts";
 import { dock } from "./dock.ts";
@@ -14,10 +16,14 @@ import { isolation } from "./isolation.ts";
 import { kennels } from "./kennels.ts";
 import { lab, lab_last } from "./lab.ts";
 import { laundry } from "./laundry.ts";
+import { lengthwise } from "./lengthwise.ts";
+import { light_well } from "./light_well.ts";
 import { lockers } from "./lockers.ts";
 import { meeting } from "./meeting.ts";
+import { next_door } from "./next_door.ts";
 import { nine } from "./nine.ts";
 import { old_wing } from "./old_wing.ts";
+import { own_cell } from "./own_cell.ts";
 import { padded } from "./padded.ts";
 import { showers } from "./showers.ts";
 import { stair } from "./stair.ts";
@@ -28,6 +34,8 @@ import { typing } from "./typing.ts";
 export const ROOMS: Readonly<Record<RoomName, Room>> = {
   laundry, boiler: boiler_room, padded, showers, isolation, fire_door, crates, cupboard, gym, lockers, nine,
   stair, drains, swing_doors,
+  light_well, own_cell, next_door,
+  corner, lengthwise, cloakroom,
   old_wing,
   meeting, lab, lab_last, typing, burned,
   floodlights, kennels, storm_drains, dock,

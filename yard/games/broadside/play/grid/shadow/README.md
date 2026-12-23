@@ -12,6 +12,7 @@
 
 | Key | What it does | When |
 |---|---|---|
+| `card:<uid>:<bay>:<far>` | a mine only: lays it on that bay, and it goes `far` spaces out from there, 1 to 3. The key's `to` is `{ cell }`, the place where it will lie when this turn has ended. Without `far` it is 1, and `to` is the bay. While it lies in the bay, `lies` of that bay is its place, and moves when her orders move her | the bay is open and empty, and nothing lies on that place |
 | `card:<uid>:<bay>` | lays a ship, a torpedo, a mine or a gun on a bay. It leaves when the turn ends; flights that "leave at once" are out at once, and can be sent in the same turn | the bay is open and empty |
 | `card:<uid>:<foe id>` | an order card for a foe (Grapple); `card:<uid>:him` on the other great ship | at once |
 | `card:<uid>:me` | an order card for her or for all (Scramble, Recall, Again, Run Again, Full Burn) | at once |
@@ -131,6 +132,7 @@ So a page that wants to think while the last turn is shown calls `captain` itsel
   - `then: { at, face, cells }`, for `me` as well: exactly where the ship lies after End turn, a ram and a shove counted in. `shadow` is what it covers on the way if nobody stops it.
   - `sealed`: `true` when more than one is possible. The sealed way itself is nowhere in `see`.
   - `name`, `temper`, `cards` (how many he holds), `deck` (his whole list as a match begins), `piles`, `spent` (orders he has spent in the open), `crew` (how many he has a turn), `gone`, `out`.
+  - `later`: `{ parts, from, in, told }`: parts he has from turn `from` on, in `in` turns, and not before; `null` when nothing comes, and once it is there. `told`: it is two turns off or less, and stands at his ship. When it happens the turn says `{ t: 'order', is: 'done', what: 'part', id, his: 1 }`.
 - `me.armor` and `him.armor`: `{ port, starboard, bow, stern }`, each `{ armor, reached, by: [{ id, n }], through }`: what stands there, what reaches it this turn as things stand, from whom, and what comes past it. `null` in a fight without a captain.
 - `ships`: hers and then his. **`mine`: `true` or `false`.** Of his: `next`, `does`, `work`, `hit`, `ends`, `on` as for hers, and `cells`, `foes`, `bays` empty. `on` is `null`, `'him'`, `'me'`, `f7` or `s9`; with a great ship `at` its bay, `'bow'` or `'stern'`. `ends` can be `'crushed'` as well. `foes` of hers holds `'him'` and ids of his ships when it can get to them, and `him` the bays it can get to: `[0, 1, 'bow']`.
 - `small`: torpedoes and mines of both, `mine` as before.

@@ -72,7 +72,7 @@ import { story } from "../bible/story.ts";
  * Every picture of the kept style, by its name in the art run (`char.beast_moth.idle`), each the URL of its file as the
  * build serves it. Read from the folder, so the packet's batch is drawn as soon as its finals are kept; a name kept both
  * as a PNG and a WebP draws the WebP. The pictures no page shows are left out, so nobody fetches them (2026-12-22): the
- * cards' paintings, whose cards the game draws itself (skin/stills.ts; the wiki reads its own from the folder), and the
+ * cards' paintings, whose cards the game draws itself (skin/stills.ts, and skin/plain/cards.ts for the wiki), and the
  * figures of the Counting Man and the Porter, whose places The Grey Man and the Doorman have, and a trader the game has
  * no more.
  */
@@ -1761,6 +1761,12 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_catcher: "stair",
   beast_drains: "drains",
   beast_wheels: "swing_doors",
+  beast_moths: "light_well",
+  beast_drain: "own_cell",
+  beast_pair: "next_door",
+  beast_guards: "corner",
+  beast_chairs: "lengthwise",
+  beast_coat_rack: "cloakroom",
   // 2026-12-23: the wing at the end of the block, for the thing that has been in it ten thousand years.
   beast_years: "old_wing",
   // 2026-12-23, asked for so: the Offices' fights that are told in a place of their own.
