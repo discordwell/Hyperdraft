@@ -15,8 +15,8 @@ import type { Fore, Measure, Pt, Step } from "./measure.ts";
 import { FORE, lerp } from "./measure.ts";
 import { WATER } from "./skin-paint.ts";
 
-/** One animal as it is drawn now: `h` its height in the stage's units, `f` which way it faces (1 right, -1 left), `roll` how far over it has rolled on its own length (1: belly up), `light` 0 to 1, `pale` 0 to 1; `glass` how clear it has gone, 0 to 1, and `dark` how dark it is inside that. */
-export type Figure = { readonly id: string; readonly art: string; readonly x: number; readonly y: number; readonly h: number; readonly rot: number; readonly f: number; readonly roll: number; readonly motion: Motion; readonly light: number; readonly pale: number; readonly glass?: number; readonly dark?: number } & Shown;
+/** One animal as it is drawn now: `h` its height in the stage's units, `f` which way it faces (1 right, -1 left), `roll` how far over it has rolled on its own length (1: belly up), `light` 0 to 1, `pale` 0 to 1; `glass` how clear it has gone, 0 to 1, and `dark` how dark it is inside that; `shape` how much of it is only its shape against the water, 0 to 1. */
+export type Figure = { readonly id: string; readonly art: string; readonly x: number; readonly y: number; readonly h: number; readonly rot: number; readonly f: number; readonly roll: number; readonly motion: Motion; readonly light: number; readonly pale: number; readonly glass?: number; readonly dark?: number; readonly shape?: number } & Shown;
 type Shown = {
   /** It is inside another, that is drawn before it: so far from the middle of what that one's drawing names `maw`. */
   readonly within?: { readonly of: string; readonly x: number; readonly y: number };
@@ -282,7 +282,7 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
         }
         if (x.part !== undefined) {
           for (const [mesh, part] of a.parts) mesh.visible = part === x.part || (x.part === "front" && part === "teeth");
-          a.model.hold(x.motion, x.light, x.pale, x.glass, x.dark);
+          a.model.hold(x.motion, x.light, x.pale, x.glass, x.dark, x.shape);
           renderer.clearDepth();
           renderer.render(a.group, camera);
           for (const [mesh] of a.parts) mesh.visible = true;
@@ -302,7 +302,7 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
         const way = x.f < 0 ? -1 : 1;
         a.group.scale.set(k * way * a.flip, over ? -k : k, k);
         a.group.rotation.set(Math.PI * (over ? x.roll - 1 : x.roll), -way * 0.74 * Math.acos(Math.min(1, Math.abs(x.f))), -x.rot);
-        a.model.hold(x.motion, x.light, x.pale, x.glass, x.dark);
+        a.model.hold(x.motion, x.light, x.pale, x.glass, x.dark, x.shape);
         if (x.apart !== undefined) {
           const { k: far, long, up, flat } = x.apart;
           a.group.updateMatrixWorld(true);
@@ -437,6 +437,7 @@ export function castFlat(canvas: HTMLCanvasElement, act: Act): Cast {
         drawFlat(g, x, act, 1 - 0.62 * (x.glass ?? 0) * (1 - (x.dark ?? 0)));
         if ((x.dark ?? 0) > 0.05) drawFlat(g, x, act, 0.8 * x.dark!, WATER.gloom);
         if (x.pale > 0.05) drawFlat(g, x, act, 0.6 * x.pale, WATER.pale);
+        if ((x.shape ?? 0) > 0.05) drawFlat(g, x, act, x.shape!, WATER.shape);
         if (x.light < 0.95) drawFlat(g, x, act, (1 - x.light) * 0.8, WATER.shaded);
       }
     },
