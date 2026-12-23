@@ -63,7 +63,7 @@ export type Layout = {
 };
 
 /** What stands of one at its feet: of what is on it whatever has room, by its sign's name; and whether its name does. `rows`: on a place of its own, how many rows the words take there. */
-export type Written = { readonly words: readonly string[]; readonly named: boolean; readonly rows?: number };
+export type Written = { readonly words: readonly string[]; readonly named: boolean; readonly more?: boolean; readonly rows?: number };
 
 /** Where the band's piles end and the jars begin, how wide a jar is, and where the hand begins after them. */
 const RACK_X = 110;

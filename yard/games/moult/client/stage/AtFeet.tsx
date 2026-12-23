@@ -46,6 +46,7 @@ export function AtFeet(props: { readonly plate: PlateModel; readonly name: strin
           const c = p.statuses.find((x) => x.glyph === key);
           return c !== undefined && <Word key={key} figure={p.figure} chip={c} />;
         })}
+        {written.more === true && <span aria-hidden="true">&hellip;</span>}
       </span>
     </div>
   );

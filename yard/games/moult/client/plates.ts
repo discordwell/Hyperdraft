@@ -14,8 +14,10 @@ export const DESK: Letters = { health: 22, most: 14, name: 19, words: 17, apart:
 export type Word = { readonly key: string; readonly text: string; readonly rank: 0 | 1 | 2 };
 /** What is to be written under one: with its feet in the middle of it, its health's own width, its name's, and how wide its line lies where there is room. */
 export type Owner = { readonly mid: number; readonly health: number; readonly name: number; readonly long: number; readonly words: readonly (Word & { readonly wide: number })[] };
-/** Where its line lies, and what is written on it. */
-export type Line = { readonly x: number; readonly w: number; readonly words: readonly string[]; readonly named: boolean };
+/** Where its line lies, and what is written on it. `more`: something that runs out had no room, and a line that did not say so would be read as all there is. */
+export type Line = { readonly x: number; readonly w: number; readonly words: readonly string[]; readonly named: boolean; readonly more: boolean };
+/** The dots that say so, a share of the words' size. */
+const DOTS = 0.8;
 
 /** So many lines beside one another, each as near under its owner as the others leave it, or none where there is no room for them. */
 function beside(mids: readonly number[], wide: readonly number[], from: number, to: number, between: number): readonly number[] | null {
@@ -35,7 +37,8 @@ function beside(mids: readonly number[], wide: readonly number[], from: number, 
 export function linesAt(row: readonly Owner[], from: number, to: number, by: Letters): readonly Line[] {
   if (row.length === 0) return [];
   const mids = row.map((o) => o.mid), least = row.map((o) => o.health + by.apart / 2 + by.bar);
-  const over = (o: Owner, on: ReadonlySet<string>): number => ((all) => all.reduce((n, w) => n + w.wide, by.apart * (all.length - 1)))(o.words.filter((w) => on.has(w.key)));
+  const more = (o: Owner, on: ReadonlySet<string>): boolean => o.words.some((w) => w.rank === 0 && !on.has(w.key));
+  const over = (o: Owner, on: ReadonlySet<string>): number => ((all) => all.reduce((n, w) => n + w.wide, by.apart * (all.length - 1) + (more(o, on) ? by.apart + DOTS * by.words : 0)))(o.words.filter((w) => on.has(w.key)));
   const own = (at: readonly number[], wide: readonly number[]): boolean => at.every((x, i) => Math.abs(x + wide[i]! / 2 - mids[i]!) <= STRAYS * wide[i]! && mids.every((m, k) => k === i || m <= x || m >= x + wide[i]!));
   const fits = (wide: readonly number[]): boolean => { const at = beside(mids, wide, from, to, by.between); return at !== null && own(at, wide); };
   const on = row.map(() => new Set<string>()), wideWith = (add: readonly (readonly [of: number, key: string])[]): readonly number[] => row.map((o, i) => Math.max(least[i]!, over(o, new Set([...on[i]!, ...add.flatMap(([of, key]) => (of === i ? [key] : []))]))));
@@ -52,7 +55,7 @@ export function linesAt(row: readonly Owner[], from: number, to: number, by: Let
   const close = Math.min(by.between, 6);
   if (beside(mids, wide, from, to, by.between) === null) wide = row.map((o) => Math.min(o.health + by.apart / 2 + by.bar, (to - from - close * (row.length - 1)) / row.length));
   const at = beside(mids, wide, from, to, by.between) ?? beside(mids, wide, from, to, close)!;
-  return row.map((o, i) => ({ x: at[i]!, w: Math.floor(wide[i]!), words: o.words.filter((w) => on[i]!.has(w.key)).map((w) => w.key), named: names && o.name > 0 }));
+  return row.map((o, i) => ({ x: at[i]!, w: Math.floor(wide[i]!), words: o.words.filter((w) => on[i]!.has(w.key)).map((w) => w.key), named: names && o.name > 0, more: more(o, on[i]!) }));
 }
 
 /** On a place that is as wide as it is: the words that stand on so many rows of it, one after another, and how many of the rows they take. */

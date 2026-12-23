@@ -41,9 +41,10 @@ describe.each([["desk", 1366, 768], ["desk", 1440, 810], ["desk", 1728, 934], ["
           expect(r.x + r.w, `${name}: apart from ${told.get(next.id)!.name}`).toBeLessThan(next.plate.x);
           expect(r.x + r.w, `${name}: not under ${told.get(next.id)!.name}`).toBeLessThan(next.feet.x + next.behind);
         }
-        // A standing rule goes before anything that runs out.
+        // A phone may have no room for all that runs out, and then says so.
         const left = p.statuses.filter((c) => c.shown !== "none" && !is.words.includes(c.glyph));
         if (!phone) expect(left.map(titleOf), `${name}: all that runs out`).toEqual([]);
+        expect(is.more, `${name}: says that there is more`).toBe(left.length > 0 || (p.block > 0 && shell.length === 0));
       }
     }
   });
