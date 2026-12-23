@@ -44,6 +44,7 @@ import { pointOf } from "./point.ts";
 import { cagePort, cardInfo, dryPort, moveIdOf, moveNamed, nerveGone, quietBlock, woundNow } from "./port.ts";
 import { applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, burstNow, frightenShort, holdRefused, shutByItsDoor, kitOf, pickLock, pickRunners, shareFloor, turnStartRules, find, wholeOf } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
+import { standsAt } from "./hard-rooms.ts";
 import { cageScales } from "./scales.ts";
 import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
 import { GATE_ENTER, GATE_WRITTEN, afterDoors, atDoor, gateCleared, gateOf, gateStart, gateTurnEndAfter, gateTurnEndBefore, gateTurnStart, gateView, hangKey, inLine } from "./gate.ts";
@@ -444,6 +445,7 @@ export const cage: Mechanic = {
     menu: (game, run, r, at) => stepHub.menu(game, run, r === null ? null : blockOf(r), at),
     apply: (sim, r, payload) => stepHub.apply(sim, r === null ? null : blockOf(r), payload) as unknown as Json,
     leave: stepHub.leave,
+    stands: (game, run, _r, stop) => standsAt(game, run, stop),
   },
   hooks: {
     // A4 r3: the front gate's chain after the cage's own turn start (gate.ts: the script's turn), and around its turn's
