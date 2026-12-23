@@ -61,13 +61,17 @@ describe("a beaten hunter", () => {
     if (!r.ok) throw new Error(r.reason);
     const [was, now] = [engine.observe(at), engine.observe(r.state)];
     expect(now.screen.view).not.toBe("encounter");
-    const { cues: laid } = layoutReplay<Shape>(engine.present(at), { shown: engine.shown(r.log, was, now), panels: [] }, { engine, cues, obs: now, before: was, timing: { level: "light", reach: () => 0 } }, "normal");
+    const { cues: laid, total } = layoutReplay<Shape>(engine.present(at), { shown: engine.shown(r.log, was, now), panels: [] }, { engine, cues, obs: now, before: was, timing: { level: "light", reach: () => 0 } }, "normal");
     const all = laid.flatMap((c) => c.beats.map((b) => ({ b, at: c.at })));
     const falls = all.filter(({ b }) => b.beat === "own" && b.move === "fell");
     expect(falls).toHaveLength(1);
     const blow = all.filter(({ b, at: t }) => b.beat === "own" && b.move === "land" && t <= falls[0]!.at).at(-1)!;
     expect(falls[0]!.at - blow.at).toBeLessThanOrEqual(1);
     expect(all.filter(({ b, at: t }) => t > falls[0]!.at && b.beat === "defeat")).toEqual([]);
+    // Regression (filmed 2026-12-23, all of seven hunts): it lay there for a quarter of a second, and nothing moved till the page came.
+    const { b: fell } = falls[0]!, { s, a } = beaten(hunt, (fell as { readonly ms: number }).ms / 1000, false);
+    expect(total - falls[0]!.at).toBeLessThanOrEqual(1000 * (a.end!.secs + a.end!.rest) + 1);
+    expect(s.board.hunter!.fig).toBe((fell as { readonly who: string }).who);
   });
 });
 

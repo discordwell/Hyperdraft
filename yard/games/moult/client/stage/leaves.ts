@@ -5,7 +5,7 @@ import type { Pic } from "./pictures.ts";
 /** The bestiary's figures, by the names the painted ones have (pictures.ts). */
 export const LEAVES: Readonly<Record<string, Pic>> = {
   "cast/fallen": { url: new URL("../pictures/book/cast/fallen.webp", import.meta.url).href, w: 1019, h: 658, foot: [0.5, 0.985], tall: 0.74 },
-  "cast/front": { url: new URL("../pictures/book/cast/front.webp", import.meta.url).href, w: 782, h: 792, foot: [0.5, 0.999], tall: 0.921 },
+  "cast/front": { url: new URL("../pictures/book/cast/front.webp", import.meta.url).href, w: 782, h: 792, foot: [0.5, 0.999], tall: 0.921, order: new URL("../pictures/book/cast/front.order.webp", import.meta.url).href, pen: new URL("../pictures/book/cast/front.pen.webp", import.meta.url).href },
   "cast/stand": { url: new URL("../pictures/book/cast/stand.webp", import.meta.url).href, w: 712, h: 866, foot: [0.42, 0.985], tall: 0.921 },
   "foe/annis/rest": { url: new URL("../pictures/book/foe/annis/rest.webp", import.meta.url).href, w: 576, h: 989, foot: [0.494, 0.999], tall: 1 },
   "foe/antlion/rest": { url: new URL("../pictures/book/foe/antlion/rest.webp", import.meta.url).href, w: 1342, h: 903, foot: [0.508, 0.999], tall: 1 },

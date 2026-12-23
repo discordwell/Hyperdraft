@@ -2,6 +2,7 @@
 // painted, sandbags, wire, a row of teeth marks. A set takes what it needs and draws the rest itself.
 
 import * as T from 'three';
+import { lettered } from './lettering.ts';
 import { box, cord, egg, mesh, plate, rod, soot, type Paint, type Pt, type XY } from './materials.ts';
 import { P } from './palette.ts';
 import type { Kit } from './spot.ts';
@@ -81,6 +82,7 @@ const STROKES: Readonly<Record<string, string>> = {
 /** Words painted on a board by hand, `h` high, from the middle of the line at `x`, `y`. */
 export function words(p: T.Object3D, ink: Paint, text: string, x: number, y: number, z: number, h: number, r: () => number = () => .5, bold = .17): void {
   const u = h/4, w = u*3.1; let at = x-w*(text.length-1)/2-u;
+  lettered(p, x, y, z, w*text.length, h);
   for (const letter of text) {
     for (const line of (STROKES[letter] ?? '').split(',')) {
       const pts = line.split(' ').filter((s) => s !== '').map((s): XY => [at+Number(s[0])*u+(r()-.5)*u*.3, y+Number(s[1])*u-h/2+(r()-.5)*u*.3]);

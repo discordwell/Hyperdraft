@@ -18,7 +18,7 @@ import { live } from "./board/live.ts";
 import { CHIP, Count } from "./count.tsx";
 import { landed, nudge, swim } from "./offered.tsx";
 import type { Colour, FallView, GlyphName } from "./shape.tsx";
-import { THING, VALUE, ZONE } from "./shape.tsx";
+import { SPARED, THING, VALUE, ZONE } from "./shape.tsx";
 import { StoneToken } from "./stones.tsx";
 import { TERM } from "./table.tsx";
 
@@ -159,7 +159,7 @@ export function Sources(props: {
   const cupAt: Rect = { x: rect.x + cupX, y: rect.y + rect.h - cupH, w: cupW, h: cupH };
   return (
     <>
-      <div {...(phone ? tip : {})} data-zone={ZONE.sources} style={at(rect)}>
+      <div {...(phone ? tip : {})} {...SPARED} data-zone={ZONE.sources} style={at(rect)}>
         {fall.sources.map((s, i) => <div key={s.card} ref={s.card === last ? newest : null} style={cell(tokens[i]!)}><SourceToken card={s.card} colours={s.colours} rested={s.rested} size={size} quiet={phone} /></div>)}
         {stones.map((c, i) => <div key={`stone-${i}`} style={cell(tokens[fall.sources.length + i]!)}><StoneToken nth={i} colour={c} size={size} quiet={phone} /></div>)}
         <div ref={cupEl} style={{ position: "absolute", left: cupX, bottom: 0 }}>

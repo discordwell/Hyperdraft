@@ -1,10 +1,10 @@
-# Only Skating: the build of 23 December 2026 with a trick at every fight of all three acts (3c643b6c5), read by 08:15 UTC
+# Only Skating: Hard as it is out since 13:30 UTC on 23 December 2026 (6a1942894, played as 87ad65b9b, which has the same rules), read by 14:21 UTC
 
-- **A strong human should win a little over half the runs on Hard.** Our strongest test player, going boldly over the map, won 16 of 30 runs, so 36 to 70 in 100. The player with a person's habits won 20 of 30, so 49 to 81. On the starts they share with the build before (ada1e05f1) the two won 33 of 56 now and 35 of 56 then: no change that chance would not make.
-- **The new tricks of Act 3 are not felt yet.** Of its 170 ordinary fights 152 took 4 health or less. In the build before it was 157 of 172.
-- **Act 2 is as it was: nothing or everything.** Of 233 ordinary fights 166 took 4 health or less, 15 took 40 or more, and 9 ended the run.
-- **Gravy is the dearest room of the game.** It takes 24.5 health on average and ended 4 of 23 meetings. The Larder, The Crater, Bad News and The Ditch take little in most meetings and then 60 to 85 health in one.
-- **Half the lost runs were lost from good health.** Of 24 lost runs 12 ended in a fight that began with 60 health or more and was over by its third turn.
-- **The bosses are light, all but Lord Alabaster.** The Pay Wagon takes 3 health and Suet the Cook 4. Lord Alabaster takes 7 on average, 33 or more in some meetings, and ended 5 of 43. The Last Park ended 2 of 38.
-- **What to change first:** let the tricks of Act 3's ordinary rooms cost something a strong deck feels each time, 5 to 10 health, and take the same off the great blows of Gravy, The Larder and The Crater, shown a turn earlier with a way to meet them.
-- How: 60 runs on Hard from the same 30 starts, by players that see only what a player sees. The builds that went live after it change looks, sound and a few rules of Act 3; those have not been played yet.
+- **A strong human should win about one run in four on Hard, or somewhat more.** The test player had a fault that shows at Lord Alabaster: it took felling him for a loss and rode on, so the numbers here are too low by what that cost. The next build, without the fault, is being played now. Our strongest test player won 14 of 60 runs, so 14 to 35 in 100. On the build before (c6c737dea) it won 6 of 30.
+- **Lord Alabaster looks like the wall, but part of it is that fault.** 53 meetings, 24 runs ended, 36 health a fight; on the build before he ended 3 of 22. The bleeding of his marks is the largest part of it, about 20 health a fight. With a Bailiff at the door he costs more still, and all six runs that ended there on one blow from over half health ended by the Bailiff.
+- **The Last Park is won by whoever gets through its first half.** 15 of 29 meetings ended the run. Nine of them ended on The Receiver's very first blow, five before he had struck once. Where that first blow was small, 13 of 14 were won.
+- **That first blow is your own Block coming back.** He takes the Block you have left as he stands up and adds about half of it to his reach. So break Velvet with little Block left, or break his Block before you end the turn.
+- **Suet the Cook is right now:** 14 health and 2 of 55 meetings lost, where it was 25 and 3 of 26.
+- **One blow still ends too many good runs:** 18 of the 46 lost runs ended on one blow from over half health.
+- **What to change first:** a low first blow for the Bailiffs, a third off Lord Alabaster's marks, and a set number for The Receiver's first blow. The first and the last are in the next build.
+- How: 60 runs on Hard from 30 starts, two ways to weigh the price of blessings (8 of 30 and 6 of 30 won, not told apart), by a player that sees only what a player sees. A player with a person's habits plays the next build.

@@ -147,7 +147,7 @@ describe("a run with a deal", () => {
     expect(store.deal()?.id).toBe("loud-bell");
     expect(store.withoutDeal()).toBe(testStore().store.withoutDeal());
     const again = testStore({ game: dealt, storage }).store;
-    expect(again.getSnapshot().shell.save).toEqual({ kind: "ok", variant: "deal-loud-bell" });
+    expect(again.getSnapshot().shell.save).toEqual({ kind: "ok", variant: "deal-loud-bell", at: "In fight 1" });
     expect(again.continueRun()).toBe(true);
     expect(again.deal()?.id).toBe("loud-bell");
     // The page opened under a tuning of its own offers a run with a deal too: the deal is no other tuning of the game.

@@ -29,6 +29,14 @@ function won(rows: readonly ActsRow[]): string {
   return `${n} of ${rows.length} runs won (${Math.round(from)}-${Math.round(to)}%), ${rows[0]!.player}`;
 }
 
+/** Whether the two were set before the same starts: a reader takes two columns side by side for pairs. */
+function startsSaid(best: readonly ActsRow[], simple: readonly ActsRow[]): string {
+  const of = (rows: readonly ActsRow[]): Set<string> => new Set(rows.map((r) => `${r.seed} ${r.difficulty}`));
+  const [b, s] = [of(best), of(simple)];
+  const both = [...b].filter((x) => s.has(x)).length;
+  return both === 0 ? "They have no start in common: only their averages can be compared." : `Starts: ${b.size} and ${s.size}, ${both} of them the same.`;
+}
+
 const TOP = 20;
 
 export function page(p: Pages): string {
@@ -43,7 +51,7 @@ export function page(p: Pages): string {
   const lines = [
     `# ${p.title}, ${p.commit.slice(0, 9)}`,
     "",
-    `The strongest: ${won(p.best)}. The simple one: ${won(p.simple)}.${p.seconds > 0 ? ` All of it took ${p.seconds} seconds.` : ""}`,
+    `The strongest: ${won(p.best)}. The simple one: ${won(p.simple)}. ${startsSaid(p.best, p.simple)}${p.seconds > 0 ? ` All of it took ${p.seconds} seconds.` : ""}`,
     "",
     "## 1. Turn by turn: the strongest / the simple one",
     "",

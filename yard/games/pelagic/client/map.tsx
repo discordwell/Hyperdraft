@@ -6,12 +6,12 @@
 // stop's kind and every way seen for the whole act before one is chosen; the eyes look at the pointer and blink.
 
 import type { CSSProperties } from "react";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import type { MapDrawn } from "../../../packages/shell/src/ui/RunMap.tsx";
-import { RunMap, useKindTerm } from "../../../packages/shell/src/ui/RunMap.tsx";
+import { RunMap, useCourse, useKindTerm } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { termPage } from "../../../packages/shell/src/wiki/terms.ts";
 import type { Layers, Look } from "../skin/map/stops.ts";
@@ -182,22 +182,10 @@ function useGaze(on: boolean, her: Point | null, unit: number) {
   return box;
 }
 
-/**
- * The ways of the course he plans, "a>b". The shell's map keeps the course to itself and draws each way of it as a second
- * line after the path's own; on this map that line is not seen, and the way itself is drawn as planned.
- */
-function usePlanned(box: { readonly current: HTMLElement | null }): readonly string[] {
-  const [planned, setPlanned] = useState("");
-  useEffect(() => {
-    const svg = box.current?.querySelector("[data-path]")?.closest("svg");
-    if (svg == null) return;
-    const read = (): void => setPlanned([...svg.querySelectorAll("[data-path] + line")].map((l) => (l.previousElementSibling as SVGElement).dataset["path"]!).join(" "));
-    read();
-    const watch = new MutationObserver(read);
-    watch.observe(svg, { childList: true, subtree: true });
-    return () => watch.disconnect();
-  }, [box]);
-  return planned === "" ? [] : planned.split(" ");
+/** The ways of the course he plans, "a>b": into each stop he pressed, from where she is or from one he pressed before it. The shell's own line for them is not seen here (`UNSEEN`). */
+export function plannedOn(map: Pick<MapFacts, "at" | "stops" | "paths">, course: readonly string[], next: readonly string[]): readonly string[] {
+  const been = new Set(map.stops.filter((s) => s.been === "taken").map((s) => s.id));
+  return map.paths.flatMap(([a, b]) => (course.includes(b) && (course.includes(a) || a === map.at || next.includes(a)) && !(been.has(a) && been.has(b)) ? [`${a}>${b}`] : []));
 }
 
 const UNSEEN = { taken: "transparent", ahead: "transparent", open: "transparent", shut: "transparent", course: "transparent", stop: "transparent", here: "transparent" } as const;
@@ -210,7 +198,8 @@ export function SeaMap(props: { readonly map: MapFacts; readonly act: number; re
   const { it } = useLater(DRAWINGS);
   const next = props.next.join(" "), { picture, tap } = chart;
   const box = useGaze(alive && !dark, her, (picture.w / 240) * 7);
-  const planned = usePlanned(box);
+  const [course] = useCourse(map);
+  const planned = plannedOn(map, course, props.next);
   const drifts = useMemo(() => map.paths.flatMap(([a, b]) => (a === map.at && next.split(" ").includes(b) ? [[`${a}>${b}`, chart.way(a, b)] as const] : [])), [map, chart, next]);
   const drawn: MapDrawn = {
     at: chart.at, size: tap, glyph: 0.54,

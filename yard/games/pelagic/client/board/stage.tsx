@@ -277,7 +277,7 @@ export function WaterStage(props: StageProps) {
       replay.setPlaced(null);
       latest.current.onApi(null);
       // The page after a hunt that is won is the same water.
-      leaves(told, seaAt, drawn);
+      leaves(told, seaAt, drawn, [c2, c4]);
       if (drawn === null) animals.destroy();
     };
   }, [solid, backdrop, act]);

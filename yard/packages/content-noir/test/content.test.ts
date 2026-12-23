@@ -768,7 +768,7 @@ describe("section 6.1 to 6.3 tables", () => {
 
   it("section 6.3: relic rarities", () => {
     expect(Object.fromEntries(Object.values(content.relics).filter((r) => SAMPLE_RELICS.has(r.id)).map((r) => [r.id, r.rarity]))).toEqual({
-      brass_knuckles: "common", pocket_loupe: "common", rap_sheet: "uncommon", matchbook: "common", little_black_book: "rare",
+      brass_knuckles: "common", pocket_loupe: "common", rap_sheet: "uncommon", matchbook: "uncommon", little_black_book: "rare",
       press_card: "uncommon", hip_flask: "common", iron_liver: "uncommon", gin_mill: "boss", desk_sergeants_ledger: "boss",
     });
   });

@@ -42,6 +42,20 @@ it (`src/app/NewRun.tsx`, `src/ui/Past.tsx`): `<HowHard />` picks Regular or Har
 that does, `<Tunings />` and `<RecordNotice />` draw themselves only where they are wanted, `<GivesUp />` and `<StreakLine />`
 are as above. A whole one: `HowHardCard` in `games/beast/client/cover.tsx`.
 
+## The settings
+
+The shell draws a drawer of them. A game that wants them on a thing of its own gives `views.settings`, which stands in the
+drawer's place and is opened and shut as it is, Escape too. What there is to set comes from `useSettings()` (`src/ui/settings.ts`):
+
+- `rows`, one for each thing: its `title`, a `note` where the title does not say it, its `options` with what each does in a
+  sentence, the `value` that is on, and `pick(v)`. A volume has `slides` as well: `at` from 0 to 1, `to(n)` as it is moved, and
+  `let(n)` as it is let go, which sounds a blow of the game's own. `<Slider>` (`src/ui/Settings.tsx`) is the shell's.
+- `ways`, one for each way out: the rules, the first lesson, the guide again, the credits, the title. Each has its `go()`.
+
+Their words are in sentence case. Mark each control `data-setting="<row>-<option>"`, a slider `data-setting="<row>"`, a way
+`data-control="<way>"`, so that the harness and a player's keys find them as they do in the drawer. A row that comes later, as
+the size of the words will, is then on a page of the game's own with nothing written.
+
 ## A run begins on the newest build
 
 A tab left open keeps the build it was opened on, so every run begun in it was played on that one. Now START, and an ending's
@@ -62,6 +76,24 @@ stands before NEW RUN. A run that goes on has CONTINUE, first. One that is won h
 NEW RUN, which asks nothing there and gives nothing up. The shell's title does this by itself; a title a game draws takes the
 label and the order from it. The title before the script (`node/early.ts`) is drawn once more for a won run, from the same page.
 
+Under CONTINUE stands where the run is: "Act 1, stop 3, 41 health". The shell has it from the place a game gives its past runs
+(`runSaid`) and his health; `goesOn` on the client says the whole line in the game's own words instead. A title a game draws puts
+`<GoesOn going={going} />` (`src/app/GoesOn.tsx`) into that button, or beside it where the button has no room, and dresses it by
+`[data-region="goes-on"]`. It is kept in the save, so the title before the script says it too.
+
+## Letters
+
+On a desk nothing one has to read stands under 16 px in a window 1728 by 934, where the page is drawn 1.04 times its design.
+There the small sizes (`--fs-xs`, `--fs-sm`) are 15.5 px and a label's (`--fs-2xs`) is 13 (`METRICS.deskSize` in
+`src/theme/css.ts`); on a phone they are 12, 14 and 11.
+
+- A rule's word is as large as the sentence it is in, and bold (`.kw` in `src/ui/card/style.ts`). A game that marks one in its
+  own way says so for `.kw` in its own sheet.
+- The second number on a plate ("/70"), a chip's "2×" and a shield's number are 15.5 px at least. `least` in the skin's `plate`
+  sets another size.
+- `reads(face, w, h)` in the skin's `card` says how large a game keeps the name and the words of a card, before its picture.
+  Without it the words of a long card go down to 11 px.
+
 ## A card's face
 
 A face shares its height between its picture and its words (`fitText` in `src/ui/card/Card.tsx`). In order: the words stand at
@@ -73,7 +105,8 @@ the smallest (`least` and `wordsFirst` on the shared hand).
 
 - A game that draws a strip across the foot of its cards (`band` in the skin's `card`) answers null for a card with nothing to
   stand there, and that card's words and picture have the room.
-
+- What a game draws itself on a card (`cost`, `rarity`, `band`, `pinned`) is told last where it stands: the page's form, desk or
+  phone, and how wide the card is.
 - A name that is too long for its face tries smaller letters on up to three lines before it breaks inside a word.
 - A card prints its rules in the letters of what it stands in, so inside a button (a reward, a shop) it takes the display face
   and in the deck's list the body's. `card` in the skin's `fonts.faces` names one face for them wherever the card stands.
@@ -109,10 +142,14 @@ shell moves it there (`src/ui/hand/moves.ts`). It reads marks that are there alr
 - A card with a move of its own (`transition: left`, an animation of its `transform`) is left to it.
 - A card played goes from where it is seen to whom it acts on (140 ms), then on to its pile (200 ms). It goes to those its blow is
   aimed at, or to whom its first effect names, or to whoever plays it. That effect lands as the card is there; a wind-up that
-  takes longer is not made longer. Nothing waits for the way to the pile, and the player's next action does not cut it short. A
-  card that lies in no pile fades into whom it acted on; one that comes back to the hand flies back.
+  takes longer is not made longer. A card aimed at one foe is held before them while the wind-up lasts and strikes with the blow
+  (`strikesAt` in `src/stage/fx/fx.ts`). It lies where it acted for 150 ms, past the blow's own stop, and then goes to its pile.
+  Nothing waits for that way, and the player's next action does not cut it short. A card that lies in no pile fades into whom it
+  acted on; one that comes back to the hand flies back.
 - Your own `card` beat out of the hand still counts. One to a pile says which pile. One to any other zone, a place in play, is
   your flight, and it sets out at the press. A game that draws such flights itself says `handMoves: { plays: 0 }`.
+- A card UNDO gives back to the hand goes home in 170 ms, from where it lay on the page, or out of the discard pile where it
+  lay nowhere any more, and it is heard as a card put back is (`touch`: "back"). `handMoves: { undone: 0 }` for none of it.
 - `GameClient.handMoves` gives other times, 0 for none of one, or `false`: each stands where the page puts it at once. Nothing
   moves with motion off or at Instant.
 

@@ -5,7 +5,7 @@
 // name for something it cannot see.
 
 import type { Action, CardFaceView, CardUid, Game, GameState, HubView, LegalAction, Observation, SettingView, StatusTable, Words, TypedAt } from "@yard/core";
-import { actionKey, cardLabel, cardsForSale, cardUid, CHASSIS_WORDS, CLASSIC_STATUSES, endTurnNames, facesTaken, moneyWord, observe, passSaid, playNames, relicsOffered, ruleCited, studyBackWord, thingSaid, enemyUid } from "@yard/core";
+import { actionKey, cardLabel, cardsForSale, cardUid, CHASSIS_WORDS, CLASSIC_STATUSES, endTurnNames, facesTaken, moneyWord, observe, passSaid, playNames, relicsOffered, ruleCited, studyBackWord, sumSaid, thingSaid, enemyUid } from "@yard/core";
 
 /** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
 export type Vocabulary = { readonly words: Words; readonly statuses: StatusTable };
@@ -60,7 +60,7 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
       return `${screen.view === "encounter" && screen.rack?.some((f) => f.card.uid === a.card) === true ? "ask" : "play"} ${look.card(a.card)}${a.target === null ? "" : ` -> ${look.enemy(a.target)}`}${wayOf(obs, legal)}`;
     case "answer": {
       const gold = screen.view === "encounter" ? screen.enemies.find((e) => e.uid === a.enemy)?.answer?.gold : undefined;
-      return a.card === null ? `pay ${look.enemy(a.enemy)} ${gold ?? ""} ${w.money ?? "gold"}`.replace(/ +/g, " ") : `answer ${look.enemy(a.enemy)} with ${look.card(a.card)}`;
+      return a.card === null ? `pay ${look.enemy(a.enemy)} ${gold == null ? moneyWord(w) : sumSaid(w, gold)}`.replace(/ +/g, " ") : `answer ${look.enemy(a.enemy)} with ${look.card(a.card)}`;
     }
     case "endTurn":
       // The defining module's name for its payload, which the observation carries (core observe endTurnNames).
@@ -127,7 +127,7 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
       // The card comes at the tier of the one given (core run/fence.ts), so it is named without one here.
       const got = screen.view === "fence" ? screen.cards.find((c) => c.card.card === a.card)?.card.name : undefined;
       const starting = screen.view === "fence" && screen.trade !== undefined && obs.run.deck.find((c) => c.uid === a.give)?.rarity === "starter";
-      return `trade ${look.card(a.give)}${starting ? ` and ${screen.trade.starter} ${moneyWord(w)}` : ""} for ${got ?? a.card}`;
+      return `trade ${look.card(a.give)}${starting ? ` and ${sumSaid(w, screen.trade.starter)}` : ""} for ${got ?? a.card}`;
     }
     case "removeCard": {
       const price = screen.view === "fence" ? ` for ${screen.removalPrice}` : "";
@@ -143,7 +143,7 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
       return `let ${obs.run.favors?.find((f) => f.favor === a.favor)?.name ?? a.favor} go`;
     case "leavePiece": {
       const piece = screen.view === "study" ? screen.pieces?.find((p) => p.kind === a.kind) : undefined;
-      return `leave behind: ${piece?.name ?? a.kind}${piece?.pays === undefined ? "" : `, for ${piece.pays} ${moneyWord(w)}`}`;
+      return `leave behind: ${piece?.name ?? a.kind}${piece?.pays === undefined ? "" : `, for ${sumSaid(w, piece.pays)}`}`;
     }
     case "finishStudy":
       // While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back).

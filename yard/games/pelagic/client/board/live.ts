@@ -142,6 +142,9 @@ class Live {
     for (const fn of [...this.pages]) fn();
   }
 
+  /** Food that is told and still in a body that sinks: nobody sees it on the seabed yet. */
+  owed = (): number => this.scene?.owed ?? 0;
+
   private card: Held | null = null;
   private fish: Held | null = null;
   /** The hand's page says what it holds over the water, or that it holds nothing: a card, by the key it would send where it is. */
@@ -268,6 +271,7 @@ class Live {
       s.keptAt = (key, does) => this.keptAt(key, does);
       s.cardAt = (uid) => this.cardAt(uid);
       s.springs = (p) => this.sprung(p);
+      s.owes = () => this.told();
       s.settle();
       if (!atOnce && diving()) {
         s.dive();

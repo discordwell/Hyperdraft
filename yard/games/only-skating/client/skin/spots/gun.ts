@@ -69,8 +69,10 @@ const set: SpotSet = {
     for (let i = 0; i<6; i++) { rod(tank, P.shadow, [-226+i*90, 8, 160], [-226+i*90, 8, 178], 42, 42); rod(tank, P.rubbed, [-226+i*90, 8, 178], [-226+i*90, 8, 182], 26, 22); egg(tank, P.nickel, -226+i*90, 8, 183, 7); }
     plate(tank, iron, [[-140, 128], [-116, 214], [-52, 240], [62, 240], [120, 206], [148, 132]], -96, 200, 8);
     for (const [a, b] of [[-98, 186], [98, 178]] as const) { box(tank, steel, a, b, 108, 44, 60, 14); for (const s of [-1, 1]) egg(tank, P.nickel, a+s*14, b+20, 116, 4); }
-    words(tank, burnt ? P.scrap : P.linen, '9', 4, 184, 107, 58, r, .16);
+    if (!burnt) words(tank, P.linen, '9', 4, 184, 107, 58, r, .16);
     rod(tank, iron, [-78, 238, 26], [-78, 252, 26], 36); if (burnt) { box(tank, iron, -110, 290, 20, 10, 74, 66, 0, .4); }
+    // The shield round its foot, flat, for whoever stood behind it.
+    box(tank, steel, 14, 296, 84, 164, 126, 10, 6, burnt ? -.03 : .02); for (const s of [-1, 1]) for (const b of [-51, 51]) egg(tank, P.nickel, 14+s*71, 296+b, 90, 5); box(tank, iron, 14, 296, 50, 60, 120, 60);
     // The gun: sleeve, barrel, and the brake at the top of it.
     const gun = k.part(tank, 14, 236, 20) as Group, B = burnt ? 46 : 34, tall = burnt ? 420 : 196;
     loft(gun, P.shadow, [[-14, 76, 70], [18, 72, 66], [44, 56, 54]], .8, 0, 0, 10);
@@ -110,7 +112,7 @@ const set: SpotSet = {
     // ---- the hour ----
     const heat: Sheet[] = [];
     if (burnt) {
-      heat.push(flames(k.pin(.392, .5, 1.75), 150, 190, [-78, 74, 70], clock, .7, 2)); heat.push(flames(k.pin(.392, .74, 1.95), 560, 110, [0, 30, 160], clock, 3, 5)); heat.push(halo(k.pin(.392, .6, 2.1), 380, [0, 0, 0], '.9,.3,.08', clock, .5));
+      heat.push(flames(k.pin(.392, .5, 1.75), 150, 190, [-128, 74, 70], clock, .7, 2)); heat.push(flames(k.pin(.392, .74, 1.95), 560, 110, [0, 30, 160], clock, 3, 5)); heat.push(halo(k.pin(.392, .6, 2.1), 380, [0, 0, 0], '.9,.3,.08', clock, .5));
       for (let u = .02; u<.42; u += .019) if (r()<.6) egg(deck, r()<.4 ? P.wick : 0xe0541d, x(u), walk-58+r()*10, 12, 9+r()*8, 3+r()*2, 5); for (let u = .44; u<1.04; u += .017) if (r()<.4) egg(deck, r()<.3 ? P.wick : 0xc7461a, x(u), walk-24-r()*4, 12, 6+r()*7, 2.4, 4);
     } else { sheet(k.back(-6), 3000, 420, [0, 40, 0], clock, false, 'c=vec3(.30,.42,.62)*(1.+.3*puff(st*vec2(5.,1.2)+time*.004)); a=.5*smoothstep(0.,.3,st.y)*(1.-smoothstep(.3,1.,st.y));').renderOrder = 0; }
     bank(k.back(.2), 2700, 170, [0, -196, 0], clock, burnt ? '.3,.17,.13' : '.27,.38,.56', burnt ? .4 : .55);

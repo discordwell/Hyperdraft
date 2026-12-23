@@ -31,7 +31,7 @@ import type { FoeHabit } from "../mechanics/types.ts";
 import type { Foe } from "./act1.ts";
 import { block, caseDefOf, debtWord, foeDefOf, hit, hits, leadOf, leadTo, line, move } from "./act1.ts";
 import { castName } from "./act2.ts";
-import { DOUBLES } from "./gods.ts";
+import { doubles } from "./gods.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
 import { fight } from "./keys.ts";
 import type { ParkLevel } from "./park-level.ts";
@@ -79,7 +79,7 @@ const RAILS: Foe = {
   name: "Bailiff on the Rails",
   hp: DEBT_TUNING.park.hp,
   cycle: [move("Hook", "hook", hit(DEBT_TUNING.park.hit))],
-  traits: [{ id: "on_account", name: "On Velvet's Account", says: DOUBLES }],
+  traits: [{ id: "on_account", name: "On Velvet's Account", says: doubles(null) }],
 };
 
 /** The park's room: Velvet in front, then the rails' Bailiffs (DEBT_TUNING.park.rails of them). */

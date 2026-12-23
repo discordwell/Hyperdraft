@@ -47,7 +47,7 @@ it("each picture of the story is heard as it moves, whether its page comes with 
   const panels = Object.keys(ACTS).filter((id) => !id.startsWith("scene/open-")).map((panel) => ({ panel, lines: [] }));
   const road = { run: { act: 2, map: { at: null, stops: [], scenes: [{ id: "a", panels }] } }, screen: { view: "map" } }, end = { run: { act: 3, map: null }, screen: { view: "over", ending: panels } };
   panels.forEach(({ panel }, n) => {
-    const sound = ACTS[panel]!.heard.length === 0 ? "corner" : `told.${panel.slice(6)}`;
+    const sound = ACTS[panel]!.heard.length === 0 ? "page" : `told.${panel.slice(6)}`;
     for (const obs of [road, end]) expect(audio.over(n === 0 ? null : `scene:${n}`, `scene:${n + 1}`, obs)?.sound).toBe(sound);
   });
   expect(audio.page("reward", "run", road, { scene: 0 })?.sound).toBe("told.sold-stag");

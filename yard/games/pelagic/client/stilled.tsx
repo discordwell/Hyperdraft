@@ -32,9 +32,10 @@ import { FIG } from "./shape.tsx";
 
 /** The sea is drawn this seldom, in ms, and the breath of those in it (as the hunt's stage has them). */
 const EVERY = { sea: 90, breath: 30 } as const;
-/** In seconds: when she and her own set out, as the hunt's page has gone; how long each of her own is on its way out of the water. */
-const SETS_OUT = 0.14;
+/** How long each of her own is on its way out of the water, s. */
 const GOES = 0.7;
+/** How long what was painted in the hunt's water is seen yet, ms: the sand he threw up, his bubbles, the places in it. */
+const PAINT_MS = 260;
 /** How much of its light the one that was beaten loses, and in how many seconds: it is none of those who can be taken. */
 const SHADE = { by: 0.26, secs: 0.7 } as const;
 
@@ -45,10 +46,9 @@ const eyesTo = (her: Pt, at: Pt | null): Pt => (at === null ? { x: 0, y: 0 } : {
 
 /** One of her own on its way home, `t` seconds after it set out; null once it is out of the water. */
 function homeward(f: Figure, t: number): Figure | null {
-  const u = (t - SETS_OUT) / GOES;
-  if (u >= 1) return null;
-  const k = clamp(u);
-  return { ...f, x: f.x - k * k * (f.x + 260), y: f.y - 30 * k * (1 - k), f: lerp(f.f, -1, clamp(k * 6)), rot: f.rot * (1 - k), motion: { ...f.motion, t: f.motion.t + 2.4 * t, strike: 0, coil: 0, recoil: 0 } };
+  const k = t / GOES, was = 1 - clamp(k * 5), { strike, coil, recoil } = f.motion;
+  if (k >= 1) return null;
+  return { ...f, x: f.x - k * k * (f.x + 260), y: f.y - 30 * k * (1 - k), f: lerp(f.f, -1, clamp(k * 6)), rot: f.rot * (1 - k), motion: { ...f.motion, t: f.motion.t + 2.4 * t, strike: strike * was, coil: coil * was, recoil: recoil * was } };
 }
 
 /** What is pointed at on the page, in the water's units, for her to hold an arm out to: kept outside the page, which is not drawn anew for it. */
@@ -135,7 +135,7 @@ export function Stilled(props: StilledProps) {
         Object.assign(arm, { v: {}, ...(p.aim.at ?? {}), out: p.aim.at === null ? 0 : 1 });
         Object.assign(ink, { v: {}, up: 0 });
       } else {
-        if (t > SETS_OUT * pace) for (const k of ["x", "y"] as const) follow(her, k, p.her[k], 11 / pace, dt);
+        for (const k of ["x", "y"] as const) follow(her, k, p.her[k], 11 / pace, dt);
         follow(her, "rot", clamp((p.her.x - her.x) / 900, -0.16, 0.16), 12, dt);
         for (const k of ["x", "y"] as const) follow(gaze, k, eyes[k], 17, dt);
         // It is drawn in along the way it went out, and goes from one to the next without coming back to her.
@@ -162,6 +162,7 @@ export function Stilled(props: StilledProps) {
         ...(calm ? [] : own.flatMap((f) => homeward(f, t / pace) ?? [])),
         { id: FIG.hero, art: "maren", x: her.x, y: her.y, h: size.h, rot: her.rot, f: 1, roll: 0, light: 1, pale: 0, motion: { t: calm ? 0 : beat, breath: calm ? 0 : Math.sin(beat * 1.74), strike: 0.2 * arm.out, coil: 0, recoil: 0, sink: 0, leave: 0, held: 0, look: [gaze.x, gaze.y], shut: 0, eight: spent(lost), inks: clamp(ink.up) } },
         ...(lain === null ? [] : [{ ...lain.figure, light: lain.figure.light * (1 - SHADE.by * (calm ? 1 : clamp(t / pace / SHADE.secs))) }]),
+        ...(calm ? [] : (had?.held ?? []).flatMap((f) => homeward(f, t / pace) ?? [])),
       ], p.u);
       // Her plate goes with her.
       const plate = document.querySelector<HTMLElement>("[data-her-plate]"), off = (her.x - p.her.x) * p.u.k;
@@ -188,6 +189,12 @@ export function Stilled(props: StilledProps) {
     window.addEventListener("pointermove", moves, { passive: true });
     onSheet(draw);
     draw();
+    const { motion, speed } = latest.current.m.shell.settings, paints = levelOf(motion) === "off" ? [] : (had?.paints ?? []);
+    for (const [i, paint] of paints.entries()) {
+      paint.style.height = `${latest.current.stage.h}px`;
+      (i === 0 ? c2 : c4).after(paint);
+      paint.animate([{ opacity: paint.style.opacity || 1 }, { opacity: 0 }], { duration: PAINT_MS * speedFactor[speed], fill: "forwards" }).finished.then(() => paint.remove(), () => paint.remove());
+    }
     clock.loop(() => {
       if (!on) return false;
       const p = latest.current, still = levelOf(p.m.shell.settings.motion) === "off";
@@ -199,6 +206,7 @@ export function Stilled(props: StilledProps) {
     c3?.addEventListener("webglcontextlost", lost);
     return () => {
       on = false;
+      for (const paint of paints) paint.remove();
       window.removeEventListener("pointermove", moves);
       c3?.removeEventListener("webglcontextlost", lost);
       onSheet(() => {});
@@ -210,7 +218,7 @@ export function Stilled(props: StilledProps) {
   }, [solid, backdrop, act, hunt, known, u.W, u.H, u.k]);
 
   // Where nothing moves by itself it is drawn as the page says something new of it.
-  useEffect(() => again.current());
+  useEffect(() => void (levelOf(props.m.shell.settings.motion) === "off" && again.current()));
 
   return (
     <div aria-hidden="true" data-region="lain" style={{ position: "absolute", left: stage.x, top: stage.y, width: stage.w, height: high - stage.y, pointerEvents: "none" }}>

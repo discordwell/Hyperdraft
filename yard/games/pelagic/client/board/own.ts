@@ -5,6 +5,7 @@
 
 import type { EnemyView, IntentView } from "../../../../packages/core/src/index.ts";
 import type { HunterView } from "../../mechanics/fall/observe.ts";
+import { UP_NOW } from "../../mechanics/fall/own.ts";
 import { FALL_EV } from "../../mechanics/types.ts";
 import { figureOf } from "../../skin/roster.ts";
 import type { Ahead, Outcome } from "../shape.tsx";
@@ -111,10 +112,13 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   if (own.word === "curls" && wears === 0 && (out?.told ?? []).some((t) => t.ev === FALL_EV.curls)) return { ...says, now: "This curls it up: nothing hurts it in your next turn.", then: null, wears, will: 1 };
   if (heeds !== null) return { ...says, then: own.count === null || heeds === n ? null : heeds, wears: heeds, will: heeds };
   // Gone, it has all it counted up to, and none of what it counted down.
-  const by = end?.count?.n ?? n;
+  // Where the end of the turn alone changes it, that is known with no plan too; one that is beaten by then counts no more.
+  const by = out !== null && out.own === null ? n : ((end ?? own).next ?? end?.count?.n ?? n);
   // More arms than turn her come round Maren in one turn: the five are full, and how many of the eight there are is said after it.
   const then = ring?.places ?? (full && own.count!.what === "breaths" ? 0 : full || frees ? most : own.word === "clasp" ? Math.min(by, most!) : by);
-  return { ...says, then: own.count === null || then === n ? null : then, wears, will: ring !== null ? wears + n - ring.places : full ? wears + then - n : wakes !== null ? 1 : (end?.figure ?? wears) };
+  // It says the turn it goes up on, and the plan may bring that nearer.
+  const now = own.word !== "breath" ? own.now : full ? UP_NOW : (end ?? own).now;
+  return { ...says, now, then: own.count === null || then === n ? null : then, wears, will: ring !== null ? wears + n - ring.places : full || own.next !== null ? wears + then - n : wakes !== null ? 1 : (end?.figure ?? wears) };
 }
 
 /** The food it will smell as the hunt's turn begins, or how many of hers it will see, told by the run of the plan; null on a turn it does not strike. */

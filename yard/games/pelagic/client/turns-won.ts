@@ -13,7 +13,7 @@ const row = (move: "next" | "out", i: number): string => ` [data-region="reward"
 
 export const wonSheet = (each: Each): readonly string[] => [
   "@keyframes pelagic-hand-sinks{to{translate:0 70%;opacity:0}}",
-  each("won", ' [data-region="fight"] [data-region="hand"]', "view-transition-name:pelagic-hand"),
+  each("won", ' [data-region="fight"]>[data-hand]', "view-transition-name:pelagic-hand"),
   each("won", "::view-transition-old(pelagic-hand)", "animation:pelagic-hand-sinks var(--turn-ms) cubic-bezier(.5,0,.9,.6) both"),
   each("won", "::view-transition-old(root)", "animation:pelagic-goes calc(.5*var(--turn-ms)) linear both"),
   // What she leaves lies down in the sand again, one after another; the water behind the next choice is the same one.

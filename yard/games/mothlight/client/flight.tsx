@@ -12,7 +12,7 @@ import { TAKEN_MS } from "./pace.ts";
 import { Rest, restFace } from "./phone/hand.tsx";
 import type { HandCard } from "./table.tsx";
 import { beakOf } from "./outcome.tsx";
-import { enemyId, faceOf } from "./table.tsx";
+import { HAND_WORDS, enemyId, faceOf } from "./table.tsx";
 
 export type PlayedCard = { readonly uid: number; readonly to: "discard" | "exhausted" | "habits" | "draw" | "taken"; /** The thief that takes it. */ readonly by?: string };
 
@@ -113,7 +113,7 @@ function Flying({ card, from, held, lamp, pace, small, onOver }: Flight & { read
   const { w, h } = from;
   return (
     <div ref={box} aria-hidden="true" className="played" data-burns={card.to === "exhausted" ? "" : undefined} style={{ position: "absolute", left: from.x, top: from.y, width: w, height: h, zIndex: "var(--z-flight)", pointerEvents: "none", "--burns": `${BURNS_MS * pace}ms` } as CSSProperties}>
-      {small ? <div className="ph-slot" style={{ inset: 0 }}><Card face={restFace(held)} w={w} h={h} zone="played" kindWord={false} spine /><Rest card={held} width={w} live /></div> : <Card face={faceOf(held)} w={w} h={h} zone="played" kindWord={false} />}
+      {small ? <div className="ph-slot" style={{ inset: 0 }}><Card face={restFace(held)} w={w} h={h} zone="played" kindWord={false} spine /><Rest card={held} width={w} live /></div> : <Card face={faceOf(held)} w={w} h={h} zone="played" kindWord={false} textLeast={HAND_WORDS.least} nameLeast={HAND_WORDS.least} wordsFirst />}
     </div>
   );
 }

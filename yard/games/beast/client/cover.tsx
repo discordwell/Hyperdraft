@@ -20,10 +20,11 @@
 // 2026-12-23: the name stands on the wall itself in the letters of its ON AIR sign, as large as the wall takes, over the
 // dark the lamps leave at the hall's near end. It stood on a sheet of white paper laid over the 3D Site.
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
-import { HowHard, NewRun, RecordNotice, Tunings, difficultyLine } from "../../../packages/shell/src/app/NewRun.tsx";
+import { HowHard, NewRun, RecordNotice, Tunings } from "../../../packages/shell/src/app/NewRun.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { GoesOn } from "../../../packages/shell/src/app/GoesOn.tsx";
 import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { useViewport } from "../../../packages/shell/src/app/viewport.ts";
@@ -40,13 +41,14 @@ import { GivesUp, LastRuns, StreakLine } from "../../../packages/shell/src/ui/Pa
 import { DiscFace, SubscribeJoke } from "./dress.tsx";
 import { GATE_WORDS, GateCard } from "./gate-page.tsx";
 import { gateAsked, leaveGate } from "./gate.ts";
+import { ON_HARD } from "./hard.ts";
 import { NO_HISTORY } from "./history.tsx";
 import type { Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER } from "./shape.tsx";
 import { CHALK } from "./skin.tsx";
 import { DEEP_CELLS } from "./skin/brush.ts";
 import { Broadcast } from "./skin/site.tsx";
-import { phoneTitleLayout } from "./phone/pages.tsx";
+import { STANDS_PX, phoneTitleLayout } from "./phone/pages.tsx";
 import { FOOT, TAP } from "./phone/rect.tsx";
 
 /**
@@ -76,14 +78,15 @@ const DISC_BUTTON: CSSProperties = { display: "flex", flexDirection: "column", a
 
 const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: 30, padding: "0 14px", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: 15, fontSize: "var(--fs-lg)" };
 
-/** The play disc, the word for what it plays on a chip under it: CONTINUE, or NEW RUN where no run is saved, then START. */
-function PlayDisc(props: { readonly words: TipWords; readonly control: string; readonly phone: boolean; readonly onClick: () => void; readonly children: string }) {
+/** The play disc, the word for what it plays on a chip under it: CONTINUE, or NEW RUN where no run is saved, then START. `under`: a line under the chip. */
+function PlayDisc(props: { readonly words: TipWords; readonly control: string; readonly phone: boolean; readonly onClick: () => void; readonly children: string; readonly under?: ReactNode }) {
   return (
     <TipButton words={props.words} data-control={props.control} data-move-on={props.control} data-wheel="" onClick={props.onClick} style={DISC_BUTTON}>
       <DiscFace size={props.phone ? PHONE_DISC : COVER_DISC} mark="play" />
       <span className="display" style={props.phone ? { ...CHIP, height: 26, padding: "0 10px", fontSize: 13 } : CHIP}>
         {props.children}
       </span>
+      {props.under}
     </TipButton>
   );
 }
@@ -112,9 +115,8 @@ const ACROSS = (): CSSProperties => ({ flex: "1 1 0", maxWidth: 240 });
 const AT_FOOT: CSSProperties = { marginTop: "auto" };
 
 /**
- * The new-run page's words, where the title's stood. What the picked difficulty does is written under the two of them in two
- * lines' room, and the wall of sponsors, Hard's, keeps its room beside the disc, so nothing moves under the pointer that
- * picks. A player who has won on Hard has their contracts across the page's foot, each a way to start beside the disc's;
+ * The new-run page's words, where the title's stood. What Hard does is written under the two difficulties whichever is
+ * picked, and the wall of sponsors, Hard's, keeps its room beside the disc, so nothing moves under the pointer that picks. A player who has won on Hard has their contracts across the page's foot, each a way to start beside the disc's;
  * a phone, which has no room for both, has the shell's own page of them over the hall.
  */
 function HowHardCard(props: ViewProps<Shape> & { readonly card: CSSProperties; readonly width: number; readonly high: number; readonly titleSize: number }) {
@@ -127,7 +129,7 @@ function HowHardCard(props: ViewProps<Shape> & { readonly card: CSSProperties; r
   if (phone && offered)
     return (
       <div style={{ position: "absolute", inset: 0, background: VEIL }}>
-        <NewRun />
+        <NewRun onHard={ON_HARD} />
       </div>
     );
   const hard = difficulty === "hard";
@@ -147,7 +149,8 @@ function HowHardCard(props: ViewProps<Shape> & { readonly card: CSSProperties; r
           {words.title}
         </h2>
         <HowHard difficulty={difficulty} onPick={setDifficulty} look={ACROSS} />
-        <p style={{ margin: 0, fontSize: small, lineHeight: 1.35, minHeight: "2.7em" }}>{signs ? "Sign with a sponsor below, or start without one." : difficultyLine(words, difficulty)}</p>
+        <p data-on-hard="" style={{ margin: 0, fontSize: small, lineHeight: 1.35, textWrap: "balance" }}>{ON_HARD}</p>
+        {offered && <p style={{ margin: 0, fontSize: small, lineHeight: 1.35, visibility: signs ? "visible" : "hidden" }}>Sign with a sponsor below, or start without one.</p>}
         <StreakLine difficulty={difficulty} style={{ fontSize: small }} />
         <Tunings variant={variant} onPick={setVariant} />
         <RecordNotice style={LEFT} />
@@ -204,7 +207,7 @@ export function Cover(props: ViewProps<Shape>) {
   // and scrolling where a short box still cuts it (the YARD kit, beast stage 2).
   const buttons = (save.kind === "ok" ? 1 : 0) + 1 + (credited ? 1 : 0) + (history.videos.length > 0 ? 1 : 0) + (history.book.length > 0 ? 1 : 0);
   const finished = store.past.last.length > 0;
-  const phone = props.box.form === "phone" ? phoneTitleLayout(props.box.size, { buttons, ran: finished, titleChars: words.title.length, hookChars: words.hook?.length ?? 0, refusedChars: save.kind === "stale" ? save.said.length : 0 }) : null;
+  const phone = props.box.form === "phone" ? phoneTitleLayout(props.box.size, { buttons, ran: finished, titleChars: words.title.length, hookChars: words.hook?.length ?? 0, refusedChars: save.kind === "stale" ? save.said.length : 0, stands: goingOn(save)?.at != null }) : null;
   const ran = phone?.ran ?? finished;
   const phoneCard = phone?.parts.find((x) => x.name === "card")?.r ?? null;
   // The disc takes up a run that goes on. Over one that is won it starts the next, and a plain button opens the ending.
@@ -292,7 +295,7 @@ export function Cover(props: ViewProps<Shape>) {
               CONTINUE was the small button, so the plain press threw the run away for a new-run page. */}
           <div style={{ display: "flex", alignItems: "center", gap: phone === null ? 18 : 12, ...AT_FOOT, marginBottom: chalkRoom }}>
             {saved ? (
-              <PlayDisc words={going.words} control="continue" phone={phone !== null} onClick={onward}>
+              <PlayDisc words={going.words} control="continue" phone={phone !== null} onClick={onward} under={phone === null && <GoesOn going={going} style={{ color: LETTERS, maxWidth: COVER_DISC * 2, textWrap: "balance" }} />}>
                 {going.label}
               </PlayDisc>
             ) : newRun}
@@ -327,6 +330,7 @@ export function Cover(props: ViewProps<Shape>) {
               )}
             </div>
           </div>
+          {phone !== null && <GoesOn going={going} style={{ fontSize: STANDS_PX, lineHeight: 1.3 }} />}
           {save.kind === "stale" && <SaveRefused save={save} />}
         </div>
       )}
