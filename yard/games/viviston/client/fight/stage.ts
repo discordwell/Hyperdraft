@@ -584,8 +584,8 @@ export class Stage {
   }
   /** How high the hand of one that is ready and has a part hangs: none is higher. */
   private tallest(): number { return (TALL + BEARS - LOWERS * this.close()) * this.k; }
-  /** Whether arms come out from under her. Where all of them stand on her ribs, each reaches down from there (asked for so, 2026-12-23). */
-  private fromBelow(): boolean { return this.stem(0, 1) === null || this.o.her.under(this.rib(2).x, true) !== null; }
+  /** Whether arms come out from under her. Where they stand on her ribs, each reaches down from there (asked for so, 2026-12-23). */
+  private fromBelow(): boolean { return this.stem(0, 1) === null; }
   /** A hand that holds something before a rib comes from under her (asked for so, 2026-12-23). */
   private guards(v: Fight, a: Hand): boolean { const q = this.trial && this.fromBelow() ? thingOf(v, a.on) : undefined; return q !== undefined && q.rib !== null && !this.drags(a.id) && !this.drags(q.id); }
   /** How far from the middle of what it holds a palm stands: the fingers are long, and a small ship must be seen. */
