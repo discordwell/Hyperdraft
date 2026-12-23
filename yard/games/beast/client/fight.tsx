@@ -893,7 +893,7 @@ export function FaceNumbers(props: { readonly marks: NonNullable<ReturnType<type
             ) : "loud" in x ? (
               <span key={i} style={{ pointerEvents: "auto" }}>
                 <NamedUnder glyph="loud">
-                  <Loud face={props.loud} small={marks.small} />
+                  <Loud n={x.loud} was={props.loud.was} small={marks.small} />
                 </NamedUnder>
               </span>
             ) : (
@@ -958,7 +958,7 @@ export function NarrowCard(props: { readonly face: CardFace; readonly numbers: r
           {loud !== null && (
             <span style={{ pointerEvents: "auto" }}>
               <NamedUnder glyph="loud">
-                <Loud face={f} small={small} />
+                <Loud n={loud} was={f.was} small={small} />
               </NamedUnder>
             </span>
           )}

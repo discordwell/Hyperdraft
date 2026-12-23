@@ -466,7 +466,7 @@ export const ART_STEPS = [1, 0.75, 0.5, 0.43, 0.25, 0] as const;
 const LINE = { whole: 1.22, cut: 1.15 } as const;
 
 /** How a face is drawn: the step of its title, of its text (past the last of its sizes, of `TEXT_LAST`) and of its window; `tall`, how many steps of `TALL_STEPS` a whole window is drawn taller. */
-type Fit = { readonly name: number; readonly text: number; readonly art: number; readonly tall: number; readonly names: NamesOnFace; readonly cut?: boolean; /** How many lines a spine's name stands on, once drawn. */ readonly lines?: number };
+type Fit = { readonly name: number; readonly text: number; readonly art: number; readonly tall: number; readonly names: NamesOnFace; readonly cut?: boolean; /** All its words are on it: its picture has no room for the mark that says the rest of them (`CardSlots.over`). */ readonly whole?: true; /** How many lines a spine's name stands on, once drawn. */ readonly lines?: number };
 
 /**
  * The widest face for its height whose picture window is half the window's width: a hand card is 5 by 7, a one-block
@@ -801,7 +801,6 @@ export function Card(props: CardProps) {
   const kept = phone || labels ? null : (slots?.reads?.(f, w, h) ?? null);
   // The size its words are kept at is one of them, whatever it is.
   const sizes: readonly number[] = phone ? PHONE_TEXT_SIZES : kept === null ? TEXT_SIZES : [...TEXT_SIZES.filter((n) => n > kept.words), kept.words, ...TEXT_SIZES.filter((n) => n < kept.words)];
-  const rules = kept?.text ?? f.text;
   const textLeast = kept === null ? props.textLeast : Math.max(kept.words, props.textLeast ?? 0);
   const wordsFirst = props.wordsFirst === true || kept !== null;
   const startPx = Math.max(textLeast ?? 0, f.text.length > 90 ? 11 : narrow ? 12 : 13);
@@ -813,8 +812,14 @@ export function Card(props: CardProps) {
   const fonts = useFontsIn();
   // A spine with its name in sight: the name across the top of what is in sight, the rest of the face left to the peek.
   const named = props.spine === true && props.inSight !== undefined && props.inSight >= NAME_IN_SIGHT ? props.inSight : null;
-  const fitKey = `${f.title}|${f.upgraded}|${rules}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${wordsFirst}|${band}|${grows}`;
+  const fitKey = `${f.title}|${f.upgraded}|${f.text}|${kept?.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${wordsFirst}|${band}|${grows}`;
   const now = fit.key === fitKey ? fit.fit : start;
+  const rules = now.whole === true ? f.text : (kept?.text ?? f.text);
+  const artW = w - 2 * pad;
+  const fitted = now.tall > 0 ? tallWindow(artW, h, pad, now.tall) : windowHeight(artW, h, pad, now.art, windowLeast);
+  const most = props.windowMost ?? fitted;
+  const artH = fitted <= most ? fitted : most < windowLeast ? 0 : most;
+  const over = props.spine === true ? null : (slots?.over?.(f, artH - 2 * WINDOW_LINE) ?? null);
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const windowRef = useRef<HTMLDivElement>(null);
@@ -836,6 +841,8 @@ export function Card(props: CardProps) {
     // Names under the glyphs that fit at none of the face's sizes: written after them instead, and fitted again.
     if ((!t.fits || t.text >= sizes.length) && labels && now.names === "under" && text.querySelector("[data-label-of]") !== null) next = { ...next, names: "after", text: 0, art: 0, tall: 0 };
     else if (t.text !== now.text || t.art !== now.art || tall !== now.tall) next = { ...next, text: t.text, art: t.art, tall };
+    // The mark that says what these words leave out has no room: all of them, fitted again.
+    if (next === now && over === null && props.spine !== true && slots?.over !== undefined && rules !== f.text) next = { ...now, whole: true, text: 0, art: 0, tall: 0 };
     if (props.brief === "cut" && next === now && (!t.fits || !nameFits(name))) next = { ...now, cut: true };
     if (named !== null && next === now) {
       const px = names[now.name]!.px;
@@ -855,14 +862,9 @@ export function Card(props: CardProps) {
   const disc = narrow ? 22 : 26;
   const nameStep = names[now.name]!;
   const textSize = sizeAt(now.text);
-  const artW = w - 2 * pad;
-  const fitted = now.tall > 0 ? tallWindow(artW, h, pad, now.tall) : windowHeight(artW, h, pad, now.art, windowLeast);
-  const most = props.windowMost ?? fitted;
-  const artH = fitted <= most ? fitted : most < windowLeast ? 0 : most;
   // A card's picture is twice as wide as tall, a painting or its stand-in, and a taller window cuts its sides: a stand-in
   // drawn at the window's own shape was stretched to it where its game draws one on a grid of fixed cells.
   const pictureW = Math.max(artW, 2 * artH);
-  const over = props.spine === true ? null : (slots?.over?.(f, artH - 2 * WINDOW_LINE) ?? null);
   const radius = Math.min(10, w / 12);
   const knocked = props.playable === false;
   // On a phone the corner is the face's to press: it says its rarity by its shape and ink alone (rarity.tsx).

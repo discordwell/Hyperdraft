@@ -1330,9 +1330,14 @@ function faceDef(o: Pick<Observation, "run"> | null, c: OfCard) {
  * said 1 and its words Loud 2.
  */
 export function loudNumber(o: Pick<Observation, "run"> | null, c: OfCard): number | null {
-  const def = defOf(o, c.card as string);
-  const n = def === null ? null : loudSaid(gameAt(o), madeCard(def, madeHere(o, c.uid)), c.tier, o?.run.relics.map((r) => r.relic as string));
+  const n = loudWorded(o, c);
   return n === null || n <= 0 ? null : n;
+}
+
+/** The Loud a card's words end on: 0 where they say it is quiet, null for one that says neither. */
+function loudWorded(o: Pick<Observation, "run"> | null, c: OfCard): number | null {
+  const def = defOf(o, c.card as string);
+  return def === null ? null : loudSaid(gameAt(o), madeCard(def, madeHere(o, c.uid)), c.tier, o?.run.relics.map((r) => r.relic as string));
 }
 
 /** A card in the hand's Loud as it stands now, where its words say another number now ("Loud 1 (2 now)"), else the one they print; null for none. */
@@ -1650,10 +1655,10 @@ export function pickOf(o: Pick<Observation, "run"> | null, c: OfCard): CardPick 
 export const KIND_WORD: Readonly<Record<string, string>> = { attack: "scare", skill: "skill", power: "power", junk: "junk" };
 
 /**
- * The beast's face: the shell's, its Loud, and its pack card and tier (`id`, `tier`: kit/shell-things' CardFace fields,
+ * The beast's face: the shell's, its Loud (null for none; `quiet`: its words say so, which junk's do not), and its pack card and tier (`id`, `tier`: kit/shell-things' CardFace fields,
  * by which the wiki finds a card's page `c:<id>` and its upgrades; wiki.tsx `upgradesFor`).
  */
-export type BeastFace = CardFace & { readonly loud: number | null; readonly id: string; readonly tier: number };
+export type BeastFace = CardFace & { readonly loud: number | null; readonly quiet?: boolean; readonly id: string; readonly tier: number };
 
 /**
  * A card's face as the shell's frame draws it: its Loud number, which the skin draws over its picture's corner (skin.tsx
@@ -1675,6 +1680,7 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     glyph: cardGlyph(o, { ...c, uid }),
     cost: null,
     loud,
+    quiet: loud === null && loudWorded(o, { ...c, uid }) !== null,
     upgraded: plus > 0,
     id: c.card as string,
     tier: c.tier,
