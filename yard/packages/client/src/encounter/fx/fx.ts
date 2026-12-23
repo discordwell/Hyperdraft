@@ -16,6 +16,7 @@
 
 import type { CardFaceView, CardId, CardSymbol, CardUid, EncounterView, GameEvent, StepKey } from "@yard/core";
 import type { Store } from "../../shared/app/store.ts";
+import { sound } from "../../audio/door.ts";
 import type { Delivered } from "../../shared/timeline/cue.ts";
 import type { Rect } from "../../shared/layout/screens.ts";
 import { runEventCue, runMarkCue } from "../../shared/timeline/cue.ts";
@@ -106,6 +107,8 @@ export function domLocate(selector: string): Rect | null {
 }
 
 const TOKEN = 26;
+/** Symbols that leave their cards together are heard one after another, ms. */
+const AWAY_EACH = 34;
 
 type Pool = { readonly symbols: readonly CardSymbol[]; readonly wilds: number };
 
@@ -417,6 +420,8 @@ export class EncounterFx {
         const taken = picks.map((i) => this.pool[i]!);
         this.pool = this.pool.filter((_, i) => !picks.includes(i));
         const slice = dur / (req.n + 1);
+        // Each symbol is heard as it goes home, in its own voice and on the step's next note.
+        for (let k = 0; k < req.n; k++) sound("home", { inMs: this.until(t0 + (k + 2) * slice), sym: taken[k]?.sym ?? "wild", ring: req.after - req.n + k });
         taken.forEach((tok, k) => {
           const it = this.items.find((x) => x.id === tok.id);
           const target = ring(req.after - req.n + k);
@@ -496,12 +501,19 @@ export class EncounterFx {
     }
   }
 
+  /** How long from now the replay's `t` is, on the player's own clock. */
+  private until(t: number): number {
+    const { timeline } = this.store;
+    return Math.max(0, (t - timeline.progress().t) / timeline.playRate());
+  }
+
   private addToken(sym: CardSymbol, from: Rect, t0: number, dur: number): void {
     const id = this.id("tok");
     const i = this.pool.length;
     const base = this.poolAt;
     const to = base === null ? from : around({ x: base.x + 18 + (i % 8) * (TOKEN + 2), y: base.y + base.h - 18 - Math.floor(i / 8) * (TOKEN + 2) }, TOKEN, TOKEN);
     this.pool.push({ id, sym });
+    sound("away", { sym, inMs: this.until(t0) + AWAY_EACH * (i % 6) });
     this.items.push({ kind: "token", id, sym, keys: [{ t: t0, r: from }, { t: t0 + dur, r: to }], until: Number.POSITIVE_INFINITY, step: null, lands: Number.POSITIVE_INFINITY, lost: false });
   }
 }

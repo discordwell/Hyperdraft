@@ -94,8 +94,8 @@ export const bridgeCards: readonly CardDef[] = [
   },
   {
     id: cardId("mean_streak"), name: "Mean Streak", rarity: "uncommon", archetype: "bridge", type: "habit", symbols: ["boot", "lips"],
-    base: habit(1, meanStreak),
-    upgraded: habit(1, meanStreak, [{ op: "gainGrit", n: 2 }]),
+    base: habit(1, meanStreak, [{ op: "gainGrit", n: 2 }]),
+    upgraded: habit(0, meanStreak, [{ op: "gainGrit", n: 2 }]),
   },
   {
     id: cardId("knock_heads"), name: "Knock Heads", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "key"],

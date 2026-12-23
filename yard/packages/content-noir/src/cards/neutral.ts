@@ -327,8 +327,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("up_in_smoke"), name: "Up in Smoke", rarity: "rare", archetype: "neutral", type: "habit", symbols: ["book", "wild"],
-    base: habitWith(2, upInSmoke),
-    upgraded: habitWith(2, upInSmoke, [exhaustFromHand(3)]),
+    base: habitWith(2, upInSmoke, [exhaustFromHand(2)]),
+    upgraded: habitWith(2, upInSmoke, [exhaustFromHand(4)]),
   },
   {
     // T3: one of the seven spends that last past the turn, rare and Exhaust on both faces.

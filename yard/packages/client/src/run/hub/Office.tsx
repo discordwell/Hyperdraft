@@ -23,6 +23,7 @@ import { ActionButton } from "../../shared/ui/Button.tsx";
 import type { ShareBox } from "../../shared/assets/catalog.ts";
 import { isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
+import { Calls } from "../../shared/ui/Calls.tsx";
 import { DAYS_PER_ACT, RunBar } from "../../shared/ui/RunBar.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
@@ -523,6 +524,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         {today.rings.has("telephone") && (
           <span className="hot ring-ringing" data-ringing="true" aria-hidden="true" style={{ ...pos(thingRect(pic, "telephone")), pointerEvents: "none" }}>
             <RingArcs />
+            <Calls by="bell" again={[6200, 14000, 31000]} />
           </span>
         )}
         {((hots) => {
