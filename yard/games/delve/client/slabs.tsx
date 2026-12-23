@@ -27,11 +27,14 @@ import { fightLayout, hourAt, tallOf, weightOf } from "./table.tsx";
 import { OUT } from "./taken.tsx";
 import { BREAKS, WON } from "./won.tsx";
 
+/** So many cells under a room's foot its ground is paving, its edge and the beds under that (skin/rooms.ts `brink`); from there down it is rock. */
+const BRINK = 70;
+
 /** Where everything stands, in px from the corner under the run bar. */
 export type WonPlaces = {
   readonly room: DigRoom;
   readonly unit: number;
-  /** The fight's own painting ends here, and the ground is cut through from there down; the ledge is where the band of the hand began. */
+  /** The fight's own painting ends here, and its ground goes on to where it is cut off; the ledge is where the band of the hand began. */
   readonly high: number;
   readonly ledge: number;
   readonly offers: readonly Rect[];
@@ -63,21 +66,25 @@ export function wonPlaces(size: DesignBox["size"], fell: Fell | null, need: WonN
   const { n, least, most } = need, shape = least.h / least.w;
   const cw = n === 0 ? 0 : Math.round(Math.max(Math.min(least.w, (span - (n - 1) * gap) / n), Math.min(most, (span - (n - 1) * gap) / n, (foot - 34) / shape)));
   const ch = Math.max(Math.round(cw * shape), need.tall?.(cw) ?? 0), all = n * cw + (n - 1) * gap, x0 = Math.round(left + (span - all) / 2), top = Math.max(12, Math.min(18, Math.round((foot - ch) / 2)));
-  const ledge = l.bandTop - bar, high = l.stage.h, front = high - 26 * unit;
+  const ledge = l.bandTop - bar, high = l.stage.h, front = Math.min(ledge - 2 * unit, high + 22 * unit);
   // He lies clear of the slabs, his head whole (2026-12-23, asked for), and of the hole: before it, or right of it where he is too big for that.
-  const body = known ? lieIn(fell.enemy, he.height, unit) : { w: 0, h: 0 }, lieY = Math.round(Math.max(ground, Math.min(front, top + ch + unit + body.h)));
-  const pitX = Math.max(Math.round(face - 4) * unit, her.plate.x + her.plate.w + 10 * unit), pitW = Math.min(540, w - 40), pitY = Math.max(ground + 5 * unit, Math.min(lieY + 3 * unit, front - 72)), pitH = Math.min(92, front + 2 * unit - pitY);
-  const lieX = need.dig && lieY > pitY - unit ? Math.max(he.feet.x, Math.min(pitX + pitW + 7 * unit + body.w / 2, w - body.w / 2)) : he.feet.x;
+  const pitX = Math.max(Math.round(face - 4) * unit, her.plate.x + her.plate.w + 10 * unit), pitW = Math.min(540, w - 40), right = pitX + pitW + 7 * unit;
+  const under = top + ch + unit, whole = known ? lieIn(fell.enemy, he.height, unit) : NOBODY, beside = need.dig && under + whole.h > front - 72 - 4 * unit;
+  const tall = he.height * Math.min(1, (front - under) / Math.max(1, whole.h), beside ? (w - right) / Math.max(1, whole.w) : 1);
+  const body = known ? lieIn(fell.enemy, tall, unit) : NOBODY, lieY = Math.round(Math.max(ground, Math.min(front, under + body.h)));
+  const pitY = Math.max(ground + 5 * unit, Math.min(lieY + 3 * unit, front - 72)), pitH = Math.min(92, front - pitY);
+  const lieX = beside ? Math.max(he.feet.x, Math.min(right + body.w / 2, w - body.w / 2)) : he.feet.x;
   return {
     room: { w: w / unit, home, face, hole: (way.x + way.w / 2) / unit, floor: ground / unit, unit, rows: (h - bar) / unit, k, sill },
     unit, high, ledge, from, foot, way,
     offers: Array.from({ length: n }, (_, i) => ({ x: x0 + i * (cw + gap), y: top, w: cw, h: ch })),
     plate: { ...her.plate, y: her.plate.y - bar },
     pit: need.dig ? { x: pitX, y: pitY, w: pitW, h: pitH } : null,
-    lies: { x: lieX, y: lieY, tall: he.height },
+    lies: { x: lieX, y: lieY, tall },
   };
 }
 
+const NOBODY = { w: 0, h: 0 };
 /** How much room the one she felled takes as it lies, in px. */
 function lieIn(enemy: string, tall: number, unit: number): { readonly w: number; readonly h: number } {
   const { w, h } = liesAcross(look.figureArt(enemy), Math.round(tall / unit));
@@ -128,7 +135,7 @@ export function WonPlace(props: { readonly model: Model; readonly size: DesignBo
   const hour: Hour = o.won === undefined ? DUSK : hourAt(place, o.inner.run.map, o.won.fight), ground = groundOf(place, hour);
   const open = useOpenFace(props.face, p.room, lively);
   const art = fell === null ? null : look.figureArt(fell.enemy), out = m.took != null && m.took.cards.length === 0 && m.took.relic === null;
-  const rock: Rock = { w: Math.ceil(size.w / unit), h: Math.ceil((size.h - bar) / unit), from: p.from, foot: Math.round(p.foot / unit), ground, beds: p.offers.map((r) => cells(r, unit)), way: cells(p.way, unit), pit: p.pit === null ? null : cells(p.pit, unit), lamp: { x: Math.round(p.room.home + 8), y: Math.round(p.room.floor - 44 * p.room.k) }, deep: Math.round(p.high / unit) };
+  const rock: Rock = { w: Math.ceil(size.w / unit), h: Math.ceil((size.h - bar) / unit), from: p.from, foot: Math.round(p.foot / unit), ground, beds: p.offers.map((r) => cells(r, unit)), way: cells(p.way, unit), pit: p.pit === null ? null : cells(p.pit, unit), lamp: { x: Math.round(p.room.home + 8), y: Math.round(p.room.floor - 44 * p.room.k) }, deep: Math.round(p.high / unit) + BRINK };
   return (
     <WonRoom {...open} strikes={props.strikes} offers={props.offers} won={{ place, hour, high: p.high, rock, lies: art === null ? null : { art, x: p.lies.x / unit, y: p.lies.y / unit, tall: p.lies.tall / unit }, out: out && pace > 0 ? OUT * pace : null, breaks: { first: BREAKS.first * pace, next: BREAKS.next * pace } }} />
   );

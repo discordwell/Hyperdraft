@@ -25,15 +25,19 @@ export function backdrop(place: Place | "home" | "run"): Drawn {
   return ({ w, h }) => painted(`${place}:${Math.round(w)}:${Math.round(h)}`);
 }
 
+/** The ground from a room's foot down: its paving to where it is cut off, and the beds under it. */
+export function brink(place: Ground, w: number, h: number): Raster {
+  const r = land(w, h, h);
+  r.fill(0, 0, w, h, GROUND[bedrockOf(place)].under);
+  court(r, place);
+  return r;
+}
+
 const cut = cached(6, key => {
   const [name, unit, sw, sh] = key.split(":");
   const place = name as Ground, block = Number(unit);
   const size = { w: Number(sw), h: Number(sh) };
-  const g = GROUND[bedrockOf(place)];
-  const w = Math.ceil(size.w * BLOCK / block), h = Math.ceil(size.h * BLOCK / block);
-  const r = land(w,h,h);
-  r.fill(0, 0, w, h, g.under);
-  court(r, place);
+  const r = brink(place, Math.ceil(size.w * BLOCK / block), Math.ceil(size.h * BLOCK / block));
   return r.svg(size);
 });
 

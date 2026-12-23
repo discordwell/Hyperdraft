@@ -15,8 +15,8 @@ import { useLively } from "../lively.ts";
 import { live } from "./alive.ts";
 import { flat, surface } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
-import { room as placeRoom, unitOf } from "./rooms.ts";
-import { OVER_ROW, rowOf, type Hour } from "../plan.ts";
+import { brink, room as placeRoom, unitOf } from "./rooms.ts";
+import { OVER_ROW, groundOf, rowOf, type Hour } from "../plan.ts";
 import { drawLies, rock, type Lies, type Rock } from "./rock.ts";
 import { FightStage } from "./stage.ts";
 import { onPointed } from "./pointed.ts";
@@ -240,6 +240,7 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
 function behind(stamp: Stamp, { place, hour, high, rock: r, lies }: WonPaint, unit: number, cells: number, open: boolean) {
   const rw = Math.ceil(cells), rh = Math.ceil(high/unit);
   stamp(surface(fought(JSON.stringify([place, rw, rh, hour]))), 0, high/unit-rh, rw, rh);
+  stamp(surface(edge(JSON.stringify([groundOf(place, hour), rw, r.h-Math.round(high/unit)]))), 0, high/unit, rw, r.h-Math.round(high/unit));
   stamp(surface(rock(r, open)), 0, 0, r.w, r.h);
   if (lies !== null) drawLies(stamp, lies);
 }
@@ -247,6 +248,8 @@ const fought = cached(3, key => {
   const [place, w, h, hour] = JSON.parse(key) as [Place, number, number, Hour];
   return placeRoom(place, w, h, false, { burning: 3 }, undefined, hour);
 });
+
+const edge = cached(3, key => brink(...JSON.parse(key) as Parameters<typeof brink>));
 
 const hall: Painting = (w, h) => placeRoom("hall", w, h);
 /** The King's hall as his fight has it, with nobody in it (king-page.tsx). */

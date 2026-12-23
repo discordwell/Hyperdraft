@@ -101,6 +101,8 @@ function hollow(fill: Fill, { x, y, w, h }: Cells, lip: string, stone: string, p
   }
 }
 
+/** One that lies is so many cells down in the grass. */
+const SUNK = 2;
 /** One that fell, as it lies: its feet's place at `x`, `y`, as tall as it stood. */
 export type Lies = { readonly art: string; readonly x: number; readonly y: number; readonly tall: number };
 const bodies = cached(8, key => {
@@ -108,13 +110,19 @@ const bodies = cached(8, key => {
   const s = modelOf(art, "felled", poseAt(BLOW[fallsBy(blowsOf(plain(art))[0])], 1, 0, STILL)).stand(false, k);
   return s.raster;
 });
-/** How wide and how high one lies, in cells. */
+/** How wide about its middle and how high up from its feet one lies, in cells: its picture's own, with no empty rim. */
 export function liesAcross(art: string, tall: number): { readonly w: number; readonly h: number } {
-  const { w, h } = bodies(JSON.stringify([art, tall]));
-  return { w, h };
+  const { w, h, pixels } = bodies(JSON.stringify([art, tall]));
+  let top = h, half = 0;
+  pixels.forEach((ink, i) => {
+    if (!ink) return;
+    top = Math.min(top, Math.floor(i/w));
+    half = Math.max(half, Math.abs(i%w+.5-w/2));
+  });
+  return { w: Math.ceil(2*half), h: h-top-SUNK };
 }
 export function drawLies(stamp: Stamp, { art, x, y, tall }: Lies) {
   const body = surface(bodies(JSON.stringify([art, tall])), -1), floor = shadow(String(Math.round(tall*figureAspect(art)*.8)));
   stamp(floor, Math.round(x-floor.width/2), Math.round(y-floor.height*.7), floor.width, floor.height, .54);
-  stamp(body, Math.round(x-body.width/2), Math.round(y-body.height+2), body.width, body.height);
+  stamp(body, Math.round(x-body.width/2), Math.round(y-body.height+SUNK), body.width, body.height);
 }
