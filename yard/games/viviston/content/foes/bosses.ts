@@ -93,7 +93,7 @@ export const everythingInItsPlace = foe({
   plan: (_f, turn, _roll, n) => [...(turn % 2 === 0 ? [{ t: "call", of: "station", most: n.most, always: true }] : []), graze(n.graze)],
   does: GRAZES,
   on: {
-    // It's as long as she is.
+    // Forty kilometres of it: nothing holds that.
     caught: () => false,
     turn: (c, f, n) => {
       const k = f.hull * n.half <= f.max ? n.both : n.lit;

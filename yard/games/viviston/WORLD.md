@@ -88,7 +88,7 @@ that hang free in exact ranks, and shutters along the staves that open all at on
 Still a warship, and the calmest one you have ever seen. What forbids, judges, counts and measures is theirs. Some of the hard fights in every act are its officers:
 the one who rides with the Melk, the one who counts the Bitaxi. The last ship is theirs.
 
-**The last word of it: Absolute.** Eight staves over Viviston, as long as we are, ninety shutters for ninety lances, built for nine hundred. All but one of them have
+**The last word of it: Absolute.** Eight staves over Viviston, forty kilometres long, by far the largest ship there is: its own warships are specks beside it. Ninety shutters for ninety lances, built for nine hundred. All but one of them have
 gone down to the city, a few at a time, because they could see the lights. The one who stayed is the Provost. He runs from shutter to shutter:
 where he is, one opens and a lance comes out. He can be in two places at once. When half of her is gone he makes it three, and it is tearing him.
 He put out the lights so that no more would leave. (That is why the shutters can be left alone and the ship has to break,
@@ -96,7 +96,7 @@ and why the light goes past the one we hold: he goes round our hand.)
 
 ## The ships
 
-Each keeps the question it asks, and its form shows it. **The forms are drafts until the owner has seen the nine ships of list 21; nothing is painted or built from them before that.** Names and peoples stand.
+Each keeps the question it asks, and its form shows it. Names and peoples stand.
 
 | id | Name | People | The form, and how it shows the question |
 |---|---|---|---|
