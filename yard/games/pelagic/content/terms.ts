@@ -185,7 +185,7 @@ export function termsOf(g: Game): GameTerms {
     // ---- the table
     row(TERM.creature, "Creature", "term", ["creatures?"], "Anything with power and toughness: your followers and the hunt's kin.", ["The hunter is no creature: it has health, and no power or toughness."], "creature body"),
     row(TERM.follower, "Follower", "term", ["followers?"], "A creature on your side. It stays on your floor until it sinks or goes back to your hand.", ["A follower does one thing a round: strike, guard, eat or wait."], "creature orders"),
-    row(TERM.kin, "Kin", "term", ["kin", "Kin"], "The hunter's creatures. Each shows over it what it will do in the hunt's turn, and one that is not tapped may block a striker.", [
+    row(TERM.kin, "Kin", "term", ["kin", "Kin"], "The hunter's creatures. Each shows over it what it will do in the hunt's turn, and one that is not tired may block a striker.", [
       "Kin arrive as your turn starts, and each shows at once what it will do.",
       "Kin act after the hunter, from left to right.",
       "Kin are gone when the hunter falls.",
@@ -234,18 +234,18 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.eatIntent, "Eat N", "symbol", ["Eats? [0-9]+", "Eats?"], "In the hunt's turn it eats up to N food. A kin grows by it at once, and the hunter's strikes from the next round on.", [
       eatShown("A foe"),
       "Without that food a kin skips its Eat and shows its next move, and the hunter strikes without one.",
-      "A kin is tapped by its Eat, so it cannot block in your next turn.",
+      "Its Eat tires a kin, so it cannot block in your next turn.",
     ], "hunt-eats hunt-eat-shown hunt-eat-gone tapped"),
-    row(TERM.eat, "Eat", "term", ["eats?", "eating", "eaten", "eaters?", "ate"], `Told to eat, a follower takes up to ${t.eat} food as your turn ends, before anything strikes. It grows 1 for each, and is tapped.`, [
+    row(TERM.eat, "Eat", "term", ["eats?", "eating", "eaten", "eaters?", "ate"], `Told to eat, a follower takes up to ${t.eat} food as your turn ends, before anything strikes. It grows 1 for each, and is tired.`, [
       "Followers eat in the order you told them to, and all of them before any of yours strikes.",
       "A follower that gulps eats too: a card that waits for one to eat hears both.",
     ], "eat fed tapped gulp"),
     // The owner's own model for a page (2026-12-21): "Eats up to N food while attacking or guarding, before damage is
     // calculated. (Is this synergistic with eat? ... Does waiting trigger gulp? ...)"
-    row(TERM.gulp, "Gulp N", "keyword", ["Gulp", "gulps?"], "Each time it strikes, it first eats up to N food and grows 1 for each. It is not tapped by the eating.", [
+    row(TERM.gulp, "Gulp N", "keyword", ["Gulp", "gulps?"], "Each time it strikes, it first eats up to N food and grows 1 for each. The eating does not tire it.", [
       "A follower with Gulp eats as it strikes, before a kin blocks it and before any damage.",
       "A follower with Gulp that strikes more than once in a turn eats before each strike.",
-      "When a card says a follower gulps, it eats up to that much at once, on your turn, and is not tapped.",
+      "When a card says a follower gulps, it eats up to that much at once, on your turn, and does not tire.",
       "Gulps from several places do not add up: the largest counts.",
     ], "gulp fed"),
     row(TERM.vent, "Vent N", "keyword", ["Vent", "Vents", "Vented", "Venting"], `Burn up to N food out of the heap. The hunter takes ${t.vent} for each.`, [
@@ -255,36 +255,36 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.strikeIntent, "Strike N", "symbol", ["Strikes? [0-9]+", "Strike", "Strikes"], "In the hunt's turn it strikes Maren for N. A guard can stand before it.", [
       "A Strike nobody guards takes its number off Maren's health.",
       `A hunter's light Strike goes on past a guard, and a heavy Strike mostly stops at the first${frenzyIsThrough(g) ? " until the hunter frenzies" : ""}.`,
-      "A kin is tapped by its Strike, so it cannot block in your next turn.",
+      "Its Strike tires a kin, so it cannot block in your next turn.",
     ], "guard through stages tapped"),
-    row(TERM.strike, "Strike", "term", ["strikes?", "striking", "strikers?", "struck"], "It deals its power to the hunter as your turn ends, unless a kin blocks it. It is tapped by it.", [
+    row(TERM.strike, "Strike", "term", ["strikes?", "striking", "strikers?", "struck"], "It deals its power to the hunter as your turn ends, unless a kin blocks it. That tires it.", [
       "Strikers strike in the order you sent them, after your followers have eaten.",
       "A striker a kin blocks deals its power to that kin, and the kin deals its power back.",
       "A follower that strikes twice strikes again on the same kin while that kin stands, and the hunter after that.",
-      "A follower told to strike now strikes at once, whether it is new or tapped.",
+      "A follower told to strike now strikes at once, whether it is new or tired.",
     ], "strike turn-end tapped twice strikes-now"),
     row(TERM.guard, "Guard", "term", ["guards?", "guarding"], "It stands before one strike and takes it for Maren. It deals its power back to a kin.", [
       "Several guards before one strike meet it in the order you put them there.",
-      "A guard is not tapped by guarding.",
+      "A guard does not tire by guarding.",
     ], "guard guard-back"),
     row(TERM.rise, "Rise", "keyword", ["Rise", "rises?"], "Once a turn it can go back to your hand, 1 cheaper.", [
       "Each time it rises its card costs 1 less, for the rest of the fight.",
       "One that rises and is cast again does all it does as it joins, and can still guard this turn.",
-      "One that is new or tapped cannot rise. One that is Quick can rise the turn it joins.",
+      "One that is new or tired cannot rise. One that is Quick can rise the turn it joins.",
       "A follower that rises loses what it has grown, unless its card says it keeps it.",
     ], "rise new grow cost"),
-    row(TERM.act, "Act", "keyword", ["Act:", "Acts?(?! [0-9])"], "What a follower does by itself when you tell it to, on your turn, at once. It is tapped by it.", ["A follower that Acts is tapped, so it cannot strike, eat or guard this round."], "act tapped new"),
+    row(TERM.act, "Act", "keyword", ["Act:", "Acts?(?! [0-9])"], "What a follower does by itself when you tell it to, on your turn, at once. That tires it.", ["A follower that Acts is tired, so it cannot strike, eat or guard this round."], "act tapped new"),
     row(TERM.waitIntent, "Wait", "symbol", ["Waits?"], "This kin does nothing in the hunt's turn, so it can block in your next turn.", ["A kin that shows Wait does not strike and does not eat."], "tapped hunt-turn"),
-    row(TERM.wait, "Wait", "term", ["waits?", "waiting"], "It does nothing this round.", ["A follower you put nowhere waits.", "A follower that waits is not tapped, so a Beckon can still pull it in the way of a strike."], "orders"),
+    row(TERM.wait, "Wait", "term", ["waits?", "waiting"], "It does nothing this round.", ["A follower you put nowhere waits.", "A follower that waits is not tired, so a Beckon can still pull it in the way of a strike."], "orders"),
     row(TERM.block, "Block", "term", ["blocks?", "blocked", "blocker", "blocking"], "A kin steps in front of one of your strikers, and they deal their power to each other.", [
-      "Each kin that is not tapped blocks one striker, the biggest kin first.",
+      "Each kin that is not tired blocks one striker, the biggest kin first.",
       "A kin that can do none of that blocks only when the strikes that get by would fell the hunter.",
     ], "block block-saves"),
     // ---- how a creature stands
     row(TERM.fresh, "New", "term", ["new"], "It joined this turn. It can guard, but not strike, eat, Act or rise.", ["A new follower that is Quick can do all of that at once."], "new quick"),
-    row(TERM.tapped, "Tapped", "term", ["Tapped", "tapped", "taps?", "untapped", "untaps?"], "It has done its work this round, so it cannot block or guard until it untaps.", [
-      "A creature that strikes, eats or Acts is tapped.",
-      "Your followers untap as your turn starts, and the kin untap as the hunt's turn starts.",
+    row(TERM.tapped, "Tired", "term", ["Tired", "tired", "tires?"], "It has done its work this round, so it cannot block or guard until it is rested.", [
+      "A creature that strikes, eats or Acts is tired.",
+      "A tired follower is rested again as your turn starts, and a tired kin as the hunt's turn starts.",
     ], "tapped wears"),
     row(TERM.quick, "Quick", "keyword", ["Quick"], "It can strike, eat and Act on the turn it joins.", [], "quick new"),
     row(TERM.young, "Young N", "keyword", ["Young"], `You can cast it for ${t.young} mana. It is then a 1/1 with no words until it has eaten N food.`, [
@@ -312,10 +312,10 @@ export function termsOf(g: Game): GameTerms {
       ...(frenzyIsThrough(g) ? ["In its frenzy every strike of the hunter's has Through, so no guard stops one whole."] : []),
     ], `stages${frenzyIsThrough(g) ? " frenzy-through" : ""}`),
     row(TERM.call, "Call", "symbol", ["Calls?"], "The hunter brings more kin. They come as your turn starts.", [`A Call brings none while ${places} kin stand.`], "call arrive floor"),
-    row(TERM.beckon, "Beckon", "symbol", ["Beckon"], "Your smallest follower that is not tapped must stand in this strike's way.", ["A Beckon strike pulls your smallest untapped follower, whatever you had put it to do.", "A guard you put before a Beckon strike stands behind the follower it pulled."], "beckon"),
+    row(TERM.beckon, "Beckon", "symbol", ["Beckon"], "Your smallest follower that is not tired must stand in this strike's way.", ["A Beckon strike pulls your smallest follower that is not tired, whatever you had put it to do.", "A guard you put before a Beckon strike stands behind the follower it pulled."], "beckon"),
     row(TERM.gape, "Gape", "symbol", ["Gape"], "What this strike sinks leaves no food.", [], "gape"),
     row(TERM.rake, "Rakes N", "symbol", ["Rakes?(?: [0-9]+)?"], "It hits every follower of yours for N.", ["When a foe Rakes, it hits every follower, whether it guards or not. It is no strike, so no guard stops it."], "rake"),
-    row(TERM.tail, "Tail", "symbol", ["Tail"], "It stuns each follower of yours that struck this turn: that one stays tapped through your next turn.", ["A Tail stuns a follower that struck, in your turn or as it ended, wherever it stands. It is no strike: no guard stops it, and Dazzling the hunter does not.", "One a Tail has stunned does not strike, eat, guard or Act until the turn after."], "tail"),
+    row(TERM.tail, "Tail", "symbol", ["Tail"], "It stuns each follower of yours that struck this turn: that one stays tired through your next turn.", ["A Tail stuns a follower that struck, in your turn or as it ended, wherever it stands. It is no strike: no guard stops it, and Dazzling the hunter does not.", "One a Tail has stunned does not strike, eat, guard or Act until the turn after."], "tail"),
     row(TERM.swallow, "Swallow", "symbol", ["Swallow"], "It takes your biggest follower whole, before it strikes. You have it back after the fight.", ["What a Swallow takes has not sunk: it leaves no food, and nothing that waits for a sinking hears it.", "A guard that a Swallow takes guards nothing."], "swallow"),
     row(TERM.threads, "Threads", "symbol", ["Threads"], "What it hits, or what hits it, is Stung 2: it takes 2 as its next turn starts, then 1.", ["A kin with Threads marks your striker it blocks, and your guard it strikes."], "threads stung"),
     row(TERM.dark, "Dark", "symbol", ["Dark", "dark"], "Its numbers show only while the floor glows.", ["A dark hunter shows that it will strike, and not how hard."], "dark"),

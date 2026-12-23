@@ -569,4 +569,20 @@ describe("what the page says of a card it will not play, and of the page's own w
     done.screen.enc.mech.fall.ledger.turn.inked = 1;
     expect(ink({ ...start, inner: done as unknown as State["inner"] })).toContain("she has inked this turn");
   });
+
+  it("says how many an ink has that takes more than one, before a card is given and while it waits", () => {
+    // Regression (a stranger's play, 2026-12-23): one card given and Heat pressed, "nothing happened": it wanted two, and nothing said that it still waited.
+    const count = (html: string): string | null => /data-ink-count="([^"]*)"/.exec(html)?.[1] ?? null;
+    const region = (html: string): string => /<div[^>]*data-region="ink"[^>]*>/.exec(html)?.[0] ?? "";
+    for (const box of [boxOf(1728, 934, "desk"), boxOf(844, 390, "phone")]) {
+      expect(count(drawn(afterInks(start, 0), box).html), "one card is enough").toBe(null);
+      const s = afterInks(start, 1);
+      expect(count(drawn(s, box).html)).toBe("0/2");
+      const store = storeOf(s);
+      store.send({ kind: "local", msg: { t: "arms", arms: [{ card: mechOf(engine.observe(s))!.fall.hand[0]!.card }] } });
+      const html = drawnWith(store, box);
+      expect(count(html)).toBe("1/2");
+      expect(region(html)).toMatch(/data-ink="waits"[^>]*role="button"[^>]*Ink: 1 of 2 cards/);
+    }
+  });
 });

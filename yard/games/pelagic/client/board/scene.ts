@@ -313,6 +313,8 @@ export class Scene {
   pool: { readonly at: number; readonly till: number; /** The colours in it, of the cards that go into it. */ readonly cols: readonly Colour[] } | null = null;
   /** What a kin did not stop of her fish's strikes, running on: when it set out, by the fish. */
   private readonly sent = new Map<number, { readonly at: number; readonly secs: number }>();
+  /** Who has nothing left to guard, and has been told nothing since. */
+  private readonly awake = new Set<number>();
   private roomed = 0;
   /** Of the kin still to come, how many the turn that plays has brought. */
   arrived = 0;
@@ -447,6 +449,7 @@ export class Scene {
       this.blow = null;
       this.blows.row = null;
       this.sent.clear();
+      this.awake.clear();
       this.sums.clear();
       this.grew.clear();
       for (const s of [this.past.met, this.past.struck, this.past.fed, this.past.dead, this.past.felled]) s.clear();
@@ -463,6 +466,12 @@ export class Scene {
     // What a card did to what the hunter's rule counts is told step by step too.
     if (!first && sameHunt(was, board) && this.counted === null && this.telling()) this.counted = was.hunter?.own?.wears ?? null;
     this.key = key;
+    // One whose strike is gone, by the key in the hand or by one let go, is awake at home till it is told something: it is seen to be free, and not lost with the strike.
+    for (const f of board.fish) {
+      const stood = turned ? undefined : was.fish.find((x) => x.id === f.id)?.order.guards;
+      if (f.order.kind !== "w" || f.tapped) this.awake.delete(f.id);
+      else if (f.freed || (stood !== undefined && !board.lanes.some((l) => l.ref === stood))) this.awake.add(f.id);
+    }
     const comes = was.hunter === null && board.hunter !== null;
     this.sync(another || comes);
     if (comes) this.rest((a) => a.side === "hunt");
@@ -2608,7 +2617,7 @@ export class Scene {
         Object.assign(g, berth(six.get(f.id), m), { s: 0.88, z: 1, w: 7, doze: 1 });
         // It sleeps till it is wanted: the pointer, or another being carried by, wakes it.
         const near = hand !== null && Math.hypot(hand.x - c.x, hand.y - c.y) < 130;
-        if ((this.hover === f.id && b.planning) || near) {
+        if ((this.hover === f.id && b.planning) || near || this.awake.has(f.id)) {
           g.doze = 0;
           g.s = 0.98;
           g.x += near ? 0 : 8;

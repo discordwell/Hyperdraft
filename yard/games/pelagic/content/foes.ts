@@ -54,7 +54,7 @@ const frenzied = (turn: Turn): Turn => turn.map((m) => (m.does === "strike" && !
 const eat = (n: number): Move => ({ does: "eat", n });
 const grow = (n: number): Move => ({ does: "grow", n });
 const rake = (n: number): Move => ({ does: "rake", n });
-/** It stuns each follower that struck this turn, which stays tapped through her next. */
+/** It stuns each follower that struck this turn, which stays tired through her next. */
 const tail: Move = { does: "tail", n: 0 };
 /** It noses so much food up out of the mud, once it has struck. */
 const stir = (n: number): Move => ({ does: "stir", n });
@@ -207,7 +207,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(5), heavy(8)]] },
   // Who strikes under its tail strikes nothing and guards nothing in the turn of its worst bite: everyone home while it is up, everyone out while it is not.
   "a1-thresher": { name: "Thresher", health: 34,
-    own: { word: "told", says: "When its tail is up, your strikers stay tapped next turn." },
+    own: { word: "told", says: "When its tail is up, your strikers stay tired next turn." },
     turns: [[grow(1)], [heavy(6)], [tail, light(5)], [heavy(8), light(3), light(2)], [tail, light(5), light(2)], [heavy(9), light(3), light(3)], [tail, light(5), light(3)], [heavy(9), light(4)]],
     frenzy: [[tail, light(5), heavy(8), light(2)]] },
   // A few bodies worth most, fed: one too many sinks the smallest.
@@ -322,7 +322,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[heavy(15), light(10), light(6)]], grows: 2 },
   // Guards you can do without next turn: a thin one that sinks, where a thick one is what any other hunt wants there.
   "a3-first-frozen": { name: "Frozen Squid", health: 84, how: "reach",
-    own: { word: "hooks", says: "Whoever guards against it stays tapped in your next turn." },
+    own: { word: "hooks", says: "Whoever guards against it stays tired in your next turn." },
     turns: [[grow(1)], [heavy(11), light(5)], [heavy(14), light(7), light(5)], [light(9), heavy(11), light(6)], [heavy(15), light(8), light(6)]],
     frenzy: [[light(10), heavy(14), light(6)]], grows: 2 },
   // Eat, to guard yourself: a heap of food is a danger for once.

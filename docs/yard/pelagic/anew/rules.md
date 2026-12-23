@@ -13,7 +13,7 @@ Every rule once, in the words a player reads. Sections 1 to 9 are the fight, 10 
 | **Sinks** | It dies. Its card goes to your spent pile. It leaves food for its printed toughness, three at most. |
 | **Leaves** | It sinks, goes back to your hand, or leaves and joins again. |
 | **Grows N** | +N/+N until it leaves your floor. |
-| **Gulps N** | It eats up to N food now, and is not tapped by it. |
+| **Gulps N** | It eats up to N food now, and does not tire by it. |
 | **Drop N food** | N food goes into the fall now. |
 | **Vent N** | Burn up to N food out of the fall. The hunter takes 3 for each. With no food it is no Vent. |
 | **Biggest, smallest** | By power and toughness together. Of two the same, the biggest is the one that joined first, the smallest the one that joined last. |
@@ -26,7 +26,7 @@ A **fry** is a 1/1 with no words. A **pup** is a plain creature of the size the 
 ## 2. A round, in order
 
 **Your turn starts.**
-1. Damage on your followers wears off, and they untap. Those that joined last round are no longer new.
+1. Damage on your followers wears off, and they are rested again. Those that joined last round are no longer new.
 2. Each of your Stung followers takes its Sting, which then falls by 1. (Section 7.)
 3. New kin arrive. Every foe shows what it will do this round.
 4. All that says "as your turn starts" happens: tricks you hold first, then followers in the order they joined, then keepsakes. A card set aside whose wait is over is played.
@@ -35,15 +35,15 @@ A **fry** is a 1/1 with no words. A **pup** is a plain creature of the size the 
 **You play**, in any order, as often as you can pay: lay one source, two on turn 1; cast followers and tricks; use a follower's Act; have a follower with Rise go back to your hand; ink, once; and put each follower where it will strike, guard, eat or wait. Everything you play happens at once.
 
 **You press END TURN.**
-1. Those told to eat eat up to 2 food each, in the order you told them to, and are tapped. One called back and told again is last.
+1. Those told to eat eat up to 2 food each, in the order you told them to, and are tired. One called back and told again is last.
 2. The strikers, in the order you sent them, gulp and do what they do "when they strike".
 3. The kin that can block choose whom, by the rule on the screen.
-4. The strikes land, in the same order. One that strikes more than once does so now, one strike after another, and gulps before each. Then it is tapped. What has no toughness left sinks.
+4. The strikes land, in the same order. One that strikes more than once does so now, one strike after another, and gulps before each. Then it is tired. What has no toughness left sinks.
 5. All that says "as your turn ends" happens, in the order of step 4 above.
 6. Mana you did not spend is gone. You keep eight cards, seven in Act 3. Of more than that you name what goes, before END TURN; else the newest go. Cards that this turn will still draw count.
 
 **The hunt's turn.**
-1. The kin untap. Each Stung foe takes its Sting, which then falls by 1. If the hunter falls here, you have won.
+1. The kin are rested again. Each Stung foe takes its Sting, which then falls by 1. If the hunter falls here, you have won.
 2. The hunter acts, then each kin from left to right: strikes, eats, Grows, Calls. A strike meets its guards in the order you put them there, and what is left reaches Maren.
 3. What was Dazzled this round no longer is.
 
@@ -68,9 +68,9 @@ Six fry joining a full floor are six joins, six sinkings and six food.
 ## 5. Strikes, blocks and guards
 
 - **A new follower** can guard. It cannot strike, eat, Act or rise until your next turn, unless it is Quick.
-- **Blocks** are as today: each untapped kin, biggest first, blocks one striker: the biggest it kills and lives; else one it lives through; else one it trades with. It throws itself in front only to save the hunter. **A kin blocks once a turn**, for a strike made now as much as for one at the end.
+- **Blocks** are as today: each kin that is not tired, biggest first, blocks one striker: the biggest it kills and lives; else one it lives through; else one it trades with. It throws itself in front only to save the hunter. **A kin blocks once a turn**, for a strike made now as much as for one at the end.
 - **"Strikes twice", "strikes once more"**: its strikes land one after another on whatever blocks it. When that has sunk, the rest reach the hunter. It gulps before each.
-- **"Strikes now"**: at once, in the middle of your turn. New or tapped, it can, and it is not tapped by it. Kin may block it.
+- **"Strikes now"**: at once, in the middle of your turn. New or tired, it can, and it does not tire it. Kin may block it.
 - **"Nothing blocks it"**: no kin steps in front of it this turn.
 - **"Is not struck back"**: the kin deals it nothing.
 - **Through.** A strike with Through goes on past a guard with what the guard's toughness did not take, less 1 at the first guard, less 2 more at the second, less 3 more at the third. The same holds for your strikers and their blocker. A strike without Through stops at the first guard, whatever its size.
@@ -81,8 +81,8 @@ Six fry joining a full floor are six joins, six sinkings and six food.
 
 - **Guest.** Play it on to one of your followers, or by itself as a plain body. Aboard, it takes no place: the two are one creature with both bodies, and its line speaks of its host. A host carries two guests. When the host leaves or sinks, its guests are unhurt and join by themselves; if it only leaves and joins again, they stay aboard. *One Body* is the same rule: all in one place, all their bodies, all they do.
 - **Young N.** You may cast it for 1 mana. It is then a 1/1 with no words, and shows the food it still needs. What it eats counts that down first and is used up. At 0 it is grown: it has its full body and words, and it joins. Food left over is growth. If it goes back to your hand it is the whole card again. If it leaves and joins again it is as young as it was.
-- **Rise.** Once a turn it can go back to your hand, 1 cheaper. It goes in the middle of your turn, at once, and its card costs 1 less from then on, each time it rises, for the rest of the fight. One that is new or tapped cannot rise, so it gives up its strike; cast again it can guard. Once a turn is by the card: one that is Quick rises once too. A source that lets a follower rise, Dim Water, does so beside that once, and for a new one or a tapped one as well.
-- **Act.** What a follower does by itself, on the sea bed beside eating: at once, once, and it is tapped by it. No follower has more than one.
+- **Rise.** Once a turn it can go back to your hand, 1 cheaper. It goes in the middle of your turn, at once, and its card costs 1 less from then on, each time it rises, for the rest of the fight. One that is new or tired cannot rise, so it gives up its strike; cast again it can guard. Once a turn is by the card: one that is Quick rises once too. A source that lets a follower rise, Dim Water, does so beside that once, and for a new one or a tapped one as well.
+- **Act.** What a follower does by itself, on the sea bed beside eating: at once, once, and that tires it. No follower has more than one.
 - **Growth** is a number on the follower. It is fixed as it is gained: if the Pelican Eel leaves, nobody shrinks. It is gone when the follower leaves your floor, but for the cards that say they keep it.
 - **A copy** has everything the creature has but its card: off the floor, it is gone.
 - **A kin that joins you** keeps its body and what it has eaten, and loses its own habits. It is a follower like any other.
@@ -121,7 +121,7 @@ A card of two colours does both. A card of none does the one you pick. A source 
 - **Breaths.** The Goosebeak has seven. One goes as each turn ends, and one more the moment a guard has lived through the first strike of its turn. When the last is gone it goes up for air and the hunt is won: strikes it had still to make do not come.
 - **A quiet turn.** A hunter may have turns that do nothing to you. The plate says so, by a word of the animal's own: it dives.
 - **Food, and when a foe eats**, stay exactly as they are.
-- **Its words.** *Gape*: what it sinks leaves no food. *Beckon*: your smallest untapped follower must stand in its way. *Rakes N*: it hits every follower for N. *Tail*: it stuns each follower that struck this turn, which stays tapped through your next; that is no strike, so no guard stops it and Dazzle does not dim it. *Threads*: what they hit, or what hits them, is Stung 2. *Dark*: its numbers show only while the floor glows, which it does while a follower of yours with Glow among its colours stands on it. (No hunter is Dark since 23 December.)
+- **Its words.** *Gape*: what it sinks leaves no food. *Beckon*: your smallest follower that is not tired must stand in its way. *Rakes N*: it hits every follower for N. *Tail*: it stuns each follower that struck this turn, which stays tired through your next; that is no strike, so no guard stops it and Dazzle does not dim it. *Threads*: what they hit, or what hits them, is Stung 2. *Dark*: its numbers show only while the floor glows, which it does while a follower of yours with Glow among its colours stands on it. (No hunter is Dark since 23 December.)
 - **An act has two bosses, and a run meets one.** Acts 1 and 2 end at Broadbill or Gloves, and at Auntie Glim or Mother Holdfast: the one you met longest ago waits, from the act's first day. Each leaves two keepsakes that nothing else gives. Act 3 is Carmine's. A boss that is not drawn yet waits for nobody.
 - **A boss turns.** Each has a rule of its own, and once in the fight that rule turns it: from the next turn other turns come than the ones written before, one after another and round again, and no more kin. Until then the plate says how it turns and what comes after. The forecast says it of the turn that does it.
 - **Broadbill's sword.** *"A guard that lives through his sword keeps it, and he frenzies."* He strikes with it from turn 3, heavy and Through, and 3 heavier each turn. The first guard that meets it and still stands has the strike's power as long as it stays on your floor; one that leaves and joins again at once has it still. It has not grown by it. A guard that sinks of it has not lived through it, however many stood before. Once it is broken he slashes three times one turn and rams the next, each stronger than the turn before. If nobody ever does, he frenzies on the turn of his plate, with the sword.
