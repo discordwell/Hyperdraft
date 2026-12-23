@@ -28,7 +28,7 @@ import { signText } from "../mechanics/course/foes/words.ts";
 import { edgeBarWords } from "../mechanics/course/ops/edges.ts";
 import { stepsAt } from "../mechanics/course/tiers.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
-import { growsTo, levels, tierName } from "../mechanics/course/words.ts";
+import { growsTo, levelName, levels, tierName } from "../mechanics/course/words.ts";
 import type { Grows } from "../mechanics/course/words.ts";
 import { kindNamed } from "../mechanics/course/who.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
@@ -305,11 +305,11 @@ export function faceWords(floor: number | null, diggers: string = STARTER_DIGGER
   // A4 r2 fixer (2026-12-19; LN443, LN446): the cards named are the starter's that dig under the keepsakes held
   // (`faceDiggers`): under Keld's Stamp a Pick digs no more, and the face said it did.
   if (diggers === "") return "The last block, where the ore is.";
-  return `The last block, where the ore is. ${diggers} laid here digs ore instead of hitting${floor === null ? "" : `, if it activates at ${tierName(floor)} or higher`}.`;
+  return `The last block, where the ore is. ${diggers} laid here digs ore instead of hitting${floor === null ? "" : `, if it activates at ${levelName(floor)} or higher`}.`;
 }
 
 /** Why a digging card on the face hits instead: it fires at a tier too soft for the seam's metal. */
-export const softWords = (s: Pick<Soft, "name" | "tier" | "metal" | "hitsNone">): string => `${s.name} activates at ${tierName(s.tier)}, too soft to dig ${tierName(s.metal)}, so it ${s.hitsNone === true ? "digs nothing" : "hits instead"}.`;
+export const softWords = (s: Pick<Soft, "name" | "tier" | "metal" | "hitsNone">): string => `${s.name} activates at ${levelName(s.tier)}, too low to dig ${tierName(s.metal)} ore, so it ${s.hitsNone === true ? "digs nothing" : "hits instead"}.`;
 
 /** The face's words when the card laid on it never fires. */
 /**

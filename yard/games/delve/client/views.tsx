@@ -249,9 +249,9 @@ export function offerWords(offer: RaiseWords): { readonly title: string; readonl
   const c = offer.card;
   const cost = `It costs ${offer.hub.price}.${otherWays(offer.ore, offer.ways ?? [])}`;
   // A raise to the top of the ladder says so: it is the ladder's jump (screens.json, Smithing).
-  const top = c !== null && offer.to === TOP_TIER ? ` ${metalName(TOP_TIER).replace(/^./, (a) => a.toUpperCase())} is the top of the ladder.` : "";
+  const top = c !== null && offer.to === TOP_TIER ? ` Level ${TOP_TIER} is as high as a card goes.` : "";
   return {
-    title: c === null ? offer.hub.name : `Forge ${c.name} to ${metalName(offer.to)}`,
+    title: c === null ? offer.hub.name : `Raise ${c.name} to level ${offer.to}`,
     line: `${offer.hub.gives === undefined ? cost : `${cost} Then it will read: ${offer.hub.gives}`}${offer.fires > offer.to ? ` ${liftWords(offer.fires - offer.to)}` : ""}${top}`,
   };
 }
@@ -400,10 +400,10 @@ function ShortTile(props: { readonly raise: ForgeRaise; readonly o: DelveObs; re
 function RaisedTile(props: { readonly card: CardView; readonly o: Observation; readonly box: TileBox; /** What the card the last blow fell on answers with (raise.tsx `struck`). */ readonly attrs: Readonly<Record<string, string>>; readonly style: CSSProperties }) {
   const c = props.card;
   const f = faceOf(c, c.uid, props.o);
-  const tip = useSaid({ title: `${c.name}, raised to ${metalName(c.tier)}`, line: `It reads now: ${f.said.line}` });
+  const tip = useSaid({ title: `${c.name}, raised to level ${c.tier}`, line: `It reads now: ${f.said.line}` });
   return (
     <Peekable card={c} uid={c.uid as unknown as number} o={props.o} w={props.box.w} h={props.box.h} face={CARD}>
-      <span {...tip} role="img" aria-label={`${c.name}, raised to ${metalName(c.tier)}`} data-raised={c.uid} {...props.attrs} className="display" style={{ ...tileLook(c.tier, c.tier, props.box), border: "var(--stroke) dashed var(--focus)", ...props.style }}>
+      <span {...tip} role="img" aria-label={`${c.name}, raised to level ${c.tier}`} data-raised={c.uid} {...props.attrs} className="display" style={{ ...tileLook(c.tier, c.tier, props.box), border: "var(--stroke) dashed var(--focus)", ...props.style }}>
         <TileCard card={c} o={props.o} box={props.box}>
           <Glyph name="tier" size={18} />
           <span data-new-tier="">{firesAtMetal(c.card, c.tier, props.o)}</span>
@@ -614,7 +614,7 @@ export const forgeTop = (o: Observation): number => courseTuning(playedGame(o)).
 /** The forge's words: where ore comes from, and how high it raises a card here. */
 export function forgeWords(o: Observation): string {
   const top = forgeTop(o);
-  return `Ore comes from the seam you dig in a fight. A raised card stays raised for the rest of the run.${top === 0 ? "" : ` Here the forge raises a card as high as ${metalName(top)}.`}`;
+  return `Ore comes from the seam you dig in a fight. A raised card stays raised for the rest of the run.${top === 0 ? "" : ` Here the forge raises a card as high as level ${top}.`}`;
 }
 
 /**

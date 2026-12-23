@@ -14,6 +14,8 @@
 // `fires-twice-on-the-face` (LN447).
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
+import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
+import { oreRaises } from "../mechanics/course/words.ts";
 
 export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:cracks": [
@@ -128,7 +130,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "lifted-cairn",
       q: "Does a Cairn that was lifted lift more?",
-      a: "No. The levels a card gives go by its own metal, whatever lifted it, so its words always say what it gives. Raise the Cairn at the forge and it gives the next card more. What a lifted card does more of is hit, guard, heal, crack and dig.",
+      a: "No. The levels a card gives go by its own level, never by one it was given, so its words always say what it gives. Raise the Cairn at the forge and it gives the next card more. What a lifted card does more of is hit, guard, heal, crack and dig.",
       also: [
         "Does lifting a Cairn make it lift more?",
         "Does a Swing Through after a Cairn give more levels?",
@@ -243,14 +245,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "lifted-dig",
       q: "Does lifting a card help it dig?",
-      a: "Yes. A card digs at the level it activates at, so with a Cairn to its left it digs more ore, and it can dig a seam too hard for its own metal.",
+      a: "Yes. A card digs at the level it activates at, so with a Cairn to its left it digs more ore, and it can dig ore too hard for its own level.",
       also: [
         "Does a Cairn help me dig?",
         "Does a higher level dig more ore?",
         "Do gained levels count for digging?",
         "How do I dig more ore?",
         "How do I dig a seam that is too hard?",
-        "Can a stone Pick dig a harder seam?",
+        "Can a level 1 Pick dig a harder seam?",
         "Why won't my Pick dig?",
       ],
     },
@@ -391,7 +393,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "forge-metals",
       q: "Why can't the forge raise my card when I have ore?",
-      a: "Each raise is paid whole in one metal, and that metal must be harder than the card's own. Ore of two metals never adds up to one price, and the price goes by the metal you pay in.",
+      a: `Each ore stops at a level: ${oreRaises(COURSE_TUNING)}. A raise is paid whole in one ore, two kinds never add up to one price, and each kind has a price of its own.`,
       also: [
         "Why can't I forge my card?",
         "Why can't I upgrade this card?",

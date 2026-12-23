@@ -24,7 +24,7 @@ import { cardData, cardWidth } from "../mechanics/course/data.ts";
 import { BEHIND, behindWall, fromBehind } from "../mechanics/course/behind.ts";
 import { canDig } from "../mechanics/course/ops/dig.ts";
 import { isPoolOp } from "../mechanics/course/ops/index.ts";
-import { cardText, doesText, tierName, timesWord } from "../mechanics/course/words.ts";
+import { cardText, doesText, levelName, timesWord } from "../mechanics/course/words.ts";
 import type { Grows } from "../mechanics/course/words.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { wordsNow } from "./face-words.ts";
@@ -1935,7 +1935,7 @@ export type Faced = { readonly face: CardFace; readonly said: { readonly title: 
  * How a card's raised faces are opened (peek.tsx `Peekable`). Said once a run, as asked (2026-12-23): it ends the words of
  * the first card of the run's first hand that a tier up changes (hints.tsx `peekToldBy`). Until then every card said it everywhere.
  */
-export const PEEK_LINE = "Right-click it to see it raised.";
+export const PEEK_LINE = "Right-click to see it raised.";
 
 /**
  * Whether a card has a next tier that changes it (core `CardFaceView.upgrade`: its words or its cost one tier up), so
@@ -2000,7 +2000,7 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const more = !strikes ? 0 : keeps && o.screen.view === "encounter" ? ((o.screen.mech?.[COURSE] as CourseView | undefined)?.hitsMore ?? 0) : hitsMore(held);
   const text = def === undefined || (tier === c.tier + always && back === 0) ? null : cardText(played, def, tier - always, held, own);
   const higher = (n: number): string => `${levels(n)} higher for the rest of this fight.`;
-  const why = firesAt !== undefined && firesAt > base + kept ? `This Work raises it to ${tierName(tier)}.` : [...(back > 0 ? [`It came back ${higher(back)}`] : []), ...(kept > 0 ? [`It is ${higher(kept)}`] : []), ...(lift > 0 ? [liftWords(lift)] : [])].join(" ");
+  const why = firesAt !== undefined && firesAt > base + kept ? `This Work raises it to ${levelName(tier)}.` : [...(back > 0 ? [`It came back ${higher(back)}`] : []), ...(kept > 0 ? [`It is ${higher(kept)}`] : []), ...(lift > 0 ? [liftWords(lift)] : [])].join(" ");
   const says = [...(why === "" ? [] : [why]), text ?? c.text].join(" ");
   // A3 r1 B2: Drive Home's face reads its hits (each of its size), so its count is how many it makes.
   const read = scale?.op === "hitStanding" ? { ...counted, times: scale.times } : scale?.op === "foldMend" ? { ...counted, gives: scale.counts ? scale.gives : 0 } : scale?.op === "edgeTier" ? { ...counted, lifts: scale.counts ? scale.tiers : 0 } : counted;
@@ -2015,8 +2015,8 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   };
 }
 
-/** A card's tier in words, by the notches of its frame (skin.tsx `Notches`), so that what a notch is has its answer where one points (2026-12-23). */
-export const tierSaid = (tier: number): string => `Level ${tier} (${tierName(tier)}): ${tier === 0 ? "no notch" : tier === 1 ? "one notch" : `${tier} notches`} on its frame.`;
+/** A card's level, as its hover ends (as asked, 2026-12-23: "the tip says 'Level 1. Right-click to see it raised.'"). */
+export const tierSaid = (tier: number): string => `Level ${tier}.`;
 
 /** Why a card's face says a higher tier than its own metal's: the keepsakes held (`faceTiers`). */
 export const liftWords = (n: number): string => `Your keepsakes give it ${levels(n)}.`;
@@ -2077,7 +2077,7 @@ export function standsDo(c: CardFaceView, s: { readonly uid: number; readonly ti
   if (firesAt !== null && firesAt > at) return faceOf(c, s.uid, o, undefined, firesAt).said.line;
   const played = playedGame(o), def = played.content.cards[c.card];
   const lifted = s.lift === undefined || def === undefined ? null : cardText(played, def, at, o.run.relics.map((r) => r.relic as string), s.tier);
-  return lifted === null ? c.text : `It stands at ${tierName(at)}. ${lifted}`;
+  return lifted === null ? c.text : `It stands at ${levelName(at)}. ${lifted}`;
 }
 
 /** What a raised card's hover says of its tier, by how much of the card grows with it (words.ts `growsTo`; 2026-12-22: it said of every card that its numbers do). */

@@ -37,7 +37,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { shortOf, whyNot as saysWhy } from "../../../packages/shell/src/ui/refused.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { cardText, tierName } from "../mechanics/course/words.ts";
+import { cardText, levelName } from "../mechanics/course/words.ts";
 import type { Change } from "./event.ts";
 import { Card, OFFERS } from "./card.tsx";
 import { useDragged } from "./course.tsx";
@@ -346,7 +346,7 @@ export function inMetal(c: CardFaceView, tier: number, o: Observation): CardFace
   const g = playedGame(o);
   const def = g.content.cards[c.card];
   const text = def === undefined || tier === c.tier ? null : cardText(g, def, tier, o.run.relics.map((r) => r.relic));
-  return text === null ? c : { ...c, tier, text, upgrade: null, tierMark: { word: c.tierMark.word === null ? null : tierName(tier), plus: c.tierMark.plus + tier - c.tier } };
+  return text === null ? c : { ...c, tier, text, upgrade: null, tierMark: { word: c.tierMark.word === null ? null : levelName(tier), plus: c.tierMark.plus + tier - c.tier } };
 }
 
 /** How one of hers stands: at rest, lit for the card held, dark for it, or traded. `gold`: what the card held needs on top for it. */
@@ -788,7 +788,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
       </div>
       <div className="col" {...shut} style={{ flex: "none", width: l.pack.w, alignItems: "center", justifyContent: "center", gap: 0, position: "relative" }}>
         {/* Why a card of the pack trades for nothing stands in the caption's room, by the card. */}
-        {t.line === null ? <Caption of="data-pack-caption" text="Your pack" line="Leave a card on the cart and take one of the same rarity. It comes in your card's metal." /> : <Why text={t.line} />}
+        {t.line === null ? <Caption of="data-pack-caption" text="Your pack" line="Leave a card on the cart and take one of the same rarity. It comes at your card's level." /> : <Why text={t.line} />}
         <div data-zone={ZONE.hand} style={{ display: "grid", gridTemplateColumns: `repeat(${grid.cols}, ${grid.size.w}px)`, gap: PACK_GAP, marginTop: WORN }}>
           {s.pack.map((c) => (
             <PackTile key={c.uid} c={c} o={o} size={grid.size} came={came.has(c.uid)} lift={lift(c.uid)} {...t.mine(c.uid)} />

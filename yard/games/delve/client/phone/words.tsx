@@ -23,7 +23,7 @@ export const BLOCK_LINE_TOUCH = "Tap a card, then this block, to lay it.";
 
 /** The desk's sentences that name a mouse's gesture, each with a finger's. */
 export const TOUCH_SAYS: readonly (readonly [mouse: string, touch: string])[] = [
-  ["Right-click it to see it raised.", PEEK_LINE_TOUCH],
+  ["Right-click to see it raised.", PEEK_LINE_TOUCH],
   ["Drag cards onto blocks.", LAY_HINT_TOUCH],
   ["Drag a card here to lay it.", BLOCK_LINE_TOUCH],
 ];

@@ -42,7 +42,7 @@ import { reachesSeam, ridesDigs, sizeAt, standingTier } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
 import { courseValue, courseWonValue } from "./value.ts";
 import type { BlockView, CourseView } from "./words.ts";
-import { cardText, courseLines, fixedNumbers, levels, numberWord, oreText, tell, tierName, timesWord } from "./words.ts";
+import { cardText, courseLines, digNeeds, fixedNumbers, levelName, levels, numberWord, oreRaises, oreText, tell, tierName, timesWord } from "./words.ts";
 import { faceOf, freeBlocks, lit, tierAt, work } from "./work.ts";
 
 const st = (s: Json): CourseState => s as unknown as CourseState;
@@ -106,12 +106,12 @@ export function handAhead(game: Game, run: Pick<RunState, "relics"> & { readonly
 }
 
 /**
- * Rule course.forge's sentence (4.2; forge.ts `forgeMenu`, `forgePrice`): raises while the ore lasts (LN43), each as high
- * as the ore's metal, at each metal's price from the tuning.
+ * Rule course.forge's sentence (4.2; forge.ts `forgeMenu`, `forgePrice`): raises while the ore lasts (LN43), at each
+ * metal's price from the tuning, each as high as its ore goes.
  */
 function forgeRule(t: CourseTuning): string {
   const prices = t.seamMetal.map((m) => `${forgePrice(t, m)} ${tierName(m)}`);
-  return `After each fight won, the forge raises cards one level at a time while the ore lasts, each no higher than the metal of the ore it is paid in: ${prices.slice(0, -1).join(", ")} or ${prices.at(-1)} ore a level.`;
+  return `After each fight won, the forge raises cards one level at a time while the ore lasts: ${prices.slice(0, -1).join(", ")} or ${prices.at(-1)} ore a level. ${upFirst(oreRaises(t))}.`;
 }
 
 /**
@@ -560,7 +560,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.work-order", text: "Work activates the cards on the blocks once, from left to right: each laid card once in its block, and every built thing, the one built this turn included." },
   { id: "course.width", text: "A card takes as many touching free blocks as its width. Width is its only cost: there is no energy, and no card is played alone." },
   { id: "course.next", text: "\"Next\" is the block just right of a card's last block; with nothing there the effect does nothing. \"To the right\" is every block right of it. No card changes a card to its left unless its words say so." },
-  { id: "course.tier", text: "A card activates at its level, raised by every level it gained to its left this Work. A gained level lasts this Work, stacks, and has no top. It raises the card's hits, its Guard, its walls, its Cracks and the ore it digs or counts. The levels, the lights and the cards a card gives go by its own metal, never by a level it was given. What stands keeps the level it last activated at until it activates again, and a card that adds to every dig keeps the highest it has activated at. A card that gains a level each time it activates keeps it for the rest of the fight." },
+  { id: "course.tier", text: "A card activates at its level, raised by every level it gained to its left this Work. A gained level lasts this Work, stacks, and has no top. It raises the card's hits, its Guard, its walls, its Cracks and the ore it digs or counts. The levels, the lights and the cards a card gives go by its own level, never by one it was given. What stands keeps the level it last activated at until it activates again, and a card that adds to every dig keeps the highest it has activated at. A card that gains a level each time it activates keeps it for the rest of the fight." },
   // The rules' words follow the forks T5 r1 closed (bible/forks.json `settled`): fell-turn's flat-wall-leaves, walls'
   // guard-first, fell-light's lamp-free, which T3 round 3 made every place's (LN53). T4 round 4: Temper (round 5) stands
   // beside the course as a Lampstone does, and fires there (2.5, 6.1). Light the Room kept its block (LN99) until T5 r8 retuned it
@@ -590,7 +590,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.guard-first", text: `A hit on Wren meets her Guard first, then her walls, the standing wall nearest the foes first, then her. Batter strikes walls ${timesWord(COURSE_TUNING.batter)} as hard; reach passes them. Two cards change that, and say how: Get Behind the Wall and Gatepost.` },
   // 2026-12-23 (behind.ts), read off the tuning (`behindFrom`, `behindPart`).
   { id: "course.behind", text: behindRule(COURSE_TUNING) },
-  { id: "course.face", text: `While the seam holds ore, a card that digs, laid on the last block, digs in place of the rest if its level is no more than ${numberWord(COURSE_TUNING.digReach)} below the seam's metal. Ore goes to the pack as the fight is won.` },
+  { id: "course.face", text: `While the seam holds ore, a card that digs, laid on the last block, digs in place of the rest if its level is high enough: ${digNeeds(COURSE_TUNING)}. Ore goes to the pack as the fight is won.` },
   { id: "course.face-covered", text: "While a thing stands on the last block, nothing digs the seam from there." },
   // 2026-12-23: what a plain fight chosen on the map pays, read off the tuning (`plainOre`).
   { id: "course.plain-pay", text: `A Fight chosen on the map, when it is won, pays ore beyond what was dug there, in its place's metal: ${COURSE_TUNING.plainOre[0]} on the meadow, ${COURSE_TUNING.plainOre[1]} in the caves, ${COURSE_TUNING.plainOre[2]} in the Old Country, about one raise at the forge.` },
@@ -602,7 +602,7 @@ const RULES: readonly MechRule[] = [
   // metals (`seamMetal`).
   { id: "course.forge", text: forgeRule(COURSE_TUNING) },
   // A3 r1 S45: Keld's Heirloom's step and Keld's Commission's raises for nothing (forge.ts `raiseOf`).
-  { id: "course.forge-more", text: "Keld's Heirloom rises two levels a raise, both for one raise's price, past the metal of the ore it is paid in. A raise the forge owes costs no ore, and is for a card below the metal of the act's own seams." },
+  { id: "course.forge-more", text: "Keld's Heirloom rises two levels a raise, both for one raise's price, past the level that ore stops at. A raise the forge owes costs no ore, and raises a card no higher than the ore of the act's own seams does." },
   { id: "course.draw", text: COURSE_TUNING.draw === "over" ? `Each turn Wren draws ${numberWord(COURSE_TUNING.drawOver)} more cards than there are blocks.` : `Each turn Wren draws ${numberWord(COURSE_TUNING.drawFixed)} cards.` },
   // A3 r1 (B12): the distinct-reward draw.
   { id: "course.found-draw", text: foundDrawRule() },
@@ -823,8 +823,8 @@ export const course: Mechanic = {
   cardText: (game, card, tier, held) => cardText(game, card, tier, held),
   // What each card it fires grows with, for the routes measure and the gate's mechanic.scales (LN57; scales.ts).
   scales: courseScales,
-  // A card reads by its tier's word (the contract's tierWord, X4c; ask T4-tier-word): "Pick (stone)".
-  tierWord: tierName,
+  // A card reads by its level (the contract's tierWord, X4c; as asked, 2026-12-23): "Pick (level 2)".
+  tierWord: levelName,
   // A4 r3 (2026-12-19; LN469, LN480): the event the run stands at, else the forge (events.ts).
   hub: courseHub,
   foePuts: (game, enemy) => {
