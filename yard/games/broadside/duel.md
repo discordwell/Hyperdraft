@@ -33,9 +33,11 @@ The twenty-one of them are data, `play/grid/shadow/captains.mjs`; `asks` says in
 - **nerve**: how far he counts on her going on as she goes. Without it he saw that he could ram her and did not, because she might swing. Headlong has half. That is what makes him worth reading: he commits, and she can answer.
 - a **place** to begin from which the wish shows on the first turn: Mine Belt goes before her, Blind Side begins behind her, Boarder comes in from the side, Dead Stop lies across.
 
-**No two of act 1 begin alike to somebody who only looks** (the lead, 23 December). Side by side on the page, four of the seven came from the same corner with the bow toward her. Now, from the first turn: Headlong far off to one side, bow on; Long Fuse before her, going her way; Full Side beside her; Interceptor far off on the other side with a patrol out; Held Fire across her way; Sealed bow to bow; Ambush behind three rocks. Whoever adds one gives him a place none of these has.
+**No two of act 1 begin alike to somebody who only looks** (the lead, 23 December). Side by side on the page, four of the seven came from the same corner with the bow toward her. Now, from the first turn: Headlong far off to one side, bow on; Long Fuse before her to one side, going her way, two rocks near him; Full Side beside her; Interceptor far off on the other side with a patrol out; Held Fire across her way; Sealed bow to bow; Ambush behind three rocks. Whoever adds one gives him a place none of these has.
 
 **Whoever wants to be beside her has to close** (23 December). Full Side and Sealed lay beside her eight to ten spaces off for up to eight turns, out of reach of each other, and were gone after turn twelve: 5 and 6 of 16. With more `pull` in their tempers it is 1 and 3 or 4. A last manner for a captain who has lost half his hull was tried and left out: he lives about one turn longer, and nothing changed.
+
+**From turn five on he comes for her** (the lead, 23 December: "a match has to end with somebody broken"). A third of all matches of act 1 were ended by the clock, 25 to 54 of 100 with every captain but Headlong. A second temper alone did little: he goes as fast as she does, and of two that are as fast the one who runs is never met. So a captain has `chase`, a turn from which on he makes one space more than she does, and `then`, what he wants from that turn on: Held Fire brings the side he has saved, Sealed opens his bays, Interceptor follows his small ships in, Full Side lies alongside, Long Fuse and Ambush turn in. His box says it from the first turn, and the outlines of where he can lie reckon with it the turn before. He comes within her reach too. Mine Belt does it from turn seven. More hull does not make such a match dearer but longer: Long Fuse at 16 hull is ended by the clock in a third, at 13 in 6 to 17 of 100. Counted on seeds nobody chose by, 16 matches each with the first deck (23 December, 08:20 UTC): ended by the clock in 0 to 6 of 100, Interceptor 12, Long Fuse 6 at 13 hull. 15 turns instead of 12 would do it as well and was left alone.
 
 **A worn bow** (the owner's rule of 23 December; all 21 counted with it and without, 10 to 12 matches each, give or take 1.3). Nobody becomes harmless: all but Interceptor cost within two hulls of what they did, up or down, and all of act 3 a little less. The two that send ships at her bow became dearest, for hers wears too: Interceptor 8.4 for 5.7, Spearhead 6.7 for 4.8, and about twice as much came through her bow. Sealed has an idea of his own from it (`fresh` in wishes.mjs, 16 matches): with four plates on it he shows her his bow in 58 of 58 turns, and once it is worn a long side in 72 of 118, for those do not wear. He is sealed in 79 of 176 turns, and what Seal the Bays stops leaves the plates whole.
 
@@ -71,18 +73,18 @@ They use their Engine Telegraph and Bow Tugs too, which the search had never tri
 
 **Where he begins decides more than his hull** (23 December, counted). Bow to bow at 14 ahead he is on her in turn three, and a swing takes two: Headlong cost 8.4 of 12 there and 4.2 from 22 ahead, with the same hull and deck. Begin him 16 to 24 off. Whoever stays keeps away until turn twelve and then comes at her (`last`): without that, The Carrier still stood at turn 25 in every fourth match. From then on it matters more to him every turn, and from turn 16 on he goes one space more a turn than she does: of two that are as fast, the one who runs is never met (`comes` in duel.mjs). Against a player who only runs, twelve matches of the three who stay ended between turns 11 and 27.
 
-**What each costs her** (23 December, 07:34 UTC, the strong player, 14 matches each, 12 hull, give or take 1; then in how many she was lost and in how many he got away). With the first deck, and with a deck of 21 (act 2, two parts) or 27 (act 3, three parts).
+**What each costs her** (23 December, 07:34 UTC, the strong player, 14 matches each, 12 hull, give or take 1; then in how many she was lost and in how many he got away). With the first deck, and with a deck of 21 (act 2, two parts) or 27 (act 3, three parts). Act 1 is from 08:20 UTC, 16 or 17 matches each, after they come from turn five on.
 
 | Captain | His hull | First deck | Deck of his act |
 |---|---|---|---|
-| Headlong | 5 | 4.3, 0, 1 |  |
-| Long Fuse | 16 | 3.6, 1, 3 |  |
-| Full Side | 9 | 2.3, 0, 1 |  |
-| Interceptor | 8 | 8.1, 5, 2 |  |
-| Held Fire | 10 | 2.5, 0, 3 |  |
-| Sealed | 8 | 4.9, 1, 4 (of 16) |  |
-| Ambush | 8 | 3.4, 1, 0 |  |
-| The Carrier | 9 | 9.5, 10, 0 |  |
+| Headlong | 6 | 3.4, 1, 0 |  |
+| Long Fuse | 13 | 3.6, 1, 0 |  |
+| Full Side | 11 | 4.1, 2, 0 |  |
+| Interceptor | 6 | 6.2, 0, 3 |  |
+| Held Fire | 9 | 1.5, 0, 0 |  |
+| Sealed | 7 | 5.2, 0, 0 |  |
+| Ambush | 10 | 4.9, 2, 0 |  |
+| The Carrier | 10 | 9.8, 11, 0 |  |
 | Mine Belt | 12 | 8.8, 7, 5 | 2.7, 0, 1 |
 | Close Escort | 16 | 6.1, 2, 3 | 2.1, 0, 0 |
 | Long Range | 11 | 7.8, 6, 1 | 7.9, 6, 0 |
