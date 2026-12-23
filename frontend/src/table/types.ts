@@ -157,5 +157,7 @@ export interface OpenMatch {
   level?: Level;
   /** The side an AI from outside plays; with `you`, the page watches it. */
   guest?: Who;
+  /** The deal; without one, chance. A lesson is given in a deal of its own. */
+  seed?: number;
   options?: Record<string, unknown>;
 }

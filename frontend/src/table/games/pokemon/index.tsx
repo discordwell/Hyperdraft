@@ -8,6 +8,7 @@ import { Asked, lone, modeName, pickWord } from './Asked';
 import { beat } from './beat';
 import { Fx } from './Fx';
 import { PokemonHand } from './Hand';
+import { Lands } from './Lands';
 import { fallen, lays, worth } from './lay';
 import { Mon, Scan, abilityAimed, ready } from './Mon';
 import { Place as Court, Scenery, isDark } from './scenes';
@@ -163,6 +164,7 @@ function Table({ board }: BoardProps<PokemonBoard>) {
       <PokemonHand />
       <div className="pk-end"><Once side={board.you} /><Buttons /></div>
       <Asked board={board} />
+      <Lands />
       <Fx />
     </div>
   );
