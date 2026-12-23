@@ -48,7 +48,7 @@ export const HULL_PAST = 14;
  */
 export function hullSvg(w: number, h: number, boards: readonly { readonly y: number; readonly h: number }[], stern: boolean): string {
   return kept(`hull ${w} ${h} ${boards.map((b) => `${b.y}+${b.h}`).join()} ${stern}`, () => {
-    const mid = w / 2, bow = Math.min(h * 0.8, w * 0.86), wide = mid - 4, k = w / 130, P = HULL_PAST;
+    const mid = w / 2, bow = stern ? Math.min(h * 0.8, w * 0.86) : w * 0.86, wide = mid - 4, k = w / 130, P = HULL_PAST;
     const side = (inset: number, from: number) => {
       const foot = stern ? h - 7 - inset : h + 30;
       const half = (y: number) => Math.max(0, wide - inset) * beam((y - from) / (bow - from)) * (stern ? 1 - 0.1 * Math.max(0, (y - bow) / (h - bow)) ** 2 : 1);

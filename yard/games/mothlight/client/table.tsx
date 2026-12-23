@@ -27,7 +27,7 @@ export type Layout = {
   readonly figures: readonly Placed[];
 };
 
-/** Right of the boat and the energy beside it (boat.tsx `berthOf`). */
+/** Right of Pip's boat (berth.ts) and of the energy, which stands over it. */
 export const HAND_X = 196;
 export const END_COLUMN = 255;
 export const END_W = END_COLUMN - 40;

@@ -6,9 +6,9 @@ import { pressOf } from "./table.tsx";
 /** Its size, where its rows are, and how large what lies in it is drawn. */
 export type Berth = { readonly x: number; readonly w: number; readonly h: number; readonly row: number; readonly rows: number; readonly bow: number; readonly picture: number; readonly words: number };
 
-/** The boat of a page between fights, and of a fight (`rows` of two things each). */
+/** The boat of a page between fights, and of a fight: there it lies lower, and the energy has the water over it. */
 export function berthOf(box: DesignBox, fight: boolean): Berth {
   if (box.form === "phone") { const row = pressOf(box), bow = 20; return { x: 0, w: 2 * row + 8, h: 2 * row + bow + (fight ? 10 : 2), row, rows: 2, bow, picture: row * 0.66, words: 15 }; }
-  const row = fight ? 58 : 74, rows = fight ? 3 : 2, bow = fight ? 34 : 42;
-  return { x: 2, w: fight ? 122 : 164, h: rows * row + bow + 6, row, rows, bow, picture: fight ? 38 : 50, words: fight ? 19 : 23 };
+  const row = fight ? 58 : 74, bow = fight ? 30 : 42;
+  return { x: 2, w: 164, h: 2 * row + bow + (fight ? 2 : 6), row, rows: 2, bow, picture: fight ? 40 : 50, words: fight ? 20 : 23 };
 }

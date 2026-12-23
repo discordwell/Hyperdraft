@@ -30,8 +30,8 @@ installPhoneCss();
 const FOOT = 60;
 /** The lighthouse at the end: its height, and its lamp's from the water. */
 const TALL = 118, LAMP = TALL * 0.8;
-/** Where the first row stands, and how far from the end the last does. */
-const FROM = 126, TILL = 142;
+/** Where the first row stands, off Pip's boat, and how far from the end the last does. */
+const fromOf = (box: DesignBox): number => berthOf(box, false).w + 26, TILL = 142;
 
 const startOf = (box: DesignBox): Point => ({ x: 26, y: (topOf(box) + box.size.h - FOOT) / 2 + 12 });
 
@@ -44,7 +44,7 @@ export function phoneSpots(map: MapView, box: DesignBox): Spots {
   // From under the string of lights to over the foot, with a line left for the word under the lowest.
   const top = topOf(box) + tap / 2 + 2, bottom = h - FOOT - tap / 2 - 12;
   // The first clear of Pip's boat in the corner.
-  const from = FROM, to = w - TILL;
+  const from = fromOf(box), to = w - TILL;
   return Object.fromEntries(
     map.stops.map((s) => {
       if (s.kind === LAST_STOP) return [s.id, { x: w - 54, y: (top + bottom) / 2 + 26 }];
@@ -53,7 +53,7 @@ export function phoneSpots(map: MapView, box: DesignBox): Spots {
       // A row is set a little out of line, as far as it has room to be.
       const free = Math.max(0, (bottom - top - span) / 2), swing = Math.max(-free, Math.min(free, Math.sin(s.row * 0.9 + (seed % 7)) * 16));
       const bend = Math.min(5, Math.max(0, (gap - tap) / 2));
-      return [s.id, { x: from + (s.row * (to - from)) / Math.max(1, map.rows - 1) + (roll % 13) - 6, y: Math.max(top, Math.min(bottom, (top + bottom) / 2 + swing + (s.col - (n - 1) / 2) * gap + (((roll >>> 8) % 101) / 50 - 1) * bend)) }];
+      return [s.id, { x: from + (s.row * (to - from)) / Math.max(1, map.rows - 1) + (roll % 9) - 4, y: Math.max(top, Math.min(bottom, (top + bottom) / 2 + swing + (s.col - (n - 1) / 2) * gap + (((roll >>> 8) % 101) / 50 - 1) * bend)) }];
     }),
   );
 }
@@ -103,7 +103,7 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
   const ahead = onFrom(map, map.next.length > 0 ? map.next : map.at === null ? [] : [map.at]);
   const taken = map.stops.filter((s) => s.been === "taken").map((s) => s.id);
   const way = picked === null || !ahead.has(picked) ? null : onFrom(map, [picked]);
-  const step = (box.size.w - FROM - TILL) / Math.max(1, map.rows - 1);
+  const step = (box.size.w - fromOf(box) - TILL) / Math.max(1, map.rows - 1);
   const reach = road.reach === 0 ? 74 : road.reach * step + 30;
   const pool = 70 + Math.min(4, road.reach) * 14;
   const glide = `left ${SAIL_MS}ms ease-in-out, top ${SAIL_MS}ms ease-in-out`;

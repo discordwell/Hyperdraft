@@ -16,6 +16,8 @@ import { game } from "../../content/index.ts";
 import { SOLD } from "../../mechanics/road.ts";
 import { fight, play } from "../../test/table.ts";
 import client from "../index.tsx";
+import { berthOf } from "../berth.ts";
+import { topOf } from "../table.tsx";
 import { noteFrom, phoneSpots } from "../phone/chart.tsx";
 import { makeCalm } from "../phone/calm.ts";
 import { chipsIn } from "../phone/figure.tsx";
@@ -90,14 +92,15 @@ it("says what a rest gave where no stop and no word stands", () => {
 });
 
 describe("the chart on a phone", () => {
-  for (const [w, h] of PHONES) it(`${w} by ${h}: every stop is a finger's width from the next, over the foot and under the strip`, () => {
+  for (const [w, h] of PHONES) it(`${w} by ${h}: every stop is a finger's width from the next, over the foot, under the string of lights and off Pip's boat`, () => {
     const box = phoneBox(w, h);
     for (let n = 1; n <= 20; n++) for (const act of [1, 2, 3] as ActNo[]) {
       const { run, ...state } = newRun(game, { seed: seed(n), difficulty: "hard" });
       const { map } = client.engine.observe({ ...state, screen: { screen: "board" }, run: { ...run, act, map: makeMap(game, run, act) } } as GameState).run;
       const spots = Object.entries(phoneSpots(map!, box));
       for (const [i, [id, p]] of spots.entries()) {
-        expect.soft(p.y * box.scale, `${id} under the strip`).toBeGreaterThan(44 + 20);
+        expect.soft(p.y - topOf(box), `${id} under the string`).toBeGreaterThan(20);
+        expect.soft(p.x - 22, `${id} off the boat`).toBeGreaterThan(berthOf(box, false).w - 1);
         expect.soft((box.size.h - p.y) * box.scale, `${id} over the foot`).toBeGreaterThan(60 + 20);
         for (const [other, q] of spots.slice(i + 1)) expect.soft(Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) * box.scale, `run ${n}, act ${act}: ${id} by ${other}`).toBeGreaterThanOrEqual(43);
       }
