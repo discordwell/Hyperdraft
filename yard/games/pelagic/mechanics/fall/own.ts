@@ -463,7 +463,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   smallest: {
     later: (own) => `When he falls he eats his pack and rises, and nothing hurts him until your next turn. Then he strikes three times a turn, and eats ${numberWord(own.risen)} and one more for each he ate. ${jetsSaid(own.jets)}`,
     // Any guard stops a heavy strike of his, and only a thick one a light one, so which comes next is told a turn ahead.
-    now: (at) => (at.s.risen ? `He has risen: he eats ${numberWord(at.own.risen + (at.s.flags[PACK] ?? 0))} a turn, and strikes 1 harder each turn. Next turn his strikes are ${strikeNext(at, (f) => f === "heavy") > 0 ? "heavy" : "light"}. ${!rising(at.es, at.s) && mayTake(at) === 0 ? "He is out of reach until your next turn." : jetsSaid(at.own.jets)}` : null),
+    now: (at) => (at.s.risen ? `He has risen: he eats ${numberWord(at.own.risen + (at.s.flags[PACK] ?? 0))} a turn, and strikes 1 harder each turn. ${!rising(at.es, at.s) && mayTake(at) === 0 ? "He is out of reach until your next turn." : jetsSaid(at.own.jets)} Next turn his strikes are ${strikeNext(at, (f) => f === "heavy") > 0 ? "heavy" : "light"}.` : null),
     // Of his second body: it jets off as the Long Arms do, so that nobody ends it in one turn.
     count: ({ es, s, own }) => (s.risen && !rising(es, s) ? taken(s, own.jets) : null),
     figure: ({ s, own }) => (s.risen ? own.risen + (s.flags[PACK] ?? 0) : 0),

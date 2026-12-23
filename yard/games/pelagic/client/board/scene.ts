@@ -1662,20 +1662,20 @@ export class Scene {
       const n = Math.max(0.4, (5 * Math.max(0, own.count.n - Math.max(0, h.foe.hp - h.hp))) / own.count.of!);
       return { n, then: n };
     }
-    // It fills with each hit as its health goes, and has all its room again as the hunt's turn begins.
-    if (running && own !== null && h != null && jets(h)) {
-      const n = this.past.hunt ? 0 : clamp(own.wears + Math.max(0, h.foe.hp - h.hp) / own.count!.of!);
-      return { n, then: n };
-    }
+    if (running && own?.word === "jets") return { n: this.had(), then: this.had() };
     const n = lost ?? this.counted ?? own?.wears ?? 0;
     // Those stay loose until they go, and one that is waking stays half awake until it does.
     if (this.board.playing && own !== null && (lost !== null || own.wakes !== null)) return { n, then: Math.max(n, own.will) };
     return { n, then: running ? n : (own?.will ?? n) };
   }
 
-  /** How much of what its rule counts the hunter wears by now. */
-  wears(): number {
-    return this.counts().n;
+  /** The share of what it takes in a turn that one that jets off has had by now: more with each hit as its health goes, and all its room again as the hunt's turn begins. */
+  had(): number {
+    const h = this.board.hunter;
+    const jet = h?.own?.jet ?? null;
+    if (h === null || jet === null) return 0;
+    if (!this.board.playing && !this.telling()) return jet.had;
+    return this.past.hunt ? 0 : clamp(jet.had + Math.max(0, h.foe.hp - h.hp) / h.own!.count!.of!);
   }
 
   /** Whether the rehearsal has come past the last of her strikes that finds the hunter, and the hunt's own have still to come: always, where nothing moves. */
