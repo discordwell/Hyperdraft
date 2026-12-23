@@ -47,6 +47,35 @@ export interface Throw {
   falls?: number;
 }
 
+/** Molten gold runs up the leads round a pane, from its foot on both sides, closes at the top, and cools. `closes`: when, in ms. */
+export function gilds(r: Rect, u: number, t0: number, closes: number, much = 1): Act {
+  const ms = closes + 420, half = r.w / 2 + r.h * 1.02 + r.w / 2, rise = r.h * 0.085;
+  const sides = [-1, 1].map((side) => {
+    const p = new Path2D(), x = (k: number) => r.x + r.w / 2 + side * (r.w / 2) * k;
+    p.moveTo(x(0), r.y + r.h);
+    p.lineTo(x(1), r.y + r.h);
+    p.lineTo(x(1), r.y + rise);
+    p.quadraticCurveTo(x(0.94), r.y, x(0), r.y);
+    return p;
+  });
+  return {
+    t0, ms, draw(x, t) {
+      const now = t * ms, runs = clamp(now / closes) ** 1.5, cools = clamp((now - closes) / (ms - closes)), long = half * (0.35 + 0.65 * runs);
+      x.lineJoin = 'round';
+      x.setLineDash([long, half * 3]);
+      x.lineDashOffset = long - half * runs;
+      for (const [wide, colour, alpha] of [[9, '#c2560c', 0.7], [13, '#ff9a2e', 0.4], [6, '#ffc95a', 0.75], [2.4, '#fff6d2', 1]] as const) {
+        x.globalCompositeOperation = wide === 9 ? 'source-over' : 'lighter'; // dark round it, or it is lost on yellow glass
+        x.lineWidth = wide * u * (0.75 + 0.35 * much) * (1 + 0.5 * (1 - cools) * Number(cools > 0));
+        x.strokeStyle = colour;
+        x.globalAlpha = alpha * (1 - cools) ** 1.6;
+        for (const side of sides) x.stroke(side);
+      }
+      x.setLineDash([]);
+    },
+  };
+}
+
 /** Splinters of glass: each turns as it flies, catches the light, and falls. */
 export function splinters(at: Spot, { n, colours, u, way = 0, spread = TAU, speed, size, falls = 1300 }: Throw, t0: number, ms = 620): Act {
   const all = Array.from({ length: n }, () => {
@@ -134,6 +163,35 @@ export function ripple(at: Spot, window: Rect, [w, h]: readonly [number, number]
         x.lineWidth = Math.max(1, w * 0.03 * (i + 1));
         x.stroke(l);
       });
+    },
+  };
+}
+
+/** The day comes over a half of the window: a slanting light that goes across it, and the leads it passes shine. `way`: 1 to the right. */
+export function sweeps(half: Rect, [w, h]: readonly [number, number], colour: string, way: 1 | -1, t0: number, ms = 620): Act {
+  const lean = half.h * 0.5, band = half.w * 0.22, lines = Array.from({ length: Math.ceil((half.w + half.h * w / h) / w) + 1 }, (_, i) => i * w);
+  return {
+    t0, ms, draw(x, t) {
+      const far = -band - lean + (half.w + 2 * band + 2 * lean) * (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2), at = half.x + (way > 0 ? far : half.w - far);
+      const slant = (r: number) => { x.beginPath(); x.moveTo(at - r + lean, half.y); x.lineTo(at + r + lean, half.y); x.lineTo(at + r - lean, half.y + half.h); x.lineTo(at - r - lean, half.y + half.h); x.closePath(); };
+      x.beginPath();
+      x.rect(half.x, half.y, half.w, half.h);
+      x.clip();
+      x.globalCompositeOperation = 'lighter';
+      x.fillStyle = colour;
+      for (const [r, a] of [[1, 0.13], [0.62, 0.16], [0.3, 0.2]] as const) { x.globalAlpha = a; slant(band * r); x.fill(); }
+      slant(band * 0.8);
+      x.clip();
+      x.globalAlpha = 0.75;
+      x.strokeStyle = colour;
+      x.lineWidth = Math.max(1, w * 0.045);
+      x.beginPath();
+      const falls = half.h * w / h;
+      for (const l of lines) {
+        x.moveTo(half.x + l, half.y); x.lineTo(half.x + l - falls, half.y + half.h);
+        x.moveTo(half.x + l - falls, half.y); x.lineTo(half.x + l, half.y + half.h);
+      }
+      x.stroke();
     },
   };
 }

@@ -23,7 +23,7 @@
 
 /* The loser's half at the end. */
 .ty-bare { left: 0; width: 100%; overflow: clip; } .ty-bare[data-who=you] { transform: scaleY(-1); }
-.ty-bare > i { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #0000 0 calc(var(--u) * 47), #1c132355 calc(var(--u) * 47) calc(var(--u) * 80)), repeating-linear-gradient(90deg, #cbbd9c 0 calc(var(--u) * 1.6), #1c1323 calc(var(--u) * 1.6) calc(var(--u) * 5)); animation: ty-bares 1.2s cubic-bezier(.45, 0, .3, 1) both; }
+.ty-bare > i { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #0000 0 calc(var(--u) * 47), #1c132355 calc(var(--u) * 47) calc(var(--u) * 80)), repeating-linear-gradient(90deg, #cbbd9c 0 calc(var(--u) * 1.6), #1c1323 calc(var(--u) * 1.6) calc(var(--u) * 5)); animation: ty-bares 1.25s .22s cubic-bezier(.45, 0, .3, 1) both; }
 @keyframes ty-bares { from { transform: translateY(-101%); } }
 
 /* ---- figures */
@@ -281,6 +281,8 @@
 .t-table .t-line[data-good] g path, .t-table .t-line[data-good] circle { fill: #dcb25c; }
 .t-held .ty-face { width: 100%; } .t-held .ty-lift { filter: drop-shadow(0 calc(var(--u) * 14) calc(var(--u) * 10) #0d061388) !important; }
 .t-held .t-fate { display: none; }
+/* The card that hangs from the needle is not in the hand a second time. */
+.ty:has(.ty-needle) .t-hand-card[data-raised] { opacity: .3; }
 
 @media (max-width: 700px) {
   .ty-pt { min-width: calc(var(--u) * 48); height: calc(var(--u) * 27); padding: 0 calc(var(--u) * 5); font-size: calc(var(--u) * 24); } .ty-pt s { font-size: calc(var(--u) * 14); }
@@ -327,3 +329,6 @@
   .ty[data-asked=mulligan] .ty-fan .t-hand-card .ty-name { right: 2.5cqw !important; }
 }
 @media (prefers-reduced-motion: reduce) { .ty *, .ty { transition: none !important; animation-duration: .01s !important; } }
+
+/* What comes is woven where it stands: nothing falls on the cloth. */
+.t-table[data-game=mtg] .t-thud { display: none; }

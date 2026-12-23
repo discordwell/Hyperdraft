@@ -9,7 +9,7 @@ import { betAt, betOf, between, outcomes, rivalsSay, signed, takes, usually, way
 import { Drawing, Head, Num } from './Drawn';
 import type { Area } from './layout';
 import rules from './rules.json';
-import type { Breed, CatsBoard, PlaceName, Who } from './types';
+import type { Breed, CatsBoard, House, PlaceName, Who } from './types';
 
 export const BREEDS: Record<Breed, string> = { sleek: 'Sleek', fluffy: 'Fluffy', scrappy: 'Scrappy', sneaky: 'Sneaky' };
 
@@ -81,21 +81,21 @@ export function useChange(path: string): number | null | undefined {
 /** Green floats up from a number when its change is good for you: their gain is not. */
 const goodFor = (who: Who) => (who === 'foe' ? 'down' : undefined);
 
-/** What a place is worth now, and beside it what the move in the hand would make of it, or may, while that hangs on a cat you cannot see. */
-export function PlaceSign({ who, place, size, over, style }: { who: Who; place: PlaceName; size: number; over: PlaceName | null; style?: CSSProperties }) {
-  const { board, bind, preview, hold } = usePlay<CatsBoard>(), house = board[who], couch = place === 'couch', sick = place === 'bowl' && house.sick;
+/** What a place of `house` is worth now (it changes when who changes it has come there, `late` ms after the board has), and beside it what the move in the hand would make of it, or may, while that hangs on a cat you cannot see. */
+export function PlaceSign({ who, house, late, place, size, over, style }: { who: Who; house: House; late?: number; place: PlaceName; size: number; over: PlaceName | null; style?: CSSProperties }) {
+  const { board, bind, preview, hold } = usePlay<CatsBoard>(), couch = place === 'couch', sick = place === 'bowl' && house.sick;
   const better = useChange(`${who}.couch_better`), points = useChange(`${who}.points.${place}`);
   const bet = betAt(board, hold, place), blind = !!board.trick?.covered && hold !== null, meant = over === place || blind;
   const eats = (preview?.board as CatsBoard | undefined)?.[who].counts.bowl;
   return (
     <span className="cats-sign" data-place-sign={place} data-sick={sick ? '' : undefined} data-dim={over && over !== place ? '' : undefined} style={{ '--h': `${size}px`, ...style } as CSSProperties}>
       {couch && (
-        <span ref={bind(`stat:${who}.couch_better`)} data-good={goodFor(who)} className="cats-brass" aria-label={`couch: ${signed(house.couch_better)}`}>
+        <span ref={bind(`stat:${who}.couch_better`)} data-late={late} data-good={goodFor(who)} className="cats-brass" aria-label={`couch: ${signed(house.couch_better)}`}>
           <Num size={`calc(var(--h) * ${house.couch_better > 9 || house.couch_better < -9 ? 0.52 : 0.66})`}>{signed(house.couch_better)}</Num>
         </span>
       )}
       {(!couch || house.points.couch !== 0) && (
-        <span ref={bind(`stat:${who}.points.${place}`)} data-good={goodFor(who)} className={`cats-plate ${couch ? 'cats-pays' : ''}`} aria-label={`${place}: ${house.points[place]} points`}>
+        <span ref={bind(`stat:${who}.points.${place}`)} data-late={late} data-good={goodFor(who)} className={`cats-plate ${couch ? 'cats-pays' : ''}`} aria-label={`${place}: ${house.points[place]} points`}>
           <Num size="calc(var(--h) * .66)">{house.points[place]}</Num>
         </span>
       )}
@@ -125,8 +125,8 @@ function Mouths({ eat, then, holds }: { eat: number; then: number | null; holds:
 }
 
 /** The house number: its points. What of them lies nowhere in the room has a plate of its own, so that they add up. */
-export function Score({ who, size, over, style }: { who: Who; size: number; over: PlaceName | null; style?: CSSProperties }) {
-  const { board, bind, hold } = usePlay<CatsBoard>(), change = useChange(`${who}.score`), { score, points: { more } } = board[who];
+export function Score({ who, house, size, over, style }: { who: Who; house: House; size: number; over: PlaceName | null; style?: CSSProperties }) {
+  const { board, bind, hold } = usePlay<CatsBoard>(), change = useChange(`${who}.score`), { score, points: { more } } = house;
   const bet = hold && betOf(board, hold, over);
   return (
     <span className="cats-score" data-who={who} style={{ '--h': `${size}px`, ...style } as CSSProperties}>

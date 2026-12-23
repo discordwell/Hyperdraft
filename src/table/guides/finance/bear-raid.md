@@ -6,7 +6,7 @@ You owe little yourself, so high Rates are yours. Rate Hike belongs to the turn 
 
 ## What to keep
 
-Compound Interest before all others, then Bloodhound, Weasel, Night Owl. One dear card is no burden, a Black Swan least of all: your matches are long. Send back Downgrade. Compound Interest early: at each of your turns their strongest Trader without Debt owes 2, for no Cash. They repay with what they need for cards, or owe all over the floor.
+Compound Interest and Audit before all others, then Bloodhound, Weasel, Night Owl. One dear card is no burden, the Black Swan least of all: you have one, and your matches are long. Send back Downgrade. Compound Interest early: at each of your turns their strongest Trader without Debt owes 2, for no Cash. They repay with what they need for cards, or owe all over the floor.
 
 ## Lines
 
@@ -32,6 +32,6 @@ Black Swan kills your own that owe, too. Repay first, or have nothing but clean 
 
 - Bull Run: a good match. They owe anyway: hold Black Swan for the turn they have borrowed most. Where she was played you won four of five.
 - Old Money: long, and hard. They owe nothing unless you make them: Compound Interest does it every turn. Elephants win it for them, so keep a Forced Sale. Downgrade does little here.
-- Vulture Fund: a little worse for you. Their dead cost you more than their attacks. Foreclose is your best card. Never lend to a Zombie Company, and kill the Hyena before the small ones.
-- Quick Money: a little better for you. Black Swan and Grizzly are too much for them: where one was played you won three of four.
+- Vulture Fund: a little worse for you. Their dead cost you more than their attacks. Grizzly on the floor turns that round. Never lend to a Zombie Company, and kill the Hyena before the small ones.
+- Quick Money: a little better for you. Black Swan and Grizzly are too much for them: where one was played you won two of three.
 - The Deep End: long, and a good match. They get Debt from you and die with it. Play a cheap Trader into the Undertow before the Grizzly.

@@ -71,7 +71,8 @@ export function givesWay(d: number, h: number, f: number, stays: boolean): { fra
 
 /** Folded flat on the cloth, a figure stands up out of its card, as in a book. */
 export const STANDS_UP: Keyframe[] = [
-  { transform: 'perspective(1100px) rotateX(88deg)', easing: 'cubic-bezier(.3,.4,.4,1)' },
+  { transform: 'perspective(1100px) rotateX(88deg)', opacity: 0, easing: 'cubic-bezier(.3,.4,.4,1)' },
+  { opacity: 1, offset: 0.06 }, // until then only its card lies there
   { transform: 'perspective(1100px) rotateX(-16deg) scaleY(1.05)', offset: 0.48, easing: 'ease-in-out' },
   { transform: 'perspective(1100px) rotateX(6deg)', offset: 0.75, easing: 'ease-in-out' },
   { transform: 'perspective(1100px) rotateX(0deg)' },

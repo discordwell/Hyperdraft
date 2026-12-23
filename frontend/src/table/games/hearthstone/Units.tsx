@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { Pile, Thing, usePlay } from '../../kit';
 import { useBaked } from './bake';
-import { useLate, useSettled } from './doing';
+import { useComes, useLate, useSettled } from './doing';
 import { Back, Held } from './Face';
 import { Fall } from './Fall';
 import { Gem } from './Gem';
@@ -30,9 +30,10 @@ const Iron = () => (
 
 export function Minion({ id, ghost, who, size }: { id: string; ghost: boolean; who: Who; size: [number, number] }) {
   const { card: find, preview, board } = usePlay<Hearthstone>();
-  const found = find(id), late = useLate(id), acts = useLate(`lit:${id}`);
+  const found = find(id), late = useLate(id), acts = useLate(`lit:${id}`), comes = useComes(id);
   const hurt = useSettled(known(found) ? (found.max_health ?? 0) - (found.health ?? 0) : 0, late);
   const light = ghost || (known(found) && board.active === who && (who === 'you' ? !!found.can_attack : found.can_attack || !found.new)), lit = useSettled(light, acts);
+  const cold = useSettled(known(found) && !!found.frozen, late); // white when what freezes it is there
   if (!known(found)) return <Thing id={id} ghost={ghost} className="hs-minion"><Back edge={edgeOf(who)} /></Thing>;
   const card = found, words = card.keywords ?? [], seed = [...id].reduce((n, c) => n + c.charCodeAt(0), 0);
   const fate = ghost ? null : preview?.fate(id)?.kind, then = ghost ? undefined : (preview?.board.cards[id] as typeof card | undefined);
@@ -42,14 +43,14 @@ export function Minion({ id, ghost, who, size }: { id: string; ghost: boolean; w
   const has = (w: string) => (words.includes(w) ? (then && Array.isArray(then.keywords) && !then.keywords.includes(w) ? 'goes' : '') : undefined);
   return (
     <Thing
-      id={id} ghost={ghost} className="hs-minion" data-own={id} data-who={who} data-lit={lit ? '' : undefined} data-taunt={has('Taunt')} data-shield={has('Shield')}
-      data-stealth={has('Stealth')} data-frozen={card.frozen ? '' : undefined}
+      id={id} ghost={ghost} className="hs-minion" data-own={id} data-own-way={comes ? '' : undefined} data-who={who} data-lit={lit ? '' : undefined} data-taunt={has('Taunt')} data-shield={has('Shield')}
+      data-stealth={has('Stealth')} data-frozen={cold ? '' : undefined}
     >
       {words.includes('Taunt') && <Iron />}
       <Pane art={card.art} shape="pane" edge={edgeOf(who)} size={size} />
       {cracked > 0 && fate !== 'dies' && <Over what="cracks" seed={seed} much={cracked} size={size} />}
       {will > 0 && <Over what="cracks" seed={seed + (will === cracked ? 1 : 0)} much={will} size={size} />}
-      {(card.frozen || then?.frozen === true) && <Over what="frost" seed={seed} size={size} />}
+      {(cold || then?.frozen === true) && <Over what="frost" seed={seed} size={size} />}
       {words.includes('Stealth') && <span className="hs-veil" />}
       {words.includes('Shield') && <span className="hs-second" />}
       {(jewels.length > 0 || life) && (

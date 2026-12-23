@@ -56,7 +56,7 @@ export function Held() {
       own.replaceChildren();
       // Not played: it goes home by itself. After a new board everything has gone where it stands (motion.tsx).
       const home = was && was.n === step?.n ? el(thing(was.id)) : null, to = home?.getBoundingClientRect();
-      if (!was || !home || !to?.width || still() || typeof home.animate !== 'function') return;
+      if (!was || !home || !to?.width || still() || typeof home.animate !== 'function' || home.dataset.ownWay !== undefined) return;
       const grown = (was.w * was.drawn * was.at.grown) / to.width, scale = String(grown);
       const { x, y } = awayBy(home, was.at.x - to.left - to.width / 2, was.at.y - to.top - to.height / 2, grown);
       const stands = (dx: number, offset?: number): Keyframe => ({ translate: `${x + dx}px ${y}px`, scale, opacity: 1, zIndex: 60, ...(offset !== undefined && { offset }) });
@@ -328,7 +328,7 @@ export function Banner({ words }: { words: string | null }) {
   useEffect(() => {
     if (!words) return;
     setShown((was) => ({ words, n: (was?.n ?? 0) + 1 }));
-    const timer = setTimeout(() => setShown(null), 1300);
+    const timer = setTimeout(() => setShown(null), 950);
     return () => clearTimeout(timer);
   }, [words]);
   return shown ? <div className="t-banner" key={shown.n} aria-live="polite"><span>{shown.words}</span></div> : null;

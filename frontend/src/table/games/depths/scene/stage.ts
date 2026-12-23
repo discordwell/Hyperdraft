@@ -6,6 +6,7 @@
 import { DEPTH_NAMES, type Card } from '../board';
 import type { Who } from '../../../types';
 import { Blasts, HELD_S, bubble, readyBlasts } from './blast';
+import { Shoal } from './shoal';
 import torpedoUrl from '../paint/torpedo.webp?url';
 import { Dresses, SOFT, picture, type Hull } from './hulls';
 import { lightEdge, type Berth, type Metrics } from './layout';
@@ -99,6 +100,8 @@ interface Body {
   near: number;
   /** Air from its tanks for so many seconds: over 0 as it dives, under 0 as it rises. */
   vents: number;
+  /** Their card has become it, and it has not reached the water yet. */
+  falls: boolean;
   /** Where it was last bound for. */
   goal: (XY & { depth: number }) | null;
 }
@@ -142,6 +145,8 @@ interface Torpedo {
 }
 const flying = (o: Pick<Torpedo, 'from' | 'to' | 'a' | 'b' | 'c'> & Partial<Torpedo>): Torpedo => ({ t: 0, hold: null, dur: 0.46, p: { ...o.a, an: 0 }, left: 9, size: 1, delay: 0, ...o });
 
+/** What a torpedo has left in the water: it goes out in `l`. */
+interface Trail { a: XY; b: XY; c: XY; t: number; l: number }
 interface Speck { x: number; y: number; vx: number; vy: number; s: number; l: number; m: number; c: string; hot?: boolean }
 interface Ring { o: XY; id: string; t: number; far: number; dur: number; cone: boolean; to?: string; blow?: Blow }
 type Glow = { depth: number; colour: string; x: [number, number]; a: number; on: boolean };
@@ -164,7 +169,12 @@ export class Stage {
   private view: View | null = null;
   private bodies = new Map<string, Body>();
   private torpedoes: Torpedo[] = [];
+  private trails: Trail[] = [];
+  /** A card of theirs was held up here: if it is a boat, it goes in from there. */
+  private raised: { id: string; at: XY } | null = null;
   private specks: Speck[] = [];
+  private shoal = new Shoal();
+  private afloat = false;
   private rings: Ring[] = [];
   private blasts = new Blasts();
   /** Air that leaks from a hull that is badly hurt. */
@@ -218,6 +228,10 @@ export class Stage {
   point(id: string | null): void {
     this.over = id;
     this.rests = false;
+  }
+
+  raise(id: string, at: XY): void {
+    this.raised = { id, at };
   }
 
   start(): void {
@@ -330,9 +344,11 @@ export class Stage {
       const side = berth.who === 'you' ? -1 : 1;
       b = {
         id, who: berth.who, hull, card: berth.card, long: berth.long, x: at.x + (first ? 0 : side * 70), y: at.y, vx: 0, vy: 0, turn: 0,
-        tube: pose.tube, hush: pose.hidden ? 1 : 0, away: false, veil: berth.seen === 'hull' ? 0 : 1, known: berth.seen !== 'dark', shake: 0, reel: 0, lamp: first && pose.ready ? 1 : 0, waits: 0, near: 0, vents: 0, goal: null,
+        tube: pose.tube, hush: pose.hidden ? 1 : 0, away: false, veil: berth.seen === 'hull' ? 0 : 1, known: berth.seen !== 'dark', shake: 0, reel: 0, lamp: first && pose.ready ? 1 : 0, waits: 0, near: 0, vents: 0, falls: false, goal: null,
         sinking: null, born: first ? 1 : 0, ghost: false, seed: [...id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) % 997,
       };
+      if (!first && !this.still && this.raised?.id === id) Object.assign(b, { ...this.raised.at, born: 0.5, falls: true });
+      this.raised = null;
       this.bodies.set(id, b);
     }
     if (b.ghost) this.launched(b, at.y);
@@ -372,6 +388,14 @@ export class Stage {
       });
     }
     this.rock({ x: b.x, y }, 40 + 110 * w, b.id);
+  }
+
+  /** It may not: a shudder, and it stays. */
+  no(id: string): void {
+    const b = this.bodies.get(id);
+    if (!b || this.still) return;
+    b.shake = Math.max(b.shake, 0.42);
+    this.rests = false;
   }
 
   /** The water that is pushed aside moves whatever lies in it, less the farther off. */
@@ -517,11 +541,16 @@ export class Stage {
       o.delay = 0;
       this.leaves(o);
     }
+    this.leavesTrail(o);
     o.a = { x: o.p.x, y: o.p.y };
     o.b = b;
     o.c = { x: mix(o.a.x, b.x, 0.5), y: mix(o.a.y, b.y, 0.35) };
     Object.assign(o, { t: 0, hold: null, dur, to, blow });
     this.say('runs', { pan: this.pan(o.p.x) });
+  }
+
+  private leavesTrail(o: Torpedo): void {
+    if (o.as !== 'barrel' && o.as !== 'star') this.trails.push({ a: o.a, b: o.b, c: o.c, t: this.along(o), l: 1 });
   }
 
   /** It is there. */
@@ -550,15 +579,16 @@ export class Stage {
     this.splash(at.x, at.y, clamp(0.2 + n * 0.09, 0.3, 1), true);
     this.flash = Math.max(this.flash, last ? 1.2 : clamp(0.1 + n * 0.07, 0.15, 0.7));
     const own = b?.who === 'you';
-    if (b) {
+    if (b) this.fresh.set(id, this.T);
+    if (b && !this.still) {
       const light = 1.3 - this.weight(b.card) * 0.6;
       b.shake = Math.min(1.4, 0.4 + n * 0.13);
       b.vx += dir.x * (150 + 96 * n) * light * z;
       b.vy += (dir.y * (60 + 44 * n) + 20) * light * z;
       b.reel = clamp(0.06 + n * 0.045, 0, 0.36) * light * (dir.x < 0 ? 1 : -1) * (b.who === 'you' ? 1 : -1);
-      this.fresh.set(id, this.T);
     }
     this.rock(at, 30 + 26 * n, id);
+    this.shoal.fright(at, 2.2 * r);
     if (!this.still) {
       this.held = last ? 0.15 : HELD_S + Math.min(n, 6) * 0.005;
       this.jolt = Math.max(this.jolt, clamp((own ? 0.3 : 0.16) + n * (own && b?.card.flagship ? 0.15 : 0.1), 0, last ? 1.6 : 1.1));
@@ -614,6 +644,7 @@ export class Stage {
 
   settle(): void {
     this.torpedoes = [];
+    this.trails = [];
     this.rings = [];
     this.blasts.clear();
     this.fresh.clear();
@@ -779,6 +810,10 @@ export class Stage {
       b.vy += ((at.y - b.y) * k - b.vy * c) * dt;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
+      if (b.falls && Math.hypot(at.x - b.x, at.y - b.y) < b.long * 0.12) {
+        b.falls = false;
+        this.launched(b, at.y);
+      }
       b.turn = mix(b.turn, want + b.reel + (b.sinking === null ? clamp(b.vy * 0.0011, -0.3, 0.3) * dir : 0), 1 - Math.exp(-dt * (b.reel ? 16 : 7)));
       b.reel = Math.abs(b.reel) < 0.004 ? 0 : b.reel * Math.exp(-dt * 6);
       b.near = this.still ? 0 : clamp(b.near + (this.over === b.id && b.sinking === null ? 1 : -1) * dt * 8, 0, 1);
@@ -845,10 +880,13 @@ export class Stage {
       }
       if (o.hold === null && o.t >= 1 && o.left > 0) {
         o.left = 0;
+        this.leavesTrail(o);
         this.arrives(o);
       }
     }
     this.torpedoes = this.torpedoes.filter((o) => o.left > 0);
+    for (const w of this.trails) w.l -= dt / 0.8;
+    this.trails = this.trails.filter((w) => w.l > 0);
     for (const r of this.rings) {
       r.t += dt;
       if (r.to && r.blow && r.t >= r.dur) {
@@ -1013,7 +1051,7 @@ export class Stage {
 
   /** Nothing goes anywhere: only the swell, the light and what drifts in the water. */
   private isStill({ held, focus, poses, mine }: View): boolean {
-    return !held && [...this.glows.values()].every((w) => w.a === 1) && !this.tip && !this.now && !this.flash && !this.surge && !this.jolt && !this.blasts.busy && this.noon === (mine ? 1 : 0) && !this.torpedoes.length && !this.rings.length && !this.specks.length
+    return !held && [...this.glows.values()].every((w) => w.a === 1) && !this.tip && !this.now && !this.flash && !this.surge && !this.jolt && !this.blasts.busy && this.noon === (mine ? 1 : 0) && !this.torpedoes.length && !this.trails.length && !this.rings.length && !this.specks.length
       && Math.abs(this.dim - (focus ? 0.4 : 0)) < 0.01
       && [...this.bodies.values()].every((b) => b.sinking === null && b.born === 1 && !b.shake && Math.abs(b.vx) + Math.abs(b.vy) < 4 && b.veil === (poses.get(b.id)?.berth.seen === 'hull' ? 0 : 1)
         && b.tube === (poses.get(b.id)?.tube ?? 0) && b.hush === (poses.get(b.id)?.hidden ? 1 : 0) && b.lamp === (poses.get(b.id)?.ready ? 1 : 0) && b.near === (this.over === b.id ? 1 : 0) && !b.vents);
@@ -1046,6 +1084,7 @@ export class Stage {
       this.band(g, m, w.depth, w.colour, ...w.x);
     }
     g.globalAlpha = 1;
+    if (!this.still) this.shoal.draw(g, dt, m);
     this.leadLine(g, m);
     if (view.held && view.held.depth !== null) this.band(g, m, view.held.depth, 'rgba(226,246,214,.34)', 0, m.middle);
 
@@ -1075,6 +1114,11 @@ export class Stage {
         this.wreck(g, b, view);
       } else this.boat(g, b, lightOf(b), view);
     }
+    if (!this.afloat && (T > 1.5 || (this.lighted && order.every((b) => this.dresses.get(b.hull, b.long * this.scale))))) {
+      this.afloat = true;
+      delete this.live.dataset.arriving;
+      if (!this.still) for (const b of order) b.born = 0; // all of them at once, out of the dark
+    }
     this.waves(g, m);
     for (const p of this.leaks) {
       g.globalAlpha = Math.min(1, p.l) * 0.6;
@@ -1093,6 +1137,7 @@ export class Stage {
     }
     g.globalAlpha = 1;
     if (this.tip && view.held) this.course(g, m, view.held.id, !!view.held.target);
+    for (const w of this.trails) this.wake(g, m, w, w.t, w.l);
     for (const o of this.torpedoes) {
       if (o.delay > 0) {
         if (o.drawn) this.fish(g, o.p, m.phone ? 70 : 128);
@@ -1100,7 +1145,7 @@ export class Stage {
       }
       if (o.as === 'barrel' || o.as === 'star') this.thing(g, m, o);
       else {
-        this.wake(g, m, o);
+        this.wake(g, m, o, this.along(o));
         const dress = o.as && this.dresses.get(o.as, m.boat * o.as.long * this.scale);
         if (o.as && dress) this.ship(g, o.p, dress.lit, m.boat * o.as.long);
         else this.fish(g, o.p, (m.phone ? 84 : 150) * o.size);
@@ -1189,6 +1234,7 @@ export class Stage {
     const pose = view.poses.get(b.id);
     const px = b.long * this.scale;
     const dress = this.dresses.get(b.hull, px);
+    if (!this.afloat) return;
     const high = this.high(b);
     const an = this.anchor(b);
     const c = this.centre(b);
@@ -1431,16 +1477,17 @@ export class Stage {
   }
 
   /** Foam behind a running torpedo: long pulled strokes, then spray. */
-  private wake(g: CanvasRenderingContext2D, m: Metrics, o: Torpedo): void {
+  private wake(g: CanvasRenderingContext2D, m: Metrics, o: Pick<Trail, 'a' | 'b' | 'c'>, t1: number, left = 1): void {
+    if (t1 < 0.02) return; // it still gathers itself
     const z = m.phone ? 0.55 : 1;
     const R = rng(4);
-    const t1 = Math.max(0, this.along(o));
+    const rise = (1 - left) * 16;
     const n = this.slow > 40 ? 40 : m.phone ? 60 : 110;
     const at = (f: number, s: number): [number, number] => {
       const p = curve(o.a, o.b, o.c, t1 * f);
       const old = 1 - f;
       const wide = (3 + old * old * 34) * z;
-      return [p.x - Math.sin(p.an) * s * wide, p.y + Math.cos(p.an) * s * wide - old * old * 22 * z + Math.sin(f * 31 + this.T * 3 + s * 3) * old * 2.4 * z];
+      return [p.x - Math.sin(p.an) * s * wide, p.y + Math.cos(p.an) * s * wide - (old * old * 22 + rise) * z + Math.sin(f * 31 + this.T * 3 + s * 3) * old * 2.4 * z];
     };
     g.save();
     g.lineCap = 'round';
@@ -1449,7 +1496,7 @@ export class Stage {
       const s = (R() + R() - 1) * 1.15;
       const f1 = Math.min(1, f0 + 0.03 + R() * 0.12);
       const old = 1 - f0;
-      g.globalAlpha = clamp((1 - old * 0.8) * (0.16 + R() * 0.42) * (1 - Math.abs(s) * 0.55), 0, 1);
+      g.globalAlpha = clamp((1 - old * 0.8) * (0.16 + R() * 0.42) * (1 - Math.abs(s) * 0.55), 0, 1) * left;
       g.strokeStyle = R() < 0.6 ? '#f4f7e6' : '#a9d3c6';
       g.lineWidth = (1 + R() * R() * (9 + old * 12)) * z;
       g.beginPath();
@@ -1462,7 +1509,7 @@ export class Stage {
       const f = Math.sqrt(R());
       const old = 1 - f;
       const [x, y] = at(f, (R() + R() + R() - 1.5) * 1.7);
-      g.globalAlpha = (1 - old * 0.7) * (0.25 + R() * 0.7);
+      g.globalAlpha = (1 - old * 0.7) * (0.25 + R() * 0.7) * left;
       g.beginPath();
       g.arc(x, y - R() * old * 20 * z, (0.5 + R() * R() * 2.6) * z, 0, 7);
       g.fill();

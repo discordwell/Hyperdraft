@@ -8,10 +8,11 @@
  * each part is seen stands in `doing.ts`.
  */
 import { useContext, useEffect, useLayoutEffect, useRef } from 'react';
+import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { copyOf, still, within } from '../../kit/motion';
 import { bake, baked } from './bake';
-import { BLOW, BORN, CAST, Now, SET, SWALLOWED, THEIRS_BORN, cardIn, lookOf, type Doing } from './doing';
+import { ARMED, BLOW, BORN, CAST, GROWS, Now, SET, SWALLOWED, THEIRS_BORN, cardIn, inTime, lookOf, type Doing } from './doing';
 import { shining } from './Hearth';
 import { beds, type Layout } from './layout';
 import { jobOf, useScale } from './Pane';
@@ -63,7 +64,7 @@ function came(e: HTMLElement | null): { x: number; y: number; grown: number } | 
   return from;
 }
 function go(e: Element | null | undefined, frames: Keyframe[], options: KeyframeAnimationOptions): Animation | undefined {
-  const a = (e as HTMLElement | null)?.animate?.(frames, options);
+  const a = (e as HTMLElement | null)?.animate?.(inTime(frames), options);
   if (a) a.id = 'hs';
   return a;
 }
@@ -110,6 +111,7 @@ export function Blows({ l }: { l: Layout }) {
   }, []);
   useEffect(() => {
     if (!shows) return;
+    say('held', { theirs: true, pan: -0.4 });
     const look = () => { const e = document.querySelector<HTMLElement>('.t-announce-face'), rect = e?.getBoundingClientRect(); if (rect?.width) heldUp.current = { id: shows.id, rect }; };
     const timers = [60, 260, 420].map((ms) => setTimeout(look, ms));
     return () => timers.forEach(clearTimeout);
@@ -268,6 +270,13 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     if (now.armor > was.armor) says(hero, '.hs-armor', now.armor - was.armor, 0);
   }
 
+  // ---- the day goes over to the other side
+  if (before.active !== board.active || (before.phase === 'mulligan' && board.phase === 'main')) {
+    const day = board.active, warm = day === 'you';
+    sheet.add(acts.sweeps(box(l.half[day]), leads, warm ? '#ffe9a6' : '#a9cdff', warm ? 1 : -1, t0 + 60, 640));
+    if (warm) sheet.add(acts.glow(mouth, l.kiln.w * 0.6 * u, '#ff8a2a', t0 + 260, 620, 0.6), acts.embers(mouth, l.phone ? 9 : 16, l.phone ? u * 0.55 : u, t0 + 260, { up: 420, wide: 0.6, from: 40, ms: 900 }));
+  }
+
   // ---- a stone thrown at a hero leaves its bed, and lands as the next one leaves: with this beat's end
   if (throws) {
     const { beat } = d, id = beat!.source!, who = before.you.hearth.includes(id) ? 'you' : 'foe', stone = cardIn(d, id), hero = String(beat!.into), to = spot(hero);
@@ -290,10 +299,10 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
 
   // ---- a card goes into the fire, and its stone into the bed
   if (d.born) {
-    const id = d.born, e = el(`thing:${id}`), from = came(e), stone = cardIn(d, id), i = board[by].hearth.indexOf(id), bed = bedOf(by, i), [w, h] = [l.trough[by].bed[0] * u, l.trough[by].bed[1] * u];
+    const id = d.born, e = el(`thing:${id}`), stone = cardIn(d, id), i = board[by].hearth.indexOf(id), bed = bedOf(by, i), [w, h] = [l.trough[by].bed[0] * u, l.trough[by].bed[1] * u];
     const picture = (stone && stoneOf(stone.art, by)?.on) || null, lies = (by === 'you' ? BORN : THEIRS_BORN) * slow, into = SWALLOWED * slow;
     if (e && i >= 0) {
-      const start = by === 'you' ? (letGo ? centre(letGo) : from ? { x: bed.x + from.x, y: bed.y + from.y } : mouth) : heldUp?.id === id ? centre(heldUp.rect) : from ? { x: bed.x + from.x, y: bed.y + from.y } : spot(board.foe.hero)!;
+      const start = by === 'you' ? (letGo ? centre(letGo) : mouth) : heldUp?.id === id ? centre(heldUp.rect) : spot(board.foe.hero)!;
       go(e, [{ opacity: 0 }, { opacity: 0, offset: 0.99 }, { opacity: 1 }], { duration: lies });
       go(e.querySelector('.hs-gem'), [{ scale: '0' }, { scale: '0', offset: 0.3 }, { scale: '1.25', offset: 0.7 }, { scale: '1' }], { duration: 420, delay: lies, fill: 'backwards' });
       if (by === 'you') {
@@ -308,11 +317,31 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     }
   }
 
+  // ---- stones that leave their beds: back into the hand, or melted for something
+  if (!throws && !d.threw) for (const who of ['you', 'foe'] as const) for (const [i, id] of before[who].hearth.entries()) {
+    if (board[who].hearth.includes(id) || (d.kind === 'trap' && id === d.source)) continue;
+    const from = bedOf(who, i), cold = who === 'foe', hand = board[who].hand.includes(id) ? middle(el(`thing:${id}`)) : undefined, small = l.phone ? 0.6 : 1;
+    sheet.add(acts.glow(from, 74 * u * small, cold ? '#9fc8ff' : '#ffb04a', t0, 420), acts.embers(from, 12, u * small, t0, { up: 260, wide: 1.2, ms: 640, cool: cold }));
+    if (hand) {
+      sheet.add(acts.motes([from, from, from], hand, u, t0, cold, 260), acts.glow(hand, 120 * u * small, '#ffe2a0', t0 + 230, 420, 0.7));
+      go(el(`thing:${id}`)?.querySelector('.hs-glass'), [{ filter: 'brightness(2)' }, { filter: 'brightness(1)' }], { duration: 460, delay: 200, fill: 'backwards' });
+    }
+  }
+
+  // ---- a trap springs: its grille flies open
+  if (d.kind === 'trap' && d.source) {
+    const who = before.you.hearth.includes(d.source) ? 'you' as const : 'foe' as const, i = before[who].hearth.indexOf(d.source);
+    if (i >= 0) {
+      const at = bedOf(who, i), small = l.phone ? 0.6 : 1;
+      sheet.add(acts.glow(at, 130 * u * small, '#ffb04a', t0, 460), acts.splinters(at, { n: 16, colours: ['#2b2830', '#5b5762', '#8d8896', '#ffce7a'], u: u * small, speed: 460, size: 7 }, t0, 620), acts.embers(at, 14, u * small, t0, { up: 220, wide: 1.6, ms: 620 }));
+    }
+  }
+
   // ---- a minion is set into the window
   if (d.set) {
-    const id = d.set, e = el(`thing:${id}`), from = came(e), to = stands.get(id), c = cardIn(d, id);
+    const id = d.set, e = el(`thing:${id}`), out = letGo ?? (heldUp?.id === id ? heldUp.rect : null), to = stands.get(id), c = cardIn(d, id);
     if (e && to) {
-      const weight = Math.min(12, ((c?.attack ?? 1) + (c?.health ?? 1)) / 2 + (c?.cost ?? 0) * 0.35), lies = SET * slow, far = from ?? { x: 0, y: -50 * pane, grown: 1.15 };
+      const weight = Math.min(12, ((c?.attack ?? 1) + (c?.health ?? 1)) / 2 + (c?.cost ?? 0) * 0.35), lies = SET * slow, far = out ? { x: centre(out).x - to.x, y: centre(out).y - to.y, grown: Math.min(1.6, out.width / e.offsetWidth) } : { x: 0, y: -50 * pane, grown: 1.15 };
       const wide = e.offsetWidth, high = e.offsetHeight, up = (18 + weight * 2.5) * pane;
       go(e, [
         { transform: `translate(${far.x}px, ${far.y}px) scale(${Math.max(0.6, far.grown)})`, zIndex: 40, easing: 'cubic-bezier(.3,.6,.5,1)' },
@@ -336,7 +365,6 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     if (!e || !to || !c) return;
     const lay = (['you', 'foe'] as const).find((w) => before[w].hearth.includes(id)), from = (lay ? bedOf(lay, before[lay].hearth.indexOf(id)) : d.source ? origin(d.source) : undefined) ?? spot(board[who].hero) ?? to;
     const job = jobOf(c.art, 'pane', who === 'you' ? 'warm' : 'cool', k, l.pane), ms = 460 * slow, wait = (source?.kind === 'spell' ? CAST : 40) * slow + i * 90, w = e.offsetWidth, h = e.offsetHeight;
-    came(e);
     const hides = go(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 2000 });
     const put = (picture: ImageBitmap | undefined, late: number) => {
       const starts = Math.max(performance.now(), t0 + wait), lies = starts - performance.now() + (picture ? ms : 0);
@@ -373,8 +401,6 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     const id = d.source, on = d.targets[0], a = body(id), b = body(on), look = lookOf(source), hero = source.kind === 'hero', thrown = hero || THROWS.has(look), much = d.hits.get(on)?.much ?? 0, back = d.hits.get(id)?.much ?? 0;
     const C = (BLOW.back + BLOW.drive) * slow, held = (BLOW.held + Math.min(10, much) * 4) * slow, whole = C + held + BLOW.home * slow;
     if (a && b) {
-      came(a.e);
-      came(b.e);
       const dx = b.at.x - a.at.x, dy = b.at.y - a.at.y, far = Math.hypot(dx, dy) || 1, way = { x: dx / far, y: dy / far }, side = dx < 0 ? -1 : 1;
       const runs = Math.max(24 * pane, far - (reaches(a, way.x, way.y) + reaches(b, way.x, way.y)) * 0.82), edge = { x: b.at.x - way.x * reaches(b, way.x, way.y) * 0.72, y: b.at.y - way.y * reaches(b, way.x, way.y) * 0.72 };
       const to = (s: number, more = '') => `translate(${way.x * runs * s}px, ${way.y * runs * s}px) ${more}`, off = (n: number, more = '') => `translate(${-way.x * n * pane}px, ${-way.y * n * pane - 6 * pane}px) ${more}`;
@@ -405,6 +431,44 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
         if (THROWS.has(look2)) drawn(look2, b.at, a.at, id, back, true, C + 60);
       } else if (a.gone) falls(id, a, { x: -way.x, y: -way.y }, 0, C + 30, thrown ? undefined : { x: way.x * runs, y: way.y * runs });
     }
+  }
+
+  // ---- those that have become stronger: gold runs round them, and they swell with it
+  for (const [id, { by: more, at }] of d.grown) {
+    const b = body(id), e = b && !b.gone ? b.e : null, starts = Math.max(0, at - GROWS * slow), hard = Math.min(10, more), small = l.phone ? 0.7 : 1;
+    if (!b || !e) continue;
+    const foot = { x: b.at.x, y: b.at.y + b.h * 0.48 };
+    sheet.add(
+      acts.gilds({ x: b.at.x - b.w / 2, y: b.at.y - b.h / 2, w: b.w, h: b.h }, pane, t0 + starts, at - starts, hard / 5),
+      acts.embers(foot, 5 + hard * 2, pane * small, t0 + starts, { up: 300 + hard * 24, wide: 0.7, from: b.w * 0.42 / (pane * small), ms: 760 }),
+      acts.glow(b.at, (90 + hard * 14) * pane, '#ffcf6a', t0 + at - 20, 340, 0.5 + hard * 0.05),
+    );
+    go(e, [{ transform: 'none', easing: 'ease-in' }, { transform: `translateY(${-(2 + hard) * pane}px) scale(${1.03 + hard * 0.014})`, offset: 0.52, easing: 'cubic-bezier(.3,.6,.4,1)' }, { transform: `translateY(${hard * 0.2 * pane}px) scale(.99)`, offset: 0.8 }, { transform: 'none' }], { duration: (at - starts) * 1.9, delay: starts, composite: 'add' });
+    go(e.querySelector('.hs-glass'), [{ filter: 'brightness(1.8)' }, { filter: 'brightness(1)' }], { duration: 320, delay: at });
+    const attack = (b: Hearthstone) => { const c = b.cards[id]; return known(c) ? c.attack ?? 0 : 0; };
+    says(e, '.hs-attack', Math.max(0, attack(board) - attack(before)), at); // the frame says the health
+    for (const gem of ['.hs-attack', '.hs-health']) go(e.querySelector(`${gem} .hs-numeral`), [{ scale: '1' }, { scale: String(1.3 + hard * 0.05), offset: 0.2 }, { scale: '.95', offset: 0.65 }, { scale: '1' }], { duration: 340, delay: at });
+  }
+  // ---- a weapon comes into the hero's hand, plates close over them, and what freezes is white for a moment
+  for (const who of ['you', 'foe'] as const) {
+    const [was, now] = [before[who], board[who]], wait = d.kind === 'power' || source?.kind === 'spell' ? 100 : 0, small = l.phone ? 0.6 : 1;
+    if (now.weapon && now.weapon !== was.weapon) {
+      const e = el(`thing:${now.weapon}`), at = middle(e), side = at && at.x > innerWidth / 2 ? 1 : -1;
+      const from = came(e) ?? { x: side * -60 * u, y: -90 * u, grown: 1.5 };
+      go(e, [{ transform: `translate(${from.x}px, ${from.y}px) rotate(${side * -70}deg) scale(${from.grown})`, opacity: 0, easing: 'cubic-bezier(.5,0,.8,.6)' }, { opacity: 1, offset: 0.3 }, { transform: 'scale(1.06)', offset: ARMED / 240 }, { transform: 'none' }], { duration: 240, delay: wait, fill: 'backwards' });
+      if (at) sheet.add(acts.glow(at, 90 * u * small, '#ffe3a0', t0 + wait + ARMED, 380), acts.splinters(at, { n: 10, colours: ['#fff6d6', '#cfd6e0', '#ffd98a'], u: u * small, speed: 320, size: 3.4 }, t0 + wait + ARMED, 420));
+    }
+    if (now.armor > was.armor) {
+      const hero = el(`thing:${now.hero}`), at = middle(hero?.querySelector('.hs-armor') ?? null), late = d.kind === 'power' ? 90 : 0;
+      go(hero?.querySelector('.hs-armor'), [{ scale: '1.7' }, { scale: '.92', offset: 0.5 }, { scale: '1' }], { duration: 260, delay: late });
+      if (at) sheet.add(acts.glow(at, 100 * u * small, '#cfe0f4', t0 + late, 360), acts.splinters(at, { n: 9, colours: ['#e6edf5', '#9fb0c4', '#ffffff'], u: u * small, speed: 280, size: 3.6 }, t0 + late, 400));
+    }
+  }
+  for (const id of standing(board)) {
+    const was = before.cards[id], is = board.cards[id], at = known(was) && known(is) && is.frozen && !was.frozen ? spot(id) : undefined, late = (d.hits.get(id)?.at ?? 100) + 40;
+    if (!at) continue;
+    sheet.add(acts.glow(at, 150 * pane, '#cfeaff', t0 + late, 460), acts.splinters(at, { n: 14, colours: ['#ffffff', '#d8f0ff', '#9fd0f5'], u: pane, speed: 300, size: 4, falls: 200 }, t0 + late, 560));
+    go(el(`thing:${id}`), [{ transform: 'none' }, ...[1, -1, 0.7, -0.5].map((k) => ({ transform: `translateX(${k * 3 * pane}px)` })), { transform: 'none' }], { duration: 220, delay: late, composite: 'add' });
   }
 
   // ---- all else that is struck or healed is so from afar

@@ -36,15 +36,16 @@ const { outputFiles: [{ text: script }] } = await build({
   stdin: {
     contents: `
       import { common } from './audio/common';
-      import { drawVoice, drawRoom, gainOf, TOP } from './audio/player';
+      import { drawVoice, drawRoom, askedOf, askedOfRoom } from './audio/player';
       import { loudness } from './audio/loud';
       import { FRAME } from './audio/types';
       ${game === 'common' ? 'const own = common;' : `import own from './games/${game}/sound';`}
-      globalThis.sound = { own, common, drawVoice, drawRoom, gainOf, loudness, TOP, FRAME };`,
+      globalThis.sound = { own, common, drawVoice, drawRoom, askedOf, askedOfRoom, loudness, FRAME };`,
     resolveDir: table, loader: 'ts',
   },
   resolveExtensions: ['.ts', '.tsx', '.js', '.json'], // a game may have a board.ts beside its Board.tsx
   bundle: true, write: false, format: 'iife', logLevel: 'error', jsx: 'automatic',
+  define: { 'import.meta.glob': 'globalThis.Object', 'import.meta.env': '{}' }, // what Vite puts there; a palette may lean on its game's own files
   loader: { '.css': 'empty', '.png': 'empty', '.jpg': 'empty', '.webp': 'empty', '.svg': 'empty', '.woff2': 'empty', '.mp3': 'empty' },
 });
 
@@ -63,7 +64,7 @@ await page.addScriptTag({ content: script });
 
 /** Draws one, and brings it back as the page would play it. */
 const draw = (kind, name, take) => page.evaluate(async ([kind, name, take]) => {
-  const { own, drawVoice, drawRoom, loudness, TOP } = globalThis.sound;
+  const { own, drawVoice, drawRoom, askedOf, askedOfRoom, loudness } = globalThis.sound;
   const it = (kind === 'voice' ? own.voices : own.rooms)[name];
   // The longest it holds the page's own thread at one go: from one rest to the next, and to the start of the drawing.
   const start = OfflineAudioContext.prototype.startRendering, idle = window.requestIdleCallback;
@@ -87,7 +88,7 @@ const draw = (kind, name, take) => page.evaluate(async ([kind, name, take]) => {
   }
   const took = performance.now() - before;
   if (!drawn) return { silent: true };
-  const { buffer, gain } = drawn;
+  const { buffer, gain } = kind === 'voice' ? { buffer: drawn, gain: 2 ** 0.5 } : drawn; // a voice comes from two loudspeakers
   const length = kind === 'voice' ? buffer.length : Math.round(it.seconds * buffer.sampleRate);
   const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c).slice(0, length).map((v) => v * gain));
   const heard = await loudness(channels, buffer.sampleRate);
@@ -106,7 +107,7 @@ const draw = (kind, name, take) => page.evaluate(async ([kind, name, take]) => {
     for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768));
     return btoa(text);
   };
-  return { set, took, rate: buffer.sampleRate, level: it.level, asked: TOP.loud + it.level, heard, left, data: channels.map(base64) };
+  return { set, took, rate: buffer.sampleRate, level: it.level, asked: (kind === 'voice' ? askedOf : askedOfRoom)(it.level), heard, left, data: channels.map(base64) };
 }, [kind, name, take]);
 
 const db = (x) => (x > 0 ? 20 * Math.log10(x) : -120);
@@ -197,7 +198,7 @@ for (const { name, ms: long, variants } of voices.filter(wanted)) {
     const tail = Math.max(...env.slice(-5, -1));
     if (tail > Math.max(...env) - 27) say(label, `is cut off: ${one(Math.max(...env) - tail)} dB under its loudest when its ${long} ms are over; a longer \`ms\`, or a shorter ring`);
     if (long - ms(last, got.rate) > Math.max(120, long * 0.4)) say(label, `is over after ${ms(last, got.rate)} of its ${long} ms: a shorter \`ms\` is cheaper`);
-    if (got.asked - got.heard.most > 12) say(label, `is ${one(got.asked - got.heard.most)} dB softer than its level asks: one sharp point holds it down. A little more body, or a softer front`);
+    if (got.asked - got.heard.most > (got.level > -10 ? 3 : 8)) say(label, `is ${one(got.asked - got.heard.most)} dB softer than its level asks: too short, or one sharp point holds it down. More body (60 to 160 Hz for what is heavy, 200 to 400 for what is light), or a tail`);
   }
 }
 for (const { name, seconds } of rooms.filter(wanted)) {

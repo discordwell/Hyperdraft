@@ -16,8 +16,8 @@ const LIGHTS = ['ember', 'rain', 'leaf', 'sun', 'moon'];
 const KINDS = ['draw', 'take', 'regain', 'lay', 'front', 'feed', 'eat', 'light', 'dye', 'grow', 'shrink', 'blow', 'hurt', 'heal', 'candles', 'relight', 'fall', 'charm', 'place',
   'sleep', 'hold', 'burn', 'guard', 'rage', 'power', 'swallow', 'home', 'back', 'gone', 'unlight'];
 
-it('has a voice for every one of the frame', () => {
-  expect(FRAME.filter((name) => !(name in sound.voices))).toEqual([]);
+it('has a voice for every one of the frame, but for `down`: its `play` is heard down to the table', () => {
+  expect(FRAME.filter((name) => name !== 'down' && !(name in sound.voices))).toEqual([]);
 });
 
 it('has a voice for everything that happens, on either side', () => {
@@ -34,4 +34,9 @@ it('is struck harder the more it hurts, with what was thrown at it', () => {
   const by = (n: number) => heard({ kind: 'hurt', id: 'b1', n, struck: true, how: 'Spit' })!.map((c) => c.voice);
   expect([by(1), by(3), by(7)]).toEqual([['graze', 'scorch'], ['hit', 'scorch'], ['slam', 'scorch']]);
   for (const how of Object.keys(BLOWS)) expect(heard({ kind: 'hurt', id: 'b1', n: 3, struck: true, how }), how).toHaveLength(2);
+});
+
+it('meets paper on paper where a blow does nothing', () => {
+  const voices = (force: number) => heard({ kind: 'blow', id: 'a1', on: 'b1', force })!.map((c) => c.voice);
+  expect([voices(0), voices(2)]).toEqual([['leap', 'blocked'], ['leap']]);
 });

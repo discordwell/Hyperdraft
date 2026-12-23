@@ -1,5 +1,5 @@
 /** The blows over the hall: what is seen and heard of each part of one, by its clock (`beat.ts`), and what comes down on the floor. */
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
@@ -11,7 +11,7 @@ import { sizeOf, type Hall, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
 import { after, burst, dust, flash, glow, grit, muzzle, onward, shards, shot, weld, type At, type Paint } from './paints';
 import { picture } from './pictures';
-import { fires, isShot } from './strike';
+import { fires, isShot, nowOf, settles } from './strike';
 import { bulkOf, hangs, isPart, shopOf, type Clankers, type Robot } from './types';
 
 export interface CoreSpot { you: At; foe: At }
@@ -27,13 +27,13 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
   const loop = useRef(0);
   // Where everything stood before the beat: what breaks is no longer on the board.
   const before = useRef({ board, places });
-  const { beat, step } = table; // `struck` is null where nothing moves; what is heard is heard there too
+  const { beat, step } = table; // `struck` is null where nothing moves: there all is heard at once
   const n = step?.n;
 
   const begin = (...paints: (Paint | null)[]) => {
     const el = canvas.current;
     if (!el || still()) return;
-    const from = performance.now();
+    const from = nowOf();
     for (const paint of paints) if (paint) running.current.push({ paint, from });
     if (loop.current || !running.current.length) return;
     const scale = Math.min(2, window.devicePixelRatio || 1) * (hall.phone ? 1 : 0.75);
@@ -41,7 +41,7 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
     if (el.width !== w || el.height !== h) [el.width, el.height] = [w, h];
     const g = el.getContext('2d')!;
     const tick = () => {
-      const now = performance.now();
+      const now = nowOf();
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.clearRect(0, 0, el.width, el.height);
       g.setTransform(scale * hall.s, 0, 0, scale * hall.s, 0, 0);
@@ -69,10 +69,10 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
     canvas.current?.parentElement?.querySelector('.clk-hand')?.animate?.([{ transform: 'none' }, { transform: `translateY(${far}px)`, offset: 0.16 }, { transform: `translateY(${-far * 0.7}px)`, offset: 0.45 }, { transform: `translateY(${far * 0.2}px)`, offset: 0.75 }, { transform: 'none' }], { duration: 300, delay, easing: 'ease-out' });
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!beat) return;
     const b = beat as Beat & Blow, { board: was, places: stood } = before.current, u = hall.phone ? 0.46 : 1, theirs = (table.coming ?? step)?.by === 'foe';
-    const clock = struck?.clock ?? timesOf(b, was, table.beatMs), s = (ms: number) => ms / 1000, holds = s(clock.gives - clock.hits);
+    const clock = struck?.clock ?? timesOf({ ...b, source: null }, was, table.beatMs), s = (ms: number) => ms / 1000, holds = s(clock.gives - clock.hits);
     const hear = (voice: string, ms: number, x: number, gain = 0) => say(voice, { after: s(ms), gain, pan: pan(x), theirs });
     const spotOf = (id: string | null | undefined) => (id ? stood.get(id) : undefined);
     const point = (id: string | null | undefined, up = 0.5): At | null => {
@@ -111,7 +111,7 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
     });
     /** The workshop of a side is hit, `ms` from now. */
     const workshop = (side: Who, amount: number, ms: number, goes: 1 | -1 | 0) => {
-      const core = cores[side], last = was[side].workshop - amount <= 0, hard = last ? 1.5 : hardness(amount), size = (hall.phone ? 62 : 128) * (0.8 + 0.45 * hard);
+      const core = cores[side], had = was[side].workshop, last = had > 0 && had <= amount, hard = last ? 1.5 : hardness(amount), size = (hall.phone ? 62 : 128) * (0.8 + 0.45 * hard);
       later(ms, burst(core, { size, hard, way: goes, paint: paintOf(side), floor: core.y + (hall.phone ? 60 : 210), holds, seed: seed + 3 }));
       shake(last ? 24 : amount, goes, ms + clock.gives - clock.hits);
       if (last || amount >= 8) later(ms, flash(hall.w, hall.h, last ? 0.55 : 0.3, holds));
@@ -161,30 +161,95 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
 
+  /** What is heard and seen when the thing of a step touches down: the frame says when that is (`t-lands`). */
+  const comes = useRef<{ id: string; down: () => void } | null>(null);
+  const down = (id?: string) => {
+    const it = comes.current;
+    if (!it || (id !== undefined && it.id !== id)) return;
+    comes.current = null;
+    it.down();
+  };
+  useEffect(() => {
+    const hall_ = canvas.current?.parentElement, lands = (e: HTMLElementEventMap['t-lands']) => down(e.detail.id);
+    hall_?.addEventListener('t-lands', lands);
+    return () => hall_?.removeEventListener('t-lands', lands);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** Something comes onto it, or it comes down on its own feet: it gives in the knees, and those beside it feel the floor. */
+  const feels = (id: string, heavy: number, wait: number, floor: boolean) => {
+    const at = places.get(id), u = (hall.phone ? 0.5 : 1) * hall.s;
+    if (still() || !at) return;
+    for (const one of canvas.current?.parentElement?.querySelectorAll<HTMLElement>('.clk-robot:not([data-ghost])') ?? []) {
+      const it = one.dataset.thing!, spot = places.get(it), fig = one.querySelector('.clk-fig');
+      if (it === id) fig?.animate?.(settles(heavy, u), { duration: 420, delay: wait * 1000 });
+      else if (floor && spot) {
+        const far = Math.hypot(spot.x - at.x, spot.y - at.y) / (hall.phone ? 90 : 240), hop = (11 * heavy * u) / Math.max(1, far);
+        if (hop > 0.8) fig?.animate?.([{ translate: '0 0' }, { translate: `0 ${-hop}px`, offset: 0.35 }, { translate: '0 0' }], { duration: 200, delay: wait * 1000 + far * 26, easing: 'ease-out', composite: 'add' });
+      }
+    }
+  };
+
   const shown = useRef(n);
   useEffect(() => {
     if (shown.current === n) return;
     const next = shown.current !== undefined && n === shown.current + 1, { board: was } = before.current;
     shown.current = n;
+    down(); // one that has not touched down yet does so before the next comes
     if (!next || !step || step.undoes !== null) return;
-    const paints: Paint[] = [];
-    const id = step.targets[0], spot = id ? places.get(id) : undefined, robot = id ? (board.cards[id] as Robot | undefined) : undefined;
+    const id = step.targets[0], spot = id ? places.get(id) : undefined, robot = id ? (board.cards[id] as Robot | undefined) : undefined, theirs = step.by === 'foe';
+    const waits = (one: string, latest: number, then: () => void) => {
+      comes.current = { id: one, down: then };
+      setTimeout(() => comes.current?.down === then && down(), still() ? 0 : latest);
+    };
     if (/^(weld|yard|climb)$/.test(step.kind) && spot && robot?.parts?.length) {
       const { w, h } = sizeOf(robot, spot), at = bolted(robot, partsOf(board, robot), w, h, sideOf(board, id) === 'you' ? -1 : 1).pop()!;
       const middle = { x: spot.x, y: spot.y - h * 0.5 }, seam = { x: spot.x - w / 2 + at.x, y: spot.y - h + at.y }, k = isPart(at.card) && at.card.kind === 'armour' ? 0.12 : 0.3;
-      paints.push(after(JOINS, weld({ x: seam.x + (middle.x - seam.x) * k, y: seam.y + (middle.y - seam.y) * k }, (hall.phone ? 46 : 100) * (0.85 + 0.25 * bulkOf(at.card)), spot.y)));
-      say('weld', { after: JOINS, gain: bulkOf(at.card) * 4 - 2, pan: pan(seam.x), theirs: step.by === 'foe' });
-    } else if (step.kind === 'run' && spot && !step.beats.length) paints.push(glow({ x: spot.x, y: spot.y - spot.h / 2 }, spot.h * 0.7));
+      waits(at.id, JOINS, () => {
+        begin(weld({ x: seam.x + (middle.x - seam.x) * k, y: seam.y + (middle.y - seam.y) * k }, (hall.phone ? 46 : 100) * (0.85 + 0.25 * bulkOf(at.card)), spot.y));
+        say('weld', { gain: bulkOf(at.card) * 4 - 2, pan: pan(seam.x), theirs });
+        feels(id!, bulkOf(at.card), 0.03, false);
+      });
+    } else if (/^(run|act|pick)$/.test(step.kind)) {
+      // What a program did to robots besides hitting them (the beats have shown that) is seen on each of them, one after another: stronger, awake again, or put to sleep.
+      let nth = 0, freed = false;
+      for (const one of [...was.you.robots, ...was.foe.robots]) { // a part unbolted, on its way to another robot or into a hand
+        const at = before.current.places.get(one), now = board.cards[one] as Robot | undefined;
+        if (!at || !now?.parts || !(was.cards[one] as Robot).parts.some((p) => !now.parts.includes(p) && !board.yard.includes(p))) continue;
+        freed = true;
+        begin(weld({ x: at.x, y: at.y - at.h / 2 }, hall.phone ? 30 : 60, at.y));
+        say('clunk', { gain: -2, pan: pan(at.x), theirs });
+      }
+      for (const one of [...board.you.robots, ...board.foe.robots]) {
+        const now = board.cards[one] as Robot, old = was.cards[one] as Robot | undefined, at = places.get(one);
+        if (!at || !old || old.kind !== now.kind || sideOf(was, one) === null) continue;
+        const got = now.parts.find((p) => !old.parts.includes(p)), stronger = now.power > old.power, sleeps = (old.ready && !now.ready) || (!!now.stays_exhausted_next_turn && !old.stays_exhausted_next_turn);
+        if (!got && !stronger && !sleeps && !(now.ready && !old.ready)) continue;
+        const wait = (got && freed ? 0.24 : 0.09) + 0.08 * nth++, { w, h } = sizeOf(now, at), mount = got ? bolted(now, partsOf(board, now), w, h, sideOf(board, one) === 'you' ? -1 : 1).find((p) => p.id === got) : undefined;
+        const middle = mount ? { x: at.x - w / 2 + mount.x, y: at.y - h + mount.y } : { x: at.x, y: at.y - at.h / 2 };
+        if (!sleeps && !got) begin(after(wait, glow(middle, at.h * 0.7)));
+        if (stronger || got) {
+          begin(after(wait, weld(middle, hall.phone ? 40 : 84, at.y)));
+          if (nth < 4) say('weld', { after: wait, gain: -5, pan: pan(at.x), theirs });
+        }
+        if (got || stronger || sleeps) feels(one, sleeps ? 1 : 0.5, wait, false);
+      }
+    }
     // Whatever stands on its own feet now and did not before has come down on them.
     for (const who of ['you', 'foe'] as const) {
       board[who].robots.forEach((one) => {
-        const now = board.cards[one] as Robot, there = places.get(one);
-        if (!there || hangs(now) || (was[who].robots.includes(one) ? !hangs(was.cards[one] as Robot) : step.source !== one)) return;
-        paints.push(after(LANDS, dust({ x: there.x, y: there.y }, sizeOf(now, there).w * 1.1, bulkOf(now))));
-        say('thud', { after: LANDS, gain: bulkOf(now) * 8 - 6, pan: pan(there.x), theirs: who === 'foe' });
+        const now = board.cards[one] as Robot, there = places.get(one), old = was[who].robots.includes(one);
+        if (!there || (old ? hangs(now) || !hangs(was.cards[one] as Robot) : step.source !== one)) return;
+        const lands = (after_: number) => {
+          if (hangs(now)) return void say('chain', { after: after_, gain: -2, pan: pan(there.x), theirs });
+          begin(after(after_, dust({ x: there.x, y: there.y }, sizeOf(now, there).w * 1.1, bulkOf(now))));
+          feels(one, bulkOf(now), after_, true);
+          say('thud', { after: after_, gain: bulkOf(now) * 8 - 6, pan: pan(there.x), theirs: who === 'foe' });
+        };
+        if (old) lands(LET_DOWN);
+        else waits(one, LATEST, () => lands(0));
       });
     }
-    begin(...paints);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n]);
 
@@ -194,5 +259,7 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
   return <canvas ref={canvas} className="clk-smash" aria-hidden />;
 }
 
-/** Seconds from the step until what is set down stands, and until a part is on its mount: the frame slides them there meanwhile. */
-export const LANDS = 0.17, JOINS = 0.09;
+/** Seconds until one that is let off its chains stands on its feet. */
+const LET_DOWN = 0.17;
+/** Ms after which what nobody saw touch down has done so: a robot on the floor, and a part, which hangs at its mount already, on the robot. */
+const LATEST = 480, JOINS = 80;

@@ -4,7 +4,7 @@ Damage from the first turn, and every order makes the next attacker better. You 
 
 ## What to keep
 
-Ticker, Cheetah, Fox, and an order that waits well: Hot Tip or Stock Split. Send back Hare and Umbrella. Which of the others you hold matters little.
+Ticker before all others, then Stock Split, Hot Tip, and a cheap Trader to carry them. Send back Umbrella. Which of the others you hold matters little.
 
 ## Lines
 
@@ -30,8 +30,8 @@ A Hummingbird has 1 Health. Three Debt on it are lost to the first Short Sale, s
 
 ## Against the other decks
 
-- Bull Run: a little worse for you, and the shortest match there is. Pump and Dump, Hot Tip and After Hours help most, Lone Wolf and Umbrella least.
+- Bull Run: a little worse for you, and the shortest match there is. After Hours and Pump and Dump help most, Umbrella least.
 - Bear Raid: a little worse for you. Grizzly and Black Swan are the ones you cannot get round: win before they come, or Bluff them.
-- Old Money: a good match. Be fast: with a Crash or an Elephant played you are late.
-- Vulture Fund: even. Bluff and Hot Tip are your best cards here.
+- Old Money: a little better for you. Be fast: with a Crash or an Elephant played you are late.
+- Vulture Fund: even. After Hours and Stock Split are your best cards here.
 - The Deep End: even. Your own bill costs you more than their attacks, so borrow only for a turn that takes something.

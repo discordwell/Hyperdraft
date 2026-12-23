@@ -1,0 +1,351 @@
+/**
+ * What this game sounds like: a court of cut stone with a channel of water through it, open to the sky. Cards are slabs that are
+ * dragged, set down and broken; the turns are told by two bowls. The strokes are the frame's (`audio/stuff.ts`, after the
+ * roguelikes' yard), the rest is drawn here.
+ */
+import type { Cue, Moment, Palette, Voice } from '../../audio';
+import { bell, bubble, embers, flame, glass, knock, MODES, note, shatter, splash, struck, thud } from '../../audio/stuff';
+import type { Synth } from '../../audio/synth';
+import { weatherOf } from './weather';
+import type { DuelBoard } from './types';
+
+const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
+
+/** One slab dragged over another: a dry rush with grit in it. */
+function drag(s: Synth, at: number, dur: number, from: number, to: number, peak = 1): void {
+  s.burst({ at, dur, type: 'bandpass', freq: s.vary(from, 0.08), to: s.vary(to, 0.08), q: 1.1, attack: dur * 0.3, peak: 0.8 * peak });
+  s.grains({ at, span: dur, count: Math.round(dur * 130), dur: [0.002, 0.007], freq: [from * 0.8, Math.max(from, to) * 2], q: 2.2, db: [-22 + 20 * Math.log10(peak), -9 + 20 * Math.log10(peak)] });
+}
+
+/** Stone set on stone: the clack of its edge, the short dull note of its body, the ground under it. `f`: 700 a tile, 180 a block. */
+function clack(s: Synth, at: number, f: number, peak = 1, ground = 0): void {
+  knock(s, at, f * 4.6, 0.8 * peak, 0.008);
+  struck(s, { at, f, peak: 0.62 * peak, ring: 0.035 + 16 / f, modes: [1, 1.71, 2.83, 4.4], dull: 1.35 });
+  s.burst({ at, dur: 0.05, type: 'lowpass', freq: f * 2.2, q: 0.6, attack: 0.001, peak: 0.6 * peak });
+  if (ground) thud(s, at + 0.002, ground, 0.1 + 14 / ground, 0.75 * peak);
+}
+
+/** Rubble that comes to rest: thick at the start, its pieces lower the larger they are. */
+function rubble(s: Synth, at: number, span: number, count: number, low: number, peak = 1): void {
+  for (let i = 0; i < count; i++) {
+    const u = i / count, t = at + span * u ** 1.5, f = s.between(low, low * 5);
+    struck(s, { at: t, f, peak: peak * 0.42 * (1 - 0.72 * u) * s.between(0.6, 1), ring: 0.02 + 9 / f, modes: [1, 1.83, 3.1], dull: 1.2 });
+    knock(s, t, f * 3.4, 0.4 * peak * (1 - 0.7 * u), 0.006);
+  }
+  s.burst({ at, dur: span * 0.9, type: 'bandpass', freq: low * 5, to: low * 2, q: 0.6, attack: 0.004, peak: 0.36 * peak });
+}
+
+/** A bowl of bronze: a soft mallet, a low round note with a slow beat in it, and one high partial that is soon gone. */
+function bowl(s: Synth, at: number, f: number, ring: number, peak = 1): void {
+  s.modal(at, [
+    { f, decay: ring, amp: 0.5 * peak }, { f: f + 1.3, decay: ring * 0.94, amp: 0.38 * peak }, { f: f * 2.71, decay: ring * 0.46, amp: 0.3 * peak },
+    { f: f * 5.15, decay: ring * 0.2, amp: 0.12 * peak }, { f: f * 8.2, decay: ring * 0.08, amp: 0.04 * peak },
+  ]);
+  s.burst({ at, dur: 0.03, type: 'bandpass', freq: f * 3, q: 0.8, attack: 0.002, peak: 0.24 * peak });
+}
+
+/** Air: something large goes through it, or a wing. */
+function rush(s: Synth, at: number, dur: number, from: number, to: number, peak = 1, attack = 0.7): void {
+  s.burst({ at, dur, type: 'bandpass', freq: s.vary(from, 0.06), to: s.vary(to, 0.06), q: 1.2, attack: dur * attack, peak });
+  s.burst({ at, dur, type: 'bandpass', freq: s.vary(from * 2.3, 0.06), to: s.vary(to * 2.1, 0.06), q: 1.6, attack: dur * attack, peak: 0.4 * peak });
+}
+
+const voices = {
+  // ---- the hand
+  press: voice(90, -13, (s) => clack(s, 0, 420, 0.8, 0)),
+  over: voice(60, -23, (s) => {
+    s.burst({ at: 0, dur: 0.03, type: 'bandpass', freq: s.vary(1500, 0.12), to: 1900, q: 1.2, attack: 0.006, peak: 0.7 });
+    knock(s, 0.004, 980, 0.5, 0.008);
+  }),
+  lift: voice(170, -15, (s) => {
+    drag(s, 0, 0.12, 700, 1500, 0.8);
+    knock(s, 0.004, 520, 0.7, 0.014);
+  }),
+  aim: voice(110, -18, (s) => struck(s, { at: 0, f: s.vary(294, 0.02), peak: 0.8, ring: 0.09, modes: [1, 2.1, 3.4], dull: 1.9 })), // the hollow under it answers
+  drop: voice(90, -19, (s) => s.burst({ at: 0, dur: 0.07, type: 'bandpass', freq: 1100, to: 500, q: 0.9, attack: 0.03, peak: 0.8 })), // it falls; what one hears is `land`
+  back: voice(200, -15, (s) => {
+    drag(s, 0, 0.12, 1300, 700, 0.6);
+    clack(s, 0.12, 560, 0.5);
+  }),
+  refuse: voice(240, -10, (s) => {
+    clack(s, 0, 236, 0.9);
+    clack(s, 0.095, 198, 0.75);
+  }, 2),
+
+  // ---- stones on the court
+  lay: voice(190, -10, (s) => {
+    clack(s, 0, 480, 0.9, 170);
+    s.grains({ at: 0.02, span: 0.1, count: 7, dur: [0.002, 0.006], freq: [1200, 3000], q: 1.6, db: [-24, -14] });
+  }),
+  land: voice(340, -6, (s) => {
+    clack(s, 0, 262, 1, 122);
+    s.grains({ at: 0.03, span: 0.2, count: 12, dur: [0.003, 0.009], freq: [700, 2400], q: 1.4, db: [-24, -12], accel: 1.5 });
+  }),
+  settles: voice(460, -3, (s) => s.hall(0.5, 1300, -14, () => { // the great ones
+    thud(s, 0, 92, 0.32, 1);
+    clack(s, 0, 176, 1);
+    rubble(s, 0.05, 0.32, 9, 260, 0.35);
+  }), 2),
+  turnup: voice(400, -9, (s) => {
+    drag(s, 0, 0.17, 620, 1200, 0.7);
+    clack(s, 0.2, 330, 1, 140);
+  }),
+  give: voice(700, -9, (s) => { // it goes up in light
+    for (const [i, name] of (['D4', 'A4', 'E5'] as const).entries()) glass(s, i * 0.07, note(name), 0.4, 0.5);
+    rush(s, 0, 0.4, 500, 2200, 0.4, 0.5);
+  }, 1),
+  play: voice(210, -9, (s) => {
+    drag(s, 0, 0.06, 900, 1600, 0.4);
+    clack(s, 0.05, 420, 0.8, 160);
+  }),
+  draw: voice(170, -13, (s) => {
+    drag(s, 0, 0.1, 1700, 950, 0.7);
+    knock(s, 0.1, 1500, 0.45, 0.008);
+  }),
+  deal: voice(780, -10, (s) => {
+    for (let i = 0; i < 5; i++) {
+      drag(s, i * 0.115, 0.07, 1600, 950, 0.4);
+      clack(s, i * 0.115 + 0.065, s.vary(520 - i * 14, 0.03), 0.6);
+    }
+  }, 1),
+
+  // ---- cards that do something
+  spell: voice(900, -9, (s) => s.hall(0.6, 3200, -13, () => {
+    for (const [i, name] of (['E5', 'B5', 'F#5'] as const).entries()) glass(s, i * 0.06, note(name), 0.5 - i * 0.08, 0.6 - i * 0.12);
+    rush(s, 0, 0.3, 900, 2600, 0.3, 0.6);
+  }), 2),
+  trap: voice(430, -6, (s) => {
+    drag(s, 0, 0.1, 500, 1100, 0.7);
+    clack(s, 0.1, 300, 1, 128);
+    struck(s, { at: 0.105, f: 185, peak: 0.7, ring: 0.34, modes: MODES.casting, dull: 1.3 });
+  }, 2),
+  undone: voice(300, -8, (s) => {
+    struck(s, { at: 0, f: 208, peak: 0.8, ring: 0.22, modes: MODES.casting, dull: 1.5 });
+    shatter(s, 0.02, 0.24, 9, 1500, 0.4);
+  }, 1),
+
+  // ---- the blow: what is heard before it, by what strikes
+  slash: voice(300, -9, (s) => rush(s, 0, 0.19, 900, 4200, 1)),
+  claws: voice(300, -9, (s) => [0, 0.045, 0.09].forEach((at, i) => rush(s, at, 0.13, 1300 + i * 200, 3400, 0.7))),
+  bite: voice(260, -9, (s) => {
+    rush(s, 0, 0.15, 500, 1500, 0.8);
+    knock(s, 0.17, 1700, 0.9, 0.012);
+    knock(s, 0.185, 1200, 0.7, 0.012);
+  }),
+  ram: voice(340, -8, (s) => {
+    rush(s, 0, 0.21, 260, 900, 1);
+    drag(s, 0.02, 0.18, 380, 800, 0.6);
+  }),
+  breath: voice(620, -7, (s) => flame(s, 0, 0.55, 150), 2),
+  star: voice(300, -10, (s) => {
+    s.tone({ type: 'sine', freq: 620, to: 1500, at: 0, dur: 0.24, attack: 0.05, peak: 0.6 });
+    s.tone({ type: 'triangle', freq: 933, to: 2240, at: 0, dur: 0.24, attack: 0.05, peak: 0.3 });
+    embers(s, 0.02, 0.2, 9, 0.5);
+  }),
+  bolt: voice(360, -6, (s) => {
+    s.grains({ at: 0, span: 0.24, count: 26, dur: [0.002, 0.008], freq: [1600, 5200], q: 0.9, db: [-14, 0], accel: 0.8 });
+    s.burst({ at: 0, dur: 0.24, type: 'bandpass', freq: 420, to: 240, q: 1.4, attack: 0.02, peak: 0.7 });
+  }),
+  shot: voice(230, -7, (s) => {
+    thud(s, 0, 140, 0.12, 0.9);
+    rush(s, 0.01, 0.2, 2600, 1100, 0.5, 0.2);
+  }),
+  wave: voice(700, -8, (s) => {
+    rush(s, 0, 0.24, 420, 1100, 0.8);
+    splash(s, 0.2, 0.4, 1500, 500, 0.9, 5);
+  }, 2),
+  gust: voice(520, -9, (s) => {
+    rush(s, 0, 0.26, 420, 1500, 1);
+    rush(s, 0.18, 0.28, 1500, 520, 0.6, 0.2);
+  }, 2),
+
+  // ---- and where the two meet
+  graze: voice(190, -8, (s) => {
+    clack(s, 0, 390, 1, 160);
+    s.grains({ at: 0.01, span: 0.1, count: 8, dur: [0.002, 0.007], freq: [900, 3200], q: 1.4, db: [-18, -8], accel: 1.5 });
+  }),
+  hit: voice(300, -3, (s) => {
+    thud(s, 0, 116, 0.22, 1);
+    clack(s, 0, 250, 1);
+    s.burst({ at: 0, dur: 0.06, type: 'bandpass', freq: s.vary(1500, 0.08), to: 700, q: 0.7, attack: 0.0006, peak: 1.2 });
+    rubble(s, 0.03, 0.22, 7, 420, 0.4);
+  }),
+  slam: voice(950, 0, (s) => s.hall(0.8, 1500, -12, () => {
+    thud(s, 0, 84, 0.42, 1.1);
+    clack(s, 0, 158, 1);
+    s.burst({ at: 0, dur: 0.12, type: 'bandpass', freq: s.vary(1100, 0.08), to: 380, q: 0.6, attack: 0.0007, peak: 2 });
+    rubble(s, 0.04, 0.4, 13, 230, 0.5);
+  }), 2),
+  blocked: voice(220, -5, (s) => { // it holds: a hard high clack that nothing falls out of
+    struck(s, { at: 0, f: s.vary(560, 0.03), peak: 1, ring: 0.24, modes: [1, 1.52, 2.4, 3.7], dull: 0.9 });
+    knock(s, 0, 2700, 1.1, 0.01);
+    thud(s, 0, 158, 0.1, 0.5);
+    embers(s, 0.01, 0.12, 6, 0.4);
+  }),
+  hurt: voice(760, -1, (s) => s.hall(0.6, 900, -11, () => { // the ground under you
+    thud(s, 0, 88, 0.36, 1.1);
+    s.burst({ at: 0, dur: 0.2, type: 'bandpass', freq: 460, to: 260, q: 0.6, attack: 0.001, peak: 1.8 });
+    bowl(s, 0.01, 233, 0.5, 0.42);
+  }), 2),
+  counts: voice(470, -20, (s) => {
+    for (let i = 0; i < 9; i++) knock(s, 0.45 * (i / 9) ** 1.25, s.vary(1750 - i * 70, 0.04), 0.9 - i * 0.05, 0.009);
+  }, 2),
+  fall: voice(900, -4, (s) => {
+    s.burst({ at: 0, dur: 0.05, type: 'highpass', freq: 1700, q: 0.7, attack: 0.0006, peak: 0.7 });
+    thud(s, 0, 124, 0.14, 0.6);
+    rubble(s, 0.004, 0.62, 19, 240, 0.9);
+  }),
+  heal: voice(900, -11, (s) => {
+    for (const [i, name] of (['A4', 'C#5', 'E5'] as const).entries()) glass(s, i * 0.08, note(name), 0.55, 0.5);
+    for (let i = 0; i < 5; i++) bubble(s, 0.05 + i * 0.07, s.between(420, 900), 0.2);
+  }, 1),
+  block: voice(280, -9, (s) => {
+    drag(s, 0, 0.13, 520, 900, 0.7);
+    clack(s, 0.14, 290, 0.9, 138);
+  }),
+
+  // ---- the turns, and the ends
+  begin: voice(1500, -5, (s) => s.hall(1.2, 1200, -12, () => {
+    thud(s, 0, 104, 0.4, 0.6);
+    struck(s, { at: 0, f: 156, peak: 0.9, ring: 1.7, modes: [1, 1.48, 2.03, 2.61, 3.4, 4.6], dull: 0.95 });
+    s.burst({ at: 0.03, dur: 0.9, type: 'bandpass', freq: 420, to: 900, q: 0.8, attack: 0.25, peak: 0.16 });
+  }), 1),
+  turn: voice(1000, -8, (s) => {
+    bowl(s, 0, note('D5'), 1.1, 0.8);
+    bowl(s, 0.13, note('A5'), 0.9, 0.42);
+    drag(s, 0, 0.2, 700, 1500, 0.16);
+  }, 1),
+  theirs: voice(1300, -11, (s) => {
+    bowl(s, 0, note('D4'), 1, 0.9);
+    bowl(s, 0.13, note('Bb3'), 1, 0.5);
+  }, 1),
+  end: voice(300, -8, (s) => {
+    drag(s, 0, 0.09, 420, 700, 0.6);
+    clack(s, 0.08, 200, 1, 108);
+  }, 2),
+  win: voice(2300, -3, (s) => s.hall(1.4, 2200, -12, () => {
+    for (const [i, name] of (['D4', 'A4', 'D5', 'F#5', 'A5'] as const).entries()) bowl(s, i * 0.12, note(name), 2.2, 0.62 - i * 0.05);
+    thud(s, 0, 88, 0.4, 0.6);
+    rush(s, 0.1, 1.1, 400, 1800, 0.16, 0.5);
+  }), 1),
+  loss: voice(3000, -5, (s) => s.hall(1.4, 900, -10, () => {
+    thud(s, 0, 78, 0.5, 0.8);
+    for (const [name, at] of [['D4', 0.05], ['Bb3', 0.4], ['G3', 0.78]] as const) bowl(s, at, note(name), 1.7, 0.6);
+    rubble(s, 0.3, 1.5, 11, 210, 0.22);
+  }), 1),
+
+  // ---- the great cards, each with its own weather
+  mirror: voice(700, -5, (s) => {
+    for (let i = 0; i < 7; i++) glass(s, i * 0.045, 780 * 1.19 ** i, 0.4, 0.4);
+    rush(s, 0, 0.5, 700, 4200, 0.6, 0.5);
+  }, 1),
+  flood: voice(1500, -2, (s) => {
+    rush(s, 0, 0.6, 300, 800, 1.2, 0.35);
+    splash(s, 0.36, 0.95, 1300, 330, 1.3, 14);
+    thud(s, 0.38, 84, 0.35, 0.7);
+  }, 1),
+  storm: voice(1200, -4, (s) => {
+    rush(s, 0, 0.55, 300, 1300, 1, 0.6);
+    rush(s, 0.38, 0.7, 1500, 380, 0.9, 0.25);
+    s.grains({ at: 0.2, span: 0.7, count: 24, dur: [0.003, 0.01], freq: [500, 2600], q: 1.6, db: [-20, -10] });
+  }, 1),
+  hole: voice(1300, -3, (s) => {
+    s.tone({ type: 'sawtooth', freq: 196, to: 49, at: 0, dur: 1, attack: 0.12, peak: 0.24 });
+    s.tone({ type: 'triangle', freq: 392, to: 82, at: 0, dur: 0.9, attack: 0.1, peak: 0.4 });
+    rush(s, 0, 0.8, 1500, 180, 0.8, 0.5);
+    thud(s, 0.74, 82, 0.4, 0.9);
+  }, 1),
+  bolts: voice(620, -2, (s) => {
+    for (const at of [0, 0.09, 0.2]) {
+      s.grains({ at, span: 0.12, count: 16, dur: [0.002, 0.008], freq: [1700, 5600], q: 0.8, db: [-12, 0], accel: 0.8 });
+      thud(s, at, 118, 0.2, 0.7);
+    }
+    s.burst({ at: 0.05, dur: 0.7, type: 'lowpass', freq: 640, to: 220, q: 0.6, attack: 0.02, peak: 0.8 });
+  }, 1),
+  swords: voice(1300, -5, (s) => {
+    for (const [i, at] of [0, 0.09, 0.18].entries()) {
+      rush(s, at, 0.17, 1200, 4200, 0.4);
+      struck(s, { at: at + 0.17, f: 660 * 1.12 ** i, peak: 0.6, ring: 0.7, modes: MODES.steel, dull: 1 });
+      clack(s, at + 0.17, 330, 0.6);
+    }
+  }, 1),
+  ring: voice(1300, -1, (s) => s.hall(0.7, 1500, -12, () => {
+    bell(s, 0, 233, 0.9, 0.4);
+    flame(s, 0.05, 0.8, 120, 1.1);
+    thud(s, 0.05, 80, 0.44, 1.1);
+  }), 1),
+  quake: voice(900, -2, (s) => {
+    thud(s, 0, 82, 0.4, 1);
+    thud(s, 0.12, 98, 0.24, 0.6);
+    rubble(s, 0.03, 0.66, 17, 210, 0.8);
+  }, 1),
+  moon: voice(1300, -9, (s) => {
+    bowl(s, 0, note('A4'), 1, 0.6);
+    bowl(s, 0.16, note('E4'), 1, 0.6);
+    rush(s, 0, 0.7, 1200, 380, 0.16, 0.4);
+  }, 1),
+} satisfies Record<string, Voice>;
+
+type Happens = { what?: string; card?: string | null; stands?: string; who?: 'you' | 'foe' };
+const MONSTER = 4; // dB more for one of them that breaks
+
+/** The stones are heard where they are seen to do it (Field, Blow, Sides); what is left for here has no moment but its beat. */
+function hears({ is, step, beat, after, before, usual }: Moment<DuelBoard>): Cue[] | null | undefined {
+  if (is === 'move') return ['summon', 'set', 'call', 'attack', 'answer', 'play', 'use', 'pass', 'pick', 'flip', 'turn'].includes(step.kind) ? null : undefined;
+  if (!beat) return usual.filter((cue) => !['hit', 'graze', 'slam', 'hurt', 'heal'].includes(cue.voice)); // Life says those
+  const b = beat as unknown as Happens, card = b.card ? after.cards[b.card] ?? before.cards[b.card] : undefined;
+  switch (b.what) {
+    case 'clash': case 'attack': case 'hurt': case 'pay': case 'heal': case 'land': case 'lay': return usual.filter((cue) => cue.voice === 'draw');
+    case 'destroy': {
+      const big = (['you', 'foe'] as const).some((s) => before[s].monsters.some((id) => id !== null && !after[s].monsters.includes(id)));
+      return [{ voice: 'fall', gain: big ? 0 : -MONSTER }];
+    }
+    case 'tribute': return [{ voice: 'give' }];
+    case 'play': return [{ voice: card?.kind === 'trap' ? 'trap' : 'spell' }];
+    case 'answer': return [{ voice: card?.kind === 'spell' ? 'spell' : 'trap' }];
+    case 'use': return [{ voice: 'spell', gain: -4 }];
+    case 'works': {
+      const weather = weatherOf(card?.name);
+      return weather ? [{ voice: weather }] : null;
+    }
+    case 'negate': case 'nothing': return [{ voice: 'undone' }];
+    case 'up': return [{ voice: 'turnup' }];
+    case 'turn': case 'down': return [{ voice: b.stands === 'atk' ? 'turnup' : 'block' }];
+    default: return undefined;
+  }
+}
+
+const ROUND = 28;
+
+export default {
+  voices,
+  rooms: {
+    /** Noon over the court: the channel runs, a warm wind comes and goes, and now and then a drop falls into a bowl. */
+    court: {
+      seconds: ROUND, level: -19, draw(s) {
+        s.from(-0.35, () => s.air({ type: 'bandpass', freq: 760, q: 0.7, peak: 0.34, sways: { times: 5, by: 0.25, moves: 0.12 } }));
+        s.from(0.35, () => s.air({ type: 'bandpass', freq: 1240, q: 0.9, peak: 0.2, sways: { times: 7, by: 0.3, moves: 0.1 } }));
+        s.air({ type: 'lowpass', freq: 330, q: 0.5, peak: 0.42, sways: { times: 2, by: 0.45, moves: 0.3 } });
+        s.strew(46, (at) => s.from(s.between(-0.8, 0.8), () => bubble(s, at, s.between(360, 1050), s.between(0.03, 0.1))));
+        s.strew(3, (at, i) => s.from([0.6, -0.55, 0.2][i], () => glass(s, at, [587, 880, 659][i], 1.1, 0.07)));
+      },
+    },
+    /** A life runs low: under the water something large and slow beats. */
+    tight: {
+      seconds: ROUND, level: -20, draw(s) {
+        s.hum({ type: 'triangle', freq: 147, peak: 0.12, sways: { times: 4, by: 0.5 } });
+        s.hum({ type: 'sawtooth', freq: 220, peak: 0.07, lowpass: 800, sways: { times: 6, by: 0.6 } });
+        for (let i = 0; i < 14; i++) {
+          thud(s, i * 2, 128, 0.26, 0.42);
+          thud(s, i * 2 + 0.32, 140, 0.2, 0.24);
+        }
+      },
+    },
+  },
+  room(at) {
+    if (at.page !== 'match') return ['court'];
+    const { you, foe } = at.board, close = Math.min(you.life, foe.life) <= 2000 || (you.can_lose ?? 0) >= you.life;
+    return close ? ['court', 'tight'] : ['court'];
+  },
+  hears,
+} satisfies Palette<DuelBoard>;
