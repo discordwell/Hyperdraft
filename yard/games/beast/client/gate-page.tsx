@@ -13,6 +13,7 @@ import { GATE_HEALTH, gateStart } from "./gate.ts";
 import { TAP } from "./phone/rect.tsx";
 import { Card, useCardPicture } from "./pictured.tsx";
 import type { Shape } from "./shape.tsx";
+import { liesIn } from "./skin/pictures.ts";
 import { cardFace, upgradesOf } from "./wiki.tsx";
 
 export const GATE_WORDS = {
@@ -48,7 +49,7 @@ const lies = (i: number, held: boolean): CSSProperties => ({
 
 function SmallPicture(props: { readonly card: string | null }) {
   const art = useCardPicture(props.card);
-  return <span style={{ flex: "none", width: 64, height: 64 }}>{art !== null && <Art artKey={art} w={64} h={64} fit="cover" style={{ borderRadius: 4, objectPosition: "50% 38%" }} />}</span>;
+  return <span style={{ flex: "none", width: 64, height: 64 }}>{art !== null && <Art artKey={art} w={64} h={64} fit="cover" style={{ borderRadius: 4, objectPosition: liesIn(art, 64, 64) }} />}</span>;
 }
 
 function DeckTile(props: { readonly deck: GateDeck; readonly phone: boolean; readonly send: Send<Shape> }) {

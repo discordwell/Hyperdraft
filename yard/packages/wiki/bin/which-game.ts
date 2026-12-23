@@ -49,7 +49,8 @@ async function onPack(manifest: Manifest, what: string, data: PackWikiData): Pro
   const art = manifest.art;
   if (art === undefined) return { ...wiki, finals: files };
   const dir = pathIn(manifest, `${art.run}/final/${art.style}`);
-  return { ...wiki, finals: new Map([...finalsIn(dir), ...files]), pointers: pointersIn(dir), ...(data.drawings === undefined ? {} : { drawings: data.drawings }) };
+  const cards = data.cardPictures === undefined ? null : await cardDrawer(manifest, pathIn(manifest, data.cardPictures));
+  return { ...wiki, finals: new Map([...finalsIn(dir), ...files]), pointers: pointersIn(dir), ...(data.drawings === undefined ? {} : { drawings: data.drawings }), ...cards };
 }
 
 /** A glyph as a client's glyph set gives it (shell game.ts `GameClient.glyphs`): an SVG body on a 24 by 24 grid, and its name. */
@@ -94,13 +95,25 @@ export function drawOf(manifest: Pick<Manifest, "id">, what: string, client: Dra
   };
 }
 
+/** The pictures of the cards alone, drawn by a module of the game's own (pack.ts `PackWikiData.cardPictures`) loaded as its client is. */
+async function cardDrawer(manifest: Manifest, module: string): Promise<{ readonly draw: Draw; readonly drawSmall: DrawSmall }> {
+  const { loadClientPart } = await import("../../shell/node/load.ts");
+  const wiki = await loadClientPart<NonNullable<DrawingClient["wiki"]>>(manifest, module);
+  if (wiki.cardPicture === undefined) throw new ManifestError(`${manifest.id}'s wiki draws its cards with ${module}, which exports no \`cardPicture\` (packages/shell/src/game.ts WikiParts)`);
+  const draw: Draw = (key, size) => {
+    const cells = cellsOf({ wiki }, key, CARD_CELLS.face);
+    return cells === null ? null : cellsPicture(cells, size);
+  };
+  return { draw, drawSmall: smallOf({ wiki }) };
+}
+
 /** The small pictures of the cards a client draws in cells: the page a run is planned from has all of them (2026-12-23). */
-export const smallOf = (client: DrawingClient): DrawSmall => (key) => {
+export const smallOf = (client: Pick<DrawingClient, "wiki">): DrawSmall => (key) => {
   const cells = cellsOf(client, key, CARD_CELLS.small);
   return cells === null ? null : cellsPicture(cells, CARD_CELLS.small);
 };
 
-const cellsOf = (client: DrawingClient, key: string, { w, h }: { readonly w: number; readonly h: number }): Cells | null => {
+const cellsOf = (client: Pick<DrawingClient, "wiki">, key: string, { w, h }: { readonly w: number; readonly h: number }): Cells | null => {
   const card = cardIn(key);
   return card === null ? null : (client.wiki?.cardPicture?.(card, w, h) ?? null);
 };

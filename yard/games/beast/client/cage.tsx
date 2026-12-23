@@ -25,7 +25,6 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { foePage, thingPage } from "./wiki.tsx";
 import { ACT_THREE_THINGS } from "../content/act3/things.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
-import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
@@ -50,7 +49,7 @@ import { KINDS } from "../mechanics/cage/cards.ts";
 import { cageCounts } from "../mechanics/cage/counts.ts";
 import type { CageCountId } from "../mechanics/cage/counts.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { ENTER_TIP, MARKS, cageLine, cageTrophyText, nextSaid, numberWord, stepLine, storedSaid, wanedSaid } from "../mechanics/cage/words.ts";
+import { ENTER_TIP, MARKS, cageLine, cageTrophyText, nextSaid, numberWord, storedSaid, wanedSaid } from "../mechanics/cage/words.ts";
 import { headWord } from "../mechanics/dare/index.ts";
 import { CLEAN_DOOR, cleanPaySaid } from "../mechanics/dare/clean.ts";
 import { CAGE } from "../mechanics/types.ts";
@@ -685,6 +684,13 @@ export function EndGives(props: { readonly n: number; readonly from: number; rea
   return <span data-end-gives={String(props.n)} data-preview="" style={{ position: "absolute", left: `${100 * from}%`, top: 0, bottom: 0, width: `${100 * w}%`, background: `repeating-linear-gradient(135deg, ${HIS} 0 3px, transparent 3px 7px)`, borderRight: `2px solid ${HIS}`, boxSizing: "border-box" }} />;
 }
 
+/** The notch on a thing's bar where this turn's Fright makes it change its move (mechanics/cage/foes `brink`; 2026-12-23): none where it breaks first. */
+export function Brink({ thing: x }: { readonly thing: Pick<CageThing, "nerve" | "foe"> }) {
+  const at = x.foe?.brink;
+  if (at === undefined || at >= x.nerve) return null;
+  return <span data-brink={String(at)} style={{ position: "absolute", left: `${(100 * at) / Math.max(1, x.nerve)}%`, top: 0, bottom: 0, width: 3, marginLeft: -1.5, background: PALETTE.lemon, boxShadow: `0 0 0 1.5px ${PALETTE.ink}` }} />;
+}
+
 /** The nerve bar (2.1): Fright fills it in his chalk; past its nerve, a run past the end for the panic; a preview dashed. */
 function NerveBar({ thing: x, preview, gives, up }: ThingPreview & { /** How far it has stood up (door.tsx `useRises`). */ readonly up: number; /** The Fright the end of the turn then gives it (`CageTurn.doors`). */ readonly gives: number }) {
   const { fright, nerve, panic } = x;
@@ -704,6 +710,7 @@ function NerveBar({ thing: x, preview, gives, up }: ThingPreview & { /** How far
         <LandsOn thing={x} />
         {ghost !== null && ghost > fill && <span data-preview="" style={{ position: "absolute", left: `${100 * fill}%`, top: 0, bottom: 0, width: `${100 * (ghost - fill)}%`, border: `1.5px dashed ${HIS}`, boxSizing: "border-box" }} />}
         <EndGives n={gives} from={preview?.fright ?? fright} nerve={nerve} />
+        <Brink thing={x} />
       </span>
       {overW > 0 && (
         <span
@@ -1474,7 +1481,7 @@ export function CageCounts(props: CageCountsProps) {
   // the count stands with no number of its own while the card's ghost says what it would be.
   const hypeGhost = ghostOf(hype?.n ?? props.held ?? 0, pv?.hype);
   const chalkGhost = ghostOf(props.chalk, pv?.chalk);
-  if (hype === null && hypeGhost === null && c.noise === null && props.chalk <= 0 && powers === 0 && c.step === undefined) return null;
+  if (hype === null && hypeGhost === null && c.noise === null && props.chalk <= 0 && powers === 0) return null;
   return (
     <div data-region="cage-counts" style={{ ...at(props.box), display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center", gap: 6, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
       {hype !== null && <Count glyph="hype" chip n={hype.n} field={VALUE.hype} ghost={hypeGhost} attrs={CLEAR} tip={{ title: `Hype: ${hype.n}`, line: hype.read ? says("hype") : HYPE_UNREAD }} />}
@@ -1482,22 +1489,8 @@ export function CageCounts(props: CageCountsProps) {
       {c.noise !== null && <Count glyph="noise" chip n={c.noise} field={VALUE.noise} ghost={ghostOf(c.noise, pv?.noise)} attrs={CLEAR} tip={{ title: `Big noise this turn: ${c.noise}`, line: says("noise") }} />}
       {props.chalk > 0 && <Count glyph="chalk" tone="his" n={props.chalk} field={VALUE.chalk} ghost={chalkGhost} attrs={CLEAR} tip={{ title: `${TROPHIES.chalk.name}: ${props.chalk}`, line: `Your next card also gives every loose thing ${props.chalk} Fright.` }} />}
       {powers > 0 && <Count glyph="power" chip n={null} attrs={{ "data-powers": String(powers) }} tip={{ title: powers === 1 ? "A card still at work" : `${cap(numberWord(powers))} cards still at work`, line: powersLine(c) }} />}
-      {c.step !== undefined && <StepChip step={c.step} />}
     </div>
   );
-}
-
-/**
- * The room's bonus (ask A1-optional-steps, built by A4 r1's fixer, 2026-12-19): the crowd's thumbs-up by his plate, the
- * step's name and what it asks and pays behind its hover, as the text game says it (`stepLine`), where it stands now
- * included. It is marked his once it is done.
- */
-function StepChip(props: { readonly step: NonNullable<CageView["step"]> }) {
-  const v = props.step;
-  const done = v.now === "kept" || (v.now === "met" && !v.instead);
-  // The thumb alone read as his likes (2026-12-22): on a desk the chip says the word.
-  const phone = useForm() === "phone";
-  return <Count glyph="liked" chip n={phone ? null : "BONUS"} size={phone ? 18 : 15} tone={done ? "his" : "plain"} name="Bonus" attrs={{ "data-step": v.now }} tip={{ title: `Bonus: ${v.name}`, line: stepLine(v) }} />;
 }
 
 /** What Hype says while no card in the deck reads it: what turns it into something, and that none is held yet. */
