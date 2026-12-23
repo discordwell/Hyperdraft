@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { say } from '../audio';
 import { usePlay } from '../kit';
+import { heavyOf } from '../kit/carry';
 import { still } from '../kit/motion';
 import { Bits, burst, ring, scrap } from './bits';
 import { clockOf, isLast } from './clock';
@@ -128,21 +129,25 @@ export function Blows() {
   useLayoutEffect(() => {
     const top = board.stack[0], does = beat?.kind === 'falls' && top ? doesOf(top, top.card ? card(top.card) : undefined) : null;
     if (!does) return;
-    const from = does === 'burn' ? lay(top.card ?? top.id) : null, late = from ? 240 : 60;
+    // A card you have just let go of is still on its way to the table: first it lies there, then it happens.
+    const comes = step?.kind === 'cast' && step.by === 'you' && step.source === top.id && !still() ? 230 : 0;
+    // One of yours that strikes for the spell strikes from where it stands, and is not struck itself.
+    const by = does === 'burn' && top.targets.length > 1 && /creature you control\b.*\bdeals damage equal to its power to/is.test((top.card && card(top.card)?.text) || '') ? top.targets[0] : null;
+    const from = does === 'burn' ? lay(by ?? top.card ?? top.id) : null, late = comes + (from ? (comes ? 180 : 240) : 60), flew = from ? late - comes - 40 : 0;
     draw(top.targets.flatMap((t, i) => {
-      const at = lay(t);
+      const at = t === by ? null : lay(t);
       if (!at) return [];
-      if (!i) say(does, { after: late / 1000, pan: pan(at.x) });
+      if (!i || (by && i === 1)) say(does, { after: late / 1000, pan: pan(at.x) });
       if (!still()) {
         const body = el(`thing:${t}`)?.querySelector<HTMLElement>('.mx-unit-in, .mx-life');
-        if (does === 'grow') body?.animate([{ transform: 'none' }, { transform: 'scale(1.16)', offset: 0.35 }, { transform: 'none' }], { duration: 420, easing: 'ease-out', composite: 'add' });
+        if (does === 'grow') body?.animate([{ transform: 'none' }, { transform: 'scale(1.16)', offset: 0.35 }, { transform: 'none' }], { duration: 420, delay: late, easing: 'ease-out', composite: 'add' });
         else if (does !== 'hold') {
           flares(body, late, late + 70, 1.8);
           gives(body, from ? at.x - from.x : 0.3, from ? at.y - from.y : 1, 3, { after: late + 70, turn: 0.6 });
           bits.current?.add(burst(scrap, { x: at.x, y: at.y, n: 12, speed: 420, colours: does === 'burn' ? ['#d5302c', '#f2b632', '#fff6e2'] : ['#fff6e2', '#1fa3b4', '#14243c'], after: late + 60 }));
         }
       }
-      return [{ mark: does, x: at.x, y: at.y, from, n: null, size: 1.1, late, flew: from ? 200 : 0 }];
+      return [{ mark: does, x: at.x, y: at.y, from, n: null, size: 1.1, late, flew }];
     }));
     // One beat, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -151,7 +156,7 @@ export function Blows() {
   // Something has touched the table: a ring goes out over the cloth, and what is heavy shakes it.
   const stirs = (id: string, heavy: number) => {
     const at = lay(id);
-    if (!at || still() || board.you.lands.includes(id) || board.foe.lands.includes(id)) return;
+    if (!at || still() || board.stack.some((i) => i.id === id) /* a spell only lies there until it happens */ || board.you.lands.includes(id) || board.foe.lands.includes(id)) return;
     bits.current?.add([ring(at.x, at.y + at.h * 0.48, at.w * 0.62, '#fff6e2', 0, 340), ...burst(scrap, { x: at.x, y: at.y + at.h * 0.4, dx: 0, dy: -1, wide: 1.5, n: 3 + heavy * 9, speed: 260 + heavy * 160, colours: ['#fff6e2', ...paper(id)], size: 0.6, falls: 900, lives: 460 })]);
     if (heavy >= 0.5) jolts(lying(), 0, 1, heavy * 6, 0, false);
   };
@@ -164,10 +169,10 @@ export function Blows() {
   }, []);
 
   // What has died is torn in two where the frame has laid a copy of it; what is new is put down on the table with its weight.
-  const was = useRef<{ n: number; there: Set<string>; lands: Set<string>; active: string } | null>(null);
+  const was = useRef<{ n: number; there: Set<string>; lands: Set<string>; stack: Set<string>; active: string } | null>(null);
   useEffect(() => {
     const there = new Set((['you', 'foe'] as const).flatMap((who) => [...board[who].creatures, ...board[who].others])), lands = new Set([...board.you.lands, ...board.foe.lands]), before = was.current, n = step?.n ?? 0;
-    was.current = { n, there, lands, active: board.active };
+    was.current = { n, there, lands, stack: new Set(board.stack.map((i) => i.id)), active: board.active };
     let nth = 0;
     for (const gone of document.querySelectorAll<HTMLElement>('.t-moving > .mx-unit[data-gone=dies]:not([data-torn])')) {
       const r = gone.getBoundingClientRect(), home = own.current?.getBoundingClientRect(), after = nth++ * 90;
@@ -179,14 +184,15 @@ export function Blows() {
     }
     if (!before || lookingBack || n < before.n || step?.undoes != null) return;
     nth = 0;
-    for (const id of there) { // what a hand played the frame lays down (`t-lands`); what comes by itself is put there here
-      if (before.there.has(id) || before.lands.has(id) || id === step?.source) continue;
+    for (const id of there) { // what a hand played the frame lays down (`t-lands`); what comes by itself, or was a spell until now, is put there here
+      const spell = before.stack.has(id);
+      if (before.there.has(id) || before.lands.has(id) || (id === step?.source && !spell)) continue;
       const thing = el(`thing:${id}`), body = thing?.querySelector<HTMLElement>('.mx-unit-in'), down = 250 + nth++ * 110;
       if (!thing || !body) continue;
-      say('laid', { after: down / 1000, pan: pan(lay(id)?.x ?? 0), gain: -1 });
+      say(spell ? 'down' : 'laid', { after: down / 1000, pan: pan(lay(id)?.x ?? 0), gain: spell ? heavyOf(card(id)) * 7 - 3 : -1 });
       if (still()) continue;
       body.animate([{ transform: 'translateY(-22px) scale(1.16) rotate(-3deg)' }, { transform: 'translateY(-22px) scale(1.16) rotate(-3deg)', offset: (down - 70) / (down + 190), easing: 'cubic-bezier(.6,0,1,.6)' }, { transform: 'scale(1.04, .94)', offset: down / (down + 190) }, { transform: 'scale(.99, 1.02)', offset: (down + 90) / (down + 190) }, { transform: 'none' }], { duration: down + 190, composite: 'add' });
-      setTimeout(() => stirs(id, Number(card(id)?.power ?? 1) / 8), down); // by then the row has moved up for it
+      setTimeout(() => stirs(id, spell ? heavyOf(card(id)) : Number(card(id)?.power ?? 1) / 8), down); // by then the row has moved up for it
     }
     nth = 0;
     for (const id of lands) if (!before.lands.has(id) && !before.there.has(id)) say('pane', { after: 0.24 + nth++ * 0.09, pan: pan(lay(id)?.x ?? 0) });
