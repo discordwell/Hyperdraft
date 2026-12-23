@@ -61,12 +61,12 @@ export const pressed = (r: Rect, at: number = TAP): Rect => {
 };
 
 /**
- * A letter's width as a share of the type's size, generous: the display face is Avenir Next Condensed or its fallbacks
- * (skin.tsx `FACES`: Arial Narrow, Helvetica Neue, Arial), which on a machine without it is Arial's wider letters; the
- * body face Avenir Next or its fallbacks. `caps` is a word set in the display face's capitals, with the display's
- * tracking: HEADBUTT at 11 px stood about 62 px wide in Chromium on a machine without the face (0.71 a letter), so 0.74.
+ * A letter's width as a share of the type's size, generous, in the game's own letters (letters.ts; until they are here
+ * the page writes in others of the same width). Of a card's name or a word of its text the widest takes 0.62 a letter in
+ * the cut's capitals (`caps`, `display`), and 0.56 at their narrowest (`slip`, a name on a phone's hand), a figure 0.48;
+ * a sentence takes 0.45 a letter in the words' face.
  */
-export const EM = { display: 0.64, body: 0.56, digits: 0.6, caps: 0.74 } as const;
+export const EM = { display: 0.64, body: 0.5, digits: 0.5, caps: 0.64, slip: 0.57 } as const;
 export type Face = keyof typeof EM;
 
 /** How wide `chars` letters stand at `px` in `face`. */

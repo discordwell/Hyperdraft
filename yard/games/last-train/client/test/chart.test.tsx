@@ -44,7 +44,7 @@ function modelOf(s: GameState, more: Partial<Model> = {}): Model {
 /** A store of the shell's fixture game that answers with this page's model and legal actions, and this game's words. */
 function storeFor(m: Model): Store<GameShape> {
   const real = new Store({ randomSeed: () => 1, strict: true, game: tiny, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  const snap = { ...real.getSnapshot(), legal: m.legal, model: m };
+  const snap = { ...real.getSnapshot(), legal: m.legal, offered: m.legal, model: m };
   const client = { ...tiny, words: { ...tiny.words, keywords: {}, terms, kinds: KINDS, block: BLOCK_WORDS }, glyphs: GLYPH_SET, art: { picture: () => null, figure: () => null, standIn: () => () => '<svg xmlns="http://www.w3.org/2000/svg"/>' }, wiki: { thingPage } };
   return new Proxy(real as unknown as Store<GameShape>, {
     get(t, p) {

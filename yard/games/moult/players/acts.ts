@@ -83,6 +83,9 @@ if (part < 0) {
     const [name, how] = who.split("=") as [string, string];
     const [pilot, planted] = how.split(":") as [string, string | undefined];
     let state = structuredClone(b.state) as GameState;
+    // `--health 2`: so much more of it, and room for it.
+    state.run.maxHp += Number(flag("health", "0"));
+    state.run.hp += Number(flag("health", "0"));
     let p = PILOTS[pilot.replace(/\W.*/, "")]!();
     if (planted !== undefined) {
       const [cards, relics, way, wants] = planted.split("|") as [string, string?, string?, string?];
@@ -105,7 +108,8 @@ if (part < 0) {
       if (next.screen.screen === "encounter") turn = next.screen.enc.turn;
       if (next.run.act > state.run.act) hp.push(next.run.hp);
       state = next;
-      if (turn > 80) break;
+      // `--to 2`: the end of Act 2 is far enough.
+      if (turn > 80 || state.run.act > Number(flag("to", "3"))) break;
     }
     const won = state.screen.screen === "over" && (state.screen as { result?: string }).result === "won";
     process.stdout.write(`${JSON.stringify({ who: name, seed: b.seed, start: b.act, won, act: state.run.act, by: won ? null : id, hp, fights, deck: Object.values(state.run.deck).map((c) => `${c.card}${c.tier > 0 ? "+" : ""}`), relics: state.run.relics })}\n`);

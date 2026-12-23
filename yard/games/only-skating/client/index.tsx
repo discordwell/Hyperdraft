@@ -27,11 +27,11 @@ import { runSaid } from "./end.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
-import { tutorial } from "./guide.ts";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine, regularLine } from "./hard.ts";
 import { heard } from "./heard.ts";
 import { INTRO } from "./intro.ts";
+import { lesson } from "./lesson.ts";
 import { nextPictures } from "./next.ts";
 import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
@@ -39,6 +39,7 @@ import { FORMS_LAID } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { upgradeFaces } from "./turn.tsx";
+import { turn } from "./turns.ts";
 import { viewsOf } from "./views.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -155,14 +156,16 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // The gesture table (gestures.tsx): a card dragged onto the stage or its foe, the line dragged onto a foe to land,
   // the kicktail sticker clicked to ride on or end the turn, every other action clicked.
   gestures,
-  // The first fight's guide (guide.ts), in the shell's own bubble beside what it speaks of.
-  tutorial,
+  // Six positions before a new player's first run (lesson.ts).
+  lesson,
   frames,
   facts,
   // The desk and a phone held on its side (LN4011 to LN4014; the architect's decision 3).
   forms: FORMS_LAID,
   // His window is 1728 by 934 (the owner, 2026-12-22): every page fills it, with no plain band at its sides.
   fillsWindow: true,
+  // One page rides past and the next comes (turns.ts).
+  turn,
   // A card's upgrades in its held explanation, the shell's one way for every game (LN528): a right click on an offered
   // or chosen card, or a finger's hold, shows each tier above it as the card it becomes (turn.tsx `upgradeFaces`).
   upgradesOf: (face) => upgradeFaces(face),

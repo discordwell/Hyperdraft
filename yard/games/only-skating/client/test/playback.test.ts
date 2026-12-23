@@ -28,7 +28,21 @@ describe("a landing played back", () => {
       expect(stepAt(p, 0)).toBe(0);
       expect(p.steps[stepAt(p, p.sum - 1)!]).toMatchObject(p.landing.tally.at(-1)!);
       expect(stepAt(p, p.sum)).toBeNull();
-      expect(p.hit - p.sum).toBeGreaterThanOrEqual(300);
+      expect(p.hit - p.sum).toBeGreaterThanOrEqual(220);
+      // The number sets out for whom it hits once it has been seen to stand.
+      expect(p.leaves - p.sum).toBeGreaterThanOrEqual(60);
+    }
+  });
+
+  it("counts faster and faster, and from three tricks on holds its breath before the sum", () => {
+    for (const n of [2, 3, 5, 9]) {
+      const p = playbackOf(landing(n));
+      for (let i = 1; i < n; i++) expect(p.steps[i]!.ms, `${n} tricks, the ${i + 1}th`).toBeLessThanOrEqual(p.steps[i - 1]!.ms);
+      expect(p.steps[0]!.ms).toBeGreaterThan(p.steps.at(-1)!.ms);
+      expect(p.counted).toBeLessThanOrEqual(1500 + n);
+      expect(p.sum - p.counted).toBe(n < 3 ? 0 : 120);
+      // Nothing new is said in it.
+      expect(stepAt(p, p.sum - 1)).toBe(n - 1);
     }
   });
 

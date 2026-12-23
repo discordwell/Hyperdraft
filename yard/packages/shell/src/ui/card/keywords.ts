@@ -1,5 +1,5 @@
 // What a card's rules text marks (game.ts `CardFace.text`): each keyword the game defines (`GameWords.keywords`)
-// prints in small caps with its meaning a tooltip away, and each `{glyph:<name>}` is drawn as the game's glyph, its
+// prints bold with its meaning a tooltip away, and each `{glyph:<name>}` is drawn as the game's glyph, its
 // title the tooltip. Pure, so a test reads it without a browser.
 //
 // A game that gives its terms (game.ts `GameWords.terms`; the YARD kit's design 2.1) has every marked word found by its
@@ -50,8 +50,27 @@ export function markedIn(text: string, source: WordSource): { readonly start: nu
   return findTerms(source, text).map((h) => ({ start: h.start, end: h.end, keyword: { name: h.term.name, meaning: h.term.short, term: h.term.id } }));
 }
 
+/**
+ * The texts read so far, by where their words come from. A game's terms are some hundred forms and names, each looked for
+ * in the whole text, and every card on the page is drawn again at every step: read anew each time, the words were four
+ * tenths of the scripts' time as a fight opened. The oldest goes when there are more than `READ_MAX`.
+ */
+const read = new WeakMap<WordSource, Map<string, readonly TextPart[]>>();
+const READ_MAX = 2000;
+
 /** Rules text as parts to draw: plain runs, keywords and glyphs, in reading order. */
-export function textParts(text: string, keywords: WordSource): TextPart[] {
+export function textParts(text: string, keywords: WordSource): readonly TextPart[] {
+  let texts = read.get(keywords);
+  if (texts === undefined) read.set(keywords, (texts = new Map()));
+  const known = texts.get(text);
+  if (known !== undefined) return known;
+  const parts = partsOf(text, keywords);
+  if (texts.size >= READ_MAX) texts.delete(texts.keys().next().value!);
+  texts.set(text, parts);
+  return parts;
+}
+
+function partsOf(text: string, keywords: WordSource): TextPart[] {
   const out: TextPart[] = [];
   let at = 0;
   for (const m of text.matchAll(GLYPH)) {

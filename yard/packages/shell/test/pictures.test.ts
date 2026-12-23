@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { measuredBy, sentCopy, sizeOf } from "../node/pictures.ts";
+import { measuredBy, sentCopy, sizeOf, stillFrom } from "../node/pictures.ts";
 import { SENT, sentRow } from "../src/art/sent.ts";
 import { loadsFinal } from "../src/art/names.ts";
 
@@ -79,6 +79,13 @@ describe.skipIf(!able)("the copy the page is sent", () => {
     expect(a.w / 400).toBeCloseTo(0.5, 1);
     expect(b.w / 900).toBeCloseTo(a.w / 400, 2);
     expect(b.h / 700).toBeCloseTo(a.h / 800, 2);
+  });
+
+  // A game's own photograph of its 3D title is a JPEG, and stands small in the page before the script as its paintings do.
+  it("knows a JPEG's size, and makes its still", async () => {
+    const photograph = paint("title.jpg", 1200, 500);
+    expect(sizeOf(photograph)).toEqual({ w: 1200, h: 500 });
+    expect(await stillFrom(photograph, 1728)).toMatch(/^data:image\/webp;base64,/);
   });
 
   it("is the file itself where the painting was not fetched", async () => {

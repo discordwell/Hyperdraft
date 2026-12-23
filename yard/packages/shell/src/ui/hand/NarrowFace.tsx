@@ -4,9 +4,10 @@
 
 import type { CSSProperties, PointerEvent } from "react";
 import { useLayoutEffect, useRef } from "react";
-import type { CardFace } from "../../game.ts";
+import type { CardFace, SlotAt } from "../../game.ts";
 import type { Says } from "../../page.ts";
 import { saysAttrs } from "../../page.ts";
+import { useForm } from "../../app/box.ts";
 import { useStore } from "../../app/context.tsx";
 import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
@@ -63,18 +64,20 @@ export function NarrowFace(props: {
   const f = props.face;
   const { w, h } = props;
   const slots = useStore().skin.card;
+  const at: SlotAt = { form: useForm(), w };
   const flying = useFlying(f.uid);
   const el = useRef<HTMLDivElement>(null);
   // Its whole words and its page, for the explanation of the control round it (card/faces.ts).
   useLayoutEffect(() => {
     if (el.current !== null) setCardFace(el.current, f);
   });
+  const own = slots?.whole?.({ face: f, w, h, zone: props.zone ?? null, narrow: true, inSight: props.inSight, playable: props.playable, selected: props.selected === true, tips: false, says: props.says ?? null, readAt: 0, onCut: undefined });
   const radius = Math.min(10, w / 12);
   const room = Math.max(DISC, Math.min(w, props.inSight) - 2 * PAD);
   const says = props.says === null || props.says === undefined ? {} : saysAttrs(props.says);
   const rows = f.marks ?? (f.glyph === null ? [] : [[{ glyph: f.glyph }]]);
   const title = `${f.title}${f.upgraded ? "+" : ""}`;
-  const cost = slots?.cost !== undefined ? slots.cost(f) : f.cost === null ? null : (
+  const cost = slots?.cost !== undefined ? slots.cost(f, at) : f.cost === null ? null : (
     <span className="card-cost display" data-playable={props.playable ? "true" : "false"} aria-label={`costs ${f.cost}${props.playable ? "" : ", cannot be played now"}`} style={{ width: DISC, height: DISC, fontSize: 20 }}>
       {f.cost}
     </span>
@@ -96,34 +99,38 @@ export function NarrowFace(props: {
       onPointerDown={props.onPointerDown}
       style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...props.style, ...(flying ? { visibility: "hidden" } : {}) }}
     >
-      <svg width={w} height={h} style={{ position: "absolute", inset: 0, overflow: "visible" }} aria-hidden="true">
-        <path d={framePath(w, h, 3, radius)} style={{ fill: "var(--card)", stroke: (slots?.frame === "game" ? null : rarityFrame(f.rarity)) ?? "var(--card-frame)", strokeWidth: 3 }} />
-        {f.upgraded && <path d={framePath(w - 10, h - 10, 1.5, Math.max(1, radius - 4))} transform="translate(5 5)" style={{ fill: "none", stroke: "var(--card-frame)", strokeWidth: 1.5 }} />}
-      </svg>
-      {slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={w} radius={radius + 1.5} words={false} /> : slots.rarity(f)}
-      <div style={{ position: "absolute", left: PAD, width: room, top: PAD, bottom: PAD + 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}>
-        <div className="card-window" style={{ position: "relative", width: room, flex: 1, minHeight: DISC, overflow: "hidden", borderRadius: 2 }}>
-          {f.art !== null ? <Art artKey={f.art} w={room} h={h} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : f.glyph !== null && <Glyph name={f.glyph} size={Math.min(40, room - 6)} />}
-        </div>
-        {room >= NAME_ROOM - 2 * PAD && <Name title={title} room={room - 4} />}
-        {rows.length > 0 && h >= MARKS_AT && (
-          <div data-card-marks="" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
-            {rows.map((row, i) => (
-              <span key={i} style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", columnGap: 7, maxWidth: room }}>
-                {row.map((m, k) => (
-                  <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-                    {m.glyph !== undefined && <Glyph name={m.glyph} size={MARK.glyph} />}
-                    {m.text !== undefined && <span className="display" style={{ fontSize: MARK.text, lineHeight: 1 }}>{m.text}</span>}
+      {own ?? (
+        <>
+          <svg width={w} height={h} style={{ position: "absolute", inset: 0, overflow: "visible" }} aria-hidden="true">
+            <path d={framePath(w, h, 3, radius)} style={{ fill: "var(--card)", stroke: (slots?.frame === "game" ? null : rarityFrame(f.rarity)) ?? "var(--card-frame)", strokeWidth: 3 }} />
+            {f.upgraded && <path d={framePath(w - 10, h - 10, 1.5, Math.max(1, radius - 4))} transform="translate(5 5)" style={{ fill: "none", stroke: "var(--card-frame)", strokeWidth: 1.5 }} />}
+          </svg>
+          {slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={w} radius={radius + 1.5} words={false} /> : slots.rarity(f, at)}
+          <div style={{ position: "absolute", left: PAD, width: room, top: PAD, bottom: PAD + 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}>
+            <div className="card-window" style={{ position: "relative", width: room, flex: 1, minHeight: DISC, overflow: "hidden", borderRadius: 2 }}>
+              {f.art !== null ? <Art artKey={f.art} w={room} h={h} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : f.glyph !== null && <Glyph name={f.glyph} size={Math.min(40, room - 6)} />}
+            </div>
+            {room >= NAME_ROOM - 2 * PAD && <Name title={title} room={room - 4} />}
+            {rows.length > 0 && h >= MARKS_AT && (
+              <div data-card-marks="" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
+                {rows.map((row, i) => (
+                  <span key={i} style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", columnGap: 7, maxWidth: room }}>
+                    {row.map((m, k) => (
+                      <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+                        {m.glyph !== undefined && <Glyph name={m.glyph} size={MARK.glyph} />}
+                        {m.text !== undefined && <span className="display" style={{ fontSize: MARK.text, lineHeight: 1 }}>{m.text}</span>}
+                      </span>
+                    ))}
                   </span>
                 ))}
-              </span>
-            ))}
+              </div>
+            )}
           </div>
-        )}
-      </div>
-      <span {...says} style={{ position: "absolute", left: PAD, top: PAD }}>{cost}</span>
-      {f.also !== undefined && <CardAlso mark={f.also} left={PAD} top={PAD + DISC + 4} />}
-      {f.pinned !== undefined && <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: room + 2 * PAD, pointerEvents: "none" }}>{slots?.pinned?.(f.pinned, h)}</div>}
+          <span {...says} style={{ position: "absolute", left: PAD, top: PAD }}>{cost}</span>
+          {f.also !== undefined && <CardAlso mark={f.also} left={PAD} top={PAD + DISC + 4} />}
+          {f.pinned !== undefined && <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: room + 2 * PAD, pointerEvents: "none" }}>{slots?.pinned?.(f.pinned, h, at)}</div>}
+        </>
+      )}
     </div>
   );
 }

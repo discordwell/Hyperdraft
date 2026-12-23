@@ -14,6 +14,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Card, RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -23,6 +24,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer } from "../../../packages/shell/src/ui/Offer.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
+import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import type { TakeOutAt, TakeOutCard } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -30,8 +32,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { BerthItem } from "./chart.tsx";
-import { STRIP } from "./strip.tsx";
-import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, REWARD_AROUND, RunBody, TrainBar, berthLay, bible, bossName, nameOfStop } from "./chart.tsx";
+import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, RunBody, TrainBar, berthLay, bible, bossName, nameOfStop } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape, Won } from "./shape.tsx";
 import { BERTH } from "../content/keys.ts";
@@ -39,18 +40,22 @@ import { SHE_BUYS } from "../mechanics/road/shop.ts";
 import { ART, CONTROL, ZONE, berthOfPayload, cardKind, faceOf, inPictures, keptDeck, pageObs } from "./shape.tsx";
 import { art, hasOwnCar } from "./art.tsx";
 import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, OUT_FACE, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
+import type { OfferLay } from "./land.tsx";
+import { OFFER_FACE, landLay, lostDim, offerLay, offerAsks, phoneOfferUnder } from "./land.tsx";
 import { SLOT } from "./layout.tsx";
 import { AGAIN } from "./ran.ts";
 import { castName, closingOf } from "./said.ts";
-import { trainNow, trainWon } from "./road.tsx";
+import { trainNow } from "./road.tsx";
 import { startPage } from "./start.tsx";
 import type { Found } from "./find.tsx";
-import { FindPlace, findLayout } from "./find.tsx";
+import { offerOf, useComes } from "./going.ts";
+import { FindPlace, findLayout, findUnder } from "./find.tsx";
 import type { Staging } from "./staged.tsx";
 import { Front, Moving, atRest, moves, painted, shopStaging, stagingOf } from "./staged.tsx";
 import type { Given } from "./stop.tsx";
-import { BillOn, GivenThing, HIS_BILL, SELL_WORDS, collecting, footOf, givenCards, onItsWay, stopPicture } from "./stop.tsx";
-import { phoneDrawerFace, phoneSeamPanel } from "./phone/pages.tsx";
+import { BillOn, GivenThing, HIS_BILL, SELL_WORDS, collecting, footOf, givenCards, onItsWay, stopOf, stopPicture } from "./stop.tsx";
+import { PHONE_FACE, phoneDrawerFace, phoneSeamPanel } from "./phone/pages.tsx";
+import { phoneFindUnder } from "./phone/views.tsx";
 import { PhoneScenePanel } from "./phone/scene.tsx";
 import { SilentPicture } from "./silent.tsx";
 
@@ -283,11 +288,6 @@ export function Lines(props: { readonly lines: readonly Said[] }) {
 }
 
 /** An offered card: large enough that its name and words read whole. */
-export const REWARD_CARD = { w: 188, h: 262 } as const;
-const CARD = REWARD_CARD;
-/** And the face a tall page holds, drawn larger still, words and all, as far as `most`: a choice of three is the whole page. */
-const REWARD_LARGE = { w: 226, h: 315, most: 1.39 } as const;
-
 /** The Berth's offers on a page, from the legal actions (the train's hub acts). */
 export function berthOf(m: Model): BerthItem[] {
   return m.legal.flatMap((l) => {
@@ -295,23 +295,6 @@ export function berthOf(m: Model): BerthItem[] {
     const b = berthOfPayload(l.action.action.payload);
     return b === null ? [] : [{ key: l.key, ...b }];
   });
-}
-
-/** An offered card on the reward's page: the face it is fitted at, and how many times as large it is drawn. */
-export type RewardFace = { readonly w: number; readonly h: number; readonly grown: number };
-
-/**
- * The reward's offered card: the largest face the client draws whole (the large one, the reward's, the crate's, the
- * hand's; test/faces.test.tsx) that the page's height holds between the strip and the Berth's row, `below` both of
- * them. Regression (2026-12-22, a whole run photographed at 1728 by 934): three cards of 188 px stood on an otherwise
- * empty page. Regression (early slice, verifier r3, its blocker): the Berth's row kept its cards at 72 by 100 to leave
- * the reward its room.
- */
-export function rewardCard(box: DesignBox, below: number): RewardFace {
-  const room = box.size.h - BAR_H - below - REWARD_AROUND;
-  const { w, h, most } = REWARD_LARGE;
-  if (h <= room) return { w, h, grown: Math.min(most, room / h) };
-  return { ...([CARD, SHOP_CARD, SLOT].find((c) => c.h <= room) ?? SLOT), grown: 1 };
 }
 
 // ---- the reward --------------------------------------------------------------------------------------------------------
@@ -371,7 +354,7 @@ export function payWords(w: Won): { readonly n: string; readonly tip: { readonly
 function Haul(props: { readonly won: Won; readonly o: Observation }) {
   const w = props.won;
   return (
-    <div data-region="haul" className="col" style={{ alignItems: "center", gap: 10 }}>
+    <div data-region="haul" className="col" style={{ alignItems: "center", gap: 4 }}>
       <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-title)" }}>
         {w.fight}: beaten
       </h2>
@@ -390,12 +373,17 @@ function Haul(props: { readonly won: Won; readonly o: Observation }) {
   );
 }
 
-/**
- * How tall the strip is where the train goes on running over the reward (strip.tsx; the stage's, scene.tsx): none with a
- * Berth's cards or its card set under it, nor where fittings are found, whose page is a place of its own (find.tsx).
- */
-export function rewardStrip(m: Props["model"]): number {
-  return berthOf(m).length > 0 || m.berthed !== undefined || fittingsOf(m) !== null ? 0 : STRIP.high;
+/** The room a page of what a fight paid keeps under the rail of its land (land.tsx): its cards at their least, or a carriage with the fittings on it; and at the foot the Berth's row. */
+export function offerUnder(m: Model, box: DesignBox): number {
+  const found = fittingsOf(m);
+  if (box.form === "phone") return found === null ? phoneOfferUnder(PHONE_FACE.h) : phoneFindUnder(box, found.length);
+  const below = offerBelow(m, box);
+  return found === null ? offerAsks(below) : below + findUnder(findArea(m, box, found.length));
+}
+/** What a Berth takes at the foot of such a page on a desk: its cards, or the one just set. */
+export function offerBelow(m: Model, box: DesignBox): number {
+  const berth = berthOf(m);
+  return berth.length > 0 ? berthLay(berth, box.size).h : m.berthed !== undefined ? BERTH_SET_H : 0;
 }
 
 /** The fittings offered on the reward's page, each with the action that takes it; null where a card is offered, or nothing. */
@@ -423,36 +411,44 @@ const FoundAt = (props: { readonly o: Observation }) => (
   </h2>
 );
 
-/** The room the page's words take over the place where fittings are found: a fight's heading and what it paid, each line said as it closed, or the name of where they were had. */
-export const FIND_HEAD = { haul: 112, line: 32, find: 60 } as const;
-const findHead = (won: Won | null): number => (won === null ? FIND_HEAD.find : FIND_HEAD.haul + FIND_HEAD.line * saidAt(won).length);
+/** The room the page's words take over the land: a fight's heading and what it paid, each line said as it closed, or the name of where the things were had. */
+export const HEAD = { haul: 112, line: CLOSE_ROW, found: 60 } as const;
+const headOf = (won: Won | null): number => (won === null ? HEAD.found : HEAD.haul + HEAD.line * saidAt(won).length);
 /** How far under those words their dark ground fades into the sky: every act's sky is bright behind the last of them. */
-const FIND_DUSK = 48;
+const DUSK = 48;
 /** The width LEAVE keeps at the foot, beside the carriage. */
 export const FIND_ASIDE = 118;
 
-/** Where fittings are found, on a desk: the page's words over the place, the fittings on their carriage, LEAVE in the corner. */
-function Find(props: Props & { readonly found: readonly Found[]; readonly leave: ActionKey | null; readonly below: number; readonly children: ReactNode }) {
-  const { box } = props;
-  const { left, right } = box.bleed ?? { left: 0, right: 0 };
-  const head = findHead(props.model.won ?? null);
-  const o = pageObs(props.model);
-  const l = findLayout({ w: box.size.w, h: box.size.h - BAR_H - props.below, bleed: Math.max(left, right), n: props.found.length, head, aside: props.leave === null ? 0 : FIND_ASIDE, phone: false });
+/** The words of a page of what a fight paid, in the sky of the land it was won on. */
+function Sky(props: { readonly box: DesignBox; readonly won: Won | null; readonly children: ReactNode }) {
+  const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
+  const head = headOf(props.won);
   return (
-    <>
-      <div data-region="reward" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: props.below }}>
-        <FindPlace l={l} picture={backdropOf(o?.inner.run.act ?? 1)} train={trainWon(o, props.model.won)} found={props.found} phone={false} />
-        <div className="col" style={{ position: "absolute", left: -left, right: -right, top: 0, height: head + FIND_DUSK, alignItems: "center", gap: 8, padding: "12px 16px 0", background: `linear-gradient(color-mix(in srgb, var(--game-ink-plum) 72%, transparent) ${head}px, transparent)`, color: "var(--game-ink-bone)" }}>
-          {props.children}
-        </div>
-        {props.leave !== null && (
-          <Plain actionKey={props.leave} tip={{ title: "Leave it", line: `Take no ${RELIC}, and go on.` }} moveOn="leave" style={{ position: "absolute", right: 16, bottom: 16 }}>
-            LEAVE
-          </Plain>
-        )}
-      </div>
-      <TrainBar model={props.model} send={props.send} />
-    </>
+    <div className="col" data-part="sky" style={{ position: "absolute", left: -left, right: -right, top: BAR_H, height: head + DUSK, alignItems: "center", gap: 8, padding: "7px 16px 0", boxSizing: "border-box", background: `linear-gradient(color-mix(in srgb, var(--game-ink-plum) 72%, transparent) ${head}px, transparent)`, color: "var(--game-ink-bone)" }}>
+      {props.children}
+    </div>
+  );
+}
+
+/** Where the desk's carriage with the fittings stands, over a Berth's row where one waits. */
+const findArea = (m: Model, box: DesignBox, n: number) => {
+  const { left, right } = box.bleed ?? { left: 0, right: 0 };
+  return { w: box.size.w, h: box.size.h - BAR_H - offerBelow(m, box), bleed: Math.max(left, right), n, aside: m.legal.some((l) => l.action.t === "inner" && l.action.action.t === "leaveRelic") ? FIND_ASIDE : 0, phone: false };
+};
+
+/** Where fittings are found, on a desk: the page's words in the sky, the fittings on their carriage, LEAVE in the corner. */
+function Find(props: { readonly model: Model; readonly box: DesignBox; readonly found: readonly Found[]; readonly rail: number }) {
+  const { model: m, box } = props;
+  const leave = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "leaveRelic")?.key ?? null;
+  return (
+    <div style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: offerBelow(m, box) }}>
+      <FindPlace l={findLayout({ ...findArea(m, box, props.found.length), rail: props.rail - BAR_H })} picture={backdropOf(pageObs(m)?.inner.run.act ?? 1)} found={props.found} phone={false} />
+      {leave !== null && (
+        <Plain actionKey={leave} tip={{ title: "Leave it", line: `Take no ${RELIC}, and go on.` }} moveOn="leave" style={{ position: "absolute", right: 16, bottom: 16 }}>
+          LEAVE
+        </Plain>
+      )}
+    </div>
   );
 }
 
@@ -469,56 +465,61 @@ export function UnderStrip(props: { readonly box: Props["box"]; readonly top: nu
   );
 }
 
-/** After a fight: a card of three, or the fittings a hard fight or a boss pays, and a Berth's card where one waits; and a Find's fittings. */
+/** After a fight, on the land it was won on: a card of three, or the fittings a hard fight or a boss pays, and a Berth's card where one waits; and a Find's fittings. */
 export function Reward(props: Props) {
-  const m = props.model;
+  const { model: m, box, send } = props;
   const o = pageObs(m)?.inner;
-  if (o === undefined || o.screen.view !== "reward") return <Page {...props} region="reward">{null}</Page>;
-  const choice = o.screen.choice;
-  const keyOf = (card: string): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "takeCard" && (l.action.action as { card?: string }).card === card)?.key ?? null;
-  const skip = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")?.key ?? null;
-  const leave = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "leaveRelic")?.key ?? null;
+  const page = useRef<HTMLDivElement>(null);
+  useComes(page, m, offerOf(o));
+  if (o === undefined || o.screen.view !== "reward") return <TrainBar model={m} send={send} />;
+  const { choice } = o.screen;
   const berth = berthOf(m);
-  const lay = berthLay(berth, props.box.size);
-  const room = berth.length > 0 ? lay.h : m.berthed !== undefined ? BERTH_SET_H : 0;
+  const below = offerBelow(m, box);
   const won = m.won ?? null;
-  const strip = props.box.form === "phone" ? 0 : rewardStrip(m);
-  const card = rewardCard(props.box, room + strip);
-  const berths = berth.length > 0 ? <BerthRow berth={berth} o={o} lay={lay} /> : m.berthed !== undefined && <BerthDone set={m.berthed} o={o} />;
   const found = fittingsOf(m);
-  // Regression (a player's look, 2026-12-23): a stop's three cards stood on a bare page, with no word of where she was.
-  const paid = won === null ? <FoundAt o={o} /> : <Haul won={won} o={o} />;
-  if (found !== null)
-    return (
-      <>
-        <Find {...props} found={found} leave={leave} below={room}>
-          {paid}
-        </Find>
-        {berths}
-      </>
-    );
-  if (choice.choice !== "card") return null;
+  const { rail, up } = landLay(m, box, offerUnder(m, box));
   return (
-    <>
-    {strip > 0 && <UnderStrip box={props.box} top={BAR_H + strip} />}
-    <Page {...props} region="reward" style={{ bottom: room, ...(strip > 0 ? { top: BAR_H + strip } : {}) }}>
-      {paid}
-      <div className="row" data-zone={ZONE.reward} style={{ justifyContent: "center", gap: 18, flexWrap: "nowrap" }}>
-        {choice.options.map((f, i) => (
-          <OfferedCard key={`${f.card}-${i}`} face={f} uid={1000 + i} actionKey={keyOf(f.card)} zone={ZONE.reward} w={card.w} h={card.h} grown={card.grown} tip={{ title: `Take ${f.name}`, line: "It goes into your deck." }} />
+    <div ref={page} data-region="reward" style={{ position: "absolute", inset: 0 }}>
+      {/* Regression (a player's look, 2026-12-23): a stop's three cards stood on a bare page, with no word of where she was. */}
+      <Sky box={box} won={won}>
+        {won === null ? <FoundAt o={o} /> : <Haul won={won} o={o} />}
+      </Sky>
+      {found !== null ? <Find model={m} box={box} found={found} rail={rail} /> : choice.choice === "card" && <Cards model={m} options={choice.options} at={offerLay(box.size.h, rail, below)} />}
+      {below > 0 && <Band box={box} h={below} />}
+      {berth.length > 0 ? <BerthRow berth={berth} o={o} lay={berthLay(berth, box.size)} /> : m.berthed !== undefined && <BerthDone set={m.berthed} o={o} />}
+      <TrainBar model={m} send={send} up={up} />
+    </div>
+  );
+}
+
+/** The cards offered, on the ground where the foes stood, and SKIP. */
+function Cards(props: { readonly model: Model; readonly options: readonly CardFaceView[]; readonly at: OfferLay }) {
+  const { legal } = props.model;
+  const { face, top, h, skip: where } = props.at;
+  const keyOf = (card: string): ActionKey | null => legal.find((l) => l.action.t === "inner" && l.action.action.t === "takeCard" && (l.action.action as { card?: string }).card === card)?.key ?? null;
+  const skip = legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")?.key ?? null;
+  return (
+    <div style={{ position: "absolute", left: 0, right: 0, top, height: h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between" }}>
+      <div className="row" data-zone={ZONE.reward} style={{ position: "relative", gap: 18, flexWrap: "nowrap" }}>
+        {props.options.map((f, i) => (
+          <span key={`${f.card}-${i}`} data-comes="" style={{ display: "block" }}>
+            <OfferedCard face={f} uid={1000 + i} actionKey={keyOf(f.card)} zone={ZONE.reward} w={face.w} h={face.h} grown={face.grown} tip={{ title: `Take ${f.name}`, line: "It goes into your deck." }} />
+          </span>
         ))}
       </div>
-      <div className="row" style={{ justifyContent: "center", gap: 10 }}>
-        {skip !== null && (
-          <Plain actionKey={skip} tip={{ title: "Skip", line: "Take no card, and go on." }} moveOn="skip">
-            SKIP
-          </Plain>
-        )}
-      </div>
-    </Page>
-    {berths}
-    </>
+      {skip !== null && (
+        <Plain actionKey={skip} tip={{ title: "Skip", line: "Take no card, and go on." }} moveOn="skip" style={where === "under" ? {} : { position: "absolute", bottom: 0, left: `calc(50% + ${(props.options.length * (face.w * face.grown + 18)) / 2 + 6}px)` }}>
+          SKIP
+        </Plain>
+      )}
+    </div>
   );
+}
+
+/** The ground at the page's foot, where a fight has its hand: a Berth's cards stand on it. */
+function Band(props: { readonly box: DesignBox; readonly h: number }) {
+  const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
+  return <div aria-hidden="true" data-part="band" style={{ position: "absolute", left: -left, right: -right, bottom: 0, height: props.h, background: "var(--ground)" }} />;
 }
 
 // ---- the water tower ---------------------------------------------------------------------------------------------------
@@ -559,7 +560,7 @@ export function TraderPicture() {
  * Hopper's words stood 11 px tall over half an empty page.
  */
 export function crateOf(box: DesignBox, cards: number, relics: number): { readonly card: { readonly w: number; readonly h: number }; readonly relicW: number } {
-  if (box.size.h >= 900 && (cards + relics) * (REWARD_CARD.w + SHOP_GAP) <= box.size.w - 48) return { card: REWARD_CARD, relicW: REWARD_CARD.w };
+  if (box.size.h >= 900 && (cards + relics) * (OFFER_FACE.card.w + SHOP_GAP) <= box.size.w - 48) return { card: OFFER_FACE.card, relicW: OFFER_FACE.card.w };
   const natural = cards * (SHOP_CARD.w + SHOP_GAP) + relics * (SHOP_RELIC + SHOP_GAP);
   const fit = Math.max(FACE_LEAST.w / SHOP_CARD.w, Math.min(1, (box.size.w - 48) / Math.max(1, natural)));
   return { card: { w: Math.floor(SHOP_CARD.w * fit), h: Math.floor(SHOP_CARD.h * fit) }, relicW: Math.floor(SHOP_RELIC * fit) };
@@ -585,7 +586,7 @@ export function Shop(props: Props) {
         {s.cards.map((c, i) => {
           const k = c.sold ? null : key("buyCard", (a) => a["card"] === c.card.card);
           return (
-            <div key={`${c.card.card}-${i}`} className="col" data-zone={ZONE.shop} style={{ alignItems: "center", gap: 4 }}>
+            <div key={`${c.card.card}-${i}`} className="col" data-zone={ZONE.shop} {...whyNot(c.sold ? null : shortOf(c.price, o.run.gold))} style={{ alignItems: "center", gap: 4 }}>
               {c.sold ? (
                 <SoldSlot w={card.w} h={card.h} />
               ) : (
@@ -598,13 +599,11 @@ export function Shop(props: Props) {
         {s.relics.map((r) => {
           const k = r.sold ? null : key("buyRelic", (a) => a["relic"] === r.relic);
           return (
-            <div key={r.relic} className="col" style={{ alignItems: "center", gap: 4, width: relicW }}>
+            <div key={r.relic} className="col" {...whyNot(r.sold ? null : shortOf(r.price, o.run.gold))} style={{ alignItems: "center", gap: 4, width: relicW }}>
               {r.sold ? (
                 <SoldSlot w={relicW} h={card.h} />
-              ) : k === null ? (
-                <RelicDim width={relicW} name={r.name} text={r.text} relic={r.relic} why={{ title: `${r.name} costs ${r.price}`, line: `You have ${o.run.gold}.` }} />
               ) : (
-                <ThingOffer thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={k} width={relicW} take={{ title: `Buy ${r.name} for ${r.price}`, line: `Bolt this ${RELIC} on for the rest of the run.` }} style={{ width: relicW }} />
+                <FittingFor r={r} actionKey={k} gold={o.run.gold} style={{ width: relicW }} />
               )}
               {!r.sold && <Price n={r.price} on={k === null ? [] : [k]} tip={{ title: `Costs ${r.price}`, line: "What she asks for it." }} dim={k === null} />}
             </div>
@@ -824,7 +823,7 @@ export function RemovalDim(props: { readonly price: number; readonly gold: numbe
   const short = props.gold < props.price;
   const tip = useTip({ title: `Removing a card costs ${props.price}`, line: short ? `You have ${props.gold}.` : "Nothing in your deck can go." });
   return (
-    <span {...tip} role="img" aria-label={`Removing a card costs ${props.price}`} className="display" style={{ ...REMOVAL_SHAPE, ...NOT_YET, border: "var(--stroke-hair) dashed var(--line)", ...props.style }}>
+    <span {...tip} {...whyNot(shortOf(props.price, props.gold))} role="img" aria-label={`Removing a card costs ${props.price}`} className="display" style={{ ...REMOVAL_SHAPE, ...NOT_YET, border: "var(--stroke-hair) dashed var(--line)", ...props.style }}>
       <Glyph name="junk" size={20} />
       <span>REMOVE A CARD</span>
       <Scrip n={props.price} />
@@ -842,32 +841,23 @@ function Done(props: { readonly title: string; readonly line: string }) {
   );
 }
 
-/** A place on her crate already sold: an empty outline, no control. */
+/** A place on her crate already sold: an empty outline, no control. The second of two quick presses on what stood there opens nothing of it. */
 export function SoldSlot(props: { readonly w: number; readonly h: number }) {
+  useOpenedByPress();
   const tip = useTip({ title: "Sold", line: "Bought already." });
   return <span {...tip} role="img" aria-label="Sold" style={{ display: "block", width: props.w, height: props.h, borderRadius: 8, border: "2px dashed var(--line)", opacity: 0.5 }} />;
 }
 
 /**
- * A fitting Daisy can't pay for: drawn dim, no control, with what it does as a fitting she can buy says it, and in its
- * tooltip. Regression (early slice, verifier r1 finding 8): it drew its name alone and its tooltip said only "150 scrip.
- * You have 129.", so Asbestos Gloves, which the Cinder card names, could not be looked up.
+ * A fitting for sale: its picture, its name and what it does, on one tile that she buys it by. While she can't pay for it
+ * the same tile stands there dark (kit.tsx), and says in its tooltip what it costs and what she has. Regressions: its name stood
+ * alone and Asbestos Gloves, which the Cinder card names, could not be looked up (early slice, verifier r1 finding 8); it
+ * shrank to a small picture in a dashed box as she bought the thing beside it (a film, 2026-12-23).
  */
-export function RelicDim(props: { readonly relic: string; readonly name: string; readonly text: string; readonly why: TipWords; readonly width: number; /** The least it stands tall: the cards beside it, on a phone. */ readonly least?: number }) {
-  const tip = useTip({ title: props.why.title, line: `${props.text} ${props.why.line}` });
-  return (
-    <span {...tip} role="img" aria-label={props.why.title} className="col" style={{ alignItems: "center", gap: 6, width: props.width, minHeight: props.least, padding: 12, ...NOT_YET, border: "var(--stroke-hair) dashed var(--line)", borderRadius: "var(--radius)" }}>
-      <span style={{ width: 80, height: 80 }}>
-        <Art artKey={`relic/${props.relic}`} w={80} h={80} fit="contain" />
-      </span>
-      <span className="display" style={{ fontSize: "var(--fs-md)", textAlign: "center" }}>
-        {props.name}
-      </span>
-      <span data-words="rules" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3, textAlign: "center" }}>
-        <RulesText text={props.text} size={13} tips={false} />
-      </span>
-    </span>
-  );
+export function FittingFor(props: { readonly r: { readonly relic: string; readonly name: string; readonly text: string; readonly price: number }; readonly actionKey: ActionKey | null; readonly gold: number; readonly style: CSSProperties & { readonly width: number } }) {
+  const { r, actionKey } = props;
+  const take = actionKey === null ? { title: `${r.name} costs ${r.price}`, line: `You have ${props.gold}.` } : { title: `Buy ${r.name} for ${r.price}`, line: `Bolt this ${RELIC} on for the rest of the run.` };
+  return <ThingOffer thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={actionKey} width={props.style.width} take={take} style={props.style} />;
 }
 
 // ---- the engine shed ---------------------------------------------------------------------------------------------------
@@ -885,7 +875,7 @@ const SHED_REST = 240;
 
 /**
  * The shed's cards laid in the page's width: each card as it is, the arrow, and a pile of `copies` copies worked on. They are
- * read word by word, so where few rows leave the page room they stand as large as a card a fight pays. Regression (a player's
+ * read word by word, so where few rows leave the page room they stand as large as a card in the shop. Regression (a player's
  * three runs, 2026-12-23): two rows of them were drawn at the hand's size, their words 11 px, with half the page empty.
  */
 export function shedRows(box: DesignBox, copies: readonly number[]): Laid {
@@ -897,7 +887,7 @@ export function shedRows(box: DesignBox, copies: readonly number[]): Laid {
     SHED_PAIRS,
     SHED_GAP,
     SHED_ROW_GAP,
-    Math.max(SLOT.w, Math.min(CARD.w, Math.floor(tall / FACE_RATIO))),
+    Math.max(SLOT.w, Math.min(OFFER_FACE.card.w, Math.floor(tall / FACE_RATIO))),
   );
 }
 
@@ -1093,8 +1083,8 @@ export function Ending(props: Props) {
         figure on a flat ground). */}
     {!won && o !== undefined && (
       <div data-region="ending-place" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-        <Art artKey={backdropOf(o.run.act)} w={W} h={H} fit="cover" />
-        <span style={{ position: "absolute", inset: 0, background: "var(--game-band)", opacity: 0.55 }} />
+        {props.model.land === undefined && <Art artKey={backdropOf(o.run.act)} w={W} h={H} fit="cover" />}
+        <span style={{ position: "absolute", inset: 0, background: "var(--game-band)", opacity: lostDim(props.model) }} />
       </div>
     )}
     <Page {...props} region="ending">
@@ -1169,7 +1159,7 @@ export function route(m: Model): Route {
     case "over":
       return { view: "ending" };
     default:
-      return m.rest !== null ? { view: "rest" } : { view: "run" };
+      return m.rest !== null ? { view: "rest" } : stopOf(m) !== null ? { view: "run", part: "stop" } : { view: "run" };
   }
 }
 

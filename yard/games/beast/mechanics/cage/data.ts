@@ -2,7 +2,7 @@
 // holds, and the module's `check` (synthesis 13.1). Owned by the T4 unit "cage": the signatures are the architect's.
 
 import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Game, Json, MechFault, Op, RngKey, RunState, StatusDef } from "../../../../packages/core/src/index.ts";
-import { rollBelow, seed, statusTableOf } from "../../../../packages/core/src/index.ts";
+import { caseSlots, rollBelow, seed, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
 import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, OneHand, Route, RouteRole, RuleCtx, StepJudge, StepPay, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, POWER_EVS, ROUTES, ROUTE_ROLES, STEP_JUDGES, STEP_PAYS, TROPHY_KEYS } from "../types.ts";
@@ -85,14 +85,15 @@ export function readCard(raw: Json | undefined): CardData | string {
 
 /**
  * A case's `mech.cage`, or why it does not parse: `hides` and `calls`, each a list of enemy ids, `queue` (the front
- * gate's, A4) true and `waited` its percent, `plain`, enemy ids too (2026-12-22), `step` its optional step (A4 r1, the fixer), and nothing else. Absent: an empty record.
+ * gate's, A4) true and `waited` its percent, `plain` and `slips`, enemy ids too (2026-12-22, 2026-12-23), `blow` a count, `step` its optional step (A4 r1, the fixer), and nothing else. Absent: an empty record.
  */
 export function readCase(raw: Json | undefined): CaseData | string {
   if (raw === undefined) return {};
   if (!isObj(raw)) return "is not a record";
-  const bad = extra(raw, ["oneHand", "plain", "hides", "calls", "again", "queue", "waited", "step", "gate"]);
+  const bad = extra(raw, ["oneHand", "plain", "slips", "blow", "hides", "calls", "again", "queue", "waited", "step", "gate"]);
   if (bad !== null) return bad;
-  for (const k of ["plain", "hides", "calls"] as const) if (raw[k] !== undefined && !isIds(raw[k])) return `says ${k} with something other than a list of enemy ids`;
+  for (const k of ["plain", "slips", "hides", "calls"] as const) if (raw[k] !== undefined && !isIds(raw[k])) return `says ${k} with something other than a list of enemy ids`;
+  if (raw["blow"] !== undefined && !isCount(raw["blow"])) return "says blow with something other than a count";
   if (raw["again"] !== undefined && (raw["again"] !== true || raw["calls"] === undefined || raw["queue"] === true)) return "says again with something other than true, or where nothing is called in";
   if (raw["queue"] !== undefined && raw["queue"] !== true) return "says queue with something other than true";
   if (raw["waited"] !== undefined && (!isCount(raw["waited"]) || (raw["waited"] as number) > 99 || raw["queue"] !== true)) return "says waited with something other than a percent under 100 of a queue's";
@@ -105,6 +106,8 @@ export function readCase(raw: Json | undefined): CaseData | string {
   return {
     ...(oneHand === undefined ? {} : { oneHand }),
     ...(raw["plain"] === undefined ? {} : { plain: raw["plain"] as readonly string[] }),
+    ...(raw["slips"] === undefined ? {} : { slips: raw["slips"] as readonly string[] }),
+    ...(raw["blow"] === undefined ? {} : { blow: raw["blow"] as number }),
     ...(raw["hides"] === undefined ? {} : { hides: raw["hides"] as readonly string[] }),
     ...(raw["calls"] === undefined ? {} : { calls: raw["calls"] as readonly string[] }),
     ...(raw["again"] === true ? { again: true as const } : {}),
@@ -238,9 +241,9 @@ export function queueOf(game: Game, flags: readonly string[]): readonly string[]
   return line;
 }
 
-/** The enemy ids of a case's room: its first wave's, every written wave's, and what its boss can call in. */
+/** The enemy ids of a case's room: its first wave's, every written wave's (Hard's too), and what its boss can call in. */
 export function roomOf(game: Game, c: CaseDef): readonly string[] {
-  return [...c.enemies, ...c.waves.flatMap((w) => [...w.enemies])].map((s) => s.enemy as string).concat(caseDataOf(game, c.id).calls ?? []);
+  return caseSlots(c).map((s) => s.enemy as string).concat(caseDataOf(game, c.id).calls ?? []);
 }
 
 /** The enemy ids that hide in this case's room: by their own data, or by the case's list (10). Empty for a case the game lacks. */
@@ -285,8 +288,8 @@ export function trophiesOf(es: Pick<EncSim, "run">): Trophies {
 
 /** The rules' context in this fight: the game's cage tuning, the run's trophies, its difficulty, and who asks nothing in this room. */
 export function ruleCtx(es: Pick<EncSim, "game" | "run" | "enc">): RuleCtx {
-  const { plain } = caseDataOf(es.game, es.enc.caseId);
-  return { t: cageTuning(es.game), r: trophiesOf(es), ...(es.run.difficulty === "hard" ? { hard: true as const } : {}), ...(plain === undefined ? {} : { plain }), ...(pairsOff(es.game) ? { pairsOff: true as const } : {}) };
+  const { plain, slips } = caseDataOf(es.game, es.enc.caseId);
+  return { t: cageTuning(es.game), r: trophiesOf(es), ...(es.run.difficulty === "hard" ? { hard: true as const } : {}), ...(plain === undefined ? {} : { plain }), ...(slips === undefined ? {} : { slips }), ...(pairsOff(es.game) ? { pairsOff: true as const } : {}) };
 }
 
 // ---- the check -----------------------------------------------------------------------------------------------------
@@ -303,7 +306,7 @@ function allOps(effect: readonly Op[]): Op[] {
  */
 export const OPEN_MOST = 3;
 
-/** The starter's three kept cards (2.2, promise 14): Nan never takes the last of each out. */
+/** The starter's three kept cards (2.2, promise 14): the Shop never takes the last of each out. */
 const KEPT: readonly KindKey[] = ["put_up_bars", "duck", "hello"];
 /** The cage's words that pick their own thing by a rule the card states (13.5, G2): a card never names the thing. */
 const PICKED: readonly string[] = ["runNow", "lockOne", "soothe", "sootheRoom"];
@@ -402,6 +405,7 @@ export function cageCheck(game: Game): readonly MechFault[] {
     const room = roomOf(game, c);
     for (const e of data.hides ?? []) if (!room.includes(e)) fault("case", `${path}.hides`, `${c.name} says ${e} hides in it, and no ${e} is in its room`);
     for (const e of data.plain ?? []) if (!room.includes(e)) fault("case", `${path}.plain`, `${c.name} says ${e} asks nothing in it, and no ${e} is in its room`);
+    for (const e of data.slips ?? []) if (!room.includes(e)) fault("case", `${path}.slips`, `${c.name} says ${e} slips a door in it, and no ${e} is in its room`);
     for (const e of data.calls ?? []) if (enemies[e] === undefined) fault("case", `${path}.calls`, `${c.name}'s boss calls ${e}, a thing the game does not have`);
     // A4 r3 (the act-three author): the front gate's chain names things the game has, its door, terminal and portal
     // standing aside (the cage never reads them), and flags the game has.
@@ -491,7 +495,7 @@ export function cageCheck(game: Game): readonly MechFault[] {
   for (const k of KEPT) {
     const def = cards[kindId(k)];
     if (def === undefined) fault("card", `cards.${kindId(k)}`, `the starter's kept card ${k} is not in the game: every deck builds a cage, calms it and frightens the room with it (2.2)`);
-    else if ((def as { readonly kept?: true }).kept !== true) fault("card", `cards.${kindId(k)}.kept`, `${def.name} is not kept: Nan never takes its last copy out (2.2, promise 14)`);
+    else if ((def as { readonly kept?: true }).kept !== true) fault("card", `cards.${kindId(k)}.kept`, `${def.name} is not kept: the Shop never takes its last copy out (2.2, promise 14)`);
   }
 
   // ---- statuses: none counts turns (promise 25); the cage's four are stated ----

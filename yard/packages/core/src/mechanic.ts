@@ -126,6 +126,11 @@ export type FoeRules<S = Json> = {
   readonly traitsOver?: (es: EncSim, s: S, foe: EnemyUid) => readonly string[];
   /** Its move is made and it still stands. */
   readonly acted?: (es: EncSim, s: S, foe: EnemyUid) => void;
+  /**
+   * Whether it makes its next move too before the next foe has its turn, asked once each time it has moved (`acted` first)
+   * and still stands. Its Block is not removed again and it does not bleed again. Absent, or false: one move a turn.
+   */
+  readonly again?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
 };
 
 /**
@@ -660,6 +665,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly offersRelic?: (game: Game, run: RunState, relic: RelicId) => boolean;
   /** Whether a relic suits what the run holds now: a hard fight's and a boss's choice always has one that does, while one is left to offer. The defining module's only. Absent: none is looked for. */
   readonly relicSuits?: (game: Game, run: RunState) => (relic: RelicId) => boolean;
+  /**
+   * How many times as likely this relic is in any draw of relics, and this card on a shop's shelf, read from the run as it
+   * stands: so a run that has met one half of a pair may meet the other (asked for by pelagic, 2026-12-23). A whole number
+   * from 1 to `WEIGHT_MOST` (rng.ts `drawWeighted`). A reward's cards have `offerWeight`. The defining module's only. Absent: 1.
+   */
+  readonly likelier?: (game: Game, run: RunState, thing: CardId | RelicId) => number;
   /** Whether a run may be offered this card now, in a reward or a shop (a relic's "never offered"). A place it would leave with none offers any. The defining module's only. Absent: any. */
   readonly offersCard?: (game: Game, run: RunState, card: CardId) => boolean;
   /**
@@ -1642,6 +1653,9 @@ export function mechOffersRelic(game: Game, run: RunState, relic: RelicId): bool
 /** Which relics suit the run as it stands (`relicSuits`), or null where the module looks for none. */
 export const mechRelicSuits = (game: Game, run: RunState): ((relic: RelicId) => boolean) | null => (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining.relicSuits?.(game, run) ?? null;
 
+/** How many times as likely a relic, or a card on a shop's shelf, is to be drawn for the run as it stands (`likelier`). */
+export const mechLikelier = (game: Game, run: RunState, thing: CardId | RelicId): number => (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining.likelier?.(game, run, thing) ?? 1;
+
 /** The cards of a pool the defining module lets a run be offered (`offersCard`), or all of them where it would leave none. */
 export function mechOfferCards<C extends { readonly id: CardId }>(game: Game, run: RunState, pool: readonly C[]): readonly C[] {
   const offers = (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining.offersCard;
@@ -1973,6 +1987,13 @@ export const runFoeActed = (es: EncSim, foe: EnemyUid): void =>
   foeRule(es, "acted", (rule, s) => {
     if (es.enc.outcome === null && es.enc.enemies.some((e) => e.uid === foe)) rule(es, s, foe);
   });
+
+/** Whether this foe, having moved, makes its next move too this turn (`FoeRules.again`). */
+export function runFoeAgain(es: EncSim, foe: EnemyUid): boolean {
+  let again = false;
+  foeRule(es, "again", (rule, s) => void (again = rule(es, s, foe) || again));
+  return again;
+}
 
 /** The module an enemy's `mech` operation names, with its `enemyOp`; throws for one the game lacks (the content check refuses it first). */
 function enemyOpOf(game: Game, id: MechanicId): { readonly m: Mechanic; readonly op: NonNullable<Mechanic["enemyOp"]> } {

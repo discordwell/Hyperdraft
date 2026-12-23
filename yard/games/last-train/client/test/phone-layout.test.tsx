@@ -24,7 +24,8 @@ import type { FoePlace, LayoutInput } from "../shape.tsx";
 import { ART, DROP, faceOf } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel, viewAt } from "../table.tsx";
-import { BAR_PARTS, LEVER_K, PLACE, PLATE_FULL_H, captionNeed, phoneCaptionRoom, TAB_BORDER, TAB_COST, TAB_GAP, TAB_H, TAB_PAD, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, plateOver, sheetHolds, sheetRoom, stageHigh, tabMarks } from "../phone/fight.tsx";
+import { BAR_PARTS, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, sheetRoom, signsIn, stageHigh } from "../phone/fight.tsx";
+import { signRows } from "../ticket.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import { bossName, mapOf } from "../chart.tsx";
@@ -231,15 +232,15 @@ describe("the fight on a phone", () => {
 });
 
 // Regression (a player's look, 2026-12-22): with Block up the Hangman's Strength wrapped under the hand, which hid half of it.
-describe("a foe's plate on a phone with its second line up", () => {
+describe("a foe's plate on a phone, with the chips that hang under it", () => {
   it("stands clear of the hand", () => {
     const faults: string[] = [];
     for (const size of PHONE_GRID)
       for (const { name, input } of fights()) {
         const l = phoneTrainLayout(box(size), input, aspectOf);
         for (const f of l.foes) {
-          expect(plateOver(f.plate, l.phone.band, f.plate.h)).toEqual(f.plate);
-          if (plateOver(f.plate, l.phone.band, PLATE_FULL_H).y + PLATE_FULL_H > l.phone.band.y) faults.push(`${size.w}x${size.h} ${name}: ${f.id}`);
+          expect(f.plate.h).toBe(PLATE_H);
+          if (f.plate.y + PLATE_H > l.phone.band.y) faults.push(`${size.w}x${size.h} ${name}: ${f.id}`);
         }
       }
     expect(faults.slice(0, 20)).toEqual([]);
@@ -273,7 +274,7 @@ describe("the line said as a fight opens, on a phone", () => {
 
   // Regression (played by touch at 844 by 390, 2026-12-22): the room was measured under the plates' first line, and the
   // Slag Run's opening line lay over the foot of Daisy's plate, whose second line is up from the first turn.
-  it("stands clear of the plates with their second line up", () => {
+  it("stands clear of the plates and the chips that hang under them", () => {
     const faults: string[] = [];
     for (const size of PHONE_GRID)
       for (const { name, input } of fights()) {
@@ -281,7 +282,7 @@ describe("the line said as a fight opens, on a phone", () => {
         if (lines.length === 0) continue;
         const l = phoneTrainLayout(box(size), input, aspectOf);
         const r = phoneCaptionRoom(l, lines);
-        for (const p of [l.hero.plate, ...l.foes.map((f) => f.plate).filter((q) => q.y === l.hero.plate.y)]) if (meets(r, { ...p, h: PLATE_FULL_H })) faults.push(`${size.w}x${size.h} ${name}`);
+        for (const p of [l.hero.plate, ...l.foes.map((f) => f.plate).filter((q) => q.y === l.hero.plate.y)]) if (meets(r, p)) faults.push(`${size.w}x${size.h} ${name}`);
       }
     expect(faults.slice(0, 20)).toEqual([]);
   });
@@ -353,7 +354,7 @@ describe("the hand on a phone", () => {
         expect(t.px).toBeGreaterThanOrEqual(TEXT_LEAST);
         t.slots.forEach((r, i) => {
           expect(r.w).toBeGreaterThanOrEqual(TAP);
-          expect(r.w + EPS).toBeGreaterThanOrEqual(nameNeed(hand[i]!, t.lines, t.px));
+          expect(r.w + EPS).toBeGreaterThanOrEqual(nameNeed(hand[i]!, t));
         });
         // A hand that fits stands whole in the row; one that does not scrolls, and says so.
         if (!t.scrolls) for (const r of t.slots) expect(r.x + r.w).toBeLessThanOrEqual(l.phone.tabs.w + EPS);
@@ -362,14 +363,14 @@ describe("the hand on a phone", () => {
   });
 
   // Regression (a player's run on a phone, 2026-12-23): a tab was a name and a cost, and what the card did took a press on it.
-  it("says under a card's name what it gives, played and coupled, in a hand of five at the kit's phones", () => {
-    const [headbutt, brace] = ["headbutt", "brace"].map((k) => faceOf(viewAt(Object.values(game.content.cards).find((c) => String(c.id) === k)!, 0), 0).marks!);
+  it("has room under a card's name for what it gives, in a hand of five at the kit's phones", () => {
+    const [headbutt, brace] = ["headbutt", "brace"].map((k) => signRows(faceOf(viewAt(Object.values(game.content.cards).find((c) => String(c.id) === k)!, 0), 0).marks!)[0]);
     for (const size of PHONE_SIZES) {
       const l = phoneTrainLayout(box(size), { flatcars: 4, cars: {}, foes: [] }, aspectOf);
       const t = phoneHandTabs(l.phone.tabs, ["Headbutt", "Brace", "Headbutt", "Brace", "Headbutt"]);
-      // Coupled too, where the tab has the width.
-      for (const [name, marks, slot] of [["Headbutt", headbutt!, t.slots[0]!], ["Brace", brace!, t.slots[1]!]] as const) expect([marks.flat(), marks[0]], `${size.w}x${size.h} ${name}`).toContainEqual(tabMarks(marks, name, slot, t.px));
-      if (size.w >= 844) expect(tabMarks(headbutt!, "Headbutt", t.slots[0]!, t.px)).toEqual(headbutt!.flat());
+      expect(t.over, `${size.w}x${size.h}`).toBe(false);
+      expect(t.lines * t.px + TAB_SIGN.h).toBeLessThanOrEqual(l.phone.tabs.h);
+      for (const [marks, slot] of [[headbutt!, t.slots[0]!], [brace!, t.slots[1]!]] as const) expect(signsIn(marks, nameRoom(slot.w, false)), `${size.w}x${size.h}`).toEqual(marks);
     }
   });
 
@@ -401,9 +402,9 @@ describe("the hand on a phone", () => {
       for (const hand of [longest.slice(0, 5), longest.slice(0, 10), ["Headbutt", "Brace", "Headbutt", "Brace", "Headbutt"]]) {
         const t = phoneHandTabs(l.phone.tabs, hand);
         t.slots.forEach((r, i) => {
-          const room = r.w - 2 * TAB_BORDER - 2 * TAB_PAD - TAB_COST - TAB_GAP;
+          const room = nameRoom(r.w, t.over);
           const word = Math.max(...hand[i]!.split(/\s+/).map((x) => x.length));
-          expect(room + EPS, `${size.w}x${size.h} ${hand[i]}`).toBeGreaterThanOrEqual(textW(word, t.px, "caps"));
+          expect(room + EPS, `${size.w}x${size.h} ${hand[i]}`).toBeGreaterThanOrEqual(textW(word, t.px, "slip"));
         });
       }
     }

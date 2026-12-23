@@ -38,11 +38,11 @@ const line = (s: DelveState): string | null => {
 };
 
 describe("what comes from behind, on the page", () => {
-  it("is a number of its own on a foe's plan from the third turn, and the two are the blow", () => {
+  it("is a number of its own on a foe's plan from the second turn, and the two are the blow", () => {
     const bite = [{ key: "eel", move: "Bite" }] as const, skitter = [{ key: "crawler", move: "Skitter" }] as const;
-    for (const turn of [1, 2]) expect([chips(at(bite, turn)), chips(at(skitter, turn))]).toEqual([[["hit", 17, 1]], [["hit", 7, 3]]]);
-    expect([chips(at(bite, 3)), chips(at(skitter, 3))]).toEqual([[["hit", 9, 1], ["behind", 8, 1]], [["hit", 4, 3], ["behind", 3, 3]]]);
-    expect(line(at(bite, 2))).toBe("Bite: it hits you for 17.");
+    expect([chips(at(bite, 1)), chips(at(skitter, 1))]).toEqual([[["hit", 17, 1]], [["hit", 7, 3]]]);
+    for (const turn of [2, 3]) expect([chips(at(bite, turn)), chips(at(skitter, turn))]).toEqual([[["hit", 9, 1], ["behind", 8, 1]], [["hit", 4, 3], ["behind", 3, 3]]]);
+    expect(line(at(bite, 1))).toBe("Bite: it hits you for 17.");
     expect(line(at(bite, 3))).toBe("Bite: it hits you for 9. It hits you for 8 more from behind. Your walls do not stop that, your Guard does.");
     expect(line(at(skitter, 3))).toBe("Skitter: it hits you 3 times for 4. Each time it hits you for 3 more from behind. Your walls do not stop that, your Guard does.");
   });
@@ -55,14 +55,14 @@ describe("what comes from behind, on the page", () => {
 
   it("is drawn over the foe's head on the desk and on the phone, with her tag at what the turn takes", () => {
     for (const box of ["desk", "phone"] as const) {
-      const [two, three] = [render(at([{ key: "eel", move: "Bite" }], 2), box), render(at([{ key: "eel", move: "Bite" }], 3), box)];
-      expect([two, three].map((h) => h.includes("8 more from behind")), box).toEqual([false, true]);
-      expect(three, box).toContain("62 health");
+      const [one, two] = [render(at([{ key: "eel", move: "Bite" }], 1), box), render(at([{ key: "eel", move: "Bite" }], 2), box)];
+      expect([one, two].map((h) => h.includes("8 more from behind")), box).toEqual([false, true]);
+      expect(two, box).toContain("62 health");
     }
   });
 
   it("the hole behind her says from the first turn what will come, when and how much, on the desk and on the phone", () => {
-    const says = "The hole behind you. From turn 3 half of each blow comes from behind you. Walls do not stop it, Guard does.";
+    const says = "The hole behind you. From turn 2 half of each blow comes from behind you. Walls do not stop it, Guard does.";
     for (const box of ["desk", "phone"] as const) {
       expect([1, 2, 3].map((turn) => render(at([{ key: "eel", move: "Bite" }], turn), box).includes(`aria-label="${says}"`)), box).toEqual([true, true, true]);
       expect(render({ inner: foeFight([{ key: "eel" }], WALL, { lit: true }).s, row: [] }, box), box).not.toContain("data-hole");
@@ -70,9 +70,8 @@ describe("what comes from behind, on the page", () => {
   });
 
   it("a wall says what it does not take, from the first turn on", () => {
-    expect([1, 2, 3].map((turn) => pastWalls(engine.observe(at([{ key: "eel", move: "Bite" }], turn))))).toEqual([
-      "From turn 3 half of each blow comes from behind you, where no wall stands.",
-      "From turn 3 half of each blow comes from behind you, where no wall stands.",
+    expect([1, 2].map((turn) => pastWalls(engine.observe(at([{ key: "eel", move: "Bite" }], turn))))).toEqual([
+      "From turn 2 half of each blow comes from behind you, where no wall stands.",
       "Half of each blow comes from behind you, where no wall stands.",
     ]);
   });

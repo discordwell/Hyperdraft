@@ -89,6 +89,9 @@ const BOARD_PAD = 8;
 /** His wins in a row on the title's board, beside the marks of his last runs: the size it is set at, and its longest line's width there. */
 export const PAST_LINE_PX = 13;
 const PAST_LINE_W = Math.ceil(textW("12 in a row on Regular. Best 12.".length, PAST_LINE_PX));
+/** Where the run he left stands, under CONTINUE's word in its button: its size, and the longest one's width (ran.ts `goesOn`). */
+export const STANDS_PX = 11;
+const STANDS_W = Math.ceil(textW("Act 3, day 12, 100 health".length, STANDS_PX));
 
 /** The top right corner is the shell's, for PLAN A RUN and RULES (ui/RunBar.tsx `PageRules`): 254 px wide as measured. */
 const CORNER_W = 260;
@@ -96,13 +99,21 @@ const CORNER_W = 260;
 const MARK_LEAST = 88;
 
 /**
+ * The least the board is wide. The marks beside it stop growing at a window's width of this and their own room, 814: one
+ * of the widths the page before the script is drawn at (packages/shell/node/early.ts `gridOf`), so that it reads them right
+ * between two of those.
+ */
+const BOARD_LEAST = 354;
+
+/**
  * The poster on a phone: the place covering the box from its top, its rail on row 0.39; the logo at the top left, beside
  * the shell's corner; the engine on the rail; the two marks along the foot, as on the desk, a tap tall (a tap reads whose
  * they are). Regression (2026-12-22): the marks stood in the top corners, and the shell's buttons covered CowTrans. Then
- * the board between the marks, under the rail, as wide as its buttons in one row and its line, the line at 14 px, the buttons in one row, and under them his
+ * the board between the marks, under the rail, as wide as its buttons in one row and its line, the line at 14 px, the buttons
+ * in one row (with where the run he left stands under CONTINUE's word: `stands`), and under them his
  * wins in a row beside the marks of his last runs (`marks` of them; none for a browser that finished no run).
  */
-export function phoneTitleLayout(size: Size, need: { readonly line: string; readonly rows: readonly (readonly string[])[]; readonly notes?: readonly string[]; readonly marks?: number; readonly link?: string }): Page & { readonly past: Rect | null; readonly link: Rect | null; readonly rail: number; readonly logo: Rect; readonly board: Rect; readonly pad: number; readonly buttons: readonly (readonly Rect[])[]; readonly lineBox: Rect; readonly noteBoxes: readonly Rect[] } {
+export function phoneTitleLayout(size: Size, need: { readonly line: string; readonly rows: readonly (readonly string[])[]; readonly notes?: readonly string[]; readonly marks?: number; readonly link?: string; readonly stands?: boolean }): Page & { readonly past: Rect | null; readonly link: Rect | null; readonly rail: number; readonly logo: Rect; readonly board: Rect; readonly pad: number; readonly buttons: readonly (readonly Rect[])[]; readonly lineBox: Rect; readonly noteBoxes: readonly Rect[] } {
   const { w: W, h: H } = size;
   const rail = Math.round(PLACE_PX.rail * PLACE_PX.h * Math.max(W / PLACE_PX.w, H / PLACE_PX.h));
   const markW = { railway: Math.round(TAP * LOGO_ASPECT.railway), authority: Math.round(TAP * LOGO_ASPECT.authority) };
@@ -115,14 +126,15 @@ export function phoneTitleLayout(size: Size, need: { readonly line: string; read
   const gap = 8;
   const most = W - 2 * (SIDE + MARK_LEAST + GAP);
   // A row too wide for that leaves less beside each of its words, so that none breaks over two lines (SEE THE ENDING at 712 by 300).
-  const rowOf = (r: readonly string[], pad: number): number => r.reduce((a, t) => a + wordsW(t, WAY_PX, pad), 0) + Math.max(0, r.length - 1) * gap;
+  const wide = (t: string, pad: number): number => Math.max(wordsW(t, WAY_PX, pad), need.stands === true && t === "CONTINUE" ? STANDS_W + 2 * pad : 0);
+  const rowOf = (r: readonly string[], pad: number): number => r.reduce((a, t) => a + wide(t, pad), 0) + Math.max(0, r.length - 1) * gap;
   const pad = Math.max(PAD_LEAST, Math.min(...need.rows.map((r) => BUTTON_PAD - Math.ceil(Math.max(0, rowOf(r, BUTTON_PAD) + 2 * BOARD_PAD - most) / (2 * r.length)))));
   const rowsW = need.rows.map((r) => rowOf(r, pad));
   const marks = need.marks ?? 0;
   const pastW = marks === 0 ? 0 : PAST_LINE_W + gap + marks * TAP;
   const under = rail + 2 * GAP;
   // As wide as its widest row; where that stands too tall for the ground under the rail, all the marks leave it, if its words take fewer lines there.
-  const least = Math.min(most, Math.max(320, pastW + 2 * BOARD_PAD, ...rowsW.map((x) => x + 2 * BOARD_PAD)));
+  const least = Math.min(most, Math.max(BOARD_LEAST, pastW + 2 * BOARD_PAD, ...rowsW.map((x) => x + 2 * BOARD_PAD)));
   const laid = (bw: number) => {
     const inner = bw - 2 * BOARD_PAD;
     const lineLines = need.line === "" ? 0 : wrap(need.line, TITLE_LINE_PX, inner).lines;
@@ -132,10 +144,10 @@ export function phoneTitleLayout(size: Size, need: { readonly line: string; read
     return { bw, inner, lineLines, noteLines, lineHgt, bh };
   };
   const narrow = laid(least);
-  const wide = laid(most);
+  const widest = laid(most);
   // A quiet line under the board stands in the marks' row, and the board keeps clear of it.
   const foot = need.link === undefined ? H - FOOT : H - FOOT - TAP - GAP;
-  const { bw, inner, lineLines, noteLines, lineHgt, bh } = under + narrow.bh <= foot || wide.bh >= narrow.bh ? narrow : wide;
+  const { bw, inner, lineLines, noteLines, lineHgt, bh } = under + narrow.bh <= foot || widest.bh >= narrow.bh ? narrow : widest;
   // Under the rail where the box has room; else as low as the box lets it stand.
   const by = Math.min(under, foot - bh);
   const board: Rect = { x: Math.round((W - bw) / 2), y: by, w: bw, h: bh };
@@ -160,7 +172,7 @@ export function phoneTitleLayout(size: Size, need: { readonly line: string; read
   const buttons = need.rows.map((row, ri) => {
     let x = board.x + (bw - rowsW[ri]!) / 2;
     const rects = row.map((t) => {
-      const r: Rect = { x, y, w: wordsW(t, WAY_PX, pad), h: TAP };
+      const r: Rect = { x, y, w: wide(t, pad), h: TAP };
       parts.push(part(`${t}`, "control", r, { in: "board", px: WAY_PX }));
       x += r.w + gap;
       return r;
@@ -176,41 +188,28 @@ export function phoneTitleLayout(size: Size, need: { readonly line: string; read
 
 // ---- the reward ------------------------------------------------------------------------------------------------------
 
-/** The reward's heading ("Rustlers: beaten") at 18 px, and what the fight paid in a row under it, a tap tall each. */
+/** The heading of a page of what a fight paid ("Rustlers: beaten") at 18 px. */
 export const REWARD_HEAD_PX = 18;
-export const PAID = { w: 72, h: TAP } as const;
 
 /**
- * The reward on a phone: the heading and what the fight paid over the cards offered, in the content's column (fittings
- * have a page of their own, find.tsx); SKIP at the head of the right column. A Berth's row, where
- * one waits, stands under the offer in the same column, which scrolls down to it.
+ * What a fight paid on a phone, on the land it was won on with the line's row at `rail`: what leaves it (SKIP, LEAVE) at the
+ * head of the right column, the page's words under it, and the cards offered in a row on the ground at the left, the
+ * Berth's after them where one waits. The row scrolls sideways where it is wider than the page. Regression (the owner's
+ * phone, 2026-12-23): the Berth's row stood under the offer and was cut by the window's foot.
  */
-export function phoneRewardLayout(size: Size, need: { readonly cards: number; readonly paid: number; readonly skip: boolean; readonly berth: number; readonly set?: string }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly berthFace: { readonly w: number; readonly h: number }; readonly berthScrolls: boolean; readonly skip: Rect | null; readonly setBox: Rect } {
+export function phoneRewardLayout(size: Size, need: { readonly cards: number; readonly skip: boolean; readonly berth: number; readonly rail: number }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly row: Rect; readonly scrolls: boolean; readonly skip: Rect | null; readonly words: Rect } {
   const f = phoneFrame(size);
   const { way: skip, words } = phonePrizeWay(f.column, need.skip);
-  // What rides on a berth just filled, in the column: under the cards it was cut by the window's foot at
-  // 750 by 340 (2026-12-22).
-  const set = need.set ?? "";
-  const setBox: Rect = { ...words, h: Math.min(words.h, wrap(set, 13, words.w).lines * lineH(13)) };
-  const parts: Part[] = [part("bar", "area", f.bar), part("content", "area", f.content), ...(skip === null ? [] : [part("skip", "control", skip, { px: WAY_PX })]), ...(set === "" ? [] : [part("what rides", "words", setBox, { px: 13 })])];
-  const head: Rect = { x: f.content.x, y: f.content.y, w: f.content.w, h: lineH(REWARD_HEAD_PX) };
-  parts.push(part("heading", "words", head, { in: "content", px: REWARD_HEAD_PX }));
-  let y = head.y + head.h + 2;
-  if (need.paid > 0) {
-    for (let i = 0; i < need.paid; i++) parts.push(part(`paid ${i + 1}`, "explain", { x: f.content.x + i * (PAID.w + GAP), y, w: PAID.w, h: PAID.h }, { in: "content", px: 16 }));
-    y += PAID.h + 2;
+  const { face, span } = phoneFaces(Math.max(1, need.cards), { w: f.content.w, h: size.h - FOOT - GAP - need.rail });
+  const row: Rect = { x: f.content.x, y: size.h - FOOT - face.h, w: f.content.w, h: face.h };
+  const scrolls = need.berth > 0 || span > row.w + 0.5;
+  const parts: Part[] = [part("bar", "area", f.bar), part("row", "area", row), ...(skip === null ? [] : [part("skip", "control", skip, { px: WAY_PX })]), part("words", "area", words)];
+  const x0 = scrolls ? row.x : row.x + (row.w - span) / 2;
+  for (let i = 0; i < need.cards; i++) {
+    const r: Rect = { x: x0 + i * (face.w + GAP), y: row.y, w: face.w, h: face.h };
+    if (r.x + r.w <= row.x + row.w + 0.5) parts.push(part(`card ${i + 1}`, "control", r, { in: "row" }));
   }
-  const room = { w: f.content.w, h: f.content.y + f.content.h - y };
-  const row = phoneFaces(Math.max(1, need.cards), room);
-  if (need.cards > 0) {
-    const x0 = row.scrolls ? f.content.x : f.content.x + (f.content.w - row.span) / 2;
-    for (let i = 0; i < need.cards; i++) {
-      const r: Rect = { x: x0 + i * (row.face.w + GAP), y, w: row.face.w, h: row.face.h };
-      if (r.x + r.w <= f.content.x + f.content.w + 0.5 && r.y + r.h <= f.content.y + f.content.h + 0.5) parts.push(part(`card ${i + 1}`, "control", r, { in: "content" }));
-    }
-  }
-  const berth = phoneFaces(Math.max(1, need.berth), { w: f.content.w, h: PHONE_FACE.h });
-  return { size, parts, frame: f, face: row.face, scrolls: row.scrolls, berthFace: berth.face, berthScrolls: berth.scrolls, skip, setBox };
+  return { size, parts, frame: f, face, row, scrolls, skip, words };
 }
 
 // ---- the shop ---------------------------------------------------------------------------------------------------------

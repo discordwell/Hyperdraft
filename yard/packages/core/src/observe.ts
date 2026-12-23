@@ -1510,8 +1510,9 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const scene = plan.actors[plan.actors.length - 1]!.intent;
 
   const kase = caseHere(es);
+  const open = openBeatIndex(enc.progress.beats);
   // Rule 138: the on-fill effect, with rule 139's swaps from the moment the step fills (the Scene's, and those of the
-  // enemies on the board or in a wave still to come), happens later, when the step fills, so a count in it prints as
+  // enemies on the board, in a wave still to come or called by a beat yet to open), happens later, when the step fills, so a count in it prints as
   // its rule. A wave's enemies are told too: in Sorkin's Vault the Ragman is in the loft until the tickets bring him
   // down, and his read swaps hold from the moment the step fills (batch B3, 2026-12-04).
   const swapsOn = (key: StepKey): Op[] => {
@@ -1521,7 +1522,10 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       for (const sw of pattern.swaps) if (sw.when.swap === "stepFilled" && sw.when.step === key && stepSwapChanges(es, actor, pattern, sw) && stillToCome(es, actor, pattern, sw.from)) out.push({ op: "swapAction", actor, from: sw.from, to: sw.to });
     };
     add({ actor: "scene" }, kase.scene.pattern);
-    const coming = kase.waves.flatMap((w, i) => (enc.waves[i]?.came === 0 ? w.enemies.map((s) => s.enemy) : []));
+    const coming = [
+      ...kase.waves.flatMap((w, i) => (enc.waves[i]?.came === 0 ? w.enemies.map((s) => s.enemy) : [])),
+      ...kase.beats.flatMap((b, i) => (open !== -1 && i > open ? opsIn(b.onOpen ?? []).flatMap((op) => (op.op === "summon" ? [op.enemy] : [])) : [])),
+    ];
     for (const type of new Set([...enc.enemies.map((e) => e.enemy), ...coming])) add({ actor: "enemy", enemy: type }, enemyDef(game.content, type).pattern);
     return out;
   };
@@ -1533,7 +1537,6 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   };
   const onFillParts = (key: StepKey, effect: Effect): PartView[] =>
     partsOf({ es, ctx: { source: { src: "step", step: key }, target: null, subject: null, paired: false }, how: null, now: null }, [...effect, ...swapsOn(key)]);
-  const open = openBeatIndex(enc.progress.beats);
   const ends = endsWith(game.content, enc.caseId, enc.progress.beats, enc.progress.beats.length - 1);
   const closing = ends === null ? null : closingSays(es, ends);
   const beats: BeatView[] = enc.progress.beats.map((b, i) => ({

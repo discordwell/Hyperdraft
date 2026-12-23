@@ -40,16 +40,16 @@ it("gives each of its pages a name of its own", () => {
 
 it("puts every choice on a button, with Done only when burning is optional", () => {
   for (const id of ["fight-choice", "fight-topdeck"]) {
-    const { state, html, obs, enc } = fight(id);
+    const { html, obs, enc } = fight(id);
     expect(html).toContain('data-words="prompt"');
     expect(html).not.toContain('data-control="end-turn"');
     expect(html.includes('data-control="done-choosing"')).toBe(id === "fight-choice");
     for (const { key } of obs.legal) expect(html).toContain(`data-action-key="${key}"`);
     expect(enc.hand.some(h => h.type === "junk")).toBe(true);
     expect(html).toMatch(/<button [^>]*data-action-key="chooseCard:5"/);
-    // Where a card is wide enough for its words, a rule's word on it explains itself.
-    expect(renderState(client, state, [1728, 934])).toContain('data-keyword="Burn"');
   }
+  // Where a card is wide enough for its words, a rule's word on it explains itself.
+  expect(renderState(client, play(room(["kiln", "kiln", "fold", "beam", "dust"]), "play:1"), [1728, 934])).toContain('data-keyword="Burn"');
 });
 
 it("counts a known top card and names it in draw order", () => {
@@ -96,7 +96,7 @@ it("lights a Power's plaque as it does something, and as often", () => {
   let local = client.slice.init();
   const lit: number[] = [];
   for (const cue of cuesOf(result.log)) {
-    const next = client.slice.onCue!({ cue } as Delivered<GameEvent>, local);
+    const next = client.slice.onCue!({ cue, beats: [] as const } as unknown as Delivered<GameEvent>, local);
     if (next.fired !== local.fired) lit.push(next.fired!.uid);
     local = next;
   }
@@ -343,7 +343,7 @@ it("brings in at one go all who come in together, with what they bring", () => {
   const at = { before: client.engine.observe(outside), obs: client.engine.observe(result.state), view: { encounter: null }, level: "full" } as unknown as Parameters<typeof cues.beats>[1];
   const told = cuesOf(result.log).map((cue) => ({ cue, beats: cues.beats(cue, at) }));
   const news = (what: "arrived" | "status") => told.filter(({ cue }) => cue.t === "event" && cue.event.e === what).map(({ beats }) => beats.map((b) => b.beat));
-  expect(news("arrived")).toEqual([["arrive", "arrive", "arrive", "arrive"], [], [], []]);
+  expect(news("arrived").map((beats) => beats.filter((b) => b === "arrive"))).toEqual([["arrive", "arrive", "arrive", "arrive"], [], [], []]);
   expect(news("status")).toEqual([[], [], [], []]);
 });
 

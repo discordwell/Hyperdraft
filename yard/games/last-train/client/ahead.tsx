@@ -8,9 +8,11 @@
 // exactly will happen... in addition to the summary." So the summary is always drawn and small, and the working is one
 // control away. Every number here is the engine's own end of the turn played on a copy; the page adds none.
 
-import { Fragment } from "react";
+import { Fragment, useLayoutEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import type { ActionKey, IntentChip, PlateModel, Point, Rect } from "../../../packages/shell/src/game.ts";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import type { ActionKey, IntentChip, PlateModel, Point, Rect, Settings } from "../../../packages/shell/src/game.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -407,7 +409,7 @@ export function burntLine(a: TurnAhead | null, uid: number): string {
 }
 
 /**
- * The same on the plate, small, under the number this turn leaves it: a flame, and the health then after the arrow every
+ * The same under the plate's right end, a chip under the number this turn leaves it: a flame, and the health then after the arrow every
  * number to come stands behind. Regression (a player's look, 2026-12-22): without it, it read as the fire's damage.
  */
 export function BurntAfter(props: { readonly uid: number; readonly plate: Rect; readonly a: TurnAhead | null; readonly u: number }) {
@@ -416,7 +418,7 @@ export function BurntAfter(props: { readonly uid: number; readonly plate: Rect; 
   if (b === null || props.a?.foes[String(props.uid)]?.falls != null) return null;
   const { plate, u } = props;
   return (
-    <span data-burnt-of={props.uid} data-burnt={b.falls ? 0 : b.n} data-tip-clear="" aria-hidden="true" className="display" style={{ position: "absolute", left: plate.x + plate.w - 6, top: plate.y + plate.h, transform: "translate(-100%, -60%)", display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 6px", borderRadius: 5, background: "var(--game-ink-raspberry)", color: "var(--game-ink-white)", border: "1px solid var(--game-ink-plum)", fontSize: 15 * u, lineHeight: 1.1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
+    <span data-burnt-of={props.uid} data-burnt={b.falls ? 0 : b.n} data-tip-clear="" aria-hidden="true" className="display" style={{ position: "absolute", left: plate.x + plate.w, top: plate.y + plate.h + 4 * u, transform: "translateX(-100%)", boxSizing: "border-box", height: 26 * u, display: "inline-flex", alignItems: "center", gap: 3, padding: `0 ${6 * u}px`, borderRadius: 6 * u, background: "var(--game-ink-raspberry)", color: "var(--game-ink-white)", border: "1px solid var(--game-ink-plum)", fontSize: 15 * u, lineHeight: 1.1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
       <Glyph name="light" size={14 * u} />
       <svg width={6 * u} height={9 * u} viewBox="0 0 9 13" aria-hidden="true">
         <path d="M1 1L8 6.5L1 12Z" style={{ fill: "currentColor" }} />
@@ -644,12 +646,44 @@ export function sightX(plate: Rect, marks: readonly Rect[], badge: number): numb
   const along = marks.map((i) => i.x - half).filter((x) => x > plate.x + EDGE_IN + Math.max(SIGHT, badge) - FRAME && x < right - half);
   return [right - EDGE_IN, ...(own ? [plate.x + EDGE_IN] : []), right - half, ...(own ? [plate.x + half, plate.x] : []), ...along, ...marks.map((i) => i.x + i.w + half).filter((x) => x > right - half && x <= right + half), right + half, right + half + 4].find(clear) ?? right - EDGE_IN;
 }
+/** How long the sight takes from one foe to the next, ms: the last of it, `shuts`, it closes on him, from `open` times its size. */
+export const SIGHT_GOES = { normal: 160, fast: 100, instant: 0, shuts: 60 / 160, open: 1.3 } as const;
+/** `SIGHT_GOES` as the page is set: no time at all with Motion off. */
+export const sightGoes = (s: Pick<Settings, "speed" | "motion">): number => (levelOf(s.motion) === "off" ? 0 : SIGHT_GOES[s.speed]);
+
+/** Where the sight stood that has just gone from its foe, and when: the next foe's comes from there. */
+let gone: { readonly x: number; readonly y: number; readonly when: number } | null = null;
+/** One page draws the foe it left and the foe it went to: what is older than this is another fight's. */
+const ONE_PAGE_MS = 50;
+
+/** The sight comes over from the foe it left, drawn at `x`, `y`; `here`: this is it, and not where a press would set it. */
+function useSightGoes(x: number, y: number, here: boolean) {
+  const own = useRef<HTMLSpanElement>(null);
+  const ms = sightGoes(useSnap().shell.settings);
+  const { clock } = useStore();
+  const at = useRef({ x, y, ms });
+  at.current = { x, y, ms };
+  useLayoutEffect(() => {
+    if (!here) return;
+    const { x, y, ms } = at.current;
+    if (gone !== null && performance.now() - gone.when < ONE_PAGE_MS && ms > 0 && !clock.frozen()) {
+      const closes = 1 - SIGHT_GOES.shuts;
+      own.current?.animate([{ translate: `${gone.x - x}px ${gone.y - y}px` }, { translate: "0 0" }], { duration: ms, easing: "cubic-bezier(.4, 0, .2, 1)" });
+      own.current?.animate([{ scale: 1 }, { scale: SIGHT_GOES.open, offset: closes / 2 }, { scale: SIGHT_GOES.open, offset: closes, easing: "ease-in" }, { scale: 1 }], { duration: ms });
+    }
+    gone = null;
+    return () => void (gone = { x: at.current.x, y: at.current.y, when: performance.now() });
+  }, [here, clock]);
+  return own;
+}
+
 /** `ghost`: the foe rested on, where a press would set it (`to`), or the one it would leave (`from`). */
 export function Sight(props: { readonly plate: Rect; readonly x: number; readonly line: string; readonly press: number; readonly ghost: "to" | "from" | null }) {
   const tip = useTip({ title: "Your carriages hit this one first", line: props.line }, { focusable: false });
   const { ghost } = props;
+  const own = useSightGoes(props.x, props.plate.y, ghost !== "to");
   return (
-    <span {...(ghost === "to" ? {} : tip)} {...(ghost === "to" ? { "data-sight-to": "" } : { "data-sight": "" })} data-tip-clear="" role="img" aria-label="Your carriages hit this one first" style={{ ...onEdge(props.plate, props.x, props.press), ...(ghost === "to" ? { pointerEvents: "none" } : {}), opacity: ghost === "from" ? 0.45 : 1 }}>
+    <span ref={own} {...(ghost === "to" ? {} : tip)} {...(ghost === "to" ? { "data-sight-to": "" } : { "data-sight": "" })} data-tip-clear="" role="img" aria-label="Your carriages hit this one first" style={{ ...onEdge(props.plate, props.x, props.press), ...(ghost === "to" ? { pointerEvents: "none" } : {}), opacity: ghost === "from" ? 0.45 : 1 }}>
       <span style={{ width: SIGHT, height: SIGHT, boxSizing: "border-box", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--plate)", color: "var(--game-ring)", border: `2px ${ghost === "to" ? "dashed" : "solid"} var(--game-ring)` }}>
         <Glyph name="aim" size={18} />
       </span>

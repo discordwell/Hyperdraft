@@ -52,6 +52,7 @@ import { SLOT } from "./layout.tsx";
 import { BILL, trainNow } from "./road.tsx";
 import { Standing, TrainAlone } from "./staged.tsx";
 import { StopPage, stopOf } from "./stop.tsx";
+import { useGoings, useOpens } from "./going.ts";
 import { Sheet } from "./sheet/Sheet.tsx";
 import type { SheetProps, StopSaid } from "./sheet/Sheet.tsx";
 import { INK as INKS } from "./skin.tsx";
@@ -331,12 +332,19 @@ const TRAIN_LEAST = 150;
  * The run bar on every page of a run between fights and at its end (LN294): the scrip (`valueOf "gold"`) first, Daisy's
  * health, the deck (which opens the drawer) and each fitting bolted on, its picture saying its name and what it does.
  */
-export function TrainBar(props: { readonly model: Model; readonly send: Send<Shape>; /** Her whole train in the bar's middle: a phone's chart, which has no strip of land over it. */ readonly train?: boolean }) {
-  const box = useDesignBox();
+export function TrainBar(props: { readonly model: Model; readonly send: Send<Shape>; /** Her whole train in the bar's middle: a phone's chart, which has no strip of land over it. */ readonly train?: boolean; /** How far a fight's train goes up on the page of what it paid (land.tsx). */ readonly up?: number }) {
   const o = pageObs(props.model)?.inner;
-  if (o === undefined) return null;
+  return o === undefined ? null : <BarOf {...props} o={o} />;
+}
+
+function BarOf(props: Parameters<typeof TrainBar>[0] & { readonly o: Observation }) {
+  const { o } = props;
+  const box = useDesignBox();
+  const bar = useRef<HTMLDivElement>(null);
   const hp = props.model.view?.inner.hp ?? o.run.hp;
   const deck = keptDeck(o.run.deck).length;
+  // What each number shows while what changed it is on its way; its words and its page have the true one.
+  const shows = useGoings(props.model, box, bar, { gold: o.run.gold, hp, deck }, props.up ?? 0);
   const phoneTrain = props.train === true && box?.form === "phone";
   const all = phoneTrain ? box.size.w - BAR_ITEMS.w - (o.run.relics.length + (pageObs(props.model)?.aboard ?? []).length) * BAR_ITEMS.held : 0;
   // How far along the act she is, as a fight's bar says it. Regression (a player's look, 2026-12-23): the fight said 4/12
@@ -344,21 +352,21 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
   const day = !phoneTrain || all - DAY_W >= TRAIN_LEAST;
   const room = day ? all - DAY_W : all;
   return (
-    <>
+    <div ref={bar} style={{ display: "contents" }}>
       <PhoneIntroRoom />
       <RunBar
         {...(room >= TRAIN_LEAST ? { middle: <TrainAlone train={trainNow(pageObs(props.model))} w={Math.min(room, 460)} h={TAP} /> } : {})}
         style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, zIndex: BAR_LAYER }}
         left={
           <>
-            <BarItem glyph="gold" n={o.run.gold} valueOf={VALUE.gold} label={`Money ${o.run.gold}`} tip={{ title: `Money: ${o.run.gold}`, line: "Spent at the shop." }} />
+            <BarItem glyph="gold" n={shows.gold} valueOf={VALUE.gold} label={`Money ${o.run.gold}`} tip={{ title: `Money: ${o.run.gold}`, line: "Spent at the shop." }} />
             {day && <BarItem glyph="on" n={`${o.run.day}/${DAYS}`} valueOf={undefined} label={`Day ${o.run.day} of ${DAYS}`} tip={{ title: `Day ${o.run.day} of ${DAYS}`, line: `One day a stop. The end of the line is day ${DAYS}.` }} />}
-            <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
+            <BarItem glyph="health" n={`${shows.hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
           </>
         }
         right={
           <>
-            <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own. Each one can be played or laid on a carriage." }} />
+            <BarItem glyph="deck" n={shows.deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own. Each one can be played or laid on a carriage." }} />
             <FittingsHeld things={o.run.relics.map((r) => heldOf(pageObs(props.model), r))} />
             {(pageObs(props.model)?.aboard ?? []).map((r) => (
               <RiderHeld key={r.key} rider={r} />
@@ -367,7 +375,7 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
         }
         variant={o.run.tuning?.name ?? null}
       />
-    </>
+    </div>
   );
 }
 
@@ -846,12 +854,12 @@ function OwedSlips(props: { readonly owes: readonly string[] }) {
   return owes.length === 0 ? null : (
     <div data-region="owes" style={{ display: "flex", flexDirection: "column", gap: 5 }}>
       {whole.map((x) => (
-        <div key={x} style={slip}>
+        <div key={x} data-owed={x} style={slip}>
           <Owes said={x} />
         </div>
       ))}
       {more.length > 0 && (
-        <span {...tip} style={{ ...slip, fontSize: 14, lineHeight: "18px" }}>
+        <span {...tip} data-owed={more.join("\n")} style={{ ...slip, fontSize: 14, lineHeight: "18px" }}>
           And {more.length} more
         </span>
       )}
@@ -909,6 +917,8 @@ export function stripOf(m: Model, box: DesignBox): number {
  */
 export function RunBody(props: { readonly model: Model; readonly box: DesignBox; readonly drink?: number }) {
   const m = props.model;
+  const chart = useRef<HTMLDivElement>(null);
+  useOpens(chart, m);
   const o = pageObs(m)?.inner;
   if (o === undefined) return null;
   const map = mapOf(o);
@@ -920,7 +930,7 @@ export function RunBody(props: { readonly model: Model; readonly box: DesignBox;
   const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
   const k = Math.max(1, w / 1728);
   return (
-    <>
+    <div ref={chart} data-part="chart" style={{ position: "absolute", inset: 0 }}>
       <div aria-hidden="true" style={{ position: "absolute", left: -left, right: -right, top: BAR_H + strip, bottom: 0, background: CAB_WALL }} />
       {map !== null && (
         <div data-region="chart" style={{ position: "absolute", left: PAD, top: y, width: sw, height: sh, borderRadius: 10 * k, boxShadow: `0 0 0 ${3 * k}px ${INKS.plum}, 0 0 0 ${4.5 * k}px ${INKS.steel}` }}>
@@ -928,7 +938,7 @@ export function RunBody(props: { readonly model: Model; readonly box: DesignBox;
         </div>
       )}
       {parts.berth.length > 0 && <BerthRow berth={parts.berth} o={o} lay={berthLay(parts.berth, props.box.size)} />}
-    </>
+    </div>
   );
 }
 

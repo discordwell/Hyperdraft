@@ -8,8 +8,9 @@
 //   node games/last-train/players/whole.ts --openings openings/ --act 3 [--foes 3:hp=80,grow=200] [--give ash_pan,ram] [--till 3] [--runs 40] [--from 0]
 //   node games/last-train/players/whole.ts --read rows.jsonl [--read more.jsonl] [--cards] [--fights]
 //
-// --keep also writes each run as it stands on Act 1's fifth day and as Acts 2 and 3 open, if it comes so far; --openings
-// plays on from those of one act, so a change is read on the same trains again and again, without what came before.
+// --keep also writes each run as it stands on Act 1's fifth day, as Acts 2 and 3 open and before each act's boss ("3b"), if
+// it comes so far; --openings plays on from those of one act, so a change is read on the same trains again and again,
+// without what came before, and --one ends a run with its first fight.
 // --give puts these fittings and cards on every train as it opens, and --till 3 ends a run as Act 3 begins.
 // One row a run goes to --out, and --read prints the same of rows already played. --cards and --fights add a line for each.
 // --shy goes round Act 1's hard fights where there is a way, and --sign takes those of the Devil's offers.
@@ -20,7 +21,7 @@ import { cpus } from "node:os";
 import { parseArgs } from "node:util";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import type { Action, Game, GameState, Json } from "../../../packages/core/src/index.ts";
-import { deckCards, legalAction, newRun, observe, seed, step, withNamedTuning } from "../../../packages/core/src/index.ts";
+import { caseDef, deckCards, legalAction, newRun, observe, seed, step, withNamedTuning } from "../../../packages/core/src/index.ts";
 import { makeBot, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
 import type { CardKey, FightKey } from "../content/keys.ts";
 import { CARD_KEYS, FIGHTS } from "../content/keys.ts";
@@ -30,7 +31,7 @@ import type { FightRecord } from "./record.ts";
 import { given, playFight, trainRunOf } from "./record.ts";
 import { scaled } from "./scaled.ts";
 
-type Fight = Pick<FightRecord, "fight" | "act" | "tier" | "won" | "capped" | "hpStart" | "hpEnd" | "turns" | "flatcars"> & { readonly deck: readonly string[] };
+type Fight = Pick<FightRecord, "fight" | "act" | "tier" | "won" | "capped" | "hpStart" | "hpEnd" | "acts" | "turns" | "flatcars"> & { readonly deck: readonly string[] };
 type Offer = { readonly offered: readonly string[]; readonly taken: string | null };
 /** A stop's choices as they stood, and the one taken. */
 type Choice = { readonly act: number; readonly ways: readonly { readonly payload: string; readonly worth: number }[]; readonly took: string };
@@ -43,7 +44,7 @@ const { values: o } = parseArgs({
   args: isMainThread ? process.argv.slice(2) : (workerData as { argv: string[] }).argv,
   options: {
     runs: { type: "string", default: "40" }, from: { type: "string", default: "0" }, bot: { type: "string", default: "greedy" }, tuning: { type: "string", default: "as-decided" }, regular: { type: "boolean", default: false },
-    threads: { type: "string", default: String(Math.max(1, cpus().length - 1)) }, with: { type: "string", multiple: true, default: [] }, foes: { type: "string", multiple: true, default: [] }, out: { type: "string" }, sign: { type: "string", default: "" }, shy: { type: "boolean", default: false }, keep: { type: "string" }, openings: { type: "string" }, give: { type: "string", default: "" }, till: { type: "string", default: "4" }, act: { type: "string", default: "3" }, read: { type: "string", multiple: true }, cards: { type: "boolean", default: false }, fights: { type: "boolean", default: false },
+    threads: { type: "string", default: String(Math.max(1, cpus().length - 1)) }, with: { type: "string", multiple: true, default: [] }, foes: { type: "string", multiple: true, default: [] }, out: { type: "string" }, sign: { type: "string", default: "" }, shy: { type: "boolean", default: false }, keep: { type: "string" }, openings: { type: "string" }, give: { type: "string", default: "" }, till: { type: "string", default: "4" }, one: { type: "boolean", default: false }, act: { type: "string", default: "3" }, read: { type: "string", multiple: true }, cards: { type: "boolean", default: false }, fights: { type: "boolean", default: false },
   },
 });
 
@@ -88,9 +89,9 @@ function playNth(game: Game, n: number): Row {
     const money = s.run.gold;
     if (s.screen.screen === "encounter") {
       const { record: r, end } = playFight(seat, s, { tag: "whole", deck: o.tuning, player: o.bot, seed: n }, { probe: false });
-      fights.push({ fight: r.fight, act: r.act, tier: r.tier, won: r.won, capped: r.capped, hpStart: r.hpStart, hpEnd: r.hpEnd, turns: r.turns, flatcars: r.flatcars, deck: held(s) });
+      fights.push({ fight: r.fight, act: r.act, tier: r.tier, won: r.won, capped: r.capped, hpStart: r.hpStart, hpEnd: r.hpEnd, acts: r.acts, turns: r.turns, flatcars: r.flatcars, deck: held(s) });
       s = end;
-      if (r.capped) break;
+      if (r.capped || o.one) break;
     } else {
       const obs = observe(game, s);
       const signed = obs.legal.find((l) => l.action.t === "mech" && signs.has(l.action.payload));
@@ -104,6 +105,7 @@ function playNth(game: Game, n: number): Row {
       }
       const r = step(game, s, action);
       if (!r.ok) throw new Error(`${key} was refused`);
+      if (o.keep !== undefined && r.state.screen.screen === "encounter" && caseDef(game.content, r.state.screen.enc.caseId).tier === "boss") writeFileSync(openingOf(o.keep, `${s.run.act}b`, n), JSON.stringify(s));
       s = r.state;
     }
     const more = s.run.gold - money;
@@ -126,14 +128,14 @@ function print(rows: readonly Row[]): void {
   const at = (act: number): string => String(rows.filter((r) => !r.won && r.act === act).length);
   console.log(`${rows.length} runs, ${won} won (${pct(won, rows.length).trim()}); lost in act 1: ${at(1)}, act 2: ${at(2)}, act 3: ${at(3)}; stood still: ${rows.filter((r) => r.fights.some((f) => f.capped)).length}`);
   const fights = rows.flatMap((r) => r.fights);
-  console.log("act tier   fights  lost%  health  (p90)  turns | wide in  on turn | highball in | lever only | idle");
+  console.log("act tier   fights  lost%  health  (p90)  turns   acts | wide in  on turn | highball in | lever only | idle");
   for (const act of [1, 2, 3])
     for (const tier of ["normal", "elite", "boss"] as const) {
       const fs = fights.filter((f) => f.act === act && f.tier === tier);
       if (fs.length === 0) continue;
       const turns = fs.flatMap((f) => f.turns);
       const wides = fs.flatMap((f) => f.turns.filter((t) => t.lever === "wide").map((t) => f.turns.length - t.turn));
-      console.log(`${act}   ${TIERS[tier].padEnd(6)} ${String(fs.length).padStart(5)}  ${pct(fs.filter((f) => !f.won).length, fs.length)}  ${mean(fs.map(lost)).toFixed(1).padStart(6)}  ${String(fs.map(lost).sort((a, b) => a - b)[Math.floor(fs.length * 0.9)]).padStart(4)}   ${mean(fs.map((f) => f.turns.length)).toFixed(1).padStart(4)}  |  ${pct(fs.filter((f) => f.turns.some((t) => t.lever === "wide")).length, fs.length)}    ${mean(wides).toFixed(1)} before the end | ${pct(fs.filter((f) => f.turns.some((t) => t.lever === "highball")).length, fs.length)} | ${pct(turns.filter((t) => idle(t) && t.lever !== "end").length, turns.length)} | ${pct(turns.filter(idle).length, turns.length)}`);
+      console.log(`${act}   ${TIERS[tier].padEnd(6)} ${String(fs.length).padStart(5)}  ${pct(fs.filter((f) => !f.won).length, fs.length)}  ${mean(fs.map(lost)).toFixed(1).padStart(6)}  ${String(fs.map(lost).sort((a, b) => a - b)[Math.floor(fs.length * 0.9)]).padStart(4)}   ${mean(fs.map((f) => f.turns.length)).toFixed(1).padStart(4)}   ${mean(fs.map((f) => f.acts ?? 0)).toFixed(1).padStart(4)}  |  ${pct(fs.filter((f) => f.turns.some((t) => t.lever === "wide")).length, fs.length)}    ${mean(wides).toFixed(1)} before the end | ${pct(fs.filter((f) => f.turns.some((t) => t.lever === "highball")).length, fs.length)} | ${pct(turns.filter((t) => idle(t) && t.lever !== "end").length, turns.length)} | ${pct(turns.filter(idle).length, turns.length)}`);
     }
   const big = rows.map((r) => Math.max(0, ...r.fights.flatMap((f) => f.turns.map((t) => t.dealt ?? 0))));
   console.log(`the biggest turn of a run: ${mean(big).toFixed(0)} on average, 300 or more in ${pct(big.filter((x) => x >= 300).length, big.length).trim()}, the most ${Math.max(...big)}`);
@@ -145,7 +147,7 @@ function print(rows: readonly Row[]): void {
   console.log(`the Devil's offers taken: ${each.join(", ")}`);
   if (o.fights) for (const f of [...new Set(fights.map((x) => x.fight))].sort()) {
     const fs = fights.filter((x) => x.fight === f);
-    console.log(`  ${f.padEnd(16)}${TIERS[FIGHTS[f as FightKey].tier].padEnd(6)} ${String(fs.length).padStart(4)}  ${pct(fs.filter((x) => !x.won).length, fs.length)} lost  ${mean(fs.map(lost)).toFixed(1).padStart(5)} health  ${mean(fs.map((x) => x.turns.length)).toFixed(1)} turns`);
+    console.log(`  ${f.padEnd(16)}${TIERS[FIGHTS[f as FightKey].tier].padEnd(6)} ${String(fs.length).padStart(4)}  ${pct(fs.filter((x) => !x.won).length, fs.length)} lost  ${mean(fs.map(lost)).toFixed(1).padStart(5)} health  ${mean(fs.map((x) => x.turns.length)).toFixed(1)} turns  ${mean(fs.map((x) => x.acts ?? 0)).toFixed(1)} acts`);
   }
   if (!o.cards) return;
   // A card is used in a fight where it is played or laid, and coupled in one where it is laid.
@@ -171,7 +173,7 @@ if (isMainThread) {
   else {
     if (o.keep !== undefined) mkdirSync(o.keep, { recursive: true });
     const wanted = (n: number): boolean => n >= Number(o.from) && n < Number(o.from) + Number(o.runs);
-    const kept = o.openings === undefined ? null : readdirSync(o.openings).flatMap((f) => (f.startsWith(`${o.act}-`) ? [Number(f.slice(2, -".json".length))] : []));
+    const kept = o.openings === undefined ? null : readdirSync(o.openings).flatMap((f) => (f.startsWith(`${o.act}-`) ? [Number(f.slice(o.act.length + 1, -".json".length))] : []));
     const ns = (kept ?? Array.from({ length: Number(o.runs) }, (_, i) => Number(o.from) + i)).filter(wanted).sort((a, b) => a - b);
     let at = 0;
     const rows: Row[] = [];

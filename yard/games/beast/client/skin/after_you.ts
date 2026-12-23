@@ -1,5 +1,5 @@
-import type { Pt } from "../lines.ts";
-import { box, ellipse, flat, n, poly, stroke } from "../lines.ts";
+import type { Drawn, Pt } from "../lines.ts";
+import { box, ellipse, flat, laid, n, poly, stroke, under } from "../lines.ts";
 import { greyMan } from "./shut_in.ts";
 
 // The opening's second picture with the Doorman at his door (2026-12-22). The painting (`panel.intro_2`, 1672 by 941)
@@ -10,7 +10,7 @@ import { greyMan } from "./shut_in.ts";
 export const INK = "#023627";
 const DARK = "#023627", SOFFIT = "#23535b", LINTEL = "#5082a5", JAMB = "#2e5d72";
 const TILE = "#71bcbe", TILE_HIGH = "#69b7bb", JOINT = "#26706d", JOINT_UP = "#358b87", JOINT_LIGHT = "#9fe0e1";
-const BOARD = "#3a8671", LAMP = "#fbfcfb", GLOW = "#4fb67c", FOOT = "#064f38", SKIRT = "#66b0a1", FLOOR_LIT = "#c4f4d6", FLOOR = "#98dbbb";
+const LAMP = "#fbfcfb", GLOW = "#4fb67c";
 
 const RED = "#aa1f3f", RED_SHADE = "#781737", RED_LIGHT = "#c63b56", WINE = "#6b1637", WINE_SHADE = "#4a1230";
 const GOLD = "#e8ad3f", GOLD_SHADE = "#b07a2c", GOLD_LIGHT = "#f8d97c";
@@ -26,29 +26,6 @@ const inked = (d: string, fill: string, w = 6): string => flat(d, fill) + line(d
 function band([x0, y0]: Pt, slope: number, x1: number, x2: number, deep: number): string {
   const at = (x: number): number => y0 + (x - x0) * slope;
   return poly([[x1, at(x1)], [x2, at(x2)], [x2, at(x2) + deep], [x1, at(x1) + deep]]);
-}
-
-/** What stood behind the Porter and no longer hides behind the Doorman, each edge where the painting's own runs on. */
-export function behindHim(): string {
-  let out = "";
-  // The next cell's doorway: its frame, the dark in it, and the wall over it.
-  out += flat(poly([[640, 122], [712, 70], [800, 46], [812, 70], [760, 90]]), TILE_HIGH) + stroke("M709.5 60V90", JOINT, 2.6);
-  out += flat(poly([[606, 142], [760, 62], [760, 96], [606, 171]]), LINTEL) + flat(poly([[596, 176], [760, 96], [760, 130], [597, 196]]), SOFFIT) + flat(poly([[593, 197], [614, 188], [760, 126], [760, 690], [609, 672], [593, 668]]), DARK);
-  out += line("M606 142.5L760 62", 3.6) + line("M606 168.5L760 93", 3.6);
-  out += flat(box(577, 425, 16, 112), JAMB) + flat(box(571.5, 425, 5.5, 112), INK);
-  // The foot of that wall, its lamp, and the light on the floor.
-  out += flat(poly([[607, 673], [660, 691], [660, 762], [603, 740]]), BOARD) + flat(band([606, 678.5], 0.36, 606, 660, 3), INK) + flat(band([606, 681.5], 0.36, 606, 660, 8), GLOW) + flat(poly([[605, 689], [640, 700.5], [636, 730.5], [605, 718.5]]), LAMP) + flat(band([606, 719], 0.38, 604, 636, 5), GLOW);
-  out += flat(poly([[602, 740], [660, 764], [660, 792], [642, 789], [625, 784], [612, 779], [602, 772]]), FLOOR) + flat(poly([[602, 740], [641, 756], [641, 789], [625, 784], [612, 779], [602, 772]]), FLOOR_LIT);
-  out += flat(band([604, 735], 0.42, 602, 660, 6), SKIRT) + flat(band([604, 730], 0.42, 602, 660, 5), FOOT) + flat(box(602, 754.6, 52, 2), "#4a8f7c");
-  // The tiles from his back to the joint the Porter's coat did not reach.
-  out += flat(poly([[745, 440], [839, 440], [839, 751], [745, 720]]), TILE) + flat(box(786, 440, 3, 295), JOINT_UP);
-  for (const [y, slope] of [[514.6, 0.09], [601.6, 0.15], [682, 0.18]] as const) out += flat(band([839, y], slope, 745, 839, 2.8), JOINT) + flat(band([839, y + 2.8], slope, 745, 839, 2.2), JOINT_LIGHT);
-  // The foot of the wall there, and its lamp.
-  out += flat(poly([[745, 720], [839, 751], [839, 772], [836, 781], [803, 792], [745, 792]]), "#3a8870") + flat(poly([[798, 750], [839, 763], [839, 772], [798, 792]]), GLOW) + flat(poly([[804, 758], [839, 768.6], [839, 780], [804, 793]]), LAMP);
-  out += flat(band([839, 750.6], 0.33, 745, 839, 4), "#0b5744");
-  // The tiles past his chin.
-  out += flat(poly([[796, 226], [866.5, 226], [866.5, 240], [860, 256], [860, 292], [852, 304], [840, 306], [796, 312]]), "#70bbbc") + flat(box(839, 226, 1.8, 80), JOINT_UP) + flat(band([860, 278], -0.07, 800, 860, 1.6), JOINT_UP);
-  return out;
 }
 
 /** His keys, on the ring in the hand behind his back. */
@@ -70,10 +47,9 @@ function onADoor(): string {
   return out;
 }
 
-/** The Doorman from behind, his face to the cell: one hand on its door, the other in the small of his back. */
-export function doorman(): string {
+/** On both feet. */
+function standing(): string {
   let out = "";
-  // His legs and his shoes, heels to us.
   const shoe = "M700 881C676 884 662 872 645 878C626 884 617 898 620 912C626 926 652 924 668 922L668 931L709 934L711 890Z";
   const other = "M716 884C748 888 764 872 786 878C806 884 818 898 815 912C808 926 780 925 762 922L760 933L713 935L711 890Z";
   out += inked(shoe, BLACK) + inked(other, BLACK) + line("M624 908C650 916 680 916 709 918M812 910C790 918 750 920 713 920", 3.4);
@@ -81,6 +57,38 @@ export function doorman(): string {
   out += inked("M650 556L716 556L714 890L654 884C648 780 644 660 650 556Z", BLACK) + inked("M712 556L790 560C796 680 790 790 784 884L716 891Z", BLACK);
   out += flat("M690 560L713 560L711 886L700 885C704 780 700 660 690 560Z", BLACK_SHADE) + flat("M716 560L738 560C742 680 738 790 734 887L718 888Z", BLACK_SHADE);
   out += stroke("M777 566C782 680 776 790 771 883", INK, 9) + stroke("M777 566C782 680 776 790 771 883", GOLD, 5);
+  return out;
+}
+
+/** The arm that holds a door, or the gate. */
+function holding(): string {
+  const sleeve = "M786 326C818 318 852 326 884 334C920 340 958 334 992 322L1010 406C970 424 920 440 872 448C836 454 806 444 792 416C782 390 778 356 786 326Z";
+  let out = inked(sleeve, RED) + flat("M794 414C808 440 838 450 872 445C920 437 968 421 1008 404L1003 380C960 402 910 414 868 412C838 412 814 404 798 384Z", RED_SHADE) + flat("M850 334C890 346 940 344 988 330L990 338C940 354 888 354 848 342Z", RED_LIGHT) + line("M872 412C884 408 892 402 898 394", 3.4);
+  return out + onADoor();
+}
+
+/** On his way: the near foot flat with its heel to us, the other a step ahead of it, and past it down the block. */
+function stepping(): string {
+  let out = "";
+  const ahead = "M722 838C748 842 762 830 780 836C798 842 806 854 802 866C794 878 770 878 754 875L752 884L716 886L714 844Z";
+  out += inked(ahead, BLACK_SHADE) + line("M800 864C778 872 744 872 716 872", 3.4) + inked("M712 552L792 560C794 660 784 760 770 844L716 848Z", BLACK);
+  out += flat("M716 560L742 560C746 670 742 760 734 846L718 847Z", BLACK_SHADE) + stroke("M779 566C782 670 774 760 762 840", INK, 9) + stroke("M779 566C782 670 774 760 762 840", GOLD, 5);
+  const near = "M684 893C660 896 646 884 629 890C610 896 601 910 604 924C610 938 636 936 652 934L652 943L693 946L695 902Z";
+  out += inked(near, BLACK) + line("M608 920C634 928 664 928 693 930", 3.4) + flat("M616 904C622 896 634 894 642 895C636 902 626 907 618 909Z", SHINE);
+  return out + inked("M648 552L722 556L700 902L640 896C634 790 638 660 648 552Z", BLACK) + flat("M694 560L720 560L698 898L684 897C692 790 698 670 694 560Z", BLACK_SHADE);
+}
+
+/** His far arm, swung forward as he walks: the elbow and the white of the glove past his coat. */
+function swung(): string {
+  let out = inked("M786 326C812 318 836 330 846 354C860 392 872 436 876 474C870 500 858 520 842 540L806 522C818 504 826 488 826 474C814 446 796 420 788 392Z", RED);
+  out += flat("M790 392C798 420 816 446 828 474C828 488 820 504 808 520L818 527C830 510 840 494 842 476C834 440 816 404 800 372Z", RED_SHADE) + line("M828 474C840 470 850 472 858 478", 3.4) + flat("M822 340C838 352 848 392 860 440L852 442C842 402 832 368 814 346Z", RED_LIGHT);
+  out += inked("M806 516L846 536L832 564L794 544Z", GOLD, 5) + flat("M797 538L835 557L832 564L794 544Z", GOLD_SHADE);
+  return out + inked("M796 546L830 562C832 580 826 598 812 606C798 612 784 604 780 590C778 574 784 558 796 546Z", GLOVE, 5.4) + flat("M781 588C784 602 798 611 811 605C824 598 831 582 830 566L820 570C816 586 800 594 781 588Z", GLOVE_SHADE) + line("M800 604C802 594 800 586 796 580M814 600C816 590 814 580 810 574", 3.2);
+}
+
+/** The Doorman from behind, his face over his right shoulder, a hand in the small of his back. */
+function doorman(legs: string, farArm: string): string {
+  let out = legs;
   // The arm behind his back, down to the elbow.
   const upper = "M668 316C640 318 626 340 612 366C594 398 574 440 568 474C566 492 572 504 582 514L640 566L676 520L634 480C644 452 656 424 664 400Z";
   out += inked(upper, RED) + flat("M664 392C652 424 640 452 634 480L676 520L660 540L612 494C628 456 646 420 658 384Z", RED_SHADE) + line("M598 474C612 470 626 474 636 482", 3.4) + flat("M628 348C608 380 590 416 580 452L587 456C598 420 616 384 636 352Z", RED_LIGHT);
@@ -97,10 +105,7 @@ export function doorman(): string {
   out += inked("M640 540L666 510L692 532L664 566Z", GOLD, 5) + flat("M664 562L689 533L681 526L655 556Z", GOLD_SHADE);
   const hand = "M676 536C694 524 716 532 732 544C746 554 752 570 748 584C745 594 736 594 732 588C738 602 732 612 724 610C722 618 712 620 706 614C698 620 690 614 688 606C674 596 662 582 662 566Z";
   out += inked(hand, GLOVE, 5.4) + flat("M664 566C666 582 676 594 689 604C691 612 698 617 705 611C711 617 720 616 722 608C716 604 700 590 694 576C684 578 672 574 664 566Z", GLOVE_SHADE) + line("M732 588C728 578 720 570 712 568M724 610C720 598 712 586 702 580M706 614C704 604 698 594 692 588", 3.2);
-  // The arm that holds the door.
-  const sleeve = "M786 326C818 318 852 326 884 334C920 340 958 334 992 322L1010 406C970 424 920 440 872 448C836 454 806 444 792 416C782 390 778 356 786 326Z";
-  out += inked(sleeve, RED) + flat("M794 414C808 440 838 450 872 445C920 437 968 421 1008 404L1003 380C960 402 910 414 868 412C838 412 814 404 798 384Z", RED_SHADE) + flat("M850 334C890 346 940 344 988 330L990 338C940 354 888 354 848 342Z", RED_LIGHT) + line("M872 412C884 408 892 402 898 394", 3.4);
-  out += onADoor();
+  out += farArm;
   // Epaulettes and collar.
   const fringe = (xs: readonly Pt[]): string => xs.map(([x, y]) => inked(ellipse(x, y, 4.6, 9), GOLD, 3.4)).join("");
   out += fringe([[640, 326], [650, 324], [660, 322]]) + inked("M626 322C626 304 650 294 684 296C688 306 684 316 672 320C656 322 640 326 626 322Z", GOLD, 5.4) + flat("M636 312C648 302 664 299 678 301L678 306C662 305 648 309 638 316Z", GOLD_LIGHT);
@@ -198,10 +203,67 @@ function headToUs(): string {
  */
 export const DOORMAN_DRAWN = { box: "0 0 200 212", body: `<g transform="scale(.25) translate(-78 -28)">${doormanToUs()}</g>` } as const;
 
-/** The painting with the Doorman at the Beast's door. */
-export function doormanAtHisDoor(painting: string, { w, h }: { readonly w: number; readonly h: number }): string {
-  return `<image href="${painting}" width="${w}" height="${h}"/>${behindHim()}<g data-who="villain">${doorman()}</g>`;
+/** The Doorman with his hand on a door before him. */
+export const doormanHolding = (): string => doorman(standing(), holding());
+
+/** The light on the floor where the Porter stood, down the picture: at the next doorway's lamp, at his own door's, and past the edge of that one's light. */
+const LIT: readonly number[] = [772, 800, 836, 868, 900, 918, 941];
+const LIT_LEFT = ["#c0f6d4", "#a2e3c2", "#8dccb7", "#72b5a6", "#6eb2a6", "#69ada1", "#69ada3"], LIT_RIGHT = ["#c4f6d6", "#aeeaca", "#a0e2c3", "#90d6bc", "#88ccb5", "#74b9a4", "#74b8a4"], LIT_EDGE = ["#c7f8d7", "#c7f8d7", "#c7f8d7", "#c0f5d3", "#aeedca", "#7abda7", "#7bbfa6"];
+
+/** That floor in columns, as the painting's own light falls on it. */
+function litFloor(): string {
+  const mixed = (a: string, b: string, t: number): string => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("")}`;
+  const column = (id: string, x: number, w: number, inks: readonly string[]): string =>
+    `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${LIT[0]}" x2="0" y2="941">${inks.map((ink, i) => `<stop offset="${n(((LIT[i]! - LIT[0]!) / (941 - LIT[0]!)) * 100)}%" stop-color="${ink}"/>`).join("")}</linearGradient>${flat(box(x, 735, w, 206), `url(#${id})`)}`;
+  const across = 8, w = (805 - 602) / across;
+  return Array.from({ length: across }, (_, i) => column(`lit-${i}`, 602 + i * w, w + 1.6, LIT_LEFT.map((ink, k) => mixed(ink, LIT_RIGHT[k]!, i / (across - 1))))).join("") + column("lit-edge", 805, 27, LIT_EDGE);
 }
+
+/** The block where the Porter stood in the opening's painting, all of it: the wall, the next doorway, the leaf he held, the floor. Every edge runs on from the painting's own. */
+export function whereThePorterStood(): string {
+  let out = litFloor();
+  // The wall's foot, its two lamps, and the floor's edge under it.
+  out += stroke("M600 755.4H652", "#4a8f7c", 2) + flat(poly([[602, 672], [745, 720], [839, 751], [839, 819], [745, 786], [602, 733]]), "#3a8870") + stroke("M600 737L745 790.2L832 822.6", "#7cc1ac", 4) + stroke("M603 733.6L745 786L833 818", "#054836", 5);
+  out += flat("M602 679L640 692Q648 695 647 703L644 730Q642 738 634 736L602 725Z", GLOW) + flat("M602 685.4L633 696.6Q639 699 638.4 705L636 725Q635 731 629 729.4L602 719.6Z", LAMP);
+  out += flat("M839 757L808 747.6Q797 745 797 756L796 790Q796 799 805 802L839 813Z", GLOW) + flat("M841 769L812 759.6Q805 758 805 766L804 787Q804 793.6 811 796L841 806Z", LAMP);
+  // The next cell's doorway: its frame, the dark in it, and the wall over it.
+  out += flat(poly([[640, 122], [712, 70], [800, 46], [812, 70], [760, 90]]), TILE_HIGH) + stroke("M709.5 60V90", JOINT, 2.6);
+  out += flat(poly([[606, 142], [760, 62], [760, 96], [606, 171]]), LINTEL) + flat(poly([[596, 176], [760, 96], [760, 130], [597, 196]]), SOFFIT) + flat(poly([[593, 197], [614, 188], [760, 126], [760, 723], [593, 671]]), DARK);
+  out += line("M606 142.5L760 62", 3.6) + line("M606 168.5L760 93", 3.6) + stroke("M596 671L748 723", INK, 4);
+  out += flat(box(577, 425, 16, 112), JAMB) + flat(box(571.5, 425, 5.5, 112), INK);
+  // Its far post, and the tiles from there to the leaf.
+  out += flat(poly([[748, 40], [812, 62], [874, 100], [874, 226], [866.5, 240], [860, 256], [860, 292], [852, 304], [840, 306], [839, 751], [748, 721]]), TILE) + flat(poly([[748, 40], [812, 62], [874, 100], [874, 226], [866.5, 226], [748, 226]]), "#6cbcbd");
+  out += flat(poly([[840, 306], [874, 300], [874, 440], [840, 440]]), "#6cbcbd") + flat(poly([[866.5, 226], [874, 226], [874, 300], [840, 306], [852, 304], [860, 292], [860, 256], [866.5, 240]]), "#6cbcbd");
+  out += stroke("M787 52V734M840 60V440", JOINT_UP, 2.4) + stroke("M748 268L874 217M748 292L874 278M748 366L874 342M748 436L874 428", JOINT_UP, 2.2) + stroke("M748 270.4L874 219.4M748 294.4L874 280.4M748 368.4L874 344.4M748 438.4L874 430.4", JOINT_LIGHT, 1.6);
+  for (const [y, slope] of [[514.6, 0.09], [601.6, 0.15], [682, 0.18]] as const) out += flat(band([839, y], slope, 748, 839, 2.8), JOINT) + flat(band([839, y + 2.8], slope, 748, 839, 2.2), JOINT_LIGHT);
+  out += flat(band([839, 750.6], 0.33, 748, 839, 4), "#0b5744");
+  out += flat(poly([[716, 90], [748, 74], [748, 724], [716, 714]]), "#5480a3") + flat(poly([[708, 124], [716, 120], [716, 714], [708, 711]]), "#2e5d72") + line("M716 90V714M748 74V724", 3.6);
+  // The leaf of his cell's door, and the post past it.
+  out += flat(box(881, 316, 37.6, 152), "#638eaf") + flat(box(923, 316, 132, 130), "#4b7599") + flat(box(1016, 268, 39, 60), "#4b7599") + flat(box(1059, 268, 21, 118), "#305e73") + flat(box(1080, 292, 9, 96), "#023629");
+  return out + stroke("M878 310V470", INK, 6) + stroke("M920.6 312V430", INK, 4) + stroke("M1057 266V390", INK, 5);
+}
+
+/** His cell with nobody in it: the wall he sat against, his bunk with the dip he has made in it, the floor. */
+export function emptyCell(): string {
+  const wall: readonly Pt[] = [[605, 228], [700, 196], [748, 196], [748, 162], [1046, 162], [1046, 219], [1068, 227], [1166, 228], [1166, 312], [1190, 328], [1268, 328], [1268, 1510], [222, 1424], [222, 1000], [322, 1000], [322, 880], [334, 868], [334, 760], [376, 756], [376, 640], [400, 612], [486, 612], [486, 345], [572, 345], [605, 326]];
+  let out = flat(poly(wall.map(([x, y]) => [x / 2 + 972, y / 2])), "#023629");
+  out += flat(poly([[1084, 711], [1605, 753], [1605, 852], [1227, 787], [1084, 800]]), "#1f6056") + flat(poly([[1084, 711], [1605, 753], [1605, 786], [1084, 738]]), "#0b483a");
+  out += inked("M1106 618H1120V716H1106Z", "#618cab", 5) + inked("M1552 680H1576V800H1552Z", "#6990a7", 5) + inked("M1546 798C1546 790 1582 790 1582 798V812C1582 822 1546 822 1546 812Z", "#6990a7", 5);
+  out += inked("M1084 602L1605 662V694L1084 624Z", "#4f7c9d", 5) + flat("M1084 612L1605 675V694L1084 624Z", "#336073");
+  out += inked("M1084 553C1170 546 1220 583 1330 592C1450 602 1500 566 1605 580V666L1084 607Z", "#e6e1d0", 5) + flat("M1084 577C1170 572 1230 606 1330 615C1450 626 1500 604 1605 622V664L1084 605Z", "#a3aca1");
+  return out + line("M1180 568C1210 578 1240 592 1262 598M1500 588C1480 596 1450 604 1424 606", 3);
+}
+
+/**
+ * "After you." "No, after you.": the Beast stands at his own door with his hand out to the block, and the Doorman, who
+ * cannot say no to that, is on his way up it ahead of him (the coordinator, 2026-12-23, ADDENDUM-289: shown, not told).
+ */
+export const noAfterYou: Drawn = (painting, size, him) => {
+  const k = 0.6;
+  let out = laid(painting, size) + whereThePorterStood() + emptyCell();
+  out += under(452, 770, 104, "#3b7d76") + `<g data-who="villain" transform="translate(${n(452 - 700 * k)} ${n(770 - 936 * k)}) scale(${k})">${doorman(stepping(), swung())}</g>`;
+  return out + under(1290, 906, 250, "#0b483a") + him("idle", 1290, 905, 800, true);
+};
 
 /** The block at night, as the opening's third picture has it. */
 const SKY = "#063244", FAR = "#0e424b", FLOOR_FAR = "#2b696a", FLOOR_BAND = "#34727a", FLOOR_LINE = "#235c62", FLOOR_MID = "#3f8482", FLOOR_NEAR = "#69a799", SHADOW = "#2c6967";

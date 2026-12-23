@@ -28,8 +28,8 @@ import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
-import type { BlessingId, DebtRun, Kind } from "../mechanics/types.ts";
-import { BLESSINGS, DEBT, KINDS } from "../mechanics/types.ts";
+import type { BlessingId, DebtRun, Kind, LineState } from "../mechanics/types.ts";
+import { BLESSINGS, DEBT, KINDS, LINE } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
@@ -147,6 +147,7 @@ export const facts: FactsTable<Shape> = {
       if (m.whistled) marks["whistled"] = 1;
       if (m.marked) marks["marked"] = 1;
       if (m.heckled) marks["heckled"] = 1;
+      if (m.lifted.length > 0) marks["shorthanded"] = m.lifted.length;
       for (const c of managementChips(mech.line.management)) marks[c.glyph] = c.n;
     }
     if (o.gods.owed.length > 0) marks["debt"] = o.gods.owed.length;
@@ -154,6 +155,8 @@ export const facts: FactsTable<Shape> = {
       const out: Record<string, number> = {};
       const seized = o.seized.filter((x) => x.by === uid).length;
       if (seized > 0) out["seized"] = seized;
+      const lifted = mech?.line.marks.lifted.filter((by) => by === uid).length ?? 0;
+      if (lifted > 0) out["shorthanded"] = lifted;
       const framed = (mech?.line.cards ?? []).filter((c) => c.framed === uid).length;
       if (framed > 0) out["framed"] = framed;
       const god = bailiffGod(enemy);
@@ -214,6 +217,9 @@ function encOf(s: S): EncounterView | null {
 
 const inFight = (s: S): boolean => s.screen.screen === "encounter";
 
+/** The act's last fight of Act 2, whose pots a walk has to tip. */
+const SUET = "a2_boss";
+
 /** The state after one key, through the client's engine; a refusal is a missed moment, with the engine's words. */
 function press(s: S, key: string): S {
   const r = engine.step(s, key as ActionKey);
@@ -271,7 +277,9 @@ function endOf(s: S): string {
   const foe = (uid: number | null) => encOf(s)?.enemies.find((e) => (e.uid as number) === uid);
   const hp = (uid: number | null): number => foe(uid)?.hp ?? Number.POSITIVE_INFINITY;
   const bailiff = lands.find((e) => bailiffGod(String(foe(e.foe)?.enemy ?? "")) !== null);
-  const best = lands.find((e) => e.took.some((t) => t.falls)) ?? bailiff ?? [...lands].sort((a, b) => hp(a.foe) - hp(b.foe))[0];
+  // Suet stands behind his pots, and only a landing on the pot tips one.
+  const pot = s.screen.screen === "encounter" && String(s.screen.enc.caseId) === SUET ? skateObs(s).turn?.ends.find((e) => e.kind === "thing") : undefined;
+  const best = pot ?? lands.find((e) => e.took.some((t) => t.falls)) ?? bailiff ?? [...lands].sort((a, b) => hp(a.foe) - hp(b.foe))[0];
   return best?.key ?? must(s, (k) => k === END.ride, "end of the turn");
 }
 
@@ -301,13 +309,17 @@ const withHealth = (s: S, h: Health): S => ({ ...s, run: { ...s.run, ...h } });
 const TOUGH: Health = { hp: 999, maxHp: 999 };
 /**
  * Turns a walk fights before its foes are worn to 1 health: `turn` is no player, a swarm that calls more outlasts its
- * starter deck, and the park's Bailiffs, whose hook doubles each turn, are past any health by their ninth.
+ * starter deck, and the park's Bailiffs, whose hook doubles each turn, are past any health by their ninth. Suet takes
+ * four turns however little is left, one for each pot, and he has to be through by then.
  */
-const WALK_TIRES = 8;
-/** A fight's foes at 1 health, for a walk that has gone on too long. */
+const WALK_TIRES = 4;
+/** A fight's foes at 1 health, and Suet's pot as cold, for a walk that has gone on too long. */
 function worn(s: S): S {
   const out = structuredClone(s);
-  if (out.screen.screen === "encounter") for (const e of out.screen.enc.enemies) if (e.hp > 1) e.hp = 1;
+  if (out.screen.screen !== "encounter") return out;
+  for (const e of out.screen.enc.enemies) if (e.hp > 1) e.hp = 1;
+  const pot = String(out.screen.enc.caseId) === SUET ? (out.screen.enc.mech?.[LINE] as unknown as LineState | undefined)?.spot.trick : null;
+  if (pot != null && pot.n > 1) pot.n = 1;
   return out;
 }
 /**
@@ -638,7 +650,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     for (const level of ["off", "light", "lively"] as const) blow(`fight-land-${level}`, lined, land, level);
   });
 
-  // A player's very first run: the fight that teaches (guide.ts).
+  // A player's very first fight, which comes after the lessons (lesson.ts).
   moment("a player's first fight", () => push("fight-first-run", run("regular", true)));
 
   // Hard: a new run's first hand with the Pebble in it, where the player first meets it.
@@ -808,7 +820,8 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     });
     if (!counted) missed.push("the counter never showed under the bar while the spins were built");
     push("boss-720", asDrawn(s), [composeTag("boss")]);
-    const land = END.land(foeOf(s, "pay_wagon"));
+    // On whoever stands before the Wagon, and through him into it.
+    const land = END.land(foeOf(s, "unpaid"));
     blow("boss-720-land", asDrawn(s), land);
     const after = press(s, land);
     if (skateObs(after).gods.letGo === 0) throw new Missed("the 720 let no debt go");
@@ -877,7 +890,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("grabbed", s);
   });
 
-  // A trick a Wright seized from her discard pile, held until he falls; and Lord Alabaster's sand on her next landing.
+  // A trick a Wright seized from her discard pile, held until he falls.
   moment("Seized", () => {
     // A Wright seizes a trick, so the deck holds two small ones for her discard pile, and a landing that fells no Wright.
     const small = tricksOf("grind")[0] ?? tricksOf("flip")[0]!;
@@ -885,16 +898,6 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     if (skateObs(s).seized.length === 0) throw new Missed("no trick seized after the first turn");
     push("seized", s);
   });
-  moment("Sand", () => {
-    // He comes down once his people are off the floor.
-    let s = withHealth(at("a3_boss"), TOUGH);
-    const his = (x: S): boolean => encOf(x)?.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss") === true;
-    for (let i = 0; i < 8 && inFight(s) && !his(s); i++) s = turn(worn(s));
-    for (let i = 0; i < 4 && inFight(s) && mechIn(s).line.marks.sand === 0; i++) s = turn(s);
-    if (!inFight(s) || mechIn(s).line.marks.sand === 0) throw new Missed("no sand thrown in his first four turns");
-    push("sand", asDrawn(build(s, 2)));
-  });
-
   // A card that takes a foe (LN503: Pressure Flip did in the build of 2026-12-16), picked up by a click and waiting for
   // its foe; then played on one. The T4 r4 pool has none (its Pressure Flip takes no foe): then there is no such moment,
   // and the line dragged onto a foe is the gesture that takes one.

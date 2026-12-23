@@ -13,6 +13,7 @@ import type { CardUid, EncSim, EnemyUid, StatusStacks, UnitRef } from "../../../
 import { RULE_FACTORS, applyStatus, changeStacks, differentStatuses, enemyByUid, loseBlock, loseHp, statusKit, statusNameIn, statusesOf } from "../../../../../packages/core/src/index.ts";
 import { STATUSES, STATUS_ID } from "../../../content/statuses.ts";
 import type { FoeRef, OpOf, StatusUnit, StatusWord, Who } from "../../types.ts";
+import { comesForward } from "../../noise/index.ts";
 import type { ScaleWord } from "../scales.ts";
 import { SCALES } from "../scales.ts";
 import { amountAt, sizeAt, standingTier, stepsAt } from "../tiers.ts";
@@ -374,7 +375,9 @@ export const statusPort = (es: EncSim): PortSlice<"status" | "stacks" | "statuse
   stacks: (unit, w) => stacksOf(es, unit, w),
   statuses: (foe) => (here(es, foe) ? differentStatuses(statusesOf(es, unitRef(foe)) as StatusStacks) : 0),
   lose: (foe, amount, card) => {
-    if (amount > 0) loseHp(es, unitRef(foe), amount, { src: "card", card: card as CardUid, attack: false });
+    if (amount <= 0) return;
+    loseHp(es, unitRef(foe), amount, { src: "card", card: card as CardUid, attack: false });
+    comesForward(es);
   },
   strip: (unit, what) => {
     // A3 r2 (the critics B1 and R8; ask A3-block-strip answered, LN359): core's `loseBlock` takes it all.

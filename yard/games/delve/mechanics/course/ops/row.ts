@@ -16,7 +16,7 @@
 // The op registry (ops/index.ts) loads this family; it reads the Work, the leaf, the measure's words and the forge only
 // when a card fires, is said or is priced, so it never reads one of them while the registry is still loading.
 
-import type { CardUid, EncSim, EffectSource } from "../../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EffectSource, RelicId } from "../../../../../packages/core/src/index.ts";
 import { emitMech, healPlayer, moveEnemy, toDrawTop, toExhausted, zoneOf } from "../../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseOp, CourseRun, CourseState, InHand, OpOf, OreByMetal, Size, Who, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
@@ -87,22 +87,22 @@ export const handStays = (c: CourseState): readonly number[] => rowMarks(c).stay
  * The first `n` cards left in the hand stay there for next turn, left to right, junk and the cards laid this Work passed
  * over: the one rule of Set Aside and Salt Pouch. Returns them.
  */
-export function stayFirst(c: CourseState, port: Pick<WorkPort, "hand" | "emit">, laid: ReadonlySet<number>, n: number): readonly number[] {
+export function stayFirst(c: CourseState, port: Pick<WorkPort, "hand" | "emit">, laid: ReadonlySet<number>, n: number, by?: RelicId): readonly number[] {
   const first = port
     .hand()
     .filter((h) => !h.junk && !laid.has(h.uid))
     .slice(0, n)
     .map((h) => h.uid);
-  stay(c, port, first);
+  stay(c, port, first, by);
   return first;
 }
 
-/** These cards of the hand stay there as the turn ends, said once. */
-export function stay(c: CourseState, port: Pick<WorkPort, "emit">, uids: readonly number[]): void {
+/** These cards of the hand stay there as the turn ends, said once; `by`: the keepsake that keeps them. */
+export function stay(c: CourseState, port: Pick<WorkPort, "emit">, uids: readonly number[], by?: RelicId): void {
   const more = uids.filter((uid) => !handStays(c).includes(uid));
   if (more.length === 0) return;
   mark(c, { stay: [...handStays(c), ...more] });
-  port.emit("stayed", more.length);
+  port.emit("stayed", more.length, by === undefined ? undefined : { relic: by });
 }
 
 /** No block freezes now (Sand the Blocks): foes/frost.ts `freeze` freezes nothing while it holds. */
@@ -423,12 +423,13 @@ export const ROW_OPS: Family<RowOp> = {
     () => "your Guard doubles",
   ),
 
-  // S41 Get Behind the Wall: until Wren's next turn, every hit meets the walls first, one that reaches past walls too. And
+  // S41 Get Behind the Wall: until Wren's next turn, every hit meets the walls first, one that reaches past walls too, and
+  // the part of a blow that comes from behind her (rule course.behind; its words since 2026-12-23, as asked). And
   // the Guard they save her hits (2026-12-22), never stays: kept whole, Dig In would grow it by a product.
   reachToWalls: op<"reachToWalls">(
     {},
     (_op, x) => x.port.reachToWalls(x.s.uid),
-    () => "until your next turn, every hit meets your walls before your Guard, even one that reaches past walls. The Guard you have left then hits the front foe",
+    () => "until your next turn every hit meets your walls first, even one past walls or from behind. The Guard left then hits the front foe",
   ),
 
   // S45 Lucky Find: for each foe this card's `hits` felled in this fire, ore of the seam's metal goes to the pack beside

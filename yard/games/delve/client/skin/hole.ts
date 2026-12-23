@@ -1,5 +1,6 @@
 // The hole behind Wren (2026-12-23, as asked: "a low hole in the rock with two boards nailed over it. As her turn two starts
-// one board falls, as turn three starts the other, and something looks out"): where blows come from past her walls
+// one board falls, as turn three starts the other, and something looks out"; since blows come from turn two, one board is
+// down before the fight and the other falls as turn two starts): where blows come from past her walls
 // (mechanics/course/behind.ts). It stands at the stage's left edge behind her, on the same grid as the room (land.ts).
 
 import type { Rect } from "../../../../packages/shell/src/game.ts";

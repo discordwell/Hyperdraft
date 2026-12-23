@@ -23,7 +23,7 @@
 
 import type { EncSim, EnemyState, EnemyUid, FlagId, GameEvent } from "../../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyDef, enemyId, forecastTurn, healPlayer, hesitate, loseBlock, resume, setFlag } from "../../../../packages/core/src/index.ts";
-import { AFTER_FIVE, CLOSING, FIGHT_TURNS, LAST_TURN, SCRIPT, SPIDERS } from "../../content/act3/script.ts";
+import { FIGHT_TURNS, LAST_TURN, SCRIPT, SPIDERS } from "../../content/act3/script.ts";
 import type { FightTurn, ScriptLine } from "../../content/act3/script.ts";
 import type { CageState, GateData, GateStage, GateState } from "../types.ts";
 import { CAGE, key } from "../types.ts";
@@ -138,8 +138,8 @@ export function gateTurnEndBefore(es: EncSim, s: CageState, payload: string): vo
 }
 
 /**
- * A turn's end after the cage's door (`hooks.turnEnd`): the doors' aftermath (`afterDoors`), and the script's turn ends:
- * T5's cutscene, T7's close, and T8's end, where every spider still loose vanishes, the terminal goes, and the script's
+ * A turn's end after the cage's door (`hooks.turnEnd`): the doors' aftermath (`afterDoors`), and the script's end: T8's,
+ * where every spider still loose vanishes, the terminal goes, and the script's
  * flags are set.
  */
 export function gateTurnEndAfter(es: EncSim, s: CageState): void {
@@ -148,15 +148,14 @@ export function gateTurnEndAfter(es: EncSim, s: CageState): void {
   if (g === undefined || s.gate?.stage !== "script" || es.enc.outcome !== null) return;
   const t = scriptTurn(es, s);
   inLine(es, s);
-  if (t === 5) say(es, AFTER_FIVE, t);
-  if (t === 7) say(es, CLOSING, t);
   if (t < LAST_TURN) return;
   const spiders = onBoard(es, g.spider);
   if (spiders.length > 0) cagePort(es, null).emit("derealized", spiders.length);
   setFlag(es, g.won as FlagId);
   if (s.cells.some((c) => c.kinds.includes(g.spider))) setFlag(es, g.kept as FlagId);
   stageTo(s, "done", s.gate.since);
-  leave(es, [...spiders, ...onBoard(es, g.portal), ...onBoard(es, g.terminal)]);
+  // The last in the line goes first, and the one that would have reached him goes last; Ruth is there until they are gone.
+  leave(es, [...spiders.reverse(), ...onBoard(es, g.portal), ...onBoard(es, g.terminal)]);
 }
 
 /**
@@ -173,9 +172,9 @@ export function gateTurnStart(es: EncSim, s: CageState): void {
   }
   if (g === undefined || s.gate?.stage !== "script" || es.enc.outcome !== null) return;
   const t = scriptTurn(es, s);
-  const own = SCRIPT[t] ?? [];
-  // T6 opens on T5's cutscene and T8 on the close, each said as the turn before ended.
-  say(es, own.filter((l) => !AFTER_FIVE.includes(l) && !CLOSING.includes(l)), t);
+  // T6 opens on the scene that ends T5, and T8 on the close: both once he has come through the turn before.
+  // What the machine says of a fight turn comes before its spider (2026-12-23, as asked), so each is looked at alone.
+  say(es, SCRIPT[t] ?? [], t);
   if (t === 2) {
     const healed = healPlayer(es.run, es.run.maxHp);
     if (healed > 0) es.log.emit({ e: "hp", unit: { unit: "player" }, delta: healed, after: es.run.hp, cause: "heal" });
@@ -316,10 +315,10 @@ export const atDoor = (es: EncSim, s: CageState | null): boolean => s?.gate?.sta
  * Doorman's first form; for each later stage, the turns since it began, so the stage's first turn shown is 1; the
  * script's turn in the script). The fight's captions read the lines by them (client/dress.tsx). Absent off the gate.
  */
-export type GateView = { readonly stage: GateStage; readonly turn: number };
+export type GateView = { readonly stage: GateStage; readonly turn: number; /** The cards the field in SCP-3125's room has taken from his hand, while it stands. */ readonly taken?: readonly number[] };
 
 export function gateView(es: EncSim, s: CageState): { readonly gate?: GateView } {
   if (s.gate === undefined || gateOf(es) === undefined) return {};
   const turn = s.gate.stage === "one" ? es.enc.turn : es.enc.turn - s.gate.since;
-  return { gate: { stage: s.gate.stage, turn } };
+  return { gate: { stage: s.gate.stage, turn, ...(s.gate.taken === undefined ? {} : { taken: s.gate.taken }) } };
 }

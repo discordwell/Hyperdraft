@@ -30,6 +30,7 @@ import { PopoutTerms, Words } from "./Words.tsx";
 import { looked, tipLook } from "../app/looks.ts";
 import { isGuarded, swallowReleaseClick } from "./click.ts";
 import { eventNow, whenHeld } from "./hold.ts";
+import { ATTR } from "../page.ts";
 import { BoxContext } from "../app/box.ts";
 import { StoreContext } from "../app/context.tsx";
 import type { CardFace, Namespace } from "../game.ts";
@@ -44,7 +45,7 @@ import { cardPage, hasPage, pagesNow, setGameTerms, setThingPages, subscribePage
 import { followActs } from "../wiki/reached.ts";
 import { cardFaceOf } from "./card/faces.ts";
 import { Card, RulesText } from "./card/Card.tsx";
-import { PHONE } from "../theme/css.ts";
+import { METRICS, PHONE } from "../theme/css.ts";
 
 /**
  * A tooltip's words: a title, one line (broken where it holds a line break, for two things said apart), a small line of arithmetic, and the key that presses its part (a keycap after
@@ -154,7 +155,9 @@ export function actsOf(el: Element, acts?: boolean): boolean {
 export const TAP_WHOLE = "data-tap-whole";
 
 /** Whether an anchor is a control that does nothing now (disabled): its words say why. */
-const refuses = (el: Element): boolean => (el as Partial<HTMLButtonElement>).disabled === true || el.getAttribute?.("aria-disabled") === "true";
+const refuses = (el: Element): boolean => (el as Partial<HTMLButtonElement>).disabled === true || el.getAttribute?.("aria-disabled") === "true" || saysWhy(el);
+/** Whether it says why where it is pressed (ui/refused.ts), itself or what it stands in. */
+const saysWhy = (el: Element): boolean => el.closest?.(`[${ATTR.whyNot}]`) != null;
 
 /** The attribute an anchor carries where it says whether it acts (`useTip`'s `acts`); none where it leaves it to its kind. */
 const TIP_ACTS = "data-tip-acts";
@@ -188,6 +191,8 @@ export class Tips {
    * came down. `ev` is the press's event, which every anchor the press bubbles through hands in.
    */
   private pressing: { readonly press: Press; readonly ev: object; readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number; readonly off: () => void } | null = null;
+  /** The press whose hold opened a control's words before its finger was heard to lift: the lift may still say that it was a tap (`touchUp`). */
+  private told: { readonly id: number; readonly pointerId: number; readonly at: number; readonly untook: () => void } | null = null;
   /** Whether a tap of the press under way may open words (`holdOnly`: a tap during a replay the player did not start skips it). */
   private tapsOpen = true;
   private readonly on: TipsOn;
@@ -488,6 +493,7 @@ export class Tips {
   touchDown(p: Press, e: TouchAt, ev: object = e): void {
     if (this.pressing?.ev === ev) return;
     this.dropPress();
+    this.told = null;
     // The hold is timed from the press itself, not from when a busy page got round to it (`touchUp` decides by it too).
     // Regression (delve-phone's second player, 2026-12-20): timed from the handler, a finger held 400 ms on a page busy
     // as it landed lifted before the timer ran, read as a tap, and the control under it acted.
@@ -498,6 +504,7 @@ export class Tips {
       if (!p.from.isConnected) return;
       this.take(p, e.pointerId);
       this.show(p.id, p.words(), p.el, true, p.from);
+      if (p.acts && p.untook !== undefined && this.open?.id === p.id) this.told = { id: p.id, pointerId: e.pointerId, at, untook: p.untook };
     });
     this.pressing = { press: p, ev, pointerId: e.pointerId, x: e.clientX, y: e.clientY, at, off };
   }
@@ -510,8 +517,23 @@ export class Tips {
    * A finger lifted: before the hold, on an anchor that only explains, a tap opens its words (touch rule 1); at or past
    * the hold's time from the press, its words open, whether or not its timer has run (a page busy through the hold).
    * The second of two quick taps, once the first put another page under the finger, opens none (ui/click.ts).
+   *
+   * Where the hold was told already, the lift's own time still decides: a control's tap is its own however late the page
+   * hears of it. Its words close and its click goes to it. Regression (a film by finger on a slow machine, 2026-12-23): the
+   * lift of a tap on a title's button came later than the `HEAR_MS` the timer waits for it, so the tap opened the button's
+   * words and began no run.
    */
   touchUp(e: TouchAt): void {
+    const told = this.told;
+    if (told !== null && told.pointerId === e.pointerId) {
+      this.told = null;
+      if (e.timeStamp !== undefined && e.timeStamp - told.at < TIP_PRESS_MS) {
+        told.untook();
+        this.taken = this.heldPress = null;
+        this.hide(told.id);
+        return;
+      }
+    }
     const p = this.pressing;
     if (p === null || p.pointerId !== e.pointerId) return;
     this.dropPress();
@@ -529,6 +551,7 @@ export class Tips {
   /** The browser took the finger (a scroll, a gesture of its own): the press is over. */
   touchCancel(e: TouchAt): void {
     if (this.pressing?.pointerId === e.pointerId) this.dropPress();
+    if (this.told?.pointerId === e.pointerId) this.told = null;
     if (this.fingerDown === e.pointerId) this.fingerDown = this.heldPress = null;
   }
   /**
@@ -557,6 +580,7 @@ export class Tips {
    */
   lifted(pointerId: number): void {
     if (this.pressing?.pointerId === pointerId) this.dropPress();
+    if (this.told?.pointerId === pointerId) this.told = null;
     // Its release click goes to no anchor now (ui/drag.ts swallows a lifted press's click). Regression (shell-touch
     // verify, 2026-12-19): a hold that opened a card's words and then dragged it left the card taking the next click, so
     // on a device with a finger and a mouse the card's next mouse click or Enter was lost.
@@ -625,7 +649,9 @@ export class Tips {
    * pressed with a still mouse, over the foes' statuses and the forecast, after 56 of 66 Works at 1024 by 768. On a
    * control that does nothing now, whose words say why (a card that costs more energy than is left), they stay open, or
    * open at once: the press asked. Regression (the kit's look at a train game, 2026-12-22): a click on such a card took
-   * its words away and did nothing else.
+   * its words away and did nothing else. So it is where the press falls on a word of such a card: the card's own words open
+   * in place of the word's (a lead's look, 2026-12-23: there it said nothing). What says why where it is pressed
+   * (ui/refused.ts) has said it: nothing opens for it, and what is open stays.
    */
   pressed(e: PointerAt & Partial<TouchAt>): void {
     // Every press starts with its tap free to open words (`holdOnly` takes that from it).
@@ -638,8 +664,10 @@ export class Tips {
     this.last = { x: e.clientX, y: e.clientY };
     this.disarm();
     const on = this.innermost();
-    if (on !== undefined && refuses(on.el) && !this.hushed) {
-      if (this.open === null) this.show(on.id, on.words(), on.anchor(), false, on.el);
+    const shut = on !== undefined && (refuses(on.el) || !actsOf(on.el)) ? this.hovered.filter((x) => x.el.isConnected && refuses(x.el)).at(-1) : undefined;
+    if (shut !== undefined && !this.hushed) {
+      if (saysWhy(shut.el)) this.waiting = this.open === null ? shut.id : null;
+      else if (this.open?.id !== shut.id && this.open?.pinned !== true) this.show(shut.id, shut.words(), shut.anchor(), false, shut.el);
       return;
     }
     if (this.open !== null && !this.open.pinned) this.clear();
@@ -895,6 +923,8 @@ export type TipOpts = {
   readonly reduced?: boolean;
   readonly focusable?: boolean;
   readonly focusOpens?: boolean;
+  /** False: neither the pointer nor the keyboard passing over it opens it, and it is still held open by a right click or a finger. */
+  readonly hovers?: boolean;
   readonly anchor?: () => HTMLElement | null;
   /**
    * Whether the anchor acts when tapped (touch rule 2): its words open on a hold, and its tap is its own. False: it only
@@ -942,10 +972,11 @@ const PRESSED_BY = `[data-card], ${ACTING}`;
 /**
  * Whether a mouse's click on an anchor goes to its page (rule 6): the anchor is the innermost under the click, acts on
  * no click itself, and stands in nothing that does (a word inside a hand card is the card's to pick up; LN503, the owner
- * could not play a card picked up by a click).
+ * could not play a card picked up by a click), nor in what has just said why it takes no press (ui/refused.ts): a click on
+ * a thing in a shop that is too dear opened the rules at one of its words (a player's film, 2026-12-23).
  */
 export function clickGoesToPage(el: HTMLElement, target: Element, acts?: boolean): boolean {
-  if (target.closest("[data-tip]") !== el) return false;
+  if (target.closest("[data-tip]") !== el || saysWhy(target)) return false;
   if (actsOf(el, acts) || el.parentElement?.closest(PRESSED_BY) != null) return false;
   const actor = target.closest(PRESSED_BY);
   return actor === null || actor === el || !el.contains(actor);
@@ -987,6 +1018,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
     onPointerEnter: (e) => {
       if (e.pointerType !== "mouse") return;
       const el = e.currentTarget;
+      if (opts.hovers === false) return;
       tips.hover({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true });
     },
     onPointerLeave: (e) => {
@@ -998,6 +1030,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       // The innermost anchor under the mouse only: an anchor inside another hears the move first.
       if ((e.target as Element).closest("[data-tip]") !== e.currentTarget) return;
       const el = e.currentTarget;
+      if (opts.hovers === false) return;
       tips.movedOn({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true });
     },
     onPointerDown: (e) => {
@@ -1018,7 +1051,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       // Focus from the keyboard opens it at once; a click's focus leaves it to the pointer, and focus given back by a
       // closing layer opens nothing (`focusQuietly`).
       if (quietFocus === e.currentTarget) return;
-      if (opts.focusOpens !== false && e.currentTarget.matches(":focus-visible")) tips.show(id.current, wordsRef.current, e.currentTarget, false);
+      if (opts.focusOpens !== false && opts.hovers !== false && e.currentTarget.matches(":focus-visible")) tips.show(id.current, wordsRef.current, e.currentTarget, false);
     },
     onBlur: () => {
       if (tips.get()?.pinned !== true) tips.hide(id.current);
@@ -1055,7 +1088,7 @@ const termOf = (el: HTMLElement | undefined): string | undefined => (typeof el?.
 
 /** The gap between a tooltip and its anchor, and its widest. */
 const GAP = 8;
-const WIDTH = 300;
+const WIDTH = { phone: 300, desk: 330 } as const;
 /** How far from its anchor a tooltip may move to keep off a part of the page: farther, it would not read as its anchor's. */
 const ASIDE = 160;
 /** The farthest from its anchor it stands where nowhere nearer is clear, so much on from beside it; past that it stands by its anchor, over what is kept clear. */
@@ -1386,7 +1419,7 @@ function CardSection(props: { readonly face: CardFace; readonly ups: readonly Ca
     <div data-explain-card={props.face.title} style={{ marginTop: 4 }}>
       {props.words && props.face.text.trim() !== "" && (
         <div data-explain-words="" style={{ fontSize: props.phone ? PHONE.rules + 1 : "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
-          <RulesText text={props.face.text} size={props.phone ? PHONE.rules + 1 : 14} tips={true} names="after" />
+          <RulesText text={props.face.text} size={props.phone ? PHONE.rules + 1 : METRICS.deskSize.sm} tips={true} names="after" />
         </div>
       )}
       {ups !== null &&
@@ -1396,7 +1429,7 @@ function CardSection(props: { readonly face: CardFace; readonly ups: readonly Ca
           </div>
         ) : (
           <div data-upgrades="" style={{ marginTop: 6 }}>
-            <div className="small" style={{ fontSize: props.phone ? PHONE.text : "var(--fs-xs)", marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
+            <div className="small" style={{ fontSize: props.phone ? PHONE.text : HINT, marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
               {ups.length === 1 ? EXPLAIN_WORDS.upgraded : EXPLAIN_WORDS.upgrades}
             </div>
             <UpgradeFaces key={props.faces.at} ups={ups} faces={props.faces} letters={props.letters} />
@@ -1408,6 +1441,8 @@ function CardSection(props: { readonly face: CardFace; readonly ups: readonly Ca
 
 /** An explanation's room inside its edge. */
 const PAD = { y: 7, x: 10 } as const;
+/** What a note says of itself (that it can be held, that what follows are upgrades), smaller than what it is about. */
+const HINT = "min(var(--fs-xs), 14px)";
 /** A held explanation's head: its title, and its controls at the far side. */
 const HEAD: CSSProperties = { display: "flex", alignItems: "flex-start", gap: 6 };
 /**
@@ -1419,7 +1454,7 @@ const FINGER_HEAD: CSSProperties = { ...HEAD, flexWrap: "wrap", position: "stick
 const FINGER_TITLE: CSSProperties = { width: "min-content", flex: "1 0 auto", maxWidth: "100%", paddingTop: 6 };
 
 /** The widest an explanation stands: a held card's shows its upgrades' faces side by side, up to three, at the size they are drawn; a list's as wide as it asks (`TipExtra`). */
-const widthFor = (ups: number, faceW: number, wide = 0): number => Math.max(WIDTH, wide, Math.min(ups, 3) * (faceW + 8) - 8 + 24);
+const widthFor = (phone: boolean, ups: number, faceW: number, wide = 0): number => Math.max(phone ? WIDTH.phone : WIDTH.desk, wide, Math.min(ups, 3) * (faceW + 8) - 8 + 24);
 
 /** What the game says a card becomes, tier by tier; null where it cannot say, and with no game on the page. */
 const upgradesOf = (store: ContextType<typeof StoreContext>, face: CardFace): readonly CardFace[] | null => store?.game.upgradesOf?.(face, store.getSnapshot().model) ?? null;
@@ -1477,7 +1512,7 @@ function Explanation(props: {
     return () => marked?.removeAttribute("data-held-card");
   }, [marked]);
   const faces: Faces = { at, drawn, size: sizes[Math.min(at, sizes.length - 1)] ?? sizes[0], larger: at + 1 < sizes.length ? () => setGrown({ of, at: at + 1 }) : undefined };
-  const widest = widthFor(ups?.length ?? 0, faces.size.w * (drawn ?? 1), o.words.extra?.wide);
+  const widest = widthFor(props.phone, ups?.length ?? 0, faces.size.w * (drawn ?? 1), o.words.extra?.wide);
   const style: CSSProperties = {
     position: "absolute",
     left: props.place?.x ?? 0,
@@ -1596,7 +1631,7 @@ function Explanation(props: {
         {o.words.extra !== undefined && cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
         {held && <PopoutTerms from={depth === 1 ? anchor : undefined} title={o.words.title} said={said} own={page} depth={depth} finger={finger} />}
         {!held && reads === "keys" && depth === 1 && (
-          <div data-tip-hold-key="" style={{ marginTop: 4, fontSize: "var(--fs-xs)" }}>
+          <div data-tip-hold-key="" style={{ marginTop: 4, fontSize: HINT }}>
             {EXPLAIN_WORDS.holdBefore}{" "}
             <span className="keycap" style={{ verticalAlign: "middle" }}>
               {HOLD_KEY}
@@ -1605,7 +1640,7 @@ function Explanation(props: {
           </div>
         )}
         {!held && props.teach && reads === "mouse" && depth === 1 && (
-          <div data-tip-hold-mouse="" style={{ marginTop: 4, fontSize: "var(--fs-xs)", fontStyle: "italic" }}>
+          <div data-tip-hold-mouse="" style={{ marginTop: 4, fontSize: HINT, fontStyle: "italic" }}>
             {EXPLAIN_WORDS.holdMouse}
           </div>
         )}
@@ -1703,7 +1738,10 @@ export function TipLayer() {
         const r = rel(el.getBoundingClientRect());
         return el.getAttribute(attr) === "others" && (el.contains(root.el) || on(r)) ? [] : [r];
       });
-    const clear = boxesOf("data-tip-clear");
+    // A word is explained while the sentence it stands in is being read, so nothing of that sentence is covered. Regression
+    // (2026-12-23, a fresh player on Hard): a word on an offered card opened its tooltip over the card's own rule.
+    const sentence = root.el.matches("[data-term]") ? root.el.parentElement?.closest("[data-words], p") : null;
+    const clear = [...boxesOf("data-tip-clear"), ...(sentence == null ? [] : [rel(sentence.getBoundingClientRect())])];
     // And those it would rather not cover, in the page's order; the ones by one name together (`TIP_SPARE`).
     const spare = (): readonly (readonly Box[])[] => {
       const by = new Map<string, Box[]>();

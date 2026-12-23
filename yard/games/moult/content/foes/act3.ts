@@ -24,14 +24,14 @@ export const beasts3: EnemyDef[] = [
   // ---- ordinary ----
   beast("vinegaroon", "Vinegaroon", {
     acts, hp: 205,
-    moves: [move("lifts", "Lifts its tail", null, winds()), move("sprays", "Sprays", "water", strikes(33)), move("claws", "Claws", "hook", strikes(30))],
-    lunge: move("lunge", "Claws", "hook", strikes(26)),
-    rules: [{ is: "sours", n: 7 }], grows: { sprays: 4 },
+    moves: [move("lifts", "Lifts its tail", null, winds()), move("sprays", "Sprays", "water", strikes(15, 3)), move("claws", "Claws", "hook", strikes(13, 3))],
+    lunge: move("lunge", "Claws", "hook", strikes(11, 3)),
+    rules: [{ is: "squirts" }], grows: { sprays: 2 },
   }),
   beast("seam_louse", "Gentleman of the Seam", {
     acts, hp: 125,
     moves: [move("hooks", "Hooks", "hook", strikes(11))],
-    rules: [{ is: "drinks", heals: 10, might: 3 }],
+    rules: [{ is: "drinks", might: 2 }],
   }),
   beast("courser", "Courser", {
     acts, hp: 160,
@@ -41,8 +41,7 @@ export const beasts3: EnemyDef[] = [
   beast("doorhead", "Doorhead", {
     acts, hp: 165,
     moves: [move("shut", "Stands shut", null, does("stands")), move("butts", "Butts", "club", strikes(39))],
-    lunge: move("lunge", "Opens, and butts", "club", strikes(35)),
-    rules: [{ is: "doors", on: "shut", shell: 25 }],
+    rules: [{ is: "doors", on: "shut", then: "butts", shell: 25, least: 20 }],
   }),
   beast("master_gunner", "Master Gunner", {
     acts, hp: 225,
@@ -130,7 +129,7 @@ export const beasts3: EnemyDef[] = [
   ...SIZES.map(([hp, stick, shell, skirts, lunge], i) => beast(`dowager_${i + 1}`, "The Dowager", {
     acts, hp, role: "elite" as const,
     moves: [move("stick", "Stick", "club", strikes(stick, 2)), move("draws_up", "Draws itself up", null, plates(shell)), move("skirts", "Skirts", "club", strikes(skirts, 4))],
-    put: [move("steps_out", "Steps out", null, does("still"))],
+    put: [move("steps_out", "Steps out", null, does("eats"))],
     lunge: move("lunge", "Stick", "club", strikes(lunge, 3)),
     rules: [{ is: "climbsOut" as const, into: i < 2 ? `dowager_${i + 2}` : null, leaves: i < 2 ? `dowager_empty_${i + 1}` : null }],
   })),
@@ -163,7 +162,7 @@ export const beasts3: EnemyDef[] = [
 
   // ---- Perkin Loy: the King's shell, whatever she broke before, her own, and the man (mechanics/beasts/loy.ts) ----
   beast("loy_king", "Loy in the King's shell", {
-    acts, hp: 300, role: "boss",
+    acts, hp: 250, role: "boss",
     moves: [move("ropes", "Takes up the ropes", "club", does("ropes"), aside(9)), move("drags", "Drags a leg", "club", strikes(10, 4)), move("lifts", "Lifts the arm", "fist", winds(), aside(9)), move("arm", "The arm", "club", strikes(22, 2))],
     order: { opener: ["ropes"], cycle: ["drags", "lifts", "arm"] },
     lunge: move("lunge", "Swings a leg", "club", strikes(10, 5)),
@@ -192,29 +191,29 @@ export const beasts3: EnemyDef[] = [
     acts, hp: 225, role: "boss",
     moves: [move("under", "Gets its horns under you", "hook", winds(), aside(8)), move("throws", "Throws you", "hook", fall()), move("lands", "Comes down on you", "club", strikes(21, 4))],
     lunge: move("lunge", "Hooks at you", "hook", strikes(13, 5)),
-    rules: [{ is: "wears" }, { is: "throws" }], grows: { lands: 3 },
+    rules: [{ is: "wears", stops: true }, { is: "throws" }], grows: { lands: 3 },
   }),
   beast("loy_wallfish", "Loy in the Wallfish", {
     acts, hp: 225, role: "boss",
     moves: [move("rasps", "Rasps", "bite", strikes(13, 4)), move("draws", "Draws back the dart", "bite", winds(), aside(8)), move("dart", "Dart", "knife", strikes(26, 3))],
     lunge: move("lunge", "Rears and drops", "club", strikes(13, 5)),
-    rules: [{ is: "wears" }, { is: "rasps", on: "rasps" }], grows: { rasps: 2, dart: 3 },
+    rules: [{ is: "wears", stops: true }, { is: "rasps", on: "rasps" }], grows: { rasps: 2, dart: 3 },
   }),
   beast("loy_hornet", "Loy in the Hornet", {
     acts, hp: 225, role: "boss",
     moves: [move("bites", "Bites", "bite", strikes(15, 4)), move("circles", "Circles", "bite", winds(), aside(8)), move("sting", "Sting", "knife", strikes(22, 3))],
     put: [move("carries", "Carries you off", "reach", strikes(25), past(33))],
     lunge: move("lunge", "Darts in", "bite", strikes(13, 5)),
-    rules: [{ is: "wears" }, { is: "limbs", drop: 26 }], grows: { bites: 1, sting: 3 },
+    rules: [{ is: "wears", stops: true }, { is: "limbs", drop: 26 }], grows: { bites: 1, sting: 3 },
   }),
   beast("loy_her", "Loy in your old shell", {
-    acts, hp: 180, role: "boss",
+    acts, hp: 370, role: "boss",
     moves: [
-      move("cuts", "Cut, Cut, Plate", "hatchet", strikes(18, 2), plates(18)), move("plates", "Plate, Plate, Cut", "hatchet", strikes(18), plates(36)),
-      move("crusher", "Climbs out, Crusher", "club", does("sheds"), strikes(35)), move("leaves", "Leave Him the Arm, Cut, Plate", "hook", strikes(32), strikes(18), plates(18)),
+      move("cuts", "Cut, Cut, Plate", "hatchet", strikes(20, 2), plates(18)), move("plates", "Plate, Plate, Cut", "hatchet", strikes(20), plates(36)),
+      move("crusher", "Climbs out, Crusher", "club", does("sheds"), strikes(40)), move("leaves", "Leave Him the Arm, Cut, Plate", "hook", strikes(37), strikes(20), plates(18)),
     ],
     put: COMES_DOWN,
-    rules: [{ is: "wears", last: true }, { is: "copies", on: "crusher", times: 3 }, { is: "mended" }],
+    rules: [{ is: "wears", last: true }, { is: "copies", on: "crusher", times: 3 }, { is: "mended" }, { is: "again" }, { is: "strikesFirst", but: ["tumbles", "tumbles_king"] }],
   }),
   beast("loy_cast", "Loy in your cast", { acts, hp: 30, role: "boss", moves: [move("pokes", "Boathook", "reach", strikes(26))], rules: [{ is: "wears", light: true }], grows: { pokes: 4 } }),
   beast("loy_open", "Perkin Loy", {
@@ -229,12 +228,13 @@ export const beasts3: EnemyDef[] = [
   beast("loy", "Perkin Loy", { acts, hp: 1, role: "boss", moves: [move("goes", "Gets up and goes", null, does("goes"))], put: [move("sits", "Sits there", null, does("sits"))], rules: [{ is: "sits" }, ...thing()] }),
 ];
 
+/** Coursers open on a blow, as Passage and Kennels do (act2.ts `fights2`). Vinegar, Corridor and Petitions opened so kill too many. */
 export const fights3: CaseDef[] = [
   fight(3, "a3_seam", "Three Gentlemen of the Seam", "normal", "seam_louse", "seam_louse", "seam_louse"),
-  fight(3, "a3_coursers", "Two Coursers", "normal", "courser", "courser"),
+  fight(3, "a3_coursers", "Two Coursers", "normal", "courser@runs", "courser@runs_on"),
   fight(3, "a3_vinegar", "Vinegaroon and Taster", "normal", "vinegaroon", "taster"),
   fight(3, "a3_passage", "Doorhead and Vinegaroon", "normal", "doorhead", "vinegaroon@claws"),
-  fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead@butts", "master_gunner"),
+  fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead", "master_gunner"),
   fight(3, "a3_chair", "Barber-Surgeon and Headsman", "normal", "barber_surgeon", "headsman"),
   fight(3, "a3_corridor", "Petitioner and Headsman", "normal", "petitioner", "headsman"),
   fight(3, "a3_battery", "Master Gunner and two Gentlemen", "normal", "master_gunner", "seam_louse", "seam_louse"),

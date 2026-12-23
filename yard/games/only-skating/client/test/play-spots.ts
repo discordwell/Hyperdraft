@@ -11,11 +11,11 @@
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { game } from "../../content/index.ts";
-import { legalAction, step } from "../../../../packages/core/src/index.ts";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { launch } from "../../../../packages/shell/gfx/browser.ts";
 import { perform, still } from "../../../../packages/shell/gfx/drive.ts";
 import { serve } from "../../../../packages/shell/gfx/serve.ts";
+import type { ActionKey } from "../../../../packages/shell/src/engine.ts";
 import type { ShellHooks } from "../../../../packages/shell/src/page.ts";
 import { firstDifference } from "../../../../loops/whole-record.ts";
 import { loopGame } from "../../../../loops/steps.ts";
@@ -71,7 +71,9 @@ try {
               await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("instant"));
             }
             await still(page);
-            s = (step(game, s, legalAction(game, s, keys[at]!)!.action, { events: false }) as { readonly state: GameState }).state;
+            const next = engine.step(s, keys[at]! as ActionKey);
+            if (!next.ok) throw new Error(next.reason);
+            s = next.state;
             const seen = await page.evaluate(() => ({ obs: (window as unknown as Win).__yard.observation(), errors: (window as unknown as Win).__yard.errors() }));
             const d = firstDifference(json(seen.obs), json(engine.observe(s)));
             if (seen.errors.length > 0 || d !== null) throw new Error(seen.errors.length > 0 ? JSON.stringify(seen.errors) : `${d!.path}: the page has ${JSON.stringify(d!.page)}, the engine ${JSON.stringify(d!.engine)}`);

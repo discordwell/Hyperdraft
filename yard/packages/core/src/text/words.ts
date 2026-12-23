@@ -6,7 +6,8 @@
 // The case track's and the risk resource's own words (steps, symbols, the spend, Drunk) are their mechanic's, and move
 // with it behind the mechanic contract (X4).
 
-import type { Answer, CaseTier, PassPay } from "../content.ts";
+import type { Answer, CaseTier, Gold, PassPay } from "../content.ts";
+import { goldText } from "../run/economy.ts";
 import type { CardSymbol } from "../symbols.ts";
 import type { Game } from "../rules.ts";
 
@@ -256,6 +257,11 @@ export type Words = {
    */
   readonly hardJunk?: string;
   /**
+   * What takes a card thrown away as a turn ends out of the deck, where a deal has that (content `DealRules`
+   * thrownIsGone): "the hatchet". A junk card only that can remove says so.
+   */
+  readonly thrownTakenBy?: string;
+  /**
    * What a junk card says before how long it lasts, a sentence: "Can't be played." Absent: how long it lasts alone, the
    * first game's, whose players know the word Junk.
    */
@@ -337,9 +343,12 @@ export const relicWord = (w: Pick<Words, "relic">): string => w.relic ?? "relic"
 /** The run's money by the game's word for it (Words.money). */
 export const moneyWord = (w: Pick<Words, "money">): string => w.money ?? "gold";
 
+/** A sum of the run's money, or a range of it, as the game writes it: "15 gold", "10 to 20 prize money". The one place a sum is written. */
+export const sumSaid = (w: Pick<Words, "money">, g: Gold): string => `${goldText(g)} ${moneyWord(w)}`;
+
 /** What you spend or pay to stop an action (engine/answer.ts), as a thing: "a key", "lips", "10 gold". */
 export const answerThing = (a: { readonly symbol?: CardSymbol | null; readonly gold?: number | null }, w: Pick<Words, "money">): string =>
-  a.symbol == null ? `${a.gold} ${moneyWord(w)}` : a.symbol === "lips" ? "lips" : a.symbol === "wild" ? "any card" : `a ${a.symbol}`;
+  a.symbol == null ? sumSaid(w, a.gold ?? 0) : a.symbol === "lips" ? "lips" : a.symbol === "wild" ? "any card" : `a ${a.symbol}`;
 
 /** The same as an action's words end on it: "a key stops it", "10 gold stops it, 5 more each time". */
 export const answerSays = (a: Answer, w: Pick<Words, "money">): string =>
@@ -366,7 +375,7 @@ export function payWithoutZero(says: string, gold: number): string {
  * now is not said.
  */
 export const passSaid = (pay: PassPay, w: Pick<Words, "money" | "health" | "heroHealth">): string =>
-  [...(pay.health > 0 ? [`${pay.health} ${heroHealthWord(w)}`] : []), ...(pay.gold > 0 ? [`${pay.gold} ${moneyWord(w)}`] : [])].join(" and ");
+  [...(pay.health > 0 ? [`${pay.health} ${heroHealthWord(w)}`] : []), ...(pay.gold > 0 ? [sumSaid(w, pay.gold)] : [])].join(" and ");
 
 /** The player's Block by the game's word for it. */
 export const blockWord = (w: Words): string => w.block ?? "Block";

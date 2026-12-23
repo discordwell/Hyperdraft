@@ -8,6 +8,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { ActionKey, Difficulty, ViewProps, Rect } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { GoesOn } from "../../../../packages/shell/src/app/GoesOn.tsx";
 import { goingOn } from "../../../../packages/shell/src/app/going-on.ts";
 import { HARD_LINE } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
@@ -16,7 +17,6 @@ import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { AgainButton, ChooseButton, QUIET } from "../../../../packages/shell/src/ui/Again.tsx";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../../packages/shell/src/ui/Credits.tsx";
-import { ThingOffer } from "../../../../packages/shell/src/ui/Offer.tsx";
 import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { BeatBy, EndLine, GivesUp, LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
@@ -29,10 +29,9 @@ import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { LOGO } from "../art.tsx";
 import type { BerthItem } from "../chart.tsx";
-import { BerthAnother, BerthCards, BerthHead, BerthPicked, BerthTrain, TrainBar, berthAsks, berthFitting, bible } from "../chart.tsx";
+import { BERTH_LATER, BerthAnother, BerthCards, BerthHead, BerthPicked, BerthTrain, TrainBar, berthAsks, berthFitting, bible } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
-import { Lines, OPEN_REMOVAL, OfferedCard, Paid, PaidFittings, Plain, Price, RelicDim, RemovalDim, RemoveCard, OPEN_SALE, SellCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, copyOf, foundAt, panelKey, payWords, wonSaid, TrainAtRest, fittingsOf, saidAt, trainBuilt, pilesOf, removalOf, sellsOf, shedHead, shedOut, TakenOut, takesOut, WithRemoval } from "../pages.tsx";
-import { trainWon } from "../road.tsx";
+import { Lines, OPEN_REMOVAL, OfferedCard, Paid, PaidFittings, Plain, Price, FittingFor, RemovalDim, RemoveCard, OPEN_SALE, SellCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, copyOf, foundAt, offerUnder, panelKey, payWords, wonSaid, TrainAtRest, fittingsOf, saidAt, trainBuilt, pilesOf, removalOf, sellsOf, shedHead, shedOut, TakenOut, takesOut, WithRemoval } from "../pages.tsx";
 import { AGAIN } from "../ran.ts";
 import { castName } from "../said.ts";
 import type { Shape, Won } from "../shape.tsx";
@@ -42,8 +41,10 @@ import { MARK_TIPS, TITLE_LINE, TITLE_ENGINE, TITLE_PLACE, DifficultyButton, dif
 import { KINDS } from "../words.tsx";
 import { BAR_H, GAP, TAP } from "./rect.tsx";
 import { PhoneRunBody } from "./chart.tsx";
-import { BUTTON_PAD, ENDING_LINE_PX, ENDING_NAME_PX, PAST_LINE_PX, PHONE_FACE, REWARD_HEAD_PX, TITLE_LINE_PX, WAY_PX, phoneEndingLayout, phoneFrame, phonePrizeWay, phoneRewardLayout, phoneShedLayout, phoneShopLayout, phoneTitleLayout, phoneWays } from "./pages.tsx";
-import { FindPlace, findLayout } from "../find.tsx";
+import { BUTTON_PAD, ENDING_LINE_PX, ENDING_NAME_PX, PAST_LINE_PX, PHONE_FACE, REWARD_HEAD_PX, STANDS_PX, TITLE_LINE_PX, WAY_PX, phoneEndingLayout, phoneFrame, phonePrizeWay, phoneRewardLayout, phoneShedLayout, phoneShopLayout, phoneTitleLayout, phoneWays } from "./pages.tsx";
+import { FindPlace, findLayout, findUnder } from "../find.tsx";
+import { offerOf, useComes } from "../going.ts";
+import { landLay, lostDim } from "../land.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -169,11 +170,12 @@ export function PhoneTitle(props: Props) {
   const credits = (words.credits ?? []).length > 0;
   const going = goingOn(save);
   const row = [...(going === null ? ["NEW RUN"] : going.first ? [going.label, "NEW RUN"] : ["NEW RUN", going.label]), "SETTINGS", ...(credits ? ["CREDITS"] : [])];
-  const L = phoneTitleLayout(props.box.size, { line: TITLE_LINE, rows: [row], notes: save.kind === "stale" ? [save.said] : [], marks: Math.min(MARKS, store.past.last.length), link: START_LINK });
+  const L = phoneTitleLayout(props.box.size, { line: TITLE_LINE, rows: [row], notes: save.kind === "stale" ? [save.said] : [], marks: Math.min(MARKS, store.past.last.length), link: START_LINK, stands: going?.at != null });
   const button: CSSProperties = { ...BUTTON, padding: `0 ${L.pad}px` };
   const onward = going !== null && (
     <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => props.send({ kind: "continue" })} style={button}>
       {going.label}
+      <GoesOn going={going} style={{ fontSize: STANDS_PX }} />
     </TipButton>
   );
   return (
@@ -265,7 +267,7 @@ export function PhoneNewRun(props: Props) {
 
 // ---- a Berth's row, in a page's column ---------------------------------------------------------------------------------
 
-/** The Berth's choice in the content's column on a phone: its heading, and its cards in a row that scrolls sideways. */
+/** The Berth's choice on a phone, in a column of words: its heading, and its cards in a row that scrolls sideways. */
 function PhoneBerth(props: { readonly berth: readonly BerthItem[]; readonly o: NonNullable<ReturnType<typeof pageObs>>["inner"] }) {
   const f = berthFitting(props.o);
   return (
@@ -287,6 +289,32 @@ function PhoneBerth(props: { readonly berth: readonly BerthItem[]; readonly o: N
   );
 }
 
+/** The width the Berth's own words take before its cards, in a row of cards. */
+const BERTH_WORDS_W = 132;
+
+/** The Berth's choice in the row of the cards a fight offers, after them: what it asks, and its cards at the same size. */
+function BerthAfter(props: { readonly berth: readonly BerthItem[]; readonly o: NonNullable<ReturnType<typeof pageObs>>["inner"]; readonly face: { readonly w: number; readonly h: number } }) {
+  const { berth, o, face } = props;
+  const f = berthFitting(o);
+  return (
+    <div data-region="berth" style={{ flex: "none", display: "flex", gap: GAP, marginLeft: 10, padding: "0 0 0 10px", borderLeft: "2px solid var(--game-ink-bone)" }}>
+      <div style={{ width: BERTH_WORDS_W, flex: "none", display: "flex", flexDirection: "column", justifyContent: "center", gap: 8, padding: 8, boxSizing: "border-box", borderRadius: 8, background: "color-mix(in srgb, var(--game-ink-plum) 82%, transparent)", color: "var(--game-ink-bone)" }}>
+        <BerthHead title={f.name} line={f.text} style={{ height: "auto", minHeight: TAP, minWidth: TAP, whiteSpace: "normal", flexWrap: "wrap", gap: 6 }}>
+          <span style={{ fontSize: 14, lineHeight: 1.2 }}>
+            <Words text={berthAsks(berth, o)} />
+          </span>
+        </BerthHead>
+        {berth.every((b) => b.flatcar === null) ? <span style={{ fontSize: 13, lineHeight: 1.25 }}>{BERTH_LATER}</span> : <BerthAnother berth={berth} style={{ minHeight: TAP, minWidth: 0, padding: "0 6px", fontSize: 13 }} />}
+      </div>
+      <div data-zone="berth" style={{ display: "flex", gap: GAP }}>
+        <BerthPicked berth={berth} o={o} w={face.w} h={face.h} />
+        <BerthTrain berth={berth} o={o} />
+        <BerthCards berth={berth} o={o} w={face.w} h={face.h} />
+      </div>
+    </div>
+  );
+}
+
 // ---- the reward ------------------------------------------------------------------------------------------------------
 
 /** What a fight paid and healed, each a finger's size. */
@@ -302,84 +330,60 @@ const Closing = (props: { readonly lines: ReturnType<typeof saidAt>; readonly px
     </p>
   ));
 
-/** After a fight, on a phone: the heading and what it paid over the cards; SKIP in the column. */
-export function PhoneReward(props: Props) {
-  const m = props.model;
-  const o = pageObs(m)?.inner;
-  if (o === undefined || o.screen.view !== "reward") return <TrainBar model={m} send={props.send} />;
-  const choice = o.screen.choice;
-  if (choice.choice !== "card") return <PhoneFind {...props} />;
-  const keyOf = (card: string): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "takeCard" && (l.action.action as { card?: string }).card === card)?.key ?? null;
-  const skip = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")?.key ?? null;
-  const berth = berthOf(m);
-  const won = m.won ?? null;
-  const paid = won === null ? 0 : (won.gold > 0 ? 1 : 0) + (won.heal > 0 ? 1 : 0);
-  const set = berth.length === 0 && m.berthed !== undefined ? `${m.berthed.name} rides on carriage ${m.berthed.flatcar}` : "";
-  const L = phoneRewardLayout(props.box.size, { cards: choice.options.length, paid, skip: skip !== null, berth: berth.length, set });
-  const f = L.frame;
-  return (
-    <>
-      <div data-region="reward" style={{ ...at(f.content), ...SCROLLS_DOWN }}>
-        <div data-region="haul" style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          <h2 className="display" style={{ margin: 0, fontSize: REWARD_HEAD_PX, lineHeight: 1.32 }}>
-            {won === null ? foundAt(o) : `${won.fight}: beaten`}
-          </h2>
-          {won !== null && won.gold > 0 && <PaidGold won={won} />}
-          {won !== null && won.heal > 0 && <PaidHeal n={won.heal} />}
-          {won !== null && <PaidFittings won={won} o={o} style={FINGER} />}
-        </div>
-        <Along past={0} zone={ZONE.reward} style={{ justifyContent: L.scrolls ? "flex-start" : "center" }}>
-          {choice.options.map((c, i) => (
-            <OfferedCard key={`${c.card}-${i}`} face={c} uid={1000 + i} actionKey={keyOf(c.card)} zone={ZONE.reward} w={L.face.w} h={L.face.h} kindWord={false} tip={{ title: `Take ${c.name}`, line: `${kindSays(c.type)}It goes into your deck.` }} />
-          ))}
-        </Along>
-        {berth.length > 0 && <PhoneBerth berth={berth} o={o} />}
-      </div>
-      {set !== "" && (
-        <Abs r={L.setBox}>
-          <p data-region="berth-set" style={{ margin: 0, fontSize: 13, lineHeight: 1.32 }}>
-            <Words text={set} />
-          </p>
-        </Abs>
-      )}
-      {skip !== null && (
-        <Way r={L.skip!} actionKey={skip} tip={{ title: "Skip", line: "Take no card, and go on." }} moveOn="skip">
-          SKIP
-        </Way>
-      )}
-      <TrainBar model={m} send={props.send} />
-    </>
-  );
-}
-
 /** How far the land fades out before the column of words. */
 const COLUMN_FADE = 28;
 
+/** The room a phone keeps on the land for a carriage with that many fittings on it: the page's left, up to the column of words. */
+const phoneFindArea = (box: Props["box"], n: number) => {
+  const col = phoneFrame(box.size).column;
+  return { w: col.x - GAP, h: box.size.h - BAR_H, bleed: Math.max(box.bleed?.left ?? 0, box.bleed?.right ?? 0), spread: box.size.w - col.x + GAP, n, phone: true };
+};
+export const phoneFindUnder = (box: Props["box"], n: number): number => findUnder(phoneFindArea(box, n));
+
 /**
- * Where fittings are found, on a phone (find.tsx): the place over the whole page, the carriage with the fittings on it in
- * the content's column, and in the column at the right LEAVE, over what the page is.
+ * What a fight paid, on a phone, on the land it was won on: the cards on the ground where the foes stood, or the fittings on
+ * their carriage (find.tsx), and at the right SKIP or LEAVE over what the page is.
  */
-function PhoneFind(props: Props) {
-  const m = props.model;
+export function PhoneReward(props: Props) {
+  const { model: m, box, send } = props;
   const o = pageObs(m);
+  const page = useRef<HTMLDivElement>(null);
+  useComes(page, m, offerOf(o?.inner));
+  if (o === null || o.inner.screen.view !== "reward") return <TrainBar model={m} send={send} />;
+  const { choice } = o.inner.screen;
+  const { size, bleed } = box;
+  const keyOf = (card: string): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "takeCard" && (l.action.action as { card?: string }).card === card)?.key ?? null;
+  const leave = m.legal.find((l) => l.action.t === "inner" && (l.action.action.t === "skipCard" || l.action.action.t === "leaveRelic"))?.key ?? null;
+  const cards = choice.choice === "card" ? choice.options : [];
   const found = fittingsOf(m);
-  if (o === null || found === null) return null;
-  const { size, bleed } = props.box;
   const berth = berthOf(m);
-  const spread = Math.max(bleed?.left ?? 0, bleed?.right ?? 0);
   const won = m.won ?? null;
-  const leave = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "leaveRelic")?.key ?? null;
-  const col = phoneFrame(size).column;
-  const { way, words } = phonePrizeWay(col, leave !== null);
-  const l = findLayout({ w: col.x - GAP, h: size.h - BAR_H, bleed: spread, spread: size.w - col.x + GAP, n: found.length, head: 0, phone: true });
+  const { rail, up } = landLay(m, box, offerUnder(m, box));
+  const L = phoneRewardLayout(size, { cards: cards.length, skip: leave !== null, berth: berth.length, rail });
+  const col = L.frame.column;
+  const spread = Math.max(bleed?.left ?? 0, bleed?.right ?? 0);
   return (
     <>
-      <div data-region="reward" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: 0 }}>
-        <FindPlace l={l} picture={backdropOf(o.inner.run.act)} train={trainWon(o, won)} found={found} phone />
+      <div ref={page} data-region="reward" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: 0 }}>
         {/* The words' ground at the right, the land going under it with no hard edge. */}
-        <div aria-hidden="true" style={{ position: "absolute", left: col.x - GAP - COLUMN_FADE, right: -spread, top: 0, bottom: 0, background: `linear-gradient(to right, transparent, color-mix(in srgb, var(--ground) 88%, transparent) ${COLUMN_FADE}px)` }} />
+        <div aria-hidden="true" data-part="sky" style={{ position: "absolute", left: col.x - GAP - COLUMN_FADE, right: -spread, top: 0, bottom: 0, background: `linear-gradient(to right, transparent, color-mix(in srgb, var(--ground) 88%, transparent) ${COLUMN_FADE}px)` }} />
+        {found !== null && <FindPlace l={findLayout({ ...phoneFindArea(box, found.length), rail: rail - BAR_H })} picture={backdropOf(o.inner.run.act)} found={found} phone />}
+        {cards.length > 0 && (
+          <div style={at({ ...L.row, y: L.row.y - BAR_H })}>
+            <Along past={0} style={{ justifyContent: L.scrolls ? "flex-start" : "center" }}>
+              <div data-zone={ZONE.reward} data-at-once="" style={{ display: "flex", gap: GAP, flex: "none" }}>
+                {cards.map((c, i) => (
+                  <span key={`${c.card}-${i}`} data-comes="" style={{ display: "block" }}>
+                    <OfferedCard face={c} uid={1000 + i} actionKey={keyOf(c.card)} zone={ZONE.reward} w={L.face.w} h={L.face.h} kindWord={false} tip={{ title: `Take ${c.name}`, line: `${kindSays(c.type)}It goes into your deck.` }} />
+                  </span>
+                ))}
+              </div>
+              {berth.length > 0 && <BerthAfter berth={berth} o={o.inner} face={L.face} />}
+            </Along>
+          </div>
+        )}
       </div>
-      <Abs r={words} style={{ ...SCROLLS_DOWN, display: "flex", flexDirection: "column", gap: 6 }}>
+      <Abs r={L.words} style={{ ...SCROLLS_DOWN, display: "flex", flexDirection: "column", gap: 6 }}>
         <h2 className="display" style={{ margin: 0, fontSize: REWARD_HEAD_PX, lineHeight: 1.2 }}>
           {won === null ? foundAt(o.inner) : `${won.fight}: beaten`}
         </h2>
@@ -392,18 +396,19 @@ function PhoneFind(props: Props) {
         )}
         {won !== null && <Closing lines={saidAt(won)} px={13} />}
         {/* A Berth still waiting for its card is offered wherever the run stands. */}
-        {berth.length > 0 ? <PhoneBerth berth={berth} o={o.inner} /> : m.berthed !== undefined && (
+        {found !== null && berth.length > 0 && <PhoneBerth berth={berth} o={o.inner} />}
+        {berth.length === 0 && m.berthed !== undefined && (
           <p data-region="berth-set" style={{ margin: 0, fontSize: 13, lineHeight: 1.32 }}>
             <Words text={`${m.berthed.name} rides on carriage ${m.berthed.flatcar}`} />
           </p>
         )}
       </Abs>
       {leave !== null && (
-        <Way r={way!} actionKey={leave} tip={{ title: "Leave it", line: `Take no ${RELIC}, and go on.` }} moveOn="leave">
-          LEAVE
+        <Way r={L.skip!} actionKey={leave} tip={cards.length > 0 ? { title: "Skip", line: "Take no card, and go on." } : { title: "Leave it", line: `Take no ${RELIC}, and go on.` }} moveOn={cards.length > 0 ? "skip" : "leave"}>
+          {cards.length > 0 ? "SKIP" : "LEAVE"}
         </Way>
       )}
-      <TrainBar model={m} send={props.send} />
+      <TrainBar model={m} send={send} up={up} />
     </>
   );
 }
@@ -459,7 +464,7 @@ export function PhoneShop(props: Props) {
               const k = r.sold ? null : key("buyRelic", (a) => a["relic"] === r.relic);
               return (
                 <div key={r.relic} style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: "none", width: CRATE_RELIC_W }}>
-                  {r.sold ? <SoldSlot w={CRATE_RELIC_W} h={L.face.h} /> : k === null ? <RelicDim width={CRATE_RELIC_W} name={r.name} text={r.text} relic={r.relic} why={{ title: `${r.name} costs ${r.price}`, line: `You have ${o.run.gold}.` }} least={L.face.h} /> : <ThingOffer thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={k} width={CRATE_RELIC_W} take={{ title: `Buy ${r.name} for ${r.price}`, line: `Bolt this ${RELIC} on for the rest of the run.` }} style={{ width: CRATE_RELIC_W, minHeight: L.face.h }} />}
+                  {r.sold ? <SoldSlot w={CRATE_RELIC_W} h={L.face.h} /> : <FittingFor r={r} actionKey={k} gold={o.run.gold} style={{ width: CRATE_RELIC_W, minHeight: L.face.h }} />}
                   {!r.sold && (
                     <CratePrice n={r.price} h={L.priceH} on={k} />
                   )}
@@ -553,8 +558,8 @@ export function PhoneEnding(props: Props) {
     <>
       {!won && o !== undefined && (
         <div data-region="ending-place" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-          <Art artKey={backdropOf(o.run.act)} w={Wd} h={Hd} fit="cover" />
-          <span style={{ position: "absolute", inset: 0, background: "var(--game-band)", opacity: 0.55 }} />
+          {props.model.land === undefined && <Art artKey={backdropOf(o.run.act)} w={Wd} h={Hd} fit="cover" />}
+          <span style={{ position: "absolute", inset: 0, background: "var(--game-band)", opacity: lostDim(props.model) }} />
         </div>
       )}
       <div data-region="ending" style={{ position: "absolute", inset: 0 }}>

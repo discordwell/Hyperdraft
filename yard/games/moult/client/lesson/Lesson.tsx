@@ -9,6 +9,7 @@ import { useSnap, useStore } from "../../../../packages/shell/src/app/context.ts
 import { wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Model, Shape } from "../engine.tsx";
 import type { Lesson } from "./engine.ts";
+import { PHONE_EDGE, underSlip } from "../pages/frame.ts";
 import { LOOK, lessonOf, startOf } from "./engine.ts";
 import type { Deed } from "./steps.ts";
 import { OVER, SHUT, STEPS, cardOf, isEnd } from "./steps.ts";
@@ -20,6 +21,9 @@ type Props = ViewProps<Shape>;
 
 const onRoad = (Road: ComponentType<Props>) => (props: Props): ReactNode => {
   const store = useStore(), due = isDue(store);
+  // Under the opening the road is already here. As the opening closes the lesson comes in the same breath, before a page is
+  // drawn, so that the page turns from the King's picture straight to it. A road that opens with no opening over it: at once.
+  useEffect(() => store.subscribe(() => { if (isDue(store)) comes(store); }), [store]);
   useLayoutEffect(() => { if (due) comes(store); }, [due, store]);
   return due ? null : <Road {...props} />;
 };
@@ -103,6 +107,8 @@ function useShut(on: boolean): boolean {
   return shut > 0;
 }
 
+/** In this step she stands up again before what she climbed out of, further in and to the picture's top: its words are on her other side. */
+const BESIDE = 3;
 const RING = "outline: 5px solid var(--focus) !important; outline-offset: 3px;";
 
 function Slip(props: Props & { readonly lesson: Lesson }): ReactNode {
@@ -118,10 +124,10 @@ function Slip(props: Props & { readonly lesson: Lesson }): ReactNode {
   useEffect(() => { if (ended) go.current?.focus({ preventScroll: true }); }, [ended]);
   const start = (k: number) => () => void store.send({ kind: "start", name: startOf(k) });
   const right = ends?.ends === "right", button: CSSProperties = { minHeight: phone ? 44 : 36, minWidth: phone ? 58 : 84, padding: phone ? "0 8px" : "0 14px", fontSize: phone ? 16 : 19 };
-  // Over nothing that is read or pressed: on a desk between her head and what the foe means to do, on a phone in the bar, between the gold and the deck.
+  // Over nothing that is read or pressed: on a desk between her head and what the foe means to do, on a phone over the page, which is lower for them.
   // On a narrow desk that is little room, and what the foe means to do, large while the moult is pointed at, lies over the slip.
   const room = Math.round(Math.max(380, Math.min(500, box.size.w * 0.405 - 165)));
-  const at: CSSProperties = phone ? { left: 66, right: 240, top: 1, minHeight: 46, padding: "0 1px 0 9px", alignItems: "center", gap: 8 } : { left: Math.round(box.size.w * 0.3), top: 68, width: room, padding: "10px 14px 13px 18px", alignItems: "center", gap: 16 };
+  const at: CSSProperties = phone ? { left: 6, right: PHONE_EDGE + 14, top: 1, minHeight: 46, padding: "0 1px 0 9px", alignItems: "center", gap: 8 } : { left: Math.round(box.size.w * (n === BESIDE ? 0.39 : 0.3)), top: 68, width: room, padding: "10px 14px 13px 18px", alignItems: "center", gap: 16 };
   return (
     <>
       {rings !== "" && <style>{`${rings} { ${RING} }`}</style>}
@@ -149,7 +155,7 @@ function Slip(props: Props & { readonly lesson: Lesson }): ReactNode {
 
 const onFight = (Fight: ComponentType<Props>) => (props: Props): ReactNode => {
   const lesson = lessonOf(props.model.obs);
-  return <><Fight {...props} />{lesson !== null && <Slip key={props.model.shell.session} {...props} lesson={lesson} />}</>;
+  return <><Fight {...props} box={lesson === null ? props.box : underSlip(props.box)} />{lesson !== null && <Slip key={props.model.shell.session} {...props} lesson={lesson} />}</>;
 };
 
 const asks = (View: ComponentType<Props>) => (props: Props): ReactNode => <><View {...props} /><SixSteps /></>;
@@ -157,6 +163,7 @@ const asks = (View: ComponentType<Props>) => (props: Props): ReactNode => <><Vie
 /** The game's pages with the lesson in them. A run that is over has no lesson to go to and come back from. */
 export const withLesson = (v: Views<Shape>): Views<Shape> => ({
   ...v,
+  stage: (m, box, on) => v.stage(m, lessonOf(m.obs) === null ? box : underSlip(box), on),
   ...(v.title === undefined ? {} : { title: asks(v.title) }),
   run: asks(onRoad(v.run)),
   fight: asks(onFight(v.fight)),

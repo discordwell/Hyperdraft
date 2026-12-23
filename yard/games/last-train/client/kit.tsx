@@ -1,0 +1,155 @@
+// The game's kit: what a player presses, pays and is told, in one hand on every page (the letters: letters.ts). A thing
+// to press, a price and a count are cut at the letters' own lean, 11 degrees, with plum round them and under them; what
+// is read (a card, a plate, a speech, a fitting with its sentence) stands upright.
+//
+// - lemon is what can be done now: the way on, a price that can be paid; bone is a choice; deep plum is the way back,
+//   and with dim words what is not to be had;
+// - the lower right corner moves on, the lower left goes back.
+//
+// Every plain button of the shell's takes the shape by itself: `KIT_CSS` is the skin's (skin.tsx `css`), so it stands
+// from the page's first frame. A button that gives itself a ground or a border in its own style or has a class, or that
+// holds a card, is left as it draws itself. To say what one does: `{...press("next")}`, or `attrs={press("next")}` where
+// the shell's button takes them so; its size is its type's (`style={{ fontSize, width, height }}`).
+
+import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { WORDS_HEAVY } from "./letters.ts";
+
+/** What a button does: moves on, is one of several, goes back. */
+export type Press = "next" | "choice" | "back";
+
+/** What a button does, as the attribute its look is read from. One without it is a choice. */
+export const press = (as: Press): { readonly "data-press": Press } => ({ "data-press": as });
+
+type Span = Omit<HTMLAttributes<HTMLSpanElement>, "children">;
+
+/** A small leaning tag: what is asked or said of the thing it stands at. `can` false: deep plum and dim, for what is not to be had now. */
+export function Tag({ can = true, children, ...rest }: Span & { readonly can?: boolean; readonly children: ReactNode }) {
+  return (
+    <span {...rest} data-tag={can ? "can" : "not"} className="display">
+      <span>{children}</span>
+    </span>
+  );
+}
+
+const GOLD: CSSProperties = { width: ".85em", height: ".85em" };
+
+/** A price: lemon while it can be paid. What it is said of and its tooltip come with `rest`. */
+export function PriceTag({ n, ...rest }: Span & { readonly n: number; readonly can: boolean }) {
+  return (
+    <Tag {...rest}>
+      <Glyph name="gold" style={GOLD} />
+      {n}
+    </Tag>
+  );
+}
+
+/** How many of one there are: "×4", at the corner of the thing. Nothing for a single one. */
+export function Count({ n, ...rest }: Span & { readonly n: number }) {
+  return n < 2 ? null : (
+    <span {...rest} data-count={n} className="display">
+      <span>×{n}</span>
+    </span>
+  );
+}
+
+/**
+ * Letters straight on a painting, with the logo's plum round them: a page's title, or a line of the story as it is
+ * written (`own`: no capitals). `px`: how tall the type is; the words wrap where their box ends.
+ */
+export function CutTitle(props: { readonly children: ReactNode; readonly px: number; readonly as?: "h1" | "h2" | "p" | "span"; readonly own?: boolean; readonly style?: CSSProperties }) {
+  const As = props.as ?? "h2";
+  return (
+    <As data-cut={props.own === true ? "own" : ""} className="display" style={{ fontSize: props.px, ...props.style }}>
+      {props.children}
+    </As>
+  );
+}
+
+/**
+ * Somebody speaks: a deep plum plate with a corner of it drawn out toward the mouth. `mouth`: on which side of the plate
+ * it is, how far along the plate the corner stands (px from its left), and toward which end of itself it points.
+ */
+export function Say(props: { readonly children: ReactNode; readonly mouth: { readonly side: "above" | "below"; readonly at: number; readonly toward?: "left" | "right" }; readonly style?: CSSProperties }) {
+  const { side, at, toward = "left" } = props.mouth;
+  return (
+    <div data-say={side} data-toward={toward} style={{ ...({ "--mouth": `${at}px` } as CSSProperties), ...props.style }}>
+      {props.children}
+    </div>
+  );
+}
+
+// ---- how they look --------------------------------------------------------------------------------------------------
+
+const ink = (name: string): string => `var(--game-ink-${name})`;
+const [PLUM, DEEP, BONE, DIM, LEMON, WHITE] = ["plum", "plum-deep", "bone", "bone-dim", "lemon", "white"].map(ink) as [string, string, string, string, string, string];
+
+/** The lean of the cut letters, and of every edge cut to go with them. */
+export const LEAN = -11;
+
+/** A plain button: none that draws itself, by a ground, a border or a class of its own or a card in it. */
+const PLAIN = `button:where(:not([class], [style*="background"], [style*="border:"], [style*="border-style"], :has([data-card])))`;
+/** What a button of the shell's own does, by its name, where the page does not say it. */
+const named = (names: readonly string[]): string => `:not([data-press]):is(${names.map((n) => `[data-control="${n}"]`).join(", ")})`;
+/** Lemon: what moves on, and what warns; plum: the way back, and the one of several that is not the chosen one. */
+const LIT = `:is([data-press="next"], [data-danger="true"], ${named(["continue", "start", "intro-continue", "scene-continue"])})`;
+const SHADE = `:is([data-press="back"], [role="radio"][aria-checked="false"], ${named(["back", "intro-skip"])})`;
+
+/** The plum round cut letters: their own shape, once round and once more under it. */
+const ROUND = (() => {
+  const of = 20;
+  const at = (i: number, down: string) => `calc(var(--round) * ${Math.cos((2 * Math.PI * i) / of).toFixed(3)}) calc(var(--round) * ${Math.sin((2 * Math.PI * i) / of).toFixed(3)}${down})`;
+  const ring = Array.from({ length: of }, (_, i) => at(i, ""));
+  const under = Array.from({ length: of / 2 + 1 }, (_, i) => at(i, " + var(--under)"));
+  return [...ring, ...under].map((o) => `${o} ${DEEP}`).join(", ");
+})();
+
+export const KIT_CSS = `
+:root { --track-display: .005em; }
+/* Letters that lean and stand close want their words a little farther apart than their own space sets them. */
+.display { word-spacing: .08em; }
+${PLAIN} { position: relative; isolation: isolate; background: none; border-color: transparent; color: ${PLUM}; --edge: 3.5px; --under: 5px; --corner: 6px; --ground: ${BONE}; --lean: ${LEAN}deg; line-height: 1; padding: 7px 18px; word-spacing: .08em; }
+${PLAIN}::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(var(--lean)); background: var(--ground); border: var(--edge) solid ${DEEP}; border-radius: var(--corner); box-shadow: 0 var(--under) 0 ${DEEP}; transition: background-color 80ms ease-out, translate 80ms ease-out, box-shadow 80ms ease-out; }
+${PLAIN}${LIT} { --ground: ${LEMON}; --edge: 4.5px; --under: 7px; --corner: 8px; }
+${PLAIN}${SHADE} { --ground: ${DEEP}; color: ${BONE}; }
+[data-form="phone"] ${PLAIN} { --edge: 2.5px; --under: 3px; --corner: 4px; padding: 7px 12px; }
+[data-form="phone"] ${PLAIN}${LIT} { --edge: 3px; --under: 4px; }
+/* One that holds a sentence to read (a fitting she sells) stands upright, its words in the words' own letters. */
+${PLAIN}:has([data-words="rules"]) { --lean: 0deg; }
+${PLAIN} [data-words="rules"] { font-family: var(--font-body); font-weight: ${WORDS_HEAVY.plain}; text-transform: none; word-spacing: normal; }
+/* Pointed at, it comes up toward the pointer and its ground lights. How it goes down under a press is the shell's (theme/css.ts): it stands on its own place again for it. */
+@media (hover: hover) {
+  ${PLAIN}:hover:not(:disabled) { outline: none; }
+  ${PLAIN}:hover:not(:disabled)::before { --ground: ${WHITE}; }
+  ${PLAIN}:hover:not(:disabled, :active, [data-down])::before { translate: 0 -2px; box-shadow: 0 calc(var(--under) + 2px) 0 ${DEEP}; }
+  ${PLAIN}${LIT}:hover:not(:disabled)::before { --ground: color-mix(in srgb, ${LEMON} 55%, ${WHITE}); }
+  ${PLAIN}${SHADE}:hover:not(:disabled)::before { --ground: ${ink("plum-light")}; }
+}
+/* What the shell gives a chosen, a warning and a disabled button is its own plain box. */
+${PLAIN}:is([data-selected="true"], [data-danger="true"]) { background: none; border-width: var(--stroke-hair); color: ${PLUM}; outline: none; }
+${PLAIN}:focus-visible { outline: none; box-shadow: none; }
+${PLAIN}:focus-visible::before { outline: 3px solid var(--focus); outline-offset: 3px; }
+/* Not to be had now: flat, dark, its words still read. */
+${PLAIN}:disabled:disabled { opacity: 1; background: none; color: ${DIM}; --ground: ${DEEP}; }
+${PLAIN}:disabled::before { box-shadow: none; opacity: .8; }
+[data-tag], [data-count] { position: relative; isolation: isolate; display: inline-grid; place-items: center; line-height: 1; white-space: nowrap; color: ${PLUM}; height: 36px; padding: 0 14px; font-size: 24px; }
+[data-tag] > span { display: flex; align-items: center; gap: .25em; }
+[data-tag]::before, [data-count]::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(${LEAN}deg); background: ${LEMON}; border: 3px solid ${DEEP}; border-radius: 5px; box-shadow: 0 3px 0 ${DEEP}; }
+[data-tag="not"], [data-count] { color: ${DIM}; }
+[data-tag="not"]::before, [data-count]::before { background: ${DEEP}; }
+[data-count] { color: ${BONE}; height: 34px; padding: 0 9px; }
+[data-count]::before { border: 0; box-shadow: none; }
+[data-form="phone"] :is([data-tag], [data-count]) { height: 24px; padding: 0 8px; font-size: 15.5px; }
+[data-form="phone"] [data-tag]::before { border-width: 2px; border-radius: 3px; box-shadow: 0 2px 0 ${DEEP}; }
+[data-form="phone"] [data-count] { height: 19px; padding: 0 5px; font-size: 14px; }
+[data-cut] { margin: 0; color: ${BONE}; line-height: 1.04; letter-spacing: .012em; --round: max(2.5px, .1em); --under: max(2px, .085em); text-shadow: ${ROUND}; }
+[data-cut="own"] { text-transform: none; }
+[data-say] { position: relative; box-sizing: border-box; width: max-content; background: ${DEEP}; color: ${BONE}; font-family: var(--font-body); font-size: 26px; line-height: 1.2; letter-spacing: normal; padding: 12px 18px 14px; border-radius: 6px; }
+[data-say]::after { content: ""; position: absolute; left: var(--mouth); width: 26px; height: 24px; background: inherit; }
+[data-say="below"]::after { top: calc(100% - 1px); clip-path: polygon(0 0, 100% 0, 0 100%); }
+[data-say="below"][data-toward="right"]::after { clip-path: polygon(0 0, 100% 0, 100% 100%); }
+[data-say="above"]::after { bottom: calc(100% - 1px); clip-path: polygon(0 100%, 100% 100%, 0 0); }
+[data-say="above"][data-toward="right"]::after { clip-path: polygon(0 100%, 100% 100%, 100% 0); }
+[data-form="phone"] [data-say] { font-size: 13.5px; padding: 6px 10px 7px; border-radius: 4px; }
+[data-form="phone"] [data-say]::after { width: 14px; height: 13px; }
+`;

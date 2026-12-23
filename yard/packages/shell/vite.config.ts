@@ -10,6 +10,7 @@ import react from "@vitejs/plugin-react";
 import type { Manifest } from "../core/node/manifest.ts";
 import { readManifest } from "../core/node/manifest.ts";
 import { hasPlan, shellModule, termsFile, termsModule } from "./bin/build.ts";
+import { buildFile } from "./node/build-file.ts";
 import { homeScreen } from "./node/home-screen.ts";
 import type { IconInks } from "./node/icons.ts";
 import { yardChecks } from "./node/checks.ts";
@@ -18,8 +19,6 @@ import { yardPack } from "./node/pack.ts";
 import type { Copies } from "./node/pictures.ts";
 import { picturesCache, yardPictures } from "./node/pictures.ts";
 import { yardTerms } from "./node/terms.ts";
-import type { BuildFile } from "./src/app/build.ts";
-import { BUILD_FILE } from "./src/app/build.ts";
 import type { SentTable } from "./src/art/sent.ts";
 import type { SkinSet } from "./src/game.ts";
 
@@ -33,24 +32,6 @@ function yardGame(module: string): Plugin {
   return { name: "yard-game", enforce: "pre", resolveId: (id) => (id === "virtual:yard-game" ? module : null) };
 }
 
-/**
- * The commit the build is made from, written beside the page as `build.json` (src/app/build.ts reads it as the page
- * starts), never into the bundle: the bundle's hashes, so the page and the build's id (loops/facts.ts `buildId`), are
- * then of the source alone, and two builds of one source have one id whatever the commit or the tree's state. With the
- * commit in the bundle, every commit and every tracked change anywhere under yard/ made a new id (the HG check saw two
- * ids for one source: one build of a dirty tree, one of a clean), and a gate after any merge made its records again.
- * Beside it the page's first script, by which a page left open finds a newer build at its address (src/app/newest.ts).
- */
-function buildFile(commit: string | null): Plugin {
-  return {
-    name: "yard-build-file",
-    generateBundle(_, bundle) {
-      const page = Object.values(bundle).find((f) => f.type === "chunk" && f.isEntry)?.fileName ?? null;
-      this.emitFile({ type: "asset", fileName: BUILD_FILE, source: `${JSON.stringify({ commit, page } satisfies BuildFile)}\n` });
-    },
-  };
-}
-
 /** The colours the home screen's icons are drawn in: the game's first skin's. */
 async function iconInks(m: Manifest): Promise<IconInks> {
   const { loadShellClient } = await import("./node/load.ts");
@@ -60,7 +41,8 @@ async function iconInks(m: Manifest): Promise<IconInks> {
 
 /**
  * The game's title in its built page, drawn before the script has come (node/early.ts). A client whose title draws only
- * in a browser has the waiting page alone, and the build says so. Not on the dev server, whose page is its source's.
+ * in a browser has the waiting page alone, and that is the last thing its build says (a game's lead, 2026-12-23: it was
+ * said half way, and two builds went up so). Not on the dev server, whose page is its source's.
  * `copies`: a painting's file in the page is its copy's (node/pictures.ts).
  */
 function titleFirst(m: Manifest, copies: Copies): Plugin {
@@ -78,7 +60,7 @@ function titleFirst(m: Manifest, copies: Copies): Plugin {
         };
         const title = await earlyTitle(m, { planned: hasPlan(m), records: !["", "off"].includes(process.env["VITE_YARD_RUNLOG"] ?? "runlog"), urlOf });
         if ("none" in title) {
-          console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`);
+          process.once("exit", () => console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`));
           return html;
         }
         return withEarlyTitle(html, title, urlOf);

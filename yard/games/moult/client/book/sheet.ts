@@ -1,9 +1,9 @@
 // The page as a leaf of the book. It is laid after the page's own rules (look.ts), which say where things stand; this says
 // what they are made of, all of it from the manner's row (manner.ts): vellum, ink, four pigments and gold.
 
+import { LINE } from "../hand/lay.ts";
 import { INK } from "../inks.ts";
 import type { Book, Laid } from "./manner.ts";
-import { NAMES_CSS } from "./names.ts";
 import { FLOOR_CSS } from "./places.tsx";
 
 type Kind = keyof Book["initial"];
@@ -23,6 +23,11 @@ function frame(lines: readonly (readonly [colour: string, px: number])[], out = 
   return `${url(`<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}" viewBox="0 0 ${side} ${side}">${rects}</svg>`)} ${cut} / ${cut}px / ${out}px stretch`;
 }
 
+/** Gold with the light on it. */
+const LIT = "#ffeeb8";
+/** The flowers of the blue diaper and of the dark one, alone and lit, where both sheets have them. */
+const FLOWERS = `${url(`<svg xmlns="http://www.w3.org/2000/svg" width="42" height="42"><path fill="${LIT}" d="${[[21, 0], [21, 42], [0, 21], [42, 21]].flatMap(([x, y]) => [[0, -2.5], [2.5, 0], [0, 2.5], [-2.5, 0]].map(([a, b]) => `M${x! + a! - 1.8} ${y! + b!}a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0`)).join("")}"/></svg>`)} 0 0 / 42px`;
+
 export function bookCss(b: Book): string {
   const { lit, gold, low } = b.fillet, ink = INK.iron;
   const line = frame([[ink, 1.6]]), leaf = frame([[ink, 2]]);
@@ -40,13 +45,13 @@ export function bookCss(b: Book): string {
   ]).join("\n");
 
   const SHEETS = ':root, body, .m-page, .m-told, .m-front, .m-out, .m-large, [data-region^="drawer-"], [data-region="take-out"], [data-region="wiki"] > [role="dialog"]';
-  const SLIP = ".m-ware, .m-tile, .m-tile:hover, .m-choice, .m-choice:hover, .m-done, button.m-tile.m-tile:disabled";
+  const SLIP = ".m-tile, .m-tile:hover, button.m-tile.m-tile:disabled";
   /** The one way on of a page. */
-  const MAIN = ".m-way.m-main, .m-told nav > button:last-child, .m-spread > .m-more, .m-take.m-take:not(:disabled)";
+  const MAIN = ".m-way.m-main, .m-spread > .m-more, .m-take.m-take:not(:disabled)";
   return `
 ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; }
 .b-leaf { position: absolute; background: ${at(b.vellum)}; overflow: hidden; }
-.b-ruled { position: absolute; background: repeating-linear-gradient(180deg, transparent 0 25px, ${INK.line} 25px 26px); opacity: .26; }
+.b-ruled { position: absolute; background: repeating-linear-gradient(180deg, transparent 0 ${LINE - 1}px, ${INK.line} ${LINE - 1}px ${LINE}px); opacity: .26; }
 .b-ruled::before, .b-ruled::after { content: ""; position: absolute; top: -400px; bottom: -40px; width: 5px; border: solid ${INK.line}; border-width: 0 1px; }
 .b-ruled::before { left: 0; } .b-ruled::after { right: 0; }
 .b-pricks { position: absolute; width: 3px; background: radial-gradient(circle at 50% 50%, ${ink} 0 1.1px, transparent 1.5px) 0 0 / 3px 26px; opacity: .6; }
@@ -63,14 +68,27 @@ ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; 
 .b-gleam > div { position: absolute; left: -2400px; top: -1200px; width: 5200px; height: 3000px; background: url("${b.gleam.url}") 2400px 1200px / ${b.gleam.px}px; will-change: transform; transition: transform 1.1s cubic-bezier(.2, .55, .3, 1); }
 .b-gleam[data-lit="pointer"] { opacity: .8; }
 .b-gleam[data-lit="blow"], .b-gleam[data-lit="blow"] > div { transition-duration: .16s; } .b-gleam[data-lit="blow"] { opacity: 1; }
+/* The light that goes by itself (light.ts): its window leans, and what is lit in it stands still. It is there all the time, unseen: whatever lies over it would be drawn anew as it came, and would stir. */
+.b-field > .b-light, .b-miniature > .b-light { position: absolute; inset: 0 auto 0 0; width: 100%; overflow: hidden; opacity: 0; will-change: transform, opacity; pointer-events: none; mask-image: linear-gradient(100deg, transparent calc(50% - var(--half)), #000 calc(50% - .2 * var(--half)), #000 calc(50% + .1 * var(--half)), transparent calc(50% + var(--half))); }
+.b-light.b-light[data-goes] { opacity: 1; }
+.b-light > div { height: 100%; will-change: transform; }
+[data-field="gold"] > .b-light > div { background: url("${b.gleam.url}") 0 0 / ${b.gleam.px}px, linear-gradient(rgb(255 238 178 / .5) 0 0); }
+:is([data-field="blue"], [data-field="dark"]) > .b-light > div { background: ${FLOWERS}; }
+.b-falls { overflow: hidden; pointer-events: none; } .b-falls > span { position: absolute; left: 0; top: 0; width: 0; height: 0; } .b-falls svg { position: absolute; translate: -50% -50%; overflow: visible; }
+.b-light[data-on="border"] svg { display: block; width: 100%; height: 100%; } .b-light[data-on="border"] rect { fill: none; stroke: ${LIT}; stroke-width: 3; }
+/* What is worn off the field lies over it and its light, and under whatever is painted on it. */
+.b-wear > canvas { display: block; width: 100%; height: 100%; }
 ${FLOOR_CSS}
 .b-ground { width: calc(100% - 2 * var(--in)); height: calc(100% - 2 * var(--in)); object-fit: cover; object-position: 50% 100%; }
+.b-along { display: flex; justify-content: center; align-items: flex-end; overflow: hidden; }
+/* Where they meet a hair of each is cut off: some are painted no further than that. */
+.b-along > img { flex: none; width: 46%; clip-path: inset(0 .5%); margin: 0 calc(-.23% - .5px); }
+.b-along > img:nth-child(odd) { transform: scaleX(-1); }
 .b-miniature > .b-border { inset: 0; width: 100%; height: 100%; overflow: visible; }
 .b-miniature > .b-chips { width: 100%; height: 100%; overflow: visible; fill: #8a4a32; stroke: ${low}; stroke-width: 1.4; }
 
 ${SLIP} { background: ${INK.flake} ${at(b.vellum)} !important; box-shadow: none !important; border-image: ${line}; outline: none; }
 button { border-radius: 0 !important; box-shadow: none !important; }
-.m-counter > button:first-child { border-image: ${line} !important; }
 button[data-control="end-turn"], button[data-control="moult"], button[data-control="undo"], button[data-control="give"] { background: ${b.initial.skill}; color: ${INK.flake}; border: none; border-image: ${panel}; text-transform: lowercase; }
 button[data-control="undo"] { background: ${b.initial.junk}; }
 ${MAIN} { background: ${b.initial.skill}; color: ${INK.flake}; border: none; border-image: ${panel}; }
@@ -81,16 +99,16 @@ button[data-control="end-turn"]::first-letter, button[data-control="undo"] > spa
 button[data-control="undo"] > span { display: block; }
 button[data-control="moult"]:disabled { background: none; color: ${ink}; border-image: ${line}; opacity: 1; }
 button[data-control="moult"] { text-transform: none; }
+/* Her own control has the outline of a plate with two corners struck off, and End turn, when nothing is left to play, a gold edge: neither is taken for the other in passing. */
+button[data-control="moult"]:not(:disabled) { clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); background: linear-gradient(135deg, ${ink} 11.5px, ${INK.flake} 11.5px 13px, transparent 13px) 0 0, linear-gradient(315deg, ${ink} 11.5px, ${INK.flake} 11.5px 13px, transparent 13px) 0 0, ${b.initial.skill}; }
+button[data-control="moult"]:focus-visible { outline-offset: -6px; }
+button[data-control="end-turn"][data-spent]:not(:disabled) { border-image: ${frame([[ink, 1.8], [lit, 5], [ink, 1.4]])}; }
 
 .tip { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink} !important; border: none !important; border-radius: 0; box-shadow: none !important; border-image: ${line} !important; }
 /* A gloss begins with the rubricator's mark. */
 .tip .display[style*="fs-lg"]::before { content: ""; display: inline-block; width: .62em; height: .74em; margin-right: .3em; background: ${url(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 13.4 16"><path d="M7 1.2C2.8 1.2 .6 3.4 .6 6.5S2.8 11.8 7 11.8Z" fill="${b.initial.attack}"/><path d="M6.6 1.5H13M7 1.5V15.6M10.6 1.5V15.6" fill="none" stroke="${b.initial.attack}" stroke-width="1.5"/></svg>`)} no-repeat 50% / contain; }
 .keycap { border-radius: 0; background: ${INK.hollow}; color: ${ink}; box-shadow: none; }
 
-/* The head of the leaf. */
-[data-region="run-bar"] { background: ${INK.flake} ${at(b.vellum)} !important; border: none !important; }
-[data-region="run-bar"] button, [data-region="run-bar"] .m-opens { background: none !important; }
-[data-region="run-bar"] button:hover, .m-opens[aria-pressed="true"] { box-shadow: inset 0 -3px 0 ${gold} !important; }
 [data-held] { border: none !important; border-radius: 0 !important; overflow: visible !important; }
 
 /* A page's name begins with a painted letter. */
@@ -102,13 +120,10 @@ button[data-control="moult"] { text-transform: none; }
 .card.card[data-selected="true"]::after { border-image: ${frame([[ink, 1.8], [lit, 1.4], [gold, 4], [ink, 1.6]], 5)}; }
 .card.card.card .card-bar, .card.card.card[data-card-kind] .card-bar { min-height: 42px; padding: 2px 5px 3px 1px !important; gap: 7px !important; color: ${ink}; }
 .card.card.card .card-bar:not(:has(.card-cost)) { padding-left: 7px !important; }
-${NAMES_CSS}
 .card .card-bar .display, .card .card-bar[style*="wrap"] > .display:not(.card-cost) { font-weight: 700; color: ${ink}; }
 .card.card.card .card-cost { flex: none; width: 36px !important; height: 36px !important; display: inline-grid !important; place-items: center; padding: 0 !important; line-height: 1 !important; color: ${INK.flake}; font-size: 29px !important; border-radius: 0; border-image: ${frame([[ink, 1.6], ["none", 1.8], [INK.flake, 1]])}; }
 .card.card.card[data-rarity="rare"] .card-cost { border-image: ${frame([[ink, 1.6], [gold, 3.2], [ink, 0.8]])}; }
 .card.card.card .card-cost[data-playable="false"] { opacity: 1; background: ${INK.line} !important; }
-.card:not([data-card-spine]) + [data-cant-play] { left: 8px !important; top: 8px !important; width: 36px; height: 36px; }
-[data-cant-play] path { stroke: ${ink}; stroke-width: 2; }
 .card.card.card.card > div > .card-window { overflow: hidden !important; max-height: min(var(--row, 999px), 64cqw); color: ${ink} !important; }
 /* Its frame is drawn over the picture. */
 [data-region="rack"] > span { opacity: .42 !important; }
@@ -125,11 +140,17 @@ ${kinds}
 [data-plate-of] .display { background: none !important; }
 [data-plate-of] .display span { opacity: 1 !important; }
 [data-hp-bar] { border: 1.6px solid ${ink} !important; border-radius: 0 !important; background: ${INK.hollow} !important; }
-[data-hp-bar="hero"] > span:first-child { background: ${b.initial.skill} !important; }
-[data-hp-bar="enemy"] > span:first-child { background: ${INK.chafer} !important; }
+/* Health is green on everybody, and blue is Shell (the lead, 2026-12-23). */
+[data-hp-bar="hero"] { --hp-hero: ${INK.chafer}; }
+[data-hp-bar="hero"] > span:first-child, [data-hp-bar="enemy"] > span:first-child { background: ${INK.chafer} !important; }
 [data-hp-bar="boss"] > span:first-child { background: ${b.initial.junk} !important; }
 [data-hp-soon] { background: repeating-linear-gradient(135deg, ${b.initial.attack} 0 3px, ${INK.hollow} 3px 6px) !important; }
 [data-status] > .display { background: none !important; border-color: transparent !important; padding-left: 0 !important; }
+/* As large as on a phone, and so read as soon as the bar over them (a stranger, 2026-12-23). */
+[data-form="desk"] [data-status] > .display { font-size: 21px !important; min-height: 26px !important; border-width: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; } [data-form="desk"] [data-status] > .display svg[data-glyph] { width: 26px; height: 26px; }
+[data-form="desk"] [data-status-row] { gap: 0 var(--signs-apart, 4px) !important; }
+/* A second row of them stands close under the first, and the hand under it (plates.ts). */
+[data-form="desk"] [data-sign-rows]:not([data-sign-rows="1"]) [data-status-row] { margin-top: -4px; }
 
 /* She would not live through it: the label itself is red. */
 [data-deadly] [data-intent-of] [data-chip-glyph="hit"] > .display { background: ${b.initial.attack} !important; color: ${INK.flake} !important; border-image: ${frame([[ink, 1.8], ["none", 1.6], [INK.flake, 1.4]])} !important; }
@@ -145,8 +166,5 @@ ${kinds}
 [data-region="other-blow"], [data-region="fight"] [data-tip-clear] > [role="img"][aria-label="Soft"], [data-region="fight"] [data-tip-clear] > [role="img"][aria-label="In Shell"] { background: ${INK.flake} ${at(b.vellum)} !important; border: none !important; border-radius: 0 !important; border-image: ${line} !important; opacity: 1 !important; }
 [data-region="other-blow"] { font-size: 18px !important; padding: 3px 7px 4px !important; }
 
-.m-doing.m-doing { box-shadow: none !important; border-image: ${panel}; }
-.m-doing.m-doing:hover:not(:disabled) { border-image: ${panelOver}; }
-button.m-doing.m-doing.m-doing:disabled:not([data-held]) { background: none !important; border-image: ${line}; }
 `;
 }

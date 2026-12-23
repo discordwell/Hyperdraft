@@ -8,16 +8,17 @@ import type { Engine } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import { LEFT } from "../../content/story.ts";
 import { MOULT } from "../../mechanics/kinds.ts";
-import type { Owed } from "../../mechanics/road.ts";
+import type { CameAt, Owed, Told } from "../../mechanics/road.ts";
 import type { Tally } from "../../mechanics/tally.ts";
 import { tallyOf } from "../../mechanics/tally.ts";
 import type { JarOnShelf } from "../../mechanics/things.ts";
 import { ONCE, jarShelf } from "../../mechanics/things.ts";
-import type { Shape } from "../engine.tsx";
+import type { Model, Shape } from "../engine.tsx";
+import { CUTS, TRADES } from "./times.ts";
 
 type Jar = JarOnShelf & { readonly sold: boolean };
-/** The fight a run ended in: its name, the turn it was, who it is fought against, whether she let him go, and who took the last of her health with what; who stood there as she died, that one first; and whether she wore any Shell. */
-export type Last = { readonly fight: string; readonly turn: number; readonly went: boolean; readonly foes: readonly string[]; readonly by: { readonly foe: string; readonly name: string; readonly move: string | null } | null; readonly stood: readonly string[]; readonly worn: boolean };
+/** The fight a run ended in: its name, the turn it was, who it is fought against, whether she let him go, and who took the last of her health with what, and how much that was; who stood there as she died, that one first; and whether she wore any Shell. */
+export type Last = { readonly fight: string; readonly turn: number; readonly went: boolean; readonly foes: readonly string[]; readonly by: { readonly foe: string; readonly name: string; readonly move: string | null; readonly took: number | null } | null; readonly stood: readonly string[]; readonly worn: boolean };
 export type Paid = { readonly gold: number; readonly jars: readonly string[]; /** The health a won fight gave back. */ readonly healed: number };
 export type More = {
   readonly jars: readonly Jar[];
@@ -26,7 +27,7 @@ export type More = {
   /** Null for a run begun before the rules kept one: nobody knows then, and the page leaves its numbers out. */
   readonly tally: Tally | null;
   readonly last: Last | null;
-  /** What the fight at this stop paid beside its choice, while the choice is on the page: gold, the jars left in its litter, by id, and health. */
+  /** What the fight at this stop paid beside its choice, while the choice is on the page: pearls, the jars left in its litter, by id, and health. */
   readonly paid: Paid | null;
   /** The last fight, by its id, while the page after it is open: it stands on the same ground. */
   readonly fought: string | null;
@@ -54,7 +55,7 @@ function lastOf(run: RunState): Last | null {
   return {
     fight: fight.name, turn: at.turns, went: run.flags.includes(LEFT.alive), foes: fight.enemies.map((e) => e.enemy as string),
     stood: struck < 0 ? stood : [...first, ...stood.filter((_, i) => i !== struck)], worn: (((run.mech?.[MOULT] ?? {}) as { readonly wore?: number }).wore ?? 0) > 0,
-    by: by === undefined || foe === undefined ? null : { foe: by.foe, name: foe.name, move: by.move === null ? null : (foe.pattern.actions.find((a) => a.id === by.move)?.name ?? null) },
+    by: by === undefined || foe === undefined ? null : { foe: by.foe, name: foe.name, move: by.move === null ? null : (foe.pattern.actions.find((a) => a.id === by.move)?.name ?? null), took: by.took ?? null },
   };
 }
 
@@ -83,3 +84,14 @@ export const withMore = (inner: Engine<Shape>): Engine<Shape> => ({
     return { ...(run.relics.includes(ONCE) ? free(seen) : seen), more } as Observation;
   },
 });
+
+/** The deck is open to take a card out of, and there is one to be had for the pearls she has. */
+export function takesOut(m: Model): boolean {
+  const o = m.shown ?? m.obs, f = o?.screen;
+  return m.taking && f?.view === "fence" && !f.removalUsed && o!.run.gold >= f.removalPrice;
+}
+
+/** Whether this, of what an answer at an event does, is a card that is cut out of her deck. */
+export const isCut = (x: Told, paid: boolean): boolean => x.card !== undefined && (x.glyph === "remove" || (paid && game.content.cards[x.card.id]?.type !== "junk"));
+/** How long what an answer takes, or what it gives, is on its way. */
+export const sideMs = (t: Partial<Pick<CameAt, "pays" | "gets">>, side: "pays" | "gets"): number => ((t[side]?.length ?? 0) === 0 ? 0 : t[side]!.some((x) => isCut(x, side === "pays")) ? CUTS.cut + CUTS.falls : TRADES[side]);

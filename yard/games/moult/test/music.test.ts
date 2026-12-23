@@ -21,12 +21,35 @@ it("a boss brings a part of its own, and a common fight brings none", () => {
 it("an act's map is heard to grow when it is seen to: after the pictures that lie over it, and once", async () => {
   type Turned = (from: string | null, to: string | null, obs: unknown) => { readonly sound: string } | null;
   const { audio } = (await import(new URL("../client/audio.ts", import.meta.url).href)) as { readonly audio: { readonly page: Turned; readonly over: Turned } };
-  const map = { at: null, stops: [{ id: "a", kind: "fight" }] }, obs = (scenes: readonly unknown[]) => ({ run: { act: 2, map: { ...map, scenes } } });
-  expect(audio.page("reward", "run", obs([{}]))?.sound).toBe("page");
-  expect(audio.over("scene:1", null, obs([{}]))?.sound).toBe("grows.town");
+  const map = { at: null, stops: [{ id: "a", kind: "fight" }] }, obs = (scenes: readonly unknown[]) => ({ run: { act: 2, map: { ...map, scenes } }, screen: { view: "map" } });
+  expect(audio.page("reward", "run", obs([{ id: "a", panels: [] }]))?.sound).toBe("page");
+  expect(audio.over("scene:1", null, obs([{ id: "a", panels: [] }]))?.sound).toBe("grows.town");
   // And the town's own music comes with it, where Loy's had been under the pictures.
-  expect(bed("run", at({ ...obs([{ id: "b" }]), screen: { view: "map" } }))).toContain("loy");
-  audio.over("scene:1", null, obs([{ id: "b" }]));
-  expect(bed("run", at({ ...obs([{ id: "b" }]), screen: { view: "map" } }))).not.toContain("loy");
+  expect(bed("run", at({ ...obs([{ id: "b", panels: [] }]), screen: { view: "map" } }))).toContain("loy");
+  audio.over("scene:1", null, obs([{ id: "b", panels: [] }]));
+  expect(bed("run", at({ ...obs([{ id: "b", panels: [] }]), screen: { view: "map" } }))).not.toContain("loy");
   expect(audio.page("title", "run", obs([]))?.sound).toBe("page");
+});
+
+// "Start" was heard as nothing at all: the run's page and the first picture of its story come in one drawing, and of the two only
+// the page is asked for a sound, which left it to the picture (2026-12-23).
+it("a new run is heard to begin with the first picture of its story", async () => {
+  type Turned = (from: string | null, to: string | null, obs: unknown) => { readonly sound: string } | null;
+  const { audio } = (await import(new URL("../client/audio.ts", import.meta.url).href)) as { readonly audio: { readonly page: Turned } };
+  expect(audio.page("newRun", "run", { run: { act: 1, map: { at: null, stops: [], scenes: [] } } })?.sound).toBe("told.1");
+});
+
+// The fifteen pictures of the story after the opening moved and were silent (2026-12-23).
+it("each picture of the story is heard as it moves, whether its page comes with it or it follows another", async () => {
+  type Turned = (from: string | null, to: string | null, obs: unknown, model?: unknown) => { readonly sound: string } | null;
+  const { audio } = (await import(new URL("../client/audio.ts", import.meta.url).href)) as { readonly audio: { readonly page: Turned; readonly over: Turned } };
+  const { ACTS } = (await import(new URL("../client/pages/acts.ts", import.meta.url).href)) as { readonly ACTS: Readonly<Record<string, { readonly heard: readonly unknown[] }>> };
+  const panels = Object.keys(ACTS).filter((id) => !id.startsWith("scene/open-")).map((panel) => ({ panel, lines: [] }));
+  const road = { run: { act: 2, map: { at: null, stops: [], scenes: [{ id: "a", panels }] } }, screen: { view: "map" } }, end = { run: { act: 3, map: null }, screen: { view: "over", ending: panels } };
+  panels.forEach(({ panel }, n) => {
+    const sound = ACTS[panel]!.heard.length === 0 ? "page" : `told.${panel.slice(6)}`;
+    for (const obs of [road, end]) expect(audio.over(n === 0 ? null : `scene:${n}`, `scene:${n + 1}`, obs)?.sound).toBe(sound);
+  });
+  expect(audio.page("reward", "run", road, { scene: 0 })?.sound).toBe("told.sold-stag");
+  expect(audio.page("fight", "ending", end, { scene: 0 })?.sound).toBe("told.sold-stag");
 });

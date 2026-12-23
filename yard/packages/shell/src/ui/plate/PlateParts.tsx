@@ -11,10 +11,10 @@ import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { FigureId, PlateModel, StatusChip as StatusChipModel } from "../../game.ts";
 import { useForm } from "../../app/box.ts";
-import { useSnap } from "../../app/context.tsx";
+import { useSnap, useStore } from "../../app/context.tsx";
 import { levelOf } from "../../stage/level.ts";
 import { speedFactor } from "../../stage/timing.ts";
-import { PHONE, pressRoom } from "../../theme/css.ts";
+import { METRICS, PHONE, pressRoom } from "../../theme/css.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
@@ -58,16 +58,22 @@ export function HpBar(props: { readonly hp: number; readonly max: number; readon
  */
 export function usePlateText(): (px: number) => number {
   const phone = useForm() === "phone";
-  return phone ? (px) => Math.max(PHONE.text, px) : (px) => px;
+  const least = useDeskLeast();
+  return (px) => Math.max(phone ? PHONE.text : least, px);
 }
 
+/** The least a number on a desk's plate is drawn at, in design px: the skin's own, or the least anything one reads there is. */
+export const useDeskLeast = (): number => useStore().skin.tokens.plate.least ?? METRICS.deskSize.xs;
+
 /** "47/70": health large, the most small after it, on their own dark back so they read over any picture. */
-export function HpNumbers(props: { readonly figure: FigureId; readonly hp: number; readonly max: number; readonly u: number }) {
+export function HpNumbers(props: { readonly figure: FigureId; readonly hp: number; readonly max: number; readonly u: number; /** The health's figures all of one width and room kept for as many as the most has: nothing beside them moves as they count. */ readonly still?: boolean }) {
   const fs = usePlateText();
   return (
     <span className="display" style={{ fontSize: fs(22 * props.u), lineHeight: 1, whiteSpace: "nowrap", flex: "none", color: "var(--on-plate)", background: "var(--hp-back)", padding: `${1 * props.u}px ${4 * props.u}px`, borderRadius: 4 * props.u }}>
-      <span data-value-of={valueField.hp(props.figure)}>{props.hp}</span>
-      <span data-value-of={valueField.maxHp(props.figure)} style={{ fontSize: Math.max(12, 14 * props.u) }}>
+      <span data-value-of={valueField.hp(props.figure)} style={props.still === true ? { display: "inline-block", minWidth: `${String(props.max).length}ch`, textAlign: "right", fontVariantNumeric: "tabular-nums" } : undefined}>
+        {props.hp}
+      </span>
+      <span data-value-of={valueField.maxHp(props.figure)} style={{ fontSize: fs(Math.max(12, 14 * props.u)) }}>
         /{props.max}
       </span>
     </span>
@@ -91,6 +97,24 @@ export function HpAfter(props: { readonly figure: FigureId; readonly after: NonN
   );
 }
 
+/**
+ * The room at the end of a plate's one row for what the turn leaves (`Plate` `hung`): as wide for any number up to the
+ * figure's most as for its glyph, so the bar beside it keeps its length as the number changes; it opens and closes as the
+ * shield's does, the bar giving way.
+ */
+export function AfterRoom(props: { readonly figure: FigureId; readonly max: number; readonly after: PlateModel["after"]; readonly u: number; readonly gap: number }) {
+  const { motion, speed } = useSnap().shell.settings;
+  const fs = usePlateText();
+  const ms = levelOf(motion) === "off" ? 0 : ROOM_MS * speedFactor[speed];
+  const { u, after } = props;
+  const digits = String(props.max).length + (after?.mark === undefined ? 0 : 1);
+  return (
+    <span className="display" style={{ flex: "none", display: "flex", justifyContent: "flex-end", overflow: "hidden", fontSize: fs(20 * u), fontVariantNumeric: "tabular-nums", width: after === undefined ? 0 : `max(${38 * u}px, calc(${12 * u}px + ${digits}ch))`, marginLeft: after === undefined ? -props.gap : 0, ...(ms === 0 ? {} : { transition: `width ${ms}ms ease-out, margin-left ${ms}ms ease-out` }) }}>
+      {after !== undefined && <HpAfter figure={props.figure} after={after} u={u} />}
+    </span>
+  );
+}
+
 /** Block's shield with its number on it, at the bar's left (ui-v2 D6). */
 /** How wide the shield's number may run, in units of the plate's `u`: its body narrowed where the digits' feet stand. */
 const SHIELD_ROOM = 18;
@@ -107,24 +131,32 @@ export function shieldFontSize(n: number, u: number): number {
   return u * Math.min(19, SHIELD_ROOM / (digits * DIGIT_EM));
 }
 
-export function BlockShield(props: { readonly figure: FigureId; readonly n: number; readonly u: number; readonly tip: TipWords }) {
+/** The shield's width: a number kept larger than it holds (skin `plate.least`) widens it. On a phone it is 28 wide whatever it says. */
+function useShieldWidth(): (n: number, u: number) => number {
+  const fs = usePlateText();
+  const phone = useForm() === "phone";
+  return (n, u) => 28 * u * (phone ? 1 : Math.max(1, fs(shieldFontSize(n, u)) / shieldFontSize(n, u)));
+}
+
+export function BlockShield(props: { readonly figure: FigureId; readonly n: number; readonly u: number; readonly tip: TipWords; /** What is written in it in the number's place (game.ts `PlateModel.blockThen`). */ readonly drawn?: ReactNode }) {
   const tip = useTip(props.tip);
   const fs = usePlateText();
   const phone = useForm() === "phone";
   const s = 28 * props.u;
+  const wide = useShieldWidth()(props.n, props.u);
   const shield = (
     <>
-      <svg width={s} height={s * 1.07} viewBox="0 0 24 26" style={phone ? { position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)" } : { position: "absolute", inset: 0 }} aria-hidden="true">
+      <svg width={wide} height={s * 1.07} viewBox="0 0 24 26" preserveAspectRatio="none" style={phone ? { position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)" } : { position: "absolute", inset: 0 }} aria-hidden="true">
         <path d="M12 1L22 5V12C22 18 17.5 22.5 12 25C6.5 22.5 2 18 2 12V5Z" style={{ fill: "currentColor", stroke: "var(--chip-frame)", strokeWidth: 1.5 }} />
       </svg>
-      <span className="display" data-value-of={valueField.block(props.figure)} style={{ position: "relative", fontSize: fs(shieldFontSize(props.n, props.u)), lineHeight: 1, color: "var(--on-chip)", paddingBottom: 2 }}>
-        {props.n}
+      <span className="display" data-value-of={props.drawn === undefined ? valueField.block(props.figure) : undefined} style={{ position: "relative", fontSize: fs(shieldFontSize(props.n, props.u)), lineHeight: 1, color: "var(--on-chip)", paddingBottom: 2 }}>
+        {props.drawn ?? props.n}
       </span>
     </>
   );
   // On a phone it is tapped for its words: its press area a tap's size round it, where it stands (theme/css.ts `pressRoom`).
   return (
-    <span {...tip} role="img" aria-label={props.tip.title} style={{ position: "relative", width: s, height: s * 1.07, flex: "none", display: "inline-grid", placeItems: "center", color: "var(--chip)", ...(phone ? { ...pressRoom({ w: s, h: s * 1.07 }), boxSizing: "content-box" } : {}) }}>
+    <span {...tip} role="img" aria-label={props.tip.title} style={{ position: "relative", width: wide, height: s * 1.07, flex: "none", display: "inline-grid", placeItems: "center", color: "var(--chip)", ...(phone ? { ...pressRoom({ w: s, h: s * 1.07 }), boxSizing: "content-box" } : {}) }}>
       {shield}
     </span>
   );
@@ -137,21 +169,28 @@ const ROOM_MS = 140;
  * Block's shield while there is some. Its room opens as it comes and closes as it goes: it pushed the health 30 px aside
  * and the statuses down between two frames (filmed 2026-12-23). `gap`: the row's, which opens and closes with it.
  */
-export function Shield(props: { readonly figure: FigureId; readonly n: number; readonly u: number; readonly tip: TipWords; readonly gap: number }) {
+export function Shield(props: { readonly figure: FigureId; readonly n: number; readonly u: number; readonly tip: TipWords; readonly gap: number; readonly then?: ReactNode }) {
   const { motion, speed } = useSnap().shell.settings;
   const phone = useForm() === "phone";
   const there = props.n > 0;
+  const wide = useShieldWidth()(props.n, props.u);
   const ms = levelOf(motion) === "off" ? 0 : ROOM_MS * speedFactor[speed];
   const [at, set] = useState<{ readonly there: boolean; readonly how: "opens" | "shuts" | null }>({ there, how: null });
   const now = at.there === there ? at : { there, how: ms === 0 ? null : there ? ("opens" as const) : ("shuts" as const) };
   if (now !== at) set(now);
-  if (!there && now.how === null) return null;
+  // One that is not there yet hangs on the plate's corner: nothing in the plate moves for it.
+  if (!there && now.how === null)
+    return props.then === undefined ? null : (
+      <span aria-hidden="true" style={{ position: "absolute", left: -8 * props.u, top: -22 * props.u, zIndex: 1, pointerEvents: "none" }}>
+        <BlockShield figure={props.figure} n={0} u={props.u} tip={props.tip} drawn={props.then} />
+      </span>
+    );
   return (
     <span
       onAnimationEnd={() => set({ there, how: null })}
-      style={{ flex: "none", width: 28 * props.u, transformOrigin: "0 50%", ...(phone ? {} : { marginBlock: -3 * props.u }), ...(now.how === null ? {} : { "--shut": `${-props.gap}px`, animation: `yard-${now.how} ${ms}ms ease-out forwards`, pointerEvents: "none" }) } as CSSProperties}
+      style={{ flex: "none", width: wide, transformOrigin: "0 50%", ...(phone ? {} : { marginBlock: -3 * props.u }), ...(now.how === null ? {} : { "--shut": `${-props.gap}px`, animation: `yard-${now.how} ${ms}ms ease-out forwards`, pointerEvents: "none" }) } as CSSProperties}
     >
-      <BlockShield figure={props.figure} n={props.n} u={props.u} tip={props.tip} />
+      <BlockShield figure={props.figure} n={props.n} u={props.u} tip={props.tip} {...(props.then === undefined ? {} : { drawn: props.then })} />
     </span>
   );
 }

@@ -1,12 +1,13 @@
 import type { Drawn, Size } from "../../../../packages/shell/src/game.ts";
+import { bedrockOf, type Ground } from "../plan.ts";
 import type { BlockLook, Place } from "../shape.tsx";
 import { GROUND, INK as I, METAL, tone } from "../skin.tsx";
 import { Raster, cached } from "./voxels.ts";
 
 import { section } from "./section.ts";
 export { section };
-import { BLOCK, land, room, court } from "./land.ts";
-export { BLOCK, room };
+import { BLOCK, land, room, court, grassAt } from "./land.ts";
+export { BLOCK, grassAt, room };
 // A cell is always a whole number of design pixels on a fight stage.
 export const unitOf = (size: Size) => Math.max(1, Math.round(size.h / 88));
 export const pitch = (size: Size) => BLOCK * unitOf(size);
@@ -24,19 +25,23 @@ export function backdrop(place: Place | "home" | "run"): Drawn {
   return ({ w, h }) => painted(`${place}:${Math.round(w)}:${Math.round(h)}`);
 }
 
+/** The ground from a room's foot down: its paving to where it is cut off, and the beds under it. */
+export function brink(place: Ground, w: number, h: number, grass = 0): Raster {
+  const r = land(w, h, h);
+  r.fill(0, 0, w, h, GROUND[bedrockOf(place)].under);
+  court(r, place, undefined, undefined, grass);
+  return r;
+}
+
 const cut = cached(6, key => {
   const [name, unit, sw, sh] = key.split(":");
-  const place = name as Place, block = Number(unit);
+  const place = name as Ground, block = Number(unit);
   const size = { w: Number(sw), h: Number(sh) };
-  const g = GROUND[place];
-  const w = Math.ceil(size.w * BLOCK / block), h = Math.ceil(size.h * BLOCK / block);
-  const r = land(w,h,h);
-  r.fill(0, 0, w, h, g.under);
-  court(r, place);
+  const r = brink(place, Math.ceil(size.w * BLOCK / block), Math.ceil(size.h * BLOCK / block));
   return r.svg(size);
 });
 
-export function strata(place: Place, block: number): Drawn {
+export function strata(place: Ground, block: number): Drawn {
   return size => cut(`${place}:${block}:${size.w}:${size.h}`);
 }
 

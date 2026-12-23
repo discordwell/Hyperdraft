@@ -239,9 +239,6 @@ export function TrainAlone(props: { readonly train: DrawnTrain; readonly w: numb
  */
 export const shopStaging = (picture: string, train: DrawnTrain): Staging => ({ picture, low: 0.36, focus: 0.5, stood: [...trainWith(train, { x: 0.03, w: 0.94, feet: ON_RAIL, h: 0.15 }), { art: "trader", x: 0.5, feet: 0.615, h: 0.25 }] });
 
-/** Where fittings lie: the run's train waits on the act's line, inside the part of the picture's width that `train` gives and `train.h` of it tall, over the siding they were left on (find.tsx). */
-export const findStaging = (picture: string, train: DrawnTrain, low: number, at: { readonly h: number; readonly x: number; readonly w: number }): Staging => ({ picture, low, focus: 0.5, stood: trainWith(train, { x: at.x + 0.04 * at.w, w: 0.92 * at.w, feet: ON_RAIL, h: at.h }) });
-
 /** The rail's row in the last page's field. */
 const FIELD_RAIL = 0.551;
 

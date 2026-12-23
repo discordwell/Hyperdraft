@@ -24,6 +24,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ActionKey, Rect } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
+import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -34,6 +35,7 @@ import { glyphs } from "./glyphs.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { LEVER } from "./layout.tsx";
 import { CONTROL, FALLS_HOME_MS, WIDE_STOP_MS } from "./shape.tsx";
+import { LEVER_HEARD } from "./touch.ts";
 import { LEVER_GRIP } from "./words.tsx";
 
 /** The notches, in the order the arm meets them. */
@@ -484,6 +486,9 @@ const GRIPS = (): void => {};
 const STOPPED_MS = 2400;
 const STOPPED_W = 280;
 
+/** How far over the arm stands, in degrees, before its fall home is heard. */
+const HEARD_FROM = 6;
+
 export type LeverProps = {
   readonly at: LeverPlace;
   readonly phone: boolean;
@@ -515,8 +520,8 @@ export function Lever(props: LeverProps) {
   const [home, setHome] = useState(pulled === null);
   const press = useRef<LastPress>({ at: null });
   usePointerMoves((p) => strays(press.current, p));
-  /** The hand on the grip: the bearing it took it at, the notch the arm has come to, and whether it has lost its hold. */
-  const hand = useRef<{ readonly id: number; readonly from: number; readonly x: number; readonly y: number; notch: Notch | null; lost: boolean } | null>(null);
+  /** The hand on the grip: the bearing it took it at, the notch the arm has come to, whether it has lost its hold, and whether the arm lies against the strap. */
+  const hand = useRef<{ readonly id: number; readonly from: number; readonly x: number; readonly y: number; notch: Notch | null; lost: boolean; barred: boolean } | null>(null);
   /** Why the arm stops at the strap, said while the hand holds it there and a moment after. */
   const [stopped, setStopped] = useState<{ readonly why: string; readonly held: boolean } | null>(null);
   useEffect(() => {
@@ -594,6 +599,7 @@ export function Lever(props: LeverProps) {
   };
   const fall = (): void => {
     const a = angle.current;
+    if (a > HEARD_FROM) sayTouch("back", { kind: "control", id: LEVER_HEARD.falls });
     play(FALL.map(([t, share, ease]) => [t, a * share, ease]), null);
   };
   const take = (e: PointerEvent<HTMLElement>): void => {
@@ -601,8 +607,9 @@ export function Lever(props: LeverProps) {
     cancelAnimationFrame(run.current);
     tip.onPointerLeave(e); // the grip's words go as it is taken, and one about to open stays shut
     e.currentTarget.setPointerCapture(e.pointerId);
-    hand.current = { id: e.pointerId, from: bearing(e).a - angle.current, x: e.clientX, y: e.clientY, notch: null, lost: false };
+    hand.current = { id: e.pointerId, from: bearing(e).a - angle.current, x: e.clientX, y: e.clientY, notch: null, lost: false, barred: false };
     setHeld(true);
+    sayTouch("lift", { kind: "control", id: LEVER_HEARD.grip });
   };
   const drag = (e: PointerEvent): void => {
     const by = hand.current;
@@ -615,12 +622,16 @@ export function Lever(props: LeverProps) {
     } else if (!by.lost) fall();
     by.lost = at === null;
     const why = at === null || at.barred === null ? null : notches[at.barred].why;
+    if (why !== null && !by.barred) sayTouch("refused", { kind: "control", id: LEVER_HEARD.tooth });
+    by.barred = why !== null;
     setStopped((was) => (why === null ? null : was?.why === why && was.held ? was : { why, held: true }));
     const n = at?.notch ?? null;
     if (n === by.notch) return;
     if (by.notch !== null) props.onRest(by.notch, false);
     by.notch = n;
-    if (n !== null) props.onRest(n, true);
+    if (n === null) return;
+    props.onRest(n, true);
+    if (!by.barred) sayTouch("lift", { kind: "control", id: LEVER_HEARD.tooth });
   };
   /** The hand lets go: `pulls` false where the pointer was taken from it, which pulls nothing. */
   const letGo = (e: PointerEvent, pulls: boolean): void => {
@@ -678,9 +689,10 @@ export function Lever(props: LeverProps) {
         </>,
       )}
       <span aria-hidden="true" data-tip-clear="" style={{ position: "absolute", pointerEvents: "none", left: hub.x - LEVER.left * k, top: hub.y - LEVER.top * k, width: (LEVER.left + LEVER.right) * k, height: (LEVER.top + LEVER.foot) * k }} />
-      {/* The casting takes a press that no notch takes: while the turn plays it hurries the turn, and pulls nothing. Its own
-          outline, no box round it: UNDO stands in the corner over its shoulder. */}
-      <span aria-hidden="true" data-lever-takes="" style={over(HIT.casting, place)} />
+      {/* The casting takes a press that no notch takes. While the turn plays it goes by the key the lever was pulled with, so
+          the shell knows a tap for the same step pressed again (App.tsx `replayTap`): it ends the turn, and pulls nothing. Its
+          own outline, no box round it: UNDO stands in the corner over its shoulder. */}
+      <span aria-hidden="true" data-lever-takes="" data-action-key={pulled === null ? undefined : store.lastStep()?.key} style={over(HIT.casting, place)} />
       <span aria-hidden="true" data-lever-takes="" data-lever-grip="" {...(phone || held ? {} : tip)} onPointerDown={(e) => (phone ? undefined : tip.onPointerDown(e), take(e))} onPointerMove={drag} onPointerUp={(e) => letGo(e, true)} onPointerCancel={(e) => letGo(e, false)} onLostPointerCapture={(e) => letGo(e, false)} onClick={GRIPS} style={{ ...over(HIT.arm, place), touchAction: "none", cursor: held ? "grabbing" : live ? "grab" : undefined, pointerEvents: live ? "auto" : "none" }} />
       {NOTCHES.map((n) => (
         <NotchButton key={n} notch={n} hurry={props.hurry === true} face={notches[n]} phone={phone} place={place} hit={h[n]} lit={lit === n} live={live} moved={moved} onRest={props.onRest} onRead={props.onRead} onKnock={() => play(knock(angle.current, strapAt(strapped ?? "wide") - 9), null)} />

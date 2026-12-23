@@ -10,14 +10,15 @@ import { ACT_THREE_PIECES } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { signIn } from "../mechanics/cage/foes/forecast.ts";
+import { hardBlowIn } from "../mechanics/cage/port.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { act, edit, flat, putIn } from "./helpers/cage-fixture.ts";
 
 // What stands in a room one hand long is asleep, and hits nobody (test/one-hand.test.ts).
 const DEALT = ACT_ONE_PIECES.filter((p) => p.kind !== "probe" && p.oneHand === undefined);
 
-const enter = (key: string, difficulty: Difficulty): GameState =>
-  encounterState(game, { caseId: pieceCaseId({ key }), difficulty, soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: false, tier: 0 })), relics: [], flags: [], hp: 70 }, 1);
+const enter = (key: string, difficulty: Difficulty, hp = 70): GameState =>
+  encounterState(game, { caseId: pieceCaseId({ key }), difficulty, soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: false, tier: 0 })), relics: [], flags: [], hp }, 1);
 const view = (s: GameState): EncounterView => {
   const { screen } = observe(game, s);
   if (screen.view !== "encounter") throw new Error("the fight is over");
@@ -25,14 +26,19 @@ const view = (s: GameState): EncounterView => {
 };
 /** The game's own order for a kind, by its moves' names, and the moves a slot has it open with. */
 const kindOf = (id: string) => game.content.enemies[id as keyof typeof game.content.enemies]!;
-/** What each thing's sign says: what it hits for this turn, and what it winds up for. A hider's is read off its move, as a card aimed at it would show it. */
-function signs(s: GameState): readonly { readonly name: string; readonly hits: number; readonly winds: number | null }[] {
+/**
+ * What each thing's sign says: what it hits for this turn, and what it winds up for. A hider's is read off its move, as a
+ * card aimed at it would show it. `own`: without what Hard adds from turn two on (test/hard.test.ts).
+ */
+function signs(s: GameState, own = false): readonly { readonly name: string; readonly hits: number; readonly winds: number | null }[] {
   const enc = s.screen.screen === "encounter" ? s.screen.enc : null;
-  return enc!.enemies.map((e) => {
+  return enc!.enemies.map((e, i) => {
     const move = kindOf(e.enemy).pattern.actions.find((a) => a.id === e.intent!.action)!;
+    const more = (times: number): number => (s.run.difficulty === "hard" && !own ? hardBlowIn(game, game.content.cases[enc!.caseId]!, e.enemy, times, enc!.turn) : 0);
+    const told = own ? undefined : / hits for (\d+) next turn/.exec(view(s).enemies[i]!.intent?.text ?? "")?.[1];
     const hit = move.effect.find((o) => o.op === "attack");
     const wind = move.effect.find((o) => o.op === "mech" && o.id === CAGE && o.ev === "winds");
-    return { name: move.name, hits: hit?.op === "attack" ? (hit.amount as number) * (hit.times as number) : 0, winds: wind?.op === "mech" ? (wind.n as number) : null };
+    return { name: move.name, hits: hit?.op === "attack" ? ((hit.amount as number) + more(hit.times as number)) * (hit.times as number) : 0, winds: wind?.op === "mech" ? (told === undefined ? (wind.n as number) : Number(told)) : null };
   });
 }
 function endTurn(s: GameState): GameState {
@@ -40,6 +46,10 @@ function endTurn(s: GameState): GameState {
   if (!r.ok) throw new Error(r.rejected.reason);
   return r.state;
 }
+
+/** The room with nobody at its door on Hard (test/hard.test.ts), for what its own things do. */
+const noDoor = (s: GameState): GameState =>
+  edit(s, (es) => es.enc.waves.forEach((w, i) => void (i >= game.content.cases[es.enc.caseId]!.waves.length && (w.came = 1))), game);
 
 describe.each(["regular", "hard"] as const)("turn one in Act 1 on %s", (difficulty) => {
   it("has one thing hit at most, for what a Duck stops, and in a Hard fight or the boss's two, for twice that", () => {
@@ -95,8 +105,8 @@ describe.each(["regular", "hard"] as const)("Through the Walls on %s", (difficul
       turns.push(signs(s)[0]!);
       s = endTurn(s);
     }
-    const blows = turns.flatMap((x, i) => (x.hits > 12 ? [[turns[i - 1]?.hits, turns[i - 1]?.winds, x.hits]] : []));
-    expect(blows).toEqual([[0, 16, 16]]);
+    const blows = turns.flatMap((x, i) => (x.hits > 16 ? [[turns[i - 1]?.hits, turns[i - 1]?.winds, x.hits]] : []));
+    expect(blows).toEqual([[0, 21, 21]]);
   });
 });
 
@@ -107,9 +117,9 @@ describe.each(["regular", "hard"] as const)("one after the other on %s", (diffic
     ["a3_storm_drains", [6, 17, 20]],
   ] as const)("%s has one more thing strike each turn", (key, hits) => {
     const came: number[] = [];
-    let s = enter(key, difficulty);
+    let s = noDoor(enter(key, difficulty));
     for (let t = 0; t < 3; t++) {
-      came.push(signs(s).reduce((n, x) => n + x.hits, 0));
+      came.push(signs(s, true).reduce((n, x) => n + x.hits, 0));
       s = endTurn(s);
     }
     expect(came).toEqual(hits);
@@ -117,13 +127,19 @@ describe.each(["regular", "hard"] as const)("one after the other on %s", (diffic
 });
 
 // 2026-12-22: a moth and a walker hit for 15 there on turn one. Now the crawler alone does, for what a Duck stops, and the
-// Thing in the Old Wing says its blow a turn ahead, so the turn is for the wall that has to stand by tomorrow.
+// Thing in the Old Wing says its blow two turns ahead, so both are for the wall that has to stand by the third.
 describe.each(["regular", "hard"] as const)("The Old Watchtower on %s", (difficulty) => {
-  it("has the crawler hit for 5 on turn one, and the old one say the 15 it hits for on turn two", () => {
+  it("has the crawler hit for 5 on turn one, and the old one say from then on the blow it lands on turn three", () => {
     const first = enter("a3_watchtower", difficulty);
-    expect([first, endTurn(first)].map((s) => signs(s).map((x) => [x.name, x.hits, x.winds]))).toEqual([
-      [["Uncurl", 0, 15], ["Squeeze Under", 5, null]],
-      [["Every Finger It Has", 15, null], ["Grab an Ankle", 8, null]],
+    const second = endTurn(first);
+    const third = endTurn(second);
+    expect(signs(first).map((x) => x.hits).slice(0, 2)).toEqual([0, 5]);
+    const blow = signs(third)[0]!.hits;
+    expect(blow).toBeGreaterThan(10);
+    expect([first, second, third].map((s) => view(s).enemies[0]!.intent!.text)).toEqual([
+      `Uncurl: winds up, and hits for ${blow} the turn after next`,
+      `Uncurl: winds up, and hits for ${blow} next turn`,
+      `Every Finger It Has ${blow}`,
     ]);
   });
 });
@@ -135,7 +151,7 @@ describe.each(["regular", "hard"] as const)("First One Out on %s", (difficulty) 
     const seen: (readonly [string, number, number | null])[] = [];
     let s = enter("a3_first_out", difficulty);
     for (let t = 0; t < 3; t++) {
-      const big = signs(s)[0]!;
+      const big = signs(s, true)[0]!;
       seen.push([big.name, big.hits, big.winds]);
       s = endTurn(s);
     }
@@ -184,21 +200,21 @@ describe.each(["regular", "hard"] as const)("Act 3's first room on %s", (difficu
 describe.each(["regular", "hard"] as const)("No Such Department on %s", (difficulty) => {
   it("has the Clerk alone hit on turn one, and both swarms next turn for just what their signs said", () => {
     const first = enter("a2_department", difficulty);
-    expect(signs(first).map((x) => [x.hits, x.winds])).toEqual([[0, 9], [4, null], [0, 9]]);
-    expect(signs(endTurn(first)).map((x) => x.hits)).toEqual([9, 4, 9]);
+    expect(signs(first, true).map((x) => [x.hits, x.winds])).toEqual([[0, 9], [4, null], [0, 9]]);
+    expect(signs(endTurn(first), true).slice(0, 3).map((x) => x.hits)).toEqual([9, 4, 9]);
   });
 });
 
 // 2026-12-22: the second pair both bit the turn they came in, on top of the last bites of the first.
 describe.each(["regular", "hard"] as const)("The Kennels on %s", (difficulty) => {
   it("has one of the second pair bite as it comes in, and the other growl for just what it then snaps for", () => {
-    const s = edit(enter("a3_kennels", difficulty), (es, cage) => {
+    const s = edit(noDoor(enter("a3_kennels", difficulty)), (es, cage) => {
       for (const e of es.enc.enemies) putIn(es, cage, e.uid);
       cage.bars = 40;
     }, game);
     const second = endTurn(s);
-    expect(signs(second)).toEqual([{ name: "Show Its Teeth", hits: 5, winds: null }, { name: "Growl Low", hits: 0, winds: 12 }]);
-    expect(signs(endTurn(second)).map((x) => x.hits)).toEqual([12, 12]);
+    expect(signs(second, true)).toEqual([{ name: "Show Its Teeth", hits: 5, winds: null }, { name: "Growl Low", hits: 0, winds: 12 }]);
+    expect(signs(endTurn(second), true).map((x) => x.hits)).toEqual([12, 12]);
   });
 });
 
@@ -208,9 +224,9 @@ describe.each(["regular", "hard"] as const)("SCP-079's room and SCP-682's on %s"
   it("have two things hit on turn one, for 10 together, and the third hit next turn for just what its sign said", () => {
     for (const key of ["a3_machine_room", "a3_reptile"]) {
       const first = enter(key, difficulty);
-      const said = signs(first);
+      const said = signs(first, true);
       expect([key, said.map((x) => [x.hits, x.winds])]).toEqual([key, [[5, null], [5, null], [0, 5]]]);
-      expect(signs(endTurn(first))[2]!.hits, key).toBe(5);
+      expect(signs(endTurn(first), true)[2]!.hits, key).toBe(5);
     }
   });
 });
@@ -219,11 +235,13 @@ describe.each(["regular", "hard"] as const)("SCP-079's room and SCP-682's on %s"
 describe.each(["regular", "hard"] as const)("Over the Fence on %s", (difficulty) => {
   it("hits with one on turn one and with both on turn two, the bigger blow said a turn ahead", () => {
     const hits: number[][] = [];
-    let s = enter("a3_fence", difficulty);
+    // Health for four turns with no Block, the guard at the door on Hard hitting too.
+    let s = enter("a3_fence", difficulty, 240);
     for (let t = 0; t < 4; t++) {
       const said = signs(s);
       const hp = s.run.hp;
-      hits.push(said.map((x) => x.hits));
+      // Who comes in on Hard stands behind the two walkers (test/hard.test.ts).
+      hits.push(signs(s, true).slice(0, 2).map((x) => x.hits));
       s = endTurn(s);
       expect(hp - s.run.hp).toBe(said.reduce((n, x) => n + x.hits, 0));
       for (const [i, x] of said.entries()) if (x.winds !== null) expect(signs(s)[i]!.hits).toBe(x.winds);

@@ -6,9 +6,10 @@
 import type { CallerGift, DoorDef } from "../content.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { HubActs } from "../mechanic.ts";
+import { mechLikelier } from "../mechanic.ts";
 import type { RunState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { drawFrom, rollBelow } from "../rng.ts";
+import { drawFrom, drawWeighted, rollBelow } from "../rng.ts";
 import { mulBps } from "../math.ts";
 import { deckCards, relicDef } from "../engine/lookup.ts";
 import { favorsOf, rackOf } from "../engine/favors.ts";
@@ -17,6 +18,7 @@ import { removable, removalPrice } from "./fence.ts";
 import { lastOpenDay } from "./leads.ts";
 import { upgradable } from "./off-duty.ts";
 import { gainGold, nearestRarity, openGifts, relicPool, rewardCards, rollRarity } from "./rewards.ts";
+import { sumSaid, wordsOf } from "../text/words.ts";
 
 /** About what a relic does for a run, beside a common card's 48 (run/callers.ts giftWorth): a test player's reckoning. */
 const RELIC = { common: 100, uncommon: 140, rare: 170 } as const;
@@ -46,7 +48,7 @@ function cardFor(game: Game, run: RunState): Offer | null {
 }
 
 function relicFor(game: Game, run: RunState): Offer | null {
-  const relic = drawFrom(run.seed, rngKeys.door(run.act, run.day), ROLL.relic, relicPool(game, run, ["common", "uncommon", "rare"]), (r) => r);
+  const relic = drawWeighted(run.seed, rngKeys.door(run.act, run.day), ROLL.relic, relicPool(game, run, ["common", "uncommon", "rare"]), (r) => r, (r) => mechLikelier(game, run, r));
   if (relic === undefined) return null;
   const rarity = relicDef(game.content, relic).rarity as "common" | "uncommon" | "rare";
   return { gift: { relic, worth: RELIC[rarity] }, price: game.content.economy.relicPrice[rarity] };
@@ -113,7 +115,7 @@ export const officeHub: HubActs = {
     const called = callersHub.menu(game, run, r, at);
     const o = called.length > 0 || (at !== undefined && at.screen !== "board") ? null : atDoor(game, run);
     if (o === null || run.gold < o.price) return called;
-    return [{ payload: doorAct(o.who), name: `Buy from ${o.who.name}`, price: `${o.price} gold`, gives: giftWords(game, run, o.gift), leave: { worth: worthBuying(game, run, o.gift) } }];
+    return [{ payload: doorAct(o.who), name: `Buy from ${o.who.name}`, price: sumSaid(wordsOf(game), o.price), gives: giftWords(game, run, o.gift), leave: { worth: worthBuying(game, run, o.gift) } }];
   },
   apply: (sim, r, payload) => {
     const run = sim.state.run;

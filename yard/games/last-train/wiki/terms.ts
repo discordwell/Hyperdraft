@@ -762,7 +762,7 @@ export const terms: GameTerms = {
         `The first has ${town.hp} health, and each after it ${town.step} more.`,
         "They stand in the way, so your carriages hit them before the Town. A card you play can hit the Town past them.",
         "Each costs the Town as much health as the model has, so every model you beat brings the Town nearer its fall.",
-        `With ${numberWord(t.townModels)} standing, or too little health left for the next, the Town hits you and your back carriage for ${town.shell} each instead.`,
+        "Each turn the Town mends those still standing, out of its own health. So what you do to a model you don't beat is done to the Town, and the model goes on hitting you.",
         `You don't have to beat them. When ${inside(foe("company_town"))} falls, the fight is won and they go with it.`,
       ],
       rules: ["train.end", "train.in-the-way"],

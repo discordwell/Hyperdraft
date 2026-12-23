@@ -4,6 +4,7 @@
 // played, or with none playing (a run come back to) over the cab he climbs into, his line under it.
 
 import type { CSSProperties } from "react";
+import { useRef } from "react";
 import type { ActionKey, DesignBox, MotionLevel, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -17,6 +18,7 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { story } from "../bible/story.ts";
 import { BAR_H } from "./chart.tsx";
 import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
+import { useTakenOver } from "./going.ts";
 import { OfferedCard, Plain, UnderStrip, picturedOf, picturesOver } from "./pages.tsx";
 import { GAP } from "./phone/rect.tsx";
 import { phoneGiftLayout, phoneSeamPanel } from "./phone/pages.tsx";
@@ -72,8 +74,10 @@ export function giftFace(box: DesignBox): { readonly w: number; readonly h: numb
 type Props = ViewProps<Shape>;
 
 function Cards(props: { readonly gift: Gift; readonly face: { readonly w: number; readonly h: number }; readonly level: MotionLevel; readonly style: CSSProperties }) {
+  const cards = useRef<HTMLDivElement>(null);
+  useTakenOver(cards, props.gift.cards);
   return (
-    <div data-zone={ZONE.reward} style={{ display: "flex", justifyContent: "center", animation: `lt-gift-held ${HELD_MS}ms`, ...props.style }}>
+    <div ref={cards} data-zone={ZONE.reward} style={{ display: "flex", justifyContent: "center", animation: `lt-gift-held ${HELD_MS}ms`, ...props.style }}>
       <style>{KEYFRAMES}</style>
       {props.gift.cards.map(({ key, kind }, i) => {
         const face = offeredFace(kind);

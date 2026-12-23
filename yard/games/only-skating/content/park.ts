@@ -11,8 +11,9 @@
 //   under the arm `own` sends them off. They collect no debt of Scuff's: hers come in through the debt as in any fight.
 // - While Velvet hangs at 1 the Receiver's arm reaches out of her, and hits harder every turn; hit her again, and it
 //   stands up out of her shadow at full health (LN620, promise 31): the true last boss and the hardest foe of the run
-//   (LN601). It is a collector, so its odd rule is its own: the Block she has left after its hit is its to wear, and its
-//   hits grow with interest (mechanics/line/park.ts, which brings it in and counts it). Its reach takes a trick off a
+//   (LN601). It stands up again each time she puts it down, keeps the cards that did it for a turn and hits her with them
+//   (spots4.ts, park.ts "its parts"). It is a collector: the Block she has left after its hit is its to wear, and its hits
+//   grow with interest (mechanics/line/park.ts, which brings it in and counts it). Its reach takes a trick off a
 //   line that rides, one the crowd didn't call while there is one (`pocket`).
 // - A crowd is there, and asks what she came to do (mechanics/line/crowd.ts): each trick of the kind she calls pays more
 //   than the one before it, all fight, which the Receiver's health is set against.
@@ -30,21 +31,19 @@ import type { FoeHabit } from "../mechanics/types.ts";
 import type { Foe } from "./act1.ts";
 import { block, caseDefOf, debtWord, foeDefOf, hit, hits, leadOf, leadTo, line, move } from "./act1.ts";
 import { castName } from "./act2.ts";
-import { DOUBLES } from "./gods.ts";
+import { doubles } from "./gods.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
 import { fight } from "./keys.ts";
+import type { ParkLevel } from "./park-level.ts";
+import { PARK_LEVEL } from "./park-level.ts";
 
 /** The Last Park's page key (content/keys.ts `FIGHTS`); its scene is the bible's `a4-boss`. */
 export const PARK = "a4-park";
 
-/** What the park's foes are on one setting: health, hits, and what the Receiver's hits grow by each turn. */
-export type ParkLevel = { readonly velvet: number; readonly arm: number; readonly hp: number; readonly reach: number; readonly fast: number; readonly block: number; readonly hooks: number };
-export const PARK_LEVEL: { readonly regular: ParkLevel; readonly hard: ParkLevel } = {
-  regular: { velvet: 60, arm: 10, hp: 2500, reach: 16, fast: 12, block: 35, hooks: 5 },
-  hard: { velvet: 60, arm: 14, hp: 7000, reach: 22, fast: 22, block: 60, hooks: 7 },
-};
+export { PARK_LEVEL };
+export type { ParkLevel };
 /** The Receiver's odd rule beside the Block it takes: its hits are this much harder every turn, from its arm's first. */
-export const INTEREST: FoeHabit = { does: "interest", n: 5, hard: 10 };
+export const INTEREST: FoeHabit = { does: "interest", n: PARK_LEVEL.regular.grows, hard: PARK_LEVEL.hard.grows };
 
 /** Velvet: an offer with a small hit, and a shove; held up at 1, the arm that comes out of her. */
 const velvet = (at: ParkLevel): Foe => ({
@@ -55,13 +54,14 @@ const velvet = (at: ParkLevel): Foe => ({
   other: [move("Reach Out of Her", "reach", hit(at.arm), line("collect"))],
 });
 
-/** The Receiver: a long reach, a blow from behind its Block, then three hooks, and after each it takes the Block she has left. Its interest is on every hook, so the third turn is the one to be ready for, or to win before. */
+/** The Receiver: a long reach, two hooks, then a blow from behind its Block, and after each it takes the Block she has left. Its interest is on every hook; the Block it holds up makes the reach after it the one to break it before. */
 const receiver = (at: ParkLevel): Foe => ({
   name: castName("holder"),
-  hp: at.hp,
+  hp: at.parts[0],
   habit: INTEREST,
+  parts: { regular: PARK_LEVEL.regular, hard: PARK_LEVEL.hard },
   traits: [{ id: "collects", name: "Collector", says: "Whatever Block you have left after it hits, it takes and wears. It hits harder by half the Block it wears." }],
-  cycle: [move("Reach", "reach", hit(at.reach), line("pocket", 1), line("collect")), move("Hold Fast", "club", hit(at.fast), block(at.block), line("collect")), move("Hooks", "hook", hits(at.hooks, 3), line("collect"))],
+  cycle: [move("Reach", "reach", hit(at.reach), line("pocket", 1), line("collect")), move("Hooks", "hook", hits(at.hooks, 2), line("collect")), move("Hold Fast", "club", hit(at.fast), block(at.block), line("collect"))],
 });
 
 /** One foe from the two settings': Regular's numbers on its face, Hard's beside them. */
@@ -79,7 +79,7 @@ const RAILS: Foe = {
   name: "Bailiff on the Rails",
   hp: DEBT_TUNING.park.hp,
   cycle: [move("Hook", "hook", hit(DEBT_TUNING.park.hit))],
-  traits: [{ id: "on_account", name: "On Velvet's Account", says: DOUBLES }],
+  traits: [{ id: "on_account", name: "On Velvet's Account", says: doubles(null) }],
 };
 
 /** The park's room: Velvet in front, then the rails' Bailiffs (DEBT_TUNING.park.rails of them). */

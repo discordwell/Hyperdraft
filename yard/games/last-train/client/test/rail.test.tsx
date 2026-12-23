@@ -10,6 +10,7 @@ import { HARD, RUN } from "../rail/parts.ts";
 import { Ride } from "../rail/ride.ts";
 import { inPainting } from "../rail/scenery.ts";
 import { Travel } from "../rail/travel.ts";
+import { Trip } from "../rail/trip.ts";
 import { ART } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
 
@@ -32,6 +33,25 @@ function highball(fps: number, cars: number, see: (t: Travel, ride: Ride) => voi
   }
   return travel;
 }
+
+describe("the land under a train that goes to a new page's place", () => {
+  // Regression (a film on a slow machine, 2026-12-23): it went by a clock of its own, and the train hung in the sky over its rails.
+  it("is as far on its way as the engine is, however few frames are drawn, and stays there", () => {
+    const [low, high] = [{ y: 560, height: 180 }, { y: 100, height: 60 }];
+    const trip = new Trip();
+    trip.aim({ rail: 560, scale: 1 }, null, low, true);
+    expect(trip.value(low)).toEqual({ rail: 560, scale: 1 });
+    trip.aim({ rail: 100, scale: 0.4 }, low, high, false);
+    for (const u of [0, 0.31, 0.9]) {
+      const at = trip.value({ y: 560 - 460 * u, height: 180 - 120 * u });
+      expect(at.rail).toBeCloseTo(560 - 460 * u, 6);
+      expect(at.scale).toBeCloseTo(1 - 0.6 * u, 6);
+    }
+    expect(trip.value(high)).toEqual({ rail: 100, scale: 0.4 });
+    // A knock that moves her once she is there moves no land.
+    expect(trip.value({ y: 104, height: 60 })).toEqual({ rail: 100, scale: 0.4 });
+  });
+});
 
 describe("how fast the train goes", () => {
   it("gathers speed at a highball, holds it and settles back to its cruise", () => {
@@ -61,6 +81,18 @@ describe("how fast the train goes", () => {
     }
     expect(held).toBeGreaterThan(700);
     expect(travel.pace).toBeCloseTo(1, 3);
+  });
+
+  it("rolls back as a turn comes again, and runs on, with a speed every blur can be drawn from", () => {
+    const travel = new Travel();
+    for (let t = 0; t < 4000; t += 16) travel.step(16);
+    const was = travel.way;
+    travel.back();
+    for (let t = 0; t < 400; t += 16) (travel.step(16), expect(travel.quick).toBeGreaterThanOrEqual(1));
+    expect(was - travel.way).toBeGreaterThan(300);
+    for (let t = 0; t < 2000; t += 16) (travel.step(16), expect(travel.quick).toBeGreaterThanOrEqual(1));
+    expect(travel.pace).toBeCloseTo(1, 3);
+    expect(travel.way).toBeGreaterThan(was);
   });
 
   it("runs quicker while the turn's cars fire, and settles by itself where nothing says they are done", () => {

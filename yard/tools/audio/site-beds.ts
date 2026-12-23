@@ -34,6 +34,9 @@ const runBuild: RunBuild = (cmd, cwd) =>
 
 const shaOf = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
 
+/** Whether a bed comes from a download, which is pinned; one a game makes itself has nothing to pin, and its `sha256` is empty. */
+const isDownloaded = (b: Bed): boolean => b.sha256 !== "";
+
 /** Copies `from` to `to` whole or not at all: another build may be reading or writing the same cache. */
 function put(from: string, to: string): void {
   const part = `${to}.${process.pid}.part`;
@@ -52,17 +55,19 @@ export async function makeBeds(t: AudioTable, yard: string, cache: string, run: 
   mkdirSync(kept, { recursive: true });
   const make = async (b: Bed): Promise<void> => {
     if (t.bedBuild === undefined) return void failed.set(b.id, "its audio table names no `bedBuild` that makes it");
-    const store = join(kept, b.sha256);
-    if (t.sourceDir !== null && !keptHere(t, b) && existsSync(store) && shaOf(store) === b.sha256) {
+    const store = isDownloaded(b) ? join(kept, b.sha256) : null;
+    if (store !== null && t.sourceDir !== null && !keptHere(t, b) && existsSync(store) && shaOf(store) === b.sha256) {
       mkdirSync(t.sourceDir, { recursive: true });
       put(store, join(t.sourceDir, t.sourceFile(b)));
     }
     const r = await run([...(keptHere(t, b) ? t.bedBuild.offline : t.bedBuild.online), b.id], yard);
-    if (!existsSync(store) && keptHere(t, b)) put(join(t.sourceDir!, t.sourceFile(b)), store);
+    if (store !== null && !existsSync(store) && keptHere(t, b)) put(join(t.sourceDir!, t.sourceFile(b)), store);
     if (!builtHere(t, b)) failed.set(b.id, `exit ${r.code}: ${r.said.trim().split("\n").slice(-2).join(" ").slice(-300)}`);
   };
-  const queue = t.beds.filter((b) => !builtHere(t, b));
-  await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let b = queue.shift(); b !== undefined; b = queue.shift()) await make(b); }));
+  const missing = t.beds.filter((b) => !builtHere(t, b));
+  // A game's own piece may be cut from a downloaded one (Last Train's won page), so the downloaded ones are whole first.
+  for (const queue of [missing.filter(isDownloaded), missing.filter((b) => !isDownloaded(b))])
+    await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let b = queue.shift(); b !== undefined; b = queue.shift()) await make(b); }));
   return failed;
 }
 

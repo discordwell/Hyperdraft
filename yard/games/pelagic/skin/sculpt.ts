@@ -121,11 +121,18 @@ export class Joint extends T.Group {
   private bevels = new Map<number, T.Vector3>()
   private pigment: number[] = []
   private triangles: number[] = []
+  /** Those no outline can ever show behind: what lies in the middle of an eye, and the cups that are turned to us. */
+  private inner: number[] = []
   distant = false
+  /** One seen larger than any other: no corner of it shows. Its joints are so too. */
+  smooth = false
+  /** It is a flat drawing's (profile.ts), where no part of it can lie half over another. */
+  readonly flat: boolean = false
   detail: boolean
   constructor(detail = true) { super(); this.detail = detail }
   joint(x = 0, y = 0, z = 0) {
     const j = new Joint(this.detail)
+    j.smooth = this.smooth
     j.position.set(x, y, z)
     this.add(j)
     return j
@@ -142,12 +149,14 @@ export class Joint extends T.Group {
       g.setAttribute('normal', normal)
       g.setAttribute('outward', outward)
       g.setAttribute('pigment', new T.Float32BufferAttribute(j.pigment, 4))
-      g.setIndex(j.triangles)
+      g.setIndex(j.triangles.concat(j.inner))
+      g.userData['outlined'] = j.triangles.length
       j.add(new T.Mesh(g, mat))
-      j.xyz = []; j.normal = []; j.pigment = []; j.triangles = []
+      j.xyz = []; j.normal = []; j.pigment = []; j.triangles = []; j.inner = []
     })
   }
-  paint(g: T.BufferGeometry, color: string, finish = 0, underside?: string) {
+  /** `under`: how much of its underside's colour each corner has, where that is not the side that lies below. */
+  paint(g: T.BufferGeometry, color: string, finish = 0, underside?: string, under?: readonly number[], to = this.triangles) {
     const v = g.getAttribute('position'), n = g.getAttribute('normal')
     const top = new T.Color(color).convertLinearToSRGB(), base = underside ? new T.Color(underside).convertLinearToSRGB() : top
     const offset = this.xyz.length / 3, ink = new T.Color()
@@ -157,20 +166,22 @@ export class Joint extends T.Group {
     for (let i = 0; i < v.count; i++) {
       this.xyz.push(v.getX(i), v.getY(i), v.getZ(i))
       this.normal.push(n.getX(i), n.getY(i), n.getZ(i))
-      ink.copy(top).lerp(base, T.MathUtils.smoothstep(-n.getY(i), .16, .55))
+      ink.copy(top).lerp(base, under?.[i] ?? T.MathUtils.smoothstep(-n.getY(i), .16, .55))
       this.pigment.push(ink.r, ink.g, ink.b, finish)
     }
-    if (g.index) for (const i of g.index.array) this.triangles.push(offset + i)
-    else for (let i = 0; i < v.count; i++) this.triangles.push(offset + i)
+    if (g.index) for (const i of g.index.array) to.push(offset + i)
+    else for (let i = 0; i < v.count; i++) to.push(offset + i)
     g.dispose()
   }
   oval(color: string, x: number, y: number, z: number, a: number, b = a, c = a, roll = 0, finish = 0, belly?: string) {
     const k = Math.max(a, b, c)
-    const div = this.detail ? (k < 2 ? 10 : k < 7 ? 18 : 36) : (k < 2 ? 5 : k < 7 ? 10 : 16)
-    const small = !this.detail && k < 2.6
-    const ball = this.distant || small ? distanceOval(k < 2 ? 5 : k < 25 ? 6 : 11) :
+    const div = this.detail ? (k < 2 ? 10 : k < 7 ? 18 : 36) : this.smooth ? (k < 2 ? 8 : k < 10 ? 16 : k < 20 ? 24 : 28) : (k < 2 ? 5 : k < 7 ? 10 : 16)
+    const small = !this.detail && k < (this.smooth ? 1 : 2.6)
+    // Of what shines flat in a round eye only the half before its middle is ever seen.
+    const half = this.smooth && !this.detail && finish === 1
+    const ball = half ? new T.SphereGeometry(1, k < 2 ? 8 : 16, k < 2 ? 2 : 4, 0, 2 * PI, 0, PI / 2).rotateX(PI / 2) : this.distant || small ? distanceOval(k < 2 ? 5 : k < 25 ? 6 : 11) :
       new T.SphereGeometry(1, div, div / 2 + (this.detail ? 1 : 0))
-    this.paint(ball.scale(a, b, c).rotateZ(roll).translate(x, y, z), color, finish, belly)
+    this.paint(ball.scale(a, b, c).rotateZ(roll).translate(x, y, z), color, finish, belly, undefined, half ? this.inner : this.triangles)
   }
   deform(map: (x: number, y: number, z: number) => V) {
     for (let i = 0; i < this.xyz.length; i += 3) {
@@ -186,11 +197,12 @@ export class Joint extends T.Group {
     this.paint(new T.ExtrudeGeometry(outline, { depth, bevelSegments: this.detail ? 2 : 1, bevelThickness: depth * .46, bevelSize: depth * .41 })
       .translate(0, 0, z - depth / 2), color, finish)
   }
-  tube(color: string, path: Knot[], finish = 0, belly?: string, steps = 4) {
+  // `cups`: the side of its line an arm's cups sit on, and its belly's colour with them, half turned to us.
+  tube(color: string, path: Knot[], finish = 0, belly?: string, steps = 4, cups: 1 | -1 | 0 = 0) {
     const line = new T.CatmullRomCurve3(path.map(([x, y, z]) => new T.Vector3(x, y, z)))
     const rows = (path.length - 1) * (this.distant ? 2 : this.detail ? steps : Math.ceil(steps * .45))
-    const facets = this.distant ? (path[0]![3] < 3 ? 4 : 6) : path[0]![3] < 2 ? (this.detail ? 9 : 4) : (this.detail ? 20 : 8)
-    const xyz: number[] = [], idx: number[] = []
+    const facets = this.distant ? (path[0]![3] < 3 ? 4 : 6) : path[0]![3] < 2 ? (this.detail ? 9 : 4) : (this.detail ? 20 : this.smooth ? 10 : 8)
+    const xyz: number[] = [], idx: number[] = [], under: number[] = []
     for (let i = 0; i <= rows; i++) {
       const t = i / rows, center = line.getPoint(t), tangent = line.getTangent(t)
       const up = new T.Vector3(-tangent.y, tangent.x, 0).normalize()
@@ -204,15 +216,59 @@ export class Joint extends T.Group {
         const v = center.clone().addScaledVector(up, r * cos(angle)).addScaledVector(front, depth * sin(angle))
         const m = xyz.length / 3, n = k === facets - 1 ? m + 1 - facets : m + 1
         xyz.push(v.x, v.y, v.z)
+        if (cups) under.push(T.MathUtils.smoothstep(cos(angle) * -cups * CUPS.side + sin(angle) * CUPS.front, .05, .8) * T.MathUtils.smoothstep(t, .04, .3))
         if (i) idx.push(m - facets, n - facets, m, m, n - facets, n)
       }
     }
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(xyz, 3)); g.setIndex(idx); g.computeVertexNormals()
-    this.paint(g, color, finish, belly)
+    this.paint(g, color, finish, belly, cups ? under : undefined)
     return line
   }
+  /** Cups on an arm: each a ring round a dark well, open the way it faces. */
+  cups(cups: readonly Cup[], ring: string, well: string) {
+    const [pale, dark] = [ring, well].map(c => new T.Color(c).convertLinearToSRGB()) as [T.Color, T.Color]
+    const across = new T.Vector3(), over = new T.Vector3(), at = new T.Vector3(), n = new T.Vector3()
+    for (const { x, y, z, r, face, way } of cups) {
+      across.copy(way).cross(face).normalize()
+      over.copy(face).cross(across)
+      // From where it sits on the arm up to its lip, and down into the well; the foot of one that faces us nobody sees.
+      const ours = face.z > .8, to = ours ? this.inner : this.triangles
+      const rings = ([[1, -.3, .2, pale], [.94, .3, .9, pale], [.34, .14, 1, dark]] as const).slice(ours || r < .9 && !this.detail ? 1 : 0)
+      const sides = this.detail ? 14 : r > 1.2 ? 7 : 5, first = this.xyz.length / 3, last = first + (rings.length - 1) * sides
+      for (const [wide, high, turned, color] of rings) for (let k = 0; k < sides; k++) {
+        const a = 2 * PI * k / sides
+        n.copy(across).multiplyScalar(cos(a)).addScaledVector(over, sin(a))
+        at.set(x, y, z).addScaledVector(n, wide * r).addScaledVector(face, high * r)
+        n.multiplyScalar(1 - turned).addScaledVector(face, turned).normalize()
+        this.xyz.push(at.x, at.y, at.z)
+        this.normal.push(n.x, n.y, n.z)
+        this.pigment.push(color.r, color.g, color.b, 1)
+      }
+      for (let k = 0; k < sides; k++) {
+        const l = (k + 1) % sides
+        for (let row = first; row < last; row += sides) to.push(row + k, row + l, row + sides + k, row + sides + k, row + l, row + sides + l)
+        if (k > 1) to.push(last, last + k - 1, last + k)
+      }
+    }
+  }
+  /** The upper lid of an eye of this size, down, and the lash along its edge: turned back about its own width it is up. */
+  lid(color: string, r: number, finish: number, belly: string, lash: string) {
+    this.paint(new T.SphereGeometry(1, 14, 6, 0, 2 * PI, 0, PI / 2).rotateX(LID).scale(r * 1.05, r, r), color, finish, belly)
+    this.tube(lash, lashOf(r), 1)
+  }
 }
+
+/** How far a lid that is down has come past the middle of the eye, as an angle on it. */
+const LID = .5
+export const lashOf = (r: number) => [0, .25, .5, .75, 1].map((v): Knot => {
+  const a = PI * v
+  return [r * 1.07 * Math.cos(a), -r * 1.02 * Math.sin(LID) * Math.sin(a), r * 1.02 * Math.cos(LID) * Math.sin(a), r * (.036 + .064 * Math.sin(a))]
+})
+/** How far the side of an arm that has its cups is turned to its line's side, and to us. */
+export const CUPS = { side: .74, front: .67 }
+/** A cup: its middle and half its width, where it opens to, and the way the arm runs there. */
+export type Cup = { readonly x: number, readonly y: number, readonly z: number, readonly r: number, readonly face: T.Vector3, readonly way: T.Vector3 }
 
 export function eye(j: Joint, x: number, y: number, z: number, r: number, iris: string, bar = false) {
   j.oval(p.pupil, x, y, z, r * 1.12, r * 1.06, r * .64)
@@ -246,5 +302,11 @@ export function outlineHull(root: Joint, ink: string) {
   })
   const parts: T.Mesh[] = []
   root.traverse(node => { if (node instanceof T.Mesh) parts.push(node) })
-  for (const part of parts) part.add(new T.Mesh(part.geometry, material))
+  for (const part of parts) {
+    const { attributes, index, userData } = part.geometry, line = new T.BufferGeometry()
+    Object.assign(line.attributes, attributes)
+    line.setIndex(index)
+    line.setDrawRange(0, userData['outlined'] ?? Infinity)
+    part.add(new T.Mesh(line, material))
+  }
 }

@@ -306,8 +306,12 @@ type Said =
   | "block"
   /** Energy you hold now; its health and its Flame; how many others stand with it, and how many of its kind stand before it. */
   | "light" | "health" | "flame" | "company" | "nth"
-  /** It has lost its move; it has just fed; its mouth is open; it has just gained Block; it has just got up; it is going down. */
-  | "stops" | "fed" | "gapes" | "braced" | "fresh" | "fallen";
+  /** It has lost its move; it has just fed; its mouth is open; it has just gained Block; it has just got up; it is going down; how far under the water it still is on its way up. */
+  | "stops" | "fed" | "gapes" | "braced" | "fresh" | "fallen" | "under"
+  /** A blow of its lands at this moment (`flareAt`). */
+  | "flares"
+  /** Pip's own: how worn it is by what it has lost (tells.ts `wornBy`). */
+  | "worn";
 /** The move it shows: one of these at 1. */
 type Shown = `next${number}`;
 export type Tell = Said | Shown;
@@ -318,6 +322,8 @@ export type Now = {
   readonly time: number;
   /** 0 to 1 each: it draws back; its blow lands; it is struck. */
   readonly wind: number; readonly strike: number; readonly hit: number;
+  /** 0 to 1: the lights of its body as the blow lands, gone again in a tenth of a second. `strike` lasts all the way out and home. */
+  readonly flares: number;
   /** Which of its moves it is in the middle of, or -1; and which of that move's blows, from 0. */
   readonly move: number; readonly blow: number;
   readonly tell: (name: Tell) => number;
@@ -450,6 +456,13 @@ function makeKit(act: number, options: { readonly ragged: boolean; readonly insi
 
 const REST: Tells = {};
 
+/**
+ * How brightly a foe's lights flare, `ms` after a blow of its landed: a flash of 120 ms at the hit and no more. They
+ * burned all the way out and home, and hid every face that struck behind a white glare (filmed 2026-12-23).
+ */
+export const flareAt = (ms: number): number => (ms < 0 || ms >= FLARE_MS ? 0 : min(1, 0.4 + ms / 34) * (1 - ramp(ms, 40, FLARE_MS)));
+export const FLARE_MS = 120;
+
 /** How far into its move a foe is: back, then the blow, held up a little between two of them, then home. */
 function phase(act: Act | null | undefined): Pick<Now, "wind" | "strike" | "blow"> {
   if (act == null) return { wind: 0, strike: 0, blow: 0 };
@@ -473,9 +486,9 @@ export function assemble(key: string, act: number, build: Build, options: { read
   const animate: Model["animate"] = (time, attack, hit, move, tells = REST) => {
     // A fight tells every body its health, and leaves out a rule that is over.
     const { wind, strike, blow } = phase(move), rest = tells.health === undefined ? kit.rest : REST, tell = (name: Tell) => tells[name] ?? rest[name] ?? 0;
-    const now: Now = { time, wind, strike: max(attack, strike), blow, hit, move: move == null ? -1 : Number(/_(\d+)$/.exec(move.name)?.[1] ?? -1), tell };
-    skin.lamps[0] = 1 + 0.15 * sin(time * 3) + now.strike * 1.6;
-    skin.lamps[EYES] = (1 + 0.15 * sin(time * 3) + now.strike * 1.2) * (1 - tell("fallen"));
+    const now: Now = { time, wind, strike: max(attack, strike), flares: tell("flares"), blow, hit, move: move == null ? -1 : Number(/_(\d+)$/.exec(move.name)?.[1] ?? -1), tell };
+    skin.lamps[0] = 1 + 0.15 * sin(time * 3) + now.flares * 1.6;
+    skin.lamps[EYES] = (1 + 0.15 * sin(time * 3) + now.flares * 1.2) * (1 - tell("fallen"));
     skin.flash.value = hit * 0.86 * kit.tough;
     skin.clock.value = time;
     kit.stance(now);

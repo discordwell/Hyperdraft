@@ -20,7 +20,7 @@
 
 import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
-import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, DesignBox, FigureId, Legal, LogEntry, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
@@ -30,7 +30,7 @@ import { layOf, layPayload, liftOf, liftPayload } from "../mechanics/train/lays.
 import type { TrainView } from "../mechanics/train/view.ts";
 import type { FoeData, Lay, Lever, Paint, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import type { Lesson, Step } from "./lesson.ts";
+import type { Lesson, Miss, Step } from "./lesson.ts";
 import type { Riding } from "./rail/parts.ts";
 import { game } from "../content/index.ts";
 import { drawnAs } from "../content/keys.ts";
@@ -101,7 +101,9 @@ export type SoakEvent = { readonly e: "soak"; readonly flatcar: number; readonly
 export type ThroughEvent = { readonly e: "through"; readonly n: number };
 /** She leaves for a stop of the chart, told before all else of the step that takes her there: the page shows her run to it (sheet/Sheet.tsx). */
 export type LeavesEvent = { readonly e: "leaves"; readonly to: string };
-export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | LeavesEvent;
+/** The empty boxcars that ride from a fight's start (`boxcars`), told as it opens: by carriage, the card each is. The train's own log says nothing of them (mechanics/train/index.ts `boxcarsRide`). */
+export type RidesEvent = { readonly e: "rides"; readonly cars: Readonly<Record<string, number>> };
+export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | LeavesEvent | RidesEvent;
 
 /**
  * The block the client's engine adds to a shown log (engine.tsx `shown`): `car` holds one car's fire, its acts' events
@@ -220,6 +222,9 @@ export type LtView = {
 /** Cards made in a fight, by uid: each one's kind and tier. */
 export type Made = Readonly<Record<string, { readonly card: string; readonly tier: number }>>;
 
+/** A place in what a step tells: one event, or one edge of a block. */
+export type BeforeLast = { readonly told: LogEntry<LtEvent>; readonly edge: "start" | "end" };
+
 export type Local = {
   /** A card picked up, waiting for its target or its flatcar. */
   readonly aim: number | null;
@@ -233,6 +238,10 @@ export type Local = {
   readonly before?: LtObs;
   /** A fight just won: what it paid, shown on the reward's page until the next step (absent elsewhere). */
   readonly won?: Won;
+  /** What ends a run's fight in the step playing out: the fall of the foe of this uid, or hers (absent for any other step). */
+  readonly falls?: number | "she";
+  /** The land the last fight was fought on (`Land`): from its last foe's fall until her pay is taken, and on the last page of a run lost. */
+  readonly land?: Land;
   /** The cars the last step took off the train, each marked on its flatcar until the next step (absent for none). */
   readonly lost?: readonly Lost[];
   /** A Berth's card the last step set: said in the Berth's row's place until the next step (absent elsewhere). */
@@ -256,6 +265,13 @@ export type Local = {
   readonly removing?: true | "sell";
   /** The end of the turn being played out: its numbers stay on the page until the player's next choice (absent: none). */
   readonly ending?: Ending;
+  /** In a turn that wins a run's fight: what is told just before the carriage whose shot wins it (absent for any other step). */
+  readonly beforeLast?: BeforeLast;
+  /**
+   * That shot is the next thing to play. A replay the player hurries goes no further than this (views.tsx `waits`), and the
+   * shot plays at its own pace once the page has drawn what stands before it (absent: it is not the next).
+   */
+  readonly near?: true;
   /** What a foe says as it falls, while its fall plays (absent: nothing). */
   readonly saying?: { readonly by: string; readonly text: string };
   /** What the crew say through this turn of a start's fight (start.tsx `crewSays`), until its END TURN has played out (absent: nothing). */
@@ -326,6 +342,12 @@ export const isTakes = (ev: string | undefined): ev is Takes => (TAKES as readon
  */
 export type Won = { readonly fight: string; readonly gold: number; readonly heal: number; readonly tab?: number; readonly train?: readonly Coupled[]; readonly fittings?: readonly string[] };
 
+/**
+ * A fight as it stood when it ended: its train with what rode on it, and where its foes stood. What it paid is offered on
+ * the same land (scene.tsx `landScene`), so nothing of it moves or is drawn twice; and a run lost ends there.
+ */
+export type Land = { readonly obs: LtObs; readonly view: LtView; readonly fallen: readonly Fallen[]; /** Who fell last, by uid; null in a fight that beat her. */ readonly fell: number | null };
+
 export type Msg =
   | { readonly t: "aim"; readonly card: number }
   | { readonly t: "drop" }
@@ -336,6 +358,10 @@ export type Msg =
   | { readonly t: "picked"; readonly flatcars: number }
   | { readonly t: "removing"; readonly open: boolean | "sell" }
   | { readonly t: "details"; readonly on: boolean }
+  /** The page has drawn what stands before the shot that wins the fight (`Local.near`). */
+  | { readonly t: "near" }
+  /** The chart has opened over the land, and nothing of it is seen any more. */
+  | { readonly t: "covered" }
   /** The lesson ended for good, or asked for again from its first step. */
   | { readonly t: "lesson"; readonly to: "skip" | "again" };
 
@@ -349,6 +375,7 @@ export type Model = {
   readonly seamAt: number;
   readonly before?: LtObs;
   readonly won?: Won;
+  readonly land?: Land;
   readonly lost?: readonly Lost[];
   readonly berthed?: BerthSet;
   readonly picked?: number;
@@ -358,10 +385,11 @@ export type Model = {
   readonly made?: Made;
   readonly removing?: true | "sell";
   readonly ending?: Ending;
+  readonly near?: true;
   readonly saying?: { readonly by: string; readonly text: string };
   readonly details?: true;
   /** The lesson of this run: absent on a page that is no run of the player's, and once a run was finished on this device unless he asked for it again. */
-  readonly lesson?: Lesson & { readonly step: Step | null };
+  readonly lesson?: Omit<Lesson, "missed"> & { readonly step: Step | null; /** What the turn just ended was ended without: AGAIN brings it back. Absent: nothing, or it cannot come back. */ readonly missed?: Miss };
   readonly shell: ShellState;
 };
 
@@ -484,7 +512,7 @@ export const GLYPHS = [
   "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
   "freeze", "turn", "rob", "halve", "tip", "cut", "kick",
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
-  "air", "pricks", "clings", "mad", "then",
+  "air", "pricks", "twice", "mends", "mad", "then",
   // the turn as it is laid out (ahead.tsx)
   "falls", "aim", "light", "in-the-way",
   // Rattled, on a foe's plate by the status's id

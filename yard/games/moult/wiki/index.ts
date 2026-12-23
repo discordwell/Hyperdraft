@@ -26,11 +26,11 @@ const differ: PackWikiData["differ"] = {
   standard: [
     `Each turn you have ${eco.energy} energy and draw ${tuning.draw} cards. When you end your turn, your hand goes to your discard pile.`,
     "Foes show what they will do before they act.",
-    "A won fight pays gold and a card. A hard fight pays a relic as well.",
+    "A won fight pays pearls and a card. A hard fight pays a relic as well.",
     "Each act has a boss at its end. If you lose all your health the run is over.",
   ],
   different: [
-    { title: "Your Shell stays on", text: `Shell stops damage, and what is left of it is still there next turn. A shell holds ${TUNING.holds}. What goes over is lost.`, rules: ["moult.shell"] },
+    { title: "Your Shell stays on", text: `Shell stops damage, and what is left of it is still there next turn. A shell holds ${TUNING.holds} at first. What goes over is lost.`, rules: ["moult.shell"] },
     { title: "You hit harder by throwing it away", text: `Once a turn, for ${TUNING.cost} energy, you can moult. All your Shell goes, and you gain 1 Might for every ${TUNING.per} of it. Your shell holds ${TUNING.grows} more from then on.`, rules: ["moult.moult"] },
     { title: "Foes smell a moult", text: "A foe that was going to do anything but attack drops it and goes for you.", rules: ["moult.smell"] },
     { title: "Limbs come off", text: "Each one you have lost is a card fewer drawn each turn. A moult grows them all back.", rules: ["moult.limb"] },
@@ -65,18 +65,23 @@ export const wikiData: PackWikiData = {
   comesBack: { [SHELLS.king]: [...[...SHELLS.second, ...SHELLS.first].map((id) => `loy_${id}`), SHELLS.hers, CAST, OPEN, MAN] },
 };
 
+/** What a fight leaves is three cards to everybody who has not signed the Dealer's Contract, and that says so itself. */
+const { offer: _contract, ...defining } = game.rules.mechanics.defining;
 /**
  * The game as the site tells it: without its last fight, the shapes of who stands in it and the flags of the story. How it
  * ends stands on one page alone, behind a line that says so (run.ts), and that it can end two ways, nowhere.
  */
 const told: typeof game = {
   ...game,
+  rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining } },
   content: {
     ...game.content,
     enemies: Object.fromEntries(Object.entries(game.content.enemies).filter(([id]) => !LAST.is(id))),
     cases: Object.fromEntries(Object.entries(game.content.cases).filter(([id]) => id !== LAST.fight)),
     people: Object.fromEntries(Object.entries(game.content.people).filter(([id]) => id !== "loy")),
     flags: {},
+    // Her jars have their words in the glossary; nobody owes her anything, and there is no page of people.
+    favors: {},
   } as typeof game.content,
 };
 const named = await loadTerms(manifest);

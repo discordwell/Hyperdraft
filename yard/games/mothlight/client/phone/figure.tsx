@@ -10,7 +10,7 @@ import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { HpBar, HpNumbers, valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
-import { arrivedStyle, useArrived } from "../../../../packages/shell/src/ui/presence.ts";
+import { arrivedStyle, useAlong } from "../../../../packages/shell/src/ui/presence.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { wickOf } from "../../mechanics/wick.ts";
 import { waitsNow } from "../fight.tsx";
@@ -57,7 +57,7 @@ export function chipsIn(row: readonly StatusChip[], w: number, names = false): {
 }
 
 export function PhonePlate({ plate: p, name, rect, more }: { readonly plate: PlateModel; readonly name: string; readonly rect: Rect; readonly more?: ReactNode }) {
-  const arrived = useArrived(p.figure);
+  const arrived = useAlong(p.figure);
   const names = useSnap().shell.settings.labels;
   const { tight, shown } = chipsIn(p.statuses, rect.w, names);
   return (
@@ -92,7 +92,7 @@ export function PhonePlate({ plate: p, name, rect, more }: { readonly plate: Pla
  * any other time a tap says them.
  */
 export function Column(props: { readonly figure: string; readonly name: string; readonly line: string; readonly rows: readonly Row[]; readonly rect: Rect; readonly plays: ActionKey | null; readonly ringed: boolean; readonly over: Over }) {
-  const arrived = useArrived(props.figure);
+  const arrived = useAlong(props.figure);
   const tip = useTip(listed(props.name, props.rows.length === 0 ? props.line : "", props.rows, props.over), { acts: props.plays !== null, focusable: props.plays !== null });
   if (!arrived) return null;
   const style = { ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none" } as const;

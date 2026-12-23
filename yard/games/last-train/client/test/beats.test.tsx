@@ -18,6 +18,8 @@ import type { FightKey } from "../../content/keys.ts";
 import { EXAMPLE, card, fight } from "../../content/keys.ts";
 import type { TrainRun } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
+import { audio } from "../audio.ts";
+import { heardIn } from "../heard.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import type { LtEvent, LtState, Shape } from "../shape.tsx";
@@ -166,14 +168,13 @@ describe("the cue table on the train's whistle", () => {
     enc!.enemies[0]!.block = 0;
     const won = stepLaid(weak, "endTurn::wo");
     expect(paces(won.laid).at(-1)).toEqual({ beat: "pace", rate: 1 });
-    // The page is held on the burning train before it turns.
+    // The burning train is held on the land it won on: the page has turned to the pay as the foe fell (slice.tsx), and no cut takes the land away.
     const held = first(won.laid, (b) => b.beat === "scenery" && b.cue === "won");
-    expect(held.i).toBeGreaterThan(first(won.laid, (b) => b.beat === "defeat").i);
-    expect(first(won.laid, (b) => b.beat === "cut").i).toBeGreaterThan(held.i);
-    expect(held.b).toMatchObject({ ms: 900 });
+    expect(held.i).toBe(first(won.laid, (b) => b.beat === "defeat").i);
+    expect(beats(won.laid).some((x) => x.b.beat === "cut")).toBe(false);
   });
 
-  it("leaves a felled foe behind, at its weight, and the page cuts as the fight ends", () => {
+  it("leaves a felled foe behind, at its weight, the win and its money heard with his fall, and no cut after it", () => {
     const s = fightStart(game, EXAMPLE.fight);
     const low = structuredClone(s);
     if (low.inner.screen.screen === "encounter") low.inner.screen.enc.enemies[0]!.hp = 1;
@@ -181,7 +182,8 @@ describe("the cue table on the train's whistle", () => {
     const { laid } = stepLaid(low, `play:${HB[0]}:${gang}`);
     const fell = first(laid, (b) => b.beat === "defeat");
     expect(fell.b).toEqual({ beat: "defeat", who: gang, how: "fall", weight: "medium" });
-    expect(first(laid, (b) => b.beat === "cut").i).toBeGreaterThan(fell.i);
+    expect(beats(laid).some((x) => x.b.beat === "cut")).toBe(false);
+    for (const sound of ["case.closed", "scrip.in"]) expect(beats(laid).filter((x) => x.b.beat === "sound" && x.b.sound === sound).map((x) => x.i), sound).toEqual([fell.i]);
   });
 
   it("couples each laid card from its carriage onto its carriage, in carriage order, before the first carriage activates", () => {
@@ -210,7 +212,7 @@ describe("the cue table on the train's whistle", () => {
     const gang = FIG.foe(gangOf(s));
     const { laid } = stepLaid(s, `play:${HB[0]}:${gang}`);
     const start = laid.find((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "play")!;
-    expect(start.beats).toMatchObject([{ beat: "pose", who: FIG.hero, pose: "headbutt" }, { beat: "attack", who: FIG.hero, at: [gang], hits: 1, swing: "shot", weight: "medium" }]);
+    expect(start.beats).toMatchObject([{ beat: "pose", who: FIG.hero, pose: "headbutt" }, { beat: "scenery", who: gang }, { beat: "attack", who: FIG.hero, at: [gang], hits: 1, swing: "shot", weight: "medium" }]);
   });
 });
 
@@ -239,6 +241,18 @@ describe("the cue table on the foes' turn", () => {
     expect(gone.i).toBeGreaterThanOrEqual(struck.i);
     const after = acts[acts.indexOf(nip) + 1];
     if (after !== undefined) expect(struck.i).toBeLessThan(laid.indexOf(after));
+  });
+});
+
+describe("health given back", () => {
+  // Regression (a film, 2026-12-23): it sounded like a wound, after every fight and at every drink.
+  it("has a sound of its own, wherever it is given", () => {
+    const healed = (view: "board" | "encounter"): readonly string[] => {
+      const at = { screen: { view, enemies: [] }, run: { gold: 0, hp: 49 } };
+      const beats = heardIn(cues).beats({ t: "event", event: { e: "hp", unit: { unit: "player" }, delta: 26, after: 75, cause: "heal" } } as unknown as Cue<LtEvent>, { level: "full", before: { inner: at }, obs: { inner: at, seam: [] }, view: { inner: { encounter: null } } } as never) as readonly Beat[];
+      return beats.flatMap((b) => (b.beat === "sound" ? [b.sound] : [audio.beat!(b) as string | null].flatMap((x) => x ?? [])));
+    };
+    expect([healed("board"), healed("encounter")]).toEqual([["mark.heals"], ["mark.heals"]]);
   });
 });
 

@@ -18,6 +18,7 @@ import { game } from "../content/index.ts";
 import { art, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
+import { heardIn } from "./heard.ts";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
@@ -26,14 +27,17 @@ import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
-import { runSaid } from "./ran.ts";
+import { goesOn, runSaid } from "./ran.ts";
 import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
 import { nightLine } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { BILL } from "./road.tsx";
 import { BillOn } from "./stop.tsx";
+import { cardSides } from "./sides.ts";
+import { TicketFace } from "./ticket.tsx";
 import { PLACE_PX, TITLE_ENGINE, TITLE_PLACE } from "./title.tsx";
+import { turn } from "./turn.tsx";
 import { views } from "./views.tsx";
 import { cardFace, foeSigns, thingPage, upgradesFor, why } from "./wiki.tsx";
 import { BLOCK_WORDS, KINDS, LESSON_AGAIN } from "./words.tsx";
@@ -43,8 +47,8 @@ const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of; a test outside a build reads the game's own id. */
 const id = env["VITE_YARD_GAME"] ?? "last-train";
 
-/** The skin with what is pinned on a card, which the game's own art draws (skin.tsx stands under the art). */
-const worn = { ...nightLine, card: { pinned: (what: string, h: number) => (what === BILL ? createElement(BillOn, { h, tips: false }) : null) } };
+/** The skin with a card drawn as a ticket, and with what is pinned on a card, which the game's own art draws (skin.tsx stands under the art). */
+const worn = { ...nightLine, card: { sides: cardSides, whole: TicketFace, pinned: (what: string, h: number) => (what === BILL ? createElement(BillOn, { h, tips: false }) : null) } };
 const skin: SkinSet = { skins: [worn], pick: () => worn };
 
 export const client: GameClient<Shape> = {
@@ -68,8 +72,9 @@ export const client: GameClient<Shape> = {
   art,
   glyphs,
   views,
+  turn,
   slice,
-  cues,
+  cues: heardIn(cues),
   stage,
   gestures,
   frames,
@@ -90,6 +95,7 @@ export const client: GameClient<Shape> = {
   // The shared look at the draw pile (the shell's ui/Sort.tsx) reads the pack's observation, which this game's wraps.
   sort: { observation: (o) => o.inner },
   runSaid,
+  goesOn,
   // The title's own poster on a phone held upright: the engine on the line at dusk.
   cover: { ground: TITLE_PLACE, figure: TITLE_ENGINE, stands: PLACE_PX.rail },
 };

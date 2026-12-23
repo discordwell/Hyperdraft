@@ -17,7 +17,7 @@ import { useHold } from "./parts.tsx";
 import type { Box, Point } from "./note-place.ts";
 import { COVERS, FACES, KEEP_CLEAR, RULE, coveredShare, faceOf, placeNote, tiltOf, union } from "./note-place.ts";
 import type { Tuning } from "@yard/core";
-import { HUNCH_SHOWN, WINDOW_SHOWN, demoOwed, notesWanted } from "./teaching.ts";
+import { HUNCH_SHOWN, WINDOW_SHOWN, demoOwed, knows, notesWanted } from "./teaching.ts";
 
 export type Note = {
   readonly id: string;
@@ -32,7 +32,7 @@ const onHub = (at: Snapshot["hub"]["at"]) => (s: Snapshot) => s.screen === "boar
 // A fight's notes wait for the first fight's showing (encounter/Demo.tsx), and then say what it showed.
 const inFight = (s: Snapshot) => s.screen === "encounter" && !s.busy && !demoOwed(s);
 
-const afterShowing = (id: string) => (s: Snapshot) => inFight(s) && s.profile.taught.includes(id);
+const afterShowing = (id: string) => (s: Snapshot) => inFight(s) && knows(s, id);
 const count = (n: number): string => ["no", "one", "two", "three", "four", "five"][n] ?? String(n);
 
 /** §8's table, in the order a run meets them. */
@@ -49,7 +49,7 @@ export const NOTES: readonly Note[] = [
   { id: "soured", line: "This lead went sour. It's harder now and pays no card.", on: onHub("map"), at: '[data-pin][data-soured="true"]' },
   { id: "red-string", line: "Both pins lead to the same case, so you can only follow one.", on: onHub("map"), at: '[data-pin][data-route="0"]' },
   // The last act's kit (Her Mark 4c, K4): the first piece a profile sees land on the run bar, on whatever screen it lands.
-  { id: "kit", line: "These help in the last case, and you can carry four.", on: (s) => !s.busy && !demoOwed(s) && ((s.shown ?? s.obs)?.run.kit?.length ?? 0) > 0, at: "[data-region=kit] [data-kit-piece]" },
+  { id: "kit", line: "These help in the last case, and you can carry four.", on: (s) => !s.busy && !demoOwed(s) && ((s.shown ?? s.obs)?.run.kit?.length ?? 0) > 0, at: "[data-region=kit] [data-kit-piece], [data-blotter-piece]" },
   // At an open day off: the office's cot and lamp, or the map's SHOP. It looked for `data-action-key`, which no day off's
   // sign carries, so it never showed (the words build's lookers, 2026-12-09).
   { id: "day-off", line: "Instead of a case today, you can rest, study or shop.", on: (s) => onHub("map")(s) || onHub("office")(s), at: '[data-region="office"] button[data-ask-off]:not([data-closed]), [data-dayoff]:not([data-closed]) > button[data-ask-off]' },
@@ -100,7 +100,6 @@ export function Margin() {
   // Regression (a player's log, 2026-12-22): the kit's note lay on Act 2's closing painting, its arrow at nothing.
   const away = snap.seam !== null || snap.cutscene !== null;
   const off = away || snap.mode !== "run" || snap.prologue !== null || snap.caseName !== null || snap.drawer !== null || !notesWanted();
-  const taught = snap.profile.taught;
   useLayoutEffect(() => {
     if (off) {
       setPlaced(null);
@@ -118,7 +117,7 @@ export function Margin() {
     // A label that waits for the pointer is not there to point at: on a phone the arrow stopped at the map's, short of the map.
     const shown = (e: Element) => e.closest("[inert]") === null && e.getBoundingClientRect().width > 0 && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
     for (const n of NOTES) {
-      if (taught.includes(n.id) || !n.on(snap)) continue;
+      if (knows(snap, n.id) || !n.on(snap)) continue;
       const el = find(n.at);
       if (el === null) continue;
       const apart = (e: Element) => !e.contains(el) && !el.contains(e) && e !== box.current;

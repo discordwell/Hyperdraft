@@ -6,6 +6,30 @@
 
 import type { Game, GameState, Json } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, gameForRun, initEncMech } from "../../../packages/core/src/index.ts";
+import { mealsLeft } from "./line/company.ts";
+import { lineTuning } from "./line/tuning.ts";
+import type { Bar } from "./types.ts";
+import { LINE } from "./types.ts";
+
+/** What an earlier build kept of whoever came up with her, as this one keeps it: that one had the symbols of all the worms ever ate, in one sum. */
+function companyNow(game: Game, was: Json | undefined): Json | undefined {
+  if (!isFields(was) || was["meals"] !== undefined || !isFields(was["eaten"])) return was;
+  const { eaten, ...rest } = was;
+  return { ...rest, meals: mealsLeft(eaten as unknown as Bar, lineTuning(game).parts.wormMeals) as unknown as Json };
+}
+
+/** The saved state with the worms' meals as this build keeps them, in the run and in the fight she is in. */
+function wormsNow(game: Game, state: GameState): GameState {
+  const [run, fight] = [state.run.mech?.[LINE], state.screen.screen === "encounter" ? state.screen.enc.mech?.[LINE] : undefined];
+  const old = (at: Json | undefined): boolean => isFields(at) && isFields(at["company"]) && at["company"]["meals"] === undefined;
+  if (!old(run) && !old(fight)) return state;
+  const out = cloneState(state);
+  for (const mech of [out.run.mech, out.screen.screen === "encounter" ? out.screen.enc.mech : undefined] as (Record<string, Json> | undefined)[]) {
+    const at = mech?.[LINE];
+    if (mech !== undefined && old(at)) mech[LINE] = { ...(at as Fields), company: companyNow(game, (at as Fields)["company"])! };
+  }
+  return out;
+}
 
 type Fields = Readonly<Record<string, Json>>;
 const isFields = (x: Json | undefined): x is Fields => typeof x === "object" && x !== null && !Array.isArray(x);
@@ -17,8 +41,9 @@ function whole(was: Json | undefined, start: Json): Json {
   return { ...was, ...Object.fromEntries(Object.entries(start).map(([k, v]) => [k, whole(was[k], v)])) };
 }
 
-/** The saved state with its fight's own state whole; the same state out of a fight, or where the fight cannot be started here (core refuses that one). */
-export function wholeFight(game: Game, state: GameState): GameState {
+/** The saved state as this build keeps it: its worms' meals, and its fight's own state whole, or as it was where the fight cannot be started here (core refuses that one). */
+export function wholeSave(game: Game, saved: GameState): GameState {
+  const state = wormsNow(game, saved);
   if (state.screen.screen !== "encounter" || state.screen.enc.mech === undefined) return state;
   const out = cloneState(state);
   if (out.screen.screen !== "encounter") return state;

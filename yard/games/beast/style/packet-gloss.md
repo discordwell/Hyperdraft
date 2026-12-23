@@ -273,7 +273,6 @@ The art tables hold each figure's shape, and "Character colours" below holds its
 | An office chair, a rat swarm (Act 1) | `beast_chair`, `beast_rats` | idle, attack, hit, defeat (caged), in words for the redo | G1's words |
 | The Hall Monitor (Act 1's other Hard fight) | `beast_monitor` | idle, attack, hit, defeat (caged), in words for the redo | G1's words |
 | A kennel dog, a fence walker (Act 3) | `kennel_dog`, `fence_walker` | idle, attack, hit each | the first round's |
-| Nan | `trader` | seated in her armchair | the first round's |
 
 Cards: *Hundred Days*, *Enormous Tip*, *Last to Leave* (the first round's); *Do Not Hide* (painted again in the
 Counting Man's colours); *Keep a Camera on It*, *Shut the Door*, *Back to Your Cells* (draft-2's); *The Prize*
@@ -287,7 +286,7 @@ rats moving as one animal, the Monitor a very tall thin blank-faced thing in a g
 is an old thing, so none is afraid of him. Caged, a
 stand-in has no caged pose, so the fight draws section 9's cage over it, as it draws over any figure whose `defeat` is
 not painted. A story picture not painted yet is the hall with whoever speaks in the scene, each painted where the style
-kept them (Nan in her armchair, Ruth with the book, him as the host with his camera and his thumb up; the Director's
+kept them (Ruth with the book, him as the host with his camera and his thumb up; the Director's
 voice on the wall's loudspeaker); the lost ending is him sat sulking, painted, behind a locked cage drawn in code. Each
 stands in until the 3D redo (LN193). The call is told once, as the intro's third painting (LN119: no row's scene says
 it again), and the won ending stands over Act 1's close, painted, with its exchange.
@@ -379,7 +378,7 @@ no new painted pose, and the fallen are dress, not enemies of the content (secti
 | `2-the-Offices-fight` | The Beast slamming a cage door; the last guard with his net; the Thing from the Bottom hiding behind him; every monitor on him; *Don't let him near me.* |
 | `3-the-Yard-fight` | The Beast hit; a fence walker; a kennel dog; the Porter at the gate; his line on the speakers: *Please go back to your cells, and don't forget to subscribe.* |
 | `4-the-run` | **The asked step** for LN23. Act 1's plan on the guard post's wall, the key, the boss's page, the Beast filming himself |
-| `5-the-home` | His block at the run's opening; the bracket bare, his camera in his fist; Nan before Cell One; her three things by name, and *Leave them* |
+| `5-the-home` | His block at the run's opening; the bracket bare, his camera in his fist; three things by name, and *Leave them* |
 | `6-the-cover` | The title as his video's cover |
 | `7-one-beyond-the-fight` | **One step beyond** screen 1: he never puts the camera down. The same fight with his camera in his fist (`camidle`; `camattack` and `camhit` are painted too) |
 | `8-one-beyond-the-run` | **One step beyond** screen 4: the sheet as a thing the night happened to. Its folds, a torn corner under tape, a guard's frightened second mark beside each hard room, and his doodles in chalk: a cage drawn round the stair, and a tally for every room he has shut |
@@ -628,7 +627,7 @@ What the look draws near, and how it is held off. The research's list is `docs/y
 | Squid Game's guards | `format-27` | Guards in slate-blue uniform with nets; no masks, no numbered tracksuits, no pink on anyone but him |
 | Portal's test chambers | `look-17` | Glazed square tile and gloss paint, doors with handles; no white panels, no ovals, no robot |
 | The wiki's figures (096, 682, 106) | story section 10 | The Counting Man is huge, heavy and humped, its hands never over its face. The Thing from the Bottom is a low heap with no jaws, scales, claws or lizard shape. The Porter is small, neat and uniformed |
-| Slay the Spire's map, turn and Merchant | `comedy-41` | The plan keeps the reference's affordances (every kind seen ahead, branching paths) and is the Site's own drawing: corridors and rooms, a title block, the guards' marks, his chalk. No floating icons, no tower, no parchment. The screens' furniture is a stand-in for T3 and T7; Nan sits in an armchair in a cell |
+| Slay the Spire's map, turn and Merchant | `comedy-41` | The plan keeps the reference's affordances (every kind seen ahead, branching paths) and is the Site's own drawing: corridors and rooms, a title block, the guards' marks, his chalk. No floating icons, no tower, no parchment. The screens' furniture is a stand-in for T3 and T7 |
 | The shape a tale of the wiki gives SCP-3125 | story section 10; the story's fifth round, its referee's finding 1 | A tale draws it as a hand of five fingers pointing five ways. The game's credit names the entry's page alone, and that page shows no picture. So ours is a smudge with no arm, finger, limb, eye or face, and no count of five in its shape, its marks or the things round it |
 | A camera's faults, and a ghost in the footage | `look-4` | The smudge is a smear on glass: no static, no glitch, no scan lines, no torn frames, and no face or figure to be made out in it |
 
@@ -861,4 +860,3 @@ adds it to the figure's description from the art tables. The Beast faces right; 
 - **The Hall Monitor**: Its smooth hide is a cool pale grey with a soft slate shade; its tiny peaked cap is slate blue with a plain pale silver badge; its whistle is pale silver on a pool-tile cyan cord, and its ring of keys pale silver. It has no face, and nothing on it is pink.
 - **Kennel Dog**: Its short smooth coat is pale bone white with slate-grey patches on its back and over one ear. Its eyes are small and pale. Its collar is sage green with a plain round silver tag.
 - **Fence Walker**: Its four stilt legs and its hunched body are a wet slate teal, the torn chain-link mesh draped over it a pale cream-grey, and its round flat face-plate a pale cyan with two small dark teal eye dots and no mouth.
-- **Nan**: Her wing-backed armchair is faded teal velvet. Her cardigan is a soft lavender grey over a sage-green dress, her stockings thick and cream, her slippers small and grey. Her hair is white, in a neat bun. Her eyes are pale, flat and unblinking behind round spectacles.

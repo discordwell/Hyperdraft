@@ -1,11 +1,13 @@
 import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { useDesignBox } from "../app/box.ts";
+import type { Rect, StageScene } from "../game.ts";
 import type { Form } from "../layout/screens.ts";
 import type { Act, Told } from "../stage/director.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
 import { drawFaint } from "./faint.ts";
+import { type Sight, LENS, TAPS, atLens, intoLens, ownBusiness, watchSomebody } from "./sight.ts";
 
 /**
  * A figure of the stage. The shell darkens one that is out of the light (waiting, or lying on the floor) through its own
@@ -22,6 +24,8 @@ export interface Cast {
    * blow it took last and the way it is on, for one whose look answers with its own body (game.ts `HitLook` "own"), or null.
    */
   animate(time:number,attack:number,hit:number,act?:Act|null,told?:Told|null): void | readonly [across:number,up:number];
+  /** Where what it shoots leaves it: a point of its own, moved with its gun. Absent: before its middle. */
+  readonly muzzle?:THREE.Object3D;
   /**
    * Whether it has a move by this name (game.ts Beat "pose"); any other is shown as the shell's lean. `true`: played on
    * the spot, over the shell's own step out and lunge. "goes": the move carries it to whom it strikes and home by itself,
@@ -33,10 +37,38 @@ export interface Cast {
    * where it answers false, a figure whose key changes is built anew, which can take longer than a frame.
    */
   becomes?(key:string): boolean;
+  /** What it sees from now on (sight.ts), told before it is drawn. Without it, it looks as it was built to. */
+  sees?(at:Sight): void;
+  /**
+   * How far it looks straight into the lens, 0 (as it was built to look) to 1, told before it is drawn: one that is pointed
+   * at does (2026-12-23, as asked: it "looks straight into the lens, once", and never after the pointer).
+   */
+  lens?(held:number): void;
 }
 
+/** One shot this frame, in the units the cast stands in: the stage five high, right and up from its middle. */
+export interface Shot {
+  /** Who shoots (its art key) and how tall it is drawn. */
+  readonly art:string;
+  readonly tall:number;
+  /** The gun's mouth as it left, and whom it is for, at the chest; null with nobody there. */
+  readonly from:readonly [x:number,y:number];
+  readonly to:readonly [x:number,y:number]|null;
+  /** How long ago it left, how long it is on its way, and how long all of it is to be seen, ms. */
+  readonly ms:number;
+  readonly flight:number;
+  readonly lasts:number;
+}
+/** How a game's shots are drawn: what leaves the gun, what hangs before it, and what is on its way (game.ts Beat "attack" `flies`). */
+export interface Shots { readonly root:THREE.Object3D; draw(shots:readonly Shot[]):void }
+
 export interface Cinema {
-  makeWorld(backdrop:string,title:boolean): {root:THREE.Object3D; animate(time:number):void};
+  /** `mood`: how the fight stands (game.ts `StageScene.mood`), for a place that shows it; `scenery`: what the scene says of the place (`StageScene.scenery`). */
+  makeWorld(backdrop:string,title:boolean): {root:THREE.Object3D; animate(time:number,mood?:Readonly<Record<string,number>>,scenery?:StageScene["scenery"]):void};
+  /** The shots of its figures. Absent: a shot is the lunge and the blow's light alone. */
+  makeShots?():Shots;
+  /** Whoever strikes goes before the row, and whoever is on his way home or to his place goes behind it, a little smaller and darker, so none goes through another. */
+  clears?:boolean;
   makeCast(key:string): Cast;
   rim:number;
   key:number;
@@ -44,11 +76,28 @@ export interface Cinema {
   lightWorld?:boolean;
   /** Drawn on nothing, for a stage that lays the cast over a picture of its own: no backdrop, no motes, and a glow lights what is under it. */
   over?:boolean;
+  /** Where the title's hero stands right of the picture's middle: a share of half its width. */
   titleX?:number;
+  /**
+   * The same in heights of the picture, in place of `titleX` wherever it is wider than tall: the hall behind him keeps its
+   * size by the window's height, so one picture of the title lies on it in every window.
+   */
+  titleAcross?:number;
   titleY?:number;
   titleHeight?:number;
   turn?:number;
   float?:number;
+  /**
+   * A canvas the page has laid over the stage, over drawings of its own that stand on it, or null while it has none:
+   * whoever goes out to strike is drawn on it too, and so passes before those. `not`: who never is, the hero's id.
+   */
+  front?:{ on():HTMLCanvasElement|null; not:string };
+  /**
+   * The title's figure knows of the one before it (sight.ts): it looks into the lens. `wheel`: the control its hand goes out
+   * to while that is pointed at or has the keys' focus, by selector. `press`: the move of its own it plays, over `ms`, as it
+   * is pressed itself.
+   */
+  titleSees?:{ readonly wheel:string; readonly press:string; readonly ms:number };
   /** How bright a blow's light is on the hero, 1 when not given: a hero who is much of the picture is lost in a whole one. */
   blow?:number;
 }
@@ -161,6 +210,9 @@ export function dimmer(root: THREE.Object3D): (light:number) => void {
   };
 }
 
+/** How long a figure takes to turn to the lens, and back, in ms (2026-12-23, as asked: "within 150 ms"). */
+const TO_THE_LENS = 130;
+
 function actor(key: string, style: Cinema) {
   const hero = key === "hero";
   const lit = style.over === true ? LIT_OVER : { blending: THREE.AdditiveBlending };
@@ -194,14 +246,14 @@ function actor(key: string, style: Cinema) {
   group.add(sparks);
   const darken = dimmer(model.root);
   let lastLight = 1;
-  /** Answers with how far it stands from its place, across and up. */
-  function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number, act:Act|null, away:number, force:number, told:Told|null) {
+  /** Answers with how far it stands from its place, across and up. `hit`: the light of the blow on it; `bend`: how far that blow has it out of its stance. */
+  function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number, act:Act|null, away:number, force:number, told:Told|null, bend:number) {
     if (light !== lastLight) {
       darken(light);
       lastLight = light;
     }
     const direction = hero ? 1 : -1;
-    const [across,up] = moves.animate(time,attack,hit,act,away,told);
+    const [across,up] = moves.animate(time,attack,bend,act,away,told);
     // Its light goes with it; its shadow stays on the ground under it, thinner the higher it is.
     halo.position.set(across,up,-.55);
     const aloft = 1 / (1 + Math.max(0,up));
@@ -238,7 +290,15 @@ function actor(key: string, style: Cinema) {
     return [across,up] as const;
   }
   const becomes = (next: string): boolean => model.becomes?.(next) ?? false;
-  return { group, root: model.root, animate, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1 };
+  const sees = (at:Sight): void => model.sees?.(at);
+  let held = 0;
+  /** Turns it to the lens, or back from it, by the `ms` since it was asked last. */
+  const lens = (on: boolean, ms:number): void => {
+    if (held === Number(on)) return;
+    held = on ? Math.min(1,held+ms/TO_THE_LENS) : Math.max(0,held-ms/TO_THE_LENS);
+    model.lens?.(held);
+  };
+  return { group, root: model.root, muzzle: model.muzzle, animate, lens, sees, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1 };
 }
 
 /** The light the cast stands in: a cool rim from behind, the key from over the left, and the sky's. */
@@ -251,8 +311,10 @@ export function light(scene: THREE.Scene, style: Pick<Cinema, "rim" | "key">) {
 }
 
 export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, title=false) {
-  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:style.over === true, powerPreference:"high-performance"});
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:style.over === true || style.front !== undefined, powerPreference:"high-performance"});
   renderer.autoClear = false;
+  // See-through for the sake of `front` alone: over what it is cleared to it looks as it does with no way through.
+  if (style.over !== true && style.front !== undefined) canvas.style.background = renderer.getClearColor(new THREE.Color()).getStyle();
   const sky = new THREE.Scene();
   const scenery = style.makeWorld(backdrop,title);
   sky.add(scenery.root);
@@ -264,13 +326,15 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const lamp = new THREE.PointLight(style.accent, 3, 7);
   actors.add(lamp);
   for (const scene of style.lightWorld ? [sky,actors] : [actors]) light(scene,style);
-  const dust = new THREE.BufferGeometry();
+  const specks = new THREE.BufferGeometry();
   const positions = new THREE.BufferAttribute(new Float32Array(128 * 3),3);
-  dust.setAttribute("position",positions);
-  const motes = new THREE.Points(dust, new THREE.PointsMaterial({map:glow(),size:12,sizeAttenuation:false,transparent:true,depthWrite:false,color:style.accent,blending:THREE.AdditiveBlending}));
+  specks.setAttribute("position",positions);
+  const motes = new THREE.Points(specks, new THREE.PointsMaterial({map:glow(),size:12,sizeAttenuation:false,transparent:true,depthWrite:false,color:style.accent,blending:THREE.AdditiveBlending}));
   motes.frustumCulled = false;
   motes.visible = style.over !== true;
   actors.add(motes);
+  const shots = title ? undefined : style.makeShots?.();
+  if (shots) actors.add(shots.root);
   const cast = new Map<string,ReturnType<typeof actor>>();
   let width = 0, height = 0;
   // The buffer at the stage's resolution for the window and the design box's scale (stage/resolution.ts), as the 2D stage
@@ -294,8 +358,22 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     camera.left = -camera.right;
     camera.updateProjectionMatrix();
   }
+  // A camera that comes nearer draws who stands before it larger, and the place behind them less so.
+  const BEHIND = .45;
+  /** Cuts the picture to a part of one `w` by `h` (game.ts `Shot`), or back to all of it. */
+  function look(part: Rect | null, w:number, h:number) {
+    if (part === null) {
+      if (camera.view?.enabled) for (const eye of [camera,seaCamera]) eye.clearViewOffset();
+      return;
+    }
+    const wide = part.w + (w - part.w) * BEHIND, tall = part.h + (h - part.h) * BEHIND;
+    // Of the place, what stands behind them, and never past its edge.
+    const x = Math.min(w - wide,Math.max(0,part.x + (part.w - wide) / 2)), y = Math.min(h - tall,Math.max(0,part.y + (part.h - tall) / 2));
+    camera.setViewOffset(w,h,part.x,part.y,part.w,part.h);
+    seaCamera.setViewOffset(w,h,x,y,wide,tall);
+  }
   const seen = new Set<string>();
-  function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, away=0, force=0, told:Told|null=null) {
+  function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, away=0, force=0, told:Told|null=null, bend=hit) {
     seen.add(id);
     let figure = cast.get(id);
     if (figure !== undefined && figure.key !== key && figure.becomes(key)) figure.key = key;
@@ -304,13 +382,14 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
       figure = actor(key,style);
       actors.add(figure.group);
       cast.set(id,figure);
+      if (act !== null && !figure.plays(act.name)) act = null;
     }
     const group = figure.group;
     group.position.set(left,up,attack * .75);
     figure.alpha = Math.min(1,alpha);
     group.visible = alpha > .01;
     group.scale.setScalar(scale);
-    const [across,rise] = figure.stands = figure.animate(time,attack,hit,guard,alpha,light,act,away,force,told);
+    const [across,rise] = figure.stands = figure.animate(time,attack,hit,guard,alpha,light,act,away,force,told,bend);
     // One that went to whom it strikes is drawn in front of it.
     group.position.z = Math.max(attack,Math.min(1,Math.abs(across) - .5)) * .75;
     if (key === "hero") {
@@ -319,6 +398,21 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     }
     return group;
   }
+  const mouth = new THREE.Vector3();
+  /** Where the gun of the figure standing as `id` has its mouth now, and where its chest is. */
+  function mouthOf(id:string): readonly [x:number,y:number]|null {
+    const figure = cast.get(id);
+    if (!figure) return null;
+    if (figure.muzzle) figure.muzzle.getWorldPosition(mouth);
+    else mouth.copy(figure.group.position).add({x:-.5*figure.group.scale.x,y:.1*figure.group.scale.y,z:0});
+    return [mouth.x,mouth.y];
+  }
+  function chestOf(id:string): readonly [x:number,y:number]|null {
+    const figure = cast.get(id);
+    if (!figure) return null;
+    const {position,scale} = figure.group;
+    return [position.x+figure.stands[0]*scale.x,position.y+(figure.stands[1]+.12)*scale.y];
+  }
   /** The figure standing as `was` stands as `id` from here. */
   function rename(was:string, id:string) {
     const figure = cast.get(was);
@@ -326,8 +420,43 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     cast.delete(was);
     cast.set(id,figure);
   }
-  /** Draws the picture. `jolt`: how far it is pushed in for a blow, 0 to 1. */
-  function draw(time:number, jolt=0) {
+  /** Has the figure standing as `id` look into the lens, or no more (`actor`'s `lens`). */
+  function lens(id:string, on:boolean, ms:number) {
+    cast.get(id)?.lens(on,ms);
+  }
+  let fronted = false;
+  /** Draws who has gone out to strike on the page's canvas over the stage, and wipes it once nobody is out. The stage's own picture is drawn after it, so this one is never seen there. */
+  function drawFront() {
+    const on = style.front?.on() ?? null;
+    if (on === null) return;
+    const out = [...cast].filter(([id,figure]) => id !== style.front!.not && figure.group.visible && figure.group.position.z > .02);
+    const paint = out.length > 0 || fronted ? on.getContext("2d") : null;
+    if (paint === null) return;
+    fronted = out.length > 0;
+    if (!fronted) { paint.clearRect(0,0,on.width,on.height); return; }
+    const wide = Math.max(1,Math.round(on.clientWidth * canvas.width / canvas.clientWidth)), high = Math.max(1,Math.round(on.clientHeight * canvas.height / canvas.clientHeight));
+    if (on.width !== wide || on.height !== high) { on.width = wide; on.height = high; }
+    else paint.clearRect(0,0,wide,high);
+    const hidden = [motes,...[...cast.values()].filter(figure => !out.some(([,one]) => one === figure)).map(figure => figure.group)].filter(one => one.visible);
+    for (const one of hidden) one.visible = false;
+    renderer.setClearAlpha(0);
+    renderer.clear();
+    drawFaint(renderer,actors,camera,out.filter(([,figure]) => figure.alpha < 1).map(([,{group,root,alpha}]) => ({group,body:root,alpha})));
+    paint.drawImage(canvas,0,0,wide,high);
+    renderer.setClearAlpha(1);
+    for (const one of hidden) one.visible = true;
+  }
+  let shaken = false;
+  /** Draws the picture. `jolt`: how far it is pushed in for a blow, 0 to 1; `quake`: how far it is out of its place, right and down, as shares of its width and height. */
+  function draw(time:number, jolt=0, quake:readonly [right:number,down:number]=[0,0], mood?:Readonly<Record<string,number>>, says?:StageScene["scenery"]) {
+    if (shaken || quake[0] !== 0 || quake[1] !== 0) {
+      shaken = quake[0] !== 0 || quake[1] !== 0;
+      for (const eye of [seaCamera,camera]) {
+        if (shaken) eye.setViewOffset(width,height,-quake[0]*width,-quake[1]*height,width,height);
+        else eye.clearViewOffset();
+        eye.updateProjectionMatrix();
+      }
+    }
     const zoom = 1 + .045 * jolt;
     if (camera.zoom !== zoom) {
       camera.zoom = seaCamera.zoom = zoom;
@@ -339,12 +468,13 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
       cast.delete(id);
     }
     seen.clear();
-    if (scenery.root.visible) scenery.animate(time);
+    if (scenery.root.visible) scenery.animate(time,mood,says);
     if (motes.visible) for (let index = 0; index < positions.count; index++) {
       const phase = index * 33.113;
       positions.setXYZ(index, Math.sin(phase) * camera.right + .17*Math.sin(phase+time), ((index*.613 + time*(.05+index%5*.016))%5)-2.5, Math.cos(phase)*2);
     }
     positions.needsUpdate = true;
+    drawFront();
     renderer.clear();
     renderer.render(sky,seaCamera);
     renderer.clearDepth();
@@ -352,11 +482,16 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   }
   /** Whether the figure standing as `id` has a move by this name. */
   const plays = (id:string, name:string) => cast.get(id)?.plays(name) ?? false;
+  const built = (id:string) => cast.has(id);
+  /** Tells the figure standing as `id` what it sees (sight.ts). */
+  const sees = (id:string, at:Sight) => cast.get(id)?.sees(at);
   /** How far the figure standing as `id` was drawn from its place, across and up in its own units. */
   const stands = (id:string) => cast.get(id)?.stands ?? [0,0] as const;
   /** The lowest and the highest point of the figure standing as `id`, in its own units, its place's middle 0. */
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
-  return {size,place,rename,plays,stands,body,draw,camera,
+  /** How bright the motes are, 0 to 1. */
+  const dust = (light:number) => { motes.material.opacity = light; };
+  return {size,look,lens,sees,place,rename,plays,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);
@@ -368,7 +503,8 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
 export { unavailable };
 
 export function makeTitle(style:Cinema) {
-  return function CinemaTitle({ still }: {still:boolean}) {
+  /** `onHeard`: the blow of its own move as it is pressed (`titleSees`), and each knock on the lens, as they land. */
+  return function CinemaTitle({ still, onHeard }: {still:boolean; onHeard?:(what:"blow" | "knock") => void}) {
   const surface = useRef<HTMLCanvasElement>(null);
   // The box the title is drawn in, for its resolution, as the fight's stage reads it. Regression (the YARD kit,
   // 2026-12-19): the title drew at scale 1 in any box, so a phone's capped ratio and a scaled box's were never its.
@@ -376,29 +512,87 @@ export function makeTitle(style:Cinema) {
   const fit = useRef({ scale: 1, form: "desk" as Form });
   fit.current = { scale: box?.scale ?? 1, form: box?.form ?? "desk" };
   const redraw = useRef<() => void>(() => {});
+  const heard = useRef(onHeard);
+  heard.current = onHeard;
   useLayoutEffect(() => {
     const canvas = surface.current;
     if (!canvas || unavailable()) return;
     let frame = 0;
     let scene:ReturnType<typeof world>;
     try { scene = world(canvas,style,"title",true); } catch { return; }
+    const sees = still ? undefined : style.titleSees;
+    const across = () => {
+      const {right,top} = scene.camera;
+      return style.titleAcross !== undefined && right > top ? 2*top*style.titleAcross : right*(style.titleX ?? .49);
+    };
+    const up = style.titleY ?? .02, tall = style.titleHeight ?? 2.55;
+    /** A point of the window from his own middle, in his heights. */
+    const fromHim = (x:number,y:number) => {
+      const box = canvas.getBoundingClientRect();
+      return {
+        x:(((x-box.left)/Math.max(1,box.width)*2-1)*scene.camera.right-across())/tall,
+        y:((1-(y-box.top)/Math.max(1,box.height)*2)*scene.camera.top-up)/tall,
+      };
+    };
+    let came:number | null = null, pressed:number | null = null;
+    const leave = sees === undefined ? undefined : watchSomebody({
+      comes: () => { came = performance.now(); },
+      press: (x,y,on) => {
+        // Only where nothing of the page is under it: what the picture lies in, and no control, card or window over it.
+        if (pressed !== null || !on.contains(canvas)) return;
+        const at = fromHim(x,y);
+        if (Math.hypot(at.x/.5,at.y/.52) <= 1) pressed = performance.now();
+      },
+    });
+    let drawn = 0, points = 0, free = 1, blown = false, knock = 0, knocks = false, wheel = {x:0,y:0};
+    // Its time begins with its first picture, which is the still one, so what lies under it (a game's picture of its title)
+    // goes on in it and nothing jumps. The first picture takes long to draw, so the time runs from the frame after it.
+    let opened:number | null = null;
+    /** Draws it as it is at `ms`, on the page's clock. */
     const draw = (ms:number) => {
       scene.size(fit.current.scale, fit.current.form);
-      const time = still ? 0 : ms/1000;
-      const hero = scene.place("hero","hero",scene.camera.right*(style.titleX ?? .49),style.titleY ?? .02,style.titleHeight ?? 2.55,time,0,0,0,1);
+      const open = opened === null ? 0 : Math.max(0,ms-opened), time = still ? 0 : open/1000;
+      let act:Act | null = null, close = {near:0,knock:0};
+      if (sees !== undefined) {
+        const on = document.querySelector(`:is(${sees.wheel}):is(:hover,:focus-visible)`)?.getBoundingClientRect();
+        if (on !== undefined) wheel = fromHim(on.x+on.width/2,on.y+on.height/2);
+        const by = Math.min(100,Math.max(0,ms-drawn))/LENS.hand;
+        points = Math.min(1,Math.max(0,points+(on === undefined ? -by : by)));
+        const since = came === null ? null : ms-came, comes = atLens(since);
+        // While he shows the wheel or plays his own move he does not come up to the lens, and goes back if he was there.
+        free = Math.min(1,Math.max(0,free+(on === undefined && pressed === null ? by : -by)));
+        close = {near:comes.near*free,knock:comes.knock*free};
+        // With his hand out at the wheel he looks at whom he shows it to.
+        const lens = Math.max(points,close.near,intoLens(since));
+        scene.sees("hero",{lens,away:(1-lens)*ownBusiness(open),taps:close.near+close.knock,points,...wheel});
+        if (pressed !== null && ms-pressed >= sees.ms) pressed = null;
+        if (pressed === null) blown = false;
+        else if (!blown && ms-pressed >= sees.ms/2) { blown = true; heard.current?.("blow"); }
+        // On the glass where it is at its nearest.
+        if (close.knock > knock) knocks = true;
+        else if (knocks) { knocks = false; heard.current?.("knock"); }
+        knock = close.knock;
+        if (pressed !== null) act = {name:sees.press,began:pressed,at:Math.max(0,ms-pressed)/sees.ms,to:null,blows:{landed:0,of:0,next:0}};
+      }
+      drawn = ms;
+      const hero = scene.place("hero","hero",across(),up-.1*tall*close.near,tall*(1+TAPS.near*close.near),time,0,0,0,1,1,act);
+      // The motes lie by the window's width, so a picture of the title has none, and they come out over it.
+      if (style.titleAcross !== undefined) scene.dust(Math.min(1,time/1.5));
       hero.rotation.y = (style.turn ?? -.52) + Math.sin(time*.6)*.09;
-      scene.draw(time);
+      scene.draw(time,.35*close.knock);
     };
-    let previous = -100;
+    let previous = performance.now();
     function tick(ms:number) {
+      opened ??= ms;
       if (ms - previous >= 32) { draw(ms); previous = ms; }
-      if (!still) frame = requestAnimationFrame(tick);
+      frame = requestAnimationFrame(tick);
     }
-    tick(0);
+    draw(previous);
+    if (!still) frame = requestAnimationFrame(tick);
     redraw.current = () => draw(previous);
     const resize = new ResizeObserver(() => draw(previous));
     resize.observe(canvas);
-    return () => { cancelAnimationFrame(frame); resize.disconnect(); redraw.current = () => {}; scene.destroy(); };
+    return () => { cancelAnimationFrame(frame); leave?.(); resize.disconnect(); redraw.current = () => {}; scene.destroy(); };
   },[still]);
   // A new scale or form leaves the canvas's own size as it was, so no resize is seen: drawn again at its resolution.
   useLayoutEffect(() => { redraw.current(); },[fit.current.scale,fit.current.form]);

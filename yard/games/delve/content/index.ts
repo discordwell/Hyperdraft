@@ -96,7 +96,7 @@ const economy: Economy = {
   // ADDENDUM-15 item 3 (2026-12-20; the coordinator after the Mac's browser check of the hosted b5251c643: "let it stay
   // open until the player leaves"): her shop stays open after the last thing the gold reaches is bought, until Leave is
   // pressed (core `FenceDef.stays`). It closed by itself, on the map's rule that a page with one way on goes on.
-  // 2026-12-22 (BRIEF 5.103, own.md: this game's own way of selling): Tansy trades. A card of Wren's pays for one of hers
+  // 2026-12-22 (BRIEF 5.103, own.md: this game's own way of selling): the trader's stall trades. A card of Wren's pays for one of hers
   // of the same rarity, and it comes in the metal of the card given, so a raise is never lost by a trade and never got by
   // one. A card of the first pack is worth less than a common: it pays for one with gold on top, as much as she takes to
   // put a first card out (`removal.base`), so at her stall a card of the pack goes out for 75 or goes in for a common for
@@ -189,8 +189,8 @@ const content: Content = {
   relics: indexById(KEEPSAKES),
   enemies: indexById(ENEMIES),
   cases: indexById(CASES),
-  // A4 (2026-12-18): the bystanders act one stages, each in a fight's picture and never in the fight.
-  people: indexById(ACT_ONE.people),
+  // Nobody stands by in a fight: every figure in its picture is in it.
+  people: {},
   leads: indexById(LEADS),
   flags: indexById(KIT_FLAGS),
   acts: [ACTS[0], { ...ACTS[1], healAfterCase: { regular: REGULAR_HEALS, hard: HARD_HEALS[2] } }, { ...ACTS[2], healAfterCase: { regular: REGULAR_HEALS, hard: HARD_HEALS[3] } }],
@@ -230,7 +230,8 @@ const content: Content = {
 export const game: Game = {
   content,
   rules: { ...rules, mechanics: { defining: course, risk: noise } },
-  tunings: withDeals(delveTunings(content), DEALS),
+  // A run lost in Act 3 on Hard lays a wager out too, one more each time (the coordinator, 2026-12-23).
+  tunings: withDeals(delveTunings(content), DEALS, { lostIn: 3 }),
   statuses: STATUSES,
   words,
   deckKinds: DECK_KINDS,

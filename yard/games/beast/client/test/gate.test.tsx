@@ -1,0 +1,73 @@
+// The way to set out at the last fight (client/gate.ts; 2026-12-23, asked for so): what stands there, what a press brings,
+// and what it leaves alone.
+
+import { describe, expect, it } from "vitest";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { ActionKey } from "../../../../packages/shell/src/game.ts";
+import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { GATE_DECKS } from "../../content/gate-decks.ts";
+import { game } from "../../content/index.ts";
+import { BOSSES_LATER } from "../acts.ts";
+import { engine } from "../engine.tsx";
+import { GATE_HEALTH, GATE_STARTS, gateStart, gateStartOf } from "../gate.ts";
+import client from "../index.tsx";
+import type { Shape } from "../shape.tsx";
+
+const page = (storage = memoryStore()) => {
+  const told: (string | null)[] = [];
+  const store = new Store<Shape>({ randomSeed: () => 7, strict: true, game: client, clock: new ManualClock(), storage, replayer: fakeReplayer, onStart: (name) => told.push(name) });
+  store.setSettings({ speed: "instant" });
+  return { store, storage, told };
+};
+
+describe("a start at the last fight", () => {
+  it.each(GATE_DECKS.map((d) => [d.id, d] as const))("stands him before the Front Gate with the %s deck, on Hard, and the one press there brings the Doorman", (_, d) => {
+    for (const n of [1, 2, 3]) {
+      const s = GATE_STARTS[gateStart(d)]!(n);
+      const o = engine.observe(s);
+      expect([o.run.act, o.run.difficulty, o.run.hp, o.run.maxHp]).toEqual([3, "hard", GATE_HEALTH, 70]);
+      expect(Object.values(s.run.deck).map((c) => `${c.card.slice(6)}${c.tier > 0 ? "+" : ""}`).sort()).toEqual([...d.cards].sort());
+      expect(s.run.relics.map((r) => r.slice(6))).toEqual(d.trophies);
+      expect(o.legal).toHaveLength(1);
+      const r = engine.step(s, o.legal[0]!.key as string as ActionKey);
+      if (!r.ok) throw new Error(r.reason);
+      const enc = r.state.screen.screen === "encounter" ? r.state.screen.enc : null;
+      expect(enc?.caseId).toBe(BOSSES_LATER.cases.gate);
+      expect(enc?.enemies.map((e) => e.enemy)).toEqual([BOSSES_LATER.enemies.doorman]);
+      // What stood in every Hard room it was never in waits there, as in any run.
+      expect(s.run.flags.filter((f) => f.endsWith("_loose"))).toHaveLength(9 - d.fought.length);
+    }
+  });
+
+  it("shows each deck by three of its own cards", () => {
+    for (const d of GATE_DECKS) for (const k of d.shows) expect(d.cards, d.id).toContain(k);
+    expect(new Set(GATE_DECKS.map((d) => d.name)).size).toBe(3);
+    for (const d of GATE_DECKS) for (const k of [...d.cards, ...d.trophies.map((t) => t)]) expect(game.content.cards[`beast_${k.replace(/\+$/, "")}` as never] ?? game.content.relics[`beast_${k}` as never], `${d.id}: ${k}`).toBeDefined();
+  });
+
+  it("writes nothing: a run under way goes on as he left it, no win or loss is counted, and he begins again at once", () => {
+    const { store, storage, told } = page();
+    store.send({ kind: "newRun", difficulty: "regular", variant: null, again: true });
+    store.settleNow();
+    const saved = JSON.stringify([...storage.data]);
+    store.toTitle();
+    expect(store.send({ kind: "start", name: "gate-show" })).toBeNull();
+    expect(told.at(-1)).toBe("gate-show");
+    expect(gateStartOf(store.getSnapshot().model.obs)).toBe("gate-show");
+    // In at the gate, and every turn ended with nothing laid until it has him.
+    for (let i = 0; i < 60 && store.getSnapshot().model.obs?.screen.view !== "over"; i++) {
+      const { legal } = store.getSnapshot();
+      const next = legal.find((l) => (l.key as string).startsWith("endTurn:")) ?? legal[0]!;
+      expect(store.press(next.key)).toBeNull();
+      store.settleNow();
+    }
+    expect(store.getSnapshot().model.obs?.screen).toMatchObject({ view: "over", result: "lost" });
+    expect(store.past.last).toHaveLength(0);
+    expect(JSON.stringify([...storage.data])).toBe(saved);
+    expect(store.send({ kind: "start", name: gateStartOf(store.getSnapshot().model.obs)! })).toBeNull();
+    expect(store.getSnapshot().model.obs?.run.hp).toBe(GATE_HEALTH);
+    store.toTitle();
+    expect(store.getSnapshot().shell.save.kind).toBe("ok");
+  });
+});

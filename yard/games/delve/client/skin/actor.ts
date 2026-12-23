@@ -42,6 +42,8 @@ export type Running = {
   readonly began: number;
   /** When each blow lands: those landed, then the one the replay is due to land next. */
   readonly contacts: number[];
+  /** When the replay is to land each of them; empty where it has not said. */
+  readonly due: readonly number[];
   landed: number;
   /** How she stood as it began. */
   readonly was: Body;
@@ -96,10 +98,25 @@ export class Actor {
   readonly played: Running[] = [];
   private hurt: { readonly t: number; readonly hard: boolean } | null = null;
   private count = 0;
+  private won = false;
+  /** Until when a number stands on the stage. */
+  private numbers = -Infinity;
   ground: Ground;
   constructor(ground: Ground) { this.ground = ground; }
 
-  clear() { this.played.length = 0; this.hurt = null; }
+  clear() { this.played.length = 0; this.hurt = null; this.won = false; }
+
+  /** The blow that is landing wins the fight: she goes home from it only once no number hangs over the stage (2026-12-23, as asked: "gone before she takes the first step"). */
+  wins() { this.won = true; }
+
+  /** A number came at `t` and hangs there until `till`. */
+  said(t: number, till: number) {
+    this.numbers = Math.max(this.numbers, till);
+    const r = this.last(), way = r?.ways.at(-1);
+    if (!this.won || r?.left !== "home" || way === undefined || t >= way.t0 || way.t0 >= this.numbers) return;
+    r.ways.pop();
+    this.go(r, this.numbers, this.ground.home, true);
+  }
 
   private last(): Running | undefined { return this.played.at(-1); }
 
@@ -125,8 +142,9 @@ export class Actor {
     return a+(a-b)*.32;
   }
 
-  /** A card acts: its beat, at `t`; its first blow lands at `blow`, or none does. */
-  begin(name: string, plan: Plan, t: number, blow: number | null) {
+  /** A card acts: its beat, at `t`; its first blow lands at `blow`, or none does. `due`: when the replay lands each of them. */
+  begin(name: string, plan: Plan, t: number, blow: number | null, due: readonly number[] = []) {
+    this.won = false;
     const g = this.ground, c = g.cell;
     const sets = plan.sets === true, move = moveOf(name, plan.digs > 0, sets);
     const first = plan.on[0] ?? null;
@@ -137,7 +155,7 @@ export class Actor {
     const there = near ? contact : Math.max(t+30, contact-Math.min(70, (contact-t)*.26));
     const foe = first === null ? null : g.foe(first);
     this.played.push({
-      name, plan, move, began: t, contacts: [contact], landed: 0, was, ways: [{ t0: t, t1: there, from, to: goal }], mark, left: null, cleared: null,
+      name, plan, move, began: t, contacts: [contact], due, landed: 0, was, ways: [{ t0: t, t1: there, from, to: goal }], mark, left: null, cleared: null,
       to: foe === null ? null : { across: (foe.near-g.home)/g.tall, up: 0, tall: foe.tall/g.tall },
       seed: ++this.count,
     });
@@ -150,7 +168,7 @@ export class Actor {
     const move = { ...moveOf("delve_pick"), pieces: [] }, { home } = this.ground;
     this.played.push({
       name: "comes", plan: { spot: null, lead: 0, on: [], blows: [], digs: 0, metal: null, nth: 1, stood: false, then: null }, move,
-      began: t, contacts: [t-TAIL], landed: 0, was: REST, ways: [{ t0: t, t1: t+ms, from, to: home }], mark: home, left: "home", cleared: null, to: null, seed: ++this.count,
+      began: t, contacts: [t-TAIL], due: [], landed: 0, was: REST, ways: [{ t0: t, t1: t+ms, from, to: home }], mark: home, left: "home", cleared: null, to: null, seed: ++this.count,
     });
   }
 
@@ -206,7 +224,7 @@ export class Actor {
 
   /** The way on, once the act's last blow has landed at `t`. */
   private leave(r: Running, t: number) {
-    if (r.plan.then === null) this.go(r, t+STAY.home, this.ground.home, true);
+    if (r.plan.then === null) this.go(r, Math.max(t+STAY.home, this.won ? this.numbers : t), this.ground.home, true);
     else this.onward(r, t+STAY.on);
   }
   /** To her next card's place, from `t0`. */

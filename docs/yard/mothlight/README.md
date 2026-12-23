@@ -17,22 +17,28 @@ End your turn with exactly 1 energy and gain 2 Flame: +2 damage a hit for this f
 | Foes: health, moves, and the one rule each has about what you play | `content/foes.ts` |
 | What those rules do, their words, and the marks on a foe's plate | `mechanics/foes.ts` |
 | Who meets you together, and where | `content/coasts.ts` |
+| The hand on the water: what can be paid for high and lit, the rest low in the dark; the energy as flames beside it; the board a turn ends by | `client/skin/swell.ts` draws and moves them, `client/afloat.tsx` gives each card its beat and its turn to go under and flies a flame to the card it pays for; `client/table.tsx` says how large a card is (`handLay`, words at 16 px) |
 | What a card held over a foe would do | `client/outcome.tsx` |
 | The chart's rules, and every choice in the dark water | `content/road.ts` |
 | What an answer does, what waits for the next fights, how far the lantern shows, the way come | `mechanics/road.ts` |
 | Pay, prices, rest | `content/economy.ts` |
 | The wick and the lantern | `mechanics/wick.ts` |
-| The bodies: Pip and the foes | `client/skin/pip.ts`; `client/skin/foes.ts` names each foe's body, `client/skin/foes/` builds them out of `kit.ts` (the first fifteen are in `first.ts`), `client/skin/tells.ts` says what of the fight a body is told, so that its rule shows on it, and `client/skin/heirs.ts` who can still come, so that their bodies are built while you think |
+| The bodies: Pip and the foes | `client/skin/pip.ts`; `client/skin/foes.ts` names each foe's body, `client/skin/foes/` builds them out of `kit.ts` (the first fifteen are in `first.ts`), `client/skin/tells.ts` says what of the fight a body is told, so that its rule shows on it and Pip's health on Pip (well, worn under two thirds, hurt under a third), and `client/skin/heirs.ts` who can still come, so that their bodies are built while you think |
 | The foes drawn flat, for a screen without WebGL | `client/sprites.ts`, `client/skin/drawings/` |
 | The night, and the light in it | `client/skin/`: `light.ts` says how bright and how far by the state of the fight, `night.ts` draws the sky and the sea, `shores.ts` each act's shore and beacon, `dusk.ts` keeps a foe dark until the lantern reaches it, `show.ts` one frame of it all, `theatre.tsx` ties it to the shell's clock |
 | How a card or a foe strikes | `client/skin/blows.ts` reads it off the card's own data, so a new card has a blow without being named; a card named in its `OWN` has one to itself, drawn in `rares.ts`. `strikes.ts` draws each plan's blows and each foe's moves, and `client/beats.tsx` says when they come |
 | The opening pictures and the cover | drawn from the same scene: `node export-panels.mjs` in `yard/games/mothlight/`, run again when the night changes |
+| Pip, and the foe that beat him, in the paintings of the road; Pip on the chart | `client/skin/figures.ts` draws the fights' own bodies in the light of each painting, cut into parts, and `client/road/figure.ts` lays them over it, where they breathe. Who stands where, and in what stance, is said in the painting (`p.pip(...)` in `client/road/skin/pictures/`). Run `node export-panels.mjs cast` in `yard/games/mothlight/` when a painting, Pip or a foe changes (4 minutes); `node export-panels.mjs cast/names` draws one painting's, `cast/lost:moth_2_boss` the last page's with that foe, `cast/mark` the chart's |
 | The game on a phone held sideways | `client/phone/`: the fight (`fight.tsx`, placed by `layout.ts`), a card read before it is taken (`sheet.tsx`), the sea out to the window's edges (`edges.ts`) and at rest when nobody touches it (`calm.ts`), the chart (`chart.tsx`), the road's other pages (`road.tsx`), and what a tapped thing says and where its words stand (`words.tsx`); its style sheet is `client/skin/phone.ts`. The reward, the study, the title and the deck are the desk's, laid out for less room |
 | The chart, the shop, the cove, the wreck, the dark water, the last page | `client/road/` (their pictures, drawn by code: `client/road/skin/pictures/`) |
 | The picture on each card, by its id, one file a plan | `client/card-art/` (`kit.ts` says how one is made and holds the pen, `skin.ts` each plan's light, `things.ts` what several cards show; a card nobody has drawn shows an emblem of what it does) |
 | The picture of each relic, by its id | `client/relic-art/` (`kit.ts` holds the pen; `lanterns.ts` the six to start with, lit and dark; `lamps.ts`, `shore.ts` and `relics.ts` the rest; one nobody has drawn shows a thing its name speaks of, from `things.ts`) |
+| The lesson before a first run: three small waters of one move each, between the story and the lanterns. It comes by itself once, to a player who has no run behind them; Settings plays it again | `client/lesson/`: `waters.ts` has the positions and their words, `page.tsx` when it comes and what a wrong move does; `client/skin/lesson.ts` how it looks, and the dark between them: a wrong move puts the lantern out and it is struck again, a right one carries its flame to the next water. The shell's `lesson/` leads through it |
 | The title, the new run, a card or a relic to take, an upgrade | `client/pages/`; `client/views.tsx` says which page stands when |
-| Every sound and all the music, drawn by code in the page | `client/audio/` (`cues.ts` says what each event sounds like; `node games/mothlight/client/audio/render.ts OUT` writes a WAV, a picture and the measured levels of each) |
+| The string of lights over every page of a run: the relics, Pip's lantern at its lowest point, the rules and the settings on the quay | `client/string.tsx`, hung by `client/line.ts` (where each relic hangs, how the line stirs). In a fight `client/slice.tsx` counts what each relic did (`flares`) and the heavy blows (`gust`), and the line shows both as they fall. Nothing else stands in the top `topOf(box)` of a page (`client/table.tsx`: 66 at a desk, 40 on a phone) |
+| Pip's boat in the lower left corner: the purse, the deck and the chart, with Pip's health between fights and the piles in one | `client/boat.tsx`; `client/berth.ts` says how large it is, for all that leaves it room. Its things and the quay's are drawn in `client/relic-art/aboard.ts`, its hull and the rope in `client/skin/string.ts` |
+| How one page goes over into the next, with nothing cut | `client/turning.ts` sends what was chosen to where it is kept and has the rest, and the dark it lay on, fade; `client/sums.ts` lets a number in Pip's boat count a thing when it lands; `client/sewn.ts` sews a card that is made better; `client/road/arrive.ts` brings in the last page and its ferry |
+| Every sound and all the music, drawn by code in the page | `client/audio/` (`cues.ts` says what each event sounds like, `hurt.ts` when Pip's wings are heard to give out; `node games/mothlight/client/audio/render.ts OUT` writes a WAV, a picture and the measured levels of each) |
 | What comes next | [next.md](next.md) |
 
 Drag a card out of the hand onto the stage or onto a foe. A click or a tap never spends one; letting go back in the hand cancels. On a phone a tap lifts a card and shows it large with its rule and its upgrade; a tap on a foe or the sea then plays it, and dragging works as it does with a mouse. A tap on a stop of the chart says what waits there and lights the ways through it; a second tap, or its warm button, sails. Held upright, it asks for the turn.
@@ -45,11 +51,11 @@ An act is a chart of nine rows and then its beacon. Every way on is seen from th
 
 | Stop | What it does |
 | --- | --- |
-| Fight | Gold and a card. |
-| Hard fight | More gold, and one of two relics. An act has two or three; a way meets one or two. |
-| Cove | Rest, or upgrade a card. Before that a warm bed heals as much as a rest for 4 gold a health, once (`BED`). |
+| Fight | A button or two, and a card. |
+| Hard fight | More buttons, and one of two relics. An act has two or three; a way meets one or two. |
+| Cove | Rest, or upgrade a card. Before that a warm bed heals as much as a rest for 2 buttons per 5 health, once (`BED`). |
 | Shop | Five cards, three relics, and a fire that takes a card for a price it says once asked. |
-| Wreck | One of two relics, or gold. |
+| Wreck | One of two relics, or buttons. |
 | Dark water | One of 18 choices, six an act (`choices`), or an ambush: a fight that pays better, whose foes start with more Flame. That Flame does not add to what an answer left waiting for them: the greater of the two counts. You may always sail on past a choice; that gives nothing. |
 
 A lit lantern shows what is in the dark water: one row ahead, and one more for each fight in a row it has stayed lit. What it has once shown stays on the chart.
@@ -58,7 +64,7 @@ A fight added to an act in `content/coasts.ts` is on the road without another wo
 
 A choice is data: two lines and its answers, each a list of `Change`s. The page, the text game and the test players all read what an answer does from that list, so an answer cannot do what it does not say. `worth` in `mechanics/road.ts` puts a rough price in health on each change; the answers of one choice should come out close. An answer cannot be given when its price cannot be paid, or when nothing in it would help; if only a part would do nothing, the rest is still given and the page leaves that part out.
 
-Putting the lantern out buys the big things (a rare card, two upgrades, 80 gold, 12 max health) only when it has 2 lights, and the relic when it has 3 (`lanternOut`'s `least`). One light buys health or a little gold.
+Putting the lantern out buys the big things (a rare card, two upgrades, 8 buttons, 12 max health) only when it has 2 lights, and the relic when it has 3 (`lanternOut`'s `least`). One light buys health or a few buttons.
 
 A chart keeps its picture for the whole act: it is drawn from the act's seed and the ways it began with, because an answer can open new ones.
 

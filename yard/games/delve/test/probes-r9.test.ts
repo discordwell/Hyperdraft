@@ -178,7 +178,7 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
   it("F5: Temper's words say when it rings, not a second thing it does, in fewer words than the 113 they were", () => {
     const t = words("temper");
     expect(t).not.toMatch(/at each Work it lifts a card/);
-    expect(t).toMatch(/ Noise 1 when laid or lifting\. The forge can't raise it\.$/);
+    expect(t).toMatch(/ Noise 1 laid or lifting\.$/);
     expect(t.split(/\s+/).length).toBeLessThan(113);
   });
 

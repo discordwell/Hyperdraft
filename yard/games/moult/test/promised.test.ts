@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { cardId, createLog, legalActions, modulesOf, newRun, observe, relicId, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { cardId, createLog, favorId, gainFavor, legalActions, modulesOf, newRun, observe, relicId, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import { promised } from "../mechanics/things.ts";
@@ -63,7 +63,7 @@ describe("what the map promises", () => {
         expect(got.card, says).toBe(/a card/.test(says));
         const some = /(a|two) relics?\b/.exec(says);
         expect(got.relics, says).toBe(some === null ? 0 : NUMBER[some[1]!]);
-        const range = /(\d+) to (\d+) gold/.exec(says);
+        const range = /(\d+) to (\d+) pearls/.exec(says);
         if (range !== null) expect(got.gold >= Number(range[1]) && got.gold <= Number(range[2]), `${got.gold}: ${says}`).toBe(true);
         else expect(got.gold > 0, `${got.gold}: ${says}`).toBe(false);
       });
@@ -174,7 +174,7 @@ it("with the Bill of Fare no card costs anything, whatever else makes it dearer,
 });
 
 // With any of these three on her the Dowager struck for up to 396 and hit nothing for as many as 90 turns: a miss kept
-// over a foe's quiet turn, and the Hinge held in every turn without a card (whole runs, 2026-12-23).
+// over a foe's quiet turn, and the Hinge held in every turn that called for it (whole runs, 2026-12-23).
 describe("the Dowager lands a hit within 20 turns on her who", () => {
   /** What she does each turn: the cards she plays of six she always holds, and whether it is a turn for the Hinge. */
   const WAYS: Readonly<Record<string, { readonly hand: string; readonly play: number }>> = { silk: { hand: "cut", play: 1 }, grease: { hand: "plate", play: 1 }, hinge: { hand: "cut", play: 0 } };
@@ -197,4 +197,107 @@ describe("the Dowager lands a hit within 20 turns on her who", () => {
       expect(hits).toBe(1);
     });
   }
+});
+
+// The Hinge paid for turns in which she did nothing, and against the King a player stood still on 3 of 8 (2026-12-23).
+describe("Number Nine's Hinge, which holds once a fight on her who ends a turn with 2 energy left,", () => {
+  /** Ten turns against the Dowager, `cuts` played in each: of the turns in which she strikes, which of the blows reach her; what the sign says as each turn ends. */
+  function tenTurns(cuts: number): { readonly lands: readonly boolean[]; readonly signs: readonly unknown[] } {
+    let state = newRun(game, { seed: seed(3), difficulty: "hard", relics: [relicId("hinge")], deck: Array.from({ length: 12 }, () => ({ card: cardId("cut"), upgraded: false })) });
+    state.run.act = 3;
+    startEncounter({ game, state, log: createLog(false) }, { caseId: "a3_dowager" as never, soured: false, street: null });
+    const lands: boolean[] = [], signs: unknown[] = [];
+    for (let turn = 0; turn < 10; turn++) {
+      for (let k = 0; k < cuts; k++) state = press(state, (key) => key.startsWith("play:"));
+      if (state.screen.screen !== "encounter") throw new Error("the fight is over");
+      state.screen.enc.player.block = 0;
+      for (const e of state.screen.enc.enemies) e.hp = 300;
+      state.run.hp = state.run.maxHp = 900;
+      const seen = observe(game, state).screen;
+      if (seen.view !== "encounter") throw new Error("the fight is over");
+      signs.push((viewOf(seen) as unknown as { door: unknown }).door);
+      const end = (from: GameState): GameState => press(from, (key) => key.startsWith("endTurn"));
+      const bare = structuredClone(state);
+      bare.run.relics = [];
+      const strikes = end(bare).run.hp < 900;
+      state = end(state);
+      if (!strikes) continue;
+      lands.push(state.run.hp < 900);
+      // The blow she decides on keeps its number while the door would stop it: it stood there as 0.
+      expect(seen.enemies.flatMap((e) => e.intent?.parts ?? []).some((p) => p.part === "hit" && p.perHit > 0)).toBe(true);
+    }
+    return { lands, signs };
+  }
+  it("keeps off the first blow and no other, and a turn without a blow does not use it up", () => {
+    const { lands, signs } = tenTurns(1);
+    expect(lands.length).toBeGreaterThan(2);
+    expect(lands).toEqual(lands.map((_, k) => k > 0));
+    expect(new Set(signs)).toEqual(new Set(["shuts", "used"]));
+  });
+  it("does not hold with 1 energy left", () => {
+    const { lands, signs } = tenTurns(2);
+    expect(lands.every((x) => x)).toBe(true);
+    expect(new Set(signs)).toEqual(new Set(["ready"]));
+  });
+});
+
+// Quicklime that ended the fight was still on the belt after it, twice (two hand runs, 2026-12-23).
+describe("a jar is gone once it is used", () => {
+  const JARS = Object.values(game.content.cards).filter((c) => "favor" in c && c.favor === true).map((c) => (c.id as string).replace("jar_", ""));
+  /** The first fight, its foes at 1 health, with this jar on the belt; Spall is down, so a jar that is a moult kills too. */
+  function drunk(jar: string): GameState {
+    let state = newRun(game, { seed: seed(1), difficulty: "hard", deck: ["spall", "cut", "cut", "cut", "cut"].map((c) => ({ card: cardId(c), upgraded: false })) });
+    gainFavor({ game, state, log: createLog(false) } as never, favorId(jar));
+    state = press(state, (k) => k.startsWith("travel:"));
+    if (state.screen.screen !== "encounter") throw new Error("no fight there");
+    const spall = Object.values(state.run.deck).find((c) => c.card === "spall")!.uid, bottle = state.screen.enc.rack![0]!.card;
+    state = press(state, (k) => k === `play:${spall}`);
+    if (state.screen.screen !== "encounter") throw new Error("the fight is over");
+    for (const e of state.screen.enc.enemies) e.hp = 1;
+    return press(state, (k) => k.startsWith(`play:${bottle}`));
+  }
+  it.each(JARS)("%s", (jar) => expect(drunk(jar).run.favors ?? []).toEqual([]));
+  it("and two of them end the fight", () => expect(JARS.filter((jar) => drunk(jar).screen.screen !== "encounter").sort()).toEqual(["guts", "lime"]));
+});
+
+// With every attack doubled, and all it did beside the blow, four hand players of four ended the fight on turn 1 (2026-12-23).
+it("with the Gin Trap only the blow of an attack comes twice, and once after a moult that turn", () => {
+  const foe = (state: GameState) => { if (state.screen.screen !== "encounter") throw new Error("the fight is over"); return state.screen.enc.enemies[0]!; };
+  const said = (state: GameState): string[] => { const { screen } = observe(game, state); return screen.view === "encounter" ? screen.hand.map((c) => c.text) : []; };
+  const plays = (state: GameState, card: string): GameState => press(state, (k) => Object.values(state.run.deck).some((c) => c.card === card && k.startsWith(`play:${c.uid}`)));
+  const start = fighting(["trap"], ["nut", "cut"], 15);
+  foe(start).hp = 60;
+  const once = plays(start, "nut"), moulted = press(start, (k) => k.startsWith("mech:")), after = plays(moulted, "nut");
+  expect(said(start)[0]).toContain("Deal 7 damage twice.");
+  expect([foe(once).hp, foe(once).statuses.exposed]).toEqual([60 - 14, 2]);
+  expect(said(moulted)[0]).not.toContain("twice");
+  expect([foe(after).hp, foe(after).statuses.exposed]).toEqual([60 - 7 - 3, 2]);
+});
+
+/** Two foes with this much health, no Shell, and a hand of one card played at the first of them: what each has left; one that fell for good is not there. */
+function against(caseId: string, relics: readonly string[], card: string, hp: readonly number[], upgraded = false): Record<number, number> {
+  let state = newRun(game, { seed: seed(3), difficulty: "hard", relics: relics.map((r) => relicId(r)), deck: Array.from({ length: 10 }, () => ({ card: cardId(card), upgraded })) });
+  startEncounter({ game, state, log: createLog(false) }, { caseId: caseId as never, soured: false, street: null });
+  if (state.screen.screen !== "encounter") throw new Error("no fight there");
+  state.screen.enc.enemies.forEach((e, k) => Object.assign(e, { hp: hp[k], block: 0 }));
+  const first = state.screen.enc.enemies[0]!.uid;
+  state = press(state, (k) => k.startsWith("play:") && k.endsWith(`:e${first}`));
+  return Object.fromEntries((state.screen.screen === "encounter" ? state.screen.enc.enemies : []).map((e) => [e.uid, e.hp]));
+}
+// The hits of All Four at Once went on through a whole row, and that was the work of two other things (hand runs, 2026-12-23).
+describe("a card's hits left when its foe has fallen", () => {
+  it("are lost", () => {
+    expect(against("a3_coursers", [], "four", [1, 50])).toEqual({ 2: 50 });
+    expect(against("a3_coursers", ["trap"], "joint", [5, 50])).toEqual({ 2: 50 });
+  });
+  it("go on with the Two Collars, and of And the One Behind Him, with what the killing hit had over", () => {
+    expect(against("a3_coursers", ["couple"], "four", [1, 50])).toEqual({ 2: 47 });
+    expect(against("a3_coursers", ["couple", "trap"], "joint", [5, 50])).toEqual({ 2: 50 - 2 - 7 });
+    expect(against("a3_coursers", ["trap"], "behind", [5, 50])).toEqual({ 2: 50 - 11 - 16 });
+  });
+  // "Nothing hurts it", and a left-over hit of All Four at Once+ killed it as it got up (a hand run, 2026-12-23).
+  it("do nothing to a Blackbeetle that gets up without its head", () => {
+    expect(against("a2_beetles", [], "four", [1, 50], true)).toEqual({ 1: 1, 2: 50 });
+    expect(against("a2_beetles", ["couple"], "four", [1, 50], true)).toEqual({ 1: 1, 2: 47 });
+  });
 });

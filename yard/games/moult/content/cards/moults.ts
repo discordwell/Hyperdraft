@@ -6,7 +6,7 @@ import { atLeast, card, cracked, does, draw, hit, just, lasts, numb, on, own, ru
 /** Health each moult after the first in a turn costs, where a card lets her moult as often as she likes. */
 const STRAIN = [3, 2] as const;
 const strain = (up: number): number => STRAIN[up > 0 ? 1 : 0];
-const oftens = (start: string): [string, string] => [`${start} for no energy, as often as you like. After the first in a turn, each costs ${STRAIN[0]} health.`, `${start} for no energy, as often as you like. After the first in a turn, each costs ${STRAIN[1]} health.`];
+const oftens = (start: string): [string, string] => [`${start} all you like, for no energy. After the first in a turn, each costs ${STRAIN[0]} health.`, `${start} all you like, for no energy. After the first in a turn, each costs ${STRAIN[1]} health.`];
 
 export const moultCards: CardDef[] = [
   card("eyes", "Crab's Eyes", "starter", 1, (up) => [does(up ? "eyesHalf" : "eyes", 12)], ["The next time you moult, gain #0 Shell straight after.", "The next time you moult, straight after it gain half of what you shed, #0 at least."]),
@@ -16,7 +16,7 @@ export const moultCards: CardDef[] = [
   card("split", "Split the Back", "uncommon", 0, (up) => [up ? does("moultAt", 3) : does("moult")], ["Moult.", "Moult, at 1 Might for every #0 Shell%mightAtThree."], { moults: true }),
   card("halfway", "When You've Finished", "uncommon", 1, (up) => [does("halfway", up ? 2 : 1)], ["When their turn ends, moult. The Shell they knocked off you this turn counts too.", "When their turn ends, moult. The Shell they knocked off you this turn counts twice."]),
   card("already", "Already Split", "uncommon", 0, () => [], oftens("While this is in your hand, moult"), { unplayable: true, splits: strain }),
-  card("skin", "Skin and All", "uncommon", 0, (up) => [does("skin", up ? 1 : 3)], ["Moult, but keep your Shell. Lose #0 health.", "Moult, but keep your Shell. Lose #0 health."], { moults: true, needs: (up) => ({ is: atLeast(own("health"), up ? 2 : 4), why: "You would not live through it." }) }),
+  card("skin", "Skin and All", "uncommon", 0, (up) => [does("skin", up ? 1 : 3)], ["Moult, but keep your Shell. It gives no more Might this turn. Lose #0 health.", "Moult, but keep your Shell. It gives no more Might this turn. Lose #0 health."], { moults: true, needs: (up) => ({ is: atLeast(own("health"), up ? 2 : 4), why: "You would not live through it." }) }),
   lasts("skinoff", "Flung Skin", "uncommon", 1, () => [], (up) => [on("moulted", [cracked(1, "allEnemies"), ...(up ? [numb(1, "allEnemies")] : [])])], ["When you moult, every foe is Cracked #t0.0.", "When you moult, every foe is Cracked #t0.0 and Numb #t0.1."]),
   card("half", "Back Half First", "uncommon", 1, (up) => [does("shedHalf", up ? 3 : 5)], ["Shed half your Shell for Might%halfAtFive. Nobody smells it.", "Shed half your Shell, at 1 Might for every #0%halfAtThree. Nobody smells it."], { needs: (up) => ({ is: atLeast(own(up ? "halfAtThree" : "halfAtFive"), 1), why: "Half your Shell is not enough for 1 Might." }) }),
   card("holdit", "Nobody In There", "uncommon", 2, (up) => [does("decoy", up ? 2 : 1)], ["The next time you are hit, moult first. The hit lands on the empty shell.", "The next time you are hit, moult first. The hit lands on the empty shell, and all that was in it falls on the foe."]),

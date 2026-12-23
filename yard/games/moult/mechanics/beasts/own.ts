@@ -39,8 +39,10 @@ export type Beasts = {
   last: CardUid | null; sham: boolean | null;
   /** The card a foe has just had in her stead: it goes to the discard pile, whatever it is. */
   eaten: CardUid | null;
-  /** The shells Perkin Loy has to put on, the one he wears or runs for, and the health left in that one while he is in her cast; `big`: the biggest cast she has left him; `falls`: the shell that has still to come down on her; `broke`: a blow of hers has just broken one, and is not over. */
-  loy: { readonly shells: readonly string[]; at: number; left: number; big?: number; falls?: string; broke?: true } | null;
+  /** The shells Perkin Loy has to put on, the one he wears or runs for, and the health left in that one while he is in her cast; `falls`: the shell that has still to come down on her. */
+  loy: { readonly shells: readonly string[]; at: number; left: number; falls?: string } | null;
+  /** Who has just been broken and goes on as another, and the card or jar of hers that did it; null where a moult did. */
+  brokenBy?: { readonly foe: EnemyUid; readonly by: CardUid | null };
 };
 export type S = Fight & { beasts: Beasts };
 
@@ -57,6 +59,8 @@ export type At = {
   readonly anew: (e: EnemyState) => At;
   /** What another kind is still to be, after it. */
   readonly after: (id: string) => readonly Coming[];
+  /** A move of its own or of another kind it may become, or that kind's first, as it would land next turn: its name, its first hit and how many. `kept`: what is kept of it by then, where that is another than now. */
+  readonly opens: (id: string, move?: string, kept?: Partial<Own>) => { readonly name: string; readonly n: number; readonly times: number };
   /** The hardest single hit in the move another foe shows now; 0 for one that does not strike. */
   readonly blowOf: (e: EnemyState) => number;
   /** What a move lands for now, statuses and all: its first hit and how many of them, or all it does together. */
@@ -88,11 +92,17 @@ export type RuleOf<R> = {
   /** The same of any hit, a relic's too, as it lands: no forecast asks. */
   readonly bears?: (a: At, r: R, n: number) => number;
   readonly more?: (a: At, r: R) => number;
+  /** The health no hit takes it below now; null where there is none. */
+  readonly floor?: (a: At, r: R) => number | null;
+  /** The rule holds no longer, and its words go. */
+  readonly over?: (a: At, r: R) => boolean;
   /** What a hit of hers does there now in place of any harm, said on the card. */
   readonly instead?: (a: At, r: R) => string | null;
   /** Whether she can hit it at all; whether it keeps her from every other foe. */
   readonly open?: (a: At, r: R) => boolean;
   readonly bars?: (a: At, r: R) => boolean;
+  /** It has come to do so in this turn of hers, at a hit. */
+  readonly shutNow?: (a: At, r: R) => boolean;
   /** It has grown into her: she cannot moult, and Shell she would gain goes on it. */
   readonly roots?: (a: At, r: R) => boolean;
   /** Its lunge, once it has smelled her, where that is not the usual one. */
@@ -134,6 +144,10 @@ export type RuleOf<R> = {
   readonly settled?: (a: At, r: R) => void;
   /** The card it kept from doing anything. */
   readonly ate?: (a: At, r: R, card: CardUid) => void;
+  /** Of the Might a moult gives her now, what it takes for itself. */
+  readonly sips?: (a: At, r: R) => number;
+  /** She plays a card, and it has done nothing yet. */
+  readonly plays?: (a: At, r: R, card: CardUid) => void;
   /** She has climbed out. True: it is gone with the old shell. */
   readonly moulted?: (a: At, r: R) => void | true;
   /** She has ended her turn: from here to `begun` nothing that happens is her doing. */
@@ -159,6 +173,20 @@ export const SELF: EffectCtx = { source: { src: "module", id: MOULT }, target: n
 export const PLAYER: UnitRef = { unit: "player" };
 export const unit = (e: Pick<EnemyState, "uid">): UnitRef => ({ unit: "enemy", uid: e.uid });
 export const yourTurn = (es: EncSim): boolean => es.enc.phase === "player";
+/** One that she broke has got up as another: the rest of that blow is lost on it. */
+export const breaksBy = (a: At): void => { if (yourTurn(a.es)) a.s.beasts.brokenBy = { foe: a.e.uid, by: a.es.enc.piles.resolving }; };
+/**
+ * What lands on it now is the rest of the blow that broke it. The mark is that card's or that jar's and nobody else's: one that was to be
+ * taken off as the blow ended was never taken off after a jar, and the next Cut said 25 and did nothing (2026-12-23, by hand).
+ */
+export const isRest = (a: At): boolean => { const { brokenBy: b } = a.s.beasts; return b !== undefined && b.foe === a.e.uid && b.by === a.es.enc.piles.resolving; };
+/**
+ * A blow that comes next turn whatever she does, told a turn before it. The Doorhead's and the Master Gunner's came on one turn, 99 of
+ * them, and on the turn before the one kept the door and the other had 40 in the claw (2026-12-23).
+ */
+export const nextBlow = (a: At, move: string, kept?: Partial<Own>): readonly FoeTrait[] => { const { name, n, times } = a.opens(a.e.enemy as string, move, kept); return [{ id: "next", name: "Next turn", n: n * times, says: `${name}, ${n}${times > 1 ? `, ${times} times` : ""}.` }]; };
+/** The quarter of its health that some keep whatever she deals them. */
+export const quarterOf = (e: Pick<EnemyState, "maxHp">): number => Math.ceil(e.maxHp / 4);
 /** She has a limb to spare. */
 export const spare = (a: Pick<At, "s">): boolean => a.s.lost < TUNING.limbs - 1;
 export const soft = (es: EncSim): boolean => es.enc.player.block === 0;

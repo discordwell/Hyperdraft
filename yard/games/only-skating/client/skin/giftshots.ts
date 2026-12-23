@@ -1,16 +1,19 @@
 import * as T from 'three';
 import type { BlessingId, Kind } from '../../mechanics/types.ts';
-import { type At, C, Kit, glow } from './partkit.ts';
+import { type At, C, Kit, type Lights, dirty, glow, print } from './partkit.ts';
 
 /**
  * The dark gods' gifts, one picture a blessing: the thing itself, lit, held out of the dark in long bone hands. It is
  * drawn a thumb's width across on a phone, so each is one plain thing that says what the blessing does, in its own
- * colour. A god's gifts share the light behind them.
+ * colour. It is painted as a board part is (partkit.ts); a god's gifts share the light behind them.
  */
 export type GiftShot = { readonly god: Kind; readonly from?: readonly [number, number]; readonly build: (k: Kit) => void };
 
-const LIGHT: Readonly<Record<Kind, number>> = { spin: 0x8a4dff, grind: 0xe03a8c, flip: 0x3f6bff, hands: 0x19b7a0 };
-const BONE = 0x8d8aa0, CLAW = 0xd9d4ea, BLOOD = 0xd0142c, VINE = 0x3f9a45;
+const LIGHT: Readonly<Record<Kind, Lights>> = {
+  spin: { haze: [.48, .27, .92], far: [.2, .06, .42] }, grind: { haze: [.78, .19, .47], far: [.34, .05, .2] },
+  flip: { haze: [.2, .36, .95], far: [.07, .1, .42] }, hands: { haze: [.1, .62, .54], far: [.03, .24, .24] },
+};
+const BONE = 0xa9a4b4, CLAW = 0xe6e0d8, BLOOD = 0xb02432, VINE = 0x5a9048;
 
 const deg = Math.PI/180;
 const shield: readonly (readonly [number, number])[] = [[0, 1.02], [.42, .84], [.84, .8], [.82, .1], [.6, -.46], [0, -.98], [-.6, -.46], [-.82, .1], [-.84, .8], [-.42, .84]];
@@ -28,31 +31,31 @@ const leaf = (k: Kit, at: At, turn: number, size = 1): void => { k.cut(VINE, [[0
 
 export const GIFT_SHOTS: Readonly<Record<BlessingId, GiftShot>> = {
   // Energy: a bolt.
-  frenzy: { god: 'spin', from: [-18, 6], build(k) { k.cut(glow(0xffd92e), bolt, .3, {}, [], .05); k.cut(C.orange, bolt, .24, { at: [.05, -.04, -.1], size: 1.1 }); } },
+  frenzy: { god: 'spin', from: [-18, 6], build(k) { k.cut(C.brass, bolt, .3, { size: 1.06 }, [], .07); k.cut(glow(0xffe27a), bolt, .06, { at: [0, 0, .24], size: .62 }, [], .03); } },
   // Spins that never dull: a saw blade.
   edge: { god: 'spin', from: [22, 10], build(k) {
     const teeth = Array.from({ length: 28 }, (_, i) => { const a = (i*360/28)*deg, r = i%2 === 0 ? 1.04 : .8, b = a+(i%2 === 0 ? .16 : 0); return [Math.cos(b)*r, Math.sin(b)*r] as const; });
-    k.cut(C.steel, teeth, .08); k.ring(C.dark, .58, .035, { at: [0, 0, .07] }); k.rod(C.red, [0, 0, -.1], [0, 0, .12], .34); k.rod(C.black, [0, 0, -.11], [0, 0, .14], .12);
+    k.cut(C.bright, teeth, .08); k.ring(C.dark, .58, .035, { at: [0, 0, .07] }); k.rod(C.red, [0, 0, -.1], [0, 0, .12], .34); k.rod(C.black, [0, 0, -.11], [0, 0, .14], .12);
   } },
   // Harder hits for her own blood: a drop and the knife that let it.
-  bloodIn: { god: 'spin', build(k) {
-    k.cut(BLOOD, drop, .5, { at: [-.24, -.02, 0], size: .98 }, [], .12); k.ball(glow(0xffb0b0), .1, { at: [-.48, -.36, .4], size: [.8, 1.5, .4] });
-    const at = k.sub({ at: [.5, .12, .22], turn: [0, 0, -14] }); at.cut(C.steel, [[-.13, -.1], [.13, -.1], [.13, .7], [0, 1.02], [-.13, .7]], .07); at.box(C.gold, .56, .1, .2, { at: [0, -.16, 0] }); at.rod(C.mud, [0, -.2, 0], [0, -.74, 0], .085); at.ball(C.gold, .12, { at: [0, -.8, 0] });
+  bloodIn: { god: 'spin', from: [22, -14], build(k) {
+    k.cut(BLOOD, drop, .5, { at: [-.24, -.02, 0], size: .98 }, [], .12); k.ball(glow(0xffb8b8), .07, { at: [-.48, -.36, .4], size: [.8, 1.6, .4] });
+    const at = k.sub({ at: [.5, .12, .22], turn: [0, 0, -14] }); at.cut(C.bright, [[-.13, -.1], [.13, -.1], [.13, .7], [0, 1.02], [-.13, .7]], .07); at.box(C.gold, .56, .1, .2, { at: [0, -.16, 0] }); at.rod(C.mud, [0, -.2, 0], [0, -.74, 0], .085); at.ball(C.gold, .12, { at: [0, -.8, 0] });
   } },
   // Block every turn: a shield of stone.
-  callus: { god: 'grind', from: [-20, 6], build(k) { k.cut(C.dark, shield, .2, { at: [0, 0, -.05], size: 1.06 }); k.cut(C.stone, shield, .3, { size: .9 }, [], .06); k.ball(C.slate, .3, { at: [0, .08, .16], size: [1, 1, .6] }); for (const [x, y] of [[-.5, .54], [.5, .54], [0, -.6]] as const) k.ball(C.dark, .08, { at: [x, y, .2] }); } },
+  callus: { god: 'grind', from: [26, -16], build(k) { k.cut(C.steel, shield, .2, { at: [0, 0, -.05], size: 1.06 }); k.cut(C.cream, shield, .3, { size: .9 }, [], .06); k.ball(C.slate, .3, { at: [0, .08, .16], size: [1, 1, .6] }); for (const [x, y] of [[-.5, .54], [.5, .54], [0, -.6]] as const) k.ball(C.dark, .08, { at: [x, y, .2] }); } },
   // Block that stays: the shield grown over.
-  overgrowth: { god: 'grind', from: [16, 6], build(k) {
+  overgrowth: { god: 'grind', from: [22, -12], build(k) {
     k.cut(C.slate, shield, .26, { size: .92 }, [], .05);
     k.wire(VINE, [[-.95, -.75, .1], [-.5, -.45, .34], [.2, -.5, .34], [.62, -.1, .32], [.1, .1, .36], [-.56, .06, .34], [-.62, .5, .32], [0, .52, .36], [.6, .66, .3], [.9, 1, .1]], .085);
     for (const [x, y, t] of [[-.5, -.42, 30], [.3, -.42, -30], [.6, 0, -70], [-.2, .12, 20], [-.62, .4, 60], [.1, .56, 10], [.7, .76, -40]] as const) leaf(k, [x, y, .42], t, .62);
   } },
   // More most health, and healing: a heart with a shoot in it.
-  regrowth: { god: 'grind', from: [-14, 6], build(k) { k.cut(C.red, heart, .34, { at: [0, -.2, 0], size: 1.02 }, [], .12); k.wire(VINE, [[0, .1, .2], [.02, .5, .1], [-.04, 1, 0]], .06); leaf(k, [-.02, .62, .06], 58, .95); leaf(k, [-.02, .8, .06], -52, 1.05); } },
+  regrowth: { god: 'grind', from: [24, -16], build(k) { k.cut(C.red, heart, .34, { at: [0, -.2, 0], size: 1.02 }, [], .12); k.wire(VINE, [[0, .1, .2], [.02, .5, .1], [-.04, 1, 0]], .06); leaf(k, [-.02, .62, .06], 58, .95); leaf(k, [-.02, .8, .06], -52, 1.05); } },
   // More cards: a fan of them.
-  more: { god: 'flip', build(k) { card(k, C.pink, -.62, -.04, 30, -.12); card(k, C.blue, -.22, .16, 10, -.04); card(k, C.orange, .22, .16, -10, .04); card(k, C.mint, .62, -.04, -30, .12); } },
+  more: { god: 'flip', from: [20, -14], build(k) { card(k, C.pink, -.62, -.04, 30, -.12); card(k, C.blue, -.22, .16, 10, -.04); card(k, C.orange, .22, .16, -10, .04); card(k, C.mint, .62, -.04, -30, .12); } },
   // A trick counted twice: a mark, and the same again.
-  again: { god: 'flip', from: [-16, 8], build(k) { k.star(C.blue, 1, 5, { at: [.42, .36, -.3], size: [.86, .86, 1.4] }, .5); k.star(C.yellow, 1, 5, { at: [-.28, -.22, .2], size: [.96, .96, 1.4] }, .5); } },
+  again: { god: 'flip', from: [24, -16], build(k) { k.star(C.blue, 1, 5, { at: [.42, .36, -.3], size: [.86, .86, 1.4] }, .5); k.star(C.yellow, 1, 5, { at: [-.28, -.22, .2], size: [.96, .96, 1.4] }, .5); } },
   // What is left glowing: a lantern.
   afterglow: { god: 'flip', from: [-20, 8], build(k) {
     k.rod(C.dark, [0, -1, 0], [0, -.8, 0], .56, .5); k.rod(C.dark, [0, .5, 0], [0, .72, 0], .5, .2); k.ring(C.dark, .24, .05, { at: [0, .92, 0] });
@@ -60,17 +63,17 @@ export const GIFT_SHOTS: Readonly<Record<BlessingId, GiftShot>> = {
     for (let i = 0; i < 6; i++) { const a = i*60*deg; k.rod(C.dark, [Math.cos(a)*.47, -.8, Math.sin(a)*.47], [Math.cos(a)*.47, .52, Math.sin(a)*.47], .04); }
   } },
   // Grip kept for what is coming: an eye.
-  foresight: { god: 'hands', from: [0, 0], build(k) { k.ball(C.white, .92); k.ball(0x19b7a0, .5, { at: [0, 0, .55], size: [1, 1, .78] }); k.ball(C.black, .27, { at: [0, 0, .8], size: [1, 1, .7] }); k.ball(glow(C.white), .1, { at: [-.17, .2, .98] }); for (const [a, l] of [[150, .5], [205, .44], [330, .5], [20, .4], [265, .4]] as const) k.wire(BLOOD, [[Math.cos(a*deg)*.9, Math.sin(a*deg)*.9, .2], [Math.cos((a+7)*deg)*.76, Math.sin((a+7)*deg)*.76, .52], [Math.cos(a*deg)*l*1.25, Math.sin(a*deg)*l*1.25, .72]], .022); } },
+  foresight: { god: 'hands', from: [0, 0], build(k) { k.ball(C.white, .92); k.ball(0x4fa79c, .5, { at: [0, 0, .55], size: [1, 1, .78] }); k.ball(C.black, .27, { at: [0, 0, .8], size: [1, 1, .7] }); k.ball(glow(C.white), .07, { at: [-.17, .2, .99] }); for (const [a, l] of [[150, .5], [205, .44], [330, .5], [20, .4], [265, .4]] as const) k.wire(BLOOD, [[Math.cos(a*deg)*.9, Math.sin(a*deg)*.9, .2], [Math.cos((a+7)*deg)*.76, Math.sin((a+7)*deg)*.76, .52], [Math.cos(a*deg)*l*1.25, Math.sin(a*deg)*l*1.25, .72]], .022); } },
   // They close in late: an hourglass.
   loophole: { god: 'hands', from: [-16, 10], build(k) {
     for (const y of [-1, 1]) k.rod(C.brass, [0, y-.07, 0], [0, y+.07, 0], .66);
-    const glass = new T.MeshPhongMaterial({ color: 0xbfe9ff, transparent: true, opacity: .32, shininess: 120, side: T.DoubleSide });
+    const glass = new T.MeshBasicMaterial({ color: 0xbfe9ff, transparent: true, opacity: .2, side: T.DoubleSide, depthWrite: false });
     k.put(new T.LatheGeometry([[.52, -.93], [.54, -.6], [.36, -.26], [.07, 0], [.36, .26], [.54, .6], [.52, .93]].map(([x, y]) => new T.Vector2(x, y)), 40), glass);
-    k.put(new T.ConeGeometry(.46, .5, 32), glow(0xffc23c), { at: [0, -.68, 0] }); k.put(new T.ConeGeometry(.42, .5, 32), glow(0xffc23c), { at: [0, .36, 0], turn: [180, 0, 0] }); k.rod(glow(0xffc23c), [0, -.6, 0], [0, .1, 0], .03);
+    k.put(new T.ConeGeometry(.46, .5, 32), C.gold, { at: [0, -.68, 0] }); k.put(new T.ConeGeometry(.42, .5, 32), C.gold, { at: [0, .36, 0], turn: [180, 0, 0] }); k.rod(C.gold, [0, -.6, 0], [0, .1, 0], .03);
     for (const a of [40, 160, 280]) k.rod(C.brass, [Math.cos(a*deg)*.6, -1, Math.sin(a*deg)*.6], [Math.cos(a*deg)*.6, 1, Math.sin(a*deg)*.6], .05);
   } },
   // A first card for less: one out of a sleeve.
-  upTheSleeve: { god: 'hands', from: [-12, 4], build(k) {
+  upTheSleeve: { god: 'hands', from: [18, -10], build(k) {
     const at = k.sub({ turn: [0, 0, -24] }); card(at, C.red, 0, .52, 0, 0);
     at.rod(C.black, [0, -1.15, 0], [0, .08, 0], .62, .56, 40); at.ring(C.white, .58, .07, { at: [0, .1, 0], turn: [90, 0, 0] }); for (const y of [-.2, -.46]) at.ball(C.gold, .08, { at: [.2, y, .56] });
   } },
@@ -86,25 +89,15 @@ function hands(k: Kit): void {
   for (const s of [-1, 1]) for (const [y, far] of [[.86, 1.06], [.42, .98], [0, 1.02]] as const) finger(k, [[s*2.3, y+.7*s*.3+.5, -.2], [s*1.72, y+.52, .3], [s*1.36, y+.24, .44], [s*far, y-.1, .42]], .1);
 }
 
-const flat = 'varying vec2 p;void main(){p=uv;gl_Position=vec4(position.xy,0.,1.);}';
-/** The dark they stand in, the god's light behind the thing. */
-const DARK = 'varying vec2 p; uniform vec3 light; void main(){ float d=length(p-vec2(.5,.54)); vec3 c=mix(light*.78,vec3(.045,.03,.085),smoothstep(.06,.56,d)); float ray=.5+.5*sin(atan(p.y-.54,p.x-.5)*14.); c+=light*.13*ray*smoothstep(.55,.15,d); gl_FragColor=vec4(c,1.); }';
-
 /** Draws a gift over the whole of the renderer's canvas, `size` across. */
 export function drawGift(renderer: T.WebGLRenderer, shot: GiftShot, size: number): void {
-  const scene = new T.Scene(), thing = new Kit(), held = new Kit(), light = new T.Color(LIGHT[shot.god]);
+  const scene = new T.Scene(), thing = new Kit(), held = new Kit();
   shot.build(thing);
   // Turned to where it is seen from, and brought to one size: its farthest point stands a unit from its middle.
   const [round, up] = shot.from ?? [0, 0]; thing.root.rotation.set(up*deg, -round*deg, 0); thing.root.updateMatrixWorld(true);
   const box = new T.Box3().setFromObject(thing.root), mid = box.getCenter(new T.Vector3()), wide = box.getSize(new T.Vector3()), s = 2.16/Math.max(wide.x, wide.y);
-  thing.root.scale.setScalar(s); thing.root.position.copy(mid).multiplyScalar(-s).add(new T.Vector3(0, .1, 0));
-  hands(held); scene.add(thing.root, held.root);
-  scene.add(new T.HemisphereLight(0xffffff, 0x4a3a78, 1.6));
-  const key = new T.DirectionalLight(0xfff3dd, 2.2); key.position.set(-2, 3.2, 4.4);
-  for (const x of [-3, 3]) { const rim = new T.DirectionalLight(light, 2.6); rim.position.set(x, 1, -2.4); scene.add(rim); }
-  const lens = new T.PerspectiveCamera(24, 1, .1, 60); lens.position.set(0, 0, 7.6); scene.add(key);
-  const back = new T.Scene(), ground = new T.ShaderMaterial({ vertexShader: flat, fragmentShader: DARK, uniforms: { light: { value: light.clone().convertLinearToSRGB() } }, depthWrite: false });
-  back.add(new T.Mesh(new T.PlaneGeometry(2, 2), ground));
-  renderer.setSize(size, size, false); renderer.setRenderTarget(null); renderer.autoClear = false; renderer.clear(); renderer.render(back, lens); renderer.clearDepth(); renderer.render(scene, lens);
-  scene.traverse(o => { if (o instanceof T.Mesh) o.geometry.dispose(); });
+  dirty(thing.root); thing.root.scale.setScalar(s); thing.root.position.copy(mid).multiplyScalar(-s).add(new T.Vector3(0, .1, 0));
+  hands(held); dirty(held.root); scene.add(thing.root, held.root);
+  const lens = new T.PerspectiveCamera(24, 1, .1, 60); lens.position.set(0, 0, 7.6); lens.updateMatrixWorld(true);
+  print(renderer, scene, lens, size, LIGHT[shot.god]);
 }
