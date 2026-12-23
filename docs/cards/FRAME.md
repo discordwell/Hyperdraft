@@ -26,7 +26,7 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
   emptyDeck: 'Every draw from an empty deck hurts.', calmDeck: false, // what running out does; `calmDeck` where it costs nothing
   reminder: (board) => 'Each Debt costs 1 today', // the odd rule, a few words over the button that ends the turn; null: not now
   turnName: (board) => 'Round 3 of 9', yourMove: () => 'Your turn', banner: () => null,
-  endMove, endWord, pickWord, modeName, dies, // which move ends the turn; its word; the button's word for an answer pointed out; what a mode is called; what counts as dead
+  endMove, endWord, pickWord, stopWord, modeName, dies, // which move ends the turn; its word; the button's word for an answer pointed out, and for doing without the target a card may have; what a mode is called; what counts as dead
   ends: (steps) => 1300,                      // how long the last blow is seen before the last page comes, in ms
 });
 ```

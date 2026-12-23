@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Callable, Optional
 
 from src.engine.finance_core import (
-    CARDS, DEFAULTS, FAST, FIXTURE, FLOOR_MOST, GEAR, HIDDEN, INSURED, ONE_DAY, ORDER, SLIPS, TRADER, TRAMPLES, Ask, Card, Floor, Piece,
+    CARDS, DEFAULTS, FAST, FIXTURE, FLOOR_MOST, GEAR, HIDDEN, INSURED, LEAVE, ONE_DAY, ORDER, SLIPS, TRADER, TRAMPLES, Ask, Card, Floor, Piece,
     ready_again,
 )
 
@@ -90,11 +90,19 @@ _trader("Night Owl", 3, 2, 3, 2, "When it comes, draw a card.", play=_draws())
 
 
 def _groundhog(f, me, aims):
-    f.tape[f.day + 1] = f.tape[f.day]
-    f.tell("tape", day=f.day + 2, rate=f.tape[f.day])
+    if aims != LEAVE:
+        f.tape[f.day + 1] = f.tape[f.day]
+        f.tell("tape", day=f.day + 2, rate=f.tape[f.day])
 
 
-_trader("Groundhog", 2, 2, 2, 1, "When it comes, tomorrow's Rate becomes the same as today's.", play=_groundhog)
+def _tomorrow(f, seat):
+    held = f.copy()
+    held.tape[f.day + 1] = f.tape[f.day]
+    return f"Rate {held.rate(seat, f.day + 1)} tomorrow", f"leave the Rate at {f.rate(seat, f.day + 1)}"
+
+
+_trader("Groundhog", 2, 2, 2, 1, "When it comes, you may make tomorrow's Rate the same as today's.", play=_groundhog,
+        aim=lambda f, seat: [(), LEAVE] if f.tape[f.day + 1] != f.tape[f.day] else _nobody, ways=_tomorrow)
 
 _order("Foreclose", 1, "Destroy a Trader with 3 or more Debt.", _destroy, aim=_aim("any", lambda f, p: p.debt >= 3))
 

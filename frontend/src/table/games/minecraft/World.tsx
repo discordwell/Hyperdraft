@@ -538,7 +538,7 @@ function useHappenings(stage: Stage | null, places: Places) {
 }
 
 export function World({ board }: BoardProps<McBoard>) {
-  const { hold, by, sent, aim, aimed, pointer, table, ways } = usePlay<McBoard>();
+  const { hold, by, sent, aim, aimed, marked, pointer, table, ways } = usePlay<McBoard>();
   const own = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const fog = useRef<HTMLCanvasElement>(null);
@@ -605,7 +605,7 @@ export function World({ board }: BoardProps<McBoard>) {
   const question = wanted(board);
   const foot = places.h - (places.phone ? 0 : places.cam.project(places.L.at(places.L.cx, places.L.H[2], places.L.d))[1]);
   return (
-    <div ref={own} className="mc" data-time={light.clock.now} data-fog={foggy ? '' : undefined} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-holding={hold ? '' : undefined} data-standing={standing ? '' : undefined} data-ready={ready ? '' : undefined} data-asked={question ? '' : undefined} style={{ '--foot': `${foot}px`, '--yes': question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
+    <div ref={own} className="mc" data-time={light.clock.now} data-fog={foggy ? '' : undefined} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-holding={hold ? '' : undefined} data-standing={standing ? '' : undefined} data-ready={ready ? '' : undefined} data-asked={question ? '' : undefined} style={{ '--foot': `${foot}px`, '--yes': !marked ? '"Stay as is"' : question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
       <canvas ref={skies[0]} className="mc-sky" aria-hidden />
       <canvas ref={skies[1]} className="mc-sky" aria-hidden />
       <img className="mc-painted" src={`/minecraft/land${places.phone ? '-phone' : ''}.webp`} style={places.painted} alt="" draggable={false} />

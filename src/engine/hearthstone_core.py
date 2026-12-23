@@ -59,7 +59,7 @@ class Def:
     # What it asks for when played: a target ``side:what`` (``foe:minion``, ``any:character`` ...), with a test on it.
     target: str = ""
     target_if: Optional[Callable] = None  # (g, me, thing) -> bool
-    may: bool = False  # the target is optional ("you may")
+    may: str = ""  # the target is optional ("you may"): what a player says who chooses none, "Copy nobody"
     options: tuple["Option", ...] = ()  # "Choose one"
     playable: Optional[Callable] = None  # (g, me) -> reason it cannot be played, or None
     price: Optional[Callable] = None  # (g, me, card) -> how much less it costs
@@ -67,6 +67,7 @@ class Def:
     play: Optional[Callable] = None  # (g, me, src, target)
     ember: Optional[Callable] = None  # (g, me, card, target): when it is burned
     ember_target: str = ""
+    ember_may: str = ""  # as ``may``
     dies: Optional[Callable] = None  # (g, me, minion)
     on: Optional[dict[str, Callable]] = None  # event -> (g, me, self, info), while it is in play
     glow: Optional[dict[str, Callable]] = None  # the same while it is a stone
@@ -618,7 +619,7 @@ class Game:
             return
         at = self.targets(d.ember_target, seat) if d.ember_target else []
         if at:
-            self.question(seat, card.key, f"{d.name}: choose a target", at=at, note=more)
+            self.question(seat, card.key, f"{d.name}: choose a target", at=at, note=more, skip=d.ember_may)
             if self.later:
                 self.later = self.later[:-1] + (self.later[-1]._replace(ember=card),)
             else:
@@ -950,7 +951,7 @@ class Game:
         if d.ember_target:
             found = self.targets(d.ember_target, seat)
             if found:
-                return [Move("burn", card.id, t) for t in found]
+                return [Move("burn", card.id, t) for t in found] + ([Move("burn", card.id)] if d.ember_may else [])
         return [Move("burn", card.id)]
 
     @staticmethod

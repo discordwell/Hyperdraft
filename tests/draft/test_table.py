@@ -106,6 +106,13 @@ def test_what_choosing_nothing_does_is_said():
     assert "a Treasure instead" in t.moves()['["pick",null]'].label
 
 
+def test_a_spell_cast_at_nobody_says_so():
+    """The button beside a graveyard's Travel Preparations said only "Flash back Travel Preparations", and cast it for nothing (2026-12-23)."""
+    t = Table(Scene(hand=("Travel Preparations", "Llanowar Elves"), mine=("Experiment One",), grave=("Travel Preparations",), colours="WG"))
+    said = {a.label for a in t.moves().values() if not a.targets}
+    assert {"Cast Travel Preparations without a target", "Flash back Travel Preparations without a target", "Cast Llanowar Elves"} <= said
+
+
 def test_letting_them_through_shows_the_life_before_the_blows():
     """"No blocks" showed the life after the damage for a moment, then the old one, then the new one: -7, +7, -7."""
     t = Table(Scene(mine=("Attended Knight",), theirs=("Vorstclaw",), colours="W"), attacks="Vorstclaw")
