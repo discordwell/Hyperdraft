@@ -136,7 +136,7 @@ const SHAKES = 7;
 /** So many milliseconds the board takes to go out. */
 const EBBS = 260;
 /** Seconds from the first to the last of her hands as a turn's end goes over her from left to right; for how long each of them draws back, and comes. */
-const SWEEP = 0.16, GOES = 0.2, COMES = 0.24;
+const SWEEP = 0.28, GOES = 0.2, COMES = 0.24;
 /** They strike from where they are: what they strike with goes all the way. */
 const HEAVY: ReadonlySet<string> = new Set(["station", "everythingInItsPlace", "properDistance"]);
 /** So much further out stand the words at a wreck that has a ring round it. */
@@ -278,7 +278,7 @@ export class Stage {
       this.tells(s, was.see, over === null || to.over !== null ? to : { ...to, over });
       if (s.played.key === "end") this.voice({ t: "ends", n: s.played.events.filter((e) => ["wound", "block", "blank", "lob"].includes(e.t)).length });
       this.view = clone(this.playing.ms > 0 ? was.see : s.see);
-      if (this.playing.ms === 0) { for (const e of s.played.events) { this.voice(e); if (e.t === "putoff") this.putsOff(e); } for (const g of gifts(s.played.events)) this.gives(g); this.playing = null; }
+      if (this.playing.ms === 0) { for (const g of gifts(s.played.events)) this.gives(g); for (const e of s.played.events) { this.voice(e); if (e.t === "putoff") this.putsOff(e); } this.playing = null; }
     } else {
       // Taken back before its first picture, it never begins: nothing is waited for, and on a slow machine that was a dead fight of many seconds (2026-12-22).
       const undone = (s.played?.n ?? 0) < this.played;
@@ -813,12 +813,15 @@ export class Stage {
     const i = spots.findIndex((q) => q.m.key === at?.key), to = spots[(i + by + spots.length) % spots.length]!;
     this.mouse = { x: to.s.x, y: to.s.y };
     this.stepped = { key: to.m.key, at: this.mouse };
+    this.o.say({ t: "over" });
   }
   /** What the arrow keys chose last, for as long as the pointer has not moved since: two goals at one place held them fast, and those behind could not be reached. */
   private stepped: { readonly key: string; readonly at: Spot } | null = null;
   confirm(): void { if (this.grab !== null) this.release(); }
   end(): void { this.cancel(); this.send("end"); }
   get holding(): boolean { return this.grab !== null; }
+  /** What is felt under the pointer: a hand of hers, or what can be taken up. */
+  get meets(): string | null { const id = this.busy || this.grab !== null || this.rested !== null ? null : this.under(this.mouse); return id !== null && (handOf(this.view as Fight, id) !== undefined || this.legalFor(id).length > 0) ? id : null; }
   /** Whether what is under the pointer can be taken up. */
   get canTake(): boolean { const id = this.under(this.mouse); return !this.busy && id !== null && this.legalFor(id).length > 0; }
 
@@ -855,12 +858,14 @@ export class Stage {
     this.passed = dt;
     const last = this.home, at = (this.home = this.layout(v)), moved = { x: this.mouse.x - this.moused.x, y: this.mouse.y - this.moused.y }; this.moused = { ...this.mouse };
     if (this.cleared !== null) for (const [id, p] of at) at.set(id, this.outside(id, p));
+    const out: (readonly [id: string, x: number])[] = [];
     for (const [id, to] of at) {
       const q = this.pos.get(id), on = handOf(v, id)?.on ?? null, thrown = this.flights.at(id) ?? (on === null ? null : this.flights.grip(id, on));
       // Whoever throws is still swinging when it lets go.
       if (q !== undefined && thrown !== null) { const speed = this.flights.speed(on !== null && this.flights.has(on) ? on : id); Object.assign(q, thrown, { vx: speed.x, vy: speed.y, seen: this.now }); continue; }
       if (q !== undefined && (this.due.get(id) ?? 0) > this.now && !this.drags(id)) { q.seen = this.now; continue; }
       // A new hand grows out of her.
+      if (q === undefined && id[0] === "a") out.push([id, to.x]);
       if (q === undefined) { this.pos.set(id, { ...((id[0] === "a" && !this.o.calm) || young ? this.outside(id, to) : to), vx: 0, vy: 0, shake: 0, seen: this.now }); continue; }
       if (this.drags(id) || !v.arms.some((a) => a.on === id)) this.givers.lets(id, this.now);
       const held = this.givers.carried(id, to, this.now);
@@ -880,6 +885,7 @@ export class Stage {
       }
       q.shake = Math.max(0, q.shake - dt * 3.4); q.seen = this.now;
     }
+    out.sort((a, b) => a[1] - b[1]).forEach(([arm], n) => this.o.say({ t: "out", arm, n, in: 1000 * Math.max(0, (this.due.get(arm) ?? 0) - this.now) }));
     // Whoever takes something up at once sees at once what it is worth. As the ships go it goes before them: a plate keeps to the edge of the page, and "6 to catch" stood there without its ship (2026-12-23).
     if (this.cleared !== null) this.legible = Math.max(0, this.legible - dt / 0.12);
     else if (this.legible > 0 || !young || this.grab !== null || v.foes.every((f) => { const q = this.pos.get(f.id), to = at.get(f.id); return q === undefined || to === undefined || Math.hypot(q.x - to.x, q.y - to.y) < 16 * this.z; })) this.legible = Math.min(1, this.legible + dt / 0.22);
@@ -979,6 +985,7 @@ export class Stage {
     if (thingOf(this.view as Fight, thing) === undefined) return;
     const { x, y } = this.p(thing), { now, z } = this, says = by ? 0 : this.freeAt(this.view as Fight, this.homeOf(thing), RING, this.homeOf);
     if (by) this.add({ k: "dust", x, y, from: now, life: 1.1, seed: now * 7 + x });
+    if (more !== 0) this.o.say({ t: "grow", id: thing, n: more });
     // What no arm carries off is in its hand already: over "ready to throw" there, if that stands above.
     if (more !== 0) this.add({ k: "say", x, y: y + (says < 0 ? says - 26 * z : -52 * z), text: `+${more}`, color: C.good, from: now, life: 1, stays: true });
   }
@@ -1148,7 +1155,8 @@ export class Stage {
     this.host.parentElement?.animate([{ translate: "0 0" }, ...all], { delay: (stop * k * 1000) / this.rate, duration: 220 / this.rate });
   }
   voice(e: Ev): void {
-    this.o.say(e);
+    // What grows on its way to a hand is heard as the hand has it (`grows`).
+    if (e.t !== "grow" || !this.owes(e.id ?? "")) this.o.say(e);
     // It has been brought there: now it closes, and what it holds feels that (`clasped`).
     if ((e.t === "grab" || e.t === "pass") && !this.o.calm) { const { arm, id, to } = e, hand = e.t === "pass" ? id : arm, on = to ?? id; if (hand != null && on != null) this.clasps.closes(hand, on, this.now); }
   }
