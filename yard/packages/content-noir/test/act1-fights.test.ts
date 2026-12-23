@@ -1015,7 +1015,7 @@ describe("Chalk on the Water Tower", () => {
     const s = drink(tower());
     expect([s.run.gold, see(s).beats[0]!.steps[0]!.placed]).toEqual([54, 1]);
     expect(goons(s)).toBe(2);
-    expect(legalActions(noir, s).some((a) => a.t === "mech")).toBe(false);
+    expect(legalActions(noir, s).some((a) => a.action.t === "mech")).toBe(false);
     const two = drink(end(noir, s, []));
     expect(see(two).beats[0]!.steps[0]!.placed).toBe(2);
     expect(goons(two)).toBe(3);
