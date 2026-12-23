@@ -114,6 +114,15 @@ describe("the page a run is planned from", () => {
     expect(html).toContain("You start with four.");
   });
 
+  it("says over a list how many of it a run meets by the end of each act, and how often at least one", () => {
+    const fight = plan.stops.map((s) => (s.id === "fight" ? { ...s, offers: [{ how: "choose" as const, draws: [{ pool: "cards" }] }] } : s));
+    const page = planPage({ ...plan, stops: fight });
+    // One of the two at each of two fights, so each of them three times in four; the hands he starts with no stop offers.
+    expect([...page.matchAll(/<div class="pl-met">[\s\S]*?<\/div>/g)].map((m) => words(m[0]))).toEqual([" End Yours to take, on average 1.5 At least one of them 100% "]);
+    // Of the charms one alone stands open, whose own row says all there is to say.
+    expect(page.indexOf('class="pl-met"')).toBeLessThan(page.indexOf('id="pl-l-card"'));
+  });
+
   it("keeps a surprise behind a press that says so, and out of what the script reads", () => {
     for (const secret of ["The Drowned Crown", "You are king", "The Drowned King", "The bridge falls"]) {
       expect(words(open), secret).not.toContain(secret);
