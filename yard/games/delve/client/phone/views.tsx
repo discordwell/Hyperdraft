@@ -39,6 +39,7 @@ import { KIT_RING, RUN, cardFrame } from "../skin.tsx";
 import type { PackCard, Stall } from "../stall.tsx";
 import { AddsGold, Crusher, DARK, OPEN_REMOVAL, StallTakeOut, TradeWare, lightOf, stallOf, useCame, useLift, useTrading } from "../stall.tsx";
 import { SHAKE_CSS, shake } from "../refused.tsx";
+import { HandedOver, Slot, WaresComeUp, comesUp } from "../stall-moves.tsx";
 import { TRADE } from "../trade.tsx";
 import { faceFor, faceOf, pageObs } from "../table.tsx";
 import { DigOnButton, MapOpens, RoomOpens } from "../digon.tsx";
@@ -51,7 +52,7 @@ import { DigPage } from "../dig.tsx";
 import { GO_ON } from "../../mechanics/course/events.ts";
 import type { EventChoiceView, Gave } from "../event.ts";
 import { Given } from "../gave.tsx";
-import { DarkHere, Forge, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, SoldMark, CARD_BUTTON, CardForGold, WarePrice, dugWords, forgeGrid, forgeShort, healedWords, leftOver, paidWords, PHONE_TILE, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
+import { DarkHere, Forge, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, EmptyPlace, CARD_BUTTON, CardForGold, WarePrice, dugWords, forgeGrid, forgeShort, healedWords, leftOver, paidWords, PHONE_TILE, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
 import type { Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
@@ -443,30 +444,31 @@ const shift = (r: Rect, room: Rect): Rect => ({ x: r.x - room.x, y: r.y - room.y
 /**
  * A keepsake for sale, on a phone (the lane's `KeepsakeWare`): the whole of it the button that buys it, its picture,
  * and its name and what it does at 12 px in it at rest (a finger has no hover to read a tooltip by); its price under it.
- * Out of the gold's reach, dimmed, its price in the removal's rose; bought, faded under the keepsake's glyph.
+ * Out of the gold's reach, dimmed, its price in the removal's rose; bought, its place stands empty.
  */
 function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; readonly k: ActionKey | null; readonly gold: number; readonly r: Rect; readonly price: Rect }) {
   const r = props.relic;
   const stock: Stock = r.sold ? "sold" : props.k === null ? "short" : "open";
   const tip = useTip({ title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}`, ...namedIn(r.text), ...whyMore(stock === "short", stockLine(stock, r.price, props.gold, "keepsake"), `Buy ${r.name}`) });
   const costs = props.k === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: r.price, on: [props.k as string] });
-  const ink = wareInk(stock);
+  const ink = wareInk(stock === "short" ? "short" : "open");
   return (
     <>
-      <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-keepsake-ware": r.relic, ...(stock === "open" ? {} : { "data-stock": stock }) }} style={{ ...at(props.r), padding: 0, textTransform: "none", letterSpacing: "normal", background: "transparent", border: "none", ...ink.button }}>
-        <span style={{ position: "relative", display: "block", width: props.r.w, height: props.r.h }}>
-          <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, width: "100%", height: "100%", boxSizing: "border-box", padding: 6, borderRadius: "var(--radius-card)", ...ink.paper("solid", "var(--ink)") }}>
+      <ActionButton actionKey={props.k} tip={tip} label={r.sold ? r.name : undefined} attrs={{ "data-keepsake-ware": r.relic, ...(stock === "open" ? {} : { "data-stock": stock }) }} style={{ ...at(props.r), padding: 0, textTransform: "none", letterSpacing: "normal", background: "transparent", border: "none", ...ink.button }}>
+        {r.sold ? (
+          <EmptyPlace w={props.r.w} h={props.r.h} />
+        ) : (
+          <span {...comesUp()} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, width: props.r.w, height: props.r.h, boxSizing: "border-box", padding: 6, borderRadius: "var(--radius-card)", ...ink.paper("solid", "var(--ink)") }}>
             <span aria-hidden="true" style={{ width: KEEPSAKE_PIC, height: KEEPSAKE_PIC, flex: "none", borderRadius: "var(--radius)", overflow: "hidden", ...ink.picture }}>
               <Art artKey={keepsakeArt(r.relic)} w={KEEPSAKE_PIC} h={KEEPSAKE_PIC} fit="contain" />
             </span>
-            <span style={{ fontSize: 12, lineHeight: 1.32, textAlign: "left", width: "100%", ...ink.words }}>
+            <span style={{ fontSize: 12, lineHeight: 1.32, textAlign: "left", width: "100%" }}>
               <span className="display" style={{ fontWeight: 700 }}>{r.name}</span> <span data-words="rules">
                 <Named text={r.text} />
               </span>
             </span>
           </span>
-          {stock === "sold" && <SoldMark glyph="relic" />}
-        </span>
+        )}
       </ActionButton>
       <span style={{ ...at(props.price), display: "flex", justifyContent: "center", alignItems: "flex-end" }}>
         <WarePrice price={r.price} stock={stock} claims={costs} />
@@ -547,9 +549,12 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
   return (
     <PhonePage {...props} region="fence">
       <style>{SHAKE_CSS}</style>
+      <WaresComeUp />
       <div style={{ position: "absolute", left: 0, top: BAR_H, width: props.box.size.w, height: props.box.size.h - BAR_H, overflow: "hidden", isolation: "isolate" }}>
         <RoadsideStall place={placeOfAct(o.inner.run.act)} cart={l.cart} />
+        <Slot cart={l.cart} h={props.box.size.h - BAR_H} />
       </div>
+      <HandedOver paid={props.model.paid ?? null} o={o} />
       <div inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0 }}>
         <div data-shelves="" {...OFFERS} style={{ ...at(shop), overflowX: l.shelfScrolls ? "auto" : "visible", overflowY: "hidden" }}>
           <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: l.span, height: 1 }} />

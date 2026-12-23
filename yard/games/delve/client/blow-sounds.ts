@@ -30,11 +30,11 @@ const ask = (sound: DelveSound, how: Omit<Ask, "beat" | "sound"> = {}): Ask => (
 export type Body = "stone" | "hide" | "shell" | "man" | "boss";
 /** Every foe's, by its content id. One the pack has and this has not fails its test (test/beats.test.tsx). */
 const BODY: Readonly<Record<string, Body>> = {
-  delve_wolf: "hide", delve_bear: "hide", delve_dam: "hide", delve_gnawer: "hide", delve_eel: "hide", delve_serpent: "hide",
+  delve_wolf: "hide", delve_bear: "hide", delve_dam: "hide", delve_gnawer: "hide", delve_eel: "hide", delve_serpent: "hide", delve_hungry: "hide", delve_thief: "hide",
   delve_stone: "stone", delve_pebble: "stone", delve_ringstone: "stone", delve_hound: "stone", delve_thaw: "stone",
-  delve_shell: "shell", delve_crawler: "shell",
-  delve_noonman: "man", delve_delver: "man", delve_watch: "man", delve_hod: "man", delve_climber: "man", delve_foreman: "man", delve_household: "man", delve_tender: "man", delve_tender2: "man",
-  delve_hungry: "man", delve_toll: "man", delve_hornblower: "man", delve_thief: "man", delve_bearer: "man", delve_hallminer: "man",
+  delve_shell: "shell", delve_crawler: "shell", delve_climber: "shell",
+  delve_noonman: "man", delve_delver: "man", delve_watch: "man", delve_hod: "man", delve_foreman: "man", delve_household: "man", delve_tender: "man", delve_tender2: "man",
+  delve_toll: "man", delve_hornblower: "man", delve_bearer: "man", delve_hallminer: "man",
   delve_tor: "boss", delve_maren: "boss", delve_stowe: "boss",
 };
 /** What each boss is struck on: the Tor is a hill. */
@@ -55,8 +55,9 @@ const pitch = (n: number): number => Math.round((1.12 - 0.2 * Math.min(1, n / 30
 /** What one of her cards lands with: a thing of light, a thing that comes down or is thrown, or her pick's iron. */
 export type Lands = "edge" | "light" | "flung";
 export function landsWith(card: string | null): Lands {
-  const pieces = card === null ? [] : moveOf(card).pieces.map((p) => p.of);
-  return pieces.some((p) => p === "beam" || p === "glow") ? "light" : pieces.some((p) => p === "throw" || p === "fall" || p === "roof" || p === "roll" || p === "ore") ? "flung" : "edge";
+  const { motion, pieces: all } = card === null ? { motion: "", pieces: [] } : moveOf(card), pieces = all.map((p) => p.of);
+  // A thing of iron that sets off a gleam is iron still.
+  return pieces.includes("beam") || (pieces.includes("glow") && (motion === "light" || motion === "flash")) ? "light" : pieces.some((p) => p === "throw" || p === "fall" || p === "roof" || p === "roll" || p === "ore") ? "flung" : "edge";
 }
 const CONTACT: Readonly<Record<Lands, DelveSound>> = { edge: "hit.foe", light: "hit.light", flung: "hit.flung" };
 

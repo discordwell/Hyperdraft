@@ -37,6 +37,8 @@ export const SOUNDS = [
   "move.roll", "move.drag", "move.dig", "king.staff", "king.under",
   // The run
   "fight.start", "fight.won", "forge.raise", "keepsake.take", "keepsake.wake", "kit.take", "day.dawn", "act.deeper", "run.won", "run.lost",
+  // The stall by the road (2026-12-23): what a hand does there
+  "stall.lift", "stall.slot", "stall.coin", "stall.mill",
   // Going on (2026-12-23): her steps over the map, into a place and back to the map
   "walk.step", "page.in", "page.out",
   // The interface
@@ -347,11 +349,14 @@ export function pageSound(from: PageKind, to: PageKind): DelveSound | null {
 /** The presses that are heard by what they do: a card or a keepsake taken, bought or traded, a stop walked to, a Work. */
 const HEARD = /^(takeCard|takeRelic|buy\w*|tradeCard|removeCard|travel|lay|lift|move|work)\b/;
 
+/** What stands on a stall's cart and can be taken: a card by the zone it lies in, a keepsake by its action. */
+const isWare = (on: Touched): boolean => (on.kind === "card" ? on.zone === "shop" : on.id.startsWith("buyRelic:"));
+
 /**
  * The sound of the player's own hand on the page (the shell's `GameAudio.touch`; 2026-12-23, as asked: "every sound that is
  * missing or late"): a control pressed is a small stone pushed home, but for one whose press is heard by what it does. A
  * card of the hand is heard under the pointer, taken up, laid back in the hand and refused; one laid on a block is the
- * course's (`row.lay`).
+ * course's (`row.lay`). A ware the pointer comes to at a stall is lifted off its shelf (client/stall-moves.tsx).
  */
 export function touchSound(what: Touch, on: Touched): DelveSound | null {
   const card = on.kind === "card";
@@ -359,8 +364,8 @@ export function touchSound(what: Touch, on: Touched): DelveSound | null {
     case "press":
       return !card && !HEARD.test(on.id) ? "ui.press" : null;
     case "over":
-      // A card a reward offers comes up under the pointer as one of the hand does.
-      return card || /^takeCard\b/.test(on.id) ? "card.over" : null;
+      // A card a reward offers comes up under the pointer as one of the hand does; a ware of the stall knocks on its shelf.
+      return isWare(on) ? "stall.lift" : card || /^takeCard\b/.test(on.id) ? "card.over" : null;
     case "lift":
       return card ? "card.lift" : null;
     case "back":

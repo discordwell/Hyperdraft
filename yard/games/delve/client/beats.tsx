@@ -37,6 +37,7 @@ import { IN_HOLE, planOf, type LastBeat } from "./plan.ts";
 import { cardOf, herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
+import { handedBeats } from "./stall-times.ts";
 import { VILLAIN, courseOf } from "./table.tsx";
 import { gainBeats } from "./taken.tsx";
 import { walkBeats } from "./walk.tsx";
@@ -163,6 +164,9 @@ const before = (cue: EventCue): DelveEvent[] => {
   const { list, i } = placeOf(cue);
   return list.slice(0, i).flatMap(flat).reverse();
 };
+
+/** What the course tells of a wall that a blow has met. */
+const OF_WALLS: ReadonlySet<string> = new Set(["walled", "broke", "flat"]);
 
 const isFoeHit = (e: DelveEvent): e is Of<"hit"> & { readonly target: Extract<UnitRef, { readonly unit: "enemy" }> } => e.e === "hit" && e.attack && e.target.unit === "enemy";
 const isHeroHit = (e: DelveEvent): e is Of<"hit"> => e.e === "hit" && e.attack && e.target.unit === "player";
@@ -645,6 +649,9 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       // Of several blows that come from both sides (2026-12-23) the wall's part is told with each, and held for on the last: a
       // Crawler's three took two seconds and a half.
       const { list, i } = placeOf(cue);
+      // Its part of a blow that is seen to land is told as that lands (2026-12-23: it cracked a third of a second after the blow).
+      const said = before(cue), hit = said.findIndex(isHeroHit);
+      if (hit >= 0 && cameUp(said[hit + 1]) !== "holds" && said.slice(0, hit).every((x) => x.e !== "mech" || (x.by === COURSE && OF_WALLS.has(x.ev)))) return [];
       return list.slice(i + 1).flatMap(flat).some((x) => isMech(x, COURSE, "behind")) ? [] : [{ beat: "hold", ms: HOLD.wall }];
     }
     case "wallHits": {
@@ -726,7 +733,10 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return walkBeats(at.level ?? "light");
     case "cardGained":
     case "relic":
-      return gainBeats(e, at.before, at.level ?? "light");
+      return at.before?.inner.screen.view === "reward" ? gainBeats(e, at.before, at.level ?? "light") : handedBeats(e, at);
+    case "cardRemoved":
+    case "gold":
+      return handedBeats(e, at);
     case "mech":
       return mechBeats(e, cue, at);
     case "hit":

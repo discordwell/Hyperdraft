@@ -537,6 +537,8 @@ export type Local = {
   readonly more?: readonly number[];
   /** What the last step gave to keep at an event, the trader's or the bunk (2026-12-23). Absent or null: nothing. */
   readonly given?: GivenNow | null;
+  /** What the last step at the stall paid with (2026-12-23). Absent or null: no step there. */
+  readonly paid?: PaidNow | null;
   /** What the step under way took off a reward's page, on its way to where it is kept (taken.tsx). Absent or null: nothing. */
   readonly took?: Took | null;
   /** What is pressed at the trader's to trade (2026-12-22, stall.tsx): a card of the pack, one of hers, or both, which stand side by side to be agreed to. Absent: nothing. */
@@ -549,6 +551,8 @@ export type Local = {
  * uids, one raised in the night among them. gave.tsx sends each from where the page shows it to where it is kept.
  */
 export type GivenNow = { readonly relics: readonly string[]; readonly cards: readonly number[] };
+/** What a step at the stall paid with: the card given for a ware, or the one the crusher took (`crushed`), as the deck held it, and gold. stall-moves.tsx sends each from where the page showed it to where it goes. */
+export type PaidNow = { readonly card: CardView | null; readonly crushed: boolean; readonly gold: number };
 /** What was taken at a reward: the cards by the numbers they are offered under, or a keepsake by its id (2026-12-23). */
 export type Took = { readonly cards: readonly number[]; readonly relic: string | null };
 /** A card of the pack by its uid, and one of hers by its id. */
@@ -662,6 +666,7 @@ export type Model = {
   readonly removes?: number | null;
   readonly more?: readonly number[];
   readonly given?: GivenNow | null;
+  readonly paid?: PaidNow | null;
   readonly took?: Took | null;
   readonly picked?: TradePick | null;
   readonly refused?: Refused | null;
@@ -966,6 +971,8 @@ export const HOUSE_ART = "bg/house";
 /** 2026-12-23: the art keys of the stone crusher beside the trader's cart (skin/stall.ts `crusher`): with a card going into it, and once it has had its one card of the visit. */
 export const CRUSHER_ART = "stall/crusher";
 export const CRUSHER_SPENT_ART = "stall/crusher-spent";
+/** One turn of its stones, `TURN` pictures side by side (skin/stall.ts `crusherTurns`). */
+export const CRUSHER_TURNS_ART = "stall/crusher-turns";
 
 /** G2: a keepsake's picture on the run bar and where one is offered (the shell's `ThingOffer` reads `relic/<id>`). */
 export const keepsakeArt = (relic: string): string => `relic/${relic}`;

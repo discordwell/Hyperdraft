@@ -6,7 +6,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, GameShape, Touched } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -94,6 +94,37 @@ function zone(page: string, attr: string): string {
 
 const count = (s: string, of: string): number => s.split(of).length - 1;
 
+// 2026-12-23, as asked: "a ware under the pointer comes up a little from the shelf", seen and heard together.
+describe("a ware the pointer comes to", () => {
+  const s = withGold(frame(FRAME.trader), 80);
+
+  it("comes up off its shelf, its price left on the board, where it can be taken", () => {
+    for (const page of [pageOf(storeOf(s)), onPhone(storeOf(s))]) {
+      const up = [...page.matchAll(/<button([^>]*)><span data-comes-up=""/g)].map((m) => m[1]!);
+      expect(up).toHaveLength(9);
+      // The two cards and the three keepsakes for gold: those 80 gold does not reach stay down.
+      const fence = fenceOf(s);
+      expect(up.filter((b) => /disabled/.test(b))).toHaveLength([...fence.secondShelf!, ...fence.relics].filter((x) => x.price > 80).length);
+      for (const ware of page.split("data-comes-up").slice(1)) expect(ware.slice(0, ware.indexOf("</button>"))).not.toContain('style="display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-md)');
+    }
+  });
+
+  it("is quicker at Fast, and stays where it is with motion off and at Instant", () => {
+    const up = (set: Parameters<Store<Shape>["setSettings"]>[0]): string | undefined => {
+      const store = storeOf(s);
+      store.setSettings(set);
+      return /translate:0 -8px;[^}]*transition:translate (\d+)ms/.exec(pageOf(store))?.[1];
+    };
+    expect([up({ speed: "normal", motion: "full" }), up({ speed: "fast", motion: "full" }), up({ speed: "instant", motion: "full" }), up({ speed: "normal", motion: "reduced" })]).toEqual(["220", "110", undefined, undefined]);
+  });
+
+  it("is heard as it comes up, and no other thing the pointer passes is", () => {
+    const over = (on: Touched) => client.audio !== null && "touch" in client.audio ? (client.audio.touch?.("over", on)?.sound ?? null) : null;
+    expect([over({ kind: "card", id: "3001", zone: "shop" }), over({ kind: "card", id: "3101", zone: "shop" }), over({ kind: "control", id: "buyRelic:lantern" })]).toEqual(["stall.lift", "stall.lift", "stall.lift"]);
+    expect([over({ kind: "card", id: "3", zone: ZONE.hand }), over({ kind: "control", id: "leaveFence" }), over({ kind: "control", id: TAKE_OUT.open })]).toEqual([null, null, null]);
+  });
+});
+
 describe("the Trader's shelves (LN538, LN541)", () => {
   const base = frame(FRAME.trader);
   const fence = fenceOf(base);
@@ -170,7 +201,8 @@ describe("the Trader's shelves (LN538, LN541)", () => {
     }
   });
 
-  it("marks a keepsake bought on this visit as bought, at rest", () => {
+  // 2026-12-23, as asked: "the empty place is left standing empty". It stood faded under a mark until then.
+  it("leaves the place of a keepsake bought on this visit empty, and says where it is", () => {
     const r0 = [...fence.relics].sort((a, b) => a.price - b.price)[0]!;
     const s = withGold(base, 999);
     const key = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "buyRelic" && l.action.action.relic === r0.relic)!.key;
@@ -181,7 +213,9 @@ describe("the Trader's shelves (LN538, LN541)", () => {
     const kept = zone(pageOf(store), 'data-zone="keepsakes"');
     const ware = kept.slice(kept.indexOf(`data-keepsake-ware="${r0.relic}"`));
     expect(ware.slice(0, 400)).toContain('data-stock="sold"');
-    expect(count(kept, "data-sold-mark")).toBe(1);
+    expect(count(kept, "data-empty")).toBe(1);
+    expect(count(kept, 'data-art="relic/')).toBe(2);
+    expect(kept).not.toContain(`data-art="relic/${r0.relic}"`);
     expect(kept).toContain(html(stockLine("sold", r0.price, 0, "keepsake")));
   });
 
@@ -285,8 +319,10 @@ describe("a card of the pack held at her stall", () => {
     expect(deck.some((x) => (x.uid as unknown as number) === COMMON)).toBe(false);
     expect(deck).toHaveLength(engine.observe(s).inner.run.deck.length);
     expect(store.obs()!.inner.run.gold).toBe(999);
-    // Hers stands sold in its place, and what came is marked in the pack.
+    // Its place on the shelf stands empty, and what came is marked in the pack.
     expect(litOn(pageOf(store))[c.card.card]).toBe("sold");
+    expect(count(zone(pageOf(store), 'data-zone="shop"'), "data-empty")).toBe(1);
+    expect(count(zone(pageOf(store), 'data-zone="shop"'), "data-card-uid=")).toBe(3);
   });
 
   it("goes back from anywhere else: on a dark card of hers, on her own shelf, on the ground, and while nothing is there", () => {
