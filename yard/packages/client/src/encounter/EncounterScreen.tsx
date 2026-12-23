@@ -47,7 +47,6 @@ import type { ScreenPlan } from "./plan.ts";
 import { heartOf } from "./plan.ts";
 import { SceneChips } from "./SceneChips.tsx";
 import { ScryPanel } from "./ScryPanel.tsx";
-import { SaysLine } from "./Says.tsx";
 import { Tune } from "./Tune.tsx";
 import { SpendClip } from "./SpendClip.tsx";
 import { Standers } from "./Standers.tsx";
@@ -150,7 +149,6 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <PlayerPlate m={m} heart={ended === null ? null : heartOf(ended, m.enc, m.enemyName)} after={after} reduced={reducedMotion} />
       <LineBubble m={m} />
       <Leaves by="top">
-        <SaysLine m={m} />
         <Tune m={m} reduced={reducedMotion} />
       </Leaves>
       <div data-region="bottom" style={at(m.layout.bottom, { pointerEvents: "none" })} />
@@ -169,7 +167,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <DragLayer m={m} spendable={spendable} parked={parked} reduced={reducedMotion} />
       {snap.inspect !== null && <EncounterInspect m={m} target={snap.inspect} />}
       <EncounterTeach m={m} />
-      <LabelLayer />
+      <LabelLayer phone={m.layout.phone === true} />
       {snap.caseName !== null && <CaseName named={snap.caseName} rect={m.layout.stage} />}
     </div>
   );

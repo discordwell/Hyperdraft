@@ -72,7 +72,7 @@ export function HpNumbers(props: { readonly hp: number; readonly max: number; re
       style={{ fontSize: 22 * props.u, lineHeight: 1, whiteSpace: "nowrap", flex: "none", ...(bare ? { color: "var(--on-plate)", background: "var(--hp-back)", padding: `${1 * props.u}px ${4 * props.u}px`, borderRadius: 4 * props.u } : {}) }}
     >
       {props.hp}
-      <span style={{ fontSize: Math.max(12, 14 * props.u) }}>/{props.max}</span>
+      <span style={{ fontSize: Math.max(12, 15.5 * props.u) }}>/{props.max}</span>
       {props.children}
     </span>
   );

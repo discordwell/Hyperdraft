@@ -5,6 +5,7 @@
 
 import type { HTMLAttributes } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { beatOf } from "./seam.ts";
 import type { Snapshot } from "./store.ts";
 import { useSnap, useStore } from "./context.tsx";
 import type { Ask, Frame, FormResult } from "../layout/screens.ts";
@@ -329,11 +330,9 @@ export function App() {
         <div data-region="prologue" data-phase="coming" className="dark" style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }} onClick={() => store.advancePrologue()} />
       ))}
       {lit > 0 && <LampUp key={lit} />}
-      {fight !== null && snap.actCard !== null && <fight.ActCard card={snap.actCard} />}
-      {/* Rule 186 between two acts: the heal, the act card's hold, then the opening; any cutscene over all. */}
-      {run !== null && snap.seam?.phase === "heal" && snap.seam.plan.heal !== null && <run.HealBeat {...snap.seam.plan.heal} over={snap.seam.plan.closing} next={() => store.advanceSeam()} />}
-      {run !== null && snap.seam?.phase === "act" && <run.ActBeat next={() => store.advanceSeam()} />}
-      {run !== null && snap.cutscene !== null && <run.CutscenePlayer scene={snap.cutscene} next={() => store.advanceCutscene()} />}
+      {fight !== null && snap.actCard !== null && snap.seam === null && <fight.ActCard card={snap.actCard} />}
+      {/* Rule 186 between two acts: the heal, the act's card, then the opening; any cutscene over all. */}
+      {run !== null && <run.Beats beat={beatOf(snap.seam, snap.cutscene)} next={() => (snap.cutscene !== null ? store.advanceCutscene() : store.advanceSeam())} />}
       {run !== null && <run.Drawers kind={snap.drawer} />}
       {run !== null && <run.Margin />}
       {run !== null && snap.screen !== "encounter" && <run.Flights />}
