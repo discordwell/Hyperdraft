@@ -249,7 +249,7 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
   );
   const step = (n: number, i: number) => (
     <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 2, ...(i === 0 ? { color: INK.rose } : { fontSize: tight ? 11 : Math.max(15.5, Math.round(px * 0.68)), opacity: 0.85 }) }}>
-      {(was !== null || i > 0) && <span style={{ fontFamily: "var(--font-body)", fontSize: tight ? 10 : 15.5 }}>→</span>}
+      {(was !== null || i > 0) && <span style={{ fontFamily: "var(--font-body)", fontSize: tight ? 11 : 15.5 }}>→</span>}
       <span data-dig-step={n}>{n}</span>
     </span>
   );

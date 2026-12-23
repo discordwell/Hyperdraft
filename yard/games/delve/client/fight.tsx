@@ -1197,8 +1197,19 @@ export function modelIf(m: Model, key: ActionKey | null): Model {
   return o === null ? m : { ...m, shown: o, view: { ...m.view, row: o.row } };
 }
 
-/** The least a held card is drawn at over a block: its name and its marks read, and on a phone it leaves the hero's forecast in sight. */
+/** The least a held card is drawn at over a block: its name and its marks read. */
 const HELD_LEAST = { w: 84, h: 80 } as const;
+
+/**
+ * How far over a finger a held card hangs while it is over a block on a phone: its foot stands clear of the plates, on
+ * the figures, so what laying it there leaves her and does to the front foe is read before the finger lifts. The same
+ * height over every block, so it does not hop as the finger slides along the row. Regression (the first act played by
+ * finger at 844 by 390, 2026-12-23): hung at the finger it lay on her plate, on the number it was being held there for.
+ */
+export function overPlates(l: Pick<FightLayout, "course" | "figures">, y: number): number {
+  const plates = Math.min(l.course.y, ...l.figures.map((f) => f.plate.y));
+  return Math.max(0, y - plates + 4);
+}
 
 /**
  * A laid card a finger lifts, as it is held: above the finger, which hides none of it and the row none of its cards, at a
@@ -1458,7 +1469,8 @@ export function Fight(props: Props) {
   const heldSize = (s: DragState) => {
     if (dropKey === null || s.over === null) return null;
     const { w, h } = cellAt(l.course, 0, turn?.widths[s.uid] ?? 1);
-    return { w: Math.max(w, HELD_LEAST.w), h: Math.max(h, HELD_LEAST.h) };
+    const size = { w: Math.max(w, HELD_LEAST.w), h: Math.max(h, HELD_LEAST.h) };
+    return isPhone(l) ? { ...size, above: overPlates(l, s.y) } : size;
   };
   const pick = (uid: number) => {
     const p = pressCard(turn, m.aim, uid);
