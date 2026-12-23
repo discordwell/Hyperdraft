@@ -82,6 +82,8 @@ export type Hulls = {
   shoots?(id: string, over: CanvasRenderingContext2D): boolean;
   /** What of a ship that strikes lies before the hand it has between its blades, drawn over that hand. */
   before?(id: string, over: CanvasRenderingContext2D): void;
+  /** Whether a ship of this kind is no more than a spar there; `along`: from its middle to its bow, in radii of the ship. */
+  slim?(kind: string, along: number): boolean;
   /** How a kind moves that is painted striking; null: its weapon is drawn by the board. */
   way?(kind: string): Way | null;
   /** A ship that strikes lies over that place in the last picture, or one is out beside which nothing is read; `but`: whoever has its hand on that one, it stays. */
