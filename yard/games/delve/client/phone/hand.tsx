@@ -125,14 +125,39 @@ function Tab(props: { readonly onHeld: () => void; readonly item: HandItem; read
 
 /** How large a held card's face stands. */
 const HELD = { w: 132, h: 185 } as const;
+
+/** Where it stands: over its tab, and beside the words of a hold where those would lie on it. */
+export function heldX(tab: { readonly x: number; readonly w: number }, words: { readonly x: number; readonly w: number } | null, wide: number): number {
+  const mid = tab.x + tab.w / 2, x = mid - HELD.w / 2;
+  const beside = words === null ? x : words.x + words.w / 2 > mid ? Math.min(x, words.x - 6 - HELD.w) : Math.max(x, words.x + words.w + 6);
+  return Math.max(6, Math.min(wide - HELD.w - 6, beside));
+}
 /**
  * The card a finger is on, whole, over the hand and clear of the finger (2026-12-23, as asked: "A held card must show its whole face
  * while the finger is still down"): from the press on, and gone as it lifts or takes the card along, whose ghost is it then.
+ * It gives way to the side of the words a hold opens.
  */
 function UnderFinger(props: { readonly item: HandItem; readonly hand: Rect; readonly tab: Rect; readonly wide: number }) {
   const { item, hand, tab } = props, names = useSnap().shell.settings.labels;
-  if (useDragged() === item.uid) return null;
-  const x = Math.max(6, Math.min(props.wide - HELD.w - 6, hand.x + tab.x + tab.w / 2 - HELD.w / 2));
+  const dragged = useDragged();
+  const [words, setWords] = useState<Rect | null>(null);
+  useEffect(() => {
+    let frame = 0;
+    // The words are placed in the render after they open, so they are measured a frame later.
+    const stop = tips.subscribe(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const el = document.querySelector("[data-tip-open]");
+        setWords(el === null ? null : designRect(el));
+      });
+    });
+    return () => {
+      stop();
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  if (dragged === item.uid) return null;
+  const x = heldX({ x: hand.x + tab.x, w: tab.w }, words, props.wide);
   return (
     <div data-under-finger={item.uid} aria-hidden="true" style={{ position: "absolute", left: x, top: Math.max(4, hand.y - HELD.h - 8), width: HELD.w, height: HELD.h, zIndex: "var(--z-live)", pointerEvents: "none", borderRadius: "var(--radius-card)", boxShadow: "0 4px 0 var(--ink)", ...cardFrame(item.tier) }}>
       <Card face={faceFor(item.faced.face, names)} w={HELD.w} h={HELD.h} zone="held" kindWord={false} />
