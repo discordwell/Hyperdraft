@@ -5,13 +5,14 @@ import * as T from 'three'
 import { U } from '../her/look.js'
 import { CAPTAINS } from '../her/captains.js'
 import { his } from '../her/his.js'
+import { lain } from '../her/wreck.js'
 import { clamp, lerp, rnd, smooth } from '../pieces/hulls.js'
 import { FLAT, INK, vec } from '../pieces/palette.js'
 import { rock } from '../pieces/rock.js'
 import { discOf, flat, hang, seat, world } from '../pieces/worlds.js'
 
 const STEP = 420, LANES = { 4: 720 }, PITCH = 1.0, HALF = 160 // units from stop to stop, and from the middle to the outer lane where that is not 540; how steeply the eye looks down; half of her length and a little
-const MASS = [1500, 2600, 760], ROCKS = [110, 150, 70], HIM = 0.9, LAST = 1.25, CLEAR = 96 // act by act: how large what she goes toward is, and how many rocks drift there; how large he is, and whoever holds the end; how far from a stop its courses begin
+const MASS = [1500, 2600, 760], ROCKS = [110, 150, 70], HIM = 0.9, LAST = 1.25, BESIDE = 104, CLEAR = 96 // act by act: how large what she goes toward is, and how many rocks drift there; how large he is, and whoever holds the end; how far from her way one lies whom she has broken; how far from a stop its courses begin
 const slowly = (q) => { q = clamp(q); return q * q * q * (q * (6 * q - 15) + 10) }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 
 /** Empty space and its stars, behind everything. */
@@ -47,9 +48,9 @@ function lines() {
 }
 const Y = -19
 
-/** So many captains who have the same ship, as it is in a match: one of ../her/captains.js, or ../her/his.js. */
-function captains(ship, count) {
-  const g = (CAPTAINS[ship] ?? his).shapes().hull.clone(), m = new T.InstancedMesh(g, flat('him', 'varying vec3 vN, vC; varying float vI; attribute float shows; void main(){ vN = normalize(mat3(instanceMatrix)*normal); vC = color; vI = shows; gl_Position = projectionMatrix*viewMatrix*instanceMatrix*vec4(position, 1.0); }',
+/** So many captains who have the same ship, as it is in a match: one of ../her/captains.js, or ../her/his.js. end: how it broke up. */
+function captains(ship, count, end = null) {
+  const { hull } = (CAPTAINS[ship] ?? his).shapes(), g = end ? lain(hull, end) : hull.clone(), m = new T.InstancedMesh(g, flat('him', 'varying vec3 vN, vC; varying float vI; attribute float shows; void main(){ vN = normalize(mat3(instanceMatrix)*normal); vC = color; vI = shows; gl_Position = projectionMatrix*viewMatrix*instanceMatrix*vec4(position, 1.0); }',
     `varying vec3 vN, vC; varying float vI; uniform vec3 uSun; ${FLAT} void main(){ vec3 c = lined(back(vC), ${vec(INK.himEdge)}, normalize(vN), uSun, 1.0); gl_FragColor = vec4(mix(${vec(INK.space)}, c, vI), 1.0); }`, { with: { vertexColors: true, side: T.DoubleSide } }), count), O = new T.Object3D()
   g.setAttribute('shows', new T.InstancedBufferAttribute(new Float32Array(count).fill(1), 1)); m.frustumCulled = false; m.renderOrder = -10; m.count = 0
   return { m, stand(list) { m.count = list.length; list.forEach(({ x, z, turn, size, plain }, i) => { O.position.set(x, 0, z); O.rotation.set(0, -turn, 0); O.scale.setScalar(size); O.updateMatrix(); m.setMatrixAt(i, O.matrix); g.attributes.shows.array[i] = plain }); m.instanceMatrix.needsUpdate = g.attributes.shows.needsUpdate = true } }
@@ -92,16 +93,19 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
   /** free: the part of the page the chart has, in pixels: left, top, right, bottom. columns: the first and the last that have to be seen. */
   function fit(free, columns = [0, rows + 1.7]) { R.getSize(size); W = size.x; H = size.y; box = free; span = columns; eye = whole(); lands(); stale = true }
   const put = (x, z, turn) => ship.pose(her, { x, z, turn }), moves = () => !!(goes || dive), wayOf = (f, k) => { const a = f(Math.max(0, k - 0.01)), b = f(Math.min(1, k + 0.01)); return Math.atan2(b[1] - a[1], b[0] - a[0]) }
-  let who = [] // where a captain waits
+  let who = [] // where a captain waits, or lies
+  const kind = ({ ship, end }) => (end ? `${ship} ${end.x} ${end.z}` : ship)
+  /** Where he is on the map: across her way when he waits, and beside it when she has broken him. */
+  const rest = ({ at, lane, end }) => { const [x, z] = place(at, lane), [a, b] = flow(at, lane), turn = Math.atan2(b, a) + Math.PI; return end ? [x - 50, z + BESIDE, turn + 0.4] : [x, z, turn] }
   /** Everybody who waits, each where he is, or one of them on his way: { of, x, z, turn, size }. shown: how much of the others there is. */
   function waits(one = null, shown = 1) {
-    for (const [ship, h] of fleet) h.stand(who.filter((q) => q.ship === ship && (shown > 0.02 || q === one?.of)).map((q) => { const { at, lane, plain, last } = q, k = (last ? LAST : small) * (phone ? 1.2 : 1); if (q === one?.of) return { ...one, size: lerp(k, 1, one.k), plain: lerp(plain, 1, one.k) }; const [x, z] = place(at, lane), [a, b] = flow(at, lane); return { x, z, turn: Math.atan2(b, a) + Math.PI, size: k, plain: plain * shown } }))
+    for (const [of, h] of fleet) h.stand(who.filter((q) => kind(q) === of && (shown > 0.02 || q === one?.of)).map((q) => { const { at, lane, plain, last, end } = q, k = (last ? LAST : small) * (phone ? 1.2 : 1); if (q === one?.of) return { ...one, size: lerp(k, 1, one.k), plain: lerp(plain, end ? 0.7 : 1, one.k) }; const [x, z, turn] = rest(q); return { x, z, turn, size: k, plain: plain * shown } }))
   }
   /** The eye on its way between the whole map and her, close, as a fight shows her: k 0 to 1. She is on the page where that has her, the world of the act goes to its place behind the board (worlds.js), he goes to where he will lie, and what is only drawn on the map is gone. */
   function comes(k) {
     const { at: [x, z], near, page } = dive, off = eye.far * (near.far / eye.far) ** k, half = H / 2 / Math.tan(cam.fov * Math.PI / 360), n = Math.sin(PITCH), c = Math.cos(PITCH), Y = lerp(page[1], near.y, k) - (box[1] + box[3]) / 2, back = Y * off / (half * n + Y * c), aside = (lerp(page[0], near.x, k) - (box[0] + box[2]) / 2) * (off - back * c) / half
     stand({ x: x - aside, z: z - back, far: off }); const there = seat(act, W / H); far.dark = k; hang(far, cam, { x: lerp(disc.x, there.x, k), y: lerp(disc.y, there.y, k), r: disc.r * (there.r / disc.r) ** k })
-    const left = 1 - smooth(0, 0.55, k), he = near.him && dive.he; net.u.uSeen.value = grows.u.uSeen.value = left; const [a, b] = flow(...dive.stop); waits(he && { of: he, k, x: x + near.him.x * k, z: z + near.him.z * k, turn: Math.atan2(b, a) + Math.PI + wrap(near.him.turn - Math.atan2(b, a) - Math.PI) * k }, left); aim(x, z, 1500 * (520 / 1500) ** k)
+    const left = 1 - smooth(0, 0.55, k), he = near.him && dive.he; net.u.uSeen.value = grows.u.uSeen.value = left; const [a, b, turn] = he ? rest(he) : []; waits(he && { of: he, k, x: lerp(a, x + near.him.x, k), z: lerp(b, z + near.him.z, k), turn: turn + wrap(near.him.turn - turn) * k }, left); aim(x, z, 1500 * (520 / 1500) ** k)
   }
   /** Where a stop is on the page when the eye has all of it. */
   function dives(stop, near) { lands(); const [x, z] = place(...stop); dive = { stop, near, at: [x, z], page: px([x, z]), he: who.find((q) => q.at === stop[0] && q.lane === stop[1]), k: 0 } }
@@ -115,11 +119,11 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
     apart(f) { for (const o of away) o.visible = true; try { return f() } finally { for (const o of away) o.visible = false; stale = true } },
     /** The course between two stops on the page, in pixels. bow: only from there on, for she lies over the beginning of it. */
     way: (from, to, bow = false) => between(line(from, to), to[0] > rows ? 1.7 * CLEAR : CLEAR, bow ? HALF : CLEAR).map((p) => px(p, 0, map)),
-    /** ways: [{ from: [at, lane], to: [at, lane], plain: 0 to 1 }]. been: every stop she has been to, in order. ships: where a captain waits: [{ at, lane, plain, last, ship }]. */
+    /** ways: [{ from: [at, lane], to: [at, lane], plain: 0 to 1 }]. been: every stop she has been to, in order. ships: where a captain waits: [{ at, lane, plain, last, ship, end }], end: where he was struck when she broke him, and he lies there. */
     paint(ways, been, ships) {
       const is = JSON.stringify([ways, been, ships]); if (is === painted) return; painted = is; stale = true; grows.m.visible = false
       net.draw([...orbits, ...ways.map((l) => ({ way: between(line(l.from, l.to), l.to[0] > rows ? 1.7 * CLEAR : CLEAR), ink: INK.hersToo, plain: 0.16 + 0.50 * l.plain, wide: phone ? 1.1 : 1.5 })), ...been.slice(1).map((to, i) => ({ way: line(been[i], to), ink: INK.herEdge, plain: 1, wide: phone ? 2 : 2.8 }))])
-      for (const { ship } of ships) if (!fleet.has(ship)) { const h = captains(ship, most); fleet.set(ship, h); all.add(h.m) }
+      for (const q of ships) if (!fleet.has(kind(q))) { const h = captains(q.ship, q.end ? 1 : most, q.end); fleet.set(kind(q), h); all.add(h.m) }
       who = ships; if (!dive) waits()
     },
     /** She lies at this stop, her bow the way everything goes there: every course begins so. */
