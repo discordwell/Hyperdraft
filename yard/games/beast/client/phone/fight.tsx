@@ -20,7 +20,8 @@
 // A tap on a hand card picks it: its name and words stand in the read band over the bar and the captions, and the
 // forecast stands where it always does, on the lines, the cage's plate, his plate, his counts and under END TURN, all in
 // sight; a tap on a thing's column (or its line) plays it there, a second tap on the card plays a card with no thing to
-// aim at. A hold on a card (or the band's face) opens its whole face, the made-better one beside it (`phoneCardSheet`).
+// aim at. A finger held on a card shows its whole face while it is down (`heldFace`); the band's face opens the card's
+// sheet, the made-better one beside it (`phoneCardSheet`).
 //
 // Pure: no React, no DOM. `phoneFightLayout` takes what `layoutFrom` takes and returns the desk's shape with the phone's
 // own parts beside it, so the wiring branches at the top of `layoutFrom` on the box's form.
@@ -34,7 +35,7 @@ import type { Placed } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import { atSideDoor, sideDoor } from "../side-door.ts";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
-import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, lastRoom, lineUp, rowRoom, sharesOf } from "../shares.ts";
+import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "../shares.ts";
 import { fightBarSlots } from "./bar.tsx";
 import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
@@ -333,15 +334,22 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   });
   const cageH = Math.round(high);
   const cage: Rect = { x: cageFrom, y: Math.round(ground + 2 - cageH), w: cageW, h: cageH };
+  const inGap = gapStand(i, cage, tall);
+  if (inGap !== null) {
+    const { uid, stand: s } = inGap;
+    stands.set(s.id, crowded ? { ...s, intent: homeStands.get(uid)!.intent } : s);
+    things.push({ figure: s.id, box: boxOf(s, size(uid).reach), uid, stand: "cage" });
+  }
+  const all = inGap === null ? inCage : [...inCage, inGap.uid];
   // A caged thing's intent stands over the cage, clear of its bars (the desk's rule), in the cage's column: each its
   // share of the cage's width, in the order they stand in it. Its line stays under its empty home, and where the shares
   // are too narrow for the signs, each sign stands over its own line, at the same height.
-  const overLines = !crowded && inCage.length > 0 && cageW / inCage.length < MARK_W;
+  const overLines = !crowded && all.length > 0 && cageW / all.length < MARK_W;
   if (!crowded)
-    inCage.forEach((uid, k) => {
+    all.forEach((uid, k) => {
       const s = stands.get(thingFigure(uid))!;
       stands.set(s.id, { ...s, intent: { x: s.feet.x, y: Math.min(s.intent.y, cage.y - 4) } });
-      const per = cageW / inCage.length;
+      const per = cageW / all.length;
       const y = Math.max(capBottom + 2, cage.y - 4 - INTENT_H);
       const line = lines.get(uid)!;
       intents.set(uid, overLines ? { x: line.x, y, w: line.w, h: INTENT_H } : { x: Math.round(cageFrom + k * per + 1), y, w: Math.floor(per - 2), h: INTENT_H });
@@ -561,6 +569,18 @@ export function readFace(sheet: Pick<Rect, "h">): { readonly w: number; readonly
   const h = Math.min(READ_FACE_MOST.h, sheet.h - 2 * SHEET_PAD);
   const w = Math.min(READ_FACE_MOST.w, Math.round(h / 1.4));
   return { w, h: Math.round(w * 1.4) };
+}
+
+/** The face of the card a finger is held on: the largest, and the room left over his plate for what the card adds there. */
+const HELD_FACE_H = 241, HELD_OVER_PLATE = 30, HELD_IN = 4;
+
+/**
+ * Where the face of a held card stands: at the top left, over him and his counts, so the finger on its tab hides none of
+ * it and what the card would do to his plate, the cage and the things stands in sight.
+ */
+export function heldFace(l: Pick<PhoneFightLayout, "heroPlate">): Rect {
+  const h = Math.min(HELD_FACE_H, l.heroPlate.y - HELD_OVER_PLATE - HELD_IN);
+  return { x: HELD_IN, y: HELD_IN, w: Math.round(h / 1.4), h };
 }
 
 /** The parts of a card's sheet. */

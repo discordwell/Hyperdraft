@@ -148,6 +148,8 @@ const BUILDS = {
   big_glove: (p) => { p.box(red, 6, 0, 0, 23, 25, 13); tube(p, red, 14, 6, 0, 5.6, 5, 34); p.ball(red, 48, 6, 0, 5); for (const up of [-1, -8]) p.ball(red, 20, up, 2, 7, 4.4, 6); tube(p, white, -14, 0, 0, 11, 12, 11); },
   pointers: (p) => { p.box(white, 3, 0, 0, 13, 13, 8); tube(p, white, 7, 3, 0, 3.6, 3, 24); tube(p, black, -9, 0, 0, 7, 7.4, 8); },
   thumb: (p) => { p.box(blue, 0, 6, 0, 28, 24, 12); post(p, blue, -7, 14, 0, 6.6, 6, 22); p.ball(blue, -7, 37, 0, 6.2); for (const up of [-1, 6, 13]) p.ball(blue, 13, up, 3, 6, 3.6, 6); p.box(white, 0, -10, 0, 26, 9, 14); },
+  // His own hand, shut, its thumb up.
+  thumb_up: (p) => { p.ball(plum, 0, 0, 5, 11, 11, 10); for (const up of [-7, -.5, 6]) p.ball(0x934387, 4, up, 12, 7.6, 3.3, 5.4); p.cord(plum, 4.6, [-4, 6, 6], [-5, 15, 7], [-3, 24, 6]); p.ball(plum, -3, 24, 6, 4.9); p.ball(lilac, -3, 25, 10, 3.1, 3.8, 1.5); },
   grabber: (p) => { tube(p, orange, -24, 0, 0, 2.2, 2.2, 50); for (const side of sides) p.cord(steel, 2.4, [26, 0, 0], [34, side * 11, 0], [47, side * 4, 0]); p.box(black, -22, -5, 0, 5, 12, 5); },
   gloves: (p) => { p.ball(red, 4, 4, 0, 14, 13, 12); p.ball(red, -2, 12, 6, 6, 7, 6); tube(p, white, -17, 1, 0, 8, 9, 9); },
   puppet: (p) => { p.ball(leaf, 0, 18, 0, 14, 12, 12); p.ball(ink, 7, 14, 4, 9, 4.4, 8); for (const side of sides) { p.ball(white, side * 6, 28, 5, 5.4); p.ball(ink, side * 6 + 1.5, 28, 10, 2.2); } for (let k = -2; k <= 2; k++) p.tuft(orange, k * 5, 32 - Math.abs(k) * 2, -3, 3, 13, -k * .3); post(p, leaf, 0, -10, 0, 10, 9, 20); p.box(red, 14, 13, 5, 10, 2, 5, -.3); },

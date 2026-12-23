@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { SPENT, buttons } from "../content/economy.ts";
 import { game } from "../content/index.ts";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Rect, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
@@ -15,6 +16,7 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import { foesAhead } from "./ahead.ts";
 import { BETWEEN } from "./art.tsx";
 import type { Model, MothObs, Shape } from "./engine.tsx";
+import { SettingsPage } from "./lamp-room.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
@@ -65,7 +67,7 @@ function Sums(props: Dressed & { readonly o: MothObs }) {
       left={<BarItem glyph="health" n={`${come.hp}/${most}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${most}`} tip={{ title: `Health ${hp} of ${most}`, line: "At 0 the run is over." }} />}
       right={
         <>
-          <BarItem glyph="gold" n={come.gold} valueOf="gold" label={`Gold ${gold}`} tip={{ title: `${gold} gold`, line: "Spent between fights." }} />
+          <BarItem glyph="gold" n={come.gold} valueOf="gold" label={buttons(gold)} tip={{ title: buttons(gold), line: SPENT }} />
           <BarItem glyph="deck" n={come.cards} valueOf="deck" label={`Deck ${cards}`} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${cards} cards`, line: "Every card you own." }} />
           <LanternItem o={kept} />
           <Held o={kept} />
@@ -198,6 +200,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     services: { fence: at(Fence), study: at((p) => <Study {...p} bar={<Bar {...p} />} />) },
     ending: at(Ending),
     drawers: { deck: Deck },
+    settings: SettingsPage,
     route,
     over: (m) => (m.chart ? { name: "chart", view: at(ChartOpen) } : m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : null),
     stage: (m, box, page = "fight") => (page === "fight" ? scene(m, box, dress) : behind(m, box, page)),

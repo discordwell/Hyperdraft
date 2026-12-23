@@ -89,10 +89,10 @@ describe("his runs, remembered", () => {
   it("goes back to a run that goes on, and over one that is won begins the next first, on both titles", () => {
     const buttons = (save: boolean | "won", size: Size, form: Form): string[] => {
       const html = titleOf(client as unknown as GameClient<GameShape>, { save, runs: 1, streak: save === "won", device: null })(boxAt(size, form));
-      return [...html.matchAll(/<button\b[^>]*data-control="(?:continue|new-run|settings)"[^>]*>(.*?)<\/button>/gs)].map((m) => m[1]!.replace(/<[^>]*>/g, "").trim());
+      return [...html.matchAll(/<button\b[^>]*data-control="(?:continue|new-run|settings)"[^>]*>(.*?)<\/button>/gs)].map((m) => m[1]!.replace(/<small\b[^>]*>/g, ": ").replace(/<[^>]*>/g, "").trim());
     };
     for (const [size, form] of [...SIZES, [{ w: 712, h: 300 }, "phone"]] as const) {
-      expect(buttons(true, size, form)).toEqual(["CONTINUE", "NEW RUN", "SETTINGS"]);
+      expect(buttons(true, size, form)).toEqual(["CONTINUE: Act 1, day 1, 80 health", "NEW RUN", "SETTINGS"]);
       expect(buttons("won", size, form)).toEqual(["NEW RUN", "SEE THE ENDING", "SETTINGS"]);
       expect(buttons(false, size, form)).toEqual(["NEW RUN", "SETTINGS"]);
     }
@@ -119,7 +119,7 @@ describe("his runs, remembered", () => {
   it("stands both endings and the title's marks whole on every phone, each control a finger tall and nothing over another", () => {
     const lines = [{ by: "The Devil", text: "Back in line, nine hundred and four." }, { by: "Daisy", text: "I'll take it again." }];
     for (const s of PHONE_GRID)
-      for (const l of [phoneEndingLayout(s, { won: true, lines }), phoneEndingLayout(s, { won: false, lines }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["CONTINUE", "NEW RUN", "SETTINGS", "CREDITS"]], marks: 5 }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["NEW RUN", "SETTINGS", "CREDITS"]], notes: [SAVE_REFUSED.variant], marks: 5 }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["CONTINUE", "NEW RUN", "SETTINGS", "CREDITS"]], marks: 5, link: START_LINK }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["NEW RUN", "SEE THE ENDING", "SETTINGS", "CREDITS"]], marks: 5, link: START_LINK })]) {
+      for (const l of [phoneEndingLayout(s, { won: true, lines }), phoneEndingLayout(s, { won: false, lines }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["CONTINUE", "NEW RUN", "SETTINGS", "CREDITS"]], marks: 5 }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["NEW RUN", "SETTINGS", "CREDITS"]], notes: [SAVE_REFUSED.variant], marks: 5 }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["CONTINUE", "NEW RUN", "SETTINGS", "CREDITS"]], marks: 5, link: START_LINK, stands: true }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["NEW RUN", "SEE THE ENDING", "SETTINGS", "CREDITS"]], marks: 5, link: START_LINK })]) {
         const solid = l.parts.filter((p) => p.kind !== "area" && p.layer !== -1);
         for (const p of solid) {
           expect(inside(p.r, s), `${p.name} at ${s.w}x${s.h}`).toBe(true);
