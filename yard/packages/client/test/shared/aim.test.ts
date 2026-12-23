@@ -90,6 +90,6 @@ describe("a press on a page that has just followed another", () => {
     aim.came(fight, 5000);
     expect(aim.press(at(man), 5050, HERE)).toBe(true);
     const end = new El({ "data-action-key": "end", "data-move-on": "end-turn" }, fight);
-    expect(aim.press(at(end), 5100, HERE), "but END TURN waits a moment").toBe(false);
+    expect(aim.press(at(end), 5100, HERE), "but END TURN, come up where he pressed, waits a moment").toBe(false);
   });
 });

@@ -27,11 +27,13 @@ const PICTURES = "[data-region=prologue], [data-region=cutscene]";
 /** What names the page an element shows: another value, another page. */
 const NAMES = ["data-action-key", "data-look-key", "data-panel", "data-phase"];
 
+const FIGHT = "[data-region=encounter]";
+
 /** The control or picture a press on `target` goes to, if the rule is for it. */
 function pressedOf(target: EventTarget | null): Element | null {
   if (!(target instanceof Element)) return null;
   const el = target.closest(`${CONTROLS}, ${PICTURES}`);
-  return el === null || (el.closest("[data-region=encounter]") !== null && !el.hasAttribute("data-move-on")) ? null : el;
+  return el === null || (el.closest(FIGHT) !== null && !el.hasAttribute("data-move-on")) ? null : el;
 }
 
 const holds = (r: DOMRect, p: Point): boolean => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
@@ -63,7 +65,7 @@ export class Aim {
     const under = this.last === null || holds(el.getBoundingClientRect(), this.last);
     if (!this.quick.settled(el, at, under)) return false;
     const still = p === null ? under && !this.left : this.last !== null && !this.left && near(this.last, p);
-    return !still || !el.matches(SPENDS) || el.closest("[data-region=encounter]") !== null || (this.slow.settled(el, at) && at - this.vain >= STILL_MS);
+    return !still || !el.matches(SPENDS) || el.closest(FIGHT) !== null || (this.slow.settled(el, at) && at - this.vain >= STILL_MS);
   }
 
   /** A press at `at` on `target`: whether it goes there. */
@@ -73,7 +75,7 @@ export class Aim {
     this.taken = goes ? el : null;
     if (!goes) this.vain = at;
     else {
-      this.quick.pressed(at, el === null && target instanceof Element && target.closest("[data-region=encounter]") !== null);
+      this.quick.pressed(at, false);
       this.went(p);
     }
     return goes;
@@ -116,7 +118,8 @@ export class Aim {
       for (const m of all) {
         const el = m.target as Element;
         if (m.type === "childList") m.addedNodes.forEach((n) => this.arrives(n));
-        else if (m.attributeName === "inert" ? !el.hasAttribute("inert") : m.oldValue !== null && el.getAttribute(m.attributeName!) !== null && el.getAttribute(m.attributeName!) !== m.oldValue) this.arrives(el);
+        // END TURN names what is staged for it, a card at a time: the same button still.
+        else if (m.attributeName === "inert" ? !el.hasAttribute("inert") : el.closest(FIGHT) === null && m.oldValue !== null && el.getAttribute(m.attributeName!) !== null && el.getAttribute(m.attributeName!) !== m.oldValue) this.arrives(el);
       }
     });
     seen.observe(root, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ["inert", ...NAMES] });
