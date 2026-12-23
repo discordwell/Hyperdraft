@@ -68,6 +68,11 @@
 .cats-tag > i { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 32% 26%, #fff2b8, #f0c758 46%, #e0ad3c); box-shadow: 0 0 0 calc(var(--r) * .13) #b07f2c, calc(var(--r) * .1) calc(var(--r) * .2) calc(var(--r) * .16) rgb(25 15 50 / .42); }
 .cats-tag > .cats-num { position: relative; }
 .cats-rosette { position: absolute; width: calc(var(--r) * 3); left: calc(var(--r) * -.5); top: calc(var(--r) * -.5); filter: drop-shadow(1px 2px 1px rgb(25 15 50 / .35)); animation: t-pop .22s; }
+.cats-tag[data-turned] { animation: cats-turned .46s; } /* its number has changed: it is turned over */
+.cats-tag[data-turned=up] > i::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 calc(var(--r) * .16) #fff6d8, 0 0 calc(var(--r) * .9) calc(var(--r) * .35) #ffd978; opacity: 0; animation: cats-glows .9s; }
+.cats-tag[data-turned=down] { --big: .74; }
+@keyframes cats-turned { 0% { transform: scale(.08, 1.1); } 38% { transform: scale(var(--big, 1.5)); animation-timing-function: ease-in-out; } 70% { transform: scale(.95); } }
+@keyframes cats-glows { 0% { opacity: 0; } 22% { opacity: 1; } }
 .cats-tag[data-won] > i { box-shadow: 0 0 0 calc(var(--r) * .1) #fff6e4; }
 .cats-plate { position: relative; display: grid; place-items: center; min-width: calc(var(--h) * 1.28); height: var(--h); padding: 0 calc(var(--h) * .26); border-radius: calc(var(--h) * .16); color: #fff; background: linear-gradient(112deg, rgb(255 255 255 / .24) 0 40%, transparent 41%), #2f58b8; box-shadow: inset 0 0 0 calc(var(--h) * .055) #f6f5ee, inset 0 0 0 calc(var(--h) * .085) #1f3d8c, calc(var(--h) * .04) calc(var(--h) * .07) calc(var(--h) * .1) rgb(25 15 50 / .45); }
 .cats-brass { position: relative; display: grid; place-items: center; min-width: calc(var(--h) * 1.08); height: calc(var(--h) * 1.08); padding: 0 calc(var(--h) * .14); border-radius: 99px; color: #2a2236; background: radial-gradient(circle at 32% 26%, #fff2b8, #f0c758 46%, #e0ad3c); box-shadow: 0 0 0 calc(var(--h) * .07) #b07f2c, 1px 3px 4px rgb(25 15 50 / .45); }
@@ -94,6 +99,7 @@
 .cats-torn > .cats-ticket + .cats-ticket::before { content: ''; position: absolute; left: 0; top: 8%; bottom: 8%; border-left: .1em dotted #fff; }
 .cats-tickets { position: absolute; left: calc(var(--h) * .72); top: calc(var(--h) * -.92); display: flex; gap: calc(var(--h) * .12); }
 .cats-sign[data-dim] .cats-tickets { opacity: 0; }
+.cats-sign[data-over] .cats-tickets { left: 0; top: calc(var(--up) * -1px); translate: -50% 0; scale: 1.25; } /* at the upper edge of the place: the cat that is carried hangs down over the sign */
 .cats-tickets { transition: opacity .14s; }
 .cats-score .cats-ticket { font-size: calc(var(--h) * .44); }
 .cats-score > :is(.cats-ticket, .cats-torn) { position: absolute; right: calc(var(--h) * -1.36); bottom: calc(var(--h) * .44); }
@@ -184,7 +190,7 @@
 .cats-label { position: absolute; left: 3%; right: 3%; bottom: calc(8px * var(--k)); min-height: calc(50px * var(--k)); padding: calc(3px * var(--k)) calc(6px * var(--k)) calc(4px * var(--k)); display: flex; flex-direction: column; justify-content: center; text-align: center; border-radius: calc(5px * var(--k)); background: #fdf6e4; color: #3a2d45; font: 500 calc(15px * var(--k))/1.1 var(--t-font); box-shadow: 0 2px 5px rgb(15 10 50 / .4); }
 .cats-label { transition: opacity .16s; }
 .cats-thing[data-air] > :is(.cats-label, .cats-by) { opacity: 0; transition: none; }
-.cats-label > .cats-patch { position: absolute; left: calc(-9px * var(--k)); top: calc(-17px * var(--k)); }
+.cats-label > .cats-patch { position: absolute; left: calc(-10px * var(--k)); top: calc(-25px * var(--k)); } /* over the corner, and off the first letter of a long name */
 .cats-label b { font: italic 700 calc(16px * var(--k))/1.02 var(--t-display); white-space: nowrap; }
 .cats-label b[data-long] { font-size: calc(14px * var(--k)); letter-spacing: -.02em; }
 .cats-by { position: absolute; left: 50%; top: 0; translate: -50% 0; padding: .1em .55em .16em; border-radius: 99px; font: 800 calc(16px * var(--k))/1.1 var(--t-font); white-space: nowrap; background: #dfe0ec; color: #4a4f78; opacity: 0; transition: opacity .12s; }
@@ -195,6 +201,7 @@
 .cats-basket .t-pile-count { right: 14%; bottom: 14%; background: #fbf3dd; color: #6b4636; border-radius: 5px; font: 800 calc(19px * var(--k)) var(--t-font); }
 .cats-tools { position: absolute; }
 .cats-tools .t-controls { position: absolute; inset: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; }
+.cats-tools .t-controls:has(> .t-undo) { grid-template-columns: 1fr 1fr; } /* it stays where it is, whether something stands beside it or not */
 .cats-tools .t-button { height: 100%; padding: 0 4px calc(4px * var(--k)); align-content: end; align-items: flex-end; background: none; box-shadow: none; color: #fdf3df; font: 800 calc(19px * var(--k))/1.05 var(--t-font); text-align: center; text-shadow: 0 1px 3px rgb(20 14 60 / .8); }
 .cats-tools .t-button[aria-disabled] { opacity: .75; }
 .cats-tools .t-undo > span { display: none; }
@@ -203,6 +210,7 @@
 
 .cats[data-phone] .cats-label { bottom: 0; min-height: 44px; left: 1px; right: 1px; padding: 2px 3px; font-size: 11.5px; line-height: 1.04; }
 .cats[data-phone] .cats-label b { display: none; }
+.cats[data-phone] .cats-label > .cats-patch { left: -1px; top: -16px; }
 .cats[data-phone] .cats-words { padding: 3px 8px; font-size: 13px; line-height: 1.08; }
 .cats[data-phone] .cats-words small { margin-top: 0; }
 .cats[data-phone] .cats-kind { margin-top: 1px; line-height: 1; }
@@ -215,10 +223,11 @@
 .cats[data-phone] .cats-by { font-size: 12.5px; }
 .cats[data-phone] .cats-basket .t-pile-count { font-size: 13px; padding: 0 4px; min-width: 18px; right: 6%; bottom: 8%; }
 .cats[data-phone] .cats-tools .t-controls { gap: 8px; }
+.cats[data-phone] .cats-tools .t-controls:has(> .t-undo) { grid-template-columns: 92px minmax(0, 1fr); }
 .cats[data-phone] .cats-tools .t-button { min-height: 44px; padding: 0 8px; align-items: center; align-content: center; border-radius: 12px; background: #fdf6e4; color: #3a2d45; font-size: 16px; text-shadow: none; box-shadow: 0 2px 6px rgb(15 10 50 / .4); }
 .cats[data-phone] .cats-tools .t-undo > span { display: inline; }
 /* what is picked says itself on the button: the longest takes four lines, and grows upwards */
-.cats[data-phone]:is([data-phase=place], [data-phase=choose]) .cats-tools .t-controls { grid: 100% / 92px minmax(0, 1fr); align-items: end; }
+.cats[data-phone]:is([data-phase=place], [data-phase=choose]) .cats-tools .t-controls { grid-template-rows: 100%; align-items: end; }
 .cats[data-phone]:is([data-phase=place], [data-phase=choose]) .cats-tools .t-end { height: auto; min-height: 100%; font-size: 14.5px; line-height: 1.04; text-wrap: balance; }
 .cats-ribbon { position: absolute; left: 6px; right: 6px; padding: 6px 12px 8px; border-radius: 10px; background: #fdf6e4; color: #3a2d45; font: 500 14.5px/1.16 var(--t-font); text-align: center; text-wrap: balance; box-shadow: 0 4px 14px rgb(15 10 50 / .5); pointer-events: none; animation: t-in .12s; }
 .cats-ribbon b { margin-right: .3em; font: italic 700 15.5px/1.1 var(--t-display); }
@@ -255,12 +264,24 @@
 .cats-card-name { position: absolute; inset: 100% -6px auto; padding-top: 4px; text-align: center; font: italic 700 13.5px/1 var(--t-display); }
 .t-inspect-face .cats-card, .t-announce-face .cats-card, .t-goes-on .cats-card { width: 100%; }
 
+/* Over your hand it is a slip of paper: whom it speaks of sits under it, with its picture and its number. */
+@media (min-width: 701px) {
+  .t-table[data-game=cats]:has(.cats-thing[data-up]) .t-inspect:not([data-pinned]) { translate: 0 -34px; border-radius: 5px; background: #fdf6e4; box-shadow: 0 2px 6px rgb(25 15 50 / .35), 0 12px 26px rgb(25 15 50 / .3); animation: cats-slip .16s cubic-bezier(.2, 1.3, .5, 1); }
+  .t-table[data-game=cats]:has(.cats-thing[data-up]) .t-inspect:not([data-pinned]) > .t-inspect-face { display: none; }
+  .t-table[data-game=cats]:has(.cats-thing[data-up]) .t-inspect:not([data-pinned]) > .t-inspect-words { width: max-content; max-width: 296px; padding: 10px 16px 12px; gap: 5px; font-size: 17px; line-height: 1.22; text-wrap: pretty; }
+  .t-table[data-game=cats] .t-inspect-name { font-style: italic; }
+}
+
 /* ---- the match in one picture */
 .cats-story { width: 100%; }
-.cats-story-rounds { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 150px; }
+.cats-story-rounds { touch-action: pan-y; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 150px; }
 .cats-story-rounds button { position: relative; min-width: 0; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; --long: calc(var(--far) * 34px + 2px); }
 .cats-story-rounds button::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 2px solid rgb(58 45 69 / .16); }
-.cats-story-rounds button:is([data-turned], :hover) { background: rgb(58 45 69 / .09); }
+.cats-story-rounds [data-told] { background: rgb(58 45 69 / .11); }
+.cats-story-cat { transition: scale .14s cubic-bezier(.3, 1.7, .5, 1); }
+.cats-story-rounds [data-told] .cats-story-cat { scale: 1.42; z-index: 2; }
+.cats-story-rounds [data-told][data-way=you] .cats-story-cat { transform-origin: 50% 100%; }
+.cats-story-rounds [data-told][data-way=foe] .cats-story-cat { transform-origin: 50% 0; }
 .cats-story-rounds .cats-token { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 1; filter: none; animation: none; }
 .cats-story-rounds i { position: absolute; left: 50%; width: 9px; margin-left: -4.5px; height: var(--long); border-radius: 5px; }
 .cats-story-rounds [data-way=you] i { bottom: calc(50% + 11px); background: var(--t-good); }
@@ -271,7 +292,8 @@
 .cats-story-rounds button:not([data-way]) :is(.cats-story-cat, i) { display: none; }
 .cats-story-rounds [data-turned] .cats-story-cat { box-shadow: 0 0 0 3px var(--t-bad); }
 .cats-story-rounds [data-turned][data-way=you] .cats-story-cat { box-shadow: 0 0 0 3px var(--t-good); }
-.cats-story p { margin: 8px 0 0; font-size: 16px; text-wrap: balance; }
+.cats-story-line { display: block; width: 100%; min-height: 2.24em; margin: 8px 0 0; padding: 0; border: 0; background: none; color: inherit; font: 500 16px/1.12 var(--t-font); text-wrap: balance; cursor: pointer; }
+.cats-story-line b { text-decoration: underline 1.5px; text-underline-offset: 2px; }
 
 /* ---- pictures outside a match */
 .cats-scene { position: relative; width: 100%; height: 100%; overflow: hidden; }
@@ -310,6 +332,7 @@
 .cats-deck[data-of=zoomies] { background: radial-gradient(90% 70% at 24% 14%, #3d5b93, transparent 60%), linear-gradient(#1d2b56 0 78%, #14204a 78%); }
 .cats-art { display: block; width: 100%; height: 100%; }
 .cats-art .cats-deck { min-height: 0; }
+@keyframes cats-slip { from { transform: translateY(8px) scale(.96); opacity: 0; } }
 @keyframes cats-breath { 50% { transform: scale(1.008, 1.03); } }
 @keyframes cats-looks { 0% { transform: none; } 45% { transform: rotate(-7deg) translateY(-3px); } 100% { transform: none; } }
 @keyframes cats-struck { 0% { transform: scale(2.1) rotate(9deg); opacity: 0; } 45% { transform: scale(.88) rotate(-4deg); opacity: 1; } 100% { transform: none; } }
@@ -346,7 +369,7 @@
 .cats-end-patch .cats-story-rounds button { --long: calc(var(--far) * 11px * var(--s) + 2px); }
 /* a head smaller than on a sheet, so that ten of them and a line fit on a blanket */
 .cats-end-patch .cats-story-cat { width: calc(24px * var(--s)); height: calc(24px * var(--s)); margin-left: calc(-12px * var(--s)); }
-.cats-end-patch .cats-story p { margin: calc(3px * var(--s)) 0 0; font-size: max(12.5px, calc(16px * var(--s))); line-height: 1.12; }
+.cats-end-patch .cats-story-line { margin: calc(3px * var(--s)) 0 0; font-size: max(12.5px, calc(16px * var(--s))); }
 .cats-end-ways { grid-column: 3; display: flex; flex-wrap: wrap; gap: calc(9px * var(--s)); }
 .cats-ending .cats-end-ways > button { flex: 1 1 40%; border-radius: calc(12px * var(--s)); background: #2d3a86; color: #fff6e2; font: 700 max(15px, calc(18px * var(--s)))/1.05 var(--t-font); outline: max(1.5px, calc(2px * var(--s))) dashed rgb(255 246 226 / .5); outline-offset: calc(-5px * var(--s)); box-shadow: 0 calc(3px * var(--s)) calc(7px * var(--s)) rgb(15 10 50 / .45); transition: transform .12s ease-out, background .12s; }
 .cats-ending .cats-end-ways > .t-end-again { flex-basis: 100%; min-height: max(48px, calc(62px * var(--s))); background: #c43f63; font-size: max(17px, calc(25px * var(--s))); font-weight: 800; outline-color: rgb(255 246 226 / .8); }
@@ -360,7 +383,7 @@
 .cats-end[data-phone] .cats-end-record { display: none; }
 .cats-end[data-phone] .cats-end-patch { padding: 7px 9px 8px; border-radius: 10px; outline-offset: -4px; }
 .cats-end[data-phone] .cats-end-patch .cats-story-rounds { height: 78px; }
-.cats-end[data-phone] .cats-end-patch .cats-story p { font-size: 15px; }
+.cats-end[data-phone] .cats-end-patch .cats-story-line { font-size: 15px; min-height: 36px; }
 .cats-end[data-phone] .cats-end-patch .cats-story-rounds button { --long: calc(var(--far) * 6px + 1px); }
 .cats-end[data-phone] .cats-end-patch .cats-story-cat { width: 22px; height: 22px; margin-left: -11px; }
 .cats-end[data-phone] .cats-end-ways { flex-wrap: nowrap; gap: 6px; }

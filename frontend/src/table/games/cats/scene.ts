@@ -134,21 +134,44 @@ export function overHedge(thing: HTMLElement, at: Layout, ms: number, springs: (
       return stands(x + (foe.x - x) * t, up + (foe.y - up) * t - high * 4 * t * (1 - t), small + (1 - small) * t, 40, { offset: LOOKS + (1 - LOOKS) * t });
     }),
   ], ms);
-  if (!flight) return null;
+  const springsHeard = () => say('play', { pan: panOf(ears.x, at), theirs: true });
+  if (!flight) {
+    springsHeard();
+    return null;
+  }
   moves(thing.closest('.cats')?.querySelector('.cats-hedge'), [0, -4, 3, -1.5, 0].map((n) => ({ transform: `translateY(${n * k * s}px)` })), 260, { easing: 'ease-in-out' });
-  setTimeout(springs, ms * LOOKS);
+  setTimeout(() => {
+    springs();
+    springsHeard();
+  }, ms * LOOKS);
   return flight;
 }
 
+const HOP_MS = 380;
+/** So far into its hop a cat is highest, ms: there its number is turned over, if it has another one now. */
+export const HOP_UP = 200;
+/** When the cat that sits at `i` of `n` hops, as your turn begins: from the left to the right; or, when the couch does more for them than before (`better`), from the couch outwards and a little slower, so that each is seen to get it. */
+export const hopMs = (i: number, n: number, better: number): number => (better > 0 ? (n - 1 - i) * 75 : i * 45);
+/** Steps up from one cat to the next, in half tones. */
+const RISES = [0, 2, 4, 7, 9, 12, 14, 16];
+
 /** Whose turn it is stirs: your cats bob up one after another, or the ears behind the hedge do. */
-export function turnScene(room: Element | null, yours: boolean): void {
-  say(yours ? 'turn' : 'theirs', { after: yours ? 0.18 : 0.32 }); // theirs once your cat has jumped
+export function turnScene(room: Element | null, yours: boolean, better: number, at: Layout): void {
+  say(yours ? 'turn' : 'theirs', { after: yours ? 0.18 : 0.32, gain: yours && better > 0 ? -5 : 0 }); // theirs once your cat has jumped
   if (!yours) {
     room?.querySelectorAll('.cats-ears').forEach((ears, i) => moves(ears, [{ transform: 'none' }, { transform: 'translateY(-26%)', offset: 0.4 }, { transform: 'none' }], 380, { delay: 300 + i * 55, easing: 'ease-in-out' }));
     return;
   }
   const hand = [...(room?.querySelectorAll<HTMLElement>('.cats-thing[data-where=hand]') ?? [])].sort((a, b) => a.offsetLeft - b.offsetLeft);
-  hand.forEach((cat, i) => moves(cat.querySelector('.cats-act'), [{ transform: 'none' }, { transform: 'scale(1.05, .92)', offset: 0.2, easing: 'ease-out' }, { transform: 'translateY(-11%) translateY(-10px) scale(.97, 1.05)', offset: 0.55, easing: 'ease-in' }, { transform: 'scale(1.06, .93)', offset: 0.82 }, { transform: 'none' }], 380, { delay: i * 45 }));
+  hand.forEach((cat, i) => {
+    const after = hopMs(i, hand.length, better);
+    moves(cat.querySelector('.cats-act'), [{ transform: 'none' }, { transform: 'scale(1.05, .92)', offset: 0.2, easing: 'ease-out' }, { transform: 'translateY(-11%) translateY(-10px) scale(.97, 1.05)', offset: 0.55, easing: 'ease-in' }, { transform: 'scale(1.06, .93)', offset: 0.82 }, { transform: 'none' }], HOP_MS, { delay: after });
+    if (better <= 0) return;
+    const tag = cat.querySelector<HTMLElement>('.cats-tag'), x = cat.offsetLeft + cat.offsetWidth / 2, y = cat.offsetTop + (cat.querySelector<HTMLElement>('.cats-act')?.offsetTop ?? 0) + (tag?.offsetTop ?? 0);
+    burst(layerOf(room), { shape: 'spark', n: 5, ink: ['#fff6d8', '#ffd978', '#ffc93c'], x, y: y - 14 * at.k * at.s, way: -90, wide: 230, far: 74 * Math.max(0.6, at.k * at.s), sinks: 8, size: 0.42 * Math.max(0.6, at.k * at.s), ms: 420, after: after + HOP_UP - 20 });
+    say('better', { after: (after + HOP_UP) / 1000, pitch: RISES[Math.min(RISES.length - 1, hand.length - 1 - i)], pan: panOf(x, at) });
+  });
+  if (better < 0) say('worse', { after: HOP_UP / 1000 });
 }
 
 const homes = (room: Element | null, home: string) => [...(room?.querySelectorAll<HTMLElement>(`.cats-thing[data-home^="${home}"]`) ?? [])];

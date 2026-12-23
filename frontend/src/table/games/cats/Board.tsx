@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import type { BoardProps } from '../../module';
 import { Controls, Pile, Place, Thing, usePlay } from '../../kit';
 import type { Hold } from '../../kit/acting';
+import { ahead } from '../../audio';
 import { still } from '../../kit/motion';
 import { FIRST, LATER, bake, isBaked, type Job } from './bake';
 import { landsMs, whyWon, type CatBeat } from './beats';
@@ -109,10 +110,11 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
   }, [nobody]);
   const beat = table.beat as CatBeat | null, { fight, struck } = useFight(at, board, beat?.kind === 'bout' ? beat : null, table.beatMs);
   const dealt = useDeal(table);
-  useTurns(table, board, fx);
+  const better = useBetter(table, board);
+  useTurns(table, board, better, at, fx);
   const [awake, wakes] = useState(table.over ? WAVES : 0); // how much of the house that won has woken up at the end
   useScenes(at, board, table, beat, hold ? over : null, fx, wakes);
-  const spots = useSpots(at, over, struck, table.over && !table.lookingBack ? awake : 0), leading = board.phase === 'lead' && hold !== null;
+  const spots = useSpots(at, over, struck, table.over && !table.lookingBack ? awake : 0, better), leading = board.phase === 'lead' && hold !== null;
   const px = dense();
   const late = (board.turn - 1) / Math.max(1, board.rounds - 1); // each round the room is a little later
   useWarm(at, board);
@@ -179,13 +181,21 @@ function useDeal(table: BoardProps<CatsBoard>['table']): number {
   return out;
 }
 
+/** By how much your couch makes your cats better now than when you chose last. */
+function useBetter({ yours, lookingBack }: BoardProps<CatsBoard>['table'], { phase, turn, you: { couch_better: now } }: CatsBoard): number {
+  const last = useRef({ turn, now, by: 0 });
+  if (yours && !lookingBack && last.current.turn !== turn && (phase === 'lead' || phase === 'answer')) last.current = { turn, now, by: now - last.current.now };
+  return last.current.turn === turn ? last.current.by : 0;
+}
+
 /** When the turn goes from one house to the other, those whose it is stir. */
-function useTurns({ yours, thinking }: BoardProps<CatsBoard>['table'], { phase }: CatsBoard, fx: React.RefObject<HTMLElement>) {
+function useTurns({ yours, thinking }: BoardProps<CatsBoard>['table'], { phase }: CatsBoard, better: number, at: Layout, fx: React.RefObject<HTMLElement>) {
   const was = useRef<'you' | 'foe' | null>(null), now = yours && (phase === 'lead' || phase === 'answer') ? 'you' : thinking ? 'foe' : null;
   useEffect(() => {
     if (!now || was.current === now) return;
-    if (was.current) turnScene(fx.current?.closest('.cats') ?? null, now === 'you');
+    if (was.current) turnScene(fx.current?.closest('.cats') ?? null, now === 'you', better, at);
     was.current = now;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [now, fx]);
 }
 
@@ -212,6 +222,7 @@ function useScenes(at: Layout, board: CatsBoard, table: BoardProps<CatsBoard>['t
     was.current.over = table.over !== null;
     if (!table.over) wakes(0);
     if (!ends) return;
+    ahead('pad'); // whoever wakes up is heard, also by a person who came back for the last trick only
     let callOff = () => {};
     const timer = setTimeout(() => (callOff = endScene(room(), won ? 'you' : 'foe', at, wakes)), 420); // with the frame's fanfare; before it the last cat came down, and everybody took a breath (`beatOf`)
     return () => {
@@ -328,7 +339,7 @@ function Places({ who, at, board, leading, over, beat }: { who: Who; at: Layout;
         <Painted job={{ what: 'bowl', fill: Math.min(1.5, Math.round(fill * 4) / 4), sick: side.sick, px: pxFor(bowl) }} style={{ left: BOWL_BOX[0] * bowl, top: BOWL_BOX[1] * bowl, width: BOWL_BOX[2] * bowl, height: BOWL_BOX[3] * bowl }} />
         {scene === 'sick' && <b className="cats-sick-word">Sick!</b>}
       </span>
-      {PLACES.map((p) => <PlaceSign key={p} who={who} house={side} late={late || undefined} place={p} size={house.sign} over={leading ? over : null} style={{ left: house.signs[p].x, top: house.signs[p].y, zIndex: mine ? Z.signs : Z.foe + 3 }} />)}
+      {PLACES.map((p) => <PlaceSign key={p} who={who} house={side} late={late || undefined} place={p} size={house.sign} over={leading ? over : null} up={mine && !at.phone ? house.signs[p].y - house.touch[p].y - 14 * s : undefined} style={{ left: house.signs[p].x, top: house.signs[p].y, zIndex: mine ? Z.signs : Z.foe + 3 }} />)}
       <Head who={who} house={house} score={side} late={late} board={board} s={s} mine={mine} above={mine && at.phone} over={over} />
     </>
   );
