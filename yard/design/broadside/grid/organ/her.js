@@ -1,7 +1,7 @@
 // her.js: the organ, as the table asks for a ship: begin, make, pose, play, arm, struck, drop, frame, and pace and hear of her own. ../her/README.md says what each is.
 import * as T from 'three'
 import { Light } from '../pieces/light.js'
-import { build, DECK, DISTRICTS } from './body.js'
+import { build, DECK, DISTRICTS, foot } from './body.js'
 import { clamp, ice, ICE, lerp, LIGHTS, rng, SHOTS, smooth, SUN, U } from './look.js'
 import { gallery } from './morning.js'
 import { curtains, splinters } from './stops.js'
@@ -54,7 +54,7 @@ const part7 = (q) => (q.end ? (q.end > 0 ? q.i % 2 : 6 - q.i % 2) : Math.round(c
 // ---------------------------------------------------------------- she herself
 export function make(kind, { side = 'you', square = S } = {}) {
   const p = new T.Group(), b = build({ fine: !phone && !without('town') }); p.sway = new T.Group(); p.sway.name = 'her'; p.add(p.sway); p.sway.add(b.all); p.rotation.order = 'YXZ'
-  Object.assign(p, { kind, side, square, u: square / S, body: b, queue: Promise.resolve(), bolted: [], blows: [], fired: [], heel: 0, heelV: 0, back: 0, backV: 0, spin: 0, lit: new Float32Array(LIGHTS).fill(1), shown: new Float32Array(LIGHTS).fill(1), woke: -99, deep: 0, dark: [], house: [1, 1], slot: 0, at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false, lights: LIGHTS } })
+  Object.assign(p, { kind, side, square, u: square / S, body: b, foot, queue: Promise.resolve(), bolted: [], blows: [], fired: [], heel: 0, heelV: 0, back: 0, backV: 0, spin: 0, lit: new Float32Array(LIGHTS).fill(1), shown: new Float32Array(LIGHTS).fill(1), woke: -99, deep: 0, dark: [], house: [1, 1], slot: 0, at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false, lights: LIGHTS } })
   p.air = air; p.scale.setScalar(p.u); fill(p, { port: Array(7).fill(1), starboard: Array(7).fill(1) }); she = p; return p
 }
 export function pose(p, o = {}) { Object.assign(p.at0, o); if (o.hurt != null) burn(p, whole(o.hurt)); return put(p) }

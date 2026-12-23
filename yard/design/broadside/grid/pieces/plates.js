@@ -31,7 +31,7 @@ function smoke() {
   for (let i = 0; i < N; i++) for (let j = 0; j < R.length - 1; j++) { const a = i * R.length + j, b = (i + 1) % N * R.length + j; I.push(a, a + 1, b + 1, a, b + 1, b) }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I)
   const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { uSoft: U.uSoft, uT: { value: 0 }, uHigh: { value: 0 }, uWarm: { value: 1 } }, transparent: true, depthWrite: false, toneMapped: false, side: T.DoubleSide, vertexShader: 'varying float vD; varying vec3 vW; uniform float uHigh; void main(){ vD = position.y; vec4 w = modelMatrix*vec4(position.x, 0.0, position.z, 1.0); w.y = uHigh; vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
-    fragmentShader: `varying float vD; varying vec3 vW; uniform sampler2D uSoft; uniform float uT, uWarm; void main(){ vec2 p = vW.xz + vec2(0.62, 0.30)*uT; float n = texture2D(uSoft, p/330.0).r*0.50 + texture2D(uSoft, (p + vec2(0.5, -0.2)*uT)/120.0 + 0.4).g*0.32 + texture2D(uSoft, (p*vec2(1.0, 1.7) + vec2(1.1, 0.7)*uT)/47.0).r*0.18, a = smoothstep(0.26, 0.66, n)*smoothstep(-3.0, 5.0, vD)*pow(smoothstep(58.0, 4.0, vD), 1.1)*0.72; if(a < 0.004) discard; gl_FragColor = vec4(mix(vec3(0.47, 0.56, 0.72), vec3(0.92, 0.80, 0.70), exp(-max(vD, 0.0)/9.0)*0.6*uWarm), a); }` })); m.renderOrder = 1.2; m.frustumCulled = false; return m
+    fragmentShader: `varying float vD; varying vec3 vW; uniform sampler2D uSoft; uniform float uT, uWarm; void main(){ vec2 p = vW.xz + vec2(0.62, 0.30)*uT; float n = texture2D(uSoft, p/330.0).r*0.50 + texture2D(uSoft, (p + vec2(0.5, -0.2)*uT)/120.0 + 0.4).g*0.32 + texture2D(uSoft, (p*vec2(1.0, 1.7) + vec2(1.1, 0.7)*uT)/47.0).r*0.18, a = smoothstep(0.26, 0.66, n)*smoothstep(5.0, 19.0, vD)*pow(smoothstep(58.0, 4.0, vD), 1.1)*0.72; if(a < 0.004) discard; gl_FragColor = vec4(mix(vec3(0.47, 0.56, 0.72), vec3(0.92, 0.80, 0.70), exp(-max(vD, 0.0)/9.0)*0.6*uWarm), a); }` })); m.renderOrder = 1.2; m.frustumCulled = false; return m
 }
 /** the small stuff, of which there is most: five corners, a top and an edge, and nothing under it */
 function crumb() {
@@ -52,7 +52,8 @@ export function done() { was = null }
 
 /** how far from her side a place is, x along her and z across, as ../organ/look.js has it, and which way is out */
 function beside(x, z) { const bx = Math.abs(x + 54) - 82, bz = Math.abs(z) - 24, body = Math.hypot(Math.max(bx, 0), Math.max(bz, 0)) + Math.min(Math.max(bx, bz), 0) - 32, t = clamp((x - 40) / 126), bow = Math.hypot(x - 40 - 126 * t, z) - lerp(54, 5, t ** 1.7), h = clamp(0.5 + 0.5 * (bow - body) / 40); return bow + (body - bow) * h - 40 * h * (1 - h) }
-const out = (x, z) => { const d = beside(x, z), a = beside(x + 1.5, z) - d, b = beside(x, z + 1.5) - d, l = Math.hypot(a, b) || 1; return [d, a / l, b / l] }
+let foot = null; const off = (x, z) => beside(x, z) - (foot?.(x) ?? 0) // from the foot of the wall under her quay, where she has one: organ/body.js
+const out = (x, z) => { const d = beside(x, z), a = beside(x + 1.5, z) - d, b = beside(x, z + 1.5) - d, l = Math.hypot(a, b) || 1; return [d - (foot?.(x) ?? 0), a / l, b / l] }
 const key = (i, j) => i * 40000 + j, chance = (x, z, n) => rnd(x * 0.137 + n * 1.7, z * 0.211 + n * 0.31)
 const wet = (x, z) => !!water?.cells.some(([a, b]) => Math.abs(x - a) < water.S / 2 && Math.abs(z - b) < water.S / 2)
 
@@ -68,12 +69,12 @@ function* near(at, reach) { const c = Math.cos(at.a), n = Math.sin(at.a), w = (1
 /** where she lies when a fight begins, or is put: what she broke on her way here lies round her */
 function fresh(at) {
   all = []; broken = new Map(); was = at
-  for (const [k, x, z, u, v] of near(at, 16)) { const d = beside(u, v); if (d < 4) broken.set(k, { t: clock, in: d < -4 }); if (d > 0 && d < 24 && chance(x, z, 13) < (d < 11 ? 0.86 : 0.40) && !wet(x, z)) { lean(plate(x, z, 'lies'), u, v, Math.cos(at.a), Math.sin(at.a)) } }
+  for (const [k, x, z, u, v] of near(at, 16)) { const d = off(u, v); if (d < 4) broken.set(k, { t: clock, in: d < -4 }); if (d > 0 && d < 24 && chance(x, z, 13) < (d < 11 ? 0.86 : 0.40) && !wet(x, z)) { lean(plate(x, z, 'lies'), u, v, Math.cos(at.a), Math.sin(at.a)) } }
 }
 /** she has moved: what does her hull come to, and what has it left */
 function goes(at) {
   for (const [k, x, z, u, v] of near(at, 12)) {
-    const b = broken.get(k), d = beside(u, v)
+    const b = broken.get(k), d = off(u, v)
     if (b) { if (d < -4) { b.in = true; b.t = clock } else if (b.in && d > 6) { b.in = false; b.t = clock; if (chance(x, z, 14 + (clock | 0)) < 0.34) plate(x, z, 'rises', 2.6 * chance(x, z, 15), 1.15) } else if (roams || clock - b.t < FREEZES) continue; else broken.delete(k); continue }
     if (d > 6 + 9 * chance(x, z, 16)) continue; broken.set(k, { t: clock, in: d < -4 }); if (!wet(x, z)) plate(x, z, 'met')
   }
@@ -82,13 +83,13 @@ function goes(at) {
 export function leans(side, k, wait) {
   if (still || !was) return; last = clock + wait + 3; press = { t0: clock + wait + 0.5, side, k }; const c = Math.cos(was.a), n = Math.sin(was.a)
   for (const p of all) { const X = p.x - was.x, Z = p.z - was.z, u = X * c + Z * n, v = -X * n + Z * c; if (v * side > 0 && Math.abs(u) < 130 + 40 * p.high && p.how !== 'gives') p.blown = clock + wait + (150 - u) / 300 * 2 } // what lay before the guns goes out with the side
-  for (let i = 0; i < 26 * k; i++) { const u = -140 + 250 * rnd(i, clock), d = 5 + 30 * rnd(i + 40, clock) ** 1.4; let v = -side * 58; for (let m = 0; m < 6; m++) v -= side * (d - beside(u, v)); lean(plate(was.x + u * c - v * n, was.z + u * n + v * c, 'gives', wait + 0.7 + 2.4 * rnd(i + 80, clock), 1.3), u, v, c, n) }
+  for (let i = 0; i < 26 * k; i++) { const u = -140 + 250 * rnd(i, clock), d = 5 + 30 * rnd(i + 40, clock) ** 1.4; let v = -side * 58; for (let m = 0; m < 6; m++) v -= side * (d - off(u, v)); lean(plate(was.x + u * c - v * n, was.z + u * n + v * c, 'gives', wait + 0.7 + 2.4 * rnd(i + 80, clock), 1.3), u, v, c, n) }
 }
 
 const M = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), Q1 = new T.Quaternion(), S = new T.Vector3(), UP = new T.Vector3(0, 1, 0), AX = new T.Vector3()
 /** she: where she is. floor: how high the ice lies on which she leaves her mark. feel: what goes through the ice there (../board/sea.js) */
 export function frame(seconds, { she, floor = 0, feel }) {
-  const dt = clamp(seconds - clock, 0, 0.1); clock = seconds; group.visible = !!she; if (!she) return
+  const dt = clamp(seconds - clock, 0, 0.1); clock = seconds; group.visible = !!she; if (!she) return; foot = she.foot
   const at = { x: she.position.x, z: she.position.z, a: -she.rotation.y }, by = was ? Math.atan2(Math.sin(at.a - was.a), Math.cos(at.a - was.a)) : 9, far = was ? Math.hypot(at.x - was.x, at.z - was.z) : 999, moved = far > 1e-3 || Math.abs(by) > 1e-5
   const u = shapes[0].material.uniforms; u.uFloor.value = floor; if (light) u.uSun.value.copy(light.position).sub(light.target.position).normalize(); u.uWarm.value = she.house ? 0.5 * (she.house[0] + she.house[1]) : 1; if (fog) { const v = fog.material.uniforms; fog.position.set(at.x, 0, at.z); fog.rotation.y = -at.a; v.uT.value = still ? 40 : clock + 40; v.uHigh.value = floor + 7; v.uWarm.value = u.uWarm.value }
   if (still || far > 60 || Math.abs(by) > 0.5) { if (moved || !was) { fresh(at); settle(at, 9, 0, 0, 0); draw(floor) } was = at; return }
@@ -100,7 +101,7 @@ export function frame(seconds, { she, floor = 0, feel }) {
 /** beside her a plate has carried her long enough, and takes its neighbours with it */
 function gives(at) {
   const i = clock * 10 | 0, u = -150 + 290 * rnd(i, 5), side = rnd(i, 6) < 0.8 ? 1 : -1, c = Math.cos(at.a), n = Math.sin(at.a); last = Math.max(last, clock - 14)
-  for (const [du, dd, late, big] of [[0, 0, 0, 2.1], [11, 4, 0.8, 1.3], [-10, 7, 1.3, 1.1]]) { const d = 8 + 9 * rnd(i, 7) + dd; let v = side * 58; for (let m = 0; m < 6; m++) v += side * (d - beside(u + du, v)); lean(plate(at.x + (u + du) * c - v * n, at.z + (u + du) * n + v * c, 'gives', late, big), u + du, v, c, n) }
+  for (const [du, dd, late, big] of [[0, 0, 0, 2.1], [11, 4, 0.8, 1.3], [-10, 7, 1.3, 1.1]]) { const d = 8 + 9 * rnd(i, 7) + dd; let v = side * 58; for (let m = 0; m < 6; m++) v += side * (d - off(u + du, v)); lean(plate(at.x + (u + du) * c - v * n, at.z + (u + du) * n + v * c, 'gives', late, big), u + du, v, c, n) }
 }
 /** it goes down on the side where she is */
 const lean = (p, u, v, c, n) => { if (!p) return; const [, a, b] = out(u, v); p.nx = a * c - b * n; p.nz = a * n + b * c }
@@ -125,7 +126,7 @@ function draw(floor = 0) {
     const thick = p.s * 0.17, ends = smooth(STAYS * (1 + 1.2 * p.high), STAYS * (1 + 1.2 * p.high) + 5, p.far), bob = Math.sin(clock * (0.55 + 0.3 * p.tone) + p.tone * 40) * quiet; let tilt, y, s = p.s
     if (p.how === 'rises') { const k = smooth(0, 2.4, t); tilt = lerp(1.25, 0.05 + 0.10 * p.high, k ** 0.6) + 0.10 * bob; y = lerp(-s * 1.2, -thick * 0.35, smooth(0, 1.3, t)) + 1.4 * Math.sin(clamp(t / 2.6) * Math.PI) + 0.7 * bob }
     else if (p.how === 'gives') { const k = smooth(0, 2.8, t); tilt = -(0.14 + 0.30 * p.high) * k * (1 - 0.35 * smooth(3, 9, t)); y = lerp(-thick * 1.02, -thick * 0.2 + 0.24 * s * Math.sin(-tilt), k) }
-    else { tilt = (0.05 + 0.10 * p.tone + (0.35 + 0.90 * p.high) * p.load) * p.way; y = -thick * 0.45 + p.load * (1 - 0.8 * p.lay) * (3 + 12 * p.high) + 0.30 * s * Math.abs(Math.sin(tilt)) * p.load + 0.35 * bob * (1 - p.load); if (p.how === 'met') y -= thick * (1 - smooth(0, 0.35, t)) * 0.6 }
+    else { tilt = (0.05 + 0.10 * p.tone + (0.35 + 0.90 * p.high) * p.load) * p.way; y = -thick * 0.45 + p.load * (1 - 0.8 * p.lay) * (4 + 15 * p.high) + 0.30 * s * Math.abs(Math.sin(tilt)) * p.load + 0.35 * bob * (1 - p.load); if (p.how === 'met') y -= thick * (1 - smooth(0, 0.35, t)) * 0.6 }
     if (p.dives !== null) { const k = clock - p.dives; tilt = lerp(tilt, 1.35, smooth(0, 0.7, k)); y += 0.35 * s * Math.sin(clamp(k / 0.7) * Math.PI) - (s * 1.3 + y) * smooth(0.45, 1.7, k) }
     tilt += p.rock ?? 0; y -= ends * (s + 3); Q.setFromAxisAngle(AX.set(p.nz, 0, -p.nx), tilt).multiply(Q1.setFromAxisAngle(UP, p.turn))
     o.setMatrixAt(i, M.compose(P.set(p.x, floor + y, p.z), Q, S.set(s, s * 0.8, s))); o.told.setXYZ(i, p.tone, p.warm, p.lit); n[p.k]++
