@@ -127,7 +127,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
         {guest !== 'foe' && (
           <label className="t-watch"><input type="checkbox" checked={guest === 'you'} onChange={(e) => setGuest(e.target.checked ? 'you' : null)} /> My AI plays, I watch</label>
         )}
-        {lesson && <button type="button" className="t-learn" disabled={busy !== null} onClick={learn}>{lessonAt(game.id) === undefined ? 'First lesson' : 'The first lesson again'}</button>}
+        {lesson && <button type="button" className="t-learn" disabled={busy !== null} onClick={learn}>First lesson</button>}
         <button type="button" className="t-button t-main t-start" disabled={busy !== null} onClick={play}>Play</button>
         {failed && <p role="alert">{NOT_OPENED}</p>}
       </footer></>}
