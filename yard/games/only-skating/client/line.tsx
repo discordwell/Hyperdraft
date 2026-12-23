@@ -196,7 +196,7 @@ function Count(props: { readonly glyph: GlyphName; readonly n: number | string; 
   return (
     <span {...tip} {...attrs} {...props.attrs} role="img" aria-label={`${props.title}: ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-lg)", lineHeight: 1, flex: "none", ...props.style }}>
       {/* The sign makes room for what the number was. */}
-      <Glyph name={props.glyph} size={20} style={{ transition: "opacity var(--would-ms, 0ms)", ...(gives ? { opacity: 0 } : {}) }} />
+      <Glyph name={props.glyph} size={20} style={gives ? { opacity: 0 } : {}} />
       <Num now={now} would={props.would} by={by} holds={by.to === "left"} attrs={{ "data-value-of": typeof props.n === "number" && !wholeFigure(props.n) ? undefined : props.valueOf }} />
       {props.children}
     </span>
@@ -683,12 +683,11 @@ function harmOf(a: End["after"], hp: number | null): { readonly sign: GlyphName;
 type HarmSaid = ReturnType<typeof harmOf>;
 /** A row with `Harm` in it moves to the right for what it took until now, so that both stand in its middle, `wide` px at most. */
 function harmMoves(now: HarmSaid, then: HarmSaid | null, glyph: number, font: number, wide = Number.POSITIVE_INFINITY): CSSProperties {
-  const transition = "transform var(--would-ms, 0ms) ease-out";
-  if (then === null || (now.sign === then.sign && now.says === then.says)) return { transition };
+  if (then === null || (now.sign === then.sign && now.says === then.says)) return {};
   const was = (now.says.length + ARROW) * EM.digit * 0.85 * font + 4 + (now.sign === then.sign ? 0 : glyph);
   const is = glyph + 4 + then.says.length * EM.digit * font;
   const k = Math.min(1, wide / (was + is));
-  return { transition, transform: `translateX(${(k * was) / 2}px) scale(${k})` };
+  return { transform: `translateX(${(k * was) / 2}px) scale(${k})` };
 }
 /** `then`: what it does with the card looked at, where the end is still hers to take. */
 function Harm(props: { readonly after: End["after"]; readonly hp: number | null; readonly glyph: number; readonly ink?: CSSProperties; readonly then?: End["after"] | undefined }) {
@@ -835,6 +834,8 @@ export function LandMark(props: { readonly end: End; readonly then?: EndNumbers 
   const row = { leaves: then?.leaves ?? leavesAt(e, props.foeHp), up: then === null ? upAt(e) : then.up, also: then?.also ?? also.length };
   const known = (n: N | null): number | null => (n === UNSURE ? 0 : n);
   const fits = then === null ? size : landSizes(props.rect.w, deals, props.foeHp, known(row.leaves) ?? 0, known(row.up), phone, Math.max(also.length, known(row.also) ?? 0), then.down === true && row.up !== null);
+  /** What a landing the card takes away would have done. */
+  const gone: CSSProperties = props.then === null ? { opacity: 0.35 } : {};
   const told = (now: number | null, n: N | null): CSSProperties => (now === n ? {} : wouldCome(WOULD_ON_PAPER));
   const sign = (n: N | null): ReactNode => (n === UNSURE ? <Glyph name="unknown" size={phone ? 11 : 15} /> : n);
   return (
@@ -847,13 +848,13 @@ export function LandMark(props: { readonly end: End; readonly then?: EndNumbers 
     >
       {props.ready === true && <style>{PULSE}</style>}
       {phone && e.ultimates.length > 0 && <EdgeWord word={ULTIMATE} phone />}
-      <span className="display" style={{ display: "inline-flex", alignItems: "baseline", gap: phone ? 4 : 7, fontSize: phone ? 12 : "var(--fs-md)", lineHeight: 1, transition: "transform var(--would-ms, 0ms) ease-out", ...both }}>
-        {size.word && <span style={{ transition: "opacity var(--would-ms, 0ms)", ...(steps ? { opacity: 0 } : {}) }}>{LAND}</span>}
+      <span className="display" style={{ display: "inline-flex", alignItems: "baseline", gap: phone ? 4 : 7, fontSize: phone ? 12 : "var(--fs-md)", lineHeight: 1, ...both }}>
+        {size.word && <span style={steps ? { opacity: 0 } : {}}>{LAND}</span>}
         {/* What it deals now goes where the word stood. */}
         <Num now={dealt(deals, phone)} would={props.then === null ? "" : thenDeals} by={wasBy} ink={WOULD_ON_PAPER} size={thenSize} attrs={{ "data-value-of": e.foe === null || dealt(deals, phone) !== String(deals) ? undefined : VALUE.lands(e.foe) }} style={{ fontSize: size.deals, lineHeight: 1 }} />
       </span>
       {/* On Velvet at 1 no health moves: what the landing does is let the Receiver out of her. */}
-      <span className="display" data-leaves={leavesAt(e, props.foeHp)} style={{ display: "inline-flex", alignItems: "center", gap: phone ? 2 : 4, fontSize: e.brings ? Math.min(phone ? 11 : 16, Math.floor((props.rect.w - (phone ? 10 : 18) - (also.length === 0 ? 0 : phone ? 22 : 36)) / (LETS_OUT.length * EM.letter))) : fits.leaves, lineHeight: 1, whiteSpace: "nowrap" }}>
+      <span className="display" data-leaves={leavesAt(e, props.foeHp)} style={{ ...gone, display: "inline-flex", alignItems: "center", gap: phone ? 2 : 4, fontSize: e.brings ? Math.min(phone ? 11 : 16, Math.floor((props.rect.w - (phone ? 10 : 18) - (also.length === 0 ? 0 : phone ? 22 : 36)) / (LETS_OUT.length * EM.letter))) : fits.leaves, lineHeight: 1, whiteSpace: "nowrap" }}>
         {e.brings ? (
           LETS_OUT
         ) : (
@@ -1004,7 +1005,7 @@ export function Sticker(props: { readonly turn: LineTurn | null; /** What the ri
   const body = (
     <>
       {/* The kicktail's two truck bolts. */}
-      <span aria-hidden="true" style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", display: "flex", flexDirection: "column", gap: 10, transition: "opacity var(--would-ms, 0ms)", ...(moves.transform === undefined ? {} : { opacity: 0 }) }}>
+      <span aria-hidden="true" style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", display: "flex", flexDirection: "column", gap: 10, ...(moves.transform === undefined ? {} : { opacity: 0 }) }}>
         <span style={{ width: 6, height: 6, borderRadius: "50%", background: "currentColor" }} />
         <span style={{ width: 6, height: 6, borderRadius: "50%", background: "currentColor" }} />
       </span>
