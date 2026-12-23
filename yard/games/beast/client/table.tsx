@@ -42,7 +42,6 @@ import type { MadeCard } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
 import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
-import { bossRoom } from "./boss-door.ts";
 import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
 import { besideWide, signsLaid, sleeps } from "./one-hand.tsx";
@@ -52,6 +51,8 @@ import { ROOM_DOOR_ART, SIDE_DOOR } from "./skin/names.ts";
 import { IN_THE_DOOR, ROOM_DOOR } from "./room-door.ts";
 import { DOORMAN_READY, inLine, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
+import { lastDoor } from "./last-door.ts";
+import type { LastDoor } from "./last-door.ts";
 import { AT_LAPTOP, ENTER_KEY, closing, cutOf, enterStands } from "./script-shots.ts";
 import type { Cut } from "./script-shots.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
@@ -61,7 +62,7 @@ import type { BeastObs, CageThing, CageTurn, CageView, CardPick, EncounterOf, Fa
 import { ART, HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenColumn, fallenFigures, fallenLaid, fallenPlaces, fallenShares } from "./fallen.tsx";
-import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, lastRoom, lineUp, rowRoom, sharesOf } from "./shares.ts";
+import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "./shares.ts";
 import { phoneFightLayout } from "./phone/fight.tsx";
 import { wrap } from "./phone/rect.tsx";
 import { firstSentence } from "./plate-signs.ts";
@@ -196,7 +197,7 @@ export function cagedOf(m: Pick<Model, "obs" | "shown" | "view">): readonly { re
 export function standOf(m: Pick<Model, "obs" | "shown" | "view" | "told">, uid: number): ThingStand {
   const inCage = inTheCage(m, uid);
   if (uid >= COMING_UID) return "coming";
-  if (cagedOf(m).some((c) => c.uid === uid)) return inCage && ((wonByThisStep(m) && m.told?.carried !== true) || ownKey(m)?.out === false) ? "cage" : "shut";
+  if (cagedOf(m).some((c) => c.uid === uid)) return inCage && ((wonByThisStep(m) && !carriedOff(m)) || ownKey(m)?.out === false) ? "cage" : "shut";
   return inCage ? "cage" : "loose";
 }
 
@@ -259,9 +260,11 @@ export function wonByThisStep(m: Pick<Model, "obs" | "shown">): boolean {
   return encounterOf(pageObs(m)) !== null && now !== null && now.view !== "encounter" && !(now.view === "over" && now.result === "lost");
 }
 
-/** Whether a boss's last door (boss-door.ts) stands shut where it slammed: from the slam until its cell is carried off. */
-export const bossShutIn = (m: Pick<Model, "obs" | "shown" | "view" | "told">): boolean =>
-  wonByThisStep(m) && m.told?.carried !== true && bossRoom(pageObs(m)) && cagedOf(m).length > (encounterOf(pageObs(m))?.caged?.length ?? 0);
+/** The door that wins the fight (last-door.ts), from its slam until the stillness after it is over; null at any other time. */
+export const lastShut = (m: Pick<Model, "obs" | "shown" | "view" | "told">): LastDoor | null =>
+  wonByThisStep(m) && m.told?.won !== true && cagedOf(m).length > (encounterOf(pageObs(m))?.caged?.length ?? 0) ? lastDoor(pageObs(m)) : null;
+/** Whether a boss's fight is won and still, so that the cell the last door shut is on its way to its place. */
+export const carriedOff = (m: Pick<Model, "obs" | "shown" | "told">): boolean => m.told?.won === true && lastDoor(pageObs(m)) === "boss";
 
 /**
  * The cells shut this fight, each by the uids of the things in it, in the order shut: the caught (`cagedOf`, in the order
@@ -585,6 +588,8 @@ export type LayoutInput = {
   readonly roomDoor?: number;
   /** The Night Guard whose hand is on the cage's door (`atTheDoor`): he stands nearer it where his is the first home. */
   readonly atDoor?: number | null;
+  /** The Hall Moth that hangs in the gap of the cage's open door (`CageView.gap`; asked for 2026-12-23, "seen, not read"). */
+  readonly gap?: number | undefined;
   /** The things in the cage as they pair off (`CageView.pairs`); absent, they stand in one huddle. */
   readonly pairs?: CageView["pairs"];
   /** The room as one hand long, whose signs stand before its things (one-hand.tsx `signsLaid`); absent in any other. */
@@ -762,6 +767,11 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     const s = stands.get(thingFigure(uid))!;
     stands.set(s.id, { ...s, intent: { x: s.feet.x, y: Math.min(s.intent.y, cage.y - 6) } });
   }
+  const inGap = gapStand(i, cage, tall);
+  if (inGap !== null) {
+    stands.set(inGap.stand.id, inGap.stand);
+    things.push({ figure: inGap.stand.id, box: boxOf(inGap.stand, size(inGap.uid).reach), uid: inGap.uid, stand: "cage" });
+  }
   const plateW = Math.min(cage.w - 8, PLATE_W);
   const plate: Rect = { x: Math.round(cage.x + (cage.w - plateW) / 2), y: ground + UNDER_FEET, w: Math.round(plateW), h: PILL_H };
   // By his plate, right of his camera on the floor (a count never stands over the dress's drawing).
@@ -878,8 +888,8 @@ export function layoutWith(dress: Dress | null): LayoutOf {
   return (m, box) => {
     const l = lay(m, box) as FightLayout | null;
     const he = changing(m);
-    // The cage is as tall as what is in it, and a boss's cell sets out as tall as it stood (boss-door.ts).
-    if (l !== null && m.told?.carried === true) return { ...l, stood: (lay({ ...m, told: { ...m.told, carried: undefined } }, box) as FightLayout).cage };
+    // The cage is as tall as what is in it, and a boss's cell sets out as tall as it stood (`carriedOff`).
+    if (l !== null && carriedOff(m)) return { ...l, stood: (lay({ ...m, told: { ...m.told!, won: undefined } }, box) as FightLayout).cage };
     const own = ownKey(m);
     if (l !== null && own?.out === false) {
       if (!own.loose) return { ...l, stood: l.cage };
@@ -906,7 +916,7 @@ const laidIn = (dress: Dress | null): LayoutOf => {
     // His own door shuts on the Doorman where he stands, and nothing on the floor moves for it till he is out of that cell (`layoutWith`).
     const own = ownKey(m);
     const stays = own !== null && own.loose && !own.out ? own.uid : null;
-    const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => stays === null || !c.includes(stays)), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(inTheYard(o) && !inTheRoom(m) ? { roomDoor: figureReach(ROOM_DOOR_ART) } : {}) };
+    const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => stays === null || !c.includes(stays)), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(inTheYard(o) && !inTheRoom(m) ? { roomDoor: figureReach(ROOM_DOOR_ART) } : {}) };
     if (box.form !== "phone") return layoutFrom(input);
     // A phone's box lays the same parts out for a finger (phone/fight.tsx), the fallen carried from the desk's floor.
     const laid = (x: LayoutInput) => phoneFightLayout(x, (floor) => (x.fallenShares === undefined ? fallenPlaces(x.fallen, floor) : fallenCarried(x.fallen, floor, x.fallenShares)));
@@ -1083,13 +1093,14 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const at = l.stands.get(SCENE_FIGURE);
     // At the back, behind the things on the 2D stage, which draws in this order.
     if (aside !== null && at !== undefined) figures.splice(1, 0, { id: SCENE_FIGURE, art: aside.art, faces: "left", feet: local(at.feet), height: at.height, weight: "medium", kind: "bystander", dark: false });
+    const shutLast = lastShut(m);
     const cut = fightCut(m, l);
     // Built a turn before it is seen, so no frame waits for it.
     const gate = cageOf(o)?.gate;
     const close = closing(m);
     if (ownStage() && (close !== null || (gate?.stage === "script" && gate.turn >= LAST_TURN - 1))) figures.push({ id: ENTER_KEY.id, art: ENTER_KEY.art, faces: "left", ...enterStands(l.stage), weight: "medium", kind: "bystander", dark: false });
     const his = !unlit(m) && standing(m).some((e) => (e.enemy as string) === GREY_MAN);
-    return { rect: l.stage, ...(his ? { scenery: { sign: HIS_SIGN } } : {}), ...(cut === null ? {} : { shot: cut.shot }), ...(close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string, inTheRoom(m) ? "part" : gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, ...(bossShutIn(m) ? { lights: "low" as const } : {}) } satisfies CagedScene;
+    return { rect: l.stage, ...(his ? { scenery: { sign: HIS_SIGN } } : {}), ...(cut === null ? {} : { shot: cut.shot }), ...(close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string, inTheRoom(m) ? "part" : gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
   };
 }
 
@@ -1930,9 +1941,12 @@ export function hoverSays(t: { readonly enemy: string; readonly stands: string; 
   const next = t.next.intentHidden === true ? null : t.next.intent;
   const moves = movesLine(t.enemy, g, next?.action ?? null);
   const ahead = next === null || next.hesitate ? null : `Next: ${movesAhead(g, def, next.action, 3).join(", then ")}.`;
+  // Its order starts after the move over it where that one comes once ("After this move comes ..."), and names it nowhere.
+  const now = def.pattern.actions.find((a) => a.id === next?.action)?.name;
+  const order = ahead !== null && now !== undefined && moves?.includes(now) !== true ? ahead : moves;
   const rule = first === undefined ? null : `${first.name}: ${first.says}`;
   const short = first === undefined ? null : `${first.name}: ${firstSentence(first.says)}`;
-  const ways = [[rule, moves], [rule, ahead], [short, ahead], [short, null]].map(([r, m]) => whole([t.also ?? null, r ?? null, t.stands, m ?? null]));
+  const ways = [[rule, order], [rule, ahead], [short, ahead], [short, null]].map(([r, m]) => whole([t.also ?? null, r ?? null, t.stands, m ?? null]));
   let words = ways.find(hoverHolds) ?? ways.at(-1)!;
   for (const x of t.asks ? said : said.slice(1)) {
     const more = `${words} ${x.name}: ${x.says}`;

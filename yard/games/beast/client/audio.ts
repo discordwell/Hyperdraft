@@ -18,7 +18,7 @@ import { PACK_BOSSES, SCRIPT_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, bus
 import { PATCHES } from "../audio/patches.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { gameAt } from "./acts.ts";
-import { bossRoom } from "./boss-door.ts";
+import { lastDoor } from "./last-door.ts";
 import { HEART, HEART_BED, lowness } from "./low-health.tsx";
 import type { BeastObs, Heard, Model, Shape } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
@@ -153,11 +153,11 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     },
     // The room is still at the close of the last room's script: the beds are gone, in dB no one hears. And it is quiet from
     // the door that wins a fight until the page that pays, so the slam and the prices are heard alone (asked for so, 2026-12-23);
-    // a boss's last door ends the fight's music (boss-door.ts). The hum of the lamps stops with them (all-along.ts).
+    // a boss's last door ends the fight's music (last-door.ts). The hum of the lamps stops with them (all-along.ts).
     hush: (page, _obs, m) => {
       if (m === null) return 0;
       if (closing(m) !== null || (page === "fight" && unlit(m))) return 80;
-      return page === "fight" && lastShut(m) ? (bossRoom(m.won?.shown) ? 80 : 20) : 0;
+      return page === "fight" && lastShut(m) ? (lastDoor(m.won?.shown) === "boss" ? 80 : 20) : 0;
     },
     model: (from, to) => {
       if (from.scene !== to.scene && to.obs?.screen.view === "over") return TURN_SOUND.shutter;

@@ -146,6 +146,7 @@ export function caseParts(game: Game, caseId: string): OwnPart[] {
       ...(last.length === 0 ? [] : [`Behind them in the line ${last.length === 1 ? "stands" : "stand"} ${and(last)}, with all of their nerve.`]),
     );
   }
+  if (data.blow !== undefined) room.push(`On Hard, each move of ${data.gate === undefined ? "a thing's" : "the Doorman's"} that hits you here hits ${data.blow} harder from turn two on, shared out over its hits.`);
   if (room.length > 0) out.push({ title: "In the room", lines: room });
   return out;
 }

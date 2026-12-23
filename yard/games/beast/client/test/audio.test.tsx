@@ -38,7 +38,7 @@ describe("the client's sound", () => {
 
   it("hears the later acts' bosses come in as bosses", () => {
     expect(audio.event!(arrived(BOSSES_LATER.enemies.director))).toBe("thing.arrive.boss");
-    // He goes in to SCP-3125, and its own sound is on the beat it unfolds on (client/beats.tsx).
+    // It does not come in: he goes into its room, which is what its arrival is heard as, and a boss's sound is on the beat it unfolds on (beats.tsx; beats.test.tsx).
     expect(audio.event!(arrived(BOSSES_LATER.enemies.scp3125))).toBe("room.takes");
   });
 

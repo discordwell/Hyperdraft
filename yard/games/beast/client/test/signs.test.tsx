@@ -19,7 +19,7 @@ import { foldEvents, observe, playerEvents, playerView, statusTableOf } from "..
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { act, cageIn, edit, putIn, read } from "../../test/helpers/cage-fixture.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
-import { foeFight, lineOf, playIn, press, viewOf } from "../../test/helpers/foe-fight.ts";
+import { BEARS_LET_OUT, MOTH_SLIPS, foeFight, lineOf, playIn, press, viewOf } from "../../test/helpers/foe-fight.ts";
 import { game as pack } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
@@ -29,7 +29,7 @@ import { cues } from "../beats.tsx";
 import client from "../index.tsx";
 import { turnOf } from "../turn.tsx";
 import { OVER_IT, landsOn } from "../signs.tsx";
-import { frightLine, signMarks } from "../cage.tsx";
+import { costTip, frightLine, signMarks } from "../cage.tsx";
 import { faceOf, forThisFight, intentOf, signAfter } from "../table.tsx";
 import { boothNumbers, shutOn } from "../fight.tsx";
 import { viewsOf } from "../views.tsx";
@@ -865,6 +865,40 @@ describe("the Night Guard at the cage's door (2026-12-23)", () => {
 
   it("has nobody's hand on it with him in the cage", () => {
     expect(drawn(page(foeFight([{ key: "guard", in: true }, "clerk"], ["duck"], { bars: 30 })), "data-his-door")).toEqual([]);
+  });
+});
+
+describe("a Hall Moth in the gap of the cage's door (2026-12-23)", () => {
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("says it slips out for as long as the bars are short, with the card held that would leave them short, and not with the one that puts up enough, on %s", (_, wide, high) => {
+    const at = (f: FoeFight, held: number | null = null) => drawn(page(f, held, wide, high), "data-out-at-gate");
+    const f = foeFight([{ key: "moth", in: true }, { key: "chair", in: true }, "monitor"], ["put_up_bars", "duck"], { bars: 6, room: MOTH_SLIPS });
+    expect([at(f), at(f, 1), at(f, 0)]).toEqual([[{ v: String(f.things[0]), then: false }], [{ v: String(f.things[0]), then: false }], []]);
+    const g = foeFight([{ key: "chair", in: true }, { key: "moth", fright: 7 }, "monitor"], ["hello"], { bars: 6, room: MOTH_SLIPS });
+    expect([at(g), at(g, 0)]).toEqual([[], [{ v: String(g.things[1]), then: true }]]);
+    // Of three in there, only the last one in.
+    const h = foeFight([{ key: "moth", in: true }, { key: "moth", in: true }, { key: "moth", in: true }], ["duck"], { bars: 6, room: MOTH_SLIPS });
+    expect(at(h)).toEqual([{ v: String(h.things[2]), then: false }]);
+  });
+
+  it("is said on HOLD DOOR's price, and the door then shuts on the rest", () => {
+    const f = foeFight([{ key: "moth", in: true }, { key: "chair", in: true }, "monitor"], ["duck"], { bars: 6, room: MOTH_SLIPS });
+    const hold = turnOf(f.game, f.s)!.ends.find((e) => e.payload === "hold")!;
+    expect(costTip(hold).line).toContain("The door shuts on one: one cell, out of the fight. One slips out of it.");
+    expect(press(f, "hold").heads).toBe(1);
+  });
+});
+
+describe("SCP-1048 in the cage with a bear of its loose (2026-12-23)", () => {
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("is sewn to each loose bear, and the gate says it is let out until the last of them runs in too, on %s", (_, wide, high) => {
+    const at = (f: FoeFight, held: number | null = null) => {
+      const markup = page(f, held, wide, high);
+      return [/ data-threads="(\d+)"/.exec(markup)?.[1] ?? null, drawn(markup, "data-out-at-gate")];
+    };
+    const out = (f: FoeFight) => [{ v: String(f.things[0]), then: false }];
+    const f = foeFight([{ key: "scp_1048", in: true }, "bear", "bear"], ["duck"], { bars: 14, room: BEARS_LET_OUT });
+    expect(at(f)).toEqual(["2", out(f)]);
+    const g = foeFight([{ key: "scp_1048", in: true }, { key: "bear", fright: 7 }, "monitor"], ["hello", "duck"], { bars: 14, room: BEARS_LET_OUT });
+    expect([at(g), at(g, 1), at(g, 0)[1], at(playIn(g, 0))]).toEqual([["1", out(g)], ["1", out(g)], [], [null, []]]);
   });
 });
 

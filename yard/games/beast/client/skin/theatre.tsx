@@ -11,8 +11,9 @@ import { ROOM, type Body, type Room } from "./places.ts";
 import { figureReach } from "../art.tsx";
 import { unstanced } from "./foe-acts.ts";
 import { quiet } from "../../../../packages/shell/src/art/coming.ts";
-import { BossLights } from "./boss-lights.tsx";
+import { REARS, REARS_MS } from "./acts.ts";
 import { Field } from "./field.tsx";
+import { LastLights } from "./last-lights.tsx";
 import { makeWorld } from "./world.ts";
 
 // One module holds all that is drawn in 3D (site.tsx): the stage, the small pictures and the cards' pictures.
@@ -39,6 +40,7 @@ const PORTER_AHEAD = 1;
 const show = {
   makeWorld, makeCast: cast, rim: 0x84ffff, key: 0xffdcc8, accent: 0xff526c,
   titleHeight: 2.75, titleX: .42, titleY: -.18, turn: -.32, float: 0, blow: .4,
+  titleSees: { wheel: "[data-wheel]", press: REARS, ms: REARS_MS },
 };
 
 /** How much of his rig's size the Beast is drawn at in a fight, and how far in from where he stands, in his heights. */
@@ -74,8 +76,8 @@ export function inFight(key: string) {
 export const Broadcast = makeTitle(show);
 const Stage = makeStage({ ...show, makeCast: inFight });
 
-/** The scene as the fight's table sets it (table.tsx `sceneWith`): with the open cage's place, in the stage's own rect, and its lights `low` while a boss's last door stands shut on him (../boss-door.ts). */
-export type CagedScene = StageScene & { readonly cage?: Pick<Rect, "x" | "w">; readonly lights?: "low" };
+/** The scene as the fight's table sets it (table.tsx `sceneWith`): with the open cage's place, in the stage's own rect, and its lights down while the door that wins the fight has just slammed, further down on a boss (../last-door.ts). */
+export type CagedScene = StageScene & { readonly cage?: Pick<Rect, "x" | "w">; readonly lights?: "dim" | "low" };
 /** Where the cage stands in the fight on the page, for the acts he plays at it (hero.ts): one stage is drawn at a time. */
 let room: Room = ROOM;
 /** The room round him in his heights, as the stage draws them (`rig.height * .92`, packages/shell/src/cinema/stage.tsx). */
@@ -100,7 +102,7 @@ export function Theatre(props: StageProps) {
     <>
       <Stage {...props} onApi={told} />
       <Field {...props} />
-      <BossLights {...props} />
+      <LastLights {...props} />
     </>
   );
 }
