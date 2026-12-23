@@ -11,7 +11,7 @@ import { relicsOffered } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Rect } from "../../../packages/shell/src/game.ts";
 import type { LeverPlace } from "./layout.tsx";
 import { LEVER, leverPlace } from "./layout.tsx";
-import { FLATCAR, linesIn } from "./near.ts";
+import { FLATCAR } from "./near.ts";
 import { phoneLeverPlace } from "./phone/fight.tsx";
 import { wrap } from "./phone/rect.tsx";
 
@@ -96,6 +96,21 @@ export type OfferLay = {
   readonly back: number;
 };
 
+/** How wide the letters of the plates' face are, over their size, the first that fits: Archivo, as the page draws it. */
+const LETTERS: readonly (readonly [RegExp, number])[] = [[/\s/, 0.18], [/[iljI.,:;!'\u2019]/, 0.25], [/[ftr()/-]/, 0.31], [/[mwMW%]/, 0.79], [/[A-Z]/, 0.62], [/./, 0.51]];
+const wideOf = (text: string): number => [...text].reduce((a, c) => a + LETTERS.find(([like]) => like.test(c))![1], 0);
+/** The lines `text` takes in `w` at `px`, broken at spaces. */
+export function linesOf(text: string, px: number, w: number): number {
+  let [lines, used] = [1, 0];
+  for (const word of text.split(/\s+/)) {
+    const wide = wideOf(word) * px;
+    const more = used === 0 ? wide : used + wideOf(" ") * px + wide;
+    if (more <= w) used = more;
+    else [lines, used] = [lines + 1, wide];
+  }
+  return lines;
+}
+
 /** The least a ticket stands under the rail where her train can't go up as far as the page asks. */
 const UNDER_RAIL = 8;
 
@@ -137,7 +152,7 @@ export function offerLay(box: DesignBox, rail: number, lies: Lies): OfferLay {
   const room = H - deck - f.plate * s - (phone ? 4 : 12);
   const sizes = f.words.map((px) => Math.max(phone ? 11 : 12, px * (phone ? Math.max(1, s) : s)));
   const name = f.name * (phone ? Math.max(0.9, s) : s);
-  const tallAt = (v: { readonly name: string; readonly text: string }, px: number): number => 2 * pad[1] + 6 + wrap(v.name, name, inner, "caps").lines * name * 1.05 + 3 + linesIn(v.text, px, inner) * px * PLATE_LINE;
+  const tallAt = (v: { readonly name: string; readonly text: string }, px: number): number => 2 * pad[1] + 6 + wrap(v.name, name, inner, "caps").lines * name * 1.05 + 3 + linesOf(v.text, px, inner) * px * PLATE_LINE;
   // One size for all of them: the largest at which each stands whole.
   const words = sizes.find((px) => lies.fittings.every((v) => tallAt(v, px) <= room)) ?? sizes.at(-1)!;
   const size = Math.min(f.tall * s, r.wide - 12 * s);

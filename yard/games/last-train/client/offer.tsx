@@ -160,7 +160,7 @@ function Fitting(props: { readonly found: Found; readonly l: FittingLay; readonl
         )}
         <Art artKey={`relic/${f.relic}`} w={Math.round(picture.w)} h={Math.round(picture.h)} fit="contain" style={{ objectPosition: "50% 100%" }} />
       </span>
-      <span data-fitting-plate="" style={{ ...placed(plate), boxSizing: "border-box", overflow: "hidden", padding: `${l.pad[1]}px ${l.pad[0]}px 0`, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: `${phone ? 2 : 3}px solid ${DEEP}`, borderRadius: phone ? 5 : 6, whiteSpace: "normal", fontFamily: "var(--font-body)", letterSpacing: "normal", wordSpacing: "normal", textTransform: "none" }}>
+      <span data-fitting-plate="" style={{ ...placed(plate), height: "auto", boxSizing: "border-box", padding: `${l.pad[1]}px ${l.pad[0]}px`, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: `${phone ? 2 : 3}px solid ${DEEP}`, borderRadius: phone ? 5 : 6, whiteSpace: "normal", fontFamily: "var(--font-body)", letterSpacing: "normal", wordSpacing: "normal", textTransform: "none" }}>
         <span className="display" style={{ display: "block", fontSize: l.px.name, lineHeight: 1.05, marginBottom: 3 }}>
           {f.name}
         </span>

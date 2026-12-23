@@ -52,8 +52,8 @@ function sizeOn(f: FaceWords, w: number, h: number, foot = 0): number | null {
   const wide = titleWide(M, f.title.replace(/\+$/, ""));
   const words = f.title.split(" ").map((x) => titleWide(M, x));
   const room = nameWide(cut, w, f.rarity);
-  const name = nameAt((px, lines) => (lines === 1 ? wide * px <= room : Math.max(...words) * px <= room && wide * px <= 1.7 * room), nameMost(cut, h, false), words.length > 1);
-  return wordsAt((px) => high(f, w - 2 * cut.side, px), h - foot, wordsMost(cut, h - foot, name), wordSizes(h, false));
+  const name = nameAt((px, lines) => (lines === 1 ? wide * px <= room : Math.max(...words) * px <= room && wide * px <= 1.7 * room), nameMost(cut, w, h, false), words.length > 1);
+  return wordsAt((px) => high(f, w - 2 * cut.side, px), h - foot, wordsMost(cut, h - foot, name), wordSizes(w, h, false));
 }
 
 const boxOf = (w: number, h: number): DesignBox => {
