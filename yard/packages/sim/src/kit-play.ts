@@ -20,6 +20,7 @@ import { ActsRecord } from "./acts.ts";
 import { RunRecord } from "./kit-record.ts";
 import type { KitRow } from "./kit-row.ts";
 import { OpensLikeAPerson } from "./opening.ts";
+import type { Position } from "./position.ts";
 import { RoundTrip } from "./round-trip.ts";
 import type { RouteNumbers } from "./route-price.ts";
 import { signedFlags } from "./signed-table.ts";
@@ -50,6 +51,8 @@ export type Start = {
   readonly difficulty: string;
   readonly salt: number;
   readonly log?: { readonly id: string; readonly hash?: string; readonly profile?: unknown; readonly tuning?: string; readonly coldOpen?: string };
+  /** In place of a run, a fight set up by hand (position.ts). */
+  readonly position?: Position;
 };
 
 /** Cuts a run short, for a trial of whether a build plays at all: past `ms` it stops at the next action. */
@@ -298,11 +301,13 @@ export function knows(game: string, flags: readonly string[]): boolean {
 const MOST_ACTIONS = 20_000;
 const MOST_TURNS = (harness as { readonly STALL_TURNS?: number }).STALL_TURNS ?? Infinity;
 
-async function playOne(id: string, game: Game, bot: Bot, start: Start, plays: string, over: ReturnType<typeof cli.parseFlags>["overrides"], acts: true | undefined, cut?: Cut): Promise<PlayedRow> {
-  const { log } = start;
+async function playOne(id: string, game: Game, player: Bot, start: Start, plays: string, over: ReturnType<typeof cli.parseFlags>["overrides"], acts: true | undefined, cut?: Cut): Promise<PlayedRow> {
+  const { log, position } = start;
   const difficulty = start.difficulty as Difficulty;
   const extra = over.cards ?? [];
-  let state: GameState = core.newRun(game, {
+  const by = position === undefined ? null : await import("./position.ts");
+  const bot = position?.line === undefined ? player : new by!.ByLine(player, position.line);
+  let state: GameState = position !== undefined ? by!.stateOf(game, position, start.seed, difficulty) : core.newRun(game, {
     seed: core.seed(start.seed),
     difficulty,
     ...(over.relics === undefined ? {} : { relics: over.relics as NonNullable<Parameters<typeof core.newRun>[1]["relics"]> }),
@@ -316,9 +321,11 @@ async function playOne(id: string, game: Game, bot: Bot, start: Start, plays: st
   bot.reset();
   const record = new RunRecord(game, state);
   const turns = acts === true ? new ActsRecord(game, state) : null;
+  if (position !== undefined) turns?.stands(state);
   const round = new RoundTrip();
   for (let i = 0; i < MOST_ACTIONS && state.screen.screen !== "over" && performance.now() < until; i++) {
-    if (state.screen.screen === "encounter" && state.screen.enc.turn > MOST_TURNS) break;
+    if (state.screen.screen === "encounter" && state.screen.enc.turn > Math.min(MOST_TURNS, position?.turns ?? Infinity)) break;
+    if (position !== undefined && state.screen.screen !== "encounter") break;
     const obs = core.observe(game, state);
     (bot as { sees?(s: GameState): void }).sees?.(state);
     const said = bot.decide(obs, saltedModel(publicModel(game, state), start.salt)).key;
@@ -333,17 +340,21 @@ async function playOne(id: string, game: Game, bot: Bot, start: Start, plays: st
   }
   const spent = process.cpuUsage(from);
   const { result, act, day, ...rest } = record.finish(state);
+  const told = turns?.finish();
+  // The turn a position is left at has begun and is nobody's.
+  const its = told === undefined || position?.turns === undefined ? told : { ...told, turns: told.turns.filter((t) => t.turn <= position.turns!) };
   return {
     seed: start.seed,
     difficulty: start.difficulty,
     salt: start.salt,
     ...(log === undefined ? {} : { start: log.id }),
+    ...(position === undefined ? {} : { start: position.id }),
     result,
     act,
     day,
     seconds: Math.round((spent.user + spent.system) / 1e4) / 100,
     ...rest,
-    ...(turns === null ? {} : { acts: turns.finish() }),
+    ...(its === undefined ? {} : { acts: its }),
     plays,
     ...(sameStart === undefined ? {} : { sameStart }),
   };

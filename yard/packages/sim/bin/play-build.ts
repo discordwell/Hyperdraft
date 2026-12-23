@@ -34,6 +34,8 @@
 //   --acts             each row says, turn by turn, what there was to do, what was done and what the foes did, and every
 //                      choice between fights (src/acts.ts); it changes no choice. bin/acts.ts reads it
 //   --regular          Regular difficulty (default Hard)
+//   --positions FILE   in place of whole runs, fights set up by hand (src/position.ts), each with the shuffles of N seeds,
+//                      by the player and by the line that goes with it: whether it finds what is there to be done
 //   --starts DIR       in place of seeds: the seed, difficulty and profile of every run log in DIR
 //   --min-actions N    leave out a log of fewer actions
 //   --salts N          play each start N times, salts 0 to N-1: 0 is the player as the sim plays it, each other salt the
@@ -61,6 +63,8 @@ import { wilson } from "../../../harness/jobs/common.ts";
 import { capacity } from "../../lock/src/index.ts";
 import { HELD, holdFile } from "../src/hold-file.ts";
 import type { Ask, Laid, Start } from "../src/kit-play.ts";
+import type { Position } from "../src/position.ts";
+import { asked } from "../src/position.ts";
 import type { KitRow } from "../src/kit-row.ts";
 import { readRows, runKey } from "../src/kit-row.ts";
 import { CannotPlay, WorkersDied, nameOf, playAll } from "../src/kit-runner.ts";
@@ -78,7 +82,7 @@ const HOSTED = "origin/main";
 class Say extends Error {}
 
 type Args = Readonly<Record<string, string | true>>;
-const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "seeds", "from", "runs", "starts", "min-actions", "salts", "workers", "limit", "minutes", "out"];
+const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "seeds", "from", "runs", "starts", "positions", "min-actions", "salts", "workers", "limit", "minutes", "out"];
 const SWITCHES = ["tree", "acts", "regular", "check", "help"];
 
 function argsOf(argv: readonly string[]): Args {
@@ -191,7 +195,9 @@ async function startsOf(a: Args, game: string, build: Build, pack: Ask["pack"]):
     const [runs, from] = [count(a, "runs", 20), count(a, "from", 0, 0)];
     const most = SEED_POOLS[pool].length;
     if (from + runs > most) throw new Say(`the ${pool} seeds are ${most}: --from ${from} --runs ${runs} goes past them`);
-    base = seedsOf(pool, runs, from).map((seed) => ({ seed, difficulty: a["regular"] === true ? "regular" : "hard" }));
+    const seeds = seedsOf(pool, runs, from).map((seed) => ({ seed, difficulty: a["regular"] === true ? "regular" : "hard" }));
+    const positions = text(a, "positions");
+    base = positions === undefined ? seeds : seeds.flatMap((s) => asked(JSON.parse(readFileSync(positions, "utf8")) as Position[]).map((position) => ({ ...s, position })));
   }
   // Every start once before any twice, so a command stopped early leaves whole passes.
   return Array.from({ length: count(a, "salts", 1) }, (_, salt) => base.map((s) => ({ ...s, salt }))).flat();
@@ -303,7 +309,7 @@ async function play(a: Args): Promise<void> {
   const held = holdFile(out);
   if (held !== null) throw new Say(`${out} ${HELD} (process ${held.heldBy})`);
 
-  const keyOf = (s: Start): string => runKey({ game, commit: build.commit, player: name, seed: s.seed, difficulty: s.difficulty, salt: s.salt, start: s.log?.id });
+  const keyOf = (s: Start): string => runKey({ game, commit: build.commit, player: name, seed: s.seed, difficulty: s.difficulty, salt: s.salt, start: s.log?.id ?? s.position?.id });
   const before = existsSync(out) ? readFileSync(out, "utf8") : "";
   // A line cut short by a killed command would take the next row with it.
   if (before !== "" && !before.endsWith("\n")) appendFileSync(out, "\n");
