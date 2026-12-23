@@ -397,3 +397,8 @@ Two copies against two Rockfish in their place, random Act 2 decks of the card's
 - One short sentence on the plate each, no new word. Give each something back in its strikes: aim 15-18 health a hunt for the bot (12.2 now), 2 to 5 of 100 ended; 2-3 sets, paired runs, I pick.
 - 14-in-100 number dropped. Barnacles' sentence: yes as written (letters puts it in). Pairs are in link 36 (1b71ca6532).
 - Machine may stop 13:00 UTC: push half-done to origin/pelagic/value every ten minutes, keep this file current.
+## 12:41 The two hunts: rule and forecast are in (95e0597c38 on origin/pelagic/value), the seen part is being built (own.ts, scene.ts, beats.tsx, cues.ts, hunters_bottom.ts)
+- new.sh's four slot.ts children on w2 (1510744 45 46 49) are STOPPED by me (kill -STOP) while the hunts are measured: resume with kill -CONT.
+- Measuring: /tmp/h3/set.sh NAME WORKTREE PROCS N FROM (both hunts, act3-mid decks as they are, seeds 61000 on); read with python3 /tmp/h3/read.py h3-old h3-a ...  h3-old = fe6ba2f1e5 (value-old), h3-a = new rules, old numbers.
+- Page to look at: pnpm yard play --live on (the local page) (mine, kill 1094994); stills: node /tmp/h3/look.ts URL OUTDIR.
+- "first strike", not "heaviest": the first is the heaviest in every turn, and stays the same one when Dazzled. Plate is 12 words at most (rules.md).
