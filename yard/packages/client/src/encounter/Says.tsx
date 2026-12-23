@@ -81,9 +81,9 @@ export function SaysShort(props: { readonly m: EncounterModel; readonly reduced:
   if (says === null) return null;
   // A long one is set smaller, then in the narrow face of the labels, and keeps to its line, cut short where even those
   // do not fit (its tip has it whole): on two lines it pushed what the spend does under END TURN. (0.53 and 0.4: the
-  // width of a letter in each face, in ems; 30: the clip's own edges.)
+  // width of a letter in each face, in ems.)
   const { u, clip, phone } = props.m.layout;
-  const fits = phone === true ? Infinity : (clip.w - 30) / says.short.length;
+  const fits = phone === true ? Infinity : (clip.w - 16) / says.short.length;
   const narrow = fits / 0.53 < 12;
   const size = narrow ? Math.max(12, Math.min(17, fits / 0.4)) : Math.min(Math.max(13, 17 * u), fits / 0.53);
   return (
