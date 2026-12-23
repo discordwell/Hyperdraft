@@ -220,7 +220,7 @@ export type KeptHand = { readonly kept: KeptRow<Rect>; readonly lay: (l: Pick<Fi
  */
 export function keptHand(anew: () => void): KeptHand {
   const kept = new KeptRow<Rect>(anew);
-  let box = "", said = "", spots: readonly Rect[] = [];
+  let box = "", said = "", spots: readonly Rect[] = [], wide = 0;
   return {
     kept,
     lay: (l, cards) => {
@@ -228,9 +228,11 @@ export function keptHand(anew: () => void): KeptHand {
       if (!rests || room !== box || are !== said) {
         const blocks = rests && room === box ? cards.flatMap(([uid, takes]) => (was.uids.includes(uid) ? [blockOf(was.spots[was.uids.indexOf(uid)]!, takes)] : [])) : [];
         spots = handSlots(l, cards.map(([, takes]) => takes), blocks.length === 0 ? undefined : Math.max(...blocks));
+        // The row is laid anew where this changes, so it stays as it was while the pointer rests, though the widest card is laid.
+        if (!rests || room !== box) wide = HAND_RAISES * Math.max(0, ...spots.map((r) => r.w));
         [box, said] = [room, are];
       }
-      return kept.lay(cards.map(([uid]) => uid), spots, { room: roomOf(l.hand.w), wide: HAND_RAISES * Math.max(0, ...spots.map((r) => r.w)) });
+      return kept.lay(cards.map(([uid]) => uid), spots, { room: roomOf(l.hand.w), wide });
     },
   };
 }

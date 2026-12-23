@@ -93,10 +93,13 @@ describe("a hand the pointer rests in", () => {
     for (const uid of [11, 12]) expect(at(then, uid)).toBe(at(was, uid));
   });
 
-  it("keeps the card under the pointer where it is when another is laid or comes back", () => {
-    const { kept, lay, was } = read(3);
-    for (const hand of [cards.filter(([uid]) => uid !== 11), cards]) expect(at(lay(l, hand), 14)).toBe(at(was, 14));
-    expect(kept.on).toBe(14);
+  it("keeps the card under the pointer where it is when another is laid or comes back, the widest of them too", () => {
+    for (const [i, [uid]] of cards.entries())
+      for (const [gone] of cards.filter((c) => c[0] !== uid)) {
+        const { kept, lay, was } = read(i);
+        for (const hand of [cards.filter((c) => c[0] !== gone), cards]) expect(at(lay(l, hand), uid), `${uid}, and ${gone} laid`).toBe(at(was, uid));
+        expect(kept.on).toBe(uid);
+      }
   });
 
   it("changes no card's size and leaves no gap between two while the pointer rests in it", () => {
