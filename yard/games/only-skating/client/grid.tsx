@@ -42,6 +42,7 @@ import { behindCount, mapWithBehind } from "./behind.ts";
 import type { GlyphName, Kind, Model, PartyId, Shape, SpotShape } from "./shape.tsx";
 import { ART, FIG, KINDS, TERM, kindGlyph, pageObs, partyGlyph, partyOfMark, stopTerm } from "./shape.tsx";
 import { KIND_FOR, useTermTip } from "./line.tsx";
+import { useSetsAhead } from "./sets-ahead.ts";
 import { MAP_SKY } from "./standins.tsx";
 
 // ---- the run layer -------------------------------------------------------------------------------------------------------
@@ -345,6 +346,7 @@ export type ZineMapProps = {
 /** The zine's page of the act: every stop and road, the ways open now its controls, the key along the bottom. */
 export function ZineMap(props: ZineMapProps) {
   const { map, w, h } = props;
+  useSetsAhead(map.stops, props.open, props.act);
   const geo = zineGeometry(map, w, h, game, props.keyApart === true);
   const [course, toggle] = useCourse(map);
   const held = heldAt(map);

@@ -22,7 +22,7 @@ import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { game } from "../content/index.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import type { Look } from "./shape.tsx";
-import { ART, SEVEN_TWENTY, heroGodsOf } from "./shape.tsx";
+import { ART, SEVEN_TWENTY, flatPlate, heroGodsOf } from "./shape.tsx";
 import { Theatre } from "./skin/site.tsx";
 import { SPANS } from "./spans.ts";
 import { FIGURE_POSES, figureId, mapPage, posesOf, standIn, standInOrMissing } from "./standins.tsx";
@@ -153,7 +153,8 @@ function figureUrl(key: string, pose: string): string | null {
 const NOTHING = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>`;
 
 export const art: ArtTable = {
-  picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
+  // A spot's backdrop is built, never painted: with no 3D it is its country's plate.
+  picture: (key) => FINALS[flatPlate(key).replaceAll("/", ".")] ?? null,
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key): Drawn => {
