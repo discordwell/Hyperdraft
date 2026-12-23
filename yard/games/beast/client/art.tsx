@@ -53,7 +53,7 @@ import { PAGE_KEPT, carriedOn, layIn, standIn } from "./framing.ts";
 import type { Wholes } from "./whole.ts";
 import { DAY_ONE, wholeOf, wholesIn } from "./whole.ts";
 import { unstanced } from "./skin/foe-acts.ts";
-import { everyDoorShut, everyoneLeaves, heldByTheBook, letOut, onEveryScreen } from "./skin/leaving.ts";
+import { everyDoorShut, everyoneLeaves, heldByTheBook, letOut, onEveryScreen, onEveryScreenLoose } from "./skin/leaving.ts";
 import { CAST_AIR, CAST_REACH } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
 import hisFace from "./skin/face.jpg?inline";
@@ -150,6 +150,7 @@ const REDRAWN: Readonly<Record<string, { readonly painting: string; readonly on:
   "scene/a3-open": { painting: "bg.yard.gate", on: everyoneLeaves },
   "scene/a3-home": { painting: "panel.intro_1", on: everyDoorShut },
   "scene/a3-end": { painting: "bg.yard.gate", on: onEveryScreen },
+  "scene/a3-end-loose": { painting: "bg.yard.gate", on: onEveryScreenLoose },
   "scene/a3-end-room-open": { painting: "bg.yard.gate", on: roomLeftOpen },
   "scene/a3-end-room-shut": { painting: "bg.yard.gate", on: roomShut },
   "scene/a3-end-kept": { painting: "bg.yard.gate", on: spiderKept },
