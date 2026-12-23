@@ -636,7 +636,10 @@ describe("words a newcomer has been shown", () => {
   // nothing of the three snaps that cost the 18.
   it("speaks of the noise by digging, and of the forge's raise as a person would", () => {
     const n = engine.observe(firstFight()).turn!.noise!;
-    expect(sleeperWords(n)).toEqual({ title: "Starving Wolf, asleep", line: "Each ore you dig sends a wave toward it, and so do some cards. The third wakes it, with 16 health." });
+    expect(sleeperWords(n)).toEqual({ title: "Starving Wolf, asleep", line: "Each ore you dig fills a part of a wave toward it, and so do some cards. The next full wave wakes it, with 16 health." });
+    // Where it takes more than one, and once one of them is full.
+    expect(sleeperWords({ ...n, wakesAt: 3 }).line).toContain("Each full wave stirs it, and the third from now wakes it, with 16 health.");
+    expect(sleeperWords({ ...n, wakesAt: 3, marks: 1 })).toMatchObject({ title: "Starving Wolf, stirring", line: expect.stringContaining("the second from now wakes it") });
     // Once it is up, no next one is promised.
     expect(sleeperWords({ ...n, next: null })).toEqual({ title: "An empty hollow", line: "What slept here is up. No more noise wakes anything in this fight." });
     const forge = readFileSync(new URL("../views.tsx", import.meta.url), "utf8");
@@ -1295,6 +1298,26 @@ function layByName(s: DelveState, lays: readonly (readonly [string, number])[]):
   return x;
 }
 
+describe("what the Work as laid does to who sleeps by the seam", () => {
+  // 2026-12-22 (what sleeps in the rock is a choice): the page says it while the card can still be taken back.
+  const at = (act: 1 | 2, heard: number, row: readonly (readonly [string, number])[]): DelveState => {
+    const s = withFight(frame("tor"), { hp: 1000, heard });
+    return layByName({ ...s, inner: { ...s.inner, run: { ...s.inner.run, act } } }, row);
+  };
+  const DIG = [["Mattock", 2]] as const;
+  const saysOf = (s: DelveState) => [.../data-den-does="(\w+)"/.exec(render(s)) ?? []][1];
+  it("sleeps, stirs or wakes: a word on his hollow, and none with nothing laid", () => {
+    // A stone Mattock digs 4 ore, which is one mark: it wakes him in Act 1 and stirs him in Act 2.
+    expect([saysOf(at(1, 0, DIG)), saysOf(at(2, 0, DIG)), saysOf(at(2, 0, [["Swing Through", 1]])), saysOf(at(2, 0, []))]).toEqual(["wakes", "stirs", "sleeps", undefined]);
+    const page = render(at(2, 0, DIG));
+    expect(page).toContain("This Work stirs it. It turns over and sleeps on. Twice more, and it wakes with ");
+    const r = engine.step(at(2, 0, DIG), KEY.work);
+    if (!r.ok) throw new Error("the Work was refused");
+    const n = engine.observe(r.state).turn!.noise!;
+    expect([n.marks, n.wakesAt, n.next === null]).toEqual([1, 3, false]);
+  });
+});
+
 describe("a row that wins the fight while its noise wakes something", () => {
   // Looker-rules 1: on the Woken Bear a winning row's rim said "THIS ROW WAKES SOMETHING: Its noise wakes a Starving Wolf
   // (20 health) past the light. It comes in a turn or two.", and the Work said what stirred never came (2.10).
@@ -1317,7 +1340,10 @@ describe("a row that wins the fight while its noise wakes something", () => {
     expect(t.after.won).toBe(false);
     const den = tagsWith(render(swung(1000)), { "data-den-wakes": "" });
     expect(den).toHaveLength(1);
-    expect(den[0]).toContain(`This Work wakes it. A Starving Wolf (${t.after.noise!.woke!.hp} health) comes in as the Work ends, and strikes next turn.`);
+    // Two waves are full at once, so he is stronger than the page said he was, and it says why (a first player, 2026-12-22:
+    // six ore dug in one Work, and the number over him went from 16 to 21 with nothing that said why).
+    expect(t.after.noise!.marks - t.noise!.marks).toBe(2);
+    expect(den[0]).toContain(`This Work wakes it. Two waves at once: it wakes with ${t.after.noise!.woke!.hp - t.noise!.next!.hp} more health. A Starving Wolf (${t.after.noise!.woke!.hp} health) comes in as the Work ends, and strikes next turn.`);
     const r = engine.step(swung(1000), KEY.work);
     if (!r.ok || r.state.inner.screen.screen !== "encounter") throw new Error("the fight goes on");
     expect(r.state.inner.screen.enc.enemies[0]).toMatchObject({ enemy: "delve_wolf", hp: t.after.noise!.woke!.hp });

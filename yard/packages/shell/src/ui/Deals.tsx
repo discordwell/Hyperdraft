@@ -118,7 +118,7 @@ function WallMark(props: { readonly mark: DealMark; readonly open: boolean; read
  * Every deal of the game as a small mark: won with and how often, tried, met, or not yet met. Nothing for a game with none.
  * `shown` false keeps its room and draws nothing in it, for a page that shows it by a press (app/NewRun.tsx).
  * Before he has met any, a game may have one small line there in its place (`DealDress.words.closed`). Regression (a fresh
- * player of Delve!, 2026-12-22): six unknown marks in a panel, the widest thing on the page, told him nothing he could use.
+ * player, 2026-12-22): six unknown marks in a panel, the widest thing on the page, told him nothing he could use.
  */
 export function DealWall(props: { readonly shown?: boolean } = {}) {
   const deals = useStore().dealsNow();
