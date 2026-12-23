@@ -15,7 +15,7 @@ export function hung(lots, { W, H, k, phone, at = null, low = false, less = 0, p
     for (const l of which) { const from = x; cols[l] = lots[l].map((slim) => { const q = { x, w: slim ? m.slim : wide }; x += q.w + m.gap; return q }); spans[l] = [from, x - m.gap]; x += m.apart - m.gap }
   }
   if (at === null) row(lots.map((_, l) => l)); else for (const l of lots.keys()) { row([l]); for (const q of cols[l]) q.x += (l - at) * W; spans[l] = spans[l].map((x) => x + (l - at) * W) }
-  const here = at === null ? spans : [spans[at]], long = (n) => n * m.won + (n - 1) * m.gap, claws = phone ? 0 : [prizes, 1].find((n) => n && m.side + long(n) + 1.5 * m.gap <= here[0][0]) ?? 0, won = Array.from({ length: claws }, (_, i) => { const x = m.side + i * (m.won + m.gap); return { x, w: m.won, back: [x, m.top, m.won, m.head + m.thing] } }), ends = [(won[0]?.x ?? here[0][0]) - m.foot, here.at(-1)[1] + m.foot]
+  const here = at === null ? spans : [spans[at]], long = (n) => n * m.won + (n - 1) * m.gap, claws = phone || !prizes ? 0 : [prizes, 1].find((n) => n && m.side + long(n) + 1.5 * m.gap <= here[0][0]) ?? 0, won = Array.from({ length: claws }, (_, i) => { const x = m.side + i * (m.won + m.gap); return { x, w: m.won, back: [x, m.top, m.won, m.head + m.thing] } }), ends = [(won[0]?.x ?? here[0][0]) - m.foot, here.at(-1)[1] + m.foot]
   return { ...m, W, H, size, won, mid: [W / 2, m.top + m.head + m.thing / 2], cols, spans, xs: cols.flat().map((q) => q.x + q.w / 2), feet: ends, backs: cols.flat().map((q) => [q.x, m.top, q.w, m.head + m.thing]) }
 }
 
