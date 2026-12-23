@@ -60,6 +60,8 @@ SPECIAL = {
     "Zombie Child": -0.94,
 }
 
+HELD = {"Lost Soul": 0.7}  # what a card is worth in hand for the turn it is needed, beside its price
+
 
 @lru_cache(None)
 def _worth(spec: C.Card) -> float:
@@ -92,7 +94,7 @@ def trips(lack: tuple, depth: tuple) -> int:
 def _soon(spec: C.Card, have: tuple, depth: tuple) -> float:
     """What a card in hand is worth: its price, and less with every trip until it can be paid."""
     price = sum(MAT[i] * n for i, n in enumerate(spec.cost))
-    return W[SOON[trips(tuple(max(0, n - h) for n, h in zip(spec.cost, have)), depth)]] * price
+    return W[SOON[trips(tuple(max(0, n - h) for n, h in zip(spec.cost, have)), depth)]] * price + HELD.get(spec.name, 0.0)
 
 
 def retune() -> None:
