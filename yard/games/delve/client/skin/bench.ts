@@ -45,7 +45,7 @@ export function benchOf({ w: wide, h: high }: DesignBox["size"], phone: boolean)
   const left = m+pad, span = w-2*left, lever = phone ? 46 : Math.round(span*.115), right = Math.round(span*(phone ? .45 : .385)), gap = phone ? 9 : Math.round(span*.026);
   const pitch = Math.floor((span-lever-right-3*gap)/BLOCKS), x = left+lever+gap+Math.floor((span-lever-right-3*gap-pitch*BLOCKS)/2), over = w-left-right;
   // The foot of its right side: two levers, each as wide as its title, and the scrap of paper, which may reach further left than what is over them.
-  const half = phone ? Math.ceil(101/unit) : 31, scrap = Math.max(phone ? Math.ceil(166/unit) : 34, right-2*half-8), low = phone ? 100 : 102, from = w-left-scrap-2*half-8;
+  const half = phone ? Math.ceil(101/unit) : 31, scrap = Math.max(phone ? Math.ceil(172/unit) : 34, right-2*half-8), low = phone ? 100 : 102, from = w-left-scrap-2*half-8;
   return {
     unit, w, h: ROWS, top, front,
     joints: phone ? [21, 42, 72, 98, 119] : [19, 42, 67, 91, 111],
@@ -219,9 +219,9 @@ export const peg = cached(1, () => {
   return r;
 });
 
-/** A lever thrown to the left (on) or to the right, `big` for the one that every sound hangs on. */
+/** A lever thrown to the left (on) or to the right, `k` times as large as the least. */
 export const lever = cached(4, key => {
-  const [on, big] = JSON.parse(key) as [boolean, boolean], k = big ? 1.5 : 1, r = new Raster(Math.round(26*k), Math.round(18*k));
+  const [on, k] = JSON.parse(key) as [boolean, number], r = new Raster(Math.round(26*k), Math.round(18*k));
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, ink: string, grain: Grain, light = 0) => r.box(x*k,y*k,z*k,w*k,h*k,d*k,ink,grain,light);
   box(1,0,0,20,2,6,I.basalt,"steel",0);
   box(4,2,1.5,14,.5,2.5,I.coal,"rock",-3);

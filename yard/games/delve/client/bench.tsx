@@ -73,7 +73,7 @@ function Pegs({ b, row, at }: { readonly b: Bench; readonly row: SettingRow; rea
 
 /** A lever thrown to one of two words. */
 function Lever({ b, row, at, big = false }: { readonly b: Bench; readonly row: SettingRow; readonly at: Cells; readonly big?: boolean }) {
-  const on = row.value === "on", r = lever(JSON.stringify([on, big])), foot = big ? 34 : 24;
+  const on = row.value === "on", r = lever(JSON.stringify([on, big ? Math.min(1.5, at.w/26) : 1])), foot = big ? 34 : 24;
   return (
     <div role="radiogroup" aria-label={row.title} data-bench={row.id} style={px(b, at)} onKeyDown={arrows}>
       <Title row={row} />
@@ -152,10 +152,12 @@ export function SettingsBench({ box }: ViewProps<Shape>) {
   }, []);
   const row = (id: SettingRow["id"]) => rows.find((r) => r.id === id), sound = row("sound"), heard = sound?.value !== "off", record = row("record")!;
   const wide = Math.floor((b.drawers.w-2*(ways.length-1))/Math.max(1, ways.length)), size = phone ? { title: 13, word: 12, note: 11.5, head: 17 } : (([title, word, note, head]) => ({ title, word, note, head }))([22, 19, 16.5, 34].map((n) => n*Math.max(.8, Math.min(1.05, box.size.w/1728))) as [number, number, number, number]);
+  // A drawer's word stands between its knobs.
+  const way = Math.min(size.title, ((wide-18)*b.unit)/11.6);
   const paper = scrap(JSON.stringify([b.note.w, b.note.h]));
   return (
     <div ref={ref} tabIndex={-1} role="dialog" aria-label="SETTINGS" data-region="drawer-settings" className="bench" data-phone={phone ? "" : undefined}
-      style={Object.fromEntries(Object.entries(size).map(([k, v]) => [`--${k}`, `${v}px`])) as CSSProperties} onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+      style={Object.fromEntries(Object.entries({ ...size, way }).map(([k, v]) => [`--${k}`, `${v}px`])) as CSSProperties} onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
       <style>{CSS}</style>
       <Workbench bench={b} />
       <h2 className="display" style={{ left: (b.top.x+2)*b.unit, height: b.top.y*b.unit }}>Settings</h2>
@@ -192,9 +194,10 @@ const CSS = `
 .bench-groove:has(input:focus-visible){outline:3px solid var(--focus)}
 .bench p{margin:0;font-size:var(--note);line-height:1.18;font-weight:600}
 .bench p span{position:absolute;inset:0;display:flex;align-items:center;padding:6px 8px 0;text-wrap:pretty}
+.bench[data-phone] p{line-height:1.12}
+.bench[data-phone] p span{padding:4px 7px 0}
 .bench-drawer{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-.bench .bench-drawer b{position:relative;font-size:var(--title);line-height:1;text-transform:uppercase}
-.bench[data-phone] .bench-drawer b{font-size:var(--word)}
+.bench .bench-drawer b{position:relative;font-size:var(--way);line-height:1;text-transform:uppercase}
 .bench[data-phone] [role=radio] span{padding:3px 5px}
 .bench-drawer small{position:relative;font-size:var(--note);line-height:1.1;font-weight:600;max-width:78%;text-align:center;text-wrap:balance}
 @media (hover:hover){.bench-drawer:hover{translate:0 4px}}
