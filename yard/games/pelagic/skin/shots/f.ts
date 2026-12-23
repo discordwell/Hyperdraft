@@ -1,8 +1,15 @@
-import { along, animal, arm, at, band, beams, blob, burst, coat, eye, fireLight, food, glow, ground, inked, lilac, line, oval, p, path, ring, scene, sequence, shape, stroke, type At, type Scenes } from '../scenes/kit.ts'
+import { along, animal, arm, at, band, beams, blob, coat, eye, fireLight, food, glow, gradient, ground, inked, lilac, line, oval, p, path, ring, scene, sequence, shadow, shape, stroke, type At, type Scenes } from '../scenes/kit.ts'
+import type { Act } from '../palette.ts'
 import { both, lidded } from './kit.ts'
 
 const { round, sin, cos, PI } = Math
 const seedling = '#e5d53d'
+
+/** The fry of the floor in the line of these pictures; `tint` is a coat of its own. */
+const fry = (act: Act, x: number, y: number, width: number, angle = 0, flip = false, tint = '') => {
+  const art = animal('fry',act,x,y,width,angle,flip).replace('stroke-width="5"',`stroke-width="${round(8400/width)}"`)
+  return tint ? art.replaceAll('ede6c7ede4e9',tint.slice(1)+'fcfff5').replaceAll('ede6c7',tint.slice(1)).replaceAll('fry"',`fry${tint.slice(1)}"`) : art
+}
 
 /** Hair by the lock, each from its root as long as `long` and off at `angle`: the tones take turns, and one outline goes round them all. */
 function locks(roots: readonly (readonly [x: number, y: number, long: number, angle: number])[], wide: number, tones: readonly string[]) {
@@ -27,9 +34,8 @@ function pompom() {
   return stroke(fingers,line(),60) + stroke(ends,line(),86) + stroke(fingers,'#eef2cc',34) + oval(0,0,82,82,'#a8d850') + stroke(ends,'#ef8edb',58) + stroke('M-34 -30h0M40 -14h0M-6 42h0','#ef8edb',44)
 }
 
-/** A source laid on the wood: the plankton's, the Drift's, the vent's from above. */
+/** A source on the wood, from above: the snow's and the vent's. */
 const coin = {
-  glow: () => oval(0,0,118,118,line()) + oval(0,0,104,104,coat('#7fc04a','#d2f878')) + path(ring(0,0,74),'none','#e8f7b8',12) + path(ring(-26,-24,20)+ring(26,-24,20)+ring(-26,26,20)+ring(26,26,20),'#e8f7b8'),
   drift: () => oval(0,0,118,118,line()) + oval(0,0,104,104,coat('#a48ae0','#e6dbfa')) + oval(-36,-40,26,18,p.foam),
   heat: () => oval(0,0,118,118,line()) + oval(0,0,104,104,'#5d5566') + path(blob([[-70,-20],[-40,-66],[20,-60],[66,-20],[60,40],[10,66],[-50,50]]),'#ffb52e',line(),8) + path(blob([[-40,-10],[-10,-40],[36,-16],[30,26],[-16,34]]),'#fff3b0'),
 }
@@ -55,65 +61,74 @@ export const shots: Scenes = {
     return glow(800,250,900,420,'#ffe2b4') + `<defs><g id="man">${man}</g></defs>` + [[320,356,.94],[1280,356,.94],[800,350,1]].map(([x,y,k]) => `<use href="#man" transform="translate(${x} ${y}) scale(${k})"/>`).join('') + at(560,350,linked) + at(1040,350,linked,0,1,true) +
       at(790,636,shape('M-250 30C-180 -70 -40 -110 90 -90L120 -190Q190 -150 210 -70L420 -20L520 -110Q520 0 470 40Q500 90 500 170L400 60C260 130 -60 140 -250 30Z',coat('#5f7f9c','#d3dee2')) + eye(-70,-22,54,[.3,-.4],p.foam) + stroke('M-180 58Q-120 30 -70 74',line(),14) + path('M-190 -120Q-220 -70 -194 -50Q-164 -66 -190 -120Z','#d8f2fb',line(),8),0,.8)
   }),fireLight),
-  // One of his has gone down between his feet, and up goes the great claw.
+  // One of his lies between his feet. He stands before the fire, black but for his eyes and the great claw, and the hunter sees it go up.
   king_crab: () => scene(['#3d3360','#8a4a5a','#ffb84a'],inked('sparks',() => {
-    const dark = '#6a142c', horn = '#ffd98a'
-    const walk = ([[[-120,40],[-330,-170],[-520,60],[-640,440]],[[-110,70],[-280,-70],[-400,120],[-460,440]],[[-90,100],[-210,30],[-270,180],[-280,440]]] as At[][]).map(l => path(along(l,4).filter((_,i) => i%2 === 1 && i < 11).map(s => `M${round(s.x-26*s.v)} ${round(s.y+26*s.u)}L${round(s.x+92*s.u)} ${round(s.y+92*s.v)}L${round(s.x+26*s.v)} ${round(s.y-26*s.u)}Z`).join(''),horn,line(),8) + shape(band(l,58,14),dark)).join('')
-    return glow(700,440,900,440,'#ffe58a') + at(620,300,both('walk',walk)) + ground(690,'#5a3040','#2a1630') +
-      at(-100,0,path([-3,-2,-1,0,1,2,3].map(i => `M${720+i*66-28} ${170+i*i*12}L${720+i*88} ${40+i*i*16}L${720+i*66+28} ${170+i*i*12}Z`).join(''),horn,line(),10) + shape('M480 330C480 190 600 130 720 130S960 190 960 330S850 480 720 480S480 480 480 330Z',coat(dark,'#f08a4a')) +
-      lidded(760,310,46,[.34,-.1],dark,.36,14,p.foam) + lidded(884,310,46,[.34,-.1],dark,.36,-14,p.foam) +
-      shape(band([[920,420],[1090,560],[1250,500],[1262,400]],58,70),coat(dark,'#f08a4a')) + at(1236,370,shape('M-130 -40C-90 -110 80 -120 140 -50C190 60 120 160 10 160S-160 70 -130 -40Z',coat('#a8243e',dark)) + shape('M44 20C10 -70 90 -200 210 -270C240 -130 210 -20 140 24C100 44 60 44 44 20Z',coat('#fae8b0','#d99a5a')) + shape('M-60 40C-170 0 -200 -160 -90 -280C-94 -180 -70 -120 0 -80C40 -40 0 50 -60 40Z',coat('#fae8b0','#d99a5a')) + path('M140 56L220 70L112 112ZM-124 60L-200 96L-90 116Z',horn,line(),8),0,.94)) +
-      at(610,640,shape('M-30 -20L-60 -104L50 -30Z',p.cream,10) + shape('M130 0Q30 -76 -100 -14L-190 -66Q-176 0 -190 62L-100 22Q30 84 130 0Z',coat(p.cream,'#c9ab9c')) + stroke('M44 -26L86 18M86 -26L44 18',line(),14))
+    const dark = '#43112c', rim = '#c2482e', horn = '#ffc070'
+    const walk = ([[[-120,40],[-330,-190],[-500,40],[-600,440]],[[-110,70],[-280,-90],[-400,110],[-440,440]],[[-90,100],[-200,10],[-270,170],[-270,440]]] as At[][]).map(l => path(along(l,4).filter((_,i) => i%2 === 1 && i < 11).map(s => `M${round(s.x-26*s.v)} ${round(s.y+26*s.u)}L${round(s.x+92*s.u)} ${round(s.y+92*s.v)}L${round(s.x+26*s.v)} ${round(s.y-26*s.u)}Z`).join(''),horn,line(),8) + shape(band(l,56,14),dark)).join('')
+    return glow(700,480,980,430,'#ffe58a') + at(410,270,both('walk',walk)) + ground(660,'#5a3040','#2a1630') +
+      at(-44,0,shape('M1720 -70H1420C1300 -40 1190 70 1160 210C1140 290 1130 330 1160 380C1190 420 1170 460 1220 500C1330 560 1500 590 1720 590Z',coat('#5b5f8a','#e0a07a')) + path('M1196 440Q1300 330 1450 420L1430 470Q1300 410 1216 486Z','#f6e9cc',line(),12) + stroke('M1250 404L1262 450M1312 382V428M1374 388L1364 438',line(),9) +
+      oval(1296,226,84,92,line()) + oval(1296,226,70,78,p.foam) + oval(1262,232,20,24,p.pupil) + stroke('M1216 104Q1290 40 1384 74',line(),24)) +
+      at(410,0,path([-3,-2,-1,0,1,2,3].map(i => `M${i*66-28} ${156+i*i*12}L${i*90} ${16+i*i*16}L${i*66+28} ${156+i*i*12}Z`).join(''),horn,line(),10) + shape('M-240 310C-240 170 -120 112 0 112S240 170 240 310S130 470 0 470S-240 460 -240 310Z',dark) + path('M-218 372C-180 448 -90 456 0 456S180 448 218 372C170 426 90 432 0 432S-170 426 -218 372Z',rim) +
+        lidded(44,304,46,[.34,-.04],dark,.32,7,'#ffe07a') + lidded(164,304,46,[.34,-.04],dark,.32,-7,'#ffe07a')) +
+      shape(band([[590,400],[716,570],[850,550],[872,430]],54,70),dark) + at(878,396,shape('M-130 -40C-90 -110 80 -120 140 -50C190 60 120 160 10 160S-160 70 -130 -40Z',coat('#a8243e',dark)) + shape('M44 20C10 -70 90 -200 210 -270C240 -130 210 -20 140 24C100 44 60 44 44 20Z',coat('#fae8b0','#d99a5a')) + shape('M-60 40C-170 0 -200 -160 -90 -280C-94 -180 -70 -120 0 -80C40 -40 0 50 -60 40Z',coat('#fae8b0','#d99a5a')) + path('M-124 60L-200 96L-90 116ZM140 56L220 70L112 112Z',horn,line(),8),12,1.04) +
+      oval(500,670,190,24,line(),.5) + fry('sparks',496,614,370,174,true) + oval(591,609,44,42,p.cream) + stroke('M560 624Q591 584 623 618',line(),13)
   }),fireLight),
   // From behind the little one: both gloves have landed at once.
   boxer_crab: () => scene(['#e9f0a4','#b7cc6a','#8a9a4e'],(() => {
-    const red = '#b8243a', bone = '#f3ead2', sleeve = 'M590 700Q440 660 410 480M1010 700Q1160 660 1190 480', skin = '#5c8c7c'
-    return glow(800,300,900,480,p.foam) + shape('M800 -90C560 -90 420 0 330 60C250 110 200 260 230 380C260 560 480 620 560 720L600 900H1000L1040 720C1120 620 1340 560 1370 380C1400 260 1350 110 1270 60C1180 0 1040 -90 800 -90Z',coat(skin,'#9ccaa4')) +
-      eye(664,230,112,[.24,.1],p.foam) + eye(936,230,112,[-.24,.1],p.foam) + stroke('M560 80Q640 20 740 70M1040 80Q960 20 860 70',line(),28) + stroke('M600 350Q560 420 600 500M1000 350Q1040 420 1000 500',line(),16) +
-      shape('M728 372Q764 326 800 354Q836 326 872 372Q900 408 856 426Q900 452 864 488Q800 520 736 488Q700 452 744 426Q700 408 728 372Z',coat('#e88aa0','#a84a6a')) + stroke('M750 425Q800 408 850 425',line(),14) +
-      stroke(sleeve,line(),112) + stroke(sleeve,bone,84) + path('M494 620L432 664M1106 620L1168 664M420 520L340 534M1180 520L1260 534','none',red,44) + `<defs><g id="pom">${pompom()}</g></defs>` + '<use href="#pom" transform="translate(420 320) scale(1.14)"/><use href="#pom" transform="translate(1180 320) rotate(24) scale(1.14)"/>' +
-      oval(706,528,50,54,line()) + oval(894,528,50,54,line()) + oval(706,528,36,40,'#cfe85a') + oval(894,528,36,40,'#cfe85a') +
-      shape('M480 860C480 640 630 536 800 536S1120 640 1120 860Z',coat('#f6e6b0','#dcae8a')) + stroke('M690 560L724 640L640 730M724 640H876L960 730M876 640L910 560M640 730L520 700M960 730L1080 700M640 730L660 820M960 730L940 820',red,34) +
+    const red = '#b8243a', bone = '#f3ead2', sleeve = 'M500 690Q340 640 384 440M1100 690Q1260 640 1216 440', legs = 'M420 640Q300 600 200 830M1180 640Q1300 600 1400 830', stalks = 'M690 520L668 410M910 520L932 410', back = 'M352 900C330 640 520 470 800 470S1270 640 1248 900Z'
+    const net = 'M700 440L720 546L650 600L566 580L500 480M900 440L880 546L950 600L1034 580L1100 480M720 546H880M650 600L660 690L580 820M950 600L940 690L1020 820M660 690L800 736L940 690M566 580L470 650L330 620M1034 580L1130 650L1270 620M470 650L490 820M1130 650L1110 820M800 736V820'
+    return glow(800,300,900,480,p.foam) + shape('M800 -90C560 -90 420 0 330 60C250 110 200 260 230 380C260 560 480 620 560 720L600 900H1000L1040 720C1120 620 1340 560 1370 380C1400 260 1350 110 1270 60C1180 0 1040 -90 800 -90Z','#5f8878') +
+      eye(694,204,90,[.24,.14],p.foam) + eye(906,204,90,[-.24,.14],p.foam) + stroke('M580 116Q640 46 744 60M1020 116Q960 46 856 60',line(),26) +
+      shape('M748 348Q774 314 800 334Q826 314 852 348Q874 374 842 388Q874 408 846 434Q800 458 754 434Q726 408 758 388Q726 374 748 348Z',coat('#d88a98','#a84a6a')) + stroke('M764 388Q800 374 836 388',line(),12) +
+      stroke(legs,line(),84) + stroke(legs,bone,56) + path('M300 690L346 730M1300 690L1254 730','none',red,40) + stroke(sleeve,line(),112) + stroke(sleeve,bone,84) + path('M400 640L466 590M1200 640L1134 590M330 536L418 524M1270 536L1182 524','none',red,44) + `<defs><g id="pom">${pompom()}</g></defs>` + '<use href="#pom" transform="translate(396 312) scale(1.12)"/><use href="#pom" transform="translate(1204 312) rotate(24) scale(1.12)"/>' +
+      stroke(stalks,line(),66) + stroke(stalks,bone,40) + path('M652 462L700 454M948 462L900 454','none',red,20) + at(800,0,both('ball',oval(134,392,54,56,line()) + oval(134,392,41,43,'#cfe85a') + oval(124,370,30,22,p.pupil) + oval(114,364,8,6,p.foam))) +
+      `<clipPath id="back"><path d="${back}"/></clipPath><g clip-path="url(#back)">` + path(back,coat('#f8eccb','#dca98a')) + path('M720 546H880L950 600L940 690L800 736L660 690L650 600Z','#f0c8a0') + stroke(net,red,34) + '</g>' + shape(back,'none') +
       stroke('M170 190L90 140M150 330H60M1430 190L1510 140M1450 330H1540',p.foam,22)
   })(),p.foam),
-  // Its arms are three times as long as it is: all of it, to me.
+  // Its arms are three times as long as it is, and it rakes the whole table in.
   squat_lobster: () => scene(['#bfa678','#a98f62','#86704c'],inked('bottom',() => {
-    const r = sequence(3), mauve = '#8f5f80', rosy = '#e8bccb', plum = '#a86f8c'
-    const grain = Array.from({ length: 8 },(_,i) => `M-20 ${70+i*100}q400 ${round(50*r()-25)} 820 ${round(30*r()-15)}t840 ${round(20*r())}`).join(''), legs = 'M330 300L250 150L150 100M280 320L160 220L50 230M330 500L250 650L150 700M280 480L160 580L50 570'
-    const limb = (s: 1|-1) => shape(band([[460,400+s*70],[640,400+s*250],[980,400+s*284],[1290,400+s*252]],40,50),coat(rosy,plum)) +
-      at(1290,400+s*236,`<g transform="scale(1 ${s})">${shape('M-40 -56C40 -120 160 -130 290 -60C220 -60 150 -50 120 -14C160 0 220 30 250 90C150 110 30 100 -40 56Z',coat(rosy,plum))}</g>`,s*-154)
-    return stroke(grain,'#9a8056',12) + at(1040,268,coin.drift(),0,1.12) + at(1040,532,coin.heat(),0,1.12) +
-      shape('M716 296A142 142 0 1 1 716 504Q768 478 742 442Q792 404 748 362Q770 326 716 296Z',coat('#7fc04a','#d2f878')) + path('M790 316A88 88 0 1 1 790 484','none','#e8f7b8',14) + path(ring(806,366,24)+ring(870,366,24)+ring(806,434,24)+ring(870,434,24),'#e8f7b8') + oval(660,350,15,15,'#a8dc4a') + oval(644,430,20,20,'#a8dc4a') +
-      limb(1) + limb(-1) + stroke(legs,line(),48) + stroke(legs,mauve,24) + shape('M250 400C60 250 -60 300 -60 400S60 550 250 400Z',coat(rosy,plum)) + shape('M170 400C170 260 330 230 430 262C520 296 550 350 590 400C550 450 520 504 430 538C330 570 170 540 170 400Z',coat(mauve,'#5c3a58')) +
-      eye(490,306,54,[.36,.16],p.foam) + eye(490,494,54,[.36,-.16],p.foam)
+    const r = sequence(3), mauve = '#8f5f80', rosy = '#e8bccb', plum = '#a86f8c', deep = '#5c3a58'
+    const grain = Array.from({ length: 8 },(_,i) => `M-20 ${70+i*100}q400 ${round(50*r()-25)} 820 ${round(30*r()-15)}t840 ${round(20*r())}`).join('')
+    const legs = 'M690 260L560 150L450 170M680 310L520 230L420 280M700 350L560 330L490 400', feelers = 'M-22 424C-200 520 -330 420 -380 300S-500 90 -620 110'
+    const nip = shape('M-40 -56C40 -120 160 -130 290 -60C220 -60 150 -50 120 -14C160 0 220 30 250 90C150 110 30 100 -40 56Z',coat(rosy,plum)), limb = (all: At[]) => shape(band(all,44,54),coat(rosy,plum))
+    const bitten = 'M-92 -70Q-72 -44 -56 -78Q-32 -18 4 -62Q36 -20 58 -78Q76 -44 92 -70A116 116 0 1 1 -92 -70Z'
+    return stroke(grain,'#9a8056',12) + at(100,40,at(800,0,both('legs',at(-800,0,stroke(legs,line(),56) + stroke(legs,mauve,32))) + both('feelers',stroke(feelers,line(),32) + stroke(feelers,rosy,12))) +
+      [2,1,0].map(i => shape(`M${690+i*24} ${190-i*46}Q800 ${70-i*46} ${910-i*24} ${190-i*46}Q800 ${250-i*46} ${690+i*24} ${190-i*46}Z`,coat(i%2 ? mauve : rosy,plum))).join('') +
+      at(556,610,coin.drift(),0,1.06) + at(1046,620,coin.heat(),0,1.06) + limb([[700,300],[520,200],[330,260],[270,440],[330,590]]) + limb([[900,300],[1080,200],[1270,260],[1330,440],[1280,590]]) + at(340,614,nip,-4) + at(1276,624,`<g transform="scale(1 -1)">${nip}</g>`,184) +
+      at(800,556,shape(bitten,'#e8f7b8') + at(0,6,path(bitten,'#3f8f45'),0,.82) + path(ring(-26,4,20)+ring(26,4,20)+ring(-26,54,20)+ring(26,54,20),'none','#e8f7b8',13)) + oval(690,470,14,14,'#a8d850') + oval(916,464,18,18,'#a8d850') +
+      shape('M670 290C660 200 720 170 800 170S940 200 930 290C925 360 860 400 800 450C740 400 675 360 670 290Z',coat(mauve,deep)) + stroke('M716 250Q800 290 884 250M730 306Q800 340 870 306',deep,12) +
+      at(800,0,both('eyes',oval(68,372,48,48,line()) + oval(68,372,36,36,rosy) + oval(66,376,28,28,p.pupil) + oval(56,364,9,8,p.foam))),0,.875)
   }),fireLight),
-  // The bite that was meant for the crab: it has a mouth full of petals now.
+  // The bite that was meant for the crab: it has a mouth full of petals now, and he looks out from under the hem.
   cloak_anemone: () => scene(['#56706f','#a89a80','#e2ca9e'],inked('bottom',() => {
-    const petal = (from: number, to: number, n: number, long: number) => Array.from({ length: n },(_,i) => at(690,330,shape(`M0 -44Q${round(long*.6)} -60 ${long} ${i%2 ? -34 : 20}Q${round(long*.55)} 48 0 44Z`,coat(i%2 ? '#f8f0f4' : '#ecc0d2','#c78aa8')),round(from+(to-from)*i/(n-1)))).join('')
-    const meat = '#e0705e', stalks = 'M420 620L372 480M524 620L540 480'
-    return shape('M1660 -60H1000C840 -10 720 60 640 170C620 206 650 226 700 226L1120 330L770 452C730 480 770 550 850 560C1100 630 1400 630 1660 590Z',coat('#5f7c96','#d3dee2')) + path('M680 220L1120 330L770 454Q1010 470 1200 340Q1020 230 680 220Z','#7a2f4c',line(),12) +
-      shape('M560 640C600 540 640 480 640 400H780C790 470 860 520 960 560L900 700H600Z',coat('#f8f0f4','#d6a6be')) + petal(-46,46,5,190) + petal(66,294,12,290) + oval(690,330,70,62,line()) + oval(690,330,57,49,'#b98aa8') + oval(694,336,28,20,'#5c3a58') + path('M690 176L742 316L800 196ZM810 206L850 326L908 232ZM780 486L826 376L880 470Z',p.foam,line(),10) +
-      eye(1110,170,100,[-.36,.3],p.foam) + stroke('M980 56Q1090 0 1230 60',line(),26) + path('M1196 250Q1150 330 1190 360Q1240 340 1196 250Z','#d8f2fb',line(),10) +
-      shape('M640 690C700 560 860 520 960 570C1120 610 1260 690 1360 800H640Z',coat('#e3c25a','#a87f3a')) + stroke('M980 580Q930 680 960 800M1120 640Q1080 720 1100 800','#a87f3a',14) + shape('M560 640C640 520 820 500 940 566C880 620 860 700 880 800H560Z',coat('#f8f0f4','#d6a6be')) + path(ring(730,610,36,26)+ring(820,680,30,38)+ring(680,700,28,22),'#8f4f86') +
-      shape(blob([[330,650],[410,590],[550,600],[630,700],[560,820],[340,820]]),coat(meat,'#a83f48')) + stroke(stalks,line(),52) + stroke(stalks,meat,26) + eye(368,440,68,[.3,-.3],p.foam) + eye(544,440,68,[.3,-.3],p.foam) + stroke('M420 690Q470 726 530 694',line(),14)
+    const skin = '#6f7a4a', pale = '#d8d4a0', meat = '#e0705e', white = '#f8f0f4', rose = '#ecc0d2', shade = '#d6a6be', r = sequence(9)
+    const fingers = (n: number, k: number, turn: number, color: string) => Array.from({ length: n },(_,i) => { const a = 360*i/n+turn, c = cos(a*PI/180), l = round(k*(170+(c < 0 ? 170 : 90)*Math.abs(c)+24*r())), b = i%2 ? 24 : -28; return at(730,316,shape(`M0 -38Q${round(l*.55)} ${-54+b} ${l-10} ${b-20}Q${l+26} ${b+4} ${l-14} ${b+24}Q${round(l*.5)} ${46+b*.6} 0 38Z`,coat(color,shade)),round(a)) }).join('')
+    const tooth = (x: number, y: number, a: number) => at(x,y,path('M-46 -14L4 92L48 -14Z',p.cream,line(),11),a), stem = band([[660,330],[640,480],[690,640]],58,96)
+    return shape('M1660 -90H840C660 -70 520 40 520 200C500 420 600 600 780 640C1030 720 1400 700 1660 680Z',coat(skin,pale)) + shape(ring(850,320,320,256),'#c08a80',18) + path(ring(862,322,280,220),'#5a1f3a',line(),10) +
+      tooth(900,96,0) + tooth(1030,136,-18) + tooth(900,548,180) + tooth(1030,508,198) +
+      eye(1230,170,88,[-.36,.3],p.iris) + shape('M1116 140Q1220 90 1346 160Q1340 40 1230 44T1116 140Z',skin,12) +
+      shape('M800 700C860 600 980 590 1070 640C1200 680 1300 740 1380 830H740Z',coat('#e3c25a','#a87f3a')) + stroke('M1100 660Q1050 730 1070 830M1220 706Q1180 770 1200 830','#a87f3a',14) +
+      shape(stem,coat(rose,shade)) + shape('M510 830C440 740 480 600 600 570C760 530 930 560 1020 640C950 680 930 740 940 830Z',coat(white,shade)) + path(ring(860,630,38,26)+ring(690,650,34,26)+ring(810,720,30,34),'#8f4f86') + fingers(13,1,8,rose) + fingers(9,.68,20,white) + oval(730,316,72,66,line()) + oval(730,316,58,52,'#a87a9c') +
+      shape(blob([[300,720],[380,640],[520,650],[610,720],[590,860],[310,860]]),coat(meat,'#a83f48')) + eye(384,612,62,[.32,-.3],p.foam) + eye(528,618,62,[.32,-.3],p.foam) + stroke('M424 744Q456 722 490 746',line(),13)
   }),fireLight),
   // White goes in, and every colour comes out of it: one for each that stands there.
   comb_jelly: () => {
     const cols = ['#ff8fc8','#ffb52e','#f8ec5a','#a8e04a','#5fd0c8','#a98af0'], from = 1030
     const rows = [-1,-.62,-.2,.22,.64,1].map((k,i) => { const d = `M250 400C310 ${round(400+k*428)} 870 ${round(400+k*428)} ${from} 400`; return path(d,'none',line(),58) + cols.map((c,j) => path(d,'none',c,36).replace('/>',` stroke-dasharray="42 330" stroke-dashoffset="${-j*62-i*24}"/>`)).join('') }).join('')
-    const fry = (c: string) => shape('M-84 0L-150 -56L-130 0L-150 56ZM-90 0Q10 -92 124 0Q10 92 -90 0Z',coat(c,p.foam),12) + eye(62,-12,24,[.2,.1],p.foam)
     return scene(['#175246','#2a8068','#4aa884'],path('M-20 70L340 330V470L-20 270Z',p.foam) + cols.map((c,i) => path(`M${from-60} 400L1640 ${-150+i*184}V${36+i*184}Z`,c)).join('') +
       path('M250 400C310 -28 870 -28 1030 400C870 828 310 828 250 400Z',coat('#8fd8cc','#cfeee4')) + rows + oval(490,176,110,34,p.foam,.85) +
-      at(1190,214,fry('#ffb52e'),8,.86,true) + at(1236,404,fry('#a8e04a'),0,.86,true) + at(1190,594,fry('#a98af0'),-8,.86,true),p.foam)
+      fry('blue',1190,214,270,8,true,'#ffb52e') + fry('blue',1236,404,270,0,true,'#a8e04a') + fry('blue',1190,594,270,-8,true,'#a98af0'),p.foam)
   },
-  // Her best trick is half down already, and it does not let go of it.
+  // Her best trick is down, and the arm that held it with it: the purse is drawing shut.
   bloody_belly: () => scene(['#b4e6f0','#6fbcd0','#2f7a9a'],(() => {
-    const pink = '#e4a2dc', deep = '#b070ba', beads = ['#fcfff5','#f8e04a','#a8e04a','#ef8edb']
-    const comb = (d: string) => path(d,'none',line(),50) + beads.map((c,j) => path(d,'none',c,30).replace('/>',` stroke-dasharray="40 200" stroke-dashoffset="${-j*60}"/>`)).join('')
-    return beams(760,900,6) + glow(1060,400,420,380,'#fff6b0') + shape('M960 330C820 60 520 -30 300 50C60 140 0 290 20 430C50 660 230 780 450 770C700 750 860 620 960 470L800 400Z',coat(pink,deep)) + comb('M850 170C660 50 440 30 290 90C140 150 60 290 80 440') + comb('M860 610C720 710 520 740 370 700C230 660 140 570 100 500') +
-      shape('M150 330C150 200 280 150 430 170C630 200 730 330 870 396C740 450 620 580 450 590C260 600 150 480 150 330Z',coat('#d8243c','#8e1430')) + shape(burst(1050,400,11,250,132,.2),'#ffe36a') + path(burst(1050,400,11,150,84,.2),p.foam) +
-      shape('M1050 340C960 170 800 130 650 200C800 240 920 300 940 372Q990 340 1050 340Z',coat('#f8e2f4',deep)) + shape('M1050 462C960 640 810 680 660 610C800 570 920 510 940 430Q990 466 1050 462Z',coat('#f8e2f4',deep)) +
-      arm([[1700,660],[1560,600],[1440,420],[1310,250],[1180,250],[1140,370],[1210,440]],96,26,-1) + stroke('M1060 110L1070 40M1290 600L1350 660M1110 690L1124 760',p.foam,20)
+    const pink = '#e4a2dc', deep = '#b070ba', wine = '#7a0f28', beads = ['#fcfff5','#f8e04a','#a8e04a','#ef8edb'], on = (...all: readonly At[]) => all.map(([a,b]): At => [round(560+a*.9-b*.42),round(250+a*.42+b*.9)])
+    const [gem] = on([500,-30])
+    const row = (k: number, i: number) => `<defs><path id="row${i}" fill="none" d="M${along(on([190,-230*k],[430,-330*k],[760,-310*k],[980,-150*k],[1050,-10*k]),4).map(s => `${round(s.x)} ${round(s.y)}`).join('L')}"/></defs><use href="#row${i}" stroke="${line()}" stroke-width="50"/>` + beads.map((c,j) => `<use href="#row${i}" stroke="${c}" stroke-width="30" stroke-dasharray="40 200" stroke-dashoffset="${-j*60}"/>`).join('')
+    const lip = (k: 1|-1) => shape(blob(on([420,-250*k],[260,-262*k],[60,-220*k],[-90,-140*k],[-120,-84*k],[-40,-92*k],[90,-104*k],[230,-130*k],[380,-196*k])),coat('#f8e2f4',deep))
+    return beams(300,900,6) + shape(blob(on([-10,-70],[150,-250],[430,-380],[780,-360],[1070,-150],[1070,150],[780,360],[430,380],[150,250],[-10,70])),coat(pink,deep)) + [1,-1,.66,-.66].map(row).join('') +
+      shape(blob(on([60,-30],[260,-160],[560,-196],[820,-130],[880,0],[820,130],[560,196],[260,160],[60,30])),'#cf2338') + path(blob(on([320,120],[560,146],[780,80],[860,20],[820,130],[560,190],[330,166])),'#9c142c') +
+      glow(...gem!,270,220,'#ffd860') +
+      path(blob(on([-90,0],[-70,-130],[80,-136],[190,-120],[150,0],[190,120],[80,136],[-70,130])),p.foam) + arm([[-120,700],[60,640],[170,500],[240,330],[350,210],[480,206],[600,270],[700,316]],104,46,-1) + arm(on([110,2],[230,24],[380,50],[500,46],[580,-10],[560,-90]),46,20,0,{ back: wine, light: '#a82440', dark: wine, cup: wine }) + oval(...gem!,72,72,'#ffe9a0') + oval(...gem!,46,46,p.foam) + lip(1) + lip(-1)
   })(),p.foam),
   // One animal of a hundred, and a whale has swum in among them.
   siphonophore: () => scene(['#1d5a4a','#0f3a36','#082226'],(() => {
@@ -123,27 +138,29 @@ export const shots: Scenes = {
       animal('sperm_whale','blue',790,500,500,4) + eye(850,555,32,[.1,-.36],p.foam)
   })()),
   // Down the first one's open mouth and through all that came after it; the newest is just off.
-  salp: () => scene(['#7a68b8','#8a78c8','#5b4a98'],(() => {
-    const at5 = (t: number) => ({ x: round(620+t*96), y: round(440-t*30), r: 640*.66**t }), hoop = (t: number) => { const q = at5(t); return ring(q.x,q.y,round(q.r*1.2),round(q.r)) }
-    const skins = [['#8fd8cc','#fcfff5','#7cc6bb'],['#6fbfb4','#f0f8ec','#5fb0a6'],['#4f9f98','#d8ece2','#43908a'],['#357f7c','#b4d6cc','#2c706e'],['#226060','#8fbcb4','#1a5052']]
-    const end = at5(5), one = shape('M-60 -44C-30 -62 30 -62 60 -38L64 36C30 62 -30 64 -60 46Z',coat('#87d0c0','#5a9a94'),9) + stroke('M-30 -44Q-40 0 -30 46M10 -46Q2 0 10 48',p.foam,11) + oval(-44,34,18,18,seedling)
-    return skins.map(([near,white,far],i) => { const o = at5(i), s = o.r*.17; return shape(hoop(i),near!,round(20-i*2.4)) + path(hoop(i+.3),white!) + path(hoop(i+.6),far!) + at(round(o.x-o.r*.7),round(o.y+o.r*.56),oval(0,0,s+9,s+9,line()) + oval(0,0,s,s,coat(seedling,'#a89a20'))) }).join('') +
-      shape(ring(end.x,end.y,round(end.r*1.2),round(end.r)),'#fff6b0') + at(end.x+6,end.y,one,-24) + food(470,250,84)
+  salp: () => scene(['#8fd8cc','#8fd8cc'],(() => {
+    const at5 = (t: number) => ({ x: round(620+t*100), y: round(436-t*18), r: 660*.75**t }), hoop = (t: number) => { const q = at5(t); return ring(q.x,q.y,round(q.r*1.2),round(q.r)) }
+    const skins = [['#8fd8cc','#fcfff5','#7cc6bb'],['#7cccc0','#f6fcf2','#6cbab0'],['#62b2a8','#e2f0e8','#56a299'],['#4b9790','#c8e2da','#40867f'],['#377c78','#aed0c8','#2e6c69']]
+    const end = at5(4), one = shape('M-150 -84C-80 -124 70 -124 142 -76L150 70C80 118 -80 120 -150 82Z',coat('#87d0c0','#5a9a94')) + stroke('M-96 -92Q-116 0 -96 90M-34 -100Q-54 0 -34 98M28 -98Q10 0 28 96M88 -84Q72 0 90 82',p.foam,24) + shape(ring(146,-3,26,72),'#2e6c69') + oval(-112,76,40,40,line()) + oval(-112,76,29,29,coat(seedling,'#a89a20'))
+    return skins.map(([near,white,far],i) => { const o = at5(i-1), s = o.r*.075; return shape(hoop(i-1),near!,round(20-i*2.4)) + path(hoop(i-.72),white!) + path(hoop(i-.42),far!) + (i ? at(round(o.x-o.r*.66),round(o.y+o.r*.62),oval(0,0,s+9,s+9,line()) + oval(0,0,s,s,coat(seedling,'#a89a20'))) : '') }).join('') +
+      shape(ring(end.x,end.y,round(end.r*1.2),round(end.r)),'#8a74cc') + glow(end.x+30,end.y,250,200,'#e6dbfa',.9) + at(end.x+16,end.y+4,one,-14) + food(420,246,80)
   })()),
   // What goes in at the wide end comes out at the narrow one, and once more in light.
   pyrosome: () => scene(['#3f9a78','#2a7a62','#17503f'],(() => {
     const r = sequence(7), studs = ['','']
     for (let i=0;i<10;i++) for (const [j,k] of [-.8,-.42,0,.4,.78].entries()) { const t = i/9; studs[i%2] += ring(round(590+t*400-(1-k*k)*50*(1-t)+(j%2)*26*(1-t*.6)),round(410+k*(320-t*220)-t*40),round((31-t*17)*(.8+.4*r()))) }
     const rim = [0,1,2,3,4].map(i => ring(640+i*82,120+i*36,26-i*3)+ring(640+i*82,688-i*50,26-i*3)).map(d => shape(d,p.foam)).join('')
-    const twin = shape('M-84 0L-150 -56L-130 0L-150 56ZM-90 0Q10 -92 124 0Q10 92 -90 0Z','#f2fbd0',0) + oval(62,-12,20,20,'#17503f')
     return beams(300,700,5) + glow(1170,390,330,330,'#e8f7b8',.9) + rim + shape('M440 40C700 150 860 230 1020 290C1050 324 1050 400 1020 434C860 510 700 650 440 780Z',coat('#5fb898','#b8e08a')) + path(studs[0]!,p.foam) + path(studs[1]!,'#cfef8c') +
-      shape(ring(440,410,186,372),'#e8f7b8') + path(ring(440,410,144,320),'#123f38',line(),10) + glow(440,410,140,300,'#cfef8c',.8) + animal('fry','blue',430,410,400,0) + animal('fry','blue',1176,270,270,-8) + at(1190,500,twin,8,.98)
+      shape(ring(440,410,186,372),'#e8f7b8') + path(ring(440,410,144,320),'#123f38',line(),10) + glow(440,410,140,300,'#cfef8c',.8) + fry('blue',430,410,400) + fry('blue',1176,270,280,-8) + shadow('fry','blue',1180,504,280,'#f8ffdc',8) + oval(1255,515,20,20,'#17503f')
   })()),
-  // From inside the house it has just left by the wall: that is three meals it does not take along.
-  giant_larvacean: () => scene(['#b9a8e2','#8b77bf','#57427f'],inked('sparks',() => {
-    const plum = '#4c2547', ribs = [142,172,200,232,276,322,356,390,428,466].map(d => { const u = cos(d*PI/180), v = -sin(d*PI/180); return { door: `${round(1080+180*u)} ${round(280+170*v)}`, bow: `${round(1080+640*u)} ${round(320+470*v)}`, foot: `${round(1080+1500*u)} ${round(640+1300*v)}` } })
-    const walls = ribs.map((s,i) => { const n = ribs[(i+1)%ribs.length]!; return path(`M${s.door}Q${s.bow} ${s.foot}L${n.foot}Q${n.bow} ${n.door}Z`,['#d9cef2','#a792d6','#c3b3e6','#8d78c2'][i%4]!) }).join(''), all = ribs.map(s => `M${s.door}Q${s.bow} ${s.foot}`).join('')
-    return walls + path('M-20 420Q800 560 1620 400V820H-20Z','#3b2458').replace('/>',' opacity=".28"/>') + stroke(all,line(),42) + stroke(all,'#ef8edb',24) + shape(ring(1080,280,206,186),'#efe8ff',18) + glow(1080,280,190,170,p.foam) +
-      shape(band([[1110,250],[1010,330],[900,250],[780,280],[690,390],[590,360]],50,10),coat(plum,'#8f5f80')) + shape(ring(1150,220,112,102),coat(plum,'#8f5f80')) + oval(1096,254,38,38,line()) + oval(1096,254,27,27,coat(seedling,'#a89a20')) + food(430,560,126) + food(716,610,92,p.pink) + food(916,630,64)
+  // From inside the house it has just left through the wall: the roof comes down, and that is three meals it does not take along.
+  giant_larvacean: () => scene(['#fcfff5','#e3d8f8','#b9a8e2'],inked('sparks',() => {
+    const plum = '#4c2547', rib = '#ef8edb', ribs = [-1250,-900,-560,-250,30].map(k => `M${560+round(k*.1)} -20C${560+round(k*.9)} 160 ${600+k} 640 ${640+round(k*.14)} 900`).join('')
+    const loose = 'M950 600Q1080 640 1110 580T1230 610M990 100Q1080 60 1130 90T1230 60'
+    return beams(1400,700,7) + stroke(loose,line(),30) + stroke(loose,rib,14) + gradient('wall',['#9a84d2','#6a50a2','#46307a']) + shape('M-40 -40H1130Q1090 30 1010 50L1050 120Q970 120 940 180L972 226Q880 250 884 330L926 352Q846 400 870 470L950 480L916 560Q960 560 1000 610L946 680Q1040 690 1080 760V840H-40Z','url(#wall)',18) +
+      stroke('M-20 330Q500 440 900 340M-20 560Q500 660 950 600',rib,12,.8) + stroke(ribs,line(),40) + stroke(ribs,rib,22) + path('M-20 650Q380 580 700 670T1010 720L1050 820H-20Z','#3a2362') +
+      shape('M-20 -20H760C740 90 640 100 560 200C500 270 420 260 360 190C280 110 220 330 120 330C60 330 20 280 -20 290Z',coat('#d9cef2','#8d78c2')) + stroke('M620 -20C560 60 500 100 470 190M330 -20C340 60 300 100 330 140M120 -20C140 100 80 200 110 280',rib,20) +
+      shape(band([[1130,280],[1020,370],[900,300],[780,330],[690,440],[570,400]],52,14),coat(plum,'#8f5f80')) + stroke('M1080 320Q1010 376 900 310T690 432',rib,14) + shape(ring(1160,250,150,138),coat(plum,'#8f5f80')) + oval(1084,302,46,46,line()) + oval(1084,302,34,34,coat(seedling,'#a89a20')) +
+      oval(420,676,150,22,line(),.5) + oval(650,694,104,18,line(),.5) + oval(826,700,74,14,line(),.5) + food(410,584,98) + food(640,626,72,p.pink) + food(820,650,50)
   }),lilac),
 }
