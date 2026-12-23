@@ -1143,7 +1143,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
         {!u.phone && intents}
       </div>
       {under && (
-        <div style={{ position: "absolute", pointerEvents: "none", zIndex: 3, display: "flex", gap: 3, ...(folds(b, u) ? { top: 3, right: hangs(h) ? 4 + letter(u, 16, 11.5) * 15 : second !== null ? SECOND_W * word + 8 : lampOn(h) ? (u.W - u.hunter.x + LAMP) * u.k + 16 : 4, flexDirection: "row-reverse", alignItems: "center" } : { right: 4, top: u.hunterBar.y * u.k + life.h / 2 + 3, flexDirection: "column", alignItems: "flex-end" }) }}>
+        <div style={{ position: "absolute", pointerEvents: "none", zIndex: 3, display: "flex", gap: 3, ...(folds(b, u) ? { top: 3, right: hangs(h) ? 4 + letter(u, 16, 11.5) * 15 : second !== null ? SECOND_W * word + 8 : lampOn(h) ? (u.W - u.hunter.x + LAMP) * u.k + 16 : 4, flexDirection: "row-reverse", alignItems: "center" } : { right: 4, top: u.hunterBar.y * u.k + life.h / 2 + 3 + (u.phone && (h.stings?.n ?? stungNow(h.foe)) > 0 ? Math.round(size * 0.94) : 0), flexDirection: "column", alignItems: "flex-end" }) }}>
           {rule}
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{intents}{meal}</span>
         </div>
@@ -1205,6 +1205,7 @@ function Meal(props: { readonly eats: EatView; readonly size: number }) {
 function OwnRule(props: { readonly own: Own; readonly size: number; readonly width: number | null }) {
   const { says, count, then, wakes, later, turns } = props.own;
   const now = wakes === null ? props.own.now : `This wakes it: it strikes from turn ${wakes}.`;
+  // One light, two lights.
   const tip = useTip({ title: "Its own rule", line: [says, now, later].filter((x) => x !== null).join(" ") });
   if (props.width === null) {
     const short = FOLDED(props.own) ?? [wakes === null ? props.own.now : "This wakes it", says].find((x) => x !== null && x.length <= 42) ?? "Its own rule";

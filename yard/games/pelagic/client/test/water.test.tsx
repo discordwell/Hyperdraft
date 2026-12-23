@@ -28,6 +28,7 @@ import type { Measure, Pt } from "../board/measure.ts";
 import { along, letter, lifeBox, lifeLeft, measureOf, stagesAt } from "../board/measure.ts";
 import { plateH, restPins } from "../board/pins.ts";
 import { Scene } from "../board/scene.ts";
+import { races } from "../board/sparks.ts";
 import { markAt, markSize, platesAt, ruleAt, stingCorners } from "../board/stings.ts";
 import { atTheTop, attackers, fishScale, fishSize, folds, ghostsAt, guardSpot, hangs, hunterTag, kinSize, lies, restOf } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
@@ -433,8 +434,10 @@ describe("where everyone stands", () => {
         if (!lies(k)) continue;
         const a = scene.actor(k.fig)!;
         const hits = k.does === "strike" || k.does === "hidden";
+        // So is one that is quicker at the food than hers: it has its arm on that.
+        const wakes = hits || (k.does === "eat" && races(b.hunter));
         expect(a.lie, `${k.name} lies turned`).toBe(1);
-        expect(a.sleep, `${k.name} ${k.does}`).toBe(hits ? 0 : 1);
+        expect(a.sleep, `${k.name} ${k.does}`).toBe(wakes ? 0 : 1);
         if (hits) strikes++;
         const tag = new RegExp(`data-figure-of="${k.fig}"[^>]*style="[^"]*`).exec(html)?.[0] ?? "";
         const [w, h] = ["width", "height"].map((x) => Number(new RegExp(`[;"]${x}:([\\d.]+)px`).exec(tag)?.[1]));

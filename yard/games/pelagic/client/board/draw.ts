@@ -22,6 +22,7 @@ import { paintBoarding, paintPale } from "./skin-pale.ts";
 import { paintBossOver, paintBossUnder, paintBossWater, withBoss } from "./skin-boss.ts";
 import { paintBottomOver, paintBottomUnder, paintBottomWater, slidesOff, thins } from "./skin-bottom.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
+import { paintSparksOver, paintSparksUnder, paintSparksWater } from "./skin-sparks.ts";
 import { buttonAt, homes, isUnder, postOf, struckAt, width, folds } from "./stand.ts";
 
 // ---- the animals ---------------------------------------------------------------------------------------------------------
@@ -46,8 +47,9 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     roll: clamp(a.roll, 0, 1.12),
     motion: motionOf(a, s.calm),
     // Under the foot of the water it is only its shadow.
-    light: 1 - 0.42 * clamp(a.sleep) - 0.18 * clamp(a.wan) - 0.16 * clamp(s.mood.dusk) - (a.id === s.board.hunter?.fig && isUnder(s.board.hunter) ? 0.32 * clamp(a.count?.n ?? 0) : 0),
-    pale: Math.max(0.86 * clamp(a.dead), 0.72 * clamp(a.wan)),
+    light: 1 - 0.42 * clamp(a.sleep) - 0.18 * clamp(a.wan) - 0.16 * clamp(s.mood.dusk) - (a.id === s.board.hunter?.fig && isUnder(s.board.hunter) ? 0.32 * clamp(a.count?.n ?? 0) : 0) - (a.id === s.board.hunter?.fig ? 0.9 * clamp(s.sparks.glare.hides) : 0),
+    // Whoever has been bitten hollow is that much paler, for as long as it lives.
+    pale: Math.max(0.86 * clamp(a.dead), 0.72 * clamp(a.wan), a.side === "hers" && a.id !== FIG.hero ? 0.1 * Math.min(5, s.holes.get(a.id) ?? 0) : 0),
     glass: clamp(a.glass),
     dark: clamp(a.haunt),
   };
@@ -131,6 +133,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
 
   paintOwnUnder(g, s, act);
   paintBottomWater(g, s);
+  paintSparksWater(g, s, act);
 
   // Her ink, gathered behind her before it goes out.
   if (s.pool !== null) {
@@ -221,6 +224,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
   }
 
   paintBottomUnder(g, s, act);
+  paintSparksUnder(g, s, act);
 
   // A kin that has gone up to defend and will still strike leaves its shape where its strike will start, and in the
   // rehearsal its echo goes back there before the strike runs: so it is seen to do both, and in which order.
@@ -367,6 +371,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
   paintOwnOver(g, s, act);
   paintBossOver(g, s);
   paintBottomOver(g, s);
+  paintSparksOver(g, s);
   ghosts(g, s, act, true);
   paintBoarding(g, s, act);
 

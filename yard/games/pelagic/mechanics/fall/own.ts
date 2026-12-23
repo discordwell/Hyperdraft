@@ -24,7 +24,7 @@ type At<R> = { readonly es: EncSim; readonly s: FallState; readonly e: EnemyStat
 export type OwnCount = { readonly n: number; readonly of: number | null; readonly what: "strikes" | "food" | "places" | "hits" | "toughness" | "arms" | "breaths" | "lights" | "followers" | "damage" | "health to go" | "health gained" | "off each hit"; readonly each?: number };
 
 /** What it counts, beside the number: "1 follower", "3 followers", "2 of 7 breaths". */
-export const countWhat = (c: OwnCount): string => (c.of === null && c.n === 1 && (c.what === "followers" || c.what === "lights") ? c.what.slice(0, -1) : c.what);
+export const countWhat = (c: OwnCount): string => (c.of === null && c.n === 1 ? c.what.replace(/s$/, "") : c.what);
 
 /** The moments its rule may do something at, and what each hands it. */
 type Moments = {
