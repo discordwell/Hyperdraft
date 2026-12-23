@@ -5,7 +5,7 @@ import { actionId, addBlock, applyStatus, changeStacks, dealHit, defOf, defeatEn
 import { MOULT } from "../kinds.ts";
 import { LUNGE } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { PAST, PLAYER, SELF, STAYS_DRAWN, breaksBy, cardName, comeIn, isRest, mends, nameOf, nextBlow, pick, plates, quarterOf, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
+import { PAST, PLAYER, SELF, STAYS_DRAWN, breaksBy, cardName, comeIn, comesNext, isRest, mends, nameOf, nextBlow, pick, plates, quarterOf, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
 
 /** On the hit that comes from the guards, for an order she broke. */
 export const GUARDS = "guards";
@@ -194,7 +194,7 @@ export const KING: Table<KingRule> = {
       const next = a.order(1), { n, times } = a.hitsNext();
       return [
         ...(seesYou(a, r) ? [{ id: "sees", name: "Sees you", says: "Its run does double." }] : []),
-        next === r.on ? { id: "next", name: "Looks next turn", says: "It stops to look." } : { id: "next", name: "Runs next turn", says: `Runs you down ${n}, ${times} times.` },
+        next === r.on ? { id: "next", name: "Looks next turn", says: "It stops to look." } : comesNext("Runs you down", n, times),
       ];
     },
   },

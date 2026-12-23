@@ -55,7 +55,8 @@ export const albatross: Build = (kit) => {
     times(7, (i) => feather(i % 2 ? black : soot, [10 - i, 3 - i * 1.6], [59 - i * 5, -1 - i * 3], 3.6 + i * 0.7, 5.2, down));
     times(6, (i) => feather(fade(white, down, 0, 34, "x"), [0, 5 - i * 2], [40 - i * 4.4, 3 - i * 3.2], 7.4 + i * 0.4, 5.4, shade));
     times(4, (i) => feather(white, [-6, 5 - i * 2.4], [20 - i * 2.8, 5 - i * 3.6], 10.6 + i * 0.3, 4.8, shade));
-    wing.oval(fade(down, white, -8, 6), -2, 0.6, s * 7, 13.5, 10.4, 7.4, -0.35);
+    if (near) times(3, (i) => { const y = 5.4 - i * 5, x = 1.6 * i; wing.plume(white, 0.3, [x - 11, y - 0.6, 7.5, 1.6], [x - 3, y, 14.6 - i * 0.6, 4], [13 - x * 1.4, y + 0.4 - i, 12.6, 0.1]); });
+    wing.oval(fade(down, white, -8, 6), -2, 0.6, s * 7, 13.2, 10, 7.4, -0.35);
     return wing;
   });
 
