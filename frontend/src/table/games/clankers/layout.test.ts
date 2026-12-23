@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { grownSpot, hallFor, homeward, meets, placesOf, sending, settingOut, sizeOf } from './layout';
+import { grownSpot, hallFor, homesOf, homeward, meets, placesOf, sending, settingOut, sizeOf, type Homes, type Spot } from './layout';
 import type { Card, Clankers, Lane } from './types';
 
 const BODIES = ['tinkerling', 'tungsten_walker', 'embankment', 'foundryman', 'counterweight_walker', 'scout_drone', 'heavy_assembly', 'loop_engine'];
@@ -74,6 +74,38 @@ it('who is attacked stays where he is, however many come, and nobody changes pla
         }));
       }
     }
+  }
+});
+
+// The fourth sent three to other places, the fifth all of them, and a gun welded on put its robot behind the plain ones (played by hand, 2026-12-23).
+it('who has a place keeps it: only a fourth, an eighth and a fifteenth make the others close up, and nobody changes places with another', () => {
+  for (const [w, h, full] of [[1728, 894, [3, 7]], [1280, 680, [3, 7]], [390, 800, [3, 4, 8, 12]], [360, 596, [3, 4, 8, 12]]] as const) {
+    const at = hallFor(w, h), all = hall(1, 14, 'you', 0, 0), far = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.y - b.y);
+    const stood = (board: Clankers, was?: Homes) => { const zone = (who: 'you' | 'foe') => board[who].robots, homes = homesOf(at, board, zone, was); return { homes, places: placesOf(at, board, zone, homes) }; };
+    const of = (ids: string[]): Clankers => ({ ...all, you: { ...all.you, robots: ids } });
+    let last = stood(of(['you0']));
+    for (let n = 2; n <= 14; n++) {
+      const ids = all.you.robots.slice(0, n), old = ids.slice(0, -1), heavier = { ...of(ids), cards: { ...all.cards, you1: { ...all.cards.you1, mounts: 5 } } }, now = stood(heavier, last.homes);
+      if (!full.includes(n - 1 as never)) for (const id of old) expect(now.places.get(id)).toMatchObject({ x: last.places.get(id)!.x, y: last.places.get(id)!.y });
+      old.forEach((a, i) => old.slice(i + 1).forEach((b) => {
+        const [a0, b0, a1, b1] = [last.places.get(a)!, last.places.get(b)!, now.places.get(a)!, now.places.get(b)!];
+        expect(far(a0, a1) + far(b0, b1)).toBeLessThan(far(a0, b1) + far(b0, a1) + 1.5);
+      }));
+      last = now;
+    }
+    const fewer = stood(of(all.you.robots.filter((id) => id !== 'you3')), last.homes); // and where one has fallen, there is a gap
+    for (const [id, spot] of fewer.places) expect(spot).toMatchObject({ x: last.places.get(id)!.x, y: last.places.get(id)!.y });
+    expect(stood(of(all.you.robots), last.homes).homes).toBe(last.homes);
+  }
+});
+
+it('a crowd that attacks goes straight ahead from where it stands, and those that stay home are no toys', () => {
+  for (const [w, h] of [[1728, 894], [1280, 680], [390, 800]]) for (let n = 3; n <= 12; n++) for (let sent = 1; sent <= n; sent++) {
+    const at = hallFor(w, h), board = hall(n, 2, 'foe', sent, 0), zone = (who: 'you' | 'foe') => board[who].robots, home = placesOf(at, { ...board, attack: null }, zone), goes = placesOf(at, board, zone);
+    const ahead = board.attack!.lanes.map(({ attacker: id }) => (goes.get(id)!.x - home.get(id)!.x) / at.w);
+    expect(Math.min(...ahead)).toBeGreaterThan(at.phone ? -0.15 : -0.065);
+    expect(ahead.reduce((a, b) => a + b, 0) / sent).toBeGreaterThan(-0.01);
+    for (const id of board.foe.robots.slice(sent)) expect(goes.get(id)!.h).toBeGreaterThan(at.phone ? 46 : 68);
   }
 });
 

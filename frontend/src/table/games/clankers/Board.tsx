@@ -10,7 +10,7 @@ import { Clock, Crane, isLifted, liftsMs, Plate, useLoad } from './Crane';
 import { Chalk, Core, MachineAt, Programs, RobotAt, TheirStore, YardAt, coreAt, type Torn } from './Floor';
 import { isBlow, setsOut, styleOf, timesOf, type Blow, type Clock as Times } from './beat';
 import { foresee } from './foresee';
-import { grownSpot, hallFor, homeward, meets, placesOf, sending, settingOut, sizeOf, yardOf, type Hall, type Meets, type Spot } from './layout';
+import { grownSpot, hallFor, homesOf, homeward, meets, placesOf, sending, settingOut, sizeOf, yardOf, type Hall, type Homes, type Meets, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
 import { fetchForMatch, fetchPrograms } from './pictures';
 import { Smash } from './Smash';
@@ -100,23 +100,27 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
 
   const on = (who: Who) => (board === now ? zone(`${who}.robots`) : board[who].robots.map((id) => ({ id, ghost: false })));
   const you = on('you'), foe = on('foe');
-  const key = [...you.map((c) => c.id), '|', ...foe.map((c) => c.id)].join();
+  const key = [...you.map((c) => c.id), '|', ...foe.map((c) => c.id)].join(), kept = useRef<Homes>();
   const sets = table.lookingBack ? null : sending(table.steps, table.step?.n);
   // While their crane still has a new one on its hook, the others make room for it.
   const { coming } = table, comes = coming?.by === 'foe' && coming.kind === 'build' && !table.beats.length && !board.attack && !still() ? coming.board : null;
-  const laid = useMemo(
+  const { laid, homes } = useMemo(
     () => {
-      const zoneOf = (who: Who) => (who === 'you' ? you : foe).map((c) => c.id);
+      const zoneOf = (who: Who) => (who === 'you' ? you : foe).map((c) => c.id), all = withGhosts(board, preview as Preview | null), at = homesOf(hall, all, zoneOf, kept.current);
       if (comes) {
-        const then = placesOf(hall, comes, (who) => comes[who].robots), now_ = placesOf(hall, board, zoneOf);
-        return new Map([...now_].map(([id, spot]) => [id, then.get(id) ?? spot]));
+        const zoneThen = (who: Who) => comes[who].robots, then = placesOf(hall, comes, zoneThen, homesOf(hall, comes, zoneThen, at)), now_ = placesOf(hall, board, zoneOf, at);
+        return { laid: new Map([...now_].map(([id, spot]) => [id, then.get(id) ?? spot])), homes: at };
       }
-      return sets && board.attack ? settingOut(hall, board, sets, zoneOf) : placesOf(hall, withGhosts(board, preview as Preview | null), zoneOf);
+      return { laid: sets && board.attack ? settingOut(hall, board, sets, zoneOf, at) : placesOf(hall, all, zoneOf, at), homes: at };
     },
     // `key` says who stands there.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [hall, board, key, sets, comes],
   );
+  // Whoever has come keeps the place he got. One that is only held over the floor has none yet; and what one looks back at has long been.
+  useLayoutEffect(() => {
+    if (!table.lookingBack && ![...you, ...foe].some((c) => c.ghost)) kept.current = homes;
+  });
   // While blow falls upon blow everybody stays where the first one found him; the gaps are closed once, when all is told.
   const found = useRef(laid), stay = happening && [...laid.keys()].every((id) => found.current.has(id)), places = stay ? found.current : laid;
   useLayoutEffect(() => {
@@ -210,7 +214,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       <Clock board={board} hall={hall} />
       <Smash board={board} hall={hall} places={places} cores={cores} struck={struck} met={met} />
       <Plate hall={hall} words={words} eyes={eyes} shop={shops[board.active]} order={order?.card ? order : null} />
-      <Crane board={board} hall={hall} places={places} aside={!!words || !!order} load={load} />
+      <Crane board={board} hall={hall} places={places} homes={homes} aside={!!words || !!order} load={load} />
       <Bench board={board} hall={hall} />
     </div>
   );
