@@ -5,10 +5,26 @@
 // middle.
 
 export const MIDDLES: Readonly<Record<string, readonly [across: number, down: number]>> = {
+  // The big man's eyes, over the thumb.
+  "card/bluff": [60, 8],
+  // The man at the end of the bar, whose hat is near the upper edge, and the glass.
+  "card/buy_him_a_drink": [46, 10],
+  // The hand on the book, and under it, at the lower edge, the face.
+  "card/by_the_book": [32, 94],
   // The bottle and the hat: the one lies at the upper left, over the other.
   "card/duck": [31, 16],
+  // His eyes beside the fist.
+  "card/haymaker": [62, 50],
+  // The shadow's hat, and the man under its arm.
+  "card/lean_on_him": [45, 17],
   // His eyes and the light in the drawer, which is at his right hand.
   "card/snoop": [62, 50],
+  // The big man's hat touches the upper edge.
+  "card/stiff_arm": [44, 4],
+  // Him between the bottle and the open hand.
+  "card/talk_him_down": [46, 50],
+  // The fingers on the chain and the flame.
+  "card/the_long_con": [45, 50],
 };
 
 /** The CSS `object-position` of the picture `key`, or null for one cut from its middle. */
