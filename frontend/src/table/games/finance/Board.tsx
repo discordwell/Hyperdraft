@@ -206,7 +206,6 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
         <Controls />
         <Bell rung={rung} />
         {!lifted && end?.kind === 'end' && bill > 0 && <span className="fi-toll" title={`Ending your turn costs ${bill} Capital`}><Slip>{minus(-bill)}</Slip></span>}
-        {/* With no bill today the frame's reminder stands in this place. */}
         {!lifted && end?.kind === 'end' && board.you.bill > 0 && purse.debt * purse.rate === bill && <span className="fi-sum">{purse.debt} Debt × Rate {purse.rate}</span>}
         {!lifted && end?.kind === 'fight' && <b className="fi-force">{force}</b>}
       </div>
