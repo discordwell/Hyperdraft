@@ -135,8 +135,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:beckon": [{ id: "beckon-guarded", q: "How do I keep a Beckon from taking my smallest follower?", a: "Have it strike or eat, for then it is tapped, or have a smaller follower stand on your floor, such as a fry. The strike pulls the smallest of those not tapped." }],
   "t:stages": [
     { id: "first-turn-safe", q: "Can anything hurt me on turn 1?", a: "No. The hunter circles: it Grows 1, and nothing strikes and nothing eats.", also: ["Does the hunter attack on the first turn?"] },
-    { id: "frenzy-end", q: "Does the frenzy ever stop?", a: "No. From the turn on its plate the hunter strikes harder every turn until one of you is gone." },
-    { id: "frenzy-when", q: "Do all hunters frenzy on the same turn?", a: "No. Each has a turn of its own for it, and its plate shows which.", also: ["When does the frenzy start?"] },
+    { id: "frenzy-end", q: "Does the frenzy ever stop?", a: "No. Once the beads under its health are full it strikes harder every turn, until one of you is gone." },
+    { id: "frenzy-when", q: "Do all hunters frenzy on the same turn?", a: "No. Each has a turn of its own for it. The beads under its health show which: one bead is one turn.", also: ["When does the frenzy start?"] },
   ],
   // ---- cards
   "t:source": [

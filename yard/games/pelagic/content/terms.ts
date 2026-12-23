@@ -190,7 +190,7 @@ export function termsOf(g: Game): GameTerms {
       "Kin act after the hunter, from left to right.",
       "Kin are gone when the hunter falls.",
     ], "creature block hunt-turn arrive win"),
-    row(TERM.hunter, "Hunter", "term", ["hunters?"], "Whom you fight. When its health is gone, you have won.", ["The hunter has health and no toughness, and its wounds stay from turn to turn.", "The hunter neither blocks nor is blocked.", "The hunter's plate shows the turn from which it strikes hardest."], "win guard-back stages"),
+    row(TERM.hunter, "Hunter", "term", ["hunters?"], "Whom you fight. When its health is gone, you have won.", ["The hunter has health and no toughness, and its wounds stay from turn to turn.", "The hunter neither blocks nor is blocked.", "The beads under the hunter's health count the turns until it strikes hardest."], "win guard-back stages"),
     row(TERM.foe, "Foe", "term", ["foes?"], "The hunter or any of its kin.", ["A card that names a foe can be let go on either."], "creature"),
     row(TERM.body, "Power and toughness", "term", ["power and toughness", "power", "toughness"], "A creature's two numbers, written 2/3: the damage it deals, then the damage that sinks it.", [
       "Power is the damage a creature deals when it strikes, blocks or guards.",
@@ -306,7 +306,7 @@ export function termsOf(g: Game): GameTerms {
       "A Dazzle lasts until your next turn starts.",
     ], "dazzled"),
     // ---- the hunt
-    row(TERM.stages, "Circles, hunts, frenzies", "term", ["circles", "frenz(?:y|ies|ied)"], "The hunter circles on turn 1, hunts from turn 2, and frenzies from the turn on its plate.", [
+    row(TERM.stages, "Circles, hunts, frenzies", "term", ["circles", "frenz(?:y|ies|ied)"], "The hunter circles on turn 1, hunts from turn 2, and frenzies at the end of the beads under its health: a bead is a turn.", [
       "Before its frenzy most hunters strike light one turn and heavy the next.",
       "In its frenzy each of the hunter's strikes is stronger every turn.",
       ...(frenzyIsThrough(g) ? ["In its frenzy every strike of the hunter's has Through, so no guard stops one whole."] : []),

@@ -64,7 +64,7 @@ const HOW_TO_PLAY: NonNullable<PackWikiData["differ"]> = {
     },
     {
       title: "The hunt gets worse by the turn",
-      text: "On turn 1 the hunter circles and nothing can hurt you. Then it hunts, with a light strike one turn and a heavy one the next. From the turn on its plate it frenzies, and strikes harder every turn until one of you is gone.",
+      text: "On turn 1 the hunter circles and nothing can hurt you. Then it hunts, with a light strike one turn and a heavy one the next. When the beads under its health are full it frenzies, and strikes harder every turn until one of you is gone.",
       rules: rules("stages", "grows"),
     },
     {

@@ -137,6 +137,8 @@ export type Board = {
   /** The fight and turn it is of: a new one lets everyone settle. */
   readonly key: string;
   readonly turn: number;
+  /** The turn as far as it is told: her next one is here once it is told to begin. */
+  readonly at: number;
   /** She may move her fish now. */
   readonly planning: boolean;
   /** END TURN is playing out what was promised. */
@@ -404,6 +406,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   return {
     key: `${o.run.act}:${o.run.map?.at ?? ""}`,
     turn: enc.turn,
+    at: v?.turn ?? enc.turn,
     planning: t !== null && t.spend?.open !== true,
     playing,
     fish,
