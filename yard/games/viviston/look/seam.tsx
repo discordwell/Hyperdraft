@@ -14,6 +14,7 @@ import { Go, Page, barOf } from '../client/parts.tsx';
 import { CHART, SEAM } from '../client/words.ts';
 import { picture } from './art.ts';
 import { fitted } from './calls/call.ts';
+import { type Painted, painted, paintings } from './corrigan.ts';
 import { Crew } from './errands.ts';
 import { whale } from './index.ts';
 import { AHEAD, paintAhead } from './seam-sky.ts';
@@ -35,7 +36,7 @@ const SUN = [-0.66, -0.75] as const;
 /** It is drawn as the page lies in this window, and nothing of it is outside of that. */
 function Sky({ box, act }: { readonly box: DesignBox; readonly act: 1 | 2 }) {
   const ref = useRef<HTMLCanvasElement>(null), { scale: k, offset } = box, x = -offset.x / k, y = -offset.y / k - 40, w = innerWidth / k, h = innerHeight / k + 40;
-  useLayoutEffect(() => { const c = ref.current; if (c === null) return; const dots = k * Math.min(2, devicePixelRatio, 2600 / innerWidth); c.width = Math.round(w * dots); c.height = Math.round(h * dots); paintAhead(AHEAD[act], c, x, y, dots); }, [act, k, w, h, x, y]);
+  useLayoutEffect(() => { const c = ref.current; if (c === null) return; const dots = k * Math.min(2, devicePixelRatio, 2600 / innerWidth); c.width = Math.round(w * dots); c.height = Math.round(h * dots); let gone = false; const paint = (by: Painted | null): void => paintAhead(AHEAD[act], c, x, y, dots, by); paint(painted()); if (painted() === null) void paintings().then((by) => { if (!gone) paint(by); }); return () => { gone = true; }; }, [act, k, w, h, x, y]);
   return <canvas ref={ref} style={{ left: x, top: y, width: w, height: h }} />;
 }
 /** A piece of it, dead: no light of its own, and that of the sun on what is turned to the upper left, sharp along the edge there. */
