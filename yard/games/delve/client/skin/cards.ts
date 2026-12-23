@@ -38,7 +38,7 @@ export function monolith(metal: string) {
   return m.project();
 }
 
-function object(name: ObjectName, place: Place, metal: string) {
+function object(name: ObjectName, place: Place, metal: string, scale = 1) {
   switch (name) {
     case "bunk": {
       const m = new Model();
@@ -47,7 +47,7 @@ function object(name: ObjectName, place: Place, metal: string) {
       m.add(I.mist,2,5,0,18,2,8,"weave");
       m.add(I.mantle,7,6,-1,13,2,10,"weave");
       m.add(I.paper,2,7,1,5,2,6,"weave");
-      return m.project();
+      return m.project(false,scale);
     }
     case "fire": {
       const m = new Model();
@@ -57,7 +57,7 @@ function object(name: ObjectName, place: Place, metal: string) {
       m.add(I.amber,2,2,0,10,5,1,"glass");
       m.add(I.flame,4,2,-1,6,4,1,"glass");
       m.add(I.amber,6,7,0,3,2,1,"glass");
-      return m.project();
+      return m.project(false,scale);
     }
     // Keld's cottage as the giant left it: its stones flat, its roof on top of them and its door on its side.
     case "rubble": {
@@ -65,7 +65,7 @@ function object(name: ObjectName, place: Place, metal: string) {
       for (const [x,z,w,h] of [[0,0,6,4],[6,2,6,6],[12,0,6,3],[3,7,7,7],[10,8,7,5]] as const) m.add(x%2 ? I.slateLight : I.stone,x,0,z,w,h,6,"bed");
       for (let i = 0; i < 4; i++) m.add(i%2 ? I.scarf : I.dress,2+3*i,7+i,5-i%2,4,2,8,"grain");
       m.add(I.wood,0,0,-4,9,2,4,"grain");
-      return m.project();
+      return m.project(false,scale);
     }
     case "anvil": {
       const m = new Model();
@@ -74,14 +74,14 @@ function object(name: ObjectName, place: Place, metal: string) {
       m.add(I.iron,-1,7,1,13,4,4,"steel");
       m.add(I.iron,-4,8,2,3,3,2,"steel");
       m.add(I.iron,-6,9,2,2,2,2,"steel");
-      return m.project();
+      return m.project(false,scale);
     }
     case "bench": {
       const m = new Model();
       for (const x of [0,14]) for (const z of [0,6]) m.add(I.wood,x,0,z,3,5,2,"grain");
       m.add(I.oak,-1,5,-1,19,2,10,"grain");
       for (const [i,w] of [11,8,4].entries()) m.add(i%2 ? I.stone : I.slateLight,3+2*i,7+3*i,1,w,3,6-i,"bed");
-      return m.project();
+      return m.project(false,scale);
     }
     case "well": {
       const m = new Model();
@@ -91,7 +91,7 @@ function object(name: ObjectName, place: Place, metal: string) {
       for (const x of [0,16]) m.add(I.wood,x,3,6,2,10,2,"grain");
       m.add(I.oak,-2,13,6,22,2,2,"grain");
       m.add(I.ash,8,9,6,2,4,2,"weave");
-      return m.project();
+      return m.project(false,scale);
     }
     // Its pail, as dry as the well.
     case "pail": {
@@ -101,9 +101,9 @@ function object(name: ObjectName, place: Place, metal: string) {
       m.add(I.soot,1,8,1,7,.5,5,"rock",-8);
       for (const x of [0,8]) m.add(I.iron,x,8,3,1,4,1,"steel");
       m.add(I.iron,0,12,3,9,1,1,"steel");
-      return m.project();
+      return m.project(false,scale);
     }
-    case "box": case "heavypack": return keepsake(name,.7)!;
+    case "box": case "heavypack": return keepsake(name,.7*scale)!;
     // Marl's arrow, pointing down, and a line of his writing under it.
     case "arrow": {
       const m = new Model();
@@ -111,14 +111,14 @@ function object(name: ObjectName, place: Place, metal: string) {
       m.add(I.eye,13,7,-1,3,7,1,"rock");
       for (let i = 0; i < 4; i++) m.add(I.eye,14-i,4+i,-1,1+2*i,1,1,"rock");
       for (const [x,w] of [[3,4],[8,2],[11,6],[18,3],[22,3]] as const) m.add(I.eye,x,1,-1,w,1,1,"rock");
-      return m.project();
+      return m.project(false,scale);
     }
     case "bedroll": {
       const m = new Model();
       m.add(I.pack,0,0,0,17,2,9,"weave");
       m.add(I.scarf,6,2,-1,12,2,11,"weave");
       m.add(I.furPale,0,2,1,5,3,7,"hide");
-      return m.project();
+      return m.project(false,scale);
     }
     // The pan on the ash of a fire long cold, and the lamp with no light in it.
     case "pan": {
@@ -130,7 +130,7 @@ function object(name: ObjectName, place: Place, metal: string) {
       m.add(I.brass,14,0,2,5,2,5,"steel");
       m.add(I.wine,14,2,2,5,6,5,"glass",-3);
       m.add(I.brass,14,8,2,5,2,5,"steel");
-      return m.project();
+      return m.project(false,scale);
     }
     // Two cups and one stone, as the odds are 1 in 2 (content/events.ts `cups`): one is up, and the stone is under it.
     case "cups": {
@@ -143,7 +143,7 @@ function object(name: ObjectName, place: Place, metal: string) {
         m.add(I.gold,x+.5,y+2,.5,7,3,6,"steel");
         m.add(I.gold,x+1,y+5,1,6,2,5,"steel");
       }
-      return m.project();
+      return m.project(false,scale);
     }
     case "table": {
       const m = new Model();
@@ -153,7 +153,7 @@ function object(name: ObjectName, place: Place, metal: string) {
       for (const x of [1,12]) m.add(I.iron,x,8,1,5,1,5,"steel");
       m.add(I.wood,6,8,3,6,3,4,"hide");
       for (const x of [6,16]) m.add(I.gold,x,8,0,2,3,2,"steel");
-      return m.project();
+      return m.project(false,scale);
     }
     // The blue sky somebody painted, on the wall over the table.
     case "painting": {
@@ -163,15 +163,15 @@ function object(name: ObjectName, place: Place, metal: string) {
       m.add(I.paper,3,14,-2,5,2,1);
       m.add(I.paper,8,12,-2,4,1,1);
       m.add(I.turfLit,2,10,-2,12,1,1);
-      return m.project();
+      return m.project(false,scale);
     }
     case "ladder": {
       const m = new Model();
       for (const x of [0,7]) m.add(I.wood,x,0,0,2,18,2,"grain");
       for (const y of [2,6,10,14]) m.add(I.ash,1,y,0,7,2,1,"grain");
-      return m.project();
+      return m.project(false,scale);
     }
-    case "forge": return forge();
+    case "forge": return forge(scale);
     case "ore": return courseStone({ place, face: place === "hall" ? "roots-metal" : "bluesilver", frozen: false });
     case "wall": case "wall-flat": case "turf": case "turf-flat": case "hurdle": case "stands": case "lamp": case "light-room": case "lode": case "fault": case "spike": case "temper":
       return construction(name,place);
@@ -180,13 +180,19 @@ function object(name: ObjectName, place: Place, metal: string) {
   }
 }
 
-export function forge() {
+export function forge(scale = 1) {
   const m = new Model();
   m.add(I.stone,0,0,0,16,9,6,"bed");
   m.add(I.amber,4,0,0,8,6,1,"glass");
   m.add(I.flame,6,0,0,4,4,1,"glass");
   m.joint(10,10,0, () => tool(m,"hammer"));
-  return m.project();
+  return m.project(false,scale);
+}
+
+/** What an event is about, `scale` times as large as in its picture: one thing, or two side by side. */
+export function eventThings(id: string, scale: number): readonly Raster[] {
+  const [place, name, metal = I.iron, second] = EVENT_ITEMS[id] ?? ["fell","arrow"];
+  return [name, second].flatMap((x) => (x == null ? [] : [object(x,place,metal,scale)]));
 }
 
 /** Stands `obj` on the ground, in its shadow, or hangs it `y` up the wall. */

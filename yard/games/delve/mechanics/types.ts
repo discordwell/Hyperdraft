@@ -638,6 +638,9 @@ export type CourseState = {
   stood?: readonly StoodFoe[];
   /** The King's cards laid this fight (deals.ts `layLent`), by uid: they leave the deck once it is won. Absent: none. */
   lent?: readonly number[];
+  /** The foes that have left the board felled, by uid, and the most health one Work took from foes this fight (dug.ts, 2026-12-23). Absent: none. */
+  felled?: { [uid: string]: string };
+  best?: number;
 };
 
 /**
@@ -813,7 +816,34 @@ export type Drew = { readonly is: "true" | "den"; readonly at: number };
  * run has come to, in order (absent: none); `on`, how many times she dug on (course/digon.ts) at the last fight's stop
  * she did (absent: never; a run saved before 2026-12-23 may hold the act's count beside it, which nothing reads).
  */
-export type CourseRun = { readonly ore: OreByMetal; readonly met?: readonly EventMet[]; readonly on?: { readonly act: number; readonly stop: string; readonly n: number } };
+export type CourseRun = { readonly ore: OreByMetal; readonly met?: readonly EventMet[]; readonly on?: { readonly act: number; readonly stop: string; readonly n: number }; /** Her way so far, for the run's last page (course/dug.ts, 2026-12-23). Absent: a run begun before it was kept. */ readonly dug?: DugRun };
+
+/** A stop of the run as she left it, for the last page (course/dug.ts): what is absent was not known, or was none. */
+export type DugStop = {
+  readonly act: number;
+  /** Its row on its act's map, from 0, and its kind there (content/map.ts). */
+  readonly row: number;
+  readonly kind: string;
+  /** Her health as she came, and as the fight ended or she went on. */
+  readonly came?: number;
+  readonly left?: number;
+  /** The fight there, the turns it took, the foes felled in it, and those who stood as she fell. */
+  readonly case?: string;
+  readonly turns?: number;
+  readonly felled?: readonly string[];
+  readonly stood?: readonly string[];
+  /** The keepsakes she came away with. */
+  readonly got?: readonly string[];
+  /** What a night was spent on where it was not sleep, and which event it was. */
+  readonly did?: "sit" | "burn";
+  readonly event?: string;
+};
+
+/**
+ * `CourseRun.dug`: the stops in order, each a `DugStop` as one JSON text, since a searching player copies the run's state
+ * at every node and a text is not copied; `here`, how she stood as the day began; `best`, the most health one Work took.
+ */
+export type DugRun = { readonly stops: readonly string[]; readonly here?: { readonly hp: number; readonly had: string; readonly did?: "sit" | "burn" }; readonly best?: number };
 
 // ---- the row: the end-turn payload (2.2, 6.1) ----------------------------------------------------------------------
 

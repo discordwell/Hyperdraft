@@ -29,7 +29,6 @@ import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
 import { KIT, KIT_DOES } from "../../content/kit.ts";
 import type { CourseRun } from "../../mechanics/types.ts";
-import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import { RESTED_TAG } from "../facts.tsx";
 import { HERE_ART, mapKeyHeight, placeOfAct } from "../grid.tsx";
@@ -876,19 +875,16 @@ describe("the trader's page", () => {
 });
 
 describe("the ending (screens.json: Death and victory; Winning)", () => {
-  it("shows a won run's counts, then the credits, then the title", () => {
+  it("shows a won run's dig, then the credits, then the title", () => {
     const store = storeOf(frame(FRAME.summary));
     const summary = pageOf(store);
     expect(summary).toContain('data-ending="won"');
     expect(summary).toContain(html(ENDING.won));
-    const counts = runCounts(engine.observe(frame(FRAME.summary)));
-    for (const name of COUNTS) {
-      const n = counts[name];
-      if (n === null) expect(summary, name).not.toContain(`data-count="${name}"`);
-      else expect(summary, name).toContain(`data-value-of="${VALUE.count(name)}">${n}<`);
-    }
-    // The run panel's own counts (ADDENDUM 10 item 6c: health, deck, lights, keepsakes) are the stats drawer's, not the ending's.
-    for (const name of PANEL_COUNTS) expect(summary, name).not.toContain(`data-value-of="${VALUE.count(name)}"`);
+    // 2026-12-23: its stops to point at and its biggest Work, in the place of the run's counts, which are the stats drawer's.
+    const { dig } = engine.observe(frame(FRAME.summary));
+    expect(tagsWithAttr(summary, "data-hollow").map((t) => /data-hollow="([^"]*)"/.exec(t)![1])).toEqual(dig!.stops.map((s) => `${s.act}.${s.row}`));
+    expect(summary).toContain(`data-value-of="${VALUE.bestWork}">${dig!.best}<`);
+    for (const name of [...COUNTS, ...PANEL_COUNTS]) expect(summary, name).not.toContain(`data-value-of="${VALUE.count(name)}"`);
     expect(summary).toContain(`data-control="${CONTROL.credits}"`);
     expect(summary).toContain(`data-control="${CONTROL.toTitle}"`);
     store.send({ kind: "local", msg: { t: "credits" } });
@@ -912,19 +908,17 @@ describe("the ending (screens.json: Death and victory; Winning)", () => {
     expect(pageOf(storeOf(lost))).toMatch(new RegExp(`data-control="again"[^>]*>${AGAIN_WORDS}, on Hard<`));
   });
 
-  it("names, when Wren falls, the fight she fell in and how deep she got, over the place she fell", () => {
+  it("ends a lost run's dig in the hollow she fell in, with who felled her", () => {
     const s = frame("ending-lost");
     const o = engine.observe(s);
     expect(o.inner.screen).toMatchObject({ view: "over", result: "lost" });
     const page = pageOf(storeOf(s));
     expect(page).toContain('data-ending="lost"');
     expect(page).toContain(html(ENDING.lost));
-    const took = tookWren(o);
-    if (took !== null) expect(page).toContain(`>${html(took.by?.name ?? took.name)}<`);
     const { act, row } = runCounts(o);
-    expect(page).toContain(`data-value-of="${VALUE.count("act")}">${act}<`);
-    expect(page).toContain(`data-value-of="${VALUE.count("row")}">${row}<`);
-    expect(page).toContain(`data-art="${look.backdrop(placeOfAct(act))}"`);
+    const last = tagsWithAttr(page, "data-hollow").at(-1)!;
+    expect(last).toContain(`data-hollow="${act}.${row - 1}"`);
+    expect(last).toContain(`data-took="${tookWren(o)!.by!.enemy}"`);
     expect(page).toContain(`data-control="${CONTROL.toTitle}"`);
   });
 
@@ -939,19 +933,21 @@ describe("the ending (screens.json: Death and victory; Winning)", () => {
 
   // Regression (G2 r1 p1, looker-first-timer F1): the ending named the fight by its stop on the map, and an act's boss
   // stands on the map's last stop, which has no name, so a run lost to the Great Tor ended with no fight named.
-  it("names an act's boss when Wren falls to it, with the boss's glyph", () => {
+  it("names an act's boss when Wren falls to it", () => {
     const s = frame("ending-lost");
     const map = s.inner.run.map!;
     const last = map.stops.find((x) => x.kind === LAST_STOP)!;
     const boss = Object.values(game.content.cases).find((c) => c.act === map.act && c.tier === "boss")!;
     // The fight alone, with no foe's hit recorded: the fight by its stop's glyph and its name.
     const { took: _, ...noFoe } = s;
-    const atBoss = { ...noFoe, inner: { ...s.inner, run: { ...s.inner.run, map: { ...map, at: last.id }, lastEncounter: { case: boss.id, result: "loss" as const, way: null, turns: 4 } } } } as DelveState;
+    const { dug: _dug, ...course } = s.inner.run.mech!["course"] as CourseRun;
+    const atBoss = { ...noFoe, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course }, map: { ...map, at: last.id, taken: [...map.taken, last.id] }, lastEncounter: { case: boss.id, result: "loss" as const, way: null, turns: 4 } } } } as DelveState;
     const o = engine.observe(atBoss);
     expect(tookWren(o)).toEqual({ name: boss.name, kind: LAST_STOP });
     const page = pageOf(storeOf(atBoss));
-    expect(page).toContain(`>${html(boss.name)}<`);
-    expect(tagsWithAttr(page, "data-took").length).toBe(1);
+    const felledHer = tagsWithAttr(page, "data-took");
+    expect(felledHer).toHaveLength(1);
+    expect(felledHer[0]).toContain(html(game.content.enemies[boss.enemies[0]!.enemy]!.name));
   });
 });
 
@@ -959,7 +955,8 @@ describe("what took Wren", () => {
   // Regression (G2 r2, looker-rules 5): the lost ending named only the fight, and three fights are named for a place
   // (Under the Floor, The Ice Cave, Out of the Lake), so "THE ICE CAVE" said nothing of the Thaw whose hit took her
   // (screens.json, Death and victory: "Death names what took Wren and the depth she reached").
-  it("names the foe whose hit took her last health, by its picture and its name, and the fight in its tooltip", () => {
+  // 2026-12-23: he stands in the last hollow of the dig, and pointing at it names him first.
+  it("names the foe whose hit took her last health in the hollow she fell in", () => {
     const s = frame("ending-lost");
     const o = engine.observe(s);
     const took = tookWren(o)!;
@@ -970,8 +967,8 @@ describe("what took Wren", () => {
     const tag = tagsWithAttr(page, "data-took");
     expect(tag).toHaveLength(1);
     expect(tag[0]).toContain(`data-took="${took.by!.enemy}"`);
-    expect(page).toContain(`>${html(took.by!.name)}<`);
-    expect(page).toContain(html(`It took you down in ${took.name}.`));
+    expect(tag[0]).toContain(`data-tip="${html(took.by!.name)}`);
+    expect(tag[0]).toMatch(/data-tip-line="It took your last [0-9]+ health\."/);
     // A run that ends by any other step names no foe.
     expect(engine.observe(frame(FRAME.summary)).fell).toBeUndefined();
   });
