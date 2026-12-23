@@ -646,7 +646,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
   // He walks away from the open door: four of his steps on the yard's floor, each further off, and nothing after them.
   "room.left": fx(1250, -3, (s) => {
     for (let i = 0; i < 4; i++) {
-      const at = 0.02 + i * 0.31;
+      const at = 0.02 + i * 0.33;
       thump(s, at, 70 - 3 * i, 0.17, 0.95 - 0.2 * i);
       s.footfall(at + 0.012, 0.5 - 0.11 * i, 720 - 110 * i);
     }

@@ -457,6 +457,8 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     stand(s, spot);
     const rested = waits || motion.lies === true ? 0 : over(length > .06 || (chases && far > .06) ? .82 : .55, 1, o);
     toward(idle, rested);
+    // No grin at that door, nor as he goes from it.
+    if (motion.off !== undefined) shuts(1);
     if (motion.lens === true) head.quaternion.copy(suit.getWorldQuaternion(straight).invert()).multiply(back.setFromEuler(euler.set(s.nod, 0, s.tilt)));
     const fresh = 1 - over(0, .13, t);
     toward(from, fresh);

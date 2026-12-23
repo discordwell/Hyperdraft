@@ -765,7 +765,7 @@ function noneLater(cue: EventCue, is: (e: BeastEvent) => boolean): boolean {
  */
 const wonRun = (cue: EventCue): boolean => cue.within.some((b) => b.block === "encounterEnd" && flat(b).some((e) => e.e === "runEnded" && e.result === "won"));
 /** He walks away from the open door, which stays open: his steps, the light on the empty floor, and the page turns. */
-const walksOff = (at: At): readonly Beat[] => at.level === "off" ? [] : [{ beat: "pose", who: HERO, pose: LEAVES, as: "play", ms: WALKS_OFF.ms }, { beat: "sound", sound: "room.left", after: WALKS_OFF.turns }, { beat: "hold", ms: WALKS_OFF.over, press: "over" }];
+const walksOff = (at: At): readonly Beat[] => at.level === "off" ? [] : [{ beat: "pose", who: HERO, pose: LEAVES, as: "play", ms: WALKS_OFF.ms }, { beat: "sound", sound: "room.left", after: WALKS_OFF.turns + 145 }, { beat: "hold", ms: WALKS_OFF.over, press: "over" }];
 /** The fight is won, and the stillness after its last door over: he turns to the lens and does what the fight gave him to do, and the win is heard with it (last-door.ts `wonAct`). */
 function wonBeats(at: At): readonly Beat[] {
   const last = lastFor(at);
