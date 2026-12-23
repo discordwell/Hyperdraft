@@ -140,9 +140,16 @@ export function payOf(p: SpotPay): Paying {
       return { worth: 6 * p.n, words: `${p.n} more health at the most`, gives: after({ grant: "maxHp", amount: p.n }) };
     case "tip":
       return { worth: 10, words: "one more part to pick from at the next hard fight", short: "one more part to pick", gives: (_, s) => mark(s, "tip") };
+    case "better":
+      return { worth: 5 * p.n, words: `${p.n} more points on that trick, for good`, gives: (es, s) => betters(es, s, p.of, p.n) };
     case "here":
       return { worth: 0, words: p.says };
   }
+}
+
+/** So many more points on one of her tricks for the rest of the run; a card that is hers for the fight alone keeps none. */
+function betters(es: EncSim, s: LineState, uid: number, n: number): void {
+  if (es.run.deck[uid as CardUid]?.lifetime === "run") s.notches = { ...s.notches, [uid]: (s.notches[uid] ?? 0) + n };
 }
 
 /** A part's name from its key ("velvet_rope" is the Velvet Rope). */
