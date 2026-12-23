@@ -185,12 +185,21 @@ function attackAt(base: CueTable<Shape>, cue: EventCue, at: At): BeatOf<"attack"
   return base.beats({ t: "block", block: cue.within[i]!, edge: "start", within: cue.within.slice(0, i) } as Cue<GameEvent>, at).find((b): b is BeatOf<"attack"> => b.beat === "attack") ?? null;
 }
 
+/** Whether this blow leaves her nothing: her health is told right after it. */
+function endsHer(cue: EventCue): boolean {
+  const beside = cue.within.at(-1)?.children ?? [];
+  const next = beside.slice(beside.indexOf(cue.event) + 1).find((e) => "e" in e && e.e === "hp" && e.unit.unit === "player");
+  return next !== undefined && "e" in next && next.e === "hp" && next.after <= 0;
+}
+
 function hitAsks(b: BeatOf<"hit">, base: CueTable<Shape>, cue: EventCue, at: At): readonly Ask[] {
   const after = b.after === undefined ? {} : { after: b.after };
   if (b.who === HERO) {
     const e = cue.event.e === "hit" ? cue.event : null, most = (at.before ?? at.obs)?.run.maxHp ?? 60;
     if (b.blocked) return [{ sound: `her.block.${hurtOf(e?.amount ?? b.amount, most)}`, dip: 3, ...after }];
     const size = hurtOf(b.amount, most);
+    // However little it is, the one that ends her is the hardest there is; and then she is down.
+    if (endsHer(cue)) return [{ sound: "her.hurt.3", dip: 18, ...after }, { sound: "her.falls", after: (b.after ?? 0) + 190 }];
     return [
       { sound: `her.hurt.${size}`, dip: [4, 7, 12][size - 1]!, ...after },
       ...((e?.absorbed ?? 0) > 0 ? [{ sound: `her.block.${hurtOf(e!.absorbed, most)}`, gain: -5, ...after } satisfies Ask] : []),
@@ -206,7 +215,7 @@ function hitAsks(b: BeatOf<"hit">, base: CueTable<Shape>, cue: EventCue, at: At)
 function defeatAsks(b: BeatOf<"defeat">): readonly Ask[] {
   // One that goes over to lie there is the cue table's own (`case.floor`).
   if (b.how === "down") return [];
-  if (b.who === HERO) return [];
+  if (b.who === HERO) return [{ sound: "her.falls" }];
   if (b.how === "flee") return [{ sound: "foe.runs" }];
   return b.weight === "boss" ? [{ sound: "boss.falls", dip: 16 }] : [{ sound: `foe.falls.${Math.min(3, SIZE[b.weight])}` }];
 }
@@ -215,6 +224,8 @@ function defeatAsks(b: BeatOf<"defeat">): readonly Ask[] {
 
 /** A stamp on her that is hers to be glad of. */
 const HERS: ReadonlySet<string> = new Set<GlyphName>(["grip", "held", "closing"]);
+/** And one with a voice of its own: how it is done to her. */
+const DONE_TO_HER: Readonly<Partial<Record<GlyphName, SkateSound>>> = { whistled: "mark.whistled", grabbed: "mark.grabbed", roped: "mark.roped", sand: "mark.sanded" };
 
 function stampAsks(b: BeatOf<"status">): readonly Ask[] {
   if (b.delta <= 0) return [];
@@ -228,7 +239,7 @@ function stampAsks(b: BeatOf<"status">): readonly Ask[] {
       // Four of a kind: the top of the scale, over the blow it lands with.
       return [5, 7, 9].map((step, i): Ask => ({ sound: "line.note", rate: rateOf(step), after: 90 + 70 * i, gain: 3 }));
     default:
-      return (KINDS as readonly string[]).includes(b.glyph) ? [] : [{ sound: HERS.has(b.glyph) ? "mark.grip" : "mark.her" }];
+      return (KINDS as readonly string[]).includes(b.glyph) ? [] : [{ sound: HERS.has(b.glyph) ? "mark.grip" : (DONE_TO_HER[b.glyph as GlyphName] ?? "mark.her") }];
   }
 }
 
@@ -246,7 +257,7 @@ function eventAsks(e: GameEvent, at: At): readonly Ask[] {
       if (own !== null) return [{ sound: own }];
       if (e.by === LINE && e.ev === LINE_EV.rode) return [{ sound: "board.push" }];
       if (e.by === LINE && (e.ev === LINE_EV.decayed || e.ev === FOE_EV.polished)) return [{ sound: "line.fall" }];
-      return e.by === DEBT && e.ev === DEBT_EV.letGo ? [{ sound: "part.on", rate: 0.8 }] : [];
+      return e.by === DEBT && e.ev === DEBT_EV.letGo ? [{ sound: "debt.goes", dip: 8 }] : [];
     }
     case "shuffled":
       return e.from === "discard" ? [{ sound: "cards.shuffle" }] : [];
@@ -301,9 +312,15 @@ function bootsStart(cue: Cue<GameEvent>, at: At): boolean {
   return cue.t === "block" && cue.edge === "start" && cue.block.block === "enemyTurn" && cue.block.children.length > 0 && screen?.view === "encounter" && screen.hand.length === 0;
 }
 
+/** Whether her landing hits anybody: what a Bailiff on her side does comes after it, and is his. */
+function hersHits(children: Extract<Cue<GameEvent>, { readonly t: "block" }>["block"]["children"]): boolean {
+  const his = children.findIndex((e) => "e" in e && e.e === "mech" && e.by === DEBT);
+  return (his < 0 ? children : children.slice(0, his)).some((e) => "e" in e && e.e === "hit");
+}
+
 /** Every sound of a cue, from the beats it was given. */
 export function asksOf(base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats: readonly Beat[]): readonly Ask[] {
-  const strikes = cue.t !== "block" || cue.block.children.some((e) => "e" in e && e.e === "hit");
+  const strikes = cue.t !== "block" || hersHits(cue.block.children);
   const out: Ask[] = [...poseAsks(beats.filter((b): b is BeatOf<"pose"> => b.beat === "pose"), at, strikes)];
   for (const b of beats) {
     switch (b.beat) {

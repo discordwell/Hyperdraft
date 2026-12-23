@@ -10,7 +10,7 @@
 import type { Patch } from "../../../packages/shell/src/audio/patches.ts";
 import { fx } from "../../../packages/shell/src/audio/patches.ts";
 import type { Synth } from "../../../packages/shell/src/audio/synth.ts";
-import { BAR, DECK, at, band, boot, breath, chips, cloth, flesh, into, iron, knock, level, ply, pressed, push, room, stone, struck, truck, wheels } from "./strokes.ts";
+import { BAR, DECK, along, at, band, boot, breath, chips, cloth, flesh, into, iron, knock, level, ply, pressed, push, room, stone, struck, truck, wheels } from "./strokes.ts";
 
 /** With nothing left of it over `hz`: what lasts is never bright. */
 function dark(s: Synth, hz: number): Synth {
@@ -367,6 +367,17 @@ export const PATCHES = {
   "her.block.1": fx(260, -9, (s) => stopped(s, 0.1)),
   "her.block.2": fx(420, -7, (s) => stopped(s, 0.5)),
   "her.block.3": fx(640, -6, (s) => stopped(s, 1)),
+  // The one that ends her: she is on the stones, and her board rolls on without her until it does not.
+  "her.falls": fx(1900, -5, (s0) => {
+    const s = pressed(room(s0, { long: 1.1, wet: 0.26, bright: 1700, near: 0.024 }), 1.9);
+    flesh(s, 0, 1);
+    stone(s, 0, 0.9, 112, 40);
+    cloth(s, 0.01, 0.26, 0.8, 760);
+    ply(s, 0.14, s.vary(270, 0.03), 0.6);
+    flesh(s, 0.24, 0.42);
+    wheels(at(dark(s0, 2400), 0.62), [[0.16, 0], [0.24, 0.9], [0.62, 0.55], [1.05, 0.24], [1.42, 0.05], [1.5, 0]], [0.42, 0.79, 1.24]);
+    breath(at(s0, 0.5), 0.5, 0.62, 520, 260, 1);
+  }, 2),
   // One goes down, by the size of him: something small, a man, one in plate.
   "foe.falls.1": fx(760, -10, (s) => falls(s, 0.1, 0.25)),
   "foe.falls.2": fx(1000, -8, (s) => falls(s, 0.45, 0.8)),
@@ -422,6 +433,46 @@ export const PATCHES = {
     struck(s, { at: 0.06, f: s.vary(311, 0.02), peak: 0.6, ring: 0.13, dull: 1.1 });
     knock(s, 0.06, 1100, 0.8, 0.012);
     push(s, 0.06, 128, 70, 0.08, 0.5);
+  }),
+  // What some of them do to her has a voice of its own: the Provost's whistle, two reeds that do not agree; a hand that
+  // shuts on her coat; a rope thrown, and pulled tight; a shovel of sand over the flagstones.
+  "mark.whistled": fx(560, -14, (s0) => {
+    const s = room(dark(s0, 5200), { long: 0.7, wet: 0.3, bright: 2600, near: 0.02 }), { ctx } = s;
+    const g = level(s, [[0, 0], [0.008, 1], [0.05, 0.62], [0.2, 0.9], [0.27, 0]]);
+    g.connect(s.out);
+    const top = s.vary(1960, 0.015);
+    for (const [r, k] of [[1, 0.3], [1.047, 0.26], [2.01, 0.07]] as const) {
+      const o = ctx.createOscillator(), v = ctx.createGain();
+      o.type = "triangle";
+      along(o.frequency, [[0, top * r * 0.82], [0.03, top * r], [0.2, top * r * 1.01], [0.27, top * r * 0.86]]);
+      v.gain.value = k;
+      o.connect(v).connect(g);
+      o.start(0);
+      o.stop(0.28);
+    }
+    band(s, { at: 0, dur: 0.24, freq: [[0, 2300], [0.24, 2100]], q: 1.4, loud: [[0, 0], [0.006, 0.9], [0.05, 0.3], [0.24, 0]] });
+  }),
+  "mark.grabbed": fx(380, -11, (s) => {
+    s.burst({ at: 0, dur: 0.06, type: "lowpass", freq: s.vary(760, 0.08), q: 0.8, attack: 0.001, peak: 2 });
+    push(s, 0, 150, 72, 0.11, 0.8);
+    cloth(s, 0.012, 0.2, 2.2, s.vary(760, 0.08));
+    for (const [t, f] of [[0.004, 640], [0.03, 720], [0.052, 590]] as const) struck(s, { at: t, f: s.vary(f, 0.04), peak: 0.16, ring: 0.035, dull: 1.2 });
+    band(dark(s, 2200), { at: 0.13, dur: 0.17, freq: [[0.13, 420], [0.3, 640]], q: 3.4, loud: [[0.13, 0], [0.22, 1.5], [0.3, 0]], shake: { hz: 58, depth: 0.95 } });
+  }),
+  "mark.roped": fx(460, -11, (s0) => {
+    const s = dark(s0, 4200);
+    band(s, { at: 0, dur: 0.13, freq: [[0, 420], [0.1, 1500], [0.13, 900]], q: 1.8, loud: [[0, 0], [0.095, 2.2], [0.13, 0]] });
+    s.burst({ at: 0.12, dur: 0.05, type: "bandpass", freq: s.vary(880, 0.06), q: 0.9, attack: 0.0008, peak: 2.4 });
+    push(s, 0.12, 170, 78, 0.1, 0.85);
+    // Hemp under a load: it gives in small jerks, each a little higher.
+    for (let i = 0; i < 7; i++) struck(s, { at: 0.17 + i * s.between(0.026, 0.034), f: s.vary(300 + 34 * i, 0.03), peak: 0.34 * 0.86 ** i, ring: 0.024, modes: DECK, dull: 1.1 });
+  }),
+  "mark.sanded": fx(620, -12, (s0) => {
+    const s = dark(s0, 5200);
+    s.burst({ at: 0, dur: 0.05, type: "bandpass", freq: s.vary(620, 0.08), q: 0.8, attack: 0.0015, peak: 1.7 });
+    push(s, 0, 128, 74, 0.08, 0.6);
+    band(s, { at: 0.004, dur: 0.5, freq: [[0.004, 2500], [0.12, 1700], [0.5, 900]], q: 0.7, loud: [[0.004, 0], [0.05, 1.7], [0.18, 0.8], [0.5, 0]], shake: { hz: 55, depth: 0.6 } });
+    chips(s, 0.05, 0.42, 34, [-18, -7], [900, 3600]);
   }),
   "mark.foe": fx(200, -16, (s) => {
     ply(s, 0, s.vary(330, 0.05), 0.7);
@@ -526,6 +577,19 @@ export const PATCHES = {
     push(s, 0.34, 170, 110, 0.05, 0.5);
   }, 2),
   // A part bolted on: the ratchet, and the nut home.
+  // A god lets a debt of hers go: the link gives, the chain runs off her onto the stones, and it is quiet a moment.
+  "debt.goes": fx(2000, -7, (s0) => {
+    const s = room(s0, { long: 1.3, wet: 0.3, bright: 2200, near: 0.026 });
+    knock(s, 0, 1700, 1.8, 0.012);
+    struck(s, { at: 0, f: s.vary(410, 0.02), peak: 0.8, ring: 0.2, dull: 0.9 });
+    push(s, 0, 150, 66, 0.12, 0.8);
+    for (let i = 0; i < 13; i++) {
+      const t = 0.09 + 0.62 * (i / 12) ** 0.8 + s.between(-0.008, 0.008), k = i === 12 ? 0.75 : 0.2 + 0.18 * Math.sin((Math.PI * i) / 12);
+      struck(s, { at: t, f: s.vary(520 + 130 * ((i * 5) % 4), 0.05), peak: k * 0.8, ring: 0.05, dull: 1 });
+      if (i % 3 === 0 || i === 12) stone(s, t, 0.2 + k * 0.3, 150, 80);
+    }
+    for (const [r, amp, decay] of [[1, 0.3, 1.5], [1.5, 0.2, 1.3], [2, 0.12, 1.1]] as const) s.tone({ type: "sine", freq: 196 * r, at: 0.1, dur: decay, peak: amp, attack: 0.12 });
+  }, 1),
   "part.on": fx(560, -10, (s) => {
     for (let i = 0; i < 5; i++) {
       const t = i * 0.047;
