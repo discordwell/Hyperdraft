@@ -37,6 +37,8 @@ export function netArt(n: number): string {
     run(mesh, p.ink, 2.6, ' opacity=".4"') + run(mesh, HEMP, 1.2, ' opacity=".95"') + run(bag, p.ink, 4.4) + run(bag, HEMP, 2) +
     cord('M28 0V8', HEMP, 1.8) + fill('M23 12Q20 6 23 3Q28 7 33 3Q36 6 33 12Q28 15 23 12Z', HEMP, 2) + cord('M23.4 11Q28 13.6 32.6 11', '#a98a4c', 1.8, 0))
 }
+/** Those she met on the way and who come to the whale with her, 40 by 38: three of them, nose down along the line. */
+export const friendsArt = pic(40, 38, fish(29, 24, 1.16, -100, p.pink) + fish(10, 20, 1.3, -80, p.lemon) + fish(21, 9, 0.8, -92, p.glass))
 /** A bubble of air `d` wide, what stands in it can be pressed: everything pressed on the line has one, and nothing else on it does. */
 export function bubbleArt(d: number): string {
   const [m, r] = [d / 2, d / 2 - 2]
