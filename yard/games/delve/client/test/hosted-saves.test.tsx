@@ -119,11 +119,10 @@ describe("a run saved on the hosted build, 36ecdf9d0 (ADDENDUM 10 item 1)", () =
       expect(deckOf(o), `${f}: the deck`).toEqual(facts.deck);
       expect(valuesOf(page, VALUE.deck), `${f}: the deck's count`).toContain(String(facts.deck.length));
       expect(o.inner.run.relics.map((r) => r.relic), `${f}: the keepsakes`).toEqual(facts.relics);
-      for (const r of facts.relics) expect(page, `${f}: ${r} on the run bar`).toContain(`data-relic="${r}"`);
+      for (const r of facts.relics) expect(page, `${f}: ${r} on her belt`).toContain(`data-relic="${r}"`);
       expect(valuesOf(page, valueField.hp(HERO)), `${f}: the health`).toContain(`${facts.hp}/${facts.maxHp}`);
       expect(valuesOf(page, VALUE.gold), `${f}: the gold`).toContain(String(facts.gold));
-      expect(valuesOf(page, VALUE.act), `${f}: the act`).toContain(String(facts.act));
-      expect(valuesOf(page, VALUE.row), `${f}: the row`).toContain(String(facts.row));
+      expect(page, `${f}: the act and the row`).toContain(`data-depth="${facts.act}.${facts.row}"`);
       expect(o.inner.run.day, `${f}: the day`).toBe(facts.day);
       expect(o.inner.screen.view, `${f}: the page`).toBe(facts.screen);
       // The row laid and what UNDO takes back are kept.

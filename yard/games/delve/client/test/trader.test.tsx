@@ -27,7 +27,8 @@ import { TRADE } from "../trade.tsx";
 import { TAKE_OUT_WORDS } from "../takeout.tsx";
 import { WAY_BACK, firstControl } from "../../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
-import { BAR, PRICE_TAG, goneWords, stockLine } from "../views.tsx";
+import { WALL, overBelt } from "../frame/room.ts";
+import { PRICE_TAG, goneWords, stockLine } from "../views.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { DROP, ZONE } from "../shape.tsx";
 import { INK, ramp, voxel } from "../skin.tsx";
@@ -225,10 +226,10 @@ describe("the Trader's shelves (LN538, LN541)", () => {
     for (const [w, h] of [[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1728, 934], [1920, 1080]] as const) {
       const box = boxOf(w, h);
       const l = stallLayout(box.size, n);
-      const room = { w: box.size.w, h: box.size.h - BAR };
+      const { h: high } = overBelt(box.size, "desk"), room = { w: box.size.w - WALL.desk + 8, h: high };
       expect([w, h, l.stall + 40 + l.pack.w <= room.w - 32]).toEqual([w, h, true]);
       // Everything stands in the window, and nothing over anything else: the tag under a ware is on its shelf's board.
-      const all = [...[...l.first, ...l.own, ...l.keepsakes].map((r) => ({ ...r, h: r.h + 30 })), l.crusher, { ...l.leave, w: 100, h: 44 }, { x: room.w - 16 - l.pack.w, y: 16, ...l.pack }];
+      const all = [...[...l.first, ...l.own, ...l.keepsakes].map((r) => ({ ...r, h: r.h + 30 })), l.crusher, l.her.plate, { ...l.leave, w: 100, h: 44 }, { x: room.w - 16 - l.pack.w, y: 16, ...l.pack }];
       for (const [i, a] of all.entries()) {
         expect([w, h, i, a.x >= 16 && a.x + a.w <= room.w - 16 + 0.5, a.y >= 0 && a.y + a.h <= room.h - 16 + 0.5]).toEqual([w, h, i, true, true]);
         for (const b of all.slice(i + 1)) expect(a.x + a.w <= b.x + 0.5 || b.x + b.w <= a.x + 0.5 || a.y + a.h <= b.y + 0.5 || b.y + b.h <= a.y + 0.5, `${w}x${h}: ${JSON.stringify([a, b])}`).toBe(true);
@@ -512,11 +513,11 @@ const SIZES = [[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1728, 934], 
 /** Where it stands in each act. */
 const ACTS: readonly Place[] = ["fell", "salt", "hall"];
 const STOCK = { first: 4, own: 2, keepsakes: 3 } as const;
-/** The scene as theatre.tsx `RoadsideStall` paints it in the page at `w` by `h`: 168 rows tall, as wide as the page under the bar. */
+/** The scene as theatre.tsx `RoadsideStall` paints it in the page at `w` by `h`: 168 rows tall, as wide as the page over her belt. */
 function sceneAt(w: number, h: number, place: Place = "fell") {
   const box = boxOf(w, h);
   const at = stallLayout(box.size, STOCK);
-  const cell = (box.size.h - BAR) / 168;
+  const cell = overBelt(box.size, "desk").h / 168;
   return { r: roadside(place, Math.round(box.size.w / cell), 168, at.cart), at, cell, box: box.size };
 }
 
@@ -553,9 +554,9 @@ describe("the stall by the road (2026-12-23)", () => {
       for (const q of [...at.first, ...at.own, ...at.keepsakes]) {
         const name = `${place} ${w}x${h} ware at ${q.x},${q.y}`;
         // Its foot is the top of a board, within a cell of the picture, and the board under it is wood.
-        expect(Math.min(...cart.shelves.map((y) => Math.abs(box.h - BAR - y * cell - (q.y + q.h)))), name).toBeLessThanOrEqual(cell);
+        expect(Math.min(...cart.shelves.map((y) => Math.abs(overBelt(box, "desk").h - y * cell - (q.y + q.h)))), name).toBeLessThanOrEqual(cell);
         expect(wood.has(inkAt(q.x + q.w / 2, q.y + q.h + 2.5 * cell)), name).toBe(true);
-        expect(q.y, name).toBeGreaterThanOrEqual(box.h - BAR - (cart.hem + 1) * cell);
+        expect(q.y, name).toBeGreaterThanOrEqual(overBelt(box, "desk").h - (cart.hem + 1) * cell);
         expect(q.x, name).toBeGreaterThanOrEqual(cart.from * cell);
         expect(q.x + q.w, name).toBeLessThanOrEqual(cart.to * cell);
       }
@@ -567,8 +568,8 @@ describe("the stall by the road (2026-12-23)", () => {
       const { at, cell, box } = sceneAt(w, h);
       const name = `${w}x${h}`;
       expect(at.crusher.x, name).toBeGreaterThanOrEqual(at.cart.to * cell);
-      expect(at.crusher.x + at.crusher.w, name).toBeLessThanOrEqual(box.w - 32 - at.pack.w);
-      expect(Math.abs(at.crusher.y + at.crusher.h - (box.h - BAR - at.cart.ground * cell)), name).toBeLessThanOrEqual(cell);
+      expect(at.crusher.x + at.crusher.w, name).toBeLessThanOrEqual(box.w - WALL.desk + 8 - 32 - at.pack.w);
+      expect(Math.abs(at.crusher.y + at.crusher.h - (overBelt(box, "desk").h - at.cart.ground * cell)), name).toBeLessThanOrEqual(cell);
       expect(at.crusher.w / at.ware.w, name).toBeCloseTo(1.5, 1);
     }
   });

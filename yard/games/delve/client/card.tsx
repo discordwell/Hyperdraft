@@ -22,7 +22,7 @@ const under = ([sky, low, far, floor]: (typeof BEHIND)[Job]): string => `linear-
 
 /**
  * Every still in whole cells, cut as it was set (still.ts `UNDER`), on the pages the shell draws too (the wiki, a card
- * held in a drag). The run bar's page states it.
+ * held in a drag). The frame states it (frame/frame.tsx).
  */
 export const STILL_CSS = `[data-art^="card/"] { image-rendering: pixelated; object-position: 50% ${100 * (1 - UNDER)}%; }
 .card-window > [data-art^="card/"] { position: absolute; inset: 0; }

@@ -98,8 +98,8 @@ describe("the fight's layout", () => {
       // Every card of the hand is inside the hand's rect, and the plates stand under the stage, above the course.
       for (const r of hand) expect(r.x >= l.hand.x && r.x + r.w <= l.hand.x + l.hand.w).toBe(true);
       for (const f of l.figures) expect(f.plate.y >= l.ground && f.plate.y + f.plate.h <= l.course.y).toBe(true);
-      // A foe's intent stands below the run bar.
-      for (const f of l.figures) expect(f.intent.y - 40).toBeGreaterThanOrEqual(l.bar.y + l.bar.h);
+      // A foe's intent stands on the page.
+      for (const f of l.figures) expect(f.intent.y - 40).toBeGreaterThanOrEqual(0);
     });
   }
 
@@ -728,7 +728,7 @@ describe("what waits past the light", () => {
           const w = l.told[i]!.height * wolf;
           expect(l.told[i - 1]!.feet.x - l.told[i]!.feet.x, `${told} told: figure ${i}`).toBeGreaterThanOrEqual(w * 0.45);
         }
-        for (const c of chips) expect(c.y, `${told} told`).toBeGreaterThanOrEqual(l.bar.y + l.bar.h);
+        for (const c of chips) expect(c.y, `${told} told`).toBeGreaterThanOrEqual(0);
       }
     });
 
@@ -750,13 +750,13 @@ describe("what waits past the light", () => {
   // Regression (2026-12-23, found on the page of an Act 2 middle on Hard): of two who join on turn two, the front one's name
   // and chip lay over the other's on a phone, which said neither who he is nor when he comes.
   for (const { name, box } of [...boxes, ...PHONE_GRID.map(([w, h]) => ({ name: `a phone of ${w}x${h}`, box: { size: { w, h }, form: "phone" as const } }))])
-    it(`keeps two with a line over their chips clear of each other and of the run bar, at ${name}`, () => {
+    it(`keeps two with a line over their chips clear of each other and on the page, at ${name}`, () => {
       const kinds = ["delve_climber", "delve_crawler"].map((k) => figureAspect(look.figureArt(k)));
       const h = (box.form === "phone" ? PHONE_TOLD_H : 26 * 0.8) + TOLD_LINE_H;
       const l = fightLayout(box, [1, 2], 2, 5, 8, { foes: [wolf, wolf], told: kinds, lined: true });
       const [a, b] = l.told.map((f) => f.intent.y).sort((x, y) => x - y);
       expect(b! - a!).toBeGreaterThanOrEqual(h);
-      expect(a! - h).toBeGreaterThanOrEqual(l.bar.y + l.bar.h);
+      expect(a! - h).toBeGreaterThanOrEqual(0);
     });
 
   // T7 r3 fixer, 2026-12-09 (looker-first-timer F6): Wolves at the Fold's wave came in at the first Work's end with
@@ -863,11 +863,11 @@ describe("Names on a foe's plate", () => {
           expect(line.y + line.h, `${id} ${e.name}`).toBeLessThanOrEqual(plate.y + plate.h);
         }
       }
-      // The taller plates still stand under the stage and over the course, and an intent under the run bar.
+      // The taller plates still stand under the stage and over the course, and an intent on the page.
       const l = fightLayout(box, [1, 2, 3], 2, 8, 8, {}, 3, 3, true);
       for (const f of l.figures) {
         expect(f.plate.y >= l.ground && f.plate.y + f.plate.h <= l.course.y, f.id).toBe(true);
-        expect(f.intent.y - 40, f.id).toBeGreaterThanOrEqual(l.bar.y + l.bar.h);
+        expect(f.intent.y - 40, f.id).toBeGreaterThanOrEqual(0);
       }
     });
 });
@@ -1309,7 +1309,7 @@ describe("the figures on the stage", () => {
 
   // The voxel finals' heights (final/voxel/manifest.json): the King stands over his folk, and a crawler at Wren's knee.
   for (const { name, box } of boxes)
-    it(`stand each built figure at its height beside Wren's, and no taller than leaves its intent under the run bar, at ${name}`, () => {
+    it(`stand each built figure at its height beside Wren's, and no taller than leaves its intent on the page, at ${name}`, () => {
       const folk = tallOf("delve_household")!;
       const king = tallOf("delve_stowe")!;
       const crawler = tallOf("delve_crawler")!;
@@ -1319,7 +1319,7 @@ describe("the figures on the stage", () => {
       const [hero, k, c] = l.figures;
       expect(k!.height).toBeGreaterThan(hero!.height);
       expect(c!.height).toBeLessThan(hero!.height);
-      for (const f of l.figures) expect(f.intent.y - 40, f.id).toBeGreaterThanOrEqual(l.bar.y + l.bar.h);
+      for (const f of l.figures) expect(f.intent.y - 40, f.id).toBeGreaterThanOrEqual(0);
       // A figure with no final stands at a foe's height, as before.
       expect(tallOf("delve_no_such_foe")).toBeUndefined();
     });

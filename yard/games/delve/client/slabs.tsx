@@ -151,7 +151,7 @@ export const Slab = (props: { readonly r: Rect; readonly children: ReactNode }) 
 /** The plate the room's small marks stand on, as a foe's health does in a fight. */
 export const ON_PLATE: CSSProperties = { background: "var(--plate)", color: "var(--paper)", borderRadius: 6, padding: "4px 10px" };
 
-/** Her plate as the fight had it: her health, what was given back running in as its marks land on it, and under it what the fight gave. On a phone the numbers stand over the bar. */
+/** Her plate as the fight had it: her health, what was given back running in as its marks land on it, and under it what the fight gave. On a phone the numbers stand over her health's bar. */
 export function HerPlate(props: { readonly r: Rect; readonly hp: number; readonly most: number; readonly healed: number; readonly phone?: boolean; readonly children?: ReactNode }) {
   const { r, hp, most, healed, phone = false } = props, pace = usePace(), [back, setBack] = useState(healed === 0 || pace === 0), tip = useTip(heroSaid(hp, most));
   useEffect(() => {

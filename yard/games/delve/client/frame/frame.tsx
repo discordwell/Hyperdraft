@@ -39,8 +39,8 @@ import { BELT, LIP, PILES_ON_BELT, STONE, WALL } from "./room.ts";
 
 /** A number on her belt. */
 const NUMBER: CSSProperties = { display: "inline-block", fontSize: 20, lineHeight: 1, color: "var(--paper)", textShadow: "0 1px 0 #13293B, 0 0 3px #13293B" };
-/** Nothing in a fight is paid with gold or ore: there they step back, and can still be read (as asked, 2026-12-23: 4.5 to 1 against the leather at the least). */
-const BACK: CSSProperties = { filter: "brightness(.62) saturate(.8)" }, BACK_INK = "#B9C6C6";
+/** Nothing in a fight is paid with gold or ore: there they step back, and can still be read (as asked, 2026-12-23: 4.5 to 1 against the leather at the least, its light flecks too). */
+const BACK: CSSProperties = { filter: "brightness(.62) saturate(.8)" }, BACK_INK = "#C4D0D0";
 
 /** A number that changes is seen to change where it stands (as asked, 2026-12-23). `runs`: it is being counted, and every step of that is no change of its own. */
 function Num(props: { readonly n: number; readonly field?: string | undefined; readonly runs?: boolean; readonly style?: CSSProperties }) {

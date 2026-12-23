@@ -124,7 +124,7 @@ export class DigScene {
     stamp(image, Math.round(px-image.width/2), Math.round(py-image.height+4*unit)-rattles, image.width, image.height);
   }
 
-  /** What leaps out as the lid goes back; the rest of the coins go to the bar (../won.tsx). */
+  /** What leaps out as the lid goes back; the rest of the coins go to her purse (../won.tsx). */
   private glints(v: View, s: number) {
     if (s < 0 || s > 620) return;
     const { x, y } = this.spots.sets, u = s/1000;

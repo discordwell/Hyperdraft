@@ -36,13 +36,13 @@ import { LINE_GAP, PEEK_LINE, cellAt, chipHeight, layoutOfModel } from "../table
 import { INTENT_PRESS_TOP, PHONE_CHIP_U, isPhone, noteHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots } from "../phone/fight.tsx";
 import { AFTER_OVER, AFTER_TITLE, RIM_TITLE, figureBox } from "../fight.tsx";
 import { BESIDE_TITLE, MARKS_LEAST, PHONE_MARKS_LEAST, rowMarksWidth } from "../course.tsx";
-import { PHONE_BAR_CSS } from "../phone/bar.tsx";
+import { PHONE_CSS } from "../phone/css.ts";
 import { PHONE_MARKS_CSS, anchorOf, marksAnchor, phoneMarksScales } from "../phone/course.tsx";
 import type { MarksRow } from "../phone/course.tsx";
 import { metalName } from "../bar.tsx";
 import { acrossCentres } from "../phone/map.tsx";
 import { FORGE_LEAST, KEEPSAKE_PIC, TILE, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
-import { BAR_H, PHONE_SIZES, TAP, lineH, meets, textW, wrap } from "../phone/rect.tsx";
+import { PHONE_SIZES, TAP, lineH, meets, textW, wrap } from "../phone/rect.tsx";
 import { BLOCK_LINE_TOUCH, HAND_PEEK_TOUCH, LAY_HINT_TOUCH, PEEK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
 import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine } from "../stall.tsx";
@@ -312,7 +312,7 @@ describe("the run's pages on a phone", () => {
       const skip = tagsWith(markup, { "data-move-on": "skip" });
       expect(skip.length, at(s)).toBe(1);
       expect(boxOf(skip[0]!).h).toBeGreaterThanOrEqual(TAP);
-      expect(boxOf(skip[0]!).y).toBeGreaterThanOrEqual(BAR_H);
+      expect(boxOf(skip[0]!).y).toBeGreaterThanOrEqual(0);
       expect(boxOf(skip[0]!).y + boxOf(skip[0]!).h).toBeLessThanOrEqual(s.h);
     }
   });
@@ -470,7 +470,7 @@ describe("what a finger presses on a phone (verify-r1)", () => {
 
   it("keeps the forge's head as tall as its words in a short panel, so its line never lies over the first raise", () => {
     // Its least height stood in for its words' own as a flex item, and a short panel shrank it to 44 under three lines.
-    const rule = PHONE_BAR_CSS.split("\n").find((r) => r.includes('[data-region="forge"] > [role="img"] {'));
+    const rule = PHONE_CSS.split("\n").find((r) => r.includes('[data-region="forge"] > [role="img"] {'));
     expect(rule).toMatch(/flex: none/);
   });
 
@@ -538,7 +538,7 @@ describe("the words for the hand that plays", () => {
 });
 
 // delve-merge (2026-12-20): what the lane added while the phone form was built (the event page, the keepers' things on
-// the bar and on a reward), each given its phone arrangement: a finger's size, the text floors, nothing on hover alone.
+// her belt and on a reward), each given its phone arrangement: a finger's size, the text floors, nothing on hover alone.
 describe("the lane's new parts on a phone (delve-merge)", () => {
   // Regression (the page looked at by hand at 750 by 340, 2026-12-22): it said "Keld raised Mattock to bluesilver." and
   // drew no Mattock.
@@ -595,17 +595,17 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
     }
   });
 
-  it("folds the keepers' things on the bar into one chip a finger's size, which lists each with what it does", () => {
+  it("hangs the keepers' things and her keepsakes on a phone's belt under one press a finger's size, each to be seen", () => {
     const s = frame(FRAME.barKit);
     const held = keepersHeld(client.engine.observe(s));
     expect(held.length).toBeGreaterThan(0);
     for (const size of TWO) {
       const { markup } = onPhone(s, size);
-      // Each thing's own 24 px picture, under a finger's size, is the desk's; the phone draws one chip.
-      expect(tagsWith(markup, { "data-kit": null }), at(size)).toEqual([]);
-      expect(tagsWith(markup, { "data-kit-folded": String(held.length) }).length, at(size)).toBe(1);
+      expect(tagsWith(markup, { "data-kit": null }).length, at(size)).toBe(held.length);
+      const row = tagsWith(markup, { "data-keepsakes": null });
+      expect(row.length, at(size)).toBe(1);
+      expect(row[0], at(size)).toContain("min-width:44px");
     }
-    expect(PHONE_BAR_CSS).toMatch(/\[data-kit-folded\][^{]*\{ min-height: 44px; min-width: 44px;/);
   });
 
   it("shows the keeper's thing a fight gave on the phone's reward, a finger's size, its words on a tap", () => {
@@ -622,7 +622,7 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
       expect(tags[0]).toContain(html(KIT_DOES.dew));
       expect(markup).toContain(`data-art="relic/${KIT.dew}"`);
     }
-    expect(PHONE_BAR_CSS).toMatch(/\[data-kit-taken\][^{]*\{ min-height: 44px; min-width: 44px;/);
+    expect(PHONE_CSS).toMatch(/\[data-kit-taken\][^{]*\{ min-height: 44px; min-width: 44px;/);
   });
 });
 
@@ -732,7 +732,7 @@ describe("what the second touch player left open (delve-merge)", () => {
           // foot, `max-width` the most it stands across.
           const r = roomOf(markup, fig) ?? footOf(t);
           expect(r.foot, `${id} ${at(s)} ${fig}: line ${JSON.stringify(r)} plate ${JSON.stringify(plate)}`).toBeLessThanOrEqual(plate.y);
-          expect(r.foot, `${id} ${at(s)} ${fig}`).toBeGreaterThanOrEqual(BAR_H);
+          expect(r.foot, `${id} ${at(s)} ${fig}`).toBeGreaterThanOrEqual(0);
           expect(r.x >= plate.x && r.x + r.w <= plate.x + plate.w, `${id} ${at(s)} ${fig}: line ${JSON.stringify(r)} plate ${JSON.stringify(plate)}`).toBe(true);
           lines++;
         }
@@ -1092,14 +1092,14 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
             const top = room.foot - h;
             const head = headFoot(markup, fig, room, h);
             const what = `${id} ${at(s)} ${fig}: ${rows} rows of the line (${h} px) from ${room.foot}, its top at ${top}; the intent's foot at ${head.foot}, ${natural} at its figure's head`;
-            // Never into the run bar: its press under the bar.
-            expect(head.foot - INTENT_PRESS_TOP, what).toBeGreaterThanOrEqual(BAR_H - 0.01);
-            if (top - 2 - INTENT_PRESS_TOP >= BAR_H) {
+            // Never past the page's top: its press under it.
+            expect(head.foot - INTENT_PRESS_TOP, what).toBeGreaterThanOrEqual(-0.01);
+            if (top - 2 - INTENT_PRESS_TOP >= 0) {
               // Room over the rows: the intent's foot over the line's top.
               expect(head.foot, what).toBeLessThanOrEqual(top - 2);
             } else {
               // None: as high as its press allows, drawn after the line in its room, over its top row.
-              expect(head.foot - INTENT_PRESS_TOP, what).toBeLessThanOrEqual(BAR_H + 0.01);
+              expect(head.foot - INTENT_PRESS_TOP, what).toBeLessThanOrEqual(0.01);
               expect(innerDiv(markup, markup.indexOf(tagsWith(markup, { "data-line-room": fig })[0]!)).indexOf("data-head-room"), what).toBeGreaterThan(innerDiv(markup, markup.indexOf(tagsWith(markup, { "data-line-room": fig })[0]!)).indexOf("data-marks-of"));
               stopped++;
             }
@@ -1135,9 +1135,9 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
   });
 
   // Regression (delve-wiki, 2026-12-21; the delve-merge verdict, not blocking): the unread stamp is drawn 28 px high, 2
-  // more than a chip, so its tap-high press reached 1 px over the room kept for a chip's (pressTop 47 under a bar of 48),
-  // into the foot of the run bar's act and deck.
-  it("stands every press of a foe's intent, the unread stamp's too, under the run bar, at its highest", () => {
+  // more than a chip, so its tap-high press reached 1 px over the room kept for a chip's,
+  // into the foot of what stood over the stage.
+  it("stands every press of a foe's intent, the unread stamp's too, on the page, at its highest", () => {
     let stamps = 0;
     for (const f of (staged ??= script(null).frames)) {
       // A foe stands on a fight's page alone.
@@ -1154,7 +1154,7 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
           // Each chip's press (the shell's `chipRoom`): a tap high, given back above its ink by its negative top margin.
           for (const m of head.matchAll(/min-height:([\d.]+)px;justify-content:center;margin-top:(-?[\d.]+)px/g)) {
             const reach = Number(m[1]) + Number(m[2]);
-            expect(foot - reach, `${f.id} ${at(s)} ${fig}: a press ${reach} px over its foot at ${foot}`).toBeGreaterThanOrEqual(BAR_H - 0.01);
+            expect(foot - reach, `${f.id} ${at(s)} ${fig}: a press ${reach} px over its foot at ${foot}`).toBeGreaterThanOrEqual(-0.01);
           }
           if (head.includes("data-intent-unread")) stamps++;
         }

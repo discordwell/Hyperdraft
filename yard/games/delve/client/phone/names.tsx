@@ -44,7 +44,7 @@ export const PHONE_HEAD_QUIET_CSS = `[data-form="phone"] [${HEAD_QUIET}] [data-l
 
 /**
  * Whether a foe's intent over its line prints its name on a phone with Names on. Named it is a tap tall to its foot
- * (phone/fight.tsx `INTENT_NAMED_H`), so under the run bar it stops lower than without a name (`headFootLeast`), and
+ * (phone/fight.tsx `INTENT_NAMED_H`), so under the page's top it stops lower than without a name (`headFootLeast`), and
  * where the line's rows reach it there it is drawn over the top row. It prints its name only where the line's chips,
  * each in a row of its own, `gap` apart and `over` clear of it, never reach that stop: `room` from the line's foot. Its
  * name is in its figure's column then, a tap away.

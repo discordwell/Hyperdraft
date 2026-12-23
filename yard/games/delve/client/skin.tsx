@@ -105,7 +105,7 @@ export const RUN = {
   dug: "#A69658",
 } as const;
 
-/** A tier's metal by its name (mechanics/types.ts `TIER_NAMES`): the ink a card's frame, a seam's vein and the run bar's ore take. */
+/** A tier's metal by its name (mechanics/types.ts `TIER_NAMES`): the ink a card's frame, a seam's vein and her belt's ore take. */
 export const METAL: { readonly [T in (typeof TIER_NAMES)[number]]: string } = {
   wood: INK.wood,
   stone: INK.stone,
@@ -173,7 +173,7 @@ export const voxel: Skin = {
     wall: RUN.shut[1],
     floor: RUN.shut[2],
     sky: RUN.sky,
-    // The run bar and the fight's hand band (bar.tsx `BAR_INK`, fight.tsx): the furniture's dark slab of low colour.
+    // The furniture's dark slab of low colour (fight.tsx).
     band: INK.bar,
     block: GROUND.fell.course,
     deep: GROUND.fell.under,
@@ -250,7 +250,7 @@ export function cardFrame(tier: number): CSSProperties {
   return { "--card-frame": `var(--game-metal-${name})` } as CSSProperties;
 }
 
-/** The ring round a thing of the King's keepers' kit on the run bar (bar.tsx `KitThing`; A4 r3, LN470): the gold ink. */
+/** The ring round a thing of the King's keepers' kit in a phone's list (phone/views.tsx; A4 r3, LN470): the gold ink. */
 export const KIT_RING: CSSProperties = { outline: `1px solid ${INK.gold}` };
 
 /** The template's drawing inks, by its names, in the voxel's: what a file of the client that draws in code may read. */

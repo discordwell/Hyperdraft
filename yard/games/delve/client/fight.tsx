@@ -1,5 +1,5 @@
 // The fight (packages/shell/src/game.ts `Views.fight`; the T7 fight unit, 2026-12-09), drawn over the stage the shell
-// draws from `sceneOf` (table.tsx): the run bar; a plate under each figure with its Guard and statuses, and what the
+// draws from `sceneOf` (table.tsx): a plate under each figure with its Guard and statuses, and what the
 // Work as laid would leave of it; each foe's intent over its head, and its marks on the course (front, lit or in the
 // dark, a night thing, what it snaps back for) beside its statuses in its plate; at the rim of the light, what the noise has told and what this row would
 // wake; the course with Work at its far end (course.tsx); the hand under it between its piles, and UNDO.
@@ -510,7 +510,7 @@ export const HEAD_OVER_LINE = LINE_GAP;
 /**
  * Where a foe's intent stands on a phone, in its line's room (`onFoot` of `r`, as tall as the line's rows are drawn): its
  * chips' foot at `head`, over the figure's head, or over the line's top where the line's rows reach that high, `gap`
- * clear of them, up to `highest` (phone/fight.tsx `headFootLeast`: its press under the run bar), where it is drawn over
+ * clear of them, up to `highest` (phone/fight.tsx `headFootLeast`: its press under the page's top), where it is drawn over
  * the line's top row. CSS's `bottom` takes its percentage of the room's height, the rows' as the browser lays them, so a
  * row more than reckoned lifts the intent with it. Regression (delve-merge verify-r2, blocking): the intent stood at its
  * figure's head alone, and a crawler's line of three rows at 750 by 340 lay over its "3x8", which read "x8".
@@ -560,7 +560,7 @@ function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly
   // A phone's foe with nothing on its line keeps its intent over its figure's head.
   if (phone && over === null) return props.head === undefined ? null : <FoeHead {...props.head} />;
   // With Names on, its intent over the line prints its name where the line's chips, a row each, never reach the stop
-  // under the run bar a named intent keeps (phone/names.tsx `headNamed`; delve-merge verify-r3 C2).
+  // under the page's top a named intent keeps (phone/names.tsx `headNamed`; delve-merge verify-r3 C2).
   // A joined row prints none: its press lists each mark by name.
   const headName = props.head?.row?.joined !== true && (over === null || headNamed(labels, props.statuses.length + props.marks.length, rowH, LINE_GAP, HEAD_OVER_LINE, over.y + over.h - headFootLeast(true)));
   const items = (
@@ -584,7 +584,7 @@ function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly
     );
   // On a phone the line stands on its room's foot (`onFoot`), its rows first at the foot and growing up, and the foe's
   // intent stands in that room over the line's top wherever the rows reach its figure's head (`headOver`), drawn after
-  // the line, so where the run bar stops it the intent is over the line's top row, not under it.
+  // the line, so where the page's top stops it the intent is over the line's top row, not under it.
   return (
     <div data-line-room={props.figure} style={{ ...onFoot(over), zIndex: "var(--z-live)", pointerEvents: "none" }}>
       {labels && <style>{PHONE_QUIET_CSS + PHONE_HEAD_QUIET_CSS}</style>}
@@ -1164,7 +1164,7 @@ const AWAY_LIFT = 44;
 
 /**
  * Where a refusal's words stand: over the forecast's row, centred on the block, kept inside the page; a card let go away
- * from every block, over the point it was let go at, kept inside the page under the run bar.
+ * from every block, over the point it was let go at, kept inside the page.
  */
 function refusalBox(l: FightLayout, r: Refusal): { readonly left: number; readonly top: number; readonly width: number } {
   const mid = r.point?.x ?? l.course.x + r.at * (l.course.block + l.course.gap) + l.course.block / 2;
@@ -1280,7 +1280,7 @@ export function overFinger(card: Rect, x: number): Rect {
 const FIGHT: CSSProperties = { position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" };
 
 /**
- * On a phone a card's sheet stands over the bar and the stage, the course and the hand left live under it: what it covers
+ * On a phone a card's sheet stands over the stage, the course and the hand left live under it: what it covers
  * is inert while it is open, so no finger and no key reaches it (delve-merge, 2026-12-20: the phone checks found the bar's
  * controls and the figures' columns under the sheet, each a press no finger could reach). The desk draws its parts as
  * they were.

@@ -85,7 +85,7 @@ export const facts: FactsTable<Shape> = {
       [VALUE.deck]: run.deck.length,
     };
     for (const metal of METALS) t[VALUE.ore(metal)] = o.ore[String(metal)] ?? 0;
-    // G2 (2026-12-12): the run bar's act and the row of the act's map the run stands on, from 1 (0 before its first row),
+    // G2 (2026-12-12): the act and the row of the act's map the run stands on, from 1 (0 before its first row),
     // read off the map here; and each count of the run's the statistics drawer draws, those the observation holds.
     const map = run.map;
     Object.assign(t, { [VALUE.act]: run.act, [VALUE.row]: map === undefined || map.at === null ? 0 : (map.stops.find((x) => x.id === map.at)?.row ?? -1) + 1 });
@@ -353,7 +353,7 @@ const TOUGH = { hp: 999, maxHp: 999 } as const;
 /** A run's gold as given, set as `withHealth` sets health. */
 const withGold = (x: S, gold: number): S => ({ ...x, inner: { ...x.inner, run: { ...x.inner.run, gold } } });
 
-/** How many keepsakes the full run bar holds past those its run took: more in all than the bar draws (bar.tsx `KEEPSAKES_SHOWN`). */
+/** How many keepsakes the full belt holds past those its run took. */
 const MORE_KEEPSAKES = 5;
 
 /** A run holding `MORE_KEEPSAKES` more of the pack's keepsakes, the first it does not hold. */
@@ -809,7 +809,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
 
   // G2 (2026-12-12): a whole run on Regular, walked to its won end through all three acts (each fight by
   // `walkOut`, each reward's raises taken and its card left, the plain way taken where there is one), for what only a
-  // run that far shows: Act 3's run bar with the kit's pieces the keepers gave (its run page that holds the most of them), the run
+  // run that far shows: Act 3's belt with the kit's pieces the keepers gave (its run page that holds the most of them), the run
   // bar holding everything it can (that page with every metal of ore and gold where it held none, as `withHealth` sets
   // health, and `MORE_KEEPSAKES` of the pack's on those it took), the forge raising a forged card to roots-metal in Act 3 (screens.json
   // Smithing: its first run page with the deck forged to lake-iron by the forge's own raises and a raise's roots-metal

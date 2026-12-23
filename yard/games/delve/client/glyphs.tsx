@@ -49,7 +49,7 @@ const LUMP = "M12 1.2L22.1 9.6L16.8 22.1H7.2L1.9 9.6Z";
 const STAR = "M12 2V22M20.7 7L3.3 17M20.7 17L3.3 7";
 
 export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly title: string }>> = {
-  // ---- the run bar and the piles ----
+  // ---- the belt and the piles ----
   health: { svg: inked(HEART, INK.health), title: "Health" },
   // A foe's, where it stands off his plate: never the ink of Wren's (digon.tsx).
   "foe-health": { svg: inked(HEART, INK.rose), title: "Its health" },
@@ -226,7 +226,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   on: { svg: block(1.2, 9.6, 7.2, 13.2, INK.turf) + block(15.6, 9.6, 7.2, 13.2, INK.turf) + line("M12 1.8V16.8M7.8 12.6L12 16.8L16.2 12.6", 2.4), title: "Dig on" },
   // Keld's forge: a block of stone with its warm mouth, a hammer over it (no flame: packet section 1).
   forge: { svg: miniature(forge()), title: "Forge" },
-  // A paper slip: its own marks in the text's ink, so they read on the dark run bar too.
+  // A paper slip: its own marks in the text's ink, so they read on a dark slab too.
   card: { svg: block(5.4, 2.4, 13.2, 19.2, INK.paper) + flat(8.4, 6, 7.2, 1.6, INK.text) + flat(10.2, 15, 3.6, 3.6, INK.uncommon), title: "Card" },
   // One for one: an arrow each way.
   trade: { svg: line("M2.4 7.2H20.4M15 1.8L20.4 7.2L15 12.6", 2.6) + line("M21.6 16.8H3.6M9 11.4L3.6 16.8L9 22.2", 2.6), title: "Traded for" },
@@ -247,7 +247,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   relic: { svg: inked("M4.8 2.4H19.2L16.8 21.6H7.2Z", INK.bluesilver) + flat(10.8, 6, 2.4, 9.6, INK.gold) + flat(7.2, 3.4, 9.6, 1.4, INK.paper), title: "Relic" },
   // The act's boss at the foot of its map (A1 r2, 2026-12-12, LN162): a crown cut square, in rose, on a block of stone.
   boss: { svg: block(3, 15.6, 18, 6.6, INK.stone) + inked("M3.6 14.4V4.8L8.4 9.6L12 2.4L15.6 9.6L20.4 4.8V14.4Z", INK.rose) + flat(10.8, 9.6, 2.4, 2.4, INK.gold), title: "Boss" },
-  // ---- G2 (the look unit, 2026-12-12): the run bar's depth, the statistics, a hint, the house, the kit, a peek ----
+  // ---- G2 (the look unit, 2026-12-12): the depth, the statistics, a hint, the house, the kit, a peek ----
   // The depth: the run's layer cut open, turf over violet soil over blue stone (`RUN.open`), with Wren's mustard pennant
   // at the band she has dug to.
   depth: { svg: block(9, 1.8, 12.6, 5.4, INK.turf) + block(9, 7.2, 12.6, 6.6, RUN.open[0]) + block(9, 13.8, 12.6, 8.4, RUN.open[1]) + inked("M1.2 14.4H5.4L8.4 17.4L5.4 20.4H1.2Z", INK.work), title: "Depth" },

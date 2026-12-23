@@ -117,7 +117,7 @@ describe("a run saved at a87f8dc1b, the lane's pushed head before the Trader's n
       expect(o.inner.run.relics.map((r) => r.relic), `${f}: the keepsakes`).toEqual(facts.relics);
       expect(valuesOf(page, valueField.hp(HERO)), `${f}: the health`).toContain(`${facts.hp}/${facts.maxHp}`);
       expect(valuesOf(page, VALUE.gold), `${f}: the gold`).toContain(String(facts.gold));
-      expect(valuesOf(page, VALUE.act), `${f}: the act`).toContain(String(facts.act));
+      expect(page, `${f}: the act`).toContain(`data-depth="${facts.act}.`);
       expect(o.inner.run.day, `${f}: the day`).toBe(facts.day);
       expect(o.inner.screen.view, `${f}: the page`).toBe(facts.screen);
       expect(o.row.length, `${f}: the row laid`).toBe(facts.laid);

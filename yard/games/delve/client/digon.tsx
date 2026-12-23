@@ -74,12 +74,12 @@ export const leavesFace = (f: OpenFace | undefined): string => (f !== undefined 
 const over = (from: number, long: number): string => `calc(var(--t-slow) * ${long}) calc(var(--t-slow) * ${from})`;
 /** When the blow lands and when what it woke has heard it, in the same: in the room, and on the control alone. */
 const BEATS = { room: { blow: DIG.blow, heard: DIG.out }, control: { blow: 0.75, heard: 2.4 } } as const;
-/** How long its ore flies to the bar, and when what it woke runs off over the control alone, in the same. */
+/** How long its ore flies to her belt, and when what it woke runs off over the control alone, in the same. */
 const ORE_FLIES = 2.4, GOES = 1.1;
 const slowMs = (): number => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--t-slow")) || 320;
 /**
  * When, in ms from its press, a dig on's blow lands, what it wakes opens its eyes and comes out of its hole (null where the
- * page has no room behind it to show that), it goes on ahead, and the ore is on the bar.
+ * page has no room behind it to show that), it goes on ahead, and the ore is on her belt.
  */
 export function digBeats(): { readonly blow: number; readonly eyes: number | null; readonly out: number | null; readonly goes: number; readonly lands: number } {
   const slow = slowMs(), room = document.querySelector("[data-dig-face]") !== null, { blow } = room ? BEATS.room : BEATS.control;
@@ -98,7 +98,7 @@ const CHIPS = [[-1.6, -1.5], [-0.7, -2.2], [0.8, -2], [1.7, -1.2], [1.4, 0.9]] a
 
 /**
  * One dig on as it is seen over the control, touching nothing: its block `n` breaks as the blow lands, and the ore goes up
- * to the pack's count on the bar. With no `room` behind the page it is all here: the pick, the chips, and what the noise
+ * to the count on her belt. With no `room` behind the page it is all here: the pick, the chips, and what the noise
  * woke running off by the page's right side.
  */
 function Swing(props: { readonly n: number; readonly h: number; readonly metal: number; readonly ink: string; readonly who: string; readonly room: boolean }) {

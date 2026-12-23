@@ -2,7 +2,7 @@
 // rock cut open, hillmap.tsx, with the forge beside it), the fight (fight.tsx, over the stage table.tsx stands), the reward (a
 // card for the deck or a relic, and the forge; the run's first choice is drawn on it too), a night at the bunk (bunk.tsx), an event
 // (`EventPage`: its choices, then what came of the one taken), the trader (stall.tsx), the ending, and the deck
-// drawers. The run bar (bar.tsx) is on every page. A card
+// drawers. Her frame (frame/frame.tsx) is round every page. A card
 // is drawn as the fight draws it (table.tsx `faceOf`: its width as blocks and its tier on the face, its sentence a
 // tooltip). Every legal action has one control on its page; one a page draws no part for is a plain button with its
 // name (`Leftover`). The title and the difficulty page are the mine entrance (skin/theatre.tsx `Descent`), and nothing is played over a page:
@@ -622,7 +622,7 @@ export function forgeShort(o: DelveObs): string | null {
   const have = o.ore[top] ?? 0;
   const raises = forgeRaises(o);
   if (raises.length === 0 && have >= price) return "No card in your deck can go higher here.";
-  // The ore held is the run bar's to show, beside it (T7 r9 p1 fixer, 2026-12-11, looker-rules 10; L60). A price is named
+  // The ore held is her belt's to show (T7 r9 p1 fixer, 2026-12-11, looker-rules 10; L60). A price is named
   // only where every raise the forge lists takes it; where they take ore of different metals, each tile says its own.
   // Regression (G2 r2, looker-screen 9, looker-first-timer F1): in Act 3 the line said "A raise here takes 6 roots-metal
   // ore." over a tile that raised a Brace for 3 bluesilver.
@@ -701,7 +701,7 @@ export const dugWords = (n: number, metal: number): string => `You dug ${n} ${me
 const BOSS_TAG = "Boss";
 
 /**
- * Something the reward gives, drawn as the run bar draws what it counts: the glyph (ore in its metal's ink) and "+N", with
+ * Something the reward gives, drawn as her belt draws what it counts: the glyph (ore in its metal's ink) and "+N", with
  * no ring and no word, its sentence a tooltip. T7 r11 fixer (2026-12-11, looker-screen 2, 3): a fight's pay stood
  * alone on a line as "Harder" and "+3" in the rose-ringed tags, over "Next: Bear in the Hill", the pair that marks the
  * next fight harder, so it read as Bear in the Hill's mark; and the heals were sentences, two in a row at an act's end.
@@ -1111,7 +1111,7 @@ function OpeningReward(props: Props) {
   const next = o.next ?? null;
   // Before the first fight, with nothing to raise, the forge says nothing.
   const forged = forge.length > 0;
-  // What the forge's rows may take: the page under the bar, less the heading, the cards or the relics, the skip, the
+  // What the forge's rows may take: the page over the belt, less the heading, the cards or the relics, the skip, the
   // forge's mark and the gaps.
   const over = [WON_H, ...(next === null ? [] : [NEXT_H]), ...(cards.length > 0 ? [28, cardsH] : []), ...(relics.length > 0 ? [RELIC_H] : []), ...(skip !== null || leave !== null ? [SKIP_H] : []), ...(rest.length > 0 ? [40] : [])].reduce((a, x) => a + x + 16, 0);
   const grid = forgeGrid(o, tiles, props.model.raised, FORGE_COLS.reward, h - BELT.desk - PAD - FORGE_HEAD - (PAD + over));
@@ -1843,7 +1843,7 @@ export const views: Views<Shape> = {
   services: { fence: byForm(Trader, PhoneTrader), event: byForm(EventPage, PhoneEvent) },
   ending: Ending,
   deals: DEALS_DRESS,
-  // G2 (the architect, 2026-12-12): the statistics drawer is stats.tsx's, opened from the run bar (DRAWER.stats).
+  // G2 (the architect, 2026-12-12): the statistics drawer is stats.tsx's, opened at the rock's edge (DRAWER.stats).
   drawers: { [DRAWER.deck]: inDrawer(Deck), [DRAWER.draw]: inDrawer(DrawPile), [DRAWER.discard]: inDrawer(DiscardPile), [DRAWER.stats]: inDrawer(Stats) },
   route,
   over: () => null,

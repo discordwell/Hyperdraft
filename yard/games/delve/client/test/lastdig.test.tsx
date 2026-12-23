@@ -18,6 +18,8 @@ import type { CourseRun } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { clearOf, digFrame, digRoom, dugOf, hollowWords, paintDigAhead } from "../lastdig.tsx";
+import { besideHer } from "../frame/herself.tsx";
+import { overBelt } from "../frame/room.ts";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
 import { CONTROL, FRAME, VALUE } from "../shape.tsx";
 import { INK } from "../skin.tsx";
@@ -43,7 +45,7 @@ function drawn(f: Frame, dug: Dug): Raster {
     if (step.done) return step.value;
   }
 }
-const SMALL: Frame = { w: 420, h: 240, sky: 50, foot: 20, reached: 0 };
+const SMALL: Frame = { w: 420, h: 240, sky: 50, foot: 20, left: 0, reached: 0 };
 const stop = (row: number, s: Stop, more: Partial<Hollow> = {}): Hollow => ({ act: 0, row, stop: s, from: 1, to: 1, felled: [], stood: [], got: [], ...more });
 /** What is drawn inside a hollow. */
 function inside(r: Raster, f: Frame, act: number, row: number): string {
@@ -101,7 +103,7 @@ describe("the page of a run's dig", () => {
     for (const b of BOXES)
       for (const deals of [false, true])
         for (let reached = 0; reached < ACTS; reached++) {
-          const phone = b.form === "phone", room = digRoom({ w: b.size.w, h: b.size.h - (phone ? 44 : 36) }, b.form!, reached, deals), at = `${b.size.w} by ${b.size.h}, act ${reached + 1}, deals ${deals}`;
+          const phone = b.form === "phone", room = digRoom(overBelt(b.size, b.form!), besideHer(b).from, b.form!, reached, deals), at = `${b.size.w} by ${b.size.h}, act ${reached + 1}, deals ${deals}`;
           if (room === null) {
             // Only a low phone with the deals laid out gives the picture up.
             expect([phone, deals], at).toEqual([true, true]);
@@ -171,7 +173,7 @@ describe("the page of a run's dig", () => {
     try {
       for (const s of [won, lost]) {
         const o = engine.observe(s), dug = dugOf(o)!, reached = dug.won ? ACTS - 1 : dug.hollows.at(-1)!.act, b = BOXES[0]!;
-        const room = digRoom({ w: b.size.w, h: b.size.h - 36 }, "desk", reached, false)!;
+        const room = digRoom(overBelt(b.size, "desk"), besideHer(b).from, "desk", reached, false)!;
         expect(pageOf(s, b)).not.toContain("data-drawn");
         paintDigAhead(digFrame(room, "desk", b.scale, reached), dug);
         for (let i = 0; i < work.length; i++) work[i]!();

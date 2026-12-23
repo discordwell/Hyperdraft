@@ -19,7 +19,6 @@ import { game } from "../../content/index.ts";
 import { KIT } from "../../content/kit.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
 import { PLATE, art, cutFace, figureAspect, look, ownLook, stage, standInFamily } from "../art.tsx";
-import { BAR_INK } from "../bar.tsx";
 import { glyphs } from "../glyphs.tsx";
 import type { BuiltLook, GlyphName, Material, Place } from "../shape.tsx";
 import { COMPOSED, FRAME, GLYPHS, HOUSE_ART, INTRO_PANELS, RUN_ART, keepsakeArt, panelKey } from "../shape.tsx";
@@ -50,7 +49,7 @@ const BUILT: readonly BuiltLook[] = ["wall", "wall-flat", "turf", "turf-flat", "
 const MATERIALS: readonly Material[] = [...TIER_NAMES, "lampstone"];
 /** Every keepsake the pack offers, and what the King's folk leave Wren for his fight (content/kit.ts), by id. */
 const KEEPSAKE_PICTURES: readonly string[] = [...Object.keys(game.content.relics), ...Object.values(KIT)];
-/** The glyphs G2 adds (shape.tsx `GLYPHS`): the run bar's depth, the statistics, a hint, the house, the kit, a peek. */
+/** The glyphs G2 adds (shape.tsx `GLYPHS`): the depth, the statistics, a hint, the house, the kit, a peek. */
 const G2_GLYPHS: readonly GlyphName[] = ["depth", "stats", "hint", "house", "kit", "peek"];
 
 /** Every ink the skin names. */
@@ -398,9 +397,8 @@ describe("the figures' band (art.screens, L57)", () => {
     expect(Math.abs(luma(t.plate.trough) - luma(t.plate.fill))).toBeLessThan(EDGE_STEP);
   });
 
-  // T7 r7 fixer, 2026-12-10 (looker-screen 1): the run bar in a strong blue was the largest share of a screen's blue.
-  it("draws the run bar in the furniture's dark slab, which the hue count does not read as a colour", () => {
-    expect(BAR_INK).toBe("var(--game-band)");
+  // T7 r7 fixer, 2026-12-10 (looker-screen 1): a run bar in a strong blue was the largest share of a screen's blue.
+  it("has the furniture's dark slab in an ink the hue count does not read as a colour", () => {
     expect(lab(voxel.game["band"]!).C).toBeLessThan(20);
     expect(lab(voxel.tokens.ink).C).toBeGreaterThanOrEqual(20);
   });

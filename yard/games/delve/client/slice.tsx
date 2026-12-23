@@ -134,7 +134,7 @@ export function healedOf(step: Pick<Committed<Shape>, "before" | "after" | "show
 /**
  * What a fight's end put in the run, kept while its reward stands and through the step that leaves it (`healedOf`), so the reward can draw it: the gold, and the ore by
  * metal, each the step's own change (G2 r1 p1, looker-rules 5, looker-first-timer F9: the reward said the heal, and the
- * fight's 15 gold and the ore it dug went into the bar with no word). Null off a reward, and when it put in nothing.
+ * fight's 15 gold and the ore it dug went onto the bar of then with no word). Null off a reward, and when it put in nothing.
  */
 export function gainedOf(step: Pick<Committed<Shape>, "before" | "after">, local: Pick<Local, "gained">): Gained | null {
   if (leavesReward(step)) return local.gained ?? null;

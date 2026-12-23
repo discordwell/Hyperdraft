@@ -353,7 +353,7 @@ describe("a rest (A1 r2 verifier finding 5)", () => {
 
   // Regression: every rest the sim took went straight on into a fight, and what it mended was said only on the run page,
   // which that step never shows.
-  it("says what it mended on the run bar of whatever page it goes on to, until the next step", () => {
+  it("says what it mended by her plate on whatever page it goes on to, until the next step", () => {
     for (const r of RESTS) {
       const store = storeOf(r.board);
       press(store, r.key);
@@ -362,13 +362,12 @@ describe("a rest (A1 r2 verifier finding 5)", () => {
       expect(heal, r.to).toBeGreaterThan(0);
       expect(m.rested, r.to).toBe(heal);
       const page = pageOf(store);
-      const bar = page.slice(page.indexOf('data-region="run-bar"'));
-      // On the rest's own page the bunk's mark says it, and the bar does not say it again (G2 r1 p1, looker-screen 7).
+      // On the rest's own page the bunk's mark says it, and her plate does not say it again (G2 r1 p1, looker-screen 7).
       if (r.to === "board") {
-        expect(bar.slice(0, bar.indexOf("</div>")), r.to).not.toContain("data-rested");
+        expect(page, r.to).not.toContain("data-rested=");
         expect(page.split(`data-slept="${heal}"`).length - 1, r.to).toBe(1);
       } else {
-        expect(bar.slice(0, bar.indexOf("</div>")), r.to).toContain(`data-rested="${heal}"`);
+        expect(page, r.to).toContain(`data-rested="${heal}"`);
         expect(page, r.to).toContain(`aria-label="${html(restedWords(heal))}"`);
       }
       if (r.to === "board") {

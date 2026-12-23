@@ -80,7 +80,7 @@ const HOLD = {
    * ask T5-loosed-beat).
    */
   loosed: 240,
-  /** A card puts ore in the pack beside what was dug (Ore Cart, Lucky Find; 2026-12-22): the run bar's ore rises. */
+  /** A card puts ore in the pack beside what was dug (Ore Cart, Lucky Find; 2026-12-22): her belt's ore rises. */
   packed: 160,
   /** A spike rings. */
   ring: 160,
@@ -156,7 +156,7 @@ const isBesideFire = (e: DelveEvent): boolean => isFire(e) && e.e === "mech" && 
 /** Every event of an entry, depth first. */
 const flat = (x: DelveEvent | Block<DelveEvent>): DelveEvent[] => (isBlock(x) ? x.children.flatMap(flat) : [x]);
 
-/** A hold of `ms` in which the ore the event gives goes to the run bar (ore-flies.tsx): what is dug from the seam's face, whichever of its blocks a wide card fires on. */
+/** A hold of `ms` in which the ore the event gives goes to her belt (ore-flies.tsx): what is dug from the seam's face, whichever of its blocks a wide card fires on. */
 function oreHeld(ms: number, e: Extract<DelveEvent, { readonly e: "mech" }>, at: At): readonly Beat[] {
   const course = courseOf(at.before ?? null);
   if (course?.seam === undefined || ("level" in at && at.level === "off")) return [{ beat: "hold", ms }];

@@ -13,7 +13,6 @@ import { KIT } from "../../content/kit.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { nightsAt } from "../bunk.tsx";
 import { engine } from "../engine.tsx";
-import { KEEPSAKES_SHOWN } from "../bar.tsx";
 import { CREDITS_TAG, PEEK_TAG, PIECE, PRESS_TAG, RUN_SEED, facts, frames, script } from "../facts.tsx";
 import type { DelveObs, DelveState, Msg } from "../shape.tsx";
 import { COMPOSED, COUNTS, FRAME, HERO, VALUE, composeTag, foeFigure } from "../shape.tsx";
@@ -342,14 +341,13 @@ describe("the screen list's frames", () => {
     expect(raises(obsOf(FRAME.forgeRoots)).some((uid) => tiers.get(uid) === rootsMetal - 1)).toBe(true);
   });
 
-  it("draw the run bar of the last act with the kit the keepers gave, and the bar holding everything it can", () => {
+  it("draw her belt in the last act with the kit the keepers gave, and holding everything it can", () => {
     const top = Math.max(...game.content.acts.map((a) => a.act));
     const kit = stateOf(FRAME.barKit);
     expect([kit.inner.run.act, kit.inner.screen.screen]).toEqual([top, "board"]);
     expect(kit.inner.run.flags.filter((f) => (Object.values(KIT) as string[]).includes(f)).length).toBeGreaterThan(0);
     const full = stateOf(FRAME.barFull);
-    // More than the bar draws, so the chip that counts the rest is on it.
-    expect(new Set(full.inner.run.relics).size).toBeGreaterThan(KEEPSAKES_SHOWN);
+    expect(new Set(full.inner.run.relics).size).toBeGreaterThan(5);
     expect(full.inner.run.gold).toBeGreaterThan(0);
     for (const m of new Set(courseTuning(game).seamMetal)) expect(oreOf(full)[String(m)], `ore ${m}`).toBeGreaterThan(0);
     // Drawn with Wren's own health, not the walk's.
@@ -491,7 +489,7 @@ describe("the facts", () => {
     expect(scales, "a card that reads a count").toBeGreaterThan(0);
   });
 
-  it("say what the run bar shows on every page: health, gold, ore by metal, the deck", () => {
+  it("say what the frame shows on every page: health, gold, ore by metal, the deck", () => {
     for (const id of ["reward", "run", FRAME.summary]) {
       const o = obsOf(id);
       const t = facts.truth(o);

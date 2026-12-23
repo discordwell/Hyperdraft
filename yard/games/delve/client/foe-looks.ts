@@ -203,7 +203,7 @@ export const MASON_BREAKS = "mason-breaks";
  * A slab of the hall's floor heaves up under him for each 4 points of Rise, and he stands on what he has called up ("the rise
  * that makes his next blow heavier is seen on his body and stays seen"). In shares of the height the page keeps for him: how
  * tall he is himself, and a slab. A phone keeps one height for every foe and has room over their heads, so there he is all of
- * his; on a desk his marks are under the run bar by a hair on the most slabs.
+ * his; on a desk his marks are on the page by a hair on the most slabs.
  */
 export const KING_STANDS = { body: { desk: .88, phone: 1 }, slab: .038, most: 4, each: 4 } as const;
 export const slabsUnder = (rise: number): number => Math.min(KING_STANDS.most, Math.ceil(Math.max(0, rise)/KING_STANDS.each));

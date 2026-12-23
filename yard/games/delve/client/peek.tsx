@@ -293,7 +293,7 @@ function RaisedFace(props: { readonly faced: Faced; readonly uid: number; readon
  * drawn alone (a test's markup), it stands beside the card in the wrapper. `note`: the words of the thing the card is
  * drawn as where it is more than the card (a forge's tile: the raise's price and what the card will read), which the
  * desk gives as the thing's tooltip and a phone's sheet shows, since the hold that opens the sheet is the tooltip's.
- * `change`: what a press on it does to the deck, for the found cards' sign on the bar (found.tsx).
+ * `change`: what a press on it does to the deck, for the found cards' sign on her belt (found.tsx).
  */
 export function Peekable(props: { readonly change?: Change | undefined; readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly w: number; readonly h: number; readonly side?: "left" | "right" | "above"; readonly face?: { readonly w: number; readonly h: number }; readonly frame?: boolean; readonly note?: SheetNote; readonly children: ReactNode }): ReactNode {
   const store = useStore();

@@ -108,7 +108,7 @@ export const paysAhead = (map: MapFacts): MapFacts["stops"] => map.stops.filter(
 
 /** A tag hung from a stop: a word, or a pay's glyph and its word; `big` where the page has the room. */
 export function Tag(props: { readonly big?: boolean; readonly glyph?: GlyphName; readonly ring: string; readonly children: ReactNode; readonly attrs?: Readonly<Record<string, string>>; readonly metal?: number | undefined }) {
-  // Ore's glyph takes its metal's ink, as the bar's does (T7 r11 fixer, 2026-12-11, looker-first-timer F4).
+  // Ore's glyph takes its metal's ink, as her belt's does (T7 r11 fixer, 2026-12-11, looker-first-timer F4).
   const ink = props.metal === undefined ? undefined : metalInk(props.metal);
   const fill = ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
   return (

@@ -35,7 +35,7 @@ export const oreInks = (metal: number): CSSProperties => {
 };
 
 /**
- * Ore of one metal: the nugget filled with the metal's ink, its veins paper, and the count beside it in the bar's ink,
+ * Ore of one metal: the nugget filled with the metal's ink, its veins paper, and the count beside it,
  * with its words in a tooltip. A metal the skin has no ink for keeps the glyph's own slate.
  */
 export function OreCount(props: { readonly metal: number; readonly n: number; readonly field?: string | undefined; readonly size?: number | undefined }) {
@@ -50,7 +50,7 @@ export function OreCount(props: { readonly metal: number; readonly n: number; re
 }
 
 /**
- * The ore the bar shows, lowest metal first: every metal the pack holds; with none, the metal this act's seam gives, at 0,
+ * The ore on her belt, lowest metal first: every metal the pack holds; with none, the metal this act's seam gives, at 0,
  * so the first fight already shows what a seam pays in.
  */
 export function oreShown(o: DelveObs): readonly { readonly metal: number; readonly n: number }[] {
@@ -76,14 +76,14 @@ export function dugNow(o: DelveObs, landed?: number): { readonly metal: number; 
   return n > 0 ? { metal: c.seam.metal, n } : null;
 }
 
-/** The words of one metal's ore on the bar, and of what this fight has won of it so far. */
+/** The words of one metal's ore on her belt, and of what this fight has won of it so far. */
 export function oreWords(metal: number, n: number, dug: number): { readonly title: string; readonly line: string } {
   const name = metalName(metal);
   const held = n === 0 ? "Dig the seam in a fight, and you keep what you dig when you win." : "The forge spends it to raise a card a tier.";
   return { title: `${n} ${name} ore`, line: dug === 0 ? held : `${held} This fight has given ${dug} more so far, yours when you win.` };
 }
 
-/** The bar's ore: each metal held, and the metal this fight digs while it has dug any, with what it has dug. */
+/** Her belt's ore: each metal held, and the metal this fight digs while it has dug any, with what it has dug. */
 export function oreItems(o: DelveObs, landed?: number): readonly { readonly metal: number; readonly n: number; readonly dug: number }[] {
   const dug = dugNow(o, landed);
   const shown = oreShown(o);
@@ -91,10 +91,10 @@ export function oreItems(o: DelveObs, landed?: number): readonly { readonly meta
   return all.map((x) => ({ ...x, dug: dug !== null && dug.metal === x.metal ? dug.n : 0 }));
 }
 
-/** The health a rest gave back, as the bar says it beside the health. */
+/** The health a rest gave back, as it is said by her plate. */
 export const restedWords = (n: number): string => `You rested and got back ${n} health.`;
 
-/** What gold is for, on the bar: the trader, where it is spent (LN28), and the events whose choices cost it. */
+/** What gold is for: the trader, where it is spent (LN28), and the events whose choices cost it. */
 // A4 r4 fixer (2026-12-20; L102): a stall sells keepsakes beside its cards, and some events cost gold (content/events.ts).
 export const GOLD_LINE = "Spend it at a stall on cards and keepsakes, or to take a card out of your deck. Some events cost gold too.";
 

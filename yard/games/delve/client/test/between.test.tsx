@@ -46,7 +46,9 @@ import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
 import { deskPair } from "../pair.tsx";
 import { phoneNightRooms, phoneRestLayout } from "../phone/pages.tsx";
-import { BAR_H, PHONE_SIZES } from "../phone/rect.tsx";
+import { PHONE_SIZES } from "../phone/rect.tsx";
+import { besideHer } from "../frame/herself.tsx";
+import { PAST, overBelt, phoneRoom } from "../frame/room.ts";
 import { liftWords } from "../table.tsx";
 import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeShort, forgeTiles, mapBox, offerWords, rewardParts, route, runForge, skipWords, tookWren } from "../views.tsx";
 import { script } from "./scripted.ts";
@@ -714,14 +716,13 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     for (const [w, h] of [[1024, 768], [1440, 900], [1728, 934], [1920, 1080]] as const) {
       const b = boxFor({ w, h }, "desk", client.fillsWindow);
       if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-      const size = { w: b.box.size.w, h: b.box.size.h - 36 };
-      const { clear } = runForge(size);
-      pages.push({ name: `${w}x${h}`, size, at: choicesAt(size, clear), free: size.w - clear });
+      const size = overBelt(b.box.size, "desk"), { clear } = runForge(b.box);
+      pages.push({ name: `${w}x${h}`, size, at: choicesAt(size, besideHer(b.box).from, clear), free: size.w - clear });
     }
     for (const size of PHONE_SIZES) {
-      const rooms = phoneNightRooms(size);
-      const forge = phoneRestLayout(size, { choosing: true, ways: 0, tiles: 7, leftover: 0 }).parts.find((p) => p.name === "forge")!.r;
-      pages.push({ name: `a phone, ${size.w}x${size.h}`, size: { w: size.w, h: size.h - BAR_H }, at: { ...rooms, y: rooms.y - BAR_H }, free: forge.x - rooms.gap });
+      const own = phoneRoom(size, PAST), rooms = phoneNightRooms(own);
+      const forge = phoneRestLayout(own, { choosing: true, ways: 0, tiles: 7, leftover: 0 }).parts.find((p) => p.name === "forge")!.r;
+      pages.push({ name: `a phone, ${size.w}x${size.h}`, size: overBelt(size, "phone"), at: { ...rooms, x: rooms.x + PAST }, free: forge.x + PAST - rooms.gap });
     }
     for (const { name, size, at, free } of pages) {
       const { of } = painted("fell", size, roomsOn(size, at));
@@ -762,8 +763,9 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
   // 2026-12-23, the coordinator: "each room answers the pointer as the button it is (its lamp, its coals, its flames grow
   // brighter), and the one that cannot be used now is dark, with its reason in the tip".
   it("burns a room up under the pointer, and leaves the one no card can use dark, its button shut and saying why", () => {
-    const size = { w: 1440, h: 864 };
-    const at = choicesAt(size, runForge(size).clear);
+    const b = boxFor({ w: 1440, h: 900 }, "desk", client.fillsWindow);
+    if (!b.ok) throw new Error("no box at 1440 by 900");
+    const size = overBelt(b.box.size, "desk"), at = choicesAt(size, besideHer(b.box).from, runForge(b.box).clear);
     const hot = (i: number, glow: Glow): number => {
       const all: [Glow, Glow, Glow] = ["lit", "lit", "lit"];
       all[i] = glow;

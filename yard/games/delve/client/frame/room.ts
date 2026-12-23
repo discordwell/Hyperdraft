@@ -18,7 +18,10 @@ export const PILES_ON_BELT = { w: 48, right: 74 } as const;
 /** How wide she and her plate are on a phone's page with things across it: the crusher's own width at the stall (../phone/pages.tsx `TAKE_OUT_W`). */
 export const NARROW = 90;
 
-/** What a phone's page may stand its things in: over the belt and its stone, left of the two stones. The pages keep an edge of their own round them (phone/rect.tsx `SIDE`, `FOOT`). */
-export const phoneRoom = (s: Size): Size => ({ w: s.w - STONE.phone.w + 10, h: s.h - BELT.phone - LIP.phone + 4 });
+/** How far right a phone's page begins with its own things where she stands at its left. */
+export const PAST = NARROW + 12;
+
+/** What a phone's page may stand its things in, `past` px from its left: over the belt and its stone, left of the two stones. The pages keep an edge of their own round them (phone/rect.tsx `SIDE`, `FOOT`). */
+export const phoneRoom = (s: Size, past = 0): Size => ({ w: s.w - STONE.phone.w + 10 - past, h: s.h - BELT.phone - LIP.phone + 4 });
 /** What a page has over her belt, its whole width. */
 export const overBelt = (s: Size, form: Form): Size => ({ w: s.w, h: s.h - BELT[form] });

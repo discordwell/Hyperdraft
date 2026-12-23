@@ -30,13 +30,14 @@ import { deskPlaces, hillOf, roomStates } from "../hillmap.tsx";
 import { GROUND } from "../skin.tsx";
 import { PLACE } from "../skin/cut.ts";
 import type { Hill } from "../skin/hillmap.ts";
-import { hillMap, roomSeat, wayInto, wrenIn } from "../skin/hillmap.ts";
+import { hillMap, lampIn, roomSeat, wayInto } from "../skin/hillmap.ts";
 import type { Raster } from "../skin/voxels.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { artOf } from "../lastdig.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
-import { BAR, forgeOffers, mapBox, rewardParts, runForge, runParts } from "../views.tsx";
+import { overBelt } from "../frame/room.ts";
+import { forgeOffers, mapBox, rewardParts, runForge, runParts } from "../views.tsx";
 import { doesOf, obsOf, played } from "./deep-run.ts";
 
 const modelOf = (o: DelveObs): Model => ({ obs: o, shown: o, view: null, legal: o.legal, aim: null, raised: null, opening: null, rested: 0, shell: {} as ShellState });
@@ -99,8 +100,8 @@ function render(s: GameState, w = 1440, h = 900, labels = false): string {
 function pictured(s: GameState, w = 1440, h = 900): Hill {
   const b = boxFor({ w, h });
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-  const o = engine.observe({ inner: s, row: [] } satisfies DelveState), map = o.inner.run.map!, room = { w: b.box.size.w, h: b.box.size.h - BAR };
-  return hillOf(map, stopsOpen(o.legal), o.inner.run.act, o.dug ?? [], o.heads ?? {}, deskPlaces(map, mapBox(room)), room, 2);
+  const o = engine.observe({ inner: s, row: [] } satisfies DelveState), map = o.inner.run.map!, room = overBelt(b.box.size, "desk");
+  return hillOf(map, stopsOpen(o.legal), o.inner.run.act, o.dug ?? [], o.heads ?? {}, deskPlaces(map, mapBox(b.box)), room, 2);
 }
 /** A picture drawn part by part, whole. */
 function whole(parts: Generator<void, Raster>): Raster {
@@ -239,7 +240,7 @@ describe("the run page: the act's map", () => {
       for (const [w, h] of SIZE_GRID) {
         const b = boxFor({ w, h });
         if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-        const page = render(s, w, h), room = { w: b.box.size.w, h: b.box.size.h - BAR }, { rooms, signs, size } = deskPlaces(map, mapBox(room));
+        const page = render(s, w, h), { rooms, signs, size } = deskPlaces(map, mapBox(b.box));
         const open = obsOf(s).legal.map((l) => l.key as string);
         for (const stop of map.stops.filter((x) => x.been !== "taken")) {
           const at = `${w}x${h} ${stop.id}`, tag = tagsWithAttr(page, "data-stop").find((t) => t.includes(`data-stop="${stop.id}"`))!, r = rooms.get(stop.id)!, sign = signs.get(stop.id)!;
@@ -264,7 +265,7 @@ describe("the run page: the act's map", () => {
       for (const [w, h] of SIZE_GRID) {
         const page = render(s, w, h), b = boxFor({ w, h });
         if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-        const high = markH(deskPlaces(map, mapBox({ w: b.box.size.w, h: b.box.size.h - BAR })).size);
+        const high = markH(deskPlaces(map, mapBox(b.box)).size);
         const stops = tagsWithAttr(page, "data-stop").map((t) => ({ id: /data-stop="([^"]+)"/.exec(t)![1]!, x: px(t, "left"), y: px(t, "top"), size: px(t, "width") }));
         for (const stop of paysAhead(map)) {
           const own = stops.find((x) => x.id === stop.id)!;
@@ -343,9 +344,9 @@ describe("the run page: the act's map", () => {
     for (const g of harder) expect(plain.has(g), String(g)).toBe(false);
   });
 
-  // Regression (A1 r2 verifier finding 6, G08): the map's mark of where the player stands names the game's hero. The
-  // picture has her there (skin/hillmap.ts), and her name is the tooltip of whoever points at her.
-  it("stands Wren in the last room she dug, her name its tooltip, and no word", () => {
+  // Regression (A1 r2 verifier finding 6, G08): the map's mark of where the player stands names the game's hero. Her
+  // lamp stands there (skin/hillmap.ts), and her name is the tooltip of whoever points at her.
+  it("stands her lamp in the last room she dug, her name its tooltip, and no word", () => {
     const o = obsOf(harderBehind);
     const hero = o.inner.words?.hero ?? "Wren";
     const page = render(harderBehind);
@@ -355,6 +356,7 @@ describe("the run page: the act's map", () => {
     const mark = tagsWithAttr(page, "data-here-mark");
     expect(mark).toHaveLength(1);
     expect(mark[0]).toContain(`data-tip="${hero}"`);
+    expect(tagsWithAttr(page, "data-lamp-here")).toHaveLength(1);
     // G2 verifier, finding 6: break M31 emptied the tooltip's line and this test passed on its title alone.
     expect(mark[0]).toContain(`data-tip-line="${hero} is here."`);
     const { map } = o.inner.run, hill = pictured(harderBehind);
@@ -364,15 +366,15 @@ describe("the run page: the act's map", () => {
   });
 
   // The rooms' own boxes are in cells from the picture's foot, so a room's floor is its box's lower edge.
-  it("walks her from where she stands to the edge of the room chosen, over no other room", () => {
+  it("runs her lamp down the tunnel from where it stands to the edge of the room chosen, over no other room", () => {
     for (const s of [board, ...boards, harderBehind]) {
       const hill = pictured(s), seats = hill.rooms.map(roomSeat), next = hill.rooms.flatMap((r, i) => (r.state === "next" ? [i] : []));
       expect(next.length).toBeGreaterThan(0);
       for (const to of next) {
         const way = wayInto(hill, to), end = way.at(-1)!, room = seats[to]!;
         if (hill.at !== null) {
-          const she = wrenIn(hill.rooms[hill.at]!);
-          expect(way[0]).toEqual({ x: she.x + she.pic.w / 2, y: she.y });
+          const lamp = lampIn(hill.rooms[hill.at]!);
+          expect(way[0]).toEqual({ x: lamp.x + lamp.pic.w / 2, y: lamp.y });
         }
         expect(Math.max(room.x - end.x, end.x - room.x - room.w, room.y - 6 - end.y, end.y - room.y - room.h)).toBeLessThanOrEqual(1);
         way.slice(1).forEach((p, i) => {
@@ -403,7 +405,7 @@ describe("the run page as the place it is", () => {
     }
   });
 
-  // The rock covers the page under the bar, and every room stands inside the page, clear of each other and of the forge at
+  // The rock covers the page over her belt, and every room stands inside the page, clear of each other and of the forge at
   // its right, at every size of the grid (screen.clipping).
   it("covers the page with the rock, and keeps every room inside it, clear of the others and of the forge, at every size of the grid", () => {
     for (const s of boards) {
@@ -411,8 +413,8 @@ describe("the run page as the place it is", () => {
       for (const [w, h] of SIZE_GRID) {
         const b = boxFor({ w, h });
         if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-        const room = { w: b.box.size.w, h: b.box.size.h - BAR }, box = mapBox(room), at = `${w}x${h}`;
-        const right = room.w - runForge(room).clear, rooms = [...deskPlaces(map, box).rooms];
+        const room = overBelt(b.box.size, "desk"), box = mapBox(b.box), at = `${w}x${h}`;
+        const right = room.w - runForge(b.box).clear, rooms = [...deskPlaces(map, box).rooms];
         const section = tagsWithAttr(render(s, w, h), "data-section")[0]!;
         expect([px(section, "left"), px(section, "top"), px(section, "width"), px(section, "height")], at).toEqual([0, 0, room.w, room.h]);
         expect(box.w, at).toBeGreaterThanOrEqual(480);
@@ -494,7 +496,7 @@ describe("the reward", () => {
   });
 });
 
-describe("the ore on the run bar", () => {
+describe("the ore on her belt", () => {
   // The voxel packet's ladder (section 7): each metal's ore is its own ink, the skin's for that metal by its name.
   it("fills each metal's nugget with the skin's ink for that metal", () => {
     expect([2, 3, 4].map(metalInk)).toEqual(["var(--game-metal-bluesilver)", "var(--game-metal-lake-iron)", "var(--game-metal-roots-metal)"]);

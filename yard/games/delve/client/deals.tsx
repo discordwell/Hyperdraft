@@ -30,7 +30,7 @@ const CUT = (ink: string): CSSProperties => ({ color: INK.coal, textShadow: `0 1
 
 /** A wager's stone chip: gold with how often once she has won with it, whole stone once tried, dark rock with its letters chalked on until then, and nameless when not yet met. */
 function Chip(props: { readonly mark: DealMark; readonly size: number }) {
-  // On a desk its letters are read at the least size the page's words are (table.tsx `READ`), the run bar's small one too.
+  // On a desk its letters are read at the least size the page's words are (table.tsx `READ`), the belt's small one too.
   const { mark } = props, desk = useForm() === "desk", size = desk ? Math.max(props.size, mark.won > 0 ? 38 : 30) : props.size;
   const s = Math.max(2, Math.round(size / 11));
   const ink = !mark.seen ? INK.basalt : mark.won > 0 ? INK.gold : mark.tried ? INK.stone : INK.peat;

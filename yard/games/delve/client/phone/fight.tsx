@@ -69,7 +69,7 @@ export const INTENT_ROOM = 4 + INTENT_H + 2;
  * With Names on, an intent's chip writes its name under it and on a phone stands a finger's height, its name inside
  * (the shell's `chipRoom` keeps no negative margins with names): its room over a foe's head then. Regression
  * (delve-merge, 2026-12-20): the layout kept the chip's room without names, and at 750 by 340 a foe's "Hidden" stood
- * 14 px into the run bar there was, over the deck's button.
+ * 14 px over the stage's top, on the deck's button of then.
  */
 export const INTENT_NAMED_H = TAP;
 /** The unread stamp's height at a head's scale of 1 (the shell's `UnreadStamp`: 28 a scale), the tallest intent drawn. */
@@ -78,14 +78,14 @@ const STAMP_H = 28;
  * Without Names an intent's chip is drawn 26 px high, the unread stamp 28 (the shell's `UnreadStamp`), each pressed in a
  * tap's height round it (the shell's `chipRoom`): the stamp's press reaches this far over the row's foot, half the tap
  * past its ink. Regression (delve-merge, 2026-12-20; the phone checks): kept to its ink's room, a tall foe's chip took
- * the foot of the run bar's act and deck from a finger. Regression (delve-wiki, 2026-12-21): kept to a chip's 26, the
- * stamp's press stood 1 px into the bar.
+ * the foot of what stood over the stage from a finger. Regression (delve-wiki, 2026-12-21): kept to a chip's 26, the
+ * stamp's press stood 1 px past the stage's top.
  */
 export const INTENT_PRESS_TOP = (STAMP_H + TAP) / 2;
-/** The room over a foe's head its intent takes, by Names: its press under the run bar. */
+/** The room over a foe's head its intent takes, by Names: its press under the page's top. */
 export const intentRoom = (names: boolean): number => 4 + (names ? INTENT_NAMED_H + 2 : INTENT_PRESS_TOP);
 /**
- * The highest a foe's intent's foot stands on a phone, by Names: its press under the run bar. Lifted over its line's rows
+ * The highest a foe's intent's foot stands on a phone, by Names: its press under the page's top. Lifted over its line's rows
  * (fight.tsx `headOver`), it stops here, drawn over the line's top where the rows reach higher (712 by 300, a crawler's
  * three rows beside its forecast's tag).
  */
@@ -207,7 +207,7 @@ export type PhoneFightParts = {
   readonly piles: Rect;
   /** Each figure's column, Wren first: one tap opens its words (rule 1). The rim is the told arrivals' one column. */
   readonly columns: readonly Column[];
-  /** The room a raised card stands in: everything over the course, the bar too; the course and the hand stay live. */
+  /** The room a raised card stands in: everything over the course; the course and the hand stay live. */
   readonly sheet: Rect;
   /** The course's window. A course too long for its blocks at a finger's size scrolls inside it (`scrolls`). */
   readonly courseView: Rect;
@@ -415,8 +415,7 @@ export function phoneRefusal(l: Pick<FightLayout, "course" | "size" | "figures">
   const h = 2 * lineH(13) + 8;
   const plates = Math.min(l.course.y, ...l.figures.map((f) => f.plate.y));
   // A card let go away from every block (the lane's `refusalBox`): its words over the point, clear of the finger and of
-  // the card flying back from there, inside the page under the run bar; under the point where the bar leaves no room
-  // over it.
+  // the card flying back from there, inside the page; under the point where the page leaves no room over it.
   const above = point === undefined ? 0 : point.y - AWAY_OVER - h;
   const y = point === undefined ? plates - AFTER_ROOM - GAP - h : above >= GAP ? above : Math.min(point.y + AWAY_OVER, l.size.h - FOOT - h);
   return { x: Math.round(Math.max(SIDE, Math.min(mid - w / 2, l.size.w - SIDE - w))), y: Math.max(GAP, y), w, h };

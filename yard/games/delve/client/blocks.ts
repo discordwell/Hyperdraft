@@ -50,7 +50,6 @@ export function blockCss(): string {
 ${(["fell", "salt", "hall"] as const).map((p) => `[data-stone="${p}"] { ${boardVars(p)} }`).join("\n")}
 ${BUTTON} { --side: 5px; --side-ink: var(--game-ink-work-deep); border-width: var(--stroke); border-color: var(--game-ink-key); border-radius: 0; padding-bottom: calc(3px + var(--side)); box-shadow: inset 0 calc(-1 * var(--side)) 0 var(--side-ink), 0 3px 0 var(--game-ink-key); transition: translate 90ms ease-out, box-shadow 90ms ease-out; }
 ${BUTTON}:is([data-work-look], [data-thing]) { --side: 7px; }
-[data-region="run-bar"] ${BUTTON} { --side: 4px; }
 ${BUTTON}:is([data-selected="true"], [data-danger="true"]) { --side-ink: color-mix(in srgb, var(--game-ink-key) 45%, transparent); }
 ${LIVE}:active { translate: 0 ${DOWN}px; box-shadow: inset 0 calc(${DOWN - 1}px - var(--side)) 0 var(--side-ink), 0 0 0 var(--game-ink-key); transition-duration: 0s; }
 .mine-title ${BUTTON} { --side-ink: var(--game-ink-coal); }

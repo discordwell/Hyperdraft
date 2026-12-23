@@ -1,5 +1,5 @@
 // What she takes at a reward is seen to go where it is kept, before the page turns (2026-12-23, as asked: "how one page
-// becomes the next, the reward, the card in the hand"): the card taken, or the pair, flies to the deck on the run bar and
+// becomes the next, the reward, the card in the hand"): the card taken, or the pair, flies to the pack on her belt and
 // a keepsake to the ones she carries, each heard as it is taken up and as it lands, and what she leaves sinks where it lies.
 
 import { useLayoutEffect } from "react";
@@ -73,12 +73,12 @@ const LEFT = [`[data-offered]`, `[data-zone="${ZONE.reward}"]>*`, `[data-region=
 
 type Goal = { readonly x: number; readonly y: number; readonly h: number; /** What answers as it lands there. */ readonly answers: Element | null };
 
-/** Where what was taken goes: a card into the deck, a keepsake to the next place in the row of those she carries, which the first one opens beside her gold. */
+/** Where what was taken goes: a card into her pack, a keepsake to the next loop on her belt, the first one's past her ore. */
 function goalOf(took: Took): Goal | null {
-  const deck = document.querySelector(`[data-control="${CONTROL.deck}"]`), more = document.querySelector("[data-relic-more]"), row = document.querySelector("[data-keepsakes]"), gold = document.querySelector(`[data-value-of="${VALUE.gold}"]`);
-  const el = took.relic === null ? deck : (more ?? row ?? gold), r = el?.getBoundingClientRect();
+  const deck = document.querySelector(`[data-control="${CONTROL.deck}"]`), row = document.querySelector("[data-keepsakes]"), ore = document.querySelector("[data-tin-of-ore]")?.parentElement;
+  const el = took.relic === null ? deck : (row ?? ore), r = el?.getBoundingClientRect();
   if (el == null || r === undefined) return null;
-  return took.relic === null || el === more ? { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height, answers: el } : { x: r.right + r.height, y: r.top + r.height / 2, h: r.height, answers: null };
+  return { x: took.relic === null ? r.left + r.width / 2 : r.right + r.height * (el === row ? 0.6 : 1), y: r.top + r.height / 2, h: r.height, answers: took.relic === null ? el : null };
 }
 
 /** A picture's own copy over the page, where it stands: a keepsake leaves the box it was offered in, whose words stay and sink. */
@@ -110,7 +110,7 @@ function crumbles(slab: Element, app: HTMLElement, k: number, run: Run): HTMLEle
   return over;
 }
 
-/** Sends what was taken on its way, on the page it was offered on. The run bar's own place for it answers as it lands. */
+/** Sends what was taken on its way, on the page it was offered on. Her pack answers as a card lands in it. */
 export function Taken(props: { readonly model: Model }): null {
   const took = props.model.took ?? null, lively = useLively(), pace = speedFactor[useSnap().shell.settings.speed];
   useLayoutEffect(() => {

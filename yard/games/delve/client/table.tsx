@@ -4,7 +4,7 @@
 // the page, so a plate always stands under its figure and a laid card in its block. Pure: no React, so the client's
 // tests read it in Node.
 //
-// The page, top to bottom (synthesis 2.1 to 2.3): the run bar; the stage, Wren on the left and the foes toward the
+// The page, top to bottom (synthesis 2.1 to 2.3): the stage, Wren on the left and the foes toward the
 // right, the rim of the light at the right edge where told arrivals wait; the plates under the figures' feet; the course
 // along the floor from Wren toward the foes, the Work at its far end; the hand under it, between its piles.
 
@@ -222,7 +222,7 @@ export const TOLD_CHIP_H = 26 * 0.8 + 14;
  */
 export type FigureShapes = { readonly foes?: readonly number[]; readonly told?: readonly number[]; readonly heavy?: readonly boolean[]; readonly tall?: readonly (number | undefined)[]; readonly lined?: boolean };
 
-/** The room a foe's intent takes over its head, from its figure's top to the run bar: the chips and their gap. */
+/** The room a foe's intent takes over its head, from its figure's top to the page's: the chips and their gap. */
 const INTENT_ROOM = 50;
 
 /** The voxel finals' figures (final/voxel/manifest.json): each one's height, as a share of its picture's ground. */
@@ -399,7 +399,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   const common = Math.min(slot, (to - from) / Math.max(most, COMMON_PACK));
   // A built figure stands at its height beside Wren's as the voxel finals give it (final/voxel/manifest.json
   // `characters.*.height`), so the King stands over his folk and a crawler at Wren's knee; no taller than leaves its
-  // intent under the run bar. A stand-in stands at a foe's height as before (T7 r9 fight unit, 2026-12-11).
+  // intent on the page. A stand-in stands at a foe's height as before (T7 r9 fight unit, 2026-12-11).
   const tallest = room - INTENT_ROOM;
   const full = (i: number): number => {
     const t = shapes.tall?.[i];
