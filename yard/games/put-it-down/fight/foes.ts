@@ -34,10 +34,10 @@ export const KINDS: Readonly<Record<string, Kind>> = {
 /** Where somebody stands when a fight begins: one at her end, the next at his, and so on. */
 export const GROUPS: Readonly<Record<string, Group>> = {
   lunch: { act: 1, rank: "fight", soft: true, foes: ["sitter", "aunt"] },
-  school: { act: 1, rank: "fight", soft: true, foes: ["boy", "sitter"] },
+  school: { act: 1, rank: "fight", foes: ["boy", "sitter"] },
   recital: { act: 1, rank: "fight", foes: ["widow", "boy"] },
   rules: { act: 1, rank: "fight", foes: ["keeper", "sitter"] },
-  moving: { act: 1, rank: "fight", foes: ["aunt", "boy"] },
+  moving: { act: 1, rank: "fight", soft: true, foes: ["aunt", "boy"] },
   party: { act: 1, rank: "hard", foes: ["sitter", "widow", "aunt"] },
   meeting: { act: 1, rank: "hard", foes: ["boy", "keeper", "sitter"] },
   lift: { act: 1, rank: "boss", foes: ["lift", "sitter", "boy"] },

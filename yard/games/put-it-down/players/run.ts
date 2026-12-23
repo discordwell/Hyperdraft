@@ -7,7 +7,7 @@ import { type Mine, TURN_MINUTES, book, game } from "../content/index.ts";
 import { type Fight, broken } from "../fight/beam.ts";
 import { CARDS } from "../fight/cards.ts";
 import { door } from "../fight/door.ts";
-import { ahead } from "./fights.ts";
+import { ahead, turns } from "./fights.ts";
 import { TUNED, WORTH } from "./worth.ts";
 
 type S = RunState<Mine>;
@@ -25,33 +25,32 @@ function dice(seed: number): () => number {
 }
 const most = <T>(from: readonly T[], worth: (x: T) => number): T => from.reduce((a, b) => (worth(b) > worth(a) ? b : a));
 
+/** Plays a turn that was thought out to its end, and thinks again where a draw changed it. */
+function inTurn(think: (f: Fight) => readonly string[]): (f: Fight) => string {
+  let line: readonly string[] = [];
+  return (f) => {
+    const [next] = line;
+    const all = next !== undefined && door.read(f, next) !== null ? line : [...think(f), "end"];
+    line = all.slice(1);
+    return `f:${all[0]!}`;
+  };
+}
+
 // ---------------------------------------------------------------------------
 // He who looks.
 
-/** What the page shows him at a glance: the numbers over their heads, the rungs that go red, and that an end hangs low. */
+/** What the page shows him at a glance: the numbers over their heads, the rungs that go red, and that an end hangs so low that the lesson comes back to him. */
 function glance(f: Fight): number {
   if (door.over(f) === "won") return 1000;
   if (f.down !== null) return -1000;
   const low = Math.min(f.h[0] - f.floor[0], f.h[1] - f.floor[1]);
-  return -f.who.reduce((n, w) => n + w.want, 0) - 9 * broken(f) + 3 * Math.min(4, low) + (f.h[0] + f.h[1]);
+  return -f.who.reduce((n, w) => n + w.want, 0) - 9 * broken(f) - (low <= 1 ? 30 : low === 2 ? 12 : 0) + (f.h[0] + f.h[1]);
 }
-/** One act at a time: whatever makes the best show of it, as near as he can tell, until nothing does. */
+/** Tries a thing, looks what the page shows for it, tries the next on top of it, and never thinks of two ways at once by more than that. */
 function looksFight(d: () => number): (f: Fight) => string {
-  let did = 0;
-  return (f) => {
-    const shown = glance(door.forecast(f));
-    let best = { key: "end", worth: shown + 4 };
-    if (did < 14)
-      for (const a of door.legal(f)) {
-        if (a.kind === "end") continue;
-        const g = door.step(f, a).state;
-        // He is out by some either way, and never by so much that he overlooks an end on the floor.
-        const worth = (door.over(g) === null ? glance(door.forecast(g)) : glance(g)) + (d() - 0.5) * 10;
-        if (worth > best.worth) best = { key: a.key, worth };
-      }
-    did = best.key === "end" ? 0 : did + 1;
-    return `f:${best.key}`;
-  };
+  // He is out by some either way, and never by so much that he overlooks an end on the floor.
+  const worth = (g: Fight): number => glance(g) + (d() - 0.5) * 10;
+  return inTurn((f) => turns(f, 2, 5, worth)[0]!.keys.map((a) => a.key));
 }
 const RARE = ["common", "uncommon", "rare"];
 function looksRoad(s: S, acts: readonly Act<Mine>[], d: () => number): string {
@@ -80,14 +79,19 @@ const MINUTE = 3 / 20;
 /** A key is measured on one hard floor and the lift, and serves on every floor after this one. */
 const often = (left: number): number => 0.35 * left + 0.65;
 const floorsLeft = (s: S): number => 13 - s.path.length;
-/** What keys that belong together are worth beyond themselves. */
-const kin = (id: string, deck: readonly CardInDeck[]): number => ((n) => (CARDS[id]!.build === "starter" ? 0 : 0.35 * Math.min(4, n)))(deck.filter((c) => CARDS[c.id]!.build === CARDS[id]!.build).length);
+/** What keys that belong together are worth beyond themselves: six of a kind win what the first ten lose. The first of them is taken on the hope of more. */
+const kin = (id: string, s: S): number => {
+  if (CARDS[id]!.build === "starter") return 0;
+  const n = s.deck.filter((c) => CARDS[c.id]!.build === CARDS[id]!.build).length;
+  return 0.8 * Math.min(4, n) + (floorsLeft(s) > 6 ? 0.8 : 0);
+};
 function keyWorth(s: S, id: string, level = 0): number {
   if (id === "stuck") return -2.5;
   const has = s.deck.filter((c) => c.id === id).length;
   // Each key more is drawn less often, and what is played once is wanted once.
   const again = has === 0 ? 1 : CARDS[id]!.stays ? 0.2 : 0.6;
-  return ((WORTH[id] ?? 0) + (level > 0 ? (TUNED[id] ?? 0.4) : 0) + kin(id, s.deck)) * again - 0.05 * Math.max(0, s.deck.length - 14);
+  // Half of what was measured is luck, and in a deck that has grown already one more takes less from the rest.
+  return (0.6 * (WORTH[id] ?? 0) + 0.6 + (level > 0 ? (TUNED[id] ?? 0.6) : 0) + kin(id, s)) * again - 0.05 * Math.max(0, s.deck.length - 14);
 }
 const THINGS: Readonly<Record<string, number>> = { oil: 5, cage: 2, rice: 4, webbing: 6, gloves: 7, watch: 2.5 };
 /** What stands on the lid weighs the more, the more stands there. */
@@ -98,7 +102,7 @@ const needs = (s: S): number => 4.5 * TURN_MINUTES * Math.max(1, 0.6 * floorsLef
 const rung = (s: S): number => (s.health <= 5 ? 1.8 : s.health <= 9 ? 1.3 : s.health <= 12 ? 1 : 0.7);
 /** What so many minutes are worth now: past what the floors take they buy rest, and the last of them keep people from coming home. */
 const costs = (s: S, minutes: number): number => MINUTE * minutes * (s.gold - minutes >= needs(s) ? 0.6 : 1) + (s.gold - minutes <= 0 ? 0.8 * floorsLeft(s) + 1.5 : 0);
-const tuneWorth = (s: S, c: CardInDeck): number => (c.level > 0 ? 0 : (TUNED[c.id] ?? 0.4) * often(floorsLeft(s)));
+const tuneWorth = (s: S, c: CardInDeck): number => (c.level > 0 ? 0 : (TUNED[c.id] ?? 0.6) * often(floorsLeft(s)));
 
 /** What a stop is worth on the way, and the best way on from it. */
 function wayWorth(s: S, id: string, seen: Map<string, number>, row: number): number {
@@ -162,22 +166,6 @@ function knowsRoad(s: S, acts: readonly Act<Mine>[]): string {
     }
   }).key;
 }
-/** Plays a turn he has thought out to its end, and thinks again where a draw changed it. */
-function knowsFight(seed: number): (f: Fight) => string {
-  const think = ahead();
-  let line: readonly string[] = [], n = 0;
-  return (f) => {
-    const [next, ...rest] = line;
-    if (next !== undefined && door.read(f, next) !== null) {
-      line = rest;
-      return `f:${next}`;
-    }
-    const all = [...think(f, seed * 31 + n++).map((a) => a.key), "end"];
-    line = all.slice(1);
-    return `f:${all[0]!}`;
-  };
-}
-
 const player = (fight: (f: Fight) => string, road: (s: S, acts: readonly Act<Mine>[]) => string): Player => (s) =>
   s.place.at === "fight" && s.asks.length === 0 ? fight(s.place.fight as Fight) : road(s, game.rules.legal(s));
 
@@ -186,5 +174,9 @@ export const pilots = {
     const d = dice(seed);
     return player(looksFight(d), (s, acts) => looksRoad(s, acts, d));
   },
-  knows: (seed: number): Player => player(knowsFight(seed), knowsRoad),
+  knows: (seed: number): Player => {
+    const think = ahead();
+    let n = 0;
+    return player(inTurn((f) => think(f, seed * 31 + n++).map((a) => a.key)), knowsRoad);
+  },
 };

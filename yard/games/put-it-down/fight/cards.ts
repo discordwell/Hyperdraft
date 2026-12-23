@@ -136,7 +136,7 @@ export const CARDS: Readonly<Record<string, Key>> = {
   upstairs: key("common", "crates", "hers", 2, [{ v: "crate", e: 1, n: 2 }], { does: [{ v: "choose" }, { v: "crate", e: "chosen", n: 2 }] }),
   aside: key("common", "crates", "his", 1, [{ v: "still" }], { does: [{ v: "still", walk: true }] }),
   middle: key("common", "music", "hers", 1, [{ v: "middle" }], { does: [{ v: "middle", plays: 9 }] }),
-  play: key("common", "music", "hers", 2, [{ v: "play", n: 7 }], { cost: 1 }),
+  play: key("common", "music", "hers", 2, [{ v: "play", n: 6 }], { cost: 1 }),
   quiet: key("common", "music", "hers", 1, [{ v: "quiet", all: true }], { cost: 0 }),
   three: key("common", "music", "both", 2, [{ v: "both", n: 3 }], { does: [{ v: "both", n: 4 }] }),
   drop: key("common", "low", "his", 0, [{ v: "drop", e: 0 }], { does: [{ v: "choose" }, { v: "drop", e: "chosen" }] }),
