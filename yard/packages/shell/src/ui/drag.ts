@@ -177,6 +177,7 @@ export class DragStore {
   private state: DragState | null = null;
   private back: DragBack | null = null;
   private backs = 0;
+  private laid: DragState | null = null;
   private readonly listeners = new Set<() => void>();
 
   subscribe = (fn: () => void): (() => void) => {
@@ -187,6 +188,19 @@ export class DragStore {
   get = (): DragState | null => this.state;
 
   getBack = (): DragBack | null => this.back;
+
+  /** Where the pointer let this card go, in the drop that is being answered; null for any other card and at any other time. */
+  letGo = (uid: number): Rect | null => (this.laid?.uid === uid ? { x: this.laid.x - this.laid.grab.x, y: this.laid.y - this.laid.grab.y, w: this.laid.w, h: this.laid.h } : null);
+
+  /** Asks what a drop does, with where it was known to what it sets off (`letGo`). */
+  drop(held: DragState, ask: () => DropResult): DropResult {
+    this.laid = held;
+    try {
+      return ask();
+    } finally {
+      this.laid = null;
+    }
+  }
 
   set(s: DragState | null): void {
     this.state = s;
@@ -377,7 +391,7 @@ export function startDrag(opts: {
     // 2026-12-19): a card lifted 7 px and let go sprang back, and its click picked it up too.
     swallowReleaseClick();
     const held: DragState = { ...s, ...point, ...over(point) };
-    if ((held.over === null && opts.away !== true) || opts.blocked() || opts.onDrop(s.uid, held.over, held) === "none") store.springBack(held, held.over !== null);
+    if ((held.over === null && opts.away !== true) || opts.blocked() || store.drop(held, () => opts.onDrop(s.uid, held.over, held)) === "none") store.springBack(held, held.over !== null);
   };
   /** The drag is taken away: the card lifted springs back from where it is, and nothing is dropped. */
   const cancel = (event: Event) => {
