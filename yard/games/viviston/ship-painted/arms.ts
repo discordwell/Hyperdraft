@@ -22,6 +22,7 @@ export const createArms = (canvas: HTMLCanvasElement): Arms & Kept & { over(her:
     },
     over(her) { ground.her = her; },
     size(w, h, dpr) { sheet.size(w, h, dpr); },
+    along(id, far) { return limbs.along(id, far); },
     ready(looks) { return limbs.ready(looks); },
     rest() { ground.forget(); limbs.forget(); shields.forget([]); sheet.rest(); },
     lost() { return gl.isContextLost(); },

@@ -2,7 +2,6 @@
 // miss it, a press that gives, and what cannot be had says so by a shake of the head and shows what is short.
 
 import type { No } from "../../rules/observe.ts";
-import { sound } from "../sound/mouth.ts";
 import { pace } from "./pace.ts";
 
 /** The pointer has to lie on a thing for so long before it is felt, and two things are never felt nearer than that: a sweep over many of them is silent. ms */
@@ -10,18 +9,24 @@ const RESTS = 50, APART = 80;
 /** What a thing is short of, and where in the bar that stands. */
 const SHORT: Readonly<Partial<Record<No, "racks" | "blood">>> = { racks: "racks", containers: "racks", whole: "blood", blood: "blood" };
 
+type Says = { readonly take: (how: { readonly gain: number }) => void; readonly lay: (how: { readonly gain: number }) => void; readonly no: () => void };
+let sound: Says;
+
 const button = (e: Event): HTMLElement | null => (e.target instanceof Element ? e.target.closest<HTMLElement>("button:not(:disabled)") : null);
 
 let on: HTMLElement | null = null;
+/** Where the mouse was last. An event that says a thing is newly under it does not say whether the mouse moved or the page. */
+let was = { x: -1, y: -1 };
 let felt = 0;
 let resting: ReturnType<typeof setTimeout> | undefined;
 function over(e: PointerEvent): void {
-  const el = button(e);
+  const el = button(e), moved = e.clientX !== was.x || e.clientY !== was.y;
+  was = { x: e.clientX, y: e.clientY };
   if (el === on) return;
   on = el;
   clearTimeout(resting);
   // A finger feels nothing before it presses, and a page that comes under a mouse that lies still has not been pointed at.
-  if (el === null || e.pointerType !== "mouse" || (e.movementX === 0 && e.movementY === 0)) return;
+  if (el === null || e.pointerType !== "mouse" || !moved) return;
   resting = setTimeout(() => {
     if (performance.now() - felt < APART || !el.isConnected) return;
     felt = performance.now();
@@ -50,8 +55,10 @@ function press(e: MouseEvent): void {
   if (el !== null && !el.matches('[data-action-key], [data-control="undo"]')) sound.lay({ gain: -5 });
 }
 
-export function answers(): void {
+export function answers(says: Says): void {
+  sound = says;
   addEventListener("pointerover", over, true);
+  addEventListener("pointermove", (e) => { was = { x: e.clientX, y: e.clientY }; }, { capture: true, passive: true });
   addEventListener("pointerdown", refused, true);
   addEventListener("click", press, true);
 }

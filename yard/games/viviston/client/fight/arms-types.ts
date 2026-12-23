@@ -43,6 +43,8 @@ export type Reach = {
 export type Arms = {
   /** Draws all of them, the last on top, and nothing else on the canvas. `now` in seconds. `calm`: reduced motion. */
   draw(arms: readonly Reach[], now: number, calm: boolean, /** The shields of the ships and hers, over them all. */ shields?: readonly Shield[]): void;
+  /** The middle of an arm so many pixels above its wrist, as it was drawn last; null for one that was not. */
+  along?(id: string, far: number): Spot | null;
   /** The canvas's place in CSS pixels, and pixels for each. */
   size(w: number, h: number, dpr: number): void;
   dispose(): void;
