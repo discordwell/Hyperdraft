@@ -78,6 +78,8 @@ function eyeIn(art: string, model: ReturnType<typeof makeCast>): T.Object3D | nu
   if (subject === null || e === null) return null;
   const { w, h } = profile(subject.id, "blue", true);
   const eye = new T.Object3D();
+  // As its drawing has it: at rest, and not in the posture it was measured in last.
+  model.hold({ t: 0, breath: 0, strike: 0, coil: 0, recoil: 0, sink: 0, leave: 0, held: 0 }, 1, 0);
   model.root.updateMatrixWorld(true);
   const at = new T.Vector3(((subject.flip ? -1 : 1) * e.x * w) / h, -e.y, 0);
   const seen = new T.Raycaster(new T.Vector3(at.x, at.y, 9), new T.Vector3(0, 0, -1)).intersectObject(model.root, true)[0];

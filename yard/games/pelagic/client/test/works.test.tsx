@@ -104,6 +104,20 @@ describe("a number", () => {
   });
 
   // Regression (the film of 2026-12-23): a Wreckfish that ate its last food at the turn's start said 1/1 for five seconds.
+  // Regression (the film of 2026-12-23): it stood at its full 2/2 again while it sank.
+  it("of a guard that sinks is what it died with for as long as it is seen", () => {
+    const water = new Water({ hunt: "a1-first-stragglers", floor: ["rockfish"] });
+    let before: PgState = { inner: water.state, draft: NO_DRAFT, spending: false };
+    const pick = (start: string, has = ""): ActionKey => engine.legal(engine.observe(before)).find((l) => (l.key as string).startsWith(start) && (l.key as string).includes(has))!.key as ActionKey;
+    const guards = engine.step(before, pick("order:", ":g>"));
+    if (!guards.ok) throw new Error(guards.reason);
+    before = guards.state;
+    const plates = stood(playedOn(before, pick("endTurn"), null)).flatMap((x) => x.board.fish.map((f) => f.plate.toughness));
+    const died = plates.indexOf(0);
+    expect(died).toBeGreaterThan(0);
+    expect(new Set(plates.slice(died))).toEqual(new Set([0]));
+  });
+
   it("of a follower that eats as the turn ends is its new one while the hunt still strikes", () => {
     const water = new Water({ hunt: "a1-first-stragglers", kin: ["kin-squid-1"], floor: ["grouper"], food: 6 });
     const id = water.s.followers[0]!.id;
