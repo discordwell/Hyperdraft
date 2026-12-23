@@ -484,6 +484,14 @@ describe("norm", () => {
     const s = press(board({ ...o, hand: ["palm+metal", "halfABridge", "palm"], on: { a1: "f1", a2: "f2" }, crates: 0 }), "strike:a0:f1");
     expect(s.foes.map((f) => f.hull)).toEqual([50 - 9 - 3, 60 - 9 - 3 - 3]);
   });
+  // Its mirrors' every turn made the last fight a short one (2026-12-23).
+  it("shoves the shutters of Absolute and never Absolute itself, whatever hurts it", () => {
+    const at = (people: readonly string[], key: string | null) => { const s = board({ hand: ["palm", "palm", "palm"], foes: ["everythingInItsPlace", "station"], crates: 1, on: { a0: "c0", a1: "f1", a2: "f2" }, city: 9, turn: 2, people }); return (key === null ? end(s) : press(s, key)).foes.slice(0, 2).map((f) => f.hull); };
+    expect(at(["norm"], "throw:c0:f1")).toEqual(at([], "throw:c0:f1"));
+    expect(at(["norm"], null)).toEqual(at([], null));
+    const [whole, shut] = at([], "throw:c0:f2") as [number, number];
+    expect(at(["norm"], "throw:c0:f2")).toEqual([whole, shut - 3]);
+  });
   it("adds nothing for a ship that no hand holds, nor to a squeeze", () => {
     expect(thrown(board({ ...o, on: { a0: "c0", a3: "f2" } }), "throw:c0:f1")).toEqual([43, 60]);
     expect(night(board(o)).foes.map((f) => f.hull)).toEqual([44, 57]);

@@ -1,6 +1,6 @@
 // The lesson: every order that is open in every one of its steps is played, by the rules. And a run knows nothing of it.
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { readRunLog } from "../../../packages/protocol/src/index.ts";
 import { looked } from "../../../packages/shell/src/app/looks.ts";
 import { Store } from "../../../packages/shell/src/app/store.ts";
@@ -34,6 +34,9 @@ const { known } = book.door as Door, six = steps();
 const RIGHT = [["grab:a0:f1", END, END], ["grab:a0:c8", END], ["grab:a0:f1", "grab:a1:f1", END], ["throw:f1:f2"], ["grab:a0:w2", END, END], ["drop:a0", END]] as const;
 const open = (l: Step<State>, s: State): string[] => keys(known, s).filter((k) => opens(l, s, k));
 const press = (l: Step<State>, s: State, key: string): State => { expect(open(l, s)).toContain(key); return step(known, s, key).state; };
+
+// What is learnt here stayed learnt for the files after this one, and three tests of another failed by the order they came in (2026-12-23).
+afterAll(() => { vi.resetModules(); });
 
 describe("the six steps", () => {
   it.each(six.map((l, i) => [l.over, l, RIGHT[i] as readonly string[]] as const))("%s: what is asked for ends well, and says something at every step of the way", (_over, l, right) => {

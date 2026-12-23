@@ -7,7 +7,7 @@ import { beside } from "../client/fight/marks.ts";
 import { rules } from "../client/fight/rules.ts";
 import { caughtIn, type Ev, type Fight, type Move, moveOf } from "../client/fight/seam.ts";
 import { counts } from "../client/fight/left.ts";
-import { line } from "../client/fight/teach.ts";
+import { hush, line } from "../client/fight/teach.ts";
 import type { Goes, Living, Shown, Stage } from "../client/fight/stage.ts";
 import { KINDS } from "../content/foes.ts";
 import { does } from "../client/fight/foretell.ts";
@@ -41,7 +41,7 @@ function paper(canvas: { readonly className: string }): unknown {
   const does: Record<string, unknown> = {
     save: () => void kept.push({ at, own: { ...own } }), restore: () => { const was = kept.pop(); if (was !== undefined) ({ at, own } = was); },
     setTransform: (k: number) => { at = { k, x: 0, y: 0 }; kept = []; }, translate: (x: number, y: number) => { at = { ...at, x: at.x + x * at.k, y: at.y + y * at.k }; }, scale: (k: number) => { at = { ...at, k: at.k * k }; },
-    clearRect: () => { if (canvas.className === "hff-top") { written = []; discs = []; rings = []; plates = []; } }, beginPath: () => { disc = null; }, arc: (x: number, y: number, r: number) => { disc = { x: at.x + x * at.k, y: at.y + y * at.k, r: r * at.k }; }, stroke: () => { if (disc !== null && canvas.className === "hff-top") rings.push({ ...disc, color: String(own["strokeStyle"]) }); }, fill: () => { if (disc !== null && disc.r > 11 && canvas.className === "hff-top") discs.push({ ...disc, after: written.length }); }, measureText: (s: string) => ({ width: wide(String(s)) }),
+    clearRect: () => { if (canvas.className === "hff-top") { written = []; discs = []; rings = []; plates = []; } }, fillRect: () => { if (own["globalCompositeOperation"] === "destination-in" && Number(/([\d.]+)\)$/.exec(String(own["fillStyle"]))?.[1]) <= 0.3) (does["clearRect"] as () => void)(); }, beginPath: () => { disc = null; }, arc: (x: number, y: number, r: number) => { disc = { x: at.x + x * at.k, y: at.y + y * at.k, r: r * at.k }; }, stroke: () => { if (disc !== null && canvas.className === "hff-top") rings.push({ ...disc, color: String(own["strokeStyle"]) }); }, fill: () => { if (disc !== null && disc.r > 11 && canvas.className === "hff-top") discs.push({ ...disc, after: written.length }); }, measureText: (s: string) => ({ width: wide(String(s)) }),
     roundRect: () => { if (canvas.className === "hff-top" && own["fillStyle"] === "rgba(13,23,25,.92)" && [C.good, "#ff9384"].includes(String(own["strokeStyle"]))) plates.push(String(own["strokeStyle"])); },
     fillText: (s: string, x: number, y: number) => { const w = wide(String(s)), left = own["textAlign"] === "left" ? 0 : own["textAlign"] === "right" ? w : w / 2; if (canvas.className === "hff-top" && Number(own["globalAlpha"]) > 0.3) written.push({ s: String(s), x: at.x + (x - left) * at.k, y: at.y + (y - 0.36 * px()) * at.k, w: w * at.k, h: 0.72 * px() * at.k }); },
   };
@@ -1650,4 +1650,38 @@ test("a turn that plays twice as fast has each blow in her as its wound opens", 
     expect(seen.astray.get("f1")?.how, `${fast}`).toBeGreaterThan(0.95);
     stage.dispose();
   }
+});
+
+test("a fight begins with its ships flying in: what is written on them waits until they are there, and her hands and her blood for nothing", async () => {
+  const at = (turn: number): Fight => board({ hand: ["palm:8"], foes: [{ kind: "picket", hull: 17, acts: [{ t: "shot", n: 6, rib: 2 }] }], turn }) as unknown as Fight, has = (...all: string[]): boolean[] => all.map((what) => written.some((q) => q.s === what));
+  for (const [turn, arrives] of [[1, true], [2, false]] as const) {
+    const stage = up(1728, 934, false, false), seen = stage as unknown as { pos: ReadonlyMap<string, Spot>; home: ReadonlyMap<string, Spot> }, s = at(turn), off = (): number => Math.abs((seen.pos.get("f1")?.y ?? 0) - (seen.home.get("f1")?.y ?? 0));
+    stage.show({ see: s, next: s, played: null, clock: () => null, legal: new Set(keys(K, s as unknown as State)) });
+    await opens(stage);
+    let now = 1000; for (let i = 0; i < 3; i++) frame?.((now += 16));
+    expect([off() > 100, ...has("17", "6", "+6", "8", `${s.blood}`)], `turn ${turn}`).toEqual([arrives, !arrives, !arrives, !arrives, true, true]);
+    // It can be taken up in the first picture already.
+    stage.move({ ...(seen.home.get("a0") as Spot) }); expect(stage.canTake).toBe(true); stage.leave();
+    for (let i = 0; i < 80; i++) frame?.((now += 16));
+    expect([off() < 10, ...has("17", "6", "+6", "8", `${s.blood}`)], `turn ${turn}`).toEqual([true, true, true, true, true, true]);
+    stage.dispose();
+  }
+});
+
+test("in the lesson no rule speaks against an order that is only closed there", async () => {
+  // Under a hand on its way to the ship stood "Take the container on top first." (2026-12-23), and no container could be taken.
+  const s = board({ hand: ["palm:5"], foes: ["picket"], crates: 10 }) as unknown as Fight, why = "Take the container on top first.", under = s.things.find((q) => rules.refuses(s, "a0", q.id)?.text === why)!;
+  try {
+    for (const leads of [false, true]) {
+      hush(leads);
+      const stage = up(), seen = stage as unknown as { p(id: string): Spot; pill: string | null; refusal: { readonly text: string } | null };
+      stage.show({ see: s, next: s, played: null, clock: () => null, legal: new Set(["grab:a0:f1"]) });
+      await opens(stage);
+      for (let i = 1; i < 5; i++) frame?.(i * 16);
+      stage.down({ ...seen.p("a0") }); stage.move({ ...seen.p(under.id) }); frame?.(100);
+      expect(seen.pill).toBe(leads ? null : why);
+      stage.up({ ...seen.p(under.id) }); expect(seen.refusal?.text ?? null).toBe(leads ? null : why);
+      stage.dispose();
+    }
+  } finally { hush(false); }
 });

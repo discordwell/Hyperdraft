@@ -352,7 +352,7 @@ export const PEOPLE = {
       n: {}, text: "A ship that is hurt, but not by a squeeze, is shoved into your hands: each hand that holds it squeezes at once.",
       on: {
         anyHurt: (c, _a, _n, f, _x, by) => {
-          if (f.hull <= 0 || squeezed(c, f, by) || c.noted("norm", "shoves") === 1) return;
+          if (f.hull <= 0 || f.kind === "everythingInItsPlace" || squeezed(c, f, by) || c.noted("norm", "shoves") === 1) return;
           c.note("norm", "shoves", 1);
           for (const a of c.holders(f.id)) if (f.hull > 0) c.squeeze(a);
           c.note("norm", "shoves", 0);
