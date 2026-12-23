@@ -23,12 +23,12 @@ export interface CardGame {
 const GAMES: readonly CardGame[] = [
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'The rules on cards have their own letters', at: '2026-12-23T12:10:00Z' } },
+    news: { said: 'Every blow says its own number', at: '2026-12-23T13:55:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'Spells fly at their victims, and fire is woven', at: '2026-12-23T13:25:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'The end stands in the carriage windows', at: '2026-12-23T11:14:00Z' } },
+    news: { said: 'Who dies in a fight falls where it stood', at: '2026-12-23T13:59:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
     news: { said: 'Their face-down cards stir before they answer', at: '2026-12-23T13:58:00Z' } },
@@ -36,7 +36,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'A blow says what it took, where it hit', at: '2026-12-23T13:16:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'A hare in the meadow, and evenings that fall', at: '2026-12-23T12:14:00Z' } },
+    news: { said: 'An evolution glows, opens and stands there large', at: '2026-12-23T14:05:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
     news: { said: 'The Warden roars; a kill has its moment', at: '2026-12-23T12:01:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
