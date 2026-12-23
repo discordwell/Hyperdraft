@@ -19,6 +19,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import type { Difficulty, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useParts, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { GoesOn } from "../../../packages/shell/src/app/GoesOn.tsx";
 import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
 import { awaited, quiet } from "../../../packages/shell/src/art/coming.ts";
 import { HARD_LINE, REGULAR_LINE } from "../../../packages/shell/src/app/NewRun.tsx";
@@ -100,6 +101,7 @@ export function Title(props: ViewProps<Shape>) {
   const onward = going !== null && (
     <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => props.send({ kind: "continue" })}>
       {going.label}
+      <GoesOn going={going} />
     </TipButton>
   );
   return (

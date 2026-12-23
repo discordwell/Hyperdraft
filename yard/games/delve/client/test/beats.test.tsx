@@ -344,7 +344,8 @@ describe("delve's cue table", () => {
 
     // Four walls and two Picks.
     const six = all(...[0, 1, 2, 3, 4, 5].map((n) => on(n))), rates = six.map((b) => struck(b)[0]!.rate);
-    expect(six.map((b) => struck(b)[0]!.gain)).toEqual([0, 1, 2, 3, 4, 5]);
+    // The last is struck an octave down, so it lasts twice as long: it is asked for softer and heard as the fullest (loudness.test.tsx).
+    expect(six.map((b) => struck(b)[0]!.gain)).toEqual([0, 1, 2, 3, 4, 1.5]);
     for (let n = 1; n < 5; n++) expect(rates[n]).toBeGreaterThan(rates[n - 1]!);
     expect(rates[5]).toBeLessThan(1);
     expect([six.map(deep), six.map(dusty)]).toEqual([[false, false, false, false, false, true], [false, false, false, false, false, true]]);
@@ -352,7 +353,7 @@ describe("delve's cue table", () => {
     // One block is struck as ever, twice over too, and a thing beside the course is no part of the row.
     for (const work of [[on(3)], [on(3), on(3)], [on(-1), on(3)]]) for (const b of all(...work)) expect([struck(b), deep(b), dusty(b)]).toEqual([[{ rate: 1, gain: 0 }], false, false]);
     // A block that fires again stays on its step, and what a card does after the Work is the last of it.
-    expect(all(on(0), on(1), on(1), on(2), on(0, "acted")).map((b) => struck(b)[0]!.gain)).toEqual([0, 1, 1, 2, 2]);
+    expect(all(on(0), on(1), on(1), on(2), on(0, "acted")).map((b) => struck(b)[0]!.gain)).toEqual([0, 1, 1, 2, 0]);
     expect(all(on(0), on(1), on(0, "acted")).map(deep)).toEqual([false, false, true]);
     // Past the eighth it climbs no more.
     const ten = all(...Array.from({ length: 11 }, (_, n) => on(n))).map((b) => struck(b)[0]!);

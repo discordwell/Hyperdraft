@@ -24,7 +24,7 @@ import { bedShown, restSaid } from "../road/cove.tsx";
 import { nameOfAnswer, GLYPH, answerKey } from "../road/dark.tsx";
 import { stopsOpen } from "../grid.tsx";
 import { useArrival } from "../road/arrive.ts";
-import { DeckPack, burnedWords, endedWords, lostTo } from "../road/ending.tsx";
+import { DeckPack, endedWords, lostTo } from "../road/ending.tsx";
 import { Deeds } from "../road/deeds.tsx";
 import { standsOver } from "../road/figure.ts";
 import { FerryIn, footOf } from "../road/ferry.tsx";
@@ -298,7 +298,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
         <header>
           <div>
             <h1>{won ? "She sees your light." : "Your light went out."}</h1>
-            <p>{endedWords(won, run, road)} {burnedWords(road)}</p>
+            <p>{endedWords(won, run)}</p>
           </div>
           <div>
             <RunDeal />
