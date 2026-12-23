@@ -22,3 +22,20 @@ export function clearOf(home: Box, about: readonly Box[], room: Box, rest: reado
     .map((box) => ({ box, over: covered(box, about), costs: costs(box) }))
     .reduce((best, one) => (one.over < best.over || (one.over === best.over && one.costs < best.costs) ? one : best)).box;
 }
+
+const middle = (b: Box) => ({ x: b.left + b.width / 2, y: b.top + b.height / 2 });
+const CORNER = 0.12; // of its width a line keeps from the corner of what it comes out of
+
+/** Where a line toward `to` comes out of what is held up, a card and its words: at the foot for all that lies lower, at the head for what lies
+ * higher, else at the side that faces it. It comes out of the part that is nearest, so that no word is crossed while it is read. */
+export function leavesAt(parts: readonly Box[], to: { x: number; y: number }): { x: number; y: number } {
+  const off = (b: Box) => Math.hypot(Math.max(b.left - to.x, 0, to.x - b.left - b.width), Math.max(b.top - to.y, 0, to.y - b.top - b.height));
+  const b = parts.reduce((near, one) => (off(one) < off(near) ? one : near)), at = middle(b), foot = b.top + b.height;
+  if (!off(b)) return at;
+  if (to.y >= b.top && to.y <= foot) {
+    const x = to.x < at.x ? b.left : b.left + b.width;
+    return { x, y: at.y + ((to.y - at.y) * (x - at.x)) / (to.x - at.x) };
+  }
+  const y = to.y > foot ? foot : b.top, x = at.x + ((to.x - at.x) * (y - at.y)) / (to.y - at.y), most = b.width * (0.5 - CORNER);
+  return { x: Math.max(at.x - most, Math.min(at.x + most, x)), y };
+}
