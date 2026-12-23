@@ -214,6 +214,24 @@ it('a room goes on until the next one is there, and one that stays is not begun 
   expect(rooms()).toEqual(['hall gone', 'storm gone']);
 });
 
+it('a sharp first moment does not hold the body of a blow down', async () => {
+  vi.stubGlobal('OfflineAudioContext', class extends Context {
+    constructor(_: number, readonly frames: number) { super(); }
+    startRendering = async () => {
+      const buffer = this.createBuffer(1, this.frames, 48_000), data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = 0.12 * Math.sin((2 * Math.PI * 300 * i) / 48_000) * Math.exp(-i / 4800) + (i > 20 && i < 60 ? 0.22 : 0);
+      return buffer;
+    };
+  });
+  const { askedOf, drawVoice } = await import('./player');
+  for (const level of [0, -3, -8]) {
+    const data = (await drawVoice('hit', { ms: 300, level, draw() {} }, 0))!.getChannelData(0);
+    const { most, peak } = await loudness([data, data], 48_000); // both loudspeakers
+    expect(Math.abs(most - askedOf(level))).toBeLessThan(1);
+    expect(peak - most).toBeLessThan(13);
+  }
+});
+
 it('loudness is what the standard says: a tone of 997 Hz at full scale is -3 LUFS', async () => {
   for (const rate of [48_000, 32_000]) {
     const tone = Float32Array.from({ length: rate * 2 }, (_, i) => Math.sin((2 * Math.PI * 997 * i) / rate));
