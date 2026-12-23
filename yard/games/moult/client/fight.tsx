@@ -44,7 +44,7 @@ import { rulesOf, useMeanings } from "./pages/meaning.tsx";
 import { ALL, aimed as aimedAt, alone, did, dry, laid, meant, named, spoken, usePasses, would } from "./stage/castnow.ts";
 import { quiet } from "./stage/quiet.ts";
 import type { Over } from "./overhead.ts";
-import { GAP as BESIDE, MISSES, SAYS, SWELLS, overHeads } from "./overhead.ts";
+import { GAP as BESIDE, MISSES, SAYS, SWELLS, boxOf, overHeads } from "./overhead.ts";
 import { groundOf } from "./stage/scene.ts";
 import { Dragged, OVER_A_FOE } from "./hand/Dragged.tsx";
 import { Entry, EntrySlip, HAND_CSS, Inked, phoneNeeds, useMeasure } from "./hand/Entry.tsx";
@@ -68,7 +68,7 @@ import type { Needs } from "./stage/phone.tsx";
 import { PhoneCard, PhoneLook, PhoneSheet, phoneJars, phoneSpots, tagsAt } from "./stage/phone.tsx";
 import { CORNER, CORNER_CSS, Corner, cornerHigh } from "./stage/Corner.tsx";
 import { AGAIN, AT_A_FOE, EmptyPlaces, JAR_CSS, JarFace, JarSays, LIFTS_CSS, Lifts, jarCard, rackPlaces, rowWith, spotIn } from "./stage/Rack.tsx";
-import { BAR_H, HERO, countField, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, landing, layoutOf, presentedHand, standing, wordOf, withWords } from "./table.tsx";
+import { BAR_H, HERO, countField, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, landing, layoutOf, meansAt, presentedHand, standing, wordOf, withWords } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -305,14 +305,12 @@ function AimLine(props: { readonly names: string; readonly over: string | null }
   return null;
 }
 
-/** How wide the meanings beside a card are, at the page's size and at the card's. */
-const MEANS_W = 300;
-/** What the rules' words on a card mean, beside it while it is pointed at: not for a pointer only passing over. */
-function Meanings(props: { readonly text: string; /** From the slip's left edge, and from its foot. */ readonly x: number; readonly foot: number }) {
+/** What the rules' words on a card mean, while it is pointed at: not for a pointer only passing over. */
+function Meanings(props: { readonly text: string; /** From the slip's left edge, and from its foot. */ readonly x: number; readonly foot: number; readonly w: number }) {
   const means = useMeanings(props.text);
   if (means === undefined) return null;
   return (
-    <span className="tip" style={{ position: "absolute", bottom: props.foot, left: props.x, width: MEANS_W, boxSizing: "border-box", padding: "6px 13px 11px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--line)", animation: "comes-late .16s .4s both", ["--fs-sm" as string]: "16px", lineHeight: 1.25 }}>
+    <span className="tip" style={{ position: "absolute", bottom: props.foot, left: props.x, width: props.w, boxSizing: "border-box", padding: "6px 13px 11px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--line)", animation: "comes-late .16s .4s both", ["--fs-sm" as string]: "16px", lineHeight: 1.25 }}>
       {means.node}
     </span>
   );
@@ -484,12 +482,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     if (jar >= 0 && card.tip !== undefined && m.aim !== card.uid) return <JarSays wide={l.window.x + l.window.w} says={card.face.text} tip={card.tip} by={jars[jar] ?? jars[jars.length - 1]!} foot={l.rack.y + l.rack.h} />;
     const i = cards.findIndex((c) => c.uid === card.uid), spot = spots[i];
     if (spot === undefined) return null;
-    const { up, foot, rect: r, laid } = slipAt(card, entries[i]!);
+    const { up, foot, rect: r, laid } = slipAt(card, entries[i]!), means = meansAt(l, r.x + r.w / 2, overs.map((o) => boxOf(o, heads.get(o.id)!)));
     return (
       <span key={`${card.uid}${up ? "up" : ""}`} data-peek="" data-peek-of={card.uid} data-slip={up ? "held" : "read"} data-tip-clear="" data-then={grown.get(card.uid)?.is} aria-hidden="true" style={{ ...at(r), pointerEvents: "none", zIndex: "calc(var(--z-live) + 2)" }}>
         <EntrySlip face={{ ...card.face, uid: -1 }} laid={laid} paint={state.playable} foot={foot} />
         {isGlued(card.uid) && <Glue w={laid.w} h={laid.h} />}
-        {!up && <Meanings text={card.face.text} x={Math.max(l.window.x, Math.min(l.window.x + l.window.w - MEANS_W, r.x + r.w / 2 - MEANS_W / 2)) - r.x} foot={r.y + r.h - l.feet.y + 6} />}
+        {!up && <Meanings text={card.face.text} x={means.x - r.x} w={means.w} foot={r.y + r.h - l.feet.y + 6} />}
       </span>
     );
   };
@@ -521,7 +519,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   };
   const signs = new Map(enemies.filter((e) => !climbs(e) && (e.enemy as string) !== MAN).map((e) => [e.uid, signsOf(e)]));
   const pic = miniatureOn(l.stage, l.floor - l.stage.y), rim = phone ? 0 : 28;
-  const heads = overHeads([...signs].flatMap(([uid, { sign, across, bare }]): Over[] => ((f) => (sign === null || f.face !== undefined ? [] : [{ id: f.id, x: f.intent.x, foot: f.intent.y, intent: sign, other: across, bare }]))(placed(enemyId(uid)))), { from: hero.feet.x + hero.height * 0.16, to: pic.x + pic.w - rim, top: pic.y + rim }, phone);
+  const overs = [...signs].flatMap(([uid, { sign, across, bare }]): Over[] => ((f) => (sign === null || f.face !== undefined ? [] : [{ id: f.id, x: f.intent.x, foot: f.intent.y, intent: sign, other: across, bare }]))(placed(enemyId(uid))));
+  const heads = overHeads(overs, { from: hero.feet.x + hero.height * 0.16, to: pic.x + pic.w - rim, top: pic.y + rim }, phone);
   return (
     <div data-region="fight" data-deadly={deadly ? "" : undefined} data-won={won ? "" : undefined} data-bare={painted ? undefined : ""} style={{ position: "absolute", inset: 0, ["--pace" as string]: pace }}>
       <Inked />
