@@ -74,8 +74,8 @@ const openWord = (el: HTMLElement): void => {
   // A word that is broken over two lines is two boxes, and the first of them is where it begins.
   const on = el.closest(CARD), box = (x: Element | null | undefined): DOMRect | null => x?.getBoundingClientRect() ?? null;
   const own = el.closest("[data-card]:not(.hf-wide)"), under = box(own?.querySelector(".hf-words")), edge = box(on), sheet = box(own);
-  // The card's own picture is all that lies over its words.
-  const pic = sheet !== null && under !== null ? { left: sheet.left, right: sheet.right, top: sheet.top, bottom: under.top } : box(on?.querySelector(".hf-organ"));
+  // The card's own picture is all that lies over its words; in a list of the new look that is her hand under them.
+  const pic = sheet !== null && under !== null ? { left: sheet.left, right: sheet.right, top: sheet.top, bottom: under.top } : box(on?.querySelector(".hf-organ, .lk-shows"));
   word.open(el, [means(el.dataset["word"] ?? "", nowOf(el))], (it, page) => {
     const at = el.getClientRects()[0] ?? el.getBoundingClientRect(), read = readBeside(on ?? el);
     const lay = () => past(at, edge, it.offsetWidth, it.offsetHeight, page, read, pic, [...el.getClientRects()]), broad = lay();
