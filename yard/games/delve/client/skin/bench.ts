@@ -99,6 +99,7 @@ export const benchTop = cached(3, key => {
   }
   vice(put, box, b.vice.x, b.vice.foot);
   shavings(put, b);
+  pick(put, lamp.x+22, lamp.foot-9, Math.min(58,b.labels.x-lamp.x-32));
   lampOn(r, box, lamp.x, lamp.foot);
   return r;
 });
@@ -167,6 +168,19 @@ function shavings(put: Put, { vice, lamp, top }: Bench) {
     const x = vice.x+20+noise(i,1,2)%50, y = Math.min(top.y+top.h-2,vice.foot-14+noise(i,2,3)%18);
     if (x < lamp.x-3 || x > lamp.x+16) put(x,y,1+noise(i,3,4)%3,1,tone(I.ash,noise(i,4,5)%4));
   }
+}
+
+/** Her pick, laid down: its handle along the planks, its head across. */
+function pick(put: Put, x: number, y: number, long: number) {
+  put(x+2,y+3,long-6,1,tone(I.oak,-4));
+  for (let a=0;a<long-4;a++) { put(x+a,y,1,1,tone(I.oak,3)); put(x+a,y+1,1,2,tone(I.oak,(a>>2)%5 === 0 ? -1 : 0)); }
+  put(x+4,y,9,3,tone(I.scarf,-1)); put(x+4,y,9,1,tone(I.scarf,2));
+  for (let b=-11;b<=10;b++) {
+    const at = x+long-3-Math.round(b*b/22), w = Math.abs(b) > 8 ? 2 : Math.abs(b) > 4 ? 4 : 5;
+    put(at+1,y+b+3,w,1,tone(I.oak,-4));
+    put(at,y+b+1,w,1,tone(I.iron,-2)); put(at,y+b+1,1,1,tone(I.iron,3));
+  }
+  put(x+long-6,y-1,7,5,I.brass); put(x+long-6,y-1,7,1,tone(I.brass,3));
 }
 
 function lampOn(r: Raster, box: Box, x: number, foot: number) {
