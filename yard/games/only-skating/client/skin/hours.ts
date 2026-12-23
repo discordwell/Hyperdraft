@@ -70,6 +70,14 @@ export const HOURS: Readonly<Record<string, Hour>> = {
   'oil-lamps-low': { sky: [.46, .5, .92], far: .36, rim: [1, .56, .2], haze: { her: [.22, .27, .44], them: [.18, .2, .3] }, falls: 'nothing' },
   // Under one sulphur lamp, in the drizzle.
   'street-light-drizzle': { sky: [.5, .46, .74], far: .6, rim: [1, .78, .3], haze: { her: [.28, .31, .38], them: [.2, .22, .34] }, falls: 'rain' },
+  // The Provost's square: a flat noon with the colour gone out of it; and after curfew, one lamp.
+  'grey-noon': { sky: [.6, .98, 1.02], far: .9, rim: [.8, .84, .96], haze: { her: [.3, .37, .46], them: [.28, .34, .43] }, falls: 'nothing' },
+  'after-curfew': { sky: [.26, .3, .58], far: .36, rim: [.6, .62, 1], haze: { her: [.19, .24, .42], them: [.13, .17, .33] }, falls: 'nothing' },
+  // The corn market, the air thick with chaff.
+  'dusty-afternoon': { sky: [1.24, .98, .66], far: .92, rim: [1, .74, .42], haze: { her: [.38, .36, .42], them: [.33, .3, .38] }, falls: 'ash' },
+  // The tram stop: a wet evening; and the last hour of the night, with one lamp a long way off.
+  'wet-headlamp': { sky: [.52, .5, .82], far: .6, rim: [1, .7, .46], haze: { her: [.23, .31, .48], them: [.2, .24, .4] }, falls: 'rain' },
+  'dark-one-lamp': { sky: [.24, .26, .5], far: .34, rim: [1, .72, .4], haze: { her: [.2, .25, .41], them: [.14, .18, .33] }, falls: 'rain' },
 };
 /** An hour nobody has named: the act's own light. */
 export const PLAIN: Hour = { sky: [1, 1, 1], far: 1, haze: { her: [.27, .42, .62], them: [.32, .4, .64] }, falls: 'ash' };
