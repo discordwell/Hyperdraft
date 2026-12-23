@@ -48,7 +48,7 @@ import { eats, falling, growsUp, pours, rising } from "./feeds.ts";
 import { behindLights, farOff, glareAt, jets, jetted, lampAt, newSparks, rests, stepSparks } from "./sparks.ts";
 import { RUN, homeward, metIn, planKey, runOf, scoreOf, swellsOf } from "./rehearse.ts";
 import type { Over } from "./numbers.ts";
-import { STANDS, makeRoom } from "./numbers.ts";
+import { STANDS, makeRoom, writtenNow } from "./numbers.ts";
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
 import type { LaneWay, Spots } from "./stand.ts";
@@ -186,7 +186,7 @@ export type StopNow = Moving & { open: number; fish: number; way: Way | null; re
 /** A mote of what happens. */
 export type Bit = { readonly kind: "spark" | "bubble" | "ring" | "mend"; x: number; y: number; vx: number; vy: number; readonly r: number; readonly life: number; age: number; readonly col?: string };
 /** A number that flies: what a blow takes, or what is gained. `count`: a long chain's, which goes on adding up. */
-export type Drop = { x: number; y: number; s: string; readonly good: boolean; age: number; readonly count?: string; /** How hard the blow was that took it, 0 to 1. */ readonly hard?: number; /** Where it makes room for those after it (numbers.ts). */ to?: Pt; /** It beat the hunter. */ last?: true };
+export type Drop = { x: number; y: number; s: string; readonly good: boolean; age: number; readonly count?: string; /** How hard the blow was that took it, 0 to 1. */ readonly hard?: number; /** What is written over it, which it does not go up behind. */ readonly under?: number; /** Where it makes room for those after it (numbers.ts). */ to?: Pt; /** It beat the hunter. */ last?: true };
 
 /** What a chain's numbers are numbers of. */
 export type Tally = "grow" | "hit" | "hurt" | "food";
@@ -294,8 +294,17 @@ export class Scene {
   private roomed = 0;
   /** Of the kin still to come, how many the turn that plays has brought. */
   arrived = 0;
-  /** Food of the bodies that still sink. */
-  private owed = 0;
+  /** Food of the bodies that still sink; the page counts it as it falls out of them (live.ts). */
+  private sinking = 0;
+  get owed(): number {
+    return this.sinking;
+  }
+  private set owed(n: number) {
+    if (n === this.sinking) return;
+    this.sinking = n;
+    this.owes();
+  }
+  owes: () => void = () => {};
   /** Food that has set out for the heap and is not told yet to be there. */
   private flown = 0;
   /** The rehearsal of the plan (rehearse.ts): its score, the plan it is of, and when it began. */
@@ -840,7 +849,7 @@ export class Scene {
   over(): Over {
     const px = Math.max(34, 22 / this.m.k);
     // On a phone that writes a rule along the top of the water, none goes up behind that.
-    return { px, wide: this.m.W, top: folds(this.board, this.m) ? 58 + px * 0.5 + 24 / this.m.k : 0 };
+    return { px, wide: this.m.W, top: folds(this.board, this.m) ? 58 + px * 0.5 + 24 / this.m.k : 0, written: writtenNow(this) };
   }
   /** A number comes up, and those there make room for it. */
   tells(now: Drop): void {

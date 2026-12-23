@@ -568,6 +568,8 @@ export const THING = {
 
 /** `data-zone`: where a card flies from and to (a `card` beat). The floor and the sources are where a laid card stands. */
 export const ZONE = { hand: "hand", draw: "draw", discard: "discard", exhausted: "exhausted", floor: "floor", sources: "sources", fall: "fall" } as const;
+/** What a card of words hides as little of as it can (Tip.tsx `TIP_SPARE`): what she weighs a card by, all alike. The lead, 2026-12-23: a card's words lay over the strikes and her life. */
+export const SPARED = { "data-tip-spare": "fight" } as const;
 /** Where a keepsake hangs, as a place cards come out of: what it draws or takes back for her comes from there. */
 export const keptZone = (relic: string): string => `kept:${relic}`;
 export const readKept = (place: string): string | null => (place.startsWith("kept:") ? place.slice(5) : null);

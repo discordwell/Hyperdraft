@@ -37,6 +37,19 @@ describe("numbers", () => {
         }
       });
 
+  // The lead, 2026-12-23: what the topmost kin lost lay under the number of the hunter's own strike.
+  it.each([["under it", 340], ["on it", 296]] as const)("none over the number of a strike that comes: struck %s", (_, y) => {
+    const strike = { x: 1310, y: 294, w: 62, h: 34 };
+    for (const hard of [0, 0.3, 1]) {
+      const [d] = makeRoom([], { x: 1290, y, s: "−2", good: true, hard, age: 0 }, { ...DESK, written: [strike] });
+      for (let age = 0; age < STANDS; age += 0.05) {
+        const over = [(wideOf(d!, DESK.px) + strike.w) / 2 - Math.abs(d!.x - strike.x), 0.4 * sizeOf(d!, DESK.px) + strike.h / 2 - Math.abs(heightOf(d!, age, DESK) - strike.y)];
+        expect(Math.min(...over), `${hard} at ${age}`).toBeLessThan(1);
+      }
+      expect(Math.hypot(d!.x - 1290, 0), "it stays by what was struck").toBeLessThan(110);
+    }
+  });
+
   it("leaves in peace what it does not touch", () => {
     const far: Drop = { x: 300, y: 300, s: "−2", good: false, age: 0.1 };
     expect(makeRoom([far], { x: 1400, y: 120, s: "−4", good: true, age: 0 }, DESK)).toEqual([far, { x: 1400, y: 120, s: "−4", good: true, age: 0 }]);

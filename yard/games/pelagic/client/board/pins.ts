@@ -3,6 +3,7 @@
 
 import type { FigureId, Rect } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import type { GlyphName } from "../shape.tsx";
 import type { Board, Fish } from "./board.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { along, clamp, lerp, letter, lifeBox, smooth } from "./measure.ts";
@@ -111,6 +112,15 @@ export function tagOf(b: Pick<Board, "hunter" | "lanes">, m: Measure, w: LaneWay
   const at = along(w.way, now === null ? base : Math.max(base, Math.min(now.came + 64, now.stop - 10)));
   return { x: at.x, y: at.y, fade: now !== null && (now.done || now.came >= now.stop) ? 0 : 1 };
 }
+
+/** What the marks beside a strike's number are. */
+const FLAG: Readonly<Record<string, GlyphName>> = { through: "through", beckon: "beckon", gape: "gape", sword: "sword" };
+export const marksOf = (lane: LaneWay["lane"]): readonly GlyphName[] => lane.flags.flatMap((f) => FLAG[f.split(":")[0]!] ?? []);
+/** Whether a strike says its number on its way: the hunter's own, and what its kin's numbers do not say. */
+export const tagged = (b: Pick<Board, "kin">, lane: LaneWay["lane"]): boolean => {
+  const kin = b.kin.find((x) => x.uid === lane.foe);
+  return byHunter(lane.ref) || lane.hidden || marksOf(lane).length > 0 || (kin !== undefined && kin.view.now.power !== lane.amount);
+};
 
 export function livePins(s: Scene): ReadonlyMap<string, Pin> {
   const lanes = [...s.lanes].map(([ref, l]) => [`lane:${ref}`, tagOf(s.board, s.m, l.way, l)] as const);

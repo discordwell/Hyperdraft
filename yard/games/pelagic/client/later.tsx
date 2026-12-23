@@ -1,5 +1,5 @@
-// The parts of the client that come behind the title (the shell's app/later.ts), the nearest first: the pages between two
-// hunts, for one who skips the story whose words he has already; the story's pictures; what the pages are drawn with; and the
+// The parts of the client that come behind the title (the shell's app/later.ts), the nearest first: the story's first
+// picture, which the build has drawn; the pages between two hunts; the story's other pictures; what the pages are drawn with; and the
 // fight with every picture of the game. Each is fetched once the one before it is here, so on a slow line it has the line to itself. A page come to
 // before its part says it is on its way, and a picture's frame stands bare until what draws it is here. Nothing else of the
 // title's may import what these do, or the title waits for it again (packages/shell/test/first-script.test.ts).
@@ -13,13 +13,14 @@ import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Settings } from "../../../packages/shell/src/ui/Settings.tsx";
 import type { Shape } from "./shape.tsx";
 
+export const FIRST = later(() => import("./first.made.ts"));
 export const PAGES = later(() => import("./pages.tsx"));
 export type Pages = typeof import("./pages.tsx");
 export const STORY = later(() => import("./story.ts"));
 export const DRAWINGS = later(() => import("./drawn.ts"));
 export type Drawings = typeof import("./drawn.ts");
 export const DEEP = later(async () => {
-  for (const first of [PAGES, STORY, DRAWINGS]) await first.want();
+  for (const first of [FIRST, PAGES, STORY, DRAWINGS]) await first.want();
   return import("./deep.ts");
 });
 
