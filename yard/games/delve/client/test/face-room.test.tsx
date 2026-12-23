@@ -24,7 +24,7 @@ import { KINDS, STARTER, kindId } from "../../mechanics/course/kinds.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { LAID_TEXT, laidBox, rowFace } from "../course.tsx";
 import type { DelveObs } from "../shape.tsx";
-import { HAND_WIDEST, HAND_WORDS, READ, cellAt, faceLine, fightLayout, handFull, handSlots, signSize } from "../table.tsx";
+import { HAND_WIDEST, HAND_WORDS, READ, cellAt, faceLine, fightLayout, handFull, handSlots, signSize, withoutWidth } from "../table.tsx";
 import { loosened } from "../line-room.ts";
 import { pinnedOf, readsAt } from "../skin.tsx";
 import { turnOf } from "../turn.tsx";
@@ -99,7 +99,8 @@ const PRINTED = KEYS.flatMap((k) =>
   TIERS.map((tier) => {
     const def = game.content.cards[kindId(k)]!;
     const data = cardData(game, def.id)!;
-    return { k, tier, title: def.name, rarity: def.rarity, text: faceLine(data, tier, cardWidth(def, data, t), t) };
+    const wide = cardWidth(def, data, t);
+    return { k, tier, wide, title: def.name, rarity: def.rarity, text: faceLine(data, tier, wide, t) };
   }),
 );
 
@@ -128,10 +129,14 @@ describe("no card gives its picture away to its signs", () => {
     expect(lost(PRINTED, SMALL_LAYOUT, 11)).toEqual([]);
   });
 
-  it("in a hand of one to ten at every window", () => {
-    const sizes = new Map<string, Size>();
-    for (const { l } of WINDOWS) for (let n = 1; n <= 10; n++) for (const slot of handSlots(l, n)) ((s) => sizes.set(`${s.w} by ${s.h}`, s))(handFull(l, slot, false));
-    for (const [name, size] of sizes) expect(lost(PRINTED, size, size.w > HAND_WIDEST ? HAND_WORDS : 11), name).toEqual([]);
+  it("in a hand of one block to fourteen at every window, each card as wide as the blocks it takes", () => {
+    for (const wide of [1, 2, 3]) {
+      const sizes = new Map<string, Size>();
+      for (const { l } of WINDOWS) for (let n = wide; n <= 14; n++) ((s) => sizes.set(`${s.w} by ${s.h}`, s))(handFull(handSlots(l, [wide, ...Array<number>(n - wide).fill(1)])[0]!, false));
+      const faces = PRINTED.filter((f) => f.wide === wide).map((f) => ({ ...f, text: withoutWidth(f.text) }));
+      expect(faces.length).toBeGreaterThan(0);
+      for (const [name, size] of sizes) expect(lost(faces, size, size.w > HAND_WIDEST ? HAND_WORDS : 11), `${wide} wide, ${name}`).toEqual([]);
+    }
   });
 
   // 2026-12-23, as asked: "nothing one has to read stands under 16 px at 1728 wide, in the hand too".
@@ -139,7 +144,7 @@ describe("no card gives its picture away to its signs", () => {
     const b = boxFor({ w: 1728, h: 934 }, "desk", true);
     if (!b.ok) throw new Error("no box");
     const { l } = WINDOWS.at(-1)!, scale = 934 / b.box.size.h;
-    const sizes = [...[5, 7, 11].map((n) => handFull(l, handSlots(l, n)[0]!, false)), laidBox(cellAt(l.course, 1, 1)), SMALL_LAYOUT];
+    const sizes = [...[5, 7, 14].map((n) => handFull(handSlots(l, Array<number>(n).fill(1))[0]!, false)), laidBox(cellAt(l.course, 1, 1)), SMALL_LAYOUT];
     // At the tiers a forge gives them; on one block, the cards one block wide.
     const oneBlock = (k: KindKey) => cardWidth(game.content.cards[kindId(k)]!, cardData(game, kindId(k))!, t) === 1;
     for (const [i, size] of sizes.entries()) {
