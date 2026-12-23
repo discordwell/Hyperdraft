@@ -161,7 +161,9 @@ const wetFragment = `
   vec3 wan(vec3 c){ return mix(mix(c*light, vec3(.90,.92,.83)*(.62+.38*dot(c,vec3(.3,.5,.2))), pale > 1. ? 0. : pale), vec3(1.,.99,.88), max(0.,pale-1.)); }
   // One freckle in each cell of her skin, none reaching out of its own.
   float freckles(vec3 q, float size){
-    vec3 at = floor(q), r = fract(sin(vec3(dot(at,vec3(41.7,17.3,29.1)),dot(at,vec3(31.1,59.1,11.9)),dot(at,vec3(12.3,37.7,71.3))))*274.4);
+    vec3 at = floor(q), r = fract(at*vec3(.1031,.103,.0973));
+    r += dot(r,r.yxz+33.33);
+    r = fract((r.xxy+r.yxx)*r.zyx);
     float k = size*(.35+.65*r.y);
     return 1.-smoothstep(k*.62,k,length(fract(q)-.32-.36*r));
   }
@@ -171,9 +173,13 @@ const wetFragment = `
     if (dye.a>2.5 && dye.a<3.5) {
       vec3 n = normalize(N);
       vec3 q = mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6)*pos*.145+.4*sin(pos.yzx*.27);
-      c = mix(c, c*vec3(.42,.3,.44), max(.62*freckles(q,.42), .42*freckles(q*2.2+7.,.38)));
-      float shine = max(0.,dot(n,vec3(-.22,.53,.82))), edge = pow(1.-clamp(n.z,0.,1.),2.8);
-      c += .09*pow(shine,9.)+.24*pow(shine,70.);
+      // An arm without strength has none (cephalopods.ts, spent).
+      c = mix(c, c*vec3(.42,.3,.44), smoothstep(.03,.15,c.r-c.g)*max(.62*freckles(q,.42), .42*freckles(q*2.2+7.,.38)));
+      float shine = max(0.,dot(n,vec3(-.22,.53,.82))), edge = 1.-clamp(n.z,0.,1.), wide = shine*shine;
+      edge *= edge*edge;
+      wide *= wide; wide *= wide;
+      float small = wide*wide; small *= small; small *= small;
+      c += .09*wide+.24*small;
       c = mix(c, mix(vec3(.36,.44,.62),vec3(.93,.97,.7),smoothstep(-.25,.6,n.y)), edge*mix(.22,.84,smoothstep(-.4,.7,n.y)));
       gl_FragColor = clear(wan(c),n);
       return;

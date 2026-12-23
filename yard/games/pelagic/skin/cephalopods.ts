@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { hers, p } from './palette.ts'
 import { CUPS, eye, type Cup, type Joint, type Knot } from './sculpt.ts'
-import type { Rig } from './poses.ts'
+import type { Rig, Spent } from './poses.ts'
 
 /** An arm of Maren's: its skin, its pale side and the two rows of cups along that. */
 export function suckers(j: Joint, path: Knot[], spacing: number, side: 1 | -1) {
@@ -56,6 +56,34 @@ export function bottle(j: Joint, glass?: T.Material) {
 /** Some of Maren's arms laid otherwise than she holds them at rest, by their place in `arms` below. */
 export type Arms = Readonly<Partial<Record<number, Knot[]>>>
 
+/** Her health is her arms (the owner, 2026-12-23): for each eighth of it that is gone one is curled up, in this order. The one she holds her ink up with is the last, and before it those she strikes with; on the Bottom, where her fifth is a stump, that is the first. Those that do something in a picture (`busy`) go after the others. */
+const ORDER = [2, 0, 1, 6, 7, 5, 4, 3] as const, INKS = 3
+function ranks(stump: boolean, busy: readonly number[]): readonly number[] {
+  const late = (i: number) => stump && i === 4 ? -1 : busy.includes(i) ? 1 : 0
+  const order: number[] = [...ORDER].sort((a, b) => late(a)-late(b))
+  return ORDER.map((_, i) => order.indexOf(i))
+}
+/**
+ * How she looks with so much of them `lost`, and by END TURN `then` of them: each arm, the first to go first, pale from its
+ * end inward by what is gone of it, and curled up once all of it is; and after them her body. With two left she is white, and
+ * what colour she has is in the two she holds on by.
+ */
+export function spent(lost: number, then = lost): Spent {
+  const share = (all: number, n: number) => Math.max(0, Math.min(1, all-n)), white = lost >= 6-1e-6 ? 1 : then >= 8-1e-6 ? .75 : 0
+  return [...Array.from({ length: 8 }, (_, n) => [share(lost,n) > 1-1e-6 ? 1 : 0, Math.max(share(lost,n), share(then,n)), .3*white] as const), [0, 0, WHITE*white]]
+}
+const WHITE = .74
+/** The line of one curled up small under her, with as many knots as it has at rest: `x` where under her, from her middle. */
+function curled(path: readonly Knot[], root: Knot, x: number, way: 1 | -1): Knot[] {
+  const [cx, cy, cz] = [x-root[0], -18.5-root[1]+.012*x*x, 9-root[2]], n = path.length-2
+  return path.map(([, , , r], i) => {
+    if (!i) return [0, 0, 0, .7*r]
+    const v = (i-1)/n, angle = Math.PI/2-way*2*Math.PI*1.3*v, R = 4.5*(1-.72*v)
+    return [cx+R*Math.cos(angle), cy+R*Math.sin(angle), cz+1.5*v, 2.7*(1-.76*v)]
+  })
+}
+const UNDER = [-21, -12.5, -4, 27, 22, 20.5, 12.5, 4.5] as const
+
 export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean | Arms) {
   j.smooth = true
   const { back, pale } = hers
@@ -75,6 +103,8 @@ export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean |
     head.oval(back, 4, 5, 4, 19, 15, 16, -.1, 3, pale)
     head.oval(back, 3, -3, 3, 19.4, 10, 15, 0, 3, pale)
   }
+  const skin = [dome, head]
+  moves.push(({ eight }) => { const wan = eight?.[8]?.[2] ?? 0; for (const part of skin) part.lies(0, 0, wan) })
   // The far eye turns out away from us, past the edge of her head.
   for (const near of [true, false]) {
     const brow = near ? j.joint(7, 12, 14) : j.joint(19.5, 13.5, 1), R = near ? 6.8 : 6
@@ -93,6 +123,7 @@ export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean |
     const lid = brow.joint(0, 0, R * .5)
     for (const [i, part] of [brow, ball, lid].entries()) part.userData['flat'] = (near ? 28 : 10)+i
     lid.lid(back, R * 1.1, 3, pale, p.pupil)
+    skin.push(brow, lid)
     moves.push(({ t, breath: b, strike: a, recoil: h, coil: c, sink: s, shut = 0, look = [0, 0] }) => {
       // Only a fight's clock runs past one round of her limbs (alive.ts): a drawing's lids are its own.
       const blink = t > 6.4 && t % 7.1 > 6.86 ? Math.sin((t % 7.1 - 6.86) / .24 * Math.PI) : 0
@@ -118,10 +149,12 @@ export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean |
   if (healed) arms[4] = [[14, -1, -1, 6], [24, -2, 2, 5.1], [30, 1, 5, 4.5], [33, 5, 6, 4.3]]
   if (reach === true) arms[4] = [[14, 0, -1, 6], [34, 1, 1, 4.7], [54, -4, 2, 3.6], [73, -14, 3, 2.8], [87, -35, 5, 1.5], [88, -45, 7, 0]]
   else if (reach) Object.assign(arms, reach)
+  const rank = ranks(healed, typeof reach === 'object' ? Object.keys(reach).map(Number) : [])
   arms.forEach((knots, i) => {
     const [x, y, z] = knots[0]!, arm = j.joint(x, y, z)
     const path = knots.map(([a, b, c, r]): Knot => [a - x, b - y, c - z, r])
     suckers(arm, path, j.detail ? 3.4 : 5.5, i < 4 ? -1 : 1)
+    arm.bends(path, curled(path, knots[0]!, UNDER[i]!, i === 0 || i === 1 || i === 2 ? -1 : 1))
     // Where another's arm goes round this one, and which way it runs there (client/board/holdfast.ts).
     for (const [name, k] of [['elbow', 1], ['wrist', 2]] as const) if (path[k]) arm.joint(path[k]![0], path[k]![1], path[k]![2]).name = name + i
     if (healed && i === 4) {
@@ -132,11 +165,14 @@ export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean |
       const glass = arm.joint(-5, -19, 12); glass.rotation.z = -.32
       bottle(glass)
     }
-    moves.push(({ t, strike: a, recoil: h, coil: c }) => {
-      const lead = i === 4 || i === 5
-      arm.rotation.z = .061 * Math.sin(2 * t + i * 2.13) + (lead ? (i === 4 ? .32 : .04) : i === 6 ? .89 : -.31) * a + (i < 4 ? .56 : -.68) * h + (lead ? .35 : 0) * c
+    moves.push(({ t, strike, recoil, coil, eight, inks = 0 }) => {
+      const lead = i === 4 || i === 5, [over, tip, wan] = eight?.[rank[i]!] ?? [0, 0, 0], able = 1-over, a = strike*able, h = recoil*able, c = coil*able
+      arm.lies(over, tip, wan)
+      arm.rotation.z = .061 * able * Math.sin(2 * t + i * 2.13) + (lead ? (i === 4 ? .32 : .04) : i === 6 ? .89 : -.31) * a + (i < 4 ? .56 : -.68) * h + (lead ? .35 : 0) * c
       arm.scale.x = 1 + (lead ? .58 : .13) * a - .25 * h
       arm.scale.y = 1 - (lead ? .18 : .03) * a
+      // In a fight it is up over her head (client/board/ink/), and not here too.
+      if (i === INKS) arm.visible = inks < .98, arm.scale.multiplyScalar(Math.max(.02, 1 - inks))
     })
   })
 }
