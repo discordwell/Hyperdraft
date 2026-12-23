@@ -42,12 +42,15 @@ const deck = (list: string): Part[] => { const joined = list.split(',').filter(B
 let parts: Part[] = q.has('start') ? partsOf(STARTER_BODY).map((p) => (p.id.startsWith('arm:') ? { ...p, size: Number(q.get('start') || 1.3) } : p)) : q.has('deck') ? deck(q.get('deck')!) : q.has('things') ? things(Number(q.get('things'))) : q.has('folk') ? folk(q.get('folk')!) : q.has('what') ? [{ id: 'one', kind: 'gland', what: q.get('what')!, at: Number(q.get('place') ?? 0.42), ...(q.has('way') ? { way: q.get('way') as 'own' | 'metal', level: 1 } : {}) }] : q.has('kind') ? [{ id: 'one', kind: q.get('kind')!, at: Number(q.get('at') ?? 0.42), around: Number(q.get('around') ?? 1), size: Number(q.get('size') ?? 1), level: Number(q.get('level') ?? 0) }] : q.has('run') ? run(Number(q.get('run'))) : journey(Number(q.get('n') ?? 0));
 const v: View = { from: (q.get('from') ?? 'side') as NonNullable<View['from']>, zoom: Number(q.get('zoom') ?? 1), turn: Number(q.get('turn') ?? 0), x: Number(q.get('x') ?? 0), y: Number(q.get('y') ?? 0) };
 if (q.has('part')) v.part = q.get('part')!;
+if (q.has('fight')) parts = parts.filter((p) => p.what !== 'greatArm');
 ship.view(v);
 if (q.has('wound')) q.get('wound')!.split(',').forEach((w, i) => ship.wound(i, Number(w)));
 if (q.has('fold')) ship.arms(false);
 if (q.has('hold')) ship.reach(q.get('hold')!.split(',').map((h) => h.split(':').map(Number)).map(([arm, x, y]) => ({ arm: arm!, x: x!, y: y! })));
 const done = ship.set(parts).then(() => { if (q.has('lift')) void ship.set(parts.map((p) => (q.get('lift')!.split(',').includes(p.id) ? { ...p, hurt: 0.97 } : p))); if (q.has('age')) for (const a of q.get('age')!.split(',')) { const [id, k] = a.split('@'); ship.age(id!, Number(k)); } });
-Object.assign(window, { ship, byHand, pace, deck, partsOf, KINDS, THINGS, FOLK, ARMS_OF_HER: Object.keys(ARM), journey, run, start: partsOf(STARTER_BODY), ready: done.then(() => true) });
+/** One whole fight in one hand: ?fight&manner=pen */
+const scene = byHand && q.has('fight') ? import('./fight-still.ts').then((m) => done.then(() => m.fight(ship, byHand))) : null;
+Object.assign(window, { ship, byHand, scene, pace, deck, partsOf, KINDS, THINGS, FOLK, ARMS_OF_HER: Object.keys(ARM), journey, run, start: partsOf(STARTER_BODY), ready: (scene ?? done).then(() => true) });
 
 const far = $<HTMLInputElement>('far'); far.value = String(parts.length); $('n').textContent = far.value;
 far.oninput = () => { $('n').textContent = far.value; };
