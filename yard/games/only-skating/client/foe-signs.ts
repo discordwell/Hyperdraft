@@ -38,12 +38,9 @@ export const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
   eat: "floor",
   seize: "wheel",
   penance: "bell",
-  load: "strongbox",
   squeeze: "grabbed",
   push: "debt",
   sign: "sign",
-  // T7 r2 (looker-rules 3): the Pay Wagon's call, new at T5 r4, drew the unknown glyph between the arrival and the hit.
-  wages: "wages",
   heckle: "heckled",
   frame: "framed",
   aim: "aim",
@@ -52,4 +49,4 @@ export const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
   pocket: "hook",
 };
 /** The words whose number a player reads on the chip: how much, how many tricks, the points the net waits for. The rest are a glyph alone. */
-export const MECH_NUMBERED: ReadonlySet<string> = new Set(["polish", "heave", "net", "fee", "sand", "penance", "load", "squeeze", "wages", "aim"]);
+export const MECH_NUMBERED: ReadonlySet<string> = new Set(["polish", "heave", "net", "fee", "sand", "penance", "squeeze", "aim"]);

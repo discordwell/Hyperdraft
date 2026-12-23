@@ -165,6 +165,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     ultimates: KINDS.filter((k) => r.ultimates.has(k)),
     letsGo: (land ?? thing)?.letsGo ?? 0,
     ...((land ?? thing)?.goesOn === true ? { goesOn: true } : {}),
+    ...((land ?? thing)?.longest === undefined ? {} : { longest: (land ?? thing)!.longest! }),
     brings: land?.brings ?? false,
     wins: r.won,
     took,

@@ -842,6 +842,7 @@ export function LandMark(props: { readonly end: End; readonly then?: EndNumbers 
   const gone: CSSProperties = props.then === null ? { opacity: 0.35 } : {};
   const told = (now: number | null, n: N | null): CSSProperties => (now === n ? {} : wouldCome(WOULD_ON_PAPER));
   const sign = (n: N | null): ReactNode => (n === UNSURE ? <Glyph name="unknown" size={phone ? 11 : 15} /> : n);
+  const under = !phone && e.ultimates.length > 0 ? 1 : 0;
   return (
     <ActionButton
       actionKey={e.key}
@@ -888,13 +889,22 @@ export function LandMark(props: { readonly end: End; readonly then?: EndNumbers 
         </span>
       )}
       {!phone && e.ultimates.length > 0 && <EdgeWord word={ULTIMATE} />}
-      {e.trick !== undefined && <EdgeWord word={e.trick.name} trick over={!phone && e.ultimates.length > 0} edge={phone} goes={then?.trick === false} />}
+      {e.trick !== undefined && <EdgeWord word={e.trick.name} trick over={under} edge={phone} goes={then?.trick === false} />}
+      <BestLine end={e} then={then} over={under + (e.trick === undefined ? 0 : 1)} phone={phone} />
       {e.goesOn === true && <GoesOn size={phone ? 18 : 30} />}
       {claimsOf(e).map((s, i) => (
         <Claim key={i} says={s} />
       ))}
     </ActionButton>
   );
+}
+
+/** That a landing would be the longest line of the run, which the golden hand comes for (`mechanics/line/hand.ts`), with the tricks in it: as it stands, or as the card looked at makes it. */
+export function BestLine(props: { readonly end: Pick<End, "longest">; readonly then: EndNumbers | null; readonly over: number; readonly phone: boolean }): ReactNode {
+  const now = props.end.longest ?? 0;
+  const then = props.then === null || props.then.longest === UNSURE ? now : (props.then.longest ?? 0);
+  const n = Math.max(now, then);
+  return n === 0 ? null : <EdgeWord word={`Best line: ${n}`} best over={props.over} edge={props.phone} comes={then > now} goes={then < now} />;
 }
 
 /** The part that leaves her turn going on after this landing, on the button's corner. */
@@ -908,16 +918,17 @@ function GoesOn(props: { readonly size: number }) {
 }
 
 /**
- * A word on the top edge of a button that ends the turn: the Ultimate a landing lands, and the spot's trick (`trick`) by
- * its name, over the Ultimate where both stand (`over`). On a phone the Ultimate is the button's first row; `edge` keeps
+ * A word on the top edge of a button that ends the turn: the Ultimate a landing lands, the spot's trick (`trick`) by its
+ * name, and the run's longest line (`best`), each over as many of the others as stand there (`over`). On a phone the Ultimate is the button's first row; `edge` keeps
  * the other on the edge there.
  */
-export function EdgeWord(props: { readonly word: string; readonly trick?: boolean; readonly over?: boolean; readonly phone?: boolean; readonly edge?: boolean; /** The card looked at would spoil it. */ readonly goes?: boolean }) {
+export function EdgeWord(props: { readonly word: string; readonly trick?: boolean; readonly best?: boolean; readonly over?: number; readonly phone?: boolean; readonly edge?: boolean; /** The card looked at would spoil it. */ readonly goes?: boolean; /** The card looked at would make it so. */ readonly comes?: boolean }) {
   const trick = props.trick === true;
   const small = props.phone === true || props.edge === true;
-  const ink: CSSProperties = trick ? { background: "var(--paper)", color: "var(--on-paper)", border: "2px solid var(--hot)" } : { background: "var(--game-spin)", color: "var(--ink)" };
+  const onEdge = trick || props.best === true;
+  const ink: CSSProperties = props.best === true ? { background: "var(--game-brass)", color: "var(--ink)", border: "2px solid var(--ink)" } : trick ? { background: "var(--paper)", color: "var(--on-paper)", border: "2px solid var(--hot)" } : { background: "var(--game-spin)", color: "var(--ink)" };
   return (
-    <span className="display" data-words="line" {...(trick ? { "data-does-trick": "" } : {})} style={{ whiteSpace: "nowrap", borderRadius: 4, ...ink, ...(small && !trick ? { fontSize: PHONE.text, lineHeight: 1, padding: "0 4px" } : { position: "absolute", bottom: `calc(100% + ${props.over === true ? 19 : 0}px)`, left: "50%", transform: "translateX(-50%)", padding: small ? "0 4px" : "1px 6px", fontSize: small ? PHONE.text : "var(--fs-sm)", lineHeight: small ? 1.1 : undefined, zIndex: 1 }), ...(props.goes === true ? { textDecoration: "line-through", opacity: 0.6 } : {}) }}>
+    <span className="display" data-words="line" {...(trick ? { "data-does-trick": "" } : {})} style={{ whiteSpace: "nowrap", borderRadius: 4, ...ink, ...(small && !onEdge ? { fontSize: PHONE.text, lineHeight: 1, padding: "0 4px" } : { position: "absolute", bottom: `calc(100% + ${(props.over ?? 0) * (small ? 15 : 21)}px)`, left: "50%", transform: "translateX(-50%)", padding: small ? "0 4px" : "1px 6px", fontSize: small ? PHONE.text : "var(--fs-sm)", lineHeight: small ? 1.1 : undefined, zIndex: 1 }), ...(props.goes === true ? { textDecoration: "line-through", opacity: 0.6 } : {}), ...(props.comes === true ? { animation: wouldCome().animation } : {}) }}>
       {props.word}
     </span>
   );

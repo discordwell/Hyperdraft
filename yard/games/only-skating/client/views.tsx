@@ -59,6 +59,7 @@ import { HOME_PEOPLE, PERSON_CANVAS, PrizeTray, Sellers } from "./sellers.tsx";
 import { StashPlace, WORK } from "./stash.tsx";
 import { TurnedUp } from "./trace.tsx";
 import { faceOf, sceneOf } from "./table.tsx";
+import { offTo } from "./ways.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -239,7 +240,7 @@ function Run(props: Props) {
     <>
       <Bar {...props} map={false} />
       <div data-region="run" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }}>
-        {o !== null && map !== undefined && <ZineMap map={map} open={stopsOpen(m.legal)} w={r.w} h={r.h} act={o.run.act} reads={readsOf(o.run)} />}
+        {o !== null && map !== undefined && <ZineMap map={map} open={stopsOpen(m.legal)} w={r.w} h={r.h} act={o.run.act} reads={readsOf(o.run)} bound={offTo(m.shown, m.obs)} />}
         {o !== null && (
           <div style={{ position: "absolute", left: 16, top: 12 }}>
             <PartNote part="bolt_cutters" relics={o.run.relics} />

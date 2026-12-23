@@ -24,13 +24,13 @@ import { foeLineOf } from "./data.ts";
 import { fire, lastTrick, spinsCounted, standing as standing_, staysNow, stood, twoToned } from "./effects.ts";
 import { breakAims } from "./foes.ts";
 import { habitsAtTurnEnd, wholeFight } from "./habits.ts";
-import { giveHand, handFor } from "./hand.ts";
+import { giveHand, handFor, tricksIn } from "./hand.ts";
 import { deal, dealAll, dealThing, heldPuts, landingOf, landingShares } from "./landing.ts";
 import { landPrice, ridePrice, thingPrice } from "./observe.ts";
 import { armOut, bringReceiver, heldUp, velvetOf, weigh } from "./park.ts";
 import { hatPays, partBlock, partDid } from "./parts.ts";
 import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
-import { landCost, landCosts, spotLands, spotNow, spotOut, spotTurnEnds, targetNow } from "./spots.ts";
+import { landCost, landCosts, spotBehind, spotLands, spotNow, spotOut, spotTurnEnds, targetNow } from "./spots.ts";
 import type { SpotRow } from "./spot-verbs.ts";
 import { freshLine } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
@@ -55,7 +55,7 @@ const holds = (es: EncSim, k: Parameters<typeof part>[0]): boolean => es.run.rel
 /** The foes she may land on now: every one standing in reach, or only the grabber while grabbed. */
 export function landable(es: EncSim, s: LineState): readonly EnemyUid[] {
   const g = grabber(es, s);
-  return g !== null ? [g] : es.enc.enemies.filter((e) => e.hp > 0 && !spotOut(es, s, e.uid as number)).map((e) => e.uid);
+  return g !== null ? [g] : es.enc.enemies.filter((e) => e.hp > 0 && !spotOut(es, s, e.uid as number) && !spotBehind(es, s, e.uid as number)).map((e) => e.uid);
 }
 
 /** The thing in the row she may land on now, or null: none while a foe has her Grabbed, who is all she can land on. */
@@ -131,6 +131,7 @@ function problemOf(es: EncSim, payload: string): string | null {
       if (!standing(es, p.foe)) return `No foe ${p.foe} stands to land on.`;
       if (mustRide(es, s)) return RIDE_FIRST;
       if (spotOut(es, s, p.foe)) return `${foeLabel(es, p.foe)} is roped off this turn.`;
+      if (spotBehind(es, s, p.foe)) return `They stand before ${foeLabel(es, p.foe)}: land on one of them, and it goes on through.`;
       const g = grabber(es, s);
       return g !== null && g !== p.foe ? `${foeLabel(es, g)} has you Grabbed: you can land only on ${foeLabel(es, g)}.` : null;
     }
@@ -280,6 +281,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   const velvet = velvetOf(es);
   const before = velvet === null ? null : { uid: velvet.uid, hp: velvet.hp };
   const hand = handFor(es, s);
+  s.longest = Math.max(s.longest, tricksIn(s));
   const started = new Map(es.enc.enemies.map((e) => [e.uid as number, e.maxHp]));
   // The cards that changed this landing's multiplier are heard as it is counted.
   if (standing_(es, s, "allSpin") > 0 && barSize(bar) > bar.spin) stood(es, s, "allSpin");

@@ -94,7 +94,7 @@ export function lies(root: T.Object3D, at: Sign, wide: number, N = 40): number {
 }
 
 /** Lays the mark on a spot's set where its line says (`sign`), and keeps it as the page says it stands. */
-export function chalkOn(root: T.Group, sign: (wide: number) => Sign) {
+export function chalkOn(root: T.Group, sign: (wide: number) => Sign | null) {
   const stands = { wake: { value: 0 }, strike: { value: 0 }, rub: { value: 0 }, time: { value: 0 } }, dye = { value: new T.Vector3(...WHITE) }, dirt = { value: new T.Vector3(...INK) };
   const paint = new T.ShaderMaterial({
     transparent: true, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
@@ -109,7 +109,8 @@ export function chalkOn(root: T.Group, sign: (wide: number) => Sign) {
     fit(wide: number): void {
       for (const m of marks) { m.removeFromParent(); m.geometry.dispose(); }
       marks = []; root.updateWorldMatrix(true, true);
-      const all = solids(root), on = sign(wide), l = lay(all, on, wide); if (l === null) return;
+      const on = sign(wide); if (on === null) return;
+      const all = solids(root), l = lay(all, on, wide); if (l === null) return;
       const { hit, n, right, up, R } = l;
       // Pale as chalk itself: whoever marked it had a pen.
       const tone = hit.object.geometry.getAttribute('pigment') as T.BufferAttribute | undefined, a = hit.face!.a;

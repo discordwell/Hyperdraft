@@ -159,21 +159,20 @@ const uidOf = (g: Game, s: GameState, key: FoeKey): number => read(g, s).enc.ene
 
 describe("no rule forbids a first-turn kill (LN601: a very strong line may fell a boss on its first turn)", () => {
   const wagon = FIGHTS["a1-boss"]!;
-  it("promise 41: a planted line of the Pay Wagon's health lands and wins the fight on its first turn", () => {
+  const health = (s: GameState): number => read(game, s).enc.enemies.reduce((n, e) => n + e.hp + e.block, 0);
+  it("promise 41: a planted line of the health of the Pay Wagon and the two men before it lands on them and wins the fight on its first turn", () => {
     expect(wagon.tier).toBe("boss");
     const s0 = start("a1-boss");
-    const hp = read(game, s0).enc.enemies.find((e) => e.enemy === foe("pay_wagon"))!;
-    const s = withLine(game, s0, hp.hp + hp.block);
+    const s = withLine(game, s0, health(s0));
     expect(read(game, s).enc.turn).toBe(1);
-    const after = endTurn(game, s, `land:${uidOf(game, s, "pay_wagon")}`).state;
+    const after = endTurn(game, s, `land:${uidOf(game, s, "unpaid")}`).state;
     expect(after.run.lastEncounter?.result).toBe("victory");
     expect(after.run.closed).toContain(fight("a1-boss"));
   });
 
   it("and a line one short of it leaves the wagon standing at 1, the line spent", () => {
     const s0 = start("a1-boss");
-    const w = read(game, s0).enc.enemies.find((e) => e.enemy === foe("pay_wagon"))!;
-    const after = endTurn(game, withLine(game, s0, w.hp + w.block - 1), `land:${uidOf(game, s0, "pay_wagon")}`).state;
+    const after = endTurn(game, withLine(game, s0, health(s0) - 1), `land:${uidOf(game, s0, "unpaid")}`).state;
     expect(read(game, after).enc.enemies.find((e) => e.enemy === foe("pay_wagon"))!.hp).toBe(1);
     expect(lineIn(game, after).cards).toEqual([]);
   });
