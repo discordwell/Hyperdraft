@@ -145,6 +145,15 @@ export const CARDS: Readonly<Record<string, Key>> = {
 
   seesaw: key("uncommon", "rock", "his", 1, [{ v: "swap" }], { cost: 0 }),
   wax: key("uncommon", "rock", "hers", 1, [{ v: "far", n: 2 }], { does: [{ v: "far", n: 3 }] }, once),
+  again: key("uncommon", "rock", "hers", 1, [{ v: "again", n: 4 }], { does: [{ v: "again", n: 6 }] }),
+  shake: key("uncommon", "rock", "hers", 1, [{ v: "shake" }], { does: [{ v: "shake", turn: true }] }),
+  counter: key("uncommon", "crates", "hers", 1, [{ v: "counter", e: 1 }], { does: [{ v: "choose" }, { v: "counter", e: "chosen" }] }),
+  through: key("uncommon", "crates", "his", 1, [{ v: "hit", n: 2 }], { does: [{ v: "hit", n: 3 }] }, once),
+  prop: key("uncommon", "one", "his", 1, [{ v: "prop", e: 0, n: 4 }], { does: [{ v: "choose" }, { v: "prop", e: "chosen", n: 4 }] }),
+  gotit: key("uncommon", "one", "his", 1, [{ v: "one" }], { cost: 0 }),
+  aswere: key("uncommon", "low", "both", 2, [{ v: "back" }], { cost: 0 }),
+  allgot: key("uncommon", "low", "both", 0, [{ v: "burst", n: 3, less: 2 }], { does: [{ v: "burst", n: 4, less: 2 }] }),
+  myback: key("uncommon", "low", "his", 0, [{ v: "crack", e: 0, n: 3 }], { does: [{ v: "crack", e: 0, n: 3 }, { v: "draw", n: 1 }] }),
   straps: key("uncommon", "one", "his", 2, [{ v: "straps", n: 1 }], { does: [{ v: "straps", n: 2 }] }, once),
   tune: key("uncommon", "music", "hers", 1, [{ v: "tune", n: 3, more: 2 }], { does: [{ v: "tune", n: 3, more: 3 }] }, once),
 

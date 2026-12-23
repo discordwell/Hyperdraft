@@ -52,8 +52,8 @@ const thump = (s: Synth, at: number, from: number, to: number, dur: number, peak
 const murmur = (s: Synth, at: number, dur: number, peak: number, fs: readonly number[]): void => fs.forEach((f) => s.chain(s.osc("sine", s.vary(f, 0.004), at, dur), s.env(at, 0.05, dur, peak / Math.sqrt(fs.length))));
 const LOW = [82.4, 110, 146.8, 164.8, 220] as const;
 
-/** The notes five strings are drawn at; every other is one of them, played a little faster or slower. */
-const DRAWN = [98, 164.81, 261.63, 440, 783.99] as const;
+/** The notes six strings are drawn at; every other is one of them, played a little faster or slower. */
+const DRAWN = [98, 164.81, 261.63, 440, 783.99, 1567.98] as const;
 const notes = Object.fromEntries(DRAWN.flatMap((f, i) => ([false, true] as const).map((sour): [string, Patch] => [
   `note.${i}${sour ? ".sour" : ""}`,
   fx(1700, -3, (s) => struck(s, 0, s.vary(f, 0.0035), { dur: s.vary(1.6 - i * 0.14, 0.05), dark: 1.15 - i * 0.12 + s.between(-0.1, 0.1), sour }), 3),
@@ -161,8 +161,8 @@ const PATCHES: Readonly<Record<string, Patch>> = {
 
 // ---- a card's own note ----------------------------------------------------------------------------------------------
 
-/** The white keys from his lowest up, in half tones over the lowest E but one of a piano. */
-const WHITE: readonly number[] = Array.from({ length: 52 }, (_, i) => i + 40).filter((midi) => ![1, 3, 6, 8, 10].includes(midi % 12));
+/** The white keys from his lowest up, the second A of a piano: one for each key there is, and a few over. */
+const WHITE: readonly number[] = Array.from({ length: 72 }, (_, i) => i + 33).filter((midi) => ![1, 3, 6, 8, 10].includes(midi % 12));
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 /** Each hand's cards lie on keys side by side, dealt by steps of `by`, so that cards that come early in the table sound well together. */
 const KEY_OF: ReadonlyMap<string, number> = (() => {
