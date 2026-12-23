@@ -10,6 +10,7 @@ import type { ActionKey, MotionLevel, Rect } from "../../../packages/shell/src/g
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { lastPress } from "../../../packages/shell/src/ui/click.ts";
 import { DARK_WATER } from "./ends.ts";
 import { mapRows } from "./grid.tsx";
 import { type Beater, Fell, type Own, lowEnough } from "./hers.tsx";
@@ -70,6 +71,7 @@ const DRESS = `
 @keyframes slope-she-is-back { from { transform: scale(.3); opacity: 0; } }
 [data-comes="whole"] [data-part="waits"] { animation: slope-stirs 1300ms 420ms cubic-bezier(.16,.8,.3,1) backwards; }
 @keyframes slope-stirs { from { translate: 130px 36px; scale: .8; opacity: 0; } }
+:root:not([data-input="keys"]) [data-slope] [data-stop-kind="last"]:hover { outline: none; }
 [data-ended] [data-stop]:not([data-stop-been="taken"]) { pointer-events: none; }
 [data-ended] [data-lives]:not([data-lives-how="taken"]) { opacity: .16; }
 [data-ended] [data-lives-how="taken"] { opacity: 1; }
@@ -194,6 +196,9 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   };
 
   const point = (e: PointerEvent | FocusEvent) => {
+    // A mouse that still lies where it pressed the page before points at nothing: CONTINUE and END TURN lie where the boss does.
+    const press = lastPress();
+    if ("clientX" in e && press !== null && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 4) return;
     const id = (e.target as Element).closest<HTMLElement>("[data-stop]")?.dataset["stop"] ?? null;
     if (id === pointed) return;
     const s = id === null ? undefined : map.stops.find((x) => x.id === id);
@@ -249,7 +254,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
       </div>
     </>
   );
-  const attrs = { "data-region": "slope", "data-slope": alive ? "alive" : "", ...(ended === undefined ? {} : { "data-ended": alive ? "alive" : "", ...(boss ? { "data-ended-by": "boss", "data-ended-act": act } : {}) }), ...(coming ? { "data-comes": how.how } : {}), ...(wakes ? { "data-slope-wakes": "" } : {}), onPointerOver: point, onClickCapture: pressing, onPointerLeave: () => setPointed(null), onFocus: point, onBlur: () => setPointed(null) };
+  const attrs = { "data-region": "slope", "data-slope": alive ? "alive" : "", ...(ended === undefined ? {} : { "data-ended": alive ? "alive" : "", ...(boss ? { "data-ended-by": "boss", "data-ended-act": act } : {}) }), ...(coming ? { "data-comes": how.how } : {}), ...(wakes ? { "data-slope-wakes": "" } : {}), onPointerOver: point, onPointerMove: point, onClickCapture: pressing, onPointerLeave: () => setPointed(null), onFocus: point, onBlur: () => setPointed(null) };
   return scrolls ? (
     <div ref={box} data-scrolls="down" {...attrs} style={{ ...at(rect), overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain" }}>
       {page}
