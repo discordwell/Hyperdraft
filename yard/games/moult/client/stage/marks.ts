@@ -109,7 +109,7 @@ const RULES: GlyphSet = {
   // A fork.
   tastes: { svg: cut("M6 1.4H8.4V8H10.8V1.4H13.2V8H15.6V1.4H18V9.6C18 12 16.2 13.2 13.8 13.6V22.6H10.2V13.6C7.8 13.2 6 12 6 9.6Z"), title: "Tastes everything first" },
   // An axe.
-  heads: { svg: cut("M10 1.4H13V22.6H10ZM14.4 3.6C17.6 4.2 20.2 3.2 22.2 1.4C23.2 6.2 22.8 11.2 21 15.2C19.2 12.4 17.4 11.4 14.4 11.4ZM5.4 4.2H8.6V10.8H5.4Z"), title: "Wants the head" },
+  heads: { svg: cut("M10 1.4H13V22.6H10ZM14.4 3.6C17.6 4.2 20.2 3.2 22.2 1.4C23.2 6.2 22.8 11.2 21 15.2C19.2 12.4 17.4 11.4 14.4 11.4ZM5.4 4.2H8.6V10.8H5.4Z"), title: "Cuts the worst hurt" },
   // An open hand.
   begs: { svg: cut("M5 3.6H7.8V11H5ZM8.8 1.4H11.6V11H8.8ZM12.6 1.8H15.4V11H12.6ZM16.4 4.2H19.2V11H16.4ZM5 12H16.8L20 8.8L22.6 11L18.4 17.4C17.4 20.8 15.4 22.6 12 22.6C7.8 22.6 5 20.2 5 16Z"), title: "Waits to be hit" },
   // A plate before a bag.
@@ -159,8 +159,6 @@ const STATES: GlyphSet = {
   sees: { svg: cut("M0.8 12C4.6 6 8.2 3.6 12 3.6S19.4 6 23.2 12C19.4 18 15.8 20.4 12 20.4S4.6 18 0.8 12ZM12 7.4A4.6 4.6 0 1 0 12.01 7.4ZM12 9.8A2.2 2.2 0 1 1 11.99 9.8Z"), title: "Sees you" },
   shutDoor: { svg: cut("M3.2 22.6V11.4C3.2 5.8 7.2 1.8 12 1.8S20.8 5.8 20.8 11.4V22.6ZM12 8.4A2.6 2.6 0 0 0 10.8 13.3L10 18H14L13.2 13.3A2.6 2.6 0 0 0 12 8.4Z"), title: "Shut" },
   openDoor: { svg: line(ARCH, 2.6) + cut("M12 7.4L17.2 13.4H14V22.6H10V13.4H6.8Z"), title: "Open" },
-  // Her health, and the line it must not be under.
-  line: { svg: cut("M12 5.2C13.6 2.2 16.8 1.4 19.4 2.8C21.8 4.1 22.6 6.9 21.9 9.4H18.9C19.5 7.6 19.2 6 17.9 5.3C15.8 4.2 13.7 5.6 12 9.4C10.3 5.6 8.2 4.2 6.1 5.3C4.8 6 4.5 7.6 5.1 9.4H2.1C1.4 6.9 2.2 4.1 4.6 2.8C7.2 1.4 10.4 2.2 12 5.2ZM0.6 11H23.4V13.4H0.6ZM3.8 15H20.2L12 23.2Z"), title: "Dead under" },
   // A blow of theirs that her Shell does not stop, and one that no standing cast takes.
   past: { svg: cut("M9.4 1.4H14V8H9.4ZM9.4 16H14V22.6H9.4ZM1 10.4H16V6.6L23 12L16 17.4V13.6H1Z"), title: "Past your Shell" },
   over: { svg: cut("M1 4H15V0.8L22.8 5.8L15 10.8V7.4H1ZM10.6 12.8C7.6 13.8 6 16 6 18.2S7.6 22 10.6 22.8L9.8 18.2ZM13.4 12.8L14.2 18.2L13.4 22.8C16.4 22 18 20.4 18 18.2S16.4 13.8 13.4 12.8Z"), title: "Over the cast" },
@@ -215,7 +213,7 @@ const WAITS: GlyphSet = {
 
 /** The same thing done or standing, by another name: the state is its rule's own number. */
 const SAME: Readonly<Record<string, string>> = {
-  bodiesLeft: "bodies", grave: "buries", ways: "either", on: "stays", headless: "walks", eggs: "broods", count: "knocks", took: "robs", red: "cooks", loaded: "loads", next: "wNext", again: "wTwice", keeps: "strikesFirst", primed: "lit", atFirst: "hair",
+  bodiesLeft: "bodies", grave: "buries", ways: "either", on: "stays", headless: "walks", eggs: "broods", count: "knocks", took: "robs", red: "cooks", loaded: "loads", next: "wNext", again: "wTwice", keeps: "strikesFirst", primed: "lit", atFirst: "hair", worst: "heads",
 };
 const ALL: GlyphSet = { ...RULES, ...STATES, ...WAITS };
 /** Each mark there is, once (tools/outlines.mjs --marks). */

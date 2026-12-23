@@ -65,9 +65,10 @@ export const beasts3: EnemyDef[] = [
   }),
   beast("headsman", "Headsman", {
     acts, hp: 225,
-    moves: [move("sways", "Sways", "hatchet", winds(), aside(9)), move("strikes", "Strikes", "hatchet", strikes(20, 2)), move("holds", "Holds on", "hook", strikes(20, 2))],
+    moves: [move("sways", "Sways", "hatchet", winds(), aside(9), aside(14, PAST)), move("strikes", "Strikes", "hatchet", strikes(20, 2)), move("holds", "Holds on", "hook", strikes(20, 2))],
+    put: [move("spares", "Sways", "hatchet", winds(), aside(9), does("cutsOther", 14))],
     lunge: move("lunge", "Strikes", "hatchet", strikes(16, 2)),
-    rules: [{ is: "heads", under: 15, more: 5 }], grows: { strikes: 3 },
+    rules: [{ is: "worst", on: "sways", n: 14 }], grows: { strikes: 3 },
   }),
   beast("petitioner", "Petitioner", {
     acts, hp: 120,

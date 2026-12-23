@@ -151,7 +151,7 @@ function putsOn(uid: number, e: GameEvent, within: Within): boolean {
 const PLATES: ReadonlySet<string> = new Set([
   "springs", "again", "takesLimb", "staysOn", "shedOff", "climbs", "trips",
   "stops", "disobeys", "sham", "real", "drinks", "whirls", "headless", "roused", "breaks", "cracksYou", "ceiling", "robbed", "drops", "cools", "lays", "undoes", "glues", "blunders",
-  "seen", "looksAway", "tasted", "trims", "sews", "seam", "goesOff", "hair", "bursts", "fastens", "head", "tears", "bare", "sits", "takesRoot", "climbsOut",
+  "seen", "looksAway", "tasted", "trims", "sews", "seam", "goesOff", "hair", "bursts", "fastens", "cutsOther", "tears", "bare", "sits", "takesRoot", "climbsOut",
 ]);
 /** And what one of her own things did, over her. */
 const OVER_HER: ReadonlySet<string> = new Set(["paysOwner"]);
