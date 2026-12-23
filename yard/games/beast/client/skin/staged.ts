@@ -105,7 +105,7 @@ export const STAGED: Readonly<Record<string, Staged>> = {
   steel_bars: {
     kind: "bars", tone: 3, eye: { from: [0.06, 0.1, 1.02], to: [0.02, 0.04, 0], sees: 35 }, middle: [0.49, 0.48], floor: null,
     things: [{ name: "grip", at: [-0.12, -0.08, 0.02], size: 0.95 }, { name: "bar", at: [0.04, 0, 0.02] }],
-    lamp: { sky: 0.03, key: 0.02, rim: 0.03, spark: [[0.03, 0.2, 0.18], 2, 0xffd27a] },
+    lamp: { sky: 0.03, key: 0.02, rim: 0.03, spark: [[0.03, 0.2, 0.18], 1.1, 0xffd27a] },
     marks: [["sparks", 0.52, 0.45, 0.68]],
   },
   // From the floor: the shut box fills the picture, his eyes and his teeth in the slot of its handle, and the moth at its lid.
