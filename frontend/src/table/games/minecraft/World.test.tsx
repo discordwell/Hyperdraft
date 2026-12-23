@@ -240,3 +240,25 @@ it('a blow of theirs at you is on its way as long as one at your mob, however lo
   const wait = (waited: number) => tellingOf(steps, 1, minecraft as never, { others: (s) => s?.by === 'foe', read: () => true, waited }).beats[0];
   expect(wait(12)).toBeGreaterThan(0.25);
 });
+
+it('a card in the hand of a phone says each kind it costs once, with how many of it, and marks what there is too little of', async () => {
+  const wither = { name: 'Wither', kind: 'monster' as const, cost: { iron: 2, redstone: 2 }, attack: 5, health: 5, keywords: ['Flies'], says: '', text: '' };
+  const you = { ...world.you, hand: ['w'], hand_size: 1, materials: { wood: 0, stone: 0, iron: 1, redstone: 2, diamond: 0 } };
+  await open({ ...page, steps: [{ ...page.steps[0], board: { ...world, you, cards: { ...world.cards, w: wither } } }] });
+  const kinds = [...document.querySelectorAll<HTMLElement>('[data-thing="w"] .mc-kind')];
+  expect(kinds.map((k) => [k.querySelector('img')!.alt, k.textContent, k.dataset.short !== undefined])).toEqual([['iron', '2', true], ['redstone', '2', false]]);
+  const said = () => minecraft.says!(wither as never, 'hand'); // its name is not on it there, so it is told with the words
+  vi.stubGlobal('innerWidth', 390);
+  expect(said()).toEqual([]);
+  vi.stubGlobal('innerWidth', 1728);
+  vi.stubGlobal('innerHeight', 934);
+  expect(said()).toEqual(['name']);
+});
+
+it('a square of a base that lets monsters in says so, and one that is lit or built on says nothing', async () => {
+  const base = world.you.base.map((square, q) => ({ ...square, lit: q !== 0 && q !== 7 }));
+  await open({ ...page, steps: [{ ...page.steps[0], board: { ...world, clock: { ...world.clock, now: 'night', next: 'day' }, you: { ...world.you, base } } }] });
+  const says = (q: number) => document.querySelector(`[data-place="sq${q}"]`)!.getAttribute('title');
+  expect(says(0)).toMatch(/^Dark and empty: a monster can come here\./);
+  expect([says(1), says(7)]).toEqual([null, null]);
+});
