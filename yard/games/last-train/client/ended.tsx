@@ -18,6 +18,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { story } from "../bible/story.ts";
 import { isRider } from "../content/riders.ts";
 import { backdropOf } from "./scene.tsx";
@@ -46,6 +47,9 @@ export const wonSaid = (o: Observation): string => `Won on ${DIFFICULTY_NAME[o.r
 
 /** What the next run plays, under its button's words. */
 const onHow = (o: Observation): string => `on ${DIFFICULTY_NAME[o.run.difficulty]}`;
+
+/** How many of his last runs stand in a line `w` wide after their name, each mark as wide as the shell draws it (ui/Past.tsx): none under a button. */
+const marksIn = (w: number, phone: boolean): number => (phone ? Math.min(5, Math.floor((w - 66) / PHONE.tap)) : Math.floor((w - 82) / 20));
 
 /** Each way of coming to a place, and how long it takes, ms at Normal. Nothing waits for any of it: a press is taken from the first frame. */
 const COMES = {
@@ -217,7 +221,7 @@ function Lost(props: Props & { readonly o: Observation }) {
       </div>
       <div data-region="ending-ran" style={{ position: "absolute", left: l.ran.x, top: l.ran.y, width: l.ran.w, fontSize: l.ran.px, fontWeight: 600, lineHeight: 1.25, ...over, ...comes("word", 460) }}>
         <EndLine />
-        <LastRuns named />
+        <LastRuns named most={marksIn(l.ran.w, phone)} />
       </div>
       <Ways send={props.send} choose={l.choose} back={l.back} px={{ choose: l.px.choose, back: l.px.choose }} won={false} style={comes("press", 260)} />
       <AgainButton label={AGAIN} difficulty={o.run.difficulty} send={props.send} style={{ ...at(l.fresh), minWidth: 0, minHeight: 0, padding: 0, background: "none", border: 0, color: "var(--game-ink-plum)", ...comes("press", 260) }}>
