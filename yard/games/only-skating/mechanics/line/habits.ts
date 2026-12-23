@@ -30,8 +30,6 @@ export function habitTrait(h: FoeHabit): TraitDef {
       return { id: "keeps", name: "Finders Keepers", says: `Each turn it eats the last card left in your hand, up to ${numberWord(h.n)}. It coughs them up when it falls.` };
     case "signs":
       return { id: "signs", name: "No", says: `Each turn he bans the kind of trick you played most in your last. Each one you play hits you for ${h.n}.` };
-    case "learns":
-      return { id: "learns", name: "Not Twice", says: `Each trick of the kind you played most last turn hits you for ${h.n}.` };
     case "fat":
       return { id: "fat", name: "Hot Fat", says: `Land on him and hot fat spits back: it hits you for 1 for each ${h.n} health the landing took.` };
     case "seen":
@@ -166,8 +164,8 @@ export function landedOnHabit(es: EncSim, uid: EnemyUid, took: number): void {
   if (n > 0) dealHit(es, { src: "enemy", enemy: uid }, { unit: "enemy", uid }, { unit: "player" }, n, true);
 }
 
-/** Every foe standing that hits her for a kind of trick: by the sign he puts up, or by what he has seen her play. */
-const against = (es: EncSim): ReturnType<typeof having> => [...having(es, "signs"), ...having(es, "learns")];
+/** Every foe standing that hits her for a kind of trick, by the sign he puts up. */
+const against = (es: EncSim): ReturnType<typeof having> => having(es, "signs");
 
 /** A trick has joined the line: one of the kind they are against is a hit on her for each foe that is. */
 export function trickAgainstSign(es: EncSim, s: LineState, kind: Kind | null): void {
@@ -230,12 +228,11 @@ export function habitsAtTurnStart(es: EncSim, s: LineState): void {
     for (const { foe, n } of having(es, "upLate")) setStacks(es, foe, FOE_STATUS.upLate, ((foe.statuses as unknown as Record<string, number>)[FOE_STATUS.upLate] ?? 0) + n);
   }
   const holder = having(es, "signs")[0];
-  const seer = having(es, "learns")[0];
   const before = s.sign;
-  s.sign = holder === undefined && seer === undefined ? null : (mostOf(s.printed) ?? s.sign ?? (holder === undefined ? null : (s.spot.kinds[0] ?? KINDS[0]!)));
-  if (s.sign !== null && s.sign !== before) {
+  s.sign = holder === undefined ? null : (mostOf(s.printed) ?? s.sign ?? s.spot.kinds[0] ?? KINDS[0]!);
+  if (holder !== undefined && s.sign !== null && s.sign !== before) {
     const kind = s.sign;
-    emitMech(es, LINE, FOE_EV.signed, KINDS.indexOf(kind), () => (holder === undefined ? `${foeName(es, seer!.foe.uid)} has seen your ${KIND_WORD[kind].many}.` : `${foeName(es, holder.foe.uid)} puts up a sign: NO ${KIND_WORD[kind].many.toUpperCase()}.`));
+    emitMech(es, LINE, FOE_EV.signed, KINDS.indexOf(kind), () => `${foeName(es, holder.foe.uid)} puts up a sign: NO ${KIND_WORD[kind].many.toUpperCase()}.`);
   }
 }
 

@@ -48,6 +48,8 @@ export type SpotRow = {
   readonly allFight?: true;
   readonly again?: true;
   readonly place?: true;
+  /** A hard fight's: the spot keeps its bonus by kind beside it. */
+  readonly hard?: true;
   /** A thing in the row she can land on, by its name: every one of them gets this share of the landing. */
   readonly target?: { readonly name: string; readonly share: number };
   /** Whether this end of the turn does it, and what comes of it. Asked with the line still up, before anything of the end has happened, of ends she may never choose: it changes nothing. */
