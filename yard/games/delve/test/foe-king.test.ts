@@ -271,7 +271,7 @@ describe("the King takes the card that hurt most, and its block", () => {
       expect(all(open(3))).toBe(all(open(undefined)));
     });
 
-    it("a wall there takes the whole hit, even as it falls; any other standing thing is thrown down; what is laid there and does not stand holds nothing, nor does what lies flat", () => {
+    it("what stands there holds off the first blow, a small wall as it falls and any other thing as it is thrown down; what is laid there and does not stand holds nothing, nor does what lies flat", () => {
       const on = (row: Row, foes: readonly FoePut[] = [], guard = 500) => {
         const f = staffed(row, 0, { guard, foes: [...foes, { ...KING, move: "Blow" }] });
         const turn = asShown(f), c = courseIn(turn.next, game);
@@ -286,6 +286,39 @@ describe("the King takes the card that hurt most, and its block", () => {
       expect(on(["pick"])).toEqual({ lost: 19, signs: [["heaves", { block: 0 }, 19, undefined]], stands: [] });
       const turf = [{ stands: { kind: "turf", health: 5 } }] as const;
       expect([on(turf, [], 0), on(turf, [RANK[0]!], 0)].map((t) => t.signs[0]![0]), "a Hall Miner's strike has laid it flat before his blow").toEqual(["holds", "heaves"]);
+    });
+
+    // 2026-12-23, as asked: "he takes 30 and more from the ones that win, by things one can see coming and answer".
+    it("each time he sets it again that hit gains as much, on Regular and on Hard, and a turn he loses gains it nothing", () => {
+      const wall = [{ stands: { kind: "wall", health: 900 } }] as const;
+      for (const hard of [false, true]) {
+        const deeper = NUMBERS.deeper[hard ? 1 : 0], ups: number[] = [];
+        const f = staffed(wall, 3, { hard });
+        let s = f.s;
+        for (let k = 0; k < 3; k++) {
+          const turn = asShown({ ...f, s });
+          ups.push(did(turn, "heaves", "holds")[0]!.n!);
+          s = turn.next;
+        }
+        const [blow, dark] = hard ? [19, 14] : [13, 10];
+        expect(ups).toEqual([blow, dark! + deeper, blow! + 2 * deeper]);
+      }
+      const deepOf = (s: GameState, f: FoeFight) => stateOfFoe(s, f.foes.at(-1)!)?.own?.["deep"];
+      const first = fight([], { foes: [KING], before: tough }), once = press(first).next, lost = staffed([], 2, { foes: [{ ...KING, stilled: true }] });
+      expect([deepOf(once, first), deepOf(press({ ...first, s: once }).next, first), deepOf(press(lost).next, lost)]).toEqual([undefined, 1, undefined]);
+    });
+
+    it("what stands there holds off its share, a wall its health where that is more, and what is left is hers past any Guard, as Work says", () => {
+      const deep = (row: Row, k: number) => staffed(row, 0, { guard: 500, before: (es, c) => void (c.foes![es.enc.enemies.at(-1)!.uid]!.own = { deep: k }) });
+      const up = 19 + 2 * NUMBERS.deeper[1], GAINS = 5;
+      const holds = (row: Row) => {
+        const turn = asShown(deep(row, 2));
+        return [turn.lost, ...did(turn, "holds", "heaves").map((x) => x.n)];
+      };
+      for (const row of [[{ stands: "cairn" }], [{ stands: { kind: "wall", health: 5 } }]] as const) expect(holds(row)).toEqual([up - NUMBERS.held, NUMBERS.held, up - NUMBERS.held]);
+      expect(holds([{ stands: { kind: "wall", health: up - 1 - GAINS } }])).toEqual([1, up - 1, 1]);
+      expect(holds([{ stands: { kind: "wall", health: up } }])).toEqual([0, up]);
+      expect(asShown(deep([], 2)).lost).toBe(up);
     });
 
     it("the number over his head is what comes over the course, and his Rise is in both", () => {

@@ -401,8 +401,8 @@ export type CourseTurn = {
   readonly left: LeftInHand;
   /** The same with one more card laid on the first block that takes it, for each hand card that acts on the hand, by uid: what shows while it is held. */
   readonly leftIf: Readonly<Record<number, LeftInHand>>;
-  /** The cards of hers, in the hand or laid elsewhere, that would hold The King's blow off her on the block it comes up through (2026-12-23), by uid. */
-  readonly holders: readonly number[];
+  /** The cards of hers, in the hand or laid elsewhere, that would hold The King's blow off her on the block it comes up through (2026-12-23), by uid: what each would leave of it for her, 0 for none. */
+  readonly holders: Readonly<Record<number, number>>;
   /** Each empty block a laid card counts (Leave a Gap), with that card's uid. */
   readonly gaps: Readonly<Record<number, number>>;
   readonly after: Outcome;
