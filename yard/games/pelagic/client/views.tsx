@@ -29,7 +29,8 @@ import { MapKey, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
 import { Fight, fightKeys, sceneOf } from "./later.tsx";
 import { ScenePage } from "./scenes.tsx";
 import type { ActBegun, Model, Shape } from "./shape.tsx";
-import { ART, pageObs } from "./shape.tsx";
+import { ART, pageObs, placeOf } from "./shape.tsx";
+import { useHuntReady } from "./ready.ts";
 import { Rest, Slept } from "./rest.tsx";
 import { Shop } from "./shop.tsx";
 import { Reward } from "./reward.tsx";
@@ -119,6 +120,7 @@ export function runLayout(box: DesignBox, body: Rect): { readonly map: Rect; rea
 /** The run page: the bar; the slope's map with the stops open now; and the key to its marks. */
 function Run(props: Dressed) {
   const o = pageObs(props.model);
+  useHuntReady(o === null ? null : placeOf(o), o?.run.deck.map((c) => c.card as string) ?? []);
   if (o === null) return null;
   const layer = layerOf(props.model);
   const body = bodyOf(props.dress, props.box, o);

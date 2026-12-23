@@ -11,6 +11,8 @@ import type { Motion } from "../../skin/poses.ts";
 import { eyeOf, portrait, profile } from "../../skin/profile.ts";
 import { svg } from "../../skin/sea.ts";
 import { partAt } from "./end.ts";
+import type { Glass } from "./glass.ts";
+import { discard, glass, isWhole, putBy } from "./glass.ts";
 import type { Fore, Measure, Pt, Step } from "./measure.ts";
 import { FORE, SHUT, lerp } from "./measure.ts";
 import { WATER } from "./skin-paint.ts";
@@ -85,11 +87,10 @@ function eyeIn(art: string, model: ReturnType<typeof makeCast>): T.Object3D | nu
 
 const fores = new Map<string, Fore>();
 /** Measured once: the middle of what lies in the first few parts of its length as it strikes, and in the last few; and in the first as its jaws have shut. */
-function foremost(art: string, of?: number): Fore {
+function measured(art: string, of: number | undefined, { root, hold }: ReturnType<typeof makeCast>): Fore {
   const id = `${art} ${of ?? ""}`;
   const had = fores.get(id);
   if (had !== undefined) return had;
-  const { root, hold } = makeCast(art);
   const way = subjectOf(art)?.flip === false ? -1 : 1;
   const at = new T.Vector3();
   const ends = (strike: number): readonly [Pt, Pt] => {
@@ -114,11 +115,15 @@ function foremost(art: string, of?: number): Fore {
   const [front, tail] = ends(1);
   const fore = { at: front, tail, shut: ends(SHUT)[0] };
   fores.set(id, fore);
-  root.traverse((node) => {
-    if (!(node instanceof T.Mesh)) return;
-    node.geometry.dispose();
-    for (const material of [node.material].flat()) material.dispose();
-  });
+  return fore;
+}
+/** Known of every animal the fight has drawn, since it was made (`draw`); of any other, one is made to be measured. */
+function foremost(art: string, of?: number): Fore {
+  const had = fores.get(`${art} ${of ?? ""}`);
+  if (had !== undefined) return had;
+  const model = makeCast(art);
+  const fore = measured(art, of, model);
+  release(model.root);
   return fore;
 }
 
@@ -153,10 +158,38 @@ function soreOf(look: readonly Dot[]): T.Mesh {
 
 const NAMED: readonly string[] = ["lap", ...Array.from({ length: 8 }, (_, i) => [`elbow${i}`, `wrist${i}`, `root${i}`]).flat()];
 
-export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast {
-  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
-  renderer.autoClear = false;
-  renderer.setClearColor(0x000000, 0);
+/** The last hunt's glass, for the next. */
+let left: Glass | null = null;
+function castGlass(): Glass {
+  const had = left;
+  left = null;
+  if (had !== null && isWhole(had)) return had;
+  const on = glass({ alpha: true, powerPreference: "high-performance" });
+  on.renderer.autoClear = false;
+  on.renderer.setClearColor(0x000000, 0);
+  return on;
+}
+/** Called while what was drawn on it still stands, so that its programs are kept. */
+function leave(on: Glass): void {
+  if (left !== null || !isWhole(on)) return discard(on);
+  putBy(on);
+  left = on;
+}
+
+/** Makes, before the first hunt, what its animals are drawn on and with: every one has the skin and the ink round it that Maren has. */
+export function readyCast(act: Act): void {
+  if (left !== null) return;
+  const on = castGlass();
+  const { root } = makeCast("maren", act);
+  root.add(soreOf([{ x: 0, y: 0, rx: 1, ry: 1, rot: 0, col: "#000" }]));
+  on.renderer.compile(root, new T.OrthographicCamera());
+  leave(on);
+  release(root);
+}
+
+export function cast3d(act: Act, torn: boolean): Cast & { readonly canvas: HTMLCanvasElement } {
+  const on = castGlass();
+  const { canvas, renderer } = on;
   const camera = new T.OrthographicCamera(-1, 1, HIGH / 2, -HIGH / 2, 0.01, 50);
   camera.position.z = 10;
   type Made = { readonly art: string; readonly group: T.Group; readonly model: ReturnType<typeof makeCast>; readonly flip: number; readonly tip: T.Object3D | null; readonly maw: T.Object3D | null; readonly eye: T.Object3D | null; readonly arms: readonly T.Object3D[]; /** What else of it the page asks the place of: Maren's wrists, the jelly in Mother Holdfast's lap, where her arms leave her. */ readonly named: readonly T.Object3D[]; /** Its meshes, and the part each is of. */ readonly parts: readonly (readonly [T.Mesh, string | null])[]; /** Those of them that are not the ink round it. */ readonly skin: readonly T.Mesh[] };
@@ -181,6 +214,7 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
     return undefined;
   };
   return {
+    canvas,
     tip: () => tip,
     marks: () => marks,
     fore: foremost,
@@ -276,6 +310,8 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
         }
         if (a === undefined) {
           const model = makeCast(x.art, act, torn);
+          // While it stands by itself, and not as it winds up for its first strike, where the frame has no time for it.
+          for (const n of [undefined, 1]) measured(x.art, n, model);
           const parts: (readonly [T.Mesh, string | null])[] = [];
           model.root.traverse((node) => node instanceof T.Mesh && parts.push([node, partOf(node)]));
           const group = new T.Group();
@@ -361,11 +397,10 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
       }
     },
     destroy() {
+      leave(on);
       for (const x of made.values()) release(x.group);
       for (const x of sores.values()) release(x);
       made.clear();
-      renderer.dispose();
-      renderer.forceContextLoss();
     },
   };
 }
