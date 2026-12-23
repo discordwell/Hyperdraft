@@ -204,7 +204,7 @@ export const ringOf = (card: CardHeld | null) => (place: string, lit: boolean): 
 };
 
 /** A held card over what it may name: small, and over the pointer, so that no number of its own lies on the numbers it would make (the player of 2026-12-22: "4/4" through "4/4"). Over a way in, clear of its cost too. */
-const OVER_ONE = { desk: { w: 84, h: 112, above: 34, way: 84 }, phone: { w: 60, h: 78, above: 34, way: 46 } } as const;
+const OVER_ONE = { desk: { w: 84, h: 112, above: 34, way: 84 }, phone: { w: 64, h: 84, above: 34, way: 46 } } as const;
 
 /** Whether a card has places in the water besides the water: one of those that swim there, or its two ways in. */
 const hasPlaces = ({ at, any }: CardHeld["plays"]): boolean => [...at.keys(), ...(any?.of ?? [])].some((drop) => drop !== DROP.stage && drop !== DROP.pool);
