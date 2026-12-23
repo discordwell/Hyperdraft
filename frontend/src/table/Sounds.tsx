@@ -5,18 +5,20 @@ import { heardFirst, heardIn } from './heard';
 import { usePlay } from './here';
 import type { Lands } from './kit/motion';
 import { landsAt } from './kit/strike';
-import { endsIn } from './module';
 import type { Beat, Board } from './types';
 
 /** What a move does is heard this long after the move, where both are shown at once. */
 const THEN = 0.18;
+/** The voice of the end is drawn to what moves on the last page, so it begins with that page's first picture (`say` counts from it, if it is not sooner than this). */
+const WITH_ITS_PICTURE = 0.06;
 /** The hand is dealt this long after the match begins. */
 const DEALT = 0.45;
 
 const letHear = ({ voice, ...cue }: Cue, theirs = false): void => say(voice, { ...cue, theirs });
 
-/** `covered`: something lies over the board, and the match has not begun for the person. `opens`: it begins now, though moves were made in it already. */
-export function Sounds({ covered = false, opens = false }: { covered?: boolean; opens?: boolean }) {
+/** `covered`: something lies over the board, and the match has not begun for the person. `opens`: it begins now, though moves were made in it already.
+ * `ends`: its last page stands there. */
+export function Sounds({ covered = false, opens = false, ends = false }: { covered?: boolean; opens?: boolean; ends?: boolean }) {
   const { table, board, game } = usePlay();
   const { step, steps, coming, beat, beatMs, lookingBack, over } = table;
   const was = useRef<{ n: number; board: Board; beat: Beat | null; lookingBack: boolean } | null>(null);
@@ -61,11 +63,10 @@ export function Sounds({ covered = false, opens = false }: { covered?: boolean; 
   }, [step, coming, board, beat, lookingBack, game]);
 
   useEffect(() => {
-    if (!over || ended.current) return;
+    if (!over || !ends || ended.current) return;
     ended.current = true;
-    if (over.won !== null) say(over.won ? 'win' : 'loss', { after: endsIn(game, steps) / 1000 }); // what falls with the last blow is heard first
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [over]);
+    if (over.won !== null) say(over.won ? 'win' : 'loss', { after: WITH_ITS_PICTURE });
+  }, [over, ends]);
 
   useHandHeard();
   useLandingHeard(game.id, (coming ?? step)?.by === 'foe');
