@@ -7,8 +7,8 @@ import type { Purse } from "../engine.ts";
 import { armPart, cardPart, personPart } from "../her.ts";
 import { placeOf } from "../her-layer.tsx";
 import { WHEN } from "../../look/errands.ts";
-import { wanted } from "../../look/index.ts";
-import { Box, Figure, Mark } from "../marks.tsx";
+import { wanted } from "../../look/wanted.ts";
+import { Box, Face, Figure, Mark } from "../marks.tsx";
 import { drawn, ease, land, middle, mixed, move, way } from "./flights.ts";
 import type { Counted, Steps } from "./numbers.ts";
 import { numbers } from "./numbers.ts";
@@ -73,6 +73,12 @@ function aboard(id: string, at: DOMRect, k: number): void {
     return { ...seen, scale: mixed(mixed(small, 1, out) + 0.025 * t, 0.07, ease(go)), seen: Math.min(1, come / 0.4, (1 - go) / 0.14) };
   });
 }
+/** In the new look her hand has set them down behind her ribs, and from there their face goes up to its place in the bar (asked for so, 2026-12-23). */
+function faceUp(id: string, from: Spot, nth: number, k: number): void {
+  const face = `.hf-aboard:nth-child(${nth + 1})`, size = innerHeight * 0.085, to = way(from, () => inBar(face), 0.14), wait = 420 * k, ms = 900 * k;
+  move(drawn(<Face id={id} size={size} />), wait, ms, (t) => { const p = to(t); return p === null ? null : { ...p, scale: mixed(0.7 + 0.3 * Math.min(1, t * 4), (innerHeight * 0.04) / size, ease(t)), seen: Math.min(1, t / 0.12, (1 - t) / 0.06) }; });
+  document.querySelector(`.hf-bar ${face}`)?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.95 }, { opacity: 1 }], { duration: wait + ms });
+}
 /** A part goes from her, or from its card where she is not on the page: `home`, away over her stern, or overboard, down. */
 function gone(lay: Lay, id: string, home: boolean, k: number): void {
   // She still has it: the page tells her of it after this.
@@ -113,6 +119,8 @@ function goes(before: Observation, obs: Observation, was: Purse, purse: Purse, p
   // Somebody goes to their place in her, and has a face in the bar once they are there.
   obs.people.filter((p) => !before.people.some((b) => b.id === p.id)).forEach((p) => {
     const lay = press.cards.get(`q${p.id}`) ?? press.thing, large = lay !== null && lay.pic.height > innerHeight * 0.4;
+    const nth = obs.people.indexOf(p), set = wanted && "ask" in before.page && before.page.ask === "aboard" ? placeOf("rib:2") : null;
+    if (set !== null) return faceUp(p.id, set, nth, k);
     if (large) part(lay, personPart(p.id), 0, k); else aboard(p.id, lay?.pic ?? press.source, k);
     document.querySelector(`.hf-bar .hf-aboard:nth-child(${obs.people.indexOf(p) + 1})`)?.animate([{ opacity: 0, scale: 0.4 }, { opacity: 0, scale: 0.4, offset: 0.62 }, { opacity: 1, scale: 1.18, offset: 0.85 }, { opacity: 1, scale: 1 }], { duration: (large ? FLIGHT.part : FLIGHT.person).ms * k * 1.6 });
   });

@@ -252,12 +252,56 @@ export const BITES = {
       thud(b, t + 0.02, 72, 98, 0.3, 0.6, g);
     },
   },
+  /** The Flayer runs along her with every spine turned over: they go in against the grain, one row upon the next, and lift what they are under; then they lie down again, from bow to stern. */
+  "flayer.look": {
+    bus: "effects", takes: 2, ms: 1200, level: -3.5,
+    draw: (b, take, out) => {
+      const g = near(b, 0.12, out), hard = b.strain(1.7, g);
+      points(b, 0, 0.05, 6, 270, 0.55, hard);
+      // Row after row, quicker as it runs: each catches, lifts, and lets go.
+      for (let i = 0; i < 9; i++) {
+        const at = 0.04 + 0.47 * (1 - (1 - i / 9) ** 1.25), f = 190 + i * 17 + take * 12;
+        stretch(b, at, 0.055, [[0, f], [0.055, f * 1.9]], [[0, 60], [0.04, 210], [0.055, 60]], 0.75, hard);
+        thud(b, at + 0.05, 150 - i * 4, 74, 0.07, 0.42, g);
+      }
+      gust(b, [[0, 0], [0.04, 0.6], [0.5, 0.8], [0.58, 0]], "bandpass", [[0, 700], [0.55, 1350]], 0.9, g);
+      wet(b, 0.05, 0.7, 380, 1500, 0.9, g);
+      // Down they lie, a rattle of dull iron.
+      for (let i = 0; i < 6; i++) slab(b, 0.62 + i * 0.036, 250 - i * 14, 0.2 - i * 0.02, g, 0.05);
+    },
+  },
+  /** The Precedent knocks, once, with all of its square ram: there is no edge on it and nothing goes in, the whole rib takes it. Then its three doors shut, one after the other. */
+  "precedent.look": {
+    bus: "effects", takes: 2, ms: 1700, level: 1,
+    draw: (b, take, out) => {
+      const g = near(b, 0.26, out), hard = b.strain(2, g);
+      thud(b, 0, 84 - take * 4, 36, 0.36, 1.25, hard);
+      for (const [i, f] of [88, 132].entries()) slab(b, 0.002 + i * 0.008, f + take * 5, 0.6 - i * 0.2, hard, 0.15);
+      gust(b, [[0, 0], [0.003, 0.8], [0.06, 0]], "bandpass", [[0, 720], [0.06, 300]], 0.8, hard);
+      yields(b, 0.05, 0.3, [[0, 164], [0.25, 108]], 0.8, g);
+      trembles(b, [[0.04, 0], [0.14, 0.5], [0.5, 0]], 54, g);
+      for (const [i, at] of [0.8, 0.9, 0.99].entries()) { const l = [0.6, 0.6, 1][i]!; thud(b, at, 116 - i * 12, 56, 0.16, 0.6 * l, g); slab(b, at + 0.002, 172 - i * 22, 0.45 * l, g, 0.13); }
+    },
+  },
+  /** A Runner is hardly more than a point: it pricks, turns once in there with its small engine, and is gone. */
+  "runner.look": {
+    bus: "effects", takes: 3, ms: 900, level: -5,
+    draw: (b, take, out) => {
+      const g = near(b, 0.12, out), hard = b.strain(1.5, g);
+      thud(b, 0, 196 - take * 10, 82, 0.1, 0.9, hard);
+      gust(b, [[0, 0], [0.002, 0.8], [0.03, 0]], "bandpass", [[0, 1300], [0.03, 700]], 1, hard);
+      slab(b, 0.001, 286 + take * 16, 0.3, hard, 0.05);
+      grind(b, [[0.05, 92], [0.3, 124], [0.54, 104]], [[0.05, 0], [0.16, 0.45], [0.48, 0.4], [0.56, 0]], g);
+      stretch(b, 0.08, 0.4, [[0, 250], [0.4, 330 + take * 18]], [[0, 26], [0.4, 70]], 0.5, g);
+      wet(b, 0.53, 0.72, 420, 1400, 0.7, g);
+    },
+  },
 } as const satisfies Record<string, Drawn>;
 export type Bite = Exclude<keyof typeof BITES, "grip.look" | "squeeze.look" | "letGo.look">;
 
-/** With which sound each strikes there, or takes something: by their ids in the rules. The other large ones bite as the Raider does until each has a picture of its own. */
+/** With which sound each strikes there, or takes something: by their ids in the rules. Whoever has no picture of its own stands as a Raider, and bites as one. */
 const SOUNDS: Readonly<Record<string, Bite>> = {
   picket: "raider.look", greaser: "slick.look", bailiff: "snatcher.look", wrecker: "scavenger.look", limpet: "boarder.look", tagalong: "lurker.look", fireship: "fuse.look", bumboat: "catcher.look",
-  seenAndNotHeard: "ambush.look", usualChannels: "harrow.look",
+  seenAndNotHeard: "ambush.look", usualChannels: "harrow.look", handsToYourself: "flayer.look", ifEveryoneDidThat: "precedent.look", clerk: "runner.look",
 };
 export const biteOf = (kind: string): Bite => SOUNDS[kind] ?? "raider.look";

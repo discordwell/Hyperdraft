@@ -4,7 +4,8 @@
 import type { Dead } from "../ship/dead.ts";
 import type { Part } from "../ship/part.ts";
 import { grown } from "../ship/her.ts";
-import { wanted, whale } from "../look/index.ts";
+import { whale } from "../look/index.ts";
+import { wanted } from "../look/wanted.ts";
 import type { Arms, Spot } from "./fight/arms-types.ts";
 
 export type { Origin, Part } from "../ship/part.ts";

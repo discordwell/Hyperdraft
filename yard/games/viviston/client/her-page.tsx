@@ -19,7 +19,7 @@ import { point } from "./point.ts";
 import { sound } from "./sound/mouth.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { HerPage as LookHerPage } from "../look/her-page.tsx";
-import { wanted } from "../look/index.ts";
+import { wanted } from "../look/wanted.ts";
 import { StoryPage } from "./story.tsx";
 import { CITY } from "../wiki/words.ts";
 import { BERTH, HER, PAIR, SEAM } from "./words.ts";

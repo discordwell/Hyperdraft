@@ -3,7 +3,9 @@
 import type { DesignBox } from '../../../../packages/shell/src/game.ts';
 import type { Reach, Spot } from '../../client/fight/arms-types.ts';
 import type { Stand } from '../../client/her-layer.tsx';
+import type { Cue } from '../../client/signals/heard.ts';
 import { mix } from '../../client/signals/scene.ts';
+import type { sound } from '../../client/sound/mouth.ts';
 import { type Art, turnedBy } from '../hull.ts';
 import type { Rest } from '../rests.ts';
 import type { P } from '../ships.ts';
@@ -15,7 +17,6 @@ export type Room = {
   /** The middle of what has come, and how many pixels one of the page is there: in the widest window 1. */
   readonly mid: Spot; readonly unit: number;
   /** The middle of another thing that is there, where there is one. */ readonly side: Spot;
-  /** The lower edge of the page. */ readonly foot: number;
   /** Seconds, for what sways or glows on afterwards; nought where nothing is to move. */
   readonly now: number;
   /** A place of hers, as she moves: `rib:0` by her bow. */
@@ -30,32 +31,45 @@ export type Doing = { readonly near: number; readonly does: (lies: Reach, rest: 
 /** What an answer is, done with her hand on the thing itself. `ms`: how long it takes her alone; `rests`: how long it is seen done before the answer is given. */
 export type Deed = { readonly to: Spot; readonly ms?: number; readonly rests?: number } & (
   /** One of her containers, or `n` of them one under the other, is set down: the middle of its lower edge at `to`, turned so far and so wide there. */
-  | { readonly takes: 'box'; readonly turn: number; readonly wide: number; readonly n?: number }
+  | { readonly takes: 'box'; readonly turn: number; readonly wide: number; readonly n?: number; /** What lights up there is the page's, not an empty outline. */ readonly bare?: true }
   /** A thing is taken at `from`, where it is half as thick as `r`, or hung up from above, and pulled to `to`. `by`: a hand that is at work already does it itself, and what it does is told where it is told. `heavy`: how closely it goes after the pointer, ms. `faces`: which way a hand that closes round it reaches for it, straight up if not said. `line`: it goes only along the line to `to`, so far back and so far on. */
-  | { readonly takes: 'thing'; readonly from: Spot; readonly r: number; readonly hangs?: true; readonly by?: number; readonly heavy?: number; readonly faces?: number; readonly line?: readonly [least: number, most: number] }
+  | { readonly takes: 'thing'; readonly from: Spot; readonly r: number; readonly hangs?: true; readonly by?: number; readonly heavy?: number; readonly faces?: number; readonly line?: readonly [least: number, most: number]; /** What is heard as it gives. */ readonly heard?: Parameters<typeof sound.pulls>[0]; readonly drawn?: true }
   /** An empty hand goes there, and does this there. */
-  | { readonly takes: 'hand'; readonly on?: Reach['on']; /** A hand that is at work already goes itself. */ readonly by?: number });
-/** How far the deed is that is under way: whose it is, where the thing is now, how far that is from where it was, 0 to 1, and for how long it has been done, ms; 0: it is not. */
-export type Moved = { readonly id: string; readonly at: Spot; readonly go: number; readonly done: number };
+  | { readonly takes: 'hand'; readonly on?: Reach['on']; /** A hand that is at work already goes itself. */ readonly by?: number; /** The page draws that hand, and it is a large one that comes up behind her. */ readonly drawn?: true });
+/** How far the deed is that is under way: whose it is, where the thing is now, how far that is from where it was, 0 to 1, for how long it has been done, ms; 0: it is not; and how far the hand has come to it. */
+export type Moved = { readonly id: string; readonly at: Spot; readonly go: number; readonly done: number; readonly came: number };
 export type Moment = {
-  readonly hands: readonly Doing[];
+  /** Null: none of the arms along her back is seen; the page draws those that do something, large, behind her. */ readonly hands: readonly Doing[] | null;
+  /** Draws what is behind her. */ readonly behind?: (g: G, art: Art, near: (id: string) => number) => void;
   /** By the answer they are. An answer without one is only pressed. */ readonly deeds: Readonly<Record<string, Deed>>;
-  /** Draws what is there, after her hands; `web`: where a thing hangs from each of `hands`; `near`: how plainly each answer is pointed at, 0 to 1. */ readonly draw: (g: G, art: Art, web: (hand: number) => Web | null, near: (id: string) => number) => void;
+  /** Draws what is there, after her hands; `web`: where a thing hangs from each of `hands`; `near`: how plainly each answer is pointed at, 0 to 1. */ readonly draw?: (g: G, art: Art, web: (hand: number) => Web | null, near: (id: string) => number) => void;
 };
-/** Where an answer stands: left, top, width. `thing`: the place of what it is about, that is pressed and pulled too: left, top, width, height, and how far it is turned, in degrees. In the page's pixels. */
+/** Where an answer stands: left, top, width. `thing`: the place of what it is about, that is pressed and pulled too: left, top, width, height, and how far it is turned, in degrees. In the pixels of the page the scene is laid for (`LAID`). */
 type Stands = { readonly at: readonly [number, number, number]; readonly thing?: readonly [number, number, number, number, number]; /** Its lines end at the right. */ readonly right?: true };
 /** `mid`: the middle of what has come; `side`: of another thing; `unit`: pixels of the page for one of it; `her`: where she lies, if not as at a dock; `words`: how wide the words at the upper left are. */
 export type Lay = { readonly mid: readonly [number, number]; readonly side?: readonly [number, number]; readonly unit: number; readonly her?: (box: DesignBox) => Stand; readonly words?: number; readonly answers: Readonly<Record<string, Stands>> };
 export type Call = {
   readonly pictures: (box: string) => readonly string[];
+  /** What is heard besides what is told of it. */ readonly hears?: readonly Cue[];
   /** A wound of hers: which rib, and how wide it is open. */ readonly wound?: readonly [rib: number, open: number];
   /** A container of hers is out of its rack for it. */ readonly box?: true;
-  /** On a desk, whose page is 1664 by 899, and on a phone, 844 by 390. */ readonly desk: Lay; readonly phone: Lay;
+  /** On a desk and on a phone, each laid for one page (`LAID`). */ readonly desk: Lay; readonly phone: Lay;
   readonly at: (room: Room, t: number, moved: Moved | null) => Moment;
 };
 
 /** She lies as at a dock: a little lower than in a fight. */
 export const standing = (box: DesignBox): Stand => { const at = lies(box); return box.form === 'phone' ? { x: box.size.w * 0.5, y: box.size.h * 0.76, w: box.size.w * 0.56 } : { ...at, y: at.y + 42 }; };
+
+/** The page a scene is laid for. */
+export const LAID: Readonly<Record<'desk' | 'phone', DesignBox['size']>> = { desk: { w: 1664, h: 899 }, phone: { w: 844, h: 390 } };
+/** Where the scene lies on the page there is, all of it as one picture and whole, whatever the shape of the window: `k` times as large as it is laid, its upper left corner at `x`, `y`; `box`: the page it is laid for, as it lies in the window; `stand`: where she lies on the page. (Laid in a page's own pixels, answers stood beyond the edge of every window but one shape, 2026-12-23.) */
+export type Fitted = { readonly k: number; readonly x: number; readonly y: number; readonly box: DesignBox; readonly inside: Stand; readonly stand: Stand };
+export function fitted(box: DesignBox, { her = standing }: Pick<Lay, 'her'>): Fitted {
+  const size = LAID[box.form ?? 'desk'], k = Math.min(box.size.w / size.w, box.size.h / size.h), inside = her({ ...box, size }), x = (box.size.w - k * size.w) / 2;
+  // She lies as high as anywhere else on such a page, if there is room for that.
+  const y = Math.min(box.size.h - k * size.h, Math.max(0, her(box).y - k * inside.y));
+  return { k, x, y, inside, stand: { ...inside, x: x + k * inside.x, y: y + k * inside.y, w: k * inside.w }, box: { ...box, size, scale: box.scale * k, offset: { x: box.offset.x + x * box.scale, y: box.offset.y + y * box.scale } } };
+}
 
 /** From one place to another in a bow that rises over the straight line. */
 export const bowed = (a: Spot, b: Spot, t: number, high: number): Spot => ({ x: mix(a.x, b.x, t), y: mix(a.y, b.y, t) - Math.sin(Math.PI * t) * high });
