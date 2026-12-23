@@ -4,6 +4,9 @@ import { usePlay } from '../kit';
 import type { Beat } from '../types';
 import type { Hit } from './strikes';
 
+/** The blow that ends the match: it is drawn back further, held longer, and shakes everything. */
+export const isLast = (beat: Beat | null): boolean => !!(beat as { last?: boolean } | null)?.last;
+
 /** In ms from the beginning of its beat. */
 export interface Clock {
   /** Drawn back as far as it goes. */
@@ -15,8 +18,8 @@ export interface Clock {
   /** Home again. */
   over: number;
 }
-export function clockOf(beatMs: number): Clock {
-  const all = Math.min(820, Math.max(280, beatMs)), lands = all * 0.4, felt = lands + Math.min(75, Math.max(45, all * 0.1));
+export function clockOf(beatMs: number, beat: Beat | null): Clock {
+  const last = isLast(beat), all = Math.min(last ? 980 : 820, Math.max(280, beatMs)), lands = all * 0.4, felt = lands + (last ? 170 : Math.min(75, Math.max(45, all * 0.1)));
   return { wind: all * 0.2, lands, felt, over: felt + Math.min(320, all * 0.46) };
 }
 
@@ -29,7 +32,7 @@ export function InAir({ children }: { children: ReactNode }) {
   const blow = beat?.kind === 'blow' ? beat : null;
   useEffect(() => {
     if (!blow) return;
-    const timer = setTimeout(() => feel(blow), clockOf(beatMs).felt);
+    const timer = setTimeout(() => feel(blow), clockOf(beatMs, blow).felt);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blow]);

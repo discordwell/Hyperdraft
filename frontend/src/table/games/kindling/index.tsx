@@ -21,7 +21,7 @@ export default defineGame<KinBoard>({
   line: 'Feed a small creature light, and it grows into what it was fed.',
   theme: {
     '--t-ground': '#4b615d', '--t-ink': '#f3ead3', '--t-panel': '#fbf3df', '--t-panel-ink': '#2b2f4a', '--t-accent': '#a8363c', '--t-accent-ink': '#fff6e2',
-    '--t-good': '#2f7d4a', '--t-bad': '#a92a3b', '--t-can': '#fff0b8', '--t-aim': '#b8323f', '--t-radius': '8px',
+    '--t-good': '#2f7d4a', '--t-bad': '#a92a3b', '--t-can': '#fff0b8', '--t-turn': '#ffb42a', '--t-aim': '#b8323f', '--t-radius': '8px',
     '--t-display': "'Young Serif', Georgia, serif", '--t-font': "'Alegreya', Georgia, serif",
   },
   fonts: 'https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&family=Young+Serif&display=swap',
@@ -41,11 +41,12 @@ export default defineGame<KinBoard>({
   wiki: true,
   // A phone's strip has room for whose turn it is; the rest stands in the question.
   yourMove: (board) => (board.turn_of !== 'foe' ? 'Your turn' : !board.attack_may_come ? 'Their turn ends' : isNarrow() ? 'Their turn' : 'Their turn. They have not attacked yet'),
+  whose: (board) => board.turn_of ?? (board.whose === 'over' ? null : board.whose),
   banner: (board) => (board.turn_of === 'foe' ? null : 'Your turn'),
   about,
   beat,
   lands: () => 0, // 'hurt' begins with the contact: what draws back before it is the 'blow' (Fx.tsx)
-  ends: () => 500, // whoever lost falls, and the frame waits a little longer before its last page (kindling.css: a match ends)
+  ends: () => 1000, // whoever lost falls first (kindling.css: a match ends)
   tell,
   Story,
   reads: (step) => step.kind !== 'feed', // it burns, and what it says does not matter

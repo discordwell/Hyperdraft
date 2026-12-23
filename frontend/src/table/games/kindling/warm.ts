@@ -18,8 +18,7 @@ export function warm(urls: readonly (string | undefined)[]): void {
 
 /** A new `img` is a blank sheet until the browser has gone to look for its picture, had it or not. What lives for half a second is painted instead. */
 export function paintNow(img: HTMLImageElement): void {
-  const twice = devicePixelRatio > 1 && /(\S+) 2x/.exec(img.srcset)?.[1];
-  const had = kept.get(twice || img.getAttribute('src') || '');
+  const had = kept.get((twice() && /(\S+) 2x/.exec(img.srcset)?.[1]) || img.getAttribute('src') || '');
   if (!had?.complete || !had.naturalWidth) return;
   const canvas = document.createElement('canvas');
   for (const { name, value } of img.attributes) if (!/^(src|srcset|alt|decoding|draggable)$/.test(name)) canvas.setAttribute(name, value);
@@ -28,10 +27,13 @@ export function paintNow(img: HTMLImageElement): void {
   img.replaceWith(canvas);
 }
 
+const twice = () => typeof devicePixelRatio === 'number' && devicePixelRatio > 1;
+/** Its photograph as it is held up to be read. */
+export const largeOf = (card: Card | undefined): string | undefined => (card?.art ? pic(card.art, twice() ? 960 : 480) : undefined);
+
 /** What a card may show: its photograph, and for a creature the figure, the smoke it leaves, and whatever it may become next. */
 export function picturesOf(card: Card): (string | undefined)[] {
-  const twice = typeof devicePixelRatio === 'number' && devicePixelRatio > 1;
-  const photo = card.art ? pic(card.art, twice ? 560 : 280) : undefined;
+  const photo = card.art ? pic(card.art, twice() ? 560 : 280) : undefined;
   if (card.kind !== 'creature') return [photo];
   const next = card.can_become?.map((b) => b.form) ?? card.grows_into ?? [];
   return [photo, paper(card.form), smoke(card.form), ...next.flatMap((form) => [shadow(form), paper(form)])];
