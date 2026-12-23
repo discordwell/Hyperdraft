@@ -375,6 +375,8 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .won-result { flex: 0 1 19vw; min-width: 190px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .won-result h1 { margin: 0; font-size: calc(var(--fs-title) * 0.9); line-height: 0.95; }
 .won-head .over-days { flex: 1; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+/* A run of one act (June Lacey's) fills the same place with half as many to a row. */
+.won-head .over-days:not([data-acts]) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .won-head .day-tile { padding: 3px; gap: 2px; }
 .won-head .day-hp { flex-direction: column; gap: 0; font-size: var(--fs-sm); }
 .won-head .day-hp .fact svg { width: 12px; height: 12px; }
@@ -395,6 +397,13 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .called-name { font-size: clamp(22px, 2.2vw, 46px); line-height: 1; text-transform: uppercase; }
 .called-rule { grid-column: 1 / -1; font-family: var(--font-body); font-size: clamp(14px, 1.1vw, 23px); line-height: 1.4; }
 .won-foot { display: flex; gap: 10px; }
+.over-head { flex: 1 0 auto; display: flex; flex-direction: column; gap: 14px; }
+/* After a loss they stand in the column under AGAIN, FROM THE TOP, a row each and smaller than it. */
+.over-grid .bench { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.over-grid .called { grid-template-rows: auto auto; gap: 2px 12px; padding: 8px 10px; }
+.over-grid .called-face { grid-row: 1 / 3; width: 60px; }
+.over-grid .called-name { font-size: 22px; }
+.over-grid .called-rule { grid-column: 2; font-size: 14px; line-height: 1.3; }
 /* The folder on the new-run page: everybody who tells it another way, small, a signature under one who has signed. */
 .folder { display: flex; flex-wrap: wrap; gap: 8px; }
 button.filed { position: relative; width: 48px; height: 48px; min-height: 0; padding: 0; background: var(--ink); border: var(--stroke-hair) solid var(--line); overflow: visible; }
@@ -419,6 +428,15 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .called-who { display: contents; }
 [data-form="phone"] .called-name { font-size: 21px; }
 [data-form="phone"] .called-rule { font-size: 13.5px; line-height: 1.3; align-self: start; }
+/* On a phone whoever beat him goes beside the word, so that the column under it holds more of them. */
+[data-form="phone"] .over-head { flex: none; }
+[data-form="phone"] .over-head[data-beside] { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+[data-form="phone"] .over-head[data-beside] h1 { font-size: 36px !important; }
+[data-form="phone"] .over-head[data-beside] .end-people { flex: 1; min-width: 0; order: 1; }
+[data-form="phone"] .over-head[data-beside] [data-region="run-count"] { order: 2; }
+[data-form="phone"] .over-grid .called { padding: 5px 8px; }
+[data-form="phone"] .over-grid .called-face { width: 44px; }
+[data-form="phone"] .over-grid .called-name { font-size: 18px; }
 [data-form="phone"] .won-sheet { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 10px; }
 [data-form="phone"] .won-sheet > button { position: sticky; bottom: 0; align-self: flex-start; background: var(--ink); }
 /* Room 9's two ways on: the next run, large and lit, and the statement of the last. Room 9 shows no act's colour. */
