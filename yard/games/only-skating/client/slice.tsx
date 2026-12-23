@@ -172,8 +172,8 @@ export function firedAt(d: Pick<Delivered<GameEvent>, "cue">, fired: Fired | nul
   return uid === undefined ? fired : { uid: uid as number, n: (fired?.n ?? 0) + 1 };
 }
 
-/** Escape (`Slice.cancel`): the pick goes, or nothing is held. A step taken back does not take back what she has said once in the run. */
-export const cancel = (l: Local, from: Local = l): Local | null => (l.aim === null && from.toldAgain === l.toldAgain ? null : { ...l, aim: null, ...(from.toldAgain === true ? { toldAgain: true } : {}) });
+/** Escape (`Slice.cancel`): the pick goes, or nothing is held. */
+export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
 
 /**
  * What a step healed the hero before a fight began in it, or null: a rest taken (a day off, a map's rest stop), the way
@@ -240,6 +240,8 @@ const WORKS: Readonly<Record<string, SpotPay["pays"]>> = { upgrade: "fix", remov
 function hereOf(s: SkateObsLike["screen"], pays: readonly SpotPay[], cards: number): number | null {
   const at = (is: (p: SpotPay) => boolean, n = 0): number | null => pays.flatMap((p, i) => (is(p) ? [i] : []))[n] ?? null;
   if (s.view === "study") return at((p) => p.pays === WORKS[s.does ?? "upgrade"]);
+  // Of the fights whose trick pays a part none is a hard one, which has parts of its own.
+  if (s.choice?.choice === "eliteRelic") return at((p) => p.pays === "part");
   if (s.choice?.choice !== "card") return null;
   return s.choice.take != null ? at((p) => p.pays === "rare") : cards === 0 ? null : at((p) => p.pays === "card" || p.pays === "rare", cards - 1);
 }
@@ -266,8 +268,7 @@ export function placeOf(step: { readonly before: { readonly screen: SkateObsLike
   if (pays.length === 0 || place === undefined) return null;
   const coin = coinOf(pays), rest = pays.filter((p) => p.pays !== "coin");
   const all: readonly SpotPay[] = coin === 0 ? rest : [...rest, { pays: "coin", n: coin }];
-  const parts = a.view === "encounter" ? [] : evs.flatMap((e) => (e.e === "relic" ? [String(e.relic)] : [])).slice(0, all.filter((p) => p.pays === "part").length);
-  return { place, pays: all, parts, here: hereOf(a, all, 0), cards: 0 };
+  return { place, pays: all, here: hereOf(a, all, 0), cards: 0 };
 }
 
 /**
@@ -347,8 +348,8 @@ const kept = (raw: unknown, key: string): unknown => (typeof raw === "object" &&
 /** What a place paid as a save keeps it, each part checked, or null. */
 function placeRead(raw: unknown): PlacePaid | null {
   const x = (typeof raw === "object" && raw !== null ? raw : {}) as Partial<Record<keyof PlacePaid, unknown>>;
-  const ok = typeof x.place === "string" && Array.isArray(x.pays) && x.pays.every((p) => PAYS.has((p as { readonly pays?: unknown } | null)?.pays as string)) && Array.isArray(x.parts) && x.parts.every((p) => typeof p === "string") && typeof x.cards === "number";
-  return ok ? { place: x.place as string, pays: x.pays as readonly SpotPay[], parts: x.parts as readonly string[], cards: x.cards as number, here: typeof x.here === "number" ? x.here : null } : null;
+  const ok = typeof x.place === "string" && Array.isArray(x.pays) && x.pays.every((p) => PAYS.has((p as { readonly pays?: unknown } | null)?.pays as string)) && typeof x.cards === "number";
+  return ok ? { place: x.place as string, pays: x.pays as readonly SpotPay[], cards: x.cards as number, here: typeof x.here === "number" ? x.here : null } : null;
 }
 const PAYS: ReadonlySet<string> = new Set<SpotPay["pays"]>(["coin", "most", "card", "rare", "fixed", "tip", "fix", "throw", "double", "part", "better", "here"]);
 
@@ -360,7 +361,7 @@ const paidNow = (i: { readonly obs: unknown; readonly shown: unknown; readonly l
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, play: i.local.play ?? null, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, ends: i.local.ends ?? null, comes: i.local.comes ?? null, fallen: i.local.fallen ?? null, paid: i.local.paid ?? null, lifted: i.local.lifted ?? null, wiped: i.local.wiped ?? NONE_WIPED, draws: i.local.draws ?? null, flung: i.local.flung ?? null, seam: i.local.seam ?? null, ...paidNow(i), ending: i.local.ending ?? null, fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, toldAgain: i.local.toldAgain ?? false, best: i.local.best ?? null, left: i.local.left ?? null, came: i.local.road?.came ?? NO_STOPS, hindsight: i.local.hindsight ?? null, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, play: i.local.play ?? null, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, ends: i.local.ends ?? null, comes: i.local.comes ?? null, fallen: i.local.fallen ?? null, paid: i.local.paid ?? null, lifted: i.local.lifted ?? null, wiped: i.local.wiped ?? NONE_WIPED, draws: i.local.draws ?? null, flung: i.local.flung ?? null, seam: i.local.seam ?? null, ...paidNow(i), ending: i.local.ending ?? null, fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, best: i.local.best ?? null, left: i.local.left ?? null, came: i.local.road?.came ?? NO_STOPS, hindsight: i.local.hindsight ?? null, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -382,8 +383,6 @@ export const slice: Slice<Shape> = {
       // A frame of a Last Park win's ending (facts.tsx `ending:<key>`): the step that chose it is not replayed there.
       case "ending":
         return { ...local, ending: msg.key, scene: 0 };
-      case "toldAgain":
-        return { ...local, toldAgain: true };
     }
   },
   // A rest taken opens the rest page with what it healed.
@@ -394,7 +393,7 @@ export const slice: Slice<Shape> = {
     // The scenes a step comes to are the step's own: none of their pictures has been gone on from yet.
     const left = leftOf(step);
     const road = roadAfter({ ...step, came: flat(step.shown).some((e) => e.e === "mech" && e.by === LINE && e.ev === LINE_EV.spotDone) }, local.road ?? NEW_ROAD);
-    return { aim: null, play: step.action.t === "play" ? step.key : null, rest: healed === null ? null : { heal: healed }, scene: 0, said: null, seam: seamOf(step.shown), won: wonOf(step, local), beaten: beatenOf(step, local), place: placeOf(step, local), was: { won: local.won ?? null, beaten: local.beaten ?? null, place: local.place ?? null }, ending: endingOf(step), best: bestOf(step, local.best ?? null), left, road, hindsight: hindsight(step, left, road), toldAgain: local.toldAgain ?? false };
+    return { aim: null, play: step.action.t === "play" ? step.key : null, rest: healed === null ? null : { heal: healed }, scene: 0, said: null, seam: seamOf(step.shown), won: wonOf(step, local), beaten: beatenOf(step, local), place: placeOf(step, local), was: { won: local.won ?? null, beaten: local.beaten ?? null, place: local.place ?? null }, ending: endingOf(step), best: bestOf(step, local.best ?? null), left, road, hindsight: hindsight(step, left, road) };
   },
   onCue: (d, local) => {
     // The golden hand has the stage to itself: what is said over it, and the landing's sum, step aside until it is gone.
@@ -420,11 +419,11 @@ export const slice: Slice<Shape> = {
   // A seam not yet gone through: core keeps it in the step's log alone, so a reload on it would lose it.
   // The story's ending a Last Park win plays: the step chose it, and the over view does not say which (`endingOf`).
   kept: {
-    write: (local) => ({ seam: local.seam ?? null, ...(local.ending == null ? {} : { ending: local.ending }), ...(local.best == null ? {} : { best: local.best }), ...(local.left == null ? {} : { left: local.left }), ...(local.road === undefined ? {} : { road: local.road }), ...(local.hindsight == null ? {} : { hindsight: local.hindsight }), ...(local.place == null ? {} : { place: local.place }), ...(local.toldAgain === true ? { toldAgain: true } : {}) }),
+    write: (local) => ({ seam: local.seam ?? null, ...(local.ending == null ? {} : { ending: local.ending }), ...(local.best == null ? {} : { best: local.best }), ...(local.left == null ? {} : { left: local.left }), ...(local.road === undefined ? {} : { road: local.road }), ...(local.hindsight == null ? {} : { hindsight: local.hindsight }), ...(local.place == null ? {} : { place: local.place }) }),
     read: (raw) => {
       const seam = typeof raw === "object" && raw !== null ? seamRead((raw as { readonly seam?: unknown }).seam) : null;
       const e = typeof raw === "object" && raw !== null ? (raw as { readonly ending?: unknown }).ending : null;
-      return { ...NONE, seam, ending: e === "a4-free" || e === "a4-down" ? e : null, best: bestRead(raw), left: leftRead(raw), road: roadRead(kept(raw, "road")), hindsight: typeof kept(raw, "hindsight") === "string" ? (kept(raw, "hindsight") as string) : null, place: placeRead(kept(raw, "place")), toldAgain: kept(raw, "toldAgain") === true };
+      return { ...NONE, seam, ending: e === "a4-free" || e === "a4-down" ? e : null, best: bestRead(raw), left: leftRead(raw), road: roadRead(kept(raw, "road")), hindsight: typeof kept(raw, "hindsight") === "string" ? (kept(raw, "hindsight") as string) : null, place: placeRead(kept(raw, "place")) };
     },
   },
 };

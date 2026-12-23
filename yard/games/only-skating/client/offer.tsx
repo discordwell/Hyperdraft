@@ -57,10 +57,10 @@ export const DEAL_RULE = ["What you take works at once, for good.", "Its god's B
 
 /** In the deal's place once she holds a gift: why the next one's Bailiff hits harder than the first one's did. */
 export const HELD_RULE = "The next Bailiff hits harder for each blessing you hold.";
-/** The lines said beside the offer: the deal until she has taken her first gift, then what the ones she holds change. */
+/** The lines on the gods' name: the deal until she has taken her first gift, then what the ones she holds change. */
 export const dealLines = (g: Pick<Gods, "places">): readonly string[] => (g.places.every((x) => x.blessing === null) ? DEAL_RULE : [HELD_RULE]);
 
-/** Said beside the gods' words while more blessings are shown than she has places for: the one she leaves goes as she takes the other. */
+/** Said on the gods' name while more blessings are shown than she has places for: the one she leaves goes as she takes the other. */
 export const ONE_OF_THEM = "Take one. That's all for this act.";
 
 /** Each debt she owes with what pays it now, by its god: "The Kick: land 4 flips in one line, or a flip and two other kinds." */
@@ -114,7 +114,6 @@ export function Offer(props: OfferProps & { readonly walkApart?: boolean; readon
   const r = props.rect;
   const row = r.w >= ROW_FROM;
   const drawn = row && (r.w - (walk === null ? 0 : WALK_W + 2 * GAP)) / Math.max(1, blessings.length) - GAP >= DRAWN_FROM;
-  const own = dealLines(props.gods).filter((x) => !DEAL_RULE.some((y) => y === x));
   const box: CSSProperties = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, display: "flex", flexDirection: "column", gap: 10, justifyContent: row ? "flex-end" : "flex-start" };
   return (
     <div data-region="offer" style={box}>
@@ -122,12 +121,6 @@ export function Offer(props: OfferProps & { readonly walkApart?: boolean; readon
         <span className="display" style={{ display: "flex", flexWrap: "wrap", columnGap: row ? 16 : 8, padding: "4px 10px", borderLeft: `var(--stroke) solid ${GODS_INK}`, fontSize: row ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: 1.3, textTransform: "none" }}>
           <GodsSay gods={props.gods} act={props.act} gifts={blessings.length} />
         </span>
-        {/* What the gifts she holds change; the deal itself is on the gods' name. */}
-        {own.length > 0 && (
-          <span data-deal-rule="" style={{ fontFamily: "var(--font-display)", letterSpacing: "var(--track-display)", fontSize: "var(--fs-sm)", lineHeight: 1.35 }}>
-            {own.join(" ")}
-          </span>
-        )}
       </div>
       <div style={{ display: "flex", flexDirection: row ? "row" : "column", gap: GAP, alignItems: "stretch", minHeight: 0 }}>
         {blessings.map((g) => (
@@ -139,20 +132,20 @@ export function Offer(props: OfferProps & { readonly walkApart?: boolean; readon
   );
 }
 
-/** On a tray's head, what is asked of her for what is in it: the gods' gifts, any of them, each a debt (one alone, that it is one). */
-const EACH_A_DEBT = "Take any. Each is a debt.";
-const A_DEBT = "It's a debt.";
-
-/** Who gives, with the deal on its explanation, and how many she may take and what they cost. */
+/** Who gives, with the deal on its explanation, and where one is all she may take of them, that number by a debt's sign. */
 function GodsSay(props: { readonly gods: Gods; readonly act: number; readonly gifts: number }) {
-  const tip = useTip({ title: GODS_NAME, line: dealLines(props.gods).join(" ") });
   const oneOf = props.gifts > 1 && props.gods.places.filter((x) => x.act === props.act && x.blessing === null).length === 1;
+  const tip = useTip({ title: GODS_NAME, line: [...dealLines(props.gods), ...(oneOf ? [ONE_OF_THEM] : [])].join(" ") });
   return (
     <>
       <span {...tip} data-gods="" style={{ color: GODS_SAY_INK, textTransform: "uppercase" }}>
         {GODS_NAME}
       </span>
-      {props.gifts > 0 && <span {...(oneOf ? { "data-one-of": "" } : {})}>{oneOf ? ONE_OF_THEM : props.gifts === 1 ? A_DEBT : EACH_A_DEBT}</span>}
+      {oneOf && (
+        <span data-one-of="" style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+          <Glyph name="debt" size={18} /> ×1
+        </span>
+      )}
     </>
   );
 }
@@ -243,10 +236,11 @@ function readBlessing(view: HubView, id: BlessingId, p: Pick<OfferProps, "gods" 
   return { def, gives: view.gives ?? def.says, price, asWords, words: `${asWords}${more}`, close: `${hisWords(price)}${more}` };
 }
 
-/** A god's mark and name, in the gods' ink. */
+/** A gift's god: a debt's sign, since to take it is to owe him, his mark and his name, in the gods' ink. */
 function ByGod(props: { readonly god: Kind; readonly size?: number }) {
   return (
     <span className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap", color: GODS_SAY_INK }}>
+      <Glyph name="debt" size={props.size ?? 18} />
       <Glyph name={godGlyph(props.god)} size={props.size ?? 18} />
       <span className="display" data-god-name="" style={{ fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}>
         {godName(props.god)}
@@ -337,7 +331,7 @@ function PriceClose(props: { readonly price: DebtPrice; readonly deck: OfferProp
 }
 
 /** His still (the look's `char.bailiff.idle`): its size, and the box in it he fills. */
-const HIS = { w: 1208, h: 815, at: { x: 175, y: 72, w: 598, h: 700 } } as const;
+const HIS = { w: 2096, h: 1808, at: { x: 983, y: 511, w: 1042, h: 1198 } } as const;
 
 /** The Bailiff as the price draws him, `h` tall over what is said of him: after her, lit cold with the gods' violet behind him, or paid, a shadow with his back to her. */
 function Him(props: { readonly says?: string; readonly gone: boolean; readonly h: number }) {
@@ -414,8 +408,9 @@ function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck:
         <Glyph key={`other${i}`} name="otherkind" size={px} />
       ))}
       {have !== null && (
-        <span data-have="" style={props.under ? { flex: "1 0 100%", textAlign: "center" } : { marginLeft: 4 }}>
-          (have {have})
+        <span data-have="" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 2, opacity: 0.8, ...(props.under ? { flex: "1 0 100%" } : { marginLeft: 6 }) }}>
+          <Glyph name="deck" size={Math.round(px * 0.8)} />
+          {have}
         </span>
       )}
     </span>

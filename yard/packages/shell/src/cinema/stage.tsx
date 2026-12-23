@@ -26,10 +26,12 @@ const NEARS = {by:.06, over:3600};
 const same = (a:Shot, b:Shot): boolean => a.part.x === b.part.x && a.part.y === b.part.y && a.part.h === b.part.h && a.who.join() === b.who.join();
 /** A cut's part, `k` of its way nearer: about its own middle. */
 const nearer = ({x,y,w,h}:Rect, k:number): Rect => { const off = NEARS.by*k; return {x:x+w*off/2,y:y+h*off/2,w:w*(1-off),h:h*(1-off)}; };
-/** One that passes the row (`Cinema.clears`): how far behind it, how much of its light and size it loses, how far up the ground, as a share of its height, and how fast it goes over to that, ms. */
-const BEHIND = {far:1.6, dark:.46, small:.05, up:.035, over:140};
+/** One that passes the row (`Cinema.clears`): how far behind it, how much of its light and size it loses, how far up the ground (in fifths of the picture's height, the same for a low one, whose back would else be lost behind his fellow's), and how fast it goes over to that, ms. */
+const BEHIND = {far:1.6, dark:.46, small:.05, up:.14, over:140};
 /** How far before the row one that strikes goes. */
 const BEFORE = 1.6;
+/** Whoever stands further right in the row stands nearer to the one who plays, by this much of the way between them, so that of two who stand close one is all before the other. */
+const ROW = .25;
 
 /** Which figure the mouse is on, or null. A finger points at none: what it tapped last stays under it for the browser. */
 const pointedAt = ():string | null => matchMedia("(hover: hover)").matches ? document.querySelector(`[${ATTR.points}]:hover`)?.getAttribute(ATTR.points) ?? null : null;
@@ -52,6 +54,7 @@ export function makeStage(style:Cinema) {
       plays:(who,name)=>scene.plays(who,name),
       gait:who=>{ const rig = director.rigs.get(who); return rig === undefined ? null : scene.gait(who,rig.art); },
       falls:who=>scene.falls(who),
+      rises:who=>scene.rises(who),
       strikes:who=>scene.strikes(who),
       answers:who=>scene.answers(who),
       watches:who=>scene.watches(who),
@@ -153,8 +156,8 @@ export function makeStage(style:Cinema) {
         const past = style.clears ? behindOf(rig,stamp) : 0;
         const group = scene.place(rig.who,rig.art,left,up,size*unit,idle ? (now+rig.seed.phase*OWN_TIME)/1000 : 0,attack,hit,guard,shot === null || shot.who.includes(rig.who) ? pose.alpha : 0,(rig.dark ? .18 : pose.value)*(1-BEHIND.dark*past),act,director.awayAt(rig,stamp),force,director.toldOf(rig,stamp),blow.bend);
         if (style.clears) {
-          group.position.z = past > 0 ? -BEHIND.far : BEFORE*Math.min(1,group.position.z*4);
-          group.position.y += BEHIND.up*past*size*unit;
+          group.position.z = past > 0 ? -BEHIND.far : BEFORE*Math.min(1,group.position.z*4) + ROW*Math.max(0,rig.slot.final()-width/2)*unit;
+          group.position.y += BEHIND.up*past;
           group.scale.multiplyScalar(1-BEHIND.small*past);
         }
         scene.lifted(rig.who,Math.max(0,pose.ground-pose.y)*unit);

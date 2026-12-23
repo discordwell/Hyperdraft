@@ -18,7 +18,7 @@ import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { CardBarred } from "./barred.tsx";
 import { BARE, CLOSER, Cards } from "./closer.tsx";
 import type { Size } from "./shop.tsx";
-import { askew, tallIn } from "./stickers.ts";
+import { askew, lineFor, oneLine, tallIn } from "./stickers.ts";
 
 /** A card of a list and the least its words are drawn at, px of the page's design: 15 on a desk (the owner, 2026-12-23), a phone's floor on a phone. Two stand side by side in the shell's drawer. */
 export const LISTED = { desk: { w: 156, h: 236, words: 15, gap: 12 }, phone: { w: 132, h: 188, words: 12, gap: 6 } } as const;
@@ -53,13 +53,13 @@ export function pilesOf(cards: readonly Listed[]): readonly (readonly Listed[])[
 
 type Shape = (typeof LISTED)["desk" | "phone"];
 
-/** A card with its words whole, in a list or on a phone's shelf. The dearer the taller, all of a row on one line (stickers.ts). */
+/** A card with its words whole, in a list or on a phone's shelf. The dearer the taller, all of a row on one foot and with their names on one line (stickers.ts). */
 export function ListFace(props: { readonly face: CardFace; readonly zone: string; readonly at: Shape }) {
   const { face, at } = props, h = tallIn(at.h, face.cost);
   return (
     <CardBarred face={face} w={at.w}>
-      <span style={{ display: "flow-root", width: at.w, height: at.h }}>
-        <Card face={face} w={at.w} h={h} textLeast={at.words} wordsFirst zone={props.zone} kindWord={false} pick style={{ marginTop: at.h - h, "--askew": `${askew(face.uid)}deg` } as CSSProperties} />
+      <span {...oneLine(lineFor(at.w, at.words), { display: "flow-root", width: at.w, height: at.h })}>
+        <Card face={face} w={at.w} h={h} zone={props.zone} kindWord={false} pick style={{ marginTop: at.h - h, "--askew": `${askew(face.uid)}deg` } as CSSProperties} />
       </span>
     </CardBarred>
   );

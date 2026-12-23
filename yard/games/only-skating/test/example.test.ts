@@ -141,7 +141,7 @@ const turn1 = once(() => {
   const opening = fightOf(STAIR, fight("a1-pilgrims"), DECK_71, { seed: SEED, act: 1, hp: 52, debt: twoDebts });
   const t1 = playAll(STAIR, plantHand(STAIR, opening, ["kickflip", "three_sixty", "hang_on", "brace", "ollie"]), ["three_sixty", "hang_on", "kickflip"]);
   const sisterA = foesOf(STAIR, t1, "page_sister_a")[0]!;
-  return { opening, sisterA, v1: viewOf(STAIR, t1), landed1: endTurn(STAIR, t1, `land:${sisterA.uid}`) };
+  return { opening, t1, sisterA, v1: viewOf(STAIR, t1), landed1: endTurn(STAIR, t1, `land:${sisterA.uid}`) };
 });
 
 describe("7.1, two debts at The Stair", () => {
@@ -152,12 +152,16 @@ describe("7.1, two debts at The Stair", () => {
     expect(opening.run.hp).toBe(52);
   });
 
-  it("promise 22: turn 1's line of 17 holds a Hat Trick with a flip, all the Kick asks, so the line under the bar has nothing to say", () => {
-    const { v1, sisterA } = turn1();
+  it("promise 22: turn 1's line of 17 holds a Hat Trick with a flip, all the Kick asks, and one more would pay the Carver too, who has not walked in: the line under the bar says so, and it is so", () => {
+    const { t1, v1, sisterA } = turn1();
     expect(v1.points).toEqual({ tricks: 17, plain: 0 });
     expect(v1.bar).toEqual({ spin: 2, grind: 0, hands: 2, flip: 1 });
     expect(v1.grip).toBe(2);
-    expect(v1.counter).toBeNull();
+    // It said nothing while a debt could be paid only with its Bailiff there; since 2026-12-23 one is paid wherever he is.
+    expect(v1.counter).toBe("Land 1 more to clear both debts");
+    const more = edit(STAIR, plantHand(STAIR, t1, ["boardslide"]), (es) => void (es.enc.player.energy = 3));
+    const both = endTurn(STAIR, playAll(STAIR, more, ["boardslide"]), `land:${sisterA.uid}`);
+    expect(mechEvents(both.events).filter((e) => e.by === DEBT && e.ev === "letGo").map((e) => e.n).sort()).toEqual([1, 2]);
     const onA = v1.lands.find((l) => l.foe === sisterA.uid)!;
     expect(onA.landing.deals).toBe(25);
     expect(onA.letsGo).toBe(1);

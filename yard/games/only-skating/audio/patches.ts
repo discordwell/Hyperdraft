@@ -33,8 +33,8 @@ function whir(s0: Synth, from: number, turns: readonly number[], peak: number): 
   }
 }
 
-/** Two trucks dragged along an iron edge: the edge sings where it is rubbed, and stutters as they catch and let go. */
-function grinding(s: Synth, from: number, dur: number, peak: number): void {
+/** Two trucks dragged along an iron edge: the edge sings where it is rubbed, and stutters as they catch and let go, `catches` times a second. */
+function grinding(s: Synth, from: number, dur: number, peak: number, catches = 74): void {
   const { ctx } = s, g = level(s, [[from, 0], [from + 0.018, peak], [from + dur * 0.7, peak * 0.8], [from + dur, 0]]);
   g.connect(s.out);
   // They catch and let go this often, and never evenly.
@@ -42,7 +42,7 @@ function grinding(s: Synth, from: number, dur: number, peak: number): void {
   stutter.gain.value = 0.62;
   depth.gain.value = 0.38;
   saw.type = "sawtooth";
-  saw.frequency.value = s.vary(74, 0.05);
+  saw.frequency.value = s.vary(catches, 0.05);
   saw.connect(depth).connect(stutter.gain);
   saw.start(from);
   saw.stop(from + dur);
@@ -157,6 +157,16 @@ function foot(s: Synth, w: number): void {
   stone(s, 0, 0.8 * w, 104, 40);
   push(s, 0.008, 72, 36, 0.2, 0.55 * w);
   chips(s, 0.04, 0.2, 7, [-27, -17]);
+}
+
+/** A sole of iron, and the plates over it that come down after it, each looser than the last. */
+function plated(s: Synth): void {
+  foot(s, 0.5);
+  struck(s, { at: 0.012, f: s.vary(455, 0.06), peak: 0.5, ring: 0.08, dull: 0.95 });
+  for (const [t, f, peak] of [[0.062, 640, 0.22], [0.118, 540, 0.13]] as const) {
+    struck(s, { at: s.vary(t, 0.12), f: s.vary(f, 0.08), peak, ring: 0.05, dull: 0.9 });
+    knock(s, t, 2100, peak, 0.006);
+  }
 }
 
 /** A felt sole drawn over the stones: no knock in it. */
@@ -395,6 +405,23 @@ export const PATCHES = {
   "foe.step.man": fx(150, -11, (s) => foot(s, 0.3)),
   "foe.step.heavy": fx(420, -6, (s) => foot(s, 1)),
   "foe.step.felt": fx(130, -13, felt),
+  "foe.step.iron": fx(260, -9, plated),
+  // One in iron plate is struck: the plate, under the blow's own sound.
+  "foe.plate": fx(420, -10, (s0) => {
+    const s = pressed(room(s0, { long: 0.4, wet: 0.16, bright: 2600 }), 1.4);
+    struck(s, { at: 0, f: s.vary(286, 0.04), peak: 0.8, ring: 0.2, dull: 0.85 });
+    knock(s, 0, 1700, 0.8, 0.008);
+    struck(s, { at: s.vary(0.07, 0.1), f: s.vary(520, 0.06), peak: 0.26, ring: 0.09, dull: 0.9 });
+  }),
+  // And the door he wears goes to under him: its old hinge, and then the door.
+  "foe.door": fx(900, -8, (s0) => {
+    const s = pressed(room(s0, { long: 0.7, wet: 0.2, bright: 1900 }), 1.6);
+    grinding(s, 0, 0.24, 0.3, 27);
+    struck(s, { at: 0.3, f: s.vary(168, 0.04), peak: 1, ring: 0.26, dull: 1 });
+    knock(s, 0.3, 900, 1.2, 0.016);
+    push(s, 0.3, 120, 58, 0.12, 0.8);
+    struck(s, { at: 0.385, f: s.vary(360, 0.05), peak: 0.26, ring: 0.08, dull: 0.95 });
+  }),
   // Many small hard feet, one run of them for a rush.
   "foe.step.many": fx(150, -15, (s) => {
     for (const [t, k] of [[0, 1], [0.021, 0.7], [0.038, 0.85], [0.061, 0.6], [0.079, 0.75], [0.104, 0.45]] as const) knock(s, s.vary(t, 0.12), s.vary(1500, 0.16), 0.7 * k, 0.006);
@@ -455,6 +482,13 @@ export const PATCHES = {
     }
     s.grains({ at: 0.05, span: 0.13, count: 12, dur: [0.006, 0.02], freq: [380, 1300], q: 2.6, db: [-12, -3], type: "bandpass" });
     push(s, 0, 130, 60, 0.1, 0.8);
+  }),
+  // Plates of horn rubbed over each other, faster and faster: a Crawler calls.
+  "foe.rattles": fx(620, -10, (s0) => {
+    const s = pressed(s0, 1.5);
+    for (let i = 0, t = 0; t < 0.46; i++, t += Math.max(0.017, 0.034 - i * 0.0011)) knock(s, s.vary(t, 0.02), s.vary(2300 + 34 * i, 0.08), 0.55 * Math.sin(Math.PI * Math.min(1, (t + 0.06) / 0.5)), 0.007, 1.7);
+    s.grains({ at: 0.02, span: 0.42, count: 26, dur: [0.005, 0.014], freq: [1500, 3600], q: 3, db: [-20, -9], type: "bandpass" });
+    band(s, { at: 0.02, dur: 0.46, freq: [[0.02, 420], [0.3, 640], [0.48, 520]], q: 2.2, loud: [[0.02, 0], [0.14, 0.5], [0.36, 0.45], [0.48, 0]], shake: { hz: 31, depth: 0.85 } });
   }),
   // It gets through to her; and it does not.
   "her.hurt.1": fx(320, -7, (s) => hurts(s, 0.1)),

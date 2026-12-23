@@ -53,7 +53,9 @@ export function useHandOn() {
 
   /** How the hand lies: its cards, its room, and the card shown large while none is looked at (one picked up). `still`: none is, one is in the air. */
   const lay = (cards: readonly number[], room: number, rules: HandRules, up: number | null, still: boolean): HandLies => {
-    const uid = look.uid !== null && cards.includes(look.uid) ? look.uid : up;
+    // A card played by its number takes the keys with it: the pointer still rests on its own, and that one is up again.
+    const rested = rests.current?.finger === false ? rests.current.uid : null;
+    const uid = [look.uid, up, rested].find((u) => u !== null && cards.includes(u)) ?? null;
     // A finger rests nowhere: once it has let the last card go, the row lies evenly.
     if (rests.current?.finger === true && !still && (uid === null || !cards.includes(uid))) [rests.current, laid.current] = [null, null];
     const row = layOut(cards, room, rules), at = still || uid === null ? -1 : cards.indexOf(uid);

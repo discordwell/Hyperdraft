@@ -24,6 +24,8 @@ export type Figure = {
   readonly legs: Legs;
   /** Points of its body by which it is laid on the floor, however it lies. */
   readonly points: readonly Point[];
+  /** Points of the doors it wears, for one that lies on those too (falls.ts `broad`). */
+  readonly sides: readonly Point[];
   /** What swings on it, by its joint's name (hangs.ts). */
   readonly hangs: Readonly<Record<string, Hangs>>;
   /** How much of what a blow takes his hips down is his: little in a coat that lies on his legs to the ankle, which a bent knee would come through. */
@@ -112,6 +114,8 @@ export function figureOf(scene: THREE.Group, animations: readonly THREE.Animatio
     }
   }
   const crawl = crawlIn(scene), legs: Legs = crawl === null ? giveLegs(scene, low, high - low) : { hip: low, apart: [] }, every = Math.max(1, Math.floor(corners / ASKED));
-  const points = meshes.filter((m) => !isWeapon(m) && !isHung(m)).flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / every) }, (_, i) => ({ mesh: m.name, at: i * every, on: holderOf(m, i * every) }))).filter(({ on }) => !HANGS.test(on)).map(({ mesh, at, on }) => ({ mesh, at, leg: LEG.test(on) ? on.replace(LEG, "leg") : null }));
-  return { scene, clips, tall: high - low, low, legs, points, hangs: hangsIn(scene), crouch: crouchIn(scene), crawl, hinge: hingeIn(scene) };
+  const all = meshes.filter((m) => !isWeapon(m) && !isHung(m)).flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / every) }, (_, i) => ({ mesh: m.name, at: i * every, on: holderOf(m, i * every) })));
+  const points = all.filter(({ on }) => !HANGS.test(on)).map(({ mesh, at, on }) => ({ mesh, at, leg: LEG.test(on) ? on.replace(LEG, "leg") : null })), hangs = hangsIn(scene);
+  const sides = all.filter(({ on }) => hangs[on]?.door !== undefined).map(({ mesh, at }) => ({ mesh, at, leg: null }));
+  return { scene, clips, tall: high - low, low, legs, points, sides, hangs, crouch: crouchIn(scene), crawl, hinge: hingeIn(scene) };
 }

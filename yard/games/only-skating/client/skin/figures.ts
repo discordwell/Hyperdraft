@@ -26,16 +26,16 @@ const TURN = -33;
 /** His steps on the way home are quieter than on his way to her, dB. */
 const HOME = -5;
 
-/** One who is paid (beats.tsx) walks off to the side he came in from on his own legs, his face still to the one who plays; once off he stays off. */
+/** One who is paid (beats.tsx) walks off to the side he came in from on his own legs, his face still to the one who plays; once off he stays off. A move of his body's own is his (the Crawler's up out of the ground). */
 function leaving(cast: Cast): Cast {
   const { root } = cast;
   let gone = false;
   return {
     ...cast,
-    plays: name => name === LEAVES,
+    plays: name => name === LEAVES || (cast.plays?.(name) ?? false),
     animate(time, attack, hit, act, told) {
       gone ||= act?.name === LEAVES;
-      if (!gone) return cast.animate(time, attack, hit, null, told);
+      if (!gone) return cast.animate(time, attack, hit, act, told);
       const { turn, steps, far } = PAID_GOES, at = act?.name === LEAVES ? Math.max(0, act.at-turn)/(1-turn)*steps : steps;
       const went = cast.animate(time, 0, 0, null, { struck: null, walked: null, ...told, steps: { at, of: steps, way: 1, off: true } });
       root.position.x += at/steps*far;
@@ -67,7 +67,7 @@ const standing = (id: BodyId, { figure, kit }: Filed): Made => (as, key, drawn) 
   const at = { height: as.tall/DRAWN_SHARE, ground: FEET_DROP-.53/DRAWN_SHARE, tint: body.tint };
   const way = wayOf(key);
   // The time of his way to her is what it is for the one drawn in code (goes.ts).
-  return { ...leaving(kit.stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: body.goes, breaks: body.breaks, without: as.without, looks: body.looks, away: body.away, copies: body.copies && copyOf, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: body.foot, gain: home ? HOME : 0 }]) })), trails: false };
+  return { ...leaving(kit.stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: as.goes ?? body.goes, breaks: body.breaks, without: as.without, swells: as.swells, looks: body.looks, away: body.away, grown: body.grown, copies: body.copies && copyOf, idles: body.idles, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: as.foot ?? body.foot, gain: home ? HOME : 0 }]) })), trails: false };
 };
 
 /** Fetches a body's file and what reads it. */

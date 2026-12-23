@@ -19,6 +19,7 @@ import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TAIL, Tail, useKerbH } from "./kerb.tsx";
+import { marginOf } from "./margins.ts";
 import { PAGE_CARD } from "./page-card.ts";
 import { CURVE, PACE, paceOf, usePaceVars } from "./pace.ts";
 import { PageCard } from "./pick.tsx";
@@ -148,7 +149,7 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
           {up.take}
         </ActionButton>
       </Tail>
-      <div className="row" style={{ position: "absolute", right: TAIL[phone ? "phone" : "desk"].edge, bottom: phone ? 0 : 10, width: TAIL[phone ? "phone" : "desk"].w, justifyContent: "center" }}>
+      <div className="row" style={{ position: "absolute", right: marginOf(props.room.w, phone), bottom: phone ? 0 : 10, width: TAIL[phone ? "phone" : "desk"].w, justifyContent: "center" }}>
         <UiButton control={WAY_BACK} tip={tip} onClick={back} style={{ textTransform: "none" }}>
           Back
         </UiButton>

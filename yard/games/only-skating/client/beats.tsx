@@ -49,14 +49,14 @@ import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { SpotDone, SpotMoved } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/types.ts";
 import type { Ends, GlyphName, Shape } from "./shape.tsx";
-import { FIG, SEVEN_TWENTY, ZONE, cardSlug, foeAt, mechOf } from "./shape.tsx";
+import { FIG, SEVEN_TWENTY, ZONE, cardSlug, foeAt, handsOf, mechOf } from "./shape.tsx";
 import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, playbackOf } from "./playback.ts";
 import { flightOf, hurts, joltOf, liftsOf, volley, withOf } from "./blows.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { BOOT, DIE, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
 import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, guards, inLine, slam, trickFor } from "./skin/plays.ts";
 import { PACE } from "./pace.ts";
-import { fallsFor } from "./bodies.ts";
+import { comesBy, fallsFor, risesFor } from "./bodies.ts";
 import { TRAVELS, weightOf as sceneWeight } from "./table.tsx";
 import { isWays, panelBeats, waysBeats, waysPanels } from "./ways.ts";
 
@@ -376,14 +376,19 @@ function comesIn(e: Of<"arrived">, cue: EventCue, at: At): readonly Beat[] {
   if (fellBefore(e.enemy, cue)) {
     // One with an end of its own went down by that, so it comes up by the same run backwards, and stands by the stamp.
     const up: readonly Beat[] = isBelow(e.def as string) && at.level !== "off" ? [{ beat: "pose", who: FIG.foe(e.enemy), pose: RISE, as: "move", ms: UP_AGAIN }] : [];
-    return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "floor" }, ...up, { beat: "sound", ...STAMP }];
+    // On legs of his own he is heard at each part of him that he sets down, and stands by his stamp.
+    const mine = at.level === "off" ? null : risesFor(e.def as string);
+    const heard: readonly Beat[] = mine === null ? [{ beat: "sound", ...STAMP }] : [...mine.sets.map((after, i): Beat => ({ beat: "sound", sound: mine.foot, rate: 0.8 + 0.08 * i, gain: -4, after })), { beat: "sound", ...STAMP, after: 0.86 * mine.ms }];
+    return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "floor" }, ...up, ...heard];
   }
   if (at.level === "off") return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "right" }];
   // A sign has no turn of its own to be told after it, so it swings up as it comes in, and rings.
   if (isSign(e.def as string)) return [{ beat: "pose", who: FIG.foe(e.enemy), pose: RISE, as: "move", ms: SIGN_UP.ms }, { beat: "sound", sound: "foe.block", rate: 0.7, after: 300 }, { beat: "hold", ms: SIGN_UP.seen }];
   if (isHandful(e.def as string)) return [{ beat: "hold", ms: UP_AFTER }];
   const who = FIG.foe(e.enemy), { list } = placeOf(cue), { by, hits } = swingIn(list), arrives: Beat = { beat: "arrive", who, from: "right" };
-  if (!by.includes(e.enemy)) return [arrives];
+  const own = comesBy(e.def as string);
+  // One that comes up out of the ground is on its way as long as another is that walks in, as far as the turn goes.
+  if (!by.includes(e.enemy)) return own === null ? [arrives] : [{ ...arrives, by: { ...own, waits: WALKS_IN, behind: true, dark: true } }, { beat: "sound", ...BREAKS_UP }];
   return [arrives, ...guardsHer(hits, at), { beat: "attack", who, at: [HERO], hits: 1, swing: "blow", weight: weightOf(who, at), raises: COMES.raises, overlaps: true, home: COMES.home }, hold(COMES.stepsIn, at.level)];
 }
 /**
@@ -416,6 +421,9 @@ const PLACE = { sound: "case.floor", rate: 1.1, gain: -5 } as const;
 /** A thing full of something goes over before what was in it comes down on them: how long until it is down, ms at Normal (skin/spots/camp.ts `LAND` of the trick's time). */
 const TIPS_MS = 530;
 const STAMP = { sound: "case.floor", rate: 0.86, after: 620, dip: 6 } as const;
+/** How long the turn waits for one that walks in (the shell's stage/timing.ts); and the ground broken from under it by one that comes up. */
+const WALKS_IN = 350;
+const BREAKS_UP = { sound: "case.floor", rate: 1.3, gain: -5, after: 90 } as const;
 
 /**
  * One that gets back up goes over as the blow leaves him with nothing, his plate at 0 while he lies there, which is what
@@ -526,7 +534,9 @@ const ontoLine = (uid: number, card: string | null, at: At): readonly Beat[] => 
 
 function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
   if (e.from === "hand" && e.to === "resolving") return playedFlight(e, cue, at);
-  const fed = cue.within.some(feeds);
+  const fed = cue.within.some(feeds), foe = e.from === "deck" && e.to === "hand" ? actorAt(cue, at) : null;
+  // What a foe gives her is what he held out to her.
+  if (foe !== null) return [{ beat: "card", uid: e.card, from: handsOf(foe), to: ZONE.hand }];
   const from = fed && e.from === "deck" ? ZONE.chipper : ZONE_OF[e.from];
   const to = fed && e.to === "exhausted" ? ZONE.chipper : ZONE_OF[e.to];
   if (from === undefined || to === undefined || from === to) return [];
