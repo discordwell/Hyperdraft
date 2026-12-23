@@ -13,6 +13,8 @@ import { wingCards } from "../../content/cards/wing.ts";
 import { wickOf } from "../../mechanics/wick.ts";
 import type { MothObs, Shape } from "../engine.tsx";
 import { FELT_MS, comersWith, fallBy, felledByBlow } from "../fell.ts";
+import { deedOf } from "../road/deed.ts";
+import { deedAsks } from "./deeds.ts";
 import { BEACON } from "../skin/light.ts";
 import { enemyId, marksOf, weightOf } from "../table.tsx";
 import { climb, struck } from "./light.ts";
@@ -261,6 +263,9 @@ function speaks(uid: number, at: At): boolean {
 
 /** The sounds of one cue; `seen` is what the stage shows for it. */
 export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): readonly Ask[] {
+  // An answer to the dark water is heard part by part, as it is seen: its events add nothing.
+  const day = cue.t === "block" ? cue.block : cue.t === "event" ? cue.within.at(-1) : undefined, deed = day?.block === "day" ? deedOf(at.before, at.obs) : null;
+  if (deed !== null) return cue.t === "block" && cue.edge === "start" ? deedAsks(deed, at.level === "off") : [];
   if (cue.t === "event") return ofEvent(cue.event, cue.within, at);
   if (cue.t !== "block" || cue.edge !== "start") return [];
   if (cue.block.block === "play") {
