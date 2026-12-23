@@ -1,5 +1,5 @@
 /** What hangs over the street and stands at its sides: the Rates to come, both Capitals, what the other side holds. */
-import { useCallback, useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import { Pile, Stat, Thing, usePlay } from '../../kit';
@@ -8,6 +8,21 @@ import { fly } from './bits';
 import type { Layout } from './layout';
 import { Coin, Crate, Fitted, Scraps, Slip, Star, Weather, minus } from './signs';
 import { drawn, num, rateOn, telling, type FinanceBoard } from './types';
+
+/** The street in one weather. It comes once it can be drawn, and hides what was there. */
+export function Weathered({ src, on }: { src: string; on: boolean }) {
+  const [there, setThere] = useState(false);
+  useEffect(() => {
+    let gone = false;
+    const img = new Image();
+    img.src = src;
+    (img.decode?.() ?? Promise.resolve()).catch(() => {}).then(() => { if (!gone) setThere(true); });
+    return () => {
+      gone = true;
+    };
+  }, [src]);
+  return <i className="fi-street" data-on={on && there ? '' : undefined} style={{ backgroundImage: `url(${src})` }} />;
+}
 
 /** Today's Rate and the next three, each with what both sides would pay for their Debt that day. */
 export function Tape() {
