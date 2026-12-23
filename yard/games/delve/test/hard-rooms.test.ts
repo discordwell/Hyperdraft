@@ -18,9 +18,8 @@ const ROOMS = [
 
 /** The middle fights: who comes on turn two on Hard, front first (2026-12-23, as asked: the strongest player lost nothing in half its fights). */
 const MIDDLE_ROOMS: readonly (readonly [string, readonly string[]])[] = [
-  ["A Lamp on the Stair", ["King's Miner"]],
   ["The Flooded Stair", ["Lake Eel", "Crawler"]],
-  ["Shell and Climber", ["Ravine Climber", "Crawler"]],
+  ["Shell and Climber", ["Ravine Climber", "Hod-carrier"]],
 ];
 
 const caseOf = (name: string) => Object.values(game.content.cases).find((c) => c.name === name)!;

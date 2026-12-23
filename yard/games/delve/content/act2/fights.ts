@@ -96,21 +96,18 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // Three since 2026-12-23, as asked: the same fight stood there in every run. Each asks one thing of the row she lays, and
   // turn one is free in each.
   //
-  // Which blocks are hers: his lamp lights one she keeps off, and a crawler hangs over one she wants a card under. In order:
-  // one of the watch who took him, come back for the lamp, with a crawler it drew; then another crawler. On Hard one of the
-  // King's Miners lays his pick on a third block from turn two, and strikes her from it in her own Work.
+  // Which blocks are hers: his lamp lights one she keeps off, and a crawler hangs over one she wants a card under. In order: one of the watch who took him, come back for the lamp, with a crawler it drew; then another crawler.
   // 2026-12-22 (the first turn), as asked: "turn one asks one question ... the spear comes on turn two and is seen being
   // lowered on turn one; what comes on turn one with nothing laid is 20 at most on Hard." The Watch's Strike beside the
   // Crawler's Bite was 38, and the players' boards lost most of the room's whole cost there.
-  { key: "a2.mid", id: own("lamp"), slot: "midpoint", foes: ["watch", "crawler"], turnOne: { 0: { opensWith: [actionId("watch_4")] } }, then: ["crawler"], after: true, hard: ["household"], sends: "crawler", over: "last" },
+  { key: "a2.mid", id: own("lamp"), slot: "midpoint", foes: ["watch", "crawler"], turnOne: { 0: { opensWith: [actionId("watch_4")] } }, then: ["crawler"], after: true, sends: "crawler", over: "last" },
   // How long her row runs unbroken: the eel's Shock grows with every block of it, and the hod-carrier behind her gap drops a
   // stone on each block she leaves. The eel coils on turn one. On Hard a second eel runs the same stretch, under a crawler.
   { key: "a2.mid.pack", id: own("mid_pack"), slot: "midpoint", foes: ["hod", "eel"], turnOne: { 1: { opensOn: actionId("eel_2") } }, hard: ["eel", "crawler"], sends: "eel" },
   // Which card strikes whom: one card a Work gets into the shell-beast, and the climber behind it that nothing hits grabs her
-  // past her walls. The one uncoils on turn one, and the other sits it out: unlit, its Climb Out
-  // beside that was 26 on Hard with nothing laid. On Hard there are two climbers to reach,
-  // and a crawler to lay a card under.
-  { key: "a2.mid.rope", id: own("mid_rope"), slot: "midpoint", foes: ["shell", "climber"], turnOne: { 0: { opensWith: [actionId("shell_4")] }, 1: "waits" }, hard: ["climber", "crawler"], sends: "crawler" },
+  // past her walls. The one uncoils on turn one and the other sits it out: unlit, its Climb Out beside that was 26 on Hard
+  // with nothing laid. On Hard there are two climbers to reach from turn two, and a hod-carrier's stones where she leaves a gap.
+  { key: "a2.mid.rope", id: own("mid_rope"), slot: "midpoint", foes: ["shell", "climber"], turnOne: { 0: { opensWith: [actionId("shell_4")] }, 1: "waits" }, hard: ["climber", "hod"], sends: "crawler" },
 
   // ---- the pool ----------------------------------------------------------------------------------------------------
   // Together: the shell-beast alone (the probe pack's fight 9).
