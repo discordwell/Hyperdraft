@@ -36,7 +36,7 @@ export const KINDS: Readonly<Record<string, Kind>> = {
  * what the opening every stranger found (one end down in the first turn, the other up) costs a good player in rungs of 16, on Hard and on Regular,
  * with the first ten keys (`node games/put-it-down/players/opening.ts 120 hard all plain 301`, 12-23). Where that is nothing, a floor asks nothing that the one
  * before it has not asked: only the first stop of an act may (`soft`, and ../content/index.ts keeps those off every later one). The aim is 2 and 1.
- * Whoever climbs to the higher end, and whoever waits there for the one who fell, is what answers it. The girl who plays one song and holds down keys of
+ * The girl who plays one song and holds down keys of
  * the hand is left out: to let an end down costs nothing and takes no key, so with her fingers and without them every floor went alike.
  */
 export const GROUPS: Readonly<Record<string, Group>> = {
@@ -45,11 +45,10 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   rules: { act: 1, rank: "fight", foes: ["keeper", "sitter"] }, // 3.1, 2.2
   hours: { act: 1, rank: "fight", foes: ["keeper", "widow"] }, // 3.6, 1.3
   running: { act: 1, rank: "fight", foes: ["keeper", "boy"] }, // 1.9, 1.5
-  // The boy waits at the one end, the widow at the other, and the sleeper lies between them: whoever comes down hits somebody on the way.
   noon: { act: 1, rank: "fight", foes: ["boy", "night", "widow"] }, // 4.2, 0.8
   recital: { act: 1, rank: "fight", foes: ["sitter", "widow", "boy"] }, // 7.1, 0.9
-  // Never the sailor with the caretaker: both stay on the floor, and nobody is there to be thrown. With one other alone, or
-  // with the aunt or the boy at his own end, the opening costs nothing (15 companies tried).
+  // Never the sailor with the caretaker: both stay on the floor, and nobody is there to be thrown. Of the companies tried with
+  // him this one alone held on both difficulties; why, nobody has looked.
   shore: { act: 1, rank: "fight", foes: ["sailor", "widow", "night"] }, // 2.1, 0.9
   // The man who sleeps needs somebody who pulls: with the boy alone he is a rest (3 turns, 0.3 rungs).
   night: { act: 1, rank: "hard", foes: ["boy", "night", "keeper"] }, // 5.0, 2.1
@@ -62,7 +61,7 @@ export const GROUPS: Readonly<Record<string, Group>> = {
 export type Trip = { readonly takes: number; readonly lets: readonly string[] };
 /**
  * The first is full once the man has sat for one turn. The second wants both the aunts, who are never on the lid to be thrown, and the boy, and a crate.
- * They were 6 and 8: of the strangers who came to it on their first run (`looks`) 41 in 100 came past it on Regular and 32 on Hard, and now 90 and 81.
+ * They were 6 and 8: of 100 runs of the test player `looks` that met it 41 came past it on Regular and 32 on Hard, and now about 90 and 80.
  */
 export const TRIPS: readonly Trip[] = [
   { takes: 5, lets: ["sitter", "boy"] },
