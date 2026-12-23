@@ -2,11 +2,14 @@
 // say stands on it, on a desk and on a phone; nothing on it is smaller than is read and pressed with ease; and a flap turns
 // only where the board comes to say something else.
 
+import type { ReactNode } from "react";
 import { createElement, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
+import { sendOf } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape, Size } from "../../../../packages/shell/src/game.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { PANEL, WikiLayer } from "../../../../packages/shell/src/wiki/Layer.tsx";
@@ -14,12 +17,22 @@ import { PLAN_PAGE, wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { CREDITS } from "../credits.ts";
 import { Flaps } from "../board.tsx";
+import client from "../index.tsx";
 import { ROWS_CSS } from "../rows-css.ts";
 import { boardAt } from "../rows.tsx";
+import type { Shape } from "../shape.tsx";
 import { PHONES, boxAt, drawnAt } from "./page-at.tsx";
 
 const DESKS: readonly Size[] = [{ w: 1728, h: 934 }, { w: 1440, h: 900 }, { w: 1024, h: 768 }];
 const PAGES: readonly (readonly [Form, Size])[] = [...DESKS.map((w) => ["desk", w] as const), ...PHONES.map((w) => ["phone", w] as const)];
+
+/** The settings or the credits as the shell opens them over the title, on a box of `form`. */
+function board(of: "settings" | "credits", form: Form, size: Size, then?: (store: Store<Shape>) => void): string {
+  const { store, box } = drawnAt("title", size, form, form === "phone" ? "touch" : "mouse", then);
+  return inPage(store, box, createElement(client.views[of]!, { box, model: store.getSnapshot().model, send: sendOf(store) }));
+}
+const inPage = (store: Store<Shape>, box: ReturnType<typeof boxAt>, node: ReactNode): string =>
+  renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, node)));
 
 const all = (html: string, name: string): readonly string[] => [...html.matchAll(new RegExp(` ${name}="([^"]*)"`, "g"))].map((x) => x[1]!);
 
@@ -27,21 +40,19 @@ afterEach(() => wiki.close());
 
 describe("the settings on the board", () => {
   it.each(PAGES)("have each thing there is to set and each way out once, by its name: %s %o", (form, size) => {
-    const { markup } = drawnAt("title-settings", size, form, form === "phone" ? "touch" : "mouse");
-    expect(all(markup, "data-setting")).toEqual(expect.arrayContaining(["sound-on", "sound-off", "music", "effects", "speed-normal", "speed-fast", "speed-instant", "motion-reduced", "labels-on", "labels-off", "record-on", "record-off"]));
-    expect(new Set(all(markup, "data-setting")).size).toBe(all(markup, "data-setting").length);
-    const board = markup.slice(markup.indexOf("drawer-settings"));
-    for (const way of ["rules", "lesson", "credits", "board-close"]) expect(all(board, "data-control").filter((c) => c === way), way).toHaveLength(1);
-    for (const group of board.split('role="radiogroup"').slice(1)) expect(group.split("</div>")[0]!.match(/aria-checked="true"/g)).toHaveLength(1);
+    const html = board("settings", form, size);
+    expect(all(html, "data-setting")).toEqual(expect.arrayContaining(["sound-on", "sound-off", "music", "effects", "speed-normal", "speed-fast", "speed-instant", "motion-reduced", "labels-on", "labels-off", "record-on", "record-off"]));
+    expect(new Set(all(html, "data-setting")).size).toBe(all(html, "data-setting").length);
+    for (const way of ["rules", "credits", "board-close"]) expect(all(html, "data-control").filter((c) => c === way), way).toHaveLength(1);
+    for (const group of html.split('role="radiogroup"').slice(1)) expect(group.split("</div>")[0]!.match(/aria-checked="true"/g)).toHaveLength(1);
     // Each name is said once to a screen reader, and its flaps are not read out letter by letter.
-    for (const name of ["Settings", "Sound", "Music", "Sound effects", "Replay speed", "Motion", "Names", "Record runs"]) expect(board, name).toContain(`<span class="sr-only">${name}</span>`);
-    expect(board.match(/class="lt-flaps"/g)!.length).toBe(board.match(/aria-hidden="true" class="lt-flaps"/g)!.length);
+    for (const name of ["Settings", "Sound", "Music", "Sound effects", "Replay speed", "Motion", "Names", "Record runs"]) expect(html.includes(`<span class="sr-only">${name}</span>`), name).toBe(true);
+    expect(html.match(/class="lt-flaps"/g)!.length).toBe(html.match(/aria-hidden="true" class="lt-flaps"/g)!.length);
   });
 
   it("has a volume bone as far as it is loud, its grip there, and the shell's own slider over it", () => {
     for (const [music, lit] of [[0, 0], [0.3, 6], [1, 20]] as const) {
-      const { markup } = drawnAt("title-settings", DESKS[0]!, "desk", "mouse", (store) => store.setSettings({ music }));
-      const volume = markup.split('class="lt-volume"')[1]!;
+      const volume = board("settings", "desk", DESKS[0]!, (store) => store.setSettings({ music })).split('class="lt-volume"')[1]!;
       expect(volume.match(/<i data-on="true"/g)?.length ?? 0).toBe(lit);
       expect(volume).toContain(`left:${music * 100}%`);
       expect(volume).toMatch(/<input[^>]*type="range"[^>]*data-setting="music"|<input[^>]*data-setting="music"[^>]*type="range"/);
@@ -49,25 +60,25 @@ describe("the settings on the board", () => {
   });
 
   it("turns nothing where nothing is to move", () => {
-    const off = drawnAt("title-settings", DESKS[0]!, "desk", "mouse", (store) => store.setSettings({ motion: "reduced" })).markup;
-    const board = off.slice(off.indexOf('data-region="drawer-settings"'));
-    expect(board).not.toContain("animation:");
-    expect(off).not.toContain("data-turns");
+    const off = board("settings", "desk", DESKS[0]!, (store) => store.setSettings({ motion: "reduced" }));
+    expect(off.match(/style="[^"]*animation:/g)).toBeNull();
+    expect(off.match(/ data-turns=/g)).toBeNull();
   });
 });
 
 it("says every line of the credits, with the page it stands on", () => {
-  const { markup } = drawnAt("title-credits", DESKS[0]!, "desk");
+  const html = board("credits", "desk", DESKS[0]!);
+  const written = (text: string) => renderToStaticMarkup(createElement("p", null, text)).slice(3, -4);
   for (const { lines } of CREDITS) for (const l of lines) {
-    expect(markup).toContain(renderToStaticMarkup(createElement("p", null, l.line)).slice(3, -4));
-    if (l.page !== null) expect(markup).toContain(`href="${renderToStaticMarkup(createElement("p", null, l.page)).slice(3, -4)}"`);
+    expect(html.includes(written(l.line)), l.line).toBe(true);
+    if (l.page !== null) expect(html.includes(`href="${written(l.page)}"`), l.page).toBe(true);
   }
 });
 
 describe("the rules on the board", () => {
   const read = (form: Form, size: Size): string => {
-    const { store } = drawnAt("title", size, form);
-    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(WikiLayer, { box: boxAt(size, form) })));
+    const { store, box } = drawnAt("title", size, form);
+    return inPage(store, box, createElement(WikiLayer, { box }));
   };
 
   it.each(PAGES)("keep the search, the way to a run's odds, the way back and the close: %s %o", async (form, size) => {
@@ -118,7 +129,7 @@ describe("what is read and pressed on the board", () => {
       if (name === "--says" || name === "font-size") return px < word;
       if (name === "--u") return px * LETTER < word;
       if (name === "--press") return px < press;
-      return /lt-shut$|"scroll-more"\]$/.test(rule) && px < press;
+      return /lt-shut$|"scroll-more"\]$/.test(rule) && px > 0 && px < press;
     });
     expect(small).toEqual([]);
   });

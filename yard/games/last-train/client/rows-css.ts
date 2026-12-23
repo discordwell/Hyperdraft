@@ -63,7 +63,7 @@ ${flap(".lt-rows .lt-pick")}
 .lt-row > p { margin: 0; text-wrap: pretty; }
 .lt-picks { display: flex; gap: 8px; }
 .lt-picks > .lt-pick { min-width: calc(var(--s) * 92px); }
-[data-form="phone"] .lt-row { --u: 10.5px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; min-height: clamp(54px, calc(100cqh / var(--rows, 5)), 66px); }
+[data-form="phone"] .lt-row { --u: 10.5px; display: flex; justify-content: space-between; gap: 2px 8px; min-height: clamp(54px, calc(100cqh / var(--rows, 5)), 66px); }
 [data-form="phone"] .lt-picks { gap: 4px; }
 [data-form="phone"] .lt-picks > .lt-pick { min-width: 48px; }
 [data-form="phone"] .lt-picks > .lt-pick[data-two] { width: 96px; font-size: 12px; white-space: normal; text-wrap: balance; }
@@ -74,7 +74,7 @@ ${flap(".lt-rows .lt-pick")}
 [data-form="phone"] .lt-row[data-noted] > :is(.lt-picks, .lt-volume) { grid-area: 1 / 2 / 3 / 3; }
 /* A volume, as many of its flaps bone as it is loud, and the grip that is slid along them. */
 .lt-volume { position: relative; flex: none; display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; width: calc(var(--s) * 440px); height: 40px; margin-left: 2px; --grip: 24px; }
-[data-form="phone"] .lt-volume { width: 210px; height: 30px; margin-right: 13px; gap: 1.5px; --grip: 24px; }
+[data-form="phone"] .lt-volume { flex: 0 1 210px; min-width: 0; height: 30px; margin-right: 13px; gap: 1.5px; --grip: 24px; }
 .lt-volume > i { border-radius: 2px; background: ${DARK}; box-shadow: inset 0 0 0 1px ${INK.plum}, 0 2px 0 ${CUT}; }
 .lt-volume > i[data-on="true"] { background: ${LIT}; box-shadow: inset 0 0 0 1px ${INK.boneDim}, 0 2px 0 ${CUT}; }
 .lt-volume > b { position: absolute; top: -5px; bottom: -6px; width: var(--grip); margin-left: calc(var(--grip) / -2); border-radius: 5px; background: repeating-linear-gradient(90deg, ${INK.plumDeep} 0 2px, transparent 2px 5px) 50% 50% / 12px 45% no-repeat, linear-gradient(${INK.white}, ${INK.steel}); box-shadow: 0 0 0 2.5px ${INK.plumDeep}, 0 4px 0 1.5px ${INK.plumDeep}; pointer-events: none; }
