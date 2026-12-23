@@ -19,11 +19,11 @@ cdp.on('Page.screencastFrame', ({ data, sessionId, metadata }) => { void cdp.sen
 await p.goto(`${base}/play/${id}`); await p.waitForSelector('.t-play'); await wait(3000)
 await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 70, everyNthFrame: 1, maxWidth: phone ? 390 : 1152, maxHeight: phone ? 844 : 623 })
 for (let i = 0; i < 400 && !end; i++) {
-  if (await p.locator('.t-over').count()) { end = Date.now(); break }
+  if (await p.locator('.t-over, .t-ending').count()) { end = Date.now(); break }
   const q = await (await fetch(`${base}/api/table/${id}?since=999999`)).json()
   if (!q.over && q.turn === 'you') { const m = pick(q), l = p.locator(`.t-controls [data-move="${m.id}"], .t-controls .t-end`).first(); if (await l.count()) await l.click({ timeout: 800 }).catch(() => 0); else { await post(`/${id}/move`, { move: m.id, at: q.last }); await p.reload().catch(() => 0); await wait(1500) } }
-  for (let j = 0; j < 10 && !(await p.locator('.t-over').count()); j++) await wait(40)
+  for (let j = 0; j < 10 && !(await p.locator('.t-over, .t-ending').count()); j++) await wait(40)
 }
-await wait(2600); await cdp.send('Page.stopScreencast')
+await wait(4000); await cdp.send('Page.stopScreencast')
 const keep = shots.filter(([t]) => t > end - 4500), said = keep.map(([t]) => `${Math.round(t - end)} ${t < end ? 'before' : 'sheet'}`)
 keep.forEach(([, d], i) => writeFileSync(`${dir}/${String(i).padStart(3, '0')}.jpg`, Buffer.from(d, 'base64'))); writeFileSync(`${dir}/said.json`, JSON.stringify({ DT: 0, said, wrong })); console.log(out, end ? 'ended' : 'NOT ENDED', keep.length, 'wrong', wrong.join(' | ')); await b.close()

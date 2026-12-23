@@ -7,10 +7,11 @@ const { page, problems, close } = await open({ size, delay: 0 }); await listenIn
 await page.addInitScript((g) => { try { localStorage.setItem('hyperdraft:table:intro', JSON.stringify([g])); localStorage.setItem('hyperdraft:table:record', localStorage.getItem('hyperdraft:table:record') ?? '') } catch { /* no storage yet */ } }, game)
 await page.addInitScript(() => { if (!localStorage.getItem('hyperdraft:table:record')) localStorage.removeItem('hyperdraft:table:record') })
 // The page is told the match without its last move, then, when it stands, the rest as if they had just made it.
+const dress = (q) => { if (process.env.PATCH === 'watch') q.watch = true; if (process.env.PATCH === 'guest') q.guest = { side: 'foe', name: 'Claude the Great', here: true }; return q }
 let let_go; const held = new Promise((r) => { let_go = r }); let first = true
 await page.route(`**/api/table/${id}?since=*`, async (route) => {
-  if (!first) { await held; const a = await route.fetch(), q = await a.json(); if (q.over && process.env.PATCH === 'none') q.over.won = null; if (process.env.PATCH === 'watch') q.watch = true; return route.fulfill({ response: a, json: q }).catch(() => {}) }
-  first = false; const answer = await route.fetch(), p = await answer.json(), n = p.steps.map((s) => s.by !== null && s.undoes === null).lastIndexOf(true)
+  if (!first) { await held; const a = await route.fetch(), q = await a.json(); if (q.over && process.env.PATCH === 'none') q.over.won = null; dress(q); return route.fulfill({ response: a, json: q }).catch(() => {}) }
+  first = false; const answer = await route.fetch(), p = dress(await answer.json()), n = p.steps.map((s) => s.by !== null && s.undoes === null).lastIndexOf(true)
   if (n < 1) return route.fulfill({ response: answer, json: p })
   await route.fulfill({ response: answer, json: { ...p, steps: p.steps.slice(0, n), last: p.steps[n - 1].n, over: null, turn: 'foe', moving: 'foe', moves: [] } })
 })

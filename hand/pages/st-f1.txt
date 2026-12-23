@@ -1,0 +1,67 @@
+1134 decode 85 false false 780 phone.dusk-DyIExigW.webp
+1161 decode 112 false false 780 phone.mine-C5B6v_CL.webp
+1265 decode 216 false false 780 phone.theirs-b0w1fTbX.webp
+4159 start
+4186 callback /draft/kindling
+4355 decode 87 false true 320 captain_sisay.png?w=320
+4363 decode 95 false true 320 skyknight_vanguard.png?w=320
+4363 decode 95 false true 320 aurelet.png?w=320
+4363 decode 95 false true 320 loxodon_hierarch.png?w=320
+4386 decode 118 false true 320 carnival_hellsteed.png?w=320
+4386 callback done /play/6da924476eb64af2
+4420 ready
+4428 decode 64 false false 320 carnival_hellsteed.png?w=320
+4432 decode 69 false false 543 gryphon-BoQUfpLQ.webp
+4457 decode 94 false false 753 helmbeak-CNxC6LJQ.webp
+4466 decode 103 false false 436 helmbeak.shadow-Ch753Cdg.webp
+4466 decode 103 false false 378 sunplume.shadow-BhS33FAv.webp
+4491 decode 128 false false 560 sunplume-BhDAoYiQ.webp
+4491 decode 128 false false 320 downy.ghost-ZiTPMP3w.webp
+4492 decode 129 false false 400 highsun.shadow-CYD5eO-J.webp
+4495 decode 132 false false 342 helmbeak.ghost-DuF3J-lX.webp
+4496 decode 133 false false 411 twinblade.shadow-BPEA6WlB.webp
+4499 decode 136 false false 269 sunplume.ghost-dRk7C80e.webp
+4547 decode 184 false false 317 twinblade.ghost-BTOLpoL3.webp
+4550 decode 187 false false 312 highsun.ghost-CxyAz8qy.webp
+4556 decode 193 false false 320 aurelin.png?w=320
+4557 decode 193 false false 320 aurelin.png?w=320
+4563 decode 200 false false 320 birds_of_paradise.png?w=320
+4564 decode 200 false false 320 birds_of_paradise.png?w=320
+4564 decode 200 false false 320 razia_boros_archangel.png?w=320
+4564 decode 200 false false 320 razia_boros_archangel.png?w=320
+4571 decode 209 false false 640 mercurial_mageling.png?w=640
+4571 decode 209 false false 640 mercurial_mageling.png?w=640
+4571 decode 208 false false 320 aurelia_the_warleader_ex.png?w=320
+4571 decode 208 false false 320 aurelia_the_warleader_ex.png?w=320
+4589 decode 226 false false 960 highsun-D3yqTq4c.webp
+4634 skip
+4694 finished
+4841 decode 127 false false 918 clockwright-BLk5kT0-.webp
+4841 decode 127 false false 310 cogbubble.ghost-BAUlVAC2.webp
+4857 decode 142 false false 670 cogbubble-EDwF7PSS.webp
+4860 decode 145 false false 341 clockwright.shadow-COu0QYvA.webp
+4861 decode 146 false false 380 cogbubble.shadow-VB8T0_bD.webp
+4863 decode 148 false false 300 glasswater.shadow-CMz-FaOw.webp
+4867 decode 153 false false 238 glasswater.ghost-AtfOT537.webp
+4900 decode 185 false false 683 glasswater-BUKMZXUa.webp
+4900 decode 186 false false 301 clockwright.ghost-DYrVoXn0.webp
+4900 decode 185 false false 320 mercurial_mageling.png?w=320
+4909 decode 193 false false 320 steamcore_weird.png?w=320
+4909 decode 194 false false 320 steamcore_weird.png?w=320
+4910 decode 194 false false 320 melek_izzet_paragon.png?w=320
+4913 decode 197 false false 320 melek_izzet_paragon.png?w=320
+4915 decode 199 false false 320 aetherling.png?w=320
+4915 decode 199 false false 320 aetherling.png?w=320
+6279 decode 82 false false 640 carnival_hellsteed.png?w=640
+6279 decode 82 false false 640 carnival_hellsteed.png?w=640
+6287 decode 90 false false 640 loxodon_hierarch.png?w=640
+6287 decode 90 false false 640 loxodon_hierarch.png?w=640
+6305 decode 108 false false 640 skyknight_vanguard.png?w=640
+6306 decode 109 false false 640 skyknight_vanguard.png?w=640
+6309 decode 113 false false 640 captain_sisay.png?w=640
+6310 decode 113 false false 640 captain_sisay.png?w=640
+6322 decode 126 false false 640 aurelet.png?w=640
+6323 decode 126 false false 640 aurelet.png?w=640
+7204 decode 81 true false 320 mercurial_mageling.png?w=640
+7204 decode 115 false true 448 bookdrop-R5-4u9PW.webp
+st-f1 pictures 321 wrong 

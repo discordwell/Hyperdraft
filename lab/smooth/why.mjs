@@ -6,7 +6,7 @@ const T = process.env.TABLES, wait = (ms) => new Promise((r) => setTimeout(r, ms
 const keep = readFileSync(`${T}/kept-${game}-7-4.txt`, 'utf8'), id = [...Array(16)].map(() => Math.floor(Math.random() * 16).toString(16)).join('')
 writeFileSync(`${T}/${id}.json`, readFileSync(`${T}/${keep}.json`, 'utf8').replaceAll(keep, id)); if (existsSync(`${T}/${keep}.steps`)) copyFileSync(`${T}/${keep}.steps`, `${T}/${id}.steps`)
 const b = await chromium.launch(), c = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1728, height: 934 } }), p = await c.newPage()
-await p.addInitScript((g) => { try { localStorage.setItem('hyperdraft:table:intro', JSON.stringify([g])) } catch { } }, game)
+if (process.env.INIT) await p.addInitScript(process.env.INIT); await p.addInitScript((g) => { try { localStorage.setItem('hyperdraft:table:intro', JSON.stringify([g])) } catch { } }, game)
 await p.goto(`http://127.0.0.1:${port}/play/${id}`); await p.waitForSelector('.t-play'); await wait(5000); if (process.env.CSS) await p.addStyleTag({ content: process.env.CSS })
 await p.mouse.move(4, 400); await wait(500)
 if (how === 'held') { const r = await p.evaluate(() => { const e = document.querySelector('.t-hand-card[data-can=use]') ?? document.querySelector('.t-hand-card') ?? document.querySelector('.t-board [data-can=use][data-thing]'), r = e.getBoundingClientRect(); return { x: r.left + r.width * .4, y: r.top + Math.min(60, r.height / 3) } }), v = p.viewportSize(); await p.mouse.move(r.x, r.y); await p.mouse.down(); await p.mouse.move(v.width / 2, v.height / 2, { steps: 8 }); await wait(700) }

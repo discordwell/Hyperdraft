@@ -18,13 +18,14 @@ const SCENES = {
   bolt: { d: S(['Attended Knight'], ['Reflector Mage', 'Serendib Efreet'], ['Lightning Bolt', 'Swamp'], { colours: 'BR' }), film: ['drag', 'Lightning Bolt', 'Reflector Mage'] },
   cast: { d: S(['Attended Knight'], ['Reflector Mage'], ['Blade Splicer', 'Swamp']), film: ['drag', 'Blade Splicer', 'place:home'] },
   flick: { d: S(['Attended Knight'], ['Healer\'s Hawk', 'Plains', 'Plains', 'Plains'], ['Swamp'], { their_hand: ['Flickerwisp'], colours: 'WB' }), decks: 'W', film: ['btn', '^End turn'] },
+  askme: { d: S(['Attended Knight'], ['Healer\'s Hawk', 'Plains', 'Plains', 'Plains'], ['Swords to Plowshares'], { their_hand: ['Flickerwisp'] }), film: ['btn', '^End turn'] },
   mage: { d: S(['Attended Knight', 'Baleful Strix'], ['Plains', 'Plains', 'Swamp'], ['Swamp'], { their_hand: ['Reflector Mage'] }), film: ['btn', '^End turn'] },
   bladed: { d: S(['Attended Knight', 'Baleful Strix'], ['Swamp', 'Swamp', 'Swamp'], ['Swamp'], { their_hand: ['Doom Blade'] }), film: ['btn', '^End turn'] },
   win: { d: S(['Attended Knight', 'Grave Titan', 'Blade Splicer'], ['Reflector Mage'], [], { their_life: 6 }), before: [['btn', 'All attack']], film: ['btn', '^Attack'] },
   crowd: { d: S(['Attended Knight', 'Grave Titan', 'Blade Splicer', 'Baleful Strix', 'Healer\'s Hawk', 'Thraben Inspector'], ['Serendib Efreet', 'Reflector Mage', 'Pestermite', 'Kor Skyfisher', 'Flickerwisp', 'Vampire Nighthawk'], ['Doom Blade']), before: [['drag', 'Grave Titan', 'place:front'], ['drag', 'Baleful Strix', 'place:front']], film: ['btn', '^Attack'] },
 };
 const s = SCENES[scene], { page, close, problems } = await open({ size, delay: 0 }), wait = (n) => new Promise((ok) => setTimeout(ok, n));
-await page.clock.install();
+await page.clock.install(); if (process.env.RM) await page.emulateMedia({ reducedMotion: 'reduce' });
 const post = (u, b) => fetch(at + u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json());
 const id = await post('/api/layd', { ...s.d, lands: process.env.LANDS }), g = async (n = 0) => (await fetch(`${at}/api/table/${id}?since=${n}`)).json();
 if (typeof id !== 'string') { console.log(JSON.stringify(id)); process.exit(1); }

@@ -7,3 +7,6 @@ yugioh desk: "moves": 22, "over": null, "pressed": 33, "previews": 18, "preview_
 finance phone: "moves": 20, "over": null, "pressed": 26, "previews": 19, "preview_ms": { "median": 84, "worst": 95 }, "wrong": {}}
 draft phone: "moves": 20, "over": null, "pressed": 27, "previews": 23, "preview_ms": { "median": 74, "worst": 96 }, "wrong": {}}
 clankers desk: "moves": 20, "over": null, "pressed": 66, "previews": 16, "preview_ms": { "median": 74, "worst": 80 }, "wrong": {}}
+depths desk: "moves": 20, "over": null, "pressed": 50, "previews": 38, "preview_ms": { "median": 90, "worst": 183 }, "wrong": {}}
+kindling phone: "moves": 18, "over": null, "pressed": 64, "previews": 38, "preview_ms": { "median": 77, "worst": 97 }, "wrong": { "off the side: .t-button -16..180": 4, "only in the frame's panel: play": 1, "could not be made on the board: play (Play Firecracker on their Sizzle on the bench (3)), its card is not on the board, its place or target is not on the board": 1, "console: TypeError: Failed to execute 'animate' on 'Element': duration must be non-negative or auto\n at S (http://127.0.0.1:8830/assets/index-DvAFxZEq.js:6:27761)\n at ai (http://127.0.0.1:8830/assets/index-DvAFxZEq.js:6:45744)\n at http://1
+minecraft desk: "moves": 14, "over": null, "pressed": 16, "previews": 28, "preview_ms": { "median": 83, "worst": 117 }, "wrong": {}}
