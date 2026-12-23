@@ -33,7 +33,7 @@ export const walkTuesdayHome: Fight = {
     id: CASE, name: "Walk Tuesday Home", act: 3, tier: "normal", street: false,
     mech: says("They only swing at Tuesday, and your Block covers him, not you. Hit one of them, and he swings at you.", "Your Block covers Tuesday", { rule: { id: "covers", who: HIM, falls: TUESDAY_TAKEN } }),
     place: { plate: "bg/case/walk_tuesday_home", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: HIM }, says: "I'm not as fast as I was. I wasn't fast then." },
+    opening: null,
     people: [],
     enemies: [slot(HIM), slot(MAN)],
     // One more of them out of the dark, and one more.
@@ -50,7 +50,7 @@ export const walkTuesdayHome: Fight = {
   leads: [
     {
       def: { id: leadId("a3_72_walk_tuesday_home"), act: 3, kind: "pool", title: "Walk Tuesday Home", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [] },
-      says: "Old Tuesday won't leave the viaduct, and there's three of them with poles going fire to fire, asking for him.",
+      says: "Old Tuesday won't leave the Viaduct, and three lamplighters are asking for him.",
       by: "bust/drifter",
       story: { channel: "chalk", circles: ["jungle"] },
     },
@@ -58,8 +58,7 @@ export const walkTuesdayHome: Fight = {
   spot: { district: "flats", spot: [0.16, 0.6] },
   story: {
     speaker: "bust/tuesday", knows: ["jungle", "rail", "flats"],
-    cracked: ["That's twice you've walked me somewhere. I'll put a mark on your door. It means there's a good man here, but don't push it."],
-    passed: ["You didn't have to hit them so hard. All right, you did."],
+    cracked: [],
     hands: {},
   },
 };

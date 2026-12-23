@@ -18,7 +18,7 @@ import type { Met } from "./met.ts";
 import { Odds, isWare, laidAt } from "./odds.ts";
 import type { Act, Form, Hidden, Kind, Offer, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
 import { usualRoute } from "./plan.ts";
-import { PLAN_WORDS as W, actWord, actsWord, cap, count, foesSaid, luckSays, offerCount, partsOf, percent, span } from "./words.ts";
+import { PLAN_WORDS as W, actWord, actsWord, besideLike, cap, count, foesSaid, luckSays, offerCount, partsOf, percent, span } from "./words.ts";
 
 /** What the page round it brings. */
 export type PlanFrame = {
@@ -42,8 +42,12 @@ const MARKS: Readonly<Record<Stop["as"], string>> = {
   treasure: '<path d="M2 7.500h4.700v1.700h2.600V7.500H14V13.500H2zM2 6.300C2 4.300 3.400 3 5.200 3h5.600C12.600 3 14 4.300 14 6.300z"/>',
   other: '<path d="M8 2l6 6-6 6-6-6z"/>',
 };
-const SPRITE = `<svg class="pl-sprite" aria-hidden="true">${Object.entries(MARKS).map(([k, d]) => `<symbol id="pl-m-${k}" viewBox="0 0 16 16">${d}</symbol>`).join("")}</svg>`;
-const mark = (as: Stop["as"]): string => `<svg class="pl-m" viewBox="0 0 16 16" aria-hidden="true"><use href="#pl-m-${as}"/></svg>`;
+/** Whether the page draws the game's own marks (plan.ts `Stop.sign`): where every stop has one. */
+const hasSigns = (plan: RunPlan): boolean => plan.stops.every((s) => s.sign !== undefined);
+/** Each stop's mark, once in the page. */
+const sprite = (plan: RunPlan): string =>
+  `<svg class="pl-sprite" aria-hidden="true">${plan.stops.map((s) => (hasSigns(plan) ? `<symbol id="pl-m-${esc(s.id)}" viewBox="0 0 24 24">${s.sign!}</symbol>` : `<symbol id="pl-m-${esc(s.id)}" viewBox="0 0 16 16">${MARKS[s.as]}</symbol>`)).join("")}</svg>`;
+const mark = (stop: Stop): string => `<svg class="pl-m" viewBox="0 0 16 16" aria-hidden="true"><use href="#pl-m-${esc(stop.id)}"/></svg>`;
 
 const SHUT = "pl-shut";
 /** A page's text without what stands behind a press on it. */
@@ -83,7 +87,7 @@ function actTable(plan: RunPlan, act: Act, at: number): string {
       const text = p === null ? "" : p >= 0.995 ? "all" : p < 0.005 ? "·" : String(Math.round(100 * p));
       return `<button type="button" class="pl-cell${p !== null && p > DEEP ? " deep" : ""}" data-act="${at}" data-stop="${i}" data-at="${esc(id)}" aria-pressed="${usual[i] === id}" aria-label="${esc(says)}" title="${esc(says)}"${p === null ? "" : ` style="--p:${p.toFixed(3)}"`}>${text}</button>`;
     }).join("");
-    const head = more.crew === true ? `<button type="button" class="pl-crew" data-crew="${esc(stop.id)}" aria-expanded="false">${mark(stop.as)}<span>${esc(name)}</span></button>` : `<span class="pl-rh">${more.of === undefined ? mark(stop.as) : ""}<span>${esc(name)}</span></span>`;
+    const head = more.crew === true ? `<button type="button" class="pl-crew" data-crew="${esc(stop.id)}" aria-expanded="false">${mark(stop)}<span>${esc(name)}</span></button>` : `<span class="pl-rh">${more.of === undefined ? mark(stop) : ""}<span>${esc(name)}</span></span>`;
     return `<div class="pl-gr" data-as="${stop.as}"${more.of === undefined ? "" : ` data-of="${esc(more.of)}" hidden`}>${head}${cells}${counts}</div>`;
   };
   const passes = act.passes !== undefined;
@@ -117,7 +121,7 @@ const plural = (s: string): string => (/(?:s|x|ch|sh)$/.test(s) ? `${s}es` : `${
 function crewList(plan: RunPlan, act: Act, frame: PlanFrame, rich: (s: string) => string): string {
   const rows = plan.stops.flatMap((s) => {
     const who = act.who?.[s.id] ?? [];
-    return who.length === 0 ? [] : [`<dt>${mark(s.as)}${esc(s.name)}</dt><dd>${whoList(plan, who, frame, rich)}</dd>`];
+    return who.length === 0 ? [] : [`<dt>${mark(s)}${esc(s.name)}</dt><dd>${whoList(plan, who, frame, rich)}</dd>`];
   });
   const told = Object.values(act.who ?? {}).some((all) => all.some((w) => w.foes !== undefined));
   return rows.length === 0 ? "" : `<details class="pl-who${told ? " pl-told" : ""}"><summary>${told ? esc(W.who.foes(healthOf(plan))) : W.who.names}</summary><dl>${rows.join("")}</dl></details>`;
@@ -191,9 +195,15 @@ const ON_HARD = "on-hard";
 function givesView(plan: RunPlan, frame: PlanFrame, rich: (s: string) => string): string {
   const list = (lines: readonly string[]): string => (lines.length === 0 ? "" : `<ul>${lines.map((l) => `<li>${rich(l)}</li>`).join("")}</ul>`);
   const [starts, opens, hard] = [plan.starts ?? [], plan.opens ?? [], plan.hard ?? []];
-  const start = starts.length + opens.length === 0 ? "" : `<article class="pl-stop"><h2>${mark("other")}As a run starts</h2>${list(starts)}${opens.map((o) => offerHtml(plan, o, frame, rich)).join("")}</article>`;
-  const onHard = hard.length === 0 ? "" : `<article class="pl-stop" id="${ON_HARD}"><h2>${mark("other")}On Hard</h2>${list(hard)}</article>`;
-  const stops = plan.stops.map((s) => `<article class="pl-stop" data-as="${s.as}"><h2>${mark(s.as)}${esc(s.name)}</h2>${(s.offers ?? []).map((o) => offerHtml(plan, o, frame, rich)).join("")}${list(s.gives ?? [])}${carriersOf(plan, s, frame)}${(s.hidden ?? []).map((h) => shut(plan, h, frame, rich, (h.offers ?? []).map((o) => offerHtml(plan, o, frame, rich)).join(""))).join("")}</article>`);
+  const start = starts.length + opens.length === 0 ? "" : `<article class="pl-stop"><h2>As a run starts</h2>${list(starts)}${opens.map((o) => offerHtml(plan, o, frame, rich)).join("")}</article>`;
+  const onHard = hard.length === 0 ? "" : `<article class="pl-stop" id="${ON_HARD}"><h2>On Hard</h2>${list(hard)}</article>`;
+  const stops = plan.stops.map((s) => {
+    const beside = besideLike(plan, s);
+    const { gives = [], offers = [] } = beside ?? s;
+    const carry = carriersOf(plan, s, frame);
+    const like = beside === null ? "" : `<p>${esc(W.like(lower(beside.like.name), offers.length + gives.length > 0 || carry !== "" || s.hidden !== undefined))}</p>`;
+    return `<article class="pl-stop" data-as="${s.as}"><h2>${mark(s)}${esc(s.name)}</h2>${like}${offers.map((o) => offerHtml(plan, o, frame, rich)).join("")}${list(gives)}${carry}${(s.hidden ?? []).map((h) => shut(plan, h, frame, rich, (h.offers ?? []).map((o) => offerHtml(plan, o, frame, rich)).join(""))).join("")}</article>`;
+  });
   return `<div class="pl-stops">${start}${onHard}${stops.join("")}</div>`;
 }
 
@@ -292,7 +302,7 @@ function dataOf(plan: RunPlan): string {
   const bare = {
     ...rest,
     things: plan.things.map(({ id, kind, name, rarity, hidden }) => ({ id, kind, name: hidden === true ? "" : name, ...(rarity === undefined ? {} : { rarity }), ...(hidden === undefined ? {} : { hidden }), forms: [] })),
-    stops: plan.stops.map(({ hidden: _, gives: __, ...s }, i) => ({ ...s, offers: laidAt(plan.stops[i]!) })),
+    stops: plan.stops.map(({ hidden: _, gives: __, sign: ___, ...s }, i) => ({ ...s, offers: laidAt(plan.stops[i]!) })),
     acts: plan.acts.map(({ hidden: _, where: __, who, ...a }) => ({ ...a, ...(who === undefined ? {} : { who: Object.fromEntries(Object.entries(who).map(([k, all]) => [k, all.map(({ foes: _f, page: _p, says: _s, ...w }) => w)])) }) })),
   };
   return JSON.stringify(bare).replace(/</g, "\\u003c");
@@ -310,8 +320,8 @@ export function planBody(plan: RunPlan, frame: PlanFrame = {}): string {
   // What every number below hangs on stands over them, on each of the page's parts.
   const taken = `<p class="pl-taken">${[esc(W.taken), ...(plan.taken === undefined ? [] : [esc(plan.taken)]), ...((plan.hard ?? []).length === 0 ? [] : [`${esc(W.hard)} <a href="#${ON_HARD}">What Hard changes</a>`])].join(" ")}</p>`;
   const names = plan.things.filter((t) => t.hidden !== true && Object.values(plan.pools).some((p) => p.holds.some((h) => h.id === t.id)));
-  return `<div class="pl" id="plan" data-on="way">
-${SPRITE}
+  return `<div class="pl${hasSigns(plan) ? " pl-signs" : ""}" id="plan" data-on="way">
+${sprite(plan)}
 <div class="pl-top">
 <div class="pl-tabs" role="tablist">${views.map((v, i) => `<button type="button" role="tab" data-tab="${esc(v.id)}" aria-selected="${i === 0}">${esc(v.name)}</button>`).join("")}</div>
 <section class="pl-strip" aria-label="The chance of having met it, stop by stop">

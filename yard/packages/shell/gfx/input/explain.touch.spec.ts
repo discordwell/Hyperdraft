@@ -215,7 +215,9 @@ for (const size of SIZES) {
       }));
       for (const l of touchLook) expect(l).toEqual({ callout: "none", select: "none" });
       // Three faces, then six: the explanation stays whole on the screen, each face at its size, its words 12 px or more;
-      // past three the faces scroll inside it.
+      // past three the faces scroll inside it. It is as wide as the faces the page drew need: where a card has one or two,
+      // the ones added here scroll too.
+      const drawn = await page.locator("[data-explain] [data-upgrade-faces] > [data-upgrade]").count();
       for (const n of [3, 6]) {
         const got = await page.evaluate(async (n) => {
           const row = document.querySelector<HTMLElement>("[data-explain] [data-upgrade-faces]")!;
@@ -232,7 +234,7 @@ for (const size of SIZES) {
         expect(got.sizes).toHaveLength(1);
         expect(got.small).toBe(0);
         if (n > 3) expect(got.scrolls).toBe(true);
-        if (n === 3) expect(got.scrolls, "three faces stand side by side").toBe(false);
+        if (n === 3 && drawn === 3) expect(got.scrolls, "three faces stand side by side").toBe(false);
       }
       // A tap outside closes it; a plain tap on the card takes it.
       await tap(f, { x: size.width - 8, y: 8 });

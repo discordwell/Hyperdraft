@@ -178,6 +178,11 @@ export const PLAN_CSS = `
 .pl-stop { break-inside: avoid; border-top: 2px solid var(--pl-ink); padding: 10px 0 18px; scroll-margin-top: calc(var(--pl-top) + 8px); }
 .pl .pl-stop[data-as=hard] h2, .pl .pl-stop[data-as=boss] h2 { color: var(--pl-hard); }
 .pl-stop h2 .pl-m { width: 20px; height: 20px; }
+/* A game's own signs are drawn for its map, where they stand larger than these do (plan.ts Stop.sign). */
+.pl-signs .pl-m { width: 17px; height: 17px; }
+.pl-signs :is(.pl-rh, .pl-crew) { gap: 4px; }
+.pl-signs .pl-bars li svg { width: 17px; height: 17px; }
+.pl-signs .pl-stop h2 .pl-m { width: 25px; height: 25px; vertical-align: -4px; }
 .pl-stop ul { margin: 6px 0; padding: 0 0 0 18px; }
 .pl-offer { margin: 10px 0 12px; }
 .pl .pl-what { font-size: 18px; margin-bottom: 5px; }
@@ -262,6 +267,7 @@ export const PLAN_CSS = `
   .pl-pick p { margin: 0; }
   .pl-bars { gap: 10px; }
   .pl-bars li svg { width: 100%; max-width: 13px; }
+  .pl-signs .pl-bars li svg { width: 100%; max-width: 17px; }
   .pl-col { height: 36px; }
   .pl-row { grid-template-columns: 1fr; }
   .pl-chance, .pl-row > .pl-from { grid-column: 1; }

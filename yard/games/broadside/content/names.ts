@@ -5,7 +5,7 @@ import type { CARDS } from "./cards.ts";
 import type { EVENTS } from "./events.ts";
 import type { FOES, GROUPS } from "./foes.ts";
 import type { ODD } from "./shop.ts";
-import type { StopKind } from "../rules/types.ts";
+import type { StopKind } from "./types.ts";
 
 export const TITLE = "Student Driver";
 
@@ -56,7 +56,7 @@ export const GROUP_NAMES: Record<keyof typeof GROUPS, string> = {
 
 export const ODD_NAMES: Record<keyof typeof ODD, string> = { toolkit: "Toolkit", plating: "Spare Fender", crate: "Mystery Box", mould: "Key Copier", patching: "Patch Kit" };
 
-export const STOP_NAMES: Record<StopKind, string> = { fight: "Fight", hard: "Hard Fight", shop: "Gas Station", dock: "Garage", unknown: "Roadside", find: "Gift Shop", boss: "Boss" };
+export const STOP_NAMES: Record<StopKind, string> = { fight: "Fight", hard: "Hard Fight", shop: "Gas Station", rest: "Garage", unknown: "Roadside", find: "Gift Shop", boss: "Boss" };
 
 export const ACT_NAMES = ["Side Streets", "The Freeway", "The Coast Road"];
 

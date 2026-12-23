@@ -7,14 +7,14 @@ import type { ActionDef, SecondMove } from "../content.ts";
 import type { EnemyId, EnemyUid, StepKey } from "../ids.ts";
 import type { EncSim } from "../rules.ts";
 import type { EffectSource, EnemyState } from "../state.ts";
-import { actionDef, intentHidden, patternOf } from "./intents.ts";
+import { actionDef, patternOf } from "./intents.ts";
 
-/** What this enemy does instead, and what makes him; null when nothing does, or he is not about to act. */
+/** What this enemy does instead, and what makes him; null when nothing does, or he is not about to act. It holds whether his intent shows or not (V34f); a screen that hides the first move hides this one. */
 export function secondOf(es: EncSim, e: EnemyState): { readonly when: SecondMove["when"]; readonly but: readonly EnemyId[]; readonly does: ActionDef } | null {
   if (e.intent === null || e.intent.hesitate || e.justIn) return null;
   const pattern = patternOf(es.game, es, { actor: "enemy", uid: e.uid });
   const second = actionDef(pattern, e.intent.action, es.run.difficulty).second;
-  return second === undefined || intentHidden(es, e.uid) ? null : { when: second.when, but: second.but ?? [], does: actionDef(pattern, second.to, es.run.difficulty) };
+  return second === undefined ? null : { when: second.when, but: second.but ?? [], does: actionDef(pattern, second.to, es.run.difficulty) };
 }
 
 /** Whether you did this yourself, with a card: nobody minds what a habit in play or a relic does of its own accord, for you cannot stop it. */

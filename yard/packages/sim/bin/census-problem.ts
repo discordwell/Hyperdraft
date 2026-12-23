@@ -1,5 +1,4 @@
-// What each problem of the fire census is (coverage.ts), for the check that reads its file
-// (harness/checks/content/fire-census.check.ts): a throw, an action offered and refused, a screen with no action and a run
+// What each problem of the fire census is (coverage.ts), for whoever reads its file: a throw, an action offered and refused, a screen with no action and a run
 // that cannot end leave a game unplayable; `broken`, any other invariant, and `long`, a run a weak player did not finish,
 // do not.
 

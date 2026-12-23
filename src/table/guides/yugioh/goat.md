@@ -1,20 +1,32 @@
 ## The plan
 
-Win by cards. Scapegoat at the end of their turn gives four walls and the food for Metamorphosis: a sheep becomes Thousand-Eyes Restrict, which swallows their best monster and stops every other attack. Flip monsters in defence draw and return cards while they break themselves on the wall. Late, Black Luster Soldier comes once a LIGHT and a DARK monster lie in your graveyard, and ends it in two turns.
+Win by cards, late. Matches of 18 turns and more you win six in ten, the others half. Scapegoat in their turn gives four walls and the food for Metamorphosis: a sheep becomes Thousand-Eyes Restrict, which swallows their best monster and stops every other attack. Black Luster Soldier ends it: matches in which he came were won three times in four.
 
 ## What to keep
 
-One sheep for Metamorphosis. Book of Moon for the monster that would beat you, or to turn your own flip monster down for a second use. Snatch Steal for something worth 2000. A LIGHT and a DARK in the graveyard: do not let Tsukuyomi or the Serpent talk you out of them.
+Dekoichi the Battlechanted Locomotive, Airknight Parshath and Metamorphosis are the best cards in a first hand.
+
+A LIGHT and a DARK monster in the graveyard for Black Luster Soldier or Chaos Sorcerer. Drawn, the Soldier came six times in ten. Six are LIGHT beside him: Airknight Parshath, two Blade Knights, two Magicians of Faith and D.D. Warrior Lady.
+
+One sheep for Metamorphosis.
 
 ## Lines
 
-Scapegoat in their turn, Metamorphosis in yours on a sheep: Thousand-Eyes. Swallow, attack, and next turn swallow again: Tsukuyomi turns Thousand-Eyes face-down so that it lets go and can eat another.
+Scapegoat in their turn, Metamorphosis in yours on a sheep. Both together won six in ten, one without the other half, neither of them four in ten.
 
-Tsukuyomi on your own Dekoichi or Magician of Faith: flip it again for another card.
+Cannon Soldier shoots 500 for each monster you give up, and a sheep is one: four sheep are 2000.
 
-Sinister Serpent comes back every turn: it is the card to discard.
+Blade Knight has 2000 ATK while you hold one card or none. Lay your traps before he attacks.
+
+Airknight Parshath pierces and draws. When he has hit, or is about to fall, Metamorphosis turns him into Dark Balter.
+
+Magician of Faith takes back Metamorphosis or Graceful Charity.
+
+At the start of each of your turns you may take Sinister Serpent back from the graveyard: it is the card to discard, to Tribe-Infecting Virus above all.
 
 ## Traps
+
+Two monsters and nothing laid down is no safe end of a turn, at 8000 life either: Brain Control and Enemy Controller turn both on you. Lay Scapegoat.
 
 You cannot summon on the turn you play Scapegoat, so play it in theirs. Sheep cannot be tributed.
 
@@ -22,8 +34,16 @@ Spirit Reaper falls to anything aimed at it, your own cards too.
 
 ## Against Warriors
 
-They must win fast. Sakuretsu Armor early, Mirror Force for the turn they come with three. Man-Eater Bug and the Reaper hold them back.
+Even up to turn 12, from turn 16 on you win two in three. Tribe-Infecting Virus naming Warrior holds them, Thousand-Eyes Restrict and Airknight Parshath win it.
 
 ## Against Monarchs
 
-Give them nothing to break: a sheep is a poor target for a king. Bottomless Trap Hole and Solemn Judgment are for kings only.
+The early turns are theirs: from turn 16 on you win 58 in a hundred. Magician of Faith and Dekoichi replace what the kings break.
+
+## Against Burn
+
+Even, and the haste is yours: from turn 18 on they win. Heavy Storm and Mystical Space Typhoon for the locks, Airknight Parshath or Black Luster Soldier to end it. Scapegoat and Metamorphosis do least here.
+
+## Against Dragons
+
+They are quick, you are ahead: from turn 12 on you win two in three. Thousand-Eyes Restrict swallows the Blue-Eyes; Ring of Destruction or Man-Eater Bug if it does not come.

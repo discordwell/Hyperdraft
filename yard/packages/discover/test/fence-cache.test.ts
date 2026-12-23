@@ -1,6 +1,6 @@
 // The stuck fence is drawn over chunks this process played whole (harness unit HX-b; ask T5-fence-from-cache).
 // Regression: on 2026-12-13 the third game's T5 job drew the fence over 1,652 finished chunks of a hundredth to a tenth
-// of a second (Q3 0.08 s), named a healthy chunk one second old stuck, and set the stop at 5 s; `pnpm yard wait` woke the
+// of a second (Q3 0.08 s), named a healthy chunk one second old stuck, and set the stop at 5 s; the wait on it woke the
 // session on it every time. A chunk answered from the cache, or one that played only what the cache lacked, does less
 // work than a chunk played whole, so it is no fellow of one; and a fence over chunks that short measures the machine's
 // scheduling, so no chunk is named stuck before a minute nor stopped before ten.

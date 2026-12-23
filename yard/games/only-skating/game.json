@@ -7,6 +7,7 @@
     "export": "game"
   },
   "client": "yard/games/only-skating/client/index.tsx",
+  "wiki": "yard/games/only-skating/wiki/index.ts",
   "docs": "docs/yard/only-skating",
   "art": {
     "run": "art-runs/yard-only-skating",

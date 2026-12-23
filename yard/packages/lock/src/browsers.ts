@@ -1,20 +1,15 @@
-// The machine's browser slots (DESIGN.md 2.5, `slots.browsers` in harness/targets.ts: one browser job at a time; ask
-// delve T7-browser-slot, 2026-12-11). The worker lock pooled sim workers alone, so no browser tool could take or wait
-// for the browser slot: at the second game's slice another game's input loop held browsers while its screens proof
-// was due, and the seat waited on `pgrep` by hand.
+// The machine's browser slots: one browser job at a time.
 //
 // A browser job takes a slot with `withBrowser(what, fn)` and gives it back when `fn` ends. The slots are a pool of
 // the worker lock's kind, in a folder of their own (`<lock folder>/browsers`), with its dead-holder rules: a holder
 // whose process is gone, or whose file was not touched for ten minutes, frees its slot on the next poll. The processes
 // a browser job starts are covered by it (YARD_BROWSER_COVER), so a loop whose steps each launch a browser holds one
-// slot for all of them and never waits on itself. While a job waits it notes the wait for whoever times its loop
-// (waits.ts), so a stage's end does not count it against the loop's budget.
+// slot for all of them and never waits on itself.
 
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { threadId } from "node:worker_threads";
 import { lockDir, readHolders, removeHolder, withMutex, writeHolder } from "./folder.ts";
-import { noteWait } from "./waits.ts";
 
 /** The env var that tells a process a browser job above it holds the slot it runs in. */
 export const BROWSER_COVER_ENV = "YARD_BROWSER_COVER";
@@ -68,7 +63,6 @@ export async function withBrowser<T>(what: string, fn: (env: Readonly<Record<str
   const mine = LIVE;
   const since = Date.now();
   const say = opts.onWait ?? ((l: string) => console.error(l));
-  let waiting = false;
   let told = 0;
   let above: ReadonlySet<number> | null = null;
   for (;;) {
@@ -84,14 +78,9 @@ export async function withBrowser<T>(what: string, fn: (env: Readonly<Record<str
     });
     if (got === "covered") {
       LIVE.delete(id);
-      if (waiting) noteWait("-");
       return fn(cover);
     }
     if (got === true) break;
-    if (!waiting) {
-      waiting = true;
-      noteWait("+");
-    }
     const now = Date.now();
     if (now - since >= 1000 && (told === 0 || now - told >= 60_000)) {
       told = now;
@@ -100,7 +89,6 @@ export async function withBrowser<T>(what: string, fn: (env: Readonly<Record<str
     }
     await new Promise((r) => setTimeout(r, POLL_MS));
   }
-  if (waiting) noteWait("-");
   const beat = setInterval(() => writeHolder(dir, { id, pid: process.pid, thread: threadId, want: 1, min: 1, held: 1, since, what }), HEARTBEAT_MS);
   beat.unref();
   try {
