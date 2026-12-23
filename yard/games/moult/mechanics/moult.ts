@@ -53,7 +53,7 @@ export type Fight = {
   softAttacks: number; swings: number;
   /** The card being played ends her turn; her hand and her energy stay; the energy that comes with her. */
   ending: boolean; staying: boolean; carry: number;
-  /** The next card costs nothing (Tilting Oil). The wedge: 0 unused, 1 foes do half this turn, 2 used. */
+  /** The next card costs nothing (Tilting Oil). The hurdle: 0 unused, 1 foes do half this turn, 2 used. */
   oil: boolean; wedge: 0 | 1 | 2;
   /** Shell the card being played has cost her. */
   dropped: number; stuffed: number;
@@ -307,7 +307,7 @@ const blowOf = (es: EncSim, foe: EnemyUid): number => evalCount(es, { count: "bl
 /** The attacks in what a foe is about to do, as things stand. */
 const attacksOf = (es: EncSim, effect: Effect, ctx: EffectCtx): Extract<Op, { readonly op: "attack" }>[] =>
   effect.flatMap((op) => (op.op === "if" ? attacksOf(es, evalCondition(es, op.cond, ctx) ? op.then : op.else, ctx) : op.op === "attack" ? [attackNow(es, op, ctx)] : []));
-/** What will come at her as this turn ends, hit by hit: what is turned aside does not, a wedge under the door halves it, and the next hits that miss are none. */
+/** What will come at her as this turn ends, hit by hit: what is turned aside does not, the hurdle halves it, and the next hits that miss are none. */
 function hitsAtHer(es: EncSim, s: Fight): number[] {
   const f = hitFactors(es.game.content.tuning);
   const hits = es.enc.enemies.flatMap((e) => {
@@ -1009,7 +1009,7 @@ const mechanic: Mechanic<Fight & Json> = {
       Object.assign(s, { knocked: 0, hurt: 0, carry: s.staying ? es.enc.player.energy : 0 });
       if (soft(es) && s.wedge === 0 && holdsRule(es, "wedge")) {
         s.wedge = 1;
-        emitMech(es, MOULT, "wedge", 1, () => "The wedge goes under the door.");
+        emitMech(es, MOULT, "wedge", 1, () => "She gets down behind the hurdle.");
       }
       const alone = (es.enc.turnState.attacksPlayed ?? 0) <= 1;
       for (const { foe, n, twice } of s.waits.splice(0)) {

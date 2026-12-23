@@ -40,7 +40,7 @@ const STOPS: readonly GameTerm[] = [
   stop("stop-event", "Event", "Two or three things you may do. Each says what it costs and what it gives before you choose.", ["Walking on costs nothing."]),
   stop("stop-shop", "Shop", "Cards, relics and jars for gold, and a card taken out of your deck.", [`One card is at half price. Taking a card out costs ${eco.removal.base} gold, and ${eco.removal.step} more each time you do it.`]),
   stop("stop-rest", "Rest", `Heal ${eco.restHeal / 100}% of your health, or upgrade a card.`),
-  stop("stop-chest", "Chest", "Three relics. You take one."),
+  stop("stop-chest", "Oyster", "Three relics. It shuts on the first you take."),
 ];
 
 function gold(g: number | { readonly min: number; readonly max: number }): string {

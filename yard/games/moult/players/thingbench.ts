@@ -134,7 +134,7 @@ if (mode === "play" && flag("part", "") === "") {
         try {
           const has = play(b, deal, thing, CARRIED[thing]?.(plain));
           const bare = thing === "funnel" ? play(b, deal, "a jar") : plain;
-          // Everybody has the Wedge: it is measured by taking it away.
+          // Everybody has the Hurdle: it is measured by taking it away.
           const by = thing === "wedge" ? -1 : 1;
           const row: Row = { thing, pilot: name, seed: n, id: b.id, tier: b.tier, act: b.state.run.act, d: by * (has.hp - bare.hp), turns: by * (has.turns - bare.turns), gold: by * (has.gold - bare.gold), same: has.hp === bare.hp && has.turns === bare.turns && has.gold === bare.gold, died: by * ((has.hp < 0 ? 1 : 0) - (bare.hp < 0 ? 1 : 0)) };
           process.stdout.write(`${JSON.stringify(row)}\n`);

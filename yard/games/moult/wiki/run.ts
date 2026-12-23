@@ -35,7 +35,7 @@ const ROAD: OwnPart = {
     `**A fight** pays ${range(eco.gold.normal)} gold and one card of ${eco.offerSize}. **A hard fight** pays ${range(eco.gold.elite)} gold, one card of ${eco.offerSize} and a relic. **A boss** pays ${range(eco.gold.boss)} gold, one card of ${eco.offerSize} and one of three boss relics.`,
     `After a fight each card offered is ${odds(eco.offerOdds.normal)}; after a hard fight, ${odds(eco.offerOdds.elite)}. A rare gets likelier with every common card you are shown. A card comes upgraded ${percent(eco.upgradedOfferByAct[1]!)} of the time in the second act and ${percent(eco.upgradedOfferByAct[2]!)} in the third.`,
     `You heal ${eco.healAfterCase.regular} after a won fight on Regular, and nothing on Hard. When a boss falls you heal all you are missing on Regular, and ${percent(eco.bossHealMissing.hard)} of it on Hard.`,
-    `**A rest** heals ${percent(eco.restHeal)} of your max health or upgrades a card. **A chest** is one relic of three.`,
+    `**A rest** heals ${percent(eco.restHeal)} of your max health or upgrades a card. **An oyster** has three relics in it and shuts on the first you take.`,
     `**A shop** has ${eco.fence.cards} cards, ${eco.fence.relics} relics and ${JARS.shelf} jars. A card costs about ${eco.cardPrice.common} gold, ${eco.cardPrice.uncommon} if it is uncommon and ${eco.cardPrice.rare} if it is rare; one is at half price. A relic costs about ${eco.relicPrice.common}, ${eco.relicPrice.uncommon} or ${eco.relicPrice.rare}. Taking a card out of your deck costs ${eco.removal.base}, and ${eco.removal.step} more each time.`,
   ],
 };
