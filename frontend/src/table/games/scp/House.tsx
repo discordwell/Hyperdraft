@@ -1,8 +1,9 @@
 /** The house cut open: the guards' rooms above, the thieves in the drain below, and between them cells with curtains and
  *  shafts with doors. The same house from both sides; only what you know of it differs. */
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { MoveButton, Painting, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from '../../kit';
 import type { Move } from '../../types';
+import { Struck } from './Carried';
 import { Back, focusOf, personOf } from './Face';
 import { Glow, type Lit } from './glow';
 import { bakedHouse, fittings, houseLights } from './lamps';
@@ -72,6 +73,20 @@ function DoorSlab({ id, place, i, s, mine, aimed }: { id: string; place: number;
 const corridorOf = (s: Site, place: number): Rect => (s.phone ? s.house.halls[place] : s.house.shafts[place]);
 const relative = (r: Rect, to: Rect): Rect => [r[0] - to[0], r[1] - to[1], r[2] - to[0], r[3] - to[1]];
 
+/** While a number has just risen: how often it has, so that each time is seen anew. */
+function useRose(n: number): number {
+  const was = useRef(n), [rose, setRose] = useState({ times: 0, on: false });
+  useEffect(() => {
+    const up = n > was.current;
+    was.current = n;
+    if (!up) return;
+    setRose(({ times }) => ({ times: times + 1, on: true }));
+    const timer = setTimeout(() => setRose(({ times }) => ({ times, on: false })), 900);
+    return () => clearTimeout(timer);
+  }, [n]);
+  return rose.on ? rose.times : 0;
+}
+
 function Room({ cell, place, s }: { cell: Cell; place: number; s: Site }) {
   const play = usePlay<Scp>(), { board, table, aim, aimed, hold } = play;
   const guards = board.you.side === 'guards', id = cell.card, card = id === null ? undefined : board.cards[id], sees = known(card);
@@ -84,6 +99,7 @@ function Room({ cell, place, s }: { cell: Cell; place: number; s: Site }) {
   const monster = sees && card.kind === 'monster';
   const heat = play.preview?.change(`cells.${place - 1}.heat`)?.to ?? cell.heat;
   const worked = useLeaving(table.beat?.kind === 'back' && table.beat.place === cell.place ? String(table.beat.tape) : null, 1900); // it outlasts its beat, to be read while they go on
+  const hotter = useRose(id === null ? 0 : cell.heat);
   const tomorrow = guards && monster && !card.nights && typeof heat === 'number' && heat >= (card.need ?? 0); // hot enough, and laid this turn
   return (
     <>
@@ -99,6 +115,7 @@ function Room({ cell, place, s }: { cell: Cell; place: number; s: Site }) {
             {guards && card?.known && <span className="scp-laid-known" data-say="The thieves have seen it."><Sign is="eye" /></span>}
           </Thing>
         )}
+        {hotter > 0 && <i key={hotter} className="scp-heats" aria-hidden />}
         {breaking && <Stake cell={cell} card={card} phone={s.phone} />}
         {breaking && !hold && <span className="scp-meant scp-tape">Break in</span>}
         {meant && guards && aimed?.kind === 'heat' && <span className="scp-meant scp-tape"><Sign is="heat" />+1</span>}
@@ -108,6 +125,7 @@ function Room({ cell, place, s }: { cell: Cell; place: number; s: Site }) {
       </Place>
       <Place name={cell.corridor} theirs={cell.corridor} className="scp-shaft" style={box(c)} label={`The way to ${office ? 'the office' : `cell ${place}`}`}>
         {cell.doors.map((d, i) => <DoorSlab key={d} id={d} place={place} i={i} s={s} mine={guards} aimed={breaking} />)}
+        {guards && table.coming?.kind === 'run' && table.coming.placement === cell.place && <Struck />}
       </Place>
       <div className="scp-info" style={s.phone ? spot(r[0], r[1], { width: unit(r[2] - r[0]), height: unit(r[3] - r[1]) }) : spot(c[2] + 16, c[1] + 12)} data-hot={cell.heat ? '' : undefined} aria-hidden={false}>
         {office ? <span className="scp-cut scp-count" data-say={SAYS.office}><Sign is="card" /><Stat of={`${who}.hand_size`} floats={false} label="Cards in the office" /></span> : id !== null && (

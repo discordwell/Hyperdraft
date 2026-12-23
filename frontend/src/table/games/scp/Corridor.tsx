@@ -58,6 +58,8 @@ function Lost({ of, coin }: { of: number; coin?: boolean }) {
     was.current = of;
     if (!n) return;
     setGone((g) => ({ n, key: (g?.key ?? 0) + 1 }));
+    const timer = setTimeout(() => setGone(null), 1400);
+    return () => clearTimeout(timer);
   }, [of]);
   return gone && <b key={gone.key} className="scp-lost" data-more={gone.n > 0 ? '' : undefined} data-coin={coin ? '' : undefined} aria-hidden>{gone.n > 0 ? '+' : '−'}{Math.abs(gone.n)}</b>;
 }
