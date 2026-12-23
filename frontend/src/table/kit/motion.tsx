@@ -10,7 +10,7 @@ import { changeAt, dealsHand, diesByDefault, fatesOf, handOf, zonesOf } from './
 import { thing } from './acting';
 import { ARMOUR, GREAT, LIFE, wholeLife } from '../heard';
 import { DRAWN_MS, drawn, goesDown, heavyOf, leavesDeck } from './carry';
-import { onward } from './drift';
+import { endOf, middleOf, onward, type Point } from './drift';
 import { beside, flies } from './flies';
 import { landsAt, LUNGES, reach, RECOILS_MS, recoils, strikes, swingOf, SWINGS, type Swing } from './strike';
 
@@ -182,7 +182,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
   /** What is on its way to the hand. */
   private flights = new Map<string, Animation>();
   /** The card held up over the board that is about to change. */
-  private up: { id: string; rect: DOMRect; face: HTMLElement } | null = null;
+  private up: { id: string; rect: DOMRect; face: HTMLElement; /** Where it was on its way to. */ goal: Point | null } | null = null;
 
   componentDidMount() {
     const { step, play, opens, covered } = this.props;
@@ -234,7 +234,8 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
       if (!face || !rect?.width || id === undefined) continue;
       stood.set(`held:${id}`, { rect, gone: null });
       const { opacity, visibility } = getComputedStyle(card);
-      if (opacity !== '0' && visibility !== 'hidden') this.up = { id, rect, face };
+      const [x, y] = (card.dataset.goal ?? '').split(' ').map(Number);
+      if (opacity !== '0' && visibility !== 'hidden') this.up = { id, rect, face, goal: card.dataset.goal ? { x, y } : null };
     }
     for (const key of play.keys()) {
       const el = play.el(key);
@@ -364,17 +365,18 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
     }
   }
 
-  /** Nothing came out of the card that was held up: it goes on by itself, to where its thing lies, else into what it is aimed at, else to
-   * its pile. A game that shows what becomes of it has `data-own-spent` on its board, or brings the thing in itself (`data-own-way`, whose value may name what this card goes into first). */
-  private goesOn({ id, rect, face }: { id: string; rect: DOMRect; face: HTMLElement }, step: Step, zone: string | null, stands: Map<string, DOMRect>) {
+  /** Nothing came out of the card that was held up: it goes on by itself, to where its thing lies, else into what it is aimed at, else into what it
+   * was on its way to while it was read, which may be its pile. A game that shows what becomes of it has `data-own-spent` on its board, or brings the thing in itself (`data-own-way`, whose value may name what this card goes into first). */
+  private goesOn({ id, rect, face, goal }: NonNullable<Mover['up']>, step: Step, zone: string | null, stands: Map<string, DOMRect>) {
     const { play } = this.props, own = play.el(thing(id)), piles = new RegExp(`^zone:${step.by}\\.(grave|discard|trash|spent|yard|pile)`, 'i');
     if (typeof face.animate !== 'function' || play.el('zone:board')?.closest('.t-play')?.querySelector('[data-own-spent]')) return;
-    const pile = zone && !HAND.test(zone) ? `zone:${zone}` : [...play.keys()].find((key) => piles.test(key)), ways = own && ownWay(own) ? [own.dataset.ownWay!] : [thing(id), ...step.targets.map(thing), ...(pile ? [pile] : [])];
-    const to = ways.map((key) => stands.get(key) ?? play.el(key)?.getBoundingClientRect()).find((r) => r?.width);
+    const pile = zone && !HAND.test(zone) ? `zone:${zone}` : [...play.keys()].find((key) => piles.test(key)), mine = !!own && ownWay(own), ways = mine ? [own.dataset.ownWay!] : [thing(id), ...step.targets.map(thing)];
+    const seen = (key: string) => { const r = stands.get(key) ?? play.el(key)?.getBoundingClientRect(); return r?.width ? r : undefined; };
+    const to = ways.map(seen).find((r) => r) ?? (mine ? undefined : endOf(rect, goal, pile ? seen(pile) : undefined));
     unmarked(face).className = 't-goes-on';
     Object.assign(face.style, { position: 'fixed', left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`, transform: 'none' });
     this.over!.append(face);
-    const x = to ? centre(to).x - centre(rect).x : 0, y = to ? centre(to).y - centre(rect).y : 0, far = Math.hypot(x, y) || 1;
+    const x = to ? middleOf(to).x - centre(rect).x : 0, y = to ? middleOf(to).y - centre(rect).y : 0, far = Math.hypot(x, y) || 1;
     const there = to && { translate: `${x}px ${y}px`, scale: String(Math.max(0.12, Math.min(1, to.width / rect.width, to.height / rect.height))) };
     const goes = face.animate(
       there

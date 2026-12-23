@@ -50,6 +50,14 @@ export function wayOf(home: Box, goal: Point, about: readonly Box[], room: Box, 
   return { from: { x: -x * best.back, y: -y * best.back }, to: { x: x * best.on, y: y * best.on } };
 }
 
+const INTO = 0.4;
+/** Where a card goes in the end that was on its way to `goal`: into that, small, or on its `pile` where it was going there all the time. */
+export function endOf(card: Box, goal: Point | null, pile: Box | undefined): Box | undefined {
+  if (!goal || (pile && goal.x >= pile.left && goal.x <= pile.left + pile.width && goal.y >= pile.top && goal.y <= pile.top + pile.height)) return pile;
+  const [width, height] = [card.width * INTO, card.height * INTO];
+  return { left: goal.x - width / 2, top: goal.y - height / 2, width, height };
+}
+
 /** The easing of what follows, over `far` px in `ms`: it begins as fast as the card was going, and ends like a thing let fall. */
 export function onward(wide: number, far: number, ms: number): string {
   const slope = Math.min(1, (SPEED * wide * ms) / 1000 / Math.max(1, far));
