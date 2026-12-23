@@ -2,7 +2,7 @@
 // give, `asks` is what they want for it, in a sentence that can be read without the other: the page where they ask to come
 // aboard sets the two apart. The words and the exact rules: D of the pool.
 
-import { rule } from "../fight/types.ts";
+import { rule, squeezed } from "../fight/types.ts";
 import type { C, Hand, SeenFoe, SeenThing } from "../fight/types.ts";
 import type { Person } from "../rules/types.ts";
 import { NUMBERS } from "./numbers.ts";
@@ -347,9 +347,17 @@ export const PEOPLE = {
   },
   norm: {
     tier: "plain", looks: "engine",
+    // Whatever hurts it, and not only a throw: asked for so by the lead, 2026-12-23. For throws alone she threw her cargo away.
     fight: rule({
-      n: {}, text: "A ship hit by a throw is shoved into your hands: each hand that holds it squeezes at once.",
-      on: { threw: (c, _a, _n, t) => { for (const id of t.hit) for (const a of c.holders(id)) c.squeeze(a); } },
+      n: {}, text: "A ship that is hurt, but not by a squeeze, is shoved into your hands: each hand that holds it squeezes at once.",
+      on: {
+        anyHurt: (c, _a, _n, f, _x, by) => {
+          if (f.hull <= 0 || squeezed(c, f, by) || c.noted("norm", "shoves") === 1) return;
+          c.note("norm", "shoves", 1);
+          for (const a of c.holders(f.id)) if (f.hull > 0) c.squeeze(a);
+          c.note("norm", "shoves", 0);
+        },
+      },
     }),
   },
 
