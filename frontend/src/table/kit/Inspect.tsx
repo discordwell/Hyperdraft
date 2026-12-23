@@ -21,34 +21,41 @@ const HOME_MS = 150;
 const WIDER = 1.3; // so much wider than the card its words may be
 const READABLE = 190; // px: a card with its words printed on it can be read from this width on
 
-export const wayOf = (at: HTMLElement | null | undefined): Way => (at?.matches('.t-hand-card') ? 'hand' : at?.dataset.look !== undefined || at?.closest('.t-choice, .t-sheet') ? 'row' : 'table');
+const drawn = (at: HTMLElement) => !!at.querySelector('img, canvas, svg');
+/** A place on the board (a shadow on the wall), or a sign with words but no picture of its own (a score), is a thing on the table, not one of a row. */
+const sign = (at: HTMLElement) => at.dataset.look !== undefined && !!at.closest('.t-board') && !at.closest('.t-choice, .t-sheet') && (at.matches('.t-place') || !drawn(at));
+export const wayOf = (at: HTMLElement | null | undefined): Way => (at?.matches('.t-hand-card') ? 'hand' : at && !sign(at) && (at.dataset.look !== undefined || at.closest('.t-choice, .t-sheet')) ? 'row' : 'table');
 
 /** What of a card is told in words: whatever its face does not say itself. Nothing at all: null. */
 export interface Told {
   name?: string;
   line?: string;
   why?: string | null;
+  /** So often it has been said. */
+  again?: number;
   text?: string;
+  made?: ReactNode;
   /** Words it uses, each with what it means. */
   means: readonly { term: string; words: ReactNode }[];
   foot?: ReactNode;
 }
 
 /** The strip of the game's own stuff that a card's words are on. */
-export function Strip({ told: { name, line, why, text, means, foot }, draw, close }: { told: Told; draw: (text: string) => ReactNode; close?: ReactNode }) {
+export function Strip({ told: { name, line, why, again, text, made, means, foot }, draw, close }: { told: Told; draw: (text: string) => ReactNode; close?: ReactNode }) {
   return (
     <div className="t-read-words">
       {name && <strong className="t-read-name">{name}</strong>}
       {line && <span className="t-read-line">{line}</span>}
-      {why && <p className="t-read-why">{why}</p>}
+      {why && <p key={again} className="t-read-why" data-again={again === undefined ? undefined : ''}>{why}</p>}
       {text && <p className="t-read-text">{draw(text)}</p>}
+      {made}
       {means.length > 0 && <dl className="t-read-terms">{means.map(({ term, words }) => <div key={term}><dt>{term}</dt><dd>{words}</dd></div>)}</dl>}
       {foot}
       {close}
     </div>
   );
 }
-export const hasWords = ({ name, line, why, text, means, foot }: Told): boolean => !!(name || line || why || text || means.length || foot);
+export const hasWords = ({ name, line, why, text, made, means, foot }: Told): boolean => !!(name || line || why || text || made || means.length || foot);
 
 const boxes = (all: Iterable<Element>, but: Element | null | undefined) => [...all].filter((e) => e !== but && !but?.contains(e) && !e.contains(but ?? null)).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
 /** The window without the strip at its head. */
@@ -84,7 +91,7 @@ export function Inspect() {
 }
 
 function Reads() {
-  const { looking, hold, game, board, card: find, look, el, pointer, table, readAt } = usePlay();
+  const { looking, hold, game, board, card: find, look, el, pointer, table, readAt, notes } = usePlay();
   const box = useRef<HTMLDivElement>(null);
   const [asked, setAsked] = useState<string[]>([]);
   const id = hold ? null : looking?.id ?? null, pinned = !!looking?.pinned;
@@ -92,10 +99,13 @@ function Reads() {
   const card = id === null ? undefined : find(id) ?? [...table.steps].reverse().find((s) => id in s.board.cards)?.board.cards[id];
   const at = id === null ? null : looking?.at?.isConnected ? looking.at : el(thing(id));
   const way = wayOf(at);
-  /** Whether it is held up large, or stays what it is where it lies. A board marks with `data-small` what is too small there to tell anything. */
+  /** Whether it is held up large, or stays what it is where it lies. A board marks with `data-small` what is too small there to tell anything, and with "no" what its picture tells nothing of. */
   const up = useMemo(() => {
     const r = at?.getBoundingClientRect();
-    return !r?.width || way === 'hand' || small(r) || at!.dataset.small !== undefined || (at!.dataset.look !== undefined && !at!.querySelector('img, canvas, svg')) || (way === 'row' && (pinned || (r.width < READABLE && !!card && game.says!(card, 'row').includes('text'))));
+    if (!at || !r?.width || way === 'hand') return true;
+    if (at.dataset.small === 'no' || (sign(at) && !drawn(at))) return false;
+    // One whose words are printed on it would be too small to read at that size: there they are told beside it.
+    return (small(r) && !(way === 'table' && card && game.says!(card, 'hand').includes('text'))) || at.dataset.small !== undefined || (at.dataset.look !== undefined && !drawn(at)) || (way === 'row' && (pinned || (r.width < READABLE && !!card && game.says!(card, 'row').includes('text'))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at, way, pinned]);
   useEffect(() => setAsked([]), [id]);
@@ -104,12 +114,13 @@ function Reads() {
   const own = game.terms ?? {}, spoken = game.spoken ?? own; // what the card has, and what its text speaks of
   const told = useMemo((): Told | null => {
     if (!about || !card || id === null) return null;
-    const said = (up ? undefined : at?.dataset.says?.split(' ')) ?? game.says!(card, up ? 'hand' : way), text = said.includes('text') ? undefined : about.text;
-    const has = (about.terms ?? []).filter((t) => t in own), first = [...new Set([...has, ...termsIn(about.text ?? '', spoken)])].filter((t) => pinned || !game.plain?.includes(t));
+    const said = (up ? undefined : at?.dataset.says?.split(' ')) ?? game.says!(card, up ? 'hand' : way), text = [said.includes('text') ? null : about.text, about.now].filter(Boolean).join('\n') || undefined;
+    const has = (about.terms ?? []).filter((t) => t in own), used = termsIn([about.text, about.now].join('\n'), spoken);
+    const first = [...new Set([...has, ...used])].filter((t) => !game.plain?.includes(t) || (pinned && !used.includes(t))); // one that stands in the text can be touched there
     const say = pinned ? (term: string) => setAsked((was) => (was.includes(term) ? was : [...was, term])) : undefined;
     const wiki = game.wiki ? `/draft/${game.id}/wiki` : null;
     return {
-      name: said.includes('name') ? undefined : card.name, line: about.line, text,
+      name: said.includes('name') ? undefined : card.name, line: said.includes('line') ? undefined : about.line, text, made: about.made,
       why: table.yours && !table.lookingBack ? refusalOf(table.moves, id) : null,
       means: about.glance && !pinned ? [] : [...first, ...asked.filter((t) => !first.includes(t))].map((term) => ({
         term, words: <Words text={has.includes(term) ? own[term] : spoken[term]} terms={without(spoken, term)} draw={game.signs} onTerm={say} />,
@@ -136,7 +147,7 @@ function Reads() {
       fitted(it, up, room.height, room.width);
       const own = { width: it.offsetWidth, height: it.offsetHeight };
       const to = way === 'row' ? amongOf(was, own, boxes((at.closest('.t-choice, .t-sheet') ?? page)?.querySelectorAll('[data-look], .t-choice-one') ?? [], at), room)
-        : besideOf(was, own, boxes(page?.querySelectorAll('.t-board [data-thing]:not(.t-hand-card)') ?? [], at), room, touch ? pointer.current : undefined);
+        : besideOf(was, own, boxes(page?.querySelectorAll('.t-board :is([data-thing]:not(.t-hand-card), [data-asks])') ?? [], at), room, touch ? pointer.current : undefined);
       Object.assign(it.style, { left: `${to.left}px`, top: `${to.top}px` });
       it.dataset.side = to.side;
       return null;
@@ -156,7 +167,7 @@ function Reads() {
   };
 
   useLayoutEffect(() => {
-    stood.current = at?.getBoundingClientRect() ?? null;
+    stood.current = (at?.dataset.thing === undefined ? at : at.parentElement?.closest('.t-board [data-thing]') ?? at)?.getBoundingClientRect() ?? null; // a part of a robot is told beside the robot
     if (at) at.dataset.read = ''; // from here on it is what is read, and nothing else of it is seen (a card of the hand), or it grows where it lies (one of a row)
     const from = stood.current, own = place();
     if (!at || id === null || !from) return;
@@ -196,7 +207,7 @@ function Reads() {
       {shown && (
         <div ref={box} key={`${id} ${up}`} className="t-read" data-way={way} data-up={up ? '' : undefined} data-pinned={pinned ? '' : undefined} role={pinned ? 'dialog' : 'tooltip'} aria-label={card.name}>
           {up && <div className="t-read-face"><Face id={id} card={card} size="large" /></div>}
-          {hasWords(told) && <Strip told={told} draw={(text) => <Words text={text} terms={spoken} draw={game.signs} onTerm={pinned ? (term) => setAsked((was) => (was.includes(term) ? was : [...was, term])) : undefined} />} close={close} />}
+          {hasWords(told) && <Strip told={{ ...told, again: notes?.at === thing(id) && notes.words === told.why ? notes.n : undefined }} draw={(text) => <Words text={text} terms={spoken} draw={game.signs} onTerm={pinned ? (term) => setAsked((was) => (was.includes(term) ? was : [...was, term])) : undefined} />} close={close} />}
           {!hasWords(told) && close}
         </div>
       )}

@@ -11,10 +11,11 @@
 .kin-glow img { transition: opacity 1.1s; }
 @keyframes kin-flicker { 0%, 100% { opacity: 1; } 12% { opacity: .965; } 19% { opacity: .99; } 43% { opacity: .975; } 61% { opacity: 1; } 70% { opacity: .98; } 78% { opacity: .96; } 88% { opacity: .985; } }
 
-.t-table[data-game=kindling] :is(.t-inspect-words p, .t-announce-words) { white-space: pre-line; }
+.t-table[data-game=kindling] .t-announce-words { white-space: pre-line; }
 /* The card that was held up is the one that goes down on the cloth: it does not hang there too, before whoever stands up out of it.
    A charm that brings somebody down has done its work: your candles are behind it, and they are what goes out next.
    One of your own burns where you let go of it, and is not shown to you again. */
+@media (min-width: 701px) { .t-table[data-game=kindling] .t-announce-card { left: auto; right: 2vw; top: calc(var(--t-strip) + 9vh); width: min(230px, 40vw, 25vh); } } /* theirs is the right half; whoever you have on your cloth stays in sight */
 .t-table[data-game=kindling]:has(.kin[data-held-up=left]) .t-announce-card { opacity: 0; transition: opacity .05s; }
 .t-table[data-game=kindling]:has(.kin[data-held-up=spent]) .t-announce-card { opacity: 0; scale: 0; transition: opacity .16s, scale .2s ease-in; }
 .t-table[data-game=kindling]:has(.kin[data-held-up=never]) .t-announce-card { display: none; }

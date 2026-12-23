@@ -100,7 +100,7 @@ export function Asked({ board }: { board: PokemonBoard }) {
         {ask.looked_at.map((id) => <span key={id} data-look={id} data-no={board.cards[id].kind === 'Energy' ? undefined : ''}><Scan card={board.cards[id]} width={150} /></span>)}
       </div>
     )}
-    {ask.lay ? <Tray board={board} /> : <div className="pk-asked" data-big={words.length ? '' : undefined}>
+    {ask.lay ? <Tray board={board} /> : <div className="pk-asked" data-big={words.length ? '' : undefined} data-place={words.length ? undefined : !board.you.active ? 'active' : board.phase === 'setup' ? 'bench' : undefined}>
       <strong>{ask.words}</strong>
       {words.map((m) => <MoveButton key={m.id} move={m} className="t-main">{ask.option_words?.[ask.options.indexOf(m.id.split('|')[1])] ?? m.label}</MoveButton>)}
       {stop && !!words.length && <MoveButton move={stop} className="pk-stop">{ask.may_stop}</MoveButton>}

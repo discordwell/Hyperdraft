@@ -19,3 +19,14 @@ it('a card held up moves off what it is about, though its words are hidden', () 
   expect(left > 53 || top + 231 < 396).toBe(true);
   expect(left + 165 <= 222 || top + 231 <= 553).toBe(true);
 });
+
+// Magic on a phone, in a film of 23 December 2026: No More Lies left the creature it was aimed at, and lay over the hand and the big button.
+it('and never moves over your hand', () => {
+  document.body.innerHTML = '<div class="t-table"><div class="t-play"><div data-hand></div></div><div id="box"><div></div></div></div>';
+  Object.assign(window, { innerWidth: 390, innerHeight: 844 });
+  const box = document.querySelector<HTMLElement>('#box')!;
+  at(document.querySelector('[data-hand]')!, 0, 667, 390, 130);
+  for (const el of [box, box.children[0]]) at(el, 72, 60, 246, 300);
+  standClear(box, [new DOMRect(130, 330, 130, 100)]);
+  expect(parseFloat(box.style.top || '60') + 300).toBeLessThanOrEqual(667);
+});

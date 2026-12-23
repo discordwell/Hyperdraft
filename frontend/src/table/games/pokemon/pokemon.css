@@ -222,8 +222,8 @@
 .pk-bench[data-who=you] { left: calc(18 * var(--u)); }
 .pk-bench[data-who=foe] { right: calc(18 * var(--u)); }
 .pk-spot { width: calc(118 * var(--u)); aspect-ratio: 63 / 88; }
-.pk-spot[data-n='0'], .pk-spot[data-n='1'] { width: calc(142 * var(--u)); top: calc(416 * var(--u)); z-index: 2; }
-.pk-spot[data-n='2'], .pk-spot[data-n='3'], .pk-spot[data-n='4'] { top: calc(178 * var(--u)); }
+.pk-spot[data-n='0'], .pk-spot[data-n='1'] { width: calc(142 * var(--u)); top: calc(430 * var(--u)); z-index: 2; }
+.pk-spot[data-n='2'], .pk-spot[data-n='3'], .pk-spot[data-n='4'] { top: calc(230 * var(--u)); } /* its feet are on the ground, behind the front row */
 .pk-bench[data-who=you] .pk-spot[data-n='0'] { right: calc(14 * var(--u)); }
 .pk-bench[data-who=you] .pk-spot[data-n='1'] { right: calc(172 * var(--u)); }
 .pk-bench[data-who=you] .pk-spot[data-n='2'] { right: calc(20 * var(--u)); }
@@ -235,10 +235,12 @@
 .pk-bench[data-who=foe] .pk-spot[data-n='3'] { left: calc(154 * var(--u)); }
 .pk-bench[data-who=foe] .pk-spot[data-n='4'] { left: calc(288 * var(--u)); }
 
-.pk-prizes { top: calc(24 * var(--u)); display: flex; align-items: center; gap: calc(7 * var(--u)); }
-.pk-prizes[data-who=you] { left: calc(30 * var(--u)); }
-.pk-prizes[data-who=foe] { right: calc(30 * var(--u)); flex-direction: row-reverse; }
-.pk-prizes span { width: calc(52 * var(--u)); aspect-ratio: 63 / 88; border-radius: calc(4 * var(--u)); box-shadow: inset 0 0 0 calc(2.500 * var(--u)) rgb(255 255 255 / .6); transition: transform .2s; }
+.pk-prizes { top: 0; display: flex; align-items: center; gap: calc(7 * var(--u)); }
+@media (min-width: 701px) { .pk-prizes { padding: calc(20 * var(--u)) calc(14 * var(--u)) calc(13 * var(--u)); border-radius: 0 0 calc(16 * var(--u)) calc(16 * var(--u)); background: linear-gradient(#22365a, var(--edge)); box-shadow: 0 calc(5 * var(--u)) calc(14 * var(--u)) rgb(20 35 60 / .3); } } /* the court's board, hung from the strip */
+.pk-prizes em { position: absolute; left: 0; right: 0; top: calc(100% - 11 * var(--u)); padding: calc(5 * var(--u)) calc(12 * var(--u)) calc(11 * var(--u)); border-radius: 0 0 calc(16 * var(--u)) calc(16 * var(--u)); background: var(--edge); color: #fff; font: 600 calc(18 * var(--u))/1.2 var(--t-font); text-align: center; text-wrap: balance; }
+.pk-prizes[data-who=you] { left: calc(18 * var(--u)); }
+.pk-prizes[data-who=foe] { right: calc(18 * var(--u)); flex-direction: row-reverse; }
+.pk-prizes span { width: calc(52 * var(--u)); aspect-ratio: 63 / 88; border-radius: calc(4 * var(--u)); box-shadow: inset 0 0 0 calc(2.500 * var(--u)) rgb(255 255 255 / .34); transition: transform .2s; }
 .pk-prizes span[data-left] { box-shadow: 0 2px 6px rgb(20 35 60 / .35); }
 .pk-prizes span[data-goes] { transform: translateY(calc(-10 * var(--u))) rotate(-6deg); box-shadow: 0 0 0 calc(3 * var(--u)) var(--t-can), 0 8px 14px rgb(20 35 60 / .4); }
 .pk-prizes b { margin: 0 calc(6 * var(--u)); font-size: calc(44 * var(--u)); font-weight: 900; line-height: 1; color: #fff; -webkit-text-stroke: calc(7 * var(--u)) var(--edge); paint-order: stroke fill; }
@@ -297,6 +299,14 @@
 .pk-asked .t-button { min-height: calc(40 * var(--u)); padding: 0 calc(20 * var(--u)); border-radius: calc(22 * var(--u)); font-size: calc(18 * var(--u)); }
 .pk-asked .t-main { background: #ffcb1f; color: #1b2b45; }
 .pk-asked[data-big] { top: calc(360 * var(--u)); flex-wrap: wrap; justify-content: center; max-width: calc(820 * var(--u)); border-radius: calc(26 * var(--u)); padding: calc(22 * var(--u)) calc(30 * var(--u)); white-space: normal; }
+/* who is to come stands where it is to come, and nothing lies over the hand */
+.pk-asked[data-place] { width: max-content; translate: -50% -50%; white-space: normal; text-wrap: balance; text-align: center; line-height: 1.2; transition: opacity .12s; }
+[data-holding] .pk-asked[data-place] { opacity: 0; }
+@media (min-width: 701px) {
+  .pk-asked[data-place] { max-width: calc(300 * var(--u)); border-radius: calc(20 * var(--u)); padding: calc(16 * var(--u)) calc(22 * var(--u)); font-size: calc(24 * var(--u)); }
+  .pk-asked[data-place=active] { left: calc(50% - 240 * var(--u)); top: calc(368 * var(--u)); }
+  .pk-asked[data-place=bench] { left: calc(50% - 636 * var(--u)); top: calc(350 * var(--u)); }
+}
 .pk-asked[data-big] strong { flex-basis: 100%; text-align: center; font-size: calc(26 * var(--u)); }
 .pk-asked[data-big] .t-button { min-height: calc(56 * var(--u)); font-size: calc(21 * var(--u)); }
 .pk-pay { display: flex; gap: 6px; }
@@ -437,7 +447,7 @@
 [data-game=pokemon] :is(.t-seat-face, .t-seat-deck) { background: linear-gradient(rgb(255 255 255 / .55), rgb(255 255 255 / .25)), linear-gradient(160deg, #dbe9f4, #a9c8dd); }
 [data-game=pokemon] .t-seat-face { box-shadow: inset 0 0 0 7px #f5f8f6, 0 10px 30px rgb(20 35 60 / .28); }
 [data-game=pokemon] .t-seat-face > img { position: relative; }
-[data-game=pokemon] .t-announce-card { left: 50%; top: 45%; width: min(250px, 40vw); translate: -50% -54%; }
+@media (min-width: 701px) { [data-game=pokemon] .t-announce-card { left: auto; right: 1.6vw; top: calc(var(--t-strip) + 12px); } } /* over their Prizes and their Bench, beside the two in front */
 [data-game=pokemon] .t-back { aspect-ratio: 63 / 88; background: center / 100% 100% url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 63 88%22%3E%3Crect width=%2263%22 height=%2288%22 rx=%223.2%22 fill=%22%231c3f86%22/%3E%3Crect x=%223.5%22 y=%223.5%22 width=%2256%22 height=%2281%22 rx=%222%22 fill=%22%232d62b8%22/%3E%3Cpath d=%22M3.5 60C18 50 18 34 31.5 30S52 12 59.5 8v32C48 46 45 60 31.5 64S12 78 3.5 82Z%22 fill=%22%234c86d9%22 opacity=%22.7%22/%3E%3Cpath d=%22M16.5 44a15 15 0 0 1 30 0Z%22 fill=%22%23e23c2f%22/%3E%3Cpath d=%22M16.5 44a15 15 0 0 0 30 0Z%22 fill=%22%23f7f5ee%22/%3E%3Cpath d=%22M16.5 44h30%22 stroke=%22%2317274a%22 stroke-width=%223%22/%3E%3Ccircle cx=%2231.5%22 cy=%2244%22 r=%2215%22 fill=%22none%22 stroke=%22%2317274a%22 stroke-width=%222.2%22/%3E%3Ccircle cx=%2231.5%22 cy=%2244%22 r=%224.6%22 fill=%22%23f7f5ee%22 stroke=%22%2317274a%22 stroke-width=%222.2%22/%3E%3C/svg%3E"); }
 [data-game=pokemon] .t-back .t-face-in { visibility: hidden; }
 [data-game=pokemon] .t-line path, [data-game=pokemon] .t-line circle { stroke-width: 4; }
@@ -511,6 +521,8 @@
   .pk-prizes, .pk-prizes[data-who=foe] { gap: calc(3 * var(--p)); }
   .pk-prizes span { width: calc(20 * var(--p)); }
   .pk-prizes b { margin: 0 calc(4 * var(--p)); font-size: calc(23 * var(--p)); -webkit-text-stroke-width: calc(4 * var(--p)); }
+  .pk-prizes em { inset: 50% auto auto calc(100% + 2 * var(--p)); translate: 0 -50%; width: calc(134 * var(--p)); border-radius: calc(9 * var(--p)); padding: calc(4 * var(--p)) calc(8 * var(--p)); font-size: calc(11.5 * var(--p)); line-height: 1.12; }
+  .pk:has(.pk-asked[data-place=bench]) .pk-prizes em { display: none; }
   .pk-prizes[data-who=foe] { top: calc(8 * var(--p)); right: calc(86 * var(--p)); }
   .pk-prizes[data-who=you] { top: calc(588 * var(--p)); left: calc(10 * var(--p)); }
   .pk-piles { grid-auto-flow: column; gap: calc(8 * var(--p)); }
@@ -540,6 +552,8 @@
 
   .pk-asked, .pk-asked[data-big] { top: auto; min-height: calc(38 * var(--p)); bottom: calc(175 * var(--p)); max-width: calc(100vw - 16px); font-size: calc(16 * var(--p)); padding: calc(6 * var(--p)) calc(8 * var(--p)) calc(6 * var(--p)) calc(16 * var(--p)); border-radius: calc(24 * var(--p)); white-space: normal; width: max-content; line-height: 1.15; }
   .pk-asked .t-button, .pk-asked[data-big] .t-button { min-height: calc(42 * var(--p)); font-size: calc(15 * var(--p)); padding: 0 calc(14 * var(--p)); flex: none; }
+  .pk-asked[data-place=bench] { translate: -50% 0; }
+  .pk-asked[data-place=active] { left: calc(50% - 95 * var(--p)); top: calc(324 * var(--p)); bottom: auto; max-width: calc(152 * var(--p)); padding: calc(10 * var(--p)) calc(12 * var(--p)); border-radius: calc(14 * var(--p)); font-size: calc(15 * var(--p)); }
   .pk-asked[data-big] { padding: calc(14 * var(--p)); }
   .pk-asked[data-big] strong { font-size: calc(18 * var(--p)); }
   .pk-tray { gap: calc(5 * var(--p)); padding-left: calc(10 * var(--p)); }
