@@ -90,6 +90,7 @@ export function voice(): Voice {
         return sound.dent(n, whose(id));
       }
       case "break": return sound.hull(whose(id));
+      case "gold": return sound.rack({ gain: -6 - 0.4 * n, rate: 0.9 + 0.035 * n });
       // Her wounds.
       case "wound": strikes(e.by, n); return sound.wound(n, { after: 80 });
       case "knit": return e.left === 0 ? sound.seal() : sound.shut({ gain: -4 });
