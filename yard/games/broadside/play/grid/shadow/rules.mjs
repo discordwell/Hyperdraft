@@ -57,10 +57,8 @@ const TAIL = [0, 'chaser', -7, 4, 0]
 export const NAMES = Object.fromEntries(Object.entries(WORDS.cards).map(([id, c]) => [id, c.name]))
 const HULL = { hard: RULES.lights, regular: 24 }
 
-/** The piece that stands for each part, and where the piece of a bay stands on her: [ahead, across]. On her middle, until each part has a picture that leaves its bay free. */
-const PIECES = { telegraph: 'thruster', bowTugs: 'claw', deck2: 'hangar', bunkers: 'plating', catapult: 'thruster', ram: 'claw', magazine: 'twin', crew: 'turret', gundeck: 'twin', plates: 'plating', rack: 'claw', patrol: 'hangar', escort: 'hangar', rail: 'turret' }, AT = [[3, 0], [1, 0], [-2, 0], [2, 0], [0, 0], [-3, 0]]
 /** Her parts, one at a bay. sits: which part sits at each of the six bays (BAYS), or null; without it they sit in the order she has them. */
-const stood = (parts, sits = parts.slice(0, AT.length)) => sits.flatMap((id, bay) => (id ? [{ id, bay, on: AT[bay], piece: PIECES[id] }] : []))
+const stood = (parts, sits = parts.slice(0, 6)) => sits.flatMap((id, bay) => (id ? [{ id, bay }] : []))
 /** deck: one of DECKS, or in a run what she has by now: { deck, parts, lights: the hull that is left, of: how much there is, next: the harder starts, taken, left: what she left lying }. */
 export function start(seed, lineup, difficulty = 'hard', deck = 'first') {
   const has = typeof deck === 'string' ? { deck: DECKS[deck] } : deck, lights = has.of ?? HULL[difficulty], foes = [...FOES_OF[lineup], ...(has.next?.includes('tailed') ? [TAIL] : [])]
@@ -205,7 +203,7 @@ function reachOf(s, b) {
   return out
 }
 const DOES = {
-  hit: (e, to) => `${e.n} to the ${to}`, clear: () => 'Takes out the torpedo', guard: (e, to) => `Takes out the ${to}`, shove: (e, to) => `Pushes the ${to} ${e.n === 1 ? 'one space' : 'two spaces'}`, pull: (e, to) => `Pulls the ${to} ${e.n === 1 ? 'one space' : 'two spaces'}`,
+  hit: (e, to) => `${e.n} to the ${to}`, clear: () => 'Takes out the torpedo', guard: (e, to) => `Takes out the ${to}`, shove: (e, to) => (e.n ? `Pushes the ${to} ${e.n === 1 ? 'one space' : 'two spaces'}` : `No room to push the ${to}`), pull: (e, to) => `Pulls the ${to} ${e.n === 1 ? 'one space' : 'two spaces'}`,
   board: (e, to, last) => (last ? `Takes the ${to}` : `Boards the ${to}: one more turn`), send: () => 'Sends a torpedo',
 }
 /** Whom a ship stays with, by the id the page knows. */
@@ -215,7 +213,7 @@ const sideName = (s, a, e) => { const h = a.events.find((q) => q.t === 'hit' && 
 function shipsOf(s, a, g, hers = true) {
   const all = hers ? s.ships : s.him.ships
   return all.map((p) => {
-    const id = sid(p), K = CARDS[p.card], q = (hers ? a.after : a.after.him).ships.find((r) => r.id === p.id), mine = a.events.filter((e) => e.t === 'work' && e.id === id), end = a.events.find((e) => e.t === 'gone' && e.id === id), to = !hers || p.sent || p.bay !== null ? new Map() : ways(s, p, g), idle = !hers || p.sent || p.bay !== null, cells = [...to.keys()].map((c) => [c % W, Math.floor(c / W)])
+    const id = sid(p), K = CARDS[p.card], q = (hers ? a.after : a.after.him).ships.find((r) => r.id === p.id), mine = a.events.filter((e) => e.t === 'work' && e.id === id).map((e) => (e.how === 'shove' ? { ...e, n: a.events.filter((o) => o.t === 'shove' && o.id === e.to && o.by === id).length } : e)) /* as far as it goes, and not as far as it could: with no room behind it, nothing moves (a player, 2026-12-23) */, end = a.events.find((e) => e.t === 'gone' && e.id === id), to = !hers || p.sent || p.bay !== null ? new Map() : ways(s, p, g), idle = !hers || p.sent || p.bay !== null, cells = [...to.keys()].map((c) => [c % W, Math.floor(c / W)])
     const once = mine.reduce((l, e) => { const was = l.find((o) => o.how === e.how && o.to === e.to); if (!was) l.push({ ...e }); else was.n = e.how === 'hit' ? was.n + e.n : e.n; return l }, []) // told to work twice, it is said once
     const does = p.bay !== null ? 'Comes aboard' : once.length ? once.map((e) => DOES[e.how](e, e.to && (e.to === 'me' || e.to === 'him' ? sideName(s, a, e) : nameOf(s, e.to)), e.n >= (K.boards ?? 0))).join('. ') : K.loads && !p.load ? 'Empty: it loads aboard' : ''
     return {

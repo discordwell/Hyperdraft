@@ -2,7 +2,7 @@
 // Three bays a side, each a square cut out of her that is open to the sky and to one side; and between two bays two turrets with long barrels.
 // One unit is twenty metres, bow to +x, starboard +z. Everything that moves is a shape of its own: the lid and the gate of a bay, the two guns that are rolled into one, the barrels beside it.
 import { INK } from '../pieces/palette.js'
-import { barrel, bake, bell, hue, KIND, mirror, plate, rect } from './build.js'
+import { barrel, bake, bell, hue, KIND, mirror, plate, rail as bars, rect } from './build.js'
 import { BAYS, HERS, MOUTH } from './line.js'
 
 /** how high she is where a mark lies on her; the floor of a bay; how far in it goes; how wide she is, half */
@@ -67,7 +67,7 @@ const gate = (g) => { for (let i = 0; i < 4; i++) hue(g, i % 2 ? O.blue : O.wall
 
 /** what ship.js needs to know of a build: its shapes; how high its deck is, its floor, how far in a bay goes; where what moves stands: a lid from under the deck to over the bay, a gate from below up into the mouth, guns drawn in and run out; its muzzles from the middle of a bay [x, out, up, how big]; its engines [x, y, z, r], and where on its sides it is pushed round [x, y, z] */
 const built = (paint, more = () => {}) => { let made = null; const f = (what) => (g) => { g.paint = paint; what(g) }; return {
-  side, shapes: () => (made ??= { hull: bake(f((g) => { hull(g); more(g) }), 13, 1), lid: bake(f(lid), 8), gate: bake(f(gate), 8), besides: bake(f(besides), 5, 0), great: bake(f(great), 6, 0) }),
+  side, shapes: () => (made ??= { hull: bake(f((g) => { hull(g); more(g) }), 13, 1), lid: bake(f(lid), 8), gate: bake(f(gate), 8), besides: bake(f(besides), 5, 0), great: bake(f(great), 6, 0), rail: bake(f((g) => bars(g, O.pale, O.wall)), 5, 1) }),
   deck: DECK, floor: FLOOR, back: BACK, lid: { y: DECK - 0.7, in: -14, shut: BACK - 0.5 }, gate: { z: WIDE - 2.4, down: -4, up: DECK - 1.2 }, besides: GUN, great: GREAT,
   muzzles: [...GREAT.at.map((x) => [x, GREAT.in + GREAT.out, GREAT.y, 1]), ...GUN.at.map((x) => [x, GUN.in + GUN.out, GUN.y, 0.7])],
   engines: [-38, -13, 13, 38].map((z) => [-186, -3, z, 10.8]), jets: [[124, -10, 48], [-150, -14, 59]], edge: INK.herEdge, burns: [INK.hersShot, INK.fire]

@@ -23,4 +23,12 @@ Shared by all: what is under the pointer answers within 0.1 s; nothing jumps tha
 | 11 | **Every press** | Some are heard and some are not. | Every button answers in picture and sound, all of one family; a refusal has its own. | page, sound |
 | 12 | **She waits** | Between orders the picture stands. | Hardly anything: engines breathe, small ships hold their place with short burns, rubble turns, dust goes by the way she goes. | look |
 
-Done, and stays: the end of a great ship (23 December), the swing, her pane on the ground.
+Done, and stays (23 December): 1 her side fires (bay after bay, shells that cross, bays that go up and stay black; it plays in 3.2 s with three guns), 3 no dead second (a quiet turn 3 s), the end of a great ship, the swing, her pane on the ground.
+
+Seen on the way, small, each with the hand that has the moment:
+
+- 2: his bay is torn open and still fires a moment later; both fire at once by the rules, so both barrels go off in the same breath (look).
+- 5: Deck Guard and Close Gun show the same gun on their cards (look, with the fourteen parts).
+- 7: his Decoy is a hollow outline and is taken for a real ship (look).
+- 9: an offer opens before its pictures are there; the hull marks after a match stand in two rows; "about −0" (run).
+- The end of a match by its twelfth turn is told nowhere: "turn 2 of 12", a notch at half on his hull bar, one line in the last three turns (page).
