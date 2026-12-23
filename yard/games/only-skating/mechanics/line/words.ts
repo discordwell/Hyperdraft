@@ -30,6 +30,7 @@ import { ACTS, COUNTS, MOMENTS, clauseWords, countSaid, perSaid, shareOf } from 
 import { GREETING } from "./hand.ts";
 import { partKey, partWords } from "./parts.ts";
 import { GOD_TRICK_NAME, KIND_WORD, figure, numberWord, symbolWords } from "./say.ts";
+import { shareNext, stepsSaid, wornFx, wornOps } from "./stale.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 
 export { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord, symbolWords } from "./say.ts";
@@ -83,9 +84,10 @@ function plusOf(fx: readonly Clause[], points: number): { readonly plus: Do | nu
   return { plus: d, fx: left.length === 0 ? rest : [{ ...c, do: left }, ...rest] };
 }
 
-/** A card's words at a tier from its line data `d` and its face at that tier (`held`: the run's relics, for core's words; `snaps`: one of them makes it Snap; `more`: the points one of them adds to it). */
-export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "kind" | "symbols" | "reader" | "fx">, tier: number, held?: readonly string[], snaps = false, more = 0): string {
-  const face = tier > 0 ? card.upgraded : card.base;
+/** A card's words at a tier from its line data `d` and its face at that tier (`held`: the run's relics, for core's words; `snaps`: one of them makes it Snap; `more`: the points one of them adds to it; `share`: how much of itself it counts for now, `d` at that share already). */
+export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "kind" | "symbols" | "reader" | "fx">, tier: number, held?: readonly string[], snaps = false, more = 0, share = 1): string {
+  const whole = tier > 0 ? card.upgraded : card.base;
+  const face = share === 1 ? whole : { ...whole, effect: wornOps(whole.effect, share) };
   const tc = { game, combat: null, ...(held === undefined ? {} : { relics: held }) };
   const out: string[] = [];
   const { plus, fx } = plusOf(d.fx?.[at(tier)] ?? [], pointsOf(face) ?? 0);
@@ -125,6 +127,9 @@ export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "ki
   return [...kept, ...leaves, ...out].filter((s) => s !== "").join(" ");
 }
 
+/** What a card says that has nothing left to do in this line. */
+export const SPENT = "Nothing left in it.";
+
 /** What a card that stays in play is called: the first word on its face. */
 export const STYLE = "Style";
 
@@ -136,11 +141,14 @@ export function lineCardText(game: Game, card: CardDef, tier: number, held?: rea
   const line = cardLineOf(game, card);
   // Razor Tail's plain cards say that they Snap, as a card that Snaps by itself does.
   const snaps = line !== null && isPlain(line, tier) && held?.includes("razor_tail") === true;
+  // Again in the same line, a card of her hand says what is left of it (`stale.ts`).
+  const s = now?.fight == null || now.inHand === undefined || now.card === undefined ? null : lineOf(now.fight);
+  const share = s === null ? 1 : shareNext(now!.fight!, s, now!.card!);
   // The ground she skates it on is known only in a fight.
-  const her = line === null ? null : lineHeld(game, line, tier, { relics: held ?? [], spot: now?.fight == null ? null : (lineOf(now.fight)?.spot.kinds[0] ?? null), notches: now === undefined ? {} : notchesOf(now.run, now.fight) }, now?.card);
-  const d = her !== null ? her.d : own === null ? null : { ...own, symbols: [{}, {}] as const };
+  const her = line === null ? null : lineHeld(game, line, tier, { relics: held ?? [], spot: now?.fight == null ? null : (lineOf(now.fight)?.spot.kinds[0] ?? null), notches: now === undefined ? {} : notchesOf(now.run, now.fight), ...(share === 1 ? {} : { worn: { [now!.card!]: share } }) }, now?.card);
+  const d = her !== null ? her.d : own === null ? (share === 1 ? null : { kind: null, symbols: [{}, {}] as const }) : { ...own, symbols: [{}, {}] as const, ...(share === 1 ? {} : { fx: wornFx(own.fx, share) }) };
   // The Best Trick Medal changes what the words mean, so it changes the words.
-  const words = d === null ? null : dataWords(game, card, d, tier, held, snaps, her?.more);
+  const words = d === null ? null : dataWords(game, card, d, tier, held, snaps, her?.more, share) || SPENT;
   return words !== null && held?.includes("best_trick_medal") === true ? words.replaceAll("the trick before it", "the biggest trick in the line") : words;
 }
 
@@ -211,6 +219,10 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
     { id: "line.spin", text: `Spin multiplies a landing: ${spinWords(t, false)}` },
     { id: "line.mix", text: mixWords(t) },
     { id: "line.hand", text: `Land ${numberWord(t.hand.tricks)} tricks in one line and a golden hand comes down with a ${GREETING.high_five} and ${t.hand.coin} coin. For more than ${numberWord(t.hand.tricks)}, it is a ${GREETING.fist_bump}.` },
+    {
+      id: "line.stale",
+      text: `The same card played again in one line, or in one turn, is stale: it counts ${stepsSaid(t)}. That goes for its points, its symbols, its Block and all else it does, but the cards it draws and the energy it gives stay whole. Another card of the same name is another card. Land the line and end the turn, and everything is fresh. A trick that happens again counts as it did the first time, and is no staler for it.`,
+    },
     { id: "line.ultimate", text: `Four of one kind on the bar is that kind's Ultimate. Spin's is the ${GOD_TRICK_NAME.seven20}.` },
     {
       id: "line.closing",

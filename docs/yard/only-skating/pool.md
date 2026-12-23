@@ -259,7 +259,7 @@ A part that only does something beside something else you have is not offered to
 | **Wood Chipper** | rare | Once a fight you can feed it a card from your hand. Three copies come out, each good for one free play. The card is gone from your deck for good. | the run list | Every fight she can turn one card into three free plays, and never has it again: a weak one to be rid of it, or her best one to win this fight. |  |
 | **The Provost's Whistle** | common | Every foe loses its turn on the first turn of a fight, and when a line rides on a second time. | the Provost's own | A turn to set up in every fight, and a line held for two rides gets another. | `flinch` |
 | **Shopping Cart** | uncommon | You take every card of a reward, or none. | the shop's list | Three cards at once, so skipping is a real question. |  |
-| **Bail Money** | uncommon | When you would die, pay all your coin and get 1 health for every 3. Nothing hurts you again until your next turn. | the shop's list | All her coin is a second life, and the more she kept the more of it there is. Without the second sentence the next foe in the same turn killed her at once. |  |
+| **Bail Money** | uncommon | When you would die, pay all your coin and get 1 health for every 3. Until your next turn, only what you pay yourself hurts you. | the shop's list | All her coin is a second life, and the more she kept the more of it there is. Without the second sentence the next foe in the same turn killed her at once. |  |
 | **Stencil** | common | When you fix a card, every copy of it is fixed. | the shop's list | A second copy is worth drafting. |  |
 
 ### Landing 2

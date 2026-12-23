@@ -131,7 +131,7 @@ export type CountKey = ReaderCount | "grinds" | "hands" | "grip" | "block" | "tr
 export type ActKey = CardAct | "points" | "times" | "again" | "block" | "grip" | "put" | "lose" | "strike" | "draw" | "energy" | "top" | "hand" | "twice" | "scry" | "redeal" | "drain" | "nick" | "halve" | "fill" | "double" | "clear" | "shave" | "turn" | "become" | "suits" | "heal" | "pebble" | "later" | "wipe" | "land" | "landAll" | "mult" | "add" | "coin" | "spray" | "flinch" | StandKey;
 
 /** What a clause may say is so for as long as its card is in the line, in play or in the hand (`line/effects.ts` `standing` reads it): nothing is done as it happens. */
-export type StandKey = "pastTwo" | "gripTimes" | "flipTimes" | "handTimes" | "styleTimes" | "allSpin" | "stays" | "softFall" | "hang" | "freeGrind" | "cheaper" | "holdBar" | "noFall" | "blockPoints";
+export type StandKey = "pastTwo" | "gripTimes" | "flipTimes" | "handTimes" | "styleTimes" | "allSpin" | "stays" | "softFall" | "hang" | "freeGrind" | "cheaper" | "holdBar" | "noFall" | "blockPoints" | "neverStale";
 
 /** What a card that `stays` keeps when she lands: itself, itself and the trick before it, every spin on the bar, or the whole line but itself. */
 export type StayKey = "this" | "pair" | "spins" | "rest";
@@ -340,6 +340,8 @@ export type LineCard = {
   readonly put: Bar;
   /** Played like the trick before it on a heckled turn: it scores nothing, whatever a clause would add to it. */
   readonly stale?: true;
+  /** How much of itself it counts for, where that is less than the whole: the same card again in one line (`line/stale.ts`). */
+  readonly share?: number;
   /** It was landed before and stayed: it is no trick of the landing's own (the golden hand, `hand.ts`). */
   kept?: true;
   /** Which trick of its turn it was, where the place counts them (`SpotRow.counts`). */
@@ -369,6 +371,8 @@ export type LineState = {
   keepBlock: boolean;
   /** Tricks played this turn, by kind (the Ultimate bonus: the second of a kind; Again; Bell-Metal Bearings). */
   printed: Bar;
+  /** How often she has played each card in this line and in this turn, by `line/stale.ts` `keyOf`; absent, nothing yet. */
+  done?: { readonly line: Readonly<Record<string, number>>; readonly turn: Readonly<Record<string, number>> };
   /** Tricks played this turn (the Sisters' penance, Shrine Nose; the screen shows it: ask T7-penance-sum). */
   tricksThisTurn: number;
   /** Her deck has been shuffled this turn: what waits for a shuffle comes once a turn. */
@@ -779,7 +783,7 @@ export type ChipperView = { readonly fed: boolean; readonly n: number; readonly 
 /** The line as a screen reads it (`observe`'s `mech.line`). */
 export type LineView = {
   /** `framed`: the foe who holds it in a frame, by uid; it scores only in a landing on that foe. */
-  readonly cards: readonly { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; readonly framed?: number }[];
+  readonly cards: readonly { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; readonly framed?: number; /** How much of itself it counts for, where that is less than the whole (`line/stale.ts`). */ readonly stale?: number }[];
   /** What a landing counts, a framed trick's points left out. */
   readonly points: { readonly tricks: number; readonly plain: number };
   /** What her tricks are multiplied by as the bar stands, and what that is made of beside the 1 it starts at. It may wait over an empty line. */
@@ -796,6 +800,8 @@ export type LineView = {
   readonly tearGrip: number;
   /** The kind of trick that would score nothing now: the last one's, on a heckled turn. */
   readonly stale: Kind | null;
+  /** How much of itself each card of her hand would count for now, by uid, where that is less than the whole (`line/stale.ts`). */
+  readonly worn: Readonly<Record<string, number>>;
   /** What the Management's foes standing now do to her (`line/habits.ts`). */
   readonly management: ManagementView;
   /** Who steps in once the room is cleared, by name with how many: a landing carries nothing on to them. Empty with nobody left to come. */
@@ -880,6 +886,12 @@ export type LineTuning = {
   readonly tearLoose: { readonly grip: number };
   /** The spots' bonuses (2.9): Block a grind symbol, saves a flip, off the closing-in hit a Grip, symbols the Ultimate bonus adds. */
   readonly spot: { readonly grindBlock: number; readonly flipSaves: number; readonly handsOff: number; readonly ultimateExtra: number };
+  /**
+   * The same trick again (line/stale.ts): how much of itself it counts for at each play, the last for every one after;
+   * whether by the very same card or by every card of its name; and what makes it fresh: a landing, her next turn, or only the
+   * next fight.
+   */
+  readonly stale: { readonly steps: readonly number[]; readonly by: "card" | "name"; readonly fresh: "line" | "turn" | "fight" };
   /** The golden hand (line/hand.ts): how many tricks in one landed line bring it, and the coin it leaves. */
   readonly hand: { readonly tricks: number; readonly coin: number };
   /** The Last Park's crowd (line/crowd.ts): what a line's first trick of the called kind adds to the multiplier; each one after adds this much more than the one before. */

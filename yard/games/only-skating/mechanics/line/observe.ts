@@ -38,6 +38,7 @@ import { heldUp } from "./park.ts";
 import { hatCoin, landable, landsFree, landsOnThing, rideRefusal, skateFor } from "./payload.ts";
 import { fallsFor, landCosts, payWords, readsKinds, rowOf, spotHears, spotView, swingsHere, would } from "./spots.ts";
 import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, ledgerSends, lendHealth } from "./ride.ts";
+import { wornNow } from "./stale.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord } from "./words.ts";
 
@@ -428,7 +429,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
   const parts = timesNow(es, s);
   const [waits, beats] = [holdsFor(es, s), stampOf(es, s)];
   const view: LineView = {
-    cards: s.cards.map((x) => ({ uid: x.uid, name: cardName(es, x.uid), points: line.framed.has(x) ? x.points : x.points * line.times(x), plain: x.plain, ...(line.framed.has(x) ? { framed: x.framed! } : {}) })),
+    cards: s.cards.map((x) => ({ uid: x.uid, name: cardName(es, x.uid), points: line.framed.has(x) ? x.points : x.points * line.times(x), plain: x.plain, ...(line.framed.has(x) ? { framed: x.framed! } : {}), ...(x.share === undefined ? {} : { stale: x.share }) })),
     points: { tricks: line.tricks, plain: line.plain },
     times: { n: timesOf(parts), parts },
     bar: { ...s.bar },
@@ -440,6 +441,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     marks: { grabbedBy: s.grabbedBy, roped: s.roped, whistled: s.whistled, sand: s.sand, marked: s.marked, heckled: s.heckled },
     tearGrip: lineTuning(es.game).tearLoose.grip,
     stale: open ? staleKind(es, s) : null,
+    worn: open ? wornNow(es, s) : {},
     management: managementNow(es, s),
     ...nextIn(es, s),
     tricksThisTurn: s.tricksThisTurn,

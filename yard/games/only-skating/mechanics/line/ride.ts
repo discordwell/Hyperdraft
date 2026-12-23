@@ -31,6 +31,7 @@ import { LINE_SOURCE } from "./landing.ts";
 import { interestAtTurnStart } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
 import { spotDrags, spotFell, spotQuiet, spotRides, spotTurnStarts, would } from "./spots.ts";
+import { staleTurns } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** What is said over the stage as they have had enough, a caption at a time. */
@@ -329,6 +330,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   s.keepBlock = false;
   s.printed = emptyBar();
   s.tricksThisTurn = 0;
+  staleTurns(es, s);
   s.shuffled = false;
   s.windUps = 0;
   s.landedOn = [];
@@ -420,7 +422,7 @@ export const lineShortOf = {
   health: (es: EncSim, _s: LineState, short: number): number | null => (holds(es, "blood_tape") ? short * lineTuning(es.game).parts.bloodPer : null),
   pay: (es: EncSim, s: LineState, health: number): void => {
     partDid(es, "blood_tape", health);
-    loseHealth(es, s, health);
+    loseHealth(es, s, health, null, true);
   },
 };
 
