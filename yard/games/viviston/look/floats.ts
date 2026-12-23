@@ -6,6 +6,9 @@ import { EMPTY } from './holds.ts';
 import { type Float, HAND } from './limbs.ts';
 import { partIn } from './parts.ts';
 
+/** Those of her own hands that are painted at work, one on a wound and one with a container: here there is neither, and they are empty. */
+const AT_WORK: ReadonlySet<string> = new Set(['seam', 'sling']);
+
 /** Where her arms float, none like another: over her as many as she has but two, and two that trail below her (asked for so, 2026-12-23). */
 type Slot = Omit<Float, 'src' | 'hand'>;
 const slot = (grows: number, x: number, y: number, way: number, other = false): Slot => ({ grows, at: { x, y }, way, under: y > 0, other });
@@ -36,8 +39,9 @@ export function floating(obs: Observation, phone: boolean, won: boolean, keeps: 
   // What several hands have kept is in each of them once, and what there is more of it in the first.
   const held = astern.flatMap((s, n) => { const pile = own.find((p) => p.card.id === keeps?.[n]); return pile === undefined ? [] : [{ s, pile }]; }), kept = new Map(held.map(({ s, pile }) => { const same = held.filter((q) => q.pile === pile); return [s, { ...pile, n: same[0]!.s === s ? pile.n - same.length + 1 : 1 }]; })), left = grown(obs).filter((p) => ![...kept.values()].some((q) => q.card.id === p.card.id)); let room = 6 - kept.size;
   return all.map((s) => {
-    const pile = kept.get(s) ?? (room-- > 0 ? (left.shift() ?? null) : null), its = (pile === null ? null : partIn(pile.card.id)) ?? EMPTY;
-    // One that stands high over its middle is held lower: its name still has to go over it.
-    return { float: { ...s, at: { x: s.at.x, y: Math.max(s.at.y, ((its.hand.pinch.y * HAND) / 620) * Math.cos(s.way) - (phone ? 0.31 : HIGH)) * over }, ...its }, pile };
+    const pile = kept.get(s) ?? (room-- > 0 ? (left.shift() ?? null) : null), its = (pile === null || AT_WORK.has(pile.card.id) ? null : partIn(pile.card.id)) ?? EMPTY;
+    // One that stands high over its middle as it is turned is held lower: its name still has to go over it.
+    const { pinch, w } = its.hand, rises = pinch.y * Math.cos(s.way) + 0.85 * Math.max(pinch.x, w - pinch.x) * Math.abs(Math.sin(s.way));
+    return { float: { ...s, at: { x: s.at.x, y: Math.max(s.at.y, (rises * HAND) / 620 - (phone ? 0.31 : HIGH)) * over }, ...its }, pile };
   });
 }
