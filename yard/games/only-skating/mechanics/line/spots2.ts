@@ -411,7 +411,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     stands: ({ es }, uid) => (kindOf(es, "brute").includes(uid) ? [{ id: "behind_pots", name: "Behind the pots", says: "No landing reaches him while the pots stand." }] : []),
   },
   "a2-gap": {
-    says: (h) => `One is across the gap. Land for ${gap(h)[0]} to ${gap(h)[1]}: ${drop(h)} health, and no more come.`,
+    says: (h) => `The far one's across a gap. Land for ${gap(h)[0]} to ${gap(h)[1]}: ${drop(h)} health, no more come.`,
     rule: (h) => `The last of the three stands on the far side: no landing reaches him while another of them is up. Land a line worth ${gap(h)[0]} to ${gap(h)[1]} by itself, before the next two come, and you are over: it's a long way down and costs you ${drop(h)} health, but there are 30 coin there, he can be reached, and those two stay on their side. More is too far. What your parts and blessings add to the landing isn't counted.`,
     name: "Over the gap",
     thing: "gap",

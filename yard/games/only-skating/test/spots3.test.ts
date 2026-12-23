@@ -365,12 +365,15 @@ describe("A Long Way for a Bag", () => {
   it("is over as she rides past the last one of the first three, and nobody else comes", () => {
     const s = endTurn(game, lineFor(S, 330), `land:${uids(S)[0]!}`).state;
     expect(uids(s)).toHaveLength(1);
-    expect(viewOf(lineFor(s, 0)).ride.trick).toBeUndefined();
-    const up = lineFor(s, 5);
-    expect(viewOf(up).ride.trick?.ends).toBe(true);
-    const { state, events } = endTurn(game, up, "ride");
-    expect(over(state)).toBe(true);
-    expect(paid(events)).toBeGreaterThanOrEqual(30);
+    // Regression (2026-12-23, a stranger on Hard): the sign says "Leave one up and ride on: it is over", one was left, and a
+    // ride with nothing in the line did nothing.
+    for (const n of [0, 5]) {
+      const up = lineFor(s, n);
+      expect(viewOf(up).ride.trick?.ends).toBe(true);
+      const { state, events } = endTurn(game, up, "ride");
+      expect(over(state)).toBe(true);
+      expect(paid(events)).toBeGreaterThanOrEqual(30);
+    }
   });
   it("is shut once the next two have come", () => {
     const s = endTurn(game, lineFor(S, 900), `land:${uids(S)[0]!}`).state;
