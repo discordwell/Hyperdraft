@@ -14,6 +14,7 @@ import { SLIDES } from "./foe-things.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import type { CourseView, DelveObs, GlyphName, Model } from "./shape.tsx";
 import { INK } from "./skin.tsx";
+import { KING } from "../content/act3/index.ts";
 import { signText } from "../mechanics/course/foes/words.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import type { CourseBox } from "./table.tsx";
@@ -270,7 +271,7 @@ export const tagOf = (on: readonly Sign[] | undefined): Sign | null => on?.find(
 const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   lit: (foe) => `A card laid here draws ${foe}'s spear once it has fired.`,
   raised: (foe) => `${foe}'s spear is up this turn, so a card laid here draws nothing. From the next turn, a card in the lamplight draws it.`,
-  hangs: (foe) => `${foe} hangs over this block. Only a card under it reaches it, or one that hits every foe.`,
+  hangs: (foe) => `${foe} hangs over this block. Only cards under it or hitting every foe can hit it.`,
   "laid-pick": (foe) => `${foe}'s pick lies here, so no card can. It won't strike this turn.`,
   "digs-under": (foe) => `${foe}'s pick lies under this wall. It won't strike this turn.`,
   waits: (foe) => `${foe} waits over this block. It won't bite this turn.`,
@@ -289,7 +290,7 @@ const AWAY_WORDS: { readonly [K in SignKind]?: (foe: string) => string } = {
 };
 const isNow = (kind: SignKind): kind is Now => kind in NOW_WORDS;
 /** What she can do about it, after the log's line. */
-const ANSWER: { readonly [K in SignKind]?: string } = { heaves: " Anything of yours that stands here holds it off you." };
+const ANSWER: { readonly [K in SignKind]?: string } = { heaves: ` What stands here holds off ${KING.held}, a wall as much as it has health if that is more.` };
 
 /** A thing's signs in words, worst first, as its hover and a phone's hold list them: a title, its number, and the line the log will say. */
 export const signsListed = (signs: readonly Sign[] = [], names: Names): readonly Listed[] =>
@@ -472,18 +473,20 @@ function Stretch(props: { readonly sign: Sign; readonly n?: string | undefined; 
 function Slab(props: { readonly sign: Sign; readonly picked: Picked; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
   const { sign, phone } = props;
   if (!("block" in sign.on)) return null;
-  const quiet = sign.kind === "staffed", held = sign.kind === "holds", safe = held || (props.picked === "holds" && !quiet);
+  const quiet = sign.kind === "staffed", held = sign.kind === "holds";
+  // What the card picked up would leave of it for her: 0 for one that would hold it all (2026-12-23).
+  const left = quiet || props.picked === null || props.picked === "other" ? null : props.picked.left, safe = held || left === 0;
   // Under a card picked up the hand's own card stands a little higher, so the number is within the block then.
   const down = props.picked !== null ? -8 : props.slides ? 20 : 62;
   const [rim, glow] = phone ? [2, 8] : [4, 18], ink = quiet ? INK.stone : safe ? INK.moss : INK.rose;
   return (
-    <span data-slab={quiet ? "quiet" : held ? "holds" : safe ? "would" : "open"} data-over={sign.on.block} aria-hidden="true" style={{ ...place(cellAt(props.course, sign.on.block)), boxSizing: "border-box", borderRadius: 6, boxShadow: quiet ? `0 0 0 ${rim / 2}px ${ink}` : `0 0 0 ${rim}px ${ink}, 0 0 ${glow}px ${glow / 2}px ${INK.amber}`, ...(safe && !held ? { outline: `${rim}px dashed ${INK.coal}` } : {}), zIndex: phone ? OVER_HAND : 3, pointerEvents: "none" }}>
-      {sign.n !== undefined && !quiet && <SignTag sign={safe ? { ...sign, kind: "holds" } : sign} struck={safe} phone={phone} k={phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${down}%)` }} />}
+    <span data-slab={quiet ? "quiet" : held ? "holds" : safe ? "would" : left !== null ? "less" : "open"} data-over={sign.on.block} aria-hidden="true" style={{ ...place(cellAt(props.course, sign.on.block)), boxSizing: "border-box", borderRadius: 6, boxShadow: quiet ? `0 0 0 ${rim / 2}px ${ink}` : `0 0 0 ${rim}px ${ink}, 0 0 ${glow}px ${glow / 2}px ${INK.amber}`, ...(left !== null && !held ? { outline: `${rim}px dashed ${INK.coal}` } : {}), zIndex: phone ? OVER_HAND : 3, pointerEvents: "none" }}>
+      {sign.n !== undefined && !quiet && <SignTag sign={safe ? { ...sign, kind: "holds" } : left === null ? sign : { ...sign, n: left }} struck={safe} phone={phone} k={phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${down}%)` }} />}
     </span>
   );
 }
-/** The card picked up out of her hand: whether it would hold The King's blow off her on the block it comes up through; null with none. */
-export type Picked = "holds" | "other" | null;
+/** The card picked up out of her hand: what it would leave of The King's blow for her on the block it comes up through, "other" for one that holds none of it; null with none. */
+export type Picked = { readonly left: number } | "other" | null;
 /** What The King's staff does on a block. */
 const ON_SLAB: ReadonlySet<SignKind> = new Set<SignKind>(["staffed", "heaves", "holds"]);
 
@@ -547,6 +550,11 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
   // And what a man of the King's stands on or will step onto (2026-12-23, as asked: "what lies there plainly stilled").
   const shields = new Set([...on.range.flatMap((s) => (s.kind === "covers" ? [s.foe] : [])), ...[...on.block.values()].flat().flatMap((s) => (s.kind === "trodden" || s.kind === "steps" ? [s.foe] : []))]);
   const dimmed = props.bearers.filter((b) => on.card.get(b.uid)?.some((s) => s.kind === "stops" && shields.has(s.foe)) === true);
+  /** What The King's staff does on a block, one mark a block: what comes up at her, before what something there holds of it. */
+  const onSlab = (signs: readonly Sign[]): readonly Sign[] => {
+    const his = signs.filter((s) => ON_SLAB.has(s.kind));
+    return his.some((s) => s.kind === "heaves") ? his.filter((s) => s.kind !== "holds") : his;
+  };
   return (
     <>
       {dimmed.map((b) => (
@@ -555,7 +563,7 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
       {[...on.block].filter(([, signs]) => signs.some((s) => s.kind === "frost")).map(([at]) => (
         <Rime key={`frost-${at}`} cell={cellAt(course, at)} phone={phone} />
       ))}
-      {[...on.block].flatMap(([at, signs]) => signs.filter((s) => ON_SLAB.has(s.kind)).map((s) => <Slab key={`slab-${at}-${s.foe}`} sign={s} picked={props.picked ?? null} course={course} phone={phone} slides={slides} />))}
+      {[...on.block].flatMap(([at, signs]) => onSlab(signs).map((s) => <Slab key={`slab-${at}-${s.foe}`} sign={s} picked={props.picked ?? null} course={course} phone={phone} slides={slides} />))}
       {[...runs].map(([key, signs]) => <Stretch key={`stretch-${key}`} sign={signs[0]!} n={blowsOf(signs[0]!, signs)} course={course} phone={phone} slides={slides} />)}
       {on.range.map((s) => (s.kind === "turns" || s.kind === "lowers" ? <Turning key={`${s.kind}-${s.foe}`} sign={s} course={course} phone={phone} slides={slides} /> : null))}
       {tags.map((t) => (

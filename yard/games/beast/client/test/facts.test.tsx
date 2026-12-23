@@ -269,7 +269,7 @@ describe("the screen list's frames beyond Act 1", () => {
     for (const v of variants) for (const f of scripts.get(v)!.frames) if (f.save !== null && f.tags.some((t) => t.startsWith("page:") && t !== "page:rest")) expect(f.tags, `${v} ${f.id}`).toContain(pageOf(f.save as BeastState));
   });
 
-  it("walk Act 2: its plan with no seam over it, Nan's hatch, a Rest room while Ruth is held, and the Director's room", () => {
+  it("walk Act 2: its plan with no seam over it, the Shop, a Rest room while Ruth is held, and the Director's room", () => {
     const plan = obsOf(FRAME.runAct2);
     expect([plan.run.act, plan.screen.view, seamAt(plan)]).toEqual([2, "board", null]);
     expect([obsOf(FRAME.shopAct2).run.act, obsOf(FRAME.shopAct2).screen.view]).toEqual([2, "fence"]);
@@ -577,7 +577,7 @@ describe("the facts", () => {
     const uid = Number(aim.slice(AIM_TAG.length + 1));
     expect(fightOf("fight-aim").hand.find((h) => (h.uid as number) === uid)?.name).toBe("Surprise!");
     expect(sent([aim])).toEqual([{ kind: "local", msg: { t: "aim", card: uid } satisfies Msg }]);
-    // His deck opened over Nan's hatch (LN539): a shop he can pay her take-out at, the deck opened as her offer opens it.
+    // His deck opened over the Shop (LN539): one he can pay the take-out at, the deck opened as its offer opens it.
     const takeOut = byId(FRAME_TAKE_OUT);
     const shop = obsOf(FRAME_TAKE_OUT).screen;
     expect(shop.view === "fence" && !shop.removalUsed && obsOf(FRAME_TAKE_OUT).run.gold >= shop.removalPrice).toBe(true);

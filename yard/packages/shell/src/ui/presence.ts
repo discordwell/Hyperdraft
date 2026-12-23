@@ -22,7 +22,7 @@ export const ARRIVE_FADE_MS = 160;
 
 /** A part kept unseen and untouchable until its figure stands in its place, fading in when it does. */
 export function arrivedStyle(arrived: boolean): CSSProperties {
-  return arrived ? { opacity: 1, visibility: "visible", transition: `opacity ${ARRIVE_FADE_MS}ms ease-out` } : { opacity: 0, visibility: "hidden" };
+  return arrived ? { opacity: 1, visibility: "inherit", transition: `opacity ${ARRIVE_FADE_MS}ms ease-out` } : { opacity: 0, visibility: "hidden" };
 }
 
 /** The figures on their way from one place in the fight to another, their parts with them (`carryParts`). */

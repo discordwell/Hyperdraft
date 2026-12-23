@@ -2,7 +2,7 @@
 // beats (timeline.ts); the stage moves the same beats inside these windows, so a heavy blow holds as long as the stage
 // takes to land it. Mapped over the shell's beat kinds, so a new kind fails to compile until it has a timing.
 
-import type { Beat, BeatKind, FallHow, MotionLevel, Speed } from "../game.ts";
+import type { Beat, BeatKind, FallHow, MotionLevel, OwnMove, Speed } from "../game.ts";
 import { melee } from "./beats.ts";
 import { ACT_LEAD, defeatMs, windowPause } from "./weight.ts";
 
@@ -30,6 +30,7 @@ export type TimingCtx = {
 };
 
 const fixed = (ms: number): Timing => ({ dur: ms, gap: ms });
+const ownMove = (by: OwnMove): Timing => ({ dur: by.ms, gap: by.waits ?? by.ms });
 
 /** An attacker's walk back after its attack's last hit: the next cue waits for it. */
 export const RETURN_MS = 150;
@@ -93,8 +94,8 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
   heal: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 300),
   // One that goes down or off stamps nothing: its plate changes and the turn goes on.
   status: (b, c) => (c.level === "off" ? fixed(readMs(b.delta)) : b.delta <= 0 ? fixed(STAMP.off) : { dur: STAMP.land + STAMP.hold + STAMP.drop, gap: STAMP.gap }),
-  arrive: (b, c) => fixed(c.level === "off" ? READ_MS : b.from === "floor" ? GETS_UP_MS : b.out === undefined ? 350 : 350 + DOORWAY.out + DOORWAY.blinks),
-  defeat: (b, c) => fixed(b.how === "down" ? (c.level === "off" ? READ_MS : GOES_DOWN.fall + GOES_DOWN.lies) : c.level === "off" ? 0 : defeatMs(b.how, b.weight)),
+  arrive: (b, c) => (c.level !== "off" && b.by !== undefined ? ownMove(b.by) : fixed(c.level === "off" ? READ_MS : b.from === "floor" ? GETS_UP_MS : b.out === undefined ? 350 : 350 + DOORWAY.out + DOORWAY.blinks)),
+  defeat: (b, c) => (c.level !== "off" && b.by !== undefined ? ownMove(b.by) : fixed(b.how === "down" ? (c.level === "off" ? READ_MS : GOES_DOWN.fall + GOES_DOWN.lies) : c.level === "off" ? 0 : defeatMs(b.how, b.weight))),
   // A pose shows at least half a second, unless its own move is shorter; what it does may start as it comes on.
   pose: (b, c) => {
     if (c.level === "off") return fixed(0);
