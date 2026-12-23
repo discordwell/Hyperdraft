@@ -67,7 +67,6 @@ const rested = (called: string): Turn => [rest(called)];
 
 // ---- the kin ------------------------------------------------------------------------------------------------------------
 
-const SCRATCH = JSON.parse(process.env["PEL1B"] ?? "{}") as { health?: number; at?: number; more?: number };
 type KinMove = "strike" | "wait" | { readonly eat: number } | { readonly grow: number };
 type KinSpec = {
   readonly name: string;
@@ -205,8 +204,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turned: { turns: [[light(2), light(2), light(2)]], frenzy: true } },
   // Two waters to watch: whether she bleeds this turn, and whether he does. All on guard and one prick, and his own pack is on him.
   // At half his health it is on both of them, whatever she does.
-  "boss-1b": { name: "Gloves", health: SCRATCH.health ?? 70,
-    own: { word: "blood", at: SCRATCH.at ?? 35, kin: kinKey("kin-silky", 1), more: SCRATCH.more ?? 2, says: "His pack bites whoever bled this turn, even him." },
+  "boss-1b": { name: "Gloves", health: 66,
+    own: { word: "blood", at: 35, kin: kinKey("kin-silky", 1), more: 2, says: "His pack bites whoever bled this turn, even him." },
     turns: [[grow(1)], [light(3), light(1)], [heavy(6)], [light(4), light(3)], [heavy(8, "through"), light(3)], [light(5), light(4), light(2)], [heavy(10, "through"), light(4)]],
     frenzy: [[heavy(10, "through"), light(5), light(2)]],
     turned: { turns: [[heavy(8, "through"), light(4), light(2)]], frenzy: true } },
