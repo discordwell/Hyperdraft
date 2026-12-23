@@ -60,7 +60,7 @@ export type Found = {
   /** The fights (cases) it did it in at least half the time, and those tried. */
   readonly foes: readonly string[];
   readonly tried: readonly string[];
-  /** Means over the boards on which it did it. */
+  /** Means over the boards on which it did it; of the damage, the middle one. */
   readonly numbers: Numbers;
   /** The same of its things alone, on those boards: the better of the two each time. */
   readonly without: Numbers;
@@ -104,7 +104,7 @@ export type Decides = {
   readonly itself: boolean;
 };
 
-/** A pair of the last round, and the boards it did it on, whether or not its things do it alone. */
+/** A pair that did it too seldom for the lists, and the boards it did it on. */
 export type Near = { readonly pair: readonly string[]; readonly kind: "lock" | "once"; readonly share: Share };
 
 export type CensusResult = {
@@ -149,15 +149,21 @@ const grows = (f: Fight): boolean => f.turns >= 6 && late(f) >= 2 * Math.max(1, 
 
 /** What a fight on a LONG board shows, or null. A fight won in its first turns says nothing of how long a pair holds. */
 export function kindShown(f: Fight): "lock" | "forever" | null {
-  const endless = f.end !== "lost" && Math.max(0, ...f.plays) >= ENDLESS;
-  if (endless) return "forever";
-  if (f.end === "won" && grows(f)) return "forever";
+  const without = withoutEnd(f);
+  if (without !== null) return "forever";
+  return held(f) && f.turns >= 5 && f.foeTurns > 0 ? "lock" : null;
+}
+/** What came back or grew without end in a fight. */
+function withoutEnd(f: Fight): "plays" | "damage" | "health" | null {
+  if (f.end !== "lost" && Math.max(0, ...f.plays) >= ENDLESS) return "plays";
+  if (f.end === "won" && grows(f)) return "damage";
   if (!held(f) || f.turns < 5) return null;
   // Blows land, and as much health comes back.
   const gone = f.hp0 + f.healed - f.hp.at(-1)!;
-  if (f.healed >= 0.2 * f.maxHp && f.healed >= 0.5 * gone) return "forever";
-  return f.foeTurns > 0 ? "lock" : null;
+  return f.healed >= 0.2 * f.maxHp && f.healed >= 0.5 * gone ? "health" : null;
 }
+/** How much more its damage must grow than its things' alone: in some games every deck's does. */
+const GROWN = 1.5;
 
 /** Turns in which a fight at the foe's own health is won "at once". */
 export const AT_ONCE = 2;
@@ -363,52 +369,57 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
     { kind: "lock", boards: long, whos: THINKERS, from: 0, did: (f) => kindShown(f) !== null },
     { kind: "once", boards: short, whos: QUICKER, from: long.length * THINKERS.length, did: wonAtOnce },
   ];
+  // A pair is judged only on foes met once both its things can be had.
+  const actOf = new Map(s.things.map((t) => [t.key, t.act]));
+  const met = (pair: readonly string[], b: Board): boolean => b.act >= Math.max(...pair.map((k) => actOf.get(k)!));
   // How often each deck does it with nothing added.
   const bareHolds = groups(all.at(-1)!.slice(0, long.length * THINKERS.length), THINKERS.length).flatMap((g, n) => (g.some(ways[0]!.did) ? [n] : []));
-  const bareDoes = { start: shareOf(bareHolds, long, true), usual: shareOf(bareHolds, long, false) };
+  const everywhere = (): boolean => true;
+  const bareDoes = { start: shareOf(bareHolds, long, true, everywhere), usual: shareOf(bareHolds, long, false, everywhere) };
   // Each of its things alone, on the boards it did it on.
   const shown = tried.flatMap((pair, i) => {
     if (pair.length === 0) return [];
     const w = ways.map((way) => ({ way, by: groups(all[i]!.slice(way.from, way.from + way.boards.length * way.whos.length), way.whos.length) }))
-      .map((x) => ({ ...x, hits: x.by.flatMap((g, n) => (g.some(x.way.did) ? [n] : [])) }))
-      .map((x) => ({ ...x, at: Math.max(...[true, false].map((start) => low(shareOf(x.hits, x.way.boards, start)))) }))
+      .map((x) => ({ ...x, hits: x.by.flatMap((g, n) => (met(pair, x.way.boards[n]!) && g.some(x.way.did) ? [n] : [])) }))
+      .map((x) => ({ ...x, at: Math.max(...[true, false].map((start) => low(shareOf(x.hits, x.way.boards, start, (b) => met(pair, b))))) }))
       .sort((x, y) => y.at - x.at)[0]!;
     return w.at >= 0.25 ? [{ pair, ...w }] : [];
   });
   const pairsShown = shown.filter((x) => x.pair.length > 1);
-  // What came nearest, for a game with nothing to list.
-  const near = last
-    .flatMap((pair, i) => ways.map((way): Near => {
-      const did = groups(all[i]!.slice(way.from, way.from + way.boards.length * way.whos.length), way.whos.length).filter((g) => g.some(way.did)).length;
-      return { pair, kind: way.kind, share: { did, of: way.boards.length } };
-    }))
-    .sort((x, y) => part(y.share) - part(x.share))
-    .slice(0, 3);
   const without = pairsShown.flatMap((x) => [...new Set(x.pair)].map((k) => ({ x, k })));
   const theirs = await play("without", without.map(({ x, k }): Unit => ({ pair: x.pair, jobs: longJobs([k], x.hits.map((n) => x.way.boards[n]!), x.way.whos) })));
   const judged = (x: (typeof shown)[number]): Found | null => {
     const { boards, whos, did } = x.way;
+    const mine = (b: Board): boolean => met(x.pair, b);
     const others = without.flatMap((w, i) => (w.x === x ? [groups(theirs[i]!, whos.length)] : []));
     const hitsOf = (gs: readonly (readonly Fight[])[]): number[] => gs.flatMap((g, n) => (g.some(did) ? [x.hits[n]!] : []));
-    const most = (start: boolean): Share => others.map((o) => shareOf(hitsOf(o), boards, start)).sort((a, b) => b.did - a.did)[0] ?? { did: 0, of: 0 };
-    const [start, usual, start1, usual1] = [shareOf(x.hits, boards, true), shareOf(x.hits, boards, false), most(true), most(false)];
+    const most = (start: boolean): Share => others.map((o) => shareOf(hitsOf(o), boards, start, mine)).sort((a, b) => b.did - a.did)[0] ?? { did: 0, of: 0 };
+    const [start, usual, start1, usual1] = [shareOf(x.hits, boards, true, mine), shareOf(x.hits, boards, false, mine), most(true), most(false)];
     // The surer of the two decks: how far the low end of its share stands over the better thing's alone.
     const over = (a: Share, b: Share): number => (a.of === 0 ? -1 : low(a) - part(b));
     // A thing is alone in the starting deck only: a usual deck may hold what it goes with.
     if (others.length === 0 ? low(start) < 0.5 : Math.max(over(start, start1), over(usual, usual1)) < 0.2) return null;
     const good = x.hits.map((n) => bestOf(x.by[n]!, did));
-    const cases = [...new Set(boards.map((b) => b.case))];
+    const cases = [...new Set(boards.filter(mine).map((b) => b.case))];
     const inCase = (c: string): boolean => {
       const ns = boards.flatMap((b, n) => (b.case === c ? [n] : []));
       return ns.filter((n) => x.hits.includes(n)).length * 2 >= ns.length;
     };
-    const times = (i: number): number => x.by.filter((g) => did(g[i]!)).length;
+    const times = (i: number): number => x.hits.filter((n) => did(x.by[n]![i]!)).length;
+    const numbers = numbersOf(good);
+    const theirsAlone = numbersOf(x.hits.map((_, n) => bestOf(others.flatMap((o) => o[n]!), did)).filter((f) => f !== undefined));
+    const growth = (m: Numbers): number => m.late / Math.max(1, m.early);
+    const grown = others.length === 0 || growth(numbers) >= GROWN * growth(theirsAlone);
+    const mostly = (is: (f: Fight) => boolean): boolean => good.filter(is).length * 2 > good.length;
+    const unending = mostly((f) => { const w = withoutEnd(f); return w !== null && (w !== "damage" || grown); });
+    // Its damage grows as every deck's here does, and it loses health all the while: that is no doing of the pair.
+    if (x.way.kind !== "once" && !unending && !mostly(held)) return null;
     return {
       pair: x.pair,
-      kind: x.way.kind === "once" ? "once" : good.filter((f) => kindShown(f) === "forever").length * 2 > good.length ? "forever" : "lock",
+      kind: x.way.kind === "once" ? "once" : unending ? "forever" : "lock",
       start, usual, alone: { start: start1, usual: usual1 },
       foes: cases.filter(inCase), tried: cases,
-      numbers: numbersOf(good), without: numbersOf(x.hits.map((_, n) => bestOf(others.flatMap((o) => o[n]!), did)).filter((f) => f !== undefined)),
+      numbers, without: theirsAlone,
       who: whos[whos.map((_, i) => i).sort((i, j) => times(j) - times(i))[0]!]!,
       decides: null,
       on: x.hits.map((n) => boards[n]!),
@@ -418,6 +429,15 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
   const alones = judge(shown.filter((x) => x.pair.length === 1));
   const byThemselves = new Set(alones.flatMap((f) => f.pair));
   const found = judge(pairsShown.filter((x) => !x.pair.some((k) => byThemselves.has(k)))).slice(0, sizes.last);
+  // What came nearest to the lists, but for those one of whose things does as well alone.
+  const near = last
+    .flatMap((pair, i) => ways.map((way): Near => {
+      const here = groups(all[i]!.slice(way.from, way.from + way.boards.length * way.whos.length), way.whos.length).filter((_, n) => met(pair, way.boards[n]!));
+      return { pair, kind: way.kind, share: { did: here.filter((g) => g.some(way.did)).length, of: here.length } };
+    }))
+    .filter((x) => x.share.did > 0 && !shown.some((y) => y.pair === x.pair) && !x.pair.some((k) => byThemselves.has(k)))
+    .sort((x, y) => part(y.share) - part(x.share))
+    .slice(0, 5);
   say(`${found.length} pairs do it together, ${alones.length} things alone; now each by rote`);
   const decided = await decide([...alones, ...found], play);
   return { pairs: pairs.length, alone: decided.slice(0, alones.length), found: decided.slice(alones.length), near, none: bareDoes };
@@ -427,11 +447,12 @@ type Read = { /** The share of the boards it stood on, with the starting deck an
 /** One way to have done it: the boards it is asked on, who plays them, where their fights begin in a unit's, and what counts. */
 type Way = { readonly kind: "lock" | "once"; readonly boards: readonly Board[]; readonly whos: readonly Who[]; readonly from: number; readonly did: (f: Fight) => boolean };
 
-const shareOf = (hits: readonly number[], boards: readonly Board[], start: boolean): Share => {
-  const of = boards.flatMap((b, n) => ((b.base === "start") === start ? [n] : []));
+const shareOf = (hits: readonly number[], boards: readonly Board[], start: boolean, counts: (b: Board) => boolean): Share => {
+  const of = boards.flatMap((b, n) => ((b.base === "start") === start && counts(b) ? [n] : []));
   return { did: of.filter((n) => hits.includes(n)).length, of: of.length };
 };
 
+const middle = (xs: readonly number[]): number => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
 const total = (xs: readonly number[]): number => xs.reduce((a, x) => a + x, 0);
 const strength = (x: Read): number => x.start + x.once;
 const part = (s: Share): number => (s.of === 0 ? 0 : s.did / s.of);
@@ -471,8 +492,8 @@ function numbersOf(fs: readonly Fight[]): Numbers {
     acted: mean(fs.filter((f) => f.foeTurns > 0).map((f) => f.acted / f.foeTurns)),
     swung: m((f) => f.swung / Math.max(1, f.turns)),
     healed: m((f) => f.healed / Math.max(1, f.turns)),
-    early: m(early),
-    late: m(late),
+    early: middle(fs.map(early)),
+    late: middle(fs.map(late)),
     plays: m((f) => Math.max(0, ...f.plays)),
     died: m((f) => (f.end === "lost" ? 1 : 0)),
   };
@@ -517,7 +538,6 @@ async function decide(found: readonly Found[], play: Play): Promise<Found[]> {
     const [same, plainSame] = [sameIn(turns), sameIn(turnsOf(watched[i]!.slice(2 * n)))];
     const kinds = new Map<string, number>();
     for (const t of turns) for (const k of new Set(t.did)) kinds.set(k, (kinds.get(k) ?? 0) + 1);
-    const middle = (xs: readonly number[]): number => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
     // As well without a thought as with one, but for one board in ten; or the same turn over and over.
     const asWell = (blindly: Share, drawnBlindly: Share): boolean =>
       part(blindly) >= 0.75 && blindly.did + drawnBlindly.did >= 0.9 * (thinking.did + thinkingDrawn.did) && (f.kind !== "once" || part(drawnBlindly) >= 0.75);

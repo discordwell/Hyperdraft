@@ -109,7 +109,7 @@ type Row =
   | { readonly v: 1; readonly row: "census"; readonly game: string; readonly commit: string; readonly pairs: string; readonly shuffles: number }
   | { readonly v: 1; readonly row: "unit"; readonly round: string; readonly key: string; readonly pair: readonly string[]; /** Where each was fought and by whom; the first round's are all alike and are left out. */ readonly jobs?: readonly FightJob[]; readonly fights: readonly Fight[]; /** Seconds the census had taken by then, in all its goes. */ readonly t?: number }
   /** What the page needs of the game besides the fights. */
-  | { readonly v: 1; readonly row: "game"; readonly title: string; readonly workers: number; readonly things: readonly Thing[]; readonly cases: readonly CaseSeen[] }
+  | { readonly v: 1; readonly row: "game"; readonly title: string; readonly workers: number; readonly things: readonly Thing[]; readonly cases: readonly CaseSeen[]; /** The health its fights are begun with: kept, so that a census taken up again fights the same ones. */ readonly health?: Readonly<Record<number, number>> }
   | { readonly v: 1; readonly row: "done"; readonly seconds: number; readonly result: CensusResult };
 
 type Ended = { readonly head: Row & { readonly row: "census" }; readonly rows: readonly Row[]; readonly done: Row & { readonly row: "done" } };
@@ -154,7 +154,7 @@ async function run(a: Args): Promise<void> {
   if (holds !== null) throw new Say(`${out} ${HELD} (process ${holds.heldBy})`);
   const played = new Map<string, readonly Fight[]>();
   let earlier = 0;
-  let known = false;
+  let known: (Row & { readonly row: "game" }) | null = null;
   const before = existsSync(out) ? readFileSync(out, "utf8") : "";
   if (before === "") appendFileSync(out, `${JSON.stringify(head)}\n`);
   else {
@@ -167,7 +167,7 @@ async function run(a: Args): Promise<void> {
         return;
       }
       if (i === 0 && JSON.stringify(row) !== JSON.stringify(head)) throw new Say(`${file} holds another census (${line.slice(0, 200)}): write to a new file`);
-      if (row.row === "game") known = true;
+      if (row.row === "game") known = row;
       if (row.row !== "unit") return;
       played.set(row.key, row.fights);
       earlier = Math.max(earlier, row.t ?? 0);
@@ -182,7 +182,8 @@ async function run(a: Args): Promise<void> {
     const usual = await pool.usualRuns(usualSeeds(shuffles));
     say(`${game} ${build.commit.slice(0, 9)}: ${usual.length} usual decks`);
     const things = await pool.things(usual);
-    if (!known) appendFileSync(out, `${JSON.stringify({ v: 1, row: "game", title: titleOf(build, game), workers, things, cases } satisfies Row)}\n`);
+    const health = (known as (Row & { readonly row: "game" }) | null)?.health ?? (a["rows"] === undefined ? {} : healthOf(a["rows"].split(",")));
+    if (known === null) appendFileSync(out, `${JSON.stringify({ v: 1, row: "game", title: titleOf(build, game), workers, things, cases, health } satisfies Row)}\n`);
     const play: Play = async (round, units) => {
       const keys = units.map((u) => unitKey(round, u));
       const todo = units.flatMap((u, i) => (played.has(keys[i]!) ? [] : [{ u, key: keys[i]! }]));
@@ -197,7 +198,6 @@ async function run(a: Args): Promise<void> {
       say(`${round}: ${units.length} played, ${Math.round(units.reduce((s, _, i) => s + played.get(keys[i]!)!.reduce((x, f) => x + f.seconds, 0), 0))} s of one processor`);
       return keys.map((k) => played.get(k)!);
     };
-    const health = a["rows"] === undefined ? {} : healthOf(a["rows"].split(","));
     const result = await census({ things, cases, usual, health, salt: shuffles, say }, play);
     appendFileSync(out, `${JSON.stringify({ v: 1, row: "done", seconds: seconds(), result } satisfies Row)}\n`);
     read({ ...a, read: out });

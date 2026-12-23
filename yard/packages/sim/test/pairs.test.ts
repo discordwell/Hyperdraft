@@ -61,7 +61,7 @@ describe("the page of a census of pairs", () => {
   it("says so in one line where there is no such pair", () => {
     const text = pageOf({ near: [{ pair: ["card:p_jab", "card:p_jab"], kind: "lock", share: share(3, 20) }] });
     expect(text).toContain("No pair locks a foe, wins at once or never runs out.");
-    expect(text).toContain("two of Jab (held in 3 of 20 fights)");
+    expect(text).toContain("two of Jab (nothing lost in 3 of 20 fights)");
     expect(pageOf({ found: [found(["card:p_dust", "relic:p_lamp"], 6, false)] })).not.toContain("No pair locks");
   });
 

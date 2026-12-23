@@ -114,7 +114,7 @@ export function page(o: PageOf): string {
     "",
     `Build ${o.commit.slice(0, 9)}. ${cards} cards and ${o.things.length - cards} relics, ${r.pairs} pairs, all tried; ${o.seconds} seconds with ${o.workers} processes.`,
     ...(r.none === undefined ? [] : [`With nothing added, the starting deck loses nothing in ${shareText(r.none.start)} of such long fights and usual decks in ${shareText(r.none.usual)}.`]),
-    ...(r.found.length > 0 ? [] : ["", `No pair locks a foe, wins at once or never runs out.${r.alone.length === 0 ? " Nor does any one thing alone." : ""}${r.near.length === 0 ? "" : ` The nearest: ${r.near.map((x) => `${nameOf(x.pair)} (${x.kind === "once" ? "won at once" : "held"} in ${shareText(x.share)} fights)`).join(", ")}.`}`]),
+    ...(r.found.length > 0 ? [] : ["", `No pair locks a foe, wins at once or never runs out.${r.alone.length === 0 ? " Nor does any one thing alone." : ""}`]),
     ...(r.alone.length === 0 ? [] : [
       "",
       "## Does it alone",
@@ -132,6 +132,7 @@ export function page(o: PageOf): string {
     "",
     ...list(fun, "None found."),
     "",
+    ...(r.near.length === 0 ? [] : [`Too seldom for the lists, the nearest first: ${r.near.map((x) => `${nameOf(x.pair)} (${x.kind === "once" ? "won at once" : "nothing lost"} in ${shareText(x.share)} fights)`).join(", ")}.`, ""]),
     "## How to read it, and what it cannot see",
     "",
     "- Lock: nothing is lost after the third turn, however long the fight. At once: the fight is won in a turn or two. For ever: health or damage comes back or grows without end.",
