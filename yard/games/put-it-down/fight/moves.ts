@@ -53,7 +53,7 @@ export function spotOf(l: Lay, f: Pick<Fight, "who" | "lift"> & { readonly h: Tw
 }
 
 /** How a box stands: its feet, its lean in degrees, how it is squashed, how high it is over what it stands on, whether it looks the other way (1 to -1), how much of it is still there. */
-export type Pose = Spot & { readonly sx: number; readonly sy: number; readonly up: number; readonly face: number; readonly there: number };
+export type Pose = Spot & { /** Where he would stand for what he says to be over him, when it is not where his feet are. */ readonly said?: { readonly x: number; readonly y: number }; readonly sx: number; readonly sy: number; readonly up: number; readonly face: number; readonly there: number };
 export const stand = (s: Spot, more: Partial<Pose> = {}): Pose => ({ sx: 1, sy: 1, up: 0, face: 1, there: 1, ...s, ...more });
 export type Moves = {
   /** How long all of it runs. */
@@ -110,8 +110,16 @@ export function goesHome(l: Lay, was: Fight, w: Body, i: number, last: boolean):
   };
 }
 
+/** What a picture of somebody holds on with, from the middle of his feet: how far to the right, and how high. By a way he was painted (board.tsx `scenes`); null while he is not. */
+export type Grip = (w: Body, way: "climbs" | "hangs" | "puts", side: End) => Two | null;
+/** How far in from the end one hangs: beside whoever holds it up, and before the keys. */
+const IN = 76;
+/** He lets go so long before it is over. */
+export const OFF = 140;
+/** She lets go of her crate so long after she has it up. */
+export const LETS = 70;
 /** `drawn`: how high the ends were drawn just before, which is higher or lower than `was` says where the player was trying an end. */
-export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown): Moves {
+export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = () => null): Moves {
   const { fight: now, ev } = m;
   const w8 = when(ev);
   const { wind, at, land } = w8;
@@ -225,6 +233,13 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown): Moves {
     switch (does) {
       case "on": {
         if (t < wind) return stand(s0, squash(0.24 * smooth(part(t, 0, wind))));
+        const holds = grip(b, "climbs", b.side);
+        if (holds !== null && t < at) {
+          // To the edge of the lid, where his arms are on it, and up.
+          const mid = mix(wind, at, 0.42), hung = { x: s1.x - holds[0], y: Math.min(l.floor - floor(t)[b.side] * l.u, s1.y + holds[1]) };
+          if (t < mid) return ((u) => stand({ x: mix(s0.x, hung.x, u), y: mix(s0.y, hung.y, u), turn: 0 }, { up: arc(u) * 22 }))(part(t, wind, mid));
+          return ((u) => stand({ x: mix(hung.x, s1.x, u), y: mix(hung.y, s1.y, smooth(u)), turn: s1.turn * u }, { sx: 1 - 0.05 * arc(u), sy: 1 + 0.06 * arc(u) }))(part(t, mid, at));
+        }
         if (t < at) return ((u) => stand({ x: mix(s0.x, s1.x, u), y: mix(s0.y, s1.y, u), turn: s1.turn * u }, { up: arc(u) * 74, sx: 0.93, sy: 1.1 }))(part(t, wind, at));
         return stand(s1, lands(0.32));
       }
@@ -241,10 +256,20 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown): Moves {
         return stand({ ...s, turn: s.turn + (quickly ? dir * 13 * arc(Math.min(1, u * 1.3) * 0.75) - dir * 12 * ring(t, at, 120, 1) : foot * 5) - (t < wind ? dir * 7 * arc(part(t, 0, wind)) : 0) }, { up: Math.abs(foot) * (quickly ? 17 : 9), ...squash(0.14 * ring(t, at, 120, 1)) });
       }
       case "hang": {
-        const e = onLid(l, H, b.side === 0 ? -0.62 : PLACES - 0.38), hung = { x: e.x + away * 14, y: e.y + BODY * 0.92, turn: 0 };
+        const holds = grip(b, "hangs", b.side);
+        const e = onLid(l, H, b.side === 0 ? -0.62 : PLACES - 0.38), ground = l.floor - floor(t)[b.side] * l.u;
+        /** Where his feet are while his hands are at the lid's edge: where it is too low for all of him he hangs aslant, his heels on the floor. */
+        const hung = ((): Partial<Pose> & Spot => {
+          if (holds === null) return { x: e.x + away * 14, y: e.y + BODY * 0.92, turn: 0 };
+          const x = l.x[b.side] - away * IN, y = onLid(l, H, ((x - l.x[0]) / (l.x[1] - l.x[0])) * PLACES - 0.5).y - 3, long = holds[1];
+          const lean = Math.acos(Math.min(1, Math.max(0.4, (ground - y) / long))), swings = (away * 9 * give(t, at, w8.ms - at, 3) * Math.PI) / 180, turn = away * lean + swings;
+          // His hands are where they are painted, whichever way he leans.
+          return { x: x - holds[0] * Math.cos(turn) - long * Math.sin(turn), y: y - holds[0] * Math.sin(turn) + long * Math.cos(turn), turn: (turn * 180) / Math.PI, said: { x, y: y + long } };
+        })();
         if (t < wind) return stand(s0, squash(0.26 * smooth(part(t, 0, wind))));
-        if (t < at) return ((u) => stand({ x: mix(s0.x, hung.x, u), y: mix(s0.y, hung.y, u), turn: 0 }, { up: arc(u) * 40, sy: 1.1, sx: 0.94 }))(part(t, wind, at));
-        const off = part(t, w8.ms - 140, w8.ms);
+        if (t < at) return ((u) => stand({ x: mix(s0.x, hung.x, u), y: mix(s0.y, hung.y, u), turn: hung.turn * u * u }, { up: arc(u) * (holds === null ? 40 : 64), ...(holds === null ? { sy: 1.1, sx: 0.94 } : {}) }))(part(t, wind, at));
+        const off = part(t, w8.ms - OFF, w8.ms);
+        if (holds !== null) return stand({ x: mix(hung.x, s1.x, off), y: mix(hung.y, s1.y, off * off), turn: hung.turn * (1 - off) }, { ...(off > 0 ? {} : { said: hung.said! }), up: arc(off) * 20 });
         return stand({ x: mix(hung.x, s1.x, off), y: mix(hung.y, s1.y, off * off), turn: away * 13 * give(t, at, w8.ms - at, 3) * 1.6 }, { sy: 1.08 - 0.08 * off, sx: 0.96 + 0.04 * off });
       }
       case "tug": {
@@ -261,7 +286,9 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown): Moves {
       }
       case "put": {
         const u = smooth(part(t, at + 40, w8.ms)), k = steps(u, Math.abs(s1.x - s0.x)), to = before?.side === 0 ? 1 : -1;
-        return stand({ x: mix(s0.x, s1.x, u), y: mix(s0.y, s1.y, u), turn: t < at ? to * (-8 * arc(part(t, 0, wind)) + 14 * arc(part(t, wind, at))) : k.rock }, { up: k.up });
+        // One who was painted at it goes up to the end with it first.
+        const near = grip(b, "puts", before?.side ?? b.side) === null ? s0.x : s0.x + to * 58 * smooth(part(t, 0, wind));
+        return stand({ x: mix(near, s1.x, u), y: mix(s0.y, s1.y, u), turn: grip(b, "puts", before?.side ?? b.side) !== null && t < at ? to * 5 * arc(part(t, wind, at)) : t < at ? to * (-8 * arc(part(t, 0, wind)) + 14 * arc(part(t, wind, at))) : k.rock }, { up: k.up });
       }
       default: return stand(s1);
     }
@@ -281,6 +308,9 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown): Moves {
         // Somebody new: thrown on by her, or put on by a hand of ours.
         if (ev?.t === "act" && one !== undefined && before !== undefined) {
           const out = spotOf(l, { ...was, h: H, floor: F }, before);
+          const holds = ev.does === "put" ? grip(one, "puts", before.side) : null;
+          // Off her hands, as she was painted holding it over her head.
+          if (holds !== null) return ((u) => stand({ x: mix(out.x + (before.side === 0 ? 58 : -58) + holds[0], s.x, u), y: mix(out.y - holds[1], s.y, u * u), turn: s.turn * u }, { up: arc(u) * 34, there: t < wind + LETS ? 0 : 1, ...(t < at ? {} : squash(0.3 * ring(t, at, 220))) }))(part(t, wind + LETS, at));
           if (ev.does === "put") return ((u) => stand({ x: mix(out.x, s.x, u), y: mix(out.y - 40, s.y, u), turn: s.turn * u + 180 * (1 - u) * (one.side === 0 ? 1 : -1) }, { up: arc(u) * 90, there: t < wind ? 0 : 1, ...(t < at ? {} : squash(0.3 * ring(t, at, 220))) }))(part(t, wind, at));
         }
         return s.turn === 0 && is.place < 0 ? stand(s, { there: part(t, 0, 160) }) : stand(s, { up: 170 * (1 - part(t, 0, at) ** 2), there: part(t, 0, 60), ...squash(0.32 * ring(t, at, 130)) });

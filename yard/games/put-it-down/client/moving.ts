@@ -4,7 +4,7 @@
 
 import { type Body, ENDS, type End, type Fight, type Shown, TOP, isThing } from "../fight/beam.ts";
 import { BACK, boardAt, standing } from "../fight/lid.tsx";
-import { BODY, CABIN, type Lay, type Pose, THICK, type Two, goesHome, movesOf, tilt, yOf } from "../fight/moves.ts";
+import { BODY, CABIN, type Grip, type Lay, type Pose, THICK, type Two, goesHome, movesOf, tilt, yOf } from "../fight/moves.ts";
 import { PRESS, falls, passes, when } from "../fight/times.ts";
 import { type Painted, figureOf, painted, shapeOf } from "./art.tsx";
 import { INK } from "./skin.tsx";
@@ -32,7 +32,9 @@ if (typeof document !== "undefined" && document.getElementById("pid-moving") ===
 export const grandAt = (l: Lay, h: Two): string => `translate(${l.x[0]}px, ${(yOf(l, h[0]) + yOf(l, h[1])) / 2 - THICK}px) rotate(${tilt(l, h)}deg)`;
 export const boxAt = (p: Pose): string => `translate(${p.x - BODY / 2}px, ${p.y - p.up - BODY + 2}px) rotate(${p.turn}deg) scale(${p.sx * p.face}, ${p.sy})`;
 export const shadeAt = (p: Pose): string => `translate(${p.x - BODY / 2}px, ${p.y - 7}px) rotate(${Math.abs(p.turn) < 40 ? p.turn : 0}deg) scale(${Math.max(0.3, 1 - p.up / 190)}, 1)`;
-export const chipAt = (p: Pose): string => `translate(${p.x - BODY / 2}px, ${p.y - p.up - BODY - 26}px)`;
+export const chipAt = (p: Pose): string => ((at) => `translate(${at.x - BODY / 2}px, ${at.y - p.up - BODY - 26}px)`)(p.said ?? p);
+/** Where one holds on in his picture (../art/sizes.json `hand`), from the middle of his feet; turned round at her end, for all of them were painted at his. */
+const gripOf: Grip = (w, way, side) => ((p) => (p?.hand === undefined ? null : [(side === 0 ? 1 : -1) * (p.hand[0] - p.w / 2), p.hand[1] - 1]))(painted(`foe.${w.id}.${way}`));
 /** The lift's cabin on its floor, so many rungs up, or `down` its shaft until nothing of it is seen; and one of its doors, `shut` 0 to 1. */
 export const cabinAt = (l: Lay, floor: number, down: number): string => `translateY(${down * (CABIN.h + CABIN.sign + TOP * l.u) - floor * l.u}px)`;
 export const doorAt = (side: 0 | 1, shut: number): string => `translateX(${(side === 0 ? -1 : 1) * 100 * (1 - shut)}%)`;
@@ -121,7 +123,7 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, glides }: P
   waits = waits.filter(({ a }) => a.playState === "running");
   for (const a of running) a.cancel();
   running = [];
-  const w = when(ev), moves = movesOf(l, was, drawn, shown);
+  const w = when(ev), moves = movesOf(l, was, drawn, shown, gripOf);
   const find = (mark: string): HTMLElement | null => root.querySelector<HTMLElement>(`[${mark}]`);
   const film = (el: Element | null, ms: number, at: (t: number) => Keyframe, own = false): Animation | null => {
     if (el === null) return null;
@@ -209,6 +211,9 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, glides }: P
   }
   const carry = (b: Body, over: number, own: boolean, box: Element | null, shade: Element | null, pose: (t: number) => Pose): void => {
     film(box, over, (t) => ((p) => ({ transform: boxAt(p), opacity: p.there }))(pose(t)), own);
+    // What he was painted doing, one picture after the other.
+    const looks = [...(box?.querySelectorAll<HTMLElement>("[data-from]") ?? [])], from = looks.map((x) => Number(x.dataset["from"]));
+    if (looks.length > 1) looks.forEach((x, i) => film(x, over, (t) => ({ opacity: t >= from[i]! && t < (from[i + 1] ?? Infinity) ? 1 : 0, easing: "step-end" }), own));
     film(shade, over, (t) => ((p) => ({ transform: shadeAt(p), opacity: 0.22 * p.there * Math.max(0.35, 1 - p.up / 160) }))(pose(t)), own);
     if (!own) film(find(`data-chip="${b.uid}"`), over, (t) => ((p) => ({ transform: chipAt(p), opacity: p.there }))(pose(t)));
   };
