@@ -96,8 +96,10 @@ export function useStepsAside(own: RefObject<HTMLElement>, board: unknown, over:
       const [theirs, yours] = rows;
       if (lanes.length || !theirs?.length) return;
       const top = Math.min(...theirs.map((e) => at(e).top)), foot = Math.max(...theirs.map((e) => at(e).top + at(e).height)), free = Math.min(innerHeight, ...yours.map((e) => at(e).top)) - foot - 6;
-      const down = Math.max(0, Math.min(free, over.top + over.height + 6 - top));
+      const near = table.querySelector('.mx-near')?.getBoundingClientRect().top ?? innerHeight, spare = Math.max(0, Math.min(...yours.map((e) => near - at(e).top - at(e).height - 4), 60)); // yours give way a little too
+      const down = Math.max(0, Math.min(free + spare, over.top + over.height + 4 - top));
       for (const el of theirs) put(el, 0, down);
+      for (const el of yours) put(el, 0, Math.max(0, down - free));
       return opened();
     }
     for (const row of lanes.length ? [[...rows.flat(), ...lanes]] : rows) {
