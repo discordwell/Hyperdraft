@@ -274,8 +274,8 @@ export function road(toy) {
     if (!stopAt(s).id && s.at) s.log = [...s.log, { act: s.act, at: s.at, kind: stopAt(s).kind, before: from.hull, left: s.hull }]
     s.at++; s.way = [...s.way, s.at > rowsOf(s) ? null : next]; s.ordered = after; comes(s); return s
   }
-  /** The run with the fight as it stands now. done: the end of it has been seen, so what comes after it may come. events: what has led there: the run keeps what they took from her hull (`match.hurt`, then `log[].hurt`). For a table that plays the fight itself. */
-  function stands(from, fight, done, events) { const s = { ...from, fight }, hurt = (events && s.match && toy.wounds?.(from.fight, events)) || []; if (hurt.length) s.match = { ...s.match, hurt: [...(s.match.hurt ?? []), ...hurt] }; if (done && toy.over(fight)) fought(s); return s }
+  /** The run with the fight as it stands now. done: the end of it has been seen, so what comes after it may come. events: what has led there: the run keeps what they took from her hull (`match.hurt`, then `log[].hurt`). keys: every order of the match so far, his too, for `replay`. For a table that plays the fight itself. */
+  function stands(from, fight, done, events, keys) { const s = { ...from, fight }; if (keys && s.match) s.match = { ...s.match, keys }; const hurt = (events && s.match && toy.wounds?.(from.fight, events)) || []; if (hurt.length) s.match = { ...s.match, hurt: [...(s.match.hurt ?? []), ...hurt] }; if (done && toy.over(fight)) fought(s); return s }
 
   /** A match again from what the run has kept of it (`log[].match`, and `match` while it lasts): the fight as it began, then as it stood after every key, with what happened. A captain's orders are keys like any other, so nobody has to think of them again. Where these rules refuse a key, because a later build has other ones, it ends. */
   function replay({ seed, id, hard, has, keys }) {

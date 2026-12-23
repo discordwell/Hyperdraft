@@ -528,7 +528,7 @@ export function makeRoad(table, toy, words) {
     const e = sheet.querySelector({ card: ':is(.had,.rack)', one: ':is(.had,.rack)', pick: ':is(.answers,.stand .rack)', refit: '.cards .all', strike: '.cards .all', place: '.berths,.bays', course: '.odd' }[R.see(s).asks]); if (!e) return
     e.classList.remove('stirs'); void e.offsetWidth; e.classList.add('stirs')
   }
-  const taped = () => { const m = s?.log.at(-1)?.match; return m?.keys?.length ? R.replay(m) : null }
+  const taped = () => { const m = s?.log.at(-1)?.match; const all = m?.keys?.length ? R.replay(m) : null; return all && toy.over(all.at(-1).state) ? all : null } // of a match that an older build has kept from its middle on, or under other rules, nothing
   /** Every wound of the run (../shadow/wounds.mjs), the last one last, and at which stop. What an older build has not kept by whom is a wound somewhere on her, without a word. */
   const wounds = () => s.log.flatMap((q) => (q.hurt ?? (q.id && q.before > q.left ? [{ n: q.before - q.left, at: [((q.act * 5 + q.at * 3) % 7) - 3, q.at % 2 ? 1 : -1] }] : [])).map((h) => ({ ...h, stop: q })))
   /** Who did it, as he reads it at the hole: what it was, and of a captain's whose. */
@@ -602,7 +602,7 @@ export function makeRoad(table, toy, words) {
     /** learned: out of the lesson, so the eye goes up from her there. */
     back: (was = false, learned = false) => { if (root.matches('.last') && !table.scene.flying) table.passes(); if (host) held(); else if (was) { on = true; keep() } else return false; root.querySelector('.tb-panel').hidden = true; if (W && !W.gone && s.at === 0) table.scene.home(); if (learned && !calm && s.place !== 'fight') fought = 'lesson'; enter(); return true },
     /** After every order. Who holds the run is past a fight as soon as it is over; here its end has still to be seen (`landed`). */
-    keep: (fight, events) => { if (!on || s.place !== 'fight') return; if (!host) { s = R.stands(s, fight, false, events); return keep() } const is = host.run(); if (is.place === 'fight') s = is },
+    keep: (fight, events, keys) => { if (!on || s.place !== 'fight') return; if (!host) { s = R.stands(s, fight, false, events, keys) /* without its orders nothing of a match could be taken back or looked back over once the page was opened again (played by hand, 2026-12-23) */; return keep() } const is = host.run(); if (is.place === 'fight') s = is },
     /** The pictures that are wanted first, while the chart is up: what lies at this stop, then what the stops ahead carry. */
     pics: () => { const of = (q) => [...sheet.querySelectorAll(q)].map((e) => e.dataset.pic); return sheet.hidden ? null : [...of('.has [data-pic]'), ...of('.stop:not(.past) [data-pic]'), ...s.deck.map((id) => words.cards?.[id]?.pic ?? id)] }, // and her deck, before it is dealt
     title: () => (on && s.place === 'fight' ? `${s.at > rows() ? endName(s) : `Act ${s.act + 1}, stop ${s.at} of ${rows()}`}, turn` : null),

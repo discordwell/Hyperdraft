@@ -18,8 +18,8 @@ const own = new AsyncLocalStorage(), browser = { newPage: (...how) => own.getSto
 
 /** In the page: a road that sails into a fight with its next key, and that fight one End away from won. */
 const helpers = () => {
-  window.quay = () => { const R = window.table.road.rules; let n = 5; const die = () => { n = (Math.imul(n, 1103515245) + 12345) >>> 0; return (n >>> 8) / 16777216 }
-    for (let seed = 1; seed < 60; seed++) { let s = R.start(seed, 'hard'); for (let i = 0; i < 400 && !s.end; i++) { const k = R.legal(s); if (k.some((q) => q.key === 'sail')) { const t = R.step(s, 'sail').state; if (t.place === 'fight' && t.fight.over === null) return s } s = R.step(s, k[Math.floor(die() * k.length)].key).state } } throw new Error('no road comes to a fight') }
+  window.quay = (is = () => true) => { const R = window.table.road.rules; let n = 5; const die = () => { n = (Math.imul(n, 1103515245) + 12345) >>> 0; return (n >>> 8) / 16777216 }
+    for (let seed = 1; seed < 60; seed++) { let s = R.start(seed, 'hard'); for (let i = 0; i < 400 && !s.end; i++) { const k = R.legal(s); if (k.some((q) => q.key === 'sail')) { const t = R.step(s, 'sail').state; if (t.place === 'fight' && t.fight.over === null && is(t)) return s } s = R.step(s, k[Math.floor(die() * k.length)].key).state } } throw new Error('no road comes to a fight') }
   window.fought = (over) => { const R = window.table.road.rules, s = R.step(window.quay(), 'sail').state; return { ...s, fight: { ...s.fight, foes: [], late: [], due: [], torps: [], over } } }
 }
 const lies = (page) => page.evaluate(() => ({ menu: !document.querySelector('.tb-panel').hidden, text: document.querySelector('.tb-panel').innerText.slice(0, 60), road: !!document.querySelector('.road') && !document.querySelector('.road').hidden }))
@@ -452,6 +452,14 @@ const CASES = {
     await page.mouse.move(...a); await page.mouse.down(); await page.mouse.move((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { steps: 4 }); await page.mouse.move(...b, { steps: 4 }); await page.mouse.up(); await page.mouse.move(500, 60); await stands(page); await page.waitForTimeout(300); const laid = await green()
     await page.evaluate(() => document.querySelector('.tb-end').click()); await page.waitForSelector('[data-do=review]', { timeout: 60000 }); await page.evaluate(() => document.querySelector('[data-do=review]').click()); await stands(page); await page.waitForTimeout(300); const back = await green()
     return (bare < 5 && laid > 20 && back > 20) || `green at its space: ${bare} before, ${laid} laid, ${back} looking back`
+  },
+  'the page opened again within a match: this turn\'s orders can be taken back, and the lost match can be looked back over': async (page) => { // (played by hand, 2026-12-23: the run kept no order, and both were gone)
+    const quiet = () => page.waitForFunction(() => window.table?.state && !window.table.busy && !document.querySelector('.tb.enters'), null, { timeout: 90000 }), again = async () => { await page.reload(); await quiet() }
+    await page.evaluate(() => { const r = window.table.road, s = window.quay((t) => t.fight.him); r.state = r.rules.step({ ...s, hull: 1 }, 'sail').state }); await quiet()
+    const [before, laid] = await page.evaluate(() => { const t = window.table, n = t.seen.hand.length; t.press(t.keys().find((k) => /^card:/.test(k))); return [n, t.seen.hand.length] }); await quiet(); await again()
+    const undo = page.locator('[data-do=undo]'); if (laid >= before) return 'no card was laid'; if (await undo.isDisabled()) return 'nothing can be taken back'; await undo.click(); await quiet(); if (await page.evaluate(() => window.table.seen.hand.length) !== before) return 'the card is not back in the hand'
+    await page.evaluate(async () => { const t = window.table, w = (ms) => new Promise((r) => setTimeout(r, ms)); for (let i = 0; i < 40 && t.keys().length; i++) { const e = t.press('end', true); t.skip(); await e; while (t.busy) await w(10) } }); await page.waitForTimeout(1500); await again()
+    const back = page.locator('[data-do=review]'); await back.waitFor({ timeout: 20000 }); await back.click(); const turns = await page.locator('.turns button').count(); return turns > 0 || 'no turn to look back over'
   },
   'a road whose fight is over goes on at its stop': async (page) => {
     await page.evaluate(() => { window.table.road.state = window.fought('won') }); await page.waitForTimeout(400); return (await lies(page)).road || 'the finished fight lies there'
