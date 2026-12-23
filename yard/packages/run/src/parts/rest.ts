@@ -23,7 +23,7 @@ export const rest: PlacePage<"rest"> = {
     at: "rest",
     offers: restsOf(book, s).map((b) => {
       const share = b.does.find((u) => u.v === "mend")?.["share"];
-      return { id: b.id, words: book.tongue.words(b.does), open: can.has(`rest:${b.id}`), mends: typeof share === "number" ? Math.min(s.healthMax - s.health, Math.round(share * s.healthMax)) : 0 };
+      return { id: b.id, words: book.tongue.words(b.does), open: can.has(`rest:${b.id}`), shut: book.tongue.shut(b.does, lookOf(book, s)), mends: typeof share === "number" ? Math.min(s.healthMax - s.health, Math.round(share * s.healthMax)) : 0 };
     }),
   }),
 };

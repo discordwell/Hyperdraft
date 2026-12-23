@@ -12,6 +12,7 @@ import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, BedAt, PageKind } from "../../../packages/shell/src/game.ts";
 import type { Colour, FallEv, ToldOf, Was } from "../mechanics/types.ts";
 import { COLOURS, FALL } from "../mechanics/types.ts";
+import { HEAVY } from "../client/blow.ts";
 import type { BedId } from "./beds.ts";
 
 export const RUNGS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
@@ -28,7 +29,7 @@ export const ONES = [
   // The round
   "block", "strike.light", "strike.mid", "strike.heavy", "blow.light", "blow.heavy", "guard.holds", "guard.dies", "maren.light", "maren.heavy", "heal",
   // The hunt
-  "hunt.winds", "hunt.eats", "hunt.grows", "kin.comes", "stage.circles", "stage.hunts", "stage.frenzy", "second", "flee",
+  "hunt.winds", "hunt.comes", "hunt.eats", "hunt.grows", "kin.comes", "stage.circles", "stage.hunts", "stage.frenzy", "second", "flee",
   // A hunter's own rule: its quiet turn, one of its shoal gone, its ring drawn in, its tail, and it has had enough
   "hunt.rests", "hunt.fewer", "hunt.ring", "hunt.tail", "hunt.away",
   // A boss's, each of which turns its fight but the last two: his sword breaks, his pack goes mad, her lamp goes out; her jaws shut on one, his arm brings him one
@@ -55,7 +56,7 @@ export type Gather = (typeof GATHERS)[number];
 
 /** Her own hand on the page (touch.ts says which is heard when): what it does to a thing, and the water a page moves as it turns. In the order a run asks for them, which is the order they are drawn in. */
 export const HANDS = [
-  "ui.over", "ui.press", "ui.go", "ui.turn", "ui.open", "ui.close", "ui.start", "ui.down", "ui.picture", "ui.lift", "ui.back",
+  "ui.over", "ui.press", "ui.go", "ui.turn", "ui.open", "ui.close", "ui.start", "ui.whale", "ui.hollis", "ui.pack", "ui.down", "ui.picture", "ui.lift", "ui.back",
   "ui.refused", "ui.undo", "ui.end", "ui.up", "ui.put",
 ] as const;
 export type Hand = (typeof HANDS)[number];
@@ -101,8 +102,8 @@ function cloud(e: Mech): One {
 /** One of hers that a foe killed breaks, where one that sinks for any other reason goes down quietly. */
 const sank = (e: Mech): Cue => (own(e)?.was?.side === "mine" && own(e)?.cause?.by === "foe" ? "guard.dies" : "sink");
 
-/** What Maren loses. The engine's `hit` on her and the fall's `reaches` tell the same blow, and are heard once. */
-const wounded = (n: number): One => (n >= 7 ? "maren.heavy" : "maren.light");
+/** What Maren loses. The engine's `hit` on her tells it, as it lands. */
+const wounded = (n: number): One => (n >= HEAVY ? "maren.heavy" : "maren.light");
 
 /** The sound of each of the fall's events, or "silent", a choice with its reason beside it. */
 export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) => Cue) } = {
@@ -140,7 +141,8 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   blow: (e) => (e.n >= 6 ? "blow.heavy" : "blow.light"),
   // A guard that dies of it is heard as it sinks.
   guard: "guard.holds",
-  reaches: (e) => wounded(e.n),
+  // Regression (2026-12-23): it tells the blow the engine's `hit` has told, a quarter of a second after it, and each blow on Maren was heard twice.
+  reaches: "silent",
   rise: "rise",
   "hunt-eats": "hunt.eats",
   // It does nothing, and that is what is heard.
@@ -303,8 +305,8 @@ export function cueOf(e: GameEvent): Cue | null {
   }
 }
 
-/** The moments no event tells: her turn is over as the hunt sets out, a foe draws back before it strikes, and a tail comes over before it hits. */
-const OF_BEATS: Readonly<Record<string, One>> = { hunt: "turn.hunt", wind: "hunt.winds", rake: "hunt.tail" };
+/** The moments no event tells (a strike as it draws back and comes is asked for with its beat: client/blow.ts): her turn is over as the hunt sets out, and a tail comes over before it hits. */
+const OF_BEATS: Readonly<Record<string, One>> = { hunt: "turn.hunt", rake: "hunt.tail" };
 export const cueOfBeat = (b: Beat): One | null => (b.beat === "own" && Object.hasOwn(OF_BEATS, b.move) ? OF_BEATS[b.move]! : null);
 
 // ---- the beds ------------------------------------------------------------------------------------------------------------

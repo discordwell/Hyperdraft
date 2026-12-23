@@ -11,7 +11,8 @@ import type { Motion } from "../../skin/poses.ts";
 import { eyeOf, portrait, profile } from "../../skin/profile.ts";
 import { svg } from "../../skin/sea.ts";
 import { partAt } from "./end.ts";
-import type { Measure, Pt } from "./measure.ts";
+import type { Fore, Measure, Pt } from "./measure.ts";
+import { FORE } from "./measure.ts";
 import { WATER } from "./skin-paint.ts";
 
 /** One animal as it is drawn now: `h` its height in the stage's units, `f` which way it faces (1 right, -1 left), `roll` how far over it has rolled on its own length (1: belly up), `light` 0 to 1, `pale` 0 to 1; `glass` how clear it has gone, 0 to 1, and `dark` how dark it is inside that. */
@@ -38,6 +39,8 @@ export type Cast = {
   tip(): Tip | null;
   /** Where the end of each of its long arms was drawn last (`arm0`, `arm1`, ...), and the middle of its mouth (`maw`). */
   marks(): ReadonlyMap<string, Pt>;
+  /** What an animal strikes with, measured on its drawing. */
+  fore(art: string): Fore;
   destroy(): void;
 };
 
@@ -69,6 +72,40 @@ function eyeIn(art: string, model: ReturnType<typeof makeCast>): T.Object3D | nu
   return eye;
 }
 
+const fores = new Map<string, Fore>();
+/** Measured once: the middle of what lies in the first few parts of its length as it strikes, and in the last few. */
+function foremost(art: string): Fore {
+  const had = fores.get(art);
+  if (had !== undefined) return had;
+  const { root, hold } = makeCast(art);
+  hold({ t: 1, breath: 0, strike: 1, coil: 0, recoil: 0, sink: 0, leave: 0, held: 0 }, 1, 0);
+  root.updateMatrixWorld(true);
+  const way = subjectOf(art)?.flip === false ? -1 : 1;
+  const at = new T.Vector3();
+  const all: Pt[] = [];
+  root.traverseVisible((node) => {
+    if (!(node instanceof T.Mesh)) return;
+    const pts = node.geometry.getAttribute("position");
+    for (let i = 0; i < pts.count; i += 3) {
+      at.fromBufferAttribute(pts, i).applyMatrix4(node.matrixWorld);
+      all.push({ x: at.x * way, y: -at.y });
+    }
+  });
+  const [from, to] = all.reduce(([a, b], q) => [Math.min(a, q.x), Math.max(b, q.x)], [Infinity, -Infinity]);
+  const end = (x: number): Pt => {
+    const near = all.filter((q) => Math.abs(q.x - x) < (to - from) * 0.05);
+    return { x, y: near.reduce((y, q) => y + q.y, 0) / Math.max(1, near.length) };
+  };
+  const fore = { at: end(from), tail: end(to) };
+  fores.set(art, fore);
+  root.traverse((node) => {
+    if (!(node instanceof T.Mesh)) return;
+    node.geometry.dispose();
+    for (const material of [node.material].flat()) material.dispose();
+  });
+  return fore;
+}
+
 const NAMED: readonly string[] = ["lap", ...Array.from({ length: 8 }, (_, i) => [`elbow${i}`, `wrist${i}`, `root${i}`]).flat()];
 
 export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast {
@@ -88,6 +125,7 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
   return {
     tip: () => tip,
     marks: () => marks,
+    fore: foremost,
     size(w, h, ratio) {
       const nw = Math.max(1, Math.round(w * ratio));
       const nh = Math.max(1, Math.round(h * ratio));
@@ -251,6 +289,7 @@ export function castFlat(canvas: HTMLCanvasElement, act: Act): Cast {
   return {
     tip: () => null,
     marks: () => new Map(),
+    fore: () => FORE,
     size(w, h, ratio) {
       const W = Math.max(1, Math.round(w * ratio));
       const H = Math.max(1, Math.round(h * ratio));

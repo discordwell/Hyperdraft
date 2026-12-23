@@ -54,7 +54,7 @@ export function makeCast(key: string, act: Act = 'blue', torn = false) {
   const color = new T.Color()
   Object.assign(model.material, { color })
   model.material.uniforms['light'] = { value: color }
-  // How pale it has gone: one that will die (the fight's stage). Past 1 it is lit through and through, as it is struck.
+  // How pale it has gone: one that will die (the fight's stage). From 1 to 2 it is lit instead, as it is struck.
   const pale = { value: 0 }
   model.material.uniforms['pale'] = pale
   // How far it has turned to glass, and how dark it is inside that: a skin with another in it (the Pram Bug's Prams).
@@ -148,7 +148,7 @@ const wetFragment = `
     float through = clamp(mix(.16,.74,gloom)+.62*rim+.8*shine, 0., .96);
     return vec4(mix(c,skin,glass), mix(1.,through,glass));
   }
-  vec3 wan(vec3 c){ return mix(mix(c*light, vec3(.90,.92,.83)*(.62+.38*dot(c,vec3(.3,.5,.2))), min(pale,1.)), vec3(1.,.99,.88), max(0.,pale-1.)); }
+  vec3 wan(vec3 c){ return mix(mix(c*light, vec3(.90,.92,.83)*(.62+.38*dot(c,vec3(.3,.5,.2))), pale > 1. ? 0. : pale), vec3(1.,.99,.88), max(0.,pale-1.)); }
   void main(){
     vec3 c = dye.rgb;
     if (dye.a>.5 && dye.a<1.5) { gl_FragColor = clear(wan(c),normalize(N)); return; }

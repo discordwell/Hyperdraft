@@ -1,6 +1,7 @@
 // A run for a fight with ground of its own: map, stops, offers, shop, rest, events, an end. README.md says how to have one.
 
 export * from "./book.ts";
+export { carried, printOf } from "./carry.ts";
 export * from "./dice.ts";
 export * from "./fight-door.ts";
 export * from "./observe.ts";
