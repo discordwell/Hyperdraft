@@ -18,7 +18,7 @@ import { ASIDE, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, might, shows,
 import type { WoodRule } from "./beasts/wood.ts";
 import { WOOD, WOOD_DEEDS } from "./beasts/wood.ts";
 import type { Fight } from "./moult.ts";
-import { LUNGE, holdsNow } from "./moult.ts";
+import { LUNGE, arrives, holdsNow } from "./moult.ts";
 import { MOULT } from "./kinds.ts";
 
 export { ASIDE, BANG, FALL, GRUB, GUARDS, OVER, PAST, STAYS_DRAWN };
@@ -368,7 +368,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
       const { stand } = s, over = hit.flags.includes(OVER);
       if (over) s.stand = null;
       // Nothing stands between her and the ground.
-      const answer = hit.flags.includes(FALL) && slips === 0 ? { pass: hit.amount, block: false } : m.beforeBlock!(es, s, hit);
+      const answer = hit.flags.includes(FALL) && slips === 0 ? arrives(es, s, hit, hit.amount, hit.amount) : m.beforeBlock!(es, s, hit);
       if (over) s.stand ??= stand;
       s.beasts.missed = s.slip < slips;
       // A hit that never came to her found nothing on her.
