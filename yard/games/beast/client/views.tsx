@@ -55,6 +55,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { endLine } from "../../../packages/shell/src/session/past.ts";
 import { BackIn, PhoneBackIn, useCaughtPictures, whoIsIn } from "./back_in.tsx";
+import { CameraMenu, MENU } from "./camera-menu.tsx";
 import { Cover } from "./cover.tsx";
 import type { Lit } from "./lights-up.tsx";
 import { useLights } from "./lights-up.tsx";
@@ -2064,6 +2065,8 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     deals: DEALS_DRESS,
     // G2: past videos and the Site's book, opened from the cover (history.tsx).
     drawers: { [DRAWER.deck]: Deck, [DRAWER.map]: MapDrawer, [DRAWER.videos]: Videos, [DRAWER.book]: Book, [DRAWER.draw]: DrawDrawer, [DRAWER.discard]: DiscardDrawer },
+    // The settings as his camera's own menu: being tried, off for everybody (camera-menu.tsx).
+    ...(MENU ? { settings: CameraMenu } : {}),
     route,
     // A Rest the run went straight on from, over any page but the run's; then a scene the run plays now, until the
     // player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).
