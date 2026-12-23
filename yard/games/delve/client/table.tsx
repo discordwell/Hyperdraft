@@ -948,7 +948,7 @@ export function hourAt(place: Place, map: MapView | undefined, fight: CaseId): H
   const row = map?.stops.find((s) => s.id === map.at)?.row ?? 0;
   const gone = fight === ACT_ONE.tor ? 1 : row / (map?.rows ?? 1);
   const own = ({ [ACT_ONE.tor]: "tor", [ACT_ONE.ice]: "ice", [ACT_ONE.tunnel]: "tunnel", [ACT_ONE.ring]: "ring" } as const)[fight];
-  return own === undefined && row > 0 ? { gone, round: "cave", deep: row } : { gone, round: own ?? "meadow" };
+  return own === undefined && row > 0 ? { gone, round: "cave", deep: row, fight } : { gone, round: own ?? "meadow" };
 }
 
 /**
