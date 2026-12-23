@@ -106,7 +106,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   leads: { title: "Leads", says: () => "When it falls, the others leave." },
   answers: { title: "Answers", says: () => "Does one thing if your last card was an attack, another if it was not." },
   dial: { title: "Turns", says: () => "Each card you play turns it to its next move." },
-  returns: { title: "Comes back", says: (t) => `${t.says} Nothing hurts what comes until your next hand.` },
+  returns: { title: "Comes back", says: (t) => `${t.says} Only Bleeding hurts what comes until your next hand.` },
 };
 
 /** A trait in words, for the foe's page and the text game. */
@@ -266,7 +266,7 @@ function nextWords(es: EncSim, s: Fight): string | null {
   const leader = es.enc.enemies.find((e) => traitOf(es, e, "leads") !== undefined), others = es.enc.enemies.length > 1;
   const falls = leader !== undefined ? `When the ${nameOf(es, leader.enemy).replace(/^The /, "")} falls${others ? ", the others leave and" : ","}` : `When ${others ? "the last of these" : "it"} falls,`;
   const many = ids.length > 1;
-  return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"}, and ${atOnce(es) ? `${many ? "strike" : "strikes"} at once if this falls on your turn, not if it bleeds out on its own. Nothing hurts what comes until your next hand` : `${many ? "make" : "makes"} no move that turn`}.${opening(es, s, next!)}${rulesOf(es, ids)}`;
+  return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"}, and ${atOnce(es) ? `${many ? "strike" : "strikes"} at once if this falls on your turn, not if it bleeds out on its own. Only Bleeding hurts what comes until your next hand` : `${many ? "make" : "makes"} no move that turn`}.${opening(es, s, next!)}${rulesOf(es, ids)}`;
 }
 
 /**
@@ -330,7 +330,7 @@ function byEnergy(es: EncSim, e: EnemyState, ...ends: readonly [string, number][
   return ` ${said.join(" ")}`;
 }
 
-const risingWords = "Nothing hurts it until you draw your next hand. It makes its move all the same.";
+const risingWords = "Only Bleeding hurts it until you draw your next hand. It makes its move all the same.";
 function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
   const mine = read(es, s, e);
   const says = (t: Trait): string => traitDef(t, nameOf(es, e.enemy)).says;

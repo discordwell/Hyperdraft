@@ -477,12 +477,17 @@ describe("what comes of felling it", () => {
 });
 
 describe("a boss in its shapes", () => {
-  it("comes back as something else, which nothing hurts until your next turn and which strikes this one", () => {
+  it("comes back as something else, which only Bleeding hurts until your next turn and which strikes this one", () => {
     const s = fight("2_beacon", ["flash", "flash", "flash", "sweep", "fold", ...FILL], { foes: [5] });
     const risen = play(s, "play:1:e1");
     expect(names(risen)).toEqual(["Chorister", "Chorister", "Chorister"]);
     expect(marks(risen)).toHaveProperty("rising");
     expect(hps(play(risen, "play:4"))).toEqual(hps(risen));
+    // Regression (a test player, 2026-12-23): the sign said nothing hurts it, and Fishhook's Bleeding took 14 from it and 11 more as it moved.
+    expect(plateOf(risen)["rising"]).toMatch(/^Only Bleeding hurts it /);
+    const bled = structuredClone(risen);
+    for (const e of foesOf(bled)) e.statuses.bleeding = 4;
+    expect(hps(end(bled))).toEqual(hps(risen).map((n) => n - 4));
     expect(foes(risen).map(shown).every((n) => n > 0)).toBe(true);
     const next = end(risen);
     expect(marks(next)).not.toHaveProperty("rising");
@@ -638,7 +643,7 @@ describe("a second wave", () => {
     expect(plateOf(s)["next"]).toMatch(/^When the Precentor falls, the others leave and 3 more Choristers \(\d+ health each\) come, and strike at once if this falls on your turn, not if it bleeds out on its own\./);
     const after = play(s, "play:1:e1");
     expect(names(after)).toEqual(["Chorister", "Chorister", "Chorister"]);
-    expect(plateOf(after)["rising"]).toContain("Nothing hurts it");
+    expect(plateOf(after)["rising"]).toContain("Only Bleeding hurts it");
   });
 
   it("comes with Flame while your lantern is dark, as those before it did", () => {
