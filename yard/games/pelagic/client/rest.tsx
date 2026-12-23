@@ -75,6 +75,7 @@ button[data-place]:is(:hover, :focus-visible):not(:disabled) { outline: none; bo
 [data-region="rest"]:has([data-part^="light-"]) [data-light] { display: none; }
 [data-asleep] { opacity: 0; }
 [data-asleep="now"] { opacity: 1; transition: opacity 240ms ease-in; }
+[data-asleep="now"] ~ button :is(.plate, [data-light]) { opacity: 0 !important; transition: opacity 200ms ease-in; }
 @keyframes pelagic-slept { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
 `;
 

@@ -150,7 +150,19 @@ function packStep(s: PgState, a: Action): Stepped<Shape> | { readonly ok: false;
   if (!r.ok) return { ok: false, reason: (r.rejected.reason === "illegal" && r.rejected.why) || REFUSED };
   const carried = s.draft !== null && sameFight(s.inner, r.state) ? s.draft : null;
   const draft = redraft(carried, r.state);
-  return { ok: true, state: cameBy(by, { inner: r.state, draft: a.t === "endTurn" ? safely(draft, r.state) : draft, spending: false }), action: { t: "pack", action: a }, log: [...r.events, ...litBy(s.inner, r.state)] as unknown as Log<GameEvent> };
+  const now = cameBy(by, { inner: r.state, draft: a.t === "endTurn" ? safely(draft, r.state) : draft, spending: false });
+  const { state, events } = s.stands === true ? stoodOver(s.inner, r) : r;
+  return { ok: true, state: s.stands === true ? { ...now, inner: state, stands: true } : now, action: { t: "pack", action: a }, log: [...events, ...litBy(s.inner, r.state)] as unknown as Log<GameEvent> };
+}
+
+/** The lesson's fight, which this step may have won or lost: it stands as its events left it, and no reward and no ending follow. */
+function stoodOver(was: GameState, r: { readonly state: GameState; readonly events: readonly EventBlock[] }): { readonly state: GameState; readonly events: readonly EventBlock[] } {
+  if (was.screen.screen !== "encounter" || r.state.screen.screen === "encounter") return r;
+  const events = r.events.filter((b) => b.block !== "encounterEnd");
+  const seen = foldPlayerEvents(playerView(was), events, STATUSES).encounter!.enemies;
+  const { enc } = was.screen;
+  const enemies = enc.enemies.flatMap((e) => seen.filter((x) => x.uid === e.uid).map((x) => ({ ...e, hp: x.hp, statuses: x.statuses })));
+  return { events, state: { ...r.state, run: { ...r.state.run, gold: was.run.gold }, screen: { screen: "encounter", enc: { ...enc, enemies, outcome: enemies.length === 0 ? "victory" : "loss" } } } };
 }
 
 /**

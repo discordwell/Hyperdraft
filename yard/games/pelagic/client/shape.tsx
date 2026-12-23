@@ -93,11 +93,13 @@ export function draftOf(payload: string): FallPayload | null {
  * turn's own end among them, each stays where the player left it while it still stands and may still act there, and waits
  * where it may not (engine.tsx `redraft`): the game gives no order of its own.
  * `spending` is the spend step: END TURN was pressed with the hand above its limit, and `draft.spend` is being marked.
+ * `stands`: a water of the first lesson (lesson/waters.ts), whose fight stays on the page when it is won or lost.
  */
 export type PgState = {
   readonly inner: GameState;
   readonly draft: FallPayload | null;
   readonly spending: boolean;
+  readonly stands?: true;
 };
 
 /** An action: the pack's own (by the pack's key), or one of the client's own keys. */
@@ -421,6 +423,9 @@ export type Shape = {
 
 /** The observation a page draws: the one presented now, else the newest. Every view reads this, never `obs` alone. */
 export const pageObs = (m: Pick<Model, "obs" | "shown">): PgObs | null => m.shown ?? m.obs;
+
+/** Whether a fight that still stands on the page is won or lost: only the lesson's does (`PgState.stands`). */
+export const endedHere = (o: PgObs): boolean => o.screen.view === "encounter" && (o.run.hp <= 0 || o.screen.enemies.length === 0);
 
 /** The fight's own view on a fight page, or null off one. */
 export function mechOf(o: Observation | null): { readonly fall: FallView } | null {

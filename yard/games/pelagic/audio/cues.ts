@@ -34,7 +34,7 @@ export const ONES = [
   "hunt.winds", "hunt.comes", "hunt.eats", "hunt.grows", "kin.comes", "stage.circles", "stage.hunts", "stage.frenzy", "second", "flee",
   // A hunter's own rule: its quiet turn, one of its shoal gone, its ring drawn in, its tail, and it has had enough
   "hunt.rests", "hunt.fewer", "hunt.ring", "hunt.tail", "hunt.away",
-  // A boss's, each of which turns its fight but the last two: his sword breaks, his pack goes mad, her lamp goes out; her jaws shut on one, his arm brings him one
+  // A boss's, each of which turns its fight but the last two: his sword breaks, he cannot stop bleeding, her lamp goes out; her jaws shut on one, his arm brings him one
   "boss.sword", "boss.mad", "boss.dark", "boss.jaws", "boss.meal",
   // Mother Holdfast's: an arm of hers takes hold and stays, and she lets go of one to close all of them
   "boss.holds", "boss.closes",

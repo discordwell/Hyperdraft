@@ -111,6 +111,8 @@ function say(next: Comes | null): void {
 let dove = Number.NEGATIVE_INFINITY;
 /** Whether the page is just now turning into a hunt: everyone in it swims in, and is there no later than a page that slept. */
 export const diving = (): boolean => performance.now() - dove < 2000;
+/** The same for a hunt that no turn of the page leads into: the next water of the lesson (lesson/look.tsx). */
+export const dives = (): void => void (dove = performance.now());
 
 const px = (n: number): string => `${Math.round(n)}px`;
 /** Says to the sheet where on the slope she is: in the window, and in the page that is moved about her. */
