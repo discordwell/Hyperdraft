@@ -24,17 +24,21 @@ export type Coming = {
   readonly beside: number;
   /** The fight goes on this long after he stands there. */
   readonly holds: number;
-  /** The board: when it comes onto the page, for how long it is on it, and how long after it came its flaps turn to his name; null: they have. It stands still with the motion off. */
-  readonly board: { readonly from: number; readonly ms: number; readonly turns: number | null; readonly stands: boolean };
+  /** The board: when it comes onto the page, for how long it is on it, and how long after it came its flaps turn to his name; null: they have. With the motion off it stands beside him. Null: none. */
+  readonly board: { readonly from: number; readonly ms: number; readonly turns: number | null; readonly stands: boolean } | null;
 };
 
-const FULL = { beside: Math.round((1 + FALLS_IN) * BEAT * 1000), holds: 230, board: { from: 1050, ms: 3300, turns: 880, stands: false } } as const;
+/**
+ * The board has gone by before he comes in from behind (rail/arrival.ts `SEEN`): heard, named, seen, one after another.
+ * Regression (films, 2026-12-23): it went over his face just as he drew up, in every act, and on a phone over all of him.
+ */
+const FULL = { beside: Math.round((1 + FALLS_IN) * BEAT * 1000), holds: 230, board: { from: 0, ms: 2200, turns: 260, stands: false } } as const;
 /** Two joints sooner: his wheels are not yet in step, and nobody waits for them at this pace. */
-const FAST = { beside: Math.round((FALLS_IN - 1) * BEAT * 1000), holds: 250, board: { from: 600, ms: 2150, turns: 560, stands: false } } as const;
-/** One who came this evening already: all of it in less than a second and a half. */
-const AGAIN = { beside: 900, holds: 250, board: { from: 0, ms: 1250, turns: null, stands: false } } as const;
-/** With the motion off he stands there, his name on the board, and the board is gone as his line comes. */
-const OFF = { beside: 0, holds: 1900, board: { from: 0, ms: 1700, turns: null, stands: true } } as const;
+const FAST = { beside: Math.round((FALLS_IN - 1) * BEAT * 1000), holds: 250, board: { from: 0, ms: 1350, turns: 100, stands: false } } as const;
+/** One who came this evening already: all of it in less than a second and a half, and nobody has to be told his name. */
+const AGAIN = { beside: 900, holds: 250, board: null } as const;
+/** With the motion off he stands there and the hand is dealt, his name on a board beside him, which is gone as his line comes. */
+const OFF = { beside: 0, holds: 0, board: { from: 0, ms: 900, turns: null, stands: true } } as const;
 /** A hard fight waits for nothing: its board goes by while the hand is dealt. */
 const BY = { beside: 0, holds: 0, board: { from: 150, ms: 2300, turns: 480, stands: false } } as const;
 
@@ -94,8 +98,7 @@ export function comingOf(enc: Pick<EncounterView, "case" | "enemies">, settings:
   if (!BOSSES.has(caseId) || boss === undefined) return null;
   const how = HOWS[rigOf(ART.foe(String(boss.enemy))) ?? "engine"];
   if (levelOf(settings.motion) === "off") return { how, ...OFF };
-  // At Instant he is there, and his board stands a moment over the hand already dealt.
-  if (settings.speed === "instant") return { how, ...OFF, holds: 0 };
+  if (settings.speed === "instant") return { how, ...OFF };
   return { how, ...(again ? AGAIN : settings.speed === "normal" ? FULL : FAST) };
 }
 

@@ -96,9 +96,10 @@ export type Going = {
   readonly speed: number;
   /** `speed` over the cruising speed: 1 while the player thinks, up to `HARD` at a highball's height. */
   readonly pace: number;
-  /** How much smoke the stack gives, 1 to 0 as the fire goes out; and whether she is near her end, and it comes thin, with gaps. */
+  /** How much smoke and light she has, 1 to 0 as the fire goes out; whether she is near her end, and it comes thin, with gaps; and whether her last blow has landed, and no more of it comes. */
   readonly breath: number;
   readonly low: boolean;
+  readonly out: boolean;
   /** One of them falls by a way of his own (rail/falls.ts): the track he ran on lies there still. */
   readonly falls: boolean;
   /** How far the dark has come over the land as an act's last boss lies in it (rail/falls.ts), 0 to 1. */

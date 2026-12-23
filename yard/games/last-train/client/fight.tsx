@@ -694,6 +694,19 @@ export function atRest(m: Pick<Props["model"], "obs" | "view" | "ending">): bool
   return m.ending !== undefined || (m.view?.inner.encounter ?? null) === null || (newest !== null && !onNewestTurn(m));
 }
 
+/** What a press lands on that is not the open page: something to press, or a page that lies over it. */
+const PRESSED = "button, a, [role=button], [data-action-key], [data-card-uid], [data-control], [data-tip-open], [data-region=wiki], [data-region=guide], [data-region=boards]";
+
+/**
+ * A click on the open page while the last of them falls hurries the fall on, as Space does. Regression (a film,
+ * 2026-12-23): it did so in a fight END TURN won, and nothing in one a card won, whose replay is the player's own and
+ * waits for the next thing she does; there is nothing more to do in it.
+ */
+export function hurriesFall(m: Pick<Props["model"], "view" | "shell">, on: { closest(what: string): unknown } | null): boolean {
+  const fight = m.view?.inner.encounter ?? null;
+  return m.shell.busy && fight !== null && fight.enemies.every((e) => e.hp <= 0) && on?.closest(PRESSED) == null;
+}
+
 /** DONE, in the lever's place while the engine lets the player stop a choice. */
 function Done(props: { readonly actionKey: ActionKey }) {
   const tip = useTip({ title: "Done", line: "Stop choosing and go on." });
@@ -708,6 +721,7 @@ function Done(props: { readonly actionKey: ActionKey }) {
 
 export function Fight(props: Props) {
   const { model: m, send, box } = props;
+  const store = useStore();
   const kind = useInputKind();
   // The card of the hand read or picked up now. The hand says which card it reads once it is drawn; until then it is the card picked up.
   const handShows = useHandNow((n) => (n === null ? undefined : n.by === "drag" ? null : n.uid));
@@ -746,6 +760,12 @@ export function Fight(props: Props) {
   // A device whose fights taught the lever by a line of its own has had its first fight.
   useEffect(() => {
     if (m.lesson !== undefined && m.lesson.over !== true && m.lesson.again !== true && taught.told.includes("lever")) send({ kind: "local", msg: { t: "lesson", to: "skip" } });
+  }, []);
+  // On the way down to what is clicked: the click that plays the last card finds them standing.
+  useEffect(() => {
+    const on = (e: MouseEvent): void => void (e.detail > 0 && !store.interceptsInput() && hurriesFall(store.getSnapshot().model as Props["model"], e.target instanceof Element ? e.target : null) && store.skip());
+    addEventListener("click", on, true);
+    return () => removeEventListener("click", on, true);
   }, []);
   const { near } = m;
   useLayoutEffect(() => {
@@ -970,7 +990,7 @@ export function Fight(props: Props) {
         }
         variant={run.tuning?.name ?? null}
       />
-      {v !== null && <NameBoard key={run.day} m={m} enc={enc} day={run.day} opens={v.turn === 0} at={{ left: -(box.bleed?.left ?? 0), right: box.size.w + (box.bleed?.right ?? 0), top: l.rail, foot: l.bandTop }} phone={phone !== null} onGone={() => setNamed(run.day)} />}
+      {v !== null && <NameBoard key={run.day} m={m} enc={enc} day={run.day} opens={v.turn === 0} at={{ left: -(box.bleed?.left ?? 0), right: box.size.w + (box.bleed?.right ?? 0), clear: Math.min(box.size.w, ...l.foes.flatMap((f) => [f.box.x, f.plate.x])), top: l.rail, foot: l.bandTop }} phone={phone !== null} onGone={() => setNamed(run.day)} />}
       <div data-aim="stage" aria-hidden="true" style={{ ...at(stageAim(l)), pointerEvents: "none" }} />
       {aim === null && choice === null && <StageWords l={l} foe={(uid) => foes.get(uid)} plateOf={plateOf} aimed={phone === null && aims.size > 0 ? sighted : null} short={o.road?.train.hauled === true} />}
       {aim === null && choice === null && cars.map((f) => (f.coupled === null || f.marked !== null ? null : <CarriageSaid key={f.flatcar} flatcar={f.flatcar} rect={l.cars[f.flatcar - 1]!.box} words={coupled.get(f.flatcar)!} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />))}
