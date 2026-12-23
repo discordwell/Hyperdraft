@@ -7,8 +7,8 @@ import { blob, bollard, pier, reeds, shore } from "./places.ts";
 const N = nights[0];
 
 /** A fire in an iron basket on the rocks, and the ribs of the last ship that steered by it. */
-export function falselight(): string {
-  const p = new Paint(N, 520, 3), hot = { x: 486, y: 214, r: 330 };
+export function falselight(_: number, out = false): string {
+  const p = new Paint(N, 520, 3, out), hot = { x: 486, y: 214, r: 330 };
   p.sky({ x: 850, y: 150, r: 46 }, 0.6);
   const far = shore(p, 1) + p.rock(690, 522, 330, 60, { foam: false });
   p.add(far); p.haze(0.4);
@@ -30,8 +30,8 @@ export function falselight(): string {
 }
 
 /** A narrow house on piles, one window lit, the bed made. */
-export function window(): string {
-  const p = new Paint(N, 620, 5), hot = { x: 452, y: 392, r: 300 };
+export function window(_: number, out = false): string {
+  const p = new Paint(N, 620, 5, out), hot = { x: 452, y: 392, r: 300 };
   p.sky({ x: 860, y: 130, r: 38 }, 0.7);
   const far = shore(p, 1, { near: true });
   p.add(far); p.haze(0.4);
@@ -46,7 +46,7 @@ export function window(): string {
   // The room behind the glass: a bed, a pillow, a candle on the sill.
   const pane = "M374 310H530V470H374Z";
   p.add(p.glow(452, 396, 330, 0.9), `<path d="${pane}" fill="${p.lin([[0, "#c9823c"], [0.6, "#ffcf7c"], [1, "#f3a452"]])}"/>`,
-    `<g clip-path="${p.clip(pane)}"><path d="M374 310q40 20 34 96t-34 70ZM530 310q-40 20 -34 96t34 70Z" fill="#8a3f3c"/><path d="M396 470V414h14v14q50 -20 100 2V470Z" fill="#6c2f38"/><path d="M412 428q22 -20 44 0t-6 14h-34Z" fill="#fff0cd"/><path d="M430 442q50 -14 96 4V470H424Z" fill="#c76a4a"/></g>`,
+    `<g clip-path="${p.clip(pane)}"><path d="M374 310q40 20 34 96t-34 70ZM530 310q-40 20 -34 96t34 70Z" fill="#8a3f3c"/><path d="M396 470V414h14v14q50 -20 100 2V470Z" fill="#6c2f38"/><path d="M412 428q22 -20 44 0t-6 14h-34Z" fill="#fff0cd"/><path d="M430 442q50 -14 96 4V470H424Z" fill="#c76a4a"/>${out ? `<path d="${pane}" fill="${N.near}" opacity=".84"/>` : ""}</g>`,
     `<path d="M368 304H536V476H368ZM452 304V476M368 388H536" stroke="#241c2b" stroke-width="9" fill="none"/>`, p.solid("M352 474H552L560 492H344Z", ["#54413f", "#231a28"], { hot, edge: [0, 3] }),
     `<rect x="478" y="446" width="11" height="28" rx="2" fill="#fff0cd"/>`, p.flame(483.5, 446, 24),
     `<path d="M290 640V500a30 30 0 0 1 60 0V640Z" fill="${N.deep}" stroke="${N.rim}" stroke-opacity=".25" stroke-width="2"/><circle cx="340" cy="578" r="4" fill="${FLAME.edge}"/>`);

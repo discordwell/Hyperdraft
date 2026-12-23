@@ -2,7 +2,7 @@
 // plate cut off a ship; what she set out with is a paper from the locker. The picture is large, the grip is the one number.
 
 import type { CSSProperties, ReactNode } from "react";
-import { createContext, useContext, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CardOffer, Family } from "../rules/types.ts";
 import { partPicture } from "./art.ts";
 import { Piece } from "./craft.tsx";
@@ -80,6 +80,15 @@ export const InWreck = createContext(false);
 /** Whose it was, and how rare it is. */
 export const Kin = ({ face }: { readonly face: Pick<PartFace, "id" | "rarity"> }) => <span className="hf-kin">{whose(face.id, useContext(InWreck))}<Grain rarity={face.rarity} /></span>;
 
+/** Cards that stand in one row give their words the room the longest of them needs: so their pictures are as high as each other, and their names stand in one line (asked for so, 2026-12-23). */
+const Beside = createContext<{ readonly most: number; readonly needs: (card: string, words: number) => void } | null>(null);
+export function InRow({ children }: { readonly children: ReactNode }) {
+  const [all, setAll] = useState<Readonly<Record<string, number>>>({});
+  const needs = useCallback((card: string, words: number) => setAll((was) => (was[card] === words ? was : { ...was, [card]: words })), []);
+  const most = Math.max(0, ...Object.values(all)), row = useMemo(() => ({ most, needs }), [most, needs]);
+  return <Beside.Provider value={row}>{children}</Beside.Provider>;
+}
+
 /** A whole card. */
 export function PartCard({ card, w, foot, tall = TALL, wide = false, size: asked, times = 1 }: { readonly card: CardOffer; readonly w: number; readonly foot?: ReactNode; readonly tall?: number; /** It lies on its side: the picture left, the words beside it. */ readonly wide?: boolean; /** Its letters, where they have been reckoned (`fit.ts`). */ readonly size?: number; /** It stands for so many of the same. */ readonly times?: number }) {
   const face = faceOf(card);
@@ -87,14 +96,14 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false, size: asked
   // The words take what they need and the picture has the rest. They are measured before the card is seen, and again when
   // the letters have come.
   const at = useRef<HTMLSpanElement>(null);
-  const [words, setWords] = useState(h * 0.4);
+  const [own, setWords] = useState(h * 0.4), row = useContext(Beside), needs = row?.needs, words = Math.max(own, row?.most ?? 0);
   useLayoutEffect(() => {
     let live = true;
-    const measure = (): void => { const last = at.current?.lastElementChild; if (live && last instanceof HTMLElement) setWords(last.offsetTop + last.offsetHeight); };
+    const measure = (): void => { const last = at.current?.lastElementChild; if (live && last instanceof HTMLElement) { const high = last.offsetTop + last.offsetHeight; setWords(high); needs?.(card.id, high); } };
     measure();
     void document.fonts.ready.then(measure);
     return () => { live = false; };
-  }, [card.id, card.way, w, h]);
+  }, [card.id, card.way, w, h, needs]);
   if (wide) {
     const pic = aside(w), drawn = picOf(card, w * pic, h);
     const size = asked ?? (letters(face, w, h, 9, Math.max(w < 200 ? 10 : 14, Math.min(h * 0.11, w * 0.056, 16))) || 9);

@@ -5,6 +5,7 @@ import type { Spot } from "./arms-types.ts";
 import { box, chain, turned, wheel } from "./blows.ts";
 import type { G, P, Part, Shape } from "./castings.ts";
 import { bar, put } from "./castings.ts";
+import { MAGNET, SCOOP } from "./forms.ts";
 import type { Metal } from "./metal.ts";
 import type { Away } from "./strikes.ts";
 
@@ -31,8 +32,6 @@ const cable = (g: G, pts: Shape, wide = 3.6): void => {
 /** An iron hook as large as its ship: the bow of it goes under what it takes. */
 const HOOK = ((): Part => { const at = (i: number, side: 1 | -1): P => { const s = i / 26, a = -Math.PI / 2 + s * Math.PI * 1.62, half = s < 0.55 ? 6 + 5 * (s / 0.55) : 11 * (1 - (s - 0.55) / 0.45) ** 0.7; return [Math.cos(a) * (34 + side * half), 8 + Math.sin(a) * (34 + side * half)]; }; return { pts: [[-6, -88], [6, -88], ...Array.from({ length: 27 }, (_, i) => at(i, 1)), ...Array.from({ length: 27 }, (_, i) => at(26 - i, -1))], bevel: 6, keen: [[24, 33]], ground: 5 }; })();
 const EYE: Part = { pts: wheel(11, 18), holes: [wheel(5, 14)] };
-const MAGNET = { bell: { pts: [[-32, -76], [32, -76], [47, -60], [47, -36], [-47, -36], [-47, -60]], bevel: 5 }, neck: { pts: box(-13, -90, 26, 16) }, face: { pts: box(-51, -37, 102, 9), keen: [[2, 3]], ground: 4 } } as const satisfies Readonly<Record<string, Part>>;
-const SCOOP = { rail: { pts: box(-3.5, 0, 7, 90), length: true, bevel: 2 }, arm: { pts: [[-10, -128], [10, -122], [-50, -36], [-66, -36]] }, cup: { pts: [[-68, -40], [-56, -42], [-50, 24], [50, 24], [62, 4], [70, 8], [57, 38], [-57, 38]], keen: [[4, 6]], ground: 5 }, pin: { pts: wheel(9, 16) } } as const satisfies Readonly<Record<string, Part>>;
 const CLASP: Part = { pts: box(-5, -11, 10, 13), bevel: 2.4 };
 const loop = (g: G, p: Pose, from: number, to: number): void => { const w = 17 + 40 * p.open, h = 8 + 13 * p.open; cable(g, Array.from({ length: 21 }, (_, i): P => { const a = from + ((to - from) * i) / 20; return [Math.cos(a) * w, Math.sin(a) * h]; }), 4.4); };
 
@@ -49,7 +48,7 @@ export const TOOLS: Readonly<Record<Takes, Tool>> = {
     pose: (t) => ({ near: 0.35 * there(t, 0.7, 0.14, 0.7), out: t < 0 ? 0.84 * up(-0.65, -0.2, t) + 0.16 * clamp((t + 0.07) / 0.07) : 1 - up(0.14, 0.84, t), open: up(-0.3, -0.05, t), turn: 0.08 * Math.sin(t * 9) }),
     draw: (g, p, long, _now, m) => {
       if (long > 124) cable(g, [[0, -long], [0, -122]]); for (const x of [-32, 32]) cable(g, [[0, -122], [x, -74]], 2.4);
-      for (const part of [MAGNET.bell, MAGNET.neck, MAGNET.face]) put(g, m, part);
+      for (const part of [MAGNET.bell, MAGNET.yoke, MAGNET.mouth, MAGNET.pole]) put(g, m, part);
       // Its face lights up as the current is let in.
       if (p.open > 0) { g.save(); g.globalAlpha *= p.open; g.lineCap = "round"; for (const [w, c] of [[9, "rgba(168,204,232,.18)"], [5, "rgba(188,216,238,.34)"], [2, "#e4edf3"]] as const) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(-46, -27); g.lineTo(46, -27); g.stroke(); } g.restore(); }
     },
@@ -58,7 +57,7 @@ export const TOOLS: Readonly<Record<Takes, Tool>> = {
   scoop: {
     sets: 0.7, stays: 0.1, home: 0.65,
     pose: (t) => ({ near: 0.3 * there(t, 0.7, 0.1, 0.65), out: t < 0 ? up(-0.65, -0.08, t) : 1 - up(0.1, 0.75, t), open: 1, turn: t < 0 ? 0.42 * (1 - up(-0.22, 0, t)) : -0.12 * up(0, 0.14, t) }),
-    draw: (g, p, long, _now, m) => { for (const x of [-7, 7]) { g.save(); g.translate(x, 0); bar(g, m, SCOOP.rail, -long, -112); g.restore(); } g.save(); g.translate(0, -118); g.rotate(p.turn); g.translate(0, 118); put(g, m, SCOOP.arm); put(g, m, SCOOP.cup); g.translate(0, -122); put(g, m, SCOOP.pin); g.restore(); },
+    draw: (g, p, long, _now, m) => { for (const x of [-7, 7]) { g.save(); g.translate(x, 0); bar(g, m, SCOOP.rail, -long, -112); g.restore(); } g.save(); g.translate(0, -118); g.rotate(p.turn); g.translate(0, 118); for (const part of [SCOOP.back, SCOOP.boom, SCOOP.shell, SCOOP.cheek, SCOOP.knee, SCOOP.pin]) put(g, m, part); g.restore(); },
   },
   // It spreads in the way of what we throw, and draws shut round it.
   net: {

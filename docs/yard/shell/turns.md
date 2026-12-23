@@ -10,6 +10,11 @@ be written for it, and `GameClient.turn: false` puts the cut back.
 - The picture goes only once the page that comes is on the glass, however long its first frame took, and so does whatever else
   the turn moves. The page's clock stands until then, so its replay and its stage begin at their beginning too.
 - `__yard.idle()` is false until the turn is over.
+- **A page that is being left shows none of the next one's moves.** While a step plays that leads to another page, the
+  model's `legal` holds only what stood on this page already and does the same on both (the other cards of a shop). The rest
+  comes as the picture changes: with a `cut` beat, else at the end of the step. In a fight that goes on every move is there
+  at once, for the next card is played in the middle of the last one's blow. A page that lists whatever else is legal needs
+  no rule of its own for it.
 - In a game that holds a new control for a moment (`GameClient.settleMs`), what his last press brought up takes his next one
   at once, however late the page came, unless it lies where he pressed or that press was a card of his hand.
 
@@ -41,6 +46,9 @@ html[data-turn-from="run"][data-turn-to="fight"] [data-region="app"] { animation
 
 - `--turn-ms` is the turn's time at the player's speed. `--turn-x` and `--turn-y` are where in the window the last press was
   made, for a page that opens out of the place he pressed.
+- Both names are there from the moment the page that comes is, so a rule for it never bends the page that goes. Until then,
+  while the browser takes its picture of that one, the two ends stand on `<html>` as `data-goes-from` and `data-goes-to`: a
+  sheet that gives a piece of the page that goes a `view-transition-name` in some turns only asks for these.
 - `[data-region="app"]` has a `transform` of its own. Move it with `translate`, `scale`, `rotate`, `opacity` or `clip-path`.
 - There is no `::view-transition-new(root)`: a page drawn as a picture takes no press, so only the page that goes is one.
 - A piece that stands on both pages moves from one place to the other when it has the same `view-transition-name` on both.

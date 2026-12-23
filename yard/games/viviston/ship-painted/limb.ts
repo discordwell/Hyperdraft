@@ -205,10 +205,10 @@ export class Limbs {
     const quick = m === undefined || calm ? 0 : m.go, toX = m === undefined ? 0 : m.wx * quick * far * 2, toY = m === undefined ? 0 : m.wy * quick * far * 2, rest = a.on === null && a.lit < 0.5 ? clamp((dy - far * 0.25) / (far * 0.45 + 1)) * (1 - quick) : 0;
     const rootY = root.y;
     const slack = Math.min(Math.max(0, a.size * 11 - far) * 0.6 + far * 0.30, Math.max(0, far - palmUp * px) * 0.8), bow = (uy > 0 ? -side : side) * slack * (0.75 + 0.25 * Math.sin(now * 0.5 + seed * 9) * still);
-    const grow = (1 - 0.06 * a.tired) * (1 - 0.17 * rest), reach = palmUp * px * grow, mix = (u: number, v: number): number => u + (v - u) * rest, lean = clamp(dx / far, -0.6, 0.6) * 0.5 + (seed - 0.5) * 0.22 + 0.05 * Math.sin(now * 0.6 + seed * 8) * still;
+    const grow = (1 - 0.06 * a.tired) * (1 - 0.17 * rest), reach = a.wrist !== undefined ? 0.13 * px : palmUp * px * grow, mix = (u: number, v: number): number => u + (v - u) * rest, lean = clamp(dx / far, -0.6, 0.6) * 0.5 + (seed - 0.5) * 0.22 + 0.05 * Math.sin(now * 0.6 + seed * 8) * still;
     const t1x = mix(root.x + ux * far * 0.24 - uy * bow * 1.25, root.x + side * a.size * 0.45), t1y = mix(root.y + uy * far * 0.24 + ux * bow * 1.25 - a.size * 0.8, rootY + (a.palm.y - rootY) * 0.40);
     const hx = a.on === null ? a.palm.x : a.on.x, hy = a.on === null ? a.palm.y : a.on.y, offX = hx - a.palm.x, offY = hy - a.palm.y;
-    const up = Math.atan2(-(uy * far * 0.9 - ux * bow * 0.8 + offY * 2 + toY + a.limp * far * 0.9), ux * far * 0.9 + uy * bow * 0.8 + offX * 2 + toX) - Math.PI / 2, under = Math.PI + lean, aim = up + Math.atan2(Math.sin(under - up), Math.cos(under - up)) * rest + a.limp * side * 0.35;
+    const up = Math.atan2(-(uy * far * 0.9 - ux * bow * 0.8 + offY * 2 + toY + a.limp * far * 0.9), ux * far * 0.9 + uy * bow * 0.8 + offX * 2 + toX) - Math.PI / 2, under = Math.PI + lean, aim = a.wrist !== undefined ? -a.wrist : up + Math.atan2(Math.sin(under - up), Math.cos(under - up)) * rest + a.limp * side * 0.35;
     const t2x = a.palm.x + Math.sin(aim) * (reach + far * 0.24), t2y = a.palm.y + Math.cos(aim) * (reach + far * 0.24) + a.limp * a.size * 2;
     if (m === undefined || calm) { m = { c1x: t1x, c1y: t1y, c2x: t2x, c2y: t2y, v: new Float32Array(4), turn: aim, spin: 0, last: now, shut: a.shut, light: a.light ? 1 : 0, px: a.palm.x, py: a.palm.y, seen: now, go: 0, wx: 0, wy: 0, in: m?.in ?? new Map(), line: m?.line ?? new Float32Array(POINTS * 4), under: 0 }; this.had.set(a.id, m); }
     const dt = clamp(now - m.last, 0, 0.05); m.last = now; m.seen = now; m.light += ((a.light ? 1 : 0) - m.light) * (1 - Math.exp(-dt * 5));
@@ -246,8 +246,8 @@ export class Limbs {
       gl.uniform1f(q.at("shut"), clamp(Math.max(m.shut, 0.22 * rest, 0.28 * a.limp) + 0.025 * Math.sin(now * 1.3 + seed * 8) * still * (1 - m.shut))); gl.uniform1f(q.at("spread"), clamp(a.spread ?? 0)); gl.uniform1f(q.at("flip"), side); gl.uniform1f(q.at("grow"), grow); gl.uniform1f(q.at("palmY"), palmUp); gl.uniform1f(q.at("tired"), a.tired); gl.uniform1f(q.at("lit1"), a.lit); gl.uniform1f(q.at("tone"), a.tone ?? 0); gl.uniform1f(q.at("seed"), seed); gl.uniform1f(q.at("now"), now); gl.uniform3f(q.at("signs"), a.chalk ? 1 : 0, m.light < 0.01 ? 0 : m.light, a.palmOut ? 1 : 0); tint(q);
       const cross = clamp((vx * Math.cos(turn) - vy * Math.sin(turn)) / 900, -0.5, 0.5); gl.uniform2f(q.at("curl"), -cross * still + a.limp * 0.35 * side, still * 0.5 * Math.sin(now * 0.9 + seed * 5) * (1 - a.shut));
     };
-    if (pace.grain) { gl.uniform1f(p.at("fat"), a.size * 0.16 + 3); this.put(this.ribbon); seat(); gl.uniform1f(q.at("shadow"), 1); this.put(this.leaf); }
-    gl.useProgram(p.it); this.bind(p, "skin", 0, skin.skin); this.bind(p, "relief", 1, skin.relief); this.bind(p, "there", 2, this.ground.there); gl.uniform1f(p.at("fat"), 0); this.put(this.ribbon); seat(); gl.uniform1f(q.at("shadow"), 0); this.put(this.leaf);
+    if (pace.grain) { gl.uniform1f(p.at("fat"), a.size * 0.16 + 3); this.put(this.ribbon); if (a.wrist === undefined) { seat(); gl.uniform1f(q.at("shadow"), 1); this.put(this.leaf); } }
+    gl.useProgram(p.it); this.bind(p, "skin", 0, skin.skin); this.bind(p, "relief", 1, skin.relief); this.bind(p, "there", 2, this.ground.there); gl.uniform1f(p.at("fat"), 0); this.put(this.ribbon); if (a.wrist === undefined) { seat(); gl.uniform1f(q.at("shadow"), 0); this.put(this.leaf); }
     if (a.band) this.band.draw(w, h, [sx, sy, px, turn], clamp(g(2), 0.05, 0.12), grow, seed, 1 - a.limp * 0.55, a.lit);
     for (const r of rings) shields.ring(r, true, calm ? 3 : now, w, h);
   }

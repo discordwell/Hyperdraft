@@ -13,7 +13,7 @@ import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BETWEEN } from "./art.tsx";
-import type { Model, Shape } from "./engine.tsx";
+import type { Model, MothObs, Shape } from "./engine.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
@@ -31,6 +31,7 @@ import { DEALS_DRESS } from "./skin/deals.tsx";
 import { NewRun, Title } from "./pages/title.tsx";
 import { beaconLit } from "./shore.tsx";
 import { pipOn } from "./water.ts";
+import type { PartKind } from "./road/deed.ts";
 import { ChartOver, LastPage, RoadPage, Shop } from "./road/index.tsx";
 import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
 
@@ -43,20 +44,22 @@ type Dressed = Props & { readonly dress: Dress | null };
 function Bar(props: Dressed) {
   const o = pageObs(props.model);
   if (o === null) return null;
-  const hp = props.model.view?.hp ?? o.run.hp;
+  // Between fights gold and cards are told as they come, too; the most health, the lantern and the relics as the drawing of an answer has got them there.
+  const { hp = o.run.hp, gold = o.run.gold, deck } = props.model.view ?? {}, cards = o.screen.view === "encounter" ? o.owned.length : deck?.length ?? o.owned.length;
+  const { deed, landed, obs } = props.model, now = (what: PartKind) => (deed !== null && obs !== null && landed.includes(what) ? obs : o), most = now("most").run.maxHp, kept: MothObs = { ...o, lantern: now("light").lantern, run: { ...o.run, relics: now("relic").run.relics } };
   const dress = props.dress;
-  if (props.box.form === "phone") return <PhoneBar {...props} o={o} hp={hp} />;
+  if (props.box.form === "phone") return <PhoneBar {...props} o={o} hp={hp} most={most} kept={kept} gold={gold} cards={cards} />;
   return (
     <RunBar
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: framedOf(dress, props.box, o)?.bar ?? BAR_H }}
       {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
-      left={<BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />}
+      left={<BarItem glyph="health" n={`${hp}/${most}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${most}`} tip={{ title: `Health ${hp} of ${most}`, line: "At 0 the run is over." }} />}
       right={
         <>
-          <BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />
-          <BarItem glyph="deck" n={o.owned.length} valueOf="deck" label={`Deck ${o.owned.length}`} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.owned.length} cards`, line: "Every card you own." }} />
-          <LanternItem o={o} />
-          <Held o={o} />
+          <BarItem glyph="gold" n={gold} valueOf="gold" label={`Gold ${gold}`} tip={{ title: `${gold} gold`, line: "Spent between fights." }} />
+          <BarItem glyph="deck" n={cards} valueOf="deck" label={`Deck ${cards}`} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${cards} cards`, line: "Every card you own." }} />
+          <LanternItem o={kept} />
+          <Held o={kept} />
           <BehindItem o={o} />
           {o.run.map !== undefined && <MapButton send={props.send} />}
         </>
@@ -66,11 +69,11 @@ function Bar(props: Dressed) {
   );
 }
 
-function PhoneBar({ o, hp, box, send, model }: Dressed & { readonly o: NonNullable<ReturnType<typeof pageObs>>; readonly hp: number }) {
-  const health = <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />;
+function PhoneBar({ o, hp, most, kept, gold, cards, box, send, model }: Dressed & { readonly o: NonNullable<ReturnType<typeof pageObs>>; readonly hp: number; readonly most: number; readonly kept: MothObs; readonly gold: number; readonly cards: number }) {
+  const health = <BarItem glyph="health" n={`${hp}/${most}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${most}`} tip={{ title: `Health ${hp} of ${most}`, line: "At 0 the run is over." }} />;
   return (
     <div className="ph" style={{ position: "absolute", left: 0, right: 0, top: 0, ...scaled(box) }}>
-      <Strip o={o} send={send} left={health} middle={o.screen.view === "board" ? game.content.acts[o.run.act - 1]?.name : undefined} chart={model.chart} />
+      <Strip o={o} kept={kept} gold={gold} cards={cards} send={send} left={health} middle={o.screen.view === "board" ? game.content.acts[o.run.act - 1]?.name : undefined} chart={model.chart} />
     </div>
   );
 }

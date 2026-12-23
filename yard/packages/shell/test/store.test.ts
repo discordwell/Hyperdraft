@@ -69,6 +69,52 @@ describe("the store", () => {
     expect(store.getSnapshot().obs?.hand.map((h) => h.uid)).not.toContain(plays[1]!.action.t === "play" ? plays[1]!.action.uid : -1);
   });
 
+  // Regression (three games' leads, 2026-12-23): for 70 to 480 ms a page that was being left drew the next page's moves as
+  // plain buttons.
+  it("offers on a page that a step leaves only what does the same on both, until the picture changes", () => {
+    const { legal, name, step } = tiny.engine;
+    // Two moves told by their place: a way out that is the same on every page, and the first thing of each.
+    const more = ["leave", "first"].map((k) => ({ key: key(k), action: { t: "take", card: null } as const }));
+    const game: typeof tiny = { ...tiny, engine: { ...tiny.engine, legal: (o) => [...legal(o), ...more], name: (o, k) => ((k as string) === "leave" ? "Leave" : (k as string) === "first" ? `The first of the ${o.page}` : name(o, k)),
+      undoable: () => true,
+      // What is taken off the reward is seen to go before the page changes.
+      step: (state, k) => {
+        const r = step(state, k);
+        return r.ok && r.action.t === "take" ? { ...r, log: [{ e: "guard", who: "hero", amount: 0, block: 0 }, ...r.log] } : r;
+      } } };
+    const { store, clock } = testStore({ speed: "normal", game });
+    const keys = (of: readonly { readonly key: unknown }[]) => of.map((l) => l.key);
+    store.newRun("regular", { seed: 1, mode: "fixture" });
+    const press = (starts: string) => store.press(store.getSnapshot().legal.find((l) => (l.key as string).startsWith(starts))!.key);
+    for (let i = 0; i < 40 && store.getSnapshot().obs!.page === "fight"; i++) {
+      const o = store.getSnapshot().obs!, hit = o.hand.find((h) => h.card === "hit");
+      press(hit !== undefined ? `play:${hit.uid}` : o.pile > 0 ? "draw" : "end");
+      const s = store.getSnapshot();
+      if (s.obs!.page !== "fight") break;
+      // In a fight that goes on, the next card can be played at once.
+      expect(s.shell.busy).toBe(true);
+      expect(keys(s.offered)).toEqual(keys(s.legal));
+      store.settleNow();
+    }
+    // The last blow falls: the fight still stands there, and the reward's moves are not on it.
+    const falls = store.getSnapshot();
+    expect(falls.shown!.page).toBe("fight");
+    expect(keys(falls.legal)).toContain("take:hit");
+    expect(keys(falls.offered)).toEqual(["leave"]);
+    expect(keys(falls.model.legal)).toEqual(["leave"]);
+    for (let i = 0; i < 400 && store.getSnapshot().shown!.page === "fight"; i++) clock.advance(10);
+    expect(keys(store.getSnapshot().offered), "once the picture has changed").toEqual(keys(store.getSnapshot().legal));
+    store.settleNow();
+    // The reward is left for the next fight.
+    press("take:hit");
+    expect(store.getSnapshot().shown!.page).toBe("reward");
+    expect(keys(store.getSnapshot().offered)).toEqual(["leave"]);
+    // Taken back, the page has all its own again.
+    expect(store.undo()).toBe(true);
+    expect(keys(store.getSnapshot().offered)).toEqual(keys(store.getSnapshot().legal));
+    expect(keys(store.getSnapshot().offered)).toContain("first");
+  });
+
   it("says why a key is refused, and never sends one with no run", () => {
     const { store } = testStore();
     expect(store.press("end")).toBe("That is no longer possible.");

@@ -65,6 +65,10 @@ ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; 
 .b-gleam[data-lit="blow"], .b-gleam[data-lit="blow"] > div { transition-duration: .16s; } .b-gleam[data-lit="blow"] { opacity: 1; }
 ${FLOOR_CSS}
 .b-ground { width: calc(100% - 2 * var(--in)); height: calc(100% - 2 * var(--in)); object-fit: cover; object-position: 50% 100%; }
+.b-along { display: flex; justify-content: center; align-items: flex-end; overflow: hidden; }
+/* Where they meet a hair of each is cut off: some are painted no further than that. */
+.b-along > img { flex: none; width: 46%; clip-path: inset(0 .5%); margin: 0 calc(-.23% - .5px); }
+.b-along > img:nth-child(odd) { transform: scaleX(-1); }
 .b-miniature > .b-border { inset: 0; width: 100%; height: 100%; overflow: visible; }
 .b-miniature > .b-chips { width: 100%; height: 100%; overflow: visible; fill: #8a4a32; stroke: ${low}; stroke-width: 1.4; }
 
@@ -81,6 +85,10 @@ button[data-control="end-turn"]::first-letter, button[data-control="undo"] > spa
 button[data-control="undo"] > span { display: block; }
 button[data-control="moult"]:disabled { background: none; color: ${ink}; border-image: ${line}; opacity: 1; }
 button[data-control="moult"] { text-transform: none; }
+/* Her own control has the outline of a plate with two corners struck off, and End turn, when nothing is left to play, a gold edge: neither is taken for the other in passing. */
+button[data-control="moult"]:not(:disabled) { clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); background: linear-gradient(135deg, ${ink} 11.5px, ${INK.flake} 11.5px 13px, transparent 13px) 0 0, linear-gradient(315deg, ${ink} 11.5px, ${INK.flake} 11.5px 13px, transparent 13px) 0 0, ${b.initial.skill}; }
+button[data-control="moult"]:focus-visible { outline-offset: -6px; }
+button[data-control="end-turn"][data-spent]:not(:disabled) { border-image: ${frame([[ink, 1.8], [lit, 5], [ink, 1.4]])}; }
 
 .tip { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink} !important; border: none !important; border-radius: 0; box-shadow: none !important; border-image: ${line} !important; }
 /* A gloss begins with the rubricator's mark. */

@@ -18,7 +18,7 @@ const store = {
   skin: { card: { band: (_: CardFace, small?: boolean) => (small === true ? "low" : "tall") }, fonts: { faces: {} } },
   game: { words: { keywords: {} }, glyphs: {}, art: {} },
   subscribe: () => () => {},
-  getSnapshot: () => ({ shell: { settings: { labels: false } }, legal: [] }),
+  getSnapshot: () => ({ shell: { settings: { labels: false } }, legal: [], offered: [] }),
 };
 const draw = (w: number, h: number, brief: boolean): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(Card, { face: FACE, w, h, brief })));
 

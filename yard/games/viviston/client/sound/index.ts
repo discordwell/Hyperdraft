@@ -5,6 +5,8 @@ import type { AudioBed, BedHand, GameAudio, PageKind } from "../../../../package
 import type { Observation } from "../../rules/observe.ts";
 import type { StopKind } from "../../rules/types.ts";
 import type { Shape } from "../engine.ts";
+import type { Fight } from "../fight/seam.ts";
+import { meets } from "../fight/seam.ts";
 import { peopleOf } from "../peoples.ts";
 import { browserWorld } from "../../../../packages/shell/src/audio/player.ts";
 import { RATE, TAIL, stops } from "./band.ts";
@@ -162,6 +164,11 @@ export const SOUND: GameAudio<Shape> = {
     return { act: o.act, boss: "at" in o.page && o.page.at === "fight" && o.page.rank === "boss", place: placeOf(o), step: Math.round(grownOf(o) * 3) as Step, next: nextOf(o), near: nearBy(o) };
   },
   bed: (page: PageKind, at: Where): Bed => (at.place === undefined || page === "title" || page === "newRun" ? "title" : named(at.place, at.step ?? 0)),
+  // To a boss she comes in silence: the shell lays the beds of the page right after it has asked here, and that moment the boss's own is over again, until the board says that it pushes in (`fight/voice.ts`; asked for so, 2026-12-23).
+  page: (from, _to, o) => {
+    if (o !== null && "at" in o.page && o.page.at === "fight" && meets(o.page.fight as Fight) && !/^drawer:/.test(from)) queueMicrotask(() => hand?.end(0));
+    return null;
+  },
   // What may come next: the shell draws its beds, and the sounds are drawn from here.
   soon(_page, at: Where): readonly Bed[] {
     comes(at.near ?? NEAR.start);

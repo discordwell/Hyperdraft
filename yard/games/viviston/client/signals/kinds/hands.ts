@@ -13,10 +13,12 @@ import type { Happens } from "../table.ts";
 /** The half by her bow pulls forward; the other half lets go. */
 function disagree(at: Place, t: number): readonly Palm[] {
   const { room, k } = at, seen = at.roots.flatMap((r, arm) => (r === null ? [] : [{ arm, r }])).sort((a, b) => b.r.x - a.r.x);
-  const fore = Math.ceil(seen.length / 2), tall = room.bottom - room.top;
+  const fore = Math.ceil(seen.length / 2), tall = room.bottom - room.top, most = tall < 260 * k ? 2 : fore;
   return seen.flatMap(({ arm, r }, i): Palm[] => {
     const hang = hangs(at, arm);
     if (hang === null) return [];
+    // In a low room a third hand would only crowd the two (asked for by the lead, 2026-12-23).
+    if (i >= most && i < fore) return [hang];
     if (i < fore) {
       const wait = AT.pulls + 45 * i, back = soft(wait - 170, wait - 20, t) * (1 - soft(wait - 20, wait + 90, t)), out = comes(wait - 10, wait + 330, t), rank = i / Math.max(1, fore - 1 || 1);
       const to = { x: Math.min(room.right - (98 + 10 * i) * k, r.x + (210 - 34 * i) * k), y: Math.min(room.bottom - 50 * k, r.y + (74 + 104 * i) * Math.min(k, tall / 390)) };

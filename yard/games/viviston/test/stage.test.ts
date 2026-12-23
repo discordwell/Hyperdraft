@@ -1717,6 +1717,44 @@ test("a fight begins with its ships flying in: what is written on them waits unt
   }
 });
 
+test("a boss comes after a moment of nothing, is there with all that is written of it, in half the time to whom has met it, and a press cuts that short", async () => {
+  const said: string[] = [], s = { ...board({ hand: ["palm:8"], foes: [{ kind: "usualChannels", hull: 50, acts: [{ t: "shot", n: 9, rib: 2 }] }], turn: 1 }), rank: "boss" } as unknown as Fight, has = (...all: string[]): boolean[] => all.map((what) => written.some((q) => q.s === what)), name = rules.who("usualChannels");
+  let pace = 1;
+  for (const cut of [null, 200, 900, 1700]) for (const phone of [false, true]) {
+    said.length = 0;
+    const stage = up(phone ? 844 : 1728, phone ? 390 : 934, phone, false), seen = stage as unknown as { p(id: string): Spot; pos: ReadonlyMap<string, Spot>; home: ReadonlyMap<string, Spot>; o: { say: (e: Ev) => void } }, what = `cut at ${cut}, ${phone ? "phone" : "desk"}`;
+    seen.o.say = (e) => void said.push(e.t);
+    stage.show({ see: s, next: s, played: null, clock: () => null, legal: new Set(keys(K, s as unknown as State)) });
+    await opens(stage);
+    let now = 1000; const runs = (ms: number): void => { for (const end = now + ms * pace; now < end; ) frame?.((now += 16)); }, off = (): number => Math.abs((seen.pos.get("f1") as Spot).y - (seen.home.get("f1") as Spot).y);
+    const there = (): void => { expect([off() < 12, ...has("50", "9", "+9", "8")], what).toEqual([true, true, true, true, true]); expect(said.filter((t) => t === "hushed" || t === "pushes"), what).toEqual(["hushed", "pushes"]); };
+    runs(100);
+    expect([seen.p("f1").y < 0, ...has("50", "9", "+9", "8", name)], what).toEqual([true, false, false, false, true, false]);
+    if (cut === null) {
+      // Nothing is written of it while it comes, and its name never stands larger than any ship's.
+      runs(1700); expect([seen.p("f1").y > 0, ...has("50", "9", name)], what).toEqual([true, false, false, false]);
+      runs(1000); const names = written.filter((q) => q.s === name); expect([names.length, names.every((q) => q.w < 200)], what).toEqual([phone ? 0 : names.length || 1, true]);
+    } else {
+      runs(cut); const hand = { ...seen.p("a0") };
+      stage.hurry(); stage.down(hand); stage.move({ x: hand.x + 30, y: hand.y - 60 }); frame?.((now += 16));
+      expect(stage.holding, what).toBe(true); stage.cancel(); runs(500 / pace);
+    }
+    there(); stage.dispose(); pace = 0.5;
+  }
+});
+
+test("whoever comes with a boss is out of the picture at first, and in its place with it", async () => {
+  for (const foes of [["properDistance", "cable"], ["everythingInItsPlace", "station", "station", "station", "station"]]) for (const phone of [false, true]) {
+    const s = { ...board({ hand: ["palm:8"], foes, turn: 1 }), rank: "boss" } as unknown as Fight, stage = up(phone ? 844 : 1728, phone ? 390 : 934, phone, false), seen = stage as unknown as { pos: ReadonlyMap<string, Spot>; home: ReadonlyMap<string, Spot> }, what = `${foes[0]}, ${phone ? "phone" : "desk"}`;
+    stage.show({ see: s, next: s, played: null, clock: () => null, legal: new Set(keys(K, s as unknown as State)) });
+    await opens(stage);
+    let now = 1000; const runs = (ms: number): void => { for (const end = now + ms; now < end; ) frame?.((now += 16)); };
+    runs(200); expect(s.foes.filter((f) => (seen.pos.get(f.id) as Spot).y > 0).map((f) => f.id), what).toEqual([]);
+    runs(2900); expect(s.foes.filter((f) => { const q = seen.pos.get(f.id) as Spot, to = seen.home.get(f.id) as Spot; return Math.hypot(q.x - to.x, q.y - to.y) > 14; }).map((f) => f.id), what).toEqual([]);
+    stage.dispose();
+  }
+});
+
 test("in the lesson no rule speaks against an order that is only closed there", async () => {
   // Under a hand on its way to the ship stood "Take the container on top first." (2026-12-23), and no container could be taken.
   const s = board({ hand: ["palm:5"], foes: ["picket"], crates: 10 }) as unknown as Fight, why = "Take the container on top first.", under = s.things.find((q) => rules.refuses(s, "a0", q.id)?.text === why)!;

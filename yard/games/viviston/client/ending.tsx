@@ -124,7 +124,7 @@ export function EndPage(props: Props) {
   const { w, h } = box.size, before = painted("ship/start"), limb = arc(w, h);
   const how = (won ? [] : [obs.tally.lostTo === null ? "" : END.lostLine(groupName(obs.tally.lostTo), model.local.played?.step.near ?? null), bledOf(model.local.played?.step.events ?? [])]).filter((line) => line !== "");
   const count = won ? tale.boxes : obs.containers, all = won ? page.arrived : obs.containers;
-  const small = phone ? 30 : Math.min(58, w * 0.0336);
+  const small = phone ? (parts.length > 14 ? 24 : 30) : Math.min(58, w * 0.0336);
   const across = all > 12 ? 6 : 5, wide = phone ? 36 : Math.min(100, w * 0.055), rows = Math.ceil(all / across), base = h * (phone ? 0.19 : 0.28) + rows * wide * 0.735;
   // The city hangs over the edge of the planet; where she was lost, it is as far off as it was.
   const city = won ? { w: w * 0.64, x: w * 0.37, y: limb.y(w * 0.6) - w * 0.64 * CITY + h * 0.015 } : { w: w * 0.11, x: w * 0.878, y: limb.y(w * 0.94) - w * 0.11 * CITY - h * 0.012 };

@@ -67,7 +67,7 @@ function lies(what: Ship, at: Place, t: number, g: G): readonly Palm[] {
 function breaksOff(at: Place, t: number, g: G): readonly Palm[] {
   const { room, k } = at, warm = shipOf("bitaxi1") as HTMLImageElement | null;
   if (warm === null) return [];
-  const long = Math.min(500 * k, (room.right - room.left) * 0.6, (room.bottom - room.top) * 1.16), arm = nearest(at, mix(room.left, room.right, 0.6)), root = at.roots[arm];
+  const long = Math.min(500 * k, (room.right - room.left) * 0.6, (room.bottom - room.top) * 0.98), arm = nearest(at, mix(room.left, room.right, 0.6)), root = at.roots[arm];
   if (root == null) return [];
   // The painting's bow is at its lower left: turned upside down and so far round, it looks up at her, and the sun is still on its left.
   const high = highOf(warm, long), turn = 0.74, c = Math.cos(turn), s = Math.sin(turn), bow = { x: (0.03 - 0.5) * long, y: (0.5 - 0.94) * high }, tip = { x: bow.x * c - bow.y * s, y: bow.x * s + bow.y * c };
@@ -92,6 +92,16 @@ function breaksOff(at: Place, t: number, g: G): readonly Palm[] {
   });
 }
 
+/** The Court craft without its weapons has a row of windows where they have their line of gold. `lit`: how far each is lit, and how lately. */
+export function windows(g: G, im: Painting, spot: Spot, long: number, turn: number, lit: (i: number) => readonly [number, number]): void {
+  on(g, im, spot, long, turn, (w, h) => {
+    const [a, b] = SLIT, slope = Math.atan2((b[1] - a[1]) * h, (b[0] - a[0]) * w), l = Math.hypot((b[1] - a[1]) * h, (b[0] - a[0]) * w);
+    g.save(); g.translate(a[0] * w, a[1] * h); g.rotate(slope);
+    g.fillStyle = "#14161b"; g.fillRect(-0.06 * w, -0.006 * w, l * 1.12, 0.012 * w);
+    for (let i = 0; i < UP; i++) { const x = ((i + 0.5) / UP) * l, [much, fresh] = lit(i); g.fillStyle = "#07080b"; g.fillRect(x - 0.022 * w, -0.0095 * w, 0.044 * w, 0.019 * w); pane(g, x, 0, 0.036 * w, 0.0135 * w, much, fresh); }
+    g.restore();
+  });
+}
 /** The row of windows in the dark slit of a Court ship, from bow to stern, as shares of its painting. */
 const SLIT = [[0.4, 0.598], [0.9, 0.121]] as const, UP = 6;
 /** Adrift and without a light: then somebody goes from window to window. */
@@ -101,14 +111,7 @@ function wakes(what: Ship, at: Place, t: number, g: G): readonly Palm[] {
   const long = Math.min(wide * 0.98, (tall * 1.2 * sizeOf(im).w) / sizeOf(im).h), high = highOf(im, long), p = nears({ x: room.right - wide * 0.05, y: room.bottom - tall * 0.05 }, { x: room.left + wide * 0.4, y: room.top + tall * 0.68 }, t, 860);
   const turn = mix(0.62, 0.1, comes(0, 1500, t)) + 0.015 * Math.sin(at.now * 0.22), spot = { x: p.x, y: p.y + 3 * k * Math.sin(at.now * 0.4) };
   painting(g, im, spot.x, spot.y, high * p.size, high, turn, Math.max(p.dark, 0.6));
-  on(g, im, spot, long * p.size, turn, (w, h) => {
-    const [a, b] = SLIT, slope = Math.atan2((b[1] - a[1]) * h, (b[0] - a[0]) * w);
-    // Its line of gold is out.
-    g.save(); g.translate(a[0] * w, a[1] * h); g.rotate(slope); const l = Math.hypot((b[1] - a[1]) * h, (b[0] - a[0]) * w);
-    g.fillStyle = "#14161b"; g.fillRect(-0.06 * w, -0.006 * w, l * 1.12, 0.012 * w);
-    AT.wakes.forEach((wakesAt, i) => { const lit = soft(wakesAt - 20, wakesAt + 30, t), x = ((i + 0.5) / UP) * l; g.fillStyle = "#07080b"; g.fillRect(x - 0.022 * w, -0.0095 * w, 0.044 * w, 0.019 * w); pane(g, x, 0, 0.036 * w, 0.0135 * w, lit, 1 - soft(wakesAt, wakesAt + 260, t)); });
-    g.restore();
-  });
+  windows(g, im, spot, long * p.size, turn, (i) => { const at = AT.wakes[i]!; return [soft(at - 20, at + 30, t), 1 - soft(at, at + 260, t)]; });
   return [];
 }
 

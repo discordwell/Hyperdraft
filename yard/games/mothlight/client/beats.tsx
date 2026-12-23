@@ -3,6 +3,7 @@ import type { GameEvent, UnitRef, Zone } from "../../../packages/core/src/index.
 import type { Beat, Block, Cue, CueTable, FigureId, Swing } from "../../../packages/shell/src/game.ts";
 import type { Shape } from "./engine.tsx";
 import { comersWith, fallBy } from "./fell.ts";
+import { deedOf, timesOf } from "./road/deed.ts";
 import { blowOf, foeBlow } from "./skin/blows.ts";
 import { AFTER_MS, BEACON, LOST_MS, moodOf, say } from "./skin/light.ts";
 import { HUSHED } from "./skin/quake.ts";
@@ -157,8 +158,21 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
   }
 }
 
+/** An answer to the dark water: the page stands until each thing it does has got where it goes (road/deed.ts), and a press goes on at once. */
+function deedBeats(cue: Cue<GameEvent>, at: At): readonly Beat[] | null {
+  const block = cue.t === "block" ? cue.block : cue.t === "event" ? cue.within.at(-1) : undefined;
+  const deed = block?.block === "day" && at.level !== "off" ? deedOf(at.before, at.obs) : null;
+  if (deed === null || block === undefined) return null;
+  const events = flat(block), times = timesOf(deed, events);
+  if (cue.t === "block") return cue.edge === "start" ? [{ beat: "pace", rate: 1, press: "ends" }, { beat: "hold", ms: times[0]! }] : [];
+  const i = cue.t === "event" ? events.indexOf(cue.event) : -1;
+  return i < 0 ? null : [{ beat: "hold", ms: times[i + 1]! - times[i]! }];
+}
+
 export const cues: CueTable<Shape> = {
   beats: (cue, at) => {
+    const deed = deedBeats(cue, at);
+    if (deed !== null) return deed;
     if (cue.t === "event") return eventBeats(cue.event, cue, at);
     if (cue.t !== "block" || cue.edge !== "start") return [];
     const b = cue.block;

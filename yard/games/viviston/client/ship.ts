@@ -34,6 +34,8 @@ export type Told = {
   readonly beats?: true;
   /** A hand has one of her containers: how far out of its rack, 0 to 1, and rolled how far, in turns. It stays as it was told last. */
   readonly handled?: { readonly box: string; readonly out: number; readonly roll: number };
+  /** How far she opens her mouth, 0 shut to 1. It stays as it was told last. */
+  readonly gapes?: number;
 };
 
 /** What she answers. She moves, so it is asked again for every picture. */

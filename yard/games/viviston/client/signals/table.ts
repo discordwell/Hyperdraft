@@ -21,7 +21,7 @@ export type Told = { readonly happens: Happens; readonly calls: boolean };
 
 const lies = (id: string, { does = "lies", calls = true }: { readonly does?: "lies" | "drifts"; readonly calls?: boolean } = {}): Told => ({ happens: { is: "alongside", who: "ship", id, does }, calls });
 const comes = (id: string): Told => ({ happens: { is: "alongside", who: "person", id }, calls: true });
-export const HAPPENS: Readonly<Record<SignalId, Told | null>> = {
+export const HAPPENS: Readonly<Record<SignalId, Told>> = {
   knocking: { happens: { is: "container", does: "knocks" }, calls: false },
   ticking: { happens: { is: "hands", does: "stops short", with: "missile" }, calls: false },
   wilfWrites: { happens: { is: "hands", does: "takes", with: "letter" }, calls: false },
@@ -32,10 +32,12 @@ export const HAPPENS: Readonly<Record<SignalId, Told | null>> = {
   school: { happens: { is: "alongside", who: "ship", id: "court1", does: "wakes" }, calls: true },
   pilot: { happens: { is: "alongside", who: "ship", id: "passenger", does: "shies" }, calls: true },
   wages: { happens: { is: "alongside", who: "ship", id: "station", does: "opens" }, calls: true },
-  // The dock's crane and the city's mirrors are not drawn yet: until they are she only hangs there, and nothing is heard.
-  rentedArm: null, armBack: null, eastSide: null, register: null,
+  rentedArm: { happens: { is: "crane", does: "gives" }, calls: true },
+  armBack: { happens: { is: "crane", does: "hangs" }, calls: true },
+  eastSide: { happens: { is: "mirrors", on: "bundle" }, calls: true },
+  register: { happens: { is: "mirrors", on: "craft" }, calls: true },
   asleep: lies("picket", { does: "drifts", calls: false }), tableLaid: lies("properDistance", { calls: false }),
   blanketBack: lies("picket"), directions: lies("porter"), fairExchange: lies("start"), afloat: lies("pigeon", { does: "drifts" }),
   sister: comes("maud"), maudBack: comes("maud"), wilfBack: comes("wilf"), usherAgain: comes("usher"), usherLast: comes("usher"),
 };
-export const toldAt = (signal: string): Told | null => (HAPPENS as Readonly<Record<string, Told | null>>)[signal] ?? null;
+export const toldAt = (signal: string): Told | null => (HAPPENS as Readonly<Record<string, Told>>)[signal] ?? null;

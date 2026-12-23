@@ -8,7 +8,11 @@ export type Foe = { readonly id: string; readonly kind: string; hull: number; re
 export type Thing = { readonly id: string; kind: string; n: number; readonly memo?: Readonly<Record<string, number | string>>; readonly of?: string | null; rib: number | null; home: number | null; left: number | null; land?: number | string | null; /** So many more turns until it comes down. */ air?: number; stands?: boolean };
 export type Wound = { n: number; was: number };
 /** The part of a fight's state that is drawn. */
-export type Fight = { readonly turn: number; readonly rank?: string; blood: number; readonly max: number; arms: Hand[]; foes: Foe[]; things: Thing[]; wounds: Wound[]; readonly over: "won" | "lost" | null; /** The hands that wait to be drawn, in no order that says anything, and the spent. */ readonly deck?: readonly { readonly id: string }[]; readonly gone?: readonly { readonly id: string }[]; /** So much the city fires with her each turn. */ readonly city?: number; /** Lights of Viviston that still burn. */ lights?: number };
+export type Fight = { /** "boss": the great one of an act, which comes in its own way. */ readonly rank?: string; readonly turn: number; blood: number; readonly max: number; arms: Hand[]; foes: Foe[]; things: Thing[]; wounds: Wound[]; readonly over: "won" | "lost" | null; /** The hands that wait to be drawn, in no order that says anything, and the spent. */ readonly deck?: readonly { readonly id: string }[]; readonly gone?: readonly { readonly id: string }[]; /** So much the city fires with her each turn. */ readonly city?: number; /** Lights of Viviston that still burn. */ lights?: number };
+/** Nobody has done anything in it yet. */
+export const untouched = (f: Pick<Fight, "turn" | "arms">): boolean => f.turn === 1 && f.arms.every((a) => !a.acted && a.on === null);
+/** It begins with a boss that is still to come (`entry.ts`). */
+export const meets = (f: Pick<Fight, "rank" | "turn" | "arms">): boolean => f.rank === "boss" && untouched(f);
 /** Something that happened: `t` its name, the rest its fields. */
 export type Ev = {
   readonly t: string; readonly id?: string; readonly arm?: string; readonly to?: string | null; readonly from?: string; readonly by?: string | null; readonly rib?: number | null; readonly n?: number; readonly left?: number; readonly now?: number;

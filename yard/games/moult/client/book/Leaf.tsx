@@ -5,6 +5,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { Rect, StageProps, Theatre as ShellTheatre } from "../../../../packages/shell/src/game.ts";
 import { Theatre } from "../stage/Theatre.tsx";
+import { floorOf } from "../stage/told.ts";
 import { Border } from "./Border.tsx";
 import { INK } from "../inks.ts";
 import { chips, mendGold } from "./chips.ts";
@@ -33,20 +34,20 @@ export const fieldOf = (ground: string | null): FieldOf => (ground === null ? "g
 export const RULED = { every: 26, thick: 1, colour: INK.line, alpha: 0.26 } as const;
 export const ruledAt = (feet: number): number => feet + LEAF.under + BORDER + 12 + RULED.every;
 
-export function Miniature(props: { readonly ground: string | null; readonly field: FieldOf; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** How large its border is painted. */ readonly k?: number; /** A frieze: its ground is painted small and goes on along it. */ readonly along?: boolean; /** What lies on the field, behind the ground. */ readonly children?: ReactNode }) {
+export function Miniature(props: { readonly ground: string | null; readonly field: FieldOf; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** How large its border is painted. */ readonly k?: number; /** A frieze: its ground is painted small, again and again, every second time the other way round, so that it goes on where two meet. */ readonly along?: boolean; /** What lies on the field, behind the ground. */ readonly children?: ReactNode }) {
   const url = props.ground === null ? undefined : GROUNDS[props.ground];
   return (
     <div className="b-miniature" data-small={(props.k ?? 1) < 0.6 ? "" : undefined} style={{ left: props.x, top: props.y, width: props.w, height: props.h, ...(props.k === undefined || props.k === 1 ? {} : { "--in": `${(BORDER * props.k - 1.5).toFixed(1)}px` } as CSSProperties) }}>
       <Field of={props.field} />
       {props.children}
-      {url === undefined ? <>{props.along !== true && <Behind field={props.field} />}<div className="b-floor" data-field={props.field} /></> : props.along === true ? <div className="b-ground" style={{ background: `url("${url}") 40% 100% / auto 178% repeat-x` }} /> : <img className="b-ground" src={url} alt="" draggable={false} />}
+      {url === undefined ? <>{props.along !== true && <Behind field={props.field} />}<div className="b-floor" data-field={props.field} /></> : props.along === true ? <div className="b-ground b-along">{[0, 1, 2, 3].map((i) => <img key={i} src={url} alt="" draggable={false} />)}</div> : <img className="b-ground" src={url} alt="" draggable={false} />}
       <Border k={props.k ?? 1} of={props.field} />
     </div>
   );
 }
 
 function Leaf(props: { readonly scene: StageProps["scene"] }) {
-  const { rect, figures, backdrop } = props.scene, feet = figures.find((f) => f.id === "player")?.feet.y ?? rect.h * 0.62;
+  const { rect, figures, backdrop } = props.scene, feet = floorOf(figures) ?? rect.h * 0.62;
   const on = onLeaf(rect.w), phone = on === LEAF_PHONE, foot = feet + on.under + BORDER * on.k, off = useSyncExternalStore(chips.subscribe, chips.now);
   useEffect(() => mendGold, []);
   return (

@@ -9,6 +9,8 @@ const BACK = 0.44, HUNG = 0.53, LETS = 0.75;
 export const letsAt = LETS;
 /** Seconds it stands in what it hit. */
 const STANDS = 0.07;
+/** What takes so many seconds or more is drawn back all the way: a light thing goes sooner, and from less far. */
+const FAR = 0.45;
 
 type Flight = {
   readonly id: string; readonly to: string; readonly since: number; /** Seconds until it hits. */ readonly takes: number;
@@ -35,7 +37,7 @@ export class Flights {
     for (const f of this.all.values()) {
       const t = (now - f.since) / f.takes, p = place(f.to), dx = f.from.x - p.x, dy = f.from.y - p.y, long = Math.hypot(dx, dy) || 1, one = { id: f.id, to: f.to, way: { x: -dx / long, y: -dy / long } };
       if (now - f.since > f.takes + STANDS) { this.all.delete(f.id); off.push(one); continue; }
-      const near = hits(f.id, f.to), end = { x: p.x + (dx / long) * near, y: p.y + (dy / long) * near }, back = f.on ? 0 : up(0, BACK, t) * far, hangs = { x: f.from.x + (dx / long) * back, y: f.from.y + (dy / long) * back };
+      const near = hits(f.id, f.to), end = { x: p.x + (dx / long) * near, y: p.y + (dy / long) * near }, back = f.on ? 0 : up(0, BACK, t) * far * Math.min(1, f.takes / FAR), hangs = { x: f.from.x + (dx / long) * back, y: f.from.y + (dy / long) * back };
       const on = still ? Number(t >= 1) : clamp(f.on ? t : flown(t)), at = { x: hangs.x + (end.x - hangs.x) * on, y: hangs.y + (end.y - hangs.y) * on };
       f.v = { x: (at.x - f.at.x) / dt, y: (at.y - f.at.y) / dt }; f.at = at;
       if (t >= 1 && !f.hit) { f.hit = true; hit.push(one); }
