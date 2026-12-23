@@ -489,6 +489,7 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
     if (n > 0) loseHp(es, PLAYER, n, ctx.source);
     if (es.enc.outcome === null) moult(es, s, TUNING.per, { keep: true });
   },
+  pays: (es, _s, n, ctx) => void loseHp(es, PLAYER, n, ctx.source),
   tryOn: (es, s, n) => layCast(es, s, s.fell * n),
   boundless: (_es, s) => void (s.boundless = true),
   turned(es, s, _n, ctx) { const foe = aimOf(es, ctx); if (foe !== null) s.turned.push({ foe, might: false }); },
@@ -722,17 +723,40 @@ export const RULES = [
 const PAYLOAD = "moult";
 const options = (): readonly string[] => [""];
 
+/** What the first hand of a run is never without. */
+const OPENS: readonly string[] = ["crusher", "cut", "plate"];
+/**
+ * The first hand of a run is a fair sight of the game: the Crusher, a Cut and a Plate, and no junk. The deck is shuffled as
+ * ever, and only a card that is missing or unwanted changes places with one further down. Every later hand is chance alone.
+ */
+function firstHand(es: EncSim): void {
+  if (es.run.lastEncounter !== null) return;
+  const { unseen } = es.enc.piles, n = es.game.content.tuning.draw;
+  const id = (k: number): string => es.run.deck[unseen[k]!]!.card, junk = (k: number): boolean => defOf(es.game, es.run, unseen[k]!).type === "junk";
+  const top = unseen.slice(0, n).map((_, k) => k), below = unseen.slice(n).map((_, k) => n + k);
+  const trade = (k: number, from: number | undefined): void => { if (from !== undefined) [unseen[k], unseen[from]] = [unseen[from]!, unseen[k]!]; };
+  for (const card of OPENS) {
+    if (top.some((k) => id(k) === card)) continue;
+    const spare = top.find(junk) ?? top.findLast((k) => !OPENS.includes(id(k)) || top.some((other) => other < k && id(other) === id(k)));
+    if (spare !== undefined) trade(spare, below.find((k) => id(k) === card));
+  }
+  for (const k of top.filter(junk)) trade(k, below.find((from) => !junk(from)));
+}
+
 const mechanic: Mechanic<Fight & Json> = {
   id: MOULT, role: "defining", secondWay: false, writes: ["statuses", "block", "hp", "energy"], tuning: {}, rules: RULES, check: () => [],
-  init: (es) => ({
-    holds: TUNING.holds + sum(es, "holds"), cap: null,
-    shedNow: 0, shedLast: 0, shedMost: 0, shedFight: 0, moultsNow: 0, moults: 0, own: 0, knocked: 0, hurt: 0, lost: 0, spared: 0, lostFight: 0,
-    cast: 0, stand: null, roped: 0, eyes: 0, eyesHalf: [], slip: 0, decoys: [], grips: [], held: [], elbows: [], smelt: [], busy: [],
-    again: 0, twice: 0, milk: [], softAttacks: 0, swings: 1, ending: false, staying: false, carry: 0,
-    oil: false, wedge: 0, dropped: 0, stuffed: 0, sprouts: 0, grown: 0, better: 0, chin: false, holding: [], raps: {}, met: {}, metEver: {}, waits: [], tight: 0, tightPer: null,
-    counts: [], early: { more: 0, times: 1 }, halfway: [], front: null, doubled: [], turned: [], fell: 0, boundless: false, pastFull: false, hp: es.run.hp, brokenBy: 0,
-    price: 0, waiting: 0, owed: 0, due: 0, dueHurts: false, shut: [], slab: null, slabbed: null, queue: [], reacting: false, now: null,
-  } satisfies Fight) as unknown as Fight & Json,
+  init: (es) => {
+    firstHand(es);
+    return {
+      holds: TUNING.holds + sum(es, "holds"), cap: null,
+      shedNow: 0, shedLast: 0, shedMost: 0, shedFight: 0, moultsNow: 0, moults: 0, own: 0, knocked: 0, hurt: 0, lost: 0, spared: 0, lostFight: 0,
+      cast: 0, stand: null, roped: 0, eyes: 0, eyesHalf: [], slip: 0, decoys: [], grips: [], held: [], elbows: [], smelt: [], busy: [],
+      again: 0, twice: 0, milk: [], softAttacks: 0, swings: 1, ending: false, staying: false, carry: 0,
+      oil: false, wedge: 0, dropped: 0, stuffed: 0, sprouts: 0, grown: 0, better: 0, chin: false, holding: [], raps: {}, met: {}, metEver: {}, waits: [], tight: 0, tightPer: null,
+      counts: [], early: { more: 0, times: 1 }, halfway: [], front: null, doubled: [], turned: [], fell: 0, boundless: false, pastFull: false, hp: es.run.hp, brokenBy: 0,
+      price: 0, waiting: 0, owed: 0, due: 0, dueHurts: false, shut: [], slab: null, slabbed: null, queue: [], reacting: false, now: null,
+    } satisfies Fight as unknown as Fight & Json;
+  },
   acts: {
     menu: (es, s) => (whyNotMoult(es, s) === null ? [PAYLOAD] : []),
     problem: (es, s, payload) => (payload === PAYLOAD ? whyNotMoult(es, s) : "There is no such thing to do."),

@@ -18,5 +18,5 @@ export const limbCards: CardDef[] = [
   lasts("holding", "Still Holding", "uncommon", 1, () => [], (up) => [on("limb", [does(up ? "gripMight" : "grip", 4)])], ["A limb you lose stays shut on a foe: #t0.0 damage at the end of each turn.", "A limb you lose stays shut on a foe: #t0.0 damage at the end of each turn. Might adds to it."]),
   lasts("milk", "Milk Claws", "rare", 1, () => [], (up) => [rule("milk", up ? 2 : 1)], ["When you moult, your next attack hits twice.", "When you moult, your next two attacks hit twice."]),
   lasts("twogrew", "Two Grew Back", "rare", 1, () => [], (up) => [rule("grows", up ? 2 : 1)], ["When you moult, grow one more limb.", "When you moult, grow two more limbs."]),
-  lasts("miss", "Shan't Miss It", "rare", 1, () => [], (up) => [on("gone", [draw(2), ...(up ? [shell(3)] : [])])], ["When a limb, a cast or a card is gone, draw #t0.0 cards.", "When a limb, a cast or a card is gone, draw #t0.0 cards and gain #t0.1 Shell."]),
+  lasts("miss", "Shan't Miss It", "rare", 1, () => [], (up) => [on("gone", [draw(up ? 3 : 2)])], "When a limb, a cast or a card is gone, draw #t0.0 cards."),
 ];

@@ -30,10 +30,10 @@ const MOST_OWN = 3;
 const encOf = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc : null);
 const kindOf = (card: CardId) => game.content.cards[card]!;
 
-/** A fight with the pair in it: what lasts is in play, the rest in her hand with a Plate and a Cut. */
-function begin(pair: readonly Piece[]): GameState | null {
+/** A fight with the pair in it: what lasts is in play, the rest in her hand with a Plate and a Cut, and `more` Plates and Cuts to draw. */
+function begin(pair: readonly Piece[], more: number): GameState | null {
   const held = pair.filter((p) => p.is === "card").sort((a, b) => Number(kindOf(b.id as CardId).type === "habit") - Number(kindOf(a.id as CardId).type === "habit"));
-  const deck = [...held.map((p) => ({ card: p.id as CardId, upgraded: p.up === true })), ...Array.from({ length: 14 }, (_, k) => ({ card: (k % 2 === 0 ? "plate" : "cut") as CardId, upgraded: false }))];
+  const deck = [...held.map((p) => ({ card: p.id as CardId, upgraded: p.up === true })), ...Array.from({ length: 2 + more }, (_, k) => ({ card: (k % 2 === 0 ? "plate" : "cut") as CardId, upgraded: false }))];
   let state = newRun(game, { seed: seed(7), difficulty: "hard", deck });
   state.run.relics = pair.flatMap((p) => (p.is === "relic" ? [p.id as never] : []));
   state.run.favors = pair.flatMap((p) => (p.is === "jar" ? [p.id as never] : []));
@@ -71,8 +71,8 @@ function standOf(s: GameState): Stand | null {
 const asGood = (now: Stand, was: Stand): boolean => now.goods.every((n, k) => n >= was.goods[k]!) && [...was.hand].every(([uid, dearer]) => (now.hand.get(uid) ?? Infinity) <= dearer) && [...was.can].every((k) => now.can.has(k));
 
 /** What she does over and over in a turn with these, or null where every turn tried has an end or a price. The first turn moults whenever it can, the others do what comes. */
-function endless(pair: readonly Piece[], turns: number, most: number): string | null {
-  const start = begin(pair);
+function endless(pair: readonly Piece[], turns: number, most: number, more = 12): string | null {
+  const start = begin(pair, more);
   if (start === null) return null;
   for (let k = 0; k < turns; k++) {
     let x = k * 7919 + 13;
@@ -103,5 +103,17 @@ const beside = PIECES.filter((p) => all || p.up !== false || ["pick", "drag"].in
 describe("a turn has an end or a price", () => {
   it.each(walked.map((p) => [nameOf(p), p] as const))("%s beside every other piece", (_name, p) => {
     expect(beside.flatMap((q) => endless(p === q ? [p] : [p, q], all ? 4 : 2, all ? 30 : 8) ?? [])).toEqual([]);
+  }, 600_000);
+  // With the whole deck in her hand each card that draws for nothing draws the last one played: two Lead With the Left went
+  // round for ever while she was Soft, and Split the Back with Shan't Miss It, which gave the Shell for the next moult
+  // (2026-12-23).
+  it("in a deck so thin that all of it is in her hand", () => {
+    const draws = PIECES.filter((p) => {
+      if (AGAIN.includes(nameOf(p)) || nameOf(p) === "miss+") return true;
+      const def = p.is === "card" ? kindOf(p.id as CardId) : null;
+      return def !== null && def.type !== "junk" && def.type !== "habit" && (p.up === true ? def.upgraded : def.base).cost === 0 && JSON.stringify((p.up === true ? def.upgraded : def.base).effect).includes('"op":"draw"');
+    });
+    expect(draws.length).toBeGreaterThan(5);
+    expect(draws.flatMap((p, k) => draws.slice(k).flatMap((q) => endless([p, q], 4, 20, 0) ?? []))).toEqual([]);
   }, 600_000);
 });

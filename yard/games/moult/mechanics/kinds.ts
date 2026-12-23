@@ -85,6 +85,8 @@ export type Does =
   | "drop"
   /** She moults and keeps her Shell, for n health. */
   | "skin"
+  /** She loses n health. */
+  | "pays"
   /** The shell of the foe that has just fallen is her cast, n Shell for each health it started with. */
   | "tryOn"
   /** Her shell holds any amount. */

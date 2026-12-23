@@ -1,11 +1,11 @@
 // The cards that want her Soft.
 
 import type { CardDef } from "../../../../packages/core/src/index.ts";
-import { card, does, draw, energy, hit, isSoft, just, lasts, might, next, on, own, rule, scale, some, turnStart, when } from "./kit.ts";
+import { atLeast, card, does, draw, energy, exactly, hit, isSoft, just, lasts, might, next, on, own, rule, scale, some, turnStart, when } from "./kit.ts";
 
 export const softCards: CardDef[] = [
   card("slip", "Slip", "common", 1, (up) => [does("slip", up ? 2 : 1)], ["Only while Soft. The next hit on you misses.", "Only while Soft. The next two hits on you miss."], { needs: () => ({ is: isSoft, why: "You are not Soft." }) }),
-  card("left", "Lead With the Left", "common", 0, (up) => [hit(3, up ? 2 : 1), when(isSoft, draw(1))], ["Deal #0 damage. If you are Soft, draw a card.", "Deal #0 damage twice. If you are Soft, draw a card."]),
+  card("left", "Lead With the Left", "common", 0, (up) => [hit(4, up ? 2 : 1), when(isSoft, when(atLeast(own("health"), 2), does("pays"), draw(1)))], ["Deal #0 damage. If you are Soft, lose 1 health and draw a card.", "Deal #0 damage twice. If you are Soft, lose 1 health and draw a card."], { needs: () => ({ is: [exactly(own("soft"), 0), atLeast(own("health"), 2)], why: "You would not live through it." }) }),
   card("chin", "Take It on the Chin", "common", 0, (up) => [draw(up ? scale(own("hitsComing"), 3) : 3), does("chin")], ["Draw #0 cards. This turn every hit on you goes past Shell.", "Draw =0 cards, 1 more for each hit that is coming%0. This turn every hit on you goes past Shell."], { holds: "Every hit goes past Shell already." }),
   card("count", "On One Knee", "common", 1, (up) => [does(up ? "countsTimes" : "counts", 2)], ["If you end this turn Soft, next turn you have #0 more energy and draw #0 more cards.", "If you end this turn Soft, next turn you have twice the energy and draw twice the cards."]),
   card("drop", "Drop Your Left", "uncommon", 0, (up) => [does("drop", 1, true), draw(up ? just(own("aimEights")) : 2), energy(1)], ["Double what a foe is about to hit you for. Draw #1 cards and gain #2 energy.", "Double what a foe is about to hit you for. Draw a card for every 8 it now shows%1, and gain #2 energy."], { atBlow: true, ...some(own("coming"), "Nothing is about to hit you.") }),
