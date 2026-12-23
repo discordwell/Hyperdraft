@@ -27,7 +27,7 @@ export const grown: HerBody = {
         }
         for (const [rib, open] of Object.entries(wounds ?? {})) ship.wound(Number(rib), open);
         if (hang !== undefined) ship.arms(hang);
-        if (struck !== undefined) ship.hit(struck.at, struck.harm, struck.room);
+        if (struck === null) ship.lies(); else if (struck !== undefined) ship.hit(struck.at, struck.harm, struck.room);
         if (parts !== undefined) await ship.set([...parts]);
       },
     };

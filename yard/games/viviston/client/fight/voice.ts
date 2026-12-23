@@ -19,6 +19,8 @@ const GREAT = 0.84;
 const NEXT = 60;
 /** Shields that burn within this of each other are one burning. */
 const ONE = 900;
+/** So long is the chord her voices close on. */
+const CHORD = 2900;
 /** What a ship does to her hands with an edge or a weight, by the name of the act (content/foes). */
 const EDGES: Readonly<Record<string, Weapon>> = { snip: "shears", needles: "saw", squeeze: "press", tidy: "blade" };
 
@@ -29,7 +31,7 @@ export type Voice = { readonly knows: (f: Fight) => void; readonly say: (e: Ev) 
 export function voice(): Voice {
   const kinds = new Map<string, string>();
   const whose = (id: string | null | undefined): { readonly whose: People } => ({ whose: peopleOf(kinds.get(id ?? "") ?? "") ?? "melk" });
-  let burnt = -ONE;
+  let burnt = -ONE, closed = -CHORD;
   /** What was thrown last. */
   let thrown: string | null = null;
 
@@ -103,7 +105,15 @@ export function voice(): Voice {
         if (e.by === thrown && thrown?.[0] === "f") sound.blow("ram", n, { ...whose(thrown), gain: -3 });
         return sound.dent(n, whose(id));
       }
-      case "break": return sound.hull(whose(id));
+      // The last of them is about to break: nothing sounds.
+      case "still": sound.still(60); return sound.hush();
+      // The last one is the loudest thing there is, and then her voices close; for a boss there are more of them, and lower.
+      case "break": {
+        sound.hull(e.why === undefined ? whose(id) : { ...whose(id), gain: 3 });
+        if (e.why !== undefined) { closed = performance.now(); sound.chord({ after: 420 }); }
+        return e.why === "boss" ? sound.chord({ after: 330, rate: 0.75, gain: -2 }) : undefined;
+      }
+      case "gold": return sound.rack({ gain: -6 - 0.4 * n, rate: 0.9 + 0.035 * n });
       // Her wounds.
       case "wound": strikes(e.by, n); sound.wound(n, { after: 80 }); return weighs(n).stop > 0 ? sound.deep(n, { after: 1000 * weighs(n).stop }) : undefined;
       case "knit": return e.left === 0 ? sound.seal() : sound.shut({ gain: -4 });
@@ -113,10 +123,11 @@ export function voice(): Voice {
       // Before a boss there is nothing: its music, which the shell begins with the page, waits until it pushes in, and comes with it (asked for so, 2026-12-23).
       case "hushed": return sound.still(0);
       case "pushes": sound.again(); return sound.comes({ ...whose(id), gain: 2, rate: GREAT });
-      // It is over: she lets her breath go. Or her heart stands still.
-      case "won": return sound.breath({ gain: -2 });
       case "undone": return sound.again();
+      // Her heart stands still.
       case "lost": sound.blood(null); sound.open(0); return sound.groan({ after: 160, rate: 0.92 });
+      // She lets her breath go; not into the chord.
+      case "won": return performance.now() - closed < CHORD ? undefined : sound.breath({ gain: -2 });
       case "seize": takes(e.by); return sound.leaves({ gain: -3 });
       case "stick": return takes(e.by);
       case "cut": return sound.holds(whose(e.by));

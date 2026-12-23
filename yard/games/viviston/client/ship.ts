@@ -25,8 +25,8 @@ export type Told = {
   /** Her own arms hang under her. False: they are at work, and are drawn as `Arms`. */
   readonly hang?: boolean;
   readonly view?: View;
-  /** Something struck her there just now, and it costs her so much blood. `room`: so many seconds until she is struck again, and has to lie level; left out, as long as she needs. */
-  readonly struck?: { readonly at: Spot; readonly harm: number; readonly room?: number };
+  /** Something struck her there just now, and it costs her so much blood. `room`: so many seconds until she is struck again, and has to lie level; left out, as long as she needs. `null`: the turn is over, and if she still swings she comes home at once. */
+  readonly struck?: { readonly at: Spot; readonly harm: number; readonly room?: number } | null;
 };
 
 /** What she answers. She moves, so it is asked again for every picture. */

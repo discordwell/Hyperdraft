@@ -9,7 +9,7 @@ import { late } from "./skin-paint.ts";
 
 export type Stand = Pt & { readonly rot: number };
 /** `at`: the blow, on the stage's clock; `hold`: how long all stands still for it; `secs`: from the blow till it is on the bed; `rest`: how long it takes to lie still there. `long`: its length in the stage's units; `each`: how far every one of many has to turn to lie flat. */
-export type End = { readonly goes: Goes; readonly at: number; readonly hold: number; readonly secs: number; readonly rest: number; readonly from: Stand; readonly to: Stand; readonly long: number; readonly each?: number; readonly seed: number };
+export type End = { readonly goes: Goes; readonly at: number; readonly hold: number; readonly secs: number; readonly rest: number; readonly from: Stand; readonly to: Stand; readonly long: number; readonly each?: number; readonly seed: number; /** It is Maren's own. */ readonly hers?: true };
 /** How it holds itself: what is the body's own (skin/poses.ts), how far its parts are from one another, its lids, and how much of its light and its colour is left. */
 export type Laid = Stand & { readonly roll: number; readonly recoil: number; readonly sink: number; readonly leave: number; readonly strike: number; readonly apart: number; readonly lids: number; readonly pale: number; readonly light: number; /** How fast it still beats, 1 to 0. */ readonly beat: number };
 
@@ -72,6 +72,9 @@ export function laidAt(e: End, clock: number): Laid {
     }
   }
 }
+
+/** How dark all of the water but where she lies has gone, once it is Maren who falls. */
+export const darkOf = (e: End | null, clock: number): number => (e?.hers === true ? smooth(e.hold, e.hold + 0.45 * e.secs, clock - e.at) : 0);
 
 /** How white it is with the blow: all of it as it lands, and gone with the hold. */
 export const flashOf = (e: End, clock: number): number => 1 - smooth(e.hold * 0.55, e.hold + 0.07, clock - e.at);

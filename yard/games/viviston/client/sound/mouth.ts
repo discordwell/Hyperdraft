@@ -160,6 +160,8 @@ export const sound = {
   grow: (how: How = {}): void => say("grow", { dip: 3, ...how }),
   aboard: (how: How = {}): void => say("aboard", { dip: 5, ...how }),
   home: (how: How = {}): void => say("home", { dip: 6, ...how }),
+  /** Her voices close on one chord. */
+  chord: (how: How = {}): void => say("chord", how),
   // Shields.
   /** Something fast stops dead at one. */
   stops: (how?: How): void => say("stops", how),

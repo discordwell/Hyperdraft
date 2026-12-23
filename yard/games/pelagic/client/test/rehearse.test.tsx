@@ -225,12 +225,12 @@ describe("the turn as it plays", () => {
     const scene = new Scene(b, u, new Map());
     scene.settle();
     scene.set({ ...b, playing: true, planning: false });
-    scene.play({ beat: "defeat", who: FIG.hero, how: "fall", weight: "heavy" }, 0.5);
+    scene.play({ beat: "own", move: "lost", who: FIG.hero, ms: 2800 }, 2.8);
     const her = scene.actor(FIG.hero)!;
     let low = her.y;
     for (let t = 0; t < 2.6; t += 0.016) {
       scene.step(0.016);
-      expect(her.y).toBeGreaterThan(low - 6);
+      expect(her.y).toBeGreaterThan(low - 20);
       low = Math.max(low, her.y);
     }
     expect(low).toBeGreaterThan(u.maren.y + 80);

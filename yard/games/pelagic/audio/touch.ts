@@ -6,10 +6,10 @@
 // is told by its own cue or by what changes on the page, so the press that makes it is not heard beside it.
 
 import type { PageKind, SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
-import type { Hand, Murmur, One } from "./cues.ts";
+import type { Hand, LoomSound, Murmur, One } from "./cues.ts";
 
-type Ask = SoundAsk & { readonly sound: Hand | Murmur | One };
-const ask = (sound: Hand | Murmur | One, more: Omit<SoundAsk, "sound"> = {}): Ask => ({ sound, ...more });
+type Ask = SoundAsk & { readonly sound: Hand | LoomSound | Murmur | One };
+const ask = (sound: Hand | LoomSound | Murmur | One, more: Omit<SoundAsk, "sound"> = {}): Ask => ({ sound, ...more });
 
 /** What a page holds beside its kind: what is open over it and what of the turn is set. client/audio.ts reads it off the model. */
 export type Held = {
@@ -62,6 +62,17 @@ export const PLACE = "place:";
 /** `<sound>@<rate>`: no two the same. */
 const murmur = (said: string): Ask => ask(said.split("@")[0] as Murmur, { rate: Number(said.split("@")[1] ?? 1) });
 const placed = (what: Touch, on: Touched): Ask | null => (what === "back" && on.id.startsWith(PLACE) ? murmur(on.id.slice(PLACE.length)) : null);
+
+/** What is heard of a boss as it comes in (client/looms.ts) is said so too, by the stage, at the moment it is seen. */
+export const LOOM = "looms:";
+/** How far the music sinks under each. */
+const SINKS: Readonly<Partial<Record<LoomSound, number>>> = { "boss.hush": 46, "boss.nears": 46 };
+const loomed = (what: Touch, on: Touched): Ask | null => {
+  if (what !== "back" || !on.id.startsWith(LOOM)) return null;
+  const [sound, ready] = on.id.slice(LOOM.length).split("@") as [LoomSound, string?];
+  // Asked for once ahead of time and not heard: the shell draws a sound when it is first wanted, and these are wanted to the moment.
+  return ask(sound, ready === undefined ? { dip: SINKS[sound] ?? 10 } : { gain: -100 });
+};
 
 /** A fish is a bigger thing in the hand than a card, and a pearl a smaller one. */
 const heldRate = (on: Touched): Omit<SoundAsk, "sound"> => (on.id.startsWith("follower:") ? FISH : /^stone:/.test(on.id) ? { rate: 1.18 } : {});
@@ -144,7 +155,7 @@ export function hand(now: () => number): { readonly touch: (what: Touch, on: Tou
   };
   return {
     touch: (what, on) => {
-      const place = placed(what, on);
+      const place = placed(what, on) ?? loomed(what, on);
       if (place !== null) return place;
       const a = of(what, on);
       if (a !== null) quietUntil = now() + (what === "over" ? SWEEP : AFTER_ONE);
