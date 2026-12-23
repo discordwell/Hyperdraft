@@ -154,7 +154,7 @@ What each one was, and whether somebody who meets it can tell why. Prices, gains
 | Signal | The reason it gets |
 |---|---|
 | An Arm Overdue (`sister`) | Maud hires out arms; one of us came aboard in one of hers and never gave it back, so her fitter has come for it. |
-| One Degree Too Warm (`usher`) | At the Court everybody has the same body heat by law; Low Fever had a human body made for himself, which is warmer than that, and his ship threw him out for having a fever. A player reads only the fever (asked for so, 2026-12-23: the plain fact, and nothing that has to be worked out). |
+| An Officer Thrown Out (`usher`) | At the Court everybody has the same body heat by law; Low Fever had a human body made for himself, which is warmer than that, and his ship threw him out for having a fever. A player reads only the fever (asked for so, 2026-12-23: the plain fact, and nothing that has to be worked out). |
 | The Stowaway (`knocking`) | A stowaway lives in one of our containers on what is in it. |
 | The Sleeping Sentry (`asleep`) | A Melk sentry at his lance, whom nobody has relieved for days, because his gang has run. |
 | An Arm for Hire (`rentedArm`) | A dock's crane is broken, and we have the only arms that size. |
