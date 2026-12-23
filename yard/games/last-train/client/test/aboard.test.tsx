@@ -16,17 +16,18 @@ import { sceneOf } from "../scene.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
 import { carsNumbered, enemyPlate } from "../table.tsx";
+import { CARRIAGE_SHORT } from "../wiki.tsx";
 import { redraw, tagsWith } from "./page-at.tsx";
 
 const SIZES = [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const;
 
 /** A fight with a Buckshot on carriage 1 and a Steam Hammer in the hand, his bill on both, and these riders. */
-function fought(riders: readonly string[], billed: boolean): Store<Shape> {
+function fought(riders: readonly string[], billed: boolean, taken = false): Store<Shape> {
   const s = between({ cards: ["buckshot", "steam_hammer"] });
   const uid = (key: string): number => Number(Object.entries(s.run.deck).find(([, c]) => String(c!.card) === key)![0]);
   const [buckshot, hammer] = [uid("buckshot"), uid("steam_hammer")];
   const train = runTrain(s);
-  s.run.mech = { ...s.run.mech, [TRAIN]: { ...train, riders: riders as never, road: { ...train.road, bills: billed ? [buckshot, hammer] : [] } } };
+  s.run.mech = { ...s.run.mech, [TRAIN]: { ...train, ...(taken ? { backCar: "taken" as const } : {}), riders: riders as never, road: { ...train.road, bills: billed ? [buckshot, hammer] : [] } } };
   const inner: GameState = edit(inFight(s, "a1_rustlers"), (es, t) => {
     const { piles } = es.enc;
     piles.hand = [{ uid: hammer as never, paired: false }];
@@ -63,6 +64,14 @@ describe("the train as it fights", () => {
       for (const riders of [["lookout"], ["mabel"]]) {
         const page = redraw(fought(riders, false), size, form);
         expect(tagsWith(page.markup, { "data-then-act": null }).length, `${form} ${riders[0]}`).toBe(riders[0] === "lookout" ? 2 : 0);
+      }
+  });
+
+  it("says on the caboose that the train is a carriage short, while the Hangman has one, and only then", () => {
+    for (const [form, size] of SIZES)
+      for (const taken of [true, false]) {
+        const [caboose] = tagsWith(redraw(fought([], false, taken), size, form).markup, { "data-figure-said": "caboose" });
+        expect(JSON.stringify(caboose).includes(CARRIAGE_SHORT), `${form} ${taken}`).toBe(taken);
       }
   });
 

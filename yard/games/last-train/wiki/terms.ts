@@ -132,7 +132,7 @@ export const terms: GameTerms = {
       forms: ["carriages?"],
       short: "A place on your train for one card. Lay a card on an empty one, and it couples when you end your turn. Loaded, the carriage does its card's Couple line then and in every pass.",
       page: [
-        `You start a run with ${START}, numbered from the locomotive back. Each Pick-up adds one, up to ${MOST}.`,
+        `You start a run with ${START}, numbered from the locomotive back. Each Pick-up adds one, up to ${MOST}. Late in Act 1 ${inside(foe("hangman"))} takes your back one, and you have it again once that foe is beaten.`,
         `${fit("old_flatcar")} adds ${numberWord(fittingNumber("old_flatcar", "moreCars"))} more, even past ${MOST}. ${fit("flying_switch")} takes one away.`,
         "A carriage with a card on it is loaded, whether the card works or not. It costs no more energy. It activates once as its card couples, then once in each pass, unless a foe stands on it or Drag holds it.",
         "The card stays on the train, and out of your draw, until the fight ends or its carriage is destroyed.",
@@ -970,6 +970,7 @@ export const terms: GameTerms = {
   asks: {
     [`t:${T.locomotive}`]: ["engine", "loco"],
     [`t:${T.carriage}`]: ["flatcar", "flatcars", "slot", "slots", "empty space", "how many carriages", "longer train", "room on the train", "car", "cars", "wagon", "wagons", "coach", "coaches", "coupled card", "coupled cards", "laid card", "card on the train", "cards on the train"],
+    [`t:${T.backCar}`]: ["carriage taken", "missing carriage", "carriage is missing", "fewer carriages", "one carriage fewer", "one less carriage", "lost my back carriage", "train is shorter"],
     [`t:${T.play}`]: ["play a card", "playing a card", "use a card"],
     [`t:${T.lay}`]: ["put a card on the train", "put on a carriage", "place a card", "take a card back", "undo a lay"],
     [`t:${T.couple}`]: ["attach", "hitch", "connect", "add to the train", "hook up"],

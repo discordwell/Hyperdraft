@@ -199,6 +199,17 @@ function saysOf(id: string): TipWords {
   return { title: `${t.name.charAt(0).toUpperCase()}${t.name.slice(1)}`, line: t.short };
 }
 
+/** Said wherever the train is a carriage short: the chart's note and the caboose in a fight. */
+export const CARRIAGE_SHORT = "Your train is a carriage short until you beat the Hangman Express.";
+/**
+ * The caboose while he has her back carriage. Regression (a player's run on Hard, 2026-12-23): Mabel's stop gave a
+ * carriage, the fight after it had as many as the one before, and nothing in the fight said why.
+ */
+function cabooseShort(): TipWords {
+  const w = saysOf("caboose");
+  return { ...w, line: `${w.line} ${CARRIAGE_SHORT}` };
+}
+
 /** A mark of the chart's key with what it means when pointed at: the trouble's own term. Plain for a mark of other words. */
 export function MarkSaid(props: { readonly trouble: Trouble | null; readonly style: CSSProperties; readonly children: ReactNode }) {
   const tip = useTip(props.trouble === null ? { title: "", line: "" } : saysOf(props.trouble), { page: props.trouble === null ? null : `t:${props.trouble}` });
@@ -221,14 +232,14 @@ function FigureSaid(props: { readonly figure: string; readonly rect: Rect; reado
  * `aimed`: the foe the sight is on while a press on another moves it there. Regression (a player's run on Hard,
  * 2026-12-23): a press on it, to be sure of the sight, opened its wiki page over the lever, which took the next pull.
  */
-export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid: number) => EnemyView | undefined; readonly plateOf: (e: EnemyView, place: FoePlace) => PlateModel; readonly aimed: number | null }) {
+export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid: number) => EnemyView | undefined; readonly plateOf: (e: EnemyView, place: FoePlace) => PlateModel; readonly aimed: number | null; readonly short: boolean }) {
   const { l } = props;
   const phone = useForm() === "phone";
   const box = (r: Rect): Rect => (phone ? pressed(r) : r);
   return (
     <>
       <FigureSaid figure="engine" rect={box(l.engine.box)} words={saysOf("locomotive")} page="t:locomotive" />
-      <FigureSaid figure="caboose" rect={box(l.caboose.box)} words={saysOf("caboose")} page="t:caboose" />
+      <FigureSaid figure="caboose" rect={box(l.caboose.box)} words={props.short ? cabooseShort() : saysOf("caboose")} page="t:caboose" />
       {l.foes.map((f) => {
         const e = props.foe(f.uid);
         return e === undefined ? null : <FigureSaid key={f.uid} figure={f.id} rect={box(f.box)} words={{ title: e.name, line: props.plateOf(e, f.place).tip ?? "" }} page={foePage(String(e.enemy))} acts={props.aimed === f.uid} />;
