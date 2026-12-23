@@ -523,7 +523,7 @@ def _two(*names: str) -> list[str]:
     return [n for n in names for _ in range(2)]
 
 
-# How many of each a deck holds was settled by matches of Hard, and of Regular, against itself: no pairing worse than 60 to 40 on either.
+# How many of each a deck holds was settled by matches of Hard against itself: no pairing worse than 60 to 40. On Regular the horrors win 63 in 100 against the builder.
 DECKS: dict[str, list[str]] = {
     "builder": [*_two("Steve's Helper", "Villager Mason", "Panda Forager", "Wolf Pack", "Village Reinforcements", "Crafting Table", "Furnace",
                       "Farm Plot", "Chest", "Village Watchtower", "Iron Door", "Beacon", "Alex's Scout"),
