@@ -1,7 +1,7 @@
 // His camera's picture (look.ts: being tried, off for everybody; asked for so, 2026-12-23): what stood in the strip on top
 // stands in the four corners of its viewfinder. Top left the red REC light and the stop's name, under them who watches;
 // top right the battery, which is his health, with his trophies under it; bottom left the tape's counter with his money
-// and the stack of tapes that is his deck; the way through the act runs along the lower edge. And the rail his hand hangs on.
+// and the stack of tapes that is his deck; the way through the act runs along the lower edge.
 
 import type { CSSProperties, ReactNode } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
@@ -167,8 +167,6 @@ export function Finder(props: {
   return (
     <div data-region="run-bar" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
       <Angles w={size.w} h={size.h} />
-      {/* How rare a card is waits until it is pointed at: white tags beside grey ones were read as cards that can be played and cards that cannot (a first look, 2026-12-23). */}
-      <style>{"[data-hangs] [data-rarity-mark] { visibility: hidden; }"}</style>
       <div className="display" style={{ position: "absolute", left: 24, top: 18, display: "flex", alignItems: "center", gap: 14, fontSize: "var(--fs-lg)", lineHeight: "30px", zIndex: "var(--z-live)", ...ON_PICTURE }}>
         <Rec on={props.live} />
         <span>
@@ -274,34 +272,3 @@ export function PhoneFinder(props: {
     </div>
   );
 }
-
-// ---- the rail and what hangs on it ----------------------------------------------------------------------------------------
-
-/** The lowest rail of his cage across the picture, `h` high, with what the video has played of the room in its groove. */
-export function Rail(props: { readonly w: number; readonly h: number; readonly children?: ReactNode }) {
-  const { w, h } = props;
-  return (
-    <span {...{ [ATTR.dress]: "item" }} aria-hidden="true" style={{ position: "absolute", left: 0, top: -h / 2, width: w, height: h, pointerEvents: "none", boxSizing: "border-box", borderTop: `2px solid ${PALETTE.ink}`, borderBottom: `2px solid ${PALETTE.ink}`, background: `linear-gradient(${PALETTE.paper}, ${PALETTE.steel} 30%, ${PALETTE.steelDark} 85%, ${PALETTE.concrete})`, boxShadow: `0 4px 6px ${PALETTE.ink}` }}>
-      <span style={{ position: "absolute", left: 0, right: 0, top: h / 2 - 2, height: 0, transform: "scaleY(0.6)" }}>{props.children}</span>
-    </span>
-  );
-}
-
-/**
- * The peg a snapshot hangs by, as on a line: over the rail and on the snapshot's edge, `bite` of it over the card. In his
- * pink where the card can be played, in bare steel where it cannot.
- */
-export function Peg(props: { readonly plays: boolean; readonly w: number; readonly drop: number; readonly bite: number; readonly wide?: number }) {
-  const h = props.drop + props.bite;
-  const wide = props.wide ?? 15;
-  return (
-    <svg aria-hidden="true" width={wide} height={h} viewBox={`0 0 ${wide} ${h}`} style={{ position: "absolute", left: props.w / 2 - wide / 2, top: -props.drop, pointerEvents: "none", overflow: "visible" }}>
-      <rect x="1" y="1" width={wide - 2} height={h - 2} rx="3" style={{ fill: props.plays ? PALETTE.chalk : PALETTE.steelDark, stroke: PALETTE.ink }} strokeWidth="2" />
-      <path d={`M${wide / 2} 3V${h - 3}`} style={{ stroke: PALETTE.ink }} strokeWidth="1.5" />
-      <path d={`M1 ${h * 0.42}H${wide - 1}`} style={{ stroke: props.plays ? PALETTE.paper : PALETTE.steel }} strokeWidth="3" />
-    </svg>
-  );
-}
-
-/** What makes a card of the hand a snapshot: white to its edge, a small round at its corners, its shadow on what is behind it. */
-export const SNAPSHOT = { "--radius-card": "4px", filter: `drop-shadow(0 3px 4px ${PALETTE.ink})` } as CSSProperties;

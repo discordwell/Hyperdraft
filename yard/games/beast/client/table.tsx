@@ -66,7 +66,8 @@ import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, gapStand, lastRoom, lineUp,
 import { phoneFightLayout } from "./phone/fight.tsx";
 import { wrap } from "./phone/rect.tsx";
 import { firstSentence } from "./plate-signs.ts";
-import { HANG, HEAD, LOOK, corners } from "./look.ts";
+import { UNDER_RAIL } from "./hang.ts";
+import { HAND, HEAD, LOOK, corners } from "./look.ts";
 
 export { HERO };
 /** A thing's figure id: the template's name for `thingFigure`, kept for the files that read it (beats, facts, views). */
@@ -636,8 +637,8 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   // In the look that is being tried (look.ts) the picture goes to the edges, and what stands in its corners has its own room.
   const tried = LOOK !== null;
   const head = tried ? HEAD : CAPTION_ROOM;
-  const handX = tried ? HANG.left : HAND_X;
-  const endColumn = tried ? END_COLUMN - HANG.right : END_COLUMN;
+  const handX = tried ? HAND.left : HAND_X;
+  const endColumn = tried ? END_COLUMN - HAND.right : END_COLUMN;
   const corner = tried ? corners(i.box.size) : null;
   // The band grows with its cards.
   const bandH = BAND_H + slot.h - SLOT.h;
@@ -826,7 +827,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     counts,
     dares: { ...counts, y: counts.y - 34 },
     notes: { ...counts, y: counts.y - 68 },
-    hand: { x: win.x + handX, y: bandTop + (tried ? HANG.drop : 18), w: handW, h: slot.h + 8 },
+    hand: { x: win.x + handX, y: bandTop + UNDER_RAIL, w: handW, h: slot.h + 8 },
     ends,
     undo: { x: ends.x + ends.w + 1, y: disc.y + (disc.h - UNDO) / 2, w: UNDO, h: UNDO },
     choice: { x: endsX + 8, y: bandTop + 30, w: endColumn - 16 - UNDO_W, h: 40 },
@@ -842,7 +843,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     refusal: { x: win.x + 16, y: Math.round(stage.y + stage.h * 0.42), w: w - 32, h: 30 },
     camera,
     // On the rail every card hangs from its upper edge, however tall it is.
-    slots: (count) => (tried ? handSlots(count, handW, count >= HANG.many ? { ...slot, gap: HANG.tight } : slot).map((r) => ({ ...r, y: 0 })) : handSlots(count, handW, slot)),
+    slots: (count) => handSlots(count, handW, tried && count >= HAND.many ? { ...slot, gap: HAND.tight } : slot).map((r) => ({ ...r, y: 0 })),
   };
   return { layout, floor };
 }

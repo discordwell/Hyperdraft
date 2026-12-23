@@ -46,10 +46,9 @@ import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, 
 export const GAP = 6;
 /** A plate's height: one row in a tap's height, as the shell's phone plate stands (statuses beside its health). */
 export const PLATE_H = TAP;
-/** Between the two rows of a crowd's lines; between the feet and the plates (the video's timeline stands in it). */
+/** Between the two rows of a crowd's lines; between the feet and the plates. */
 export const ROW_GAP = 4;
 export const UNDER_FEET = 6;
-export const TIMELINE_H = 4;
 /** A hand tab's height at the smallest and largest phone height: a name in two lines and its marks' row. */
 export const TAB_H = { short: 56, tall: 64 } as const;
 /** The ends' column at the narrowest and widest phone: END TURN's disc and words in a row, its forecast's chips under. */
@@ -374,7 +373,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   // The right corner over the ends: the channel's mark at its top right, the dares and notes beside and under it.
   const mark: Rect = { x: W - SIDE - MARK, y: capBottom + 4, w: MARK, h: MARK };
   const dares: Rect = { x: endsX, y: capBottom + 4, w: endsW - MARK - 4, h: Math.max(TAP, plateTop - UNDER_FEET - 4 - (capBottom + 4)) };
-  const timeline: Rect = LOOK === null ? { x: SIDE, y: plateTop - UNDER_FEET + 1, w: W - 2 * SIDE, h: TIMELINE_H } : { x: 0, y: handTop - 7, w: endsX - 4, h: 8 };
+  const timeline: Rect = { x: 0, y: handTop - 7, w: endsX - 4, h: 8 };
 
   // The fallen lie on the floor clear of him, his camera, every home, the open cage at its largest and the right corner
   // (the dares) over the ends.
@@ -384,7 +383,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
 
   const bars = fightBarSlots(W);
   // Where his health stood under him, in the look with the battery in the corner: the two piles, beside the hand they feed.
-  const slots = LOOK !== "frame" ? bars : { ...bars, draw: { x: SIDE, y: plateTop, w: 58, h: PLATE_H }, discard: { x: SIDE + 62, y: plateTop, w: 58, h: PLATE_H } };
+  const slots = LOOK === null ? bars : { ...bars, draw: { x: SIDE, y: plateTop, w: 58, h: PLATE_H }, discard: { x: SIDE + 62, y: plateTop, w: 58, h: PLATE_H } };
   const refusal = phoneRefusal({ size: i.box.size, phone: { caption } }, W / 2);
   return {
     size: { w: W, h: H },

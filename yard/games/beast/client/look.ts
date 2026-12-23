@@ -1,14 +1,11 @@
 // A look of the page that is being tried, off for everybody: `?look=frame` draws the picture as his camera's own, with no
-// strip on top (asked for so, 2026-12-23: "NO STRIP ON TOP. The four corners of a viewfinder"). `frame-b` is the same with
-// the battery at his feet in a fight. Here is the switch and where the corners stand; finder.tsx draws them. Pure.
+// strip on top (asked for so, 2026-12-23: "NO STRIP ON TOP. The four corners of a viewfinder"). Here is the switch and where the corners stand; finder.tsx draws them. Pure.
 
 import type { DesignBox, Rect, Size } from "../../../packages/shell/src/game.ts";
 
-export type Look = "frame" | "frame-b";
-
 const asked = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("look");
 /** The look asked for in the address, or null: the page as everybody has it. */
-export const LOOK: Look | null = asked === "frame" || asked === "frame-b" ? asked : null;
+export const LOOK: "frame" | null = asked === "frame" ? asked : null;
 
 /** How far the bright angles stand in from the picture's edge, how long each arm is, and how thick. */
 export const ANGLE = { inset: 8, arm: 38, w: 3 } as const;
@@ -42,16 +39,9 @@ export function corners(size: Size): { readonly battery: Rect; readonly money: R
 
 /**
  * What the hand's band gives the corner at its left, and takes back at its right, so that a hand of eleven hangs as wide
- * as it lay; how far the snapshots hang under the rail, and the gap between many.
+ * as it did; and the gap between many.
  */
-export const HANG = { left: SIDE + TAPE.w + 6, right: 8, drop: 27, tight: 2, many: 8 } as const;
-
-/** The angle a snapshot hangs at, in degrees: its own, from its card, and less for a narrow one, whose words are small. */
-export function tiltOf(uid: number, w: number): number {
-  const turn = ((uid * 47) % 19) / 9 - 1;
-  const least = turn < 0 ? -0.35 : 0.35;
-  return (turn * 1.5 + least) * (w < 120 ? 0.5 : 1);
-}
+export const HAND = { left: SIDE + TAPE.w + 6, right: 8, tight: 2, many: 8 } as const;
 
 /** On a phone: everything along the top edge, a finger high. The deck's label is as wide as its count needs. */
 export function phoneCorners(size: Size, deckLetters: number): { readonly rec: { readonly x: number }; readonly money: Rect; readonly deck: Rect; readonly battery: Rect } {

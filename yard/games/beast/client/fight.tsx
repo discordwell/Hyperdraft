@@ -79,8 +79,10 @@ import { BOSSES_LATER, gameAt } from "./acts.ts";
 import { lastDoor, slamFor } from "./last-door.ts";
 import { DeckItem, deckCount, deckSays } from "./bag.tsx";
 import { DeskBar } from "./desk-bar.tsx";
-import { Battery, Finder, Peg, Rail, SNAPSHOT } from "./finder.tsx";
-import { HANG, HEAD, LOOK, tiltOf } from "./look.ts";
+import { Finder } from "./finder.tsx";
+import { UNDER_RAIL } from "./hang.ts";
+import { HEAD, LOOK } from "./look.ts";
+import { HANGS, HUNG_CSS, Peg, Rail, comesForward, hangs, useSwings } from "./rail.tsx";
 import type { Raised } from "./raised.tsx";
 import { Fingers, Rot, behindAt } from "./behind.tsx";
 import { FitsMark, fitsSlip } from "./slip.tsx";
@@ -2191,6 +2193,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     if (pointed !== null && peek === null) setPeek(null);
   }, [pointed, peek]);
   const cardEls = useRef(new Map<number, HTMLElement>());
+  const handRef = useRef<HTMLDivElement>(null);
+  useSwings(handRef);
   const handSig = (presentedHand(m)?.hand ?? []).map((h) => h.uid).join(",");
   useLayoutEffect(() => {
     if (pointed !== null && !stillPointed(cardEls.current.get(pointed))) setPeek(null);
@@ -2450,7 +2454,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           act={chapterAct(m)}
           size={l.size}
           live
-          plate={LOOK === "frame-b" ? null : { ...heroModel, statuses: [] }}
+          plate={{ ...heroModel, statuses: [] }}
           money={{ gold: o.run.gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE } }}
           deck={{ ...deckSays(o, true), open: () => send({ kind: "drawer", open: "deck" }) }}
           held={<Held o={o} />}
@@ -2519,8 +2523,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* One row high while its second would stand empty: it was seen as a white half from every fight's first second (the coordinator, 2026-12-23). */}
       {LOOK === null ? (
         <Plate plate={heroModel} name="You" rect={l.heroPlate} emptyRow={dareOnPlate(heroModel.statuses.length, dareChips)} style={lowPlate(hp, o.run.maxHp)} />
-      ) : LOOK === "frame-b" ? (
-        <Battery plate={heroModel} rect={l.heroPlate} emptyRow={dareOnPlate(heroModel.statuses.length, dareChips)} />
       ) : (
         heroModel.statuses.length > 0 && <div className="plate" style={{ ...at(l.heroPlate), height: undefined, width: undefined, padding: 4, zIndex: "var(--z-live)" }}><StatusRow figure={HERO} statuses={heroModel.statuses} u={1} /></div>
       )}
@@ -2537,7 +2539,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </span>
         </div>
       )}
-      {preview !== null && <HeroAfter preview={preview} block={v?.block ?? enc.block} hp={hp} plate={LOOK === "frame" && l.battery !== undefined ? { ...l.battery, y: l.battery.y + l.battery.h + 62 } : l.heroPlate} />}
+      {preview !== null && <HeroAfter preview={preview} block={v?.block ?? enc.block} hp={hp} plate={LOOK !== null && l.battery !== undefined ? { ...l.battery, y: l.battery.y + l.battery.h + 62 } : l.heroPlate} />}
       {/* No number of the fight before the replay has dealt it (the recipe, step 6: a step that cuts to a fight through
           another cut draws its page before the fight's start folds in). */}
       <CardBox cards={held.box} next={nextHand} spot={boxSpot(l, false)} o={o} />
@@ -2625,10 +2627,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         style={{ position: "absolute", ...band, borderTop: "var(--stroke-hair) solid var(--line)", ...(dress === null ? {} : { borderBottomLeftRadius: dress.frame.radius, borderBottomRightRadius: dress.frame.radius }) }}
       >
         {/* The video's timeline: played as far as the room is caged, loaded as far as the open cage holds (LN18, LN26). */}
-        {dress?.timeline !== undefined && onRail(band.width, dress.timeline((cage?.caged ?? caged.length) / Math.max(1, total), band.width, inCage / Math.max(1, total), total, coming.length))}
+        {dress?.timeline !== undefined && <Rail w={band.width} h={20}>{dress.timeline((cage?.caged ?? caged.length) / Math.max(1, total), band.width, inCage / Math.max(1, total), total, coming.length)}</Rail>}
         <RoomSpot width={band.width} words={roomWords(total, cage?.caged ?? caged.length, inCage, coming.length)} />
         {/* Its own stacking context: the fan's order and the peek over it stay under the page's panels, drawers and tips. */}
-        <div data-zone={ZONE.hand} style={{ position: "absolute", left: l.hand.x - l.window.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}>
+        <style>{HUNG_CSS}</style>
+        <div ref={handRef} data-zone={ZONE.hand} style={{ position: "absolute", left: l.hand.x - l.window.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}>
           {inHand.length > 0 && <div {...{ [TIP_SPARE]: "" }} aria-hidden="true" style={{ position: "absolute", left: inHand[0]!.x, top: inHand[0]!.y, width: inHand.at(-1)!.x + inHand.at(-1)!.w - inHand[0]!.x, height: inHand[0]!.h, pointerEvents: "none" }} />}
           {slots.map((r, i) => {
             const h = inSlot[i];
@@ -2666,6 +2669,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             // says why when pointed at (round 1's lookers, 2026-12-11; T3-noise-count (3)).
             const dead = choice === null && !h.playable && plays.length === 0;
             const up = r.spine || choice !== null || plays.length === 0 || drag !== null || back?.uid === h.uid ? 0 : aim === h.uid ? UP.picked : peek === h.uid ? UP.pointed : 0;
+            const rests = !r.spine && up === 0 && peek !== h.uid && aim !== h.uid;
             const bet = betOf(o, h);
             const noWin = bet !== null && bet > enc.enemies.length && !r.spine ? <DareNoWin bet={bet} left={enc.enemies.length} /> : null;
             // The card made better, on a right-click or a long press (raised.tsx); its tooltip says so.
@@ -2739,8 +2743,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   send({ kind: "local", msg: does === "drop" ? { t: "drop" } : { t: "aim", card: h.uid } });
                 }}
               >
-                {LOOK !== null && !r.spine && up === 0 && aim !== h.uid && <Peg plays={!dead} w={r.w} drop={HANG.drop + 5} bite={7} />}
-                <div {...(LOOK !== null && up === 0 && peek !== h.uid ? { "data-hangs": "" } : {})} style={{ ...standsUp(up, astray && aim === h.uid), ...(LOOK === null ? {} : hangs(h.uid, r, up, aim === h.uid || peek === h.uid)) }}>
+                {!r.spine && up === 0 && aim !== h.uid && <Peg plays={!dead} w={r.w} drop={UNDER_RAIL + 5} bite={7} />}
+                <div {...(rests ? { [HANGS]: "" } : {})} style={{ ...standsUp(up, astray && aim === h.uid), ...(r.spine ? {} : rests ? hangs(h.uid, r.w) : comesForward(up)) }}>
                   {rot !== undefined && <Rot uid={h.uid} so={rot} w={r.spine ? r.inSight : r.w} h={r.h} turn={i} />}
                   <RaisedFace card={h} uid={h.uid} o={o} w={r.w} h={r.h} side="above">
                     {control}
@@ -2804,12 +2808,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     </div>
   );
 }
-
-/** The timeline where it stands: on the band's edge, or in the groove of the rail the hand hangs on (look.ts). */
-const onRail = (w: number, timeline: ReactNode): ReactNode => (LOOK === null ? timeline : <Rail w={w} h={20}>{timeline}</Rail>);
-
-/** A snapshot on its clip: at its own small angle, straight and in front while it is pointed at (look.ts). */
-const hangs = (uid: number, r: HandSlot, up: number, straight: boolean): CSSProperties => ({ ...SNAPSHOT, transformOrigin: "50% 0", transform: straight || r.spine ? `translateY(${-up}px)` : `rotate(${tiltOf(uid, r.w)}deg)` });
 
 /**
  * The fight's keys: E presses the next-video disc, H holds the door while the pack offers it; each key is named in its

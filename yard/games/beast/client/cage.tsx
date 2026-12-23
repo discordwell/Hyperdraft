@@ -58,7 +58,6 @@ import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { Leaving } from "./one-hand.tsx";
 import { CHALK, PALETTE } from "./skin.tsx";
-import { LOOK } from "./look.ts";
 import { ENDS, ENDS_UNDER, countedWhy, encounterOf, endDisc, endTurnColumn, statusLine } from "./table.tsx";
 import { FORFEIT } from "./beats.tsx";
 import { filled, rising, useRises, useMoves, useStanding } from "./door.tsx";
@@ -1340,14 +1339,10 @@ export function FreeCards(props: { readonly n: number; readonly inControl?: "wid
   const tip = useTip({ title: "Every card is free", line: "You can play your whole hand, every turn." });
   const hand = encounterOf(useSnap().obs as BeastObs | null)?.hand.length ?? 0;
   if (props.n === 0) return null;
-  // In the look being tried (look.ts) it says of how many, and that they can be played: "5 CARDS FREE" was read as a price alone (a first look, 2026-12-23).
-  const [lead, words] =
-    props.inControl === "narrow" ? ["", " FREE"]
-    : LOOK === null ? ["", props.n === 1 ? " CARD FREE" : " CARDS FREE"]
-    : hand > props.n ? ["", ` OF ${hand} FREE TO PLAY`]
-    : [hand > 1 ? "ALL " : "", " FREE TO PLAY"];
+  // Of how many, and that they can be played: "5 CARDS FREE" was read as a price alone, and whether it was the whole hand was a guess (a first look, 2026-12-23).
+  const [lead, words] = props.inControl === "narrow" ? ["", " FREE"] : hand > props.n ? ["", ` OF ${hand} FREE TO PLAY`] : [hand > 1 ? "ALL " : "", " FREE TO PLAY"];
   return (
-    <span {...(props.inControl === undefined ? tip : {})} data-free-cards={String(props.n)} className="display" style={{ ...(props.inControl === undefined ? { fontSize: 16, lineHeight: 1.25 } : { fontSize: 11, lineHeight: 1, ...(LOOK === null ? {} : { letterSpacing: 0 }) }), whiteSpace: "nowrap", flex: "none" }}>
+    <span {...(props.inControl === undefined ? tip : {})} data-free-cards={String(props.n)} className="display" style={{ ...(props.inControl === undefined ? { fontSize: 16, lineHeight: 1.25 } : { fontSize: 11, lineHeight: 1, letterSpacing: 0 }), whiteSpace: "nowrap", flex: "none" }}>
       {lead}
       <span data-value-of={VALUE.free}>{props.n}</span>
       {words}
