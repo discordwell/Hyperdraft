@@ -2,7 +2,7 @@
 // `docs/yard/delve/story/synthesis.md`. The owner sent the stage back (LN48, 2026-12-10: "I just expected more Minecraft
 // reference and less like, 'Oh you're underground and chasing down the sun.'"), so this replaces the story of the buried
 // sun whole. Its base is draft-3 of round 3; the shape of the data and the foes kept kind for kind are draft-2's. The
-// fifteen story checks of `packages/lint/src/story` read it (harness/checks/story/). Section numbers are synthesis.md's.
+// fifteen story checks of `packages/lint/src/story` read it. Section numbers are synthesis.md's.
 //
 // Every key here names a role, never the title or the hook (LN12, the owner, 2026-12-08: "no identifier in code or
 // content carries the title or the hook, so changing either later is cheap"). People are roles (`player`, `villain`,

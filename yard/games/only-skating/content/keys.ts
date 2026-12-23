@@ -264,6 +264,7 @@ export const PART_KEYS = [
   "pit_pass",
   "swellbow",
   "no_skating_sign",
+  "velvet_rope",
   "heavy_wheels",
   "kicker",
   "sawdust",

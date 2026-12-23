@@ -6,7 +6,7 @@ import { KIND_KEYS, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
 import { isStarter } from "../mechanics/cage/deals.ts";
 
 /** How much more a starter does: the number to turn. Too strong, one and a half; too weak, two and a half. */
-const TIMES = 2;
+export const TIMES = 2;
 
 /** One operation's number, and what it is here: a calm leaves half as much panic, and a Loud number stays as it is. */
 function more(op: Op): readonly [string, number] | null {

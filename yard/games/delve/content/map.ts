@@ -39,7 +39,7 @@ export const MAP: MapRules = {
     vein: { does: { does: "fight", tier: "elite" }, word: "Hard fight", weight: 2 },
     // Up to the house. The bunk: a night there is spent one way (2026-12-22; mechanics/course/bunk.ts): asleep, which mends
     // health, or up with Keld for a raise, or with a card on the fire. The run carries no food (A4: ask A4-bread, the owner's).
-    bunk: { does: { does: "either", of: ["rest"], acts: "raise a card for nothing, or burn one" }, word: "Rest", weight: 1 },
+    bunk: { does: { does: "either", of: ["rest"], acts: "raise a card for nothing, or burn every copy of one" }, word: "Rest", weight: 1 },
     // An event (A4 r3, 2026-12-19; LN469, LN480): one drawn at random from the act's pool as the run comes to it
     // (content/events.ts), two or three choices, each with a price or a gamble. Keld's bench, which stood here and gave a
     // card for nothing, is one of the pool. The kind keeps its id and weight, so every seed's map and every save's stands.

@@ -8,6 +8,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { firstFight } from "../facts.tsx";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { newRun, observe, playerView, seed, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, GameClient, GameShape } from "../../../../packages/shell/src/game.ts";
@@ -23,23 +24,26 @@ import { art, aspectOf, stage } from "../art.tsx";
 import { Fight } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { HAND_LAY, trainLayout } from "../layout.tsx";
+import { NO_RIDING } from "../rail/parts.ts";
 import type { AshView, LtObs, LtState, LtView, Model, Shape, TrainView } from "../shape.tsx";
+import { faceOf } from "../shape.tsx";
 import { skins } from "../skin.tsx";
+import { viewAt } from "../table.tsx";
 
 const trainOf = (g: GameState): TrainState | null => (g.screen.screen === "encounter" ? ((g.screen.enc.mech as Record<string, unknown>)["train"] as TrainState) : null);
 
-/** The page's observation of a state: the pack's, its plays and ends of the turn, nothing marked to lay. */
+/** The page's observation of a state: the pack's, its plays and ends of the turn, nothing laid. */
 function look(s: LtState): LtObs {
   const o = observe(game, s.inner);
   const legal = o.legal.map((l) => ({ key: l.key as unknown as ActionKey, action: { t: "inner" as const, action: l.action } }));
   if (o.screen.view !== "encounter") return { inner: o, lays: [], seam: [], fight: null, legal };
   const mech = o.screen.mech as Record<string, unknown>;
-  return { inner: o, lays: [], seam: [], legal, fight: { train: mech["train"] as TrainView, ash: (mech["ash"] ?? null) as AshView | null, energy: o.screen.energy, reserved: 0, highballCost: 0, end: null, highball: null, aim: null, aimed: [] } };
+  return { inner: o, lays: [], seam: [], legal, fight: { train: mech["train"] as TrainView, ash: (mech["ash"] ?? null) as AshView | null, energy: o.screen.energy, highballCost: 0, end: null, highball: null, wide: null, pulls: { highball: { energy: 0, cinders: 0, why: null }, wide: { energy: 0, cinders: 0, why: null } }, unreached: {}, fewerCinders: 0, aim: null, aimed: [] } };
 }
 
 function present(s: LtState): LtView {
   const t = trainOf(s.inner);
-  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, lays: [] };
+  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, lays: [], riding: t === null ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab } };
 }
 
 const client = {
@@ -62,7 +66,7 @@ const client = {
 function drawn(s: GameState, box: DesignBox): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
-  store.loadFixture({ inner: s, lays: [], seam: [] });
+  store.loadFixture({ inner: s, seam: [] });
   store.settleNow();
   const model = store.getSnapshot().model as Model;
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model, send: sendOf(store) })));
@@ -86,8 +90,8 @@ function withHand(s: GameState, n: number): GameState {
   return out;
 }
 
-const fight = newRun(game, { seed: seed(7), difficulty: "regular" });
-if (fight.screen.screen !== "encounter") throw new Error("seed 7 opens on no fight");
+const fight = firstFight(game, newRun(game, { seed: seed(7), difficulty: "regular" }));
+if (fight.screen.screen !== "encounter") throw new Error("no fight");
 
 const box = (w: number, h: number): DesignBox => {
   const b = boxFor({ w, h }, "desk", true);
@@ -131,5 +135,33 @@ describe("a slot a played card left", () => {
     const m = drawn(r.state, box(1440, 900));
     expect(m).not.toContain("data-slot=");
     expect(m).toContain('data-card-zone="hand"');
+  });
+});
+
+// A hand of more cards than stand whole shows each by its name and marks (the shell's NarrowFace).
+describe("the marks on a card too narrow for its words", () => {
+  const defs = Object.values(game.content.cards);
+  const marks = (id: string, tier = 0): string => (faceOf(viewAt(defs.find((d) => String(d.id) === id)!, tier), 0).marks ?? []).map((row) => row.map((m) => `${m.glyph ?? ""}${m.text === undefined || m.text === "" ? "" : ` ${m.text}`}`).join(", ")).join(" / ");
+
+  // Regression (the merge with the shell's hand, 2026-12-22): what a card gives "Couple for 1:" was left out, five shots
+  // were marked as one, and the burn a card gives its own driver as a hit it deals.
+  it("say what its words give, played and coupled", () => {
+    expect(marks("buckshot")).toBe("hit 2×5 / couple, hit 1×3");
+    expect(marks("clinkers_rake")).toBe("hit 9, draw 1 / couple, hit 7, draw 1");
+    expect(marks("runaway_boiler")).toBe("heat ×2");
+    expect(marks("cow_tipping")).toBe("hit =, guard / couple, hit =, guard ½");
+    expect(marks("semaphore")).toBe("exposed 2 / couple, exposed 1");
+    expect(marks("cowcatcher", 1)).toBe("guard 11 / couple, guard 5, cows 1");
+    expect(marks("open_her_up")).toBe("highball / couple, fire");
+    expect(marks("kerosene", 1)).toBe("light 3 / couple, light");
+    expect(marks("condenser", 1)).toBe("heat ×2");
+    expect(marks("beef_up")).toBe("guard +1 / couple, guard +2");
+    expect(marks("dine_and_dash")).toBe("energy 2");
+    expect(marks("calving_season", 1)).toBe("cows ×3");
+    expect(marks("cow_pie")).toBe("hit 3, shaken 1");
+  });
+
+  it("are on every card that can be played", () => {
+    expect(defs.filter((d) => d.type !== "junk").flatMap((d) => [0, 1].filter((t) => marks(String(d.id), t) === "").map((t) => `${d.name}, ${t}`))).toEqual([]);
   });
 });

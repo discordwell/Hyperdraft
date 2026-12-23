@@ -200,6 +200,26 @@ describe("a finger's pinned tooltip and the next tap", () => {
   });
 });
 
+// Regression (a player's look, 2026-12-22): with one card's explanation held open, a drag of another card did nothing at all.
+describe("a mouse's press on a card of the hand with an explanation held open", () => {
+  it("goes on to lift the card, and its click picks up nothing; elsewhere it presses nothing", () => {
+    const { win, doc, tips } = page();
+    const chip = anchor(tips, "Weak", false);
+    const press = (on: string, button = 0) => {
+      tips.show(chip.press.id, chip.press.words(), chip.el, true);
+      const e = Object.assign(new Event("pointerdown", { cancelable: true }), { pointerType: "mouse", button });
+      Object.defineProperty(e, "target", { value: { closest: (sel: string) => (sel === on ? {} : null) } });
+      doc.dispatchEvent(e);
+      const click = new Event("click", { cancelable: true });
+      win.dispatchEvent(click);
+      return { open: open(tips), press: e.defaultPrevented, click: click.defaultPrevented };
+    };
+    expect(press("[data-tip-through]")).toEqual({ open: null, press: false, click: true });
+    expect(press("[data-tip-through]", 2)).toEqual({ open: null, press: false, click: false });
+    expect(press("button")).toEqual({ open: null, press: true, click: true });
+  });
+});
+
 describe("a finger during a replay, and a peek", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());

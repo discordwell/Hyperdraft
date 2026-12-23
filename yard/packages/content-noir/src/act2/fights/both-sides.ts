@@ -59,7 +59,7 @@ export const bothSides: Fight = {
       },
     }),
     place: { plate: "bg/case/both_sides_of_the_street", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: SPECIAL, cast: DEPUTIES[0] }, says: "Deputized at noon, bud. Go home." },
+    opening: null,
     people: [{ who: DUNNE, at: 0.05 }],
     enemies: [cast(STRIKER, PICKET[0]), cast(STRIKER, PICKET[1]), cast(SPECIAL, DEPUTIES[0]), cast(SPECIAL, DEPUTIES[1])],
     waves: [wave([cast(SPECIAL, DEPUTIES[2])], 3), wave([slot(STRAKE)], 5)],
@@ -83,7 +83,7 @@ export const bothSides: Fight = {
   spot: { district: "flats", spot: [0.33, 0.33] },
   story: {
     speaker: "bust/shift_boss", knows: ["cut", "street"],
-    cracked: ["Gorski signed it on a policeman's back. Tomorrow we vote."],
+    cracked: ["We're going down to sit in Number Nine until election day. Nobody digs for Hale till then."],
     hands: {},
   },
 };

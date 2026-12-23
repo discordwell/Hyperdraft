@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { heldTo, saysIn } from "../../../../harness/checks/page/sweep.tsx";
+import { heldTo, saysIn } from "../../../../packages/shell/node/sweep.tsx";
 import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
 import { ENVELOPE_VERSION, openEnvelope } from "../../../../packages/shell/src/game.ts";
 import { expectOf } from "../../../../packages/shell/src/session/session.ts";
@@ -335,13 +335,15 @@ const RESTS: readonly RestAt[] = (() => {
   const run = found.inner.run;
   const key = nightsAt(engine.observe(found))!.sleep;
   const course = (run.mech?.["course"] ?? {}) as { readonly ore?: Readonly<Record<string, number>> };
-  const rich: DelveState = { ...found, inner: { ...found.inner, run: { ...run, mech: { ...run.mech, course: { ...course, ore: { ...course.ore, "2": 60 } } } } } } as DelveState;
+  const rich: DelveState = { ...found, inner: { ...found.inner, run: { ...run, mech: { ...run.mech, course: { ...course, ore: { "2": 60, "3": 60, "4": 60 } } } } } } as DelveState;
   const to = (board: DelveState): string => {
     const r = engine.step(board, key);
     if (!r.ok) throw new Error(r.reason);
     return r.state.inner.screen.screen;
   };
-  return [found, rich].map((board) => ({ board, key, to: to(board) }));
+  // The run comes to it with whatever its events gave: with no ore and no raise owed, the forge offers nothing.
+  const poor: DelveState = { ...found, inner: { ...found.inner, run: { ...run, mech: { ...run.mech, course: { ...course, ore: {}, free: 0 } } } } } as DelveState;
+  return [poor, rich].map((board) => ({ board, key, to: to(board) }));
 })();
 
 describe("a rest (A1 r2 verifier finding 5)", () => {
