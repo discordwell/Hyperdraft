@@ -16,11 +16,17 @@ export const mark = (kind, big = 1) => (FLIES.has(kind) ? FLIGHT : [hull(...(LON
 export const burns = (turn) => { const out = new Map(); for (const e of turn?.events ?? []) if (e.t === 'hit' && e.to === 'me' && e.his && e.dmg > 0 && /^[sf]\d/.test(e.by)) out.set(e.by, (out.get(e.by) ?? 0) + e.dmg); return out }
 /** A way that burns: heavier than anything else on the board, with a glow round it. */
 const blaze = (low, [a, b]) => { const d = Math.atan2(b[1] - a[1], b[0] - a[0]); low.line([a, b], 22, HARM, 0.22, { y: 1.2 }); low.line([a, b], 9, HARM, 1, { y: 1.3 }); low.tip(b, d, 30, HARM, 1, 1.4) }
+/** Three or more of one side that lie beside each other are a heap, and it says one number; whoever of it is pointed at says its own. (The phone player, 2026-12-23: at her bow the numbers lay over one another, and nobody could say which ship was whose.) */
+function heaps(ships, focus) {
+  const all = ships.filter((q) => q.cell && q.bay == null), of = new Map(), beside = (a, b) => (a.mine === false) === (b.mine === false) && Math.max(...[0, 1].map((i) => Math.abs(a.cell[i] - b.cell[i]))) === 1
+  for (const q of all) if (!of.has(q.id)) { const heap = { ids: [], sums: new Map(), crushed: [], lost: [], asked: false }, on = [q]; of.set(q.id, heap); while (on.length) { const p = on.pop(); heap.ids.push(p.id); for (const o of all) if (!of.has(o.id) && beside(p, o)) { of.set(o.id, heap); on.push(o) } } heap.asked = heap.ids.includes(focus) }
+  return (q) => { const h = of.get(q.id); return h?.ids.length > 2 && q.id !== focus ? h : null }
+}
 /** The hull it takes; and what is left of it with what is held or pointed at (left: a map by its id). */
 const toll = (n, left) => `−${n}${left === undefined ? '' : `<i>${left ? `−${left}` : '0'}</i>`}`
 export function plan(t, f, left = new Map()) {
   const sc = t.scene, { low, high } = sc, v = f.seen, turn = f.turns[0]; if (!turn) return
-  const at = (c) => sc.flat(c), ships = v.ships ?? [], hurts = burns(turn), body = new Map(bodies(v).map((q) => [q.id, q])), after = new Map(bodies(turn.after).map((q) => [q.id, q]))
+  const at = (c) => sc.flat(c), ships = v.ships ?? [], hurts = burns(turn), heap = heaps(ships, t.focus), body = new Map(bodies(v).map((q) => [q.id, q])), after = new Map(bodies(turn.after).map((q) => [q.id, q]))
   const ghost = (kind, c, face, color, k, big) => { const [x, z] = at(c), a = sc.face(face), [n, m] = [Math.cos(a) * sc.S, Math.sin(a) * sc.S]; for (const p of mark(kind, big)) low.poly(p.map(([u, w]) => [x + u * n - w * m, z + u * m + w * n]), color, k, 0.95) }
   const short = (a, b, cut) => { const dx = b[0] - a[0], dz = b[1] - a[1], d = Math.hypot(dx, dz) || 1, k = Math.min(cut, d * 0.35); return [[a[0] + dx / d * k, a[1] + dz / d * k], [b[0] - dx / d * k, b[1] - dz / d * k]] }
   const arrow = (a, b, w, color, k, o = {}) => { const d = Math.atan2(b[1] - a[1], b[0] - a[0]), s = 8 + w * 2.6, e = [b[0] - Math.cos(d) * s * 0.4, b[1] - Math.sin(d) * s * 0.4]; low.line([a, e], w, color, k, o); low.tip(b, d, s, color, Math.min(1, k * 1.15), (o.y ?? 0.6) + 0.1) }
@@ -38,10 +44,11 @@ export function plan(t, f, left = new Map()) {
 
   // what each does to its foe. late: the match is over before she has it (the lead, 2026-12-23: what comes to nothing is seen beforehand)
   const late = (w) => w.how === 'board' && t.seen.left != null && w.of - w.n > t.seen.left - 1
+  const told = new Set(), many = (h, key, n, at) => { const s = h.sums.get(key) ?? { n: 0, at: [] }; h.sums.set(key, s); s.n += n; s.at.push(at); told.add(h) }, among = (list) => [0, 1].map((i) => list.reduce((n, c) => n + c[i], 0) / list.length)
   for (const q of ships) {
     if (q.cell) for (const w of [q.work ?? []].flat()) { const foe = body.get(w.to); if (!foe) continue
     const near = foe.cells.map(at).sort((a, b) => Math.hypot(a[0] - at(q.cell)[0], a[1] - at(q.cell)[1]) - Math.hypot(b[0] - at(q.cell)[0], b[1] - at(q.cell)[1]))[0], [a, b] = short(at(q.cell), near, 10)
-    const theirs = q.mine === false, burn = theirs && w.to === 'me' ? hurts.get(q.id) : 0; if (burn) { blaze(low, [a, b]); t.tag(b, sc.UP, toll(burn, left.get(q.id)), 'burns'); continue } arrow(a, b, theirs && w.to === 'me' ? 1.8 : 4.5, theirs ? HARM : HERS, 0.95, { y: 1.1 }); if (w.n || w.how === 'shove') t.tag([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 4, ['shove', 'pull'].includes(w.how) ? w.n ? `${w.how === 'pull' ? 'pulls' : 'pushes'} ${w.n}` : 'no room to push' : w.how === 'board' ? (late(w) ? 'too late' : `boards ${w.n} of ${w.of}`) : w.n /* a number alone is what it hits for (a stranger, 2026-12-23: a Pusher's 2 beside a Corvette's 2) */, `work${theirs ? ' theirs' : ''}${late(w) ? ' none' : ''}`) }
+    const theirs = q.mine === false, burn = theirs && w.to === 'me' ? hurts.get(q.id) : 0; const h = heap(q); if (burn) { blaze(low, [a, b]); if (h) many(h, 'burns', burn, b); else t.tag(b, sc.UP, toll(burn, left.get(q.id)), 'burns'); continue } arrow(a, b, theirs && w.to === 'me' ? 1.8 : 4.5, theirs ? HARM : HERS, 0.95, { y: 1.1 }); if (h && w.n && w.how === 'hit') { many(h, `work${theirs ? ' theirs' : ''}`, w.n, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]); continue } if (w.n || w.how === 'shove') t.tag([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 4, ['shove', 'pull'].includes(w.how) ? w.n ? `${w.how === 'pull' ? 'pulls' : 'pushes'} ${w.n}` : 'no room to push' : w.how === 'board' ? (late(w) ? 'too late' : `boards ${w.n} of ${w.of}`) : w.n /* a number alone is what it hits for (a stranger, 2026-12-23: a Pusher's 2 beside a Corvette's 2) */, `work${theirs ? ' theirs' : ''}${late(w) ? ' none' : ''}`) }
   }
   for (const q of v.foes) { const to = turn.events.filter((e) => e.t === 'shove' && e.id === q.id).at(-1)?.at; if (to && !same(to, q.at)) arrow(at(q.at), at(to), 3, HERS, 0.8, { dash: 9 }) }
 
@@ -64,8 +71,11 @@ export function plan(t, f, left = new Map()) {
   for (const q of ships) if (q.cell) {
     const pips = q.fuel != null ? `<u class="${q.fuel < 2 ? 'low' : ''}">${'<s></s>'.repeat(Math.max(0, q.fuel))}</u>` : '', hurt = q.hull < q.of ? `<b>${q.hull} of ${q.of}</b>` : '', gone = q.ends === 'lost' || q.ends === 'fuel'
     if (q.ends === 'crushed') { const his = q.mine === false; low.poly(sc.poly(q.cell), his ? HERPANE : HISPANE, 0.6, 0.7); t.outline(low, [q.cell], his ? EDGE : HARM, 1, { w: 4.5, y: 1.2 }) } // it lies in the way of a great ship, hers or his
+    const h = heap(q); if (h) { if (q.ends === 'crushed') h.crushed.push(at(q.cell)); else if (gone) h.lost.push(at(q.cell)); told.add(h); continue }
     const html = `${/^decoy/.test(q.card) ? `<b>${q.name}</b>` : '' /* a hollow ship was taken for a real one (a player, 2026-12-23) */}${q.hit ? `<em>−${q.hit}</em>` : ''}${q.ends === 'fuel' ? '<em>no fuel</em>' : ''}${q.ends === 'crushed' ? '<em class="crush">crushed</em>' : ''}${gone ? '<em class="x">✕</em>' : ''}${hurt}${gone && q.ends === 'fuel' ? '' : pips}`; if (html) t.tag(at(q.cell), 0, html, `own${gone ? ' gone' : ''}${q.mine === false ? ' his' : ''}`)
   }
+
+  for (const h of told) if (!h.asked) { for (const [cls, { n, at }] of h.sums) t.tag(among(at), cls === 'burns' ? sc.UP : 4, cls === 'burns' ? `−${n}` : n, cls); if (h.crushed.length) t.tag(among(h.crushed), 0, `<em class="crush">crushed${h.crushed.length > 1 ? ` ×${h.crushed.length}` : ''}</em>`, 'own'); if (h.lost.length) t.tag(among(h.lost), 0, `<em class="x">✕${h.lost.length > 1 ? ` ${h.lost.length}` : ''}</em>`, 'own gone') }
 
   // where each torpedo runs, and where it arrives
   for (const q of v.small ?? []) if (q.run?.length) track(t, q, hurts.get(q.id), left.get(q.id))
