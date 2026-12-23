@@ -41,7 +41,7 @@ Thirty-two ordinary fights out of whole runs, eight from each of four moments (t
 | **Razor Tail** | Your plain cards cost 0 and Snap. | Your plain cards cost 0 and Snap. On the first turn of a fight your other cards cost 1 less. | 53%, now 100% | 3.6, now 9.3 |
 | **Locals Only** | Your plain cards are tricks of this spot's kind. | Your plain cards are tricks of this spot's kind, and every trick of that kind has 5 more points. | 53%, now 91% | 5.9, now 8.5 |
 | **Training Wheels** | You can't wipe out. Your multiplier stops at 4, plus 5 for each ride on this line. | You can't wipe out, and each ride on this line adds 1 to your multiplier. It stops at 6, plus 5 for each ride. | 59%, now 41% | -9.4, now -3.9 |
-| **Finders Keepers** | Each turn it holds the dearest card left in your hand. Play it and you have it back every turn of that fight, and it goes off once more for each turn it waited. | It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, five at most. | 97%, now 97% | 10.6, now 10.6 |
+| **Finders Keepers** | Each turn it holds the dearest card left in your hand. Play it and you have it back every turn of that fight, and it goes off once more for each turn it waited. | It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited. | 97%, now 97% | 10.6, now 10.6 |
 | **Cargo Shorts** | The cards left in your hand stay there. Draw 1 fewer each turn. | The cards left in your hand stay there. Draw 3 more on the first turn of a fight, and 1 fewer on every other. | 100%, now 100% | -5.4, now 12.1 |
 
 Three of these read lower than they are:
