@@ -410,10 +410,15 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   if (o === m.obs) broken.current.clear();
   else for (const x of v?.enemies ?? []) if (x.hp <= 0) broken.current.add(x.uid);
   const climbs = (e: EnemyView): boolean => broken.current.has(e.uid) && (v?.enemies.find((x) => x.uid === e.uid)?.hp ?? 0) > 0;
+  // At the feet of one that has got into another shell stands what is so of that one, though the step is still told.
+  const nowIn = (e: EnemyView): { readonly e: EnemyView; readonly enc: EncounterView } => {
+    const to = o !== m.obs && signed.into.includes(enemyId(e.uid)) ? encounterOf(m.obs) : null, is = to?.enemies.find((x) => x.uid === e.uid);
+    return to === null || is === undefined ? { e, enc } : { e: { ...is, intent: e.intent }, enc: to };
+  };
   const caption = dress?.caption?.(m) ?? null;
   const hp = m.view?.hp ?? o.run.hp;
   const plain = layoutOf(box, enc, enemies, framedOf(dress, box, o));
-  const l = withWords(plain, new Map<FigureId, Told>([[HERO, { plate: { ...heroPlate(o, then ?? enc, then === null ? v : null, hp), ...(shell === null ? {} : { block: 0 }) }, name: "Dame Gunnora Tull" }], ...enemies.filter((e) => !climbs(e) && (e.enemy as string) !== MAN).map((e) => [enemyId(e.uid), { plate: enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, enc), name: e.name, foe: e.enemy as string }] as const)]), letters, phone);
+  const l = withWords(plain, new Map<FigureId, Told>([[HERO, { plate: { ...heroPlate(o, then ?? enc, then === null ? v : null, hp), ...(shell === null ? {} : { block: 0 }) }, name: "Dame Gunnora Tull" }], ...enemies.filter((e) => !climbs(e) && (e.enemy as string) !== MAN).map((x) => ((now) => [enemyId(x.uid), { plate: enemyPlate(now.e, v, enc.intentsHidden, (o as Tried).counts, now.enc), name: now.e.name, foe: now.e.enemy as string }] as const)(nowIn(x)))]), letters, phone);
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   for (const f of l.figures) stood.current.set(f.id, f);
   const end = endTurnKey(m.legal);
@@ -525,9 +530,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     // While the moult is pointed at, what comes after it is all there is to see; and of several foes each shows only that and what comes as things stand.
     const across = !two || then !== null || enemies.length > 1 ? null : ((x) => (x === undefined ? null : landing(intentOf(x.intent, false), x, either.enc)))(either.enc.enemies.find((x) => x.uid === e.uid));
     const bare = (v?.block ?? enc.block) === 0;
-    const plate = enemyPlate(turned || flips ? next : e, v, enc.intentsHidden, (o as Tried).counts, then ?? enc, phone);
+    const now = nowIn(e), plate = enemyPlate(turned || flips ? next : now.e, v, enc.intentsHidden, (o as Tried).counts, then ?? now.enc, phone);
     const sign = comes && does !== undefined && on !== null ? enemyPlate(does, null, on.intentsHidden, [], on, phone).intent : goes === "lit" ? fewer(plate.intent, signed.left) : plate.intent;
-    return { turned: turned || flips, goes, across, bare, plate, sign };
+    return { turned: turned || flips, goes, across, bare, plate, sign, name: now.e.name };
   };
   const signs = new Map(enemies.filter((e) => !climbs(e) && (e.enemy as string) !== MAN).map((e) => [e.uid, signsOf(e)]));
   const pic = miniatureOn(l.stage, l.floor - l.stage.y), rim = phone ? 0 : 28;
@@ -560,7 +565,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             </div>
           );
         }
-        const { goes, turned, across, bare, plate, sign } = signs.get(e.uid)!, stands = heads.get(f.id), most = stands?.most ?? SWELLS;
+        const { goes, turned, across, bare, plate, sign, name } = signs.get(e.uid)!, stands = heads.get(f.id), most = stands?.most ?? SWELLS;
         const left = (e.traits ?? []).find((t) => t.id === "bodiesLeft")?.n;
         const plays = heldWays.flatMap((w) => {
           const after = tries?.[w.key as string]?.[e.uid];
@@ -583,7 +588,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
               {across !== null && goes === null && <span style={{ position: "absolute", display: "flex", ...(stands?.other === "over" ? { left: 0, bottom: stands.second } : { left: `calc(100% + ${BESIDE}px)`, bottom: 0 }), whiteSpace: "nowrap" }}><OtherBlow intent={across} soft={!bare} phone={phone} /></span>}
             </div>
             {left !== undefined && left > 0 && <OnBack n={left} f={f} />}
-            <AtFeet plate={plate} name={e.name} rect={f.plate} written={l.written!.get(f.id)!} />
+            <AtFeet plate={plate} name={name} rect={f.plate} written={l.written!.get(f.id)!} />
             {plays.length > 0 ? plays : atOnce !== undefined && <AtOnce n={atOnce} style={{ left: f.feet.x, top: f.plate.y - 44, translate: "-50% 0", zIndex: "var(--z-live)" }} />}
           </div>
         );

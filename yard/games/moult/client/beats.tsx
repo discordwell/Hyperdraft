@@ -307,8 +307,9 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
       return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":
       if (e.unit.unit === "player" && e.after <= 0 && lost(at)) return within[0] !== undefined && hitsIn(within[0]).some((h) => endsHer(h, within, at)) ? [] : dies(at);
-      // Whoever gets into another shell has not healed: that one's health is its own.
-      if (e.unit.unit === "enemy" && putsOn(e.unit.uid, e, within)) return [];
+      // Whoever gets into another shell has neither healed nor been hurt: that one's health is its own. It is told with his getting in and
+      // not before: with no beat it ran down from 242 to 54 as he still ran (filmed 2026-12-23).
+      if (e.unit.unit === "enemy" && putsOn(e.unit.uid, e, within)) return [{ beat: "hold", ms: 0 }];
       // What a night heals is counted up while she sleeps (pages/rest.tsx), not told by itself.
       return e.cause === "heal" && e.delta > 0 && !sleeps(within) ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived": {
