@@ -3,12 +3,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid } from "../../../packages/core/src/index.ts";
-import { cardTextAt } from "../../../packages/core/src/index.ts";
+import { cardTextAt, legalActions } from "../../../packages/core/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import type { Take, TakeOf } from "../mechanics/line/glance.ts";
 import { glanceOf, pointsSaid } from "../mechanics/line/glance.ts";
 import { PRINTED, cardLineOf, isPlain } from "../mechanics/line/data.ts";
-import { edit, endTurn, fightOf, lineIn, play, read } from "./helpers/fight.ts";
+import { act, edit, endTurn, fightOf, lineIn, play, read } from "./helpers/fight.ts";
 import { testFight, withTestFoes } from "./helpers/foes.ts";
 
 const game = withTestFoes(pack);
@@ -16,7 +16,7 @@ const cards = Object.values(pack.content.cards);
 
 /** What the words say it takes, a thing each: how much, or null for all of it, one for each of something, or as many as she picks. */
 const SAID: Readonly<Record<TakeOf, (text: string) => Take["n"] | undefined>> = {
-  health: (t) => (/health for each/.test(t) ? null : /\bwipe out/i.test(t) ? 4 : number(/\blose (\d+) health/i.exec(t))),
+  health: (t) => (/health for each/.test(t) ? null : /(?:^|[.:] |and )wipe out/i.test(t) ? 4 : number(/\blose (\d+) health/i.exec(t))),
   coin: (t) => (/pay all your coin/i.test(t) ? null : number(/\bpay (\d+) coin/i.exec(t))),
   grip: (t) => (/spend all your Grip/i.test(t) ? null : number(/\bspend (\d+) Grip/i.exec(t))),
   block: (t) => (/spend all your Block/i.test(t) ? null : undefined),
@@ -61,11 +61,12 @@ describe("a card at a glance", () => {
     for (const c of cards)
       for (const tier of [0, 1]) {
         if (c.type === "junk") continue;
-        // Enough Block that nothing of theirs gets through, a trick in the line, flips on the bar, coin to pay with.
+        // A foe nothing fells, enough Block that nothing of theirs gets through, a trick in the line, flips on the bar, coin to pay with.
         const from = edit(game, fightOf(game, testFight("dummy"), [c.id as string, "kickflip", "ollie", "ollie"], { fixed: tier === 1 ? [0] : [], gold: 57 }), (es) => {
           const p = es.enc.piles;
           for (const uid of [...p.window.splice(0), ...p.unseen.splice(0)]) p.hand.push({ uid, paired: false });
           Object.assign(es.enc.player, { energy: 9, block: 500 });
+          for (const e of es.enc.enemies) Object.assign(e, { hp: 9999, maxHp: 9999 });
           lineIn(game, es.state).grip = 5;
         });
         const uidOf = (key: string): CardUid => Object.values(read(game, from).run.deck).find((x) => (x.card as string) === key)!.uid;
@@ -73,7 +74,9 @@ describe("a card at a glance", () => {
         const s = (c.id as string) === "kickflip" ? from : play(game, from, uidOf("kickflip")).state;
         const her = { ...PRINTED, energy: 9, coin: 57, bar: lineIn(game, s).bar };
         const takes = Object.fromEntries(glanceOf(game, c, tier, her, uid as number).takes.map((t) => [t.of, t.n]));
-        let after = play(game, s, uid).state;
+        const key = legalActions(game, s).map((l) => l.key as string).find((k) => k === `play:${uid as number}` || k.startsWith(`play:${uid as number}:`));
+        if (key === undefined) throw new Error(`${c.name} at ${tier} can't be played`);
+        let after = act(game, s, key).state;
         while (after.screen.screen === "encounter" && read(game, after).enc.pending !== null) after = edit(game, after, (es) => void (es.enc.pending = null));
         const walked = read(game, after).enc.enemies.length - read(game, s).enc.enemies.length;
         // One that spends her Block leaves her to their hits.
