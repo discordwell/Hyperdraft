@@ -56,7 +56,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Only what it throws itself.",
   },
   cork: {
-    as: "What other hands do on that wound does nothing. A blow that reaches her there goes in under the Clot: the wound grows, and the Clot loses 1 grip, also while another hand holds it. When it slips, all of the wound bleeds. On anything but a wound it is a plain hand and tires.",
+    as: "On a rib that nothing stands in front of it opens a wound of 1, or takes hold of the wound that is there. What other hands do on a wound under it does nothing. A blow that reaches her there goes in under the Clot: the wound grows, and the Clot loses 1 grip, also while another hand holds it. When it slips, all of the wound bleeds. On anything but a wound it is a plain hand and tires.",
     own: "When the turn ends, rounded up.",
     metal: "When the turn ends, before anything bleeds. The numbers of the two are added to this wound, and those two are closed. Hands on them let go.",
   },
@@ -295,9 +295,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "As each turn ends, for the rest of the fight.",
   },
   takeThis: {
-    as: "The ship and the wound both lose the smaller number. At 0 the wound is closed. What is left stays on her, open.",
+    as: "The ship loses twice the wound, and never more than its hull. The wound closes by as much as the ship lost. What is left stays on her, open.",
     own: "The ship is hurt as before. Only the Wound Lifter lets go of the wound. A Clot stays on it and keeps it from bleeding; other hands stay and close it as the turn ends, and what they leave bleeds.",
-    metal: "The ship is not hurt now. It bleeds by the whole number as each turn ends, for the rest of the fight. On her the wound is closed.",
+    metal: "The ship is not hurt now. It bleeds by the whole wound, and not twice that, as each turn ends, for the rest of the fight. On her the wound is closed.",
   },
   secondBreakfast: {
     as: "Off a ship, what this hand's own share took, and never more than the hull that was left. A container, wreck or missile gets smaller by its grip and breaks at 0. She never has more blood than her most. Nothing comes from a wound.",
