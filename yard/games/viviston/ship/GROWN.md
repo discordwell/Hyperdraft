@@ -59,7 +59,7 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 - **Moves:** another hand closes on something, its strand of the tendon goes tight, and the thin hand closes harder. When that hand lets go, the strand hangs slack.
 - **Outline:** a thin arm, many straight lines running out from its shoulder.
 - **Own, Paired Tendon:** the strands to hands on the same thing are three times as thick.
-- **Metal, Full Harness:** slate strands go to the clamps of the racks as well, and full racks pull with it.
+- **Metal, Full Harness:** slate strands go to the clamps of the cubicles instead, and what stands there pulls with it, wrecks most.
 
 ### Pain Reflex (`raw`)
 - **Is:** a hand whose nerve lies on the outside of the arm in a clear sheath, with a branch to every rib.
@@ -135,7 +135,7 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 - **Is:** a hand with a knot of nerve at the wrist, and a line from it to the arms that lie folded.
 - **Moves:** it closes on what another hand holds, that hand opens, and in the same moment a folded arm behind them rises.
 - **Outline:** two hands on either side of one box, a third arm coming up behind.
-- **Own, Added Weight:** the last strength of the giving hand goes into the thing: cargo gets heavier, a wound closes, a ship is crushed.
+- **Own, Quick Relief:** as soon as it has set something down in a cubicle, a fresh arm comes up beside it.
 - **Metal, Added Grip:** a slate coupling joins the wrists for a moment, and that strength passes into this arm.
 
 ### Growth Gland (`greenThumb`)
@@ -196,7 +196,7 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 - **Moves:** each turn that it is left alone, the tendon goes round once more. When the hand takes hold, all of it runs out, and the grip is as strong as the coil was thick.
 - **Outline:** a folded arm on a thick coil.
 - **Own, All Tendons:** every other empty arm winds up a coil of its own.
-- **Metal, Open Swing:** a slate catch lets the whole coil go in one flat blow, and the arm folds and begins again.
+- **Metal, Loaded Tendon:** a slate catch holds the coil as the hand sets its load down, and the weight winds it one turn further.
 
 ### Constrictor (`boa`)
 - **Is:** a wide loop of ring muscle, as broad at one end as at the other, both ends rooted in her. It takes hold by itself.
