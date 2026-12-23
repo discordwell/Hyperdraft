@@ -218,9 +218,10 @@ describe("a laid card that a foe stops", () => {
       const page = render(s, box);
       expect([...page.matchAll(/ data-stopped="(\w+)"/g)].map((x) => x[1]), box).toEqual(["hit"]);
       expect(page, box).not.toContain('data-sign="sticks"');
-      // Its words say it on the card's hover, and in a phone's list.
-      expect(page, box).toContain("sticks in Risen Stone.");
     }
+    // Its words say it, on the card's hover and in a phone's list.
+    const m = { obs: o, shown: null, view: engine.present(s) };
+    expect(signsListed(signsAt(signsOn(signsOf(m)), 0, mattock), namesOn(m)).map((x) => x.title)).toEqual(["Sticks"]);
   });
 
   it("keeps all its numbers where it is spent on a stone, and does so for a shut shell's second card", () => {
