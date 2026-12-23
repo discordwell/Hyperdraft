@@ -17,7 +17,7 @@ import { drawnAt } from "./front.ts";
 import { CutTitle, Say } from "./kit.tsx";
 import type { Past } from "./covers.ts";
 import { covers, pastOf } from "./covers.ts";
-import { STILLS, fetchNow } from "./telling.ts";
+import { AFTER, STILLS, fetchNow } from "./telling.ts";
 import { TURNS } from "./turn.tsx";
 
 /** A plate of speech: where the mouth is in the painting, as shares of it, and on which side of the plate; how far along that side of the plate its corner stands, from the left or the top, and which way that leans; how wide the plate is; where its lines end. Px of the page as it was drawn. */
@@ -171,7 +171,7 @@ export function Opening(props: IntroDrawn & { readonly screens: readonly IntroSc
   const n = Math.max(0, screens.indexOf(props.screen));
   const { speed } = useSnap().shell.settings;
   const k = props.level === "off" ? 0 : speedFactor[speed];
-  useEffect(() => fetchNow(screens.flatMap((s) => art.picture(s.picture) ?? [])), []);
+  useEffect(() => fetchNow([...screens.map((s) => s.picture), AFTER].flatMap((picture) => art.picture(picture) ?? [])), []);
   const [go, skip]: [Rect, Rect] =
     form === "desk" ? [{ x: W - 360 * d, y: H - 128 * d, w: 320 * d, h: 92 * d }, { x: 40 * d, y: H - 84 * d, w: 400 * d, h: Math.max(44, 50 * d) }] : [{ x: W - 186, y: H - 64, w: 170, h: 52 }, { x: 14, y: H - 56, w: 260, h: 44 }];
   return (

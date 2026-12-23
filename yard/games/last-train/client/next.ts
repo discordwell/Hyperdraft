@@ -1,6 +1,6 @@
 // The pictures the player meets next, nearest first (the shell's `GameClient.nextPictures`: fetched behind the page,
 // one at a time, so a fight does not open on empty frames on a slow line; ADDENDUM of 2026-12-22): the opening's until
-// it is behind the player (telling.ts); then the act's fight, its place, the land going by it, the train with its wheels
+// it is behind the player (telling.ts), and the cab a run begins in; then the act's fight, its place, the land going by it, the train with its wheels
 // and the foes of its first day; the cards of the deck, each with its car; the cards and fittings a win or the shop may offer; the act's other foes, its boss last; and at the end
 // every other picture of the game.
 
@@ -13,7 +13,7 @@ import { INTRO } from "./intro.ts";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs } from "./shape.tsx";
 import { ART } from "./shape.tsx";
-import { tells } from "./telling.ts";
+import { AFTER, tells } from "./telling.ts";
 
 type Picture = string | null;
 
@@ -51,6 +51,7 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
   const { first, later } = foesOf(act, o?.start === undefined ? undefined : String(fight(STARTS[o.start.id].fight)));
   return [
     ...(tells(run !== undefined) ? INTRO.screens!.flatMap((s) => filesOf(art, s.picture)) : []),
+    ...(run === undefined ? [art.picture(AFTER)] : []),
     art.picture(backdropOf(act)),
     ...landOf(act),
     ...[ART.hero, ART.engine, ART.empty, ART.caboose, ...first.map(ART.foe)].flatMap(poses),

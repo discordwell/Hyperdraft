@@ -8,7 +8,7 @@ import { game } from "../../content/index.ts";
 import { FINAL_NAMES, art, figureUrl, finalUrl } from "../art.tsx";
 import { INTRO } from "../intro.ts";
 import { nextPictures } from "../next.ts";
-import { STILLS, expects, fetchNow } from "../telling.ts";
+import { AFTER, STILLS, expects, fetchNow } from "../telling.ts";
 import type { LtObs } from "../shape.tsx";
 import { ART } from "../shape.tsx";
 import { backdropOf } from "../scene.tsx";
@@ -50,10 +50,12 @@ describe("the pictures that come next", () => {
     const paintings = INTRO.screens!.map((s) => art.picture(s.picture));
     const first = (o: LtObs | null) => nextPictures(o).slice(0, paintings.length);
     expect(first(null)).toEqual(paintings);
+    // Regression (2026-12-23, filmed on a slow line): the story was here and the cab after it stood as a toy drawing for 7 s.
+    expect(nextPictures(null)[paintings.length]).toBe(art.picture(AFTER));
     expect(first(runOn(1, ["ram"]))).not.toEqual(paintings);
     // Once a run is behind the player the next does not open with it.
     expects(false);
-    expect(first(null)).not.toEqual(paintings);
+    expect(nextPictures(null)[0]).toBe(art.picture(AFTER));
     expects(true);
     // A page turned before its painting is here has a small copy to show.
     for (const s of INTRO.screens!) expect(Object.keys(STILLS)).toContain(s.picture);

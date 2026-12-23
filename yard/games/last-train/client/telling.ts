@@ -9,6 +9,9 @@ const COPIES = import.meta.glob<string>("../../../../art-runs/yard-last-train/fi
 /** By the painting's art key. */
 export const STILLS: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(COPIES).map(([file, still]) => [file.replace(/^.*\/panel\.(\w+)\.webp$/, "panel/$1"), still]));
 
+/** The painting every run's first page after it stands on: the engine's cab, where Buck deals (staged.tsx). */
+export const AFTER = "panel/home_cab";
+
 /** Whether the next run opens with it (until a run is behind the player: the shell's `Store.story`). */
 let expected = true;
 export function expects(opening: boolean): void {
