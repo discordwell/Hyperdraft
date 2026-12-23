@@ -16,6 +16,8 @@ const SWINGS = [0, -1, 1], LOST = 2000
 // ---------------------------------------------------------------- what a position is worth
 const shipWorth = (M, id) => SHIP[M.plain(id)] ?? 0
 const outWorth = (M, l) => { let v = 0; for (const p of l) { const K = M.shipOf(p.card); v += shipWorth(M, p.card) * (K.once && !p.load ? 0.5 : 1) * (0.5 + (0.5 * p.hull) / K.hull) * (p.fuel === null || p.fuel > 1 ? 1 : 0.5) } return v }
+/** Ships that wait in their bays because five are out, the best of them and no more than so many: with six waiting he had no bay left for a gun or a torpedo (a fresh player, 23 December: "looks stupid for a captain"). */
+const waiting = (M, q, most) => q.bays.flatMap((c) => (c?.what === 'out' ? [shipWorth(M, c.card)] : [])).sort((a, b) => b - a).slice(0, most).reduce((a, b) => a + b, 0)
 /** The armor that a shot flying along `way` meets on great ship b. */
 const faced = (M, b, way) => M.armor(b, (way - b.face + 4) % 4)
 /** Does a Decoy of b lie on that side of a, nearer than b? Then the guns of a go off at it (ships.mjs, bait). */
@@ -49,11 +51,11 @@ function posture(M, a, b, T) {
 }
 /** From the chair: what s is worth to somebody of this temper. */
 export function worth(M, s, T) {
-  if (s.over) return s.over === 'won' ? LOST + s.lights * T.care - s.turn : s.over === 'lost' ? -LOST + s.turn : (s.lights * T.care - M.him(s).lights * T.bite) / 2
+  if (s.over) return s.over === 'won' ? LOST + s.lights * T.care - s.turn : s.over === 'lost' ? -LOST + s.turn : (s.lights * T.care - M.him(s).lights * T.bite) / 2 - (T.away ?? 0) // away: too far apart, or the twelfth turn is over
   const h = M.him(s), mine = M.ships(s, 1), his = M.ships(s, 0), calm = (q) => (q.aimed ? { ...q, aimed: 0 } : q), s0 = calm(s), h0 = calm(h) /* what Hold Fire adds is gone with the turn it is for */; let v = (s.lights - (s.worn ?? 0) * T.plate) * T.care - (h.lights - (h.worn ?? 0) * T.plate) * T.bite + outWorth(M, mine) * T.ships - outWorth(M, his) * T.hunt
   for (const f of s.foes) v -= (M.FOES[f.kind].worth ?? 5) * 1.5
   const a = arriving(M, s, M.torps(s, 1), h), b = arriving(M, s, M.torps(s, 0), s); v += a.past * T.bite * 0.45 + a.together * T.salvo + a.alone * T.alone - b.past * T.care * 0.45 - b.together
-  if (T.home) for (let b = 0; b < 6; b++) { if (s.bays[b]?.what === 'out') v += shipWorth(M, s.bays[b].card) * T.ships * T.home; if (h.bays[b]?.what === 'out') v -= shipWorth(M, h.bays[b].card) * T.hunt * T.home } // as many as may be are out: it waits in its bay and goes when one is lost
+  if (T.home) v += waiting(M, s, T.waits) * T.ships * T.home - waiting(M, h, T.waits) * T.hunt * T.home // as many as may be are out: it waits in its bay and goes when one is lost
   if (T.home) for (const c of s.hand) if (/\.h\d/.test(c.uid)) v += shipWorth(M, c.id) * T.ships * T.home // who came home lies in the hand, whole and with fuel
   for (let b = 0; b < 6; b++) { v += M.brings(s0, b) * T.guns * 0.35; v -= M.brings(h0, b) * 0.35 } // a gun that is loaded waits for its turn, on whichever side it lies; an empty one is an order away from it
   for (let b = 0; b < 6; b++) { if (s.guns[b]) v += M.gunOf(s.guns[b]) * T.guns * 0.2; if (h.guns[b]) v -= M.gunOf(h.guns[b]) * 0.2 }
