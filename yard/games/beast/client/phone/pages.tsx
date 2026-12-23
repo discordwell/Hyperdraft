@@ -14,7 +14,7 @@ import { phoneBar } from "./bar.tsx";
 import type { CardSheet, PhoneFightLayout, ReadBand } from "./fight.tsx";
 import { GAP, READ_FACE_LEAST, READ_FACE_MOST, cornerOf, phoneCardSheet, phoneHandSlots, phoneReadBand } from "./fight.tsx";
 import type { Page, Part } from "./rect.tsx";
-import { BAR_H, FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
+import { BAR_H, FOOT, SAID_TAB, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import { takeInLocker } from "../in-locker.ts";
 import { lockersInside } from "../low-security.tsx";
 import { restBays } from "../rest-room.tsx";
@@ -398,8 +398,6 @@ export function phoneTraySheet(room: Rect, things: number): { readonly faces: re
 /** A card of the deck as a tab (the deck's drawer, Ruth's page): its name in two lines at 12 px, its marks. */
 export const DRAWER_TAB = { least: 128, h: 56 } as const;
 
-/** A card of a list that says its words: its least width, and what its name, its words and its sides take. */
-export const SAID_TAB = { least: 250, name: 14, words: 15, side: 8, count: 44 } as const;
 /** What a list says of a card. */
 export type Said = { readonly title: string; readonly text: string };
 
