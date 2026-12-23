@@ -237,7 +237,7 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
   const tries = (things: readonly string[], shuffles: readonly number[], quit?: (i: number) => FightJob["quit"]): FightJob[] =>
     shuffles.map((k) => screens.map((x, i): FightJob => {
       const q = quit?.(i);
-      return { things, board: { ...x.board, seed: seedOf(10 + k), dealt: true, turns: TURNS[i]! }, who: i === 0 ? "eager" : "quick", fast: dear || i === 1 ? "thin" : true, ...(q === undefined ? {} : { quit: q }) };
+      return { things, board: { ...x.board, seed: seedOf(10 + k), dealt: true, turns: TURNS[i]! }, who: i === 0 ? "eager" : "quick", fast: dear ? "thin" : true, ...(q === undefined ? {} : { quit: q }) };
     })).flat();
   const keys = s.things.map((t) => t.key);
   const ones = await play("alone", keys.map((k): Unit => ({ pair: [k], jobs: tries([k], [0, 1, 2, 3]) })));

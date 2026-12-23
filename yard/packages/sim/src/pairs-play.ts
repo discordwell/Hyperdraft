@@ -258,7 +258,7 @@ const QUICK: T2Params = { ...T2_DEFAULTS, beam: 4, maxNodes: 24, chanceSamples: 
 /** The same, to whom a foe's health is worth a quarter: it would rather keep the foe from acting than hit it. */
 const PATIENT: T2Params = { ...QUICK, weights: { ...EVAL_WEIGHTS, enemyHp: EVAL_WEIGHTS.enemyHp / 4, enemyAlive: EVAL_WEIGHTS.enemyAlive / 4 } };
 const fastOf = (p: T2Params, fast: FightJob["fast"]): T2Params =>
-  fast === undefined ? p : fast === "thin" ? { ...p, beam: 2, maxNodes: 4, maxSteps: 40 } : { ...p, beam: 3, maxNodes: 10, maxSteps: 140 };
+  fast === undefined ? p : fast === "thin" ? { ...p, beam: 1, maxNodes: 8, maxSteps: 80 } : { ...p, beam: 3, maxNodes: 10, maxSteps: 140 };
 /** Moves in one turn after which it is ended: a turn that never ends is told by its plays. */
 const MOST_MOVES = 60;
 
