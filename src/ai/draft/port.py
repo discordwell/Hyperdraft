@@ -69,6 +69,11 @@ def go_on(game: DraftGame, move: tuple) -> None:
         D.apply(g, D.PASS)
 
 
+def on_table(g: D.Game, ref: str) -> str:
+    """What stands on the table for ``ref``: a spell on its way lies there as its card."""
+    return next((it.src for it in g.stack if it.id == ref and it.kind == "spell"), ref)
+
+
 def write(move: tuple) -> str:
     return json.dumps(move, separators=(",", ":"))
 
@@ -137,11 +142,11 @@ class DraftPort:
         if kind in ("land", "cast", "act", "mana"):
             source = move[1]
         if kind == "cast":
-            targets, x = tuple(r for r in move[3] if r is not None), move[4] or None
+            targets, x = tuple(on_table(g, r) for r in move[3] if r is not None), move[4] or None
             way = (several or {}).get(source, {}).get((move[2], move[5], move[6]))
             modes = () if way is None else (way,)
         elif kind == "act":
-            targets = tuple(r for r in move[3] if r is not None)
+            targets = tuple(on_table(g, r) for r in move[3] if r is not None)
             if len(g.obj[source].card.acts) > 1:
                 modes = (move[2],)
         elif kind == "attack":
@@ -152,7 +157,7 @@ class DraftPort:
             option = move[1]
             kind = "first" if a.window == "order" else "choose"
             if isinstance(option, str):
-                targets = (option,)
+                targets = (on_table(g, option),)
             elif isinstance(option, tuple) and option[0] in ("top", "bottom", "grave"):
                 targets, extra["placement"] = (option[1],), option[0]
             elif isinstance(option, tuple) and option[0] == "scry":

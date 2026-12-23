@@ -64,7 +64,7 @@ def _board(game: Any, seat: str) -> dict[str, Any]:
     mull = P._cursor(game)["mull"]
     out = {
         "turn": state.turn_number,
-        "active": who.get(state.active_player, "you"),
+        "active": who.get(state.active_player if mull is None else game.turn_manager.turn_order[0], "you"),
         "step": "mulligan" if mull is not None else step_name(game),
         "you": _side(game, seat, seat, seen, shown),
         "foe": _side(game, foe, seat, seen, shown),
