@@ -29,9 +29,16 @@ const figure = (who: Who): readonly Stands[] => (FIGURE[who] === undefined ? per
 const PLACES: readonly (readonly [picture: string, ground: string])[] = [
   ["open", "hanger-wood"],
   ["sold-stag", "fallen-oak"], ["loy-stag", "fallen-oak"], ["sold-wallfish", "chalk-hole"], ["loy-wallfish", "chalk-hole"], ["sold-hornet", "hollow-beech"], ["loy-hornet", "hollow-beech"],
-  ["hasp", "hasp-front"], ["yard", "hasp-street"], ["left", "hasp-kitchen"], ["loy", "hasp-street"], ["gone-off", "hasp-street"], ["speeches", "hasp-street"],
-  ["acres", "king-back"], ["door", "king-door"], ["minds", "king-door"], ["king", "king-stairs"],
+  ["hasp", "hasp-front"], ["yard", "hasp-street"], ["left", "hasp-kitchen"], ["loy", "hasp-street"], ["gone-off", "hasp-street"], ["letters", "hasp-street"],
+  ["acres", "king-back"], ["door", "king-door"], ["minds", "king-door"], ["king", "king-door"],
 ];
+/** What a picture of the King's stands on until it is painted: him, from the road, with his door in him. */
+const KING = "scene/open-4";
+const plateOf = (picture: string | null): string | undefined => {
+  if (picture === null) return undefined;
+  const place = PLACES.find(([begins]) => picture.startsWith(`scene/${begins}`))?.[1];
+  return PLATES[picture] ?? (place?.startsWith("king") === true && PICTURES[`ground/${place}`] === undefined ? PLATES[KING] : undefined);
+};
 /** Who is in a picture where the words do not say who speaks: the opening is all hers. */
 const CAST: Readonly<Record<string, readonly Who[]>> = { "open-1": ["cast", "soft"], "open-2": ["loy"], "open-3": ["her", "loy-as-her"], "open-4": ["her"] };
 const NAMED = new Map<string, Who>([...Object.entries(PEOPLE).map(([id, p]) => [p.name, id as PersonId] as const)]);
@@ -51,7 +58,7 @@ function staged(picture: string, lines: readonly IntroLine[]): { readonly ground
 
 function Told(props: { readonly box: Props["box"]; readonly picture: string | null; readonly lines: readonly IntroLine[]; readonly children: ReactNode }) {
   const { box, picture, lines } = props;
-  const plate = picture === null ? undefined : PLATES[picture];
+  const plate = plateOf(picture);
   const { ground, figures } = plate !== undefined ? { ground: plate, figures: [] } : staged(picture ?? "", lines);
   const u = unitOf(box), alone = plate !== undefined && picture !== null && ALONE.has(picture);
   const said = lines.map(introLine);

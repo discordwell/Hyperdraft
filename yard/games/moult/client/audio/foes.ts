@@ -99,7 +99,7 @@ const FOES: Readonly<Record<string, Foe>> = {
   loy_her: { ...LOY, size: 0.95, voice: "loy.gets_in", hit: "blow.cut", hits: { crusher: "blow.crusher" } },
   loy_cast: { ...LOY, on: "on.held", size: 1, voice: "loy.gets_in", hit: "pole", hits: {} },
   loy_open: { ...LOY, on: "on.flesh", size: 1.1, voice: "loy.runs", hit: "blow.body", hits: {} },
-  loy: { ...LOY, on: "on.flesh", size: 1, voice: "loy.sits", hit: "loy.hit", hits: {}, moves: { sits: "loy.sits" }, bare: true },
+  loy: { ...LOY, says: { ...LOY.says, left: "loy.leaves" }, on: "on.flesh", size: 1, voice: "loy.sits", hit: "loy.hit", hits: {}, moves: { sits: "loy.sits" }, bare: true },
 };
 
 /** In the shell of a boss she broke he sounds as it did, and goes as he does. */

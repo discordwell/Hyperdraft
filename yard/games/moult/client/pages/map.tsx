@@ -125,6 +125,8 @@ export function Chart({ map, act, relics, open, room, note }: ChartProps) {
   };
   const roads = map.stops.filter((s) => open[s.id] !== undefined).map((s) => s.id);
   const { u, phone } = room;
+  // Beside the stop it was at; as an act begins, what she was healed between the two stands beside the first row.
+  const noted = spots.get(map.at ?? map.stops.filter((s) => s.row === 0).at(-1)!.id)!;
   return (
     <div className="m-map" data-region="map" data-form={phone ? "phone" : "desk"} style={{ width: room.w, height: room.h, ["--u" as string]: `${u}px` }} onPointerMove={point} onPointerLeave={() => setOver(null)}>
       <svg width={room.w} height={room.h} fill="none" strokeLinecap="round" aria-hidden="true">
@@ -141,7 +143,7 @@ export function Chart({ map, act, relics, open, room, note }: ChartProps) {
       {map.stops.filter((s) => s !== last).map((s) => (
         <Stop key={s.id} stop={s} relics={relics} word={map.kinds[s.kind] ?? s.kind} at={spots.get(s.id)!} actionKey={open[s.id]} here={s.id === map.at} marked={kept.includes(s.id)} off={s.been !== "taken" && !lit.has(s.id)} plan={ahead.has(s.id)} says={standing(s, map, far.get(s.id), roads, (ways.on.get(s.id) ?? []).map(wordOf))} onGo={go} />
       ))}
-      {note !== undefined && map.at !== null && <b className="m-note" role="status" style={{ left: spots.get(map.at)!.x, top: spots.get(map.at)!.y }}>{note}</b>}
+      {note !== undefined && <b className="m-note" role="status" style={{ left: noted.x, top: noted.y }}>{note}</b>}
       <aside className="m-ahead">
         <h1>{game.content.acts.find((a) => a.act === act)?.name}</h1>
         {!phone && (

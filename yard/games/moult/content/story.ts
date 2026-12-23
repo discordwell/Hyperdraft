@@ -84,22 +84,30 @@ export const LOY = {
   floor: "I’ve not slept behind a door since, ma’am.",
 } as const;
 
-/** How the last fight ended: she hit him, or she ended her turn and he was still there. The fight sets one (`setFlag`). */
+/** How the last fight ended: she hit him, or she ended her turn and he put the gauntlet down and went. The fight sets one (`setFlag`). */
 export const LEFT = { dead: "loy_dead" as FlagId, alive: "loy_left" as FlagId } as const;
-/** What the King says when he can, by who had been speaking for him. */
+const went = [{ cond: "flag", flag: LEFT.alive, set: true }] as const;
+/**
+ * What the King says when he can: by who had been speaking for him, or, where Loy walked out past him, about that. Then
+ * the clerk's book, and what they say of her. The second end is for whoever let him go (a stranger tried it, 2026-12-23):
+ * nothing before it hints at it, and nobody in it forgives anybody aloud.
+ */
 const ENDS: readonly EndingSlot[] = [
-  byBoss([
-    ["kings_tongue", { panel: "scene/king-out", says: [["king", "What day is it?"], ["her", "Friday."]] }],
-    ["dowager_1", { panel: "scene/king-out", says: [["king", "Was that my mother?"], ["her", "Yes."]] }],
-    ["king_at_nineteen", { panel: "scene/king-out", says: [["king", "I had one like that."], ["her", "You were nineteen."]] }],
-  ]),
   [
-    shown({ panel: "scene/minds-alone", says: [["clerk", "Dame Gunnora Tull? I’ve got you down as inside already."], ["her", "I was."]] }, [{ cond: "flag", flag: LEFT.dead, set: true }]),
-    shown({ panel: "scene/minds-both", says: [["loy", "I’ll take the first night, ma’am."], ["her", "No."]] }),
+    shown({ panel: "scene/king-out", says: [["king", "Who was that, going out?"], ["her", "My squire."]] }, went),
+    ...byBoss([
+      ["kings_tongue", { panel: "scene/king-out", says: [["king", "What day is it?"], ["her", "Friday."]] }],
+      ["dowager_1", { panel: "scene/king-out", says: [["king", "Was that my mother?"], ["her", "Yes."]] }],
+      ["king_at_nineteen", { panel: "scene/king-out", says: [["king", "I had one like that."], ["her", "You were nineteen."]] }],
+    ]),
   ],
   [
-    shown({ panel: "scene/gone-off", says: [["her", "I’m Dame Gunnora Tull again. They say I’ve gone off."]] }, [{ cond: "flag", flag: LEFT.dead, set: true }]),
-    shown({ panel: "scene/speeches", says: [["her", "One of us does the speeches."]] }),
+    shown({ panel: "scene/minds-back", says: [["clerk", "Dame Gunnora Tull? I’ve got you down as gone home."], ["her", "I’m back."]] }, went),
+    shown({ panel: "scene/minds-alone", says: [["clerk", "Dame Gunnora Tull? I’ve got you down as inside already."], ["her", "I was."]] }),
+  ],
+  [
+    shown({ panel: "scene/letters", says: [["her", "I’m Dame Gunnora Tull again. They say I’ve gone off. My letters are as good as ever."]] }, went),
+    shown({ panel: "scene/gone-off", says: [["her", "I’m Dame Gunnora Tull again. They say I’ve gone off."]] }),
   ],
 ];
 
@@ -117,7 +125,7 @@ export const endingOf = (acts: number): readonly EndingSlot[] => (acts === 1 ? S
 const BOSSES: readonly (readonly [string, string])[] = [["stag", "the Stag"], ["wallfish", "the Wallfish"], ["hornet", "the Hornet"], ["number_nine", "Number Nine"], ["robber", "the Robber"], ["victualler", "the Victualler"], ["kings_tongue", "the King’s Tongue"], ["dowager_1", "the Dowager"], ["king_at_nineteen", "the King at Nineteen"]];
 export const FLAGS: Readonly<Record<FlagId, FlagDef>> = Object.fromEntries([
   ...BOSSES.map(([id, name]) => ({ id: brokeFlag(id), meaning: `she broke ${name}` })),
-  { id: LEFT.dead, meaning: "she hit Perkin Loy with nothing on him" }, { id: LEFT.alive, meaning: "she let Perkin Loy sit there" },
+  { id: LEFT.dead, meaning: "she hit Perkin Loy with nothing on him" }, { id: LEFT.alive, meaning: "she let Perkin Loy go" },
 ].map((f) => [f.id, f]));
 
 /** What the dealer says as she comes to his stall: the first of an act's, then the next. Five, for a road has four of his stalls at most. Nobody says anything where she sleeps. */

@@ -258,6 +258,13 @@ export const COURT = {
   }),
   /** He sits down on the floor and gets his breath. */
   "loy.sits": fx(1900, -11, 1, (t) => { t.strike(0, [{ f: 120, t: 0.06, a: 1 }], 0.8, 0.01); t.breath(0.2, 0.42, { into: true, peak: 0.6 }); t.breath(0.66, 0.5, { peak: 0.6 }); t.breath(1.24, 0.3, { into: true, peak: 0.4 }); }),
+  /** One buckle, the gauntlet put down on the stone, and his feet, going, no faster than they need to. */
+  "loy.leaves": fx(3000, -9, 1, (t) => {
+    t.creak(0, 0.09, { slips: [80, 130], body: [{ f: 560, t: 0.015, a: 1 }], peak: 0.5 });
+    t.strike(0.1, [{ f: 1240, t: 0.02, a: 1 }, { f: 2050, t: 0.01, a: 0.6 }], 0.6, 0.0005);
+    for (const [at, f] of [[0.56, 300], [0.61, 410]] as const) t.strike(at, plate(f, 0.07), 0.8, 0.0014);
+    for (let i = 0; i < 6; i++) { const at = 1.1 + 0.3 * i, a = 1 - i / 7; t.strike(at, [{ f: 170, t: 0.03, a: 1 }, { f: 430, t: 0.016, a: 0.5 }], 0.6 * a, 0.006); t.band(at, 0.04, { f: [1300, 800], q: 0.7, peak: 0.18 * a, shape: (u) => 1 - u }); }
+  }),
   /** There is not much of him. It is the quietest blow in the game. */
   "loy.hit": fx(700, -9, 1, (t) => { t.strike(0, [{ f: 132, t: 0.06, a: 1 }, { f: 290, t: 0.03, a: 0.5 }], 1, 0.007); t.breath(0.02, 0.4, { peak: 0.35 }); }),
 } as const;
