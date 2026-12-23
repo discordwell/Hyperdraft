@@ -189,6 +189,9 @@ def generate(prompt, out, refs=(), transparent=False, timeout=900):
         "tool_seconds": round(gen_at - call_at, 1) if call_at else None,
     }
     Path(str(out) + ".json").write_text(json.dumps(meta, indent=1, ensure_ascii=False) + "\n")
+    # Codex's record of the session holds the whole picture once more: 1,289 of them were 6.4 GB on 2026-12-22. What it proved is in the
+    # provenance now, so it goes; a session that made no good picture keeps its record, to be read.
+    rollout.unlink(missing_ok=True)
     return meta
 
 

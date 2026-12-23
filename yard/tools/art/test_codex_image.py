@@ -213,6 +213,8 @@ class StandIn(unittest.TestCase):
         self.assertEqual(self.absolute(meta), [])
         self.assertEqual((meta["out"], meta["refs"][0]["path"]), ("art-runs/yard-lamp/raw/card.lamp.png", "art-runs/yard-lamp/ref.png"))
         self.assertTrue(meta["session_rollout"].startswith("~/.codex/sessions/"), meta["session_rollout"])
+        # Codex's own record held the picture a second time; it goes once the provenance stands.
+        self.assertEqual(list(self.codex.glob("sessions/*/*/*/rollout-*.jsonl")), [])
         self.assertTrue(meta["raw_saved_path"].startswith("~/.codex/generated_images/"), meta["raw_saved_path"])
 
     def test_fix_mends_a_folder_written_before_and_changes_nothing_twice(self):
