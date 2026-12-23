@@ -17,7 +17,7 @@ import { SCREEN_SEED, actionDef, andList, capitalize, cardLabel, cloneState, def
 import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
-import { bailiffsStanding, featsInput, lineOf } from "../state.ts";
+import { bailiffsStanding, bailiffsYours, featsInput, lineOf } from "../state.ts";
 import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, ThingPrice } from "../types.ts";
 import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
 import { away, awayWords } from "../debt/away.ts";
@@ -90,13 +90,21 @@ export function counterOf(es: EncSim, s: LineState): { readonly words: string | 
 
 // ---- the Land button (2.3, promise 3) -------------------------------------------------------------------------------------
 
-/** What a landing's settlement says of the debts: "The Kick lets one go.", "The Kick and the Carver each let one go."; "" for none. */
-function letGoWords(settled: Settlement, owedBy: (id: number) => Kind | null): string {
+/**
+ * What a landing's settlement says of the debts: "The Kick lets one go. His Bailiff is yours.", "The Kick and the Carver each
+ * let one go. Their Bailiffs are yours."; "" for none. It is said that he comes over because the same landing may fell him:
+ * a fresh player read "The Carver's Bailiff takes 180 and falls" beside it and took him for lost (2026-12-23).
+ */
+function letGoWords(es: EncSim, settled: Settlement, owedBy: (id: number) => Kind | null): string {
   const godsOf = settled.letGo.map((x) => owedBy(x.debt)).filter((k): k is Kind => k !== null);
   if (godsOf.length === 0) return settled.refused.length > 0 ? "The gods have seen that one." : "";
   const names = [...new Set(godsOf)].map(godName);
-  if (names.length === 1) return `${capitalize(names[0]!)} lets ${numberWord(godsOf.length)} go.`;
-  return godsOf.length === names.length ? `${capitalize(andList(names))} each let one go.` : `${capitalize(numberWord(godsOf.length))} debts go: ${andList(names)}.`;
+  const paying = settled.letGo.map((x) => x.debt);
+  // A debt with no gift of hers behind it (a card's, a foe's) brings nobody over.
+  const over = bailiffsYours(es, paying).filter((b) => paying.includes(b.debt)).length;
+  const yours = over < godsOf.length ? "" : over === 1 ? " His Bailiff is yours." : " Their Bailiffs are yours.";
+  if (names.length === 1) return `${capitalize(names[0]!)} lets ${numberWord(godsOf.length)} go.${yours}`;
+  return `${godsOf.length === names.length ? `${capitalize(andList(names))} each let one go.` : `${capitalize(numberWord(godsOf.length))} debts go: ${andList(names)}.`}${yours}`;
 }
 
 /** A running sum as the button shows it: rounded down once, as the landing rounds (`landing.ts`). */
@@ -160,7 +168,7 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   if (landing.heldLands > 0) words.push(`The ${landing.heldLands} hanging lands on you.`);
   const hand = handFor(es, s);
   if (hand !== null) words.push(handWords(hand));
-  const gone = letGoWords(settled, (id) => owed.get(id) ?? null);
+  const gone = letGoWords(es, settled, (id) => owed.get(id) ?? null);
   if (gone !== "") words.push(gone);
   const unpaid = away(es, barLanded(es, s.bar))[0];
   if (unpaid !== undefined) words.push(awayWords(unpaid.god));
@@ -192,7 +200,7 @@ export function thingPrice(es: EncSim, s: LineState): ThingPrice | null {
   words.push(...fallenWords(es, s, landing));
   if (landing.trick !== undefined) words.push(landing.trick.says);
   if (landing.heldLands > 0) words.push(`The ${landing.heldLands} hanging lands on you.`);
-  const gone = letGoWords(settled, (id) => owed.get(id) ?? null);
+  const gone = letGoWords(es, settled, (id) => owed.get(id) ?? null);
   if (gone !== "") words.push(gone);
   const goesOn = landsFree(es, s);
   if (goesOn) words.push("Your turn goes on.");
