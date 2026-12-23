@@ -42,7 +42,7 @@ const MUCH = 0.28;
  * The slip with a stop's own name on it: by its picture, in one line or two, where it hides the least of the stops round
  * it (`others`; those that are `gone`, behind her or closed, matter little), and there under its track sooner than over
  * it or beside it. Regression (a player's look, 2026-12-23):
- * the names of two Unknowns lay on the Water stops under them. Null where every place by it hides much of another stop, as
+ * the names of two Unknowns lay on the stations under them. Null where every place by it hides much of another stop, as
  * on the shortest phones: its words name it there.
  */
 export function slipOf(laid: Laid, id: string, name: string, others: readonly string[], gone: readonly string[] = []): (Rect & { readonly px: number; readonly lines: readonly string[] }) | null {

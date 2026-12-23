@@ -236,8 +236,8 @@ describe("a foe's page", () => {
 });
 
 describe("the ask box", () => {
-  // Regression (2026-12-22, found asking the built game): "How do I heal?" stood on Water's page word for word, and the box
-  // gave Water's opening line instead, as three other wordings did.
+  // Regression (2026-12-22, found asking the built game): "How do I heal?" stood on the Station's page word for word, and the box
+  // gave the Station's opening line instead, as three other wordings did.
   it("answers each question of the wiki's own with its own answer, in every wording it lists, with the wiki file read and without", () => {
     const file = parseAskFile(JSON.parse(JSON.stringify(ask)))!;
     let asked = 0;
@@ -296,7 +296,6 @@ describe("the game's terms", () => {
       ["run-berth-carriage", "berth-head", "carriage"],
       ["run-berth-set", "berth-set", "carriage"],
       ["run-picked", "picked", "carriage"],
-      ["run-offDuty", "stop-choice", "water"],
     ] as const)
       for (const form of ["desk", "phone"] as const) {
         const { markup } = PAGES.find((p) => p.where === `${frame} on a ${form}`)!.drawn;

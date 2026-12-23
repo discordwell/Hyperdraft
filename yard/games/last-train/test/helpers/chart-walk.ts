@@ -1,5 +1,5 @@
 // A run of the pack walked along its chart through the engine's own `step` (test/chart.test.ts): every fight won by
-// setting each foe to 1 health and playing an attack at it, every reward, shop, stop and Water left as it is (the
+// setting each foe to 1 health and playing an attack at it, every reward, shop, stop and station left as it is (the
 // first rest), and at each switch the line that leads on to the stop wanted. Each helper returns the state after its
 // last step and the events of every step it took.
 

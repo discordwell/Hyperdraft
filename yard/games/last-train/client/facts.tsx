@@ -210,7 +210,7 @@ function go(g: Game, s: GameState, a: Action): { readonly s: GameState; readonly
 /**
  * One step of the policy, whatever the page: on a fight's turn, the turn played whole (up to `most` cards laid, every play,
  * then the end); a choice open, its first answer; a reward, its card or its fitting taken; anywhere else (the chart's first
- * stop open, Water's first offer), the first action. Null when it can go no further.
+ * stop open, a station's first offer), the first action. Null when it can go no further.
  */
 function policyStep(g: Game, s: GameState, most: number, look: Look = {}): { readonly s: GameState; readonly events: readonly EventBlock[] } | null {
   if (fightOn(s) !== null) {
@@ -481,7 +481,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
       // Buck's cards, held out before the run goes on; the pages of the chart are the boards after them. On a phone he has said who he is by then.
       push("run-buck", lt(own(s)), ["seam:1", ...(picked === null ? [] : [pickedTag(picked)])]);
     } else if (sc.view === "board") {
-      // Each board by what it offers (the stops of the next row, Water's choice, a stop's offers), a Pick-up just made
+      // Each board by what it offers (the stops of the next row, a stop's offers), a Pick-up just made
       // said under the chart; the first with two stops open or more (the chart's choice, read against the act ahead:
       // screen.map-shows-ahead); the first where a stop asks something.
       const kinds = [...new Set(o.legal.map((l) => l.action.t))].sort().join("+");
@@ -492,7 +492,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
       const now = stopNow(g, s.run);
       if (now !== null) push(now.asking ? "run-which" : `run-${now.kind}`, lt(own(s)));
       if (picked !== null) push("run-picked", lt(own(s)), [pickedTag(picked)]);
-      // From the first board that offers each, taken aside: Water's drink at a health it heals, the engine shed, the shop's stop.
+      // From the first board that offers each, taken aside: a station's drink at a health it heals, the engine shed, the shop's stop.
       for (const [what, id] of [["rest", "rest"], ["fence", "shop"], ["study", "shed"]] as const) {
         if (has(id)) continue;
         const l = o.legal.find((x) => (x.action.t === "offDuty" && x.action.what === what) || (x.action.t === "travel" && stopDoes(s, x.action.stop) === what));
@@ -647,7 +647,7 @@ export const frames: FrameSource<Shape> = {
   scripted,
   vocabulary: [],
   // The shell opens a drawer (`drawer:<name>`), the new-run page (`page:newRun`) and the introduction itself. Here:
-  // `rest:<n>` opens the water tower's page a stop that healed n opens; `seam:<n>` goes on from n pictures the step played (its act seam, its row's scenes); `aim:<uid>`
+  // `rest:<n>` opens the page a station that healed n opens; `seam:<n>` goes on from n pictures the step played (its act seam, its row's scenes); `aim:<uid>`
   // picks up that card, waiting for its foe; `won:` says what the fight paid; `berthed:` says the Berth's card just set;
   // `picked:<n>` says the Pick-up just made; `removing` opens the shop's deck to take a card off Daisy's hands.
   place: (tags, send) => {

@@ -248,7 +248,7 @@ describe("what a choice opens", () => {
         kinds.add(after.screen.screen);
         for (const [form, size] of [BOXES[0]!, BOXES[2]!]) {
           const { markup, model } = at(after, form, size);
-          // The trough's card was made better under the heading of the engine shed at Water.
+          // The trough's card was made better under the heading of the engine shed at a station.
           expect(markup, `${name}, ${w.name}, on ${form}`).not.toContain("Engine shed");
           for (const l of model.legal) {
             const g = gestures(l, model.obs!);

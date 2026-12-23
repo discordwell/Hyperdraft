@@ -100,7 +100,7 @@ const pastBuck = (s: GameState): GameState => {
   return left === undefined ? s : take(s, left.key).state;
 };
 
-/** The run back on the chart, each page left as it is, Buck's cards left and Water's drink taken. */
+/** The run back on the chart, each page left as it is, Buck's cards left and a station's drink taken. */
 function toChart(from: GameState): GameState {
   let s = from.screen.screen === "encounter" ? winFight(from).state : from;
   for (let i = 0; i < 60 && s.screen.screen !== "board"; i++) {
