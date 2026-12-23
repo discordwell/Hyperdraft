@@ -157,7 +157,7 @@ function phone(W: number, H: number): Court {
     deck: { foe: box(252 * u, 8 * u, 38 * u, 46 * u), you: box(140 * u, y6 + 8 * u, 38 * u, 46 * u) },
     grave: { foe: box(300 * u, 8 * u, 38 * u, 46 * u), you: box(186 * u, y6 + 8 * u, 38 * u, 46 * u) },
     gone: { foe: box(347 * u, 14 * u, 32 * u, 38 * u), you: box(232 * u, y6 + 14 * u, 0, 0) },
-    hand: box(6, y6 + line + 4, W - 12, H - y6 - line - 4), card: [card, card * 1.32],
+    hand: box(12, y6 + line + 4, W - 24, H - y6 - line - 4), card: [card, card * 1.32],
     theirs: box(136 * u, 10 * u, 106 * u, 40 * u),
     controls: box(232 * u, y6 + 4 * u, 154 * u, line - 8 * u),
   };
