@@ -19,9 +19,9 @@ import { Box, Figure, Hand, Hands, Mark } from "./marks.tsx";
 import type { AskOf, PageOf, Props } from "./parts.tsx";
 import { Choice, Exchange, Go, Head, Lines, Page, barOf, bodyOf, daysWill, isPhone, restOf } from "./parts.tsx";
 import { boxPart, racksOf } from "./her.ts";
-import { personSays, seamOf, signalWords } from "./say.ts";
+import { signalWords, wasOf, wayOf } from "./say.ts";
 import type { Will } from "./point.ts";
-import { ABOARD, ARM, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SEAM, SIGNAL, WHY, WRECKS, boxes, days } from "./words.ts";
+import { ABOARD, ARM, CHART, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SEAM, SIGNAL, WHY, WRECKS, boxes, days } from "./words.ts";
 import { Said } from "./steps/said.tsx";
 
 const placeOf = <K extends string>(p: Props, at: K): PageOf<K> | null => { const page = p.model.obs?.page; return page !== undefined && "at" in page && page.at === at ? (page as PageOf<K>) : null; };
@@ -66,7 +66,7 @@ export function WrecksPage(props: Props) {
   const cardH = h - top - (phone ? 98 : page.wrecks.some((x) => elseOf(x.parts.length) === "column") ? 358 : 324);
   return (
     <Page {...props} at="wrecks" rest={top} foot={left.length === 0 && model.legal.has("on") ? <Go k="on">{SIGNAL.leave}</Go> : undefined}>
-      <Head under={left.length === 0 ? null : <><span className="hf-do">{WRECKS.choose(left.length, page.feasts)}</span><Exchange obs={obs} room={page.graft} /></>}>{WRECKS.title(left.length)}</Head>
+      <Head under={left.length === 0 ? null : <><span className="hf-do">{WRECKS.choose(page.feasts)}</span><Exchange obs={obs} room={page.graft} /></>}>{WRECKS.title(left.length)}</Head>
       <Holding arms={obs.arms} edge={(top - 12) * box.scale + box.offset.y} />
       <div className="hf-wrecks">
         {page.wrecks.map((x, i) => (
@@ -103,7 +103,7 @@ function Asker({ id }: { readonly id: string }) {
     <Choice k={`yes:${id}`} className="hf-asker" control="yes">
       <span className="hf-whole"><Figure id={id} w="100%" h="100%" /></span>
       <b>{nameOf(id)}</b>
-      <small>{personSays(id)?.was}</small>
+      <small>{wasOf(id)}</small>
       <span className="hf-does"><i>{ABOARD.does}</i><span><Said text={gives} /></span></span>
       <span className="hf-costs"><i>{ABOARD.costs}</i><span><Said text={asks ?? ABOARD.nothing} /></span></span>
     </Choice>
@@ -118,7 +118,7 @@ export function AboardPage(props: Props) {
   return (
     <Page {...props} at="aboard" place={from === "lifeboat" ? "lifeboat" : "aboard"} without="her" bare foot={refuse ? <Choice k="nobody" control="nobody">{ABOARD.nobody.name}</Choice> : undefined}>
       <article className="hf-asked hf-paper" data-solid="">
-        <header><h1>{ABOARD.title[from]}</h1><p>{ABOARD.under(from, who.length, refuse)}</p></header>
+        <header><h1>{ABOARD.title(who.length)}</h1><p>{ABOARD.under(from, who.length, refuse)}</p></header>
         <div className="hf-askers" style={{ "--n": who.length } as CSSProperties}>{who.map((id) => <Asker key={id} id={id} />)}</div>
       </article>
     </Page>
@@ -343,13 +343,13 @@ export function PortPage(props: Props) {
           const w = d.done ? slipW - pad * 2 : cardW;
           return (
             <Choice key={d.key} k={d.key} className="hf-slip" control={d.key} can={can} quiet {...over}>
-              <span className="hf-slip-head" style={{ height: head }}><span><b>{nameOf(d.who)}</b><Wants can={can} done={PORT.done[goods.kind]}>{PORT.wants(d.price, goods.kind)}</Wants></span></span>
+              <span className="hf-slip-head" style={{ height: head }}><span><b>{nameOf(d.who)}</b><Wants can={can} done={PORT.done}>{PORT.wants(d.price, goods.kind)}</Wants></span></span>
               <span className="hf-goods">
                 {!d.done && <Price n={d.price} have={obs.containers} racks={obs.racks.all} size={phone ? 11 : 24} told={!tight} />}
                 {goods.kind === "part" ? bare(goods.card) ? <PartTile card={goods.card} w={cardH / 1.02} /> : <PartFits card={goods.card} w={w} h={cardH} size={letters(faceOf(goods.card), w, cardH, 9)} />
                   : goods.kind === "person" ? <Deed id={goods.id} name={nameOf(goods.id)} w={w} h={cardH} slim={phone} says={Object.values(linesOf(goods.id)).filter((x) => x !== null)} picture={<Figure id={goods.id} w={cardW * (phone ? 0.2 : 0.35)} h={cardH * 0.92} />}><Lines id={goods.id} /></Deed>
                   : goods.kind === "blood" ? <Deed id={d.key} name={PORT.blood(d.done ? 0 : d.gets)} w={w} h={cardH} picture={<Mark name="blood" size={mark} />}>{d.done ? PORT.bloodGone : d.gets > 0 ? PORT.bloodIs(obs.blood + d.gets, obs.bloodMax) : PORT.bloodFull(goods.n)}</Deed>
-                  : <Deed id={d.key} name={d.done ? PORT.surgeryGone.name : PORT.surgery} w={w} h={cardH} picture={<Mark name="own" size={mark} />}>{d.done ? PORT.surgeryGone.line : PORT.surgeryIs}</Deed>}
+                  : <Deed id={d.key} name={d.done ? PORT.surgeryGone : PORT.surgery} w={w} h={cardH} picture={<Mark name="own" size={mark} />}>{d.done ? null : PORT.surgeryIs}</Deed>}
               </span>
             </Choice>
           );
@@ -450,12 +450,10 @@ export function SeamPage(props: Props) {
   const page = placeOf(props, "seam");
   const { obs } = props.model;
   if (page === null || obs === null) return null;
-  const told = seamOf(obs);
   // She is painted there with her racks full.
   return (
-    <StoryPage {...props} at="seam" slot={obs.containers === 0 ? null : told.slot} picture={told.picture} foot={<Go k="on" will={{ blood: obs.blood + page.mends }}>{SEAM.on}</Go>}>
-      <h1>{SEAM.after[obs.act] ?? ""}</h1>
-      {told.says.map((line) => <p key={line}>{line}</p>)}
+    <StoryPage {...props} at="seam" slot={obs.containers === 0 ? null : wayOf(obs)} foot={<Go k="on" will={{ blood: obs.blood + page.mends }}>{SEAM.on}</Go>}>
+      <h1>{CHART.act[obs.act]}</h1>
       {page.mends > 0 && <b className="hf-good hf-mends">{SEAM.mends(page.mends)}</b>}
     </StoryPage>
   );

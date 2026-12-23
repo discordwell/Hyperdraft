@@ -171,12 +171,12 @@ const Notes = ({ of, own }: { readonly of: readonly string[]; readonly own: stri
 /** Every choice, what it costs and gives, and under it the signal that follows, with its own choices. */
 function Choices({ id }: { readonly id: string }) {
   return (
-    <ul className="hb-choices">{outcomesOf(id).map(({ id: choice, label, price, dear, gain, more, said, follows }) => (
+    <ul className="hb-choices">{outcomesOf(id).map(({ id: choice, label, price, dear, gain, more, follows }) => (
       <li key={choice}>
         <b>{label}</b>
         <dl>
           <dt>{STOPS_SAY.costs}</dt><dd>{price === "" ? STOPS_SAY.nothing : <Say text={price} own={`u:${id}`} />}<Notes of={dear} own={`u:${id}`} /></dd>
-          <dt>{STOPS_SAY.gets}</dt><dd>{gain === "" ? follows.length > 0 ? STOPS_SAY.nothingYet : STOPS_SAY.nothing : <Say text={gain} own={`u:${id}`} />}<Notes of={more} own={`u:${id}`} />{said !== null && <q>{said}</q>}</dd>
+          <dt>{STOPS_SAY.gets}</dt><dd>{gain === "" ? follows.length > 0 ? STOPS_SAY.nothingYet : STOPS_SAY.nothing : <Say text={gain} own={`u:${id}`} />}<Notes of={more} own={`u:${id}`} /></dd>
           {follows.map((f) => <Fragment key={f.signal}><dt>{STOPS_SAY.follows}</dt><dd>{FOLLOWS_SAY.when(f.ifFirst)}: <To to={`u:${f.signal}`} quiet className="hb-word">{signalName(f.signal)}</To></dd></Fragment>)}
         </dl>
         {follows.map((f) => <div key={f.signal} className="hb-follows"><Story id={f.signal} /></div>)}
