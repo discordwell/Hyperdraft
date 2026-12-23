@@ -53,7 +53,7 @@ export function Out(props: { readonly box: Props["box"]; readonly cards: readonl
         box={box} cards={cards.map((c) => (c.uid === cut ? { ...c, n: c.n - 1 } : c))} zone="remove" relics={relics}
         head={<>
           <h1 className="m-rubric">{going === null ? "Which one goes?" : `${going.face.title} goes`}</h1>
-          <p>{going === null ? props.line : going.n > 1 ? `${going.n - 1} ${going.n === 2 ? "stays" : "stay"}` : ""}</p>
+          <p data-line={going === null ? "" : undefined}>{going === null ? props.line : going.n > 1 ? `${going.n - 1} ${going.n === 2 ? "stays" : "stay"}` : ""}</p>
           <ActionButton actionKey={going?.key ?? null} {...(going === null ? { tip: first } : {})} control={TAKE_OUT.take} className="m-way m-main m-take">
             <span>Take it out</span>
             {props.price}
@@ -79,8 +79,8 @@ ${O} { position: absolute; left: var(--f-left); right: var(--f-right); top: var(
 /* The tabs are sewn onto the leaf, and reach a little way over it. */
 ${O}[data-form="desk"] { right: calc(var(--f-right) + 21 * var(--k)); }
 /* What goes is at the left, and the ways on stay at the right, however long its name is. */
-${O} .m-all > header { padding-right: 0; gap: calc(28 * var(--u)); } ${O} .m-all > header > p { flex: 1; min-width: 6.4em; margin: 0; font-size: max(15.5px, calc(25 * var(--u))); line-height: 1.1; }
-${O} .m-all > header > p:empty { min-width: 0; } ${O} .m-all > header > button { flex: none; white-space: nowrap; } ${O} .m-rubric { flex: none; }
+${O} .m-all > header { padding-right: 0; gap: calc(28 * var(--u)); } ${O} .m-all > header > p { flex: 1; min-width: min-content; margin: 0; white-space: nowrap; font-size: max(15.5px, calc(25 * var(--u))); line-height: 1.1; }
+${O} .m-all > header > p[data-line] { min-width: 6.4em; white-space: normal; } ${O} .m-all > header > button { flex: none; white-space: nowrap; } ${O} .m-rubric { flex: none; }
 ${O} .m-all > header[data-tight] > .m-rubric { flex: 0 1 auto; font-size: calc(43 * var(--u)); white-space: normal; text-wrap: balance; }
 .m-take.m-take, .m-take.m-take:hover { display: inline-flex; align-items: center; gap: calc(16 * var(--u)); } .m-take.m-take:not(:disabled) .m-price { color: inherit; }
 /* Until a card is picked it has no colour yet; what it costs is read all the same. */
@@ -92,7 +92,7 @@ ${GOES} .m-slip { opacity: 1; } ${GOES} .m-slip path { stroke: ${INK.hornDark}; 
 ${O} .m-entry-name > span, ${O} .m-entry-name s { position: relative; } ${O} .m-entry-name > span::after, ${O} .m-entry-name s::after { content: ""; position: absolute; left: -4%; right: -4%; top: 30%; height: .5em; background: ${STRUCK} 0 0 / 100% 100% no-repeat; clip-path: inset(0 100% 0 0); }
 ${GOES}[data-picked="all"] .m-entry-name > span::after, ${GOES}[data-picked="one"] .m-entry-name s::after { clip-path: inset(0); transition: clip-path .13s ease-out; }
 /* The one less is left out where the name is so long that it would not go in. */
-${GOES}[data-picked="one"] .m-entry-name > i { flex: 0 1 auto; display: flex; flex-flow: row-reverse wrap; column-gap: .4em; height: 1.02em; overflow: clip; overflow-clip-margin: 3px; } ${GOES}[data-picked="one"] .m-entry-name > i::after { content: "×" attr(data-less); color: ${INK.hornDark}; }
+${GOES}[data-picked="one"] .m-entry-name > i { flex: 0 1 auto; display: flex; flex-flow: row-reverse wrap; gap: 1em .4em; height: 1.02em; overflow: clip; overflow-clip-margin: 3px; } ${GOES}[data-picked="one"] .m-entry-name > i::after { content: "×" attr(data-less); color: ${INK.hornDark}; }
 /* One of them on its way out. */
 .m-struck .m-slip { opacity: 1; } .m-struck .m-entry-name > i { display: none; }
 /* What has to stay is in ink alone. */
