@@ -10,7 +10,7 @@ const TOW = { k: 0.46, mid: [700, 460], boat: [21, 390, 271, 206], hammer: [514,
 /** In dots of the officer: where he is held. */
 const FEET = [388, 950] as const;
 export const usher: Call = {
-  pictures: () => ['whole-usher', 'hold-palm', 'hold-up', 'hold-up-front', 'usher-boat', 'usher-hammer'],
+  pictures: () => ['whole-usher', 'hold-palm', 'hold-long', 'hold-up-front', 'usher-boat', 'usher-hammer'],
   desk: { mid: [740, 435], side: [1290, 190], unit: 1, her: standsOf, words: 520, answers: { tea: { at: [54, 262, 380], thing: [590, 70, 300, 370, 0] }, tow: { at: [930, 286, 280], thing: [972, 150, 140, 110, 0] }, gun: { at: [1250, 322, 380], thing: [1200, 80, 410, 220, 0] } } },
   phone: { mid: [390, 196], side: [650, 84], unit: 0.44, her: standsOf, words: 280, answers: { tea: { at: [14, 100, 220], thing: [326, 40, 128, 160, 0] }, tow: { at: [478, 126, 130], thing: [506, 60, 70, 60, 0] }, gun: { at: [626, 138, 200], thing: [606, 32, 190, 104, 0] } } },
   at(room, t, moved) {
@@ -29,8 +29,8 @@ export const usher: Call = {
         const dark = mix(0.12, 1, soft(0, AT.there * 0.7, t)), shines = (more: number): string => `brightness(${(dark * (1 + more)).toFixed(2)})`, part = (name: string, [x, y, w, h]: readonly [number, number, number, number]): void => g.drawImage(art(name), x, y, w, h);
         const from = on(...TOW.cable[0]), a = { x: from.x + pulls.x, y: from.y + pulls.y }, b = placed(lies, turn + swings, k, TOW.takes)(...TOW.cable[1]), slack = takes === null ? 0 : 60 * unit * takes.go;
         g.strokeStyle = `rgba(116,110,104,${dark.toFixed(2)})`; g.lineWidth = Math.max(1.4, 9 * k); g.lineCap = 'butt'; g.beginPath(); g.moveTo(a.x, a.y); g.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 + slack, b.x, b.y); g.stroke();
-        open(g, art, { x: hammer.x + 30 * unit, y: hammer.y + (60 + 90 * (takes?.go ?? 0)) * unit }, unit, { out: out(moved, 'gun', near), k: 1.12, turn: 0.62 }, () => { g.filter = shines(0.2 * near('gun')); hung(g, lies, turn + swings - 0.1 * (takes?.go ?? 0), k, TOW.takes, () => part('usher-hammer', TOW.hammer)); g.filter = 'none'; });
-        const boats = { x: boat.x + pulls.x, y: boat.y + pulls.y }; pinch(g, art, boats, unit, { out: out(moved, 'tow', near), k: 1.2, turn: 0.1 }, () => { g.filter = shines(0.25 * near('tow')); hung(g, boats, turn, k, TOW.holds, () => part('usher-boat', TOW.boat)); g.filter = 'none'; });
+        open(g, art, { x: hammer.x + 30 * unit, y: hammer.y + (60 + 90 * (takes?.go ?? 0)) * unit }, unit, { out: out(moved, 'gun', near), k: 1.05, turn: 0.35, other: true }, () => { g.filter = shines(0.2 * near('gun')); hung(g, lies, turn + swings - 0.1 * (takes?.go ?? 0), k, TOW.takes, () => part('usher-hammer', TOW.hammer)); g.filter = 'none'; });
+        const boats = { x: boat.x + pulls.x, y: boat.y + pulls.y }; pinch(g, art, boats, unit, { out: out(moved, 'tow', near), k: 0.84, turn: -0.5, other: true }, () => { g.filter = shines(0.25 * near('tow')); hung(g, boats, turn, k, TOW.holds, () => part('usher-boat', TOW.boat)); g.filter = 'none'; });
         // Her other hand comes, and the fingers of both close round him, slowly, and stay.
         const much = out(moved, 'tea', near), round = moved?.id === 'tea' ? soft(0, 900, moved.done) : 0, come = 1 - (1 - much) ** 2;
         he.draw(g, art, much === 0 ? {} : { closes: 0.5 * round, other: { x: -60 * (1 - come) * unit, y: 330 * (1 - come) * unit, turn: 0.5 * round } });

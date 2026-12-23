@@ -10,12 +10,12 @@ const FEET = [312, 950] as const, HOLLOW = [[352, 692], [420, 688], [560, 684], 
 const TAG = { hole: [42, 42], k: 0.42 } as const;
 export const sister: Call = {
   pictures: () => ['whole-surgeon', 'hold-palm', 'hand-point', 'arm-long', 'hire-tag'],
-  desk: { mid: [1080, 435], unit: 1, her: standsOf, words: 460, answers: { look: { at: [1350, 262, 290], thing: [1010, 60, 170, 290, 0] }, wilf: { at: [540, 104, 330], thing: [450, 290, 330, 210, 0] }, own: { at: [1350, 104, 290], thing: [850, 250, 190, 140, 0] } } },
+  desk: { mid: [1080, 435], unit: 1, her: standsOf, words: 460, answers: { look: { at: [1370, 262, 282], thing: [1010, 60, 170, 290, 0] }, wilf: { at: [540, 104, 330], thing: [450, 290, 330, 210, 0] }, own: { at: [1370, 104, 282], thing: [850, 250, 190, 140, 0] } } },
   phone: { mid: [520, 196], unit: 0.44, her: standsOf, words: 200, answers: { look: { at: [640, 126, 190], thing: [492, 40, 70, 110, 0] }, wilf: { at: [236, 44, 170], thing: [270, 136, 130, 80, 0] }, own: { at: [640, 44, 190], thing: [418, 122, 92, 56, 0] } } },
   at(room, t, moved) {
     const { unit, now } = room, she = person('whole-surgeon', FEET, room, t, true), hollow = she.on(...IN), hers = she.on(...HERS), gives = moved?.id === 'wilf' ? moved : null;
     // The arm is held out, not very far.
-    const held = { x: she.at.x - 430 * unit, y: she.at.y - 36 * unit };
+    const held = { x: she.at.x - 430 * unit, y: she.at.y - 14 * unit };
     return {
       hands: null,
       deeds: {
@@ -25,12 +25,12 @@ export const sister: Call = {
       },
       behind(g, art, near) {
         // The hollow is lit, and more where it is pointed at.
-        const lit = soft(500, 1300, t) * (0.3 + 0.7 * Math.max(near('own'), 0.6 * near('wilf'))), much = out(moved, 'look', near);
+        const lit = soft(500, 1300, t) * (0.5 + 0.5 * Math.max(near('own'), 0.6 * near('wilf'))), much = out(moved, 'look', near);
         she.draw(g, art, { between: () => {
-          she.there(g, () => { g.beginPath(); HOLLOW.forEach(([x, y], i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y))); g.closePath(); g.fillStyle = `rgba(255,206,164,${(0.3 * lit).toFixed(3)})`; g.fill(); hairline(g, [...HOLLOW, HOLLOW[0]], '255,226,196', lit); });
+          she.there(g, () => { g.beginPath(); HOLLOW.forEach(([x, y], i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y))); g.closePath(); g.fillStyle = `rgba(255,206,164,${(0.4 * lit).toFixed(3)})`; g.fill(); hairline(g, [...HOLLOW, HOLLOW[0]], '255,226,196', lit); });
           if (much > 0) finger(g, art, hers, unit, { out: much, k: 0.95, turn: 1.05 });
         } });
-        const go = gives?.go ?? 0, comes = soft(420, 1100, t), at = gives?.at ?? { x: held.x + 14 * near('wilf') * unit, y: held.y + 4 * Math.sin(now * 0.8) * unit }, wrist = arm(g, art, at, unit, { out: comes, k: 0.78, turn: mix(0.7, 0.45, go), other: true });
+        const go = gives?.go ?? 0, comes = soft(420, 1100, t), at = gives?.at ?? { x: held.x + 14 * near('wilf') * unit, y: held.y + 4 * Math.sin(now * 0.8) * unit }, wrist = arm(g, art, at, unit, { out: comes, k: 0.78, turn: mix(0.9, 0.6, go), other: true });
         // Nothing weighs anything out here: the tag floats.
         if (comes > 0.02) hung(g, wrist, -2.2 + 0.12 * Math.sin(now * 0.7) - 0.5 * go, TAG.k * unit, TAG.hole, () => g.drawImage(art('hire-tag'), 0, 0));
       },

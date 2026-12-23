@@ -55,9 +55,10 @@ export function arm(g: G, art: Art, at: Spot, unit: number, { out: much, k, turn
   const way = other ? -1 : 1, hand: Large = { at: from(at, much, unit, 90 * way), by: [640, 225], turn: way * turn, k: k * unit, other: !other }; if (much > 0.01) laid(g, art('arm-long'), hand);
   return { x: hand.at.x + 196 * way * Math.cos(turn) * hand.k, y: hand.at.y + 196 * Math.sin(turn) * hand.k };
 }
-/** Between thumb and fingers it has a thing there, that `what` draws. Upright, or turned by `turn`. */
+/** Between thumb and fingers it has a thing there, that `what` draws. Upright, or turned by `turn`. All of it is painted with a longer arm than its thumb, and so much further in. */
+const IN = 60;
 export function pinch(g: G, art: Art, at: Spot, unit: number, { out: much, k, turn, other = false }: Comes, what: () => void): void {
-  const hand: Large = { at: from(at, much, unit, 0), by: [HOLD.pinch.x, HOLD.pinch.y], turn, k: k * unit, other }; if (much > 0.01) laid(g, art('hold-up'), hand); what(); if (much > 0.01) laid(g, art('hold-up-front'), hand);
+  const hand: Large = { at: from(at, much, unit, 0), by: [HOLD.pinch.x, HOLD.pinch.y], turn, k: k * unit, other }; if (much > 0.01) laid(g, art('hold-long'), { ...hand, by: [HOLD.pinch.x + IN, HOLD.pinch.y] }); what(); if (much > 0.01) laid(g, art('hold-up-front'), hand);
 }
 /** Open, a thing in it there that is drawn already, its fingers before that; `turn`: how far it stands up. */
 export function open(g: G, art: Art, at: Spot, unit: number, { out: much, k, turn, other = false }: Comes, what: () => void): void {
