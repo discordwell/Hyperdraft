@@ -12,8 +12,6 @@ export const taken = (turn) => { const out = {}; for (const s of turn?.shots ?? 
 /** What lands on each of her sides before she fires, where the Tug does not lie. */
 export const struck = (turn) => { const out = {}; for (const s of turn?.shots ?? []) for (const h of s.hits) if (h.to === 'me' && !h.guard && h.side) out[h.side] = (out[h.side] ?? 0) + h.full; return out }
 
-/** The sides told to fire that lose something of it before they do: [{ side, out, n, of }], n of `of` is what they still shoot. still: the toy's `shoots`. */
-export const robbed = (sides, turn, still = {}) => { const out = taken(turn); return sides.filter((s) => s.fires && !s.early && out[s.side] && still[s.side] < s.brings).map((s) => ({ side: s.side, out: out[s.side], n: still[s.side], of: s.brings })) }
 
 /** hot: one side, or two with a comma between, as a line of the rows names them. */
 export const warm = (hot, side) => !!hot && hot.split(',').includes(side)

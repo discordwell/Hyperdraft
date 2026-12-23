@@ -1,6 +1,7 @@
 // weld.js: a card that is refitted is a plate of hers. The old words are cut out along their edge, the piece falls away, the new plate is set into the gap and welded; the seam stays, so that one knows a refitted card by its weld, in the hand as well.
 // (The lead, 2026-12-23: "A bettered card is cut and welded. The foundry gets a torch, not a hammer." Hot metal only: white, yellow, orange, steel. Under 700 ms in all, and a press ends it.) How it looks stands in table.css (the seam) and road.css (torch and arc).
 import { pairs } from '../../run/road.mjs'
+import { dots } from './dots.js'
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), says = (w) => w.brief || w.text
 /** When what begins, in seconds: the torch bites, the piece falls, the arc is struck, the seam is steel. The voice gets them by these names. */
 export const WELD = { cut: 0, falls: 0.25, arc: 0.43, done: 0.69 }
@@ -12,7 +13,7 @@ export function welded(w) {
   return all.map(([old, now]) => (now === undefined ? esc(old) : now ? set(now) : '')).filter(Boolean).join(' ')
 }
 /** What it costs, with a plate where that is new. */
-export const price = (w) => (w.was && w.was.cost !== w.cost ? `<ins>${w.cost}</ins>` : w.cost)
+export const price = (w) => (w.was && w.was.cost !== w.cost ? `<ins>${dots(w.cost)}</ins>` : dots(w.cost))
 
 /** A line that runs once round what it lies in: a white tip, and behind it what cools. Sparks fall from where the tip is. at, takes: seconds. */
 function runs(cls, at, takes, sparks) {
@@ -23,6 +24,6 @@ function runs(cls, at, takes, sparks) {
 /** A card as it is and as it would be: wherever its words change the old ones stand over the new. now: it is being done. */
 export function changes(was, w, now = false) {
   const cut = now ? runs('torch', WELD.cut, 0.24, 9) : '', arc = now ? runs('arc', WELD.arc, 0.17, 7) : ''
-  const old = (t) => `<s><b>${esc(t)}</b>${cut}</s>`, plate = (t) => set(String(t), arc)
-  return { line: pairs(says(was), says(w), true).map(([a, b]) => (b === undefined ? esc(a) : b ? `<span class="turns">${a ? old(a) : ''}${plate(b)}</span>` : old(a))).join(' '), cost: was.cost === w.cost ? w.cost : `<s>${was.cost}</s><u>\u2192</u>${plate(w.cost)}` }
+  const old = (t) => `<s><b>${esc(t)}</b>${cut}</s>`
+  return { line: pairs(says(was), says(w), true).map(([a, b]) => (b === undefined ? esc(a) : b ? `<span class="turns">${a ? old(a) : ''}${set(b, arc)}</span>` : old(a))).join(' '), cost: was.cost === w.cost ? dots(w.cost) : `<s>${dots(was.cost)}</s><u>\u2192</u><ins>${dots(w.cost)}${arc}</ins>` }
 }

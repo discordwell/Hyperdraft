@@ -63,6 +63,16 @@ export const PICTURES = {
   over: [0, 58, (a) => { a.her({ turn: 0.62 }); const p = (t, r = 214) => [Math.cos(t) * r, 0, Math.sin(t) * r]; for (let i = 0; i < 7; i++) a.line(p(-0.42 + i * 0.125), p(-0.29 + i * 0.125), 13, INK.hersShot, 1); a.flame(p(0.40, 214), p(0.62, 212), 26) }],
 }
 
+// ---------------------------------------------------------------- the things as they stand on her lifts, in the hand (../board/lift.js)
+const UP = [0, PI / 2, PI / 2] // nose up, in a tube, its back to whoever looks
+/** id: [turned so, f(a)]: the same thing as on its card, with nothing that burns. What stands in a tube stands on its tail. Orders have none */
+export const STANDS = {
+  ...Object.fromEntries(Object.entries({ fighters: 'fighters', lead: 'leadFlight', bombers: 'bombers', drones: 'drones', guard: 'guardFlight', corvette: 'corvette', tug: 'tug', boat: 'boardingBoat', frigate: 'frigate', tender: 'tender', destroyer: 'destroyer' }).map(([id, name]) => [id, [20, (a) => a.ship(name)]])),
+  layer: [20, (a) => { a.ship('minelayerOurs'); a.ship('mineOurs', { at: [-17, 0, 0] }) }],
+  torpedo: [0, (a) => a.ship('torpedoOurs', { turn: UP })], slow: [0, (a) => a.ship('slowTorpedo', { turn: UP })], mine: [20, (a) => a.ship('mineOurs')], decoy: [0, (a) => a.ship('decoy', { turn: UP })], spread: [0, (a) => { for (const i of [-1, 0, 1]) a.ship('smallTorpedo', { at: [i * 9, i ? -3 : 0, 0], turn: UP }) }],
+  gun: [28, (a) => a.steel(turret(2, 2.7, 26))], long: [24, (a) => a.steel(turret(1, 3.6, 62, 20))], close: [28, (a) => a.steel(turret(4, 2.2, 9, 32))],
+}
+
 // What a picture is made of goes when it is done, but no material of it: with the last one of its kind three.js throws the shader away, and the next card made it anew (50 ms and more for every picture, 2026-12-23).
 export const metal = (geo, run = 0, build = slabs) => { const own = ownU(); own.uRun.value = run; const m = new T.Mesh(geo, steel(own, build)); m.own = own; m.castShadow = m.receiveShadow = true; return m }
 /** Who puts things into a group: it has the names PICTURES uses. light: ../pieces/light.js. gone: the shapes nobody else has; far: how far its flames go, in the group's own frame; shines(k): everything that burns of it, k of it. */
@@ -70,6 +80,7 @@ export function things(all, light) {
   const gone = [], shine = [], far = [], size = new T.Vector3(), world = (p) => all.localToWorld(V(...p)), by = () => all.getWorldScale(size).x
   const put = (o, { at = [0, 0, 0], turn = 0, k = 1 } = {}) => { o.position.set(...at); o.rotation.set(...(Array.isArray(turn) ? turn : [0, -turn, 0])); o.scale.setScalar(k); all.add(o); o.updateMatrixWorld(true); return o }
   const a = {
+    turn(deg) { all.rotation.y = deg * PI / 180 },
     steel(shape, o = {}) { const geo = bake(shape, 6, 1.2); gone.push(geo); return put(metal(geo, o.run), o) },
     /** a part, with what burns of it, and whoever is out in a fight stands in it */
     fit(id) { const { make, engines = [], jets = [] } = FIT[id]; a.steel((g) => { g.card = g.home = true; make(g) }, { run: 1 }); for (const [x, y, z, r] of engines) a.flame([x, y, z], [x - 44, y, z], r); for (const [x, y, z, r] of jets) a.flame([x, y, z], [x, y, z + 40], r) },
