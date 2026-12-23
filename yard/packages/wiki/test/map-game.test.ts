@@ -46,7 +46,7 @@ const game = beast.source().game;
 const artDir = pathIn(manifest, `${manifest.art!.run}/final/${manifest.art!.style}`);
 /**
  * The names in a folder of the art run. Another game's lanes are sparse and hold no art run but their own
- * (harness/run/left-out.ts), so there the names are read from the commit, which holds the folder: these tests need the
+ * (packages/shell/test/left-out.ts), so there the names are read from the commit, which holds the folder: these tests need the
  * names alone, and write their own bytes. Found 2026-12-21, when block world's words stage could not end: its lane's
  * loop could not load this file, which builds the third game's wiki.
  */

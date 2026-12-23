@@ -39,7 +39,7 @@ import type { CaseData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX, thingId } from "../keys.ts";
 import type { ActThreeThingKey } from "./things.ts";
-import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, actThreeFirst, actThreeThingId, actThreeWaits } from "./things.ts";
+import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, actThreeFirst, actThreeOpens, actThreeThingId } from "./things.ts";
 import { ACT_ONE_THINGS, actOneThingId } from "../act1/things.ts";
 import { ACT_TWO_THINGS, actTwoThingId } from "../act2/things.ts";
 import { windUpIds } from "../things.ts";
@@ -105,7 +105,7 @@ export type Piece = {
   readonly things: NonEmpty<Foe>;
   /**
    * Only so many of them, from the front, hit on turn one: each other waits that turn, its next hit over its head, and then
-   * goes its own way (things.ts `actThreeWaits`). 2026-12-22: the act's two first rooms opened on 15 and 21, two of its Hard
+   * goes its own way (things.ts `actThreeOpens`). 2026-12-22: the act's two first rooms opened on 15 and 21, two of its Hard
    * rooms on 20 and Over the Fence on 18, which no hand could stop.
    */
   readonly hitFirst?: 1 | 2;
@@ -119,8 +119,8 @@ export type Piece = {
    * `EnemySlot.skip`), so one hits on turn one and both on turn two.
    */
   readonly twoOnTwo?: true;
-  /** The waves after it, "in order": each comes in by its way once the room is clear. */
-  readonly then?: readonly { readonly things: NonEmpty<Foe>; readonly via: Way }[];
+  /** The waves after it, "in order": each comes in by its way once the room is clear. `hitFirst`: as the first wave's, on the turn it comes in. */
+  readonly then?: readonly { readonly things: NonEmpty<Foe>; readonly via: Way; readonly hitFirst?: 1 }[];
   /** The things that hide in it beside any that hide by their own data (synthesis 10). */
   readonly hides?: readonly Foe[];
   /** The room is one hand long, and which of them it is (content/one-hand.ts). */
@@ -174,9 +174,9 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
 
   // Row 3. Two car-sized moths at the lights, then one more off the pole (`LIGHTER`: three at once before).
   { key: "a3_floodlights", scene: "a3-floodlights", kind: "fight", things: ["big_moth", "big_moth"], then: [{ things: ["big_moth"], via: POLE_TOP }], people: [RUTH_BEHIND] },
-  // The tracking dogs: two out, two more down the run (`LIGHTER`: three and two before). He counts them back in, and there
-  // is one too many.
-  { key: "a3_kennels", scene: "a3-kennels", kind: "fight", things: ["kennel_dog", "kennel_dog"], then: [{ things: ["kennel_dog", "kennel_dog"], via: RUN }], people: [RUTH_BEHIND] },
+  // The tracking dogs: two out, two more down the run (`LIGHTER`: three and two before), one of which growls as it comes in
+  // (2026-12-22: both bit at once, with no turn to see it coming). He counts them back in, and there is one too many.
+  { key: "a3_kennels", scene: "a3-kennels", kind: "fight", things: ["kennel_dog", "kennel_dog"], then: [{ things: ["kennel_dog", "kennel_dog"], via: RUN, hitFirst: 1 }], people: [RUTH_BEHIND] },
   // One hand long (content/one-more.ts): three in the van's open cage already, two asleep against its wheels.
   { key: "a3_more", scene: "a3-more", kind: "odd", oneHand: "more", things: ["kennel_dog", "crawler", "big_moth", "crawler", "storm_arm"], people: [RUTH_BEHIND] },
 
@@ -308,9 +308,11 @@ function caseOf(p: Piece): CaseDef {
   const opening = SAID_BY_ROW.includes(p.kind) ? null : his(s.opening);
   const told = toldOf(s);
   const slot = (k: Foe): EnemySlot => ({ enemy: foeId(k), cast: null, ownStep: null });
+  const waits = (k: Foe, turns: number): Partial<EnemySlot> => (turns === 0 ? {} : k === "old_wing" ? { opensWith: windUpIds(k) } : actThreeOpens(k, turns));
+  const behind = (first: number | undefined, i: number): number => (i >= (first ?? Infinity) ? 1 : 0);
   const opens = (k: Foe, i: number): Partial<EnemySlot> => {
-    const turns = p.waits?.[i] ?? (i >= (p.hitFirst ?? Infinity) ? 1 : 0);
-    if (turns > 0) return { opensWith: k === "old_wing" ? windUpIds(k) : actThreeWaits(k, turns) };
+    const turns = p.waits?.[i] ?? behind(p.hitFirst, i);
+    if (turns > 0) return waits(k, turns);
     if (p.twoOnTwo !== true) return {};
     return i === 0 ? { opensWith: actThreeFirst(k) } : { skip: 1 };
   };
@@ -325,7 +327,7 @@ function caseOf(p: Piece): CaseDef {
   };
   const data: CaseData | null = Object.keys(own).length === 0 ? null : own;
   const marks = marksOf(p);
-  const waves = (p.then ?? []).map((w) => ({ enemies: nonEmpty(w.things.map(slot), `${p.key}'s wave`), turn: null, via: w.via.id }));
+  const waves = (p.then ?? []).map((w) => ({ enemies: nonEmpty(w.things.map((k, i) => ({ ...slot(k), ...waits(k, behind(w.hitFirst, i)) })), `${p.key}'s wave`), turn: null, via: w.via.id }));
   return {
     id,
     name: s.title,
@@ -453,33 +455,35 @@ const OPENING: readonly EndingSlot[] = panelsOf("a3-open", OPENING_LINES);
 
 /**
  * The game's ending (story 8, `a3-end`, Day One), as the run's flags choose its pictures (core `EndingSlot`; A4 r3,
- * LN697: walking away from SCP-3125's room is a whole ending). After the script (`WON`): LN197's three (his camera on the
- * cage, every screen in the Site, "You're famous") a line each, and the room by the gatehouse. Walked away: his line at
- * the room's open door in their place. Where a spider entity is in a cell (`KEPT`, LN715), his line at its door. Then
- * every run's: the walk down; at his own cell door, "After you." and his whisper together; the Doorman's "After you.";
- * "I'm not going anywhere."; "He's still waiting."; Ruth's two lines in the morning together; and "Day one." up at the
- * camera.
+ * LN697: walking away from SCP-3125's room is a whole ending). After the script (`WON`): LN197's camera on the cage, then
+ * "Stop looking at me." and "You're famous" together, and the room by the gatehouse. Walked away: his line at the room's
+ * open door in their place. Where a spider entity is in a cell (`KEPT`, LN715), his line at its door. Then every run's:
+ * the shut gate; at his own cell door, "After you." and his whisper; the Doorman's "After you." and "I'm not going
+ * anywhere."; "He's still waiting."; Ruth writing on his page; her rules in the morning; and "Day one." up at the camera.
+ *
+ * Each moment has a picture of its own (client/skin/day_one.ts), named by what it shows (the coordinator, 2026-12-23):
+ * nine of the ten pages stood over the yard with SCP-3125 in its cage, which a run that walked away never shut in. The
+ * last is the end card's, his block with everybody this run shut in (client/back_in.tsx).
  */
 const ENDING_LINES: readonly StoryLine[] = sceneOf("a3-end").lines ?? [];
 const WON_SET: Condition = { cond: "flag", flag: WON, set: true };
 const KEPT_SET: Condition = { cond: "flag", flag: KEPT, set: true };
-/** Each picture as its choices, first that holds: the lines of a3-end by their place, and the flags each needs. */
-const ENDING_CHOICES: readonly (readonly { readonly lines: readonly number[]; readonly when: readonly Condition[] }[])[] = [
-  [{ lines: [0], when: [WON_SET] }, { lines: [4], when: [] }],
-  [{ lines: [1], when: [WON_SET] }],
-  [{ lines: [2], when: [WON_SET] }],
-  [{ lines: [3], when: [WON_SET] }],
-  [{ lines: [5], when: [KEPT_SET] }],
-  [{ lines: [6], when: [] }],
-  [{ lines: [7, 8], when: [] }],
-  [{ lines: [9], when: [] }],
-  [{ lines: [10], when: [] }],
-  [{ lines: [11], when: [] }],
-  [{ lines: [12, 13], when: [] }],
-  [{ lines: [14], when: [] }],
+/** Each picture as its choices, first that holds: what it shows, the lines of a3-end by their place, and the flags it needs. */
+const ENDING_CHOICES: readonly (readonly { readonly shows: string; readonly lines: readonly number[]; readonly when: readonly Condition[] }[])[] = [
+  [{ shows: "scene/a3-end", lines: [0], when: [WON_SET] }, { shows: "scene/a3-end-room-open", lines: [4], when: [] }],
+  [{ shows: "scene/a3-end", lines: [1, 2], when: [WON_SET] }],
+  [{ shows: "scene/a3-end-room-shut", lines: [3], when: [WON_SET] }],
+  [{ shows: "scene/a3-end-kept", lines: [5], when: [KEPT_SET] }],
+  [{ shows: "scene/a3-end-gate", lines: [6], when: [] }],
+  [{ shows: "scene/a3-end-after-you", lines: [7, 8], when: [] }],
+  [{ shows: "scene/a3-end-inside", lines: [9, 10], when: [] }],
+  [{ shows: "scene/a3-end-waiting", lines: [11], when: [] }],
+  [{ shows: "scene/a3-end-page", lines: [12], when: [] }],
+  [{ shows: "scene/a3-end-morning", lines: [13], when: [] }],
+  [{ shows: "panel/end_card", lines: [14], when: [] }],
 ];
 const ENDING: readonly EndingSlot[] = ENDING_CHOICES.map((choices) => {
-  const [first, ...rest] = choices.map((c) => ({ when: c.when, panel: "scene/a3-end", says: picturesOf("a3-end", [c.lines.map((i) => ENDING_LINES[i]!)])[0]![0].says }));
+  const [first, ...rest] = choices.map((c) => ({ when: c.when, panel: c.shows, says: picturesOf("a3-end", [c.lines.map((i) => ENDING_LINES[i]!)])[0]![0].says }));
   return [first!, ...rest];
 });
 const endingUsed = new Set(ENDING_CHOICES.flat().flatMap((c) => c.lines));

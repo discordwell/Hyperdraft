@@ -15,7 +15,7 @@ import { startEncounter } from "../engine/encounter.ts";
 import { favorDef } from "../engine/favors.ts";
 import { caseEffects, caseSlots, caseSteps, enemiesOfCase, opsIn } from "../query.ts";
 import type { OfferSlot } from "./economy.ts";
-import { economyValue, goldMid, goldText, offerSlots, wayGold } from "./economy.ts";
+import { economyValue, goldMid, goldText, offerSlots, paidGold, wayGold } from "./economy.ts";
 import { leadDays, leadLifespan } from "./difficulty.ts";
 import { hasFlag, setFlag } from "./flags.ts";
 import { OPENINGS, dealtAct, midpointsOf } from "./deal.ts";
@@ -778,6 +778,9 @@ export function tierGold(game: Game, run: RunState, tier: CaseTier, times = 1, s
 /** A `Gold` as a pay states it: its middle, and the range itself where it is one. */
 const goldPay = (g: GoldRange): Pick<LeadPay, "gold" | "goldRange"> => ({ gold: goldMid(g), ...(g.min === g.max ? {} : { goldRange: g }) });
 
+/** A fight's gold as it will be paid: with what the relics held make of it. */
+const heldPay = (game: Game, run: RunState, g: GoldRange): GoldRange => ({ min: paidGold(game, run, g.min), max: paidGold(game, run, g.max) });
+
 /** Every pay a case can end in: one, by its tier, or one for each of its own ways (content `CaseDef.pays`), in their order. */
 export function rewardsOf(game: Game, run: RunState, kase: PaidCase, soured: boolean, stop?: StopPay): LeadPay[] {
   const pay = rewardOf(game, run, kase, soured, stop);
@@ -803,12 +806,13 @@ function underDeal(game: Game, pay: LeadPay, kase: PaidCase, soured: boolean, wa
   return { ...pay, relic: false, ...(n === 0 ? {} : { gives: [inFavors(n), ...(pay.gives ?? [])] }) };
 }
 
-/** One way's pay over what its case would pay by its tier; named by how it is come by where there is more than one. */
-function payOfWay(game: Game, run: Pick<RunState, "byFists">, pay: LeadPay, w: PayWay, named: boolean): LeadPay {
+/** One way's pay over what its case would pay by its tier; named by how it is come by where there is more than one. `run`: null for what it pays anybody. */
+function payOfWay(game: Game, run: RunState | null, pay: LeadPay, w: PayWay, named: boolean): LeadPay {
   const picks = (w.gives ?? []).reduce((n, g) => n + (g.grant === "more" && g.of === "picks" ? g.n : 0), 1);
   const gives = (w.gives ?? []).filter((g) => g.grant !== "more").map((g) => grantText(game.content, g));
   return {
-    ...withoutGold(pay), ...goldPay(wayGold(run, w)), card: pay.card && w.card, relic: pay.relic || w.relic === true,
+    // Gold paid as the way is taken is no fight's pay (rewards.ts `caseGold`).
+    ...withoutGold(pay), ...goldPay(w.upFront === true || run === null ? wayGold(run ?? {}, w) : heldPay(game, run, wayGold(run, w))), card: pay.card && w.card, relic: pay.relic || w.relic === true,
     ...(w.owes === undefined ? {} : { owes: favorDef(game.content, w.owes).name }), ...(named ? { says: w.says } : {}),
     ...(picks > 1 && pay.card && w.card ? { picks } : {}), ...(gives.length > 0 ? { gives } : {}), ...(w.upFront === true ? { upFront: true as const } : {}),
   };
@@ -838,7 +842,7 @@ export function rewardOf(game: Game, run: RunState, kase: PaidCase, soured: bool
     return [{ tier: op.grant.tier, slots: offerSlots(game, run, op.grant.tier, joins ? kase.tier : undefined) }];
   });
   const heard = kase.onClose.flatMap((op) => (op.op === "reward" && op.grant.grant === "nextLead" ? [grantText(game.content, op.grant)] : []));
-  return { ...goldPay(tierGold(game, run, kase.tier, kase.goldTimes, stop?.gold)), relic: paysRelic(game, kase.tier), card: !soured && !joined, takes, ...(heard.length === 0 ? {} : { gives: heard }) };
+  return { ...goldPay(heldPay(game, run, tierGold(game, run, kase.tier, kase.goldTimes, stop?.gold))), relic: paysRelic(game, kase.tier), card: !soured && !joined, takes, ...(heard.length === 0 ? {} : { gives: heard }) };
 }
 
 /** A take's one choice in words: "a card of 5: a power, a rare and 3 at elite odds". */
@@ -873,7 +877,7 @@ export function jobPayText(game: Game, id: JobId, act: number): string | null {
   const def = jobDef(game, id);
   const ways = def.pays?.[act - 1];
   if (ways === undefined) return null;
-  const text = ways.map((w) => `${ways.length > 1 ? `${w.says}: ` : ""}${payText(game, payOfWay(game, {}, { gold: 0, card: true, relic: false, takes: [] }, w, ways.length > 1))}`).join("; ");
+  const text = ways.map((w) => `${ways.length > 1 ? `${w.says}: ` : ""}${payText(game, payOfWay(game, null, { gold: 0, card: true, relic: false, takes: [] }, w, ways.length > 1))}`).join("; ");
   const kinds = (def.inKind ?? []).map((g) => grantText(game.content, g));
   return kinds.length === 0 ? text : `${text}, and one of these: ${kinds.join(", ")}`;
 }

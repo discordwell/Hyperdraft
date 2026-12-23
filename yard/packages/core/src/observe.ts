@@ -37,14 +37,14 @@ import { hasFlag } from "./run/flags.ts";
 import { enemyMaxHp } from "./run/difficulty.ts";
 import { actionDef, intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { HandChoiceWords, HubHeal, Json } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechKeepsEnergy, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechFoeTraitsOver, mechKeepsEnergy, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
 import { lifeLeft } from "./engine/lives.ts";
 export type { NothingWhy };
+import type { PlanUnknown } from "./engine/forecast.ts";
 import { forecastTurn } from "./engine/forecast.ts";
-import type { PlanUnknown } from "./plan.ts";
 import { answerView, comeInText, onInText, planOf, tellView } from "./plan.ts";
 import { baseSymbols, struckSymbols, effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, playCost, willMiss } from "./engine/drunk.ts";
@@ -485,6 +485,8 @@ export type EncounterView = {
    * there only the statics count: 0. The screen's "3/3" is `energy` over this.
    */
   readonly energyPerTurn: number;
+  /** Rule 18: how many cards your hand holds at most. */
+  readonly handCap: number;
   /** There is no energy: `energy` is your gold, and a card's `cost` is so much of it (content `DealRules` goldForEnergy). */
   readonly paysGold?: true;
   /** One store of energy for the whole fight: `energyPerTurn` is what a turn adds to it, not what it starts with. */
@@ -608,6 +610,13 @@ export type EncounterView = {
    * hits (Block gained at the end of your turn or during the enemy turn counts).
    */
   readonly incoming: {
+    /**
+     * The health END TURN costs, whatever takes it (engine/forecast.ts `TurnForecast.lost`): what the button says, with
+     * "at least" where `unknown` holds anything. Below 0 where she ends up with more. Where the module has an end of the
+     * turn ready (mechanic.ts `EndTurnPayloads.ready`), it is that one's; `total` and the rest are of a turn ended with
+     * nothing chosen.
+     */
+    readonly lost: number;
     readonly total: number;
     readonly afterBlock: number;
     /** The same by who deals it (null: the Scene), in the order the hits land, so Block takes from the first. */
@@ -1464,6 +1473,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const fc = forecastTurn(es);
   // The plan with no spend (plan.ts): each actor's move and what of it cannot be known; the screen's staged plan is the same call.
   const plan = planOf(es, fc);
+  const ready = payloadsOf(game).ready === true ? legal.find((l) => l.action.t === "endTurn") : undefined;
+  const lost = ready?.action.t === "endTurn" ? forecastTurn(es, { payload: ready.action.payload }).lost : fc.lost;
   // V34f: hidden intents show nothing and count for nothing in incoming.
   const hidden = hasStatic(es, "hideIntents");
   const enemies: EnemyView[] = enc.enemies.map((e) => {
@@ -1473,8 +1484,9 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const covered = front.unit === "enemy" && front.uid !== e.uid;
     // The move he shows does nothing at all (a man asleep).
     const still = e.intent !== null && !e.intent.hesitate && actionDef(def.pattern, e.intent.action, es.run.difficulty).effect.length === 0;
-    // Rule 188: its kind's traits, from turn 1, with no count.
-    const own = [...(def.traits ?? []).filter((t) => t.while === undefined || (t.while === "covered" ? covered : still)).map((t): TraitView => ({ id: t.id, name: t.name, says: es.run.difficulty === "hard" ? (t.hardSays ?? t.says) : t.says })), ...getsUpTrait(es, e), ...mechFoeTraits(es, e.uid)];
+    // Rule 188: its kind's traits, from turn 1, with no count, until a module says one is over.
+    const over = mechFoeTraitsOver(es, e.uid);
+    const own = [...(def.traits ?? []).filter((t) => !over.includes(t.id) && (t.while === undefined || (t.while === "covered" ? covered : still))).map((t): TraitView => ({ id: t.id, name: t.name, says: es.run.difficulty === "hard" ? (t.hardSays ?? t.says) : t.says })), ...getsUpTrait(es, e), ...mechFoeTraits(es, e.uid)];
     const traits = own.length === 0 ? {} : { traits: own };
     const hiddenNow = intentHidden(es, e.uid);
     const moves = game.content.movesShown === true ? { moves: movesOf(def.pattern, e, hiddenNow, game.content.firstMoveShown === true) } : {};
@@ -1574,6 +1586,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     case: { id: enc.caseId, name: kase.name },
     turn: enc.turn,
     energy: enc.player.energy,
+    handCap: game.content.economy.handCap,
     // As engine/turn.ts startPlayerTurn sets it (protocol/test/truth/turn-energy.test.ts holds the two together).
     energyPerTurn: Math.max(0, (mechKeepsEnergy(es) ? 0 : game.content.economy.energy) + staticTotal(es, "energyPerTurn")),
     ...(mechKeepsEnergy(es) ? { oneStore: true as const } : {}),
@@ -1661,6 +1674,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     energyCarry: mechKeepsEnergy(es) ? enc.player.energy : hasStatic(es, "energyCarry") ? Math.min(enc.player.energy, energyCarryCap(es)) : null,
     // Each hit meets your Block as it stands then.
     incoming: {
+      lost,
       total: fc.hits,
       afterBlock: fc.pastBlock,
       bySource: fc.bySource.map((x) => ({ actor: x.actor, total: x.hits, afterBlock: x.pastBlock })),

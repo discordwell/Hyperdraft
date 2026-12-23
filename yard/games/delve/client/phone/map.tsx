@@ -13,8 +13,9 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { mapLayout } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { AtBoss, AtNext } from "../shape.tsx";
+import { metalInk } from "../bar.tsx";
 import { WaitMark } from "../waits.tsx";
-import { HARDER_KINDS, harderWords, mapGlyphs } from "../grid.tsx";
+import { HARDER_KINDS, mapGlyphs, stopPays, wayWords } from "../grid.tsx";
 import { RUN } from "../skin.tsx";
 import { phoneMapGeometry } from "./pages.tsx";
 import { lineH } from "./rect.tsx";
@@ -44,8 +45,9 @@ export function acrossCentres(map: MapFacts, box: Rect): { readonly stop: number
 
 function StopMark(props: { readonly s: Stop; readonly word: string; readonly k: ActionKey | undefined; readonly c: { readonly x: number; readonly y: number }; readonly size: number; readonly here: boolean }) {
   const { s } = props;
-  const harder = HARDER_KINDS.has(s.kind) && s.been === undefined;
-  const words = harder ? harderWords(s, props.word) : { title: s.says === undefined || s.says === "" ? props.word : `${props.word}: ${s.says}`, line: s.name ?? "" };
+  // What a fight ahead is marked with: a harder one's crossed picks, or the ore a plain one pays, in its metal's ink.
+  const pay = s.been !== undefined ? undefined : HARDER_KINDS.has(s.kind) ? { glyph: "elite" as const, ink: undefined } : stopPays(s).map((p) => ({ glyph: "ore" as const, ink: p.metal === undefined ? undefined : metalInk(p.metal) }))[0];
+  const words = wayWords(s, props.word);
   const tip = useTip(words, props.k === undefined ? { acts: false, focusable: false } : undefined);
   const open = props.k !== undefined;
   const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
@@ -68,9 +70,9 @@ function StopMark(props: { readonly s: Stop; readonly word: string; readonly k: 
     opacity: s.been === "passed" ? 0.45 : 1,
   };
   const glyph = <Glyph name={mapGlyphs()[s.kind] ?? "fight"} size={Math.round(props.size * 0.56)} title={props.word} />;
-  const badge = harder ? (
-    <span aria-hidden="true" data-harder-of={s.id} style={{ position: "absolute", right: -4, top: -4, width: 18, height: 18, borderRadius: "50%", display: "grid", placeItems: "center", background: "var(--paper)", color: "var(--ink)", border: "var(--stroke-hair) solid var(--ink)" }}>
-      <Glyph name="elite" size={12} />
+  const badge = pay !== undefined ? (
+    <span aria-hidden="true" data-pays-of={s.id} style={{ ...(pay.ink === undefined ? {} : ({ "--ore-fill": pay.ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties)), position: "absolute", right: -4, top: -4, width: 18, height: 18, borderRadius: "50%", display: "grid", placeItems: "center", background: "var(--paper)", color: "var(--ink)", border: "var(--stroke-hair) solid var(--ink)" }}>
+      <Glyph name={pay.glyph} size={12} />
     </span>
   ) : null;
   if (open)

@@ -67,6 +67,22 @@ const mourner: Drawing = (strike, hurt) => {
     + limb(strike ? "M128 146Q84 130 48 92" : hurt ? "M128 146Q92 150 70 122" : "M130 148Q96 176 70 158", "#5a34a8", 17) + path(strike ? "M54 84L118 134Q92 176 88 232Q66 180 42 104Z" : "M66 150L128 156Q112 200 104 240Q80 206 60 168Z", dusk, 4) + repeat(4, i => limb(strike ? `M46 ${88 + i * 4}l-16 ${-14 + i * 6}` : `M66 ${152 + i * 4}l-20 ${-8 + i * 6}`, "#dfe8fb", 3));
 };
 
+/** Its shell winds in on itself: a place on it, `a` round from its mouth, `q` from the inner edge of the tube (-1) to the outer. */
+const wound = (a: number, q: number): string => { const r = 62 * Math.exp(-0.158 * a) * (1 + 0.5 * q), at = a - 1.75; return `${(164 + r * Math.cos(at)).toFixed(1)} ${(100 - r * Math.sin(at)).toFixed(1)}`; };
+const winding = (from: number, to: number, q: number, n = 40) => Array.from({ length: n + 1 }, (_, i) => wound(from + ((to - from) * i) / n, q)).join("L");
+const nautilus: Drawing = (strike, hurt) => {
+  const room = (i: number) => 0.66 + i * 0.62, door = hurt ? -74 : strike ? 16 : 0;
+  const arms = (n: number, from: number) => repeat(n, i => { const y = 150 + (i + from) * 9, far = 26 + ((i * 3) % 4) * 7; return limb(strike ? `M88 ${y}Q56 ${y - 6 + i * 3} ${far - 22} ${y - 10 + i * 6}` : `M90 ${y}Q62 ${y - 12 + i * 4} ${far + 8} ${y - 4 + i * 7}Q${far - 6} ${y + 6 + i * 8} ${far + 4} ${y + 20 + i * 7}`, i % 2 ? "#b45f9f" : "#e2a3c4", 6); });
+  return group("translate(-14 14) scale(1.08)", repeat(3, i => path(`M${186 + i * 12} ${186 - i * 9}q8 18 ${i % 2 ? -4 : 4} 34q-14 -10 -14 -30z`, "url(#weed)", 2))
+    + (hurt ? "" : arms(3, -1) + path("M126 124Q92 126 76 146Q70 170 90 184Q116 200 146 196Z", "#6e357c", 4) + path("M112 182L78 206L92 220L132 200Z", "#a65a9c", 3) + turned(35, 85, 213, oval(85, 213, 6, ink, 11)))
+    + path(`M${winding(0, 6.5, 1)}L${wound(0, 1)}Z`, ivory, 4) + path(`M${winding(6.2, 11.5, 1)}`, "none", 3)
+    + repeat(9, i => path(`M${wound(room(i) + 0.12, 0.98)}L${wound(room(i) + 0.03, 0.3)}L${wound(room(i) - 0.14, 0.98)}Z`, "#8a4bb0", 0) + line(`M${wound(room(i), 0.95)}Q${wound(room(i) + 0.12, 0)} ${wound(room(i), -0.8)}`, "#a15133", 3))
+    + repeat(8, i => { const a = room(i) + 0.31, w = 0.21; return path(`M${wound(a - w, 0.5)}Q${wound(a, 0.74)} ${wound(a + w, 0.5)}L${wound(a + w * 1.1, -0.36)}Q${wound(a, -0.6)} ${wound(a - w * 0.9, -0.36)}Z`, hurt && i === 0 ? lamp : "#4d4128", 5) + path(`M${wound(a - w, 0.5)}Q${wound(a, 0.74)} ${wound(a + w, 0.5)}L${wound(a + w * 1.1, -0.36)}Q${wound(a, -0.6)} ${wound(a - w * 0.9, -0.36)}Z`, "none", 2.4, gold) + line(`M${wound(a, 0.6)}L${wound(a, -0.46)}`, gold, 2); })
+    + oval(164, 100, 7, brass, 7, 3) + path(`M${wound(-0.04, 1.06)}Q134 156 ${wound(-0.02, -1.02)}`, "none", 11) + line(`M${wound(-0.04, 1.06)}Q134 156 ${wound(-0.02, -1.02)}`, gold, 6)
+    + (hurt ? "" : oval(112, 158, 21, "#9d4f96", 21, 4) + oval(112, 158, 14, "#ffd07a", strike ? 14 : 12) + oval(109, 156, 5, ink, 5) + path("M106 157H112L113 169H107Z", ink, 0) + oval(105, 151, 2.6, "#fff") + path(strike ? "M90 152Q108 130 134 150Q112 142 90 152Z" : "M90 156Q108 130 134 154Q112 148 90 156Z", "#6e357c", 3) + arms(4, 0.5))
+    + turned(door, 146, 128, path("M152 132Q142 104 108 108Q80 114 70 136Q110 142 152 132Z", dusk, 4) + line("M70 137Q110 143 152 133", gold, 5) + repeat(5, i => oval(86 + i * 13, 128 + (i % 4 === 0 ? 1 : 2), 2.4, gold))));
+};
+
 const ring: Drawing = (strike, hurt) =>
   repeat(24, i => turned(i * 15 + (strike ? 7 : 0), 128, 128, path(`M122 38L128 ${i % 3 === 0 ? (strike || hurt ? 0 : 10) : i % 3 === 1 ? 24 : 18}L134 38L128 44Z`, silver, 2)))
   + oval(128, 128, 84, "#dbe6ff", 84, 3) + oval(128, 128, 79, "#ffffff", 79, 0) + oval(128, 128, 73, "#07060f", 73, 2)
@@ -107,5 +123,5 @@ const keeper: Drawing = (strike, hurt) => group("translate(0 4)", path("M148 190
 const lit: Drawing = (strike, hurt) => group("translate(0 8)", (hurt ? "" : `<path d="M126 24L6 ${strike ? 0 : 6}V${strike ? 104 : 78}L126 48Z" fill="url(#beam)" opacity="${strike ? 1 : 0.6}"/>`) + legs(188, 246) + group("translate(0 10) scale(1 .92)", tower(true, strike)) + crabFace(190, hurt, 14, false) + claw(214, 184, 0.42, 150, 14) + claw(58, strike ? 164 : 176, 0.6, strike ? 26 : 10, strike ? 24 : 16));
 
 export const dark: Readonly<Record<string, Drawing>> = {
-  drop: droplet, angler, gloam, urchin, weight: deadweight, lamprey, dial, mourner, ring, total: totality, last: lastDark, light: deadLight, keeper, lit,
+  drop: droplet, angler, gloam, urchin, weight: deadweight, lamprey, dial, mourner, nautilus, ring, total: totality, last: lastDark, light: deadLight, keeper, lit,
 };

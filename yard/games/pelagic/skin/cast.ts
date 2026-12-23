@@ -57,7 +57,7 @@ export function makeCast(key: string, act: Act = 'blue', torn = false) {
   // How pale it has gone: one that will die (the fight's stage).
   const pale = { value: 0 }
   model.material.uniforms['pale'] = pale
-  // How far it has turned to glass, and how dark it is inside that: a skin with another in it (the Pram Bug's Barrels).
+  // How far it has turned to glass, and how dark it is inside that: a skin with another in it (the Pram Bug's Prams).
   const [glass, gloom] = [{ value: 0 }, { value: 0 }]
   Object.assign(model.material.uniforms, { glass, gloom })
   const cases = new Set<T.Material>()

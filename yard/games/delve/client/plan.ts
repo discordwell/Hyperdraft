@@ -44,7 +44,10 @@ export type BossKey = "tor" | "maren" | "stowe";
 export type BossSeen = { readonly who: FigureId; readonly is: BossKey; readonly body: number; readonly rise: number; readonly guard: number; readonly felled: boolean };
 
 /** The scene with the middle of each block of the course, across the stage in its own pixels, and how far down it the blocks begin. */
-export type CourseScene = StageScene & { readonly spots: readonly number[]; readonly row: number; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean; readonly boss: BossSeen | null };
+export type CourseScene = StageScene & { readonly spots: readonly number[]; readonly row: number; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean; readonly boss: BossSeen | null; /** See `belowOf`. */ readonly below: readonly FigureId[] };
+/** Who has climbed down from the stage's floor onto her course: the page has his feet lower by `BELOW` of his height. */
+export const belowOf = (s: StageScene): readonly FigureId[] => (s as Partial<CourseScene>).below ?? [];
+export const BELOW = .4;
 export const spotsOf = (s: StageScene): readonly number[] => (s as Partial<CourseScene>).spots ?? [];
 export const yardOf = (s: StageScene): boolean => (s as Partial<CourseScene>).yard === true;
 export const bossOf = (s: StageScene): BossSeen | null => (s as Partial<CourseScene>).boss ?? null;

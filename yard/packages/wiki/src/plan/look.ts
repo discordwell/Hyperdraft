@@ -200,7 +200,8 @@ export const PLAN_CSS = `
 .pl-shown-of { color: var(--pl-soft); }
 /* How many a run meets of those found, its columns over the rows' own. */
 .pl-met { margin: 0 8px 0 auto; }
-.pl-met[data-old] { opacity: .45; }
+/* Of the way or the words before: dim, once working it out again takes long enough to see. */
+.pl-met[data-old], .pl-bars[data-old] { opacity: .45; transition: opacity 0s .15s; }
 /* With none to count it keeps its place, so that the list does not jump as he types. */
 .pl-met[hidden] { display: block; visibility: hidden; }
 .pl-met table { border-collapse: collapse; font-variant-numeric: tabular-nums; }

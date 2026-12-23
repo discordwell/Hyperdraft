@@ -1,3 +1,6 @@
+/// <reference lib="dom" />
+// The line above, since a game's wiki reads what its client writes, and compiles where no page is.
+
 // What a game hands the shell, and what the shell's parts hand each other (docs/yard/harness/X5-shell.md). A game's
 // client is one module that default-exports a `GameClient`; the shell's build reaches it as `virtual:yard-game`,
 // resolved from the manifest's `client` (packages/core/src/manifest.ts `clientOf`). Nothing in the shell names a game.
@@ -299,8 +302,8 @@ export type Slice<G extends GameShape> = {
   update(local: LocalOf<G>, msg: MsgOf<G>, obs: ObsOf<G> | null): LocalOf<G>;
   /** After an accepted step, before its replay: clear a pick the step used, open a panel. */
   onStep?(step: Committed<G>, local: LocalOf<G>): LocalOf<G>;
-  /** As each cue lands: cut to the next page, open a card between acts. */
-  onCue?(cue: Delivered<EventOf<G>>, local: LocalOf<G>): LocalOf<G>;
+  /** As each cue lands: cut to the next page, open a card between acts. `view`: the presented view with the cue folded in, which the store always hands on. */
+  onCue?(cue: Delivered<EventOf<G>>, local: LocalOf<G>, view?: ViewOf<G>): LocalOf<G>;
   /** Once the replay has ended and the player can act. */
   onSettle?(obs: ObsOf<G>, local: LocalOf<G>): LocalOf<G>;
   /**
@@ -533,9 +536,9 @@ export type Settled = { readonly replay: number; readonly foldOk: boolean; reado
 
 /**
  * Where the playing replay is: its clock in ms, and the speed its cues were laid at (1 Normal, 0.5 Fast). A skip does
- * not change `factor`: after a first skip `t` runs 4 times faster. The stage's time is `t / factor`.
+ * not change `factor`: after a first skip `t` runs 4 times faster (`rate`; absent: 1). The stage's time is `t / factor`.
  */
-export type ReplayProgress = { readonly replay: number; readonly t: number; readonly factor: number };
+export type ReplayProgress = { readonly replay: number; readonly t: number; readonly factor: number; readonly rate?: number };
 
 /** The event player: lays a step's cues on the clock, folds each event as its cue starts, and delivers the cues. */
 export type Replayer<G extends GameShape> = {
@@ -678,7 +681,7 @@ export type SoundAsk = {
   readonly rate?: number;
   /** Louder or softer than drawn, dB. */
   readonly gain?: number;
-  /** How long after its cue it starts, ms. */
+  /** How long after its cue it starts, ms at Normal: a replay that plays faster brings it as much sooner as everything else. */
   readonly after?: number;
   /** How far the beds sink under it, dB, coming back over about a second: a blow that is felt. */
   readonly dip?: number;
@@ -793,6 +796,11 @@ export type StageScene = {
    * whose stage stands on more pages than the fight, `StageTable.pages`, on one that has no room for it).
    */
   readonly hidden?: true;
+  /**
+   * The picture stands quiet behind a page (a room just won, under what it paid): the figures and the place hold still as
+   * they were, but for those named, which go on slowly (breathing) on a stage of the game's own. Absent: it is played on.
+   */
+  readonly quiet?: { readonly alive: readonly FigureId[] };
 };
 
 /**
@@ -1207,8 +1215,7 @@ export type IntroDrawn = {
  * which the shell draws over the run's first page when a new run starts. Either one page of words (`lines`), pressed
  * to go on, or screens drawn one at a time (`screens`), each a picture with its lines under it, with one control to go
  * on and one to skip the rest. `who` and `doing` are what a newcomer should be able to say after reading it, in the
- * game's own words: the intro question's right answers (harness/readers/intro.ts), never shown. A game's story stage
- * writes it from its story's opening.
+ * game's own words, never shown.
  */
 export type Intro = {
   /** Who the player is. */
@@ -1343,7 +1350,7 @@ export type FactsTable<G extends GameShape> = {
    * Who the fight's picture shows doing what (L78, the owner 2026-12-04: "the characters will need to change their
    * positions relative to what they're doing ... it should still make sense"), from the step's declared cast: who
    * acts, on whom, who stands by, each by the name the screen gives them. Null off a fight; absent for a game that
-   * declares no cast. The staging question (harness/readers/staging.ts) is graded by it.
+   * declares no cast.
    */
   staging?(obs: ObsOf<G>): Staging | null;
   /** On a fight, each figure as the state holds it (page.ts `FigureFacts`), from the observation and never from the views. */
@@ -1358,7 +1365,7 @@ export type FactsTable<G extends GameShape> = {
    * Where each thing a claim of the page's names (page.ts `Says`: a card by `card:<uid>`, a built thing by the game's
    * id) is, as the state holds it: "hand", "discard", "block:5", "beside". From the observation and never from the views:
    * a page that says a thing stays or leaves is held to it before and after the action it says it of (the generated
-   * sweep, harness/checks/page/sweep.tsx). Absent: no claim of what stays or leaves can be read, and the sweep counts each as unread.
+   * sweep, node/sweep.tsx). Absent: no claim of what stays or leaves can be read, and the sweep counts each as unread.
    */
   where?(obs: ObsOf<G>): Readonly<Record<string, string>>;
 };

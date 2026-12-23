@@ -16,7 +16,7 @@
 // out, and a pass that turns on which cards come up (it reads the hand's Cinders) is played on several draws.
 
 import type { CardUid, EncSim, EventBlock, EventLog, Game, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, cloneState, createLog, encSim, endTurn, intentHidden, legalAction, payloadsOf, redrawPiles, runTurnEnd, seed, step } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, cloneState, createLog, encSim, endTurn, forecastTurn, intentHidden, legalAction, payloadsOf, redrawPiles, runTurnEnd, seed, step } from "../../../../packages/core/src/index.ts";
 import { CINDER } from "../../content/keys.ts";
 import type { Act, AshState, TrainState } from "../types.ts";
 import { ASH, TRAIN } from "../types.ts";
@@ -89,7 +89,7 @@ export type TurnAhead = {
   /** Each foe standing now: its health when the player next acts, and whether it falls, before it acts or after. */
   readonly foes: Readonly<Record<string, Left & { readonly falls: "before" | "after" | null }>>;
   /**
-   * Daisy's health when the player next acts, and what took it: the foes' hits, the Boiler's burn (`boiler`), the Cinders
+   * Daisy's health when the player next acts (core's `TurnForecast.lost` off what she has), and what took it: the foes' hits, the Boiler's burn (`boiler`), the Cinders
    * that burned in her hand (`cinders`). `falls`: she falls. `unseen`: a foe acts whose intent is hidden.
    */
   readonly daisy: Left & { readonly falls: boolean; readonly unseen: boolean; readonly hits: number; readonly blocked: number; readonly byCars: number; readonly boiler: number; readonly cinders: number };
@@ -525,7 +525,8 @@ const DRAWS: readonly Draw[] = ["cinders first", "cinders last", ...SAMPLES];
  */
 export function turnAhead(game: Game, state: GameState, payload: string): TurnAhead | null {
   if (state.screen.screen !== "encounter") return null;
-  if (payloadsOf(game).problem(encSim({ game, state, log: createLog(false) }), payload) !== null) return null;
+  const es = encSim({ game, state, log: createLog(false) });
+  if (payloadsOf(game).problem(es, payload) !== null) return null;
   const r = readOn(game, state, payload, 0);
   const others = !r.won && !r.daisy.falls && turnsOnTheDraw(game, state, payload) ? DRAWS.map((d) => readOn(game, state, payload, d)) : [];
   const same = (f: (x: Read) => unknown): boolean => others.every((x) => f(x) === f(r));
@@ -546,7 +547,8 @@ export function turnAhead(game: Game, state: GameState, payload: string): TurnAh
   );
   return {
     foes,
-    daisy: { ...r.daisy, sure: !r.unseen && same((x) => x.daisy.n), unseen: r.unseen },
+    // Her health is core's own number for this end, the one every game's END TURN reads; the reading says what took it.
+    daisy: { ...r.daisy, n: Math.max(0, state.run.hp - forecastTurn(es, { payload }).lost), sure: !r.unseen && same((x) => x.daisy.n), unseen: r.unseen },
     heat: { n: r.heat, sure: !r.unseen && same((x) => x.heat) },
     burned: r.burned,
     cinders: r.cinders,

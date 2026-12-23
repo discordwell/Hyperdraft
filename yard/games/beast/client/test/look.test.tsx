@@ -609,6 +609,20 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     expect(figureScale(SMUDGE)).toBeGreaterThan(figureScale(look.figureArt("beast_counting")));
   });
 
+  // The ending's moments (the coordinator, 2026-12-23): each is drawn on its own painting, with who its lines are about.
+  it("draws each moment of the ending with whoever is in it, and the caged thing only where he shows it", () => {
+    const plates = { "room-open": [], "room-shut": [], kept: [], gate: [], "after-you": ["player", "villain"], inside: ["villain"], waiting: ["villain"], page: [], morning: ["villain"] } as const;
+    const seen = new Set<string>();
+    for (const [name, there] of Object.entries(plates)) {
+      const svg = at(`scene/a3-end-${name}`, 1705, 650);
+      expect(svg, name).toContain("<image");
+      expect(who(svg), name).toEqual(expect.arrayContaining([...there]));
+      expect(smudges(svg), name).toEqual([]);
+      seen.add(svg);
+    }
+    expect(seen.size).toBe(Object.keys(plates).length);
+  });
+
   // The Director fights beside her office security (content/act2): drawn as the guard's picture she read as one of them.
   it("stands the Director in a drawing of her own, never a guard's, and gives each boss a distinct 3D figure", () => {
     expect(ROLE_ART["boss-2"]).toBe(DIRECTOR);

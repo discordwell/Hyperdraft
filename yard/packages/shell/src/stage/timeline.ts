@@ -349,7 +349,7 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
       settleListeners.add(fn);
       return () => settleListeners.delete(fn);
     },
-    progress: (): ReplayProgress | null => (running && !waiting ? { replay: id, t, factor } : null),
+    progress: (): ReplayProgress | null => (running && !waiting ? { replay: id, t, factor, ...(rate === 1 ? {} : { rate }) } : null),
     setReach(fn): void {
       reach = fn;
     },

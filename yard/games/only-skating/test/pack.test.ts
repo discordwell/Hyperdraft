@@ -114,7 +114,7 @@ describe("the probe pack", () => {
     ]);
     expect(e.offerOdds).toEqual({ normal: { common: 6000, uncommon: 3700, rare: 300 }, elite: { common: 5000, uncommon: 4000, rare: 1000 } });
     expect([e.offerSize, e.eliteRelicOffer]).toEqual([3, 3]);
-    expect(e.fence).toEqual({ cards: 10, relics: 3, halfPrice: 1, shopOnly: 2, fixed: 3, fixedMarkup: 5000, odds: "elite", stays: "open", ownRelics: 1 });
+    expect(e.fence).toEqual({ cards: 10, relics: 3, halfPrice: 1, shopOnly: 2, fixed: 3, fixedMarkup: 5000, odds: "elite", stays: "open", removal: "one", ownRelics: 1 });
     expect([e.cardPrice, e.relicPrice, e.removal]).toEqual([
       { common: 50, uncommon: 75, rare: 150 },
       { common: 200, uncommon: 300, rare: 400 },
