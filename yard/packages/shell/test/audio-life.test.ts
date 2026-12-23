@@ -156,6 +156,44 @@ describe("the shell's sound on a phone", () => {
     expect(p.el("hard.webm")!.paused).toBe(false);
     expect(p.world.bedsHeard()).toEqual(["hard.webm"]);
   });
+
+  // Regression (2026-12-23): hidden while its track was still coming down the line, a page held the track for broken ("The
+  // play() request was interrupted by a call to pause()") and had no music as it showed again.
+  it("plays, as the page shows again, a track that was still loading when it was hidden", async () => {
+    class Loading extends RecordingWorld {
+      override element(files: readonly string[]): HTMLMediaElement | null {
+        const el = super.element(files);
+        if (el === null) return null;
+        const [play, pause] = [el.play.bind(el), el.pause.bind(el)];
+        let cut: ((e: Error) => void) | null = null;
+        let first = true;
+        return Object.assign(el, {
+          play: () => {
+            const plays = play();
+            if (!first) return plays;
+            first = false;
+            return new Promise<void>((_, no) => void (cut = no));
+          },
+          pause: () => {
+            pause();
+            cut?.(new Error("AbortError: The play() request was interrupted by a call to pause()."));
+          },
+        });
+      }
+    }
+    const p = page(new Loading());
+    p.press();
+    await flush();
+    p.store.newRun("regular");
+    await flush();
+    p.shown(false);
+    await flush();
+    p.shown(true);
+    await flush();
+    expect(p.player.probe().errors).toEqual([]);
+    expect(p.el("fight.webm")!.paused).toBe(false);
+    expect(p.world.bedsHeard()).toEqual(["fight.webm"]);
+  });
 });
 
 describe("a track and the page's pictures", () => {

@@ -1693,10 +1693,13 @@ export type AudioSound = {
  * lies on, half a second on at the soonest, and not while a sound wants to be alone (`SoundAsk.alone`). `begins`: where in
  * itself a tune may begin, s: at the first of them the first time it is wanted, at the next one each time after, and round
  * again, so that a fight's music heard twenty times an evening does not always open with the same bars. Absent: at its start.
+ * `bus`: "effects" for a bed that is no music (a train's wheels, rain): the player's volume for the sounds moves it, and the
+ * one for the music does not. It stands down under a blow as the music does.
  */
-export type AudioBed =
+export type AudioBed = { readonly bus?: "effects" } & (
   | { readonly files: readonly string[]; /** Wanted again, it goes on where it was left, and does not begin again. */ readonly goesOn?: true }
-  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; readonly begins?: readonly number[]; draw(ctx: BaseAudioContext): void | Promise<void> };
+  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; readonly begins?: readonly number[]; draw(ctx: BaseAudioContext): void | Promise<void> }
+);
 
 /** How the shell mixes a game's sound. A part left out is the first game's (audio/mix.ts `MIX`). */
 export type AudioMix = {

@@ -370,6 +370,22 @@ describe("the beds a page plays", () => {
     expect(it!.from ?? 0).toBe(0);
   });
 
+  // Regression (heard by the owner's side, 2026-12-23): with the music at nothing a train's wheels were gone too.
+  it("are moved by the volume of the sounds, and not by the music's, where they say they are no music", async () => {
+    const wheels: DrawnBed = { ...loop(6), bus: "effects" };
+    const p = page(table({ beds: { ...BEDS, wheels }, bed: () => ["wheels", "music"] }));
+    p.press();
+    await flush();
+    const whole = p.world.bedLevel(wheels);
+    p.store.setSettings({ music: 0 });
+    await flush();
+    expect([p.world.bedLevel(wheels), p.world.bedLevel(BEDS.music)]).toEqual([whole, 0]);
+    p.store.setSettings({ music: 1, effects: 0 });
+    await flush();
+    expect(p.world.bedLevel(wheels)).toBe(0);
+    expect(p.world.bedLevel(BEDS.music)).toBeGreaterThan(0);
+  });
+
   it("begin elsewhere in themselves each time they are wanted, where they say so, with a layer of theirs in step", async () => {
     let on: readonly string[] = ["sea"];
     const own: DrawnBed = { ...loop(6), layerOf: "sea", enters: 0.5, begins: [0, 4, 2] };

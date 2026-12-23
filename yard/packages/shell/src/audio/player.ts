@@ -132,7 +132,7 @@ const TURNS = 0.4;
 /** What a tune is heard through: two filters each way, so that what is outside is gone and not only less, and its level. */
 type Way = { readonly from: readonly BiquadFilterNode[]; readonly to: readonly BiquadFilterNode[]; readonly gain: GainNode };
 
-type Buses = { readonly master: GainNode; readonly music: GainNode; readonly effects: GainNode; readonly ui: GainNode; readonly dip: GainNode; readonly wall: BiquadFilterNode | null };
+type Buses = { readonly master: GainNode; readonly music: GainNode; readonly effects: GainNode; readonly ui: GainNode; /** The beds that are no music (`AudioBed.bus`). */ readonly under: GainNode; readonly dip: GainNode; readonly wall: BiquadFilterNode | null };
 /**
  * A bed playing: `resume` plays a file bed's element again (and fades it in), after the page was hidden. `loop`: when a
  * drawn loop's round began or will begin, on the audio clock, for a layer of it to join in step, and `at` when it is first
@@ -266,7 +266,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       wall.frequency.value = this.behind ? WALL.behind : WALL.open;
       wall.connect(dip);
     }
-    this.buses = { master, music: gain(wall ?? dip), effects: gain(master), ui: gain(master), dip, wall };
+    this.buses = { master, music: gain(wall ?? dip), effects: gain(master), ui: gain(master), under: gain(wall ?? dip), dip, wall };
     this.applyVolumes();
     void ctx.resume();
     // Every file bed's element, loaded inside this press, so each may play later outside one (iOS); for a game whose beds
@@ -302,6 +302,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     b.master.gain.value = this.settings.sound ? dbToGain(g.master) : 0;
     b.music.gain.value = dbToGain(g.music) * this.settings.music;
     b.effects.gain.value = dbToGain(g.effects) * this.settings.effects;
+    b.under.gain.value = dbToGain(g.music) * this.settings.effects;
     b.ui.gain.value = dbToGain(g.ui) * this.settings.effects;
   }
 
@@ -489,8 +490,9 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     const fade = this.mix.riseMs / 1000;
     const gain = ctx.createGain();
     gain.gain.value = 0;
-    const way = id === this.ground ? null : this.wayIn();
-    gain.connect(way?.from[0] ?? this.buses!.music);
+    const noise = bed?.bus === "effects";
+    const way = id === this.ground || noise ? null : this.wayIn();
+    gain.connect(way?.from[0] ?? this.buses![noise ? "under" : "music"]);
     const now: BedNow = { id, gain, stop: () => gain.disconnect(), resume: null, playing: false, error: null, loop: null, level: this.levelOf(id), way };
     this.beds.set(id, now);
     const fail = (why: string) => {
@@ -526,8 +528,12 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       // A start cut short because the next bed took its place (the browser rejects a play() its pause() interrupted) is
       // no fault: the bed it gave way to is the page's. Regression (the join of block world's two lines, 2026-12-13): NEW
       // RUN, then START within the crossfade, logged "bed home: AbortError: The play() request was interrupted by a call
-      // to pause()".
+      // to pause()". Nor is one cut short because the page was hidden, which plays again as the page shows (`shown`).
+      // Regression (2026-12-23): it was held for broken, and a page hidden while its track still loaded had no music from
+      // then on.
+      let tries = 0;
       now.resume = () => {
+        const mine = ++tries;
         m.asked = true;
         if (m.held !== null) el.src = m.held;
         m.held = null;
@@ -537,7 +543,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
             if (this.beds.get(id) === now) fadeIn();
           },
           (e: unknown) => {
-            if (this.beds.get(id) === now) fail(String(e));
+            if (this.beds.get(id) === now && !this.hidden && mine === tries) fail(String(e));
           },
         );
       };
