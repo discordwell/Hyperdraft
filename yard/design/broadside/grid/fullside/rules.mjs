@@ -1,6 +1,6 @@
 // Full Side on the shared table: core.mjs in the words of ../players/README.md and ../board/README.md. Squares only.
 import { WORDS } from './words.mjs'
-import { CARDS, FAR, FOES, GUNS, NEAR, OUT, ROUND, RULES, SEAT, SIZE, START, base, blow, bodyOf, cell, cellsOf, clone, end, falls, fire, fires, free, gunCell, helmFree, hides, inLane, last, line_, lay, listen, newFight, price, rams, ring, shoots, shots, shuffle, strength, value, wheel, zone } from './core.mjs'
+import { CARDS, FAR, FOES, GUNS, NEAR, OUT, ROUND, RULES, SEAT, SIZE, START, base, blow, bodyOf, cell, cellsOf, clone, end, falls, fire, fires, free, gunCell, hides, inLane, last, line_, lay, listen, newFight, price, rams, ring, shoots, shots, shuffle, strength, value, wheel, wheelCosts, zone } from './core.mjs'
 import { FIGHTS, FIRST, HARD, LAST, TRADES } from './road.mjs'
 
 export const GRID = 'square', TURNS = { pitch: 0.74 } // the picture turns with her: port is always up, starboard always down
@@ -102,8 +102,8 @@ export function legal(s) {
   const keys = [{ key: 'end', kind: 'end', text: 'End turn' }]
   if (s.over) return keys
   for (const S of ['L', 'R']) if (fires(s, S)) keys.push({ key: `fire:${SIDE[S]}`, kind: 'fire', text: `Fire ${SIDE[S]}`, n: strength(s, S), to: { side: SIDE[S] } })
-  if ((s.orders > 0 || helmFree(s)) && !s.helm && !s.haul) {
-    keys.push({ key: 'wheel:-1', kind: 'helm', text: 'Wheel to port', to: { wheel: -1 } }, { key: 'wheel:1', kind: 'helm', text: 'Wheel to starboard', to: { wheel: 1 } })
+  if (s.orders >= wheelCosts(s) && !s.helm && !s.haul) {
+    const two = wheelCosts(s) > 1 ? ', 2 orders' : ''; keys.push({ key: 'wheel:-1', kind: 'helm', text: `Wheel to port${two}`, to: { wheel: -1 } }, { key: 'wheel:1', kind: 'helm', text: `Wheel to starboard${two}`, to: { wheel: 1 } })
   }
   if (s.orders > 0 && s.parts.includes('fires') && s.ran !== s.turn) keys.push({ key: 'fires', kind: 'helm', text: 'Second Engine' })
   const places = {}

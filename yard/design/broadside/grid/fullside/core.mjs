@@ -107,8 +107,8 @@ export const START = [...Array(6).fill('shell'), 'shutter', 'shutter', 'breath',
 export const SEAT = { battery: { row: 0, guns: 1, over: 1 }, ironbow: { row: 0 }, doors: { row: 0 }, magazine: { row: 1, guns: 1 }, mast: { row: 1 }, passage: { row: 2, guns: 1 }, gallery: { row: 2 }, bench: { row: 2 }, anchor: { row: 3 }, fires: { row: 3 }, deck: { row: 4 }, boatyard: { row: 4 } }
 /** Each part gives something and takes something away (the lead, 2026-12-22: "a small one helps, a great one changes how the deck is played. Each takes something away"). What it takes: DEAR, a hit there costs one district more; and in the words of the others. */
 const DEAR = ['battery'], has = (s, id) => s.parts.includes(id)
-/** How many cards she draws: a Boat Yard takes one, a Workshop one on the first turn, and so do the Fighters that stand ready on a Flight Deck. */
-const draws = (s) => RULES.hand - has(s, 'boatyard') - (has(s, 'bench') && s.turn === 1) - (has(s, 'deck') && s.turn % 5 === 1)
+/** How many cards she draws: a Workshop takes one on the first turn, and so do the Fighters that stand ready on a Flight Deck. */
+const draws = (s) => RULES.hand - (has(s, 'bench') && s.turn === 1) - (has(s, 'deck') && s.turn % 5 === 1)
 export const GUNS = [0, 1, 2, 3, 4], other = { L: 'R', R: 'L' }, OUT = { L: -1, R: 1 }
 
 // ---------------------------------------------------------------- what is told
@@ -295,7 +295,6 @@ export function lay(s, i, S, g, x) {
   }
   if (many > 1) s.hand[i] = { ...s.hand[i], free: many - 1 }; else s.hand.splice(i, 1)
   s.orders -= costs
-  if (C.ship && has(s, 'boatyard')) draw(s, 1)
   return true
 }
 
@@ -363,17 +362,19 @@ function slide(s, n) {
 }
 /** With an Anchor the wheel costs no order. (Counted 2026-12-22 on Hard: when it only answered at once, it won 13 last fights of 100 more than no part; now 22.) */
 export const helmFree = (s) => s.parts.includes('anchor')
+/** What the wheel costs in orders: a Boat Yard takes one more. (With a card fewer each turn as its price, whoever sails The Boats came through 54 of 100 roads with it and 67 without: README.md, 2026-12-23.) */
+export const wheelCosts = (s) => (helmFree(s) ? 0 : has(s, 'boatyard') ? 2 : 1)
 /** After that swing the anchor is hauled in, and for so many turns the wheel does not answer. (The lead, 2026-12-23: "a great deed, not a habit". When it cost nothing, 96 of 100 roads through the Harbor on Hard, with no part 73.) */
 const HAUL = 2
 /** She swings at the end of the next turn; with an Anchor at the end of this one. how 'fires': the Second Engine, at once, once a turn.
  *  (The lead, 2026-12-22: "A part must change what she does in the very next fight". Counted: an Anchor that was good for once a fight and shook every loaded card was used in 1 of 100 fights, now in all; an engine that drew ahead only after the shots in 11, now in 80.) */
 export function wheel(s, by, how) {
-  const paid = how || !helmFree(s)
-  if (s.over || (s.orders < 1 && paid)) return false
+  const costs = how ? 1 : wheelCosts(s)
+  if (s.over || s.orders < costs) return false
   if (how === 'fires') { if (!s.parts.includes('fires') || s.ran === s.turn) return false; s.ran = s.turn; s.orders--; say({ t: 'order', is: 'done', what: 'ahead' }); slide(s, 2); return true }
   if (s.helm || s.haul) return false
   s.helm = { by, in: s.delay }
-  if (paid) s.orders--
+  s.orders -= costs
   say({ t: 'order', is: 'given', what: 'wheel', by, in: s.delay })
   return true
 }

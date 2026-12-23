@@ -20,7 +20,7 @@ const SITS = {
   mast: 'Each side counts 3 more while a small ship is out, and 1 less while none is.',
   gallery: 'Four guns or more that fire together count 4 more. A side with fewer than three ready guns does not fire.',
   bench: 'The first card knocked out each turn is back in your hand next turn. You draw four cards on the first turn.',
-  boatyard: 'Small ships cost no order, and each draws a card. You draw four cards, not five.',
+  boatyard: 'Small ships cost no order. The wheel costs two.',
   passage: `Joins ${guns('passage')}. When one side fires, the gun across fires with it, if it is ready, and stands open too.`,
   deck: 'Every fifth turn from the first, Fighters stand on it in the place of a card, and cost no order. Small ships come home to your hand.',
   magazine: `Between ${guns('magazine')}. Cards there are ready at once, and stop nothing of a hit.`,
