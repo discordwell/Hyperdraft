@@ -5,23 +5,30 @@ import type { Beat, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { GROUPS } from "../../content/groups.ts";
 import type { Observation } from "../../rules/observe.ts";
 import type { PageEvent } from "../engine.ts";
-import { lands } from "../move/pace.ts";
+import { ARRIVED, lands, quick, sails } from "../move/pace.ts";
 import type { People } from "../peoples.ts";
 import { peopleOf } from "../peoples.ts";
 import type { Sound } from "./index.ts";
 
 type Ask = SoundAsk & { readonly sound: Sound };
-/** Between two lights that go out together, and how many are heard one by one. */
-const LIGHT = 450, MOST = 6;
+/** Between two lights that go out together, at the least while she sails, and how many are heard one by one. */
+const LIGHT = 450, NEAREST = 230, MOST = 6;
+/** The last journey: from where it began, and how long it is until she is there. What awaits her is heard then and not as she leaves. */
+let journey: { readonly from: Observation | null; readonly ms: number } = { from: null, ms: 0 };
 
 /** Who one meets in a group: whose the first of them is. */
 export const met = (group: string): People => peopleOf(GROUPS[group]?.foes[0] ?? "") ?? "melk";
 
 function asks(e: PageEvent, before: Observation | null): readonly Ask[] {
   const at = before === null ? null : "ask" in before.page ? before.page.ask : before.page.at;
+  const there = before !== null && journey.from === before ? journey.ms : 0;
   switch (e.e) {
-    case "sailed": return [{ sound: "breath" }];
-    case "days": return Array.from({ length: Math.min(MOST, e.lights) }, (_, i): Ask => ({ sound: "day", after: i * LIGHT }));
+    case "sailed": journey = { from: before, ms: (sails(e.days) + ARRIVED) * quick() }; return [{ sound: "breath" }];
+    case "days": {
+      // At sea each light goes out with its day.
+      const all = there > 0 ? sails(e.n) * quick() : 0, n = Math.min(MOST, e.lights, all > 0 ? Math.max(1, Math.floor(all / NEAREST)) : MOST);
+      return Array.from({ length: n }, (_, i): Ask => ({ sound: "day", after: all > 0 ? ((i + 1) * all) / n : i * LIGHT }));
+    }
     // What it costs her is told by the days or the choice it was paid for.
     case "blood": return e.n <= 0 ? [] : [at === "wrecks" ? { sound: "eat", dip: 4, after: lands("blood") } : { sound: "seal", dip: 3, after: lands("blood") }];
     case "containers": {
@@ -35,9 +42,9 @@ function asks(e: PageEvent, before: Observation | null): readonly Ask[] {
     case "person": return e.what === "aboard" ? [{ sound: "aboard", dip: 5 }] : [];
     case "arm": return [{ sound: "grow", dip: 3 }, { sound: "groan", after: 1400 }];
     // A signal is somebody on the radio.
-    case "stop": return e.kind === "signal" ? [{ sound: "radio", after: 300 }] : [];
+    case "stop": return e.kind === "signal" ? [{ sound: "radio", after: there + 300 }] : [];
     // They come alongside, and one hears who it is; the last ship is met by its one tone.
-    case "fightBegun": return e.rank === "boss" && before?.act === 3 ? [{ sound: "absolute", dip: 5 }] : [{ sound: `comes.${met(e.group)}`, dip: 3 }];
+    case "fightBegun": return e.rank === "boss" && before?.act === 3 ? [{ sound: "absolute", dip: 5, after: there }] : [{ sound: `comes.${met(e.group)}`, dip: 3, after: there }];
     // Between two acts Mrs. Adeyemi is on the radio.
     case "act": return [{ sound: "groan", dip: 3 }, { sound: "radio", after: 3600 }];
     default: return [];

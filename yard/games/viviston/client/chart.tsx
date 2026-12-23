@@ -21,6 +21,8 @@ import { groupName, nameOf } from "./engine.ts";
 import { linesOf } from "./face.ts";
 import { standAt, under } from "./her-layer.tsx";
 import { body } from "./ship.ts";
+import { useLights } from "./move/arrive.tsx";
+import { quick, sails as wayMs } from "./move/pace.ts";
 import type { Rest } from "./mouse.ts";
 import { mouseAt, moved } from "./mouse.ts";
 import { Face, StopBadge } from "./marks.tsx";
@@ -38,9 +40,6 @@ import { beginWords } from "./say.ts";
 import { Said } from "./steps/said.tsx";
 import { hullOf, stopLine, stopName, whoOf } from "./stop.ts";
 import { ABOARD, CHART, SAID, STOPS, days } from "./words.ts";
-
-/** How long she falls for each day, in ms. */
-export const DAY_MS = 330;
 
 function layout(box: DesignBox) {
   const { w, h } = box.size;
@@ -110,7 +109,9 @@ function Ground({ box, act, seed, place, drawn, phone }: { readonly box: DesignB
 /** Viviston, the picture everybody aboard has seen: its quarters go dark one by one, and those a journey would cost
  *  tremble as it is pointed at. The heart of the city is the last to go. */
 const ACROSS = 8;
-function City({ lit, to, max, r, x, y }: { readonly lit: number; readonly to: number; readonly max: number; readonly r: number; readonly x: number; readonly y: number }) {
+function City({ lit: has, to: then, max, r, x, y }: { readonly lit: number; /** What a journey would leave; null while none is thought of. */ readonly to: number | null; readonly max: number; readonly r: number; readonly x: number; readonly y: number }) {
+  // They go out here as they do in the bar.
+  const lit = useLights(has), to = then ?? lit;
   const rows = Math.ceil(max / ACROSS);
   const place = useMemo(() => {
     const far = (i: number): number => Math.hypot((i % ACROSS) - 4.2, (Math.floor(i / ACROSS) - rows * 0.42) * 1.5);
@@ -222,10 +223,10 @@ export function ChartPage(props: Props) {
     const all = legs.reduce((sum, x) => sum + x.days, 0);
     const [first, last] = [sails.way[0] ?? "", sails.way.at(-1) ?? ""];
     const [out, home] = [berthAt(first), berthAt(last)];
-    const t0 = performance.now();
+    const t0 = performance.now(), long = Math.max(1, wayMs(all) * quick());
     let frame = 0;
     const go = (): void => {
-      const t = Math.min(1, (performance.now() - t0) / (all * DAY_MS));
+      const t = Math.min(1, (performance.now() - t0) / long);
       let left = t * all;
       const leg = legs.find((x) => (left <= x.days ? true : ((left -= x.days), false))) ?? legs.at(-1);
       if (leg === undefined) return;
@@ -247,7 +248,8 @@ export function ChartPage(props: Props) {
   useEffect(() => () => { passing.current = null; }, [live]);
   if (obs === null) return null;
   const looked = stops.find((s) => s.id === local.stop && !s.been) ?? null;
-  const to = sails !== null ? null : looked;
+  // While she sails, the stop she goes to is still what the page tells of.
+  const to = sails !== null ? (stops.find((s) => s.id === sails.way.at(-1)) ?? null) : looked;
   const way = sails?.way ?? to?.way ?? [];
   // Beyond a stop that she has to make first she does not come in one press.
   const halt = to?.halts == null ? Infinity : way.indexOf(to.halts);
@@ -323,7 +325,7 @@ export function ChartPage(props: Props) {
         </svg>
         {stops.map((s) => <Stop key={s.id} stop={s} act={obs.act} at={spot(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} next={onward === null ? null : way.includes(s.id) || onward.get(s.id)?.halts === null} live={live} onLook={lookAt} onLeave={() => { passing.current = null; }} touch={touch} />)}
         {to !== null && goal !== null && <span className="pl-tag" data-beside={beside} style={{ left: Math.max(90, goal.x + beside * off), top: goal.y - (beside === 0 ? off : 0) }}><b>{stopName(to.kind, obs.act)}</b>{CHART.arrive(to.days)}</span>}
-        <City lit={model.purse.lights} to={to === null ? model.purse.lights : Math.max(0, to.after.lights)} max={obs.lightsMax} r={l.city} x={cityX} y={cityY} />
+        <City lit={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} max={obs.lightsMax} r={l.city} x={cityX} y={cityY} />
       </div>
       {feed !== null && sails === null && <div className="pl-feed"><Choice k="feed" className="hf-plain" control="feed" will={{ ...daysWill(obs, feed.days, feed.after), containers: feed.containers }}><b>{CHART.feed.title}</b><small>{CHART.feed.line(feed.n, feed.days)}</small></Choice></div>}
       <Told box={box} stop={to} obs={obs} phone={l.phone} touch={touch} left={to !== null && spot(to.id).x > box.size.w * 0.5} send={send} />

@@ -17,6 +17,7 @@ import { book } from "../content/game.ts";
 import type { Difficulty } from "../rules/types.ts";
 import { Her, within } from "./her-layer.tsx";
 import { Mark } from "./marks.tsx";
+import { leaving } from "./move/leave.ts";
 import type { Props } from "./parts.tsx";
 import { Water } from "./water.tsx";
 import { Opener, SoundSwitch, bodyOf, isPhone } from "./parts.tsx";
@@ -56,7 +57,7 @@ export function Title({ box, model, send }: Props) {
   const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: way });
   const press = (difficulty: Difficulty): void => (saved || runs !== null ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty));
   return (
-    <div className="hf" data-form={box.form ?? "desk"} data-page="title" style={{ width: w, height: h } as CSSProperties}>
+    <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" style={{ width: w, height: h } as CSSProperties}>
       <Water place="title" />
       <Her {...body} size={box} view={phone ? within(box, 104, h - 58, 0.7) : within(box, 222, h - 104)} />
       <div className="hf-title">
