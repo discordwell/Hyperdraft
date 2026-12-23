@@ -32,7 +32,7 @@ export const opening = { by: "bust/augie", line: "Ten years ago the Ragman took 
 export const intro: readonly IntroPanel[] = [
   { panel: "panel/intro/city" },
   { panel: "panel/intro/desk", by: "bust/ida", line: "I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?" },
-  { panel: "panel/intro/dot", by: "bust/ida", line: "That's my Dot. I owed the Ragman money, and he took her for it when she was nine. She's run off from him now. Will you bring her home?" },
+  { panel: "panel/intro/dot", by: "bust/ida", line: "That's my Dot. She's run off from the Ragman. Will you bring her home?" },
   {
     panel: "panel/intro/stove",
     by: "bust/ida",
