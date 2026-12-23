@@ -27,14 +27,20 @@ export type Rule = WoodRule | HaspRule | KingRule | LoyRule;
 /** A beast's own data, under `mech.moult`: its rules, what each of its moves grows by, and the moves in which it cannot smell. */
 export type BeastData = { readonly rules: readonly Rule[]; readonly grows: Readonly<Record<string, number>>; readonly blind: readonly string[] };
 
-/** Where a foe begins: on this move of its order, or on the first of it (null), or on that with none of the count of its own that it comes in with (0; `RuleOf.from`). */
+/**
+ * Where a foe begins: on this move of its order, or on the first of it (null), or on that with none of the count of its own that it
+ * comes in with (0; `RuleOf.from`). A move no order names is one its rule puts in: it is already at that (`Own.in`).
+ */
 export type Begins = ActionId | 0 | null;
 /** A room's own data, under `mech.moult`. */
 export type RoomData = {
   /** Where each of its foes begins when the room opens the other way. */
   readonly or?: readonly Begins[];
-  /** The first stop of the act at which those come in who come later (`CaseDef.waves`): met before it, nobody does. */
-  readonly moreFrom?: number;
+  /**
+   * What the room is on Hard from this stop of the act on: `opens`, by its place, where a foe begins whichever way the room opens,
+   * and who comes in later (`CaseDef.hardWaves`). Met before that stop, it has neither.
+   */
+  readonly late?: { readonly from: number; readonly opens?: Readonly<Record<number, Begins>> };
 };
 const roomOf = (es: EncSim): RoomData => (caseDef(es.game.content, es.enc.caseId).mech?.[MOULT] ?? {}) as unknown as RoomData;
 
@@ -119,32 +125,35 @@ const total = (a: At, of: (rule: RuleOf<Rule>, r: Rule) => number | undefined): 
  * its move. Every room showed the same moves on turns 1 to 4 in every run, and one met twice was known by heart.
  */
 function opensEither(es: EncSim): Beasts["foes"] {
-  const { or } = roomOf(es);
-  if (or === undefined || !pick(es, "opens", [false, true])) return {};
-  return Object.fromEntries(or.map((begins, i) => {
-    const e = es.enc.enemies[i]!, { opener, then } = enemyDef(es.game.content, e.enemy).pattern;
-    const from = typeof begins === "string" ? [...opener, ...(then.kind === "cycle" ? then.order : [])].indexOf(begins) : 0;
-    if (from < 0) throw new Error(`${e.enemy} has no ${begins} in its order to begin on`);
-    e.cursor = { taken: from, ...(from === 0 ? {} : { from }), lastPick: null, prevPick: null };
-    return [e.uid, { ...fresh(es, e), ...(begins === 0 ? { n: 0 } : {}) }];
-  }));
+  const { or, late } = roomOf(es), other = or !== undefined && pick(es, "opens", [false, true]), deep = isLate(es) ? late?.opens : undefined;
+  return Object.fromEntries(es.enc.enemies.flatMap((e, i) => { const begins = deep?.[i] ?? (other ? or[i] : undefined); return begins === undefined ? [] : [[e.uid, beginsOn(es, e, begins)] as const]; }));
+}
+function beginsOn(es: EncSim, e: EnemyState, begins: Begins): Own {
+  const { actions, opener, then } = enemyDef(es.game.content, e.enemy).pattern;
+  const from = typeof begins === "string" ? [...opener, ...(then.kind === "cycle" ? then.order : [])].indexOf(begins) : 0;
+  if (from < 0 && !actions.some((x) => x.id === begins)) throw new Error(`${e.enemy} has no ${begins} to begin on`);
+  e.cursor = { taken: Math.max(0, from), ...(from <= 0 ? {} : { from }), lastPick: null, prevPick: null };
+  return { ...fresh(es, e), ...(begins === 0 ? { n: 0 } : {}), ...(from < 0 ? { in: true } : {}) };
 }
 
-// ---- those who come in later ----------------------------------------------------------------------------------------
+// ---- a room deep in the act, on Hard ---------------------------------------------------------------------------------
 
-/** Nobody comes in later at a stop before the room's own (`RoomData.moreFrom`). */
-function sendsHome(es: EncSim): void {
-  const { map } = es.run, stop = ((map === undefined ? null : stopAt(map))?.row ?? 0) + 1;
-  if (stop < (roomOf(es).moreFrom ?? 0)) es.enc.waves = [];
+/** She has got as far as the stop from which the room is another (`RoomData.late`). */
+function isLate(es: EncSim): boolean {
+  const { map, difficulty } = es.run, from = roomOf(es).late?.from;
+  return from !== undefined && difficulty === "hard" && ((map === undefined ? null : stopAt(map))?.row ?? 0) + 1 >= from;
 }
 /** Who is still to come in, for the sign at the picture's edge: how many, at the end of which turn, and that in words. */
 function moreOnTheWay(es: EncSim): BeastsView["more"] {
   const at = es.enc.waves.findIndex((w) => w.came === 0), due = es.enc.waves[at]?.due, who = at < 0 ? [] : waveSlots(es, at);
   if (typeof due !== "number" || who.length === 0) return null;
   const turn = due - 1, when = turn <= es.enc.turn ? "this turn ends" : turn === es.enc.turn + 1 ? "your next turn ends" : `turn ${turn} ends`;
-  const here = caseDef(es.game.content, es.enc.caseId).enemies.some((e) => e.enemy === who[0]!.enemy) ? " more" : "", name = nameOf(es, who[0]!);
-  const said = who.length === 1 ? `${here === "" ? "A" : "One more"} ${name} comes` : `${["", "", "Two", "Three", "Four"][who.length] ?? who.length}${here} ${name}s come`;
-  return { n: who.length, turn, says: `${said} in as ${when}, however many are dead.` };
+  const here = caseDef(es.game.content, es.enc.caseId).enemies.map((e) => e.enemy), kinds = [...new Set(who.map((w) => w.enemy))];
+  const said = kinds.map((id) => {
+    const n = who.filter((w) => w.enemy === id).length, name = nameOf(es, { enemy: id }), more = here.includes(id) ? " more" : "";
+    return n === 1 ? `${more === "" ? "a" : "one more"} ${name}` : `${["two", "three", "four"][n - 2] ?? n}${more} ${name}s`;
+  }).join(" and ");
+  return { n: who.length, turn, says: `${said[0]!.toUpperCase()}${said.slice(1)} ${who.length === 1 ? "comes" : "come"} in when ${when}, even if everything else is dead.` };
 }
 
 // ---- the move it makes, and how hard --------------------------------------------------------------------------------
@@ -392,7 +401,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
     writes: [...m.writes, "enemies", "arrivals", "hand"],
     rules: [...m.rules, { id: "moult.drags", text: `From turn ${DRAGS.from} of a fight every foe gains Might as each turn starts: ${DRAGS.might[0]} in the first act, ${DRAGS.might[1]} in the second, ${DRAGS.might[2]} in the third. A boss does from turn ${DRAGS.boss}.` }],
     init(es, run) {
-      sendsHome(es);
+      if (roomOf(es).late !== undefined && !isLate(es)) es.enc.waves = [];
       return { ...(m.init!(es, run) as unknown as Fight), beasts: { foes: opensEither(es), fell: 0, missed: false, fewer: 0, found: 0, glued: [], undone: 0, last: null, sham: null, eaten: null, loy: null } satisfies Beasts } as unknown as S & Json;
     },
     acts: {

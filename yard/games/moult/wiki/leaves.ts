@@ -38,7 +38,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   ],
   pismire: [
     "The wood ant is called pismire from the stink of its nest. The stink is acid, which it sprays into the place it has bitten, and any ant of the same nest that smells it comes to bite there too.",
-    "The usual mistake is to kill the nearest and feel better, for the rest smell that as well and bite harder. Hurt them all alike first, and then finish them together. Deep in the wood another is on the way, and is there when the second day is over, however many are dead. If you are done before that, you have the time to yourself.",
+    "The usual mistake is to kill the nearest and feel better, for the rest smell that as well and bite harder. Hurt them all alike first, and then finish them together. From the middle of the wood on, one more comes in when your second turn ends, even if you have killed all the others by then.",
   ],
   snail_hunter: [
     "The front of this beetle seems to belong to a thinner animal. Head and jaws are drawn out long, so that it can follow a snail to the back of its shell and eat it there.",
