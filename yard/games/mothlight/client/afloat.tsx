@@ -3,7 +3,7 @@
 // skin/hand-art.ts the drawings). The energy burns in a dish beside them, a flame for each, and a card takes its flames.
 
 import type { CSSProperties } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -59,7 +59,8 @@ function lampLight(lamp: Point, top: number, page: { readonly w: number; readonl
  */
 export function NearWater({ cards, spots, row, top, line, lamp, page, reach, u = 1 }: { readonly cards: readonly Afloat[]; readonly spots: readonly Rect[]; readonly row: Rect; readonly top: number; readonly line: number; readonly lamp: Point; readonly page: { readonly w: number; readonly h: number }; readonly reach: { readonly from: number; readonly to: number; readonly on: boolean } | null; readonly u?: number }) {
   const was = useRef<ReadonlyMap<number, boolean>>(new Map()), box = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
+  // Before any layout effect: the first of the page's that measures something would start all the cards at once.
+  useInsertionEffect(() => {
     const late = turns(was.current, cards);
     was.current = new Map(cards.map((c) => [c.uid, c.lit]));
     if (late.size === 0) return;
