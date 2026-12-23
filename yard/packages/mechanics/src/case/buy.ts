@@ -3,7 +3,7 @@
 // yours does, each dearer than the last and only so many; in one that says `energy`, what energy you have left. It is the module's one act (core mechanic.ts Acts), `buy:<step>`.
 
 import type { EncSim, StepKey, StepState } from "@yard/core";
-import { inPurse, mechState, openSteps, paysGold, pointOf, stepSize, workStep } from "@yard/core";
+import { dollars, inPurse, mechState, openSteps, paysGold, pointOf, stepSize, workStep } from "@yard/core";
 import { caseModule } from "./module.ts";
 import { ruleOf } from "./rooms/index.ts";
 import { roomOf } from "./rooms/rule.ts";
@@ -13,6 +13,9 @@ const PREFIX = "buy:";
 
 /** What a symbol is bought with. */
 export type Pays = "gold" | "health" | "energy";
+
+/** So much of it, in words: "$15", "2 energy". */
+const priceSaid = (pays: Pays, n: number): string => (pays === "gold" ? dollars(n) : `${n} ${pays}`);
 
 /** What you have of each to pay with: the last of your health is not for sale. */
 const HAVE: Readonly<Record<Pays, (es: EncSim) => number>> = { gold: (es) => es.run.gold, health: (es) => es.run.hp - 1, energy: (es) => es.enc.player.energy };
@@ -44,11 +47,11 @@ const stepOf = (es: EncSim, payload: string): StepState | undefined => forSale(e
 export function buyProblem(es: EncSim, payload: string): string | null {
   const s = forSale(es);
   if (s === null || stepOf(es, payload) === undefined) return "nothing you could pay with is a symbol there now";
-  return s.enough ? null : `that is ${s.price} ${s.pays}, and you have ${HAVE[s.pays](es)}`;
+  return s.enough ? null : `that is ${priceSaid(s.pays, s.price)}, and you have ${priceSaid(s.pays, HAVE[s.pays](es))}`;
 }
 
-/** "pay 15 gold toward Get Mrs. Sabo her flour". */
-export const buyName = (es: EncSim, payload: string): string => `pay ${forSale(es)?.price ?? 0} ${forSale(es)?.pays ?? "gold"} toward ${stepOf(es, payload)?.def.name ?? payload.slice(PREFIX.length)}`;
+/** "pay $15 toward Get Mrs. Sabo her flour". */
+export const buyName = (es: EncSim, payload: string): string => `pay ${priceSaid(forSale(es)?.pays ?? "gold", forSale(es)?.price ?? 0)} toward ${stepOf(es, payload)?.def.name ?? payload.slice(PREFIX.length)}`;
 
 /** What it costs goes, one symbol stands on the step, and Augie walks to it; whoever called settles what that fills. */
 export function buy(es: EncSim, payload: string): void {

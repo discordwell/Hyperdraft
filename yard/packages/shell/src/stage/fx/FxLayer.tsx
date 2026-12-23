@@ -4,7 +4,7 @@
 // motion off it is a mark that stands still beside the plate's number while that changes.
 
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import type { GlyphSet } from "../../game.ts";
+import type { GlyphSet, Travelled } from "../../game.ts";
 import { CardBack } from "../../ui/card/Card.tsx";
 import type { Effects, Item } from "./fx.ts";
 import type { NumberLook } from "./numbers.ts";
@@ -16,6 +16,8 @@ export type FxLayerProps = {
   readonly glyphs: GlyphSet;
   /** The game's own picture of a number (`GameClient.numbers`). */
   readonly numbers?: Pick<NumberLook, "Draw">;
+  /** How far the picture they lie on has gone (game.ts `StageApi.travelled`): they go with it. */
+  readonly travelled?: () => Travelled | null;
 };
 
 /** The dark edge that keeps a number read over any picture under it (white on a white machine said nothing). */
@@ -30,10 +32,11 @@ export const popText = (it: Pop): string => popSign(it) + popNumber(it);
 
 /**
  * A number's size by the force behind it: a game's sheet may set the least (`--game-pop-least`) and what the greatest adds
- * (`--game-pop-more`). One on a figure stays inside the width it is given.
+ * (`--game-pop-more`), and a size none is under, however little is behind it (`--game-pop-floor`). One on a figure stays
+ * inside the width it is given.
  */
 const popSize = (it: Pop): string => {
-  const size = `calc(var(--game-pop-least, 28px) + ${it.force} * var(--game-pop-more, 56px))`;
+  const size = `max(var(--game-pop-floor, 0px), calc(var(--game-pop-least, 28px) + ${it.force} * var(--game-pop-more, 56px)))`;
   return it.room === null ? size : `min(${size}, ${Math.round(it.room / (popNumber(it).length * SIGN_EM))}px)`;
 };
 /** A sign of a number at its widest, in em of its size. */
@@ -100,8 +103,9 @@ export function FxLayer(props: FxLayerProps) {
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const items = fx.active(), factor = fx.factor();
   if (items.length === 0) return null;
+  const gone = props.travelled?.() ?? null;
   return (
-    <div data-region="fx" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+    <div data-region="fx" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", ...(gone === null ? {} : { transform: `scale(${gone.nearer}) translateX(${-gone.x}px)`, transformOrigin: `${gone.from.x}px ${gone.from.y}px` }) }}>
       {items.map((it) => {
         const t = fx.timeOf(it) ?? 0;
         if (it.kind === "card") {

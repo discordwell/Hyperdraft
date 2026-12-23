@@ -82,7 +82,7 @@ function drawn({ figure, sprite, url, box, over }: Standing, painting: HTMLCanva
   /** The lantern's own light, that rises and falls: `reach` in his heights. */
   const halo = (name: string, reach: number): void => {
     if (sprite.lit === 0) return;
-    const h = document.createElement("u"), r = (reach * figure.h) / box[2], tall = (r * box[2]) / box[3];
+    const h = document.createElement("u"), r = (reach * (figure.shines ?? figure.h)) / box[2], tall = (r * box[2]) / box[3];
     h.className = `fig-${name}`;
     Object.assign(h.style, { left: share(sprite.flame[0] - r), top: share(sprite.flame[1] - tall), width: share(2 * r), height: share(2 * tall) });
     el.append(h);

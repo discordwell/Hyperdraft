@@ -51,7 +51,7 @@ export const tinDerby: Fight = {
   where: { district: "flats", spot: [0.24, 0.17] },
   close: {
     speaker: "bust/vendor", knows: ["street"],
-    cracked: ["It was a gray Packard, he says."],
+    cracked: [],
     hands: {},
   },
   comes: { channel: "paper", circles: ["street"] },

@@ -88,7 +88,9 @@ and its fight a small one on squares, to be thrown away whole:
 help them:
 
 - the title begins a run at `data-control="new-regular"` and `"new-hard"`;
-- a control that takes an action says so, `data-action-key="<key>"`. What has none, a drag on a canvas, is taken by the page's hook;
+- a control that takes an action says so, `data-action-key="<key>"`. What has none (a drag on a canvas, a page in a window of its
+  own) says where a hand goes: `hooks: () => ({ hand: (key) => ({ press: [x, y] }) })`, or `{ drag: [[x, y], [x, y]] }`, in the page's pixels, asked
+  again after each until the run moves (`HandHook`, `packages/shell/src/game.ts`). With neither, the page's hook takes it and no hand is tried;
 - the pack gives a door to its fight, `game.content.door` with `forecast` and `value` (`packages/run/src/fight-door.ts`). A player then looks an
   action ahead. With none, players pick at random and die in the first act;
 - its own two players are `pilots` in `players/run.ts`, `{ looks: (seed) => (s) => key, knows: (seed) => (s) => key }` (`loops/heads.ts`): one that
@@ -127,7 +129,7 @@ one of its legal actions cannot be taken.
 | `pnpm yard alive --wait` | for a lead with builders at work, run in the background: it ends when one of them stands still behind a tool call that was lost, and names it. Without `--wait`: when each last wrote a line, what it waits for, and which messages it has not read |
 | `node loops/page-speed.ts --game X` | after `pnpm client:build --game X`: the wait from the press on Hard until the page moves freely, and the milliseconds of a frame, its draw calls and triangles, where the run begins and in a fight; with `--act 3`, a fight of act 3 at its fullest, and as it moves from its start to its end. On a machine with a graphics card |
 | `pnpm play --game X` | the same game in the terminal, for reading what a fight really says |
-| `pnpm yard heads --game X` | how far two test players get on Hard, one that takes what looks best and one that knows, each beside its aim. From a game's first hour on; about two minutes, and `--seconds 600` for a game whose fights are long |
+| `pnpm yard heads --game X` | the turns that can be gone on with for ever, then how far two test players get on Hard, one that takes what looks best and one that knows, each beside its aim. From a game's first hour on; about three minutes, and `--seconds 600` for a game whose fights are long |
 | `pnpm sim:runs --game X --skill expert --runs 60` | how often it is won, how long it runs, where runs end |
 | `pnpm client:build --game X`, then `pnpm yard touch --game X` | puts each card in a real hand and uses it every way a player would, answers what it asks, and presses every control. It says what leads nowhere, worst first, each with the command that shows it. `--card "Name"` tries one. A few minutes |
 | `pnpm yard look --game X`, then `pnpm yard look press "End turn"` | a browser that stays open and takes one order at a time: `run act 3 boss`, `state <card>`, `press`, `hover`, `drag <card> to <table, hand, foe 1 or words drawn there>`, `key`, `wait`, `picture`, `said`, `logged` (each warning, error and missing file), `close`. Each order says which words came and went, and the last of a command gives a picture; `said` is only what is drawn, so a player who judges the screen can be handed it. `run` alone lists a whole run's moments, and `run` with any of their words (`run act 3`, `run act 2 shop`, `run boss turn 2`, `run last fight`, `run next`) opens the page there, reached by the rules: how act 3 is seen in a game's first hour |

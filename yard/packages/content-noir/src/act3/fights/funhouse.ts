@@ -5,7 +5,7 @@ import type { ActionDef, EnemyDef, NonEmpty } from "@yard/core";
 import { caseId, enemyId, leadId, stepKey } from "@yard/core";
 import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, atIt, attack, cycle, onceFilled, says, step, stoppedBy, symbols, together, wave } from "../../dsl.ts";
+import { action, atIt, attack, cycle, onceFilled, onTheCase, says, step, symbols, together, wave } from "../../dsl.ts";
 import { GETS_UP, GUEST_FROM_BELOW } from "../enemies.ts";
 
 const CASE = caseId("the_funhouse");
@@ -18,7 +18,7 @@ const trade = action("you_change_places", "You Change Places", [{ op: "trade", w
 
 /** The way out. When the glass turns it is the other way round, so it takes what it did not. */
 const DOOR = "which_one_is_the_door";
-const turns = stoppedBy({ symbol: "lens" }, action("turns_the_glass_round", "Turns the Glass Round", [{ op: "rewriteStep", step: { step: "key", key: stepKey(DOOR) }, to: { grow: 0, turned: true } }]));
+const turns = onTheCase("lens", action("turns_the_glass_round", "Turns the Glass Round", [{ op: "rewriteStep", step: { step: "key", key: stepKey(DOOR) }, to: { grow: 0, turned: true } }]));
 const whatYouDo = action("does_what_you_do", "Does What You Do", [attack(12)], "fist");
 
 const people: readonly EnemyDef[] = [
