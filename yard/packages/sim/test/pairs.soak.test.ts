@@ -1,5 +1,5 @@
-// The census of pairs (bin/pairs-census.ts) on a made-up game with three pairs planted among plain things: it finds the three,
-// says what each is, and names nothing else; with the pairs' rules taken out it names nothing.
+// The census of pairs (bin/pairs-census.ts) on a made-up game with four pairs planted among plain things: it finds the four,
+// says what each is and which of them play themselves, and names nothing else; with the pairs' rules taken out it names nothing.
 
 import { describe, expect, it } from "vitest";
 import type { Game } from "@yard/core";
@@ -19,13 +19,16 @@ function censusOf(game: Game, salt: number): Promise<CensusResult> {
   return census({ things: thingsOf(game, []), cases: casesOf(game), usual, health: {}, salt, sizes: { shuffles: 2, usual: 0.8, more: 60, second: 24, again: 16, third: 8, fourth: 8 } }, play);
 }
 
-const named = (r: CensusResult): string[] => r.found.map((f) => `${f.kind}: ${[...f.pair].sort().join(" + ")}`).sort();
+const named = (r: CensusResult, itself?: boolean): string[] => r.found.filter((f) => itself === undefined || f.decides!.itself === itself).map((f) => `${f.kind}: ${[...f.pair].sort().join(" + ")}`).sort();
 
 describe("a census of pairs", () => {
-  it.each([0, 2])("finds the three planted and nothing else, on shuffles %i", async (salt) => {
+  it.each([0, 2])("finds the four planted and nothing else, on shuffles %i", async (salt) => {
     const r = await censusOf(pairsGame({ rules: true }), salt);
     expect(r.alone).toEqual([]);
-    expect(named(r)).toEqual([`forever: ${PLANTED.forever.join(" + ")}`, `lock: ${PLANTED.lock.join(" + ")}`, `once: ${PLANTED.once.join(" + ")}`]);
+    const [forever, lock, choice, once] = [`forever: ${PLANTED.forever.join(" + ")}`, `lock: ${PLANTED.lock.join(" + ")}`, `lock: ${PLANTED.choice.join(" + ")}`, `once: ${PLANTED.once.join(" + ")}`];
+    expect(named(r)).toEqual([forever, lock, choice, once]);
+    expect(named(r, true)).toEqual(expect.arrayContaining([forever, once]));
+    expect(named(r, false)).toContain(choice);
   });
 
   it("finds none of them with their rules taken out", async () => {

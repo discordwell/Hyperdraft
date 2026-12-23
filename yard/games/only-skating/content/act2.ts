@@ -169,10 +169,11 @@ export const FOES2: readonly Foe[] = [
     key: "bought", name: "Bought Skater", hp: 28, data: { party: "debtors" },
     cycle: [move("Pass It On", "fist", [hit(5), onLine("mark")]), move("Lash Out", "fist", [hit(7)])],
   },
-  // sim `licensed`: a hit and a fee of 8 coin while her line rides, then a hit.
+  // sim `licensed`: a hit, then a hit and a fee of 8 coin while her line rides. His licence is for anything of hers: the
+  // first takes a card of her next hand.
   {
     key: "privateer", name: "Licensed Privateer", hp: 30, data: { party: "privateers" },
-    cycle: [move("Collect the Fee", "gun", [hit(6), onLine("fee", 8)]), move("Shot", "gun", [hit(5)])],
+    cycle: [move("Impound", "gun", [hit(6), onLine("lift")]), move("Collect the Fee", "gun", [hit(5), onLine("fee", 8)])],
   },
   // sim `trooper2`: 18 health (T5 fixer); 5 taking coin, then 6, each 1 more for each other trooper standing.
   {
