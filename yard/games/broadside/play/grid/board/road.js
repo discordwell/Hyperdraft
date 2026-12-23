@@ -236,7 +236,7 @@ export function makeRoad(table, toy, words) {
   /** What is asked for now is never out of sight: its list comes up, with the line above it. */
   const brings = (e) => { const has = e.closest('.has'), h = e.previousElementSibling?.matches('h3') ? e.previousElementSibling : e, top = h.getBoundingClientRect().top - has.getBoundingClientRect().top, over = e.getBoundingClientRect().bottom - has.getBoundingClientRect().bottom; if (over > 0) has.scrollTop += Math.min(top, over) / (sheet.querySelector('.here').currentCSSZoom ?? 1) }
   /** A text that is longer than its place shows that it goes on. */
-  const more = () => { for (const e of sheet.querySelectorAll('.tale,.has')) e.classList.toggle('more', e.scrollTop + e.clientHeight < e.scrollHeight - 2) }
+  const more = () => { for (const e of sheet.querySelectorAll('.tale,.has,.over>.deck')) e.classList.toggle('more', e.scrollTop + e.clientHeight < e.scrollHeight - 2) }
   /** What the stop under the pointer is and gives. */
   function tip() {
     const { course: c } = R.see(s), picked = !phone || s.place !== 'stop' ? null : c.after !== null ? `${s.at + 2}.${c.after}` : c.next !== null ? `${s.at + 1}.${c.next}` : s.at === rows() ? `${s.at + 1}.0` : null // a phone has the room for it under the map: the stop that was picked last, until another is touched (the lead, 2026-12-23)
