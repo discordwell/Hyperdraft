@@ -658,7 +658,7 @@ export const terms: GameTerms = {
       id: T.aboard,
       name: "aboard",
       kind: "term",
-      forms: ["[Ff]oes? (?:to climb |can climb )?aboard", "(?<!They )climbs? aboard", "stands on(?= (?:it|a carriage))", "thrown off", "throw the foe off"],
+      forms: ["[Ff]oes? (?:to climb |can climb )?aboard", "(?<=destroyed or )boarded", "(?<!They )climbs? aboard", "stands on(?= (?:it|a carriage))", "thrown off", "throw the foe off"],
       short: "A foe standing on one of your carriages. That carriage does nothing until you beat the foe.",
       page: [
         `${foesAt("aboard")} climb aboard, each the carriage it is going for, or the nearest one it can.`,
