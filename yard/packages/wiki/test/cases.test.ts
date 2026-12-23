@@ -136,6 +136,12 @@ describe("a fight's foes in a line", () => {
     expect(foesOf(noir, grows)[0]!.foes[0]!.health).toBe(`${on(grows, first)} to ${on(grows, last)}`);
   });
 
+  it("gives the health the game's own module sets a foe to in this fight (2026-12-23, Only Skating's Bailiffs)", () => {
+    const c = { ...plain, enemies: [slot("ragman")] };
+    expect(foesOf(noir, c, (id, at) => (id === "ragman" && at === c.id ? "160" : null))[0]!.foes[0]).toMatchObject({ health: "160" });
+    expect(foesOf(noir, c, () => null)).toEqual(foesOf(noir, c));
+  });
+
   it("says the health alone of one who gives the fight its name, and nothing of a fight with nobody in it", () => {
     const alone = { ...plain, name: enemies[enemyId("victor")]!.name, enemies: [slot("victor")] };
     expect(line(alone)).toBe(`${hp("victor", "regular")} HP, on Hard ${hp("victor", "hard")}.`);
@@ -153,7 +159,7 @@ describe("on-fill sentences", () => {
     // tune-midcheck T1 (2026-12-06): on the Roofs he is warned, and the swaps are already his from turn 1.
     expect(steps("the_roofs").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees.");
     expect(steps("sorkins_vault").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole.");
-    expect(steps("smoke_over_tar_street").find((s) => s.name === "The jammed door")!.onFill).toBe("When it fills, the Scene does “Flames: 8 damage to you” instead of “Smoke: 4 damage to you”.");
+    expect(steps("smoke_over_tar_street").find((s) => s.name === "The jammed door")!.onFill).toBe("When it fills, the Fire does “Flames: 8 damage to you” instead of “Smoke: 4 damage to you”.");
     expect(steps("big_sals_back_office").find((s) => s.name === "Talk terms")!.onFill).toBe("When it fills, the next wave comes in.");
     expect(steps("the_jungle_under_the_viaduct")[0]!.onFill).toBe("When it fills, every Jungle Buzzard flees and every Pickpocket flees.");
   });

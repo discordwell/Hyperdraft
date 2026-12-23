@@ -11,6 +11,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { SOFT_HYPHEN } from "../../../packages/shell/src/ui/card/name.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { shortOf } from "../../../packages/shell/src/ui/refused.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { LoudOver } from "./fight.tsx";
 import { lineH, textW, wrap } from "./phone/rect.tsx";
@@ -107,7 +108,7 @@ function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonl
   if (t.sold) return <SoldTray what={trayName(t)} size={size} />;
   const off = t.k === null;
   const button = (
-    <ActionButton actionKey={t.k} reason={short} {...(off ? { tip: why } : {})} control={`tray-${t.id}`} style={{ position: "relative", ...size, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "block", textAlign: "left", ...(over && !off ? { outline: "none" } : {}) }}>
+    <ActionButton actionKey={t.k} reason={short} short={shortOf(t.price, props.o.run.gold)} {...(off ? { tip: why } : {})} control={`tray-${t.id}`} style={{ position: "relative", ...size, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "block", textAlign: "left", ...(over && !off ? { outline: "none" } : {}) }}>
       <span style={{ position: "absolute", left: 0, top: 0, display: "flex", gap: GAP, borderRadius: "var(--radius-card)", ...(over && !off ? { outline: `3px solid ${PALETTE.pink}`, outlineOffset: 3 } : {}), ...(off ? SHORT : {}) }}>
         {t.things.map((x) => (
           <span key={thingName(x)} data-moved={x.on} style={{ display: "block" }}>

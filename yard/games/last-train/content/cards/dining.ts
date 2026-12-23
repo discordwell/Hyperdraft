@@ -77,8 +77,8 @@ export const DINING_CARDS = {
   dine_and_dash: {
     name: "Dine and Dash", rarity: "uncommon", cost: [0, 0], paint: "jade",
     played: [
-      [{ do: "energy", n: 2 }, { do: "loseHealth", n: 3 }],
-      [{ do: "energy", n: 3 }, { do: "loseHealth", n: 3 }],
+      [{ do: "energy", n: 2 }, { do: "draw", n: 1 }, { do: "loseHealth", n: 3 }],
+      [{ do: "energy", n: 3 }, { do: "draw", n: 1 }, { do: "loseHealth", n: 3 }],
     ],
     coupled: [
       [{ do: "while", what: "oweHealth", n: 2 }],
@@ -161,6 +161,6 @@ export const DINING_CARDS = {
       [{ do: "on", hears: "shuffled", then: [{ do: "activate", who: "others" }] }],
       [{ do: "on", hears: "shuffled", then: [{ do: "activate", who: "others", times: 2 }] }],
     ],
-    own: { coupled: ["Whenever you shuffle your deck, every other carriage activates.", "Whenever you shuffle your deck, every other carriage activates {activate.times|times}."] },
+    own: { coupled: ["Whenever you shuffle, every other carriage activates.", "Whenever you shuffle, every other carriage activates {activate.times|times}."] },
   },
 } satisfies CardRows;

@@ -4,10 +4,14 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import type { CardFace } from "../../../packages/shell/src/game.ts";
 import type { CardProps } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useFontsIn } from "../../../packages/shell/src/ui/fonts.ts";
 import { HAND_WORDS, HAND_WORDS_LEAST, PICTURE_LEAST } from "./table.tsx";
+
+/** A face drawn by its spine says its kinds beside its number (`CardFace.marks`), so they are not pinned on it too. */
+export const spineFace = ({ pinned: _, ...face }: CardFace): CardFace => face;
 
 export function HandFace(props: CardProps) {
   const id = `${props.face.title}|${props.face.upgraded}|${props.w}|${props.h}`;
@@ -30,7 +34,7 @@ export function HandFace(props: CardProps) {
   const track = props.face.title.length >= 9 && !props.face.title.includes(" ") ? "-0.04em" : "0em";
   return (
     <div ref={box} style={{ display: "contents", ["--track-display" as string]: track }}>
-      <Card {...props} textLeast={words} />
+      <Card {...props} face={props.spine === true ? spineFace(props.face) : props.face} textLeast={words} />
     </div>
   );
 }

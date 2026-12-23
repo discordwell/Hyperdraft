@@ -16,7 +16,7 @@ import { boxIn, first, wholePage } from "./gave.tsx";
 import { hurried } from "./hurry.ts";
 import { usePace } from "./lively.ts";
 import type { DelveObs, PaidNow } from "./shape.tsx";
-import { CRUSHER_TURNS_ART, VALUE } from "./shape.tsx";
+import { CONTROL, CRUSHER_TURNS_ART, VALUE } from "./shape.tsx";
 import { ROWS } from "./skin/digs.ts";
 import type { CartAt } from "./skin/stall.ts";
 import { CRUSHER, IN_MOUTH, SCRAPS, TURN, slotOf } from "./skin/stall.ts";
@@ -66,8 +66,8 @@ type Stood = { readonly gave: Box | null; readonly pack: ReadonlyMap<string, Box
 const PACK = "[data-pack-card]";
 const nameOf = (el: Element): string => el.getAttribute("data-pack-card") ?? "";
 
-/** Where a card given may stand, the first of these the page has: let go over a ware, agreed to beside it, picked for the crusher, or in the pack. */
-const HELD = (uid: string): readonly string[] => [`[data-drag-ghost="${uid}"]`, `[data-pair-card="give"] [data-card-uid="${uid}"]`, `[data-take-out-large] [data-card-uid="${uid}"]`, `[data-pack-card="${uid}"]`];
+/** Where a card given may stand, the first of these the page has: let go over a ware, agreed to beside it, picked for the crusher, or in the pack; at an event's place, the deck's own tile. */
+const HELD = (uid: string): readonly string[] => [`[data-drag-ghost="${uid}"]`, `[data-pair-card="give"] [data-card-uid="${uid}"]`, `[data-take-out-large] [data-card-uid="${uid}"]`, `[data-pack-card="${uid}"]`, `[data-control="${CONTROL.deck}"]`];
 
 function stood({ card }: PaidNow): Stood | null {
   const host = wholePage();
