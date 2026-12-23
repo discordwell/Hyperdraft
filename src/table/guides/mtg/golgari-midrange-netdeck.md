@@ -28,7 +28,7 @@ Kill the mana creatures early, and Ouroboroid as soon as you may. Its first trig
 
 ## Against Mono-Green Landfall
 
-Earthbender Ascension beat you in all three matches lost here: from its fourth counter on, each land is a counter and trample for good, and with Mightform Harmonizer one attacker strikes for 15. The Bat takes it before anything else, and Maelstrom Pulse the first copy, or all of them at once. With three on the table it was too late: whatever was played next, that position was won one time in six.
+Earthbender Ascension is what beats you: from its fourth counter on, each land is a counter and trample for good, and with Mightform Harmonizer one attacker strikes for 15. The Bat takes it before anything else, and Maelstrom Pulse the copy on the table, or both.
 
 ## Against the control decks
 

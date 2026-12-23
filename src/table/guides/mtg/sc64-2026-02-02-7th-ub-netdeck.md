@@ -1,6 +1,6 @@
 ## The plan
 
-Kill each creature as it comes, draw cards with Stock Up and Quantum Riddler, and cast Doomsday Excruciator with six black mana. It exiles all but the bottom six cards of both libraries: a 6/6 flier, and six draws left for each player.
+Kill each creature as it comes, let Qarsi Revenant fly and give life back, draw cards with Stock Up and Quantum Riddler, and cast Doomsday Excruciator with six black mana. It exiles all but the bottom six cards of both libraries: a 6/6 flier, and six draws left for each player.
 
 You draw an extra card at each of your upkeeps with it, so your own library lasts three turns, theirs six. Three attacks are 18 damage. Count before you cast it.
 
@@ -16,6 +16,7 @@ Three lands or more, a kill spell for one or two mana, and a way to draw. Two la
 - Riddler for its warp price of two on turn two or three draws a card, and it comes back for six.
 - Deadly Cover-Up with six mana value of cards in your graveyard also takes every copy of one of their cards. Name what beats you.
 - Harvester of Misery, thrown away for two mana, gives -2/-2 at any time.
+- Qarsi Revenant is a 3/3 with flying, deathtouch and lifelink for three mana. Dead, it still serves: for three mana as a sorcery, exile it from your graveyard and another creature flies, kills what it touches and gives life. On the Excruciator that is 6 life an attack.
 
 ## Traps
 
@@ -26,7 +27,7 @@ Three lands or more, a kill spell for one or two mana, and a way to draw. Two la
 
 ## Against the control decks
 
-They answer one big thing a turn. Duress first, then the demon with mana to spare.
+They answer one big thing a turn. The Revenant first, then the demon with mana to spare.
 
 ## What some three hundred matches showed
 
