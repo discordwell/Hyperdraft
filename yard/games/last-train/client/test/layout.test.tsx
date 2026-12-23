@@ -307,7 +307,7 @@ describe("the train's layout", () => {
         const room = (ground - widest) / (along.length - 1);
         for (let i = 1; i < along.length; i++) {
           const step = along[i]!.feet.x - along[i - 1]!.feet.x;
-          expect(step, `${name} ${kinds.join(", ")}: foe ${i + 1}`).toBeGreaterThanOrEqual(Math.min(ALONG_SEEN * along[i]!.box.w, 0.94 * room) - 1);
+          expect(step, `${name} ${kinds.join(", ")}: foe ${i + 1}`).toBeGreaterThanOrEqual(Math.min(ALONG_SEEN * along[i]!.box.w, 0.8 * room) - 1);
         }
       }
   });

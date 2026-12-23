@@ -160,7 +160,7 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
       <div data-sheet-face="" aria-hidden="true" style={{ ...rel(s.face), borderRadius: 6, overflow: "hidden", border: "2px solid var(--line)", boxSizing: "border-box", background: "var(--plate)" }}>
         <Art artKey={`card/${String(card.card)}`} w={s.face.w} h={s.face.h} fit="cover" alt="" />
         {card.cost !== null && (
-          <span className="display" style={{ position: "absolute", left: 3, top: 3, width: 20, height: 20, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 13, lineHeight: 1, background: "var(--game-gauge)", color: "var(--game-needle)", border: "1px solid var(--line)" }}>
+          <span className="display" data-price={props.why === null || props.held ? "can" : "no"} style={{ position: "absolute", left: 3, top: 3, width: 22, height: 22, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 14, lineHeight: 1 }}>
             {card.cost}
           </span>
         )}

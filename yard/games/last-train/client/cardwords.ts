@@ -7,8 +7,13 @@ const DEEP = "var(--game-ink-plum-deep)";
 /** How far a ticket she can't pay for sinks in the hand's rack, in px (the others stand up over its edge: layout.tsx `RACK`). */
 export const SINKS = 15;
 
-/** Bone gone dim on the plum, `share` of it left. */
-const dim = (share: number): string => `color-mix(in srgb, var(--game-ink-bone) ${share}%, var(--game-ink-slate))`;
+/** The disc a price stands in, in the hand: it can be paid now, it can't, and before the turn is hers. */
+export const PRICE = {
+  can: { disc: "var(--game-ink-lemon)", figure: "var(--game-ink-plum)", ring: "var(--game-ink-lemon)" },
+  no: { disc: DEEP, figure: "var(--game-ink-steel)", ring: "color-mix(in srgb, var(--game-ink-steel) 40%, var(--game-ink-slate))" },
+  rest: { disc: DEEP, figure: "var(--game-ink-bone)", ring: "var(--game-ink-bone-dim)" },
+} as const;
+const inks = (of: keyof typeof PRICE): string => `--disc: ${PRICE[of].disc}; --figure: ${PRICE[of].figure}; --ring: ${PRICE[of].ring};`;
 
 export const CARD_CSS = `
 .card:has(> [data-ticket]) { outline: none; }
@@ -20,10 +25,10 @@ export const CARD_CSS = `
 [data-ticket] [data-card-name] { -webkit-text-stroke: .27em ${DEEP}; paint-order: stroke fill; stroke-linejoin: round; filter: drop-shadow(0 .1em 0 ${DEEP}); letter-spacing: .01em; text-transform: uppercase; }
 [data-ticket] .card-cost { position: relative; background: ${DEEP}; color: var(--on-card); border: none; box-shadow: inset 0 0 0 .11em ${DEEP}, inset 0 0 0 .22em var(--on-card); }
 /* In the hand a price tells what can be done: a lemon disc where it can be paid now, a dim ring where it can't. At rest, before the turn is hers, each is a ring of dim bone. */
-[data-ticket] [data-price], [data-drag-ghost] .card-cost { background: var(--disc); color: var(--figure); box-shadow: inset 0 0 0 .11em ${DEEP}, inset 0 0 0 .21em var(--ring); transition: background-color 180ms ease-out, color 180ms ease-out; }
-[data-price="can"], [data-drag-ghost] .card-cost { --disc: var(--game-ink-lemon); --ring: var(--game-ink-lemon); --figure: var(--game-ink-plum); }
-[data-price="no"] { --disc: ${DEEP}; --ring: ${dim(38)}; --figure: ${dim(76)}; }
-[data-rest] [data-price] { --disc: ${DEEP}; --ring: var(--game-ink-bone-dim); --figure: var(--game-ink-bone); }
+:is([data-ticket], [data-region="sheet"]) [data-price], [data-drag-ghost] .card-cost { background: var(--disc); color: var(--figure); box-shadow: inset 0 0 0 .11em ${DEEP}, inset 0 0 0 .21em var(--ring); transition: background-color 180ms ease-out, color 180ms ease-out; }
+[data-price="can"], [data-drag-ghost] .card-cost { ${inks("can")} }
+[data-price="no"] { ${inks("no")} }
+[data-rest] [data-price] { ${inks("rest")} }
 [data-ticket] .card-text { line-height: 1.17; font-stretch: ${WORDS_WIDE.ticket}; }
 [data-ticket] [data-side] { box-sizing: border-box; padding: .42em var(--side) .48em; text-wrap: pretty; background: var(--ground); color: var(--on-card); }
 [data-ticket] [data-side="0"] { border-top: 2.5px solid ${DEEP}; }

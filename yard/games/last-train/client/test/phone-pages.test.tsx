@@ -37,6 +37,7 @@ import { IntroPanel } from "../../../../packages/shell/src/app/Intro.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
+import { PRICE } from "../cardwords.ts";
 import { HELD_AT, HELD_AT_RULE } from "../fight.tsx";
 import { seamPictures } from "../pages.tsx";
 import { pageObs } from "../shape.tsx";
@@ -366,10 +367,11 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
         const { markup } = onPhone(f, size, "touch");
         const discs = [...markup.matchAll(/<span [^>]*data-tab-cost=""[^>]*>/g)].map((m) => m[0]);
         const face = markup.indexOf("data-sheet-face");
-        if (f === id) discs.push(/<span [^>]*border-radius:50%[^>]*>/.exec(markup.slice(face))![0]);
+        if (f === id) discs.push(/<span [^>]*data-price=[^>]*>/.exec(markup.slice(face))![0]);
         expect(discs.length, `${f} ${size.w}x${size.h}`).toBeGreaterThan(1);
-        for (const d of discs) expect(contrast(inkOf(styleOf(d, "background")!), inkOf(styleOf(d, "color")!)), `${f} ${size.w}x${size.h}: ${d}`).toBeGreaterThanOrEqual(4.5);
+        for (const d of discs) expect(d, `${f} ${size.w}x${size.h}`).toMatch(/data-price="(can|no)"/);
       }
+    for (const [of, price] of Object.entries(PRICE)) expect(contrast(inkOf(price.disc), inkOf(price.figure)), of).toBeGreaterThanOrEqual(4.5);
   });
 
   // Regression (last-train-phone verify r1, frames.mjs): the speaker's name in a fight's opening line was drawn 2 px under

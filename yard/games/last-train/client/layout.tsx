@@ -583,7 +583,9 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
     let chip: Rect = under ?? { x: spot.feet.x - w / 2, y: loadTop - CHIP.gap - h, w, h };
     if (under === undefined) {
       const over = intents.filter((r) => meets(r, chipBox(chip)));
-      if (over.length > 0) chip = { ...chip, y: Math.min(...over.map((r) => r.y)) - CHIP.gap - NUMBER.over - h };
+      // Over what the foe on the next car means to do, or under it where the sky ends there.
+      const up = Math.min(...over.map((r) => r.y)) - CHIP.gap - NUMBER.over - h;
+      if (over.length > 0) chip = { ...chip, y: up >= bar.h + 2 ? up : Math.max(...over.map((r) => r.y + r.h)) + CHIP.gap };
       chip = { ...chip, y: Math.max(chip.y, bar.h + 2) };
     }
     // A car a foe stands on takes a lay on its own body, so the foe over it takes a play on its whole figure (early
