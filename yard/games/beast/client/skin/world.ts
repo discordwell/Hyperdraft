@@ -27,9 +27,8 @@ export const PHONE_WALL = 2 / 3;
 /** Whether the page is laid out for a phone now (the shell's app root says its form). */
 const onPhone = (): boolean => typeof document !== "undefined" && document.querySelector('[data-form="phone"]') !== null;
 
-function wallCanvas() {
+function wallCanvas(k = onPhone() ? PHONE_WALL : 1) {
   const canvas = document.createElement("canvas");
-  const k = onPhone() ? PHONE_WALL : 1;
   canvas.width = Math.round(3840 * k);
   canvas.height = Math.round(1080 * k);
   const paint = canvas.getContext("2d")!;
@@ -38,8 +37,13 @@ function wallCanvas() {
   return paint;
 }
 
-function cyclorama(palette: Palette, backdrop: string, title: boolean) {
-  const paint = wallCanvas();
+/** The palette of the floor a backdrop is of. */
+const paletteOf = (backdrop: string): Palette => (/yard|a3|act.?3/i.test(backdrop) ? palettes[2] : /office|a2|act.?2/i.test(backdrop) ? palettes[1] : palettes[0]);
+
+/** The wall of a place, painted: 3840 by 1080, or `k` of it. */
+export function paintedWall(backdrop: string, k?: number, title = false): HTMLCanvasElement {
+  const palette = paletteOf(backdrop);
+  const paint = wallCanvas(k);
   const { deep, steel, light, signal, label } = palette;
   const outside = palette === palettes[2];
   const offices = palette === palettes[1];
@@ -206,7 +210,11 @@ function cyclorama(palette: Palette, backdrop: string, title: boolean) {
   paint.restore();
   rect(-1920, 518, 3840, 210, shade(518, 728, deep + "00", deep + "ac"));
   glow(0, 686, 1780, 135, light + "39");
-  const texture = new THREE.CanvasTexture(paint.canvas);
+  return paint.canvas;
+}
+
+function cyclorama(backdrop: string, title: boolean) {
+  const texture = new THREE.CanvasTexture(paintedWall(backdrop, undefined, title));
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
@@ -276,11 +284,11 @@ const shafts = `
 export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group; animate(time: number): void } {
   if (backdrop === CONTAINMENT) return containment(wallCanvas());
   const root = new THREE.Group();
-  const palette = /yard|a3|act.?3/i.test(backdrop) ? palettes[2] : /office|a2|act.?2/i.test(backdrop) ? palettes[1] : palettes[0];
+  const palette = paletteOf(backdrop);
   const clock = { value: 0 };
   const uniforms = { lightTint: { value: new THREE.Color(palette.light) }, signalTint: { value: new THREE.Color(palette.signal) }, clock };
   const plane = new THREE.PlaneGeometry();
-  const wall = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: cyclorama(palette, backdrop, title) }));
+  const wall = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: cyclorama(backdrop, title) }));
   wall.position.z = -5.8;
   wall.scale.set(38.4, 10.8, 1);
   const floor = new THREE.Mesh(plane, new THREE.ShaderMaterial({ uniforms: { ...uniforms, reflection: { value: wall.material.map } }, vertexShader: vertex, fragmentShader: deck }));

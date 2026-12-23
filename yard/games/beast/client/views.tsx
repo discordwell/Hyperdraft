@@ -75,12 +75,13 @@ import { Book, Videos } from "./history.tsx";
 import { useCardsNext } from "./cards-next.ts";
 import { CardsCell, shutInOf } from "./offer.tsx";
 import type { Tray } from "./trays.tsx";
+import { RoomBehind, stageScene } from "./room-behind.tsx";
 import { DECK_TRAYS, Lift, TrayForSale, decksOf, trayCards, trayThing, traysOf } from "./trays.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
 import { chapterAct, seamPictures } from "./seam.ts";
 import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, HERO_ART, VALUE, ZONE } from "./shape.tsx";
-import { cardNumbers, faceOf, forThisFight, loudFace, pileCards, sceneOf } from "./table.tsx";
+import { cardNumbers, faceOf, forThisFight, loudFace, pileCards } from "./table.tsx";
 import { keepWords, thingAttr, trophyPage } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { TAP } from "./phone/rect.tsx";
@@ -1912,6 +1913,14 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   };
   // A page drawn by the form of the box: the phone's own on a phone (phone/views.tsx, the YARD kit's stage 2), the desk's elsewhere.
   const byForm = (Desk: (p: Dressed) => ReactNode, Phone: (p: Dressed) => ReactNode) => at((p) => (p.box.form === "phone" ? <Phone {...p} /> : <Desk {...p} />));
+  // A page of what a fight paid or of a stop, over the place it is in (room-behind.tsx).
+  const inPlace = (Desk: (p: Dressed) => ReactNode, Phone: (p: Dressed) => ReactNode) =>
+    at((p) => (
+      <>
+        <RoomBehind model={p.model} dress={p.dress} box={p.box} />
+        {p.box.form === "phone" ? <Phone {...p} /> : <Desk {...p} />}
+      </>
+    ));
   // One component for the scene's panel, made once, so a picture is not drawn again at every change of the page.
   const sceneView = at(SceneOver);
   const restedView = at(RestedOver);
@@ -1924,9 +1933,9 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     run: byForm(Run, PhoneRun),
     layer: layerOf,
     fight: at(Fight),
-    reward: byForm(Reward, PhoneReward),
+    reward: inPlace(Reward, PhoneReward),
     rest: null,
-    services: { fence: byForm(Shop, PhoneShop), study: byForm(Study, PhoneStudy) },
+    services: { fence: inPlace(Shop, PhoneShop), study: inPlace(Study, PhoneStudy) },
     ending: at(Ending),
     deals: DEALS_DRESS,
     // G2: past videos and the Site's book, opened from the cover (history.tsx).
@@ -1938,7 +1947,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
       const what = overOf(m);
       return what === "scene" ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : what === "rested" ? { name: "rested", view: restedView } : null;
     },
-    stage: sceneOf,
+    stage: stageScene,
     // The fight's keys (E presses), on the fight alone.
     keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),
   };
