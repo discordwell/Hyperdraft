@@ -23,9 +23,9 @@ export const hangs = (shot: Shot): boolean => over(shot, 'above') && !over(shot,
 export function standsAt(shot: Shot, { high, above, bar, most }: Room): Stands {
   const [w, h] = shot.size, tall = h / w, first = !broad(shot) && over(shot, 'left'), last = !broad(shot) && over(shot, 'right'), end = first ? 'first' : last ? 'last' : null;
   // Under the bar, and as large as what has to be seen of it has room; an object whole, with a little black round it.
-  const roof = high + above - bar, [, cy, , ch] = shot.whole === true ? [0, 0, 1, tall] : (shot.body ?? shot.clear), k = Math.min(most, ((shot.whole === true ? 0.92 : 0.98) * roof) / ch), pic = { w: k, h: k * tall };
+  const roof = high + above - bar, [, cy, , ch] = shot.whole !== undefined ? [0, 0, 1, tall] : (shot.body ?? shot.clear), k = Math.min(most, ((shot.whole !== undefined ? 0.92 : 0.98) * roof) / ch), pic = { w: k, h: k * tall };
   // What must be seen of them stands in the middle; there is no gap over them and none under them.
-  const up = shot.whole === true ? (roof - pic.h) / 2 : hangs(shot) ? roof - pic.h : Math.min(0, Math.max(roof - pic.h, 0.5 * high - (tall - cy - ch / 2) * k));
+  const up = shot.whole !== undefined ? (roof - pic.h) / 2 : hangs(shot) ? roof - pic.h : Math.min(0, Math.max(roof - pic.h, 0.5 * high - (tall - cy - ch / 2) * k));
   return { wide: k, pic: { x: 0, up, ...pic }, cut: Math.max(0, up + pic.h - roof), end };
 }
 /** What stands beside them on the ground, `w` wide, and never before them (asked for so, 2026-12-23): on the side that is not the edge of the page. `x`: where that is, `from`: where their own room begins. */

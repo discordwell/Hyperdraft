@@ -63,6 +63,7 @@ import { TITLE, TITLE_WORDS } from "./words.ts";
 import { HELD_CSS } from "../look/hold-css.ts";
 import { AskedPage } from "../look/aboard.tsx";
 import { HeldPage } from "../look/hold.tsx";
+import { coversOpen } from "../ship-painted/ahead.ts";
 import { lookAhead, useDocksAhead } from "../look/ahead.ts";
 import { useNeeds } from "../look/needs.ts";
 
@@ -91,7 +92,7 @@ function dress(): void {
   // The chart's first bars wait for nobody: they are made off the page, and Hard may be pressed at once (asked for so, 2026-12-23).
   void begin(["chart.1.opens"]);
   // Her hands come first of what waits for her.
-  afterHer(() => setTimeout(() => { if (wanted) void lookAhead().then(fetchAhead); else fetchAhead(); spare(readAhead()); void begin(["title"]); }, 1500));
+  afterHer(() => setTimeout(() => { if (wanted) void lookAhead().then(() => { fetchAhead(); return /* it holds the page up for a moment, and not as a fight opens */ coversOpen(); }); else fetchAhead(); spare(readAhead()); void begin(["title"]); }, 1500));
 }
 const styled = (page: View<Shape>): View<Shape> => {
   const Of = fitted(page);
