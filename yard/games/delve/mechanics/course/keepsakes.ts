@@ -23,6 +23,7 @@ import { applyStatus, createCard, emitMech, gainPlace, loseHp, starterTier, toEx
 import type { KeepsakeKey } from "../../content/pool/skeleton.ts";
 import type { Built, CourseCardData, CourseState, LaidCard, NoiseState, Size, WallData, WorkPort, WorkRules } from "../types.ts";
 import { setOn } from "./age.ts";
+import { trodden } from "./foes/steps.ts";
 import { fedCount, isWall } from "./ops/counts.ts";
 import { countedEdges, edgeAt } from "./ops/edges.ts";
 import type { WorkCtx } from "./ops/family.ts";
@@ -283,7 +284,7 @@ export function atWorkStart(x: WorkCtx): void {
  */
 export function openFace(c: CourseState, r: WorkRules): number | null {
   const last = c.len - 1;
-  if (c.seam.ore <= 0 || last < 0) return null;
+  if (c.seam.ore <= 0 || last < 0 || trodden(c, last)) return null;
   const on = c.built.find((b) => b.at >= 0 && b.at <= last && last < b.at + b.width);
   if (on === undefined) return last;
   return atPoint("face", { held: heldInWork(r), c, n: 1, card: on.card, data: r.data(on.card) }) === 0 ? last : null;
