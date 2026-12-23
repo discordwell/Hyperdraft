@@ -30,6 +30,9 @@ export function plannedIntent(sp: ScreenPlan, a: PlanActor): IntentView | null {
   return sp.staged && !a.acts ? null : a.intent;
 }
 
+/** Everybody on the board whose move comes to nothing if the turn ends as it stands. */
+export const idleOf = (sp: ScreenPlan): ReadonlySet<number> => new Set(sp.plan.actors.flatMap((a) => (a.uid !== null && a.arrival === null && a.intent !== null && a.intent.nothing !== null ? [a.uid as number] : [])));
+
 /** The plan's actor for an enemy on the board now. */
 export function boardActor(plan: EndTurnPlan, uid: number): PlanActor | null {
   return plan.actors.find((a) => a.uid === uid && a.arrival === null) ?? null;

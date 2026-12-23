@@ -5,8 +5,10 @@
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { CardUid } from "@yard/core";
+import { answerKey } from "../../src/encounter/answer.ts";
 import { AIM_LIFT, dragOf, drop, hitTest, placeTakes } from "../../src/encounter/drag.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
+import { raisedPlayOn } from "../../src/encounter/targeting.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { cellar, enc, frameAt, s1, uidOf } from "./helpers.ts";
@@ -75,6 +77,25 @@ describe("dragging a card", () => {
       for (const { uid, symbol } of asks) expect(at({ answerOf: String(uid) }), `${card.name} where ${symbol} is asked`).toEqual(fits(symbol) ? { zone: "answer", target: uid } : home);
       for (const [stepKey, asked] of Object.entries(steps)) expect(at({ stepKey }), `${card.name} on ${stepKey}`).toEqual(fits(...asked) ? { zone: "spend", target: null } : home);
     }
+  });
+
+  // Regression (a player, 2026-12-23): a wild let go on the man who waited for a lens was played as Block.
+  it("is a man's answer when it is brought to him, where he waits for its symbol and it aims at nobody", () => {
+    const { store } = testStore();
+    store.load(firstTurnSession(noir, "the_undertaker" as never, { cards: ["duck", "spit_on_your_hands"] }));
+    const m = encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!;
+    const crale = enc(store).enemies.findIndex((e) => e.answer?.symbol === "key");
+    const at = (i: number, card: string) => { const uid = uidOf(store, card); const p = center(m.layout.enemySlots[i]!); return hitTest(m, m.playsOf(uid), p.x, p.y, uid as CardUid); };
+    const [he, other] = [enc(store).enemies[crale]!.uid, enc(store).enemies.findIndex((e) => e.answer === undefined)];
+    expect(at(crale, "Duck")).toEqual({ zone: "answer", target: he });
+    expect(at(other, "Duck")).toEqual({ zone: "play", target: null });
+    // A blow is for his chin, whatever it shows: his slot takes it for the other.
+    expect(at(crale, "Spit on Your Hands")).toEqual({ zone: "play", target: he });
+    const duck = uidOf(store, "Duck");
+    expect(raisedPlayOn(m, { selected: duck, aiming: null }, he)).toBe(answerKey(he, duck as CardUid));
+    // With his move come to nothing there is nothing to stop.
+    const idle = { ...m, idle: new Set([he as number]) };
+    expect(hitTest(idle, idle.playsOf(duck), center(m.layout.enemySlots[crale]!).x, center(m.layout.enemySlots[crale]!).y, duck as CardUid)).toEqual({ zone: "play", target: null });
   });
 
   it("asks for a target when the card has several and none is under it", () => {

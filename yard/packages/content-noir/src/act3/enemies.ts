@@ -8,7 +8,7 @@ import type { ActionDef, EnemyDef, PatternDef } from "@yard/core";
 import { enemyId, stepKey } from "@yard/core";
 import { CHALKED_PALM } from "../cards/junk.ts";
 import { LETTER_BURNED, LETTER_FOUND } from "../act1/flags.ts";
-import { HESITATES, action, advance, allEnemies, apply, asksMore, atIt, attack, cycle, gainBlock, onceFilled, player, self, stoppedBy, summon, takesOff, throughBlock } from "../dsl.ts";
+import { HESITATES, action, advance, allEnemies, apply, asksMore, atIt, attack, cycle, gainBlock, onceFilled, onTheCase, player, self, summon, takesOff, throughBlock } from "../dsl.ts";
 
 export const LAMPLIGHTER = enemyId("lamplighter");
 export const MASKED_GUEST = enemyId("masked_guest");
@@ -130,7 +130,7 @@ export const MAN_AT_THE_FIRE = enemyId("man_at_the_fire");
 export const act3OnTheCase: readonly EnemyDef[] = [
   {
     id: MAN_AT_THE_FIRE, name: "The New Man", named: true, acts: [3], role: "tenant", hp: 31, getsUp: GETS_UP,
-    pattern: atIt(cycle([], [stoppedBy({ symbol: "lips" }, action("answers_for_tuesday", "Answers for Tuesday", [asksMore(2, "ask_tuesday_about_him")])), strikes, strikes])),
+    pattern: atIt(cycle([], [onTheCase("lips", action("answers_for_tuesday", "Answers for Tuesday", [asksMore(2, "ask_tuesday_about_him")])), strikes, strikes])),
     triggers: [{ on: "anyStepFilled", when: null, effect: [{ op: "flee", target: self }] }],
   },
 ];
@@ -167,7 +167,7 @@ const hisReflectionStirs = action("his_reflection_stirs", "His Reflection Stirs"
 const hideInTheDark = action("hide_in_the_dark", "Hide in the Dark", [gainBlock(18)]);
 /** They are his windows. One you had open is shut again, unless you have the words ready; with them all open he only cuts. */
 const glassEdge = action("glass_edge", "Glass Edge", [attack(14), apply("grit", 1, self)], "knife");
-const shutsAWindow = stoppedBy({ symbol: "lips" }, action("shuts_a_window", "Shuts a Window", [attack(10), takesOff(3, "open_the_windows"), apply("grit", 1, self)], "knife"));
+const shutsAWindow = onTheCase("lips", action("shuts_a_window", "Shuts a Window", [attack(10), takesOff(3, "open_the_windows"), apply("grit", 1, self)], "knife"));
 const callAGuest = action("call_a_guest", "Call a Guest", [summon(GUEST_FROM_BELOW, 1, 2)]);
 
 /**

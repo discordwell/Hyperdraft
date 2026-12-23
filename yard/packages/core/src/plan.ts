@@ -18,18 +18,18 @@
 // then `total` and `afterBlock` are the part that is known, a floor.
 
 import type { ActionId, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "./ids.ts";
-import type { ActionDef, Mark, PatternDef } from "./content.ts";
+import type { ActionDef, Answer, Mark, PatternDef } from "./content.ts";
 import type { IntentActor } from "./rng-keys.ts";
 import type { Statuses } from "./statuses.ts";
 import type { EncSim, EventLog, Game } from "./rules.ts";
 import type { EffectCtx, EnemyState, GameState } from "./state.ts";
 import type { Effect } from "./ops.ts";
-import type { AnswerView, IntentView, SecondView, TellView } from "./observe.ts";
-import { answerOf, answeringCards, answersTo } from "./engine/answer.ts";
+import type { AnswerView, IntentView, SecondView, StopView, TellView } from "./observe.ts";
+import { answerOf, answeringCards, answersTo, priced } from "./engine/answer.ts";
 import { secondOf } from "./engine/second.ts";
 import type { GameEvent } from "./events.ts";
 import { tradeOf } from "./ops/trade.ts";
-import type { ActorForecast, FoeThen, PlanUnknown, TurnForecast } from "./engine/forecast.ts";
+import type { ActorForecast, ComesIn, FoeThen, PlanUnknown, TurnForecast } from "./engine/forecast.ts";
 import { forecastTurn, intentAction } from "./engine/forecast.ts";
 import { isFoundOut } from "./engine/public-sample.ts";
 import { caseDef, encSim, enemyByUid, enemyDef } from "./engine/lookup.ts";
@@ -98,6 +98,8 @@ export type PlanActor = {
    * when it will not act. Null: no move shown (a Scene's Quiet, a hidden intent, a pick not yet rolled).
    */
   readonly intent: IntentView | null;
+  /** Its move in the turn after, where it is shown ahead (`EnemyView.next`). */
+  readonly next?: IntentView;
   /** It comes to act and its move lands: false when it falls or flees first, the case closes first, or it is just in. */
   readonly acts: boolean;
   /**
@@ -162,6 +164,9 @@ export function coming(p: Pick<EndTurnPlan, "total" | "afterBlock" | "early">): 
   return { total: p.total + (p.early?.total ?? 0), afterBlock: p.afterBlock + (p.early?.afterBlock ?? 0) };
 }
 
+/** A move as it is shown: whose, which, and the encounter its numbers are read in. */
+type Move = Pick<ActorForecast, "actor" | "intent" | "at" | "shown" | "nothing">;
+
 /**
  * An intent as shown, its numbers read as the actor comes to act (rule 47):
  * what it does part by part, and its sentence for the log. Rule 155 (the
@@ -173,7 +178,7 @@ export function coming(p: Pick<EndTurnPlan, "total" | "afterBlock" | "early">): 
  * Goons"), so its condition shows. No intent: none shown, hidden (V34f), or
  * an action that never does anything (a Scene's Quiet).
  */
-export function intentView(now: EncSim, f: ActorForecast): IntentView | null {
+export function intentView(now: EncSim, f: Move): IntentView | null {
   if (f.intent === null || !f.shown) return null;
   const { def, ctx } = intentAction(f.at, f.actor, f.intent);
   const { lands: parts, stopped } = landingAndStopped({ es: f.at, ctx, how: def.how ?? null, now }, def.effect);
@@ -181,8 +186,12 @@ export function intentView(now: EncSim, f: ActorForecast): IntentView | null {
   const text = own ?? actionText({ game: f.at.game, combat: f.nothing === null ? { es: f.at, ctx } : null }, def, f.actor.actor);
   const held = f.nothing === "noEffect" ? heldBy(f.at, def.effect) : null;
   const second = secondView(now, f);
-  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, ...(held === null ? {} : { heldBy: held }), parts: f.nothing === null ? parts : zeroed(parts), ...(stopped.length === 0 || f.nothing !== null ? {} : { stopped }), ...(second === null ? {} : { second }) };
+  // One rule for every place a move is shown: what stops it stands with it from the first moment.
+  const stop = def.answer === undefined || f.actor.actor === "scene" ? null : stopView(priced(now, f.actor.uid, def.answer));
+  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, ...(held === null ? {} : { heldBy: held }), parts: f.nothing === null ? parts : zeroed(parts), ...(stopped.length === 0 || f.nothing !== null ? {} : { stopped }), ...(second === null ? {} : { second }), ...(stop === null ? {} : { stop }) };
 }
+
+const stopView = (a: Answer): StopView => ("gold" in a ? { symbol: null, gold: a.gold } : { symbol: a.symbol, ...(a.does === undefined ? {} : { does: a.does }), gold: null });
 
 const butNames = (game: Game, but: readonly EnemyId[] | undefined): string | undefined => (but === undefined || but.length === 0 ? undefined : orList(but.map((e) => enemyDef(game.content, e).name)));
 
@@ -195,7 +204,7 @@ export function insteadOf(game: Game, kase: CaseId | null, pattern: PatternDef, 
 }
 
 /** What this enemy does instead of the move he shows now (engine/second.ts), its numbers as they would land. */
-function secondView(now: EncSim, f: ActorForecast): SecondView | null {
+function secondView(now: EncSim, f: Move): SecondView | null {
   const uid = f.actor.actor === "enemy" ? f.actor.uid : null;
   const e = now.enc.enemies.find((x) => x.uid === uid);
   const s = e === undefined || f.intent === null ? null : secondOf(now, e);
@@ -215,8 +224,9 @@ function secondView(now: EncSim, f: ActorForecast): SecondView | null {
 export function answerView(now: EncSim, e: EnemyState): AnswerView | null {
   const a = answerOf(now, e);
   if (a === null) return null;
-  const open = answersTo(now, e).length > 0;
-  return "gold" in a ? { symbol: null, gold: a.gold, afford: now.run.gold >= a.gold, cards: answeringCards(now, a), open } : { symbol: a.symbol, ...(a.does === undefined ? {} : { does: a.does }), gold: null, cards: answeringCards(now, a), open };
+  const stop = stopView(a);
+  const given = { cards: answeringCards(now, a), open: answersTo(now, e).length > 0 };
+  return stop.symbol === null ? { ...stop, ...given, afford: now.run.gold >= stop.gold } : { ...stop, ...given };
 }
 
 /**
@@ -257,7 +267,7 @@ export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonl
     const f = fc.enemies.get(e.uid)!;
     const hidden = intentHidden(es, e.uid);
     // A hidden intent (V34f; one a module hides) is not known, but whether its enemy is still there as its turn comes is.
-    return { uid: e.uid, arrival: null, intent: intentView(es, f), acts: hidden ? f.came : acts(f), justIn: f.justIn, unknown: hidden, hits: f.hits, pastBlock: f.pastBlock, statuses: { ...e.statuses } };
+    return { uid: e.uid, arrival: null, intent: intentView(es, f), ...(f.next === undefined ? {} : { next: intentView(es, { ...f, ...f.next, shown: true, nothing: null })! }), acts: hidden ? f.came : acts(f), justIn: f.justIn, unknown: hidden, hits: f.hits, pastBlock: f.pastBlock, statuses: { ...e.statuses } };
   });
   const arrivals = fc.arrivals.map((f): PlanActor => {
     const uid = f.actor.actor === "enemy" ? f.actor.uid : null;
@@ -287,7 +297,7 @@ export function comeInText(arrivals: readonly ArrivalView[]): string {
  * as it stands and as the enemy turn after ending your turn now leaves it (`comes`, the forecast's arrivals), and what
  * the wave does as it first comes in (ruling 27). Null when no wave is due next turn or it brings no one.
  */
-export function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null {
+export function tellView(es: EncSim, comes: readonly ComesIn[]): TellView | null {
   const wave = toldWave(es.enc);
   if (wave === null) return null;
   const slots = waveSlots(es, wave);
@@ -297,6 +307,11 @@ export function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null
     const at = arrivals.findIndex((a) => a.enemy === enemy);
     if (at === -1) arrivals.push(arrivalOf(es.game, enemy, 1));
     else arrivals[at] = arrivalOf(es.game, enemy, arrivals[at]!.count + 1);
+  }
+  for (const [i, a] of arrivals.entries()) {
+    const him = comes.find((c) => c.enemy === a.enemy && c.first !== undefined);
+    const first = him === undefined ? null : intentView(es, { ...him.first!, actor: { actor: "enemy", uid: him.uid }, shown: true, nothing: null });
+    if (first !== null) arrivals[i] = { ...a, first };
   }
   const kase = caseHere(es);
   const cap = kase.waves[wave]!.upTo;

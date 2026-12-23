@@ -100,6 +100,19 @@ function Carried(props: { readonly m: EncounterModel; readonly d: DragState; rea
   );
 }
 
+/** Over a man whose move the card stops: said on his chest, as SPEND is beside the case, so that it is not taken for a play. */
+function StopLabel(props: { readonly m: EncounterModel; readonly uid: number }) {
+  const { m, uid } = props;
+  const i = m.pv.enemies.findIndex((e) => e.uid === uid);
+  const feet = m.layout.enemyFeet[i];
+  if (feet === undefined) return null;
+  return (
+    <span className="enc-zone-label" data-zone-label="answer" data-hot="true" style={{ position: "absolute", left: feet.x, top: feet.y - (m.layout.enemyDrawn[i] ?? m.layout.figureH) * 0.5, transform: "translate(-50%, -50%)", marginTop: 0, zIndex: "var(--z-preview)", whiteSpace: "nowrap" }}>
+      STOP HIM
+    </span>
+  );
+}
+
 export function DragLayer(props: { readonly m: EncounterModel; readonly spendable: ReadonlySet<number>; readonly parked: Rect | null; readonly reduced: boolean }) {
   const store = useStore();
   const snap = useSnap();
@@ -131,6 +144,7 @@ export function DragLayer(props: { readonly m: EncounterModel; readonly spendabl
           <span className="enc-zone-label">{playLabel} ▲</span>
         </div>
       )}
+      {d.zone === "answer" && d.target !== null && <StopLabel m={m} uid={d.target} />}
       {canSpend && (
         <>
           <div className="enc-zone enc-zone-band" data-zone="spend" data-hot={d.zone === "spend" ? "true" : undefined} style={at(frame)} />

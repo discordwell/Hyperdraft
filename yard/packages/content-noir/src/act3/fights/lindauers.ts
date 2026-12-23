@@ -5,7 +5,7 @@ import type { EnemyDef } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
 import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, also, asksMore, atIt, attack, cycle, inOrder, says, step, stoppedBy, symbols, wave } from "../../dsl.ts";
+import { action, also, asksMore, atIt, attack, cycle, inOrder, onTheCase, says, step, symbols, wave } from "../../dsl.ts";
 import { GETS_UP } from "../enemies.ts";
 
 const CASE = caseId("after_hours_at_lindauers");
@@ -29,7 +29,7 @@ const people: readonly EnemyDef[] = [
 const IN_THE_DOOR = enemyId("dummy_in_the_door");
 const inTheWay: EnemyDef = {
   id: IN_THE_DOOR, name: "The One in the Doorway", named: true, acts: [3], role: "hitter", hp: 80, getsUp: GETS_UP, triggers: [],
-  pattern: atIt(also(cycle([], [stoppedBy({ symbol: "lens" }, action("stands_in_the_doorway", "Stands in the Doorway", [asksMore(2)])), swing]), stiff)),
+  pattern: atIt(also(cycle([], [onTheCase("lens", action("stands_in_the_doorway", "Stands in the Doorway", [asksMore(2)])), swing]), stiff)),
 };
 
 export const lindauers: Fight = {

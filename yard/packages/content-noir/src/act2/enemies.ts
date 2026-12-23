@@ -6,7 +6,7 @@
 import type { EnemyDef, Op } from "@yard/core";
 import { EVERYTHING, cardId, enemyId } from "@yard/core";
 import { BRUISE } from "../cards/junk.ts";
-import { action, advance, allEnemies, apply, asksMore, atIt, attack, cycle, gainBlock, onceFilled, player, self, stoppedBy, summon, takesOff } from "../dsl.ts";
+import { action, advance, allEnemies, apply, asksMore, atIt, attack, cycle, gainBlock, onceFilled, onTheCase, player, self, stoppedBy, summon, takesOff } from "../dsl.ts";
 
 export const BOOTLEGGER = enemyId("bootlegger");
 export const TORPEDO = enemyId("torpedo");
@@ -60,8 +60,8 @@ const crawlerSinks = action("into_the_dark", "Sinks into the Coal", [gainBlock(1
 const standBetween = action("stand_between", "Stand Between", [{ op: "gainBlock", amount: 12, target: { sel: "named", enemy: MAYOR_HALE } }]);
 const shove = action("shove", "Shove", [attack(9)], "fist");
 
-const STRIKES_IT_OUT = stoppedBy({ symbol: "lips" }, action("strikes_it_out", "Strikes It Out", [takesOff(2, "rosas_story")]));
-const LIGHT_ON = stoppedBy({ symbol: "boot" }, action("puts_the_light_on", "Puts the Light On", [takesOff(EVERYTHING, "develop_the_plate")]));
+const STRIKES_IT_OUT = onTheCase("lips", action("strikes_it_out", "Strikes It Out", [takesOff(2, "rosas_story")]));
+const LIGHT_ON = onTheCase("boot", action("puts_the_light_on", "Puts the Light On", [takesOff(EVERYTHING, "develop_the_plate")]));
 
 // First pass (acts-build, 2026-12-06): the regulars at about 0.87 of section 7's HP (Bootlegger 26, Torpedo 22, Sandhog
 // 30, Picket Captain 24, Flatfoot 20, Precinct Dick 24, Bouncer 34, Bookkeeper 18). At section 7's, Act 2 cost the
@@ -118,17 +118,17 @@ export const act2OnTheCase: readonly EnemyDef[] = [
   // Crates Off the Molly B.: whatever you are at on his pier, his crates go on top of it.
   {
     id: DOCK_BOSS, name: "The Dock Boss", named: true, acts: [2], role: "bruiser", hp: 26, triggers: [],
-    pattern: atIt(cycle([], [stoppedBy({ symbol: "boot" }, action("stacks_them_on_top", "Stacks Them on Top", [asksMore(2), gainBlock(8)])), bottle, bottle])),
+    pattern: atIt(cycle([], [onTheCase("boot", action("stacks_them_on_top", "Stacks Them on Top", [asksMore(2), gainBlock(8)])), bottle, bottle])),
   },
   // The Raid Wagon: he takes down what she says, and strikes it out again; with that settled he cuffs her to the wagon.
   {
     id: RAID_SERGEANT, name: "The Dry Squad Sergeant", named: true, acts: [2], role: "nuisance", hp: 24, triggers: [],
-    pattern: cycle([], [STRIKES_IT_OUT, rabbitPunch, rabbitPunch], [onceFilled("rosas_story", STRIKES_IT_OUT, stoppedBy({ symbol: "key" }, action("cuffs_her_to_the_wagon", "Cuffs Her to the Wagon", [asksMore(2, "get_her_clear")])))]),
+    pattern: cycle([], [STRIKES_IT_OUT, rabbitPunch, rabbitPunch], [onceFilled("rosas_story", STRIKES_IT_OUT, onTheCase("key", action("cuffs_her_to_the_wagon", "Cuffs Her to the Wagon", [asksMore(2, "get_her_clear")])))]),
   },
   // Glass Plates: a light in a darkroom, and what was coming up on the plate is gone.
   {
     id: MAN_AT_THE_SWITCH, name: "The Man at the Switch", named: true, acts: [2], role: "nuisance", hp: 24, triggers: [],
-    pattern: cycle([], [LIGHT_ON, rabbitPunch, rabbitPunch], [onceFilled("develop_the_plate", LIGHT_ON, stoppedBy({ symbol: "boot" }, action("puts_it_on_again", "Puts It On Again", [takesOff(EVERYTHING, "read_the_bearings")])))]),
+    pattern: cycle([], [LIGHT_ON, rabbitPunch, rabbitPunch], [onceFilled("develop_the_plate", LIGHT_ON, onTheCase("boot", action("puts_it_on_again", "Puts It On Again", [takesOff(EVERYTHING, "read_the_bearings")])))]),
   },
 ];
 
@@ -139,8 +139,8 @@ const pour = action("pour", "Pour", [advance(1), apply("grit", 1, self)]);
 const FOR_YOU = 20;
 /** He gets ready with the other hand. The rule of what you owe for it is the room's (mechanics case/rooms/act2/bought.ts). */
 const envelope: readonly Op[] = [{ op: "mech", id: "case", ev: "bought", n: FOR_YOU }, apply("grit", 2, self)];
-const paysYou = stoppedBy({ symbol: "lips" }, action("pays_you_to_go_slow", "Pays You to Go Slow", envelope));
-const poursAndPays = stoppedBy({ symbol: "lips" }, action("have_a_drink_augie", "Pours a Drink", [{ op: "addCard", card: BOURBON, upgraded: false, temporary: true }, ...envelope]));
+const paysYou = onTheCase("lips", action("pays_you_to_go_slow", "Pays You to Go Slow", envelope));
+const poursAndPays = onTheCase("lips", action("have_a_drink_augie", "Pours a Drink", [{ op: "addCard", card: BOURBON, upgraded: false, temporary: true }, ...envelope]));
 
 export const act2Elites: readonly EnemyDef[] = [
   // Grows: his whole room, every other turn (a buffer elite; act2-staged.md A2-5).
