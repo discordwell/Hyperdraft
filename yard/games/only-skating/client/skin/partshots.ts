@@ -30,13 +30,13 @@ export const PART_SHOTS: Readonly<Record<PartKey, PartShot>> = {
     k.wire(glow(0xe6b8ff), [[-.4, .16, .08], [-.24, .42, .1]], .036); k.wire(glow(0xe6b8ff), [[.36, .12, .08], [.5, .42, .1]], .036);
   } },
   // A leather cup with a riveted steel cap, two straps to hold it, and wire off the field wound round.
-  wire_pads: { from: [-26, 6], build(k) {
-    for (const y of [-.5, .46]) { k.box(C.mud, 2.5, .3, .1, { at: [0, y, -.16], turn: [0, 0, y*8] }); k.box(C.brass, .34, .42, .12, { at: [1.02, y+.06, -.1] }); k.box(C.black, .16, .24, .14, { at: [1.02, y+.06, -.08] }); }
-    k.ball(C.orange, .96, { size: [.92, 1.2, .5] }); k.ball(C.cream, .66, { size: [.98, 1.2, .56], at: [0, .02, .24] }); k.box(C.dark, .1, 1.3, .1, { at: [0, .02, .58] });
-    for (const [x, y] of [[-.5, .5], [.5, .5], [-.54, -.46], [.54, -.46]] as const) k.ball(C.brass, .1, { at: [x, y, .4] });
-    for (const [y, t] of [[-.3, .2], [.2, -.24], [.62, .16]] as const) {
-      k.wire(C.dark, [[-1.0, y-t, .06], [-.6, y-t*.5, .5], [0, y, .74], [.6, y+t*.5, .5], [1.0, y+t, .06]], .042);
-      for (const x of [-.72, -.24, .26, .74]) { const b = k.sub({ at: [x, y+t*x*.8, .76-x*x*.6], turn: [0, x*50, 20] }); for (const a of [38, -38]) b.rod(C.steel, [-Math.cos(a/57.3)*.2, -Math.sin(a/57.3)*.2, 0], [Math.cos(a/57.3)*.2, Math.sin(a/57.3)*.2, 0], .03, .012, 6); }
+  wire_pads: { from: [-22, 6], build(k) {
+    for (const y of [-.52, .5]) { k.box(C.mud, 2.7, .34, .1, { at: [0, y, -.16], turn: [0, 0, y*8] }); k.box(C.brass, .36, .46, .12, { at: [1.08, y+.06, -.1] }); k.box(C.black, .16, .26, .14, { at: [1.08, y+.06, -.08] }); }
+    k.ball(C.orange, .92, { size: [.92, 1.26, .46] }); k.ball(C.cream, .74, { size: [.94, 1.2, .56], at: [0, .02, .2] });
+    for (const [y, t] of [[-.42, .26], [.4, -.3]] as const) {
+      k.wire(C.dark, [[-1.16, y-t, .02], [-.62, y-t*.5, .56], [0, y, .8], [.62, y+t*.5, .56], [1.16, y+t, .02]], .05);
+      k.wire(C.dark, [[-1.1, y-t*.6, .06], [-.6, y-t*.8, .58], [0, y+.03, .84], [.6, y+t*.8, .58], [1.1, y+t*.6, .06]], .036);
+      for (const x of [-1.08, -.56, 0, .56, 1.08]) { const at = k.sub({ at: [x, y+t*x*.8, .9-x*x*.68], turn: [0, x*50, 20] }); for (const a of [42, -42]) at.rod(C.steel, [-Math.cos(a/57.3)*.27, -Math.sin(a/57.3)*.27, 0], [Math.cos(a/57.3)*.27, Math.sin(a/57.3)*.27, 0], .045, .012, 6); }
     }
   } },
   shrine_nose: { from: [20, 14], build(k) {
@@ -176,7 +176,7 @@ export const PART_SHOTS: Readonly<Record<PartKey, PartShot>> = {
   } },
   // The tape ridden off down to the ply, and one end of it let go and curling.
   bald_grip_tape: { lean: 20, from: [6, 8], build(k) {
-    k.deck(C.grip, 3, 1.1);
+    k.deck(0x4a525e, 3, 1.16);
     k.cut(C.ply, [[-.66, -.3], [-.44, -.4], [-.2, -.3], [.02, -.42], [.3, -.32], [.6, -.4], [.82, -.14], [.7, .06], [.84, .26], [.5, .38], [.24, .26], [0, .4], [-.3, .3], [-.56, .38], [-.78, .1]], .02, { at: [0, 0, .075] }, [[[-.36, .02], [-.2, -.06], [-.12, .08], [-.28, .14]]]);
     k.cut(C.orange, [[-.42, -.2], [-.1, -.24], [.36, -.2], [.56, -.04], [.4, .16], [.06, .14], [-.02, .02], [-.3, -.04]], .02, { at: [0, 0, .095] });
     for (const [x, y, w] of [[.1, -.1, .5], [.24, .04, .4], [.06, -.18, .3]] as const) k.box(C.mud, w, .03, .03, { at: [x, y, .115] });

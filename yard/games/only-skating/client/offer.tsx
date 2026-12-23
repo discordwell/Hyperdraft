@@ -217,7 +217,7 @@ export function GiftCell(props: { readonly id: BlessingId; readonly view: HubVie
 function PriceRoad(props: { readonly at: PriceIn; readonly god: Kind; readonly deck: OfferProps["deck"] }) {
   const { ways, bailiff, yours, act } = props.at;
   return (
-    <span data-price-act={act} style={{ display: "grid", gridTemplateColumns: `${HIM.col}px minmax(0, 1fr) ${HIM.col}px`, columnGap: 6, rowGap: 3, alignItems: "center", paddingTop: HIM.h, whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1.1 }}>
+    <span data-price-act={act} style={{ display: "grid", gridTemplateColumns: `${HIM.col}px minmax(0, 1fr) ${HIM.col}px`, gridTemplateRows: "1fr auto", columnGap: 6, rowGap: 5, alignItems: "end", paddingTop: HIM.h, whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1.1 }}>
       <Him says="until then" hers={false} />
       <span style={{ gridColumn: 2, gridRow: "1 / 3", alignSelf: "end", marginBottom: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
         <PriceLabel>Land</PriceLabel>
@@ -445,7 +445,7 @@ const cell = (centred: boolean): CSSProperties => ({ ...CELL, ...(centred ? { ju
 /** The Bailiff who comes until it is paid: his health and his first hit. */
 function After(props: { readonly bailiff: PriceIn["bailiff"]; readonly wide: boolean; readonly says?: string; readonly centred?: boolean }) {
   return (
-    <span className="row" data-price-bailiff="" style={{ ...cell(props.centred === true), color: GODS_SAY_INK }}>
+    <span className="row" data-price-bailiff="" style={{ ...cell(props.centred === true), ...(props.says !== undefined && !props.wide ? { marginLeft: 0 } : {}), color: GODS_SAY_INK }}>
       {props.says !== undefined && <span style={{ marginRight: 4 }}>{props.says}</span>}
       {props.centred !== true && <Glyph name="dues" size={priceAt(props.wide).px} />}
       <Glyph name="health" size={13} style={{ marginLeft: 2 }} />
@@ -459,7 +459,7 @@ function After(props: { readonly bailiff: PriceIn["bailiff"]; readonly wide: boo
 /** The same Bailiff once he is hers: what he hits for, for each trick of his god's kind she lands. */
 function Hers(props: { readonly yours: number; readonly god: Kind; readonly wide: boolean; readonly says?: string; readonly centred?: boolean }) {
   return (
-    <span className="row" data-price-yours="" style={cell(props.centred === true)}>
+    <span className="row" data-price-yours="" style={{ ...cell(props.centred === true), ...(props.says !== undefined && !props.wide ? { marginLeft: 0 } : {}) }}>
       {props.says !== undefined && <span style={{ marginRight: 2 }}>{props.says}</span>}
       <Glyph name="hit" size={13} />
       <span>{props.yours} ×</span>

@@ -32,7 +32,7 @@ import { PHONE_PAGES, zineSize } from "../phone/pages.tsx";
 import { layerOf, zineGeometry } from "../grid.tsx";
 import { END_W, INTENT_ROOM, LINE_W, STICKER_H, perchOf, phoneCard, phoneHandRow, phoneLayoutOf, phonePerchOf } from "../phone/table.ts";
 import type { FightLayout, FightMech, FightPlace, Shape } from "../shape.tsx";
-import { DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, SET, kindGlyph, readHub } from "../shape.tsx";
+import { DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, HUB, SET, kindGlyph, readHub } from "../shape.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { cardMarks, placeIn, spanOf } from "../table.tsx";
 
@@ -313,6 +313,10 @@ describe("every page of a run on a phone", () => {
             if (!drawn(html, { "data-card-uid": fed, "data-card-zone": "hand" }) || !drawn(html, { "data-drop": DROP.chipper })) missing.push(`${f.id}: ${l.key} (its card and the machine)`);
             continue;
           }
+          // A stash's card and its coin are looked at before they are taken.
+          if (a.t === "takeThing" && drawn(html, { "data-control": CLOSER.at(l.key as string) })) continue;
+          // The first offer has one way out: Walk on turns the gods down and leaves the parts (sellers.tsx).
+          if (a.t === "leaveRelic" && drawn(html, { "data-control": "walk-on", "data-action-key": HUB.walk })) continue;
           if (!drawn(html, { "data-action-key": l.key as string })) missing.push(`${f.id}: ${l.key}`);
         }
       }

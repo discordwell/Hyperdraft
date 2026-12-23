@@ -7,9 +7,10 @@
 // beside her tray, its things one under another.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useState } from "react";
 import type { ActionKey, Legal, Rect } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -141,7 +142,7 @@ function PartCell(props: { readonly part: { readonly relic: string; readonly nam
   const small = phone || props.wide < 220;
   const px = phone ? 68 : small ? 104 : 160;
   return (
-    <div {...lit} data-offer={ART.part(p.relic)} style={cellStyle(on, props.first, phone)}>
+    <div {...lit} data-offer={ART.part(p.relic)} style={{ ...cellStyle(on, props.first, phone), /* One under another, each part gets the room its words need. */ ...(phone ? { flexBasis: "auto" } : {}) }}>
       <ActionButton actionKey={props.k} tip={tip} moveOn="relic" style={{ ...BARE, flex: 1, minWidth: 0, color: "inherit", display: "flex", flexDirection: phone ? "row" : "column", alignItems: "center", justifyContent: phone ? "flex-start" : "flex-start", gap: phone ? 10 : 8, padding: phone ? "4px 8px 4px 8px" : "16px 14px 10px", textTransform: "none", whiteSpace: "normal", textAlign: phone ? "left" : "center" }}>
         <span aria-hidden="true" style={picStyle(on, px)}>
           <Art artKey={ART.part(p.relic)} w={px} h={px} fit="contain" />
@@ -161,15 +162,24 @@ function PartCell(props: { readonly part: { readonly relic: string; readonly nam
 }
 
 /**
- * The one way out: past the parts and past the gifts at once. What the gods offered is turned down first, so nothing of
- * this page is met again on the next; a gift she has already taken is hers.
+ * The one way out: past the parts and past the gifts with one press. The gods' offer is an action of its own, so it is
+ * turned down first, and the parts as soon as the page takes an action again; without that the gifts would come after
+ * her on to the map. A press that only skipped what was playing turns nothing down, and leaves nothing.
  */
 function WayOut(props: { readonly leave: ActionKey | null; readonly walk: ActionKey | null; readonly phone: boolean }) {
   const store = useStore();
-  const { walk } = props;
+  const { shell } = useSnap();
+  const { leave, walk } = props;
+  const [going, setGoing] = useState(false);
+  const quiet = !shell.busy && !shell.inert;
+  useEffect(() => {
+    if (!going || !quiet) return;
+    setGoing(false);
+    if (walk === null && leave !== null) store.send({ kind: "act", key: leave });
+  }, [going, quiet, walk, leave, store]);
   const tip = useTip({ title: "Walk on", line: "Take none of them." });
   return (
-    <ActionButton actionKey={props.leave} tip={tip} control="walk-on" moveOn="leave" onPressed={() => { if (walk !== null) store.send({ kind: "act", key: walk }); }} style={{ pointerEvents: "auto", minWidth: props.phone ? 150 : 220, minHeight: props.phone ? PHONE.tap : 54, textTransform: "none", ...(props.phone ? {} : { fontSize: "var(--fs-xl)" }) }}>
+    <ActionButton actionKey={walk ?? leave} tip={tip} control="walk-on" moveOn="leave" onPressed={() => setGoing(walk !== null)} style={{ pointerEvents: "auto", minWidth: props.phone ? 150 : 220, minHeight: props.phone ? PHONE.tap : 54, textTransform: "none", ...(props.phone ? {} : { fontSize: "var(--fs-xl)" }) }}>
       Walk on
     </ActionButton>
   );

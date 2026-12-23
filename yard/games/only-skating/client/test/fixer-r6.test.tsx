@@ -103,12 +103,13 @@ describe("a mend on their turn (looker-rules 3)", () => {
 // ---- looker-rules 4: Wheels and Velvet at the stash opened no words ------------------------------------------------------
 
 describe("the stash's people (looker-rules 4)", () => {
-  it("are not covered by the reward's body: it lets a pointer through, and its controls take theirs", () => {
+  it("take a pointer, and the band of the way out over them lets it through", () => {
     const html = pageOf("stash", desk(1440, 900));
-    expect(tagsWith(html, "data-person").length).toBe(2);
-    const body = tagsWith(html, "data-region").find((t) => t.includes('data-region="reward"'))!;
-    expect(body).toMatch(/pointer-events:none/);
-    expect(html).toMatch(/display:contents;pointer-events:auto/);
+    const people = tagsWith(html, "data-person");
+    expect(people.length).toBe(2);
+    for (const p of people) expect(p).toMatch(/pointer-events:auto/);
+    const out = html.slice(0, html.indexOf('data-control="walk-on"'));
+    expect(out.slice(out.lastIndexOf("<div"))).toMatch(/pointer-events:none/);
   });
 });
 
@@ -158,13 +159,15 @@ describe("the line on a phone (looker-screen 2)", () => {
 
 describe("Walk on on a phone (looker-screen 3)", () => {
   it("stands at the gods' column's foot, outside the list that scrolls", () => {
-    for (const id of ["stash", "run-offer", "rest-offer"]) {
+    for (const id of ["run-offer", "rest-offer"]) {
       const html = pageOf(id, phoneBox(750, 340));
       const column = html.slice(html.indexOf('data-region="offer-column"'), html.indexOf('data-region="walk-on"'));
       expect(html.indexOf('data-region="walk-on"'), id).toBeGreaterThan(0);
       expect(column, id).not.toContain('data-control="walk-on"');
       expect(from(html, 'data-region="walk-on"'), id).toContain('data-control="walk-on"');
     }
+    // The first offer has no column: its one way out stands under both trays (sellers.tsx).
+    expect(tagsWith(pageOf("stash", phoneBox(750, 340)), "data-control").filter((t) => t.includes('data-control="walk-on"'))).toHaveLength(1);
   });
 });
 

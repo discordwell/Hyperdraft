@@ -351,13 +351,12 @@ describe("a card bought at the Shop (first-timer 5)", () => {
 
 // ---- first-timer 9: Leave and Walk on on one page said nothing of each other --------------------------------------------
 
-describe("the ways on beside the gods' offer (first-timer 9)", () => {
-  it("say that the offer stays open until she moves on", () => {
+describe("the way on beside the gods' offer (first-timer 9)", () => {
+  it("is one, past the parts and the gifts alike", () => {
     const f = scripted.find((x) => x.id === "stash")!;
     const html = pageOf(f.save as GameState, desk());
-    const leave = tagsWith(html, "data-action-key").find((t) => /data-tip="Leave"/.test(t));
-    expect(leave, "the stash's Leave").toBeDefined();
-    expect(leave).toContain("offer stays open until you move on");
+    expect(tagsWith(html, "data-move-on").filter((t) => /data-move-on="(leave|walk)"/.test(t))).toHaveLength(1);
+    expect(tagsWith(html, "data-control").filter((t) => t.includes('data-control="walk-on"'))).toHaveLength(1);
   });
 });
 
