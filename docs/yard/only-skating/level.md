@@ -196,8 +196,11 @@ search one turn ahead, and each time something the fight still held in store was
 - A line that was already enough was ridden for three more turns behind her Block at each of the Receiver's parts, until they
   had closed in, on turn 20 and later.
 
-All three are mended (`mechanics/line/value.ts`, each with a test in `test/boss-habits.test.ts`). A count of those fights
-from before 15:26 UTC on 23 December 2026 can't be set beside a later one.
+The first two are mended, the third only in part (`mechanics/line/value.ts`, each with a test in `test/boss-habits.test.ts`):
+in eight later fights at the Last Park the careful one still rode on in 30 of the 67 turns with the Receiver out, though its
+line would have felled it (some of those rides may be right), and often past turn 10, when they close in through Block. So the Last Park still looks longer
+and deadlier for it than it is. Mend that before anybody counts the park again. A count of those fights from before 15:26 UTC
+on 23 December 2026 can't be set beside a later one.
 
 ## Open
 
@@ -208,7 +211,11 @@ from before 15:26 UTC on 23 December 2026 can't be set beside a later one.
 
 ## A trick again is worth less
 
-The very same card in one line counts whole, half, a quarter, then for nothing (`LineTuning.stale`, `mechanics/line/stale.ts`), so a deck of a few cards that goes round for ever pays for under two laps, and more different tricks pay for more. Tried against (whole, half, half, half), which never stops adding, and against going by the card's name, which makes three of the first deck's ten cards stale before any has come round.
+The very same card in one line counts whole, half, a quarter, then for nothing (`LineTuning.stale`, `mechanics/line/stale.ts`), so a deck of a few cards that goes round for ever pays for under two laps, and more different tricks pay for more.
+
+Two cards are outside it on purpose. Slow Grind triples when she rides, and Muscle Memory doubles when her deck is shuffled, so neither is a trick done again: of 24 strong decks ridden on for up to twelve turns without a landing, the two built on these grew without end and the rest went flat or crept by the fourth lap. What they cost is turns, and from turn 10 the foes close in through Block, twice as hard each turn. They stay as they are: wild, and paid for.
+
+Tried against (whole, half, half, half), which never stops adding, and against going by the card's name, which makes three of the first deck's ten cards stale before any has come round.
 
 | What a line deals, all of it landed at once | first lap | second | third | fourth | tenth |
 |---|---|---|---|---|---|
