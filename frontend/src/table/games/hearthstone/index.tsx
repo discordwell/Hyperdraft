@@ -41,7 +41,7 @@ export default defineGame<Hearthstone>({
     '--t-ground': '#453d3a', '--t-ink': '#f6ecd9', '--t-panel': '#f1e8d6', '--t-panel-ink': '#2b2224', '--t-accent': '#8e1527',
     '--t-accent-ink': '#fff6e2', '--t-turn-foe': '#9cc4ff', '--t-can': '#ffd873', '--t-aim': '#d1142f', '--t-good': '#1d7f4c', '--t-bad': '#b51028', '--t-radius': '7px',
     '--t-display': "'Nine Fires', 'Iowan Old Style', 'Palatino Linotype', Palatino, P052, 'URW Palladio L', Georgia, serif",
-    '--t-font': "'Iowan Old Style', 'Palatino Linotype', Palatino, P052, 'URW Palladio L', Georgia, serif",
+    '--t-font': "'Nine Fires Text', 'Iowan Old Style', 'Palatino Linotype', Palatino, P052, 'URW Palladio L', Georgia, serif",
   },
   Board: Table,
   Face,

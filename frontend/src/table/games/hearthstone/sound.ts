@@ -202,6 +202,10 @@ const voices: Record<string, Voice> = {
     glass(s, 0.05, s.vary(note('D5'), 0.01), 0.4, 0.6);
     glass(s, 0.05, note('A5'), 0.22, 0.2);
   }, 2),
+  licks: v(720, -19, (s) => { // while it is read their fire takes hold of it: heard, it lies 20 dB under a common blow
+    for (const [at, f, k] of [[0, 330, 0.7], [0.16, 430, 1], [0.34, 370, 0.8]] as const) s.burst({ at: at + s.between(0, 0.03), dur: 0.3, type: 'bandpass', freq: s.vary(f, 0.08), to: f * 1.9, q: 0.8, attack: 0.13, peak: k });
+    embers(s, 0.1, 0.45, 5, 0.3);
+  }),
   setLight: v(260, -8, (s) => {
     pane(s, 0, 680, 0.8);
     thud(s, 0, 158, 0.12, 0.8);
