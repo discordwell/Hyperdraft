@@ -45,10 +45,11 @@ export const ACT3_FOES = {
     name: "Hound", role: "regular", hp: 78, data: { at: "alongside" },
     cycle: [move("Give Tongue", null, [word("pack", 3)], 2), move("Run with the Pack", null, [word("pack", 2)]), move("Go for the Hocks", "bite", [hit(12)], 3)],
   },
-  // grown: 98; 11, 13
+  // He sings the herd to sleep every third turn, so the two of them do not hit together twice running: without it they hit
+  // for 66 in two turns, and a run with more than half its health ended there. grown: 98; 11, 13
   night_rider: {
     name: "Night Rider", role: "regular", hp: 105, data: { at: "ahead" },
-    cycle: [move("Warming Pan", "club", [hit(13)], 3), move("Lights Out", "club", [hit(17)], 3)],
+    cycle: [move("Warming Pan", "club", [hit(13)], 3), move("Lights Out", "club", [hit(17)], 3), move("Lullaby", null, [block(8)])],
   },
   // Nobody need fell it: it is cows. grown: 70
   night_herd: {
