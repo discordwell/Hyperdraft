@@ -1,10 +1,10 @@
-# Delve!: the build of 23 December 2026 with half of Rampart given back and two rooms softened (c6684d0e7), read by 12:37 UTC
+# Delve!: the next Hard, five rooms and The Mason moved (0f7dd59db, not out yet), read by 15:53 UTC on 23 December 2026
 
-- **A strong human should win about half the runs on Hard.** Our strongest test player, which chooses its cards by trial fights and looks three turns ahead, won 15 of 30 runs, so 33 to 67 in 100. On the same 30 starts it won 10 on the build before (f65516812).
-- **A player with a person's habits wins almost nothing:** 1 of 30 runs, and 1 of the same 30 on the build before and on the live one. Wolves at the Door opens 18 of the 30 runs and takes 32 of that player's 70 health.
-- **The King is a fight again and no wall.** He takes 17 health and ended 3 of 18 meetings; before he took 35 and ended 7 of 17. His rules did not change: the decks that reach him got stronger, most of all those with Rampart.
-- **Act 2's ordinary rooms are still the dearest part of a run,** 20 health a fight. Out of the Lake takes 34, and both runs it ended came in with full health. Crawlers takes 31.
-- **Act 3's ordinary rooms are light,** 14 health a fight. Miner, Hound and Mender is nearly half of them and takes 9.
-- **Two rooms are mended.** Shell and Climber takes 15 health where it took 31. The Shield-bearer ended 1 of 15 meetings where it ended 3.
-- **What to change first:** do not open a Hard run with the wolves. Then a step off Out of the Lake and Crawlers, and a step more for The Mason and for Miner, Hound and Mender.
+- **A strong human should still win between a quarter and a bit over half of the runs on Hard.** Our strongest test player, which chooses its cards by trial fights and looks three turns ahead, won 13 of 30. On the same 30 starts it won 15 on the build before (c6684d0e7), so the two cannot be told apart.
+- **A player with a person's habits still wins almost nothing:** 2 of 30, from 1. Hard no longer opens with the wolves, and it now loses 5 runs in Act 1, from 9.
+- **Runs now end where they should.** Of the strongest's 17 lost runs 11 ended at a boss, from 4 of 15. Ordinary rooms ended 2 runs in 178 meetings, from 8 in 176.
+- **The Mason is the wall of this build.** He takes 28.6 health, from 16.2, and ended 5 of 27 meetings, from 1 of 24. With habits he ended 5 of 15. His Spear on turn three takes 18 of it: have Guard ready for that turn, since walls do not stop it.
+- **Two rooms became lighter than meant.** Crawlers takes 9 health, from 31. The hard fight The Thing in the Lake takes 12, from 26, because its eel shocks for less too.
+- **Miner, Hound and Mender is a real fight now,** 20 health, from 9, and it ended none of 19.
+- **What to change first:** nothing more on The Mason. If Hard should be harder, give The Thing in the Lake its old Shock back and Crawlers about half of what it lost. Then look at Act 3's light rooms, Lamp-eaters and A Mender at the Wall.
 - How: 60 runs on Hard from the same 30 starts, 30 by each player; both see only what a player sees. Regular was not played.

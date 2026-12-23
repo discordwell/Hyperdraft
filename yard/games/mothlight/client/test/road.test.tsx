@@ -7,6 +7,7 @@ import type { ActNo, GameState, MapStop } from "../../../../packages/core/src/in
 import { LAST_STOP, legalAction, makeMap, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { choiceAt } from "../../mechanics/road.ts";
+import { WICK } from "../../mechanics/kinds.ts";
 import { cues } from "../beats.tsx";
 import client from "../index.tsx";
 import { NAME, OVER_STOP, lightSaid, pointedAt, spotsOf } from "../road/chart.tsx";
@@ -121,4 +122,11 @@ it("lays no stop of a chart, and no Pip on one, over the coast's name, and keeps
   }
   expect(over).toEqual([]);
   expect(close).toEqual([]);
+});
+
+// Seen 2026-12-23: Pip stood on the chart with his lantern burning, over the words "Your lantern is out".
+it("Pip's lantern on the chart burns only while the run's does", () => {
+  const state = standing(1, s => s.row === 1 && s.kind === "fight"), lamp = (lit: number): string => /data-region="pip-mark"[^>]*/.exec(draw({ ...state, run: { ...state.run, mech: { ...state.run.mech, [WICK]: { lit, last: lit > 0 ? "lit" : "out" } } } }))![0];
+  expect(lamp(0)).toContain('data-lamp="out"');
+  expect(lamp(2)).not.toContain("data-lamp");
 });

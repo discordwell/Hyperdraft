@@ -109,6 +109,9 @@ one of its legal actions cannot be taken.
 - **Keep `schema` as it is.** The page refuses another number before it asks `migrateSave`, so raising it ends every run. A module that keeps something new
   needs nothing: an older run is given it as the module's `init` starts it. What lies deeper than that is filled in by the game, before it asks core.
 - A foe whose next move is gone makes the one its pattern has at that place.
+- **A step that must be done once leaves a mark,** and whoever writes a module's run state anew spreads the old one first (`{ ...was, ... }`). Mothlight's
+  mark went with a won fight, and each new build took nine tenths of the money again. `pnpm yard playable` carries runs of today over at every stop and
+  names what changes; alone: `node loops/carried.ts --game X`.
 - Test it with a run the older build's own code saved; one made up by hand lacks what goes wrong.
 - `carried` begins a fight again at its first turn where the fight's own state has another form now (a field renamed or added), and keeps the run.
 - A game with a run of its own too looks up every id the state holds, shows it and tries its legal actions, then gives it back or null.
