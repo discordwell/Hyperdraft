@@ -62,6 +62,13 @@ export function usePlateText(): (px: number) => number {
   return (px) => Math.max(phone ? PHONE.text : least, px);
 }
 
+/** The size a chip's name is printed at under it with Names on, by the chip's `u`. */
+export function useNamePx(): (u: number) => number {
+  const phone = useForm() === "phone";
+  const named = useStore().skin.tokens.plate.named ?? 11;
+  return (u) => Math.max(phone ? 11 : named, 11 * u);
+}
+
 /** The least a number on a desk's plate is drawn at, in design px: the skin's own, or the least anything one reads there is. */
 export const useDeskLeast = (): number => useStore().skin.tokens.plate.least ?? METRICS.deskSize.xs;
 
@@ -246,7 +253,7 @@ export function ChipFace(props: { readonly glyph: string; readonly u: number; re
   const fs = usePlateText();
   const phone = useForm() === "phone";
   const u = props.u;
-  const labels = snap.shell.settings.labels;
+  const labels = snap.shell.settings.labels, namePx = useNamePx();
   return (
     <span
       {...props.attrs}
@@ -262,7 +269,7 @@ export function ChipFace(props: { readonly glyph: string; readonly u: number; re
         {props.children}
       </span>
       {labels && (
-        <span className="small" data-label-of={props.glyph} style={{ fontSize: Math.max(11, 11 * u), whiteSpace: "nowrap" }}>
+        <span className="small" data-label-of={props.glyph} style={{ fontSize: namePx(u), whiteSpace: "nowrap" }}>
           {title}
         </span>
       )}

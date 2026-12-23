@@ -59,10 +59,10 @@ function healed(e: E, s: S): S {
 }
 
 /** One run, every moment of it. */
-export function walkMoments(e: E, heads: Heads, content: unknown, seed: number, o: { readonly heal?: boolean; readonly until?: number } = {}): Walked {
+export function walkMoments(e: E, heads: Heads, content: unknown, seed: number, o: { readonly heal?: boolean; readonly until?: number; readonly variant?: string } = {}): Walked {
   const moments: Moment[] = [];
   const pick = heads.quick(seed);
-  let s = e.newRun({ seed, difficulty: "regular", variant: null }, e.profiles.fresh);
+  let s = e.newRun({ seed, difficulty: "regular", variant: o.variant ?? null }, e.profiles.fresh);
   let was = "";
   const over = (end: Walked["end"]): Walked => ({ seed, moments, end, healed: o.heal === true });
   for (let n = 0; n < CAP; ) {

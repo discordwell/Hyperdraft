@@ -84,10 +84,10 @@ export function Plate(props: {
   // On a phone an empty row is none: a narrow plate wrapped it under the health, and stood taller than its neighbours.
   const statuses = (phone || props.emptyRow === false) && p.statuses.length === 0 ? null : <StatusRow figure={p.figure} statuses={p.statuses} u={u} />;
   // On a phone the box is short: the statuses stand in the health's row, after its bar, so a plate is one row in a
-  // tap's height (a tap shows who it is), and wraps to a second only when its statuses leave the bar too short. On a
-  // desk, under it.
+  // tap's height (a tap shows who it is), and wraps to a second only when its statuses leave the bar too short; a game
+  // that stands a line of its own under it brings the two closer (`--plate-rows` in `style`). On a desk, under it.
   const body = phone ? (
-    <span style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 * u, width: "100%", textAlign: "left" }}>
+    <span style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: `var(--plate-rows, ${6 * u}px) ${6 * u}px`, width: "100%", textAlign: "left" }}>
       {hpRow}
       {after}
       {statuses}

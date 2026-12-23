@@ -284,7 +284,7 @@ describe("P-cairn: Landslide in the engine and in the searching player's hands (
     const deck: KindKey[] = ["cairn", "cairn", "landslide", "drive", "pick", "brace", "brace", "chisel", "mattock", "wall"];
     const s = position("noon", deck, ["cairn", "cairn"], ["landslide", "drive", "pick", "brace"]);
     expect(searched(fixture, s)).toContain("landslide");
-  }, 60_000);
+  });
 });
 
 // A4 r2 integrator (2026-12-19; LN443, the band content.counts-explained): the Cairns' count said every Cairn lifts the

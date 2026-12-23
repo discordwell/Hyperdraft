@@ -8,10 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Press, TipWords, TouchAt } from "../src/ui/Tip.tsx";
 import type { TipProps } from "../src/ui/Tip.tsx";
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { TAKES_CLICKS, TIP_PRESS_MS, TIP_SLOP, TAP_WHOLE, TipLayer, Tips, actsOf, byPointer, tips as pageTips } from "../src/ui/Tip.tsx";
 import { swallowAgain } from "../src/ui/click.ts";
-import { tagsWith } from "./helpers.ts";
+import { render, tagsWith, testStore } from "./helpers.ts";
 
 /** A page's window and document, as the tooltips listen on them. `closest` stands for where a press lands. */
 type FakeDoc = EventTarget & { closest: (sel: string) => unknown };
@@ -333,8 +332,10 @@ describe("a finger's open words", () => {
     const press: Press = { id: pageTips.id(), el, from: el, words: () => words, acts: false, took: () => undefined };
     pageTips.touchDown(press, at());
     pageTips.touchUp(at());
+    const { store } = testStore();
+    const drawn = (): string => render(store, createElement(TipLayer));
     try {
-      const markup = renderToStaticMarkup(createElement(TipLayer));
+      const markup = drawn();
       expect(tagsWith(markup, { id: "yard-tip", "data-pinned": "true" })).toHaveLength(1);
       const close = tagsWith(markup, { "data-tip-close": "" });
       expect(close).toHaveLength(1);
@@ -349,6 +350,6 @@ describe("a finger's open words", () => {
     } finally {
       pageTips.clear();
     }
-    expect(renderToStaticMarkup(createElement(TipLayer))).toBe("");
+    expect(drawn()).toBe("");
   });
 });

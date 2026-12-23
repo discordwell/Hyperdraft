@@ -1,5 +1,5 @@
-// What four of the King's court ask, each on the turn a strong hand would win: the Gentlemen of the Seam take of a moult's Might, the
-// Doorhead shuts at one hard hit, the Tongue's guards come at once, and the Dowager eats what is left of the shell it climbed out of.
+// What five of the King's court ask, each on the turn a strong hand would win: the Gentlemen of the Seam take of a moult's Might, a Courser
+// looks away from one hard hit, the Doorhead shuts at one, the Tongue's guards come at once, and the Dowager eats what is left of the shell it climbed out of.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
@@ -58,6 +58,35 @@ describe("Gentlemen of the Seam", () => {
   it("take no more than there is", () => {
     const small = facing("a3_seam", ["cut"], 15);
     expect([foretold(small), might(moult(small)), theirs(moult(small))]).toEqual([0, 0, [2, 1, 0]]);
+  });
+});
+
+describe("Courser", () => {
+  /** The first turn on which one of the two stops to look: so much Might on her, a Cut being 6 and it, and so much Shell. */
+  const looking = (might: number, shell = 0): GameState => {
+    let state = facing("a3_coursers", ["cut", "cut", "cut"]);
+    Object.assign(state.run, { hp: 900, maxHp: 900 });
+    while (!looker(state)) state = ended(state);
+    Object.assign(enc(state).player, { energy: 9, block: shell });
+    enc(state).player.statuses.grit = might;
+    return state;
+  };
+  const looker = (state: GameState) => enc(state).enemies.find((e) => e.intent!.action === ("looks" as never));
+  const cut = (state: GameState) => play(state, "cut", looker(state)!.uid);
+  const its = (state: GameState, uid: number) => seen(state).enemies.find((e) => e.uid === uid)!;
+  const sees = (state: GameState): boolean => its(state, looker(state)!.uid).traits!.some((t) => (t.id as string) === "sees");
+  /** What it runs for when that turn is over. */
+  const runs = (state: GameState) => its(ended(state), looker(state)!.uid).intent!.parts.flatMap((p) => (p.part === "hit" ? [[p.perHit, p.hits]] : []));
+
+  it("runs at double what it saw with less than 15 Shell on, and not at 15", () => {
+    expect([sees(looking(0, 14)), runs(looking(0, 14))]).toEqual([true, [[18, 3]]]);
+    expect([sees(looking(0, 15)), runs(looking(0, 15))]).toEqual([false, [[9, 3]]]);
+  });
+
+  it("looks away from one hit of 20, and from no two of 19", () => {
+    const hard = cut(looking(14)), short = cut(cut(looking(13)));
+    expect([sees(hard), runs(hard)]).toEqual([false, [[9, 3]]]);
+    expect([sees(short), runs(short)]).toEqual([true, [[18, 3]]]);
   });
 });
 
