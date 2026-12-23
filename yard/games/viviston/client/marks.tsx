@@ -3,7 +3,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import type { StopKind } from "../rules/types.ts";
-import { wanted } from "../look/index.ts";
+import { wanted } from "../look/wanted.ts";
 import { paintedFace } from "../look/people.ts";
 import { painted } from "./art.ts";
 import { nameOf } from "./engine.ts";
