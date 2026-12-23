@@ -98,7 +98,7 @@ function Den(props: Props) {
         {heal > 0 && (
           <div aria-hidden="true" data-asleep={m.local.slept === true && o !== m.obs ? "now" : ""} style={{ position: "absolute", left: 0, top: 0, width: body.w, height: body.h, pointerEvents: "none" }}>
             <Art artKey={ART.stop(`${art}-asleep`)} w={body.w} h={body.h} />
-            <i data-her="" style={{ position: "absolute", ...d.her }} />
+            <i data-she="" style={{ position: "absolute", ...d.her }} />
           </div>
         )}
         {rest !== null && (

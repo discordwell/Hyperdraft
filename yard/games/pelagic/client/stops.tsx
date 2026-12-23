@@ -196,7 +196,7 @@ function Spots(props: { readonly piece: string; readonly w: number; readonly h: 
   const lies = ([x, y, w, h]: (typeof all)["her"]): CSSProperties => ({ position: "absolute", left: (x - w / 2) * k, top: props.h / 2 + (y - h / 2 - frame.h / 2) * k, width: w * k, height: h * k });
   return (
     <>
-      <i data-her="" style={lies(all.her)} />
+      <i data-she="" style={lies(all.her)} />
       <i data-it="" style={lies(all.it)} />
     </>
   );

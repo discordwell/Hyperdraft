@@ -647,7 +647,7 @@ function begins(app: HTMLElement, b: Brought, act: number, rate: number): Going 
   const better = pair === null ? null : practised(g, pair);
   const spot = (of: string): Box | null => { const el = app.querySelector(of); return el === null ? null : boxOf(app, el); };
   // Where she is in the picture, and what is in it that a choice takes from or gives to.
-  const [her, it] = [spot("[data-her]"), spot("[data-it]")];
+  const [her, it] = [spot("[data-she]"), spot("[data-it]")];
   const given = b.gone.flatMap((uid) => {
     const el = app.querySelector(`[data-card-uid="${uid}"][data-card-zone="unknown"]`);
     const c = el === null ? null : copied(g, el);
