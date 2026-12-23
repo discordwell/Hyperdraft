@@ -37,10 +37,10 @@ export function fightScene(room: Element | null, bout: Bout, at: Layout, { best,
     if (last && hard > 0.2) burst(layer, { x: to.x, y: to.y - 6 * px, way: -90, wide: 170, shape: 'puff', n: Math.round(2 + 4 * hard), ink: ['#fbf4e2', '#e6d6ba'], far: 80 * px, sinks: -12 * px, size: 0.8 * Math.max(0.6, px), ms: 620, after: ms + bout.hold + 250 });
     shakes(room, (last ? 1 + 8 * hard : 1.6) * Math.max(0.6, px), way, ms);
     say(breed === 'fluffy' ? 'flop' : 'hit', { after: ms * on, gain: last ? -7 + 7 * hard : -9, pan, theirs });
-    if (last && hard > 0.62) say('slam', { after: ms * on, gain: -6 + 6 * hard, pan, theirs });
+    if (last && hard > 0.78) say('slam', { after: ms * on, gain: -6 + 6 * hard, pan, theirs });
   });
   const decided = bout.hits[bout.hits.length - 1];
-  say(hard > 0.5 ? 'yowl' : 'mew', { after: decided * on + 0.05, pan: panOf(to.x, at), theirs, gain: -2 + 2 * hard });
+  say(hard > 0.7 ? 'yowl' : 'mew', { after: decided * on + 0.05, pan: panOf(to.x, at), theirs, gain: -2 + 2 * hard });
   if (loser === 'you' && hard > 0.4) say('hurt', { after: decided * on, gain: -6 + 5 * hard });
   const curtain = room?.querySelectorAll('.cats-curtain')[loser === 'foe' ? 0 : 1];
   moves(curtain, [0, 1, -0.6, 0.35, -0.18, 0].map((n) => ({ transform: `rotate(${(-way * n * (0.5 + 2.3 * hard)).toFixed(2)}deg)` })), 1100, { delay: decided + bout.hold, easing: 'ease-in-out' });
