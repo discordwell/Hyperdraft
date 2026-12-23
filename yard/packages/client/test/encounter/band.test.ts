@@ -213,10 +213,11 @@ describe("the way through by fighting (rule 181, ruling 5)", () => {
     expect((await bandMarkup(referenceSession("v2-elite"))).band).not.toContain("data-fist");
   });
 
-  it("stamps a case passed by fighting PASSED, and one cracked CASE CLOSED", () => {
-    const ended = (way: "passed" | "cracked" | null) => encounterCues.encounterEnded!({ e: "encounterEnded", result: way === null ? "loss" : "victory", way, turn: 5 }, {} as Delivered);
-    expect(ended("passed")).toMatchObject({ fx: "stamp", text: "CASE CLOSED" });
-    expect(ended("cracked")).toMatchObject({ fx: "stamp", text: "CASE CLOSED" });
+  it("stamps a case passed by fighting CASE CLOSED like one cracked, and one that pays nothing any more EMPTY-HANDED", () => {
+    const ended = (way: "passed" | "cracked" | "unpaid" | null) => encounterCues.encounterEnded!({ e: "encounterEnded", result: way === null ? "loss" : "victory", way, turn: 5 }, {} as Delivered);
+    expect(ended("passed")).toEqual({ fx: "closed", words: "CASE CLOSED" });
+    expect(ended("cracked")).toEqual({ fx: "closed", words: "CASE CLOSED" });
+    expect(ended("unpaid")).toEqual({ fx: "closed", words: "EMPTY-HANDED" });
     expect(ended(null)).toBeNull();
   });
 });

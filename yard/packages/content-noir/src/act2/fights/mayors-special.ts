@@ -4,7 +4,8 @@
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, stepKey } from "@yard/core";
-import { LAST_WAVE_TURN, action, attack, cycle, defeat, exposes, fleeAll, heHesitates, later, onceFilled, says, step, stoppedBy, summon, symbols, takesOff, together, wave } from "../../dsl.ts";
+import { LAST_WAVE_TURN, action, attack, cycle, defeat, exposes, fleeAll, heHesitates, later, onHard, onceFilled, saysOnHard, step, stoppedBy, summon, symbols, takesOff, together, wave } from "../../dsl.ts";
+import type { CaseRules } from "@yard/mechanics";
 import { TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
 import { PAYROLL_FIGURE, PLATES_READ, RANG_BOSS, SURVEY_READ } from "../flags.ts";
@@ -22,10 +23,14 @@ const TRAIN = stepKey("stop_the_train");
 const MENDS = 8;
 /** What each other person in the room puts on his speech. */
 const EACH = 7;
+const EACH_ON_HARD = 9;
 /** How much he takes off at once: of the book, and with that read, of stopping his train. */
 const STRUCK = 3;
 /** How many well-wishers the halts bring aboard at once. */
 const WISHERS = 2;
+
+const rule = (each: number): CaseRules => ({ says: { line: `Everyone clapping mends him ${MENDS}, and puts ${each} on his speech.`, short: `Each clap: mends ${MENDS}, speech +${each}` } });
+const speech = (base: number, per: number) => attack({ base, per, of: { count: "enemies" } });
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const claps = action("claps", "Claps for Him", [{ op: "mend", amount: MENDS, target: { sel: "named", enemy: HALE } }]);
@@ -39,8 +44,8 @@ const people: readonly EnemyDef[] = [
   {
     id: HALE, name: "Mayor Hale", acts: [2], role: "boss", hp: 227, triggers: [],
     pattern: cycle([], [
-      // 12, and EACH for each other person in the room.
-      action("speech_to_the_folks", "Speech", [attack({ base: 5, per: EACH, of: { count: "enemies" } })], "club"),
+      // 12 (20 on Hard), and EACH for each other person in the room.
+      onHard([speech(11, EACH_ON_HARD)], action("speech_to_the_folks", "Speech", [speech(5, EACH)], "club")),
       struck,
       action("cuts_the_ribbon", "Cuts the Ribbon", [attack(18, 2)], "knife"),
     ], [onceFilled(BOOK, struck, waved), onceFilled(TRAIN, waved, action("off_the_record", "Off the Record", [attack(24)], "club"))]),
@@ -56,7 +61,7 @@ const halt = action("a_halt", "A Halt", [summon(WISHER, 1, WISHERS)]);
 export const mayorsSpecial: Fight = {
   kase: {
     id: MAYORS_SPECIAL, name: "The Mayor's Special", act: 2, tier: "boss", street: false,
-    mech: says(`Everyone clapping mends him ${MENDS}, and puts ${EACH} on his speech.`, `Each clap: mends ${MENDS}, speech +${EACH}`),
+    mech: saysOnHard(rule(EACH), rule(EACH_ON_HARD)),
     place: { plate: "bg/case/the_mayors_special", mirror: false, ways: [] },
     opening: null,
     people: [],

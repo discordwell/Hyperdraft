@@ -19,6 +19,7 @@ import { skin } from "../shared/theme/skin.ts";
 import type { Weight } from "../shared/theme/weight.ts";
 import { ACT_LEAD, FALL_LANDS_MS, HARD_LEAD, actLead, heavyBlow, joltOf, stepOutMs, stopOf, weightOf } from "../shared/theme/weight.ts";
 import type { Fells } from "../shared/timeline/blows.ts";
+import { CLOSED_AT } from "../shared/timeline/durations.ts";
 import type { AugiePose } from "../shared/theme/poses.ts";
 import { Channel, Steps, ease, strides } from "./motion.ts";
 import type { Ease } from "./motion.ts";
@@ -259,8 +260,13 @@ const LYING_VALUE = 0.55;
 const DARK_VALUE = 0.16;
 const BEAM_MS = 420;
 
-/** A boss holds its defeat painting this long before it crumples, inks and drains. */
-const BOSS_FALL = 400;
+/** The last man of a fight lies where he fell as the case closes over him: the light goes off him in this, and he is there till the page is gone. */
+const LIGHT_OFF = 300;
+const LIES_ON = 20000;
+const CLOSED_VALUE = 0.3;
+const DARK_EVERY = 90;
+/** A boss with a painting of it goes down into it over this long. */
+const BOSS_FALL = 240;
 /**
  * A figure falls into a painting of its fall (a `defeat`; Augie's stagger as a loss ends) over this long: the new painting
  * starts where the one before had its head and comes down faster and faster, landing with dust (art top-up 4).
@@ -2174,7 +2180,7 @@ export class Director {
    * it falls (4.7). Fled: stumbles and backs off to the right into the dark (§8.5), still facing the fight: nothing is
    * mirrored (the maintainer's ruling, 2026-12-03).
    */
-  defeat(uid: number, how: "killed" | "fled", t: number, getsUp = false): void {
+  defeat(uid: number, how: "killed" | "fled", t: number, getsUp = false, last = false): void {
     const r = this.rigs.get(uid);
     if (r === undefined) return;
     if (getsUp) {
@@ -2202,9 +2208,12 @@ export class Director {
     // Everybody else with a body of his own goes over by his joints, onto his back (the lead, 2026-12-22): he leaned back
     // from the blow and was gone within a tenth of a second, in every fight.
     const jointed = this.env.jointed?.(uid, "defeat") === true;
+    // The last man of a fight, and a boss, stay lying: no ink and no wipe, only the light goes.
+    const lies = how === "killed" && (last || boss) && (falls || jointed);
     if (this.reduced) {
-      if (how === "killed") r.pose.cut(t, falls ? "defeat" : "hit");
-      r.leaveAt = t + beat.reducedHold;
+      if (how === "killed") r.pose.cut(t, falls || jointed ? "defeat" : "hit");
+      if (lies) r.value.place(CLOSED_VALUE);
+      r.leaveAt = t + (lies ? LIES_ON : beat.reducedHold);
       return;
     }
     if (how === "killed" && falls && !jointed && mannerOf(r.id) !== null) {
@@ -2213,7 +2222,14 @@ export class Director {
       r.knock.set(t, r.knock.at(t));
       r.drain.to(t + RUN.from, RUN.ms, 1, ease.in);
       r.leaveAt = t + RUN.from + RUN.ms;
-    } else if (how === "killed" && (falls || jointed) && !boss) {
+    } else if (lies) {
+      const ms = jointed ? FALL_LANDS_MS : boss ? BOSS_FALL : FALL_MS;
+      r.pose.cut(t, "defeat");
+      r.knock.set(t, r.knock.at(t));
+      this.fallInto(r, t, ms);
+      r.value.to(t + ms, LIGHT_OFF, CLOSED_VALUE, ease.inOut);
+      r.leaveAt = t + LIES_ON;
+    } else if (how === "killed" && (falls || jointed)) {
       const ms = jointed ? FALL_LANDS_MS : FALL_MS;
       r.pose.cut(t, "defeat");
       r.knock.set(t, r.knock.at(t));
@@ -2228,21 +2244,14 @@ export class Director {
       }
       r.leaveAt = ink + 30 + FALLEN_DRAIN;
     } else if (how === "killed") {
-      // A boss holds its defeat painting before it goes (named, 4.10: 400 to 800 ms).
-      // One with no painting of it goes over by his joints, which takes longer, and lies there as long.
-      const at = boss ? BOSS_FALL + (jointed ? FALL_LANDS_MS : 0) : 0;
-      r.pose.cut(t, boss ? "defeat" : "hit");
+      r.pose.cut(t, "hit");
       r.knock.set(t, r.knock.at(t));
-      if (boss) this.fallInto(r, t, jointed ? FALL_LANDS_MS : FALL_MS);
-      r.squash.to(t + at + 60, 220, 0.12, ease.out);
-      r.tilt.to(t + at + 60, 220, -this.lv(6 * DEG), ease.out);
-      if (boss && jointed) r.alpha.to(t + at + beat.drainAt, beat.gone - beat.drainAt, 0, ease.inOut);
-      else {
-        r.ink.cut(t + at + beat.inkAt, true);
-        r.drain.to(t + at + beat.drainAt, beat.gone - beat.drainAt, 1, ease.inOut);
-      }
-      this.dust(r, t + at + 160, 1.2);
-      r.leaveAt = t + at + beat.gone;
+      r.squash.to(t + 60, 220, 0.12, ease.out);
+      r.tilt.to(t + 60, 220, -this.lv(6 * DEG), ease.out);
+      r.ink.cut(t + beat.inkAt, true);
+      r.drain.to(t + beat.drainAt, beat.gone - beat.drainAt, 1, ease.inOut);
+      this.dust(r, t + 160, 1.2);
+      r.leaveAt = t + beat.gone;
     } else {
       const s = this.scale();
       const b = CLASS[r.weight].bob;
@@ -2311,6 +2320,15 @@ export class Director {
     const a = this.rigs.get("augie");
     if (result === "victory") {
       this.light("augie", t);
+      // Whoever still stands lets his arms sink and loses the light, one after another, and the stamp is felt (`CLOSED_AT`).
+      const left = [...this.rigs.values()].filter((r) => r.who !== "augie" && r.kind === "fighter" && r.leaveAt === null);
+      left.forEach((r, i) => {
+        r.pose.cut(Math.max(t + DARK_EVERY * i, r.pose.lastAt()), r.rest);
+        if (this.reduced) r.value.place(CLOSED_VALUE);
+        else r.value.to(t + DARK_EVERY * i, LIGHT_OFF, CLOSED_VALUE, ease.inOut);
+        r.pool.to(t + DARK_EVERY * i, LIGHT_OFF, 0, ease.inOut);
+      });
+      this.punch(t + CLOSED_AT, 1, 3, 8);
       return;
     }
     if (a === undefined) return;

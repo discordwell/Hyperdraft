@@ -16,7 +16,7 @@ import { keyOf } from "../shared/app/legal.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import type { CardMarks } from "../shared/ui/card/Card.tsx";
-import { Card } from "../shared/ui/card/Card.tsx";
+import { Card, overBand } from "../shared/ui/card/Card.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { aimedFace, cardNow, cardWords } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
@@ -50,7 +50,7 @@ const underName = (w: number): number => (w < 136 ? 32 : 38);
 
 /**
  * Where a selected card's controls stand: on its top, under its name, when the press that selected it landed on its lower
- * half (the spend band, the text), on its foot otherwise and for a key, so no control appears under the pointer.
+ * half (the spend band, the text), over its symbols otherwise and for a key, so no control appears under the pointer.
  */
 export function controlsAt(pressY: number | null, cardH: number): "top" | "foot" {
   return pressY !== null && pressY > cardH / 2 ? "top" : "foot";
@@ -165,13 +165,13 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
       {selected && !choosing && (
         // The selected card's controls sit on the card, never over a plate's preview cut (the plates stand right over
         // the hand since the stage shows the whole picture: the maintainer's ruling, 2026-12-03), and never where the
-        // press that selected it was: on its foot after a press on its upper half or a key, over its picture after a
+        // press that selected it was: over its symbols after a press on its upper half or a key, over its picture after a
         // press on its lower half, so the next click there cannot play it by accident. Regression (screen look 1,
         // 2026-12-04): a press on the symbol band selected the card and put PLAY under the pointer. Its name stays in
         // sight above them, and why it cannot be played is said over its picture, whichever half was pressed.
         <>
           {reason !== null && controls === "foot" && <div style={{ ...row, left: big.x - r.x, width: big.w, top: ctlTop }}>{reason}</div>}
-          <div className="row enc-controls" data-card-controls={uid} data-words="prompt" data-controls-at={controls} style={{ ...row, ...(controls === "top" ? { top: ctlTop } : { bottom: RAISED.rise + 3 }) }}>
+          <div className="row enc-controls" data-card-controls={uid} data-words="prompt" data-controls-at={controls} style={{ ...row, ...(controls === "top" ? { top: ctlTop } : { bottom: RAISED.rise + (overBand(r.w) + 2) * RAISED.k }) }}>
             {control.kind === "play" && (
               <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1 }}>
                 {keyWord}PLAY ▲

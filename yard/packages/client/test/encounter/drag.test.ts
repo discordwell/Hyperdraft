@@ -3,8 +3,11 @@
 // it; with several targets and none under it, it asks for one.
 
 import { describe, expect, it } from "vitest";
-import { AIM_LIFT, drop, hitTest } from "../../src/encounter/drag.ts";
+import { noir } from "@yard/content-noir";
+import { AIM_LIFT, drop, hitTest, placeTakes } from "../../src/encounter/drag.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
+import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
+import { testStore } from "../shared/store-runs.ts";
 import { cellar, enc, frameAt, s1, uidOf } from "./helpers.ts";
 
 const center = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
@@ -41,6 +44,20 @@ describe("dragging a card", () => {
     store.timeline.finish();
     expect(store.getSnapshot().staging.spend).toEqual([]);
     expect(enc(store).block).toBe(5);
+  });
+
+  // Regression (a player, 2026-12-23): in the Wake a Jab let go on the place that asks for lips was played at the mourner, for 6.
+  it("sends a card home from a place it does not fit, a mourner's or a step's", () => {
+    const { store } = testStore();
+    store.load(firstTurnSession(noir, "the_wake_for_augie_sloane" as never));
+    const m = encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!;
+    const jab = uidOf(store, "Jab");
+    const home = { zone: null, target: null };
+    const places = enc(store).enemies.map((e) => ({ uid: e.uid, asks: e.answer?.symbol, takes: placeTakes(m, jab, { answerOf: String(e.uid) }) }));
+    expect(places.map((p) => p.asks)).toEqual(["lips", "lens", "book", "boot", "key"]);
+    for (const p of places) expect(p.takes, `a boot where ${p.asks} is asked`).toEqual(p.asks === "boot" ? { zone: "answer", target: p.uid } : home);
+    expect(placeTakes(m, jab, { stepKey: "sign_your_own_book" })).toEqual(home);
+    expect(placeTakes(m, jab, { stepKey: "serve_the_papers" }).zone).toBe("spend");
   });
 
   it("asks for a target when the card has several and none is under it", () => {

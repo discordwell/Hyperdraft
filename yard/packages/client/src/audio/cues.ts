@@ -8,7 +8,7 @@ import type { Actor, EventOf, MarkKind } from "../shared/timeline/cue.ts";
 import type { ScreenKind } from "../shared/app/store.ts";
 import type { Blow } from "../shared/timeline/blows.ts";
 import { goesOn } from "../shared/timeline/blows.ts";
-import { HAND_OUT_EVERY, STAMP } from "../shared/timeline/durations.ts";
+import { CLOSED_AT, HAND_OUT_EVERY, STAMP } from "../shared/timeline/durations.ts";
 import { FALL_LANDS_MS, weightOf } from "../shared/theme/weight.ts";
 import { DEEP, cardBlow, deepOf, foeBlow, guardOf, heftOf, loudOf, lowOf } from "./blows.ts";
 import type { SoundId } from "./patches.ts";
@@ -229,10 +229,10 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   // BRIEF 5.4: "I don't want a timer"). The new hand's cards make their draws.
   turnStarted: "silent",
   // The best sound in the game: the tune gives way to it, and comes back when it has rung out.
-  encounterEnded: (e) => (e.result === "victory" ? one("case.closed", { note: 0, duck: { db: -22, holdMs: 1900, upMs: 1600 } }) : one("run.lost", { stopMusic: true })),
+  encounterEnded: (e) => (e.result === "victory" ? one("case.closed", { note: 0, delay: CLOSED_AT, duck: { db: -22, holdMs: 1900, upMs: 1600 } }) : one("run.lost", { stopMusic: true })),
   // Paid out, the coins are heard one by one as each lands (`coin`): the till rings with the last of them, and elsewhere
-  // it is his hand in his pocket.
-  gold: (e, c) => (e.delta < 0 && c.screen === "fence" ? one("shop.sold", { delay: 280 + 60 * Math.max(2, Math.min(7, Math.round(-e.delta / 15) - 1)) }) : one("coins", { ...(e.delta < 0 && c.screen === "board" ? { detune: -200 } : {}), db: Math.min(3, Math.log2(Math.max(1, Math.abs(e.delta)) / 20)) })),
+  // it is his hand in his pocket. A closed case's are heard one by one too, as they land in the purse (encounter/fx/fx.ts).
+  gold: (e, c) => (e.delta > 0 && c.screen === "encounter" && c.within.includes("reward") ? none : e.delta < 0 && c.screen === "fence" ? one("shop.sold", { delay: 280 + 60 * Math.max(2, Math.min(7, Math.round(-e.delta / 15) - 1)) }) : one("coins", { ...(e.delta < 0 && c.screen === "board" ? { detune: -200 } : {}), db: Math.min(3, Math.log2(Math.max(1, Math.abs(e.delta)) / 20)) })),
   flag: "silent",
   relic: (_, c) => one("relic.set", { note: 0, delay: 160 * c.nth }),
   piece: () => one("relic.set", { note: 0 }),

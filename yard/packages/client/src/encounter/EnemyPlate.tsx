@@ -116,7 +116,7 @@ export function Enemies(props: PlatesProps) {
 /** What he has after changing places with you as this turn ends, or null when it is not him, or not this turn. */
 const swapOf = (plan: ScreenPlan | null, uid: number): number | null => (plan?.plan.trade?.foe === uid ? plan.plan.trade.had : null);
 
-/** The plate of one lying beaten (core engine/down.ts), where his stood: his face, when he gets up and with how much health. */
+/** The plate of one lying beaten (core engine/down.ts), where his stood: his face, when he gets up and with how much health. A change of places gets him up as this turn ends, with yours (`swap`). */
 function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; readonly aim: Aim; readonly swap: number | null; readonly reduced: boolean }) {
   const { m, d } = props;
   const store = useStore();
@@ -128,9 +128,10 @@ function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; read
   const known = who ?? snap.knownEnemies.get(d.uid) ?? null;
   const figure = snap.knownEnemies.get(d.uid)?.figure ?? null;
   const person = known?.cast == null ? null : (CAST[known.cast] ?? null);
-  const turns = d.up - m.pv.turn;
+  const turns = props.swap === null ? d.up - m.pv.turn : 1;
+  const hp = props.swap ?? who?.hp;
   const when = turns <= 1 ? "Up next turn" : `Up in ${turns} turns`;
-  const tip = useTip({ title: m.enemyName(d.uid), line: `Down. Gets up ${turns <= 1 ? "as your next turn starts" : `in ${turns} turns`}${who === undefined ? "" : `, with ${who.hp} health`}.` }, { reduced: props.reduced });
+  const tip = useTip({ title: m.enemyName(d.uid), line: `Down. Gets up ${turns <= 1 ? "as your next turn starts" : `in ${turns} turns`}${hp === undefined ? "" : `, with ${hp} health`}.` }, { reduced: props.reduced });
   return (
     <div data-lying-uid={d.uid} data-up={d.up} role="group" aria-label={`${m.enemyName(d.uid)}. ${when}.`} {...tip} {...(key === undefined ? {} : { onClick: () => store.press(key), onPointerEnter: () => store.setAimAt(d.uid) })} style={plateAt(m.layout, d.plate, { ...(key === undefined ? {} : { cursor: "crosshair", outline: "3px dashed var(--aim-ring)", outlineOffset: 3 }), display: "flex", alignItems: "center", gap: 6 * u, zIndex: "var(--z-live)" })}>
       <span style={{ display: "inline-flex", filter: "grayscale(1) brightness(0.75)" }}>
