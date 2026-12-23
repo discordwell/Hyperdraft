@@ -78,12 +78,15 @@ export const own: OwnPlan = {
   sets,
   from: Object.fromEntries([...apart].map((d) => [d.id, `A hard fight, a Wreck or the shop, while your deck has ${meeting(d).map((c) => c.name).join(" or ")}.`])),
   stops: {
+    shop: { gives: ["Buys one card from you a visit, at half its price."] },
     pickup: {
+      instead: true,
       gives: ["Two riders, and you stop for one of them. She brings one more carriage and her help, for the rest of the run.", "The one you leave stands at the act's next Pick-up.", `With ${numberWord(t.cap)} carriages you get ${t.pickUpAtCap} ${money} in place of the carriage.`],
       hidden: [{ title: "Who the riders are", lines: ridersSaid() }],
     },
-    find: { gives: wreckSaid(), offers: [{ how: "choose", draws }] },
+    find: { instead: true, gives: wreckSaid(), offers: [{ how: "choose", draws }] },
     unknown: {
+      instead: true,
       gives: ["You see what it is when you reach it. None comes twice in a run, but for the Devil with an offer."],
       hidden: [
         { title: "What an Unknown can be", lines: unknownsSaid() },
