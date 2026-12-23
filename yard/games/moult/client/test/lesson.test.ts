@@ -19,8 +19,8 @@ import type { Page } from "../lesson/way.ts";
 import { begin, comes, isDue, isNext, leave } from "../lesson/way.ts";
 
 const engine = withLesson(plain);
-/** All that is seen: what End turn costs her is counted when it is asked. */
-const told = (o: unknown) => ({ ...(o as Tried), ends: (o as Tried).ends?.(null) });
+/** All that is seen: what End turn costs her, and how she wakes, is counted when it is asked. */
+const told = (o: unknown) => ({ ...(o as Tried), ends: (o as Tried).ends?.(null), wakes: (o as Tried).wakes?.() });
 type Seen = { readonly state: GameState; readonly o: Observation; readonly lesson: Lesson };
 type Way = { readonly keys: readonly string[]; readonly seen: readonly Seen[]; readonly end: Ends };
 
