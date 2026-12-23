@@ -1,0 +1,110 @@
+// What a debt asks, as pictures over the line as it lies (mechanics/feats.ts `asked`): the feats that pay it, trick by
+// trick in the kinds' own signs, each lit once the line has it for him. His Bailiff wears it over his head; a debt whose
+// Bailiff is not on the stage has it beside the counter, by its god's mark. The landing that pays him turns the feat it
+// pays with into a lit stamp, before it is made; a feat spent on another debt is struck.
+
+import type { CSSProperties } from "react";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import type { AskWay } from "../mechanics/feats.ts";
+import type { FightMech, Kind } from "./shape.tsx";
+import { KINDS, godGlyph, kindGlyph } from "./shape.tsx";
+import { UNSURE, wouldCome } from "./num.tsx";
+import type { Numbers } from "./would.ts";
+
+/** The most tricks drawn one by one; a longer feat is each kind's sign over as many pips as it asks of it. */
+export const DRAWN_MOST = 8;
+
+/** What the card looked at would make of one debt's feats. */
+export type AsksThen = Numbers["debts"][string] | null;
+type WayThen = Extract<AsksThen, readonly unknown[]>[number];
+
+/** A trick she has for him is marked under its sign, since every kind's sign keeps its own colour; in a feat that pays, the signs are dark on the stamp. */
+const LIT: CSSProperties = { boxShadow: "0 2px 0 var(--hot)" };
+const NOT_YET: CSSProperties = { opacity: 0.7 };
+const ON_STAMP: CSSProperties = { filter: "brightness(0)" };
+
+/** One feat: every trick it asks for, in his kind's order. */
+function Way(props: { readonly way: AskWay; readonly then: WayThen | undefined; readonly px: number }) {
+  const { way, then, px } = props;
+  const will = then !== undefined && then !== UNSURE ? then : null;
+  const would = !way.pays && will?.pays === true;
+  const spent = way.spent || will?.spent === true;
+  /** Whether the line has a trick for him, or a card looked at would bring or take it. */
+  const at = way.tricks.map((t, i) => ({ ...t, comes: !t.has && will?.tricks[i]?.has === true, goes: t.has && will?.tricks[i]?.has === false, kind: t.kind ?? (will === null || will.tricks[i]?.kind === UNSURE ? null : (will.tricks[i]?.kind ?? null)) }));
+  const ink = (t: { readonly has: boolean; readonly comes: boolean; readonly goes: boolean }): CSSProperties => (way.pays ? ON_STAMP : t.comes ? { ...LIT, ...wouldCome() } : t.has ? { ...LIT, ...(t.goes ? { opacity: 0.35 } : {}) } : NOT_YET);
+  const byKind = at.length > DRAWN_MOST;
+  return (
+    <span
+      data-ask={way.feat}
+      {...(way.pays ? { "data-pays": "" } : would ? { "data-would-pay": "" } : {})}
+      {...(spent ? { "data-spent": "" } : {})}
+      style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: byKind ? Math.round(px / 3) : 2, padding: "2px 4px", borderRadius: 4, ...(way.pays ? { background: "var(--hot)", color: "var(--on-hot)" } : would ? { boxShadow: "0 0 0 2px var(--hot)" } : {}), ...(spent ? { opacity: 0.55 } : {}) }}
+    >
+      {byKind
+        ? KINDS.map((k) => {
+            const his = at.filter((t) => t.kind === k);
+            const all = his.every((t) => t.has);
+            return (
+              <span key={k} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 1 }}>
+                <span style={{ display: "inline-flex", ...(way.pays ? ON_STAMP : all ? LIT : NOT_YET) }}>
+                  <Glyph name={kindGlyph(k)} size={px} />
+                </span>
+                <span style={{ display: "flex", gap: 1 }}>
+                  {his.map((t, i) => (
+                    <span key={i} data-had={t.has} style={{ width: 4, height: 4, borderRadius: "50%", boxSizing: "border-box", border: "1px solid currentColor", ...(t.has || t.comes ? { background: "currentColor" } : {}), ...(t.comes ? wouldCome() : t.goes ? { opacity: 0.35 } : {}) }} />
+                  ))}
+                </span>
+              </span>
+            );
+          })
+        : at.map((t, i) => (
+            <span key={i} data-had={t.has} style={{ display: "inline-flex", ...ink(t) }}>
+              <Glyph name={t.kind === null ? "otherkind" : kindGlyph(t.kind)} size={px} />
+            </span>
+          ))}
+      {spent && <span aria-hidden="true" data-struck="" style={{ position: "absolute", left: 0, right: 0, top: "50%", borderTop: "2px solid var(--paper)", ...(way.spent ? {} : wouldCome("var(--paper)")) }} />}
+    </span>
+  );
+}
+
+/** The feats that pay a debt, over the line as it lies: the one this landing pays him with alone, once it does. */
+export function Asks(props: { readonly ways: readonly AskWay[]; readonly then: AsksThen; readonly px: number; readonly style?: CSSProperties }) {
+  const paying = props.ways.filter((w) => w.pays);
+  const ways = paying.length > 0 ? paying : props.ways;
+  const then: readonly WayThen[] = props.then === null || props.then === UNSURE ? [] : props.then;
+  return (
+    <span data-asks="" aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap", lineHeight: 1, color: "var(--paper)", filter: "drop-shadow(0 1px 1px var(--ink))", ...props.style }}>
+      {ways.map((w, i) => (
+        <span key={w.feat} style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+          {i > 0 && <span style={{ fontSize: Math.round(props.px * 0.75), opacity: 0.8 }}>or</span>}
+          <Way way={w} then={then.find((x) => x !== UNSURE && x.feat === w.feat)} px={props.px} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** The debt a Bailiff on the stage stands for, by his uid, or null. */
+export const debtOn = (mech: Pick<FightMech, "debt"> | null, uid: number): FightMech["debt"]["owed"][number] | null => mech?.debt.owed.find((d) => d.stands === uid) ?? null;
+
+/** The debts whose Bailiff is not on the stage, each its god's mark and what it asks. */
+export function AsksElsewhere(props: { readonly debt: FightMech["debt"]; readonly then: Numbers["debts"] | null; readonly px: number }) {
+  return (
+    <>
+      {props.debt.owed.flatMap((d) =>
+        d.stands !== null || d.ways.length === 0 ? [] : [
+          <span key={d.id} data-debt-asks={d.id} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+            <GodOf god={d.god} px={props.px} />
+            <Asks ways={d.ways} then={props.then?.[String(d.id)] ?? null} px={props.px} />
+          </span>,
+        ],
+      )}
+    </>
+  );
+}
+
+const GodOf = (props: { readonly god: Kind; readonly px: number }) => (
+  <span style={{ display: "inline-flex", color: "var(--game-gods, var(--focus))" }}>
+    <Glyph name={godGlyph(props.god)} size={props.px} />
+  </span>
+);

@@ -752,7 +752,7 @@ describe("the noise's worth at the search's leaf (X4b value)", () => {
     expect(deafDug.every((d) => d > 0)).toBe(true);
     expect(heard.reduce((a, d) => a + d, 0)).toBeLessThan(deafDug.reduce((a, d) => a + d, 0));
     expect(fights.some((_, i) => heard[i]! < NOISE_TUNING.mark && deafDug[i]! >= NOISE_TUNING.mark)).toBe(true);
-  }, 120_000);
+  });
 });
 
 describe("the noise's words", () => {

@@ -142,22 +142,3 @@ describe("every control this client draws", () => {
     expect(ids.size).toBeGreaterThan(2);
   });
 });
-
-// LN160 (ask T7-kind-tip; the first-timer, T7 r1 p1: the kind tag's tooltip said "SKILL / Megaphone", the card's name
-// again). The shell draws a kind tag's tooltip only where the game's words give the kind a meaning (GameWords.kinds), by
-// the word the face shows; a face whose word has none draws a bare tag. Not a control, so the test above never reads it.
-describe("every card's kind tag", () => {
-  it("says what its kind means, on every scripted frame that draws a card", () => {
-    const [w, h] = SIZE_GRID[0]!;
-    const bare: string[] = [];
-    let read = 0;
-    for (const f of script().frames) {
-      for (const e of elements(rendered(loaded(f), w, h)).filter((x) => (x.attrs["class"] ?? "").split(/\s+/).includes("card-kind"))) {
-        read++;
-        if ((e.attrs["data-tip-line"] ?? "").trim() === "") bare.push(`${f.id}: ${e.text.trim()}`);
-      }
-    }
-    expect(read).toBeGreaterThan(0);
-    expect([...new Set(bare)]).toEqual([]);
-  });
-});

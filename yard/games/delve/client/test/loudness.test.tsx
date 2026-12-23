@@ -6,11 +6,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { LOUD, integrated, loudest, mix, moments, truePeak, type Call, type Session } from "../../../../tools/audio/session.ts";
-import type { Settings, SoundAsk } from "../../../../packages/shell/src/game.ts";
+import type { Beat, Settings, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { BEDS } from "../../audio/beds.ts";
 import { SOUNDS, type DelveSound } from "../../audio/cues.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { audioOf } from "../audio.ts";
+import { laidDown } from "../beats.tsx";
 import { heard, type Heard } from "../blow-sounds.ts";
 import type { DelveEvent } from "../shape.tsx";
 import { knocks, takeBeds } from "../skin/quiet.ts";
@@ -38,11 +39,13 @@ it("keeps its ladder: the heaviest blow, a heavy one, what is won, a plain blow,
   const blow = (who: "hero" | "foe:1", amount: number) => heard([{ beat: "hit", who, amount, blocked: false, by: "medium" }], at);
   const block = (step: number, last = false) => heard([], { ...at, event: { e: "mech", by: COURSE, ev: "fired", n: 1 } as unknown as DelveEvent, run: { step, last } });
   const five = (sound: DelveSound): readonly SoundAsk[] => [0, 90, 180, 270, 360].map((after) => ({ sound, after }));
+  const asked = (beats: readonly Beat[]): readonly SoundAsk[] => beats.flatMap((b) => (b.beat === "sound" ? [b as SoundAsk] : []));
   const loud = await moments(AUDIO, {
     ...(Object.fromEntries(SOUNDS.map((sound) => [sound, [{ sound }]])) as unknown as Record<DelveSound, readonly SoundAsk[]>),
     "hers of 30": blow("foe:1", 30), "his of 30": blow("hero", 30), "hers of 15": blow("foe:1", 15), "his of 15": blow("hero", 15), "hers of 9": blow("foe:1", 9), "his of 9": blow("hero", 9),
     "block 1": block(0), "block 2": block(1), "block 4": block(3), "block 7": block(6), "last of 3": block(2, true), "last of 8": block(7, true),
     "a hand dealt": [{ sound: "card.shuffle" }, ...five("card.draw")], "a hand put away": five("card.discard"),
+    "one block wide": asked(laidDown(1, 0)), "two wide": asked(laidDown(2, 0)), "three wide": asked(laidDown(3, 0)),
   }, PLAYED.settings);
   const wrong: string[] = [];
   const over = (a: keyof typeof loud, b: keyof typeof loud, dB: number) => void (loud[a] - loud[b] >= dB || wrong.push(`${a} is ${(loud[a] - loud[b]).toFixed(1)} dB over ${b}, not ${dB}`));
@@ -56,6 +59,10 @@ it("keeps its ladder: the heaviest blow, a heavy one, what is won, a plain blow,
   for (const id of ["swing.pick", "swing.throw", "swing.light"] as const) over("hers of 9", id, 1);
   for (const id of ["wind.snarl", "wind.arm", "wind.stone", "wind.shell"] as const) over("his of 9", id, 1);
   over("his of 15", "wind.boss", 1);
+  // However many blocks a card is laid on, it is under a plain blow.
+  for (const plain of ["hers of 9", "his of 9"] as const) for (const laid of ["one block wide", "two wide", "three wide"] as const) over(plain, laid, 0.5);
+  // 2026-12-23, as asked of what lives at a stall: "under everything else".
+  for (const id of ["stall.sways", "stall.cloth", "dog.tag", "dog.tail"] as const) for (const hers of ["stall.lift", "stall.coin", "stall.slot"] as const) over(hers, id, 0);
   // Her work: each block over the one before it, the last the fullest, and none as soft as a card drawn.
   over("block 2", "block 1", 0);
   for (const [a, b] of [["block 4", "block 2"], ["block 7", "block 4"], ["last of 3", "block 2"], ["last of 8", "block 7"], ["last of 8", "last of 3"], ["block 1", "card.draw"]] as const) over(a, b, 0.5);

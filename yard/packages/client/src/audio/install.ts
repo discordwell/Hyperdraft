@@ -5,6 +5,7 @@
 
 import type { CardId, Content, EnemyId, HowDone } from "@yard/core";
 import { noirCity } from "@yard/content-noir";
+import { pairsMatter } from "../encounter/pairs.ts";
 import { faceOf } from "../shared/app/face.ts";
 import type { Snapshot, Store } from "../shared/app/store.ts";
 import { plateKeyOf, rainsOn } from "../shared/assets/resolve.ts";
@@ -82,6 +83,7 @@ function reads(store: Store): (d: Delivered) => Omit<SoundCtx, "nth" | "within" 
       how,
       kind,
       standing: (d.view.encounter?.enemies.length ?? 0) + (s.stage?.waiting.length ?? 0),
+      pairs: s.obs !== null && pairsMatter(content, s.obs.run),
       floor: id !== undefined && STONE.has(airOf(id)) ? "stone" : "wood",
       screen: s.screen,
     };

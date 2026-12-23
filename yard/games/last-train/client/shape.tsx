@@ -20,9 +20,8 @@
 
 import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
-import type { ActionKey, CardFace, DesignBox, Difficulty, FigureId, Legal, LogEntry, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, CardMark, DesignBox, Difficulty, FigureId, Legal, LogEntry, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
-import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
 import type { TurnAhead } from "../mechanics/train/forecast.ts";
 import type { StopNow } from "../mechanics/road/stops.ts";
@@ -157,11 +156,6 @@ export type FightObs = {
   readonly unreached: Readonly<Record<string, string>>;
   /** The foe the carriages' hits land on first now (aim.ts `aimOf`), or null. */
   readonly aim: number | null;
-  /**
-   * The carriages the foes will go for as the turn is laid out, the cards laid among them: bracketed on the stage, so the
-   * marks move to the carriage a card is laid on the moment it is laid.
-   */
-  readonly aimed: readonly number[];
   /** The carriage every foe goes for in place of the one its move names (foe-words/cars.ts `decoyAt`); absent where none is a decoy. */
   readonly decoy?: number;
   /** The carriage a foe means by "your third carriage", where that is not no. 3: the third loaded one, or the back one of fewer. */
@@ -220,6 +214,8 @@ export type LtView = {
   /** The foe standing on each boarded flatcar, by flatcar as text. */
   readonly boarders: Readonly<Record<string, number>>;
   readonly lays: readonly Lay[];
+  /** The Cinders thrown this turn: the rules lay them on the draw pile as the next turn starts, and she sees them go there now (coal.tsx). */
+  readonly coal: number;
   /** The carriages alight, the cows aboard each and those in the cab (rail/parts.ts). */
   readonly riding: Riding;
 };
@@ -247,6 +243,8 @@ export type Local = {
   readonly won?: Won;
   /** What ends a run's fight in the step playing out: the fall of the foe of this uid, or hers (absent for any other step). */
   readonly falls?: number | "she";
+  /** The fight as its last blow left it, kept until it is said to be over: from then on the replay shows none (slice.tsx `endsOn`). */
+  readonly stood?: LtView;
   /** The land the last fight was fought on (`Land`): from its last foe's fall until her pay is taken, and on the last page of a run lost. */
   readonly land?: Land;
   /** The shop's page or the shed's the last step left stands still for a moment over the chart (going.ts `staysFor`), on its own land. */
@@ -262,7 +260,7 @@ export type Local = {
   readonly picked?: number;
   /** The foes felled this fight whose places the layout keeps, so the rest stand still (absent for none). */
   readonly fallen?: readonly Fallen[];
-  /** The foes the last step both brought in and felled (slice.tsx `briefBy`), drawn while it plays out. */
+  /** The foes the last step brought in whom the page's observation does not hold as it plays out (slice.tsx `briefBy`). */
   readonly brief?: readonly EnemyView[];
   /** The cards made in this fight by uid (slice.tsx `madeBy`): the deck holds none of them (absent for none). */
   readonly made?: Made;
@@ -396,7 +394,7 @@ export type Model = {
   readonly berthed?: BerthSet;
   readonly picked?: number;
   readonly fallen?: readonly Fallen[];
-  /** The foes the last step both brought in and felled (slice.tsx `briefBy`), drawn while it plays out. */
+  /** The foes the last step brought in whom the page's observation does not hold as it plays out (slice.tsx `briefBy`). */
   readonly brief?: readonly EnemyView[];
   readonly made?: Made;
   readonly removing?: true | "sell";
@@ -590,11 +588,41 @@ const MARKS: readonly MarkRule[] = [
   { find: /gains (\d+|a) cows? for every cow/, glyph: "cows", text: (m) => `×${m[1] === "a" ? 2 : Number(m[1]) + 1}` },
 ];
 
-/** What a rule says that its marks don't: the words left once those a mark stands for are taken out. */
+/** The words a mark already says. */
 const PLAIN = /\b(?:Play|deal|gain|draw|generate|and|cards?|cow|s|a)\b|[\s.,;:]/gi;
-const saysMore = (text: string): boolean => MARKS.reduce((t, r) => t.replace(r.find, " "), text).replace(PLAIN, "") !== "";
-/** The sign at the end of a row whose rule says more than it. */
-const MORE = { text: "…" } as const;
+/** For a part with no number in it: the sign of the first of the game's own words it says. */
+const FIRST_WORD: readonly (readonly [RegExp, GlyphName])[] = [[/highball/i, "highball"], [/energy/i, "energy"], [/alight/i, "light"], [/cinder/i, "cinder"], [/heat/i, "heat"], [/cows?\b/i, "cows"], [/hits?\b/i, "guard"], [/couples?|uncouple/i, "couple"], [/hand|draw|cards?/i, "draw"], [/block/i, "guard"], [/carriage/i, "flatcar"]];
+/** Words left out, on a face that has signs for its sentences. */
+export const MORE = { text: "…" } as const;
+/** A row in the least room: its first sign, with the dots before or after it, where its words were left out. */
+export function firstSign(row: readonly CardMark[]): readonly CardMark[] {
+  const first = row.find((m) => m.glyph !== undefined);
+  return first === undefined || row.length < 2 ? row : row[0] === first ? [first, MORE] : [MORE, first];
+}
+/**
+ * One part of a card in signs, two at the most, and dots exactly where its words were left out: before the number where it
+ * waits for something said before it, after it where there is more to it. Regression (a stranger's look at a hand of ten,
+ * 2026-12-23): Graze said "8 Block" for what comes with every third card.
+ */
+function signsOf(text: string): NonNullable<CardFace["marks"]>[number] {
+  if (text.trim() === "") return [];
+  const bare = (s: string): boolean => s.replace(PLAIN, "") === "";
+  const found = MARKS.flatMap((r) => {
+    const m = text.match(r.find);
+    if (m === null) return [];
+    const says = r.text?.(m) ?? m[1];
+    return [{ from: m.index ?? 0, to: (m.index ?? 0) + m[0].length, sign: { glyph: r.glyph, ...(says === undefined ? {} : { text: says }) } }];
+  }).sort((a, b) => a.from - b.from);
+  const first = found[0];
+  if (first === undefined) {
+    const word = FIRST_WORD.map(([find, glyph]) => ({ at: text.search(find), glyph })).filter((w) => w.at >= 0).sort((a, b) => a.at - b.at)[0];
+    return word === undefined ? [MORE] : [{ glyph: word.glyph }, MORE];
+  }
+  if (!bare(text.slice(0, first.from))) return [MORE, first.sign];
+  const next = found.slice(1).find((x) => x.from >= first.to);
+  const two = next !== undefined && bare(text.slice(first.to, next.from)) ? next : undefined;
+  return [first.sign, ...(two === undefined ? [] : [two.sign]), ...(bare(text.slice((two ?? first).to)) ? [] : [MORE])];
+}
 
 /**
  * What a card gives played, and under it what its carriage gives coupled, for a hand too large for the words. Regressions:
@@ -604,12 +632,7 @@ const MORE = { text: "…" } as const;
  */
 function marksIn(text: string): NonNullable<CardFace["marks"]> {
   const [play = "", couple = ""] = text.split(/Couple(?: for \d+)?: /);
-  const rows = [play, couple].map((x) => {
-    const [row = []] = marksOf(x, MARKS, 2);
-    return saysMore(x) ? [...row, MORE] : row;
-  });
-  // A card none of whose words has a mark is its name alone.
-  if (rows.every((row) => row.every((m) => m === MORE))) return [];
+  const rows = [play, couple].map(signsOf);
   return rows.flatMap((row, i) => (row.length === 0 ? [] : [i === 0 ? row : [{ glyph: "couple" }, ...row]]));
 }
 
@@ -633,7 +656,8 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     glyph: c.type === "attack" ? "hit" : c.type === "junk" ? "junk" : "guard",
     cost: c.cost,
     upgraded: plus > 0,
-    marks: marksIn(c.text),
+    // Junk is its name alone: it is never played.
+    marks: c.type === "junk" ? [] : marksIn(c.text),
   };
 }
 

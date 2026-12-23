@@ -2,24 +2,29 @@
 // struck it, who speaks before he strikes and how he falls, what holds, what breaks, and what becomes of the train. It
 // reads the beats and never a time of its own, so a sound is where its picture is, whatever the beats come to be.
 
+import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, CueTable, FigureId, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
-import { LANDS } from "../audio/blows.ts";
+import { hashString } from "../../../packages/shell/src/audio/synth.ts";
+import { BLOWS, LANDS } from "../audio/blows.ts";
 import type { Stuff } from "../audio/blows.ts";
-import type { Mark } from "../audio/marks.ts";
 import type { Fall, Voice } from "../audio/voices.ts";
-import { SPEAKS_MS } from "../audio/voices.ts";
+import { SPEAKS_MS, VOICES } from "../audio/voices.ts";
 import { STRENGTH } from "../content/foes.ts";
+import type { FoeKey } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { TRAIN, flatActs } from "../mechanics/types.ts";
 import type { Sound } from "./audio.ts";
 import { nearEnd } from "./beds.ts";
-import { LAYS_MS, sizeOf, sizeTold } from "./blow.ts";
+import { UP_AGAIN_MS } from "./arrival.ts";
+import type { Size } from "./blow.ts";
+import { LAYS_MS, PLATE_SITS_MS, sizeOf, sizeTold } from "./blow.ts";
 import { GAIN_MS } from "./gains.tsx";
 import { gaitOf } from "./rail/ride.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
+import { BOSSES } from "./said.ts";
 
 type Table = CueTable<Shape>;
 type At = Parameters<Table["beats"]>[1];
@@ -106,6 +111,19 @@ export const FOES: Readonly<Record<string, Foe>> = {
   devil_aboard: { voice: "voice.devil", on: "flesh", falls: "falls.devil", by: "by.whip" },
 };
 
+type GoesBy = { readonly lies: Sound; readonly parts: readonly (readonly [sound: Sound, after: number, how?: Omit<SoundAsk, "sound" | "after">])[] };
+/**
+ * How an act's boss goes, part by part (rail/falls.ts), each so many ms of the stage from his fall on; and what is heard
+ * where the page stands still and he only lies there. The music stops with the Devil's horse, and comes back with his hat.
+ */
+const GOES_BY: Readonly<Record<string, GoesBy>> = {
+  hangman: { lies: "goes.bursts", parts: [["goes.bell", 0, { dip: 14 }], ["goes.screams", 200], ["goes.ploughs", 467, { dip: 10 }], ["goes.bursts", 890, { dip: 18 }]] },
+  hook_car: { lies: "falls.machine", parts: [["train.couple", 180, { rate: 0.8 }], ["falls.machine", 270], ["goes.ploughs", 650, { gain: -6, rate: 1.2 }]] },
+  company_town: { lies: "goes.bursts", parts: [["goes.screams", 200, { dip: 14, rate: 0.86, gain: -3 }], ["goes.house", 540, { dip: 8 }], ["goes.house", 800, { rate: 0.92, dip: 8 }], ["goes.ploughs", 1030, { gain: -2 }], ["goes.bursts", 1240, { rate: 0.94, dip: 18 }]] },
+  devil: { lies: "goes.horse", parts: [["goes.horse", 0, { alone: UP_AGAIN_MS + 250 }], ["goes.thrown", 480], ["goes.hat", UP_AGAIN_MS]] },
+  devil_aboard: { lies: "goes.devil", parts: [["falls.devil", 0, { dip: 14 }], ["goes.devil", 700, { dip: 18 }], ["whistle.long", 1050, { gain: -5 }]] },
+} satisfies Partial<Record<FoeKey, GoesBy>>;
+
 /** How a foe's hits are done (content `how`), heard. */
 const BY_HOW: Readonly<Record<string, Strike>> = { club: "by.club", fist: "by.club", bite: "by.jaws", flame: "by.fire", gun: "by.gun", hook: "by.hook", knife: "by.whip", reach: "by.whip", water: "by.steam" };
 
@@ -141,6 +159,15 @@ function foeOf(who: FigureId, at: At): { readonly enemy: string; readonly action
   return null;
 }
 
+/** The case of the fight a step is in, or "". */
+const caseOf = (at: At): string => (at.obs?.inner.screen.view === "encounter" ? (at.obs.inner.screen.case.id as string) : "");
+
+/** A foe's own voice. */
+export function voiceOf(enemy: string, how: Omit<SoundAsk, "sound"> = {}): SoundAsk {
+  const it = FOES[enemy] ?? MAN;
+  return { sound: it.voice, rate: it.rate ?? 1, ...how };
+}
+
 const isFoe = (who: FigureId): boolean => /^e\d+$/.test(who);
 const isCar = (who: FigureId): boolean => who.startsWith("car:");
 const kindOf = (who: FigureId, at: At): Foe => FOES[foeOf(who, at)?.enemy ?? ""] ?? MAN;
@@ -157,6 +184,14 @@ const partHeld = (cue: Told): boolean => {
   return h.absorbed > 0 && h.amount > h.absorbed;
 };
 
+/** Whether the blow a cue tells is the one that ends the run: her health, told next, is gone. */
+function isLast(cue: Told): boolean {
+  if (cue.t !== "event") return false;
+  const told = (cue.within.at(-1)?.children ?? []).filter((x): x is LtEvent => !isBlock(x));
+  const hp = told.slice(told.indexOf(cue.event) + 1).find((x) => x.e === "hp") as Extract<GameEvent, { e: "hp" }> | undefined;
+  return hp?.unit.unit === "player" && hp.after <= 0;
+}
+
 /** The train's word that a carriage is off it, by whatever took it. */
 const LOST: ReadonlySet<string> = new Set(["loose", "saved", "pull", "tip", "cut", "kick"]);
 const mechIn = (cue: Told): string | null => (cue.t === "event" && cue.event.e === "mech" && (cue.event as { readonly by?: string }).by === TRAIN ? (cue.event as { readonly ev: string }).ev : null);
@@ -168,6 +203,11 @@ const isTorn = (cue: Told, beats: readonly Beat[]): boolean =>
 
 /** How much of each sound is left on a carriage's second turn of the train, and on every one after: they go by at twice the pace, and at four times. */
 const QUIETER = (pace: number): number => (pace >= 4 ? -6 : pace >= 2 ? -3 : 0);
+
+/** What is left of a blow lands so long after Block has begun to give, ms at any speed: iron tears, then the wound; and the plates knock about for as long as they fly. */
+const TEARS_MS = 70;
+/** Her last blow: from it on there is no music, and her wheels are heard no more (audio.ts `hush`). */
+const HER_LAST = { dip: 40, alone: 3000 } as const;
 
 /** The blows of a cue: one body for each thing struck, the first whole and any other a moment after it, under it. */
 function blows(cue: Told, at: At, beats: readonly Beat[], how: Omit<SoundAsk, "sound">): readonly SoundBeat[] {
@@ -181,13 +221,13 @@ function blows(cue: Told, at: At, beats: readonly Beat[], how: Omit<SoundAsk, "s
     return [goesOn(cue) ? ask("held.breaks", { ...how, dip: 4 }) : ask(`held.${Math.min(2, sizeOf(most)) as 0 | 1 | 2}`, { ...how, dip: 2 + 2 * Math.min(2, sizeOf(most)) })];
   }
   const held = partHeld(cue);
-  if (held) out.push(ask("held.breaks", { ...how, gain: gain - 3 }));
+  if (held) out.push(ask("held.breaks", how));
   for (const b of [...hits].sort((x, y) => y.amount - x.amount)) {
     const on = stuffOf(b.who, at);
     if (b.blocked || heard.has(on)) continue;
     const i = heard.size;
     heard.add(on);
-    out.push(ask(`${on}.${sizeTold(b)}`, { ...how, gain: gain - 3 * i, ...(held || i > 0 ? { after: (held ? 45 : 0) + 22 * i } : {}) }));
+    out.push(ask(`${on}.${sizeTold(b)}`, { ...how, gain: gain - 3 * i, ...(held ? { after: TEARS_MS + 22 * i, real: true } : i > 0 ? { after: 22 * i } : {}), ...(b.who === FIG.hero && isLast(cue) ? HER_LAST : {}) }));
   }
   return out;
 }
@@ -217,7 +257,45 @@ function foeActs(who: FigureId, at: At, hits: boolean): readonly Beat[] {
 }
 
 /** What is laid on a figure, by its glyph; anything else is harm. */
-const MARK: Readonly<Record<string, Mark>> = { heat: "mark.heat", drag: "mark.drag", [STRENGTH]: "mark.strong" };
+const MARK: Readonly<Record<string, Sound>> = { heat: "mark.heat", drag: "mark.drag", cinder: "ash.cinder", [STRENGTH]: "mark.strong" };
+
+/**
+ * Beside each sound's three takes: the same voice and the same blow come round the same only after fifteen (a hand's sounds
+ * have as many: touch.ts). The blows of one card, or of one foe's turn, are all at one pitch.
+ */
+const WANDER = [1, 1.025, 0.975, 1.04, 0.985] as const;
+const wanders = (sound: string): boolean => sound in VOICES || sound in BLOWS;
+function wanderOf(cue: Told, at: At): number {
+  if (cue.t === "panel") return 1;
+  const [inside, beside] = cue.t === "block" ? [cue.block, cue.within.at(-1)] : [cue.within.at(-1), cue.within.at(-2)];
+  const was = at.before?.inner;
+  const foes = was?.screen.view === "encounter" ? [was.screen.turn, ...was.screen.enemies.map((e) => e.hp)] : [];
+  return WANDER[hashString([inside?.block, inside?.label, inside === undefined ? 0 : beside?.children.indexOf(inside), was?.run.hp, ...foes].join()) % WANDER.length]!;
+}
+
+/** The size of the largest blow a block tells, or null with none. */
+function mostOf(cue: Told): Size | null {
+  if (cue.t !== "block") return null;
+  const hits = cue.block.children.flatMap((x) => (!isBlock(x) && x.e === "hit" ? [(x as Extract<GameEvent, { e: "hit" }>).amount] : []));
+  return hits.length === 0 ? null : sizeOf(Math.max(...hits));
+}
+
+/** Whether somebody in the fight had this on him before the step: it has been heard, and is said again under its breath. */
+const known = (status: string, at: At): boolean => at.before?.inner.screen.view === "encounter" && at.before.inner.screen.enemies.some((e) => ((e.statuses as Readonly<Record<string, number | undefined>>)[status] ?? 0) > 0);
+
+/** A cue's sounds as they are asked for: never the same twice running, no voice over the scratch it comes before, and what is said every turn softer from the second time on. */
+function settled(cue: Told, at: At, beats: readonly Beat[]): readonly Beat[] {
+  const scratch = mostOf(cue) === 0;
+  return beats.map((b) => {
+    if (b.beat !== "sound") return b;
+    if (b.sound === ("mark.strong" satisfies Sound)) return known(STRENGTH, at) ? { ...b, gain: (b.gain ?? 0) - 6 } : b;
+    if (!wanders(b.sound)) return b;
+    const w = wanderOf(cue, at);
+    // A voice begins as long before its blow at any pitch; a blow lands at its front.
+    const says = b.sound in VOICES;
+    return { ...b, rate: (b.rate ?? 1) * w, ...(says && b.lands !== undefined ? { lands: b.lands * w } : {}), ...(says && scratch ? { gain: (b.gain ?? 0) - 4 } : {}) };
+  });
+}
 
 /** Which of the cue's own sounds stand no longer: what this file says in their place. */
 const REPLACED: ReadonlySet<string> = new Set(["hit.attack", "hit.blocked"] satisfies Sound[]);
@@ -244,7 +322,7 @@ export function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly B
     out.push(b);
   }
   out.push(...blows(cue, at, beats, how));
-  if (torn) out.push(ask("train.torn", { dip: 10 }));
+  if (torn) out.push(ask("train.torn", { dip: 6 }));
   if (mechIn(cue) === "hook") out.push(ask("train.hooked", { dip: 6 }));
   let turns: FigureId | null = null;
   let strikes = false;
@@ -256,23 +334,24 @@ export function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly B
       strikes = true;
       if (!isFoe(b.who)) out.push(...trainStrikes(b, beats));
     }
-    if (b.beat === "guard") out.push(ask(`plates.${b.amount >= 13 ? 2 : b.amount >= 6 ? 1 : 0}`, isFoe(b.who) ? { rate: 0.84, gain: -5 } : {}));
+    if (b.beat === "guard") out.push(ask(`plates.${b.amount >= 13 ? 2 : b.amount >= 6 ? 1 : 0}`, isFoe(b.who) ? { rate: 0.84, gain: -5 } : at.level === "off" ? {} : { after: PLATE_SITS_MS, real: true }));
     // Between fights the page says itself when her health is heard: as it gets to the bar.
     if (b.beat === "heal" && !out.some((x) => x.beat === "sound" && x.sound === "mark.heals")) out.push(ask("mark.heals"));
     if (b.beat === "status" && b.delta > 0) out.push(ask(MARK[b.glyph] ?? "mark.harm", b.glyph === STRENGTH ? { after: GAIN_MS.leaves } : {}));
     if (b.beat === "defeat") {
       const it = kindOf(b.who, at);
-      out.push(ask(it.falls, { rate: it.rate ?? 1, dip: b.weight === "boss" ? 14 : 8 }));
+      const goes = b.by === undefined ? undefined : GOES_BY[foeOf(b.who, at)?.enemy ?? ""];
+      if (goes === undefined) out.push(ask(it.falls, { rate: it.rate ?? 1, dip: b.weight === "boss" ? 14 : 8 }));
+      else out.push(...(at.level === "off" ? [ask(goes.lies, { dip: 14 })] : goes.parts.map(([sound, after, how]) => ask(sound, { after, ...how }))));
     }
-    if (b.beat === "arrive" && isFoe(b.who)) {
-      const it = kindOf(b.who, at);
-      out.push(ask(it.voice, { rate: it.rate ?? 1, gain: -4 }));
-    }
+    // A boss is heard as he stands beside her, which the page knows (board.tsx).
+    // One who comes by a move of his own is heard at the end of it.
+    if (b.beat === "arrive" && isFoe(b.who) && !(at.view.inner.encounter?.turn === 0 && BOSSES.has(caseOf(at)))) out.push({ beat: "sound", ...voiceOf(foeOf(b.who, at)?.enemy ?? "", { gain: -4, ...(b.by === undefined ? {} : { after: b.by.ms }) }) });
     if (b.beat === "scenery" && b.cue === "highball") out.push(ask("train.clatter", { after: (b.after ?? 0) + 60, real: true }));
     if (b.beat === "scenery" && b.cue === "wide") out.push(ask("train.roar", { after: 260, real: true }));
   }
   if (turns !== null) out.push(...foeActs(turns, at, strikes));
-  return out;
+  return settled(cue, at, out);
 }
 
 /** The cue table with what each cue is heard as. */

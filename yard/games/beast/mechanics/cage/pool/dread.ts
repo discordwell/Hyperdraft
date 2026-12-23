@@ -45,5 +45,5 @@ export const DREAD_KINDS = {
   // on none itself, so it does nothing alone, and what lands past a nerve is panic on the bars.
   nightmare_fuel: { name: "Nightmare Fuel", group: "dread", route: "dread", role: "multiplier", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(2, c("creepGrows", 100), c("creepLeft", 100)), upgraded: face(2, c("creepGrowsNow", 100), c("creepLeft", 100)) },
   // B13: each landing lands once more for each copy down.
-  double_feature: { name: "Double Feature", group: "dread", route: "dread", role: "multiplier", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(1, c("doubleTick"), c("creepLoose", 1)), upgraded: face(1, c("doubleTick"), c("creepLoose", 3)) },
+  double_feature: { name: "Double Feature", group: "dread", route: "dread", role: "multiplier", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(1, c("creepLoose", 1), c("doubleTick")), upgraded: face(1, c("creepLoose", 3), c("doubleTick")) },
 } as const satisfies Record<string, Kind>;

@@ -11,6 +11,7 @@
 import { Fragment, useLayoutEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { EnemyId } from "../../../packages/core/src/index.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, IntentChip, PlateModel, Point, Rect, Settings } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -93,7 +94,7 @@ export const FALLS = "falls";
 export function foeAfter(a: TurnAhead | null, uid: number, hp: number): PlateModel["after"] {
   const f = a?.foes[String(uid)];
   if (f === undefined) return undefined;
-  if (f.falls !== null) return { hp: 0, glyph: FALLS };
+  if (f.falls !== null) return { hp: 0 };
   if (!f.sure) return { hp: f.n, mark: "≤" };
   return f.n === hp ? undefined : { hp: f.n };
 }
@@ -129,6 +130,14 @@ export function daisyAfterLine(a: TurnAhead | null, fitting: (key: string) => st
 
 /** Whether a foe never acts this turn: it falls first. */
 export const neverActs = (a: TurnAhead | null, uid: number): boolean => a?.foes[String(uid)]?.falls === "before";
+
+/**
+ * The move of a foe the train fells only after it has struck: the skull last in the row of its signs, so the order is read
+ * from left to right. One felled before it can act has the skull on its body and no move (fight.tsx `FallsMark`).
+ * Regression (a player's run, 2026-12-23): both had the skull on the body, and she took 3 from a foe she held for dead.
+ */
+export const strikesFirst = <C extends Omit<IntentChip, "tip">>(chips: readonly C[], a: TurnAhead | null, uid: number): readonly (C | IntentChip)[] =>
+  a?.foes[String(uid)]?.falls === "after" ? [...chips, { glyph: FALLS, n: null, times: 1, tip: "Then your train fells it." }] : chips;
 
 /** A count's number then, where it changes: the Heat, the Drag. "?" where the turn does not say. */
 export function countAfter(now: number, then: { readonly n: number; readonly sure: boolean } | null): string | null {
@@ -207,7 +216,7 @@ export function CarriageWork(props: { readonly chips: readonly WorkChip[]; reado
   return (
     <span data-work="" data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: cx, ...(props.under === true ? { top: props.over.y + props.over.h + props.gap, transform: "translate(-50%, 0)" } : { top: props.over.y - props.gap, transform: "translate(-50%, -100%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 2, pointerEvents: "none", zIndex: "var(--z-live)" }}>
       {props.chips.map((c) => (
-        <span key={c.glyph} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--game-ring)", fontSize: 15, lineHeight: 1.1, whiteSpace: "nowrap" }}>
+        <span key={c.glyph} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--game-ring)", fontSize: 15.5, lineHeight: 1.1, whiteSpace: "nowrap" }}>
           <Glyph name={c.glyph} size={14} />
           <span>{c.text}</span>
         </span>
@@ -430,7 +439,7 @@ export function BurntAfter(props: { readonly uid: number; readonly plate: Rect; 
   if (b === null || props.a?.foes[String(props.uid)]?.falls != null) return null;
   const { plate, u } = props;
   return (
-    <span data-burnt-of={props.uid} data-burnt={b.falls ? 0 : b.n} data-tip-clear="" aria-hidden="true" className="display" style={{ position: "absolute", left: plate.x + plate.w, top: plate.y + plate.h + 4 * u, transform: "translateX(-100%)", boxSizing: "border-box", height: 26 * u, display: "inline-flex", alignItems: "center", gap: 3, padding: `0 ${6 * u}px`, borderRadius: 6 * u, background: "var(--game-ink-raspberry)", color: "var(--game-ink-white)", border: "1px solid var(--game-ink-plum)", fontSize: 15 * u, lineHeight: 1.1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
+    <span data-burnt-of={props.uid} data-burnt={b.falls ? 0 : b.n} data-tip-clear="" aria-hidden="true" className="display" style={{ position: "absolute", left: plate.x + plate.w, top: plate.y + plate.h + 4 * u, transform: "translateX(-100%)", boxSizing: "border-box", height: 26 * u, display: "inline-flex", alignItems: "center", gap: 3, padding: `0 ${6 * u}px`, borderRadius: 6 * u, background: "var(--game-ink-raspberry)", color: "var(--game-ink-white)", border: "1px solid var(--game-ink-plum)", fontSize: 15.5 * u, lineHeight: 1.1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
       <Glyph name="light" size={14 * u} />
       <svg width={6 * u} height={9 * u} viewBox="0 0 9 13" aria-hidden="true">
         <path d="M1 1L8 6.5L1 12Z" style={{ fill: "currentColor" }} />
@@ -463,12 +472,12 @@ export const cowsLine = (n: number, herd: number): string => (herd === 0 ? "" : 
 /** How far right of the card's number a mark may reach on a carriage `length` long. */
 export function goneRoom(chip: Rect, length: number, clear: readonly Rect[]): number {
   const [x, y] = [chip.x + 16, chip.y + chip.h - 11];
-  const plates = clear.filter((r) => r.x > x && r.y < y + 16 && r.y + r.h > y).map((r) => r.x - 4 - x);
+  const plates = clear.filter((r) => r.x > x && r.y < y + 20 && r.y + r.h > y).map((r) => r.x - 4 - x);
   return Math.min(chip.w / 2 + length / 2 - 16, ...plates);
 }
 
-/** The room a mark's words take: "NEXT TURN", and "NEXT" or "NOW". */
-const GONE_WORDS = { whole: 92, short: 58 } as const;
+/** A mark on a carriage's card, by form: its height, its type, and the room its words take, "NEXT TURN", and "NEXT" or "NOW". */
+const MARK = { desk: { h: 20, px: 15.5, whole: 97, short: 64 }, phone: { h: 16, px: 12, whole: 92, short: 58 } } as const;
 /**
  * The mark on a carriage that will be gone, at the foot of its card right of its number: a flame and when, solid for one
  * alight already, its words as many as the carriage `length` long has room for, short of a plate (`clear`). Regression (a
@@ -476,12 +485,13 @@ const GONE_WORDS = { whole: 92, short: 58 } as const;
  */
 export function GoneMark(props: { readonly at: GoneAt; readonly now: boolean; readonly chip: Rect; readonly length: number; readonly clear: readonly Rect[] }) {
   const { chip } = props;
+  const look = MARK[useForm()];
   const room = goneRoom(chip, props.length, props.clear);
   const hot = props.at === "this";
-  const words = room >= GONE_WORDS.whole ? (hot ? "this turn" : "next turn") : room >= GONE_WORDS.short ? (hot ? "now" : "next") : null;
+  const words = room >= look.whole ? (hot ? "this turn" : "next turn") : room >= look.short ? (hot ? "now" : "next") : null;
   return (
-    <span data-gone={props.at} aria-hidden="true" className="display" style={{ position: "absolute", left: chip.x + 16, top: chip.y + chip.h - 11, display: "inline-flex", alignItems: "center", gap: 2, height: 16, boxSizing: "border-box", padding: words !== null ? "0 4px 0 2px" : "0 1px", borderRadius: 4, background: hot ? "var(--game-ink-raspberry)" : "var(--plate)", color: hot ? "var(--game-ink-white)" : "var(--game-ink-lemon)", border: `1.5px ${props.now ? "solid" : "dashed"} ${hot ? "var(--game-ink-white)" : "var(--game-ink-lemon)"}`, fontSize: 12, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
-      <Glyph name="light" size={12} />
+    <span data-gone={props.at} aria-hidden="true" className="display" style={{ position: "absolute", left: chip.x + 16, top: chip.y + chip.h - 11, display: "inline-flex", alignItems: "center", gap: 2, height: look.h, boxSizing: "border-box", padding: words !== null ? "0 4px 0 2px" : "0 1px", borderRadius: 4, background: hot ? "var(--game-ink-raspberry)" : "var(--plate)", color: hot ? "var(--game-ink-white)" : "var(--game-ink-lemon)", border: `1.5px ${props.now ? "solid" : "dashed"} ${hot ? "var(--game-ink-white)" : "var(--game-ink-lemon)"}`, fontSize: look.px, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
+      <Glyph name="light" size={look.px} />
       {words !== null && <span>{words}</span>}
     </span>
   );
@@ -492,10 +502,11 @@ export function GoneMark(props: { readonly at: GoneAt; readonly now: boolean; re
  * (a player's look, 2026-12-22): seven of them leapt from one carriage to the next, and only a tooltip counted them.
  */
 export function CowsMark(props: { readonly n: number; readonly chip: Rect }) {
+  const look = MARK[useForm()];
   if (props.n === 0) return null;
   return (
-    <span data-cows={props.n} aria-hidden="true" className="display" style={{ position: "absolute", left: props.chip.x - 8, top: props.chip.y - 9, display: "inline-flex", alignItems: "center", gap: 2, height: 18, boxSizing: "border-box", padding: "0 4px 0 2px", borderRadius: 9, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "1.5px solid var(--game-ink-plum)", fontSize: 13, lineHeight: 1, pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
-      <Glyph name="cows" size={14} />
+    <span data-cows={props.n} aria-hidden="true" className="display" style={{ position: "absolute", left: props.chip.x - 8, top: props.chip.y - 9, display: "inline-flex", alignItems: "center", gap: 2, height: look.h + 2, boxSizing: "border-box", padding: "0 5px 0 3px", borderRadius: 11, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "1.5px solid var(--game-ink-plum)", fontSize: look.px, lineHeight: 1, pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
+      <Glyph name="cows" size={look.px + 1} />
       <span>{props.n}</span>
     </span>
   );
@@ -557,11 +568,23 @@ export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: nu
   const tip = useTip({ title: what, line: "Kept for the start of your next turn." }, { focusable: false, page: "t:next-turn" });
   if (n === 0) return null;
   return (
-    <span {...tip} data-next-turn={props.of} data-n={n} role="img" aria-label={`${what} next turn`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 14, lineHeight: 1, opacity: 0.85, whiteSpace: "nowrap", ...(props.corner === true ? { position: "absolute", right: -5, top: -8, padding: "2px 4px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--line)", fontSize: 12, opacity: 1 } : {}) }}>
+    <span {...tip} data-next-turn={props.of} data-n={n} role="img" aria-label={`${what} next turn`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 15.5, lineHeight: 1, opacity: 0.85, whiteSpace: "nowrap", ...(props.corner === true ? { position: "absolute", right: -5, top: -8, padding: "2px 4px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--line)", fontSize: 12, opacity: 1 } : {}) }}>
       <svg width={6} height={9} viewBox="0 0 9 13" aria-hidden="true">
         <path d="M1 1L8 6.5L1 12Z" style={{ fill: "currentColor" }} />
       </svg>
       {`+${n}`}
+    </span>
+  );
+}
+
+/** The energy a card held over a place would leave, beside the gauge for as long as it is held there. `corner`: over the corner of the gauge's plate, on a phone. */
+export function EnergyLeft(props: { readonly n: number; readonly corner?: boolean }) {
+  return (
+    <span data-energy-left={props.n} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 28, lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-ink-lemon)", ...(props.corner === true ? { position: "absolute", right: -7, top: -14, gap: 3, padding: "2px 5px", borderRadius: 5, background: "var(--plate)", border: "1px solid var(--game-ink-lemon)", fontSize: 16 } : {}) }}>
+      <svg width={props.corner === true ? 6 : 10} height={props.corner === true ? 9 : 15} viewBox="0 0 9 13">
+        <path d="M1 1L8 6.5L1 12Z" style={{ fill: "currentColor" }} />
+      </svg>
+      {props.n}
     </span>
   );
 }

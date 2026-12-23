@@ -50,9 +50,9 @@ type Faced = CardFaceView & { readonly uid: number; readonly health?: number };
  * The hand and its piles as the replay has folded them (the presented view): a card leaves the hand as its discard or its
  * lay folds, and a drawn card comes in when its draw folds. A card is faced from the newest observation, else the page's,
  * else the deck, else (one made in a fight that ends as it is drawn) the pack; it can be played only as the newest
- * observation says.
+ * observation says. `coal`: how many of the draw pile are Cinders just thrown there.
  */
-export function presentedHand(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "made">>): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null } | null {
+export function presentedHand(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "made">>): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly coal: number; readonly discard: number | null } | null {
   const page = encounterOf(pageObs(m));
   if (page === null) return null;
   const newest = encounterOf(m.obs);
@@ -69,8 +69,9 @@ export function presentedHand(m: Pick<Model, "obs" | "shown" | "view"> & Partial
     return f === undefined ? [] : [{ ...f, uid, playable: playable.get(uid) ?? false }];
   });
   // Before the fight's first turn has folded in, the piles are not dealt yet: their counts are not known, not 0.
-  if (v === null || v.turn === 0) return { hand, draw: null, discard: null };
-  return { hand, draw: v.unseen.length, discard: v.discard.length };
+  if (v === null || v.turn === 0) return { hand, draw: null, coal: 0, discard: null };
+  const { coal } = m.view!;
+  return { hand, draw: v.unseen.length + coal, coal, discard: v.discard.length };
 }
 
 const CARDS = game.content.cards as Readonly<Record<string, CardDef | undefined>>;
@@ -92,8 +93,11 @@ export function weightOf(def: string): Weight {
   return role === "boss" ? "boss" : role === "elite" ? "heavy" : "medium";
 }
 
-/** The encounter's foes with those the step playing out brought in and felled (`Model.brief`), in the order they came. */
-export const foesOf = (enc: EncounterView, brief: readonly EnemyView[] | undefined): readonly EnemyView[] => (brief === undefined ? enc.enemies : [...enc.enemies, ...brief].sort((a, b) => (a.uid as number) - (b.uid as number)));
+/** The encounter's foes with those the last step brought in whom it does not hold (`Model.brief`), in the order they came. */
+export const foesOf = (enc: EncounterView, brief: readonly EnemyView[] = []): readonly EnemyView[] => {
+  const more = brief.filter((b) => !enc.enemies.some((e) => e.uid === b.uid));
+  return more.length === 0 ? enc.enemies : [...enc.enemies, ...more].sort((a, b) => (a.uid as number) - (b.uid as number));
+};
 
 /** The foes the page draws: the encounter's, those the replay still shows standing, in board order. */
 export function standingFoes(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "brief">>): readonly EnemyView[] {
@@ -499,7 +503,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, h
 /**
  * A foe's plate with the carriage it means told by its number, where its words alone would mislead. While a decoy is on the
  * train, every carriage they name is the decoy, but the one it stands on. Regression (found as the page was joined,
- * 2026-12-22): a foe said "to your back carriage" while the bracket stood on the decoy two carriages ahead, which is the
+ * 2026-12-22): a foe said "to your back carriage" while the mark stood on the decoy two carriages ahead, which is the
  * one it hit. And the third carriage is the third with a card, whatever its number. Regression (a player's run on Hard,
  * 2026-12-23): "climbs aboard your third carriage" stood on carriage 6.
  */

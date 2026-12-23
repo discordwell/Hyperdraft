@@ -78,7 +78,7 @@ function DeckTile(props: { readonly deck: GateDeck; readonly phone: boolean; rea
         <span aria-hidden="true" style={{ position: "relative", display: "block", width: "100%", height: FACE.h + 22 }}>
           {faces.map((f, i) => (
             <span key={f.title} style={lies(i, held)}>
-              <Card face={f} w={FACE.w} h={FACE.h} zone="gate" kindWord={false} />
+              <Card face={f} w={FACE.w} h={FACE.h} zone="gate" />
             </span>
           ))}
         </span>

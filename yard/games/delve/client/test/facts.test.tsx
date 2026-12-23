@@ -537,8 +537,9 @@ describe("the facts", () => {
           continue;
         }
         // A move that will do nothing draws no number, but one that runs her row draws its 0 (2026-12-22; table.tsx `runsRow`).
-        const hits = (x.intent?.parts ?? []).flatMap((p) => (p.part === "hit" && !x.intent!.hesitate && ((x.intent!.nothing ?? null) === null || p.flags?.includes("stretch") === true) ? [{ n: p.perHit, times: p.hits }] : []));
-        const drawn = (h.intent?.chips ?? []).filter((c) => c.glyph === "hit").map((c) => ({ n: c.n, times: c.times }));
+        // One just in waits this turn: its move after that is listed, not over its head (2026-12-23, table.tsx `headOf`).
+        const hits = (x.justIn ? [] : x.intent?.parts ?? []).flatMap((p) => (p.part === "hit" && !x.intent!.hesitate && ((x.intent!.nothing ?? null) === null || p.flags?.includes("stretch") === true) ? [{ n: p.perHit, times: p.hits }] : []));
+        const drawn = (h.intent?.chips ?? []).filter((c) => c.glyph === "hit" || c.glyph === "reach").map((c) => ({ n: c.n, times: c.times }));
         expect(drawn, `${f.id} ${x.name}`).toEqual(hits);
         numbers += hits.length;
       }

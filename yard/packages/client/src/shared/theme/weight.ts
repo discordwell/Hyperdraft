@@ -126,3 +126,6 @@ export const lossSize = (n: number): number => Math.min(110, 34 + 1.5 * n);
  * this long (stage/director.ts). The thud of it falls there (audio/cues.ts).
  */
 export const FALL_LANDS_MS = 340;
+
+/** A boss is beaten and does not go down at once: he hangs, his knees giving, and then goes; he lands this long after the stop. */
+export const BOSS_LANDS_MS = 700;

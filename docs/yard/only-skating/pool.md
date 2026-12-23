@@ -440,11 +440,12 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 **Done again** (`line/stale.ts`)
 
 - The very same card again in one line counts half, then a quarter, then for nothing: its points, its symbols, its Block and what its words give. Halves round up, so one symbol is laid twice. The cards it draws, the energy it gives and what it only moves about stay whole.
+- It goes by the card and not by its name: a first deck has five Ollies, and each is a trick of its own. So the picture says which one is used: its edge is worn, tape holds its corner and it is scraped, more at a quarter and most at nothing (`client/scuffed.tsx`). Pointed at, it lights where it lies in the line. The reason is said in words once in a run (`client/again.tsx`).
 - A card that happens again (Twin Tail, Déjà Vu, Encore) counts as its play did and uses nothing up.
 - Everything is fresh with the next line. A line ridden on is the same line, and a landing in the middle of a turn freshens nothing until the turn is over.
 - A trick past its last step is no trick: it counts for no golden hand, no third trick and nothing that counts tricks.
 - Only Primo is never stale. Its price grows by a health each time, so it ends by itself. A card like it needs a price no loop gives back; energy and cards are none, and neither is what Bail Money forgives, so she pays what her own cards ask with it too.
-- `players/loops.ts` looks for a line that still adds past its fourth lap, with every card, Style and part.
+- `pnpm sim:loops --game only-skating` looks for a turn that goes on and still adds, with every card, Style and part.
 
 **What stays**
 

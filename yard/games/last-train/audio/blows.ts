@@ -44,6 +44,16 @@ export function under(s: Synth, drive: number): Synth {
   return Object.create(s, { out: { value: into } }) as Synth;
 }
 
+/** The front of a sound as it is drawn, and `left` of all that comes after it: a long one is then no softer where it lands than a short one. */
+function fronted(s: Synth, left: number): Synth {
+  const g = s.ctx.createGain();
+  g.gain.setValueAtTime(1, 0);
+  g.gain.setValueAtTime(1, 0.045);
+  g.gain.linearRampToValueAtTime(left, 0.08);
+  s.chain(g);
+  return Object.create(s, { out: { value: g } }) as Synth;
+}
+
 /** Noise under a ceiling that falls: the crunch of a thing giving way. */
 const crunch = (s: Synth, at: number, dur: number, from: number, to: number, peak: number, attack = 0.001): void => s.burst({ at, dur, type: "lowpass", freq: s.vary(from, 0.08), to, q: 0.8, attack, peak });
 /** Pieces let go of, one after another and further apart. */
@@ -79,8 +89,8 @@ function thump(s: Synth, at: number, from: number, to: number, dur: number, peak
 const hollow = (s: Synth, at: number, f: number, modes: readonly number[], ring: number, peak: number, each = 0.72): void =>
   s.modal(at, modes.map((r, i) => ({ f: s.vary(f * r, 0.025), decay: ring * each ** i, amp: peak * 0.68 ** i })));
 
-/** How much of a blow is its thump, and what each stuff adds: `p` pressed with it, `s` over it. */
-const LANDS_ON: Readonly<Record<Stuff, { readonly thump: number; draw(s: Synth, p: Synth, z: Size): void }>> = {
+/** How much of a blow is its thump, and what each stuff adds: `p` pressed with it, `s` over it. `level`: how loud, where it is not as loud as its size says; `left`: how much of it there is behind its front. */
+const LANDS_ON: Readonly<Record<Stuff, { readonly thump: number; readonly level?: Four; readonly left?: Four; draw(s: Synth, p: Synth, z: Size): void }>> = {
   // A plate, struck: it rings, and longer the harder; the largest bends it, and it rings lower as it does.
   iron: {
     thump: 0.6,
@@ -128,11 +138,19 @@ const LANDS_ON: Readonly<Record<Stuff, { readonly thump: number; draw(s: Synth, 
       if (z === 3) thump(p, s.between(0.15, 0.17), 190, 58, 0.34, 0.85);
     },
   },
-  // Her own boiler: a great hollow of iron, lower than any foe's plate; from a heavy blow on, she leaks.
+  // Her own boiler: a great hollow of iron, lower than any foe's plate; from a heavy blow on, a plate cracks at its front,
+  // which a small speaker plays, and she leaks. (Regression, measured on film, 2026-12-23: long and full of steam, the
+  // Devil's 28 was levelled to 2.5 dB under a hit of 10.)
   boiler: {
     thump: 0.75,
+    level: [-4.5, -2.5, 0.5, 3],
+    left: [1, 1, 0.5, 0.42],
     draw(s, p, z) {
       knock(s, 0, ([1500, 1250, 1000, 860] as Four)[z], 1, 0.018);
+      if (z >= 2) {
+        s.burst({ at: 0, dur: 0.05, type: "bandpass", freq: s.vary(1900, 0.06), to: 1100, q: 0.7, attack: 0.0006, peak: 1.5 });
+        s.modal(0, [{ f: s.vary(742, 0.02), decay: 0.12, amp: 0.8 }, { f: s.vary(1130, 0.02), decay: 0.09, amp: 0.6 }]);
+      }
       hollow(s, 0, ([392, 311, 247, 208] as Four)[z], [1, 1.47, 2.09, 2.56, 3.4], ([0.14, 0.34, 0.7, 1.05] as Four)[z], 0.95, 0.8);
       crunch(p, 0, ([0.04, 0.1, 0.2, 0.36] as Four)[z], 1400, 380, 0.8);
       if (z >= 2) {
@@ -152,8 +170,8 @@ const LANDS_ON: Readonly<Record<Stuff, { readonly thump: number; draw(s: Synth, 
 const blow = (on: Stuff, z: Size): Patch => {
   const w = WEIGHT[z];
   // Two takes of the largest: they are far apart, and long to draw.
-  return fx(w.ms, w.level, (s) => {
-    const all = under(s, w.glue);
+  return fx(w.ms, LANDS_ON[on].level?.[z] ?? w.level, (s) => {
+    const all = under(fronted(s, LANDS_ON[on].left?.[z] ?? 1), w.glue);
     const p = pressed(all, w.drive, 0.62);
     thump(p, 0, w.from, w.to, w.dur, w.peak * LANDS_ON[on].thump);
     LANDS_ON[on].draw(all, p, z);
@@ -266,17 +284,24 @@ export const BLOCK_SOUNDS = {
     rings(s, 590, 0.55);
     push(pressed(s, 1.2), 0, 150, 70, 0.12, 0.7);
   }, 2),
-  // It breaks: the ring is cut off, and the plate is on the ground.
-  "held.breaks": fx(420, -4, (s) => {
+  // It breaks: the plates tear off their rivets, and knock on each other and along the ballast for as long as they are seen
+  // to fly (client/rail/plates.ts). What goes on past them is heard between the two (client/heard.ts `TEARS_MS`).
+  "held.breaks": fx(640, -4, (o) => {
+    const s = under(o, 3.2);
     knock(s, 0, 2300, 0.9, 0.01);
-    struck(s, { at: 0, f: 960, peak: 0.6, ring: 0.045, dull: 0.75 });
-    s.grains({ at: 0.012, span: 0.08, count: 9, dur: [0.006, 0.02], freq: [1700, 4600], q: 3, db: [-10, -2] });
-    for (const at of [0.13, 0.2, 0.3]) struck(s, { at: s.vary(at, 0.08), f: s.between(700, 1350), peak: 0.26, ring: 0.06, modes: BAR });
+    struck(s, { at: 0, f: 960, peak: 0.5, ring: 0.05, dull: 0.75 });
+    // Iron tearing: a shriek that climbs, in jerks.
+    const jerks = s.ctx.createGain();
+    along(jerks.gain, [[0, 1], [0.014, 0.35], [0.024, 1], [0.038, 0.3], [0.05, 0.95], [0.066, 0.25], [0.08, 0.6], [0.105, 0]]);
+    for (const [f, k] of [[1180, 0.5], [1790, 0.4]] as const) s.chain(s.osc("sawtooth", s.vary(f, 0.04), 0, 0.105, f * 1.5), s.filter("bandpass", f * 1.6, 1.6), s.env(0, 0.001, 0.4, k), jerks);
+    s.noise(0, 0.105).connect(s.filter("bandpass", 1700, 0.8, { to: 3300, at: 0, until: 0.1 })).connect(s.env(0, 0.001, 0.5, 1.1)).connect(jerks);
+    for (const [i, at] of [0.17, 0.25, 0.345, 0.46, 0.56].entries()) struck(s, { at: s.vary(at, 0.05), f: s.between(820, 1500), peak: 0.3 * 0.8 ** i, ring: 0.075, modes: BAR, dull: 0.85 });
+    s.grains({ at: 0.15, span: 0.4, count: 9, dur: [0.006, 0.02], freq: [1700, 4600], q: 3, db: [-22, -13] });
   }),
   // Plates go up on her side: one, a few, a wall of them; each a shade higher than the one before.
-  "plates.0": fx(150, -8, (s) => plates(s, 1)),
-  "plates.1": fx(240, -6, (s) => plates(s, 3)),
-  "plates.2": fx(360, -4.5, (s) => plates(s, 5)),
+  "plates.0": fx(190, -2.5, (s) => plates(s, 1)),
+  "plates.1": fx(270, -2.5, (s) => plates(s, 3)),
+  "plates.2": fx(370, -1.5, (s) => plates(s, 5)),
 } as const satisfies Readonly<Record<string, Patch>>;
 
 /** A plate that holds: a hard front, then a bell that is no bell's. */

@@ -173,6 +173,9 @@ export const onHard = (effect: Effect, a: ActionDef): ActionDef => ({ ...a, hard
 /** An action you can stop: with a card of this symbol pitched at him, or with gold (core engine/answer.ts). */
 export const stoppedBy = (answer: Answer, a: ActionDef): ActionDef => ({ ...a, answer });
 
+/** A move on the case, or on your next turn, and not on you: a card with this symbol pitched at him keeps him from it, and he shows it in the turn before as well, so that there is time to keep one. */
+export const onTheCase = (symbol: Sym, a: ActionDef): ActionDef => ({ ...stoppedBy({ symbol }, a), ahead: true });
+
 /** An action he drops for another of his, `instead`, this turn, once you do what he minds (core engine/second.ts). Put `instead` in his pattern with `also`. */
 export const until = (when: SecondMove["when"], instead: ActionDef, a: ActionDef): ActionDef => ({ ...a, second: { when, to: instead.id } });
 

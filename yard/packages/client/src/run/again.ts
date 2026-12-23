@@ -62,7 +62,7 @@ const first = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 /** Whom each true thing calls, and what he says of it, in the order he thinks of them. */
 const CALLS: readonly { readonly calls: DealId; readonly when: (t: Told) => boolean; readonly says: (t: Told) => string }[] = [
   { calls: "dot", when: (t) => t.byFists >= 8, says: (t) => `You put ${said(t.byFists)} rooms on the floor. She says you never touched anybody.` },
-  { calls: "big-sal", when: (t) => t.gold >= 300, says: (t) => `You walked in here with ${t.gold} gold on you. He'd like a word about that.` },
+  { calls: "big-sal", when: (t) => t.gold >= 300, says: (t) => `You walked in here with $${t.gold} on you. He'd like a word about that.` },
   { calls: "judge-birdsall", when: (t) => t.relics >= 14, says: (t) => `${first(said(t.relics))} things in your pockets. He says you never needed one.` },
   { calls: "mrs-abernathy", when: (t) => t.cards >= 28 && !t.threwAway, says: (t) => `${first(said(t.cards))} cards, and you never threw one away. She had a hatchet.` },
   { calls: "sorkin", when: (t) => !t.shopped, says: () => "Never set foot in Sorkin's, you said. He says you lived there." },

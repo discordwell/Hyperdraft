@@ -22,6 +22,7 @@
 
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
+import type { SmallSheet } from "../../../packages/shell/src/art/small.ts";
 import { game } from "../content/index.ts";
 import { drawnAs } from "../content/keys.ts";
 import type { CardData, FoeData, Paint } from "../mechanics/types.ts";
@@ -54,6 +55,9 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
  * not one of them. Undefined in a build without it: the painted flatcar stands in its place, squeezed to its length.
  */
 const FLAT_CAR = Object.values(import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/gear/flatcar.webp", { eager: true, query: "?url", import: "default" }))[0];
+
+/** The running gear's own sheet, its parts cut out by rail/gear-cuts.ts: what a page shows of a wheel or a lantern alone. Null in a build without it. */
+export const GEAR_SHEET: string | null = Object.values(import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/gear/running.webp", { eager: true, query: "?url", import: "default" }))[0] ?? null;
 
 /** What pages paint of the night themselves, beside the finals: the car the menu is lettered on and the moon (night.tsx), and the strips of the land lying still (there, and on a lost run's ticket). */
 const BESIDE: Readonly<Record<string, string>> = Object.fromEntries(
@@ -410,7 +414,14 @@ export function standInKind(key: string): StandInKind {
 
 // ---- the tables ---------------------------------------------------------------------------------------------------
 
+/** A picture drawn for one page alone, by name (`shed`): a checkout without the art run has none, and the page its own ground. */
+export const pagePicture = (name: string): string | undefined => BESIDE[`page/${name}`];
+
+/** The sheets of the small copies (packages/shell/node/small.ts), where a build made them. */
+const SHEETS = Object.values(import.meta.glob<unknown>("./small.ts", { eager: true, query: "?sheets", import: "default" })).flatMap((made) => (Array.isArray(made) ? (made as readonly SmallSheet[]) : []));
+
 export const art: ArtTable = {
+  ...(SHEETS.length === 0 ? {} : { small: { sheets: SHEETS, address: (name: string) => BESIDE[name] ?? finalUrl(name) } }),
   picture: (key) => FINALS[key.replaceAll("/", ".")] ?? BESIDE[key] ?? null,
   middle: (key) => (MIDDLES as unknown as Readonly<Record<string, readonly [number, number]>>)[key.replaceAll("/", ".")] ?? null,
   figure: figureUrl,

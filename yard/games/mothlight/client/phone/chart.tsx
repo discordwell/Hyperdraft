@@ -134,7 +134,7 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
         </svg>
         <Lighthouse act={act} at={beacon} lit={lit} moving={props.moving} />
         {map.stops.map((s) => (
-          <Stop key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} boss={s.kind === LAST_STOP ? wordsOf(s, map, road, act).title : null} at={spots[s.id]!} side={pressOf(box)} actionKey={lit ? undefined : props.open[s.id]} here={s.id === map.at} picked={s.id === picked}
+          <Stop key={s.id} stop={s} word={(s.kind === "dark" && s.been === undefined ? s.name : undefined) ?? map.kinds[s.kind] ?? s.kind} boss={s.kind === LAST_STOP ? wordsOf(s, map, road, act).title : null} at={spots[s.id]!} side={pressOf(box)} actionKey={lit ? undefined : props.open[s.id]} here={s.id === map.at} picked={s.id === picked}
             dim={s.been !== "taken" && (!ahead.has(s.id) || (way !== null && !way.has(s.id)))} onPress={(k) => (k !== undefined && picked === s.id ? sail(s.id, k, true) : setPicked(s.id))} />
         ))}
         <div aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, transition: glide, pointerEvents: "none" }}>

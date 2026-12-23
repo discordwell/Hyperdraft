@@ -70,14 +70,14 @@ function nameLines(title: string, step: NameStep, across: number): number | null
 function wholeAt(face: { readonly title: string; readonly rarity: Rarity; readonly text: string; readonly signs?: number }, size: Size, asked: number, step: 3 | 5): number | null {
   const narrow = size.w < 136;
   const signs = face.signs ?? signSize(face.text);
-  const kept = readsAt({ text: face.text, pinned: pinnedOf(1, signs) }, size.w, size.h);
+  const kept = readsAt({ title: face.title, text: face.text, pinned: pinnedOf(1, signs) }, size.w, size.h), name = kept?.title ?? face.title;
   const least = Math.max(asked, kept?.words ?? 0);
   const pad = narrow ? 5 : 7;
   const room = size.w - 2 * pad;
   const across = room - 4 - rarityCornerRoom(face.rarity, size.w);
-  const title = (kept === null ? nameSteps(narrow, face.title.includes(" ")) : keptNameSteps(narrow, face.title.includes(" "), kept.name)).find((step) => nameLines(face.title, step, across) !== null);
+  const title = (kept === null ? nameSteps(narrow, name.includes(" ")) : keptNameSteps(narrow, name.includes(" "), kept.name)).find((step) => nameLines(name, step, across) !== null);
   if (title === undefined) return null;
-  const bar = Math.max(narrow ? 22 : 26, (nameLines(face.title, title, across)! * NAME_LINE + 2 * NAME_INK) * title.px);
+  const bar = Math.max(narrow ? 22 : 26, (nameLines(name, title, across)! * NAME_LINE + 2 * NAME_INK) * title.px);
   const picture = Math.round(windowWhole(size.w, size.h) * ART_STEPS[step]);
   const left = size.h - 2 * pad - bar - picture - windowGap(picture) - 2 * (narrow ? 2 : 3);
   const groups = (kept?.text ?? face.text).split(" ").map((g) => {
@@ -114,8 +114,8 @@ const WINDOWS = [...SIZE_GRID, [1728, 934] as const].map(([w, h]) => {
 const lost = (faces: readonly { readonly k: string; readonly tier: number; readonly title: string; readonly rarity: Rarity; readonly text: string; readonly signs?: number }[], size: Size, least: number, step: 3 | 5 = 3): string[] => faces.filter((f) => !(f.k === "bar" && size.w < 136) && wholeAt(f, size, least, step) === null).map((f) => `${f.k} at tier ${f.tier}: ${f.text.replaceAll(/\{glyph:([^}]+)\}/g, "<$1>")}`);
 
 // A card's name and its signs keep the size they are read at, and the picture gives them a little over half its height at
-// most (2026-12-23: letters first). The Quarryman's Bar alone has no room on one block: its name takes three lines and its
-// signs four, so its picture goes and its signs stand a little smaller.
+// most (2026-12-23: letters first). The Quarryman's Bar alone gives its picture up on one block, for its four lines of
+// signs; its name is written shorter there (skin.tsx `SHORT_NAMES`), so that they are read at their size too.
 describe("no card gives its picture away to its signs", () => {
   // 2026-12-23, off a film: the signs stand half as large again, and a long line's less, so that this still holds.
   it("which stand half as large again on most cards, and on every card of the first hand", () => {
@@ -148,7 +148,7 @@ describe("no card gives its picture away to its signs", () => {
     // At the tiers a forge gives them; on one block, the cards one block wide.
     const oneBlock = (k: KindKey) => cardWidth(game.content.cards[kindId(k)]!, cardData(game, kindId(k))!, t) === 1;
     for (const [i, size] of sizes.entries()) {
-      const small = PRINTED.filter((f) => f.tier < 5 && (i !== 3 || (oneBlock(f.k) && f.k !== "bar"))).filter((f) => (wholeAt(f, size, 11, 5) ?? 0) * scale < 16).map((f) => `${f.k} at tier ${f.tier}`);
+      const small = PRINTED.filter((f) => f.tier < 5 && (i !== 3 || oneBlock(f.k))).filter((f) => (wholeAt(f, size, 11, 5) ?? 0) * scale < 16).map((f) => `${f.k} at tier ${f.tier}`);
       expect(small, `the signs of a face ${size.w} by ${size.h}`).toEqual([]);
       const narrow = size.w < 136, across = size.w - (narrow ? 14 : 18);
       const names = PRINTED.filter((f) => keptNameSteps(narrow, f.title.includes(" "), READ).find((step) => nameLines(f.title, step, across - rarityCornerRoom(f.rarity, size.w)) !== null)!.px * scale < 16).map((f) => f.title);

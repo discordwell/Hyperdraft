@@ -61,13 +61,11 @@ export function bailiffsStanding(es: EncSim): readonly BailiffOn[] {
 
 /**
  * What `feats.ts` `settle` reads in this fight, for a bar: the act, the seen rule, the feats seen, and the debts a feat may
- * let go now, oldest first: those whose Bailiff stood as her turn began (the debt's own list, `DebtState.standing`,
- * reconciled at each turn's start and end). A debt is let go only while he stands, and the bar is read before the landing's
- * damage (7.1), so a Bailiff the landing fells still takes his feat. The line words the counter from it and the debt settles
- * from it, so both read the same list.
+ * let go now, oldest first: every one she owes, whether its Bailiff stands, has not walked in yet or is knocked out. The
+ * line shows what a landing pays from it and the debt settles from it, so both read the same list.
+ * Regression (2026-12-23, a stranger's first runs): a debt was paid only while its Bailiff stood, and with two owed the
+ * other's man was the one at the door: nine spins landed left the spin debt where it was, and nothing had said so.
  */
 export function featsInput(es: EncSim, bar: BarRead): SettleIn {
-  const standing = new Set((debtOf(es)?.standing ?? []).map((b) => b.debt));
-  const debts = debtsOwed(es).filter((d) => standing.has(d.id));
-  return { bar, act: es.run.act, debts: debts.map((d) => ({ id: d.id, god: d.god })), seen: seenNow(es), seenRule: debtTuning(es.game).seen === "act1" };
+  return { bar, act: es.run.act, debts: debtsOwed(es).map((d) => ({ id: d.id, god: d.god })), seen: seenNow(es), seenRule: debtTuning(es.game).seen === "act1" };
 }

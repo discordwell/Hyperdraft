@@ -11,7 +11,7 @@ import { eliteTake } from "../act1/cases.ts";
 import { BLACK_CANDLE, FOREMAN } from "../act2/people.ts";
 import { LAST_WAVE_TURN, action, apply, call, cycle, defeat, fleeAll, inOrder, later, player, says, setFlag, step, symbols, together, wave } from "../dsl.ts";
 import { JOE_PUT_DOWN, LEAGUE_KNOWS, TENANTS_OUT } from "./flags.ts";
-import { CHORISTER, GRAVES, GUEST_FROM_BELOW, HOLD_THE_NOTE, HOLLOW_MAN, HYMNAL, LAMPLIGHTER, MASKED_GUEST, PENHALLOW, USHER, VAIL } from "./enemies.ts";
+import { CHORISTER, FINDS_YOUR_PAGE, GRAVES, GUEST_FROM_BELOW, HOLD_THE_NOTE, HOLLOW_MAN, HYMNAL, LAMPLIGHTER, MASKED_GUEST, PENHALLOW, USHER, VAIL } from "./enemies.ts";
 
 export const MAN_IN_THE_RAIN = caseId("the_man_in_the_rain");
 export const LAMPLIGHTERS_ROUND = caseId("the_lamplighters_round");
@@ -206,7 +206,7 @@ export const everyDeath: CaseDef = {
   // Story v2 C9 (the split's ruling 14): the black candle he writes by, on the counter between Augie and the Recorder
   // (the art run staged it at 0.62, where the Recorder stands and hides it whole).
   people: [{ who: BLACK_CANDLE, at: 0.46 }],
-  enemies: [slot(PENHALLOW), slot(LAMPLIGHTER)],
+  enemies: [{ ...slot(PENHALLOW), hardAtIt: FINDS_YOUR_PAGE.id }, slot(LAMPLIGHTER)],
   waves: [wave([slot(LAMPLIGHTER), cast(USHER, "the night clerk")], LAST_WAVE_TURN.elite)],
   scene: { name: "The Recorder's Office", pattern: null },
   beats: [

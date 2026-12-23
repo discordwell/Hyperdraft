@@ -17,11 +17,11 @@ const STONES = 25;
 const PAPERS = 3;
 const FAME = 1;
 
-const telephone = given("the_first_call", "The First Call of the Day", "In {next} there's one more man, a cop on the take, and it pays twice the gold.", { triggers: [starts([oneMore(FLATFOOT)])], statics: [{ mod: "economy", field: "goldTimes", set: 2 }] }, { fights: 1 });
+const telephone = given("the_first_call", "The First Call of the Day", "In {next} there's one more man, a cop on the take, and it pays twice the money.", { triggers: [starts([oneMore(FLATFOOT)])], statics: [{ mod: "economy", field: "goldTimes", set: 2 }] }, { fights: 1 });
 const coat = given("somebody_elses_coat", "Somebody Else's Coat", "Its owner is at {next}: one more man, a Torpedo.", { triggers: [starts([oneMore(TORPEDO)])] }, { fights: 1 });
 const local = given("the_local_goes_in_first", "The Local Goes In First", `As {next} start, everybody there loses ${STONES} health.`, { triggers: [starts([damage(STONES, { target: allEnemies })])] }, { fights: 2, against: "boss" });
 const doctor = given("the_doctors_hard_feelings", "The Doctor's Hard Feelings", "In {next} there's one more man, a Torpedo.", { triggers: [starts([oneMore(TORPEDO)])] }, { fights: 1, against: "elite" });
-const picture = given("your_picture_in_the_ledger", "Your Picture in the Ledger", `They know your face: in {next} everybody there has ${FAME} Grit as you walk in, and each pays twice the gold.`, { triggers: [starts([apply("grit", FAME, allEnemies)])], statics: [{ mod: "economy", field: "goldTimes", set: 2 }] }, { fights: PAPERS });
+const picture = given("your_picture_in_the_ledger", "Your Picture in the Ledger", `They know your face: in {next} everybody there has ${FAME} Grit as you walk in, and each pays twice the money.`, { triggers: [starts([apply("grit", FAME, allEnemies)])], statics: [{ mod: "economy", field: "goldTimes", set: 2 }] }, { fights: PAPERS });
 const quiet = given("a_quiet_week", "A Quiet Week", "In {next}, nobody new comes in but the man you're after.", { statics: [{ mod: "arrivals", first: "never" }] }, { fights: 1 });
 const rates = given("his_rates_in_print", "The Mayor's Rates in Print", `You start {next} with ${RATES} symbols filled.`, { triggers: [starts([fill(RATES)])] }, { fights: 1, against: "boss" });
 
@@ -82,7 +82,7 @@ export const act2Callers: readonly CallerDef[] = [
     id: "the_company_tonic", name: "The Company Doctor's Tonic", by: "bust/company_doctor", at: "dayoff/tonic", says: "All the men on the deep shift take it.",
     ways: [
       way("drink", "Drink it, and sign", [{ holds: STATEMENT }], [{ heal: "all" }, { maxHp: 8 }]),
-      way("doc", "Show the bottle to another doctor", [], [{ exhibit: TONIC_BOTTLE }], "In Act 3 it fills 1 symbol of \"Serve the papers\"."),
+      way("doc", "Show the bottle to another doctor", [], [{ exhibit: TONIC_BOTTLE }], "It counts in the last act."),
       way("pour", "Pour it out in front of him", [], [{ work: "remove" }, lends(doctor, -30)]),
     ],
   }),

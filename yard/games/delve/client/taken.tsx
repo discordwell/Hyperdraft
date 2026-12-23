@@ -47,8 +47,8 @@ export function leftAll(before: DelveObs, after: DelveObs): boolean {
   return a.deck.length === b.deck.length && a.relics.length === b.relics.length;
 }
 
-/** What is passed sinks away before the page goes on, one soft sound to it. */
-export const leftBeats = (level: MotionLevel): readonly Beat[] => (level === "off" ? [] : [{ beat: "hold", ms: OUT, press: "ends" }, { beat: "sound", sound: "card.pass" }, { beat: "sound", sound: "walk.step", after: 60 }, { beat: "sound", sound: "walk.step", after: 210, rate: 0.92, gain: -1.5 }]);
+/** What is passed slides away before the page goes on, one soft sound to it. In a won fight's room the slabs stand where they are, and only her steps are heard, out by the dark way (2026-12-23). */
+export const leftBeats = (before: DelveObs | null | undefined, level: MotionLevel): readonly Beat[] => (level === "off" ? [] : [{ beat: "hold", ms: OUT, press: "ends" }, ...(before?.won !== undefined ? [] : [{ beat: "sound", sound: "card.pass" } as const]), { beat: "sound", sound: "walk.step", after: 60 }, { beat: "sound", sound: "walk.step", after: 210, rate: 0.92, gain: -1.5 }]);
 
 /** The page waits while what was taken flies, and each is heard as it goes and as it lands. */
 export function gainBeats(e: Extract<GameEvent, { readonly e: "cardGained" | "relic" }>, before: DelveObs | null | undefined, level: MotionLevel): readonly Beat[] {

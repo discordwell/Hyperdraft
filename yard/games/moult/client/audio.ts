@@ -5,7 +5,7 @@ import type { GameAudio, ObsOf } from "../../../packages/shell/src/game.ts";
 import { BEDS, at, bed, soon, toldOut } from "./audio/beds.ts";
 import { LEVELS } from "./audio/mix.ts";
 import type { SoundName } from "./audio/table.ts";
-import { SOUNDS } from "./audio/table.ts";
+import { SOUNDS } from "./audio/apart.ts";
 import { touch } from "./audio/touch.ts";
 import type { Shape } from "./engine.tsx";
 import { takesOut } from "./pages/more.ts";
