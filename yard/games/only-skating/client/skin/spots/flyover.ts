@@ -117,7 +117,7 @@ const set: SpotSet = {
   ground: 'none',
   skyline: { at: [135, -58] },
   build(k) {
-    const { x, y, deck, hero, floor, r } = k, top = y(hero.y), walk = y(floor), road = walk-26, clock = { value: 0 };
+    const { x, y, deck, hero, floor, r } = k, top = y(hero.y), walk = y(floor), road = walk-36, clock = { value: 0 };
     /** A slab of the road seen from above: its corners as shares of the picture at how far away they are (1.8 is the deck). */
     const slab = (points: readonly XY[], high: number, thick: number, dye: Paint) => {
       const g = new T.Group(); deck.add(g); g.rotation.x = -Math.PI/2;
@@ -191,7 +191,7 @@ const set: SpotSet = {
       box(deck, P.stone, m, walk+h*.62-1, -14, 118, h*.76, 26); box(deck, P.war, m, walk+h-5, -12, 134, 10, 26, 0);
       box(deck, P.shadow, m, walk+h*.14, -8, 142, h*.28, 26);
       for (const s of [-1, 1]) box(deck, P.deep, m+s*34, walk+4, 6, 26, 8, 3);
-      cord(deck, P.scrap, [[m-9, walk+h, -12], [m-7, walk+h+10, -12], [m+7, walk+h+10, -12], [m+9, walk+h, -12]], 2, false);
+      if (i) cord(deck, P.scrap, [[m-9, walk+h, -12], [m-7, walk+h+10, -12], [m+7, walk+h+10, -12], [m+9, walk+h, -12]], 2, false);
     }
     const rail = k.back(-2);
     for (const [a, b] of [[-1200, -340], [260, 1200]] as const) {
@@ -200,13 +200,13 @@ const set: SpotSet = {
     }
 
     // ---- the road over her head, off its last pier, and its underside ----
-    const over = k.back(1.3), under = 372, far = -760, off = -232;
+    const over = k.back(1.3), under = 372, far = -760, off = -254;
     const plan = new T.Group(); over.add(plan); plan.rotation.x = -Math.PI/2;
     const edge = (o: number): XY[] => Array.from({ length: 9 }, (_, i): XY => [off+o+i*9+(r()-.5)*40, i*(-far)/8]);
     plate(plan, P.war, [[-1300, 0], ...edge(0), [-1300, -far]], under, 34, 0);
     plate(plan, P.asphalt, [[-1300, 0], ...edge(-26), [-1300, -far]], under+34, 14, 0);
-    box(over, P.stone, -775, under+36, 8, 1060, 76, 18); box(over, P.pewter, -775, under+2, 14, 1060, 6, 14);
-    for (let i = 0; i<5; i++) { const z = -70-i*150; box(over, P.shadow, -790, under-22, z, 1050, 44, 16); box(over, P.iron, -790, under-44, z, 1050, 6, 52); }
+    box(over, P.stone, -790, under+36, 8, 1060, 76, 18); box(over, P.pewter, -790, under+2, 14, 1060, 6, 14);
+    for (let i = 0; i<5; i++) { const z = -70-i*150; box(over, P.shadow, -802, under-22, z, 1050, 44, 16); box(over, P.iron, -802, under-44, z, 1050, 6, 52); }
     for (let i = 0; i<5; i++) box(over, P.deep, -330-i*190, under-14, far/2, 14, 28, -far);
     for (let i = 0; i<12; i++) {
       const z = -10-i*58, l = 30+r()*70;
@@ -219,7 +219,7 @@ const set: SpotSet = {
     }
 
     // ---- the lorry, by its back axle ----
-    const hook = k.pin(.388, .092, .9), truck = k.part(hook);
+    const hook = k.pin(.388, .1, .9), truck = k.part(hook);
     const body = new T.Group(); truck.add(body); body.rotation.z = -Math.PI/2; lorry(body);
     const blink = k.part(truck, 24, -486, 58); egg(blink, P.wick, 0, 0, 0, 9, 7, 5);
     const beam = glow(truck as Group, 330, 520, [78, -755, 46], '1.,.74,.4', 's=.5*(1.-smoothstep(0.,.18+.8*(1.-st.y),abs(q.x)))*st.y*st.y;', clock);
@@ -227,7 +227,7 @@ const set: SpotSet = {
     cord(hook, P.iron, chain, 5, false);
 
     // ---- lamps strung over the break, so the next lorry would see it ----
-    const N = 7, wire = (t: number): XY => [.276+.176*t, .672+.052*Math.sin(Math.PI*t)+.03*t];
+    const N = 7, wire = (t: number): XY => [.274+.168*t, .672+.052*Math.sin(Math.PI*t)+.03*t];
     cord(deck, P.deep, Array.from({ length: 13 }, (_, i): Pt => { const [u, v] = wire(i/12); return [x(u), y(v), -4]; }), 2, false);
     const lamps = Array.from({ length: N }, (_, i) => {
       const lamp = k.part(k.pin(...wire((i+.5)/N), 3.19)), on = k.part(lamp, 0, -17, 0);

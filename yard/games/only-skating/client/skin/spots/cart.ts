@@ -71,14 +71,14 @@ const set: SpotSet = {
       plate(deck, P.scrap, [[x(u)-21, top-22], [x(u)-19, top-7], [x(u)-10, top+3], [x(u), top+6], [x(u)+10, top+3], [x(u)+19, top-7], [x(u)+21, top-22]], 2, 5, 0);
     }
     // Their light, up over whatever stands on the boards.
-    const lamps = new T.Mesh(new T.PlaneGeometry(1000, 380), new T.ShaderMaterial({
+    const lamps = new T.Mesh(new T.PlaneGeometry(1090, 370), new T.ShaderMaterial({
       transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { time: clock },
       vertexShader: 'varying vec2 st; void main(){ st=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: `uniform float time; varying vec2 st; void main(){ float s=0.;
         ${shells.map((u, i) => `{ float d=(st.x-${((u+.06)/.5).toFixed(3)})/(.028+.17*st.y); s+=exp(-d*d)*(.9+.1*sin(time*${(5.3+i*1.7).toFixed(1)}+${i}.)); }`).join('')}
         s*=exp(-st.y*3.4)*smoothstep(0.,.05,st.y)*smoothstep(1.,.93,st.x); gl_FragColor=vec4(vec3(1.,.6,.25)*s*.5,1.); }`,
     }));
-    lamps.position.set(x(.19), top+186, -30); lamps.renderOrder = 5; deck.add(lamps);
+    lamps.position.set(across(.19), (top+186)*.973, 0); lamps.renderOrder = 5; k.back(3.15).add(lamps);
     for (const u of [.052, .372]) { const p = k.pin(u, floor-.066, 3.24); wheel(p, 66, 12); p.rotation.z = u*9; }
     // The trunks their costumes came in, for whoever wants to stand higher.
     for (const at of k.perches) for (const i of [-1, 0, 1]) {
