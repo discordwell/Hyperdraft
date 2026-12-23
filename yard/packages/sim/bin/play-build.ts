@@ -21,6 +21,8 @@
 //                      name FILE by a hash of what it holds. --route own: strongest by its own way, whatever was measured
 //   --route bold       the road of a bold player on a map: the hard fights and treasures while it is well, better cards at a
 //                      rest unless it is badly hurt; bold:0.6,0.5 says how well and how hurt (src/road.ts). No numbers
+//   --camp SHARE       where a rest and better cards are both open: a rest under this share of health, better cards otherwise,
+//                      whatever the player, its road or its habits would do there (src/camp.ts); 0 never rests
 //   --draft HOW        who takes a card at a reward, in the player's place: random, random:P, none, first (the sim's own),
 //                      or trials: the player itself, that takes the card which does best in trial fights of its deck with
 //                      each card offered, or none (src/trial-draft.ts). --draft own: strongest by its own choice, whatever
@@ -71,7 +73,7 @@ const HOSTED = "origin/main";
 class Say extends Error {}
 
 type Args = Readonly<Record<string, string | true>>;
-const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "draft", "seeds", "from", "runs", "starts", "min-actions", "salts", "workers", "limit", "minutes", "out"];
+const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "draft", "seeds", "from", "runs", "starts", "min-actions", "salts", "workers", "limit", "minutes", "out"];
 const SWITCHES = ["tree", "regular", "check", "help"];
 
 function argsOf(argv: readonly string[]): Args {
@@ -212,6 +214,7 @@ async function askOf(a: Args, { game, build, pack, player, starts }: Asked): Pro
     ...(a["habits"] === undefined ? {} : { habits: text(a, "habits")! }),
     ...(asked === undefined || asked === OWN_WAY ? {} : { route: asked }),
     ...(numbers === undefined ? {} : { routeNumbers: resolve(numbers) }),
+    ...(a["camp"] === undefined ? {} : { camp: text(a, "camp")! }),
     ...(draft === undefined || draft === OWN_WAY ? {} : { draft }),
   };
   // What was measured is the strongest player's; one with a person's habits chooses by those.

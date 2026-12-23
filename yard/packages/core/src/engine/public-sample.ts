@@ -10,7 +10,8 @@
 // made (rule 56), and a pick of an action that never does anything (a Scene's
 // Quiet), which the screen shows as no intent. An action that would do
 // nothing now is shown, with its numbers 0 (rule 155), so its pick is known.
-// Everything else in GameState is on the screen.
+// Everything else in GameState is on the screen; so is what would stop a hidden move (engine/answer.ts), and a sample's
+// pick is one that the same thing stops.
 
 import type { Game } from "../rules.ts";
 import type { EncSim, EventLog } from "../rules.ts";
@@ -26,6 +27,7 @@ import type { MechanicId } from "../mechanic.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { hash32, shuffled } from "../rng.ts";
+import { answerOf } from "./answer.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
 import { caseDef, encSim, enemyDef } from "./lookup.ts";
@@ -73,22 +75,23 @@ export function publicSample(game: Game, state: GameState, sampleSeed: Seed): Ga
     const plain = !intentHidden(es, e.uid) && !e.intent.hesitate;
     if (plain && shown.enemies.get(e.uid)?.shown === true) continue;
     // A plain intent that is not shown never does anything: its redraw must show nothing too.
-    redraw(es, { actor: "enemy", uid: e.uid }, enemyDef(game.content, e.enemy).pattern, e.cursor, plain);
+    const asks = JSON.stringify(answerOf(es, e));
+    redraw(es, { actor: "enemy", uid: e.uid }, enemyDef(game.content, e.enemy).pattern, e.cursor, () => (!plain || forecastTurn(es).enemies.get(e.uid)?.shown !== true) && JSON.stringify(answerOf(es, e)) === asks);
   }
   // The Scene's intent is never hidden and never Hesitates (rule 49), so only an action that never does anything hides it.
   const pattern = caseDef(game.content, enc.caseId).scene.pattern;
-  if (enc.scene.intent !== null && pattern !== null && !shown.scene.shown) redraw(es, { actor: "scene" }, pattern, enc.scene.cursor, true);
+  if (enc.scene.intent !== null && pattern !== null && !shown.scene.shown) redraw(es, { actor: "scene" }, pattern, enc.scene.cursor, () => !forecastTurn(es).scene.shown);
   return s;
 }
 
 /**
  * Rolls the actor's shown intent again: its cursor steps back over the pick
- * and the pattern picks anew. With `nothing`, it tries other draws until the
- * new intent also shows as nothing on the sample's screen (rule 155). A pattern
+ * and the pattern picks anew, trying other draws until the sample's screen shows
+ * what the player's does (`same`): nothing (rule 155), or the same answer to a hidden move. A pattern
  * with no such draw is not where the intent came from: a room rule gave it, and
  * it stays.
  */
-function redraw(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, nothing: boolean): void {
+function redraw(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, same: () => boolean): void {
   if (cursor.taken === 0) return;
   const set = (intent: ShownIntent) => {
     if (actor.actor === "scene") es.enc.scene.intent = intent;
@@ -104,9 +107,7 @@ function redraw(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: Pat
     Object.assign(cursor, before);
     const at: EncSim = k === 0 ? es : { ...es, run: { ...es.run, seed: seed(hash32(es.run.seed, rngKeys.sampleIntent(), k)) } };
     set({ action: effectiveAction(es, actor, nextAction(at, actor, pattern, cursor, es.enc.turn)), hesitate });
-    if (!nothing) return;
-    const f = actor.actor === "scene" ? forecastTurn(es).scene : forecastTurn(es).enemies.get(actor.uid);
-    if (f === undefined || !f.shown) return;
+    if (same()) return;
   }
   Object.assign(cursor, was);
   if (given !== undefined && given !== null) set(given);

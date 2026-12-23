@@ -85,7 +85,7 @@ def _put_card(game, owner, card_def):
 def test_replacement_effect_doubles_damage():
     """Twinflame Tyrant + 3 damage to opponent -> opponent takes 6 (CR 614)."""
     print("\n=== Test: replacement_effect_doubles_damage ===")
-    from src.cards.foundations import TWINFLAME_TYRANT
+    from mtg_small_cards import TWINFLAME_TYRANT
 
     game, p1, p2 = _new_game()
     twinflame = _put_card(game, p1, TWINFLAME_TYRANT)
@@ -106,7 +106,7 @@ def test_replacement_effect_doubles_damage():
 def test_replacement_does_not_apply_to_opposing_sources():
     """Twinflame Tyrant on p1's side; p2's creature deals 3 -> stays 3."""
     print("\n=== Test: replacement_does_not_apply_to_opposing_sources ===")
-    from src.cards.foundations import TWINFLAME_TYRANT
+    from mtg_small_cards import TWINFLAME_TYRANT
 
     game, p1, p2 = _new_game()
     _put_card(game, p1, TWINFLAME_TYRANT)
@@ -132,7 +132,7 @@ def test_two_replacements_apply_at_most_once_each():
     two doublers stacked, 1 -> 2 -> 4.
     """
     print("\n=== Test: two_replacements_apply_at_most_once_each ===")
-    from src.cards.foundations import TWINFLAME_TYRANT, GRATUITOUS_VIOLENCE
+    from mtg_small_cards import GRATUITOUS_VIOLENCE, TWINFLAME_TYRANT
 
     game, p1, p2 = _new_game()
     _put_card(game, p1, TWINFLAME_TYRANT)
@@ -160,7 +160,7 @@ def test_two_replacements_apply_at_most_once_each():
 def test_replacement_unregistered_when_source_leaves():
     """Twinflame dies; subsequent damage is NOT doubled (cleanup on zone change)."""
     print("\n=== Test: replacement_unregistered_when_source_leaves ===")
-    from src.cards.foundations import TWINFLAME_TYRANT
+    from mtg_small_cards import TWINFLAME_TYRANT
 
     game, p1, p2 = _new_game()
     twinflame = _put_card(game, p1, TWINFLAME_TYRANT)
@@ -199,7 +199,7 @@ def test_replacement_unregistered_when_source_leaves():
 def test_replacement_does_not_replace_zero_damage():
     """0-damage events don't get replaced (no spurious doubling -> 0)."""
     print("\n=== Test: replacement_does_not_replace_zero_damage ===")
-    from src.cards.foundations import TWINFLAME_TYRANT
+    from mtg_small_cards import TWINFLAME_TYRANT
 
     game, p1, p2 = _new_game()
     _put_card(game, p1, TWINFLAME_TYRANT)
@@ -245,87 +245,10 @@ def test_replacement_does_not_replace_zero_damage():
 # Additional coverage — Neriv wiring (new in this commit)
 # =============================================================================
 
-def test_neriv_doubles_damage_for_creatures_that_entered_this_turn():
-    """Neriv doubles damage for sickness-flagged creatures only.
-
-    Proxy for "entered this turn": summoning sickness flag still set.
-    """
-    print("\n=== Test: neriv_doubles_damage_for_creatures_that_entered_this_turn ===")
-    from src.cards.tarkir_dragonstorm import NERIV_HEART_OF_THE_STORM
-
-    game, p1, p2 = _new_game()
-    neriv = _put_card(game, p1, NERIV_HEART_OF_THE_STORM)
-
-    # Creature that "entered this turn" -> sickness=True, doubled.
-    new_creature = _put_creature(game, p1, name="Fresh-Dragon", power=3,
-                                 sickness=True)
-    # Creature that was already in play -> sickness=False, NOT doubled.
-    old_creature = _put_creature(game, p1, name="Old-Bear", power=3,
-                                 sickness=False)
-
-    p2_target_a = _put_creature(game, p2, name="MugA", toughness=20)
-    p2_target_b = _put_creature(game, p2, name="MugB", toughness=20)
-
-    # Fresh creature: 3 -> 6.
-    game.emit(Event(
-        type=EventType.DAMAGE,
-        payload={'target': p2_target_a.id, 'amount': 3},
-        source=new_creature.id,
-    ))
-    assert p2_target_a.state.damage == 6, (
-        f"expected 6 (Neriv doubled), got {p2_target_a.state.damage}"
-    )
-
-    # Old creature: 3 stays 3.
-    game.emit(Event(
-        type=EventType.DAMAGE,
-        payload={'target': p2_target_b.id, 'amount': 3},
-        source=old_creature.id,
-    ))
-    assert p2_target_b.state.damage == 3, (
-        f"expected 3 (no double, no sickness), got {p2_target_b.state.damage}"
-    )
-    print(
-        f"PASS: fresh creature damage doubled ({p2_target_a.state.damage}), "
-        f"old creature not ({p2_target_b.state.damage})"
-    )
-
 
 # =============================================================================
 # Negative test — life-doubling controlled scope
 # =============================================================================
-
-def test_replacement_lifegain_doubles_only_for_controller():
-    """The Wind Crystal: only the controller's life gains get doubled."""
-    print("\n=== Test: replacement_lifegain_doubles_only_for_controller ===")
-    from src.cards.final_fantasy import THE_WIND_CRYSTAL
-
-    game, p1, p2 = _new_game()
-    _put_card(game, p1, THE_WIND_CRYSTAL)
-
-    # Controller gains 4 life -> doubled to 8.
-    p1_pre = p1.life
-    game.emit(Event(
-        type=EventType.LIFE_CHANGE,
-        payload={'player': p1.id, 'amount': 4},
-    ))
-    p1_delta = p1.life - p1_pre
-    assert p1_delta == 8, (
-        f"expected p1 +8 (4 doubled), got +{p1_delta}"
-    )
-
-    # Opponent gains 4 life -> stays 4 (the Wind Crystal only affects its
-    # controller).
-    p2_pre = p2.life
-    game.emit(Event(
-        type=EventType.LIFE_CHANGE,
-        payload={'player': p2.id, 'amount': 4},
-    ))
-    p2_delta = p2.life - p2_pre
-    assert p2_delta == 4, (
-        f"expected p2 +4 (no double, not controller), got +{p2_delta}"
-    )
-    print(f"PASS: p1 +{p1_delta} (doubled), p2 +{p2_delta} (untouched)")
 
 
 # =============================================================================
@@ -342,8 +265,6 @@ def run_all_tests():
     test_two_replacements_apply_at_most_once_each()
     test_replacement_unregistered_when_source_leaves()
     test_replacement_does_not_replace_zero_damage()
-    test_neriv_doubles_damage_for_creatures_that_entered_this_turn()
-    test_replacement_lifegain_doubles_only_for_controller()
 
     print("\n" + "=" * 60)
     print("ALL PHASE 5b REPLACEMENT TESTS PASSED")

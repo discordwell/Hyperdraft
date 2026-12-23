@@ -493,7 +493,7 @@ def test_turn_start_resets_once_per_turn_lock():
 
 def test_ral_crackling_wit_smoke_test():
     """Smoke-test Ral, Crackling Wit (BLB) wiring through the framework."""
-    from src.cards.bloomburrow import RAL_CRACKLING_WIT
+    from mtg_small_cards import RAL_CRACKLING_WIT
 
     game = Game()
     p1 = game.add_player("Alice")

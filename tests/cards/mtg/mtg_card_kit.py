@@ -9,7 +9,7 @@ through `Game.submit_choice`, as a session answers it; an unexpected choice
 fails the test.
 
     t = Table()
-    rip = t.card(EOE, "Seam Rip", ZoneType.HAND)
+    rip = t.card("Seam Rip", ZoneType.HAND)
     t.lands("Plains", 1)
     t.cast(rip)
     with play(t.game):
@@ -22,43 +22,15 @@ so this name must be unique across the suite).
 from __future__ import annotations
 
 import asyncio
-import importlib
 from collections.abc import Callable, Iterable
 
-from src.cards import ALL_CARDS
-from src.engine import ActionType, Event, EventType, Game, PlayerAction
+from mtg_small_cards import CARDS
+from src.engine import ActionType, AttackDeclaration, Event, EventType, Game, PlayerAction
 from src.engine.stack import TriggeredStackItem, process_pending_triggers
 from src.engine.turn import Phase, Step
 from src.engine.types import ZoneType
 
-_REGISTRIES = {
-    "src.cards.aetherdrift": "AETHERDRIFT_CARDS",
-    "src.cards.avatar_tla": "AVATAR_TLA_CARDS",
-    "src.cards.bloomburrow": "BLOOMBURROW_CARDS",
-    "src.cards.duskmourn": "DUSKMOURN_CARDS",
-    "src.cards.edge_of_eternities": "EDGE_OF_ETERNITIES_CARDS",
-    "src.cards.final_fantasy": "FINAL_FANTASY_CARDS",
-    "src.cards.foundations": "FOUNDATIONS_CARDS",
-    "src.cards.lorwyn_eclipsed": "LORWYN_ECLIPSED_CARDS",
-    "src.cards.lost_caverns_ixalan": "LOST_CAVERNS_IXALAN_CARDS",
-    "src.cards.murders_karlov_manor": "MURDERS_KARLOV_MANOR_CARDS",
-    "src.cards.outlaws_thunder_junction": "OUTLAWS_THUNDER_JUNCTION_CARDS",
-    "src.cards.spider_man": "SPIDER_MAN_CARDS",
-    "src.cards.tarkir_dragonstorm": "TARKIR_DRAGONSTORM_CARDS",
-    "src.cards.the_big_score": "THE_BIG_SCORE_CARDS",
-    "src.cards.wilds_of_eldraine": "WILDS_OF_ELDRAINE_CARDS",
-}
-
-
-def definition(module: str, name: str):
-    """The definition `module` registers as `name`. A card a served deck deals
-    must be the one `ALL_CARDS` keeps, so that is checked when it holds the name."""
-    cards = getattr(importlib.import_module(module), _REGISTRIES[module])
-    card_def = cards[name]
-    if name in ALL_CARDS and ALL_CARDS[name].text == card_def.text:
-        assert ALL_CARDS[name] is card_def, f"{name}: ALL_CARDS deals another definition than {module}'s"
-    return card_def
-
+MTG = "src.cards.mtg"  # the module a `card_test` names
 
 Answer = list | Callable[[object], list]
 
@@ -83,15 +55,12 @@ class Table:
 
     # --- putting cards ---------------------------------------------------
 
-    def card(self, module: str, name: str, zone: ZoneType = ZoneType.BATTLEFIELD, owner=None):
-        card_def = definition(module, name)
-        return self._create(card_def, zone, owner)
+    def card(self, name: str, zone: ZoneType = ZoneType.BATTLEFIELD, owner=None):
+        """A card people play, or a small one of `tests/mtg_small_cards.py`, by its name."""
+        return self.put(CARDS[name], zone, owner)
 
-    def any_card(self, name: str, zone: ZoneType = ZoneType.BATTLEFIELD, owner=None):
-        """A card by its `ALL_CARDS` name: a basic land, or a bystander."""
-        return self._create(ALL_CARDS[name], zone, owner)
-
-    def _create(self, card_def, zone, owner):
+    def put(self, card_def, zone: ZoneType = ZoneType.BATTLEFIELD, owner=None):
+        """A card made in the test."""
         owner_id = (owner or self.you).id
         obj = self.game.create_object(name=card_def.name, owner_id=owner_id, zone=zone,
                                       characteristics=card_def.characteristics, card_def=card_def)
@@ -101,7 +70,7 @@ class Table:
         return obj
 
     def lands(self, name: str, n: int, owner=None) -> list:
-        return [self.any_card(name, ZoneType.BATTLEFIELD, owner) for _ in range(n)]
+        return [self.card(name, ZoneType.BATTLEFIELD, owner) for _ in range(n)]
 
     def enter(self, obj, from_zone: ZoneType | None = None) -> list:
         """Move `obj` onto the battlefield with the engine's ZONE_CHANGE, and let what that triggers happen."""
@@ -195,6 +164,13 @@ class Table:
         action = PlayerAction(type=la.type, player_id=pid, source_id=la.source_id, card_id=la.card_id,
                               ability_id=la.ability_id, targets=[list(t) for t in targets])
         return self._run(self.game.priority_system._execute_action(action))
+
+    def attack(self, *attackers, answers: Iterable[Answer] = ()) -> None:
+        """Your combat: `attackers` attack the opponent, who does not block, and what that triggers resolves."""
+        self._answers = list(answers)
+        self.game.set_attack_handler(lambda pid, legal: [AttackDeclaration(a.id, self.opp.id) for a in attackers])
+        self.game.set_block_handler(lambda pid, attacks, legal: [])
+        self._run(self.game.combat_manager.run_combat())
 
     def resolve(self, answers: Iterable[Answer] = ()) -> None:
         """Both players pass until the stack is empty; each choice the engine

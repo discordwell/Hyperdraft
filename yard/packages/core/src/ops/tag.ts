@@ -13,20 +13,25 @@ export const nextToTag = (es: EncSim): RelicId | null => es.run.relics.filter((r
 
 const nameOf = (es: EncSim, r: RelicId): string => relicDef(es.game.content, r).name;
 
+/** He ties a tag on the newest, and with `of` of them tied he leaves with it. */
+export function tieTag(es: EncSim, of: number): void {
+  const relic = nextToTag(es);
+  if (relic === null) return;
+  const tagged = (es.enc.tagged ??= []);
+  tagged.push(relic);
+  if (tagged.length < of) {
+    emitMech(es, "case", "tag", tagged.length, () => `He ties a tag on ${nameOf(es, relic)}. It is off for this fight.`, { relic });
+    return;
+  }
+  emitMech(es, "case", "tag", tagged.length, () => `He tips his hat, and leaves with ${nameOf(es, relic)}.`, { relic });
+  es.run.relics = es.run.relics.filter((r) => r !== relic);
+  es.enc.unpaid = true;
+  es.enc.outcome = "victory";
+}
+
 export const tag: OpModule<"tag"> = {
   execute(op, _ctx, es) {
-    const relic = nextToTag(es);
-    if (relic === null) return;
-    const tagged = (es.enc.tagged ??= []);
-    tagged.push(relic);
-    if (tagged.length < op.of) {
-      emitMech(es, "case", "tag", tagged.length, () => `He ties a tag on ${nameOf(es, relic)}. It is off for this fight.`, { relic });
-      return;
-    }
-    emitMech(es, "case", "tag", tagged.length, () => `He tips his hat, and leaves with ${nameOf(es, relic)}.`, { relic });
-    es.run.relics = es.run.relics.filter((r) => r !== relic);
-    es.enc.unpaid = true;
-    es.enc.outcome = "victory";
+    tieTag(es, op.of);
   },
   text(op, tc) {
     const es = tc.combat?.es ?? null;

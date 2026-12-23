@@ -15,12 +15,13 @@ import {
 } from "../../../../packages/core/src/index.ts";
 import { STATUS } from "../../content/keys.ts";
 import { fallOf } from "../state.ts";
-import type { Cause, FallEv, FallFoe, FallState, FoeEv, HitFlag, Was, Who } from "../types.ts";
+import type { Cause, FallEv, FallFoe, FallState, FoeEv, Follower, HitFlag, Was, Who } from "../types.ts";
 import { FALL, FALL_EV, FOE_EVS, HIT_FLAGS } from "../types.ts";
 import { hasStruck } from "./block.ts";
 import { cardOf, caseOf, comesOn, foeOf, idOf } from "./data.ts";
 import { allMine, anyStatic, biggest, foeMark, foeRead, isKin, kinPower, leftOf, staticOf, stingWears, theHunter } from "./floor.ts";
 import { WOKE, ownForm, ownForms, ownHears, ownTakes } from "./own.ts";
+import { countTurn } from "./ledger.ts";
 import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 import { drop } from "./verbs/food.ts";
@@ -103,18 +104,21 @@ export function foeGrows(es: EncSim, s: FallState, uid: EnemyUid, n: number): vo
 /**
  * Damage on a foe by anything: a card's, a strike's, a Vent's, its Sting's (`stopped: false`: no shell is in its way).
  * Returns what it lost. A kin with nothing left sinks as the queue says; a hunter with nothing left falls here and now,
- * and what was left of the blow is gone. `told` tells the blow, before the fall it brings.
+ * and what was left of the blow is gone. `told` tells the blow, before the fall it brings: on a hunter the whole of it, also
+ * where it had less health left than that.
  */
-export function foeTakes(es: EncSim, s: FallState, uid: EnemyUid, n: number, by: EffectSource, o: { readonly stopped?: false; readonly told?: (lost: number) => void } = {}): number {
+export function foeTakes(es: EncSim, s: FallState, uid: EnemyUid, n: number, by: EffectSource, o: { readonly stopped?: false; readonly told?: (n: number) => void } = {}): number {
   const e = enemyByUid(es, uid);
   if (e === null || e.hp <= 0 || es.enc.outcome !== null) return 0;
   const kin = isKin(es, e);
-  const whole = n - (o.stopped === false ? 0 : (foeData(es, e)?.shell ?? 0));
-  const lands = kin || whole <= 0 ? whole : ownTakes(es, s, whole);
+  const sting = o.stopped === false;
+  const whole = n - (sting ? 0 : (foeData(es, e)?.shell ?? 0));
+  const lands = kin || whole <= 0 ? whole : ownTakes(es, s, whole, sting);
   if (lands <= 0) return 0;
   const lost = dealHit(es, by, null, { unit: "enemy", uid }, lands, false);
-  if (lost > 0) o.told?.(lost);
+  if (lost > 0) o.told?.(kin ? lost : lands);
   if (kin) return lost;
+  if (lost > 0) countTurn(s.ledger, "hunterbled", lost);
   if (e.hp <= 0) hunterFalls(es, s, e);
   else if (lost > 0) {
     ownHears(es, s, "hurt", lost);
@@ -131,8 +135,10 @@ export function secondOf(es: EncSim, s: FallState, e: EnemyState): { readonly he
   const second = s.risen ? undefined : foeData(es, e)?.second;
   return second === undefined ? null : { ...second, health: onHealth(es, e, second.health) };
 }
+/** The kin a hunter eats if it falls now: every one that stands, or none on a turn she inked with Blot. */
+const packOf = (es: EncSim, s: FallState, hunter: EnemyUid): readonly EnemyUid[] => (blotted(es, s) ? [] : kinStanding(es, hunter));
 /** The health a hunter's second body would rise with now. */
-export const risesAt = (es: EncSim, hunter: EnemyUid, second: { readonly health: number; readonly each: number }): number => second.health + second.each * kinStanding(es, hunter).length;
+export const risesAt = (es: EncSim, s: FallState, hunter: EnemyUid, second: { readonly health: number; readonly each: number }): number => second.health + second.each * packOf(es, s, hunter).length;
 
 /** The hunter has nothing left: it rises in its second body where it has one, else the kin flee and the fight is won. */
 function hunterFalls(es: EncSim, s: FallState, e: EnemyState): void {
@@ -142,9 +148,10 @@ function hunterFalls(es: EncSim, s: FallState, e: EnemyState): void {
   if (second !== null) {
     s.risen = true;
     turnsHunt(es, s);
-    const health = risesAt(es, uid, second);
-    const ate = kinStanding(es, uid).map((k) => kinPower(es, s, enemyByUid(es, k)!));
-    defeatEnemies(es, kinStanding(es, uid), "fled");
+    const health = risesAt(es, s, uid, second);
+    const pack = packOf(es, s, uid);
+    const ate = pack.map((k) => kinPower(es, s, enemyByUid(es, k)!));
+    defeatEnemies(es, pack, "fled");
     (e as { maxHp: number }).maxHp = health;
     healEnemy(es, uid, health);
     Object.assign(foeMark(s, uid), { stung: 0, dazzled: 0 });
@@ -172,31 +179,34 @@ export function huntLeaves(es: EncSim, s: FallState, e: EnemyState, ev: FallEv, 
 
 // ---- what a foe does in the hunt's turn: eat, Grow, Rake, stun, swallow, wait, rest, go up -----------------------------------------------------------------
 
-/** Blot: on a turn she inks the hunt does not eat. */
+/** Blot: on a turn she inks no foe eats. */
 export const blotted = (es: EncSim, s: FallState): boolean => s.ledger.turn.inked > 0 && anyStatic(es, s, "blot") > 0;
+/** Tells that a foe goes without its meal by it. */
+export const goesWithout = (es: EncSim, s: FallState, e: EnemyState): void => tell(es, s, FALL_EV.noEats, 0, { who: { e: e.uid }, cause: { by: "keepsake", key: "blot" } });
 
 /** The flag that keeps what the hunter ate this round: it is stronger by it from the next round on, so the strikes it shows are the strikes that come. */
 const ATE = "turn.ate";
 
 /** The flag of a kin that has eaten before the hunt's turn, by its uid. */
 const FED_FIRST = "turn.fedfirst ";
-/** Each kin that goes for the food eats now, as her turn ends, and does not again in the hunt's. A Dazzled one does nothing. */
+/** Each kin that goes for the food eats now, as her turn ends, and does not again in the hunt's. It is as quick as that, and is not tapped by it. A Dazzled one does nothing. */
 export function kinFeed(es: EncSim, s: FallState): void {
   for (const e of es.enc.enemies) {
     const a = isKin(es, e) && e.hp > 0 && foeRead(s, e.uid).dazzled <= 0 ? shownAction(es, e) : null;
     for (const op of a?.effect ?? []) {
       if (op.op !== "mech" || !isFall(op, "eat")) continue;
       s.flags[`${FED_FIRST}${e.uid}`] = 1;
-      eats(es, s, e, Number(op.n));
+      eats(es, s, e, Number(op.n), false);
     }
   }
 }
 
-function eats(es: EncSim, s: FallState, e: EnemyState, n: number): void {
+function eats(es: EncSim, s: FallState, e: EnemyState, n: number, taps = true): void {
   // Going to eat is what it does this turn, whatever is left to eat: a kin is tapped by it.
-  if (isKin(es, e)) foeMark(s, e.uid).tapped = true;
-  const took = blotted(es, s) ? 0 : Math.min(n, s.fall);
+  if (taps && isKin(es, e)) foeMark(s, e.uid).tapped = true;
+  const took = Math.min(n, s.fall);
   if (took <= 0) return;
+  if (blotted(es, s)) return goesWithout(es, s, e);
   s.fall -= took;
   if (isKin(es, e)) foeGrows(es, s, e.uid, took);
   else s.flags[ATE] = (s.flags[ATE] ?? 0) + took;
@@ -204,11 +214,11 @@ function eats(es: EncSim, s: FallState, e: EnemyState, n: number): void {
   if (!isKin(es, e)) ownHears(es, s, "ate", took);
 }
 
-/** It hits every follower for `n`, all of them at once. It is a hit and no strike (rules 5). */
-function rakes(es: EncSim, s: FallState, e: EnemyState, n: number): void {
+/** It hits each of these for `n`, all of them at once. It is a hit and no strike (rules 5). */
+export function rakes(es: EncSim, s: FallState, e: EnemyState, n: number, whom: readonly Follower[] = s.followers): void {
   const cause = foeCause(es, e.uid);
   oneThing(es, s, () => {
-    for (const f of [...s.followers]) {
+    for (const f of [...whom]) {
       const takes = Math.max(0, n - staticOf(es, s, f, "shell"));
       f.damage += takes;
       hurtFrom(f, cause);
@@ -247,11 +257,9 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     acts(s, e.uid);
     const own = { who: { e: e.uid }, cause: foeCause(es, e.uid) } as const;
     if (ev === "eat") {
-      // One that went to eat before her followers did has been, whatever has sunk since: its going taps it, as any other's.
-      if (s.flags[`${FED_FIRST}${e.uid}`] === 1) {
-        foeMark(s, e.uid).tapped = true;
-        tell(es, s, FALL_EV.fed, 0, own);
-      } else eats(es, s, e, n);
+      // One that went to eat before her followers did has been, whatever has sunk since.
+      if (s.flags[`${FED_FIRST}${e.uid}`] === 1) tell(es, s, FALL_EV.fed, 0, own);
+      else eats(es, s, e, n);
     } else if (ev === "rake") rakes(es, s, e, n);
     else if (ev === "tail") tails(es, s, e);
     else if (ev === "swallow") swallows(es, s, e);
@@ -406,7 +414,7 @@ export function huntBegins(es: EncSim, s: FallState): void {
       now.stung -= wears;
       showMarks(es, s, uid);
       hurtFrom(e, cause);
-      foeTakes(es, s, uid, n, FALL_SOURCE, { stopped: false, told: (lost) => tell(es, s, FALL_EV.stung, lost, { who: { e: uid }, cause }) });
+      foeTakes(es, s, uid, n, FALL_SOURCE, { stopped: false, told: (took) => tell(es, s, FALL_EV.stung, took, { who: { e: uid }, cause }) });
     }
   });
   if (es.enc.outcome !== null) return;
@@ -454,7 +462,7 @@ export const FALL_SOURCE: EffectSource = { src: "module", id: FALL };
 const isHitFlag = (flag: string): flag is HitFlag => (HIT_FLAGS as readonly string[]).includes(flag);
 
 /** Each word of a strike as the terms name it. */
-const HIT_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "heavy", through: "Through", beckon: "Beckon", gape: "Gape", sting: "Threads", sword: "sword" };
+const HIT_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "heavy", through: "Through", beckon: "Beckon", gape: "Gape", sting: "Threads", sword: "sword", squeeze: "no guard stops it" };
 export const fallHitWords = (_game: Game, flag: string): string | null => (isHitFlag(flag) ? HIT_WORD[flag] : null);
 
 /** A kin's power and toughness, as printed or as they stand, and its odd rule; null for the hunter, a life total. */
@@ -464,7 +472,7 @@ export function fallFoeBody(game: Game, enemy: EnemyId, now?: { readonly es: Enc
   const e = now === undefined ? null : enemyByUid(now.es, now.uid);
   const s = now === undefined ? null : fallOf(now.es);
   const body = e === null || s === null ? `${foe.power}/${enemyDef(game.content, enemy).hp}` : `${kinPower(now!.es, s, e)}/${e.hp}`;
-  return [body, ...(foe.threads === undefined ? [] : [`Threads ${foe.threads}`]), ...(foe.shell === undefined ? [] : [`each hit on it is ${foe.shell} smaller`])].join(", ");
+  return [body, ...(foe.threads === undefined ? [] : [`Threads ${foe.threads}`]), ...(foe.shell === undefined ? [] : [`each hit on it is ${foe.shell} smaller`]), ...(foe.blind === true ? ["cannot be Dazzled"] : [])].join(", ");
 }
 
 /** A dark hunter's strikes, while the floor does not glow. */

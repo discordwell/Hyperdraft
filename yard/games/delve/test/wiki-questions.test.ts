@@ -594,7 +594,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "two-folds": {
     says: "yes",
-    shows: "a Brace beside a wall has it hit for more with two Folds standing than with one, by as much again, where the walls that are no Fold are the same; both ring; and a second Fold raises what the first gives by nothing, where a second Drystone does",
+    shows: "a Brace just right of a wall has it hit for more with two Folds standing than with one, by as much again, where the walls that are no Fold are the same, and one just left of it mends it for as much; both ring; and a second Fold raises what the first gives by nothing, where a second Drystone does",
     play: () => {
       const deck: Card[] = ["fold", "fold", "wall", "wall", "brace"];
       // The walls laid in one Work, and in the next a Brace beside the Drystone on block 1: what its wall hits the foe for.
@@ -608,6 +608,12 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(one).toBeGreaterThan(0);
       expect(two).toBe(2 * one);
       expect(drystones).toBeGreaterThan(2 * one);
+      // Just left of that wall on block 2, what the Brace mends it by, past what it mends by itself.
+      const mended = (folds: string): number => {
+        const health = (row: string) => fight(deck, { alone: true }).work(`wall@2 ${folds}`).work(row).on(2)!.health;
+        return health("brace@1") - health("");
+      };
+      expect([mended("fold@3"), mended("fold@3 fold2@4")]).toEqual([one, two]);
       const f = fight(deck, { alone: true }).work("wall@1 fold@3 fold2@4");
       expect(f.events(COURSE).filter((e) => e === "rang")).toHaveLength(2);
     },

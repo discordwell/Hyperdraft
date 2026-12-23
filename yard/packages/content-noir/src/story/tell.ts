@@ -61,16 +61,16 @@ export function tell(story: Story, did: Did | null, arrivals: readonly Arrival[]
     if (c !== undefined && (did.way !== "unpaid" || c.unpaid !== undefined)) {
       const followUps = arrivals.filter((a) => a.why === "followUp").map((a) => a.lead);
       const picture = pictureOf(c, did.way, flags);
+      const lines = howOf(c, did.way, flags);
       scene = {
         where: "scene",
         speaker: c.speaker,
-        lines: howOf(c, did.way, flags),
-        ...(c.answer !== undefined ? { answer: { speaker: c.answer.speaker, lines: [...c.answer.line] } } : {}),
+        lines,
         ...(picture !== null ? { picture } : {}),
         leads: followUps,
       };
-      // Rule 3: a how that tells a follow-up hands on nothing more.
-      hands = followUps.length === 0 ? c.hands : undefined;
+      // Rule 3: a how that tells a follow-up hands on nothing more; nor does a close where nobody speaks.
+      hands = followUps.length === 0 && lines.length > 0 ? c.hands : undefined;
       speaker = c.speaker;
       knows = c.knows;
       closed = c.case;
@@ -103,7 +103,7 @@ export function tell(story: Story, did: Did | null, arrivals: readonly Arrival[]
       if (closed !== null && (story.targets[a.lead] ?? []).includes(closed)) continue;
       // Augie brings no lead: a close he speaks leaves the lead's own bringer on its card (BUILD-WORDS W2).
       const by = hands.by ?? (speaker === "augie" ? undefined : speaker);
-      scene = { ...scene, handed: { lead: a.lead, ...(by !== undefined ? { by } : {}), ...(hands.says !== undefined ? { says: hands.says } : {}) }, leads: [...scene.leads, a.lead] };
+      scene = { ...scene, handed: { lead: a.lead, ...(by !== undefined ? { by } : {}) }, leads: [...scene.leads, a.lead] };
       handed = a.lead;
       break;
     }

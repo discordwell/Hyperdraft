@@ -45,7 +45,7 @@ export const onTheBook: Fight = {
     id: ON_THE_BOOK, name: "On the Book", act: 2, tier: "normal", street: false,
     mech: says(`Company Credit: ${ENERGY} energy, and you owe 1. Owe ${PAGE} and he collects, ${EACH} for each.`, `Owe ${PAGE} and he collects`, { gold: { price: FLOUR, steps: [stepKey("the_flour")], onceATurn: true } }),
     place: { plate: "bg/case/on_the_book", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: POPE }, says: "I'll put it on the book." },
+    opening: null,
     people: [],
     enemies: [slot(POPE), slot(CLERK), slot(TORPEDO)],
     waves: [wave([slot(CLERK)], 3)],
@@ -65,7 +65,7 @@ export const onTheBook: Fight = {
   leads: [
     {
       def: { id: A2_25, act: 2, kind: "pool", title: "On the Book", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: ON_THE_BOOK }, reads: [] },
-      says: "The company store won't sell Mrs. Sabo flour till she's paid the book. Nobody's ever paid the book.",
+      says: "The company store won't sell Mrs. Sabo flour till she's paid the book.",
       by: "bust/nell",
       story: { channel: "door", circles: ["cut"] },
     },
@@ -73,8 +73,8 @@ export const onTheBook: Fight = {
   spot: { district: "cut", spot: [0.65, 0.35] },
   story: {
     speaker: "bust/nell", knows: ["cut"],
-    cracked: ["They still had Tom Pruitt's card. An act of God, 1921, and they've billed his widow ever since."],
-    passed: ["She got her flour. They'll want paying for it."],
+    cracked: ["They still had Dot's father's card. He died down there ten years ago, and they've billed Ida ever since."],
+    passed: [],
     hands: {},
   },
 };

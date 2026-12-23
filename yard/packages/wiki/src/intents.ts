@@ -154,7 +154,7 @@ function chipsOf(content: Content, effect: Effect, how: HowDone | null, mech: Me
   return out;
 }
 
-/** Beside a hit that is more each round (behaviour.ts `climbSays`): how much more. */
+/** Beside a hit that is more each round (behaviour.ts `growsBy`): how much more. */
 export const growsChip = (by: number): Chip => ({ part: { part: "grows" }, family: "harm", n: `+${by}`, note: "" });
 
 /** The chips of one action, its own mechanic's parts as the game draws them; an action that does nothing shows Hesitate's (rule 57). */
