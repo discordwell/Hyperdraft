@@ -32,7 +32,7 @@ export const ROWS_CSS = `
 .lt-post { position: absolute; z-index: var(--z-dialog); width: 25px; box-sizing: border-box; background: ${INK.slate}; border: 3px solid ${INK.plumDeep}; }
 [data-form="phone"] .lt-post { width: 12px; border-width: 2px; }
 .lt-rows { --edge: 23px; --press: 48px; --pad: calc(var(--s) * 17px); --says: calc(6px + var(--s) * 16px); position: absolute; z-index: var(--z-dialog); display: flex; flex-direction: column; color: ${INK.bone}; font-family: var(--font-body); font-weight: ${WORDS_HEAVY.plain}; font-stretch: ${WORDS_WIDE.most}; font-size: 17.5px; line-height: 1.18; letter-spacing: normal; text-transform: none; outline: none !important; }
-[data-form="phone"] .lt-rows { --edge: 11px; --press: 46px; --pad: 9px; --says: 14px; font-size: 12px; line-height: 1.15; }
+[data-form="phone"] .lt-rows { --edge: 8px; --press: 46px; --pad: 9px; --says: 14px; font-size: 12px; line-height: 1.15; }
 .lt-rows > header { position: relative; flex: none; display: flex; align-items: center; gap: 10px; height: 88px; padding: 0 var(--edge); }
 [data-form="phone"] .lt-rows > header { height: 50px; gap: 6px; padding-right: 3px; }
 .lt-rows > header::after { content: ""; position: absolute; left: var(--edge); right: var(--edge); bottom: 0; ${LINE} height: 1px; }
@@ -109,7 +109,7 @@ ${flap(".lt-rows a[data-control]")}
 ${flap(PLAIN)}
 ${PLAIN} { padding: 0 var(--pad) !important; min-height: var(--press) !important; font: italic 800 var(--says)/1.02 var(--font-display) !important; text-transform: uppercase !important; }
 .lt-rows [data-wiki-body] { margin: 0 6px 0 calc(var(--edge) - 9px); padding: 0 calc(var(--edge) - 14px) 12px 9px; font-size: 17.5px !important; line-height: 1.2 !important; }
-[data-form="phone"] .lt-rows [data-wiki-body] { margin: 0 3px; padding: 0 6px 8px; font-size: 13px !important; line-height: 1.18 !important; }
+[data-form="phone"] .lt-rows [data-wiki-body] { margin: 0 3px; padding: 4px 5px 8px; font-size: 13px !important; line-height: 1.18 !important; }
 .lt-lettered { display: flex; flex-wrap: wrap; gap: 3px calc(var(--u) * .62); vertical-align: top; --u: 20px; }
 .lt-lettered[data-at="page"] { --u: 27px; }
 .lt-lettered[data-at="row"] { --u: 16.4px; }
