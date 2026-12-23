@@ -83,7 +83,7 @@ What each of the twelve ordinary fights costs of 12 districts, on Hard, for a pl
 | Out of Reach (`reach`) | small ships | a Torpedo, Bombers or the wheel | 1.9 | 6.9 |
 | A Dead End (`pocket`) | under her | nobody gets out past her | 2.5 | 6.9 |
 | A Ferry Line (`ferry`) | under her | swing along its line while she lies across it | 1.9 | 4.9 |
-| Fast in the Ice (`frozen`) | under her | order the wheel a turn early, so that she comes down there | 1.6 | 8.0 |
+| Frozen In (`frozen`) | under her | order the wheel a turn early, so that she comes down there | 1.6 | 8.0 |
 
 No fight was lost. Another 60 seeds moved single numbers by up to 1. Such a player pays nothing in a quarter to two thirds of these fights: 25 of 100 of A Chaser, 65 of An Icebreaker. Until 23 December A Dead End, Out of Reach and A Ferry Line cost nothing in 67 to 81 of 100. Each has a foe more now, or a heavier one, and so has An Icebreaker. PARK, which never touches the wheel, pays 4 to 11 for the same fights and loses 60 to 88 of 100 of Out of Reach and of all three under her.
 

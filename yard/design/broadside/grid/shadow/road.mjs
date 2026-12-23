@@ -99,7 +99,7 @@ const plain = {
     . . . . . . . . . . . . . . . . . . . .
     ~ ~ ~ ~ ~ ~ ~ t ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
     ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ t ~ ~ ~ ~ ~ ~ ~ ~`, [[1, 'toll', 6, -3, 2], [2, 'chaser', -7, -2, 0]]),
-  reach: at('Out of Reach', 'A Freighter lies fast in the ice, out of reach of her guns. The Line Boats stay as long as it does. What gets there?', `
+  reach: at('Out of Reach', 'A Freighter is frozen in, and lies out of reach of her guns. The Line Boats stay as long as it does. What gets there?', `
     . . . . . . . . . . . f! . . . .
     . . . . . . . . . . . . . . . .
     . . . . . . . . . . . . . . . .
@@ -139,7 +139,7 @@ const plain = {
     . . . . . . . . . Y . . . . . . . .
     . . . . . . . . . . . . . . . . . .
     . . . . . . . . . # # . . . . . . .`, [[1, 'freighter', 8, 4, 2], [3, 'freighter', 8, -4, 2]], { on: 1, by: 2, every: 4 }),
-  frozen: at('Fast in the Ice', 'A Laden Freighter lies fast in the ice. She need only come down on it. When do you put the wheel over?', `
+  frozen: at('Frozen In', 'A Laden Freighter is frozen in, and never moves. She need only come down on it. When do you put the wheel over?', `
     . . . . . . . . . . . . . . . . . . . .
     . . . @ . . . . . . . . . . . . . . . .
     . . . . . . . . . . . . . . . . . . . .

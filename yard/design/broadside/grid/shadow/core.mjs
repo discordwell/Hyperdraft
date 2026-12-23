@@ -146,7 +146,7 @@ function draw(s, n) { for (let i = 0; i < n; i++) { if (!s.deck.length) { s.deck
 /** foes: [0, kind, x, y, face], there from the start, the seed moves each a little; or [the turn at whose end it comes, kind, ahead of her, to her starboard, face against hers]. */
 export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], left = lights, taken = [], place = null }) {
   const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: 2, ox: -8, oy: -8, x: 12, y: 0, face: 0, lights: left, lightsMax: lights, parts, speed: RULES.ahead, rung: 0, orders: RULES.orders, easy: 0, more: 0, quick: 0, cool: 0, helm: null, anchored: 0, fire: 0, steam: 0, bays: Array(6).fill(null), tugs: Array(6).fill(null),
-    hand: [], deck: [], pile: [], foes: [], boats: [], torps: [], late: [], wake: [], ridge: [], chains: [], strung: parts.length ? -1 : 0, alone: 0, big: 0, warned: 0, healed: 0, dark: 0, low: left <= RULES.dark ? 1 : 0, tugged: 0, next: 1, over: null }
+    hand: [], deck: [], pile: [], foes: [], boats: [], torps: [], late: [], wake: [], ridge: [], chains: [], strung: parts.length ? -1 : 0, alone: 0, big: 0, many: foes.length > 1 ? 1 : 0, warned: 0, healed: 0, dark: 0, low: left <= RULES.dark ? 1 : 0, tugged: 0, next: 1, over: null }
   for (let i = 0; i < 5; i++) rnd(s)
   s.y = 12 + Math.floor(rnd(s) * 4)
   if (place) stand(s, foes, place)
@@ -232,9 +232,11 @@ export function marksOf(s, id) {
   if (now === 'frost') return s.foes.some((f) => FOES[f.kind].go || f.aims) ? ['me'] : []
   if (now === 'watches') return s.more ? [] : ['me']
   if (now === 'every') return s.tugs.every(Boolean) ? [] : ['me']
-  if (now === 'winch') return s.foes.filter((f) => !f.pulled && FOES[f.kind].go && hauls(s, f).length).map(fid)
+  if (now === 'winch') return s.foes.filter((f) => !f.pulled && FOES[f.kind].go && (near(s, f) || hauls(s, f).length)).map(fid) // who lies at her rail already is only held (a fresh player, 2026-12-23: it was refused in the very moment the card is for)
   return []
 }
+/** It lies at her rail. */
+export const near = (s, f) => { const hers = B.cells(her(s)); return cellsOf(f).some(([x, y]) => hers.some(([a, b]) => Math.abs(a - x) + Math.abs(b - y) === 1)) }
 /** The places the Winch pulls a foe through: straight toward her, the longer way first. */
 function hauls(s, f) {
   const z = wideOf(f), g = grid(s), me = 10 + s.foes.indexOf(f), cells = B.cells(her(s)), xs = cells.map((c) => c[0]), ys = cells.map((c) => c[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), out = []
@@ -306,6 +308,9 @@ const onSide = (s, b) => { const q = b < 3 ? 0 : 3, o = b < 3 ? -1 : 1, met = ne
 /** What bay b counts. 0: it does not fire, and its card stays (a Long Roll with no full side, All Hands alone). */
 export const count = (s, b) => { const n = s.bays[b] && CARDS[s.bays[b].card].count?.(s, s.bays[b], b); return n ? n * (fullSide(s, b - (b % 3)) ? RULES.full : 1) + (b % 3 === 1 && has(s, 'breech') && fullSide(s, b - 1) ? PARTS.breech.full : 0) : 0 }
 
+/** One Freighter is left, or a Laden one that is empty, nobody is due, and no hit of it can sink her: it turns away and the fight is won. (A fresh player, 2026-12-23, of the last three turns of two fights: "one lone Freighter, no danger, and I still had to wait for steam and load again". The rule is Full Side's.) many: a fight that began with one is fought to its end. */
+const decided = (s) => { const [f] = s.foes; return s.many && s.foes.length === 1 && !s.late.length && (FOES[f.kind].as ?? f.kind) === 'freighter' && sizeOf(f) === 4 && s.lights > FOES[f.kind].hits }
+
 // ---------------------------------------------------------------- END: her small ships, torpedoes, they fire, they go, she goes and fires, they aim
 /** weigh: only what the board is worth afterwards, for the players that look ahead: nobody aims, draws or says where they go next. */
 export function end(s, weigh = false) {
@@ -316,7 +321,7 @@ export function end(s, weigh = false) {
   if (s.over) return s
   if (s.foes.length || s.late.length) { theyGo(s); sail(s); if (s.over) return s }
   come(s)
-  if (s.leave) { for (const f of s.foes) say({ t: 'gone', id: fid(f), at: midOf(f), why: 'left' }); s.foes = []; s.chains = [] } // what they had laid goes with them (22 December: on a turn that was won the ice still lay there in red)
+  if (s.leave || decided(s)) { for (const f of s.foes) say({ t: 'gone', id: fid(f), at: midOf(f), why: 'left' }); s.foes = []; s.chains = [] } // what they had laid goes with them (22 December: on a turn that was won the ice still lay there in red)
   const large = s.foes.filter((f) => FOES[f.kind].size >= 4 && (FOES[f.kind].go || f.thrown < FOES[f.kind].throws)), big = large.length // a Depot Ship that has thrown its ice holds nobody here
   s.alone = s.late.length || !(big === 1 || large.every(spent)) ? 0 : big === s.big ? s.alone + 1 : 1
   s.big = big

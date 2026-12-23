@@ -25,6 +25,7 @@ export const WORDS = {
     petition: { name: 'Petition', text: 'Does nothing. Somebody aboard has written to you.', goes: 'It lies in your hand', tone: '#66708a' }, // it comes on the road: ../../run/README.md
   },
   parts: given.parts,
+  ran: (q) => (q.length === 1 ? `the ${q[0].name} is alone and breaks off: you win` : 'they break off: you win'),
   kinds: {
     her: { name: 'She', text: 'Three bays a side. None at her ends.' },
     toll: foe('tollBoat', { piece: 'layer' }) /* five fighters cannot be seen at this height */, chaser: foe('chaser'), freighter: foe('freighter'), laden: foe('laden'), icebreaker: foe('icebreaker'), ferry: foe('chainFerry', { piece: 'corvette' }), depot: foe('depotShip'),

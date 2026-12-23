@@ -54,7 +54,8 @@ const STANDS = { telegraph: [-2, 0, 'thruster'], bowTugs: [3, 0, 'claw'], breech
 /** deck: one of DECKS, or on a voyage or a road what she has by now: { deck, parts, lights: what is left of them, of: how many there are, next: the harder starts }. */
 export function start(seed, lineup, difficulty = 'hard', deck = 'first') {
   const has = typeof deck === 'string' ? { deck: DECKS[deck] } : deck, lights = has.of ?? LIGHTS[difficulty], foes = [...FOES_OF[lineup], ...(has.next?.includes('tailed') ? [TAIL] : [])]
-  return newFight(seed, foes, { deck: has.deck, parts: has.parts ?? [], lights, left: has.lights ?? lights, taken: has.taken, place: PLACE_OF[lineup] })
+  const s = newFight(seed, foes, { deck: has.deck, parts: has.parts ?? [], lights, left: has.lights ?? lights, taken: has.taken, place: PLACE_OF[lineup] })
+  s.fresh = has.deck.length <= DECKS.first.length + 1 ? 1 : 0; return s // her first two fights: what everybody knows by the third is said there and no more (the lead, 2026-12-23)
 }
 export const over = (s) => s.over
 export const now = (s) => ({ ...clone(s), delay: 1 })
@@ -76,12 +77,11 @@ export function refuses(s, uid) {
   for (let b = 0; b < 6; b++) { const why = says(b); if (why) for (const at of [...outer(s, b), ...(isShip(id) ? beside(s, b) : [])]) out.push({ to: { own: at }, why, ...(isShip(id) && !rides(id) && s.orders && { cell: berth(s, b) }) }) }
   // and whom it cannot go to: a ferry that did not light up took the press and said nothing (a fresh player, 2026-12-22)
   if (id === 'winch' || id === 'fighters') { const to = marksOf(s, c.id), no = (q, why) => { for (const at of cellsOf(q)) out.push({ to: { cell: at }, why }) }
-    for (const f of s.foes) if (s.orders < costs(s, c.id) || !to.includes(fid(f))) no(f, s.orders < costs(s, c.id) ? 'No orders left' : id === 'fighters' ? 'Too large for Fighters' : f.pulled ? 'Pulled this turn already' : !FOES[f.kind].go ? 'It is moored: no Winch moves it' : near(s, f) ? 'It lies beside her already' : 'Something lies in its way')
+    for (const f of s.foes) if (s.orders < costs(s, c.id) || !to.includes(fid(f))) no(f, s.orders < costs(s, c.id) ? 'No orders left' : id === 'fighters' ? 'Too large for Fighters' : f.pulled ? 'Pulled this turn already' : !FOES[f.kind].go ? 'It is moored: no Winch moves it' : 'Something lies in its way')
     for (const q of s.late) if (!q.from) no(q, 'It is not here yet') }
   return told(s, out)
 }
 const rides = (id) => id === 'tug' || !!CARDS[id].rides
-const near = (s, f) => { const hers = B.cells({ shape: 'her', at: [s.x, s.y], face: s.face }); return cellsOf(f).some(([x, y]) => hers.some(([a, b]) => Math.abs(a - x) + Math.abs(b - y) === 1)) }
 export function legal(s) {
   const keys = [{ key: 'end', kind: 'end', text: 'End turn' }]
   if (s.over) return keys
@@ -116,7 +116,7 @@ export function see(s) {
   if (s.easy || s.more) orders.push({ text: 'nothing costs an order', in: s.easy ? 1 : 2 })
   const ready = (q) => !!s.fire && [0, 1, 2].some((i) => count(s, q + i) > 0)
   return told(s, {
-    turn: s.turn, crew: [s.orders, RULES.orders], hand: s.hand.map((c) => (asNow(s, c.id) === c.id ? c : { ...c, as: { text: NOTES.asTug, goes: WORDS.cards.tug.goes } })), note: s.dark === 1 ? NOTES.dark : s.leave ? NOTES[s.alone > RULES.alone ? (s.big > 1 ? 'leaveSpent' : 'leaveLast') : s.foes.some((f) => f.kind === 'depot') ? 'leaveDepot' : 'leave'] : s.strung > 0 && s.strung === s.turn - 1 ? /* the first chain of a voyage only: later it would play for him (the lead, 2026-12-22) */ NOTES[s.chains[0]?.kind] : s.low === s.turn && canHide(s) ? NOTES.brink : s.steam ? NOTES.steam : s.turn === 1 && loose(s) ? NOTES.ice : s.turn === (loose(s) ? 2 : 1) && s.ridge.length ? NOTES.ridge : s.turn === 1 && s.wake.length ? NOTES.open : s.warned === s.turn ? NOTES.wake : undefined, piles: { draw: s.deck.length, spent: s.pile.length, note: s.hand.length && !over(s) ? NOTES.thrown : '' }, steam: !!s.steam,
+    turn: s.turn, crew: [s.orders, RULES.orders], hand: s.hand.map((c) => (asNow(s, c.id) === c.id ? c : { ...c, as: { text: NOTES.asTug, goes: WORDS.cards.tug.goes } })), note: s.dark === 1 ? NOTES.dark : s.leave ? NOTES[s.alone > RULES.alone ? (s.big > 1 ? 'leaveSpent' : 'leaveLast') : s.foes.some((f) => f.kind === 'depot') ? 'leaveDepot' : 'leave'] : s.strung > 0 && s.strung === s.turn - 1 ? /* the first chain of a voyage only: later it would play for him (the lead, 2026-12-22) */ NOTES[s.chains[0]?.kind] : s.low === s.turn && canHide(s) ? NOTES.brink : s.steam ? NOTES.steam : s.turn === 1 && loose(s) ? NOTES.ice : s.turn === (loose(s) ? 2 : 1) && s.ridge.length ? NOTES.ridge : s.turn === 1 && s.wake.length ? NOTES.open : s.warned === s.turn ? NOTES.wake : undefined, piles: { draw: s.deck.length, spent: s.pile.length, note: s.fresh && s.hand.length && !over(s) ? NOTES.thrown : '' }, steam: !!s.steam,
     me: {
       id: 'me', kind: 'her', n: 0, at: [s.x, s.y], face: s.face, facing: [...B.dirs[s.face]], cells: B.cells(me).map((c) => [...c]), hull: Math.max(0, s.lights), hullMax: s.lightsMax, shields: { bow: 0, port: 0, starboard: 0, stern: 0 },
       parts: s.parts.map((id) => ({ id, on: STANDS[id].slice(0, 2), piece: STANDS[id][2] })), speed: s.speed,
