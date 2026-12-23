@@ -1,7 +1,7 @@
 // The dealer's: five cards over three relics and two jars, five to a row, a price under each, and at the side the two
 // other things to do there, have a card taken out of the deck and go. What cannot be paid for stays in sight, faded.
 
-import type { MouseEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useCallback, useState } from "react";
 import type { CardId, FenceView } from "../../../../packages/core/src/index.ts";
 import { onMap } from "../../../../packages/core/src/index.ts";
@@ -16,6 +16,8 @@ import { faceOf } from "../table.tsx";
 import { Deal } from "./face.tsx";
 import { pilesOf } from "./deck.tsx";
 import { ThingTile } from "./offers.tsx";
+import type { Ware } from "./wares.tsx";
+import { Wares } from "./wares.tsx";
 import { Out } from "./out.tsx";
 import { moreOf } from "./more.ts";
 import type { Props } from "./page.tsx";
@@ -38,15 +40,8 @@ export function staysWhy(card: CardId, deck: readonly { readonly card: CardId }[
   return type(card) === "attack" && deck.filter((c) => type(c.card) === "attack").length === 1 ? "It's your last attack." : null;
 }
 
-/** On a phone the goods scroll: a press on one the edge cuts brings it into sight and buys nothing, for its words and its price were not all there to read. */
-export function showFirst(e: MouseEvent<HTMLElement>): void {
-  const all = e.currentTarget, one = (e.target as Element).closest(".m-tile, .m-dealt");
-  if (one === null || all.scrollHeight <= all.clientHeight) return;
-  const a = one.getBoundingClientRect(), b = all.getBoundingClientRect(), slack = a.height / 12;
-  if (a.top >= b.top - slack && a.bottom <= b.bottom + slack) return;
-  e.stopPropagation();
-  one.scrollIntoView({ block: "nearest" });
-}
+const jarName = (id: string): string => game.content.favors?.[id as never]?.name ?? id;
+const jarSays = (id: string): string => cardFace(`jar_${id}`)?.text ?? "";
 
 export function Shop(props: Props) {
   const [taking, setTaking] = useState(false);
@@ -63,29 +58,36 @@ export function Shop(props: Props) {
   const ends = can && removalEnds(shop, gold);
   const open = taking && can;
   const leave = legal.find((l) => l.action.t === "leaveFence");
-  const scale = phone ? 0.78 : 1.03 * u;
   return (
     <>
       <div inert={open} style={{ display: "contents" }}>
         <Page {...props} region="fence" className="m-shop">
           <Beside box={box} act={o.run.act} picture="page/shop-1" whole from={1166} fromPhone={null} />
           <Heading>Shop</Heading>
-          <div className="m-wares" onClickCapture={showFirst}>
-          <Deal
-              zone="shop"
-            fit={{ scale, gap: phone ? 6 : 12 * u, cols: 5 }}
-            laid={160}
-            cards={shop.cards.map((c, i) => ({ id: c.card.card, face: faceOf(c.card, 2000 + i), k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card), gone: c.sold, under: <Price n={c.price} full={c.full} sold={c.sold} can={gold >= c.price} /> }))}
-          />
-          <div className="m-shelf">
-            {shop.relics.map((r) => (
-              <ThingTile key={r.relic} art={`relic/${r.relic}`} name={r.name} says={r.text} gone={r.sold} k={r.sold ? null : keyOf(legal, (a) => a.t === "buyRelic" && a.relic === r.relic)} cost={<Price n={r.price} sold={r.sold} can={gold >= r.price} />} />
-            ))}
-            {moreOf(o).jars.map((j) => (
-              <ThingTile key={j.id} art={`jar/${j.id}`} name={game.content.favors?.[j.id]?.name ?? j.id} says={cardFace(`jar_${j.id}`)?.text ?? ""} gone={j.sold} k={j.key as ActionKey | null} why={j.not ?? undefined} cost={<Price n={j.price} sold={j.sold} can={gold >= j.price} note={j.not} />} />
-            ))}
-          </div>
-          </div>
+          {phone ? (
+            <Wares box={box} wares={[
+              ...shop.cards.map((c, i): Ware => ({ id: `card:${c.card.card}`, art: `card/${c.card.card}`, face: faceOf(c.card, 2000 + i), name: c.card.name, says: faceOf(c.card).text, gone: c.sold, k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card), price: <Price n={c.price} full={c.full} sold={c.sold} can={gold >= c.price} /> })),
+              ...shop.relics.map((r): Ware => ({ id: `relic:${r.relic}`, art: `relic/${r.relic}`, name: r.name, says: r.text, gone: r.sold, k: r.sold ? null : keyOf(legal, (a) => a.t === "buyRelic" && a.relic === r.relic), price: <Price n={r.price} sold={r.sold} can={gold >= r.price} /> })),
+              ...moreOf(o).jars.map((j): Ware => ({ id: `jar:${j.id}`, art: `jar/${j.id}`, name: jarName(j.id), says: jarSays(j.id), gone: j.sold, k: j.key as ActionKey | null, price: <Price n={j.price} sold={j.sold} can={gold >= j.price} note={j.not} /> })),
+            ]} />
+          ) : (
+            <>
+              <Deal
+                zone="shop"
+                fit={{ scale: 1.03 * u, gap: 12 * u, cols: 5 }}
+                laid={160}
+                cards={shop.cards.map((c, i) => ({ id: c.card.card, face: faceOf(c.card, 2000 + i), k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card), gone: c.sold, under: <Price n={c.price} full={c.full} sold={c.sold} can={gold >= c.price} /> }))}
+              />
+              <div className="m-shelf">
+                {shop.relics.map((r) => (
+                  <ThingTile key={r.relic} art={`relic/${r.relic}`} name={r.name} says={r.text} gone={r.sold} k={r.sold ? null : keyOf(legal, (a) => a.t === "buyRelic" && a.relic === r.relic)} cost={<Price n={r.price} sold={r.sold} can={gold >= r.price} />} />
+                ))}
+                {moreOf(o).jars.map((j) => (
+                  <ThingTile key={j.id} art={`jar/${j.id}`} name={jarName(j.id)} says={jarSays(j.id)} gone={j.sold} k={j.key as ActionKey | null} why={j.not ?? undefined} cost={<Price n={j.price} sold={j.sold} can={gold >= j.price} note={j.not} />} />
+                ))}
+              </div>
+            </>
+          )}
           <div className="m-counter">
             <OpenDeck price={shop.removalPrice} can={can} used={shop.removalUsed} ends={ends} onOpen={() => setTaking(true)} />
             {leave !== undefined && <div className="m-foot"><Way k={leave.key} on="leave" main>Leave</Way></div>}
@@ -119,7 +121,7 @@ function Price(props: { readonly n: number; readonly full?: number | undefined; 
 
 /** Opens the deck to take a card out of: its price, and whether the visit ends with it. */
 function OpenDeck(props: { readonly price: number; readonly can: boolean; readonly used: boolean; readonly ends: boolean; readonly onOpen: () => void }) {
-  const line = props.used ? "Once a visit." : !props.can ? "You can't pay for it." : props.ends ? "After that you can pay for nothing else here, so you leave." : "Look through your deck and pick one. Looking is free.";
+  const line = props.used ? "Once a visit." : !props.can ? "You can't pay for it." : props.ends ? "After that you can pay for nothing else here, so you leave." : "Look through your deck and pick one. Looking is free. It costs more each time.";
   const tip = useTip({ title: `Take a card out: ${props.price} gold`, line });
   return (
     <UiButton control={TAKE_OUT.open} tip={tip} label={`Take a card out of your deck for ${props.price} gold`} disabled={!props.can} onClick={props.onOpen} {...(props.ends ? { attrs: { "data-removal-ends": "true" } } : {})}>

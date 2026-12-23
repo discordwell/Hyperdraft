@@ -43,7 +43,7 @@ export function Out(props: { readonly box: Props["box"]; readonly cards: readonl
           <span>Take it out</span>
           {props.price}
         </ActionButton>
-        {going !== null && !phone && <p>{props.gone}</p>}
+        {going === null ? <p>It costs more each time.</p> : !phone && <p>{props.gone}</p>}
         <div className="m-foot"><button type="button" className="m-way" data-control={WAY_BACK} onClick={props.onBack}>Back</button></div>
       </div>
       <Spread

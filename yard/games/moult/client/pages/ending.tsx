@@ -130,7 +130,7 @@ function pilesOf(deck: readonly Card[]): readonly { readonly card: Card; readonl
 /** One of her cards: its painting, its cost in the initial of its kind, its name. */
 function Named({ card, n }: { readonly card: Card; readonly n: number }) {
   const face = faceOf(card), tip = useTipOn({ title: face.title, line: face.text }, face.text);
-  return <li {...tip} data-kind={face.kind}><Art artKey={`card/${card.card}`} w={96} h={64} style={{ width: "auto", height: "100%", aspectRatio: "3 / 2" }} /><i>{card.cost ?? ""}</i><span>{face.title}{face.upgraded ? "+" : ""}</span>{n > 1 && <b>×{n}</b>}</li>;
+  return <li {...tip} data-kind={face.kind} data-rarity={face.rarity}><Art artKey={`card/${card.card}`} w={96} h={64} style={{ width: "auto", height: "100%", aspectRatio: "3 / 2" }} /><i>{card.cost ?? ""}</i><span>{face.title}{face.upgraded ? "+" : ""}</span>{n > 1 && <b>×{n}</b>}</li>;
 }
 
 function Kept(props: { readonly id: string; readonly name: string; readonly says: string }) {

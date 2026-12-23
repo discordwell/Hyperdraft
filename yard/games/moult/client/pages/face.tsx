@@ -2,6 +2,7 @@
 
 import type { ReactNode, RefObject } from "react";
 import { useLayoutEffect, useRef } from "react";
+import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, CardFace } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
@@ -111,9 +112,12 @@ export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: s
   );
 }
 
+/** How one sees what a card becomes: with a finger it is there already, since what opened its words was a hold (ui/Tip.tsx). */
+const upgradeHint = (form: string): string => (form === "phone" ? "" : "Right-click to see it upgraded.");
+
 /** A card to read, with what its words mean on pointing at it. */
 export function Read(props: Parameters<typeof Face>[0]) {
-  const tip = useTipOn({ title: props.face.title, line: (upgradesOf(props.face)?.length ?? 0) > 0 ? "Right-click to see it upgraded." : "", held: "" }, props.face.text);
+  const tip = useTipOn({ title: props.face.title, line: (upgradesOf(props.face)?.length ?? 0) > 0 ? upgradeHint(useForm()) : "", held: "" }, props.face.text);
   return <span {...tip} className="m-read"><Face {...props} /></span>;
 }
 
@@ -122,7 +126,7 @@ export function Pick(props: { readonly card: Dealt; readonly scale: number; read
   const { face, k } = props.card;
   const store = useStore();
   const better = (upgradesOf(face)?.length ?? 0) > 0;
-  const tip = useTipOn({ title: (k === null ? undefined : store.nameOf(k)) ?? face.title, line: better ? "Right-click to see it upgraded." : "", held: "" }, face.text);
+  const tip = useTipOn({ title: (k === null ? undefined : store.nameOf(k)) ?? face.title, line: better ? upgradeHint(useForm()) : "", held: "" }, face.text);
   return (
     <ActionButton actionKey={k} className="m-card" tip={tip}>
       <Face face={face} scale={props.scale} zone={props.zone} laid={props.laid} goes={`card:${props.card.id}`} />

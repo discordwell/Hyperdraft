@@ -276,7 +276,6 @@ button.m-tile.m-tile.m-tile[data-gone] { background: none; box-shadow: none; }
 const SHOP = `
 .m-shop > .m-head { display: none; }
 .m-shop .m-deal { flex-wrap: nowrap; position: absolute; left: calc(40 * var(--u)); top: calc(26 * var(--u)); justify-content: flex-start; overflow: visible; margin: 0; }
-.m-wares { display: contents; }
 .m-shelf { position: absolute; left: calc(52 * var(--u)); top: calc(410 * var(--u)); display: flex; gap: calc(12 * var(--u)); align-items: stretch; }
 .m-shelf .m-tile { width: calc(206 * var(--u)); min-height: calc(328 * var(--u)); padding: calc(12 * var(--u)) calc(14 * var(--u)) calc(14 * var(--u)); gap: calc(5 * var(--u)); }
 .m-shelf .m-tile > :first-child { width: calc(92 * var(--u)) !important; height: calc(92 * var(--u)) !important; }
@@ -457,7 +456,7 @@ const DECK = `
 .m-end-deck li [data-art] { flex: none; outline: 1.5px solid ${INK.iron}; outline-offset: -1.5px; }
 .m-end-deck li i { flex: none; display: grid; place-items: center; width: max(18px, calc(27 * var(--u))); height: max(18px, calc(27 * var(--u))); background: var(--kind); color: ${INK.flake}; font-family: var(--font-display); font-style: normal; font-weight: 600; }
 .m-end-deck li span { overflow: hidden; text-overflow: ellipsis; } .m-end-deck li b { margin-left: auto; font-weight: 600; }
-${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-end-deck [data-kind="${k}"] { --kind: ${MANNER.book.initial[k]}; }`).join(" ")}
+${(["attack", "skill", "habit", "junk"] as const).map((k) => `:is(.m-end-deck, .m-wares) [data-kind="${k}"] { --kind: ${MANNER.book.initial[k]}; }`).join(" ")}
 .m-end-deck .m-kept .m-thing { width: 40px; height: 40px; }
 `;
 

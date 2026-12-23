@@ -98,7 +98,8 @@ const client: GameClient<Shape> = {
     }
     // Like cards stand as one tile.
     if (a.t === "upgrade" && obs.screen.view === "study") return { kind: "click", at: `[data-action-key="upgrade:${tileOf(obs.screen.upgrades, a.card as unknown as number)}"]` };
-    return { kind: "click", at: `[data-action-key="${l.key}"]` };
+    // On a phone one of the goods is looked at before it can be bought.
+    return { kind: "click", at: `[data-action-key="${l.key}"]`, ...(obs.screen.view === "fence" ? { via: [`[data-see="${l.key}"]`] } : {}) };
   },
   frames,
   facts,
