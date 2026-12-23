@@ -98,6 +98,8 @@ ${P} .m-numbers > div { padding: 3px 8px 5px; }
 ${P} .m-numbers b { font-size: 24px; }
 ${P} .m-numbers span { white-space: normal; line-height: 1.05; display: block; }
 ${P} .m-numbers [data-blow] { column-gap: 8px; }
+${P} .m-numbers:has([data-blow]:nth-child(5)) { flex-wrap: nowrap; } ${P} .m-numbers:has([data-blow]:nth-child(5)) > :not([data-blow]) { flex: none; }
+${P} .m-numbers [data-blow]:nth-child(5) { flex: 1 1 0; padding: 3px 0 5px 8px; border-top: none; border-left: 1.5px solid ${INK.line}; }
 ${P} .m-numbers [data-blow] b { font-size: 34px; }
 ${P} .m-numbers small { display: none; }
 ${P} .m-end nav { gap: 8px; }
