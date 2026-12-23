@@ -15,7 +15,7 @@ import { foeMark, foeRead, lastOf, leftOf, theHunter } from "./floor.ts";
 import { HUNTS, TURNED, foeGrows, huntLeaves, joinsHunt, onHealth, ruleCause, showMarks, shownAction, turnsHunt } from "./foes.ts";
 import { makeRoom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
-import { eatsSmallest, frees, goesIn, heldAtFirst, swimOut } from "./verbs/join.ts";
+import { eatsSmallest, frees, goesIn, heldAtFirst, rejoin, swimOut } from "./verbs/join.ts";
 import { numberWord } from "./words.ts";
 
 /** The hunt with its hunter and the rule, as a word reads them. */
@@ -45,6 +45,8 @@ type Moments = {
   readonly sank: readonly [f: Follower];
   /** It has fallen and risen again, and ate the `kin` that stood by it, `power` in all. */
   readonly rose: readonly [kin: number, power: number];
+  /** A strike of the hunt's has reached her, for `lost` health. */
+  readonly reached: readonly [lost: number];
   /** The round is over. */
   readonly over: readonly [];
 };
@@ -87,6 +89,8 @@ type Word<R> = {
   readonly hides?: true;
   /** A guard hits it back, as it would a kin. */
   readonly bitten?: true;
+  /** Whom a strike of its kin goes at now: her, as in any hunt, the hunter himself, both or neither. */
+  readonly goesAt?: (at: At<R>) => { readonly her: boolean; readonly him: boolean };
   /** Whether it has room to swallow whole what it sinks next, and hold it. */
   readonly keeps?: (at: At<R>) => boolean;
 } & { readonly [M in keyof Moments]?: (at: At<R>, ...x: Moments[M]) => void };
@@ -260,6 +264,40 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       swimOut(es, s, { e: e.uid });
     },
   },
+  // Scratch: its heavy strike goes to whoever took most off it this turn, tapped or not, before any guard.
+  hardest: {
+    later: (own, at) => `At ${at(own.at)} health every strike goes to whoever struck it hardest.`,
+    hurt: ({ es, s, e, own }) => { if (s.flags[TURNED] === undefined && e.hp <= onHealth(es, e, own.at)) turnsHunt(es, s); },
+    struck: ({ s }, f, lost) => { if (lost > 0) s.flags[`turn.hard ${f.id}`] = (s.flags[`turn.hard ${f.id}`] ?? 0) + lost; },
+  },
+  // Scratch: at the end of a turn it charges all of hers leave and join again, as they first were.
+  scatter: {
+    later: (own, at) => `At ${at(own.at)} health it charges every turn.`,
+    now: ({ es, s, own }) => (charges(es, s, own) ? "It charges this turn." : null),
+    hurt: ({ es, s, e, own }) => { if (s.flags[TURNED] === undefined && e.hp <= onHealth(es, e, own.at)) turnsHunt(es, s); },
+    over: ({ es, s, own }) => {
+      if (!charges(es, s, own, es.enc.turn - 1)) return;
+      for (const f of [...s.followers]) if (s.followers.includes(f)) oneThing(es, s, () => void rejoin(es, s, f, { cause: ruleCause("own") }));
+    },
+  },
+  // Whose blood they smell: what each of the two has lost since her turn started, his Sting too, read as each of the pack strikes.
+  blood: {
+    later: (own, at) => `At ${at(own.at)} health his pack goes mad: it bites everyone who bled.`,
+    now: ({ s }) => (s.flags[TURNED] === undefined ? null : "His pack is mad: it bites everyone who bled."),
+    figure: ({ s }) => (s.flags[TURNED] === undefined ? 0 : 1),
+    hurt: ({ es, s, e, own }, lost) => {
+      s.flags[HE_BLED] = (s.flags[HE_BLED] ?? 0) + lost;
+      if (s.flags[TURNED] !== undefined || e.hp > onHealth(es, e, own.at)) return;
+      turnsHunt(es, s);
+      tell(es, s, FALL_EV.mad, 0, { who: { e: e.uid }, cause: ruleCause("own") });
+    },
+    reached: ({ s }, lost) => void (s.flags[SHE_BLED] = (s.flags[SHE_BLED] ?? 0) + lost),
+    goesAt: ({ es, s }) => {
+      const [she, he] = [s.flags[SHE_BLED] ?? 0, s.flags[HE_BLED] ?? 0];
+      if (es.enc.turn >= (s.flags[TURNED] ?? Infinity)) return { her: she > 0, him: he > 0 };
+      return { her: she > he, him: he > she };
+    },
+  },
   smallest: {
     later: (own) => `When he falls he eats his pack and rises: then he eats ${numberWord(own.risen)} a turn, and one more for each he ate.`,
     now: (at) => (at.s.risen ? `He has risen: he eats ${numberWord(at.own.risen + (at.s.flags[PACK] ?? 0))} a turn, and strikes 1 harder each turn.` : null),
@@ -300,6 +338,10 @@ function letsLoose({ es, s, e, own }: At<Extract<OwnRule, { readonly word: "keep
   }
   if (holdsNow(s) === 0) delete s.flags[LOOSE];
 }
+const charges = (es: EncSim, s: FallState, own: { readonly every: number }, turn = es.enc.turn): boolean => turn > 1 && ((turn >= 3 && (turn - 3) % own.every === 0) || turn >= (s.flags[TURNED] ?? Infinity));
+/** The flags that keep how much the hunter and Maren have lost since her turn started. */
+export const HE_BLED = "turn.hebled";
+export const SHE_BLED = "turn.shebled";
 /** The flag that keeps which follower has his sword, by its id; one that leaves and joins again has it still (join.ts). */
 export const HOLDER = "own.holder";
 /** The flags that keep how many kin he ate as he fell, their power for the turn he fell in, and what his meals have added to his strikes now. */
@@ -372,6 +414,18 @@ export function ownForm(es: EncSim, s: FallState): string | null {
 }
 /** Whether no strike of hers finds the hunter. */
 export const ownHides = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.word.hides === true;
+/** Whom a strike of the kin goes at. */
+export const ownGoesAt = (es: EncSim, s: FallState): { readonly her: boolean; readonly him: boolean } => {
+  const r = ownNow(es, s);
+  return r?.word.goesAt?.(r.at) ?? { her: true, him: false };
+};
+/** Scratch: who must meet this strike of the hunter's first, tapped or not. */
+export function ownTurnsOn(es: EncSim, s: FallState, heavy: boolean): Follower | null {
+  const r = ownNow(es, s);
+  if (r === null || r.at.own.word !== "hardest" || (!heavy && es.enc.turn < (s.flags[TURNED] ?? Infinity))) return null;
+  const all = s.followers.filter((f) => (s.flags[`turn.hard ${f.id}`] ?? 0) > 0).sort((a, b) => s.flags[`turn.hard ${b.id}`]! - s.flags[`turn.hard ${a.id}`]! || a.joined - b.joined);
+  return all[0] ?? null;
+}
 /** Whether a guard hits the hunter back. */
 export const ownBitten = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.word.bitten === true;
 /** Whether it swallows whole what it sinks next. */

@@ -67,6 +67,11 @@ const rested = (called: string): Turn => [rest(called)];
 
 // ---- the kin ------------------------------------------------------------------------------------------------------------
 
+/** Scratch: a try at a boss in place of Broadbill, by the file BB names: { hunter, kin, food, silky }. */
+const BB = process.env["BB"];
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const TRY: any = BB === undefined || BB === "" ? null : (await import(BB)).default({ light, heavy, sword, grow, eat, rake, rest, tail, swallow });
+
 type KinMove = "strike" | "wait" | { readonly eat: number } | { readonly grow: number };
 type KinSpec = {
   readonly name: string;
@@ -97,6 +102,8 @@ export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
   "kin-cookie": { name: "Cookiecutter", family: "teeth", bodies: [[2, 1], [3, 1], [4, 1]], moves: ["strike", "strike"] },
   // Carmine's own. It strikes every turn, so it never blocks.
   "kin-pack": { name: "Pale Squid", family: "flashes", bodies: [[2, 2], [2, 3], [2, 3]], moves: ["strike", "strike"], how: "reach" },
+  // Its pack's: whom it bites is the hunter's rule. It strikes every turn, so it never blocks.
+  "kin-silky": { name: "Silky", family: "teeth", bodies: TRY?.silky ?? [[2, 2], [2, 3], [3, 3]], moves: TRY?.moves ?? ["strike", "strike"] },
   // One of hers that the Pram Bug sank. It blocks in her next turn before it strikes in the hunt's.
   "kin-barrel": { name: "Barrel", family: "slime", bodies: [[2, 2], [3, 3], [4, 4]], moves: ["strike", "wait"] },
   // Left alone it is soon the worst of them; on the turn it Grows it does nothing else, and the turn after that it may block.
@@ -326,6 +333,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(5), heavy(8), light(3)]], second: { health: 115, each: 10 },
     turned: { turns: [[heavy(5), heavy(5), heavy(5)]], frenzy: false } },
 };
+
+if (TRY !== null) Object.assign(HUNTER_SPECS, { "boss-1": TRY.hunter });
 
 // ---- as core holds them -----------------------------------------------------------------------------------------------
 

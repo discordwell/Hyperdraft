@@ -15,7 +15,7 @@ import { idOf } from "../mechanics/fall/data.ts";
 import type { Family, FallCase, FightDeed } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
 import type { FightKey, Kin } from "./foes.ts";
-import { foeId, kinKey } from "./foes.ts";
+import { TRY, foeId, kinKey } from "./foes.ts";
 import { FIGHTS, hunterOf } from "./keys.ts";
 
 /** The food Carmine's fight opens on. */
@@ -91,6 +91,8 @@ export const FIGHT_SPECS: Readonly<Record<FightKey, FightSpec>> = {
   "a3-phantom": { name: "Four Ribbons", kin: {} },
   "boss-3": { name: "Carmine", kin: { 1: ["kin-pack", "kin-pack"], 5: ["kin-pack", "kin-pack"], 9: ["kin-pack", "kin-pack"] }, deeds: [], food: WHALE, kit: true },
 };
+
+if (TRY !== null) Object.assign(FIGHT_SPECS, { "boss-1": { name: TRY.hunter.name, kin: TRY.kin ?? {}, ...(TRY.food === undefined ? {} : { food: TRY.food }), ...(TRY.every === undefined ? {} : { every: TRY.every }) } });
 
 /** A fight's id in the content tables: its key as a content id. */
 export const fightId = (key: string) => caseId(idOf(key));

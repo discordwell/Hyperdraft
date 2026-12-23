@@ -363,9 +363,12 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "sword" }
   | { readonly word: "mouth"; readonly at: number; readonly holds: string }
   | { readonly word: "smallest"; readonly risen: number }
+  | { readonly word: "blood"; readonly at: number }
+  | { readonly word: "hardest"; readonly at: number }
+  | { readonly word: "scatter"; readonly every: number; readonly at: number }
 );
 export type OwnWord = OwnRule["word"];
-export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "tires", "holds", "barrels", "smells", "arms", "buried", "ribbons", "breath", "keeps", "sword", "mouth", "smallest"];
+export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "tires", "holds", "barrels", "smells", "arms", "buried", "ribbons", "breath", "keeps", "sword", "mouth", "smallest", "blood", "scatter", "hardest"];
 /**
  * A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. `rest`
  * is a hunter's quiet turn; `tail` stuns each follower that struck this turn, which stays tapped through her next; `swallow`
@@ -478,6 +481,9 @@ export const FALL_EV = {
   unfound: "unfound", // a strike of hers does not find it; n: 0; `who` struck, about.foe
   air: "air", // it goes up to breathe, and the hunt is won; n: the turn
   wakes: "wakes", // the hunter that slept is awake; n: the first turn it strikes on
+  blood: "blood", // his pack goes for the hunter himself, who bled more; n: what one of them took off him
+  mad: "mad", // his own blood is too much for them: from the next turn they bite everyone who bled; n: 0
+  circles: "circles", // his pack goes for nobody: neither bled more; n: 0
   sword: "sword", // his sword breaks off in the guard that lived through it, which keeps it; n: the power it gives
   mouth: "mouth", // she closes her mouth on one of hers that struck her, or as the fight opens on the one she had: about.foe; n: how many she holds now; `was` in own
   lightOut: "light-out", // her light goes out, and all in her mouth swim out (a `join` each follows); n: how many

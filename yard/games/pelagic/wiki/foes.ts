@@ -79,6 +79,7 @@ const KIN_WHO: Readonly<Record<Kin, string>> = {
   "kin-barrel": "An empty body as clear as glass, with a Pram Bug's young inside. She pushes it about like a pram.",
   "kin-waver": "A small crab that waves its arms to feed what grows on them. With every wave they are bigger.",
   "kin-sponge": "It is alive, and does nothing. The crab holds it in front of whatever comes.",
+  "kin-silky": "One of the smooth grey sharks that go where he goes.",
   "kin-gannet": "One bird of the flock. It drops in beak first, and is up and gone again in one breath.",
 };
 
