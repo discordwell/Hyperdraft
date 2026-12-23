@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { say } from '../audio';
 import { usePlay } from '../kit';
 import { heavyOf } from '../kit/carry';
-import { still } from '../kit/motion';
+import { copyOf, still } from '../kit/motion';
 import { Bits, burst, ring, scrap } from './bits';
 import { clockOf, isLast } from './clock';
 import { flares, gives, jolts, weigh } from './felt';
@@ -163,8 +163,8 @@ export function Blows() {
   }, [beat]);
 
   // Something has touched the table: a ring goes out over the cloth, and what is heavy shakes it.
-  const stirs = (id: string, heavy: number) => {
-    const at = lay(id);
+  const stirs = (id: string, heavy: number, touches?: { x: number; y: number }) => {
+    const lies = lay(id), home = own.current?.getBoundingClientRect(), at = lies && home && touches ? { ...lies, x: touches.x - home.left, y: touches.y - home.top } : lies; // where it comes down, wherever a slow page has it by now
     if (!at || still() || board.stack.some((i) => i.id === id) /* a spell only lies there until it happens */ || board.you.lands.includes(id) || board.foe.lands.includes(id)) return;
     bits.current?.add([ring(at.x, at.y + at.h * 0.48, at.w * 0.62, '#fff6e2', 0, 340), ...burst(scrap, { x: at.x, y: at.y + at.h * 0.4, dx: 0, dy: -1, wide: 1.5, n: 3 + heavy * 9, speed: 260 + heavy * 160, colours: ['#fff6e2', ...paper(id)], size: 0.6, falls: 900, lives: 460 })]);
     if (heavy >= 0.5) jolts(lying(), 0, 1, heavy * 6, 0, false);
@@ -172,7 +172,7 @@ export function Blows() {
   const stir = useRef(stirs);
   stir.current = stirs;
   useEffect(() => {
-    const table = own.current?.parentElement, lands = ({ detail: { id, heavy } }: HTMLElementEventMap['t-lands']) => { stir.current(id, heavy); };
+    const table = own.current?.parentElement, lands = ({ detail: { id, heavy, x, y } }: HTMLElementEventMap['t-lands']) => { stir.current(id, heavy, { x, y }); };
     table?.addEventListener('t-lands', lands);
     return () => table?.removeEventListener('t-lands', lands);
   }, []);
@@ -263,9 +263,8 @@ function tears(gone: HTMLElement, after: number): void {
   if (!whole) return;
   const line = RIP.map(([x, y]) => `${x}% ${y}%`);
   for (const side of [-1, 1]) {
-    const half = document.createElement('span'), piece = whole.cloneNode(true) as HTMLElement;
+    const half = document.createElement('span'), piece = copyOf(whole);
     half.className = 'mx-half';
-    piece.querySelectorAll('img').forEach((i) => { i.decoding = 'sync'; });
     piece.style.clipPath = `polygon(${side < 0 ? `-4% -4%, ${line.join(', ')}, -4% 104%` : `104% -4%, ${line.join(', ')}, 104% 104%`})`;
     half.append(piece);
     gone.append(half);
