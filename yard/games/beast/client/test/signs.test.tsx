@@ -621,16 +621,17 @@ describe("END TURN, the slips and the turn's end say one number for a Clerk", ()
 
   it.each(rooms)("%s: with none, one or all of them in the cage, few bars or enough, over its first three turns", (caseId) => {
     let clerks = 0;
+    // Health for every hit of a room where nothing is shut in, on Hard too.
+    const hp = 300;
     for (const hard of [false, true]) {
-      let s = encounterState(pack, { caseId, difficulty: hard ? "hard" : "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 5);
+      let s = encounterState(pack, { caseId, difficulty: hard ? "hard" : "regular", soured: false, deck, relics: [], flags: [], hp }, 5);
       for (let turn = 1; turn <= 3 && s.screen.screen === "encounter" && s.screen.enc.outcome === null; turn++) {
         const uids = read(s, pack).enc.enemies.filter((e) => e.enemy === CLERK && !cageIn(s, pack).inCage.includes(e.uid)).map((e) => e.uid);
         clerks += uids.length;
         for (const n of new Set([0, Math.min(1, uids.length), uids.length])) {
           for (const bars of n === 0 ? [0] : [0, 60]) {
             const f = asFight(edit(s, (es, c) => {
-              // More than any of these turns takes: on Hard one takes 80, and what he loses ends with his last (2026-12-23).
-              es.run.hp = es.run.maxHp = 200;
+              es.run.hp = hp;
               c.bars = bars;
               for (const uid of uids.slice(0, n)) putIn(es, c, uid);
             }, pack));
@@ -648,7 +649,7 @@ describe("END TURN, the slips and the turn's end say one number for a Clerk", ()
             expect(cuts, `${at}: the slips`).toBe(slips);
           }
         }
-        s = act(edit(s, (es) => void (es.run.hp = 70), pack), "endTurn:press", pack).state;
+        s = act(edit(s, (es) => void (es.run.hp = hp), pack), "endTurn:press", pack).state;
       }
     }
     expect(clerks).toBeGreaterThan(0);
