@@ -53,7 +53,7 @@
 .ty-end[data-phone] .ty-end-why > p:first-child { font-size: 22px; }
 .ty-end[data-phone] .t-record { font-size: 15px; gap: 4px 10px; }
 .ty-end[data-phone] .ty-end-band:not(:has(.ty-end-did)) .t-record { justify-content: center; }
-.ty-end[data-phone] .ty-end-ways { grid-column: 1 / -1; gap: 2px; }
+.ty-end[data-phone] .ty-end-ways { grid-column: 1 / -1; gap: 2px; margin-top: 6px; }
 .ty-end[data-phone] .ty-end-ways > .t-end-again { min-height: 54px; font-size: 26px; }
 .ty-end[data-phone] .ty-end-ways > span { font-size: 17px; gap: 0 20px; }
 

@@ -44,7 +44,7 @@
 
 /* The match is over: your hand goes, and what stood on the side that gave up. */
 .t-table:has(.yg-end) .yg-hand { transform: translateY(120%); transition: transform .3s ease-in; visibility: hidden; }
-.t-table:has(.yg-end[data-mood=lost]) .yg-court .yg-block[data-side=you], .t-table:has(.yg-end[data-mood=won]) .yg-court .yg-block[data-side=foe] { opacity: 0; transition: opacity .3s; }
+.t-table:has(.yg-end[data-mood=lost]) .yg-court .yg-block[data-side=you], .t-table:has(.yg-end:not([data-mood=lost])) .yg-court .yg-block[data-side=foe] { opacity: 0; transition: opacity .3s; }
 .t-table:has(.yg-end) .yg-cords { opacity: 0; }
 
 .yg-end[data-phone] .yg-end-slab { box-shadow: 0 8px 0 var(--front), 0 16px 18px rgb(16 14 40 / .5); }
