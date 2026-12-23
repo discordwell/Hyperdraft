@@ -129,7 +129,7 @@ export const fights2: CaseDef[] = [
   fight(2, "a2_beetles", "Two Blackbeetles", "normal", "blackbeetle", "blackbeetle@feelers"),
   fight(2, "a2_cellar", "Spitter and Long-legs", "normal", "spitter", "long_legs@line"),
   fight(2, "a2_tank", "Spitter and the Men", "normal", "spitter", "victuallers_man", "victuallers_man"),
-  fight(2, "a2_drill", "Sabre Wasp and Dubber", "normal", "sabre_wasp", "dubber@picks"),
+  fight(2, "a2_drill", "Dubber and Sabre Wasp", "normal", "dubber@picks", "sabre_wasp"),
   fight(2, "a2_chinches", "Two Chinches", "normal", "chinch", "chinch"),
   fight(2, "a2_panels", "Chinch and Sabre Wasp", "normal", "chinch", "sabre_wasp"),
   fight(2, "a2_corners", "Long-legs and Blackbeetle", "normal", "long_legs", "blackbeetle@feelers"),

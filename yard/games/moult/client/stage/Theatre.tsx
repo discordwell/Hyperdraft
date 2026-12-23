@@ -36,7 +36,7 @@ const LAID_MS = 2500;
 export function groundAt(pic: string, w: number, feet: number): Ground {
   const def = PICTURES[pic] ?? { w: 1536, h: 1024 };
   const high = (w * def.h) / def.w;
-  return { pic, x: 0, y: feet - high * 0.83, w, h: high, dark: fieldOf(pic) === "dark", top: w < 1000 ? BORDER * 0.42 : LEAF.top + BORDER };
+  return { pic, x: 0, y: feet - high * 0.83, w, h: high, dark: fieldOf(pic) !== "gold", top: w < 1000 ? BORDER * 0.42 : LEAF.top + BORDER };
 }
 
 /** On a leaf a blow goes out over the border, and over the head of the page too: how much of the page above its rect the stage has. */
