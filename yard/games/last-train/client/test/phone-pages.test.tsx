@@ -22,10 +22,7 @@ import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import { nightLine } from "../skin.tsx";
 import { PHONE_SIZES, SIDE, TEXT_LEAST } from "../phone/rect.tsx";
 import { mapOf } from "../chart.tsx";
-import { WAY_PX, phoneIntroLayout } from "../phone/pages.tsx";
 import { PLATE, shopLay } from "../near.ts";
-import { INTRO_LINES, introRule } from "../phone/intro.tsx";
-import { INTRO } from "../intro.ts";
 import { BAR_H, textW } from "../phone/rect.tsx";
 import { MONEY_ROOM, phoneCardSheet, sheetHolds } from "../phone/fight.tsx";
 import { PhoneSheet } from "../phone/band.tsx";
@@ -34,7 +31,6 @@ import { DROP, VALUE } from "../shape.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
-import { IntroPanel } from "../../../../packages/shell/src/app/Intro.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -48,18 +44,6 @@ import { pageObs } from "../shape.tsx";
 afterEach(() => setInputKind("mouse", undefined));
 
 const FIGHTS = scripted.filter((f) => f.id.startsWith("fight") && f.save !== null).map((f) => f.id);
-
-describe("the new-run page on a phone", () => {
-  // Regression (played by touch, 2026-12-22): REGULAR and HARD drew their letters larger than the size the board is
-  // measured by (phone/pages.tsx `phoneTitleLayout`), and START hung over the board's edge.
-  it("draws every button of its board in the letters the board is measured by", () => {
-    const { markup } = onPhone("new-run", { w: 844, h: 390 }, "touch");
-    for (const want of [{ "data-setting": "difficulty-regular" }, { "data-setting": "difficulty-hard" }, { "data-control": "back" }, { "data-control": "start" }]) {
-      const tag = tagsWith(markup, want)[0]!;
-      expect(/font-size:(\d+)px/.exec(tag)?.[1], JSON.stringify(want)).toBe(String(WAY_PX));
-    }
-  });
-});
 
 describe("the fight on a phone", () => {
   it("draws the phone's layout at every phone size", () => {
@@ -338,15 +322,14 @@ describe("the pages between fights on a phone", () => {
       }
   });
 
-  it("stands the title's and the new-run page's buttons in one row on the board, each a finger tall", () => {
+  it("draws the title's and the new-run page's buttons, and the two marks on the title a finger tall", () => {
     for (const id of ["title", "new-run"])
       for (const size of PHONES) {
         const { markup } = onPhone(id, size);
         const where = `${id} ${size.w}x${size.h}`;
-        expect(tagsWith(markup, { "data-region": "title-board" }).length, where).toBe(1);
         const ctl = id === "title" ? ["new-run", "settings"] : ["back", "start"];
         for (const c of ctl) expect(tagsWith(markup, { "data-control": c }).length, `${where}: ${c}`).toBe(1);
-        for (const m of ["cowtrain", "cowtrans"]) {
+        for (const m of id === "title" ? ["cowtrain", "cowtrans"] : []) {
           const t = tagsWith(markup, { "data-logo": m });
           expect(t.length, `${where}: ${m}`).toBe(1);
           const r = boxOf(t[0]!);
@@ -552,63 +535,6 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
 // ---- what a finger reads on a phone (last-train-phone, verify r2) ---------------------------------------------------------
 
 describe("what a finger reads on a phone (verify r2)", () => {
-  const INTROS = scripted.filter((f) => f.id === "intro" || f.id.startsWith("intro-")).map((f) => f.id);
-  const within = (r: { x: number; y: number; w: number; h: number }, o: { x: number; y: number; w: number; h: number }): boolean => r.x >= o.x - 0.5 && r.y >= o.y - 0.5 && r.x + r.w <= o.x + o.w + 0.5 && r.y + r.h <= o.y + o.h + 0.5;
-
-  // Regression (last-train-phone verify r2, intro.mjs and textcover.mjs in Chromium and WebKit): the shell drew the run's
-  // introduction over the whole box and the run bar stood over it (LN294), so the first line of its second screen lay
-  // under the bar at 750 by 340 ("and then, to add insult to injury, went to", y 35 to 52 under the bar's 0 to 48), two
-  // lines at 712 by 300, and the picture's top with them; the words' column did not scroll, so nothing brought them out.
-  it("stands the run's introduction under the run bar, every screen's lines whole beside its picture at the kit's phones", () => {
-    expect(INTRO_LINES.length).toBe(INTRO.screens!.length);
-    for (const size of PHONES) {
-      const l = phoneIntroLayout(size, INTRO_LINES);
-      const where = `${size.w}x${size.h}`;
-      expect(l.room.y, where).toBeGreaterThanOrEqual(BAR_H);
-      expect(l.room.y + l.room.h, where).toBeLessThanOrEqual(size.h);
-      for (const r of [l.picture, l.lines, l.controls]) expect(within(r, l.room), `${where} ${JSON.stringify(r)}`).toBe(true);
-      expect(l.picture.x + l.picture.w, where).toBeLessThanOrEqual(l.lines.x);
-      expect(Math.max(l.picture.y + l.picture.h, l.lines.y + l.lines.h), where).toBeLessThanOrEqual(l.controls.y);
-      expect(l.controls.h, where).toBeGreaterThanOrEqual(TAP);
-      expect(l.namePx, where).toBeGreaterThanOrEqual(TEXT_LEAST);
-      // At the kit's four phones every screen's words stand whole, at 14 px or more; at the shell's smallest they may scroll.
-      if (PHONE_SIZES.some((x) => x.w === size.w && x.h === size.h)) {
-        expect(l.fits, where).toBe(true);
-        expect(l.px, where).toBeGreaterThanOrEqual(14);
-      }
-    }
-  });
-
-  it("brings, with the run bar, the rule that stands the shell's introduction in those parts on a phone, and none on the desk", () => {
-    expect(INTROS.length).toBe(INTRO.screens!.length);
-    for (const id of INTROS)
-      for (const size of PHONES) {
-        const where = `${id} ${size.w}x${size.h}`;
-        const { markup, store, box } = drawnAt(id, size, "phone", "touch");
-        const rule = introRule(phoneIntroLayout(size, INTRO_LINES));
-        const style = /<style data-intro-room="">([^<]*)<\/style>/.exec(markup)?.[1];
-        expect(style, where).toBeDefined();
-        expect(style!.replace(/&gt;/g, ">"), where).toBe(rule);
-        expect(rule, where).toContain(`padding-top:${BAR_H + 12}px !important`.replace(":", ": "));
-        // The shell's introduction drawn there has the parts the rule names: the introduction, its picture, and beside
-        // the picture the box that holds every line of the screen, before SKIP and CONTINUE.
-        const at = store.getSnapshot().shell.introAt;
-        const intro = renderToStaticMarkup(
-          createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(IntroPanel, { intro: INTRO, at, box, level: "off", frame: null, onGo: () => undefined, onSkip: () => undefined }))),
-        );
-        expect(tagsWith(intro, { "data-region": "intro", "data-intro-screen": String(at + 1) }).length, where).toBe(1);
-        const pic = intro.indexOf('data-region="intro-picture"');
-        expect(pic, where).toBeGreaterThan(0);
-        const shut = intro.indexOf("</div>", pic) + "</div>".length;
-        expect(intro.slice(pic, shut).includes("<div", 1), where).toBe(false);
-        expect(intro.startsWith("<div", shut), where).toBe(true);
-        const beside = intro.slice(shut, intro.indexOf('data-control="intro-skip"'));
-        for (const line of INTRO_LINES[at]!) expect(beside, where).toContain(esc(line.text));
-      }
-    // The desk draws no such rule.
-    for (const size of [{ w: 1440, h: 900 }, { w: 1024, h: 768 }]) expect(drawnAt(INTROS[1]!, size, "desk").markup.includes("data-intro-room"), `${size.w}x${size.h}`).toBe(false);
-  });
-
   // Regression (last-train-phone verify r1 13 and r2, textcover.mjs at every phone size): a held card's sheet stood over
   // the whole run bar, and while a card was held the run's money lay under the card's face (LN294: the money on screen
   // at every point of a run).

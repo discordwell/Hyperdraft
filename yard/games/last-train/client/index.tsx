@@ -15,7 +15,7 @@ import { createElement } from "react";
 import type { GameClient, SkinSet } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { art, stage } from "./art.tsx";
+import { RAIL_ROW, TITLE_ENGINE, TITLE_PLACE, art, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
 import { heardIn } from "./heard.ts";
@@ -28,6 +28,7 @@ import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
+import { Opening } from "./opening.tsx";
 import { goesOn, runSaid } from "./ran.ts";
 import { sent } from "./sent.ts";
 import { numbers } from "./numbers.tsx";
@@ -38,7 +39,6 @@ import { BILL } from "./road.tsx";
 import { BillOn } from "./marks.tsx";
 import { cardSides } from "./sides.ts";
 import { TicketFace } from "./ticket.tsx";
-import { PLACE_PX, TITLE_ENGINE, TITLE_PLACE } from "./title.tsx";
 import { turn } from "./turn.tsx";
 import { views } from "./views.tsx";
 import { cardFace, foeSigns, thingPage, upgradesFor, why } from "./wiki.tsx";
@@ -57,7 +57,7 @@ export const client: GameClient<Shape> = {
   id,
   ns: namespaceOf(id),
   words: {
-    intro: INTRO,
+    intro: { ...INTRO, draw: (drawn) => createElement(Opening, { ...drawn, screens: INTRO.screens! }) },
     title: env["VITE_YARD_TITLE"] ?? "Last Train",
     hook: env["VITE_YARD_HOOK"] ?? null,
     drawers: { deck: "Deck" },
@@ -100,8 +100,8 @@ export const client: GameClient<Shape> = {
   sort: { observation: (o) => o.inner },
   runSaid,
   goesOn,
-  // The title's own poster on a phone held upright: the engine on the line at dusk.
-  cover: { ground: TITLE_PLACE, figure: TITLE_ENGINE, stands: PLACE_PX.rail },
+  // The page of a phone held upright: the engine on the line at dusk.
+  cover: { ground: TITLE_PLACE, figure: TITLE_ENGINE, stands: RAIL_ROW },
 };
 
 export default defineGame<Shape>(client);

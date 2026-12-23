@@ -82,6 +82,12 @@ words, with `key.png` beside them, and nothing else of this page:
 > in full 3D, him just taking a swing or doing something that represents
 > the attack. (12-13)
 
+> (12-23) The intro should say that you were eaten "by the worst fucking people in the world" [...] This has caused you to be
+> sent to Human Hell [...] this is more of a throwaway joke than something I want to be a major part of the game!
+> the rest of the game can be mostly cowboy themed.
+
+So where his first message says Cow Hell, the last of these holds: Hell is the opening's, and every other picture, name and line is a western's.
+
 **Its one tension, in a sentence a player would say:** "I could burn the whole train to finish this now, but look at what I've built."
 
 A card on a carriage works by itself every turn, so the train is worth more the longer it stands. Wide Open sets it alight: every carriage

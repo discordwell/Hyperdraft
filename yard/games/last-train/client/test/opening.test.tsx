@@ -1,0 +1,58 @@
+// The run's opening (opening.tsx): its words as they were given, and where its plates of speech stand. From yard/:
+//   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/opening.test.tsx
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { GameShape, Size } from "../../../../packages/shell/src/game.ts";
+import { introLine } from "../../../../packages/shell/src/game.ts";
+import { IntroPanel } from "../../../../packages/shell/src/app/Intro.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import type { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
+import client from "../index.tsx";
+import { INTRO } from "../intro.ts";
+import { PAGES, plateAt } from "../opening.tsx";
+import { PHONE_GRID } from "../phone/rect.tsx";
+import { drawnAt } from "./page-at.tsx";
+
+const DESKS: readonly Size[] = [1024, 1280, 1440, 1665, 1800].flatMap((w) => [768, 860, 900].map((h) => ({ w, h })));
+const SIZES: readonly (readonly [Form, readonly Size[]])[] = [["desk", DESKS], ["phone", PHONE_GRID]];
+
+/** What a page of it says, as it is read aloud. */
+function read(at: number, form: Form): string {
+  const size = form === "desk" ? { w: 1440, h: 900 } : { w: 844, h: 390 };
+  const { store, box } = drawnAt("intro", size, form);
+  const panel = createElement(IntroPanel, { intro: client.words.intro!, at, box, level: "off", frame: null, onGo: () => undefined, onSkip: () => undefined });
+  const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, panel)));
+  return markup.replace(/<style>[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+}
+
+describe("the run's opening", () => {
+  it("has a page for each of its screens, with every word as it was given and who says it, broken into lines or not", () => {
+    expect(PAGES.length).toBe(INTRO.screens!.length);
+    for (const form of ["desk", "phone"] as const)
+      for (const [i, screen] of INTRO.screens!.entries()) {
+        const said = read(i, form);
+        for (const l of screen.lines.map(introLine)) expect(said, `${form}, page ${i + 1}`).toContain(l.by === null ? l.text : `${l.by}: ${l.text}`);
+      }
+  });
+
+  it("stands every plate of speech whole on the page, clear of its buttons, at every size", () => {
+    for (const [form, sizes] of SIZES)
+      for (const size of sizes)
+        for (const [n, page] of PAGES.entries())
+          for (const [i, s] of page[form].said.entries()) {
+            const p = plateAt(size, form, page[form], s, { left: 0, right: 0 });
+            const where = `${form} ${size.w}x${size.h}, page ${n + 1}, plate ${i + 1}`;
+            const h = ((s.lines?.length ?? 0) + 1) * 1.2 * p.px + 26 * (p.px / 26);
+            const top = s.side === "below" ? p.edge - h : p.edge;
+            expect(p.x >= 0 && p.x + p.w <= size.w, `${where}: ${JSON.stringify(p)}`).toBe(true);
+            expect(top, where).toBeGreaterThanOrEqual(0);
+            expect(top + h, where).toBeLessThan(size.h - (form === "desk" ? 90 : 64));
+            // Its corner is on it.
+            expect(p.mouth >= 0 && p.mouth <= (s.side === "left" || s.side === "right" ? h : p.w), where).toBe(true);
+          }
+  });
+});
