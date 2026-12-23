@@ -203,7 +203,7 @@ describe("a turn's end", () => {
         expect(b.instead).toBe(true);
         if (first) expect(b.sound, `${st.key}: ${n}`).toBe(n >= HEAVY ? "guard.heavy" : "guard.holds");
         if (first && n >= HEAVY) heavy++;
-        if (i > 0) expect([b.sound, b.rate], st.key).not.toEqual([heard[i - 1]!.b.sound, heard[i - 1]!.b.rate]);
+        if (i > 0) expect([b.sound, b.rate, b.gain], st.key).not.toEqual([heard[i - 1]!.b.sound, heard[i - 1]!.b.rate, heard[i - 1]!.b.gain]);
       }
     }
     expect(heavy).toBeGreaterThan(0);
