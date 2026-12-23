@@ -14,6 +14,7 @@ import { Doorway } from './Stretch';
 import { SAYS, span, spanOf, isThrough } from './words';
 import { known, placeName, placeNumber, priceIn, sideOf, type Card, type Run, type Scp } from './types';
 import { useCarry } from './useCarry';
+import { useWaits } from './Waits';
 import { givesTo, part, shake } from './tempo';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
@@ -101,13 +102,14 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
   const said = last ? (run.office ? (mine ? 'They are in your office' : 'The guards’ cards lie on the table') : mine ? 'They are at the curtain' : 'The last door is behind you')
     : shut ? (mine ? 'They are at your closed door' : door!.name) : mine ? 'They are at your open door' : 'An open door. The guards may close it';
   const state = last ? 'last' : shut ? 'shut' : 'open';
-  const crowd = useRef<HTMLDivElement>(null), at = `${run.at} ${last}`, stood = useRef<string | null>(null);
+  const scene = useRef<HTMLDivElement>(null), crowd = useRef<HTMLDivElement>(null), at = `${run.at} ${last}`, stood = useRef<string | null>(null);
   useEffect(() => { // on to the next door, on foot; the first time they come in (`scp-enters`)
     if (stood.current !== null) step(crowd.current);
     stood.current = at;
     if (!table.lookingBack) say('steps', { pan: -0.35 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at]);
+  useWaits(scene, s.u, last);
   const walksOn = beat?.kind === 'take', shot = door?.door === 'shot';
   useEffect(() => {
     if (!walksOn) return;
@@ -117,7 +119,7 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
   }, [walksOn, shot]);
   const k = act ? pace.current.k : 1, [gives] = givesTo(act);
   return (
-    <div className="scp-scene" data-gone={gone ? '' : undefined} data-state={state} data-phone={s.phone ? '' : undefined} data-act={act} data-door={door?.door ?? undefined} style={{ '--k': k, '--gives': `${gives * k}ms` } as CSSProperties}>
+    <div ref={scene} className="scp-scene" data-gone={gone ? '' : undefined} data-state={state} data-phone={s.phone ? '' : undefined} data-act={act} data-door={door?.door ?? undefined} style={{ '--k': k, '--gives': `${gives * k}ms` } as CSSProperties}>
       <div className="scp-world"><div><div className="scp-stage">
         <Doorway key={`${run.place} ${run.at} ${last}`} run={run} at={run.at} s={s} hall={hall} now={{ open: !shut || passing, half: !shut && aimed?.kind === 'close', wide: passing, take: ways.find((m) => m.kind === 'open' && m.why_not === null) }}>
           {beat?.kind === 'take' && <div className="scp-flash" data-door={door?.door} />}
