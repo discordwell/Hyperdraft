@@ -1,8 +1,10 @@
 /** What is seen and heard of a match, over one that was played (`table/recorded/depths.json`). */
 import { expect, it, vi } from 'vitest';
 import { heardIn } from '../../heard';
+import { tellingOf } from '../../pace';
 import recorded from '../../recorded/depths.json';
 import type { Board as AnyBoard, Step } from '../../types';
+import game from '.';
 import { beat } from './beats';
 import type { DepthsBoard } from './board';
 import sound from './sound';
@@ -48,4 +50,11 @@ it('sends the shot back of a guard so that it lands with its own number', () => 
     expect([by, at], `step ${n}`).toEqual([steps[n].beats[0].source, steps[n].beats[0].target]);
     expect(next).toMatchObject({ kind: 'hurt', target: at, n: blow.n });
   }
+});
+
+it('does not wait before a shape in the dark, where there is nothing to read', () => {
+  const told = (n: number) => tellingOf(steps as unknown as Step[], n, game, { others: (step) => step?.by === 'foe', read: () => false, waited: 0 });
+  expect(steps[6]).toMatchObject({ kind: 'launch', by: 'foe' });
+  expect(told(6).stands).toBeLessThan(0.3);
+  expect(told(45).stands).toBeGreaterThan(1); // an order of theirs is read
 });

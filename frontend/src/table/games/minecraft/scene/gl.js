@@ -244,7 +244,7 @@ export function makePainter(canvas) {
   function shade(groups, o) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo); gl.viewport(0, 0, SHADOW, SHADOW); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(progD.p); gl.uniformMatrix4fv(progD.u.VP, false, boxOf(o)); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); gl.disable(gl.CULL_FACE);
-    for (const g of groups) for (const it of g.items) { gl.uniformMatrix4fv(progD.u.M, false, it.M); gl.bindVertexArray(meshFor(it).vao); gl.drawElements(gl.TRIANGLES, meshFor(it).n, gl.UNSIGNED_INT, 0); }
+    for (const g of groups) for (const it of g.items) if (!it.lifted) { gl.uniformMatrix4fv(progD.u.M, false, it.M); gl.bindVertexArray(meshFor(it).vao); gl.drawElements(gl.TRIANGLES, meshFor(it).n, gl.UNSIGNED_INT, 0); }
     gl.disable(gl.POLYGON_OFFSET_FILL);
   }
 
