@@ -32,6 +32,9 @@ import { createReplayer } from "./stage/timeline.ts";
 import { installSkin } from "./theme/css.ts";
 import { installTouchPage } from "./theme/touch.ts";
 import { drags } from "./ui/drag.ts";
+import { movesOf, watchHand } from "./ui/hand/moves.ts";
+import { countsOf } from "./ui/count.ts";
+import { watchNumbers } from "./ui/numbers.ts";
 import { focusQuietly } from "./ui/Tip.tsx";
 import { PANEL } from "./wiki/Layer.tsx";
 import { wantPages } from "./wiki/pages.ts";
@@ -133,6 +136,7 @@ const store: Store<GameShape> = new Store<GameShape>({
   inTuning: import.meta.env["VITE_YARD_IN_TUNING"] === true,
   planned: import.meta.env["VITE_YARD_PLANNED"] === true,
   commit: null,
+  by: new URL(mine.script).pathname.split("/").at(-1)!,
   // A run a test or a check plays through the hooks is nobody's: it counts in no row of wins (session/past.ts).
   uncounted: hooks,
   letGo: drags.letGo,
@@ -215,6 +219,13 @@ if (newest !== null) {
 }
 const root = document.getElementById("root");
 if (root === null) throw new Error("no #root");
+watchHand(root, {
+  moves: () => (clock.frozen() || document.visibilityState === "hidden" ? null : movesOf(game.handMoves, store.getSnapshot().shell.settings)),
+  away: (uid) => String(drags.get()?.uid) === uid || store.fx.flying(Number(uid)),
+});
+watchNumbers(root, {
+  counts: () => (clock.frozen() || document.visibilityState === "hidden" ? null : countsOf(game.counts, store.getSnapshot().shell.settings, { replay: store.replayer.progress(), sinceStep: clock.now() - store.changedAt })),
+});
 // A run the page before this one left it to begin is this build's, and its record says so.
 const next = () => nextRun(tab, game.ns, Date.now());
 void Promise.all([ready, next() === null ? null : named]).then(() => {

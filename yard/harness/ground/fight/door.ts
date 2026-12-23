@@ -86,7 +86,7 @@ const stepsTo = (f: Fight): ((s: Square) => number) => {
 };
 
 /** Each foe looks for a square to hit you from, and else comes nearer; those before it are taken to have gone. */
-function plan(f: Fight): void {
+export function plan(f: Fight): void {
   const then = structuredClone(f);
   const off = stepsTo(f);
   for (const foe of f.foes) {

@@ -131,7 +131,7 @@ export const sparing = (): boolean => (globalThis.navigator as { readonly connec
  * of every card, trophy and foe its wiki has a page of (`pages`, wiki/pages.ts), in the wiki's order.
  */
 export function plainOrder<G extends GameShape>(game: GameClient<G>, started: boolean, pages: Iterable<string>): readonly (string | null)[] {
-  const end = game.lesson?.end;
+  const end = game.coached?.end;
   const intro = started ? [] : [...(game.words.intro?.screens ?? []).map((s) => s.picture), ...(end === undefined ? [] : [end.picture])].flatMap((key) => filesOf(game.art, key));
   const things = Array.from(pages, (page): readonly (string | null)[] => {
     const id = page.slice(2);

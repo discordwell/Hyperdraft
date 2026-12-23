@@ -48,7 +48,7 @@ const lies = (i: number, held: boolean): CSSProperties => ({
 
 function SmallPicture(props: { readonly card: string | null }) {
   const art = useCardPicture(props.card);
-  return art === null ? null : <Art artKey={art} w={64} h={64} fit="cover" style={{ borderRadius: 4 }} />;
+  return <span style={{ flex: "none", width: 64, height: 64 }}>{art !== null && <Art artKey={art} w={64} h={64} fit="cover" style={{ borderRadius: 4, objectPosition: "50% 38%" }} />}</span>;
 }
 
 function DeckTile(props: { readonly deck: GateDeck; readonly phone: boolean; readonly send: Send<Shape> }) {
