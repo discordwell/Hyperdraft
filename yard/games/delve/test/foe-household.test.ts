@@ -70,7 +70,7 @@ describe("the King's Miner lays his pick on her course", () => {
     const t = asShown(fight(row));
     const lift = (next: typeof t.next): number => courseIn(next, game).built[0]!.n;
     expect(lift(t.next), "as with no Miner there").toBe(lift(press(fight(row, { foes: [{ key: "tender" }] })).next));
-    expect(picks(t)).toEqual([[4, 18 + 6 * lift(t.next)]]);
+    expect(picks(t)).toEqual([[4, Math.min(30, 18 + 6 * lift(t.next))]]); // 30 is the most his pick can be
   });
 
   // Regression (2026-12-22): fired twice at its most each time it was 80, and killed from full health on turn 1.

@@ -625,8 +625,10 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const deck: Card[] = ["temper", "drawedge", "drive", "pick", "pick"];
       expect(dealt("temper@1 drive@2", deck)).toBe(dealt("drive@1", deck));
       expect(dealt("temper@1 drawedge@2 drive@3", deck)).toBeGreaterThan(dealt("drawedge@1 drive@2", deck));
-      const beside = (row: string): number => dealt(row, deck) - dealt(row.replace("pick@2 ", ""), deck);
-      expect(beside("temper@1 pick@2 drawedge@3 drive@4")).toBeGreaterThan(beside("temper@1 pick@2 pick2@3"));
+      // A Temper reads how many edges are there from its second Work on (2026-12-23).
+      const under = (row: string): number => fight(deck).work("temper@1").work(row).hurt();
+      const beside = (row: string): number => under(row) - under(row.replace("pick@2 ", ""));
+      expect(beside("pick@2 drawedge@3 drive@4")).toBeGreaterThan(beside("pick@2 pick2@3"));
       expect(fight(deck).work("drawedge@1 drive@2").work("drive@1").hurt()).toBe(dealt("drawedge@1 drive@2", deck) + dealt("drive@1", deck));
     },
   },

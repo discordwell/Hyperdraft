@@ -251,13 +251,13 @@ const TEMPER_ROW: ModuleExample = {
     // Its second Work, two edges to its right, one of them stone: 9 tiers up each. The bluesilver Pick fires at tier 11, the stone one at 10.
     // Each does 30 or more, and only the first shakes a light loose. He takes it back after his move, here and below.
     { act: { do: "endTurn", payload: "{PickW}@1,{PickS}@2" } },
-    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:11@1/PickW", ...shaken("PickW"), "fired:10@2/PickS", LIGHT_OUT] }, { check: "enemyHp", enemy: "M", is: 486 }] },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:11@1/PickW", ...shaken("PickW"), "fired:10@2/PickS", LIGHT_OUT] }, { check: "enemyHp", enemy: "M", is: 366 }] },
     // Its third, two edges, one of them on the face: 17 tiers up. One hits; the other digs the seam's 8 ore.
     { act: { do: "endTurn", payload: "{PickX}@1,{PickY}@5" } },
     {
       expect: [
         { check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:19@1/PickX", ...shaken("PickX"), "fired:19@5/PickY", "dug:8@5/PickY", LIGHT_OUT] },
-        { check: "enemyHp", enemy: "M", is: 438 },
+        { check: "enemyHp", enemy: "M", is: 162 },
         { check: "observed", id: "course", at: "dug", is: 8 },
       ],
     },
@@ -287,7 +287,7 @@ const TEMPER_SET: ModuleExample = {
     {
       expect: [
         { check: "events", id: "course", are: ["fired:2@0/PickW", "fired:1@1/Temper", "built:1@1/Temper", "rang:1@1/Temper", "fired:3@2/PickX", "fired:3@3/PickY"] },
-        { check: "enemyHp", enemy: "M", is: 466 },
+        { check: "enemyHp", enemy: "M", is: 538 },
       ],
     },
   ],
@@ -314,7 +314,7 @@ const TEMPER_FORECAST: ModuleExample = {
       ],
     },
     { act: { do: "endTurn", payload: "{PickW}@1,{PickX}@2" } },
-    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:11@1/PickW", ...shaken("PickW"), "fired:11@2/PickX", LIGHT_OUT] }, { check: "enemyHp", enemy: "M", is: 474 }] },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:11@1/PickW", ...shaken("PickW"), "fired:11@2/PickX", LIGHT_OUT] }, { check: "enemyHp", enemy: "M", is: 354 }] },
   ],
 };
 
