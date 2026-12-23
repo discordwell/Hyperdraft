@@ -60,6 +60,10 @@ export function hangs(s) {
   for (const [x, y] of B.cells(her(s.him))) for (const [dx, dy] of D) { const a = x + dx, b = y + dy; if (!IN(a, b) || g[b * W + a]) continue; let d = 99; for (const [p, q] of hers) d = Math.min(d, Math.abs(p - a) + Math.abs(q - b)); d = d * 10 + Math.abs(a - s.x) + Math.abs(b - s.y); if (d < far) { far = d; best = [a, b] } }
   return best
 }
+/** The turn in which a Grapple has closed on this small one is over: from now on it holds. */
+export const hooked = (p) => { if (!p.hook) return; p.held = Math.max(p.held ?? 0, p.hook.turns); if (p.hook.draws) p.drawn = p.hook.turns; delete p.hook }
+/** The ship it hangs on went on in the turn in which it closed, and may have swung: it hangs at its side again where it is nearest. */
+export function rehang(s) { const p = s.ships.find((q) => q.card === 'claw'), touch = () => B.cells(her(s.him)).find(([a, b]) => Math.abs(a - p.x) + Math.abs(b - p.y) === 1); if (!p) return; if (!touch()) { const at = hangs(s); if (!at) return; [p.x, p.y] = at; say({ t: 'shove', id: sid(p), at: [...at], by: 'him' }) } const [x, y] = touch(); p.face = facing(x - p.x, y - p.y); p.keep = rel(s.him, p.x, p.y) }
 /** It hangs there, a thing of its own: whoever breaks it frees that ship at once. draws: with every turn it holds, that ship comes a space nearer. */
 export function hang(s, K) {
   const p = Object.assign(made(s, 'claw', hangs(s), 1), { of: 1, on: 'him', draws: K.draws ? 1 : 0 }), [x, y] = B.cells(her(s.him)).find(([a, b]) => Math.abs(a - p.x) + Math.abs(b - p.y) === 1); p.face = facing(x - p.x, y - p.y); p.keep = rel(s.him, p.x, p.y); s.ships.push(p); say({ t: 'new', piece: shipOf(p) })
@@ -450,7 +454,7 @@ export function bays(s) {
   }
   for (const b of [0, 3, 1, 4, 2, 5]) if (s.bays[b] && s.bays[b].what !== 'gun' && !s.over && s.seal !== 1 && !boarded(s, b)) leaves(s, b) // behind a bay that is held shut it waits until they let go (the lead, 2026-12-23)
   tube(s)
-  for (const p of s.ships) { p.away = 0; p.sent = 0; p.back = null; p.over = null; p.prey = null; p.rests = p.twice ? 1 : 0; p.twice = 0; if (p.rests) say({ t: 'state', id: sid(p), is: 'rests' }); p.struck = 0; p.age++; if (p.held) p.held--; p.guard = CARDS[p.card].guards ?? 0; }
+  for (const p of s.ships) { p.away = 0; p.sent = 0; p.back = null; p.over = null; p.prey = null; p.rests = p.twice ? 1 : 0; p.twice = 0; if (p.rests) say({ t: 'state', id: sid(p), is: 'rests' }); p.struck = 0; p.age++; if (p.held) p.held--; hooked(p); p.guard = CARDS[p.card].guards ?? 0; }
 }
 /** Which way torpedo p flies on from here when it can still turn toward the other great ship: straight on when that brings it there, or when no turn does; else to the side on which it is there soonest. He is taken to go on straight, for a swing he has ordered is sealed. left: so many spaces it still runs this turn. gone: so many turns he has gone on since s. */
 /** What stands on a place of the grid is a torpedo of p's own side: they fly past one another. (Two of a Spread turned in the same turn, and the one behind ran into the one before it: 23 December.) */
