@@ -228,6 +228,8 @@ export const sound = {
   wound: (harm = 8, how: How = {}): void => say("wound", { gain: [-6, -2.5, 0][size(harm, 6, 14) - 1]!, dip: harm >= 6 ? 4 : 0, ...how }),
   /** A blow has driven all of her down: she rings with it for two seconds. */
   deep: (harm = 17, how: How = {}): void => say("deep", { gain: harm >= 24 ? 2 : 0, dip: 5, ...how }),
+  /** A blunt blow has got through, and cost her so much at once: louder and lower the more it is, from 3 to 30, and nothing of it goes on (asked for so, 2026-12-23). */
+  batter(harm = 8, { rate = 1, ...how }: How = {}): void { const k = Math.max(0, Math.min(1, (harm - 3) / 27)) ** 0.7; say("batter", { gain: mix(-7, 1.5, k), dip: mix(2, 8, k), ...how, rate: rate * mix(1.09, 0.9, k) }); },
   shut: (how?: How): void => say("shut", how),
   seal: (how?: How): void => say("seal", how),
   /** She holds her breath: somebody is about to strike. */
@@ -236,6 +238,8 @@ export const sound = {
   leaves: (how?: How): void => say(NEW_LOOK ? "box.leaves" : "leaves", how),
   /** One is put on its rack. */
   rack: (how?: How): void => say(NEW_LOOK ? "box.stands" : "rack", how),
+  /** A hand of hers puts a container or a wreck away in one of her cubicles, in the middle of a fight or after it (asked for so, 2026-12-23). */
+  stows: (what: "box" | "wreck", how?: How): void => say(NEW_LOOK ? `stows.${what}` : what === "box" ? "rack" : "lay", how),
   /** The blast doors along her back fall shut as a fight begins, or open when it is won: said as the first of their ten leaves moves; when each comes to rest is in look/doors.ts. `all`: nothing on the page moves, they are shut at once, and only the lock is heard (asked for so, 2026-12-23). */
   doors: (shut: boolean, { all = false, ...how }: How & { readonly all?: boolean } = {}): void => { if (shut || !all) say(!shut ? "doors.open" : all ? "doors.lock" : "doors.shut", { ...how, after: AHEAD + (how.after ?? 0) }); },
   /** A piece of what has joined her is set into her strip: said as its foot touches her; it is in 0.4 s later, and her hide has closed round it at 1. */

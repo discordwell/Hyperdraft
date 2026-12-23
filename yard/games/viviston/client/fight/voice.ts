@@ -20,6 +20,10 @@ const LIGHT = 450;
 const GREAT = 0.84;
 /** And between two hands that come out of her. */
 const NEXT = 60;
+/** The blow is in the armour, and then in her: near enough to be one. */
+const BEHIND = 25;
+/** From when a thing stands in her until the hand that brought it slackens. ms */
+const TIRED = 420;
 /** Until a hand that was let go is back at her, or as good as. ms */
 const HOMES = 240;
 /** Shields that burn within this of each other are one burning. */
@@ -31,6 +35,9 @@ const EDGES: Readonly<Record<string, Weapon>> = { snip: "shears", needles: "saw"
 
 /** In the new look: whose missile, or who as one, comes nearer all the while. */
 const NEARS: ReadonlySet<string> = new Set(["tagalong", "fireship"]);
+
+/** What is put away, by its id. */
+const away = (id: string): "box" | "wreck" => (id[0] === "c" ? "box" : "wreck");
 
 /** Who sent a missile is known of it, though nothing that is drawn asks for it. */
 type Sent = Thing & { readonly by?: string | null };
@@ -117,7 +124,10 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       // The last ship of the act hauls at the hands that hold it, and tears itself loose of them.
       case "strains": return isHarrow(id) ? sound.strains(strained++) : undefined;
       case "tears": if (!isHarrow(id)) return; flung = 0; return sound.tears();
-      case "put": case "stow": return id[0] === "c" ? sound.rack() : sound.lay();
+      case "put": return id[0] === "c" ? sound.rack() : sound.lay();
+      // Put away. As she takes home what is hers after a fight it is there at once. In the middle of one a hand carries it in, which is quiet: it is heard as it stands ("stowed"), and after it the hand, which is weaker now (asked for so, 2026-12-23).
+      case "stow": return e.arm === undefined ? sound.stows(away(id)) : undefined;
+      case "stowed": sound.stows(away(id)); return sound.letGo({ after: TIRED, gain: -8, rate: 0.88 });
       case "sit": return sound.lay();
       // Taken up, and put back where it was.
       case "laid": return sound.lay({ gain: -8 });
@@ -166,6 +176,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
         // All that a heavy blow does to her is in the ram already: with it both together were over the ceiling.
         if (rammed !== was) return sound.wound(n, { after: 80, gain: -5 });
         sound.wound(n, { after: 80 }); return weighs(n).stop > 0 ? sound.deep(n, { after: 1000 * weighs(n).stop }) : undefined; }
+      // A blunt one opens nothing: what it is struck with leads, and all of her is pushed by it. Nothing of it rings on, however heavy it is (asked for so, 2026-12-23).
+      case "batter": { const was = rammed; strikes(e.by, n); return sound.batter(n, rammed !== was ? { after: BEHIND, gain: -5 } : { after: BEHIND }); }
       case "knit": return e.left === 0 ? sound.seal() : sound.shut({ gain: -4 });
       // They are about to strike: she holds her breath.
       case "ends": return n > 0 ? sound.brace({ gain: -4 }) : undefined;

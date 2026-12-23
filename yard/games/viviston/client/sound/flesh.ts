@@ -294,6 +294,24 @@ export const FLESH = {
       some(b, 0.5, [[0, 62 - take, 1], [1, 57 - take, 1.5]], 0.3, { unit: 0.28, vowel: "oh", singers: 12, loose: 0.05, low: 0.5, rough: 0.3, breath: 1.4 }, g);
     },
   },
+  /** A blunt blow has got through: a hammer, a ram, a missile. It opens nothing. A low hit on armour, all of her is pushed at once by one dull wave, and it drives her own breath out of her, short, right behind it. Nothing tears, nothing is wet, and nothing goes on: the wave is over in a third of a second, the breath in three quarters of one (asked for so, 2026-12-23). */
+  batter: {
+    bus: "effects", takes: 3, ms: 1000, level: -2,
+    draw: (b, take, out) => {
+      const f = [1, 0.93, 1.06][take]!, g = b.filter("lowpass", 1500, 0.6, out), hard = b.strain(1.9, g), wave = b.gain(0, g);
+      g.connect(inside(b, 0.11, out));
+      thud(b, 0, 112 * f, 40, 0.19, 1, hard);
+      thud(b, 0.003, 68 * f, 31, 0.3, 0.9, hard);
+      strike(b, 0.001, 0.34, { freq: 92 * f, ratios: BAR.slice(0, 3), ring: 0.07, secs: 0.13, hard: 0.12 }, hard);
+      // The wave: it swells as it comes to where one listens, and is through.
+      line(wave.gain, [[0.02, 0], [0.08, 0.85], [0.17, 0.4], [0.36, 0]]);
+      for (const [r, l] of [[1, 1], [2, 0.55], [3, 0.34], [4, 0.16]] as const) fall(b.osc("sine", 62 * f * r, 0.02, 0.37, b.gain(l * 0.7, wave)).frequency, 0.02, 62 * f * r, 35 * f * r, 0.17);
+      gust(b, [[0.01, 0], [0.07, 0.7], [0.26, 0]], "lowpass", [[0.01, 300], [0.26, 90]], 0.7, g);
+      // Out with it: a throat that is pushed open from below, and what air there was.
+      gust(b, [[0.15, 0], [0.225, 1.7], [0.36, 0.95], [0.72, 0]], "bandpass", [[0.15, 720 * f], [0.32, 470 * f], [0.72, 210]], 0.8, g);
+      moan(b, [[0.15, 66 * f], [0.23, 71 * f], [0.6, 47 * f]], [[0.15, 0], [0.22, 1.2], [0.34, 0.6], [0.6, 0]], [[120, 1.5, 0.4], [330 * f, 2.4, 1], [700, 3, 0.45]], g, 0.045);
+    },
+  },
   /** A blow that drives all of her down: the longest bone she has, struck once. It leans on its own note as it sinks, two notes of it that do not quite agree, and rings until it has died of itself; her ribs work, and what stands on them knocks as it comes after. */
   deep: {
     bus: "effects", takes: 3, ms: 2900, level: 0,

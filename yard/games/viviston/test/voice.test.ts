@@ -28,6 +28,18 @@ test("whoever strikes her is heard by the weapon it has, and by whose it is", ()
 test("a blow that is held at her shield is not in the rib", () => {
   expect(of([foe("f1", "picket")], { t: "blank", by: "f1", rib: 2, n: 5 }).map(([name]) => name)).toEqual(["stops"]);
 });
+test("a blunt blow that gets through is heard by the weapon it has and by what it does to all of her, the more it costs the louder call; no wound is heard, however heavy it is", () => {
+  const there = [foe("f1", "picket")], names = (n: number): unknown[] => of(there, { t: "batter", by: "f1", rib: 2, n }).map(([name, what, k]) => [name, name === "batter" ? what : k]);
+  for (const n of [3, 9, 30]) expect(names(n)).toEqual([["blow", n], ["batter", n]]);
+});
+test("a container is put away with another sound than a wreck, once, as it stands: a hand that only begins to carry it in is not heard", () => {
+  const names = (...all: readonly Ev[]): unknown[] => { const v = voice(); v.knows(fight([])); heard.length = 0; all.forEach(v.say); return heard.filter(([name]) => name === "stows").map(([, what]) => what); };
+  expect(names({ t: "stow", id: "c1", rib: 2, arm: "a1" })).toEqual([]);
+  expect(names({ t: "stow", id: "c1", rib: 2, arm: "a1" }, { t: "stowed", id: "c1", rib: 2, arm: "a1" })).toEqual(["box"]);
+  expect(names({ t: "stow", id: "k4", rib: 2, arm: "a1" }, { t: "stowed", id: "k4", rib: 2, arm: "a1" })).toEqual(["wreck"]);
+  // What is hers after a fight comes in by itself.
+  expect(names({ t: "stow", id: "k4" })).toEqual(["wreck"]);
+});
 test("a missile taken out of its flight is the one's who sent it, and is taken once", () => {
   const v = voice(), there = [foe("f1", "picket"), foe("f3", "turretA")];
   const all = (...es: readonly Ev[]): unknown[][] => { heard.length = 0; es.forEach(v.say); return [...heard]; };
