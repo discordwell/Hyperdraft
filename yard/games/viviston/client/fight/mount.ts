@@ -16,8 +16,8 @@ import { Stage } from "./stage.ts";
 /** Where a line of teaching is put: a note that a press takes away. */
 export type Mounted = { show(s: Shown): void; size(w: number, h: number, bar: number, phone: boolean): void; dispose(): void; readonly stage: Stage };
 
-/** Milliseconds a pointer has to get from a hand to its card. */
-const CROSSING = 600;
+/** Milliseconds a card stays when the pointer has left what it is about (asked for so, 2026-12-23: within 100 all is back). While the pointer comes nearer to a card with a word on it that opens, they begin anew. */
+const LEAVES = 70;
 
 /** `layers`: where the canvases go, over her and under the page. `page`: where the touch and the small card go. */
 export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "tell" | "note">): Mounted {
@@ -25,7 +25,7 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   const host = Object.assign(document.createElement("div"), { id: "hff" }), touch = Object.assign(document.createElement("div"), { className: "hff-touch" }), card = Object.assign(document.createElement("div"), { className: "hff-tell" }), note = Object.assign(document.createElement("button"), { className: "hff-note", type: "button" });
   touch.dataset["solid"] = "";
   layers.append(host); page.append(touch); document.body.append(note); document.body.append(card);
-  let phone = false, said: Told | null = null, moment: Moment | null = null, by = lastBy(), left: number | null = null, pointer = { x: -1, y: -1 };
+  let phone = false, said: Told | null = null, moment: Moment | null = null, by = lastBy(), left: { readonly at: number; readonly far: number } | null = null, pointer = { x: -1, y: -1 };
   const shelf = new Shelf();
   /** A line of the card, its words that open marked. */
   const line = (name: string, text: string | undefined): readonly HTMLElement[] => {
@@ -37,9 +37,11 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   /** The card lies beside the hand: it stays while the pointer goes over to it, and as long as it is there, so that a word on it can be pointed at (asked for so by the lead, 2026-12-23). */
   const over = (): boolean => { const r = card.getBoundingClientRect(); return said !== null && !stage.holding && pointer.x > r.left - 6 && pointer.x < r.right + 6 && pointer.y > r.top - 6 && pointer.y < r.bottom + 6; };
   const reached = (): boolean => {
-    if (stage.holding || stage.busy) return false;
-    left = over() ? null : (left ?? performance.now());
-    return left === null || performance.now() - left < CROSSING;
+    if (stage.holding || stage.busy || card.querySelector("[data-word]") === null) return false;
+    if (over()) { left = null; return true; }
+    const r = card.getBoundingClientRect(), far = Math.hypot(Math.max(r.left - pointer.x, 0, pointer.x - r.right), Math.max(r.top - pointer.y, 0, pointer.y - r.bottom)), now = performance.now();
+    if (left === null || far < left.far - 1) left = { at: now, far };
+    return now - left.at < LEAVES;
   };
   /** What stands by a thing and is read stays where it is while the thing is about there, however it sways. */
   type Lay = Spot & { readonly by: Spot };
@@ -48,7 +50,7 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   const tell: Options["tell"] = (what) => {
     if (what === null) { if (said !== null && !reached()) { card.style.visibility = "hidden"; said = null; } return; }
     left = null;
-    const { told, at, art, now, steps } = what;
+    const { told, at, clear, art, now, steps } = what;
     if (said?.title !== told.title) lay = null;
     if (said === null || said.title !== told.title || said.words !== told.words || said.now !== told.now || moment !== now || by !== lastBy()) {
       by = lastBy(); moment = now;
@@ -62,7 +64,7 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
       if (card.offsetHeight > innerHeight - 56) card.dataset["tall"] = "";
     }
     said = told;
-    const p = stage.beside(at, card.offsetWidth, card.offsetHeight, [], still(lay, at));
+    const p = stage.beside(at, card.offsetWidth, card.offsetHeight, clear, still(lay, at));
     lay = { x: p.x, y: p.y, by: { x: at.x, y: at.y } };
     card.style.left = `${p.x}px`; card.style.top = `${p.y}px`;
     card.style.visibility = "visible";
