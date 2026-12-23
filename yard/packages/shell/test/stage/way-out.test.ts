@@ -80,3 +80,36 @@ describe("a way in out of another's body", () => {
     expect(beatTimings.arrive({ beat: "arrive", who: "e2", from: "right", out: OUT }, at).dur).toBeGreaterThan(350);
   });
 });
+
+// Last Train's bosses (2026-12-23): the game's scenery draws one coming up from behind, and the stage has him in his place.
+describe("one the game's own drawing brings to its place", () => {
+  /** `e1` is on the stage alone, then `e2` is in the scene too, for `ms` still on its way there. */
+  const brings = (ms: number, reduced = false): { readonly d: Director; readonly at: (t: number, comes?: number) => void } => {
+    const d = new Director(tableEnv());
+    d.enters = true;
+    d.reduced = reduced;
+    const both = scene([{ id: "e1", x: DOOR }, { id: "e2", x: PLACE }]);
+    d.place(scene([{ id: "e1", x: DOOR }]), 0);
+    const at = (t: number, comes?: number): void => d.place({ ...both, figures: both.figures.map((f): StageFigure => (f.id === "e2" && comes !== undefined ? { ...f, comes } : f)) }, t, true);
+    at(3000, ms);
+    return { d, at };
+  };
+
+  it("never moves on the stage, and stands there only once it has been brought", () => {
+    const { d } = brings(2000);
+    const r = d.rigs.get("e2")!;
+    for (let t = 3000; t < 5000; t += 16) expect([r.slot.at(t), r.alpha.at(t), d.present(t).includes("e2")]).toEqual([PLACE, 1, false]);
+    expect(d.present(5001)).toContain("e2");
+  });
+
+  it("stands there at once when the scene says no more that it comes", () => {
+    const { d, at } = brings(2000);
+    expect(d.present(3500)).not.toContain("e2");
+    at(3500);
+    expect(d.present(3516)).toContain("e2");
+  });
+
+  it("stands there from the first with the motion off", () => {
+    expect(brings(2000, true).d.present(3000)).toContain("e2");
+  });
+});
