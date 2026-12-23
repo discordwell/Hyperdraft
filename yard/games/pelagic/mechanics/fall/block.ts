@@ -14,7 +14,7 @@ import { actionText, cloneState, computeHit, createLog, encSim, enemyByUid, enem
 import { fallOf } from "../state.ts";
 import type { BlockWhy, Ev, FallState, FallTuning, Follower, KinBlock, Order, StrikeRef } from "../types.ts";
 import { FALL_EV, payloadText } from "../types.ts";
-import { FALL_SOURCE, acts, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
+import { FALL_SOURCE, acts, fallIntentHidden, foeCause, foeData, foeDeals, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
 import { anyStatic, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
 import { ownBitten, ownHears, ownHeeds } from "./own.ts";
 import { ordersTaken } from "./payload.ts";
@@ -232,7 +232,7 @@ export function shownStrikes(es: EncSim): readonly ShownStrike[] {
     let i = 0;
     for (const op of opsIn(action.effect)) {
       if (op.op !== "attack") continue;
-      const whole = computeHit(evalAmount(es, op.amount, ctx), e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+      const whole = computeHit(foeDeals(es, s, e.uid, evalAmount(es, op.amount, ctx)), e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
       const lands = Math.max(0, (!kin && i < marks.dazzled ? Math.floor(whole / 2) : whole) - willWeakBy(es, s, e.uid));
       out.push({ ref: kin ? (e.uid as number) : hunterRef(i), foe: e.uid, amount: misses > 0 ? 0 : lands, flags: op.flags ?? [] });
       misses -= 1;
@@ -253,6 +253,12 @@ function asItHunts(es: EncSim, s: FallState, orders: readonly Order[]): EncSim {
   return at.enc.outcome === null ? at : es;
 }
 
+/** Who of hers still stands as the hunter strikes with her orders standing so, where its own rule may take one before that; null where none does. */
+export function standingThen(es: EncSim, s: FallState, orders: readonly Order[]): ReadonlySet<number> | null {
+  const at = asItHunts(es, s, orders);
+  return at === es ? null : new Set(fallOf(at)!.followers.map((f) => f.id));
+}
+
 /**
  * The strikes the hunt shows with her orders standing so. The kin's are the ones shown now: whether a kin still stands to
  * make its strike the forecast tells.
@@ -270,6 +276,8 @@ export function turnText(es: EncSim, s: FallState, uid: EnemyUid, orders: readon
   const e = enemyByUid(at, uid);
   const a = e === null || e.intent?.hesitate === true ? null : shownAction(at, e);
   if (a === null) return null;
+  // One that has not struck since her last turn may block in this one as well.
+  if (e !== null && isKin(at, e) && canBlock(s, e) && a.effect.some((op) => op.op === "mech" && op.ev === "wait")) return `${a.name}: waits, so it can block now and in your next turn`;
   const lands = shownStrikes(at).filter((x) => x.foe === uid && x.hidden !== true).map((x) => x.amount);
   if (lands.length === 0 && holdsStrike(a)) return null;
   let i = 0;

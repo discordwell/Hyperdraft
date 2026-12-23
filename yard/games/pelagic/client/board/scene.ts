@@ -2277,9 +2277,11 @@ export class Scene {
       const guards = b.fish.filter((f) => f.eaten === null && postOf(b, f)?.ref === ref && hand?.id !== f.id).map((f) => ({ f, j: postOf(b, f)!.j })).sort((x, y) => x.j - y.j);
       const inHand = hand !== null && sameKind(hand.order, "g") && hand.order.guards === ref;
       const first = guards.length === 0 && !inHand ? undefined : this.nearest(l, [...guards.map((g) => g.f.fig), ...(inHand ? [FIG.follower(hand.id)] : [])]);
-      const to = first === undefined ? way.len : clamp(reachX(way, first.x + first.w * 0.46), 40, way.len);
+      // One who stands there only by then, out of her mouth and pulled by a Beckon, stops it all the same, where it will stand.
+      const later = first === undefined && lane.guards.some((g) => !b.fish.some((f) => f.id === g.follower));
+      const to = first !== undefined ? clamp(reachX(way, first.x + first.w * 0.46), 40, way.len) : later ? guardSpot(l.way, 0, 1, m).s : way.len;
       follow(l, "stop", to, 16, dt);
-      l.guarded = first !== undefined;
+      l.guarded = first !== undefined || later;
       // Through: what is left of it runs on past them.
       follow(l, "past", l.guarded && lane.reaches > 0 ? 1 : 0, 10, dt);
     }

@@ -372,7 +372,8 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     outcome: out,
     ghosts,
     draws: key?.unknown.draws ?? 0,
-    comes: fall.arrivals.map((x): Coming => ({ turn: x.turn, kin: x.kin.map((name) => ({ name, art: artOfKin(name) })) })),
+    // None comes once the hunt has turned, and the plan that turns it says so.
+    comes: (hunter?.own?.turns === true ? [] : fall.arrivals).map((x): Coming => ({ turn: x.turn, kin: x.kin.map((name) => ({ name, art: artOfKin(name) })) })),
     acting: t !== null && fall.followers.some((f) => f.id === acting && f.act?.can === true) ? acting : null,
   };
 }

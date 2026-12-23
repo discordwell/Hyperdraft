@@ -20,7 +20,7 @@ import { FALL, FALL_EV, FOE_EVS, HIT_FLAGS } from "../types.ts";
 import { hasStruck } from "./block.ts";
 import { cardOf, caseOf, comesOn, foeOf, idOf } from "./data.ts";
 import { allMine, anyStatic, biggest, foeMark, foeRead, isKin, kinPower, leftOf, staticOf, stingWears, theHunter } from "./floor.ts";
-import { ownForm, ownForms, ownHears, ownTakes } from "./own.ts";
+import { ownForm, ownForms, ownHears, ownTakes, strikesHarder } from "./own.ts";
 import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 import { takenWhole } from "./verbs/join.ts";
@@ -82,6 +82,9 @@ export function foeGrows(es: EncSim, s: FallState, uid: EnemyUid, n: number): vo
   (e as { maxHp: number }).maxHp += n;
   healEnemy(es, uid, n);
 }
+
+/** A foe's number for a strike, from its move's: the hunter's with what its own rule adds to it this turn. */
+export const foeDeals = (es: EncSim, s: FallState, uid: EnemyUid, n: number): number => n + (uid === theHunter(es) ? strikesHarder(s) : 0);
 
 // ---- damage on a foe, and a hunter's fall ------------------------------------------------------------------------------------
 
