@@ -18,6 +18,7 @@ import { behind } from "./app/later.ts";
 import { keepStills, quiet } from "./art/coming.ts";
 import { trackWikiLinks } from "./app/looks.ts";
 import { Store } from "./app/store.ts";
+import { installTurns } from "./app/turn.ts";
 import type { GameShape } from "./game.ts";
 import { clientRefusal } from "./game.ts";
 import { installHooks } from "./hooks/hooks.ts";
@@ -29,6 +30,7 @@ import { Stage, loadFigures, stagePart } from "./stage/Stage.tsx";
 import { createReplayer } from "./stage/timeline.ts";
 import { installSkin } from "./theme/css.ts";
 import { installTouchPage } from "./theme/touch.ts";
+import { drags } from "./ui/drag.ts";
 import { focusQuietly } from "./ui/Tip.tsx";
 import { PANEL } from "./wiki/Layer.tsx";
 import { wantPages } from "./wiki/pages.ts";
@@ -109,6 +111,7 @@ const store: Store<GameShape> = new Store<GameShape>({
   commit: null,
   // A run a test or a check plays through the hooks is nobody's: it counts in no row of wins (session/past.ts).
   uncounted: hooks,
+  letGo: drags.letGo,
 });
 const named = commitRead.then((c) => {
   if (runlog !== null) runlog.commit = c;
@@ -165,6 +168,7 @@ const goneOn = new Promise<void>((on) => {
   look();
 });
 
+installTurns(store, clock);
 const root = document.getElementById("root");
 if (root === null) throw new Error("no #root");
 void ready.then(() => {
