@@ -23,6 +23,7 @@ import { Controls } from './kit/things';
 import { Inspect } from './kit/Inspect';
 import { Motion } from './kit/motion';
 import { Announce, Banner, Held, LastCards, Notes } from './kit/Over';
+import { Turns } from './kit/Turns';
 import { Sheet } from './kit/Sheet';
 import { BookSign, LogSign, MenuSign, PlaceSign, SoundSign } from './kit/icons';
 import { PLACE_LOUD, placeLoud, say as hear, setPlaceLoud, soundOn, soundsOf, switchSound, type PlaceLoud } from './audio';
@@ -135,6 +136,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
       game={game} table={table}
       over={(
         <>
+          <Turns />
           <Motion />
           <Sounds covered={covered} />
           {page.guest?.name && <Said guest={page.guest} watch={page.watch} />}
