@@ -924,7 +924,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
   }),
   "card.remove": SHARED["card.rip"],
   // A card made better off Ruth's page: its black bar torn off, the snap of its end, and an "aha" on two mallet notes.
-  "card.better": fx(640, -6, (s) => {
+  "card.better": fx(640, -6.5, (s) => {
     tape(s, 0, 0.22);
     s.burst({ at: 0.27, dur: 0.005, type: "highpass", freq: 2600, attack: 0.0003, peak: 1 });
     s.modal(0.28, [{ f: 880, decay: 0.24, amp: 0.6 }, { f: 3458, decay: 0.08, amp: 0.12 }]);
@@ -1015,7 +1015,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     tape(s, 0.012, 0.225);
   }),
   // Its last end lets go: a snap, the strip whipping after it, twice shaken; and the "aha" of what stood under it.
-  "bar.snaps": fx(600, -3, (s) => {
+  "bar.snaps": fx(600, -4, (s) => {
     s.burst({ at: 0, dur: 0.005, type: "highpass", freq: 2600, attack: 0.0003, peak: 1 });
     s.tone({ type: "triangle", freq: 1250, to: 330, at: 0, dur: 0.05, attack: 0.0006, peak: 0.7 });
     s.modal(0.012, [{ f: 880, decay: 0.26, amp: 0.55 }, { f: 3458, decay: 0.08, amp: 0.12 }]);
