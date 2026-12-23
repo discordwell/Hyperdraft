@@ -1,12 +1,15 @@
 /* A court in the open air, seen from its side. One unit, --u, is a pixel of a 1728 by 894 board and grows and shrinks with the window. */
 .pk { --u: min(calc(100vw / 1728), calc((100dvh - 40px) / 894)); --A: calc(344 * var(--u)); --edge: #1b2b45; --chalk: rgb(255 255 255 / .85); --t-card-w: calc(150 * var(--u)); position: absolute; inset: 0; overflow: clip; color: var(--edge); }
 .pk-place, .pk-place > div, .pk-place svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.pk-place { filter: saturate(.82); }
+.pk-place svg { filter: saturate(.82); }
+.pk-place .pk-sky { filter: none; }
 .pk-place::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(255 255 255 / .22), rgb(255 255 255 / .12)); }
 .pk[data-dark] .pk-place::after { background: none; }
 .pk-place > [data-new] { animation: pk-open .8s cubic-bezier(.4, 0, .2, 1) both; }
 .pk-mill { animation: t-spin 26s linear infinite; }
-.pk-sky { animation: pk-sky 80s ease-in-out infinite alternate; will-change: transform; }
+/* About a pixel a second, so it takes two steps a second: moved for every picture it cost five sixths of them (59 a second to 11, 2026-12-23). */
+.pk-sky { animation: pk-sky 90s steps(180) infinite alternate; will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .pk-sky { animation: none; } }
 /* The sun stands on the side whose turn it is. */
 .pk-light { position: absolute; inset: 0 auto 0 0; width: 62%; opacity: 0; transition: opacity .55s; pointer-events: none; background: radial-gradient(70% 62% at 34% 58%, rgb(255 246 196 / .62), rgb(255 246 196 / 0)); }
 .pk-light[data-who=foe] { inset: 0 0 0 auto; transform: scaleX(-1); }
