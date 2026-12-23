@@ -1534,9 +1534,13 @@ export class Store {
     this.emit();
   }
 
-  /** He carries a card: why the last thing was refused is no longer said (on a phone it lay over the card). */
+  /**
+   * He carries a card: why the last thing was refused is no longer said (on a phone it lay over the card), and a card that
+   * was up lies down. Regression (played by finger, 2026-12-23): a card opened and then dragged stood on the page twice.
+   */
   carries(): void {
     if (this.status !== null) this.setStatus(null);
+    if (this.selected !== null) this.select(null);
   }
 
   aim(uid: CardUid): void {

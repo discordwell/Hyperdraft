@@ -197,7 +197,7 @@ export function LastSwings(props: { readonly m: EncounterModel; readonly plan: E
   const { u, phone } = props.m.layout;
   return (
     <span {...tip} data-region="last-swings" role="note" className="enc-says-short" style={{ fontSize: Math.max(13, 17 * u), ...(phone === true ? { flexBasis: "auto", padding: "3px 8px", background: "var(--panel)" } : {}) }}>
-      {props.plan.actors.filter((a) => a.acts && a.hits > 0).length === 1 ? "One last swing first" : "Last swings first"}
+      {props.plan.actors.filter((a) => a.acts).length === 1 ? "One last swing first" : "Last swings first"}
     </span>
   );
 }

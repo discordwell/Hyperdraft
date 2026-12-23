@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState, LogEntry } from "@yard/core";
 import { cardUid, endTurnPlan, spendPayload } from "@yard/core";
 import { block, chosen, damage, fill } from "../src/dsl.ts";
-import { BITER, POST, act, attackCard, caseOf, edit, enc, end, flatEvents, gameWith, play, skill, start, sym, symbolsGoal } from "./verify/helpers.ts";
+import { BITER, POST, act, attackCard, caseOf, edit, enc, end, flatEvents, gameWith, play, setHand, skill, start, sym, symbolsGoal } from "./verify/helpers.ts";
 
 const KEY = sym("lb_key", "key");
 const FILL = skill("lb_fill", ["lens"], [fill(1)]);
@@ -61,5 +61,38 @@ describe("a last blow on Hard", () => {
 
   it("is Hard's alone", () => {
     expect([planOf(begin("regular"), 1).closes, planOf(begin("regular"), 1).lost, closed(play(G, begin("regular"), 2))]).toEqual([true, 0, true]);
+  });
+});
+
+// Regression (a player, 2026-12-23): at the mission door the case closed on two men in the middle of their swings at Old
+// Tuesday, since a swing at him was no blow, so the last Block that would have saved him had nothing to do.
+describe("a last swing at somebody you keep, on Hard", () => {
+  const DOOR = skill("lb_door", ["lens"], [fill(30)]);
+  const g = gameWith({ cards: [DOOR, GUARD] });
+  const him = (s: GameState) => enc(s).enemies.find((e) => e.enemy === "old_tuesday")!;
+  /** The first turn anybody swings, with a card in hand that fills both steps; he has `hp` left. */
+  const atTheDoor = (difficulty: "hard" | "regular", hp = 40): GameState =>
+    setHand(edit(end(g, start(g, { case: "walk_tuesday_home", deck: ["lb_door", ...Array<string>(20).fill("lb_guard")], difficulty })), (x) => { enc(x).enemies.find((e) => e.enemy === "old_tuesday")!.hp = hp; }), [1, 2]);
+  const door = (s: GameState): GameState => play(g, s, 1);
+  const ends = (s: GameState) => { const p = endTurnPlan(g, s, spendPayload([], false))!; return [p.closes, p.lost, p.foes[him(s).uid]!.hp]; };
+
+  it("comes before it closes, and Block on him meets it", () => {
+    const s = door(atTheDoor("hard"));
+    expect(closed(s)).toBe(false);
+    const [closes, lost, left] = ends(s) as [boolean, number, number];
+    expect([closes, lost, left < 40]).toEqual([true, 0, true]);
+    expect(ends(play(g, s, 2))[2]).toBe(left + 2);
+    const after = end(g, s);
+    expect([closed(after), after.run.lastEncounter?.way]).toEqual([true, "cracked"]);
+  });
+
+  it("can still take him, and the page does not say then that the case closes", () => {
+    const s = door(atTheDoor("hard", 3));
+    expect(ends(s)[0]).toBe(false);
+    expect(end(g, s).run.lastEncounter?.way).toBe("unpaid");
+  });
+
+  it("is Hard's alone", () => {
+    expect(closed(door(atTheDoor("regular")))).toBe(true);
   });
 });

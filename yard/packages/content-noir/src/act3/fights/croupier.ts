@@ -25,9 +25,9 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 const red = onHard([attack(topCost(AN_ENERGY_ON_HARD, STAKE))], action("comes_up_red", "Red: You Pay", [attack(topCost(AN_ENERGY))], "hook"));
 /** You collect, and he has the rake in his hand: with the wheel looked into it is black every time, and on Hard that is no truce. */
 const RAKE = 18;
-/** On Hard the house stands you one before the first card is turned. Read as your turn starts: a blow may miss. */
-const ONES_ON_THE_HOUSE = 3;
-const stands = onTheCase("lips", action("stands_you_a_drink", "Stands You a Drink", [{ op: "addDrunk", n: ONES_ON_THE_HOUSE }]));
+/** On Hard the house stands you a big one before the first card is turned: energy for your next turn, and cards that may miss or count for nothing in it. */
+const ONE_ON_THE_HOUSE = 5;
+const stands = onTheCase("lips", action("stands_you_a_drink", "Stands You a Drink", [{ op: "addDrunk", n: ONE_ON_THE_HOUSE }, { op: "nextEnergy", n: 1 }]));
 const yours = { op: "nextEnergy", n: topCost(1) } as const;
 const black = onHard([attack(RAKE), yours], action("comes_up_black", "Black: You Collect", [yours]));
 

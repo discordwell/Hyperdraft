@@ -67,12 +67,14 @@ const FULL_ROW = 6;
 /** The narrowest column a card's words are set in at the row's end. */
 const ROW_COLUMN = 190;
 
-/** The hand as the page draws it: every card's box, and the panels at its two ends. */
-export type Row = { readonly cards: readonly Box[]; readonly from: number; readonly to: number };
+/** The hand as the page draws it: every card's box, the panels at its two ends, and what of each foe is on the page: his figure, his plate, his moves. */
+export type Row = { readonly cards: readonly Box[]; readonly from: number; readonly to: number; readonly foes: readonly Box[] };
+/** What a card of the hand is played at. */
+const FOES = "[data-enemy-hit], [data-enemy-uid], [data-intent-of]";
 
 /**
  * Where the words of a card of the hand stand, and how wide they are set: beside the row, at the end nearer to the card
- * that has the room, else over the card. They never lie on another card.
+ * that has the room, else over the card. They never lie on another card, nor on a foe where there is room before the first.
  */
 export function placeByRow(card: Box, row: Row, sized: (maxWidth: number) => Size, room: Size): At {
   const inX = (x: number, w: number) => Math.max(GAP, Math.min(room.w - w - GAP, x));
@@ -89,7 +91,21 @@ export function placeByRow(card: Box, row: Row, sized: (maxWidth: number) => Siz
     return { x: end.x(tip.w), y: Math.max(GAP, foot - Math.max(tip.h, Math.min(...row.cards.map((c) => c.h)))) };
   }
   const tip = sized(WIDTH);
-  return { x: inX(card.x + card.w / 2 - tip.w / 2, tip.w), y: Math.max(GAP, card.y - GAP - tip.h) };
+  const over = { x: inX(card.x + card.w / 2 - tip.w / 2, tip.w), y: Math.max(GAP, card.y - GAP - tip.h) };
+  const onFoe = (at: At): boolean => row.foes.some((f) => meets({ ...at, ...tip }, f));
+  const before = { ...over, x: inX(Math.min(...row.foes.map((f) => f.x)) - GAP - tip.w, tip.w) };
+  return onFoe(over) && !onFoe(before) ? before : over;
+}
+
+/**
+ * Where the explanation of a word on a card of a list stands: over none of the list, in the large card's place beside it
+ * (`beside`, run/CardRoom.tsx), under that card (`large`), or over it where there is more room.
+ */
+export function placeInRoom(beside: Box, large: Box, tip: Size, room: Size): At {
+  const under = large.y + large.h + GAP;
+  const x = Math.max(GAP, Math.min(room.w - tip.w - GAP, beside.x + (beside.w - tip.w) / 2));
+  const y = beside.y + beside.h - large.y - large.h >= large.y - beside.y ? under : large.y - GAP - tip.h;
+  return { x, y: Math.max(GAP, Math.min(room.h - tip.h - GAP, y)) };
 }
 
 /**
@@ -409,17 +425,26 @@ export function TipLayer(props: { readonly height: number }) {
       if (i === 0) {
         // A word of the reason a card cannot be played is explained clear of the whole reason.
         const over = root.el.closest?.("[data-cannot-play]") ?? root.el;
-        const inRow = root.words.card === undefined || root.pinned ? null : (root.el.closest?.("[data-hand-uid]")?.parentElement ?? null);
-        if (inRow !== null && !phone) {
+        // A hand card's words, and those of a word on it, stand clear of the whole card.
+        const held = phone || (root.words.card !== undefined && root.pinned) ? null : root.el.closest?.("[data-hand-uid]");
+        const inRow = held?.parentElement ?? null;
+        if (held != null && inRow !== null) {
           const box = (el: Element | null): Box | null => (el === null ? null : rel(el.getBoundingClientRect()));
           const [from, to] = [box(inRow.querySelector("[data-region=left-column]")), box(inRow.querySelector("[data-region=clip]"))];
-          const row: Row = { cards: [...inRow.querySelectorAll("[data-hand-uid], [data-ghost-uid]")].map((c) => rel(c.getBoundingClientRect())), from: from === null ? 0 : from.x + from.w, to: to?.x ?? room.w };
+          const row: Row = { cards: [...inRow.querySelectorAll("[data-hand-uid], [data-ghost-uid]")].map((c) => rel(c.getBoundingClientRect())), from: from === null ? 0 : from.x + from.w, to: to?.x ?? room.w, foes: [...host.querySelectorAll(FOES)].map((f) => rel(f.getBoundingClientRect())).filter((f) => f.w > 0) };
           const sized = (w: number): Size => {
             el.style.maxWidth = `${Math.floor(w)}px`;
             return { w: el.offsetWidth, h: el.offsetHeight };
           };
-          const p = placeByRow(rel(root.el.getBoundingClientRect()), row, sized, room);
+          const p = placeByRow(rel((held.querySelector(".enc-lift") ?? held).getBoundingClientRect()), row, sized, room);
           out.push({ id: o.id, box: { ...p, w: el.offsetWidth, h: el.offsetHeight } });
+          continue;
+        }
+        const list = root.el.closest?.("[data-card-list]")?.parentElement;
+        const beside = list?.querySelector("[data-region=beside]") ?? null;
+        const large = beside?.querySelector("[data-shows]") ?? null;
+        if (beside !== null && large !== null) {
+          out.push({ id: o.id, box: { ...placeInRoom(rel(beside.getBoundingClientRect()), rel(large.getBoundingClientRect()), size, room), ...size } });
           continue;
         }
         out.push({ id: o.id, box: { ...placeTip(rel(over.getBoundingClientRect()), size, room, { below: root.words.below, beside: root.words.card !== undefined && root.el.closest?.(IN_HAND) != null }), ...size } });

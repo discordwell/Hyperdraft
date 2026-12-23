@@ -99,6 +99,21 @@ describe("a drag by touch", () => {
     expect(tips.get()).toBeNull();
   });
 
+  // Regression (played by finger, 2026-12-23): a card opened and then dragged stood on the page twice, with two PLAYs.
+  it("puts an opened card down once it is lifted", () => {
+    const { store } = s1();
+    const model = () => encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content);
+    const m = model()!;
+    const uid = uidOf(store, "Duck");
+    const card = m.layout.handCards[enc(store).hand.findIndex((h) => h.uid === uid)]!;
+    store.select(uid);
+    startPress(store, model, uid, "hand", pointer("pointerdown", { x: card.x + 10, y: card.y + 10 }) as PointerEvent, card);
+    expect(store.getSnapshot().selected).toBe(uid);
+    win.dispatchEvent(pointer("pointermove", { x: card.x + 10, y: card.y - 80 }));
+    expect(dragOf(store).holds(uid)).toBe(true);
+    expect(store.getSnapshot().selected).toBeNull();
+  });
+
   // Regression (unit hermark-phone, verify r2): on a busy phone the hold's timer ran before the finger's first move came
   // in, so the card's words opened, the card was then carried and played, and they stayed over the hand.
   it("closes the held explanation once the card is lifted", () => {

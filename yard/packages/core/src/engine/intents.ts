@@ -253,3 +253,19 @@ export function aboutToAttack(es: EncSim, e: EnemyState): boolean {
   const action = actionDef(patternOf(es.game, es, { actor: "enemy", uid: e.uid }), e.intent.action, es.run.difficulty);
   return opsIn(action.effect).some((op) => op.op === "attack");
 }
+
+/**
+ * Whether he swings at the end of this turn at all: at you, or at somebody here who is theirs to hit and not yours
+ * (content `healthShows`: Old Tuesday at your side, the men on the picket). It is what a case waits for as it closes
+ * (enemy-turn.ts `blowsToCome`).
+ */
+export function aboutToSwing(es: EncSim, e: EnemyState): boolean {
+  if (aboutToAttack(es, e)) return true;
+  if (e.intent === null || e.intent.hesitate || e.justIn) return false;
+  const action = actionDef(patternOf(es.game, es, { actor: "enemy", uid: e.uid }), e.intent.action, es.run.difficulty);
+  return opsIn(action.effect).some((op) => {
+    if (op.op !== "damage" || op.target.sel !== "named") return false;
+    const { enemy, cast } = op.target;
+    return enemyDef(es.game.content, enemy).healthShows === true && es.enc.enemies.some((x) => x.enemy === enemy && (cast === undefined || x.cast === cast));
+  });
+}

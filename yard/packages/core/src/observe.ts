@@ -28,7 +28,7 @@ import { cannotPlay, defeatEnemies, faceNow, landsTwice } from "./engine/encount
 import { paysGold, priceOf } from "./engine/energy.ts";
 import { favorCard, favorDef, favorsOf } from "./engine/favors.ts";
 import { heldBy } from "./engine/taken.ts";
-import { everybodyRises, fallEnds, getsUpOf, lying, mayGetUp, standingHealth, staysDown } from "./engine/down.ts";
+import { everybodyRises, fallEnds, getsUpOf, lying, mayGetUp, standingHealth, staysDown, upOf } from "./engine/down.ts";
 import { drive } from "./engine/interpreter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { startEncounter } from "./engine/encounter.ts";
@@ -56,7 +56,7 @@ import { endTurn, energyCarryCap, spendLimit } from "./engine/turn.ts";
 import { cardText, cardTextAt, clauses, relicText } from "./text/render.ts";
 import type { TextAgainst } from "./text/hand.ts";
 import { handCardText } from "./text/hand.ts";
-import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
+import { andList, article, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
 import { pieceUseSaid } from "./text/things.ts";
 import { MIDPOINT_DAY, actDef, caseIsPlayable, firstEliteBy, lastFreeDay, leadInfo, payText, paidAs, rewardsOf } from "./run/leads.ts";
 import { fightsLeft } from "./run/worn.ts";
@@ -1328,7 +1328,8 @@ function cagedView(es: EncSim): CagedView[] {
 /** Those lying beaten who will get up (engine/down.ts), in the order of the row. */
 function downView(es: EncSim): DownView[] {
   return lying(es)
-    .map(({ enemy: e, up }) => ({ uid: e.uid, enemy: e.enemy, name: enemyDef(es.game.content, e.enemy).name, cast: e.cast, up, hp: standingHealth(es, e), maxHp: e.maxHp }))
+    .map((d) => [d.enemy, upOf(es, d)] as const)
+    .map(([e, up]) => ({ uid: e.uid, enemy: e.enemy, name: enemyDef(es.game.content, e.enemy).name, cast: e.cast, up, hp: standingHealth(es, e), maxHp: e.maxHp }))
     .sort((a, b) => a.uid - b.uid);
 }
 
@@ -1336,8 +1337,9 @@ function downView(es: EncSim): DownView[] {
 function getsUpTrait(es: EncSim, e: EnemyState): TraitView[] {
   if (staysDown(es, e)) return [];
   const until = everybodyRises(es) ? "" : progressSteps(es.enc.progress).some((x) => !x.filled && x.def.goals.some((g) => g.goal === "defeat" && g.enemy === e.enemy)) ? (fallEnds(es, e.enemy) ? " Only once, and not at all with every other step done." : " Once every other step is done, beaten is beaten.") : "";
-  const { after } = getsUpOf(es, e.enemy)!;
-  return [{ id: "gets_up", name: "Gets up", says: `Beaten, lies still for your next ${after === 1 ? "turn" : `${after} turns`}, then stands with ${standingHealth(es, e)} health.${until}` }];
+  const { after, soon } = getsUpOf(es, e.enemy)!;
+  const early = soon === undefined || es.run.difficulty !== "hard" ? "" : soon.stands ? ` While ${article(enemyDef(es.game.content, soon.who).name)} stands, it's the next turn.` : ` With no ${enemyDef(es.game.content, soon.who).name} left, it's the next turn.`;
+  return [{ id: "gets_up", name: "Gets up", says: `Beaten, lies still for your next ${after === 1 ? "turn" : `${after} turns`}, then stands with ${standingHealth(es, e)} health.${early}${until}` }];
 }
 
 /**

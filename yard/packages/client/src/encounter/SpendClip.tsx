@@ -363,7 +363,8 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const rows = useRowsFit(layout.phone !== true);
   const rule = (
     <>
-      <SaysShort m={m} reduced={reduced} />
+      {/* With the last step full the case's own rule has nothing left to say. */}
+      {!closes && <SaysShort m={m} reduced={reduced} />}
       <LastSwings m={m} plan={f} reduced={reduced} />
       {layout.phone !== true && <GoneNow m={m} closes={closes} reduced={reduced} />}
       <PaysNow m={m} reduced={reduced} />

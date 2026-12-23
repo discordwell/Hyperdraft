@@ -10,7 +10,7 @@
 // known window that the next hand is drawn from.
 
 import type { DelayedEffect, Amount, CardFace, CardSymbol, CardUid, DefeatTarget, DownState, Effect, EncSim, Goal, PayWay, Statuses, StepDef, StepState, SummonOp, Sym } from "@yard/core";
-import { activeTriggers, caseDef, caseHere, deadSpendable, deedOpen, defOf, drunkChances, drunkFree, effectiveSymbols, endsWith, enemyDef, enemyMaxHp, faceOf, hereOf, isLastAct, lying, mayGetUp, mechValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, slotComes, standingHealth, standingOr, staticTotal, wayPaid, waysHere } from "@yard/core";
+import { activeTriggers, calledWaves, caseDef, caseHere, deadSpendable, deedOpen, defOf, drunkChances, drunkFree, effectiveSymbols, endsWith, enemyDef, enemyMaxHp, faceOf, hereOf, isLastAct, lying, mayGetUp, mechValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, slotComes, standingHealth, standingOr, staticTotal, upOf, wayPaid, waysHere } from "@yard/core";
 import type { Clock } from "./clock.ts";
 import { cameAnyway, timeCost } from "./clock.ts";
 import { lastingValue, wonWorth } from "./lasting.ts";
@@ -498,7 +498,7 @@ export function caseTurnsLeft(es: EncSim, pace: Pace = paceOf(es)): TurnsLeft {
     }
   }
   const rest = turns;
-  for (const d of lain) turns += (metChance(d.up, es.enc.turn, rest) * standingHealth(es, d.enemy)) / pace.damage;
+  for (const d of lain) turns += (metChance(upOf(es, d), es.enc.turn, rest) * standingHealth(es, d.enemy)) / pace.damage;
   return { turns, symbolTurns };
 }
 
@@ -556,9 +556,7 @@ function fillArrivals(es: EncSim, onFill: Effect, w: EvalWeights, named: readonl
       // Rules 138 and 176: the call brings the first wave still to come, so its enemies are on the track as a summon's
       // are. Left out, a fill that called the Ragman down to Sorkin's Vault read as 140 HP lost, and the expert kept
       // one shaken rat alive for a hundred turns rather than read the last ticket (game2-b3, 2026-12-04).
-      const next = es.enc.waves.findIndex((x) => x.came === 0);
-      const wave = next === -1 ? undefined : caseHere(es).waves[next];
-      for (const slot of wave?.enemies ?? []) {
+      for (const slot of calledWaves(es, op.waves).flatMap((i) => caseHere(es).waves[i]!.enemies)) {
         if (!slotComes(es.run, slot)) continue;
         const target = named.some((t) => defeats(t, { enemy: slot.enemy, cast: slot.cast?.cast === "fixed" ? slot.cast.name : null }));
         v += (w.enemyHp + (target ? w.defeatTarget : 0)) * enemyDef(content, slot.enemy).hp + w.enemyAlive;
@@ -616,7 +614,7 @@ export function wavesToCome(es: EncSim, w: EvalWeights, ctx: LeafContext, pace: 
   const left = caseTurnsLeft(es, pace).turns;
   // A wave an unfilled step's call brings (rule 138: the first still to come) is met whenever the case is cracked, and
   // fillArrivals prices it with that step; here it would count twice.
-  let called = progressSteps(enc.progress).filter((s) => !s.filled && s.def.onFill.some((op) => op.op === "call")).length;
+  let called = progressSteps(enc.progress).filter((s) => !s.filled).reduce((n, s) => n + s.def.onFill.reduce((m, op) => m + (op.op === "call" ? (op.waves ?? 1) : 0), 0), 0);
   let v = 0;
   // A wave a cleared room brings, where the game says so (content tuning `roomWaves`; ask delve T3-wave-leaf): priced
   // as foes already in the room, whole, so clearing the room moves nothing but where they stand.
@@ -660,7 +658,7 @@ function lyingToStand(es: EncSim, w: EvalWeights, pace: Pace, named: readonly De
   let v = 0;
   for (const d of down) {
     const target = named.some((t) => defeats(t, d.enemy));
-    v += metChance(d.up, es.enc.turn, left) * ((w.enemyHp + (target ? w.defeatTarget : 0)) * standingHealth(es, d.enemy) + w.enemyAlive);
+    v += metChance(upOf(es, d), es.enc.turn, left) * ((w.enemyHp + (target ? w.defeatTarget : 0)) * standingHealth(es, d.enemy) + w.enemyAlive);
   }
   return v;
 }
