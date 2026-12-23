@@ -21,6 +21,7 @@ import type { DareEvent } from "../mechanics/dare/index.ts";
 import { signIn } from "../mechanics/cage/foes/forecast.ts";
 import type { CageEvent, SignKind } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
+import type { Move } from "../client/turns.ts";
 import type { BedId } from "./beds.ts";
 
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
@@ -31,9 +32,9 @@ export const SOUNDS = [
   "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.calms", "thing.found", "thing.prized", "thing.winds", "thing.lunge",
   "status.cornered", "status.star", "status.counted", "status.other",
   // The cage's bars
-  "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
+  "cage.rattle", "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
   // The door, and a thing caged
-  "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "cell.head",
+  "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "price.counts", "cell.sits", "cell.head",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
   "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle", "keys.clink",
@@ -44,6 +45,8 @@ export const SOUNDS = [
   // The run
   "thing.arrive", "thing.arrive.boss", "fight.start", "fight.won", "card.gain", "card.remove", "card.better",
   "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",
+  // How one page becomes the next
+  "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts",
   // The interface
   "ui.full", "ui.dud", "ui.press", "ui.shut",
 ] as const;
@@ -165,7 +168,8 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   power: "show.power",
   megaphone: "show.megaphone",
   louder: "show.louder",
-  taken: "bars.taken",
+  // Heard as the cell is carried off with them (client/door.tsx `CellGoes`): it was heard on the click (2026-12-23).
+  taken: null,
   // A4 r3 (the integrator; LN704): a thing getting out breaks bars with its hit, where a burst took every bar at once.
   breaks: "bars.broken",
   // A4 r3 (cage/field.ts): the antimemetic field takes a card from his hand, heard as a discard.
@@ -349,6 +353,17 @@ export function touchSound(what: Touch, kind: Touched["kind"]): BeastSound | nul
   if (kind === "control") return what === "press" ? "ui.press" : what === "refused" ? "ui.shut" : null;
   return what === "lift" ? "card.lift" : what === "press" ? "ui.press" : "card.back";
 }
+
+/** What is heard as one page becomes the next, by what the camera does (client/turns.ts; 2026-12-23). */
+export const TURN_SOUND: Readonly<Record<Move, SoundAsk & { readonly sound: BeastSound }>> = {
+  swing: { sound: "turn.swing" },
+  back: { sound: "turn.swing", rate: 0.92 },
+  shutter: { sound: "turn.shutter" },
+  lights: { sound: "turn.lights" },
+  opens: { sound: "turn.opens" },
+  falls: { sound: "turn.falls" },
+  shuts: { sound: "turn.shuts" },
+};
 
 // ---- the beds ------------------------------------------------------------------------------------------------------
 

@@ -69,15 +69,29 @@ describe("a control that has just come up", () => {
     expect(s.settled(take, 2000, false), "drawn late on a busy page").toBe(true);
   });
 
-  it("nor after a card of his hand, nor what comes by itself", () => {
+  // Regression (2026-12-23): the trophies after a card reward came 533 ms after the press that took the card, and a press
+  // on one was lost until 1194 ms after it.
+  it("however late his press brings it up, while he has pressed nothing else since", () => {
+    const s = new Settling(MS);
+    const trophy = inside(inside(null));
+    s.pressed(1000, false);
+    s.came(trophy.parentElement!, 1580, 1573);
+    expect(s.settled(trophy, 1600, false), "a trophy, beside the card he took").toBe(true);
+    expect(s.settled(trophy, 1600, true), "one that lies under that press").toBe(false);
+    s.pressed(1590, false);
+    expect(s.settled(trophy, 1600, false), "he pressed something else after it came").toBe(false);
+    expect(s.settled(trophy, 2080, false)).toBe(true);
+  });
+
+  it("nor after a card of his hand, nor what was there before his press", () => {
     const s = new Settling(MS);
     const end = inside(null);
     s.pressed(1000, true);
     s.came(end, 1010);
     expect(s.settled(end, 1300, false), "END TURN where DONE stood, as the pick closed the choice").toBe(false);
-    s.pressed(2000, false);
-    s.came(end, 2800);
-    expect(s.settled(end, 3000, false), "what came long after his press").toBe(false);
+    s.came(end, 2000);
+    s.pressed(2100, false);
+    expect(s.settled(end, 2300, false), "what had come by itself as he pressed elsewhere").toBe(false);
   });
 
   it("takes no click whose press came down on what stood there before", () => {

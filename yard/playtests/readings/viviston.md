@@ -1,9 +1,10 @@
-# HOLD FAST: the build of 23 December 2026, 06:00 (95b789f17), read by 06:30
+# HOLD FAST: the build of 23 December 2026, 07:31 (1b21a6e3b; the rules of f2e2523b2), read by 07:40
 
-- **Hard is no longer hard.** The test player that goes by looks, taking what is rare and strong, won 249 of 272 runs, so 88 to 94 in 100. On the build of 01:41 that night (0c779b975) it won 102 of 200, so 44 to 58. The one that knows what each part is worth won 119 of 120, and on Regular the first won 99 of 100.
-- **Half of that is the people.** Eight of them got new rules that night, and whoever takes them aboard wins far more: on the build of 04:52 the same player won 56 of 100 runs when it chose people by their old worth and 82 of 100 when it chose by the new.
-- **The other half is the parts that are good from their first turn.** With people chosen by their old worth the build of 06:00 still won 74 of 100 where the one of 04:52 won 56.
-- **So a newcomer who turns the new people away has a harder game than these numbers,** about 3 runs in 4, and one who knows them hardly loses.
-- **The bosses lost their teeth most.** The Winter Garden takes 14 blood and ended 4 of 100 that met it (22 and 25 on the page before); Absolute, the last ship, takes 12 and ended 1 of 100 (22 before). Ordinary fights take 4 to 6.
-- **What to change first:** the eight people, back towards what they were worth before. The parts second. Foes and bosses can stay as they are.
-- How: about 1,500 runs by the game's own test players, the same starts for each build; copies that differ in one table only show what is due to the people. The build live now (976edecc5) adds another way to begin and has the same fights.
+- **Hard is hard again for a player who goes by looks, and still easy for one who knows the parts.** The first won 112 of 205 runs, so 48 to 61 in 100. The second won 84 of 90, so 86 to 97. On the build of 06:00 (95b789f17) it was 92 and 99 in 100.
+- **On Regular** the player who goes by looks won 83 of 93, so 81 to 94 in 100.
+- **Knowing what a part is worth is now the whole difference,** nearly 40 runs in 100. The two take different things: by looks the Ram Head is taken 72 times of 100 it is shown; knowing the parts, the Hauling Hook, which the first never takes, 40 times of 100.
+- **The bosses of Acts 2 and 3 have their teeth back.** The Winter Garden takes 21 blood and ends 20 of 100 that meet it; Absolute takes 20 and ends 19. Of the runs lost, 68 in 100 end at a boss, 24 at a hard fight and 9 at an ordinary one.
+- **The Harrow, Act 1's boss, asks nothing:** it takes 2 blood, half of what an ordinary fight before it takes, and ended none of 203 runs. Act 1 as a whole ended 1 run in 100.
+- **Lights decide the last fight.** With 15 or more left Absolute is beaten 90 times in 100, with 8 to 14 it is 76, with fewer 69. A run arrives with 13 on average.
+- **What to change first, if anything:** The Harrow. The rest can stand as it is.
+- How: 388 runs by the game's own test players on the same starts as the builds before. The build of 07:31 differs from f2e2523b2 only in what is drawn and heard.

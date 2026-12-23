@@ -32,7 +32,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
-import { DealOffer, RunDeal } from "../../../packages/shell/src/ui/Deals.tsx";
+import { DealOffer, OneDeal, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS } from "./deals.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card, OFFERS, Still } from "./card.tsx";
@@ -1037,6 +1037,9 @@ export function Backdrop(props: { readonly artKey: string; readonly box: Props["
   );
 }
 
+/** A wager set down on a lost run's last page. */
+const SET_DOWN = "@keyframes delve-set-down { from { transform: translateY(-48px); opacity: 0; } }";
+
 /** The credits of a won run (screens.json, Winning: "The Last Block, then the credits, then the title"). */
 export const CREDITS = ["Made with Claude.", "Thank you for playing."] as const;
 
@@ -1058,9 +1061,12 @@ function Ending(props: Props) {
   const creditsTip = useTip({ title: "Credits", line: "Who made the game." });
   const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
   const offer = useEndingOffer(won, o?.inner.run.difficulty ?? "regular");
+  // The wager a run lost in Act 3 laid out (the coordinator, 2026-12-23): over the way to the next run with none, which
+  // stays first and waits for nothing. It is set down there once, a moment after the page.
+  const fresh = useFreshDeal(), laid = offer || fresh !== null;
   const { size } = props.box, form = props.box.form ?? "desk", phone = form === "phone";
   const dug = o === null ? null : dugOf(o), reached = won ? ACTS - 1 : (dug?.hollows.at(-1)?.act ?? (o?.inner.run.act ?? 1) - 1);
-  const room = digRoom({ w: size.w, h: size.h - (phone ? PHONE.bar : BAR) }, form, reached, offer);
+  const room = digRoom({ w: size.w, h: size.h - (phone ? PHONE.bar : BAR) }, form, reached, laid);
   const measure = useDigFrame(room, form, reached);
   if (o === null) return <Page {...props} region="ending">{null}</Page>;
   // Closed rock under each of the quieter ways, so its words stand clear of the picture.
@@ -1105,7 +1111,7 @@ function Ending(props: Props) {
   // How it ended stands on one line, beside what the sky has to its right.
   const from = measure === null ? size.w * 0.1 : clearOf(measure), gap = phone ? 16 : 44, dealt = won && !(offer && phone) && store.deal() !== null;
   const ended = won ? ENDING.won : ENDING.lost, beside = ((o.dig?.best ?? null) === null ? 0 : gap + (phone ? 90 : 120)) + (dealt ? gap + (phone ? 210 : 320) : 0);
-  const large = Math.min(phone ? (offer ? 19 : 26) : offer ? 36 : 56, oneLine(ended, size.w * 0.92 - from - beside));
+  const large = Math.min(phone ? (laid ? 19 : 26) : laid ? 36 : 56, oneLine(ended, size.w * 0.92 - from - beside));
   // What the run did to his wins in a row, under how it ended (the owner, 2026-12-22: "I want to try streaking on these runs."),
   // and on a desk his last runs beside it.
   const words = (
@@ -1122,7 +1128,15 @@ function Ending(props: Props) {
     </div>
   );
   // The King's next wagers, after a win on Hard.
-  const deals = (style: CSSProperties) => offer && <DealOffer send={props.send} none={false} style={{ ...style, minHeight: DEALS_H[form] }} />;
+  const deals = (style: CSSProperties) =>
+    offer ? (
+      <DealOffer send={props.send} none={false} style={{ ...style, minHeight: DEALS_H[form] }} />
+    ) : fresh !== null ? (
+      <div className="row" style={{ ...style, justifyContent: "center", alignItems: "stretch", pointerEvents: "none" }}>
+        <style>{SET_DOWN}</style>
+        <OneDeal deal={fresh} send={props.send} style={{ flex: "none", width: phone ? 280 : 300, minHeight: DEALS_H[form], pointerEvents: "auto", animation: "delve-set-down 300ms steps(6) 450ms backwards" }} />
+      </div>
+    ) : null;
   // The credits are the title page's too: a phone's one row of ways under the wagers leaves them there.
   const credits = won && !(offer && phone);
   const ending = { "data-ending": won ? "won" : "lost" } as const;
@@ -1132,8 +1146,9 @@ function Ending(props: Props) {
         <Backdrop artKey={HOUSE_ART} box={props.box} />
         <div {...ending} data-low="" style={slab}>
           {words}
+          {/* The way on without a wager comes first to the keys, and stands under them to the eye. */}
+          <div style={{ order: 1 }}>{ways(credits)}</div>
           {deals({ alignSelf: "stretch" })}
-          {ways(credits)}
         </div>
       </Page>
     );
@@ -1142,9 +1157,9 @@ function Ending(props: Props) {
     <Page {...props} region="ending" body={{ padding: 0, gap: 0 }}>
       <div {...ending} style={{ position: "absolute", inset: 0 }}>
         <DigPicture dug={dug} {...measure} />
-        <div style={{ position: "absolute", left: from, right: "8%", top: 0, height: room.sky * (phone ? (offer ? 0.92 : 0.8) : 0.78), display: "flex", alignItems: "center", justifyContent: "center", color: won ? "var(--ink)" : "var(--paper)" }}>{words}</div>
-        {deals({ position: "absolute", left: "4%", right: "4%", bottom: rock, height: DEALS_H[form] })}
+        <div style={{ position: "absolute", left: from, right: "8%", top: 0, height: room.sky * (phone ? (laid ? 0.92 : 0.8) : 0.78), display: "flex", alignItems: "center", justifyContent: "center", color: won ? "var(--ink)" : "var(--paper)" }}>{words}</div>
         <div style={{ position: "absolute", left: 8, right: 8, bottom: 0, height: rock, display: "flex", alignItems: "center", justifyContent: "center" }}>{ways(credits)}</div>
+        {deals({ position: "absolute", left: "4%", right: "4%", bottom: rock, height: DEALS_H[form] })}
         <DigSpots o={o} {...measure} form={form} />
       </div>
     </Page>

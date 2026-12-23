@@ -35,7 +35,7 @@ export function standing<G extends GameShape>(views: Pick<Views<G>, "route" | "o
   const route = views.route(model, shell);
   const page = route.view === "service" ? `service:${route.service}` : route.view;
   const panel = views.over(model);
-  return { page: route.part === undefined ? page : `${page}:${route.part}`, over: drawer ?? (shell.intro ? "intro" : panel === null ? null : `over:${panel.name}`) };
+  return { page: route.part === undefined ? page : `${page}:${route.part}`, over: drawer ?? (shell.intro ? "intro" : panel !== null ? `over:${panel.name}` : shell.lesson !== null ? "lesson" : null) };
 }
 
 /** How long a turn takes at Normal, in ms: from one page to another, and where only what lies over a page comes or goes. */
@@ -130,14 +130,17 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
   function turn(how: NonNullable<ReturnType<typeof turnOf>>): void {
     const mine = ++turns;
     goes = true;
+    // One made under the last one's picture: the page that goes now stands still for its own.
+    if (store.turning !== null) world!.dress(null);
     store.turning = "goes";
     const go = clock.stand();
-    world!.dress(how);
     const change = () => {
       if (!goes || mine !== turns) return;
       goes = false;
       store.turning = "comes";
       shown = read();
+      // From here on and not before: the sheet moves the page that comes, and would have moved the one that goes out of its picture.
+      world!.dress(how);
       world!.draw(tell);
     };
     const t = world!.begin(change);
