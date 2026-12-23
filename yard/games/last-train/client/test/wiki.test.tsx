@@ -155,6 +155,19 @@ describe("a thing's wiki page", () => {
     }
   });
 
+  // Regression (a player's run on Hard, 2026-12-23): among foes whose press moves the sight, a press on the one it is on
+  // opened that foe's page over the lever, which took the next pull.
+  it("opens by no press on the foe the sight is on, while a press on another moves it there", () => {
+    const { markup, model } = drawnAt("fight-three-places", { w: 1440, h: 900 }, "desk");
+    const foes = encounterOf(pageObs(model))!.enemies;
+    expect(foes.length).toBeGreaterThan(1);
+    expect(markup.match(/data-control="aim-sight"/g)).toHaveLength(foes.length - 1);
+    // Its figure and its plate, neither of them a button here: the press is held to be the anchor's own, and opens nothing.
+    const still = [...markup.matchAll(/<(?:span|div)[^>]*data-tip-acts="true"[^>]*>/g)].map((m) => attr(m[0], "data-tip")).filter((name) => foes.some((e) => e.name === name));
+    const [figure, plate] = still;
+    expect([still.length, figure]).toEqual([2, plate]);
+  });
+
   // A picked card's places are pressed there: nothing that only explains stands over them.
   it("gives way on the stage to a card picked up", () => {
     for (const drawn of [drawnAt("fight-aim", { w: 1440, h: 900 }, "desk"), onPhone("fight-aim", PHONES[1]!, "touch")]) expect(drawn.markup).not.toContain("data-figure-said");
