@@ -72,7 +72,7 @@ describe("a card at a glance", () => {
         const uidOf = (key: string): CardUid => Object.values(read(game, from).run.deck).find((x) => (x.card as string) === key)!.uid;
         const uid = Object.values(read(game, from).run.deck)[0]!.uid;
         const s = (c.id as string) === "kickflip" ? from : play(game, from, uidOf("kickflip")).state;
-        const her = { ...PRINTED, energy: 9, coin: 57, bar: lineIn(game, s).bar };
+        const her = { ...PRINTED, energy: 9, coin: 57, bar: lineIn(game, s).bar, flipsThisTurn: lineIn(game, s).flipsThisTurn ?? 0 };
         const takes = Object.fromEntries(glanceOf(game, c, tier, her, uid as number).takes.map((t) => [t.of, t.n]));
         const key = legalActions(game, s).map((l) => l.key as string).find((k) => k === `play:${uid as number}` || k.startsWith(`play:${uid as number}:`));
         if (key === undefined) throw new Error(`${c.name} at ${tier} can't be played`);
