@@ -19,14 +19,11 @@
 // - The Dinner Gong (`runAll`): every loose thing at n percent of its nerve or more is frightened to its nerve and runs in
 //   now, with Everybody Back In's chain after it.
 // - Conga Line (`scareRun`, `scareRunUp`): n on every loose thing, and again while that runs one in.
-// - Trophies: Velvet Rope (a guest pushes half), Name Tags (a thing that Everybody Back In's Fright runs in is a guest),
-//   Collector's Shelf (each guest two more heads, not one), Clown Car (things push a quarter less; a held door costs
-//   twice). Their numbers are `CROWD_TROPHIES`, read by their rules and their words alike (TT-0.3).
-//
-// Name Tags reads the run-in chain: from a thing's run-in with Everybody Back In down, the loose things Fright lands on
-// are marked, and a marked thing that then runs in ran in on another's Fright. The chain closes at every card's edge (a
-// card aimed, its `loud` step's start and end) and at the turn's start and end, so the noise of the next card never
-// counts as the chain.
+// - Trophies: Velvet Rope (a guest pushes half), Name Tags (each thing that runs in after another in a turn is a guest;
+//   2026-12-22: only what Everybody Back In ran in was, a card 15 runs of 100 are offered in Act 1), Collector's Shelf
+//   (each guest two more heads, not one), Clown Car (things push a quarter less; a held door costs twice). Their numbers
+//   are `CROWD_TROPHIES`, read by their rules and their words alike (TT-0.3). Velvet Rope and Collector's Shelf come only
+//   to a run that holds something that makes a guest (offers.ts).
 //
 // What this file imports from the cage's other files (rules.ts, value.ts, port.ts, words.ts) it calls only inside a
 // function, never as the file loads: those files load the registry, which loads this file (ops/family.ts).
@@ -35,7 +32,7 @@ import type { CountDef, EncSim, Game } from "../../../../../packages/core/src/in
 import type { CageState, PoolCardEv, RuleCtx, ScalesCount, ThingView, TrophyKey, Trophies } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
 import { makersOf } from "../../../content/statuses.ts";
-import { cageOps, thingDataOf } from "../data.ts";
+import { thingDataOf } from "../data.ts";
 import { cagePort } from "../port.ts";
 import { countHeads, frightOf, pushOf } from "../rules.ts";
 import { cageTuning } from "../tuning.ts";
@@ -56,11 +53,11 @@ export type CrowdState = {
   plays: Record<string, number>;
   /** Help Me Out's share down for the fight, in percent, every copy's added (the fixer's F4). */
   onRun: number;
-  /** Name Tags' run-in chain: open from a run-in with Everybody Back In down until the card's edge; `hit` the loose things its Fright landed on. */
-  chain: { open: boolean; hit: number[] };
+  /** Name Tags: how many things have run in this turn. */
+  ran: number;
 };
 
-const fresh = (): CrowdState => ({ guests: {}, shutIn: 0, plays: {}, onRun: 0, chain: { open: false, hit: [] } });
+const fresh = (): CrowdState => ({ guests: {}, shutIn: 0, plays: {}, onRun: 0, ran: 0 });
 
 /** The family's state in a fight, made fresh where the fight has none (as the registry's `famOf`, which loads this file). */
 function stateOf(s: CageState): CrowdState {
@@ -122,14 +119,6 @@ function pushIn(push: number, guests: number, ctx: RuleCtx, told?: PushTold): nu
   if (ctx.r.clown_car) now("clown_car", Math.floor((p * (100 - T.clownCar)) / 100));
   if (ctx.r.velvet_rope && guests > 0) now("velvet_rope", Math.floor((p * T.velvetRope) / 100));
   return p;
-}
-
-/** The chain closes at a card's edge and at the turn's: what Fright lands after it is no run-in's. */
-function closeChain(s: CageState): void {
-  const ch = s.fam?.crowd?.chain;
-  if (ch === undefined || !ch.open) return;
-  ch.open = false;
-  ch.hit = [];
 }
 
 // ---- the words' acts -------------------------------------------------------------------------------------------------
@@ -375,7 +364,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "crowd:guest":
       return `${it.charAt(0).toUpperCase()}${it.slice(1)} is a Special Guest: in the cage it counts ${heads}.`;
     case "crowd:tagged":
-      return `Name Tags: ${it} ran in on another's Fright and is a Special Guest. In the cage it counts ${heads}.`;
+      return `Name Tags: ${it} ran in after another and is a Special Guest. In the cage it counts ${heads}.`;
     case "crowd:helped":
       return `Help Me Out: ${it} puts up ${n} ${barsNoun(n)}.`;
     case "crowd:alone":
@@ -521,7 +510,7 @@ function counts(): readonly CountDef[] {
       },
       // A3 r2 (TT-7): its makers named from the pack.
       says: `${makersOf(["guest"], { one: "makes", many: "make" })} it a guest. In the cage it counts one more head.`,
-      // Raised by Plus One and by a run-in on Everybody Back In's Fright under Name Tags (each in a card's play); it goes
+      // Raised by Plus One and by a run-in after another under Name Tags (each in a card's play); it goes
       // only with the thing, into its cell. Taken away, its cell holds fewer heads, so the fight pays less prize money as
       // it closes on that door, and a dare on its heads may be lost.
       claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "pays", when: "turn-end" }] },
@@ -531,14 +520,6 @@ function counts(): readonly CountDef[] {
 }
 
 // ---- the trophies ----------------------------------------------------------------------------------------------------
-
-/** The names of the pack's cards whose power is the run-in chain (Everybody Back In's `echo`), as a list a person says. */
-function chainCards(game: Game): string {
-  const names = Object.values(game.content.cards)
-    .filter((d) => d.type !== "junk" && [d.base, d.upgraded].some((f) => cageOps(f.effect).some((o) => o.ev === "echo")))
-    .map((d) => d.name);
-  return names.length === 0 ? "another's run-in" : names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]!}`;
-}
 
 /** How hard a thing pushes at a share of its push ("half as hard"). */
 const asHard = (pct: number): string => (pct === 50 ? "half as hard" : pct === 25 ? "a quarter as hard" : pct === 75 ? "three quarters as hard" : `${pct}% as hard`);
@@ -563,9 +544,9 @@ const TROPHIES: Partial<Readonly<Record<TrophyKey, TrophyRule>>> = {
     worth: (game) => BAR * meanPush(game) * (1 - T.velvetRope / 100) * GUESTS,
   },
   name_tags: {
-    text: (game) => `A thing frightened into the cage by ${chainCards(game)} becomes a Special Guest.`,
-    // One more head in its cell for each thing the chain runs in, in the share of decks that hold the chain.
-    worth: (game) => moneyWorth(game) * moreHeads(CELL, 1) * FIGHT.reader,
+    text: () => "Each thing that runs into the cage after the first in a turn becomes a Special Guest.",
+    // One more head in a cell of two, at the doors that shut on more than one.
+    worth: (game) => moneyWorth(game) * moreHeads(2, 1) * FIGHT.doors * FIGHT.doorsOfTwo,
   },
   collector_shelf: {
     text: () => `Each Special Guest counts as ${numberWord(T.shelf)} more heads in the cage, not one.`,
@@ -618,28 +599,20 @@ export const crowd: Family = {
   // Special Guest, for the thing's chip and Never Seen This Before's list (TT-0.4).
   marks: { names: [GUEST], on: (s, th) => (guestsOf(s, th.uid) > 0 ? [GUEST] : []) },
   at: {
-    turnStart: ({ s }) => closeChain(s),
-    turnEnd: ({ s }) => closeChain(s),
-    aim: ({ s }) => closeChain(s),
-    beforeLoud: ({ s }) => closeChain(s),
-    played: ({ s }) => {
-      closeChain(s);
-      if (s.fam?.crowd !== undefined) s.fam.crowd.shutIn = 0;
+    turnStart: ({ s }) => {
+      if (s.fam?.crowd !== undefined) s.fam.crowd.ran = 0;
     },
-    // Name Tags: Fright landing while the chain is open, with Everybody Back In down, is the chain's.
-    frightened: ({ s, ctx, th }) => {
-      if (!ctx.r.name_tags || s.powers.echo <= 0) return;
-      const ch = s.fam?.crowd?.chain;
-      if (ch !== undefined && ch.open && !ch.hit.includes(th.uid)) ch.hit.push(th.uid);
+    played: ({ s }) => {
+      if (s.fam?.crowd !== undefined) s.fam.crowd.shutIn = 0;
     },
     ran: ({ s, port, ctx, kit, th }) => {
       if (ctx.r.name_tags) {
         const st = stateOf(s);
-        if (st.chain.open && st.chain.hit.includes(th.uid)) {
+        st.ran += 1;
+        if (st.ran > 1) {
           makeGuest(st, th.uid);
           port.emit("crowd:tagged", perGuest(ctx), th.uid);
         }
-        if (s.powers.echo > 0) st.chain.open = true;
       }
       // Help Me Out: the runner puts up its share of its push, named where it puts them up (T5 r7, looker-screen S3).
       const on = s.fam?.crowd?.onRun ?? 0;

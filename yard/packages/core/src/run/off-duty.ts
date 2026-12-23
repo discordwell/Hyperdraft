@@ -30,13 +30,17 @@ export function restHealOf(game: Game, run: RunState): number {
   return Math.max(0, Math.min(run.maxHp - run.hp, mulBps(run.maxHp, game.content.economy.restHeal)));
 }
 
-/** Rest: heal 30% of max HP rounded down, spend an off-duty action, end the day. */
-export function rest(sim: Sim): void {
+/**
+ * Rest: heal 30% of max HP rounded down, spend an off-duty action, end the day. `studies`: at a stop that offers a Study
+ * beside it, for a run whose Rest goes on to one (`Economy` "restAndStudy").
+ */
+export function rest(sim: Sim, studies = false): void {
   const run = sim.state.run;
   spendOffDuty(run);
   healRun(sim, restHealOf(sim.game, run));
   settleRun(sim, "rest");
-  endDay(sim);
+  if (studies && economyValue(sim.game, run, "restAndStudy") > 0) openStudy(sim);
+  else endDay(sim);
 }
 
 /**

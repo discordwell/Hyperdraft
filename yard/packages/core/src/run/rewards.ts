@@ -1,7 +1,7 @@
 // Closing a case and its rewards (rules 96, 100-102, 123-125). Unit: run layer (U5).
 
 import type { Action } from "../actions.ts";
-import type { ByRarity, CaseTier, EndingSays, EndingSlot, Gold, Line, PassPay, PayWay, PlayableCardDef, PrizeThing, RelicDef, RelicRarity, StopDoes } from "../content.ts";
+import type { ByRarity, CardDef, CaseTier, EndingSays, EndingSlot, Gold, Line, PassPay, PayWay, PlayableCardDef, PrizeThing, RelicDef, RelicRarity, StopDoes } from "../content.ts";
 import type { CardId, CaseId, RelicId, Seed } from "../ids.ts";
 import type { Effect } from "../ops.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
@@ -10,14 +10,14 @@ import { cardsTaken } from "../state.ts";
 import type { EncounterKey, RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, drawWeighted, rollBelow, rollIndex, shuffled } from "../rng.ts";
-import { cardDef, caseDef, createCard, dropFromRun, gainPlace, relicDef } from "../engine/lookup.ts";
+import { cardDef, caseDef, createCard, deckCards, dropFromRun, gainPlace, relicDef } from "../engine/lookup.ts";
 import { healPlayer } from "../engine/damage.ts";
 import { drive, evalAmount, evalCondition, runEffect } from "../engine/interpreter.ts";
 import { activeTriggers, fireHook } from "../engine/triggers.ts";
 import { pushTrigger } from "../engine/interpreter.ts";
 import { loseKept } from "../engine/taken.ts";
 import type { OfferSlot } from "./economy.ts";
-import { economyMods, economyValue, goldBounds, offerSlots, wayGold } from "./economy.ts";
+import { economyMods, economyValue, goldBounds, offerSlots, paidGold, wayGold } from "./economy.ts";
 import { clamp, idiv } from "../math.ts";
 import type { Bps } from "../math.ts";
 import { healAfterCase } from "./difficulty.ts";
@@ -27,7 +27,7 @@ import { runCondition } from "./flags.ts";
 import type { EndingPanel } from "../events.ts";
 import { wordsOf } from "../text/words.ts";
 import type { OfferPlace } from "../mechanic.ts";
-import { applyHub, hubAtOf, hubOffers, mechOffer, mechOfferCards, mechOffersRelic, mechOfferTier, mechOfferWeight, mechRelicSuits, settleRun } from "../mechanic.ts";
+import { applyHub, hubAtOf, hubOffers, mechEarned, mechOffer, mechOfferCards, mechOfferTier, mechOfferWeight, mechOffersRelic, mechRelicSuits, settleRun } from "../mechanic.ts";
 import { actKeepsKit, dealFindOf, startKit } from "./kit.ts";
 import { dealRule } from "../content.ts";
 import { inPurse } from "../engine/energy.ts";
@@ -37,7 +37,7 @@ import { setFlag } from "./flags.ts";
 import { jobDef, waysOf } from "./jobs.ts";
 import { lowerMostHealth, raiseMostHealth } from "./most-health.ts";
 import { removable } from "./fence.ts";
-import { shopAhead, stopPay } from "./map.ts";
+import { playOpening, shopAhead, stopPay } from "./map.ts";
 import { fightsLeft } from "./worn.ts";
 
 export type RewardRarity = keyof ByRarity<number>;
@@ -61,11 +61,13 @@ export function healRun(sim: Sim, n: number): number {
   return healed;
 }
 
+/** Money gained, or spent (`delta` below 0). What is gained is heard by the defining module (mechanic.ts `Mechanic.earned`). */
 export function gainGold(sim: Sim, delta: number): void {
   const run = sim.state.run;
   run.gold += delta;
   sim.log.emit({ e: "gold", delta, after: run.gold });
   inPurse(sim);
+  if (delta > 0) mechEarned(sim, delta);
 }
 
 /**
@@ -209,14 +211,30 @@ export function fenceOnlyCards(game: Game): RewardCard[] {
 }
 
 /**
+ * The cards of `from` that may stand in an offer to somebody with this deck, beside the cards already `laid` in it: a card
+ * that only makes a thing (CardDef `onlyMakes`) stands where one of those spends it. Where that leaves none, all may.
+ */
+export function ofUse(game: Game, deck: readonly { readonly card: string }[], laid: readonly CardId[], from: readonly RewardCard[]): readonly RewardCard[] {
+  if (from.every((c) => c.onlyMakes === undefined)) return from;
+  const cards = game.content.cards as Readonly<Record<string, CardDef | undefined>>;
+  const spends = (id: string): readonly string[] => {
+    const def = cards[id];
+    return def === undefined || def.type === "junk" ? [] : (def.spends ?? []);
+  };
+  const spent = new Set([...deck.map((c) => c.card), ...laid].flatMap((id) => spends(id)));
+  const may = from.filter((c) => c.onlyMakes === undefined || spent.has(c.onlyMakes));
+  return may.length > 0 ? may : from;
+}
+
+/**
  * Rule 100's gold for the fight `enc` closes: a whole number in its tier's range (content `goldRange`; LN540), each as
  * likely, drawn once on a key of its own so no other roll of the run moves; one number draws no roll. The log's `gold`
- * says what was paid. `stop`: what the map's stop pays in the tier's place.
+ * says what was paid. `stop`: what the map's stop pays in the tier's place. What the relics held make of it is in it.
  */
 export function caseGold(game: Game, run: RunState, tier: CaseTier, enc: EncounterKey, times = 1, way: PayWay | null = null, stop?: Gold): number {
   if (way?.upFront === true) return 0;
   const { min, max } = way === null ? tierGold(game, run, tier, times, stop) : wayGold(run, way);
-  return max === min ? min : min + rollIndex(run, rngKeys.gold(enc), max - min + 1);
+  return paidGold(game, run, max === min ? min : min + rollIndex(run, rngKeys.gold(enc), max - min + 1));
 }
 
 /** The ways this case can pay (content `CaseDef.pays`, or its kind of lead's own), or undefined for a case its tier pays. */
@@ -302,7 +320,8 @@ function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly Offer
     const n = ROLLS_PER_CARD * i;
     const at: OfferPlace = { place: i, of: slots.length, tier, roll: (k, below) => rollBelow(run.seed, key, PLACE_ROLLS + k, below) };
     const weight = new Map(weigh === null ? [] : pool.map((c) => [c.id, weigh(c.id, at)] as const));
-    const all = pool.filter((c) => !out.some((o) => o.card === c.id));
+    const laid = out.map((o) => o.card);
+    const all = ofUse(game, deckCards(run), laid, pool.filter((c) => !laid.includes(c.id)));
     // A card that weighs 0 does not stand here, unless every one does.
     const may = all.filter((c) => weight.get(c.id) !== 0);
     const left = may.length > 0 ? may : all;
@@ -496,7 +515,7 @@ export function closeCase(es: EncSim): void {
   // kit leaves behind for an elite's is the first thing chosen.
   const ofKit = dealFindOf(es, def, gainGold);
   const stop = stopPay(game, run);
-  gainGold(es, caseGold(game, run, def.tier, enc.key, def.goldTimes, way, stop?.gold) * economyValue(game, run, "goldTimes"));
+  gainGold(es, caseGold(game, run, def.tier, enc.key, def.goldTimes, way, stop?.gold));
   wearRelics(es, def.tier);
   // Rule 43: a `reward` operation paid its gold at once; its cards and relics are given here.
   const bonus: RewardRoll[] = [];
@@ -761,6 +780,8 @@ export function nextChoice(sim: Sim, screen: RewardScreen): void {
     if (choice.options.length === 0) continue;
     if (choice.choice !== "card" && choice.choice !== "thing") showRelics(sim.game, sim.state.run, choice.options, roll!.choice === "opening");
     screen.queue = [choice];
+    // Its scene, before the first of its two lists.
+    if (roll!.choice === "opening" && (roll!.of === "cards" || (sim.game.content.firstChoice?.cards ?? []).length === 0)) playOpening(sim);
   }
   if (screen.queue.length === 0) finishRewards(sim);
 }

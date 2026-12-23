@@ -401,6 +401,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
       case FALL_EV.gulp:
         return fish === null ? [] : [own(lv, "eat", fish, { n: e.n }, bite)];
       case FALL_EV.guard:
+      case FALL_EV.bitten:
         return fish === null || foe === undefined ? [] : [own(lv, "struck", fish, { to: FIG.foe(foe), n: e.n })];
       case FALL_EV.missed:
         return who === null ? [] : [own(lv, "miss", who)];

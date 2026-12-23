@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardId, EnemyDef, Game, GameState, HubOffer, MapRules, Mechanic, RngKey, RunState, Sim } from "@yard/core";
-import { cardId, choosingAt, cloneState, enemyDef, legalAction, newRun, observe, rollCardOffer, seed, step } from "@yard/core";
+import { cardId, choosingAt, cloneState, enemyDef, legalAction, newRun, observe, relicId, rollCardOffer, seed, step } from "@yard/core";
 import type { Bot, Decision } from "../src/index.ts";
 import { HabitBot, describeSpec, makeBot, parseFlags, publicModel, splitFlags } from "../src/index.ts";
 import { playerOf } from "../src/kit-play.ts";
@@ -214,6 +214,52 @@ describe("--habits full: gifts", () => {
     }
   });
 
+  // Last Train's auctions (2026-12-23): each "Sell" gave money and could be left, so it was taken as a gift, card after card.
+  it("takes no trade for a gift: a card or a trophy goes only if the player under it lets it go, a gift beside it or not", () => {
+    const cup = { id: relicId("cup"), name: "Cup", rarity: "common", passives: { triggers: [], statics: [] } };
+    const holdsCup = { ...threeActs, content: { ...threeActs.content, relics: { [cup.id]: cup } } } as unknown as Game;
+    const sale = (purse: boolean): Game =>
+      withModule(holdsCup, {
+        id: "sale",
+        hub: {
+          menu: (_g: Game, run: RunState): HubOffer[] => [
+            ...Object.keys(run.deck).map((uid) => ({ payload: `card:${uid}`, name: `Sell card ${uid}`, price: "20 gold", gives: "20 gold" })),
+            ...run.relics.map((id) => ({ payload: `relic:${id}`, name: `Sell ${id}`, price: "50 gold", gives: "50 gold" })),
+            ...(purse && run.gold < 1000 ? [{ payload: "purse", name: "A Purse", price: "all but 1 health", gives: "1000 gold" }] : []),
+          ],
+          apply: (sim: Sim, _r: unknown, payload: string) => {
+            const { run } = sim.state;
+            const [what, id] = payload.split(":");
+            if (what === "card") delete run.deck[Number(id) as keyof typeof run.deck];
+            if (what === "relic") run.relics = run.relics.filter((r) => r !== id);
+            run.gold += what === "purse" ? 1000 : 20;
+            return null;
+          },
+          leave: { worth: () => -1 },
+        },
+      } as unknown as Partial<Mechanic> & { readonly id: string });
+    /** What a player that begins with `first` wherever it can does with the habits on: its acts until it goes on, three at most. */
+    const acts = (purse: boolean, first: string): string[] => {
+      const game = sale(purse);
+      const under = (): Bot => ({ name: "under", reset: () => {}, decide: (obs) => ({ key: (obs.legal.find((l) => l.key.startsWith(first)) ?? obs.legal[0]!).key, steps: 0, search: null }) });
+      const bot = new HabitBot(game, under(), "full", { make: under });
+      const at = onMap(game, "fight", ["fight", "rest"], 1);
+      let s: GameState = { ...at, run: { ...at.run, gold: 0, relics: [cup.id] } };
+      const out: string[] = [];
+      while (out.length < 3) {
+        const key = decide(bot, game, s);
+        out.push(key.startsWith("mech:") ? key.split(":")[2]! : "goes on");
+        if (!key.startsWith("mech:")) break;
+        const r = step(game, s, legalAction(game, s, key)!.action, { events: false });
+        if (!r.ok) throw new Error("refused");
+        s = r.state;
+      }
+      return out;
+    };
+    expect([acts(false, "travel"), acts(true, "travel")]).toEqual([["goes on"], ["purse", "goes on"]]);
+    expect([acts(false, "mech:sale:card"), acts(true, "mech:sale:relic")[0]]).toEqual([["card", "card", "card"], "relic"]);
+  });
+
   it("takes a gift no module calls a trap, however hurt, where bold does not", () => {
     const game = withGift(false);
     const s = onMap(game, "fight", ["fight", "rest"], 0.1);
@@ -286,14 +332,14 @@ describe("--habits full: a foe never met", () => {
    * The fixture with a foe whose hits go past Block: by a mark on the hit, worded or only named, or by a switch in its
    * data, with or without a trait that says so. Guard is worth nothing against it, to a player who knows.
    */
-  const past = (how: "named mark" | "worded mark" | "switch" | "switch with a trait" | "nothing"): Game => {
+  const past = (how: "named mark" | "ruled mark" | "worded mark" | "switch" | "switch with a trait" | "nothing"): Game => {
     const [id, dummy] = Object.entries(stubMap.content.enemies)[0]! as [string, EnemyDef];
-    const marked = how === "named mark" || how === "worded mark";
+    const marked = how.endsWith("mark");
     const swing = { ...dummy.pattern.actions[0], effect: [{ op: "attack" as const, amount: 9, times: 1, ...(marked ? { flags: ["sly"] } : {}) }] };
     const foe: EnemyDef = {
       ...dummy,
       pattern: { ...dummy.pattern, actions: [swing], then: { kind: "cycle", order: [swing.id] } },
-      ...(how.startsWith("switch") ? { mech: { sea: { sly: true } } } : {}),
+      ...(how.startsWith("switch") ? { mech: { sea: { sly: true } } } : how === "ruled mark" ? { mech: { sea: { own: { word: "sly" } } } } : {}),
       ...(how === "switch with a trait" ? { traits: [{ id: "sly", name: "Sly", says: "Its hits go past Block." }] } : {}),
     };
     const other: EnemyDef = { ...dummy, id: "scaffold_other" as EnemyDef["id"], mech: { sea: {} } };
@@ -344,6 +390,10 @@ describe("--habits full: a foe never met", () => {
     // The player under it knows every one of them, and the case is one where a plain hit is worth a Guard.
     for (const how of ["named mark", "switch"] as const) expect([how, guards(past(how), "--bot t2")]).toEqual([how, { first: 0, rest: 0, later: 0 }]);
     expect(guards(past("nothing"), "--bot t2").first).toBeGreaterThan(0);
+  });
+
+  it("knows a mark that the foe's own rule is about, so a rule that looks for it in his moves finds it", () => {
+    expect(guards(past("ruled mark"), "--bot t2 --habits full")).toEqual({ first: 0, rest: 0, later: 0 });
   });
 
   it("finds out from a play the game refuses, and plays on", () => {

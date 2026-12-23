@@ -134,5 +134,5 @@ const listed = (names: readonly string[]): string => (names.length <= 1 ? names.
 /** Who comes to the whale, by name, or null with no one; null too in the fight they stand in, where they are on the floor. */
 export function fallCarried(game: Game, r: FallRun, fight?: { readonly es: EncSim; readonly s: FallState | null }): string | null {
   if (r.kit.length === 0 || (fight !== undefined && caseOf(game, fight.es.enc.caseId).kit === true)) return null;
-  return `Coming to the whale: ${listed(r.kit.map((k) => kitName(game, k)))}`;
+  return `Beside you at the whale: ${listed(r.kit.map((k) => kitName(game, k)))}`;
 }

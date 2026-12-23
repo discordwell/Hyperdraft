@@ -254,9 +254,6 @@ const TURN_ONE: Readonly<Record<CaseTier, { readonly things: number; readonly hi
 const opensFor = (k: Foe): number => hitOf(isKept(k) ? THINGS[k].moves[0]! : (ACT_ONE_THINGS[k].opener ?? ACT_ONE_THINGS[k].moves)[0]!);
 const thingOf = (k: Foe) => (isKept(k) ? THINGS[k] : ACT_ONE_THINGS[k]);
 const windsUp = (k: Foe): boolean => thingOf(k).winds !== undefined;
-/** It waits turn one out in every room (content/things.ts `Thing.waits`). */
-const comesLate = (k: Foe): boolean => typeof thingOf(k).waits === "string";
-
 /**
  * The first wave's slots, front to back: a thing hits on turn one while the room's share of it lasts, and else winds up.
  * One that hides waits a turn and then keeps its own order, since the bigger blow would come from where nobody looks. A
@@ -269,7 +266,7 @@ function slotsOf(p: Piece): EnemySlot[] {
   const now = { things: 0, hits: 0, wound: 0 };
   return p.things.map((k): EnemySlot => {
     const slot: EnemySlot = { enemy: foeId(k), cast: null, ownStep: null };
-    if (comesLate(k) && p.kind !== "probe") return { ...slot, opensWith: waitIds(k) };
+    if (thingOf(k).late === true && p.kind !== "probe") return { ...slot, opensWith: waitIds(k) };
     const n = opensFor(k);
     const hides = p.hides?.includes(k) === true;
     if (n === 0 || (!hides && now.things < things && now.hits + n <= hits)) {
@@ -396,7 +393,7 @@ function beforeTheFight(s: Scene): StoryLine[] {
 
 /**
  * The scenes played as he comes to a row, whatever room he takes there: the bible's Act 1 scenes between rooms (Cell
- * One at row 1, Shut Out at row 2, the End Locker at row 6, right after the middle room every path runs through, and
+ * One, which plays with Nan's three trophies after the first fight, `firstChoice` in content/index.ts; Shut Out at row 2, the End Locker at row 6, right after the middle room every path runs through, and
  * Ninety at the Rest row under the stair), and the middle room's and the last guard post's ways in. The call is not
  * among them: the bible tells it once, as the intro's third picture.
  * 2026-12-11, beast LN119, the maintainer: "The call is told once, as the intro's third picture, where the bible puts it;

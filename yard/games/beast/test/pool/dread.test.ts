@@ -23,7 +23,7 @@ import type { CardFace, EncSim } from "../../../../packages/core/src/index.ts";
 import { cardTextAt } from "../../../../packages/core/src/index.ts";
 import type { Room, ThingSpec } from "../helpers/fake-room.ts";
 import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
-import { cageIn, deckOf, edit, endTurn, fightOf, flat, frightOf, play, read, thingAt, toHand } from "../helpers/cage-fixture.ts";
+import { cageIn, deckOf, edit, endTurn, fightOf, flat, frightOf, play, putIn, read, thingAt, toHand } from "../helpers/cage-fixture.ts";
 import { cardFaults, plays, says, spikeFaults, trophyRuleFaults, wordsOf } from "./kit.ts";
 import type { CardUid, GameState } from "../../../../packages/core/src/index.ts";
 import { caseId, observe } from "../../../../packages/core/src/index.ts";
@@ -192,13 +192,11 @@ describe("P-dread: each word played", () => {
     expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toContain("Put up bars for the push it drives in.");
   });
 
-  // A3 r2 (judge-buildable 3.2; content.fire-census): Nightmare Fuel's stacks land every turn from the door on, so its worth
-  // is priced at the landings a stack meets; priced as Fright that lands once, it read under Steel Bars and no player took it.
-  it("Nightmare Fuel is worth its stacks' landings: more than the same Creeped Out given once at each door", () => {
-    const fuel = cageCardWorth(game, kindId("nightmare_fuel"), false);
-    const once = dread.worth("creepOnDoor", 2, { nerve: 20, push: 4, caged: 1, noise: 0, hype: 0, aimed: 2, loudAfter: 2 } as never);
-    expect(once).toBeGreaterThan(dread.worth("creepLoose", 2, { nerve: 20, push: 4, caged: 1, noise: 0, hype: 0, aimed: 2, loudAfter: 2 } as never) * 2 - 0.001);
-    expect(fuel).toBeGreaterThan(cageCardWorth(game, kindId("steel_bars"), false));
+  // A3 r2 (judge-buildable 3.2; content.fire-census): priced as Fright that lands once, it read under Steel Bars and no player took it.
+  it("Nightmare Fuel is worth its growing landings: more than Steel Bars, and its better face more than its plain one", () => {
+    const worth = [false, true].map((better) => cageCardWorth(game, kindId("nightmare_fuel"), better));
+    expect(worth[0]).toBeGreaterThan(cageCardWorth(game, kindId("steel_bars"), false));
+    expect(worth[1]).toBeGreaterThan(worth[0]!);
   });
 
   it("tickNow with no Creeped Out on what is loose says there is none to read", () => {
@@ -248,7 +246,28 @@ describe("P-dread: each word played", () => {
     expect([creepOf(r.s, 2), creepOf(r.s, 3)]).toEqual([1 + 5, 1 + 5]);
   });
 
-  it("creepOnDoor: under Nightmare Fuel each door gives every loose thing Creeped Out 2, and what it shut in leaves its stacks", () => {
+  // 2026-12-22: against one big thing the kind's stack stood at 10 by the fifth turn, and Nightmare Fuel gave nothing there.
+  it("creepGrows: under Nightmare Fuel what the landing did not run in is Creeped Out twice as much, once for each copy (F4)", () => {
+    for (const copies of [1, 2]) {
+      const by = 2 ** copies;
+      const r = fakeRoom([BIG, { nerve: 6, push: 2 }, BIG]);
+      for (let i = 0; i < copies; i++) playKind(r, "nightmare_fuel", null);
+      creep(r, 1, 3);
+      creep(r, 2, 6);
+      const lands = [3, 3 * by, 3 * by * by];
+      for (const [i, n] of lands.entries()) {
+        const f0 = r.fright(1);
+        turnStartRules(r.s, r.port, r.ctx, 2 + i);
+        bare(r);
+        expect(r.fright(1) - f0).toBe(n);
+        expect(creepOf(r.s, 1)).toBe(n * by);
+      }
+      expect(r.s.inCage).toEqual([2]);
+      expect([creepOf(r.s, 2), creepOf(r.s, 3)]).toEqual([6, 0]);
+    }
+  });
+
+  it("creepLeft: under Nightmare Fuel a door leaves the Creeped Out of what it shut in on every loose thing", () => {
     const r = fakeRoom([{ nerve: 6, push: 2 }, BIG]);
     creep(r, 1, 4);
     playKind(r, "nightmare_fuel", null);
@@ -256,8 +275,40 @@ describe("P-dread: each word played", () => {
     applyCardEv(r.s, r.port, "bars", 10, null, r.ctx);
     endOfTurn(r.s, r.port, "press", r.ctx);
     expect(r.caged).toEqual([[1]]);
-    expect(creepOf(r.s, 2)).toBe(2);
+    expect(creepOf(r.s, 2)).toBe(4);
     expect(r.s.fam?.dread?.creep[key(1)]).toBeUndefined();
+  });
+
+  // Where a run ends (2026-12-22): the Doorman's second form came in with none of the first one's, and the kind began again.
+  it("the Doorman Unlocked comes in with the Creeped Out his first form was shut in with, under Nightmare Fuel alone", () => {
+    const unlocked = (fuel: boolean): number => {
+      const deck = [{ card: kindId("nightmare_fuel"), upgraded: false, tier: 0 }];
+      let s = encounterState(game, { caseId: caseId(`${PREFIX}a3_gate`), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
+      const him = thingAt(s, 0);
+      s = edit(s, (_es, c) => void (dreadOf(c).creep[key(him)] = { "-": 5 }), game);
+      if (fuel) s = act(s, `play:${deckOf(s, "nightmare_fuel")[0]!}`, game).state;
+      s = edit(
+        s,
+        (es, c) => {
+          putIn(es, c, him);
+          c.bars = 500;
+        },
+        game,
+      );
+      s = act(s, "endTurn:press", game).state;
+      return creepOf(cageIn(s), thingAt(s, 0));
+    };
+    expect([unlocked(false), unlocked(true)]).toEqual([0, 10]);
+  });
+
+  it("creepGrowsNow: the better Nightmare Fuel doubles every loose thing's Creeped Out as it is played too", () => {
+    const r = fakeRoom([BIG, BIG]);
+    creep(r, 1, 3);
+    applyCardEv(r.s, r.port, "creepGrowsNow", 100, null, r.ctx);
+    expect([creepOf(r.s, 1), creepOf(r.s, 2)]).toEqual([6, 0]);
+    turnStartRules(r.s, r.port, r.ctx, 2);
+    bare(r);
+    expect(creepOf(r.s, 1)).toBe(12);
   });
 
   it("doubleTick: under Double Feature the landing lands once more for each copy (F4)", () => {
@@ -502,6 +553,24 @@ describe("P-dread: in a real fight", () => {
     expect(frightOf(s, eyes) - before).toBe(6);
   });
 
+  it("under Nightmare Fuel a thing's mark says that its Creeped Out doubles, and its number is what lands next turn", () => {
+    let s = fightOf("eyes_alone", ["nightmare_fuel", "duck", "put_up_bars", "put_up_bars", "put_up_bars"]);
+    const eyes = thingAt(s, 0);
+    const [fuel, duck] = [deckOf(s, "nightmare_fuel")[0]!, deckOf(s, "duck")[0]!];
+    s = edit(s, (es, c) => {
+      toHand(es, fuel);
+      dreadOf(c).creep[key(eyes)] = { "-": 3 };
+    });
+    s = play(s, fuel).state;
+    const mark = (now: typeof s) => (cage.observe!(read(now), cageIn(now) as never) as unknown as CageView).things[0]!.family.find((m) => m.id === "creeped")!;
+    expect(mark(s).tip).toBe("Your first card next turn also gives it 6 Fright, and then its Creeped Out doubles. So on every turn, until it is shut in.");
+    s = edit(endTurn(s, "press").state, (es) => toHand(es, duck));
+    const before = frightOf(s, eyes);
+    expect(mark(s).lands).toBe(6);
+    s = play(s, duck).state;
+    expect([frightOf(s, eyes) - before, creepOf(cageIn(s), eyes)]).toEqual([6, 12]);
+  });
+
   it("the stacks on a loose thing are worth something at a search's leaf", () => {
     let s = fightOf("eyes_alone", ["under_bed", "put_up_bars", "put_up_bars", "duck", "duck"]);
     const ub = deckOf(s, "under_bed")[0]!;
@@ -551,7 +620,7 @@ describe("P-dread: words and worth", () => {
       under_covers: ["Gain Block equal to half the Creeped Out on every loose thing, added up.", "three quarters of the Creeped Out on every loose thing"],
       across_hall: ["Copy half its Creeped Out onto every other loose thing.", "Copy three quarters of its Creeped Out"],
       contagious: ["what runs in copies all its Creeped Out onto every loose thing. Each gains 1 now.", "what runs in copies one and a half times its Creeped Out onto every loose thing"],
-      nightmare_fuel: ["each door that shuts gives every loose thing Creeped Out 2", "Creeped Out 3"],
+      nightmare_fuel: ["Creeped Out doubles each turn it lands, and what is shut in leaves its own on what is loose.", "Creeped Out doubles now and each turn it lands, and what is shut in leaves its own on what is loose."],
       double_feature: ["all Creeped Out lands once more each turn", "Give every loose thing Creeped Out 3."],
     };
     for (const [k, [base, better]] of Object.entries(said)) {

@@ -1,7 +1,7 @@
 // `noise`, delve's risk module (docs/yard/delve/mechanic/synthesis.md 2.10, 6.2, 6.3), behind the mechanic contract
 // (docs/yard/harness/X4-contract.md). As a turn ends it hears the course's `dug`, `rang` and `hushed` and counts the
 // fight's marks. One thing sleeps in the rock beside each fight's seam: the first mark of a fight wakes it in Act 1, the
-// third in Acts 2 and 3 (`wakingMark`), and each before that stirs it. The Work that passes the one that wakes
+// third in Act 2, the fourth in Act 3 (`wakingMark`), and each before that stirs it. The Work that passes the one that wakes
 // it brings it in as it ends, through the chassis's arrival, at the fight's noise level (`wakes`). What a fight heard goes on to
 // the act's count, and each later fight of the act opens at the level that count reached, so who sleeps there is heavier.
 //
@@ -398,6 +398,8 @@ export type NoiseView = {
   readonly told: readonly (ArrivalView & { readonly turns: number; readonly waited?: WaitRoom })[];
   /** The boss that who is not in yet goes on to wait with, once the fight is won first; null where he then never comes. */
   readonly ahead: string | null;
+  /** What each who then goes on makes of him who waits with that boss by then, those told first and he who is owed last; null for the first of all, who waits there himself. */
+  readonly joins: readonly (Heavier | null)[];
   /** The dark drawing in on a fight that stands still, from `DRAWS_SHOWN` turns before its first Rise; null else. */
   readonly draws: DrawsView | null;
 };
@@ -557,6 +559,13 @@ function goneOnCost(es: EncSim, n: NoiseState): number {
 /** Who would wait in a room once one more goes there, and who waits now (`was`; null: nobody). */
 export type OneMore = { readonly who: ArrivalView; readonly was: ArrivalView | null };
 
+/** He who waits, before one more joined him and after. */
+export type Heavier = { readonly who: ArrivalView; readonly was: ArrivalView };
+
+/** That in words, his health, and his hits where they grow too: "The Lake Eel waiting with the Mason comes with 213 health, not 196, and each hit 6 harder, not 4". */
+export const heavierWords = ({ who, was }: Heavier, where: string): string =>
+  `The ${was.name} waiting ${where} comes with ${who.hp} health, not ${was.hp}${who.rise === was.rise ? "" : `, and each hit ${who.rise} harder${was.rise === 0 ? "" : `, not ${was.rise}`}`}`;
+
 /** What `w` going to wait in a room would change there: `grows`, the levels he who waits there already gains for it. */
 export const oneMore = (game: Game, run: RunState, w: Wait, grows: number, room: WaitRoom = "boss"): OneMore => {
   const then = joined(waitsIn(run, room), [w], grows)!;
@@ -566,7 +575,7 @@ export const oneMore = (game: Game, run: RunState, w: Wait, grows: number, room:
 /** That in words: "A Starving Wolf (16 health) goes to wait with the Great Tor", or how the one who waits grows: his health, and his hits where they do. */
 export const oneMoreWords = (game: Game, run: RunState, m: OneMore, room: WaitRoom = "boss"): string => {
   const where = room === "boss" ? `with ${bossName(game, run)}` : "in the next fight";
-  return m.was === null ? `${cap(weightText(m.who))} goes to wait ${where}` : `The ${m.was.name} waiting ${where} comes with ${m.who.hp} health, not ${m.was.hp}${m.who.rise === m.was.rise ? "" : `, and each hit ${m.who.rise} harder${m.was.rise === 0 ? "" : `, not ${m.was.rise}`}`}`;
+  return m.was === null ? `${cap(weightText(m.who))} goes to wait ${where}` : heavierWords({ who: m.who, was: m.was }, where);
 };
 
 /**
@@ -578,6 +587,12 @@ export function sendAhead(run: RunState, w: Wait, grows: number, room: WaitRoom 
   const held: NoiseRun = r !== null && r.act === run.act ? r : { act: run.act, count: 0 };
   const next: NoiseRun = { ...held, [room === "boss" ? "waits" : "next"]: joined(waitsIn(run, room), [w], grows)! };
   run.mech = { ...(run.mech ?? {}), [NOISE]: next as unknown as Json };
+}
+
+/** How loud the last fight won was, in whole noises: for the course's dig on, which writes and reads nothing of the noise's itself (promise 11). None in a run saved before it was kept. */
+export function fightHeard(game: Game, run: RunState): number {
+  const r = (run.mech?.[NOISE] ?? null) as NoiseRun | null;
+  return r !== null && r.act === run.act ? Math.floor((r.fight ?? 0) / noiseTuning(game).unit) : 0;
 }
 
 /** Who waits with the act's boss, or in the next fight's room, as every screen shows them. */
@@ -725,7 +740,7 @@ export const noise: Mechanic = {
       }
       const [was, sent] = [waitsIn(es.run, "boss", r), n === null ? [] : goesOn(es, n)];
       const waits = joined(was, sent);
-      return { act: es.run.act, count: (prev.act === es.run.act ? prev.count : 0) + heard + cellOf(es.game, es.enc.caseId), ...(waits === null ? {} : { waits }), ...(sent[0] === undefined ? {} : { grew: { by: sent[0].kind, was } }) } satisfies NoiseRun;
+      return { act: es.run.act, count: (prev.act === es.run.act ? prev.count : 0) + heard + cellOf(es.game, es.enc.caseId), fight: heard, ...(waits === null ? {} : { waits }), ...(sent[0] === undefined ? {} : { grew: { by: sent[0].kind, was } }) } satisfies NoiseRun;
     },
   },
   cleared: { most: 1, say: clearedSay },
@@ -789,6 +804,10 @@ export const noise: Mechanic = {
       owed: n.owed === null ? null : at(n.owed),
       told: n.told.map((x) => ({ ...arrivalView(es.game, es.run, x), turns: Math.max(1, comesAt(x) - es.enc.turn), ...(x.waited === undefined ? {} : { waited: x.waited }) })),
       ahead: leadsOn(es) ? bossName(es.game, es.run) : null,
+      joins: goesOn(es, n).map((x, k, on) => {
+        const was = joined(waitsIn(es.run), on.slice(0, k));
+        return was === null ? null : { who: arrivalView(es.game, es.run, joined(was, [x])!), was: arrivalView(es.game, es.run, was) };
+      }),
       draws: drawsView(es, n),
     };
     return view;

@@ -2,15 +2,19 @@
 
 import type { GameEvent, GameState, IntentView, LogEntry } from "../../../packages/core/src/index.ts";
 import { legalAction, observe, step } from "../../../packages/core/src/index.ts";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { WickView } from "../mechanics/wick.ts";
 import { lanternOf } from "../mechanics/wick.ts";
 import type { Placed } from "./table.tsx";
 import { played } from "./played.ts";
 
+/** `lost` is null for a foe the play does not strike; `block` what it is left with, where that is not what it has. */
+type Taken = { readonly lost: number | null; readonly falls: boolean; readonly block: number | null };
+
 export type Outcome = {
   /** Health you lose to the play itself: spines, a foe's fifth card. */
   readonly you: number;
-  readonly foes: Readonly<Record<number, { readonly lost: number; readonly falls: boolean }>>;
+  readonly foes: Readonly<Record<number, Taken>>;
   /** Each foe's move as the play leaves it, by uid. */
   readonly next: Readonly<Record<number, IntentView | null>>;
   /** What the lantern is left with where the play wins the fight; null where it does not. */
@@ -48,15 +52,17 @@ function tried(state: GameState, key: string): Outcome | null {
   if (r === null || !r.ok) return null;
   const events = flat(r.events);
   const end = events.findIndex(unseen);
-  const foes: Record<number, { lost: number; falls: boolean }> = {};
+  const foes: Record<number, { lost: number | null; falls: boolean; block: number | null }> = {};
+  const on = (uid: number) => (foes[uid] ??= { lost: null, falls: false, block: null });
   let you = 0;
   for (const e of end < 0 ? events : events.slice(0, end)) {
-    if (e.e === "hit" && e.target.unit === "enemy") foes[e.target.uid] ??= { lost: 0, falls: false };
+    if (e.e === "hit" && e.target.unit === "enemy") on(e.target.uid).lost ??= 0;
     if (e.e === "hp" && e.delta < 0) {
       if (e.unit.unit === "player") you -= e.delta;
-      else (foes[e.unit.uid] ??= { lost: 0, falls: false }).lost -= e.delta;
+      else on(e.unit.uid).lost = (on(e.unit.uid).lost ?? 0) - e.delta;
     }
-    if (e.e === "defeated") (foes[e.enemy] ??= { lost: 0, falls: false }).falls = true;
+    if (e.e === "block" && e.unit.unit === "enemy") on(e.unit.uid).block = e.after;
+    if (e.e === "defeated") on(e.enemy).falls = true;
   }
   const page = observe(g, r.state).screen;
   const wins = end < 0 && events.some((e) => e.e === "encounterEnded" && e.result === "victory");
@@ -68,12 +74,15 @@ function leftBy(state: GameState): Outcome["won"] {
   return last === null ? null : { lit, last, pays: 0, gave, heals: healed };
 }
 
-/** The number a play would take, over the plate it takes it from. */
-export function Loss(props: { readonly at: Placed; readonly n: number; readonly falls?: boolean }) {
-  if (props.n === 0 && props.falls === undefined) return null;
+/** What a play would take, over the plate it takes it from; and beside it the Block it would leave there. */
+export function Loss({ at, lost, falls = false, block = null }: { readonly at: Placed } & Partial<Taken>) {
+  const words = [...(lost == null ? [] : [`−${lost}`]), ...(falls ? ["falls"] : [])].join(" ");
+  const left = block !== null && (block > 0 || lost === 0) && !falls ? block : null;
+  if (words === "" && left === null) return null;
   return (
-    <span data-outcome={props.at.id} aria-hidden="true" className="display" style={{ position: "absolute", left: props.at.plate.x + props.at.plate.w / 2, top: props.at.plate.y - 6, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", pointerEvents: "none", padding: "2px 10px", borderRadius: 8, fontSize: 26, lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--on-chip)", background: "var(--chip)", border: "2px solid var(--focus)" }}>
-      {`−${props.n}`}{props.falls === true ? " falls" : ""}
+    <span data-outcome={at.id} aria-hidden="true" className="display" style={{ position: "absolute", left: at.plate.x + at.plate.w / 2, top: at.plate.y - 6, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", pointerEvents: "none", padding: "2px 10px", borderRadius: 8, fontSize: 26, lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--on-chip)", background: "var(--chip)", border: "2px solid var(--focus)", display: "flex", alignItems: "center", gap: 10 }}>
+      {words !== "" && <span>{words}</span>}
+      {left !== null && <span data-block-left="" style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name="guard" size={22} />{left}</span>}
     </span>
   );
 }

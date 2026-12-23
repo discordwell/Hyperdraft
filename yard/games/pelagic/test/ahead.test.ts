@@ -90,10 +90,11 @@ function playOne(seed: number, on: (a: Action, said: Ahead<GameState>, did: read
     if (until === null && pick.action.t !== "endTurn" && r.state.screen.screen === "encounter") expect(fightAt(game, said!.after), pick.key).toEqual(fightAt(game, r.state));
     // What says nothing does nothing. Regression (four who played the rares by hand, 2026-12-22): One Body, and others.
     if (pick.action.t !== "endTurn" && pick.action.t !== "scryPlace" && until === null && said!.told.every((t) => t.ev === FALL_EV.sounds)) expect(table(game, said!.after), pick.key).toEqual(table(game, s));
-    // Nothing of the hunt's own turn is told before it begins, and nothing of hers that strikes after.
+    // Nothing of the hunt's own turn is told before it begins, but the meals of kin whose hunt has them eat before hers; and nothing of hers that strikes after.
     if (pick.action.t === "endTurn" && said!.hunt !== null) {
+      const races = fallView(read(game, s), fallIn(game, s)).hunter?.own?.word === "races";
       const hunts: ReadonlySet<string> = new Set([FALL_EV.huntEats, FALL_EV.huntGrows, FALL_EV.guard, FALL_EV.reaches]);
-      expect(said!.told.slice(0, said!.hunt).filter((t) => hunts.has(t.ev)), pick.key).toEqual([]);
+      expect(said!.told.slice(0, said!.hunt).filter((t) => hunts.has(t.ev) && !(races && t.ev === FALL_EV.huntEats)), pick.key).toEqual([]);
     }
     if (pick.action.t === "endTurn" && said!.blind.length === 0) {
       const end = endAhead(read(game, s), pick.action.payload);

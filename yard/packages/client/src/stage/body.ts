@@ -8,10 +8,11 @@ import * as THREE from "three";
 import { ahead } from "../shared/assets/ahead.ts";
 import { fileAt } from "../shared/assets/carried.ts";
 import { JOINTED_FALL_MS } from "./director.ts";
-import type { Act, Head, Joint, Mesh, Pose, Strike, Turn } from "./body-file.ts";
+import type { Act, Head, Joint, Mesh, Pose, Slow, Strike, Turn } from "./body-file.ts";
 import { JOINTS, unpack } from "./body-file.ts";
 import { MADE } from "./made.ts";
 import { loadRelief } from "./relief.ts";
+import { smooth } from "./rig.ts";
 
 export { JOINTS, unpack };
 export type { Act, Joint, Strike };
@@ -46,6 +47,11 @@ export type Body = {
   readonly acts: Readonly<Record<string, Act>>;
   /** Both his hands hold one thing (cast/<id>.json `clasp`): `holds` moves it and the other hand stays on it. Coming home they are on it at once. */
   readonly clasp: boolean;
+  /** What he does at rest who is no living man; null for everyone else, who breathes and shifts his weight. */
+  readonly rest: readonly Slow[] | null;
+  /** The cloth that drifts and the paint that runs (`Stir`, `Run`), as the shader takes them: two to each, from the feet, up positive. */
+  readonly stirs: readonly THREE.Vector4[];
+  readonly runs: readonly THREE.Vector4[];
 };
 
 type Feet = { readonly x: number; readonly y: number };
@@ -213,6 +219,9 @@ function bodyFrom(head: Head, m: Mesh, sheet: THREE.Texture, feet: Feet): Body {
     strike: head.strike ?? null,
     acts: head.acts ?? {},
     clasp: head.clasp ?? false,
+    rest: head.rest ?? null,
+    stirs: (head.stirs ?? []).flatMap(({ from, to, wide, sway, every }, i) => [new THREE.Vector4(from[0] - feet.x, feet.y - from[1], to[0] - feet.x, feet.y - to[1]), new THREE.Vector4(wide, sway, (2 * Math.PI) / every, i * 1.9)]),
+    runs: (head.runs ?? []).flatMap(({ box: [l, top, r, low], falls, every, hangs, light }) => [new THREE.Vector4(l - feet.x, feet.y - top, r - feet.x, feet.y - low), new THREE.Vector4(falls, 1 / every, hangs ?? 0, light ?? 0)]),
   };
 }
 
@@ -457,6 +466,16 @@ export function carriedOver(from: Body, to: Body, into: "blow" | "home"): Pose {
   return out;
 }
 
+/** Where one who is no living man is at rest: still, but for what he does by turns (`Slow`). */
+function slowly(does: readonly Slow[], t: number): Pose {
+  let out: Pose = {};
+  for (const { every, at = 0, takes, to } of does) {
+    const u = ((((t - at) % every) + every) % every) / takes;
+    if (u < 1) out = sum(out, to, smooth(0, 0.35, u) * (1 - smooth(0.6, 1, u)));
+  }
+  return out;
+}
+
 /** Every joint's turn this frame. */
 export function turnsOf(body: Body, m: Move): Pose {
   const kind = m.file.split(".")[2] ?? "";
@@ -469,7 +488,7 @@ export function turnsOf(body: Body, m: Move): Pose {
   const sway = Math.sin(t * 0.9);
   const late = Math.sin(t * 0.9 - 0.7);
   const breath = Math.sin(t * 1.7);
-  const rest: Pose = {
+  const rest: Pose = body.rest !== null ? slowly(body.rest, t) : {
     root: { y: 0.03 * sway },
     hips: { y: 0.05 * sway },
     chest: { y: 0.09 * sway, x: 0.012 * breath },
@@ -497,7 +516,7 @@ export function turnsOf(body: Body, m: Move): Pose {
     } else if (does === "defeat") out = sum(sum(rest, act.lands, down(s)), actOf(body, "hit", dir).lands, 1 - Math.min(1, s / 0.12));
     else if (does === "hit") {
       const from = m.did === undefined || m.did === "" ? null : actOf(body, m.did, dir).lands;
-      out = sum(rest, act.lands, 0.8 + 0.2 * settle(s, 7, 14));
+      out = sum(rest, act.lands, act.rocks === true ? settle(s, 4, 13) : 0.8 + 0.2 * settle(s, 7, 14));
       if (from !== null) out = sum(out, from, 0.4 * (1 - ease(s / 0.09)));
     } else {
       const u = ease((s + 0.012) / 0.07);
