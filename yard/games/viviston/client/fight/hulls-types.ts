@@ -78,6 +78,8 @@ export type Hulls = {
   shields?(): readonly Shield[];
   /** Its bow, or where else its weapon is made fast, in the last picture; null: it has not been drawn. */
   gun(id: string): Spot | null;
+  /** How far its plates go from a place on it, that way on the page, as it hangs when it does not lean; `from`: from the middle of the ship. Null: it has not been drawn, or is not known so well. */
+  plates?(id: string, from: Spot, way: number): number | null;
   /** Where it lies in the last picture, from bow to stern, if no sign of its own is to lie on it. */
   along?(id: string): readonly Spot[];
   /** The painted ship of this kind, for its shadow; null: there is none. */
