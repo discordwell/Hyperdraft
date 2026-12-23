@@ -1,7 +1,7 @@
 // plume.js: what stands for a while where a ship was. The ice and the sea under it go up in one column, are lit once from inside by what did it, and take their time coming down: nothing of that height falls fast.
 // It is a body of air and not a picture of one: the card walks through it, a few steps for each point of the page, and only while it stands.
 import * as T from 'three'
-import { ONCE } from '../organ/look.js'
+import { ONCE } from '../her/look.js'
 import { Quads } from './light.js'
 
 /** how long one stands, by how much of a side it was: 0 one gun, 1 a whole side */
@@ -14,7 +14,7 @@ export class Plumes extends Quads {
       float hash(vec3 p){ p = fract(p*0.3183099 + vec3(0.11, 0.17, 0.13)); p *= 17.0; return fract(p.x*p.y*p.z*(p.x + p.y + p.z)); }
       float soft(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
       float t, top, down;
-      /** how thick it is there. A column and the jets round it, each as high as it can, leaning outwards; it comes down in threads, from its heads. Outside of it and deep in it its roughness is not worked out (ONCE: ../organ/look.js) */
+      /** how thick it is there. A column and the jets round it, each as high as it can, leaning outwards; it comes down in threads, from its heads. Outside of it and deep in it its roughness is not worked out (ONCE: ../her/look.js) */
       float column(vec3 p){ float r = length(p.xz), wide = 0.105 + 0.20*pow(max(p.y, 0.0), 0.75)*(0.5 + 0.5*top), rough = mix(1.7, 2.6, down), less = down*(0.25 + 1.6*p.y) + rough*0.5, k = 0.0;
         ${ONCE('(wide - r)*8.0 > less - rough')} { vec2 way = p.xz/max(r, 1e-3); float jet = soft(vec3(way*2.3, vB.z*7.0))*0.55 + soft(vec3(way*5.5, vB.z*3.0))*0.45, high = top*mix(0.30 + 0.95*jet, 1.0, smoothstep(0.10, 0.02, r)), in0 = min((wide - r)*8.0, (high - p.y)*4.5) - less; k = in0 > 0.6 ? 1.0 : 0.0;
           for(int more = in0 > -rough && in0 <= 0.6 ? 1 : 0; more > 0; more--) { vec3 q = vec3(p.x*7.5, p.y*mix(5.0, 1.6, down) - t*1.1*exp(-t*0.7) + down*down*2.2, p.z*7.5) + vB.z*13.0; k = clamp((in0 + (soft(q)*0.54 + soft(q*2.3 + 5.0)*0.29 + soft(q*5.3 + 9.0)*0.17)*rough)*1.7, 0.0, 1.0); } }

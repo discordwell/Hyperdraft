@@ -5,8 +5,9 @@ import { Light } from './light.js'
 import { sound } from './sound.js'
 import { Plumes, STANDS } from './plume.js'
 import { BLOT, BOATS, body, chips, clamp, COLD, CRACK, FLOE, ice, LANE, LEAD, lerp, PLOUGH, POOL, rnd, SHADE, SIZE, SLUSH, smooth, sunAt, WAKE, WARM } from './hulls.js'
-import { side as flank } from '../her/line.js' // how wide she is there, from her middle
+import { HERS } from '../her/line.js'
 import { calm } from '../her/weight.js'
+const flank = HERS.side // how wide she is there, from her middle
 import * as blows from './blows.js'
 import * as boom from './boom.js'
 import * as ridges from './ridges.js'
