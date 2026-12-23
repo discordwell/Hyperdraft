@@ -215,18 +215,15 @@ export const quietOf = (f: CardFace): boolean => (f as Partial<BeastFace>).quiet
 /** The same face without either, for a page that draws its Loud among marks of its own (fight.tsx `NarrowCard`, `FaceNumbers`). */
 export const withoutLoud = (f: CardFace): CardFace & Pick<BeastFace, "loud" | "quiet"> => ({ ...f, loud: null, quiet: false });
 
-/** The ground of what is new on a card made better, as the shell gives it to its words (ui/card/style.ts `.card-new`). */
-const NEW_RING = "color-mix(in srgb, var(--focus) 55%, transparent)";
-
 /**
  * The Loud mark: a speaker and the number in the ink, on paper; a quiet card's (0) is the speaker crossed out, alone. It is
  * what a card in the hand says of its noise, and the tips of the words "Loud" and "Quiet" show it (`termMark`).
- * `edged`: over a picture, an edge of paper round it. `fresh`: new on a card made better.
+ * `edged`: over a picture, an edge of paper round it. `fresh`: new on a card made better, ringed as the shell rings a new cost.
  */
 function LoudMark(props: { readonly n: number; readonly small?: boolean | undefined; readonly edged?: boolean | undefined; readonly fresh?: boolean | undefined; readonly ref?: Ref<HTMLSpanElement> } & HTMLAttributes<HTMLSpanElement>) {
   const { n, small = false, edged = false, fresh = false, ...rest } = props;
   const quiet = n <= 0, px = small ? 14 : 18, edge = edged ? 1.5 : 0;
-  const rings = [...(edged ? [`0 0 0 ${edge}px ${PALETTE.paper}`] : []), ...(fresh ? [`0 0 0 ${edge + 3}px ${NEW_RING}`] : [])];
+  const rings = [...(edged ? [`0 0 0 ${edge}px ${PALETTE.paper}`] : []), ...(fresh ? [`0 0 0 ${edge + 3}px var(--focus)`] : [])];
   return (
     <span {...rest} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 1, flex: "none", height: small ? 20 : 24, padding: quiet ? "0 3px" : small ? "0 4px 0 2px" : "0 6px 0 3px", borderRadius: 12, ...(rings.length === 0 ? {} : { boxShadow: rings.join(", ") }), background: PALETTE.ink, color: PALETTE.paper, fontSize: small ? 14 : 18, lineHeight: 1 }}>
       <svg width={px} height={px} viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: quiet ? QUIET_SVG : speakerSvg(n) }} />

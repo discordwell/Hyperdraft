@@ -4,6 +4,7 @@
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { CardFace } from "../src/game.ts";
+import { SAYS } from "../src/page.ts";
 import { Card } from "../src/ui/card/Card.tsx";
 import { tiny } from "./fixture/game.tsx";
 import { render, testStore } from "./helpers.ts";
@@ -50,6 +51,11 @@ describe("a game's mark over a card's picture", () => {
     const html = render(said, createElement(Card, { face: { ...face, text: "Deal 9 damage. Loud 2." }, w: 152, h: 212 }));
     expect(html.split('class="card-text"')[1]).toMatch(/>Deal 9 damage\.</);
     expect(picture(html)).toContain("loud");
+  });
+
+  // Regression (2026-12-23): a card with no cost to carry it dropped what its press says it does.
+  it("leaves what a card's press does said on the card, whether or not it wears a mark", () => {
+    for (const [w, h] of [[152, 212], [60, 90]] as const) expect(render(store, createElement(Card, { face, w, h, says: { what: SAYS[0], of: "1", n: null, on: ["take"] } }))).toMatch(/data-says/);
   });
 
   it("leaves the kind's word off every face where the game asks for none", () => {

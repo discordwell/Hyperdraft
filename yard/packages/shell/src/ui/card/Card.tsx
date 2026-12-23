@@ -871,7 +871,7 @@ export function Card(props: CardProps) {
   const knocked = props.playable === false;
   // On a phone the corner is the face's to press: it says its rarity by its shape and ink alone (rarity.tsx).
   const rarityMark = slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={w} radius={radius + stroke / 2} words={!phone} /> : slots.rarity(f, at);
-  // The claim rides on the mark that shows it, the skin's own mark or the shell's.
+  // The claim rides on the mark that shows it, the skin's own mark or the shell's; a card with no cost carries it by itself.
   const says = props.says === null || props.says === undefined ? {} : saysAttrs(props.says);
   const cost =
     slots?.cost !== undefined ? (
@@ -934,6 +934,7 @@ export function Card(props: CardProps) {
         <path d={framePath(w, h, stroke, radius)} style={{ fill: "var(--card)", stroke: (slots?.frame === "game" ? null : rarityFrame(f.rarity)) ?? "var(--card-frame)", strokeWidth: stroke }} />
         {f.upgraded && <path d={framePath(w - 2 * inset, h - 2 * inset, 1.5, Math.max(1, radius - inset + 1))} transform={`translate(${inset} ${inset})`} style={{ fill: "none", stroke: "var(--card-frame)", strokeWidth: 1.5 }} />}
       </svg>
+      {slots?.cost === undefined && f.cost === null && props.says != null && <span {...says} style={{ display: "contents" }} />}
       {props.brief === true || now.cut === true ? (
         <BriefFace face={f} w={w} h={h} cost={cost} foot={slots?.band?.(f, h < LOW, at) ?? null} />
       ) : (
