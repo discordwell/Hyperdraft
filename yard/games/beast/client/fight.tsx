@@ -2327,7 +2327,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {dealt && cage !== null && !shutting && door !== "there" && <CagePay pays={cage.pays} preview={preview} rect={l.cage} tight={tight} burst={burst} clear={lifted !== null} />}
       {dealt && cage?.pairs !== undefined && !shutting && door !== "there" && <CagePairs cage={cage} preview={preview} rect={l.cage} things={l.things} />}
       {dealt && cage?.oneHand !== undefined && !shutting && door !== "there" && <RungTag room={cage.oneHand} plays={heldPlays} rect={l.cage} />}
-      {dealt && cage?.oneHand !== undefined && <Mores cage={cage} turn={shownTurn} plays={heldPlays} feetOf={(uid) => l.stands.get(thingFigure(uid))?.feet ?? null} drawn={(uid) => <Twice uid={uid} o={o} />} />}
+      {dealt && cage?.oneHand !== undefined && <Mores cage={cage} turn={shownTurn} plays={heldPlays} feetOf={(uid) => l.signs.get(uid) ?? null} drawn={(uid) => <Twice uid={uid} o={o} />} />}
       {dealt && <OfferFan offer={cage?.offer} preview={preview} boxOf={(on) => (on === "cage" ? l.cage : door !== null ? null : cellBoxOf({ m, l, enemyOf, g: played }, on))} />}
       {dealt && cage !== null && <CagePlate cage={cage} box={l.plate} preview={preview} />}
       {things.map((e) => {
