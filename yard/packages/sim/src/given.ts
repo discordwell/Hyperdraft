@@ -5,13 +5,14 @@
 // A kit file (kit.ts).
 
 import * as core from "@yard/core";
-import type { Game, GameState, RelicId } from "@yard/core";
+import type { CardId, Game, GameState, RelicId } from "@yard/core";
 import type { KitRow } from "./kit-row.ts";
 
-/** What is given: relics by id, and what goes on a list a module keeps for the run, as { train: { riders: ["mabel"] } }. */
+/** What is given: relics by id, cards into the deck (a "+" after one that is better by a tier), and what goes on a list a module keeps for the run, as { train: { riders: ["mabel"] } }. */
 export type Given = {
   readonly id: string;
   readonly relics?: readonly string[];
+  readonly cards?: readonly string[];
   readonly run?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
   /** The acts it can be had in; absent, all. */
   readonly acts?: readonly number[];
@@ -20,7 +21,10 @@ export type Given = {
 /** The run's fight of this number, from 0, as it came to it, or with `given`. */
 export type AtFight = { readonly id: string; readonly fight: number; readonly given?: Given };
 
-/** One who had it already plays the fight without it: `had` says so, and the fight as it came is then the one with it. */
+/**
+ * One who had it already plays the fight without it: `had` says so, and the fight as it came is then the one with it. A
+ * card is never had: another copy of it is one card more, as it is where it is offered.
+ */
 export type Began = { readonly state: GameState; readonly had?: true };
 
 /** Goes through the run's actions to the fight and begins it. */
@@ -32,7 +36,7 @@ export function fightOf(game: Game, start: GameState, keys: readonly string[], a
     if (state.screen.screen !== "encounter" && next.screen.screen === "encounter" && ++begun === at.fight) {
       if (at.given === undefined) return { state: next };
       const had = holds(state, at.given);
-      const its = step(game, given(state, at.given, had), key);
+      const its = step(game, given(game, state, at.given, had), key);
       if (its.screen.screen !== "encounter") throw new Error(`${at.id}: the fight is over as it begins`);
       return { state: its, ...(had ? { had } : {}) };
     }
@@ -53,14 +57,20 @@ const lists = (g: Given): (readonly [string, string, readonly string[]])[] => Ob
 
 function holds(state: GameState, g: Given): true | false {
   const mech = (state.run as { readonly mech?: Mech }).mech;
-  return (g.relics ?? []).every((r) => state.run.relics.includes(r as RelicId)) && lists(g).every(([m, k, v]) => v.every((x) => mech?.[m]?.[k]?.includes(x) === true));
+  return g.cards === undefined && (g.relics ?? []).every((r) => state.run.relics.includes(r as RelicId)) && lists(g).every(([m, k, v]) => v.every((x) => mech?.[m]?.[k]?.includes(x) === true));
 }
 
 /** The state with it, or without it where the run had it. */
-function given(state: GameState, g: Given, had: boolean): GameState {
+function given(game: Game, state: GameState, g: Given, had: boolean): GameState {
   const its = structuredClone(state);
   const change = <T>(of: readonly T[], what: readonly T[]): T[] => (had ? of.filter((x) => !what.includes(x)) : [...of, ...what.filter((x) => !of.includes(x))]);
   its.run.relics = change(its.run.relics, (g.relics ?? []) as readonly RelicId[]);
+  const like = Object.values(its.run.deck)[0]!;
+  for (const c of g.cards ?? []) {
+    const card = c.replace(/\++$/, "") as CardId;
+    if (!Object.hasOwn(game.content.cards, card)) throw new Error(`${g.id}: this build has no card ${card}`);
+    core.createCard(its.run, card, c.length - card.length, like.lifetime, "given" as Parameters<typeof core.createCard>[4]);
+  }
   const mech = (its.run as { readonly mech?: Mech }).mech;
   for (const [m, k, v] of lists(g)) {
     if (mech?.[m] === undefined) throw new Error(`${g.id}: this build's runs keep nothing under ${m}`);

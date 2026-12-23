@@ -190,7 +190,7 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     expect(play("whole.jsonl", ...player, "--runs", "6", "--acts").code).toBe(0);
     const runs = rowsOf("whole.jsonl");
     const relics = Object.keys(stubMap.content.relics);
-    const things = [...relics.map((r) => ({ id: r, relics: [r] })), { id: "never", relics: [relics[0]], acts: [9] }];
+    const things = [...relics.map((r) => ({ id: r, relics: [r] })), { id: "a card", cards: [`${stubMap.content.starterDeck[0]}+`] }, { id: "never", relics: [relics[0]], acts: [9] }];
     writeFileSync(join(dir, "given.json"), JSON.stringify(things));
     const given = ["--again", join(dir, "whole.jsonl"), "--given", join(dir, "given.json"), "--tiers", "normal,elite", "--each", "3"];
     expect(play("given.jsonl", ...player, "--acts", ...given).code).toBe(0);
@@ -199,8 +199,10 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     expect(came.length).toBeGreaterThan(3);
     for (const r of came) expect(runs.find((x) => x.seed === r.seed)!.fights).toContainEqual(r.fights[0]);
     const its = rows.filter((r) => r.start!.includes(" | ")).map((r) => ({ thing: r.start!.split(" | ")[1]!, had: r.had === true, held: r.fights[0]!.held!.relics }));
-    expect(its).toHaveLength(came.length * relics.length);
-    for (const g of its) expect(g.held.includes(g.thing)).toBe(!g.had);
+    expect(its).toHaveLength(came.length * (relics.length + 1));
+    for (const g of its.filter((x) => x.thing !== "a card")) expect(g.held.includes(g.thing)).toBe(!g.had);
+    const deckOf = (r: KitRow): readonly string[] => r.fights[0]!.held!.deck;
+    for (const r of rows.filter((x) => x.start!.endsWith("| a card"))) expect([...deckOf(r)].sort()).toEqual([...deckOf(came.find((c) => r.start!.startsWith(`${c.start} |`))!), `${stubMap.content.starterDeck[0]}+`].sort());
     expect(play("none.jsonl", ...player, "--given", join(dir, "given.json")).said).toContain("--given needs --again ROWS");
   }, 60_000);
 
