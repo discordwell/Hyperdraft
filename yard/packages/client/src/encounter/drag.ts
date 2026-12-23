@@ -254,7 +254,7 @@ export function drop(store: Store, m: EncounterModel, s: DragState): "played" | 
   const face = m.faceOf(s.uid);
   if (options.length === 0) {
     const why = face !== null && "why" in face && face.why !== null ? plainWhy(face.why) : null;
-    store.setStatus(why === null ? "You cannot play this now." : `You cannot play this now: ${why}.`);
+    store.refuse(why === null ? "You cannot play this now." : `You cannot play this now: ${why}.`);
     return "refused";
   }
   let key: string | null = null;
