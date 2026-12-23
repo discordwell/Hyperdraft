@@ -174,12 +174,13 @@ function Speech(props: { readonly speaker: Passage["speaker"]; readonly lines: r
  * whole over its own colours. Regression (hub look, defect 9): the words showed whole and the handed-on lead popped in
  * 5 s later, the card half empty between.
  */
-/** A day off's night: its picture comes up out of the dark, then its light turns to morning (and a rest fills his bar), in ms at Normal. */
-const NIGHT = { comes: 240, turns: 1500 } as const;
+/** A day off's night: its picture comes up out of the dark, and stands while a rest fills his bar; the morning comes in the office (Dawn.tsx). In ms at Normal. */
+const NIGHT = { comes: 240, turns: 1200 } as const;
 /** How long a case's picture with nothing said over it holds before it goes on. */
 const FOUND_MS = 2600;
 
-export function Close(props: { readonly frame: Frame }) {
+/** `left`: he has gone on, and it fades over the page he has come to. */
+export function Close(props: { readonly frame: Frame; readonly left?: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const scene = snap.told?.scene ?? null;
@@ -200,7 +201,7 @@ export function Close(props: { readonly frame: Frame }) {
   const mute = total === 0 && slip === null && !written && (scene?.leads.length ?? 0) === 0;
   const goOn = () => store.goHub({ at: dayOff ? "office" : "walk" });
   const pace = usePace();
-  useHold(dayOff ? (NIGHT.comes + NIGHT.turns) * (pace === 0 ? 1 : pace) : FOUND_MS, () => {
+  useHold(props.left === true ? null : dayOff ? (NIGHT.comes + NIGHT.turns) * (pace === 0 ? 1 : pace) : FOUND_MS, () => {
     if (mute) goOn();
   }, mute ? scene : null);
   const card = useRef<HTMLDivElement>(null);

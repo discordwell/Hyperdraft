@@ -5,6 +5,7 @@
 
 import { useSnap } from "../../shared/app/context.tsx";
 import type { Frame } from "../../shared/layout/screens.ts";
+import { toldDayOff } from "../../shared/session/journal.ts";
 import { Laid } from "../Laid.tsx";
 import { Rest } from "../Rest.tsx";
 import { Caller, isAnswer } from "./Caller.tsx";
@@ -23,11 +24,12 @@ export function Hub(props: { readonly frame: Frame }) {
   const caller = snap.obs?.screen.view === "board" ? snap.obs.screen.caller : undefined;
   // His page stays until what the answer costs is paid and what it brings has come.
   const answering = snap.acting !== null && isAnswer(snap.acting);
-  const place: Place = answering ? "caller" : h.at === "close" && snap.told?.scene != null ? "close" : h.at === "walk" ? "walk" : caller !== undefined ? "caller" : h.at === "map" || h.at === "district" ? h.at : "office";
-  const page = (p: Place, is: { readonly left: boolean; readonly under: boolean }) => {
+  const place: Place = answering ? "caller" : h.at === "close" && snap.told?.scene != null ? (toldDayOff(snap.journal) ? "night" : "close") : h.at === "walk" ? "walk" : caller !== undefined ? "caller" : h.at === "map" || h.at === "district" ? h.at : "office";
+  const page = (p: Place, is: { readonly left: boolean; readonly under: boolean; readonly dawn: boolean }) => {
     switch (p) {
       case "close":
-        return <Close frame={props.frame} />;
+      case "night":
+        return <Close frame={props.frame} left={is.left} />;
       case "walk":
         return <Walk frame={props.frame} left={is.left} />;
       case "caller":
@@ -37,7 +39,7 @@ export function Hub(props: { readonly frame: Frame }) {
       case "district":
         return h.at === "district" ? <District frame={props.frame} district={h.district} /> : null;
       case "office":
-        return <Office frame={props.frame} file={h.at === "file"} under={is.under} />;
+        return <Office frame={props.frame} file={h.at === "file"} under={is.under} dawn={is.dawn} />;
     }
   };
   const look = snap.ask !== null && !snap.busy;
