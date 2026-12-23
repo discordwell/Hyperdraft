@@ -2278,6 +2278,12 @@ test("in the new look what a hold falls to next turn stands after an arrow behin
   }
 });
 
+test("in the new look a hand that has to wait has a dot for the turn, and words only where it is pointed at", async () => {
+  rests = painted = whole = true; const stage = up(), its = stage as unknown as { icons: readonly (Spot & { readonly w: number; readonly h: number; readonly id: string; readonly says: string })[]; hot: string | null }, s = board({ hand: ["palm", "palm"], foes: [{ kind: "picket", hull: 90, acts: [] }], turn: 2 }); Object.assign(s.arms[0]!, { waits: "grab:a0:f1" });
+  await lies(stage, s); expect(written.filter((q) => /next turn/i.test(q.s))).toEqual([]); const q = its.icons.find((i) => i.id === "a0")!; expect(q.says).toBe("It does this next turn.");
+  stage.move({ x: q.x + q.w / 2, y: q.y + q.h / 2 }); frame?.(9400); expect(its.hot).toBe("a0"); stage.dispose();
+});
+
 // "What is blunt takes the blood at once and leaves no wound" (asked for so, 2026-12-23).
 test("in the new look a blow with an edge and a blunt one have a sign each, and of the blunt one nothing stays on her: it pushes her, and what it takes falls into her blood", async () => {
   const has = (icon: "edge" | "block"): boolean => ICONS[icon].every(([d]) => drawn.has(d));
