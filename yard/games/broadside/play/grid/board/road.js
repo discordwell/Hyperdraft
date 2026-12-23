@@ -185,7 +185,7 @@ export function makeRoad(table, toy, words) {
     if (jams > 0) does.push(`${jams} Jammed`)
     if (v.stop.kind === 'yard' && !does.length) does.push('buys nothing')
     if (v.watches?.left) does.push(`${many(v.watches.left, 'hour')} unspent`)
-    return { key: ask ? null : 'sail', big: 'Go', small: ask ?? `to ${s.at >= rows() ? esc(endName(s)) : c.next === null ? '' : nameOf(s.chart.rows[s.at][c.next])}${does.length ? `<br>${esc(does.join(', '))}` : ''}` }
+    return { key: ask ? null : 'sail', big: 'Go', small: ask ?? `to ${s.at >= rows() ? esc(endName(s)) : c.next === null ? '' : nameOf(s.chart.rows[s.at][c.next])}${does.length ? `<i>${esc(does.join(', ').replace(/^./, (c) => c.toUpperCase()))}</i>` : ''}` } // where she goes and what is done here are two things in two lines (a fresh player on a phone, 2026-12-23: "to the fight, Escorts takes Slow Torpedo")
   }
 
   // ------------------------------------------------ the sheet
@@ -237,8 +237,8 @@ export function makeRoad(table, toy, words) {
   const trail = () => `<div class="trail">${ACTS.slice(0, s.act + 1).map((a, n) => `<p><b>${esc(a.name)}</b>${s.log.filter((q) => q.act === n).map((q) => `<span class="${q.left ? q.left < q.before ? 'down' : '' : 'gone'}${q.away ? ' away' : ''}" title="${esc(q.id ? fight(q.id).name : STOPS[q.kind])}${q.away ? ', got away' : ''}">${mark({ ...q, act: n })}${q.left}</span>`).join('')}</p>`).join('')}</div>`
   /** The run is over: how far she came, what was left of her on the way, and what she had with her. */
   function ends() {
-    hide(); clearTimeout(guesser); const last = s.log.at(-1), fights = s.log.filter((q) => q.id && q.left && !q.away).length, buttons = '<div class="row last"><button data-road="new" class="go">New run</button>' + (host ? '' : '<button data-road="same">The same run again</button>') + (table.review ? '<button data-do="review">Look back at the last match</button>' : '') + '<button data-do="menu">Menu</button></div>'
-    table.open(`<h2>${s.end === 'won' ? 'All three gaps are open' : 'She has stopped'}</h2><p>${s.end === 'won' ? `${s.hull} of ${s.of} hull left.` : `${esc(where(s))}${s.at > rows() ? '' : `: ${esc(fight(s.fighting).name)}`}. She came to it with ${last.before} of ${s.of} hull.`} ${many(fights, 'fight')} won.</p>${trail()}${buttons}<div class="sailed"><h3>What she had</h3>${listed(s)}</div>`, 'voyage ends')
+    hide(); clearTimeout(guesser); const last = s.log.at(-1), fights = s.log.filter((q) => q.id && q.left && !q.away).length, buttons = '<div class="row last"><button data-road="new" class="go">New run</button>' + (host ? '' : '<button data-road="same">The same run again</button>') + (table.review ? `<button data-do="review"${s.end === 'lost' ? ' class="go"' : ''}>Look back at the last match</button>` : '') + '<button data-do="menu">Menu</button></div>'
+    table.open(`<h2>${s.end === 'won' ? 'All three gaps are open' : 'She is beaten.'}</h2><p>${s.end === 'won' ? `${s.hull} of ${s.of} hull left.` : `${esc(where(s))}${s.at > rows() ? '' : `: ${esc(fight(s.fighting).name)}`}. She came to it with ${last.before} of ${s.of} hull.`} ${many(fights, 'fight')} won.</p>${trail()}${buttons}<div class="sailed"><h3>What she had</h3>${listed(s)}</div>`, 'voyage ends')
   }
   const where = (q) => `${actOf(q.act)}, ${q.at > ACTS[q.act].rows ? endName(q) : q.at ? `stop ${q.at} of ${ACTS[q.act].rows}` : 'before the first stop'}`
   /** hard: as the menu has it. seed: null for a new one. */
