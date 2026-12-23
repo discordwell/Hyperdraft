@@ -61,14 +61,14 @@ No Hook is offered. The first deck has the one that matters: without it, it won 
 
 ## The road
 
-The twelve fights of the road are places. `road.mjs` draws each as a map of letters, and says at its top what the letters are. Two things lie on the ice there that no menu fight has.
+The fights of the road are places: three for a first stop, three for each plan, three hard ones and two before the wall. `road.mjs` draws each as a map of letters, and says at its top what the letters are. Two things lie on the ice there that no menu fight has.
 
 - **A ridge** is ice pressed up. No foe crosses it and no shot goes through it. She breaks it when she comes over it, and a full side breaks it when it fires through. A Gust against it counts more, as against anything.
 - **Open water** is there from the start and is the same as her wake: whoever fires from it hits past any card.
 
 On turn one a line under the board says which of the two is there. The seed turns port and starboard about and moves the whole place by a space.
 
-What a fight costs of 12 districts, on Hard, for a player who looks three turns ahead with the first deck and two cards more (`node shadow/count.mjs road seeds=20 from=500`, 60 fights each, 22 December):
+What each of the twelve ordinary fights costs of 12 districts, on Hard, for a player who looks three turns ahead with the first deck and two cards more (`node shadow/count.mjs road seeds=20 from=500`, 60 fights each, 22 December):
 
 | Fight | Stands at | The answer | Costs | Turns |
 |---|---|---|---|---|
@@ -87,7 +87,66 @@ What a fight costs of 12 districts, on Hard, for a player who looks three turns 
 
 No fight was lost. Another 60 seeds moved single numbers by up to 1. PARK, which never touches the wheel, pays 4 to 11 for the same fights and loses 60 to 88 of 100 of Out of Reach and of all three under her.
 
+The three hard fights ask for about 4 and carry a part on their deck; the two before the wall ask for about 7. All five are places as well (120 fights each, `from=500` and `from=900`):
+
+| Fight | Stands at | The answer | Costs | Lost of 100 | Turns |
+|---|---|---|---|---|---|
+| Two Laden Freighters (`laden`) | a full side, a Twin Breech on the deck | swing into the mouth of the crack, or a full side of 10 | 3.0 | 0 | 5.0 |
+| A Depot in Its Berth (`berth`) | small ships, Grapnels | small ships over the open side, or come down on it | 4.1 | 2 | 5.2 |
+| Two Ferry Lines (`lines`) | under her, a Telegraph | swing along one line, then along the other | 3.6 | 6 | 6.7 |
+| Before the Wall (`wall`) | the wall | a full side for the Icebreaker, the ridges pin the others | 7.4 | 20 | 5.8 |
+| The Depot Before the Wall (`works`) | the wall | reach it before its third throw | 8.0 | 8 | 6.9 |
+
+The menu's Chain Ferries and Depot Ship cost 5.2 and 6.7 with the same deck. That is why they are not the road's hard fights.
+
+The Depot Ship lies one row nearer to her line than it did first. One row farther out nobody reached it, its ice made the whole price, and with the same company the fight cost 5.6 on one set of seeds and 7.4 on the next.
+
 A Chaser that is there from the start costs 3 in every fight, whatever is done. So it comes a turn later, or from farther astern.
+
+## A whole road
+
+`node shadow/count.mjs sail who=three seeds=30` sails whole roads through the Harbor, on Hard: `../run/sailor.mjs` chooses at the stops, and the player of the count plays every fight. The sailor takes cards of one plan, mends when she is hurt, buys a part when it can and picks its way by what is left of her. 90 roads for each line, so 4 or 5 off either way (23 December, before anybody played it).
+
+| Player | Opens the wall, of 100 | Comes to the wall | Districts left there, of 12 |
+|---|---|---|---|
+| Three turns ahead | 87 | 97 | 5.6 |
+| Two turns ahead | 59 | 83 | 5.0 |
+| This turn and the next shot (60 roads) | 50 | 67 | 4.1 |
+| This turn only | 8 | 27 | 3.7 |
+| PARK | 0 | 2 | |
+
+- **What it costs her.** Three turns ahead pays 1.8 in a fight, 3.7 in a hard one and 6.1 at the wall. A road has 3.4 fights, 1.4 hard ones and the last. She begins a fight with 9 to 11 districts all the way, because quiet water and the crew mend what a fight took.
+- **Where the others end.** Nearly all at the wall: 10 of 100 for three turns ahead and 24 for two. Whoever looks at this turn only is lost anywhere, 9 at the first stop already.
+- **The three plans.** A full side 93, small ships 80 to 87, under her 80 to 83.
+- **Do the cards matter?** On the same roads: with cards of one plan 86, with whatever lies there 82, without a card 70. Without one she comes to the wall as often and is lost there three times as often.
+- **Weak.** After some stops Fast in the Ice and A Ferry Line cost her less than 1. The sailor is a guess at a sensible person: it never looks twice into a wreck and never takes an order back. Three roads of 90 did not end for the player of this turn only: it lays card after card, never fires two full sides, and two Freighters shoot at a Shutter for ever. Whoever fires once ends that.
+
+## The drilled cards
+
+Each of the sixteen cards an offer or the first deck can hold has a drilled form that does one thing more. It is never only a larger number. In the rules it is a card of its own, `charge2` beside `charge`; `drill` in `core.mjs` says what is different, and `plain(id)` says which card it is in everything else. The texts stand beside the first ones in `../names/shadow.json`.
+
+Counted with `node shadow/count.mjs drill seeds=20 from=700` on The Chain Ferries, The Depot Ship and Behind a Ridge, 60 fights each, 22 December. One copy of the card is drilled. A single price is good to about 1 district.
+
+| Card | The drilled one | New thing, times a fight | Pays, plain | Pays, drilled |
+|---|---|---|---|---|
+| Charge | costs no order | 1.3 | 4.3 | 5.0 |
+| Double Charge | is back in the hand the turn after it has fired | 0.8 | 4.3 | 4.7 |
+| Shutter | is whole again next turn | 0.4 | 4.3 | 4.3 |
+| Gust | goes off by itself | 0.8 | 4.3 | 4.2 |
+| Hook | drags along beside her what it holds, so the wheel can be put over afterwards | 0.8 | 4.3 | 4.7 |
+| Tug | takes the next hit for any bay of its side | 0.7 | 4.3 | 5.0 |
+| Fighters | takes out a Chaser too | 0.8 | 4.3 | 6.0 |
+| Torpedo | turns once, to a foe within 3 spaces of its side, and that ends its run for the turn | 0.9 | 4.3 | 4.2 |
+| All Hands | counts small ships too | 0.3 | 5.1 | 5.5 |
+| Held Breath | loses only its waiting to a hit | 0.3 | 4.9 | 4.8 |
+| Long Roll | stays on its bay when it has fired | 1.4 | 5.4 | 4.2 |
+| Say Again | copies the best bay of both sides | 0.7 | 5.8 | 4.8 |
+| Escort | lies beside its bay as a Tug when it has fired | 0.5 | 5.6 | 5.7 |
+| Winch | keeps the foe from firing as well, for two turns | 0.6 | 5.2 | 4.3 |
+| Deep Note | holds the others when she swings as well | 1.0 | 5.1 | 4.6 |
+| Bombers | come back to the spent cards | 0.5 | 5.6 | 5.5 |
+
+One drilled card moves a fight little. With 150 fights each (`from=2000`) the plain deck pays 4.9, and a drilled Fighters 4.9, Hook 4.8, Tug 4.6 and Charge 4.5: what the table says against those four is luck. A drilled Torpedo is worth the most: 1.6 districts less in one count of 90 fights and nothing in the next of 60. A plain Torpedo often meets nobody.
 
 ## How it was counted
 
@@ -182,6 +241,7 @@ So the second offer asks what was taken first. After Long Rolls, All Hands or Ec
 
 **What is weak.**
 
+- The Depot Ship gives one district back, and a player who still has all 12 has no reason to go near it.
 - Nobody has said yet whether a person feels the choice. These are the numbers of players that count.
 - The Winch is the best first card. For no order it was 66 against 24 without a card, and now it takes an order. Over a whole voyage its plan wins no more than the others.
 - A Deep Note does its own work in one fight of four. A copy of Winch, Tug or Echo, and the Telegraph and the Grapnels, do theirs about every other fight.
@@ -190,6 +250,8 @@ So the second offer asks what was taken first. After Long Rolls, All Hands or Ec
 
 ## Tried and left out
 
+- **Drilled cards that did nothing.** A Double Charge that goes through everything in its way found nobody behind the first foe in 60 fights. One that goes off at whoever knocks it out did so once in eight. A Shutter that holds shots out of open water: never in 60 fights. A Hook that also holds whoever lies beside: once in ten. A Charge that goes on a bay in steam: in one fight of three.
+- **A Depot Ship that gives three districts back when it is crushed.** 6 to 8 voyages more of 100 came home. It gives one.
 - **A Depot Ship that no gun breaks (size 20).** Whoever does not come down on it by chance never ends the fight: 25 of 60 for PARK.
 - **A Depot Ship that sends a Freighter every third turn until she lies on top of it.** Whoever looks one shot ahead broke the Freighters for ever: 31 of 40 fights did not end.
 - **A Depot Ship that casts off after some turns as a Laden Freighter.** Five turns or seven, it changed nothing: 98 of 100 for three turns ahead and 58 to 68 for a blind wheel.

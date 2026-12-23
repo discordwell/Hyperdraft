@@ -15,6 +15,8 @@
 9. `next: ['tailed', 'underWay', 'first', ...]`: the harder starts of `NEXT` in the table that the toy's `start` can make. For what is not here, the road puts the wheel over (`underWay`) or ends the first turn (`first`) by the toy's own keys; an answer that asks for anything else is not offered.
 10. `start(seed, fight, 'hard' | 'regular', { deck, parts, lights, of, taken, next })`: `of` is how many districts she has when all are at work, `lights` how many are (the fights still call them that at this door); `taken` lies in the first hand. And a card `petition`, which does nothing but lie in a hand.
 
+To count whole roads of a toy: `sailor.mjs` chooses at the stops, for any toy with `ROAD`, and the toy's own counter plays the fights. `../grid/shadow/count.mjs sail` does it for Her Shadow.
+
 All three toys have it, thin as they are: no drilled card anywhere, no old one, three or four parts. `road.test.mjs` sails every toy and says what is missing or named wrongly.
 
 What makes a road rich, in the order in which he meets it: ordinary fights (three for each trade, so that none comes twice), drilled cards, more cards for each trade, a fourth hard fight, parts.
