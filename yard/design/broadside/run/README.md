@@ -1,6 +1,6 @@
 # The road she sails
 
-`table.mjs` holds every number, `chart.mjs` deals the chart, `road.mjs` is the rules of the road, `../grid/board/road.js` its pages. What the run is and why: `docs/yard/broadside/world-ship/run.md`.
+`table.mjs` holds every number, `chart.mjs` deals the chart, `road.mjs` is the rules of the road, `../grid/board/road.js` its pages. What the run is and why: `docs/yard/broadside/world-ship/run.md`. Ask for an answer with `choice(stop, id)` and not from `STOPS`: while a road is not built, `UNTIL` says what an answer gives here instead of a promise that only that road can keep.
 
 ## What a toy brings: `ROAD` in its `rules.mjs`
 
