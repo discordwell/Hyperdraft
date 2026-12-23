@@ -58,6 +58,8 @@ const sentences = (s: string): number => s.split(/(?<=[.!?]["â€]?)\s+(?=[A-Z"â€
 type Seen = { readonly frame: string; readonly said: string };
 const stands: Seen[] = [];
 const behind: (Seen & { readonly title: string })[] = [];
+/** The signs that explain and that no pointer reaches, since what they stand in lets every press through. */
+const passed: Seen[] = [];
 
 beforeAll(() => {
   for (const f of script().frames) {
@@ -77,7 +79,9 @@ beforeAll(() => {
         else if (m[4] !== "/" && !/^(br|hr|img|input|link|meta)$/.test(m[2]!)) {
           const attrs: Record<string, string> = { "#tag": m[2]! };
           for (const a of m[3]!.matchAll(/([\w:-]+)(?:="([^"]*)")?/g)) attrs[a[1]!] = a[2] ?? "";
+          attrs["#press"] = /pointer-events:\s*(\w+)/.exec(attrs["style"] ?? "")?.[1] ?? open.at(-1)?.["#press"] ?? "auto";
           open.push(attrs);
+          if (attrs["data-tip"] !== undefined && attrs["#press"] === "none") passed.push({ frame: at, said: plain(attrs["data-tip"]) });
           if (attrs["data-tip-line"] !== undefined) behind.push({ frame: at, title: plain(attrs["data-tip"] ?? ""), said: plain(attrs["data-tip-line"]) });
         }
       }
@@ -90,6 +94,12 @@ describe("the words of a sign", () => {
   // Doorman's rule stood on the reward and in a box on the map, and what the Rest's table does under its own name.
   it("are never a sentence beside it", () => {
     expect([...new Set(stands.map((x) => x.said))].map((said) => `${stands.find((x) => x.said === said)!.frame}: ${said}`)).toEqual([]);
+  });
+
+  // Regression (2026-12-23): on a desk no trophy of his could be pointed at, on any page: the corners of the viewfinder let
+  // every press through to the page, and the trophies in them had not been told to take theirs.
+  it("are reached by a pointer", () => {
+    expect([...new Set(passed.map((x) => `${x.frame.replace(/^.* on/, "on")}: ${x.said}`))]).toEqual([]);
   });
 
   // Regression (2026-12-23): "Your scares and your noise raise he" stood under the meter of every man and of O-5.
