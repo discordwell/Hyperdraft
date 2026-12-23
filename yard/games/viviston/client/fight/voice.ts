@@ -65,6 +65,8 @@ export function voice(): Voice {
       case "letgo": return e.why === "drop" ? sound.letGo() : undefined;
       case "put": case "stow": return id[0] === "c" ? sound.rack() : sound.lay();
       case "sit": return sound.lay();
+      // Taken up, and put back where it was.
+      case "laid": return sound.lay({ gain: -8 });
       case "born": case "become": return sound.grow();
       case "drink": return n >= 4 ? sound.eat({ gain: -6 }) : undefined;
       // What she throws.

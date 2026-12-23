@@ -2,11 +2,16 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Action, ActionCardDef, Game, Observation, Op } from "@yard/core";
-import { actionKey, cardId, indexById, newRun, observe, seed } from "@yard/core";
-import { game as mothlight } from "../../../games/mothlight/content/index.ts";
+import { actionKey, cardId, indexById, newRun, observe, relicId, seed } from "@yard/core";
+import { game as asPlayed } from "../../../games/mothlight/content/index.ts";
 import { botOptions, condShare, dot, effectFeatures, loadTable, makeBot, parseFlags, publicModel, runChoice, runFeatures, runPolicyFor, scoreRunActions } from "../src/index.ts";
+import { ratesIn, relicFeatures } from "../src/policy.ts";
 import { PRIOR_RATES } from "../src/run-policy.ts";
 import { testDir } from "../../tmp/src/test.ts";
+
+/** The game as it was before its module said what a deck is worth: this reading is for games whose modules do not. */
+const { deckWorth: _deck, relicInDeck: _relic, ...defining } = asPlayed.rules.mechanics.defining;
+const mothlight: Game = { ...asPlayed, rules: { ...asPlayed.rules, mechanics: { ...asPlayed.rules.mechanics, defining } } };
 
 const draw = (n: number): Op => ({ op: "draw", n });
 const energy: Op = { op: "gainEnergy", n: 1 };
@@ -111,5 +116,54 @@ describe("strategic run decisions", () => {
     const fitted = runFeatures(other, obs).map(row => dot(weights, row.x));
     expect(scoreRunActions(other, obs).map(row => row.score)).toEqual(fitted);
     expect(scoreRunActions(game, obs, { weights, rates }).map(row => row.score)).toEqual(fitted);
+  });
+});
+
+describe("a module that says what a deck is worth", () => {
+  // The deck's worth in points a card: a plain card is worth 1, and 3 more beside its partner.
+  const worth = (names: readonly string[]): number => names.length + (names.includes("plain") && names.includes("cycle") ? 3 : 0);
+  const priced: Game = {
+    ...mothlight,
+    rules: { ...mothlight.rules, mechanics: { ...mothlight.rules.mechanics, defining: {
+      ...defining,
+      deckWorth: (_game, deck) => worth(deck.map((c) => c.card)),
+      relicInDeck: (_game, relic, deck) => (relic === "moth_storm" && deck.some((c) => c.card === plain.id) ? 5 : 1),
+    } } },
+  };
+  const offered = (deck: ActionCardDef[], ...options: ActionCardDef[]) => {
+    const { game, obs } = offer(deck, ...options);
+    return { obs, game: { ...priced, content: game.content } };
+  };
+
+  it("has a card taken by what the deck it joins makes of it, not by its face", () => {
+    const big = card("big", 1, block(40));
+    const alone = offered([dig], big, cycle);
+    expect(scoreRunActions(alone.game, alone.obs)[0]!.score).toBe(scoreRunActions(alone.game, alone.obs)[1]!.score);
+    const beside = offered([plain], big, cycle);
+    expect(scoreRunActions(beside.game, beside.obs)[1]!.score).toBeGreaterThan(scoreRunActions(beside.game, beside.obs)[0]!.score);
+  });
+
+  it("has a relic taken by what the deck makes of it", () => {
+    const pick = (deck: ActionCardDef[]) => {
+      const { game, obs } = offered(deck);
+      const relic = (id: string) => ({ relic: relicId(id), name: id, rarity: "rare", text: "" }) as never;
+      const at: Observation = { ...obs, screen: { view: "reward", choice: { choice: "relic", take: null, options: [relic("moth_jar"), relic("moth_storm")] } } as never, legal: ["moth_jar", "moth_storm"].map((id) => legal({ t: "takeRelic", relic: relicId(id) })) };
+      return scoreRunActions(game, at).map((s) => s.score);
+    };
+    const [jar, storm] = pick([plain]);
+    expect(storm).toBeGreaterThan(jar!);
+    const [same, other] = pick([dig]);
+    expect(other).toBe(same);
+  });
+
+  it("has a relic read in the deck where that is all the module says, and the cards by their faces still", () => {
+    const { deckWorth: _all, ...relics } = priced.rules.mechanics.defining!;
+    const { game, obs } = offered([plain], dig);
+    const only: Game = { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining: relics } } };
+    const bare: Game = { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining } } };
+    const p = { rates: PRIOR_RATES };
+    const storm = (g: Game, deck: ActionCardDef[]) => relicFeatures(g.content.relics[relicId("moth_storm")]!, 10, ratesIn(g, p, deck.map((c) => ({ card: c.id, upgraded: false })), []), 0, g);
+    expect(storm(only, [plain])["misc"]!).toBeCloseTo(5 * storm(only, [dig])["misc"]!);
+    expect(scoreRunActions(only, obs).map((s) => s.score)).toEqual(scoreRunActions(bare, obs).map((s) => s.score));
   });
 });

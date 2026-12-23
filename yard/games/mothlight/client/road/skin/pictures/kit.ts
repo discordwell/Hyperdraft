@@ -201,7 +201,7 @@ export class Paint {
   /** Pip, the game's own drawing of him put into the night: `h` high, his feet at (x, y). */
   pip(x: number, y: number, h: number, o: { flip?: boolean; pose?: string; lit?: boolean } = {}): string {
     const drawn = sheet("hero", o.pose ?? "idle") ?? "";
-    const night = this.def(id => `<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix values=".62 0 0 0 0 0 .62 0 0 .01 0 0 .82 0 .04 0 0 0 1 0"/></filter>`);
+    const night = this.def(id => `<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix values=".84 0 0 0 0 0 .8 0 0 .01 0 0 .92 0 .03 0 0 0 1 0"/></filter>`);
     return (o.lit === false ? "" : this.glow(x + (o.flip === true ? -h * 0.26 : h * 0.26), y - h * 0.34, h * 1.9, 0.6)) +
       `<g transform="translate(${f(x)} ${f(y)})${o.flip === true ? " scale(-1 1)" : ""}" filter="${night}">${drawn.replace(/^<svg[^>]*?viewBox="([^"]*)"[^>]*>/, `<svg x="${f(-h / 2)}" y="${f(-h * 0.86)}" width="${f(h)}" height="${f(h)}" viewBox="$1">`)}</g>`;
   }

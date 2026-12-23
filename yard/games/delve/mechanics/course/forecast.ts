@@ -18,8 +18,8 @@ import { lightsLit } from "./ops/counts.ts";
 import { guardKept } from "./ops/row.ts";
 import { strikeFromBehind, watchingWork } from "./port.ts";
 import { rowOf, rowProblem } from "./row.ts";
-import type { Count, FoeSign } from "../types.ts";
-import { COURSE } from "../types.ts";
+import type { Count, FoeKind, FoeSign } from "../types.ts";
+import { COURSE, FOE_KINDS } from "../types.ts";
 
 /**
  * One fire the Work would make: its block (from 0, or -1 for a thing beside the course, which fires as the Work starts:
@@ -54,8 +54,8 @@ export type Struck = Pick<Dealt, "amount" | "fire" | "foe">;
  */
 export type Dug = { readonly card: number; readonly fire: number; readonly n: number };
 
-/** What a card read of each count it reads. */
-export type Counted = Readonly<Partial<Record<Count, number>>>;
+/** What a card read of each count it reads, and how many foes it found of a kind it names (2026-12-22, Ambush). */
+export type Counted = Readonly<Partial<Record<Count | FoeKind, number>>>;
 
 /**
  * The turn's end of a row, as the step makes it, on a copy: its fires in order, every hit dealt to a foe in order with
@@ -74,7 +74,10 @@ export type Preview = {
   readonly lit: readonly number[];
   /** The Guard each fire of the Work gives Wren, by the fire's index, where it gives any (2026-12-22). */
   readonly guards: readonly { readonly card: number; readonly fire: number; readonly n: number }[];
-  /** What each card's last fire read of each count, by its uid (2026-12-22): Burst the Vein's ore after this Work, Night Eyes' foes in the dark. */
+  /**
+   * What each card's last fire read of each count, by its uid (2026-12-22): Burst the Vein's ore after this Work, Night
+   * Eyes' foes in the dark. And the most foes any of its fires found of a kind it names, 0 where none found one.
+   */
   readonly counts: Readonly<Record<number, Counted>>;
   /** What the foes' own rules do to her things in the Work and as it ends, in order (2026-12-22, course/foes); empty where the events are not asked for. */
   readonly signs: readonly FoeSign[];
@@ -119,7 +122,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
   let mark = c.dug;
   const lit: number[] = [];
   const guards: { card: number; fire: number; n: number }[] = [];
-  const counts: Record<number, Partial<Record<Count, number>>> = {};
+  const counts: Record<number, Partial<Record<Count | FoeKind, number>>> = {};
   const data = dataFn(es.game);
   const settle = (): void => {
     const fire = fires.length - 1;
@@ -146,14 +149,18 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
           striking = null;
         }
       },
-      guarded: (n) => {
-        const fire = fires.length - 1;
-        const last = guards.at(-1);
+      guarded: (n, by) => {
+        const fire = by === undefined ? fires.length - 1 : fires.findLastIndex((f) => f.uid === by);
         if (fire < 0 || n <= 0) return;
-        if (last?.fire === fire) last.n += n;
+        // A card that fired twice is owed twice (Brace): each to a fire of its own, the one with the least so far.
+        const given = guards.filter((g) => (by === undefined ? g.fire === fire : g.card === by));
+        if (given.length > 0) given.reduce((a, b) => (b.n < a.n ? b : a)).n += n;
         else guards.push({ card: fires[fire]!.uid, fire, n });
       },
-      counts: (card, count, n) => void ((counts[card] ??= {})[count] = n),
+      counts: (card, count, n) => {
+        const read = (counts[card] ??= {});
+        read[count] = FOE_KINDS.some((k) => k === count) ? Math.max(n, read[count] ?? 0) : n;
+      },
     },
     () => {
       seen.open("endTurn", "Forecast of the Work");
@@ -222,6 +229,8 @@ export type FoesTurn = {
   readonly hits: readonly { readonly foe: number; readonly amount: number; readonly by: "wall" | "guard" }[];
   readonly walls: readonly { readonly uid: number; readonly health: number; readonly back: number }[];
   readonly guard: number;
+  /** The health each foe's Cracks take as its turn starts, with those a foe before it left it (Fault Line). */
+  readonly bites: readonly { readonly foe: number; readonly n: number }[];
   /** What the foes' own rules do to her things in their turn, in order (2026-12-22, course/foes). */
   readonly signs: readonly FoeSign[];
 };
@@ -235,8 +244,8 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
   const hits: { foe: number; amount: number; by: "wall" | "guard" }[] = [];
   let by: "wall" | "guard" = "wall";
   const left = encSim({ game, state: after, log: createLog(false) });
-  const signs: FoeSign[] = [];
-  if (left.enc.outcome !== null) return { hits, walls: [], guard: 0, signs };
+  const signs: FoeSign[] = [], bites: { foe: number; n: number }[] = [];
+  if (left.enc.outcome !== null) return { hits, walls: [], guard: 0, bites, signs };
   const walls = new Map(courseOf(left).built.map((b) => [b.uid as number, { uid: b.uid as number, health: b.health, back: 0 }]));
   const struck = new Set<number>();
   let guard = left.enc.player.block;
@@ -247,6 +256,7 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
       const sign = signIn(e);
       if (sign !== null) signs.push(sign);
       if (e.e === "hit" && e.target.unit === "enemy") hits.push({ foe: e.target.uid as number, amount: e.amount, by });
+      if (e.e === "hp" && e.unit.unit === "enemy" && e.cause === "bleeding") bites.push({ foe: e.unit.uid as number, n: -e.delta });
       if (e.e === "block" && e.unit.unit === "player") guard = e.after;
       const wall = e.e === "mech" && e.by === COURSE ? walls.get(e.about?.card ?? -1) : undefined;
       if (e.e !== "mech" || wall === undefined || (e.ev !== "walled" && e.ev !== "rebuilt")) return;
@@ -259,5 +269,5 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
       strikeFromBehind(es, courseOf(es));
     },
   });
-  return { hits, walls: [...struck].map((uid) => walls.get(uid)!), guard: guardKept(courseOf(left), dataFn(game), guard), signs };
+  return { hits, walls: [...struck].map((uid) => walls.get(uid)!), guard: guardKept(courseOf(left), dataFn(game), guard), bites, signs };
 }

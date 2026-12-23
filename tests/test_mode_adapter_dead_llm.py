@@ -84,6 +84,7 @@ class _StubSession:
     _game_log: list = field(default_factory=list)
     _consecutive_timeouts: int = 0
     on_state_change: Optional[Callable] = None
+    home: Optional[asyncio.AbstractEventLoop] = None
     mode: str = "bot_vs_bot"
 
     def _record_frame(self, action: Optional[dict] = None) -> None:

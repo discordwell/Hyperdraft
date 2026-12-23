@@ -9,9 +9,11 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSyn
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { noir } from "@yard/content-noir";
+import { CAST_AS } from "../src/assets/cast.ts";
 import { hashed } from "../src/shared/assets/carried.ts";
+import { namesOf } from "../src/shared/assets/catalog.ts";
 import "../src/shared/assets/drawings.ts";
-import { artBase, artStatus, catalogRow, initAssets, resolveAsset } from "../src/shared/assets/resolve.ts";
+import { artBase, artStatus, catalogRow, initAssets, isReal, resolveAsset } from "../src/shared/assets/resolve.ts";
 import { skin } from "../src/shared/theme/skin.ts";
 import { carried } from "./carry.ts";
 import { paintOf } from "./paint-names.ts";
@@ -66,7 +68,10 @@ const counts = { real: 0, standin: 0, drawn: 0, none: 0 };
 function fileOf(key: string): string | null {
   const hit = resolved.get(key);
   if (hit !== undefined) return hit;
-  const r = catalogRow(key) === null ? null : resolveAsset(key, catalogRow(key)!.act ?? 1);
+  // Somebody of the new fights is shown as his own painting has him, whoever's body he still fights in.
+  const own = key.replace(/^(?:char\/(\w+)\/idle|person\/(\w+))$/, "own/$1$2");
+  const at = own !== key && isReal(own) ? own : key;
+  const r = catalogRow(at) === null ? null : resolveAsset(at, catalogRow(at)!.act ?? 1);
   let file: string | null = null;
   if (r === null || r.url === null) counts.none++;
   else if (r.url.startsWith("data:")) {
@@ -82,6 +87,15 @@ function fileOf(key: string): string | null {
   return file;
 }
 
+/** Of an enemy whose kind is several people, each in a painting of his own, everybody but the one his page's picture shows. */
+const others = new Map<string, Set<string>>();
+for (const c of Object.values(noir.content.cases))
+  for (const e of [c.enemies, ...c.waves.map((w) => w.enemies)].flat()) {
+    const him = e.cast?.cast === "fixed" ? CAST_AS[e.cast.name] : undefined;
+    for (const who of [...(him === undefined ? [] : [him]), ...namesOf(e.enemy)])
+      if (who !== namesOf(e.enemy)[0] && isReal(`own/${who}`)) others.set(e.enemy, (others.get(e.enemy) ?? new Set()).add(who));
+  }
+
 copyFileSync(join(client, "scripts/wiki-paint.js"), join(wiki, "assets/paint.js"));
 
 let pages = 0;
@@ -90,6 +104,11 @@ for (const page of htmlFiles(wiki)) {
   if (!html.includes("data-art=")) continue;
   const up = `${relative(dirname(page), dist).split("\\").join("/")}/`;
   const filled = html
+    .replace(/(<span class="pic pic-figure[^"]*">)<img data-art="char\/(\w+)\/idle"([^>]*>)<\/span>/g, (all, frame: string, id: string, rest: string) => {
+      const more = [...(others.get(id) ?? [])].map((who) => `${frame}<img data-art="own/${who}"${rest}</span>`);
+      // In the one picture's place: under each other beside the facts, and beside each other on a phone.
+      return more.length === 0 ? all : `<span style="display:grid;gap:12px;align-content:start;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">${all}${more.join("")}</span>`;
+    })
     .replace(/<img data-art="([^"]+)"/g, (all, key: string) => {
       const file = fileOf(key);
       if (file === null) return all;

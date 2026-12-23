@@ -4,7 +4,8 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Fetching } from "../src/art/ahead.ts";
-import { Ahead, plainOrder } from "../src/art/ahead.ts";
+import { AGAIN_MS } from "../src/art/again.ts";
+import { Ahead, comesNext, plainOrder } from "../src/art/ahead.ts";
 import { LOOK_MS, QUIET_LOOKS, askFor, awaited, forgetComing, hasCome, hasLanded, quiet } from "../src/art/coming.ts";
 import type { CardFace, GameClient, GameShape } from "../src/game.ts";
 
@@ -118,23 +119,43 @@ describe("the pictures that come next", () => {
     expect(l.asked).toEqual(["act1.a", "act2.a"]);
   });
 
-  it("ask once for one that will not load, and stop looking when every one is here", async () => {
+  it("ask again for one that does not come, each time later, pass it over after the third, and stop looking when every other is here", async () => {
     const l = line();
     const a = new Ahead(l.deps);
     a.next(() => ["gone", "b"]);
     await looks(QUIET_LOOKS);
-    await l.lands("gone", false);
+    for (const [n, ms] of AGAIN_MS.slice(0, 3).entries()) {
+      expect(l.asked).toEqual(Array.from({ length: n + 1 }, () => "gone"));
+      await l.lands("gone", false);
+      await vi.advanceTimersByTimeAsync(ms - 1);
+      expect(l.asked).toHaveLength(n + 1);
+      await vi.advanceTimersByTimeAsync(1);
+    }
     await l.lands("b");
     await looks(5);
-    expect(l.asked).toEqual(["gone", "b"]);
+    expect(l.asked).toEqual(["gone", "gone", "gone", "b"]);
     expect(vi.getTimerCount()).toBe(0);
     // The run moves on: it looks again.
     a.next(() => ["gone", "b", "c"]);
     await looks(QUIET_LOOKS);
-    expect(l.asked).toEqual(["gone", "b", "c"]);
+    expect(l.asked).toEqual(["gone", "gone", "gone", "b", "c"]);
     a.stop();
     expect(l.letGo).toEqual(["c"]);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  // Regression (2026-12-23): each one that did not come was passed over at once for the next, so a line down for a second
+  // or two went through the whole order, and nothing was fetched ahead for the rest of the visit.
+  it("go on where they were once the line is back", async () => {
+    const l = line();
+    new Ahead(l.deps).next(() => ["a", "b", "c", "d"]);
+    await looks(QUIET_LOOKS);
+    await l.lands("a", false);
+    await vi.advanceTimersByTimeAsync(AGAIN_MS[0]!);
+    await l.lands("a", false);
+    await vi.advanceTimersByTimeAsync(AGAIN_MS[1]!);
+    for (const u of ["a", "b", "c", "d"]) await l.lands(u);
+    expect(l.asked).toEqual(["a", "a", "a", "b", "c", "d"]);
   });
 });
 
@@ -192,5 +213,14 @@ describe("a game that gives no order of its own", () => {
     const things = ["card/ram.webp", "relic/bell.webp", null, "enemy/eel.idle.webp", "enemy/eel.hit.webp"];
     expect(plainOrder(game, false, pages)).toEqual(["panel/road.webp", ...things]);
     expect(plainOrder(game, true, pages)).toEqual(things);
+  });
+
+  it("has the title's and the new-run page's before any of them, and none of those once a run is on, as a game with an order of its own", () => {
+    const [near, intro, card] = [["https://here/hero.webp"], "panel/road.webp", "card/ram.webp"];
+    expect(comesNext(game, null, ["c:ram"], near)).toEqual([...near, intro, card]);
+    expect(comesNext(game, {}, ["c:ram"], near)).toEqual([card]);
+    const own = { ...game, nextPictures: (obs: unknown) => [obs === null ? "deck.webp" : "offer.webp"] };
+    expect(comesNext(own, null, ["c:ram"], near)).toEqual([...near, "deck.webp"]);
+    expect(comesNext(own, {}, ["c:ram"], near)).toEqual(["offer.webp"]);
   });
 });

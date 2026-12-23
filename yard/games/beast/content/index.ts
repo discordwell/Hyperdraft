@@ -21,7 +21,7 @@ import { ACT_DEFS, ACT_ENEMIES, CASES, FLAGS, LEADS } from "./fights.ts";
 import { INTRO } from "./intro.ts";
 import { BAG, CORNERED, COUNTED, PREFIX, trophyId } from "./keys.ts";
 import { PEOPLE, PLAN } from "./map.ts";
-import { NAN_DRAWS, NAN_TEN, RELICS } from "./relics.ts";
+import { NAN_DRAWS, NAN_SURE, NAN_TEN, RELICS } from "./relics.ts";
 import { STARSTRUCK_BPS, STATUSES } from "./statuses.ts";
 import { ENEMIES } from "./things.ts";
 import { beastTunings } from "../variants/index.ts";
@@ -91,7 +91,12 @@ const economy: Economy = {
   // could offer, a shelf of Nan's own, two of the cards only she sells (mechanics/cage/pool/nan.ts), at a fifth over a
   // card's price as Spire's colourless shelf costs over its class cards (uncommon 18, rare 36). One of her five at half
   // price, as Spire's shop puts one card on sale (the same notes).
-  fence: { cards: 5, relics: 3, halfPrice: 1, secondShelf: { cards: 2, price: { markup: 2000 } } },
+  // 2026-12-22 (the owner, BRIEF 5.103, that our games stop sharing one way of paying and selling; own.md): her lift
+  // brings those on trays, two things on each, bought whole or not at all: each trophy, and each of her own two, with one
+  // of the five beside it, never two cards of one kind of deck. The good thing comes with a card that takes room in the bag.
+  // 2026-12-22 (a first-time player, whom her shop put out on the map with 5 left and his second tray unseen): nothing
+  // ends the visit but LEAVE (core `FenceDef.stays`).
+  fence: { cards: 5, relics: 3, halfPrice: 1, secondShelf: { cards: 2, price: { markup: 2000 } }, trays: { kinds: Object.fromEntries(DECK_KINDS.flatMap((k) => k.cards.map((c) => [c, k.id]))) }, stays: "open" },
   // A3 r1 (synthesis 12.4, draft-1 10): a fight offers 55, 38 and 7 in a hundred (common, uncommon, rare) and a Hard room
   // 35, 45 and 20, for a pool of 35, 53 and 30 that A3 took past the probe's 49 (LN247; LN364 read the probe's odds of 60,
   // 35 and 5 at 61, 36 and 16 percent of runs showing a given one). A boss offers rares only (B5.14-rarity-boss): core
@@ -105,6 +110,8 @@ const economy: Economy = {
   offerSize: 3,
   // A Hard fight pays a trophy among its reward (12.6): a choice of two, as the chassis's elite.
   eliteRelicOffer: 2,
+  // 2026-12-22: a trophy left comes again only when the others are too few.
+  leftLast: true,
   // The lead board's numbers: a run on the plan reads none of them (core run/map.ts).
   daysPerAct: 12,
   offDutyPerAct: 0,
@@ -167,13 +174,11 @@ const content: Content = {
   starterDeck: STARTER.map(kindId),
   hardJunk: BUFFERING.id,
   map: PLAN,
-  // Nan's things (8.4; LN125; ask T5-nan-take): her scene after the first fight ends "Take one.", and the run offers
-  // them there, after the first fight's own rewards, under `words.opening`. A3 r2 (LN340, LN364; ask A3-nan-draw): three
+  // Nan's things (8.4; LN125; ask T5-nan-take): her scene ends "Take one.", and it plays as the run offers them, over
+  // them, so he meets her before he takes one (a player, 2026-12-23: it played once one was taken). They come after the first fight's own rewards, under `words.opening`. A3 r2 (LN340, LN364; ask A3-nan-draw): three
   // of her ten, drawn by the run's key (core `FirstChoice.drawRelics`), so no run counts on a given one.
-  firstChoice: { at: "firstFight", relics: NAN_TEN.map(trophyId), drawRelics: NAN_DRAWS },
-  // Every trophy offer can be left, a Hard fight's as Nan's and the Stores' (T5 r7, looker-screen S7 and looker-first-timer
-  // F7; ask T5-trophy-leave, answered by core's `leaveRelics`; LN321, LN324: an offer a strong player sometimes refuses).
-  leaveRelics: "any",
+  // One of the three always does something for the starting deck (2026-12-22).
+  firstChoice: { at: "firstFight", relics: NAN_TEN.map(trophyId), drawRelics: NAN_DRAWS, sureRelics: NAN_SURE.map(trophyId), scene: "a1-home" },
   // The run's introduction, the story's first two scenes, printed by the text game before the first screen (T5 r8,
   // looker-screen S2; ask T5-text-intro: a game whose intro lived only in its client moves it into its pack).
   intro: INTRO,
@@ -242,8 +247,8 @@ const words: Partial<Words> = {
   keptWhy: "Nan keeps one of each in every deck, because every cage needs bars, a calm and a noise",
   // LN229 (ask T5-close-speaker): a room's closing line is the Beast's, named as his way-in line is.
   toldBy: "hero",
-  // LN229 (ask T7-unknown-ahead): every Unknown room of the three acts deals a fight (content/fights.ts, kind `odd`).
-  unknownHolds: "a fight",
+  // LN229 (ask T7-unknown-ahead): an Unknown room is one hand long or a fight (content/map.ts `PLAN.some`).
+  unknownHolds: "one hand to win something with, or a fight",
   // LN125: the line over Nan's three things, the run's first choice (`firstChoice`).
   opening: "Nan has kept these for sixty years. Take one:",
   // 2026-12-13, beast LN356 (maintainer): "the words state exhaust 'Used up'": the pile line says it as every card does
@@ -261,6 +266,8 @@ const words: Partial<Words> = {
  */
 export const game: Game = {
   content,
+  // A run saved on an earlier build goes on (client/engine.tsx `goesOn`): the game changes several times a day.
+  anyBuild: true,
   rules: { ...rules, mechanics: { defining: cage, risk: dare } },
   tunings: withDeals(beastTunings(content), DEALS),
   statuses: STATUSES,

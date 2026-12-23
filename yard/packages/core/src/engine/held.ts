@@ -12,10 +12,10 @@ import { toDiscard, toExhausted } from "./zones.ts";
 
 const heldOf = (es: EncSim, uid: CardUid) => faceOf(es.game, es.run, uid)?.held;
 
-/** Where a card goes once it is pitched: to the discard pile, out of the fight for one that will not keep, and out of the run for whoever owed you one. */
+/** Where a card goes once it is pitched: to the discard pile, out of the fight for one that will not keep or can be handed over once, and out of the run for whoever owed you one. */
 export function putAway(es: EncSim, uid: CardUid): void {
   if (isFavor(es.run, uid)) spendFavor(es, uid);
-  else if (heldOf(es, uid) === undefined) toDiscard(es, uid);
+  else if (heldOf(es, uid) === undefined && faceOf(es.game, es.run, uid)?.once !== true) toDiscard(es, uid);
   else toExhausted(es, uid);
 }
 

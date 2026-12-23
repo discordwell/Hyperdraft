@@ -30,7 +30,6 @@ import { Fight, figureRect, playsOf, stageDropLook } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
 import { LandMark, chipsIn, moreChipW } from "../line.tsx";
-import { CUT_WORDS, debtMeans } from "../offer.tsx";
 import { nameInSight, nameNeeds } from "../phone/fight.tsx";
 import { KEY_APART_H } from "../phone/pages.tsx";
 import type { Shape } from "../shape.tsx";
@@ -98,37 +97,6 @@ describe("a foe's word to the line or the debt (looker-rules 2)", () => {
     expect(chips.map((c) => c.glyph)).toContain("net");
     expect(chips.find((c) => c.glyph === "net")!.n).toBe(25);
     expect(MECH_NUMBERED.has("net")).toBe(true);
-  });
-});
-
-// ---- first-timer 1: a fight won with a debt unpaid took most health, said only to a screen reader -----------------------------
-
-describe("the cut a debt left unpaid takes (first-timer 1)", () => {
-  const cut = debtTuning(game).cut.maxHp;
-  it("is said wherever the debt is explained: the offer's and the crack's words, and the Debt term", () => {
-    expect(debtMeans("session")).toContain(CUT_WORDS);
-    expect(CUT_WORDS).toContain(`${cut} of your most health`);
-    expect(terms.terms.find((t) => t.id === "debt")!.short).toContain(`${cut} of your most health`);
-  });
-
-  it("is said on the reward pages of the fight that took it, with its coin, a hard fight's part page and card page both", () => {
-    const run = { gold: 50, maxHp: 70 };
-    const won = wonOf({ before: { screen: { view: "encounter" }, run }, after: { screen: { view: "reward" }, run: { gold: 69, maxHp: 66 } } }, { won: null, cut: null });
-    expect(won).toEqual({ won: 19, cut: 4 });
-    expect(wonOf({ before: { screen: { view: "reward" }, run }, after: { screen: { view: "reward" }, run } }, won)).toEqual(won);
-    expect(wonOf({ before: { screen: { view: "reward" }, run }, after: { screen: { view: "map" }, run } }, won)).toEqual({ won: null, cut: null });
-  });
-
-  it("draws the fight won, its coin and the cut on a hard fight's part page", () => {
-    const f = scripted.find((x) => x.save !== null && pageObs(storeOf(x.save as GameState).getSnapshot().model)?.screen.view === "reward" && (pageObs(storeOf(x.save as GameState).getSnapshot().model)!.screen as { readonly choice?: { readonly choice: string } }).choice?.choice === "eliteRelic");
-    expect(f, "a scripted hard fight's part page").toBeDefined();
-    const store = storeOf(f!.save as GameState);
-    // The step that won the fight is not replayed by a frame: the model is given what that step leaves (`wonOf`).
-    const model = { ...store.getSnapshot().model, won: 19, cut: 4 };
-    const box = desk();
-    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(views.reward, { box, model, send: () => undefined }))));
-    expect(html).toContain('data-region="won"');
-    expect(html).toContain('data-won-cut="4"');
   });
 });
 
@@ -421,7 +389,7 @@ describe("the map key's Fight (first-timer 3)", () => {
       // Every stop ahead worded Fight is of this kind, so the key names Fight by it.
       const stops = map.stops.map((x) => (map.kinds[x.kind] === map.kinds["fight"] ? { ...x, kind } : x));
       const box = desk();
-      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(MapKey, { map: { ...map, stops }, faces }))));
+      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(MapKey, { map: { ...map, stops }, faces, act: 1 }))));
       const item = html.match(new RegExp(`data-key-stop="${kind}"[\\s\\S]*?</span></span>`))?.[0] ?? "";
       expect((item.match(/data-glyph="face-/g) ?? []).length, kind).toBe(faces.length);
     }
@@ -439,7 +407,7 @@ describe("a fix's words (first-timer 12)", () => {
   it("are each fix's tooltip on the Fix page", () => {
     const f = frameOf("fix");
     const html = pageOf(f.save as GameState, desk(), f.tags);
-    const fixes = tagsWith(html, "data-action-key").filter((t) => /data-tip="Fix /.test(t));
+    const fixes = tagsWith(html, "data-control").filter((t) => /data-tip="Fix /.test(t));
     expect(fixes.length).toBeGreaterThan(0);
     for (const t of fixes) expect(t).toMatch(/data-tip-line="(It costs|Now: |It becomes)/);
   });

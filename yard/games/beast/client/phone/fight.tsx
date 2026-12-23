@@ -31,7 +31,7 @@ import type { Floor } from "../fallen.tsx";
 import type { Placed, ThingStand } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
-import { lastRoom, sharesOf } from "../shares.ts";
+import { HUDDLE, cagedSpots, lastRoom, sharesOf } from "../shares.ts";
 import { fightBarSlots } from "./bar.tsx";
 import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
@@ -71,9 +71,8 @@ export const LINE_GAP = 4;
 export const CROWD_SHARE = LINE.least + LINE_GAP;
 /** His channel's mark in the stage's top right corner. */
 export const MARK = 28;
-/** The desk's figure measures (table.tsx), kept: a box at least 0.3 of the height each side, the cage's huddle. */
+/** The desk's figure measures (table.tsx), kept: a box at least 0.3 of the height each side, the cage's huddle (shares.ts). */
 const BOX_HALF = 0.3;
-export const HUDDLE = 0.35;
 const THING_SCALE = 0.9;
 const CAGE_LEAST = 0.5;
 const CAGE_MOST = 1.08;
@@ -283,24 +282,18 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
 
   // The things in the cage, huddled inside its bars (table.tsx's rule), the cage as tall as what stands in it, its top
   // under the room its things' intents take over it (none in a crowd: theirs are in their lines).
-  const inCage = i.roster.filter((uid) => i.stands.get(uid) === "cage");
   const cageRoom = cageTo - cageFrom - 2 * CAGE_PAD;
   const cageMost = Math.min(heroH * CAGE_MOST, ground + 2 - capBottom - (crowded ? 4 : INTENT_ROOM));
   const tall = (uid: number): number => Math.min(styled(uid), cageMost - 2 * CAGE_PAD);
   // Each as wide as the box it stands in (`boxOf`: at least BOX_HALF of its height each side), so a figure drawn narrower
   // than that (the Director) is not huddled past the bars.
-  const wide = inCage.map((uid) => 2 * Math.max(BOX_HALF, size(uid).reach) * tall(uid));
-  const span = wide.reduce((a, x, k) => a + x - (k === 0 ? 0 : HUDDLE * Math.min(x, wide[k - 1]!)), 0);
-  const fit = span <= cageRoom ? 1 : cageRoom / span;
-  let at = cageFrom + CAGE_PAD + (cageRoom - span * fit) / 2;
+  const { inCage, fit, x: middle } = cagedSpots(i, cageRoom, (uid) => 2 * Math.max(BOX_HALF, size(uid).reach) * tall(uid));
   let high = Math.min(cageMost, heroH * CAGE_LEAST);
-  inCage.forEach((uid, k) => {
-    const w = wide[k]! * fit;
-    if (k > 0) at -= HUDDLE * Math.min(w, wide[k - 1]! * fit);
+  inCage.forEach((uid) => {
+    const at = cageFrom + CAGE_PAD + middle.get(uid)!;
     const home = homeStands.get(uid)!;
     const height = tall(uid) * fit;
-    const s: Stand = { id: thingFigure(uid), feet: { x: at + w / 2, y: ground }, height, intent: crowded ? home.intent : { x: at + w / 2, y: ground - height * (1 + (size(uid).air ?? 0)) - 4 } };
-    at += w;
+    const s: Stand = { id: thingFigure(uid), feet: { x: at, y: ground }, height, intent: crowded ? home.intent : { x: at, y: ground - height * (1 + (size(uid).air ?? 0)) - 4 } };
     high = Math.max(high, Math.min(cageMost, s.height + 2 * CAGE_PAD));
     stands.set(s.id, s);
     things.push({ figure: s.id, box: boxOf(s, size(uid).reach), uid, stand: "cage" });

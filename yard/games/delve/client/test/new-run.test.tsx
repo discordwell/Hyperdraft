@@ -34,12 +34,21 @@ function page(screen: "title" | "newRun", w: number, h: number): string {
 describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
   // The owner's fresh player, 2026-12-22: nothing said what Hard changes. The pack's own numbers say it.
   it("says what Hard does: the healing it takes and the card it adds, by the pack's own numbers", () => {
-    const heal = game.content.economy.healAfterCase;
     const said = page("newRun", 1440, 900).match(/aria-label="HARD: ([^"]*)"/)![1]!;
-    expect(said).toContain(`${heal.hard} health, not ${heal.regular}`);
+    // 2026-12-23: Acts 2 and 3 give back less than Act 1 (content/index.ts `HARD_HEALS`), and the page says each.
+    expect(said).toContain("A won fight gives back 12 health, 8 in Act two and 6 in Act three, not 18.");
     expect(said).toContain("Rubble");
     // Act one is on Hard as Regular has it (content/hard.ts), so the line may not say otherwise.
     expect(said).toContain("Foes hit harder from Act two on.");
+  });
+
+  // Regression (a fresh player, 2026-12-22): six unknown marks in a panel, each "Not met yet", were the widest thing on the page.
+  it("says in one small line what a win on Hard opens, and draws no mark of a wager not met", () => {
+    for (const [w, h] of SIZES) {
+      const m = page("newRun", w, h);
+      expect(m).toContain("Win on Hard and your next run can take a wager.");
+      expect(m).not.toContain("data-deal-mark");
+    }
   });
 
   it("stands in the title's voxel scene, with the choice of Regular or Hard over it", () => {

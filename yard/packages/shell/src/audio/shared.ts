@@ -6,15 +6,19 @@
 // mechanics are heard with nothing written for them. What no beat says is read from the engine's own events, which
 // every game on it logs: a card leaving the hand to be played, and a fight or a run ending.
 
-import type { AudioBed, AudioSound, Beat, EventOf, GameAudio, GameShape } from "../game.ts";
-import type { SharedSound } from "./patches.ts";
+import type { AudioBed, AudioSound, Beat, EventOf, GameAudio, GameShape, SoundAsk, Touch, Touched } from "../game.ts";
+import type { Patch, SharedSound } from "./patches.ts";
 import { SHARED_PATCHES } from "./patches.ts";
 import { Synth, takeSeed } from "./synth.ts";
 
-/** The nine, drawn in the page: each take seeded as the audio report's renderer seeds it, so the page plays what the report measured. */
-export const SHARED_SOUNDS: Readonly<Record<SharedSound, AudioSound>> = Object.fromEntries(
-  Object.entries(SHARED_PATCHES).map(([id, p]): [string, AudioSound] => [id, { bus: "effects", variants: p.variants, ms: p.ms, level: p.level, draw: (ctx, variant) => p.draw(new Synth(ctx, takeSeed(id, variant))) }]),
-) as Record<SharedSound, AudioSound>;
+/** Patches as sounds drawn in the page: each take seeded as the audio report's renderer seeds it, so the page plays what the report measured. */
+export const soundsFrom = <K extends string>(patches: Readonly<Record<K, Patch>>): Readonly<Record<K, AudioSound>> =>
+  Object.fromEntries(
+    Object.entries<Patch>(patches).map(([id, p]): [string, AudioSound] => [id, { bus: "effects", variants: p.variants, ms: p.ms, level: p.level, draw: (ctx, variant) => p.draw(new Synth(ctx, takeSeed(id, variant))) }]),
+  ) as Record<K, AudioSound>;
+
+/** The nine. */
+export const SHARED_SOUNDS: Readonly<Record<SharedSound, AudioSound>> = soundsFrom(SHARED_PATCHES);
 
 /** The piles every game names alike in its card beats. Any other zone is the game's own place in play: a line, a car, a bench. */
 const PILES: ReadonlySet<string> = new Set(["draw", "discard", "exhausted", "deck"]);
@@ -39,7 +43,8 @@ export function sharedBeat(b: Beat): SharedSound | null {
     case "status":
       return b.delta > 0 ? "status.bleed" : null;
     case "defeat":
-      return "case.floor";
+      // One that goes over to lie there lands a moment after its beat: its game asks for that sound itself, at its time.
+      return b.how === "down" ? null : "case.floor";
     default:
       return null;
   }
@@ -64,6 +69,13 @@ export function sharedEvent(e: { readonly e: string }): SharedSound | null {
   }
 }
 
+/** The player's hand: a card slid out of the row, a little brighter than one that flies, and slid back in, a little darker. A control's press is heard by what it does. */
+export function sharedTouch(what: Touch, on: Touched): SoundAsk | null {
+  if (on.kind !== "card") return null;
+  if (what === "lift") return { sound: "card.slide" satisfies SharedSound, rate: 1.25, gain: -8 };
+  return what === "back" || what === "refused" ? { sound: "card.slide" satisfies SharedSound, rate: 0.85, gain: -10 } : null;
+}
+
 /** A built track's files by its name, the format most browsers play first: what `import.meta.glob` finds in `audio/built/`. */
 export function bedsOf(built: Readonly<Record<string, string>>): Readonly<Record<string, AudioBed>> {
   const files = new Map<string, string[]>();
@@ -83,5 +95,5 @@ export function bedsOf(built: Readonly<Record<string, string>>): Readonly<Record
 export function sharedAudio<G extends GameShape>(built: Readonly<Record<string, string>>): GameAudio<G> {
   const beds = bedsOf(built);
   const track = Object.keys(beds)[0] ?? null;
-  return { sounds: SHARED_SOUNDS, beds, event: (e: EventOf<G>) => sharedEvent(e), beat: sharedBeat, bed: () => track };
+  return { sounds: SHARED_SOUNDS, beds, event: (e: EventOf<G>) => sharedEvent(e), beat: sharedBeat, touch: sharedTouch, bed: () => track };
 }

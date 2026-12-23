@@ -8,13 +8,14 @@ const cases = Object.values(content.cases);
 
 describe("the city", () => {
   it("places every case in a district, its spot inside that district's outline and no other's", () => {
-    for (const c of cases) {
+    const wrong = cases.flatMap((c) => {
       const w = noirCity.where[c.id];
-      expect(w, `${c.id} has no place on the map`).toBeDefined();
-      const own = noirCity.districts[w!.district].poly;
-      expect(inside(w!.spot, own), `${c.id}'s spot is outside ${w!.district}`).toBe(true);
-      for (const d of DISTRICT_IDS) if (d !== w!.district) expect(inside(w!.spot, noirCity.districts[d].poly), `${c.id}'s spot is also inside ${d}`).toBe(false);
-    }
+      if (w === undefined) return [`${c.id} has no place on the map`];
+      const [x, y] = w.spot;
+      const at = DISTRICT_IDS.filter((d) => inside(w.spot, noirCity.districts[d].poly));
+      return at.length === 1 && at[0] === w.district ? [] : [`${c.id} at ${x}, ${y} is in ${at.join(" and ") || "no district"}, not ${w.district}`];
+    });
+    expect(wrong).toEqual([]);
   });
 
   it("names only cases the content has", () => {

@@ -129,7 +129,7 @@ describe("a way out", () => {
   // piece and the words its close once used for its step's deed.
   it("never says its optional step was done", () => {
     const deeds: readonly (readonly [string, RegExp])[] = [
-      ["a1-drains", /\bcount/i],
+      ["a1-gym", /\bcount/i],
       ["a2-overtime", /\bprize/i],
       ["a2-lab", /\b(bed|nicer)\b/i],
       // Round 3's referee left this one open: "It still has one day to go." is false for a run that took the step.
@@ -202,6 +202,16 @@ describe("a room's lines", () => {
 
   it("name no kind of thing their room does not deal", () => {
     const wrong = PIECES.flatMap((p) => named(p).filter((k) => !dealt(p).includes(k)).map((k) => `${p.key}: names ${k}`));
+    expect(wrong).toEqual([]);
+  });
+
+  // Regression (a first-time player and the coordinator, 2026-12-22): clerks "in the filing cabinets" stood in the open, a
+  // guard "riding" a chair stood beside it, a clerk "under the one desk" had no desk, and a merge brought two of them back
+  // the same day. The stage stands every thing of a fight in one row on the floor, so a way in puts none of them in, on or
+  // under something. What stands behind another in that row may be said to.
+  it("put none of their things in, on or under something no picture draws", () => {
+    const PLACED = /\b(riding|hiding (in|under)|on the glass|in (both|the) doorways?|in the rafters|holding on to|at its desk|at the head of|over its head)\b/i;
+    const wrong = story.scenes.filter((s) => s.fight).flatMap((s) => (PLACED.exec(s.opening?.text ?? "") ?? []).slice(0, 1).map((w) => `${s.key}: ${w}`));
     expect(wrong).toEqual([]);
   });
 

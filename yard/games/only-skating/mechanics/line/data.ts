@@ -3,11 +3,14 @@
 // by its name. The rest of the module reads content only through these functions; a definition is never changed in
 // place, so a card's data is parsed once per definition and the search's many landings read it cheaply.
 
-import type { CardDef, CardFace, CardId, CaseId, EnemyId, Game, Json, MechFault, RunState } from "../../../../packages/core/src/index.ts";
+import type { CardDef, CardFace, CardId, CaseId, EnemyId, Game, Json, MechFault, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { parties } from "../../bible/story.ts";
+import type { CardKey, PartKey } from "../../content/keys.ts";
 import { part } from "../../content/keys.ts";
-import type { Bar, CardFx, CardLine, CaseLine, FoeLine, Kind, SpotShape } from "../types.ts";
+import { debtRunOf } from "../state.ts";
+import type { Bar, CardFx, CardLine, CaseLine, FoeLine, Kind, LineTuning, Notches, SpotShape } from "../types.ts";
 import { CARD_ACTS, HABIT_KEYS, KINDS, LINE, READER_COUNTS, SHAPE_KIND, barOf, barSize, emptyBar } from "../types.ts";
+import { countedLine, countsTimes } from "./boards.ts";
 import { POOL } from "./cards.ts";
 import { ACTS, COUNTS, IFS, MOMENTS, PURSES } from "./effects.ts";
 import { lineTuning } from "./tuning.ts";
@@ -104,28 +107,49 @@ export function cardFxOf(card: CardDef): CardFx | null {
   return out;
 }
 
+/** What playing a card costs her, to show on it: its cost, or all the energy she holds for one whose words spend it all (Full Send). */
+export function costShown(card: CardDef | undefined, tier: number, cost: number | null, her?: Her): number | null {
+  const all = card !== undefined && her?.energy !== undefined && (cardFxOf(card)?.fx[at(tier)] ?? []).some((c) => c.purse === "energy" && c.spend === "all");
+  return all ? Math.max(cost ?? 0, her.energy) : cost;
+}
+
 /** The kind a card is filed under, a Style's too, or null for a plain card and one the line knows nothing of. */
 export function kindOf(card: CardDef): Kind | null {
   const raw = card.type === "junk" ? undefined : card.mech?.[LINE];
   return isObj(raw) && fxProblem(raw) === null ? (raw["kind"] as Kind | null) : null;
 }
 
-/** The kind she holds fewest of, by the cards filed under each; the first of those that tie. */
-export function fewestKind(deck: readonly CardDef[]): Kind {
+/** The kind she holds most of, by the cards filed under each; the first of those that tie. */
+export function mostKind(deck: readonly CardDef[]): Kind {
   const n = emptyBar();
   for (const c of deck) {
     const k = kindOf(c);
     if (k !== null) n[k] += 1;
   }
-  return [...KINDS].sort((a, b) => n[a] - n[b])[0]!;
+  return [...KINDS].sort((a, b) => n[b] - n[a])[0]!;
 }
 
-/** Whether she may be offered a card: under the No Skating Sign, none of the kind she holds fewest of. */
+/** Whether she may be offered a card: under the No Skating Sign, only the kind she holds most of, and cards of no kind. */
 export function lineOffersCard(game: Game, run: RunState, card: CardId): boolean {
   if (!run.relics.includes(part("no_skating_sign"))) return true;
   const deck = Object.values(run.deck).flatMap((c) => game.content.cards[c.card] ?? []);
-  return kindOf(game.content.cards[card]!) !== fewestKind(deck);
+  const kind = kindOf(game.content.cards[card]!);
+  return kind === null || kind === mostKind(deck);
 }
+
+/** The parts that only do something beside something else of hers, and what: none is offered to a run without it. */
+const WANTS: Readonly<Partial<Record<PartKey, (game: Game, run: RunState) => boolean>>> = {
+  // A Style to have out.
+  pro_model: (game, run) => Object.values(run.deck).some((c) => game.content.cards[c.card]?.type === "habit"),
+  // A Bailiff to turn on somebody, or one who is on her side already.
+  crossed_ledger: (_game, run) => (debtRunOf(run)?.blessings.length ?? 0) > 0,
+  // A blessing, whose debt may still be paid.
+  cracked_deck: (_game, run) => (debtRunOf(run)?.blessings.length ?? 0) > 0,
+  gods_wheels: (_game, run) => (debtRunOf(run)?.blessings.length ?? 0) > 0,
+  // A deck small enough to go round in a fight.
+  worn_in_deck: (_game, run) => Object.keys(run.deck).length <= 15,
+};
+export const lineOffersRelic = (game: Game, run: RunState, relic: RelicId): boolean => WANTS[relic as string as PartKey]?.(game, run) ?? true;
 
 /** Why a foe's line data does not parse, or null. */
 function foeLineProblem(raw: Json | undefined): string | null {
@@ -150,7 +174,7 @@ function caseLineProblem(raw: Json | undefined): string | null {
   const kinds = raw["kinds"];
   if (!Array.isArray(kinds) || kinds.length === 0 || kinds.some((k) => !(KINDS as readonly unknown[]).includes(k))) return "its kinds are not a list of kinds";
   if (new Set(kinds).size !== kinds.length) return "it names a kind twice";
-  if (raw["ultimate"] !== undefined && raw["ultimate"] !== "always" && raw["ultimate"] !== "codex") return `its Ultimate bonus ${String(raw["ultimate"])} is neither always nor codex`;
+  if (raw["ultimate"] !== undefined && raw["ultimate"] !== "always") return `its Ultimate bonus ${String(raw["ultimate"])} is not always`;
   if (raw["park"] !== undefined && raw["park"] !== true) return "its park mark is not true";
   return null;
 }
@@ -165,19 +189,34 @@ export function caseLineOf(game: Game, kase: CaseId): CaseLine | null {
 const at = (tier: number): 0 | 1 => (tier > 0 ? 1 : 0);
 
 /** What a card prints at a tier, as a bar (its own print, before Wind Up, a part, a blessing or the Ultimate bonus). */
-export function symbolsAt(d: CardLine, tier: number): Bar {
+export function symbolsAt(d: Pick<CardLine, "symbols">, tier: number): Bar {
   return barOf(d.symbols[at(tier)]);
 }
 
 /** A card that prints no symbol at that tier: its points add after spin (promise 11). */
-export function isPlain(d: CardLine, tier: number): boolean {
+export function isPlain(d: Pick<CardLine, "symbols">, tier: number): boolean {
   return barSize(symbolsAt(d, tier)) === 0;
 }
 
-/** What a line card is with the parts she holds, on the ground she is on (`spot` the first kind it favours, null off a fight): a plain card is a trick of that kind under Locals Only, and a trick has more points under Heavy Wheels (`more`). Its words and its icons both read it. */
-export function lineHeld(game: Game, d: CardLine, tier: number, held: readonly string[], spot: Kind | null): { readonly d: CardLine; readonly more: number } {
-  const local = spot !== null && isPlain(d, tier) && held.includes("locals_only") ? { ...d, kind: spot, symbols: [{ [spot]: 1 }, { [spot]: 1 }] as const } : d;
-  return { d: local, more: !isPlain(local, tier) && held.includes("heavy_wheels") ? lineTuning(game).parts.heavyPoints : 0 };
+/** What changes a card of hers: the parts she holds, the first kind the ground she is on favours (null off a fight), and the points each of her cards has for good. */
+export type Her = { readonly relics: readonly string[]; readonly spot: Kind | null; readonly notches: Notches; /** The energy she holds, in a fight. */ readonly energy?: number };
+/** Nobody's: a card as it is printed. */
+export const PRINTED: Her = { relics: [], spot: null, notches: {} };
+
+/** What Heavy Wheels add to a trick, by the cost printed on it: something to any, and far more to a dear one. */
+export function heavyPoints(t: LineTuning, key: string, tier: number): number {
+  const cost = POOL[key as CardKey]?.cost[at(tier)] ?? 0;
+  return cost >= t.parts.heavyCost ? t.parts.heavyPoints : t.parts.heavyLight;
+}
+
+/** What a line card is in her hands (`uid` where it is one of her own): a plain card is a trick of the spot's kind under Locals Only, and one of that kind has more points; any trick has more under Heavy Wheels, and any for each notch of its own (`more`). Its points are as they count on her board (`boards.ts`). Its words and its icons both read it. */
+export function lineHeld(game: Game, printed: CardLine, tier: number, her: Her, uid?: number): { readonly d: CardLine; readonly more: number } {
+  const { spot, relics } = her;
+  const d = countedLine(game, spot !== null && isPlain(printed, tier) && relics.includes("locals_only") ? { ...printed, kind: spot, symbols: [{ [spot]: 1 }, { [spot]: 1 }] as const } : printed);
+  if (isPlain(d, tier)) return { d, more: 0 };
+  const local = spot !== null && d.kind === spot && relics.includes("locals_only") ? lineTuning(game).parts.localsPoints : 0;
+  const more = local + (relics.includes("heavy_wheels") ? heavyPoints(lineTuning(game), d.key, tier) : 0) + (uid === undefined ? 0 : (her.notches[uid] ?? 0));
+  return { d, more: more * countsTimes(game, true) };
 }
 
 /** A card's points at a tier, as its data says them. */

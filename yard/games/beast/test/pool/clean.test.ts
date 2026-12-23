@@ -238,7 +238,7 @@ describe("Put Up Bars+ and Duck+ read the cage as it stands", () => {
     expect(said(s, 1)).toContain("Gain 5 Block, and 2 more for each panic calmed (13 now).");
     expect(blockIn(play(s, uidOf(s, 1)).state)).toBe(13);
     const dive = stand("eyes_alone", [["stage_dive", 0]], { change: (_es, c) => void (c.noise = 5) });
-    expect(said(dive, 0)).toBe("Frighten a thing 4, and 4 more for each point of big noise this turn (24 now), but never past its nerve. Quiet.");
+    expect(said(dive, 0)).toBe("Frighten a thing 4, and 4 more for each point of big noise (24 now), but never past its nerve. Quiet.");
   });
 
   it("a clean break is worth more bars than a panicked one: a Duck first makes the same Put Up Bars+ pay for a thing at 1 panic", () => {
@@ -293,11 +293,17 @@ describe("There, There holds one big clean break", () => {
     expect(pushIn(put(again, "there_there").state)).toBe(5 + 7 + 4);
   });
 
-  it("the better face calms it and halves its push, whatever panic it had", () => {
-    const s = stand("eyes", [["there_there", 1]], { caged: { 0: 40, 1: 0 } });
-    const after = put(s, "there_there").state;
-    // Half of 11, rounded down, and the moth's 4.
-    expect([pushIn(s), pushIn(after), halvedNow(cageIn(after), thingAt(after, 0))]).toEqual([11 + 40 + 4, 5 + 4, true]);
+  it("the better face calms it, and halves the push of everything in the cage with no panic then", () => {
+    // Half of the Eyes' 11 and of the moth's 4, each rounded down; the guard's 2 panic keeps its push whole.
+    const s = stand("mixed", [["there_there", 1]], { caged: { 0: 40, 1: 2, 2: 0 } });
+    const r = put(s, "there_there");
+    expect([pushIn(s), pushIn(r.state)]).toEqual([11 + 40 + 7 + 4, 5 + 7 + 2]);
+    expect([0, 1, 2].map((i) => halvedNow(cageIn(r.state), thingAt(s, i)))).toEqual([true, false, true]);
+    expect(cageEvents(r.events).filter((e) => e.startsWith("clean:halved"))).toHaveLength(2);
+    // What runs in after it pushes its whole push.
+    const late = stand("eyes", [["there_there", 1]], { caged: { 0: 0 } });
+    const grown = edit(put(late, "there_there").state, (es, c) => putIn(es, c, es.enc.enemies[1]!.uid));
+    expect(pushIn(grown)).toBe(5 + 4);
   });
 
   it("a thing pushes half as hard once a turn: two on one thing halve it once", () => {

@@ -32,7 +32,7 @@ def test_card_pool_sizes_match_registries():
 def test_card_lookup_per_game():
     """Looking up a known card in each game returns the right `game` tag."""
     samples = {
-        "mtg": "Lightning Bolt",
+        "mtg": "Lightning Strike",
         "finance": "Coupon Bill Vault",
         "minecraft": "Bed",
         "pokemon": None,         # filled below

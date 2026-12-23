@@ -5,7 +5,7 @@
 // page draws a pay by. Unit: sim (U8).
 
 import { describe, expect, it } from "vitest";
-import { noir } from "@yard/content-noir";
+import { noir } from "./fixtures/first-game.ts";
 import type { ActionKey, CardDef, CardId, Economy, FenceDef, Game, GameState, Observation } from "@yard/core";
 import { newRun, observe, seed } from "@yard/core";
 import { assembleLog } from "@yard/protocol";

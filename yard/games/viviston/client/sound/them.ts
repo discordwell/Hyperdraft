@@ -4,7 +4,7 @@
 // one has looked: the Melk are iron and engines, the Bitaxi hollow bone and quick touches, the Court is hardly anything.
 
 import type { Drawn } from "./flesh.ts";
-import { closes, grains, gust, hit, inside, presses, some, stretch, strike, thud, wet } from "./flesh.ts";
+import { GIVES, closes, grains, gust, hit, inside, presses, some, stretch, strike, thud, wet } from "./flesh.ts";
 import type { Bench, Points } from "./kit.ts";
 import { BAR, PLATE, along, line, mix, struck } from "./kit.ts";
 import type { People } from "../peoples.ts";
@@ -87,13 +87,13 @@ const MELK = {
   },
   /** Plate that was flat gives a little, and says so. */
   "squeeze.melk": {
-    bus: "effects", takes: 2, ms: 1100, level: -2,
+    bus: "effects", takes: 2, ms: 950, level: -2,
     draw: (b, take, out) => {
       const g = near(b, 0.2, out);
       presses(b, take, b.gain(0.7, g));
-      grind(b, [[0.03, 70], [0.36, 96 + take * 10], [0.62, 66]], [[0.03, 0], [0.12, 0.7], [0.42, 0.85], [0.62, 0]], g);
-      bolts(b, 0.3, 0.75, 3, 0.42, g);
-      strike(b, 0.55, 0.5, { freq: 104 + take * 11, ratios: PLATE, ring: 0.4, secs: 0.5, hard: 0.22 }, g);
+      grind(b, [[0.01, 66], [GIVES, 104 + take * 10], [0.36, 58]], [[0.01, 0], [0.07, 0.6], [GIVES, 1], [0.25, 0.3], [0.36, 0]], g);
+      strike(b, GIVES + 0.005, 0.7, { freq: 104 + take * 11, ratios: PLATE, ring: 0.4, secs: 0.5, hard: 0.24 }, g);
+      bolts(b, GIVES + 0.05, 0.72, 3, 0.42, g);
     },
   },
   /** Something heavy hits it, out there: iron takes it, rings, and drops a bolt or two. The blow is at the very beginning. */
@@ -206,13 +206,13 @@ const BITAXI = {
   },
   /** Thin bones, close together, that begin to go. */
   "squeeze.bitaxi": {
-    bus: "effects", takes: 2, ms: 1000, level: -1.5,
+    bus: "effects", takes: 2, ms: 900, level: -1.5,
     draw: (b, take, out) => {
       const g = near(b, 0.2, out);
       presses(b, take, b.gain(0.7, g));
-      sings(b, [[0.02, 940], [0.4, 1330 + take * 80], [0.5, 1240]], [[0.02, 0], [0.34, 0.36], [0.43, 0.3], [0.5, 0]], g);
-      grains(b, 0.12, 0.66, 14, 420, 1500, 0.75, g, 1, 0.018);
-      for (const [at, f] of [[0.42, 340], [0.5, 262], [0.56, 208]] as const) tock(b, at + take * 0.02, f, 0.8, g);
+      sings(b, [[0.01, 940], [GIVES, 1330 + take * 80], [0.28, 1200]], [[0.01, 0], [GIVES - 0.02, 0.36], [0.21, 0.26], [0.28, 0]], g);
+      grains(b, GIVES, 0.62, 14, 420, 1500, 0.75, g, 1, 0.018);
+      for (const [at, f] of [[0, 340], [0.08, 262], [0.15, 208]] as const) tock(b, GIVES + at + take * 0.02, f, 0.8, g);
     },
   },
   /** Something heavy hits it: a hollow spar knocks, sings on, and small things fall about inside. */
@@ -296,13 +296,13 @@ const COURT = {
   },
   /** She presses, and it is she who gives; once, somewhere in it, there is a tick. */
   "squeeze.court": {
-    bus: "effects", takes: 2, ms: 1000, level: -3,
+    bus: "effects", takes: 2, ms: 900, level: -3,
     draw: (b, take, out) => {
       const g = near(b, 0.2, out);
       presses(b, take, b.gain(0.7, g));
-      stretch(b, 0.1, 0.5, [[0, 300], [0.5, 372 + take * 24]], [[0, 50], [0.4, 140], [0.5, 30]], 0.4, g);
-      tone(b, 0.1, 0.72, 0.55, out);
-      shutters(b, 0.5, 0.8, out);
+      stretch(b, 0.02, 0.22, [[0, 300], [0.17, 380 + take * 24]], [[0, 50], [0.15, 150], [0.22, 24]], 0.4, g);
+      tone(b, 0.02, 0.66, 0.55, out);
+      shutters(b, GIVES, 0.8, out);
     },
   },
   /** Something heavy hits it: one low blow, one shutter that jumps, and its tone for a moment. */

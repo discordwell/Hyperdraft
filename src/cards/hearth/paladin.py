@@ -6,8 +6,15 @@ R = "retainer"
 
 hero(P, "Lady Shirogane", "kamigawa/the_wandering_emperor", "Call many small soldiers. Light candles that make them strong.")
 token(P, R, "Retainer", 1, 1, 1, "", "kamigawa/kondas_hatamoto")
-power(P, "Call a Retainer", 2, "Summon a 1/1 Retainer.", "kamigawa/devoted_retainer",
-      lambda g, me, src, t: g.summon(me, R),
+
+
+def _lights(g, me, card):
+    """The Glows in the hearth."""
+    return sum(1 for x in g.sides[me].hearth if not x.down and (x.card.d.glow is not None or x.card.d.glow_aura is not None))
+
+
+power(P, "Call a Retainer", 3, "Summon a 1/1 Retainer. Costs 1 less for each Glow in your hearth.", "kamigawa/devoted_retainer",
+      lambda g, me, src, t: g.summon(me, R, 2 if g.lit(me, "levy") else 1), price=_lights,
       playable=lambda g, me: None if len(g.sides[me].board) < 6 else "Your side is full")
 
 
@@ -16,20 +23,30 @@ def retainers(g, me):
 
 
 minion(P, "banner_bearer", "Banner Bearer", 2, 2, 2,
-       "Your Retainers have +1 Attack. Glow: Your Retainers have +1 Attack.", "kamigawa/kondas_banner_bearer",
-       aura=lambda g, me, self, m: 1 if m.key == R else 0, glow_aura=lambda g, me, stone, m: 1 if m.key == R else 0,
+       "Your other minions have +1 Attack. Glow: Your Retainers have +1 Attack.", "kamigawa/kondas_banner_bearer",
+       aura=lambda g, me, self, m: 1 if m is not self else 0, glow_aura=lambda g, me, stone, m: 1 if m.key == R else 0,
        worth=1)
 
 spell(P, "muster", "Muster", 3, "Summon three Retainers. Ember: Summon a Retainer.", "kamigawa/imperial_recovery_unit",
       lambda g, me, src, t: g.summon(me, R, 3), ember=lambda g, me, card, t: g.summon(me, R))
 
-minion(P, "drill_captain", "Drill Captain", 4, 4, 4, "When played: Give your Retainers +1/+1.", "kamigawa/asari_captain",
-       play=lambda g, me, m, t: [g.buff(x, 1, 1) for x in retainers(g, me)])
+def _arrives(atk, hp, kw):
+    """What a Retainer gets as it is summoned."""
+    def do(g, me, it, seat, info):
+        if seat == me and info["minion"].key == R:
+            g.buff(info["minion"], atk, hp, kw)
+    return do
+
+
+minion(P, "drill_captain", "Drill Captain", 4, 4, 4,
+       "When played: Give your Retainers +1/+1. Glow: Your Retainers arrive with +1 Health.", "kamigawa/asari_captain",
+       play=lambda g, me, m, t: [g.buff(x, 1, 1) for x in retainers(g, me)], glow={"summoned": _arrives(0, 1, 0)})
 
 minion(P, "candle_priestess", "Candle Priestess", 3, 2, 4,
-       "At the end of your turn, restore 2 Health to your hero. Glow: The same.", "kamigawa/greater_kami_wakening",
-       on={"end": lambda g, me, m, seat, info: seat == me and g.heal(own_hero(g, me), 2, me)},
-       glow={"end": lambda g, me, stone, seat, info: seat == me and g.heal(own_hero(g, me), 2, me)}, worth=1)
+       "At the end of your turn, restore 2 Health to your hero and your minions. Glow: When the enemy's turn ends and you have no minion, summon two Retainers.",
+       "kamigawa/greater_kami_wakening",
+       on={"end": lambda g, me, m, seat, info: seat == me and [g.heal(i, 2, me) for i in (own_hero(g, me), *(x.id for x in g.sides[me].board))]},
+       glow={"end": lambda g, me, stone, seat, info: seat != me and not g.sides[me].board and g.summon(me, R, 2)}, worth=1)
 
 
 def _shielded(g, me, m, t):
@@ -38,8 +55,9 @@ def _shielded(g, me, m, t):
         g.buff(x, 0, 0, 8)  # Shield
 
 
-minion(P, "fox_guard", "Fox Guard", 2, 2, 2, "Taunt. When played: Give another of your minions Shield.",
-       "kamigawa/inari_ascendant_foxguard", "Taunt", target="own:minion", play=_shielded)
+minion(P, "fox_guard", "Fox Guard", 2, 2, 2,
+       "Taunt. When played: Give another of your minions Shield. Glow: Your Retainers arrive with Taunt.",
+       "kamigawa/inari_ascendant_foxguard", "Taunt", target="own:minion", play=_shielded, glow={"summoned": _arrives(0, 0, 1)})
 
 
 def _oath(a, h):
@@ -87,19 +105,10 @@ minion(P, "sworn_brothers", "Sworn Brothers", 5, 3, 3, "Shield. When played: Sum
        "kamigawa/brothers_yamazaki", "Shield", play=lambda g, me, m, t: g.summon(me, "sworn_brothers"))
 
 
-def _marshal(g, me, m, seat, info):
-    if seat == me and info["minion"].key == R:
-        info["minion"].kw |= 2 | 8  # Rush, Shield
+minion(P, "field_marshal", "The Field Marshal", 6, 5, 5,
+       "Your Retainers arrive with Rush and Shield. Glow: They arrive with Rush.", "kamigawa/general_fumiko",
+       on={"summoned": _arrives(0, 0, 2 | 8)}, glow={"summoned": _arrives(0, 0, 2)}, worth=2)
 
-
-def _rally(g, me, m, t):
-    for x in retainers(g, me):
-        x.kw |= 2 | 8
-
-
-minion(P, "field_marshal", "The Field Marshal", 6, 5, 5, "Your Retainers have Rush and arrive with Shield.",
-       "kamigawa/general_fumiko", play=_rally, on={"summoned": _marshal}, worth=2)
-
-minion(P, "castle_lord", "Lord of the Castle", 8, 6, 6, "When played: Fill your side with Retainers. They gain Shield.",
-       "kamigawa/konda_lord_of_eiganjo",
+minion(P, "castle_lord", "Lord of the Castle", 8, 6, 6, "When played: Fill your side with Retainers. They gain Shield. Glow: Your hero power calls two Retainers.",
+       "kamigawa/konda_lord_of_eiganjo", glow={"levy": True},
        play=lambda g, me, m, t: (g.summon(me, R, 6), [setattr(x, "kw", x.kw | 8) for x in retainers(g, me)]))

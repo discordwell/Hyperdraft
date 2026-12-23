@@ -52,8 +52,6 @@ export type FakeFight = {
   hand: InHand[];
   /** The noise's marks this fight. */
   marks: number;
-  /** The arrivals told and not yet in, and how many of them were never held back. */
-  called: { n: number; fresh: number };
   /** The foes that arrived this fight. */
   readonly arrived: FoeRef[];
 };
@@ -150,12 +148,10 @@ export function fakeFight(foes: readonly { readonly hp?: number; readonly night?
       reachToWalls: (card) => pool("reachToWalls", card),
       marks: () => f.marks,
       hush: (n) => pool("hush", n),
-      called: () => f.called,
       holdBack: () => pool("holdBack"),
       arrived: () => f.arrived.filter((a) => f.foes.some((x) => x.uid === a && x.hp > 0)),
     },
     stacks: new Map(),
-    called: { n: 0, fresh: 0 },
     hand: [],
     ore: 0,
     marks: 0,
@@ -171,6 +167,9 @@ export const callsOf = <K extends Call["k"]>(calls: readonly Call[], k: K): Extr
 
 /** The events of one name the Work emitted, as their numbers in order. */
 export const eventsOf = (calls: readonly Call[], ev: CourseEvent): number[] => callsOf(calls, "emit").filter((c) => c.ev === ev).map((c) => c.n);
+
+/** What each mend gave the wall of card `card`, in order. */
+export const mendsOf = (calls: readonly Call[], card: number): number[] => callsOf(calls, "emit").filter((c) => c.ev === "mended" && c.about?.card === card).map((c) => c.n);
 
 /** The hits a card made, in order. */
 export const hitsBy = (calls: readonly Call[], card: number): number[] => callsOf(calls, "hit").filter((c) => c.card === card).map((c) => c.amount);

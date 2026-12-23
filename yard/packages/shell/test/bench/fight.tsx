@@ -19,7 +19,6 @@ import { BarItem, RunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { handRow } from "../../../../packages/shell/src/ui/hand.ts";
-import { Peek } from "../../../../harness/scaffold/client/fight.tsx";
 import { END_COLUMN, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf } from "../../../../harness/scaffold/client/table.tsx";
 import type { Bench, Model, Shape } from "./engine.tsx";
 import { HeldThings } from "./held.tsx";
@@ -96,6 +95,15 @@ export function benchFight(m: Model, send: Props["send"]) {
   return { o, enc, v, bench, enemies, hp, deck, hand, dealt, drag, choice, chosen, done, fire, placeable, lift };
 }
 
+/** A fanned card's whole face over its spine while it is pointed at: this hand gives its cards to the bench's slots, which the shell's hand does not. */
+function Peek(props: { readonly card: Parameters<typeof faceOf>[0]; readonly x: number; readonly y: number; readonly room: number }) {
+  return (
+    <div data-peek="" aria-hidden="true" style={{ position: "absolute", left: Math.max(0, Math.min(props.room - HAND.w, props.x)), top: props.y - 44, zIndex: 100, pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--ink))" }}>
+      <Card face={faceOf(props.card, -1)} w={HAND.w} h={HAND.h} zone="peek" kindWord={false} />
+    </div>
+  );
+}
+
 /** The fight on the desk form; the phone form's is phone/fight.tsx, on the same `benchFight`. */
 export function Fight(props: Props) {
   const [peek, setPeek] = useState<number | null>(null);
@@ -161,7 +169,7 @@ export function Fight(props: Props) {
               </ActionButton>
             );
           })}
-          {peekAt >= 0 && row[peekAt]?.spine === true && <Peek card={{ ...hand[peekAt]!, uid: peek!, playable: true }} slot={row[peekAt]!} room={handW} />}
+          {peekAt >= 0 && row[peekAt]?.spine === true && <Peek card={hand[peekAt]!} x={row[peekAt]!.x} y={row[peekAt]!.y} room={handW} />}
         </div>
         <div className="row" style={{ position: "absolute", right: 20, top: 18, gap: 18 }}>
           <Counter glyph="draw" n={dealt ? (v?.unseen.length ?? enc.unseenCount) : null} title="Draw pile" line="Cards still to draw." valueOf="draw" zone="draw" />

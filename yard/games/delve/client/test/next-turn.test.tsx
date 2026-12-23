@@ -74,78 +74,83 @@ function nextTurnHp(s: GameState, payload: string): number | null {
 }
 
 /** The foes in the dark that act after the row's Work, as the page counts them. */
-const darkAfter = (s: GameState, row: readonly Laid[]): number => {
-  const e = observe(game, s).screen as EncounterView;
-  return darkActing(e.enemies, turnOf(game, s, row)?.after ?? null);
-};
+const darkAfter = (s: GameState, turn: NonNullable<ReturnType<typeof turnOf>>): number => darkActing((observe(game, s).screen as EncounterView).enemies, turn.after);
+
+const RELICS = Object.keys(game.content.relics);
+/** Every fight of the three acts, in their order, each with its place in it (the keepsake a deck holds there goes by it). */
+const CASES = [1, 2, 3].flatMap((act) => Object.values(game.content.cases).filter((x) => x.act === act)).map((c, at) => ({ id: c.id as string, act: c.act, at }));
+
+/** Up to five turns of a fight with deck `d`, the longest row worked each turn: each turn's state and its rows. */
+function* turnsOf(s0: GameState): Generator<{ readonly s: GameState; readonly t: number; readonly rows: readonly string[] }> {
+  let s = s0;
+  for (let t = 0; t < 5 && waits(s); t++) {
+    const rows = rowsOf(s);
+    yield { s, t, rows };
+    const r = step(game, s, { t: "endTurn", payload: rows[0] ?? "" });
+    if (!r.ok) return;
+    s = r.state;
+  }
+}
 
 describe("Wren's tag before End Turn (ADDENDUM-13 item 1, LN446)", () => {
-  it("is her health when her next turn starts, on real fights in each act, under every keepsake, wherever every foe that acts shows its move", () => {
-    const relics = Object.keys(game.content.relics);
+  // A test a fight, each with its own time: one test over them all ran out of its five minutes on a loaded machine
+  // (2026-12-22). What they met is counted together, in the last.
+  const met = { held: new Set<string>(), fights: 0, pastGuard: 0, dark: 0 };
+
+  it.each(CASES)("is her health when her next turn starts wherever every foe that acts shows its move: $id, act $act, every deck", ({ id, at }) => {
     const wrong: string[] = [];
-    const held = new Set<string>();
     let shown = 0;
-    let pastGuard = 0;
     let dark = 0;
-    let k = 0;
-    for (const act of [1, 2, 3])
-      for (const c of Object.values(game.content.cases).filter((x) => x.act === act))
-        for (const d of DECKS.keys()) {
-          const relic = relics[k++ % relics.length]!;
-          let s = fight(c.id, d, [relic], 300 + d);
-          for (let t = 0; t < 5 && waits(s); t++) {
-            const rows = rowsOf(s);
-            for (const payload of rows) {
-              const row = rowOf(payload) ?? [];
-              const turn = turnOf(game, s, row);
-              if (turn === null) continue;
-              const real = nextTurnHp(s, payload);
-              if (real === null) continue;
-              const where = `[${c.id}] deck ${d} ${relic} turn ${t + 1} row "${payload}"`;
-              const h = turn.after.hero;
-              held.add(relic);
-              if (darkAfter(s, row) > 0) {
-                dark++;
-                if (h.next < real) wrong.push(`${where}: a foe in the dark acts, and the tag's most (${h.next}) is below her health then (${real})`);
-                continue;
-              }
-              shown++;
-              if (h.block > 0 && h.struck > 0) pastGuard++;
-              if (h.next !== real) wrong.push(`${where}: the tag says ${h.next}, her next turn starts at ${real} (once the course fires ${h.hp}, past her Guard ${h.struck})`);
-            }
-            const r = step(game, s, { t: "endTurn", payload: rows[0] ?? "" });
-            if (!r.ok) break;
-            s = r.state;
+    for (const d of DECKS.keys()) {
+      const relic = RELICS[(at * DECKS.length + d) % RELICS.length]!;
+      for (const { s, t, rows } of turnsOf(fight(id, d, [relic], 300 + d)))
+        for (const payload of rows) {
+          const turn = turnOf(game, s, rowOf(payload) ?? []);
+          if (turn === null) continue;
+          const real = nextTurnHp(s, payload);
+          if (real === null) continue;
+          const where = `deck ${d} ${relic} turn ${t + 1} row "${payload}"`;
+          const h = turn.after.hero;
+          met.held.add(relic);
+          if (darkAfter(s, turn) > 0) {
+            dark++;
+            if (h.next < real) wrong.push(`${where}: a foe in the dark acts, and the tag's most (${h.next}) is below her health then (${real})`);
+            continue;
           }
+          shown++;
+          if (h.block > 0 && h.struck > 0) met.pastGuard++;
+          if (h.next !== real) wrong.push(`${where}: the tag says ${h.next}, her next turn starts at ${real} (once the course fires ${h.hp}, past her Guard ${h.struck})`);
         }
+    }
+    met.fights++;
+    met.dark += dark;
     expect(wrong.slice(0, 10), `${wrong.length} wrong of ${shown + dark}`).toEqual([]);
-    // The sweep reaches what it claims: rows where a shown hit gets past the Work's Guard (the tester's), rows with a foe
-    // in the dark, and every keepsake held.
-    expect(pastGuard).toBeGreaterThan(20);
-    expect(dark).toBeGreaterThan(50);
-    expect(relics.filter((r) => !held.has(r))).toEqual([]);
+  });
+
+  it("and those fights reach what they claim: shown hits past the Work's Guard, foes in the dark, every keepsake held", () => {
+    expect(met.fights, "every fight above ran (run the file whole)").toBe(CASES.length);
+    expect(met.pastGuard).toBeGreaterThan(20);
+    expect(met.dark).toBeGreaterThan(50);
+    expect(RELICS.filter((r) => !met.held.has(r))).toEqual([]);
   });
 
   it("draws, where the Work's Guard falls short of the foes' shown hits by 1, the health her next turn starts with, not the health once the course fires", () => {
-    // The Mac's →70 and 69, found again on the second Fell fight: a Work that leaves her Guard one short of the foes'
-    // shown hits, every foe's move shown.
-    let found: { readonly s: GameState; readonly row: readonly Laid[]; readonly real: number; readonly once: number } | null = null;
-    for (let d = 0; d < DECKS.length && found === null; d++) {
-      let s = fight("delve_fight_2", d, ["delve_sunstone"], 300 + d);
-      for (let t = 0; t < 5 && found === null && waits(s); t++) {
-        const rows = rowsOf(s);
-        for (const payload of rows) {
-          const row = rowOf(payload) ?? [];
-          const h = turnOf(game, s, row)?.after.hero;
-          if (h === undefined || h.block === 0 || h.struck !== 1 || darkAfter(s, row) > 0) continue;
-          found = { s, row, real: nextTurnHp(s, payload)!, once: h.hp };
-          break;
-        }
-        const r = step(game, s, { t: "endTurn", payload: rows[0] ?? "" });
-        if (!r.ok) break;
-        s = r.state;
-      }
-    }
+    // The Mac's →70 and 69, found again on the first fight that gives it: a Work that leaves her Guard one short of the
+    // foes' shown hits, every foe's move shown. Any fight may give it: the second Fell fight did until its foes changed.
+    const oneShort = (): { readonly s: GameState; readonly row: readonly Laid[]; readonly real: number; readonly once: number } | null => {
+      for (const { id } of CASES)
+        for (const d of DECKS.keys())
+          for (const { s, rows } of turnsOf(fight(id, d, ["delve_sunstone"], 300 + d)))
+            for (const payload of rows) {
+              const row = rowOf(payload) ?? [];
+              const turn = turnOf(game, s, row);
+              if (turn === null || turn.after.hero.block === 0 || turn.after.hero.struck !== 1 || darkAfter(s, turn) > 0) continue;
+              const real = nextTurnHp(s, payload);
+              if (real !== null) return { s, row, real, once: turn.after.hero.hp };
+            }
+      return null;
+    };
+    const found = oneShort();
     expect(found, "a row whose Work's Guard a shown hit passes by 1").not.toBeNull();
     const { real, once } = found!;
     expect(real).toBe(once - 1);

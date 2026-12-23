@@ -6,7 +6,7 @@
 //
 // Each scene of the bible is placed on what the game shows for it: a built case, an act's cutscene, the intro, the
 // ending or an office day. The tool writes that place's lines as the story checks read them from the game
-// (harness/checks/story/run.ts): the way in (a lead card's speech, or the line the fight opens on), the fight's lines,
+// (packages/lint/src/story/of-game.ts): the way in (a lead card's speech, or the line the fight opens on), the fight's lines,
 // the close and the speech after it, each beside the face that says it, so no line is typed here. A scene placed on nothing says no line: the office's days
 // and the act calls are pictures since W3 and W4. Speakers are the bible's cast ids where the cast holds the person.
 
@@ -15,7 +15,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Line as CoreLine } from "../../../packages/core/src/index.ts";
 import { noir, noirStory } from "../../../packages/content-noir/src/index.ts";
-import { contentOf } from "../../../harness/checks/story/run.ts";
+import { contentOf } from "../../../packages/lint/src/story/of-game.ts";
 import type { Line, Scene } from "../../../packages/lint/src/story/types.ts";
 
 const yard = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");

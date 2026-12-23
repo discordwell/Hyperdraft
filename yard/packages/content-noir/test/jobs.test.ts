@@ -6,7 +6,8 @@ import { observe } from "@yard/core";
 import { act, edit, enc, end, noir, play, setHand, start } from "./verify/helpers.ts";
 
 /** Two men at a bar who both swing this turn: the Bouncer for 12 (enemy 1) and a squad dick (enemy 2). */
-const bar = (...deck: string[]): GameState => start(noir, { case: "last_call_at_the_gilded_bell", deck: [...deck, ...Array<string>(12 - deck.length).fill("jab")] });
+const bar = (...deck: string[]): GameState =>
+  edit(start(noir, { case: "last_call_at_the_gilded_bell", deck: [...deck, ...Array<string>(12 - deck.length).fill("jab")] }), (x) => void (enc(x).enemies.length = 2));
 const energy = (s: GameState, n: number): GameState => edit(s, (x) => void (enc(x).player.energy = n));
 const hp = (s: GameState, uid: number): number => enc(s).enemies.find((e) => e.uid === uid)?.hp ?? 0;
 const hand = (s: GameState): number => enc(s).piles.hand.length;
@@ -41,6 +42,18 @@ describe("about to attack", () => {
   });
 });
 
+describe("a habit in play that counts what your next turn brings", () => {
+  // Reported by a player, 2026-12-22: "it fills in the Paired cards of the hand you hold NOW, though it counts the hand you are about to draw".
+  it("says its rule, and no number of this turn's: On the Payroll and Keep an Eye Out", () => {
+    const s = play(noir, play(noir, energy(bar("on_the_payroll", "keep_an_eye_out"), 9), 1), 2);
+    const o = observe(noir, s).screen;
+    expect(o.view === "encounter" ? o.habits.map((h) => h.text) : []).toEqual([
+      "Each turn, after you draw your hand, draw 1 card for each Paired card in it.",
+      "At the start of your turn, gain 3 Block for each enemy about to attack.",
+    ]);
+  });
+});
+
 describe("what a card's words and its pitch do for each other", () => {
   const steps = (s: GameState): number[] => { const o = observe(noir, s).screen; return o.view === "encounter" ? o.beats.flatMap((b) => b.steps).map((x) => x.placed) : []; };
   const placed = (s: GameState): number => steps(s).reduce((a, b) => a + b, 0);
@@ -49,7 +62,7 @@ describe("what a card's words and its pitch do for each other", () => {
     const s = bar("stool_pigeon");
     const t = play(noir, s, 1);
     expect(placed(t) - placed(s)).toBe(2);
-    expect(enc(t).enemies.map((e) => e.statuses.grit)).toEqual([2, 2]);
+    expect(enc(t).enemies.every((e) => e.statuses.grit === 2)).toBe(true);
   });
 
   it("Snap Judgment fills 1 for each card played before it", () => {
@@ -118,14 +131,14 @@ describe("rules bent", () => {
   it("Rumor Mill puts on the other man what the first one has, and leaves his Grit to him", () => {
     const s = edit(bar("rumor_mill"), (x) => { enc(x).enemies[0]!.statuses.bleeding = 5; enc(x).enemies[0]!.statuses.grit = 3; });
     const t = play(noir, s, 1, 1);
-    expect(enc(t).enemies.map((e) => [e.statuses.exposed, e.statuses.shaken, e.statuses.bleeding, e.statuses.grit])).toEqual([[1, 1, 5, 3], [1, 1, 5, 0]]);
+    expect(enc(t).enemies.map((e) => [e.statuses.exposed, e.statuses.shaken, e.statuses.bleeding, e.statuses.grit])).toEqual([[1, 1, 5, 3], ...enc(s).enemies.slice(1).map(() => [1, 1, 5, 0])]);
   });
 
   it("Deduce is a Hunch: a wild on the case, and what waits on a Hunch happens", () => {
-    const s = play(noir, energy(bar("method", "deduce"), 5), 1);
+    const s = edit(play(noir, energy(bar("the_big_picture", "deduce"), 5), 1), (x) => void (enc(x).enemies[0]!.hp = 60));
     const t = play(noir, s, 2);
     expect(steps(t) - steps(s)).toBe(1);
-    expect(enc(t).player.statuses.grit).toBe(3);
+    expect(hp(t, 1)).toBe(50);
   });
 
   it("Settle the Score counts every card pitched so far", () => {
@@ -184,5 +197,74 @@ describe("rules bent", () => {
     const none = edit(s, (x) => { for (const w of enc(x).waves) w.due = enc(x).turn + 3; });
     const due = edit(none, (x) => { const w = enc(x).waves.find((y) => y.came === 0)!; w.due = enc(x).turn + 1; w.brings = [0, 1]; });
     expect([hand(play(noir, none, 1)), hand(play(noir, due, 1))]).toEqual([1, 3]);
+  });
+});
+
+describe("cards that ask for a different turn", () => {
+  const shaken = (s: GameState, uid: number): number => enc(s).enemies.find((e) => e.uid === uid)?.statuses.shaken ?? 0;
+  const steps = (s: GameState): number => { const o = observe(noir, s).screen; return o.view === "encounter" ? o.beats.flatMap((b) => b.steps).reduce((n, x) => n + x.placed, 0) : 0; };
+  const uids = (s: GameState): number[] => enc(s).piles.hand.map((h) => h.uid as number);
+
+  it("Talk Him Down shakes a man by 2, and one with 10 health or less for each Shaken on him walks out", () => {
+    const at = (health: number, before: number) => edit(bar("talk_him_down"), (x) => { enc(x).enemies[0]!.hp = health; enc(x).enemies[0]!.statuses.shaken = before; });
+    expect([shaken(play(noir, at(21, 0), 1, 1), 1), hp(play(noir, at(21, 0), 1, 1), 1)]).toEqual([2, 21]);
+    expect(enc(play(noir, at(20, 0), 1, 1)).enemies.some((e) => e.uid === 1)).toBe(false);
+    expect(enc(play(noir, at(50, 3), 1, 1)).enemies.some((e) => e.uid === 1)).toBe(false);
+  });
+
+  it("A Little Pressure goes back to the hand, for as long as there is energy", () => {
+    const s = play(noir, play(noir, bar("a_little_pressure"), 1, 1), 1, 1);
+    expect([enc(s).enemies[0]!.statuses.bleeding, enc(s).player.energy, uids(s).includes(1)]).toEqual([6, 1, true]);
+  });
+
+  it("Dig In is worth 8 more for each one played this case, whichever copy", () => {
+    const one = play(noir, energy(bar("dig_in", "dig_in"), 5), 1);
+    expect(enc(one).player.block).toBe(4);
+    expect(enc(play(noir, one, 2)).player.block).toBe(4 + 12);
+  });
+
+  it("Closing In comes back from the discard for nothing when a step fills, played or pitched", () => {
+    const s = energy(bar("closing_in", "snap_judgment", "duck", "duck", "duck"), 9);
+    const played = play(noir, play(noir, play(noir, play(noir, play(noir, s, 1, 1), 3), 4), 5), 2);
+    expect(steps(played)).toBeGreaterThan(steps(s));
+    expect(enc(played).piles.hand.find((h) => h.uid === 1)).toMatchObject({ free: true });
+    const left = enc(played).player.energy;
+    expect(enc(play(noir, played, 1, 1)).player.energy).toBe(left);
+  });
+
+  it("Method fills 1 for each symbol the first time it is pitched, and never again", () => {
+    const by = (method: boolean): number[] => {
+      const s = setHand(bar("method", "duck", "duck", "snoop"), [1, 2, 3, 4]);
+      const once = end(noir, method ? play(noir, s, 1) : s, [2]);
+      const twice = end(noir, setHand(once, [3]), [3]);
+      return [steps(once) - steps(s), steps(twice) - steps(once)];
+    };
+    expect(by(true)[0]! - by(false)[0]!).toBe(1);
+    expect(by(true)[1]).toBe(by(false)[1]);
+  });
+
+  it("See Through Him makes every symbol in the hand wild for the turn, and no longer", () => {
+    const s = play(noir, bar("see_through_him", "duck", "snoop"), 1);
+    const feet = (x: GameState) => { const o = observe(noir, x).screen; return o.view === "encounter" ? o.hand.flatMap((c) => c.symbols) : []; };
+    expect(new Set(feet(s))).toEqual(new Set(["wild"]));
+    expect(feet(end(noir, s)).some((x) => x !== "wild")).toBe(true);
+  });
+
+  it("Jimmy takes back what was spent last turn, Paired, with the room to pitch one more; upgraded, free", () => {
+    const spent = end(noir, setHand(bar("duck", "snoop", "jimmy"), [1, 2, 3]), [1, 2]);
+    const held = setHand(spent, [3]);
+    const hand = enc(play(noir, held, 3)).piles.hand;
+    expect(hand.map((h) => [h.uid, h.paired]).sort()).toEqual([[1, true], [2, true]]);
+    expect([held, play(noir, held, 3), end(noir, play(noir, held, 3))].map((x) => enc(x).turnState.spendDelta)).toEqual([0, 1, 0]);
+    const upgraded = edit(held, (x) => { x.run.deck[3 as CardUid] = { ...x.run.deck[3 as CardUid]!, tier: 1 }; });
+    expect(enc(play(noir, upgraded, 3)).piles.hand.every((h) => h.free === true)).toBe(true);
+  });
+
+  it("Called Shot does nothing now and lands 18 next turn, on whoever has the most health if its man is gone", () => {
+    const s = edit(bar("called_shot"), (x) => { enc(x).enemies[0]!.hp = 50; enc(x).enemies[1]!.hp = 45; });
+    const called = play(noir, s, 1, 1);
+    expect([hp(called, 1), hp(end(noir, called), 1)]).toEqual([50, 32]);
+    const gone = edit(called, (x) => void enc(x).enemies.shift());
+    expect(hp(end(noir, gone), 2)).toBe(45 - 18);
   });
 });

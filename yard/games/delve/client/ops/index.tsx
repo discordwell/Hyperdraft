@@ -20,4 +20,4 @@ import type { Line } from "./line.tsx";
 export const POOL_LINES: { readonly [K in PoolOpName]: Line<K> } = { ...COUNTS_LINES, ...STATUS_LINES, ...STONES_LINES, ...EDGES_LINES, ...WALLS_LINES, ...LIGHTS_LINES, ...DIG_LINES, ...ROW_LINES, ...NOISE_LINES };
 
 /** A pool op's line at a tier, its steps read at the card's own metal (table.tsx `opLine`). */
-export const poolLine = (op: PoolOp, tier: number, t: CourseTuning, counted?: number, own: number = tier): string => (POOL_LINES[op.op] as unknown as Line<PoolOpName>)(settled(op, own) as never, tier, t, counted);
+export const poolLine = (op: PoolOp, tier: number, t: CourseTuning, counted?: number, own: number = tier): string => (POOL_LINES[op.op] as unknown as Line<PoolOpName>)(settled(op, own, tier) as never, tier, t, counted);

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, Game, GameState, Json, Mechanic, PlayWay } from "../../src/index.ts";
-import { deckCards, legalAction, legalActions, newRun, observe, seed, step } from "../../src/index.ts";
+import { actInTurn, createLog, deckCards, encSim, legalAction, legalActions, newRun, observe, seed, step, turnProblem } from "../../src/index.ts";
 import { game as stubMap } from "../../../../games/stub-map/content/index.ts";
 
 function firstFight(g: Game): GameState {
@@ -60,6 +60,32 @@ describe("a module that says how its cards are played", () => {
     const r = step(g2, s, { t: "mech", id: g2.rules.mechanics.defining.id, payload: "wave twice" });
     expect(r.ok && [fight(r.state).turn, fight(r.state).piles.hand.length]).toEqual([fight(s).turn, fight(s).piles.hand.length]);
     expect(acted).toEqual(["wave twice"]);
+  });
+
+  it("counts the turn's acts, and starts the next turn with none", () => {
+    const g2 = spoken();
+    const wave = { t: "mech", id: g2.rules.mechanics.defining.id, payload: "wave" } as const;
+    const after = (from: GameState, a: Parameters<typeof step>[2]): GameState => {
+      const r = step(g2, from, a, { events: false });
+      if (!r.ok) throw new Error("refused");
+      return r.state;
+    };
+    const twice = after(after(s, wave), wave);
+    expect([fight(s), fight(twice)].map((e) => [e.turnState.played, e.turnState.acts])).toEqual([[0, undefined], [0, 2]]);
+    const next = after(twice, legalActions(g2, twice).find((l) => l.action.t === "endTurn")!.action);
+    expect(fight(next).turnState.acts).toBeUndefined();
+  });
+
+  it("makes a move for a search as `step` does, and says there too why one is refused", () => {
+    const acted: string[] = [];
+    const g2 = spoken({}, acted);
+    const es = encSim({ game: g2, state: structuredClone(s), log: createLog(false) });
+    const id = g2.rules.mechanics.defining.id;
+    expect(turnProblem(es, { t: "mech", id, payload: "dance" })).toBe("she cannot");
+    expect(turnProblem(es, { t: "play", card, target: null, how: "on=f9" })).toBe("nothing is called on=f9");
+    expect(turnProblem(es, { t: "play", card, target: null, how: "on=f2" })).toBeNull();
+    actInTurn(es, id, "wave");
+    expect([acted, es.enc.turnState.acts]).toEqual([["wave"], 1]);
   });
 
   it.each([["hand", "hand"], ["discard", "discard"], ["exhausted", "exhausted"], ["top", "window"]] as const)("sends the played card to %s", (to, pile) => {

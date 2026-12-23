@@ -2,15 +2,18 @@
 // sets. Each is asked where the course already does the thing it changes, and changes nothing in a run that plays under
 // another deal or none.
 
-import type { CardId, CardUid, EncSim, EnemyId, Game } from "../../../../packages/core/src/index.ts";
+import type { CardId, CardUid, EncSim, EnemyId, Game, LandedOnYou } from "../../../../packages/core/src/index.ts";
 import {
   addEnemy, arrivalOrigin, createCard, deckCards, gainPlace, gainedOnTheWay, loseForRun, playsDeal, raiseTier, starterTier, toDiscard, toExhausted, toHandOrDiscard, zoneOf,
 } from "../../../../packages/core/src/index.ts";
-import type { CourseState, Laid, StoodFoe } from "../types.ts";
-import { cardData, workRules } from "./data.ts";
+import type { CourseCardData, CourseOp, CourseState, Laid, StoodFoe, WallStruck, WorkRules } from "../types.ts";
+import { cardData, rowView, workRules } from "./data.ts";
 import { placeOf } from "./foes/arrive.ts";
 import { kindId } from "./kinds.ts";
-import { emitAbout } from "./port.ts";
+import { onCourse } from "./ops/counts.ts";
+import { OF_THE_COURSE, emitAbout, hitOutside } from "./port.ts";
+import { grown } from "./row.ts";
+import { idleAt } from "./tiers.ts";
 import { freeBlocks } from "./work.ts";
 
 // ---------------------------------------------------------------------------
@@ -159,4 +162,103 @@ export function handTopple(es: EncSim): void {
   if (!playsDeal(es.game, "you-broke-it")) return;
   const given = deckCards(es.run).find((d) => d.card === kindId("topple") && !gainedOnTheWay(d));
   if (given !== undefined && zoneOf(es.enc, given.uid) !== "hand") toHandOrDiscard(es, given.uid);
+}
+
+// ---------------------------------------------------------------------------
+// Pass It Down: the two words the row stands on change places. The swap is made here once, on a card's data as the
+// course reads it (data.ts `cardData`), so its face, the preview, the wiki and the test players all say and do the same.
+
+export const passesDown = (game: Game): boolean => playsDeal(game, "pass-it-down");
+
+/** An op that reached the next card reaches every card to the right, and the other way about; Temper's, which names no reach, the next card alone. */
+const turned = (op: CourseOp): CourseOp => {
+  if (op.op === "edgeTier") return { ...op, at: "next" };
+  if (!("at" in op) || (op.at !== "next" && op.at !== "right")) return op;
+  return { ...op, at: op.at === "next" ? "right" : "next" } as CourseOp;
+};
+
+/** A card as a run under the deal plays it. */
+export const passedDown = (d: CourseCardData): CourseCardData => ({
+  ...d,
+  ops: d.ops.map(turned),
+  ...(d.onBuild === undefined ? {} : { onBuild: d.onBuild.map(turned) }),
+  ...(d.onFace === undefined ? {} : { onFace: d.onFace.map(turned) }),
+});
+
+/**
+ * The deal's bound: a card whose words say "the next card" or "every card to the right" fires once a Work, whatever
+ * stands before it. Without it a Swing Through before a Swing Through before a Shim doubled again with each card added.
+ * A Brace asks whether "a card to the right" digs, so it says neither.
+ */
+const saysEither = (d: CourseCardData, own: number): boolean =>
+  d.ops.some((op) => "at" in op && (op.at === "next" || op.at === "right") && op.op !== "guardIfDigs" && !idleAt(op, own));
+
+// ---------------------------------------------------------------------------
+// Just the One: one card a turn, fired once for each card left in the hand, and the hand is the plan of the turns to
+// come: it stays until one card is left of it, and only then is a new one drawn.
+
+/** Whether a row is one card and no more (row.ts `RowView.one`). */
+export const oneCard = (game: Game): boolean => playsDeal(game, "just-the-one");
+
+/** The cards left at which the hand is spent and a new one is drawn (the deal's face says it): higher, and long fights are easier while the first turn stays as it is. */
+const HAND_SPENT = 1;
+
+/**
+ * The cards of the hand that stay as the turn ends: all that are left, Rubble too, while they are more than that and one of
+ * them can be laid on the course as the Work left it. Otherwise what is left goes to the discard pile as ever, and the
+ * next turn draws.
+ */
+export function handWaits(es: EncSim, c: CourseState, row: readonly Laid[]): readonly number[] {
+  if (!oneCard(es.game)) return [];
+  const left = es.enc.piles.hand.map((h) => h.uid as number).filter((uid) => !row.some((l) => l.uid === uid));
+  return left.length > HAND_SPENT && grown(rowView(es, c), []).some(([first]) => left.includes(first!.uid)) ? left : [];
+}
+
+/** The turn's draw: none while the hand that waited is there. */
+export const drawnTo = (es: EncSim, n: number): number => (oneCard(es.game) && es.enc.turn > 1 && es.enc.piles.hand.length > HAND_SPENT ? 0 : n);
+
+// ---------------------------------------------------------------------------
+// Stop Hitting Yourself: nothing she lays hurts a foe. What her Guard and walls stop of a foe's blow goes back at him, and
+// once more for each wall standing as it lands.
+
+/** Whether no card of hers hurts a foe. */
+export const harmsNone = (game: Game): boolean => playsDeal(game, "stop-hitting-yourself");
+
+/** The ops that do nothing but hit, or make a hit more. */
+const HITS: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>([
+  "hit", "hits", "hitStanding", "hitPer", "hitStatus", "hitPerStatuses", "hitGuard", "hitBack", "strikeOff", "oreHits", "topple", "cairnfall", "robWalls", "oreOnFall", "statusOnHits", "statusByNext", "statusLifts",
+]);
+const hurtsNone = (ops: readonly CourseOp[]): CourseOp[] => ops.filter((op) => !HITS.has(op.op)).map((op) => (op.op === "foldMend" ? { ...op, who: null } : op));
+
+/** A card as a run under the deal plays it: with no hit, so its face says none; the walls by a Raise the Fold gain and strike nobody. */
+export const harmless = (d: CourseCardData): CourseCardData => ({ ...d, ops: hurtsNone(d.ops), ...(d.onBuild === undefined ? {} : { onBuild: hurtsNone(d.onBuild) }), ...(d.onFace === undefined ? {} : { onFace: hurtsNone(d.onFace) }) });
+
+/**
+ * What goes back at the foe whose blow has landed (core's `afterHit`): the part of it that did not reach her health, once
+ * from the wall or the Guard that stopped it, and once more from each wall that stood as it landed, one it broke too.
+ * Each is a hit like any other. A foe one of them fells takes no more, and does no more of its move.
+ */
+export function sendBack(es: EncSim, c: CourseState, blow: LandedOnYou, struck: readonly WallStruck[]): void {
+  if (!harmsNone(es.game) || blow.source.src !== "enemy") return;
+  const by = blow.source.enemy;
+  const amount = blow.amount - (blow.lost ?? 0);
+  if (amount <= 0) return;
+  const broke = struck.filter((w) => w.fell !== null).map((w) => ({ uid: w.uid, at: w.at }));
+  const standing = c.built.filter((b) => onCourse(b) && b.health > 0 && cardData(es.game, b.card)?.wall !== undefined).map((b) => ({ uid: b.uid, at: b.at }));
+  const walls = [...standing, ...broke].sort((a, b) => b.at - a.at);
+  const first = struck[0];
+  for (const w of [first === undefined ? { uid: OF_THE_COURSE, at: -1 } : { uid: first.uid, at: first.at }, ...walls]) {
+    if (es.enc.outcome !== null || !es.enc.enemies.some((e) => e.uid === by)) return;
+    hitOutside(es, c, by, { card: w.uid, block: w.at, width: 1, laid: false, edge: false, amount });
+  }
+}
+
+// ---------------------------------------------------------------------------
+
+/** How often a card or a thing fires in a Work, where a deal has a word on it (`WorkRules.fires`). */
+export function firesRule(game: Game): Pick<WorkRules, "fires"> {
+  if (passesDown(game)) return { fires: (s, times) => (saysEither(s.data, s.tier) ? 1 : times) };
+  // What fires the laid card once more (a Guide Stone before it) still does; with no card left in the hand it does not fire.
+  if (oneCard(game)) return { fires: (s, times, left) => (!s.laid ? times : left === 0 ? 0 : left + times - 1) };
+  return {};
 }

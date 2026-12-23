@@ -49,9 +49,16 @@ export type Pool = {
   readonly holds: readonly Held[];
   /**
    * What does not come again: `owned`, a thing he already has; `seen`, a thing he has been offered, until the pool holds
-   * nothing else. Absent: everything may come again.
+   * nothing else; `left`, a thing he already has, and one he was offered in a choice and left, until the pool holds
+   * nothing else (a shop may still sell it). Absent: everything may come again.
    */
-  readonly leaves?: "owned" | "seen";
+  readonly leaves?: "owned" | "seen" | "left";
+  /**
+   * In a pool that `leaves` what he has, `owned`: a thing he has been shown, by any offer, does not come again in the same act
+   * while this many others are left as an offer is laid. Absent: it may (Only Skating, 2026-12-22: its parts, by core's
+   * `offersRelics`, and the plan's chances were 2 to 10 points low).
+   */
+  readonly rests?: number;
 };
 
 /** A thing in a pool. `weight`: how many times likelier it comes than another of its rarity (absent, 1). `acts`: the acts it is in the pool (absent, every act). */
@@ -59,8 +66,16 @@ export type Held = {
   readonly id: string;
   readonly weight?: number;
   readonly acts?: readonly number[];
-  /** Its weight once he has taken anything of a set (`RunPlan.sets`): a game that deals by what the deck can pay for. */
-  readonly leans?: { readonly once: string; readonly weight: number };
+  /**
+   * In the run's last act, what must still lie ahead of him for it to be in the pool: rows of kinds of stop, each to come
+   * in its order, any one of them enough. A game that offers nothing he could not use any more. Absent: nothing need.
+   */
+  readonly atLast?: readonly (readonly StopId[])[];
+  /**
+   * Its weight once he has taken anything of a set (`RunPlan.sets`): a game that deals by what the deck can pay for.
+   * `beside`: it has that weight as well once a thing of the set lies in the same offer.
+   */
+  readonly leans?: { readonly once: string; readonly weight: number; readonly beside?: true };
 };
 
 /** One thing drawn. Its rarity is rolled by `odds`, then one of that rarity by weight; with no `odds`, any of the pool. */
@@ -79,8 +94,8 @@ export type Draw = {
 
 /** What a stop lays before him at once. No thing stands in one offer twice. */
 export type Offer = {
-  /** `choose`: he takes `take` of them. `given`: he gets them all, and none is his to pick. `buy`: they are for sale. */
-  readonly how: "choose" | "given" | "buy";
+  /** `choose`: he takes `take` of them. `given`: he gets them all, and none is his to pick. `buy`: they are for sale. `trade`: a card of his pays for one. */
+  readonly how: "choose" | "given" | "buy" | "trade";
   readonly draws: readonly Draw[];
   /** How many of them he may take (absent, 1). */
   readonly take?: number;
@@ -88,7 +103,7 @@ export type Offer = {
   readonly span?: { readonly least: number; readonly most: number };
   /** How often the stop makes this offer, out of 1 (absent, always). Offers of one stop are rolled apart. */
   readonly chance?: number;
-  /** The acts it is made in (absent, every act). */
+  /** The acts it is made in, of those its stop stands in (absent, all of them). */
   readonly acts?: readonly number[];
   /** What each costs, by rarity, as the page says it: `{ common: "50", rare: "150" }`. */
   readonly price?: Readonly<Record<Rarity, string>>;
@@ -128,19 +143,47 @@ export type Stop = {
   readonly name: string;
   /** What it is, for its mark on the page and for the counts ("fights", "hard fights"). */
   readonly as: "fight" | "hard" | "boss" | "shop" | "event" | "rest" | "treasure" | "other";
+  /**
+   * The game's own mark of it, as its map draws it: the inside of an SVG 24 units square, in `currentColor`. The page
+   * draws the game's where every stop has one, and its own (`as`) where one has none, never some of each.
+   */
+  readonly sign?: string;
   /** What it pays or does besides its offers, a line each with the game's own numbers: "Pays 26 to 36 gold.", "Heals three tenths of your health, or improves one card." */
   readonly gives?: readonly string[];
   readonly offers?: readonly Offer[];
+  /** The stop this one is another of: what the two give alike the page says once, there (words.ts `besideLike`). */
+  readonly like?: StopId;
   /** No one of `Act.who` stands at this kind of stop twice in an act. */
   readonly once?: true;
+  /**
+   * It may pay more than `Act.pays` counts of it, by what he does there or by what it turns out to be: what a way pays in all
+   * names the stop, or, where the game has a name for what pays more, that: "what the cells you shut pay".
+   */
+  readonly mayPay?: true | string;
   /** What the page keeps shut of it. `offers`: those it makes that the page tells only there; the odds count them all the same. */
   readonly hidden?: readonly (Hidden & { readonly offers?: readonly Offer[] })[];
+};
+
+/** So much of a game's money, or of any other thing that is counted: `{ what: "gold", least: 10, most: 20 }`. */
+export type Pay = {
+  /** Its name as it stands after a number: "gold", "lake-iron ore". */
+  readonly what: string;
+  readonly least: number;
+  readonly most: number;
+  /** Some that may stand at the stop pay otherwise, which `Stop.gives` says of each. */
+  readonly but?: true;
 };
 
 /** Something the page keeps shut until he presses it: the title says what is behind, and gives none of it away. */
 export type Hidden = {
   readonly title: string;
   readonly lines: readonly string[];
+  /**
+   * How often each of those the lines name stands there: the page then gives every name once, with its chance and the way
+   * to its page, in the place of the lines that are one. Regression (2026-12-22): a stop he could see said "SCP-173 38%",
+   * and the same rooms behind a press were nine names alone.
+   */
+  readonly who?: readonly Who[];
   /** What has a name of its own behind it, after the lines: a choice with its answers, a boss's next form with its moves. */
   readonly named?: readonly { readonly name: string; readonly lines: readonly string[] }[];
 };
@@ -153,6 +196,27 @@ export type Who = {
   readonly page?: string;
   /** What this one gives beside what its kind of stop does: the parts this foe carries. */
   readonly offers?: readonly Offer[];
+  /** Who is in the fight and how much each can take: those it opens with, then those who come in later. */
+  readonly foes?: readonly Foes[];
+  /** What the game says of this one beside them, a line each: "Won, it gives the King's horn." */
+  readonly says?: readonly string[];
+};
+
+/** Some foes who come at once. `when`: for those who come in later, the opening words of a line: "Once the room is clear". */
+export type Foes = { readonly when?: string; readonly foes: readonly Foe[] };
+
+/** One kind of foe in a fight. */
+export type Foe = {
+  readonly name: string;
+  /** Its page in the wiki: `e:<id>`. */
+  readonly page?: string;
+  /** How many of it come (absent, 1). */
+  readonly n?: number;
+  /** Its health in this fight as the game shows it, and on Hard where that is another. */
+  readonly health: string;
+  readonly hard?: string;
+  /** What must be so for it to be there: "only if you have the King's horn". */
+  readonly only?: string;
 };
 
 export type Act = {
@@ -172,6 +236,8 @@ export type Act = {
   readonly where?: readonly string[];
   /** Ways through the act that the game really deals, a kind for each stop: the usual one first, then others by name ("Most hard fights"). */
   readonly ways: readonly { readonly name: string; readonly stops: readonly StopId[] }[];
+  /** What a stop of a kind pays here, for the sum of a way; one that is not named pays nothing, or cannot say what (`Stop.mayPay`). */
+  readonly pays?: Readonly<Record<StopId, readonly Pay[]>>;
   /** Who stands at a kind of stop in this act. */
   readonly who?: Readonly<Record<StopId, readonly Who[]>>;
   readonly hidden?: readonly Hidden[];
@@ -192,6 +258,8 @@ export type Kind = {
 export type RunPlan = {
   readonly game: string;
   readonly title: string;
+  /** What the game calls a foe's health (`Foe.health`); absent, "health". */
+  readonly health?: string;
   /** The lists of things, in the page's order. */
   readonly kinds: readonly Kind[];
   readonly things: readonly Thing[];
@@ -203,8 +271,12 @@ export type RunPlan = {
   /** Every kind of stop, in the page's order. */
   readonly stops: readonly Stop[];
   readonly acts: readonly Act[];
+  /** What every run sets out with, a line each: his health, his money, his deck. */
+  readonly starts?: readonly string[];
   /** What a run is given before its first stop. */
   readonly opens?: readonly Offer[];
+  /** What the setting Hard changes of all this, a line each. Every number of the plan is Regular's. */
+  readonly hard?: readonly string[];
   /** What the odds take for granted beside "one thing taken wherever one may be, nothing bought", in one line. */
   readonly taken?: string;
 };
@@ -226,15 +298,19 @@ export function planFaults(plan: RunPlan): string[] {
   const stops = new Set(plan.stops.map((s) => s.id));
   const share = (n: number): boolean => Number.isFinite(n) && n >= 0 && n <= 1;
   if (things.size !== plan.things.length) out.push("two things have one id");
+  const bare = plan.stops.filter((s) => s.sign === undefined).map((s) => s.name);
+  if (bare.length > 0 && bare.length < plan.stops.length) out.push(`${bare.join(", ")}: no sign of the game's, which the other stops have, so the page draws its own for all`);
   for (const t of plan.things) {
     if (!kinds.has(t.kind)) out.push(`${t.id} is a ${t.kind}, which is none of the plan's kinds`);
     if (t.forms.length === 0) out.push(`${t.id} says nothing: it has no form`);
   }
   for (const [id, p] of Object.entries(plan.pools)) {
     if (p.holds.length === 0) out.push(`the pool ${id} holds nothing`);
+    if (p.rests !== undefined && p.leaves !== "owned") out.push(`the pool ${id} rests what it has shown and does not leave what he has`);
     for (const h of p.holds) {
       if (!things.has(h.id)) out.push(`the pool ${id} holds ${h.id}, which is no thing of the plan`);
       if (h.weight !== undefined && !(h.weight >= 0)) out.push(`${h.id} weighs ${h.weight} in the pool ${id}`);
+      for (const stop of new Set((h.atLast ?? []).flat())) if (!stops.has(stop)) out.push(`${h.id} waits in the pool ${id} for a ${stop}, which is no stop of the plan`);
       if (h.leans === undefined) continue;
       if (plan.sets?.[h.leans.once] === undefined) out.push(`${h.id} leans on ${h.leans.once} in the pool ${id}, which is no set of the plan`);
       if (!(h.leans.weight >= 0)) out.push(`${h.id} comes to weigh ${h.leans.weight} in the pool ${id}`);
@@ -263,21 +339,38 @@ export function planFaults(plan: RunPlan): string[] {
     }
   };
   for (const o of plan.opens ?? []) offer("the run's start", o);
-  for (const s of plan.stops) for (const o of laidAt(s)) offer(s.name, o);
+  for (const s of plan.stops) {
+    if (s.like !== undefined && (s.like === s.id || !stops.has(s.like))) out.push(`${s.name} is like a ${s.like}, which is no other stop of the plan`);
+    for (const o of laidAt(s)) {
+      offer(s.name, o);
+      for (const act of o.acts ?? []) if ((plan.acts[act - 1]?.holds[s.id]?.most ?? 0) === 0) out.push(`${s.name} offers something in act ${act}, where it never stands`);
+    }
+  }
+  for (const a of plan.acts)
+    for (const [stop, pays] of Object.entries(a.pays ?? {})) {
+      if (!stops.has(stop)) out.push(`${a.name} says what a ${stop} pays, which is no stop of the plan`);
+      for (const p of pays) if (!(p.least >= 0 && p.least <= p.most)) out.push(`a ${stop} of ${a.name} pays ${p.least} to ${p.most} ${p.what}`);
+    }
   for (const k of plan.kinds) {
     const most = Math.max(0, ...plan.things.filter((t) => t.kind === k.id).map((t) => t.forms.length));
     if (k.steps !== undefined && most > k.steps.length) out.push(`a ${k.one} has ${most} forms and the plan names ${k.steps.length} steps`);
   }
+  const crew = (at: string, all: readonly Who[]): void => {
+    const whole = all.reduce((x, w) => x + w.chance, 0);
+    if (all.some((w) => !share(w.chance)) || Math.abs(whole - 1) > 0.001) out.push(`the chances of ${at} add up to ${whole.toFixed(3)}, not 1`);
+    if (new Set(all.map((w) => w.name)).size !== all.length) out.push(`two of ${at} have one name`);
+  };
+  const shut = (at: string, all: readonly Hidden[]): void => all.forEach((h) => h.who !== undefined && crew(`"${h.title}" of ${at}`, h.who));
+  for (const s of plan.stops) shut(s.name, s.hidden ?? []);
   plan.acts.forEach((a) => {
+    shut(a.name, a.hidden ?? []);
     for (const [k, n] of Object.entries(a.holds)) {
       if (!stops.has(k)) out.push(`${a.name} holds a ${k}, which is no stop of the plan`);
       if (!(n.least >= 0 && n.least <= n.mean && n.mean <= n.most)) out.push(`${a.name} holds ${n.least} to ${n.most} of ${k}, ${n.mean} on the whole`);
     }
     for (const [k, all] of Object.entries(a.who ?? {})) {
       if (!stops.has(k)) out.push(`${a.name} says who stands at a ${k}, which is no stop of the plan`);
-      const whole = all.reduce((x, w) => x + w.chance, 0);
-      if (all.some((w) => !share(w.chance)) || Math.abs(whole - 1) > 0.001) out.push(`the chances of who stands at a ${k} of ${a.name} add up to ${whole.toFixed(3)}, not 1`);
-      if (new Set(all.map((w) => w.name)).size !== all.length) out.push(`two who stand at a ${k} of ${a.name} have one name`);
+      crew(`who stands at a ${k} of ${a.name}`, all);
       for (const w of all) for (const o of w.offers ?? []) offer(w.name, o);
     }
     a.rows?.forEach((row, i) => {

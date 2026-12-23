@@ -128,7 +128,7 @@ const ROWS: readonly Row[] = [
   { card: "megaphone", from: { hype: 5 }, plain: { hype: 5, him: 1, hand: 1 }, better: { hype: 8, him: 1, hand: 1 } },
   // Like and Subscribe's Loud reaches three things On Camera, so its card pays Hype three times, and the 1 more comes once.
   { card: "front_row", then: ["like_sub"], plain: { hype: 3, block: 3 }, better: { hype: 3, block: 3 + 1 } },
-  { card: "superfan", from: { caged: [0] }, then: ["wait_for_it"], plain: { hype: 2 + 2, him: 2 + 2 + 2 }, better: { hype: 3 + 3, him: 2 + 3 + 3 } },
+  { card: "superfan", from: { caged: [0] }, then: ["turn_it_up"], plain: { hype: 2 + 3, him: 2 + 2 + 3 + 1 }, better: { hype: 3 + 4, him: 2 + 3 + 4 + 1 } },
   // The Volume.
   { card: "air_horn", from: { noise: 4 }, plain: { him: 3 + 4 * 4 }, better: { him: 3 + 5 * 4 } },
   { card: "wall_of_sound", from: { noise: 4 }, plain: { bars: 6 + 3 * 4 }, better: { bars: 6 + 4 * 4 } },
@@ -139,7 +139,7 @@ const ROWS: readonly Row[] = [
   { card: "boo", from: { creep: 5 }, plain: { him: 4 + 2 * 5 + 2 }, better: { him: 4 + 3 * 5 + 2 } },
   // The moth holds 4, and 1 more from the card; a scare runs it in, and it copies all of its 5, or one and a half times it.
   { card: "contagious", from: { caged: [0], moth: 6, mothCreep: 4 }, then: ["surprise"], plain: { creep: 1 + 5 }, better: { creep: 1 + 7 } },
-  { card: "nightmare_fuel", from: { caged: [0, 0], bars: 20 }, then: ["door"], plain: { creep: 2, cells: 1 }, better: { creep: 3, cells: 1 } },
+  { card: "nightmare_fuel", from: { creep: 3 }, plain: { him: 2, creep: 3 }, better: { him: 2, creep: 6 } },
   { card: "double_feature", plain: { him: 1, creep: 1 }, better: { him: 1, creep: 3 } },
   // The Crowd.
   { card: "plus_one", plain: { him: 5 + 1, guest: 1 }, better: { him: 5 + 4 + 1, guest: 1 } },

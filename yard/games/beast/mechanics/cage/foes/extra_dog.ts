@@ -13,7 +13,7 @@ export const extraDog: Foe = {
     "It looks round as its move comes, after your door: what is in a cell or still in your cage is not loose, and what has just got out is.",
     "Things that have not come in yet do not count.",
   ],
-  puts: { move: "Fetch", when: alone },
+  puts: { move: "Get Up", when: alone },
   blow: (x) => (alone(x) ? { amount: fetch(x.hard), times: FETCH.times } : { amount: 0, times: 1 }),
   acts: (x) => {
     if (alone(x)) return false;

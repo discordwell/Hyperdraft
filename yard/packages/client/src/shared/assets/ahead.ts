@@ -16,6 +16,7 @@ const PATIENCE_MS = 30_000;
 
 export class Ahead {
   private near: readonly Errand[] = [];
+  private soon: readonly Errand[] = [];
   private far: readonly Errand[] = [];
   private sounds: readonly Errand[] = [];
   private moreSounds: readonly Errand[] = [];
@@ -35,10 +36,11 @@ export class Ahead {
     this.shows = shows;
   }
 
-  /** What is wanted next, in place of what was: `near` before any sound, `far` between the first sounds and the rest. */
-  want(near: readonly Errand[], far: readonly Errand[]): void {
+  /** What is wanted next, in place of what was: `near` before any sound or music, `soon` before any more sounds, `far` between the first sounds and the rest. */
+  want(near: readonly Errand[], far: readonly Errand[], soon: readonly Errand[] = []): void {
     this.told = true;
     this.near = near;
+    this.soon = soon;
     this.far = far;
     this.pump();
   }
@@ -48,6 +50,11 @@ export class Ahead {
     this.sounds = first;
     this.moreSounds = rest;
     this.pump();
+  }
+
+  /** Whether an errand of this name has been sent: its file is here, or on its way. */
+  has(name: string): boolean {
+    return this.asked.has(name);
   }
 
   /** A load the page itself asks for (the stage's): nothing new is fetched ahead until it ends. */
@@ -80,7 +87,7 @@ export class Ahead {
   }
 
   private next(): { readonly errand: Errand; readonly near: boolean } | null {
-    for (const list of [this.near, this.sounds, this.far, this.moreSounds]) for (const e of list) if (!this.asked.has(e.name)) return { errand: e, near: list === this.near };
+    for (const list of [this.near, this.soon, this.sounds, this.far, this.moreSounds]) for (const e of list) if (!this.asked.has(e.name)) return { errand: e, near: list === this.near };
     return null;
   }
 
@@ -128,6 +135,8 @@ export function pictureErrand(url: string): Errand {
         const img = new Image();
         held.set(url, img);
         img.fetchPriority = "low";
+        // The stage's 3D library asks for its pictures this way: asked for otherwise, the browser reads and unpacks them again.
+        if (/\/(?:bodies|relief)\//.test(url)) img.crossOrigin = "anonymous";
         img.onload = () => done();
         img.onerror = () => {
           held.delete(url);

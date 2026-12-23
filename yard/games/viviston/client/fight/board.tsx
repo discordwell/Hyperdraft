@@ -24,6 +24,10 @@ const calm = (): boolean => new URLSearchParams(location.search).has("still") ||
 export type Rest = { readonly containers: number; readonly lifted: (parts: readonly string[]) => void; /** Told what the bar shows, now and when the turn ends, at every change. */ readonly living: (now: Living, goes: Goes) => void; };
 export type { Goes, Living };
 
+let laid: Mounted | null = null;
+/** Puts the board away that lies there. Comes when nothing of it is seen any more. */
+export const putAway = async (): Promise<void> => void (await laid?.stage.putAway());
+
 export function Board(p: BoardProps & Rest) {
   const at = useRef<HTMLDivElement>(null), up = useRef<Mounted | null>(null), now = useRef(p);
   const [heard] = useState(voice);
@@ -37,9 +41,9 @@ export function Board(p: BoardProps & Rest) {
         boxes: () => Array.from({ length: now.current.containers }, (_, i) => boxPart(i)), lifted: (parts) => now.current.lifted(parts),
       },
     });
-    up.current = it;
+    up.current = laid = it;
     (globalThis as { fight?: Mounted }).fight = it;
-    return () => { it.dispose(); up.current = null; };
+    return () => { it.dispose(); up.current = null; if (laid === it) laid = null; };
   }, []);
   // Her own arms hang under her while she fights with these; she has them back, and is whole, on every other page.
   useEffect(() => {

@@ -14,13 +14,13 @@ import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { LINE_GAP, chipHeight } from "../table.tsx";
 import { PHONE_CHIP_U, headFootLeast } from "../phone/fight.tsx";
 import { HEAD_QUIET, PHONE_HEAD_QUIET_CSS, PHONE_QUIET_CSS, QUIET_NAMES } from "../phone/names.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
+import { script } from "./scripted.ts";
 
 /** The kit's four phones and the shell's smallest phone box. */
 const PHONES: readonly Size[] = [{ w: 712, h: 300 }, ...PHONE_SIZES];
@@ -95,7 +95,7 @@ describe("a phone's fight with Names on", () => {
   // its block, under the hand's tabs or the band, at 750 by 340, 800 by 360 and 844 by 390 in both browsers.
   it("prints no name under a block's chips, so a wall's forecast stands in its block as with Names off", () => {
     let walls = 0;
-    for (const id of ["fell-lit", "fell-told", "tor-flat", "tor-stood", "two-folds", "example-2", "example-2-start", "fell-face-wall"])
+    for (const id of ["fell-lit", "fell-woken", "tor-flat", "tor-stood", "two-folds", "example-2", "example-2-start", "fell-face-wall"])
       for (const s of PHONES) {
         const named = onPhone(frame(id), s, true);
         const plain = onPhone(frame(id), s, false);
@@ -124,7 +124,7 @@ describe("a phone's fight with Names on", () => {
     let lines = 0;
     let named = 0;
     let quiet = 0;
-    for (const id of ["fell-told", "tor-stood", "salt-crawlers", "salt-row", "fell-broken", "tor", "fight"])
+    for (const id of ["fell-woken", "tor-stood", "salt-crawlers", "salt-row", "fell-broken", "tor", "fight"])
       for (const s of PHONES) {
         const on = onPhone(frame(id), s, true);
         const off = onPhone(frame(id), s, false);

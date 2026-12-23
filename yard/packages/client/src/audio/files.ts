@@ -5,9 +5,23 @@
 // (shared/assets/carried.ts).
 
 import { SOUNDS, fileAt } from "../shared/assets/carried.ts";
-import type { BedId } from "./beds.ts";
+
+export type BedId =
+  | "once-in-a-while"
+  | "stay-around"
+  | "drunken-saloon"
+  | "moil"
+  | "spy-loop"
+  | "passenger"
+  | "ambient-horror"
+  | "shadows-gather"
+  | "rain"
+  | "bar"
+  | "room-tone";
 
 export type BedFormat = "webm" | "m4a";
+/** The effects are rendered as WAV; FLAC is the same samples in two thirds of the bytes, with nothing added at either end. */
+export type SfxFormat = "flac" | "wav";
 
 /** One music or ambience file, as tools/audio/music.ts checked and measured it (manifest.gen.ts). */
 export type AudioFile = {
@@ -38,11 +52,13 @@ export type AudioFile = {
 export type AudioIndex = {
   /** Each rendered cue and its variant count. */
   readonly sfx: Readonly<Record<string, number>>;
+  /** What every rendered effect is there as, the lightest first. */
+  readonly sfxAs: readonly SfxFormat[];
   /** Each bed on disk and its formats. */
   readonly beds: Readonly<Record<string, readonly BedFormat[]>>;
 };
 
-const NOTHING: AudioIndex = { sfx: {}, beds: {} };
+const NOTHING: AudioIndex = { sfx: {}, sfxAs: ["wav"], beds: {} };
 
 /** The index: the build's own, or the file beside the page. */
 export const audioIndex = async (): Promise<AudioIndex> => {
@@ -51,7 +67,7 @@ export const audioIndex = async (): Promise<AudioIndex> => {
   return r?.ok === true ? ((await r.json().catch(() => NOTHING)) as AudioIndex) : NOTHING;
 };
 
-export const sfxUrl = (id: string, variant: number): string => fileAt(`audio/sfx/${id}.${variant}.wav`);
+export const sfxUrl = (id: string, variant: number, format: SfxFormat): string => fileAt(`audio/sfx/${id}.${variant}.${format}`);
 
 export const bedUrl = (id: string, format: BedFormat): string => fileAt(`audio/music/${id}.${format}`);
 

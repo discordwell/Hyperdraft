@@ -22,6 +22,7 @@ export function walkMove(es: EncSim, ctx: EffectCtx, effect: Effect): (part: num
   const at: EncSim[] = [es];
   for (const op of effect.slice(0, -1)) {
     const next = copy(at[at.length - 1]!);
+    next.enc.tookFromYou ??= 0;
     runEffect(next, [op], ctx, null);
     at.push(next);
   }

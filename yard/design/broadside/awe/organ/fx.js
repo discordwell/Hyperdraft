@@ -98,3 +98,15 @@ export function trams(per = 11, cars = 9) {
     fragmentShader: 'varying float vK; void main(){ gl_FragColor = vec4(vec3(1.0,0.86,0.58)*vK*2.6, 1.0); }' }))
   m.frustumCulled = false; m.renderOrder = 22; return m
 }
+
+// ---------------------------------------------------------------- people: at the foot of the pipes, along the tram, at the rail over the town. A metre eighty each.
+export function people(n = 7000) {
+  const g = new T.BufferGeometry(), r = rng(31), a = new Float32Array(n * 3), b = new Float32Array(n * 4); let x = -70, knot = 0
+  for (let i = 0; i < n; i++) { if (r() < 0.16) { knot = -70 + r() * 128 } const rail = r() < 0.5, walk = r() < 0.6; a.set([walk ? -70 + r() * 128 : knot + (r() + r() - 1) * 0.16, rail ? 4.33 + r() * 0.14 : 3.50 + r() * 0.72, i % 2 ? 1 : -1], i * 3); b.set([walk ? (r() < 0.5 ? -1 : 1) * (0.010 + r() * 0.006) : 0, r(), r(), r()], i * 4) }
+  g.setAttribute('position', new T.BufferAttribute(a, 3)); g.setAttribute('one', new T.BufferAttribute(b, 4))
+  const m = new T.Points(g, new T.ShaderMaterial({ uniforms: uni(), transparent: true, depthWrite: false, vertexShader: `attribute vec4 one; varying vec4 vC; varying float vA; ${COMMON}
+    void main(){ float x = mod(position.x + one.x*uT + 70.0, 128.0) - 70.0, k = min(1.0, halfw(x)/9.5), tall = 0.0165 + 0.004*one.y; vec4 w = uShip*vec4(x, (position.y > 4.3 ? 4.155 : 3.605) + tall*0.5, position.z*(halfw(x) - position.y*k), 1.0); float l = length(w.xyz - uEye), s = tall*1.05*uPx/l; gl_PointSize = max(s, 1.0); vA = smoothstep(0.7, 1.6, s); if(s < 0.6){ gl_Position = vec4(2.0,2.0,2.0,1.0); return; }
+      vec3 q = (uShipInv*w).xyz; float house = q.z > 0.0 ? uHouse.x : uHouse.y; vec3 coat = mix(vec3(0.050,0.040,0.075), mix(vec3(0.42,0.10,0.10), vec3(0.62,0.56,0.46), step(0.5, one.w)), step(0.70, one.z)); vec3 c = coat*(vec3(1.0,0.66,0.34)*(0.35 + 1.1*house) + vec3(0.13,0.18,0.36) + vec3(1.0,0.64,0.30)*full(q, 9.0)*5.0); vC = vec4(haze(c, w.xyz), one.x == 0.0 ? 0.0 : sin(uT*7.0 + one.y*40.0)); gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `varying vec4 vC; varying float vA; void main(){ vec2 q = (gl_PointCoord - 0.5)*vec2(2.0, -2.0); float head = length((q - vec2(0.0, 0.80))*vec2(1.0, 0.9)) - 0.15, body = length(vec2(q.x, max(0.0, abs(q.y - 0.18) - 0.26))) - 0.20 + 0.05*q.y, legs = max(abs(abs(q.x) - 0.085 - 0.05*vC.w*step(q.y, -0.2)*(-q.y)) - 0.065, max(q.y + 0.1, -0.98 - q.y)); float d = min(head, min(body, legs)); float a = smoothstep(0.08, -0.04, d)*vA; if(a < 0.02) discard; gl_FragColor = vec4(vC.rgb*(q.y > 0.63 ? 1.5 : 1.0), a); }` }))
+  m.frustumCulled = false; m.renderOrder = 23; return m
+}

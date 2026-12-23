@@ -13,7 +13,7 @@ import { paceOf } from "../plays.ts";
 import { planOf, type ActBeat, type Plan } from "../plan.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import type { DelveState } from "../shape.tsx";
-import { HERO, KEY } from "../shape.tsx";
+import { HERO, HERO_OUT, KEY } from "../shape.tsx";
 import { ACTS, SETS, moveOf } from "../skin/acts.ts";
 import { Actor, type Ground } from "../skin/actor.ts";
 import { modelOf } from "../skin/cast.ts";
@@ -89,6 +89,8 @@ function work(cards: readonly string[], from: DelveState = firstFight(2734)): re
   return laid.cues.map((c) => ({ t: c.at, dur: c.dur, beats: c.beats }));
 }
 
+const isWren = (who: string) => who === HERO || who === HERO_OUT;
+
 /** Her acts over a Work, as stage.ts gives them their beats; `at` is called at every 4 ms. */
 function play(seen: readonly Seen[], at: (t: number, actor: Actor) => void): Actor {
   const first = seen.flatMap((c) => c.beats.flatMap((b) => (planOf(b)?.on ?? [])))[0];
@@ -98,7 +100,9 @@ function play(seen: readonly Seen[], at: (t: number, actor: Actor) => void): Act
     for (; i < seen.length && seen[i]!.t <= t; i++) {
       const c = seen[i]!, act = c.beats.find((b): b is ActBeat => planOf(b) !== null);
       if (act !== undefined) actor.begin(act.pose, act.plan, c.t, c.beats.some((b) => b.beat === "attack" && b.who === HERO && b.hits > 0) ? c.t + c.dur : null);
-      else if (c.beats.some((b) => b.beat === "hit" && b.who !== HERO)) actor.landed(c.t, c.dur);
+      else if (c.beats.some((b) => b.beat === "hit" && !isWren(b.who))) actor.landed(c.t, c.dur);
+      // As the stage does (skin/stage.ts `cue`): a foe she struck may strike back.
+      if (c.beats.some((b) => b.beat === "hit" && isWren(b.who))) actor.struck(c.t, true);
     }
     at(t, actor);
   }
@@ -110,7 +114,7 @@ describe("Wren in her row", () => {
   it("lands each blow on the frame its number shows, beside the foe it lands on, and is home at the end", () => {
     const seen = work(["Brace", "Pick", "Pick"]);
     expect(actsOf(seen).map((a) => a.act.pose)).toEqual(["delve_brace", "delve_pick", "delve_pick"]);
-    const blows = seen.filter((c) => c.beats.some((b) => b.beat === "hit" && b.who !== HERO));
+    const blows = seen.filter((c) => c.beats.some((b) => b.beat === "hit" && !isWren(b.who)));
     expect(blows.length).toBe(2);
     let landed = 0;
     const actor = play(seen, (t, a) => {
@@ -176,6 +180,38 @@ describe("Wren in her row", () => {
     expect(Math.abs(actor.x(420) - there)).toBeLessThan(9);
     expect(actor.body(430).hy).toBeGreaterThan(down + 5);
     expect(actor.act(500)?.at).toBe(.5);
+  });
+
+  // Regression (2026-12-22, seen at the Den Mother): she was over her and away as the snap came, which bit at nobody.
+  it("stays by a foe that strikes back at her until that has landed, and then goes on", () => {
+    const at = (answered: boolean) => {
+      const actor = new Actor(ground(() => "a"));
+      actor.begin("delve_pick", { spot: 1, lead: 300, on: ["w"], blows: ["w"], digs: 0, metal: null, nth: 1, stood: false, then: null, ...(answered ? { answered } : {}) }, 0, 300);
+      actor.landed(300, 280);
+      const there = actor.x(300), waits = actor.x(700);
+      actor.struck(900, true);
+      return { stays: Math.abs(waits - there) < 1, home: actor.x(2400), over: !actor.busy(2400) };
+    };
+    expect(at(true)).toEqual({ stays: true, home: 225, over: true });
+    expect(at(false)).toEqual({ stays: false, home: 225, over: true });
+  });
+
+  // Regression (2026-12-22, seen at the Standing Stones): she ran past the Stone she had struck, to where the next had stood.
+  it("goes on to where her next foe stands once the ring has turned, not to where it stood as her blow landed", () => {
+    const way = (told: number) => {
+      let next: keyof typeof wolves = "b";
+      const on = () => ground((id) => (id === "w" ? "a" : next)), actor = new Actor(on());
+      actor.begin("delve_pick", { spot: 1, lead: 300, on: ["w"], blows: ["w"], answered: true, digs: 0, metal: null, nth: 1, stood: false, then: { card: "delve_pick", spot: 2, digs: false, sets: false, on: "v" } }, 0, 300);
+      actor.landed(300, 240);
+      const there = actor.x(300);
+      actor.answered(540);
+      next = "a";
+      actor.aim(on(), told);
+      return Array.from({ length: 40 }, (_, i) => Math.round(Math.abs(actor.x(told + i * 20) - there)));
+    };
+    expect(way(560)).toEqual(Array(40).fill(0));
+    // A slow page is told a moment after she has set off: she turns back.
+    expect(way(690).at(-1)).toBe(0);
   });
 
   it("goes home when a replay ends early, whatever was still to come", () => {

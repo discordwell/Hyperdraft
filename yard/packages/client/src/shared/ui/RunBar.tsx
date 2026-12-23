@@ -15,13 +15,16 @@ import type { SymbolName } from "../theme/symbols.ts";
 import { SYMBOL_PAGE } from "../theme/symbols.ts";
 import type { FavorView, Observation } from "@yard/core";
 import { variantsOf } from "@yard/core";
+import { witnessOf } from "@yard/content-noir";
 import { BUILD_COMMIT } from "../../run/variant.ts";
 import { PHONE, useForm } from "../layout/phone.ts";
+import { Portrait } from "./Face.tsx";
 import { KitSlots } from "./Piece.tsx";
 import { RelicEmblem } from "./RelicTile.tsx";
 import { Sym } from "./Sym.tsx";
 import type { TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
+import { inCasebook } from "./flags.ts";
 import { openWiki } from "../wiki/store.ts";
 
 export const DAYS_PER_ACT = 12;
@@ -65,7 +68,8 @@ function BarButton(props: { readonly tip: TipWords; readonly "data-control"?: st
 /**
  * The variant the run plays, when it is not the game's default (BUILD.md V1; owner 2026-12-06, BRIEF 5.11: "let me play
  * both the loose and the extra loose ones"): its title beside HARD; on the fight screen a mark, its title the tooltip's,
- * so the fight's words at rest do not grow. The tooltip names the build's commit.
+ * so the fight's words at rest do not grow. The tooltip names the build's commit. A witness's telling is no variant: it
+ * is their face, first on the relic shelf (`TellerFace`).
  */
 function VariantMark(props: { readonly fight: boolean }) {
   const store = useStore();
@@ -74,10 +78,20 @@ function VariantMark(props: { readonly fight: boolean }) {
   const about = v === null ? undefined : variantsOf(store.pageGame).find((x) => x.name === v.name)?.about;
   const tip = useTip({ page: null, title: v?.title ?? "", line: `${about ?? ""}` });
   const phone = useForm() === "phone";
-  if (v === null || v.isDefault) return null;
+  if (v === null || v.isDefault || v.deal !== undefined) return null;
   return (
     <span {...tip} className="spot" data-variant={v.name} role="img" aria-label={v.title} style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap", ...(phone ? { minHeight: PHONE.tap } : {}) }}>
       {props.fight ? <Sym name="plus" size={16} /> : v.title.toUpperCase()}
+    </span>
+  );
+}
+
+/** Whoever tells this run: their face first on the relic shelf all run long, and what is different their way in its words. */
+function TellerFace(props: { readonly teller: NonNullable<ReturnType<typeof witnessOf>>; readonly rule: string; readonly act: number }) {
+  const tip = useTip({ page: null, title: props.teller.name, line: props.rule }, { focusable: false });
+  return (
+    <span {...tip} data-teller={props.teller.id} role="img" aria-label={`${props.teller.name}: ${props.rule}`} style={{ flex: "none", width: 28, height: 28, marginRight: 4, border: "var(--stroke-hair) solid var(--spot)", background: "var(--ink)", overflow: "hidden" }}>
+      <Portrait art={props.teller.face} act={props.act} />
     </span>
   );
 }
@@ -177,6 +191,7 @@ export function RunBar(props: { readonly fight?: boolean; readonly compact?: boo
   const hp = view?.hp ?? run.hp;
   const gold = view?.gold ?? run.gold;
   const deck = view?.deck.length ?? run.deck.length;
+  const teller = witnessOf(run.tuning?.name);
   return (
     <div data-region="run-bar" className={props.compact === true ? "display" : "ink display"} style={{ display: "flex", alignItems: "center", gap: phone ? 6 : 14, padding: phone ? "0 6px" : "0 12px", borderBottom: "var(--stroke-hair) solid var(--paper)", ...(props.compact === true ? { borderBottom: "none", justifyContent: "flex-end" } : {}), ...props.style, ...(phone ? { minHeight: PHONE.tap, flex: "none", boxSizing: props.compact === true ? "border-box" : "content-box" } : {}) }}>
       {/* No act and no HARD on the bar (BUILD-WORDS W10, 2026-12-09): the act card names the act, and the new-run screen
@@ -186,15 +201,19 @@ export function RunBar(props: { readonly fight?: boolean; readonly compact?: boo
       {props.heal !== undefined ? <HealBar heal={props.heal} /> : props.fight !== true && <BarPart sym="heart" n={`${hp}/${run.maxHp}`} label={`HP ${hp} of ${run.maxHp}`} tip={{ page: "t:hp", title: `HP ${hp} of ${run.maxHp}`, line: "" }} data={{ hp }} />}
       {props.compact !== true && <BarPart sym="coin" n={gold} label={`Gold ${gold}`} tip={{ title: `${gold} gold`, line: "" }} data={{ gold }} />}
       {/* The phone's fight bar has no empty shelf: it opens onto nothing until a relic is kept. */}
-      {(props.compact !== true || run.relics.length > 0) && (
+      {(props.compact !== true || run.relics.length > 0 || teller !== null) && (
         <button type="button" className="relic-shelf" onClick={() => store.openDrawer("relics")} aria-label={`Relics: ${run.relics.length}`} style={{ ...bar, display: "flex", alignItems: "center", gap: 2, minWidth: 44, border: "none" }}>
+          {teller !== null && <TellerFace teller={teller} rule={run.tuning?.deal ?? ""} act={run.act} />}
           {/* A phone's bar has room for the first relic and the count: the drawer shows them all (verify r1: seven relics
               ran the fight bar's Menu past the window and its Relics under the case band; 2026-12-22, at 750 by 340: the
               last act's pages, with a kit, did the same, their relics drawn 4 px wide). */}
-          {(phone ? run.relics.slice(0, 1) : run.relics).map((r) => (
-            <RelicEmblem key={r.relic} relic={r.relic} name={r.name} text={r.text} act={run.act} size={24} focusable={false} />
+          {(phone ? run.relics.slice(0, teller === null ? 1 : 0) : run.relics).map((r) => (
+            <span key={r.relic} data-off={r.off} style={{ position: "relative", width: 24, height: 24 }}>
+              <RelicEmblem relic={r.relic} name={r.off === true ? `${r.name}: tagged, and off for this fight` : r.name} text={r.text} act={run.act} size={24} focusable={false} />
+              {r.off === true && <Sym name="tag" size={18} style={{ position: "absolute", right: -5, bottom: -5, color: "var(--spot-on-ink)" }} />}
+            </span>
           ))}
-          {phone && run.relics.length > 1 && <span data-relic-count={run.relics.length}>{run.relics.length}</span>}
+          {phone && run.relics.length > (teller === null ? 1 : 0) && <span data-relic-count={run.relics.length}>{run.relics.length}</span>}
         </button>
       )}
       {/* The last act's kit (rule 189; Her Mark 4c, K4): four slots from its day 1, each piece's name under the pointer. */}
@@ -205,7 +224,7 @@ export function RunBar(props: { readonly fight?: boolean; readonly compact?: boo
       <BarPart sym="deck" n={deck} label={`Deck ${deck}`} tip={{ page: "t:deck", title: `Your deck, ${deck} cards`, line: "" }} onClick={() => store.openDrawer("deck")} data={{ control: "deck" }} />
       {/* In a fight the Casebook holds only what has been learned, so with nothing learned yet it is not there to open
           onto a sentence saying so (the words build's screen look, 2026-12-09: "CASEBOOK 0 / Nothing yet. ..."). */}
-      {(props.fight !== true || run.flags.length > 0) && <BarPart sym="casebook" n={run.flags.length > 0 ? run.flags.length : undefined} label="Casebook" tip={{ title: "Casebook", line: "What you have learned, and the open leads." }} onClick={() => store.openDrawer("casebook")} data={{ control: "casebook" }} />}
+      {(props.fight !== true || inCasebook(run) > 0) && <BarPart sym="casebook" n={inCasebook(run) || undefined} label="Casebook" tip={{ title: "Casebook", line: "What you have learned, what you were promised, and the open leads." }} onClick={() => store.openDrawer("casebook")} data={{ control: "casebook" }} />}
       <BarPart sym="log" label="Log" tip={{ title: "Log", line: "" }} onClick={() => store.openDrawer("log")} data={{ control: "log" }} />
       <BarButton tip={{ title: "Rules", line: "What every word in the game means.", page: null }} data-control="rules" style={bar} onClick={() => openWiki()}>
         ?
