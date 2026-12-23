@@ -63,6 +63,7 @@ import { HELD_CSS } from "../look/hold-css.ts";
 import { AskedPage } from "../look/aboard.tsx";
 import { HeldPage } from "../look/hold.tsx";
 import { lookAhead, useDocksAhead } from "../look/ahead.ts";
+import { useNeeds } from "../look/needs.ts";
 
 /** The narrowest desk page: a window narrower than this gets the whole page smaller. */
 const NARROWEST = 1440;
@@ -98,7 +99,7 @@ const styled = (page: View<Shape>): View<Shape> => {
     dress();
     // Her own page and a scene take her canvas: the page under them is not drawn meanwhile.
     const lies = useLesson(props);
-    useDocksAhead(wanted ? props.model.obs : null);
+    useDocksAhead(wanted ? props.model.obs : null); useNeeds(wanted ? props.model.newest : null);
     return <>{lies ? <Lesson {...props} /> : !((props.model.local?.look === "her" || props.model.local?.meeting === true) && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} /></>;
   };
 };

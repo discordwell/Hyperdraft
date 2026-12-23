@@ -79,4 +79,6 @@ export const TITLE_CSS = `
 export const BAR_CSS = `
 .hf .hf-bar { --game-chalk: ${INK.chalk}; --game-city: ${INK.city}; --game-lamp: ${INK.lamp}; background: linear-gradient(180deg, rgb(23 10 23 / .92), rgb(23 10 23 / .7) 74%, transparent); }
 .hf-dark { position: absolute; z-index: 4; inset: -2px; background: #0d0310; pointer-events: none; transition: opacity .6s cubic-bezier(.4, 0, .5, 1); } .hf-dark[data-up="true"] { opacity: 0; }
+[data-page="fight"] :is(.hf-foot, .hf-undo) { transition: opacity .6s cubic-bezier(.4, 0, .5, 1); } .hff-note { transition: opacity .3s .7s; } [data-dark] :is([data-page="fight"] :is(.hf-foot, .hf-undo), .hff-note) { opacity: 0; transition: none; }
+@media (prefers-reduced-motion: reduce) { .hff-note { transition: none; } }
 `;
