@@ -10,7 +10,9 @@
 import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { picturesCache } from "../../shell/node/pictures.ts";
 import { buildWiki, report } from "../src/build.ts";
+import { carried } from "../src/pictures.ts";
 import { loadPlan } from "../src/plan/load.ts";
 import { planFaults } from "../src/plan/plan.ts";
 import { wikiOf } from "./which-game.ts";
@@ -32,12 +34,17 @@ for (const [path, body] of result.files) {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, body);
 }
-// The art run's finals the pages show (src/pictures.ts), copied beside them.
-for (const [path, from] of result.art) {
-  const file = join(out, path);
-  mkdirSync(dirname(file), { recursive: true });
-  copyFileSync(from, file);
-}
+// The art run's finals the pages show (src/pictures.ts), copied beside them, a list's small; four copies are made at once.
+const [toCarry, cache] = [[...result.art], picturesCache(fileURLToPath(new URL("../../shell", import.meta.url)))];
+await Promise.all(
+  [1, 2, 3, 4].map(async () => {
+    for (let next = toCarry.pop(); next !== undefined; next = toCarry.pop()) {
+      const [path, from] = next, file = join(out, path);
+      mkdirSync(dirname(file), { recursive: true });
+      copyFileSync(await carried(path, from, cache), file);
+    }
+  }),
+);
 // The build's report is not a page of the player's site: it is written beside the site, in report/, and its links
 // reach the site's pages through a base.
 const reportDir = join(dirname(out), "report");
