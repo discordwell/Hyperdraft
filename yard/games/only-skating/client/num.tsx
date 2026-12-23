@@ -5,6 +5,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { SIGN_RED } from "./skin/palette.ts";
 
 /** What hangs on a card nobody has seen: no number, but the sign that a hidden move has. */
 export const UNSURE = "unsure";
@@ -23,6 +24,9 @@ export const WOULD_FRAMES = `@keyframes skate-would { from { opacity: 0; transfo
 /** What a card would change, on the page's iron, and on a landing's paper. */
 export const WOULD_INK = "var(--hot)";
 export const WOULD_ON_PAPER = "color-mix(in srgb, var(--hot) 46%, #000)";
+/** A number the card makes worse for her. */
+export const WORSE_INK = SIGN_RED;
+export const WORSE_ON_PAPER = `color-mix(in srgb, ${SIGN_RED} 70%, #000)`;
 /** A sign that comes with the card. */
 export const wouldCome = (ink: string = WOULD_INK): CSSProperties => ({ color: ink, animation: `skate-would ${PACE} ease-out` });
 /** What the card would take away: struck out where it stands. */

@@ -43,7 +43,7 @@ import { foeLineOf } from "../mechanics/line/data.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
 import { handAt } from "../mechanics/line/hand.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
-import type { SpotMoved } from "../mechanics/types.ts";
+import type { SpotDone, SpotMoved } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/types.ts";
 import { SEEN_LINE } from "./line.tsx";
 import type { GlyphName, Shape } from "./shape.tsx";
@@ -75,6 +75,10 @@ export const HOLD = {
   line: 300,
   /** The spot's trick, done: the thing on the stage moves, and what it pays goes where it goes (spot-board.tsx). */
   trick: 950,
+  /** A trick that ends the fight on its own picture (a new number cut by her name): the picture stays a second and a half after it is made. */
+  stays: 2450,
+  /** The last man lifts her bag down, and he goes with it: until he has it (`GOES_WITH_IT`). */
+  lifted: 1250,
   /** The place does something by itself, or its thing moves on. */
   place: 420,
   /** Something of the place comes to somebody (a bell, the tram): until it is on him, and what it does to him is seen after. */
@@ -612,6 +616,18 @@ function hitBeat(e: Of<"hit">, force?: number, reaches: number | null = null): B
 /** What a foe did to her, by the line's event for it (line/foes.ts `FOE_EV`), as the stamp it leaves on her. */
 const ON_HER: Readonly<Record<string, GlyphName>> = { [FOE_EV.grabbed]: "grabbed", [FOE_EV.roped]: "roped", [FOE_EV.whistled]: "whistled", [FOE_EV.sanded]: "sand", [FOE_EV.marked]: "marked", [FOE_EV.heckled]: "heckled", [FOE_EV.framed]: "framed", [FOE_EV.netted]: "grip" };
 
+/** How long his whole going takes with her bag in his hand, from the moment he lifts it down. */
+export const GOES_WITH_IT = 1700;
+
+/** A spot's trick is seen done before the fight goes on; where it ends the fight, its picture is what the fight ends on, till it has been looked at or pressed past. */
+function trickHold(e: Mech, at: At): Beat {
+  const thing = (e.about?.own as SpotDone | undefined)?.thing;
+  const over = at.obs !== null && at.obs.screen.view !== "encounter";
+  if (over && thing === "wall") return { beat: "hold", ms: HOLD.stays, press: "ends" };
+  if (over && thing === "bag" && at.level !== "off") return { beat: "hold", ms: HOLD.lifted, press: "ends" };
+  return hold(HOLD.trick, at.level);
+}
+
 function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
   switch (e.ev) {
     case LINE_EV.ultimate:
@@ -630,7 +646,7 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case LINE_EV.enough:
       return [stamp(HERO, "closing"), hold(HOLD.bailiff, at.level)];
     case LINE_EV.spotDone:
-      return [{ beat: "sound", ...TRICK }, hold(HOLD.trick, at.level)];
+      return [{ beat: "sound", ...TRICK }, trickHold(e, at)];
     case LINE_EV.spotMoved:
       return movedBeats((e.about?.own as SpotMoved | undefined)?.thing, at);
     case LINE_EV.held:
