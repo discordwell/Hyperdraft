@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom';
 import { Here, type Play } from '../here';
 import type { Beat, Move, Who } from '../types';
 import type { BoardProps } from '../module';
-import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Question, Skull, Stat, Thing, usePlay, type Preview } from '../kit';
+import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Question, Skull, Stat, Thing, unpack, usePlay, type Preview } from '../kit';
 import { changeAt, diesByDefault, fatesOf } from '../kit/compare';
 import { Tick } from '../kit/icons';
 import { Blows } from './Blows';
@@ -526,6 +526,15 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
   /** A deck named by its colours says them from the start; another shows them as its lands come. */
   const colours = (who: Who): Colour[] => (/^[WUBRG]{1,5}$/.test(page.decks[who].id) ? [...page.decks[who].id] as Colour[]
     : COLOURS.filter((c) => board[who].lands.some((l) => landColour(board.cards[l]?.name) === c)));
+  // What is in your hand has its painting ready for the table.
+  const inHand = board.you.hand.join();
+  useEffect(() => {
+    for (const id of board.you.hand) {
+      const art = drawn(board.cards[id]?.art);
+      if (art) void unpack(art, has(board.cards[id], 'Land') ? 620 : 250);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inHand]);
   return (
     <div className="mx" data-dress={dress} data-fight={now ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} data-lost={table.over && !table.lookingBack && table.over.won !== null ? (table.over.won ? 'foe' : 'you') : undefined}>
       <Ground board={board} colours={{ you: colours('you'), foe: colours('foe') }} />
