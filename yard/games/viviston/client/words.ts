@@ -58,20 +58,21 @@ export const WHY: Readonly<Record<No, string>> = {
   blood: "The city is dark, and those days would cost her more blood than she has to give.",
 };
 
+// A line says what one gets or risks there, and nothing else (asked for so, 2026-12-23).
 export const STOPS: Readonly<Record<StopKind, { readonly name: string; readonly line: string }>> = {
-  gate: { name: "The way in", line: "Nobody is here now." },
-  fight: { name: "A fight", line: "What you hold when it ends is yours." },
-  hard: { name: "A prison ship", line: "A hard fight. Somebody is locked up in it." },
-  port: { name: "A dock", line: "People who want containers. One part may go home." },
+  gate: { name: "The way in", line: "" },
+  fight: { name: "A fight", line: "A part, blood or a container for each wreck you hold." },
+  hard: { name: "A prison ship", line: "A hard fight. Its prisoner may come aboard." },
+  port: { name: "A dock", line: "For containers: parts, blood, surgery, a person. One part may go home." },
   quiet: { name: "The drift", line: "Heal, grow, or grow further. It takes days." },
-  lifeboat: { name: "Escape pods", line: "Three people ask to come aboard. One can." },
-  graveyard: { name: "A wreck field", line: "Old wrecks. Take what you can hold." },
-  signal: { name: "A signal", line: "Somebody is calling." },
+  lifeboat: { name: "Escape pods", line: "Three people. One of them comes aboard." },
+  graveyard: { name: "A wreck field", line: "Parts and other finds. Take what you can hold." },
+  signal: { name: "A signal", line: "Two or three choices, each with a price." },
   // The lead, 2026-12-22: one name for the end of an act, here and in the wiki, with the ship's own name under it.
-  boss: { name: "The way out", line: "One ship lies across it." },
+  boss: { name: "The way out", line: "One ship lies across it. Beaten, it pays one more arm." },
 };
 /** The end of the last act is no way out: it is where we are going (the lead, 2026-12-22). */
-export const BERTH = "The berth";
+export const BERTH = "The berth", BERTH_LINE = "The last ship lies across it. The run ends there.";
 
 export const CHART = {
   act: ["The Approach", "The Cordon", "The Shadow"],
