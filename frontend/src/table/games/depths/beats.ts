@@ -56,7 +56,7 @@ const HOME = 1.01;
 /** What the one that has stepped in takes is seen for so long, while its own shot runs back. */
 const RUNS_BACK = 1.65;
 /** Their answer goes on with your shot, which is on its way already: nothing waits before it. */
-export const goesOn = (step: Pick<Step<DepthsBoard>, 'kind'>, last: Pick<Step<DepthsBoard>, 'kind'>): boolean => last.kind === 'fire' && /^(let|guard)$/.test(step.kind);
+export const goesOn = (step: Pick<Step<DepthsBoard>, 'kind'>, last: Pick<Step<DepthsBoard>, 'kind'>): boolean | undefined => (last.kind === 'fire' && /^(let|guard)$/.test(step.kind)) || undefined;
 
 export function beat(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBeat | null {
   const one = beatOf(raw, board, step);
