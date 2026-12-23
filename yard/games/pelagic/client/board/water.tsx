@@ -1205,7 +1205,6 @@ function Meal(props: { readonly eats: EatView; readonly size: number }) {
 function OwnRule(props: { readonly own: Own; readonly size: number; readonly width: number | null }) {
   const { says, count, then, wakes, later, turns } = props.own;
   const now = wakes === null ? props.own.now : `This wakes it: it strikes from turn ${wakes}.`;
-  // One light, two lights.
   const tip = useTip({ title: "Its own rule", line: [says, now, later].filter((x) => x !== null).join(" ") });
   if (props.width === null) {
     const short = FOLDED(props.own) ?? [wakes === null ? props.own.now : "This wakes it", says].find((x) => x !== null && x.length <= 42) ?? "Its own rule";
