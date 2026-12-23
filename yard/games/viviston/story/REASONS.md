@@ -208,7 +208,7 @@ Body, then rule, then cost. Where a change is worn for looks, it says so: a lot 
 | The Abernathys | family of six, salvaged drifting cargo | Six people with one mind, on lines, fetch in what drifts; they are small, and what they bring from a wreck fills one container. |
 | Ngaire Tautari | netted loose cargo into one bundle | With seven fingers a hand she nets two loads into one; the net crushes the smaller wreck. |
 | Lucian Abbey | forged cargo marks on scrap iron | His fingertips are brushes. He paints our mark on the hull while a hand holds it still; ships aim by the mark, and its own saws and hammers do, too, until the paint has burnt off. |
-| Great-Aunt Ifeoma | retired admiral, ships still wait for her | She commanded the fleet these ships remember. When all of us keep still she can be heard, and they wait for her order; the next turn they have seen that none came. Her skin is fashion. |
+| Great-Aunt Ifeoma | retired admiral, ships still wait for her | She commanded the fleet these ships remember. When all of us keep still she can be heard, and they wait for her order; what is still does not bleed, either. The next turn they have seen that none came. She sleeps through the first act: it is not bad enough yet. Her skin is fashion. |
 | Samira Haddad | barkeeper, found hands for a cut | She always finds one more pair of hands, and takes the smallest thing as her cut. The feathers are fashion. |
 | Fourth Gate | a living gate at the Court | He was a living gate and lies across the middle rib, so the first blow stops in him, and nothing else fits there. |
 | Sunny Ramaswamy | bookmaker, bets that we are slow | She takes bets on us. She bets that we are slow: if we are quick she pays, and if we are very slow she wins. The antlers are fashion. |

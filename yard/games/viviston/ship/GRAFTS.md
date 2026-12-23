@@ -93,7 +93,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Flaying Edge (`goodSilver`), off a Flayer
 - **Was:** the blade beside a Flayer's saws, which takes off the plate that they have cut round.
 - **Joined:** cartilage has closed over both ends of the slide. One flat muscle pulls the blade through.
-- **Moves:** whenever the ship it is on is hurt, the blade runs once along the slide and lifts one long strip of plate, which curls and drifts off.
+- **Moves:** whenever the ship it is on is hurt, the blade runs once along the slide and lifts one long strip of plate, which curls and drifts off. The more hands hold that hull still, the deeper it goes.
 - **Outline:** a long, shallow, curved blade on a straight slide, one curl of plate at its end.
 - **Own, Opens Further:** in one turn each stroke begins where the last one ended, and the strip is thicker.
 - **Metal, Engine Cut:** the slide reaches to the ship's stern, each strip takes a piece of an engine with it, and the flame gets shorter.
@@ -167,7 +167,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Stoop (`bigLoudOne`), off a Peregrine
 - **Was:** the spar that carries a Peregrine up before it drops.
 - **Joined:** her bone has grown into its foot. One long muscle runs up the inside of the curve.
-- **Moves:** the spar bends far back under the load and lets go at the highest point. The load hangs over the fight for a turn, comes down on the ship, and is twice as large when it lands.
+- **Moves:** the spar bends far back under the load and lets go at the highest point. The load hangs over the fight until the turn ends, comes down on the ship, and is twice as large when it lands.
 - **Outline:** a single tall, thin spar in a high curve, a small box at its tip.
 - **Own, Breaks Up:** the load goes in a skin with many chambers, which parts at the top, and a piece falls on every ship.
 - **Metal, Pins Down:** the slate tip of the spar goes with the load, and holds the ship where it lands.
@@ -175,9 +175,9 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Pair Line (`halfABridge`), off an Albatross
 - **Was:** the line between two Albatrosses, along which the sound one kept the hurt one going.
 - **Joined:** two bowed spars, each with a foot of her bone, the line drawn between their tips. Filaments go in at both ends.
-- **Moves:** another ship she holds is hurt. The spar on that side is pulled in, the pull runs along the line, and the same dent opens in the ship at this end.
+- **Moves:** the ship in this hand is hurt. The spar on that side is pulled in, the pull runs along the line, and the same dent opens in the next ship to the right.
 - **Outline:** two spars bowed towards each other, one straight line between their tips.
-- **Own, Open Pair:** the line has put out a fringe of long clear filaments that reach ships no hand holds.
+- **Own, Open Pair:** the line has put out a fringe of long clear filaments that reach every ship, and what hurts one of them comes back along the line to the ship in this hand.
 - **Metal, Caught Together:** a slate clamp at each end shuts whenever the other one does.
 
 ### Swing Spar (`somebodysAnchor`), off an Albatross
@@ -199,7 +199,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Quick Spur (`politeCough`), off an Eider
 - **Was:** three of the thousand loose blades of an Eider, on the spring that lets them give.
 - **Joined:** the spring stands in a small collar. Three thin muscles, one to each blade.
-- **Moves:** one after the other the three blades go out and back, top, middle, bottom, and leave three short cuts side by side.
+- **Moves:** as the hand closes on a ship, and again as the turn ends, the three blades go out and back one after the other, top, middle, bottom, and leave three short cuts side by side.
 - **Outline:** three narrow bars, square at the end, one above the other.
 - **Own, In Step:** a nerve comes in from each other hand on that ship, and for each one there is a stroke more.
 - **Metal, Passing Cuts:** every blade has a slate joint of its own, and the three go to three ships.
@@ -233,10 +233,10 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Second Lance (`looseOne`), off a Rank
 - **Was:** one of the guides that make a Rank's blades fall as one.
 - **Joined:** on two hinged bars that join it to the shoulder of the next arm, so that it always lies as that arm lies. The collar is round the hinges.
-- **Moves:** the other arm throws. The lance leans forward by the same angle, its own load leaves in the same moment, and two loads fly side by side.
+- **Moves:** another arm closes on a ship. The lance leans over by the same angle in the same moment, and its point goes into that ship.
 - **Outline:** a leaning four-sided frame, longer than it is high.
-- **Own, Half Release:** a membrane parts the load in the middle, half of it goes, and half stays for the next throw.
-- **Metal, Answers Blows:** a slate feeler stands out in front, a blow bends it, and the load goes to whoever struck.
+- **Own, Half Release:** a membrane ties the load in the hand to the foot of the lance, and half its weight goes into the thrust.
+- **Metal, Answers Blows:** a slate feeler stands out in front, a blow bends it, and the point goes into whoever struck.
 
 ### Interdict (`kettleLid`), off an Edict
 - **Was:** the slab with which an Edict closes whatever it has forbidden.

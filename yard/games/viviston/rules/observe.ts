@@ -6,7 +6,8 @@ import { journeys } from "./chart.ts";
 import type { Meeting } from "./fight-door.ts";
 import { asked, choiceNo, daysCost, daysMore, eatOf, fedBy, furtherable, freeRacks, grafted, healOf, joinedParts, liftOf, meetingOf, relitAt, rulesOf } from "./reckon.ts";
 import { harderAt, nextAt, type Tightening } from "./siege.ts";
-import type { Act, Ask, Begin, Came, CardInDeck, CardOffer, Deal, Difficulty, Fate, Goods, Held, Rank, Refused, Rules, RunState, Stepped, Stop, Tally, Thing, Use, Way } from "./types.ts";
+import { prisoner } from "./stock.ts";
+import type { Act, Ask, Begin, Came, CardInDeck, CardOffer, Deal, Difficulty, Fate, Goods, Held, Prisoner, Rank, Refused, Rules, RunState, Stepped, Stop, Tally, Thing, Use, Way } from "./types.ts";
 
 /** Why something cannot be done now. */
 export type No =
@@ -41,8 +42,8 @@ export type Pay = {
   readonly strip: number;
   /** Eating it strips it as well. */
   readonly feasts: boolean;
-  /** Somebody is locked up in there. */
-  readonly person: boolean;
+  /** Who is locked up in there and will ask to come aboard; null: nobody will. */
+  readonly person: Prisoner | null;
   /** Another arm. */
   readonly arm: boolean;
 };
@@ -227,7 +228,7 @@ function seenStops(book: Book, s: RunState): SeenStop[] {
       days: j?.days ?? 0, way: j?.way ?? [], open, halts: j?.halts ?? null,
       after: then,
       foes: x.group === null ? [] : (book.groups[x.group]?.foes ?? []).map((id) => ({ id, parts: book.foes[id]?.parts ?? [] })),
-      pays: rank === null || last ? null : { shows: book.numbers.shows[rank] + rules.shown, eat: eatOf(book, s), strip: rules.strip, feasts: rules.feasts > 0, person: rank === "hard" || (book.groups[x.group ?? ""]?.foes ?? []).some((f) => book.foes[f]?.frees !== undefined), arm: rank === "boss" },
+      pays: rank === null || last ? null : { shows: book.numbers.shows[rank] + rules.shown, eat: eatOf(book, s), strip: rules.strip, feasts: rules.feasts > 0, person: x.group === null ? null : prisoner(book, s, rank, x.group), arm: rank === "boss" },
       meets: open && rank !== null && x.group !== null ? meetingOf(book, s, rank, x.group, then) : null,
       told: toldOf(s, rules, x),
     };
