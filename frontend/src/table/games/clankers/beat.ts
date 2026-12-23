@@ -1,6 +1,6 @@
 /** The rules' own log of a move, read as what is seen of it: two robots that hit each other, what goes on into the workshop. */
 import type { Beat, Step, Who } from '../../types';
-import { isPart, type Clankers, type Robot } from './types';
+import { isPart, other, type Clankers, type Robot } from './types';
 
 interface Told {
   what: string;
@@ -33,7 +33,7 @@ export interface Blow {
   side?: Who;
   off?: string[];
   broken?: string[];
-  /** Nobody goes for this hit, a card throws it: out of the robot that wears the card, or out of the workshop whose program it is. */
+  /** Nobody goes for this hit, a card throws it: out of the robot that wears the card, out of the workshop whose program it is, or a machine does. */
   thrown?: string;
 }
 
@@ -106,8 +106,8 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
   /** The other half of the same hit on a robot: the rules tell what comes off first, and then how hard it was. */
   const nth = (step.beats as unknown[] | undefined)?.indexOf(raw) ?? -1;
   const beside = (way: 1 | -1, what: string): Told | undefined => {
-    const other = nth < 0 ? undefined : (step.beats[nth + way] as unknown as Told | undefined);
-    return other?.what === what && other.robot === e.robot ? other : undefined;
+    const half = nth < 0 ? undefined : (step.beats[nth + way] as unknown as Told | undefined);
+    return half?.what === what && half.robot === e.robot ? half : undefined;
   };
 
   switch (e.what) {
@@ -124,8 +124,8 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
     case 'workshop': {
       if (!e.side || !e.amount) return null;
       set[`${e.side}.workshop`] = Math.max(0, board[e.side].workshop - e.amount);
-      const by = e.by && !e.goes_on && board.cards[e.by] ? e.by : null, other = e.side === 'you' ? 'foe' : 'you';
-      const wears = by || e.goes_on ? undefined : [board[other].core, ...board[other].robots].find((id) => [id, ...((board.cards[id] as Robot | undefined)?.parts ?? [])].some((c) => board.cards[c]?.name === e.cause));
+      const by = e.by && !e.goes_on && board.cards[e.by] ? e.by : null, them = board[other(e.side)];
+      const wears = by || e.goes_on ? undefined : [them.core, ...them.robots].find((id) => [id, ...((board.cards[id] as Robot | undefined)?.parts ?? [])].some((c) => board.cards[c]?.name === e.cause));
       return {
         kind: 'blow', source: by, targets: [board[e.side].core], set, lasts: 1.25, side: e.side, through: e.amount, thrown: wears,
         says: e.goes_on ? `${e.amount} goes on into ${SHOP[e.side]}` : by ? `${name(board, by)} hits ${SHOP[e.side]} for ${e.amount}` : `${e.cause === 'overtime' ? 'Overtime' : e.cause} takes ${e.amount} off ${SHOP[e.side]}`,
@@ -133,9 +133,11 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
     }
     case 'hit': {
       if (!e.robot || !sideOf(board, e.robot)) return null;
+      const sets = (step.beats as unknown as Told[] | undefined)?.slice(0, Math.max(0, nth)).filter((x) => !/^(off|hit|breaks)$/.test(x.what)).pop()?.what === 'attack';
+      const wets = sets && !e.by ? board[other(sideOf(board, e.robot)!)].machines.find((id) => /sprinkler/.test(board.cards[id]?.art)) : undefined;
       const off = beside(-1, 'off')?.off ?? [], broken = after(e.robot, off) ? [e.robot] : [], source = e.by ?? (step.source !== e.robot ? step.source : null);
       return {
-        kind: 'shot', source, targets: [e.robot], set, hit: e.amount, broken, off, thrown: source && sideOf(board, source) ? undefined : throws(source, step.by),
+        kind: 'shot', source, targets: [e.robot], set, hit: e.amount, broken, off, thrown: wets ?? (source && sideOf(board, source) ? undefined : throws(source, step.by)),
         says: `${name(board, e.robot)} takes ${e.amount}${broken.length ? ' and breaks' : ''}${off.length ? `; ${comeOff(board, off)}` : ''}`,
       };
     }

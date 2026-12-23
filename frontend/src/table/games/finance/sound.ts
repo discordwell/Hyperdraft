@@ -134,9 +134,9 @@ const street: Room = { seconds: 37, level: -19, draw(s) {
   s.from(0.6, () => { s.air({ type: 'bandpass', freq: 520, q: 0.9, peak: 0.6, sways: { times: 83, by: 0.3 } }); s.air({ type: 'bandpass', freq: 1150, q: 1.4, peak: 0.26, sways: { times: 127, by: 0.45 } }); });
   s.strew(74, (at, i) => s.from(s.between(-0.9, 0.9), () => voice(s, at, s.between(0.12, 0.34), s.between(100, 260), [AH, OH, EH][i % 3], s.between(0.05, 0.16), s.between(95, 250))));
   s.strew(6, (at) => s.from(s.between(-0.8, 0.8), () => { flap(s, at, 0.13, 500); flap(s, at + 0.16, 0.09, 430); })); // flags on the houses
-  s.from(-0.8, () => { for (let i = 0; i < 26; i++) flap(s, 5 + i * 0.075 + s.between(0, 0.03), 0.8 * (1 - i / 30) * s.between(0.4, 1), 900 + i * 22); });
+  s.from(-0.8, () => { for (let i = 0; i < 26; i++) flap(s, 2.5 + i * 0.075 + s.between(0, 0.03), 2.6 * (1 - i / 30) * s.between(0.4, 1), 900 + i * 22); });
   s.from(0.55, () => { for (const [at, dur, f, to] of [[13.2, 0.35, 196, 233], [13.6, 0.8, 233, 175]]) voice(s, at, dur, f, EH, 1.6, to); });
-  s.through([s.filter('lowpass', 900)], () => s.from(-0.35, () => { for (const at of [20.5, 22.6, 24.7]) bell(s, at, 392, 2.6, 0.6); }));
+  s.through([s.filter('lowpass', 900)], () => s.from(-0.35, () => { for (const at of [20.5, 22.7]) bell(s, at, 392, 2.6, 0.6); }));
   s.from(0.85, () => { for (let i = 0, at = 29; i < 30; i++, at += i % 9 ? s.between(0.055, 0.08) : 0.32) s.burst({ at, dur: 0.012, type: 'bandpass', freq: s.vary(2600, 0.1), q: 2, attack: 0.001, peak: 1.1 }); });
 } };
 const rain: Room = { seconds: 35, level: -23, draw(s) {
