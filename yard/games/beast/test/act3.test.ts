@@ -126,13 +126,9 @@ describe("act three on the plan", () => {
     expect(faults).toEqual([]);
   });
 
-  it("plays the gate's page on the Rest row after the queue's fight, and One at a Time on the boss's row", () => {
-    const at = (id: string) => ACT_THREE.scenes.find((x) => x.id === id);
-    expect(at("a3-late.after")?.row).toBe(10);
-    const said = (at("a3-late.after")?.panels ?? []).flatMap((slot) => slot.flatMap((c) => (Array.isArray(c.says) ? c.says : [])));
-    expect(said.some((l) => /SCP-3125/.test(l.says))).toBe(true);
-    expect(at("a3-room")?.row).toBe(11);
-    expect(at("a3-home")?.row).toBe(0);
+  // 2026-12-23, the coordinator: the pages that briefed him are gone (the gate's page, the lead-lined room).
+  it("plays one scene, his block shut, before the first row", () => {
+    expect(ACT_THREE.scenes.map((x) => [x.id, x.row])).toEqual([["a3-home", 0]]);
   });
 
   it("opens on the bible's opening and ends on its ending, its pictures holding every line of Day One", () => {
@@ -692,7 +688,12 @@ describe("SCP-3125's room", () => {
     const two = playFirst(one.state);
     expect(two.field).toBe(1);
     expect(hand(two.state)).toBe(before - 4);
+    // The room keeps which it took, for the page to give them back as its door shuts, and they lie in the discard pile.
+    const took = (x: GameState): readonly number[] => (sim(x).enc.mech![CAGE] as unknown as CageState).gate!.taken ?? [];
+    expect(took(two.state)).toHaveLength(2);
+    expect(sim(two.state).enc.piles.discard).toEqual(expect.arrayContaining([...took(two.state)]));
     s = toTheScript().state;
+    expect(took(s)).toEqual([]);
     const full = hand(s);
     const after = playFirst(s);
     expect(after.field).toBe(0);
@@ -717,10 +718,18 @@ describe("SCP-3125's room", () => {
     expect(count(s, CHAIN.portal)).toBe(1);
     expect(count(s, CHAIN.spider)).toBe(0);
     for (const t of FIGHT_TURNS) {
-      s = actTold(cageThese(s, []), "endTurn:press").state;
+      r = actTold(cageThese(s, []), "endTurn:press");
+      s = r.state;
+      // Each turn's lines are told as it begins, T5's scene once he has come through T5 (2026-12-23).
+      expect(said(r.events).filter((x) => x.ev === "script").map((x) => x.told), `T${t}`).toEqual(SCRIPT[t]!.map((l) => expect.stringContaining(l.text)));
       expect(count(s, CHAIN.spider), `T${t}`).toBe(t - 2);
       expect(count(s, CHAIN.portal), `T${t}`).toBe(t === 7 ? 0 : 1);
     }
+    r = actTold(cageThese(s, []), "endTurn:press");
+    const lands = r.events.map((e) => e.e).lastIndexOf("hit"), close = r.events.findIndex((e) => e.e === "mech" && e.ev === "script");
+    expect(lands).toBeGreaterThan(-1);
+    expect(close).toBeGreaterThan(lands);
+    expect(said(r.events).filter((x) => x.ev === "script").map((x) => x.told)).toEqual(SCRIPT[LAST_TURN]!.map((l) => expect.stringContaining(l.text)));
   });
 
   // Regression (2026-12-22): over 20 doors of players' winning runs with 30 health or more, a careful player came through

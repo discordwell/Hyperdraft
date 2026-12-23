@@ -164,6 +164,12 @@ describe("what a browser keeps, before the script can say", () => {
     // A win on Hard opens the deals, where the game has them: that page is the script's.
     expect(asked({ ...records, deals: true })).toBeNull();
     expect(askedNow({ ...records, deals: true }, storage(), NEW)).not.toBeNull();
+    // So does a run lost far enough in, which lays one out (core deals.ts `DealBook.early`).
+    const lost = played(storage()), save = JSON.parse(lost.getItem(saveKey)!);
+    const asks = () => askedNow({ ...records, deals: true }, lost, keptNow(titles, lost)!);
+    expect(asks()).not.toBeNull();
+    lost.setItem(saveKey, JSON.stringify({ ...save, profile: { ...save.profile, deals: { early: 1 } } }));
+    expect(asks()).toBeNull();
   });
 
   it("is his finished runs, whether his wins say anything, and what the game keeps on the device", () => {

@@ -233,6 +233,10 @@ export type Local = {
   readonly before?: LtObs;
   /** A fight just won: what it paid, shown on the reward's page until the next step (absent elsewhere). */
   readonly won?: Won;
+  /** What ends a run's fight in the step playing out: the fall of the foe of this uid, or hers (absent for any other step). */
+  readonly falls?: number | "she";
+  /** The land the last fight was fought on (`Land`): from its last foe's fall until her pay is taken, and on the last page of a run lost. */
+  readonly land?: Land;
   /** The cars the last step took off the train, each marked on its flatcar until the next step (absent for none). */
   readonly lost?: readonly Lost[];
   /** A Berth's card the last step set: said in the Berth's row's place until the next step (absent elsewhere). */
@@ -326,6 +330,12 @@ export const isTakes = (ev: string | undefined): ev is Takes => (TAKES as readon
  */
 export type Won = { readonly fight: string; readonly gold: number; readonly heal: number; readonly tab?: number; readonly train?: readonly Coupled[]; readonly fittings?: readonly string[] };
 
+/**
+ * A fight as it stood when it ended: its train with what rode on it, and where its foes stood. What it paid is offered on
+ * the same land (scene.tsx `landScene`), so nothing of it moves or is drawn twice; and a run lost ends there.
+ */
+export type Land = { readonly obs: LtObs; readonly view: LtView; readonly fallen: readonly Fallen[]; /** Who fell last, by uid; null in a fight that beat her. */ readonly fell: number | null };
+
 export type Msg =
   | { readonly t: "aim"; readonly card: number }
   | { readonly t: "drop" }
@@ -336,6 +346,8 @@ export type Msg =
   | { readonly t: "picked"; readonly flatcars: number }
   | { readonly t: "removing"; readonly open: boolean | "sell" }
   | { readonly t: "details"; readonly on: boolean }
+  /** The chart has opened over the land, and nothing of it is seen any more. */
+  | { readonly t: "covered" }
   /** The lesson ended for good, or asked for again from its first step. */
   | { readonly t: "lesson"; readonly to: "skip" | "again" };
 
@@ -349,6 +361,7 @@ export type Model = {
   readonly seamAt: number;
   readonly before?: LtObs;
   readonly won?: Won;
+  readonly land?: Land;
   readonly lost?: readonly Lost[];
   readonly berthed?: BerthSet;
   readonly picked?: number;

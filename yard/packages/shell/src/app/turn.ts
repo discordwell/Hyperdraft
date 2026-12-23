@@ -12,7 +12,9 @@
 // the first the picture of the page that goes, the second the live page that comes (which has a transform of its own: move
 // it by `translate`, `scale`, `rotate`, `opacity` or `clip-path`), with `--turn-x` and `--turn-y`, where in the window the
 // last press was made. A piece that stands on both pages moves from one place to the other instead, given a
-// `view-transition-name` of its own on both; it takes no press on its way.
+// `view-transition-name` of its own on both; it takes no press on its way. These names are there from the change on, so no
+// rule for the page that comes bends the one that goes in its picture; while that one has yet to be kept both ends stand there
+// as `data-goes-from` and `data-goes-to`, for a sheet that gives a piece of it a name in some turns only.
 //
 // Until the browser has its picture the page that goes is the one on the glass, so React goes on reading the store as that
 // page had it (`Store.page`), whatever comes meanwhile; presses and keys go nowhere (`Store.turning` "goes"), and the page's
@@ -28,14 +30,15 @@ import type { Snapshot, Store } from "./store.ts";
 /** What stands on the glass: the page, and what lies over it. */
 export type Stands = { readonly page: string; readonly over: string | null };
 
-/** What a snapshot of the store draws: its page by its kind, a service by its own name, with the page's part (game.ts `Route`), and the topmost of what lies over it. */
+/** What a snapshot of the store draws: its page by its kind, a service by its own name, with the page's part (game.ts `Route`; in the lesson its board, and which try at it), and the topmost of what lies over it. */
 export function standing<G extends GameShape>(views: Pick<Views<G>, "route" | "over">, { shell, model }: Pick<Snapshot<G>, "shell" | "model">): Stands {
   const drawer = shell.drawer === null ? null : `drawer:${shell.drawer}`;
   if (shell.screen !== "game") return { page: shell.screen, over: drawer };
   const route = views.route(model, shell);
   const page = route.view === "service" ? `service:${route.service}` : route.view;
   const panel = views.over(model);
-  return { page: route.part === undefined ? page : `${page}:${route.part}`, over: drawer ?? (shell.intro ? "intro" : panel === null ? null : `over:${panel.name}`) };
+  const l = shell.boards ?? null, part = l === null ? route.part : `lesson-${l.at}-${l.wrong}`;
+  return { page: part === undefined ? page : `${page}:${part}`, over: drawer ?? (shell.intro ? "intro" : panel !== null ? `over:${panel.name}` : (shell.coached ?? null) !== null ? "lesson" : null) };
 }
 
 /** How long a turn takes at Normal, in ms: from one page to another, and where only what lies over a page comes or goes. */
@@ -55,9 +58,10 @@ export function turnOf(game: Pick<GameClient<GameShape>, "turn">, from: Stands, 
 export type TurnWorld = {
   /**
    * Keeps a picture of the page, then runs `change` and lets the picture go: `changed` once `change` has run, `drawn` once
-   * the page that comes is on the glass and the picture begins to go, `gone` once it has.
+   * the page that comes is on the glass and the picture begins to go, `gone` once it has. Both ends stand on the page's root
+   * until `change`, for a sheet that names a piece of the page that goes.
    */
-  readonly begin: (change: () => void) => { readonly changed: Promise<unknown>; readonly drawn: Promise<unknown>; readonly gone: Promise<unknown>; end(): void };
+  readonly begin: (change: () => void, ends: { readonly from: string; readonly to: string }) => { readonly changed: Promise<unknown>; readonly drawn: Promise<unknown>; readonly gone: Promise<unknown>; end(): void };
   /** Whether nobody sees the page now. */
   readonly hidden: () => boolean;
   /** Draws what `change` brings about before it returns. */
@@ -79,7 +83,8 @@ async function onTheGlass(ready: Promise<unknown>): Promise<void> {
   for (const a of moves) a.pause();
   // It is drawn in the first frame, and seen as the second begins.
   await new Promise((seen) => requestAnimationFrame(() => requestAnimationFrame(seen)));
-  for (const a of moves) a.play();
+  // One whose rule has gone meanwhile, as where the next turn has begun, is cancelled: playing that would start it anew.
+  for (const a of moves) if (a.playState !== "idle") a.play();
 }
 
 /** The browser's own, or null where it has no such thing. */
@@ -87,9 +92,13 @@ export function browserTurns(): TurnWorld | null {
   if (typeof document === "undefined" || typeof document.startViewTransition !== "function") return null;
   const root = document.documentElement;
   return {
-    begin: (change) => {
+    begin: (change, ends) => {
       root.style.removeProperty("view-transition-name");
+      root.dataset["goesFrom"] = ends.from;
+      root.dataset["goesTo"] = ends.to;
       const t = document.startViewTransition(() => {
+        delete root.dataset["goesFrom"];
+        delete root.dataset["goesTo"];
         // Only the page that goes is a picture: an element that is one takes no press, and the page that comes would have been too.
         root.style.setProperty("view-transition-name", "none");
         change();
@@ -157,18 +166,21 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
   function turn(how: NonNullable<ReturnType<typeof turnOf>>): void {
     const mine = ++turns;
     goes = true;
+    // One made under the last one's picture: the page that goes now stands still for its own.
+    if (store.turning !== null) world!.dress(null);
     unseen = mine;
     store.turning = "goes";
     const go = clock.stand();
-    world!.dress(how);
     const change = () => {
       if (!goes || mine !== turns) return;
       goes = false;
       store.turning = "comes";
       shown = read();
+      // From here on and not before: the sheet moves the page that comes, and would have moved the one that goes out of its picture.
+      world!.dress(how);
       world!.draw(tell);
     };
-    const t = world!.begin(change);
+    const t = world!.begin(change, how);
     const late = world!.after(LATEST_MS, () => {
       change();
       t.end();

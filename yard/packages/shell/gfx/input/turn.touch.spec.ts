@@ -61,3 +61,33 @@ test("the page that goes fades whole over one that is slow to draw", async ({ pa
   });
   expect(left, "ms of the fade still to come").toBeGreaterThan(150);
 });
+
+// Regression (a game's walk from its title into its first fight, seen 2026-12-23): what a turn moves is held until the page
+// is on the glass, and what had been cancelled meanwhile was started anew, so a page slid once more after its turn.
+test("what a turn moves on the page that comes leaves the page that goes alone, and stays over once its rule has gone", async ({ page }) => {
+  await page.goto("index.html?hooks=1");
+  await page.waitForFunction(() => "__yard" in window);
+  await page.evaluate(() => (window as unknown as Win).__yard.ready());
+  test.skip(await page.evaluate(() => typeof document.startViewTransition !== "function"), "this browser has no such thing, and cuts");
+  const saw = await page.evaluate(async () => {
+    const root = document.documentElement;
+    const frame = () => new Promise((then) => requestAnimationFrame(then));
+    const sheet = document.head.appendChild(document.createElement("style"));
+    sheet.textContent = '@keyframes comes { from { translate: 0 24px } } html[data-turn-from="title"] [data-region="app"] { animation: comes 300ms both }';
+    const comes = () => document.getAnimations().filter((a) => (a as CSSAnimation).animationName === "comes");
+    const kind = () => document.body.getAttribute("data-page-kind");
+    document.querySelector<HTMLElement>('[data-control="new-run"]')!.click();
+    const goes = { from: root.dataset["goesFrom"], to: root.dataset["goesTo"], turn: root.dataset["turnFrom"] ?? null, kind: kind(), comes: comes().length };
+    // Held until the page is on the glass, and its rule gone before it is let go.
+    while (comes()[0]?.playState !== "paused") await frame();
+    const held = { goes: root.dataset["goesFrom"] ?? null, turn: root.dataset["turnFrom"], kind: kind(), comes: comes().length };
+    sheet.remove();
+    const gone = comes().length;
+    for (let i = 0; i < 4; i++) await frame();
+    return { goes, held, gone, after: comes().length };
+  });
+  expect(saw.goes, "the page that goes is not moved").toEqual({ from: "title", to: "newRun", turn: null, kind: "title", comes: 0 });
+  expect(saw.held, "the page that comes is").toEqual({ goes: null, turn: "title", kind: "newRun", comes: 1 });
+  expect(saw.gone, "its rule taken away").toBe(0);
+  expect(saw.after, "and it does not begin again").toBe(0);
+});

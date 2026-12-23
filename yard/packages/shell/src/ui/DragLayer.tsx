@@ -19,6 +19,9 @@ export const ghostTop = (s: Pick<DragState, "y" | "grab">): number => Math.max(G
 /** Room over the ghost for the corner its tilt lifts. */
 const GHOST_TOP = 6;
 
+/** The ghost is painted by itself: without this the whole page is painted anew at every step it goes (2026-12-23). */
+const OWN_LAYER = { willChange: "transform" } as const;
+
 /** The way home of a card nothing took, from the middle of where it was let go to the middle of its place, at its place's size (theme/css.ts `yard-home`). */
 const homeward = (from: Rect, to: Rect): CSSProperties =>
   ({ "--home-x": `${to.x + to.w / 2 - from.x - from.w / 2}px`, "--home-y": `${to.y + to.h / 2 - from.y - from.h / 2}px`, "--home-size": to.w / from.w }) as CSSProperties;
@@ -45,7 +48,7 @@ export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | 
   return (
     <>
       {s !== null && face !== null && (
-        <div data-drag-ghost={s.uid} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: s.x - s.grab.x, top: ghostTop(s), zIndex: "var(--z-flight)", pointerEvents: "none", transform: "rotate(-3deg)", animation: "yard-lifts var(--t-fast) ease-out", opacity: clear === true ? 0.45 : clear === false ? 1 : clear, transition: "opacity .12s" }}>
+        <div data-drag-ghost={s.uid} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: s.x - s.grab.x, top: ghostTop(s), zIndex: "var(--z-flight)", pointerEvents: "none", transform: "rotate(-3deg)", ...OWN_LAYER, animation: "yard-lifts var(--t-fast) ease-out", opacity: clear === true ? 0.45 : clear === false ? 1 : clear, transition: "opacity .12s" }}>
           {draw(face, s.w, s.h)}
         </div>
       )}

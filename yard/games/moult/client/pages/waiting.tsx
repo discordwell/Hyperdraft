@@ -32,7 +32,7 @@ function markOf(what: Owed["what"], n: number, lasts: Lasts): Pick<Mark, "glyph"
     case "limb": return { glyph: "limb", foes: false, n: signed(-n), line: `You walk into ${at} ${n === 1 ? "a limb" : `${n} limbs`} short. A moult grows ${n === 1 ? "it" : "them"} back for that fight.` };
     case "holds": return { glyph: "holds", foes: false, n: signed(n), line: `In ${at} your shell holds ${more(n)}.` };
     case "might": return { glyph: "grit", foes: false, n: signed(n), line: `You walk into ${at} with ${n} Might.` };
-    case "stands": return { glyph: "cast", foes: false, n: String(n), line: `A cast with ${n} Shell in it stands in front of you as ${at} ${typeof lasts === "number" && lasts > 1 ? "begin" : "begins"}.` };
+    case "stands": return { glyph: "cast", foes: false, n: String(n), line: `A cast in front of you takes the first ${n} damage in ${typeof lasts === "number" && lasts > 1 ? `each of ${at}` : at}.` };
     case "foesWear": return { glyph: "guard", foes: true, n: signed(n), line: `Every foe wears ${n} Shell at the start of ${at}.` };
     case "foesMight": return { glyph: "grit", foes: true, n: signed(n), line: `Every foe starts ${at} with ${n} Might.` };
     case "foesCracked": return { glyph: "exposed", foes: true, n: String(n), line: `Every foe starts ${at} Cracked ${n}.` };
