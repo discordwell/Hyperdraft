@@ -35,6 +35,8 @@ export type Blow = {
   /** How hard: what the victim's body and the table do, 0 to 1. */
   readonly force: number;
   readonly flies?: Flies;
+  /** The picture of it, where it is one of the book's. */
+  readonly of?: string;
   /** Where it flies from: how far before its feet, as a share of its front (behind, under 0), and how high, of its height. */
   readonly from?: readonly [number, number];
   /** So many short ones before the one that lands, all within `go`. */
@@ -78,6 +80,8 @@ export const nip = (more: Partial<Blow> = {}): Blow => {
   const b = nipped(more);
   return { ...b, wind: Math.max(LEAST.wind, b.wind), go: Math.max(LEAST.go, b.go), stop: Math.max(LEAST.stop, b.stop), back: Math.max(LEAST.back, b.back) };
 };
+/** The small claw as a point: out from behind the great one, low, and in as far as it goes. */
+const stab = (more: Partial<Blow> = {}): Blow => nip({ wind: 170, wait: 80, go: 65, stop: 100, stay: 80, step: 1.16, draw: { x: -0.05, lean: -0.05, sy: 0.88, sx: 1.05 }, hit: { x: 0.04, lean: 0.24, reach: 0.26, sy: 0.86, sx: 1.04 }, poses: ["guard", "jab"], mark: "stab", at: 0.42, force: 0.3, ...more });
 /** All of her, shoulder first. */
 export const body = make({
   wind: 170, wait: 60, go: 150, stop: 110, stay: 110, back: 360, step: 1.12, leap: 0.03,
@@ -106,7 +110,7 @@ export const CARDS: Readonly<Record<string, Blow>> = {
   plate: deed({ poses: ["guard", "guard"], draw: { sy: 0.93, sx: 1.05, lean: -0.03 }, hit: { sy: 0.95, sx: 1.04 } }),
   eyes: deed({ wind: 160, draw: { bend: 0.16, lean: 0.05, sy: 0.97 }, hit: { bend: 0.12, lean: 0.04, sy: 0.98 } }),
   // attacks
-  joint: nip({ wind: 180, wait: 90, go: 60, stop: 80, stay: 90, draw: { x: 0.05, lean: 0.06, sy: 0.93 }, hit: { lean: 0.18, reach: 0.18, sy: 0.95 }, mark: "stab", at: 0.4, force: 0.3 }),
+  joint: stab({ wait: 90, at: 0.4 }),
   arm: thrown({ }),
   left: nip({ wind: 150, wait: 50, go: 60, stop: 80, stay: 60, back: 280, draw: { x: -0.06, lean: -0.16, bend: -0.08, sy: 0.96 }, hit: { lean: 0.22, reach: 0.14, sy: 0.95, sx: 1.05 }, poses: ["guard", "jab"], at: 0.7, force: 0.42 }),
   first: nip({ wind: 20, go: 38, stop: 30, stay: 0, back: 110, at: 0.5, force: 0.12 }),
@@ -121,15 +125,15 @@ export const CARDS: Readonly<Record<string, Blow>> = {
   grip: claw({ wind: 200, wait: 120, go: 90, stop: 160, stay: 260, hit: { lean: 0.22, reach: 0.08 }, force: 0.6 }),
   topple: body({ wind: 180, wait: 80, go: 260, stop: 150, step: 0.3, flies: "cast", mark: "press", at: 0.3, force: 1 }),
   backout: claw({ wind: 340, wait: 260, go: 70, stop: 170, stay: 160, back: 620, draw: { x: -0.14, lean: -0.34, bend: -0.2, sy: 0.93 }, hit: { lean: 0.4, reach: 0.14, sy: 0.9, sx: 1.08 }, force: 1 }),
-  under: nip({ wind: 130, wait: 30, go: 80, stop: 70, stay: 60, step: 1.15, draw: { sy: 0.8, sx: 1.08, lean: 0.12 }, hit: { sy: 0.86, lean: 0.3, reach: 0.12 }, mark: "stab", at: 0.4, force: 0.35 }),
+  under: stab({ wind: 130, wait: 30, go: 80, stop: 80, stay: 50, draw: { sy: 0.78, sx: 1.1, lean: 0.04 }, hit: { sy: 0.78, sx: 1.06, lean: 0.3, reach: 0.24 }, at: 0.3, force: 0.35 }),
   one: claw({ wind: 150, wait: 60, go: 80, stop: 90, stay: 50, back: 340, force: 0.6 }),
   lot: claw({ wind: 420, wait: 340, go: 75, stop: 220, stay: 220, back: 560, draw: { x: -0.18, lean: -0.36, bend: -0.22, sy: 0.9, rear: 0.12 }, hit: { lean: 0.4, reach: 0.16, sy: 0.9, sx: 1.1 }, force: 1 }),
   same: nip({ wind: 40, go: 45, stop: 50, at: 0.55, force: 0.25 }),
   clout: thrown({ flies: "claw", wind: 260, wait: 120, step: 0.4, force: 0.7 }),
-  stick: nip({ wind: 110, wait: 60, go: 50, stop: 90, stay: 60, mark: "stab", at: 0.35, force: 0.2 }),
+  stick: stab({ wind: 110, wait: 60, stop: 90, stay: 60, at: 0.35, force: 0.2 }),
   stool: claw({ wind: 170, wait: 110, go: 100, stop: 130, leap: 0.12, draw: { x: -0.06, sy: 0.7, sx: 1.12, lean: 0.06, bend: 0.12 }, hit: { lean: 0.2, reach: 0.1, sy: 1.05, rear: 0.06 }, poses: ["idle", "crush"], at: 0.7, force: 0.8 }),
   rap: nip({ wind: 40, go: 40, stop: 40, stay: 30, mark: "butt", at: 0.5, force: 0.1 }),
-  pickin: nip({ wind: 170, wait: 80, go: 55, stop: 70, stay: 60, back: 260, draw: { x: -0.04, lean: -0.1, rear: 0.1 }, hit: { lean: 0.2, reach: 0.14, sy: 0.94 }, mark: "stab", at: 0.5, force: 0.35 }),
+  pickin: stab({ stay: 60, back: 240, draw: { x: -0.04, lean: -0.1, rear: 0.08 }, at: 0.5, force: 0.35 }),
   behind: claw({ wind: 300, wait: 200, go: 100, stop: 150, stay: 260, step: 1.3, through: true, hit: { lean: 0.42, reach: 0.2, sy: 0.92, sx: 1.08 }, mark: "shove", force: 0.95 }),
   over: claw({ wind: 90, wait: 0, go: 75, stop: 170, stay: 200, back: 260, draw: { x: -0.04, lean: -0.12 }, force: 0.75 }),
   room: claw({ wind: 380, wait: 240, go: 140, stop: 190, stay: 160, back: 560, step: 0.92, through: true, draw: { x: -0.16, lean: -0.32, rot: -0.1, sx: 0.94, rear: 0.1 }, hit: { lean: 0.3, reach: 0.22, rot: 0.1, sx: 1.12 }, mark: "rake", force: 1 }),
@@ -170,8 +174,8 @@ export const CARDS: Readonly<Record<string, Blow>> = {
   shutin: deed({ cast: "clapped", wind: 260, wait: 80, go: 300, stop: 60, stay: 320, poses: ["windup", "crush"], draw: { lean: -0.24, rear: 0.12 }, hit: { lean: 0.26, reach: 0.12, sy: 0.94 } }),
   // the jars: one she drinks, one she rubs in, one she throws
   ...Object.fromEntries(["spirit", "broth", "honey", "clove", "pepper"].map((id) => [`jar_${id}`, deed({ wind: 150, stay: 260, poses: ["rest", "rest"], draw: { lean: -0.05 }, hit: { lean: -0.16, rear: 0.1, sy: 1.03 } })])),
-  ...Object.fromEntries(["slime", "chalk", "guts", "blister", "ammonia"].map((id) => [`jar_${id}`, deed({ wind: 150, stay: 220, poses: ["rest", "rest"], draw: { bend: 0.12, sy: 0.96 }, hit: { bend: 0.06, sy: 0.98, shake: 0.006 } })])),
-  ...Object.fromEntries(["vinegar", "lime", "meat", "glue"].map((id) => [`jar_${id}`, thrown({ wind: 110, wait: 30, go: 260, flies: "jar", poses: ["windup", "jab"], mark: id === "lime" ? "splash" : "none", force: id === "lime" ? 0.35 : 0.1 })])),
+  ...Object.fromEntries(["slime", "chalk", "guts", "blister", "ammonia", "glue"].map((id) => [`jar_${id}`, deed({ wind: 150, stay: 220, poses: ["rest", "rest"], draw: { bend: 0.12, sy: 0.96 }, hit: { bend: 0.06, sy: 0.98, shake: 0.006 } })])),
+  ...Object.fromEntries(["vinegar", "lime", "meat"].map((id) => [`jar_${id}`, thrown({ wind: 110, wait: 30, go: 260, flies: "jar", of: `jar/${id}`, poses: ["windup", "jab"], mark: id === "lime" ? "splash" : "none", force: id === "lime" ? 0.35 : 0.1 })])),
   brace: deed({ wind: 170, poses: ["guard", "guard"], draw: { sy: 0.88, sx: 1.08, lean: 0.02 }, hit: { sy: 0.9, sx: 1.07 }, stay: 200 }),
   cover: deed({ poses: ["guard", "guard"], draw: { sy: 0.92, sx: 1.05 }, hit: { sy: 0.93, sx: 1.05 } }),
   elbow: deed({ poses: ["guard", "guard"], draw: { rear: 0.06, sy: 0.96 }, hit: { rear: 0.05, sy: 0.97 } }),
