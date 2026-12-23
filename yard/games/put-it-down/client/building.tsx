@@ -1,169 +1,162 @@
-// The map is the building: thirteen floors to an act, cut so that every gallery and every flight of the stair is seen from outside,
-// the city far below, the lift's shaft at its side with the car stuck in it. The stops are doors on the galleries (the shell's
-// `RunMap` draws their signs and takes the presses); everything else here is ground. `plan` is pure.
+// The map is the house, painted: thirteen floors to an act and the fourteenth over the page's upper edge, the port beside it, and the
+// two of them with the piano where they stand now. The stops are doors on the galleries (the shell's `RunMap` takes the presses on them;
+// `signOf` is how each looks), and every way between two stops is a flight of stairs from the one door to the other.
+//
+// It is made of pictures (../art/map.py) and of small ones drawn here, one for each flight: a browser without a graphics card painted some of
+// the flights twice, displaced, while all of them were paths of one large svg with see-through groups (12-23).
 
+import type { CSSProperties } from "react";
 import type { MapFacts } from "../../../packages/shell/src/game.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TO_AN_ACT, floorOf } from "../content/says.ts";
+import { whole } from "./art.tsx";
+import { type At, type Plan, type Stop, type Way, rowOf, wayOf } from "./house.ts";
 import type { Left } from "./parts.tsx";
 import { INK } from "./skin.tsx";
 
-type MapStopFacts = MapFacts["stops"][number];
+/** How much of the picture of a gallery is its slab, at its foot. */
+const SLAB = 17 / 235;
+/** What the paintings call for and the skin has no name for: the rail, the lit edge of a step, the steps' sea blue, the side of a flight, and a flight nobody can take any more. */
+const STAIR = { rail: "#2b3d56", tread: "#fbf1dc", step: "#3f8a92", side: "#cdb59c", dim: "#a7a3b4", dimSide: "#8f8ca2" } as const;
 
-type At = { readonly x: number; readonly y: number };
-export type Plan = { readonly w: number; readonly h: number; readonly left: number; readonly right: number; readonly tall: number; readonly top: number; readonly at: (id: string) => At; readonly y: (row: number) => number };
+const picture = (name: string): string | undefined => ((url) => (url === null ? undefined : `url("${url}")`))(whole(name));
 
-/** Where the building stands in the page, and every stop on it. */
-export function plan(map: MapFacts, w: number, h: number): Plan {
-  const rows = Math.max(...map.stops.map((s) => s.row ?? 0)) + 1;
-  const [left, right] = [Math.round(w * 0.2), Math.round(w * 0.74)];
-  const [top, foot] = [34, 46];
-  const tall = (h - top - foot) / rows;
-  const y = (row: number): number => h - foot - row * tall;
-  const wide = right - left;
-  const inRow = new Map<number, MapStopFacts[]>();
-  for (const s of map.stops) inRow.set(s.row ?? 0, [...(inRow.get(s.row ?? 0) ?? []), s].sort((a, b) => (a.col ?? 0) - (b.col ?? 0)));
-  const at = new Map<string, At>();
-  // Every other floor is set over by a little, so that a flight of stairs leans and is seen to climb.
-  for (const [row, here] of inRow) here.forEach((s, i) => at.set(s.id, { x: left + wide * ((i + 1) / (here.length + 1)) + (row % 2 === 0 ? -1 : 1) * wide * (here.length === 1 ? 0 : 0.035), y: y(row) - tall * 0.44 }));
-  return { w, h, left, right, tall, top, y, at: (id) => at.get(id) ?? { x: 0, y: 0 } };
+/** The kinds of stop in the order in which ../art/map.py paints their signs. */
+const SIGNS = ["fight", "hard", "unknown", "shop", "rest", "find", "boss"];
+const DIM = "rgb(84 86 122 / 0.76)";
+/** The sign of a kind of stop, filling its box; `gone`: of a door they went past. */
+const signOf = (kind: string, gone = false): CSSProperties => {
+  const veil = gone ? `linear-gradient(${DIM}, ${DIM}), ` : "";
+  return { background: kind === "boss" ? `${veil}${picture("map.lift")} 0 0 / 100% 100% no-repeat ${INK.shade}` : `${veil}${picture("map.signs")} ${(Math.max(0, SIGNS.indexOf(kind)) / (SIGNS.length - 1)) * 100}% 0 / ${SIGNS.length * 100}% 100% no-repeat ${INK.shade}` };
+};
+
+/** A stop's door as it stands on its gallery. What can be gone to now is larger, and framed twice, light on dark: it is told from the rest without its colour. */
+export function doorOf(p: Plan, s: Stop, how: { readonly open: boolean; readonly planned: boolean }, here: boolean): CSSProperties {
+  const boss = s.kind === "boss";
+  const grown = boss ? 1.3 : how.open ? 1.16 : 1;
+  const [w, h] = [Math.round(p.sign.w * (boss ? 1.1 : grown)), Math.round(p.sign.h * grown)];
+  const ring = how.open ? `0 0 0 4px ${INK.ivory}, 0 0 0 9px ${INK.ochre}, 0 0 0 12px ${INK.lacquer}` : how.planned ? `0 0 0 4px ${INK.rust}, 0 0 0 6px ${INK.ivory}` : s.been === "taken" ? `0 0 0 3px ${INK.rust}, 0 0 0 5px ${INK.lacquer}` : s.been === "passed" ? `0 0 0 2px ${STAIR.dimSide}` : `0 0 0 2px ${INK.ivory}, 0 0 0 4px ${INK.lacquer}`;
+  return {
+    ...signOf(s.kind, s.been === "passed"),
+    left: p.x(s.id) - w / 2, top: p.y(rowOf(s)) - h, width: w, height: h, border: 0, borderRadius: 2, boxShadow: ring, zIndex: how.open ? 2 : 1,
+    // The door they stand at is behind them.
+    opacity: here ? 0 : 1,
+  };
 }
 
-/** The same small choice every time for one floor and place: its door's colour, its washing. */
-const pickOf = (n: number, of: number): number => (((n * 2654435761) >>> 0) >>> 7) % of;
-const DOORS = [INK.leaf, INK.tile, INK.rust, INK.ochre, INK.plum] as const;
+const RUNNER: Readonly<Record<Way, string | null>> = { open: INK.ochre, taken: INK.rust, ahead: null, shut: null };
 
-/** A flight of the stair from one gallery up to the next: its steps. */
-function flight(a: At, b: At, tall: number): string {
-  const [from, to] = [{ x: a.x, y: a.y + tall * 0.44 }, { x: b.x, y: b.y + tall * 0.44 }];
-  const n = 9;
-  let steps = `M${from.x.toFixed(1)} ${from.y.toFixed(1)}`;
-  for (let i = 1; i <= n; i++) steps += `V${(from.y + ((to.y - from.y) * i) / n).toFixed(1)}H${(from.x + ((to.x - from.x) * i) / n).toFixed(1)}`;
-  return steps;
+/** A flight of stairs, a picture of its own: its side, its steps, the runner that lies on it, and the rail. */
+function Flight(props: { readonly from: At; readonly to: At; readonly way: Way; readonly tall: number }) {
+  const { from, to, way, tall } = props;
+  const dim = way === "shut";
+  const [run, rise] = [Math.abs(to.x - from.x), from.y - to.y];
+  const n = 9, rail = dim ? 0 : tall * 0.3, deep = tall * 0.13;
+  const [m, w, h] = [8, Math.ceil(run) + 16, Math.ceil(rise + rail + deep) + 10];
+  const step = (i: number): At => ({ x: m + (run * i) / n, y: h - deep - 5 - (rise * i) / n });
+  const at = (p: At, dy = 0): string => `${p.x.toFixed(1)} ${(p.y + dy).toFixed(1)}`;
+  let zig = `M${at(step(0))}`, risers = "", posts = "";
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [step(i), step(i + 1)];
+    zig += `V${b.y.toFixed(1)}H${b.x.toFixed(1)}`;
+    risers += `M${at(a)}V${b.y.toFixed(1)}`;
+    if (i % 2 === 0) posts += `M${((a.x + b.x) / 2).toFixed(1)} ${b.y.toFixed(1)}v${-rail}`;
+  }
+  const side = `${zig}V${(step(n).y + deep).toFixed(1)}L${at(step(0), deep)}Z`;
+  const runner = RUNNER[way];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><g fill="none" stroke-linejoin="round" stroke-linecap="round">`
+    + `<path d="${side}" fill="${dim ? STAIR.dimSide : STAIR.side}" stroke="${dim ? STAIR.dimSide : STAIR.rail}" stroke-width="${dim ? 0 : 2}"/>`
+    + (runner === null ? `<path d="${zig}" stroke="${dim ? STAIR.dim : STAIR.tread}" stroke-width="3.5"/>${dim ? "" : `<path d="${risers}" stroke="${STAIR.step}" stroke-width="3.5" stroke-linecap="butt"/>`}`
+      : `<path d="${zig}" stroke="${INK.lacquer}" stroke-width="11"/><path d="${zig}" stroke="${INK.ivory}" stroke-width="8"/><path d="${zig}" stroke="${runner}" stroke-width="5"/>`)
+    + (dim ? "" : `<path d="${posts}" stroke="${STAIR.rail}" stroke-width="2"/><path d="M${at(step(0), -rail)}L${at(step(n), -rail)}" stroke="${STAIR.rail}" stroke-width="3.5"/>`)
+    + "</g></svg>";
+  const left = Math.min(from.x, to.x) - m;
+  return <img alt="" src={`data:image/svg+xml,${encodeURIComponent(svg)}`} width={w} height={h} style={{ position: "absolute", left, top: from.y - (h - deep - 5), ...(to.x < from.x ? { transform: "scaleX(-1)" } : {}) }} />;
 }
 
-/** One gallery: its slab, the two bands of paint, its doors and what hangs over the rail. */
-function Gallery(props: { readonly p: Plan; readonly row: number; readonly floor: number }) {
-  const { p, row, floor } = props;
-  const y = p.y(row);
-  const wide = p.right - p.left;
-  // Fewer in the drawer's narrow house, where what hangs beside the last door would hang in the air.
-  const many = Math.max(2, Math.min(7, Math.floor(wide / 100)));
-  const doors = Array.from({ length: many }, (_, i) => p.left + (wide * (i + 0.5)) / many);
-  return (
-    <g>
-      <rect x={p.left} y={y - p.tall} width={wide} height={p.tall} fill={INK.wall} />
-      <rect x={p.left} y={y - p.tall * 0.42} width={wide} height={p.tall * 0.42} fill={row % 2 === 0 ? INK.band : INK.band2} />
-      {doors.map((x, i) => {
-        const pick = pickOf(floor * 16 + i, 9);
-        return (
-          <g key={i}>
-            <rect x={x - 11} y={y - p.tall * 0.72} width={22} height={p.tall * 0.72} fill={DOORS[pick % DOORS.length]} opacity={0.75} />
-            {pick > 5 && <path d={`M${x + 22} ${y - p.tall * 0.5}h34v14h-8v-6h-8v9h-9v-7h-9Z`} fill={pick % 2 === 0 ? INK.ivory : INK.rust} opacity={0.8} />}
-            {pick < 2 && <path d={`M${x + 28} ${y - 4}h14l-2 -10h-10Z M${x + 35} ${y - 14}q-14 -8 -10 -20q8 4 10 14q2 -12 11 -15q1 14 -11 21`} fill={INK.leaf} />}
-          </g>
-        );
-      })}
-      <rect x={p.left - 10} y={y - 3} width={wide + 20} height={6} fill={INK.slab} />
-      <text x={p.left - 26} y={y - p.tall * 0.24} textAnchor="end" fontSize={Math.min(30, p.tall * 0.5)} className="display" fill={INK.ivory}>{floor}</text>
-    </g>
-  );
-}
-
-/** The building behind the stops. `spent`: how much of the morning is gone, from 0 to 1, which is how far the shade has come down its face. */
-export function Building(props: { readonly map: MapFacts; readonly act: number; readonly w: number; readonly h: number; readonly spent: number }) {
-  const { map, act, w, h } = props;
-  const p = plan(map, w, h);
-  const rows = Math.max(...map.stops.map((s) => s.row ?? 0)) + 1;
+/** The house behind the stops. `spent`: how much of the morning is gone, from 0 to 1, which is how far the shade has come down its front. */
+export function Building(props: { readonly map: MapFacts; readonly act: number; readonly p: Plan; readonly spent: number }) {
+  const { map, act, p } = props;
   const byId = new Map(map.stops.map((s) => [s.id, s]));
+  const rows = Math.max(...map.stops.map(rowOf)) + 1;
   const here = map.at === null || map.at === undefined ? null : (byId.get(map.at) ?? null);
-  const shaft = p.right + 34;
-  // The car hangs two floors over them, and waits at the top for the last.
-  const car = Math.min(rows - 1, (here?.row ?? 0) + 2);
+  const high = p.tall, wide = p.right - p.left;
+  const fill = (style: CSSProperties): CSSProperties => ({ position: "absolute", ...style });
   return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
-      <defs>
-        <linearGradient id="pid-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={INK.sky} /><stop offset="1" stopColor={INK.haze} /></linearGradient>
-      </defs>
-      <rect width={w} height={h} fill="url(#pid-sky)" />
-      <path d={city(w, h)} fill={INK.far} opacity={0.75} />
-      {Array.from({ length: rows }, (_, row) => <Gallery key={row} p={p} row={row} floor={floorOf(act, row)} />)}
-      <rect x={p.left - 10} y={p.y(rows) - 8} width={p.right - p.left + 20} height={8} fill={INK.slab} />
-      <rect x={shaft} y={p.y(rows) - 8} width={62} height={rows * p.tall + 8} fill={INK.shade} />
-      <path d={`M${shaft + 31} ${p.y(rows)}V${p.y(car) - p.tall * 0.86}`} stroke={INK.ivory} strokeWidth={2} />
-      <rect x={shaft + 8} y={p.y(car) - p.tall * 0.86} width={46} height={p.tall * 0.8} rx={3} fill={INK.ochre} />
-      <path d={`M${shaft + 31} ${p.y(car) - p.tall * 0.8}v${p.tall * 0.68}`} stroke={INK.lacquer} strokeWidth={3} />
-      {map.paths.map(([a, b]) => {
-        const f = flight(p.at(a), p.at(b), p.tall);
-        const walked = byId.get(a)?.been === "taken" && byId.get(b)?.been === "taken";
-        const behind = byId.get(a)?.been === "passed" || byId.get(b)?.been === "passed" || (byId.get(b)?.been === "taken" && !walked);
-        const open = a === map.at && (map.next ?? []).includes(b);
-        return (
-          <g key={`${a}>${b}`} opacity={behind ? 0.3 : 1} fill="none" strokeLinejoin="round">
-            <path d={f} stroke={INK.lacquer} strokeWidth={open ? 11 : 8} opacity={0.35} transform="translate(0 3)" />
-            <path d={f} stroke={walked ? INK.rust : open ? INK.ochre : INK.ivory} strokeWidth={open ? 8 : 5} />
-          </g>
-        );
+    <div aria-hidden="true" style={fill({ inset: 0, overflow: "hidden", background: INK.sky })}>
+      {p.side > 0 && <div style={fill({ left: 0, top: 0, width: p.side + 2, height: p.h, backgroundImage: picture("map.far"), backgroundSize: "cover", backgroundPosition: "50% 100%" })} />}
+      <div style={fill({ left: p.side, top: 0, right: 0, height: p.h, backgroundColor: INK.haze, backgroundImage: picture("map.wall"), backgroundSize: "720px 300px" })} />
+      {Array.from({ length: rows + 1 }, (_, row) => (
+        // Four galleries were painted: each floor takes the next, and begins it somewhere else.
+        <div key={row} style={fill({ left: p.left, top: p.y(row) - high * (1 - SLAB), width: wide, height: high + 0.5, backgroundColor: INK.band2, backgroundImage: picture("map.floors"), backgroundSize: `auto ${high * 4}px`, backgroundPosition: `${-((floorOf(act, row) * 5) % 9) * high * 0.73}px ${-(floorOf(act, row) % 4) * high}px` })} />
+      ))}
+      {/* The galleries lie behind the wall's face. */}
+      <div style={fill({ left: p.left, top: 0, width: wide, height: p.y(0), boxShadow: "inset 9px 0 8px -4px rgb(30 26 58 / 0.55), inset -3px 0 0 rgb(255 255 255 / 0.22)" })} />
+      {/* What is gone of the morning: the shade comes down the front of the house, aslant. */}
+      {props.spent > 0 && <div style={fill({ left: p.side, right: 0, top: 0, height: p.h, background: `linear-gradient(174deg, rgb(52 58 118 / 0.5) ${(props.spent * 100 - 4).toFixed(1)}%, rgb(52 58 118 / 0) ${(props.spent * 100 + 3).toFixed(1)}%)` })} />}
+      <div style={fill({ left: 0, right: 0, bottom: 0, height: p.h - p.y(0), backgroundColor: INK.slab, backgroundImage: picture("map.street"), backgroundSize: "auto 100%" })} />
+      {Array.from({ length: rows + 1 }, (_, row) => {
+        // The floors' numbers, painted on the wall; the one they stand on in a square of its own.
+        const now = row === (here === null ? 0 : rowOf(here)), size = Math.min(36, p.tall * (p.side > 0 ? 0.54 : 0.4)), box = size * 1.5;
+        return <span key={row} className="display" style={fill({ left: p.left - box - (p.side > 0 ? 10 : 3), width: box, top: p.y(row) - p.tall * 0.5 - size * 0.62, textAlign: "center", fontSize: size, lineHeight: 1.24, fontWeight: 700, borderRadius: 4, ...(now ? { background: INK.rust, color: INK.ivory } : { color: "#5f5148" }) })}>{floorOf(act, row)}</span>;
       })}
-      {/* What is gone of the morning: the shade comes down the front of the building. */}
-      {props.spent > 0 && <rect x={p.left - 10} y={p.y(rows) - 8} width={p.right - p.left + 20} height={(rows * p.tall + 8) * Math.min(1, props.spent)} fill={INK.shade} opacity={0.3} />}
-      {here !== null && <Carried x={p.at(here.id).x} y={p.y(here.row ?? 0) - 3} />}
-    </svg>
+      {(["shut", "ahead", "taken", "open"] as const).flatMap((way) => map.paths.map(([a, b]) => {
+        const [s, t] = [byId.get(a)!, byId.get(b)!];
+        if (wayOf(map, s, t) !== way) return null;
+        // From beside the one door to beside the other, and never steeper than stairs are.
+        const [xa, xb] = [p.x(a), p.x(b)], far = Math.abs(xb - xa), in_ = Math.max(0, Math.min(p.sign.w * 0.42, (far - p.tall * 0.95) / 2)) * Math.sign(xb - xa);
+        return <Flight key={`${a}>${b}`} from={{ x: xa + in_, y: p.y(rowOf(s)) }} to={{ x: xb - in_, y: p.y(rowOf(t)) }} way={way} tall={p.tall} />;
+      }))}
+    </div>
   );
 }
 
-/** A grand piano with its lid up, seen from the side of its keys, and the thing that stands on it now. In a box of 60 by 40. */
-export const Grand = (props: { readonly w: number }) => (
-  <svg aria-hidden="true" width={props.w} height={(props.w * 40) / 60} viewBox="0 0 60 40" style={{ display: "block", overflow: "visible" }}>
-    <g stroke={INK.ivory} strokeWidth={1.6} strokeLinejoin="round" paintOrder="stroke">
-      <path d="M8 17L49 1q5 4 3 16Z" fill={INK.lacquer} />
-      <path d="M4 17h52v9H4Z" fill={INK.lacquer} />
-      <path d="M8 26h5l-1 13H9ZM47 26h5l-1 13h-3ZM29 26h3l-0.5 13h-2Z" fill={INK.lacquer} />
-    </g>
-    <path d="M6 21.5h48" stroke={INK.ivory} strokeWidth={3} strokeDasharray="2.4 0.7" />
-    <path d="M36 16L40 5" stroke={INK.brass} strokeWidth={1.4} />
-  </svg>
-);
+/** The two of them with the piano, where they stand now; before the first floor, in the street beside the house. */
+export function Carried(props: { readonly map: MapFacts; readonly p: Plan }) {
+  const { map, p } = props;
+  const here = map.stops.find((s) => s.id === map.at);
+  const url = whole("map.two");
+  if (url === null) return null;
+  const h = p.tall * (here === undefined ? 1.5 : 1.16), w = (h * 466) / 276;
+  // They stand a little to the side that no stair goes on from.
+  const on = here === undefined ? [] : (map.next ?? []).map((id) => Math.sign(p.x(id) - p.x(here.id)));
+  const aside = on.length > 0 && on.every((d) => d === on[0]) ? -on[0]! * w * 0.26 : 0;
+  const [x, foot] = here === undefined ? [Math.max(w / 2 + 4, p.side - w * 0.44), p.h - 4] : [Math.min(p.w - w / 2 - 2, p.x(here.id) + aside), p.y(rowOf(here)) + 4];
+  return <img alt="" src={url} data-carried="" style={{ position: "absolute", left: x - w / 2, top: foot - h, width: w, height: h, zIndex: 3, pointerEvents: "none" }} />;
+}
+
+/** What the signs say, on the wall beside the galleries, where there is room for it. */
+export function Names(props: { readonly map: MapFacts; readonly p: Plan }) {
+  const { map, p } = props;
+  if (p.side === 0) return null;
+  const here = SIGNS.filter((k) => map.stops.some((s) => s.kind === k));
+  return (
+    <div data-region="map-key" style={{ position: "absolute", left: p.right + 26, top: p.y(8), display: "flex", flexDirection: "column", gap: 10 }}>
+      {here.map((k) => <span key={k} style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 19, lineHeight: 1.1, color: INK.lacquer }}><span aria-hidden="true" style={{ ...signOf(k), width: 48, height: 41, flex: "none", boxShadow: `0 0 0 2px ${INK.lacquer}` }} />{map.kinds[k]}</span>)}
+    </div>
+  );
+}
+
+/** A grand piano, painted, `w` wide. */
+export const Grand = (props: { readonly w: number }) => ((url) => (url === null ? null : <img alt="" aria-hidden="true" src={url} width={props.w} height={Math.round((props.w * 162) / 339)} style={{ display: "block" }} />))(whole("map.grand"));
 
 /** How clear the last piano that stayed here stands, and the two before it. */
-const CLEAR = [1, 0.62, 0.4] as const;
-/**
- * The pianos of the last few runs, each on the floor where it was put down for good, and pointed at it says which run that was. They stand
- * at the ends of a gallery, where no stop and no flight of the stair is.
- */
-export function Stayed(props: { readonly left: readonly Left[]; readonly map: MapFacts; readonly act: number; readonly w: number; readonly h: number }) {
-  const p = plan(props.map, props.w, props.h);
-  const wide = Math.max(38, Math.min(56, (p.right - p.left) * 0.13));
+const CLEAR = [1, 0.8, 0.62] as const;
+/** The pianos of the last few runs, each on the floor where it was put down for good, and pointed at it says which run that was. They stand at the end of a gallery that has more room. */
+export function Stayed(props: { readonly left: readonly Left[]; readonly map: MapFacts; readonly act: number; readonly p: Plan }) {
+  const { map, p } = props;
+  const wide = Math.round(p.tall * 1.5);
   return props.left.map((one, i) => {
     const row = one.floor - floorOf(props.act, 0);
     if (row < 0 || row >= TO_AN_ACT) return null;
     const beside = props.left.slice(0, i).filter((x) => x.floor === one.floor).length;
-    const x = [p.left + 4, p.right - wide - 4, p.left + 4 + wide * 0.5][beside]!;
-    return <One key={one.run} says={one.says} x={x} y={p.y(row) - 3} w={wide} clear={CLEAR[i] ?? 0.4} />;
+    const here = map.stops.filter((s) => rowOf(s) === row).map((s) => p.x(s.id));
+    const onLeft = Math.min(...here) - p.left >= p.right - Math.max(...here);
+    const x = [onLeft ? p.left + 4 : p.right - wide - 4, onLeft ? p.right - wide - 4 : p.left + 4, onLeft ? p.left + 4 + wide * 0.4 : p.right - wide * 1.4 - 4][beside]!;
+    return <One key={one.run} says={one.says} x={x} y={p.y(row) + 3} w={wide} clear={CLEAR[i] ?? 0.62} />;
   });
 }
 function One(props: { readonly says: string; readonly x: number; readonly y: number; readonly w: number; readonly clear: number }) {
   const tip = useTip({ title: props.says, line: "" });
-  return <span {...tip} role="img" aria-label={props.says} data-stayed="" style={{ position: "absolute", left: props.x, top: props.y - (props.w * 40) / 60, opacity: props.clear }}><Grand w={props.w} /></span>;
-}
-
-/** The two of them and the piano, as small as they are on so large a house. */
-const Carried = ({ x, y }: At) => (
-  <g transform={`translate(${x + 30} ${y})`}>
-    <path d="M-2 -14q2 -14 22 -13q14 1 22 6v7Z" fill={INK.lacquer} />
-    <path d="M4 -14v6M36 -14v6" stroke={INK.lacquer} strokeWidth={3} />
-    <path d="M-14 0v-16h8v16ZM46 0v-26h8v26Z" fill={INK.rust} />
-    <circle cx={-10} cy={-21} r={4.5} fill={INK.skin} /><circle cx={50} cy={-31} r={4.5} fill={INK.skin} />
-  </g>
-);
-
-/** The roofs far below, from one side to the other. */
-function city(w: number, h: number): string {
-  let d = `M0 ${h}`;
-  for (let i = 0, x = 0; x < w; i++) {
-    const wide = 26 + pickOf(i + 3, 5) * 12;
-    d += `V${h - 14 - pickOf(i * 7 + 1, 9) * 7}h${wide}`;
-    x += wide;
-  }
-  return `${d}V${h}Z`;
+  return <span {...tip} role="img" aria-label={props.says} data-stayed="" style={{ position: "absolute", left: props.x, top: props.y - (props.w * 162) / 339, opacity: props.clear }}><Grand w={props.w} /></span>;
 }

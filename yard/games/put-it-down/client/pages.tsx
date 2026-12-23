@@ -21,9 +21,10 @@ import { EVENTS } from "../content/events.ts";
 import { BOARD, KEYS, RESTS, floorOf, minutes, onFloor, tillNoon } from "../content/says.ts";
 import { ENDINGS, PICKS, SHUT, STOPS, WAY, words } from "../content/words.ts";
 import type { Fight } from "../fight/door.ts";
-import { Building, Stayed, plan } from "./building.tsx";
+import { Building, Carried, Names, Stayed, doorOf } from "./building.tsx";
 import type { Model } from "./engine.ts";
 import { type Item, act, cutOf, press } from "./front.tsx";
+import { plan } from "./house.ts";
 import { Key } from "./key.tsx";
 import type { Props } from "./parts.tsx";
 import { INK } from "./skin.tsx";
@@ -55,20 +56,20 @@ export function mapOf(m: Model): MapFacts | undefined {
 /** How much of the morning is gone, from 0 to 1. */
 const spentOf = (m: Model): number => 1 - (m.obs?.gold ?? MORNING) / MORNING;
 
-/** The building, and the stops on it as large as a finger. `open`: those that can be gone to now. */
+/** The house, and the stops on it as large as a finger. `open`: those that can be gone to now. */
 function House(props: { readonly map: MapFacts; readonly act: number; readonly open: Readonly<Record<string, ReturnType<typeof key>>>; readonly w: number; readonly h: number; readonly spent: number }) {
   const { map, w, h } = props;
   const p = plan(map, w, h);
-  const left = useLeft();
-  const size = Math.min(52, Math.max(40, Math.round(p.tall * 0.78)));
   return (
     <div style={{ position: "relative", width: w, height: h }}>
-      <Building map={map} act={props.act} w={w} h={h} spent={props.spent} />
+      <Building map={map} act={props.act} p={p} spent={props.spent} />
+      <Stayed left={useLeft()} map={map} act={props.act} p={p} />
       <RunMap
-        map={map} open={props.open} w={w} h={h} direction={WAY.runs} legend={false} style={{ position: "absolute", inset: 0 }}
-        drawn={{ at: p.at, size, glyph: 0.62, look: (s, how) => ({ background: how.open ? INK.ochre : s.been === undefined ? INK.lacquer : INK.shade, color: how.open ? INK.lacquer : INK.ivory, border: `2px solid ${how.open ? INK.ivory : INK.bone}`, borderRadius: "8px 8px 2px 2px", opacity: s.been === "passed" ? 0.45 : 1 }) }}
+        map={map} open={props.open} w={w} h={h} direction={WAY.runs} legend={false} here="" style={{ position: "absolute", inset: 0 }}
+        drawn={{ at: p.at, size: p.sign.h, glyph: 0, look: (s, how) => doorOf(p, s, how, s.id === map.at) }}
       />
-      <Stayed left={left} map={map} act={props.act} w={w} h={h} />
+      <Carried map={map} p={p} />
+      <Names map={map} p={p} />
     </div>
   );
 }
