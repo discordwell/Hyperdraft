@@ -36,7 +36,7 @@ import { paceOf } from "./pace.ts";
 import { Played, standsOf } from "./flight.tsx";
 import { whyNot } from "./wiki.tsx";
 import type { Outcome } from "./outcome.tsx";
-import { Loss, Mouth, outcomeOf, wonBy } from "./outcome.tsx";
+import { Loss, Mouths, outcomeOf, wonBy } from "./outcome.tsx";
 import { BAR_H, END_W, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, layoutOf, marksOf, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -224,11 +224,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           <div key={e.uid}>
             <IntentRow figure={plate.figure} intent={then} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 2, borderRadius: 8 } : {}) }} />
             <Plate plate={plate} name={e.name} rect={f.plate} />
-            <Mouth at={f} marks={plate.statuses} />
             {taken !== undefined && <Loss at={f} {...taken} />}
           </div>
         );
       })}
+      <Mouths foes={enemies.map((e) => ({ id: enemyId(e.uid), at: placed(enemyId(e.uid)), marks: enemyPlate(e, v, enc.intentsHidden, marksOf(o, e.uid)).statuses }))} />
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
       {/* The hand lies over the sea on a shade of its own, dark enough under every word that no light beneath reaches it. */}
       {dress === null && <div aria-hidden="true" data-shade="" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop - 34, bottom: 0, background: "linear-gradient(to bottom, #040b1a00, #040b1ab3 40px, #040b1ad9 74px, #040b1af5)", pointerEvents: "none" }} />}

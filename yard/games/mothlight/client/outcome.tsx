@@ -1,5 +1,7 @@
 // What the card in your hand would do, shown on the foes before you let go of it: the play itself, run on a copy.
 
+import type { CSSProperties } from "react";
+import { useRef } from "react";
 import type { GameEvent, GameState, IntentView, LogEntry } from "../../../packages/core/src/index.ts";
 import { legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -87,6 +89,18 @@ export function Loss({ at, lost, falls = false, block = null }: { readonly at: P
   );
 }
 
-/** The mouth of one who swallows cards: where they come up from (the page's place for the `taken` pile). */
-export const Mouth = ({ at, marks }: { readonly at: Placed; readonly marks: readonly { readonly glyph: string }[] }) =>
-  marks.some((m) => m.glyph === "foe-swallows") ? <span data-zone="taken" aria-hidden="true" style={{ position: "absolute", left: at.feet.x - at.height * 0.96, top: at.feet.y - at.height * 0.72, width: 8, height: 8, pointerEvents: "none" }} /> : null;
+/** Whose mouth holds cards, by the mark on its plate: where the middle of it is from its feet, and how large a card is in it, in its heights. */
+const MOUTHS: Readonly<Record<string, { readonly x: number; readonly y: number; readonly w: number }>> = { "foe-swallows": { x: -0.95, y: -0.71, w: 0.02 }, "foe-thief": { x: -0.456, y: -0.34, w: 0.16 } };
+
+/** The page's place for what the thief `id` holds: each its own, for two may rob you at once. */
+export const beakOf = (id: string): string => `beak-${id}`;
+
+/** The mouths of those who take cards: where these go, and come back from. One is there after its foe has gone, for what comes back as that falls. */
+export function Mouths({ foes }: { readonly foes: readonly { readonly id: string; readonly at: Placed; readonly marks: readonly { readonly glyph: string }[] }[] }) {
+  const seen = useRef(new Map<string, CSSProperties>());
+  for (const { id, at: { feet, height }, marks } of foes) for (const { glyph } of marks) {
+    const m = MOUTHS[glyph];
+    if (m !== undefined) seen.current.set(glyph === "foe-thief" ? beakOf(id) : "taken", { left: feet.x + height * (m.x - m.w / 2), top: feet.y + height * (m.y - m.w * 0.7), width: height * m.w, height: height * m.w * 1.4 });
+  }
+  return [...seen.current].map(([zone, where]) => <span key={zone} data-zone={zone} aria-hidden="true" style={{ position: "absolute", pointerEvents: "none", ...where }} />);
+}

@@ -109,6 +109,8 @@ export const say = {
   again: (card: string | null, hits: number) => `again:${card ?? ""}:${hits}`,
   /** What was set to come last turn comes: `hits` blows of it. */
   later: (hits: number) => `later::${hits}`,
+  /** A foe takes a card, and has it from here on. */
+  takes: "takes",
   /** A foe swallows `n` cards. */
   gulp: (n: number) => `gulp:${n}`,
   /** The fight is won with the wick alight, or without; it is lost; its beacon is lit, by itself or by the lantern's lights. */
