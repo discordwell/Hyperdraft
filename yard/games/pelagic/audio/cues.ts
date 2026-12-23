@@ -12,6 +12,7 @@ import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, BedAt, PageKind } from "../../../packages/shell/src/game.ts";
 import type { Colour, FallEv, ToldOf, Was } from "../mechanics/types.ts";
 import { COLOURS, FALL } from "../mechanics/types.ts";
+import { HEAVY } from "../client/blow.ts";
 import type { BedId } from "./beds.ts";
 
 export const RUNGS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
@@ -25,13 +26,15 @@ export const ONES = [
   "turn.start", "turn.hunt", "card.play", "lay", "unlay", "leave", "rise", "room", "eat.big", "vent.small", "vent.big", "hit.heavy", "stung", "dazzle",
   "look", "act", "stones", "arm", "aside", "grown", "spend",
   "ink.small", "ink.mid", "ink.big", "cloud.flash", "cloud.ghost", "cloud.scald", "cloud.plain",
+  // What a card does, on its way and where it lands (client/works.ts)
+  "works.dart", "works.arm", "works.jet", "works.boil", "works.quake", "works.ink", "works.snap", "works.slap", "works.hiss",
   // The round
-  "block", "strike.light", "strike.mid", "strike.heavy", "blow.light", "blow.heavy", "guard.holds", "guard.dies", "maren.light", "maren.heavy", "heal",
+  "block", "strike.goes", "strike.light", "strike.mid", "strike.heavy", "blow.light", "blow.heavy", "guard.holds", "guard.dies", "maren.light", "maren.heavy", "heal",
   // The hunt
-  "hunt.winds", "hunt.eats", "hunt.grows", "kin.comes", "stage.circles", "stage.hunts", "stage.frenzy", "second", "flee",
+  "hunt.winds", "hunt.comes", "hunt.eats", "hunt.grows", "kin.comes", "stage.circles", "stage.hunts", "stage.frenzy", "second", "flee",
   // A hunter's own rule: its quiet turn, one of its shoal gone, its ring drawn in, its tail, and it has had enough
   "hunt.rests", "hunt.fewer", "hunt.ring", "hunt.tail", "hunt.away",
-  // A boss's, each of which turns its fight but the last two: his sword breaks, his pack goes mad, her lamp goes out; her jaws shut on one, his arm brings him one
+  // A boss's, each of which turns its fight but the last two: his sword breaks, he cannot stop bleeding, her lamp goes out; her jaws shut on one, his arm brings him one
   "boss.sword", "boss.mad", "boss.dark", "boss.jaws", "boss.meal",
   // Mother Holdfast's: an arm of hers takes hold and stays, and she lets go of one to close all of them
   "boss.holds", "boss.closes",
@@ -40,10 +43,14 @@ export const ONES = [
   // One that has had enough for this turn: off in its own ink
   "hunt.jets",
   // The run
-  "fight.start", "fight.won", "run.won", "run.lost", "shuffle", "card.gain", "card.better", "card.gone", "catch.in", "catch.out", "keepsake", "day", "act.down",
+  "fight.start", "fight.won", "run.won", "run.lost", "shuffle", "card.gain", "card.through", "card.better", "card.home", "card.gone", "catch.in", "catch.out", "won.out", "keepsake", "day", "act.down",
   "ui.full",
 ] as const;
 export type One = (typeof ONES)[number];
+
+/** A hunter's end (client/ends.ts `heardAs`): the blow that fells it, the way its body goes, and what lies down at last, hard or softly. */
+export const ENDS = ["end.blow", "end.over", "end.slack", "end.apart", "end.folds", "end.sleeps", "end.up", "end.lands", "end.settles"] as const;
+export type EndSound = (typeof ENDS)[number];
 
 /** What a long chain turns into (chain.ts): drops that climb for ever, a scale in one breath, and the water rising. */
 export const GATHERS = ["spray.0", "spray.1", "spray.2", "spray.3", "spray.4", "run.1", "run.2", "run.3", "run.4", "wash.1", "wash.2", "wash.3", "wash.4", "wash.5"] as const;
@@ -51,18 +58,22 @@ export type Gather = (typeof GATHERS)[number];
 
 /** Her own hand on the page (touch.ts says which is heard when): what it does to a thing, and the water a page moves as it turns. In the order a run asks for them, which is the order they are drawn in. */
 export const HANDS = [
-  "ui.over", "ui.press", "ui.go", "ui.turn", "ui.open", "ui.close", "ui.start", "ui.whale", "ui.hollis", "ui.pack", "ui.down", "ui.picture", "ui.lift", "ui.back",
+  "ui.over", "ui.press", "ui.go", "ui.turn", "ui.open", "ui.close", "ui.start", "ui.whale", "ui.hollis", "ui.pack", "ui.slope", "ui.down", "ui.picture", "ui.lift", "ui.back",
   "ui.refused", "ui.undo", "ui.end", "ui.up", "ui.put",
 ] as const;
 export type Hand = (typeof HANDS)[number];
 
+/** The places she stops at, heard while she looks round and nothing is pressed (murmurs.ts says where and how often): what lives there, and the sea beyond. */
+export const MURMURS = ["place.picks", "place.nips", "place.jaw", "place.bubbles", "place.sleeps", "place.hoop", "place.settles", "place.old", "place.whale"] as const;
+export type Murmur = (typeof MURMURS)[number];
+
 export type Cue = Ladder | One;
-export type PelagicSound = `${Ladder}.${Rung}` | One | Gather | Hand;
+export type PelagicSound = `${Ladder}.${Rung}` | One | EndSound | Gather | Hand | Murmur;
 
 export const rungOf = (l: Ladder, rung: Rung): PelagicSound => `${l}.${rung}`;
 const rungs = (some: readonly Rung[]): PelagicSound[] => LADDERS.flatMap((l) => some.map((r) => rungOf(l, r)));
 /** Every sound, what the first turns need first: the shell draws the takes in this order, for some seconds after the first press. */
-export const SOUNDS: readonly PelagicSound[] = [...HANDS, ...rungs(RUNGS.slice(0, 3)), ...ONES, ...rungs(RUNGS.slice(3)), ...GATHERS];
+export const SOUNDS: readonly PelagicSound[] = [...HANDS, ...rungs(RUNGS.slice(0, 3)), ...ONES, ...ENDS, ...rungs(RUNGS.slice(3)), ...GATHERS, ...MURMURS];
 
 const LADDER_SET: ReadonlySet<string> = new Set(LADDERS);
 export const isLadder = (c: Cue): c is Ladder => LADDER_SET.has(c);
@@ -78,8 +89,6 @@ const own = (e: Mech): (Partial<ToldOf> & { readonly colour?: Colour }) | undefi
 
 /** A body by its power and toughness together: a fry or a shelf fish, a grown fish, one of the great ones. */
 const bodyOf = (w: Was): "small" | "mid" | "big" => (w.power + w.toughness <= 4 ? "small" : w.power + w.toughness <= 9 ? "mid" : "big");
-/** Damage by how it is felt: a nip, a bite, a blow. */
-const weightOf = (n: number): "light" | "mid" | "heavy" => (n <= 3 ? "light" : n <= 9 ? "mid" : "heavy");
 
 /** A join by the body that joined (`own.was`); told without one, a card's own body is a grown fish and what a line made is small. */
 function joined(e: Mech): Ladder {
@@ -97,8 +106,8 @@ function cloud(e: Mech): One {
 /** One of hers that a foe killed breaks, where one that sinks for any other reason goes down quietly. */
 const sank = (e: Mech): Cue => (own(e)?.was?.side === "mine" && own(e)?.cause?.by === "foe" ? "guard.dies" : "sink");
 
-/** What Maren loses. The engine's `hit` on her and the fall's `reaches` tell the same blow, and are heard once. */
-const wounded = (n: number): One => (n >= 7 ? "maren.heavy" : "maren.light");
+/** What Maren loses. The engine's `hit` on her tells it, as it lands. */
+const wounded = (n: number): One => (n >= HEAVY ? "maren.heavy" : "maren.light");
 
 /** The sound of each of the fall's events, or "silent", a choice with its reason beside it. */
 export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) => Cue) } = {
@@ -131,12 +140,13 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   sounds: "sounds",
   spend: "spend",
   block: "block",
-  // One of which nothing lands is stopped, as a guard stops a blow.
-  strike: (e) => (e.n > 0 ? `strike.${weightOf(e.n)}` : "guard.holds"),
+  // Each of hers is heard by its place in the row, a tone above the one before it (client/blow.ts `heardLanding`).
+  strike: "silent",
   blow: (e) => (e.n >= 6 ? "blow.heavy" : "blow.light"),
   // A guard that dies of it is heard as it sinks.
   guard: "guard.holds",
-  reaches: (e) => wounded(e.n),
+  // Regression (2026-12-23): it tells the blow the engine's `hit` has told, a quarter of a second after it, and each blow on Maren was heard twice.
+  reaches: "silent",
   rise: "rise",
   "hunt-eats": "hunt.eats",
   // It does nothing, and that is what is heard.
@@ -144,7 +154,6 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   "hunt-grows": "hunt.grows",
   // A kin that waits does nothing, every round it waits.
   stays: "silent",
-  fed: "silent",
   // A hunter on its quiet turn goes down, or round, and that is heard: nothing else is.
   rests: "hunt.rests",
   // The crack of the tail is heard as it comes down (OF_BEATS), once for all it stuns.
@@ -155,6 +164,10 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   crowds: "hunt.smells",
   smells: "hunt.smells",
   arms: "hunt.arms",
+  lamps: "hunt.arms",
+  // Heard as it goes into the mouth of its own.
+  cannibal: "hunt.eats",
+  fattens: "hunt.grows",
   // It stirs up mud and comes back with nothing.
   unfound: "hunt.mud",
   air: "hunt.air",
@@ -184,8 +197,8 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   // The card's own move is heard.
   back: "silent",
   given: "pump",
-  // The engine's own `hp` tells it (`cueOf`).
-  heals: "silent",
+  // Between two hunts it is heard as it is seen to come back (client/homing.tsx), so the engine's own `hp` tells none.
+  heals: "heal",
   // Nothing lands, and nothing more comes of it.
   missed: "silent",
   most: "silent",
@@ -197,26 +210,32 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   "lets-go": "boss.closes",
 };
 
+// ---- between two hunts ---------------------------------------------------------------------------------------------------
+
+/** What is heard as a thing is seen to get where it goes (client/homing.tsx), and by no event. */
+export const HOMES = ["card.gain", "card.through", "card.better", "card.home", "card.gone", "catch.in", "catch.out", "won.out", "keepsake"] as const satisfies readonly One[];
+
 // ---- the engine's events -------------------------------------------------------------------------------------------------
 
 /** The sounds of each engine event kind; "picked" is `cueOf` below; "silent" is a choice. */
 export const CUES: { readonly [K in GameEvent["e"]]: readonly [One] | "silent" | "picked" } = {
   cardMoved: "picked",
   shuffled: ["shuffle"],
-  cardGained: ["card.gain"],
-  cardRemoved: ["card.gone"],
-  cardUpgraded: ["card.better"],
+  // What she gets, pays and betters between two hunts is heard as it is seen to get there (client/homing.tsx).
+  cardGained: "silent",
+  cardRemoved: "silent",
+  cardUpgraded: "silent",
   handFull: ["ui.full"],
   hit: "picked",
-  hp: "picked",
+  hp: "silent",
   mech: "picked",
   // The same sound as the fall's `arrives`: a kin told by both is heard once.
   arrived: ["kin.comes"],
   encounterStarted: ["fight.start"],
   encounterEnded: "picked",
   runEnded: "picked",
-  gold: "picked",
-  relic: ["keepsake"],
+  gold: "silent",
+  relic: "silent",
   turnStarted: ["turn.start"],
   day: ["day"],
   actStarted: ["act.down"],
@@ -277,7 +296,7 @@ export function cueOf(e: GameEvent): Cue | null {
     }
     case "cardMoved":
       // Where a card goes after its play is told by the fall: a join, a lay, an arm.
-      if (e.to === "hand" && (e.from === "unseen" || e.from === "window")) return "draw";
+      if (e.to === "hand" && (e.from === "unseen" || e.from === "window" || e.from === "discard")) return "draw";
       return e.from === "hand" && e.to === "resolving" ? "card.play" : null;
     case "hit": {
       // A foe's hits are the fall's to tell (`hit`, `strike`, `blow`), and a guard's (`guard`); this is Maren's own.
@@ -285,22 +304,18 @@ export function cueOf(e: GameEvent): Cue | null {
       const n = e.amount - (e.taken ?? 0) - e.absorbed;
       return n <= 0 ? null : wounded(n);
     }
-    case "hp":
-      return e.unit.unit === "player" && e.cause === "heal" && e.delta > 0 ? "heal" : null;
     case "encounterEnded":
       // A lost fight ends the run, which is heard.
       return e.result === "victory" ? "fight.won" : null;
     case "runEnded":
       return e.result === "won" ? "run.won" : "run.lost";
-    case "gold":
-      return e.delta > 0 ? "catch.in" : e.delta < 0 ? "catch.out" : null;
     default:
       return null;
   }
 }
 
-/** The moments no event tells: her turn is over as the hunt sets out, a foe draws back before it strikes, and a tail comes over before it hits. */
-const OF_BEATS: Readonly<Record<string, One>> = { hunt: "turn.hunt", wind: "hunt.winds", rake: "hunt.tail" };
+/** The moments no event tells (a strike as it draws back and comes is asked for with its beat: client/blow.ts): her turn is over as the hunt sets out, and a tail comes over before it hits. */
+const OF_BEATS: Readonly<Record<string, One>> = { hunt: "turn.hunt", rake: "hunt.tail" };
 export const cueOfBeat = (b: Beat): One | null => (b.beat === "own" && Object.hasOwn(OF_BEATS, b.move) ? OF_BEATS[b.move]! : null);
 
 // ---- the beds ------------------------------------------------------------------------------------------------------------

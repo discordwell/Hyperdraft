@@ -1,0 +1,293 @@
+// The rules of Act 1's beasts, Hanger Wood.
+
+import { actionId, addBlock, dealHit, enemyDef, healEnemy, loseBlock, opsIn, pushEffect, showMove } from "../../../../packages/core/src/index.ts";
+import { MOULT } from "../kinds.ts";
+import { LUNGE, TUNING } from "../moult.ts";
+import type { At, DeedOf, Table } from "./own.ts";
+import { PLAYER, SELF, comeIn, might, say, shows, soft, spare, unit, yourTurn } from "./own.ts";
+
+export type WoodRule =
+  /** Its charge, stopped whole by Shell, puts it on its back. */
+  | { readonly is: "topples"; readonly on: string }
+  | { readonly is: "springs"; readonly on: string }
+  /** The first thing in the wood that takes a limb. */
+  | { readonly is: "nips"; readonly on: string }
+  | { readonly is: "bodies"; readonly n: number }
+  | { readonly is: "heats"; readonly on: string; readonly n: number }
+  | { readonly is: "buries"; readonly into: string; readonly count: number; readonly bite: number; readonly lunge: number }
+  /** What a Sexton does not bury. */
+  | { readonly is: "small" }
+  | { readonly is: "stays"; readonly n: number }
+  | { readonly is: "smells"; readonly n: number }
+  | { readonly is: "reaches" }
+  | { readonly is: "dresses" }
+  | { readonly is: "pit"; readonly from: number; readonly deep: number; readonly more: number; readonly sand: number; readonly bite: number }
+  | { readonly is: "halves"; readonly wears: number }
+  /** By the move of its order: what comes in its place while she is Soft. */
+  | { readonly is: "either"; readonly soft: Readonly<Record<string, string>> }
+  | { readonly is: "throws" }
+  | { readonly is: "rasps"; readonly on: string }
+  | { readonly is: "lid"; readonly shell: number; readonly heals: number; readonly then: string }
+  | { readonly is: "limbs"; readonly drop: number };
+
+const has = (a: At, e: At["e"], is: WoodRule["is"]): boolean => {
+  const data = enemyDef(a.es.game.content, e.enemy).mech?.[MOULT] as unknown as { readonly rules: readonly { readonly is: string }[] } | undefined;
+  return data?.rules.some((r) => r.is === is) === true;
+};
+
+export const WOOD: Table<WoodRule> = {
+  // flat: it is on its back.
+  topples: {
+    words: { name: "Comes in hard", says: () => "If your Shell stops all of its charge, it lands on its back and loses its next turn." },
+    put: (a) => (a.mine.flat ? "back" : null),
+    landed(a, r, hit, move) {
+      if (move !== r.on || (hit.lost ?? 0) > 0 || a.s.beasts.missed) return;
+      a.mine.flat = true;
+      say(a, "topples", 1, "It goes over on its back.");
+    },
+    acted: (a, _r, move) => void (move === "back" && (a.mine.flat = false)),
+    worth: (a) => (a.mine.flat ? 9 : 0),
+  },
+  springs: {
+    words: { name: "Trigger hairs", says: () => "Your first hit on it springs the jaws: it bites then, and not at the end of the turn." },
+    struck(a, r) {
+      const { es, e, mine } = a;
+      if (shows(e) !== r.on || !yourTurn(es) || e.justIn || e.hp <= 0) return;
+      const op = opsIn(enemyDef(es.game.content, e.enemy).pattern.actions.find((x) => (x.id as string) === r.on)!.effect).find((o) => o.op === "attack");
+      if (op === undefined || op.op !== "attack" || typeof op.amount !== "number") return;
+      const data = enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as { readonly grows: Readonly<Record<string, number>> };
+      const bite = op.amount + (data.grows[r.on] ?? 0) * (mine.made[r.on] ?? 0);
+      mine.made[r.on] = (mine.made[r.on] ?? 0) + 1;
+      showMove(es, e.uid, actionId("spent"));
+      say(a, "springs", bite, "The jaws go off.");
+      dealHit(es, { src: "enemy", enemy: e.uid }, unit(e), PLAYER, bite, true);
+    },
+  },
+  nips: {
+    words: { name: "Takes a limb", says: () => "If its jaws reach your health, they take a limb." },
+    // Sprung, it shows itself spent before the bite lands.
+    landed(a, r, hit, move) {
+      if ((move !== r.on && move !== "spent") || (hit.lost ?? 0) <= 0 || !spare(a)) return;
+      say(a, "takesLimb", 1, "Takes a limb.");
+      pushEffect(a.es, [{ op: "mech", id: MOULT, ev: "limb", n: 1 }], SELF, null);
+    },
+  },
+  // n: bodies on its back.
+  bodies: {
+    words: { name: "Carries its dead", says: () => "Each hit on it knocks off one body and does nothing else." },
+    from: (r) => r.n,
+    takes: (a, _r, n) => (a.mine.n > 0 ? 0 : n),
+    struck(a) {
+      if (a.mine.n <= 0) return;
+      a.mine.n -= 1;
+      say(a, "bodyOff", 1, "A body comes off.");
+    },
+    marks: ({ mine }) => (mine.n > 0 ? [{ id: "bodiesLeft", name: "Bodies", n: mine.n, says: mine.n === 1 ? "One more hit does nothing to it." : `${mine.n} more hits do nothing to it.` }] : []),
+    instead: (a) => (a.mine.n > 0 ? "Knocks off a body." : null),
+    worth: (a) => -5 * a.mine.n,
+  },
+  // n: hits that have heated it.
+  heats: {
+    words: { name: "Boils", says: (r) => `While it shows Spray, each hit on it adds ${r.n} to the spray.` },
+    size: (a, r, move, n) => (move === r.on ? n + r.n * a.mine.n : n),
+    struck: (a, r) => void (shows(a.e) === r.on && (a.mine.n += 1)),
+    acted: (a) => void (a.mine.n = 0),
+  },
+  // in: it is burying; n: turns the grave has been dug; done: it has young.
+  buries: {
+    words: { name: "Buries the dead", says: () => "When another foe dies, a Sexton buries it: two turns later three grubs come up." },
+    live: true,
+    put: (a) => (a.mine.in ? "buries" : null),
+    size: (a, r, move, n) => (move === "bite" && a.mine.done ? r.bite : move === (LUNGE as string) && a.mine.in ? r.lunge : n),
+    mourns(a, _r, fallen) {
+      if (has(a, fallen, "small") || a.es.enc.enemies.some((e) => has(a, e, "buries") && a.s.beasts.foes[e.uid]?.in === true)) return;
+      Object.assign(a.mine, { in: true, n: 0 });
+      if (yourTurn(a.es)) a.show();
+    },
+    acted(a, r, move) {
+      if (move !== "buries") return;
+      a.mine.n += 1;
+      if (a.mine.n < 2) return;
+      Object.assign(a.mine, { in: false, n: 0, done: true });
+      say(a, "grubs", r.count, "The grubs come up.");
+      for (let i = 0; i < r.count; i++) comeIn(a.es, r.into);
+    },
+    marks: ({ mine }) => (mine.in ? [{ id: "grave", name: "Grave", n: 2 - mine.n, says: "A moult stops the burying for this turn." }] : []),
+    worth: ({ mine }) => (mine.in ? -8 - 8 * mine.n : 0),
+  },
+  small: { words: null },
+  // in: it is on her.
+  stays: {
+    words: { name: "Stays on", says: (r) => `If its bite reaches your health it sheds its wings and stays on: ${r.n} a turn, past Shell, until you moult.` },
+    live: true,
+    put: (a) => (a.mine.in ? "drinks" : null),
+    landed(a, r, hit, move) {
+      if (move !== "bite" || (hit.lost ?? 0) <= 0) return;
+      a.mine.in = true;
+      say(a, "staysOn", r.n, "Clings to you.");
+    },
+    moulted(a) {
+      if (!a.mine.in) return;
+      say(a, "shedOff", 1, "Left on the old shell.");
+      return true;
+    },
+    marks: ({ mine }, r) => (mine.in ? [{ id: "on", name: "On you", n: r.n, says: "A moult takes it off for good." }] : []),
+    worth: (a, r) => (a.mine.in ? -2 * r.n : 0),
+  },
+  smells: {
+    words: { name: "One nest", says: (r) => `When one dies, the others smell it and hit ${r.n} harder.` },
+    fell(a, r) { for (const e of a.es.enc.enemies) if (e.enemy === a.e.enemy) might(a.es, e, r.n); },
+  },
+  reaches: { words: { name: "Narrow head", says: () => "After it squeaks, its next bite goes past Shell." } },
+  // in: he is in a cast; n: the Shell it had.
+  dresses: {
+    words: { name: "Wants a shell", says: () => "If your cast is lying there when your turn ends, it gets in and wears its Shell." },
+    put: (a) => (a.mine.in ? "swings" : null),
+    dusk(a) {
+      const { es, s, e, mine } = a;
+      if (s.cast <= 0 || e.justIn || (mine.in && s.cast <= mine.n)) return;
+      const left = loseBlock(es, unit(e), e.block), cast = s.cast;
+      Object.assign(mine, { in: true, n: cast });
+      s.cast = left;
+      addBlock(es, unit(e), cast);
+      say(a, "dresses", cast, "Gets into your cast.");
+    },
+    fell: (a) => void (a.mine.in && a.e.block > 0 && (a.s.cast = a.e.block)),
+    marks: ({ mine }) => (mine.in ? [{ id: "cast", name: "In your cast", says: "Kill it and the cast lies there again, with what is left in it." }] : []),
+    worth: (a) => (a.mine.in ? -6 : 0),
+  },
+  // n: steps down; more: what its sand has grown by; done: the sand has taken health this turn.
+  pit: {
+    words: { name: "The pit", says: (r) => `You slide a step each turn, two if the sand takes health. Each step, your hits deal ${r.more} more; ${r.deep} down, it bites for ${r.bite}. A moult puts you back at the top.` },
+    from: (r) => r.from,
+    live: true,
+    put: (a, r) => (a.mine.n >= r.deep ? "jaws" : null),
+    size: (a, _r, move, n) => (move === "sand" ? n + a.mine.more : n),
+    more: (a, r) => r.more * a.mine.n,
+    moulted(a, r) {
+      if (a.mine.n === 0) return;
+      a.mine.n = 0;
+      a.mine.more += r.sand;
+      say(a, "climbs", 0, "Back at the lip.");
+    },
+    landed: (a, _r, hit, move) => void (move === "sand" && (hit.lost ?? 0) > 0 && (a.mine.done = true)),
+    acted(a, r, move) {
+      if (move === "sand") a.mine.n = Math.min(r.deep, a.mine.n + (a.mine.done ? 2 : 1));
+      if (move === "jaws") Object.assign(a.mine, { n: 0, more: a.mine.more + r.sand });
+      a.mine.done = false;
+    },
+    marks: ({ mine }, r) => [{ id: "steps", name: "Steps down", n: mine.n, says: mine.n === 0 ? "You are at the lip." : `Your hits on it deal ${r.more * mine.n} more.` }],
+    worth: (a, r) => (a.mine.n >= r.deep ? -6 : 0),
+  },
+  halves: {
+    words: { name: "Casts in halves", says: () => `It sheds as you do, the back half and then the front: 1 Might for every ${TUNING.per} Shell.` },
+    begins: (a, r) => addBlock(a.es, unit(a.e), r.wears),
+  },
+  either: {
+    words: { name: "Two blows", says: () => "One if you end your turn in Shell, the other if you end it Soft." },
+    live: true,
+    put: (a, r, picked) => (soft(a.es) ? (r.soft[picked] ?? null) : null),
+    // The two grow as one.
+    acted(a, r, move) {
+      const twin = r.soft[move] ?? Object.keys(r.soft).find((k) => r.soft[k] === move);
+      if (twin !== undefined) a.mine.made[twin] = (a.mine.made[twin] ?? 0) + 1;
+    },
+    marks(a, r) {
+      const said = (move: string): string => {
+        const def = enemyDef(a.es.game.content, a.e.enemy).pattern.actions.find((x) => (x.id as string) === move)!, { n, times } = a.hits(move);
+        return n === 0 ? def.name : `${def.name} ${n}${times > 1 ? `, ${times} times` : ""}`;
+      };
+      const picked = a.order();
+      return [{ id: "ways", name: "This turn", says: `In Shell: ${said(picked)}. Soft: ${said(r.soft[picked] ?? picked)}.` }];
+    },
+  },
+  throws: {
+    words: { name: "The fall", says: () => "When it throws you, the fall takes health equal to the Shell you are wearing." },
+    size: (a, _r, move, n) => (move === "throws" ? a.es.enc.player.block : n),
+  },
+  rasps: {
+    words: { name: "Wants lime", says: () => "The Shell it rasps off you, it puts on." },
+    landed: (a, r, hit, move) => void (move === r.on && addBlock(a.es, unit(a.e), hit.absorbed ?? 0)),
+  },
+  // in: it is behind its lid; done: it has had it.
+  lid: {
+    words: { name: "Shuts its door", says: (r) => `At half its health it goes in, once, behind a lid of ${r.shell} Shell. The hit that sends it in takes it no lower than half. In there it heals ${r.heals} a turn and cannot smell you.` },
+    put: (a) => (a.mine.in ? "shut" : null),
+    // The blow that would have carried it past half meets the door.
+    takes: ({ e, mine }, _r, n) => (mine.done ? n : Math.min(n, e.block + Math.max(0, e.hp - Math.floor(e.maxHp / 2)))),
+    hurt(a, r) {
+      const { es, s, e, mine } = a;
+      if (e.hp <= 0 || e.hp * 2 > e.maxHp || mine.done) return;
+      Object.assign(mine, { done: true, in: true });
+      addBlock(es, unit(e), r.shell);
+      say(a, "shuts", r.shell, "It goes in and shuts the door.");
+      s.smelt = s.smelt.filter((uid) => uid !== e.uid);
+      showMove(es, e.uid, actionId("shut"));
+    },
+    // The lid gone, it comes out with the dart drawn. A hit that goes past Shell lifts the Shell off for as long as it lands.
+    between(a, r) {
+      const { then } = enemyDef(a.es.game.content, a.e.enemy).pattern;
+      if (then.kind !== "cycle" || a.e.block > 0 || !a.mine.in) return;
+      a.mine.in = false;
+      say(a, "opens", 1, "The lid is off.");
+      showMove(a.es, a.e.uid, actionId("out"));
+      a.e.cursor.taken = then.order.length + then.order.indexOf(actionId(r.then));
+    },
+  },
+  // done: it has taken a limb this turn.
+  limbs: {
+    words: { name: "Takes limbs", says: () => "Each turn that it reaches your health, it takes a limb. When you have none to spare it carries you off, until you moult." },
+    live: true,
+    put: (a) => (spare(a) ? null : "carries"),
+    landed(a, _r, hit) {
+      if ((hit.lost ?? 0) <= 0 || a.mine.done || !spare(a)) return;
+      a.mine.done = true;
+      say(a, "takesLimb", 1, "Takes a limb.");
+      pushEffect(a.es, [{ op: "mech", id: MOULT, ev: "limb", n: 1 }], SELF, null);
+    },
+    acted: (a) => void (a.mine.done = false),
+  },
+};
+
+const NEXT: DeedOf = { says: (n) => `${n} next turn`, now: (a) => a.hitsNext().all };
+export const WOOD_DEEDS = {
+  winds: { says: (n) => (n > 0 ? `${n} next turn` : "winds up"), now: (a) => a.hitsNext().all },
+  // The same with a reason of its own: it stops to see, it sits behind its door, he takes hold of what moves the claw.
+  looks: NEXT, behind: NEXT, ropes: NEXT,
+  lies: { says: () => "does nothing" },
+  spent: { says: () => "does nothing more this turn" },
+  body: {
+    says: (n) => (n === 1 ? "one more hit does nothing to it" : `${n} more hits do nothing to it`),
+    does(a, now) { a.mine.n += now; say(a, "body", now, null); },
+  },
+  buries: { says: (n) => (n <= 1 ? "the grubs come up after this" : "the grubs come up next turn"), now: (a) => 2 - a.mine.n },
+  watches: { says: () => "gets into your cast if one lies there" },
+  back: {
+    says: (n) => `gains ${n} Might`,
+    now: (a) => Math.floor(Math.floor(a.e.block / 2) / TUNING.per),
+    does(a, now) {
+      loseBlock(a.es, unit(a.e), Math.floor(a.e.block / 2));
+      say(a, "halfCast", now, "The back half comes off.");
+      might(a.es, a.e, now);
+    },
+  },
+  front: {
+    says: (n) => `gains ${n} Might, eats the half and your cast, and heals`,
+    now: (a) => Math.floor(a.e.block / TUNING.per),
+    does(a, now) {
+      const eats = loseBlock(a.es, unit(a.e), a.e.block) + Math.floor(a.s.cast / 2);
+      a.s.cast = 0;
+      say(a, "halfCast", now, "The front half comes off, and it eats it.");
+      healEnemy(a.es, a.e.uid, eats);
+      might(a.es, a.e, now);
+    },
+  },
+  strips: {
+    says: (n) => `takes ${n} of your Shell to wear`,
+    now: (a, n) => Math.min(n, a.es.enc.player.block),
+    does: (a, now) => addBlock(a.es, unit(a.e), loseBlock(a.es, PLAYER, now)),
+  },
+  trips: { says: () => "you draw 1 card fewer", does(a) { a.s.beasts.fewer = 1; say(a, "trips", 1, "You draw one fewer."); } },
+  shut: { says: (n) => `heals ${n}`, does(a, now) { healEnemy(a.es, a.e.uid, now); say(a, "shut", now, null); } },
+  out: { says: (n) => `${n} next turn`, now: (a) => a.hitsNext().all },
+} satisfies Record<string, DeedOf>;

@@ -7,7 +7,7 @@ import { subjectOf } from "../../skin/cast.ts";
 import type { StrikeRef } from "../shape.tsx";
 import type { Board, Fish, Hunter, Kin, Lane, Ghost } from "./board.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
-import { TOP, along, clamp, inZone, lerp, letter, lifeBox, lifeLeft, reachX, stagesAt, swimway } from "./measure.ts";
+import { TOP, along, clamp, inZone, lerp, letter, ruleLetter, lifeBox, lifeLeft, reachX, stagesAt, swimway } from "./measure.ts";
 import { placeOn, small } from "./saddle.ts";
 import type { Size } from "./size.ts";
 import { sizeOf } from "./size.ts";
@@ -48,7 +48,7 @@ export const lowKin = (b: Pick<Board, "hunter">): boolean => b.hunter !== null &
  */
 export function ruleFoot(b: Pick<Board, "hunter">, m: Measure): number {
   const own = b.hunter?.own ?? null;
-  const size = letter(m, 14.5, 11);
+  const size = ruleLetter(m);
   // Balanced lines of capitals, as wide as his life.
   const across = Math.floor(lifeBox(m, { moves: false, doubt: false, marks: 0 }).w / (size * 0.79));
   const lines = (says: string | null): number => (says === null ? 0 : Math.ceil(says.length / across));
@@ -360,7 +360,8 @@ export const lies = (k: Pick<Kin, "tapped" | "holds">): boolean => k.tapped && k
  */
 type Lies = "top" | "dives" | "ahead";
 const LIES: Readonly<Record<string, Lies>> = { gannets: "top", snake_mackerel: "dives", blackfish: "ahead" };
-const animal = (art: string): string => subjectOf(art)?.id ?? art;
+/** Whose drawing it is, on whichever side it stands. */
+export const animal = (art: string): string => subjectOf(art)?.id ?? art;
 const liesOf = (h: Pick<Hunter, "art"> | null): Lies | undefined => (h === null ? undefined : LIES[animal(h.art)]);
 export const atTheTop = (h: Pick<Hunter, "art"> | null): boolean => liesOf(h) === "top";
 /** One that dives, on any turn: its blow comes straight up from under it. */
@@ -426,12 +427,16 @@ export function laneWays(b: Pick<Board, "lanes" | "hunter">, at: ReadonlyMap<num
   // Out of the flock itself, which has the sky over it and nothing under it.
   const over = atTheTop(b.hunter) ? den(b, m).y - m.hunter.y - 34 : 0;
   // A squeeze comes down no lane: the arms that make it are round her already, and nobody can stand in it (skin-holdfast.ts).
+  // Up to four of his stand a step apart, and on a desk five in the room of four (Auntie Glim's as her light goes out): the
+  // last one's number lay on a kin's (2026-12-23).
+  const many = lanes.filter((l) => byHunter(l.ref)).length;
+  const step = m.phone ? 54 : 44 * Math.min(1, 3 / Math.max(1, many - 1));
   const list = lanes
     .filter((lane) => !lane.flags.includes("squeeze"))
     .map((lane) => {
       const p = byHunter(lane.ref) ? null : at.get(lane.foe);
       // On a phone a little higher: its number is written as large there, and stands clear of his life.
-      const S: Pt = lane.flags.includes("sword") ? swordAt(b, m) : p === undefined || p === null ? { x: throwsFrom(m, hunter), y: m.hunter.y + over + (m.phone ? 66 : 92) + (m.phone ? 54 : 44) * (Number(String(lane.ref).slice(1) || 1) - 1) } : { x: p.x - (lane.tapped ? 40 : 74), y: p.y };
+      const S: Pt = lane.flags.includes("sword") ? swordAt(b, m) : p === undefined || p === null ? { x: throwsFrom(m, hunter), y: m.hunter.y + over + (m.phone ? 66 : 92) + step * (Number(String(lane.ref).slice(1) || 1) - 1) } : { x: p.x - (lane.tapped ? 40 : 74), y: p.y };
       return { lane, S };
     })
     .sort((a, b) => a.S.y - b.S.y);

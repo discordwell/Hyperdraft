@@ -7,6 +7,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FigureId, StageProbe, StageProps } from "../../../../packages/shell/src/game.ts";
 import { StageClock } from "../../../../packages/shell/src/stage/driver.ts";
+import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import { depthOf } from "../../skin/places.ts";
@@ -18,6 +19,7 @@ import { figuresNow, order, paintOver, paintUnder } from "./draw.ts";
 import { live } from "./live.ts";
 import type { Sea } from "./sea.ts";
 import { sea3d } from "./sea.ts";
+import type { Pt } from "./measure.ts";
 
 /** The sea is drawn this seldom, in ms: it drifts a hair a second. */
 const DRIFT_MS = 90;
@@ -25,6 +27,14 @@ const DRIFT_MS = 90;
 const IDLE_MS = 30;
 
 const fill = { position: "absolute", inset: 0, width: "100%", height: "100%", display: "block" } as const;
+
+/** The picture gives to a blow: all of it at once, moved and not drawn again, and that much larger, so that no edge of it shows. */
+function gives(el: HTMLDivElement | null, give: Pt): void {
+  if (el === null) return;
+  const far = Math.max(Math.abs(give.x) / Math.max(1, el.clientWidth), Math.abs(give.y) / Math.max(1, el.clientHeight));
+  const says = far < 0.0002 ? "" : `translate(${give.x.toFixed(2)}px, ${give.y.toFixed(2)}px) scale(${(1 + 2 * far).toFixed(4)})`;
+  if (el.style.transform !== says) el.style.transform = says;
+}
 
 export function WaterStage(props: StageProps) {
   const latest = useRef(props);
@@ -34,6 +44,7 @@ export function WaterStage(props: StageProps) {
   const under = useRef<HTMLCanvasElement>(null);
   const cast = useRef<HTMLCanvasElement>(null);
   const over = useRef<HTMLCanvasElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
   // Whether this browser draws 3D now; where it does not, the same animals' flat drawings and the place's flat picture.
   const [solid, setSolid] = useState(makesWebgl2);
   const act = depthOf(backdrop);
@@ -65,6 +76,7 @@ export function WaterStage(props: StageProps) {
 
     const telling = (): boolean => replay.progress() !== null;
     const draw = (): void => {
+      end.drew();
       const p = latest.current;
       const s = live.scene;
       const now = time.now();
@@ -73,6 +85,8 @@ export function WaterStage(props: StageProps) {
       if (s === null) return;
       s.calm = level === "off" || held;
       s.telling = telling;
+      s.fore = animals.fore;
+      s.spot = animals.spot;
       if (s.calm && level === "off") {
         s.step(Math.max(0, now - at) / 1000);
         if (replay.progress() === null) s.settle();
@@ -115,6 +129,7 @@ export function WaterStage(props: StageProps) {
         paint(pencil, s, act);
         live.painter?.[more](pencil, s, act);
       }
+      gives(frame.current, s.blows.give);
       const list = order(s);
       live.ride();
       renders++;
@@ -131,6 +146,8 @@ export function WaterStage(props: StageProps) {
         p.onPresent(ids);
       }
     };
+    // Once a frame, at its end: a blow is seen in the frame its number changes in, not in the next.
+    const end = frameEnd(draw);
     live.onStage(() => {
       if (latest.current.frozen) draw();
     });
@@ -150,6 +167,7 @@ export function WaterStage(props: StageProps) {
         for (const b of d.beats) s.play(b, d.dur / (factor || 1) / 1000);
       }
       if (latest.current.frozen) draw();
+      else end.ask();
     });
     draw();
     latest.current.onApi({ ready: async () => {}, probe: () => facts, draw });
@@ -159,7 +177,7 @@ export function WaterStage(props: StageProps) {
       if (s !== null && !(latest.current.frozen && latest.current.holding?.() !== true)) {
         const quick = s.hand !== null || replay.progress() !== null || s.moving() || s.clock - s.touched < 1.2;
         if (quick || clock.now() - shown >= IDLE_MS) {
-          draw();
+          end.ask();
           shown = clock.now();
         }
       }
@@ -188,10 +206,12 @@ export function WaterStage(props: StageProps) {
 
   return (
     <div data-region="stage" data-flat={solid ? undefined : ""} aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, overflow: "hidden" }}>
+      <div ref={frame} style={fill}>
       {solid ? <canvas key="sea" ref={sea} data-cinema="fight" data-coast={backdrop} style={fill} /> : <div style={fill} dangerouslySetInnerHTML={{ __html: svg({ w: rect.w, h: rect.h }, 1600, 800, coast(backdrop)) }} />}
       <canvas ref={under} style={fill} />
       <canvas key={solid ? "solid" : "flat"} ref={cast} style={fill} />
       <canvas ref={over} style={fill} />
+      </div>
     </div>
   );
 }
