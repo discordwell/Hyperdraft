@@ -71,7 +71,7 @@ import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
 import { GO_ON } from "../mechanics/course/events.ts";
 import type { EventChoiceView, EventPage as EventView } from "./event.ts";
 import { DigPage } from "./dig.tsx";
-import { HAND_WIDEST, faceFor, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
+import { DARK_DOES, HAND_WIDEST, darkLine, faceFor, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneRest, PhoneReward, PhoneRun, PhoneEvent, PhoneTrader } from "./phone/views.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -786,8 +786,8 @@ export function runForge(room: Size): { readonly cols: number; readonly clear: n
 
 /** The padding of the slabs the run page's words and forge stand on over the section. */
 export const RUN_SLAB = 10;
-/** The height the place's name keeps over the map. */
-const RUN_HEAD = 52;
+/** The height the place's name and its dark's line keep over the map. */
+const RUN_HEAD = 74;
 /**
  * The slabs are the section's own shut stone, a block of the place and no grey panel over it (T7 r9 integrator,
  * 2026-12-11: on the dark panel the forge alone took 9 to 15% of the page out of strong colour).
@@ -819,7 +819,7 @@ function Run(props: Props) {
   return (
     <Page {...props} region="run" body={{ padding: 0 }}>
       <RunSection act={act} room={room} clear={f.clear} />
-      <RunHead act={act} x={box.x + box.w / 2} />
+      <RunHead o={o.inner} x={box.x + box.w / 2} />
       {layer.map !== undefined && <ActMap map={layer.map} open={stops} w={box.w} h={box.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} ledge={RUN.shut[1]} style={{ position: "absolute", left: box.x, top: box.y }} />}
       <div style={{ position: "absolute", right: PAD, top: grid.grew, bottom: 0, display: "flex", alignItems: "center" }}>
         <div style={ON_SLAB}>
@@ -842,15 +842,39 @@ function Run(props: Props) {
  * name, seven of the run page's 31 words where its budget is 24, saying what the map under it shows. A rest just taken
  * is said on the run bar, on whatever page it went on to (bar.tsx `Rested`).
  */
-export function RunHead(props: { readonly act: number; readonly x: number }) {
-  const place = PLACE_NAMES[placeOfAct(props.act)];
+export function RunHead(props: { readonly o: Observation; readonly x: number }) {
+  const place = PLACE_NAMES[placeOfAct(props.o.run.act)];
   const tip = useTip({ title: place, line: RUN_LINE }, { focusable: false });
   return (
     <div {...tip} data-run-line={RUN_LINE} className="col" style={{ position: "absolute", top: PAD / 2, left: props.x, transform: "translateX(-50%)", alignItems: "center", whiteSpace: "nowrap", ...ON_SLAB, padding: `4px ${RUN_SLAB * 1.5}px` }}>
-      <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-lg)" }}>
+      <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.2 }}>
         {place}
       </h2>
+      <DarkHere o={props.o} px={16} />
     </div>
+  );
+}
+
+/**
+ * What the dark does in this act, under its name on its map: the dark's sign as a foe's plate draws it here, and one line.
+ * 2026-12-23, a fresh player: "Light changes its meaning between the acts without a word."
+ */
+export function DarkHere(props: { readonly o: Observation; readonly px: number }) {
+  const { o, px } = props;
+  const place = placeOfAct(o.run.act);
+  const { ravenous } = courseTuning(playedGame(o));
+  return (
+    <span data-dark-here={place} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--font-body)", fontSize: px, lineHeight: 1.25, textTransform: "none", letterSpacing: "normal" }}>
+      <span aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, flex: "none" }}>
+        {(["dark", ...DARK_DOES[place]] as const).map((g) => (
+          <Glyph key={g} name={g} size={px + 2} />
+        ))}
+        {place === "salt" && ravenous}
+      </span>
+      <span data-words="rules">
+        <Named text={darkLine(place, ravenous)} />
+      </span>
+    </span>
   );
 }
 

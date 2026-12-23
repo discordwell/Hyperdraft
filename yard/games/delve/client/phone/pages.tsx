@@ -225,8 +225,8 @@ export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly ma
   const ways = wayParts(col, Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`));
   const forge = forgeParts(over(col, ways), need.tiles);
   const c = content(size, true);
-  // The place's name on its slab, a tap's height: its words (what the digging is for) are a tap away (rule 1).
-  const head: Rect = { x: c.x, y: c.y, w: Math.min(320, c.w), h: TAP };
+  // The place's name on its slab with its dark's line, a tap's height: its words (what the digging is for) are a tap away (rule 1).
+  const head: Rect = { x: c.x, y: c.y, w: Math.min(430, c.w), h: TAP };
   const kh = keyH(c.w);
   const map: Rect = { x: c.x, y: head.y + head.h + 4, w: c.w, h: c.y + c.h - kh - 4 - (head.y + head.h + 4) };
   const key: Rect = { x: c.x, y: map.y + map.h + 4, w: c.w, h: kh };
