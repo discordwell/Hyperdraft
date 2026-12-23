@@ -11,7 +11,7 @@ import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { BAR_H, FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import type { Page, Part } from "./rect.tsx";
 import type { PairBox } from "../pair.tsx";
-import { WITH_EAVES } from "../skin/bunkhouse.ts";
+import { EAVES } from "../skin/bunkhouse.ts";
 import { GAP, phoneCardSheet, phoneHandSlots, READ_FACE_LEAST, READ_FACE_MOST, SHEET_FACE_LEAST } from "./fight.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 
@@ -259,7 +259,7 @@ export type NightRooms = Rect & { readonly gap: number; readonly words: number }
 export function phoneNightRooms(size: Size): NightRooms {
   const c = content(size, true);
   const y = c.y + lineH(NIGHT_CHOICE.head.px) + 6 + GAP;
-  return { x: c.x, y, w: Math.floor(c.w / WITH_EAVES) - NIGHT_CHOICE.gap, h: c.y + c.h - y, gap: NIGHT_CHOICE.gap, words: NIGHT_CHOICE.words };
+  return { x: c.x, y, w: Math.floor(c.w / (3 + EAVES.right)) - NIGHT_CHOICE.gap, h: c.y + c.h - y, gap: NIGHT_CHOICE.gap, words: NIGHT_CHOICE.words };
 }
 
 /** The room the arrow takes between a card picked to raise and its raise, on a phone. */

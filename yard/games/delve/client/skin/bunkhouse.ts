@@ -17,7 +17,7 @@ export type Glow = "out" | "lit" | "up";
 
 type Put = (a: number, b: number, c: number, w: number, h: number, d: number, ink: string, grain?: Grain, light?: number) => void;
 
-/** The step the house stands on, in texels. */
+/** The step the shelter stands on, in texels. */
 const STEP = 3;
 
 /** `put`, moved by so much. */
@@ -111,8 +111,8 @@ function measures(pitch: number) {
   return { u, tall: 24*u, long: Math.round(pitch*16/21), deep: Math.round(pitch*8/21) };
 }
 
-/** How many rooms wide the shelter is with its roof's end. */
-export const WITH_EAVES = 3.2;
+/** How far the roof goes out past the first room's left edge, and past where a fourth room would start, in rooms. */
+export const EAVES = { left: .07, right: .2 } as const;
 
 /** From the front's foot to the top of the roofs, in texels. */
 export function roofsAt(pitch: number): number {
@@ -147,9 +147,9 @@ export function bunkhouse(place: Place, w: number, h: number, { left, pitch, foo
     const stack = (a: number, y: number, wide: number) => chimney(from(put,a,0,deep/u-3),y,wide,tall/u+9-y,glow[i] !== "out");
     if (i === 0) {
       bed(from(put,.5,0,1),Math.min(24,Math.floor(has)-1));
-      lantern(from(put,11,12,deep/u-5),4,glow[0]);
+      lantern(from(put,11,u > 2 ? 10 : 12,deep/u-5),4,glow[0]);
     } else if (i === 1) {
-      const wide = has >= 26 ? 12 : 10;
+      const wide = has >= 26 ? 12 : has >= 21 ? 10 : 8;
       hearth(from(put,has-wide-1,0,1.5),wide,glow[1]);
       stack(has-wide/2-3,19,4);
       anvil(from(put,Math.max(0,has-26),0,.5));

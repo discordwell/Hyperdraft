@@ -1,4 +1,4 @@
-// The bunk's page (2026-12-22): a night at home, spent one way. While the night is still to spend the page holds its
+// The bunk's page (2026-12-22): a night in a shelter on the way, spent one way. While the night is still to spend the page holds its
 // choices side by side, each showing what it gives before it is pressed: sleep, with Wren's health as it would stand; any
 // card raised a tier at the forge for no ore; a card burned. The two that take a card open their list over the page
 // (as the trader's removal does, LN539), with a way back with the night unspent: the forge's with the card under the
@@ -35,7 +35,7 @@ import { CONTROL, HERO, VALUE } from "./shape.tsx";
 import { ALIKE_H } from "./phone/pages.tsx";
 import type { NightRooms } from "./phone/pages.tsx";
 import { cardFrame } from "./skin.tsx";
-import { WITH_EAVES, roofsAt } from "./skin/bunkhouse.ts";
+import { EAVES, roofsAt } from "./skin/bunkhouse.ts";
 import type { Rooms } from "./skin/bunkhouse.ts";
 import { Bunkhouse } from "./skin/theatre.tsx";
 import { raisesFrom } from "../mechanics/course/forge.ts";
@@ -183,17 +183,17 @@ export function HealthAfter(props: { readonly hp: number; readonly max: number; 
   );
 }
 
-/** One of the night's choices: its room in the bunk behind the page, and what it is and gives on a slab under it, the whole of it the button. Dark, with why, where no card can take it. */
+/** One of the night's choices: its room in the bunk behind the page, and what it is and gives on a slab under it, the whole of it the button. Dark, its name dim and the reason in place of what it gives, where no card can take it. */
 function NightChoice(props: { readonly on: "sleep" | NightWork; readonly nights: Nights; readonly o: DelveObs; readonly rooms: NightRooms; readonly px: { readonly title: string; readonly line: string }; readonly send: Props["send"] }) {
   const { on, nights, o, rooms } = props;
   const run = o.inner.run;
   const cards = on === "sleep" ? 1 : nights.cards[on].length;
   const words = NIGHT_WORDS[on];
   const tip = useTip({ title: words.title, line: on === "sleep" ? sleepLine(nights.heals) : workLine(on, o, cards) });
-  const look: CSSProperties = { ...CARD_BUTTON, width: rooms.w, height: rooms.h, display: "flex", flexDirection: "column", justifyContent: "flex-end" };
+  const look: CSSProperties = { ...CARD_BUTTON, width: rooms.w, height: rooms.h, display: "flex", flexDirection: "column", justifyContent: "flex-end", opacity: 1 };
   const inside: ReactNode = (
-    <span className="col" style={{ ...ON_SLAB, height: rooms.words, flex: "none", alignItems: "center", justifyContent: "center", gap: 6, padding: "4px 10px", textAlign: "center", boxSizing: "border-box", width: "100%", ...(cards === 0 ? { opacity: 0.7 } : {}) }}>
-      <span className="display" style={{ fontSize: props.px.title, lineHeight: 1.1 }}>
+    <span className="col" style={{ ...ON_SLAB, height: rooms.words, flex: "none", alignItems: "center", justifyContent: "center", gap: 6, padding: "4px 10px", textAlign: "center", boxSizing: "border-box", width: "100%" }}>
+      <span className="display" style={{ fontSize: props.px.title, lineHeight: 1.1, ...(cards === 0 ? { opacity: 0.55 } : {}) }}>
         {words.title}
       </span>
       {on === "sleep" ? (
@@ -341,15 +341,16 @@ export function RaiseIt(props: { readonly pick: RaisedCard; readonly live: boole
 // ---- the desk's page --------------------------------------------------------------------------------------------------
 
 /** The choices on the desk: the gap between two, the most each is wide, the height of its words, and the room over the first and under all, in px. */
-const CHOICE = { gap: 20, w: 300, words: 132, over: 72, under: 28 } as const;
+const CHOICE = { gap: 20, w: 290, words: 132, over: 72, under: 28 } as const;
 
 /** Where the three choices stand in the room left of the forge: each its room of the bunk, from its roof down, and its words under it. */
 export function choicesAt(room: Size, clear: number): NightRooms {
   const free = room.w - clear;
-  const pitch = Math.min(CHOICE.w + CHOICE.gap, Math.floor((free - PAD) / WITH_EAVES));
+  const wide = EAVES.left + 3 + EAVES.right;
+  const pitch = Math.min(CHOICE.w + CHOICE.gap, Math.floor((free - PAD) / wide));
   const texel = room.h / 168;
   const y = Math.max(CHOICE.over, Math.round(room.h - CHOICE.under - CHOICE.words - (roofsAt(pitch / texel) + 2) * texel));
-  return { x: Math.max(PAD, Math.round((free - WITH_EAVES * pitch) / 2)), y, w: pitch - CHOICE.gap, h: room.h - y - CHOICE.under, gap: CHOICE.gap, words: CHOICE.words };
+  return { x: Math.round((free - wide * pitch) / 2 + EAVES.left * pitch), y, w: pitch - CHOICE.gap, h: room.h - y - CHOICE.under, gap: CHOICE.gap, words: CHOICE.words };
 }
 
 export function Rest(props: Props) {

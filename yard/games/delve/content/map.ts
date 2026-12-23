@@ -37,7 +37,7 @@ export const MAP: MapRules = {
     // The harder way (LN45 (3), LN46): an elite fight, which says what it pays before it is chosen (core MapStopView
     // `says`: its gold and its keepsake).
     vein: { does: { does: "fight", tier: "elite" }, word: "Hard fight", weight: 2 },
-    // Up to the house. The bunk: a night there is spent one way (2026-12-22; mechanics/course/bunk.ts): asleep, which mends
+    // The bunk, a shelter on the way: a night there is spent one way (2026-12-22; mechanics/course/bunk.ts): asleep, which mends
     // health, or at the forge for a raise, or with a card on the fire. The run carries no food (A4: ask A4-bread, the owner's).
     bunk: { does: { does: "either", of: ["rest"], acts: "raise a card for no ore, or burn every copy of one" }, word: "Rest", weight: 1 },
     // An event (A4 r3, 2026-12-19; LN469, LN480): one drawn at random from the act's pool as the run comes to it

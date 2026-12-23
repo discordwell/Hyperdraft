@@ -1,5 +1,5 @@
 // The bunk (2026-12-22): a rest is a choice, one of three. The owner (2026-12-22): "if it's just saving health or paying
-// health, it's not a very interesting trade to calculate". So a night at home is spent one way:
+// health, it's not a very interesting trade to calculate". So a night at a rest is spent one way:
 //
 //   sleep   the chassis's rest, the health it gives back (core run/off-duty.ts `rest`)
 //   raise   at the forge: one raise for no ore, of any card the forge here could raise, short of ore or not
