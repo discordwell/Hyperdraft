@@ -34,9 +34,9 @@ function stands(card: Card, id: string, board: DepthsBoard): string {
   const seen = lit ? 'In the light: both sides see it.' : mine
     ? card.seen ? 'They have found it, and see it until it dives.' : `They see only a shadow here${card.they_know_it ? ', and know which boat it is' : ''}.`
     : card.seen ? 'You have found it, and see it until it dives.' : 'It has gone dark: look at it before you fire.';
-  const fires = !card.loaded ? `${mine ? 'Your' : 'Their'} next turn loads its torpedo again.` : card.waits ? `Launched this turn: it can fire from ${mine ? 'your' : 'their'} next turn on.`
+  const fires = !card.loaded ? `${mine ? 'Your' : 'Their'} next turn loads its torpedo again.` : card.waits ? (mine ? '' : 'Launched this turn: it can fire from their next turn on.')
     : canFire(card) ? 'It can fire now.' : mine && board.active === 'you' && !board.shot ? 'It is loaded, and sees nobody it can hit.' : 'It is loaded.';
-  return `${seen}\n${fires}`;
+  return [seen, fires].filter(Boolean).join('\n'); // of one of mine that was launched this turn the frame says why it does nothing
 }
 
 export default defineGame<DepthsBoard>({
