@@ -218,6 +218,16 @@ describe("what comes next", () => {
   });
 });
 
+/** Waits for what asks again after seconds (assets/retry.ts), with the clock made to run. */
+const inTheEnd = async (asked: Promise<unknown>): Promise<void> => {
+  let over = false;
+  void asked.then(() => (over = true));
+  while (!over) {
+    await vi.advanceTimersByTimeAsync(1000);
+    await new Promise((r) => setImmediate(r));
+  }
+};
+
 describe("someone with no painting", () => {
   // Regression (the owner's line, 2026-12-22): three men of Act 3 had none yet, and every page fetched the drawings in
   // code before its first scene.
@@ -228,8 +238,7 @@ describe("someone with no painting", () => {
     vi.useFakeTimers({ toFake: ["setTimeout"] });
     try {
       expect(undrawn(resolveAsset("char/mr_pope/idle", 3))).toBe(true);
-      void loadPose("mugger", "idle", 3);
-      await vi.advanceTimersByTimeAsync(20_000);
+      await inTheEnd(loadPose("mugger", "idle", 3));
       expect(new Set(asked)).toEqual(new Set(["art/B/char.mugger.idle.webp"]));
       expect(undrawn(resolveAsset("char/mr_pope/idle", 3))).toBe(true);
       await loadPose("mr_pope", "idle", 3);
@@ -262,8 +271,7 @@ describe("a fighter in the 3D fight", () => {
       expect(asked.filter((f) => f.includes("boot"))).toEqual([]);
       vi.useFakeTimers({ toFake: ["setTimeout"] });
       hand();
-      await vi.advanceTimersByTimeAsync(40_000);
-      await blow;
+      await inTheEnd(blow);
       expect(asked).toContain("bodies/char.augie.boot.bin");
     } finally {
       vi.useRealTimers();
