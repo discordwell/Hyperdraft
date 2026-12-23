@@ -21,7 +21,7 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../../packages/shell/src/ui/DragLayer.tsx";
-import { designRect, drags, startDrag } from "../../../../packages/shell/src/ui/drag.ts";
+import { designPoint, designRect, drags, startDrag } from "../../../../packages/shell/src/ui/drag.ts";
 import { whyNot } from "../../../../packages/shell/src/ui/refused.ts";
 import { Fill } from "../../../../packages/shell/src/ui/plate/Fill.tsx";
 import { IntentRow } from "../../../../packages/shell/src/ui/plate/IntentChips.tsx";
@@ -92,6 +92,8 @@ import type { Tally } from "../pay.tsx";
 import { CagePay, CountPay, payRows } from "../pay.tsx";
 import { Leaving, Mores, RungTag, idleSign, rungRows, sleepRows } from "../one-hand.tsx";
 import type { RoomNow } from "../one-hand.tsx";
+import type { Room } from "../aim.ts";
+import { landsAt, roomOf, thingAt } from "../aim.ts";
 import { behindCount } from "../behind.ts";
 import { gameAt } from "../acts.ts";
 import { RoomLight } from "../room-light.tsx";
@@ -233,6 +235,8 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
     if (sheet !== null && inHand(sheet) === null) setSheet(null);
     if (heldOn !== null && inHand(heldOn) === null) setHeldOn(null);
   });
+  const inRoom = useRef<Room>(null!);
+  inRoom.current = roomOf(l, l.hand.y, b.enemyOf, b.played);
   const act = (key: ActionKey) => send({ kind: "act", key });
   const picked = inHand(aim) ?? inHand(reading);
   const drop = () => {
@@ -276,6 +280,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       event: e.nativeEvent,
       card: { x: t.x + t.w / 2 - TAB_GHOST.w / 2, y: t.y - TAB_GHOST.h - 8, w: TAB_GHOST.w, h: TAB_GHOST.h },
       blocked: () => latest.current.shell.replayKind === "other",
+      ...(takesThing(playsOf(m.legal, h.uid)) ? { over: (x: number, y: number) => landsAt(inRoom.current, { x, y }) } : {}),
       onDrop: (c, target, at) => {
         const r = dropKey(latest.current.legal, c, target);
         if (r === null) return "none";
@@ -312,7 +317,14 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       data-form-phone=""
       style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...litBy(backdrop), ...inCut(cut) }}
       // A card picked is put down by a tap on nothing at all, as on a desk (2026-12-23).
-      onClick={(e) => e.target === e.currentTarget && b.choice === null && aim !== null && drop()}
+      // A tap beside a thing the card can go to, or on its figure where a crowd's column is its line alone, is on that thing.
+      onClick={(e) => {
+        if (aim === null || b.choice !== null || (e.target as Partial<Element> | null)?.closest?.("button, [data-column-of]") != null) return;
+        const uid = thingAt(inRoom.current, designPoint(e.clientX, e.clientY));
+        const on = b.aimKeys.find((k) => k.target !== null && k.target === uid);
+        if (on !== undefined) act(on.key);
+        else if (e.target === e.currentTarget) drop();
+      }}
     >
       <PhoneStyle />
       {LOOK === null ? <FightBar bits={b} /> : <FightCorners bits={b} />}
