@@ -169,14 +169,24 @@ export function boardAt(w: number, phone: boolean, foes: FightLayout["foes"] = [
   return { x: left >= DESK.edge || right + wide > w - DESK.edge ? Math.max(DESK.edge, Math.min(at.x, left)) : right, w: wide };
 }
 
-/** What the top row leaves right of the board for who is next in, up to the page's edge (fight.tsx), and whether a foe there is so tall that a second row would lie over his intent. */
-export function besideBoard(w: number, foes: FightLayout["foes"], trick: Pick<SpotTrickView, "state" | "says" | "here"> | null, top: number): { readonly room: number; readonly low: boolean } {
+/** The least room in px that a line is said in left of the board. */
+const SAID_LEAST = 320;
+/** Where a line is said over the stage (`said`, table.tsx `saidRect`) beside the board: left of it, or under its foot where it hangs so far left that the line would be a column. */
+export function besideWords(said: Rect, w: number, foes: FightLayout["foes"], trick: Pick<SpotTrickView, "says" | "here"> | null): Rect {
+  if (trick === null || trick.here === "foes") return said;
+  const at = boardAt(w, false, foes, trick.says), left = at.x - 8 - said.x;
+  if (left >= said.w) return said;
+  if (left >= SAID_LEAST) return { ...said, w: left };
+  const lines = Math.ceil((trick.says.length * DESK.letter) / (at.w - DESK.sides));
+  return { ...said, y: Math.max(said.y, DESK.foot - 2 * DESK.line + lines * DESK.line) };
+}
+
+/** What the top row leaves right of the board for who is next in, up to the page's edge (fight.tsx). */
+export function besideBoard(w: number, foes: FightLayout["foes"], trick: Pick<SpotTrickView, "state" | "says" | "here"> | null): number {
   const at = trick === null || trick.here === "foes" || trick.state === "done" ? null : boardAt(w, false, foes, trick.says);
-  return { room: at === null ? w * (1 - DESK.from) : w - DESK.edge - NEXT_GAP - at.x - at.w, low: foes.some((f) => f.intent.x > w - DESK.beside / 2 && f.intent.y < top + NEXT_FOOT) };
+  return at === null ? w * (1 - DESK.from) : w - DESK.edge - NEXT_GAP - at.x - at.w;
 }
 const NEXT_GAP = 8;
-/** The foot of who is next in under the top row, with its second row and an intent's own height under that. */
-const NEXT_FOOT = 84;
 
 /** Whether the line as it stands would do the trick, by one end of the turn or another, or has the place on its side already. */
 export const wouldDo = (turn: LineTurn | null, trick: Pick<SpotTrickView, "good">): boolean => trick.good || turn?.ends.some((e) => e.trick !== undefined) === true;
@@ -342,17 +352,18 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
   const stood = useRef(new Map<number, Share>());
   for (const f of foes) stood.current.set(f.uid, { x: (f.feet.x - stage.x) / stage.w, y: (f.feet.y - stage.y) / stage.h });
   const where = (uid: number | null): Share | undefined => (uid === null ? undefined : stood.current.get(uid));
-  const him = where(trick.who);
+  /** Whom the place's own thing is at, each with one of his own: the second one's is called as the first's, with a 2. */
+  const at = trick.who.map(where), places = JSON.stringify(at);
   const things = JSON.stringify(trick.things);
   useEffect(() => {
     for (const [name, far] of Object.entries(trick.things)) {
       // The bag is on its way out in his hand: nothing puts it back on its plinth meanwhile.
       if (name === "bag" && paid !== null && paid.to === null && paid.thing === name) continue;
-      const at = name === own ? him : undefined;
-      if (far < 1 || at !== undefined || asked.get(name)?.where === undefined) play(name, far, at);
+      const him = name === own ? at[0] : name === `${own}2` ? at[1] : undefined;
+      if (far < 1 || him !== undefined || asked.get(name)?.where === undefined) play(name, far, him);
     }
     // The record is new with every step: its things are set when one of them is elsewhere, or a turn begins.
-  }, [things, turn, him?.x, him?.y]);
+  }, [things, turn, places]);
   const was = useRef(false);
   if (next === props.trick) was.current = props.lit;
   // Only what can be done something to is ringed.
@@ -453,10 +464,10 @@ export function SpotThing(props: { readonly line: LineView; readonly paid: Paid 
   const p = props.phone === true ? { x: to.x, y: Math.min(Math.max(to.y, under), props.l.kerb.y - OVER_KERB) } : to;
   const end = props.turn?.ends.find((e) => e.kind === "thing");
   if (end !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) return <ThingMark end={end} name={props.line.thing.name} at={p} foeName={props.name} hp={props.hp} ringed={props.ringed} ready={props.ready} then={props.then?.end} {...(props.phone === true ? { phone: true } : {})} />;
-  if (!own || !drawn) return null;
+  if (!drawn) return null;
   return (
     <>
-      {props.phone !== true && <RingSays trick={trick} at={to} r={Math.round((props.l.stage.h * RING_R) / 1000)} />}
+      {own && props.phone !== true && <RingSays trick={trick} at={to} r={Math.round((props.l.stage.h * RING_R) / 1000)} />}
       <ChalkedNumbers trick={trick} paid={props.paid} stage={props.l.stage} lit={props.live && wakes(props.turn, trick, props.then?.spot)} phone={props.phone === true} />
     </>
   );

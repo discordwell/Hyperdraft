@@ -22,9 +22,10 @@ type Bad = {
 const CROUCH: Sinks = { hips: { down: 0.09 }, trunk: { bent: 17 }, head: { down: 6 }, hand: { at: -16 }, other: { at: -14 }, holds: -10 };
 /** He comes down on his heels, all of him after them, and catches himself. */
 const DOWN: Sinks = { hips: { down: 0.1, ahead: -0.05 }, trunk: { bent: 24 }, head: { down: 12 }, hand: { at: -24 }, other: { at: -18 }, holds: -20 };
+/** In a turn his head goes round with his shoulders: a hood that reaches down over them opens where they leave it behind. */
 const BAD: Readonly<Record<Copy, Bad>> = {
   hop: { crouch: CROUCH, air: { front: { up: 0.09 }, back: { up: 0.03 }, trunk: { bent: -10 }, hand: { at: 8 }, other: { at: 12 } }, down: DOWN, lift: 0.07 },
-  turn: { crouch: CROUCH, air: { hips: { faces: 74 }, trunk: { turned: 20, bent: -6 }, head: { faces: 30 }, front: { up: 0.05 }, back: { up: 0.05 }, hand: { at: 6 } }, down: { ...DOWN, hips: { down: 0.08, ahead: 0, faces: 60 } }, lift: 0.055 },
+  turn: { crouch: CROUCH, air: { hips: { faces: 80 }, trunk: { turned: 6, bent: -6 }, head: { faces: 78 }, front: { up: 0.05 }, back: { up: 0.05 }, hand: { at: 6 } }, down: { ...DOWN, hips: { down: 0.08, ahead: 0, faces: 60 }, head: { faces: 56, down: 12 } }, lift: 0.055 },
   hem: { crouch: CROUCH, air: { front: { up: 0.13 }, back: { up: 0.03 }, trunk: { bent: 20 }, head: { down: 10 }, hand: { at: 14 } }, down: DOWN, lift: 0.05, other: { at: -96, out: 0.86, aside: 0.05, up: 0 } },
 };
 

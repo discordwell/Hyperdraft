@@ -40,6 +40,9 @@ const swept = (hard: boolean): number => (hard ? 2 : 1);
 const TOUCH = 2;
 const touched = (s: LineState): number => tricksOf(s).filter((c) => c.put.hands > 0).length;
 
+/** Those who stand behind a rope of the plaza. */
+const onRope = ({ es, now }: SpotAt): number[] => now.on.filter((uid) => theirs(es).includes(uid));
+
 /** They have come to see her fall off: the health it costs her to land with any Grip left. */
 const heldOn = (hard: boolean): number => (hard ? 3 : 2);
 
@@ -226,7 +229,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     quiet: ({ es, now }) => es.enc.turn > now.n && theirs(es).length > 0 && theirs(es).every((uid) => now.on.includes(uid)),
     stands: ({ es, now }, uid) => (!now.on.includes(uid) ? [] : es.enc.turn > now.n ? [{ id: "roped_off", name: "Roped off", says: "No landing reaches him this turn. Then the rope comes down." }] : justIn(es, uid) ? [{ id: "behind_rope", name: "Behind the rope", says: "No landing reaches him next turn, and he does what he shows." }] : []),
     at: ({ now }) => (now.on.length > 0 ? 1 : 0),
-    who: ({ es, now }) => now.on.find((uid) => theirs(es).includes(uid)) ?? null,
+    things: (at) => ({ rope2: onRope(at).length > 1 ? 1 : 0 }),
+    who: (at) => onRope(at),
   },
   "a3-masks": {
     says: (h) => `Each turn's third trick costs ${third(h)} health, no points. A fourth: double points.`,
@@ -332,7 +336,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     landCosts: ({ es }) => (kindOf(es, "seer").length === 0 ? null : { n: foretold(isHard(es)), says: `He said so: you lose ${foretold(isHard(es))} health.` }),
     out: ({ es }, uid) => kindOf(es, "deep_trooper").length > 0 && kindOf(es, "seer").includes(uid),
     stands: ({ es }, uid) => (kindOf(es, "seer").includes(uid) ? [...(kindOf(es, "deep_trooper").length > 0 ? [{ id: "at_back", name: "At the back", says: "No landing reaches him while a Footsore Trooper stands." }] : []), { id: "says_hurt", name: "Says you'll get hurt", says: "Ride on, and if none of their hits takes your health, he is out of the fight." }] : []),
-    who: ({ es }) => kindOf(es, "seer")[0] ?? null,
+    who: ({ es }) => kindOf(es, "seer").slice(0, 1),
   },
   "a3-next": {
     says: (h) => `First in line hits for each of them. Fell two at once: it costs ${pushing(h)} health.`,
