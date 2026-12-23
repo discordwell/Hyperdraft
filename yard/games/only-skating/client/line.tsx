@@ -1012,7 +1012,7 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
   // The words on its top edge, the lowest first; where they have no room for all of them, what all landings share goes first.
   const words = [e.ultimates.length > 0 && "ultimate", e.trick !== undefined && "trick", bestLine(e, then) > 0 && "best"].filter((x) => x !== false);
   // What the Receiver takes has the height of one of them.
-  const room = props.tags === undefined ? words.length : Math.max(1, props.tags - (more > 0 ? 1 : 0));
+  const room = props.tags === undefined ? words.length : Math.max(Math.min(1, props.tags), props.tags - (more > 0 ? 1 : 0));
   const tags = words.length <= room ? words : [...words.filter((x) => x === "trick"), ...words.filter((x) => x === "best"), ...words.filter((x) => x === "ultimate")].slice(0, room);
   return (
     <ActionButton
@@ -1130,8 +1130,8 @@ function GoesOn(props: { readonly size: number }) {
 /** How far such a word stands off the button's own edge, whose border it would lie on, and from one to the next over it. */
 const EDGE_OFF = 5;
 const EDGE_STEP = { phone: 15, desk: 21 } as const;
-/** How many words a landing's button on a phone has room for over it, in `room` px: one always. */
-export const tagsIn = (room: number): number => Math.max(1, Math.floor((room - EDGE_OFF) / EDGE_STEP.phone));
+/** How many words a landing's button on a phone has room for over it, in `room` px: one always, but none where his sign hangs down over the button itself, as every second one's of a crowd does. */
+export const tagsIn = (room: number): number => (room < 0 ? 0 : Math.max(1, Math.floor((room - EDGE_OFF) / EDGE_STEP.phone)));
 
 /**
  * A word on the top edge of a button that ends the turn: the Ultimate a landing lands, the spot's trick (`trick`) by its
