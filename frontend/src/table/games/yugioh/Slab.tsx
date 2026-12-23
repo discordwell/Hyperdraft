@@ -1,12 +1,12 @@
 /** The blocks everything is made of: a top with a picture, the sides one sees, and two shadows, for noon and for dusk. */
-import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Stat, usePlay } from '../../kit';
 import { openTo } from '../../kit/acting';
 import { pic } from '../../kit/face';
 import { courtOf, solid, type Block, type Court, type Solid } from './layout';
 import { ready } from './paintings';
 import { Crack, MOMENTS, Sign, Spiral, inOrder, type SignName } from './signs';
-import type { Card, DuelBoard } from './types';
+import type { Card, Clash, DuelBoard } from './types';
 
 export const Place3 = createContext<Court>(courtOf(1728, 894));
 export const useCourt = () => useContext(Place3);
@@ -100,7 +100,7 @@ function Art({ art, width }: { art: string | null | undefined; width: number }) 
 
 /** Whether this card would break, as the move that is being looked at has it: for certain, perhaps, or not. */
 export function useBreaks(id: string): 'sure' | 'open' | null {
-  const { preview, aimed, sent, board } = usePlay<DuelBoard>();
+  const { preview, aimed, sent, board } = usePlay<DuelBoard>(), last = useRef<{ of: string; clash: Clash } | null>(null);
   const moment = board.moment;
   if (preview) {
     if (preview.move.source === id && board.cards[id]?.kind !== 'monster') return null; // used up, not broken
@@ -109,8 +109,11 @@ export function useBreaks(id: string): 'sure' | 'open' | null {
   }
   const clash = aimed?.kind === 'attack' ? board.clashes[aimed.source!]?.[aimed.targets[0] ?? 'face'] : aimed && !sent ? null : moment?.clash;
   const [a, t] = aimed?.kind === 'attack' ? [aimed.source, aimed.targets[0]] : [moment?.cards?.[0], moment?.target];
-  if (!clash) return null;
-  return (clash.attacker_falls && id === a) || (clash.target_falls && id === t) ? 'open' : null;
+  const of = `${a}>${t}`;
+  if (clash) last.current = { of, clash };
+  const now = clash ?? (last.current?.of === of ? last.current.clash : null); // while they decide the board says nothing of it, and it still would
+  if (!now) return null;
+  return (now.attacker_falls && id === a) || (now.target_falls && id === t) ? 'open' : null;
 }
 
 export function Breaks({ id }: { id: string }) {

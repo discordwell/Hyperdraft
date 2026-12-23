@@ -215,20 +215,8 @@
 .dp-way { --s: 40px; position: relative; display: grid; justify-items: center; gap: 9px; font: 400 25px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; }
 .dp-way .dp-eye { height: 30px; }
 .dp-way .dp-plate { position: absolute; top: -34px; right: -26px; }
-/* What is read stands on the same black glass and in the same letters as the sea's own signs; over a raised card only the words. */
-.t-table[data-game=depths] :is(.t-inspect, .t-announce-words) { background: rgb(5 20 28 / .95); color: var(--dp-salt); }
-.t-table[data-game=depths] .t-inspect { border-radius: 2px; box-shadow: 0 0 0 2px #d9cfb4, 0 14px 34px rgb(1 5 9 / .7); }
-.t-table[data-game=depths] .t-inspect-face { padding: 14px 10px; }
-.t-table[data-game=depths] .t-inspect-name { font: 400 30px/1 var(--dp-face); text-transform: uppercase; }
-.t-table[data-game=depths] :is(.t-inspect-line, .t-inspect-words p, .t-inspect dl, .t-announce-words) { font: 400 20px/1.16 var(--dp-face); text-transform: uppercase; letter-spacing: .035em; }
-.t-table[data-game=depths] .t-inspect-line { margin-top: -4px; font-size: 17px; color: #a7e0d0; opacity: 1; }
-.t-table[data-game=depths] .t-inspect dt { font-weight: 400; color: #ffe9b4; }
-.t-table[data-game=depths] .t-inspect-why { color: #ffb39a; }
-@media (min-width: 700px) {
-  .t-table[data-game=depths]:has(.dp-hand .t-hand-card[data-raised]) .t-inspect:not([data-pinned]) .t-inspect-face { display: none; }
-  .t-table[data-game=depths]:has(.dp-hand .t-hand-card[data-raised]) .t-inspect:not([data-pinned]) .t-inspect-words { width: 320px; padding: 14px 18px 16px; }
-  .dp-hand .dp-face-worth { top: 3cqw; right: 7cqw; } /* the window's edge cuts the hand below them */
-}
+/* What is said under a card of theirs stands on black glass, in the letters of the sea's own signs. */
+.t-table[data-game=depths] .t-announce-words { background: rgb(5 20 28 / .95); color: var(--dp-salt); font: 400 20px/1.16 var(--dp-face); text-transform: uppercase; letter-spacing: .035em; }
 
 /* Their card is held up low in the middle, where the fewest boats lie; a shape in the dark has nothing to read. */
 .t-table[data-game=depths] .t-announce-card { left: 50%; top: auto; bottom: 118px; width: 218px; translate: -50% 0; }
@@ -313,7 +301,7 @@
   .dp-way .dp-plate { top: -24px; right: -16px; }
   .dp-hint { right: 10px; bottom: 208px; font-size: 18px; max-width: 200px; }
   .dp:has(.dp-hand .t-hand-card:is([data-raised], [data-held=tap])) .dp-hint { bottom: 292px; } /* over the card that stands up */
-  .t-table[data-game=depths] .t-announce-card { bottom: 210px; width: 170px; }
+  .t-table[data-game=depths] .t-announce-card { display: block; bottom: 210px; width: 170px; } .t-table[data-game=depths] .t-announce-face { width: auto; } .t-table[data-game=depths] .t-announce-words { max-width: none; margin: 0 -35px; }
   .dp-shot { width: 104px; height: 76px; margin: -38px 0 0 -60px; }
   .t-table[data-game=depths] .t-banner { padding-top: 24vh; } /* in the open water under the boats */
   .t-table[data-game=depths] .t-banner span { font-size: 48px; }

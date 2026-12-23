@@ -214,12 +214,14 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   useEffect(() => { if (dealt) table.skip(); }, [dealt, table]);
 
   const attack = board.attack;
-  const pairs = Object.entries(attack?.blocks ?? {}).map(([b, a]) => ({ from: `thing:${b}`, to: `thing:${a}`, kind: 'block' }));
+  const stands = (id: string) => WHO.some((who) => board[who].floor.includes(id)); // one sent home in the middle of it draws no line from your hand
+  const line = list(attack?.line).filter(stands);
+  const pairs = Object.entries(attack?.blocks ?? {}).filter((two) => two.every(stands)).map(([b, a]) => ({ from: `thing:${b}`, to: `thing:${a}`, kind: 'block' }));
   for (const [id, card] of Object.entries(board.cards)) {
     const to = card.bet_against && Object.keys(board.cards).find((c) => board.cards[c].called === card.bet_against);
     if (to) pairs.push({ from: `thing:${id}`, to: `thing:${to}`, kind: 'bet' });
   }
-  const aims = list(attack?.line).filter((id) => !Object.values(attack?.blocks ?? {}).includes(id)).map((id) => ({ from: `thing:${id}`, to: `thing:${board.active === 'you' ? 'foe' : 'you'}`, kind: 'aim' }));
+  const aims = line.filter((id) => !Object.values(attack?.blocks ?? {}).includes(id)).map((id) => ({ from: `thing:${id}`, to: `thing:${board.active === 'you' ? 'foe' : 'you'}`, kind: 'aim' }));
   const looked = play.preview?.move;
   const air = looked?.kind === 'borrow' ? looked.source : null;
   if (air) pairs.push({ from: 'place:pump', to: `thing:${air}`, kind: 'hose' });
@@ -228,7 +230,6 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   const lifted = play.hold && !play.sent;
   const { you: purse } = telling(board, play.preview).now;
   const bill = Math.max(0, purse.capital - purse.capital_after_bill);
-  const line = list(attack?.line);
   const force = line.reduce((sum, id) => sum + (board.cards[id]?.attack ?? 0), 0);
   const deal = board.phase === 'deal';
   const first = table.steps.filter((s) => s.by === 'you').length < 2, [begins] = useState(!deal && first); // a lesson: its first move is made before the board is seen

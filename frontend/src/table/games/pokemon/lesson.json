@@ -10,7 +10,7 @@
       ] },
     { "say": "Touch its red band, and two more come to your Bench.", "do": { "kind": "ability" } },
     { "say": "Its first Energy is still there, so add another.", "do": { "kind": "energy", "at": "you.active" }, "or": [{ "kind": "energy" }],
-      "else": [{ "say": "Take two, and they come straight to your Bench.", "do": { "kind": ["pick", "part"], "at": "bench" } }] },
+      "else": [{ "say": "Take two, and they come straight to your Bench.", "do": { "kind": ["pick", "part"] } }] },
     { "say": "Its beads are full, so pull the attack at theirs.", "do": { "kind": "attack" },
       "else": [{ "say": "One Energy more, and its attack is paid for.", "do": { "kind": "energy", "at": "you.active" } }] },
     { "say": "Each you Knock Out is a Prize card, and six win.", "do": {} }
