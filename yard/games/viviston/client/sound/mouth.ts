@@ -203,6 +203,17 @@ export const sound = {
   hull: (how: Whose = {}): void => theirs("hull", { dip: 6, ...how }),
   /** The last ship. */
   absolute: (how: How = {}): void => say("absolute", { dip: 5, ...how }),
+  // What happens at a signal (client/signals/heard.ts).
+  jolt: (how?: How): void => say("jolt", how),
+  knock: (how?: How): void => say("knock", how),
+  ajar: (how?: How): void => say("ajar", how),
+  fuse: (how?: How): void => say("fuse", how),
+  tick: (how?: How): void => say("tick", how),
+  trinket: (how?: How): void => say("trinket", how),
+  halves: (how: How = {}): void => say("halves", { dip: 3, ...how }),
+  taut: (how?: How): void => say("taut", how),
+  winds: (how?: How): void => say("winds", how),
+  bump: (how: How = {}): void => say("bump", { dip: 3, ...how }),
   // The radio.
   radio: (how?: How): void => say("radio", how),
   /** One word: a quarter of the city is about to burn a ship. */

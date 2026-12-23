@@ -56,14 +56,10 @@ export const OWNS: Readonly<Record<string, Own>> = {
       },
     },
   },
-  // Cocoon: silk, wound round and round.
+  // Cocoon: the silk itself (silk.ts), and the light it is wound in.
   moth_fold: {
     gift(c, ms) {
-      const p = ms / 860, { x, y, size } = c.pip;
-      for (let i = 0; i < 6; i++) {
-        const q = part(p, i * 0.055, 0.4 + i * 0.055), h = y - size * 0.42 + (i / 5) * size * 0.8, w = size * (0.4 + 0.16 * sin((i / 5) * Math.PI));
-        for (const [z, back] of [[-1, 1], [3, 0]] as const) c.pen.band(trail(14, (u) => { const a = Math.PI * (back + min(u, q)); return [x + cos(a) * w * (back ? 1 : -1), h - sin(a) * 0.12 + 0.1 * (u - 0.5)]; }), () => 0.085, C.silk, () => 0.9 * fade(max(0, p - 0.45) / 0.55) * min(1, q * 3), "silk", 0.15, z);
-      }
+      const p = ms / 860, { x, y } = c.pip;
       shine(c, [x, y], 1.6, 0.5 * fade(p), C.silk);
     },
   },
