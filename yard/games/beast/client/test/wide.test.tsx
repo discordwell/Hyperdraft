@@ -64,6 +64,8 @@ describe("the hand in a wide window", () => {
     expect(readsAt(face, w, h)).toMatchObject({ name: READ, words: READ });
     const steps = keptNameSteps(false, true, READ), under = steps.findIndex((s) => s.px < READ);
     expect(steps.slice(0, under).some((s) => s.wrap)).toBe(true);
+    // A hand of eleven, whose cards are narrow and as tall.
+    for (const s of l.slots(11)) expect([s.spine, readsAt(face, s.w, s.h)?.name], `${s.w} by ${s.h}`).toEqual([false, READ]);
     // A face too small to be read there keeps the shell's own sizes.
     expect(readsAt(face, 50, 62)).toBeNull();
   });

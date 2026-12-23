@@ -175,7 +175,9 @@ export const gloss: Skin = {
   card: { over: loudOver, reads: readsAt, term: termMark, rarity: (f) => <Tag face={f} />, kind: "none" },
   // A mouse's tip is read across a desk: 16.6 px at 1728 wide, its name in proportion (as asked, 2026-12-23). The box and
   // its small lines go with it (the shell's theme/css.ts `.tip`); a finger's stays at the shell's 14, close to the eye.
-  sheet: "@media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } }",
+  // A rule's word on a card is bold by its outline and as wide as any other word: in the bold face, which is wider, four
+  // faces of a hand of eight took a line more of words and had no picture (as asked, 2026-12-23).
+  sheet: "@media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; }",
 };
 
 /** The template's drawing inks, by its names, in the gloss's: what a file of the client that draws in code may read. */
@@ -271,8 +273,8 @@ function loudOver(f: CardFace, room: number | null) {
   return room === null || room < LOUD_NAMED_ROOM ? chip : <NamedUnder glyph={n === 0 ? "quiet" : "loud"}>{chip}</NamedUnder>;
 }
 
-/** The least face its words are read on; a smaller one is known by its picture and its signs, and is held to be read. */
-const READ_FACE = { w: 128, h: 170 } as const;
+/** The least faces its words are read on, a narrow one where it is tall (a hand of eleven at 1728 wide); a smaller one is known by its picture and its signs, and is held to be read. */
+const READ_FACES = [{ w: 128, h: 170 }, { w: 108, h: 210 }] as const;
 /** From here on a card is read large, as on Ruth's page, and says all its words. */
 const READ_LARGE = 184;
 /** The sentence a card's words end on, which its mark says too; not one that counts ("Loud 2 for each"). */
@@ -284,7 +286,7 @@ const SAYS_LOUD = /\s*\b(?:Loud \d+(?: \((?:\d+|quiet) now\))?|Quiet(?: \(Loud \
  * words keeps it.
  */
 export function readsAt(f: CardFace, w: number, h: number): { readonly name: number; readonly words: number; readonly text: string } | null {
-  if (w < READ_FACE.w || h < READ_FACE.h) return null;
+  if (!READ_FACES.some((f) => w >= f.w && h >= f.h)) return null;
   const rest = w >= READ_LARGE || (loudOf(f) === null && !quietOf(f)) ? "" : f.text.replace(SAYS_LOUD, "");
   return { name: READ, words: READ, text: rest === "" ? f.text : rest };
 }
