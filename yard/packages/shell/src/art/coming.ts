@@ -69,6 +69,11 @@ export function hasLanded(url: string): void {
   landed.add(url);
 }
 
+/** Says a picture asked for did not come: one that was here before is here no more. */
+export function hasGone(url: string): void {
+  landed.delete(url);
+}
+
 /** The page asks for a picture that is no `<img>` of its markup: waited for until the call this returns is made. */
 export function askFor(url: string): () => void {
   if (hasCome(url)) return () => {};

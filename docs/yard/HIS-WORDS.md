@@ -19,10 +19,11 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
   the first fights.
 
 **Cards**
+- "The key principle here is action economy [...] it applies to pretty much all roguelike deckbuilders." (12-23) What gives an act, saves
+  one, returns one or denies them one: `HOW.md`, 2.
 - "Using a mechanic doesn't mean just having a keyword." (12-02)
 - "Cards should have sort of a distinctive role even if we're doing the basics." (12-22)
 - "Everything, in some sense, is like a potential combo piece." (12-22) Not everything has to be exponential.
-- "I'd be interested in trying something where it's not just rares." (12-22)
 - An offer should make him think: "Okay I might be able to try and draft this kind of deck." (12-22)
 - "I want skip to be a meaningful choice." (12-22) A middling card has to cost the deck something. Passing pays nothing, but where a taken card can be left at home (Pelagic).
 - "Take 1 leave 2 *in order* feels unsatisfying, even if it is weaker": every choice of an offer is shown at once. (12-22)
@@ -51,12 +52,14 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 **Screens and words**
 - "Make the mechanic something that a human will infer, without text, simply from how the visual elements work." (12-21)
 - "Too many words. I want the combat to be visual." (12-04)
-- Borrow a mechanic if the game teaches it: "just give me a refresher on how they work before playing the game". (12-22)
+- Borrow a mechanic if the game teaches it: "just give me a refresher on how they work before playing the game". (12-22) Of the battleship's six
+  steps on the real board: "ohh I like the tutorial". (12-23)
 - Say a game's odd rule at the start, with its number: it "felt very good". (12-12, to Codex)
 - A preview is "as accurate as actual combat". (12-18) A summary always, the working on a toggle or a hover. (12-21)
 - Never have a keyword and then the same thing spelled out. (12-21) Rules pages: "You only write about the end result." (12-06)
 
 **The look**
+- "These deckbuilders should have the production quality of a professionally made game." (12-23)
 - "Fully illustrated and animated games." (12-02) Not "primarily orange/black". (12-03)
 - Every blow is seen: "it had every attack animated". (12-13, to Codex)
 - "Too many of the enemies are the generic monster guy." (12-21)

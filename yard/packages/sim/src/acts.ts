@@ -601,7 +601,7 @@ export function buttonKey(a: Extract<Action, { readonly t: "mech" }>): string {
 }
 
 /** A choice between fights by the kind of thing it is. */
-function choiceName(game: Game, obs: Observation, a: Action): string {
+export function choiceName(game: Game, obs: Observation, a: Action): string {
   const card = (uid: number): string => obs.run.deck.find((c) => c.uid === uid)?.card ?? "?";
   switch (a.t) {
     case "travel":

@@ -146,6 +146,34 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     expect(play("none.jsonl", ...random, "--route", "bolder").said).toContain("--route takes bold");
   }, 60_000);
 
+  // What the rule does at a camp is camp.test.ts's: this game has none where both are open.
+  it("lays the camp by a rule on a player, says so in its rows, and refuses a share that is none", () => {
+    const random = ["--player", "--bot random", "--runs", "2"];
+    expect(play("camp.jsonl", ...random, "--camp", "0").code).toBe(0);
+    expect(rowsOf("camp.jsonl").map((r) => r.player)).toEqual(["--bot random --camp 0", "--bot random --camp 0"]);
+    expect(play("none.jsonl", ...random, "--camp", "half").said).toContain("--camp takes a share");
+  }, 60_000);
+
+  it("writes what each turn came to and changes no run by it", () => {
+    const random = ["--player", "--bot random", "--runs", "6"];
+    expect(play("quiet.jsonl", ...random).code).toBe(0);
+    expect(play("acts.jsonl", ...random, "--acts").code).toBe(0);
+    const [quiet, acts] = [same(rowsOf("quiet.jsonl")), same(rowsOf("acts.jsonl"))];
+    expect(acts.map(({ acts: _, ...r }) => r)).toEqual(quiet);
+    for (const r of acts) expect(r.acts!.turns.filter((t) => t.turn === 1)).toHaveLength(r.fights.length);
+  }, 60_000);
+
+  it("turns a choice of a player round, says so in its rows, and refuses words that name none", () => {
+    const random = ["--player", "--bot random", "--runs", "6", "--acts"];
+    expect(play("turned.jsonl", ...random, "--turned", "always skipCard").code).toBe(0);
+    const rows = rowsOf("turned.jsonl");
+    const took = (rs: typeof rows): string[] => rs.flatMap((r) => r.acts!.chose.filter((c) => c.open.includes("skipCard")).map((c) => c.took));
+    expect(rows[0]!.player).toBe("--bot random --turned always skipCard");
+    expect(new Set(took(rows))).toEqual(new Set(["skipCard"]));
+    expect(new Set(took(rowsOf("acts.jsonl"))).size).toBeGreaterThan(1);
+    expect(play("none.jsonl", ...random, "--turned", "rather skipCard").said).toContain("--turned takes never");
+  }, 60_000);
+
   it("refuses a file whose runs under that name were another player's, and flags that are no player's", () => {
     expect(play("e.jsonl", "--player", "strongest", "--runs", "1")).toMatchObject({ code: 0 });
     const row = rowsOf("e.jsonl")[0]!;

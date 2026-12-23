@@ -27,8 +27,8 @@ import { signedFlags } from "./signed-table.ts";
 /** The player asked for makes no sense to this build or this kit: its message is for the person who asked. */
 export class NoSuchPlayer extends Error {}
 
-/** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route NAME`, `--route-numbers FILE`, `--draft HOW`. */
-export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly draft?: string };
+/** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route NAME`, `--route-numbers FILE`, `--camp SHARE`, `--turned HOW`, `--draft HOW`. */
+export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly camp?: string; readonly turned?: string; readonly draft?: string };
 
 /** `--draft trials`: the kit's own way to draft (trial-draft.ts). */
 const TRIALS = "trials";
@@ -116,7 +116,28 @@ const LAYS: readonly Lay[] = [
       return new HabitBot(game, inner, name, { salt, make });
     },
   },
+  {
+    // Outermost: whatever a road or a habit would do at a camp, the rule does instead.
+    flag: "camp",
+    on: async (_game, inner, name) => {
+      const { Camp, campOf } = await import("./camp.ts");
+      const share = campOf(name);
+      if (share === null) throw new NoSuchPlayer(`--camp takes a share of health from 0 to 1, not ${name}`);
+      return new Camp(inner, share);
+    },
+  },
+  {
+    flag: "turned",
+    on: turnedOf,
+  },
 ];
+
+async function turnedOf(game: Game, inner: Bot, how: string): Promise<Bot> {
+  const { Turned, turnsOf } = await import("./turned.ts");
+  const turns = turnsOf(how);
+  if (typeof turns === "string") throw new NoSuchPlayer(turns);
+  return new Turned(game, inner, turns);
+}
 
 async function numbersOf(laid: Laid): Promise<RouteNumbers> {
   if (laid.routeNumbers === undefined) throw new NoSuchPlayer("--route needs --route-numbers FILE (packages/sim/bin/route-numbers.ts writes it)");
@@ -152,8 +173,12 @@ export async function playerOf(ask: Ask): Promise<Player> {
     const { OwnPilotBot, ownPilot } = await import("./own-pilot.ts");
     const pilot = await ownPilot(YARD, ask.game, name.slice(4));
     if (typeof pilot === "string") throw new NoSuchPlayer(pilot);
-    if (more.length > 0 || Object.keys(ask.laid).length > 0) throw new NoSuchPlayer(`${name} is a player of the game's own: it takes no flags, and nothing is laid on it`);
-    return { plays: name, play: (start, cut) => playOne(ask.game, base, new OwnPilotBot(base, name.slice(4), pilot), start, name, parse(ask.game, []).overrides, ask.acts, cut) };
+    const { turned, ...others } = ask.laid;
+    if (more.length > 0 || Object.keys(others).length > 0) throw new NoSuchPlayer(`${name} is a player of the game's own: it takes no flags, and nothing but --turned is laid on it`);
+    const plays = turned === undefined ? name : `${name} --turned ${turned}`;
+    const its = new OwnPilotBot(base, name.slice(4), pilot);
+    const bot = turned === undefined ? its : await turnedOf(base, its, turned);
+    return { plays, play: (start, cut) => playOne(ask.game, base, bot, start, plays, parse(ask.game, []).overrides, ask.acts, cut) };
   }
   const own = name === "strongest" || name === "habits" ? await strongestFlags(ask.game) : name === "expert" ? ["--skill", "expert"] : name === "blind" ? [] : cli.splitFlags(ask.player);
   const { draft, ...others } = ask.laid;
