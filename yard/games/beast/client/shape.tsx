@@ -454,6 +454,9 @@ export type CageTold = {
   /** The Grey Man's coming in (lamps.tsx): the lamps are `out`, stuttering, or `lit` on him; `lampsAt`: when that was told. */
   readonly lamps?: "out" | "lit";
   readonly lampsAt?: number;
+  /** The card the Grey Man's field is taking, in the hand, on its way to his palm or wiped out in it (palm.tsx; 2026-12-23); `palmAt`: when that was told. */
+  readonly palm?: number;
+  readonly palmAt?: number;
   /** The quiet before a boss (quiet.ts): the `tape` runs, then it has stopped and he is `named` over the door; `quietAt`: when that was told. */
   readonly quiet?: "tape" | "named";
   readonly quietAt?: number;
@@ -585,6 +588,8 @@ export const ZONE = {
   wall: "wall",
   /** The middle of SCP-3125's part: the card its field takes goes into it (skin/field.tsx). */
   field: "field",
+  /** The Grey Man's palm: the card his field takes is wiped out in it (palm.tsx). */
+  palm: "palm",
   reward: "reward",
   deck: "deck",
 } as const;

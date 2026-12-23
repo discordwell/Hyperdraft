@@ -231,7 +231,7 @@ export function changing(m: Pick<Model, "obs" | "shown" | "view" | "told">): num
   return m.told?.gate === "changes" ? stood(m, BOSSES_LATER.enemies.unlocked) : null;
 }
 
-const stood = (m: Pick<Model, "obs" | "shown" | "view">, enemy: string): number | null => (standing(m).find((e) => (e.enemy as string) === enemy)?.uid as unknown as number | undefined) ?? null;
+export const stood = (m: Pick<Model, "obs" | "shown" | "view">, enemy: string): number | null => (standing(m).find((e) => (e.enemy as string) === enemy)?.uid as unknown as number | undefined) ?? null;
 
 /** Who has come by the rules and is not seen yet, or is there no more, as the last fight's two turns are told: his second form till the first gives way to it; what is in the room till he is in there, and then the door he came by. */
 function unseen(m: Pick<Model, "obs" | "shown" | "view" | "told">): number | null {

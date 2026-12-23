@@ -54,7 +54,7 @@ import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFO
 import { LAST_DOOR, THUMB_AT, THUMB_MS, WON_SOUND, lastDoor, slamFor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
 import { CHANGES, KEYS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
-import { ALL_ALONG, ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
+import { ALL_ALONG, PALM, ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
 import { quietOf } from "./quiet.ts";
 import type { Quiet } from "./quiet.ts";
 import { GREY_MAN } from "./all-along.ts";
@@ -1024,6 +1024,12 @@ function cageBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
 /** Where the chassis's zones are drawn (`ZONE` in shape.tsx). A card played leaves the hand into `resolving`: `played`. */
 const ZONE_OF: Readonly<Partial<Record<Zone, string>>> = { hand: ZONE.hand, unseen: ZONE.draw, window: ZONE.draw, discard: ZONE.discard, exhausted: ZONE.exhausted, deck: ZONE.deck, resolving: ZONE.played };
 
+/** The Grey Man in the room or the open cage as the step opens. */
+const greyMan = (at: At): FigureId | null => {
+  const him = enemiesIn(at.before).find((x) => x.enemy === GREY_MAN);
+  return him === undefined ? null : thingFigure(him.uid as number);
+};
+
 /** Whether a thing is SCP-106, whose cards are in the hole in his chest (behind.tsx `Sunk`; 2026-12-23). */
 const isInWall = (uid: number, at: At): boolean => at.before?.turn?.cage.things.find((x) => x.uid === uid)?.foe?.ask === "scp_106";
 
@@ -1045,9 +1051,11 @@ function boxFlight(e: Of<"cardMoved">, cue: EventCue, at: At): { readonly from: 
   if (back?.kind === "givesBack" && isInWall(back.foe, at)) return { from: ZONE.wall, to: ZONE_OF[e.to] };
   if ((e.to === "exhausted" && by?.kind === "takes") || back?.kind === "givesBack") return { from: undefined, to: undefined };
   const next = list[i + 1];
-  // One SCP-3125's field takes goes into it (skin/field.tsx); any other thing's field only empties his hand.
-  const taken = next !== undefined && isCage(next, "field") && enemiesIn(at.before).some((x) => x.enemy === BOSSES_LATER.enemies.scp3125);
-  if (taken) return { from: ZONE_OF[e.from], to: ZONE.field };
+  // One SCP-3125's field takes goes into it (skin/field.tsx), and one the Grey Man's takes into his palm (palm.tsx).
+  if (next !== undefined && isCage(next, "field")) {
+    if (enemiesIn(at.before).some((x) => x.enemy === BOSSES_LATER.enemies.scp3125)) return { from: ZONE_OF[e.from], to: ZONE.field };
+    if (at.level !== "off" && greyMan(at) !== null) return { from: ZONE_OF[e.from], to: ZONE.palm };
+  }
   const boxed = e.to === "exhausted" && next !== undefined && next.e === "mech" && next.by === CAGE && next.ev === "turn:boxed";
   return { from: e.from === "exhausted" ? ZONE.box : ZONE_OF[e.from], to: boxed ? ZONE.box : ZONE_OF[e.to] };
 }
@@ -1060,6 +1068,10 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
   if (e.from === "resolving" && e.to === "discard") return [];
   const { from, to } = boxFlight(e, cue, at);
   if (from === undefined || to === undefined || from === to) return [];
+  // The lamps' hum drops out as he lifts his hand, and nothing is heard till the wipe: the field's own word, the next cue.
+  if (to === ZONE.palm) {
+    return [{ beat: "card", uid: e.card, from, to }, { beat: "pose", who: greyMan(at)!, pose: "palms", ms: ROOM_ACTS.palms.ms, quick: true, as: "attack" }, { beat: "sound", sound: "lamps.out", instead: true }, hold(PALM.wipes, at)];
+  }
   // One that goes down with SCP-106 is not screwed up: it leaves the hand as any does, and the rot is heard to take it.
   return [{ beat: "card", uid: e.card, from, to }, ...(to === ZONE.wall ? [{ beat: "sound", sound: "card.discard", instead: true } as const] : [])];
 }

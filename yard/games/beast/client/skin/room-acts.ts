@@ -5,7 +5,7 @@
 
 import type { FoeAct } from "./foe-acts.ts";
 import { UNFOLDS } from "../room-door.ts";
-import { ease, type FoePose, leap, swell } from "./foe-pose.ts";
+import { ease, type FoePose, leap, swell, trip } from "./foe-pose.ts";
 
 const { sin, max, min } = Math;
 
@@ -36,6 +36,12 @@ export const unfoldsAt = (out: number) => ({ core: ease(out, 0, 0.3), finger: (i
  */
 export const ALL_ALONG = { out: 300, first: 950, second: 1450, third: 2000, blink: 150, ends: 2500 } as const;
 
+/**
+ * The Grey Man's field takes a card (../palm.tsx; 2026-12-23, asked for so: he lifts his hand, the card goes grey, crosses to
+ * his palm and is wiped out there), in ms at Normal: when it is grey in the hand, in his palm, wiped, and gone.
+ */
+export const PALM = { grey: 150, there: 360, wipes: 400, gone: 700 } as const;
+
 export const ROOM_ACTS = {
   // He stands at the far door, then halfway, then in his place; he is moved in the dark, and stands quite still in the light.
   allAlong: {
@@ -46,6 +52,8 @@ export const ROOM_ACTS = {
       return { tall: near.tall, wide: near.tall, up: near.up, across: near.across * (to?.across ?? -1.6) };
     },
   },
+  // His hand comes half out to the card where he stands, and goes back when it is wiped out.
+  palms: { ms: 860, aim: "none", at: (t): FoePose => ({ attack: 0.34 * trip(t, 0, 160, PALM.gone - 40, 860) }) },
   // SCP-3125 unfolds out of its core where it stays, one finger after another (scp_3125.ts `unfoldsAt`).
   unfolds: { ms: UNFOLDS, aim: "none", at: (t): FoePose => ({ comes: t }) },
   // Ruth runs in from the room's edge with the laptop in her arms, hops on the stool, puts it down and opens it. Her desk stands still.

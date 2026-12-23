@@ -54,6 +54,7 @@ const JUDGED: Readonly<Record<string, DareTold["now"] | undefined>> = { won: "wo
  */
 export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, "cue"> & Partial<Pick<Delivered<BeastEvent>, "beats" | "at">>): CageTold | null {
   for (const b of d.beats ?? []) if (b.beat === "arrive" && b.by?.pose === "allAlong") return { ...(told ?? { ran: [], burst: false }), lamps: "out", lampsAt: d.at ?? 0 };
+  for (const b of d.beats ?? []) if (b.beat === "card" && b.to === ZONE.palm) return { ...(told ?? { ran: [], burst: false }), palm: b.uid, palmAt: d.at ?? 0 };
   for (const b of d.beats ?? []) if (b.beat === "sound" && b.sound.startsWith("tape.")) return { ...(told ?? { ran: [], burst: false }), quiet: "tape", quietAt: d.at ?? 0 };
   for (const b of d.beats ?? []) if (b.beat === "attack" && b.at.includes(HERO)) return { ...(told ?? { ran: [], burst: false }), strikes: b.who };
   for (const b of d.beats ?? []) if (b.beat === "pose" && b.pose === LEAVES) return { ...(told ?? { ran: [], burst: false }), gate: "leaves" };
@@ -71,6 +72,11 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   if (told !== null && next !== undefined && (d.at ?? 0) > (told.gateAt ?? 0)) return toldAfter({ ...told, gate: next, gateAt: d.at ?? 0 }, d);
   if (told?.lamps !== undefined && (d.at ?? 0) > (told.lampsAt ?? 0)) {
     const { lamps, lampsAt, ...was } = told;
+    return toldAfter(was, d);
+  }
+  // The field's own word is the wipe; what comes after it is told with the card gone.
+  if (told?.palm !== undefined && (d.at ?? 0) > (told.palmAt ?? 0) && !(e.e === "mech" && e.by === CAGE && e.ev === "field")) {
+    const { palm, palmAt, ...was } = told;
     return toldAfter(was, d);
   }
   if (told?.quiet !== undefined && (d.at ?? 0) > (told.quietAt ?? 0)) {

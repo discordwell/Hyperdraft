@@ -308,7 +308,7 @@ describe("beast's cue table on the cage", () => {
     expect({ ...ruthAt(ROOM_ACTS.runsIn.ms), stride: 0 }).toEqual(ruthAt(null));
   });
 
-  // The card SCP-3125's field takes is seen going to it; the Grey Man's only leaves the hand.
+  // The card SCP-3125's field takes is seen going to it (and the Grey Man's into his palm: grey-man.test.tsx).
   it("flies the card a field takes into SCP-3125's part, and to the discard pile under any other", () => {
     const { view, obs } = handOpen();
     const card = enc(obs).hand[0]!.uid as unknown as number;
