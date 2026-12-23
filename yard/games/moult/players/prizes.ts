@@ -115,6 +115,21 @@ if (mode === "play" || mode === "save") {
     const ways = [...new Set(mine.map((l) => l.way))].map((w) => `${w} ${pct(mine.filter((l) => l.way === w), (l) => l.won)}/${pct(same.filter((l) => l.way === w), (l) => l.won)}`).join(", ");
     return { thing, n: mine.length, won: pct(mine, (l) => l.won), without: pct(same, (l) => l.won), rows: mine.reduce((a, l, i) => a + far(l) - far(same[i]!), 0) / Math.max(1, mine.length), broke: lines.filter((l) => l.thing === thing && l.broke !== undefined).length, ways };
   }).sort((a, b) => b.rows - a.rows);
-  console.log(["thing", "runs", "won", "without", "rows further", "broke", "won with/without by way"].join("\t"));
-  for (const r of rows) console.log([r.thing, r.n, r.won, r.without, r.rows.toFixed(1), r.broke, r.ways].join("\t"));
+  // Who knows what each is worth to a deck of this way (few runs of a way lean on all of them) takes the best of the three.
+  const gains = new Map(rows.map(({ thing }) => {
+    const mine = lines.filter((l) => l.thing === thing && l.broke === undefined && none.has(l.seed)).map((l) => ({ way: l.way, by: far(l) - far(none.get(l.seed)!) }));
+    const all = mine.reduce((a, l) => a + l.by, 0) / Math.max(1, mine.length);
+    return [thing, { all, in: (way: string) => { const those = mine.filter((l) => l.way === way); return (those.reduce((a, l) => a + l.by, 0) + 6 * all) / (those.length + 6); } }] as const;
+  }));
+  const offered = new Map<string, number>(), taken = new Map<string, number>();
+  for (const l of none.values()) {
+    const three = l.offered.filter((o) => gains.has(o));
+    if (three.length < 2) continue;
+    for (const o of three) offered.set(o, (offered.get(o) ?? 0) + 1);
+    const best = three.reduce((a, b) => (gains.get(b)!.in(l.way) > gains.get(a)!.in(l.way) ? b : a));
+    taken.set(best, (taken.get(best) ?? 0) + 1);
+  }
+  console.log(["thing", "runs", "won", "without", "rows further", "taken/offered", "broke", "won with/without by way"].join("\t"));
+  for (const r of rows) console.log([r.thing, r.n, r.won, r.without, r.rows.toFixed(1), `${taken.get(r.thing) ?? 0}/${offered.get(r.thing) ?? 0}`, r.broke, r.ways].join("\t"));
+  if (argv.includes("--table")) for (const r of rows) console.log(`  ${r.thing}: [${r.rows.toFixed(1)}, { ${[...new Set(lines.map((l) => l.way))].filter((w) => w !== "none").map((w) => `${w}: ${gains.get(r.thing)!.in(w).toFixed(1)}`).join(", ")} }],`);
 }
