@@ -1,0 +1,140 @@
+[
+ {
+  "out": "../in/event/clerk.png",
+  "size": "2048x1152",
+  "refs": [
+   "../in/ground/king-stairs.png"
+  ],
+  "prompt": "A tall narrow writing desk like a pulpit stands beside an open pair of bronze doors, and behind it a round-shouldered man of sixty with a kind worried face, bareborn, in a black gown rubbed grey at the elbows, holding a very long list by its top so that it hangs down over the front of the desk to the floor; he has turned the list outward to show it, his pen on one line of it. The list has only faint strokes on it and no letters. It all stands in the right third of the picture with one hard cast shadow. The left two thirds are bare pale stone wall and floor, open and empty: words will stand there. The palace is the one in the other reference picture, masonry that goes over into one immense curved plate of chalk white and old blue shell, on the same cold clear day, painted by the same hand. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/event/rooms.png",
+  "size": "2048x1152",
+  "refs": [
+   "../in/ground/king-stairs.png"
+  ],
+  "prompt": "A plain good bedroom seen through a doorway that has two iron hinges and no door in it: a narrow bed made very tight, a big oak desk with its drawers open and full of tied bundles of letters, a vase of white lilies on the desk, a rack beside it with four enormous old suits of grown plate standing on it in a row, brushed and oiled. It all stands in the right third of the picture with one hard cast shadow. The left two thirds are bare pale stone wall and floor, open and empty: words will stand there. The palace is the one in the other reference picture, masonry that goes over into one immense curved plate of chalk white and old blue shell, on the same cold clear day, painted by the same hand. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/event/vinegar.png",
+  "size": "2048x1152",
+  "refs": [
+   "../in/ground/king-stairs.png"
+  ],
+  "prompt": "On a scaffold of poles against the great curved white plate a chain of six small tired men in leather aprons pass wooden buckets from hand to hand up a ladder; the top one empties his down a dark seam in the plate as wide as a door, and where it runs the edges of the shell have gone soft, pale and frayed. It all stands in the right third of the picture with one hard cast shadow. The left two thirds are bare pale stone wall and floor, open and empty: words will stand there. The palace is the one in the other reference picture, masonry that goes over into one immense curved plate of chalk white and old blue shell, on the same cold clear day, painted by the same hand. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/event/neck.png",
+  "size": "2048x1152",
+  "refs": [
+   "../in/ground/king-stairs.png",
+   "../in/person/pask.png"
+  ],
+  "prompt": "Hamo Pask of the reference picture, the same broad heavy man, brown crab's shell, canvas coat, pencil behind his ear. He stands with his head tilted right back looking up at the rim of an immense collar of old chalk-white and blue plate that goes out of the top of the picture, a surveyor's chain running from his hand up over the rim of it, and on his bare forearm plate long columns of pencil strokes. It all stands in the right third of the picture with one hard cast shadow. The left two thirds are bare pale stone wall and floor, open and empty: words will stand there. The palace is the one in the other reference picture, masonry that goes over into one immense curved plate of chalk white and old blue shell, on the same cold clear day, painted by the same hand. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/event/stairs.png",
+  "size": "2048x1152",
+  "refs": [
+   "../in/ground/king-stairs.png",
+   "../in/person/walkelin.png"
+  ],
+  "prompt": "Sir Walkelin Fettiplace of the reference picture, the long pleasant weak face, the showy pale unscratched frilled shell with weed on its shoulders. He sits in a small gilt chair at the head of a stone stair with a glass of pale wine in his hand; the top step and the floor under his chair are not stone but the King's own curved plate, and on it lies a good carpet with grass growing at its edges. It all stands in the right third of the picture with one hard cast shadow. The left two thirds are bare pale stone wall and floor, open and empty: words will stand there. The palace is the one in the other reference picture, masonry that goes over into one immense curved plate of chalk white and old blue shell, on the same cold clear day, painted by the same hand. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/event/saw.png",
+  "size": "2048x1152",
+  "refs": [
+   "../in/ground/king-stairs.png",
+   "../in/person/lugg.png"
+  ],
+  "prompt": "Ivo Lugg of the reference picture, the bald calm man with the squat brown crab's shell and the grey smock. He stands with one small bone saw in his hand and looks up at a colossal arm of old white and blue plate that comes down through the ceiling like a beam and goes away through the wall; on a spirit stove beside him a handsome silver kettle is boiling. It all stands in the right third of the picture with one hard cast shadow. The left two thirds are bare pale stone wall and floor, open and empty: words will stand there. The palace is the one in the other reference picture, masonry that goes over into one immense curved plate of chalk white and old blue shell, on the same cold clear day, painted by the same hand. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/event/tape.png",
+  "size": "2048x1152",
+  "refs": [
+   "../in/ground/king-stairs.png",
+   "../in/person/cheale.png"
+  ],
+  "prompt": "Mrs Cheale of the reference picture, the spare neat grey-haired landlady with the thin pale banded shell, the starched apron and the ring of keys. She kneels on the great curved white plate with pins in her mouth, holding the end of a measuring tape that runs away from her over the curve of the shell and out of sight. It all stands in the right third of the picture with one hard cast shadow. The left two thirds are bare pale stone wall and floor, open and empty: words will stand there. The palace is the one in the other reference picture, masonry that goes over into one immense curved plate of chalk white and old blue shell, on the same cold clear day, painted by the same hand. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/event/price.png",
+  "size": "2048x1152",
+  "refs": [
+   "../in/ground/king-stairs.png",
+   "../in/foe/annis.png"
+  ],
+  "prompt": "Annis Thrupp of the reference picture, the same woman, the same face, shell and tools. She sits on her closed tool-bag with a slate on her knee and a mallet beside her, looking up along a wall that is the King's side, plate over plate like the hull of a ship, and she has chalked a small plain cross on the fourth of them. It all stands in the right third of the picture with one hard cast shadow. The left two thirds are bare pale stone wall and floor, open and empty: words will stand there. The palace is the one in the other reference picture, masonry that goes over into one immense curved plate of chalk white and old blue shell, on the same cold clear day, painted by the same hand. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/event/notice.png",
+  "size": "2048x1152",
+  "refs": [
+   "../in/ground/king-stairs.png"
+  ],
+  "prompt": "Five very old courtiers, thin, distinguished, exhausted, in fine faded shells, all on their feet in a row of comfortable empty gilt chairs; one holds on to a curtain, one leans his forehead on a pillar, two hold each other up; on the wall beside them hangs one framed sheet of paper with a seal and no writing to be read. It all stands in the right third of the picture with one hard cast shadow. The left two thirds are bare pale stone wall and floor, open and empty: words will stand there. The palace is the one in the other reference picture, masonry that goes over into one immense curved plate of chalk white and old blue shell, on the same cold clear day, painted by the same hand. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/event/four.png",
+  "size": "2048x1152",
+  "refs": [
+   "../in/ground/king-stairs.png"
+  ],
+  "prompt": "The beginning of a long gallery: on a low plinth stands the empty shell of a small child of the King's kind, chalk white and clear blue, whole, round-bellied, as big as a cow, its back prised open with a crowbar's marks along the edge, and low in its side a dent the size and shape of a boot; behind it in a row, each larger, the next ones go away into the distance until only a knee of the last is seen. It all stands in the right third of the picture with one hard cast shadow. The left two thirds are bare pale stone wall and floor, open and empty: words will stand there. The palace is the one in the other reference picture, masonry that goes over into one immense curved plate of chalk white and old blue shell, on the same cold clear day, painted by the same hand. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/scene/door.png",
+  "size": "2048x1152",
+  "refs": [
+   "../in/ground/king-door.png",
+   "../in/person/loy.png"
+  ],
+  "prompt": "One door as tall as a church, oak and iron, seen from the outside at the end of a bare stone hall. Its three great bars have been taken down and laid neatly side by side on the floor, and it stands a hand's breadth open; in the gap, low down, no higher than a man, the pale clean-shaven face of Perkin Loy of the reference picture, looking out politely. The left third of the picture is empty wall and floor. The hall is the one in the reference picture. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/scene/king-out.png",
+  "size": "2048x1152",
+  "refs": [
+   "../in/ground/king-door.png",
+   "../in/hero/idle.png"
+  ],
+  "prompt": "The King has climbed out. The whole height and depth of the hall behind is filled by one colossal new body, soft, wet, wrinkled, grey-white, half translucent, folded in on itself with its knees up; low on the right an enormous old man's human face, as big as a house front, lies with its cheek on the flagstones, mild, creased, bewildered, eyes open, looking at Dame Gunnora Tull of the reference picture, the same tired weathered face with the broken nose, the same lobster-blue plates, the same huge right claw and small left one, chipped and cracked from a long fight, who stands in front of it no taller than its nose. The left third of the picture is empty wall and floor. The hall is the one in the reference picture. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/scene/minds-alone.png",
+  "size": "2048x1152",
+  "refs": [
+   "../in/ground/king-door.png",
+   "../in/hero/idle.png"
+  ],
+  "prompt": "Dame Gunnora Tull of the reference picture, the same tired weathered face with the broken nose, the same lobster-blue plates, the same huge right claw and small left one, chipped and cracked from a long fight, sits alone on a small stool with her back against the inside of the enormous shut door, the great claw across her knees, wide awake, looking straight ahead; from a nail in the door beside her hangs one empty left-hand gauntlet of lobster-blue plate. The left third of the picture is empty wall and floor. The hall is the one in the reference picture. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/scene/minds-both.png",
+  "size": "2048x1152",
+  "refs": [
+   "../in/ground/king-door.png",
+   "../in/hero/idle.png",
+   "../in/person/loy.png"
+  ],
+  "prompt": "The inside of the enormous shut door. Dame Gunnora Tull of the reference picture, the same tired weathered face with the broken nose, the same lobster-blue plates, the same huge right claw and small left one, chipped and cracked from a long fight, sits on the floor on the right side of it with her back to the wood, the great claw across her knees, eyes open, looking sideways; Perkin Loy of the reference picture, the small thin man of forty-five with the mild attentive clean-shaven face, in a plain linen shirt, barefoot, one gauntlet of lobster-blue plate on his left hand, sits on the left side of it with his back to the wood and his knees drawn up, an arm's length and a half away from her. A blanket has been put down between them, folded. Neither has taken it. The left third of the picture is empty wall and floor. The hall is the one in the reference picture. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/scene/gone-off.png",
+  "size": "2048x1152",
+  "refs": [
+   "../in/hero/idle.png"
+  ],
+  "prompt": "A cold bright morning on wide stone steps with a crowd below, of whom only the backs of hats are seen along the lower edge. Dame Gunnora Tull of the reference picture, the same tired weathered face with the broken nose, the same lobster-blue plates, the same huge right claw and small left one, chipped and cracked from a long fight, stands at the top of the steps with one hand on the rail, not speaking, plainly wishing to be somewhere else, and in the front of the crowd two ladies lean their heads together. The left third of the picture is bare stone front and pale sky. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/scene/speeches.png",
+  "size": "2048x1152",
+  "refs": [
+   "../in/hero/idle.png"
+  ],
+  "prompt": "A cold bright morning. At the top of wide stone steps, small and far off on the right, the tall well-kept lobster-blue armoured figure with the raised left arm speaks to a crowd that fills the square; close to us, at the corner of an alley, with her back to it all, Dame Gunnora Tull of the reference picture, the same tired weathered face with the broken nose, the same lobster-blue plates, the same huge right claw and small left one, chipped and cracked from a long fight, sits on an upturned crate and eats a pie. The left third of the picture is bare alley wall. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ }
+]

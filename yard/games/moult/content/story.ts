@@ -119,3 +119,12 @@ export const FLAGS: Readonly<Record<FlagId, FlagDef>> = Object.fromEntries([
   ...BOSSES.map(([id, name]) => ({ id: brokeFlag(id), meaning: `she broke ${name}` })),
   { id: LEFT.dead, meaning: "she hit Perkin Loy with nothing on him" }, { id: LEFT.alive, meaning: "she let Perkin Loy sit there" },
 ].map((f) => [f.id, f]));
+
+/** What the dealer says as she comes to his stall, one of an act's two. Nobody says anything where she sleeps. */
+const STALL: Readonly<Record<number, readonly [string, string]>> = {
+  1: ["Everything’s had one owner.", "It’s all dead. I check."],
+  2: ["It’s dearer in town. It’s the same stuff.", "I don’t do soft. Soft’s three doors down."],
+  3: ["If you break it, I’ll buy it.", "I’m shut Friday."],
+};
+/** `row`: the row the shop stands on, so that the next one says the other. */
+export const stallSays = (act: number, row: number): string => (STALL[act] ?? STALL[1]!)[row % 2]!;
