@@ -48,7 +48,7 @@ export const relics: readonly RelicDef[] = [
 
   // ---- uncommon --------------------------------------------------------------------------------------------------------
   relic("splint", "Withy Splint", "uncommon", "When a limb grows back, gain 1 energy. Your first moult in a fight grows one more.", [on("regrown", [energy(1)]), on("moulted", [thingDoes("splint")])], { emptiedBy: ["grease"] }),
-  relic("moss", "Moss Bandage", "uncommon", "A limb you have lost grows back at the start of each turn. When you win a fight, heal what the first hit to hurt you took.", [thing("moss", 1), on("hurt", [thingDoes("dress", came)]), won([heal(just({ count: "mech", id: MOULT, of: "wound" satisfies ThingCount }))])]),
+  relic("moss", "Moss Bandage", "uncommon", "A limb you have lost grows back at the start of each turn. Win a fight and heal what the first hit to hurt you took.", [thing("moss", 1), on("hurt", [thingDoes("dress", came)]), won([heal(just({ count: "mech", id: MOULT, of: "wound" satisfies ThingCount }))])]),
   relic("couple", "Two Collars", "uncommon", "Damage left over from a kill goes on to another foe. A foe left alone, or met alone, is Cracked 2.", [thing("couple", 2)]),
   relic("blanket", "Drover's Blanket", "uncommon", "The first hit of each fight misses you. A hit that misses you lands on the foe that threw it.", [thing("lure"), on("missed", [strike(came)])]),
   relic("shoehorn", "Shoehorn", "uncommon", "You can moult while you are Soft, as if you wore 10 Shell.", [thing("shoehorn", 10)]),
@@ -57,7 +57,7 @@ export const relics: readonly RelicDef[] = [
   relic("sinkers", "Lead Sinkers", "uncommon", `While you wear ${HEAVY} Shell or more, your hits deal 4 more damage.`, [thing("sinkers", 4)], { emptiedBy: ["grease"] }),
   relic("grindstone", "Knife-grinder's Wheel", "uncommon", "When you upgrade at a rest, upgrade 2 cards.", [change("studyUpgrades", { delta: 1 })], { emptiedBy: ["bolt"] }),
   relic("cord", "Trophy Cord", "uncommon", "For each hard fight you win from now on, your first moult in a fight gives 2 more Might.", [thing("trophy", 2), on("moulted", [thingDoes("trophies")])], { emptiedBy: ["grease", "lodger"] }),
-  relic("gaff", "Gaff", "uncommon", "The first attack you play each fight costs nothing. Attacks that cost nothing deal 4 more damage.", [thing("gaff", 4)]),
+  relic("gaff", "Gaff", "uncommon", "Your first attack each fight costs nothing. Attacks that cost nothing deal 4 more damage.", [thing("gaff", 4)]),
   relic("irons", "Climbing Irons", "uncommon", "On the road you can go to any stop in the next row.", [change("anyStop", { set: 1 })]),
 
   // ---- the shop's own --------------------------------------------------------------------------------------------------
