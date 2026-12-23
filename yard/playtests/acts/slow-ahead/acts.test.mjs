@@ -49,8 +49,8 @@ test('an order that holds a foe that would have gone denies one act a turn', { s
   const free = by(['jammed'], () => {}, 5, { ahead: 2 }); assert.deepEqual(free.rows.map((r) => r.foes.did), [0, 1, 1, 1, 1], 'left alone it goes every turn')
 })
 test('a gun that is laid and fired does none of the four', { skip }, () => {
-  const plays = (i, press, uid, s) => { const { x, y, face, foes: [f] } = s(), right = (f.y - y) * [1, 0, -1, 0][face] - (f.x - x) * [0, 1, 0, -1][face] > 0; if (i % 2) press(`card:${uid('gun')}:${right ? 4 : 1}`); else press('fire') } /* the seed turns port and starboard about */, { t, rows } = by(['gun'], plays, 6, { beside: true })
-  assert.deepEqual(four(t.gun), [0, 0, 0, 0]); assert.equal(t.gun.laid, 3); assert.equal(t.gun.did, 3); assert.deepEqual(rows.map((r) => r.self), [0, 0, 0, 0, 0, 0])
+  const plays = (i, press, uid, s) => { const { x, y, face, foes: [f] } = s(), right = (f.y - y) * [1, 0, -1, 0][face] - (f.x - x) * [0, 1, 0, -1][face] > 0; if (i % 3 === 1) press(`card:${uid('gun')}:${right ? 4 : 1}`); if (i % 3 === 2) press('fire') } /* the seed turns port and starboard about */, { t, rows } = by(['gun'], plays, 8, { beside: true })
+  assert.deepEqual(four(t.gun), [0, 0, 0, 0]); assert.equal(t.gun.laid, 3); assert.equal(t.gun.did, 3); assert.deepEqual(rows.map((r) => r.self), Array(8).fill(0))
 })
 test('a foe that is broken is denied its act in every later turn, and what broke it has the credit', { skip }, () => {
   stage(); FOES.chaser = { ...was.chaser, size: 2, idle: 1 }; R.FOES_OF['test.one'] = [[0, 'chaser', -6, 0, 0], [0, 'chaser', -9, 5, 0]]

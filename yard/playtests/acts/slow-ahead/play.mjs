@@ -10,10 +10,12 @@ export function mind(B, who) { const { how, match } = PLAYERS[who], looks = B.pl
 /** The captain's: his keys, in his own chair. */
 export const his = (B) => (s) => B.R.minds.captain(B.R.veiled(B.R.turned(s)), s.captain.temper)
 
-/** What a chair could do as its turn begins, in kinds: `card:<id>`, `fire`, `wheel`, `tugs`, `ring`, `send:<id>`, `home:<id>`. */
-function could(B, own) {
-  const kinds = new Set(), cards = new Map(own.hand.map((c) => [c.uid, c.id])), ships = new Map(own.ships.map((p) => [`s${p.id}`, p.card]))
-  for (const { key } of B.R.legal(own)) { const [w, a, b] = key.split(':'); if (w === 'card') kinds.add(`card:${cards.get(a)}`); else if (w === 'send') { kinds.add(`send:${ships.get(a)}`); if (b[0] === 'b') kinds.add(`home:${ships.get(a)}`) } else if (w !== 'end') kinds.add(w) }
+/** What a chair could do as its turn begins, in kinds: `card:<id>`, `fire`, `wheel`, `tugs`, `ring`, `send:<id>`, `home:<id>`; and with a reason to it: `fire!` (as she lies, a gun of hers would hurt somebody this turn), `last:<id>` (it has fuel for this turn only and can come home), `empty:<id>` (nothing left to drop, and it can come home).
+ *  own: the state from that chair. whole: the state as it is, and c the chair, for what a Fire would do. */
+function could(B, own, whole, c) {
+  const kinds = new Set(), cards = new Map(own.hand.map((q) => [q.uid, q.id])), ships = new Map(own.ships.map((p) => [`s${p.id}`, p]))
+  for (const { key } of B.R.legal(own)) { const [w, a, b] = key.split(':'); if (w === 'card') kinds.add(`card:${cards.get(a)}`); else if (w === 'send') { const p = ships.get(a); kinds.add(`send:${p.card}`); if (b[0] === 'b') { kinds.add(`home:${p.card}`); if (p.fuel !== null && p.fuel <= 1) kinds.add(`last:${p.card}`); if (B.CARDS[p.card].loads && !p.load) kinds.add(`empty:${p.card}`) } } else if (w !== 'end') kinds.add(w) }
+  if (kinds.has('fire')) try { const { events } = B.R.step(B.R.step(whole, c ? 'his:fire' : 'fire').state, 'end'), me = c ? 'him' : 'me'; let gun = false; for (const e of events) { if (e.t === 'gun') gun = e.id === me; if (gun && e.t === 'hit' && B.CARDS[e.by]?.gun && e.to !== me && (e.dmg || e.n || 0) > 0) { kinds.add('fire!'); break } } } catch { /* not to be told */ }
   return [...kinds]
 }
 /** Orders left at the end with a card or Fire to spend them on: a swing for its own sake is not counted as something missed. */
@@ -28,10 +30,10 @@ export function fight(B, s, she, he = his(B), { book = true, where = {}, choices
     L?.begins(s); turns++
     if (s.waits) {
       const k = he(s), all = `his:${k.join(';')}`
-      if (L) { let c = R.turned(s); if (choices) L.could(1, could(B, c)); for (const key of k) { let n; try { n = R.step(c, key).state } catch { continue } L.key(1, c, key, n); c = n } }
+      if (L) { let c = R.turned(s); if (choices) L.could(1, could(B, c, s, 1)); for (const key of k) { let n; try { n = R.step(c, key).state } catch { continue } L.key(1, c, key, n); c = n } }
       s = R.step(s, all).state; keys.push(all)
     }
-    if (L && choices) L.could(0, could(B, s))
+    if (L && choices) L.could(0, could(B, s, s, 0))
     const at = L && s.him ? [lie(s), lie(R.turned(s))] : null
     for (const key of [...she(s), 'end']) {
       if (key === 'end') { const open = L ? [unspent(B, s), s.him ? unspent(B, { ...R.turned(s), waits: 0 }) : 0] : null, { state, events } = R.step(s, 'end'); if (L) { const row = L.end(s, state, events, open); if (at) { row.lie = at[0]; row.him.lie = at[1] } tell?.(s, state, events, row) } s = state }
@@ -56,7 +58,7 @@ export function run(B, who, seed, { on = 'hard', acts = 3, book = true, turned =
   while (!s.end && s.act < acts) {
     if (s.place !== 'fight') { let keys = sails.keys(s); if (turned.stop) keys = turned.stop(W, s, keys, sails) || keys; choices.push(choice(W, s, keys)); for (const key of keys) s = W.step(s, key).state; continue }
     const { kind } = W.stopAt(s), where = { act: s.act + 1, day: s.at, case: s.fighting, tier: kind }, match = { seed: s.match.seed, id: s.match.id, has: s.match.has }, { state, keys, ...f } = fight(B, s.fight, she, undefined, { book, where, choices: book })
-    stops.push({ ...where, match, ...f, ...(book ? {} : { keys }) }); if (!state.over) return { player: who, seed, end: 'stalled', act: s.act + 1, stops, choices }
+    stops.push({ ...where, match, ...f, keys }); if (!state.over) return { player: who, seed, end: 'stalled', act: s.act + 1, stops, choices }
     s = W.stands(s, state, true)
   }
   return { player: who, seed, end: s.end ?? 'won', act: s.act + 1, day: s.at, left: s.hull, deck: s.deck, parts: s.parts, stops, choices }

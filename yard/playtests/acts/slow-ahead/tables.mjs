@@ -60,3 +60,19 @@ export function stops(runs, player) {
 }
 export const list = (m, least = 1) => [...m].filter(([, q]) => q.n >= least).sort((a, b) => a[0].localeCompare(b[0])).map(([k, q]) => `  ${k.padEnd(40)} open ${String(q.n).padStart(5)}, taken ${pc(q.k, q.n)}`)
 export { base, group, mean, add }
+
+/** Every fight a thing was in, for one chair: [{ thing, copies, n: its counts, s: the fight }]. What stands in a deck or among the parts counts, laid or not. */
+export function having(runs, player, chair, captainOf) {
+  const out = []; for (const r of runs) if (r.player === player) for (const s of r.stops) {
+    if (chair && !s.his) continue; const C = chair ? captainOf[s.case] : s.match.has, copies = new Map(); for (const id of C.deck) copies.set(id, (copies.get(id) ?? 0) + 1); for (const p of C.parts) copies.set(`part:${p}`, 1)
+    const told = s.told[chair]; for (const [thing, k] of copies) out.push({ thing, copies: k, n: told[thing] ?? {}, s, run: r })
+  }
+  return out
+}
+/** Part 2 (a): for each thing what the rules' own events say, a fight it was in. */
+export function things(runs, player, chair, captainOf, least = 8) {
+  const all = having(runs, player, chair, captainOf), of = group(all, (q) => q.thing), won = (s) => (chair ? s.how !== 'won' : s.how === 'won'), rows = []
+  for (const [thing, l] of of) { if (l.length < least) continue; const g = (k) => l.map((q) => q.n[k] ?? 0), four = l.map((q) => ['gives', 'saves', 'returns', 'denies'].reduce((a, k) => a + (q.n[k] ?? 0), 0)); rows.push({ thing, n: l.length, copies: mean(l.map((q) => q.copies)), laid: mean(g('laid')), orders: mean(g('orders')), sent: mean(g('sent')), did: mean(g('did')), gives: mean(g('gives')), saves: mean(g('saves')), returns: mean(g('returns')), denies: mean(g('denies')), lost: mean(g('lost')), four: ci(four), won: share(l.filter((q) => won(q.s)).length, l.length) }) }
+  return rows.sort((a, b) => b.four.m / b.copies - a.four.m / a.copies)
+}
+export const thingLines = (rows) => [`${'thing'.padEnd(16)} fights copies  laid orders  sent   did | gives saves returns denies | all four, a copy | won of 100`, ...rows.map((r) => `${r.thing.padEnd(16)} ${String(r.n).padStart(5)} ${f1(r.copies).padStart(5)} ${f1(r.laid).padStart(6)} ${f1(r.orders).padStart(5)} ${f1(r.sent).padStart(6)} ${f1(r.did).padStart(5)} | ${f1(r.gives).padStart(5)} ${f1(r.saves).padStart(5)} ${f1(r.returns).padStart(6)} ${f1(r.denies).padStart(6)} | ${`${f1(r.four.m / r.copies)} ±${f1(r.four.e / r.copies)}`.padStart(12)}     | ${Math.round(r.won.p)}`)]
