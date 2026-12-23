@@ -88,6 +88,8 @@ export const her = (): Living | null => ship;
 const HIDDEN = 0.97;
 /** While she is on her way the page is not at rest: what the shell and the game fetch and draw ahead waits for her (2026-12-23, measured: her first picture stood behind a hundred others). */
 let onHerWay: (() => void) | null = askFor("her");
+/** She is not made yet, but will be. Where she cannot be drawn at all this ends as soon as that is known. */
+export const isOnHerWay = (): boolean => onHerWay !== null;
 const waiting: (() => void)[] = [];
 /** Does this once she stands, or where she never will, when the page has nothing else to do. */
 export function afterHer(what: () => void): void { if (onHerWay === null) what(); else waiting.push(what); }
