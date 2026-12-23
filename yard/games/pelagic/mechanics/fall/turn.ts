@@ -29,7 +29,8 @@ function rests(s: FallState): void {
     delete f.stunned;
     f.isNew = false;
     f.stood += 1;
-    f.more = 0;
+    f.more = f.coiled === true ? 1 : 0;
+    delete f.coiled;
     f.clear = false;
     f.wake = false;
   }

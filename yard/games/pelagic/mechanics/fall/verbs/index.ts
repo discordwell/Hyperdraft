@@ -11,7 +11,7 @@ import { fallRunOf } from "../../state.ts";
 import type { Colour, FallState, Follower, Gives } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { cardByUid, wholeCost, wordsOf } from "../data.ts";
-import { STING_STAYS, allMine, biggest, foeRead, growthOf, hostOf, hunterOf, isFoe, isFollower, isKin, keptWords, kinBySize, kinOf, kinPower, lastOf, leftOf, powerOf, smallest, sourcesOf, stands, topOf, toughnessOf, wordsNow } from "../floor.ts";
+import { STING_STAYS, allMine, biggest, foeRead, growthOf, hostOf, hunterOf, isFoe, isFollower, isKin, keptWords, kinBySize, kinOf, kinPower, lastOf, leftOf, powerOf, sizeOf, smallest, sourcesOf, stands, topOf, toughnessOf, wordsNow } from "../floor.ts";
 import { foeGrows } from "../foes.ts";
 import { setsForth } from "../block.ts";
 import { costNow } from "../mana.ts";
@@ -561,6 +561,12 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     cheaper(c.es, c.s, uid, { n: whole(n), until: null });
     if (lies(c.es, uid, c.s) === "hand") tell(c.es, c.s, FALL_EV.given, wholeCost(costNow(c.es, c.s, uid)), { who: { c: uid }, cause: c.cause, gives: "costs" });
   }),
+  coil: v("", 0, (c) => {
+    const waits = c.s.followers.filter((f) => leftOf(c.es, c.s, f) > 0 && !c.s.orders.some((o) => o.follower === f.id));
+    const f = waits.reduce<Follower | null>((a, b) => (a === null || sizeOf(c.es, c.s, b) > sizeOf(c.es, c.s, a) ? b : a), null);
+    if (f !== null) f.coiled = true;
+  }),
+  rejoins: v("b", 1, (c, b) => void (isFollower(b) && doOwn(c.es, c.s, b, "joins"))),
   sail: v("x", 1, (c, x) => {
     const uid = cardIn(x);
     if (uid !== null && !Object.keys(c.s.flags).some((k) => k.startsWith(SAILS))) c.s.flags[`${SAILS}${uid}`] = 1;

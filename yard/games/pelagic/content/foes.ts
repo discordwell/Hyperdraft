@@ -136,11 +136,11 @@ const squeeze = (n: number): Strike => ({ does: "strike", n, flags: ["heavy", "t
 const SCRATCH = JSON.parse(process.env["PEL2A"] ?? "{}") as { boss?: string; health?: number; at?: number; turns?: string; frenzy?: string; squeeze?: number[] };
 /** "5l 3l,10h 4l": each turn's strikes, light or heavy. */
 const turnsOf = (t: string): Turn[] => t.split(",").map((x) => x.trim().split(" ").map((y) => (y.endsWith("h") ? heavy(parseInt(y)) : light(parseInt(y)))) as unknown as Turn);
-const HOLDFAST: HunterSpec = { name: "Mother Holdfast", health: SCRATCH.health ?? 120, how: "reach",
+const HOLDFAST: HunterSpec = { name: "Mother Holdfast", health: SCRATCH.health ?? 130, how: "reach",
   own: { word: "clasp", at: SCRATCH.at ?? 5, holds: "goatfish", says: "Each strike that reaches you holds on, and everyone strikes 1 harder." },
-  turns: [[grow(1)], ...turnsOf(SCRATCH.turns ?? "5l 3l,10h 4l,6l 4l 3l,12h 5l 3l,7l 5l 4l,13h 6l 4l")],
+  turns: [[grow(1)], ...turnsOf(SCRATCH.turns ?? "4l 3l,10h 3l,5l 4l 3l,12h 4l 3l,6l 5l 4l,13h 5l 4l")],
   frenzy: turnsOf(SCRATCH.frenzy ?? "7l 11h 5l") as unknown as [Turn],
-  turned: { turns: (SCRATCH.squeeze ?? [6, 12, 19, 27]).map((n) => [squeeze(n)] as Turn) as unknown as [Turn], frenzy: true } };
+  turned: { turns: (SCRATCH.squeeze ?? [5, 9, 14, 20]).map((n) => [squeeze(n)] as Turn) as unknown as [Turn], frenzy: true } };
 
 const BRAIN: HunterSpec = { name: "Colossal Squid", health: SCRATCH.health ?? 125, how: "reach", own: { word: "throat", from: 5, says: "What it sinks it swallows: small ones feed it, big ones hurt it." },
   turns: [[grow(1)], ...turnsOf(SCRATCH.turns ?? "8h 4l,11h 5l,7l 8h,12h 6l,8l 9h,13h 6l 4l")], frenzy: turnsOf("8l 12h 5l") as unknown as [Turn] };
