@@ -141,6 +141,9 @@ export type Foe = {
 };
 
 /** `was`: its largest since it opened. `by`: who made it, a foe's id or a hand's. */
+/** From here on a pull is no number, but says that no grip catches that ship. */
+export const NEVER = 90;
+
 export type Wound = { n: number; was: number; by: string | null };
 
 /** An act of hers. `on`: what it was done to. */

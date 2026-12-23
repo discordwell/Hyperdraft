@@ -1,6 +1,6 @@
 // What she tears off them: the taken commons and uncommons. The words and the exact rules: C1 and C2 of the pool.
 
-import { part } from "../../fight/types.ts";
+import { NEVER, part } from "../../fight/types.ts";
 import type { Act, Broken, C, Card, Hand, Hit, SeenFoe } from "../../fight/types.ts";
 import type { Way } from "../../rules/types.ts";
 
@@ -71,6 +71,8 @@ export const readingLamp = part({
 
 /** A shot of the very foe that stands there: it goes past it, and has hit nothing. */
 const passes = (h: Readonly<Hit>): boolean => h.by === h.id;
+/** The last ship before one of its own shutters. */
+const itsOwn = (c: C, h: Readonly<Hit>): boolean => c.foe(h.id)?.kind === "everythingInItsPlace" && c.foe(h.by)?.kind === "station";
 export const dogLead = part({
   id: "dogLead", name: "Keel Line", family: "taken", rarity: "common", looks: "cable", grip: 4, places: 1, n: { x: 2, more: 2 },
   text: "Any ship it holds, caught or not, can stand in front of a rib. A blow there hurts it {x:times} as much.",
@@ -80,7 +82,8 @@ export const dogLead = part({
     // A lone ship under a Lamp does not sink itself (the lead, 2026-12-22).
     stop: (c, _a, n, h) => {
       if (passes(h)) { h.loss = 0; h.through = h.n; }
-      else if (c.foe(h.id) && h.loss > 0) h.loss *= n.x;
+      // Twice as much from its own shutters, and the deck she sets out with beat the last ship with this one hand, every time (2026-12-23).
+      else if (c.foe(h.id) && h.loss > 0 && !itsOwn(c, h)) h.loss *= n.x;
     },
   },
   own: {
@@ -583,7 +586,7 @@ export const tinOpener = part({
     grab: (c, a, n, id) => tears(c, a, id, n.x),
     broke: (c, a, _n, what) => c.memo(a, "wreck", what.wreck ?? ""),
   },
-  own: { name: "Sunk Deep", grip: 5, text: "It tears off as much as the ship's pull, if that is more.", on: { grab: (c, a, n, id) => { const f = c.foe(id); if (f) tears(c, a, id, Math.max(n.x, c.pullOf(f))); } } },
+  own: { name: "Sunk Deep", grip: 5, text: "It tears off as much as the ship's pull, if that is more.", on: { grab: (c, a, n, id) => { const f = c.foe(id); if (!f) return; const pull = c.pullOf(f); tears(c, a, id, pull < NEVER ? Math.max(n.x, pull) : n.x); } } },
   metal: {
     name: "Open Breach", grip: 5, text: "The next throw at that ship hurts it {thrown:times} as much.",
     on: { grab: (c, a, n, id) => { const f = c.foe(id); if (!f) return; c.memo(f, "thrown", n.thrown); tears(c, a, id, n.x); } },
