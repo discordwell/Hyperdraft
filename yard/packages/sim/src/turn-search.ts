@@ -372,22 +372,27 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
 /**
  * The `k` best ends of the turn from a player-phase sample, best first: the payload search the leaf runs (at `beam`),
  * each payload valued at the leaf one enemy turn on. C3 takes them as its candidates where a turn is one end and no play
- * (encounter-search.ts): there the turn search returns one plan, so C3 had one candidate and played as T2.
+ * (encounter-search.ts): there the turn search returns one plan, so C3 had one candidate and played as T2. `size`: how
+ * often the end was grown to reach it, 0 for one the module offers as it is.
  */
-export function topPayloads(game: Game, state: GameState, w: EvalWeights, counter: SearchCounter, k: number, beam = T2_DEFAULTS.beam): ScoredPayload[] {
+export function topPayloads(game: Game, state: GameState, w: EvalWeights, counter: SearchCounter, k: number, beam = T2_DEFAULTS.beam): (ScoredPayload & { readonly size: number })[] {
   const es = simIn(game, state);
-  const scored = new Map<string, number>();
-  growUnderBeam(es, payloadsOf(game).search, false, beam, (payload) => {
+  const scored = new Map<string, ScoredPayload & { readonly size: number }>();
+  const { search } = payloadsOf(game);
+  let size = 0;
+  const { grow } = search;
+  const sized = grow === undefined ? search : { ...search, grow: (at: EncSim, payload: string) => { size = (scored.get(payload)?.size ?? 0) + 1; return grow(at, payload); } };
+  growUnderBeam(es, sized, false, beam, (payload) => {
     const known = scored.get(payload);
-    if (known !== undefined) return known;
+    if (known !== undefined) return known.value;
     const sim = simOf(game, state);
     endTurnThroughEnemyTurn(sim, payload);
     counter.steps++;
     const v = evaluate(sim, w, NO_CONTEXT);
-    scored.set(payload, v);
+    scored.set(payload, { payload, value: v, size });
     return v;
   }, undefined, () => spent(counter));
-  return [...scored].map(([payload, value]) => ({ payload, value })).sort((a, b) => b.value - a.value).slice(0, k);
+  return [...scored.values()].sort((a, b) => b.value - a.value).slice(0, k);
 }
 
 /** What the payload search reads of a payload's leaf (`leafValue`): its outcome, Wren's health, and the foes as the kill probe ranks them. */

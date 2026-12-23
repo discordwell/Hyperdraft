@@ -9,7 +9,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { renderFrame } from "../../../../harness/checks/page/sweep.tsx";
+import { renderFrame } from "../../../../packages/shell/node/sweep.tsx";
 import { PHONE_GRID } from "../../../../harness/targets.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";

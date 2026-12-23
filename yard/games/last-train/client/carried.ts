@@ -1,0 +1,116 @@
+// A run an earlier build of the game left, written as this build keeps one (engine.tsx `goesOn`): what that build had not
+// begins empty, and what has another name now takes it. Every step says the day the game changed. A step goes only when no
+// player can still have a run from before it.
+
+import type { GameState, MapState, RelicId, RunState } from "../../../packages/core/src/index.ts";
+import { step } from "../../../packages/core/src/index.ts";
+import type { FittingRow } from "../content/fittings.ts";
+import { FITTINGS } from "../content/fittings.ts";
+import { game } from "../content/index.ts";
+import type { RiderKey } from "../content/riders.ts";
+import { layPayload } from "../mechanics/train/lays.ts";
+import { freshTrain } from "../mechanics/train/turn.ts";
+import type { Lay, TrainRun, TrainState } from "../mechanics/types.ts";
+import { TRAIN, at } from "../mechanics/types.ts";
+import type { LtState } from "./shape.tsx";
+
+/** What the page of 22 December 2026, 22:00, and those before it kept of a run: the cards laid stood beside the pack's state. */
+type Left = Omit<LtState, "inner"> & { readonly inner: GameState; readonly lays?: readonly Lay[] };
+/** The train of a fight of those builds, where it differs. */
+type OldTrain = Partial<Omit<TrainState, "turn" | "run" | "fight">> & {
+  readonly fight?: TrainState["fight"];
+  readonly run: { readonly fired: Record<string, number>; readonly heatBy: Record<string, number>; readonly damage: Record<string, number> };
+  readonly turn: { readonly woke: readonly number[]; readonly laid: readonly number[]; readonly drawn: number; readonly drawnPast: number; readonly repeats: number; readonly boilers: number; readonly highballs: readonly number[]; readonly thrown: number; readonly played: number; readonly hitFoes: readonly number[]; readonly aimed: boolean };
+};
+
+/** 2026-12-22, the grown game: a fight's train keeps the order its cards coupled in, what each thing has been counted, and what is there next turn. */
+function trainNow(old: OldTrain): TrainState {
+  const fresh = freshTrain(old.flatcars!, old.cab ?? 0);
+  const { woke, laid, drawn, drawnPast, repeats, boilers, highballs, thrown, played, hitFoes, aimed } = old.turn;
+  const { flatcars: _f, turn: _t, run, fight: _g, next, ...kept } = old;
+  return {
+    ...fresh,
+    ...kept,
+    // Nobody wrote down which came first: front to back is as they mostly do.
+    order: Object.keys(old.cars ?? {}).map(Number).sort((a, b) => a - b).map((f) => old.cars![at(f)]!),
+    next: { ...fresh.next, ...next },
+    run: { ...fresh.run, fired: { ...run.fired }, heatBy: { ...run.heatBy }, damage: { ...run.damage } },
+    turn: {
+      ...fresh.turn,
+      count: { drawn, drawnPast, repeat: repeats, played },
+      acted: Object.fromEntries(woke.map((uid) => [String(uid), Math.max(1, run.fired[String(uid)] ?? 1)])),
+      laid: [...laid],
+      boilers,
+      highballs: [...highballs],
+      highballed: highballs.length,
+      thrown,
+      hitFoes: [...hitFoes],
+      aimed,
+    },
+  };
+}
+
+/** 2026-12-22, the grown game: three Berths are one, whose card keeps its carriage; the Lamplighter, who does what the Headlamp did, is aboard in its place. */
+function fittingsNow(run: RunState, r: TrainRun): { readonly relics: RunState["relics"]; readonly train: TrainRun } {
+  const had = run.relics.map(String);
+  const berths = had.filter((k) => /^berth_\d$/.test(k));
+  const relics = [...new Set(had.flatMap((k) => (k === "headlamp" ? [] : berths.includes(k) ? ["first_class_berth"] : [k])))] as unknown as RunState["relics"];
+  const riders = had.includes("headlamp") ? [...new Set([...(r.riders ?? []), "lamplighter" satisfies RiderKey])] : r.riders;
+  return { relics, train: { ...r, ...(riders === undefined ? {} : { riders }) } };
+}
+
+/** 2026-12-22, the grown game: a shop's shelf or a choice of fittings that held one there is no more holds another he has not, at the same price. */
+function shelfNow(screen: GameState["screen"], had: readonly string[]): GameState["screen"] {
+  const now = (shelf: readonly RelicId[]): RelicId[] => {
+    const seen = new Set<string>([...had, ...shelf]);
+    return shelf.map((k) => {
+      if (Object.hasOwn(FITTINGS, k)) return k;
+      const other = Object.entries<FittingRow>(FITTINGS).find(([x, row]) => row.rarity !== "boss" && row.needs === undefined && !seen.has(x))![0];
+      seen.add(other);
+      return other as RelicId;
+    });
+  };
+  if (screen.screen === "fence") {
+    const names = now(screen.stock.relics.map((r) => r.relic));
+    return { ...screen, stock: { ...screen.stock, relics: screen.stock.relics.map((r, i) => ({ ...r, relic: names[i]! })) } };
+  }
+  if (screen.screen !== "reward") return screen;
+  return { ...screen, queue: screen.queue.map((q) => (q.choice === "eliteRelic" || q.choice === "bossRelic" || q.choice === "prizeRelic" ? { ...q, options: now(q.options) } : q)) };
+}
+
+/** 2026-12-22, the road: the Devil's offer in Act 2 stands at an Unknown stop, as every happening does; and the road keeps which stop has been answered, so one he has acted at is not asked again. */
+function roadNow(map: MapState | undefined, r: TrainRun): { readonly map: MapState | undefined; readonly train: TrainRun } {
+  if (map === undefined) return { map, train: r };
+  const stops = map.stops.map((s) => ((s.kind as string) === "deal" ? { ...s, kind: "unknown", case: null } : s));
+  const done = map.at !== null && map.acted?.includes(map.at) === true && r.road === undefined;
+  return { map: { ...map, stops }, train: done ? { ...r, road: { answered: `${map.act}:${map.at}` } } : r };
+}
+
+/** The run as this build keeps one, its cards laid still to be laid. */
+export function asKeptNow(saved: Left): { readonly state: LtState; readonly lays: readonly Lay[] } {
+  const { lays = [], inner: was, ...page } = saved;
+  let { run, screen } = structuredClone(was);
+  const old = (run.mech as Record<string, unknown> | undefined)?.[TRAIN] as TrainRun | undefined;
+  if (old !== undefined) {
+    const { relics, train: fitted } = fittingsNow(run, old);
+    const { map, train } = roadNow(run.map, fitted);
+    run = { ...run, relics, ...(map === undefined ? {} : { map }), mech: { ...run.mech, [TRAIN]: train as never } };
+  }
+  screen = shelfNow(screen, run.relics);
+  if (screen.screen === "encounter") {
+    const fought = (screen.enc.mech as Record<string, unknown>)[TRAIN] as OldTrain | TrainState;
+    if (fought.order === undefined) screen = { ...screen, enc: { ...screen.enc, mech: { ...screen.enc.mech, [TRAIN]: trainNow(fought as OldTrain) as never } } };
+  }
+  return { state: { ...page, inner: { ...was, run, screen } }, lays };
+}
+
+/**
+ * 2026-12-22, the lays: a card laid leaves the hand and is paid for there and then, where it stood in the hand till the
+ * turn's end. Each is laid again by the rules; one they refuse now is back in the hand, its energy unspent.
+ */
+export function laidAgain(state: GameState, lays: readonly Lay[]): GameState {
+  return lays.reduce((s, lay) => {
+    const r = step(game, s, { t: "mech", id: TRAIN, payload: layPayload(lay) });
+    return r.ok ? r.state : s;
+  }, state);
+}

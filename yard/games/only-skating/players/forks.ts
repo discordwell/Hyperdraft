@@ -1,4 +1,4 @@
-// The chunk command of only-skating's forks job (bible/forks.json `job`; the probes stage runs it, harness/jobs/T5.job.ts):
+// The chunk command of only-skating's forks job (bible/forks.json `job`):
 // one arm of one fork on its population, for the fork's players, on a range of a seed pool.
 //
 //   node games/only-skating/players/forks.ts --fork <id> --arm <name> --pool dev --from <n> --to <n> --workers <n> [--out <file>] [--lift <file>]
@@ -32,7 +32,7 @@ import { isPoolName, makeBot, mix, mixString, parseFlags, seedsOf } from "../../
 import { withSlots } from "../../../packages/lock/src/index.ts";
 import { withDead } from "../../../packages/discover/src/census.ts";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
-import { forksJob } from "../../../harness/jobs/T5.job.ts";
+import { forksJob } from "../../../packages/sim/src/forks-file.ts";
 import { measuringRung, rungsOf } from "../../../harness/jobs/ladder.ts";
 import { LIMITS, TARGETS } from "../../../harness/targets.ts";
 import { FIGHTS, FIGHT_KEYS, fight } from "../content/keys.ts";

@@ -1,9 +1,9 @@
-// The sweep as a client's unit test (harness/checks/page/sweep.tsx): every card kind of the pack drawn in its first place
-// at the narrow size, and the page's claims held. The whole sweep, every place at every size, is the gate's: with 192
+// The sweep as a client's unit test (packages/shell/node/sweep.tsx): every card kind of the pack drawn in its first place
+// at the narrow size, and the page's claims held. The whole sweep, every place at every size, is not run here: with 192
 // cards it took 23 minutes of one core here, and no loop came to its end.
 
 import { expect, it } from "vitest";
-import { sweep } from "../../../../harness/checks/page/sweep.tsx";
+import { sweep } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 

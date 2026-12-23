@@ -1,9 +1,12 @@
 # The YARD harness: the design it is built from
 
+> **Old.** The stages, gates and readers here are gone (tag `yard-before-out-2`); a game is made by [HOW.md](../HOW.md). The page stays for
+> the sections that comments in the code name.
+
 2026-12-07. This is the one design. It replaces `design-pipeline.md` (P),
 `design-evals.md` (E) and `design-generic.md` (G) as the thing builders work
-from. Those three, the three critiques, the four audits and the ledger stay as
-the record.
+from. Those three, the three critiques, the four audits and the ledger were
+the record; most are at the tag.
 
 Revised the same day on two independent checks, `DESIGN-check-ledger.md` and
 `DESIGN-check-build.md`. Section 12 answers every finding. The build plan is
