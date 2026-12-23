@@ -440,6 +440,12 @@ export function pileTip(pile: keyof typeof PILE_TIPS, g: Game): TipWords {
   return words;
 }
 
+/** The cards of a pile by name, as a sentence of its own: no second stop after a name that ends in one ("Surprise!"). */
+const named = (cards: readonly HandCard[]): string => {
+  const names = cards.map((c) => c.name).join(", ");
+  return /[.!?]$/.test(names) ? names : `${names}.`;
+};
+
 /** What a press on a pile that opens says after its words. */
 export const PILE_OPENS = "Click it to see its cards.";
 
@@ -1690,7 +1696,7 @@ export function OutCards(props: { readonly cards: readonly HandCard[]; readonly 
   const n = props.cards.length;
   const words = PILE_TIPS.played;
   const raise = props.cards.map((c) => raisedOf(c, c.uid, props.o)).find((r) => r !== null) ?? null;
-  const tip = useSaid({ title: words.title, line: n === 0 ? words.line : raiseLine(`${props.cards.map((c) => c.name).join(", ")}. ${words.line}`, raise) });
+  const tip = useSaid({ title: words.title, line: n === 0 ? words.line : raiseLine(`${named(props.cards)} ${words.line}`, raise) });
   // Where the run's deal says how many cards a turn (`playsLeft`), a place for each stands empty until it is played.
   const places = Math.max(n, props.most ?? 0);
   const step = places <= 1 ? 0 : Math.min(OUT_CARD.w * 0.5, (props.rect.w - OUT_CARD.w) / (places - 1));
@@ -1764,7 +1770,7 @@ export function CardBox(props: { readonly cards: readonly HandCard[]; readonly n
   const read = useRead();
   const tip = useSaid({
     title: n === 0 ? "The box" : `${PILE_TIPS.box.title}: ${n}`,
-    line: `${n === 0 ? "The cards left in your hand go in it as your turn ends" : props.cards.map((c) => c.name).join(", ")}. ${next === null ? PILE_TIPS.box.line : `They come back as your next turn starts, and you hold ${next} then.`}`,
+    line: `${n === 0 ? "The cards left in your hand go in it as your turn ends." : named(props.cards)} ${next === null ? PILE_TIPS.box.line : `They come back as your next turn starts, and you hold ${next} then.`}`,
   });
   if (n === 0 && next === null) return <span data-zone={ZONE.box} aria-hidden="true" style={{ ...at(s), pointerEvents: "none" }} />;
   const front = Math.round((s.w * 40) / 62);

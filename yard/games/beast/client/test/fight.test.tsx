@@ -859,7 +859,7 @@ describe("a card in the Cardboard Box", () => {
       const { markup } = render(s, w, h);
       expect(onPage(markup, `[data-card-uid="${uid}"][data-card-zone="box"]`), `${w}x${h}`).toBe(true);
       expect(markup).toMatch(new RegExp(`data-value-of="${VALUE.box}"[^>]*>1<`));
-      expect(markup).toContain("Duck. They come back as your next turn starts, besides your five.");
+      expect(markup).toContain("Duck. They come back as your next turn starts, and you hold 6 then.");
     }
   });
 });

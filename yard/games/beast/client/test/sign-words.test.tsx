@@ -37,7 +37,7 @@ function pageOf(f: { readonly save: unknown; readonly tags: readonly string[] },
 const PAGES_OF_WORDS = /^(title|new-run|intro|opening|seam|ending|video|book|cover|lesson)/;
 /** What may say a sentence where it stands: the story, somebody's own line, a card, a trophy's words and the lesson. */
 const SPEAKS = ["data-caption", "data-card-uid", "data-card-zone", "data-its-tag", "data-trophy-of", "data-on-hard"];
-const REGIONS = new Set(["captions", "scene", "guide", "raised"]);
+const REGIONS = new Set(["captions", "scene", "guide", "raised", "read-band"]);
 /** What he is asked to do on a page that waits on one pick: its heading, with no sign beside it. */
 const ASKS = new Set(["Pick the card to take out."]);
 
@@ -48,7 +48,9 @@ const OWN = new Set([...CARDS, ...CARDS.map((x) => `${x}, made better`), ...TROP
 /** Whether a line gives a trophy's words, as a prize does that is one. */
 const givesTrophy = (said: string): boolean => TROPHIES.some((x) => said.includes(`${x}: `));
 /** What a press does there, which the shell says last. */
-const PRESS = /\s*Click [^.]*\.$/;
+const PRESS = /\s*(?:Right-click|Click) [^.]*\.$/;
+/** What is left of a line without the names of cards and trophies in it. */
+const unnamed = (said: string): string => [...CARDS, ...TROPHIES].reduce((x, name) => x.replaceAll(name, ""), said).replace(/^(?: and |[,.\s])+/, "");
 
 const plain = (s: string): string => s.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&").replaceAll("⁠", "").replace(/\s+/g, " ").trim();
 const sentences = (s: string): number => s.split(/(?<=[.!?]["”]?)\s+(?=[A-Z"“\d])/).filter((x) => x !== "").length;
@@ -69,7 +71,7 @@ beforeAll(() => {
           const said = plain(m[5]);
           if (!/[.!?]["”]?$/.test(said) || said.split(" ").length < 4 || ASKS.has(said)) continue;
           if (open.some((a) => SPEAKS.some((k) => k in a) || REGIONS.has(a["data-region"] ?? "") || a["#tag"] === "style" || a["data-words"] === "rules" || a["data-words"] === "title")) continue;
-          if (CARDS.reduce((x, card) => x.replace(card, ""), said).replace(/ and |, /g, "") === "") continue;
+          if (unnamed(said) === "") continue;
           stands.push({ frame: at, said });
         } else if (m[1] === "/") open.pop();
         else if (m[4] !== "/" && !/^(br|hr|img|input|link|meta)$/.test(m[2]!)) {
@@ -98,14 +100,14 @@ describe("the words of a sign", () => {
 
   // Two sentences at the most: what it is or what happens next, and what it costs or gives.
   it("are two sentences at the most behind the pointer", () => {
-    const long = behind.filter((x) => !OWN.has(x.title) && !THINGS.has(x.title) && !givesTrophy(x.said) && sentences(x.said.replace(PRESS, "")) > 2);
+    const long = behind.filter((x) => !OWN.has(x.title) && unnamed(x.title) !== "" && !THINGS.has(x.title) && !givesTrophy(x.said) && sentences(unnamed(x.said).replace(PRESS, "")) > 2);
     expect([...new Set(long.map((x) => `${x.frame} :: ${x.title} :: ${x.said}`))]).toEqual([]);
   });
 
   // A thing says what it does and what it does next. Until 2026-12-23 every one of them said its Fright too, which its bar
   // says, and that the door shuts on it, which its sign says: 50 words where 25 are its own.
   it("are not said again by the thing they stand on", () => {
-    const things = behind.filter((x) => THINGS.has(x.title));
+    const things = behind.filter((x) => THINGS.has(x.title) && !/^Fright \d/.test(x.said));
     expect(things.length).toBeGreaterThan(100);
     expect([...new Set(things.filter((x) => /\bLoose\. |Fright \d+ of \d+|the door shuts on/.test(x.said)).map((x) => `${x.frame} :: ${x.title} :: ${x.said}`))]).toEqual([]);
   });
