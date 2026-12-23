@@ -296,7 +296,8 @@ export function Stays(props: { readonly m: Model; readonly box: DesignBox }) {
           <Card face={faceOf(pointed, pointed.uid)} w={lay.card.w} h={lay.card.h} zone="stays" tips={false} kindWord={false} />
         </span>
       )}
-      <div ref={line} data-stays-row="" style={{ position: "absolute", left: row.x - bank.x, top: row.y - bank.y, width: row.w, height: row.h, pointerEvents: over ? "none" : "auto", ...(slides ? { overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none", scrollSnapType: "x mandatory", overscrollBehavior: "contain" } : {}) }}>
+      {/* Where it slides, it ends before the next one, which hangs 2 px to and fro. */}
+      <div ref={line} data-stays-row="" style={{ position: "absolute", left: row.x - bank.x, top: row.y - bank.y, width: row.w - (slides ? 4 : 0), height: row.h, pointerEvents: over ? "none" : "auto", ...(slides ? { overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none", scrollSnapType: "x mandatory", overscrollBehavior: "contain" } : {}) }}>
         {asked.map((kind, i) => <One key={kind.card.card} kind={kind} stand={standOf(kind.card.card)} lay={lay} high={row.h} phone={phone} points={points} style={way(i, standOf(kind.card.card), MOVES.first + i * MOVES.each, MOVES.comes)} />)}
         {leaves.all.map((x) => (
           <span key={`${leaves.n}:${x.i}`} data-one="" aria-hidden="true" style={{ left: standOf(x.card).x, zIndex: 1, pointerEvents: "none", ...way(x.i, standOf(x.card), x.to === "home" ? 0 : 40 * x.i, x.to === "home" ? MOVES.off : MOVES.back) }}>
