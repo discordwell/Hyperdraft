@@ -14,8 +14,9 @@ import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import { loadShellClient } from "../../../../packages/shell/node/load.ts";
 import type { GameClient } from "../../../../packages/shell/src/game.ts";
 import type { ShellHooks } from "../../../../packages/shell/src/page.ts";
+import { LEFT_MS } from "../../../../packages/shell/src/ui/hand/use-row.ts";
 import type { PgState, Shape } from "../shape.tsx";
-import { busyTurn } from "./held.ts";
+import { busyTurn, handOf } from "./held.ts";
 
 const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" }, n: { type: "string", multiple: true }, shots: { type: "string" } } });
 const { engine } = (await loadShellClient(readManifest("pelagic"))) as unknown as GameClient<Shape>;
@@ -23,18 +24,7 @@ type Win = { __yard: ShellHooks };
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 type Hand = { readonly cards: readonly { readonly uid: number; readonly up: boolean; readonly place: Box; readonly seen: Box }[]; readonly raised: (Box & { readonly uid: number }) | null };
 
-/** The turn with these cards in her hand, and mana for all of them. */
 const CARDS = ["krill", "goatfish", "moray", "grouper", "nip", "herring_ball", "sinking", "old_bones", "lanternfish", "stir_the_silt", "wreckfish", "light_up"];
-function handOf(s: PgState, ids: readonly string[]): PgState {
-  const inner = structuredClone(s.inner) as unknown as { run: { deck: Record<string, { uid: number; card: string; tier: number }> }; screen: { enc: { piles: { hand: { uid: number; paired: boolean }[] }; mech: { fall: { mana: object } } } } };
-  const first = Object.values(inner.run.deck)[0]!, from = Math.max(...Object.keys(inner.run.deck).map(Number)) + 1;
-  inner.screen.enc.piles.hand = ids.map((card, i) => {
-    inner.run.deck[String(from + i)] = { ...structuredClone(first), uid: from + i, card, tier: 0 };
-    return { uid: from + i, paired: false };
-  });
-  inner.screen.enc.mech.fall.mana = { glow: 9, drift: 9, heat: 9, any: 9 };
-  return { ...s, inner: inner as unknown as PgState["inner"] };
-}
 
 const browser = await launch();
 let faults = 0;
@@ -62,6 +52,8 @@ for (const [w, h] of [[1728, 934], [1440, 900]] as const) {
     }, stands);
   const load = async (s: PgState): Promise<Hand> => {
     await page.mouse.move(w / 2, 40);
+    // The row the mouse has left is kept for half a second, and then laid anew.
+    await page.waitForTimeout(LEFT_MS + 100);
     await page.evaluate((x) => (window as unknown as Win).__yard.loadSave(x), s as unknown);
     await still(page);
     return hand(true);
