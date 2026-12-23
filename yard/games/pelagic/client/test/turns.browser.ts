@@ -22,18 +22,21 @@ await page.goto(`${o.url}?hooks=1`);
 await page.waitForSelector('[data-control="new-run"]', { timeout: 60_000 });
 await page.waitForTimeout(3000);
 
-// As the browser's picture is taken the page that goes has no move of a turn on it: `bent` says whom it found with one.
+// As the browser's picture is taken the page that goes has no move on it but what is left of the turn it came by: `bent` says
+// whom it found with one.
 await page.evaluate(() => {
   const bent: string[] = ((window as unknown as { bent: string[] }).bent = []);
   const start = document.startViewTransition.bind(document);
+  let came = new Set<Animation>();
   document.startViewTransition = ((change: () => void) =>
     start(() => {
       const { turnFrom, turnTo } = document.documentElement.dataset;
       for (const a of document.getAnimations()) {
         const on = a.effect as KeyframeEffect;
-        if (on.pseudoElement === null && /^pelagic-(words|from-below|from-above|stands-back)$/.test((a as CSSAnimation).animationName)) bent.push(`${turnFrom} to ${turnTo}: ${on.target?.outerHTML.slice(0, 60)}`);
+        if (!came.has(a) && on.pseudoElement === null && /^pelagic-(words|from-below|from-above|stands-back)$/.test((a as CSSAnimation).animationName)) bent.push(`${turnFrom} to ${turnTo}: ${on.target?.outerHTML.slice(0, 60)}`);
       }
       change();
+      came = new Set(document.getAnimations());
     })) as typeof document.startViewTransition;
 });
 
