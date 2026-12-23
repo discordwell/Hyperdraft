@@ -7,13 +7,13 @@ Lists for the painter of what is painted again, one hand and one place: cards wh
 
 ## Painting them
 
-386 pictures in 17 lists, after the first ten. In this order; each second list is painted from the pictures of the first lists before it, so look at those before it runs.
+386 pictures in 18 lists, after the first ten. In this order; each second list is painted from the pictures of the first lists before it, so look at those before it runs.
 
 | Lists | First, second | What is in them |
 |---|---|---|
-| `ten` | 10 | The first ten, across all kinds. Its list stands as it was painted |
-| `want-01` | 10, 24 | The foes that were flat, Yard Bull first, then the Hangman Express, the Rail Gang, the Company Town and the others |
-| `want-02` | 28, 17 | Headbutt's and Brace's carriages, then the common cards any train meets: Rivet Gun, Sand the Rails, Axle Grease, Mail Car, Cowcatcher |
+| `ten` | 10, 6 | The first ten, across all kinds, as painted; then what four of them wait for: Brace's and Full Freight's carriages at work, the Yard Bull and the Outrider striking and hit |
+| `want-01` | 10, 20 | The foes that were flat, Yard Bull first, then the Hangman Express, the Rail Gang, the Company Town and the others |
+| `want-02` | 28, 15 | Headbutt's and Brace's carriages, then the common cards any train meets: Rivet Gun, Sand the Rails, Axle Grease, Mail Car, Cowcatcher |
 | `want-03` | 29, 14 | The other commons, Cinder, the first uncommons |
 | `want-04` | 29, 14 | Uncommons, Ear Tag |
 | `want-05` | 31, 15 | The last uncommons, the rares, Stoker's Pride with its card |
