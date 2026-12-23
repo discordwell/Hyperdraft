@@ -759,7 +759,7 @@ export type FoesInWork = {
 export type StoodFoe = { readonly uid: number; readonly enemy: string; readonly hp: number };
 
 /** A foe's hit on the course, told after the hit: each wall it struck, nearest the foes first. */
-export type CourseDue = { readonly walls: readonly WallStruck[]; /** What of it came from behind (course/behind.ts), before her Guard. */ readonly behind?: number };
+export type CourseDue = { readonly walls: readonly WallStruck[] };
 
 /**
  * A wall a foe's hit struck: what it took, how many times as hard (a battering hit's), the status it gives the foe
@@ -1059,7 +1059,7 @@ export const COURSE_EVENTS = {
   spent: "ore was spent from the pack (n: the ore)",
   short: "the pack held too little ore for what a card spends, so it did nothing (n: the ore the pack held; about: the card and its block)",
   healed: "Wren mended (n: the health)",
-  behind: "a part of a foe's blow came from behind Wren, past her walls (n: how much, before her Guard; about: the foe)",
+  behind: "a part of the foe's hit that follows comes from behind Wren, past her walls (n: how much, before her Guard; about: the foe)",
   revealed: "every foe's next move shows this turn (n: the foes)",
   lamped: "walls beside a Lamp Niche hold a light while they stand (n: the walls; about: the card that lit them)",
   again: "after the Work everything standing fires once more (n: the things that fire)",

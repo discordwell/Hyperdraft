@@ -191,8 +191,8 @@ function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
   delete c.due;
   if (hit.flags.includes(SNAP)) return { pass: hit.amount, block: true };
   const t = courseTuning(es.game);
-  const owe = (walls: readonly WallStruck[], rear = 0): void => {
-    if (walls.length > 0 || rear > 0) c.due = { walls, ...(rear > 0 ? { behind: rear } : {}) };
+  const owe = (walls: readonly WallStruck[]): void => {
+    if (walls.length > 0) c.due = { walls };
   };
   const by = hit.source.src === "enemy" ? hit.source.enemy : null;
   // A blow that comes down on one wall (course/foes `strikeWall`) meets neither Guard nor another wall.
@@ -207,10 +207,12 @@ function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
   // Get Behind the Wall holds this turn (ops/row.ts `behindWalls`): walls before Guard, for a hit that reaches past them too.
   const behind = behindWalls(c);
   const rear = behind || !hit.flags.includes(BEHIND) ? 0 : fromBehind(hit.amount, partBehind(es)), front = hit.amount - rear;
+  // Said before the hit, which is one: the page plays the part from the front on this line, and the part from behind on the hit.
+  if (rear > 0) emitAbout(es, "behind", rear, { foe: by });
   // Guard first (F2's other way): it takes its share before the walls see the rest.
   const guarded = t.wallsFirst || behind || unseen ? 0 : Math.min(Math.max(0, es.enc.player.block - rear), front);
   const { pass, struck } = strikeWalls(es, c, front - guarded, hit.flags.includes("batter") ? t.batter : 1, hit.flags.includes("reach") && !behind, by);
-  owe(struck, rear);
+  owe(struck);
   return { pass: rear + guarded + pass, block: !unseen };
 }
 
@@ -222,10 +224,9 @@ function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
 function afterHit(es: EncSim, s: Json, hit: LandedOnYou): void {
   const c = st(s);
   guardLeft(c, es.enc.player.block);
-  const { walls: struck = [], behind = 0 } = c.due ?? {};
+  const struck = c.due?.walls ?? [];
   delete c.due;
   tellWalls(es, c, struck);
-  if (behind > 0 && hit.source.src === "enemy") emitAbout(es, "behind", behind, { foe: hit.source.enemy });
   sendBack(es, c, hit, struck);
 }
 

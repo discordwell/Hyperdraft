@@ -340,7 +340,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
       work(""),
       // Turn 4: 12 of the 24 come from behind, 6 of them on her Guard; the other 12 are the wall's.
       work("{Brace}@2"),
-      { expect: [{ check: "hp", is: 64 }, events("fired:4@0/Wall", "mended:24@0/Wall", "fired:1@2/Brace", "walled:12@0/Wall", "behind:12", "sign:1@0")] },
+      { expect: [{ check: "hp", is: 64 }, events("fired:4@0/Wall", "mended:24@0/Wall", "fired:1@2/Brace", "behind:12", "walled:12@0/Wall", "sign:1@0")] },
     ],
   },
 
