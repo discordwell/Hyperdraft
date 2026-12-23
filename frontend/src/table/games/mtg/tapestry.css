@@ -64,6 +64,8 @@
   .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) { display: flex; align-items: flex-start; width: max-content; }
   .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) > .t-announce-face { flex: none; width: 118px; }
   .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) > .t-announce-words { flex: none; box-sizing: border-box; width: 236px; margin: 0; padding: 7px 10px 9px; }
+  /* In a fight the banners fill the cloth: it lies across your hand, which has nothing to do just then, and its low words leave your flag free. */
+  .t-table[data-game=mtg]:has(.ty-banner) .t-announce-card:has(.ty-shown) { top: auto; bottom: calc(100vw / 390 * 56); flex-direction: row-reverse; align-items: flex-end; }
 }
 
 /* ---- numbers and signs, over everything woven */
@@ -187,6 +189,7 @@
 .ty[data-mode=full] .t-hand-card:is([data-raised], [data-held=tap], :focus-visible) { transform: translate(var(--up-x), -12%) scale(1.28); }
 .ty-stack { left: 0; top: 0; width: 0; height: 0; z-index: 14; }
 .ty-item { position: absolute; left: 0; top: 0; width: calc(var(--u) * 160); height: calc(var(--u) * 218); transition: transform .35s cubic-bezier(.2, .8, .25, 1); }
+.ty-item[data-acting] { scale: none; } /* it would stand elsewhere: it hangs by its transform */
 .ty-item[data-next] .ty-face-in { box-shadow: 0 0 0 1cqw #21172a, 0 0 0 3.2cqw var(--gold), 0 9cqw 19cqw #0d061399; }
 .ty-item[data-by=foe] .ty-face-in { --rim: #d9a392; }
 .ty-item .mx-cost { left: auto; right: -2cqw; }
@@ -352,6 +355,13 @@
   .ty-whose { font-size: calc(var(--u) * 15); margin-bottom: calc(var(--u) * -4); }
   .ty:not([data-asks=middle]) .ty-offer { top: auto; bottom: calc(var(--u) * 58); transform: translateX(-50%); }
   .ty .mx-again { left: auto; right: calc(var(--u) * 3); bottom: calc(var(--u) * 187); --w: calc(var(--u) * 38); flex-direction: row; } .ty .mx-again-kind, .ty .mx-again-kind:last-child { z-index: auto; margin: 0 0 0 calc(min(var(--u) * 42, var(--u) * 112 / max(1, var(--n) - 1)) - var(--u) * 38); } .ty .mx-again-card::before { left: calc(var(--u) * -9); right: auto; bottom: calc(var(--u) * -6); } .ty .mx-again-count { left: calc(var(--u) * 2); top: 40%; right: auto; bottom: auto; }
+  /* A full hand leaves less than half of each card free: there the longest word of its name is drawn as narrow as that is, but never under four fifths, and three lines have room. */
+  .ty:not([data-first]) .ty-fan .t-hand-card:not(:last-child, [data-raised]) .ty-name {
+    --f: 13; --free: calc((1 - var(--hid)) * 100 - 3); --thin: clamp(.78, var(--free) / (var(--word) * var(--f) * .46), 1);
+    left: 1.5cqw; right: auto; bottom: 0; width: calc(var(--free) * 1cqw / var(--thin)); height: 26cqw; font-size: calc(var(--f) * 1cqw); line-height: .87; transform: scaleX(var(--thin)); transform-origin: 0;
+  }
+  .ty:not([data-first]) .ty-fan .t-hand-card:not(:last-child, [data-raised]) .ty-name:not([data-long='0']) { --f: 9.8; }
+  .ty:not([data-first]) .ty-fan .t-hand-card:not(:last-child, [data-raised]) .ty-name[data-long='2'] { --f: 9.2; --thin: .78; }
   /* The opening hand lies in two rows, four and three. */
   .ty[data-first] .t-hand-card { --c: -1.5; --line: -1; --x: calc(var(--c) * var(--u) * 94) !important; --turn: 0deg !important; transform: translate(var(--x), calc(var(--line) * var(--u) * 130)) !important; }
   .ty[data-first] .t-hand-card:nth-child(3) { --c: -.5; } .ty[data-first] .t-hand-card:nth-child(4) { --c: .5; } .ty[data-first] .t-hand-card:nth-child(5) { --c: 1.5; }

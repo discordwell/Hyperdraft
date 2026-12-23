@@ -25,7 +25,7 @@ export function Pick({ run, does, show, coming }: PartProps<Picking>) {
   const [leaving, setLeaving] = useState(false);
   const [sealed, setSealed] = useState(() => !watch && isSealed(run));
   const root = useRef<HTMLDivElement>(null);
-  const phone = usePhone();
+  const phone = !!usePhone();
 
   const last = run.pack.length <= run.take;
   const chosen = last ? run.pack : taken;
@@ -110,7 +110,7 @@ export function Pick({ run, does, show, coming }: PartProps<Picking>) {
 
   return (
     <Cards className="dr-pick" cards={run.cards} came={lies}
-      onTap={(name) => (!watch && run.pack.includes(name) ? take(name) : 'read')}
+      does={(name) => (watch || !run.pack.includes(name) ? null : taken.includes(name) ? '−' : '+')} onTap={take}
       onDrop={(name, place) => {
         if (!watch && run.pack.includes(name) && (place === 'mine') !== taken.includes(name)) take(name);
       }}>
@@ -193,6 +193,7 @@ function useHeld(run: Picking, taken: string[]): { names: string[]; over: string
   return { names: over ? [...names, over] : names, over };
 }
 
+const THUMBS = 58; // px: on a phone, the row of small ones under the pack and what lies between them
 const PULL = 230; // px across the packet, and its top is off
 /** A packet as it is bought. Pull across its top and the foil comes off under your finger; tap it and it is torn at once. */
 function Packet({ run, onOpen }: { run: Picking; onOpen: () => void }) {
@@ -278,7 +279,7 @@ function Pack({ run, taken, phone }: { run: Picking; taken: string[]; phone: boo
   const room = useRoom(own);
   const left = run.pack.filter((n) => !taken.includes(n));
   // The places stay as they are while two are taken: nothing jumps under the finger.
-  const size = phone ? { width: Math.min(room.w * 0.78, (room.h - 62) / 1.3934), across: 1 }
+  const size = phone ? { width: Math.min(room.w * 0.78, (room.h - THUMBS) / 1.3934), across: 1 }
     : fit(run.pack.length, room.w, room.h - (run.gone.length ? 96 : 0), 10, 300);
   const [at, setAt] = useState(0);
   const leaf = useRef<HTMLDivElement>(null);

@@ -222,7 +222,7 @@ function Rides({ at, frames, ms, children }: { at: Point; frames: Keyframe[]; ms
 
 function show(beat: Beat, s: Stage) {
   if (still()) return;
-  const b = beat as Beat & { sends?: { from: string; to: string }; id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; took?: number; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean; reaches?: string[]; burnsOn?: string };
+  const b = beat as Beat & { sends?: { from: string; to: string }; id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; took?: number; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean; reaches?: string[]; burnsOn?: string[] | 'matches' };
   const { board, unit, quick } = s;
   const cardOf = (id?: string): Card | undefined => (id ? board.cards[id] : undefined);
   const sideOf = (id?: string): Who => (id && (board.you.front === id || board.you.bench.includes(id)) ? 'you' : 'foe');
@@ -239,12 +239,12 @@ function show(beat: Beat, s: Stage) {
       return <Light key={i} of={l} from={from} to={cup || { x: base.x, y: base.y + base.h / 2 }} i={i} unit={unit} delay={delay} />;
     });
   };
-  const goesTo = (from: { x: number; y: number }, card: Card | undefined) => {
-    const { sets, takes } = flight(s.ms, 0.45, 160, 300);
+  const goesTo = (from: { x: number; y: number }, card: Card | undefined, after = 0) => {
+    const { sets: soonest, takes } = flight(s.ms, 0.45, 160, 300), sets = Math.max(soonest, after);
     const those = (b.reaches ?? []).map(s.thing).filter((to) => to !== null);
     if (those.length) flies(from, those[0], sets);
     for (const to of those) {
-      s.add(<Comet from={from} to={to} size={54 * unit} colour={COLOURS[card?.gives?.[0] ?? 'sun']} ms={takes} delay={sets} />, s.ms + 80);
+      s.add(<Comet from={from} to={to} size={54 * unit} colour={COLOURS[card?.gives?.[0] ?? 'sun']} ms={takes} delay={sets} />, sets + takes + 80);
     }
   };
 
@@ -509,12 +509,18 @@ function show(beat: Beat, s: Stage) {
         <Sparks x={at.x} y={at.y} w={150 * unit} h={170 * unit} n={12} size={12 * unit} colours={['#fff3b0', COLOURS[card.gives?.[0] ?? 'sun']]} delay={200} /></>, 1100);
       const held = b.who === 'you' ? null : document.querySelector('.t-announce-face');
       const out = held && s.shown();
-      const on = b.burnsOn === 'matches' ? s.rect(b.toward ?? '') : s.thing(b.burnsOn);
+      const w = 112 * unit, matches = b.burnsOn === 'matches' ? s.rect(b.toward ?? '') : null;
+      const those = Array.isArray(b.burnsOn) ? b.burnsOn.map(s.thing).filter((to) => to !== null) : [];
+      const mean = (of: (at: Stood) => number) => those.reduce((sum, at) => sum + of(at), 0) / those.length;
+      const on = matches ? { x: matches.x, y: matches.y - w * 0.4 }
+        : those.length > 1 ? { x: mean((at) => at.x), y: mean((at) => at.y - at.h / 2) } // between them, at their heads
+        : those.length ? { x: those[0].x + towards('foe') * those[0].w * 0.16, y: those[0].y - those[0].h * 0.1 } : null;
       if (out && on) { // it goes from where it was read to whom it is for, and burns there
-        const w = 112 * unit, { comes, burns } = burning(false, quick), x = on.x + (b.burnsOn === 'matches' ? 0 : towards('foe') * on.w * 0.16), y = on.y - (b.burnsOn === 'matches' ? w * 0.4 : on.h * 0.1);
+        const { comes, burns } = burning(false, quick), { x, y } = on;
         s.add(<Burning id={b.id} card={card} at={{ x, y }} w={w} from={out} k={out.w / w} comes={comes} burns={burns} />, comes + burns + 60);
         s.add(<Sparks x={x} y={y} w={w} h={w * 1.6} n={9} size={10 * unit} colours={['#fff3b0', COLOURS[card?.gives?.[0] ?? 'sun']]} delay={comes} over={burns} />, comes + burns + 900);
         flies(out, on, 0);
+        if (those.length > 1) goesTo(on, card, comes); // and from there its light goes to each
         return;
       }
       if (held && out) { // it goes off in their hand, and what is still held up is burnt

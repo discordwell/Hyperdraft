@@ -20,6 +20,16 @@ export function personOf(art: string): string | null {
   return key ? cut[`./people/${key}.webp`] ?? null : null;
 }
 
+/** Where the head is across each cut-out, in hundredths of its width; it is at the top of all of them. */
+const HEADS: Record<string, number> = { cross: 38, defector: 84, graves: 48, helix: 55, ilya: 16, kane: 34, king: 32, lucid: 64, noname: 47, redline: 38, sato: 49, venn: 55 };
+
+/** Who does something, or with what: a head, or the tool's painting, as large as a letter. */
+export function By({ card }: { card: Card }) {
+  const cut = personOf(card.art);
+  return cut ? <span className="scp-by"><img src={cut} alt={card.name} style={{ translate: `-${HEADS[whoIs(card.art)!]}% 0` }} /></span>
+    : <Painting className="scp-by" art={card.art} width={60} focus={focusOf(card)} alt={card.name} />;
+}
+
 /** Where to look in a painting that is cropped wide. */
 export const focusOf = (card: Card): string => (card.kind === 'boss' || card.kind === 'crew' ? '50% 22%' : card.name === 'The Concrete Saint' ? '50% 30%' : '50% 45%');
 
