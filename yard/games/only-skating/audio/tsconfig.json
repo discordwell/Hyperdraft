@@ -7,7 +7,7 @@
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
     "types": ["node"],
-    "paths": { "react": ["../../../packages/shell/node_modules/@types/react"], "react/*": ["../../../packages/shell/node_modules/@types/react/*"], "three": ["../../../packages/shell/node_modules/@types/three"], "three/*": ["../../../packages/shell/node_modules/@types/three/*"] }
+    "paths": { "react": ["../../../packages/shell/node_modules/@types/react"], "react/*": ["../../../packages/shell/node_modules/@types/react/*"], "react-dom": ["../../../packages/shell/node_modules/@types/react-dom"], "react-dom/*": ["../../../packages/shell/node_modules/@types/react-dom/*"], "three": ["../../../packages/shell/node_modules/@types/three"], "three/*": ["../../../packages/shell/node_modules/@types/three/*"] }
   },
   "include": ["*.ts", "../../../packages/shell/node_modules/vite/client.d.ts"]
 }
