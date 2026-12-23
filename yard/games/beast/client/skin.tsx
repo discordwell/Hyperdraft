@@ -184,7 +184,8 @@ export const gloss: Skin = {
   // its small lines go with it (the shell's theme/css.ts `.tip`); a finger's stays at the shell's 14, close to the eye.
   // A rule's word on a card is bold by its outline and as wide as any other word: in the bold face, which is wider, four
   // faces of a hand of eight took a line more of words and had no picture (as asked, 2026-12-23).
-  sheet: "@media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; }",
+  // Bold alone marks it there; the dotted line under it is for running text (as asked, 2026-12-23).
+  sheet: "@media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; }",
 };
 
 /** The template's drawing inks, by its names, in the gloss's: what a file of the client that draws in code may read. */
