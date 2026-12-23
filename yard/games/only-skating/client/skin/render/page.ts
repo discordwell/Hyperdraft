@@ -33,6 +33,8 @@ function portraits(id: string, moves: readonly Move[]) {
   const { width, height } = portraitWindow(id, moves);
   for (const move of moves) add('char.'+id+'.'+move, 'figure', width, height);
 }
+// Each stands in his window as he is drawn, so those who come out of files are here first.
+await fetchEveryBody();
 portraits('player', ['idle', ...skaterPoses]);
 add(`char.player.${TITLE_STILL.pose}`, 'figure', Math.round(640*TITLE_STILL.wide), Math.round(640*TITLE_STILL.high));
 // Velvet is the last fight's foe (story 7.4): she hangs at 1 health, where she cannot fall.
