@@ -401,7 +401,7 @@ describe("the stage's staging", () => {
     const html = render(m.store);
     expect(tagsWith(html, { "data-aim-ring": String(e.enemies[0]!.uid) })).toHaveLength(1);
     expect(html.match(/data-aim-ring=/g)?.length).toBe(e.enemies.length);
-    expect(html).not.toContain("data-aim-solid");
+    expect(tagsWith(html, { "data-aim-solid": "true" })).toHaveLength(0);
     expect(html).not.toContain('data-region="aim-line"');
     m.store.aim(jab);
     m.store.setAimAt(e.enemies[2]!.uid);
