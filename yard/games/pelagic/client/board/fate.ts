@@ -18,6 +18,19 @@ export type Fate =
   | { readonly word: "mouth"; readonly inside: readonly Inside[]; /** Whom the plan adds, and whether it has them all out again. */ readonly enters: readonly number[]; readonly opens: boolean }
   | { readonly word: "smallest"; readonly meals: readonly Meal[] }
   | {
+      readonly word: "clasp";
+      /** How many of her arms are round Maren, and how many will be by the plan. */
+      readonly arms: number;
+      readonly soon: number;
+      /** How much harder everyone strikes for it this turn. */
+      readonly harder: number;
+      /** How many may be round her: five, and all eight once she has let go of him; and whether she has. */
+      readonly of: number;
+      readonly turned: boolean;
+      /** Whom she has in an arm: Whisk, until then. */
+      readonly has: Inside | null;
+    }
+  | {
       readonly word: "blood";
       /** Health each of the two has lost this turn, and will have by its end by the plan. */
       readonly bled: Bled;
@@ -44,6 +57,14 @@ export function fateOf(fall: FallView, out: Outcome | null): Fate | null {
       return { word: "mouth", inside: fall.mouth.map((x) => ({ id: x.id, art: figureOf("follower", x.kind), name: x.name, body: x.body, stays: x.stays })), enters: out?.enters ?? [], opens: told.some((t) => t.ev === FALL_EV.lightOut) };
     case "smallest":
       return { word: "smallest", meals: (out?.meals ?? []).map(({ who, n }): Meal => ("f" in who ? { who: FIG.follower(who.f), hers: true, n } : { who: FIG.foe(who.e), hers: false, n })) };
+    case "clasp": {
+      const arms = own.count?.n ?? 0;
+      const [has] = fall.mouth;
+      return {
+        word: "clasp", arms, soon: Math.max(arms, ...told.map((t) => (t.ev === FALL_EV.clasp ? (t.n ?? 0) : 0))), harder: own.figure ?? 0, of: own.count?.of ?? arms, turned: own.turned !== null,
+        has: has === undefined ? null : { id: has.id, art: figureOf("follower", has.kind), name: has.name, body: has.body, stays: true },
+      };
+    }
     case "blood": {
       const bled = own.bled ?? { her: 0, him: 0 };
       return { word: "blood", bled, will: out?.own?.bled ?? bled, pack: new Map((out?.pack ?? fall.pack).map((x) => [x.foe, x])), at: own.at };
