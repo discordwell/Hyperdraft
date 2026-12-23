@@ -43,6 +43,10 @@ describe("the open cage's bars", () => {
     expect(homes.indexOf(6) - homes.indexOf(5)).toBe(4);
     expect(rodsAt(0, 6, 0).rods.dropped!(5)).toBeNull();
     expect(rodsAt(0, 6, 1000)).toMatchObject({ home: 6, over: true });
+    // One whose turn has not come is not drawn yet, and one that has left is not drawn any more.
+    const at = (from: number, to: number, ms: number): string => openCage({ w: 300, h: 200 }, { bow: 0, gate: 1 }, 0.8, rodsAt(from, to, ms).rods);
+    expect(at(0, 6, 0).split("<path").length).toBeLessThan(drawn(2).split("<path").length);
+    expect(at(6, 4, 1000)).toBe(drawn(4));
     const out = rodsAt(6, 4, 60);
     expect([out.rods.dropped!(5) !== 0, out.rods.dropped!(3)]).toEqual([true, 0]);
     expect(rodsAt(6, 4, 1000)).toMatchObject({ home: 4, over: true });

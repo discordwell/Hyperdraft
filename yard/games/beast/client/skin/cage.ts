@@ -74,7 +74,7 @@ function rods(w: number, h: number, wide: number, thick: number, ends: readonly 
   const up = Math.min(bars.up, MOST);
   // Those across go before those that stand.
   for (let k = 0; k < up; k++) {
-    const off = bars.dropped?.(k) ?? 0;
+    const off = bars.dropped === undefined ? 0 : bars.dropped(k);
     if (off === null) continue;
     out += off === 0 ? one(k, false) : `<g transform="translate(0 ${n(off * h)})" opacity="${n(Math.min(1, 2.6 * (1.3 - Math.abs(off))))}">${one(k, false)}</g>`;
   }
