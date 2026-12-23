@@ -22,7 +22,6 @@
     "test/saves.test.ts",
     "test/hulls.test.ts",
     "test/bar.test.ts",
-    "test/speak.test.ts",
     "test/steps.test.ts",
     "test/voice.test.ts",
     "test/pages.test.ts",

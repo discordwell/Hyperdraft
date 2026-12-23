@@ -30,7 +30,7 @@ import { Box, Face, Figure, Mark } from "./marks.tsx";
 import type { Will } from "./point.ts";
 import { point, usePoint } from "./point.ts";
 import { Water } from "./water.tsx";
-import { BAR, FURTHER, ROOM, UNDO, WHY, days } from "./words.ts";
+import { BAR, FURTHER, ROOM, SAID, UNDO, WHY, days } from "./words.ts";
 import { Said } from "./steps/said.tsx";
 
 export type Props = ViewProps<Shape>;
@@ -71,7 +71,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
       <Tendon box={box} band={view.band} />
       <Bar {...props} obs={obs} />
       <InWreck.Provider value={at === "wrecks" || at === "graveyard" || at === "signal"}><main className="hf-main">{props.children}</main><Peeked box={box} /></InWreck.Provider>
-      {model.local.says !== null && model.local.scene === null && at !== "end" && at !== "chart" && <p className="hf-says">{model.local.says}</p>}
+      {model.local.behind > 0 && model.local.scene === null && at !== "end" && at !== "chart" && <p className="hf-says">{SAID.behind(model.local.behind)}</p>}
       {props.last !== true && <Undo />}
       <footer className="hf-foot">{props.foot}</footer>
       <OnHer box={box} obs={obs} send={send} />

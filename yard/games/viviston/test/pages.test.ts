@@ -6,7 +6,7 @@ import { linesOf, faceOf, named, piles } from "../client/face.ts";
 import { laid, letters, lettersAt, lettersOf } from "../client/fit.ts";
 import { HEADS } from "../client/heads.ts";
 import { fresh, letGo, update } from "../client/local.ts";
-import { answer, bledOf, sceneAfter, sceneOf } from "../client/say.ts";
+import { behindOf, bledOf, sceneAfter, sceneOf } from "../client/say.ts";
 import { nearOf } from "../client/engine.ts";
 import { madeBy } from "../client/whose.ts";
 import { END } from "../client/words.ts";
@@ -68,7 +68,8 @@ test("equal parts lie as one, and apart where going home would leave something e
 });
 
 test("containers that found no rack are told of", () => {
-  expect(answer([{ e: "behind", n: 2 }, { e: "containers", n: 1, why: "fight" }], { key: "f:end", do: "fight", fight: null }, start, start, new Set())).toMatch(/^2 containers found no rack/);
+  expect(behindOf([{ e: "behind", n: 2 }, { e: "containers", n: 1, why: "fight" }])).toBe(2);
+  expect(behindOf([{ e: "containers", n: 1, why: "fight" }])).toBe(0);
 });
 
 test("the two scenes of the last fight are told once each, and let go of", () => {
