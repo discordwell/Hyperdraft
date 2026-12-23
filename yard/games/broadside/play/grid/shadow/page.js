@@ -163,7 +163,10 @@ function land(what, d, t) {
   if (what === 'act') { if (['move', 'turn'].includes(d.do) && d.id === 'me' && was?.bays.length) { was.bays = []; clear(); t.scene.high.clear(); t.scene.high.done() } return false }
   if (what === 'hit' && d.to === 'me' && d.card) { t.fly(d.cell, `−${d.stopped || d.dmg || ''}<i>${short(d.card)}</i>`, d.lost ? 'harm' : 'held'); if (was && d.lost) { was.bays = was.bays.map((c) => (c.bay === d.bay ? { ...c, id: null, card: null, holds: null } : c)); redraw() } return true }
   if (what === 'hit' && d.to === 'me' && was?.falls.some((c) => c.by === d.by) && !(d.bay >= 0)) { t.scene.jolt(1); t.scene.sound('deep'); return false }
-  if (what === 'hit' && d.to !== 'me' && d.size) { t.fly(d.cell, d.took >= d.size ? `${d.took}` : `${d.took} of ${d.size}`, d.took >= d.size ? 'good' : 'weak'); return true }
+  if (what === 'hit' && d.to !== 'me' && d.size) { t.fly(d.cell, `${d.took} of ${d.size}`, d.took >= d.size ? 'good' : 'weak'); return true }
+  if (what === 'hit' && String(d.to)[0] === 's') { t.fly(d.cell, `−${d.dmg || d.n || 1}`, 'harm'); return true }
+  if (what === 'gone' && (d.why === 'fuel' || d.why === 'destroyed') && String(d.id)[0] === 's') { t.fly(t.scene.cellOf(d.id) ?? d.at, d.why === 'fuel' ? 'no fuel' : '✕', 'harm'); return true }
+  if (what === 'gone' && d.why === 'taken') { t.fly(d.at, 'taken', 'good'); return true }
   if (what === 'gone' && d.why === 'crushed') { const q = foes.get(d.id); broke.push({ cells: q?.cells ?? [d.at], wide: d.wide }); t.scene.jolt(d.wide ? 1.3 : q?.size > 3 ? 1 : 0.7); t.scene.sound('deep'); t.fly(d.at, `crushed${q ? `<i>${name(q)}</i>` : ''}`, 'crush'); t.draw(); return true }
   return false
 }
