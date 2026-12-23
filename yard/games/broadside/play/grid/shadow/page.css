@@ -51,3 +51,7 @@
 .tb:is(.reads,:has(.tb-hand .card.up)) .tb-first{visibility:hidden} /* a card that is looked at stands over the line */
 .phone .tb-first{max-width:580px;box-sizing:border-box;text-align:center;text-wrap:balance} /* never under Undo */
 .tag.chip.empty{background:#0b1424a6}.tag.chip.empty i{color:#b9c6dc}.tag.chip.empty button{pointer-events:auto;font:600 14px/1 Barlow;padding:5px 9px;min-height:26px;border-radius:4px;border:1px solid #ffd48a;background:#1a2a44;color:#ffd48a;cursor:pointer}.phone .tag.chip.empty button{font-size:11px;padding:5px 7px}
+.tag.runs s{text-decoration:none;font-size:.8em;min-width:16px;line-height:18px;padding-bottom:3px;text-align:center;color:#0b1424;background:#e8f0fb;clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)}.tag.armor em.plate{display:flex;align-items:baseline;gap:5px;margin-left:5px}.tag.armor em.plate small{font:600 14px/1 Barlow}.tag.armor u.none{color:#cfe0ff;font:600 15px/1 Barlow}.tag.armor.hers u.none{color:#cfe0ff}.phone .tag.armor em.plate small,.phone .tag.armor u.none{font-size:11px}
+.tag.fly.shed{margin-top:0}.tag.fly.shed i{font:600 20px/1 Barlow}.phone .tag.fly.shed i{font-size:14px}
+.tag.work.none{background:#33435f;color:#fff}
+.phone .tag.runs s{display:block;min-width:13px;line-height:14px;padding-bottom:2px}
