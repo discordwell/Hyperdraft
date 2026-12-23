@@ -20,8 +20,8 @@
 // ANSWER=always: whoever plays answers each move he can as he ends his turn, with the poorest card that will do: what an answer is worth, beside a run without.
 
 import { appendFileSync, readFileSync } from "node:fs";
-import type { Action, CaseId, GameEvent, GameState, RunState } from "../../packages/core/src/index.ts";
-import { SCHEMA, answersTo, caseDef, contentHash, createLog, effectiveSymbols, encSim, finishEndedEncounters, legalAction, newRun, observe, seed, startEncounter, step, withNamedTuning } from "../../packages/core/src/index.ts";
+import type { Action, CaseId, EncSim, GameEvent, GameState, RunState } from "../../packages/core/src/index.ts";
+import { SCHEMA, aboutToAttack, answersTo, caseDef, contentHash, createLog, effectiveSymbols, encSim, finishEndedEncounters, legalAction, newRun, observe, seed, startEncounter, step, withNamedTuning } from "../../packages/core/src/index.ts";
 import { noir as pack } from "../../packages/content-noir/src/index.ts";
 import { parseFlags } from "../../packages/sim/src/cli.ts";
 import { hpAfterFight } from "../../packages/sim/src/harness.ts";
@@ -59,7 +59,7 @@ export function kindOf(id: string): Kind {
   return kind.includes("midpoint") ? "midpoint" : "ordinary";
 }
 
-type Line = { s: number; c: string; name: string; act: number; day: number; kind: Kind; hp0: number; hp1: number; max: number; lost: boolean; turns: number; way: string; by: Record<string, number>; most: number; dead: number; plays: number; spent: number; deck: number; relics: number; first?: Record<string, number>; /** Turns in which somebody's move could be answered with a card of the hand, answers given, and moves that were made on the case. */ asked?: number; answers?: number; landed?: number };
+type Line = { s: number; c: string; name: string; act: number; day: number; kind: Kind; hp0: number; hp1: number; max: number; lost: boolean; turns: number; way: string; by: Record<string, number>; most: number; dead: number; plays: number; spent: number; deck: number; relics: number; first?: Record<string, number>; /** Turns in which somebody's move could be answered with a card of the hand, answers given, and moves that were made on the case. */ asked?: number; answers?: number; landed?: number; /** Blows that somebody stood ready to land as your turn began, those that came, and those that didn't because he was down. */ blows?: number; came?: number; down?: number };
 type Board = { s: number; row: string; act: number; day: number; c: string; kind: Kind; run: RunState };
 
 const flat = (xs: readonly unknown[], out: GameEvent[] = []): GameEvent[] => { for (const x of xs as { children?: unknown[] }[]) if (x.children !== undefined) flat(x.children, out); else out.push(x as GameEvent); return out; };
@@ -91,6 +91,9 @@ function fight(from: GameState, bot: Bot, s: number): [GameState, Line] {
   let asked = 0, askedOn = 0, answers = 0, landed = 0;
   let hp = hp0, turns = 1, plays = 0, spent = 0, most = 0, dead = 0, stood = hp0;
   const by: Record<string, number> = {}, first: Record<string, number> = {};
+  const simOf = (at: GameState): EncSim => encSim({ game: noir, state: at, log: createLog(false) } as Parameters<typeof startEncounter>[0]);
+  const ready = (es: EncSim): number[] => es.enc.enemies.filter((e) => aboutToAttack(es, e)).map((e) => e.uid);
+  let shown = ready(simOf(state)), blows = shown.length, came = 0, down = 0;
   for (let i = 0; i < 6000; i++) {
     if (state.screen.screen !== "encounter" || state.screen.enc.caseId !== id) break;
     const { enc } = state.screen;
@@ -103,9 +106,17 @@ function fight(from: GameState, bot: Bot, s: number): [GameState, Line] {
     if (a.t === "answer") answers++;
     if (a.t === "play") plays++;
     if (a.t === "endTurn") spent += (a.payload.match(/[0-9]+/g) ?? []).length;
-    const r = step(noir, state, a, { events: true });
+    let swing: number[] = [];
+    const r = step(noir, state, a, { events: true, betweenTurns: (es: EncSim) => void (swing = ready(es)) });
     if (!r.ok) throw new Error("rejected");
     const events = flat(r.events);
+    const goesOn = r.state.screen.screen === "encounter" && r.state.screen.enc.caseId === id;
+    if (a.t === "endTurn" || !goesOn) {
+      const fell = new Set(events.flatMap((e) => (e.e === "defeated" ? [e.enemy as number] : [])));
+      came += shown.filter((u) => swing.includes(u)).length;
+      down += shown.filter((u) => !swing.includes(u) && (fell.has(u) || !enc.enemies.some((e) => e.uid === u))).length;
+      shown = goesOn ? ready(simOf(r.state)) : []; blows += shown.length;
+    }
     // Whose act each loss of health lies in; a loss outside them is bleeding's or a card's of yours.
     const walk = (xs: readonly unknown[], who: string): void => {
       for (const x of xs as { block?: string; label?: string; children?: unknown[] }[]) {
@@ -126,7 +137,7 @@ function fight(from: GameState, bot: Bot, s: number): [GameState, Line] {
   }
   const lost = state.screen.screen === "over" && state.run.hp <= 0;
   const c = caseDef(noir.content, id);
-  return [state, { s, c: id, name: c.name, act, day, kind: kindOf(id), hp0, hp1: lost ? 0 : hp, max: from.run.maxHp, lost, turns, way: lost ? "lost" : state.run.lastEncounter?.way ?? "?", by, most, dead, plays, spent, deck: Object.values(state.run.deck).filter((x) => x.lifetime === "run").length, relics: from.run.relics.length, first, asked, answers, landed }];
+  return [state, { s, c: id, name: c.name, act, day, kind: kindOf(id), hp0, hp1: lost ? 0 : hp, max: from.run.maxHp, lost, turns, way: lost ? "lost" : state.run.lastEncounter?.way ?? "?", by, most, dead, plays, spent, deck: Object.values(state.run.deck).filter((x) => x.lifetime === "run").length, relics: from.run.relics.length, first, asked, answers, landed, blows, came, down }];
 }
 
 const hash = (id: string): number => [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 1);
@@ -238,7 +249,7 @@ if (mode === "take") {
     const cost = v.map((l) => l.hp0 - l.hp1); const src: Record<string, number> = {};
     for (const l of v) for (const [w, x] of Object.entries(l.by)) src[w] = (src[w] ?? 0) + x;
     const ways: Record<string, number> = {}; for (const l of v) ways[l.way] = (ways[l.way] ?? 0) + 1;
-    return { k, asked: `asked ${v.reduce((a, l) => a + (l.asked ?? 0), 0)} answered ${v.reduce((a, l) => a + (l.answers ?? 0), 0)} landed ${v.reduce((a, l) => a + (l.landed ?? 0), 0)}`, n: v.length, cost: mean(cost), q: `${q(cost, 0.25)}/${q(cost, 0.5)}/${q(cost, 0.75)}`, lost: v.filter((l) => l.lost).length, turns: mean(v.map((l) => l.turns)), arrive: mean(v.map((l) => l.hp0)), ways: Object.entries(ways).map(([w, x]) => `${w} ${x}`).join(" "), most: mean(v.map((l) => l.most)), dead: v.filter((l) => l.dead > 0).length, src: Object.entries(src).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([w, x]) => `${w} ${(x / v.length).toFixed(1)}`).join(", ") };
+    return { k, asked: `asked ${v.reduce((a, l) => a + (l.asked ?? 0), 0)} answered ${v.reduce((a, l) => a + (l.answers ?? 0), 0)} landed ${v.reduce((a, l) => a + (l.landed ?? 0), 0)}  blows ${v.reduce((a, l) => a + (l.blows ?? 0), 0)} came ${v.reduce((a, l) => a + (l.came ?? 0), 0)} down ${v.reduce((a, l) => a + (l.down ?? 0), 0)}`, n: v.length, cost: mean(cost), q: `${q(cost, 0.25)}/${q(cost, 0.5)}/${q(cost, 0.75)}`, lost: v.filter((l) => l.lost).length, turns: mean(v.map((l) => l.turns)), arrive: mean(v.map((l) => l.hp0)), ways: Object.entries(ways).map(([w, x]) => `${w} ${x}`).join(" "), most: mean(v.map((l) => l.most)), dead: v.filter((l) => l.dead > 0).length, src: Object.entries(src).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([w, x]) => `${w} ${(x / v.length).toFixed(1)}`).join(", ") };
   }).sort((a, b) => a.k.split("|").slice(0, 2).join().localeCompare(b.k.split("|").slice(0, 2).join()) || a.cost - b.cost);
   for (const o of out) console.log(`${o.k.padEnd(52)} n ${String(o.n).padStart(3)}  cost ${o.cost.toFixed(1).padStart(5)} (${o.q})  lost ${o.lost}  turns ${o.turns.toFixed(1)}  ${o.asked}  arrive ${o.arrive.toFixed(0)}  worst turn ${o.most.toFixed(0)}  ${o.dead > 0 ? `dead card in ${o.dead}  ` : ""}${o.ways}  ${o.src}`);
 } else if (mode === "first") {

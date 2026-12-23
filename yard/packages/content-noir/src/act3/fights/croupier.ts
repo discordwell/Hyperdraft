@@ -6,7 +6,7 @@ import { caseId, enemyId, leadId } from "@yard/core";
 import type { CaseRules } from "@yard/mechanics";
 import { eliteTake } from "../../act1/cases.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, attack, cycle, defeat, exposes, fleeAll, onHard, onceFilled, saysOnHard, step, symbols, together, wave } from "../../dsl.ts";
+import { action, also, attack, cycle, defeat, exposes, fleeAll, onHard, onceFilled, saysOnHard, step, stoppedBy, symbols, together, wave } from "../../dsl.ts";
 import { USHER } from "../enemies.ts";
 
 const CASE = caseId("the_croupier");
@@ -25,6 +25,9 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 const red = onHard([attack(topCost(AN_ENERGY_ON_HARD, STAKE))], action("comes_up_red", "Red: You Pay", [attack(topCost(AN_ENERGY))], "hook"));
 /** You collect, and he has the rake in his hand: with the wheel looked into it is black every time, and on Hard that is no truce. */
 const RAKE = 18;
+/** On Hard the house stands you one before the first card is turned. Read as your turn starts: a blow may miss and a symbol may be dead. */
+const ONES_ON_THE_HOUSE = 4;
+const stands = stoppedBy({ symbol: "lips" }, action("stands_you_a_drink", "Stands You a Drink", [{ op: "addDrunk", n: ONES_ON_THE_HOUSE }]));
 const yours = { op: "nextEnergy", n: topCost(1) } as const;
 const black = onHard([attack(RAKE), yours], action("comes_up_black", "Black: You Collect", [yours]));
 
@@ -32,7 +35,7 @@ const people: readonly EnemyDef[] = [
   {
     id: ORR, name: "Valentine Orr", named: true, acts: [3], role: "elite", hp: 150, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
     // The wheel looked into, it comes up black every time.
-    pattern: cycle([], [red, black], [onceFilled("the_wheel", red, black)]),
+    pattern: also(cycle([], [red, black], [onceFilled("the_wheel", red, black)]), stands),
   },
 ];
 
@@ -43,7 +46,7 @@ export const croupier: Fight = {
     place: { plate: "bg/case/the_croupier", mirror: false, ways: [] },
     opening: null,
     people: [],
-    enemies: [slot(ORR)],
+    enemies: [{ ...slot(ORR), hardAtIt: stands.id }],
     waves: [wave([slot(USHER)], 3), wave([slot(USHER)], 5)],
     scene: { name: "The Members' Room", pattern: null },
     faceUp: 1,

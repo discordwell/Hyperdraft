@@ -5,7 +5,7 @@ import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
 import { eliteTake } from "../../act1/cases.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, attack, cycle, defeat, fleeAll, onHard, onceFilled, says, step, stoppedBy, symbols, together } from "../../dsl.ts";
+import { action, also, asksMore, attack, cycle, defeat, fleeAll, onHard, onceFilled, says, step, stoppedBy, symbols, together } from "../../dsl.ts";
 
 const CASE = caseId("the_quiet_house");
 const PRUCE = enemyId("matron_pruce");
@@ -18,6 +18,9 @@ const WOKEN_ON_HARD = 8;
 const BEDS = 4;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
+/** The way out of the ward for the sleepers. On Hard she is at its door as you walk in. */
+const LINEN = "the_linen_room";
+const locks = stoppedBy({ symbol: "lips" }, action("locks_the_linen_room", "Locks the Linen Room", [asksMore(2, LINEN)]));
 const sleeps = action("sleeps", "Sleeps", []);
 const walks = onHard([attack(WOKEN_ON_HARD)], action("walks_in_his_sleep", "Walks in His Sleep", [attack(WOKEN)], "reach"));
 const asleep = (hits: number): string => `He does nothing until he is woken, by a hit or by a card too many. Then he hits for ${hits} as the turn ends, and lies down again.`;
@@ -27,7 +30,7 @@ const lightsOut = stoppedBy({ symbol: "key" }, action("lights_out", "Lights Out"
 const people: readonly EnemyDef[] = [
   {
     id: PRUCE, name: "Matron Edda Pruce", named: true, acts: [3], role: "elite", hp: 130, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
-    pattern: cycle([], [lightsOut, action("tucks_you_in", "Tucks You In", [attack(16)], "reach")], [onceFilled("the_charts", lightsOut)]),
+    pattern: also(cycle([], [lightsOut, action("tucks_you_in", "Tucks You In", [attack(16)], "reach")], [onceFilled("the_charts", lightsOut)]), locks),
   },
   {
     id: SLEEPER, name: "Sleeper", acts: [3], role: "minion", hp: 55, triggers: [],
@@ -44,12 +47,12 @@ export const quietHouse: Fight = {
     place: { plate: "bg/case/the_quiet_house", mirror: false, ways: [] },
     opening: null,
     people: [],
-    enemies: [slot(PRUCE), ...Array.from({ length: BEDS }, () => slot(SLEEPER))],
+    enemies: [{ ...slot(PRUCE), hardAtIt: locks.id }, ...Array.from({ length: BEDS }, () => slot(SLEEPER))],
     waves: [],
     scene: { name: "The Ward", pattern: null },
     beats: [
       together(
-        step("the_linen_room", "The linen room", [symbols(4, "boot", "key")], { at: 0.2, pose: "boot", faces: "left", subject: { thing: "the linen cupboard", at: 0.05 }, onFill: [fleeAll(SLEEPER)] }),
+        step(LINEN, "The linen room", [symbols(4, "boot", "key")], { at: 0.2, pose: "boot", faces: "left", subject: { thing: "the linen cupboard", at: 0.05 }, onFill: [fleeAll(SLEEPER)] }),
         step("the_charts", "The charts", [symbols(4, "lens", "book")], { at: 0.28, pose: "book" }),
         step("defeat_pruce", "Defeat Matron Pruce", [defeat(PRUCE)], { at: 0.36, pose: "boot", names: PRUCE }),
       ),
