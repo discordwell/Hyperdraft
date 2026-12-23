@@ -49,6 +49,8 @@ export type Stands = {
   readonly paces?: number | undefined;
   /** How far its face is turned out of its front towards whom it strikes as it stands, degrees. */
   readonly looks?: number | undefined;
+  /** How far its front is turned from the one who plays, to the side it goes off to for good, degrees: less for one whose file shows nothing of its back. */
+  readonly away?: number | undefined;
   /** The meshes left out of this one. */
   readonly without?: readonly string[] | undefined;
 };
@@ -355,7 +357,7 @@ export function stand(figure: Figure, as: Stands): Cast {
       if (stride && steps) {
         // His side to the one who plays as he goes.
         const turned = soft(clamp(Math.min(steps.at, steps.of - steps.at) * 1.6)), lean = stride.lean * (backs ? -0.35 : 1);
-        round.rotation.y *= 1 + (flees ? -2.5 : backs ? 0.4 * goes.turns : goes.turns) * turned;
+        round.rotation.y = flees ? THREE.MathUtils.lerp(round.rotation.y, -faces * THREE.MathUtils.degToRad(as.away ?? 50), turned) : round.rotation.y * (1 + goes.turns * (backs ? 0.4 : 1) * turned);
         up = body?.steps ? 0 : stride.up * as.height * (backs ? 0.25 : 1);
         if (figure.clips.walk === undefined && body?.steps) {
           model.rotation.set(lean, 0.5 * stride.twist, 0);

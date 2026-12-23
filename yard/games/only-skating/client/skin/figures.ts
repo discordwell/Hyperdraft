@@ -57,7 +57,7 @@ export async function fetchBody(id: BodyId): Promise<Made> {
     if (body.posed) return follow(drawn(), figure, { ...at, keeps: body.keeps });
     const way = wayOf(key);
     // The time of his way to her is what it is for the one drawn in code (goes.ts).
-    return { ...leaving(stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: body.goes, breaks: body.breaks, without: as.without, looks: body.looks, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: body.foot, gain: home ? HOME : 0 }]) })), trails: false };
+    return { ...leaving(stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: body.goes, breaks: body.breaks, without: as.without, looks: body.looks, away: body.away, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: body.foot, gain: home ? HOME : 0 }]) })), trails: false };
   };
   here.set(id, made);
   return made;

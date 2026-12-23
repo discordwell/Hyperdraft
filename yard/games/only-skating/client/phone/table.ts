@@ -17,28 +17,23 @@
 
 import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
-import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
+import type { HandRules } from "../hand-row.ts";
 import { look } from "../art.tsx";
 import { game } from "../../content/index.ts";
 import { FOES } from "../../content/keys.ts";
 import { STICKER_W } from "../line.tsx";
 import type { FightLayout, FightPlace, LaidFoe, LayoutOf, Share } from "../shape.tsx";
 import { DRAWN_SHARE, FEET_DROP, SET } from "../shape.tsx";
-import { CARD_W_LEAST, SLOT, apart as spread, crestOf, roomOf, scaleOf } from "../table.tsx";
+import { SLOT, apart as spread, crestOf, roomOf, scaleOf } from "../table.tsx";
 
 // ---- sizes, in design px (a CSS px on a phone) ----------------------------------------------------------------------------
 
 /**
- * A hand card's height: a share of the box's height, held between the least whose width keeps its name in sight on its
- * spine (the shell's NAME_IN_SIGHT, 72 px wide: phone/fight.tsx draws every hand card by its spine) and the most.
+ * A hand card's height: a share of the box's height, held between the least that has its picture, its name and its signs one under another and the most.
  */
 export const CARD_H = { share: 0.3, least: 102, most: 128 } as const;
-/**
- * A hand card's least width on a phone, the desk's (table.tsx `CARD_W_LEAST`): a card's name is one word a line, and a
- * word of five letters never breaks (the shell's name.ts `syllables`). Regression (T7 r5, the verifier's finding 1): at
- * 72 to 90 px wide, "Handplant", "Feeble" and "Brace" were cut on every phone size.
- */
-export { CARD_W_LEAST };
+/** The least a hand card is wide on a phone while the row has the room: the longest word of a name stands on one line of it. */
+const CARD_W_LEAST = 106;
 /** The band's room over and under the hand's cards. */
 export const BAND_PAD = 6;
 /** The band's left column: Energy beside the two piles stacked, each pile a tap's size and a little. */
@@ -62,7 +57,7 @@ const LINE_TO = 0.72;
 export const TOP = { edge: 8, foot: 48 } as const;
 /**
  * A foe's part of the stone: his health and its bar in one row, the bar's place his landing's once there is one, and what
- * stands on him at his feet; in a crowd his marks stand here, over the bar, and the landing at his feet (sheet.ts). PLATE_W, or as wide as its chips ask, inside its own part of the width.
+ * stands on him at his feet (sheet.ts, phone/fight.tsx `OnStone`). PLATE_W, or as wide as its chips ask, inside its own part of the width.
  */
 export const PLATE_H = KERB.stone;
 const PLATE_W = 170;
@@ -78,28 +73,19 @@ const INTENT_CHIP = { drawn: 21, below: Math.ceil((PHONE.tap - 21) / 2), above: 
 export const INTENT_ROOM = INTENT_CHIP.above;
 /** How far over its figure's head a foe's intent stands on a phone: on it, the room a tap-high row of chips takes being dear. */
 const INTENT_GAP = 0;
-/** What a row joined into one (phone/fight.tsx `JOINED_DROP`) hangs into the head under it: a hat takes it, a pair of horns would lie under it. */
-const HANGS_LOWER = 7;
+/** How much more room there is over one with horns: what a debt asks stands over his chips (phone/fight.tsx `ASKS_OVER`), and not across the horns under them. */
+const OVER_HORNS = 9;
 /** Where the foes' part of the width starts, as a share of it, and the least that leaves her half of the stone. */
 const FOES_FROM = 0.46;
 const HERS_LEAST = 346;
 /** Half the ring that stands at a foe's feet, 52 across. */
 const LAND_HALF = 26;
-/**
- * A landing's ring on a phone, a tap across (line.tsx `LandMark` `size`), and the room it keeps over its plate (phone/
- * fight.tsx `FootStack`). Regression (T7 r5 fixer): at 52 over a plate, the Last Park's crowd at 750 by 340 stood each ring
- * over its foe's intent.
- */
-export const RING = PHONE.tap;
-export const RING_ROOM = RING + 2;
+/** What stands at a foe's feet over the iron, his marks or a word of his landing's: his intent never comes under it. */
+const AT_FEET = 20;
 /** The least width a foe's plate keeps its health and bar on one row at on a phone (the shell's Plate wraps under it). */
 const PLATE_ONE_ROW = 110;
 /** What each status chip of a foe asks of its plate beside them: a tap, and the gap to the next. */
 const PLATE_CHIP = PHONE.tap + PHONE.gap;
-/** How far a ring's debt badge stands over the ring on a phone (line.tsx `LandMark` with `ribbon`). */
-const RING_BADGE = 4;
-/** Where a landing's button begins over a foe's part of the stone: over the iron, as his marks stand inside his part. */
-export const ringTop = (plate: Pick<Rect, "y">): number => plate.y - KERB.iron - RING_ROOM;
 /** The least a fight's tallest figure is drawn, as a share of the box's height: past it a crowd stands closer than its rooms. */
 const LEAST_TALLEST = 0.16;
 
@@ -124,28 +110,10 @@ export function phoneLine(box: DesignBox): Rect {
 }
 
 /**
- * The slots of a hand of `n` in a row `room` px wide on a phone (at least `least` of them, so the hand stands the same
- * each turn): side by side at the card's size while they fit, their gap closing first; else fanned, every card but the
- * last drawn by its spine and every spine at least a tap wide (`screen.phone-press-size` reads a fanned card by what of
- * it is in sight), the last card narrower where the row asks. Only a row too short for that draws narrower spines. A
- * card drawn narrower keeps its height: a hand of ten at 750 by 340 stood 60 px tall, its second row of icons under its foot.
+ * How a phone's hand lies (../hand-row.ts): a card is too small for its words there, so each is told by its cost, its
+ * picture, its name and its signs (../hand-slim.tsx), and one pressed or picked up is `large`, whole, over the row's foot.
  */
-export function phoneHandRow(n: number, room: number, card: { readonly w: number; readonly h: number }, least = 0): readonly HandSlot[] {
-  const k = Math.max(least, n, 1);
-  const lay = (w: number, step: number): readonly HandSlot[] => {
-    const x0 = Math.round((room - (step * (k - 1) + w)) / 2);
-    return Array.from({ length: k }, (_, i) => {
-      const spine = step < w && i < k - 1;
-      return { x: Math.round(x0 + i * step), y: 0, w: Math.round(w), h: card.h, spine, inSight: Math.round(spine ? step : w) };
-    });
-  };
-  if (k === 1) return lay(card.w, 0);
-  // Side by side, the gap closing to nothing before a card is laid over another.
-  if (room >= k * card.w) return lay(card.w, Math.min(card.w + PHONE.gap, (room - card.w) / (k - 1)));
-  // A fan: every spine a tap wide, the last card as wide as is left, down to a tap's width.
-  const w = Math.min(card.w, Math.max(PHONE.tap, room - (k - 1) * PHONE.tap));
-  return lay(w, (room - w) / (k - 1));
-}
+export const phoneRow = (card: { readonly w: number }, large: number): HandRules => ({ most: card.w, whole: Number.POSITIVE_INFINITY, gap: PHONE.gap, lap: 8, grows: 1, large, least: 5 });
 
 // ---- the foes on the set ----------------------------------------------------------------------------------------------------
 
@@ -329,7 +297,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   // Scuff's drawn height: under what hangs from the top; every foe under the stage's top, its intent's room counted; the foes' rooms
   // side by side in their part, down to the least size.
   let u = Math.max(1, hero.y - TOP.foot);
-  for (const f of foes) u = Math.min(u, (contactOf(f.uid) - INTENT_ROOM - (crest.get(f.uid)! > 1 ? HANGS_LOWER : 0) - stage.y) / (scale.get(f.uid)! * crest.get(f.uid)!));
+  for (const f of foes) u = Math.min(u, (contactOf(f.uid) - INTENT_ROOM - (crest.get(f.uid)! > 1 ? OVER_HORNS : 0) - stage.y) / (scale.get(f.uid)! * crest.get(f.uid)!));
   const rooms = foes.reduce((a, f) => a + scale.get(f.uid)! * wide(f.uid), 0);
   if (rooms > 0) {
     const least = (LEAST_TALLEST * H) / Math.max(...foes.map((f) => scale.get(f.uid)!));
@@ -346,10 +314,9 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   // A foe's plate stands under its feet, inside its own part of the width between its neighbours' feet.
   const order = [...placed].sort((a, b) => a.x - b.x);
   const apart = foes.length >= CROWDED ? 3 : PHONE.gap;
-  // Each one's intent stands on his head, over what stands at his feet: his marks, or in a crowd his landing's button
-  // (phone/fight.tsx `FootStack`); every second one of a crowd's a row under
-  // the lower of its neighbours'.
-  const onHead = order.map((p) => Math.round(Math.max(stage.y + INTENT_ROOM, Math.min(p.contact - p.drawn * crest.get(p.uid)! - INTENT_GAP, kerb.y - RING_ROOM - RING_BADGE - INTENT_CHIP.below))));
+  // Each one's intent stands on his head, over what stands at his feet; every second one of a crowd's a row under the lower
+  // of its neighbours'.
+  const onHead = order.map((p) => Math.round(Math.max(stage.y + INTENT_ROOM, Math.min(p.contact - p.drawn * crest.get(p.uid)! - INTENT_GAP, kerb.y - AT_FEET - INTENT_CHIP.below))));
   const intentY = new Map(order.map((p, i) => [p.uid, foes.length >= CROWDED && i % 2 === 1 ? Math.max(onHead[i]!, onHead[i - 1]!, onHead[i + 1] ?? 0) + INTENT_ROW : onHead[i]!]));
   // Where a crowd's feet stand closer than their health's figures need, the plates stand apart as little as holds them.
   const each = Math.min(PLATE_HOLDS + apart, (part.to - part.from) / Math.max(1, order.length));

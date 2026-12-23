@@ -242,9 +242,11 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
   - LAND stood at a foe's feet and hid him from the knee down. It stands on the stone under the number it changes (`landRect` in `client/line.tsx`), and
     hangs a little over the stone's foot. The words Ultimate, the trick's name and the best line hang under it. Where a foe's part is under 180 px
     wide, the sign has three rows and his number is a size smaller. On a phone the stone is one tap high: LAND takes the bar's place beside the
-    number, and his marks and those words stand at his feet, left and right of his boots. With so many foes that LAND has no 64 px there (five on a
-    phone), it stays at their feet. While a card held can be played on a foe, a press on his LAND plays the card on him: his part is ringed for it, and
+    number, and his marks and those words stand at his feet, left and right of his boots. Where a crowd's parts have no 64 px
+    for it beside the number (five on a phone), it lies over the number and says that health itself; at their feet the signs hid the Pay Wagon's men up to
+    their hats. While a card held can be played on a foe, a press on his LAND plays the card on him: his part is ringed for it, and
     a landing pressed by mistake can't be taken back. The sign is dimmed then, without its mint edge, so that it does not look like something to press.
+    Where a narrow sign has no room for the heart and the health he has before the arrow, the heart goes: "→ 0" beside a heart read as if his health were missing.
   - A crowd's parts of the stone are 118 px wide and not 158, so that each one's health and LAND stand under his own boots.
 - **Stills:** `frame/built-kerb.jpg` is the reward with the kerb, `frame/built-fight-land.jpg` a fight of Act 1 and `frame/built-fight.jpg` the same moment
   while LAND still stood at their feet, `frame/built-fight-act-3.jpg` one of Act 3 with seven tricks in the line and seven parts.
