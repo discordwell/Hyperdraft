@@ -1,7 +1,7 @@
 // The board alone: on the toy's rules, ?fight=pikes|mortar|comb|warden&deck=plain|strong|wild&seed=1, or on the fight's own (real.ts). &her=0: without her.
 
 import { PARTS } from "../../../content/cards.ts";
-import { NAMES, NAMES_PHONE, fold, named, pitch, under, first, UNDER } from "../ink.ts";
+import { NAMES, NAMES_PHONE, fold, named, pitch, under, UNDER } from "../ink.ts";
 import type { Ev, Fight, Hand } from "../seam.ts";
 import { mount } from "../mount.ts";
 import { beats, lasts } from "../play.ts";
@@ -45,16 +45,16 @@ addEventListener("resize", () => { stands(); size(); }); size(); show(see);
 void ship?.tell({ wounds: { ...see.wounds.map((w) => (w.n === 0 ? 0 : Math.min(1, 0.28 + w.n / 22))) } });
 $("end").onclick = () => board.stage.end();
 $("undo").onclick = () => { if (began === null && game.back()) { see = game.see(); played = null; show(see); } };
-/** Every part grown every way, as its words stand under one of so many hands in this window: those not said whole. */
+/** Every part grown every way, as its words stand under one of so many hands in this window: those that have no room. */
 function cut(hands: number): { readonly parts: number; readonly short: readonly string[]; /** Names too wide for their place. */ readonly wider: readonly string[] } {
   const g = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D, z = Math.min(innerWidth / 1728, innerHeight / 934), small = phone(), room = pitch(innerWidth, small ? z * 1.42 : z, hands, small), wide = room.words, short: string[] = [], wider = new Set<string>();
   let parts = 0;
   for (const card of Object.keys(PARTS)) for (const way of [null, "own", "metal", "both"]) {
-    const text = rules.words(see, { card, way } as unknown as Hand), px = under(z), it = { ...first(text, UNDER, (x) => fold(g, x, wide, px * z)), px }, shown = it.lines.join(" ");
+    const lines = fold(g, rules.short({ card, way } as unknown as Hand), wide, under(z) * z);
     parts++;
     const name = rules.name({ card, way } as unknown as Hand);
     if (!(small ? named(g, name, room.name, NAMES_PHONE, 1) : named(g, name, room.name, NAMES, z)).fits) wider.add(name);
-    if (it.more) short.push(`${card} ${way}: ${shown}`);
+    if (lines.length > UNDER) short.push(`${card} ${way}: ${lines.join(" / ")}`);
   }
   return { parts, short, wider: [...wider] };
 }
