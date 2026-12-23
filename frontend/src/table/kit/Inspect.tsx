@@ -118,7 +118,10 @@ export function Inspect() {
     return (small(r) && !(way === 'table' && card && saysOf(game, card, 'hand').includes('text'))) || at.dataset.small !== undefined || (at.dataset.look !== undefined && !drawn(at)) || (way === 'row' && (pinned || (r.width < READABLE && !!card && saysOf(game, card, 'row').includes('text'))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at, way, pinned]), up = large && !bare;
-  useEffect(() => setAsked([]), [id, at]);
+  useEffect(() => {
+    setAsked([]);
+    if (id === null) setPressed({ at: null, bare: false, lifted: false }); // held again, it is under a finger again
+  }, [id, at]);
 
   const about = id === null || !card ? null : mark ? { text: mark.text } : aboutOf(game, card, id, board);
   const own = game.terms ?? {}, spoken = game.spoken ?? own; // what the card has, and what its text speaks of
