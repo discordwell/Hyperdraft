@@ -7,6 +7,8 @@ import type { Hangs } from "./joints.ts";
 
 /** How much of the way he goes a coat that lies on his legs is left behind by, of what a thing that hangs free is. */
 const LEFT = 0.3;
+/** And how far off them it is ever blown, rad: his boots stay by its hem however fast he goes. */
+const BLOWN = 0.12;
 /** Reckoned in steps of so many seconds; and after a gap longer than this it is found hanging still. */
 const STEP = 1 / 120, GAP = 0.2;
 
@@ -84,6 +86,11 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
           const far = out.length() || 1;
           out.multiplyScalar(long / far);
           goes.addScaledVector(out, -goes.dot(out) / (long * long));
+          const off = it.leg === null ? 0 : out.angleTo(to);
+          if (off > BLOWN) {
+            out.lerpVectors(to, out, BLOWN / off).setLength(long);
+            goes.set(0, 0, 0);
+          }
         }
       }
       was.copy(at);
