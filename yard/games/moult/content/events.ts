@@ -214,7 +214,7 @@ export const EVENTS: readonly EventDef[] = [
     says: "By the King’s order nobody at court may sit down. An old lord will pay to lean on you.",
     choices: [
       { label: "Be leaned on, for money", pays: [{ health: 3 }], gets: [{ gold: 160 }] },
-      { label: "Sit down all the same", pays: [{ foesMight: 1, lasts: 2 }], gets: [{ health: 34 }] },
+      { label: "Sit down all the same", pays: [{ foesMight: 2, lasts: 3 }], gets: [{ health: 34 }] },
     ],
   },
   {
