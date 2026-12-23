@@ -13,8 +13,16 @@ import { known, type Card, type Hearthstone } from './types';
 
 export const shapeOf = (card: Card): Shape => (card.kind === 'minion' ? 'pane' : card.kind === 'weapon' ? 'plate' : 'round');
 
-/** Its words, and what it has counted by now where it counts what the table does not show. */
-export const wordsOf = (card: Card): string => (card.count === undefined ? card.text : `${card.text} (This match: ${card.count})`);
+/** Its words, and what they come to now where they count something. */
+export const wordsOf = (card: Card): string => (card.now === undefined ? card.text : `${card.text} (Now: ${card.now})`);
+
+/** What of its signs its words do not say: why a number is not the printed one, how long a weapon lasts, what a stone costs taken back. */
+export function signsOf(card: Card, id: string, board?: Hearthstone): string | undefined {
+  const sides = board ? [board.you, board.foe] : [], out = [card.why], n = card.health;
+  if (card.kind === 'weapon' && n !== undefined) out.push(`Breaks after ${n} ${sides.some((s) => s.weapon === id) ? 'more ' : ''}blow${n === 1 ? '' : 's'}.`);
+  if (sides.some((s) => s.hearth?.includes?.(id))) out.push(card.trap === null ? `Taken back it costs ${card.cost}.` : sides.some((s) => s.face_down?.includes?.(id)) ? 'It lies face down still.' : 'It has sprung.');
+  return out.filter(Boolean).join('\n') || undefined;
+}
 
 export function Back({ edge = 'cool' }: { edge?: Edge }) {
   const k = useScale();
@@ -42,9 +50,9 @@ export function Held({ id, card, edge = 'warm' }: { id?: string; card: Card; edg
         <Gem kind="mana" {...at('cost', card.kind === 'power' ? card.power_cost : card.cost)} good="down" floats={false} className="hs-cost" label="Mana"
           printed={card.printed_cost} />
       )}
-      {card.kind === 'spell' && card.trap === null && <span className="hs-plate"><Effects text={card.in_play} count={card.count} /></span>}
-      {card.attack !== undefined && card.kind !== 'hero' && <Gem kind="attack" {...at('attack', card.attack)} floats={false} className="hs-attack" label="Attack" />}
-      {card.health !== undefined && card.kind !== 'hero' && <Gem kind="health" {...at('health', card.health)} floats={false} className="hs-health" label={card.kind === 'weapon' ? 'Uses' : 'Health'} />}
+      {card.kind === 'spell' && card.trap === null && <span className="hs-plate"><Effects text={card.in_play} now={card.now} /></span>}
+      {card.attack !== undefined && card.kind !== 'hero' && <Gem kind="attack" {...at('attack', card.attack)} floats={false} className="hs-attack" label="Attack" printed={card.printed_attack} />}
+      {card.health !== undefined && card.kind !== 'hero' && <Gem kind={card.kind === 'weapon' ? 'uses' : 'health'} {...at('health', card.health)} floats={false} className="hs-health" label={card.kind === 'weapon' ? 'Uses' : 'Health'} printed={card.printed_health} />}
       <Tabs card={card} />
     </span>
   );
@@ -65,10 +73,10 @@ function Large({ card }: { card: Card }) {
     <span className="hs-up" data-kind={card.kind} data-lit="">
       <span className="hs-up-glass">
         <Pane art={card.art} shape={shape} edge="warm" size={UP[shape]} />
-        {card.trap === null && !hero && <Gem kind="mana" n={card.kind === 'power' ? card.power_cost : card.cost} className="hs-cost" />}
-        {card.attack !== undefined && <Gem kind="attack" n={card.attack} className="hs-attack" quiet={hero} />}
+        {card.trap === null && !hero && <Gem kind="mana" n={card.kind === 'power' ? card.power_cost : card.cost} className="hs-cost" printed={card.printed_cost} />}
+        {card.attack !== undefined && <Gem kind="attack" n={card.attack} className="hs-attack" quiet={hero} printed={card.printed_attack} />}
         <Gem kind="armor" n={card.armor} className="hs-armor" quiet label="Armor" />
-        {card.health !== undefined && <Gem kind="health" n={card.health} most={card.max_health} className="hs-health" />}
+        {card.health !== undefined && <Gem kind={card.kind === 'weapon' ? 'uses' : 'health'} n={card.health} most={card.max_health} className="hs-health" printed={card.kind === 'weapon' ? undefined : card.printed_health} whole={card.max_health} />}
         <Tabs card={card} />
       </span>
       <span className="hs-up-words"><b>{card.name}</b>{wordsOf(card)}</span>
@@ -100,9 +108,9 @@ function HeldUp({ card, burns, ms }: { card: Card; burns: boolean; ms: number })
         <Pane art={card.art} shape={shape} edge="cool" size={UP[shape]} />
         <i className="hs-up-light" data-shape={shape} aria-hidden />
         {burns && <span className="hs-up-fire"><Fire cool /></span>}
-        {card.trap === null && <Gem kind="mana" n={card.kind === 'power' ? card.power_cost : card.cost} className="hs-cost" />}
-        {card.attack !== undefined && <Gem kind="attack" n={card.attack} className="hs-attack" />}
-        {card.health !== undefined && <Gem kind="health" n={card.health} className="hs-health" />}
+        {card.trap === null && <Gem kind="mana" n={card.kind === 'power' ? card.power_cost : card.cost} className="hs-cost" printed={card.printed_cost} />}
+        {card.attack !== undefined && <Gem kind="attack" n={card.attack} className="hs-attack" printed={card.printed_attack} />}
+        {card.health !== undefined && <Gem kind={card.kind === 'weapon' ? 'uses' : 'health'} n={card.health} className="hs-health" printed={card.printed_health} />}
       </span>
       <span className="hs-up-words"><b>{card.name}</b>{words}</span>
     </span>

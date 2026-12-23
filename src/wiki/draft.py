@@ -163,7 +163,7 @@ KEYWORDS = (
     ("Undying", "When it dies without a +{ONE}/+{ONE} counter, it comes back with one.", _WORD),
     ("Mentor", "When it attacks, another attacker with less power gets a +{ONE}/+{ONE} counter.", _WORD),
     ("Battle cry", "When it attacks, every other attacker gets +{ONE}/+{ZERO}.", _WORD),
-    ("Ninjutsu", "When nobody blocks one of your attackers, pay this: the attacker goes back to your hand and the ninja attacks in its place.", _WORD),
+    ("Ninjutsu", "When nobody blocks one of your attackers, pay this: the attacker returns to your hand and the ninja attacks in its place.", _WORD),
     ("Changeling", "Counts as every kind of creature.", _WORD),
     ("Delve", "Cards of your graveyard can be exiled to pay for it, {ONE} each.", _WORD),
     ("Cascade", "Turn cards up until one costs less. Cast that one free.", _WORD),

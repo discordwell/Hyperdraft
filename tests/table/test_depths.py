@@ -151,7 +151,8 @@ def _launched(s: C.Sea, id_: str, depth: int) -> tuple[Any, Any]:
     if id_ not in after.boats:
         return shown["left"], 0
     lies = board(DepthsGame(after), "p1")["cards"][id_]
-    return (shown["power"], shown["left"], shown["loaded"]), (lies["power"], lies["left"], lies["loaded"])
+    told = "power", "left", "loaded", "seen"
+    return tuple(shown[k] for k in told), tuple(lies[k] for k in told)
 
 
 # On 2026-12-23 a Coastal Raider held over the Surface showed the 2 of its card, and lay there with 4.

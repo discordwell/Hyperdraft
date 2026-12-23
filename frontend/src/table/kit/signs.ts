@@ -64,13 +64,27 @@ const saidIn = (what: string, told: string): boolean => sentencesOf(told).some((
   return wordsOf(what).every((w) => there.has(w));
 });
 const counted = (s: string): string => s.replace(/\b1 cards\b/g, '1 card');
-/** What is told of a sign: a number that has only its name, with what the plate under it says of it; and nothing twice. */
+/** The one number (or picture with a name) that stands on a plate. */
+const numberIn = (plate: Element): string => {
+  const all = [...plate.querySelectorAll('[aria-label]')].filter((e) => named(e) && shows(e));
+  return all.length === 1 ? nameOf(all[0]) : '';
+};
+const numbersOf = (s: string): string[] => s.match(/\d+/g) ?? [];
+/** The number that stands on a sign, where its sentence does not have it: "1 money." before "It pays for cards", and "Their library: 50." as it is. */
+function numberFirst(name: string, text: string, drawn: string): string {
+  const [, what, colon, count, then = ''] = name.match(/^(.*?[^\s:])(:?)\s+[+−-]?(\d+)(, .*)?$/) ?? [], number = count ?? numbersOf(name)[0];
+  if (!number || !numbersOf(drawn).includes(number) || numbersOf(text).includes(number)) return '';
+  if (!what || colon) return `${name}. `;
+  const thing = what.replace(/^(your|their|the \S+['’]s?)\s+/i, '');
+  return counted(`${number} ${thing === what ? thing.replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase()) : thing}${then}. `);
+}
+/** What is told of a sign: its own sentence, or that of the plate its number stands on, with the number before it if it is not in it; and without a sentence its name. */
 export function tellOf(el: Element): { name: string; text: string } {
-  const plate = saidOf(el) ? el : holderOf(el, (up) => !!saidOf(up) && holds(up, el)), name = counted(nameOf(el)), text = counted(plate ? saidOf(plate) : '');
+  const plate = saidOf(el) ? el : holderOf(el, (up) => !!saidOf(up) && holds(up, el)), name = nameOf(el) || numberIn(el), text = counted(plate ? saidOf(plate) : '');
   if (saidIn(name, text)) return { name: '', text };
   const rest = sentencesOf(text);
-  while (rest.length && saidIn(rest[0], name)) rest.shift(); // "Your money. It pays for cards", under "Your money 3"
-  return { name, text: rest.join('').trim() };
+  while (rest.length && !numbersOf(rest[0]).length && saidIn(rest[0], name)) rest.shift(); // "Their money. It pays for cards", of "Their money 1"
+  return { name: '', text: rest.length ? `${numberFirst(name, rest.join(''), (plate ?? el).textContent ?? '')}${rest.join('').trim()}` : counted(name) };
 }
 
 export interface Card { id: string; at: HTMLElement }
@@ -121,15 +135,18 @@ function signAbout(root: Element, top: Element, x: number, y: number, touch: boo
   return best?.el ?? null;
 }
 
-/** What is told at a point: the uppermost small sign or card there, and else the sign about it. */
+/** What is told at a point: the uppermost small sign or card there, and else the sign about it. One that has only a name does not hide the card under it. */
 export function toldAt(root: Element, x: number, y: number, touch: boolean, isCard: IsCard): Asked | null {
   const drawn = drawnAt(root, x, y), [top] = drawn;
   if (!top) return null;
+  let number: Element | null = null;
   for (const el of drawn) {
     const card = cardOf(el, isCard);
     if (card) return { ...card, on: el };
     if (el.closest('button, a') || el.closest(PANEL)) break;
-    if (small(el) && tells(el, touch) && shows(el)) return { sign: fuller(el as HTMLElement) };
+    if (!small(el) || !tells(el, touch) || !shows(el)) continue;
+    if (saidOf(el)) return { sign: fuller((number && el.contains(number) ? number : el) as HTMLElement) };
+    number ??= el;
   }
   const sign = signAbout(root, top, x, y, touch, isCard);
   return sign && { sign: fuller(sign) };
