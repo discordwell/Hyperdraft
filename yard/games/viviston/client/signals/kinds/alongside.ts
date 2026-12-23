@@ -41,7 +41,7 @@ function tows(at: Place, t: number, behind: G, him: Spot & { readonly size: numb
   const hang = hangs(at, arm);
   if (hang === null) return [];
   const push = comes(AT.strikes - 60, AT.strikes + 90, t) * (0.55 + 0.45 * (1 - soft(AT.strikes + 60, AT.strikes + 700, t)));
-  // The next one takes his line where the hammer hangs on it, and holds it: the iron itself nobody has taken yet.
+  // The next one takes his line where the hammer hangs on it, and holds it (asked for by the lead, 2026-12-23): the iron itself nobody has taken yet.
   const other = nearest(at, hits.x + 160 * u, [arm]), idle = hangs(at, other), d = Math.hypot(him.x - eye.x, him.y - eye.y) || 1, grip = { x: eye.x + ((him.x - eye.x) / d) * 26 * u, y: eye.y + ((him.y - eye.y) / d) * 26 * u };
   const holds: Palm[] = idle === null ? [] : [passes(idle, { arm: other, x: grip.x - 3 * u, y: grip.y - 5 * u, size: 15 * clamp(u / at.k, 0.6), shut: mix(0.1, 0.95, soft(AT.strikes + 20, AT.strikes + 150, t)), on: { ...grip, r: 6 * u } }, soft(AT.taut + 40, AT.strikes + 60, t))];
   return [{ ...hang, x: hang.x + 58 * at.k * push, y: hang.y - 10 * at.k * push, shut: hang.shut + 0.4 * push }, ...holds];

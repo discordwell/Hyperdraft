@@ -17,7 +17,7 @@ function disagree(at: Place, t: number): readonly Palm[] {
   return seen.flatMap(({ arm, r }, i): Palm[] => {
     const hang = hangs(at, arm);
     if (hang === null) return [];
-    // In a low room a third hand would only crowd the two.
+    // In a low room a third hand would only crowd the two (asked for by the lead, 2026-12-23).
     if (i >= most && i < fore) return [hang];
     if (i < fore) {
       const wait = AT.pulls + 45 * i, back = soft(wait - 170, wait - 20, t) * (1 - soft(wait - 20, wait + 90, t)), out = comes(wait - 10, wait + 330, t), rank = i / Math.max(1, fore - 1 || 1);

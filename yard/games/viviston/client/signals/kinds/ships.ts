@@ -67,7 +67,7 @@ function lies(what: Ship, at: Place, t: number, g: G): readonly Palm[] {
 function breaksOff(at: Place, t: number, g: G): readonly Palm[] {
   const { room, k } = at, warm = shipOf("bitaxi1") as HTMLImageElement | null;
   if (warm === null) return [];
-  const long = Math.min(500 * k, (room.right - room.left) * 0.6, (room.bottom - room.top) * 1.16), arm = nearest(at, mix(room.left, room.right, 0.6)), root = at.roots[arm];
+  const long = Math.min(500 * k, (room.right - room.left) * 0.6, (room.bottom - room.top) * 0.98), arm = nearest(at, mix(room.left, room.right, 0.6)), root = at.roots[arm];
   if (root == null) return [];
   // The painting's bow is at its lower left: turned upside down and so far round, it looks up at her, and the sun is still on its left.
   const high = highOf(warm, long), turn = 0.74, c = Math.cos(turn), s = Math.sin(turn), bow = { x: (0.03 - 0.5) * long, y: (0.5 - 0.94) * high }, tip = { x: bow.x * c - bow.y * s, y: bow.x * s + bow.y * c };
