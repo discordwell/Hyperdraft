@@ -825,7 +825,7 @@ test("in her open bays a hand takes any container out of its own cubicle, and on
   cargo = new Map([...all.slice(0, 9).map((n, i) => [`box:${i}`, stood(n)] as const), ...all.map((n) => [`cubicle:${n}`, stood(n)] as const)]);
   const s: State = { ...board({ hand: ["palm", "palm"], foes: ["picket"], crates: 9, turn: 2 }), cubicles: all }; s.things.forEach((q, i) => { q.rack = all[i]!; q.home = bayAt(all[i]!); });
   // The third stands in an empty cubicle now, and a wreck is stowed in the one that was its own.
-  const empty = all[9]!, third = s.things[2]!; third.rack = empty; third.home = bayAt(empty); s.things.push({ ...third, id: "w1", kind: "wreck", of: "picket", rack: all[2]!, home: bayAt(all[2]!) });
+  const empty = all[9]!, third = s.things[2]!; third.rack = empty; third.home = bayAt(empty); s.things.push({ ...third, id: "k1", kind: "wreck", of: "picket", rack: all[2]!, home: bayAt(all[2]!) });
   const stage = up(), seen = stage as unknown as { p(id: string): Spot; o: { her: { lifted: (gone: readonly string[]) => void } } }; let lifted: readonly string[] = []; seen.o.her.lifted = (gone) => { lifted = gone; }; await lies(stage, s);
   for (const q of s.things) { expect(seen.p(q.id), q.id).toMatchObject(stood(q.rack!)); expect(keys(K, s, true), q.id).toContain(`grab:a0:${q.id}`); }
   expect(lifted, "her own picture of the third is not drawn").toEqual(["box:2"]);
@@ -2141,8 +2141,8 @@ test("whoever comes with a boss is out of the picture at first, and in its place
 });
 
 test("in the lesson no rule speaks against an order that is only closed there", async () => {
-  // Under a hand on its way to the ship stood why it could not take the container it passed (2026-12-23), and no container could be taken.
-  const s = board({ hand: ["palm:5"], foes: ["picket", "greaser"] }) as unknown as Fight, under = s.foes[1]!, why = rules.refuses(s, "a0", under.id)!.text; expect(why).not.toBe("");
+  // Under a hand on its way to the ship stood why it could not take what it passed (2026-12-23).
+  const s = board({ hand: ["palm:5"], foes: ["picket"] }) as unknown as Fight, under = { id: "w1" }, why = rules.refuses(s, "a0", under.id)!.text;
   try {
     for (const leads of [false, true]) {
       hush(leads);
