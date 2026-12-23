@@ -2,7 +2,7 @@
 
 import { expect, test } from "vitest";
 import { FLANK } from "../look/flank.ts";
-import { lasts, OPENS, settles, SHUTS, shutAt, stillAt, trembleAt } from "../look/doors.ts";
+import { grownAt, lasts, OPENS, settles, SHUTS, shutAt, stillAt, trembleAt } from "../look/doors.ts";
 
 /** When each leaf first is where it goes, from her tail on, in hundredths of a second. */
 const there = (shuts: boolean): readonly number[] => shutAt(shuts, 0).map((_, i) => { let t = 0; while (shuts ? shutAt(true, t / 100)[i]! < 0.9999 : shutAt(false, t / 100)[i]! > 0.0001) t++; return t; });
@@ -32,4 +32,10 @@ test("two leaves over each bay, one from either post, and shut they reach over a
     expect(a.at[0]).toBeLessThan(x - wide / 2); expect(b.at[0] + b.cut[2]).toBeGreaterThan(x + wide / 2); expect(a.at[0] + a.cut[2]).toBeGreaterThan(b.at[0]);
     for (const [q, side] of [[a, -1], [b, 1]] as const) expect(Math.abs(q.hinge[0] - (x + (side * wide) / 2))).toBeLessThan(16);
   });
+});
+
+test("an arm over her back comes up only when both doors beside it stand, one after another from her tail", () => {
+  const doors = FLANK.doors!, posts = FLANK.bays!.roots.above, begins = posts.map(({ x }) => { let t = 0; while (grownAt(t / 100, x, doors) === 0) t++; return t / 100; });
+  posts.forEach(({ x }, n) => { const beside = doors.flat.flatMap((q, i) => (Math.abs(q.hinge[0] - x) < 40 ? [i] : [])); expect(beside.length, `post ${n}`).toBeGreaterThan(0); for (const i of beside) expect(shutAt(false, begins[n]!)[i]!, `post ${n}, door ${i}`).toBeLessThan(0.01); });
+  expect(begins).toEqual(begins.toSorted((a, b) => a - b)); expect(new Set(begins).size).toBe(posts.length); expect(posts.every(({ x }) => grownAt(9, x, doors) === 1)).toBe(true);
 });

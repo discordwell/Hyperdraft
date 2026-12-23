@@ -89,8 +89,9 @@ const openWord = (el: HTMLElement): void => {
   });
   if (word.at === el) el.dataset["open"] = "";
 };
-/** The steps of the one card in here; null: it has none, or they are on the page beside it already. */
+/** The steps of the one card in here; null: it has none, or they are on the page beside it already. In the new look there are none, for its words and icons say it whole (asked for so, 2026-12-23). */
 const stepsIn = (el: Element): HTMLElement | null => {
+  if (document.documentElement.dataset["look"] === "new") return null;
   const [it, more] = el.matches("[data-card]") ? [el] : el.querySelectorAll("[data-card]");
   if (!(it instanceof HTMLElement) || more !== undefined || it.closest("figure")?.querySelector(".hs-steps") != null) return null;
   const { card: id = "", way } = it.dataset;
