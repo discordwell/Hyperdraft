@@ -81,6 +81,12 @@ export async function mounted(node: ReactNode) {
   return {
     /** The attributes of every element of a kind (`img`), as they stand now, a custom property of its style as `style --name`. */
     of: (name: string) => body.all().filter((k) => k.nodeName === name.toUpperCase()).map((k) => Object.fromEntries(k.attrs)),
+    /** A click on the first element that carries `attr`, as React hands it to what listens there. */
+    press: (attr: string, e: Readonly<Record<string, unknown>>) => {
+      const at = body.all().find((k) => k.attrs.has(attr))!;
+      const props = (at as unknown as Record<string, { readonly onClick: (e: unknown) => void }>)[Object.keys(at).find((k) => k.startsWith("__reactProps"))!]!;
+      return act(async () => props.onClick(e));
+    },
     /** Runs `does` and lets the page take in what comes of it. */
     after: (does: () => unknown) => act(async () => void (await does())),
   };
