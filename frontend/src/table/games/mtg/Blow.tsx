@@ -71,6 +71,9 @@ const MARKS: Record<Shown, JSX.Element> = {
 
 const SPELLS: Record<string, Shown> = { burn: 'fire', kill: 'drain', counter: 'scissors', back: 'pull', grow: 'grow' };
 
+/** Where nothing moves nothing is waited for. */
+const AT_ONCE = { wind: 0, lands: 0, felt: 0 };
+
 export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: number } }[] }) {
   const { table, el, card, board } = usePlay<MagicBoard>();
   const { beat, beatMs, step, lookingBack } = table, own = useRef<HTMLDivElement>(null), sheet = useRef<HTMLCanvasElement>(null), [drawn, setDrawn] = useState<Drawn[]>([]), count = useRef(0);
@@ -145,7 +148,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     const was = before.current, top = was?.stack[0], table = own.current?.parentElement, home = own.current?.getBoundingClientRect();
     flown.current = null;
     if (step?.kind !== 'resolve' || !was || !top || !table || !home || lookingBack) return;
-    const { does, n } = doesOf(top, top.card ? card(top.card) : undefined), mark = SPELLS[does] ?? null, much = Number(n) || 2, { wind, lands, felt } = SPELL, now = performance.now();
+    const { does, n } = doesOf(top, top.card ? card(top.card) : undefined), mark = SPELLS[does] ?? null, much = Number(n) || 2, { wind, lands, felt } = still() ? AT_ONCE : SPELL, now = performance.now();
     const pan = (x: number) => (x / (home.width || 1)) * 1.2 - 0.6, all = table.querySelectorAll<HTMLElement>('.ty-woven, .ty-plates');
     const falls = mark ? top.targets.flatMap((t) => { const at = box(t) ?? was.places.get(t); return !at ? [] : t === board.you.id || t === board.foe.id ? [{ t, x: at.x, y: at.y + at.h * 0.14 /* under the number */, w: at.w * 0.8, h: at.h * 0.4, life: true }] : [{ t, ...at, life: false }]; }) : [];
     const stand = new Set((['you', 'foe'] as const).flatMap((who) => [...board[who].creatures, ...board[who].others])), fell = top.targets.length ? [] : stands0.current.filter((id) => !stand.has(id));

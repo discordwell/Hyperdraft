@@ -25,6 +25,7 @@
 .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .t-painting { height: auto; aspect-ratio: 488 / 680; border-radius: 0; }
 .t-announce-card:has(.mx-face[data-usual]) .t-announce-words { position: relative; margin: 0; border: solid #15110f; border-width: 0 10px 10px; border-radius: 0 0 12px 12px; padding: 12px 10px 16px; }
 .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .mx-face-pt { display: block; position: absolute; right: 5cqw; bottom: 1.4cqw; padding: 0 3.4cqw; border-radius: 2cqw; background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 0 0 1cqw #15110f; font: 700 8.4cqw/1.25 var(--t-display, inherit); }
+@media (max-width: 700px) { .t-announce-card:has(.mx-face) { display: block; width: 176px; } .t-announce-card:has(.mx-face) > .t-announce-face { width: auto; } .t-announce-card:has(.mx-face) > .t-announce-words { max-width: none; } }
 .mx-face-cost { position: absolute; left: -2cqw; top: -5cqw; font-size: 12.5cqw; }
 :is(.t-hand-card, .mx-again-card) .mx-face-cost { left: 2cqw; top: -10.4cqw; } /* on the edge of the card: its printed name stays free */
 .mx-buried .mx-face-cost { display: none; } /* its name says more there */

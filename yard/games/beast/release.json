@@ -1,14 +1,14 @@
 {
- "commit": "a565665203edd8014da50050020ae808bedf5138",
+ "commit": "227213d32e4d65f6a55ddf166c8e31edf5807595",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-23T14:08:05Z",
+ "moved": "2026-12-23T14:39:51Z",
  "news": {
-  "said": "Fixed: a rest that went blank",
-  "at": "2026-12-23T14:08:05Z"
+  "said": "The black bar comes off",
+  "at": "2026-12-23T14:39:51Z"
  }
 }
