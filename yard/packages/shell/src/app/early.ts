@@ -289,7 +289,6 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   draw();
 }
 
-/** What he did before the script stood: the presses it makes for him, in order, and the button the keyboard is on. */
 /** How long the script waits for a browser that names no first picture, ms. */
 const PICTURE_MS = 500;
 
@@ -318,6 +317,7 @@ export function startScript(root: HTMLElement): void {
   setTimeout(begin, PICTURE_MS);
 }
 
+/** What he did before the script stood: the presses it makes for him, in order, and the button the keyboard is on. */
 export type Left = { readonly presses: readonly string[]; readonly on: string | null };
 
 /** The script takes the page over: nothing of this file draws in it from now on. */

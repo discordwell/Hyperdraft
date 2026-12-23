@@ -91,12 +91,12 @@ describe("1. Lights", () => {
     expect(after(2, most - 5)).toEqual({ healed: 5, warms: 5 });
   });
 
-  it("pays the Lamplighter 10 gold only when the light would go out and the gold is there", () => {
+  it("pays the Lamplighter a button only when the light would go out and the button is there", () => {
     const paid = won(2, { relics: ["fee"], gold: 100 });
     const kept = won(1, { relics: ["fee"], gold: 100 });
     expect(paid).toMatchObject({ lit: 2, last: "kept" });
-    expect(kept.gold - paid.gold).toBe(10);
-    expect(won(2, { relics: ["fee"], gold: 9 }).lit).toBe(0);
+    expect(kept.gold - paid.gold).toBe(1);
+    expect(won(2, { relics: ["fee"], gold: 0 }).lit).toBe(0);
     expect(won(2, { relics: ["fee"], gold: 100, lit: 0 }).gold).toBe(kept.gold);
   });
 
