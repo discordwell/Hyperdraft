@@ -1455,7 +1455,7 @@ export function Fight(props: Props) {
   // The first-time hints are the shell's guide now (client/wiki.tsx `tutorial`, from hints.tsx: the YARD kit's design
   // 2.5): beside what each names, by the player's own act, never drawn here as well.
   const phone = isPhone(l) ? l : null;
-  // Each foe's marks on the course, and which plate names each kind of mark (`namedFirst`).
+  // Each foe's marks on the course.
   const hat = o.inner.run.relics.some((r) => r.relic === keepsakeId("hardhat"));
   const afters = aftersOf(after);
   const held = reachHeld(o);
@@ -1465,7 +1465,6 @@ export function Fight(props: Props) {
     const next = afters.get(uid) ?? null;
     return { uid, marks: marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true }, hat, { moves: reachingMoves(o.inner, e.enemy), held }, ring).concat(closingMark(noise, uid)) };
   });
-  const named = namedFirst(marksAll.map((x) => ({ uid: x.uid, marks: x.marks.filter((k) => k.now === true) })));
   /** Its question, then what it has of hers now. */
   const asksOf = (uid: number): string => {
     const foe = course?.foes.find((x) => x.uid === uid);
@@ -1493,6 +1492,8 @@ export function Fight(props: Props) {
     return { guard, plate, over: withSnaps(head, afters.get(uid)?.snaps), rest };
   };
   const plates = foes.map(plateNow);
+  // A sign its move brings to the plate (Batter) is named as its marks are.
+  const named = namedFirst(marksAll.map((x, i) => ({ uid: x.uid, marks: [...plates[i]!.rest, ...x.marks].filter((k) => k.now === true) })));
   // A phone's plate keeps its health at its top, over its line.
   const plateStyle = phone === null ? PLATE_INKS : { ...PLATE_INKS, alignItems: "flex-start", "--plate-rows": "1px" } as CSSProperties;
   // How each foe's marks stand over its head, so none lies over its neighbour's nor over the rim's.
