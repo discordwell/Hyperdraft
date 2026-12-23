@@ -110,7 +110,8 @@ export async function spotsOf(page: Page, kind: Kind, limit: number, seen?: Read
         if (under === null || (kind === "pick" ? under.closest("[data-card]") !== el.closest("[data-card]") : under.closest(sel) !== el)) continue;
         const term = el.getAttribute("data-term") ?? el.getAttribute("data-term-of");
         const page = kind === "tip" ? null : (el.getAttribute("data-thing") ?? (term === null ? null : `t:${term}`));
-        const alone = kind !== "pick" && !el.matches(acting) && !el.matches("[data-card]") && el.parentElement?.closest(`[data-card], ${acting}`) == null;
+        // One that says it acts takes the click for itself, a control or not (ui/Tip.tsx `actsOf`): a foe the sight is on.
+        const alone = kind !== "pick" && el.getAttribute("data-tip-acts") !== "true" && !el.matches(acting) && !el.matches("[data-card]") && el.parentElement?.closest(`[data-card], ${acting}`) == null;
         const name = el.getAttribute("data-tip") ?? el.getAttribute("data-card") ?? el.textContent?.trim().slice(0, 30) ?? "";
         const upgraded = kind === "pick" && el.getAttribute("data-upgraded") === "true";
         // As spotKey keys it (this runs in the page, which cannot call it).
