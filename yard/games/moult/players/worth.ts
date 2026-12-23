@@ -341,8 +341,13 @@ export function worthOf(es: EncSim, t: Temper): number {
   const goes = loss > 8 ? loss : 8 * Math.exp((loss - 8) / 14);
   const left = hp - goes;
   const dies = 1 / (1 + Math.exp(left / (4 + 0.18 * goes)));
-  return (t.boss ? 0.45 : 1) * Math.max(left, -10) - (0.8 + 0.25 * Math.max(0, es.enc.turn - 6)) * turns - t.death * dies + (t.boss ? 0.1 * hp : 0);
+  const worth = (t.boss ? 0.45 : 1) * Math.max(left, -10) - (0.8 + 0.25 * Math.max(0, es.enc.turn - 6)) * turns - t.death * dies + (t.boss ? 0.1 * hp : 0);
+  // No living end of a turn may be worth less than being dead, not even with a jar spent on it: she ended turns with three Plates in her hand and died of a blow they stop (2026-12-23).
+  const least = t.death - LAST, low = least - 5;
+  return worth >= -low ? worth : -low - 5 * (1 - Math.exp((worth + low) / 12));
 }
+/** How much more any life is worth than none: more than the dearest jar. */
+const LAST = 10;
 
 /** What a first run makes of the same: the health she has, the health they have, who fell, the numbers on her. */
 function atSight(es: EncSim): number {
