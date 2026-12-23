@@ -110,7 +110,7 @@ export const LOY: Table<LoyRule> = {
     takes: (a, _r, n) => (a.mine.done ? n : Math.ceil(n / 2)),
     struck: (a) => void (a.mine.done = true),
     turn: (a) => void (a.mine.done = false),
-    marks: (a) => (a.mine.done ? [] : [{ id: "half", name: "First hit", says: "It does half." }]),
+    marks: (a) => (a.mine.done ? [] : [{ id: "half", name: "First hit", says: "Not hit yet this turn." }]),
   },
   // n: the turn he sat down in; done: what happens now is not her doing, and does nothing to him.
   // 2026-12-23, the lead: "Nobody spares him without choosing." She has one whole turn with him sitting there, after the one

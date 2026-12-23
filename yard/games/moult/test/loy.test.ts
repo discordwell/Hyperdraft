@@ -79,3 +79,13 @@ it("Loy takes the biggest cast she has left, not the last", () => {
   }
   expect(enc(state).enemies[0]).toMatchObject({ enemy: "loy_cast", hp: 30 });
 });
+
+it("only the blow that broke a shell is lost on Loy, not the next card's", () => {
+  // Met by hand: what she had put off till tomorrow went to Loy with her moult and broke the King's shell, and the Crusher after it did nothing.
+  const state = facing(20);
+  Object.assign((enc(state).mech as unknown as { moult: object }).moult, { due: 50, dueHurts: true });
+  enc(state).player.block = 12;
+  const out = act(state, "mech"), hp = enc(out).enemies[0]!.hp;
+  expect(enc(out).enemies[0]!.enemy).toBe("loy_open");
+  expect(enc(act(out, "play")).enemies[0]!.hp).toBeLessThan(hp);
+});

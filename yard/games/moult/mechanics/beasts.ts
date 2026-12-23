@@ -295,7 +295,12 @@ export function withBeasts(moult: Mechanic): Mechanic {
       ...m.acts!,
       menu: (es, s) => (rooted(es, s) === null ? m.acts!.menu(es, s) : []),
       problem: (es, s, payload) => (rooted(es, s) === null ? m.acts!.problem(es, s, payload) : IN_YOU),
-      apply: (es, s, payload) => { hearing(es, s, true, () => m.acts!.apply(es, s, payload)); askAll(es, s, (rule, r, a) => rule.settled?.(a, r)); },
+      apply: (es, s, payload) => {
+        hearing(es, s, true, () => m.acts!.apply(es, s, payload));
+        // All that the moult set off belongs to it: only then has it settled.
+        drive(es);
+        askAll(es, s, (rule, r, a) => rule.settled?.(a, r));
+      },
     },
     ownOp: {
       apply: (es, s, ev, n, ctx) => (isDeed(ev) ? doneBy(es, s, ev, n, ctx.source.src === "enemy" ? ctx.source.enemy : null) : CLIMBS.has(ev) && rooted(es, s) !== null ? true : hearing(es, s, CLIMBS.has(ev), () => m.ownOp!.apply(es, s, ev, n, ctx))),
