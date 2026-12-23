@@ -7,6 +7,7 @@ import { TEACH_CSS } from "./teach/style.ts";
 import { HUB_CSS } from "./hub/style.ts";
 import { HIS_CSS } from "../shared/ui/His.tsx";
 import { FIRST, frontCss } from "./front.ts";
+import { PAD_CSS } from "./pocket/style.ts";
 
 /** A zigzag bottom edge: a soured lead's torn folder (SPEC §4.2 `soured`) and the bottom of a receipt. */
 function zigzag(teeth: number, depth: string): string {
@@ -213,9 +214,6 @@ button.ware:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px
 .price { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-xl); color: var(--paper); --cut: var(--ink); line-height: 1; }
 .price s { font-size: var(--fs-md); text-decoration-thickness: 2px; opacity: 0.8; }
 .price[data-short] { color: var(--mark); }
-/* Pressed for all the same: the price shakes its head once, and says what he is short. */
-.price[data-asked] { animation: shakes-no calc(240ms * var(--pace)) ease-out; }
-@keyframes shakes-no { 20% { translate: -7px 0; } 45% { translate: 6px 0; } 70% { translate: -4px 0; } 88% { translate: 2px 0; } }
 .price .short-by { margin-left: 6px; white-space: nowrap; color: var(--paper); }
 .sold { display: flex; align-items: center; justify-content: center; width: 100%; height: calc(212px * var(--face-k, 1) + 34px); border: var(--stroke) dashed var(--line); border-radius: var(--radius); }
 .sold-relic { height: 100%; min-height: 160px; }
@@ -557,6 +555,7 @@ ${frontCss((n) => `calc(${n}px * var(--k))`)}
 .front-side { position: absolute; inset: 0; }
 .front-menu { position: absolute; left: calc(64px * var(--k)); right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(9px * var(--k)); }
 .front-menu .serif { font-size: max(15px, calc(18px * var(--k))) !important; line-height: 1.3; max-width: calc(480px * var(--k)); }
+.front-menu .hard-does { max-width: none; white-space: nowrap; padding-bottom: calc(6px * var(--k)); }
 .front-menu [data-region="streaks"] { padding-bottom: calc(8px * var(--k)); }
 .new-run-start { padding-bottom: calc(6px * var(--k)); }
 .front-small { gap: calc(16px * var(--k)); }
@@ -635,7 +634,7 @@ export function installRunCss(doc: Document | undefined = globalThis.document): 
   installed = true;
   const el = doc.createElement("style");
   el.id = "yard-run";
-  el.textContent = RUN_CSS + TEACH_CSS + HUB_CSS + HIS_CSS;
+  el.textContent = RUN_CSS + TEACH_CSS + HUB_CSS + PAD_CSS + HIS_CSS;
   doc.head.appendChild(el);
 }
 

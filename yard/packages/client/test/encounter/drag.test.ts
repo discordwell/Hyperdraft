@@ -50,7 +50,7 @@ describe("dragging a card", () => {
   // Regression (a player, 2026-12-23): in the Wake a Jab let go on the place that asks for lips was played at the mourner, for 6.
   it("sends a card home from a place it does not fit, a mourner's or a step's", () => {
     const { store } = testStore();
-    store.load(firstTurnSession(noir, "the_wake_for_augie_sloane" as never));
+    store.load(firstTurnSession(noir, "the_wake_for_augie_sloane" as never, { cards: ["jab"] }));
     const m = encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!;
     const home = { zone: null, target: null };
     const asks = enc(store).enemies.map((e) => ({ uid: e.uid, symbol: e.answer!.symbol! }));

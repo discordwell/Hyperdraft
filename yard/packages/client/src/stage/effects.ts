@@ -54,6 +54,8 @@ export function inkFill(): ColorMatrixFilter {
 }
 
 const INK = pixiColor(skin.color.ink);
+/** The dark a lost fight ends in: ink with the light gone from it, as Room 9 begins and as a boss comes out of (encounter/BossComes.tsx). */
+const DARK = [16, 8, 0].reduce((sum, at) => sum + (Math.round(((INK >> at) & 255) * 0.4) << at), 0);
 const PAPER = pixiColor(skin.color.paper);
 const DUST = pixiColor(skin.stage.shadow);
 
@@ -335,6 +337,6 @@ export class FxLayer {
     if (r >= far) return;
     // The ink outside the opening, as one wide ring: a hole cut larger than its shape fills the whole shape.
     const outer = far + 16;
-    c.circle(cx, cy, (r + outer) / 2).stroke({ color: INK, width: outer - r });
+    c.circle(cx, cy, (r + outer) / 2).stroke({ color: DARK, width: outer - r });
   }
 }
