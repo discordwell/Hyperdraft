@@ -15,7 +15,7 @@ import { keptData } from "../mechanics/course/keepsakes.ts";
 import { look } from "./art.tsx";
 import { hintNow, hintsAfter } from "./hints.tsx";
 import { sayFor } from "./phone/words.tsx";
-import type { GuideId, Model, Shape } from "./shape.tsx";
+import type { HintId, Model, Shape } from "./shape.tsx";
 import { CONTROL } from "./shape.tsx";
 import { pinnedOf } from "./skin.tsx";
 import { pictured } from "./skin/still.ts";
@@ -93,7 +93,7 @@ export function why(m: Model): WhyState | null {
 }
 
 /** Where each step of the guide points: the course's first block, Work, the seam's chip over its face. */
-const GUIDE_AT: Readonly<Record<GuideId, string>> = { lay: '[data-block="0"]', work: `[data-control="${CONTROL.work}"]`, dig: "[data-seam-row]" };
+const GUIDE_AT: Readonly<Record<HintId, string>> = { lay: '[data-block="0"]', work: `[data-control="${CONTROL.work}"]`, dig: "[data-seam-row]" };
 
 /**
  * What the guide's words keep off: the bar over the page, every figure, its plate and marks, the line spoken over the

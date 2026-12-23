@@ -18,7 +18,7 @@ import { placeOfAct } from "../grid.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { foeFigure } from "../shape.tsx";
-import { courseOf, darkLine, encounterOf, playedGame } from "../table.tsx";
+import { courseOf, darkLine, encounterOf, marksOf, playedGame } from "../table.tsx";
 import { script } from "./scripted.ts";
 
 const frames = script(null).frames;
@@ -99,5 +99,18 @@ describe("what the dark does here", () => {
     }
     expect(wrong).toEqual([]);
     for (const [place, n] of Object.entries(seen)) expect(n, place).toBeGreaterThan(0);
+  });
+
+  // 2026-12-23, as asked: "On the page: an icon and its number. No sentence beside it, however short." and "Pointing at it
+  // ... explains it, in one or two plain sentences".
+  it("is told on the page by its sign alone, and in words under the pointer", () => {
+    const f = frames.find((x) => x.save !== null && /^encounter-/.test(x.id) && placeOfAct((x.save as DelveState).inner.run.act) === "fell" && courseOf(engine.observe(x.save as DelveState))?.foes.some((e) => !e.lit));
+    const s = f!.save as DelveState;
+    for (const at of FORMS) {
+      const read = page(s, at).replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]*>/g, "\n");
+      expect(read, at.form).not.toMatch(/can't see|only a wall|in the dark/i);
+    }
+    const foe = courseOf(engine.observe(s))!.foes.find((e) => !e.lit)!;
+    expect(marksOf(foe, "fell").find((k) => k.glyph === "dark")!.tip.line).toMatch(/can't see what it will do.*only a wall stops its hits/);
   });
 });
