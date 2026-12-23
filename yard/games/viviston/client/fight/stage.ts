@@ -158,7 +158,7 @@ const peopleOf = (kind: string): People => knownOf(kind) ?? "melk";
 /** Between where the palms of resting hands lie on her back, in dots of the page as it is drawn: before that there is no room for the arm, behind it her head slopes down. */
 const BACKS = { from: 552, to: 1376 };
 /** How far over her back a hand hangs from an arm that stands ready, and how much lower it has sunk when it has no strength left (asked for so, 2026-12-23). How far beside its palm such an arm leaves her. */
-const TALL = 120, SINKS = 84, LOWERS = 16, STOOD = 136, /** and how much higher a hand with a part begins, that hangs from it */ BEARS = 14, /** where a name stands over its palm */ NAMED = { x: -34, y: -62 }, /** so far apart they have all the room they want, and so near they have the least */ APART = { wide: 150, close: 84 }, /** how far one comes up that is pointed at, and how wide its words may be */ HEAVES = 34, SAYS = 190;
+const TALL = 120, /** and the bend of its arm over its palm */ BENT = 46, SINKS = 84, LOWERS = 16, STOOD = 136, /** and how much higher a hand with a part begins, that hangs from it */ BEARS = 14, /** where a name stands over its palm */ NAMED = { x: -34, y: -62 }, /** so far apart they have all the room they want, and so near they have the least */ APART = { wide: 150, close: 84 }, /** how far one comes up that is pointed at, and how wide its words may be */ HEAVES = 34, SAYS = 190;
 /** How far beside what it holds an arm leaves her that comes from below: that guards, or is on a wound. And on a body with no roots there, how far under the middle of the rib. */
 const BELOW = { guards: 196, tends: 118, y: 74 };
 /** So high it stands at least, whatever hangs over it. */
@@ -680,12 +680,15 @@ export class Stage {
       const low = off.flatMap((o) => { const q = at.get(o.id) as Spot, r = this.bulk(o), near = r + this.bulk(f), dx = p.x - q.x; return o === f || (o.rib !== null && moved(o)) ? [] : this.great(o) ? (dx > -near ? [q.y + (dx < near ? 1 : /* its hull goes up from there */ -0.2) * r] : []) : Math.abs(dx) < near + 20 * this.k ? [q.y + r + 34 * this.k] : []; });
       at.set(f.id, { x: p.x, y: Math.min(p.y, Math.max(p.y - 84 * this.k, ...low.map((y) => y + this.bulk(f) + 26 * this.k))) });
     }
-    // No ship lies on the name of a hand that rests under it, with its hull or with the words under it: it hangs so much higher, as far as there is room for what stands over it (asked for so, 2026-12-23).
-    if (this.trial) for (const f of off) {
-      if ((f.rib !== null && moved(f)) || this.great(f)) continue;
-      const p = at.get(f.id) as Spot, r = this.bulk(f), bow = this.keel(f), words = rules.caught(v, f) ? -Infinity : p.y + r + (this.lowName() + 14) * this.z;
-      const short = this.called.map((q) => { const top = q.y - q.r - 6 * this.z, dx = q.x - p.x, hull = Math.abs(dx) > Math.abs(bow.x) + q.half ? -Infinity : p.y + Math.max(...[-1, 1].map((e) => (Math.max(-1, Math.min(1, (dx + e * q.half) / bow.x)) * bow.y))) + 0.3 * r; return Math.max(hull, Math.abs(dx) < q.half + 62 * this.z ? words : -Infinity) - top; });
-      at.set(f.id, { x: p.x, y: p.y - Math.max(0, Math.min(Math.max(...short, 0), p.y - this.bar - r - 29 * this.z)) });
+    // No ship lies on an arm that rests under it or on its name, with its hull or with the words under it: it hangs so much higher, as far as there is room for what stands over it. A caught one hung so low that they had to crouch (asked for so, 2026-12-23).
+    if (this.trial) {
+      const tops = [...this.called.map((q) => ({ x: q.x, half: q.half, y: q.y - q.r })), ...v.arms.flatMap((a) => { const slot = a.on !== null || benched(a) ? undefined : this.home.get(`slot${a.id}`), back = slot === undefined ? null : this.o.her.under(slot.x); return slot === undefined || back === null ? [] : [{ x: slot.x - 0.36 * STOOD * this.k, half: 0.6 * STOOD * this.k, y: back.y - (TALL + BENT) * this.k }]; })];
+      for (const f of off) {
+        if ((f.rib !== null && moved(f)) || this.great(f)) continue;
+        const p = at.get(f.id) as Spot, r = this.bulk(f), bow = this.keel(f), words = rules.caught(v, f) ? -Infinity : p.y + r + (this.lowName() + 14) * this.z;
+        const short = tops.map((q) => { const dx = q.x - p.x, hull = Math.abs(dx) > Math.abs(bow.x) + q.half ? -Infinity : p.y + Math.max(...[-1, 1].map((e) => Math.max(-1, Math.min(1, (dx + e * q.half) / bow.x)) * bow.y)) + 0.4 * r; return Math.max(hull, Math.abs(dx) < q.half + 62 * this.z ? words : -Infinity) - q.y + 8 * this.z; });
+        at.set(f.id, { x: p.x, y: p.y - Math.max(0, Math.min(Math.max(...short, 0), p.y - this.bar - r - 29 * this.z)) });
+      }
     }
     // While a hand is up nothing that could take it moves.
     if (this.grab !== null) for (const f of off) { const p = this.still.get(f.id); if (p !== undefined && !moved(f) && f.id !== this.grab.id && at.has(f.id)) at.set(f.id, { ...p }); }
