@@ -43,7 +43,7 @@ export const passes = (end: Tried, foe: string, rib: number): boolean => end.eve
 /** A ship whose shots grow with every hand on it: how large this hand makes them, said before it is let go of (asked for so by a tester, 2026-12-22). */
 function louder(was: Foe, is: Foe, caught: boolean): string {
   const most = (f: Foe): number => Math.max(0, ...f.acts.map((a) => (a.t === "shot" && (a.in ?? 0) <= 0 && (!caught || a.always === true) ? (a.n ?? 0) : 0)));
-  return most(was) > 0 && most(is) > most(was) ? `. Its shots grow to ${most(is)}.` : "";
+  return most(was) > 0 && most(is) > most(was) ? `. Its blows grow to ${most(is)}.` : "";
 }
 
 const THINGS: Readonly<Record<string, string>> = { crate: "container", wreck: "wreck", shell: "slug", plate: "plate" };
@@ -78,7 +78,7 @@ export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rul
     case "use": return loses("Use");
     // What costs a hand its turn is said while it is still in the air (asked for so by the lead, 2026-12-22).
     case "drop": return done(m.who) ? "This hand lets go, and is done for this turn" : "This hand lets go";
-    case "put": return end !== null && foeOf(before, m.who) !== undefined && passes(end, m.who, Number(m.to?.slice(1))) ? "Stands here. Its own shot passes it." : "Stands here";
+    case "put": return end !== null && foeOf(before, m.who) !== undefined && passes(end, m.who, Number(m.to?.slice(1))) ? "Stands here. Its own blow passes it." : "Stands here";
     case "sit": { const a = handOf(it.state, m.who), arm = a === undefined ? null : rules.arm(it.state, a); return arm === null ? "Sits here" : `Sits in ${arm.name}`; }
     case "pass": { const [, taker = "", , giver = ""] = m.key.split(":"); return done(taker) && done(giver) ? "Takes it over. Both are done for this turn." : "Takes it over"; }
     // Both halves of it, before it is done (asked for so by the lead, 2026-12-22: "Frees the Picket. Holds: 9 of 12.").

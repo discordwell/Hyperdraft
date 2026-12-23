@@ -50,8 +50,8 @@ export const newborn = part({
   text: "Born in this fight. Gone when it is over.",
   job: "a hand she did not have this morning",
   own: {
-    name: "Old Reflexes", text: "While it holds, it shoots the weakest ship each turn, for the largest shot it had as a ship.",
-    now: { text: "Shoots for {most}.", n: (_c, a) => ({ most: num(a.ever["most"]) }) },
+    name: "Old Reflexes", text: "While it holds, it strikes the weakest ship each turn, for the largest blow it had as a ship.",
+    now: { text: "Strikes for {most}.", n: (_c, a) => ({ most: num(a.ever["most"]) }) },
     on: {
       after: (c, a) => {
         const f = a.on === null ? undefined : c.weakest();
@@ -98,7 +98,7 @@ export const nip = part({
 export const takeThis = part({
   id: "takeThis", name: "Wound Lifter", family: "grown", rarity: "uncommon", looks: "claw", grip: 2, places: 1, n: {},
   text: "Can throw a wound at a ship in the turn it grabs it. The wound closes by what the ship loses.",
-  job: "the shot she did not stop is the one she sends back",
+  job: "the blow she did not stop is the one she sends back",
   on: {
     flies: (_c, _a, _n, id) => (isWound(id) ? true : undefined),
     again: (_c, _a, _n, id) => isWound(id),
@@ -127,7 +127,7 @@ const eats = (c: C, a: Hand, x: number, dead?: string): void => {
 };
 export const secondBreakfast = part({
   id: "secondBreakfast", name: "Feeding Palm", family: "grown", rarity: "uncommon", looks: "maw", grip: 2, places: 1, n: { each: 2 },
-  text: "She gets as blood what it squeezes off a ship, container, wreck or slug.",
+  text: "She gets as blood what it squeezes off a ship, container, wreck or missile.",
   job: "eats in the middle of a fight, and eats the pay",
   on: {
     work: (c, a, _n, id, g) => {
@@ -169,7 +169,7 @@ export const giveAHand = part({
     weight: (c, _a, n, w, id) => { const b = c.hand(id); return b && b.on === null ? Math.max(w, b.grip * n.x) : w; },
   },
   own: {
-    name: "Clinging Limb", grip: 4, text: "Instead: can throw another empty hand for {x:times} that hand's grip. The thrown hand then holds the ship it hit, or its wreck.",
+    name: "Clinging Limb", grip: 4, text: "Instead: can throw another empty hand for {x:times} that hand's grip. The thrown hand then holds that ship, or its wreck.",
     on: {
       comesBack: (c, _a, _n, id) => (c.hand(id) ? "hand" : undefined),
       anyBroke: (c, a, _n, what) => noted(c, a, what),
@@ -204,7 +204,7 @@ export const idleHands = part({
   },
   own: { name: "All Tendons", text: "Every other empty hand stays and gains so, too.", on: { staysOther: (c, a, _n, b) => waiting(c, a) && b.on === null && !b.acted && !b.limp } },
   metal: {
-    name: "Release Blow", grip: 3, n: { start: 3 }, text: "Can hit a ship for all its grip. Then its grip is {start} again, and it stays.",
+    name: "Open Swing", grip: 3, n: { start: 3 }, text: "Can hit a ship for all its grip. Then its grip is {start} again, and it stays.",
     on: {
       strike: (c, a, n, id) => {
         const f = c.foe(id);
@@ -304,14 +304,14 @@ const crowd = (c: C, id: string, far: boolean): number => {
 };
 export const heaveHo = part({
   id: "heaveHo", name: "Linked Shoulder", family: "grown", rarity: "uncommon", looks: "rib", grip: 3, places: 1, n: { more: 5 },
-  text: "Its throw hits {more} harder for each hand on what it throws, this one too.",
-  job: "a crowd into one blow",
+  text: "Its throw hurts {more} more for each hand on what it throws, this one too.",
+  job: "a crowd into one throw",
   on: {
     weight: (c, a, n, w, id) => (c.holders(id).find((b) => has(b, "heaveHo") && throwing(b))?.id === a.id ? w + n.more * crowd(c, id, has(a, "heaveHo", "own")) : w),
   },
   own: { name: "Whole Chain", grip: 4, text: "And {more} harder for each hand that holds one of those hands, all down the chain." },
   metal: {
-    name: "Follow-Through", grip: 4, text: "Those hands then hold the ship it hit. If it broke, the strongest holds its wreck.",
+    name: "Follow-Through", grip: 4, text: "Those hands then hold the ship it was thrown at. If it broke, the strongest holds its wreck.",
     on: {
       letGo: (c, a, _n, l) => {
         if (l.why !== "throw") return;
@@ -334,8 +334,8 @@ export const heaveHo = part({
 
 export const fatLip = part({
   id: "fatLip", name: "Callus", family: "grown", rarity: "uncommon", looks: "tongue", grip: 3, places: 1, n: { cost: 1 },
-  text: "Shots make a ship, container, wreck or slug it holds larger, not smaller. Each shot costs this hand {cost} grip.",
-  job: "turns being hit into a number",
+  text: "Blows make a ship, container, wreck or missile it holds larger, not smaller. Each costs this hand {cost} grip.",
+  job: "turns being struck into a number",
   on: {
     stop: (_c, _a, _n, h) => {
       h.loss = -h.n;
@@ -348,11 +348,11 @@ export const fatLip = part({
     },
   },
   own: {
-    name: "Worked Callus", grip: 5, text: "Each turn, a container, wreck or slug it holds grows by the grip of the other hands on it.",
+    name: "Worked Callus", grip: 5, text: "Each turn, a container, wreck or missile it holds grows by the grip of the other hands on it.",
     on: { work: (c, a, _n, id) => { const x = c.thing(id); if (x) c.grow(x, c.gripOn(id) - c.power(a), a.id); } },
   },
   // Two, not one (the lead, 2026-12-22).
-  metal: { name: "Splinters", grip: 4, n: { cost: 2 }, text: "The ship that fired loses as much." },
+  metal: { name: "Rebound", grip: 4, n: { cost: 2 }, text: "The ship that struck loses as much." },
 });
 
 // ---------------------------------------------------------------------------
@@ -369,7 +369,7 @@ const delivers = (c: C, a: Hand, rib: number, was: number): void => {
 export const midwife = part({
   id: "midwife", name: "Scar Bud", family: "grown", rarity: "rare", looks: "gland", grip: 3, places: 1, n: {},
   text: "When a wound it holds closes, a new hand comes for this fight, its grip as large as the wound was.",
-  job: "the only reason to want to be hit hard",
+  job: "the only reason to want to be struck hard",
   on: { closed: (c, a, _n, rib, was) => delivers(c, a, rib, was) },
   own: { name: "Scar Memory", grip: 5, text: "That hand comes holding the ship that made the wound." },
   metal: { name: "Any Scar", grip: 5, text: "While it holds, a wound that closes in any other hand brings one, too.", on: { anyClosed: (c, a, _n, rib, was, held) => { if (held && a.on !== null) delivers(c, a, rib, was); } } },
@@ -378,7 +378,7 @@ export const midwife = part({
 export const badBlood = part({
   id: "badBlood", name: "Shared Vein", family: "grown", rarity: "rare", looks: "heart", grip: 3, places: 1, n: {},
   text: "While it holds, every ship is hurt by as much as she bleeds.",
-  job: "an open wound as the best gun she has",
+  job: "an open wound as the best weapon she has",
   on: { bled: (c, a, _n, x) => { if (a.on !== null) for (const f of c.s.foes.slice()) c.hurt(f, x, a); } },
   own: { name: "Return Flow", grip: 4, text: "When a ship bleeds, she gets that much blood.", on: { anyHurt: (c, a, _n, f, x, by) => { if (a.on !== null && by === "bleeding") c.heal(took(f, x)); } } },
   metal: {
@@ -429,7 +429,7 @@ export const phantomLimb = part({
 
 export const tantrum = part({
   id: "tantrum", name: "Spasm", family: "grown", rarity: "rare", looks: "arm", grip: 3, places: 1, n: { twice: 2 },
-  text: "While it holds, a container, wreck, slug or caught ship that another hand lets go of is thrown at the weakest ship.",
+  text: "While it holds, a container, wreck, missile or caught ship that another hand lets go of is thrown at the weakest ship.",
   job: "every slip is a throw, and nothing can be put down",
   on: {
     otherLetGo: (c, a, n, _b, l) => {
@@ -441,9 +441,9 @@ export const tantrum = part({
       if (to) c.hurl(l.id, to.id, has(a, "tantrum", "own") && l.why === "slip" ? n.twice : 1);
     },
   },
-  own: { name: "Slip Spasm", grip: 5, text: "If the hand slipped, it hits {twice:times} as hard." },
+  own: { name: "Slip Spasm", grip: 5, text: "After a slip, {twice:times} as large." },
   metal: {
-    name: "Full Spasm", grip: 4, text: "When it grabs, every container, wreck and slug adrift is thrown so, too.",
+    name: "Full Spasm", grip: 4, text: "When it grabs, every container, wreck and missile adrift is thrown so, too.",
     on: {
       grab: (c) => {
         for (const x of c.adrift().slice()) {
@@ -477,7 +477,7 @@ export const ticklishBit = part({
       c.draw(gone.length + 1 + n.more);
     },
   },
-  own: { name: "Lingering Hold", grip: 4, text: "Containers, wrecks and slugs let go of so stay put until the next turn ends." },
+  own: { name: "Lingering Hold", grip: 4, text: "Containers, wrecks and missiles let go of so stay put until the next turn ends." },
   metal: { name: "Kickback", grip: 4, text: "A ship let go of so is hurt by the grip that was on it." },
 });
 
@@ -535,7 +535,7 @@ export const welcomeAboard = part({
       boards(c, a, { id: what.id, of: what.of ?? "", grip: what.pull >= NEVER ? what.n : what.pull, most: what.most });
     },
   },
-  own: { name: "Old Reflexes", text: "Each turn that hand holds, it fires that ship's largest shot at the weakest ship." },
+  own: { name: "Old Reflexes", text: "Each turn that hand holds, it strikes the weakest ship with that ship's largest blow." },
   metal: {
     name: "Early Graft", text: "The ship is a hand once its hull is less than its pull.",
     on: {
@@ -579,7 +579,7 @@ export const growingPains = part({
   },
   own: { name: "Settled Form", grip: 4, text: "If it holds when the fight ends, it stays that copy for good." },
   metal: {
-    name: "Borrowed Form", grip: 4, text: "When it grabs a ship, it fires that ship's shots at the weakest ship each turn.",
+    name: "Borrowed Form", grip: 4, text: "When it grabs a ship, it strikes the weakest ship with that ship's blows each turn.",
     on: { foesDone: (c, a) => { for (const id of c.held(a).slice()) { const f = c.foe(id); if (f) c.firesAt(f); } } },
   },
 });

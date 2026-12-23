@@ -12,7 +12,7 @@ import { ask, board, end, events, K, press } from "./board.ts";
 type Seen = { readonly t: string; readonly id?: string; readonly by?: string; readonly act?: string };
 /** What a ship's line must say of a thing it does, by the event it makes. A thing that is not here is one no caught ship may do. */
 const SAID: Readonly<Record<string, RegExp>> = {
-  graze: /burns us/i, shot: /fires/i, mend: /mends/i, blast: /goes off/i, call: /comes/i,
+  graze: /burns us/i, shot: /strikes/i, mend: /mends/i, blast: /goes off/i, call: /comes/i,
   tidy: /passes over/i, shrug: /nothing hurts it/i, noThrowing: /forbids/i, noHolding: /forbids/i, noSqueezing: /forbids/i,
 };
 const SHOTS: readonly string[] = ["wound", "block", "blank", "unknown"];
@@ -91,7 +91,7 @@ it("a window that is said to be lit next is, and no other that stands there, als
   for (let i = 0; i < 9; i++) {
     const then = end(s), said = marked(s, "load"), were = new Set(windows(s).map((f) => f.id));
     for (const f of windows(s)) if (!marked(s, "shot").includes(f.id)) expect([s.turn, f.id, marked(then, "shot").includes(f.id)]).toEqual([s.turn, f.id, said.includes(f.id)]);
-    for (const f of windows(s)) expect([s.turn, f.id, /Shoots/.test(tell(K, s, f.id).next ?? "")]).toEqual([s.turn, f.id, marked(then, "shot").includes(f.id)]);
+    for (const f of windows(s)) expect([s.turn, f.id, /Strikes/.test(tell(K, s, f.id).next ?? "")]).toEqual([s.turn, f.id, marked(then, "shot").includes(f.id)]);
     expect(marked(then, "shot").filter((id) => were.has(id)).length).toBeGreaterThan(0);
     s = then;
   }

@@ -56,7 +56,7 @@ test("the words of every part, in every way, stand on every card and strip that 
 });
 // In letters of 14 it takes a line more, as the browser drew it, and the last of its words lay under the edge.
 test("the Second Lance on a small card is written small enough for all of its lines", () => {
-  const it = everyFace.find((f) => f.way === "Answers Fire");
+  const it = everyFace.find((f) => f.way === "Answers Blows");
   expect(it?.name).toBe("Second Lance");
   if (it !== undefined) expect(letters(it, 152, 215, 9)).toBeLessThan(14);
 });

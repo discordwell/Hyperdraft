@@ -35,11 +35,11 @@ export const PEOPLE = {
   },
   ulla: {
     name: "Ulla Brandt", was: "was a mooring point, eleven years", from: "hard",
-    habit: "Never lets go of anything first.",
-    aboard: "She shook our hand at four o'clock. It's gone six.",
-    leaves: "She had hold of the airlock for two days.",
-    look: "A terrato. For eleven years ships were tied up to her.",
-    pic: "a terrato, Ulla Brandt, who for eleven years was a mooring point and held ships fast to a quay by herself, sixty, very upright, her pale grey skin worn smooth in deep rings round all four tentacles where the hawsers ran. A long, weathered, stubborn, handsome face, a thick grey plait. A heavy, dark blue, quilted long waistcoat with horn buttons. Two of the tentacles are wound, turn over turn, round a thick length of old steel hawser; she has not noticed that it is not tied to anything.",
+    habit: "Never lets go of anything first. She'd miss something.",
+    aboard: "She shook thirty of our hands at once at four. It's gone six.",
+    leaves: "She had hold of the airlock for two days. Nobody wanted her to stop.",
+    look: "A terrato. For eleven years ships were tied up to her, six at a time, and she knew every crew by name.",
+    pic: "Ulla Brandt, a terrato who for eleven years was a mooring point: a living knot of dozens of tentacles, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, and deep in the coils the long, weathered, handsome face of a woman of sixty with a thick grey plait, beaming. Pale grey skin worn smooth in deep rings round the four great ones where the hawsers ran. Dozens of the thin ones are each wound round something different, rope, rail, ring, and none of them is letting go.",
   },
   keepDry: {
     name: "Keep Dry", was: "a Melk, who came for a container and stayed", from: "hard",
@@ -91,14 +91,15 @@ export const PEOPLE = {
   },
 
   // The great ones.
-  // Terratos, and the word: asked for so by the owner, 2026-12-23.
+  // Terratos, and the word, and what one is: "like a humanoid ball of tentacles", deeply inhuman, still a person, and visibly
+  // having a good time. Asked for so by the owner, 2026-12-23. The other three are Ulla, Fourth Gate and Little Norm.
   bernadette: {
     name: "Bernadette Sloan", was: "a rigger, Viviston docks, licensed", from: "boss", great: true,
-    habit: "One lift, of anything, however heavy. Then she has her break.",
-    aboard: "They had me down as equipment.",
-    leaves: "There's work going on the east dock, she says.",
-    look: "A terrato: four tentacles, and a licence for each.",
-    pic: "Bernadette Sloan, a terrato and a rigger, a woman of forty with a broad, calm, weathered face, a broken nose and black hair tied back: a powerful human torso and four very large tentacles, two from the shoulders and two from the hips, slate-grey with old white scars, along the inner side one row of broad flat pads. A worn work vest of grey and faded orange with tether rings and tools. One tentacle lies round a small orange container.",
+    habit: "One lift, of anything, however heavy, and she laughs all the way through it. Then she has her break.",
+    aboard: "They had me down as equipment. Best month I've had.",
+    leaves: "She hugged all four hundred of us at once. She can.",
+    look: "A terrato: some sixty tentacles, four of them twenty metres long, and a broad face in the middle that's enjoying all of it.",
+    pic: "Bernadette Sloan, a terrato and a rigger: a living knot of dozens of tentacles, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, and deep in the coils the broad, weathered, delighted face of a woman of forty with a broken nose, laughing at something. Slate-grey skin with old white scars, broad flat pads along the inner sides. Tether rings and a tool belt in faded orange wound in among the coils, a small orange container held lightly in one of the four.",
   },
   // The name and the fingers: asked for so by the owner, 2026-12-23.
   obuya: {
@@ -227,11 +228,11 @@ export const PEOPLE = {
   },
   warden: {
     name: "Fourth Gate", was: "one of the Court's gates, for sixty years", from: "anywhere",
-    habit: "Stands in front of one rib and can't be moved off it.",
-    aboard: "Where do I stand? I'd like to be told where to stand.",
-    leaves: "He asked who'd be standing there. We said we would.",
-    look: "A terrato. He stood in a door at the Court for sixty years, and was the door.",
-    pic: "a terrato called Fourth Gate, who served a foreign court for sixty years as a gate, and was good at it, ninety and perfectly upright, with long dark tentacles, the upper two crossed before his chest and the lower two crossed below, exactly symmetrically, as a gate is shut. A long, dark, grave, close-shaven face with white eyebrows, looking straight ahead. The remains of a high-collared livery in pale platinum grey, without a badge, brushed every morning. Only the tip of one tentacle has come loose and does not know where to go.",
+    habit: "Stands in front of one rib and can't be moved off it. He says the view's wonderful.",
+    aboard: "Sixty years I faced inwards. Put me where there's something to look at.",
+    leaves: "He waved with everything he's got. It went on for an hour.",
+    look: "A terrato. For sixty years he was a gate of the Court's, shut. He has been open ever since.",
+    pic: "Fourth Gate, a terrato who served the Court for sixty years as a gate: a living knot of dozens of tentacles, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, and deep in the coils the long, dark face of a man of ninety with white eyebrows, looking out with open, astonished pleasure. Dark skin. The four great ones still lie crossed, exactly symmetrically, as a gate is shut, with the remains of a pale high-collared livery round them, and all the thin ones have come loose and are reaching out to every side.",
   },
   sunny: {
     name: "Sunny Ramaswamy", was: "bookmaker, barred from nine moons", from: "anywhere",
@@ -260,11 +261,11 @@ export const PEOPLE = {
   },
   norm: {
     name: "Little Norm", was: "a foreman, who pushes ships because he likes it", from: "anywhere",
-    habit: "Shoves. Nothing's too big if he can get round behind it.",
-    aboard: "Is there anything you'd like moved? It can be big.",
-    leaves: "He did a lap round us on the way out.",
-    look: "A terrato, the largest there is. He was called Little before.",
-    pic: "Little Norm, a terrato and a foreman, the largest of them, past sixty, bald, with a short grey beard and a patient face: a human torso and four very large tentacles, two from the shoulders and two from the hips, red-brown, with one row of pale pads along the inner side. A padded, patched work vest with tether rings. The tip of one tentacle holds a tin mug.",
+    habit: "Shoves. Nothing's too big for him, and the big ones make his day.",
+    aboard: "Is there anything big you'd like moved? Do say yes.",
+    leaves: "He did three laps round us on the way out.",
+    look: "A terrato, the largest there is. He was called Little before, and he still enjoys that.",
+    pic: "Little Norm, a terrato and a foreman, the largest of them: a living knot of dozens of tentacles, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, and deep in the coils the round, bald, bearded face of a man past sixty, grinning with his eyes shut. Red-brown skin, pale pads along the inner sides. A patched work vest stretched over the thickest coils, a tin mug held in the tip of a thin one.",
   },
 } as const satisfies Record<string, Person>
 

@@ -32,7 +32,7 @@ export const palm = part({
     on: { power: (c, a, n, g, on) => (on !== null && c.holders(on).some((b) => b.card === "palm" && b.id !== a.id) ? g * n.x : g) },
   },
   metal: {
-    name: "Strike", text: "Can hit a ship for {hit:times} its grip instead of holding it.",
+    name: "Palm Heel", text: "Can hit a ship for {hit:times} its grip instead of holding it.",
     on: { strike: (c, a, n, id) => { const f = c.foe(id); if (f) c.hurt(f, c.power(a) * n.hit, a); } },
   },
 });
@@ -61,7 +61,7 @@ export const seam = part({
 
 export const sling = part({
   id: "sling", name: "Sling", family: "start", rarity: "starter", looks: "nerve", grip: 2, places: 1, n: {},
-  text: "Can throw a container, wreck or slug in the turn it grabs it.",
+  text: "Can throw a container, wreck or missile in the turn it grabs it.",
   job: "the only quick throw",
   on: { again: (c, _a, _n, id) => c.thing(id) !== undefined },
   own: {
@@ -109,7 +109,7 @@ const aimedAt = (c: C, rib: number): number => {
 };
 export const thickSkin = part({
   id: "thickSkin", name: "Bone Plate", family: "grown", rarity: "common", looks: "plate", grip: 3, places: 1, n: { plate: 7 },
-  text: "Can grab a bare rib: grows a plate of {plate} there. It stops shots, and can be thrown.",
+  text: "Can grab a bare rib: grows a plate of {plate} there. It stops blows, and can be thrown.",
   job: "armour out of nothing",
   on: {
     canGrab: (c, _a, _n, id) => (id[0] === "r" ? c.front(ribOf(id)) === undefined : undefined),
@@ -127,7 +127,7 @@ export const thickSkin = part({
     },
   },
   metal: {
-    name: "Fitted Plate", text: "The plate is as large as all shots and slugs aimed at that rib, if that is more.",
+    name: "Fitted Plate", text: "The plate is as large as all blows and missiles aimed at that rib, if that is more.",
     on: { grab: (c, a, n, id) => { if (id[0] === "r") c.guard(ribOf(id), Math.max(n.plate, aimedAt(c, ribOf(id))), { in: a }); } },
   },
 });
@@ -222,14 +222,14 @@ export const goodRiddance = part({
       },
     },
   },
-  metal: { name: "Recoil", grip: 2, text: "Its throws hit {each} harder for each of those hands.", on: { weight: (c, _, n, w) => w + n.each * letGos(c) } },
+  metal: { name: "Recoil", grip: 2, text: "Its throws hurt {each} more for each of those hands.", on: { weight: (c, _, n, w) => w + n.each * letGos(c) } },
 });
 
 /** Whether a wound grew by a hit from outside: not by her own hands. */
 const fromOutside = (by: string): boolean => by !== "self" && by[0] !== "a";
 export const cork = part({
   id: "cork", name: "Clot", family: "grown", rarity: "common", looks: "gland", grip: 2, places: 1, n: { loss: 1 },
-  text: "A wound it holds neither bleeds nor closes. This hand tires only when that rib is hit.",
+  text: "A wound it holds neither bleeds nor closes. This hand tires only when that rib is struck.",
   job: "keeps a wound for later",
   on: {
     work: (_c, _a, _n, id) => (isWound(id) ? 0 : undefined),
@@ -276,7 +276,7 @@ export const hug = part({
     },
   },
   own: { name: "Full Stall", grip: 5, n: { least: 0 }, text: "With no pull left, the ship stays caught for the rest of the fight, without a hand." },
-  metal: { name: "Smothered Fire", n: { shots: 1 }, text: "The ship's shots get smaller by as much." },
+  metal: { name: "Smothered Blows", n: { shots: 1 }, text: "The ship's blows get smaller by as much." },
 });
 
 export const holdStill = part({
@@ -379,7 +379,7 @@ export const handMeDown = part({
       c.draw(n.hands);
     },
   },
-  own: { name: "Added Weight", grip: 5, n: { grows: 1 }, text: "By the giver's grip a container, wreck or slug it takes so grows, a ship is hurt, and a wound closes." },
+  own: { name: "Added Weight", grip: 5, n: { grows: 1 }, text: "By the giver's grip a container, wreck or missile it takes so grows, a ship is hurt, and a wound closes." },
   metal: { name: "Added Grip", grip: 5, n: { takes: 1 }, text: "It adds the giver's grip to its own." },
 });
 
@@ -387,7 +387,7 @@ const GROWS = 5;
 const TIMES = 2;
 export const greenThumb = part({
   id: "greenThumb", name: "Growth Gland", family: "grown", rarity: "common", looks: "gland", grip: 3, places: 1, n: { x: GROWS, gain: 2, times: TIMES, second: GROWS * TIMES, third: GROWS * TIMES * TIMES },
-  text: "A container, wreck or slug it holds grows by {x} a turn.",
+  text: "A container, wreck or missile it holds grows by {x} a turn.",
   job: "the plain way to a big thing",
   on: { work: (c, a, n, id) => { const x = c.thing(id); if (x) c.grow(x, n.x, a.id); } },
   own: {
