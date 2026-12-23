@@ -5,8 +5,8 @@ export const LOOK_SIGNAL_CSS = `
 .lk-call { position: absolute; inset: 0; color: #fbefe3; text-shadow: ${DARK}; }
 .lk-call > header { position: absolute; left: 54px; top: 26px; width: 540px; } .lk-call h1 { font-size: 46px; line-height: 1.04; margin: 0 0 12px; } .lk-call p { font-size: 21px; line-height: 1.34; margin: 0; }
 .lk-call > .hf-choice { position: absolute; text-align: left; }
-.hf .lk-answer { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; box-shadow: none; text-align: inherit; color: inherit; font-family: var(--font-body); font-weight: 400; font-size: 17.4px; line-height: 1.26; text-shadow: inherit; outline-offset: 6px; }
-.lk-answer > b { display: block; font-family: var(--font-display); font-size: 22px; line-height: 1.12; margin-bottom: 4px; text-wrap: balance; } .lk-answer > em { display: block; font-style: normal; } .lk-answer > .hf-bad { color: var(--bad); } .lk-answer > .hf-good { color: var(--good); }
+.hf .lk-answer { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; box-shadow: none; text-align: inherit; color: inherit; font-family: var(--font-body); font-weight: 400; font-size: 18.2px; line-height: 1.25; text-shadow: inherit; outline-offset: 6px; }
+.lk-answer > b { display: block; font-family: var(--font-display); font-size: 23px; line-height: 1.12; margin-bottom: 4px; text-wrap: balance; } .lk-answer > em { display: block; font-style: normal; } .lk-answer > .hf-bad { color: var(--bad); } .lk-answer > .hf-good { color: var(--good); }
 .lk-zone { position: absolute; }
 .lk-answer { transition: opacity .14s; } :is([data-pulls="has"], [data-pulls="does"]) .hf .lk-answer { opacity: .14; } [data-pulls="does"] .hf .lk-answer { pointer-events: none; }
 .hf:has(.lk-call) .hf-foot button { background: rgba(20, 6, 22, .62); color: #fbefe3; border: 1.5px solid #8d7480; box-shadow: none; } .hf:has(.lk-call) .hf-foot button:is(:hover, :focus-visible) { border-color: #fbefe3; }

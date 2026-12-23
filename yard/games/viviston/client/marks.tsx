@@ -96,7 +96,7 @@ export function StopBadge({ kind, size, className, whose }: { readonly kind: Sto
 // (asked for by the lead, 2026-12-23).
 
 /** The picture of somebody, and where their head is in it. The new look has its own of some (look/people.ts). */
-function seen(id: string): { readonly src: string | null; readonly head: (typeof HEADS)[string] | undefined } {
+export function seen(id: string): { readonly src: string | null; readonly head: (typeof HEADS)[string] | undefined } {
   const own = wanted ? paintedFace(id) : null;
   return own ?? { src: painted(`whole/${id}`), head: HEADS[id] };
 }
