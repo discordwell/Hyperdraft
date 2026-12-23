@@ -11,7 +11,6 @@
 .t-choice-one .scp-card { width: calc(var(--t-card-w) * 1.12); }
 .t-choice[data-at] .scp-card { width: calc(var(--t-card-w) * .84); } /* three in a row, under the cell */
 .t-table:has(.scp[data-phone]) .t-choice[data-at] .scp-card { width: calc(var(--t-card-w) * .96); }
-.t-choice-one:has(.scp-as-lie) { padding: 5px; background: none; box-shadow: none; }
 .scp-as-lie { position: relative; display: block; }
 .scp-as-lie b { position: absolute; right: 13%; bottom: 10%; left: 13%; padding: .25em 0; border-radius: 3px; background: #f2edda; color: #2f6d63; font: 700 calc(var(--t-card-w) * .13)/1.1 var(--t-display); text-align: center; }
 .t-announce-face .scp-card, .t-goes-on .scp-card { width: 100%; }
