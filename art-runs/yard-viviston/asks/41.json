@@ -121,6 +121,17 @@
   ]
  },
  {
+  "out": "../in/look/part-override.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of her hands holds up something it has taken, exactly as in the third reference: the same whole human hand with four fingers and one thumb, the same skin, the same forearm coming from the lower edge, thumb in front, fingers behind. What it holds is unmistakably a working piece of a warship torn out of it, as large as the hand or larger and seen whole; and it has already begun to belong to her: at its lower edge clean new skin has grown round it in a smooth tidy front, as in the second and third reference. No raw flesh, no blood, no wires hanging, no thread. The piece: Of another people than the olive plates: massive, square, black and slate, exact edges, one thin pale stepped line where it opens. a heavy square clamp, open to the left, that closes over the bow of a ship and steers it: two thick black jaws with flat faces, no teeth, and on its back one short upright pale slab as a rudder.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/part-hammer.jpg",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
   "out": "../in/look/part-flaying-edge.png",
   "size": "1024x1536",
   "transparent": true,
