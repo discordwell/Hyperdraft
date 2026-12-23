@@ -9,6 +9,7 @@ import { strideOf, strides } from "./strides.ts";
 import { BOUND, rigOf } from "./ride.ts";
 import { SIZES } from "../sizes.tsx";
 import { CUTS, FLAT_WHEELS } from "./gear-cuts.ts";
+import RUNNERS from "./runner-cuts.json" with { type: "json" };
 import STANDS from "./stands.json" with { type: "json" };
 import type { Gear, Going, Standing } from "./parts.ts";
 import { FULL_ENGINE, saltOf } from "./parts.ts";
@@ -272,6 +273,7 @@ function rider(id: string, sheet: Texture, group: Container): Run {
 /** A figure that runs on its own legs, whole, its drawing left out, while it does nothing but run. */
 function runs(id: string, sheet: Texture, group: Container, salt: number): Run {
   const drawn = strideOf(id);
+  if (drawn === undefined && rigOf(id) === "horse") return rider(id, sheet, group);
   const stand = drawn === undefined ? runner(sheet, group, salt) : strides(drawn, sheet, group, salt);
   return (g, _at, pose) => {
     group.visible = pose === "idle";
@@ -349,8 +351,9 @@ export function makeGear(): Gear {
     draw: (g) => cars?.draw(g),
     dress(who, art, layer, g, turned = false, man) {
       const id = paintedId(art.art);
-      const rides = id !== null && rigOf(id) === "horse";
-      const legs = id !== null && (rigOf(id) === "runner" || strideOf(id) !== undefined) ? runningSheet(id) : null;
+      const own = id !== null && (id in RUNNERS || strideOf(id) !== undefined);
+      const rides = id !== null && !own && rigOf(id) === "horse";
+      const legs = own ? runningSheet(id) : null;
       layer.visible = g.moving && (legs !== null || (rides ? horses !== null : ready));
       if (!layer.visible) return false;
       const at = g.standing.find((s) => s.id === who);

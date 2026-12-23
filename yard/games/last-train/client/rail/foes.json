@@ -33,7 +33,7 @@
   "night_herd": { "gait": "legs", "strikes": "right" },
   "night_rider": { "gait": "hooves", "strikes": "right" },
   "notice_imp": { "gait": "trolley" },
-  "outrider": { "gait": "hooves" },
+  "outrider": { "gait": "hooves", "rig": "horse" },
   "rail_gang": { "gait": "trolley" },
   "ramrod": { "gait": "hooves" },
   "repo_man": { "gait": "legs" },

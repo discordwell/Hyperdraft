@@ -1,10 +1,11 @@
-// A horse at the gallop: its own painted drawing, cut into a body and four legs (art/horses.py), each bent at its joints
+// A horse at the gallop: its own painted drawing, cut into a body and four legs (art/horses.py, art/runners.py), each bent at its joints
 // as one sheet of paint, so no joint shows. At the start of a bound it lies in the painting's own pixels. The pale rim
 // goes under all of it, piece by piece, where the shell would draw it round the drawing (actors.ts `keyline`).
 
 import { Container, Mesh, MeshGeometry, Texture } from "pixi.js";
 import { DRAW, INK } from "../skin.tsx";
 import { HORSES } from "./horse-cuts.ts";
+import CUTS from "./runner-cuts.json" with { type: "json" };
 
 const DEG = Math.PI / 180;
 const TURN = Math.PI * 2;
@@ -19,9 +20,12 @@ type Horse = {
   readonly order: readonly string[];
   readonly legs: Readonly<Record<string, Leg>>;
   /** What streams from it: past `x` the paint waves by `size`; and where its neck nods from. */
-  readonly tail: { readonly x: number; readonly size: number };
+  readonly tail: { readonly x: number; readonly size: number; readonly top?: number };
   readonly scarf?: { readonly x: number; readonly top: number; readonly foot: number; readonly size: number };
-  readonly neck: { readonly x: number; readonly y: number; readonly reach: number };
+  /** Its legs are painted at full stretch: how high it rises as they come under it, and how much shorter they stand there. */
+  readonly rise?: number;
+  readonly short?: number;
+  readonly neck: { readonly x: number; readonly y: number; readonly reach: number; readonly top?: number };
   /** A fire at each hoof: the piece it is cut as, the leg it goes with, and the heel it burns at (`cut` where it is painted). */
   readonly fires?: Readonly<Record<string, { readonly piece: string; readonly leg: string; readonly cut: readonly [number, number]; readonly heel: readonly [number, number] }>>;
 };
@@ -43,6 +47,20 @@ const RIDERS: Readonly<Record<string, Horse>> = {
     },
     tail: { x: 1110, size: 0.34 },
     neck: { x: 640, y: 500, reach: 260 },
+  },
+  outrider: {
+    order: ["farHind", "farFore", "body", "nearHind", "nearFore", "front"],
+    legs: {
+      nearFore: { hind: false, back: -62, fore: 0, late: 0, fold: 84, joints: [[592, 585, -0.95, 0.3, 40], [412, 645, -0.85, 0.52, 24], [312, 700, -0.8, 0.6, 14]] },
+      farFore: { hind: false, back: -62, fore: 0, late: 0.1, fold: 84, joints: [[545, 572, -0.97, 0.22, 34], [372, 592, -0.85, 0.52, 24], [266, 644, -0.8, 0.6, 14]] },
+      nearHind: { hind: true, back: 0, fore: 58, late: 0.04, fold: 46, joints: [[1085, 545, 0.62, 0.78, 70], [1236, 600, 0.85, 0.52, 24], [1376, 667, 0.9, 0.45, 14]] },
+      farHind: { hind: true, back: 0, fore: 58, late: 0.13, fold: 46, joints: [[1070, 585, 0.7, 0.7, 60], [1208, 652, 0.85, 0.52, 24], [1312, 709, 0.9, 0.45, 14]] },
+    },
+    tail: { x: 1110, size: 0.34, top: 356 },
+    scarf: { x: 850, top: 195, foot: 375, size: 0.11 },
+    neck: { x: 620, y: 520, reach: 260, top: 260 },
+    rise: 64,
+    short: 0.16,
   },
 };
 
@@ -68,7 +86,7 @@ class Sheet {
   private readonly now: Float32Array;
 
   constructor(texture: Texture, cut: readonly number[], cols: number, rows: number) {
-    const [sx, sy, sw, sh, x, y, k] = cut as readonly [number, number, number, number, number, number, number];
+    const [sx, sy, sw, sh, x, y, k = 1] = cut as readonly [number, number, number, number, number, number, number?];
     const n = (cols + 1) * (rows + 1);
     this.rest = new Float32Array(n * 2);
     this.now = new Float32Array(n * 2);
@@ -128,7 +146,7 @@ function swing(leg: Leg, by: Bend): (x: number, y: number, to: { x: number; y: n
 /** The horse `id` on `group`, in the px of its drawing: a function that stands it at `u` of its bound. */
 export function horse(id: string, sheet: Texture, group: Container): (u: number, rush: number) => void {
   const it = RIDERS[id]!;
-  const cuts = HORSES[id]!;
+  const cuts: Readonly<Record<string, { readonly paint: readonly number[]; readonly rim: readonly number[] }>> = id === "outrider" ? CUTS.outrider.cuts : HORSES[id]!;
   const laid = (["rim", "paint"] as const).flatMap((kind) =>
     it.order.map((name) => {
       const whole = name === "body";
@@ -139,16 +157,24 @@ export function horse(id: string, sheet: Texture, group: Container): (u: number,
       return { name, s };
     }),
   );
-  // What is only cut to lie over a leg (a boot, a saddlecloth) stays where it is painted.
+  // What is only cut to lie over a leg (a boot, a saddlecloth) stays on the body as it is painted.
   for (const { name, s } of laid) s.lay(() => {});
-  const { tail, scarf, neck } = it;
+  const { tail, scarf, neck, rise = 0, short = 0 } = it;
   return (u, rush) => {
     const stream = 1 + 0.5 * rush;
     const long = 1 + 0.12 * rush;
+    const up = (rise * (1 - Math.cos(u * TURN))) / 2;
     for (const { name, s } of laid) {
       const leg = it.legs[name];
       const fire = it.fires?.[name];
-      if (leg !== undefined) s.lay(swing(leg, bend(leg, u, long)));
+      if (leg !== undefined) {
+        const stand = swing(leg, bend(leg, u, long));
+        const hip = leg.joints[0][1];
+        s.lay((x, y, to) => {
+          stand(x, y, to);
+          to.y = hip + (to.y - hip) * (1 - short * smooth((to.y - hip - 60) / 200)) - up;
+        });
+      }
       else if (fire !== undefined) {
         // It burns at the hoof wherever that goes, and streams back from it, licking twice a bound.
         const leg = it.legs[fire.leg]!;
@@ -168,10 +194,15 @@ export function horse(id: string, sheet: Texture, group: Container): (u: number,
       } else if (name === "body") {
         s.lay((x, y, to) => {
           const t = x - tail.x;
-          if (t > 0) to.y += ((t * t) / 380) * tail.size * stream * Math.sin(TURN * (u - t / 900));
-          if (scarf !== undefined && x > scarf.x && x < 840) to.y += (((x - scarf.x) ** 2) / 190) * scarf.size * stream * smooth((y - scarf.top) / 40) * smooth((scarf.foot - y) / 40) * Math.sin(TURN * (u * 2 - x / 330));
-          const w = smooth((neck.x - x) / neck.reach) * smooth((neck.y + 60 - y) / 200);
+          if (t > 0) to.y += ((t * t) / 380) * tail.size * smooth((y - (tail.top ?? -100)) / 20) * stream * Math.sin(TURN * (u - t / 900));
+          if (scarf !== undefined && x > scarf.x) to.y += (((x - scarf.x) ** 2) / 190) * scarf.size * stream * smooth((y - scarf.top) / 30) * smooth((scarf.foot - y) / 25) * Math.sin(TURN * (u * 2 - x / 330));
+          const w = smooth((neck.x - x) / neck.reach) * smooth((neck.y + 60 - y) / 200) * smooth((y - (neck.top ?? -100)) / 40);
           if (w > 0) spin(to, neck.x, neck.y, 3.4 * DEG * w * Math.sin(TURN * (u + 0.12)));
+          to.y -= up;
+        });
+      } else if (rise > 0) {
+        s.lay((_x, y, to) => {
+          to.y = y - up;
         });
       }
     }
