@@ -2,7 +2,7 @@
 // the cost mark, a picture window (the game's picture, or its glyph on the card's ground), the rules text, and the
 // rarity on every face (BRIEF 5.14). The frame is the shell's; a game draws its own marks in the frame's slots
 // (`CardSlots`: the cost, the rarity, a band across the foot), and a null cost draws no mark. The text is the game's,
-// untouched; each keyword it defines prints in small caps and, pointed at, says what it means; `{glyph:<name>}` is
+// untouched; each keyword it defines prints bold and, pointed at, says what it means; `{glyph:<name>}` is
 // drawn as the glyph.
 //
 // The page contract (page.ts): `data-card` (its words count as a card's), `data-card-uid`, `data-card-zone`.
@@ -375,7 +375,7 @@ function TextGlyph(props: { readonly name: string; readonly size: number; readon
   );
 }
 
-/** Rules text with each keyword in small caps and each glyph drawn; with Names on, each glyph's name as `names` says. */
+/** Rules text with each keyword bold and each glyph drawn; with Names on, each glyph's name as `names` says. */
 /** How much of the title bar's right end the face's rarity mark takes: the game's mark's room, else the shell's corner's. */
 export function titleRoom(f: CardFace, w: number, slots: CardSlots | undefined): number {
   return slots?.rarityRoom?.(f, w) ?? rarityCornerRoom(f.rarity, w);

@@ -81,6 +81,19 @@ Under CONTINUE stands where the run is: "Act 1, stop 3, 41 health". The shell ha
 `<GoesOn going={going} />` (`src/app/GoesOn.tsx`) into that button, or beside it where the button has no room, and dresses it by
 `[data-region="goes-on"]`. It is kept in the save, so the title before the script says it too.
 
+## Letters
+
+On a desk nothing one has to read stands under 16 px in a window 1728 by 934, where the page is drawn 1.04 times its design.
+There the small sizes (`--fs-xs`, `--fs-sm`) are 15.5 px and a label's (`--fs-2xs`) is 13 (`METRICS.deskSize` in
+`src/theme/css.ts`); on a phone they are 12, 14 and 11.
+
+- A rule's word is as large as the sentence it is in, and bold (`.kw` in `src/ui/card/style.ts`). A game that marks one in its
+  own way says so for `.kw` in its own sheet.
+- The second number on a plate ("/70"), a chip's "2×" and a shield's number are 15.5 px at least. `least` in the skin's `plate`
+  sets another size.
+- `reads(face, w, h)` in the skin's `card` says how large a game keeps the name and the words of a card, before its picture.
+  Without it the words of a long card go down to 11 px.
+
 ## A card's face
 
 A face shares its height between its picture and its words (`fitText` in `src/ui/card/Card.tsx`). In order: the words stand at
