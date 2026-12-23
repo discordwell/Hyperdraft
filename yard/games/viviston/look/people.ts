@@ -14,12 +14,13 @@ type Painting = {
   /** Its name in `art/`, and how many dots it has. */ readonly file: string; readonly size: readonly [w: number, h: number];
   readonly over: Over; readonly round: Round;
   /** What no word and no container may lie over. */ readonly clear: Piece;
-  /** The terratos: they hold on to a hand and never stand in it (asked for so, 2026-12-23). */ readonly holds?: true;
 };
 /** Somebody cut free of the ground. `body`: what room is made for, if that is not all of them; the rest of them reaches out over the page. */
-export type Free = Painting & { readonly is: 'free'; readonly body?: Piece; readonly ends?: never };
-/** Somebody in their place, painted to all four edges. Mostly it `ends` in the dark, and goes on in the dark of the page; one that is light to its edge is a picture with edges of its own. */
-export type Place = Painting & { readonly is: 'place'; readonly ends: 'dark' | 'light'; /** Of a scene: all that has to be seen of it, so that no word lies there and no cut goes through it. */ readonly body?: Piece };
+export type Free = Painting & { readonly is: 'free'; readonly body?: Piece };
+/** Somebody in a picture painted to all four edges, each in a manner of its own. It is shown as it is and ends where it ends: no page lays a tint, a ground, a frame or a soft edge on it (asked for so, 2026-12-23). */
+export type Place = Painting & { readonly is: 'place';
+  /** All that has to be seen of it, so that no cut goes through it. */ readonly body?: Piece;
+  /** It is the picture of an object: nothing is ever cut off it, and it has a little black round it. */ readonly whole?: true };
 export type Shot = Free | Place;
 
 /** A bust as the first of them are painted: nothing lies over the face. */
@@ -30,7 +31,7 @@ const BUSTS: Readonly<Record<string, Shot>> = {
   ngaire: bust('ngaire', 791, 'below', [0.412, 0.195, 0.44]), agnieszka: bust('agnieszka', 729, 'below left right', [0.515, 0.307, 0.61]), petty: bust('petty', 680, 'below', [0.517, 0.27, 0.52]),
   lucian: bust('lucian', 671, 'below left right', [0.546, 0.262, 0.54]), usher: bust('usher', 700, 'below left right', [0.488, 0.185, 0.4]), fatoumata: bust('fatoumata', 617, 'below', [0.494, 0.4, 0.46]),
   sunny: bust('sunny', 617, 'below left right', [0.542, 0.7, 0.54]), wiebke: bust('wiebke', 660, 'below left right', [0.491, 0.27, 0.54]), junho: bust('junho', 563, 'none', [0.49, 0.2, 0.38]), szabo: bust('szabo', 746, 'below', [0.5, 0.19, 0.42]),
-  warden: { is: 'free', file: 'face-warden', size: [1300, 900], over: 'none', holds: true, round: [0.51, 0.175, 0.22], clear: [0.36, 0.08, 0.28, 0.2] },
+  warden: { is: 'free', file: 'face-warden', size: [1300, 900], over: 'none', round: [0.51, 0.175, 0.22], clear: [0.36, 0.08, 0.28, 0.2] },
 };
 /** Two paintings of one person: as they are `met`, at a dock and as they come aboard, and as they are seen `again`, on her own page and everywhere after. Of whoever has one it is both (asked for so, 2026-12-23). */
 export type Shots = { readonly met: Shot; readonly again: Shot };
