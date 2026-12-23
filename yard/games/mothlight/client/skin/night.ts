@@ -77,7 +77,7 @@ const HEAVEN = /* glsl */ `
   uniform vec3 zenith, upper, haze, moonColor;
   uniform vec4 moon;
   uniform vec2 thick;
-  uniform float cover, shine, blood, dawn, dark, clock;
+  uniform float cover, shine, blood, dawn, dark, clock, hushed;
   uniform sampler2D clouds;
   float moonAway(vec2 d) { return length(d - moon.xy) / moon.z; }
   vec3 moonTint() { return mix(moonColor, vec3(1., .07, .05), blood); }
@@ -91,7 +91,7 @@ const HEAVEN = /* glsl */ `
     float r = moonAway(d);
     vec3 m = moonTint();
     vec3 aura = mix(m, m * vec3(.42, .74, 1.12), .75 * (1. - blood));
-    c += aura * open * (.3 * exp(-max(r - .9, 0.) * 1.3) + .06 / (1. + r * r * .12));
+    c += aura * open * (1. - .4 * hushed) * (.3 * exp(-max(r - .9, 0.) * 1.3) + .06 / (1. + r * r * .12));
     vec2 q = vec2(d.x * .62, e * 1.7 + .13 / (e + .3));
     float v = texture2D(clouds, q + vec2(clock * .0035, 0.)).r * .64 + texture2D(clouds, q * 2.6 - vec2(clock * .006, .1)).r * .36;
     float k = smoothstep(thick.x, thick.y, v) * smoothstep(.0, .07, e);
@@ -126,7 +126,7 @@ const SKY = /* glsl */ `
     // The disc: its face, the shadow across it, and what burns round the edge once it is covered.
     float disc = 1. - smoothstep(.985, 1.012, r);
     vec2 on = (d - moon.xy) / moon.z;
-    vec3 lit = moonTint() * texture2D(face, on * .5 + .5).r * (.76 - .12 * r * r) * mix(1., .55, blood);
+    vec3 lit = moonTint() * texture2D(face, on * .5 + .5).r * (.76 - .12 * r * r) * mix(1., .55, blood) * mix(vec3(1.), vec3(.5, .6, .68), hushed);
     vec2 shade = on - vec2(.8, .6) * 2.12 * (1. - cover);
     float covered = 1. - smoothstep(.97, 1.03, length(shade));
     vec3 shadow = mix(vec3(.014, .008, .020), vec3(.0), gone * .95);
@@ -301,7 +301,7 @@ export function makeNight(act: number, beacons: number) {
   const heaven = {
     zenith: { value: hue(night.zenith) }, upper: { value: hue(night.upper) }, haze: { value: haze }, moonColor: { value: hue(night.moon) },
     moon: { value: new THREE.Vector4(night.at[0] / EYE, (night.at[1] - HORIZON) / EYE, night.size / EYE, 0) }, thick: { value: new THREE.Vector2(...night.cloud) },
-    cover: { value: 0 }, shine: { value: night.shine }, blood: { value: 0 }, dawn: { value: 0 }, dark: { value: 0 }, clock: { value: 0 }, clouds: { value: maps.clouds },
+    cover: { value: 0 }, shine: { value: night.shine }, blood: { value: 0 }, dawn: { value: 0 }, dark: { value: 0 }, clock: { value: 0 }, hushed: { value: 0 }, clouds: { value: maps.clouds },
   };
   const eye = { value: new THREE.Vector3(0, HORIZON, EYE) };
 
@@ -458,6 +458,7 @@ export function makeNight(act: number, beacons: number) {
     [(scene.fog as THREE.Fog).near, (scene.fog as THREE.Fog).far] = next === null ? [9, 74] : [7, 44];
   }
 
+  let hushedAt = -9;
   function set(f: Frame) {
     go(f.place);
     stand(f.near);
@@ -473,6 +474,10 @@ export function makeNight(act: number, beacons: number) {
     heaven.blood.value = f.blood;
     heaven.dawn.value = f.dawn;
     heaven.dark.value = f.dark;
+    // Over a fight the moon stands back, so that whoever fights is seen before it (the film's judge, 2026-12-23: blurred, "moon and cards come before the figures"). A red moon is a blow, and does not.
+    const hush = f.foes.length > 0 ? 1 - f.blood : 0, since = Math.abs(f.time - hushedAt);
+    heaven.hushed.value += (hush - heaven.hushed.value) * (since > 1 ? 1 : 1 - Math.exp(-3 * since));
+    hushedAt = f.time;
     // The window's own projection: z 0 fills the glass exactly, from wherever the eye stands.
     eye.value.set(f.sway, eyeHigh, EYE);
     camera.position.copy(eye.value);
