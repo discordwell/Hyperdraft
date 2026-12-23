@@ -121,7 +121,9 @@ const fogged = (o: MothObs | null | undefined): readonly number[] => (o == null 
 function shells(at: At): Ask[] {
   const [was, is] = [at.before, at.obs].map((o) => new Map((fightOf(o)?.enemies ?? []).map((x) => [x.uid, marksOf(o!, x.uid).some((m) => m.id === "shut")])));
   const turned = [...is!].filter(([uid, shut]) => was!.has(uid) && was!.get(uid) !== shut);
-  return turned[0] === undefined ? [] : [{ sound: turned[0][1] ? "shell.shuts" : "shell.opens" }];
+  if (turned[0] === undefined) return [];
+  // The lid is some way coming down (theatre.tsx eases it), and claps as it lands.
+  return turned[0][1] ? [{ sound: "shell.shuts", after: 130, real: true }] : [{ sound: "shell.opens" }];
 }
 
 function energy(e: Event<"energy">, within: Within, at: At): Ask[] {
