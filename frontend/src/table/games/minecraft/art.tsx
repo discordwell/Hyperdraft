@@ -42,7 +42,7 @@ export function Picture({ of, className = '', flip }: { of: string; className?: 
 }
 
 export function Bit({ of, className = '' }: { of: Stuff; className?: string }) {
-  return <img className={`mc-bit ${className}`} {...drawn(picture(`stuff ${of}`))} alt={of} title={of} draggable={false} />;
+  return <img className={`mc-bit ${className}`} {...drawn(picture(`stuff ${of}`))} alt={of} draggable={false} />;
 }
 
 /** "2 wood" as two logs. */
@@ -101,13 +101,12 @@ SIGNS.grave = ['..#####..', '.#######.', '.###.###.', '.##...##.', '.###.###.', 
 const CRACK = [8, 8, 7, 6, 6, 7, 9, 10, 10, 9, 8, 7, 7, 8, 10, 10, 8, 8].map((x, y) => `M${x - 0.5} ${y}h3v1h-3z`).join('') + 'M3.5 5h3v1h-3zM12.5 8h3v1h-3z';
 export const CRACKED = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' shape-rendering='crispEdges'><path fill-rule='evenodd' d='M0 0h18v18H0z${CRACK}'/></svg>`)}")`;
 
-export function Sign({ of, className = '', title }: { of: string; className?: string; title?: string }) {
+export function Sign({ of, className = '' }: { of: string; className?: string }) {
   const rows = SIGNS[of];
   if (!rows) return null;
   const d = rows.flatMap((row, y) => [...row.matchAll(/#+/g)].map((m) => `M${m.index} ${y}h${m[0].length}v1H${m.index}z`)).join('');
   return (
     <svg viewBox="0 0 9 9" className={`mc-sign ${className}`} data-sign={of} aria-hidden shapeRendering="crispEdges">
-      {title && <title>{title}</title>}
       <path d={d} fill="currentColor" />
     </svg>
   );

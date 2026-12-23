@@ -76,6 +76,8 @@ On an element: `data-small` holds a large thing up with its picture all the same
 - `aria-label`: what it is called, with its number ("Their deck: 23"); it is the strip's heading. A bare number is no name.
 - `data-own-touch` beside `data-say`: a sign on a card that is told of by itself. Every other sign on a card belongs to that card, whose `about().now` says it.
 
+Of what lies on each other the uppermost is told, a small sign too that lets the pointer through to what lies under it; one that has only a name leaves the answer to a card under it. A plate drawn outside of its card's element wants `data-look` with the card's id. What has been said once (by the card's words, by the sign's name) is not said again, and a word alone on a card's sign is told only if it is one of `terms`, with its meaning.
+
 A finger that has rested as long as one that asks plays, answers and presses nothing when it is lifted, whatever lies under it; a card taken up before stays taken up.
 
 On a phone a card taken up out of the hand covers none of these signs, no number of yours (`stat:you.…`), no button and no place it can go to: it rises less there, or stands aside (`upFrom` in `kit/clear.ts`).
