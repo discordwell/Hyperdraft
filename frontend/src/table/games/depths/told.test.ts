@@ -83,3 +83,20 @@ it('tells somebody who is fired at what to do, at whatever step the first lesson
   expect(told('guard', 'let')).toMatch(/let a loaded boat take it/);
   expect(told('let')).toMatch(/brace/);
 });
+
+// On 2026-12-23 the torpedo hung in the water while they thought, and then again before it ran on.
+it('goes on with their answer to your shot at once, and takes as long where somebody might have stepped in and could not', () => {
+  const guarded = (step: Step<DepthsBoard>) => ({ ...step.board, cards: { ...step.board.cards, f0: { ...step.board.cards.f0, aims: { b7: { damage: 2, loss: 0, hull_left: {}, guards: { b2: 3 } } } } } }) as unknown as DepthsBoard;
+  const before = { ...steps[56], board: guarded(steps[56]) }, whole = steps[57];
+  const [fire, ...rest] = whole.beats;
+  const told = (all: Step<DepthsBoard>[], n: number) => tellingOf(all as unknown as Step[], n, game, { others: (step) => step?.by === 'foe', read: () => true, waited: 0 });
+  const could = [steps[55], before, { ...whole, beats: [fire], board: { ...before.board, cards: { ...before.board.cards, f0: whole.board.cards.f0 } } }, { ...whole, by: 'foe' as const, kind: 'let', source: null, targets: [], beats: rest }];
+  const [shot, answer] = [told(could, 2), told(could, 3)];
+  expect(whole.beats.slice(0, 2).map((b) => b.kind)).toEqual(['fire', 'run']);
+  expect(answer.before).toBe(0);
+  expect(answer.stands).toBeLessThan(0.2);
+  const could_not = told([steps[55], before, whole], 2);
+  const hits = shot.before + shot.stands + shot.beats[0] + answer.before + answer.stands + answer.beats[0];
+  console.log(shot, answer, could_not);
+  expect(could_not.before + could_not.stands + could_not.beats[0] + could_not.beats[1]).toBeGreaterThan(hits * 0.95);
+});

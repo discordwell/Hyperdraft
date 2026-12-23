@@ -235,6 +235,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       hidden: berth.who === 'you' && !berth.card.seen,
     }])),
     shot: shot ? { from: shot.from, to: shot.to } : null,
+    telling: beat !== null,
     cold: board.depths.flatMap((d, depth) => d.cold.map((who) => ({ depth, who }))),
     flares: board.depths.flatMap((d, depth) => (d.flare ? [depth] : [])),
   };
@@ -252,7 +253,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       if (beat.kind === 'fire') s.fire(beat.from!, beat.to!, beat.stirs);
       else if (beat.kind === 'run') s.run(beat.from!, beat.to!, table.beatMs, blow(beat.to!));
       else if (beat.kind === 'guard') s.guard(beat.from!, table.beatMs, blow(beat.from!));
-      else if (beat.kind === 'strike') s.strike(beat.how!, beat.sources!, beat.hits!, beat.whose!, blow);
+      else if (beat.kind === 'strike') s.strike(beat.how!, beat.sources!, beat.hits!, beat.whose!, table.beatMs, blow);
       else if (beat.kind === 'mend') s.mend(beat.to!);
       else if (beat.kind === 'hurt') s.hit(beat.to!, beat.n ?? 1);
       else if (beat.kind === 'mine') s.hit(beat.to!, 4);
@@ -301,6 +302,11 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   }, [last]);
 
   const then = forecast(play, held, beat);
+  // Another boat has taken it: the one it was meant for is well from there on, whatever was foreseen of it.
+  const answer = table.coming?.kind === 'guard' ? table.coming : table.step?.kind === 'guard' ? table.step : null;
+  const meant = answer && table.steps[answer.n - 1]?.board.shot?.to;
+  const saved = meant && !answer.beats.some((b) => b.kind === 'guard' && b.source === meant) ? meant : null;
+  if (saved) then.delete(saved);
   const may = risks(board, held, mark, shot, aim);
   const lie = useSpread(play, stage, boats, m, focus);
   /** Where what is held would come to: whoever listens there finds it at once. */
@@ -345,7 +351,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       {mine && boats.map((b) => play.open(`thing:${b.id}`) && <span key={b.id} className="dp-near" style={reach(b, m)} />)}
       {boats.map((b) => (
         <Boat
-          key={b.id} b={b} m={m} stage={stage} lie={lie} then={then.get(b.id)} may={may.get(b.id)} quiet={!!focus && !focus.has(b.id)}
+          key={b.id} b={b} m={m} stage={stage} lie={lie} then={then.get(b.id)} may={may.get(b.id)} quiet={!!focus && !focus.has(b.id)} saved={b.id === saved}
           guards={guards.includes(b.id) || (!!mark && b.id in mark.guards)} finds={b === finder} lensed={lens.over?.targets[0] === b.id} usable={usable.has(b.id)} look={table.moves.some((x) => x.kind === 'look' && x.targets[0] === b.id && x.why_not === null)}
         />
       ))}
@@ -430,13 +436,15 @@ function Rider({ stage, of, at, className = '', children }: { stage: React.RefOb
   return <div ref={own} className={`dp-rider ${className}`}>{children}</div>;
 }
 
-function Boat({ b, m, stage, lie, then, may, quiet, guards, finds, lensed, usable, look }: {
+function Boat({ b, m, stage, lie, then, may, quiet, saved, guards, finds, lensed, usable, look }: {
   b: Berth; m: Metrics; stage: React.RefObject<Stage>;
   /** Where each boat's numbers lie, from its middle. */
   lie: React.RefObject<Map<string, Box>>;
   /** Its hull if you let go now, and what may come of it beside. */
   then?: number; may?: Risk;
   quiet: boolean;
+  /** Another has taken the torpedo that was meant for it. */
+  saved: boolean;
   /** It can step into the torpedo's way, or may be able to. */
   guards: boolean;
   /** It would find what is held. */
@@ -470,7 +478,7 @@ function Boat({ b, m, stage, lie, then, may, quiet, guards, finds, lensed, usabl
   return (
     <Thing
       id={id} className="dp-boat" data-own-way="" data-side={who} data-seen={b.seen} data-dark={dark ? '' : undefined} data-flag={card.flagship ? '' : undefined}
-      data-quiet={quiet ? '' : undefined} data-lensed={lensed ? '' : undefined} data-spot={spot ? '' : undefined} data-usable={usable ? '' : undefined} data-small={b.k < 0.8 ? '' : undefined}
+      data-quiet={quiet ? '' : undefined} data-saved={saved ? '' : undefined} data-lensed={lensed ? '' : undefined} data-spot={spot ? '' : undefined} data-usable={usable ? '' : undefined} data-small={b.k < 0.8 ? '' : undefined}
       style={{ width: w, height: h, zIndex: usable && table.board?.shot ? 19 : spot ? 18 : (mine ? 14 : 12) + (changes ? 4 : 0) }} // who can step in, or be fired at, lies on top
       label={card.name}
     >
