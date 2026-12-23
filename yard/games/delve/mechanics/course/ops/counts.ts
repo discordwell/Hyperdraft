@@ -76,6 +76,15 @@ export const freeRight = (c: CourseState, w: Built): boolean => isFree(c, w.at +
 /** The free blocks next to a thing on the course: none, one or two. */
 export const freeBeside = (c: CourseState, w: Built): number => Number(freeLeft(c, w)) + Number(freeRight(c, w));
 
+/** Whether another wall stands next to a thing on the course, with no block between. */
+const wallBeside = (c: CourseState, data: (card: string) => CourseCardData, w: Built): boolean => c.built.some((o) => o !== w && onCourse(o) && isWall(data(o.card)) && (o.at + o.width === w.at || w.at + w.width === o.at));
+
+/** Whether a wall gives Wren Guard for the health it gains now: a Rampart, with another wall next to it (`byWall`, 2026-12-23). */
+export function guardsNow(c: CourseState, data: (card: string) => CourseCardData, w: Built): boolean {
+  const { wall } = data(w.card);
+  return wall?.guards === true && (wall.byWall !== true || wallBeside(c, data, w));
+}
+
 /** Whether a card is a wall the Fold counts and Topple throws down: every wall but a Fold. */
 export const isOtherWall = (d: CourseCardData): boolean => isWall(d) && !d.ops.some((op) => op.op === "foldMend");
 

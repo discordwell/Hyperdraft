@@ -7,6 +7,7 @@ import type { CardUid, GameState } from "../../../../packages/core/src/index.ts"
 import { hesitate, legalActions, observe } from "../../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../../packages/protocol/src/index.ts";
 import { handChoice } from "../../../../packages/sim/src/turn-search.ts";
+import { PLAIN } from "../../content/relics.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { boxed, usedUp } from "../../mechanics/cage/box.ts";
@@ -128,7 +129,7 @@ describe("Take Cover: 7 Block, better half of all he has again, and what is left
     const before = blockOf(s);
     expect(before).toBeGreaterThan(0);
     const got = 7 + Math.floor((before + 7) / 2);
-    expect(faceOf(s, "take_cover")).toContain(`Gain 7 Block, then gain half your Block again (${got} now). Block you have left stays for your next turn.`);
+    expect(faceOf(s, "take_cover")).toContain(`Gain 7 Block, then half your Block again (${got} now). Block stays for next turn.`);
     expect(blockOf(cast(s, "take_cover")) - before).toBe(got);
   });
 
@@ -255,7 +256,7 @@ describe("Wait For It: Hype and Block for each card left in his hand as the turn
     const s = cast(fight(["wait_for_it", "duck", "surprise"]), "wait_for_it");
     const text = renderObservation(observe(fixture, s));
     expect(text).toContain("Your next hand: 7 cards, those that come back among them.");
-    expect(text).toContain("as your turn ends, gain 2 Hype and 3 Block for each card left in hand, and next turn they join your five");
+    expect(text).toContain("at turn's end, each card in hand gives 2 Hype, 3 Block and joins your next five");
   });
 });
 
@@ -340,7 +341,7 @@ describe("Cardboard Box: a card saved for its moment", () => {
       const f = fightOf("eyes", ["cardboard_box", "duck", "duck", "duck", "duck"], { trophies });
       return blockOf(choose(cast(f, "cardboard_box"), inHand(f, "duck")[0]!));
     };
-    expect(blockWith(["gift_bag"])).toBe(blockWith([]));
+    expect(blockWith(["gift_bag"])).toBe(PLAIN.gift_bag.block + blockWith([]));
   });
 
   it("a save in the middle of the choice, and one with a card in the box, play on alike", () => {

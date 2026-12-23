@@ -27,8 +27,8 @@ export const STOPS: readonly { readonly id: string; readonly name: string; reado
     said: ["Hard fights"],
   },
   { id: "event", name: "Event", line: "Something you come across: each choice there costs you something, or is a gamble, and you may always walk on.", said: ["Events"] },
-  { id: "rest", name: "Rest", line: `One night at home, spent one way: sleep and heal ${Math.floor((ECO.maxHp * ECO.restHeal) / 10000)} health, no more than you are missing; or sit up with Keld, who raises any one card a tier for no ore, as high as her forge goes in that act; or burn a card, out of your deck for good.`, said: ["Rests"] },
-  { id: "trader", name: "Trader", line: "A card of yours pays for one of the Trader's of the same rarity. For gold the Trader sells keepsakes and cards no fight gives, and takes a card out of your deck.", said: ["the Trader"] },
+  { id: "rest", name: "Rest", line: `One night, spent one way: sleep and heal ${Math.floor((ECO.maxHp * ECO.restHeal) / 10000)} health, no more than you are missing; or raise any one card a tier for no ore, as high as the forge goes in that act; or burn a card, and every copy of it at its tier leaves your deck for good.`, said: ["Rests"] },
+  { id: "trader", name: "Stall", line: "A card of yours pays for one on the cart of the same rarity. For gold it sells keepsakes and cards no fight gives, and its stone crusher takes a card out of your deck.", said: ["a stall", "stalls"] },
 ];
 
 /** What a stop holds, as the glossary says it. */
@@ -45,17 +45,17 @@ export const RUN_PAGES: readonly OwnPage[] = [
   { id: "run.rest", title: "Rest", text: stop("rest"), asks: ["rests", "resting", "sleep", "camp", "campfire", "bed", "burn"] },
   {
     id: "run.trader",
-    title: "Trader",
+    title: "Stall",
     text: `${stop("trader")} The first card taken out costs ${ECO.removal.base} gold, and each one after it ${ECO.removal.step} more.`,
-    asks: ["shop", "shops", "store", "merchant", "vendor", "buy", "sell", "trade", "trading", "swap", "remove a card", "remove cards", "get rid of a card"],
+    asks: ["stalls", "trader", "crusher", "shop", "shops", "store", "merchant", "vendor", "buy", "sell", "trade", "trading", "swap", "remove a card", "remove cards", "get rid of a card"],
   },
-  { id: "run.hard-fight", title: "Hard fight", text: stop("hard-fight").replace("It holds a harder fight.", "A stop on the map with a harder fight."), asks: ["elite", "elites", "hard fights"] },
+  { id: "run.hard-fight", title: "Hard fight", text: stop("hard-fight").replace("It holds a harder fight.", "A stop on the map with a harder fight. The map shows who waits in it."), asks: ["elite", "elites", "hard fights"] },
   { id: "run.fight", title: "A fight", text: "Each turn you draw a hand and lay cards on the course. Work fires them from left to right, then the foes act. You win when every foe has fallen.", asks: ["battle", "combat"] },
   { id: "run.event", title: "Event", text: stop("event"), asks: ["events", "gamble"] },
   {
     id: "run.map",
     title: "The map",
-    text: `Each act is a map of ${game.content.map?.rows ?? 0} rows of stops joined by paths, and you take one stop a row. A stop is a fight, a Hard fight, an Event, the Trader or a Rest. The act's boss waits at the end.`,
+    text: `Each act is a map of ${game.content.map?.rows ?? 0} rows of stops joined by paths, and you take one stop a row. A stop is a fight, a Hard fight, an Event, a Stall or a Rest. The act's boss waits at the end.`,
     asks: ["map", "maps", "path", "paths", "route", "stop", "stops", "room", "rooms"],
   },
   {

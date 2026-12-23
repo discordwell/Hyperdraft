@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 import { useForm } from "../app/box.ts";
 import { useStore } from "../app/context.tsx";
 import { TipButton } from "./Button.tsx";
+import { closes } from "./click.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
 import { RulesControl } from "./RunBar.tsx";
 import { focusQuietly } from "./Tip.tsx";
@@ -27,7 +28,7 @@ export const drawerWidth = (phone: boolean): string => (phone ? "max(360px, 64%)
 function CloseButton() {
   const store = useStore();
   return (
-    <TipButton words={CLOSE_TIP} data-control="drawer-close" onClick={() => store.openDrawer(null)} aria-label="Close">
+    <TipButton words={CLOSE_TIP} data-control="drawer-close" onClick={closes(() => store.openDrawer(null))} aria-label="Close">
       ✕
     </TipButton>
   );

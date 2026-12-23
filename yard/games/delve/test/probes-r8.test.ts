@@ -105,7 +105,7 @@ describe("F6: Temper's words say that an edge laid to dig counts", () => {
 
   it("F6's guard: with Temper on its block, a bluesilver Pick laid on the face to its right to dig lifts the Mattock from one step to two", () => {
     const t = courseTuning(fixture);
-    expect([mattockTier(false), mattockTier(true)]).toEqual([temperTiers(t, 1, false), temperTiers(t, 2, false)]);
+    expect([mattockTier(false), mattockTier(true)]).toEqual([temperTiers(t, 1, false, 1), temperTiers(t, 2, false, 1)]);
   });
 
   // A3 r1 (LN159): said by rule course.temper-row, where Temper's count is told whole.

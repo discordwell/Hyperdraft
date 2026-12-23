@@ -40,11 +40,21 @@ export type Along = Point & { readonly uid: number };
 export const readAlong = (was: Along, x: number, y: number, over: number | null): Along =>
   was.y - y > Math.abs(x - was.x) * CLIMBS ? was : { x, y, uid: over ?? was.uid };
 
+/**
+ * The cards of the row a finger at `y` is in, for a hand that stands in two (asked by a game's lead, 2026-12-23: a finger
+ * along one row read the other's). It is the row of the card whose middle is nearest; one held up out of it is still of it. Pure.
+ */
+export function rowAt<T extends { readonly top: number; readonly bottom: number }>(cards: readonly T[], y: number): readonly T[] {
+  const mid = (c: T): number => (c.top + c.bottom) / 2;
+  const near = [...cards].sort((a, b) => Math.abs(mid(a) - y) - Math.abs(mid(b) - y))[0];
+  return near === undefined ? [] : cards.filter((c) => Math.abs(mid(c) - mid(near)) < (c.bottom - c.top) / 2);
+}
+
 export type FingerRead = {
   readonly event: PointerEvent;
   readonly uid: number;
-  /** The card of the row a finger at `clientX` is over, or null. */
-  readonly under: (clientX: number) => number | null;
+  /** The card a finger there is over, in the row it is in, or null. */
+  readonly under: (clientX: number, clientY: number) => number | null;
   /** The row's top and foot on the window. */
   readonly row: () => { readonly top: number; readonly bottom: number };
   /** The card read now, or null once the finger is gone. */
@@ -88,7 +98,7 @@ export function readByFinger(o: FingerRead): void {
       tips.lifted(id);
       show(o.uid);
     }
-    along = readAlong(along, e.clientX, e.clientY, o.under(e.clientX));
+    along = readAlong(along, e.clientX, e.clientY, o.under(e.clientX, e.clientY));
     way.push({ x: e.clientX, y: e.clientY });
     if (e.clientY < o.row().top) {
       stop();

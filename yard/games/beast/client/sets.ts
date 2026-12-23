@@ -13,13 +13,12 @@ import { PALETTE } from "./skin.tsx";
 
 /**
  * The rooms: a row of cells going away (`hall`; `shut`: every door of it shut and chalked, his block once he has filled
- * it; `dark`: its lamps out), Nan's own cell, the night shift's lockers, and Cell Nine, its walls covered in tally marks.
+ * it; `dark`: its lamps out), the night shift's lockers, and Cell Nine, its walls covered in tally marks.
  */
-export type RoomSet = "hall" | "shut" | "dark" | "nan" | "lockers" | "tally";
+export type RoomSet = "hall" | "shut" | "dark" | "lockers" | "tally";
 
 /** What a scene's lines name, by the scene's key; a scene of the Deep Cells that names no room of its own is in the hall. */
 const SETS: Readonly<Record<string, RoomSet>> = {
-  "a1-home": "nan",
   "a1-mid": "lockers",
   "a1-locker": "lockers",
   "a1-late": "tally",
@@ -214,48 +213,6 @@ function hall(r: Room, set: "hall" | "shut" | "dark", gone: boolean): string {
   return out;
 }
 
-/**
- * Nan's own cell (story a1-home, "She's had Cell One for sixty years"): striped paper, her standing lamp, its warm light, a
- * rug, her pictures and her shelf of kept things; the door he came in by still open at the left ("Shut the door behind
- * you, dear. There's a draught").
- */
-function nansCell(r: Room): string {
-  const { at, size, id, line, back, side } = r;
-  let out = shell(r, { wall: PALETTE.lilac, foot: PALETTE.lilacDark, joint: PALETTE.lilac, dado: FLOOR - 0.36 });
-  let stripes = "";
-  for (let x = -side + 0.09; x < side; x += 0.2) stripes += onBack(r, x, x + 0.09, CEIL + 0.17, FLOOR - 0.36);
-  out += `<g opacity="0.35">${flat(stripes, PALETTE.creamLight)}</g>`;
-  out += sideDoor(r, -1, 1.02, 0.5, "open");
-  // Her pictures: his block's cat, a face, a field.
-  const frame = (x: number, y: number, w: number, h: number, body: (cx: number, cy: number, k: number) => string): string => {
-    const [cx, cy] = at(x + w / 2, y + h / 2, back);
-    return inked(onBack(r, x, x + w, y, y + h), PALETTE.hazard, line * 0.7) + inked(onBack(r, x + 0.02, x + w - 0.02, y + 0.02, y + h - 0.02), PALETTE.creamLight, line * 0.5) + body(cx, cy, size.h / back);
-  };
-  out += frame(-0.12, -0.36, 0.22, 0.27, (cx, cy, k) => flat(ellipse(cx, cy - k * 0.02, k * 0.045, k * 0.055), PALETTE.plumLight) + flat(`M${n(cx - k * 0.07)} ${n(cy + k * 0.105)}q${n(k * 0.07)} ${n(-k * 0.1)} ${n(k * 0.14)} 0Z`, PALETTE.dusk));
-  out += frame(0.18, -0.3, 0.3, 0.2, (cx, cy, k) => flat(`M${n(cx - k * 0.125)} ${n(cy + k * 0.075)}q${n(k * 0.06)} ${n(-k * 0.12)} ${n(k * 0.125)} ${n(-k * 0.03)}t${n(k * 0.125)} ${n(k * 0.03)}Z`, PALETTE.green) + flat(ellipse(cx + k * 0.07, cy - k * 0.04, k * 0.022, k * 0.022), PALETTE.hazard));
-  // Her shelf, and what stands on it.
-  const [x1, x2, y] = [0.52, 1.02, -0.14] as const;
-  const [sx, sy] = at(x1 + 0.12, y, back);
-  const k = size.h / back;
-  out += inked(onBack(r, x1, x2, y, y + 0.035), PALETTE.slate, line * 0.6);
-  out += inked(`M${n(sx - k * 0.05)} ${n(sy)}v${n(-k * 0.1)}q${n(k * 0.05)} ${n(-k * 0.06)} ${n(k * 0.1)} 0v${n(k * 0.1)}Z`, PALETTE.pool, line * 0.6);
-  out += inked(ellipse(sx + k * 0.16, sy - k * 0.065, k * 0.062, k * 0.062), PALETTE.creamLight, line * 0.6) + stroke(`M${n(sx + k * 0.16)} ${n(sy - k * 0.065)}v${n(-k * 0.04)}M${n(sx + k * 0.16)} ${n(sy - k * 0.065)}h${n(k * 0.028)}`, PALETTE.ink, line * 0.5);
-  out += inked(box(sx + k * 0.27, sy - k * 0.12, k * 0.09, k * 0.12), PALETTE.teal, line * 0.6);
-  // The rug under her chair.
-  const [rx, ry] = at(0.42, FLOOR, 1.32);
-  out += inked(ellipse(rx, ry, size.h * 0.56, size.h * 0.105), PALETTE.dusk, line * 0.8) + stroke(ellipse(rx, ry, size.h * 0.49, size.h * 0.086), PALETTE.cream, line * 1.2) + flat(ellipse(rx, ry, size.h * 0.36, size.h * 0.06), PALETTE.lilacDark);
-  // Her lamp behind the chair, the room's one light.
-  const [lx, ly] = at(0.98, FLOOR, 1.5);
-  const lh = (size.h * 0.86) / 1.5;
-  const [bw, top] = [lh * 0.17, ly - lh];
-  out += shade(ellipse(lx, ly, bw * 1.5, bw * 0.32), "under", id);
-  out += inked(ellipse(lx, ly - bw * 0.1, bw * 0.62, bw * 0.16), PALETTE.slate, line * 0.7) + inked(box(lx - line, top + lh * 0.2, line * 2, lh * 0.78), PALETTE.slate, line * 0.5);
-  out += shade(ellipse(lx, top + lh * 0.14, lh * 1.15, lh * 0.95), "warm", id);
-  out += inked(`M${n(lx - bw * 0.62)} ${n(top)}h${n(bw * 1.24)}L${n(lx + bw * 1.15)} ${n(top + lh * 0.24)}Q${n(lx)} ${n(top + lh * 0.29)} ${n(lx - bw * 1.15)} ${n(top + lh * 0.24)}Z`, PALETTE.highlight, line * 0.8);
-  const [px, py] = at(0.55, FLOOR, 1.35);
-  return out + shade(ellipse(px, py, size.h * 0.8, size.h * 0.2), "warm", id, 0.8);
-}
-
 /** The lockers' row on the far wall: how many, and where each stands, in the picture's width; the last is the shut one. */
 export function lockersAt(size: Size): { readonly left: number; readonly wide: number; readonly count: number; readonly top: number; readonly foot: number } {
   const r = roomOf("lockers", size, "");
@@ -330,7 +287,7 @@ function nine(r: Room): string {
 /** Each room's box: half its width in the picture's height, and how far its far wall is. A wide picture shows a wide room, never past its walls' near ends. */
 function roomOf(set: RoomSet, size: Size, id: string): Room {
   const wide = size.w / size.h;
-  const [side, back] = set === "lockers" ? [0.36 * wide * 2, 1.72] : set === "nan" || set === "tally" ? [0.35 * wide * 2, 1.95] : [Math.min(1.15, 0.24 * wide + 0.42), 6.4];
+  const [side, back] = set === "lockers" ? [0.36 * wide * 2, 1.72] : set === "tally" ? [0.35 * wide * 2, 1.95] : [Math.min(1.15, 0.24 * wide + 0.42), 6.4];
   return { id, size, at: camera(size), side, back, near: Math.min(0.62, (side / wide) * 1.9), line: Math.max(1.5, size.h * 0.0065) };
 }
 
@@ -340,7 +297,7 @@ function roomOf(set: RoomSet, size: Size, id: string): Room {
  */
 export function drawSet(set: RoomSet, id: string, size: Size, has: { readonly inside?: boolean; readonly gone?: boolean } = {}): string {
   const r = roomOf(set, size, id);
-  const body = set === "nan" ? nansCell(r) : set === "lockers" ? lockers(r, has.inside === true) : set === "tally" ? nine(r) : hall(r, set, has.gone === true);
+  const body = set === "lockers" ? lockers(r, has.inside === true) : set === "tally" ? nine(r) : hall(r, set, has.gone === true);
   return `<g data-room="${set}">${defs(id)}${body}</g>`;
 }
 

@@ -114,13 +114,24 @@ What else he said of it, on single cards, controls and scenes, is in `docs/yard/
 Every scare brings something to the bars, and every scare too much makes it push harder. A card, a thing or a room that does not press on
 that belongs to another game.
 
+**What only this game does:** Its bosses' names light up on the sign over the door he films, and a boss's door has a slam of its own. Near
+death it is his mouth that shuts: he sinks and trembles, one lamp stutters, and his bars rattle with him. He looks into his camera, and so
+does whoever is pointed at. A card is made better by Ruth, who reads him its page. A won fight ends as a video does, on its frozen last
+picture with what could come next beside it (being built). The frame is his camera's: the four corners of a viewfinder, his health the
+battery, his money the tape's counter, his deck a stack of tapes (to be built). It counts heads in the cage by their square, bars by the
+rod, the Doorman's last visitors in fives, and money in yen by the hundred (to be built).
+
+**What it leaves to others:** A heart and red edges near death. Eyes that follow the pointer. A board or a gate that names the boss. A
+hammer, an anvil and ore for a better card. A row one lays and digs in. A line let down to say how deep one is. A thumb up after every
+fight: his is for a boss. A strip on top, and a white page with three cards after a fight, as soon as his own stand.
+
 | | Here, and why in this world |
 |---|---|
 | What a won fight gives | Prize money by the square of each cell's head count, so three shut in together pay nine and three shut in one by one pay three. Then a choice of cards, one or none: one card more than the fullest cell held, two at least and five at most, so the choice you get is the cage you dared to fill. One thing shows two, two show three, three show four, four or more show five: each thing he dares to add shows a card more. (As many as the cell held was tried first. The rooms are small, so it gave 2.2 cards a fight, and one thing or two showed the same two cards.) A hard room's lone resident and a boss are a full cell alone, and show three. |
 | What you spend, and where it comes from | Prize money, from full cells and from dares taken on air. Nothing pays by the turn or by the day. |
-| What is for sale, and how much of it | Nan's lift brings five trays up the shaft, two things on each, bought whole or not at all, one price a tray. Three hold a trophy and a card a fight could give, two hold a card only she has and one a fight could give, never two cards of one kind of deck. So the good thing comes with a card that takes room in the bag, and buying is a choice. A tray costs what the dearer of its two things would; one of the five is at half price. |
-| How you get rid of a card | Nan takes one off his hands for prize money, dearer each time, or an Unknown room takes one for what he shuts in there. She never takes the last of the four he cannot do without. |
-| How an artifact comes | Three of Nan's ten things after the first fight, one to keep; a Stores room holds two, one to keep; a hard fight pays one of two. |
+| What is for sale, and how much of it | A vending machine stands in the corridor (SCP-261, which gives something else each time) with five trays in its hatches, two things on each, bought whole or not at all, one price a tray. Three hold a trophy and a card a fight could give, two hold a card only the machine has and one a fight could give, never two cards of one kind of deck. So the good thing comes with a card that takes room in the bag, and buying is a choice. A tray costs what the dearer of its two things would; one of the five is at half price. |
+| How you get rid of a card | The machine's DISPOSAL chute takes one for prize money, dearer each time, or an Unknown room takes one for what he shuts in there. Neither takes the last of a card he cannot do without. |
+| How an artifact comes | Three of ten things, one to keep, in the open lockers of a low-security storeroom after the first fight; a Stores room holds two, one to keep; a hard fight pays one of two. |
 | What a hard fight has that nothing else does | One famous resident, alone, with a rule nobody else has. Walk past its door and it waits for him at the front gate. |
 | What makes a card better | Ruth reads him three cards' pages in a bunk room, in place of the sleep. An upgrade changes what a card multiplies, never only how loud it is. |
 | What you can lose, and what is lost for good | Health, and the cage itself: what bursts out of it is loose again, with all it was frightened by. |

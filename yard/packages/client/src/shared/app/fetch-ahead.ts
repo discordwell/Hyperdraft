@@ -4,17 +4,39 @@
 // the fight's stage; behind the scene what the page knows of every other picture, and the wiki; the screens between fights
 // before the pictures of them.
 
+import type { Observation } from "@yard/core";
+import { relicsOffered } from "@yard/core";
 import type { Errand } from "../assets/ahead.ts";
 import { ahead, pictureErrand } from "../assets/ahead.ts";
 import type { Here } from "../assets/next.ts";
-import { filesOf, nextFrom } from "../assets/next.ts";
+import { actCardKeys, filesOf, nextFrom, receiptHead } from "../assets/next.ts";
+import { makeReady } from "../assets/ready.ts";
 import { knowsAll, onLearnt, timesLearnt } from "../assets/resolve.ts";
 import type { Later } from "./later.tsx";
+import type { Cutscene } from "./seam.ts";
+import { lessonsOwed } from "../../run/teach/course.ts";
 import { peopleFirst } from "./people-first.ts";
 import { BETWEEN, FIGHT, OPENING, PICTURES, STAGE, TITLE_PICTURE, WIKI } from "./parts.ts";
 import type { Snapshot, Store } from "./store.ts";
 
 const code = (name: string, part: Later<unknown>): Errand => ({ name, go: () => part.load(), alone: true });
+
+/** The pictures of what a choice after a fight offers. */
+function offeredIn(at: Observation["screen"]): string[] {
+  if (at.view !== "reward") return [];
+  const c = at.choice;
+  if (c.choice === "card") return c.options.map((o) => `card/${o.card}`);
+  if (c.choice === "thing") return c.options.flatMap((t) => (t.gives === "card" ? [`card/${t.card.card}`] : t.gives === "relic" ? [`relic/${t.relic}`] : []));
+  return relicsOffered(c).map((r) => `relic/${r.relic}`);
+}
+
+/** The painted files the page after a won fight stands on: the face on its receipt and what it offers. */
+export function rewardPictures(s: Snapshot): string[] {
+  const head = s.encounter === null ? null : receiptHead(s.encounter.case.id);
+  return s.obs === null ? [] : filesOf([...(head === null ? [] : [head]), ...offeredIn(s.obs.screen)], s.obs.run.act);
+}
+
+const panels = (c: Cutscene | null): string[] => (c?.panels ?? []).map((p) => p.panel.replace(".", "/"));
 
 /** What of a snapshot decides what comes next. */
 export function hereOf(s: Snapshot): Here {
@@ -22,10 +44,15 @@ export function hereOf(s: Snapshot): Here {
   return {
     screen: s.screen,
     profile: s.profile,
+    lesson: s.mode === "guided" || lessonsOwed(s),
     prologue: s.prologue,
     act: obs?.run.act ?? 1,
-    encounter: s.encounter,
+    // The snapshot keeps the last fight's names after it is over; the page he is on is not that fight's any more.
+    encounter: s.screen === "encounter" ? s.encounter : null,
     deck: obs?.run.deck.map((c) => c.card) ?? [],
+    offered: obs === null ? [] : offeredIn(obs.screen),
+    seam: s.seam === null ? [] : [...panels(s.seam.plan.closing), ...actCardKeys(s.seam.plan.act), ...panels(s.seam.plan.opening)],
+    dayOff: s.ask !== null,
     leads: obs?.screen.view === "board" ? obs.screen.leads.map((l) => l.lead) : [],
     reading: s.reading,
   };
@@ -36,8 +63,9 @@ export function installFetchAhead(store: Store): void {
   let unheard = () => {};
   const follow = () => {
     const snap = store.getSnapshot();
-    const here = hereOf(snap);
-    const now = [timesLearnt(), here.screen, here.act, here.encounter?.case.id, here.prologue !== null, here.deck.length, here.reading, ...here.leads].join(" ");
+    const tomorrow = store.currentSession()?.tomorrowsRoom() ?? undefined;
+    const here = { ...hereOf(snap), ...(tomorrow === undefined ? {} : { tomorrow }) };
+    const now = [timesLearnt(), tomorrow, here.screen, here.act, here.encounter?.case.id, here.prologue !== null, here.deck.length, here.reading, here.dayOff, ...here.seam, ...here.offered, ...here.leads].join(" ");
     if (now === was) return;
     was = now;
     unheard();
@@ -51,7 +79,13 @@ export function installFetchAhead(store: Store): void {
     // Before a run the first scene's place has the line to itself, then each part of the code; in one, the code of what is
     // on screen has, and the rest of the deck waits.
     const place = here.encounter === null ? pictures.splice(0, 1).map((p) => ({ ...p, alone: true })) : [];
-    ahead.want([...first, ...place, code("the fight", FIGHT), ...(here.encounter === null ? [title] : []), code("the stage", STAGE), ...pictures], here.encounter === null || here.prologue !== null ? [code("the opening", OPENING), ...far] : far, [...pictured, ...filesOf(next.soon, here.act).map(pictureErrand)]);
+    ahead.want([...first, ...place, code("the fight", FIGHT), ...(here.encounter === null ? [title] : []), code("the stage", STAGE), ...pictures], here.encounter === null || here.prologue !== null ? [code("the opening", OPENING), ...far] : far, [...pictured, ...(here.encounter === null ? [] : [code("the run's screens", BETWEEN)]), ...filesOf(next.soon, here.act).map(pictureErrand)]);
+    // What he is offered next is a second away and holds the page up: it waits behind nothing. Nor do the pictures between
+    // two acts, which come one after another.
+    if (typeof Image !== "undefined") {
+      for (const url of filesOf(here.offered, here.act)) void makeReady(url);
+      void filesOf(here.seam, here.act).reduce((before, url) => before.then(() => makeReady(url)), Promise.resolve());
+    }
     // Who stands in the scene goes with the stage that draws them, not after it; and after the fight's page, as the stage does.
     if (here.encounter !== null) {
       const errands = (keys: readonly string[]) => filesOf(keys, here.act).map(pictureErrand);

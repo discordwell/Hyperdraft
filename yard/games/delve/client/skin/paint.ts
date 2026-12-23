@@ -24,6 +24,13 @@ export function surface(r: Raster, light: Lighting = 0) {
   const variants = surfaces.get(r) ?? new Map<Lighting, HTMLCanvasElement>();
   const existing = variants.get(light);
   if (existing) return existing;
+  const canvas = picture(r, light);
+  variants.set(light, canvas);
+  surfaces.set(r, variants);
+  return canvas;
+}
+/** The same painted anew and not kept; `foot`: over so many rows at its foot it thins out to nothing. */
+export function picture(r: Raster, light: Lighting = 0, foot = 0) {
   const canvas = document.createElement("canvas");
   canvas.width = r.w;
   canvas.height = r.h;
@@ -37,12 +44,43 @@ export function surface(r: Raster, light: Lighting = 0) {
     image.data[4*i] = color >>> 16;
     image.data[4*i+1] = (color >>> 8) & 255;
     image.data[4*i+2] = color & 255;
-    image.data[4*i+3] = 255;
+    const up = r.h-1-Math.floor(i/r.w);
+    image.data[4*i+3] = up >= foot ? 255 : Math.round(255*up/foot);
   });
   ctx.putImageData(image, 0, 0);
-  variants.set(light, canvas);
-  surfaces.set(r, variants);
   return canvas;
+}
+
+/** How far a body's Cracks have run on over it (0 to 1), and how wide they gape (0 to 1, and to 2 where they run together as one falls to them). */
+export type Cracked = { readonly run: number; readonly gape: number };
+/** Each crack from the middle of the breast: the way it goes, how far, of the figure's height, and what it bends by. */
+const CRACKS = [[.35, 1, .5, 1], [-.5, .9, .42, 2], [.9, -.45, .3, 3], [-.8, -.6, .34, 4], [.15, -1, .3, 5], [-1, .25, .26, 6], [1, .4, .28, 7]] as const;
+const crackedOf = new WeakMap<Raster, Map<string, Raster>>();
+/** The figure with its Cracks open: dark, with what is under the stone lit along one side of each as they gape. */
+export function cracked(r: Raster, { run, gape }: Cracked): Raster {
+  const far = Math.round(run*6), wide = Math.round(gape*3), key = `${far}:${wide}`;
+  if (far === 0) return r;
+  const made = crackedOf.get(r) ?? new Map<string, Raster>(), had = made.get(key);
+  if (had !== undefined) return had;
+  const out = new Raster(r.w, r.h);
+  for (let i = 0; i < r.pixels.length; i++) out.pixels[i] = r.pixels[i]!;
+  const put = (x: number, y: number, ink: string) => { const at = Math.round(y)*r.w+Math.round(x); if (x >= 0 && x < r.w && y >= 0 && y < r.h && r.pixels[at]) out.pixels[at] = ink; };
+  // All that is lit first, and the dark of them all over that, so that where two meet they are one.
+  for (const lit of [true, false]) for (const [dx, dy, reach, seed] of CRACKS) {
+    const long = reach*r.h, much = Math.max(1, r.h/70);
+    let x = r.w*.5, y = r.h*.5;
+    for (let i = 0; i < long*far/6; i++) {
+      const bend = Math.sin(Math.floor(i/(3*much))*2.4+seed*1.7)*.9;
+      x += dx*.8-dy*bend*.7;
+      y += dy*.8+dx*bend*.7;
+      const half = Math.round(wide*much*.6*(1-i/long)), edge = Math.round(Math.min(3, wide)*much*.5);
+      if (lit) for (let a = 1; a <= edge; a++) put(x+half+a, y, I.hit);
+      else for (let a = -half; a <= half; a++) put(x+a, y, I.coal);
+    }
+  }
+  made.set(key, out);
+  crackedOf.set(r, made);
+  return out;
 }
 
 export const solid = cached(12, ink => {
@@ -71,11 +109,27 @@ function standing(key: string, pose: string, x: number, y: number, height: numbe
 }
 
 export function drawFigure(stamp: Stamp, key: string, pose: string, x: number, y: number, height: number, unit: number,
-  light: Lighting = 0, alpha = 1, rise = 0, ground = y) {
+  light: Lighting = 0, alpha = 1, rise = 0, ground = y, open: Cracked | null = null, edge: string | null = null) {
   const { r, box, s, under } = standing(key,pose,x,y,height,unit,rise,ground);
   stamp(surface(s), under.x, under.y, under.w, under.h, alpha*SHADE);
-  stamp(surface(r, light), box.x, box.y, box.w, box.h, alpha);
+  stamp(surface(open === null ? r : cracked(r, open), light), box.x, box.y, box.w, box.h, alpha);
+  if (edge !== null) stamp(surface(rimOf(r, edge)), box.x, box.y, box.w, box.h, alpha);
   return box;
+}
+
+const rims = new WeakMap<Raster, Map<string, Raster>>();
+/**
+ * The light on the edge of a foe pointed at (2026-12-23, as asked: "one block wide, the act's light, not a white line round
+ * a sticker"): the blocks of its own that stand against the open on the side the light falls from, laid over it.
+ */
+export function rimOf(r: Raster, ink: string): Raster {
+  const made = rims.get(r) ?? new Map<string, Raster>(), had = made.get(ink);
+  if (had !== undefined) return had;
+  const out = new Raster(r.w, r.h), open = (x: number, y: number) => x < 0 || y < 0 || !r.pixels[y*r.w+x];
+  for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) if (!open(x, y) && (open(x-1, y) || open(x, y-1))) out.pixels[y*r.w+x] = ink;
+  made.set(ink, out);
+  rims.set(r, made);
+  return out;
 }
 
 /** A scene with a figure in it as `drawFigure` stands it there, a pixel to a cell, made with no canvas: the title's before the page's script (theatre.tsx `Descent`). */
@@ -105,19 +159,13 @@ export function contact(stamp: Stamp, figures: StageProbe["figures"], fx: readon
     if (!target?.box) continue;
     const unit = Math.max(2, Math.round(target.box.h / 30));
     const progress = (now - f.t0)/(f.t1 - f.t0);
-    if (f.kind === "guard" || f.kind === "impact") {
+    // A blow that goes home is chips.ts's to draw.
+    if (f.kind === "guard") {
       const x = Math.round(target.x - f.toward*target.box.w*.31);
       const y = Math.round(target.y - f.high*target.box.h);
-      if (f.kind === "guard") {
-        stamp(solid(I.guard),x-2*unit,y-4*unit,4*unit,3*unit);
-        stamp(solid(I.guard),x-5*unit,y,4*unit,3*unit);
-        stamp(solid(I.guard),x+unit,y,4*unit,3*unit);
-      } else {
-        const reach = Math.round((.15+progress)*f.size);
-        for (const i of [-1,1]) for (const j of [-1,1]) {
-          stamp(solid(j > 0 ? I.amber : I.lamp),x+i*reach,y+j*reach,unit,unit);
-        }
-      }
+      stamp(solid(I.guard),x-2*unit,y-4*unit,4*unit,3*unit);
+      stamp(solid(I.guard),x-5*unit,y,4*unit,3*unit);
+      stamp(solid(I.guard),x+unit,y,4*unit,3*unit);
     } else if (f.kind === "throw") {
       const to = figures.find(p => p.id === f.to);
       if (!to?.box) continue;

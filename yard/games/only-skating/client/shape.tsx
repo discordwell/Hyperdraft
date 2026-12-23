@@ -34,7 +34,7 @@ import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Form, Legal, Point, Rect, Send, ShellState, StageScene, View as PageView } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import type { PartPop } from "./pops.tsx";
-import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, Landing, LineView, RunTally, SpotPay, SpotShape } from "../mechanics/types.ts";
+import type { BarRead, BlessingId, Blow, Debt, DebtView, EndPrice, Kind, LandPrice, Landing, LineView, RunTally, SpotPay, SpotShape } from "../mechanics/types.ts";
 import type { Held } from "../mechanics/line/parts.ts";
 import { BLESSINGS, KINDS, parsePayload } from "../mechanics/types.ts";
 import type { Chance } from "./chance.ts";
@@ -94,9 +94,10 @@ export function readHub(key: string): { readonly t: "take"; readonly id: Blessin
 /**
  * What an end's step did to one foe: `hp` what it is down when the step ends (a mend on their turn taken off), whether it
  * fell, `healed` what their turn mended of it (0 for none), so the words say the hit and the mend apart, and `up` the
- * health one that fell got back up with; `twice`, that he is felled again after it.
+ * health one that fell got back up with; `twice`, that he is felled again after it; `goes`, that he is out of the fight
+ * before their turn with health left (his hole caves in under him).
  */
-export type Took = { readonly uid: number; readonly hp: number; readonly falls: boolean; readonly healed?: number; readonly up?: number; readonly twice?: true };
+export type Took = { readonly uid: number; readonly hp: number; readonly falls: boolean; readonly goes?: true; readonly healed?: number; readonly up?: number; readonly twice?: true };
 
 /**
  * One end of the turn open now. Its numbers are what stepping a copy of the state with its key did (turn.tsx), so the
@@ -124,6 +125,8 @@ export type End = {
   readonly longest?: number;
   /** A landing: the debts its feats let go (`LandPrice.letsGo`). */
   readonly letsGo: number;
+  /** A landing that leaves her Block to the Receiver: how much it takes, and its next move's hits then (`LandPrice.collected`). */
+  readonly collects?: { readonly n: number; readonly blow: Blow | null };
   /** A landing: it is on Velvet at 1, and what is in her comes out (`LandPrice.brings`). */
   readonly brings: boolean;
   /** The step ends the fight with nobody of theirs left. */
@@ -150,6 +153,8 @@ export type End = {
     readonly wipe?: number;
     /** What of `takes` they close in with; absent where Block of hers met any of it, since nobody can say which. */
     readonly closes?: number;
+    /** What of `takes` the end costs her by itself, no hit (the place's price for a landing, a gift's); absent where that is all of it or none. */
+    readonly price?: number;
     readonly bail?: number;
   } | null;
   /** Where `after` is hidden, the health the end itself takes off her before any of them moves; absent where it takes none. */
@@ -205,7 +210,7 @@ export type Fallen = { readonly uid: number; readonly up: number | null; readonl
  * the foe it was done to or who went by it, and when, on which replay's clock. `thing`: what moves whole, by its name on
  * the stage (spots.ts `moves`). `to`: the row's own thing has only moved, so far along, and nothing is paid yet.
  */
-export type Paid = { readonly pays: readonly SpotPay[]; /** The trick's own count (a new best's number); 0 for a thing that only moves. */ readonly n: number; readonly thing: string | null; readonly foe: number | null; readonly to: number | null; readonly replay: number; readonly at: number };
+export type Paid = { readonly pays: readonly SpotPay[]; /** The trick's own count: a new best's number, or for a thing that only moves how much of it there is now. */ readonly n: number; readonly thing: string | null; readonly foe: number | null; readonly to: number | null; readonly replay: number; readonly at: number };
 
 /** A foe taking a card of her next hand, as it happens (slice.tsx `onCue`; lifted.tsx): who, and when, on which replay's clock. */
 export type Lifted = { readonly foe: number; /** How many go at once. */ readonly n: number; readonly replay: number; readonly at: number };

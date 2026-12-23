@@ -44,6 +44,8 @@ export type SessionInit<G extends GameShape> = {
   readonly run?: RunKept | null;
   /** The page's first script, named in every save it writes (game.ts `Envelope.by`). */
   readonly by?: string | undefined;
+  /** Where the run stands, in words, written into its save (game.ts `Envelope.at`). */
+  readonly at?: (obs: ObsOf<G>) => string | null;
 };
 
 /** An accepted step: what the slice and the cue table see, and what its replay plays and must end on. */
@@ -78,6 +80,7 @@ export class Session<G extends GameShape> {
   /** What the runs remembered here need of this one (Envelope.run). */
   private run: RunKept | null;
   private readonly by: string | undefined;
+  private readonly at: (obs: ObsOf<G>) => string | null;
   revision = 0;
   profile: ProfileOf<G>;
   /** The last save error, shown on the run bar ("Not saving: ..."). */
@@ -93,6 +96,7 @@ export class Session<G extends GameShape> {
     this.kept = init.kept ?? (() => null);
     this.run = init.run ?? null;
     this.by = init.by;
+    this.at = init.at ?? (() => null);
     this.observation = this.engine.observe(state);
     this.box = init.mode === "run" ? (init.runlog ?? null) : null;
     // A saved record goes on only while recording is on: one switched off since (on another page) stops here.
@@ -129,8 +133,18 @@ export class Session<G extends GameShape> {
     return new Session(game, state, { mode: "fixture", store: null, profile });
   }
 
+  /** A fixture that stands where this session stands now: a lesson's step goes back to where it began (app/store.ts). */
+  copy(): Session<G> {
+    return Session.fixture({ id: "", engine: this.engine, ns: this.ns }, this.state, this.profile);
+  }
+
   obs(): ObsOf<G> {
     return this.observation;
+  }
+
+  /** The profile of a player whose first run this is, lost where it stands: a frame of a lost ending is drawn for him (Store.openDeals). */
+  firstLost(): ProfileOf<G> {
+    return this.engine.profiles.afterRun(this.engine.profiles.fresh, this.state, "lost");
   }
 
   /** The presented view of the current state: where a replay starts. */
@@ -267,7 +281,7 @@ export class Session<G extends GameShape> {
   /** Writes the slot now (a run's slice changed what it keeps). */
   save(): void {
     if (this.mode !== "run" || this.store === null) return;
-    const variant = this.engine.variantOf(this.state);
+    const variant = this.engine.variantOf(this.state), at = this.at(this.observation);
     const env: Envelope<G> = {
       v: ENVELOPE_VERSION,
       game: this.ns,
@@ -282,6 +296,7 @@ export class Session<G extends GameShape> {
       ...(this.won ? { won: true as const } : {}),
       ...(this.run === null ? {} : { run: this.run }),
       ...(this.by === undefined ? {} : { by: this.by }),
+      ...(at === null ? {} : { at }),
     };
     this.saveError = writeSlot(this.store, env);
   }

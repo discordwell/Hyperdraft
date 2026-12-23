@@ -153,8 +153,8 @@ function take(card: string, cell: number): Taken {
   const mark = move.stand === "foe" ? near : move.stand === "face" ? face : move.back*cell;
   const actor = new Actor({ home: 0, tall: 33*cell, cell, foe: () => wolf, foes: () => [wolf], spots: [face-132*cell, face-32*cell] });
   const aimed = move.stand === "foe" || move.pieces.some(p => p.of === "beam" || p.of === "throw" || p.of === "roof" || p.of === "fall");
-  const plan: Plan = { spot: null, lead: CONTACT, on: aimed ? [FOE] : [], blows: [], digs: own.digs ? 2 : 0, metal: null, nth: 1, stood: false, then: null };
-  const r: Running = { name: card, plan, move, began: 0, contacts: [CONTACT], landed: 0, was: REST, ways: [{ t0: 0, t1: 0, from: 0, to: 0 }], mark, left: null, cleared: null, to: null, seed: 3 };
+  const plan: Plan = { spot: null, lead: CONTACT, on: aimed ? [FOE] : [], blows: [], digs: own.digs ? 2 : 0, metal: null, nth: 1, stood: false, falls: true, then: null };
+  const r: Running = { name: card, plan, move, began: 0, contacts: [CONTACT], due: [], landed: 0, was: REST, ways: [{ t0: 0, t1: 0, from: 0, to: 0 }], mark, left: null, cleared: null, to: null, seed: 3 };
   actor.played.push(r);
   const { at } = shot, body = { ...actor.body(at <= .5 ? at*2*CONTACT : CONTACT+(at-.5)*2*TAIL), ...shot.pose };
   return { actor, shot, job: jobOf(card), body, item: move.lead, t: CONTACT+(shot.after ?? 40), foe: stand === "foe" ? "struck" : own.foe !== 0 && (own.foe !== undefined || act.motion === "throw") ? "stands" : null, near };

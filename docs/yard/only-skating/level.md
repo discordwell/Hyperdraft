@@ -44,7 +44,9 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 | last | 1.68, 1.65 | 5, 1.6 | 9.5, 2.4 |
 
 The lord's floors and marks are `LORD` (600, 900 and 1,300; a mark costs her 1, 1 and 2), the Last Park's are `PARK_LEVEL`,
-the hard rooms' are in `spots-hard.ts`. Act 1's have not moved. Regular has 65 in 100 of the health and 60 of the hits.
+the hard rooms' are in `spots-hard.ts`. All the
+Receiver does to her in one turn has a top, `turn`: 35 health on Hard while it is in Velvet and until its first turn out,
+then 10 more a turn up to 60 (26, 7 and 45 on Regular), her own Block not counted. Act 1's have not moved. Regular has 65 in 100 of the health and 60 of the hits.
 
 **Counted**, from the doors `careful` came to in earlier runs, one try each. Before is the same day at noon.
 

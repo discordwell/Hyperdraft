@@ -19,48 +19,13 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { launch } from "../../../packages/shell/gfx/browser.ts";
 import type { AudioProbe } from "../../../packages/shell/src/page.ts";
-
-type Browser = Awaited<ReturnType<typeof launch>>;
-type Page = Awaited<ReturnType<Browser["newPage"]>>;
-type CDPSession = Awaited<ReturnType<ReturnType<Page["context"]>["newCDPSession"]>>;
-type Point = { readonly x: number; readonly y: number };
-/** A hand: a mouse, or a finger. */
-type Hand = { press(at: Point): Promise<void>; drag(from: Point, to: Point, held?: () => Promise<void>): Promise<void> };
+import type { Point } from "./hand.ts";
+import { finger, mouse } from "./hand.ts";
 
 const { values: o } = parseArgs({
   options: { url: { type: "string", default: "http://127.0.0.1:4840/" }, out: { type: "string", default: "/tmp/first-fight" }, phone: { type: "boolean", default: false }, software: { type: "boolean", default: false }, sounds: { type: "boolean", default: false } },
 });
-const STEPS = 14;
 const MOST_TURNS = 14;
-
-const mouse = (page: Page): Hand => ({
-  async press(at) {
-    await page.mouse.move(at.x, at.y, { steps: 5 });
-    await page.mouse.down();
-    await page.mouse.up();
-  },
-  async drag(from, to, held) {
-    await page.mouse.move(from.x, from.y, { steps: 5 });
-    await page.mouse.down();
-    await page.mouse.move(to.x, to.y, { steps: STEPS });
-    await held?.();
-    await page.mouse.up();
-  },
-});
-
-const finger = (page: Page, cdp: CDPSession): Hand => ({
-  press: (at) => page.touchscreen.tap(at.x, at.y),
-  async drag(from, to, held) {
-    const touch = (type: "touchStart" | "touchMove" | "touchEnd", at?: Point) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at === undefined ? [] : [{ x: at.x, y: at.y }] });
-    await touch("touchStart", from);
-    for (let i = 1; i <= STEPS; i++) {
-      await touch("touchMove", { x: from.x + ((to.x - from.x) * i) / STEPS, y: from.y + ((to.y - from.y) * i) / STEPS });
-      await page.waitForTimeout(16);
-    }
-    await held?.();
-    await touch("touchEnd");
-  },
-});
 
 mkdirSync(o.out, { recursive: true });
 const browser = await launch(o.software ? ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : [], { channel: "chrome" });

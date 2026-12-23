@@ -95,8 +95,8 @@ export function RecordNotice(props: { readonly style?: CSSProperties | undefined
   );
 }
 
-/** `says`: what Regular and Hard do, written under them (`HowHard`). */
-export function NewRun(props: { readonly says?: Readonly<Record<Difficulty, string>> }) {
+/** `onHard`: what Hard does, in the game's words, said by the two settings whichever is picked. `says`: what each of the two does, written under it (`HowHard`). */
+export function NewRun(props: { readonly onHard?: string; readonly says?: Readonly<Record<Difficulty, string>> }) {
   const store = useStore();
   const snap = useSnap();
   const [difficulty, setDifficulty] = useState<Difficulty>(store.lastDifficulty);
@@ -112,6 +112,7 @@ export function NewRun(props: { readonly says?: Readonly<Record<Difficulty, stri
     </TipButton>
   );
   const how = <HowHard difficulty={difficulty} onPick={setDifficulty} says={props.says} />;
+  const onHard = props.onHard === undefined ? null : <p className="small" data-on-hard="" style={{ margin: 0, textAlign: "center" }}>{props.onHard}</p>;
   return (
     <div data-region="new-run" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: !phone ? 18 : high < 360 ? 6 : 12, padding: phone ? PHONE.edge : 24, boxSizing: "border-box" }}>
       {/* A phone has no room for the title over the deals: the way back stands beside how hard. */}
@@ -126,6 +127,7 @@ export function NewRun(props: { readonly says?: Readonly<Record<Difficulty, stri
           {how}
         </>
       )}
+      {onHard}
       {!(laid && phone) && <StreakLine difficulty={difficulty} />}
       <Tunings variant={variant} onPick={setVariant} />
       <RecordNotice />

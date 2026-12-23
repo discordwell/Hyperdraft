@@ -1,4 +1,4 @@
-// Nothing ends a visit to Nan's shop but LEAVE (core `FenceDef.stays`), on the desk and on a phone. Regression (a
+// Nothing ends a visit to the Shop but LEAVE (core `FenceDef.stays`), on the desk and on a phone. Regression (a
 // first-time player, 2026-12-22): he bought a second tray, had 5 prize money left, and stood on the map without having
 // left, what he had bought unseen. A take-out with the last of the money ended the visit too, with "Ends your visit" on it.
 
@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, gameForRun, legalAction, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
-import { makeBot, parseFlags, publicModel } from "../../../../packages/sim/src/index.ts";
+import { publicModel } from "../../../../packages/sim/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -17,13 +17,12 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
+import { walker } from "./walker.ts";
 
-/** Nan's hatch, the first a run comes to: the sim's expert plays, and takes the first Shop room the plan offers. */
+/** The first Shop a run comes to: the quick player plays (walker.ts: only the Shop is read, not how he got there), and takes the first Shop room the plan offers. */
 function aShop(): GameState {
-  const spec = parseFlags(["--skill", "expert", "--game", "beast"]).spec;
   for (let n = 1; n <= 8; n++) {
-    const bot = makeBot(game, spec);
-    bot.reset();
+    const bot = walker();
     let s = newRun(game, { seed: seed(n), difficulty: "regular", profile: NEW_PROFILE });
     for (let i = 0; i < 400 && s.screen.screen !== "over"; i++) {
       if (s.screen.screen === "fence") return s;
@@ -71,7 +70,7 @@ function onlyLeave(s: GameState): void {
   for (const form of ["desk", "phone"] as const) expect(drawn(s, form), form).toMatch(new RegExp(`<button[^>]*data-action-key="${waysOf(s)[0]!.key}"`));
 }
 
-describe("a visit to Nan's shop", () => {
+describe("a visit to the Shop", () => {
   it("stays open until LEAVE once he has bought until nothing here can be paid for", () => {
     let s = withGold(shop, 80);
     let bought = 0;

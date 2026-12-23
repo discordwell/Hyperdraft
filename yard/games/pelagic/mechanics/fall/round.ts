@@ -99,7 +99,7 @@ function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonl
     else if (past > 0 && hunter !== null) {
       const chip = first === undefined ? undefined : keepsakeOf(es, s, "firststriker", first.n);
       const own = { who, foe: { e: hunter }, cause, ...(chip === undefined ? {} : { keepsake: chip }) } as const;
-      const lost = foeTakes(es, s, hunter, past, FALL_SOURCE, { told: (n) => tell(es, s, FALL_EV.strike, n, kin === null ? own : { ...own, past: true }) });
+      const lost = foeTakes(es, s, hunter, past, FALL_SOURCE, { cause, told: (n) => tell(es, s, FALL_EV.strike, n, kin === null ? own : { ...own, past: true }) });
       // One of which nothing lands is told all the same: her fish went, and what stopped it is to be seen.
       if (lost === 0 && es.enc.outcome === null) tell(es, s, FALL_EV.strike, 0, kin === null ? own : { ...own, past: true });
       took = lost;

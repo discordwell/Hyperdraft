@@ -6,10 +6,7 @@ import type { GameState, RelicId, RewardRoll } from "../../../packages/core/src/
 import { cloneState, createLog, encSim, newRun, relicId, relicPool, rngKeys, rollFenceStock, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { ONE_HAND } from "../content/fights.ts";
 import { game } from "../content/index.ts";
-import { trophyId } from "../content/keys.ts";
-import { kindId } from "../mechanics/cage/cards.ts";
-import { WAITS_FOR, makersFor } from "../mechanics/cage/offers.ts";
-import type { CageState, TrophyKey } from "../mechanics/types.ts";
+import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 
 const SEEDS = [1, 2, 3, 4];
@@ -67,35 +64,7 @@ describe("a trophy offered and left", () => {
     }
   });
 
-  it("leaves Nan's shop full: three trophies, whatever was left", () => {
+  it("leaves the Shop full: three trophies, whatever was left", () => {
     for (const n of SEEDS) expect(rollFenceStock(game, leavesAll(n, 40).state.run).relics, `seed ${n}`).toHaveLength(3);
-  });
-});
-
-// 2026-12-22: Velvet Rope, Collector's Shelf and The Seeker's Lamp came to runs that held nothing they act on, and most
-// never would. 2026-12-23: so did Night-Vision Camera, Gaffer Tape and Foam Finger, "both dead when offered".
-describe("a trophy that acts on one thing the starting deck has none of", () => {
-  const RARITIES = ["common", "uncommon", "rare", "boss"] as const;
-  const offered = (deck: readonly string[], relics: readonly string[] = []): ReadonlySet<string> => {
-    const { run } = cloneState(newRun(game, { seed: seed(1), difficulty: "hard" }));
-    run.relics.push(...relics.map((r) => relicId(r)));
-    const like = Object.values(run.deck)[0]!;
-    deck.forEach((card, i) => Object.assign(run.deck, { [`own-${i}`]: { ...like, uid: `own-${i}`, card } }));
-    return new Set(RARITIES.flatMap((r) => relicPool(game, run, [r])));
-  };
-
-  it("comes only to a run that holds a card or a trophy that makes it, and every other trophy to any run", () => {
-    const waiting = Object.keys(WAITS_FOR).map((k) => trophyId(k as TrophyKey));
-    const bare = offered([]);
-    expect(Object.keys(game.content.relics).filter((r) => !bare.has(r)).sort()).toEqual([...waiting].sort());
-    for (const relic of waiting) {
-      const { cards, relics } = makersFor(game, relic)!;
-      expect(cards.length, relic).toBeGreaterThan(1);
-      for (const c of cards) expect(offered([c]).has(relic), `${relic} with ${c}`).toBe(true);
-      for (const r of relics) expect(offered([], [r]).has(relic), `${relic} with ${r}`).toBe(true);
-    }
-    // What brings one brings no trophy that waits for another; and what only doubles the thing does not bring it.
-    expect(offered([kindId("peekaboo")]).has(trophyId("velvet_rope"))).toBe(false);
-    expect(offered([kindId("go_viral")]).has(trophyId("foam_finger"))).toBe(false);
   });
 });

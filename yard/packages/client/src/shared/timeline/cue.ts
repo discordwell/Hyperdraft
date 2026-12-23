@@ -8,6 +8,7 @@
 // until every area has written its cue (SPEC §8.5, §16).
 
 import type { BlockKind, CardUid, EnemyUid, GameEvent, GameEventKind, View } from "@yard/core";
+import type { Blow } from "./blows.ts";
 
 /** A beat the client adds around the core's events: an act card (§7.2), Rest (§7.6). */
 export type BeatKind = "actCard" | "rest";
@@ -21,6 +22,8 @@ export type EventCue = {
   /** The blocks around the event, outermost first. */
   readonly within: readonly BlockKind[];
   readonly actor: Actor;
+  /** Of a hit, and of the `defeated` it brings: what the blow comes to (blows.ts). */
+  readonly blow?: Blow;
 };
 
 export type BlockCue = {

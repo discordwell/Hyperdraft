@@ -44,6 +44,18 @@ describe("a run an earlier build saved", () => {
     expect(engine.step(o.envelope.state, "endTurn:" as never).ok).toBe(true);
   });
 
+  // Money became buttons on 2026-12-23, ten gold to one.
+  it("changes its gold for buttons once, and keeps buttons as they are", () => {
+    const opened = (change: (s: GameState) => void) => {
+      const o = openEnvelope<Shape>(left(change).slot, now);
+      if (o.kind !== "ok") throw new Error(o.kind);
+      return o.envelope.state.run;
+    };
+    const gold = opened((s) => { s.run.gold = 102; delete (s.run.mech!["wick"] as Record<string, unknown>)["money"]; });
+    expect([gold.gold, (gold.mech!["wick"] as { money?: string }).money]).toEqual([11, "buttons"]);
+    expect(opened((s) => { s.run.gold = 12; }).gold).toBe(12);
+  });
+
   it("is refused, and not half opened, when it holds a card the game has not", () => {
     const { slot } = left((s) => { for (const c of Object.values(s.run.deck)) (c as { card: string }).card = "gone"; });
     expect(openEnvelope<Shape>(slot, now).kind).toBe("stale");

@@ -7,6 +7,7 @@ import { letGo } from "../debt/fight.ts";
 import { debtOf, debtsOwed } from "../state.ts";
 import type { Kind, Landing, LineState, SpotPay } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
+import { takesHold } from "./arrives.ts";
 import { cardLineOf, symbolsAt } from "./data.ts";
 import { lastTrick } from "./effects.ts";
 import { comesTo } from "./grows.ts";
@@ -15,7 +16,7 @@ import { landingOf } from "./landing.ts";
 import { grabber } from "./ride.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { goes, holdsMark, isHard, justIn, kindOf, mark, moved, onlyCome, placeCostsHer, placeHits, placeHitsHer, stepped, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
+import { goes, holdsMark, isHard, justIn, kindOf, mark, moved, onlyCome, placeCostsHer, placeHits, placeHitsHer, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
 
 /** The Flyover's gap: from one lip to the other, by what a line lands for. */
 const GAP = { hard: [90, 120], regular: [60, 80] } as const;
@@ -96,14 +97,35 @@ function reads(at: SpotAt, n: number): void {
 
 /** The Bought who does the tricks: the first of them. */
 const front = ({ es }: SpotAt): number | null => kindOf(es, "bought")[0] ?? null;
+/** Whether the line ends on a trick like the one he does, played this turn. */
+const likeHis = ({ s, now }: SpotAt): boolean => now.on[0] !== undefined && s.tricksThisTurn > 0 && (lastTrick(s)?.put[KINDS[now.on[0]]!] ?? 0) > 0;
+/** The one who comes last goes down to his own trick alone: a line that ends on anything else doesn't reach him. */
+const onlyHis = (at: SpotAt, uid: number): boolean => at.now.on[0] !== undefined && uid === front(at) && lastLot(at) && !likeHis(at);
+const lastLot = ({ es }: SpotAt): boolean => es.enc.waves.every((w) => w.came > 0);
+const endsOnHis = (h: boolean): string => `End on his trick: he can't hit, and the third time he's out. Else ${letter(h)} health.`;
 const LETTERS = 3;
 
 /** A Greedygut who has hold of her: the health a landing costs her with him on her jacket, and what the next one hits for as he steps in and takes hold. */
 const held = (hard: boolean): number => (hard ? 5 : 3);
 const grabs = (hard: boolean): number => (hard ? 13 : 8);
 
+/**
+ * Where a landing on the row of holes comes to a stop: the Crawler whose hole it is, or null for an empty one; undefined
+ * where it runs past them all, or a Bailiff has stopped it. A Crawler it fells leaves an empty hole, which stops nothing
+ * more of it. The last hole left stops anything.
+ */
+function stopsIn({ es, now }: SpotAt, { hurts, fells, deals, takes }: Landing): number | null | undefined {
+  const up = theirs(es);
+  const open = HOLES - now.n;
+  const reached = [...fells.map(Number), ...Object.keys(hurts).map(Number)];
+  const last = reached.at(-1);
+  if (open === 1) return reached.find((uid) => up.includes(uid));
+  if (last !== undefined && (Object.keys(hurts).length > 0 || deals <= takes || fells.length < es.enc.enemies.length)) return up.includes(last) ? last : undefined;
+  return up.length < open ? null : undefined;
+}
+
 /** What each of those who come up out of an open hole bites for as it does. */
-const nip = (hard: boolean): number => (hard ? 10 : 7);
+const nip = (hard: boolean): number => (hard ? 7 : 5);
 
 /** The health it costs her, and no Block stops it: a landing without a licence; a page he reads her; a turn that doesn't end on his trick. */
 const fine = (hard: boolean): number => (hard ? 4 : 3);
@@ -127,8 +149,8 @@ function level(s: LineState): boolean {
 
 export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   "a2-first-scouts": {
-    says: (h) => `Held? A landing costs you ${held(h)} health. Ride on: you drag him for half.`,
-    rule: (h) => `While a Greedygut has hold of you, a landing costs you ${held(h)} health, unless it wins the fight. Or ride on without tearing loose: no Grip, no fall. He takes half of what your line would have landed on him for, and you keep the line. He still hits you. The next one has hold of you as he steps in.`,
+    says: (h) => `He has you: a landing costs ${held(h)} health. Ride on: you drag him for half.`,
+    rule: (h) => `A Greedygut has hold of you from the start. While he has, a landing costs you ${held(h)} health, unless it wins the fight. Or ride on without tearing loose: no Grip, no fall. He takes half of what your line would have landed on him for, and you keep the line. He still hits you. The next one has hold of you as he steps in.`,
     name: "Drag him",
     thing: "furrow",
     pays: [],
@@ -143,28 +165,29 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     },
     did: ({ es }, _, did) => placeHits(es, did.foe!, did.n),
     landCosts: ({ es, s }) => (grabber(es, s) === null ? null : { n: held(isHard(es)), says: `With him on your jacket: you lose ${held(isHard(es))} health.` }),
-    came: ({ es, s }, uid) => {
-      if (stepped(es, uid)) lineEnemyOp.apply(es, s, "grab", 1, uid as EnemyUid);
-    },
-    swings: ({ es }) => ({ n: grabs(isHard(es)), says: `Who steps in hits you for ${grabs(isHard(es))} and has hold of you.` }),
+    opens: ({ es, s }) => lineEnemyOp.apply(es, s, "grab", 1, theirs(es)[0] as EnemyUid),
+    swings: ({ es }) => ({ n: grabs(isHard(es)), says: `Who steps in hits you for ${grabs(isHard(es))}.` }),
+    arrives: takesHold,
   },
   "a2-first-swarm": {
-    says: "Each landing shuts one of three holes. Shut all three and it's over.",
-    rule: (h) => `The Crawler you land on is gone, whatever it had left, and its hole with it: nothing comes up there again. Once those in front are gone, one more comes up out of each hole still open, and bites you for ${nip(h)} as it does. When all three holes are shut, the fight is over.`,
-    name: "Its hole caves in",
+    says: "The hole your landing stops in shuts. Run past them all and none does.",
+    rule: (h) => `There are three holes. The one your landing stops in caves in, and the Crawler in it is gone, whatever it had left: nothing comes up there again. An empty hole stops a landing as well. One big enough to run past all of them shuts none, but the last hole left stops anything. Once those in front are gone, one more comes up out of each hole still open, and bites you for ${nip(h)} as it does. When all three are shut, the fight is over.`,
+    name: "A hole caves in",
     thing: "holes",
     pays: [],
     place: true,
-    does: ({ now }, end) => {
-      if (end.t !== "land") return null;
-      const n = now.n + 1;
-      return n < HOLES ? { n, step: true, foe: end.foe, says: `Its hole caves in: ${numberWord(HOLES - n)} left.` } : { n, ends: true, foe: end.foe, says: "The last hole caves in: the fight is over." };
+    does: (at, end) => {
+      const him = end.t === "land" ? stopsIn(at, end.landing) : undefined;
+      if (him === undefined) return null;
+      const n = at.now.n + 1;
+      const who = him === null ? {} : { foe: him, goes: him };
+      return n < HOLES ? { n, step: true, ...who, says: `The hole it stops in caves in: ${numberWord(HOLES - n)} left.` } : { n, ends: true, ...who, says: "The last hole caves in: the fight is over." };
     },
     before: ({ es }, did) => onlyCome(es, HOLES - did.n),
     did: ({ es, now }, _, did) => {
       now.n = did.n;
       if (did.ends === true) walkOff(es);
-      else goes(es, did.foe!);
+      else if (did.goes !== undefined) goes(es, did.goes);
     },
     // Nobody is called up where there is no hole left to come out of.
     shows: ({ es, now }, uid, picked) => (picked === MORE_COME && theirs(es).indexOf(uid) >= HOLES - now.n - theirs(es).length ? CHEW : picked),
@@ -250,8 +273,9 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     worth: ({ s }) => (s.ridden === 0 ? 0 : (0.25 * Math.min(FLOATER, rising(s))) / FLOATER),
   },
   "a2-debt": {
-    says: (h) => `End on his trick: he can't hit, and the third time he's out. Else ${letter(h)} health.`,
-    rule: (h) => `The first of them does a trick each turn, of a kind you have in your hand. Play one like it last, and he does nothing that turn. End your turn on anything else and it costs you ${letter(h)} health, unless it wins the fight. The third time you match him he is out of the fight, and your oldest debt goes with him. If you owe nothing, he leaves 40 coin.`,
+    says: endsOnHis,
+    now: (at) => ({ says: lastLot(at) && front(at) !== null ? `Only a landing that ends on his trick reaches him. Else ${letter(isHard(at.es))} health.` : endsOnHis(isHard(at.es)) }),
+    rule: (h) => `The first of them does a trick each turn, of a kind you have in your hand. Play one like it last, and he does nothing that turn. End your turn on anything else and it costs you ${letter(h)} health, unless it wins the fight. The third time you match him he is out of the fight, and your oldest debt goes with him. If you owe nothing, he leaves 40 coin. The one who comes last goes down to nothing else: no landing reaches him but one that ends on his trick.`,
     name: "Same as his",
     thing: "letters",
     pays: [{ pays: "here", says: "your oldest debt goes with him, or 40 coin" }],
@@ -265,9 +289,9 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
       now.on = next === undefined ? [] : [next];
     },
     does: (at, end) => {
-      const { es, s, now } = at;
-      const [k, him, last] = [now.on[0], front(at), lastTrick(s)];
-      if (k === undefined || him === null || last === null || s.tricksThisTurn === 0 || last.put[KINDS[k]!] === 0) return null;
+      const { es, now } = at;
+      const him = front(at);
+      if (him === null || !likeHis(at)) return null;
       if (end.t !== "ride" && end.landing.fells.includes(him)) return null;
       const n = now.n + 1;
       if (n < LETTERS) return { n, step: true, foe: him, says: `Same as his: he does nothing, and that's ${numberWord(n)} of three.` };
@@ -289,8 +313,12 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     stands: (at, uid) => {
       const k = at.now.on[0];
       if (uid !== front(at) || k === undefined) return [];
-      return [{ id: `his_${KINDS[k]!}`, name: `He does a ${KIND_WORD[KINDS[k]!].one}`, says: `Play a ${KIND_WORD[KINDS[k]!].one} last this turn, and he does nothing.` }];
+      const one = KIND_WORD[KINDS[k]!].one;
+      const only = onlyHis(at, uid) ? [{ id: "his_only", name: "His own trick", says: `No landing reaches him but one that ends on a ${one}.` }] : [];
+      return [...only, { id: `his_${KINDS[k]!}`, name: `He does a ${one}`, says: `Play a ${one} last this turn, and he does nothing.` }];
     },
+    out: onlyHis,
+    outSays: ({ now }) => `Only a landing that ends on a ${KIND_WORD[KINDS[now.on[0]!]!].one} reaches him.`,
     at: ({ now }) => now.n / LETTERS,
     note: ({ now }) => (now.n === 0 ? null : `${numberWord(now.n)} of three`),
     worth: ({ now }) => now.n / LETTERS / 2,

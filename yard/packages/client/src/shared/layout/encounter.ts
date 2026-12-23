@@ -33,9 +33,10 @@
 import type { AugiePose, Mark } from "@yard/core";
 import type { Frame, Point, Rect } from "./screens.ts";
 import { between, bottom, rect, right, spare } from "./screens.ts";
-import { STAGE, markLift, standAt } from "./stand.ts";
+import { STAGE, markLift, seatAt, standAt } from "./stand.ts";
 import { skin } from "../theme/skin.ts";
 import { phoneEncounterLayout } from "./encounter-phone.ts";
+import { hisPlaces } from "./his.ts";
 
 export { STAGE } from "./stand.ts";
 
@@ -45,6 +46,8 @@ export type EncounterCounts = {
    * `heightShare`: Big Sal 1.2, the Peacoat 1.5, a rat 0.4).
    */
   readonly heights: readonly number[];
+  /** Where an enemy who sits over the floor has his seat, in the order of `heights`; null for one who stands on it. */
+  readonly seats?: readonly (Mark | null)[];
   /** The tallest share among every enemy the case can bring (layout/figures.ts `tallestOfCase`), so a fight keeps one scale. */
   readonly tallest: number;
   readonly hand: number;
@@ -69,8 +72,14 @@ export type EncounterCounts = {
    * takes that much more of the top strip from the case band (encounter-phone.ts).
    */
   readonly kit?: boolean;
+  /** Which cards of the hand stand up, in its order: they serve the open step. */
+  readonly stands?: readonly boolean[];
+  /** How many things he keeps, at the top right beside the tabs. */
+  readonly kept?: number;
   /** How many lines the list of what the case pays has under the band (Says.tsx `payLines`); none on a phone. */
   readonly pays?: number;
+  /** How many letters the odd rule has while its slip lies under the band (Says.tsx); none after the first turn. */
+  readonly says?: number;
   /** How many people owe you one: each a calling card (Favors.tsx). None: no ground is kept for them. */
   readonly owed?: number;
   /** How many Habits are in play: on a phone they and the calling cards share one margin. */
@@ -79,9 +88,6 @@ export type EncounterCounts = {
 
 /** A calling card's row and the gap under it, its widest, and the heading over the lot, at u = 1. */
 export const OWED = { row: 32, gap: 4, w: 172, head: 22 } as const;
-/** The odd rule's line at its tallest, two rows of it, with what stands off it on both sides (Says.tsx): what stands before the detective ends over it. */
-export const SAYS_ROOM = 84;
-
 /** The IN PLAY rail: its heading's height with the gap under it, and a card's. */
 export const RAIL = { head: 22, row: 32 } as const;
 /** How far before the detective's reach it stands where it has no room over his head: some of his poses hold a hand out. */
@@ -89,6 +95,15 @@ const CLEAR_OF_HANDS = 32;
 
 /** The list of what the case pays, under the band: a line's height, the gap between two, its padding, and how far under the band it hangs, clear of the steps' tabs or with none there. */
 export const PAYS = { line: 22, gap: 3, pad: 6, tabs: 34, bare: 8 } as const;
+
+/**
+ * The slip the odd rule comes on (Says.tsx): its letters' size, at u = 1 and on a phone, and in parts of that about how wide
+ * a letter is, how tall a row and its margins; its widths, the narrowest first, and how far in from the band's edge it lies.
+ */
+export const SLIP = { size: 22, phone: 15, wide: 0.48, row: 1.22, side: 0.7, foot: 0.5, widths: [390, 470, 560, 660, 780, 920], in: 10 } as const;
+
+/** About how tall the slip is at a width, `top` of it blank under the band's own tabs. */
+export const slipTall = (letters: number, w: number, size: number, top: number): number => top + (Math.ceil((letters * SLIP.wide * size) / (w - 2 * SLIP.side * size)) * SLIP.row + SLIP.foot) * size;
 
 export type EncounterLayout = {
   /** The symbols' scale (ui-v2 section 8: `u = max(0.8, min(W/1440, H/900))`): an intent chip is 42u tall. */
@@ -147,10 +162,14 @@ export type EncounterLayout = {
   /** Each enemy's intent chips: the stretch they may take and the line they stand on (`ChipSlot`). */
   readonly chips: readonly ChipSlot[];
   readonly playerPlate: Rect;
+  /** On a phone, the slip with his health; on the desk it lies on his plate. */
+  readonly health?: Rect;
   readonly bottom: Rect;
   readonly leftColumn: Rect;
   readonly hand: Rect;
   readonly handCards: readonly Rect[];
+  /** How high a card under the pointer stands: under his health, whether it stood up before or lay low. */
+  readonly raisedTop: number;
   readonly card: { readonly w: number; readonly h: number };
   readonly clip: Rect;
   readonly clipSlots: readonly Rect[];
@@ -269,7 +288,7 @@ export const HEAD = { ahead: 0.09, behind: 0.14, deep: 0.15 } as const;
 export const BIG_SHRINK = 0.875;
 
 /** The most of the picture's top that may stand above a screen up to 1440 wide (the maintainer's ruling, 2026-12-03). */
-export const MAX_TOP_CUT = 0.12;
+export const MAX_TOP_CUT = 0.2;
 
 /** The Scene's chips stand ahead of Augie unless that gap is narrower than this at u = 1 (one chip and its margin). */
 export const SCENE_MIN = 120;
@@ -415,13 +434,13 @@ const N = {
   scene: { w: 252 },
   minPlate: 80,
   plateH: 54,
-  leftColumn: { x: 10, w: 118 },
-  hand: { x: 140, w: 662 },
+  leftColumn: { x: 10, w: 142 },
+  hand: { x: 164, w: 638 },
   card: { w: 120, h: 180 },
   clip: { x: 814, w: 200 },
   // A spend slot holds a staged card as a small card: its picture over its symbols (ui-v2 D19, mock 7a).
   slot: { w: 56, h: 74 },
-  endTurn: { w: 134, h: 48 },
+  endTurn: { w: 138, h: 52 },
 } as const;
 
 const W = {
@@ -429,13 +448,13 @@ const W = {
   inPlay: { x: 16, w: 200 },
   scene: { w: 320 },
   minPlate: 96,
-  plateH: 68,
-  leftColumn: { x: 12, w: 148 },
-  hand: { x: 172, w: 1008 },
+  plateH: 62,
+  leftColumn: { x: 12, w: 200 },
+  hand: { x: 226, w: 958 },
   card: { w: 152, h: 212 },
-  clip: { x: 1192, w: 236 },
-  slot: { w: 68, h: 90 },
-  endTurn: { w: 164, h: 56 },
+  clip: { x: 1194, w: 234 },
+  slot: { w: 76, h: 98 },
+  endTurn: { w: 172, h: 64 },
 } as const;
 
 const lerp = (a: number, b: number, f: number): number => a + (b - a) * f;
@@ -452,6 +471,18 @@ const TRAY_RIM = 2;
 /** The gap between two cards of the hand, and between two of a hand too big to stand at a card's full width. */
 const HAND_GAP = 12;
 const HAND_GAP_FULL = 6;
+/** How much wider than on a page of 1440 a card is at most. */
+const WIDER_CARD = 38;
+/** And how much taller. */
+const TALLER_CARD = 16;
+/** How much larger than on a page of 1440 what lies left and right of the hand is at most. */
+const WIDER_ENDS = 1.2;
+/** How far a card that serves the open step stands over the others. */
+export const STANDS = { low: 24, high: 42 } as const;
+/** What he keeps, beside the tabs: a thing's side and the gap after it, at u = 1. */
+export const KEPT = { side: 46, gap: 7, small: 30 } as const;
+/** How wide the row of `n` things is. */
+export const keptRow = (n: number, u: number): number => n * ((n > 6 ? KEPT.small : KEPT.side) * u + KEPT.gap);
 /** The narrowest a hand's card is drawn: every one of the pool's texts fits a card this wide, whole, at its least size. */
 export const HAND_CARD_LEAST = 92;
 /**
@@ -460,7 +491,7 @@ export const HAND_CARD_LEAST = 92;
  * four statuses, the Drunk chip and the next turn's marks on one line).
  */
 export const ENEMY_PLATE_MAX = 176;
-export const AUGIE_PLATE = { w: 340, left: 0.42 } as const;
+export const AUGIE_PLATE = { w: 440, left: 0.49 } as const;
 /** The least gap between Augie's plate, his heart tag at its end, and the first enemy's plate, at u = 1. */
 export const PLATE_GAP = 30;
 /**
@@ -473,10 +504,10 @@ const SLOT_NO = 6;
 const GAP = 4;
 
 /** The spend clip's inner margin. */
-const CLIP_PAD = 8;
+const CLIP_PAD = 14;
 
 /**
- * The hand's cards, side by side and centred in the row, none covering another: at a card's width while they fit, else as
+ * The hand's cards, side by side from the row's left end (pushed off the block of cards), none covering another: at a card's width while they fit, else as
  * wide as lays them all in the row, at the same height, so a card's words take its picture's room (Card.tsx) and every
  * one of them reads. Regression (the owner's screen, 1728 by 934): from six cards on each lay over the one before, and
  * of a hand of eight one card's words could be read. Only a window too small for its hand at `HAND_CARD_LEAST` (eight
@@ -487,12 +518,11 @@ export function handCardRects(row: { readonly x: number; readonly w: number }, y
   const whole = n * card.w + (n - 1) * HAND_GAP <= row.w;
   const w = whole ? card.w : Math.max(Math.min(HAND_CARD_LEAST, card.w), Math.min(card.w, (row.w - (n - 1) * HAND_GAP_FULL) / n));
   const step = n === 1 ? 0 : Math.min(w + HAND_GAP, (row.w - w) / (n - 1));
-  const from = row.x + (row.w - step * (n - 1) - w) / 2;
-  return Array.from({ length: n }, (_, i) => rect(from + i * step, y, w, card.h));
+  return Array.from({ length: n }, (_, i) => rect(row.x + i * step, y, w, card.h));
 }
 
 /**
- * The spend slots (ui-v2 D19: "The spend limit is the number of dashed slots"): one row from the clip's top left, each
+ * The spend slots (ui-v2 D19: "The spend limit is the number of dashed slots"): one row in the middle of the clip's top, each
  * a slot's size while they fit, all smaller together when they do not. The layout's `clipSlots` are the spend limit's;
  * the clip draws more with the same call when a card would open one (rules 11 and 13 let the limit be 1 to 3, a card
  * one more).
@@ -500,7 +530,8 @@ export function handCardRects(row: { readonly x: number; readonly w: number }, y
 export function spendSlotRects(clip: Rect, slot: { readonly w: number; readonly h: number }, n: number): Rect[] {
   const w = Math.min(slot.w, (clip.w - CLIP_PAD) / Math.max(1, n) - CLIP_PAD);
   const h = (slot.h * w) / slot.w;
-  return Array.from({ length: n }, (_, i) => rect(clip.x + CLIP_PAD + i * (w + CLIP_PAD), clip.y + CLIP_PAD, w, h));
+  const from = clip.x + (clip.w - n * w - (n - 1) * CLIP_PAD) / 2;
+  return Array.from({ length: n }, (_, i) => rect(from + i * (w + CLIP_PAD), clip.y + CLIP_PAD, w, h));
 }
 
 /** The calling cards' places from the foot up, in `columns` of one height. */
@@ -531,23 +562,28 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const W_ = f.size.w;
   const H_ = f.size.h;
   const more = spare(f);
-  const runBar = { ...between(N.runBar, W.runBar, f), w: W_ };
+  // Over the picture at its right end: the paper tabs, and what he keeps beside them.
+  const his = hisPlaces(f.size);
+  const barW = Math.ceil(his.tabs + 12 + keptRow(c.kept ?? 0, u) + (c.kit === true ? 4 * 32 * u : 0));
+  const runBar = rect(W_ - barW, 0, barW, Math.ceil(his.tab.h));
   // The case band: its panel at the top left, one tray tall, and the strip it stands in down to its tabs' feet.
-  const bandTop = bottom(runBar) + BAND.inset * u;
+  const bandTop = BAND.inset * u;
   const panelH = (2 * BAND.pad + 2 * BAND.tray + BAND.tile) * u + 2 * TRAY_RIM;
-  const band = rect(BAND.inset * u, bandTop, W_ - 2 * BAND.inset * u, panelH);
+  const band = rect(BAND.inset * u, bandTop, W_ - barW - 2 * BAND.inset * u, panelH);
   const tabFoot = bandTop + (BAND.pad + BAND.tray + BAND.tile + BAND.tab) * u + TRAY_RIM + GAP;
-  const caseBand = rect(0, bottom(runBar), W_, tabFoot - bottom(runBar));
+  const caseBand = rect(0, 0, W_ - barW, tabFoot);
 
   // The hand sits on the screen's foot; its slot numbers stand over the cards, and the bottom band starts there.
-  const card = { w: x(N.card.w, W.card.w), h: y(N.card.h, W.card.h) };
+  // On a wide page a card is wider, so that its words are read at 16 px and it keeps some of its picture (Card.tsx).
+  const card = { w: x(N.card.w, W.card.w) + Math.min(WIDER_CARD, more / 6), h: y(N.card.h, W.card.h + Math.min(TALLER_CARD, more / 11)) };
   const handBottom = H_ - 8;
-  const cardY = handBottom - 4 - card.h;
+  const lowY = handBottom - 4 - card.h;
+  const cardY = lowY - y(STANDS.low, STANDS.high);
   const tableTop = cardY - SLOT_NO - GAP;
 
   // The stack from the foot up: the plates over the bottom band, the feet over the plates, and the picture placed so
-  // its 82% line is the feet, never lower than its top at the screen's top, and never more than 12% of it above the
-  // screen (the plates give up what that costs: under a pixel at 1280 by 720), but for a box wider than 1440, where the
+  // its 82% line is the feet, never lower than its top at the screen's top, and never more than a fifth of it above the
+  // screen (the plates give up what that costs), but for a box wider than 1440, where the
   // plates keep their height and the picture's top gives.
   const unit = W_ * STAGE.aspect;
   const platesAt = tableTop - GAP - y(N.plateH, W.plateH) - GAP;
@@ -569,7 +605,9 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const tallest = Math.max(1, c.tallest, ...c.heights);
   const base = Math.min(ruling, feetY - ceiling);
   const figureH = tallest <= 1 ? base : Math.min(base, Math.max(bigRoom / tallest, BIG_SHRINK * ruling));
-  const enemyHeights = c.heights.map((share) => Math.min(share * figureH, share > 1 ? bigRoom : feetY - ceiling));
+  const heights = c.heights.map((share) => Math.min(share * figureH, share > 1 ? bigRoom : feetY - ceiling));
+  const seats = heights.map((h, i) => (c.seats?.[i] ? seatAt(picture, c.seats[i], h, bottom(runBar) + GAP) : null));
+  const enemyHeights = heights.map((h, i) => seats[i]?.height ?? h);
 
   // Enemies across the right; Augie at his spot, smaller where it stands raised. On the fight line the row's first
   // enemy stands clear of his reach in his pose, and of its own toward him (screen look 3, defect 8); a raised spot
@@ -578,10 +616,10 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const augieX = spot.x;
   const augieH = figureH * spot.scale;
   const clear = markLift(c.augie) > 0 ? 0 : (augieX + AUGIE_AHEAD[c.pose ?? "idle"] * W_ * (augieH / ((STAGE.feet - STAGE.head) * unit)) + ENEMY_AHEAD * figureH * Math.max(1, c.heights[0] ?? 1) * Math.min(1, c.rowK ?? 1) + ROW_CLEAR * u) / W_;
-  const shares = enemyCentres(c.heights.length, clear, c.near);
+  const shares = enemyCentres(c.heights.length, clear, c.near).map((at, i) => (seats[i] ? seats[i].x / W_ : at));
   const slotW = slotShare(Math.max(1, c.heights.length), clear) * W_;
   const enemySlots = shares.map((s) => rect(s * W_ - slotW / 2, below, slotW, feetY - below));
-  const enemyFeet = shares.map((s) => ({ x: s * W_, y: feetY }));
+  const enemyFeet = shares.map((s, i) => ({ x: s * W_, y: seats[i]?.y ?? feetY }));
   // A plate keeps its readable minimum while its slot allows it; in the rows the retuning's later rooms bring (rule 185,
   // 2026-12-05: up to nine where rats swarm, day 9 on), it takes its slot, so no two plates lie on each other.
   const minPlate = x(N.minPlate, W.minPlate);
@@ -592,7 +630,7 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const enemyDrawn = enemyHeights.map((h) => h * Math.min(1, c.rowK ?? 1));
   const heads = enemyFeet.map((p, i) => {
     const h = enemyDrawn[i]!;
-    return feetY - h < laneY + laneH ? rect(p.x - HEAD.ahead * h, feetY - h, (HEAD.ahead + HEAD.behind) * h, HEAD.deep * h) : null;
+    return p.y - h < laneY + laneH ? rect(p.x - HEAD.ahead * h, p.y - h, (HEAD.ahead + HEAD.behind) * h, HEAD.deep * h) : null;
   });
 
   // The Scene's chips stand in the lane, in the gap between Augie's reach and the first enemy's slot; when his spot
@@ -623,7 +661,7 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
     const over = enemyFeet[i]!.x;
     const base = { x: sp.from, w: sp.to - sp.from, over };
     // Over the head clear of its breathing: an idle rises by the skin's breath at its top.
-    const top = feetY - enemyDrawn[i]! * (1 + skin.motion.breathScale);
+    const top = enemyFeet[i]!.y - enemyDrawn[i]! * (1 + skin.motion.breathScale);
     if (head === null || head === undefined) return { ...base, foot: Math.max(laneFoot, top - GAP), align: "centre" };
     const beside: ChipSlot = { ...base, foot: laneFoot, align: sp.to <= head.x + 1e-9 ? "end" : "start" };
     const foot = top - GAP;
@@ -637,7 +675,7 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   // Augie's plate under his feet, a little more of it left of them than right (ui-v2's mocks), and never over the
   // enemies' plates: on a spot inside their row it stands left of them, a clear gap between his heart tag and the first
   // enemy's HP (screen look 1, defect 11: 5 px apart, "−13 14/14" read as one run).
-  const pw = AUGIE_PLATE.w * u;
+  const pw = Math.min(AUGIE_PLATE.w * u, (enemyPlates[0]?.x ?? W_) - PLATE_GAP * u - x(16, 16));
   const plateTo = (enemyPlates[0]?.x ?? W_) - PLATE_GAP * u - pw;
   const playerPlate = rect(Math.max(x(16, 16), Math.min(plateTo, augieX - AUGIE_PLATE.left * pw)), plateY, pw, plateH);
   // The IN PLAY rail and the margin notes stand in the left margin, from under the case band, and what the case pays
@@ -645,35 +683,43 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   // under the row of badges, where there is no room over it.
   const ip = { x: x(N.inPlay.x, W.inPlay.x), w: x(N.inPlay.w, W.inPlay.w) };
   const lines = c.pays ?? 0;
+  const slip = c.says === undefined ? 0 : slipTall(c.says, SLIP.widths[0] * u, SLIP.size * u, PAYS.tabs * u);
   const paysFoot = lines === 0 ? 0 : bottom(band) + (PAYS.tabs + 2 * PAYS.pad + lines * PAYS.line + (lines - 1) * PAYS.gap) * u;
-  const railTop = Math.max(below, paysFoot) + 8;
+  const railTop = Math.max(below, bottom(band) + slip, paysFoot + slip) + 8;
   const overHim = ip.x < ahead.from && ip.x + ip.w > augieBack;
   const over = spot.y - augieH - 8 - railTop;
   const before = overHim && over < RAIL.head + RAIL.row && ahead.to - ahead.from >= ip.w + CLEAR_OF_HANDS * u;
   const y0 = before || gap === behind ? Math.max(railTop, laneFoot + 8) : railTop;
   const rail = rect(before ? ahead.from + CLEAR_OF_HANDS * u : ip.x, y0, ip.w, overHim && !before ? Math.max(over, RAIL.head + RAIL.row) : playerPlate.y - 8 - y0);
-  // Who owes you one stands at the foot of the left margin; where the detective does, before him, over the odd rule's line.
+  // Who owes you one stands at the foot of the left margin; where the detective does, before him.
   const owed = c.owed ?? 0;
   const ow = Math.min(ip.w, OWED.w * u);
   const inHisPlace = ip.x + ow - 12 * u > augieBack && ahead.to - ahead.from >= ow + CLEAR_OF_HANDS * u;
-  const owedFoot = playerPlate.y - (inHisPlace ? SAYS_ROOM * u : 8);
+  const owedFoot = playerPlate.y - 8;
   // A judge's six in a low window are each a little lower, so the rail over them keeps a row.
   const owedRow = Math.min(OWED.row * u, (owedFoot - rail.y - RAIL.head - RAIL.row - 8 - OWED.head - Math.max(0, owed - 1) * OWED.gap) / Math.max(1, owed));
   const favors = favorRects(inHisPlace ? ahead.from + CLEAR_OF_HANDS * u : ip.x, owedFoot, ow, owedRow, owed, 1);
   const favorsHead = headOver(favors);
   const inPlay = favorsHead === null || !lieOver(rail, favorsHead) ? rail : { ...rail, h: Math.max(RAIL.head + RAIL.row, favorsHead.y - 8 - rail.y) };
 
-  const bandRect = (t: { readonly x: number; readonly w: number }, wide: { readonly x: number; readonly w: number }) => rect(x(t.x, wide.x), tableTop, x(t.w, wide.w), handBottom - tableTop);
-  // Past 1440 the hand has the added width, and what stands right of it moves with the right edge.
-  const hand = bandRect(N.hand, { ...W.hand, w: W.hand.w + more });
-  const handCards = handCardRects(hand, cardY, card, c.hand);
-
-  const clip = bandRect(N.clip, { ...W.clip, x: W.clip.x + more });
-  const slot = { w: x(N.slot.w, W.slot.w), h: y(N.slot.h, W.slot.h) };
+  // Past 1440 what lies left and right of the hand is larger with the page, and the hand has the rest.
+  const ends = Math.min(WIDER_ENDS, W_ / Math.min(W_, W.runBar.w));
+  const row = (r: { readonly x: number; readonly w: number }) => rect(r.x, tableTop, r.w, handBottom - tableTop);
+  const leftColumn = row({ x: x(N.leftColumn.x, W.leftColumn.x) * ends, w: x(N.leftColumn.w, W.leftColumn.w) * ends });
+  const edge = (W.runBar.w - W.clip.x - W.clip.w) * ends;
+  const clipW = x(N.clip.w, W.clip.w) * ends;
+  const et = { w: x(N.endTurn.w, W.endTurn.w) * ends, h: y(N.endTurn.h, W.endTurn.h) * ends };
+  const clipX = W_ - Math.min(edge, x(10, 12) * ends) - clipW;
+  // END TURN at the foot; the place where symbols are handed in is a piece of the case's file over it.
+  const endTurn = rect(clipX + clipW - et.w, handBottom - et.h, et.w, et.h);
+  const clipY = cardY + 4;
+  const clip = rect(clipX, clipY, clipW, endTurn.y - 10 - clipY);
+  const slot = { w: x(N.slot.w, W.slot.w) * ends, h: y(N.slot.h, W.slot.h) * ends };
   const clipSlots = spendSlotRects(clip, slot, c.spendSlots);
-  const et = { w: x(N.endTurn.w, W.endTurn.w), h: y(N.endTurn.h, W.endTurn.h) };
-  // Nothing stands under END TURN (ui-v2 D19), so it sits on the clip's foot.
-  const endTurn = rect(clip.x + clip.w - et.w - CLIP_PAD, bottom(clip) - et.h - CLIP_PAD, et.w, et.h);
+  const handX = x(N.hand.x, W.hand.x) * ends;
+  const hand = row({ x: handX, w: clipX - x(10, 12) * ends - handX });
+  // The row begins at the block, not in the middle; what serves the open step stands up out of it.
+  const handCards = handCardRects(hand, lowY, card, c.hand).map((r, i) => (c.stands?.[i] === true ? { ...r, y: cardY } : r));
 
   return {
     u,
@@ -705,9 +751,10 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
     chips,
     playerPlate,
     bottom: rect(0, tableTop, W_, H_ - tableTop),
-    leftColumn: bandRect(N.leftColumn, W.leftColumn),
+    leftColumn,
     hand,
     handCards,
+    raisedTop: cardY - 6,
     card,
     clip,
     clipSlots,

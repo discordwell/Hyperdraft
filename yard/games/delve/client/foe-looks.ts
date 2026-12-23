@@ -100,6 +100,8 @@ export const GETS_UP = "gets-up";
 export const TAKES_TOLL = "takes-toll";
 /** A blow of hers lands on a foe and takes nothing from it. */
 export const STOPPED = "stopped";
+/** And what flies off it where the blow breaks something all the same, as hard as one of `n`. */
+export const BREAKS_OFF = "breaks-off";
 /** A Fieldstone's own move where something stands on its block: it rolls to that block (the beat's `n`, from 0) and into it, and home again. */
 export const ROLLS_INTO = "rolls-into";
 /** A Digger's own move as its turn starts: to its side of the seam (the block `n`) and its pick into it, before its blow. */
@@ -123,6 +125,15 @@ export const ROUNDS = "rounds";
 export const LETS_GO = "lets-go";
 export const RUNS_BACK = "runs-back";
 export const HURLS = "hurls";
+/** The blow that fells a foe with no last act has landed: it goes down under it in one movement (2026-12-23), and its `defeat` beat, which comes later, only takes it off the stage. */
+export const FELLED = "felled";
+/** The blow that takes Wren's last health throws her down, and she lies where it did (2026-12-23; skin/struck.ts `fallenBody`). */
+export const WREN_FALLS = "wren-falls";
+/** The last block of a row of two or more fires (2026-12-23, as asked: "the last deep, with dust off all blocks"). Its beat's `who` is Wren, whose row it is. */
+export const ROW_LANDS = "row-lands";
+/** The blow that fells the last foe of a fight, and that he is down and the fight won, `n` ms on (2026-12-23). */
+export const LAST_BLOW = "last-blow";
+export const FIGHT_WON = "fight-won";
 /** A stone of a wall of Wren's hits the beat's `who`: it flies out of the block `n`, where the wall stands, and lands as the hit does. */
 export const STONE_FROM = "stone-from";
 /**
@@ -131,6 +142,11 @@ export const STONE_FROM = "stone-from";
  * names what he is about: his blows and what comes of them have beats of their own. The last is his fall.
  */
 export const BOSS_FALLS = "boss-falls";
+/** How long (ms) after a cue's beats the hand goes down since they win the fight, or null where they don't: as the last foe lies there, or a while into a boss's own fall (2026-12-23: under the Great Tor's fall it lay there to the end). */
+export function handSinksAfter(beats: readonly { readonly beat: string; readonly move?: string; readonly n?: number }[]): number | null {
+  const won = beats.find((b) => b.beat === "own" && (b.move === FIGHT_WON || b.move === BOSS_FALLS));
+  return won === undefined ? null : won.move === BOSS_FALLS ? 700 : (won.n ?? 0);
+}
 export const KING_CALLS = "king-calls";
 export const KING_DARKENS = "king-darkens";
 export const KING_STRIKES = "king-strikes";
@@ -140,6 +156,25 @@ export const KING_CRASHES = "king-crashes";
  * before it lands"): he drives its foot into the floor, and the blow runs under it to the block it cracked (the beat's `n`)
  * and up through it at her, or under what of hers holds it there; and as his act ends it comes down once more and cracks the next.
  */
+/**
+ * He comes out of his own gate (2026-12-23, as asked: "It opens, he stands in it, his name, then his words. That is his entrance, and no slide."):
+ * it is open, his staff is down on the sill, he sets out, and he is in his place (ms after his cue starts), a step of his in between every `step`.
+ */
+export const KING_COMES = "king-comes";
+/**
+ * What goes before a boss (2026-12-23, as asked: "Find your own length"; under the ground quiet is no silence, it is a drip and
+ * grit that trickles, and then even that stops): the act's music goes, water drips, small stones run down where he will stand, the last
+ * one alone, and nothing (ms after the fight's page is there). Longer in every act: before the Great Tor, the Mason and the King.
+ */
+export type Nears = { readonly drips: readonly number[]; /** Each stone as it strikes; the grit is heard with the first. */ readonly runs: readonly number[]; readonly last: number; readonly ms: number };
+export const NEARS: readonly Nears[] = [
+  { drips: [], runs: [120, 210, 300, 440], last: 690, ms: 1100 },
+  { drips: [0], runs: [500, 590, 680, 820], last: 1100, ms: 1630 },
+  { drips: [0, 520], runs: [900, 990, 1080, 1220], last: 1530, ms: 2210 },
+];
+export const COMES = { open: 460, stands: 640, goes: 1240, step: 400, home: 2440, ms: 2600 } as const;
+/** One of his men who will step onto her course for a notch just passed looks up, at the notch and not when he steps (2026-12-23, as asked: "the one it calls is seen to answer it"). */
+export const KING_NOTCH = "king-notch";
 export const KING_HEAVES = "king-heaves";
 export const KING_HELD = "king-held";
 export const KING_SETS = "king-sets";
@@ -150,6 +185,12 @@ export const TOR_RAMS = "tor-rams";
 export const TOR_HAILS = "tor-hails";
 /** It strikes back at a card of hers that struck it. */
 export const TOR_SNAPS = "tor-snaps";
+/** It comes to its fight up out of the ground, in three heaves, and stands (2026-12-23). */
+export const TOR_RISES = "tor-rises";
+/** Who comes so, by content id: named once it stands there (fight.tsx). */
+export const HEAVES_UP: ReadonlySet<string> = new Set(["delve_tor"]);
+/** The three heaves, as shares of its rising: when each begins, and when its whole weight is on its feet. */
+export const HEAVES = { first: 0, second: .32, third: .58, stands: .88 } as const;
 /** The Mason drags the course to him, then he swings his maul up from the floor, thrusts his long bar past her walls, strikes and rings for the Watch, pokes and takes his stand, or brings the maul round and down. */
 export const MASON_HAULS = "mason-hauls";
 export const MASON_STEPS = "mason-steps";
@@ -174,3 +215,6 @@ export const TOPPLES = "topples";
 export const SPILLS = "spills";
 /** The Cracks of one that fell run on along the ground to another (Fault Line): the beat's `who` is the fallen one, its `n` the uid of the one that has them now. */
 export const CRACKS_ON = "cracks-on";
+/** A foe's Cracks open as its turn starts, and take `n` (2026-12-23, as asked: "the cracks on his body run on and gape, the number comes out of them with its own sound, then his health falls"). They gape so long (ms) after they start to run, the more they take the longer. */
+export const CRACKS_OPEN = "cracks-open";
+export const gapesAfter = (n: number): number => Math.round(150+110*Math.min(1, n/40));

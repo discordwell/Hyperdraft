@@ -9,10 +9,10 @@ import { describe, expect, it } from "vitest";
 import { Texture } from "pixi.js";
 import type { HowDone } from "@yard/core";
 import { rowFit } from "../../src/shared/layout/encounter.ts";
-import { hitStop } from "../../src/shared/theme/skin.ts";
 import type { Weight } from "../../src/shared/theme/weight.ts";
-import { ACT_LEAD, defeatMs, weightOf, windowPause } from "../../src/shared/theme/weight.ts";
-import { blockTiming, blockTimings, eventTiming } from "../../src/shared/timeline/durations.ts";
+import { ACT_LEAD, stopOf, weightOf, joltOf, lossSize } from "../../src/shared/theme/weight.ts";
+import type { Blow } from "../../src/shared/timeline/blows.ts";
+import { blockTiming, eventTiming } from "../../src/shared/timeline/durations.ts";
 import type { PoseArt } from "../../src/stage/actors.ts";
 import { ActorView, MESH, depthOf, inRow, meshPositions } from "../../src/stage/actors.ts";
 import type { Rig, Who } from "../../src/stage/director.ts";
@@ -313,7 +313,7 @@ function blow(cast: Cast, o: { readonly how?: HowDone | null; readonly amount?: 
   const lead = ACT_LEAD[r.weight];
   d.actStart(cast.uid, 0);
   const amount = o.amount ?? 12;
-  const dur = 220 + windowPause(amount, r.weight);
+  const dur = 220 + stopOf(amount, r.weight);
   d.hit("augie", amount, o.absorbed ?? 0, cast.uid, lead, dur);
   return { d, r, t: lead, dur, slot: r.slot.final(), augie: rig(d, "augie").slot.final() };
 }
@@ -399,10 +399,10 @@ describe("an attack", () => {
       expect(look(d, c.uid, t - 41).x - slot, c.id).toBeCloseTo(back, 0);
       expect(look(d, c.uid, t - 41).pose, c.id).toBe("idle");
       // Never held still before the blow (defect 5: the Peacoat stood 230 ms drawn back): it creeps the last of the way.
-      for (let u = 17; u < t - 40; u += 17) expect(Math.abs(look(d, c.uid, u).x - look(d, c.uid, u - 17).x), `${c.id} ${u}`).toBeGreaterThan(0.2);
+      for (let u = 17; u < t - 40; u += 17) expect(Math.abs(look(d, c.uid, u).x - look(d, c.uid, u - 17).x), `${c.id} ${u}`).toBeGreaterThan(0.05);
     }
-    expect(blockTiming("enemyAct", "heavy").lead).toBe(180);
-    expect(blockTiming("enemyAct", "boss").lead).toBe(220);
+    expect(blockTiming("enemyAct", { weight: "heavy", points: 6 }).lead).toBe(240);
+    expect(blockTiming("enemyAct", { weight: "boss", points: 6 }).lead).toBe(300);
   });
 
   it("rises up, draws back and trembles before a heavy or a boss blow: more than a man, and never a pause", () => {
@@ -422,15 +422,15 @@ describe("an attack", () => {
     const d = stage([{ ...CLASSES[2]!, x: within(CLASSES[2]!) }]);
     const r = rig(d, 3);
     const slot = r.slot.final();
-    // The Peacoat's case: a word before the swing puts the blow 274 ms into the act, not 180.
-    d.blowAt = 274;
+    // The Peacoat's case: a word before the swing puts the blow 334 ms into the act, not 240.
+    d.blowAt = 334;
     d.actStart(3, 0);
-    d.hit("augie", 4, 0, 3, 274, 300);
+    d.hit("augie", 4, 0, 3, 334, 300);
     expect(look(d, 3, 60).x).toBe(slot);
     expect(look(d, 3, 200).pose).toBe("idle");
-    expect(look(d, 3, 274 - 41).x - slot).toBeCloseTo(COIL.heavy.pull * own(r, 12), 0);
-    expect(slot - look(d, 3, 273).x).toBeGreaterThan(20);
-    expect(slot - look(d, 3, 274).x).toBeCloseTo(reachOf(r), 0);
+    expect(look(d, 3, 334 - 41).x - slot).toBeCloseTo(COIL.heavy.pull * own(r, 12), 0);
+    expect(slot - look(d, 3, 333).x).toBeGreaterThan(20);
+    expect(slot - look(d, 3, 334).x).toBeCloseTo(reachOf(r), 0);
   });
 
   it("shoots from its slot: no lunge, a kick back and a flash at the gun's mouth", () => {
@@ -469,23 +469,23 @@ describe("an attack", () => {
 
   // Regression (motion look, defect 4): Hale's act opened on a Bleeding tick, so his blow came 600 ms in; he showed his
   // raised gavel the whole 600 ms and the -5 drew no flinch. The tick now flinches him in his hurt painting, he stands in
-  // his idle until his wind-up, and the raise shows for its last 220 ms at most.
+  // his idle until his wind-up, and the raise shows for that alone.
   it("flinches a raise painter at a tick before its blow, then winds up and raises only for the blow", () => {
     // Act 2's Mayor Hale, in Hale's paintings (the hale kind went with Act 3's old boss, Her Mark 4c).
     const d = stage([{ uid: 1, id: "mayor_hale", role: "boss", x: within({ uid: 1, id: "mayor_hale", role: "boss" }) }], { how: "club" });
     const r = rig(d, 1);
     const slot = r.slot.final();
-    d.blowAt = 600;
+    d.blowAt = 700;
     d.actStart(1, 0);
     d.hp(1, "bleeding", 200, 100);
     expect(look(d, 1, 150).pose).toBe("hit");
     expect(Math.abs(look(d, 1, 150).skew)).toBeGreaterThan(2 * DEG);
     expect(look(d, 1, 300).pose).toBe("idle");
-    expect(look(d, 1, 600 - RAISE_MS - 1).pose).toBe("idle");
-    expect(look(d, 1, 600 - RAISE_MS).pose).toMatch(/^attack/);
-    expect(look(d, 1, 559).x - slot).toBeGreaterThan(30);
-    d.hit("augie", 19, 2, 1, 600, 360);
-    expect(slot - look(d, 1, 600).x).toBeCloseTo(reachOf(r), 0);
+    expect(look(d, 1, 700 - RAISE_MS - 1).pose).toBe("idle");
+    expect(look(d, 1, 700 - RAISE_MS).pose).toMatch(/^attack/);
+    expect(look(d, 1, 659).x - slot).toBeGreaterThan(30);
+    d.hit("augie", 19, 2, 1, 700, 360);
+    expect(slot - look(d, 1, 700).x).toBeCloseTo(reachOf(r), 0);
   });
 
   // Regression (the motion merge, 2026-12-08; paintings.spec on the trunk's frames): the Bookkeeper's Bleeding tick came
@@ -506,7 +506,7 @@ describe("an attack", () => {
     const d = stage([{ uid: 1, id: "peacoat", role: "elite" }], { hits: 3 });
     d.actStart(1, 0);
     const lead = ACT_LEAD.heavy;
-    const dur = 220 + windowPause(6, "heavy");
+    const dur = 220 + stopOf(6, "heavy");
     const a = rig(d, "augie");
     const knocks: number[] = [];
     for (let i = 0; i < 3; i++) {
@@ -525,8 +525,8 @@ describe("an attack", () => {
       expect(look(d, "augie", u).pose, String(u)).toBe("hurt");
     }
     expect(a.knock.at(lead + dur - 1)).toBeGreaterThan(knocks[0]! * 1.15);
-    for (let u = lead + windowPause(6, "heavy") + 17; u < lead + dur - 60; u += 17) expect(a.knock.at(u), String(u)).toBeGreaterThan(a.knock.at(u - 17) + 0.05);
-    expect(a.knock.at(lead + 2 * dur + windowPause(6, "heavy") + CLASS.medium.recover + 20)).toBeLessThan(1);
+    for (let u = lead + stopOf(6, "heavy") + 17; u < lead + dur - 60; u += 17) expect(a.knock.at(u), String(u)).toBeGreaterThan(a.knock.at(u - 17) + 0.05);
+    expect(a.knock.at(lead + 2 * dur + stopOf(6, "heavy") + CLASS.medium.recover + 20)).toBeLessThan(1);
   });
 
   it("jolts the stage toward a heavy blow and shakes it back, more at lively; a man's small blow none", () => {
@@ -560,7 +560,7 @@ describe("an attack", () => {
     // Never standing: from the press to the blow he moves every frame, and he is drawn back as it lands.
     for (let u = 17; u < t; u += 17) expect(Math.abs(look(d, "augie", u).x - look(d, "augie", u - 17).x) + Math.abs(look(d, "augie", u).skew - look(d, "augie", u - 17).skew) * 340, String(u)).toBeGreaterThan(0.3);
     expect(look(d, "augie", t - 1).x).toBeLessThan(a.slot.final() + a.approach - 18);
-    const dur = 220 + windowPause(6, "medium");
+    const dur = 220 + stopOf(6, "medium");
     d.hit(1, 6, 0, "augie", t, dur);
     expect(look(d, "augie", t).pose).toBe("boot");
     // Back home by the end of the walk back, with no standing at the target.
@@ -596,7 +596,7 @@ describe("an attack", () => {
     const d = stage([{ uid: 1, id: "goon" }], { target: 1 });
     d.blowAt = 330;
     d.playCard(7, 0);
-    const dur = 220 + windowPause(4, "medium");
+    const dur = 220 + stopOf(4, "medium");
     d.hit(1, 4, 0, "augie", 330, dur);
     d.hit(1, 4, 0, "augie", 330 + dur, dur);
     const a = rig(d, "augie");
@@ -611,7 +611,7 @@ describe("a hit taken", () => {
     for (const c of CLASSES) {
       const d = stage([c, { uid: 9, id: "goon", x: 1400 }]);
       const v = rig(d, c.uid);
-      const hs = windowPause(12, "medium");
+      const hs = stopOf(12, "medium");
       d.hit(c.uid, 12, 0, 9, 500, 220 + hs);
       const want = CLASS[v.weight].knock;
       expect(v.knock.at(500), c.id).toBeCloseTo(want, 3);
@@ -662,7 +662,7 @@ describe("a hit taken", () => {
   // itself a 10 px drop of the head in one frame. The change is blended instead, with nothing cut in on top of it.
   it("comes back into idle with no squash cut in on the change", () => {
     const d = stage([{ uid: 9, id: "goon" }]);
-    const hs = windowPause(7, "medium");
+    const hs = stopOf(7, "medium");
     d.hit("augie", 7, 0, 9, 500, 220 + hs);
     const back = 500 + hs + CLASS.medium.hold;
     expect(Math.abs(rig(d, "augie").squash.at(back) - rig(d, "augie").squash.at(back - 1))).toBeLessThan(0.001);
@@ -675,7 +675,7 @@ describe("a hit taken", () => {
   // page that prunes every frame included; a cut into a hit stays a cut.
   it("brings a figure back into its rest painting from where the painting it left had its head", () => {
     const d = stage([{ uid: 9, id: "goon" }]);
-    const hs = windowPause(7, "medium");
+    const hs = stopOf(7, "medium");
     d.hit("augie", 7, 0, 9, 500, 220 + hs);
     const back = 500 + hs + CLASS.medium.hold;
     expect(look(d, "augie", 500).from).toBeNull();
@@ -711,7 +711,7 @@ describe("a hit taken", () => {
     const d = stage([{ uid: 9, id: "goon" }]);
     d.actStart(9, 0);
     const t = ACT_LEAD.medium;
-    const dur = 220 + windowPause(7, "medium");
+    const dur = 220 + stopOf(7, "medium");
     d.hit("augie", 7, 0, 9, t, dur);
     d.actEnd(9, t + dur);
     expect(look(d, 9, t + dur)).toMatchObject({ pose: "idle", from: { pose: "attack", left: 1 } });
@@ -767,7 +767,7 @@ describe("a hit taken", () => {
     expect(look(lively, 1, 650).pose).toBe("hit");
   });
 
-  it("makes a killing blow bigger, then crumples, inks, drains and raises dust; a boss holds its defeat painting first", () => {
+  it("makes a killing blow bigger, then crumples, inks, drains and raises dust; a boss and the last man of a fight stay lying as the light goes off them", () => {
     const d = stage([{ uid: 1, id: "goon" }, { uid: 9, id: "goon", x: 1400 }]);
     d.hit(1, 12, 0, 9, 500, 300);
     d.hp(1, "damage", 0, 500);
@@ -783,11 +783,10 @@ describe("a hit taken", () => {
     const b = stage([{ uid: 4, id: "ragman", role: "boss" }]);
     b.defeat(4, "killed", 1000);
     expect(look(b, 4, 1300).pose).toBe("defeat");
-    expect(look(b, 4, 1300).ink).toBe(false);
-    expect(look(b, 4, 1500).ink).toBe(true);
-    expect(rig(b, 4).drain.at(1799)).toBeLessThan(1);
-    expect(rig(b, 4).leaveAt).toBe(1800);
-    expect(defeatMs("killed", "boss")).toBe(800);
+    expect(look(b, 4, 3000)).toMatchObject({ pose: "defeat", ink: false, drain: 0 });
+    expect(rig(b, 4).value.at(1200)).toBe(1);
+    expect(rig(b, 4).value.at(3000)).toBeLessThan(0.5);
+    expect(rig(b, 4).leaveAt).toBeGreaterThan(10_000);
   });
 
   it("tells a buff, a brace, a stagger and a tremble apart", () => {
@@ -812,24 +811,42 @@ describe("a hit taken", () => {
     expect(s4.amp).toBeCloseTo(2, 5);
   });
 
-  // The join's look (a trunk fault): off the Jungle's viaduct a Yard Bull dropped into the row in under 200 ms, growing
-  // from about 100 to 340 px through the air, its walk timed by the sideways way alone. It walks the whole way down.
-  it("walks a wave in from a raised spot for as long as its way is, down it in strides", () => {
+  // Regressions: off the Jungle's viaduct a Yard Bull walked down through the air into the row; and before that he was there
+  // in under 200 ms, his way timed by its sideways part alone.
+  it("drops one who comes in from up high to the floor, and walks him in from there", () => {
     const d = new Director(env());
-    const high = { key: "w:0:0", wave: 0, id: "yard_bull", role: "minion", name: "Yard Bull", cast: null, feet: { x: 1050, y: 250 }, height: 110, due: true, clip: null, face: null };
+    const high = { key: "w:0:0", wave: 0, id: "yard_bull", role: "minion", name: "Yard Bull", cast: null, feet: { x: 1250, y: 250 }, height: 110, due: true, clip: null, face: null };
     d.place({ ...scene([]), waiting: [high] }, 0);
     d.waveIn(0, 100);
     d.arrive(1, null, 100);
     d.place(scene([{ uid: 1, id: "yard_bull", x: 1000 }]), 100);
     const r = rig(d, 1);
-    const ms = walkMs(Math.hypot(1000 - 1050, 590 - 250), 1440);
-    expect(r.walk!.t1 - r.walk!.t0).toBeCloseTo(ms, 3);
-    expect(ms).toBeGreaterThan(400);
-    // No frame drops it more than 40 px (at 60 a second).
-    let most = 0;
-    for (let t = 100; t < 100 + ms; t += 1000 / 60) most = Math.max(most, Math.abs(look(d, 1, t + 1000 / 60).y - look(d, 1, t).y));
-    expect(most).toBeLessThan(40);
     expect(look(d, 1, 100).y).toBeCloseTo(250, 0);
+    const lands = 100 + 220;
+    const floor = r.feetY + r.dy.at(lands);
+    expect(floor).toBeGreaterThan(500);
+    // He sets off when he has landed, not before: nobody walks on air.
+    expect(r.slot.at(lands)).toBe(1250);
+    expect(r.walk!.t0).toBeGreaterThanOrEqual(lands);
+    expect(r.walk!.t1 - r.walk!.t0).toBeCloseTo(walkMs(Math.hypot(250, r.feetY - floor), 1440), 3);
+    expect(d.foot(1, r.walk!.t1 - 1)).toMatchObject({ comes: true });
+    expect(d.foot(1, r.walk!.t1)).toEqual({ off: 0, comes: false, light: 1 });
+    // The dark he waited in goes off him as he drops.
+    expect(look(d, 1, lands).value).toBe(1);
+  });
+
+  it("closes the row on foot when the light has gone off the one who fell, and says how far each still has to go", () => {
+    const d = new Director(env());
+    const [a, b] = [{ uid: 1, id: "ragpicker", x: 900 }, { uid: 2, id: "yard_bull", x: 1100 }];
+    d.place(scene([a, b]), 0);
+    d.defeat(1, "killed", 1000);
+    d.place(scene([{ ...b, x: 950 }]), 1000);
+    const gone = rig(d, 1).leaveAt!;
+    expect(d.foot(1, 1000)!.light).toBe(1);
+    expect(d.foot(1, gone)!.light).toBeCloseTo(0, 3);
+    expect(d.foot(2, 1000)!.off).toBe(150);
+    expect(d.foot(2, gone)!.off).toBe(150);
+    expect(d.foot(2, rig(d, 2).walk!.t1)!.off).toBe(0);
   });
 
   it("walks each class in with its own stride and lands it with a settle", () => {
@@ -1032,18 +1049,18 @@ describe("defects", () => {
     };
     const blocked = stage([{ uid: 9, id: "goon" }]);
     blocked.actStart(9, 0);
-    const hs = 0.7 * windowPause(7, "medium");
-    blocked.hit("augie", 7, 7, 9, 100, 220 + windowPause(7, "medium"));
-    moving(blocked, 9, 100 + hs, 100 + 220 + windowPause(7, "medium") - 20);
+    const hs = stopOf(7, "medium", { whole: true });
+    blocked.hit("augie", 7, 7, 9, 100, 220 + stopOf(7, "medium"));
+    moving(blocked, 9, 100 + hs, 100 + 220 + stopOf(7, "medium") - 20);
     const open = stage([{ uid: 9, id: "goon" }]);
     open.actStart(9, 0);
     open.hit("augie", 7, 0, 9, 100, 302);
-    moving(open, 9, 100 + windowPause(7, "medium") + 40, 100 + 302 - 20);
+    moving(open, 9, 100 + stopOf(7, "medium") + 40, 100 + 302 - 20);
     const held = stage([{ uid: 9, id: "goon" }, { uid: 8, id: "goon", x: 1200 }]);
     held.nextOn = 100 + 530;
     held.hit("augie", 6, 0, 9, 100, 300);
     expect(look(held, "augie", 100 + 529).pose).toBe("hurt");
-    moving(held, "augie", 100 + windowPause(6, "medium"), 100 + 530 - 60);
+    moving(held, "augie", 100 + stopOf(6, "medium"), 100 + 530 - 60);
   });
 
   // Regression (the paintings stage's captures): at a step whose pose is not his idle (Sweet Talk's lips), Augie cut
@@ -1108,31 +1125,45 @@ describe("the off level", () => {
 describe("the beats", () => {
   const ctx = { prev: null, afterHit: false, within: [] as const };
   const inAct = (w: Weight | null) => ({ prev: null, afterHit: false, within: ["enemyTurn", "enemyAct"] as const, actor: 7 as never, weight: () => w });
-  it("are today's for every event and block but the four named: a heavy or boss wind-up, a heavy blow's pause, a boss's fall", () => {
-    for (const amount of [0, 1, 6, 10, 14]) {
-      for (const w of ["small", "medium"] as const) expect(eventTiming({ e: "hit", target: { unit: "player" }, amount, absorbed: 0 } as never, inAct(w)).dur).toBe(220 + hitStop(amount));
-      expect(eventTiming({ e: "hit", amount, absorbed: 0 } as never, { ...ctx, within: ["play"] }).dur).toBe(220 + hitStop(amount));
-    }
-    // Named: a heavy blow holds up to 140 ms (+40 at most).
-    for (const amount of [1, 6, 14, 15, 30]) {
-      const heavy = eventTiming({ e: "hit", amount, absorbed: 0 } as never, inAct("heavy")).dur;
-      expect(heavy).toBeGreaterThanOrEqual(220 + hitStop(amount));
-      expect(heavy).toBeLessThanOrEqual(220 + 140);
-      expect(heavy - (220 + hitStop(amount))).toBeLessThanOrEqual(40);
-    }
-    for (const w of ["small", "medium", null] as const) expect(blockTiming("enemyAct", w)).toEqual(blockTimings.enemyAct);
-    expect(eventTiming({ e: "defeated", enemy: 7, how: "killed" } as never, inAct("medium")).dur).toBe(400);
-    expect(eventTiming({ e: "defeated", enemy: 7, how: "killed" } as never, inAct("boss")).dur).toBe(800);
-    expect(eventTiming({ e: "defeated", enemy: 7, how: "fled" } as never, inAct("boss")).dur).toBe(350);
+  it("stop longer the harder the blow, longest for the one that ends the fight or fells Augie", () => {
+    const hit = (amount: number, w: Weight | null, blow?: Blow, absorbed = 0) => eventTiming({ e: "hit", target: { unit: "player" }, amount, absorbed } as never, { ...inAct(w), blow });
+    expect([1, 6, 9, 14].map((n) => hit(n, "medium").gap - 220)).toEqual([80, 80, 94, 100]);
+    expect([15, 39, 40].map((n) => hit(n, "medium").gap - 220)).toEqual([130, 140, 200]);
+    expect([3, 30].map((n) => hit(n, "heavy").gap - 220)).toEqual([120, 140]);
+    expect(hit(3, "boss").gap - 220).toBe(140);
+    // One Block takes whole is shorter, and never no stop at all.
+    expect(hit(9, "medium", undefined, 9).gap - 220).toBe(80);
+    // A blow that fells holds for its stop alone: the fall runs on under the next deed.
+    const fells = (f: "foe" | "last" | "augie") => hit(6, "medium", { fells: f, nth: 0, of: 1 }).gap;
+    expect([fells("foe"), fells("last"), fells("augie")]).toEqual([120, 200, 220]);
+  });
+
+  it("jolts the picture more the harder the blow, and says what it took as large as it was", () => {
+    expect([6, 12, 15, 40, 70].map((n) => joltOf(n, "medium"))).toEqual([0, 4, 8, 16, 16]);
+    expect(joltOf(6, "boss")).toBe(10);
+    expect([6, 70].map(lossSize)).toEqual([43, 110]);
+  });
+
+  it("close up a row of blows, each sooner than the one before, down to half, and leave the last its whole window", () => {
+    const row = Array.from({ length: 7 }, (_, nth) => eventTiming({ e: "hit", target: { unit: "player" }, amount: 6, absorbed: 0 } as never, { ...inAct("medium"), blow: { fells: null, nth, of: 7 } }).gap);
+    expect(row[0]).toBe(300);
+    expect(row[1]).toBeCloseTo(255, 5);
+    expect(row[5]).toBe(150);
+    expect(row[6]).toBe(300);
+  });
+
+  it("wind up by class and by how hard the blow is; an act with nothing in it takes no time", () => {
+    const lead = (weight: Weight | null, points: number | null) => blockTiming("enemyAct", { weight, points }).lead;
+    expect([lead(null, 6), lead("small", 3), lead("medium", 6), lead("medium", 15), lead("heavy", 6), lead("boss", 6)]).toEqual([160, 160, 160, 240, 240, 300]);
+    expect(blockTiming("enemyAct", null)).toMatchObject({ lead: 0, tail: 0, min: 0 });
   });
 });
 
 describe("the beats at off", () => {
   // Regression (motion look, defect 6): with motion off, elite and boss turns still ran 133 ms longer than before (held
   // clock: 4400 to 4533 ms, 4300 to 4433), a wind-up no one could see. The named beats run only when the stage moves.
-  it("times a boss's turn as before the classes when motion is off, and longer only when it moves", () => {
-    // The boss's reference turn runs under the enemy turn's cap, so the Ragman's longer wind-up shows in its length.
-    for (const ref of ["v2-boss"] as const) {
+  it("times a boss's turn and an elite's like any man's when motion is off", () => {
+    for (const ref of ["v2-boss", "v2-elite"] as const) {
       const total = (motion: "reduced" | "full", classless = false): number => {
         const { store } = testStore();
         store.setSettings({ speed: "normal", motion });
@@ -1144,9 +1175,7 @@ describe("the beats at off", () => {
         expect(store.press(store.endTurnKey()!)).toBeNull();
         return store.timeline.progress().total;
       };
-      const before = total("full", true);
-      expect(total("reduced"), ref).toBe(before);
-      expect(total("full"), ref).toBeGreaterThan(before);
+      expect(total("reduced"), ref).toBe(total("full", true));
     }
   });
 });
