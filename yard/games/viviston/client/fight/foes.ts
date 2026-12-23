@@ -1,4 +1,4 @@
-// The Orders' ships on the board, their wrecks, and the things that are held. A painted ship is used where there is one;
+// The ships of the three peoples on the board, their wrecks, and the things that are held. A painted ship is used where there is one;
 // until then a black, hard, exact shape for each kind.
 
 import { painted } from "../art.ts";
@@ -33,7 +33,7 @@ export function picture(slot: string): HTMLImageElement | null {
 
 const trace = (g: CanvasRenderingContext2D, p: P, r: number): void => { g.beginPath(); p.forEach(([x, y], i) => (i === 0 ? g.moveTo(x * r, y * r) : g.lineTo(x * r, y * r))); g.closePath(); };
 
-/** A ship of the Orders, its middle at 0,0. `lit`: 0 to 1, its edges catch the light. */
+/** A ship, its middle at 0,0. `lit`: 0 to 1, its edges catch the light. */
 export function ship(g: CanvasRenderingContext2D, kind: string, r: number, lit = 0): void {
   const im = picture(`foe/${kind}`);
   if (im !== null) {

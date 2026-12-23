@@ -1,10 +1,11 @@
 // The little of WebGL 2 that is needed: programs, grids of points, pictures with their relief, and the canvas they are drawn on.
 import { pace } from "../ship/watch.ts";
+import type { Field } from "./shield.ts";
 
 export type GL = WebGL2RenderingContext;
-export type Pic = { readonly w: number; readonly h: number; readonly top: number; readonly skin: WebGLTexture; readonly relief: WebGLTexture; readonly mean: readonly [number, number, number] };
+export type Pic = { readonly w: number; readonly h: number; readonly top?: number; readonly skin: WebGLTexture; readonly relief: WebGLTexture; readonly mean: readonly [number, number, number]; /** The shield round its outline, where one was asked for. */ readonly field: Field | null };
 
-type Size = { readonly w: number; readonly h: number; readonly top: number; /** A hand's wrist (x, y, half its width) and palm (x, y, half its width), in shares of the picture. */ readonly hand?: readonly number[]; /** Where a ship fires from, in shares of the picture. */ readonly gun?: readonly number[] };
+type Size = { readonly w: number; readonly h: number; readonly top?: number; /** A hand's wrist (x, y, half its width) and palm (x, y, half its width), in shares of the picture. */ readonly hand?: readonly number[]; /** A ship: whether the fourth tile of its relief says what glows by itself, where it fires from, and the places on it that show a state (x, y, radius), in shares of the picture. */ readonly glows?: boolean; readonly gun?: readonly number[]; readonly marks?: readonly (readonly number[])[] };
 const info: Readonly<Record<string, Size>> = Object.values(import.meta.glob<Record<string, Size>>("../art/index.json", { eager: true, import: "default" }))[0] ?? {};
 const files = import.meta.glob<string>("../art/{hand,foe,gear}/*.webp", { eager: true, query: "?url", import: "default" });
 /** The names of the pictures that have come, such as `hand/plain-open`. */
@@ -65,11 +66,12 @@ export class Pictures {
   private readonly ready = new Map<string, Pic>();
   private pack: Program | null = null;
   readonly blank: Pic;
-  private readonly gl: GL; private readonly sheet: Grid;
-  constructor(gl: GL, sheet: Grid) {
-    this.gl = gl; this.sheet = sheet;
+  private readonly gl: GL; private readonly sheet: Grid; private readonly round: ((im: ImageBitmap) => Field) | null;
+  /** `round` makes the shield of each. */
+  constructor(gl: GL, sheet: Grid, round: ((im: ImageBitmap) => Field) | null = null) {
+    this.gl = gl; this.sheet = sheet; this.round = round;
     const dot = (v: readonly number[]): WebGLTexture => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(v)); return t; };
-    this.blank = { w: 1, h: 1, top: 0, skin: dot([0, 0, 0, 0]), relief: dot([128, 128, 0, 0]), mean: [0.2, 0.15, 0.15] };
+    this.blank = { w: 1, h: 1, top: 0, skin: dot([0, 0, 0, 0]), relief: dot([128, 128, 0, 0]), mean: [0.2, 0.15, 0.15], field: null };
   }
   /** The picture if it is there now; asking for it brings it. */
   now(name: string): Pic | null { const p = this.ready.get(name); if (p !== undefined) return p; void this.get(name); return null; }
@@ -131,8 +133,8 @@ export class Pictures {
     gl.deleteFramebuffer(f);
     gl.deleteTexture(tiles);
     settle(relief);
+    const pic: Pic = { ...size, skin, relief, mean: [0.3, 0.2, 0.2], field: this.round?.(skinPic) ?? null };
     skinPic.close(); reliefPic.close();
-    const pic: Pic = { ...size, skin, relief, mean: [0.3, 0.2, 0.2] };
     this.ready.set(name, pic);
     return pic;
   }

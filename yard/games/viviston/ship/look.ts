@@ -195,7 +195,7 @@ void main(){
     vec2 e1 = (a.rg*2.-1.)*128.*amp*m*side, e2 = (b.rg*2.-1.)*128.*amp*m*(1.-side);
     dh += vec2(dot(e1,px.xy)+dot(e2,px.xz), dot(e1,py.xy)+dot(e2,py.xz)); paint = mix(.5, mix(b.b,a.b,side), m);
   }
-  float fi = g(cloud, vec3(vQ.x*.16, vQ.yz*1.5), .020*ten + .010*bone + .006*wet + .015*skin);             // cords along a limb
+  float fi = g(cloud, vec3(vQ.x*.16, vQ.yz*1.5), .020*ten + .010*bone + .006*wet + .006*skin);             // cords along a limb
   float ve = g(cords, vPos*.17 + vec3(.1,.4,.2), .016*skin*sat(thin+.45) + .02*wet);
   // old scars, long and pale, here and there on her own hide
   float scar = skin*smoothstep(.60,.90, texture(cords, vPos*vec3(.043,.075,.075)+.37).a)*smoothstep(.44,.56,big)*(1.-smoothstep(.04,.06,vState.x));
@@ -211,7 +211,7 @@ void main(){
   vec3 grim = mix(C(.52,.485,.475), C(.45,.36,.365), smoothstep(.40,.62,big));
   grim = mix(grim, C(.27,.265,.295), back*.80);
   grim = mix(grim, C(.62,.56,.55), fleck*.4);
-  vec3 cSkin = mix(pale, grim, smoothstep(.05,.95,dark))*(.86+.24*po)*(.86+.24*po2)*(.84+.32*wr)*(.62+.76*fi);
+  vec3 cSkin = mix(pale, grim, smoothstep(.05,.95,dark))*(.86+.24*po)*(.86+.24*po2)*(.84+.32*wr)*(.84+.32*fi);
   cSkin = mix(cSkin, mix(C(.44,.25,.26), C(.22,.12,.14), dark), pow(sat((1.-ao)*1.25),1.8)*.85);
   float vein = smoothstep(.25,.62,ve);
   cSkin = mix(cSkin, mix(C(.33,.36,.47), C(.45,.17,.25), smoothstep(.4,.6,mid)), vein*(.22+.45*thin));
@@ -272,20 +272,21 @@ void main(){
   outColor = last(col);
   #else
   float kl = dot(N0,sunDir), sh = shade(vW,N0), nv = sat(max(dot(N0,V), .7*fwidth(dot(N0,V))));
-  // a radiator: skin so thin that the sun comes through it red, over a net of veins; the tip is so far from her blood that it has frost on it
-  float e1 = texture(cords, vPos*.20).a, e2 = texture(cords, vPos*.47+.3).a, vv = sat(smoothstep(.16,.42,e1) + .55*smoothstep(.18,.5,e2));
+  // a radiator: skin so thin that the sun comes through it red; veins leave the spar and run slantwise to its edge
+  float e1 = texture(cords, vPos*.20).a, e2 = texture(cords, vPos*.47+.3).a, vv = sat(smoothstep(.16,.42,e1) + .55*smoothstep(.18,.5,e2)), sail = step(.01,vQ.z);
+  if (sail > .5) { float run = vQ.y*vQ.z*6.5 - vQ.x*1.5 + (mid-.5)*.9, w = fwidth(run), line = 1.-smoothstep(.05*(1.3-vQ.x), .11+w*.8, abs(fract(run)-.5)); vv = max(vv*.35, line*(1.-smoothstep(.35,.9,w))*(1.-.45*vQ.x)); }
   float edge = smoothstep(.10,1.,vQ.y), face = pow(1.-nv,2.);
   vec3 hide = mix(mix(C(.66,.47,.43), C(.52,.44,.45), edge), mix(C(.36,.25,.25), C(.30,.27,.30), edge), dark), rose = mix(mix(vec3(.80,.20,.115), vec3(.62,.24,.18), edge), vec3(.46,.115,.085), dark*.8);
   float front = sat(kl)*sh, behind = sat(-kl)*far1(vW+sunDir*.1);
-  vec3 col = hide*(SUN*front*.20 + amb(N0)*1.2) + rose*SUN*(behind*.42 + front*.13 + .012)*(1.-.62*vv) + spec(N0,V,sunDir,.42,vec3(.04))*SUN*sh*.6;
+  vec3 col = hide*(SUN*front*mix(.20,.09,sail) + amb(N0)*1.2) + rose*SUN*(behind*.46 + front*mix(.13,.34,sail) + .012)*(1.-.62*vv) + spec(N0,V,sunDir,.42,vec3(.04))*SUN*sh*.6;
   col = mix(col, col*.42 + C(.30,.10,.10)*.03, vv*.55);
   // her blood runs through it hot: dull, and brighter when she works
-  col += mix(vec3(1.,.22,.07), vec3(1.,.40,.16), work)*vv*(1.-.75*edge)*(.035+.45*work)*(.85+.15*sin(time*1.3+vPos.x*2.));
-  float grit = texture(pores, vPos*2.9).a, ice = smoothstep(.62,1.25, edge*.95 + (grit-.45)*.85 + (fine-.5)*.7); col = mix(col, C(.74,.79,.86)*(SUN*(front*.24+behind*.10) + amb(N0)*1.6), ice*.7);
+  col += mix(vec3(1.,.13,.04), vec3(1.,.32,.11), work)*vv*(1.-.6*edge)*sail*.62*work*(.85+.15*sin(time*1.3+vPos.x*2.));
+  float ice = .55*smoothstep(.70,1.02, vQ.y + (mid-.5)*.18)*sail; col = mix(col, C(.74,.79,.86)*(SUN*(front*.24+behind*.10) + amb(N0)*1.6), ice*.7);
   col += brim(nv,front)*.8;
   float out0 = smoothstep(0.,1.,vBake.y); col = mix(vec3(dot(col,vec3(.3,.5,.2)))*C(.80,.40,.38), col, .35+.65*out0)*mix(.30,1.,out0);   // what hangs within her is dark and red
   col += C(1.,.90,.78)*vState.y*.25 + vState.w*.3;
-  float a = sat(mix(.78,.42,edge) + vv*.34 + face*.30 + ice*.2) * smoothstep(.0,.30, vBake.x*1.2 - .5 + (fine-.5)*.25);
+  float a = sat(mix(.78,.42,edge)*mix(1.,.74,sail) + vv*.34 + face*.30 + ice*.2) * smoothstep(.0,.30, vBake.x*1.2 - .5 + (fine-.5)*.25);
   outColor = vec4(film(col)*a, a);
   outColor.rgb *= mix(.35,1.,vMine);
   #endif

@@ -1,5 +1,7 @@
 // An arm of hers: a painted arm laid on a ribbon along a curve, and a painted hand at its end that closes. Used over the fight.
-import type { Reach } from "../client/fight/arms-types.ts";
+import type { Ring, Shield, Shields, Touch } from "./shield.ts";
+import { deepIn } from "./shield.ts";
+import type { Reach, Spot } from "../client/fight/arms-types.ts";
 import type { GL, Grid, Pic, Program } from "./gl.ts";
 import { Pictures, grid, pictures, program, sizeOf } from "./gl.ts";
 import { LIGHT, NOISE } from "./light.ts";
@@ -138,7 +140,7 @@ void main(){float m=smoothstep(.28,.62,shut+(reach-.5)*.22+(grain(loc*22.)-.5)*.
  float gr=dot(e,vec3(.3,.55,.15));float skinny=smoothstep(.0,.03,gr)*smoothstep(-.06,.10,(c.r-c.b)/(dot(c.rgb,vec3(.33))+.01));e=mix(e,vec3(.62,.60,.585)*(mix(.25,.03,gone(t))+mix(1.25,1.,gone(t))*pow(clamp(gr,0.,1.),.55)),tired*.8*skinny);e+=lit1*(k*mix(.5,.7,gone(t))+COLD*.25*(1.-n.z));o=vec4(show(e)*al,al);}`;
 
 /** What an arm remembers from one frame to the next, so that what follows the hand comes after it. */
-type Memory = { c1x: number; c1y: number; c2x: number; c2y: number; v: Float32Array; turn: number; spin: number; last: number; shut: number; px: number; py: number; seen: number; go: number; wx: number; wy: number };
+type Memory = { c1x: number; c1y: number; c2x: number; c2y: number; v: Float32Array; turn: number; spin: number; last: number; shut: number; px: number; py: number; seen: number; go: number; wx: number; wy: number; /** Seconds its fingers have been at each shield. */ in: Map<string, number> };
 
 export class Limbs {
   private readonly arm: Program; private readonly hand: Program; private readonly hump: Program; private readonly ribbon: Grid; private readonly leaf: Grid;
@@ -150,7 +152,10 @@ export class Limbs {
   /** Brings the pictures that will be wanted. */
   async ready(looks: readonly string[]): Promise<void> { await Promise.all([...new Set(looks.flatMap((l) => { const k = handOf(l); return [`hand/${k}-open`, `hand/${k}-shut`]; })), "hand/arm-pale", "hand/arm-metal"].filter((n) => pictures.includes(n)).map((n) => this.pics.get(n))); }
   forget(): void { this.had.clear(); this.pics.trim(24); }
-  draw(arms: readonly Reach[], now: number, calm: boolean, w: number, h: number): void { arms.forEach((a, i) => this.shoulder(a, arms, i, now, calm, w, h)); for (const a of arms) this.one(a, now, calm, w, h); for (const [id, m] of this.had) if (now - m.seen > 4) this.had.delete(id); }
+  draw(arms: readonly Reach[], now: number, calm: boolean, w: number, h: number, round: readonly Shield[], shields: Shields): void { arms.forEach((a, i) => this.shoulder(a, arms, i, now, calm, w, h)); const lies = new Map<string, Touch[]>(); for (const a of arms) this.one(a, now, calm, w, h, round, shields, lies);
+    // A hand in a shield is seen through it.
+    shields.draw(round.map((s) => ({ ...s, touches: [...s.touches, ...(lies.get(s.id) ?? [])] })), calm ? 3 : now, w, h);
+    for (const [id, m] of this.had) if (now - m.seen > 4) this.had.delete(id); }
 
   /** The joint stands out of her where the arm leaves; the muscle over it runs the way the arm goes. */
   private shoulder(a: Reach, all: readonly Reach[], mine: number, now: number, calm: boolean, w: number, h: number): void {
@@ -166,7 +171,7 @@ export class Limbs {
     gl.uniform4fv(p.at("beside[0]"), beside); gl.uniform2f(p.at("under1"), under[0] as number, under[1] as number);
     this.bind(p, "skin", 0, skin.skin); this.bind(p, "relief", 1, skin.relief); this.put(this.leaf);
   }
-  private one(a: Reach, now: number, calm: boolean, w: number, h: number): void {
+  private one(a: Reach, now: number, calm: boolean, w: number, h: number, round: readonly Shield[], shields: Shields, lies: Map<string, Touch[]>): void {
     const { gl, pics } = this, kind = handOf(a.looks), open = pics.now(`hand/${kind}-open`) ?? pics.now("hand/plain-open"), shutPic = pics.now(`hand/${kind}-shut`) ?? open, skin = pics.now(a.metal ? "hand/arm-metal" : "hand/arm-pale") ?? pics.now("hand/arm-pale");
     if (open === null || shutPic === null || skin === null) return;
     const shape = sizeOf(`hand/${kind}-open`)?.hand ?? [0.5, 1, 0.08, 0.5, 0.6, 0.13], other = sizeOf(`hand/${kind}-shut`)?.hand ?? shape, g = (i: number): number => shape[i] as number;
@@ -186,7 +191,7 @@ export class Limbs {
     const hx = a.on === null ? a.palm.x : a.on.x, hy = a.on === null ? a.palm.y : a.on.y, offX = hx - a.palm.x, offY = hy - a.palm.y;
     const up = Math.atan2(-(uy * far * 0.9 - ux * bow * 0.8 + offY * 2 + toY + a.limp * far * 0.9), ux * far * 0.9 + uy * bow * 0.8 + offX * 2 + toX) - Math.PI / 2, down = Math.PI + lean, aim = up + Math.atan2(Math.sin(down - up), Math.cos(down - up)) * rest + a.limp * side * 0.35;
     const t2x = a.palm.x + Math.sin(aim) * (reach + far * 0.24), t2y = a.palm.y + Math.cos(aim) * (reach + far * 0.24) + a.limp * a.size * 2;
-    if (m === undefined || calm) { m = { c1x: t1x, c1y: t1y, c2x: t2x, c2y: t2y, v: new Float32Array(4), turn: aim, spin: 0, last: now, shut: a.shut, px: a.palm.x, py: a.palm.y, seen: now, go: 0, wx: 0, wy: 0 }; this.had.set(a.id, m); }
+    if (m === undefined || calm) { m = { c1x: t1x, c1y: t1y, c2x: t2x, c2y: t2y, v: new Float32Array(4), turn: aim, spin: 0, last: now, shut: a.shut, px: a.palm.x, py: a.palm.y, seen: now, go: 0, wx: 0, wy: 0, in: m?.in ?? new Map() }; this.had.set(a.id, m); }
     const dt = clamp(now - m.last, 0, 0.05); m.last = now; m.seen = now;
     for (let left = dt; left > 1e-5; left -= 1 / 240) {
       const s = Math.min(left, 1 / 240), v = m.v, pull = (i: number, at: number, to: number, k: number, c: number): number => { v[i] = (v[i] as number) + s * ((to - at) * k - (v[i] as number) * c); return at + s * (v[i] as number); };
@@ -209,6 +214,8 @@ export class Limbs {
       const flare = 1 + 0.2 * Math.exp((-u * run0) / (a.size * 0.9)), taper = thick + (1 - thick) * Math.pow(u, 0.6), muscle = 1 + pull * (0.17 * Math.exp(-(((u - 0.72) / 0.12) ** 2)) + 0.13 * Math.exp(-(((u - 0.36) / 0.14) ** 2)) + 0.05 * Math.sin(now * 3.1 - u * 13)) - 0.05 * Math.sin(u * 9 + seed * 6);
       const r = wide * taper * (1 + (flare - 1) * (1 - u)) * (u > 0.97 ? 1 : muscle); bone.set([x, y, r, run / (wide * thick * 0.8)], i * 4);
     }
+    // Where it goes through a shield, that gives way before the fingers, lets them in, and closes round the wrist.
+    const rings = this.rings(round, { x: a.palm.x + jx, y: a.palm.y + jy }, { x: -Math.sin(turn), y: -Math.cos(turn) }, a, seed, m.in, calm ? 9 : dt, lies); for (const r of rings) shields.ring(r, false, calm ? 3 : now, w, h);
     const warm = a.metal ? 0.3 : 1, tint = (p: Program): void => { gl.uniform3f(p.at("tint"), (1 + 0.34 * warm) * (1 - a.limp * 0.66), (1 + 0.08 * warm) * (1 - a.limp * 0.56), (1 - 0.04 * warm) * (1 - a.limp * 0.44)); };
     const p = this.arm; gl.useProgram(p.it); gl.uniform2f(p.at("field"), w, h); gl.uniform4fv(p.at("bone[0]"), bone); this.bind(p, "skin", 0, skin.skin); this.bind(p, "relief", 1, skin.relief);
     gl.uniform1f(p.at("tired"), a.tired); gl.uniform1f(p.at("lit1"), a.lit); gl.uniform1f(p.at("tone"), a.tone ?? 0); gl.uniform1f(p.at("seed"), seed); gl.uniform1f(p.at("pull"), pull); gl.uniform1f(p.at("now"), calm ? 0 : now); gl.uniform1f(p.at("root"), clamp((a.size * 1.3) / Math.max(1, run), 0.04, 0.26)); gl.uniform3f(p.at("ring"), (a.size * 1.15) / Math.max(1, run), (a.size * 2.05) / Math.max(1, run), a.metal ? 1 : 0); tint(p);
@@ -221,6 +228,20 @@ export class Limbs {
     };
     if (pace.grain) { gl.uniform1f(p.at("fat"), a.size * 0.16 + 3); this.put(this.ribbon); seat(); gl.uniform1f(q.at("shadow"), 1); this.put(this.leaf); }
     gl.useProgram(p.it); this.bind(p, "skin", 0, skin.skin); this.bind(p, "relief", 1, skin.relief); gl.uniform1f(p.at("fat"), 0); this.put(this.ribbon); seat(); gl.uniform1f(q.at("shadow"), 0); this.put(this.leaf);
+    for (const r of rings) shields.ring(r, true, calm ? 3 : now, w, h);
+  }
+  /** From the root to the fingertips: where it leaves her own shield, and where it comes into the one its palm is in. One that it only passes before has nothing round it. */
+  private rings(round: readonly Shield[], palm: Spot, up: Spot, a: Reach, seed: number, into: Map<string, number>, dt: number, lies: Map<string, Touch[]>): Ring[] {
+    const { bone } = this, line: { x: number; y: number; r: number }[] = Array.from({ length: POINTS }, (_, i) => ({ x: bone[i * 4] as number, y: bone[i * 4 + 1] as number, r: bone[i * 4 + 2] as number })), beyond = (s: number): Spot => ({ x: palm.x + up.x * s * a.size, y: palm.y + up.y * s * a.size });
+    for (const s of [-0.3, 0, 0.6, 1.2, 1.8, 2.4, 3]) line.push({ ...beyond(s), r: a.size * (s < 0 ? 0.8 : s > 1.2 ? 1.5 : 1.05) });
+    return round.flatMap((s) => {
+      const hers = s.whose === "ours", tip = beyond(3.3 - 0.4 * a.shut); if (s.out !== null || (!hers && (deepIn(s, tip) < 0 && deepIn(s, palm) < 0))) { into.delete(s.id); return []; }
+      const since = Math.min(9, (into.get(s.id) ?? 0) + dt), let1 = clamp((since - 0.10) / 0.34), let2 = let1 * let1 * (3 - 2 * let1); if (!hers) { into.set(s.id, since); lies.set(s.id, [...(lies.get(s.id) ?? []), { at: palm, way: Math.atan2(up.y, up.x), size: a.size, hand: true, in: let2, hard: 0.35 + 0.65 * a.shut }]); }
+      const deep = line.map((p) => deepIn(s, p) * (hers ? -1 : 1)), end = hers ? deep.findIndex((d) => d >= 0) : deep.findLastIndex((d) => d < 0) + 1, p = line[end], o = line[end - 1];
+      if (p === undefined || o === undefined) return [];
+      const t = -(deep[end - 1] as number) / ((deep[end] as number) - (deep[end - 1] as number) || 1), l = Math.hypot(p.x - o.x, p.y - o.y); if (l < 0.01) return [];
+      return [{ x: o.x + (p.x - o.x) * t, y: o.y + (p.y - o.y) * t, wide: o.r + (p.r - o.r) * t, turn: Math.atan2(p.y - o.y, p.x - o.x), hard: hers ? 0 : a.shut, seed, whose: s.whose, alpha: s.alpha * (hers ? 0.35 : let2 * (1 - 0.4 * s.pressed)) }];
+    });
   }
   private bind(p: Program, name: string, unit: number, t: Pic["skin"]): void { const { gl } = this; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(p.at(name), unit); }
   private put(g: Grid): void { const { gl } = this; gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.count, gl.UNSIGNED_INT, 0); }

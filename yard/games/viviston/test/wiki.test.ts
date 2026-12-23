@@ -769,12 +769,12 @@ const NAMED: Readonly<Record<string, () => void>> = {
     expect([hullOf(s), s.wounds.reduce((n, w) => n + w.n, 0)]).toEqual([hullOf(t), t.foes[1]?.acts[0]?.n]);
   },
   properDistance: () => {
-    const grip = `palm:${Math.ceil((2 * (KINDS["properDistance"]?.hull ?? 0)) / 3)}`, cables = (x: ReturnType<typeof board>): number => x.foes.filter((f) => f.kind === "cable").length;
+    const grip = `palm:${Math.ceil((KINDS["properDistance"]?.hull ?? 0) / 2)}`, cables = (x: ReturnType<typeof board>): number => x.foes.filter((f) => f.kind === "cable").length;
     const s = end(board({ hand: [grip], deck: DECK, foes: ["properDistance"], on: { a0: "f1" } }));
     expect([hullOf(s) > 0, cables(s), s.arms.some((a) => a.on !== null)]).toEqual([true, 1, false]);
-    // The cable hauled in, a hand on it once more.
+    // The cable hauled in, a hand on it once more: it does not back off again.
     const near = { ...s, foes: s.foes.filter((f) => f.kind !== "cable") }, again = end(press(near, `grab:${freeHands(near)[0]}:f1`));
-    expect([hullOf(again) > 0, cables(again)]).toEqual([true, 1]);
+    expect([hullOf(again) > 0, hullOf(again) < hullOf(s), cables(again)]).toEqual([true, true, 0]);
   },
   thankYouForWaiting: () => {
     let s = end(board({ hand: [], deck: [...DECK, "palm+metal"], foes: ["thankYouForWaiting"], crates: 3 }));
