@@ -45,13 +45,13 @@ const useDress = (): DealDress => useStore().game.views.deals ?? PLAIN_DEALS;
 /** One way on, laid on the table: a deal, or none. A press starts the run on Hard at once. */
 function Laid<G extends GameShape>(props: { readonly deal: Deal | null; readonly won: number; readonly send: Send<G>; readonly style: CSSProperties }) {
   const store = useStore();
-  const { Card, words } = useDress();
+  const { Card, words, rule } = useDress();
   const phone = useForm() === "phone";
   const [over, setOver] = useState(false);
   const [focus, setFocus] = useState(false);
   const { deal } = props;
   const name = deal?.name ?? words.none.title;
-  const tip = useTip({ title: name, line: deal === null ? "Start a new run on Hard with no deal." : "Start a new run on Hard with this deal." });
+  const tip = useTip({ title: name, line: deal === null ? "Start a new run on Hard with no deal." : (rule?.(deal) ?? "Start a new run on Hard with this deal.") });
   return (
     <button
       type="button"
