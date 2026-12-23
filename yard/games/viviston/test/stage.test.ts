@@ -48,7 +48,7 @@ function paper(canvas: { readonly className: string }): unknown {
   const does: Record<string, unknown> = {
     save: () => void kept.push({ at, own: { ...own } }), restore: () => { const was = kept.pop(); if (was !== undefined) ({ at, own } = was); },
     setTransform: (k: number) => { at = { k, x: 0, y: 0 }; kept = []; }, translate: (x: number, y: number) => { at = { ...at, x: at.x + x * at.k, y: at.y + y * at.k }; }, scale: (k: number) => { at = { ...at, k: at.k * k }; },
-    clearRect: () => { if (canvas.className === "hff-top") { written = []; discs = []; rings = []; plates = []; } }, fillRect: () => { if (own["globalCompositeOperation"] === "destination-in" && Number(/([\d.]+)\)$/.exec(String(own["fillStyle"]))?.[1]) <= 0.3) (does["clearRect"] as () => void)(); }, beginPath: () => { disc = null; }, arc: (x: number, y: number, r: number) => { disc = { x: at.x + x * at.k, y: at.y + y * at.k, r: r * at.k }; }, stroke: () => { if (disc !== null && canvas.className === "hff-top") rings.push({ ...disc, color: String(own["strokeStyle"]) }); }, fill: () => { if (disc !== null && disc.r > 11 && canvas.className === "hff-top") discs.push({ ...disc, after: written.length }); }, measureText: (s: string) => ({ width: wide(String(s)) }),
+    clearRect: () => { if (canvas.className === "hff-top") { written = []; discs = []; rings = []; plates = []; } }, fillRect: () => { if (own["globalCompositeOperation"] === "destination-in" && Number(/([\d.]+)\)$/.exec(String(own["fillStyle"]))?.[1]) <= 0.3) (does["clearRect"] as () => void)(); }, beginPath: () => { disc = null; }, arc: (x: number, y: number, r: number) => { disc = { x: at.x + x * at.k, y: at.y + y * at.k, r: r * at.k }; }, stroke: (path?: unknown) => { if (typeof path !== "object" && disc !== null && canvas.className === "hff-top") rings.push({ ...disc, color: String(own["strokeStyle"]) }); }, fill: (path?: unknown) => { /* a path of its own is not the circle drawn last */ if (typeof path !== "object" && disc !== null && disc.r > 11 && canvas.className === "hff-top") discs.push({ ...disc, after: written.length }); }, measureText: (s: string) => ({ width: wide(String(s)) }),
     roundRect: () => { if (canvas.className === "hff-top" && own["fillStyle"] === "rgba(13,23,25,.92)" && [C.good, "#ff9384"].includes(String(own["strokeStyle"]))) plates.push(String(own["strokeStyle"])); },
     fillText: (s: string, x: number, y: number) => { const w = wide(String(s)), left = own["textAlign"] === "left" ? 0 : own["textAlign"] === "right" ? w : w / 2; if (canvas.className === "hff-top" && Number(own["globalAlpha"]) > 0.3) written.push({ s: String(s), x: at.x + (x - left) * at.k, y: at.y + (y - 0.36 * px()) * at.k, w: w * at.k, h: 0.72 * px() * at.k, px: px() * at.k }); },
   };
@@ -2176,6 +2176,53 @@ test("a painted ship is told what it has of ours, and what it catches in its net
   const f = seen.p("f1"); expect(Math.hypot((last as unknown as Spot).x - f.x, (last as unknown as Spot).y - f.y)).toBeLessThan(140);
   expect(burst).not.toContain("chips");
   stage.dispose();
+});
+
+// "Having a lot of text becomes annoying when you've played the game a bit" (asked for so, 2026-12-23): on the board stand icons and numbers, and pointing explains.
+test("in the new look no sentence stands on the board, and every icon says what it is when it is pointed at", async () => {
+  const first = Object.keys(KINDS).filter((k) => KINDS[k]!.act === 1 || k === "clerk"), others = Object.keys(KINDS).filter((k) => !first.includes(k) && !["everythingInItsPlace", "station", "cable"].includes(k));
+  const words: string[] = [], dumb: string[] = [], said = new Set<string>(); let clock = 5000, seen!: { p(id: string): Spot; z: number; hulls: unknown; icons: readonly (Spot & { readonly w: number; readonly h: number; readonly id: string; readonly says: string })[] };
+  heel = (id) => { const q = seen.p(id); return { x: q.x - 24 * seen.z, y: q.y + 62 * seen.z }; };
+  rests = painted = whole = true;
+  try {
+    for (const kinds of [...first.map((k) => (k === "bumboat" || k === "tagalong" ? [k, "picket"] : [k])), ...others.map((k) => [k])]) {
+      const one = first.includes(kinds[0]!); let s = board({ hand: ["palm", "greatArm", "sling"], deck: ["palm", "palm", "palm", "palm"], gone: ["palm"], foes: kinds, on: { a0: "c1", a1: "f1" }, crates: 4, turn: 1, things: [{ kind: "wreck", n: 5, of: "picket" }] });
+      for (let turn = 1; turn <= (one ? 4 : 1) && s.over === null; turn++, s = step(K, s, "end").state) {
+        if (one) for (const f of s.foes) { const { words: left } = rules.signs(s as unknown as Fight, f as unknown as Fight["foes"][number], rules.ends(s as unknown as Fight)); if (left !== null) words.push(`${f.kind}, turn ${turn}, has no icon for: ${left}`); }
+        const stage = up(); seen = stage as unknown as typeof seen; seen.hulls = { draw: () => undefined, way: () => null, gun: () => null, breaks: () => undefined, size: () => undefined, dispose: () => undefined, great: (kind: string) => kind === "usualChannels" };
+        await lies(stage, s);
+        for (const q of written) if (one && /[a-z]{2}/i.test(q.s) && !(turn === 1 && q.s === "The Harrow")) words.push(`${kinds.join()}, turn ${turn}: "${q.s}"`);
+        for (const q of [...seen.icons]) {
+          stage.move({ x: q.x + q.w / 2, y: q.y + q.h / 2 }); frame?.((clock += 200)); const told = (asks as unknown as { readonly told: { readonly words: string } } | null)?.told.words ?? ""; said.add(q.says);
+          if (told === "" || !seen.icons.some((i) => i.says === told)) dumb.push(`${kinds.join()}, turn ${turn}: "${q.says}" is answered with "${told}"`);
+        }
+        stage.dispose();
+      }
+    }
+  } finally { rests = painted = whole = false; heel = null; }
+  expect(words).toEqual([]); expect(dumb).toEqual([]);
+  expect(said.size).toBeGreaterThan(20);
+}, 120_000);
+
+test("in the new look what drifts, comes loose or is not paid for says it by an icon, and in words where it is pointed at", async () => {
+  const foes = [{ kind: "picket", hull: 90, acts: [] }], hand = ["palm:9", "palm:9"], wreck = { kind: "wreck" as const, of: "boom", n: 9 };
+  const open = board({ hand, foes, crates: 3, things: [wreck], turn: 2 }), it = open.things.find((q) => q.kind === "wreck")!.id, held = { hand, foes, crates: 3, things: [wreck], on: { a0: "c2", a1: it }, turn: 2 };
+  const cases = [["drifts", open, it], ["not paid", board({ ...held, people: ["fatoumata"] }), null], ["loose", board({ hand: ["palm:1", "palm"], foes, crates: 3, on: { a0: "c0" }, turn: 2 }), "c0"]] as const;
+  const says: Record<string, readonly string[]> = {}, words: string[] = []; let clock = 9000; rests = painted = whole = true;
+  try {
+    for (const [name, s, id] of cases) {
+      const stage = up(), seen = stage as unknown as { icons: readonly (Spot & { readonly w: number; readonly h: number; readonly id: string; readonly says: string })[] };
+      await lies(stage, s); frame?.((clock += 200));
+      words.push(...written.filter((q) => /[a-z]{2}/i.test(q.s)).map((q) => `${name}: "${q.s}"`));
+      const own = seen.icons.filter((q) => (id === null ? s.things.some((x) => x.id === q.id) : q.id === id)); says[name] = own.map((q) => q.says);
+      for (const q of own) { stage.move({ x: q.x + q.w / 2, y: q.y + q.h / 2 }); frame?.((clock += 200)); expect((asks as unknown as { readonly told: { readonly words: string } } | null)?.told.words, name).toBe(q.says); }
+      stage.dispose();
+    }
+  } finally { rests = painted = whole = false; }
+  expect(words).toEqual([]);
+  expect(says["drifts"]!.some((q) => q.startsWith("Drifts off"))).toBe(true);
+  expect(says["not paid"]).toContain("Pays nothing if the fight ends with this turn.");
+  expect(says["loose"]).toContain("Comes loose as this turn ends.");
 });
 
 // What it takes to catch a ship was 12 pixels high at 1280 x 692, a large ship's name lay on a hand's, and a yellow note on "can't be caught" (2026-12-23).
