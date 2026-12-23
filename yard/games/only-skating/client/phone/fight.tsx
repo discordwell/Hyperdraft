@@ -40,7 +40,7 @@ import { game } from "../../content/index.ts";
 import { Chipper, feedOf } from "../chipper.tsx";
 import { BoardSign, NotYet } from "../board-sign.tsx";
 import { CrowdAsk, CrowdSign } from "../crowd.tsx";
-import { AIMED_LOOK, FEED_LINE, FallsMark, OWN_LAYER, OnceOff, StageTake, choiceSays, costSays, freePlay, lineChips, nothingToPlay, plannedCost, playAt, playsOf, saidLines, boardLine, notYet, openingLines, stageDropLook, wholeLine } from "../fight.tsx";
+import { AIMED_LOOK, FEED_LINE, FallsMark, LosesTurn, OWN_LAYER, OnceOff, RideAsked, StageTake, choiceSays, costSays, freePlay, lineChips, nothingToPlay, plannedCost, playAt, playsOf, saidLines, boardLine, notYet, openingLines, stageDropLook, stoppedBy, wholeLine } from "../fight.tsx";
 import { PartPops, SentMark } from "../pops.tsx";
 import { Companion } from "../quits.tsx";
 import { spineFace } from "../hand-face.tsx";
@@ -129,14 +129,16 @@ const intentW = (chips: number): number => chips * PHONE.tap + Math.max(0, chips
  * foe's stand on one plate and one press, which says them all: apart, nobody could tell whose chip was whose (the Last
  * Park, 2026-12-22).
  */
-function FoeIntent(props: { readonly figure: FigureId; readonly intent: Intent | null; readonly name: string; readonly foe: FightLayout["foes"][number]; readonly joined: boolean; readonly falls: boolean | null }) {
+function FoeIntent(props: { readonly figure: FigureId; readonly intent: Intent | null; readonly name: string; readonly foe: FightLayout["foes"][number]; readonly joined: boolean; readonly falls: boolean | null; readonly stopped: boolean }) {
   const { intent, foe: f } = props;
   const chips = intent?.chips ?? [];
   const joined = props.joined && chips.length > 1;
   const tip = useTip({ title: props.name, line: chips.map((c) => c.tip).join(" ") }, { focusable: false });
   return (
     <span style={{ position: "absolute", left: joined ? f.intent.x : intentX(f, chips.length), top: f.intent.y + (joined ? JOINED_DROP : 0), transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
-      <IntentRow figure={props.figure} intent={intent} u={PHONE.u} {...(joined ? { joined: tip } : {})} />
+      <LosesTurn on={props.stopped} size={22}>
+        <IntentRow figure={props.figure} intent={intent} u={PHONE.u} {...(joined ? { joined: tip } : {})} />
+      </LosesTurn>
       <FallsMark falls={props.falls} size={18} />
     </span>
   );
@@ -316,6 +318,7 @@ function SaidBeside(props: { readonly lines: ReturnType<typeof saidLines>; reado
 export function PhoneFight(props: Props) {
   const { model: m, send, box } = props;
   const [pressed, setPressed] = useState<number | null>(null);
+  const [asksRide, setAsksRide] = useState(false);
   const dragged = useSyncExternalStore(drags.subscribe, draggedFromHand, draggedFromHand);
   const lineHeld = useSyncExternalStore(drags.subscribe, draggingLine, draggingLine);
   const over = useSyncExternalStore(drags.subscribe, dragOver, dragOver);
@@ -343,6 +346,7 @@ export function PhoneFight(props: Props) {
   const legal = new Set(m.legal.map((x) => x.key as string));
   const lands = landings(o.turn);
   const skate = skateEnd(o.turn);
+  const stopped = stoppedBy(o.turn, asksRide && m.shell.replayKind !== "other");
   const ready = nothingToPlay(m.legal);
   const aim = m.aim;
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
@@ -419,7 +423,7 @@ export function PhoneFight(props: Props) {
           <div key={uid}>
             <div data-drop={DROP.foe(uid)} aria-hidden="true" style={{ ...at(dropRect), pointerEvents: "none" }} />
             {k !== null && <AimAt card={aimName} foe={name(uid)} actionKey={k} rect={dropRect} />}
-            <FoeIntent figure={plate.figure} intent={intentOf(e, enc)} name={name(uid)} foe={f} joined={joined} falls={fallsWith(would, uid)} />
+            <FoeIntent figure={plate.figure} intent={intentOf(e, enc)} name={name(uid)} foe={f} joined={joined} falls={fallsWith(would, uid)} stopped={stopped.has(uid)} />
             {mech !== null && <SentMark line={mech.line} foe={uid} name={name} relics={o.run.relics} at={{ x: joined ? f.intent.x - 12 : f.plate.x, y: f.intent.y + (joined ? JOINED_DROP : 0) }} size={24} />}
             <FootStack rect={f.plate} box={box} ring={mech !== null && notYet(mech.line) && m.shell.replayKind !== "other" ? <NotYet rect={phoneLandRect(f)} phone /> : end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} then={then === undefined ? undefined : then.then} rect={phoneLandRect(f)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} phone />}>
               <FoePlate fallen={m.fallen ?? null} plate={aimed} name={name(uid)} u={f.plate.w < NARROW_PLATE ? PHONE.u * 0.76 : PHONE.u} actionKey={k} style={{ ...OWN_LAYER, ...(ringed ? AIMED_LOOK : {}), minHeight: f.plate.h }} />
@@ -503,7 +507,9 @@ export function PhoneFight(props: Props) {
               Done
             </ActionButton>
           ) : (
-            <Sticker turn={m.obs?.turn ?? null} then={m.obs?.turn?.sticker == null ? undefined : endThen(would, m.obs.turn.sticker)?.then} open={(mech?.line.cards.length ?? 0) > 0} lead={mech?.line.lead ?? null} offWords={offWords(mech?.line ?? null, enc.pending !== null)} choosing={enc.pending !== null} over={m.obs?.screen.view !== "encounter"} playing={m.shell.replayKind === "other"} ready={ready} hp={m.obs?.run.hp ?? null} noteBeside={{ right: UNDO_W + 4, gap: Math.max(0, Math.min(4, bandH - PHONE.tap - STICKER_H)), room: END_W - UNDO_W - 4, font: PHONE.text }} />
+            <RideAsked onAsk={setAsksRide}>
+              <Sticker turn={m.obs?.turn ?? null} then={m.obs?.turn?.sticker == null ? undefined : endThen(would, m.obs.turn.sticker)?.then} open={(mech?.line.cards.length ?? 0) > 0} lead={mech?.line.lead ?? null} offWords={offWords(mech?.line ?? null, enc.pending !== null)} choosing={enc.pending !== null} over={m.obs?.screen.view !== "encounter"} playing={m.shell.replayKind === "other"} ready={ready} hp={m.obs?.run.hp ?? null} noteBeside={{ right: UNDO_W + 4, gap: Math.max(0, Math.min(4, bandH - PHONE.tap - STICKER_H)), room: END_W - UNDO_W - 4, font: PHONE.text }} />
+            </RideAsked>
           )}
         </div>
       </div>

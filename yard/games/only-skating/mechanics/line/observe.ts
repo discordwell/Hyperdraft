@@ -37,7 +37,7 @@ import { counted, landingOf, isVelvet, standsAt, timesNow } from "./landing.ts";
 import { heldUp } from "./park.ts";
 import { hatCoin, landable, landsFree, landsOnThing, rideRefusal, skateFor } from "./payload.ts";
 import { fallsFor, landCosts, payWords, readsKinds, rowOf, spotHears, spotView, swingsHere, would } from "./spots.ts";
-import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, ledgerSends, lendHealth } from "./ride.ts";
+import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, ledgerSends, lendHealth, whistles } from "./ride.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord } from "./words.ts";
 
@@ -394,12 +394,13 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const did = would(es, s, { t: "ride" }) ?? (wiped || fell !== undefined ? fallsFor(es, s) : null) ?? spotHears(es, s, c.heard);
   const words: string[] = [];
   const hit = wiped ? takes - atStart : takes;
-  const health = s.cards.length === 0 ? `they close in for ${closing}${hit > 0 ? `, and you take ${hit}` : ""}` : `you take ${hit > 0 ? hit : "nothing"}`;
+  const health = s.cards.length === 0 && closing > 0 ? `they close in for ${closing}${hit > 0 ? `, and you take ${hit}` : ""}` : `you take ${hit > 0 ? hit : "nothing"}`;
   const energy = c.energy === null ? "" : `, and ${c.energy} energy next turn`;
   // A wipe-out that costs nothing (Handplant's first) is said so; one that costs says its health and her energy next turn.
   const free = !s.deathGrip.spent && after.deathGrip.spent;
   const grip = wiped ? (free ? " and wipe out, at no cost this time" : wipe.n > 0 ? ` and wipe out: ${atStart} more${energy}` : ` and wipe out${energy}`) : spent > 0 ? ` and spend ${spent} Grip` : "";
   words.push(`Ride on: ${health}${grip}.`);
+  if (whistles(es, s, 1)) words.push("Every foe loses its turn.");
   if (did !== null) words.push(did.says);
   // What the ride makes of the line, on a board where it does (`boards.ts` `rideGrows`).
   if (s.cards.length > 0 && rideTimes(es.game) > 1) words.push(`Your line triples: ${s.trickPoints + s.plainPoints} points to ${(s.trickPoints + s.plainPoints) * rideTimes(es.game)}.`);
