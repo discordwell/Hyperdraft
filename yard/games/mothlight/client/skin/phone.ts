@@ -273,6 +273,8 @@ const CSS = `
 [data-form="phone"] .shore .thing[data-picked] .thing-words b { color: rgb(${LAMP}); }
 
 /* The title, and what the shell stands in its corner, outside the box that says --k. */
+/* Cards this large light the whole glass as they come. */
+[data-form="phone"] .deal > * { animation-duration: calc(420ms * var(--pace, 1)), calc(520ms * var(--pace, 1)); }
 [data-form="phone"] .harbour nav button { min-height: ${TAP}; }
 /* Three deals under the choice of Hard: clear of the glass's sides and of the button, since a press on one sets out. */
 [data-form="phone"] .setting-out[data-deals] { gap: 10px; box-sizing: border-box; padding: 0 12px 14px; }
