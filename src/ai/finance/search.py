@@ -26,6 +26,8 @@ class Level:
     ahead: int = 4      # ... for so many turns of either side, and judged there
     trust: float = 10.0 # what the judge says of a line counts as so many tries of it
     worlds: int = 1     # deals of the hidden cards the lines are looked for in, where an order lies face down
+    sure: int = 0       # positions looked at for a win that is sure in this turn, and for one of theirs in the next (0: neither)
+    looks: int = 1      # how often in one turn it may look on from where a line has brought it, before it ends the turn there
 
 
 STEP = 0.004            # of two lines that end alike, the shorter: nobody carries a Debt from one Trader to another for fun
@@ -169,6 +171,7 @@ class Line:
     floor: Floor        # before the turn's end
     value: float
     cut: int = 0        # how many of the moves it takes until one turns something up, after which it may go another way (0: none does)
+    sure: bool = False  # it wins whatever is hidden and whatever they do: to be made as it stands, up to where they answer
 
 
 def ended(f: Floor, seat: int, j: Judge) -> float:

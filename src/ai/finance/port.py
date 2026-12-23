@@ -72,6 +72,8 @@ def label(f: Floor, seat: int, move: Move, called: dict[str, str]) -> str:
             return f"Put {name} on {aims[0]}" if aims else f"Put {name} on a Trader"
         if card.kind == C.HIDDEN:
             return f"Lay {name} face down"
+        if card.ways and len(card.aim(f, seat)) > 1:
+            return f"Play {name}: {card.ways(f, seat)[move[2] == C.LEAVE]}"
         if not aims:
             return f"Play {name}"
         if len(aims) == 2:
@@ -124,7 +126,7 @@ class FinancePort:
         for move, why in C.legal(game, refused=True):
             source, targets = None, ()
             if move[0] in ("play", "use"):
-                source, targets = move[1], tuple(move[2])
+                source, targets = move[1], () if move[2] == C.LEAVE else tuple(move[2])
             elif move[0] == "block":
                 source, targets = move[1], (move[2],)
             elif move[0] == "pick":

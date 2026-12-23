@@ -1,27 +1,15 @@
-import { copper, gold, ink, ivory, palettes, pigments, shine } from "./skin-sprites.ts";
-
-const shell = "url(#shell)", deep = "url(#deep)", brass = "url(#brass)", silk = "url(#silk)", lamp = "url(#lamp)";
-const repeat = (count: number, draw: (index: number) => string) => Array.from({ length: count }, (_, index) => draw(index)).join("");
-const group = (transform: string, body: string) => `<g transform="${transform}">${body}</g>`;
-const pair = (body: string) => body + group("translate(256 0) scale(-1 1)", body);
-const path = (outline: string, fill = shell, width = 3, stroke = ink) => `<path d="${outline}" fill="${fill}" stroke="${stroke}" stroke-width="${width}"/>`;
-const line = (outline: string, stroke = ink, width = 3) => path(outline, "none", width, stroke);
-const oval = (left: number, top: number, radius: number, fill: string, height = radius, width = 0) =>
-  `<ellipse cx="${left}" cy="${top}" rx="${radius}" ry="${height}" fill="${fill}" stroke="${ink}" stroke-width="${width}"/>`;
-const star = (left: number, top: number, size: number) => group(`translate(${left} ${top}) scale(${size / 10})`, path("M0 -12Q1 -1 9 0Q1 1 0 12Q-1 1 -9 0Q-1 -1 0 -12", shine, 0));
-function gradient(name: string, colors: string[]) {
-  return `<linearGradient id="${name}" x1="25%" x2="65%" y2="100%">${colors.map((color, index) => `<stop offset="${index / (colors.length - 1)}" stop-color="${color}"/>`).join("")}</linearGradient>`;
-}
-function paints(act: number) {
-  return `<defs>${gradient("shell", palettes[act]!)}${gradient("deep", pigments.deep)}${gradient("silk", pigments.silk)}${gradient("brass", pigments.brass)}
-    <radialGradient id="lamp"><stop stop-color="white"/><stop offset=".48" stop-color="${pigments.flame}"/><stop offset="1" stop-color="${pigments.ember}"/></radialGradient></defs>`;
-}
+import { copper, gold, ink, ivory, shine } from "./skin-sprites.ts";
+import { bodyOf } from "./skin/bodies.ts";
+import { choir } from "./skin/drawings/choir.ts";
+import { dark } from "./skin/drawings/dark.ts";
+import { harbour } from "./skin/drawings/harbour.ts";
+import { brass, deep, group, hem, lamp, line, oval, pair, paints, path, repeat, shell, silk, star, wing } from "./skin/drawings/pencil.ts";
 
 function pip(pose: string) {
   const hurt = pose === "hit", casting = pose === "play", strike = pose === "attack";
-  const wing = path("M121 138C89 168 44 204 32 162Q22 145 49 129Q8 115 13 41C14 21 28 23 48 32Q104 52 121 138", silk, 4)
-    + path("M110 125Q47 131 29 97Q19 73 20 43Q89 54 110 125M108 136Q46 190 40 154Q38 130 108 136", deep, 2)
-    + path("M100 119Q39 117 31 61Q78 68 100 119M95 140Q49 174 48 147Q65 136 95 140", shell, 0)
+  const spread = path("M121 138C89 168 44 204 32 162Q22 145 49 129Q8 115 13 41C14 21 28 23 48 32Q104 52 121 138", hem, 4, gold)
+    + path("M110 125Q47 131 29 97Q19 73 20 43Q89 54 110 125M108 136Q46 190 40 154Q38 130 108 136", wing, 2)
+    + path("M100 119Q39 117 31 61Q78 68 100 119M95 140Q49 174 48 147Q65 136 95 140", wing, 0)
     + line("M27 48Q69 55 94 94M34 103Q54 123 90 122M49 168Q69 165 86 150", gold, 2)
     + oval(59, 89, 17, ink) + oval(59, 89, 13, brass) + oval(62, 86, 11, ink) + star(60, 86, 7)
     + repeat(6, index => oval(28 + index * 9, 56 + index * index * 1.35, 1.8, ivory)) + star(58, 148, 6);
@@ -30,7 +18,7 @@ function pip(pose: string) {
     + path("M-15 -11L-12 16H12L15 -11Z", lamp) + path("M-19 -10L-8 -20H8L19 -10ZM-11 14H11L16 21H-16Z", brass)
     + line("M-10 -9L-8 13M10 -9L8 13", copper, 2) + star(0, 1, 10)
     + (casting || strike ? star(26, -15, 9) + star(19, -38, 5) + star(30, 14, 6) : ""));
-  return pair(group(`rotate(${hurt ? -30 : casting ? 14 : strike ? -17 : 0} 120 133)`, wing))
+  return pair(group(`rotate(${hurt ? -30 : casting ? 14 : strike ? -17 : 0} 120 133)`, spread))
     + path("M117 189Q114 219 100 213Q93 209 109 183M138 184Q158 209 144 211Q135 213 129 190", deep)
     + path("M97 136Q64 166 24 183L50 186L35 200Q94 193 116 154", brass)
     + path("M106 134Q80 178 99 195L122 189L142 197L158 189Q155 148 135 133Z", deep)
@@ -133,6 +121,7 @@ function keeper(act: number, strike: boolean, hurt: boolean) {
 }
 
 const cast = { crab, jelly, gull: bird, ray, boss: keeper };
+const drawings = { ...harbour, ...choir, ...dark };
 export const poses = (key: string) => key === "hero" ? ["idle", "play", "attack", "hit"] : ["idle", "attack", "hit"];
 const sheets = new Map<string, string>();
 
@@ -142,10 +131,10 @@ export function sheet(key: string, pose?: string) {
   if (index < 0) return null;
   let body = sheets.get(key);
   if (body === undefined) {
-    const match = /^enemy\/moth_([123])_(crab|jelly|gull|ray|boss)$/.exec(key);
-    if (!match && key !== "hero") return null;
-    const act = Number(match?.[1] ?? 0);
-    const draw = match && cast[match[2] as keyof typeof cast];
+    const foe = key.startsWith("enemy/") ? bodyOf(key) : null;
+    if (foe === null && key !== "hero") return null;
+    const act = foe?.act ?? 0;
+    const own = drawings[key.split("_").at(-1)!], draw = foe && (own ? (_: number, strike: boolean, hurt: boolean) => own(strike, hurt) : cast[foe.body]);
     body = paints(act) + columns.map((name, position) => {
       const strike = name === "attack", hurt = name === "hit";
       const tilt = (strike ? -9 : hurt ? 13 : 0) * (draw ? 1 : -1);

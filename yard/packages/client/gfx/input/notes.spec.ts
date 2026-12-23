@@ -113,7 +113,12 @@ async function fresh(page: Page, size: { readonly width: number; readonly height
   return errors;
 }
 
-for (const size of [{ width: 1024, height: 768 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {
+// Regression (the hosted phone build, 2026-12-20): on a phone's map "Each pin is a lead. You can follow one a day." covered
+// half of THE OFFICE.
+const PHONES = [{ width: 844, height: 390 }, { width: 750, height: 340 }];
+const DESKS = [{ width: 1024, height: 768 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }];
+
+for (const size of [...PHONES, ...DESKS]) {
   test(`the office's and the map's notes stand over none of their screen's things at ${size.width} by ${size.height}`, async ({ page }) => {
     // A day the map goes out: on a day with one way on the office's door takes it, and its note waits (way-on.ts).
     const office = frameObs(["screen:office", "act:1"], (o) => o.screen.view === "board" && o.screen.leads.length > 0 && dayWayOn(o, noir.content) === null);
@@ -125,7 +130,24 @@ for (const size of [{ width: 1024, height: 768 }, { width: 1440, height: 900 }, 
     expect(await eachNoteClear(page, "the map", `map-${size.width}`)).toBeGreaterThan(0);
     expect(errors).toEqual([]);
   });
+}
 
+// Regression (the wiki in the game, 2026-12-22): the popouts mark their things with `data-thing`, the office's name for its
+// furniture, and "Instead of a case today, you can rest, study or shop." pointed at the map's closed shop.
+test("the note on days off never points at a day off that is closed", async ({ page }) => {
+  const office = frameObs(["screen:office", "act:1"], (o) => o.screen.view === "board" && o.screen.leads.length > 0 && !o.legal.some((l) => l.action.t === "offDuty") && dayWayOn(o, noir.content) === null);
+  const errors = await fresh(page, DESKS[1]!, office.id);
+  await page.keyboard.press("Escape");
+  await page.locator("[data-thing=wall_map]").click();
+  await expect(page.locator("[data-region=map] [data-dayoff=fence][data-closed=true]")).toBeVisible();
+  await expect(page.locator(`${note}[data-note=map]`)).toBeVisible();
+  await hooks(page, (y) => y.clock.advance(6100));
+  await page.waitForTimeout(300);
+  await expect(page.locator(`${note}[data-note=day-off]`)).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+for (const size of DESKS) {
   test(`a three-enemy fight's notes stand over none of its things at ${size.width} by ${size.height}`, async ({ page }) => {
     const errors = await fresh(page, size, frameObs(["turn-start", "enemies:3"], () => true).id);
     // The first fight's showing comes before its notes (BUILD-WORDS W7).

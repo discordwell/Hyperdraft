@@ -2,8 +2,9 @@
  * The game itself, on the wall: the shadows of what a creature may become. Each has the cups it wants, full where the
  * creature holds that light; when all are full its eyes open, and the creature can step into it.
  */
-import type { CSSProperties } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { MoveButton, Place, usePlay } from '../../kit';
+import { still } from '../../kit/motion';
 import type { Who } from '../../types';
 import { measure, paper, shadow, turned } from './figures';
 import { at, u, usePlan } from './layout';
@@ -51,6 +52,27 @@ export function Wall({ who, id, onPoint }: { who: Who; id: string | null; onPoin
       ))}
     </div>
   );
+}
+
+/** A shadow that is gone from the wall fades from it: put beside the mark this gives, its dark shape is copied as it goes. */
+function useFading(form: string) {
+  const mark = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const here = mark.current;
+    return () => {
+      const was = here?.nextElementSibling as HTMLElement | null | undefined, shade = was?.querySelector('.kin-shade');
+      const walls = here?.closest('.kin')?.querySelector('.kin-walls');
+      if (!was || !shade || !walls || still()) return;
+      const copy = document.createElement('div');
+      copy.style.cssText = was.style.cssText;
+      copy.className = 'kin-fades';
+      copy.dataset.of = form;
+      copy.append(shade.cloneNode());
+      copy.onanimationend = (e) => e.target === copy && copy.remove();
+      walls.append(copy);
+    };
+  }, [form]);
+  return mark;
 }
 
 function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot }: {
@@ -104,17 +126,21 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot }: {
       </span>
     </>
   );
+  const own = useFading(b.form);
   return (
     <>
-    <Place name={who === 'you' ? `form_${b.form}` : undefined} theirs={who === 'foe' ? `form_${b.form}` : undefined} exact className="kin-form" style={style}
+    <i ref={own} hidden />
+    <Place name={who === 'you' ? `form_${b.form}` : undefined} theirs={who === 'foe' ? `form_${b.form}` : undefined} exact className="kin-form" data-who={who} style={style}
       label={`${b.name}${full ? '' : `, missing ${short.join(' and ')}`}`} data-full={full ? '' : undefined} data-open={open ? '' : undefined} data-grows={grows ? '' : undefined}
       data-look={b.form} onPointerEnter={(e) => e.pointerType === 'mouse' && onPoint(id)} onPointerLeave={(e) => e.pointerType === 'mouse' && onPoint(null)}>
-      {move && !move.why_not ? <MoveButton move={move} twice className="kin-step-in">{inside}</MoveButton> : inside}
+      {/* As with every creature here, the first click shows what comes of it and the second does it. */}
+      {move && !move.why_not ? <MoveButton move={move} twice="card" className="kin-step-in">{inside}</MoveButton> : inside}
     </Place>
     <span className="kin-wants" style={{ ...at(plan, [cx, half.edge - tall + hang]), '--c': u(cup * (needs.length > 3 && !plan.wide ? 0.9 : 1)) } as CSSProperties}>
       <span className="kin-row">{wants.map((w, i) => <Cup key={i} of={w.of} empty={w.empty} state={!w.empty && i >= needs.length - missed ? 'comes' : undefined} />)}</span>
       <b>{b.name}</b>
       {full && !open && <small>next turn</small>}
+      {move && play.aimed === move && <span className="kin-verb" data-on={play.hold ? '' : undefined}>Grow</span>}
       <span className="kin-brings">{attack && <Paw cost={attack.cost} has={needs.length - short.length}>{attack.damage ?? '★'}</Paw>}<Heart share={1}>{form?.health}</Heart></span>
     </span>
     </>

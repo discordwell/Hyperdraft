@@ -140,7 +140,7 @@
 .mc .t-controls .t-end:not([data-quiet]) { min-height: 62px; background: #f7c52c; color: #3b2410; font-size: 24px; box-shadow: inset 0 4px 0 #ffe98a, inset 0 -7px 0 #c98a14, 0 0 0 3px var(--ink); }
 .mc .t-controls .t-button[aria-disabled=true] { background: #8d8798; color: #433c55; box-shadow: inset 0 3px 0 #a9a3b4, inset 0 -5px 0 #6d6780, 0 0 0 3px var(--ink); }
 /* a question has a short answer; the whole of it is the button's name for a reader */
-.mc[data-asked] .t-controls .t-end:not([data-quiet]) { font-size: 0; }
+.mc[data-asked] .t-controls .t-button.t-end:not([data-quiet]) { font-size: 0; }
 .mc[data-asked] .t-controls .t-end:not([data-quiet])::after { content: var(--yes); font-size: 24px; }
 .mc .t-controls .t-button small { display: block; font: 500 11px/1.1 var(--t-font); }
 .mc .t-undo span { font-family: var(--t-font); }
@@ -185,6 +185,19 @@
 .mc-says > span { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px 6px; background: var(--ink); color: var(--bone); font-size: 22px; line-height: 1.05; white-space: nowrap; box-shadow: 0 0 0 2px var(--bone); }
 .mc-asked { position: absolute; z-index: 3; top: 48px; left: 50%; padding: 8px 14px; transform: translateX(-50%); background: var(--ink); font-size: 22px; box-shadow: 0 0 0 2px var(--bone); }
 .t-table:has(.mc) .t-float { font: 400 36px/1 Blockhand, monospace; }
+
+/* whose turn it is: the light lies on the side that moves, and goes over to the other when the turn does */
+.mc-whose { position: absolute; inset: 0; pointer-events: none; }
+/* two strips along the edges and nothing between them: what lies over the whole world is blended with it in every picture */
+.mc-whose::before, .mc-whose::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 34%; opacity: 0; transition: opacity .45s ease-out; background: linear-gradient(90deg, rgb(255 238 178 / .3), transparent); }
+.mc-whose::after { inset: 0 0 0 auto; background: linear-gradient(270deg, rgb(255 214 178 / .28), transparent); }
+.mc-whose[data-who=you]::before, .mc-whose[data-who=foe]::after { opacity: 1; }
+/* from behind your own base your side lies below and theirs above */
+.mc[data-phone] .mc-whose::before { inset: 50% 0 22%; width: auto; background: linear-gradient(0deg, rgb(255 238 178 / .26), transparent); }
+.mc[data-phone] .mc-whose::after { inset: 0 0 66%; width: auto; background: linear-gradient(180deg, rgb(255 214 178 / .26), transparent); }
+
+/* what falls on you: the edges of the world redden for a moment */
+.mc-felt { position: absolute; inset: 0; z-index: 7; opacity: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 62%, rgb(198 22 48 / .22) 84%, rgb(160 10 36 / .66)); }
 
 /* ---- a tall screen: the same land from behind your own base */
 .mc[data-phone] { --foot: 192px !important; }
@@ -270,7 +283,7 @@
   .mc:not([data-phone]) .mc-right .t-pile { font-size: 17px; }
 }
 
-@media (prefers-reduced-motion: reduce) { .mc canvas, .mc-over-world { transition: none; } .mc * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .mc *, .mc *::before, .mc *::after { transition: none !important; animation: none !important; } }
 
 /* ---- the door and the introduction */
 .mc-door { image-rendering: pixelated; opacity: .75; }

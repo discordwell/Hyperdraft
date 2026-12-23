@@ -1,6 +1,7 @@
 /** What happens inside a move, one thing after another: a coin, a blow, a Knock Out, a Prize card taken, the cards the other side shows. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { pic, usePlay } from '../../kit';
+import { dust } from './Lands';
 import { END, HAUNT, acted, draw, stageOf, still, strikeOf, type Spot, type Strike } from './strikes';
 import { Back, COLOURS, CONDITIONS, Coin, ConditionSign, Glyph } from './signs';
 import type { PkBeat, PokemonBoard, Type } from './types';
@@ -8,10 +9,17 @@ import type { PkBeat, PokemonBoard, Type } from './types';
 const mid = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
 const LASTS = 1150;
+/** At the contact everything stands still for a moment, a great blow longer than a small one. */
+const holds = (n: number) => (n >= 150 ? 80 : n > 50 ? 60 : 40);
+/** How hard a blow is, 0 to 1: what it does to the picture goes by this. */
+const weight = (n: number) => Math.min(1, n / 260);
+/** When what is Knocked Out meets the ground (`pk-fall`, and `fall` in sound.ts). */
+const FELL_MS = 420;
 const READ = 2600; // cards off the top of your deck, none of which you could take: nothing else shows what they were
+const FOUND = 1900; // nothing was found: the same, in a few words
 
 /** Cards laid out in the middle, where the one that is held up stands too. */
-const LAID_OUT: ReadonlySet<PkBeat['kind']> = new Set(['look', 'find', 'recover', 'discard', 'mulligan']);
+const LAID_OUT: ReadonlySet<PkBeat['kind']> = new Set(['look', 'find', 'recover', 'discard', 'mulligan', 'nothing']);
 
 /** Each is drawn until it has run out, also when the next has begun; but only one lies in the middle at a time. */
 export function Fx() {
@@ -29,7 +37,7 @@ export function Fx() {
     const timer = setTimeout(() => {
       timers.current.delete(timer);
       setOn((was) => was.filter((x) => x.key !== key));
-    }, Math.max(seen.kind === 'look' ? READ : LASTS, ms * END));
+    }, Math.max(seen.kind === 'look' ? READ : seen.kind === 'nothing' ? FOUND : LASTS, ms * END));
     timers.current.add(timer);
   }, [coming, beat, beats.length]);
   const held = shows?.id;
@@ -57,8 +65,19 @@ function Happening({ beat, ms }: { beat: PkBeat; ms: number }): ReactNode {
     case 'prize': return <Fly from={`pk:prizes:${beat.seat}`} to={`pk:hand:${beat.seat}`} beat={beat} big />;
     case 'draw': return <Fly from={`zone:${beat.seat}.deck`} to={`pk:hand:${beat.seat}`} beat={beat} />;
     case 'look': case 'find': case 'recover': case 'discard': case 'mulligan': return <Shown beat={beat} />;
+    case 'nothing': return <Nothing beat={beat} />;
     default: return null;
   }
+}
+
+/** A search that finds nothing shows no cards: this is all there is to see of it. */
+function Nothing({ beat }: { beat: PkBeat }) {
+  return (
+    <div className="pk-shown" data-kind="nothing">
+      <small>{beat.name}</small>
+      <div><Back /><strong>{beat.seat === 'foe' ? 'Finds nothing' : `Nothing in your ${beat.where === 'discard' ? 'discard pile' : 'deck'} fits`}</strong></div>
+    </div>
+  );
 }
 
 const named = (s = '') => s.charAt(0).toUpperCase() + s.slice(1);
@@ -94,7 +113,10 @@ function Struck({ beat, strike, ms }: { beat: PkBeat; strike: Strike; ms: number
     const under = by.style.zIndex;
     by.style.zIndex = '30'; // not one of the animated things: that would paint the card anew for every picture
     const over = () => { by.style.zIndex = under; };
-    by.animate(acted(strike.body, a, all[0]), { duration: ms * END }).finished.then(over, over);
+    const acts = by.animate(acted(strike.body, a, all[0]), { duration: ms * END });
+    acts.finished.then(over, over);
+    const hold = strike === HAUNT ? 0 : holds(beat.n ?? 0);
+    const stop = [setTimeout(() => acts.playState === 'running' && acts.pause(), ms), setTimeout(() => acts.playState === 'paused' && acts.play(), ms + hold)];
     if (strike.bench) { // the ones behind it join in, one after another
       const side = [board.you, board.foe].find((s) => s.active === beat.by || s.bench.includes(beat.by!)) ?? board.foe;
       side.bench.forEach((id, i) => id !== beat.by && el(`thing:${id}`)?.animate(
@@ -108,7 +130,8 @@ function Struck({ beat, strike, ms }: { beat: PkBeat; strike: Strike; ms: number
     let frame = 0;
     const began = performance.now();
     const next = (now: number) => {
-      const t = Math.max(0, now - began) / ms;
+      const gone = Math.max(0, now - began);
+      const t = (gone < ms ? gone : Math.max(ms, gone - hold)) / ms;
       c.setTransform(fine, 0, 0, fine, -stage.x * fine, -stage.y * fine);
       c.clearRect(stage.x, stage.y, stage.w, stage.h);
       if (t >= END) return;
@@ -118,6 +141,7 @@ function Struck({ beat, strike, ms }: { beat: PkBeat; strike: Strike; ms: number
     frame = requestAnimationFrame(next);
     return () => {
       cancelAnimationFrame(frame);
+      stop.forEach(clearTimeout);
       over();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -125,34 +149,52 @@ function Struck({ beat, strike, ms }: { beat: PkBeat; strike: Strike; ms: number
   return <canvas ref={canvas} className="pk-struck" />;
 }
 
-/** It hits: the target is thrown back, and the number stands there. */
+/** It hits: for a moment nothing moves; then the target gives way in the direction of the blow, and the court with it when it was a great one. */
 function Blow({ beat }: { beat: PkBeat }) {
-  const { el } = usePlay();
+  const { el, board } = usePlay<PokemonBoard>();
   const spot = useSpot(`thing:${beat.on}`);
+  const n = beat.n ?? 0, hard = weight(n);
   useLayoutEffect(() => {
     const by = beat.by ? el(`thing:${beat.by}`) : null;
     const on = beat.on ? el(`thing:${beat.on}`) : null;
     if (!by || !on || still() || typeof on.animate !== 'function') return;
     const away = mid(on.getBoundingClientRect()).x >= mid(by.getBoundingClientRect()).x ? 1 : -1;
-    const hard = Math.min(2, 0.7 + (beat.n ?? 0) / 160);
-    on.animate(
-      [{ transform: 'none' }, { transform: `translate(${away * 16 * hard}px, 3px) rotate(${away * 2.5 * hard}deg)`, filter: 'brightness(2)' }, { transform: `translate(${-away * 7 * hard}px, 0)` }, { transform: `translate(${away * 4}px, 0)` }, { transform: 'none' }],
-      { duration: 380, easing: 'ease-out' },
-    );
+    const hold = n ? holds(n) : 0, far = n ? 9 + 34 * hard : 4, all = hold + 300 + 160 * hard;
+    const at = (ms: number) => ms / all;
+    const struck = `translate(${away * 3}px, 0) scale(${1 - 0.03 * hard}, ${1 + 0.02 * hard})`;
+    on.animate([
+      { transform: struck, filter: n ? `brightness(${1.7 + hard})` : 'none' },
+      { transform: struck, filter: n ? `brightness(${1.7 + hard})` : 'none', offset: at(hold), easing: 'cubic-bezier(.1,.8,.3,1)' },
+      { transform: `translate(${away * far}px, ${3 * hard}px) rotate(${away * (1.5 + 5 * hard)}deg)`, filter: 'none', offset: at(hold + 90) },
+      { transform: `translate(${-away * far * 0.28}px, 0) rotate(${-away * hard}deg)`, offset: at(hold + 90) + (1 - at(hold + 90)) * 0.5 },
+      { transform: 'none' },
+    ], { duration: all, easing: 'ease-in-out' });
+    if (hard > 0.42) {
+      const jolt = 11 * hard;
+      on.closest('.pk')?.querySelector<HTMLElement>('.pk-field')?.animate(
+        [{ translate: '0 0' }, { translate: `${away * jolt}px ${jolt * 0.4}px` }, { translate: `${-away * jolt * 0.6}px ${-jolt * 0.3}px` }, { translate: `${away * jolt * 0.3}px 0` }, { translate: '0 0' }],
+        { duration: 300, delay: hold, easing: 'ease-out' });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   if (!spot) return null;
-  return <Burst at={spot} type={beat.type ?? 'Colorless'} words={`${beat.n}`} note={beat.weak && beat.n ? '×2' : undefined} />;
+  const yours = !!beat.on && (beat.on === board.you.active || board.you.bench.includes(beat.on));
+  return (
+    <>
+      {yours && n > 50 && !still() && <i className="pk-ow" style={{ '--hard': hard } as CSSProperties} />}
+      <Burst at={spot} type={beat.type ?? 'Colorless'} words={`${n}`} hard={hard} note={beat.weak && n ? '×2' : undefined} />
+    </>
+  );
 }
 
-function Burst({ at, type, words, note, late = 0 }: { at: { x: number; y: number; w: number }; type: Type; words: string; note?: string; late?: number }) {
+function Burst({ at, type, words, note, hard = 0.4, late = 0 }: { at: { x: number; y: number; w: number }; type: Type; words: string; note?: string; hard?: number; late?: number }) {
   const parts = useMemo(() => Array.from({ length: 14 }, (_, i) => {
     const a = (i / 14) * Math.PI * 2 + (i % 3) * 0.2;
     const far = 0.55 + ((i * 37) % 10) / 16;
     return { dx: Math.cos(a) * far, dy: Math.sin(a) * far, s: 0.7 + ((i * 53) % 10) / 12, r: (i * 71) % 180 };
   }), []);
   return (
-    <div className="pk-burst" style={{ left: at.x, top: at.y, '--w': `${at.w}px`, '--bead': COLOURS[type], animationDelay: `${late}s`, '--late': `${late}s` } as CSSProperties}>
+    <div className="pk-burst" style={{ left: at.x, top: at.y, '--w': `${at.w}px`, '--big': 0.62 + 0.72 * hard, '--bead': COLOURS[type], animationDelay: `${late}s`, '--late': `${late}s` } as CSSProperties}>
       <svg viewBox="-100 -100 200 200" className="pk-star"><path d={star(12, 96, 54)} fill="var(--bead)" /><path d={star(12, 70, 36)} fill="#fff" /></svg>
       {parts.map((p, i) => <i key={i} style={{ '--dx': p.dx, '--dy': p.dy, '--s': p.s, '--r': `${p.r}deg` } as CSSProperties}><Glyph type={type} /></i>)}
       <b>{words}{note && <em>{note}</em>}</b>
@@ -178,10 +220,15 @@ function Said({ on, words, way, type, status }: { on?: string; words: string; wa
   );
 }
 
+/** Knocked Out: the card tips over (`pk-fall`) and meets the ground, and only then it says so. */
 function Fall({ beat }: { beat: PkBeat }) {
   const spot = useSpot(`thing:${beat.on}`);
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (spot && box.current && !still()) dust(box.current, { x: spot.x, y: spot.y + spot.h * 0.46 }, spot.w * 1.25, FELL_MS);
+  }, [spot]);
   if (!spot) return null;
-  return <div className="pk-out" style={{ left: spot.x, top: spot.y }}>KO</div>;
+  return <div ref={box} className="pk-fell"><div className="pk-out" style={{ left: spot.x, top: spot.y }}>KO</div></div>;
 }
 
 /** Cards that go from one place to another, their backs up unless they may be seen. */

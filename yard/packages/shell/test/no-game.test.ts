@@ -1,5 +1,6 @@
 // The shell names no game (docs/yard/harness/X5-shell.md): no file under packages/shell imports a game's content, the
-// first game's client or an engine's rules, and none outside its tests names a game, by its id (a string or a path),
+// first game's client or an engine's rules (but the two checks that deal a pack's fights to draw its pages, `CHECKS`,
+// which run in Node and are in no page), and none outside its tests names a game, by its id (a string or a path),
 // its folder or its title; the client template (harness/scaffold/client, which a game's T7 copies) names none either. A
 // game reaches the shell only through its manifest's `client` (`virtual:yard-game`). A test may name a game it is a
 // fixture of (the first game's build is unchanged: test/build.test.ts). The names come from the manifests, so a game
@@ -43,11 +44,18 @@ const BANNED_PATHS = [/^packages\/content-[\w-]+\//, /^packages\/client\//, /^pa
  * The two halves of the wiki package a shell file may reach, by path (the YARD kit, 2026-12-19: a game's terms are drawn
  * in the game, and its build writes wiki/ask.json). The terms' browser half (the registry and its matcher) takes nothing
  * but types from the engine, which a test below holds, so any shell file may import it. The half that reads a game from
- * disk and writes the file runs in Node at build time and is in no bundle: only the shell's build script may import it.
+ * disk and writes the file, and the page its runs are planned from, runs in Node at build time and is in no bundle: only the shell's build script may import it.
  * The rest of the wiki (its builder, its cases, the sim) stays out.
  */
 const WIKI_TERMS = ["packages/wiki/src/registry.ts", "packages/wiki/src/match.ts"];
-const WIKI_AT_BUILD = ["packages/wiki/src/load-terms.ts", "packages/wiki/bin/ask.ts"];
+const WIKI_AT_BUILD = ["packages/wiki/src/load-terms.ts", "packages/wiki/bin/ask.ts", "packages/wiki/src/plan/load.ts", "packages/wiki/src/plan/look.ts"];
+
+/**
+ * The checks a client's tests draw every page of its pack with (the harness's, here since 2026-12-22): they build the
+ * pack's states with the engine and the sim's players, and are handed the game. No source of the shell may import them.
+ */
+const CHECKS = ["packages/shell/node/sweep.tsx", "packages/shell/node/sweep-types.ts", "packages/shell/node/choices.tsx", "packages/shell/node/choices-types.ts"];
+const FOR_CHECKS = /^packages\/(?:core|sim)\/src\//;
 
 /** Why an import of `spec` from `file` (both relative to yard/) is not allowed, or null. */
 export function badImport(file: string, spec: string): string | null {
@@ -60,6 +68,8 @@ export function badImport(file: string, spec: string): string | null {
   // client (games/bench), on the template and the scaffold's pack.
   if (file.startsWith("packages/shell/test/") && to.startsWith("harness/scaffold/client/")) return null;
   if (file.startsWith("packages/shell/test/bench/")) return null;
+  if (CHECKS.includes(file) && FOR_CHECKS.test(to)) return null;
+  if (file.startsWith("packages/shell/src/") && CHECKS.includes(to)) return `imports ${to}`;
   return BANNED_PATHS.some((re) => re.test(to)) ? `imports ${to}` : null;
 }
 
@@ -117,6 +127,11 @@ describe("the shell names no game", () => {
     expect(badImport("packages/shell/src/ui/Tip.tsx", "../../../wiki/src/ask.ts")).toBe("imports packages/wiki/src/ask.ts");
     expect(badImport("packages/shell/bin/build.ts", "../../wiki/src/build.ts")).toBe("imports packages/wiki/src/build.ts");
     expect(badImport("packages/shell/src/ui/Tip.tsx", "@yard/wiki")).not.toBeNull();
+    // The two checks: the engine for them alone, no game for them either, and no way from a page to them.
+    expect(badImport("packages/shell/node/sweep.tsx", "../../sim/src/bot.ts")).toBeNull();
+    expect(badImport("packages/shell/node/replay.ts", "../../sim/src/bot.ts")).toBe("imports packages/sim/src/bot.ts");
+    expect(badImport("packages/shell/node/sweep.tsx", "../../../games/delve/content/index.ts")).toBe("imports games/delve/content/index.ts");
+    expect(badImport("packages/shell/src/app/App.tsx", "../../node/sweep.tsx")).toBe("imports packages/shell/node/sweep.tsx");
     expect(importsOf('import a from "x";\nimport "y";\nconst z = await import("z");\nexport { q } from "./q.ts";')).toEqual(["x", "y", "z", "./q.ts"]);
     // The second game's title as its manifest has it now (it was "The Buried Sun" until its T2 went back, 2026-12-10).
     const title = JSON.parse(readFileSync(join(YARD, "games/delve/game.json"), "utf8")).title as string;
@@ -125,5 +140,10 @@ describe("the shell names no game", () => {
     expect(namesIn("x.ts", "yard.noir.save", names)).toHaveLength(1);
     // A title is matched as words: "other mark" holds no game's title (the first game's is Her Mark since 2026-12-08).
     expect(namesIn("x.ts", "for any other mark.", names)).toEqual([]);
+    // A title that ends or starts in a mark is still found, at a line's end, before a space and in quotes, and still
+    // not inside another word (the second game became "Delve!" on 2026-12-20 and the word-boundary matcher never saw it).
+    const marked = namesOf({ id: "zz-marked", title: "Delve!" });
+    for (const line of ["// Delve!", "the title Delve! is said", 'const t = "Delve!";', "delve! in small letters"]) expect(namesIn("x.ts", line, marked), line).toHaveLength(1);
+    for (const line of ["Undelve! is another word", "Delve!s", "to delve into it"]) expect(namesIn("x.ts", line, marked), line).toEqual([]);
   });
 });

@@ -40,6 +40,11 @@ def winning(s: C.State, me: int, nodes: int, late: Callable[[], bool]) -> Option
     return Search(me, s.turn, nodes, late).line(s)
 
 
+def left(s: C.State, me: int) -> float:
+    """What would be left of the other workshop this turn if all that ``me`` has at hand came to something."""
+    return Search(me, s.turn, 0, lambda: False).far(s)
+
+
 class Danger:
     """Whether the other side ``foe``, to move, surely wins its turn from each of several positions: what won from one of them
     is tried first in the next."""

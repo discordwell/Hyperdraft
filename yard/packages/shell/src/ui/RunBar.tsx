@@ -8,23 +8,30 @@
 // tooltip's anchor), a middle (the act as a video's chapter), and a progress line under it that fires nothing. Each
 // dress part carries `data-dress`, which `screen.dress` reads. A bar with no dress is drawn as it always was.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { SETTINGS_DRAWER } from "../app/store.ts";
+import { PLAN_PAGE, openWiki } from "../wiki/store.ts";
 import type { BarDress, DressItem, ProgressLine } from "../game.ts";
 import { ATTR } from "../page.ts";
+import { levelOf } from "../stage/level.ts";
 import { PHONE } from "../theme/css.ts";
 import { Art } from "./Art.tsx";
+import { TipButton } from "./Button.tsx";
+import { DealInBar } from "./Deals.tsx";
 import { Glyph } from "./Glyph.tsx";
 import type { TipProps, TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
 
 /**
  * A glyph and its number on the bar, its words a tooltip; a button when it opens something. `valueOf` names the
- * engine's field the number shows (page.ts `data-value-of`), so the screen checks hold it to the engine's.
+ * engine's field the number shows (page.ts `data-value-of`), so the screen checks hold it to the engine's. `here`: what
+ * it opens is the page already on the screen, so it stands pressed and a press does nothing. Regression (the Beast's
+ * player of whole runs, 2026-12-22): the map's button on the map laid a second, smaller map beside it.
  */
-export function BarItem(props: { readonly glyph: string; readonly n?: number | string | undefined; readonly tip: TipWords; readonly label: string; readonly onClick?: (() => void) | undefined; readonly valueOf?: string | undefined; readonly control?: string | undefined }) {
+export function BarItem(props: { readonly glyph: string; readonly n?: number | string | undefined; readonly tip: TipWords; readonly label: string; readonly onClick?: (() => void) | undefined; readonly valueOf?: string | undefined; readonly control?: string | undefined; readonly here?: boolean }) {
   const tip = useTip(props.tip);
   const phone = useForm() === "phone";
   const body = (
@@ -42,7 +49,7 @@ export function BarItem(props: { readonly glyph: string; readonly n?: number | s
       </span>
     );
   return (
-    <button type="button" {...tip} data-control={props.control} aria-label={props.label} onClick={props.onClick} style={{ ...style, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none" }}>
+    <button type="button" {...tip} data-control={props.control} aria-label={props.label} {...(props.here === true ? { "aria-pressed": true } : { onClick: props.onClick })} style={{ ...style, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...(props.here === true ? { background: "var(--ground)", color: "var(--paper)", boxShadow: "inset 0 0 0 2px var(--line)", cursor: "default" } : {}) }}>
       {body}
     </button>
   );
@@ -62,8 +69,83 @@ function SettingsButton(props: { readonly onClick: () => void }) {
   );
 }
 
-/** The variant the run plays, when it is not the game's default (BUILD.md V1; BRIEF 5.11): a mark, its title the tooltip's. */
-function VariantMark(props: { readonly name: string | null }) {
+/** What the rules' button says when pointed at, on the run bar, the title and in the settings. */
+export const RULES_TIP = { title: "Rules", line: "What the game's words mean. Ask about a rule." } as const;
+/** What the plan's button says when pointed at (the owner plans a run from its wiki before he plays it, 2026-12-22). */
+export const PLAN_TIP = { title: "Plan a run", line: "Every card with its upgrades, what each stop gives, and your odds of finding any of them." } as const;
+
+/**
+ * The game's rules (wiki/Layer.tsx), on the run bar of every page of a run for a game that gives its terms: the way in
+ * for a player who never points at a word, and the keys' way to every term. The same control stands where a layer
+ * covers the bar (the introduction, a drawer) and on the ending, which has none (`RulesControl`); `stop` keeps its
+ * press from the layer under it (the introduction goes on at a press anywhere). On the bar it is the bar's height; in a
+ * row of controls (`row`) the row's, as tall as the control beside it.
+ */
+export function RulesButton(props: { readonly stop?: boolean; readonly row?: boolean }) {
+  const tip = useTip(RULES_TIP);
+  const phone = useForm() === "phone";
+  return (
+    <button type="button" {...tip} data-control="rules" style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, ...(props.row === true ? { alignSelf: "stretch" } : { height: "100%" }), padding: "0 8px", fontSize: "var(--fs-md)", border: "none" }} onClick={(e) => (props.stop === true && e.stopPropagation(), openWiki())} aria-label="Rules">
+      ?
+    </button>
+  );
+}
+
+/**
+ * The Rules control in a row of controls where the game gives its terms (a drawer's head, the introduction's foot),
+ * none where it does not. Regression (shell-mend, 2026-12-20; the owner: "I should be able to ask it to explain how a
+ * particular mechanic works"): on 6 of bench-wiki's 28 frames (the new-run page, the introduction's three pages, the
+ * fight's deck drawer, the ending) no Rules control was one press away.
+ * Regression (shell-mend verify, round 1): drawn at the bar's height, a share of a row whose height is its content's,
+ * it stood 18 px tall at the top of the drawer's 44 px head on the desk.
+ */
+export function RulesControl(props: { readonly stop?: boolean }) {
+  const store = useStore();
+  return store.game.words.terms === undefined ? null : <RulesButton {...props} row />;
+}
+
+/**
+ * The Rules control of a page with no run bar (the title and the new-run page, the ending: the game's own page or the
+ * shell's; the introduction with no pictures): the shell stands one at its top right, labelled as the title page's.
+ * `stop` keeps its press from the page under it (the introduction goes on at a press anywhere). It stands down on an
+ * ending the game draws with the run bar and on a title page with one of its own (theme/css.ts).
+ * Regression (2026-12-22; the owner reads a game's wiki before he plays it): a title page a game draws itself had no way
+ * to its wiki, which opened from the new-run page on.
+ * `plan`: beside it the way to the page a run is planned from (wiki/store.ts `PLAN_PAGE`), for a build that has one.
+ */
+export function PageRules(props: { readonly stop?: boolean; readonly plan?: boolean }) {
+  const store = useStore();
+  const phone = useForm() === "phone";
+  const plan = props.plan === true && store.planned;
+  const rules = store.game.words.terms !== undefined;
+  if (!rules && !plan) return null;
+  const m = phone ? PHONE.edge : 12;
+  return (
+    <div data-region="page-rules" style={{ position: "absolute", top: m, right: m, zIndex: "var(--z-live)" }}>
+      {plan && (
+        <TipButton words={PLAN_TIP} data-control="plan" onClick={() => openWiki(PLAN_PAGE)}>
+          PLAN A RUN
+        </TipButton>
+      )}
+      {rules && (
+        <TipButton words={RULES_TIP} data-control="rules" onClick={(e) => (props.stop === true && e.stopPropagation(), openWiki())}>
+          RULES
+        </TipButton>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The variant the run plays, when it is not the game's default (BUILD.md V1; BRIEF 5.11): a mark, its title the
+ * tooltip's. A run with a deal shows the deal's own mark and name in its place, its face the tooltip's.
+ */
+function VariantMark(props: { readonly name: string | null; readonly named: boolean }) {
+  const deal = useStore().deal();
+  return deal === null ? <TuningMark name={props.name} /> : <DealInBar deal={deal} named={props.named} />;
+}
+
+function TuningMark(props: { readonly name: string | null }) {
   const store = useStore();
   const v = props.name === null ? undefined : store.game.engine.variants.find((x) => x.name === props.name);
   const tip = useTip({ title: v?.title ?? "", line: `A tuning of the game.${store.commit === null ? "" : ` Build ${store.commit}.`}` });
@@ -105,12 +187,42 @@ function DressTipped(props: { readonly glyph: string; readonly n: number; readon
   return <DressBody {...props} tip={tip} tall={phone} />;
 }
 
+/** How long a number that goes up jumps, in ms, and how far: over its place in px, and how much larger. */
+const JUMP = { ms: 260, up: 5, grows: 0.55 };
+
+/** A number that jumps as it goes up, on the page's clock. */
+function useJumps(n: number): RefObject<HTMLSpanElement | null> {
+  const el = useRef<HTMLSpanElement>(null);
+  const was = useRef(n);
+  const { clock } = useStore();
+  const still = levelOf(useSnap().shell.settings.motion) === "off";
+  useLayoutEffect(() => {
+    const more = n > was.current;
+    was.current = n;
+    if (!more || still) return;
+    const began = clock.now();
+    let on = true;
+    const draw = (): boolean => {
+      const left = Math.max(0, 1 - (clock.now() - began) / JUMP.ms);
+      if (on && el.current !== null) el.current.style.transform = left === 0 ? "" : `translateY(${-JUMP.up * Math.sin(Math.PI * left)}px) scale(${1 + JUMP.grows * left ** 2})`;
+      return on && left > 0;
+    };
+    if (draw()) clock.loop(draw);
+    return () => {
+      on = false;
+      if (el.current !== null) el.current.style.transform = "";
+    };
+  }, [n, still, clock]);
+  return el;
+}
+
 function DressBody(props: { readonly glyph: string; readonly n: number; readonly word: string; readonly field: string | undefined; readonly tip: Partial<TipProps>; readonly tall?: boolean }) {
   const { glyph, n, word, field } = props;
+  const jumps = useJumps(n);
   return (
     <span {...{ [ATTR.dress]: "item" }} {...props.tip} style={{ display: "flex", alignItems: "center", gap: 5, whiteSpace: "nowrap", flex: "none", ...(props.tall === true ? { minHeight: PHONE.tap } : {}) }}>
       <Glyph name={glyph} size={18} />
-      <span data-value-of={field}>{n}</span>
+      <span ref={jumps} data-value-of={field} style={{ display: "inline-block", transformOrigin: "0 60%" }}>{n}</span>
       <span>{word}</span>
     </span>
   );
@@ -137,32 +249,38 @@ export function Progress(props: { readonly line: ProgressLine; readonly style?: 
 /**
  * The bar: `left` and `right` are the game's items; `variant` the run's variant (null: the default or none). The
  * settings' button is always the last thing on it. `dress` (with `middle`) dresses it, and its progress line stands
- * under it, inside the height the caller gives the bar.
+ * under it, inside the height the caller gives the bar. `gap`: between its items, for a game that reckons its row itself:
+ * every item then keeps its whole width. Regression (the Beast at 1024 by 768, 2026-12-22): a row wider than the bar
+ * squeezed its buttons under their own counts, so the deck's "17/25" was cut and the row read as narrower than it was. `dealNamed` false: the run's deal by its mark alone.
  */
-export function RunBar(props: { readonly left?: ReactNode; readonly right?: ReactNode; readonly variant?: string | null; readonly style?: CSSProperties; readonly dress?: BarDress; readonly middle?: ReactNode }) {
+export function RunBar(props: { readonly left?: ReactNode; readonly right?: ReactNode; readonly variant?: string | null; readonly style?: CSSProperties; readonly dress?: BarDress; readonly middle?: ReactNode; readonly gap?: number; readonly dealNamed?: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const dress = props.dress;
   // On a phone the bar is never shorter than PHONE.bar (theme/css.ts), so the buttons that fill it are a tap's size.
   const phone = useForm() === "phone";
   const least: CSSProperties = phone ? { minHeight: PHONE.bar + (dress?.progress !== undefined ? PROGRESS_H : 0) } : {};
+  const whole = props.gap === undefined ? {} : { "data-bar-whole": "" };
+  const gap = props.gap ?? 14;
+  const unsaved = snap.shell.saveError !== null && <span className="small">Not saving: this browser blocked storage.</span>;
   if (dress === undefined && props.middle === undefined)
     return (
-      <div data-region="run-bar" className="ink display" style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--line)", ...props.style, ...least }}>
+      <div data-region="run-bar" {...whole} className="ink display" style={{ display: "flex", alignItems: "center", gap, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--line)", ...props.style, ...least }}>
         {props.left}
-        <VariantMark name={props.variant ?? null} />
+        <VariantMark name={props.variant ?? null} named={props.dealNamed !== false} />
         <span style={{ flex: 1 }} />
         {props.right}
+        {store.game.words.terms !== undefined && <RulesButton />}
         <SettingsButton onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} />
-        {snap.shell.saveError !== null && <span className="small">Not saving: this browser blocked storage.</span>}
+        {unsaved}
       </div>
     );
   const items = dress?.items ?? [];
   const row = (
-    <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 12px", flex: 1, minHeight: 0 }}>
+    <div {...whole} style={{ display: "flex", alignItems: "center", gap, padding: "0 12px", flex: 1, minHeight: 0 }}>
       {dress?.face !== undefined && <Face artKey={dress.face} size={28} />}
       {props.left}
-      <VariantMark name={props.variant ?? null} />
+      <VariantMark name={props.variant ?? null} named={props.dealNamed !== false} />
       <span style={{ flex: 1 }} />
       {props.middle}
       {props.middle !== undefined && <span style={{ flex: 1 }} />}
@@ -171,8 +289,9 @@ export function RunBar(props: { readonly left?: ReactNode; readonly right?: Reac
       ))}
       {items.length > 0 && <span aria-hidden="true" style={{ alignSelf: "stretch", margin: "8px 0", borderLeft: "var(--stroke-hair) solid var(--line)" }} />}
       {props.right}
+      {store.game.words.terms !== undefined && <RulesButton />}
       <SettingsButton onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} />
-      {snap.shell.saveError !== null && <span className="small">Not saving: this browser blocked storage.</span>}
+      {unsaved}
     </div>
   );
   return (

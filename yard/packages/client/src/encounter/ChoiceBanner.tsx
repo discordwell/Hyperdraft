@@ -10,6 +10,7 @@
 
 import { keyOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
+import { Words } from "../shared/ui/Words.tsx";
 import type { EncounterModel } from "./model.ts";
 import { atFoot } from "./place.ts";
 
@@ -29,6 +30,7 @@ export function ChoiceBanner(props: { readonly m: EncounterModel }) {
   if (p === null || p.choice === "scryPlace" || !props.m.live) return null;
   const done = keyOf(obs, "doneChoosing");
   const words = handChoiceWords(p.choice, p.remaining);
+  const press = layout.phone === true ? 44 : 36;
   // One strip at the stage's foot, standing on the plates' row in the clear stretch between Augie and the enemies, so it
   // covers no plate's HP, harm chip or statuses and none of the hand's cards: the title and the line, and DONE beside
   // them when finishing early is legal. Regression (the tidy look, 2026-12-06): laid over the plates' row above the
@@ -57,11 +59,12 @@ export function ChoiceBanner(props: { readonly m: EncounterModel }) {
           {words.title}
         </span>
         <span data-choice-line="true" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.2 }}>
-          {words.line}
+          <Words text={words.line} />
         </span>
       </span>
       {done !== null && (
-        <ActionButton actionKey={done} moveOn="choice-done" style={{ minHeight: 36, height: 36, padding: "0 16px", flex: "none" }}>
+        // A tap's height on a phone (DESIGN 1.1 sizes; verify r1: 36), inside the banner's 56.
+        <ActionButton actionKey={done} moveOn="choice-done" style={{ minHeight: press, height: press, padding: "0 16px", flex: "none" }}>
           DONE
         </ActionButton>
       )}

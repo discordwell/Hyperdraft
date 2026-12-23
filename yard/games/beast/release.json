@@ -1,14 +1,14 @@
 {
- "commit": "d7756101d417adf66cd24d2e80bbf57cd58a2fc6",
+ "commit": "f928586ab425d39407e93f6b49b1d4af4879506c",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-22T17:12:29Z",
+ "moved": "2026-12-23T06:27:17Z",
  "news": {
-  "said": "The Doorman can be beaten now",
-  "at": "2026-12-22T17:12:29Z"
+  "said": "The guard left the lockers open",
+  "at": "2026-12-23T06:27:17Z"
  }
 }

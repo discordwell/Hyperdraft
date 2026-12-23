@@ -103,7 +103,7 @@ CARDS = (
     # weapons
     weapon("Decoder Spike", 1, 2, 2, "The first program you run each turn: draw a card.",
            on={"program": lambda s, i, r, p, card: C.draw(s, i, 1) if s.seats[i].programs == 1 else None}),
-    weapon("Logic Lance", 2, 4, 1, "Its robot hits the chassis, past every part on it.", needle=True),
+    weapon("Logic Lance", 2, 4, 1, "In a fight its robot hits the chassis, past every part on it.", needle=True),
     weapon("Heuristic Lance", 2, 3, 1, "+1 power for good each time you run a program.",
            on={"program": lambda s, i, r, p, card: setattr(p, "plus", p.plus + 1)}),
     weapon("Cipher Rotor", 3, 5, 2, "What its robot knocks off goes to your hand.", on={"takes_parts": True}),

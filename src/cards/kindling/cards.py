@@ -171,7 +171,7 @@ vast("hush", "Count Hush", (M, M, M, ANY), ("moonwing", "coinfang"), 13, hit("Hu
 # ── Hoods: rain and moon ─────────────────────────────────────────────────────
 _of("Hoods", "knack")
 small("snitch", "Snitch", M, 4, hit("Pickpocket", 0, 2, Do("steal", 0, "foe")), art=_r("dimir_cutpurse"))
-small("capelet", "Capelet", R, 5, hit("Boo", 0, 2), art=_r("lazlet"), powers=[always("hide", 2), once(Do("swap", 0, "target"), aim=("bench",))])
+small("capelet", "Capelet", R, 6, hit("Boo", 0, 2), art=_r("lazlet"), powers=[always("hide", 2), once(Do("swap", 0, "target"), aim=("bench",))])
 grown("maskling", "Maskling", (R, M), ("snitch", "capelet"), 9, hit("Borrowed Face", 2, MIRROR), art=_r("lazander"))
 grown("dreamthief", "Dreamthief", (R, R), ("snitch", "capelet"), 8, hit("Doze", 2, Per(2, "haunts", 3)), art=_r("notion_thief"),
       powers=[once(Do("eat ghost"), aim=("any ghost",))])
@@ -255,7 +255,7 @@ charm("reliefguard", "Changing of the Guard", S, Do("heal", 2, "front"), Do("swa
 charm("homesick", "Homesick", M, Do("shrink", 0, "target"), Do("unlight", 1, "target"), aim=("large",), art=_r("orzhova_the_church_of_deals"))
 charm("callback", "Call Them Back", M, Do("back", 0, "target"), aim=("ghost",), art=_k("reach_through_mists"))
 charm("wake", "The Wake", M, Do("eat ghost", 0, "second"), aim=("any ghost", "mine"), art=_r("obzlet"))
-charm("lullaby", "Lullaby", M, Do("sleep", 0, "foe"), art=_r("obzlet"))
+charm("lullaby", "Lullaby", M, Do("sleep", 0, "foe"), art=_k("hana_kami"))
 charm("bargain", "Bad Bargain", M, Do("fall", 0, "target"), Do("draw", 3), Do("feeds", 1), aim=("mine",), art=_r("cartel_aristocrat"))
 charm("snuff", "Pinch the Wick", M, Do("unlight", 2, "target"), aim=("foe lit",), art=_r("vizkopa_guildmage"))
 charm("fingers", "Light Fingers", M, Do("give", 2, "second"), aim=("foe lit", "mine"), art=_r("edric_spymaster_of_trest"))

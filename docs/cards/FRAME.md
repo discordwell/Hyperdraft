@@ -26,7 +26,7 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
   emptyDeck: 'Every draw from an empty deck hurts.', calmDeck: false, // what running out does; `calmDeck` where it costs nothing
   reminder: (board) => 'Each Debt costs 1 today', // the odd rule, a few words over the button that ends the turn; null: not now
   turnName: (board) => 'Round 3 of 9', yourMove: () => 'Your turn', banner: () => null,
-  endMove, endWord, pickWord, modeName, dies, // which move ends the turn; its word; the button's word for an answer pointed out; what a mode is called; what counts as dead
+  endMove, endWord, pickWord, stopWord, modeName, dies, // which move ends the turn; its word; the button's word for an answer pointed out, and for doing without the target a card may have; what a mode is called; what counts as dead
   ends: (steps) => 1300,                      // how long the last blow is seen before the last page comes, in ms
 });
 ```
@@ -51,6 +51,19 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 | `<CardFace name art cost left right />`, `<Painting art width />` | A plain face (painting full, `--t-frame` colours it) and a picture: `art` is a path under `/api/pic/`, such as `card/depths/submarine_fleet/x.png`. |
 | `<Arrow from={id} to={id} />` | A lasting line between two things: who blocks whom, what a spell on the stack is aimed at. `good` makes it green. |
 | `<Choice moves>`, `<Sheet>` | Pick one of these moves, as cards or words; a panel. |
+
+## What moves by itself
+
+Every `Thing`, and every card of a `<Hand>`, has this without asking; a game that draws its own hand has it too, as soon as its cards are `Thing`s.
+
+- **A card in the hand** rises under the pointer and its neighbours make room. Taken up, it hangs on the pointer (`kit/carry.ts`): it lags, leans the way it is pulled, and throws a shadow that says how high it is. `.t-held` holds it: `data-aimed` while something will have it, `data-falls` once it is let go, `data-from` "hand" or "table". A card whose move asks for a target stays raised, and a line goes from it (`data-raised`). For a finger it hangs above the finger.
+- **Let go**: over its place it goes down there; not played it goes home, refused it shakes its head first. The thing itself has `data-carried` as long as it is with the pointer.
+- **It comes down** with a weight, and what stands beside it feels it. At that moment the thing sends **`t-lands`** (it bubbles; `detail`: `id`, `heavy` 0 to 1, `x`, `y` in the window): hang your dust, sparks or light on that. `heavy` is read off `cost`, `value`, `level` or `power`; the module's `heavy(card, id, board)` says better.
+- **Drawn cards** come from the element bound as `zone:<side>.deck` or `.library` (a `<Pile>` is), one after another, back first. The back is your `Face` without a card.
+- **What dies** lies there for a moment (`data-gone` on the thing itself, which the frame lays to rest), and then the gap closes.
+- **A blow** (a beat or a step of kind attack, strike or fight, from its `source` to its first target) draws back, drives, holds for a moment where the two touch, and goes home; who is struck is knocked away along it, as far as it was hard. `kit/strike.ts` has its times, and everything that comes of a blow falls on its contact: the hit is heard, the number flies off (larger for a great blow), what dies begins to fade, and who is struck sends **`t-blow`** (it bubbles; `detail`: `by`, `at`, `x`, `y`, the way of the blow `dx`, `dy`, `heavy` 0 to 1). Both have `--blow-x`, `--blow-y` and `--blow-heavy`, the striker `data-striking`, and the other `data-struck` from the contact on. `strike(source, target, { by, at, heavy, has })` from the kit does the same whenever you call it.
+- **Your own blows**: `data-own-blow` on your board's root, and the frame sends nobody at anybody. Say in the module when yours land, `lands: (beatOrStep, has) => ms`: the frame's sounds, numbers and deaths then wait for that moment.
+- **A thing you bring in yourself** has `data-own-way`: the frame leaves its way to you.
 
 ## Moves become touch by their fields
 
@@ -86,6 +99,15 @@ A fight, a round of wages or a chain of effects is one move with many parts. `Ta
 | `says`, `by` | Its line in the log. With `by` ("you" or "foe") the frame puts the name before it: `by: 'foe', says: 'springs the trap Jaws'`. Without `says` the line is made of the names, `words` and numbers; with null it has none, because the step's own line tells it. |
 
 If the server's beats have other fields, the module's `beat(raw, board, step)` turns each into these, given the board as the beats before it left it. Without it, only those that already have `targets`, `words` or `set` are shown. **Null leaves one out**: show what a person would want to see happen, not all that did. Put any fields of your own in the beat too: your `Board` can read `table.beat` (the one happening now) and `table.beats` (those so far) and draw more. The step's own `board` always comes last and is the truth.
+
+## The first lesson
+
+A game that stands on a rule nobody knows from elsewhere gets a first lesson: four to six small steps on the real board, in the first turns of a real match dealt from a fixed seed. Who has never played it is dealt it by Play; the door begins it again in small letters. The frame draws the slip (a row of its own over the board, so it covers nothing), points out what is meant, and leaves at Skip or after the last step. You supply:
+
+- `games/<id>/lesson.json`, given to `defineGame` as `lesson`: a `seed` for the decks of the first match, and for each step `say` (one sentence, at most twelve words) and `do` (`kind`, `card`, `at`, `by`, whichever matter: see `Act` in `lesson.ts`). `or` is what does as well; `else` is what to try first where the step cannot be done yet; `before` is an opening hand kept for the person; `later` is said when only the end of the turn is left.
+- Its dress, if the slip's own is not enough: `.t-lesson` in `games/<id>/lesson.css`.
+
+`python -m pytest tests/table/test_lessons.py` plays every lesson on the real rules at both levels. When a deck or a rule has changed and it fails, `python -m tests.table.lesson_play <id>` looks for another seed and `python -m tests.table.lesson_play <id> =<seed>` tells one move by move. At the table, a lesson that no longer holds says nothing more and is gone.
 
 ## The record
 

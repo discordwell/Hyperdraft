@@ -1,0 +1,181 @@
+// The start of a fight (`freshTrain`), and the start of a turn, in the two halves core calls it in. Its end is whistle.ts.
+//
+// `turnStarts`, once your Block has gone or been kept and before the draw:
+// 1. The turn's tally is fresh, but for Cinders thrown since the last bill. What a card left until now is over.
+// 2. Block a `blockToHeat` kept becomes Heat. The cards a `handBack` names, and those promised back, come to the hand; those
+//    that will couple again leave the piles, so the draw takes none of them.
+// 3. On the fight's first turn, the fight's start is heard. The foes are settled: what left with one that fell in their
+//    turn goes.
+//
+// `handDrawn`, once the hand is drawn:
+// 1. What was promised comes: energy and Block, then the cards that couple again. On the fight's first turn the Berth's
+//    card couples before them. A card that couples now does not activate: the pass is about to come to it.
+// 2. Each card drawn is heard, then the turn's start is.
+// 3. The train makes its pass, unless that was promised away, and the foes are settled.
+
+import type { Drew, HandCard, Lay, Promised, TrainCtx, TrainState } from "../types.ts";
+import { at } from "../types.ts";
+import { couple, settleIn, stand } from "./couple.ts";
+import { hearFirstHand, nobodyKnows } from "./family/hand.ts";
+import { settleFoes } from "./foes.ts";
+import { happens } from "./hear.ts";
+import { blockToHeat } from "./hits.ts";
+import { holding } from "./holds.ts";
+import { flatcarOf, freshRun, freshTurn, giveBlock, newChain, runTrain, startChain } from "./run.ts";
+
+export const nothingNext = (): Promised => ({ draw: 0, energy: 0, block: 0, hand: [], back: [], noPass: false });
+
+/** A fight's train as it starts: no car, no Heat, no Drag, the tallies fresh; the run's own cows in the cab. */
+export function freshTrain(flatcars: number, cows = 0): TrainState {
+  return {
+    flatcars,
+    cars: {},
+    order: [],
+    laid: [],
+    holds: {},
+    heat: 0,
+    drag: 0,
+    resting: [],
+    boarders: {},
+    hook: [],
+    aim: null,
+    alight: {},
+    cows: {},
+    cab: cows,
+    lasting: [],
+    next: nothingNext(),
+    built: 0,
+    run: freshRun(),
+    turn: freshTurn(),
+    fight: { count: {}, asked: {}, used: {}, lostBy: {}, gone: [], lately: 0, ended: 0, tuned: [], worn: {}, notes: {}, worked: {} },
+    lastRun: {},
+    berthsDone: false,
+  };
+}
+
+const each = <T extends object>(xs: readonly T[]): T[] => xs.map((x) => ({ ...x }));
+
+/**
+ * A copy of a fight's train, to play ahead on: it shares no list and no record with `s` but the rules a card left, which
+ * nothing writes. The value makes two for every leaf a search weighs, so it is written out for this shape: copied as any
+ * JSON is, it was two fifths of the thinking player's time.
+ */
+export function copyTrain(s: TrainState): TrainState {
+  const { next, run, turn, fight } = s;
+  return {
+    ...s,
+    cars: { ...s.cars },
+    order: [...s.order],
+    laid: s.laid.map((l) => ({ ...l, free: [...l.free] })),
+    holds: { ...s.holds },
+    resting: [...s.resting],
+    boarders: { ...s.boarders },
+    hook: [...s.hook],
+    alight: { ...s.alight },
+    cows: { ...s.cows },
+    lasting: each(s.lasting),
+    next: { ...next, hand: [...next.hand], back: each(next.back) },
+    run: { fired: { ...run.fired }, heatBy: { ...run.heatBy }, damage: { ...run.damage }, blockBy: { ...run.blockBy } },
+    turn: {
+      ...turn,
+      count: { ...turn.count },
+      asked: { ...turn.asked },
+      used: { ...turn.used },
+      acted: { ...turn.acted },
+      since: { ...turn.since },
+      cards: [...turn.cards],
+      less: { ...turn.less },
+      kept: [...turn.kept],
+      laid: [...turn.laid],
+      swung: [...turn.swung],
+      highballs: [...turn.highballs],
+      hitFoes: [...turn.hitFoes],
+      reached: { ...turn.reached },
+      lineup: turn.lineup === null ? null : [...turn.lineup],
+      landing: turn.landing === null ? null : { ...turn.landing, took: [...turn.landing.took], gone: [...turn.landing.gone] },
+    },
+    fight: {
+      ...fight,
+      count: { ...fight.count },
+      asked: { ...fight.asked },
+      used: { ...fight.used },
+      lostBy: { ...fight.lostBy },
+      gone: [...fight.gone],
+      tuned: [...fight.tuned],
+      worn: { ...fight.worn },
+      notes: { ...fight.notes },
+      worked: { ...fight.worked },
+    },
+    lastRun: { ...s.lastRun },
+    ...(s.blind === undefined ? {} : { blind: [...s.blind] }),
+  };
+}
+
+/** The cards the coming turn draws, from the chassis's number: what holds of it, and what was promised. */
+export const drawNow = (ctx: TrainCtx, chassis: number): number => Math.max(0, chassis + holding(ctx, "moreDraw", 0)) + ctx.s.next.draw;
+
+export function turnStarts(ctx: TrainCtx): void {
+  const { s, port } = ctx;
+  const played = s.turn.cards;
+  // Cinders a carriage threw in the foes' turn, once the last bill was told, are billed with this turn's (whistle.ts).
+  s.turn = { ...freshTurn(), thrown: s.turn.thrown };
+  s.fight.lately = s.fight.ended;
+  s.fight.ended = 0;
+  blockToHeat(ctx);
+  s.lasting = s.lasting.filter((l) => l.till === "fight");
+  const back = holding(ctx, "handBack", 0);
+  const promised = [...(back > 0 ? played.slice(-back) : []), ...s.next.hand];
+  for (const uid of promised) if (port.discarded().includes(uid)) {
+    port.toHand(uid);
+    port.emit("returned", 0, { card: uid });
+  }
+  s.next.hand = [];
+  s.next.back = s.next.back.filter((b) => flatcarOf(ctx, b.card) === null && !s.hook.includes(b.card));
+  for (const b of s.next.back) port.couple(b.card);
+  s.turn.kept = port.hand().map((c) => c.uid);
+  if (port.turn() === 1) {
+    // The run's own cows stood in the cab before a word was told of the fight: a page that follows what it is told has them now.
+    if (s.cab > 0) port.emit("cab", s.cab);
+    happens(ctx, "fight", {}, newChain("hand"));
+  }
+  settleFoes(ctx);
+}
+
+/** The cards of the hand that were not in it as the turn started. */
+const drawnNow = (ctx: TrainCtx): readonly HandCard[] => ctx.port.hand().filter((c) => !ctx.s.turn.kept.includes(c.uid));
+
+/** `berths`: the card the Berth puts on its carriage, drawn beside the first hand and no part of it. `drew`: what the draw took, off the hand unless given (value.ts, whose copy draws no cards). */
+export function handDrawn(ctx: TrainCtx, berths: readonly Lay[], drew?: Drew): void {
+  const { s, port } = ctx;
+  const { energy, block, back, noPass } = s.next;
+  s.next = nothingNext();
+  const more = energy + holding(ctx, "moreEnergy", 0);
+  if (more > 0) port.gainEnergy(more);
+  else port.spendEnergy(-more);
+  giveBlock(ctx, block);
+  const drawn = drawnNow(ctx).filter((c) => s.berthsDone || !berths.some((b) => b.card === c.uid));
+  nobodyKnows(ctx, drawn);
+  if (!s.berthsDone) {
+    for (const b of berths) if (port.hand().some((c) => c.uid === b.card) && s.cars[at(b.flatcar)] === undefined) {
+      couple(ctx, b);
+      settleIn(ctx, b.card, 0, startChain());
+    }
+    s.berthsDone = true;
+  }
+  for (const b of back) comeBack(ctx, b);
+  hearFirstHand(ctx, drew ?? { n: drawn.length, cinders: drawn.filter((c) => c.cinder).length });
+  happens(ctx, "turnStart", {}, startChain());
+  if (noPass) port.emit("still", 0);
+  else runTrain(ctx, "run");
+  settleFoes(ctx);
+}
+
+/** A card promised back couples on the carriage it stood on, or on the first empty one; with none empty it goes to the discard pile. */
+function comeBack(ctx: TrainCtx, lay: Lay): void {
+  const { s } = ctx;
+  const empty = Array.from({ length: s.flatcars }, (_, i) => i + 1).filter((f) => s.cars[at(f)] === undefined);
+  const flatcar = empty.includes(lay.flatcar) ? lay.flatcar : empty[0];
+  if (flatcar === undefined) return ctx.port.toDiscard(lay.card);
+  stand(ctx, { card: lay.card, flatcar });
+  settleIn(ctx, lay.card, 0, startChain());
+}

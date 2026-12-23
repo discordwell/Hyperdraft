@@ -62,6 +62,12 @@ class Judge:
 
         #: how much more often a match is won, in points of 100, with this card kept in the opening hand than with another drawn
         self.keep = {name: of("keep." + name) if "keep." + name in numbers else 8.0 - 3 * c.cost for name, c in C.catalog().items()}
+        #: and how much more than that against one deck
+        self.against = {(name, deck): of(f"keep.{name} against {deck}") for name in C.catalog() for deck in C.decks()}
+
+    def kept(self, c: C.Card, foe: str) -> float:
+        """What it is worth to keep this card in an opening hand against the deck ``foe``; any deck: ""."""
+        return self.keep[c.name] + self.against.get((c.name, foe), 0.0)
 
     def life_worth(self, n: int) -> float:
         got = 0.0

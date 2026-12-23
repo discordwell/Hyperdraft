@@ -3,6 +3,7 @@ import { Component, useEffect, useState, type CSSProperties, type ReactNode } fr
 import { Link } from 'react-router-dom';
 import { anewIfOld } from '../anew';
 import { DRAFT } from '../routes';
+import { enter, leave, listen } from './audio';
 import { loadGame, type GameModule } from './module';
 import './table.css';
 import './kit/kit.css';
@@ -40,6 +41,12 @@ export function Dressed({ game, page, children }: { game: GameModule; page: 'doo
       document.title = was;
     };
   }, [game]);
+  useEffect(() => {
+    listen();
+    if (page === 'match') return; // `Sounds` says how it stands
+    enter(game.id, { page });
+    return () => leave(game.id);
+  }, [game.id, page]);
   return <Whole><div className="t-table" data-game={game.id} data-page={page} style={game.theme as CSSProperties}>{children}</div></Whole>;
 }
 

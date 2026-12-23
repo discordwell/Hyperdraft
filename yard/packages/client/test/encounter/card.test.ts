@@ -1,28 +1,32 @@
 // The card face (SPEC §5.6): the text is the observation's, every word the
 // wiki defines prints as a keyword, and a keyword's definition is the wiki's
-// own sentence for it: the player's text of its rule, which the wiki prints.
+// own sentence for it.
 
 import { describe, expect, it } from "vitest";
-import { keyword, keywordsIn } from "../../src/shared/ui/card/keywords.ts";
+import { cardLine, cardWords, upgradeOf } from "../../src/shared/ui/card/words.ts";
+import { printedCard } from "../../src/shared/wiki/pages.ts";
+import { TERMS, termsIn } from "../../src/shared/wiki/terms.ts";
 import { framePath } from "../../src/shared/ui/card/Card.tsx";
 import { assets, enc, render, s1, tagsWith } from "./helpers.ts";
 
-import { wiki } from "@yard/content-noir";
-
-const ruleText = (n: number): string => wiki.rules[n]!.replace(/\*\*/g, "");
-
 describe("the card face", () => {
-  it("quotes the wiki's defining rule for each keyword a card prints", () => {
-    const hits = keywordsIn("Gain 1 energy. Drink. Exhaust.");
-    expect(hits.map((h) => h.keyword.name)).toEqual(["Drink", "Exhaust"]);
-    expect(hits[0]!.keyword.rules).toEqual([{ n: 80, text: ruleText(80) }]);
-    expect(hits[1]!.keyword.rules).toEqual([{ n: 6, text: ruleText(6) }]);
-    expect(hits[1]!.keyword.page).toBe("glossary.html#t-exhaust");
-    // Words with one defining rule the bible does not bold: Habit (rule 5) and Spent: (rule 10).
-    expect(keyword("Habit")!.rules[0]).toEqual({ n: 5, text: ruleText(5) });
-    expect(keywordsIn("Spent: Fill 1.").map((h) => h.keyword.name)).toEqual(["Spent", "Fill"]);
-    // Statuses are defined too, and link to their glossary entry.
-    expect(keyword("Shaken")!.page).toBe("glossary.html#t-shaken");
+  it("marks each word its text means a thing by, with the wiki's own sentence for it", () => {
+    const names = (text: string) => termsIn(text).map((h) => h.term.name);
+    expect(names("Gain 1 energy. Drink. Exhaust.")).toEqual(["Energy", "Drink", "Exhaust"]);
+    expect(names("Spent: Fill 1.")).toEqual(["Spent", "Fill"]);
+    expect(termsIn("Exhaust.")[0]!.term.short).toBe(TERMS.byId.get("exhaust")!.short);
+  });
+
+  it("says in its explanation what it is and the two ways to use it, and what the marks on it now mean", () => {
+    const f = printedCard("jab")!;
+    expect(cardLine(f)).toBe("An Attack. 1 energy to play it, or spend it for Boot.");
+    expect(cardWords(f)).toMatchObject({ title: "Jab", page: "c:jab", card: f });
+    expect(cardWords(f).marks).toBeUndefined();
+    expect(cardWords(f, { miss: true, dead: false, refused: false, paired: true }).marks).toEqual(["miss", "paired"]);
+    const { now, up } = upgradeOf(f);
+    expect(now.upgraded).toBe(false);
+    expect(up).toMatchObject({ upgraded: true, text: f.upgrade!.to.text });
+    expect(upgradeOf({ ...f, upgrade: null, upgraded: true }).up).toBeNull();
   });
 
   it("prints the observation's text untouched, with its keywords marked", async () => {

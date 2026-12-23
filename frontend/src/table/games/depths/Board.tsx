@@ -3,12 +3,14 @@
  * `Stage`; what stands here is what a hand can take hold of, and the numbers that ride on the boats.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { say } from '../../audio';
 import { Controls, Hand, Painting, Pile, Place, Skull, Stat, Thing, usePlay, type Play } from '../../kit';
+import { TABLE } from '../../kit/acting';
 import { still } from '../../kit/motion';
 import type { BoardProps } from '../../module';
 import { PRESS_MS } from '../../reading';
 import type { DepthsBeat } from './beats';
-import { DEPTHS, DEPTH_NAMES, isBoat, sideOf, type Aim, type Card, type DepthsBoard, type Shot, type Side } from './board';
+import { DEPTHS, DEPTH_NAMES, canFire, isBoat, sideOf, type Aim, type Card, type DepthsBoard, type Shot, type Side } from './board';
 import { Face, fetchPaintings } from './Face';
 import glassUrl from './paint/glass.webp?url';
 import { fetchHulls, hullOf } from './scene/hulls';
@@ -103,6 +105,9 @@ function risks(board: DepthsBoard, held: Held | null, mark: Aim | undefined, sho
   }
   return may;
 }
+
+/** How far forward a torpedo lies that may not be fired this turn. */
+const HELD_BACK = 0.42;
 
 interface Box { x: number; y: number; w: number; h: number }
 const covers = (a: Box, b: Box) => Math.max(0, (a.w + b.w) / 2 - Math.abs(a.x - b.x)) * Math.max(0, (a.h + b.h) / 2 - Math.abs(a.y - b.y));
@@ -208,9 +213,9 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const lost = boats.length < laid.size;
 
   const view: View = {
-    m, light: board.light, held, focus, pointer,
+    m, light: board.light, held, focus, pointer, mine: board.active === 'you',
     poses: new Map(boats.map((berth): [string, Pose] => [berth.id, {
-      berth, hull: hullOf(berth.card), loaded: berth.card.loaded === true && (berth.who === 'you' || berth.seen === 'hull'),
+      berth, hull: hullOf(berth.card), tube: berth.card.loaded === true && (berth.who === 'you' || berth.seen === 'hull') ? (berth.card.waits ? HELD_BACK : 1) : 0,
       ready: berth.who === 'you' && !shot && usable.has(berth.id), ahead: guards.includes(berth.id),
       hidden: berth.who === 'you' && !berth.card.seen,
     }])),
@@ -222,21 +227,22 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   // The stage hears first what happened, then how things stand.
   const told = useRef<{ beat: unknown; step: number | null }>({ beat: null, step: null });
   useLayoutEffect(() => {
-    const s = stage.current ??= new Stage(sea.current!, live.current!, still());
+    const s = stage.current ??= new Stage(sea.current!, live.current!, still(), say);
     const n = table.step?.n ?? null;
     if (table.lookingBack || (n !== told.current.step && (table.step?.kind === 'undo' || (told.current.step !== null && n !== null && Math.abs(n - told.current.step) > 1)))) s.settle();
     if (beat && beat !== told.current.beat) {
       const flag = (who: 'you' | 'foe') => board[who].flagship;
+      const blow = (id: string) => beat.blows?.[id] ?? { n: 1, sinks: false };
       if (beat.kind === 'fire') s.fire(beat.from!, beat.to!);
-      else if (beat.kind === 'run') s.run(beat.from!, beat.to!, table.beatMs);
-      else if (beat.kind === 'guard') s.guard(beat.from!, beat.to!, !!beat.back, table.beatMs);
-      else if (beat.kind === 'strike') s.strike(beat.how!, beat.sources!, beat.hits!, beat.whose!);
+      else if (beat.kind === 'run') s.run(beat.from!, beat.to!, table.beatMs, blow(beat.to!));
+      else if (beat.kind === 'guard') s.guard(beat.from!, table.beatMs, blow(beat.from!));
+      else if (beat.kind === 'strike') s.strike(beat.how!, beat.sources!, beat.hits!, beat.whose!, blow);
       else if (beat.kind === 'mend') s.mend(beat.to!);
       else if (beat.kind === 'hurt') s.hit(beat.to!, beat.n ?? 1);
       else if (beat.kind === 'mine') s.hit(beat.to!, 4);
       else if (beat.kind === 'sunk') s.sink(beat.to!);
-      else if (beat.kind === 'moves') s.stir(beat.to!);
       else if (beat.kind === 'found') s.ping(flag(sideOf(board, beat.to!) === 'you' ? 'foe' : 'you'), beat.to!);
+      if (beat.answer) s.answer(beat.answer.by, beat.answer.at, table.beatMs, beat.answer.blow);
     }
     told.current = { beat, step: n };
     s.set(view);
@@ -251,6 +257,15 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
     };
   }, []);
 
+  const { notes } = play;
+  const lately = useRef<string | null>(null); // last in the hand
+  if (hold?.source) lately.current = hold.source;
+  useEffect(() => { // what a boat may not do shakes it
+    if (!notes?.at || /^(sonar|torpedoes)$/.test(notes.at)) return;
+    const id = /^thing:(.+)/.exec(notes.at)?.[1] ?? lately.current;
+    if (id !== null) stage.current?.no(id);
+  }, [notes]);
+
   const last = table.steps[table.steps.length - 1]?.board; // the other side's cards are known here before they are shown
   useEffect(() => fetchPaintings(last?.cards ?? {}), [last]);
 
@@ -260,17 +275,22 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   /** Where what is held would come to: whoever listens there finds it at once. */
   const comes = held && held.depth !== null && held.depth !== held.card.depth && held.card.kind === 'boat' ? held.depth : null;
   const finder = comes === null ? undefined : boats.find((b) => b.who === 'foe' && b.depth === comes && b.card.finds_visitors);
+  const again = secondTap(play);
   const hint = !table.yours ? null
     : lens.armed ? `${m.phone ? 'Tap' : 'Click'} it again to look`
-    : finder ? `${finder.card.name} finds it there${isBoat(held!.card) ? '' : ' and takes its torpedo'}`
+    : finder ? [`${finder.card.name} finds it there${isBoat(held!.card) ? '' : ' and takes its torpedo'}`, again].filter(Boolean).join('. ')
+    : again ? again
     : shot ? (guards.length ? 'Pull a marked boat into its way: it takes the hit and fires back' : 'No boat of yours can step in')
-      : held && isBoat(held.card) && held.card.kind === 'boat' && held.card.loaded && !held.can.fire && !sent ? (board.foe.boats.some((id) => board.cards[id]?.seen) ? 'It has nobody to fire at' : 'You see nobody to fire at: look first') : null;
+      : held && isBoat(held.card) && held.card.kind === 'boat' && held.card.loaded && !held.can.fire && !aim ? (board.foe.boats.some((id) => board.cards[id]?.seen) ? 'It has nobody to fire at' : 'You see nobody to fire at: look first') : null;
   const mine = !!held && isBoat(held.card);
+  /** The boat under the pointer answers. */
+  const point = (at: Element | null) => stage.current?.point(at?.closest<HTMLElement>('.dp-boat:not(.dp-ghost)')?.dataset.thing ?? null);
   const comesTo = shot ? (aim === 'place:shot' && held && shot.guards[held.id] ? shot.guards[held.id].takes : shot.damage) : 0;
   const s = m.phone ? 27 : 38;
   return (
     <div
       ref={root} className="dp" data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-shot={shot ? '' : undefined} data-lost={lost ? '' : undefined}
+      onPointerOver={(e) => point(e.pointerType === 'mouse' ? e.target as Element : null)} onPointerLeave={() => point(null)}
       style={{ '--s': `${s}px`, '--s0': `${s}px`, '--water': `${m.water}px`, '--hand': `${m.H - m.hand}px`, '--card': `${m.phone ? 104 : 158}px` } as CSSProperties}
     >
       <canvas ref={sea} className="dp-sea" aria-hidden />
@@ -345,6 +365,20 @@ function reach(b: Berth, m: Metrics): CSSProperties {
   const h = tall(b, m);
   return { left: b.x - b.grip / 2 - near, top: b.y - h / 2 - near, width: b.grip + 2 * near, height: h + 2 * near };
 }
+/** On a phone what is held is shown where it would go, and nothing has happened yet: the words for the tap that does it. */
+function secondTap({ hold, by, aim, sent, ways, fires, asked: { spots } }: P): string | null {
+  if (!hold || by !== 'tap' || !aim || sent || ways || fires) return null;
+  const moves = spots.get(aim) ?? [];
+  const does = DOES[moves[0]?.kind];
+  if (!does) return null;
+  if (aim === TABLE) return `Tap the sea to ${does}`;
+  // Where there is only one place for it, it is shown there before a finger has been there.
+  if (aim.startsWith('place:') && new Set([...spots.values()].flat()).size === 1) return `Tap ${depthName(Number(aim.slice(12)))} to ${does}`;
+  return moves[0].kind === 'play' && moves.length > 1 ? 'Tap it again to choose it' : `Tap again to ${does}`;
+}
+const DOES: Record<string, string> = { launch: 'launch', dive: 'dive', rise: 'rise', fire: 'fire', play: 'play it' };
+const depthName = (depth: number) => `${depth === 0 ? 'the ' : ''}${DEPTH_NAMES[depth]}`;
+
 /** How high the part of a boat is that can be taken hold of. */
 const tall = (b: Berth, m: Metrics): number => clamp(b.high * 0.62, m.phone ? 34 : 52, m.pitch * 0.94);
 
@@ -416,7 +450,7 @@ function Boat({ b, m, stage, then, may, quiet, guards, finds, lensed, usable, lo
             {perhaps && <><To /><Plate is="hull" maybe>{perhaps.left === 0 ? <Skull /> : perhaps.left ?? '?'}</Plate></>}
           </span>
         )}
-        {numbers && card.kind === 'boat' && <Plate is="power" foe={!mine} spent={card.loaded === false}>{may?.back ?? card.power ?? 0}</Plate>}
+        {numbers && card.kind === 'boat' && <Plate is="power" foe={!mine} tube={card.loaded === false ? 'spent' : mine && canFire(card) ? 'fires' : card.waits ? 'waits' : undefined}>{may?.back ?? card.power ?? 0}</Plate>}
         {mine && (!lit || seen !== undefined) && <Eye shut={!(seen ?? card.seen)} then={seen !== undefined} />}
         {finds && <Eye then />}
         {dark && <Look card={card} off={!look} />}
@@ -438,6 +472,7 @@ function Look({ card, off }: { card: Card; off: boolean }) {
 /** The boat a card would be. */
 function Ghost({ held, m, stage }: { held: Held; m: Metrics; stage: React.RefObject<Stage> }) {
   const { hull, card, id, long } = held;
+  const then = usePlay<DepthsBoard>().preview?.board.cards[id];
   const w = long;
   const h = clamp(((long * hull.h) / hull.w) * 0.62, m.phone ? 34 : 52, m.pitch * 0.94);
   return (
@@ -448,7 +483,7 @@ function Ghost({ held, m, stage }: { held: Held; m: Metrics; stage: React.RefObj
       <Thing id={id} ghost className="dp-boat dp-ghost" style={{ width: w, height: h }}>
         <span className="dp-tags">
           <Plate is="hull">{card.hull ?? 0}</Plate>
-          {card.kind === 'boat' && <Plate is="power">{card.power ?? 0}</Plate>}
+          {card.kind === 'boat' && <Plate is="power" tube={then?.loaded === false ? 'spent' : card.waits ? 'waits' : undefined}>{card.power ?? 0}</Plate>}
         </span>
       </Thing>
     </Rider>
@@ -462,7 +497,7 @@ function Sun({ board, m }: { board: DepthsBoard; m: Metrics }) {
   const { bind, note } = usePlay<DepthsBoard>();
   const n = board.light_sinks_in;
   const y = Math.min(lightEdge(m, board.light), m.band[4] + 20);
-  const say = `Everything down to ${board.light === 0 ? 'the ' : ''}${DEPTH_NAMES[board.light]} lies in the light: both sides see it.${n === null ? '' : `\nThe light goes one depth down ${rounds(n)}.`}`;
+  const say = `Everything down to ${depthName(board.light)} lies in the light: both sides see it.${n === null ? '' : `\nThe light goes one depth down ${rounds(n)}.`}`;
   return (
     <button
       type="button" className="dp-sun" ref={bind('sun')} style={{ left: m.lead, top: y }} aria-label={say}
@@ -554,6 +589,13 @@ function useLens(root: React.RefObject<HTMLDivElement>) {
   useLayoutEffect(() => {
     if (lies && (!looks.length || (lies.over && !looks.includes(lies.over)))) back(); // the match has moved on
   });
+  const lain = useRef(lies);
+  useEffect(() => { // it leaves its socket, comes over a shape, and goes home; the look itself is heard as it goes out
+    const was = lain.current;
+    lain.current = lies;
+    if (!lies !== !was) say(lies ? 'lift' : sent ? 'drop' : 'back');
+    else if (lies?.over && lies.over !== was?.over) say('aim');
+  }, [lies, sent]);
   const { look, looking } = play;
   useLayoutEffect(() => {
     if (lies?.armed && looking && !looking.pinned) look(null); // the glass lies there: nothing over it

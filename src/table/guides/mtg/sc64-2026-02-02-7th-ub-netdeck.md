@@ -1,6 +1,6 @@
 ## The plan
 
-Kill each creature as it comes, draw cards with Stock Up and Quantum Riddler, and cast Doomsday Excruciator with six black mana. It exiles all but the bottom six cards of both libraries: a 6/6 flier, and six draws left for each player.
+Kill each creature as it comes, let Qarsi Revenant fly and give life back, draw cards with Stock Up and Quantum Riddler, and cast Doomsday Excruciator with six black mana. It exiles all but the bottom six cards of both libraries: a 6/6 flier, and six draws left for each player.
 
 You draw an extra card at each of your upkeeps with it, so your own library lasts three turns, theirs six. Three attacks are 18 damage. Count before you cast it.
 
@@ -16,17 +16,19 @@ Three lands or more, a kill spell for one or two mana, and a way to draw. Two la
 - Riddler for its warp price of two on turn two or three draws a card, and it comes back for six.
 - Deadly Cover-Up with six mana value of cards in your graveyard also takes every copy of one of their cards. Name what beats you.
 - Harvester of Misery, thrown away for two mana, gives -2/-2 at any time.
+- Qarsi Revenant is a 3/3 with flying, deathtouch and lifelink for three mana. Dead, it still serves: for three mana as a sorcery, exile it from your graveyard and another creature flies, kills what it touches and gives life. On the Excruciator that is 6 life an attack.
 
 ## Traps
 
 - Stock Up, Riddler and Insatiable Avarice after the Excruciator bring your own end nearer.
 - Shoot the Sheriff does not kill Rogues, Warlocks, Pirates, Mercenaries and Assassins. Hired Claw is a Mercenary.
+- Two Excruciators in hand and few lands: the second is the card to discard for Bitter Triumph, not the sweeper. Both sat in hand until turn 18 in a match lost on turn 19.
 - Insatiable Avarice can be aimed at them: three cards and 3 life, when three cards are more than their library holds.
 
 ## Against the control decks
 
-They answer one big thing a turn. Duress first, then the demon with mana to spare.
+They answer one big thing a turn. The Revenant first, then the demon with mana to spare.
 
-## What some three hundred matches showed
+## What the matches showed
 
-Live to turn 20 and it is yours: matches that long went to Dimir 27 times in 34, matches over by turn 10 never. With Doomsday Excruciator cast it won 34 of 39, without 9 of 38. More than half of its wins came from the other side's empty library, so when the libraries are down to six cards, count: whoever must draw first on an empty one loses. Cast the Excruciator when you would not be the first, and leave Stock Up and Quantum Riddler in hand from then on. Harvester of Misery and Deadly Cover-Up are what carry you there. Fear Golgari and Mono-Red.
+Live to turn 20 and it is yours: matches that long went to Dimir 42 times in 55, matches over by turn 10 never in 12. With Doomsday Excruciator cast it won 51 of 66, without 18 of 57. More than half of its wins came from the other side's empty library, so when the libraries are down to six cards, count: whoever must draw first on an empty one loses. Cast the Excruciator when you would not be the first, and leave Stock Up and Quantum Riddler in hand from then on. Harvester of Misery and Qarsi Revenant are what carry you there. Fear Mono-Red (8 of 23) and Landfall (3 of 9).

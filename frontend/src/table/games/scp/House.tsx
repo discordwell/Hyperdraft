@@ -6,11 +6,11 @@ import type { Move } from '../../types';
 import { Back, focusOf, personOf } from './Face';
 import { Glow, type Lit } from './glow';
 import { bakedHouse, fittings, houseLights } from './lamps';
-import { Life, Sign } from './marks';
-import { box, slotOf, spot, unit, type Rect, type Site } from './plan';
-import { Share, Suspects } from './Suspects';
+import { Sign } from './marks';
+import { box, lootOf, slotOf, spot, unit, type Rect, type Site } from './plan';
+import { Share, Suspects, Takes } from './Suspects';
 import { useLeaving } from './useLeaving';
-import { SAYS } from './words';
+import { SAYS, spanOf } from './words';
 import { known, placeName, placesOf, sideOf, type Card, type Cell, type Scp } from './types';
 
 /** The canvas behind the board that light is put on. */
@@ -32,12 +32,12 @@ export function Light({ make, lit, s, on }: { make: (canvas: HTMLCanvasElement) 
 }
 
 export function HouseLight({ s, flame, on }: { s: Site; flame: { x: number; y: number } | null; on: boolean }) {
-  const play = usePlay<Scp>(), { board, preview } = play;
+  const play = usePlay<Scp>(), { board, preview, table } = play, won = table.over && table.over.won !== null && !table.lookingBack ? board[table.over.won ? 'you' : 'foe'].side : null;
   const heat = (p: number) => {
     const to = p > 0 ? preview?.change(`cells.${p - 1}.heat`)?.to : undefined;
     return typeof to === 'number' ? to : null;
   };
-  const lit = houseLights(board, { heat, flame }); // `Glow` draws only what has changed
+  const lit = houseLights(board, { heat, flame, won }); // `Glow` draws only what has changed
   return <Light make={(c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s))} lit={lit} s={s} on={on} />;
 }
 
@@ -45,15 +45,14 @@ const refusedAt = (moves: readonly Move[], kind: string, placement: string) => m
 
 /** What a break-in would meet and what it stakes, over the curtain before the match is spent. */
 function Stake({ cell, card, phone }: { cell: Cell; card: Card | undefined; phone: boolean }) {
-  const { board } = usePlay<Scp>(), burns = cell.lie_burns ?? 0, hand = board.you.hand_size;
+  const { board } = usePlay<Scp>();
   if (cell === board.office) return <span className="scp-stake"><small>One of their {board.foe.hand_size} cards, at random</small>{!phone && <small><Share unseen={board.unseen} /></small>}</span>;
   if (known(card) && card.kind === 'monster') return <span className="scp-stake" data-sure=""><b><Sign is="open" />+{card.worth}</b></span>;
   return (
     <span className="scp-stake">
-      <small>If it is a lie</small>
-      <Life cards={hand} burning={Math.min(burns, hand)} />
-      <b><Sign is="burn" />{burns}{burns > hand && <em>you lose</em>}</b>
-      {!phone && !known(card) && <Suspects unseen={board.unseen} heat={cell.heat} mine={false} />}
+      <small>{known(card) ? 'A lie' : 'If it is a lie'}</small>
+      <Takes lies={cell.lies} most={cell.lie_burns ?? 0} hand={board.you.hand_size} mine={false} />
+      {!phone && !known(card) && <Suspects unseen={board.unseen} lies={cell.lies} heat={cell.heat} mine={false} />}
     </span>
   );
 }
@@ -117,7 +116,7 @@ function Room({ cell, place, s }: { cell: Cell; place: number; s: Site }) {
               <Sign is="heat" /><Stat of={`cells.${place - 1}.heat`} good={guards ? 'up' : 'down'} label={`Heat in cell ${place}`} />
               {monster && <i>/{card.need}</i>}
             </span>
-            {guards && sees && !monster && <span className="scp-cut scp-bait" data-say={SAYS.lie(cell.lie_burns ?? 0)}><Sign is="burn" /><Stat of={`cells.${place - 1}.lie_burns`} floats={false} label="What this lie burns" /></span>}
+            {guards && sees && !monster && <span className="scp-cut scp-bait" data-say={SAYS.lie(cell.lie_burns ?? 0, spanOf(cell.lies, 'money')[1])}><Sign is="burn" /><Stat of={`cells.${place - 1}.lie_burns`} floats={false} label="What this lie burns" /></span>}
             {guards && monster && !card.nights && <span className="scp-nights" data-none="" data-say={SAYS.noNight}><Sign is="moon" /></span>}
             {!!card?.nights && <span className="scp-nights" data-say={SAYS.nights(card.nights)}>{Array.from({ length: Math.min(card.nights, 5) }, (_, i) => <Sign key={i} is="moon" />)}</span>}
           </>
@@ -198,7 +197,7 @@ function Drain({ s }: { s: Site }) {
   const before = line.reduce((n, a) => n + wide(a), 0) - end, k = before > 0 ? Math.min(1, (x1 - x0 - end) / before) : 1;
   let x = x0;
   const loot = side.won.flatMap((id) => Array.from({ length: Math.max(1, board.cards[id]?.worth ?? 1) }, () => id));
-  const [bx, by, b, gap] = s.phone ? [298, 484, 26, 3] : [30, 638, 36, 5];
+  const [bx, by, b, gap] = lootOf(s);
   return (
     <>
       {line.map((a, i) => {

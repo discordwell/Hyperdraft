@@ -186,8 +186,9 @@ def _():
 
 @plays("Sinister Serpent")
 def _():
-    s = Scene(grave=["Sinister Serpent"], first=1).do("end")
-    assert s.at("Sinister Serpent") == "hand"
+    assert Scene(grave=["Sinister Serpent"], first=1).do("end").pick("yes").at("Sinister Serpent") == "hand"
+    s = Scene(grave=["Sinister Serpent"], first=1).do("end").pick()
+    assert s.at("Sinister Serpent") == "grave" and s.asked == (0, "main")
 
 
 @plays("Spirit Reaper")
@@ -804,7 +805,11 @@ def _():
 def _():
     s = Scene(hand=["Messenger of Peace"], theirs=["Vorse Raider", "Sangan"]).do("play", "Messenger of Peace").do("end")
     assert not s.can("attack", "their Vorse Raider") and s.can("attack", "their Sangan")
-    assert s.do("end").life == (7900, 8000)
+    assert s.do("end").pick("yes").life == (7900, 8000) and s.at("Messenger of Peace") == "field"
+    s.do("end").do("end").pick()
+    assert s.life == (7900, 8000) and s.at("Messenger of Peace") == "grave" and s.asked == (0, "main")
+    s = Scene(up=["Messenger of Peace"], life=(100, 8000), first=1).do("end")
+    assert s.at("Messenger of Peace") == "grave" and s.life[0] == 100  # it cannot be paid for: nothing is asked
 
 
 @plays("Level Limit - Area B")

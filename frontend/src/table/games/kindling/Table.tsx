@@ -7,16 +7,19 @@ import { Asked } from './Asked';
 import { Fx } from './Fx';
 import { Ghosts } from './Ghosts';
 import { Kin } from './Kin';
-import { PlanHere, at, u, usePlan, usePlanOfWindow } from './layout';
+import { PlanHere, at, u, underLights, usePlan, usePlanOfWindow } from './layout';
 import { Candles, PlaceOnWall, Room } from './Room';
 import { Bell, Match, Spool } from './signs';
 import { Back } from './Slip';
 import { BENCH, SIDES, known, type KinBoard } from './types';
 import { Wall } from './Wall';
+import { picturesOf, warm } from './warm';
 
 export function KinTable({ board }: BoardProps<KinBoard>) {
   const plan = usePlanOfWindow();
-  const { aimed, table: { coming, beats } } = usePlay<KinBoard>();
+  const { aimed, table: { coming, beats, steps, over, lookingBack } } = usePlay<KinBoard>();
+  const [dawns] = useState(() => steps.length < 2); // the candles are lit as the match begins
+  const won = lookingBack || !over || over.won === null ? undefined : over.won ? 'you' : 'foe';
   const room = useRef<HTMLDivElement>(null);
   // One unit of the plan, also for what the frame draws over the board: the held card, a creature as it falls.
   useLayoutEffect(() => {
@@ -30,9 +33,14 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
     watch.observe(el);
     return () => watch.disconnect();
   }, [plan]);
+  const seen = coming?.board ?? board; // theirs is on its way: its pictures are there when it comes
+  useEffect(() => {
+    const later = setTimeout(() => warm(Object.values(seen.cards).flatMap(picturesOf)), dawns && steps.length < 2 ? 900 : 0);
+    return () => clearTimeout(later);
+  }, [seen, dawns, steps.length]);
   return (
     <PlanHere.Provider value={plan}>
-      <div ref={room} className="kin" data-wide={plan.wide ? '' : undefined} data-whose={board.whose} data-asks={board.deciding ?? undefined}
+      <div ref={room} className="kin" data-wide={plan.wide ? '' : undefined} data-whose={board.whose} data-turn={board.turn_of ?? board.whose} data-dawns={dawns ? '' : undefined} data-won={won} data-asks={board.deciding ?? undefined}
         data-aims={aimed?.kind} data-does={coming ? `${coming.by} ${coming.kind}` : undefined} data-beats={beats.length ? '' : undefined}><On board={board} /></div>
     </PlanHere.Provider>
   );
@@ -70,6 +78,7 @@ function usePointed(): [string | null, (id: string | null) => void] {
 }
 
 function On({ board }: { board: KinBoard }) {
+  const plan = usePlan();
   const [pointed, point] = usePointed();
   const shown = useShown(board, pointed);
   return (
@@ -85,7 +94,7 @@ function On({ board }: { board: KinBoard }) {
       <Piles who="you" />
       <Matches board={board} />
       <Hand className="kin-hand" fan={9} />
-      <div className="kin-tools"><Controls /><i className="kin-tool-pictures" aria-hidden><Spool /><Bell /></i></div>
+      <div className="kin-tools" style={{ top: underLights(plan) }}><Controls /><i className="kin-tool-pictures" aria-hidden><Spool /><Bell /></i></div>
       <Asked board={board} />
       <Fx />
     </>

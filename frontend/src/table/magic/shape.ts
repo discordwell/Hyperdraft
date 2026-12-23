@@ -33,13 +33,15 @@ export interface Card {
   sick?: boolean;
   /** Of a Class, or how many doors of a room are open: 2 or more. */
   level?: number;
+  /** The card's own name, where it goes by the names of its open doors. */
+  room?: string;
   /** What it is attached to. */
   on?: string;
   /** Cards it keeps in exile. */
   held?: string[];
   modes?: string[];
   /** In your hand: what else it can be cast for than its cost. */
-  also?: { how: 'warp' | 'adventure' | 'spree'; cost: string; name?: string }[];
+  also?: { how: 'warp' | 'adventure' | 'door' | 'spree'; cost: string; name?: string }[];
   /** What it was cast for by its warp: it leaves at end of turn, and may be cast from exile later. */
   warped?: string;
   /** What can be done with it besides; a move finds its own by place in this list, or by `id` ("use:evoke"). */
@@ -111,7 +113,7 @@ export interface MagicBoard extends Board {
   foe: Side;
   stack: Item[];
   combat: Combat | null;
-  ask: { kind: string; prompt: string; source: string | null; options: { id: string; label: string; card?: string }[]; picked: string[] } | null;
+  ask: { kind: string; prompt: string; source: string | null; options: { id: string; label: string; card?: string }[]; picked: string[]; least?: number; most?: number } | null;
   stops: { hold: boolean; you: string[]; foe: string[] } | null;
   cards: Record<string, Card>;
 }

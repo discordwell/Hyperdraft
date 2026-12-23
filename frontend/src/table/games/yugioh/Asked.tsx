@@ -70,11 +70,11 @@ export function Question({ answers }: { answers: string[] }) {
   );
 }
 
-/** What a card may ask you to pick for: the question, and the word on the button that gives the answer pointed out. */
-export const ASKS: Record<string, [question: string, does: string]> = {
+/** What a card may ask you to pick for: the question, the word on the button that gives the answer pointed out, and for none. */
+export const ASKS: Record<string, [question: string, does: string, none?: string]> = {
   discard: ['Discard a card', 'Discard it'], limit: ['Six cards are the most you may keep: discard one', 'Discard it'], take: ['Take a card', 'Take it'], summon: ['Summon one', 'Summon it'],
   destroy: ['Destroy which?', 'Destroy it'], banish: ['Banish which?', 'Banish it'], 'send back': ['Send back which?', 'Send it back'], 'turn down': ['Turn which face-down?', 'Turn it down'],
-  tribute: ['Give up which?', 'Give it up'], 'banish both': ['Banish them both?', 'Banish both'], grow: ['Which grows?', 'Grow it'], steal: ['What do they lose?', 'Take it'],
+  tribute: ['Give up which?', 'Give it up'], 'banish both': ['Banish them both?', 'Banish both', 'Neither'], pay: ['Keep it?', 'Pay', 'Let it go'], 'take back': ['Take it back to your hand?', 'Take it back', 'Leave it'], grow: ['Which grows?', 'Grow it'], steal: ['What do they lose?', 'Take it'],
   lay: ['Lay which card face-down?', 'Lay it down'], hero: ['Take a HERO, or destroy which?', 'Take it'],
 };
 
@@ -93,7 +93,9 @@ export function Tray() {
   const asks = board.asks?.asked === 'you' ? board.asks : null;
   // Answers that no card stands for: none of them, or one of two things said in words.
   const plain = asks ? moves.filter((m) => m.kind === 'pick' && !m.targets.length && m.why_not === null) : [];
-  const answers = plain.map((m) => <MoveButton key={m.id} move={m}>{m.modes.length ? m.label : asks!.what === 'banish both' ? 'Neither' : 'None'}</MoveButton>);
+  const [question = '', does, none = 'None'] = (asks && ASKS[asks.what.replace(/ \d+$/, '')]) ?? [];
+  const word = (m: Move) => (!m.modes.length ? none : asks!.what === 'steal' ? m.label : `${does}${/ \d+$/.exec(asks!.what)?.[0] ?? ''}`);
+  const answers = plain.map((m) => <MoveButton key={m.id} move={m}>{word(m)}</MoveButton>);
   const where = (id: string) => (board.you.grave.includes(id) ? 'Your graveyard' : board.foe.grave.includes(id) ? 'Their graveyard' : (board.you.extra as string[]).includes?.(id) ? 'Your extra deck' : board.you.banished.includes(id) ? 'Your banished cards' : 'Your deck');
   const groups = [...new Set(wanted.map(where))].map((name) => ({ name, cards: wanted.filter((id) => where(id) === name) }));
   // Some of what may be picked stands on the table: the panel keeps off those rows, and on a phone off the line with the buttons.
@@ -115,7 +117,7 @@ export function Tray() {
           style={{ '--yg-room': clear ? `${clear[1] - clear[0]}px` : court.phone && !hold?.source ? 'var(--yg-line)' : `${river}px`, '--yg-from': `${clear?.[0] ?? 0}px` } as CSSProperties}
         >
           <div className="yg-tray-head">
-            <strong>{by?.name}</strong>{asks && <span>{ASKS[asks.what]?.[0] ?? ''}</span>}
+            <strong>{by?.name}</strong>{asks && <span>{question}</span>}
             <span className="yg-tray-ways">
               {!(clear && court.phone) && <button type="button" className="t-button" onClick={() => setAside(!aside)}>{aside ? 'Show the cards' : 'See the table'}</button>}
               {answers}
@@ -131,7 +133,7 @@ export function Tray() {
           </div>
         </div>
       )}
-      {asks && !wanted.length && !sent && <p className="yg-says yg-asks" data-hand-asked={moves.some((m) => m.targets.some((id) => board.you.hand.includes(id))) ? '' : undefined}><b>{by?.name}</b> {ASKS[asks.what]?.[0] ?? ''}{answers}</p>}
+      {asks && !wanted.length && !sent && <p className="yg-says yg-asks" data-hand-asked={moves.some((m) => m.targets.some((id) => board.you.hand.includes(id))) ? '' : undefined}><b>{by?.name}</b> {question}{answers}</p>}
     </>
   );
 }

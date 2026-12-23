@@ -1554,6 +1554,7 @@ def redeal(d: Duel, seat: int, rng: Any, guess: Optional[Callable[..., float]] =
     the back row is any spell or trap still unseen, and a set monster any monster."""
     foe = 1 - seat
     d.name = d.name.copy()
+    d.deck[seat].sort()  # so that two deals of one position come out the same with the same dice
     rng.shuffle(d.deck[seat])  # it knows what is left there, not in what order
     known = d.known
     downs = [b for b in d.back[foe] if b is not None and not b.up and b.id not in known]

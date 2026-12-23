@@ -145,9 +145,9 @@ def words(st: State, m: Move) -> str:
 def heard(st: State, a: Action) -> str:
     """What the other side hears of a move: not which card was taken from the deck or put under it."""
     if a.kind == "take":
-        return "Takes a card from the top of the deck"
+        return "Take a card from the top of the deck"
     if a.kind == "power" and a.targets and any(a.targets[0] == i for i, _ in st.sides[C.to_move(st)[0]].hand):
-        return f"{_which(st, a.source, C.to_move(st)[0])}: puts a card from the hand under the deck"
+        return f"{_which(st, a.source, C.to_move(st)[0])}: put a card from the hand under the deck"
     return a.label
 
 
