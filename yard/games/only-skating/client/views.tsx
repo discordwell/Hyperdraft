@@ -38,7 +38,7 @@ import { PAGE_CARD, PageCard, cardMost, pickSize } from "./pick.tsx";
 import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
-import { BOARDS_DRESS } from "./boards.tsx";
+import { BOARDS_DRESS } from "./skin/boards.tsx";
 import { EndingPage } from "./end.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { PhoneFight } from "./phone/fight.tsx";
