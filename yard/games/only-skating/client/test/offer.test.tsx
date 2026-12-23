@@ -24,14 +24,14 @@ import { HUB, TERM, offerOf, readHub } from "../shape.tsx";
 
 type Legal = ReturnType<typeof legalActions>[number];
 
-/** Plays a new run by the greedy player (a `prefer`red act first) to the first state `want` holds, her health kept full. */
-function playTo(n: number, want: (s: GameState, o: Observation) => boolean, prefer: (l: Legal) => boolean = () => false): GameState {
+/** Plays a new run by the greedy player to the first state `want` holds, her health kept full. */
+function playTo(n: number, want: (s: GameState, o: Observation) => boolean): GameState {
   const r = rand(n);
   let s = newRun(game, { seed: seed(n), difficulty: "regular" });
   for (let i = 0; i < 3000; i++) {
     if (want(s, observe(game, s))) return s;
     const legal = legalActions(game, s);
-    const pick = legal.find(prefer) ?? greedyPolicy(r, legal, s, game);
+    const pick = greedyPolicy(r, legal, s, game);
     const out = step(game, s, pick.action, { events: false });
     if (!out.ok) break;
     s = { ...out.state, run: { ...out.state.run, hp: out.state.run.maxHp } };
@@ -53,11 +53,11 @@ const first = playTo(7, (_, o) => offerOf(o).length > 0 && o.legal.some((l) => l
 const rest = playTo(7, (_, o) => offerOf(o).length > 0 && !o.legal.some((l) => l.action.t === "travel"));
 
 describe("the gods' offer", () => {
-  // A blessing is brought up large by its control, and taken there (closer.tsx): a debt is not taken back.
+  // A blessing is brought up large by its control, and taken there (closer.tsx): a debt is not taken back. So is a rest.
   it("draws each blessing shown and Walk on as its own control, beside every other act of the page", () => {
     for (const s of [first, rest]) {
       const o = observe(game, s);
-      const own = (l: Legal): boolean => readHub(l.key as string)?.t !== "take";
+      const own = (l: Legal): boolean => readHub(l.key as string)?.t !== "take" && !(l.action.t === "offDuty" && l.action.what === "rest");
       for (const [w, h] of SIZES) {
         const html = renderState(client, s, [w, h]);
         for (const l of o.legal) expect(tagsWith(html, { "data-action-key": l.key as string }), `${o.screen.view} ${w}x${h}: ${l.key as string}`).toHaveLength(own(l as Legal) ? 1 : 0);
