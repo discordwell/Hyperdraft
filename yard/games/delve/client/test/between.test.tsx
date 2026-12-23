@@ -45,7 +45,7 @@ import { slice } from "../slice.tsx";
 import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
 import { deskPair } from "../pair.tsx";
-import { phoneNightRooms } from "../phone/pages.tsx";
+import { phoneNightRooms, phoneRestLayout } from "../phone/pages.tsx";
 import { BAR_H, PHONE_SIZES } from "../phone/rect.tsx";
 import { liftWords } from "../table.tsx";
 import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeShort, forgeTiles, mapBox, offerWords, rewardParts, route, runForge, skipWords, tookWren } from "../views.tsx";
@@ -712,7 +712,8 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     }
     for (const size of PHONE_SIZES) {
       const rooms = phoneNightRooms(size);
-      pages.push({ name: `a phone, ${size.w}x${size.h}`, size: { w: size.w, h: size.h - BAR_H }, at: { ...rooms, y: rooms.y - BAR_H }, free: rooms.x + 3 * (rooms.w + rooms.gap) });
+      const forge = phoneRestLayout(size, { choosing: true, ways: 0, tiles: 7, leftover: 0 }).parts.find((p) => p.name === "forge")!.r;
+      pages.push({ name: `a phone, ${size.w}x${size.h}`, size: { w: size.w, h: size.h - BAR_H }, at: { ...rooms, y: rooms.y - BAR_H }, free: forge.x - rooms.gap });
     }
     for (const { name, size, at, free } of pages) {
       const { of } = painted("fell", size, roomsOn(size, at));
