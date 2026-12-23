@@ -197,8 +197,8 @@ export const terms: GameTerms = {
       page: [
         "A wild goes onto whichever open step it does the most good.",
         "It is no symbol of its own: a Hunch, or a card that counts different symbols, does not count it.",
-        `Spend cards showing ${tune.hunch.threshold} different symbols for ${wilds(tune.hunch.wilds)}, or all five for ${tune.hunch.allFive}. That is Hunch.`,
-        `Spend ${floor.minSpent} or more cards that put nothing on the case and you get ${wilds(floor.wilds)} anyway. That is the Floor.`,
+        `Spend cards showing ${tune.hunch.threshold} different symbols for ${wilds(tune.hunch.wilds)}, or all five for ${tune.hunch.allFive}. That is a Hunch.`,
+        `Spend ${floor.minSpent} or more cards that put nothing on the case and you get ${wilds(floor.wilds)} anyway.`,
         "A card that says Fill puts wilds on the case at once.",
         "A wild on a card pairs with every card that shows a symbol.",
         "A wild is not a different symbol for Hunch.",
@@ -533,10 +533,10 @@ export const terms: GameTerms = {
     }),
     row({
       id: "floor",
-      name: "Floor",
-      forms: ["Floor", "bad hands?", "none fits", "doesn't fit"],
+      name: "Bad hand",
+      forms: ["[Bb]ad hands?", "none fits", "doesn't fit"],
       short: `Spend ${floor.minSpent} or more cards that can put nothing on the case and you get ${wilds(floor.wilds)} anyway.`,
-      page: ["It is there for a bad hand. The End turn button tells you when it will happen.", "If your spend limit is 1, spending 1 card is enough.", "If any symbol you spent goes on a step, or is saved for the next steps, you don't get it.", "Cards you played with Both count as spent."],
+      page: ["The spend slots show it before you end your turn.", "If your spend limit is 1, spending 1 card is enough.", "If any symbol you spent goes on a step, or is saved for the next steps, you don't get it.", "Cards you played with Both count as spent."],
     }),
 
     // ---- the case ---------------------------------------------------------------------------------------------------------
@@ -648,7 +648,7 @@ export const terms: GameTerms = {
       short: "Some enemies show, beside their move, what stops it: a card with a symbol, or gold. Give it and they do nothing this turn.",
       page: [
         "Drag a card with that symbol into the dashed slot, or pick the card and press the slot.",
-        "The card takes one of your spend slots, and the case gets nothing from it. It doesn't count for Hunch or the Floor.",
+        "The card takes one of your spend slots, and the case gets nothing from it. It doesn't count for a Hunch or a bad hand.",
         "If the slot shows a coin, press it to pay that much gold.",
         "A wild counts as the symbol.",
         "It stops one move. The next turn they go on with the move after.",

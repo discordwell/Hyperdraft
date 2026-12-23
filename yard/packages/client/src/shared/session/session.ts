@@ -9,7 +9,7 @@
 
 import type { Action, ActionKey, BoardView, CardUid, CaseId, DealId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, StepKey, TuningName, View } from "@yard/core";
 
-import { NO_DEALS, actionKey, callerTomorrow, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, scenePattern, seed, spendAction, spendPayload, step, waitingPattern, withOpenStarted } from "@yard/core";
+import { NO_DEALS, actionKey, callerTomorrow, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, scenePattern, seed, spendAction, spendPayload, step, waitingPattern, wastedSpend, withOpenStarted } from "@yard/core";
 import type { ClientInfo, RecorderState } from "@yard/protocol";
 import { RunRecorder, actionNames, nameActions, narrate, runLogFromActions, spokenName, stateHash } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
@@ -604,6 +604,11 @@ export class Session {
   plan(spend: readonly CardUid[], optionalFirst: boolean): EndTurnPlan | null {
     const payload = spendPayload(spend, optionalFirst);
     return this.cached(`plan|endTurn:${payload}`, () => endTurnPlan(this.game, this.state, payload));
+  }
+
+  /** The cards of this spend that come to nothing (core's wastedSpend, run on the same public sample as `plan`). */
+  wasted(spend: readonly CardUid[], optionalFirst: boolean): readonly CardUid[] {
+    return this.cached(`wasted|${spendPayload(spend, optionalFirst)}`, () => wastedSpend(this.game, this.state, spend, optionalFirst));
   }
 
   /**

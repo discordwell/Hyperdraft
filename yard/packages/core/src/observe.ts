@@ -415,6 +415,8 @@ export type StageView = {
 export type IfClearedView = {
   readonly then: "next" | "again" | "passed" | "cracked";
   readonly comes: readonly ArrivalView[];
+  /** The wave they are, and the way it comes in by (null: the right edge), as its tell has them; absent for anyone else who comes. */
+  readonly wave?: { readonly i: number; readonly from: Mark | null };
   /** For the log: "2 Yard Bulls come in", "1 Debtor comes in again", "the case is passed", "the case is cracked". */
   readonly text: string;
 };
@@ -1305,8 +1307,9 @@ export function clearedBy(game: Game, events: readonly GameEvent[]): IfClearedVi
     else comes[at] = arrivalOf(game, e.def, comes[at]!.count + 1);
   }
   if (comes.length === 0) return null;
-  const again = events.some((e) => e.e === "waveIn" && e.why === "again");
-  return { then: again ? "again" : "next", comes, text: `${comeInText(comes)}${again ? " again" : ""}` };
+  const waves = events.flatMap((e) => (e.e === "waveIn" ? [e] : []));
+  const again = waves.some((e) => e.why === "again");
+  return { then: again ? "again" : "next", comes, ...(waves[0] === undefined ? {} : { wave: { i: waves[0].wave, from: waves[0].from } }), text: `${comeInText(comes)}${again ? " again" : ""}` };
 }
 
 /** The flags a case's close sets only when it is passed by fighting (an `if` on the `passed` condition, rule 181). */

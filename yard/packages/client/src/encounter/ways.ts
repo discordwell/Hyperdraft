@@ -43,6 +43,9 @@ export function arrivalW(chips: number, justIn: boolean): number {
 /** A door's row where what he comes in to do is told with it: its smaller chips and what stops them (IntentChips.tsx Ahead). */
 export const doorAheadW = (chips: number): number => DOOR_W + AHEAD * (18 + (chips + 0.5) * (CHIP_W + CHIP_GAP));
 
+/** A door's row behind the one whose fall opens it: a glyph and a face. */
+export const doorFallW = DOOR_W + CHIP_W + CHIP_GAP;
+
 /** A row to place: what it is about (its spot), where its foot stands before anything under it raises it, its width. */
 export type WaySpec = {
   /** The point it is about, on the picture: the x it stands over when it can, and where its tail ends. */

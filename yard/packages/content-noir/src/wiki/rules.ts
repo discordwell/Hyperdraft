@@ -52,7 +52,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   26: "**Hunch:** if the cards you spend in a turn, Both cards included, show 4 different symbols in all, you get 1 wild; if they show all 5, you get 2.",
   27: "Your spent symbols and wilds are placed to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step. The order you pick cards in never matters.",
   28: "Symbols no open step takes go to the optional step if it takes them (rule 42), and are otherwise lost. When the open beat had only a Defeat left before they were placed, they are held first, up to what the later steps still need, and placed when the next beat opens.",
-  29: "**Floor:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and the case had no use for any of this turn's symbols or wilds, you get 1 wild, placed on the case, whatever the optional step took. Symbols held on an earlier turn and placed this turn as a beat opens are not this turn's.",
+  29: "**Bad hand:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and the case had no use for any of this turn's symbols or wilds, you get 1 wild, placed on the case, whatever the optional step took. Symbols held on an earlier turn and placed this turn as a beat opens are not this turn's.",
 
   // The case
   30: "Every case has steps, in beats that open one after another (rule 183).",
