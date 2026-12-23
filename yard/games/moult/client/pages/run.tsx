@@ -75,8 +75,9 @@ function ended(last: { readonly by: string | null; readonly worn: boolean } | nu
   }
   const [her] = painted("her", last.worn ? "hero/down" : "hero/soft-down"), down = upright(her!, 0.44 * row), over = last.by === null ? null : beast(last.by);
   if (over === null) return { wide: down.wide, puts: [{ ...down, x: down.wide / 2, up: 0 }] };
-  const d = upright(over, Math.min(1.02 * row, (1.9 * row) / over.wide)), wide = Math.max(d.wide, down.wide);
-  return { wide, puts: [{ ...d, x: wide / 2, up: 0.2 * row }, { ...down, x: wide / 2, up: 0 }] };
+  // He stands behind her, and no higher than the row: the words over it are the page's.
+  const up = 0.2 * row, d = upright(over, Math.min(row - up, (1.9 * row) / over.wide)), wide = Math.max(d.wide, down.wide);
+  return { wide, puts: [{ ...d, x: wide / 2, up }, { ...down, x: wide / 2, up: 0 }] };
 }
 
 const actOf = (b: Bout): number => Number(b.at[1]);
@@ -207,7 +208,7 @@ export function Run(props: { readonly run: ReturnType<typeof runOf>; /** The lea
               <Ground w={goes ? long[i]! + 2 * side : wide} />
               {fights.map((fight, k) => {
                 const { bout, act } = fight, begins = act === null ? null : <i key={`act ${act}`} style={{ marginRight: -APART * row * large, width: ACT * row }}>{game.content.acts.find((a) => a.act === act)?.name}</i>;
-                if (bout === null) return <Group key={k} fight={fight} row={row} blow={null}>{last === null && i === rows.length - 1 && k === fights.length - 1 && <Door h={1.12 * row} />}</Group>;
+                if (bout === null) return <Group key={k} fight={fight} row={row} blow={null}>{last === null && i === rows.length - 1 && k === fights.length - 1 && <Door h={row} />}</Group>;
                 const struck = bout === hard;
                 return [begins, <Told key={k} fight={fight} row={row} blow={struck ? bout.blow : null} words={{ title: game.content.cases[bout.at as never]?.name ?? "", line: `${lineOfBout(bout)}.${struck ? ` ${hardest}` : ""}` }} />];
               })}

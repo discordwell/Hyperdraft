@@ -13,7 +13,9 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import client from "../index.tsx";
+import { game } from "../../content/index.ts";
 import { moreOf } from "../pages/more.ts";
+import { rowsOf } from "../pages/run.tsx";
 
 // Nothing is painted here: a beast without a picture is drawn as its outline, on a canvas.
 vi.mock(import("../stage/outline.ts"), async (real) => ({ ...(await real()), standIn: () => ({ canvas: { toDataURL: () => "outline" }, w: 1, h: 1 }) as never }));
@@ -97,5 +99,14 @@ describe("the last page", () => {
     for (let i = 0; i < 3000 && !over(again); i++) press(again, next(again, i));
     expect(over(again)).toBe(true);
     expect(told(page(again))).toEqual([expect.stringMatching(/on turn \d/), "nothing", "nothing"]);
+  });
+
+  // The King's Tongue stood up over "New run" (2026-12-23).
+  it("has nobody in the strip at its foot stand higher than the strip, whoever beat her", () => {
+    for (const by of Object.keys(game.content.enemies)) {
+      const { rows } = rowsOf({ bouts: [], last: { by, worn: false } }, 700, [72], 0), stood = rows.flat().flatMap((f) => f.puts);
+      expect(stood).toHaveLength(2);
+      for (const p of stood) expect(p.up + p.high, by).toBeLessThanOrEqual(72.01);
+    }
   });
 });
