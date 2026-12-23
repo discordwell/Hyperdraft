@@ -190,7 +190,7 @@ function pack(hall: Hall, attack: Attack, home: readonly string[], theirs: numbe
     : { lo: line?.aside.lo ?? 130, hi: 596 * hall.k, low: back, top: 306, roof: 218, tall: 112 });
   bySize(home).forEach((id, i) => spots.set(id, wall[i]));
   const roof = back + (wall.length ? (phone ? 14 : 22) : phone ? 16 : -136);
-  const lo = line ? line.aside.lo - 4 : hall.phone ? 8 : 44;
+  const lo = line ? line.aside.lo - 4 : hall.phone ? 2 : -84; // with nobody in their way they come over the line
   const places = ranks(hall, by, free.length, hall.phone ? { lo, hi: 192, low: line?.aside.low ?? hall.bench - 16, top: hall.wall + 72, roof, tall: 112 } : { lo, hi: 850 * hall.k, low: 698, top: 440, roof, tall: 270, short: { y: 486, hi: 636 * hall.k } });
   bySize(free.map((l) => l.attacker)).forEach((id, i) => spots.set(id, places[i]));
   return { spots, aside: line?.aside ?? AT_HOME(hall), alone: line?.alone ?? AT_HOME(hall) };
@@ -211,6 +211,23 @@ export function placesOf(hall: Hall, board: Clankers, zone: (who: Who) => readon
     rest.forEach((id, i) => out.set(id, spots[i]));
   }
   return seen(hall, board, out);
+}
+
+/**
+ * They send a crowd, one after another. Whoever is sent goes at once to where it will stand when all have gone; everybody else
+ * stays where he is until then, and the hall is laid out once and not for each of them. `last`: the attack as far as it is known.
+ */
+export function settingOut(hall: Hall, board: Clankers, last: Attack, zone: (who: Who) => readonly string[]): Map<string, Spot> {
+  const at = placesOf(hall, { ...board, attack: null }, zone), then = placesOf(hall, { ...board, attack: last }, zone);
+  for (const { attacker } of board.attack?.lanes ?? []) if (then.has(attacker)) at.set(attacker, then.get(attacker)!);
+  return at;
+}
+/** The attack that comes of what they are sending now: `n` is the step on the screen. Null while they send nobody, and as soon as the last has gone. */
+export function sending(steps: readonly { kind: string; by: string | null; board: Clankers }[], n: number | undefined): Attack | null {
+  if (n === undefined || steps[n]?.kind !== 'send' || steps[n].by !== 'foe') return null;
+  let last = n;
+  while (steps[last + 1]?.kind === 'send' && steps[last + 1].by === 'foe') last++;
+  return steps[last].board.phase === 'attacking' && (last > n || !steps[last + 1]) ? steps[last].board.attack : null;
 }
 
 /** Every figure and every number stands inside the hall; and who has another right before it is marked. */
