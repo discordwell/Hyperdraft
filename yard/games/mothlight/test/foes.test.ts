@@ -1279,13 +1279,13 @@ describe("the hard rooms' own six", () => {
     expect(lost(aimed(s))).toBe(5);
   });
 
-  it("an egg hatches as your third turn starts, and Old Blackback is the angrier for each one broken", () => {
+  it("an egg hatches as your fourth turn starts, and Old Blackback is the angrier for each one broken", () => {
     let s = fight("1_roost", flashes, { hp: 400, foes: [5, 90, 20] });
     const anger = marks(s, 1)["mourns"];
     expect(names(s)).toEqual(["Gull's Egg", "Old Blackback", "Gull's Egg"]);
     s = play(s, "play:1:e1");
     expect([names(s), foes(s)[0]!.statuses["grit"]]).toEqual([["Old Blackback", "Gull's Egg"], anger]);
-    s = play(s, "endTurn:");
+    s = play(s, "endTurn:", "endTurn:");
     expect(names(s)).toEqual(["Old Blackback", "Gull's Egg"]);
     s = play(s, "endTurn:");
     expect(names(s)).toEqual(["Old Blackback", "Bread Thief"]);

@@ -100,9 +100,9 @@ const harbour = {
   // Each card that shields you boards it up, and every fourth turn all of that comes down on you: what you knock off it before then is worth as much as Block.
   wright: foe(1, "wright", "The Shipwright", "elite", 84, [{ is: "nails" }], ["Hammer down", hit(12)], ["Plank up", block(8), hit(5)], ["Down the slip", planks(6)], ["Tacks", hit(3, 3)]),
   // All wave in your first turn, so there is light to hold back for the next, when it stands there on four legs.
-  horse: foe(1, "horse", "The White Horse", "elite", 88, [{ is: "tide" }], ["Trample", hit(12)], ["Toss its mane", on("shaken", 1), hit(4)], ["Gallop", hit(4, 3)], ["Draw back", block(8), hit(4)]),
+  horse: foe(1, "horse", "The White Horse", "elite", 94, [{ is: "tide" }], ["Trample", hit(14)], ["Toss its mane", on("shaken", 1), hit(4)], ["Gallop", hit(4, 3)], ["Draw back", block(8), hit(4)]),
   // Break the eggs and she is the worse for each; leave them and there are three of them.
-  blackback: foe(1, "nest", "Old Blackback", "elite", 66, [{ is: "mourns", n: 2 }], ["Mob", hit(4, 2)], ["Shriek", on("exposed", 1), hit(4)], ["Swoop", hit(10)]),
+  blackback: foe(1, "nest", "Old Blackback", "elite", 60, [{ is: "mourns", n: 2 }], ["Mob", hit(4, 2)], ["Shriek", on("exposed", 1), hit(4)], ["Swoop", hit(10)]),
   king: foe(1, "boss", "The Buoy King", "boss", 145, [{ is: "rights", n: 60 }], ["Black tide", hit(10), block(5)], ["Shipwreck", hit(5, 2)], ["Low water", block(5), hit(6)], ["High water", hit(16)]),
   // Two hard turns, then three light ones that leave you worse off for the next two: waiting him out costs more each round.
   master: foe(1, "master", "The Harbour Master", "boss", 160, [{ is: "arms", n: ARMS }],
@@ -191,7 +191,7 @@ const whale = foe(3, "whale", "The Whale", "boss", 440, [
 
 // ---- The hard rooms that had only the act's ordinary foes in them (2026-12-23) ----
 
-const egg = foe(1, "egg", "Gull's Egg", "regular", 14, [{ is: "hatches", n: 2, into: harbour.thief, name: "Bread Thief" }], ["Rock", block(3)]);
+const egg = foe(1, "egg", "Gull's Egg", "regular", 14, [{ is: "hatches", n: 3, into: harbour.thief, name: "Bread Thief" }], ["Rock", block(3)]);
 // To wait makes it smaller and worse.
 const candle = foe(2, "candle", "The Great Candle", "elite", 185, [{ is: "burns", n: 20, flame: 3 }], ["Drip", hit(5, 2)], ["Gutter", on("shaken", 1), hit(8)], ["Flare", hit(14)]);
 // What you play last is gone until it falls: a card you would rather not draw again, or the best one, once.

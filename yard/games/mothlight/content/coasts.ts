@@ -90,7 +90,7 @@ export const acts = [
     hard("deep", "Deep Channel", [a.ray]),
     hard("lamps", "Harbour Mouth", [a.port, a.starboard]),
     hard("cellar", "Lamp Store", [a.snuffer]),
-    hard("roost", "Gulls' Roost", [a.egg, a.blackback, a.egg]),
+    hard("roost", "Gulls' Roost", [a.egg, a.blackback, a.egg], -8),
     hard("race", "The Tide Race", [a.horse]),
     hard("yard", "The Boatyard", [a.wright]),
     boss("beacon", "Harbour Light", [a.king]),
