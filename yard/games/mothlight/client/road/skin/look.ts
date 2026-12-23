@@ -45,6 +45,9 @@ export const roadStyle = `
 @keyframes road-lamp{40%{opacity:.72}60%{opacity:.95}}
 @keyframes road-bob{50%{transform:translateY(-6px) rotate(1.2deg)}}
 @keyframes road-in{from{opacity:0}}
+@property --open{syntax:"<length>";inherits:false;initial-value:0px}
+.asleep{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle at var(--lamp),transparent calc(var(--open)*.2),${night(0.6)} calc(var(--open)*.6),${night(0.985)} var(--open))}
+.road-flare{position:absolute;width:260px;height:260px;border-radius:50%;opacity:0;pointer-events:none;background:radial-gradient(circle,${warm(0.95)},${warm(0.35)} 40%,transparent 68%)}
 @keyframes road-late{from{opacity:0;visibility:hidden;transform:translateY(-10px)}}
 @keyframes road-kindle{from{opacity:0;transform:scale(.3)}}
 @keyframes road-sweep{from{transform:rotate(-196deg)}to{transform:rotate(-20deg)}}
