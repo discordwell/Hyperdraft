@@ -137,15 +137,26 @@ export function shownOf(box: Size, low: number): { readonly from: number; readon
 /** Where a stop's page cuts its place: the sky goes first, and the ground keeps room for who stands on it. */
 export const STOP_LOW = { desk: 0.42, phone: 0.62 } as const;
 
+/** Where a painted scene is cut when whoever speaks in it stands near its top or its foot, so that he is seen, head and all: 0 keeps its top, 1 its foot. */
+const PAINTED_LOW: Readonly<Record<string, number>> = {
+  "panel/a1_deal": 0,
+  "panel/a2_deal": 0,
+  "panel/a1_points": 0,
+  "panel/a1_desk": 1,
+  "panel/a2_union": 0.3,
+  "panel/a3_auction": 0,
+};
+
 /**
  * The stop's place in `box`: the run's own train on the line, every carriage of it in the window, and what lies beside it. A painted
  * scene stands alone. `rail`: the rail's row, in px from the box's top.
  */
-export function stopStaging(o: LtObs, stop: Pick<StopNow, "kind" | "key">, box: Size, low: number): { readonly staging: Staging; readonly rail: number } {
+export function stopStaging(o: LtObs, stop: Pick<StopNow, "kind" | "key">, box: Size, usual: number): { readonly staging: Staging; readonly rail: number } {
   const { act } = o.inner.run;
+  const picture = paintedStop(act, stop.key);
+  const low = (picture === null ? undefined : PAINTED_LOW[picture]) ?? usual;
   const s = shownOf(box, low);
   const rail = ((ON_RAIL - s.top) / s.h) * box.h;
-  const picture = paintedStop(act, stop.key);
   if (picture !== null) return { staging: { picture, low, stood: [] }, rail };
   const train = trainWith(trainNow(o), { x: s.from + 0.02 * s.w, w: 0.96 * s.w, feet: ON_RAIL, h: Math.min(0.17, (ON_RAIL - s.top) * 0.8) });
   return { staging: { picture: backdropOf(act), low, focus: 0.5, stood: [...lyingBy(stop, s), ...train.map((f): Stood => ({ ...f, goes: "in" }))] }, rail };
@@ -162,7 +173,7 @@ export function answerStaging(o: LtObs, id: string): Staging | null {
   if (id.startsWith("ride/")) return ridingOn(o);
   const [key = ""] = id.split("/");
   const picture = paintedStop(act, key);
-  if (picture !== null) return { picture, low: 0.5, stood: [] };
+  if (picture !== null) return { picture, low: PAINTED_LOW[picture] ?? 0.5, stood: [] };
   const by = linesAt(id)[0]?.by;
   const figure = by === undefined ? undefined : LOOKS[by];
   const stood: readonly Stood[] = figure === undefined ? [] : [{ art: figure, x: 0.3, feet: 0.86, h: 0.36 * (TALL[figure] ?? 0.8) }];

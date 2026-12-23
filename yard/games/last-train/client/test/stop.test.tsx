@@ -26,7 +26,7 @@ import { SELL_OPEN } from "../pages.tsx";
 import { BILL } from "../road.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { pageObs } from "../shape.tsx";
-import { askedMark, givenMarks, linesAt, wayKey, waysOf, whichWords } from "../stop.tsx";
+import { STOP_LOW, askedMark, givenMarks, linesAt, shownOf, stopStaging, wayKey, waysOf, whichWords } from "../stop.tsx";
 import { PHONES, drawnAt, esc, redraw, redrawOver, tagsWith } from "./page-at.tsx";
 
 afterEach(() => setInputKind("mouse", undefined));
@@ -74,6 +74,32 @@ describe("a stop on its page", () => {
         const legal = model.legal.map((l) => l.key);
         expect(legal.filter((k) => k.startsWith("mech:train:road:")), where).toEqual([...choices, past].map(wayKey));
         for (const k of legal) expect(controls(markup, k), `${where}: ${k}`).toBe(1);
+      }
+    }
+  });
+
+  // Regression (2026-12-22, a phone of 844 by 390): every painted stop kept the same part of its picture, and the Bum Steer at
+  // the points had no horns, the Cash Cow no head and the Devil no hat as they spoke.
+  it("shows whoever speaks in a painted stop, head and all, under the bar and over what is said", () => {
+    // From the top of the head to the chin, as shares of the picture's height.
+    const HEADS: Readonly<Record<string, readonly [number, number]>> = {
+      "deal-1": [0.015, 0.17], "deal-2": [0.035, 0.18], "a1-desk": [0.57, 0.69], "a1-form": [0.32, 0.42], "a1-points": [0.09, 0.29], "a1-sorry": [0.31, 0.56], "a1-yard": [0.26, 0.37],
+      "a2-bar": [0.32, 0.51], "a2-grill": [0.5, 0.65], "a2-store": [0.36, 0.48], "a2-union": [0.27, 0.37], "a2-wages": [0.5, 0.61],
+      "a3-auction": [0.1, 0.24], "a3-camp": [0.32, 0.46], "a3-moon": [0.5, 0.6], "a3-tent": [0.28, 0.42], "a3-wait": [0.27, 0.38], "a3-wreck": [0.53, 0.65],
+    };
+    const BAR = 48;
+    /** Where what is said begins on a phone, of the room under the bar. */
+    const SAID = 0.7;
+    for (const [name, s] of stops(PLAY)) {
+      const head = HEADS[name];
+      if (head === undefined) continue;
+      for (const [form, size] of BOXES) {
+        const box: Size = { w: size.w, h: size.h - BAR };
+        const { staging } = stopStaging(pageObs(modelOf(at(s, form, size).store))!, { kind: "unknown", key: name.startsWith("deal") ? "deal" : name }, box, STOP_LOW[form === "phone" ? "phone" : "desk"]);
+        const shown = shownOf(box, staging.low!);
+        const where = `${name} on ${form} ${size.w}x${size.h}`;
+        expect(shown.top, where).toBeLessThanOrEqual(head[0]);
+        if (form === "phone") expect((head[1] - shown.top) / shown.h, where).toBeLessThanOrEqual(SAID);
       }
     }
   });
