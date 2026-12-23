@@ -13,11 +13,12 @@ import { sureDraw } from "./hand.ts";
 import { turnOver } from "./ledger.ts";
 import { refillMana } from "./mana.ts";
 import { ownHears } from "./own.ts";
-import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
+import { WAITED, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { askLooks } from "./verbs/card.ts";
 
 /** Everything that was for one turn ends, she may be asked again, and her side is ready. */
 function rests(s: FallState): void {
+  const waited = new Set(Object.keys(s.flags).filter((k) => k.startsWith(WAITED)).map((k) => Number(k.slice(WAITED.length))));
   turnOver(s.ledger);
   for (const k of Object.keys(s.flags)) if (k.startsWith("turn.")) delete s.flags[k];
   s.orders = [];
@@ -29,7 +30,7 @@ function rests(s: FallState): void {
     delete f.stunned;
     f.isNew = false;
     f.stood += 1;
-    f.more = 0;
+    f.more = waited.has(f.id) ? 1 : 0;
     f.clear = false;
     f.wake = false;
   }

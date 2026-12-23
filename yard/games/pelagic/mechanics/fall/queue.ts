@@ -273,6 +273,8 @@ export function oneThing(es: EncSim, s: FallState, run: () => void): void {
     for (const [id, words] of borrowing(es, s)) if (words !== (had.get(id) ?? "")) tell(es, s, FALL_EV.borrows, words === "" ? 0 : words.split(" ").length, { who: { f: id }, cause: { by: "rule", key: "borrows" } });
 }
 
+/** The flag of one that was told nothing this turn, with the keepsake that has it strike twice the next. */
+export const WAITED = "turn.waited ";
 /**
  * The flag of a round past END TURN: nothing is asked any more. The round sets it as END TURN begins and takes it away as
  * her next turn starts; a look then takes the dearest card by itself.

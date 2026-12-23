@@ -121,6 +121,8 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "bill-chip": boss(1, "Bill Chip", "Your first striker each turn has Through, and +1 power for each turn of the fight so far.", "static firststriker: turn"),
   "torn-sail": boss(1, "Torn Sail", "The first of your follower cards to sink each turn comes back to your hand as your next turn starts, and costs nothing that turn.", "sinks yours: sail(it)"),
   "scrap-of-glims-light": boss(2, "Scrap of Glim's Light", "The first kin you Dazzle each turn joins you.", "dazzled kin once: takeit(it)"),
+  "eighth-arm": boss(2, "Rolled-Up Arm", "A follower that waits a turn strikes twice the next.", "static waits_twice: 1"),
+  "sucker-ring": boss(2, "Sucker Ring", "Your first guard each turn strikes back.", "static guard_strikes: 1"),
   "glims-rod": boss(2, "Glim's Rod", "As your turn starts, Dazzle the biggest kin, or the hunter if it is alone.", "starts: dazzle(big_kin)"),
 };
 

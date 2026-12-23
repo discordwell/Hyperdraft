@@ -19,7 +19,7 @@ import { spendExtra } from "./hand.ts";
 import { loseMana } from "./mana.ts";
 import { ownHears, ownHides } from "./own.ts";
 import { ordersTaken } from "./payload.ts";
-import { ENDED, atOnce, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
+import { ENDED, WAITED, atOnce, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 import { gulp } from "./verbs/food.ts";
 import { LAST_BLOW } from "./verbs/index.ts";
@@ -137,6 +137,7 @@ export function setOut(es: EncSim, s: FallState, orders: readonly Order[]): Read
     f.tapped = true;
     oneThing(es, s, () => gulp(es, s, f, eatsUpTo(es, s), ruleCause("eat"), "eat"));
   }
+  if (keepsakeStatic(es, s, "waits_twice") > 0) for (const f of s.followers) if (!s.orders.some((o) => o.follower === f.id && o.kind !== "w") && f.stunned !== true) s.flags[`${WAITED}${f.id}`] = 1;
   const strikers = strikersOf(s);
   if (strikers.length > 1) happen(es, s, { what: "massstrike", who: { f: strikers[0]!.id }, n: strikers.length, cause: STRIKE });
   for (const f of strikersOf(s)) {
@@ -192,6 +193,11 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   const pairs = blocksNow(es, s, strikersOf(s), { together: together(s) });
   for (const b of pairs) blocks(es, s, b.kin as EnemyUid, byId(s, b.striker)!);
   strikes(es, s, out, new Map(pairs.map((b) => [bearerId(s, byId(s, b.striker)!), b.kin as EnemyUid])));
+  if (keepsakeStatic(es, s, "guard_strikes") > 0) {
+    const at = (o: Order): number => (typeof o.guards === "string" ? Number(o.guards.slice(1) || 1) : 100 + Number(o.guards ?? 0));
+    const first = s.orders.filter((o) => o.guards !== undefined && o.kind === "g" && s.followers.some((f) => f.id === o.follower)).sort((x, y) => at(x) - at(y) || x.follower - y.follower)[0];
+    if (first !== undefined) strikeNow(es, s, byId(s, first.follower)!, ruleCause("strike"), { clear: true, unhurt: true, ...(typeof first.guards === "number" ? { at: first.guards as EnemyUid } : {}) });
+  }
   guardsStand(es, s);
   restGulps(es, s);
   if (es.enc.outcome !== null) return;
