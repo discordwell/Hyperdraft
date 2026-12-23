@@ -18,7 +18,7 @@ const HALVES = [[0, 0.43], [0.535, 1]] as const;
 const PARCELS = [[0, 69, 49, -0.022, -0.011], [71, 41, 40, -0.084, -0.121], [114, 45, 31, 0.061, -0.099], [161, 26, 28, 0.092, 0.029], [189, 33, 23, 0.015, 0.092], [224, 23, 25, 0.008, -0.18]] as const;
 /** Seconds the pieces are seen, and how far on they are in the picture of the contact itself: it is no whole box any more. */
 const LIFE = 1.15, BEGUN = 0.035;
-/** The outline of a container that is painted pressed in, from its left end to its right: along it, and half as high as it is there, in shares of its width where it is 0.44 of that high. */
+/** The outline of a container that is painted pressed in, from its left end to its right: along it, and half as high as it is there, in shares of its width. */
 const PRESSED = [[-0.5, 0.165], [-0.28, 0.155], [-0.16, 0.12], [-0.05, 0.085], [0.05, 0.085], [0.16, 0.12], [0.24, 0.15], [0.5, 0.165]] as const;
 /** Dots for each pixel of the canvas in the copies. */
 const FINE = 2;
@@ -46,7 +46,7 @@ export class Bends {
   }
   /** The line round it, for whoever draws its edge. */
   edge(t: CanvasRenderingContext2D, id: string, x: number, y: number, w: number, h: number, crushed = false): void {
-    t.beginPath(); if (crushed && this.dents.has(id)) { const side = PRESSED.map(([u, v]) => [x + u * w, (v * h) / 0.44] as const); side.forEach(([X, Y], i) => { if (i === 0) t.moveTo(X, y - Y); else t.lineTo(X, y - Y); }); side.toReversed().forEach(([X, Y]) => t.lineTo(X, y + Y)); return void t.closePath(); } if (!this.dents.has(id)) return void t.rect(x - w / 2, y - h / 2, w, h);
+    t.beginPath(); if (crushed && this.dents.has(id)) { const side = PRESSED.map(([u, v]) => [x + u * w, v * w] as const); side.forEach(([X, Y], i) => { if (i === 0) t.moveTo(X, y - Y); else t.lineTo(X, y - Y); }); side.toReversed().forEach(([X, Y]) => t.lineTo(X, y + Y)); return void t.closePath(); } if (!this.dents.has(id)) return void t.rect(x - w / 2, y - h / 2, w, h);
     t.moveTo(x - w / 2, y + h / 2); for (let i = 0; i <= 24; i++) { const u = i / 24 - 0.5; t.lineTo(x + u * w, y - h / 2 + this.deep(id, u) * h); } t.lineTo(x + w / 2, y + h / 2); t.closePath();
   }
   private dented(id: string, w: number, h: number, paint: Paint): HTMLCanvasElement {
@@ -87,11 +87,13 @@ export class Bends {
     this.bursts.push({ at, from: now, pieces });
   }
   /** The same where it is painted: the halves go apart with the blow, turning a little, and what was in it flies out between them. */
-  tears(id: string, at: Spot, w: number, { halves, parcels }: Torn, way: Spot, now: number, /** So much higher than it is painted. */ high = 1): void {
+  tears(id: string, at: Spot, w: number, h: number, { halves, parcels }: Torn, way: Spot, now: number): void {
     this.dents.delete(id); const seed = now * 7 + at.x, k = w / 420, whole = (from: HTMLImageElement, x: number, y: number, W: number, H: number): HTMLCanvasElement => { const { c, g } = sheet(W, H); g.drawImage(from, -x, -y); return c; };
-    const flat = (c: HTMLCanvasElement, wide: number, from: Spot, on: Spot, spins: number, tall = 1): Piece => ({ front: c, back: c, w: wide, h: (tall * wide * c.height) / c.width, from, way: on, spins, turns: 0, curl: 0 });
+    const flat = (c: HTMLCanvasElement, wide: number, from: Spot, on: Spot, spins: number): Piece => ({ front: c, back: c, w: wide, h: (wide * c.height) / c.width, from, way: on, spins, turns: 0, curl: 0 });
     const out = PARCELS.map(([x, W, H, u, v], i) => { const far = Math.hypot(u, v) || 1, fast = w * (0.8 + 0.7 * chance(seed, i)); return flat(whole(parcels, x, 0, W, H), W * k, { x: u * w, y: v * w }, { x: (u / far) * fast + way.x * w * 0.5, y: (v / far) * fast * 0.7 + way.y * w * 0.5 }, (chance(seed, i + 10) - 0.5) * 7); });
-    const two = HALVES.map(([a, b], i) => { const x = a * halves.naturalWidth, W = (b - a) * halves.naturalWidth, side = i === 0 ? -1 : 1; return flat(whole(halves, x, 0, W, halves.naturalHeight), (b - a) * w, { x: ((a + b) / 2 - 0.5) * w, y: 0 }, { x: side * w * 0.62 + way.x * w * 0.35, y: (0.12 - 0.3 * chance(seed, i + 20)) * w + way.y * w * 0.35 }, side * (0.5 + 0.7 * chance(seed, i + 30)), high); });
+    // Of a short one each half has only the part at the tear.
+    const long = Math.max(w, (h * halves.naturalWidth) / halves.naturalHeight);
+    const two = HALVES.map(([from, to], i) => { const part = Math.min(to - from, (to - from) * (w / long)), [a, b] = i === 0 ? [to - part, to] : [from, from + part], x = a * halves.naturalWidth, W = (b - a) * halves.naturalWidth, side = i === 0 ? -1 : 1; return flat(whole(halves, x, 0, W, halves.naturalHeight), part * long, { x: side * (0.5 * w - 0.5 * part * long), y: 0 }, { x: side * w * 0.62 + way.x * w * 0.35, y: (0.12 - 0.3 * chance(seed, i + 20)) * w + way.y * w * 0.35 }, side * (0.5 + 0.7 * chance(seed, i + 30))); });
     this.bursts.push({ at, from: now, pieces: [...two, ...out] });
   }
   /** Pieces of a ship's own plates come off where it is struck, there: `many` of them, cut from the metal it is made of, for a ship that fills a circle of `r`. They go on the way the blow went, and to both sides of it. */

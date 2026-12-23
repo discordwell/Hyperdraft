@@ -4,16 +4,23 @@ import { clamp, layer, picture } from './art.ts';
 import { elbowOf } from './crane.ts';
 import { STRIP } from './cuff.ts';
 import { armsOn } from './high-arms.ts';
+import type { Lying } from './pieces.ts';
 import { type End, lasts, lift, type Posed, type Way } from './lift.ts';
 import { box, type Stowed } from './stow.ts';
 
+/** A container, and how large it is at both ends of its way. Or something that joins her or leaves her: its picture and how high that is at both ends, one going over into the other on the way (asked for so, 2026-12-23); `fades`: at its end it goes into her and nothing of it stays. */
+export type Look = Pick<Stowed, 'picture' | 'paint'> & { readonly sizes: readonly [Size, Size] } | { readonly ends: readonly [Shown, Shown]; readonly fades: boolean };
+type Size = { readonly wide: number; readonly high: number };
+export type Shown = Pick<Lying, 'picture'> & Partial<Lying> & { readonly high: number };
 /** `root`: where the arm grows out of her, and how high her back is there. All in the window's own pixels. */
-export type Load = { readonly id: string; readonly way: Way; readonly root: Spot; /** in seconds */ readonly began: number; /** when it was first seen: it may be in the hand by then */ readonly born: number; readonly quick: number; readonly look: Pick<Stowed, 'picture' | 'paint'>; readonly wide: number; /** half of its palm, as it is at rest */ readonly palm: number; /** a dot of her picture */ readonly k: number; /** how much of a bay's shade lies on it where it is taken and where it is set down */ readonly shade: readonly [number, number]; /** She has it again and draws it herself: only the hand is still to be seen */ readonly hers: () => boolean };
+export type Load = { readonly id: string; readonly way: Way; readonly root: Spot; /** in seconds */ readonly began: number; /** when it was first seen: it may be in the hand by then */ readonly born: number; readonly quick: number; readonly look: Look; /** half of its palm, as it is at rest */ readonly palm: number; /** a dot of her picture */ readonly k: number; /** how much of a bay's shade lies on it where it is taken and where it is set down */ readonly shade: readonly [number, number]; /** She has it again and draws it herself: only the hand is still to be seen */ readonly hers: () => boolean };
 
 /** The hand that takes it from straight above, its fingers before it (`hand-grip` in high-arms.ts), in its own dots: where its forearm comes in and where it is wholly there, with the middle and half the breadth of it; where the upper edge of a box lies in it; half a palm. */
 const HAND = { begins: [127, 187.5, 71.5], whole: [165, 196, 75.5], edge: [505, 215], palm: 126 } as const;
-/** How far from upright its forearm comes down, near its root and far from it, in radians, and what is far; and how high its elbow stands over her back, both in halves of a palm: over the hands that rest there, and over what it takes. */
-const STEEP = [0.05, 0.6] as const, FAR = 30, OVER = 8;
+/** How far from upright its forearm comes down, near its root and far from it, in radians, and what is far; and how high its elbow stands over her back, both in halves of a palm: over the hands that rest there, and over the hand itself. */
+const STEEP = [0.05, 0.6] as const, FAR = 30, OVER = 8, RISES = 6;
+/** So far down in something that is no container the hand has it, for its height; from where to where on its way it goes over into its other picture. */
+const GRIP = 0.22, TURNS = [0.42, 0.72] as const;
 /** So much larger is what has come out towards us, at least and at most: a small box is lost in a hand, and one a third wider than those that stand in her is the largest (asked for so, 2026-12-23). `WIDE`: how wide it would be, in halves of a palm. */
 const NEAR = [0.12, 0.33] as const, WIDE = 4;
 
@@ -30,19 +37,29 @@ export async function loadsOn(host: HTMLElement, before: Element): Promise<Loads
       if (all.length === 0) { if (!empty) { empty = true; show(false); /* its foot lies on a sheet of its own behind her: a stump of it stood on her back all through the fight (asked for so, 2026-12-23) */ arms.draw([], now, false); } return []; }
       const d = Math.min(2, Math.max(1, devicePixelRatio)), as = `${innerWidth} ${innerHeight} ${d}`; if (as !== size) { size = as; arms.size(innerWidth, innerHeight, d); front.width = Math.round(innerWidth * d); front.height = Math.round(innerHeight * d); }
       if (empty) { empty = false; show(true); } g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, front.width, front.height); g.imageSmoothingQuality = 'high';
-      const posed = all.map((q) => { const t = Math.max(0, (now - q.began) * q.quick), { all: whole } = lasts(q.way); return { q, is: lift(q.way, t), /* it comes out of the others, and goes back among them */ seen: clamp(Math.min(now - q.born, whole - t) / 0.12) }; });
-      const reaches = posed.map(({ q, is, seen }): Reach & { readonly cuff: NonNullable<Reach['cuff']>; readonly turn: number; readonly dir: 1 | -1; readonly s: number } => {
-        const dir = is.hand.x < q.root.x ? -1 : 1, half = q.palm * (1 + NEAR[0] * is.up), s = half / HAND.palm, far = Math.abs(is.hand.x - q.root.x) / q.palm, top = q.root.y - OVER * q.palm, steep = Math.min(STEEP[0] + (STEEP[1] - STEEP[0]) * clamp(far / FAR), Math.atan2(Math.max(0, far - 1), Math.max(1, (is.hand.y - top) / q.palm))), turn = is.box.turn + dir * (Math.PI / 2 - steep), c = Math.cos(turn), z = Math.sin(turn);
-        const on = (x: number, y: number): Spot => { const a = (x - HAND.edge[0]) * s * dir, b = (y - HAND.edge[1]) * s; return { x: is.hand.x + a * c - b * z, y: is.hand.y + a * z + b * c }; };
+      const posed = all.map((q) => { const t = Math.max(0, (now - q.began) * q.quick), { all: whole } = lasts(q.way); const is = lift(q.way, t), high = 'ends' in q.look ? q.look.ends[0].high + (q.look.ends[1].high - q.look.ends[0].high) * is.on : 0; return { q, is, high, hand: { x: is.hand.x, y: is.hand.y + GRIP * high * is.near }, /* it comes out of the others, and goes back among them */ seen: clamp(Math.min(now - q.born, whole - t) / 0.12) }; });
+      const reaches = posed.map(({ q, is, hand, seen }): Reach & { readonly cuff: NonNullable<Reach['cuff']>; readonly turn: number; readonly dir: 1 | -1; readonly s: number } => {
+        const dir = hand.x < q.root.x ? -1 : 1, half = q.palm * (1 + NEAR[0] * is.up), s = half / HAND.palm, far = Math.abs(hand.x - q.root.x) / q.palm, top = Math.min(q.root.y - OVER * q.palm, hand.y - RISES * q.palm), steep = Math.min(STEEP[0] + (STEEP[1] - STEEP[0]) * clamp(far / FAR), Math.atan2(Math.max(0, far - 1), Math.max(1, (hand.y - top) / q.palm))), turn = is.box.turn + dir * (Math.PI / 2 - steep), c = Math.cos(turn), z = Math.sin(turn);
+        const on = (x: number, y: number): Spot => { const a = (x - HAND.edge[0]) * s * dir, b = (y - HAND.edge[1]) * s; return { x: hand.x + a * c - b * z, y: hand.y + a * z + b * c }; };
         const begins = on(HAND.begins[0], HAND.begins[1]), whole = on(HAND.whole[0], HAND.whole[1]), x = dir * Math.sin(steep), y = Math.cos(steep);
         const elbow = elbowOf({ root: q.root, wrist: begins, x, y, back: top + 125 * (q.palm / 30), over: 1, k: q.palm / 30 });
         return { id: q.id, looks: 'plain', metal: false, root: q.root, palm: begins, on: null, size: half, shut: 1, tremble: 0, tired: 0, limp: 0, lit: 0, turn, dir, s, cuff: { begins, whole, half: [HAND.begins[2] * s, HAND.whole[2] * s], elbow, shade: { of: strip, x: STRIP / 2, mid: HAND.whole[1], half: HAND.whole[2] * dir }, past: false, dim: 1 - seen, lit: dir } };
       });
       arm.style.opacity = String(Math.max(...posed.map((p) => p.seen))); arms.draw(reaches, now, false);
-      posed.forEach(({ q, is, seen }, i) => {
-        const { turn, dir, s } = reaches[i]!, { k } = q, lay = (im: HTMLImageElement): void => { g.save(); g.setTransform(d, 0, 0, d, d * is.hand.x, d * is.hand.y); g.rotate(turn); g.scale(dir * s, s); g.globalAlpha = seen; g.drawImage(im, -HAND.edge[0], -HAND.edge[1]); g.restore(); };
+      posed.forEach(({ q, is, high, hand: at, seen }, i) => {
+        const { turn, dir, s } = reaches[i]!, { k } = q, lay = (im: HTMLImageElement): void => { g.save(); g.setTransform(d, 0, 0, d, d * at.x, d * at.y); g.rotate(turn); g.scale(dir * s, s); g.globalAlpha = seen; g.drawImage(im, -HAND.edge[0], -HAND.edge[1]); g.restore(); };
         lay(thumb);
-        /* it grows from the edge that the hand has */ const nears = Math.max(NEAR[0], Math.min(NEAR[1], (WIDE * q.palm) / q.wide - 1)) * is.up, m = d * k * (1 + nears); if (!(is.stands && q.hers())) { g.save(); g.setTransform(m, 0, 0, m, d * is.box.x, d * (is.box.y + (nears * q.way.high) / 2)); g.rotate(is.box.turn); box(g, { at: { x: 0, y: 0, wide: q.wide / k, high: q.way.high / k, deck: false }, ...q.look, lit: 0, shade: (is.stands ? q.shade[1] : q.shade[0]) * (1 - is.up) }); g.restore(); }
+        if (!(is.stands && q.hers())) {
+          const { look } = q;
+          if ('ends' in look) {
+            // It hangs from the hand by its upper edge, and is as high as it is by now.
+            const [from, to] = look.ends, over = clamp((is.on - TURNS[0]) / (TURNS[1] - TURNS[0])), gone = look.fades ? clamp((is.on - 0.86) / 0.14) : 0;
+            g.save(); g.setTransform(d, 0, 0, d, d * is.hand.x, d * is.hand.y); g.rotate(is.box.turn); for (const [{ picture: im, lies }, on] of [[from, 1 - over ** 2], [to, 1 - (1 - over) ** 2]] as const) if (on > 0) { const w = (im.width / im.height) * high; g.save(); g.translate(0, high); if (lies !== undefined) { g.rotate(lies.turn); g.scale(lies.way * lies.size, lies.size); } g.globalAlpha = on * (1 - gone); g.drawImage(im, -w / 2, -high, w, high); g.restore(); } g.restore();
+          } else {
+            const [from, to] = look.sizes, wide = from.wide + (to.wide - from.wide) * is.on, tall = from.high + (to.high - from.high) * is.on, more = 1 + Math.max(NEAR[0], Math.min(NEAR[1], (WIDE * q.palm) / wide - 1)) * is.up, m = d * k;
+            /* it grows from the edge that the hand has */ g.save(); g.setTransform(m, 0, 0, m, d * is.box.x, d * (is.box.y + (tall * more - q.way.high) / 2)); g.rotate(is.box.turn); box(g, { at: { x: 0, y: 0, wide: (wide * more) / k, high: (tall * more) / k, deck: false }, picture: look.picture, paint: look.paint, lit: 0, shade: (is.stands ? q.shade[1] : q.shade[0]) * (1 - is.up) }); g.restore();
+          }
+        }
         lay(hand);
       });
       return posed.map(({ q, is }) => ({ id: q.id, is }));
