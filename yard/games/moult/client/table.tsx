@@ -218,6 +218,14 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   };
 }
 
+/** How wide what a card's words mean is written, where there is room. */
+const MEANS_W = 300;
+/** Where that stands on a desk, at the foot of the picture: on her side of it, as near to the card (`mid`) as goes, and never on a foe or on its sign. It hid the first of three beasts whole (2026-12-23). */
+export function meansAt(l: Layout, mid: number, signs: readonly Rect[]): { readonly x: number; readonly w: number } {
+  const from = l.feet.from, to = Math.min(l.feet.to, ...l.figures.filter((f) => f.id !== HERO).map((f) => f.feet.x - f.before), ...signs.map((s) => s.x)) - GAP, w = Math.min(MEANS_W, to - from);
+  return { x: Math.max(from, Math.min(to - w, mid - w / 2)), w };
+}
+
 /** What is on somebody by its name, and with its number. The rule of a shell of Loy's has his name, and its number is what comes down on her as it breaks. */
 export const titleOf = (c: StatusChip): string => (c.glyph === "wears" ? "Comes down on you" : (c.title ?? statusName(c.glyph)));
 export const wordOf = (c: StatusChip): string => `${titleOf(c)}${c.shown === "none" ? "" : ` ${c.shown === "adds" ? "+" : ""}${c.n}`}`;

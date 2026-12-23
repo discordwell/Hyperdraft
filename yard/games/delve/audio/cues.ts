@@ -44,6 +44,8 @@ export const SOUNDS = [
   "stall.lift", "stall.slot", "stall.coin", "stall.mill",
   // And what goes on there by itself (client/stall-life.tsx): a ware that swings, a gust in the cloth, the carter's dog
   "stall.sways", "stall.cloth", "dog.tag", "dog.tail",
+  // The meadow over the shaft of a lost run, as its page comes up to the grass (client/climb.tsx)
+  "climb.wind",
   // Going on (2026-12-23): her steps over the map, into a place and back to the map
   "walk.step", "page.in", "page.out",
   // A night at the bunk, asked for by its own beats (client/nights.ts)
@@ -57,8 +59,8 @@ export const SOUNDS = [
 ] as const;
 export type DelveSound = (typeof SOUNDS)[number];
 
-/** The sounds the page times itself, by a beat of their own: the noise as it runs, and who it wakes (client/heard.ts); Wren near death, as she is seen to breathe (client/skin/hurt.ts); and what knocks on the title (client/skin/quiet.ts); and what lives at the stall (client/stall-life.tsx). */
-export const TIMED = ["gate.knock", "stall.sways", "stall.cloth", "dog.tag", "dog.tail", "hero.breath.in", "hero.breath.out", "hero.lamp", "noise.heard", "noise.stirs", "noise.mark", "foe.climbs", "foe.lands"] as const satisfies readonly DelveSound[];
+/** The sounds the page times itself, by a beat of their own: the noise as it runs, and who it wakes (client/heard.ts); Wren near death, as she is seen to breathe (client/skin/hurt.ts); and what knocks on the title (client/skin/quiet.ts); what lives at the stall (client/stall-life.tsx); and the wind over a lost run (client/climb.tsx). */
+export const TIMED = ["gate.knock", "stall.sways", "stall.cloth", "dog.tag", "dog.tail", "climb.wind", "hero.breath.in", "hero.breath.out", "hero.lamp", "noise.heard", "noise.stirs", "noise.mark", "foe.climbs", "foe.lands"] as const satisfies readonly DelveSound[];
 
 export type Bus = "effects" | "ui";
 export const busOf = (id: DelveSound): Bus => (id.startsWith("ui.") ? "ui" : "effects");

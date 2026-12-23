@@ -128,10 +128,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "lifted-cairn",
       q: "Does a Cairn that was lifted lift more?",
-      a: "No. The tiers a card gives go by its own metal, whatever lifted it, so its words always say what it gives. Raise the Cairn at the forge and it gives the next card more. What a lifted card does more of is hit, guard, mend, crack and dig.",
+      a: "No. The levels a card gives go by its own metal, whatever lifted it, so its words always say what it gives. Raise the Cairn at the forge and it gives the next card more. What a lifted card does more of is hit, guard, heal, crack and dig.",
       also: [
         "Does lifting a Cairn make it lift more?",
-        "Does a Swing Through after a Cairn give more tiers?",
+        "Does a Swing Through after a Cairn give more levels?",
         "Does a lifted Shim give more?",
         "Does lifting a lifter help?",
       ],
@@ -185,7 +185,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "wall-again",
       q: "Does a wall that falls keep the health it gained?",
-      a: "No. Laid again, it stands with only the health its card says. A wall that lies flat loses it too, and stands again with only what it gains as it next fires. Rebuild gives the card back a tier higher, not its health.",
+      a: "No. Laid again, it stands with only the health its card says. A wall that stands up again loses it too, and has only what it gains as it next activates. Rebuild gives the card back a level higher, not its health.",
       also: [
         "Does a broken wall come back with its health?",
         "What happens to the health my wall gained when it breaks?",
@@ -197,7 +197,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "two-folds",
       q: "Do two Raise the Folds add up?",
-      a: "Yes. Each card you lay just left of a wall mends it by what both Folds give; just right, that wall hits for as much. Both ring. Neither counts the other: each counts only your walls that are no Fold.",
+      a: "Yes. Each card you lay just left of a wall adds what both Folds give to its health; just right, that wall hits for as much. Both ring. Neither counts the other: each counts only your walls that are no Fold.",
       also: [
         "Does Raise the Fold stack?",
         "Do Folds stack?",
@@ -208,7 +208,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       ],
     },
   ],
-  "t:stays-on-its-block": [
+  "t:stands": [
     {
       id: "leaves-its-block",
       q: "When does a card that stays on its block leave it?",
@@ -225,16 +225,16 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       ],
     },
   ],
-  "t:face": [
+  "t:last-block": [
     {
       id: "fires-twice-on-the-face",
-      q: "What if a card fires twice and its first fire empties the seam?",
-      a: "The second fire is not lost. With no ore left there is no face, so the card does the rest of its words: a Pick digs, then hits.",
+      q: "What if a card activates twice and the first time empties the seam?",
+      a: "The second time is not lost. With no ore left to dig, the card does the rest of its words: a Pick digs, then hits.",
       also: [
-        "What happens to the second fire when the seam runs out?",
-        "If the first fire mines the ore out, does it fire again?",
-        "Does Swing Through waste a fire on the face?",
-        "Do I lose the second fire if the ore is gone?",
+        "What happens to the second time when the seam runs out?",
+        "If the first time mines the ore out, does it activate again?",
+        "Is Swing Through wasted on a card that digs?",
+        "Do I lose the second time if the ore is gone?",
         "What does a Pick do when the ore runs out?",
       ],
     },
@@ -243,11 +243,11 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "lifted-dig",
       q: "Does lifting a card help it dig?",
-      a: "Yes. A card digs at the tier it fires at, so with a Cairn to its left it digs more ore, and it can dig a seam too hard for its own metal.",
+      a: "Yes. A card digs at the level it activates at, so with a Cairn to its left it digs more ore, and it can dig a seam too hard for its own metal.",
       also: [
         "Does a Cairn help me dig?",
-        "Does a higher tier dig more ore?",
-        "Do gained tiers count for digging?",
+        "Does a higher level dig more ore?",
+        "Do gained levels count for digging?",
         "How do I dig more ore?",
         "How do I dig a seam that is too hard?",
         "Can a stone Pick dig a harder seam?",
@@ -256,13 +256,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
     {
       id: "next-card-digs",
-      q: "Must the next card be on the seam's face for a Brace to give more?",
+      q: "Must the next card be on the last block for a Brace to give more?",
       a: "Yes, unless the card digs from any block, as Hammer and Gad does. A Brace gives more only once the card after it has dug ore this Work. A Pick that hits, or finds the seam dug out or too hard, adds nothing.",
       also: [
         "Does the Pick after my Brace have to dig?",
         "Does a Brace work if the Pick only hits?",
         "Does the Brace have to be next to the seam?",
-        "Does if the next card digs mean it must be on the face?",
+        "Does if the next card digs mean it must be on the last block?",
       ],
     },
   ],
@@ -270,9 +270,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "burst-this-work",
       q: "Does Burst the Vein count ore I dig in the same Work?",
-      a: "Yes, wherever the two cards lie. It hits after the whole row has fired, so it counts what the last card dug from the seam's face too, and the ore it shakes loose itself. Half the ore of that Work, rounded up, goes up in the blast, and the rest is yours. From earlier Works it counts only ore beyond the seam's own, and leaves you all you had.",
+      a: "Yes, wherever the two cards lie. It hits after the whole row has activated, so it counts what the last card dug from the seam too, and the ore it shakes loose itself. Half the ore of that Work, rounded up, goes up in the blast, and the rest is yours. From earlier Works it counts only ore beyond the seam's own, and leaves you all you had.",
       also: [
-        "Does my Pick on the face feed Burst the Vein?",
+        "Does my Pick on the last block feed Burst the Vein?",
         "Does it matter if I lay Burst the Vein before my Pick?",
         "Does Burst the Vein count the ore I just dug?",
         "Can I dig and burst in one Work?",
@@ -280,23 +280,23 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       ],
     },
   ],
-  "t:edge": [
+  "t:tool": [
     {
       id: "edge-on-the-face",
-      q: "Does an edge on the seam's face still hit?",
-      a: "No, not if it digs: it takes ore in place of its hit. An edge that does not dig, such as a Chisel, hits from there as from any block, and so does one too low a tier for the seam.",
+      q: "Does a tool on the last block still hit?",
+      a: "No, not if it digs: it takes ore in place of its hit. A tool that does not dig, such as a Chisel, hits from there as from any block, and so does one whose level is too low for the seam.",
       also: [
         "Does a Pick hit when it digs?",
         "Can a Pick dig and hit at the same time?",
-        "What does an Edge do on the face?",
-        "What happens if I put a Mattock on the face?",
+        "What does a tool do on the last block?",
+        "What happens if I put a Mattock on the last block?",
         "Why did my Pick not hit anything?",
       ],
     },
     {
       id: "two-tempers",
       q: "Do two Tempers add up?",
-      a: "Yes. An edge to the right of both gains the tiers of both. In each Work, each one that lifts an edge rings.",
+      a: "Yes. A tool to the right of both gains the levels of both. In each Work, each one that lifts a tool rings.",
       also: [
         "Do Tempers stack?",
         "Does Temper stack?",
@@ -308,20 +308,20 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
     {
       id: "drawn-edge",
-      q: "Does Temper lift a card I draw the edge on?",
-      a: "Yes. In that Work it is an edge for every card that counts or lifts edges, a Temper to its left too, and it counts as more than one. Lay it again without Draw the Edge and it is itself again.",
+      q: "Does Temper lift a card I sharpen?",
+      a: "Yes. In that Work it is a tool for every card that counts or lifts tools, a Temper to its left too, and it counts as more than one. Lay it again without Sharpen and it is itself again.",
       also: [
-        "Does Draw the Edge work with Temper?",
-        "Does Draw the Edge make a Cairn an edge?",
-        "Is a card after Draw the Edge an edge?",
-        "Does Anvil lift a card I draw the edge on?",
-        "Does Draw the Edge last?",
+        "Does Sharpen work with Temper?",
+        "Does Sharpen make a Cairn a tool?",
+        "Is a card after Sharpen a tool?",
+        "Does Anvil lift a card I sharpen?",
+        "Does Sharpen last?",
       ],
     },
     {
       id: "honed-twice",
-      q: "Does a honed card that fires twice gain two tiers?",
-      a: "Yes. It gains one after each time it fires, so the second is already a tier higher, and it keeps both for the rest of the fight. A second Hone on it gives it two each time.",
+      q: "Does a honed card that activates twice gain two levels?",
+      a: "Yes. It gains one after each time it activates, so the second is already a level higher, and it keeps both for the rest of the fight. A second Hone on it gives it two each time.",
       also: [
         "How does Hone work with Swing Through?",
         "Does Hone stack?",
@@ -416,7 +416,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "shop-gives",
       q: "What does a stall give me?",
-      a: "One of its cards for a card of yours of the same rarity. It comes at the tier of the card you give. A starting card pays for a common, with gold on top. For gold you get keepsakes and cards no fight gives, or put a card of yours through its crusher, out of your deck.",
+      a: "One of its cards for a card of yours of the same rarity. It comes at the level of the card you give. A starting card pays for a common, with gold on top. For gold you get keepsakes and cards no fight gives, or put a card of yours through its crusher, out of your deck.",
       also: [
         "What does the shop give?",
         "What does a shop sell?",

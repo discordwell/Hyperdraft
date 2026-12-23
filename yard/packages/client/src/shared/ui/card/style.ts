@@ -47,7 +47,7 @@ div.enc-band { cursor: default; }
   background: linear-gradient(to top right, transparent calc(50% - 2px), var(--mark) calc(50% - 2px), var(--mark) calc(50% + 2px), transparent calc(50% + 2px));
 }
 .up-new { background: var(--spot); color: var(--on-spot); padding: 0 2px; border-radius: 2px; }
-.kw { font-variant-caps: all-small-caps; letter-spacing: 0.03em; border-bottom: 1px dotted currentColor; cursor: help; }
+.kw { font-weight: 700; border-bottom: 1px dotted color-mix(in srgb, currentColor 60%, transparent); cursor: help; }
 .kw-link { display: inline; padding: 0; margin: 0; border: none; border-bottom: 1px dotted currentColor; border-radius: 0; background: none; color: inherit; font: inherit; text-transform: inherit; min-height: 0; min-width: 0; cursor: pointer; }
 .kw-link:hover { border-bottom-style: solid; }
 /* A word inside a held explanation (Words.tsx TipTerm): a way on in, underlined by its own decoration, since under a finger

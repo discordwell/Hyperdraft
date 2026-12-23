@@ -6,14 +6,14 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState, Json } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, legalAction, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, enemyDef, enemyId, legalAction, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { DIG_ON, digOnHere } from "../mechanics/course/digon.ts";
 import { oreOf } from "../mechanics/course/forge.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { digOnWorth } from "../mechanics/course/value.ts";
-import { RISE, fightHeard, weightOf } from "../mechanics/noise/index.ts";
+import { RISE, arrivalView, caseNoise, fightHeard, weightOf } from "../mechanics/noise/index.ts";
 import { waitsIn } from "../mechanics/noise/waits.ts";
 import type { CourseRun, NoiseRun } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
@@ -132,6 +132,18 @@ describe("dig on (rule course.dig-on)", () => {
       expect(n.fight, `the act's fight ${i + 1}`).toBe(n.count - before - cell);
       expect(here(s).loud).toBe(fightHeard(game, s.run) + t.digOnOre[0]!);
     });
+  });
+
+  // Regression (2026-12-23): a Starving Wolf's next move is drawn each turn, so none is his first, and his page said that he strikes for 0.
+  it("says what a blow is of every kind that may wait, one more for each step of health she feeds him", () => {
+    const kinds = new Set(Object.values(game.content.cases).flatMap((c) => { const n = caseNoise(c); return "fault" in n ? [] : [n.sends]; })), run = after(1).run, { moreAHit } = noiseTuning(game);
+    expect(kinds).toContain("delve_wolf");
+    for (const difficulty of ["regular", "hard"] as const) for (const kind of kinds) {
+      const blow = (more: number) => arrivalView(game, { ...run, difficulty }, { kind, level: 1, more }).hit;
+      const hits = enemyDef(game.content, enemyId(kind)).pattern.actions.flatMap((a) => ((difficulty === "hard" ? a.hardEffect : undefined) ?? a.effect).flatMap((op) => (op.op === "attack" ? [op.amount] : [])));
+      expect(hits, `${kind}, ${difficulty}`).toContain(blow(0));
+      expect([blow(moreAHit - 1), blow(2 * moreAHit)], `${kind}, ${difficulty}`).toEqual([blow(0), blow(0) + 2]);
+    }
   });
 
   // 2026-12-22: the players met the price only in the boss's fight, so what the page adds up is what steps in front of him.

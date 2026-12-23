@@ -44,7 +44,7 @@ const shaken = (label: string): string[] => [`sign:1/${label}`, LIGHT_OUT];
 // course.spike, played twice: Struck Lode adds one to its number each time it fires, and fires with nothing laid.
 const SPIKE_GROWS: ModuleExample = {
   id: "spike-grows",
-  title: "Struck Lode grows each time it fires: it strikes every foe for 3, then for 6 at a Work with nothing laid",
+  title: "Struck Lode grows each time it activates: it strikes every foe for 3, then for 6 at a Work with nothing laid",
   teaches: [],
   setup: {
     ...base,
@@ -81,7 +81,7 @@ const SPIKE_GROWS: ModuleExample = {
 // laid to its right does not yet, and counts at the next Work.
 const DRIVE_HOME: ModuleExample = {
   id: "drive-home",
-  title: "Drive Home hits once, and once more for each step of the Cairns standing as it fires: twice with one, 4 times with two",
+  title: "Drive Home hits once, and once more for each step of the Cairns standing as it activates: twice with one, 4 times with two",
   teaches: [],
   setup: {
     ...STILL,
@@ -169,7 +169,7 @@ const BURST_ORE: ModuleExample = {
 // other walls standing and 6 times with three, and one laid to the right of a wall has it hit the front foe for as much.
 const FOLD_STRIKE: ModuleExample = {
   id: "fold-strike",
-  title: "Under Raise the Fold a card laid to the left of a wall mends it, one laid to its right has it hit the front foe for as much, and one between two walls does both",
+  title: "Under Raise the Fold a card laid to the left of a wall heals it, one laid to its right has it hit the front foe for as much, and one between two walls does both",
   teaches: [],
   setup: {
     ...STILL,
@@ -234,7 +234,7 @@ const FOLD_TWO: ModuleExample = {
 // (`temperShape` "same", `temperGrows`): a stone Temper lifts each a tier, and one more for each Work it has stood, however many are there.
 const TEMPER_ROW: ModuleExample = {
   id: "temper-row",
-  title: "Temper on its block lifts every edge to its right, a stone Pick and one laid on the face to dig among them, and a tier more each Work it stands",
+  title: "Temper on its block lifts every tool to its right, a stone Pick and one laid on the last block to dig among them, and a level more each Work it stands",
   teaches: [],
   setup: {
     ...STILL,
@@ -268,7 +268,7 @@ const TEMPER_ROW: ModuleExample = {
 // laid too. 2026-12-23: a tier each, however many are there. The edge to its left fires at its own tier.
 const TEMPER_SET: ModuleExample = {
   id: "temper-set",
-  title: "In the Work it is laid, Temper lifts each edge to its right a tier, however many are there, and not the one to its left",
+  title: "In the Work it is laid, Temper lifts each tool to its right a level, however many are there, and not the one to its left",
   teaches: [],
   setup: {
     ...STILL,
@@ -297,7 +297,7 @@ const TEMPER_SET: ModuleExample = {
 // with an edge added to the right (2026-12-23). The Work fires them there.
 const TEMPER_FORECAST: ModuleExample = {
   id: "temper-forecast",
-  title: "Before Work, the forecast shows each edge at the tier it will fire, Temper's lift in it",
+  title: "Before Work, the forecast shows each tool at the level it will activate, Temper's lift in it",
   teaches: [],
   setup: {
     ...STILL,

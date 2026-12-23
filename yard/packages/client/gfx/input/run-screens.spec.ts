@@ -170,13 +170,13 @@ test("between fights a symbol's words open: a hover at 1440, a long press with a
   await loadFrame(page, [frameObs(["screen:office"], (o) => o.screen.view === "board" && o.screen.leads.some((l) => l.pays.length > 0)).id]);
   await page.keyboard.press("f");
   await page.locator("[data-region=leads] [data-pay-gold]").first().hover();
-  await expect(tip).toHaveAttribute("data-tip-open", /gold$/);
+  await expect(tip).toHaveAttribute("data-tip-open", /^\$/);
   await page.mouse.move(2, 2);
   await expect(tip).toHaveCount(0);
   // The days off left on the map, with the mouse.
   await onMap(frameObs(["screen:office"], (o) => o.screen.view === "board" && o.screen.leads.length > 0 && o.legal.some((l) => l.action.t === "offDuty")).id);
-  await page.locator("[data-off-duty-left]").hover();
-  await expect(tip).toHaveAttribute("data-tip-open", /days? off left$/);
+  await page.locator("[data-days-off]").hover();
+  await expect(tip).toContainText(/days? off left/);
   await page.mouse.move(2, 2);
   await expect(tip).toHaveCount(0);
   // The Fence: a ware the player cannot pay for says how much more it needs.
@@ -196,8 +196,8 @@ test("between fights a symbol's words open: a hover at 1440, a long press with a
   await expect(tip).toHaveAttribute("data-pinned", "true");
   // The padlock's reason, in the words table's sentence (BUILD-WORDS W4).
   await expect(tip).toContainText(offDutyWhyNot(observe(noir, closed).screen as BoardView));
-  await press("[data-off-duty-left]");
-  await expect(tip).toHaveAttribute("data-tip-open", /days? off left$/);
+  await press("[data-days-off]");
+  await expect(tip).toContainText(/days? off left/);
   expect(errors).toEqual([]);
 });
 

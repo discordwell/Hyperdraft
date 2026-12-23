@@ -187,7 +187,8 @@ export function openFence(sim: Sim): void {
  * Attack"); never the last copy of a card its def keeps (content `kept`); and never a basic card (content `basic`).
  */
 export function removable(game: Game, run: RunState) {
-  const deck = deckCards(run);
+  // In a fight the run's cards also hold what is gone as it ends: the copies made for it, and a card already lost for good. None of them is the Attack she keeps.
+  const deck = deckCards(run).filter((c) => c.lifetime !== "encounter");
   const may = removableAt(game, deck);
   return deck.filter((_, i) => may[i]);
 }

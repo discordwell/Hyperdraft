@@ -31,7 +31,7 @@
 //                      each card offered, or none (src/trial-draft.ts), or deck: by trials too, and a deck that is chosen
 //                      from a collection made better by them between fights (src/deck-trials.ts). --draft own: strongest by its own choice, whatever
 //                      was measured
-//   --opens CARD       takes that card at the run's first choice wherever it is laid out there, whatever the player would
+//   --opens THING      takes that card or relic at the run's first choice wherever it is laid out there, whatever the player would
 //                      (src/opening.ts), and plays on as it is: what an opening is worth to one that passes it over
 //   --seeds POOL       dev or confirm; --from K starts K seeds in (default 0); --runs N (default 20)
 //   --acts             each row says, turn by turn, what there was to do, what was done and what the foes did, and every

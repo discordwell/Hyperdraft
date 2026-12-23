@@ -31,7 +31,7 @@ import type { Change } from "./event.ts";
 import { changes } from "./found.tsx";
 import { cardFrame } from "./skin.tsx";
 import type { Faced } from "./table.tsx";
-import { faceFor, faceOf, playedGame, raisedTier, raisesTo } from "./table.tsx";
+import { faceOf, playedGame, raisedTier, raisesTo } from "./table.tsx";
 
 /** The forge's raise of a card that rises more than a tier (`CardFaceView.upgrade` is one tier's); undefined for any other. */
 function risesPast(c: CardFaceView, o: Observation): { readonly tier: number; readonly text: string } | undefined {
@@ -239,7 +239,6 @@ export function inDrawer<P extends object>(V: ComponentType<P>): ComponentType<P
  * closes it (`close`).
  */
 function RaisedFace(props: { readonly faced: Faced; readonly uid: number; readonly tier: number; readonly w: number; readonly h: number; readonly side: PeekSide; readonly style: CSSProperties; readonly box: (el: HTMLDivElement | null) => void; readonly close: () => void }) {
-  const names = useSnap().shell.settings.labels;
   const tip = useTip(props.faced.said);
   const mark: CSSProperties =
     props.side === "right" ? { left: -PEEK_GAP, top: 0, bottom: 0, width: PEEK_GAP } : props.side === "left" ? { right: -PEEK_GAP, top: 0, bottom: 0, width: PEEK_GAP } : { left: 0, right: 0, bottom: -PEEK_GAP, height: PEEK_GAP };
@@ -265,7 +264,7 @@ function RaisedFace(props: { readonly faced: Faced; readonly uid: number; readon
       }}
       style={{ position: "absolute", width: props.w, height: props.h, zIndex: "calc(var(--z-dialog) + 1)", borderRadius: "var(--radius-card)", boxShadow: "var(--shadow-hard)", outline: "var(--stroke) solid var(--focus)", outlineOffset: 3, ...cardFrame(props.tier), ...props.style }}
     >
-      <Card face={faceFor(props.faced.face, names)} w={props.w} h={props.h} zone="peek" tips kindWord={false} />
+      <Card face={props.faced.face} w={props.w} h={props.h} zone="peek" tips kindWord={false} />
       <span aria-hidden="true" style={{ position: "absolute", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", ...mark }}>
         <Glyph name="peek" size={14} />
       </span>

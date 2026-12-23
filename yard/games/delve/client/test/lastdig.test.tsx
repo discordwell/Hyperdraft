@@ -17,9 +17,10 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import type { CourseRun } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
-import { clearOf, digFrame, digRoom, dugOf, hollowWords, paintDigAhead } from "../lastdig.tsx";
+import { clearOf, digFrame, digRoom, dugOf, hollowWords, pictured } from "../lastdig.tsx";
 import { besideHer } from "../frame/herself.tsx";
 import { overBelt } from "../frame/room.ts";
+import { paintAhead } from "../painted.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
 import { CONTROL, FRAME, VALUE } from "../shape.tsx";
 import { INK } from "../skin.tsx";
@@ -173,9 +174,9 @@ describe("the page of a run's dig", () => {
     try {
       for (const s of [won, lost]) {
         const o = engine.observe(s), dug = dugOf(o)!, reached = dug.won ? ACTS - 1 : dug.hollows.at(-1)!.act, b = BOXES[0]!;
-        const room = digRoom(overBelt(b.size, "desk"), besideHer(b).from, "desk", reached, false)!;
+        const room = digRoom(overBelt(b.size, "desk"), besideHer(b).from, "desk", reached, false, dug.won)!;
         expect(pageOf(s, b)).not.toContain("data-drawn");
-        paintDigAhead(digFrame(room, "desk", b.scale, reached), dug);
+        paintAhead(pictured(digFrame(room, "desk", b.scale, reached).frame, dug));
         for (let i = 0; i < work.length; i++) work[i]!();
         expect(pageOf(s, b)).toContain('data-region="last-dig" data-drawn=""');
       }

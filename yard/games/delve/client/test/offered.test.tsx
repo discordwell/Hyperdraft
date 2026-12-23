@@ -34,7 +34,7 @@ const save = (id: string): DelveState => structuredClone(scripted.find((f) => f.
 describe("the pictures asked for on the title", () => {
   it("are those of the lesson's cards and the first hand's before any other, at a hand's size, and then every card's there is", () => {
     for (const { size } of [DESK, PHONE]) {
-      const asks = askedFirst(size, 1), at = (card: string) => asks.findIndex((a) => a.key === stillAt(card, handCardOf(size.w, size.h, false).w, 1));
+      const asks = askedFirst(size, 1), at = (card: string) => asks.findIndex((a) => a.key === stillAt(card, handCardOf(size.w, size.h).w, 1));
       const lesson = LESSON_STEPS.flatMap((step) => Object.values(lessonBoard(step).run.deck).map((c) => c.card as string));
       const first = Object.values(firstFight(1).inner.run.deck).map((c) => c.card as string);
       for (const card of [...lesson, ...first]) expect(asks[at(card)]?.when, card).toBe("next");

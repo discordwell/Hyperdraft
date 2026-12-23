@@ -3,7 +3,7 @@
 // 2026-12-23, as asked, after a stranger ("'+1, 4 this fight, 16, 24, 34, 46' on one yellow board. I had to point at it to
 // understand it."): "one look says what a press gives and what it feeds": in the hole its two words and the one thing it
 // gives now, and beside it he who waits with the act's boss, "his own size and his teeth growing with each press, with one
-// number on him". What it goes by, and what each press to come makes of him, is its tooltip's.
+// number on him, the one that hurts". What it goes by, and what each press to come makes of him, is its tooltip's.
 // A press is seen: Wren digs a course out of the ground at her feet (skin/digs.ts), its ore flies to her tin, and what
 // the noise wakes hears it; only then does he who waits grow.
 
@@ -63,15 +63,15 @@ const listed = (ns: readonly number[]): string => `${ns.slice(0, -1).join(", ")}
 
 /** What a press does, in words: the ore, who waits for it and when he comes in, and how often more she may. */
 export function digOnWords(f: OpenFace): string {
-  if (f.left === 0) return "This face is dug out.";
+  if (f.left === 0) return "This seam is dug out.";
   const { who, was } = f.more;
   const goes = was === null ? `Its noise wakes ${oneOf(who.name)} with ${who.hp} health, which waits with ${f.boss} and steps in front of him ${stepsInWords(noiseTuning(game))}.` : `The ${was.name} waiting with ${f.boss} comes with ${who.hp} health, not ${was.hp}${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.`;
   const grown = was === null ? "" : grewWords(f.grew, was, f.boss);
-  return `${grown === "" ? "" : `${grown} `}Take ${digOnOreWords(f)} at ${f.loud} noise. ${goes} You can do this ${timesWord(f.left)}${f.made > 0 ? " more" : ""} here${f.left > 1 ? `, to ${listed(f.steps)} health` : ""}. Once you take or skip what's offered, you leave the face.`;
+  return `${grown === "" ? "" : `${grown} `}Take ${digOnOreWords(f)} at ${f.loud} noise. ${goes} You can do this ${timesWord(f.left)}${f.made > 0 ? " more" : ""} here${f.left > 1 ? `, to ${listed(f.steps)} health` : ""}. Once you take or skip what's offered, you leave the seam.`;
 }
 
 /** What Skip's tooltip adds while she may still dig on and the choice is the page's last (2026-12-23: a first-time player lost the face to it, and nothing had said so). */
-export const leavesFace = (f: OpenFace | undefined): string => (f !== undefined && f.left > 0 && f.last === true ? " You leave the face, so you can't dig on." : "");
+export const leavesFace = (f: OpenFace | undefined): string => (f !== undefined && f.left > 0 && f.last === true ? " You leave the seam, so you can't dig on." : "");
 
 /** How long its ore flies to her tin, in slow moves of the shell's (320 ms). */
 const ORE_FLIES = 2.4;
@@ -150,9 +150,9 @@ export function fedOn(hp: number, own: number, form: "desk" | "phone"): { readon
 }
 
 /**
- * He whom the digs feed, by the hole: as large as his health makes him, which is the one number on him. Before anybody
- * waits he is a shade, with the health he comes with. The heart is the foes' own: with Wren's a fresh player had read it as
- * health for her (2026-12-22). `was`: the health he had, as he takes in a dig.
+ * He whom the digs feed, by the hole: as large as his health makes him, and "one number on him, the one that hurts" (asked
+ * for, 2026-12-23): his blow, under the sign it has over his head in the fight. Before anybody waits he is a shade, as he
+ * comes. `was`: the health he had, as he takes in a dig.
  */
 function Fed(props: { readonly who: ArrivalView; readonly own: number; readonly form: "desk" | "phone"; readonly shade: boolean; readonly was: number | null }) {
   const { who, own, form, shade, was } = props, { h, teeth } = fedOn(who.hp, own, form), { px } = TALL[form];
@@ -163,8 +163,8 @@ function Fed(props: { readonly who: ArrivalView; readonly own: number; readonly 
         <Art artKey={doingArt(art, teeth === 0 ? null : `fed${teeth}`)} w={w} h={h} fit="contain" />
       </span>
       <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, marginTop: -2, padding: form === "phone" ? "1px 4px" : "2px 8px", background: "var(--plate)", color: "var(--paper)", borderRadius: 4, fontSize: px, lineHeight: 1 }}>
-        <Glyph name="foe-health" size={px - 2} />
-        {who.hp}
+        <Glyph name="hit" size={px} />
+        {who.hit}
       </span>
     </span>
   );

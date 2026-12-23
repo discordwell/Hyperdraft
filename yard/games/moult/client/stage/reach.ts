@@ -1,6 +1,8 @@
 // How far a beast stands out before its feet and behind them, for its height: as far as its picture goes, but for those
 // that are all leg, feeler or beam, whose ends may lie over whoever is beside them and off the page.
 
+// SHED, BARE and PLATED below measure the pictures as this file is loaded: the painted ones have to be there by then.
+import "./bestiary.ts";
 import { beastOf } from "./beasts.ts";
 import { reachOf as whole, standIn } from "./outline.ts";
 import { PICTURES } from "./pictures.ts";

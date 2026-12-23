@@ -193,7 +193,7 @@ describe("what a keepsake asks of a run is worked out once", () => {
 // The owner, 2026-12-22 (BRIEF 5.104), of gifts with drawbacks: "it would be nice to be able to avoid taking them if we desire".
 describe("an event and a dug hole, which give a keepsake before it is read", () => {
   /** What a keepsake's words say where it costs something. */
-  const COSTS = /\brings\b|makes \d+ noise|noise level|levels higher|wakes one thing more|no longer|join(s)? your deck|Every foe gains Rise|prices are .* as high/;
+  const COSTS = /makes \d+ noise|for \d+ noise|sizes? bigger|one more thing wakes|no longer|join(s)? your deck|Every foe gains Rise|prices are .* as high/;
 
   it("never give one with a price of its own; a hard fight, where it is read and may be left, still offers each", () => {
     const below = (Object.keys(KEEPSAKE_WORDS) as CourseKeepsake[]).filter((k) => game.content.relics[keepsakeId(k) as never] !== undefined && (game.content.relics[keepsakeId(k) as never] as { readonly rarity: string }).rarity !== "boss");

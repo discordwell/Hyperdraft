@@ -32,9 +32,9 @@ const dugSince = ({ c, me }: Pick<FoeCtx, "c" | "me">): number => oreDugOf(c) - 
 export const maren: Foe = {
   says: (hard) => `Each turn all that stands on your course moves a block right, and off the end. Some turns he lays ${STEPS} steps there, and next turn treads each one left: ${TREADS_FOR[hard ? 1 : 0]}, past walls. Each ore you dig takes ${ORE_OFF_BREAK} off his ${BREAK}.`,
   more: [
-    "It all moves at once, before his blow, whether or not things touch. What lies flat moves too, and a wall keeps its health.",
+    "It all moves at once, before his blow, whether or not things touch. A wall that is down moves too, and a wall keeps its health.",
     "What has fallen off is thrown down like anything else. Things beside the course do not move, and a card that leaves its block after the Work is gone before he pushes.",
-    `He lays his steps after each of these moves: ${[...LAYS].join(", ")}. They lie on the free blocks nearest you, and none where the course is full. A card that digs breaks a stone and fires. Any other card laid on one breaks it and does not fire.`,
+    `He lays his steps after each of these moves: ${[...LAYS].join(", ")}. They lie on the free blocks nearest you, and none where the course is full. A card that digs breaks a stone and activates. Any other card laid on one breaks it and does not activate.`,
     "He treads them before anything moves. Each is a blow of its own: your Guard meets it, your walls do not, and his Rise adds to it. Then the stone is gone.",
     "When he loses his move, nothing moves, and his steps lie there until his next one.",
     `All the ore you have dug since his last ${BREAK} counts, or since the fight began, from the seam or shaken loose. What his Rise adds stays.`,

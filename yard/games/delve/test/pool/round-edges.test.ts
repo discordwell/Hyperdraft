@@ -227,21 +227,21 @@ describe("the quarry's cards, at every tier", () => {
 
 describe("the faces, at stone, as the game says them", () => {
   const FACES: Partial<Record<KindKey, string>> = {
-    drawedge: "The next card is an edge this Work, counts as one more and gains a tier.",
-    hatchet: "Edge. Hit the farthest foe for 10. If that fells it, the Hatchet fires again.",
-    sledge: "Edge. Hit every foe for 15. Counts as two edges.",
-    crowbar: "Edge. Hit the front foe for 15. What is left hits the next foe twice as hard, and so on.",
-    hone: "The next card gains a tier each fire, all fight.",
-    mark: "Frees its block. After a Work with a later edge, edges gain a tier all fight. When laid, noise 2.",
-    wedge: "The front foe gains 5 Cracks. Each hit of the next card gives its foe 5 more.",
-    scoring: "Edge. Hit the front foe for 5. The next card's first hit gives as many Cracks as it deals.",
-    bar: "Stays. The front foe gains 2 Cracks. Edges to its right hit for +1 per Cracks.",
-    drillline: "Every foe gains 2 Cracks per edge you lay this Work.",
-    featherplug: "Every foe gains 5 Cracks, then its Cracks double. Noise 3.",
-    shatter: "Hit the front foe for 3 times its Cracks. It loses them all.",
-    runcrack: "The front foe gains 2 Cracks, then every other foe gains as many as it holds.",
-    sap: "The front foe gains 2 Undermined. Hit it for 5 per Undermined.",
-    peg: "The front foe loses all its Rise, and you gain it. Then hit it for 5.",
+    drawedge: "The next card gains a level and counts as one more tool.",
+    hatchet: "Hit the last foe for 10. If it falls, hit again.",
+    sledge: "Hit every foe for 15. Counts as two tools.",
+    crowbar: "Hit 15. What is left over hits the next foe twice as hard, and so on.",
+    hone: "The next card gains a level each time it activates, all fight.",
+    mark: "Each turn you lay a tool, all tools gain a level. Noise 2.",
+    wedge: "Give 5 Cracks. Each hit of the next card gives 5 more.",
+    scoring: "Hit 5. The next card's first hit also gives that many Cracks.",
+    bar: "Give 2 Cracks each turn. Tools to its right hit +1 per Crack.",
+    drillline: "Give every foe 2 Cracks per tool you lay this turn.",
+    featherplug: "Give every foe 5 Cracks, then double its Cracks. Noise 3.",
+    shatter: "Hit 3 per Crack. The foe loses them.",
+    runcrack: "Give 2 Cracks. Every other foe gains as many as the front one has.",
+    sap: "Hit 5 per Undermined, after giving 2 more.",
+    peg: "Hit 5 plus the front foe's Rise, which you take.",
   };
   it.each(Object.entries(FACES))("%s", (key, face) => {
     const say = (t: number): string => courseText(KINDS[key as KindKey].course, t, COURSE_TUNING, undefined, undefined, undefined, KINDS[key as KindKey].name);

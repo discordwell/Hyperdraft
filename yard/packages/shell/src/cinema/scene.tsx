@@ -69,6 +69,8 @@ export interface Cinema {
   makeShots?():Shots;
   /** Whoever strikes goes before the row, and whoever is on his way home or to his place goes behind it, a little smaller and darker, so none goes through another. */
   clears?:boolean;
+  /** How near the eye the ground lies that everybody stands on, in the world's units: 0, where the actors are drawn, to 5. The picture travels along it (game.ts `StageScene.travels`), and what is further off moves less. Absent: 0. */
+  ground?:number;
   makeCast(key:string): Cast;
   rim:number;
   key:number;
@@ -455,8 +457,10 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     for (const one of hidden) one.visible = true;
   }
   let shaken = false;
-  /** Draws the picture. `jolt`: how far it is pushed in for a blow, 0 to 1; `quake`: how far it is out of its place, right and down, as shares of its width and height. */
-  function draw(time:number, jolt=0, quake:readonly [right:number,down:number]=[0,0], mood?:Readonly<Record<string,number>>, says?:StageScene["scenery"]) {
+  /** Draws the picture. `jolt`: how far it is pushed in for a blow, 0 to 1; `quake`: how far it is out of its place, right and down, as shares of its width and height; `along`: how far to the right it is seen from, in the actors' units. */
+  function draw(time:number, jolt=0, quake:readonly [right:number,down:number]=[0,0], mood?:Readonly<Record<string,number>>, says?:StageScene["scenery"], along=0) {
+    camera.position.x = along;
+    seaCamera.position.x = along * (seaCamera.position.z-(style.ground ?? 0))/seaCamera.position.z;
     if (shaken || quake[0] !== 0 || quake[1] !== 0) {
       shaken = quake[0] !== 0 || quake[1] !== 0;
       for (const eye of [seaCamera,camera]) {

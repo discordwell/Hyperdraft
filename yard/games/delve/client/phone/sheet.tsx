@@ -7,7 +7,6 @@
 import type { CSSProperties } from "react";
 import { createContext, useEffect, useRef, useState } from "react";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
-import { useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { Tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -17,7 +16,7 @@ import { CardPage } from "../../../../packages/shell/src/ui/card/page.tsx";
 import { tierName } from "../../mechanics/course/words.ts";
 import { cardFrame } from "../skin.tsx";
 import type { Faced } from "../table.tsx";
-import { faceFor, withoutPeek } from "../table.tsx";
+import { withoutPeek } from "../table.tsx";
 import { SHEET_RULES_PX, SHEET_TITLE_PX, noteHolds, phoneCardSheet, sheetHolds } from "./fight.tsx";
 import { RULES_LEAST, TAP, TEXT_LEAST } from "./rect.tsx";
 
@@ -72,7 +71,6 @@ export function closeShutsWords(win: EventTarget, isClose: (e: Event) => boolean
 
 /** A card's sheet in `room` (page coordinates of the app's box). */
 export function PhoneSheet(props: SheetProps) {
-  const names = useSnap().shell.settings.labels;
   const [up, setUp] = useState(false);
   const closeTip = useTip(SHEET_CLOSE);
   const closeEl = useRef<HTMLButtonElement | null>(null);
@@ -107,7 +105,7 @@ export function PhoneSheet(props: SheetProps) {
     >
       {/* The words a hold opens with the sheet stand clear of its face (peek.tsx: `takePress` keep). */}
       <div data-sheet-face="" data-tip-clear="" aria-pressed={!up} onClick={() => setUp(false)} style={{ ...rel(s.face), borderRadius: "var(--radius-card)", ...cardFrame(props.tier), outline: up ? "none" : "var(--stroke) solid var(--focus)", outlineOffset: 2 }}>
-        <Card face={faceFor(props.faced.face, names)} w={s.face.w} h={s.face.h} zone="sheet" kindWord={false} />
+        <Card face={props.faced.face} w={s.face.w} h={s.face.h} zone="sheet" kindWord={false} />
       </div>
       {props.note !== undefined && s.note !== null && <SheetNoteWords note={props.note} px={noteHolds(s.note, props.note.title, props.note.line) ?? RULES_LEAST} style={rel(s.note)} />}
       <div data-sheet-words="" style={{ ...rel(s.words), overflowY: "auto", color: "var(--paper)" }}>
@@ -123,7 +121,7 @@ export function PhoneSheet(props: SheetProps) {
       </div>
       {props.raised !== null && (
         <div {...peekTip} role="button" aria-pressed={up} data-region="peek" data-peek-of={String(props.uid)} data-peek-tier={String(props.raised.tier)} onClick={() => setUp(true)} style={{ ...rel(s.peek), borderRadius: "var(--radius-card)", ...cardFrame(props.raised.tier), outline: up ? "var(--stroke) solid var(--focus)" : "none", outlineOffset: 2 }}>
-          <Card face={faceFor(props.raised.face, names)} w={s.peek.w} h={s.peek.h} zone="peek" kindWord={false} />
+          <Card face={props.raised.face} w={s.peek.w} h={s.peek.h} zone="peek" kindWord={false} />
           <span aria-hidden="true" data-peek-badge="" style={{ position: "absolute", left: "50%", top: -10, width: 22, height: 22, transform: "translateX(-50%)", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--paper)", border: "var(--stroke) solid var(--focus)", pointerEvents: "none" }}>
             <Glyph name="peek" size={14} />
           </span>

@@ -31,26 +31,41 @@ export const voice = {
   /** a card is laid in part j: she draws breath for it. k: 0.5 it fills, 1 it is ready, and its notes are heard far off, as they will sound */
   breath(j, k, p) { if (!on) return; if (A.currentTime - last > 0.12) { wind(200, k > 0.9 ? 900 : 520, k > 0.9 ? 1.1 : 0.8, 0.06, p * 0.4); last = A.currentTime } for (const i of share(j).slice(0, k > 0.9 ? 3 : 1)) pipe(notes[i], 0.25 + 0.05 * i / 3, k > 0.9 ? 0.7 : 0.25, k > 0.9 ? 0.015 : 0.016, { w: 'flute', p: p * 0.4, attack: 0.25, bright: 1100, wet: 1.4, release: 0.4, air: 0 }) },
   /** the house lights go down and the chests fill; then nothing at all for a moment */
-  hush(sec) { if (!on) return; notes = voicing(CHORDS[chord++ % (CHORDS.length - 1)]); /* the last one, home, is kept for the first lamp */ wind(240, 1200, Math.max(0.12, sec - 0.18), 0.12) },
+  hush(sec) { if (!on) return; notes = voicing(CHORDS[chord++ % (CHORDS.length - 1)]); /* the last one, home, is kept for the wall */ wind(240, 1200, Math.max(0.12, sec - 0.18), 0.12) },
   /** part j of 7 fires, `left` seconds before the last one has: they all end together. again: its notes stand already, and only the gun is heard */
   gun(j, p, left, last1, again) {
     if (!on) return; const q = j / 6, hold = left + 1.5; if (!again) for (const i of share(j)) { const u = i / (VOICES - 1); pipe(notes[i], 0.02, hold, 0.056 + 0.052 * u * u, { w: 'reed', p: p * 0.5, attack: 0.02, bright: 2700 - 1100 * u, release: 0.75, wet: 0.9, air: 0.2 }) }
     boom(0, (0.16 + 0.24 * q * q) * (again ? 0.6 : 1), 72 - 32 * q, p * 0.5); if (last1) { if (j === 6) { boom(0.03, 0.50, 41, 0); pipe(notes[VOICES - 1] + 12, 0.02, 1.8, 0.085, { w: 'reed', attack: 0.05, bright: 1300, release: 1.0, air: 0 }) } const t = A.currentTime + 0.5, n = A.createBufferSource(), g = gain(0, out); n.buffer = white; n.loop = true; n.connect(filt('highpass', 3600, 0.3, g)); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.012, t + 0.9); g.gain.setTargetAtTime(0, t + 1.2, 1.3); n.start(t); n.stop(t + 8) }
   },
-  /** The first lamp, all of it, from the press: when = the seconds of ../pieces/dawn.js. The home chord from her deepest pipe up, both her sides, then whole; it stops; and when the lamp takes, the one pipe that plays the hour. Gives a way to stop it. */
-  dawn(when) {
-    if (!on) return () => {}; const N = voicing(CHORDS.at(-1)), T = A.currentTime, was = out, all = out = gain(1, was), end = when.stop
-    wind(170, 900, when.first, 0.10)
-    for (let j = 6; j >= 0; j--) { const at = when.first + when.each * (6 - j); for (const i of share(j)) { const u = i / (VOICES - 1); for (const s of [-1, 1]) pipe(N[i], at + (s > 0 ? 0.03 : 0), end - at, 0.020 + 0.030 * u * u, { w: 'reed', p: s * 0.45, attack: 0.10, bright: 2300 - 900 * u, release: 0.32, wet: 0.7, air: 0.1 }) } boom(at, 0.07 + 0.10 * j / 6, 60 - 22 * j / 6, 0) }
-    // whole: the octaves above and under it, and it goes on growing until it stops
-    for (const [i, k] of [[0, 0.018], [2, 0.020], [4, 0.022], [6, 0.022], [9, 0.026], [12, 0.034], [17, 0.075]]) pipe(N[i] + (i > 8 ? 0 : 12), when.whole, end - when.whole, k, { w: 'principal', attack: 1.6, bright: 4200, release: 0.32, wet: 0.7, air: 0 })
-    pipe(26, when.whole, end - when.whole, 0.12, { w: 'reed', attack: 0.5, bright: 700, release: 0.4, air: 0 }); boom(when.whole, 0.5, 37, 0)
-    all.gain.setValueAtTime(0.9, T); all.gain.setValueAtTime(0.9, T + when.whole); all.gain.linearRampToValueAtTime(1.25, T + end); all.gain.setValueAtTime(1, T + end + 1.2)
-    // the lamp takes: it catches twice, and then it is there
-    boom(when.takes - 0.55, 0.05, 90, 0.3); boom(when.takes - 0.2, 0.07, 80, 0.3); boom(when.takes, 0.22, 46, 0.3)
-    pipe(74, when.hour, 3.4, 0.050, { w: 'flute', attack: 0.12, bright: 1900, wet: 1.3, release: 0.7, air: 0.12, p: 0.2 })
-    // and as the light walks down her, her sides join it one after the other, as quietly as they can
-    for (let j = 0; j < 7; j++) for (const i of share(j)) pipe(N[i], when.bow + (when.stern - when.bow) * (j + 0.4) / 7, when.end - when.bow - (when.stern - when.bow) * j / 7 + 1.5, 0.011 + 0.006 * i / VOICES, { w: 'flute', p: 0.5 - j / 6, attack: 1.4, bright: 1200, wet: 1.2, release: 2.2, air: 0 })
+  /** The wall, all of it, from the press: when = the seconds of ../pieces/wall.js. Her chests fill as they do for no fight; her guns speak one after the other from her stern, each part of her with its notes of the home chord, until it stands; then all of them at once, and it stops. Nothing. It comes back up through her deck from very far down, the ice cracks from one end to the other, and what was a wall comes down. At the end the same chord, as quiet as she can. Gives a way to stop it. */
+  wall(when) {
+    if (!on) return () => {}; const N = voicing(CHORDS.at(-1)), T = A.currentTime, was = out, all = out = gain(1, was), end = when.stop, back = when.back, r = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return v - Math.floor(v) }
+    /** noise through a filter that goes from f0 to f1; curve: [[seconds from the press, how loud], ...] */
+    const air = (type, q, f0, f1, curve, p = 0, wet = 0.4) => { const a = T + curve[0][0], b = T + curve.at(-1)[0], g = gain(0, pan(p, out)), l = filt(type, f0, q, g), n = A.createBufferSource(); g.connect(gain(wet, hall)); n.buffer = white; n.loop = true; n.connect(l); l.frequency.setValueAtTime(f0, a); l.frequency.exponentialRampToValueAtTime(f1, b); g.gain.setValueAtTime(curve[0][1], a); for (const [t, k] of curve) g.gain.linearRampToValueAtTime(k, T + t); n.start(a, r(a, 1) * 2); n.stop(b + 0.05) }
+    /** ice that cracks far off is heard from the top down: the high of it comes first */
+    const ping = (at, k, f, p) => { const t = T + at, o = gain(0, pan(p, out)), s = A.createOscillator(); o.connect(gain(1.1, hall)); s.connect(o); s.frequency.setValueAtTime(f, t); s.frequency.exponentialRampToValueAtTime(f * 0.13, t + 0.05); s.frequency.exponentialRampToValueAtTime(f * 0.05, t + 0.30); o.gain.setValueAtTime(0, t); o.gain.linearRampToValueAtTime(k, t + 0.002); o.gain.exponentialRampToValueAtTime(0.0005, t + 0.34); s.start(t); s.stop(t + 0.36); air('highpass', 0.5, 2200, 1400, [[at, k * 1.6], [at + 0.012, k * 1.2], [at + 0.09, 0]], p, 0.8) }
+    // every needle round to forty: a tick for each ten it passes, and the wind in her chests behind them
+    for (let i = 0; i < 96; i++) { const at = when.needles + 0.3 + (when.guns - when.needles - 0.9) * Math.sqrt(r(i, 1) * 0.96 + 0.04); air('bandpass', 9, 2300 + 2100 * r(i, 2), 2000, [[at, 0.34 + 0.24 * r(i, 3)], [at + 0.022, 0]], r(i, 4) * 1.4 - 0.7, 0.15) }
+    air('bandpass', 0.9, 130, 1700, [[0.1, 0], [when.guns - 0.5, 0.15], [when.guns - 0.12, 0]]); pipe(26, 0.4, when.guns - 0.6, 0.055, { w: 'principal', attack: 2.8, bright: 240, release: 0.05, air: 0 })
+    // from her stern to her bow, and each part holds what it has begun
+    for (let j = 6; j >= 0; j--) { const at = when.guns + (when.all - when.guns - 0.35) * (1 - (1 - (6 - j) / 7) ** 1.8); for (const i of share(j)) { const u = i / (VOICES - 1); pipe(N[i], at, end - at, 0.046 + 0.054 * u * u, { w: 'reed', p: 0.6 - 1.2 * j / 6, attack: 0.06, bright: 2300 - 900 * u, release: 0.12, wet: 0.45, air: 0.15 }) } }
+    for (let i = 0; i < 34; i++) { const u = i / 33, at = when.guns + (when.all - when.guns - 0.35) * (1 - (1 - u) ** 1.8), p = u * 1.2 - 0.6; boom(at, 0.21 - 0.06 * u, 34 + 22 * u + 3 * r(i, 5), p); if (i % 3 === 0) boom(at + 0.42 + 0.9 * r(i, 6) * 0.2, 0.05, 30, p * 0.5) }
+    // all of them at once, four times over, with the octaves above and under the chord
+    for (const [i, k] of [[0, 0.036], [2, 0.044], [4, 0.048], [6, 0.050], [9, 0.056], [12, 0.070], [17, 0.12]]) pipe(N[i] + (i > 8 ? 0 : 12), when.all, end - when.all, k, { w: 'reed', attack: 0.03, bright: 3600, release: 0.10, wet: 0.45, air: 0 })
+    pipe(26, when.all, end - when.all, 0.15, { w: 'reed', attack: 0.03, bright: 800, release: 0.12, air: 0 }); for (let n = 0; n < 4; n++) for (const [d, k, f] of [[0, 0.62, 31], [0.05, 0.34, 47], [0.11, 0.30, 26]]) boom(when.all + n * 0.33 + d, k, f, (n % 2 ? 0.3 : -0.3) * (d ? 1 : 0))
+    air('lowpass', 0.6, 900, 160, [[when.all, 0], [when.all + 0.05, 0.42], [end, 0.34], [end + 0.25, 0]])
+    all.gain.setValueAtTime(0.80, T); all.gain.setValueAtTime(0.80, T + when.all - 0.02); all.gain.linearRampToValueAtTime(1.35, T + when.all); all.gain.setValueAtTime(1.35, T + end + 0.3); all.gain.linearRampToValueAtTime(1, T + end + 1)
+    // nothing. And then, from the bottom of her
+    air('lowpass', 0.8, 42, 120, [[back - 0.35, 0], [back + 0.9, 1.5], [when.crack, 0.9], [when.opens, 1.2], [when.opens + 1.2, 0.8]]); boom(back + 0.25, 0.42, 24, 0)
+    { const t = T + back - 0.2, sec = when.crack - back + 0.9, o = gain(0, out), g = gain(0.6), s = A.createOscillator(); o.connect(gain(0.9, hall)); s.type = 'sawtooth'; s.frequency.setValueAtTime(3, t); s.frequency.linearRampToValueAtTime(9, t + sec * 0.7); s.frequency.linearRampToValueAtTime(5, t + sec); s.connect(g); for (const [f, q, v] of [[47, 20, 1.6], [71, 30, 1.2], [106, 40, 0.9], [159, 46, 0.5]]) g.connect(filt('bandpass', f, q, gain(v, o))); o.gain.setValueAtTime(0, t); o.gain.linearRampToValueAtTime(0.34, t + sec * 0.6); o.gain.linearRampToValueAtTime(0, t + sec); s.start(t); s.stop(t + sec + 0.05) }
+    // the crack: one shot, and then it runs from left to right
+    boom(when.crack, 0.30, 58, -0.8); ping(when.crack, 0.30, 5200, -0.8); for (let i = 1; i < 26; i++) { const u = (i / 26) ** 0.85; ping(when.crack + (when.opens - when.crack) * u + 0.03 * r(i, 7), 0.08 + 0.13 * r(i, 8), 2600 + 3800 * r(i, 9), u * 1.7 - 0.85) }
+    // it opens: what comes down lands late and one after the other, the smallest last
+    boom(when.opens, 0.5, 29, 0); ping(when.opens, 0.26, 3000, 0.1); air('lowpass', 0.7, 300, 95, [[when.opens, 0], [when.opens + 1.6, 0.55], [when.opens + 4.2, 1.0], [when.stands, 0.45], [when.stands + 4.5, 0]], 0, 0.6); air('bandpass', 0.6, 700, 2600, [[when.opens + 0.8, 0], [when.opens + 4.6, 0.10], [when.stands + 5, 0]], 0.1, 0.8)
+    for (let i = 0; i < 22; i++) { const u = Math.sqrt(r(i, 11)), at = when.opens + 1.7 + (when.stands - when.opens - 1.5) * u; boom(at, (0.34 - 0.20 * u) * (0.6 + 0.6 * r(i, 12)), 25 + 24 * r(i, 13), r(i, 14) * 1.2 - 0.6); if (i % 3 === 0) ping(at - 0.2, 0.05, 2200 + 1500 * r(i, 15), r(i, 16) * 1.4 - 0.7) }
+    // and as she goes in, her sides, one part after the other, as quietly as they can; and under them the deepest she has when the ring is seen
+    for (let j = 0; j < 7; j++) for (const i of share(j)) { const at = when.goes + 1.2 + (when.up + 3 - when.goes) * j / 7; pipe(N[i], at, when.end - at + 2, 0.012 + 0.007 * i / VOICES, { w: 'flute', p: 0.5 - j / 6, attack: 1.6, bright: 1300, wet: 1.2, release: 2.4, air: 0 }) }
+    pipe(26, when.up + 2.5, when.end - when.up - 0.5, 0.075, { w: 'principal', attack: 3, bright: 420, release: 2.6, air: 0 }); for (const [m, k] of [[62, 0.013], [69, 0.012], [74, 0.011], [78, 0.010], [81, 0.007]]) pipe(m, when.up + 5, when.end - when.up - 3, k, { w: 'principal', attack: 3.4, bright: 2400, wet: 1.3, release: 2.8, air: 0 })
     out = was; return (soft = 0.4) => all.gain.setTargetAtTime(0, A.currentTime, soft)
   },
   /** iron that groans when so much of it comes round */

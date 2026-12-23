@@ -89,8 +89,8 @@ describe("Temper lifts by its own metal, and once more in every later Work (2026
 
   it("its words say its step at its own metal, in a card's 20 words", () => {
     const said = (own: number) => courseText(KINDS.temper.course, own, { ...COURSE_TUNING, ...shipped });
-    expect(said(STONE)).toBe("Stays. Edges to its right gain a tier, then 1 more each Work. Noise 1 laid or lifting.");
-    expect(said(4)).toContain("Edges to its right gain 8 tiers, then 8 more each Work.");
+    expect(said(STONE)).toBe("Tools to its right gain a level, and 1 more each turn. Noise 1 laid or lifting.");
+    expect(said(4)).toContain("Tools to its right gain 8 levels, and 8 more each turn.");
     for (const own of TIER_NAMES.keys()) expect(said(own).split(" ").length).toBeLessThanOrEqual(20);
   });
 });
@@ -188,17 +188,17 @@ describe("A4 r2: the smith's words (LN445, LN449, LN450, LN451)", () => {
   const say = (data: Parameters<typeof courseText>[0]) => courseText(data, STONE, SHIPPED);
 
   it("each smith card says what it does to what the row shows", () => {
-    expect(say(KINDS.hone.course)).toBe("The next card gains a tier each fire, all fight.");
-    expect(say(KINDS.anvil.course)).toBe("Stays. Every edge to its right fires two tiers higher.");
-    expect(say(KINDS.mark.course)).toBe("Frees its block. After a Work with a later edge, edges gain a tier all fight. When laid, noise 2.");
-    expect(say(KINDS.drawedge.course)).toBe("The next card is an edge this Work, counts as one more and gains a tier.");
-    expect(say(KINDS.edgeonedge.course)).toBe("Edges left in your hand fire too, one per edge in a row to its right.");
-    expect(say(KINDS.heirloom.course)).toMatch(/^Edge\. Hit the front foe for \d+, \+1 tier each fire\. Returns next turn\. The forge raises it two tiers\./);
+    expect(say(KINDS.hone.course)).toBe("The next card gains a level each time it activates, all fight.");
+    expect(say(KINDS.anvil.course)).toBe("Tools to its right gain 2 levels.");
+    expect(say(KINDS.mark.course)).toBe("Each turn you lay a tool, all tools gain a level. Noise 2.");
+    expect(say(KINDS.drawedge.course)).toBe("The next card gains a level and counts as one more tool.");
+    expect(say(KINDS.edgeonedge.course)).toBe("Tools left in hand activate too: one for each tool laid right after it.");
+    expect(say(KINDS.heirloom.course)).toMatch(/^Hit \d+ or dig \d+\. Returns next turn, a level higher\.$/);
   });
 
   it("what Temper counts is said only where it is fewer than every edge, by the metal a card shows", () => {
     expect(edgeBarWords({ ...SHIPPED, temperBar: "every" }, STONE)).toBeNull();
-    expect(edgeBarWords({ ...SHIPPED, temperBar: "raised" }, STONE)).toBe(`Temper counts only the edges of ${TIER_NAMES[STONE + 1]} or better`);
+    expect(edgeBarWords({ ...SHIPPED, temperBar: "raised" }, STONE)).toBe(`Temper counts only the tools of ${TIER_NAMES[STONE + 1]} or better`);
   });
 
   // The regression for LN449 and LN451 (the owner: "We are overloading the word 'work' / I thought it was an upgraded

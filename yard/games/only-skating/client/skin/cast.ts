@@ -53,12 +53,13 @@ function wagonRig(step: Step) {
   const cannon = hull.getObjectByName('cannon')!, chest = strongbox(hull);
   let dead = false;
   const put = (t: number, kick: number, h: number, over: number) => {
-    const lean = h*-.29+.044*kick;
+    // A blow rocks it on its track and no more: it is as heavy as what is in it.
+    const lean = h*-.085+.044*kick;
     const down = tips(over), z = lean*(1-Math.min(1,over*4))-down;
     hull.rotation.set(0, .38-kick*.24, z);
     // It goes over on the edge of its track, which slides out from under it: it comes down where it stood, inside the gate.
     hull.position.y = -.5 + EDGE*Math.abs(Math.sin(z))/198;
-    hull.position.x = .08*h*(1-over) - 52*Math.sin(down)/198;
+    hull.position.x = .03*h*(1-over) - 52*Math.sin(down)/198;
     cannon.position.x = kick*31;
     cannon.rotation.z = -.125+.22*kick-.23*h+.02*Math.sin(t*1.31)+.55*Math.max(0,over*3-2);
     chest.show(t, over);

@@ -52,9 +52,13 @@ describe("a card's kinds by their signs", () => {
       expect(cut(html), k).toBe(cutName(symbols));
       expect(pinned(html), k).toBe(symbols.length < 2 ? undefined : symbols.join(" "));
       const plate = html.slice(html.indexOf("data-card-signs"));
-      // Each drawn, or past three each kind once with how often.
-      if (symbols.length > 3) for (const s of new Set(symbols)) expect(plate, k).toContain(`×${symbols.filter((x) => x === s).length}`);
-      else if (symbols.length > 1) expect(plate.match(/<svg/g)?.length, k).toBe(symbols.length);
+      // Each drawn, or past three each kind once with how often; one of each kind is its signs alone, or the row is wider than the card.
+      const each = new Set(symbols);
+      if (symbols.length > 3 && symbols.length > each.size) for (const s of each) expect(plate, k).toContain(`×${symbols.filter((x) => x === s).length}`);
+      else if (symbols.length > 1) {
+        expect(plate.match(/<svg/g)?.length, k).toBe(symbols.length);
+        expect(plate, k).not.toContain("×");
+      }
     }
     expect(cards.filter((c) => c.symbols.length > 0).length).toBeGreaterThan(80);
   });
