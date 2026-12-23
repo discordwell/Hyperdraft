@@ -13,7 +13,7 @@
 
 import type { Game, Op } from "../../../packages/core/src/index.ts";
 import { opsIn } from "../../../packages/core/src/index.ts";
-import type { GameTerm, GameTerms, Ref, TermKind } from "../../../packages/wiki/src/registry.ts";
+import type { GameTerm, GameTerms, OwnPage, Ref, TermKind } from "../../../packages/wiki/src/registry.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
@@ -360,7 +360,12 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.unknown, "Unknown", "term", ["Unknowns?"], stop.unknown, ["An Unknown hides no cost, and a way you cannot pay for is not shown."], "stop-unknown"),
     row(TERM.kit, "The kit", "term", ["the kit"], "Those you met on the way. They stand with you in the last fight.", ["The kit joins as the last fight opens, as many as your floor has places for.", "The rest of the kit joins as places come free."], ""),
   ];
-  return { game: "pelagic", terms, names: thingNames(g), questions: { ...QUESTIONS, ...cardQuestions(DECK_CARDS) } };
+  // What a sign or a place of the page is, that no text of the game's names: a page, and no word marked in a sentence.
+  const pages: OwnPage[] = [
+    { id: "health", title: "Health", text: "What Maren has left. Every strike that nobody guards against takes it, and when it is gone the run is over.\nIt carries over from fight to fight. A Rest heals it.", asks: ["health", "hp", "life", "heal", "hit points"] },
+    { id: "boss", title: "Boss", text: "The hunter at the foot of an act's map, which every way down leads to. Win, and you go down to the next act.\nIts own rule changes its turns once in the fight.", asks: ["boss", "bosses", "last fight", "end of the act"] },
+  ];
+  return { game: "pelagic", terms, pages, names: thingNames(g), questions: { ...QUESTIONS, ...cardQuestions(DECK_CARDS) } };
 }
 
 /** Pelagic's terms, read from the pack. */

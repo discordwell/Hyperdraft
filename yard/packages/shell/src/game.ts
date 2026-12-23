@@ -2185,6 +2185,23 @@ export type WikiParts<G extends GameShape = GameShape> = {
    * meets, and each foe's key in them, by its id. Absent, or where no 3D is drawn, a page shows the foe's painted idle.
    */
   readonly foes?: { readonly stills: Stills; key(enemy: string): string };
+  /** The panel's own page as the game draws it, in place of the list of its words (`WikiIndex`). Its script may come as the panel opens (app/later.ts). */
+  readonly index?: ComponentType<WikiIndex>;
+  /**
+   * A page as the game draws it, by its id: `sign` stands before its name, in place of the shell's picture, and `body` in
+   * place of its lines, its questions and links as ever under it; null for the shell's own. `hard`: the numbers are Hard's.
+   */
+  page?(id: string, hard: boolean): { readonly sign?: ReactNode; readonly body?: ReactNode } | null;
+};
+
+/** What a game's own front of the panel is handed (`WikiParts.index`): each page is opened by its id (wiki/store.ts `openWiki`). */
+export type WikiIndex = {
+  /** Every page there is now, by its id: what a later act holds is not among them (wiki/pages.ts). */
+  readonly pages: ReadonlySet<string>;
+  /** The foes that have stood in front of the player on this device, as pages (`e:<foe>`). */
+  readonly stood: ReadonlySet<string>;
+  /** The least a control of the panel is high. */
+  readonly tap: number;
 };
 
 // ---------------------------------------------------------------------------

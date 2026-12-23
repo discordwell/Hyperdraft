@@ -1,0 +1,8 @@
+// The part of the client that RULES is drawn with, asked for when RULES is opened (../lore.tsx).
+
+import { dress } from "./style.ts";
+
+export { Front } from "./front.tsx";
+export { FoePage, FoePicture, WordSign } from "./page.tsx";
+
+dress();
