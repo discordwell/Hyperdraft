@@ -292,15 +292,19 @@ export type SpotPay = { readonly for?: Kind } & (
  * fight is over with it. `thing`: what moves on the stage as this is done, where it isn't the row's, or where a step moves
  * something whole (one bell of three, the tram); it goes to `foe` where it is a thing that comes to somebody. `later`: the
  * button says it, and the place does it as her turn ends (`SpotRow.turnEnds`), so a landing in the middle of a turn does not;
- * `takes`: what it takes off one of them then, after the landing has.
+ * `takes`: what it takes off one of them then, after the landing has. `goes`: the one who is gone with it, whatever health
+ * the landing leaves him.
  */
-export type SpotDid = { readonly n: number; readonly says: string; readonly name?: string; readonly thing?: string; readonly foe?: number; readonly later?: true; readonly takes?: { readonly foe: number; readonly n: number }; readonly step?: true; readonly ends?: true; readonly pays?: readonly SpotPay[] };
+export type SpotDid = { readonly n: number; readonly says: string; readonly name?: string; readonly thing?: string; readonly foe?: number; readonly goes?: number; readonly later?: true; readonly takes?: { readonly foe: number; readonly n: number }; readonly step?: true; readonly ends?: true; readonly pays?: readonly SpotPay[] };
 
 /**
  * Where a spot's trick stands in a fight: open until it is done or can't be any more; the row's own count and list
  * (steps left, which shelves are down); what it has paid the run so far, in coin's worth (the test player's).
  */
 export type SpotNow = { readonly key: string; state: "open" | "done" | "gone"; n: number; on: number[]; won: number };
+
+/** Those who step in together, by name with how many. */
+export type Lot = readonly { readonly name: string; readonly n: number }[];
 
 /** The trick as a screen reads it, its sentence and its exact rule at the run's difficulty: how far along each thing on the stage is as the page rests, 0 to 1, by its name there, and what stands now in a few words, or null. */
 export type SpotTrickView = {
@@ -324,6 +328,13 @@ export type SpotTrickView = {
 
 /** What the place turns a foe's hit into, by its picture: `plate`, he takes `n` off somebody of his own in place of her health. */
 export type SpotSign = { readonly foe: number; readonly does: "plate"; readonly n: number; readonly says: string };
+
+/**
+ * What one who steps into the cleared room does as he comes (`line/arrives.ts`), in the word his kind has for it: `n` of it, 0
+ * for nothing as the line stands; the kind of trick or the card it is about; what it goes by, and what a landing now would bring,
+ * a sentence each.
+ */
+export type SpotArrival = { readonly does: "lift" | "rope" | "collect" | "frame" | "fee" | "hush" | "heckle" | "grab"; readonly n: number; readonly kind?: Kind; readonly card?: number; readonly asks: string; readonly says: string };
 
 /** What the line's `spotDone` carries: what the trick pays, and what moves on the stage as it is done. */
 export type SpotDone = { readonly pays: readonly SpotPay[]; readonly thing: string };
@@ -410,9 +421,15 @@ export type LineState = {
   /** Her marks (11.4): Grabbed by that foe; Roped and Whistled for her next turn; sand and the Bought's mark on her next landing. */
   grabbedBy: number | null;
   roped: boolean;
+  /** The kind that is roped off; a fight kept from before one could be another says none, and it is grinds. */
+  ropedOff?: Kind;
   whistled: boolean;
   sand: number;
   marked: boolean;
+  /** For her next turn: its first trick scores nothing. */
+  hushed?: boolean;
+  /** Those who have stepped in this turn, and what each does once the others have had theirs (`line/arrives.ts`). */
+  arrivals?: { readonly who: number; readonly what: SpotArrival }[];
   /** For her next turn: a trick of the same kind as the one before it scores nothing (`cardop.ts` `staleKind`). */
   heckled: boolean;
   /** For her next turn: the foe who has each card her draw is short of, by uid (`cardop.ts` `lineDraw`). */
@@ -812,7 +829,7 @@ export type LineView = {
   readonly closing: { readonly turns: number; readonly next: number; readonly anyway: boolean };
   readonly held: number;
   readonly spot: { readonly shape: SpotShape; readonly kinds: readonly Kind[]; readonly ultimate: boolean; readonly bonus: boolean; /** Bare floor: neither a bonus nor a trick. */ readonly bare: boolean; /** Whether its kinds count for anything here: its bonus stands, or she holds something that reads them. */ readonly counts: boolean; readonly trick: SpotTrickView | null };
-  readonly marks: { readonly grabbedBy: number | null; readonly roped: boolean; readonly whistled: boolean; readonly sand: number; readonly marked: boolean; readonly heckled: boolean; /** The foe who has each card her draw was short of. */ readonly lifted: readonly number[] };
+  readonly marks: { readonly grabbedBy: number | null; readonly roped: boolean; /** The kind roped off (`LineState`). */ readonly ropedOff?: Kind; readonly whistled: boolean; readonly sand: number; readonly marked: boolean; readonly heckled: boolean; /** The foe who has each card her draw was short of. */ readonly lifted: readonly number[] };
   /** The Grip it takes to ride on out of a grab. */
   readonly tearGrip: number;
   /** The kind of trick that would score nothing now: the last one's, on a heckled turn. */
@@ -822,7 +839,9 @@ export type LineView = {
   /** What the Management's foes standing now do to her (`line/habits.ts`). */
   readonly management: ManagementView;
   /** Who steps in once the room is cleared, by name with how many: a landing carries nothing on to them. Empty with nobody left to come. */
-  readonly next: readonly { readonly name: string; readonly n: number }[];
+  readonly next: Lot;
+  /** Each lot that comes after those, in order, once the one before it is cleared. */
+  readonly nextThen: readonly Lot[];
   /** What they hit for between them on the first turn they do anything, all told; null with nobody to come, or where it goes by who stands. */
   readonly nextHits: number | null;
   /** What they hit her for as they step in, all told, while they sit that turn out; 0 for none. */
@@ -831,6 +850,8 @@ export type LineView = {
   readonly nextSays: string | null;
   /** That is health lost, and Block does not stop it. */
   readonly nextNoHit: boolean;
+  /** What they do to her hand, her line, her Block or her coin as they come, `n` of it between them; null where they do nothing of the kind. */
+  readonly nextDoes: SpotArrival | null;
   readonly tricksThisTurn: number;
   /** The Last Park's crowd; null in any other fight. */
   readonly crowd: CrowdView | null;

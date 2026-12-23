@@ -94,9 +94,10 @@ export function readHub(key: string): { readonly t: "take"; readonly id: Blessin
 /**
  * What an end's step did to one foe: `hp` what it is down when the step ends (a mend on their turn taken off), whether it
  * fell, `healed` what their turn mended of it (0 for none), so the words say the hit and the mend apart, and `up` the
- * health one that fell got back up with; `twice`, that he is felled again after it.
+ * health one that fell got back up with; `twice`, that he is felled again after it; `goes`, that he is out of the fight
+ * before their turn with health left (his hole caves in under him).
  */
-export type Took = { readonly uid: number; readonly hp: number; readonly falls: boolean; readonly healed?: number; readonly up?: number; readonly twice?: true };
+export type Took = { readonly uid: number; readonly hp: number; readonly falls: boolean; readonly goes?: true; readonly healed?: number; readonly up?: number; readonly twice?: true };
 
 /**
  * One end of the turn open now. Its numbers are what stepping a copy of the state with its key did (turn.tsx), so the

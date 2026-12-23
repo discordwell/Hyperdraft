@@ -120,19 +120,21 @@ export const ROOMS3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
  * (docs/yard/only-skating/level.md). The owner, 2026-12-23: "help figure out how to keep the fun but give it some challenge".
  */
 const WAVES3: Readonly<Record<string, NonEmpty<NonEmpty<FoeKey>>>> = {
-  "a3-first-brooms": [["deep_attendant"], ["deep_attendant", "deep_attendant"]],
-  "a3-first-play": [["mummer"]],
-  "a3-ledges": [["deep_attendant"], ["mummer"]],
-  "a3-seen": [["framer"]],
+  "a3-first-brooms": [["deep_attendant"], ["deep_attendant"]],
+  "a3-first-play": [["mummer"], ["mummer"]],
+  "a3-ledges": [["deep_attendant"], ["deep_attendant"]],
+  "a3-seen": [["deep_attendant", "deep_attendant"]],
   "a3-masks": [["seer"], ["seer"]],
-  "a3-ditch": [["deep_trooper", "deep_trooper"], ["deep_attendant"]],
-  "a3-review": [["critic"]],
+  "a3-ditch": [["deep_trooper", "deep_trooper"]],
+  "a3-review": [["critic"], ["critic"]],
   "a3-hook": [["deep_attendant"], ["mummer"]],
-  "a3-next": [["mummer"]],
-  "a3-bids": [["critic"], ["framer"]],
-  // The play's new ending, and whoever is to hang it.
-  "a3-rewrite": [["critic"], ["framer"]],
-  "a3-lost": [["deep_trooper", "deep_trooper"]],
+  "a3-blind": [["deep_trooper", "deep_trooper"]],
+  "a3-next": [["mummer"], ["mummer"]],
+  "a3-bids": [["framer"], ["framer"]],
+  // About the one kind the first three leave her.
+  "a3-early": [[BAILIFF_OF.spin]],
+  "a3-rewrite": [["critic"], ["critic"]],
+  "a3-lost": [["deep_trooper", "deep_trooper"], ["deep_trooper", "deep_trooper"]],
   "a3-famous": [["deep_attendant"], ["seer"]],
 };
 
@@ -151,9 +153,9 @@ const swingsIn = (foes: NonEmpty<FoeKey>, share: number): readonly Op[] =>
     return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first.hit * LEVEL[3].plain.hit * STEPS_IN * share), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1, ...(loots ? { flags: ["loot"] } : {}) }];
   });
 /** The rooms whose place says itself what stepping in costs her (`swings`, line/spots3.ts): nobody swings as he steps into them. */
-const PLACE_SAYS: ReadonlySet<string> = new Set(["a3-first-brooms", "a3-first-play", "a3-seen", "a3-review", "a3-lost"]);
+const PLACE_SAYS: ReadonlySet<string> = new Set(["a3-first-brooms", "a3-first-play", "a3-ledges", "a3-seen", "a3-masks", "a3-ditch", "a3-review", "a3-rewrite", "a3-lost"]);
 /** The rooms whose place has a price for every landing or for a trick of the turn: only whoever comes last swings as he steps into them. */
-const PLACE_PRICES: ReadonlySet<string> = new Set(["a3-ledges", "a3-masks", "a3-rewrite", "a3-famous"]);
+const PLACE_PRICES: ReadonlySet<string> = new Set(["a3-famous"]);
 const comeIn = (rooms: typeof WAVES3): Readonly<Record<string, readonly Later[]>> =>
   Object.fromEntries(Object.entries(rooms).map(([k, waves]) => [k, waves.map((foes, i) => ({ foes, ...(PLACE_SAYS.has(k) || (PLACE_PRICES.has(k) && i === 0) ? {} : { onIn: { regular: swingsIn(foes, REGULAR.hit), hard: swingsIn(foes, 1) } }) }))]));
 

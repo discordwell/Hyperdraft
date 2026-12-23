@@ -137,14 +137,14 @@ const hitOf = (es: EncSim, foe: EnemyState, n: number): number => computeHit(n, 
 /** The spins of a landing the worms in her bearings take. */
 export const spinsLost = (es: EncSim): number => having(es, "worms").reduce((n, h) => n + h.n, 0);
 
-/** Which trick of a turn scores nothing, or null: the soonest, where two foes hush her. */
-function hushedNth(es: EncSim): number | null {
-  const ns = having(es, "hush").map((h) => h.n);
+/** Which trick of a turn scores nothing, or null: the soonest, where two foes hush her. The first, where one who has stepped in saw it coming. */
+function hushedNth(es: EncSim, s: LineState): number | null {
+  const ns = [...having(es, "hush").map((h) => h.n), ...(s.hushed === true ? [1] : [])];
   return ns.length === 0 ? null : Math.min(...ns);
 }
 
 /** Whether the next trick she plays this turn scores nothing. */
-export const hushedNow = (es: EncSim, s: LineState): boolean => hushedNth(es) === s.tricksThisTurn + 1;
+export const hushedNow = (es: EncSim, s: LineState): boolean => hushedNth(es, s) === s.tricksThisTurn + 1;
 
 /** Whether a landing that reaches a foe with `n` left does nothing to it. */
 export function shrugsOff(es: EncSim, uid: EnemyUid, n: number): boolean {
@@ -253,7 +253,7 @@ export function habitsAtTurnStart(es: EncSim, s: LineState): void {
 
 /** What the Management's foes do to her now, for the screens (`ManagementView`). */
 export function managementNow(es: EncSim, s: LineState): ManagementView {
-  const nth = hushedNth(es);
+  const nth = hushedNth(es, s);
   const signs = against(es);
   return {
     worms: spinsLost(es),
