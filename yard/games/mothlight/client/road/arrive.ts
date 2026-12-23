@@ -12,23 +12,23 @@ import { paceOf } from "../pace.ts";
 /** In ms at the plain speed: when the words, the way and the deck begin, a stop of the way, the most the way takes, and one card after another. */
 const WORDS = 420, WAY = 900, STOP = 75, WALKED = 1700, DECK = 1150, CARD = 45;
 
-/** As the sound of a run won has it (audio/light.ts `run.won`): when each beacon calls, then Pip's lamp, and when hers answers. */
-const CALLS = [0, 1200, 2400], PIPS = 3050, HERS = 3700;
-/** She is in when her lamp is lit, from `FROM` px of the picture away; the shade comes for the words. */
-const GLIDES = 3900, FROM = -640, SHADE = 700;
+/** As the sound of a run won has it (audio/light.ts `run.won`, that begins a moment after the page): when each beacon calls, then Pip's lamp, and when hers answers. */
+const CALLS = [250, 1450, 2650], PIPS = 3300, HERS = 3950;
+/** She is in when her lamp is lit, from `FROM` px of the picture away; the shade comes for the words, and who was beaten with them. */
+const GLIDES = 4100, FROM = -640, SHADE = 700;
 
 const each = (root: ParentNode, what: string): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(what)].filter((x) => typeof x.animate === "function");
 
 /** Has the ferry come in over the picture in `page`, her lamp dark until it answers Pip's: every move of it, or none where there is no ferry. */
 export function sails(page: ParentNode, pace: number): readonly Animation[] {
-  const [ferry] = each(page, ".ferry"), [lamp] = each(page, ".ferry-lamp"), [shade] = each(page, "[data-shade]");
+  const [ferry] = each(page, ".ferry"), [lamp] = each(page, ".ferry-lamp");
   if (ferry === undefined) return [];
   const at = (x: HTMLElement, delay: number, duration: number, frames: Keyframe[], easing = "ease-out"): Animation => x.animate(frames, { delay: delay * pace, duration: duration * pace, easing, fill: "backwards" });
   const flares = (of: string, delay: number, ms: number): Animation[] => each(page, `[data-flare="${of}"]`).slice(0, CALLS.length).map((x, i) => at(x, delay + (of === "beacon" ? CALLS[i]! : 0), ms, [{ opacity: 0, scale: 0.4 }, { opacity: 0.85, scale: 1, offset: 0.22 }, { opacity: 0, scale: 1.3 }]));
   return [
     at(ferry, 0, GLIDES, [{ translate: `${FROM}px 0` }, { translate: "0 0" }], "cubic-bezier(0.22, 0.5, 0.36, 1)"),
     ...(lamp === undefined ? [] : [at(lamp, HERS, 420, [{ opacity: 0 }, { opacity: 1 }])]),
-    ...(shade === undefined ? [] : [at(shade, HERS, SHADE, [{ opacity: 0 }, { opacity: 1 }], "ease-in-out")]),
+    ...each(page, "[data-shade], [data-late]").map((x) => at(x, HERS, SHADE, [{ opacity: 0 }, { opacity: 1 }], "ease-in-out")),
     ...flares("beacon", 0, 900), ...flares("pip", PIPS, 1000), ...flares("ferry", HERS, 1100),
   ];
 }

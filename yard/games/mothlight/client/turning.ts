@@ -265,6 +265,9 @@ function go(over: HTMLElement | null): readonly Animation[] {
   return ends;
 }
 
+/** What a press was meant for: the edge of a card under a pile is that pile's card (it went off with the rest, filmed 2026-12-23). */
+export const meantBy = (pressed: Element): Element => pressed.closest(".deck-pile")?.querySelector(".deal-card") ?? pressed;
+
 let pressedAt = -Infinity;
 /** A press anywhere has all of it done at once. */
 function untilPressed(all: readonly Animation[]): void {
@@ -321,10 +324,10 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
         const by = e.target.closest('[data-move-on="take"], [data-at-once]') !== null ? el.querySelector("[data-picked]") ?? e.target : e.target, done = e.target.closest("[data-action-key]");
         if (done?.matches('[data-control="rest"]') === true) el.dataset["slept"] = "";
         if (done?.matches('[data-control="bed"]') === true && now.current.pace > 0 && moves(el)) nightOver(el, TURNS.sleeps * now.current.pace, "morning");
-        if (done != null) takeAway(by.closest("[data-action-key]") ?? by, el, now.current.pace);
+        if (done != null) takeAway(meantBy(by.closest("[data-action-key]") ?? by), el, now.current.pace);
         return;
       }
-      const thing = e.target.closest(CHOICES);
+      const thing = meantBy(e.target).closest(CHOICES);
       // On a phone a thing is picked first and taken by the button under it: that press leaves it chosen.
       if (thing === null && e.target.closest('[data-move-on="take"]') !== null) return;
       for (const was of el.querySelectorAll("[data-chosen]")) was.removeAttribute("data-chosen");

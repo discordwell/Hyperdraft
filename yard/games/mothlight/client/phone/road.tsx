@@ -25,7 +25,7 @@ import { nameOfAnswer, GLYPH, answerKey } from "../road/dark.tsx";
 import { stopsOpen } from "../grid.tsx";
 import { useArrival } from "../road/arrive.ts";
 import { burnedWords, endedWords } from "../road/ending.tsx";
-import { FerryIn } from "../road/ferry.tsx";
+import { FerryIn, footOf } from "../road/ferry.tsx";
 import { moves, obsOf } from "../road/index.tsx";
 import { DealMarks } from "../road/offered.tsx";
 import type { Picture } from "../road/place.tsx";
@@ -248,6 +248,9 @@ function AnswerRow({ answer, picked, pick }: { readonly answer: AnswerView; read
   );
 }
 
+/** How far down the window what a last page scrolls begins, less the room between the ferry and the words. */
+const PAGE_TOP = 17;
+
 export function PhoneEnding(props: ViewProps<Shape>) {
   const { send, box } = props;
   const beaten = useStore().ended()?.by?.foe != null;
@@ -255,14 +258,14 @@ export function PhoneEnding(props: ViewProps<Shape>) {
   const offer = useEndingOffer(o?.screen.view === "over" && o.screen.result === "won", o?.run.difficulty ?? "regular");
   const comes = useArrival('[data-region="way"] > i', ".deck-pile");
   if (o?.screen.view !== "over") return null;
-  const { run, road } = o, won = o.screen.result === "won";
+  const { run, road } = o, won = o.screen.result === "won", { w, h } = windowIn(box);
   return (
     <Shore
       box={box}
       model={props.model}
       region="ending"
       wide
-      ground={<Ground box={box} of={pictureOf(won ? "won" : "lost", run.act)} over={won && <FerryIn wide={windowIn(box).w} high={windowIn(box).h} />} shade={`linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`} />}
+      ground={<Ground box={box} of={pictureOf(won ? "won" : "lost", run.act)} over={won && <FerryIn wide={w} high={h} />} shade={`linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`} />}
       foot={
         <>
           <button type="button" className="quiet" data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })}>Title</button>
@@ -272,7 +275,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
         </>
       }
     >
-      <div ref={comes} className="ph-last" data-won={won ? "" : undefined} data-scrolls="">
+      <div ref={comes} className="ph-last" data-won={won ? "" : undefined} data-scrolls="" style={won ? { paddingTop: footOf(w, h) - PAGE_TOP } : undefined}>
         <header>
           <div>
             <h1>{won ? "She sees your light." : "Your light went out."}</h1>

@@ -11,7 +11,7 @@ import type { Shape } from "../engine.tsx";
 import { DEALS_DRESS } from "../skin/deals.tsx";
 
 /** A mark's width, and the open card's size, on a desk and on a phone. */
-const DESK = { mark: 62, w: 264, h: 318, gap: 14, phone: false }, PHONE = { mark: 44, w: 196, h: 178, gap: 8, phone: true };
+const DESK = { mark: 62, w: 264, h: 318, gap: 14, phone: false }, PHONE = { mark: 44, w: 200, h: 190, gap: 8, phone: true };
 
 export function DealMarks(props: { readonly send: Send<Shape>; readonly phone?: boolean }) {
   const store = useStore(), deals = store.dealsNow(), touch = useInputKind() === "touch" || props.phone === true;

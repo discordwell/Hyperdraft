@@ -41,12 +41,14 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
   return (
     <Place box={props.box} bare region="ending" over={won && <FerryIn wide={props.box.size.w} high={props.box.size.h} />} picture={pictureOf(won ? "won" : "lost", run.act)} shade={`linear-gradient(180deg, transparent 34%, ${night(0.72)} 56%, ${night(0.92)})`}>
       <style>{roadStyle}</style>
-      {beaten ? <BeatBy size={190} style={ABOVE} /> : road.lostTo !== null && (
-        <span className="display" style={ABOVE}>
-          <span style={{ display: "flex", gap: 14 }}>{road.lostTo.foes.map(foe => <FoePicture key={foe} foe={foe} px={150} />)}</span>
-          {list(road.lostTo.names)}
-        </span>
-      )}
+      <div data-late="">
+        {beaten ? <BeatBy size={190} style={ABOVE} /> : road.lostTo !== null && (
+          <span className="display" style={ABOVE}>
+            <span style={{ display: "flex", gap: 14 }}>{road.lostTo.foes.map(foe => <FoePicture key={foe} foe={foe} px={150} />)}</span>
+            {list(road.lostTo.names)}
+          </span>
+        )}
+      </div>
       <div ref={comes} className="road-moving" style={{ position: "absolute", left: 64, right: 64, top: 372, bottom: 34, display: "grid", gridTemplateRows: "auto auto 1fr auto", gap: 16 }}>
         <header style={{ display: "flex", alignItems: "flex-end", gap: 30, textShadow: shadowText }}>
           <div style={{ flex: 1 }}>

@@ -177,9 +177,11 @@ ${cornerStyle}
 /* The thread that sews it (sewn.ts). */
 .seam { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 2; }
 .seam path { fill: none; stroke-linecap: round; stroke-dasharray: 1; }
-.seam-under { stroke: #7a4a10; stroke-width: 3.6; }
-.seam-thread { stroke: #ffcf57; stroke-width: 2.2; }
-.seam-steel { stroke: #f4fbff; stroke-width: 1.7; }
+.seam-under { stroke: #7a4a10; stroke-width: 4.4; }
+.seam-thread { stroke: #f7bd3f; stroke-width: 2.9; }
+.seam-shine { stroke: #fff2bd; stroke-width: 0.9; }
+.seam-hole { fill: #4a2c10; }
+.seam-steel { stroke: #f4fbff; stroke-width: 2.4; }
 .seam-light { fill: rgba(${LAMP}, 0.75); filter: blur(5px); mix-blend-mode: screen; }
 /* A lantern has come into Pip's hand: its own fire flares there. */
 .hand-flare { position: absolute; width: ${u(300, 130)}; height: ${u(300, 130)}; translate: -50% -50%; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--heart, #fff6dc) 90%, transparent), color-mix(in srgb, var(--fire, rgb(${LAMP})) 55%, transparent) 34%, transparent); }

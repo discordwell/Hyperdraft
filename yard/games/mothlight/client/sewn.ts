@@ -4,7 +4,7 @@
 /** When each note of `card.better` sounds (audio/things.ts), and how long the needle takes to its end, in ms at the plain speed. */
 export const NOTES = [60, 160, 280] as const, PULL_MS = 90;
 /** A stitch and what lies between two of them, in px of a card's face; the shortest seam has one stitch for each note. */
-const STITCH = 7, GAP = 4, LEAST = 3 * STITCH + 2 * GAP;
+const STITCH = 9, GAP = 4.5, LEAST = 3 * STITCH + 2 * GAP;
 
 export type Line = { readonly x: number; readonly y: number; readonly w: number };
 export type Stitch = { readonly x: number; readonly y: number; /** Which of the three notes it is made on, and where among its stitches, 0 to 1. */ readonly note: number; readonly at: number };
@@ -48,26 +48,30 @@ export function sew(on: HTMLElement, pace: number): readonly Animation[] {
   const svg = draw("svg", on, { class: "seam", width: on.offsetWidth, height: on.offsetHeight, "aria-hidden": "true" });
   const when = (s: Stitch): number => (NOTES[s.note]! + s.at * PULL_MS) * pace;
   for (const s of made) {
-    const d = `M${s.x} ${s.y + 1.2}q${STITCH / 2} -3.4 ${STITCH} -1.6`;
-    for (const part of ["seam-under", "seam-thread"]) all.push(draw("path", svg, { class: part, d, pathLength: 1 }).animate([{ strokeDashoffset: 1, opacity: 0 }, { strokeDashoffset: 1, opacity: 1, offset: 0.01 }, { strokeDashoffset: 0, opacity: 1 }], { duration: 70 * pace, delay: when(s), fill: "both" }));
+    // It lies a little across the line, between the two holes it goes through.
+    const d = `M${s.x} ${s.y + 2.4}l${STITCH} -2`;
+    for (const x of [0, STITCH]) all.push(draw("circle", svg, { class: "seam-hole", cx: s.x + x, cy: s.y + 2.4 - (2 * x) / STITCH, r: 2.1 }).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 30 * pace, delay: when(s), fill: "both" }));
+    for (const part of ["seam-under", "seam-thread", "seam-shine"]) all.push(draw("path", svg, { class: part, d, pathLength: 1 }).animate([{ strokeDashoffset: 1, opacity: 0 }, { strokeDashoffset: 1, opacity: 1, offset: 0.01 }, { strokeDashoffset: 0, opacity: 1 }], { duration: 70 * pace, delay: when(s), fill: "both" }));
   }
   // The needle goes before the thread, and is off with what is left of it.
   const needle = draw("g", svg, { class: "seam-needle" }), first = made[0]!, last = made.at(-1)!, ends = when(last) + 70 * pace, over = ends + 130 * pace;
-  draw("path", needle, { class: "seam-under", d: "M-1 0L13 -5" });
-  draw("path", needle, { class: "seam-steel", d: "M-1 0L13 -5" });
+  for (const part of ["seam-under", "seam-thread"]) draw("path", needle, { class: part, d: "M1 -1C-9 5 -16 1 -20 9S-33 12 -38 8" });
+  for (const part of ["seam-under", "seam-steel"]) draw("path", needle, { class: part, d: "M0 0L25 -11" });
   const put = (x: number, y: number): string => `${x}px ${y}px`;
   all.push(needle.animate(
     [
       { translate: put(first.x - 16, first.y + 9), opacity: 0, offset: 0 },
       { translate: put(first.x, first.y), opacity: 1, offset: when(first) / over },
       ...made.map((s) => ({ translate: put(s.x + STITCH, s.y), opacity: 1, offset: (when(s) + 70 * pace) / over })),
-      { translate: put(last.x + STITCH + 26, last.y - 24), opacity: 0, offset: 1 },
+      { translate: put(last.x + STITCH + 58, last.y - 46), opacity: 0, offset: 1 },
     ],
     { duration: over, fill: "both" },
   ));
-  // Each pull is felt: what is sewn on lights up with it.
+  // Each pull is felt: the card gives a little, and what is sewn on lights up with it.
+  const gives = on.firstElementChild, end = (NOTES[2] + 150) * pace;
+  if (gives instanceof HTMLElement) all.push(gives.animate([{ translate: "0 0" }, ...NOTES.flatMap((at) => [{ translate: "0 0", offset: (at * pace) / end }, { translate: "0 2.5px", offset: ((at + 35) * pace) / end }]), { translate: "0 0" }], { duration: end }));
   for (const [i, at] of NOTES.entries())
     for (const s of made.filter((x) => x.note === i).slice(0, 1))
-      all.push(draw("circle", svg, { class: "seam-light", cx: s.x + STITCH / 2, cy: s.y - 4, r: 13 }).animate([{ opacity: 0 }, { opacity: 0.9, offset: 0.3 }, { opacity: 0 }], { duration: 240 * pace, delay: at * pace, fill: "both" }));
+      all.push(draw("circle", svg, { class: "seam-light", cx: s.x + STITCH / 2, cy: s.y - 5, r: 19 }).animate([{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], { duration: 260 * pace, delay: at * pace, fill: "both" }));
   return all;
 }

@@ -14,11 +14,19 @@ const at = ([left, top, width, height]: readonly [number, number, number, number
 /** A light of the picture as it flares, `r` px about its lamp. */
 const Flare = ({ of, x, y, r }: { readonly of: string; readonly x: number; readonly y: number; readonly r: number }) => <i className="road-flare" data-flare={of} style={at([x - r, y - r, 2 * r, 2 * r])} />;
 
-/** Over the picture, in a room `wide` by `high` that it covers: from the left, and cut above and below alike. */
-export function FerryIn({ wide, high }: { readonly wide: number; readonly high: number }) {
+/** How large the picture is in a room it covers, and how far down it begins: from the left, and cut above and below alike. */
+function covers(wide: number, high: number): { readonly k: number; readonly top: number } {
   const k = Math.max(wide / PICTURE.w, high / PICTURE.h);
+  return { k, top: (high - PICTURE.h * k) / 2 };
+}
+/** How far down such a room her hull meets the water. */
+export const footOf = (wide: number, high: number): number => { const { k, top } = covers(wide, high); return top + (FERRY.y + 8) * k; };
+
+/** Over the picture, in a room `wide` by `high` that it covers. */
+export function FerryIn({ wide, high }: { readonly wide: number; readonly high: number }) {
+  const { k, top } = covers(wide, high);
   return (
-    <div className="ferry-in" aria-hidden="true" style={{ ...at([0, (high - PICTURE.h * k) / 2, PICTURE.w, PICTURE.h]), transform: `scale(${k})`, transformOrigin: "0 0", pointerEvents: "none" }}>
+    <div className="ferry-in" aria-hidden="true" style={{ ...at([0, top, PICTURE.w, PICTURE.h]), transform: `scale(${k})`, transformOrigin: "0 0", pointerEvents: "none" }}>
       <div className="ferry" style={at(HERS)}>
         <div className="ferry-rides" style={{ position: "absolute", inset: 0, transformOrigin: `${FERRY.x - HERS[0]}px ${FERRY.y - HERS[1]}px` }}>
           <Painted of={HER_LAYERS[0]} />

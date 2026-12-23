@@ -226,8 +226,7 @@ const CSS = `
 .ph-last > * { flex: none; }
 .ph-last header { display: flex; align-items: center; gap: 20px; min-height: 45%; ${RIM} }
 .ph-last header > div:first-child { flex: 1; min-width: 0; display: grid; gap: 6px; font-size: 15px; }
-/* The ferry has come in, and nothing stands over her or Pip until it is drawn up over them. */
-.ph-last[data-won] { padding-top: 42%; }
+/* It begins under the ferry (road/ferry.tsx), and nothing stands over her or Pip until it is drawn up over them. */
 .ph-last[data-won] header { min-height: 0; }
 /* Who ended it stands under the Rules button of the page's corner. */
 .ph-last header > :nth-child(2) { align-self: end; margin-top: 54px; }

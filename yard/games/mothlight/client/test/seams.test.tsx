@@ -16,6 +16,7 @@ import type { Shape } from "../engine.tsx";
 import client from "../index.tsx";
 import { NOTES, stitches } from "../sewn.ts";
 import { holds, landed } from "../sums.ts";
+import { meantBy } from "../turning.ts";
 
 /** The last page of a run won on Hard, by a player the deals are open to. */
 function lastPage(form: "desk" | "phone"): string {
@@ -65,10 +66,19 @@ it("keeps a sum where it was until what flies to it lands, in parts and one behi
 it("sews one short number with a stitch on each of the sound's notes, and a long rule along its lines in three parts", () => {
   const one = stitches([{ x: 100, y: 40, w: 9 }]);
   expect(one.map((s) => s.note)).toEqual([0, 1, 2]);
-  expect((one[0]!.x + one.at(-1)!.x + 7) / 2).toBeCloseTo(104.5);
+  expect((one[0]!.x + one.at(-1)!.x + 9) / 2).toBeCloseTo(104.5);
   const rule = stitches([{ x: 10, y: 40, w: 120 }, { x: 10, y: 58, w: 60 }]);
   expect(new Set(rule.map((s) => s.note)).size).toBe(NOTES.length);
-  expect(rule.every((s) => s.x >= 0 && s.x + 7 <= 140)).toBe(true);
+  expect(rule.every((s) => s.x >= 0 && s.x + 9 <= 140)).toBe(true);
   expect(rule.map((s) => s.note)).toEqual([...rule.map((s) => s.note)].sort());
   expect(stitches([])).toEqual([]);
+});
+
+// A press on the edge of a pile, which is one of the cards under it, sent no card to the deck (filmed 2026-12-23).
+it("takes a press on the edge of a pile for that pile's card", () => {
+  const card = { name: "card" }, pile = { querySelector: (of: string) => (of === ".deal-card" ? card : null) };
+  const at = (inPile: boolean) => ({ closest: (of: string) => (inPile && of === ".deck-pile" ? pile : null) }) as unknown as Element;
+  expect(meantBy(at(true))).toBe(card);
+  const alone = at(false);
+  expect(meantBy(alone)).toBe(alone);
 });
