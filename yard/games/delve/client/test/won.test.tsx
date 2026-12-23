@@ -77,20 +77,18 @@ describe("what a fight won gives", () => {
 
 describe("a dig on", () => {
   // Regression (2026-12-23): it was heard at the press, a third of a second before the pick came down.
-  it("is heard as the pick comes down, and then what it woke and its ore, on a page with a room for her and on one without", () => {
+  it("is heard as the pick comes down, and then what it woke and its ore", () => {
     const [before, after] = [page(null, { made: 0 }), page(null, { made: 1 })];
-    for (const [room, sounds] of [[{}, ["course.dug", "noise.tell", "foe.arrive", "ore.lands", "foe.flee"]], [null, ["course.dug", "ore.lands", "foe.flee"]]] as const) {
-      vi.stubGlobal("document", { documentElement: {}, querySelector: () => room });
-      vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "320ms" }));
-      try {
-        const heard = dugOnSounds(before, after)!;
-        expect(heard.map((s) => s.sound)).toEqual(sounds);
-        expect(heard[0]!.after!).toBeGreaterThan(200);
-        const when = (sound: string) => heard.find((s) => s.sound === sound)!.after!;
-        for (const s of heard) expect(s.after!, s.sound).toBeGreaterThanOrEqual(when("course.dug"));
-      } finally {
-        vi.unstubAllGlobals();
-      }
+    vi.stubGlobal("document", { documentElement: {} });
+    vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "320ms" }));
+    try {
+      const heard = dugOnSounds(before, after)!;
+      expect(heard.map((s) => s.sound)).toEqual(["course.dug", "noise.tell", "foe.arrive", "ore.lands", "foe.flee"]);
+      expect(heard[0]!.after!).toBeGreaterThan(200);
+      const when = (sound: string) => heard.find((s) => s.sound === sound)!.after!;
+      for (const s of heard) expect(s.after!, s.sound).toBeGreaterThanOrEqual(when("course.dug"));
+    } finally {
+      vi.unstubAllGlobals();
     }
     expect(dugOnSounds(before, before)).toBeNull();
     expect(dugOnSounds(before, page(null, { made: 1, speed: "instant" }))).toEqual([{ sound: "course.dug" }]);
