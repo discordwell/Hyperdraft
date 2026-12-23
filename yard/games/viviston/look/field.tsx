@@ -35,9 +35,9 @@ const UPPER = 0.8;
 function piecesOf(card: CardOffer | null, salvage: string | null): readonly Piece[] {
   if (card === null) return THINGS[salvage as keyof typeof SALVAGE](); const loose = looseOf(card.id), own = partIn(card.id); return loose !== null ? [{ src: loose }] : own !== null ? [{ src: own.src, upper: UPPER }] : [{ src: painted(`part/${card.id}`) ?? painted('part/palm')! }];
 }
-/** How many racks a find brings: her hide parts over so many cubicles. */
+/** How many racks a find brings: so many of her cubicles open. */
 const racksIn = (salvage: string | null): number => (salvage === null ? 0 : (book.salvage[salvage]?.does ?? []).reduce((n, u) => n + (u.v === 'racks' ? Number(u['n']) : 0), 0));
-/** So long the page stays for that, ms as drawn: half a second it parts, and then its frame is seen to stand there. A second press goes on at once (asked for so, 2026-12-23). */
+/** So long the page stays for that, ms as drawn: as long as the plates go, and then their frames are seen to stand there. A second press goes on at once (asked for so, 2026-12-23). */
 const OPENS = 800;
 /** She lies a little lower than where somebody calls: the things need the room over her. */
 const lower = (page: DesignBox): Stand => { const at = standing(page); return { ...at, y: at.y + (page.form === 'phone' ? 12 : 52) }; };
