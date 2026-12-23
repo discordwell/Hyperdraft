@@ -17,6 +17,7 @@ import { USUAL, engine, nameOf } from "./engine.ts";
 import { book } from "../content/game.ts";
 import type { Difficulty } from "../rules/types.ts";
 import { First } from "./first/first.tsx";
+import { AtWork, Stars, useLeaves } from "./at-work.tsx";
 import { Greets } from "./greets.tsx";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import type { Stand } from "./her-layer.tsx";
@@ -24,7 +25,10 @@ import { Her, afterHer, within } from "./her-layer.tsx";
 import { lastLook } from "./last.ts";
 import { Mark } from "./marks.tsx";
 import { picture } from "../look/art.ts";
+import { HER } from "../look/cranes.ts";
+import { FLANK } from "../look/flank.ts";
 import { wanted } from "../look/wanted.ts";
+import { inPainting } from "../look/work.ts";
 import { STOP_PICTURES } from "./node.tsx";
 import { leaving } from "./move/leave.ts";
 import type { Props } from "./parts.tsx";
@@ -46,10 +50,13 @@ function Name() {
 /** She herself in the middle of the page and `y` high, whatever room she asks for round her (asked for so, 2026-12-23). */
 const sitting = (view: Stand, y: number): Stand => (made.sits === undefined ? view : { x: view.x - made.sits.x * view.w, y: y - made.sits.y * view.w, w: view.w, band: [view.band![0], 2 * y - view.band![0]] });
 
-/** So far over her middle her raised arms go, and so far under it her belly, in her lengths. */
-const UP = 0.252, DOWN = 0.124;
-/** With her arms up she fills the room between the words over her and the ones under her, and touches neither (asked for so, 2026-12-23: the bends of her arms went through the sentence). */
-const between = (box: DesignBox, top: number, bottom: number): Stand => { const w = Math.min(0.88 * box.size.w, (bottom - top) / (UP + DOWN)); return sitting({ x: box.size.w / 2, y: (top + bottom) / 2, w, band: [top, bottom] }, (top + bottom + (UP - DOWN) * w) / 2); };
+/** On a desk she is the picture and the words stand in the black under her (asked for so, 2026-12-23): how high her cranes go and how low her belly is, in dots of the painting; how high all that is said is, with the way to the lower edge; and how broad she is at the most, for the page. */
+const WIDE = 1536, TOPS = 150, BELLY = 651, SAYS = 306, BROAD = 0.94, OVER = 22;
+/** Her place, and how far down her belly is there. What room is left goes over and under her. */
+function great({ size: { w, h } }: DesignBox): { readonly view: Stand; readonly foot: number } {
+  const k = Math.min((BROAD * w) / WIDE, (h - OVER - SAYS) / (BELLY - TOPS)), top = OVER + 0.42 * (h - OVER - SAYS - k * (BELLY - TOPS)), mid = inPainting({ x: FLANK.w / 2, y: FLANK.h / 2 }), y = top + (mid.y - TOPS) * k;
+  const { band: _, ...view } = sitting({ x: w / 2 + (mid.x - WIDE / 2) * k, y, w: (k * FLANK.w) / HER.k, band: [0, h] }, y); return { view, foot: top + (BELLY - TOPS) * k };
+}
 
 export function Title({ box, model, send }: Props) {
   // The chart comes next: the stops on it are there with it.
@@ -77,13 +84,15 @@ export function Title({ box, model, send }: Props) {
   const body = useMemo(() => (waits === null ? startBody(other) : bodyOf(waits)), [waits, other]);
   // No run goes on: the ship of the last one lies far off.
   const none = runs === null, last = useMemo(() => (none ? lastLook() : null), [none]);
-  const view = phone ? within(box, 104, h - (notice ? 94 : 78), 0.7) : wanted ? between(box, 228, h - 126) : sitting(within(box, 182, h - 144), (h + 152) / 2);
-  const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: way });
+  const shown = wanted && !phone ? great(box) : null, view = shown !== null ? shown.view : phone ? within(box, 104, h - (notice ? 94 : 78), 0.7) : sitting(within(box, 182, h - 144), (h + 152) / 2);
+  // The first press puts her cranes away and shuts her doors, and then the run is there.
+  const { leaves, go } = useLeaves(shown !== null);
+  const start = (difficulty: Difficulty): void => go(() => send({ kind: "newRun", difficulty, variant: way }));
   const press = (difficulty: Difficulty): void => (saved || runs !== null ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty));
   return (
-    <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" style={{ width: w, height: h } as CSSProperties}>
-      {import.meta.env.SSR ? <First size={box} stand={view} other={saved} /> : <><Water place="title" />{last !== null && <img className="hf-last" src={last} alt="" />}<Her {...body} size={box} view={view} open /></>}
-      <Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} phone={phone} />
+    <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" {...(shown === null ? {} : { "data-great": leaves ? "leaves" : "" })} style={{ width: w, height: h, ...(shown === null ? {} : { "--foot": `${Math.round(shown.foot)}px` }) } as CSSProperties}>
+      {import.meta.env.SSR ? <First size={box} stand={view} other={saved} /> : <><Water place="title" />{last !== null && <img className="hf-last" src={last} alt="" />}{shown !== null && <Stars />}<Her {...body} size={box} view={view} open={!leaves} /></>}
+      {shown !== null ? <AtWork body={body} leaves={leaves} /> : <Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} phone={phone} />}
       <div className="hf-title">
         <Name />
         <p className="hf-hook">{other === undefined ? TITLE_WORDS.hook : TITLE_WORDS.begins(other.map(nameOf))}</p>
@@ -95,7 +104,7 @@ export function Title({ box, model, send }: Props) {
           </div>
         ) : (
           <div className="hf-ways">
-            {saved && <Way words={TITLE_WORDS.go} control="continue" first {...(waits === null ? {} : { which })} onClick={() => send({ kind: "continue" })} />}
+            {saved && <Way words={TITLE_WORDS.go} control="continue" first {...(waits === null ? {} : { which })} onClick={() => go(() => send({ kind: "continue" }))} />}
             <span className="hf-new"><small>{TITLE_WORDS.fresh}</small><span>{(["hard", "regular"] as const).map((d) => <Way key={d} words={TITLE_WORDS[d]} control={`new-${d}`} first={!saved && d === "hard"} onClick={() => press(d)} said row={rowOf(model.profile, d).now} />)}</span></span>
             <Way words={TITLE_WORDS.wiki} control="wiki" onClick={() => openWiki()} />
           </div>
