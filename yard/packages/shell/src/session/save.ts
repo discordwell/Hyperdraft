@@ -80,10 +80,10 @@ export function bringBack<G extends GameShape>(store: KeyValueStore, expect: Env
   }
 }
 
-/** The browser's localStorage, or null when the browser blocks it; tried under the game's own namespace. */
-export function browserStore(ns: Namespace): KeyValueStore | null {
+/** The browser's localStorage, or what only this tab keeps, over a reload; null when the browser blocks it. Tried under the game's own namespace. */
+export function browserStore(ns: Namespace, tab = false): KeyValueStore | null {
   try {
-    const s = globalThis.localStorage;
+    const s = tab ? globalThis.sessionStorage : globalThis.localStorage;
     const probe = storageKey(ns, KEY.tried);
     s.setItem(probe, "1");
     s.removeItem(probe);
