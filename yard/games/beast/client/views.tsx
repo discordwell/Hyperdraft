@@ -68,7 +68,7 @@ import { cageLine } from "../mechanics/cage/words.ts";
 import { behindCount, byFlags, moreAhead } from "./behind.ts";
 import { namesOf } from "./cage.tsx";
 import { CAPTION_LINES, captionsOf, speakerName } from "./dress.tsx";
-import { CHALK, PALETTE, TAG_ABOVE, loudOf, withoutLoud } from "./skin.tsx";
+import { CHALK, PALETTE, TAG_ABOVE, loudOf, useRead, withoutLoud } from "./skin.tsx";
 import { DEEP_CELLS } from "./skin/brush.ts";
 import { aheadLine } from "./cage.tsx";
 import type { FaceMark, PictureAt } from "./fight.tsx";
@@ -446,7 +446,8 @@ function SmallFace(props: { readonly card: CardFaceView; readonly uid: number; r
 
 /** On a card in a drawer that a thing has made something else of for this fight (2026-12-22): its hover says what. */
 export function ThisFight(props: { readonly tag: string; readonly style?: CSSProperties }) {
-  return <span data-this-fight={props.tag} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", height: 16, padding: "0 5px", borderRadius: 3, border: "1.5px solid var(--ink)", background: PALETTE.lemon, color: PALETTE.ink, fontSize: 11, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 3, ...props.style }}>{props.tag}</span>;
+  const px = useRead()(11);
+  return <span data-this-fight={props.tag} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", height: Math.round(px + 5), padding: "0 5px", borderRadius: 3, border: "1.5px solid var(--ink)", background: PALETTE.lemon, color: PALETTE.ink, fontSize: px, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 3, ...props.style }}>{props.tag}</span>;
 }
 
 /**
@@ -1824,14 +1825,16 @@ function Ending(props: Dressed) {
  * there is more (the shell's ScrollMore). Regression (the player of whole runs, 2026-12-22): sixteen kinds stood 72 wide
  * over half an empty drawer, names broken in three and chips over the pictures.
  */
-export const deckFit = (n: number, boxH: number): ReturnType<typeof fitCards> => {
-  const whole = fitCards(n, DECK_W, Math.max(240, boxH - DECK_HEAD), 104, 6);
-  return whole.w >= DECK_LEAST ? whole : { w: DECK_LEAST, h: Math.round(DECK_LEAST * TALL), perRow: Math.floor((DECK_W + 6) / (DECK_LEAST + 6)) };
+export const deckFit = (n: number, boxH: number, boxW = 0): ReturnType<typeof fitCards> => {
+  const w = Math.max(DECK_W, Math.min(DECK_WIDE, Math.floor(boxW * 0.34) - 28));
+  const whole = fitCards(n, w, Math.max(240, boxH - DECK_HEAD), 114, 6);
+  return whole.w >= DECK_LEAST ? whole : { w: DECK_LEAST, h: Math.round(DECK_LEAST * TALL), perRow: Math.floor((w + 6) / (DECK_LEAST + 6)) };
 };
 /** The narrowest a card's face stands in the deck's drawer: its name in two lines, its picture and its chips each in its own room. */
 export const DECK_LEAST = 96;
-/** The deck drawer's column, the raised toggle's row, and what the drawer's title, the toggle and its margins take of the window's height, in design px. */
+/** The deck drawer's column in the narrowest window and in one of 1130 px and more (the shell's `drawerWidth`), the raised toggle's row, and what the drawer's title, the toggle and its margins take of the window's height, in design px. */
 const DECK_W = 320;
+const DECK_WIDE = 356;
 const TOGGLE_H = 36;
 export const DECK_HEAD = 150 + TOGGLE_H + TAG_ABOVE + 2;
 
@@ -1883,7 +1886,7 @@ function Deck(props: Props) {
       </>
     );
   }
-  const size = deckFit(groups.length, props.box.size.h - (dealt ? RUN_DEAL_H : 0));
+  const size = deckFit(groups.length, props.box.size.h - (dealt ? RUN_DEAL_H : 0), props.box.size.w * props.box.scale);
   const on = props.model.raised === true;
   // The toggle stands only where some card has a raised face to show: with none it would change nothing.
   const any = groups.some(({ card: c }) => raisedOf(c, c.uid, o) !== null);
@@ -1923,7 +1926,7 @@ function PileDrawer(props: Props & { readonly pile: "draw" | "discard" }) {
         {PILE_EMPTY[props.pile]}
       </p>
     );
-  const size = deckFit(groups.length, props.box.size.h);
+  const size = deckFit(groups.length, props.box.size.h, props.box.size.w * props.box.scale);
   return (
     <div className="row" data-zone={ZONE.deck} data-pile-drawer={props.pile} style={{ gap: 6, marginTop: TAG_ABOVE + 2, width: evenRow(groups.length, size.perRow) * (size.w + 6) - 6 }}>
       {groups.map(({ card: c, n }) => (
