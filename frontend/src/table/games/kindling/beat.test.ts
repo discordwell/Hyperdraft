@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest';
 import { tellingOf } from '../../pace';
 import type { Beat, Step } from '../../types';
-import { beat } from './beat';
+import { beat, flight } from './beat';
 import type { Card, KinBoard } from './types';
 
 const LATE = 9; // so many parts of the pace have gone by since the person did anything
@@ -22,4 +22,24 @@ it('winds up for a candle of yours as long as for a creature of yours', () => {
   const creature = blowOf(board('a1', 3), board('a1', 3, 4), [{ kind: 'attack', id: 'b1', on: 'a1', n: 0 }, { kind: 'hurt', id: 'a1', n: 3 }]);
   const candle = blowOf(board(null, 3), board(null, 2), [{ kind: 'attack', id: 'b1', on: null, n: 0 }, { kind: 'candles', who: 'you', n: 1, left: 2 }]);
   expect(candle).toBeCloseTo(creature);
+});
+
+it('says from whom what is hurt without a blow gets it', () => {
+  const now = { ...board('a1', 3), you: { ...side('a1', 3), bench: ['a2'] }, foe: { ...side('b1', 4), bench: ['b2'] }, cards: { a1: card, a2: card, b1: card, b2: card } } as unknown as KinBoard;
+  const sent = (...beats: object[]) => {
+    const step = { n: 1, by: 'you', kind: 'feed', label: '', source: null, targets: [], placement: null, beats, undoes: null, board: now } as unknown as Step<KinBoard>;
+    return beats.map((b) => (beat(b as Record<string, unknown>, now, step) as { sends?: object } | null)?.sends);
+  };
+  expect(sent({ kind: 'feed', id: 'x', to: 'a2' }, { kind: 'light', id: 'a2', lights: [] }, { kind: 'hurt', id: 'b1', n: 1 })).toEqual([{ from: 'a2', to: 'b1' }, undefined, undefined]);
+  expect(sent({ kind: 'attack', id: 'a1', on: 'b1', n: 0 }, { kind: 'hurt', id: 'b1', n: 2 }, { kind: 'hurt', id: 'b2', n: 2 }, { kind: 'hurt', id: 'a1', n: 1 })).toEqual([undefined, { from: 'b1', to: 'b2' }, { from: 'b1', to: 'a1' }, undefined]);
+  expect(sent({ kind: 'fall', id: 'b2' }, { kind: 'hurt', id: 'a1', n: 2 })).toEqual([{ from: 'b2', to: 'a1' }, undefined]);
+  expect(sent({ kind: 'charm', who: 'you', id: 'x' }, { kind: 'hurt', id: 'b1', n: 2 })).toEqual([undefined, undefined]);
+});
+
+it('never sets off before the moment it flies in, however short that is', () => {
+  for (let ms = 0; ms <= 1200; ms += 5) {
+    const { sets, takes } = flight(ms, 0.45, 160, 300);
+    expect(sets).toBeGreaterThanOrEqual(0);
+    expect(sets + takes).toBeCloseTo(ms);
+  }
 });

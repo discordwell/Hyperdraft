@@ -7,7 +7,7 @@ import { Here, type Play } from '../../here';
 import { Choice, Controls, Pile, Place, Stat, usePlay } from '../../kit';
 import { fetchAll, picture } from './art';
 import { Blows, Dues, Joins, Losses, Throws } from './Blows';
-import { pumped } from './blow';
+import { letGo, pumped } from './blow';
 import { Face } from './Face';
 import { Grave, Hand, Opening } from './Hand';
 import { layoutOf, spots } from './layout';
@@ -56,7 +56,7 @@ const UNMEANT_MS = 130; // a stroke that came as the hand let go was not waited 
  *  go, it has borrowed what it took. Over the coin it pays back the same way. Let go before the first stroke, or tapped
  *  there, it is asked how much. Gives back the strokes so far. */
 function usePouring(): { n: number; into: 'pump' | 'cash' | null } {
-  const { hold, by, aim, ways, rest, make, table, landed, sent, el } = usePlay<FinanceBoard>();
+  const { hold, by, aim, ways, rest, make, table, sent, el } = usePlay<FinanceBoard>();
   const [n, setN] = useState(0);
   /** A stroke is felt and heard: higher as the rubber gets tighter; a coin comes out for it, or goes in. */
   const pull = useCallback((k: number, back: boolean) => {
@@ -101,20 +101,27 @@ function usePouring(): { n: number; into: 'pump' | 'cash' | null } {
       poured.current = null;
     };
   }, [into, source, moves, rest, pull]);
+  /** It stood in the street all the while: the frame has nothing to bring home from the pump. */
+  const stays = useCallback((id: string | null | undefined) => {
+    const it = id ? el(`thing:${id}`) : null;
+    if (!it) return;
+    it.dataset.ownWay = '';
+    setTimeout(() => delete it.dataset.ownWay, 1500);
+  }, [el]);
   useLayoutEffect(() => {
     if (!sent || (aim !== 'place:pump' && aim !== 'place:cash')) return;
-    landed.current = null; // it stood in the street all the while
+    stays(source);
     if (n) pumped.at = performance.now();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sent, aim, landed]);
+  }, [sent, aim, stays]);
   useLayoutEffect(() => {
     if (!ways || !poured.current) return;
     const { move, before, at } = poured.current;
     poured.current = null;
-    landed.current = null;
+    stays(source);
     pumped.at = performance.now();
     make(before && performance.now() - at < UNMEANT_MS ? before : move);
-  }, [ways, make, landed]);
+  }, [ways, make, stays, source]);
   return { n, into };
 }
 
@@ -168,7 +175,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   /** The weather is the day's Rate. But whoever wins has the sun, and whoever is out the rain. */
   const rate = won === true ? 0 : won === false ? 3 : Math.min(3, rateOn(then?.tape?.[0]) ?? rateOn(board.tape[0]) ?? 1);
 
-  const beat = table.beat;
+  const { beat, coming } = table;
   const burst = useMemo(() => (beat && Array.isArray(beat.burst) ? { ids: list(beat.burst), n: table.beats.length } : null), [beat, table.beats.length]);
 
   // Where each balloon stood last: its scraps fly from there.
@@ -183,7 +190,8 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
     const base = own.current?.getBoundingClientRect();
     for (const { zone } of rows) {
       for (const { id, ghost } of zone) {
-        const r = ghost ? null : play.el(`thing:${id}`)?.querySelector('.fi-drawn')?.getBoundingClientRect();
+        const it = ghost ? null : play.el(`thing:${id}`), away = stood.current.has(id) && it?.getAnimations?.().some((a) => a.id === 'blow'); // it bursts where it hangs, not where it struck
+        const r = away ? null : it?.querySelector('.fi-drawn')?.getBoundingClientRect();
         const card = board.cards[id];
         if (r?.width && base && card) stood.current.set(id, { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height, draw: card.draw, debt: card.debt ?? 0 });
       }
@@ -225,10 +233,16 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
     say('bell', { pan: 0.6 });
     ring((n) => n + 1);
   };
+  useLayoutEffect(() => {
+    const id = play.sent && play.hold?.source, places = id ? [document.querySelector('.t-held'), play.el(`thing:${id}`)] : [];
+    const from = places.map((it) => it?.querySelector('.fi-waiting-air .fi-fitted')?.getBoundingClientRect()).find((r) => r?.width);
+    if (id && from) Object.assign(letGo, { draw: board.cards[id]?.draw, from });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [play.sent]);
   const theirs = board.phase !== 'deal' && board.active === 'foe';
   return (
     <Here.Provider value={play as unknown as Play}>
-    <div ref={own} className="fi" data-own-light="" data-own-shown="" data-turn={theirs ? 'foe' : 'you'} data-closing={burst ? '' : undefined} data-rate={rate} data-phone={lay.phone ? '' : undefined} data-phase={board.phase} style={{ '--u': `${lay.u}px`, '--ledge': `${lay.H - lay.ledge}px`, '--hand': Math.max(4, board.you.hand.length) } as CSSProperties}>
+    <div ref={own} className="fi" data-beat={beat?.kind} data-own-light="" data-own-shown="" data-mine={coming?.by === 'you' && coming.source === table.shows?.id && !table.page?.watch ? '' : undefined} data-turn={theirs ? 'foe' : 'you'} data-closing={burst ? '' : undefined} data-rate={rate} data-phone={lay.phone ? '' : undefined} data-phase={board.phase} style={{ '--u': `${lay.u}px`, '--ledge': `${lay.H - lay.ledge}px`, '--hand': Math.max(4, board.you.hand.length) } as CSSProperties}>
       {[0, 1, 2, 3].map((r) => <Weathered key={r} on={r === rate} src={picture(`street-${lay.phone ? 'phone' : 'desk'}${r}`)} />)}
       <Crowd key={rate} lay={lay} rate={rate} />
       <Light lay={lay} on={theirs ? 'foe' : 'you'} />

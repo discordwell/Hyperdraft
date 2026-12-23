@@ -4,6 +4,7 @@ import { termsIn } from '../../kit/Words';
 import { TERMS, magic, type Card, type MagicBoard } from '../../magic';
 import type { Move } from '../../types';
 import { Table } from './Board';
+import { Ending, sewAhead } from './Ending';
 import { Face } from './Face';
 import { Door, FightScene, LandScene } from './Scenes';
 import './cord.css';
@@ -38,13 +39,18 @@ export default defineGame<MagicBoard>({
   about: (card, id, board) => {
     const about = magic.about!(card, id, board), read = !card.token && window.innerWidth >= 700;
     return {
-      ...about, wiki: card.token ? undefined : `card-src-cards-${slug(card.room ?? card.name)}`, announced: about.text,
+      ...about, wiki: card.token ? undefined : `card-src-cards-${slug(card.room ?? card.name)}`, announced: about.announced === null ? null : about.text,
       ...(read && { text: card.warped ? `Cast for its warp cost ${card.warped}: it leaves at end of turn.` : undefined, terms: [...new Set([...about.terms!, ...termsIn(about.text!, TERMS)])] }),
     };
   },
   modeName: (move, board) => wayOf(move, board.cards[move.source ?? '']) ?? magic.modeName!(move, board),
   Board: Table,
   Face,
+  Ending,
+  ends: (steps) => {
+    sewAhead(steps);
+    return magic.ends!(steps);
+  },
   Picture: Door,
   intro: [
     { title: 'Your lands are your mana', text: 'Lay one a turn. A blossom closes when it pays for a card, and opens again on your next turn. Paying goes by itself.', picture: <LandScene /> },

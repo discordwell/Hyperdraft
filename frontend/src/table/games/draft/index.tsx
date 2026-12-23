@@ -1,6 +1,7 @@
 import { defineGame } from '../../module';
 import { MagicFace, magic, magicTable, type MagicBoard } from '../../magic';
 import { DoorTop, Picture } from './door';
+import { Ending } from './Ending';
 import { intro } from './intro';
 import { diningCar } from './match';
 import { runOf } from './run/api';
@@ -21,6 +22,7 @@ export default defineGame<MagicBoard>({
   emptyDeck: 'Whoever has to draw from an empty library loses.',
   Board: magicTable(diningCar),
   Face: MagicFace,
+  Ending,
   Picture,
   DoorTop,
   Run: RunPage,

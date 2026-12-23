@@ -63,6 +63,7 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
       say('trap', { after: at(CURTAIN.tears + 40), gain: Math.min(0, shown.n - 4) });
       shake(own.current, 0.5 + 0.2 * Math.min(5, shown.n), CURTAIN.tears * k);
     } else say(points || shown.outcome === 'stays' || shown.outcome === 'slips' ? 'monster' : 'nothing', { after: at(CURTAIN.tears + 40) });
+    if (['stolen', 'stays', 'slips'].includes(shown.outcome) && !quiet) say('monster', { after: at(CURTAIN.lunges), gain: -5 });
     if (shown.outcome === 'stolen') say('taken', { after: at(CURTAIN.words) });
     if (shown.outcome === 'locked') say('shutters', { after: at(CURTAIN.bars) });
     if (burns) say('ashes', { after: at(CURTAIN.ashes), gain: Math.min(3, shown.burned.length - 2) });
