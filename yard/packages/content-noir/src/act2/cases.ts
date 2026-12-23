@@ -41,7 +41,7 @@ const A_CRATE = 12;
 
 export const mollyB: CaseDef = {
   id: MOLLY_B, name: "Crates Off the Molly B.", act: 2, tier: "normal", street: false,
-  mech: says(`A crate comes off the hook every turn: ${A_CRATE} to whoever it is over. Fill a step, and it swings to the next one.`, "The hook goes round", { rule: { id: "crane", hits: A_CRATE } }),
+  mech: says(`Every turn a crate falls on whoever the hook is over: ${A_CRATE}. It goes along them, then to you. A step filled sends it on one.`, "The hook goes round", { rule: { id: "crane", hits: A_CRATE } }),
   place: narrows,
   opening: null,
   people: [],
@@ -111,7 +111,7 @@ const A_DRINK = 2;
  */
 export const rosaHearsThings: CaseDef = {
   id: ROSA_HEARS, name: "Rosa Hears Things", act: 2, tier: "normal", street: false,
-  mech: says(`Drinks are on you: ${A_DRINK} gold a man, every turn. Each drink puts 1 on the case.`, "Drinks are on you", { rule: { id: "rounds", price: A_DRINK } }),
+  mech: says(`Drinks are on you: $${A_DRINK} a man, every turn. Each drink puts 1 on the case.`, "Drinks are on you", { rule: { id: "rounds", price: A_DRINK } }),
   place: backRoom,
   opening: null,
   people: [{ who: ROSA, at: 0.06 }],
@@ -294,7 +294,7 @@ export const pourNight: CaseDef = {
 /** An old friend who pours you a drink before he hits you (his opener, a temporary Bourbon). The Bell's floor again. */
 export const bennysEnvelope: CaseDef = {
   id: BENNYS_ENVELOPE, name: "Benny's Envelope", act: 2, tier: "elite", street: false,
-  mech: says("Take Benny's money, and next turn you have 1 less energy and spend 1 card fewer.", "His money: a slow turn after", { rule: { id: "bought" } }),
+  mech: says("Take what Benny gives you, and next turn you have 1 less energy and spend only 1 card.", "Take it: 1 card spent next turn", { rule: { id: "bought" } }),
   place: { plate: "bg/case/last_call_at_the_gilded_bell", mirror: false, ways: [] },
   opening: null,
   people: [],
@@ -310,7 +310,7 @@ export const bennysEnvelope: CaseDef = {
     {
       steps: [
         step("defeat_benny_lusk", "Defeat Benny Lusk", [defeat(BENNY_LUSK)], { at: 0.36, pose: "boot" }),
-        step("out_of_the_bell", "Out the kitchen door", [symbols(4, "boot", "key")], { at: 0.1, pose: "force", faces: "left", subject: { thing: "the kitchen door", at: 0.03 }, onFill: [fleeAll(FLATFOOT), fleeAll(PRECINCT_DICK)] }),
+        step("out_of_the_bell", "His men out the back", [symbols(4, "boot", "key")], { at: 0.1, pose: "force", faces: "left", subject: { thing: "the kitchen door", at: 0.03 }, onFill: [fleeAll(FLATFOOT), fleeAll(PRECINCT_DICK)] }),
       ],
     },
   ],

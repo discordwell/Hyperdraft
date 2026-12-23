@@ -97,7 +97,7 @@ const CSS = `
 const vars = (o: Readonly<Record<string, string>>): CSSProperties => o as CSSProperties;
 
 /** A card's face `high` px high, its words `DRAWN` times the shell's. */
-function Face(props: { readonly face: PgFace; readonly high: number; readonly zone?: string; readonly drawn: number }) {
+export function Face(props: { readonly face: PgFace; readonly high: number; readonly zone?: string; readonly drawn: number }) {
   const w = Math.round((props.high * CARD_SHAPE) / props.drawn), h = Math.round(props.high / props.drawn);
   return (
     <span data-drawn={props.drawn} style={{ position: "relative", display: "block", flex: "none", width: w * props.drawn, height: h * props.drawn }}>

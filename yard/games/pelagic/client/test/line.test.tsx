@@ -2,7 +2,8 @@
 // down with her.
 
 import { describe, expect, it } from "vitest";
-import { depthNow, hung } from "../line.tsx";
+import { hung } from "../line.tsx";
+import { depthNow } from "../run-said.ts";
 
 const map = (at: string | null) => ({ at, stops: Array.from({ length: 12 }, (_, row) => ({ id: `s${row}`, row })) }) as unknown as NonNullable<Parameters<typeof depthNow>[0]["map"]>;
 

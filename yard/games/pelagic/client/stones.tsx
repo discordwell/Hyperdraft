@@ -210,7 +210,7 @@ function Offered(props: { readonly colour: Colour; readonly at: Rect; readonly n
   }, [again]);
   return (
     <span data-stone-offered={colour} onPointerDown={props.onDown} onPointerEnter={() => props.onNear(true)} onPointerLeave={() => props.onNear(false)} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, zIndex: "calc(var(--z-live) + 1)", touchAction: "none", opacity: away ? 0 : 1 }}>
-      <UiButton control={`stone:${colour}`} label={`${word} for the next stone`} tip={tip} onClick={() => props.onPress(designRect(mover.current))} style={{ ...ROUND, borderRadius: 18, width: "100%", height: "100%", cursor: "grab" }}>
+      <UiButton control={`stone:${colour}`} label={`${word} for the next stone`} tip={tip} onClick={() => props.onPress(designRect(mover.current))} style={{ ...ROUND, borderRadius: "50%", width: "100%", height: "100%", cursor: "grab" }}>
         <span ref={mover} style={{ display: "inline-flex" }}>
           <span style={{ display: "inline-flex", filter: `drop-shadow(0 0 9px var(--game-${colour}))`, ...(pace > 0 ? { animation: `pg-stone-stands ${3 + nth * 0.45}s ease-in-out infinite` } : {}) }}>
             <Stone colour={colour} size={at.w} />
@@ -225,7 +225,7 @@ function Offered(props: { readonly colour: Colour; readonly at: Rect; readonly n
 function TakeBack(props: { readonly colour: Colour; readonly nth: number; readonly at: Rect; readonly onPress: () => void }) {
   const { at } = props;
   const s = Math.max(44, at.w);
-  return <UiButton control={`stone-${props.nth - 1}`} label={`Stone ${props.nth}, ${COLOUR_WORD[props.colour]}. Press to empty it.`} onClick={props.onPress} style={{ ...ROUND, position: "absolute", left: at.x + at.w / 2 - s / 2, top: at.y + at.h / 2 - s / 2, width: s, height: s, borderRadius: 12, zIndex: 4, cursor: "pointer" }}>{null}</UiButton>;
+  return <UiButton control={`stone-${props.nth - 1}`} label={`Stone ${props.nth}, ${COLOUR_WORD[props.colour]}. Press to empty it.`} onClick={props.onPress} style={{ ...ROUND, position: "absolute", left: at.x + at.w / 2 - s / 2, top: at.y + at.h / 2 - s / 2, width: s, height: s, borderRadius: "50%", zIndex: 4, cursor: "pointer" }}>{null}</UiButton>;
 }
 
 /** A stone under way. */

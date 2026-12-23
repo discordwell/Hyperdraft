@@ -6,7 +6,7 @@ import { caseId, enemyId, leadId } from "@yard/core";
 import type { CaseRules } from "@yard/mechanics";
 import { eliteTake } from "../../act1/cases.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, always, asksMore, atIt, attack, cycle, defeat, exposes, fleeAll, heHesitates, onHard, onceFilled, saysOnHard, step, stoppedBy, summon, symbols, together } from "../../dsl.ts";
+import { action, always, asksMore, atIt, attack, cycle, defeat, exposes, fleeAll, heHesitates, onHard, onceFilled, onTheCase, saysOnHard, step, summon, symbols, together } from "../../dsl.ts";
 
 const CASE = caseId("the_undertaker");
 const CRALE = enemyId("amos_crale");
@@ -26,8 +26,8 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 const BOX = "the_one_thats_nailed_shut";
 const NAILS = 2;
 const measure = onHard([attack({ ...HITS_ON_HARD, ...beaten })], action("takes_your_measure", "Takes Your Measure", [attack({ ...HITS, ...beaten })], "club"));
-const nails = stoppedBy({ symbol: "key" }, action("nails_it_shut", "Nails It Shut", [asksMore(NAILS, BOX)]));
-const nailsAgain = stoppedBy({ symbol: "key" }, action("nails_it_shut_again", "Nails It Shut Again", [asksMore(NAILS, BOX)]));
+const nails = onTheCase("key", action("nails_it_shut", "Nails It Shut", [asksMore(NAILS, BOX)]));
+const nailsAgain = onTheCase("key", action("nails_it_shut_again", "Nails It Shut Again", [asksMore(NAILS, BOX)]));
 
 const people: readonly EnemyDef[] = [
   {

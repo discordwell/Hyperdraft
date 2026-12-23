@@ -114,18 +114,18 @@ Closing In is the one over half, by one card in 39. Talk Him Down and Jimmy are 
 
 ## What it does to a run
 
-The same 24 deals before and after, on Hard, against the same fights, with the quick test player. The blind player takes a card at random from every page; the one with the owner's habits drafts and picks his fights as his own runs did. The first three columns are runs out of 24.
+The same 24 deals before and after, on Hard, against the same fights, with the quick test player. The blind player takes a card at random from every page; the one with a person's habits drafts and picks fights as a person does. The first three columns are runs out of 24.
 
 | | Won | Past Act 1 | Past Act 2 | Health lost a fight, fights 1 to 4 | Fights 5 to 8 |
 |---|---|---|---|---|---|
 | Careful player | 11 → 14 | 18 → 21 | 15 → 18 | 5.2 → 4.3 | 9.9 → 9.0 |
-| The owner's habits | 12 → 13 | 20 → 19 | 16 → 18 | 7.6 → 7.9 | 7.6 → 6.2 |
+| A person's habits | 12 → 13 | 20 → 19 | 16 → 18 | 7.6 → 7.9 | 7.6 → 6.2 |
 | Blind player | 6 → 6 | 16 → 13 | 6 → 7 | 5.3 → 4.5 | 11.7 → 13.2 |
 
 Twenty-four deals can't tell a gain of two or three runs from luck. What they do say:
 
 - **Act 1 is about as hard.** It is about a tenth kinder to the careful player, and no kinder to the blind one.
-- **The changed cards get taken.** The careful player and the owner's habits took one of them 14 times in 100 when it was offered, and now 20. Of the 51, 21 were offered 8 times or more and never taken; now 13.
+- **The changed cards get taken.** The careful player and a person's habits took one of them 14 times in 100 when it was offered, and now 20. Of the 51, 21 were offered 8 times or more and never taken; now 13.
 - **Caught Red-Handed may be too good.** The test player takes it 7 times in 10.
 - **Thirteen are still never taken by the test player:** Canvass, Case Board, Cast a Wide Net, Deduce, Dig Up Dirt, Double Shift, Eyes Open, Knuckle Up, Night Shift, Rumor Mill, Snap Judgment, Sweat Him and Talk Him Down (which has another job since, and is taken). It gives a look at the draw pile no value and only guesses at the new words, so a person's word counts for more here.
 

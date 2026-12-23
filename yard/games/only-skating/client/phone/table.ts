@@ -3,16 +3,14 @@
 // so a design px is a CSS px. Every size is read from the box and the shell's PHONE (theme/css.ts), whose numbers the
 // harness holds to targets.ts `screen.phone-press`, `screen.phone-text` and `screen.phone-rules`.
 //
-// - The run bar along the top (PHONE.bar), the stage under it down to the band, the band along the foot: the piles and
-//   Energy at its left, the hand, UNDO over the kicktail at its right.
+// - The stage from the top, the kerb under it (docs/yard/only-skating/frame.md, section 1), the band along the foot: the
+//   piles and Energy at its left, the hand, UNDO over the kicktail at its right.
 // - The stage stands every figure on its set's levels (shape.tsx `SET`), as the desk does, so the Theatre's rail, floor
 //   and perches stand under the same feet: Scuff on what she rides, a boss or a hard fight's lead on the first perch,
 //   the rest on the floor across the foes' part.
-// - The line stands at the top of the stage over Scuff, one row of cells a finger presses, over the sky: a phone is too
-//   short for the desk's line under the plates. Scuff stands under it, and the foes' part starts past it, so no foe is
-//   drawn smaller to keep under it; a lead whose perch stands under the line takes the set's next perch.
-// - Each plate stands under its figure's feet, a tap high; where the stage is too short for it there, it rises over the
-//   feet, never into the band.
+// - The kerb is the desk's, lower: the line runs on its iron, her health and what is hers stand on the left of its stone and
+//   each foe's health on the right of it, under him. The stage is as high as brings the floor down to the iron.
+// - The spot's rule hangs from the top over Scuff, so the foes have the whole height of the stage: they are what is tallest.
 // - The hand is one row: side by side while the cards fit, else fanned with every spine at least a tap wide.
 //
 // Pure: the same box, foes and place give the same layout.
@@ -50,47 +48,40 @@ export const COUNTERS_W = WHEEL + 4 + PILE;
 /** The band's right column: UNDO over the kicktail sticker (line.tsx `Sticker`, STICKER_W wide and 64 high). */
 export const END_W = STICKER_W;
 export const STICKER_H = 64;
+/** The kerb over the band: its iron, which the line runs on, and its stone, a tap high. */
+export const KERB = { iron: 32, stone: PHONE.tap } as const;
+/** How far over the iron the floor of a place stands: a figure's soles are drawn a little under it. */
+const FLOOR_OVER = 8;
 /**
- * The line's row (phone/line.tsx): a tap high, one cell a thing: the spot, the line's points, the four kinds, Grip and
- * the closing-in hit, each a tap wide but the spot's and the points', which carry more. What Dead Hang holds and the sand
- * add a cell each, past the rect, only while they stand.
+ * The line's row on the iron (phone/line.tsx): one cell a thing, each a tap wide but the spot's and the points', which carry
+ * more; and how far along the page it reaches, what she owes and her parts coming after it.
  */
-export const LINE_H = PHONE.tap;
-export const LINE_CELL = { spot: 48, points: 56, count: PHONE.tap } as const;
-export const LINE_W = LINE_CELL.spot + LINE_CELL.points + 6 * LINE_CELL.count;
-/** The line's room from the stage's top. */
-const LINE_TOP = 4;
+export const LINE_CELL = { spot: 40, points: 52, count: PHONE.tap } as const;
+const LINE_TO = 0.72;
+/** What hangs from the top of the stage over Scuff, the spot's rule or a choice the hand has to answer, and what is said under it. */
+export const TOP = { edge: 8, foot: 48 } as const;
 /**
- * A plate is a tap high (the shell's Plate on a phone is never shorter), one row: its health, then its statuses. Scuff's
- * runs from the box's edge toward the foes' part, as wide as the room under her leaves, so her marks and the debts' crack
- * stand in its one row; a foe's PLATE_W, or as wide as its chips ask, inside its own part of the width.
+ * A foe's part of the stone: his health and its bar in one row, the bar's place his landing's once there is one, and what
+ * stands on him at his feet; in a crowd his marks stand here, over the bar, and the landing at his feet (sheet.ts). PLATE_W, or as wide as its chips ask, inside its own part of the width.
  */
-export const PLATE_H = PHONE.tap;
-const HERO_PLATE_W = 320;
+export const PLATE_H = KERB.stone;
 const PLATE_W = 170;
-/** The least a foe's plate is wide: three figures of health over the most beside them ("161/161"). */
-const PLATE_HOLDS = 66;
-/** The gap from a figure's feet to its plate. */
-const PLATE_GAP = 4;
+/** The least a foe's part is wide: three figures of health and a little of its bar. */
+const PLATE_HOLDS = 62;
 /**
  * An intent's chip on a phone: drawn 21 px high at the plates' unit (PHONE.u; measured in the build at 844 by 390), and
  * pressed as a tap's square centred on it (the shell pads it to PHONE.tap), so its press area stands `below` under the
  * row's foot and `above` over it.
  */
 const INTENT_CHIP = { drawn: 21, below: Math.ceil((PHONE.tap - 21) / 2), above: 21 + Math.ceil((PHONE.tap - 21) / 2) } as const;
-/**
- * Room over a foe's head for its intent's chips, their press area's top on the run bar's foot (the row's foot on the head,
- * `INTENT_GAP`). Regression (T7 r5, the verifier's finding 1): at 28 the chips stood 4 px into the run bar, over its
- * Deck, Map, Rules and debts, which a finger then met short of the press floor.
- */
+/** Room over a foe's head for its intent's chips, their press area's top on the page's (the row's foot on the head, `INTENT_GAP`). */
 export const INTENT_ROOM = INTENT_CHIP.above;
-/** Room under the stage's top a foe's intent keeps where the line is not over it. */
-const TOP_ROOM = 0;
 /** How far over its figure's head a foe's intent stands on a phone: on it, the room a tap-high row of chips takes being dear. */
 const INTENT_GAP = 0;
-/** Scuff's place and the foes' part, as shares of the width (the desk's). */
-const FOES_FROM = 0.44;
-/** Half a landing mark (line.tsx `LandMark`, 52 across): it stands over the feet of its foe. */
+/** Where the foes' part of the width starts, as a share of it, and the least that leaves her half of the stone. */
+const FOES_FROM = 0.46;
+const HERS_LEAST = 346;
+/** Half the ring that stands at a foe's feet, 52 across. */
 const LAND_HALF = 26;
 /**
  * A landing's ring on a phone, a tap across (line.tsx `LandMark` `size`), and the room it keeps over its plate (phone/
@@ -103,15 +94,10 @@ export const RING_ROOM = RING + 2;
 const PLATE_ONE_ROW = 110;
 /** What each status chip of a foe asks of its plate beside them: a tap, and the gap to the next. */
 const PLATE_CHIP = PHONE.tap + PHONE.gap;
-/** The gap between a plate's two rows on a phone (the shell's Plate: its row gap at PHONE.u). */
-const PHONE_PLATE_ROW_GAP = 5;
-/** A phone plate's row with a status chip in it: the chip's tap-high press area and the plate's padding (Velvet's, 54 to 60). */
-const PLATE_CHIPPED = 62;
-const PLATE_CHIP_SLACK = PLATE_CHIPPED - PLATE_H;
 /** How far a ring's debt badge stands over the ring on a phone (line.tsx `LandMark` with `ribbon`). */
 const RING_BADGE = 4;
-/** Where a landing's ring begins over a foe's plate, which grows up under it by a row for as many of its chips as it is wide for (measured at 844 by 390: 44 px high with none, 67 with one). */
-export const ringTop = (plate: Pick<Rect, "y" | "w">, chips: number): number => plate.y - RING_ROOM - 23 * Math.ceil(chips / Math.max(1, Math.floor(plate.w / PLATE_CHIP)));
+/** Where a landing's button begins over a foe's part of the stone: over the iron, as his marks stand inside his part. */
+export const ringTop = (plate: Pick<Rect, "y">): number => plate.y - KERB.iron - RING_ROOM;
 /** The least a fight's tallest figure is drawn, as a share of the box's height: past it a crowd stands closer than its rooms. */
 const LEAST_TALLEST = 0.16;
 
@@ -125,9 +111,14 @@ export function phoneCard(box: DesignBox): { readonly w: number; readonly h: num
   return { w: Math.max(CARD_W_LEAST, Math.round((h * SLOT.w) / SLOT.h)), h };
 }
 
-/** The line's rect on a phone box: at the stage's top, from the box's edge. */
-export function phoneLine(_box: DesignBox): Rect {
-  return { x: PHONE.edge, y: PHONE.bar + LINE_TOP, w: LINE_W, h: LINE_H };
+/** The kerb's place on a phone box: over the band. */
+export function phoneKerb(box: DesignBox): FightLayout["kerb"] {
+  return { y: box.size.h - (phoneCard(box).h + 2 * BAND_PAD) - KERB.iron - KERB.stone, ...KERB };
+}
+
+/** The line's rect on a phone box: the iron, from the page's edge. */
+export function phoneLine(box: DesignBox): Rect {
+  return { x: 4, y: phoneKerb(box).y, w: Math.round(box.size.w * LINE_TO) - 4, h: KERB.iron };
 }
 
 /**
@@ -164,22 +155,26 @@ function leads(enemy: string): boolean {
   return kind === "hard" || kind === "boss";
 }
 
-/**
- * The foes' part of a phone box: from the desk's share of the width, or past the line where the line reaches further, to
- * the box's edge. No foe stands under the line, so none is drawn smaller to keep under it.
- */
-export function foesPart(box: DesignBox): { readonly from: number; readonly to: number } {
-  const line = phoneLine(box);
-  return { from: Math.round(Math.max(box.size.w * FOES_FROM, line.x + line.w + PHONE.gap)), to: box.size.w - PHONE.edge };
+/** The stage between Scuff and the foes' part, under what hangs from the top: where nobody stands and no intent is drawn. */
+export function besideHer(l: Pick<FightLayout, "hero" | "kerb">, box: DesignBox): Rect {
+  const x = Math.round(l.hero.feet.x + l.hero.height * 0.55), y = TOP.foot + 2;
+  return { x, y, w: foesPart(box.size.w).from - PHONE.gap - x, h: Math.max(0, l.kerb.y - LINE_PRESS - y) };
+}
+/** How far over the iron the line's cells are pressed (phone/line.tsx). */
+export const LINE_PRESS = PHONE.tap - KERB.iron;
+
+/** The foes' part of a phone box, on the stage and on the stone: to the box's edge. */
+export function foesPart(w: number): { readonly from: number; readonly to: number } {
+  return { from: Math.round(Math.max(w * FOES_FROM, HERS_LEAST)), to: w - PHONE.edge };
 }
 
 /**
  * The foe a fight stands on a perch, and which: its first that leads, on the set's first perch in the foes' part (the
- * Last Park's first perch stands under the line on a phone, so its lead takes the second); null where it has none.
+ * Last Park's first perch stands before it on a phone, so its lead takes the second); null where it has none.
  */
 export function perchOf(box: DesignBox, foes: readonly { readonly uid: number; readonly enemy: string }[], place: FightPlace): { readonly uid: number; readonly perch: Share } | null {
   const lead = foes.find((f) => leads(f.enemy));
-  const from = foesPart(box).from;
+  const from = foesPart(box.size.w).from;
   const perch = SET[place].perches.find((p) => p.x * box.size.w >= from);
   return lead === undefined || perch === undefined ? null : { uid: lead.uid, perch };
 }
@@ -297,7 +292,12 @@ export function phonePerchOf(box: DesignBox, foes: readonly { readonly uid: numb
   // Seven at the Last Park (Velvet, her two and four Bailiffs owed) with one on the perch: the others' plates and intents
   // lay over each other either side of it (2026-12-23).
   if (perch === null || foes.length >= CROWDED) return null;
-  return laidOut(box, foes, place, perch).hero.height * DRAWN_SHARE >= LEAST_HERO * box.size.h ? perch : null;
+  const l = laidOut(box, foes, place, perch);
+  // Whoever is before him in the row is before him on the stage. Regression (2026-12-23): two of the Pay Wagon's men stood
+  // behind it, where the rule lets her land on nobody but those before it.
+  const x = (uid: number): number => l.foes.find((f) => f.uid === uid)!.feet.x;
+  if (foes.slice(0, foes.findIndex((f) => f.uid === perch.uid)).some((f) => x(f.uid) > x(perch.uid))) return null;
+  return l.hero.height * DRAWN_SHARE >= LEAST_HERO * box.size.h ? perch : null;
 }
 
 /** The least Scuff is drawn on a phone, as a share of the box's height: a fourteenth, beside a boss twice her height. */
@@ -308,10 +308,10 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const set = SET[place];
   const card = phoneCard(box);
   const bandTop = H - (card.h + 2 * BAND_PAD);
-  const stage: Rect = { x: 0, y: PHONE.bar, w: W, h: bandTop - PHONE.bar };
+  const kerb = phoneKerb(box);
+  const stage: Rect = { x: 0, y: 0, w: W, h: Math.min(bandTop, Math.round((kerb.y - FLOOR_OVER) / set.floor)) };
   const at = (s: Share) => ({ x: stage.x + s.x * stage.w, y: stage.y + s.y * stage.h });
   const line = phoneLine(box);
-  const under = line.y + line.h + PHONE.gap;
   const hero = at(set.hero);
   const floorY = stage.y + set.floor * stage.h;
   const perchedUid = perch?.uid ?? null;
@@ -320,13 +320,13 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const scale: ReadonlyMap<number, number> = new Map(foes.map((f) => [f.uid, scaleOf(f.enemy)]));
   const span: ReadonlyMap<number, { readonly left: number; readonly right: number }> = new Map(foes.map((f) => [f.uid, roomOf(f)]));
   const wide = (uid: number): number => span.get(uid)!.left + span.get(uid)!.right;
-  const part = foesPart(box);
+  const part = foesPart(box.size.w);
   const contactOf = (uid: number): number => (uid === perchedUid && perched !== null ? perched.y : floorY);
 
-  // Scuff's drawn height: under the line; every foe under the stage's top, its intent's room counted; the foes' rooms
+  // Scuff's drawn height: under what hangs from the top; every foe under the stage's top, its intent's room counted; the foes' rooms
   // side by side in their part, down to the least size.
-  let u = Math.max(1, hero.y - under);
-  for (const f of foes) u = Math.min(u, (contactOf(f.uid) - INTENT_ROOM - stage.y - TOP_ROOM) / scale.get(f.uid)!);
+  let u = Math.max(1, hero.y - TOP.foot);
+  for (const f of foes) u = Math.min(u, (contactOf(f.uid) - INTENT_ROOM - stage.y) / scale.get(f.uid)!);
   const rooms = foes.reduce((a, f) => a + scale.get(f.uid)! * wide(f.uid), 0);
   if (rooms > 0) {
     const least = (LEAST_TALLEST * H) / Math.max(...foes.map((f) => scale.get(f.uid)!));
@@ -339,13 +339,15 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   // From a contact and a drawn height to the stage's feet and height (shape.tsx FEET_DROP, DRAWN_SHARE).
   const feetOf = (x: number, contact: number, drawn: number) => ({ x: Math.round(x), y: Math.round(contact + FEET_DROP * drawn) });
   const heightOf = (drawn: number): number => Math.round(drawn / DRAWN_SHARE);
-  const plateY = (contact: number): number => Math.round(Math.min(contact + PLATE_GAP, bandTop - PLATE_H - 2));
-
-  const heroPlateW = Math.round(Math.min(HERO_PLATE_W, part.from - PHONE.gap - PHONE.edge));
+  const stoneY = kerb.y + kerb.iron;
   // A foe's plate stands under its feet, inside its own part of the width between its neighbours' feet.
   const order = [...placed].sort((a, b) => a.x - b.x);
   const apart = foes.length >= CROWDED ? 3 : PHONE.gap;
-  const lower = new Set(foes.length >= CROWDED ? order.filter((_, i) => i % 2 === 1).map((p) => p.uid) : []);
+  // Each one's intent stands on his head, over what stands at his feet: his marks, or in a crowd his landing's button
+  // (phone/fight.tsx `FootStack`); every second one of a crowd's a row under
+  // the lower of its neighbours'.
+  const onHead = order.map((p) => Math.round(Math.max(stage.y + INTENT_ROOM, Math.min(p.contact - p.drawn - INTENT_GAP, kerb.y - RING_ROOM - RING_BADGE - INTENT_CHIP.below))));
+  const intentY = new Map(order.map((p, i) => [p.uid, foes.length >= CROWDED && i % 2 === 1 ? Math.max(onHead[i]!, onHead[i - 1]!, onHead[i + 1] ?? 0) + INTENT_ROW : onHead[i]!]));
   // Where a crowd's feet stand closer than their health's figures need, the plates stand apart as little as holds them.
   const each = Math.min(PLATE_HOLDS + apart, (part.to - part.from) / Math.max(1, order.length));
   const mids = spread(order.map((p) => p.x), each, part.to - each / 2, part.from + each / 2);
@@ -356,7 +358,8 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   return {
     stage,
     bandTop,
-    hero: { feet: feetOf(hero.x, hero.y, u), height: heightOf(u), plate: { x: PHONE.edge, y: plateY(hero.y), w: heroPlateW, h: PLATE_H } },
+    kerb,
+    hero: { feet: feetOf(hero.x, hero.y, u), height: heightOf(u), plate: { x: 0, y: stoneY, w: part.from - PHONE.gap, h: PLATE_H } },
     foes: foes.map((f) => {
       const p = byUid.get(f.uid)!;
       const { lo, hi } = bounds.get(f.uid)!;
@@ -367,11 +370,9 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
         uid: f.uid,
         feet: feetOf(p.x, p.contact, p.drawn),
         height: heightOf(p.drawn),
-        plate: { x: plateX, y: plateY(p.contact), w: plateW, h: PLATE_H },
-        // Over its landing's ring, which stands on its plate (phone/fight.tsx `FootStack`): a plate too narrow for its
-        // health and bar on one row stands two rows high. Never over the run bar.
-        intent: { x: Math.round(p.x), y: (lower.has(f.uid) ? INTENT_ROW : 0) + Math.round(Math.max(stage.y + TOP_ROOM + INTENT_ROOM, Math.min(p.contact - p.drawn - INTENT_GAP, plateY(p.contact) - PLATE_CHIP_SLACK - (plateW < PLATE_ONE_ROW ? PLATE_CHIPPED + PHONE_PLATE_ROW_GAP : 0) - RING_ROOM - RING_BADGE - INTENT_CHIP.below))) },
-        land: { x: Math.round(landX), y: Math.round(Math.min(p.contact, plateY(p.contact)) - LAND_HALF) },
+        plate: { x: plateX, y: stoneY, w: plateW, h: PLATE_H },
+        intent: { x: Math.round(p.x), y: intentY.get(f.uid)! },
+        land: { x: Math.round(landX), y: Math.round(Math.min(p.contact, kerb.y) - LAND_HALF) },
       };
     }),
     line,
