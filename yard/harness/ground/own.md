@@ -1,6 +1,6 @@
 # What this game does its own way
 
-Everything here is a stand-in: it is here so that the game plays on its first day, and none of it ships because it was here. A game that keeps
+Everything here is a stand-in, its strip on top and its reward page too: it is here so that the game plays on its first day. A game that keeps
 it is one more copy of a game he has played. Answer most rows from this world, and change the game to match (`fight/`, `content/index.ts`,
 `content/events.ts`). A row you keep says why it is right here too.
 
@@ -12,6 +12,10 @@ words, with `key.png` beside them, and nothing else of this page:
 **Its one tension, in a sentence a player would say:**
 
 (Pelagic's is "you are going to take damage, so choose where". Every card, foe and stop pushes on it, or belongs to another game.)
+
+**What only this game does:** (its boss, its death, its way of making a card better, its reward, its frame, the things it counts in)
+
+**What it leaves to others:** (read these two lines of all the older games first; `pnpm yard new` prints them)
 
 **The fight that was picked,** in two lines, and by whom:
 

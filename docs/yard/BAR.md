@@ -1,7 +1,9 @@
 # The yardstick
 
-What each moment of a game has to be, for whoever films one (`pnpm yard film`, [how](../../yard/harness/film/README.md)) and
-whoever marks the film.
+**It says what a player feels, never how a game brings it about.** Ten lists were made from it in one night (2026-12-23), each good by
+itself, and nine of them described the same boss. So a list is read beside the other games' before it goes out, by one person who has all of
+them in view, and what two have in common is taken from one of them. For whoever films a moment (`pnpm yard film`,
+[how](../../yard/harness/film/README.md)) and whoever marks the film.
 
 **3** a professional game, **2** between, **1** there, but one can tell, **0** missing, or it jumps. In brackets the weight.
 
@@ -9,7 +11,6 @@ whoever marks the film.
 - What a game leaves out on purpose gets no mark.
 - Times are guides: for hand and blow mostly measured in finished games, else our own targets.
 - No 3 for a clock on the screen, a choice made for the player, a wrong preview, or a blow nobody can see.
-- The battleship's lesson is the model for a lesson. Its idea may travel, its look not.
 
 ## Moments, as one meets them
 
@@ -144,9 +145,9 @@ whoever marks the film.
 **0** The reward covers it.
 
 **choices** (4)  
-**3** All side by side at one size, price and changes marked, the way out on the same page.  
+**3** One can weigh them all at a look, with what they cost and change, and sees that one may take none.  
 **1** Comparing needs hovering or memory.  
-**0** One after another.
+**0** One has chosen before one knew what else there was.
 
 **taking** (5)  
 **3** The taken thing stays in sight until it lands where it is kept. Then the count rises, with a sound.  
@@ -154,23 +155,23 @@ whoever marks the film.
 **0** It vanishes; the sum jumps.
 
 **shop** (4)  
-**3** A place that answers the pointer. What is bought leaves a gap. Too dear shows at the price.  
-**1** A shop picture behind a list.  
+**3** One is somewhere, with somebody's things. What is bought is gone from there, and one sees beforehand what is too dear.  
+**1** A picture behind a list.  
 **0** The reward page with other words.
 
 **event** Event, rest, find (3)  
-**3** A picture and a line or two. A find is seen closed, then opens. What is given up is seen to go.  
+**3** One wants to know what comes of it, and understands it without reading much. What is given up is seen to go.  
 **1** A text box; the result is a sentence.  
 **0** A paragraph; nothing changes.
 
 **upgrade** (4)  
-**3** Old and new side by side first. Then something is done to the card, with its sound; the change is marked.  
+**3** One knows beforehand what it will become. Then something of this world is done to it, seen and heard, and it stays changed.  
 **1** One flash over a new card.  
 **0** Other text.
 
 **boss** (4)  
-**3** First quiet, then a larger figure, other colour, own music, its odd rule. If it changes, the room changes too.  
-**1** A larger foe with a name.  
+**3** One knows at once that this is the one, and soon what it breaks of all that has worked so far. No other game's boss could stand here.  
+**1** A larger foe with a name, or the entrance every boss has.  
 **0** It comes like any foe.
 
 **new-act** (3)  
@@ -179,12 +180,12 @@ whoever marks the film.
 **0** Only a number says so.
 
 **run-end** (4)  
-**3** The last number, 800 ms of stillness, the fall, then the page. Victory has its own picture and sound.  
+**3** One has time to see what ended it. Won and lost feel like two things, and both like this game.  
 **1** A pause, then one box for both.  
 **0** A box over the fight.
 
 **after** (3)  
-**3** Road and deck as pictures; what was earned is counted up with sound. Outside wait cards seen, old runs, goals; a lost run changes something there.  
+**3** One sees what this run was, and that it left something behind, a lost one too. One wants to begin again.  
 **1** A table; plain lists.  
 **0** Only a button.
 
@@ -228,7 +229,7 @@ whoever marks the film.
 6. A taken card vanishes; money jumps to its sum.
 7. Left alone, the picture is a photograph, or everything bobs in one beat.
 8. The browser shows: its font, scroll bar, grey tooltip, blue ring, selected text.
-9. Every page is one dark rounded box with a thin glowing edge.
+9. Every page is one dark rounded box with a thin glowing edge, or the frame of every other game: a strip on top, a headline over three cards and Skip.
 10. The same shake, flash and sound for 3 and for 40.
 11. A blocked blow looks and sounds like a wound.
 12. Emoji, or icons of several families.
