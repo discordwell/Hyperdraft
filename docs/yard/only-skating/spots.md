@@ -66,9 +66,12 @@ and one that has been had is dim.
   sentence.
 - Pointed at, or tapped, it shows the exact rule and what it pays, in the words the map and the wiki use.
 
-**The mark** is chalk on the thing itself: on the bell, on the knight's breastplate, on the licence. It stands where the
-stage's set gives a point for it (`sign`), once that set is drawn: a ring in the air round nothing says nothing. It lights when what is on the line would do the trick, and the board's edge
-lights with it.
+**The mark** is a ring chalked on the thing itself, as a skater who was here before would have left it: on the bell, on the
+engine's door, in ink round the price on her poster. The stage lays it on whatever stands at the spot's `sign` (`near` on a
+phone), in the thing's own perspective and light, and it goes with the thing when that moves (`client/skin/chalk.ts`).
+It wakes, gone over again in the page's bright colour, when what is on the line would do the trick, and the board's edge
+lights with it; it is struck through as the trick is done, and rubbed out once it can't be. A ring in the air round
+nothing says nothing: `render/spots.ts --where` says how much of one lies on something.
 
 **The button.** Whatever would do it says so before she does it: Land wears the trick's name on its top edge, as it
 wears an Ultimate's, and so does Ride. The preview says the outcome in the same breath as the damage: "Fells the
