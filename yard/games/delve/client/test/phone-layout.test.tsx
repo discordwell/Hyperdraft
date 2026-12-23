@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { gameForRun } from "../../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
-import { FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
+import { FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
 import { game } from "../../content/index.ts";
 import { cardData } from "../../mechanics/course/data.ts";
 import { cardText, tierName } from "../../mechanics/course/words.ts";

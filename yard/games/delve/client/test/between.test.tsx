@@ -33,7 +33,6 @@ import { engine } from "../engine.tsx";
 import { RESTED_TAG } from "../facts.tsx";
 import { HERE_ART, mapKeyHeight, placeOfAct } from "../grid.tsx";
 import { choicesAt, nightsAt, openNight, phoneBack, pickNight, spentWords } from "../bunk.tsx";
-import { ALIKE_H } from "../phone/pages.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, COUNTS, DRAWER, FRAME, PANEL_COUNTS, VALUE } from "../shape.tsx";
@@ -46,7 +45,7 @@ import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
 import { deskPair } from "../pair.tsx";
 import { liftWords } from "../table.tsx";
-import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeShort, forgeTiles, mapBox, offerWords, rewardParts, route, runForge, tookWren } from "../views.tsx";
+import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeShort, forgeTiles, mapBox, offerWords, rewardParts, route, runForge, skipWords, tookWren } from "../views.tsx";
 import { script } from "./scripted.ts";
 
 // The peek is the bar unit's (peek.tsx). Here it is a stand-in that marks each card it wraps, so a page is read for
@@ -631,16 +630,20 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
   it("says what the night went on: the card at its new tier, or out of the deck, over the ways on", () => {
     for (const work of ["sit", "burn"] as const) {
       const store = bunk();
-      const pick = nightsAt(store.obs())!.cards[work][0]!;
+      const picks = nightsAt(store.obs())!.cards;
+      const pick = work === "sit" ? picks.sit[0]! : picks.burn.find((c) => c.alike > 1)!;
       press(store, pick.key);
       const m = store.getSnapshot().model;
-      const is = m.obs!.inner.run.deck.find((c) => c.uid === pick.card.uid);
+      const deck = m.obs!.inner.run.deck;
+      const is = deck.find((c) => c.uid === pick.card.uid);
       expect(is?.tier).toBe(work === "sit" ? pick.card.tier + 1 : undefined);
       expect(m.rested).toBe(0);
       expect(route(m)).toEqual({ view: "rest" });
       const page = pageOf(store);
       expect(page).toContain(`data-night-done="${work}"`);
-      expect(page).toContain(html(spentWords(work, is ?? pick.card)));
+      expect(page).toContain(html(spentWords(work, is ?? pick.card, pick.alike)));
+      // The fire takes every copy of the card (2026-12-23).
+      if (work === "burn") expect([deck.filter((c) => c.card === pick.card.card && c.tier === pick.card.tier), tagsWithAttr(page, "data-alike").length]).toEqual([[], 1]);
       expect(page).toContain("data-way=");
     }
   });
@@ -658,19 +661,18 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     }
   });
 
-  // Regression (the same look): the count sat on the card's lower corner, over the last number on Brace; and on the list
-  // for the fire still (a first-time player, 2026-12-23), over Pick's 3 and Guide Stone's arrow.
-  it("hangs a listed card's count under its frame, over nothing the card says, on Keld's list and on the fire's", () => {
-    for (const open of ["sit", "burn"] as const) {
-      const store = bunk();
-      store.send({ kind: "local", msg: { t: "night", open } });
-      const page = pageOf(store);
-      const counts = tagsWithAttr(page, "data-alike");
-      expect(counts.length, open).toBeGreaterThan(0);
-      for (const t of counts) expect(t, open).toMatch(/[";]top:calc\(100% - 1px\)/);
-      // The room it hangs in, between two rows.
-      if (open === "burn") expect(Number(/data-region="take-out-deck"[^>]*[";]gap:(\d+)px/.exec(page)?.[1])).toBeGreaterThanOrEqual(ALIKE_H);
-    }
+  // Regression (the same look): the count sat on the card's lower corner, over the last number on Brace.
+  it("hangs a listed card's count under its frame, over nothing the card says", () => {
+    const store = bunk();
+    store.send({ kind: "local", msg: { t: "night", open: "sit" } });
+    const counts = tagsWithAttr(pageOf(store), "data-alike");
+    expect(counts.length).toBeGreaterThan(0);
+    for (const t of counts) expect(t).toMatch(/[";]top:calc\(100% - 1px\)/);
+    // At the fire (2026-12-23, seen on a phone) it is how many burn, and stands over the picture's lower edge.
+    store.send({ kind: "local", msg: openNight("burn") });
+    const burns = tagsWithAttr(pageOf(store), "data-alike");
+    expect(burns.length).toBeGreaterThan(0);
+    for (const t of burns) expect(t).toMatch(/[";]bottom:44%/);
   });
 
   // Regression (the same look): the house's lit window was cut at the page's edge, and the forge's list stood over most of
@@ -821,7 +823,9 @@ describe("a keepsake offered", () => {
     // The store holds the frame's own legal actions, so the page's buttons stand disabled here: each is read by its words.
     const page = viewOf(storeOf(s), client.views.reward!, model);
     for (const r of options) expect(page, r.name).toContain(`data-tip="${html(`Take ${r.name}`)}"`);
-    expect(page).toContain(`data-tip-line="${html("Take none of them.")}"`);
+    // The face is still open here, and this choice is the last: Skip says that it leaves it (digon.tsx `leavesFace`).
+    expect(page).toContain(`data-tip-line="${html(skipWords(obs, options.length).relics.line)}"`);
+    expect(skipWords(obs, options.length).relics.line).toMatch(/^Take none of them\. You leave the face/);
   });
 
   // A4 r3 (2026-12-19; LN469, LN480): Keld's bench, a prize stop whose card was taken for nothing, is an event of the

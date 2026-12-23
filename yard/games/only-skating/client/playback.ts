@@ -15,8 +15,8 @@ type Entry = GameEvent | Block<GameEvent>;
 /** Whether an entry of a block is the line's `landed`. */
 const isLanded = (x: Entry): x is Of<"mech"> => !isBlock(x) && x.e === "mech" && x.by === LINE && x.ev === LINE_EV.landed;
 
-/** The line's `landed` event in a turn's end (not a nested one), or null: the turn ended on a landing. */
-export const landedIn = (block: Block<GameEvent>): Of<"mech"> | null => (block.block === "endTurn" ? (block.children.find(isLanded) ?? null) : null);
+/** The line's `landed` event in a turn's end (not a nested one), or null: the turn ended on a landing on one of them. One that carries its own landing (a card's, or one on the spot's thing) is played back at its event. */
+export const landedIn = (block: Block<GameEvent>): Of<"mech"> | null => (block.block === "endTurn" ? (block.children.find((x): x is Of<"mech"> => isLanded(x) && cardLanding(x) === null) ?? null) : null);
 
 /** The landing a card made in the middle of a turn, as its `landed` carries it, or null for any other event. */
 export const cardLanding = (e: GameEvent): CardLanding | null => (isLanded(e) ? ((e.about?.own as unknown as CardLanding | undefined) ?? null) : null);

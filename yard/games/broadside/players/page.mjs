@@ -69,7 +69,7 @@ for (const [i, key] of keys.entries()) {
   if (i >= Number(v.from) + Number(v.keys)) break;
   const here = where(states[i]);
   if (here !== last) {
-    console.log(`${((Date.now() - t0) / 1000).toFixed(0)}s key ${i} ${here}, hull ${states[i].hull}, coins ${states[i].gold}`);
+    console.log(`${((Date.now() - t0) / 1000).toFixed(0)}s key ${i} ${here}, hull ${states[i].health}, coins ${states[i].gold}`);
     await shot(`${String(i).padStart(3, "0")}-${here.replaceAll(" ", "-")}.png`);
     last = here;
   }

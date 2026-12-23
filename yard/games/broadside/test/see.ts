@@ -12,7 +12,7 @@ import { parseArgs } from "node:util";
 import { engine } from "../client/engine.ts";
 import { run } from "../content/index.ts";
 import { stateAt } from "../players/at.ts";
-import type { Ask, RunState } from "../rules/types.ts";
+import type { Ask, RunState } from "../content/types.ts";
 
 const { positionals, values } = parseArgs({ allowPositionals: true, options: { form: { type: "string", default: "desk" }, act: { type: "string", default: "1" }, url: { type: "string", default: "http://127.0.0.1:8123/" }, out: { type: "string", default: "/tmp/see" }, wait: { type: "string", default: "900" }, move: { type: "boolean", default: false } } });
 const act = Number(values.act);
@@ -41,14 +41,14 @@ function stand(name: string): RunState | null {
     case "boss": return { ...on, asks: [offer("boss", { gold: 104, cards, artifacts: ["furnace", "press", "overload"] })] };
     case "find": return { ...on, asks: [offer("find", { artifacts: ["decals"] })] };
     case "gas": case "garage": {
-      const stop = at.chart.stops.find((x) => x.kind === (what === "gas" ? "shop" : "dock"))!;
-      const r = run.step({ ...on, path: wayTo(at, stop.id).slice(0, -1) }, `sail:${stop.id}`);
+      const stop = at.chart.stops.find((x) => x.kind === (what === "gas" ? "shop" : "rest"))!;
+      const r = run.step({ ...on, path: wayTo(at, stop.id).slice(0, -1) }, `go:${stop.id}`);
       if (!r.ok) throw new Error(r.why);
       return r.state;
     }
-    case "pick": return { ...on, asks: [{ ask: "pick", why: (which === "" || which === "two" ? "upgrade" : which) as "upgrade", left: which === "two" ? 2 : 1, price: which === "remove" ? 60 : 0, back: which !== "two", rest: null }] };
+    case "pick": return { ...on, asks: [{ ask: "pick", why: (which === "" || which === "two" ? "upgrade" : which) as "upgrade", left: which === "two" ? 2 : 1, price: which === "remove" ? 60 : 0, back: which !== "two", then: null }] };
     case "deck": case "kept": case "title": case "settings": case "rules": return on;
-    case "end": { const e = stateAt(which === "won" ? "won" : `lost`, { seed: 5 }); return { ...e, act: which === "won" ? 3 : act, artifacts: on.artifacts, tally: { ...e.tally, sunkBy: which === "won" ? null : "sunday", turns: 41, hullLost: 96, goldEarned: 230, won: { fight: 4, hard: 1, boss: which === "won" ? 3 : 0 }, stops: { ...e.tally.stops, fight: 4, hard: 1, shop: 1 } } }; }
+    case "end": { const e = stateAt(which === "won" ? "won" : `lost`, { seed: 5 }); return { ...e, act: which === "won" ? 3 : act, artifacts: on.artifacts, tally: { ...e.tally, lostTo: which === "won" ? null : "sunday", turns: 41, healthLost: 96, goldEarned: 230, won: { fight: 4, hard: 1, boss: which === "won" ? 3 : 0 }, stops: { ...e.tally.stops, fight: 4, hard: 1, shop: 1 } } }; }
     case "over": return stateAt("fight:sunday", { seed: 5 });
     default: return stateAt(name, { seed: 5 });
   }

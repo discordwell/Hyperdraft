@@ -115,7 +115,7 @@ export const tarStreet: CaseDef = {
   shut: true,
   mech: says(`Each turn the smoke takes 1 more card off your draw, till her door is open. The fire hits for ${SMOKE}, or ${FLAMES} once it is.`, "1 card fewer each turn", { rule: { id: "the_smoke", opens: stepKey("the_jammed_door") } }),
   // From behind the door: who is left in there if he goes.
-  opening: { who: { by: "person", person: LOTTIE }, says: "Who's out there? I can't see my own hands!" },
+  opening: null,
   people: [],
   enemies: [],
   waves: [],
@@ -176,7 +176,7 @@ export const bigSalOffice: CaseDef = {
   grows: GETS_READY,
   mech: says("Sal counts his money on a turn you don't hit him: 10 Block and 4 Grit.", "Hit Sal, or he counts his money"),
   place: salsOffice,
-  opening: { who: { by: "enemy", enemy: BIG_SAL }, says: "Sloane. You come to pay, or to borrow?" },
+  opening: null,
   people: [],
   // tune-fights (2026-12-06): one boy at the door, not two (with Call the Boys up to 1, elites.ts), and Sal gets up from
   // behind his desk on turn 2 if the talk or his boy's fall has not brought him sooner: two Goons and a Sal who kept two
@@ -202,7 +202,6 @@ export const bigSalOffice: CaseDef = {
         step("defeat_big_sal", "Defeat Big Sal", [defeat(BIG_SAL)], { at: 0.38, pose: "boot" }),
       ],
       place: { ...salsOffice, mirror: true },
-      line: { who: { by: "enemy", enemy: BIG_SAL }, says: "Boys." },
     },
   ],
   // Story v2 C1 (Her Mark 4d): Ida's page, torn out of the ledger as the close shows it, is an exhibit at the Ball.
@@ -233,7 +232,7 @@ export const ashworthStudy: CaseDef = {
   people: [],
   // The footman stands with the butler, and what Augie finds brings the Alderman's driver.
   grows: GROWS,
-  mech: says("The butler won't fight you. Every second turn he reaches for the bell: give him a key, or a Goon comes.", "The bell: give him a key, or a Goon comes"),
+  mech: says("The butler won't fight you. Every second turn he reaches for the bell: give him a key, or a Goon comes.", "A key for the bell, or a Goon"),
   enemies: [slot(BUTLER), { enemy: GOON, cast: { cast: "fixed", name: "the footman" }, ownStep: null }],
   waves: [wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the Ashworths' driver" }, ownStep: null }], null)],
   scene: { name: "The Study", pattern: null },
@@ -281,7 +280,7 @@ const HALLER = "Fritz Haller";
 export const anchor: CaseDef = {
   id: ANCHOR, name: "Closing Time at the Anchor", act: 1, tier: "normal", street: false,
   place: { plate: "bg/case/closing_time_at_the_anchor", mirror: false, ways: [] },
-  opening: { who: { by: "enemy", enemy: MUGGER, cast: HALLER }, says: "Bridget sent you? Then tell her we're square." },
+  opening: null,
   people: [],
   // tune-attrition (2026-12-05): Haller drinks "with two friends until they close the place around him" (the lead), so
   // one sits with him from the start and, from day 5 (rule 185), the other; from day 9 the barman comes over the bar on
@@ -334,7 +333,7 @@ const A_DRINK = 6, YARD_MEN = 3;
 export const waterTower: CaseDef = {
   id: WATER_TOWER, name: "Chalk on the Water Tower", act: 1, tier: "normal", street: false,
   place: yards,
-  opening: { who: { by: "person", person: BRAKEMAN }, says: "Buy me another and maybe I'll remember." },
+  opening: null,
   // The brakeman with his bottle at the left, so his line comes from someone in the picture (VOICE.md rule 1; the words
   // build's screen look, 2026-12-09: he talked with no figure on stage).
   people: [{ who: BRAKEMAN, at: 0.05 }],
@@ -448,8 +447,13 @@ export const cleanHands: CaseDef = {
     step("who_he_was", "Who he was", [symbols(5, "lips", "book")], { at: 0.2, pose: "book" }),
   ),
   optional: null, rival: null,
-  onClose: [setFlag(JOE_NAMED)],
+  // The name is what the case is for. Fists fill three of it, and the last of the pickers down leaves nobody to ask.
+  onClose: [{ op: "if", cond: { cond: "passed" }, then: [], else: [setFlag(JOE_NAMED)] }],
   followUps: [],
+  pays: [
+    { when: [{ cond: "passed" }], says: "Nobody knows who he was", gold: { min: 3, max: 7 }, card: false },
+    { when: [], says: "He has his name back", gold: { min: 14, max: 22 }, card: true },
+  ],
 };
 
 /** The pawnshop's back room, mirrored so the brass-labelled ticket drawers are on Augie's side and Sorkin's desk at the right. */
@@ -474,7 +478,7 @@ const backRoom: Place = { plate: "bg/case/sorkin_writes_everything_down", mirror
 export const sorkin: CaseDef = {
   id: SORKIN, name: "Sorkin Writes Everything Down", act: 1, tier: "normal", street: false,
   place: backRoom,
-  opening: { who: { by: "person", person: SORKIN_PERSON }, says: "The girl? Never heard of her. The Ragman? Never heard of him." },
+  opening: null,
   // The owner, 2026-12-04 (BRIEF 5.4): "If someone's mentioned in the background ... they should have slight
   // animation ... while still being clear that they're not interactable with."
   // At his desk's end beside the drawers, left of the fight's row: at 0.54 the Ragpicker stood in front of him.
@@ -529,7 +533,7 @@ export const twelveDollars: CaseDef = {
   grows: GETS_READY,
   mech: says("Every hit of the Peacoat's that gets through your Block gives him 1 Grit.", "Blood gives him Grit", { rule: { id: "draws_blood", who: PEACOAT, grit: 1 } }),
   place: viaduct,
-  opening: { who: { by: "enemy", enemy: PEACOAT }, says: "Twelve bucks and a watch, flatfoot. Want the time?" },
+  opening: null,
   people: [],
   // Before the Ragman pays for it, on day 9, he has one dip and one shipmate with him.
   enemies: [slot(E.pickpocket), later(RAGMAN_PAYING, E.pickpocket)],
@@ -597,7 +601,7 @@ export const cableStreetSchool: CaseDef = {
   mech: says("The Professor takes half of every hit while one of his boys is standing.", "His boys first: he takes half", { rule: { id: "behind_his_boys", who: PROFESSOR, boys: PICKPOCKET } }),
   place: cableStreet,
   // BUILD-WORDS W2 (2026-12-09): Stanley says it at the cellar door, never Augie.
-  opening: { who: { by: "enemy", enemy: E.pickpocket, cast: STANLEY }, says: "Ma sent you, didn't she?" },
+  opening: null,
   people: [],
   enemies: [{ ...slot(E.pickpocket), cast: { cast: "fixed", name: STANLEY } }, later(WORD_OUT, E.pickpocket), later(RAGMAN_PAYING, E.pickpocket)],
   waves: [wave([slot(E.professor)], 2, undefined, { via: CELLAR_DOOR }), wave([slot(E.pickpocket), later(RAGMAN_PAYING, E.pickpocket)], LAST_WAVE_TURN.elite, 3)],
@@ -617,7 +621,6 @@ export const cableStreetSchool: CaseDef = {
         step("defeat_the_professor", "Defeat the Professor", [defeat(E.professor)], { at: 0.36, pose: "boot" }),
       ],
       place: school,
-      line: { who: { by: "enemy", enemy: E.professor }, says: "Class, we have a visitor. Pockets, please." },
     },
   ],
   optional: null, rival: null, onClose: [eliteTake], followUps: [],

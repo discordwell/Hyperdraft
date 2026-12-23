@@ -526,22 +526,24 @@ export class AudioPlayer<G extends GameShape = GameShape> {
 
   /**
    * A cue as it lands, with the sounds the table asks of it (pick.ts `soundsOf`): each placed on the audio clock,
-   * `lateMs` earlier for a frame that delivered the cue late. A skipped cue stops what sounds.
+   * `lateMs` earlier for a frame that delivered the cue late. A skipped cue stops what sounds. `pace`: how long a ms at
+   * Normal lasts as the replay plays now, half of one at Fast, for a sound that is not `real`. Regression (the lead of
+   * Moult, 2026-12-23): a sound laid behind a blow (`SoundAsk.after`) came, at Fast, as the next thing had begun.
    */
-  onCue(d: Delivered<GameEvent>, asked: readonly Asked[], lateMs: number): void {
+  onCue(d: Delivered<GameEvent>, asked: readonly Asked[], lateMs: number, pace = 1): void {
     if (d.snap && d.replay !== this.lastSnap) {
       this.lastSnap = d.replay;
       if (!this.mix.ringOn) this.skip();
     }
-    for (const a of asked) this.ask(a, d, lateMs);
+    for (const a of asked) this.ask(a, d, lateMs, pace);
   }
 
   /** The page turned: the sound its table gives the turn (game.ts `GameAudio.page`). */
   onPage(a: SoundAsk): void {
-    this.ask({ ...a, from: "page" }, { snap: false, replay: -1, seq: -1 }, 0);
+    this.ask({ ...a, from: "page" }, { snap: false, replay: -1, seq: -1 }, 0, 1);
   }
 
-  private ask(a: Asked, d: Pick<Delivered<GameEvent>, "snap" | "replay" | "seq">, lateMs: number): void {
+  private ask(a: Asked, d: Pick<Delivered<GameEvent>, "snap" | "replay" | "seq">, lateMs: number, pace: number): void {
     const s: AudioSound | undefined = this.audio.sounds[a.sound];
     const log = (outcome: SoundOutcome) => this.record({ sound: a.sound, from: a.from, outcome, bus: s?.bus ?? null, replay: d.replay, seq: d.seq, ...(a.rate === undefined ? {} : { rate: a.rate }), ...(a.gain === undefined ? {} : { gain: a.gain }) });
     const ctx = this.ctx;
@@ -549,7 +551,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     if (ctx === null) return log("locked");
     if (d.snap) return log("snap");
     if (this.volume(s.bus) === 0) return log("off");
-    const at = ctx.currentTime + LEAD - Math.min(LEAD, Math.max(0, lateMs) / 1000) + (a.after ?? 0) / 1000;
+    const at = ctx.currentTime + LEAD - Math.min(LEAD, Math.max(0, lateMs) / 1000) + ((a.after ?? 0) * (a.real === true ? 1 : pace)) / 1000;
     // The same sound at another pitch is another sound: a chord may be struck from one take.
     const what = `${a.sound}@${a.rate ?? 1}`;
     const last = this.started.get(what);

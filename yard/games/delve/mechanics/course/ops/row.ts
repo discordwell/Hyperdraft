@@ -423,12 +423,13 @@ export const ROW_OPS: Family<RowOp> = {
     () => "your Guard doubles",
   ),
 
-  // S41 Get Behind the Wall: until Wren's next turn, every hit meets the walls first, one that reaches past walls too. And
+  // S41 Get Behind the Wall: until Wren's next turn, every hit meets the walls first, one that reaches past walls too, and
+  // the part of a blow that comes from behind her (rule course.behind; its words since 2026-12-23, as asked). And
   // the Guard they save her hits (2026-12-22), never stays: kept whole, Dig In would grow it by a product.
   reachToWalls: op<"reachToWalls">(
     {},
     (_op, x) => x.port.reachToWalls(x.s.uid),
-    () => "until your next turn, every hit meets your walls before your Guard, even one that reaches past walls. The Guard you have left then hits the front foe",
+    () => "until your next turn, every hit meets your walls before your Guard, even one that reaches past walls or comes from behind. The Guard you have left then hits the front foe",
   ),
 
   // S45 Lucky Find: for each foe this card's `hits` felled in this fire, ore of the seam's metal goes to the pack beside

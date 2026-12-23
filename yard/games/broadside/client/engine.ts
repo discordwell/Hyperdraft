@@ -7,21 +7,21 @@ import { EVENTS } from "../content/events.ts";
 import { FOES, GROUPS } from "../content/foes.ts";
 import { book, run, tongue } from "../content/game.ts";
 import { ACT_NAMES, GROUP_NAMES, ODD_NAMES, STOP_NAMES } from "../content/names.ts";
-import { NUMBERS } from "../content/numbers.ts";
-import { ODD } from "../content/shop.ts";
+import { MAP, NUMBERS, PAYS } from "../content/numbers.ts";
+import { SHOP } from "../content/shop.ts";
 import { VOICE_NAMES } from "../content/voices.ts";
 import { BUTTONS, DOCK_WORDS, EVENT_WORDS, FIGHT_PAGE, LOG_WORDS, PICK_WORDS } from "../content/words.ts";
 import type { ActionKey, Engine, Legal, Log, LogEntry, ShellState } from "../../../packages/shell/src/game.ts";
 import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
-import type { FightAct } from "../rules/fight-door.ts";
-import type { Observation } from "../rules/observe.ts";
-import type { Act, RunEvent, RunState } from "../rules/types.ts";
+import type { FightAct } from "../../../packages/run/src/fight-door.ts";
+import { FORM } from "../../../packages/run/src/types.ts";
 import type { Fight } from "../fight/index.ts";
 import { loadsOf } from "./board/loads.ts";
 import type { Loads } from "./board/turn.js";
 import type { Local, Msg } from "./local.ts";
 import type { Profile } from "./streak.ts";
 import { profiles } from "./streak.ts";
+import type { Act, Observation, RunEvent, RunState } from "../content/types.ts";
 
 /** The numbers of the run bar, which move while a step plays. */
 export type Purse = { readonly hull: number; readonly hullMax: number; readonly gold: number };
@@ -77,10 +77,10 @@ function print(x: unknown): string {
   for (const c of JSON.stringify(x)) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
   return h.toString(16).padStart(8, "0");
 }
-const CONTENT = print([CARDS, STARTER, ARTIFACTS, EVENTS, FOES, GROUPS, ODD, NUMBERS]);
+const CONTENT = print([FORM, CARDS, STARTER, ARTIFACTS, EVENTS, FOES, GROUPS, SHOP, NUMBERS, PAYS, MAP]);
 
 function purseOf(s: RunState): Purse {
-  if (s.place.at !== "fight" || s.asks.length > 0) return { hull: s.hull, hullMax: s.hullMax, gold: s.gold };
+  if (s.place.at !== "fight" || s.asks.length > 0) return { hull: s.health, hullMax: s.healthMax, gold: s.gold };
   const at = book.door.health(s.place.fight);
   return { hull: at.you, hullMax: at.youMax, gold: s.gold };
 }
@@ -100,7 +100,7 @@ const nowOf = (log: Log<PageEvent>): Extract<PageEvent, { e: "now" }> | undefine
 /** What an action is called: a control's name for a reader of the screen, and its tooltip where it has no other. */
 function said(obs: Observation, a: Act): string {
   switch (a.do) {
-    case "sail": {
+    case "go": {
       const stop = obs.chart.stops.find((x) => x.id === a.stop);
       return stop === undefined ? "" : stop.kind === "boss" ? groupName(obs.chart.boss) : STOP_NAMES[stop.kind];
     }
@@ -126,7 +126,7 @@ function said(obs: Observation, a: Act): string {
       return a.ware === "odd" ? oddName(a.id) : tongue.name(a.id);
     case "remove":
       return BUTTONS.remove;
-    case "berth":
+    case "rest":
       return berthName(a.id);
     case "choose":
       return "at" in obs.page && obs.page.at === "event" ? (eventWords(obs.page.id).choices[a.id] ?? a.id) : a.id;
@@ -145,9 +145,9 @@ function told(e: PageEvent): string | null {
   switch (e.e) {
     case "gold":
       return LOG_WORDS.gold(e.n);
-    case "hull":
+    case "health":
       return LOG_WORDS.hull(e.n);
-    case "hullMax":
+    case "healthMax":
       return LOG_WORDS.hullMax(e.n);
     case "card":
       return LOG_WORDS[e.what](cardName(e.id, e.level));
@@ -206,8 +206,8 @@ export const engine: Engine<Shape> = {
   closesChunk: (log) => eventsOf(log).some((e) => e.e === "fightWon" || e.e === "act" || e.e === "end"),
   marks: (log, _before, after) =>
     eventsOf(log).flatMap((e): RunMark[] => {
-      if (e.e === "fightBegun") return [{ t: "fight", id: e.group, name: groupName(e.group), hp: after.hull }];
-      if (e.e === "fightWon") return [{ t: "fought", result: "won", hp: after.hull, turns: e.turns }];
+      if (e.e === "fightBegun") return [{ t: "fight", id: e.group, name: groupName(e.group), hp: after.health }];
+      if (e.e === "fightWon") return [{ t: "fought", result: "won", hp: after.health, turns: e.turns }];
       return e.e === "end" && !e.won ? [{ t: "fought", result: "lost", hp: 0, turns: 0 }] : [];
     }),
   seedIfOver: (s) => (run.ended(s) === null ? null : s.dice.seed),
