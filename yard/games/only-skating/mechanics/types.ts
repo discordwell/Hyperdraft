@@ -283,7 +283,7 @@ export type SpotPay = { readonly for?: Kind } & (
   | { readonly pays: "fix" | "throw" | "double"; readonly of?: readonly number[] }
   | { readonly pays: "part"; readonly part?: PartKey }
   | { readonly pays: "better"; readonly n: number; readonly of: number; readonly kind?: Kind }
-  | { readonly pays: "here"; readonly says: string; /** It comes at a later stop, so the page after the fight says it. */ readonly later?: true }
+  | { readonly pays: "here"; readonly says: string; /** It comes at a later stop, so the page after the fight says it. */ readonly later?: true; /** Its picture on the page, where it has one. */ readonly mark?: "map" }
 );
 
 /**
@@ -296,7 +296,7 @@ export type SpotPay = { readonly for?: Kind } & (
  * `takes`: what it takes off one of them then, after the landing has. `goes`: the one who is gone with it, whatever health
  * the landing leaves him.
  */
-export type SpotDid = { readonly n: number; readonly says: string; readonly name?: string; readonly thing?: string; readonly foe?: number; readonly goes?: number; readonly later?: true; readonly takes?: { readonly foe: number; readonly n: number }; readonly step?: true; readonly ends?: true; readonly pays?: readonly SpotPay[] };
+export type SpotDid = { readonly n: number; readonly says: string; readonly name?: string; readonly thing?: string; readonly foe?: number; readonly goes?: number; readonly later?: true; readonly takes?: { readonly foe: number; readonly n: number }; readonly step?: true; readonly ends?: true; readonly pays?: readonly SpotPay[]; /** What it does, beside the place's thing on the button that does it, where that has a number of its own. */ readonly mark?: SpotMark };
 
 /**
  * Where a spot's trick stands in a fight: open until it is done or can't be any more; the row's own count and list
@@ -333,7 +333,25 @@ export type SpotTrickView = {
   readonly asks: readonly { readonly kind: Kind; readonly has: boolean }[];
   /** Those the thing on the stage is at now, by uid: one of it for each of them. */
   readonly who: readonly number[];
+  /** Its small sign. */
+  readonly sign: SpotFigure;
 };
+
+/**
+ * What a place's rule does, one mark each (client/spot-sign.tsx `DOES`): he does not hit her; it hits them; it costs her
+ * health; the fight is over; nobody else comes in; one more does; one is out of the fight; he takes a trick of hers; a trick
+ * does not go here, and with a 0 scores nothing; he hits her harder; he gets up again; a plate comes off the Pay Wagon.
+ */
+export type SpotDoes = "spares" | "strikes" | "costs" | "over" | "nobody" | "comes" | "out" | "takes" | "forbids" | "harder" | "up" | "plate";
+/** One of them with its number as it is written, and the kind of trick it is about. */
+export type SpotMark = { readonly does: SpotDoes; readonly n?: string; readonly kind?: Kind };
+/**
+ * What the small sign of a place shows (docs/yard/only-skating/signs.md): beside its own thing the number that counts now
+ * (`n`), or none where the thing alone says it; and what the rule does. `kind`: the kind of trick it turns on. `card`: the
+ * trick of hers he has, by uid. `bad`: the number is one she does not want. `awake`: the place does it by itself this turn.
+ * `rests`: it is over for this turn.
+ */
+export type SpotFigure = { readonly n?: string; readonly kind?: Kind; readonly card?: number; readonly bad?: boolean; readonly awake?: boolean; readonly rests?: boolean; readonly marks: readonly SpotMark[] };
 
 /** What the place turns a foe's hit into, by its picture: `plate`, he takes `n` off somebody of his own in place of her health. */
 export type SpotSign = { readonly foe: number; readonly does: "plate"; readonly n: number; readonly says: string };
