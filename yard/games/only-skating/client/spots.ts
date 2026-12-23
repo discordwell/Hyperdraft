@@ -23,6 +23,8 @@ export type Spot = SetLevels & {
   readonly hour: string;
   /** How far across the foes of its fights stand, for the light behind each (up to three): three men's places where it does not say. */
   readonly lit?: readonly number[];
+  /** Something of the place hangs over each man who came in here, so whoever is left keeps his place when another goes. */
+  readonly keeps?: true;
   /** Where the sign of the spot's trick stands, on the thing the trick is done to. */
   readonly sign: Share;
   /** What moves here when the spot's trick is done, by the names spot-play.ts `play` takes: its set draws every one. */
@@ -60,7 +62,7 @@ export const SPOTS = {
   // Her own face in torn paper, four floors high, with a price.
   wanted: { in: "holy-ground", fights: ["a1-poster"], rides: "the curl of old posters at the wall's foot", hour: "street-light-drizzle", ...LEVELS["holy-ground"], sign: { x: 0.388, y: 0.33 }, moves: ["poster"] },
   // The great cracked bell in the open top of the tower, and the ramp of old bells down from it.
-  bells: { in: "holy-ground", fights: ["a1-bells"], rides: "the lip of a ramp of old bells", hour: "windy-dusk", hero: { x: 0.165, y: 0.588 }, floor: 0.733, perches: [{ x: 0.86, y: 0.676 }], sign: { x: 0.395, y: 0.3 }, moves: ["great-bell", "bell-1", "bell-2", "bell-3", "fall-1", "fall-2", "fall-3"] },
+  bells: { in: "holy-ground", fights: ["a1-bells"], rides: "the lip of a ramp of old bells", hour: "windy-dusk", hero: { x: 0.165, y: 0.588 }, floor: 0.733, perches: [{ x: 0.86, y: 0.676 }], keeps: true, sign: { x: 0.395, y: 0.3 }, moves: ["great-bell", "bell-1", "bell-2", "bell-3", "fall-1", "fall-2", "fall-3"] },
   // A gallows with a skateboard hanged on it.
   square: { in: "holy-ground", fights: ["a1-example"], rides: "the top beam of a row of stocks", hour: "grey-noon", ...LEVELS["holy-ground"], sign: { x: 0.385, y: 0.47 }, moves: [] },
   // Every shutter closed, a nightcap on the street lamp.

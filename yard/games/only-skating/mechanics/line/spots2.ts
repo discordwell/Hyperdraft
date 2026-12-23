@@ -353,7 +353,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
       const far = end.t === "land" ? goesFar(end.landing) : 0;
       return far >= from && far <= to ? { n: far, says: "Over the gap: nobody else comes." } : null;
     },
-    chalked: gap,
+    chalked: ({ es }) => gap(isHard(es)),
     note: (at) => {
       const far = farNow(at);
       return far === 0 ? null : far > gap(isHard(at.es))[1] ? `${far} now: too far` : `${far} now`;

@@ -7,7 +7,7 @@ import { BIG_SAL, CUFFLINK, GOON, MUGGER, RAGMAN, READ_THE_DEBTS, noir } from "@
 import type { Behaviour, Claim } from "../src/behaviour.ts";
 import { aboutPercent, describeEnemy, describePattern, foeHealth, foeOrder, healthBy, healthMet, longRunShares, pickOdds, plainSentence } from "../src/behaviour.ts";
 import type { Sighting, Track } from "../src/simulate.ts";
-import { SEEDS, checkClaim, simulateFights } from "../src/simulate.ts";
+import { SEEDS, TURN_CAP, checkClaim, simulateFights } from "../src/simulate.ts";
 
 const text = (id: EnemyId) => describeEnemy(noir, noir.content.enemies[id]!).sentences.map(plainSentence).join(" ");
 const track = (...xs: ActionId[]): Track => ({ actions: new Map(xs.map((x, i) => [i, x])), shown: [], flags: new Set(), pieces: new Set() });
@@ -205,6 +205,19 @@ describe("claims against simulated tracks", () => {
     expect(checkClaim(cycle!, [{ ...track(a, b, b, b), ruled: new Set([2]) }]).ok).toBe(true);
     expect(checkClaim(cycle!, [{ ...track(a, b, b, b), ruled: new Set([1]) }]).ok).toBe(false);
     expect(checkClaim(opens!, [track(b, b)]).ok).toBe(false);
+    // An opener under a rule's own move likewise, as long as it is seen somewhere without one.
+    const ruled = { ...track(b, b), ruled: new Set([0]) };
+    expect(checkClaim(opens!, [track(a, b), ruled]).ok).toBe(true);
+    expect(checkClaim(opens!, [ruled]).ok).toBe(false);
+  });
+
+  // Regression (2026-12-23): a boss whose hits grow for twenty turns turns to its cycle after the last turn a fight here
+  // is played to, and its true sentence failed the check as "never seen".
+  it("a cycle that begins after the last turn played is told apart, and holds nobody back", () => {
+    const long = describePattern(noir, { ...pattern, opener: Array.from({ length: TURN_CAP + 1 }, () => a) }).claims.find((c) => c.kind === "cycle")!;
+    expect(checkClaim(long, [track(a, a)])).toMatchObject({ ok: true, past: true, seen: 0 });
+    const near = describePattern(noir, { ...pattern, opener: Array.from({ length: TURN_CAP }, () => a) }).claims.find((c) => c.kind === "cycle")!;
+    expect(checkClaim(near, [track(a, a)]).ok).toBe(false);
   });
 
   it("a claim that was never seen does not pass", () => {

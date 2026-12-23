@@ -18,7 +18,8 @@ import type { Readings } from "./own.ts";
 
 export const SEEDS = 400;
 export const TOLERANCE_POINTS = 5;
-const TURN_CAP = 12;
+/** The last turn a fight here is played to. */
+export const TURN_CAP = 12;
 const ACTION_CAP = 600;
 const SIM_HP = 999;
 
@@ -259,6 +260,8 @@ export type ClaimResult = {
   /** For odds: the simulated share in percent. */
   readonly measured: number | null;
   readonly detail: string;
+  /** It speaks of turns past the last one these fights are played to, so nothing here holds it against anything. */
+  readonly past?: true;
 };
 
 /**
@@ -277,13 +280,16 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
       for (const t of tracks)
         claim.actions.forEach((a, i) => {
           const got = t.actions.get(i);
-          if (got === undefined || setByFight.includes(got)) return;
+          // A move a rule of the game or of the place shows stands in the order's place, here as in the cycle below.
+          if (got === undefined || t.ruled?.has(i) === true || setByFight.includes(got)) return;
           seen++;
           if (!is(got, a)) bad++;
         });
       return { claim, ok: seen > 0 && bad === 0, seen, measured: null, detail: seen === 0 ? "never seen" : `${bad} of ${seen} differ` };
     }
     case "cycle": {
+      // A long opener (a boss whose hits grow as the fight goes on) runs past the fights' last turn.
+      if (claim.after > TURN_CAP) return { claim, ok: true, seen: 0, measured: null, detail: `begins after turn ${claim.after}`, past: true };
       let seen = 0;
       let bad = 0;
       for (const t of tracks)
