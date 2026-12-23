@@ -61,7 +61,7 @@ export const act3Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "sorkin_shuts_up_shop", name: "Sorkin Shuts Up Shop", by: "bust/sorkin", at: "bg/case/sorkin_writes_everything_down", says: "Everything on this counter you walked past, Sloane.",
+    id: "sorkin_shuts_up_shop", name: "Sorkin Shuts Up Shop", by: "bust/sorkin", at: "dayoff/counter.nailed", says: "Everything on this counter you walked past, Sloane.",
     ways: [
       way("card", "\"I should have taken that\"", [], [{ leftBehind: "cards" }]),
       way("relic", "\"And I'll swap you\"", [{ relic: "last" }], [{ leftBehind: "relics" }]),

@@ -64,7 +64,7 @@ import type { PromiseView } from "./run/callers.ts";
 import { callerAct, callerNow, giftWords, promisesOf, wayWords } from "./run/callers.ts";
 import { atDoor, doorAct } from "./run/door.ts";
 import { caseHere, jobDef, jobSays, morePeople } from "./run/jobs.ts";
-import type { LeadCold, LeadPay } from "./run/leads.ts";
+import type { LeadCold, LeadInfo, LeadPay } from "./run/leads.ts";
 import { bossCase, mustFollow, offDutyBar, offDutyLosers, offDutyUsable } from "./run/days.ts";
 import { endingPanels, passPay, wayPaid, waysNow } from "./run/rewards.ts";
 import { asTraded, keptNames } from "./run/fence.ts";
@@ -636,7 +636,10 @@ export type LeadView = {
   readonly text: string;
   readonly hints: readonly Sym[];
   readonly routes: readonly string[];
+  /** The last day it is open, as its arrival said and as going cold reads it. */
   readonly lastDay: number;
+  /** `LeadInfo.behind`, where there is one: the days it is open that another lead's following takes, left so long. */
+  readonly behind?: LeadInfo["behind"];
   readonly reward: string;
   /** `reward` as data (rules 100, 118): one entry per different pay of its routes, for the board's coin, card and relic. */
   readonly pays: readonly LeadPay[];
@@ -763,7 +766,7 @@ export function aheadView(game: Game, run: RunState): AheadView {
   if (open.has(act.midpoint)) days.push({ day: lastFreeDay(game, run), kind: "midpoint", name: mid.title, case: caseOf(mid) });
   const first = act.elites[0];
   if (run.difficulty === "hard" && first !== undefined && open.has(first)) days.push({ day: firstEliteBy(game, run), kind: "harder", name: leadDef(game.content, first).title, case: caseOf(leadDef(game.content, first)) });
-  if (act.lateCase !== undefined && run.day < lastDay - 1) days.push({ day: lastDay - 1, kind: "late", name: caseDef(game.content, act.lateCase).name, case: act.lateCase });
+  if (act.lateCase !== undefined) days.push({ day: lastDay - 1, kind: "late", name: caseDef(game.content, act.lateCase).name, case: act.lateCase });
   days.push({ day: lastDay, kind: "boss", name: caseDef(game.content, boss).name, case: boss });
   const midCase = caseOf(mid);
   return {
@@ -1704,13 +1707,13 @@ export function relicView(game: Game, relic: RelicId, run?: RunState): { relic: 
 
 /** Rule 109 (ruling 22): the board's words for a day when no off-duty action may be taken though some are left. */
 /**
- * An elite's take named by its case (teeth, gameplay-client-asks.md): the one who opens the case ("Big Sal's take"),
- * else the case's own name ("Pour Night: the take").
+ * An elite's take named by its case (teeth, gameplay-client-asks.md): the last one it asks to be beaten ("Big Sal's
+ * take"), else the case's own name.
  */
 export function takeName(game: Game, caseId: CaseId): string {
   const def = game.content.cases[caseId];
-  const who = def?.opening?.who;
-  const name = who?.by === "enemy" ? (who.cast ?? game.content.enemies[who.enemy]?.name ?? null) : null;
+  const goal = def?.beats.flatMap((b) => b.steps.flatMap((s) => s.goals)).findLast((g) => g.goal === "defeat");
+  const name = goal?.goal !== "defeat" ? null : typeof goal.enemy === "object" ? goal.enemy.cast : (game.content.enemies[goal.enemy]?.name ?? null);
   return name === null ? `${def?.name ?? caseId}: the take` : `${name}'s take`;
 }
 
@@ -1757,6 +1760,7 @@ function leadViewOf(game: Game, state: GameState, open: OpenLead): LeadView {
     hints: info.hints,
     routes: def.target.kind === "split" ? def.target.routes.map((r) => r.name) : [],
     lastDay: info.lastDay,
+    ...(info.behind.length === 0 ? {} : { behind: info.behind }),
     reward: info.reward,
     pays: info.pays,
     cold: info.cold,
