@@ -7,8 +7,10 @@ import { fileURLToPath } from "node:url";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { loadDrawingClient } from "../../../packages/shell/node/load.ts";
 import type { Draw } from "../../../packages/wiki/src/pictures.ts";
+import { MANNER } from "../client/book/manner.ts";
 import { INK } from "../client/inks.ts";
 import { AIM, AIMS } from "../client/pages/aims.ts";
+import { emblemOf } from "../client/signs/things.ts";
 import type { Piece } from "../client/stage/outlines/pen.ts";
 import { PICTURES } from "../client/stage/pictures.ts";
 
@@ -56,9 +58,11 @@ function outlined(key: string): string {
   return framed(w * k, h * k, `<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${at(w * k)}" height="${at(h * k)}">${cut.join("")}</mask><rect width="100%" height="100%" fill="${OUTLINED}" mask="url(#m)"/>`);
 }
 
-/** A card's glyph on its white ground, over its one hard shadow. */
+/** A card's glyph on its white ground, over its one hard shadow; in the bestiary its painted sign alone. */
 function glyph(id: string): string {
-  const face = client.wiki.cardFace(id), svg = glyphs[face?.glyph ?? "act"]?.svg ?? "";
+  const face = client.wiki.cardFace(id);
+  if (MANNER.id === "book") return emblemOf(face?.glyph ?? "act")({ w: 500, h: 300 });
+  const svg = glyphs[face?.glyph ?? "act"]?.svg ?? "";
   return framed(500, 300, `<g transform="translate(168 62) scale(7.6)" color="${INK.cast}">${svg}</g><g transform="translate(158 54) scale(7.6)" color="${INKS[face?.kind ?? "skill"]}">${svg}</g>`);
 }
 
