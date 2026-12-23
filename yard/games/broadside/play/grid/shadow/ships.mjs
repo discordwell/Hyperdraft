@@ -35,6 +35,8 @@ export function fits(s, id, b) {
   const K = CARDS[id]; if (K.order || !open(s, b)) return false
   return !(K.gun && b === 0 && has(s, 'catapult'))
 }
+/** Her bow has a tube, and his has one. It takes a torpedo and nothing else, and it is no bay: no Pod holds it, no blow reaches what lies in it, no full side counts it. (The lead, 2026-12-23: bow against bow, three Torpedoes in the hand could only leave sideways, and nobody passed the guns.) */
+export const inTube = (s, id) => !!CARDS[id].torp && !s.tube
 const whatOf = (K) => (K.ship ? 'out' : K.gun ? 'gun' : K.mine ? 'mine' : 'torpedo')
 /** How much a card can take, in its bay and out of it. */
 export const hullOf = (s, id) => (CARDS[id].ship ? CARDS[id].hull + (has(s, 'deck2') ? PARTS.deck2.hull : 0) : 1)
@@ -59,11 +61,22 @@ function leaves(s, b) {
     const p = made(s, c.card, at, c.hull)
     s.ships.push(p); say({ t: 'new', piece: shipOf(p), bay: b })
   } else {
-    const [ax, ay] = cell(s, ROWS[b % 3][b % 3 === 1 ? 1 : 0], b < 3 ? -1 : 1), more = K.torp && has(s, 'magazine')
-    const p = { id: s.next++, kind: K.mine ? 'mine' : 'torpedo', x: ax, y: ay, face, mine: 1, card: c.card, n: K.hits + (more ? PARTS.magazine.hits : 0), run: K.run ?? 0, turns: K.turns ?? 0, hull: K.hull ?? 1 }
-    s.torps.push(p); say({ t: 'new', piece: smallOf(p), bay: b }); if (!c.part) s.pile.push(c.card)
+    const p = freed(s, c.card, cell(s, ROWS[b % 3][b % 3 === 1 ? 1 : 0], b < 3 ? -1 : 1), face, b); if (!c.part) s.pile.push(c.card)
     p.x = x; p.y = y; say({ t: 'go', id: sid(p), at: [x, y] })
   }
+}
+/** A torpedo or a mine is on its way, still at her side, `at`. */
+function freed(s, id, at, face, bay) {
+  const K = CARDS[id], p = { id: s.next++, kind: K.mine ? 'mine' : 'torpedo', x: at[0], y: at[1], face, mine: 1, card: id, n: K.hits + (K.torp && has(s, 'magazine') ? PARTS.magazine.hits : 0), run: K.run ?? 0, turns: K.turns ?? 0, hull: K.hull ?? 1 }
+  s.torps.push(p); say({ t: 'new', piece: smallOf(p), bay }); return p
+}
+/** What lies in the tube leaves straight ahead, a Spread as three side by side. Whoever of the others lies right before her bow is hit at once; behind rubble or a ship of her own it waits, as in a bay. */
+function tube(s) {
+  if (!s.tube || s.over) return
+  const id = s.tube.card, g = grid(s), theirs = (v) => v === 3 || (v >= 10 && v < 40) || (v >= 55 && v < 70) || (v >= 70 && !s.torps[v - 70].mine)
+  const ways = (CARDS[id].side ? [0, -1, 1] : [0]).map((o) => [o, cell(s, 4, o)]).filter(([, [x, y]]) => IN(x, y) && (!g[y * W + x] || theirs(g[y * W + x]))); if (!ways.length) return
+  s.tube = null; s.pile.push(id)
+  for (const [o, [x, y]] of ways) { const p = freed(s, id, cell(s, 3, o), s.face, 'bow'); if (grid(s)[y * W + x]) run(s, p, 1); else { p.x = x; p.y = y; say({ t: 'go', id: sid(p), at: [x, y] }) } }
 }
 export const shipOf = (p) => ({ id: sid(p), kind: p.kind, n: p.id, at: [p.x, p.y], face: p.face, facing: [...D[p.face]], cells: [[p.x, p.y]], hull: p.hull, hullMax: p.of, fuel: p.fuel, rests: !!p.rests, mine: true, ship: true, big: CARDS[p.card].hull > 2 ? 2.1 : 1.4 })
 
@@ -355,6 +368,7 @@ export function bays(s) {
     if (p.fuel !== null && !by && (p.fuel -= 1) <= 0) { const at = p.y * W + p.x; lose(s, p, 'fuel'); if (!grid(s)[at]) wreck(s, at, p.kind) } // a wreck: rubble like any other, one stops at it and hides in it, and whoever swings into it pays (the lead, 2026-12-23)
   }
   for (const b of [0, 3, 1, 4, 2, 5]) if (s.bays[b] && s.bays[b].what !== 'gun' && !s.over && s.seal !== 1 && !boarded(s, b)) leaves(s, b) // behind a bay that is held shut it waits until they let go (the lead, 2026-12-23)
+  tube(s)
   for (const p of s.ships) { p.sent = 0; p.prey = null; p.rests = p.twice ? 1 : 0; p.twice = 0; if (p.rests) say({ t: 'state', id: sid(p), is: 'rests' }); p.struck = 0; p.age++; if (p.held) p.held--; p.guard = CARDS[p.card].guards ?? 0; }
 }
 /** One torpedo goes n spaces. It hits the first thing in its way, whosever it is. */

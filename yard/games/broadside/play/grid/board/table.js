@@ -314,7 +314,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     return legal.filter((k) => k.card === uid).map((k) => {
       const t = k.to ?? {}
       if (t.cell) return { key: k.key, of: t.of, cells: [t.cell], pts: [sc.px(sc.flat(t.cell))] }
-      if (t.own) { const cells = Array.isArray(t.own[0]) ? t.own : [t.own]; return { key: k.key, own: true, cells, pts: [...cells.map((c) => sc.px(sc.flat(c), sc.UP)), ...(t.beside ?? []).map((c) => sc.px(sc.flat(c)))] } }
+      if (t.own) { const cells = Array.isArray(t.own[0]) ? t.own : [t.own]; return { key: k.key, own: true, cells, ...(t.tube && { ahead: t.beside }), pts: [...cells.map((c) => sc.px(sc.flat(c), sc.UP)), ...(t.beside ?? []).map((c) => sc.px(sc.flat(c)))] } }
       if (t.id) { const q = bodies(V).find((b) => b.id === t.id); return { key: k.key, who: q.id === 'me' ? null : q, cells: q.cells, own: q.id === 'me', pts: q.cells.map((c) => sc.px(sc.flat(c))) } }
       if (t.side && V.me.sides) { const q = V.me.sides.find((s) => s.side === t.side), i = V.me.sides.indexOf(q), [a, b] = sc.g.dirs[(((V.me.face - i) % 6) + 6) % 6], mine = q.cells[i % 3 ? 1 : 0]; return { key: k.key, side: t.side, pts: [...q.cells.map((c) => sc.px(sc.flat(c), sc.UP)), ...[1, 2].map((n) => sc.px(sc.flat([mine[0] + a * n, mine[1] + b * n])))] } }
       if (t.side) { const cells = sc.rim(V.me.cells).filter((e) => sideOf(e.face) === t.side).flatMap(({ cell, face }) => [1, 2].map((n) => walk(sc.g, cell, face, n))).filter((c, i, all) => all.findIndex((d) => same(c, d)) === i && !hers(c)); return { key: k.key, cells, side: t.side, pts: cells.map((c) => sc.px(sc.flat(c))) } }
@@ -336,7 +336,8 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const bays = spots().filter((t) => t.own), shut = no.filter((r) => r.to.own); if (!bays.length && !shut.length) return null
     const at = sc.cellUnder(x, y, sc.UP), off = (c) => Math.hypot(...[0, 1].map((i) => Math.max(0, Math.abs(c[i] - at[i]) - 0.5))), says = (r) => ({ why: r.why, at: r.to.own, cell: r.cell })
     if (Math.min(...V.me.cells.map(off)) > (ship(drag?.uid ?? lifted) ? 0 : 0.6)) return null
-    const under = sc.cellUnder(x, y), lit = !bays.length && spots().find((t) => t.cells?.some((c) => [0, 1].every((i) => Math.abs(c[i] - under[i]) <= 0.5))); if (lit) return lit // no bay takes it, and what lies beside her is lit: the press is meant for that (2026-12-23, by the walk of the first lessons with a finger: half of a foe at her bow refused the Grapple)
+    const under = sc.cellUnder(x, y), tube = bays.find((t) => t.ahead?.some((c) => [0, 1].every((i) => Math.abs(c[i] - under[i]) <= 0.5))); if (tube && !bays.some((t) => t.cells.some((c) => !off(c)))) return tube // the spaces before her bow belong to the tube in it, and not to the bays beside it
+    const lit = !bays.length && spots().find((t) => t.cells?.some((c) => [0, 1].every((i) => Math.abs(c[i] - under[i]) <= 0.5))); if (lit) return lit // no bay takes it, and what lies beside her is lit: the press is meant for that (2026-12-23, by the walk of the first lessons with a finger: half of a foe at her bow refused the Grapple)
     const itself = shut.find((r) => !off(r.to.own)); if (itself && !bays.some((t) => t.cells.some((c) => !off(c)))) return says(itself)
     const near = (list, cells) => list.map((q) => [Math.min(...cells(q).map(off)), q]).sort((a, b) => a[0] - b[0])[0]?.[1]
     return near(bays, (t) => t.cells) ?? says(near(shut, (r) => [r.to.own]))
