@@ -86,7 +86,7 @@ import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, lost
 import type { Signed, SignsProps } from "./signs.tsx";
 import { OwnDoor, doorsHeld } from "./own-door.tsx";
 import { CLERKS_IN, CutStamp, OVER_IT, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endsHeld, landsOn, missedBy, overAgain, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
-import { CHALK, Loud, TAG_ABOVE, TAG_OVER } from "./skin.tsx";
+import { CHALK, Loud, PALETTE, TAG_ABOVE, TAG_OVER } from "./skin.tsx";
 import { slamOf } from "./skin/foe-bodies.ts";
 import { chapterAct } from "./seam.ts";
 import { asWho } from "./who.ts";
@@ -503,12 +503,12 @@ function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly words: T
 }
 
 /** A choice of cards from his hand the engine waits on: core's own, or the cage's with its word (`own`; ops/turn.ts `CHOICE_WORDS`). */
-export type HandChoice = { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number; readonly own?: { readonly ev: string } };
+export type HandChoice = { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number; /** All of them, never fewer. */ readonly must?: true; readonly own?: { readonly ev: string } };
 
 /** What a choice asks, over its count, the words under it, and its hover: by the cage's word, else by core's choice. */
 const CHOICE_SAYS: Readonly<Record<string, { readonly asks: string; readonly under?: string; readonly title: string; readonly line: string }>> = {
   topdeck: { asks: "ON TOP", under: "First card next turn", title: "Put a card back on top", line: "Pick a card from your hand. It goes on top of your draw pile, so it's the first card you draw next turn." },
-  exhaustFromHand: { asks: "USE UP", title: "Use a card up", line: "Pick a card from your hand to use up for this fight." },
+  exhaustFromHand: { asks: "USE UP", title: "Use a card up", line: "Pick a card from your hand to use up for this fight, or DONE to stop." },
   trade: { asks: "DISCARD", under: "Then draw that and one", title: "Trade cards in", line: "Pick a card from your hand to discard it, as many as the count, or DONE to stop. Then you draw as many as you discarded, and one more." },
   box: { asks: "IN THE BOX", under: "Back next turn", title: "Put a card in the box", line: "Pick a card from your hand, or DONE to stop. It comes back to your hand as your next turn starts, besides your five." },
 };
@@ -519,16 +519,28 @@ const CHOICE_SAYS: Readonly<Record<string, { readonly asks: string; readonly und
  * turn (L100): what to pick, how many are left, and where the card goes (T3-noise-count (2)).
  */
 export function ChoicePrompt(props: { readonly choice: HandChoice; readonly spot: Rect; readonly giving?: CageView["giving"] | undefined; readonly oneRow?: boolean }) {
-  return props.giving === undefined ? <PickPrompt choice={props.choice} spot={props.spot} /> : <GivingPrompt giving={props.giving} left={props.choice.remaining} spot={props.spot} oneRow={props.oneRow === true} />;
+  const oneRow = props.oneRow === true;
+  return (
+    <>
+      {/* On a phone it stands over the room's picture, whose lamps and signs showed through its letters. */}
+      {oneRow && <span aria-hidden="true" style={{ ...at(props.spot), pointerEvents: "none", background: `linear-gradient(90deg, transparent 12%, ${PALETTE.caption} 34%, ${PALETTE.caption} 66%, transparent 88%)` }} />}
+      {props.giving === undefined ? <PickPrompt choice={props.choice} spot={props.spot} oneRow={oneRow} /> : <GivingPrompt giving={props.giving} left={props.choice.remaining} spot={props.spot} oneRow={oneRow} />}
+    </>
+  );
 }
 
-function PickPrompt(props: { readonly choice: HandChoice; readonly spot: Rect }) {
+/** Regression (2026-12-23): a choice he may stop early said "USE UP 2", which reads as a must where the card says "as many as 2". */
+function PickPrompt(props: { readonly choice: HandChoice; readonly spot: Rect; readonly oneRow: boolean }) {
+  const upTo = props.choice.choice === "exhaustFromHand" && props.choice.must !== true;
   const says = CHOICE_SAYS[props.choice.own?.ev ?? props.choice.choice]!;
   const tip = useTip({ title: says.title, line: says.line }, { focusable: false });
   return (
     <span {...tip} data-region="choice" className="display" style={{ ...at(props.spot, { height: undefined }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textAlign: "center" }}>
-      <span data-words="prompt" style={{ fontSize: "var(--fs-lg)" }}>
-        {says.asks} <span data-value-of="choice-left">{props.choice.remaining}</span>
+      <span data-words="prompt" style={{ display: "flex", flexDirection: props.oneRow ? "row" : "column", columnGap: 10, fontSize: "var(--fs-lg)", lineHeight: 1.15 }}>
+        {upTo && <span>{says.asks}</span>}
+        <span>
+          {upTo ? "UP TO" : says.asks} <span data-value-of="choice-left">{props.choice.remaining}</span>
+        </span>
       </span>
       {says.under !== undefined && (
         <span data-words="prompt" className="small" style={{ fontSize: "var(--fs-sm)" }}>

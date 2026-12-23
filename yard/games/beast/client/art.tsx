@@ -34,7 +34,7 @@ import type { CageBent, FallenRole, Look } from "./shape.tsx";
 import { ART, HERO_ART, THING_ART } from "./shape.tsx";
 import { chalk, eye, inked } from "./ink.ts";
 import type { Drawn as DrawnOver, Him, Others } from "./lines.ts";
-import { box, ellipse, flat, laid, n, poly, stroke, svg } from "./lines.ts";
+import { box, ellipse, fine, flat, laid, n, poly, stroke, svg } from "./lines.ts";
 import type { RoomSet } from "./sets.ts";
 import { NEAR_FOOT, drawSet, edgesOver, frontOf, hornIn, lightOf, loudspeaker, setOf, shadowUnder } from "./sets.ts";
 import { PALETTE } from "./skin.tsx";
@@ -1070,7 +1070,7 @@ function panel(key: string): Drawn {
   if (redrawn !== undefined && painting !== undefined) {
     return (size) => {
       const view = layIn(PLATE, size, PAGE_KEPT[key] ?? {});
-      return svg(size, carriedOn(redrawn.on(painting, PLATE, himIn, othersIn), PLATE, view) + onHisLens(sceneOf(key), view), `${n(view.x)} ${n(view.y)} ${n(view.w)} ${n(view.h)}`, "none");
+      return svg(size, carriedOn(redrawn.on(painting, PLATE, himIn, othersIn), PLATE, view, size) + onHisLens(sceneOf(key), view), `${fine(view.x)} ${fine(view.y)} ${fine(view.w)} ${fine(view.h)}`, "none");
     };
   }
   const scene = sceneOf(key);
