@@ -727,9 +727,9 @@ in the drain says nothing about them:
   tricks first and two poor ones behind them, and they get the poor ones. A deck of three heavy tricks has nothing poor
   to leave, and lands.
 - **Clears on turn 1:** 422, and the next one comes with his cloth.
-- **Tried:** 3.2 health today, and 3.2 with it.
 - **Changed:** it was "neither of them hits" for any ride at all, so an empty line rode for nothing for ever. A trick is
   what each blow costs now, and the sentence says so.
+- **Rows:** 2 without, 2 with. He rides past them in three fights of twelve.
 
 ### 2. The Play (`a3-first-play`, ramp; an opening fight)
 > **Land only the first three tricks of your last fight again, in order.**
@@ -751,7 +751,7 @@ in the drain says nothing about them:
   And only those three: with others round them eight of twelve decks did it without meaning to, in whatever they were
   landing anyway. A landing that clears the room calls off the next one, or the trick was worth nothing to a deck that
   does.
-
+- **Rows:** 3 without, 3 with. Done in three of twelve. Dearest: 31 of 40 health, where it was 34.
 ### 3. The Plaza (`a3-ledges`, ledges)
 > **Land a line of exactly six tricks. Rides count, plain cards don't.**
 - **On the stage:** she rides the nearest of a hundred white `ledges` without a scratch on them. One lights for each
@@ -768,6 +768,8 @@ in the drain says nothing about them:
 - **Counted:** 16 hands in 100 have six on turn 1, and all of them land it. For the rest it is a ride.
 - **Changed:** it was six or more, and nine of twelve decks had it for nothing with their biggest line. A long hand has
   to stop now, and a short one has to ride.
+- **Rows:** 3 without, 4 with. Six exactly in four of twelve; in seven of a player who goes for it, for 4. Dearest: 29 of 40
+  health, where it was 18.
 
 ### 4. More Attendants (`a3-seen`, rail; comes back after the Plaza)
 > **Hit a man and leave him up: he can't hit back, nor be hit next turn.**
@@ -784,7 +786,7 @@ in the drain says nothing about them:
   it has to be the other. A landing just short of a man is the worst there is here, since what is left of him can't be
   had tomorrow. With one man left, the turn he is roped is the turn to ride.
 - **Clears on turn 1:** 422.
-- **Tried:** 8.9 health today, 6.7 with it, 3.4 turns and 3.9. Roped through two of his moves the fight cost nothing.
+- **Rows:** 4 without, 3 with; 3.2 turns and then 3.8. Somebody is roped off in seven of twelve.
 
 ### 5. The Forewarned (`a3-masks`, floor)
 > **Your third trick each turn scores nothing. Play a fourth: it's doubled.**
@@ -801,6 +803,8 @@ in the drain says nothing about them:
   cost? A deck of heavies has two tricks and three energy, and lets the mask be right.
 - **Clears on turn 1:** 472, with its best card third.
 - **Counted:** four tricks or more in 58 turns of 100.
+- **Rows:** 8 without, 7 with. The third trick counts twice in eleven of twelve. Dearest: 39 of 58 health, where it was
+  43.
 
 ### 6. The Ditch (`a3-ditch`, ramp)
 > **Ride on: the flood hits you for 20 and takes everyone you've landed on.**
@@ -819,10 +823,10 @@ in the drain says nothing about them:
   line are both worth having.
 - **Clears on turn 1:** 372, and starts on the two Troopers with nothing on the line. Wet them, and it starts with
   everything.
-- **Tried:** 1.8 health today, 1.8 with it; 3.2 turns, then 3.0.
 - **Changed:** the water hits her too. Without that a ride with somebody wet had nothing against it, and the fight cost
   a deck that got to Act 3 one health.
-
+- **Rows:** 1 without, 2 with. The flood comes in five of twelve; in eight of a player who sends it whenever he can, for 3.
+  Dearest: 17 of 61 health.
 ### 7. First Night (`a3-review`, floor)
 > **Your first landing is reviewed: a star at 250, one more each doubling.**
 - **On the stage:** she rides the seat backs of the front row, in front of one man and two floors of curtain. The
@@ -837,7 +841,7 @@ in the drain says nothing about them:
   26 short of the second. Or ride, and it may be a thousand, with him hitting harder for every trick past the sixth.
 - **Clears on turn 1:** 471, and is asked the same as anybody: how good was that? Nowhere else pays for more than
   enough.
-- **Played:** 23 health for holding on, 7 without.
+- **Rows:** 2 without, 3 with. Eleven of twelve get a star, and 32 coin on average; a player who holds on for more pays 6.
 
 ### 8. One for the Wall (`a3-hook`, rail)
 > **Ride on: he frames your best trick. Land on him and it doubles for good.**
@@ -855,31 +859,34 @@ in the drain says nothing about them:
 - **Clears on turn 1:** 484. It has to stand still for a man with a frame, once, for a card worth twice as much.
 - **Changed:** "the card has twice its points for good" would have been a new kind of thing on a card. It is given the
   points it scored in the frame, as the Notched Deck gives them.
+- **Rows:** 4 without, 5 with. Two of twelve have it; three of a player who goes for it whenever he can, for 9 and one of
+  twelve lost.
 
 ### 9. Bad News (`a3-blind`, ledges)
-> **Lose no health in one of their turns, and the Long Mask gives up.**
+> **Ride on and lose no health in their turn: the Long Mask gives up.**
 - **On the stage:** she rides the sorting bench under a wall of letters nobody delivered. One `letter` comes out of the
   wall and down into his hand. He reads it, takes off his mask, looks at that, and goes.
-- **The rule:** all fight: if none of their hits takes her health in their turn, he is out of the fight as hers begins.
-- **Why:** he has told everybody she would be hurt, and he has never been wrong before.
+- **The rule:** all fight: she ends her turn on a ride, and if none of their hits takes her health he is out of the fight
+  as her next turn begins.
+- **Why:** he has told everybody she would ride into it and be hurt, and he has never been wrong before.
 - **Pays:** 236 health of him.
 - **There:** two Footsore Troopers (161) and a Long Mask (236), and nobody after, as now. 56 comes in on turn 1.
-- **The turn:** *a grind deck* has 1,078, or 55 to 90 Block with a landing beside it: one more Brace and he goes home.
-  *A flip deck* has 273 with no Block in it at all, and 20 at the most, so it fells a Trooper and looks at what is left
-  coming.
-- **Clears on turn 1:** 558. Or the two Troopers, and he quits.
-- **Tried:** 0.9 health today, 3.3 going for it; 2.3 turns, then 2.0.
-- **Changed:** only what they do counts, and not what she pays herself: a Slam or a fall she chose is no blow of theirs,
-  and a sentence that said so would have needed another line.
-
+- **The turn:** *a grind deck* has 1,078, and lands. *A mixed deck* has enough for one Trooper; or it puts up 56 Block
+  and rides, the Mask goes home, and tomorrow it has two turns' line for two Troopers. *A flip deck* has 273 and no Block
+  in it at all, so it fells a Trooper and looks at what is left coming.
+- **Clears on turn 1:** 558.
+- **Changed:** it was any turn of theirs that took no health, and eight decks of eleven had that on turn 1 with whatever
+  they were landing anyway. Now it is the landing or him. Only what they do counts, and not what she pays herself: a
+  Slam or a fall she chose is no blow of theirs.
+- **Rows:** 2 without, 2 with; 1.9 turns and then 1.5. The Mask goes in five of twelve.
 ### 10. Next in Line (`a3-next`, bowl)
 > **The first in line hits once for each of them. Land on another: he's first.**
 - **On the stage:** she rides the brass bar of a queue, wound down into a bowl. Named first: the ticket machine, its
   `number` seven figures long. It turns for each one who comes to the front, and the Bailiff looks at his watch.
-- **The rule:** the place's own, all fight: only the one at the front moves, and he hits as many times over as there are
-  of them standing. A landing named on somebody behind him, who is still up after it, puts that one at the front. When
-  the front one falls, the next is there at once, and acts. The Bailiff's hook doubles while he waits, and what he would
-  hit for stands over him.
+- **The rule:** the place's own, all fight: only the one at the front moves, and he hits once for each of them in the
+  queue, which is those standing and the one still to come. A landing named on somebody behind him, who is still up after
+  it, puts that one at the front. When the front one falls, the next is there at once, and acts. The Bailiff's hook
+  doubles while he waits, and what he would hit for stands over him.
 - **Why:** it is a queue, and whoever is served first is served for everybody.
 - **Pays:** say who hits her.
 - **There:** a Mummer (211), and a Bailiff who has come about grinds, of the room's own size (160 health, first hook 10:
@@ -888,11 +895,11 @@ in the drain says nothing about them:
   the clown where he is and takes a 17 a turn while the line grows. *A big deck* goes past him and takes the Bailiff
   while he stands there.
 - **Clears on turn 1:** 371, and there is no queue.
-- **Tried:** with the Bailiff at that size 4.6 health without the queue and 4.7 with it, and a turn longer. As he is it
-  costs 46, and with the first mend 23.
-- **Changed:** with one of them hitting once, the fight cost nothing at all. Now the front of the queue is worth
-  choosing: the clown's 17 twice, or the Bailiff's 10 twice while it is still 10.
-
+- **Changed:** with one of them hitting once, the fight cost nothing at all, and once for each man standing cost hardly
+  more. So the one still to come is in the queue as well, and the front of it is worth choosing: the clown's 17 three
+  times, or the Bailiff, who waits his first turn out like any other, and then hits for 10 and doubles.
+- **Rows:** 1 without, 1 with. Somebody else is put at the front in all twelve, and a player who minds it every time loses
+  nothing.
 ### 11. Two Bidders (`a3-bids`, gap; comes back after One for the Wall)
 > **Your first landing: the one you leave up pays what he bids, and goes.**
 - **On the stage:** the same frame with a lot number on it, half in its crate, and each of them holding up a paddle with
@@ -909,6 +916,8 @@ in the drain says nothing about them:
   which fells both, and nobody pays. Leave a rail out and it is 869 on one, and the other goes with his hand in his
   pocket. *A mixed deck* has 225 and has only to choose.
 - **Clears on turn 1:** 546. It is the one offer in the act that a bigger landing loses.
+- **Rows:** 6 without, 3 with; 3.1 turns and then 2.6. Sold in eleven of twelve, on turn 1. Dearest: 16 of 58 health,
+  where it was 44.
 
 ### 12. The Bailiffs (`a3-early`, floor)
 > **Play none of a Bailiff's kind and he can't hit. Fell him so, and he pays.**
@@ -925,12 +934,10 @@ in the drain says nothing about them:
   its grinds, 82 without its hands. So who doesn't collect tonight, and who falls first? *A mixed deck* has 246 with no
   hands in it already, and 158 without the grinds as well.
 - **Clears on turn 1:** 480.
-- **Tried:** at that size 5.4 health without this and 2.2 with it. As they are, 59 of the 60 they came with; with the
-  first mend, 47.
 - **Changed:** it was one pay for a fight in which nobody had collected, and since they wait turn 1 out, a landing that
   clears them on turn 1 had it for nothing. For each, by his own kind, a big landing is asked too: which card do you
   leave out?
-
+- **Rows:** none without, none with: twelve decks of twelve fell the three by turn 2. Ten of them are paid by one at least.
 ### 13. The Play, Again (`a3-rewrite`, ramp; comes back after The Play)
 > **Wipe out here and the fight is over. Nobody else comes.**
 - **On the stage:** the cart again, its scenery up backwards and the props all over. She goes over, they gasp, somebody
@@ -944,6 +951,7 @@ in the drain says nothing about them:
   Grip, and she falls off to applause. *A hands deck* never falls: it has to spend its Grip first, which it never does.
   To fall cheaply is a trick too, since it is Block for all but the last of it.
 - **Clears on turn 1:** 422, and the Critic comes in. Or it rides once, and is bad at Block.
+- **Rows:** 8 without, 7 with. He never falls over for it; a player who will does in two of twelve, for 11.
 
 ### 14. A Long Way for a Bag (`a3-lost`, gap)
 > **Leave one man up and ride on: the fight is over, and nobody else comes.**
@@ -959,7 +967,7 @@ in the drain says nothing about them:
   turn play one card and ride. *A deck that rides* fells one a turn with 140 and something over, and its line is up for
   the last one anyway.
 - **Clears on turn 1:** 483, and then 322 more. Holding back is quicker, and only here.
-- **Played:** 3 health for it, 6 without.
+- **Rows:** 6 without, 6 with; 3.7 turns and then 2.8. The last man is sent home in five of twelve.
 
 ### 15. The Stairs of Old (`a3-famous`, stairs)
 > **Land for more than you ever have at an ordinary fight.**
@@ -977,6 +985,7 @@ in the drain says nothing about them:
 - **Counted:** four hands in ten can on turn 1, one more in ten a turn later.
 - **Changed:** "a card of the offer comes Fixed" is what the Two Bidders pay, one or two fights away. This is about her
   own line, so it pays that.
+- **Rows:** 6 without, 4 with. A new number in six of twelve. Dearest: 20 of 40 health, where it was 34.
 
 ## Side by side
 
@@ -1110,28 +1119,22 @@ Whole runs on Hard, before and after, the same seeds, with rows by spot.
 
 ## Found on the way
 
-**The Bailiffs, an ordinary fight of Act 3, still fells most of the decks that meet it.** Three gods' Bailiffs stand in
-its room. Since f95bc7dfe they have the size of those who come for a debt, 600 health and a first hit of 30, so 90 comes
-on turn 1 and 180 on turn 2. Of nine decks out of whole runs, at 60 health and with no debts, seven fell there, and the
-other two walked out with 1 and 6. A first mend, on its way to the main line (6bdaaed67a), gives a room's Bailiffs a
-size of their own (`room` in `mechanics/debt/tuning.ts`), 360 and 14. That is not enough: of the same nine decks six
-still fall.
-
-What the fight costs of 60 health, on average over the nine, by their health and first hit:
+**The Bailiffs, an ordinary fight of Act 3, felled most of the decks that met it.** Three gods' Bailiffs stand in its
+room, and from f95bc7dfe they had the size of those who come for a debt, 600 health and a first hit of 30: 90 on turn 1
+and 180 on turn 2. Of nine decks out of whole runs, at 60 health and with no debts, seven fell there. What the fight cost
+them on average, by the Bailiffs' health and first hit:
 
 | Health, first hit | Hits from turn 1 | Turn 1 waited out |
 |---|---|---|
-| 600, 30 (today) | 59, seven fall | |
-| 360, 14 (the first mend) | 47, six fall | 29, three fall |
+| 600, 30 | 59, seven fall | |
+| 360, 14 | 47, six fall | 29, three fall |
 | 240, 15 | | 16 |
 | **160, 10** | 19, one falls | **5.4** |
 | 120, 10 | | 0 |
 
-What to do, whether or not anything else here is built: **160 health, a first hit of 10, doubling, and turn 1 waited
-out**, as a debt's own Bailiffs wait it out (`waitsFirst` in `mechanics/debt/bailiff.ts`). That is the owner's rule for
-turn 1 as well. Next in Line has one of the same: 46 today, 23 with the first mend, 4.6 at that size. Every row of Act 3
-played since f95bc7dfe has this in it. The test that came with the mend asks that turn 1 leaves her standing; it should
-ask that no ordinary fight's room hits on turn 1 for more than that act's hard fights do.
+So a room's own Bailiffs have **160 health and a first hit of 10, doubling, and wait turn 1 out**, as a debt's own do
+(`room` in `mechanics/debt/tuning.ts`, `waitsFirst` in `mechanics/debt/bailiff.ts`). The one in Next in Line is the same.
+A first hit of 20 changes nothing for the twelve decks of the rows, which are through on turn 2.
 
 ## What I am least sure of
 

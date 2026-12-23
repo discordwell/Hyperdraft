@@ -142,10 +142,10 @@ const again = (draw: (s: Synth) => void): Patch => fx(150, -17, draw);
 
 // ---- them ----------------------------------------------------------------------------------------------------------------
 
-/** A foe comes for her, `w` of him: his boots, the second foot sooner the more he means it, and his kit. */
+/** A foe comes for her, `w` of him: two steps of his boots, the second the harder, and his kit. */
 function comes(s: Synth, w: number): void {
   boot(s, 0, 0.35 + 0.5 * w);
-  if (w > 0.5) boot(s, 0.1, 0.4 + 0.5 * w);
+  boot(s, s.between(0.105, 0.125), 0.4 + 0.55 * w);
   iron(s, 0.02, [820 - 260 * w, 1310 - 380 * w, 2140 - 500 * w], 0.07 + 0.07 * w, 0.09 + 0.08 * w);
 }
 
@@ -313,8 +313,8 @@ export const PATCHES = {
   "land.rise.3": fx(510, -8, (s) => rising(s, 0.51, 1), 1),
   "land.hit.1": fx(520, -7, (s) => landed(s, 0.08, 0.3)),
   "land.hit.2": fx(900, -4, (s) => landed(s, 0.38, 0.65)),
-  "land.hit.3": fx(1500, -2, (s) => landed(s, 0.68, 1.2), 2),
-  "land.hit.4": fx(2500, 0, (s) => landed(s, 1, 2.1), 2),
+  "land.hit.3": fx(1500, -3, (s) => landed(s, 0.68, 1.2), 2),
+  "land.hit.4": fx(2500, -1, (s) => landed(s, 1, 2.1), 2),
 
   // ---- A blow of hers that is no landing: the deck's edge into them.
   "her.strike": fx(260, -8, (s0) => {
@@ -328,10 +328,10 @@ export const PATCHES = {
   "foe.block": fx(260, -9, (s) => stopped(s, 0.15)),
 
   // ---- Them. One comes for her, by the size of him.
-  "foe.comes.1": fx(250, -12, (s) => comes(s, 0.15)),
-  "foe.comes.2": fx(280, -10, (s) => comes(s, 0.45)),
-  "foe.comes.3": fx(340, -8, (s) => comes(s, 0.8)),
-  "foe.comes.4": fx(400, -6, (s) => comes(s, 1), 2),
+  "foe.comes.1": fx(250, -9, (s) => comes(s, 0.15)),
+  "foe.comes.2": fx(280, -7, (s) => comes(s, 0.45)),
+  "foe.comes.3": fx(340, -6, (s) => comes(s, 0.8)),
+  "foe.comes.4": fx(400, -4, (s) => comes(s, 1), 2),
   // And swings.
   "foe.swing.1": fx(170, -14, (s) => swings(s, 0.15, SWINGS[1])),
   "foe.swing.2": fx(170, -12, (s) => swings(s, 0.45, SWINGS[2])),
@@ -361,11 +361,11 @@ export const PATCHES = {
     push(s, 0, 130, 60, 0.1, 0.8);
   }),
   // It gets through to her; and it does not.
-  "her.hurt.1": fx(320, -9, (s) => hurts(s, 0.1)),
-  "her.hurt.2": fx(480, -6, (s) => hurts(s, 0.5)),
-  "her.hurt.3": fx(760, -3, (s) => hurts(s, 1)),
-  "her.block.1": fx(260, -11, (s) => stopped(s, 0.1)),
-  "her.block.2": fx(420, -8, (s) => stopped(s, 0.5)),
+  "her.hurt.1": fx(320, -7, (s) => hurts(s, 0.1)),
+  "her.hurt.2": fx(480, -5, (s) => hurts(s, 0.5)),
+  "her.hurt.3": fx(760, -2, (s) => hurts(s, 1)),
+  "her.block.1": fx(260, -9, (s) => stopped(s, 0.1)),
+  "her.block.2": fx(420, -7, (s) => stopped(s, 0.5)),
   "her.block.3": fx(640, -6, (s) => stopped(s, 1)),
   // One goes down, by the size of him: something small, a man, one in plate.
   "foe.falls.1": fx(760, -10, (s) => falls(s, 0.1, 0.25)),
