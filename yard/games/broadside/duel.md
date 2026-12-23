@@ -133,3 +133,14 @@ What it says:
 - **A ship first is always right.** On turn one 85 to 100 of 100 Corvettes, Frigates, Destroyers and Drones in the hand are laid, a Gun 36, a Torpedo 2. Nobody shoots at anybody yet and a ship works for the rest of the match. What stays open is which ones.
 - **As her deck grew her guns fell silent**, while a Gun brought 2. With the first deck she fired 1.2 times a match, 2.6 guns each, and a full side came in every third match. With the deck of act 3 it was 0.6 times and every twelfth. Longer reach (six and eight for four) changed nothing. Three ships out and not five did, but it takes from the swarm, and the ships are the game: the lead left five.
 - **A Gun brings 3, and three guns on a side 1 more each** (the lead, 23 December). Over the same 90 matches: her side fires 0.7 to 1.1 times a match with the first deck, 1.6 to 2.1 with five guns, 0.2 to 0.5 with the deck of act 3. Of the guns laid 35 of 100 go off, 45 with five guns: he keeps away from her side, and a match ends with guns that wait. A Fire for no order was tried as well (1.3, 2.7, 0.5) and left out, for orders are not scarce as it is.
+- **A gun that has fired stays in its bay, empty, and one order loads it** (the lead, 23 December). Over 36 matches an act it loads 1.0 times a match in act 1, 0.6 in act 2 and 0.1 in act 3; her side fires 1.4 times and not 1.4 (0.9 for 1.1, 0.6 for 0.6); act 1 costs a section more (7.2 hull left for 8.2).
+
+Orders given by turn, the strongest player, 36 matches an act, after that:
+
+| Turn | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Act 1, first deck | 3.0 | 2.9 | 2.3 | 1.9 | 1.4 | 1.4 | 1.2 | 1.0 | 1.1 | 1.0 | 0.7 | 0.3 |
+| Act 2 | 2.9 | 2.8 | 2.8 | 2.0 | 2.1 | 1.9 | 1.6 | 0.9 | 0.9 | 0.9 | 0.9 | 0.3 |
+| Act 3 | 2.9 | 2.4 | 2.3 | 2.3 | 2.6 | 2.2 | 1.9 | 1.5 | 1.4 | 0.8 | - | - |
+
+Why one is left over: **a Torpedo is in the hand and he is not where it would go**, in 100 of 100 such turns in act 1, 98 in act 2, 80 in act 3. Five ships are out in 12, 31 and 59 of 100. Nothing at all can be laid in 0, 1 and 6. A deck of twelve has run dry by then: the ships are out or lost, the guns lie in their bays, and what is left to draw are three Torpedoes.
