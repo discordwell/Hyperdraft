@@ -492,11 +492,12 @@ _add("Herobrine", MONSTER, "2i2r", 5, 5, "", "As he comes, every torch goes out,
 
 
 def _skin_ask(w: World, m: Piece) -> list[str]:
-    return [o.id for o in C.mobs(w) if o is not m and not o.card.token]
+    others = [o.id for o in C.mobs(w) if o.card is not m.card and not o.card.token]
+    return [*others, m.id] if others else []  # its own id: it stays what it is
 
 
-_add("Skinwalker", MONSTER, "1i1r", 2, 2, "", "As it comes, it becomes a copy of any mob.", ask=_skin_ask,
-     chosen=lambda w, m, t: C.become(w, m, w.pieces[t].card))
+_add("Skinwalker", MONSTER, "1i1r", 2, 2, "", "As it comes, it may become a copy of any mob.", ask=_skin_ask,
+     chosen=lambda w, m, t: t != m.id and C.become(w, m, w.pieces[t].card))
 _add("Fog Roll", EVENT, "1r", text="Until your next turn it is dark everywhere: no sun, no torch. Draw a card.", does=lambda w, seat, _: (C.fog(w), C.draw(w, seat)))
 _add("Drag to the Dark", EVENT, "1i1r", text="Destroy a mob that stands in the dark.",
      aim=lambda w, seat: [m.id for m in C.mobs(w, 1 - seat) if not C.piece_lit(w, m)], does=lambda w, seat, t: C.destroy(w, w.pieces[t]))
@@ -514,17 +515,20 @@ def _two(*names: str) -> list[str]:
     return [n for n in names for _ in range(2)]
 
 
+# How many of each a deck holds was settled by matches of Hard, and of Regular, against itself: no pairing worse than 60 to 40 on either.
 DECKS: dict[str, list[str]] = {
-    "builder": _two("Steve's Helper", "Villager Mason", "Panda Forager", "Wolf Pack", "Snow Golem", "Iron Golem", "Village Reinforcements",
-                    "Crafting Table", "Furnace", "Farm Plot", "Chest", "Village Watchtower", "Iron Door", "Beacon", "Alex's Scout"),
-    "miner": _two("Steve's Helper", "Alex's Scout", "Allay Courier", "Elder Guardian", "Shulker Sentry", "Warden", "Ender Dragon", "Explore Map",
-                  "Strip Mine", "Find Diamonds", "Iron Pickaxe", "Diamond Sword", "Diamond Armor", "Enchanting Table", "Furnace"),
+    "builder": [*_two("Steve's Helper", "Villager Mason", "Panda Forager", "Wolf Pack", "Village Reinforcements", "Crafting Table", "Furnace",
+                      "Farm Plot", "Chest", "Village Watchtower", "Iron Door", "Beacon", "Alex's Scout"),
+                "Snow Golem", *["Iron Golem"] * 3],
+    "miner": [*_two("Steve's Helper", "Alex's Scout", "Allay Courier", "Elder Guardian", "Shulker Sentry", "Warden", "Ender Dragon", "Explore Map",
+                    "Find Diamonds", "Iron Pickaxe", "Diamond Sword", "Diamond Armor", "Enchanting Table"),
+              "Furnace", *["Strip Mine"] * 3],
     "raider": _two("Hollowed Villager", "Zombie", "Skeleton Archer", "Creeper", "Spider", "Phantom", "Pillager Patrol", "Ravager", "Enderman",
                    "Blaze", "Wither", "Creeper Ambush", "TNT Blast", "Monster Spawner", "Blood Moon"),
-    "compleated": _two("Compleated Villager", "Compleated Steve", "Phyrexian Walker", "Carnophage", "Phyrexian Crusader", "Sangromancer",
-                       "Glissa, the Traitor", "Disfigure", "Putrefy", "Phyrexian Arena", "Mycosynth Garden", "Glistening Oil",
-                       "Sheoldred, the Whispering One", "Vorinclex, Voice of Hunger", "Atraxa, Grand Unifier"),
-    "horrors": _two("Hollowed Villager", "Lost Soul", "Whispering Wraith", "Shadow Crawler", "Sleep-Stealer", "Ratman", "Wither Skeleton",
-                    "The Old Watcher", "The Man from the Fog", "Cave Dweller", "Herobrine", "Fog Roll", "Drag to the Dark", "Goatman's Hex",
-                    "Skinwalker"),
+    "compleated": [*_two("Compleated Villager", "Compleated Steve", "Phyrexian Walker", "Carnophage", "Phyrexian Crusader", "Glissa, the Traitor",
+                         "Phyrexian Arena", "Mycosynth Garden", "Putrefy", "Vorinclex, Voice of Hunger", "Atraxa, Grand Unifier"),
+                   "Sheoldred, the Whispering One", "Glistening Oil", *["Disfigure"] * 3, *["Sangromancer"] * 3],
+    "horrors": [*_two("Hollowed Villager", "Whispering Wraith", "Shadow Crawler", "Sleep-Stealer", "Ratman", "The Old Watcher", "Cave Dweller",
+                      "Fog Roll", "Drag to the Dark", "Goatman's Hex", "Skinwalker", "Creeper Ambush"),
+                "Lost Soul", "Wither Skeleton", "The Man from the Fog", *["Herobrine"] * 3],
 }

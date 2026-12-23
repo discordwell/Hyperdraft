@@ -14,7 +14,9 @@ Fog Roll, then two monsters beside the Bed, then everything in the lanes strikes
 
 Cave Dweller strikes the turn it comes, and comes back to your hand when it kills: with three materials a turn it kills something small every turn.
 
-Skinwalker is a copy of the best mob in the world, theirs or yours, for two materials. Copy what does something as it stands (Iron Golem, Sheoldred), not what does it as it comes.
+Skinwalker is a copy of the best mob in the world, theirs or yours, for two materials. Copy what does something as it stands (Iron Golem, Sheoldred), not what does it as it comes. It may also stay the 2/2 it is, when all that stands is smaller.
+
+Creeper Ambush asks for no dark: a 6 damage charge on any empty square of their base, lit or not, and it goes off in your next turn if nothing strikes it before.
 
 Goatman's Hex does 2 in the dark and 1 in the light: play it after the torch in that lane is out.
 

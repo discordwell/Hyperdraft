@@ -23,6 +23,7 @@ function Small() {
       <Place theirs="field" label="Their field" />
       <Hand />
       <Place name="fire" exact />
+      <Place name="kiln" exact asks />
       <Controls />
     </div>
   );
@@ -360,6 +361,18 @@ describe('a match in the page', () => {
     point('pointermove', window, 50, 20);
     point('pointerup', window, 50, 20);
     expect(screen.getByLabelText('Cub').dataset.held).toBeUndefined();
+  });
+
+  it('the ways that share a condition stand together under it, said once', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, modeName: (m: Move) => `X = ${m.x}`, modeGroup: (m: Move) => (m.modes.length ? 'Tapping a creature' : undefined) });
+    first = page([step(0, board())], { moves: [1, 2].map((x) => move(`bolt-${x}`, { source: 'bolt', x })).concat([1, 2, 3].map((x) => move(`bolt-tap-${x}`, { source: 'bolt', x, modes: [0] }))) });
+    await sit();
+    under(screen.getByLabelText('Bolt'));
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointerup', window, 10, 200);
+    const all = await screen.findByRole('dialog', { name: 'Choose one' }), shared = within(all).getByRole('group', { name: 'Tapping a creature' });
+    expect(within(all).getAllByRole('button', { name: /^X = / }).map((b) => b.textContent)).toEqual(['X = 1', 'X = 2', 'X = 1', 'X = 2', 'X = 3']);
+    expect(within(shared).getAllByRole('button')).toHaveLength(3);
   });
 
   // The cards to put back stood before you, and the frame asked for one of them in a panel of its own as well (2026-12-22).
@@ -908,6 +921,24 @@ describe('a match in the page', () => {
     tap(screen.getByLabelText('Imp'));
     expect(await screen.findByLabelText('bolt-2')).toBeTruthy();
     expect(moves()).toEqual([]);
+  });
+
+  // Burning a card whose Ember needs a target looked as if nothing had happened (a player's evening on a phone, 2026-12-23).
+  it.each([['kiln', true], ['fire', false]])('on a phone the first tap on a place asks for the target where the place is one that asks: %s', async (place, asks) => {
+    first = page([step(0, board({}, { units: ['imp', 'orc'] }))], { moves: ['imp', 'orc'].map((x) => move(`bolt-${x}`, { source: 'bolt', targets: [x], placement: place })) });
+    first.steps[0].board.cards.orc = { name: 'Orc', health: 2 };
+    await sit();
+    const tap = (el: Element, x = 5) => { under(el); point('pointerdown', el, x, 5, 'touch'); point('pointerup', window, x, 5, 'touch'); };
+    const imp = screen.getByLabelText('Imp');
+    tap(screen.getByLabelText('Bolt'));
+    tap(document.querySelector(`[data-place=${place}]`)!, 300);
+    expect(imp.dataset.can === 'spot').toBe(asks);
+    if (!asks) tap(document.querySelector(`[data-place=${place}]`)!, 300); // the second does
+    expect(imp.dataset.can).toBe('spot');
+    tap(imp);
+    expect(moves()).toEqual([]);
+    tap(imp);
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
   });
 
   it('what a held thing cannot be aimed at says why, held over it and let go there', async () => {

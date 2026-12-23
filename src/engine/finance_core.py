@@ -41,6 +41,7 @@ SECOND_MORE = 2         # cards the second seat draws beyond that: going first i
 HAND_MOST = 9
 CASH_MOST = 5
 TAPE_SHOWN = 4          # today and the next three days
+LEAVE = ("leave",)           # aimed so, a card does not do what it may do as it comes
 RATES = (0, 0, 1, 1, 2, 3)   # each six days of the tape have these, shuffled
 FIXTURES_MOST = 4
 HIDDEN_MOST = 3
@@ -77,6 +78,7 @@ class Card:
     keywords: frozenset = frozenset()
     aim: Optional[Callable] = None                     # (floor, seat) -> the target tuples it can be played at
     may_miss: bool = False                             # it can be played with nothing to aim at
+    ways: Optional[Callable] = None                    # (floor, seat) -> what it says for doing what it may do as it comes, and for LEAVE
     single: bool = False                               # a fixture that does nothing more beside another of its name
     price: Optional[Callable] = None                   # (floor, seat) -> its cost now, where it varies
     # the moments

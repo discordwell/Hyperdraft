@@ -26,6 +26,8 @@ When what you hold adds up to their life, everything goes at once.
 
 ## Traps
 
+Messenger of Peace holds your own monsters back too. At the start of your turn it asks for 100: let it go when your attack would win.
+
 Messenger of Peace stops 1500 and more: Marauding Captain and Don Zaloog walk under it until The A. Forces lifts them.
 
 Magic Cylinder is worth the whole attacker: let the small ones through and wait.

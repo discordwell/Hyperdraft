@@ -252,6 +252,8 @@ def think(chair: Seat, seconds: float, own: Sequence[Line] = ()) -> str:
                 f" WINS {100 * w.mean:.0f}% of {w.tries} (+-{max(1.0, 100 * w.margin):.0f})" if w.tries >= TOLD else "")
         told = [f"{n}.{rate}{' YOUR LINE' if w.line in own else ''} {'; '.join(rules.line(w.line))}",
                 f"   as moves: {', '.join(telling.short(m.id) for m in w.line)}"]
+        if w.struck:
+            told.append(f"   They then win at once in at least {w.struck} of {w.looked} deals of what you cannot see.")
         told += [f"   - {c}" for c in rules.changes(before, shown["board"])[:14 if n == 1 else 6]]
         if n == 1 and rules.replies and not w.sure and not chair.drafted and (answer := _answers(match, seat, foe, w.line, chair.other_deck, start + seconds, seed)):
             told.append("   " + answer)  # a drafted deck is its owner's secret, and the guesses would name its cards

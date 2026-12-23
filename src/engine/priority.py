@@ -23,7 +23,7 @@ import re
 
 from . import faults
 from .types import (
-    GameState, Event, EventType, CardType, ZoneType, PendingChoice, Color,
+    Characteristics, GameState, Event, EventType, CardType, ZoneType, PendingChoice, Color,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
     new_id,
 )
@@ -1201,6 +1201,8 @@ class PrioritySystem:
                 return list(_effect_fn(obj, st, flat, x_value=_x) or [])
             return list(_effect_fn(obj, st, flat) or [])
 
+        if self.stack and source.zone == ZoneType.HAND and source.card_def and source.card_def.adventure:
+            return events + self._cast_half(action, source, source.card_def.adventure, _resolve_activated)
         if ability.special:
             record_activation(ability, self.state)
             return events + _resolve_activated(action.targets, self.state)
@@ -1241,6 +1243,23 @@ class PrioritySystem:
                 action.source_id, action.player_id, action.targets,
             ))
         return events
+
+    def _cast_half(self, action: PlayerAction, card, half, resolve_fn) -> list[Event]:
+        """The spell on the other half of a card in the hand (an Omen, CR 720), paid for: while it is on the stack the card is
+        that spell and no more, and ``resolve_fn`` says where the card goes. Countered, it goes to the graveyard."""
+        was, card.state.cast_half, card.name = card.characteristics, True, half.name
+        card.characteristics = Characteristics(types=set(half.types), colors=set(was.colors), mana_cost=half.mana_cost)
+        self.stack.push(StackItem(
+            id="", type=StackItemType.SPELL, source_id=card.id, card_id=card.id, controller_id=action.player_id,
+            chosen_targets=action.targets, resolve_fn=resolve_fn, additional_data={'half': half.name, 'text': half.text},
+        ))
+        return [Event(
+            type=EventType.CAST,
+            payload={'spell_id': card.id, 'card_id': card.id, 'caster': action.player_id, 'controller': action.player_id,
+                     'types': list(half.types), 'colors': list(was.colors), 'mana_value': ManaCost.parse(half.mana_cost).mana_value,
+                     'from_zone_type': ZoneType.HAND},
+            source=card.id, controller=action.player_id,
+        ), *build_target_chosen_events(card.id, action.player_id, action.targets)]
 
     def _ask_activation_cost(self, action: PlayerAction, ability, source, step, picks: list, x_value: int) -> list[Event]:
         """Ask the controller what pays the chosen cost ``step``, then re-enter
@@ -1959,6 +1978,18 @@ class PrioritySystem:
                 requires_mana=not cost_for_cast.is_free(),
                 mana_cost=cost_for_cast,
             ))
+            optional = parse_optional_cost(_card_text(candidate))
+            if optional is not None and optional.kind == "kicker":
+                kicked = add_mana_costs(cost_for_cast, optional.mana)
+                if self._can_cast(candidate, player_id, cost_override=kicked) and self._can_pay_cost_plan(std_plan, ctx, extra_mana=optional.mana):
+                    actions.append(LegalAction(
+                        type=ActionType.CAST_SPELL,
+                        card_id=obj_id,
+                        ability_id=optional.ability_id,
+                        description=f"Cast {candidate.name} (from {place}, {optional.words})",
+                        requires_mana=True,
+                        mana_cost=kicked,
+                    ))
         # === end W7 ===
 
         # A spell whose required targets cannot be chosen, or a Spree spell
@@ -2619,9 +2650,14 @@ class PrioritySystem:
         # for its zone. activated_abilities lists its battlefield abilities
         # there too: Game.create_object runs setup_interceptors in every zone,
         # and a permanent keeps its abilities when it leaves the battlefield.
-        zone_abilities = None if on_battlefield else self._abilities_written_for_zone(obj)
+        # On the battlefield it lists what the card did from the hand, which
+        # it does no more ("{1}{B}, Discard this card: ...").
+        zone_abilities = None if on_battlefield else self._abilities_written_for_zone(obj, obj.zone)
+        left_behind = self._abilities_left_behind(obj) if on_battlefield else None
         for idx, ability in enumerate(getattr(obj.state, "activated_abilities", []) or []):
             if zone_abilities is not None and _ability_identity(ability) not in zone_abilities:
+                continue
+            if left_behind and _ability_identity(ability) in left_behind:
                 continue
             # Apply activated-cost reductions for the legality check. We use
             # x_value=0 here (we don't know the chosen X yet at the legal-
@@ -3054,8 +3090,15 @@ class PrioritySystem:
                 )
         return events
 
-    def _abilities_written_for_zone(self, obj) -> frozenset:
-        """The abilities ``obj`` has in its zone off the battlefield.
+    def _abilities_left_behind(self, obj) -> Optional[frozenset]:
+        """What the card of a permanent does from a hand or a graveyard only."""
+        card = obj.card_def
+        if card is None or not (getattr(card, 'setup_in_hand', None) or getattr(card, 'setup_in_graveyard', None)):
+            return None
+        return self._abilities_written_for_zone(obj, ZoneType.HAND) | self._abilities_written_for_zone(obj, ZoneType.GRAVEYARD)
+
+    def _abilities_written_for_zone(self, obj, zone: ZoneType) -> frozenset:
+        """The abilities ``obj`` has in ``zone``, off the battlefield.
 
         Those are what the zone's setup registers: ``card_def.setup_in_hand``
         (cycling, Adventure, Plot) or ``card_def.setup_in_graveyard``
@@ -3066,18 +3109,18 @@ class PrioritySystem:
         setup_name = {
             ZoneType.HAND: 'setup_in_hand',
             ZoneType.GRAVEYARD: 'setup_in_graveyard',
-        }.get(obj.zone)
+        }.get(zone)
         setup = getattr(obj.card_def, setup_name, None) if setup_name and obj.card_def else None
         if not callable(setup):
             return frozenset()
-        key = (id(obj.card_def), obj.zone)
+        key = (id(obj.card_def), zone)
         if key not in self._zone_abilities:
             import copy
             from .types import GameObject, ObjectState
             scratch_state = GameState()
             scratch = GameObject(  # with the card's own id: a new one would be counted, and tell the other side of the card
                 id=obj.id, name=obj.name, owner=obj.owner, controller=obj.controller,
-                zone=obj.zone, characteristics=copy.deepcopy(obj.card_def.characteristics),
+                zone=zone, characteristics=copy.deepcopy(obj.card_def.characteristics),
                 state=ObjectState(), card_def=obj.card_def, _state_ref=scratch_state,
             )
             setup(scratch, scratch_state)
@@ -3288,7 +3331,7 @@ class PrioritySystem:
         optional = None
         if action.ability_id in ("hand:kicker", "hand:additional"):
             optional = parse_optional_cost(_card_text(card))
-            if optional is None or optional.ability_id != action.ability_id or card.zone != ZoneType.HAND:
+            if optional is None or optional.ability_id != action.ability_id or (card.zone != ZoneType.HAND and optional.kind != "kicker"):
                 return []
             if optional.kind != "kicker" and action.data.get("optional_cost_pick") is None:
                 return self._ask_optional_cost_pick(action, card, optional)
@@ -3332,7 +3375,7 @@ class PrioritySystem:
         # neither of those applies.
         w7_cost_override: Optional[ManaCost] = None
         if (card.zone not in (ZoneType.HAND, ZoneType.STACK)
-                and action.ability_id is None
+                and action.ability_id in (None, "hand:kicker")
                 and not getattr(card.state, 'adventure_exile', False)
                 and _w7_is_castable_from_zone(card.id, card.zone, self.state)):
             w7_cost_override = _w7_cast_cost_override_for(card.id, card.zone, self.state)
@@ -5090,7 +5133,7 @@ class PrioritySystem:
             pw_events = check_planeswalker_zero_loyalty_sbas(self.state, self.pipeline)
             if pw_events:
                 found_sba = True
-            legend_events = check_legend_rule_sbas(self.state, self.pipeline)
+            legend_events = check_legend_rule_sbas(self.state, self.pipeline, ask=True)
             if legend_events:
                 found_sba = True
 

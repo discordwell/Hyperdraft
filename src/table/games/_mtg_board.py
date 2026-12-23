@@ -147,7 +147,8 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
     line = " ".join([*sorted(s.title() for s in get_supertypes(obj, state)), *kinds])
     subtypes = sorted(get_subtypes(obj, state))
     token = bool(obj.state.is_token)
-    look = name.removesuffix(" Token") if token else name
+    half = definition.adventure if obj.state.cast_half else None    # the spell the card is on the stack
+    text, look = half.text if half else text, definition.name if half else name.removesuffix(" Token") if token else name
     drawn = "token-" if token and not printed.mana_cost else ""  # a copy of a card looks like the card
     out: dict[str, Any] = {
         "name": called(obj), "types": kinds, "line": f"{line} — {_kinds(subtypes)}" if subtypes else line, "text": text,
@@ -185,9 +186,11 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
             and summoning_sick(obj, state))
     elif "Creature" in kinds:
         out["keywords"] = [SAID.get(k, k) for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)]
+        out["ward"] = (said := _WARD.search(text)) and said[1]
     return {k: v for k, v in out.items() if k in ("name", "types", "line", "text") or not (v is None or v is False or v == [] or v == {})}
 
 
+_WARD = re.compile(r"^Ward[ —]+(?:Pay |Waterbend )?(.+?)\.?(?: \(|$)", re.M)      # its price, as printed
 _BESIDE = re.compile(r"— (.+?) ((?:\{\w+\})+) \(")      # an Adventure's name and cost
 
 
@@ -387,6 +390,7 @@ def happening(game: Any, seat: str, kind: str, source: Optional[str], facts: dic
     elif kind == "resolve":
         by = "you" if facts["by"] == seat else "foe"
         card_id = getattr(facts["item"], "card_id", None)
+        name = facts["item"].additional_data.get("half", name)
         what = came_of(words, state.event_log[facts["since"]:], card_id)
         stays = card_id is not None and state.objects[card_id].zone == ZoneType.BATTLEFIELD
         label = (name if card_id else f"{name}'s ability") + (" comes into play" if stays else "" if what else " happens") + (f": {what}" if what else "")

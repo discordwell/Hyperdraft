@@ -128,6 +128,8 @@ export interface GameModule<B extends Board = Board> {
   endWord?: (move: Move, board: B) => string;
   /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
   pickWord?: (move: Move, board: B) => string;
+  /** What it says while a card that may be aimed at one thing more is held: the move is made without that. Default: "Done". */
+  stopWord?: (move: Move, board: B) => string;
   /** A kind of move that takes one card of several ("back under", before the first turn): a click marks its card, a second
    * click takes the mark off, and the big button makes it for each that is marked, before its own move. `word`: what the
    * button then says ("Put back 2"). */
@@ -136,10 +138,14 @@ export interface GameModule<B extends Board = Board> {
   asking?: (board: B) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. */
   modeName?: (move: Move, board: B) => ReactNode;
+  /** What several of the ways to make a move have in common: they stand together under it, and it is said once. */
+  modeGroup?: (move: Move, board: B) => string | undefined;
 
   /** Whether a card that goes from one zone to another (null: nowhere to be seen) has died. Zones are paths in the
    * board, "you.minions". Default: it left any zone but a hand or a library for a graveyard, a discard pile or nowhere. */
   dies?: (from: string, to: string | null) => boolean;
+  /** Whether a step's own line says already that a card of this name is gone: the record does not say it again under it. */
+  saysGone?: (step: Step<B>, name: string) => boolean;
 }
 
 /** What is told of a card beside its face: by the game, or the text it was sent with. */

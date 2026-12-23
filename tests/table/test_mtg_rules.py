@@ -144,15 +144,15 @@ def test_the_cards_as_the_wiki_tells_it():
     assert names(match, "foe", "others") == [] and side(match, "foe")["life"] == 20
 
     match = table({"board": [("Bristly Bill, Spine Sower", {"counters": {"+1/+1": 3}}), "Forest", "Forest"], "hand": ["Bristly Bill, Spine Sower"]}, {})
-    do(match, "Cast Bristly Bill")
-    assert card(match, "Bristly Bill, Spine Sower")["power"] == ALL_CARDS["Bristly Bill, Spine Sower"].characteristics.power, "the new one stays"
+    do(match, "Cast Bristly Bill"), do(match, "Choose your Bristly Bill, Spine Sower (2 of 2)")
+    assert card(match, "Bristly Bill, Spine Sower")["power"] == ALL_CARDS["Bristly Bill, Spine Sower"].characteristics.power, "the one you choose stays"
 
     grown = (SENTINEL, {"counters": {"+1/+1": 2}, "damage": 1})
     match = table({"board": [grown, "Island"] + ["Forest"] * 3, "hand": ["Boomerang Basics"]}, {})
     do(match, "Cast Boomerang Basics on your Sentinel"), do(match, f"Cast {SENTINEL}")
     again = card(match, SENTINEL)
     assert again["power"] == 3 and not again.get("counters") and not may(match, "Attack them")
-    assert names(match, "you", "others") == ["Map Token"], "what it does when it enters, it does again"
+    assert names(match, "you", "others") == ["Map"], "what it does when it enters, it does again"
 
     match = table({"board": ["Swamp"] * 8, "hand": ["Unholy Annex"]}, {})
     do(match, "Cast Unholy Annex")

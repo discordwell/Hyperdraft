@@ -47,16 +47,16 @@ def choices(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Opt
     that leaves a way not to have lost next turn to what lies open, if there is one."""
     if d.active != seat or not mind.sees:
         return weigh(d, seat, rng, mind, out_of_time)
-    line, looked = win.winning(d, mind.sees)
+    line, looked = win.winning(d, mind.sees, out_of_time)
     if line is not None:
         return [line[0]]
     ranked = weigh(d, seat, rng, replace(mind, tries=max(mind.tries // 3, mind.tries - looked // 5)), out_of_time)
-    if win.leaves_out(d, ranked[0], mind.sees):
+    if win.leaves_out(d, ranked[0], mind.sees, out_of_time):
         return ranked
-    way = win.escape(d, mind.sees)
+    way = win.escape(d, mind.sees, out_of_time)
     if way is None:
         return ranked
-    better = next((m for m in ranked[1:4] if win.leaves_out(d, m, mind.sees // 4)), way[0] if way else END)
+    better = next((m for m in ranked[1:4] if win.leaves_out(d, m, mind.sees // 4, out_of_time)), way[0] if way else END)
     return [better] + [m for m in ranked if m != better]
 
 
@@ -139,8 +139,10 @@ def shown(d: Duel, cid: str) -> bool:
 
 def idle(d: Duel, move: Move) -> bool:
     """A move that comes to nothing: a monster of 0 ATK attacks nobody, or stands up only to be hit; or a sorcerer banishes
-    a sheep of his own."""
+    a sheep of his own. Sinister Serpent is never worse in the hand."""
     verb, cid, picks = move
+    if verb == "pick":
+        return not picks and d.ask.about[1] == "take back"
     if verb == "use" and picks and d.name.get(picks[0]) == "Sheep Token":
         return d.side(picks[0]) == d.side(cid) and d.card(cid).call is not None
     if verb not in ("attack", "turn") or picks:

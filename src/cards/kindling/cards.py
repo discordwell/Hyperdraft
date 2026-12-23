@@ -255,7 +255,7 @@ charm("reliefguard", "Changing of the Guard", S, Do("heal", 2, "front"), Do("swa
 charm("homesick", "Homesick", M, Do("shrink", 0, "target"), Do("unlight", 1, "target"), aim=("large",), art=_r("orzhova_the_church_of_deals"))
 charm("callback", "Call Them Back", M, Do("back", 0, "target"), aim=("ghost",), art=_k("reach_through_mists"))
 charm("wake", "The Wake", M, Do("eat ghost", 0, "second"), aim=("any ghost", "mine"), art=_r("obzlet"))
-charm("lullaby", "Lullaby", M, Do("sleep", 0, "foe"), art=_r("obzlet"))
+charm("lullaby", "Lullaby", M, Do("sleep", 0, "foe"), art=_k("hana_kami"))
 charm("bargain", "Bad Bargain", M, Do("fall", 0, "target"), Do("draw", 3), Do("feeds", 1), aim=("mine",), art=_r("cartel_aristocrat"))
 charm("snuff", "Pinch the Wick", M, Do("unlight", 2, "target"), aim=("foe lit",), art=_r("vizkopa_guildmage"))
 charm("fingers", "Light Fingers", M, Do("give", 2, "second"), aim=("foe lit", "mine"), art=_r("edric_spymaster_of_trest"))

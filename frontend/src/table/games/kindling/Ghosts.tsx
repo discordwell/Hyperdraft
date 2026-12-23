@@ -18,10 +18,11 @@ export function Ghosts({ who }: { who: Who }) {
       {all.map(({ id, ghost }, i) => {
         const c = card(id);
         if (!c?.form) return null;
-        const tall = h * (c.size === 'small' ? 0.78 : 1) * (all.length > 3 ? 0.8 : 1);
+        const tall = h * (c.size === 'small' ? 0.78 : 1) * (all.length > 3 ? 0.8 : 1), wide = tall * measure(c.form).ghost;
+        const { left, top } = at(plan, [from + step * i, y + (i % 2) * h * 0.24]);
         return (
-          <span key={id} className="kin-ghost-at" style={at(plan, [from + step * i, y + (i % 2) * h * 0.24])}>
-            <Thing id={id} ghost={ghost} className="kin-ghost" data-who={who} style={{ width: u(tall * measure(c.form).ghost), height: u(tall), '--i': i } as CSSProperties}>
+          <span key={id} className="kin-ghost-at" style={{ top, left: `clamp(${u(wide / 2)}, ${left}, 100% - ${u(wide / 2)})` }}>
+            <Thing id={id} ghost={ghost} className="kin-ghost" data-who={who} style={{ width: u(wide), height: u(tall), '--i': i } as CSSProperties}>
               <span className="kin-drifts"><img src={smoke(c.form)} alt="" draggable={false} data-turned={turned(c.form, plan.half[who].faces) ? '' : undefined} /></span>
               <span className="kin-ghost-gives">
                 {(c.gives ?? c.ghost?.gives ?? []).map((l, k) => <Bead key={k} of={l} />)}

@@ -1199,3 +1199,28 @@ def target_without_same_name_as_other_permanents(
             ),
         )
     return _build
+
+
+def target_id_groups(targets) -> list[list[str]]:
+    """The ids chosen for a spell's targets, one list per target requirement."""
+    return [[getattr(t, 'id', t) for t in (group or []) if t is not None] for group in (targets or [])]
+
+
+def legal_target_ids(state: GameState, spell: Optional[GameObject], targets) -> list[str]:
+    """The ids of ``spell``'s chosen targets that its card's own
+    ``target_requirements`` still accept as it resolves (CR 608.2b), in order.
+
+    With none left the stack counters the spell (``StackManager.resolve_top``). A resolve that acts on several
+    targets, or reads what they are, takes them from here: one that has left the battlefield or the stack, or become
+    illegal, is not in the list."""
+    if spell is None or spell.card_def is None:
+        return []
+    system = TargetingSystem(state)
+    legal: list[str] = []
+    prior: list[list[str]] = []
+    for spec, group in zip(spell.card_def.target_requirements or [], target_id_groups(targets)):
+        requirement = resolve_target_requirement_spec(spec, state, spell.controller, prior)
+        legal.extend(oid for oid in group if system.is_target_legal(
+            Target(id=oid, is_player=oid in state.players), requirement, spell, spell.controller))
+        prior.append(group)
+    return legal
