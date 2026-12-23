@@ -72,31 +72,62 @@ export function fenceFaceScale(boxWidth: number): number {
   return Math.min(wide ? 1.15 + Math.max(0, boxWidth - WIDE.w) / 600 : 1, room / (6 * skin.card.wide.w));
 }
 
-/** A price as the coin and its number, a list price struck before it when cut; hot when you cannot pay it. */
-function Price(props: { readonly price: number; readonly list?: number | null; readonly short: number }) {
+/**
+ * A price as the coin and its number, a list price struck before it when cut; hot when you cannot pay it. `asked`: how
+ * often he has pressed for it all the same. It shakes with each press, and says what he is short.
+ */
+function Price(props: { readonly price: number; readonly list?: number | null; readonly short: number; readonly asked?: number }) {
+  const { asked = 0 } = props;
   return (
-    <span className="price" data-price={props.price} data-short={props.short > 0 ? props.short : undefined}>
+    <span key={asked} className="price" data-price={props.price} data-short={props.short > 0 ? props.short : undefined} data-asked={asked > 0 && props.short > 0 ? "true" : undefined}>
       {props.list != null && props.list > props.price && <s>{props.list}</s>}
       <Sym name="coin" size={20} />
       <span>{props.price}</span>
+      {asked > 0 && props.short > 0 && <span className="short-by">{props.short} short</span>}
     </span>
   );
 }
 
 /**
- * One thing for sale: a press picks it up, its price on its foot. A disabled button takes no pointer and no focus,
- * so one you cannot buy carries its words on the slot around it.
+ * A press on what he can't pay for: the price is refused where it stands (`Price` `asked`). It opens no page, as a press
+ * on a dead thing does, for he meant to buy; its page is a right click away. It is shut and not disabled, so the pointer
+ * and the keys still reach its words, and the press is heard (audio/hand.ts `shut`).
  */
-function Ware(props: { readonly actionKey: string | null; readonly tip: TipWords; readonly short: number; readonly kind: "card" | "relic"; readonly children: ReactNode; readonly data: Record<string, string> }) {
+function TooDear(props: { readonly tip: TipWords; readonly className: string; readonly data?: Record<string, string>; readonly children: (asked: number) => ReactNode }) {
+  const [asked, ask] = useState(0);
+  const tip = useTip(props.tip, { acts: true });
+  return (
+    <button type="button" {...tip} {...props.data} className={props.className} data-cannot="true" aria-disabled="true" aria-label={`${props.tip.title}. ${props.tip.line}`} onClick={() => ask(asked + 1)}>
+      {props.children(asked)}
+    </button>
+  );
+}
+
+/** One thing for sale: a press picks it up, its price on its foot. One you cannot have carries its words on the slot around it. */
+function Ware(props: { readonly actionKey: string | null; readonly tip: TipWords; readonly price: number; readonly list?: number | null; readonly short: number; readonly kind: "card" | "relic"; readonly children: ReactNode; readonly id: string }) {
   const tip = useTip(props.tip);
-  const data = Object.fromEntries(Object.entries(props.data).map(([k, v]) => [`data-${k}`, v]));
-  return props.actionKey !== null ? (
-    <PickTile actionKey={props.actionKey} className={`ware ware-${props.kind}`} tip={tip}>
+  const className = `ware ware-${props.kind}`;
+  const body = (asked: number) => (
+    <>
       {props.children}
-    </PickTile>
-  ) : (
-    <span {...tip} {...data} className={`ware ware-${props.kind}`} data-cannot="true" role="img" aria-label={`${props.tip.title}. ${props.tip.line}`}>
-      {props.children}
+      <Price price={props.price} list={props.list ?? null} short={props.short} asked={asked} />
+    </>
+  );
+  if (props.actionKey !== null)
+    return (
+      <PickTile actionKey={props.actionKey} className={className} tip={tip}>
+        {body(0)}
+      </PickTile>
+    );
+  if (props.short > 0)
+    return (
+      <TooDear tip={props.tip} className={className} data={{ "data-ware": props.id }}>
+        {body}
+      </TooDear>
+    );
+  return (
+    <span {...tip} data-ware={props.id} className={className} data-cannot="true" role="img" aria-label={`${props.tip.title}. ${props.tip.line}`}>
+      {body(0)}
     </span>
   );
 }
@@ -236,14 +267,15 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
                     <Ware
                       actionKey={key}
                       kind="card"
+                      price={c.price}
+                      list={list}
                       short={short}
-                      data={{ ware: c.card.card }}
+                      id={c.card.card}
                       tip={short > 0 ? { ...cardWords(c.card), line: `${c.price} gold. You need ${short} more.` } : { ...cardWords(c.card), title: `Buy ${c.card.name}`, line: `${c.price} gold${list !== null && list > c.price ? `, down from ${list}` : ""}. ${cardLine(c.card)}` }}
                     >
                       <Find rarity={c.card.rarity}>
                         <ScaledCard face={c.card} act={act} tip={false} textFloor={floor} />
                       </Find>
-                      <Price price={c.price} list={list} short={short} />
                     </Ware>
                   )}
                 </div>
@@ -261,9 +293,8 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
                   {r.sold ? (
                     <Sold name={r.name} kind="relic" now={just.has(r.relic)} />
                   ) : (
-                    <Ware actionKey={key} kind="relic" short={short} data={{ ware: r.relic }} tip={{ page: `r:${r.relic}`, title: short > 0 ? r.name : `Buy ${r.name}`, line }}>
+                    <Ware actionKey={key} kind="relic" price={r.price} short={short} id={r.relic} tip={{ page: `r:${r.relic}`, title: short > 0 ? r.name : `Buy ${r.name}`, line }}>
                       <RelicWare relic={r} act={act} under={under} />
-                      <Price price={r.price} short={short} />
                     </Ware>
                   )}
                 </div>
@@ -296,7 +327,7 @@ function RemoveTile(props: { readonly act: number; readonly label: string; reado
         ? { page: "t:removal", title: `${props.price} gold`, line: `You need ${props.short} more to remove a card.` }
         : { page: "t:removal", title: "Remove a card", line: "No card in your deck can go." };
   const tip = useTip(words);
-  const body = (
+  const body = (asked: number) => (
     <>
       <span className="remove-face">
         <span className="remove-pic">
@@ -307,16 +338,24 @@ function RemoveTile(props: { readonly act: number; readonly label: string; reado
           {props.label}
         </span>
       </span>
-      {props.used ? <Fact sym="tick" tone="ink" size={26} focusable={false} tip={words} /> : <Price price={props.price} short={props.short} />}
+      {props.used ? <Fact sym="tick" tone="ink" size={26} focusable={false} tip={words} /> : <Price price={props.price} short={props.short} asked={asked} />}
     </>
   );
-  return props.can && !props.used ? (
-    <button type="button" {...tip} className="ware ware-remove" data-open="remove" onClick={props.onOpen}>
-      {body}
-    </button>
-  ) : (
+  if (props.can && !props.used)
+    return (
+      <button type="button" {...tip} className="ware ware-remove" data-open="remove" onClick={props.onOpen}>
+        {body(0)}
+      </button>
+    );
+  if (!props.used && props.short > 0)
+    return (
+      <TooDear tip={words} className="ware ware-remove">
+        {body}
+      </TooDear>
+    );
+  return (
     <span {...tip} className="ware ware-remove" data-cannot="true" role="img" aria-label={`${words.title}. ${words.line}`}>
-      {body}
+      {body(0)}
     </span>
   );
 }

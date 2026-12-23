@@ -79,8 +79,25 @@ function Painting(props: { readonly scene: Cutscene; readonly panel: EndingPanel
   );
 }
 
-/** How long a painting takes to come up out of the one before, in ms at Normal (hub/style.ts `.cutscene-pic`). */
-const DISSOLVE_MS = 240;
+/** One page of a cutscene: its painting and its lines on their own ground, so that it lies over the page before it whole. */
+function Sheet(props: { readonly scene: Cutscene; readonly at: number; readonly under?: boolean; readonly comes?: boolean }) {
+  const { scene: s, under = false } = props;
+  const p = s.panels[props.at];
+  if (p === undefined) return null;
+  return (
+    <div className="panel-sheet dark" data-comes={props.comes === true ? "true" : undefined} aria-hidden={under || undefined}>
+      <div className="pic-room">
+        <div className="cutscene-pic" data-cutscene-pic={under ? undefined : p.panel} data-panel-pic={under ? undefined : p.panel}>
+          <Painting scene={s} panel={p} />
+        </div>
+      </div>
+      <PanelLines lines={p.lines} />
+    </div>
+  );
+}
+
+/** How long a page takes to slide over the one before, in ms at Normal (hub/style.ts `.panel-sheet`). */
+const SLIDE_MS = 240;
 
 /** Plays `scene` from its panel `at`: a press goes on (`next`), Esc ends it (the App's keys, `end`). */
 export function CutscenePlayer(props: { readonly scene: Cutscene; readonly next: () => void }) {
@@ -89,23 +106,13 @@ export function CutscenePlayer(props: { readonly scene: Cutscene; readonly next:
   const [now, setNow] = useState<{ readonly scene: Cutscene; readonly under: Cutscene | null }>({ scene: s, under: null });
   const seen = now.scene.id === s.id && now.scene.at === s.at ? now : { scene: s, under: pace === 0 ? null : now.scene };
   if (seen !== now) setNow(seen);
-  useHold(seen.under === null ? null : DISSOLVE_MS * pace, () => setNow((n) => ({ ...n, under: null })), seen);
+  useHold(seen.under === null ? null : SLIDE_MS * pace, () => setNow((n) => ({ ...n, under: null })), seen);
   const p = s.panels[s.at];
   if (p === undefined) return null;
   return (
     <div className="cutscene dark" data-region="cutscene" data-cutscene={s.id} data-panel={s.at} data-panel-id={p.panel} role="button" tabIndex={0} aria-label="Go on" onClick={props.next}>
-      <div className="pic-room">
-        {(seen.under === null ? [s] : [seen.under, s]).map((x) => {
-          const on = x === s;
-          const panel = x.panels[x.at]!;
-          return (
-            <div key={`${x.id}.${x.at}`} className="cutscene-pic" data-comes={on ? "true" : undefined} data-cutscene-pic={on ? panel.panel : undefined} data-panel-pic={on ? panel.panel : undefined} aria-hidden={on ? undefined : true}>
-              <Painting scene={x} panel={panel} />
-            </div>
-          );
-        })}
-      </div>
-      <PanelLines lines={p.lines} />
+      {seen.under !== null && <Sheet key={`${seen.under.id}.${seen.under.at}`} scene={seen.under} at={seen.under.at} under />}
+      <Sheet key={`${s.id}.${s.at}`} scene={s} at={s.at} comes />
       <GoOn />
     </div>
   );
@@ -116,23 +123,16 @@ export const HEAL_FILL_MS = 1200;
 export const HEAL_MS = 1800;
 
 /**
- * Rule 186's heal between acts, with no words: his HP bar over the painting the act closed on, filling from what the boss
+ * Rule 186's heal between acts, with no words: his HP bar over the page the act closed on, filling from what the boss
  * left to what the heal gives. A press goes on.
  */
 export function HealBeat(props: { readonly from: number; readonly to: number; readonly max: number; readonly over: Cutscene | null; readonly next: () => void }) {
   const store = useStore();
   const pace = usePace();
   useHold(HEAL_MS * (pace === 0 ? 1 : pace), props.next, "heal");
-  const last = props.over?.panels.at(-1);
   return (
     <div className="cutscene dark" data-region="heal" data-heal-from={props.from} data-heal-to={props.to} role="button" tabIndex={0} aria-label="Go on" onClick={props.next}>
-      {props.over !== null && last !== undefined && (
-        <div className="pic-room" aria-hidden="true">
-          <div className="cutscene-pic">
-            <Painting scene={props.over} panel={last} />
-          </div>
-        </div>
-      )}
+      {props.over !== null && <Sheet scene={props.over} at={props.over.panels.length - 1} under />}
       <div className="heal-over">
         <HealBar large heal={{ from: props.from, to: props.to, max: props.max, ms: store.clock.frozen() ? 0 : HEAL_FILL_MS * pace }} />
       </div>

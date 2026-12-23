@@ -3,15 +3,16 @@
 // it. The title is then drawn over it and nothing moves. The same page opens a run in the save and says nothing of either.
 
 import { COVER_WIDE, TITLE_AUGIE, TITLE_SHAPE } from "../shared/layout/title-picture.ts";
-import { TITLE_PHONE } from "../shared/layout/run-phone.ts";
+import { phoneTitleMenu, TITLE_PHONE } from "../shared/layout/run-phone.ts";
 import { skin } from "../shared/theme/skin.ts";
 import { FIRST, frontCss, shade } from "./front.ts";
 import { TITLE_TINY } from "./title-still.gen.ts";
 
 const name = skin.title.name;
 const light = skin.color.acts[1].spot;
-/** How far over the page's foot the first choice of a first visit stands. */
+/** How far over the page's foot the first choice of a first visit stands, at a desk and on a phone (over two rows more). */
 const FIRST_UP = 168;
+const PHONE_UP = TITLE_PHONE.pad + phoneTitleMenu(2) + TITLE_PHONE.gap;
 /** The title's picture as `titlePicture` lays it at a desk, its place across taken from the page's middle: a blur this soft shows no more. */
 const wide = `max(100vw, ${TITLE_SHAPE * 100}vh)`;
 
@@ -29,7 +30,7 @@ ${frontCss((n) => `calc(${n} * var(--u))`)}
   .front-name { left: ${TITLE_PHONE.side}px; top: ${TITLE_PHONE.pad + TITLE_PHONE.kicker + TITLE_PHONE.between}px; padding: 0; }
   .front-name h1 { margin: 0; font-size: calc((${COVER_WIDE} - ${2 * TITLE_PHONE.side}px) / ${skin.title.nameEm}); line-height: 0.9; white-space: nowrap; }
   .front-name h1 span { display: inline; }
-  [data-loading] { left: ${TITLE_PHONE.side}px; bottom: ${TITLE_PHONE.pad}px; width: calc(${COVER_WIDE} - ${2 * TITLE_PHONE.side}px); height: ${TITLE_PHONE.row}px; }
+  [data-loading] { left: ${TITLE_PHONE.side}px; bottom: ${PHONE_UP}px; width: calc(${COVER_WIDE} - ${2 * TITLE_PHONE.side}px); max-width: 400px; height: ${TITLE_PHONE.row}px; }
 }`;
 
 export const titleWaits = `<div data-loading-page="" role="status" aria-label="${name} is loading"><style>${css}</style><div class="front-shade" style="background:${shade}"></div><div class="front-name"><h1>${name.split(" ").map((w) => `<span>${w} </span>`).join("")}</h1></div><span data-loading=""><i></i></span></div>`;

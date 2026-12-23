@@ -296,6 +296,12 @@ export class EncounterFx {
     return p === null || p >= 1 || this.still ? 1 : 1.8 - 0.8 * p * p;
   }
 
+  /** How long ago the stamp on a step began to fall, in ms at Normal, for what follows it (encounter/Found.tsx); null where none falls or nothing moves. */
+  sinceStamp(step: StepKey): number | null {
+    const p = this.still ? null : this.stamped(step);
+    return p === null ? null : p * STAMP;
+  }
+
   /** How far the band gives, in px, under the stamp that has just hit it. */
   given(): number {
     if (this.still) return 0;
