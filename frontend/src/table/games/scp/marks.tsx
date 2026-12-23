@@ -14,6 +14,8 @@ export const SIGNS = {
   lock: <path d="M4.5 11H19.5V21.5H4.5ZM7.6 11V7.4A4.4 4.4 0 0 1 16.4 7.4V11M12 14.5V18" />,
   open: <path d="M4.5 11H19.5V21.5H4.5ZM7.6 11V6.4A4.4 4.4 0 0 1 16 4.6M12 14.5V18" />,
   back: <path d="M10 4L3.5 10.5 10 17M3.5 10.5H15A5.2 5.2 0 0 1 15 21H10" />,
+  // back to the hand it was played from: an arrow down between two cards held up
+  hand: <><path d="M2.5 11.5L7 9.8 10.6 21.5H6ZM21.5 11.5L17 9.8 13.4 21.5H18Z" /><path d="M12 2V14.5M8.2 10.8L12 14.6 15.8 10.8" /></>,
   walk: <path d="M3 12H20M13.5 5.5L20 12 13.5 18.5" />,
   deck: <path d="M4 7.5H14.5V21.5H4ZM8.5 7.5V3H19.5V17H14.5" />,
   gone: <path d="M4 7H20M9.5 7V4H14.5V7M6 7L7.2 21H16.8L18 7M10 11V17.5M14 11V17.5" />,
@@ -21,6 +23,8 @@ export const SIGNS = {
   close: <path d="M3 3H21V21H3ZM12 3V21M9 11.5V13.5M15 11.5V13.5" />,
   ajar: <path d="M3 3H21V21H3ZM3 3L10 6V18L3 21" />,
   moon: <path d="M15.5 3.5A9 9 0 1 0 20.5 15 7.6 7.6 0 0 1 15.5 3.5Z" />,
+  glass: <path d="M4.5 2.5H19.5M4.5 21.5H19.5M7 2.5C7 8.5 17 15.5 17 21.5M17 2.5C17 8.5 7 15.5 7 21.5" />,
+  skull: <><path d="M7.6 16.4C1.6 13 3.4 2.6 12 2.6S22.4 13 16.4 16.4V21.4H7.6ZM12 18.4V21.2" /><path fill="currentColor" strokeWidth="1.4" d="M7.4 9.4H10V12.2H7.4ZM14 9.4H16.6V12.2H14Z" /></>,
   eye: <><path d="M1.5 12C6 4.6 18 4.6 22.5 12 18 19.4 6 19.4 1.5 12Z" /><circle cx="12" cy="12" r="3.1" /></>,
   crew: <><circle cx="12" cy="7" r="4.4" /><path d="M3.4 21.5C3.4 15.4 7 13.4 12 13.4S20.6 15.4 20.6 21.5Z" /></>,
   match: <><path d="M4 21.5L14.2 9.6" /><path fill="currentColor" d="M14.2 9.6C12 6.6 16.4 5.4 18.8 2.2 21.4 6.4 19 11.6 14.2 9.6Z" /></>,
