@@ -22,7 +22,7 @@ function whole(R) { for (let seed = 1; seed < 500; seed++) { const s = R.start(s
 
 // ------------------------------------------------ what is done in the page
 const helpers = () => {
-  window.beaten = (fight) => { const f = structuredClone(fight); if ('over' in f) f.over = 'won'; else { f.foes = f.foes.filter((q) => q.kind === 'hulk'); f.due = [] } return f }
+  window.beaten = (fight) => { const f = structuredClone(fight); if (f.over === null) f.over = 'won'; else { f.foes = f.foes.filter((q) => q.kind === 'hulk'); f.due = [] } return f }
   window.odd = (sel) => document.querySelector(sel).innerText.match(/.{0,40}(undefined|NaN|\[object).{0,20}/)?.[0] ?? null
   /** What can be pressed on the road's page now: where it is, and whether it lies on top there. */
   window.buttons = () => [...document.querySelectorAll('.road [data-road]')].filter((b) => b.dataset.road && !b.disabled && getComputedStyle(b).visibility !== 'hidden' && b.getClientRects().length).map((b) => {

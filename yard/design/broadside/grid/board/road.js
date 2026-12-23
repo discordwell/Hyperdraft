@@ -137,7 +137,7 @@ export function makeRoad(table, toy, words) {
     },
     works: (v) => {
       const { stock, way, strike } = s.here, buys = s.want.buys ?? [], cost = (n) => `<b class="cost">${n}</b>`
-      return [`${said('works')}<div class="strike"><h3>Strike a card ${cost(strike)}</h3>${chips('strike', [...new Set(s.deck)], (id) => s.want.strike === id, (id) => ` <i>${s.deck.filter((c) => c === id).length}</i>`)}</div>`, `<div class="two"><div><h3>Parts</h3><div class="picks">${stock.map((q) => pick(`buy:${q.id}`, partFace(q.id, cost(q.price)), buys.includes(q.id))).join('') || none('Nothing left', 'You have what there was.')}</div></div>${way ? `<div><h3>A new way to move</h3><div class="picks">${pick('way', partFace(way.id, [...s.ways, ...s.parts].includes(way.id) ? 'yours already' : cost(way.price)), s.want.way)}</div></div>` : ''}</div>${crowd(v)}`]
+      return [`${said('works')}<div class="strike"><h3>Strike a card ${cost(strike)}</h3>${chips('strike', [...new Set(s.deck)], (id) => s.want.strike === id, (id) => ` <i>${s.deck.filter((c) => c === id).length}</i>`)}</div>`, `<div class="two"><div><h3>Parts</h3><div class="picks">${stock.map((q) => pick(`buy:${q.id}`, partFace(q.id, cost(q.price)), buys.includes(q.id))).join('') || none('Nothing left', Object.keys(T.parts).every((id) => s.parts.includes(id)) ? 'You have what there was.' : 'What there is stands on the hard fights ahead.')}</div></div>${way ? `<div><h3>A new way to move</h3><div class="picks">${pick('way', partFace(way.id, [...s.ways, ...s.parts].includes(way.id) ? 'yours already' : cost(way.price)), s.want.way)}</div></div>` : ''}</div>${crowd(v)}`]
     },
   }
   function answered(v) {
@@ -175,7 +175,7 @@ export function makeRoad(table, toy, words) {
     const comes = floats(), v = R.see(s), odd = s.at === 0 ? '<p class="odd">The wheel answers one stop late. Order two stops now. After that you order one at each stop: not the next one, the one after it.</p>' : v.course.back ? `<p class="odd">You take the order back. Forty million people had leaned the other way, and one of them writes: ${many(TAKEN_BACK.petitions, 'petition')}.</p>` : ''
     const [left, middle] = PAGES[v.stop.kind](v), g = go(v), there = phone && v.asks && (v.asks === 'course') !== (side === 'chart') && (v.asks === 'course' ? 'chart' : 'stop'); if (there) { g.key = `side:${there}`; g.big = there === 'chart' ? 'The chart' : 'This stop' } // a phone shows one of the two at a time, and the button leads to the one where something is still to be said
     sheet.className = `road at-${v.stop.kind} see-${side}${W.seen ? '' : ' unseen'}`; sheet.innerHTML = `${head(v)}${chart(v)}${odd}<section class="here"><div class="tale">${left}</div><div class="has">${middle}</div><div class="on"><button class="sail" data-road="${g.key ?? ''}"${g.key ? '' : ' disabled'}><b>${g.big}</b><span>${g.small}</span></button></div></section>${view === 'deck' ? deck(v) : ''}`
-    sheet.hidden = false; root.classList.add('on-road'); more(); tip(); if (comes && s.at === 0 && !s.want.next && draws) { draws = false; W.draws(); if (!W.still) comesIn() }
+    sheet.hidden = false; root.classList.add('on-road'); more(); tip(); if (comes && s.at === 0 && !s.want.next && draws) { draws = false; W.draws(); if (!calm) comesIn() }
   }
   /** A text that is longer than its place shows that it goes on. */
   const more = () => { for (const e of sheet.querySelectorAll('.tale,.has')) e.classList.toggle('more', e.scrollTop + e.clientHeight < e.scrollHeight - 16) }
