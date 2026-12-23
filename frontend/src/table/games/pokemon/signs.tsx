@@ -78,7 +78,6 @@ const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLin
 export const PersonSign = () => <svg viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="7.5" r="4.2" fill="currentColor" /><path d="M4 21c0-5 3.5-7.6 8-7.6s8 2.6 8 7.6Z" fill="currentColor" /></svg>;
 export const FlagSign = () => <svg viewBox="0 0 24 24" aria-hidden><path d="M6 21.5V3" {...line} /><path d="M7 4c4-2 7 2 12 0v9c-5 2-8-2-12 0Z" fill="currentColor" /></svg>;
 export const SwapSign = () => <svg viewBox="0 0 24 24" aria-hidden><path d="M20 8.5H5m4-4.5L4.5 8.5 9 13M4 16h15m-4-4.5 4.5 4.5-4.5 4.5" {...line} /></svg>;
-export const EyeSign = () => <svg viewBox="0 0 24 24" aria-hidden><path d="M2.5 12C5 7.5 8.3 5.5 12 5.5s7 2 9.5 6.5c-2.5 4.5-5.8 6.5-9.5 6.5S5 16.5 2.5 12Z" {...line} /><circle cx="12" cy="12" r="3" fill="currentColor" /></svg>;
 
 /** What lies on a Pokémon, as a round mark: the two rings of sleep, a skull and so on are drawn, never spelled. */
 export const CONDITIONS: Record<string, { colour: string; sign: ReactNode }> = {
@@ -90,3 +89,12 @@ export const CONDITIONS: Record<string, { colour: string; sign: ReactNode }> = {
 };
 
 export const ConditionSign = ({ name }: { name: string }) => <svg viewBox="0 0 24 24" aria-hidden>{CONDITIONS[name]?.sign}</svg>;
+
+/** What another card laid on it until a turn is over: square, where a Special Condition is round. The claws of an attack and the arrows of a retreat, barred; and one Energy more to pay. */
+const bar = <path d="M4 20 20 4" stroke="#ff6a5e" strokeWidth="3.4" strokeLinecap="round" />;
+const MARK_SIGNS: Record<string, ReactNode> = {
+  "Can't attack": <><path d="M7.5 3.5C9 9 8.5 15 5.5 20.5M13 3c1.5 6 1 12-2 18M18.5 3.5c1.5 5.5 1 11.5-2 17" {...line} />{bar}</>,
+  "Can't retreat": <><path d="M20 8.5H5m4-4.5L4.5 8.5 9 13M4 16h15m-4-4.5 4.5 4.5-4.5 4.5" {...line} />{bar}</>,
+  'Attacks and retreat cost 1 more': <><path d="M2 12h8M6 8v8" {...line} strokeWidth={3} /><path d="m13.5 8 4-3v14.5" {...line} strokeWidth={3} /></>,
+};
+export const MarkSign = ({ note }: { note: string }) => <svg viewBox="0 0 24 24" aria-hidden>{MARK_SIGNS[note]}</svg>;

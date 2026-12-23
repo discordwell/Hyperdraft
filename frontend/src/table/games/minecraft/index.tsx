@@ -9,6 +9,7 @@ import { Face } from './Face';
 import { isPhone, isSmall } from './scene/places';
 import { SKY, paintSky } from './scene/sky.js';
 import { prepare } from './scene/stage';
+import { usesOf, withSigns } from './signs';
 import { World } from './World';
 import words from './words.json';
 import lesson from './lesson.json';
@@ -113,6 +114,8 @@ export default defineGame<McBoard>({
   spoken: words.spoken,
   plain: ['Bed', 'Folk', 'Monster', 'Mob', 'Guard', 'Dark', 'Block', 'Building', 'Gear', 'Graveyard'],
   wiki: true,
+  signs: withSigns,
+  uses: ({ name }) => usesOf(name),
   about: (card) => ({
     text: card.says || (card.keywords.includes('Bed') ? words.keywords.Bed : ''),
     line: [
@@ -123,6 +126,7 @@ export default defineGame<McBoard>({
     wiki: `card-src-cards-minecraft-world-${slug(card.name)}`,
   }),
   calmDeck: true,
+  emptyDeck: 'An empty deck costs you nothing: you draw no more, that is all.',
   ends: (steps) => (steps[steps.length - 1]?.label === 'conceded' ? 500 : 1000), // they fall and jump (`Stage.fell`)
   intro: [
     { title: 'You stand in it yourself', text: 'Once a turn, pick yourself up. Put down on the forest, you bring home wood. Put down on their wall, you strike it. Out there they can strike you too, until your next turn.', picture: <Day /> },

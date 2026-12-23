@@ -60,7 +60,7 @@ const listed = (names: string[]): string => {
 export function tellBeat({ beat, board }: Played, before: Board, game: GameModule, page: Omit<Page, 'steps'>): string | null {
   if (beat.says === null) return null;
   if (beat.says) {
-    if (!beat.by) return beat.says;
+    if (beat.by !== 'you' && beat.by !== 'foe') return beat.says; // or something of the game's own that does it
     const name = nameOf(page, beat.by);
     return `${name} ${name === 'You' ? toYou(beat.says) : beat.says}`;
   }
