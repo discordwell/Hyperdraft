@@ -23,10 +23,12 @@ export function shining(side: Side, now: boolean): number {
 
 export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; layout: Layout }) {
   const trough = layout.trough[who];
-  const { zone, card: find, preview, board, hold, note } = usePlay<Hearthstone>();
+  const { zone, card: find, preview, board, hold, note, table: { coming } } = usePlay<Hearthstone>();
   const k = useScale(), born = useContext(Now)?.born, now = board.active === who, stones = zone(`${who}.hearth`);
   const later = preview?.board as Hearthstone | undefined, then = later && typeof later[who]?.mana === 'number' ? later[who] : undefined;
   const lit = shining(side, now), stays = then && now ? shining(then, true) : lit;
+  // While a card of theirs is held up to be read, the stones that pay for it glow.
+  const pays = who === 'foe' && now && coming?.by === 'foe' && coming.board.active === 'foe' && !coming.beats.length ? shining(coming.board.foe, true) : lit;
   const middles = useMemo(() => beds(trough, side.stones_max), [trough, side.stones_max]);
   // The stones are lit one after another from the first, and go dark from the last.
   const was = useRef(lit), from = was.current;
@@ -47,7 +49,7 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
         return (
           <Thing
             key={s.id} id={s.id} ghost={s.ghost} className="hs-stone" data-own={s.id} style={{ ...at({ x: x - bw / 2, y: y - bh / 2, w: bw, h: bh }), '--waits': `${waits(i)}ms` } as CSSProperties}
-            data-own-way={born === s.id ? '' : undefined} data-lit={i < lit && i < stays || s.ghost ? '' : undefined} data-spends={i < lit && i >= stays ? '' : undefined}
+            data-own-way={born === s.id ? '' : undefined} data-lit={i < lit && i < stays || s.ghost ? '' : undefined} data-spends={i < lit && i >= stays ? '' : undefined} data-pays={i < lit && i >= pays ? '' : undefined}
             data-dim={dark && i >= side.stones - dark ? '' : undefined} data-falls={!now || !falls ? undefined : i >= stones.length - falls ? '' : undefined}
             data-down={down.has(s.id) ? '' : undefined} label={card?.name ?? 'A trap, face down'}
             {...(card ? {} : { onClick: () => maybe(s.id), onPointerEnter: (e) => e.pointerType === 'mouse' && maybe(s.id), onPointerLeave: (e) => e.pointerType === 'mouse' && !hold && note(null) })}
@@ -79,7 +81,10 @@ const TONGUES = ([[3, '#b3201d', 0.98, 1.5], [4, '#ea5a1a', 0.84, 1.45], [3, '#f
     return { fill, d: lick(x, 100, (80 / n) * wide, 100 * tall * mid, Math.sin(i * 2.4 + layer) * 4), x, from: i * 0.37 + layer * 0.61, long: 0.9 + ((i * 7 + layer * 3) % 5) * 0.17 };
   }));
 
-export function Fire() {
+/** Theirs burns blue. */
+const BLUE: Readonly<Record<string, string>> = { '#b3201d': '#20389c', '#ea5a1a': '#2f6fd8', '#ffa42a': '#5cb0f6', '#ffd76a': '#a8dcff', '#fff6d2': '#f2fbff' };
+
+export function Fire({ cool }: { cool?: boolean }) {
   const own = useRef<SVGSVGElement>(null);
   useFlicker((s) => TONGUES.forEach(({ long, from }, i) => {
     const up = 0.5 - 0.5 * Math.cos((Math.PI * (s + from)) / long);
@@ -87,7 +92,7 @@ export function Fire() {
   }));
   return (
     <svg ref={own} className="hs-fire" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-      {TONGUES.map((t, i) => <path key={i} d={t.d} fill={t.fill} style={{ transformOrigin: `${t.x}px 100px` }} />)}
+      {TONGUES.map((t, i) => <path key={i} d={t.d} fill={cool ? BLUE[t.fill] : t.fill} style={{ transformOrigin: `${t.x}px 100px` }} />)}
     </svg>
   );
 }

@@ -190,7 +190,7 @@ export function Live({ of, n, next, gone = false, good, late = 0, holds = 0, ...
   const ref = bind(`stat:${of}`);
   const own = useCallback((el: HTMLElement | null) => ref(el), [ref]);
   return (
-    <span ref={own} className="clk-live" data-good={good} data-late={late || undefined}>
+    <span ref={own} className="clk-live" data-good={good} data-late={late || undefined} data-above={of.endsWith('.workshop') ? undefined : ''}>
       <Sign {...rest} n={now} next={will?.to} gone={will?.gone} went={!then} />
     </span>
   );

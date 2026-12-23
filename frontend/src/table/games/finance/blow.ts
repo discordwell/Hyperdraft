@@ -42,12 +42,21 @@ export function blowOf(beat: Beat | null | undefined, beatMs: number): (Timing &
   return { dealt, weight, ...timing(weight, beatMs) };
 }
 
+/** When what a beat takes is taken: as its blow lands, or as what a Trader lets fly at them gets there. Null: at once. */
+export const landsIn = (beat: Beat | null | undefined, beatMs: number): number | null => blowOf(beat, beatMs)?.lands ?? (beat?.kind === 'hurt' && beat.flies === true ? Math.min(260, beatMs * 0.62) : null);
+
+/** What an order throws has got there after this long at the usual pace. */
+export const FLIES_MS = 350;
+/** How long a Trader that comes is filled with air, by what it costs; and from when on it hangs there and may act, its way down with it. */
+export const fillsMs = (cost: number): number => 430 + 60 * Math.min(7, cost);
+export const comesMs = (cost: number): number => 300 + 0.62 * fillsMs(cost);
+
 /** Whether a side is out by what it has lost. */
 export const endsIt = (board: FinanceBoard, seat: 'you' | 'foe', lost: number): boolean => board[seat].capital - lost <= 0;
 
-/** The way there and back for a target (x, y) pixels away. */
-export function path(way: Way, x: number, y: number, t: Timing): Keyframe[] {
-  const far = Math.hypot(x, y) || 1, ux = x / far, uy = y / far, lean = Math.sign(x || 1);
+/** The way there and back for a target (x, y) pixels away. `lean`: to which side it strikes when it is there. */
+export function path(way: Way, x: number, y: number, t: Timing, lean = Math.sign(x || 1)): Keyframe[] {
+  const far = Math.hypot(x, y) || 1, ux = x / far, uy = y / far;
   const to = (k: number, dx = 0, dy = 0) => `${x * k + dx}px ${y * k + dy}px`;
   const back = (px: number, dy = 0) => `${-ux * px}px ${-uy * px + dy}px`;
   const wound = t.wound / t.ms, lands = t.lands / t.ms, holds = t.holds / t.ms, drive = lands - wound;
@@ -83,3 +92,6 @@ export function gives(x: number, y: number, dealt: number, t: Timing): { frames:
 
 /** When the hand last let go at the pump, where every stroke has been heard and seen already. */
 export const pumped = { at: -Infinity };
+
+/** What was let go last, and where its picture was: a card that is aimed at something stays in the hand, and goes from there. */
+export const letGo: { draw: string; from?: DOMRect } = { draw: '' };

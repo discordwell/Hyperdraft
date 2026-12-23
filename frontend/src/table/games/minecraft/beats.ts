@@ -139,6 +139,14 @@ const LAST = 1.9;
 /** Who has a Bed to wake in is seen to fall first. */
 const FALLS = 1.3;
 
+/** Whoever does something as it comes stands there first, yours too. */
+const COMES = [1.01, 1.35] as const;
+/** A blow of theirs, by whom it falls on: the frame knows your mobs by their cards, but you only by this word, and gives what
+ * falls on you its time. Without it the last blows of a long turn met you with no wind-up (`pace.ts`). */
+const onYou = (by: Who) => (by === 'foe' ? { on: 'you' } : {});
+/** What needs no telling when it is your own. */
+const QUIET = /^(come|step|torch|gain|wear)$/;
+
 const words = (mats: Mats) => Object.entries(mats).filter(([, n]) => n).map(([what, n]) => `+${n} ${what}`).join('  ');
 
 /** What was played is no longer held up over the board from the moment it does something there; an event is spent with it. */
@@ -169,14 +177,14 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
       const by = board.cards[id]?.side ?? step.by ?? 'you';
       const at = log.target ?? 'base';
       const n = board.lanes.findIndex((l) => l.name === board.cards[id]?.lane);
-      if (at === 'torch') return { kind: 'swing', source: id, lasts: OWN[own ? 0 : 1] };
+      if (at === 'torch') return { kind: 'swing', source: id, lasts: OWN[own ? 0 : 1], ...onYou(by) };
       const met = at === 'you' ? figure(other(by)) : at === 'base' ? meets(board, by, Math.max(0, n)) : at;
-      return { kind: 'strike', source: id, lasts: OWN[own ? 0 : 1], n: log.n, back: also?.n, targets: [met], into: at === 'base' && met === figure(other(by)) ? openBase(board, log, other(by)) : undefined };
+      return { kind: 'strike', source: id, lasts: OWN[own ? 0 : 1], ...onYou(by), n: log.n, back: also?.n, targets: [met], into: at === 'base' && met === figure(other(by)) ? openBase(board, log, other(by)) : undefined };
     }
     case 'hit': {
       const at = log.target ?? 'base';
       const met = at === 'base' ? meets(board, side, lane) : at === 'you' ? figure(other(side)) : at;
-      return { kind: 'strike', source: figure(side), lasts: OWN[own ? 0 : 1], n: log.n, back: also?.n, targets: at === 'torch' ? [] : [met], into: at === 'base' && met === figure(other(side)) ? openBase(board, log, other(side)) : undefined, set: { [`${side}.stands`]: step.board[side].stands } };
+      return { kind: 'strike', source: figure(side), lasts: OWN[own ? 0 : 1], ...onYou(side), n: log.n, back: also?.n, targets: at === 'torch' ? [] : [met], into: at === 'base' && met === figure(other(side)) ? openBase(board, log, other(side)) : undefined, set: { [`${side}.stands`]: step.board[side].stands } };
     }
     case 'hurt': {
       if (!there) return null;
@@ -216,12 +224,14 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
     case 'heal': return board[side].health < board[side].max_health ? { kind: 'heal', targets: [figure(side)], good: true, set: { [`${side}.health`]: Math.min(board[side].max_health, board[side].health + (log.n ?? 0)) } } : null;
     case 'mend': return there ? { kind: 'heal', targets: [id], good: true, set: { [`${id}.health`]: log.now } } : null;
   }
+  if (is === 'come') {
+    const card = step.board.cards[id];
+    const does = step.beats.slice(step.beats.indexOf(raw as Beat) + 1).some((then) => !QUIET.test(String((then as Raw).is)));
+    if (!card || !log.place || (own && !does)) return null;
+    return { kind: 'come', lasts: does ? COMES[own ? 0 : 1] : undefined, set: { [`cards.${id}`]: card, ...into(board, id, side, log.place), ...(own && { 'you.hand': board.you.hand.filter((one) => one !== id) }) } };
+  }
   if (own) return null; // your own building and mining is there at once
   switch (is) {
-    case 'come': {
-      const card = step.board.cards[id];
-      return card && log.place ? { kind: 'come', set: { [`cards.${id}`]: card, ...into(board, id, side, log.place) } } : null;
-    }
     case 'step': return { kind: 'step', set: { ...without(board, id), ...into(board, id, board.cards[id]?.side ?? 'foe', `lane${lane}`) } };
     case 'torch': return { kind: 'light', good: true, set: { [`lanes.${lane}.torch`]: true, [`lanes.${lane}.lit`]: !board.clock.fog } };
     case 'gain': return {

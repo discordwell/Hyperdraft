@@ -147,7 +147,7 @@
 /* A match ends: the last blow is seen (Match.tsx waits for it), the light goes down, and the page about it, which lay on the
  * table, stands up with the word on it and says the rest one thing after another. Asked for again (`data-again`), it is simply there. */
 .t-end-shade { perspective: 1500px; overflow: clip; }
-.t-end-shade:not([data-again]) { animation: t-in .55s ease-out backwards, t-deaf 1s; } /* who still presses "Next" does not leave by a button nobody has seen */
+.t-end-shade:not([data-again]) { animation: t-in .55s ease-out backwards; }
 .t-end-shade:not([data-again]) > .t-over { transform-origin: 50% 100%; animation: t-stands .56s .4s backwards; }
 .t-end-shade:not([data-again]) > .t-over > :not(h2) { animation: t-rise .34s calc(.6s + var(--nth, 0) * .07s) cubic-bezier(.2, .7, .2, 1) backwards; }
 .t-over > :nth-child(2) { --nth: 1; }
@@ -160,7 +160,13 @@
   70% { opacity: 1; transform: rotateX(-5deg); animation-timing-function: ease-in-out; }
   100% { transform: none; }
 }
-@keyframes t-deaf { from, to { pointer-events: none; } }
+/* A game's own last page (`Ending`): the board's box, clear. Under the sheets a person opens from the strip. Its buttons come bare: the game dresses them. */
+.t-ending { position: fixed; inset: var(--t-strip) 0 0; z-index: 55; overflow: clip; color: var(--t-ink); font-family: var(--t-font); }
+.t-table:has(.t-ending) .t-controls { visibility: hidden; } /* nothing is to be ended or taken back any more */
+.t-ending :where(h2, p) { margin: 0; }
+.t-ending :where(.t-end-again, .t-end-decks, .t-end-back) { min-width: 44px; min-height: 44px; padding: 0 14px; border: 0; background: none; color: inherit; font: inherit; line-height: 1.1; cursor: pointer; }
+.t-ending button:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.t-ending > .t-end-failed { left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 2; translate: -50% 0; padding: 8px 14px; border-radius: var(--t-radius); background: var(--t-panel); color: var(--t-panel-ink); }
 .t-over { width: min(460px, 100%); align-items: center; text-align: center; padding: 28px; }
 .t-over h2 { font-size: 44px; line-height: 1; }
 .t-over[data-won=true] h2 { color: var(--t-good); }

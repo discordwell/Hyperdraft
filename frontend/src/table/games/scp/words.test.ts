@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { played } from '../../beats';
 import type { Beat, Step } from '../../types';
 import { beat, isThrough, span, spanOf, type Shown } from './words';
-import type { Lie, Scp } from './types';
+import { breaksIn, type Lie, type Scp } from './types';
 
 const side = (side: string, hand: string[]) => ({ side, hand, hand_size: hand.length, library: 20, money: 5 });
 const board = (hand: string[]) => ({ cards: { k1: { name: 'A lie' } }, you: side('thieves', hand), foe: side('guards', []), cells: [{ heat: 2 }], office: {}, run: null }) as unknown as Scp;
@@ -42,4 +42,14 @@ it('leaves a door open that they have come through, whatever else comes of it', 
   expect(isThrough(beats, 'd1', nobody)).toBe(true);
   expect(isThrough(beats, 'd2', nobody)).toBe(false); // the next one is shut
   expect(isThrough([{ kind: 'way', card: 'd1', by_crew: 'redline' }] as unknown as Beat[], 'd1', (crew) => crew === 'redline')).toBe(false);
+});
+
+// The match they had struck in the shaft burned on over the picture of what they had taken, as long as the step was told (2026-12-23).
+it('is over with a break-in of theirs once the curtain is open, though its step goes on', () => {
+  const coming = { kind: 'run', placement: 'cell/1' }, out = { run: null }, inside = { run: { place: 'cell/1' } } as unknown as Pick<Scp, 'run'>;
+  expect(breaksIn({ coming, beats: [], board: out })).toBe('cell/1');
+  expect(breaksIn({ coming, beats: [{ kind: 'run' }, { kind: 'heat' }], board: inside })).toBe('cell/1');
+  expect(breaksIn({ coming, beats: [{ kind: 'run' }, { kind: 'heat' }, { kind: 'reveal' }], board: out })).toBeNull();
+  expect(breaksIn({ coming, beats: [{ kind: 'run' }, { kind: 'reveal' }, { kind: 'burn' }], board: inside })).toBeNull(); // The Concrete Saint burns two more cards after it
+  expect(breaksIn({ coming: { kind: 'gain', placement: null }, beats: [], board: out })).toBeNull();
 });

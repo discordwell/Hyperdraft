@@ -114,7 +114,7 @@ export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layo
         <Threat who={who} side={side} />
       </Thing>
       <div className="hs-arms" data-who={who} style={at(layout.arms[who])}>
-        <Thing id={side.power} className="hs-power" data-lit={(who === 'you' ? can(side.power) : !side.power_used) ? '' : undefined} data-used={side.power_used ? '' : undefined}>
+        <Thing id={side.power} className="hs-power" data-lit={(who === 'you' ? can(side.power) : !side.power_used) ? '' : undefined} data-used={side.power_used ? '' : undefined} data-out={table.shows?.id === side.power ? '' : undefined}>
           <Pane art={power.art} shape="round" edge={edgeOf(who)} size={layout.phone ? [54, 54] : [100, 100]} />
           <Gem kind="mana" n={power.power_cost} className="hs-cost" label="Mana" />
         </Thing>

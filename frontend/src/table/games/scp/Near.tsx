@@ -1,13 +1,12 @@
 /** What is yours: the cards in your hand, a match or a lamp for each action you have left, your money and your deck. */
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { Controls, Hand, MoveButton, Painting, Pile, Stat, usePlay } from '../../kit';
-import type { Move } from '../../types';
 import { Carried, Left, Match, type LetGo } from './Carried';
 import { Face } from './Face';
 import { Sign } from './marks';
 import { box, spot, unit, type Rect, type Site } from './plan';
 import { SAYS } from './words';
-import type { Scp } from './types';
+import { moveAt, type Scp } from './types';
 import { useCarry } from './useCarry';
 
 const Box = () => (
@@ -16,14 +15,6 @@ const Box = () => (
     <circle cx="56" cy="21" r="12" fill="none" stroke="#2f6d63" strokeWidth="3" /><path d="M56 13C57 19 62 20 62 25A6 5 0 0 1 50 25C50 21 55 19 56 13Z" fill="#2f6d63" />
   </svg>
 );
-
-/** The place a point is over, and the move a match or a lamp makes there. */
-function moveAt(moves: readonly Move[], under: Element | null): Move | null {
-  const own = under?.closest<HTMLElement>('[data-move]')?.dataset.move;
-  if (own) return moves.find((m) => m.id === own && m.why_not === null) ?? null;
-  const place = under?.closest<HTMLElement>('[data-place]')?.dataset.place?.replace(/^door\//, 'cell/');
-  return place ? moves.find((m) => m.source === null && m.placement === place && m.why_not === null && !m.targets.length) ?? null : null;
-}
 
 /** An action, to be carried to where it is spent. */
 function Tokens({ s, onFlame }: { s: Site; onFlame: (at: { x: number; y: number } | null) => void }) {
@@ -118,7 +109,7 @@ export function Near({ s, onFlame, away }: { s: Site; onFlame: (at: { x: number;
       {(!guards || s.phone) && <Deck s={s} />}
       <div className="scp-hand" style={s.phone ? spot(8, 670, { width: unit(374) }) : spot(708, 664, { width: unit(694) })}><Hand fan={s.phone ? 4 : 7}>{(c) => <><Face id={c.id} card={board.cards[c.id]} size="hand" /><PlayIt id={c.id} /></>}</Hand></div>
       {!away && (
-        <div className="scp-controls" style={s.phone ? box([228, 616, 386, 664]) : guards ? box([1424, 796, 1716, 872]) : box([1508, 796, 1716, 872])}>
+        <div className="scp-controls" data-waits={board.run ? '' : undefined} style={s.phone ? box([228, 616, 386, 664]) : guards ? box([1424, 796, 1716, 872]) : box([1508, 796, 1716, 872])}>
           <Controls />
           <Reminder />
         </div>

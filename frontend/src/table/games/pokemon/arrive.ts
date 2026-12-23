@@ -7,6 +7,10 @@ export const BEAD_MS = 270;
 export const DOWN_MS = 300;
 /** An Item or a Supporter is over the court by then, and does what it does; then it goes to the discard pile. */
 export const USED_MS = 170;
+/** When the last Prize card turns its face up (`pk-last-up`): the paper flies, and the people cry out. */
+export const TURNED_MS = 590;
+/** From the last blow to the page of the end: the card that won stands in the light for so long. */
+export const ENDS_MS = 1000;
 /** What it brings begins so much later than it would. */
 export const THEN_MS = 230;
 /** So many cards at once are dealt; the frame lets one after another leave the deck, so far apart. */

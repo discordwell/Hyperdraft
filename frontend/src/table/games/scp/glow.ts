@@ -11,7 +11,8 @@ export type Colour = [number, number, number];
 export interface Baked {
   lamps: string[];
   colour: string;
-  shape: string;
+  /** Which way every spot faces and how deep it lies, for a flame and for water. A corridor has neither. */
+  shape?: string;
   max: number[];
   depth: number;
   tall: number[];
@@ -74,9 +75,9 @@ void main(){
  vec2 B=PW-P0-SIZE,lo=max(-p,0.),hi=max(p-SIZE,0.),e0=.6/SIZE*PW;  // past the plan its border goes on, to and fro
  vec2 m=clamp(clamp(p,vec2(0),SIZE)-(P0-abs(mod(lo,2.*P0)-P0))+(B-abs(mod(hi,2.*B)-B))+P0,e0,PW-e0);
  vec2 b=vec2(m.x/PW.x,m.y/(PW.y*TT));
- vec3 ge=texture(G,b).rgb,al=paint(b),s;
+ vec3 al=paint(b),s;
  ${f ? `
- float d=ge.b*DM;if(d<7.)d=0.;vec2 W=C.xy+(p-C.xy)*(C.z+d)/C.z;
+ vec3 ge=texture(G,b).rgb;float d=ge.b*DM;if(d<7.)d=0.;vec2 W=C.xy+(p-C.xy)*(C.z+d)/C.z;
  float wn=smoothstep(WY-7.,WY-1.,W.y)*smoothstep(4.,12.,d),wet=step(.02,wn);
  vec2 w=b+wet*(SIZE.x<900.?.3:1.)*vec2((sin(W.y*.9-d*.21+t*1.7)+.7*sin(d*.11+t*1.1+p.x*.015))*2.2/PW.x*.8,sin(d*.13+p.x*.03+t*1.4)*.8/(PW.y*TT));w=clamp(w,vec2(.001),vec2(.999,.999/TT));
  s=lit(w);
@@ -118,6 +119,7 @@ void main(){
  float fr=(K.w+warm)*(.62-.38*dh)*(.55+.45*hh)*weave*top*(1.-.35*v),k=smoothstep(0.,1.2,R.x+w-p.x)*smoothstep(0.,.8,p.y-R.y);
  o=vec4(min(ramp(val*top)+vec3(.92,.2,.29)*fr,1.)*k,1.-shade*(1.-k));}`;
 
+const values = ({ lamps, doors = [], curtains = [], spill = [] }: Lit): number[] => [...lamps.flat(), ...doors.flat(), ...curtains.flat(), ...spill];
 const near = (a: number, b: number) => Math.abs(a - b) < 0.004;
 
 /** A program, and where its values go. */
@@ -142,6 +144,19 @@ class Program {
   u(name: string) {
     if (!this.at.has(name)) this.at.set(name, this.g.getUniformLocation(this.own, name));
     return this.at.get(name)!;
+  }
+}
+
+type Picture = HTMLImageElement | ImageBitmap;
+/** Out of the file itself it is decoded beside the page. An `<img>` is decoded once more where it is handed over, and the page stands still for it. */
+async function picture(src: string): Promise<Picture> {
+  try {
+    return await createImageBitmap(await (await fetch(src)).blob());
+  } catch {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    return img;
   }
 }
 
@@ -179,12 +194,7 @@ export class Glow {
 
   async load(): Promise<void> {
     const { lamps, colour, shape } = this.baked;
-    const pictures = await Promise.all([...lamps, colour, shape].map(async (src) => {
-      const img = new Image();
-      img.src = src;
-      await img.decode();
-      return img;
-    }));
+    const pictures = await Promise.all([...lamps, colour, ...(shape ? [shape] : [])].map(picture));
     if (this.gone) return;
     if (!this.gl) return this.plain(pictures[lamps.length]);
     this.build(pictures);
@@ -199,7 +209,7 @@ export class Glow {
   }
 
   /** Without a graphics card: the plaster by daylight. */
-  private plain(colour: HTMLImageElement) {
+  private plain(colour: Picture) {
     const x = this.canvas.getContext('2d'), k = this.view, { size, bleed } = this.plan;
     if (!x) return;
     const w = size[0] + bleed[0] + bleed[2], h = size[1] + bleed[1] + bleed[3], tall = this.baked.tall.reduce((a, b) => a + b, 0), dpr = this.canvas.width / Math.max(1, this.canvas.clientWidth);
@@ -208,7 +218,7 @@ export class Glow {
     this.ready = true;
   }
 
-  private build(pictures: HTMLImageElement[]) {
+  private build(pictures: Picture[]) {
     const g = this.gl!, n = this.baked.lamps.length;
     g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
     g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
@@ -240,6 +250,7 @@ export class Glow {
     });
     g.bindFramebuffer(g.FRAMEBUFFER, null);
     g.deleteFramebuffer(into);
+    for (const own of pictures) if ('close' in own) own.close();
     kept.forEach((own, i) => {
       g.activeTexture(g.TEXTURE0 + i);
       g.bindTexture(g.TEXTURE_2D, own);
@@ -302,7 +313,7 @@ export class Glow {
     if (shift !== undefined && lit.shift !== shift) this.stutter();
     this.lit = this.slow ? { ...lit, flame: null } : lit; // a glow of the style sheet's stands for the flame
     const was = this.goal;
-    this.goal = [...lit.lamps.flat(), ...(lit.doors ?? []).flat(), ...(lit.curtains ?? []).flat(), ...(lit.spill ?? [])];
+    this.goal = values(lit);
     if (!this.now || this.slow || !this.on || calm()) this.now = [...this.goal];
     if (this.lit.flame || flame || was.length !== this.goal.length || was.some((v, i) => v !== this.goal[i])) this.wake();
   }
@@ -319,6 +330,30 @@ export class Glow {
   private strip(ms: number, i: number): number {
     const t = ms - this.blinks - i * 34;
     return t >= 470 ? 1 : t < 0 ? this.dark : t < 55 ? 0.3 : t < 120 ? 0.92 : t < 205 ? 0.42 : t < 250 ? 1.12 : t < 300 ? 0.8 : 1;
+  }
+
+  /** This place in another light, as a still picture on `into`, which covers the `part` of the board: a corridor that is left behind,
+   *  or seen through a door, `far` times as large about the point `eye`. False while there is nothing to show. */
+  copy(lit: Lit, into: HTMLCanvasElement, part: { x: number; y: number; w: number; h: number }, far = 1, eye = { x: 0, y: 0 }): boolean {
+    const pen = this.gl && this.ready && !this.gone ? into.getContext('2d') : null;
+    if (!pen) return false;
+    const { lit: own, now, blinks, view } = this, k = this.canvas.width / Math.max(1, this.canvas.clientWidth);
+    Object.assign(this, { lit, now: values(lit), blinks: -1e9, view: { u: view.u * far, x: eye.x + (view.x - eye.x) * far, y: eye.y + (view.y - eye.y) * far } });
+    this.draw(performance.now());
+    Object.assign(into, { width: Math.round(part.w * k), height: Math.round(part.h * k) });
+    pen.drawImage(this.canvas, part.x * k, part.y * k, part.w * k, part.h * k, 0, 0, into.width, into.height);
+    Object.assign(this, { lit: own, now, blinks, view });
+    if (now) this.draw(performance.now()); // before anybody has seen it
+    return true;
+  }
+
+  /** In this light from this picture on: it is another place, and nothing changes in it. */
+  cut(lit: Lit) {
+    this.lit = lit;
+    this.goal = values(lit);
+    this.now = [...this.goal];
+    this.blinks = -1e9;
+    if (this.gl && this.ready && !this.gone) this.draw(performance.now());
   }
 
   /** Whether anybody sees it. What nobody sees is drawn once, to be there, and then no more. */

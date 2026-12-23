@@ -128,6 +128,12 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   const teach = game.lesson && !page.watch && !page.guest && lessonAt(game.id) === undefined && !introSeen(game.id)
     ? () => open('lesson', () => dealLesson(game.id, game.lesson!, page.level)) : undefined;
 
+  /** The strip stays within reach under a game's own ending; the record of the match is read with the ending put aside. */
+  const show = (p: Panel) => {
+    if (p === 'log') setEnded((was) => (was === 'no' ? was : 'aside'));
+    setPanel(p);
+  };
+
   const rematch = () => open('again', async () => ({ to: await server.again(page.id) }));
 
   const { Board } = game;
@@ -139,7 +145,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
           {covered && <i className="t-covered" hidden />}
           <Turns />
           <Motion />
-          <Sounds covered={covered} opens={opens} />
+          <Sounds covered={covered} opens={opens} ends={ended !== 'no'} />
           {page.guest?.name && <Said guest={page.guest} watch={page.watch} />}
           {!covered && <YourTurn table={table} game={game} opens={opens} />}
           <Announce />
@@ -174,7 +180,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
       strip={(
         <>
           <Strip
-            table={table} game={game} tell={tell} panel={panel} setPanel={setPanel}
+            table={table} game={game} tell={tell} panel={panel} setPanel={show}
             onEnd={ended === 'aside' ? () => {
               table.revisit(null);
               setPanel(null);
@@ -349,6 +355,16 @@ function PlaceInMenu({ game }: { game: string }) {
   );
 }
 
+const LIES_MS = 480;
+/** How long the things on the table still move, in ms: not what is dealt to your hand, nor what only turns or changes its light. */
+function comesDown(): number {
+  const left = (document.getAnimations?.() ?? []).map((a) => {
+    const on = a.effect instanceof KeyframeEffect ? a.effect.target : null, ends = Number(a.effect?.getComputedTiming().endTime);
+    return a.playState === 'running' && !('transitionProperty' in a) && Number.isFinite(ends) && on?.closest('[data-thing], .t-moving') && !on.closest('[data-hand]') ? ends - Number(a.currentTime) : 0;
+  });
+  return Math.max(0, ...left);
+}
+
 function YourTurn({ table, game, opens }: { table: Table; game: GameModule; opens: boolean }) {
   const [words, setWords] = useState<string | null>(null);
   const last = useRef<number | null>(null), first = useRef(opens);
@@ -359,11 +375,12 @@ function YourTurn({ table, game, opens }: { table: Table; game: GameModule; open
     if (say === null) return; // you only answer: the turn is still to be called out
     last.current = turn;
     setWords(null);
+    // What they brought last is still coming down: it is seen to lie there before you are called.
     const timer = setTimeout(() => {
       setWords(say);
       if (table.step?.n && !first.current) hear('turn'); // the first of all begins with the match
       first.current = false;
-    }, 0);
+    }, Math.min(LIES_MS, table.pace * 0.3, comesDown()));
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [table.yours, turn, game]);

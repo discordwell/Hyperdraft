@@ -1,6 +1,7 @@
 /** What happens inside a move, one thing after another: a coin, a blow, a Knock Out, a Prize card taken, the cards the other side shows. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { pic, usePlay } from '../../kit';
+import { ENDS_MS, TURNED_MS } from './arrive';
 import { dust } from './Lands';
 import { layers, painted } from './pictures';
 import { END, HAUNT, acted, draw, stageOf, still, strikeOf, type Spot, type Strike } from './strikes';
@@ -11,11 +12,11 @@ const mid = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 
 
 const LASTS = 1150;
 /** At the contact everything stands still for a moment, a great blow longer than a small one. */
-const holds = (n: number) => (n >= 150 ? 80 : n > 50 ? 60 : 40);
+export const holds = (n: number) => (n >= 150 ? 80 : n > 50 ? 60 : 40);
 /** How hard a blow is, 0 to 1: what it does to the picture goes by this. */
-const weight = (n: number) => Math.min(1, n / 260);
+export const weight = (n: number) => Math.min(1, n / 260);
 /** When what is Knocked Out meets the ground (`pk-fall`, and `fall` in sound.ts). */
-const FELL_MS = 420;
+export const FELL_MS = 420;
 const READ = 2600; // cards off the top of your deck, none of which you could take: nothing else shows what they were
 const FOUND = 1900; // nothing was found: the same, in a few words
 
@@ -38,7 +39,7 @@ export function Fx() {
     const timer = setTimeout(() => {
       timers.current.delete(timer);
       setOn((was) => was.filter((x) => x.key !== key));
-    }, Math.max(seen.kind === 'look' ? READ : seen.kind === 'nothing' ? FOUND : LASTS, ms * END));
+    }, wins(seen) ? ms + ENDS_MS + 900 : Math.max(seen.kind === 'look' ? READ : seen.kind === 'nothing' ? FOUND : LASTS, ms * END));
     timers.current.add(timer);
   }, [coming, beat, beats.length]);
   const held = shows?.id;
@@ -52,6 +53,8 @@ export function Fx() {
   return <div className="pk-fx" aria-hidden>{on.map((x) => <Happening key={x.key} beat={x.beat} ms={x.ms} />)}</div>;
 }
 
+const wins = (b: PkBeat) => !!b.last && b.seat === 'you';
+
 function Happening({ beat, ms }: { beat: PkBeat; ms: number }): ReactNode {
   switch (beat.kind) {
     case 'strike': return <Struck beat={beat} strike={strikeOf(beat.name, beat.type)} ms={ms} />;
@@ -63,9 +66,9 @@ function Happening({ beat, ms }: { beat: PkBeat; ms: number }): ReactNode {
     case 'status': return <Said on={beat.on} words={named(beat.status)} way="status" status={named(beat.status)} />;
     case 'shrug': case 'well': return <Said on={beat.on} words={`Not ${named(beat.status).toLowerCase()}`} way="heal" />;
     case 'ko': return <Fall beat={beat} />;
-    case 'prize': return <Fly from={`pk:prizes:${beat.seat}`} to={`pk:hand:${beat.seat}`} beat={beat} big />;
+    case 'prize': return wins(beat) ? <Last beat={beat} ms={ms} /> : <Fly from={`pk:prizes:${beat.seat}`} to={`pk:hand:${beat.seat}`} beat={beat} big />;
     case 'draw': return <Fly from={`zone:${beat.seat}.deck`} to={`pk:hand:${beat.seat}`} beat={beat} />;
-    case 'look': case 'find': case 'recover': case 'discard': case 'mulligan': return <Shown beat={beat} />;
+    case 'look': case 'find': case 'recover': case 'discard': case 'mulligan': return <Shown beat={beat} ms={ms} />;
     case 'nothing': return <Nothing beat={beat} />;
     default: return null;
   }
@@ -268,9 +271,11 @@ function Fly({ from, to, beat, big = false }: { from: string; to: string; beat: 
         ? [{ transform: `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(.35)`, opacity: 1 },
           { transform: `translate(${centre.x + side * 2.6}px, ${centre.y}px) translate(-50%, -50%) scale(1.15)`, opacity: 1, offset: 0.45 },
           { transform: `translate(${centre.x + side * 2.6}px, ${centre.y}px) translate(-50%, -50%) scale(1.15)`, opacity: 1, offset: 0.7 },
-          { transform: `translate(${q.x + side * 0.4}px, ${q.y}px) translate(-50%, -50%) scale(.5)`, opacity: 0.4 }]
+          { transform: `translate(${q.x + side * 0.4}px, ${q.y}px) translate(-50%, -50%) scale(.52)`, opacity: 1, offset: 0.96 },
+          { transform: `translate(${q.x + side * 0.4}px, ${q.y}px) translate(-50%, -50%) scale(.5)`, opacity: 0 }]
         : [{ transform: `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(.45)`, opacity: 1 },
-          { transform: `translate(${q.x + side * 0.4}px, ${q.y}px) translate(-50%, -50%) scale(.4)`, opacity: 0.5 }];
+          { transform: `translate(${q.x + side * 0.4}px, ${q.y}px) translate(-50%, -50%) scale(.42)`, opacity: 1, offset: 0.92 },
+          { transform: `translate(${q.x + side * 0.4}px, ${q.y}px) translate(-50%, -50%) scale(.4)`, opacity: 0 }];
       card.animate(steps, { duration: big ? 900 : 420, delay: i * (big ? 90 : 45), easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'both' });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -279,14 +284,81 @@ function Fly({ from, to, beat, big = false }: { from: string; to: string; beat: 
   return <div ref={box} className="pk-flying">{cards.map((art, i) => <div key={i}>{art ? <Seen art={art} /> : <Back />}</div>)}</div>;
 }
 
-/** Cards the other side takes, shows or throws away: held up between the two for a moment. */
-function Shown({ beat }: { beat: PkBeat }) {
+const PAPER = ['#ffcb1f', '#e2352b', '#2458b8', '#3c9f48', '#ffffff'];
+/** Coloured paper thrown up from the middle of the court for who has won: it opens over all of it and comes down. */
+export const Cheer = ({ after = 0 }: { after?: number }) => (
+  <div className="pk-cheer" aria-hidden>
+    {Array.from({ length: 60 }, (_, i) => {
+      const way = i * 2.4, far = 0.3 + ((i * 37) % 46) / 62;
+      return <i key={i} style={{ '--dx': `${Math.cos(way) * far * 52}vw`, '--dy': `${Math.sin(way) * far * 40 - 10}vh`, '--turn': `${(i * 71) % 360}deg`, '--s': 0.75 + ((i * 53) % 10) / 14, '--colour': PAPER[i % PAPER.length], '--late': `${after + (i % 5) * 18}ms` } as CSSProperties} />;
+    })}
+  </div>
+);
+
+/** Your last Prize card wins the match: it comes up large over the court, turns over there, and stands in the light until the page of the end has come. */
+function Last({ beat, ms }: { beat: PkBeat; ms: number }) {
+  const { el } = usePlay();
+  const card = useRef<HTMLDivElement>(null);
+  const [goes, setGoes] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setGoes(true), ms + ENDS_MS + 40);
+    return () => clearTimeout(timer);
+  }, [ms]);
+  const arts = beat.arts ?? [], art = arts[arts.length - 1], others = Math.max(0, (beat.n ?? 1) - 1);
+  useLayoutEffect(() => {
+    const lay = el('pk:prizes:you')?.firstElementChild?.getBoundingClientRect(), box = card.current, r = box?.parentElement?.getBoundingClientRect();
+    if (!lay?.width || !box || !r) return;
+    const a = mid(lay);
+    box.style.setProperty('--dx', `${a.x - r.left}px`);
+    box.style.setProperty('--dy', `${a.y - r.top}px`);
+    box.style.setProperty('--small', `${lay.width / box.offsetWidth}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <>
+      {others > 0 && <Fly from="pk:prizes:you" to="pk:hand:you" beat={{ ...beat, n: others, arts: arts.slice(0, others) }} />}
+      <div className="pk-last" data-goes={goes ? '' : undefined}>
+        {!still() && <><i className="pk-last-dim" /><i className="pk-last-rays" /><Cheer after={TURNED_MS} /></>}
+        <div className="pk-last-at"><div ref={card} className="pk-last-card"><Back />{art ? <Seen art={art} /> : <Back />}<u /></div></div>
+      </div>
+    </>
+  );
+}
+
+/** Where cards the other side lays open come from, and where they go. */
+const WAYS: Partial<Record<PkBeat['kind'], readonly [from: string, to: string]>> = {
+  find: ['zone:foe.deck', 'pk:hand:foe'], recover: ['zone:foe.discard', 'pk:hand:foe'], discard: ['pk:hand:foe', 'zone:foe.discard'],
+};
+
+/** Cards the other side takes, shows or throws away: laid open between the two for a moment, on their way from where they were to where they go. */
+function Shown({ beat, ms }: { beat: PkBeat; ms: number }) {
+  const { el } = usePlay();
+  const row = useRef<HTMLDivElement>(null);
+  const way = beat.seat === 'foe' && !still() ? WAYS[beat.kind] : undefined;
   const word = { look: beat.missed ? 'The top of your deck: nothing to take' : 'The top of your deck', find: 'Takes', recover: 'Takes back', discard: 'Throws away', mulligan: 'No Basic Pokémon: seven new cards' }[beat.kind as 'find'];
   const arts = beat.arts ?? [];
+  useLayoutEffect(() => {
+    const from = way && el(way[0])?.getBoundingClientRect(), to = way && el(way[1])?.getBoundingClientRect();
+    if (!from?.width || !to?.width || !row.current) return;
+    for (const [i, card] of [...row.current.children].entries()) {
+      const r = card.getBoundingClientRect(), a = mid(from), b = mid(r), c = mid(to);
+      if (!r.width || typeof card.animate !== 'function') continue;
+      const all = Math.max(700, ms - 20), at = (t: number) => Math.min(1, (t + i * 45) / all);
+      card.animate([
+        { transform: `translate(${a.x - b.x}px, ${a.y - b.y}px) scale(${from.height / r.height > 1 ? 0.4 : Math.max(0.2, Math.min(0.5, from.height / r.height))}) rotateY(80deg)`, opacity: 0, easing: 'ease-out' },
+        { opacity: 1, offset: at(60) },
+        { transform: 'translate(0, 5px) scale(1.04)', offset: at(250), easing: 'ease-in-out' },
+        { transform: 'none', opacity: 1, offset: 1 - 270 / all, easing: 'cubic-bezier(.55, 0, .8, .45)' },
+        { opacity: 1, offset: 0.97 },
+        { transform: `translate(${c.x - b.x}px, ${c.y - b.y}px) scale(.38)`, opacity: 0 },
+      ], { duration: all, fill: 'both' });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
-    <div className="pk-shown" data-kind={beat.kind}>
-      <small>{word}</small>
-      <div>{arts.length ? arts.map((a, i) => <Seen key={i} art={a} name={beat.names?.[i]} />) : Array.from({ length: beat.n ?? 1 }, (_, i) => <Back key={i} />)}</div>
+    <div className="pk-shown" data-kind={beat.kind} data-way={way && ''}>
+      {!way && <small>{word}</small>}
+      <div ref={row}>{arts.length ? arts.map((a, i) => <Seen key={i} art={a} name={beat.names?.[i]} />) : Array.from({ length: beat.n ?? 1 }, (_, i) => <Back key={i} />)}</div>
     </div>
   );
 }

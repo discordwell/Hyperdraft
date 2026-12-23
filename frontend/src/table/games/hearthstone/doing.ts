@@ -12,8 +12,10 @@ import { known, type Card, type Hearthstone } from './types';
 
 /** A blow: it draws back, drives, is held for a moment where it lands, and goes home. In ms. */
 export const BLOW = { back: 150, drive: 90, held: 65, home: 260 };
-/** A pane is set into the window; a card goes into the fire and its stone into the bed; a round of glass is held to the sun. */
-export const SET = 200, SWALLOWED = 170, BORN = 430, THEIRS_BORN = 380, CAST = 130;
+/** A pane is set into the window; a card goes into the fire and its stone into the bed; a round of glass is held to the sun.
+ * Theirs come from where they were held up to be read, which is farther. */
+export const SET = 200, THEIRS_SET = 300, SWALLOWED = 170, BORN = 430, THEIRS_BORN = 480, CAST = 130;
+export const setsIn = (by: 'you' | 'foe') => (by === 'you' ? SET : THEIRS_SET);
 /** A weapon is in its hero's hand. */
 export const ARMED = 190;
 /** Gold runs up the leads of one that grows; when it closes at the top, the new numbers are there. */
@@ -133,7 +135,7 @@ export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step
   const all = changed(before, board), out: Doing = { before, board, kind, source, targets, by, beat, rest, threw, slow, hits, grown, late, set, called, rises: risen(before, board, called), born, melts: 0 };
 
   const land = kind === 'attack' ? (BLOW.back + BLOW.drive) * slow
-    : (kind === 'burn' ? SWALLOWED + 30 : set !== null ? SET : cardIn(out, source)?.kind === 'spell' && !rest && kind !== 'hit' ? CAST : 0) * slow + HIT_MS;
+    : (kind === 'burn' ? SWALLOWED + 30 : set !== null ? setsIn(by) : cardIn(out, source)?.kind === 'spell' && !rest && kind !== 'hit' ? CAST : 0) * slow + HIT_MS;
   const thrown = beat?.kind === 'stone' || threw; // the stones say themselves when they land
   let nth = 0;
   const first = kind === 'attack' ? [targets[0], source] : [];

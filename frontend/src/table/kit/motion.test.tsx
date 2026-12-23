@@ -52,7 +52,7 @@ it('a card that was held up goes on to what it is for when nothing comes out of 
     const view = render(page(1, board(1), true));
     view.rerender(page(2, board(2), false));
     view.unmount();
-    return ways.map((frames) => frames.at(-1)!.translate);
+    return ways.map((frames) => frames[frames.length - 1].translate);
   };
   expect(goes(['ox'])).toEqual(['-400px 0px']);
   expect(goes([])).toEqual(['400px 0px']); // to their pile

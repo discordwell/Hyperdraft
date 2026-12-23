@@ -7,7 +7,7 @@ import { Here, type Play } from '../../here';
 import { Choice, Controls, Pile, Place, Stat, usePlay } from '../../kit';
 import { fetchAll, picture } from './art';
 import { Blows, Dues, Joins, Losses, Throws } from './Blows';
-import { pumped } from './blow';
+import { letGo, pumped } from './blow';
 import { Face } from './Face';
 import { Grave, Hand, Opening } from './Hand';
 import { layoutOf, spots } from './layout';
@@ -16,14 +16,20 @@ import { Fitted, Crate, Scraps, Slip, minus } from './signs';
 import { Air, Sky, type Stood } from './Sky';
 import { Capital, KeptRow, Tape, TheirHand, Weathered } from './Street';
 import { Trader } from './Trader';
-import { ahead, drawn, list, rateOn, telling, type Card, type FinanceBoard } from './types';
+import { ahead, drawn, list, rateOn, telling, type FinanceBoard } from './types';
 import TERMS from './terms.json';
 import { bellMove } from './words';
 
 const WHO = ['foe', 'you'] as const;
 
-/** Who blocks whom, who bet against whom, and the pump's hose: lines that lie between things and follow them. */
-function Lines({ pairs }: { pairs: { from: string; to: string; kind: string }[] }) {
+/** From a point to a point by way of a third, broad where it sets out and sharp where it gets to. */
+const taper = (x0: number, y0: number, cx: number, cy: number, x1: number, y1: number, wide: number): string => {
+  const far = Math.hypot(x1 - x0, y1 - y0) || 1, x = -(y1 - y0) / far * wide, y = (x1 - x0) / far * wide;
+  return `M${x0 + x} ${y0 + y}Q${cx + x * 0.6} ${cy + y * 0.6} ${x1} ${y1}Q${cx - x * 0.6} ${cy - y * 0.6} ${x0 - x} ${y0 - y}Z`;
+};
+
+/** Who blocks whom, who bet against whom, the pump's hose, and at whom an attack is aimed: lines that lie between things and follow them. `under`: behind the balloons. */
+function Lines({ pairs, under }: { pairs: { from: string; to: string; kind: string }[]; under?: boolean }) {
   const { el } = usePlay();
   const own = useRef<SVGSVGElement>(null);
   const key = pairs.map((p) => `${p.from}>${p.to}`).join();
@@ -38,7 +44,7 @@ function Lines({ pairs }: { pairs: { from: string; to: string; kind: string }[] 
         const hose = pair.kind === 'hose';
         const x0 = a.left + a.width * (hose ? 0.92 : 0.5) - box.left, y0 = a.top + a.height * (hose ? 0.8 : 0.35) - box.top;
         const x1 = b.left + b.width / 2 - box.left, y1 = b.top + b.height * (hose ? 0.86 : 0.55) - box.top;
-        const d = hose ? `M${x0} ${y0}C${x0 + 90} ${y0 + 26} ${x1 - 10} ${y0 - 10} ${x1} ${y1}` : `M${x0} ${y0}Q${(x0 + x1) / 2 + 26} ${(y0 + y1) / 2} ${x1} ${y1}`;
+        const d = pair.kind === 'aim' ? taper(x0, y0, (x0 + x1) / 2, Math.max(y0, y1) + a.height * 0.12, x1, y1, a.width * 0.11) : hose ? `M${x0} ${y0}C${x0 + 90} ${y0 + 26} ${x1 - 10} ${y0 - 10} ${x1} ${y1}` : `M${x0} ${y0}Q${(x0 + x1) / 2 + 26} ${(y0 + y1) / 2} ${x1} ${y1}`;
         if (path.getAttribute('d') !== d) path.setAttribute('d', d);
       });
       frame = requestAnimationFrame(draw);
@@ -47,7 +53,7 @@ function Lines({ pairs }: { pairs: { from: string; to: string; kind: string }[] 
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, el]);
-  return <svg ref={own} className="fi-lines" aria-hidden>{pairs.map((p) => <path key={`${p.from}>${p.to}`} data-kind={p.kind} />)}</svg>;
+  return <svg ref={own} className="fi-lines" data-under={under ? '' : undefined} aria-hidden>{pairs.map((p) => <path key={`${p.from}>${p.to}`} data-kind={p.kind} />)}</svg>;
 }
 
 const ONLY_MS = 160, FIRST_MS = 420, STROKE_MS = 360;
@@ -56,7 +62,7 @@ const UNMEANT_MS = 130; // a stroke that came as the hand let go was not waited 
  *  go, it has borrowed what it took. Over the coin it pays back the same way. Let go before the first stroke, or tapped
  *  there, it is asked how much. Gives back the strokes so far. */
 function usePouring(): { n: number; into: 'pump' | 'cash' | null } {
-  const { hold, by, aim, ways, rest, make, table, landed, sent, el } = usePlay<FinanceBoard>();
+  const { hold, by, aim, ways, rest, make, table, sent, el } = usePlay<FinanceBoard>();
   const [n, setN] = useState(0);
   /** A stroke is felt and heard: higher as the rubber gets tighter; a coin comes out for it, or goes in. */
   const pull = useCallback((k: number, back: boolean) => {
@@ -101,20 +107,27 @@ function usePouring(): { n: number; into: 'pump' | 'cash' | null } {
       poured.current = null;
     };
   }, [into, source, moves, rest, pull]);
+  /** It stood in the street all the while: the frame has nothing to bring home from the pump. */
+  const stays = useCallback((id: string | null | undefined) => {
+    const it = id ? el(`thing:${id}`) : null;
+    if (!it) return;
+    it.dataset.ownWay = '';
+    setTimeout(() => delete it.dataset.ownWay, 1500);
+  }, [el]);
   useLayoutEffect(() => {
     if (!sent || (aim !== 'place:pump' && aim !== 'place:cash')) return;
-    landed.current = null; // it stood in the street all the while
+    stays(source);
     if (n) pumped.at = performance.now();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sent, aim, landed]);
+  }, [sent, aim, stays]);
   useLayoutEffect(() => {
     if (!ways || !poured.current) return;
     const { move, before, at } = poured.current;
     poured.current = null;
-    landed.current = null;
+    stays(source);
     pumped.at = performance.now();
     make(before && performance.now() - at < UNMEANT_MS ? before : move);
-  }, [ways, make, landed]);
+  }, [ways, make, stays, source]);
   return { n, into };
 }
 
@@ -168,22 +181,23 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   /** The weather is the day's Rate. But whoever wins has the sun, and whoever is out the rain. */
   const rate = won === true ? 0 : won === false ? 3 : Math.min(3, rateOn(then?.tape?.[0]) ?? rateOn(board.tape[0]) ?? 1);
 
-  const beat = table.beat;
+  const { beat, coming } = table;
   const burst = useMemo(() => (beat && Array.isArray(beat.burst) ? { ids: list(beat.burst), n: table.beats.length } : null), [beat, table.beats.length]);
 
   // Where each balloon stood last: its scraps fly from there.
   const stood = useRef(new Map<string, Stood>());
   const [rung, ring] = useState(0);
-  const wasOver = useRef(!!table.over);
+  const wasOver = useRef(!!table.over), out = board.you.capital <= 0 || board.foe.capital <= 0;
   const rows = WHO.map((who) => {
-    const zone = play.zone(`${who}.floor`);
+    const zone = play.zone(`${who}.floor`).filter((c) => !out || !stood.current.size || stood.current.has(c.id)); // nobody comes after the last blow
     return { who, zone, at: spots(lay, who, zone.map((c) => drawn(play.card(c.id)))) };
   });
   useEffect(() => {
     const base = own.current?.getBoundingClientRect();
     for (const { zone } of rows) {
       for (const { id, ghost } of zone) {
-        const r = ghost ? null : play.el(`thing:${id}`)?.querySelector('.fi-drawn')?.getBoundingClientRect();
+        const it = ghost ? null : play.el(`thing:${id}`), away = stood.current.has(id) && it?.getAnimations?.().some((a) => a.id === 'blow'); // it bursts where it hangs, not where it struck
+        const r = away ? null : it?.querySelector('.fi-drawn')?.getBoundingClientRect();
         const card = board.cards[id];
         if (r?.width && base && card) stood.current.set(id, { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height, draw: card.draw, debt: card.debt ?? 0 });
       }
@@ -201,9 +215,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
     const to = card.bet_against && Object.keys(board.cards).find((c) => board.cards[c].called === card.bet_against);
     if (to) pairs.push({ from: `thing:${id}`, to: `thing:${to}`, kind: 'bet' });
   }
-  for (const id of list(attack?.line)) {
-    if (!Object.values(attack?.blocks ?? {}).includes(id)) pairs.push({ from: `thing:${id}`, to: `thing:${board.active === 'you' ? 'foe' : 'you'}`, kind: 'aim' });
-  }
+  const aims = list(attack?.line).filter((id) => !Object.values(attack?.blocks ?? {}).includes(id)).map((id) => ({ from: `thing:${id}`, to: `thing:${board.active === 'you' ? 'foe' : 'you'}`, kind: 'aim' }));
   const looked = play.preview?.move;
   const air = looked?.kind === 'borrow' ? looked.source : null;
   if (air) pairs.push({ from: 'place:pump', to: `thing:${air}`, kind: 'hose' });
@@ -215,8 +227,8 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   const line = list(attack?.line);
   const force = line.reduce((sum, id) => sum + (board.cards[id]?.attack ?? 0), 0);
   const deal = board.phase === 'deal';
+  const first = table.steps.filter((s) => s.by === 'you').length < 2, [begins] = useState(!deal && first); // a lesson: its first move is made before the board is seen
   const picks = table.moves.filter((m) => m.kind === 'pick');
-  const sprung = beat?.kind === 'spring' ? (beat.order as Card) : null;
   const lit = WHO.find((who) => play.open(`place:${who === 'foe' ? 'street' : 'home'}`));
   /** The bell rings under the finger, not when the server has answered. */
   const press = (e: MouseEvent) => {
@@ -225,10 +237,16 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
     say('bell', { pan: 0.6 });
     ring((n) => n + 1);
   };
+  useLayoutEffect(() => {
+    const id = play.sent && play.hold?.source, places = id ? [document.querySelector('.t-held'), play.el(`thing:${id}`)] : [];
+    const from = places.map((it) => it?.querySelector('.fi-waiting-air .fi-fitted')?.getBoundingClientRect()).find((r) => r?.width);
+    if (id && from) Object.assign(letGo, { draw: board.cards[id]?.draw, from });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [play.sent]);
   const theirs = board.phase !== 'deal' && board.active === 'foe';
   return (
     <Here.Provider value={play as unknown as Play}>
-    <div ref={own} className="fi" data-own-light="" data-own-shown="" data-turn={theirs ? 'foe' : 'you'} data-closing={burst ? '' : undefined} data-rate={rate} data-phone={lay.phone ? '' : undefined} data-phase={board.phase} style={{ '--u': `${lay.u}px`, '--ledge': `${lay.H - lay.ledge}px`, '--hand': Math.max(4, board.you.hand.length) } as CSSProperties}>
+    <div ref={own} className="fi" data-beat={beat?.kind} data-own-light="" data-own-shown="" data-mine={coming?.by === 'you' && coming.source === table.shows?.id && !table.page?.watch ? '' : undefined} data-turn={theirs ? 'foe' : 'you'} data-closing={burst ? '' : undefined} data-rate={rate} data-phone={lay.phone ? '' : undefined} data-phase={board.phase} style={{ '--u': `${lay.u}px`, '--ledge': `${lay.H - lay.ledge}px`, '--hand': Math.max(4, board.you.hand.length) } as CSSProperties}>
       {[0, 1, 2, 3].map((r) => <Weathered key={r} on={r === rate} src={picture(`street-${lay.phone ? 'phone' : 'desk'}${r}`)} />)}
       <Crowd key={rate} lay={lay} rate={rate} />
       <Light lay={lay} on={theirs ? 'foe' : 'you'} />
@@ -247,6 +265,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       <KeptRow who="foe" />
       <KeptRow who="you" />
       <TheirHand />
+      <Lines pairs={aims} under />
       <Lines pairs={pairs} />
       {rows.map(({ zone, at }) => zone.map((c, i) => <Trader key={c.id} id={c.id} ghost={c.ghost} spot={at[i]} lay={lay} stood={stood} z={(zone === rows[1].zone ? 12 : 4) + (i % 2)} />))}
       {lit && <span className="fi-half-word" style={{ top: lay.half[lit].y + (lit === 'foe' ? 6 : 0) * lay.u }}>{lit === 'foe' ? 'Attack' : 'Call back'}</span>}
@@ -254,7 +273,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       <div className="fi-ledge" />
       <Till pumping={!!air} />
       {!deal && <Grave />}
-      {!deal && <Hand />}
+      {!deal && <Hand deals={begins && first} />}
       {deal && <Opening />}
       <div className="fi-controls" data-end={lifted ? 'hold' : end?.kind ?? 'wait'} data-off={end?.why_not ? '' : undefined} onClick={press}>
         <Controls />
@@ -272,7 +291,6 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       <Throws />
       <Joins />
       <Dues stood={stood} />
-      {sprung && <div className="fi-sprung"><Face id="" card={sprung} size="large" /></div>}
     </div>
     </Here.Provider>
   );

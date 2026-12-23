@@ -68,3 +68,11 @@ it('blow after blow of a crowd comes faster, the one that brings the workshop do
   expect(takes[4]).toBeGreaterThan(takes[0] * 1.4);
   expect(volleyOf(0, 9)).toBeGreaterThan(volleyOf(5, 9));
 });
+
+it('an old program that a robot runs once more strikes by itself', () => { // Loop Engine ran at everybody Subroutine Cascade hits, one after another (2026-12-23)
+  const engine = { name: 'Loop Engine', power: 3, body: 8, parts: [] }, walker = { name: 'Walker', power: 5, body: 9, parts: [] }, cascade = { name: 'Subroutine Cascade', kind: 'program' };
+  const was = { cards: { e: engine, r: walker, g: cascade }, you: { core: 'a', robots: ['r'], workshop: 9 }, foe: { core: 'b', robots: ['e'], workshop: 9, programs_run: ['g'] }, yard: [] } as unknown as Clankers;
+  const then = { ...was, cards: { ...was.cards, r: { ...walker, body: 8 } } } as unknown as Clankers;
+  const hit = beat({ what: 'hit', robot: 'r', amount: 1 }, was, { kind: 'act', by: 'foe', source: 'e', targets: ['g'], board: then } as unknown as Step<Clankers>)!;
+  expect(hit).toMatchObject({ source: 'g', thrown: 'b' });
+});

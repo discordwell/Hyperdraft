@@ -5,12 +5,12 @@ import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import type { Beat, Who } from '../../types';
 import { bodyOf, cutOf } from './art';
-import { sideOf, styleOf, timesOf, type Blow } from './beat';
+import { programOf, sideOf, styleOf, timesOf, type Blow } from './beat';
 import type { Struck } from './Board';
 import { standsAt } from './Floor';
-import { sizeOf, type Hall, type Spot } from './layout';
+import { across, sizeOf, type Hall, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
-import { after, burst, dust, flash, glow, grit, muzzle, onward, salvo, shards, shot, weld, type At, type Paint } from './paints';
+import { after, burst, dust, flash, glow, grit, muzzle, onward, ram, salvo, shards, shot, weld, type At, type Paint } from './paints';
 import { picture } from './pictures';
 import { cheers, drops, fires, isShot, nowOf, settles } from './strike';
 import { bulkOf, hangs, isDead, isPart, shopOf, type Clankers, type Robot } from './types';
@@ -132,7 +132,9 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
     };
 
     const nth = way && b.thrown ? was[way > 0 ? 'foe' : 'you'].machines.indexOf(b.thrown) : -1, foot = nth < 0 ? null : standsAt(hall, way > 0 ? 'foe' : 'you', nth);
-    const throws = foot ? { x: foot.x, y: foot.y - (hall.phone ? 40 : 120) } : point(b.thrown, 0.62);
+    // A program strikes from where it hangs.
+    const sheet = !foot && !!programOf(table.coming ?? step!, was) && (b.thrown === was.you.core || b.thrown === was.foe.core) ? canvas.current?.parentElement?.querySelector('.clk-load')?.getBoundingClientRect() : undefined, all = sheet && canvas.current!.getBoundingClientRect();
+    const throws = foot ? { x: foot.x, y: foot.y - (hall.phone ? 40 : 120) } : sheet ? { x: (sheet.left - all!.left) / hall.s, y: (sheet.top - all!.top) / hall.s } : point(b.thrown, 0.62);
     if (throws && at && !striker) {
       later(0, salvo(throws, at, s(clock.hits), (0.75 + 0.3 * hardness(b.hit ?? b.through ?? 0)) * u, seed, !!foot));
       hear(foot ? 'spray' : 'scrap', 0, throws.x);
@@ -152,6 +154,12 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
       }
     } else if (b.kind === 'blow' && at && b.side) {
       strikes();
+      if (b.press) {
+        later(0, ram({ x: across(hall, b.side, hall.phone ? 146 : 742 * hall.k), y: hall.phone ? hall.wall - 74 : 112 }, u, s(clock.hits), holds));
+        hear('chain', 0, at.x, 2, -4);
+        hear('slam', clock.hits, at.x, -1, -5);
+        later(clock.hits, dust({ x: across(hall, b.side, hall.phone ? 146 : 742 * hall.k), y: hall.phone ? hall.wall + 12 : 348 }, 300 * u, 1));
+      }
       workshop(b.side, b.through ?? 0, clock.hits, way);
     } else if (b.kind === 'shot' && at) {
       strikes();
@@ -254,6 +262,7 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
           begin(after(wait, weld(mount ? { x: at.x - w / 2 + mount.x, y: at.y - h + mount.y } : middle, hall.phone ? 40 : 84, at.y)));
           if (nth < 4) say('weld', { after: wait, gain: -5, pan: pan(at.x), theirs });
         }
+        if (sleeps && nth < 4) say('end', { after: wait, gain: -4, pitch: -3, pan: pan(at.x), theirs }); // its motors run down
         if (got || stronger || sleeps) feels(one, sleeps ? 1 : 0.5, wait, false);
       }
     }
@@ -290,13 +299,18 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
         const one = canvas.current?.parentElement?.querySelector<HTMLElement>(`.clk-robot[data-thing="${CSS.escape(id)}"]:not([data-ghost])`), fig = one?.querySelector('.clk-fig'), heavy = bulkOf(board.cards[id]);
         if (!fig?.animate) return;
         if (!dead) return void (over.won !== null && fig.animate(cheers(u, heavy), { duration: 640, delay: 260 + (i % 5) * 90 }));
-        const wait = 120 + APART(all.length) * i;
+        const nth = waveOf(i, all.length), wait = 120 + APART * nth + (i % 3) * 9;
         fig.animate(drops(who === 'you' ? 1 : -1, u), { duration: DROPS, delay: wait, fill: 'backwards' });
         one!.querySelector('.clk-whole')?.animate([{ filter: 'none' }, { filter: 'brightness(1.35)', offset: 0.1 }, { filter: 'brightness(.6)', offset: 0.16 }, { filter: 'brightness(1.15)', offset: 0.3 }, {}], { duration: DROPS, delay: wait, fill: 'backwards' });
         one!.querySelectorAll('.clk-marks').forEach((m) => m.animate([{ opacity: 1 }, {}], { duration: 160, delay: wait + 60, fill: 'backwards' }));
-        const lands = (wait + DROPS * 0.6) / 1000;
-        down.push(after(lands, dust({ x: at.x, y: at.y }, sizeOf(board.cards[id] as Robot, at).w * 1.05, heavy * 0.8)));
-        say('thud', { after: lands, gain: heavy * 7 - 7, pitch: -Math.min(5, i * 0.6), pan: pan(at.x), theirs: who === 'foe' });
+        down.push(after((wait + DROPS * 0.6) / 1000, dust({ x: at.x, y: at.y }, sizeOf(board.cards[id] as Robot, at).w * 1.05, heavy * 0.8)));
+      });
+      // Those of a wave come down as one: one thud, the heavier the more they are, and each deeper than the last. (Twelve by themselves were a rattle.)
+      const waves = dead ? wavesOf(all.length) : [];
+      waves.forEach((end, i) => {
+        const fell = all.slice(waves[i - 1] ?? 0, end), ms = 120 + APART * i + DROPS * 0.6, heavy = Math.max(...fell.map(({ id }) => bulkOf(board.cards[id]))), last = i > 0 && i === waves.length - 1;
+        say('thud', { after: ms / 1000, gain: heavy * 7 - 6 + 2.2 * Math.log2(fell.length) + (last ? 2 : 0), pitch: -1.3 * i - (last ? 1 : 0), pan: pan(fell.reduce((sum, { at }) => sum + at.x, 0) / fell.length), theirs: who === 'foe' });
+        shake(2 + heavy * 2 + fell.length * 1.3 + (last ? 2 : 0), 0, ms);
       });
     }
     begin(...down);
@@ -310,11 +324,16 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
   return <canvas ref={canvas} className="clk-smash" aria-hidden />;
 }
 
-/** Ms one takes to go down, and between two of `n` that do. */
-const DROPS = 460;
-const APART = (n: number): number => Math.min(95, 640 / Math.max(1, n));
+/** Ms one takes to go down, and between two waves of them. */
+const DROPS = 460, APART = 175;
+/** So many of `n` lie after each wave: never more than four, and the later ones are the larger. */
+const wavesOf = (n: number): number[] => {
+  const waves = Math.min(n, n > 6 ? 4 : 3);
+  return Array.from({ length: waves }, (_, i) => Math.max(i + 1, Math.round(n * ((i + 1) / waves) ** (n > 3 ? 1.5 : 1))));
+};
+const waveOf = (i: number, n: number): number => wavesOf(n).findIndex((end) => i < end);
 /** Ms until the last of `n` lies. */
-export const allDown = (n: number): number => (n ? 120 + APART(n) * (n - 1) + DROPS : 0);
+export const allDown = (n: number): number => (n ? 120 + APART * (wavesOf(n).length - 1) + 18 + DROPS : 0);
 /** Seconds until one that is let off its chains stands on its feet. */
 const LET_DOWN = 0.17;
 /** Seconds one falls that a card has built. */
