@@ -21,7 +21,7 @@ import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import { glyphs as glyphTable } from "../glyphs.tsx";
 import { CONTROL, VALUE, ZONE } from "../shape.tsx";
 import { MORE_COMES } from "../found.tsx";
-import { Card } from "../card.tsx";
+import { Card, useStillsAhead } from "../card.tsx";
 import { useDragged } from "../course.tsx";
 import { useMoves } from "../refused.tsx";
 import { cardFrame } from "../skin.tsx";
@@ -124,7 +124,7 @@ function Tab(props: { readonly onHeld: () => void; readonly item: HandItem; read
 }
 
 /** How large a held card's face stands. */
-const HELD = { w: 132, h: 185 } as const;
+const HELD = { w: 132, h: 185, window: { w: 124, h: 94 } } as const;
 
 /** Where it stands: over its tab, and beside the words of a hold where those would lie on it. */
 export function heldX(tab: { readonly x: number; readonly w: number }, words: { readonly x: number; readonly w: number } | null, wide: number): number {
@@ -169,6 +169,7 @@ function UnderFinger(props: { readonly item: HandItem; readonly hand: Rect; read
 export function PhoneHand(props: { readonly l: PhoneFightLayout; readonly hand: readonly HandItem[]; readonly aim: number | null; readonly can: (uid: number) => boolean; readonly says: (uid: number) => Says | null; readonly onDown: ((uid: number) => (e: PointerEvent<HTMLDivElement>, ghost: Rect) => void) | undefined; readonly onPick: (uid: number) => void }) {
   const tabs = phoneHandSlots(props.l, props.hand.map((h) => h.faced.face.title));
   const [held, setHeld] = useState<number | null>(null);
+  useStillsAhead(props.hand.map((h) => h.faced.face.id ?? "").filter((id) => id !== ""), HELD.window.w, HELD.window.h);
   useEffect(() => {
     if (held === null) return;
     const up = () => setHeld(null), done = { capture: true } as const;

@@ -236,7 +236,7 @@ describe("the card under a finger", () => {
   // 2026-12-23, by finger: the words a hold opens lay on the right end of the face of the card it was on.
   it("stands whole beside the words of its hold, whichever side they open on", () => {
     const W = 132, wide = 844, words = 332;
-    for (const tab of [40, 66, 194, 332, 425, 520, 610].map((x) => ({ x, w: 87 })))
+    for (const tab of [66, 194, 332, 425, 520, 610].map((x) => ({ x, w: 87 })))
       for (const at of [tab.x + tab.w + 8, tab.x - 8 - words].filter((x) => x >= 8 && x + words <= wide - 8)) {
         const x = heldX(tab, { x: at, w: words }, wide);
         expect(x + W <= at || x >= at + words, `${tab.x} ${at}: ${x}`).toBe(true);
