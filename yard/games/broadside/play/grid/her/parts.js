@@ -19,6 +19,8 @@ export function beak(g, l, { h = 14, k = 0.14, a = 0, c = O.deck, low = -18, wal
   const y = (x, z) => h - k * Math.abs(z) - a * Math.max(0, x - back)
   both(g, (o) => { hue(g, O.side).prism(o([...off(l, -1.2), [back, 0]]), low, wall, { bev: 0.5 }); plate(g, o([...l.map(([x, z]) => [x, Math.max(z, 0.8)]), [back, 0.8]]), y, c, { thick, edge: 1.6 }); if (edge) rim(g, o([...off(l, 3), ...l.slice().reverse()]), (x, z) => y(x, z) - 1.6) })
 }
+/** a pod that boards: two short arms and a body, and it looks to a */
+export const pod = (g, x, y, z, k, a = 0) => g.at(x, y, z, -a, () => { hue(g, INK.himEdge).prism([[-8, -4], [1, -5], [3, -6.4], [9, -4.4], [10, -1.6], [5, -3], [3, 0], [5, 3], [10, 1.6], [9, 4.4], [3, 6.4], [1, 5], [-8, 4]].map(([p, q]) => [p * k, q * k]), 0, 7, { bev: 0.6 }); hue(g, O.slab).prism(rect(-5 * k, 0, -2 * k, 2 * k), 7, 9.6, { bev: 0.4 }) })
 /** a mine: a ball with six horns */
 export const mine = (g, x, y, z, r) => { hue(g, O.red).ball(x, y, z, r, 12, 6); for (let i = 0; i < 3; i++) { const c = Math.cos(i * Math.PI / 3 + 0.3) * r * 1.5, n = Math.sin(i * Math.PI / 3 + 0.3) * r * 1.5; hue(g, O.red).pipe([[x - c, y, z - n], [x + c, y, z + n]], r * 0.15) } }
 /** a round tower, eight-sided, its foot at y */
