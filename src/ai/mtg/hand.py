@@ -32,6 +32,7 @@ from src.engine.combat import BlockDeclaration
 from src.engine.priority import ActionType
 
 PLACING = ("send", "home", "send_all", "guard", "unguard", "pick", "drop", "stop", "hold")
+LANDS = {"surveil": "grave", "scry": "bottom"}      # where the card looked at goes when it is chosen; else it stays on "top"
 _STEP_WORDS = {"upkeep": "upkeep", "draw": "draw step", "main1": "main phase", "begin": "beginning of combat",
                "attackers": "attack", "blockers": "blocks", "damage": "combat damage", "main2": "second main phase",
                "end": "end step"}
@@ -51,6 +52,16 @@ def guarding(game: Any, seat: str) -> bool:
     """The window after an attack on ``seat`` was declared, in which it may already place its blockers."""
     return (game.turn_manager.active_player != seat and game.stack.is_empty()
             and stops.step_name(game) == "attackers" and bool(P._block_pairs(game, seat)))
+
+
+def placed(game: Any, seat: str) -> list[list[str]]:
+    """The attackers or blockers ``seat`` has put forward. A block stands only while it can be made: a spell beside the
+    blocks may have killed either creature."""
+    at = person(game, seat)["placed"]
+    if not at or game.turn_manager.active_player == seat:
+        return at
+    pairs = P._block_pairs(game, seat)
+    return [p for p in at if tuple(p) in pairs]
 
 
 class HandPort(P.MTGPort):
@@ -86,7 +97,7 @@ class HandPort(P.MTGPort):
             if not me["placed"]:
                 moves.append(Action("go:attack", "No attack", "attack"))
         elif d.kind == "block":
-            moves += _guarding(game, words, seat, me)
+            moves += _guarding(game, words, seat)
         else:
             moves.append(_passing(game, words, seat))
         if base.kind in ("main", "respond"):
@@ -114,8 +125,8 @@ class HandPort(P.MTGPort):
             return super().apply(game, a)
         if rest == "block":
             if base.kind == "block":
-                return super().apply(game, Action("block:" + _pairs(me["placed"]), "", "block"))
-            me["going"] = "block"
+                return super().apply(game, Action("block:" + _pairs(placed(game, base.seat)), "", "block"))
+            me.update(going="block", placed=placed(game, base.seat))
         elif rest == "attack" and base.kind == "attack":
             return super().apply(game, Action("attack:" + _pairs(me["placed"]), "", "attack"))
         elif rest == "attack":
@@ -161,6 +172,7 @@ class HandPort(P.MTGPort):
         game.combat_manager.combat_state.damage_order[divide["attacker"]] = divide["order"]
         me["divide"] = None
         P._decided(game)
+        P._did(game)
         before = len(game.state.event_log)
         P._advance(game)
         return Result(True, "", tuple(e.type.name for e in game.state.event_log[before:]))
@@ -209,22 +221,28 @@ def _sending(game: Any, words: Words, seat: str, me: dict) -> list[Action]:
     can = game.combat_manager._get_legal_attackers(seat)
     aims = P._defenders_of(game, seat) if can else []
     at = {a: t for a, t in me["placed"]}
-    out = [Action(f"send:{c}>{t}", f"Attack {words.thing(t)} with {words.card(c)}", "send",
-                  source=c, targets=(t,)) for c in can for t in aims if at.get(c) != t]
-    out += [Action(f"home:{c}", f"Keep {words.card(c)} home", "home", source=c) for c in at]
+    out = [_send(game, words, c, t) for c in can for t in aims if at.get(c) != t]
+    out += [Action(f"home:{c}", f"Keep {words.card(c)} home", "home", source=c, placement="home") for c in at]
     if len(can) - len(at) > 1:
         out.append(Action("send_all", "Attack with everything", "send_all"))
     if at:
-        out.append(Action("go:attack", f"Declare the attack: {listed([words.card(c) for c in at])}", "attack", attackers=tuple(at), targets=tuple(at.values())))
+        out.append(Action("go:attack", f"Declare the attack: {listed([words.card(c) for c in at])}", "attack", attackers=tuple(at)))
     return out
 
 
-def _guarding(game: Any, words: Words, seat: str, me: dict) -> list[Action]:
-    at = {b: a for b, a in me["placed"]}
+def _send(game: Any, words: Words, creature: str, at: str) -> Action:
+    """An attacker put forward: at a planeswalker it is aimed, at the player it only steps to the front."""
+    where = {"placement": "front"} if at in game.state.players else {"targets": (at,)}
+    return Action(f"send:{creature}>{at}", f"Attack {words.thing(at)} with {words.card(creature)}", "send", source=creature, **where)
+
+
+def _guarding(game: Any, words: Words, seat: str) -> list[Action]:
+    pairs = placed(game, seat)
+    at = {b: a for b, a in pairs}
     out = [Action(f"guard:{b}>{a}", f"{words.card(b)} blocks {words.card(a)}", "guard", source=b, targets=(a,))
            for b, a in P._block_pairs(game, seat) if at.get(b) != a]
-    out += [Action(f"unguard:{b}", f"{words.card(b)} does not block", "unguard", source=b) for b in at]
-    refused = game.combat_manager.check_blocks(seat, [BlockDeclaration(b, a) for b, a in me["placed"]])[1]
+    out += [Action(f"unguard:{b}", f"{words.card(b)} does not block", "unguard", source=b, placement="home") for b in at]
+    refused = game.combat_manager.check_blocks(seat, [BlockDeclaration(b, a) for b, a in pairs])[1]
     out.append(Action("go:block", f"Declare the blocks: {listed([words.card(b) for b in at])}" if at else "No blocks", "block",
                       blocks=tuple((b, a) for b, a in at.items()), disabled_reason=refused[0][1] if refused else None))
     return out
@@ -245,7 +263,7 @@ def _still_to_order(game: Any, divide: dict) -> list[str]:
 def _dividing(game: Any, words: Words, me: dict) -> list[Action]:
     divide = me["divide"]
     return [Action(f"first:{b}", f"{words.card(divide['attacker'])} strikes {words.card(b)}"
-                                 + (" next" if divide["order"] else " first"), "first", source=divide["attacker"], targets=(b,))
+                                 + (" next" if divide["order"] else " first"), "first", targets=(b,))
             for b in _still_to_order(game, divide)]
 
 
@@ -271,21 +289,25 @@ def _choosing(game: Any, words: Words, seat: str, me: dict) -> list[Action]:
     for option in options:
         ident = P.option_id(option)
         text = json.dumps(ident, separators=(",", ":"))
-        card = ident if isinstance(ident, str) and ident in game.state.objects else None
+        on = (ident,) if isinstance(ident, str) and ident in game.state.objects else ()
         label = words.option(option)
         if ident in picked:
-            out.append(Action(f"drop:{text}", f"Do not choose {label}", "drop", source=card))
-        elif len(picked) < most:
-            out.append(Action(f"pick:{text}", f"Choose {label}", "pick", source=card))
+            out.append(Action(f"drop:{text}", f"Do not choose {label}", "mark", targets=on))
+        else:
+            out.append(Action(f"pick:{text}", f"Choose {label}", "mark", targets=on, disabled_reason=None if len(picked) < most else f"Only {most}"))
     ok, why = (len(picked) >= least, f"Choose {least}") if choice is None else choice.validate_selection(picked)
     if len(picked) < least:
         ok, why = False, f"Choose {least if least == most else f'at least {least}'}"
-    out.append(Action("done", f"Done: {words.all(picked)}" if picked else "Choose nothing", "done", disabled_reason=None if ok else why))
+    out.append(Action("done", f"Done: {words.all(picked)}" if picked else words.nothing(), "done", disabled_reason=None if ok else why))
     return out
 
 
 def _with_target(game: Any, words: Words, a: Action) -> Action:
-    """A choice of one thing, with what it is on: the client lights it up on the board."""
+    """A choice of one thing, with what it is on: the client lights it up on the board. Of the one card looked at on top of a
+    library, with where it comes to lie."""
+    choice = game.state.pending_choice
+    if choice is not None and choice.choice_type in LANDS and len(choice.options) == 1:
+        return replace(a, label=words.choosing(a), targets=(P.option_id(choice.options[0]),), placement=LANDS[choice.choice_type] if P.selection(a.id) else "top")
     ids = tuple(i for i in P.selection(a.id) if isinstance(i, str) and (i in game.state.objects or i in game.state.players))
     return replace(a, label=words.choosing(a), targets=ids)
 

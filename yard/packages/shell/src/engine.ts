@@ -89,7 +89,7 @@ export type Refused = { readonly ok: false; readonly reason: string };
 export type Engine<G extends GameShape> = {
   /** The state's schema: a save of another is refused. */
   readonly schema: number;
-  /** The content's hash under a variant (null: the default), or null when this build lacks the variant. */
+  /** The content's hash under a variant (null: the default) or a deal's tuning, or null when this build has neither by that name. */
   contentHash(variant: string | null): string | null;
   /**
    * A run an earlier build saved, as this build's state, or null where it cannot go on here: a game changes while people
@@ -102,6 +102,12 @@ export type Engine<G extends GameShape> = {
   /** The game's deals; absent for a game with none, whose pages say nothing of them. */
   readonly deals?: DealTable<G> | undefined;
   newRun(setup: RunSetup, profile: ProfileOf<G>): StateOf<G>;
+  /**
+   * What the game opens by itself, by name (the page's address, `?start=<name>`, or a control the game's title draws):
+   * each its whole state for a seed. It is no run of the player's: nothing of it is saved, counted or recorded, and the
+   * run in the slot waits as it was left.
+   */
+  readonly starts?: Readonly<Record<string, (seed: number) => StateOf<G>>>;
   /** The variant a state plays, or null for the default. */
   variantOf(state: StateOf<G>): string | null;
   observe(state: StateOf<G>): ObsOf<G>;

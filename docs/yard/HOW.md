@@ -18,7 +18,7 @@ line for the lead to read.
 | **2. The world.** If he has not named it: three to six, a line each, as a person would say them. Toys wear grey | Lines to answer | 3 min for six |
 | **3. Toys.** Three or four designers, one idea each, one fight as one page: pieces that drag, foes that answer, the result shown before he commits. A borrowed rule is taught in a few moves. No simulation first ([`yard/tools/lead/toy.md`](../../yard/tools/lead/toy.md)) | A link each, when a stranger can play it for five minutes | first 82 min, three by 2 h 23 |
 | **4. One becomes the heart.** Asked first: what is always or never done, what do all wins share, where is it safe to wait? | One message, with what is still wrong. He picks; if he is away, the lead does | 2 h 20 |
-| **Then the world gets a toy.** Before a name, a line or any other picture: one paragraph, from his own sentences, of what one would see in the middle of a good fight, the thing the game is about large in it. That is painted in six manners far apart, one of them his if he named one, no older picture beside it. From the one he takes, the fight, the map, one card and the people, in that same hand. Meanwhile the rules are built in grey | One numbered page, yes or no. If he is away the lead picks, and the page stays open for him | 15 min |
+| **Then the world gets a toy.** Before a name, a line or any other picture: one paragraph, from his own sentences, of what one would see in the middle of a good fight, the thing the game is about large in it. `pnpm yard picture --game X --scene <file>` paints it in six manners far apart, one his if he named one. From the one he takes (`--take 4`), the fight, the map, one card and the people, in its hand. Meanwhile the rules are built in grey | One numbered page, yes or no. If he is away the lead picks, and the page stays open for him | 15 min |
 | **5. The real fight.** See "Two ways in" | The fight on its page | 3 h 8 |
 | **6. Act 1,** New Run to its boss, 25 to 40 cards | The game. "Small pool: judge the turn" | three acts in 23 min, once |
 | **7. The pool, Acts 2 and 3, look, sound,** side by side, in parts | A build whenever something is better | a pool: 10 h |
@@ -28,10 +28,10 @@ line for the lead to read.
   under a minute. A fight with ground of its own starts from the run Student Driver has (`yard/games/broadside/rules/`: map, stops, shops,
   rewards), with a fight of its own put in; say so to the harness's lead first (branch `harness/main`), who moves it to
   `packages/run` in that hour.
-- **That paragraph is at most 150 words and shows the scene alone:** no cards, no numbers, the bottom quarter quiet. Before it is painted, somebody
-  who has been told nothing reads it: **what is this, and where is it?** If that is not his thing, it is written again from his words. Whatever
-  they could do without comes out. The answer stands on the page of six, and so does what had to be invented to paint it, as questions to
-  him, three at most: he may have been there. Ask the same two of the first built fight and of the first map.
+- **That paragraph is at most 150 words and shows the scene alone:** no cards, no numbers. Before it is painted, somebody who has been told
+  nothing reads it, once: **what is this, and where is it?** If that is not his thing, it is written again from his words; what they could
+  not tell is answered from them, and what they could do without comes out. The answer stands on the page of six (`--seen`), and so does what had to be invented to paint it,
+  as questions to him (`--ask`), three at most: he may have been there. Ask the same two of the first built fight and of the first map.
 - **A world we choose ourselves** is never dreams or light, nor another worn theme (`BRIEF.md` 5.104), nor what a fresh agent says first: ask a
   few, and cross out what they agree on.
 - **Until he has touched the heart, build only what any fight would keep:** the run, the map, the pages. Not thirty cards.
@@ -89,7 +89,7 @@ upgrades change what multiplies. The pool is as large as its jobs.
 
 - **The picture he took is the game's `key.png`,** and it goes first into every order. From then on an order says three things: what the thing is, where on
   the screen it stands, and whether it is cut out. It names no manner any more and takes nothing from the story. What comes back is looked at in the
-  key screen, at its place.
+  key screen, at its place (`--place`).
 - **A wrong key picture is replaced, never corrected in words.** What it has wrong is in everything painted after it.
 - **What he says of the look comes back to him as pictures,** four to six within half an hour, before anybody writes a page about it. The
   painter gets his sentence as he said it; the lead gets it too, with the picture he took.

@@ -2,7 +2,7 @@
 
 import type { Witness } from "./witness.ts";
 
-const DRUNK = 5;
+const DRUNK = 7;
 
 export const OLD_TUESDAY: Witness = {
   name: "Old Tuesday",

@@ -213,7 +213,7 @@ export function energyCarryCap(es: EncSim): number {
 export function spendLimit(es: EncSim): number {
   const limit = es.game.content.tuning.spendLimit + es.enc.turnState.spendDelta + es.enc.encounterSpendDelta + staticTotal(es, "spendLimitAlways");
   // A card pitched at an enemy is one of the turn's spends (answer.ts), the last one included.
-  return mechSpendLimit(es, Math.max(1, limit) - (es.enc.turnState.answered ?? 0));
+  return Math.max(0, mechSpendLimit(es, Math.max(1, limit)) - (es.enc.turnState.answered ?? 0));
 }
 
 /**

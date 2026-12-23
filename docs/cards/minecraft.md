@@ -4,7 +4,7 @@ Two bases of nine squares face each other down three lanes: the **forest**, the 
 
 ## The rules
 
-**Your turn.** You draw a card (you begin with five; the first player's first turn draws none, and the second player begins with one more wood). Then, in any order: act once with your own figure, use each of your mobs once, play cards and craft while your materials last.
+**Your turn.** You draw a card (you begin with five; the first player's first turn draws none, and the second player begins with one more wood and one more stone). Then, in any order: act once with your own figure, use each of your mobs once, play cards and craft while your materials last.
 
 **You act once a turn.** Put your figure down on
 
@@ -17,7 +17,7 @@ You stand there until your next turn. With no guard in that lane, the other side
 |---|---|---|---|
 | Forest | 2 wood | 3 wood | 4 wood |
 | Hills | 2 stone | 2 stone, 1 iron | 2 stone, 2 iron |
-| Cave | 1 iron, 1 redstone | 1 iron, 2 redstone | 1 iron, 1 redstone, 1 diamond |
+| Cave | 1 iron, 1 redstone | 1 iron, 2 redstone | 1 iron, 2 redstone, 1 diamond |
 
 **Workers** mine too, at the depth you have dug, and add something of their own. Each lane is mined once a turn by each side.
 
@@ -44,7 +44,7 @@ Where do I go: for what I lack, for what they are about to do, or where it is sa
 
 ## The five decks
 
-- **Builder**: a village. Workers, walls and buildings that pay every morning; then golems and a Beacon that make every villager a soldier.
+- **Builder**: a village. Workers, walls and buildings that pay every turn; then golems and a Beacon that make every villager a soldier.
 - **Miner**: you do the fighting. Dig deep and fast, come up with a diamond sword and armor, and let the Warden or the Ender Dragon clear the way.
 - **Raider**: monsters for every purpose: creepers through walls, spiders over them, phantoms past the guards, and anything at all into a base left dark.
 - **Compleated Dominion**: hard, cheap bodies, some with oil, that force bad trades until a praetor arrives. Eight oil ends it with the Bed still standing.
