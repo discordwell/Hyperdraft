@@ -9,7 +9,7 @@
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
 import type { ActionDef, ActionId, CardFace, CardUid, CaseDef, EffectSource, EncSim, EnemyId, EnemySlot, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, rngKeys, rollFrom, showAgain, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots } from "../../../../packages/core/src/index.ts";
+import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, rngKeys, rollFrom, showAgain, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
@@ -112,18 +112,20 @@ function comesTo(es: EncSim, e: EnemyState, turns: number, more: number): number
 
 /** How much harder a thing of this push pushes on Hard in this fight: nothing at the front gate, in a room one hand long, or for one that pushes nothing. */
 export function hardPushIn(game: Game, c: Pick<CaseDef, "id" | "act">, push: number): number {
+  const more = cageTuning(game).hardPush[c.act - 1]!;
+  if (push === 0 || more === 0) return 0;
   const { gate, oneHand } = caseDataOf(game, c.id);
-  return push > 0 && gate === undefined && oneHand === undefined ? cageTuning(game).hardPush[c.act - 1]! : 0;
+  return gate === undefined && oneHand === undefined ? more : 0;
 }
 
 /** A thing's own push in this fight: its data's, and what Hard adds. */
 function pushOn(es: EncSim, push: number): number {
   const own = Math.round((push * cageTuning(es.game).pushBps) / 10000);
-  return es.run.difficulty === "hard" ? own + hardPushIn(es.game, { id: es.enc.caseId, act: es.run.act }, push) : own;
+  return es.run.difficulty === "hard" ? own + hardPushIn(es.game, caseDef(es.game.content, es.enc.caseId), push) : own;
 }
 
 /** What a thing's first move hits for, before anything adds to it. */
-export function firstBlow(game: Game, { enemy, opensWith }: Pick<EnemySlot, "enemy" | "opensWith">): number {
+function firstBlow(game: Game, { enemy, opensWith }: Pick<EnemySlot, "enemy" | "opensWith">): number {
   const { pattern } = enemyDef(game.content, enemy);
   const first = opensWith?.[0] ?? pattern.opener[0] ?? (pattern.then.kind === "cycle" ? pattern.then.order[0] : undefined);
   const hits = (pattern.actions.find((a) => a.id === first)?.effect ?? []).flatMap((op) => (op.op === "attack" && typeof op.amount === "number" ? [op.amount * (typeof op.times === "number" ? op.times : 1)] : []));

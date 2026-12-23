@@ -14,7 +14,7 @@ import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
 import { numberWord, rungPays } from "../mechanics/cage/words.ts";
 import type { OneHand, Rung } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
-import { firstBlow, hardPushIn } from "../mechanics/cage/port.ts";
+import { hardPushIn } from "../mechanics/cage/port.ts";
 import { hardMore, share } from "./pack.ts";
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -139,10 +139,6 @@ export function caseParts(game: Game, caseId: string): OwnPart[] {
   const hiders = [...hidersIn(game, caseId)];
   if (hiders.length > 0) room.push(`${cap(and(hiders.map((h) => thingSaid(game, h))))} ${hiders.length === 1 ? "hides" : "hide"} here: its intent shows once a card is aimed at it.`);
   room.push(...callsIn(game, c));
-  for (const slot of (c.hardWaves ?? []).flatMap((w) => [...w.enemies])) {
-    const hit = firstBlow(game, slot);
-    room.push(`On Hard, ${aName(enemyOf(game, slot.enemy)!.name)} stands at the door from turn one${hit === 0 ? "" : `, with its first hit, ${hit}, over it`}. It comes in as turn two starts, or as soon as everything here is shut in.`);
-  }
   if (data.queue === true) {
     const last = (data.calls ?? []).map((id) => aName(enemyOf(game, id)?.name ?? id));
     room.push(

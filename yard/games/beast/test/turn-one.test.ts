@@ -16,8 +16,8 @@ import { act, edit, flat, putIn } from "./helpers/cage-fixture.ts";
 // What stands in a room one hand long is asleep, and hits nobody (test/one-hand.test.ts).
 const DEALT = ACT_ONE_PIECES.filter((p) => p.kind !== "probe" && p.oneHand === undefined);
 
-const enter = (key: string, difficulty: Difficulty): GameState =>
-  encounterState(game, { caseId: pieceCaseId({ key }), difficulty, soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: false, tier: 0 })), relics: [], flags: [], hp: 70 }, 1);
+const enter = (key: string, difficulty: Difficulty, hp = 70): GameState =>
+  encounterState(game, { caseId: pieceCaseId({ key }), difficulty, soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: false, tier: 0 })), relics: [], flags: [], hp }, 1);
 const view = (s: GameState): EncounterView => {
   const { screen } = observe(game, s);
   if (screen.view !== "encounter") throw new Error("the fight is over");
@@ -220,7 +220,8 @@ describe.each(["regular", "hard"] as const)("SCP-079's room and SCP-682's on %s"
 describe.each(["regular", "hard"] as const)("Over the Fence on %s", (difficulty) => {
   it("hits with one on turn one and with both on turn two, the bigger blow said a turn ahead", () => {
     const hits: number[][] = [];
-    let s = enter("a3_fence", difficulty);
+    // Health for four turns with no Block, the guard at the door on Hard hitting too.
+    let s = enter("a3_fence", difficulty, 140);
     for (let t = 0; t < 4; t++) {
       const said = signs(s);
       const hp = s.run.hp;

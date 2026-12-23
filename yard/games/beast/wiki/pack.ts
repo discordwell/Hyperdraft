@@ -92,8 +92,8 @@ export const hardMore: readonly string[] = (() => {
   const pushes = [...new Set(cases.map((c) => hardPushIn(game, c, 1)))].filter((n) => n > 0).sort();
   const doors = cases.filter((c) => c.hardWaves !== undefined);
   return [
-    ...pushes.map((n) => `In every fight of ${acts(cases.filter((c) => hardPushIn(game, c, 1) === n))} but the front gate's, each thing that pushes the bars pushes ${n} harder.`),
-    ...(doors.length === 0 ? [] : [`In most fights of ${acts(doors)} one more stands at the door from turn one, with what it first hits for over it. It comes in as turn two starts, or as soon as everything here is shut in.`]),
+    ...pushes.map((n) => `In the fights of ${acts(cases.filter((c) => hardPushIn(game, c, 1) === n))}, each thing that pushes the bars pushes ${n} harder. It doesn't at the front gate, or in a room one hand long.`),
+    ...(doors.length === 0 ? [] : [`In most fights of ${acts(doors)} one more stands at the door from turn one, with what it first hits for over it. It comes in as turn two starts, or as soon as the others are shut in.`]),
   ];
 })();
 /** The card a deck starts with on Hard. */
