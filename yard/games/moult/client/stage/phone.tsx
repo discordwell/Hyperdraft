@@ -37,7 +37,7 @@ const TAP = PHONE.tap;
 const PLATE_H = 50;
 /** The same where the page is narrow and the health's bar goes under its number. */
 const PLATE_TALL = 60;
-const INTENT_H = 30;
+const INTENT_H = 33;
 
 /** UNDO over END TURN, each a thumb high; and the row her energy and her piles stand in. */
 const END_H = 2 * TAP + 6;
@@ -113,7 +113,7 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
     return { ...e, height, before, wide: before + behind };
   });
   // Each has its slot, no narrower than its plate reads at; what it reaches past that is behind its neighbour, never pressed as it.
-  const gap = 4, room = p.foes.w - gap * (row.length - 1), least = Math.min(104, room / Math.max(1, row.length));
+  const gap = 4, room = p.foes.w - gap * (row.length - 1), least = Math.min(136, room / Math.max(1, row.length));
   const want = sized.map((e) => Math.max(least, e.wide)), over = want.reduce((n, w) => n + w, 0) - room, spare = want.reduce((n, w) => n + w - least, 0);
   const slots = want.map((w) => (over <= 0 ? w : w - (over * (w - least)) / Math.max(1, spare)));
   let x = p.foes.x + Math.max(0, -over) * (row.length === 1 ? 0.5 : 0.6);
@@ -217,7 +217,7 @@ export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandC
 /** The sizes of what fight.tsx draws for a desk. */
 export function PhoneSheet(props: { readonly box: DesignBox; readonly foes: number }): ReactNode {
   const p = partsOf(props.box.size), slot = Math.floor(p.foes.w / Math.max(1, props.foes)) - 4;
-  const F = '[data-form="phone"] [data-region="fight"]', tight = slot < 116;
+  const F = '[data-form="phone"] [data-region="fight"]', tight = slot < 128;
   return (
     <style>{`
 ${F} [data-status], ${F} [data-chip-glyph] { min-width: 0 !important; min-height: 0 !important; margin: 0 !important; }
@@ -233,7 +233,7 @@ ${tight ? `${F} [data-plate-owner="enemy"] { padding: 0 4px 2px !important; }
 ${F} [data-plate-owner="enemy"] > span { gap: 1px 3px !important; }
 ${F} [data-plate-owner="enemy"] > span > .display { font-size: 16px !important; line-height: 1.1 !important; }
 ${F} [data-plate-owner="enemy"] [data-hp-bar] { height: 6px !important; }` : ""}
-${F} [data-hp-bar] { min-width: 20px; height: 10px !important; }
+${F} [data-hp-bar] { flex: 1 1 24px !important; min-width: 20px !important; height: 10px !important; }
 ${F} [data-intent-of] { flex-wrap: wrap; justify-content: center; gap: 2px !important; width: max-content; max-width: ${slot}px; scale: none !important; }
 ${F} [data-intent-of][style*="outline"] { outline-width: 2px !important; outline-offset: 2px !important; box-shadow: 0 0 0 5px var(--paper) !important; }
 ${F} span:has(> [data-region="other-blow"]) { left: 50% !important; bottom: auto !important; top: calc(100% + 3px) !important; translate: -50% 0 !important; }
