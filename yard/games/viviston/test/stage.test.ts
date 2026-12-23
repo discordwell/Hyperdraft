@@ -2269,6 +2269,15 @@ test("in the new look the ring with its number says what catches a ship, it fill
   }
 });
 
+// "The red 10/12 beside a caught ship I took for now; it is next turn's" (a stranger who played it, 2026-12-23).
+test("in the new look what a hold falls to next turn stands after an arrow behind what it is now, and smaller", async () => {
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
+    rests = painted = whole = true; const stage = up(w, h, phone), s = board({ hand: ["greatArm:7", "palm:3"], foes: [{ kind: "wrecker", hull: 90, acts: [] }], on: { a0: "f1" }, turn: 1 }); await lies(stage, s);
+    const [now, then] = ["7/7", "→6/7"].map((q) => written.find((x) => x.s === q)); expect([now?.s, then?.s], `${w}`).toEqual(["7/7", "→6/7"]); expect(then!.px).toBeLessThan(now!.px); expect(then!.x).toBeGreaterThan(now!.x + now!.w);
+    expect(clashes(), `${w}`).toEqual([]); stage.dispose();
+  }
+});
+
 // "What is blunt takes the blood at once and leaves no wound" (asked for so, 2026-12-23).
 test("in the new look a blow with an edge and a blunt one have a sign each, and of the blunt one nothing stays on her: it pushes her, and what it takes falls into her blood", async () => {
   const has = (icon: "edge" | "block"): boolean => ICONS[icon].every(([d]) => drawn.has(d));

@@ -225,7 +225,7 @@ function kindFaults({ stops }: Chart, days: Days, groups: Book["groups"], act: n
   const by = new Map(stops.map((s) => [s.id, s]));
   const boss = stops.length - 1;
   const [from, back] = [days[0] as readonly number[], days[boss] as readonly number[]];
-  for (const { to } of (stops[0] as Stop).lanes) if (by.get(to)?.kind === "hard") out.push(`${to} is no first stop`);
+  for (const { to } of (stops[0] as Stop).lanes) if (FIGHTS_FIRST(act) ? by.get(to)?.kind !== "fight" : by.get(to)?.kind === "hard") out.push(`${to} is no first stop`);
   for (const id of gentle(stops, act, days)) {
     const s = by.get(id) as Stop;
     if (s.kind === "fight" && s.group !== null && groups[s.group]?.soft !== true) out.push(`${id} is no early fight`);
@@ -295,6 +295,20 @@ function roundTrip(days: Days): number {
   return way.reduce((sum, x, i) => (i === 0 ? 0 : sum + d(way[i - 1] as number, x)), 0);
 }
 
+/** A run begins with a fight, whichever way she goes: somebody new had to choose a person, a find and wares by words that nothing had shown them yet (asked for so, 2026-12-23). */
+const FIGHTS_FIRST = (act: number): boolean => act === 1;
+/** The kinds as they came, but with a fight at each of the stops named; null: there are too few. */
+function fightsAt(kinds: readonly StopKind[], at: readonly number[]): StopKind[] | null {
+  const out = [...kinds], spare = out.flatMap((k, i) => (k === "fight" && !at.includes(i) ? [i] : []));
+  for (const i of at) {
+    if (out[i] === "fight") continue;
+    const from = spare.pop();
+    if (from === undefined) return null;
+    [out[i], out[from]] = ["fight", out[i] as StopKind];
+  }
+  return out;
+}
+
 /** What stands in an act: every kind as often as the numbers say, and a few more of the kinds that vary. */
 function manifest(d: Die, numbers: Numbers): StopKind[] {
   const out = Object.entries(numbers.stops).flatMap(([kind, n]) => Array.from({ length: n }, () => kind as StopKind));
@@ -318,7 +332,8 @@ export function drawChart(d: Die, book: Pick<Book, "groups" | "numbers">, act: n
     const days = daysOver({ stops });
     if (waterFaults(days).length > 0) continue;
     for (let j = 0; j < TRIES.kinds; j++) {
-      const order = some(d, kinds, kinds.length);
+      const drawn = some(d, kinds, kinds.length), order = FIGHTS_FIRST(act) ? fightsAt(drawn, (stops[0] as Stop).lanes.map((l) => stops.findIndex((s) => s.id === l.to) - 1)) : drawn;
+      if (order === null) break;
       const placed = stops.map((s, k): Stop => (s.kind === "gate" || s.kind === "boss" ? s : { ...s, kind: order[k - 1] as StopKind }));
       const first = gentle(placed, act, days);
       const needSoft = placed.filter((s) => s.kind === "fight" && first.has(s.id)).length;

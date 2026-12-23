@@ -2,7 +2,7 @@
 
 import { expect, test } from "vitest";
 import { can, cubiclesIn, keys, lay, racksIn, step } from "../fight/engine.ts";
-import { K, board } from "./board.ts";
+import { K, board, press, stowKey } from "./board.ts";
 import { BAYS, bayAt, cargoIn, cradlesOf, cubiclesOf, isMachine } from "../rules/cubicles.ts";
 import { FLANK } from "../look/flank.ts";
 
@@ -72,7 +72,7 @@ test("any container of a bay can be taken; its cubicle stays its own, and back i
     const taken = step(K, s, `grab:a0:${x.id}`).state, others = racksIn(taken);
     expect(taken.things.find((y) => y.id === x.id)!.home).toBe(null);
     for (const y of s.things) if (y.id !== x.id) expect(others.get(y.id)).toBe(at.get(y.id));
-    const back = step(K, taken, "drop:a0").state;
+    const back = press(taken, stowKey(taken, x.id));
     expect(racksIn(back).get(x.id)).toBe(at.get(x.id));
   }
 });

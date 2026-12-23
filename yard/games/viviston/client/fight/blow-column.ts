@@ -1,6 +1,6 @@
-// Where the numbers of the blows stand that land on her: between two hatches there is room for one column, and those of one place stand in it under one another, each with its mark over it. Where they do not fit all of that column are made smaller (asked for so, 2026-12-23).
+// Where the numbers of the blows stand that land on her: between two bays there is room for one column, and those of one place stand in it under one another, each with its mark over it. Where they do not fit all of that column are made smaller (asked for so, 2026-12-23).
 
-/** The free hide over the place where blows land, by its middle: between two hatches, from her strip up to her back. */
+/** The free hide over the place where blows land, by its middle: between two bays, from her strip up to her back. */
 export type Free = { readonly x: number; readonly y: number; readonly wide: number; readonly high: number };
 /** One blow. `text`: its number; `low`: how much stands under that for words of its own, as a part of its height. */
 export type Blow = { readonly rib: number; readonly text: string; readonly low: number };

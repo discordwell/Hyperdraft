@@ -92,8 +92,8 @@ test("a run saved while somebody was coming aboard asks first", () => {
   expect(s.people).toEqual([]);
 });
 
-// 2026-12-23: eight people got other rules. What the old ones had noted in a fight is still there, and says nothing any more.
-const ANEW = ["agnieszka", "ifeoma", "sixtieth", "lunt", "bernadette", "norm", "lucian", "maud"];
+// 2026-12-23: these people got other rules. What the old ones had noted in a fight is still there, and says nothing any more.
+const ANEW = ["agnieszka", "ifeoma", "sixtieth", "lunt", "bernadette", "norm", "lucian", "maud", "usher", "fatoumata", "abernathys"];
 const NOTED = { "agnieszka.at": "3:1", "ifeoma.up": 1, "lunt.on": "f1", "bernadette.first": "0:f1" };
 test.each(ANEW)("a run saved with %s aboard goes on, on the chart and in the middle of a fight", (id) => {
   for (const what of ["1 chart", "3 fight boss late"]) {
@@ -198,9 +198,10 @@ test("one that names what is no longer there is refused, whatever it is", () => 
   expect(opened({} as RunState).kind).toBe("stale");
 });
 
-// Parts off the ships with new rules since 23 December 2026, with what their old rules had left behind in a fight.
+// Parts with new rules since 23 December 2026, with what their old rules had left behind in a fight.
 // The Reprisal is among them: for some hours of that day it had another rule, and a fight can have been saved under it.
-const REMADE = ["goodSilver", "politeCough", "looseOne", "halfABridge", "bigLoudOne", "dinnerGong", "longNose", "dogLead", "doorstop", "bagOfBolts"];
+const REMADE = ["goodSilver", "politeCough", "looseOne", "halfABridge", "bigLoudOne", "dinnerGong", "longNose", "dogLead", "doorstop", "bagOfBolts", "coatHooks", "holdStill", "pouch", "itchyPalm",
+  "everybodyPull", "idleHands", "handMeDown", "bootScraper", "churchOrgan"];
 const LEFT = { swung: 3, struck: 1, rung: 2, "hush f2": 3, quick: 0, carrying: 0, cuts: 2, cut: 3 };
 test.each([null, "own", "metal"] as const)("a run saved with the parts of old rules in play, and one of their throws in the air, goes on: %s", (way) => {
   for (const by of [0, 4]) {

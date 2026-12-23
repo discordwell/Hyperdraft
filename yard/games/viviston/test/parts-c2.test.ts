@@ -8,7 +8,7 @@ import { resultOf } from "../fight/door.ts";
 import { start } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
 import type { Rank } from "../rules/types.ts";
-import { allowed, ask, board as laid, K, press, type Board } from "./board.ts";
+import { allowed, ask, board as laid, K, press, stowKey, type Board } from "./board.ts";
 
 type Shot = { readonly rib: number; readonly n: number; readonly t?: string; readonly in?: number };
 type Post = { readonly hull?: number; readonly pull?: number; readonly shots?: readonly Shot[] };
@@ -355,9 +355,10 @@ describe("Church Organ", () => {
     expect([hull(broke, "f2"), back(broke), broke.things.filter((x) => x.kind === "crate").map((x) => x.n)]).toEqual([100 - 14, 3, [7, 7, 7]]);
     expect(back(s("+own", 60))).toBe(0);
   });
-  it("Encore: what her other hands hold flies as well", () => {
-    const s = press(board({ hand: ["churchOrgan+metal", "palm"], foes: [{}], crates: 3 }), "grab:a0:c0", "grab:a1:c1", "end", "throw:c0:f1");
-    expect([hull(s, "f1"), arm(s, "a1")?.on, s.things.length]).toEqual([100 - 21, null, 0]);
+  it("grown with metal: every wreck in her bays flies too, twice as large", () => {
+    const s = board({ hand: ["churchOrgan+metal", "palm"], foes: [{}], crates: 2, things: [{ kind: "wreck", n: 5, in: "a1" }] }), k = s.things.find((x) => x.kind === "wreck")!.id;
+    const t = press(press(s, "grab:a0:c0", stowKey(s, k)), "end", "throw:c0:f1");
+    expect([hull(t, "f1"), t.things.length]).toEqual([100 - 7 - 7 - 10, 0]);
   });
 });
 

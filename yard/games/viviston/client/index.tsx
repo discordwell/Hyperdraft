@@ -133,6 +133,7 @@ const Reward: View<Shape> = (props) => {
   return page.ask === "wrecks" ? (wanted ? <HeldPage {...props} /> : AT_HER.hands[props.box.form ?? "desk"] ? <HandsPage {...props} /> : <WrecksPage {...props} />) : page.ask === "arm" ? (wanted && !isPhone(props.box) ? <NewArmPage {...props} /> : <ArmPage {...props} />) : wanted ? <GrowPage {...props} /> : <PartsPage {...props} />;
 };
 
+const asked = new URLSearchParams(globalThis.location?.search ?? ""), TRIAL = asked.has("trial") || asked.has("hands");
 const glyphs: GlyphSet = {};
 const NOTHING = "<svg xmlns='http://www.w3.org/2000/svg'/>";
 
@@ -146,7 +147,8 @@ export default defineGame<Shape>({
   hooks: null,
   forms: ["desk", "phone"],
   fillsWindow: true,
-  opensOn: "look",
+  // The page opens on its title, for everybody; the trial stands behind its word in the address (asked for so, 2026-12-23).
+  ...(TRIAL ? { opensOn: "look" } : {}),
   words: { title: TITLE, hook: TITLE_WORDS.hook, drawers: {}, keywords: {}, hard: TITLE_WORDS.hard.line, regular: TITLE_WORDS.regular.line },
   art: { picture: () => null, figure: () => null, standIn: () => () => NOTHING },
   stage: { poses: () => ["idle"], looks: () => ({ hit: "none", defeat: "fade" }), backdrop: () => ({ drawn: () => NOTHING }), pool: null },
