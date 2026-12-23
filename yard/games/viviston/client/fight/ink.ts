@@ -25,6 +25,14 @@ export function write(g: CanvasRenderingContext2D, text: string | number, x: num
   g.fillStyle = color;
   g.fillText(String(text), x, y);
 }
+/** A number that the act in the hand would change, as it is then: on a dark plate, like the word at the pointer; every other number stands as it stood (asked for so, 2026-12-23). */
+export function plated(g: CanvasRenderingContext2D, text: string, x: number, y: number, px: number, color: string, align: CanvasTextAlign = "center", face: Face = "serif"): void {
+  g.font = font(px, face);
+  const wide = g.measureText(text).width, left = align === "left" ? x : align === "right" ? x - wide : x - wide / 2, pad = 0.26 * px;
+  g.fillStyle = "rgba(13,23,25,.92)"; g.strokeStyle = color; g.lineWidth = Math.max(1.2, 0.055 * px);
+  g.beginPath(); g.roundRect(left - pad, y - 0.62 * px, wide + 2 * pad, 1.24 * px, 0.32 * px); g.fill(); g.stroke();
+  write(g, text, x, y, px, color, align, face);
+}
 
 const folded = new Map<string, readonly string[]>();
 /** The text in lines no wider than `w`. */

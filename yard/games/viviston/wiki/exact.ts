@@ -400,7 +400,7 @@ export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
   colin: "By 1 on the first turn, by 2 on the second, and so on, before anything bleeds. Of two as large, the one further left. A wound that closes so in a hand has closed in that hand.",
   esperanza: "When a part grows further, the same part joins once more, not grown further. If no rack is empty, you choose what is cut loose for it, as always. Since she does nothing in a fight, no hand can hold her there.",
   szabo: "At each wreck you then have two choices: graft it, or eat and strip it. The half is rounded up.",
-  petty: "When the fight is won, whether a hand is on the wound or not.",
+  petty: "A wound opens when a blow, or something of ours, gets through to that rib for the first time in the fight. A wound that is there and gets larger is not a new one, and a rib that has paid once pays no more. The container is one like any other until the fight ends: it can be held, thrown and moved.",
   luis: "Again each time it slips. The hand stays in its place, rested, and one fewer is drawn. A Hauling Hook stays in its place too, and is no use for a turn.",
   agnieszka: "Any hand, however small its grip. It is asked after the squeeze, as the wounds bleed. A hand that slips does so later, so the wound does not bleed that turn.",
   abernathys: "As the turn ends, before what has drifted long enough goes. It comes back as a whole container, whatever number it had.",
@@ -408,7 +408,7 @@ export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
   lucian: "Every blow of a ship that turn goes to it, wherever it was aimed, whatever becomes of the hand; missiles that come down that turn, too. A ship that is caught strikes nobody, not itself either. What burns us still reaches us. Once it is broken, the others strike you again.",
   fatoumata: "A missile or a plate is not asked. If a container and a wreck are equally small, she takes the wreck.",
   warden: "Missiles too. The page does not let you put anything in front of that rib.",
-  sunny: "Her blood when the fight began, less her blood at its end.",
+  sunny: "In every fight, those at the end of an act too. A fight that ends within a turn is won on that turn. If you have no container, nothing is taken.",
   junho: "The first empty hand from the left that has not let go and has had no act this turn. The catch is his act and not the hand's, so that hand can throw at once. If there is none, any other empty hand gets it, and throws next turn at the earliest: but never the hand we have just opened to be rid of it, and never one without grip. If there is no hand for it, it drifts, and does not grow.",
   wiebke: "One in each of the two strongest hands. Half of the number, rounded up. Each of them pays like a whole one.",
   norm: "Each hand gives what it would give as the turn ends, and gives it again then. A hand that holds more than one ship or wound squeezes them all. Every ship that the throw hits is shoved, but not the one that is thrown.",
@@ -426,7 +426,7 @@ export const EXACT_ARMS: Readonly<Record<string, string>> = {
   nightWatch: "The second time with the grip it has then, before it tires. If it holds nothing any more, it does not squeeze again.",
   backDoor: "At each draw, if it is free. Of the hands that were spent at the same time, the one furthest right. If there is none, one comes from the deck.",
   redArm: "It is asked when hands are drawn. A hand that is still holding something there stays.",
-  crane: "A hand that takes two places goes there by itself when it is drawn and the Great Shoulder is free. It also takes only this one place if you move it there.",
+  crane: "Its second act can be any act, on the same ship, wound or container too, or a throw of what it has just taken. When it lets go, its turn is over. An act that The Harrow puts off is not followed by a second. A hand that takes two places goes there by itself when it is drawn and the Great Shoulder is free. It also takes only this one place if you move it there.",
 };
 
 /** "Fires harder", said of the ships of one row. */

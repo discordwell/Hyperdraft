@@ -160,14 +160,20 @@ export const PEOPLE = {
   },
   petty: {
     tier: "plain", looks: "spine",
+    // His words: asked for so by the lead, 2026-12-23.
     fight: rule({
-      n: { least: 8 }, text: "Each wound of {least} or more that is left when a fight ends gives a container.",
+      n: {}, text: "The first wound on each rib pays at once: a container as large as the wound, in front of that rib.",
       on: {
-        fightEnd: (c, _a, n) => {
-          const pay = c.s.wounds.filter((w) => w.n >= n.least).length;
-          if (pay > 0) c.earn({ v: "containers", n: pay });
+        wounded: (c, _a, _n, rib, x) => {
+          const paid = Number(c.noted("petty", `rib${rib}`) ?? 0);
+          if (paid > c.holders("qpetty").length) return;
+          c.note("petty", `rib${rib}`, paid + 1);
+          const box = c.crate({ rib, stands: true });
+          c.grow(box, x - box.n);
+          c.memo(box, "petty", 1);
         },
       },
+      asks: { text: "What is left of these when the fight ends, he takes back.", on: { fightEnd: (c) => { for (const x of c.s.things) if (x.memo["petty"] === 1) c.pays(x, 0); } } },
     }),
   },
   luis: {
@@ -281,12 +287,9 @@ export const PEOPLE = {
   sunny: {
     tier: "plain", looks: "lamp",
     fight: rule({
-      n: { x: 20, pay: 2, take: 1 }, text: "A fight that costs {x} blood or more gives {pay:word} containers.",
-      on: {
-        fightStart: (c) => c.note("sunny", "blood", c.s.blood),
-        fightEnd: (c, _a, n) => { if (Number(c.noted("sunny", "blood")) - c.s.blood >= n.x) c.earn({ v: "containers", n: n.pay }); },
-      },
-      asks: { text: "A fight that costs no blood takes {take:word} container away.", on: { fightEnd: (c, _a, n) => { if (Number(c.noted("sunny", "blood")) <= c.s.blood) c.earn({ v: "pay", n: n.take }); } } },
+      n: { by: 3, pay: 2, late: 6, take: 1 }, text: "A fight won by the end of the {by:nth} turn gives {pay:word} containers.",
+      on: { fightEnd: (c, _a, n) => { if (c.s.turn <= n.by) c.earn({ v: "containers", n: n.pay }); } },
+      asks: { text: "One that is not won by the end of the {late:nth} takes {take:word} away.", on: { fightEnd: (c, _a, n) => { if (c.s.turn > n.late) c.earn({ v: "pay", n: n.take }); } } },
     }),
   },
   junho: {
