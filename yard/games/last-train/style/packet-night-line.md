@@ -412,7 +412,7 @@ Only the yard's own, in `yard/tools/art`. No new pipeline.
 | The finals and their manifest | `pnpm art:finals --game last-train` |
 | The composed screens | `python3 art-runs/yard-last-train/style/night-line/compose/screens.py` |
 | The references | `node art-runs/yard-last-train/style/night-line/compose/refs.mts` |
-| The checks | `pnpm yard art check <folder> --game last-train`; `pnpm yard check --stage T6 --game last-train`; `python3 art-runs/yard-last-train/style/night-line/compose/test_style.py` |
+| The checks | `pnpm yard art check <folder> --game last-train`; `python3 art-runs/yard-last-train/style/night-line/compose/test_style.py` |
 
 A vehicle's picture is asked for in a vehicle's own words (the art tables' `vehicles`): the catalog's figure grammar
 says "character" and "person". A car is painted from the coal car, passed by path, so the train is one train.

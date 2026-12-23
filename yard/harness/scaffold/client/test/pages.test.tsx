@@ -1,4 +1,4 @@
-// The generated sweep of this client's pages (packages/shell/node/sweep.tsx; WHY.md asks 7 and 8), with no code of the
+// The generated sweep of this client's pages (packages/shell/node/sweep.tsx), with no code of the
 // game's own: every card kind of the pack, drawn in hand, laid or played, and offered. Here, as a unit test, in the
 // pack's first place at the narrow size.
 //

@@ -1,4 +1,4 @@
-// The game's plan as data, for the checks that read one (harness/checks/types.ts `Plan`): its rules as promises, the words
+// The game's plan as data, for the checks that read one (packages/lint/src/types.ts `Plan`): its rules as promises, the words
 // a card says each count with, and how much of everything there is. What the pack holds is counted from the pack.
 
 import type { Plan } from "../../../packages/lint/src/types.ts";

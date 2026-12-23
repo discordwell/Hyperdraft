@@ -1,4 +1,4 @@
-// The chunk command of only-skating's forks job (bible/forks.json `job`; the probes stage runs it, harness/jobs/T5.job.ts):
+// The chunk command of only-skating's forks job (bible/forks.json `job`):
 // one arm of one fork on its population, for the fork's players, on a range of a seed pool.
 //
 //   node games/only-skating/players/forks.ts --fork <id> --arm <name> --pool dev --from <n> --to <n> --workers <n> [--out <file>] [--lift <file>]

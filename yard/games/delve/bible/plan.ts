@@ -1,6 +1,6 @@
 // Delve's plan as data (DESIGN 6.1; T4's first step): what the mechanic stage decided, from section 17 of
 // `docs/yard/delve/mechanic/synthesis.md` and its promises in 16.2. It is the one place the checks read the game's plan
-// (`harness/cmd/check.ts` `planPath`); `mechanic.contract` reads it beside the two modules.
+// (packages/lint); `mechanic.contract` reads it beside the two modules.
 //
 // No identifier here carries the title or the hook (LN12): the modules are `course` and `noise`.
 //

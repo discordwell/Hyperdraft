@@ -1,5 +1,5 @@
 // Every choice Beast's cards and trophies can make the engine wait on has a way to answer it on the page, in the text
-// game and from the sim's players (harness/checks/page/choices.tsx). Regression (the owner, 2026-12-20, on the hosted
+// game and from the sim's players (packages/shell/node/choices.tsx). Regression (the owner, 2026-12-20, on the hosted
 // build): Sneak Peek's look paused the fight, the fight page drew nothing to answer it, and the run waited for good.
 // From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/choices.test.tsx

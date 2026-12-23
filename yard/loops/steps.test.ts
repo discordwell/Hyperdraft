@@ -12,8 +12,7 @@ let dir = "";
 const saved = { ...process.env };
 
 beforeEach(() => {
-  // What `finish` and a step print is the loop's own words, which the loop reads in its step's output: kept out of it
-  // (loops/steps-quiet.test.ts).
+  // What `finish` and a step print is the loop's own words, which the loop reads in its step's output: kept out of it.
   vi.spyOn(console, "log").mockImplementation(() => undefined);
   dir = testDir("yard-steps-lock-");
   process.env["YARD_LOCK_DIR"] = dir;

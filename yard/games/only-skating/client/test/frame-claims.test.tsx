@@ -1,4 +1,4 @@
-// The generated sweep (harness/checks/page/sweep.tsx) reads the claims on the page of each of this client's scripted
+// The generated sweep (packages/shell/node/sweep.tsx) reads the claims on the page of each of this client's scripted
 // frames, each placed as the graphics loop places it, and holds each to its action's step. Regression (ask
 // T7-sweep-press, the third game's slice, 2026-12-11): a claim on a press the game's own staging sets (a door set to
 // shut) was never read, so a verifier dropped one and every claim still held. Here a claim drawn only once a frame is

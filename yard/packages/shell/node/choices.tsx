@@ -16,9 +16,9 @@
 //   (core's window) with the rest. Regression (the check of Beast's look, 2026-12-20): every client counted the unseen
 //   cards alone, so the cards Sneak Peek kept on top were counted nowhere and a pile of five read 0.
 //
-// It lives with the page checks, beside the sweep: it builds the pack's states with the chassis, which the shell never
-// imports. A client's unit test reads it (games/beast/client/test/choices.test.tsx), and so does the harness's test
-// over every game the shell draws (harness/test/choice-screens.test.ts).
+// It lives beside the sweep: it builds the pack's states with the chassis, which the shell never
+// imports. A client's unit test reads it (games/beast/client/test/choices.test.tsx), and so does the shell's
+// over every game it draws (packages/shell/test/choice-screens.test.ts).
 
 import type { CardDef, CaseDef, Game, GameState, LegalAction } from "../../core/src/index.ts";
 import { legalAction, legalActions, observe, step } from "../../core/src/index.ts";

@@ -1,6 +1,5 @@
 // Beast's story as data (DESIGN 6.2, 8.1): what stage T2 decided, written from
-// `docs/yard/beast/story/synthesis.md`. The story checks of `packages/lint/src/story` read it
-// (harness/checks/story/). Section numbers are synthesis.md's.
+// `docs/yard/beast/story/synthesis.md`. The story checks of `packages/lint/src/story` read it. Section numbers are synthesis.md's.
 //
 // Every key here names a role, never the title, the hook or a person's name, so a name changes in one place: people
 // are roles (`player`, `villain`, `keeper`, `runner`, `boss-1`), facts are the part they play (`hook.doors`,

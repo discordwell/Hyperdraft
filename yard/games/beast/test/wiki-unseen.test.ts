@@ -1,5 +1,5 @@
 // The wiki's unseen makers (wiki/terms.ts `reading.unseen`; the YARD kit's design 2.6): cards and trophies a term lists as
-// making it, whose moment the engine's probe (harness/checks/wiki/makers-probe.ts) never reaches, played here on the real
+// making it, whose moment the engine's probe never reaches, played here on the real
 // game: a fight of the pack entered as core enters one, the card played through core's own steps (its asks answered),
 // the trophy held against the same fight without it. Each entry with a play here must leave the
 // term's count (or Block) higher, or the term's makes list is wrong; the entries with no play yet are counted below.

@@ -28,7 +28,7 @@ function gang(deck: readonly CardKey[], order: readonly number[]): GameState {
   return state;
 }
 
-/** The health a step took off foes, by the source the balance read credits it to (harness/stop/balance.ts `walkStep`). */
+/** The health a step took off foes, by the source it is credited to. */
 function credited(s: GameState, key: string): Record<string, number> {
   const legal = legalAction(game, s, key);
   if (legal === null) throw new Error(`${key} is not legal`);

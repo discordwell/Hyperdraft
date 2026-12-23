@@ -1,6 +1,6 @@
 // The cage's plan as data (DESIGN 6.1; T4's first step): what the mechanic stage decided, from section 21 of
 // `docs/yard/beast/mechanic/synthesis.md` (round 5) and its promises in 20.2. It is the one place the checks read the
-// game's plan (`harness/cmd/check.ts` `planPath`); `mechanic.contract` reads it beside the two modules,
+// game's plan; `mechanic.contract` reads it beside the two modules,
 // `mechanic.scales-said` reads `scalesSaid` against every card's words, and `engine.promise-examples` reads `promises`.
 //
 // No identifier here carries the title or the hook (LN12): the modules are `cage` and `dare`. Round 1's pen plan is

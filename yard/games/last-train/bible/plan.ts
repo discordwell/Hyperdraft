@@ -1,6 +1,6 @@
 // The train's plan as data (DESIGN 6.1; T4's first step): what the mechanic stage decided, from section 12 of
 // `docs/yard/last-train/mechanic/synthesis.md` and its promises in 12.2, with what the late notes placed at T4 added
-// (LN284 to LN286). It is the one place the checks read the game's plan (`harness/cmd/check.ts` `planPath`);
+// (LN284 to LN286). It is the one place the checks read the game's plan;
 // `mechanic.contract` reads it beside the two modules, `mechanic.scales-said` reads `scalesSaid` against every card's
 // words, and `engine.promise-examples` reads `promises`.
 //
