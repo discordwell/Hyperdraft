@@ -13,12 +13,16 @@ const url = (w: number, h: number, body: string, more = ""): string => `url("${s
 const whole = (w: number, h: number) => ` width="${w}" height="${h}"`;
 const stretched = ' preserveAspectRatio="none"';
 
-/** A flame, a tongue of it at its left: what a card costs is written in one, and the energy left is so many of them. */
+/** A flame, a tongue of it at its left: the energy left is so many of them, each on its wick by the hand. */
 const FLAME = "M17.500 .8C17 6 27.500 13 29 23.500C30.200 33 24 39.200 15.600 39.200C7.200 39.200 1 33.300 1.800 24.500C2.300 19.500 5.200 17 5.600 11.500C8.200 13.200 9.600 15.400 10.200 18C14.200 13.500 18.200 7.500 17.500 .8Z";
 const HEART = "M16.800 13.500C17.200 18.500 23.600 21.500 23.600 28.800A8.200 8.400 0 0 1 7.200 28.800C7.200 25.500 8.600 24 9 21.500C10.400 22.300 11 23.200 11.400 24.400C14 21.500 16.900 18 16.800 13.500Z";
 
-const burning = url(31, 40, `<defs><linearGradient id="f" x2="0" y2="1"><stop stop-color="#f5962c"/><stop offset=".6" stop-color="#ffb347"/><stop offset="1" stop-color="#ffc766"/></linearGradient></defs><path d="${FLAME}" fill="url(#f)" stroke="#8f4d12" stroke-width="1.300" stroke-linejoin="round"/><circle cx="15.600" cy="28" r="9.800" fill="#fff0c4"/>`, whole(31, 40));
-const unlit = url(31, 40, `<path d="${FLAME}" fill="#0c1c33" stroke="#8fb0c4" stroke-width="1.500" stroke-linejoin="round" stroke-dasharray="3 2.400"/>`, whole(31, 40));
+/** What a card costs is written on a candle, as the energy that pays for it stands in candles by the hand: a flame alone is Flame, which is damage ("The cost on a card is a flame ... I thought: two more energy", a stranger, 2026-12-23). */
+const WAX = "M3.500 16.500C3.500 13.800 9 12.600 15.500 12.600S27.500 13.800 27.500 16.500V36.500C27.500 38.200 22 39.300 15.500 39.300S3.500 38.200 3.500 36.500Z";
+const RUNS = "M3.500 16.500C3.500 13.800 9 12.600 15.500 12.600S27.500 13.800 27.500 16.500C27.500 18 27 21.600 25.700 21.600S24.300 18.600 22.600 18.500 20.500 17.900 15.500 18 8.600 18.100 7.900 18.900 7.300 25 5.600 25 3.500 19.500 3.500 16.500Z";
+const TONGUE = "M15.500 .6C16 3.400 19.600 5.200 19.600 9A4.100 4.200 0 0 1 11.400 9C11.400 6.400 14.600 4.400 15.500 .6Z";
+const burning = url(31, 40, `<defs><linearGradient id="w"><stop stop-color="#d9b878"/><stop offset=".22" stop-color="#fbeecb"/><stop offset=".7" stop-color="#f6e2b2"/><stop offset="1" stop-color="#b98f52"/></linearGradient><linearGradient id="f" x2="0" y2="1"><stop stop-color="#ff9d33"/><stop offset=".6" stop-color="#ffd272"/><stop offset="1" stop-color="#fff3cf"/></linearGradient></defs><path d="${WAX}" fill="url(#w)" stroke="#6b4a20" stroke-width="1.200"/><path d="${RUNS}" fill="#fff8e2" opacity=".85"/><path d="M15.500 14V10" stroke="#2a1a0a" stroke-width="1.600" stroke-linecap="round"/><path d="${TONGUE}" fill="url(#f)" stroke="#8f4d12" stroke-width=".9"/>`, whole(31, 40));
+const unlit = url(31, 40, `<path d="${WAX}" fill="#0f2038" stroke="#8fb0c4" stroke-width="1.400"/><path d="${RUNS}" fill="#8fb0c4" opacity=".26"/><path d="M15.500 14C15.300 11.500 16.400 10.500 17.600 9.400" fill="none" stroke="#8fb0c4" stroke-width="1.600" stroke-linecap="round"/>`, whole(31, 40));
 
 const light = url(31, 40, `<defs><linearGradient id="f" x2="0" y2="1"><stop stop-color="#ff9d33"/><stop offset=".5" stop-color="#ffc255"/><stop offset=".86" stop-color="#ffdf98"/><stop offset="1" stop-color="#8fc3ff"/></linearGradient></defs><path d="${FLAME}" fill="url(#f)"/><path d="${HEART}" fill="#fffbe6"/>`, whole(31, 40));
 /** What a small flame floats on, and its light on the water under it: a disc of cork. */
@@ -47,7 +51,7 @@ const LOOKS_DARK = `:is([data-region="fight"] [data-peek], .ph-held)${UNPAID}`, 
 const dims = (dry: string, dark: string): string => `color-mix(in srgb, ${dark} calc(var(--dark) * 100%), ${dry})`;
 
 export const SWELL_CSS = `
-/* A card's cost is so many flames: written in one that burns, or in one that is out. */
+/* A card's cost is so many candles: written on one that burns, or on one that is out. */
 body .card-cost, body .card-cost[data-playable="false"] { width: 31px !important; height: 40px !important; margin: -1px -1px -13px -3px; padding: 11px 0 0; border: none; border-radius: 0; background: ${burning} center / 100% 100% no-repeat; color: #33200a; font-size: 21px !important; z-index: 1; filter: drop-shadow(0 1px 1px rgba(${NIGHT}, 0.35)); }
 body .card-cost[data-playable="false"] { background-image: ${unlit}; color: #dcebf4; }
 /* Alone on its line, over a name as wide as the card, it is no taller than the line. */
@@ -91,7 +95,7 @@ ${CARDS}[data-cant] [data-card-spine] :is([data-card-name], [data-card-marks]) {
 /* Its words float up as it goes under, over the foot of its picture: all of them are read where it lies (a card of five lines lost its last, 2026-12-23). */
 ${CARDS} .card-text { translate: 0 calc(var(--dark) * var(--low) * -1.1); background: var(--card); z-index: 1; }
 ${CARDS} [data-cant-play] { display: none; }
-${CARDS} .card-kind { z-index: 1; font-size: 15.500px; padding: 0 9px 1px; color: var(--dry-card); filter: brightness(calc(1 - 0.2 * var(--dark))); }
+${CARDS} .card-kind { z-index: 1; padding: 0 9px 1px; color: var(--dry-card); filter: brightness(calc(1 - 0.2 * var(--dark))); }
 /* The place of the card the dark has taken: only a piece of deep water. */
 [data-region="fight"] [data-region="lost-to-dark"] { border-color: transparent !important; color: #b9d0de !important; opacity: 1 !important; background: radial-gradient(closest-side, rgba(3, 7, 20, 0.86), rgba(3, 7, 20, 0.6) 62%, transparent) !important; }
 [data-drag-ghost] .card, [data-peek] .card { box-shadow: 0 0 36px 4px rgba(${LAMP}, 0.5); border-radius: 10px; }
@@ -126,8 +130,6 @@ ${GOES_DARK} :is(.card-window, .ph-art)::after { content: ""; position: absolute
 [data-region="fight"] :is([data-status="grit"], [data-chip-glyph="grit"], [data-region="lantern"]) svg[data-glyph="grit"] { color: rgb(${LAMP}); }
 
 /* What the plays have left standing, over the button. */
-.to-come { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; justify-items: end; text-align: right; font: 600 16px/1.25 var(--font-body); color: #dcebf5; text-shadow: 0 1px 2px rgba(${NIGHT}, 0.95), 0 0 8px rgba(${NIGHT}, 0.85); }
-.to-come li { max-width: 100%; text-wrap: balance; }
 
 /* The way a turn ends: a board on two posts, and the lamp on it, whose wick catches while ending now would light it. */
 .turn-ends, .ph .ph-end { --lamp-on-it: ${dark}; }
@@ -156,11 +158,13 @@ button.turn-ends:hover:not(:focus-visible, [data-would]) { outline: none; }
 .plate [data-hp-bar] { border: none !important; border-radius: 7px !important; height: 14px !important; box-shadow: 0 0 0 3px rgba(${NIGHT}, 0.72); background: rgba(${NIGHT}, 0.72) !important; }
 .plate span:has(> [data-value-of]).display { background: rgba(${NIGHT}, 0.72) !important; padding: 3px 7px !important; border-radius: 9px !important; }
 /* What stands over the board, on the open water. 1 energy is what the game turns on, so its sign is the largest word there after the board's own. */
-.on-one { display: grid; justify-items: start; min-width: 158px; gap: 1px; font: 600 17px/1.24 var(--font-body); white-space: nowrap; color: var(--paper); cursor: default; }
-.on-one b { display: flex; align-items: center; gap: 6px; margin-left: -2px; font-weight: 400; font-size: 23px; line-height: 1.15; color: rgb(${LAMP}); }
-.on-one > span { display: flex; align-items: center; gap: 3px; }
-.on-one [data-now] { color: rgb(${LAMP}); }
-.on-one [data-on="other"] { font-size: 16px; color: var(--line); }
+.on-one { display: flex; align-items: center; gap: 12px; padding: 4px 12px 4px 9px; border-radius: 12px; background: rgba(${NIGHT}, 0.72); box-shadow: inset 0 0 0 1.5px rgba(156, 191, 210, 0.3); font: 600 18px/1.2 var(--font-body); white-space: nowrap; color: #c6d6e4; cursor: default; transition: color 160ms, box-shadow 160ms; }
+.on-one:not(.ph-on-one) { min-width: 146px; }
+.on-one b { display: flex; align-items: center; gap: 1px; font-weight: 400; font-size: 31px; line-height: 1; }
+.on-one-gives { display: grid; gap: 3px; }
+.on-one-gives > span { display: flex; align-items: center; gap: 7px; }
+.on-one[data-lit] { box-shadow: inset 0 0 0 1.5px rgba(${LAMP}, 0.66), 0 0 18px rgba(255, 176, 70, 0.3); }
+.on-one[data-lit] b, .on-one [data-now] { color: rgb(${LAMP}); }
 [data-region="fight"] [data-region="lantern"] { text-shadow: 0 0 4px rgb(${NIGHT}), 0 1px 3px rgb(${NIGHT}); }
 [data-form="desk"] [data-region="fight"] [data-control="undo"] { min-width: 66px; min-height: 52px; font-size: 16px !important; }
 
