@@ -18,6 +18,7 @@ import { Blows } from './Blows';
 import { InAir, clockOf, metIn, useFallen, useFlying, useForetold } from './clock';
 import { Face } from './face';
 import { fit } from './fit';
+import { useGift } from './gift';
 import { useHeldUp, useStepsAside } from './held';
 import { covers, keeps } from './kept';
 import { plain, type Dress } from './dress';
@@ -92,7 +93,7 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
   return (
     <Thing
       id={id} ghost={ghost} className="mx-unit" data-frame={frameOf(card)} data-tapped={card?.tapped ? '' : undefined}
-      data-sick={card?.sick ? '' : undefined} data-same={same ? '' : undefined} data-doom={falls ? '' : undefined} data-down={down ? '' : undefined} data-chosen={chosen ? '' : undefined} style={{ '--worn': worn.length } as CSSProperties}
+      data-sick={card?.sick ? '' : undefined} data-same={same ? '' : undefined} data-doom={falls ? '' : undefined} data-down={down ? '' : undefined} data-chosen={chosen ? '' : undefined} data-gift={useGift(id) ? '' : undefined} style={{ '--worn': worn.length } as CSSProperties}
     >
       {worn.length > 0 && <span className="mx-worn">{worn.map((o) => <Attached key={o} id={o} />)}</span>}
       <span ref={body} className="mx-unit-in">
@@ -126,7 +127,7 @@ function Attached({ id }: { id: string }) {
 function Standing({ id, ghost }: { id: string; ghost: boolean }) {
   const { card: find, preview } = usePlay<MagicBoard>(), card = find(id), chosen = useChosen(id), falls = !ghost && preview?.fate(id)?.kind === 'dies', art = card ? drawn(card.art) : null, body = useCovered(art);
   return (
-    <Thing id={id} ghost={ghost} className="mx-other" data-doom={falls ? '' : undefined} data-frame={frameOf(card)} data-tapped={card?.tapped ? '' : undefined} data-chosen={chosen ? '' : undefined}>
+    <Thing id={id} ghost={ghost} className="mx-other" data-gift={useGift(id) ? '' : undefined} data-doom={falls ? '' : undefined} data-frame={frameOf(card)} data-tapped={card?.tapped ? '' : undefined} data-chosen={chosen ? '' : undefined}>
       <span ref={body} className="mx-unit-in"><Painting art={art} width={250} /><b className="mx-name">{card?.name}</b></span>
       {falls && <Rip />}
       {chosen && <Chosen />}
@@ -166,7 +167,7 @@ function Horizon({ who }: { who: Who }) {
 function Mana({ who }: { who: Who }) {
   const { board, preview } = usePlay<MagicBoard>();
   const mana = board[who].mana;
-  const colours = COLOURS.filter((c) => mana[c]);
+  const then = (preview?.board as MagicBoard | undefined)?.[who].mana, colours = COLOURS.filter((c) => mana[c] || then?.[c]); // what a land that is held will give stands beside how much it will be
   if (!board[who].lands.length && !preview) return null;
   return (
     <div className="mx-mana" aria-label={`${mana.total} mana`} title="Mana still to be had">

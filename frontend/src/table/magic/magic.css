@@ -338,3 +338,6 @@
 .mx-row > :nth-child(2) { --at: 1; } .mx-row > :nth-child(3) { --at: 2; } .mx-row > :nth-child(4) { --at: 3; } .mx-row > :nth-child(5) { --at: 4; } .mx-row > :nth-child(n+6) { --at: 5; }
 @keyframes mx-lost { 22% { transform: translateY(calc(var(--way) * -12px)) rotate(-3deg) scale(1.05); } 100% { transform: translateY(calc(var(--way) * 46vh)) rotate(calc(17deg - var(--at, 0) * 9deg)); } }
 @media (prefers-reduced-motion: reduce) { .mx[data-lost] .mx-unit-in, .mx-unit[data-doom] > * { animation: none !important; } }
+
+/* What is given is not ringed like what is taken away (`gift.ts`). */
+.mx [data-gift] { --t-aim: var(--t-good); } .t-table:has([data-gift]:is([data-aimed], [data-struck])) .t-line:not([data-quiet]) { --t-aim: var(--t-good); }
