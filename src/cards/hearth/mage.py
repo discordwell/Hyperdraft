@@ -73,7 +73,8 @@ def _echo(g, me, src, t):
         g.ember_somewhere(me, stone.card)
 
 
-spell(M, "echo", "Echo", 1, "A card in your hearth does its Ember again. Ember: Deal 1 damage to any target.", "kamigawa/reverberate", _echo, "own:stone",
+spell(M, "echo", "Echo", 1, "A card in your hearth does its Ember again." " Ember: Deal 1 damage to any target.",
+      "kamigawa/reverberate", _echo, "own:stone",
       target_if=lambda g, me, s: s.card.d.ember is not None,
       ember=lambda g, me, card, t: g.hit(t, 1, card.id, me), ember_target="any:character",
       across="A card in their hearth does its Ember again. Ember: They deal 1 damage to any target.")
