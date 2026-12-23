@@ -20,7 +20,6 @@
 // (`wiki.cardFace`); and each card's practised face (`upgradesOf`). No popout or wiki page of the game's own, and no
 // handler of the game's own takes a right click.
 
-import type { CardView } from "../../../packages/core/src/index.ts";
 import type { GameClient, GameWords } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
@@ -33,7 +32,7 @@ import { cues } from "./beats.tsx";
 import { CREDITS } from "./credits.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
-import { faceOf, printedFaceOf, upgradesOf } from "./cards.tsx";
+import { printedFaceOf, upgradesOf } from "./cards.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
@@ -41,7 +40,6 @@ import { glyphs } from "./glyphs.tsx";
 import { tutorial } from "./guide.tsx";
 import { INTRO } from "./intro.ts";
 import type { Shape } from "./shape.tsx";
-import { mechOf } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { turn } from "./turns.ts";
@@ -85,10 +83,9 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   turn,
   wiki: { cardFace: (card) => printedFaceOf(card, 0) },
   upgradesOf,
-  // A look at her deck is the shell's shared panel in the game's faces (the owner, 2026-12-21: "we should have common code
-  // for "show the next X cards and let you sort them""): Pelagic says only where the cards she does not take go. Its own
-  // panel, which stood under the shell's, is gone.
-  sort: { face: (c) => faceOf(c as unknown as CardView, c.uid), letGo: (o) => (mechOf(o)?.fall.look?.letGo === "spent" ? { word: "SPENT", marked: "IN THE SPENT PILE", place: "your spent pile" } : { word: "BOTTOM", marked: "AT THE BOTTOM", place: "the bottom of your deck" }) },
+  // A look at her deck is drawn in the water by the game's own page (looking.tsx), so the shell is told of none and draws no
+  // panel over it (packages/shell/src/ui/sort.ts `lookIn`).
+  sort: { observation: () => null },
 };
 
 /**

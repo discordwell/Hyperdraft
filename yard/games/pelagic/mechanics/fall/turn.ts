@@ -53,6 +53,9 @@ function stings(es: EncSim, s: FallState): void {
   });
 }
 
+/** The module's `hooks.foesDone`. */
+export const fallFoesDone = (es: EncSim, s: FallState): void => ownHears(es, s, "done");
+
 export function fallTurnStart(es: EncSim, s: FallState): void {
   guardsStood(es, s);
   huntRests(es, s);
