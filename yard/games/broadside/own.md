@@ -18,6 +18,10 @@ What every thing is called is in `names.md`. She is a ship in space, and nothing
 
 **The one tension.** She is too heavy to turn in time and too heavy to be stopped. Whatever lies where she will be in two turns is crushed, so nobody stays there of their own will. What she is too slow for, her small ships do: they stand in the way, they hold, they shove, they arrive. A won fight is a manoeuvre one can tell.
 
+**What only this game does:** The one who holds the end of an act comes without a name written over him: the camera never cuts, his body comes in and is larger than any before. She dies slowly: she goes dark from the wound outward, her engines catch twice and are out, she drifts and breaks; near her end the marks of her hull go out along her ridge from the bow, and she hangs over to her worst wound. A card is made better by cutting its plate and welding a new piece in; the seam stays. After a fight his wreck lies alongside, and what can be had hangs in her cranes. After a run her hull is the page: every wound at its place, with who made it. She is the frame: her two hulls cut open bow to bow for the hull that is left, the edge of her deck with lifts for the hand, levers of her engine room for the settings. It counts in compartments, turns until he breaks off, and orders. What does not go is heavy: it gives a little, stops against its lock and settles back. You see where everything will be before you end the turn, his moves too. (The wreck with the cranes, the hull as the last page, the cut hulls, the lifts and the levers are being built on 23 December 2026; the rest is there.)
+
+**What it leaves to others:** A heart near death, a large name before the boss, a stamp or a hammer on a card, a shaken price, a silence of a fixed length before the boss, a row of equal cards, a page of rewards, a strip on top, coins. The sea and everything of it. Crew, dialogue and a told story. A clock on the screen.
+
 ## A turn
 
 1. You hold five cards and have three orders. A card costs what stands on it. A swing costs one, and she swings one turn later.
