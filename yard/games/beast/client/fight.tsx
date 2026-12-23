@@ -1829,11 +1829,13 @@ export function HeroAfter(props: { readonly preview: PlayPreview; readonly block
 export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const { model: m, send, box } = props;
   const [pointed, setPeek] = useState<number | null>(null);
-  const peek = livePeek(pointed, presentedHand(m)?.hand ?? []);
+  const live = livePeek(pointed, presentedHand(m)?.hand ?? []);
+  // Nothing is pointed at till its card has landed there (as asked, 2026-12-23): under a pointer at rest an empty place was up as the hand was dealt.
+  const peek = useFlyingCard(pointed ?? -1) ? null : live;
   useEffect(() => {
     // The card that came into the place of the one played may be up already (`row`).
-    if (pointed !== null && peek === null) setPeek((p) => (p === pointed ? null : p));
-  }, [pointed, peek]);
+    if (pointed !== null && live === null) setPeek((p) => (p === pointed ? null : p));
+  }, [pointed, live]);
   const cardEls = useRef(new Map<number, HTMLElement>());
   const handRef = useRef<HTMLDivElement>(null);
   useSwings(handRef);
