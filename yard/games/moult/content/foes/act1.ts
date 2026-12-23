@@ -64,24 +64,24 @@ export const beasts1: EnemyDef[] = [
 
   // ---- hard ----
   beast("antlion", "Ant-lion", {
-    hp: 165, role: "elite",
-    moves: [move("sand", "Flings sand", "earth", strikes(11))],
+    hp: 175, role: "elite",
+    moves: [move("sand", "Flings sand", "earth", strikes(12))],
     put: [move("jaws", "Jaws", "hook", strikes(44))],
     rules: [{ is: "pit", deep: 3, more: 2, sand: 2, bite: 44 }],
   }),
   beast("slater", "The Slater", {
-    hp: 150, role: "elite",
+    hp: 165, role: "elite",
     moves: [
-      move("grows", "Grows plate", null, plates(24)), move("leans", "Leans on you", "club", strikes(16)),
-      move("back", "Casts the back half", "club", strikes(12), does("back", 0)), move("front", "Casts the front half", "club", strikes(12), does("front", 0)),
+      move("grows", "Grows plate", null, plates(30)), move("leans", "Leans on you", "club", strikes(21)),
+      move("back", "Casts the back half", "club", strikes(16), does("back", 0)), move("front", "Casts the front half", "club", strikes(16), does("front", 0)),
     ],
-    lunge: move("lunge", "Walks over you", "club", strikes(14)),
-    rules: [{ is: "halves", wears: 10 }],
+    lunge: move("lunge", "Walks over you", "club", strikes(18)),
+    rules: [{ is: "halves", wears: 15 }],
   }),
   beast("annis", "Annis Thrupp", {
-    hp: 138, role: "elite",
+    hp: 145, role: "elite",
     moves: [
-      move("crusher", "Crusher", "club", strikes(12)), move("wedge", "Wedge", "hatchet", strikes(7), cracks(2)),
+      move("crusher", "Crusher", "club", strikes(13)), move("wedge", "Wedge", "hatchet", strikes(7), cracks(2)),
       move("mallet", "Mallet", "club", strikes(30)), move("pulls", "Pulls a plate off", null, does("strips", 10)),
     ],
     put: [
@@ -94,27 +94,27 @@ export const beasts1: EnemyDef[] = [
 
   // ---- bosses ----
   beast("stag", "The Stag", {
-    hp: 250, role: "boss",
+    hp: 280, role: "boss",
     moves: [
-      move("shoulders", "Shoulders you", "club", strikes(12)), move("under", "Gets his horns under you", null, winds()),
-      move("throws", "Throws you", "hook", fall()), move("lands", "Comes down on you", "club", strikes(14, 2)),
+      move("shoulders", "Shoulders you", "club", strikes(16)), move("under", "Gets his horns under you", null, winds()),
+      move("throws", "Throws you", "hook", fall()), move("lands", "Comes down on you", "club", strikes(18, 2)),
     ],
-    lunge: move("lunge", "Hooks at you", "hook", strikes(17)),
-    rules: [{ is: "throws" }], grows: { shoulders: 5, lands: 3, lunge: 3 },
+    lunge: move("lunge", "Hooks at you", "hook", strikes(21)),
+    rules: [{ is: "throws" }], grows: { shoulders: 6, lands: 4, lunge: 4 },
   }),
   beast("wallfish", "The Wallfish", {
-    hp: 235, role: "boss",
-    moves: [move("rasps", "Rasps", "bite", strikes(12)), move("draws", "Draws back the dart", null, winds()), move("dart", "Dart", "knife", strikes(28)), move("rolls", "Rolls over you", "club", strikes(17))],
-    put: [move("shut", "Behind its door", null, does("shut", 10)), move("out", "Comes out", null, does("out", 0))],
-    lunge: move("lunge", "Rears and drops", "club", strikes(16)),
-    rules: [{ is: "rasps", on: "rasps" }, { is: "lid", shell: 45, heals: 10, then: "dart" }], grows: { rasps: 4, dart: 4, rolls: 4, lunge: 3 }, blind: ["shut", "out"],
+    hp: 260, role: "boss",
+    moves: [move("rasps", "Rasps", "bite", strikes(16)), move("draws", "Draws back the dart", null, winds()), move("dart", "Dart", "knife", strikes(37)), move("rolls", "Rolls over you", "club", strikes(22))],
+    put: [move("shut", "Behind its door", null, does("shut", 14)), move("out", "Comes out", null, does("out", 0))],
+    lunge: move("lunge", "Rears and drops", "club", strikes(20)),
+    rules: [{ is: "rasps", on: "rasps" }, { is: "lid", shell: 55, heals: 14, then: "dart" }], grows: { rasps: 5, dart: 5, rolls: 5, lunge: 4 }, blind: ["shut", "out"],
   }),
   beast("hornet", "The Hornet", {
-    hp: 200, role: "boss",
-    moves: [move("bites", "Bites", "bite", strikes(4, 3)), move("circles", "Circles", null, winds()), move("sting", "Sting", "knife", strikes(20)), move("worries", "Bites", "bite", strikes(5, 4))],
-    put: [move("carries", "Carries you off", "reach", strikes(14), past(26))],
-    lunge: move("lunge", "Darts in", "bite", strikes(8, 2)),
-    rules: [{ is: "limbs", drop: 26 }], grows: { bites: 1, sting: 4, worries: 1, lunge: 1 },
+    hp: 225, role: "boss",
+    moves: [move("bites", "Bites", "bite", strikes(5, 3)), move("circles", "Circles", null, winds()), move("sting", "Sting", "knife", strikes(25)), move("worries", "Bites", "bite", strikes(6, 4))],
+    put: [move("carries", "Carries you off", "reach", strikes(17), past(29))],
+    lunge: move("lunge", "Darts in", "bite", strikes(10, 2)),
+    rules: [{ is: "limbs", drop: 29 }], grows: { bites: 1, sting: 5, worries: 1, lunge: 1 },
   }),
 ];
 
