@@ -258,14 +258,14 @@ function promise12(m: Course): void {
   const temper = plain("salt");
   const set = fakeFight();
   m.work(temper, [lay(1, "temper", 0), lay(2, "pick", 1)], set.port, r);
-  expect(eventsOf(set.calls, "rang"), "Temper set beside a stone edge does not ring").toEqual([]);
-  const alone = fakeFight();
-  m.work(plain("salt"), [lay(1, "temper", 0)], alone.port, r);
-  expect(eventsOf(alone.calls, "rang"), "Temper set alone does not ring").toEqual([]);
   const after = fakeFight();
   for (let w = 2; w <= 40; w++) m.work(temper, [lay(10 + w, "pick", 1), lay(100 + w, "mattock", 2)], after.port, r);
   expect([...new Set(callsOf(after.calls, "fired").filter((x) => x.card !== 1).map((x) => x.tier))], "Temper beside stone edges lifts nothing").toEqual([STONE]);
   expect(eventsOf(after.calls, "rang"), "Temper beside stone edges does not ring").toEqual([]);
+  expect(eventsOf(set.calls, "rang"), "Temper set beside a stone edge does not ring").toEqual([]);
+  const alone = fakeFight();
+  m.work(plain("salt"), [lay(1, "temper", 0)], alone.port, r);
+  expect(eventsOf(alone.calls, "rang"), "Temper set alone does not ring").toEqual([]);
   expect(callsOf(after.calls, "fired").filter((x) => x.card === 1 && x.at === 0), "Temper fires on its block at each Work").toHaveLength(39);
 }
 
@@ -1126,7 +1126,7 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
 
   it("break: a Temper that rings in a Work it lifts nothing, caught by promise 12", async () => {
     const m = await planted(['rings = t.temperRings ? self.n > (t.temperCopies === "add" ? 0 : temperBest) : builtNow.includes(self);', "rings = true;"]);
-    expect(() => promise12(m)).toThrow(/Temper set beside a stone edge does not ring: expected/);
+    expect(() => promise12(m)).toThrow(/Temper beside stone edges does not ring: expected/);
   });
 
   it("break: a Temper that lifts by its whole count in the Work it is set while temperSet is fewer, caught by promise 29", async () => {
