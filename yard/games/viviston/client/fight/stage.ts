@@ -124,6 +124,8 @@ const off = (p: Spot, a: Spot, b: Spot): number => {
 const peopleOf = (kind: string): People => knownOf(kind) ?? "melk";
 /** Seconds a turn may wait to begin its playing. */
 const LONGEST = 2.5;
+/** Seconds from the first to the last of her hands as a turn's end goes over her from left to right; for how long each of them draws back, and comes. */
+const SWEEP = 0.16, GOES = 0.2, COMES = 0.24;
 /** They strike from where they are: what they strike with goes all the way. */
 const HEAVY: ReadonlySet<string> = new Set(["station", "everythingInItsPlace", "properDistance"]);
 /** So much further out stand the words at a wreck that has a ring round it. */
@@ -259,7 +261,7 @@ export class Stage {
       this.played = s.played?.n ?? 0;
       if (this.left !== null && this.left.n > this.played) this.left = null;
       if (undone) { this.givers.clear(); this.given.clear(); }
-      if (undone || (s.see !== was.see && (this.playing === null || s.clock() === null))) this.settle(s);
+      if (undone || (s.see !== was.see && (this.playing === null || s.clock() === null))) this.settle(s, undone);
     }
     if (this.grab !== null && this.legalFor(this.grab.by).length === 0) this.grab = null;
     // What is pressed before the next frame is already where it belongs.
@@ -452,6 +454,8 @@ export class Stage {
     const { poised } = this, all = this.flights.ids().map((id) => [id, this.flights.at(id) as Spot] as const);
     return poised === null || this.flights.has(poised.id) || this.now - poised.since > 0.4 ? all : [...all, [poised.id, poised.at]];
   }
+  /** Of the playing turn: a hand that holds on has less grip from now on. It gives a little, and takes hold again. */
+  tires(hand: string): void { const q = this.pos.get(hand); if (q !== undefined && !this.o.calm) { q.vy += 330 * this.z; q.shake = Math.max(q.shake, 0.5); } }
   /** Of the playing turn: what is thrown sets out, with the hands on it, and hits in `takes` seconds. */
   flings(id: string, to: string, takes: number): void {
     const v = this.view as Fight, { x, y } = this.p(id), from = { x, y }; this.poised = null; if (x < -900 || this.p(to).x < -900) return;
@@ -812,6 +816,7 @@ export class Stage {
       const q = this.pos.get(id), on = handOf(v, id)?.on ?? null, thrown = this.flights.at(id) ?? (on === null ? null : this.flights.grip(id, on));
       // Whoever throws is still swinging when it lets go.
       if (q !== undefined && thrown !== null) { const speed = this.flights.speed(on !== null && this.flights.has(on) ? on : id); Object.assign(q, thrown, { vx: speed.x, vy: speed.y, seen: this.now }); continue; }
+      if (q !== undefined && (this.due.get(id) ?? 0) > this.now && !this.drags(id)) { q.seen = this.now; continue; }
       // A new hand grows out of her.
       if (q === undefined) { this.pos.set(id, { ...(id[0] === "a" && !this.o.calm ? { x: to.x, y: this.rib(2).y + 80 * this.k } : to), vx: 0, vy: 0, shake: 0, seen: this.now }); continue; }
       if (this.drags(id) || !v.arms.some((a) => a.on === id)) this.givers.lets(id, this.now);
@@ -859,11 +864,34 @@ export class Stage {
   }
   private clocked: number | null = null; /** Seconds since the picture before this one. */ private passed = 0;
   /** The page has gone on to this state: what was playing is over, also when not one picture of it was drawn (a hidden window). */
-  private settle(s: Shown): void {
+  private settle(s: Shown, undone = false): void {
     if (this.playing?.begun === true) this.playing.rest(this, this.view as Fight);
+    if (this.playing?.begun === true && !undone && !this.o.calm) this.relieves(this.view as Fight, s.see);
     if (this.playing !== null) this.fx = this.fx.filter((e) => e.k !== "say" || e.stays === true);
     this.playing = null; this.going = null; this.idle = null; this.view = clone(s.see); this.flights.clear(); this.poised = null; this.locked.clear();
   }
+  /** The hands that are spent draw back into her, and those of the next turn come out in their places: one after the other from left to right. All of them can be taken from the first moment. */
+  private relieves(old: Fight, v: Fight): void {
+    const x = (id: string): number => this.home.get(`slot${id}`)?.x ?? 0, turn = (at: number): number => this.now + SWEEP * Math.max(0, Math.min(1, (at - this.rib(4).x) / Math.max(1, this.rib(0).x - this.rib(4).x)));
+    for (const a of old.arms) { const last = this.drawn.get(a.id); if (last !== undefined && a.on === null && handOf(v, a.id) === undefined) this.spent.set(a.id, { last, from: turn(x(a.id)) }); }
+    const at = this.layout(v); for (const a of v.arms) if (a.on === null && handOf(old, a.id) === undefined) this.due.set(a.id, turn(at.get(`slot${a.id}`)?.x ?? 0) + 0.06);
+  }
+  /** As each of her hands was drawn last; those that draw back, since when; and when each new one comes. */
+  private readonly drawn = new Map<string, Reach>(); private readonly spent = new Map<string, { readonly last: Reach; readonly from: number }>(); private readonly due = new Map<string, number>();
+  /** How far a new hand has come out of her, 0 to 1. */
+  private come(id: string): number { const from = this.due.get(id); if (from === undefined) return 1; const how = (this.now - from) / COMES; if (how >= 1) this.due.delete(id); return Math.max(0, Math.min(1, how)); }
+  /** Hands that draw back into her. */
+  private goes(): readonly Reach[] {
+    return [...this.spent].flatMap(([id, { last, from }]) => {
+      const how = Math.max(0, (this.now - from) / GOES); if (how >= 1) { this.spent.delete(id); return []; }
+      const e = how * how, { root, palm, size } = last; return [{ ...last, palm: { x: palm.x + (root.x - palm.x) * 0.75 * e, y: palm.y + (root.y - palm.y) * 0.75 * e }, size: size * (1 - 0.7 * e), shut: Math.max(last.shut, 0.6 * e), lit: 0, tremble: 0 }];
+    });
+  }
+  /** It pales and hangs not at once, but within a quarter of a second. */
+  private wilts(id: string, tired: number, limp: number): { readonly tired: number; readonly limp: number } {
+    const was = this.wilt.get(id) ?? { tired, limp }, k = this.o.calm ? 1 : 1 - Math.exp(-this.passed * 11), now = { tired: was.tired + (tired - was.tired) * k, limp: was.limp + (limp - was.limp) * k }; this.wilt.set(id, now); return now;
+  }
+  private readonly wilt = new Map<string, { readonly tired: number; readonly limp: number }>();
   /** Since when a turn waits to begin. */
   private idle: number | null = null;
   private playOn(): void {
@@ -1698,7 +1726,7 @@ export class Stage {
       const was = this.bound.get(a.id) ?? clear, near = calm ? clear : was + (clear - was) * 0.25, low = aft.y + ((near - aft.x) / (fore.x - aft.x || 1)) * (fore.y - aft.y);
       const side = this.o.her.under(near), sits = rules.arm(v, a), on = a.on === null ? null : { ...this.p(a.on), r: isWound(a.on) ? 34 * z : this.radius(a.on) };
       this.bound.set(a.id, near); this.roots.set(a.id, side?.x ?? near);
-      return { id: a.id, ...look, ...(sits === null ? {} : { arm: sits.kind }), root: side ?? { x: near, y: low }, ...(side === null ? {} : { out: { x: side.nx, y: side.ny }, tone: side.tone }), palm: p, on, size: this.palm(a.id) * (1 - (0.006 * (this.raised.get(a.id)?.y ?? 0)) / this.k), shut: next * (a.on === null ? 1 : 1 + Math.min(0, 1.2 * this.clasps.pull(a.on, this.now, true))), tremble: slips.has(a.id) ? 1 : a.on === null ? 0 : Math.max(0, Math.min(1, 0.7 * this.clasps.pull(a.on, this.now, true))), tired: a.waits != null ? 1 : Math.max(0, 1 - a.grip / Math.max(1, Math.min(3, rules.fresh(a)))), limp: benched(a) ? 1 : 0, lit: dragged ? 1 : this.onto !== a.id ? 0 : a.on === null ? HOVERED : 1 };
+      return { id: a.id, ...look, ...(sits === null ? {} : { arm: sits.kind }), root: side ?? { x: near, y: low }, ...(side === null ? {} : { out: { x: side.nx, y: side.ny }, tone: side.tone }), palm: p, on, size: this.palm(a.id) * (0.35 + 0.65 * this.come(a.id)) * (1 - (0.006 * (this.raised.get(a.id)?.y ?? 0)) / this.k), shut: next * (a.on === null ? 1 : 1 + Math.min(0, 1.2 * this.clasps.pull(a.on, this.now, true))), tremble: slips.has(a.id) ? 1 : a.on === null ? 0 : Math.max(0, Math.min(1, 0.7 * this.clasps.pull(a.on, this.now, true))), ...this.wilts(a.id, a.waits != null ? 1 : Math.max(0, 1 - a.grip / Math.max(1, Math.min(3, rules.fresh(a)))), benched(a) ? 1 : 0), lit: dragged ? 1 : this.onto !== a.id ? 0 : a.on === null ? HOVERED : 1 };
     };
     const list = [...v.arms].sort((a, b) => Number(this.grab?.hand === a.id) - Number(this.grab?.hand === b.id));
     // Between two bodies of hers there is nothing they could grow out of.
@@ -1707,7 +1735,8 @@ export class Stage {
     const sits = (who: string): (Spot & Pick<Reach, "out" | "tone">) | null => { const at = this.o.her.place(`person:${who}`); if (at === null || at.r <= 0) return null; const side = this.o.her.under(at.x); return side === null ? { x: at.x, y: at.y } : { x: side.x, y: side.y, out: { x: side.nx, y: side.ny }, tone: side.tone }; };
     const away = this.stood && this.o.her.under(this.rib(2).x) === null, bow = this.rib(0), stern = this.rib(4); if (!away) this.aura.look(`${Math.round(this.w)} ${Math.round(this.h)} ${this.away}`, bow, stern, this.now);
     const mine = away ? null : this.aura.drawn(bow, stern, this.now);
-    this.arms.draw(away ? [] : [...list.map(reach), ...this.givers.arms(this.now, sits, 30 * z, 44 * z)], this.now, calm, [...(this.hulls?.shields?.() ?? []), ...(mine === null ? [] : [mine])]);
+    const drawn = list.filter((a) => this.come(a.id) > 0).map(reach); this.drawn.clear(); for (const q of drawn) this.drawn.set(q.id, q);
+    this.arms.draw(away ? [] : [...this.goes(), ...drawn, ...this.givers.arms(this.now, sits, 30 * z, 44 * z)], this.now, calm, [...(this.hulls?.shields?.() ?? []), ...(mine === null ? [] : [mine])]);
     // What it was told to do waits for the next turn: where it will go, and that it is not there yet. Where this turn's end is the fight's, there is none.
     for (const a of this.o.rules.over(v) === null ? v.arms : []) {
       const m = a.waits == null ? null : moveOf(a.waits), to = m === null ? null : this.spot(m), p = this.p(a.id);
@@ -1722,7 +1751,7 @@ export class Stage {
     v.arms.forEach((a, i) => {
       const p = this.p(a.id), slot = this.home.get(`slot${a.id}`) as Spot, s = this.palm(a.id);
       // Never pale because something else is pointed at: that reads as a hand that is out of use (asked for so by the lead, 2026-12-22).
-      t.save(); t.globalAlpha = benched(a) ? 0.45 : a.waits != null ? 0.6 : 1;
+      t.save(); t.globalAlpha = (benched(a) ? 0.45 : a.waits != null ? 0.6 : 1) * this.come(a.id);
       const along = this.grab !== null && !this.drags(a.id) && a.on !== null && this.drags(a.on) && [...this.incoming.values()].some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 44 * z);
       // The hands that come along with what is dragged pass under the numbers that stay where they were.
       if (!this.shares(v, a) && !along) { const at = this.drags(a.id) ? this.apart(p, read) : p; if (this.drags(a.id)) this.own = { ...at, r: 24 * z }; this.worth(t, v, a, aim, at, s * 1.12); if (this.rest !== null && slips.has(a.id) && !this.rest.events.some((e) => e.t === "slip" && e.arm === a.id)) { const px = this.phone ? 11 : 17 * z, y = at.y + 1.05 * s; this.changed(rules.power(v, a), 1, () => plated(t, "slips", at.x, y, px, WARN, "center", "sans"), () => write(t, "slips", at.x, y, px, WARN, "center", "sans")); } }
