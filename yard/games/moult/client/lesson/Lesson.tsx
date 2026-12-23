@@ -2,30 +2,47 @@
 // by itself once, on a browser's first run, between the opening and the road; after that it is under the "?".
 
 import type { ComponentType, CSSProperties, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, startTransition, use, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import type { ViewProps, Views } from "../../../../packages/shell/src/game.ts";
+import type { Engine, ViewProps, Views } from "../../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Model, Shape } from "../engine.tsx";
 import type { Lesson } from "./engine.ts";
 import { PHONE_EDGE, underSlip } from "../pages/frame.ts";
-import { LOOK, lessonOf, startOf } from "./engine.ts";
+import { whenRead } from "../pages/whenread.ts";
+import { LOOK, comingAs, lessonOf, readies, startOf } from "./engine.ts";
 import type { Deed } from "./steps.ts";
 import { OVER, SHUT, STEPS, cardOf, isEnd } from "./steps.ts";
-import { begin, comes, isDue, isKept, leave } from "./way.ts";
+import { begin, comes, isDue, isKept, isNext, leave } from "./way.ts";
 
 type Props = ViewProps<Shape>;
 
 // ---- there and back ---------------------------------------------------------------------------------------------------
 
-const onRoad = (Road: ComponentType<Props>) => (props: Props): ReactNode => {
-  const store = useStore(), due = isDue(store);
-  // Under the opening the road is already here. As the opening closes the lesson comes in the same breath, before a page is
+const never = new Promise<never>(() => {});
+/** What a page never has to the end: React works out all that stands before it, puts none of it in the document, and runs no effect of it. */
+const Never = (): never => use(never);
+
+/** Under the opening, for one who goes to the lesson from it: the lesson is made ready, and its page worked out once and thrown away. The first time a page is worked out takes twice as long as the next, and the press that closes the opening waited for that (2026-12-23). */
+function Ahead(props: { readonly page: Props; readonly Fight: ComponentType<Props> }): ReactNode {
+  const { game } = useStore(), engine = game.engine as unknown as Engine<Shape>, { page, Fight } = props;
+  // Made once: made again it would be worked out again, with the press that shows the story's next picture.
+  const [unseen, set] = useState<ReactNode>(null);
+  useEffect(() => whenRead(...readies(engine, startOf(1)), () => {
+    const coming = comingAs(engine, startOf(1)), { model } = page;
+    if (coming !== null) startTransition(() => set(<Suspense fallback={null}><Fight {...page} model={{ ...model, ...coming, shell: { ...model.shell, intro: false } }} box={underSlip(page.box)} /><Never /></Suspense>));
+  }), [engine]);
+  return unseen;
+}
+
+const onRoad = (Road: ComponentType<Props>, Fight: ComponentType<Props>) => (props: Props): ReactNode => {
+  const store = useStore(), due = isDue(store), next = isNext(store);
+  // Under the opening the road is already here, but for one who goes to the lesson from it. As the opening closes the lesson comes in the same breath, before a page is
   // drawn, so that the page turns from the King's picture straight to it. A road that opens with no opening over it: at once.
   useEffect(() => store.subscribe(() => { if (isDue(store)) comes(store); }), [store]);
   useLayoutEffect(() => { if (due) comes(store); }, [due, store]);
-  return due ? null : <Road {...props} />;
+  return next ? <Ahead page={props} Fight={Fight} /> : <Road {...props} />;
 };
 
 /** The way to the lesson from the "?", at the foot of its first page. The shell's panel has no place for a game's own control, so it is put there. */
@@ -165,7 +182,7 @@ export const withLesson = (v: Views<Shape>): Views<Shape> => ({
   ...v,
   stage: (m, box, on) => v.stage(m, lessonOf(m.obs) === null ? box : underSlip(box), on),
   ...(v.title === undefined ? {} : { title: asks(v.title) }),
-  run: asks(onRoad(v.run)),
+  run: asks(onRoad(v.run, v.fight)),
   fight: asks(onFight(v.fight)),
   reward: asks(v.reward),
   rest: v.rest === null ? null : asks(v.rest),

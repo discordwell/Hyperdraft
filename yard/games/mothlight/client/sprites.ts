@@ -43,8 +43,7 @@ function crab(act: number, strike: boolean, hurt: boolean) {
   return pair(repeat(3, index => group(`translate(${index * 15} ${index * 8})`, path("M83 147L35 152L12 188L38 167L82 175", deep) + line("M37 158L58 158", gold, 2)))
     + group(`rotate(${strike ? 9 : hurt ? -32 : -10} 44 140)`, claw))
     + (act === 1 ? group("rotate(-8 128 78)", path("M72 94L69 67L81 62L84 49H171L178 62L188 65L184 88Z", brass) + repeat(8, index => line(`M${78 + index * 14} 70v14`, ink, 4)) + line("M90 56H160", ivory))
-      : act === 2 ? repeat(5, index => group(`rotate(${index * 23 - 46} 128 132)`, path("M105 93L112 56L127 44L144 57L150 91", silk) + oval(128, 58, 11, ink, 6)))
-      : oval(128, 71, 37, deep, 37, 4) + oval(128, 71, 32, deep, 32, 2) + star(114, 55, 12))
+      : repeat(5, index => group(`rotate(${index * 23 - 46} 128 132)`, path("M105 93L112 56L127 44L144 57L150 91", silk) + oval(128, 58, 11, ink, 6))))
     + path("M47 142L36 112L54 115L51 84L73 94Q128 65 183 94L205 84L202 115L220 112L209 142Q197 188 128 191Q59 188 47 142Z", shell, 4)
     + pair(path("M57 137L69 104L123 123Q97 162 57 137", deep) + line("M70 98L108 111M68 151L92 159", ivory, 2) + oval(73, 169, 4, gold))
     + eyes(hurt, strike) + path(strike ? "M87 153L105 157L112 148L126 157L140 148L150 157L168 153Q128 207 87 153" : "M100 156L119 149L128 154L137 149L156 156Q124 172 100 156", ink);
@@ -56,25 +55,25 @@ function jelly(act: number, strike: boolean, hurt: boolean) {
     line(`M70 133C${17 + curve} 174 ${112 + curve} 183 ${53 + curve} ${210 + index * 9}`, ink, 10)
     + line(`M70 133C${17 + curve} 174 ${112 + curve} 183 ${53 + curve} ${210 + index * 9}`, shell, 6)
     + oval(53 + curve, 210 + index * 9, 5, lamp, 8, 2))))
-    + (act === 2 ? oval(128, 46, 16, brass, 20, 4) + oval(128, 45, 8, ink) : act === 3 ? oval(128, 49, 37, lamp, 37, 3) + oval(141, 40, 31, deep) : "")
+    + (act === 2 ? oval(128, 46, 16, brass, 20, 4) + oval(128, 45, 8, ink) : "")
     + path("M31 139Q38 117 45 89C60 14 196 14 211 89Q218 117 225 139Q204 160 184 142Q159 163 128 146Q97 163 72 142Q52 160 31 139", shell, 4)
     + pair(line("M54 123Q71 52 117 49Q82 65 81 117", ivory, 2) + oval(65, 102, 5, ivory) + oval(71, 87, 3, ivory))
     + path("M39 136Q128 84 217 136Q162 161 128 145Q94 161 39 136", deep) + eyes(hurt, strike)
     + oval(128, 83, 20, brass, 20, 3) + oval(128, 83, 15, ink) + star(128, 83, strike ? 22 : 12);
 }
 
-function bird(act: number, strike: boolean, hurt: boolean) {
+function bird(_act: number, strike: boolean, hurt: boolean) {
   const wing = path("M113 144Q125 69 221 24L207 60L238 42L219 83L243 72Q215 146 164 157Z", deep, 4)
     + repeat(5, index => group(`rotate(${index * 12} 139 131)`, path("M138 131Q150 82 203 48Q176 105 138 131", index === 0 ? silk : shell, 1.6)))
     + line("M139 123Q157 90 180 79", ivory, 3);
   return group("translate(-31 25) scale(.82 .85)", wing)
-    + path("M121 141L243 170L211 182L232 199L153 187Q110 206 66 149Q46 123 67 100Q88 77 117 112L160 123Z", act === 3 ? deep : silk, 4)
+    + path("M121 141L243 170L211 182L232 199L153 187Q110 206 66 149Q46 123 67 100Q88 77 117 112L160 123Z", silk, 4)
     + group(`rotate(${strike ? 31 : hurt ? 41 : -4} 137 130)`, wing)
-    + path("M50 114Q44 75 91 74L144 54L127 79L158 72L117 109L123 141L86 132L71 148Z", act === 3 ? shell : silk)
+    + path("M50 114Q44 75 91 74L144 54L127 79L158 72L117 109L123 141L86 132L71 148Z", silk)
     + path("M65 93L108 85L89 109L67 108", ink) + (hurt ? line("M71 101L89 98", ivory) : oval(79, 98, 6, lamp) + oval(77, 98, 2, ink, 5))
     + path("M64 100Q23 98 8 129L72 116Z", brass) + path(strike ? "M69 115L24 153L77 129Z" : "M69 115L15 129L75 126Z", gold)
     + path("M71 139L102 126L122 138L88 158Z", shell)
-    + (act === 1 ? group("rotate(15 30 140)", path("M10 163V132C-1 99 74 101 59 133V163Z", brass) + path("M17 155V129Q9 116 35 116T52 129V155Z", silk, 0)) : act === 2 ? oval(95, 157, 11, brass, 14, 2) + line("M88 162H102M95 162V169", ink, 2) : star(97, 142, 9));
+    + group("rotate(15 30 140)", path("M10 163V132C-1 99 74 101 59 133V163Z", brass) + path("M17 155V129Q9 116 35 116T52 129V155Z", silk, 0));
 }
 
 function ray(act: number, strike: boolean, hurt: boolean) {
@@ -134,7 +133,7 @@ export function sheet(key: string, pose?: string) {
     const foe = key.startsWith("enemy/") ? bodyOf(key) : null;
     if (foe === null && key !== "hero") return null;
     const act = foe?.act ?? 0;
-    const own = drawings[key.split("_").at(-1)!], draw = foe && (own ? (_: number, strike: boolean, hurt: boolean) => own(strike, hurt) : cast[foe.body]);
+    const name = key.split("_").at(-1)!, own = drawings[`${act}_${name}`] ?? drawings[name], draw = foe && (own ? (_: number, strike: boolean, hurt: boolean) => own(strike, hurt) : cast[foe.body]);
     body = paints(act) + columns.map((name, position) => {
       const strike = name === "attack", hurt = name === "hit";
       const tilt = (strike ? -9 : hurt ? 13 : 0) * (draw ? 1 : -1);

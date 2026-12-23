@@ -5,7 +5,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { CardSymbol, CardView, JobView, LeadPay } from "@yard/core";
-import { goldBounds, goldText } from "@yard/core";
+import { dollars, goldBounds } from "@yard/core";
 import { useSnap } from "../shared/app/context.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { HisThings } from "../shared/ui/His.tsx";
@@ -55,7 +55,7 @@ export function Fact(props: {
 export function PayCoin(props: { readonly pay: LeadPay; readonly size?: number; readonly focusable?: boolean; readonly data?: Record<string, string | number> }) {
   const { min, max } = goldBounds(props.pay.goldRange ?? props.pay.gold);
   if (max === 0) return null;
-  return <Fact sym="coin" n={min === max ? min : `${min}-${max}`} tip={{ title: `${goldText({ min, max })} gold`, line: "" }} {...(props.size === undefined ? {} : { size: props.size })} {...(props.focusable === undefined ? {} : { focusable: props.focusable })} {...(props.data === undefined ? {} : { data: props.data })} />;
+  return <Fact sym="coin" n={min === max ? min : `${min}-${max}`} tip={{ title: dollars({ min, max }), line: "" }} {...(props.size === undefined ? {} : { size: props.size })} {...(props.focusable === undefined ? {} : { focusable: props.focusable })} {...(props.data === undefined ? {} : { data: props.data })} />;
 }
 
 /** The kind of lead, stamped on its picture, in its words' own ink. */

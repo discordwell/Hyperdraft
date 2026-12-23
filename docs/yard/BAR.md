@@ -64,9 +64,14 @@ them in view, and what two have in common is taken from one of them. For whoever
 **1** All together, one sound.  
 **0** There in one frame.
 
+**hand** (5)  
+**3** All lie evenly and show the same of each: words whole, or cost, name and picture and no words. Twelve still do. While others come and go, the one pointed at stays there.  
+**1** Some whole, some half. One can be read at a time, and none compared.  
+**0** Three dots, half sentences.
+
 **pointing** (5)  
-**3** Within 100 ms the card comes up, whole and readable, with a soft tick. It goes back as fast.  
-**1** It moves, but late, silent or covered.  
+**3** Within 100 ms the card comes up whole, larger, above the row, with a soft tick; its neighbours make way, and none loses its cost or name. Along the hand it goes card by card. It goes back as fast.  
+**1** It moves, but late or silent, or lies over the next one.  
 **0** Only brighter, nothing, or flicker.
 
 **explanation** (4)  
@@ -164,6 +169,11 @@ them in view, and what two have in common is taken from one of them. For whoever
 **1** A text box; the result is a sentence.  
 **0** A paragraph; nothing changes.
 
+**card-list** To upgrade, remove, sell or copy one; the deck, a pile (4)  
+**3** All are read at once, without pointing, equal ones once with their count. It may scroll. The one pointed at stands large beside them and over none; at an upgrade today's and tomorrow's stand side by side, what changes marked.  
+**1** One by one, by pointing.  
+**0** Shrunk or cut off, or the raised one covers the others.
+
 **upgrade** (4)  
 **3** One knows beforehand what it will become. Then something of this world is done to it, seen and heard, and it stays changed.  
 **1** One flash over a new card.  
@@ -233,7 +243,7 @@ them in view, and what two have in common is taken from one of them. For whoever
 10. The same shake, flash and sound for 3 and for 40.
 11. A blocked blow looks and sounds like a wound.
 12. Emoji, or icons of several families.
-13. Small grey words, or words straight on a picture.
+13. Small grey words, words straight on a picture, or three dots where they were cut off.
 14. One figure by another hand than its neighbours; hands or letters that melt.
 15. Figures float without shadow, or slide as stiff cut-outs.
 16. One sound at one pitch, ten times; beeps.

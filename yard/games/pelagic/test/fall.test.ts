@@ -209,6 +209,11 @@ describe("mana", () => {
     const w = refilled(["source-heat", "source-heat", "source-drift"], ["wreckfish", "barrel-shrimp", "boil-up", "eelpout"]);
     expect(w.cast("wreckfish", { young: true }).s.mana).toEqual({ glow: 0, drift: 1, heat: 1, any: 0 });
   });
+  it("any mana pays the rest of a cost so that a mana of each colour is left, where her hand is as well off", () => {
+    // A stranger, 2026-12-23: the Moray took all three Glow for the Bosun's sake, and the Moray that rose next could not be paid.
+    const w = refilled(["source-glow", "source-glow", "source-glow", "source-drift", "source-drift"], ["moray", "whiptail-gulper", "goatfish", "giant-oarfish"]);
+    expect(w.cast("moray").s.mana).toEqual({ glow: 1, drift: 1, heat: 0, any: 0 });
+  });
   it("mana comes anew each turn, and what is left is gone", () => {
     const w = refilled(["source-heat", "source-heat"], ["two"]);
     w.take({ t: "endTurn", payload: "" });

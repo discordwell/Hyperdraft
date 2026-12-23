@@ -8,15 +8,16 @@ import type { Learner } from "../yard.tsx";
 import { kindsOf, yardLay } from "../yard.tsx";
 
 describe("the yard", () => {
-  it("has a place for every one of a deck, and leaves its two cards a size they can be read at", () => {
+  // The owner, 2026-12-23: every card of a list is read at once, none smaller for being many; what is pointed at stands beside them.
+  it("lays every stone wide enough for its words, and the two cards beside them, never over them", () => {
     for (const [w, h] of [[1560, 690], [1300, 660], [1160, 480]] as const)
-      for (let n = 1; n <= 40; n++) {
-        const lay = yardLay(n, w, h);
-        expect(lay.across * lay.every, `${n} in ${w}`).toBeLessThanOrEqual(w);
-        expect(lay.every, `${n} in ${w}`).toBeGreaterThanOrEqual(106);
-        expect(lay.high, `${n} in ${w}`).toBeGreaterThanOrEqual(268);
-        if (n <= 24 && w > 1500) expect(lay.high, `${n} in ${w}`).toBeGreaterThanOrEqual(400);
-      }
+      for (const cards of [1, 2] as const)
+        for (let n = 1; n <= 40; n++) {
+          const lay = yardLay(n, w, h, { cards });
+          expect(lay.every, `${n} in ${w}`).toBeGreaterThanOrEqual(286);
+          expect(lay.high, `${n} in ${w}`).toBeGreaterThanOrEqual(320);
+          expect(lay.across * lay.every + lay.high * cards * (152 / 212), `${n} in ${w}`).toBeLessThan(w);
+        }
   });
 
   it("has one of each kind on its stones, and of its kind the one that goes down", () => {

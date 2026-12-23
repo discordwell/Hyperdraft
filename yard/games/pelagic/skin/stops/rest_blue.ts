@@ -29,7 +29,11 @@ const rim = () => stones([[92,846],[66,690],[92,480],[192,332],[366,218],[566,18
   coral(1070,350,.9,'#d9607c','#ffc3cb',3) + coral(96,300,.7,'#d9607c','#ffc3cb',9) + mound(300,196,.8,'#7fae6a','#d6e39a') + pipes(716,176,.62,'#d99a4a','#f3d9a0','#7a4a2e') + star(1066,610,30,'#e8894a',14)
 /** The sand before the den and the yard, from side to side. */
 const sand = 'M-20 838C160 822 330 846 540 842C760 838 960 812 1180 806C1420 800 1700 820 1990 796'
-const floor = () => gradient('sand',['#b7c06c','#7f9a58','#2f5c49','#1c4438']) + path(sand+'V1020H-20Z','url(#sand)') + stroke(sand,p.core,7,.6)
+const sands = () => gradient('sand',['#b7c06c','#7f9a58','#2f5c49','#1c4438'])
+const floor = () => sands() + path(sand+'V1020H-20Z','url(#sand)') + stroke(sand,p.core,7,.6)
+/** The same where nobody practises: it falls away a little before the door, into the deep. */
+const brink = 'M-20 838C160 822 330 846 540 842C760 838 900 826 1040 836C1120 842 1150 866 1172 904C1190 936 1196 980 1226 1030'
+const falls = () => sands() + path(brink+'H-20Z','url(#sand)',line(),6) + stroke(brink,p.core,7,.6)
 /** What she has eaten, put in a row at the door. */
 const doorstep = () => [[150,846,64,'#e3a08c','#fbe6cf',-14],[232,858,48,'#d9c68f','#fbf3d6',10],[952,850,60,'#d9a6bd','#fbe6ee',12],[1036,862,44,'#e3a08c','#fbe6cf',-8]].map(([x,y,r,c,b,a]) =>
   at(x as number,y as number,fan(r as number,7,c as string,b as string,line()),a as number)).join('') + food(306,862,20) + food(890,868,16)
@@ -42,15 +46,15 @@ const string = 'M1030 120Q1420 290 1990 70'
 const school = () => { const r = sequence(77); return define('off',path('M-30 -13L-17 -4Q8 -18 32 0Q12 16 -17 4L-30 13L-24 0Z','#3c7468')) + Array.from({ length: 22 },() => { const k = .3+.35*r(); return use('off',1500+300*(r()-.5)*(1.4-k),250+120*(r()-.5),k,180+8*(r()-.5),true,.5+.3*r()) }).join('') }
 
 export const blue: Place = {
-  behind: () => [still(water('blue',{ pool: [1450,560,640,420], far: ['fight',.42], foot: .7, top: .1, shine: .72 })),
+  behind: away => [still(water('blue',away ? { pool: [1460,200,700,420], far: ['fight',.42], foot: 1, shine: .42 } : { pool: [1450,560,640,420], far: ['fight',.42], foot: .7, top: .1, shine: .72 })),
     ...shafts(1560,900,{ seen: .3 }).map(light => ({ ...light, only: true as const })),
     { ...moves(school(),[1300,140,420,220],{ ms: 71000, from: 9000, steps: [{ x: 700, y: 30 },{ at: .62, x: -700, y: -40 },{ x: -700, y: -40 }] },{ ms: 3900, back: true, ease: 'ease-in-out', steps: [{ y: -8 },{ y: 9 }] }), only: true },
     swaying(60,150,300,70,['#3f7d4a','#5c9a4e'],5300,.8), swaying(960,240,250,60,['#3f7d4a','#5c9a4e'],4100,.9),
-    still(reef() + floor() + oval(520,838,350,22,p.ink,.34) + oval(1390,834,290,24,p.ink,.32) + stroke(string,line(),14) + stroke(string,'#d9cda4',7)),
+    still(reef() + (away ? falls() : floor() + oval(520,838,350,22,p.ink,.34) + oval(1390,834,290,24,p.ink,.32) + stroke(string,line(),14) + stroke(string,'#d9cda4',7))),
     ...flecks(9,41,{ box: [1090,120,820,640], y: 90, ms: 12700 }).map(f => ({ ...f, only: true as const }))],
   lamp: d => hanging(lampAt[0],216,lampAt[1],'#d9cda4',d.asleep ? null : p.core),
   sleep: d => sleeper('blue',{ shell: ['#e9a99a','#fdeed8'], shut: '#c98a80', rib: '#a45f62', soft: ['#7b5aa8','#a98ad0'], cover: leaf },d),
   practise: d => practice('blue',{ hoops: bound.blue, cord: '#d9cda4', lift: barbell(136,54,['#8b9790','#e6e7d6'],'#c79a5e') },d),
-  before: () => [...rising((x,y,r) => bubbles([x,y,r]),[[688,120,8],[742,96,6]],{ up: 230, ms: 8300 }).map(b => ({ ...b, only: true as const })), still(rim() + doorstep()), swaying(1880,1010,420,-70,['#2f6b46','#4f8f4c'],4700), swaying(1960,1000,520,-40,['#2f6b46','#5c9a4e'],6100),
+  before: away => away ? [still(rim() + doorstep())] : [...rising((x,y,r) => bubbles([x,y,r]),[[688,120,8],[742,96,6]],{ up: 230, ms: 8300 }).map(b => ({ ...b, only: true as const })), still(rim() + doorstep()), swaying(1880,1010,420,-70,['#2f6b46','#4f8f4c'],4700), swaying(1960,1000,520,-40,['#2f6b46','#5c9a4e'],6100),
     still(coral(1790,860,.8,'#d9607c','#ffc3cb',5) + mound(1700,846,.55,'#a77fb5','#e3cbe6'),[1620,700,300,190])],
 }

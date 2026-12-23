@@ -2,26 +2,61 @@
 // entry. The shell would lay it out by the thing pointed at; it lies where the page has told it to before it comes.
 
 import type { ReactNode } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { CardFace } from "../../../../packages/shell/src/game.ts";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { betterWith, underRelics } from "../pack.tsx";
 import { INK } from "../inks.ts";
 import { Initial, nameOf } from "./entry.tsx";
+import { hangs } from "./foot.ts";
 
-/** What it leaves free between it and the thing it is of, too little for what is under it to look out there, and at the window's edge, px; and how high the longest is, in the size of its letters. */
-const AIR = 2, EDGE = 12, LONGEST = 16;
-/** It lies under `of`, or over it where a long one has no room there, as wide as `of` and in letters of `e` px. */
-export function saidAt(app: HTMLElement, of: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }, e: number): void {
-  const under = app.offsetHeight - of.y - of.h, up = under < LONGEST * e && of.y > under, px = (n: number): string => `${n.toFixed(1)}px`;
-  const said = { x: px(of.x), w: px(of.w), top: up ? "auto" : px(of.y + of.h + AIR), foot: up ? px(app.offsetHeight - of.y + AIR) : "auto", h: px(Math.max(under, of.y) - EDGE), e: px(e) };
-  for (const [key, to] of Object.entries(said)) app.style.setProperty(`--said-${key}`, to);
+const TIP = ".tip:has(.m-becomes-head)";
+/** What it leaves free between it and the thing it is of, too little for what is under it to look out there, and at the leaf's edge, px; and how high its foot is where it goes on. */
+const AIR = 2, EDGE = 5, FOOT = 30;
+/** A thing something is said of, in the app's own px; and in letters how large. */
+type Of = { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly e: number };
+const told = new WeakMap<Element, Of>();
+/** Tells where what is said next belongs, or what is being said. */
+export function saidAt(app: HTMLElement, of: Of): void {
+  told.set(app, of);
+  app.style.setProperty("--said-w", `${of.w.toFixed(1)}px`);
+  app.style.setProperty("--said-e", `${of.e.toFixed(1)}px`);
+  const tip = app.querySelector<HTMLElement>(TIP);
+  if (tip !== null) lay(tip);
+}
+/** As high as it is, under what it is of, or over it; or else where there is most room, to the last line that goes in whole. */
+function lay(tip: HTMLElement): void {
+  const app = tip.closest<HTMLElement>('[data-region="app"]'), of = app === null ? undefined : told.get(app);
+  if (app === null || of === undefined) return;
+  const all = app.offsetHeight, whole = Math.ceil(tip.scrollHeight - (tip.dataset["on"] === undefined ? 0 : FOOT) + tip.offsetHeight - tip.clientHeight), under = all - EDGE - of.y - of.h - AIR, over = of.y - AIR - EDGE;
+  let y = of.y + of.h + AIR, room = under;
+  if (whole > under && (whole <= over || over > under)) { room = over; y = of.y - AIR - Math.min(whole, over); }
+  const high = whole <= room ? whole : wholeLines(tip, room - FOOT) + FOOT;
+  if (whole > room) tip.dataset["on"] = ""; else delete tip.dataset["on"];
+  for (const [key, to] of Object.entries({ x: of.x, y, h: high })) app.style.setProperty(`--said-${key}`, `${to.toFixed(1)}px`);
+}
+/** How far down the last line goes that ends above `most`. */
+function wholeLines(tip: HTMLElement, most: number): number {
+  const range = document.createRange(), a = tip.getBoundingClientRect(), k = a.height / tip.offsetHeight || 1;
+  range.selectNodeContents(tip);
+  return Math.max(most / 2, ...[...range.getClientRects()].filter((r) => r.width > 0 && r.height < 60 * k).map((r) => (r.bottom - a.top) / k + tip.scrollTop + 2).filter((y) => y <= most));
 }
 
 /** What it becomes, its new words marked; and where her relics change what is printed on it, which they are and what that is. */
 export const Becomes = (props: { readonly face: CardFace; readonly relics: readonly string[] }): ReactNode => {
-  const up = betterWith(props.face, props.relics), { printed, by } = underRelics(props.face, props.relics);
+  const up = betterWith(props.face, props.relics), { printed, by } = underRelics(props.face, props.relics), head = useRef<HTMLSpanElement>(null);
+  // Held, it has more to it than pointed at, and its letters may come after it.
+  useLayoutEffect(() => {
+    const tip = head.current?.closest<HTMLElement>(".tip");
+    if (tip == null) return;
+    lay(tip);
+    const grows = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => lay(tip)), goes = (): void => void tip.toggleAttribute("data-ends", tip.scrollTop + tip.clientHeight >= tip.scrollHeight - 4);
+    for (const el of tip.children) grows?.observe(el);
+    tip.addEventListener("scroll", goes, { passive: true });
+    return () => { grows?.disconnect(); tip.removeEventListener("scroll", goes); };
+  });
   return <>
-    <span className="m-becomes-head">{up === undefined ? "No further upgrade." : "Upgraded"}</span>
+    <span ref={head} className="m-becomes-head">{up === undefined ? "No further upgrade." : "Upgraded"}</span>
     {up !== undefined && (
       <span className="m-entry m-becomes" data-kind={up.kind} data-rarity={up.rarity}>
         <Initial cost={up.cost} />
@@ -33,13 +68,17 @@ export const Becomes = (props: { readonly face: CardFace; readonly relics: reado
   </>;
 };
 
-const SAID = ".tip:has(.m-becomes-head)";
+const SAID = TIP;
 export const SAID_CSS = `
-${SAID} { left: var(--said-x) !important; top: var(--said-top) !important; bottom: var(--said-foot) !important; width: var(--said-w) !important; max-width: none !important; max-height: var(--said-h) !important; --fs-sm: var(--said-e); }
+${SAID} { box-sizing: border-box; left: var(--said-x) !important; top: var(--said-y) !important; width: var(--said-w) !important; max-width: none !important; max-height: var(--said-h) !important; --fs-sm: var(--said-e); scrollbar-width: none; }
+/* Where it goes on, it has the foot of every list that does. */
+${SAID}[data-on]::after { content: ""; display: block; position: sticky; bottom: -7px; height: ${FOOT}px; margin: 0 -10px -7px; background: ${hangs()} 50% 4px / 260px auto no-repeat, inherit; } ${SAID}[data-on][data-ends]::after { visibility: hidden; }
 /* Its name stands on the page already. */
 ${SAID} > .display, ${SAID} > [data-tip-head] > .display { position: absolute; width: 1px !important; height: 1px; overflow: hidden; clip-path: inset(50%); }
-${SAID} > [data-tip-head] { position: relative !important; margin-bottom: -44px !important; background: none !important; }
-${SAID} :is([data-tip-wiki], [data-tip-close]) { margin-top: 2px !important; } ${SAID} > [data-tip-head] > [data-tip-close] { margin-left: auto !important; }
+/* What it is, the way to the wiki and the way out stand in one row at its head. */
+${SAID} > [data-tip-head] { height: 44px; margin: -7px -10px -37px !important; padding: 0 6px 0 10px !important; align-items: center !important; flex-wrap: nowrap !important; background: none !important; }
+${SAID} > [data-tip-head] > div { align-items: center !important; } ${SAID} :is([data-tip-wiki], [data-tip-close]) { margin: 0 !important; } ${SAID} > [data-tip-head] > :is([data-tip-close], div) { margin-left: auto !important; }
+.tip > [data-tip-head] ~ * .m-becomes-head { height: 37px; margin: -11px 0 0; }
 /* The way out of anything, and the way to the wiki, are ink on the leaf and no boxes. */
 :is([data-control="drawer-close"], [data-tip-close], [data-tip-wiki]), :is([data-control="drawer-close"], [data-tip-close], [data-tip-wiki]):is(:hover, :active) { min-width: 44px; min-height: 44px; background: none !important; border: none !important; border-image: none !important; box-shadow: none !important; color: ${INK.iron}; font-size: 25px !important; line-height: 1; }
 [role="dialog"]:not([data-sheet]) [data-control="drawer-close"][data-control] { font-size: 33px !important; }
@@ -47,6 +86,6 @@ ${SAID} :is([data-tip-wiki], [data-tip-close]) { margin-top: 2px !important; } $
 [data-tip-wiki], [data-tip-wiki]:is(:hover, :active) { font-family: var(--font-display); font-size: 17px !important; text-decoration: underline ${INK.horn} 2px; text-underline-offset: 5px; } [data-tip-wiki]:hover { text-decoration-thickness: 4px; }
 ${SAID} [data-tip-terms] { display: none !important; }
 .m-without { display: block; margin: 4px 0 6px; font-size: var(--said-e); line-height: 1.17; }
-.m-becomes-head { display: flex; align-items: center; line-height: 1.1; font-size: var(--said-e); font-style: italic; } .tip > [data-tip-head] ~ * .m-becomes-head { min-height: 48px; max-width: 120px; }
+.m-becomes-head { display: flex; align-items: center; line-height: 1.1; font-size: var(--said-e); font-style: italic; }
 .m-becomes { --e: var(--said-e); --name: 1.85; margin: 4px 0 8px; } .m-becomes .m-entry-name { height: auto; min-height: calc(var(--name) * var(--e)); }
 `;

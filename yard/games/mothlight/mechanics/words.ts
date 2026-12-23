@@ -1,5 +1,7 @@
 // A card's words. Each side of a card is a sentence with places in it, and each place is filled from the card's own
-// data, so a number is written once. In the hand a place says what it comes to now.
+// data, so a number is written once. In the hand a place says what it comes to now, and what that hangs on: "10 damage, 3
+// less for each energy you spend first". Regression (a stranger, 2026-12-23): it said the number alone, "Order is the whole
+// puzzle, and why the number moves stands only in the box I get by pointing."
 //
 //   $0      what the first thing the card does comes to: "4 damage, 3 more for each energy left"
 //   #0      its number alone; @0 when a line comes: "Next turn", "Each of your next 2 turns"
@@ -72,18 +74,46 @@ function opAt(from: Effect | "triggers", steps: readonly string[], card: CardDef
 
 /** What each count is called: "for each <each>", "equal to <equal>". */
 const EACH: Partial<Record<CountOf, string>> = {
-  caught: "time the wick caught this turn", spent: "energy spent", lights: "light in your lantern", stayed: "turn it stayed", lines: "thing set for next turn",
+  caught: "time you came to 1 energy this turn", spent: "energy spent", lights: "light in your lantern", stayed: "turn it stayed", lines: "thing set for next turn",
   hand: "card in your hand", pile: "card in your draw pile", came: "Flame gained", out: "light put out", burnt: "card burned", dropped: "Block lost", ashes: "card burned this turn",
 };
 function each(of: Count): string {
   if (of.count === "mech") return EACH[of.of as CountOf] ?? of.of;
   if (of.count === "energy") return "energy left";
-  if (of.count === "playedThisTurn") return "other card you played this turn";
+  if (of.count === "playedThisTurn") return "card you play first";
   if (of.count === "exhausted") return "card burned this fight";
   if (of.count === "differentStatusesOn") return "kind of mark on the foe";
   if (of.count === "statusStacks") return of.status === "grit" ? "Flame you have" : "Bleeding on the foe";
   return of.count;
 }
+/** What moves a count from where it stands in the hand: up for each of these, or `down`. The others say what they are made of. */
+const MOVES: Readonly<Record<string, { readonly each: string; readonly down?: true }>> = {
+  energy: { each: "energy you spend first", down: true }, spent: { each: "energy you spend first", down: true },
+  hand: { each: "card you play first", down: true }, pile: { each: "card you draw", down: true },
+  playedThisTurn: { each: "card you play first" }, exhausted: { each: "card you burn" }, ashes: { each: "card you burn" },
+  caught: { each: "time you come to 1 energy" }, lines: { each: "thing you set for next turn" }, stayed: { each: "turn it stays" },
+  dropped: { each: "Block you gain first" }, bleeding: { each: "Bleeding you apply first" }, grit: { each: "Flame you gain first" },
+};
+const moves = (of: Count) => MOVES[of.count === "mech" ? of.of : of.count === "statusStacks" ? of.status : of.count];
+
+/** Why an amount in the hand is `n`, after it: ", 4 more for each card you play first", ": 11 plus your Block". `at`: what another amount would come to. */
+function because(a: Amount, n: number, at: (a: Amount) => number | null): string {
+  if (typeof a === "number") return "";
+  const { base, per, of } = a, bare = at(base) ?? base;
+  if (of.count === "mech" && of.of === "brighter") return "";
+  if (of.count === "mech" && of.of === "doubled") return ", doubled for each turn it stays";
+  const same = per === 1 ? equal(of) : null;
+  if (same !== null) return bare === 0 ? `: ${same}` : base === 0 ? `: ${same} plus ${bare}` : `: ${bare} plus ${same}`;
+  if (of.count === "mech" && of.of === "keeper") return `: ${bare}, 4 for each light in your lantern and 1 for each Flame`;
+  const way = moves(of);
+  if (way === undefined) return base === 0 ? `${n === per ? "" : `, ${per}`} for each ${each(of)}` : `: ${bare}, and ${per} for each ${each(of)}`;
+  if (way.down === true && n <= bare) return `, ${per} more for each ${each(of)}`;
+  const next = at({ ...a, base: base + (way.down === true ? -per : per) }), step = next === null ? 0 : Math.abs(next - n);
+  return `, ${step || per} ${way.down === true ? "less" : "more"} for each ${way.each}`;
+}
+/** Why it lands as often as it does: ", once more for each card you play first". */
+const often = (a: Amount): string => (typeof a === "number" ? "" : moves(a.of) === undefined ? `, once for each ${each(a.of)}` : `, once ${moves(a.of)!.down === true ? "less" : "more"} for each ${moves(a.of)!.each}`);
+
 function equal(of: Count): string | null {
   if (of.count === "block") return "your Block";
   if (of.count === "statusStacks" && of.status === "bleeding") return of.target.sel === "subject" ? "its Bleeding" : "the foe's Bleeding";
@@ -127,15 +157,26 @@ function read(a: Amount, now: Now, on: (n: number, foe: Now["ctx"]["target"]) =>
   const all = new Set(foes.map((target) => on(evalAmount(now.es, a, { ...now.ctx, target }), target)));
   return all.size === 1 ? [...all][0]! : null;
 }
-/** A hit of `n` from this card as it would land on a foe, or on one with no marks. */
-function lands(now: Now, n: number, on: Now["ctx"]["target"]): number {
+/** A hit of `n` from this card as it would land on a foe, or on one with no marks. `whole`: before the foe's own rule takes from it. */
+function lands(now: Now, n: number, on: Now["ctx"]["target"], whole = false): number {
   const { es } = now;
   // Who has just come is out of reach this turn only: a line for later promised "0 damage" (a guest, 2026-12-22).
   const foe = on !== null && now.later === true && outOfReach(es, on) ? null : on;
   const marks = foe === null ? {} : statusesOf(es, { unit: "enemy", uid: foe });
   const more = foe === null ? 0 : mechHitBonus(es, foe, now.ctx.source);
   const hit = computeHit(n + more, es.enc.player.statuses, marks, now.ctx.source.src === "card" && now.ctx.source.attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
-  return foe === null ? hit : hitOn(es, { unit: "player" }, { unit: "enemy", uid: foe }, hit, now.later === true ? null : now.ctx.source);
+  return foe === null || whole ? hit : hitOn(es, { unit: "player" }, { unit: "enemy", uid: foe }, hit, now.later === true ? null : now.ctx.source);
+}
+
+/**
+ * " (halved)" where the foe's own rule takes half of a hit. Regression (a stranger, 2026-12-23): First Light said 8 against a
+ * shut clam. "I could not make 8 out of 10 + 2 halved. The card face never says that the number is already halved."
+ */
+function halved(now: Now, a: Amount, foe: Now["ctx"]["target"]): string {
+  // What the card does first may have felled it.
+  if (foe === null || now.later === true || now.es.enc.enemies.every((e) => e.uid !== foe)) return "";
+  const n = evalAmount(now.es, a, { ...now.ctx, target: foe }), whole = lands(now, n, foe, true);
+  return whole > 1 && lands(now, n, foe) === Math.ceil(whole / 2) ? " (halved)" : "";
 }
 
 function damage(op: Extract<Op, { op: "damage" }>, now: Now | null): string {
@@ -149,9 +190,12 @@ function damage(op: Extract<Op, { op: "damage" }>, now: Now | null): string {
   const a = op.amount;
   // One that reaches every foe is never aimed, so nothing later says what a shell or a mark makes of it: Sootfall said 21 and took 11 (a guest, 2026-12-23).
   const apiece = op.target.sel === "allEnemies" && now.known ? [...new Set(now.es.enc.enemies.filter((e) => !outOfReach(now.es, e.uid)).map((e) => lands(now, evalAmount(now.es, a, { ...now.ctx, target: e.uid }), e.uid)))] : [];
-  if (apiece.length === 1 && (apiece[0]! > 0 || typeof a === "number")) return `${apiece[0]!} damage${whom}${times(op.times, now)}`;
-  if (apiece.length > 1) return `${apiece.slice(0, -1).join(", ")} or ${apiece.at(-1)!} damage${whom}${times(op.times, now)}`;
-  if (n !== null && (n > 0 || typeof a === "number")) return `${n} damage${whom}${times(op.times, now)}`;
+  const lots = read(op.times, now), whys = (n: number, foe: Now["ctx"]["target"]) =>
+    `${times(op.times, now)}${now.later === true ? "" : `${because(a, n, (x) => read(x, now, (y) => lands(now, y, foe), true))}${lots === null || lots === 0 ? "" : often(op.times)}`}`;
+  const alone = now.es.enc.enemies.length === 1 ? now.es.enc.enemies[0]!.uid : null;
+  if (apiece.length === 1 && (apiece[0]! > 0 || typeof a === "number")) return `${apiece[0]!} damage${halved(now, a, alone)}${whom}${whys(apiece[0]!, alone)}`;
+  if (apiece.length > 1) return `${apiece.slice(0, -1).join(", ")} or ${apiece.at(-1)!} damage${whom}${whys(apiece.at(-1)!, null)}`;
+  if (n !== null && (n > 0 || typeof a === "number")) return `${n} damage${halved(now, a, now.ctx.target ?? alone)}${whom}${whys(n, now.ctx.target ?? alone)}`;
   return amount(typeof a === "number" ? lands(now, a, null) : a.base === 0 ? a : { ...a, base: lands(now, a.base, null) }, word, whom) + times(op.times, now);
 }
 
@@ -163,8 +207,8 @@ function fill({ how, as }: Slot, op: Op, now: Now | null): string {
   const said = phrase(as === "once" && op.op === "damage" ? { ...op, times: 1 } : op, now, how === "#");
   // "hit again for each other card you played this turn", and in the hand how often that is (a guest, 2026-12-23).
   if (as === "again" && op.op === "damage") {
-    const n = typeof op.times === "number" ? op.times : now === null ? null : read(op.times, now);
-    return n === 1 ? "hit again" : n !== null && n > 0 ? `hit ${n} more times` : `hit again for each ${each((op.times as Exclude<Amount, number>).of)}`;
+    const n = typeof op.times === "number" ? op.times : now === null ? null : read(op.times, now), of = typeof op.times === "number" ? null : each(op.times.of);
+    return of === null ? "hit again" : n !== null && n > 1 ? `hit ${n} more times, once for each ${of}` : `hit again for each ${of}`;
   }
   if (as === "it") return said.replace("the foe's", "its").replace("the foe", "it");
   if (as === "a") return said.replace("the foe", "a foe");
@@ -179,13 +223,14 @@ function phrase(op: Op, now: Now | null, bare: boolean): string {
   const n = typeof a === "number" ? a : now === null ? null : read(a, now);
   if (bare) return String(n ?? a);
   // Where a count comes to nothing yet, the card says what it counts.
-  return n === null || (n === 0 && typeof a !== "number") ? amount(a, noun, whom, op.op === "applyStatus" ? noun(2).slice(1) : "") : `${number(n, noun)}${whom}`;
+  return n === null || (n === 0 && typeof a !== "number") ? amount(a, noun, whom, op.op === "applyStatus" ? noun(2).slice(1) : "") : `${number(n, noun)}${whom}${now === null || now.later === true ? "" : because(a, n, (x) => read(x, now))}`;
 }
 
 /** A line of the Next turn list: when it comes, and what it does. */
 export function lineWords(es: EncSim, line: DelayedEffect): string {
   const now: Now = { es, ctx: { source: line.source, target: null, subject: null, paired: false }, known: line.open !== true, hits: [], later: true };
-  const does = and(line.effect.map((op) => clause(op, now)));
+  // What is still to come counts the whole turn, the cards after it too.
+  const does = and(line.effect.map((op) => clause(op, now))).replace("card you play first", "card you play this turn");
   const left = line.turns ?? 1;
   const when = left > 1 ? `Each of your next ${left} turns` : "Next turn";
   return `${when}, ${does}.`;

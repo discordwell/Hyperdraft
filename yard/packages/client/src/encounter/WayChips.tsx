@@ -27,7 +27,7 @@
 // as they land after the staged spend, and the tell the wave the spend leaves
 // due (the coal chute blocked brings 3 where nothing spent brings 2).
 
-import type { IntentView, PlanActor } from "@yard/core";
+import type { IntentView, PlanActor, StopView } from "@yard/core";
 import type { HTMLAttributes } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { CHIP_H } from "../shared/layout/encounter.ts";
@@ -35,13 +35,14 @@ import { enemyShare } from "../shared/layout/figures.ts";
 import { stepsOf } from "./beats.ts";
 import type { Chip } from "./chips.ts";
 import { intentChips, tellChips } from "./chips.ts";
-import { ChipRow } from "./IntentChips.tsx";
+import { StopLater } from "./AnswerSlot.tsx";
+import { Ahead, ChipRow } from "./IntentChips.tsx";
 import { patternTip } from "./Pattern.tsx";
 import type { EncounterModel } from "./model.ts";
 import type { ScreenPlan } from "./plan.ts";
 import { plannedIntent, sceneActor } from "./plan.ts";
 import type { WaySlot, WaySpec } from "./ways.ts";
-import { arrivalW, placeWays, roomSpec, standSpec } from "./ways.ts";
+import { arrivalW, doorAheadW, placeWays, roomSpec, standSpec } from "./ways.ts";
 
 /** The chip of an arrival whose move is a pick not yet rolled: who, and that it is not known. */
 export function pickChip(a: PlanActor): Chip {
@@ -93,6 +94,10 @@ type Row = {
   readonly cursor?: string;
   /** Rule 54: the row of one just in, drawn as the turn after's (ChipRow). */
   readonly justIn?: boolean;
+  /** What will stop his move, and who he is. */
+  readonly stop?: { readonly stop: StopView; readonly uid: number };
+  /** What one the tell brings comes in to do, where that is told ahead. */
+  readonly first?: IntentView;
 };
 
 export function WayChips(props: { readonly m: EncounterModel; readonly plan: ScreenPlan | null; readonly reduced: boolean }) {
@@ -117,8 +122,10 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
   if (tell !== null) {
     const tallest = Math.max(...tell.arrivals.map((a) => enemyShare(store.game.content, a.enemy)));
     const waiting = m.extras.filter((e) => e.kind === "waiting" && e.wave === tell.wave);
-    const chips = tellChips(tell, { actor: null, you: m.pv.statuses, meter: enc.meter, steps: stepsOf(enc.beats) });
-    rows.push({ key: "tell", spec: standSpec(m, waiting, tell.at, tallest), chips, row: { "aria-label": tell.text, "data-tell": tell.text, "data-tell-wave": tell.wave, "data-tell-count": tell.arrivals.reduce((n, a) => n + a.count, 0) } });
+    const ctx = { actor: null, you: m.pv.statuses, meter: enc.meter, steps: stepsOf(enc.beats) };
+    const chips = tellChips(tell, ctx);
+    const first = tell.arrivals.find((a) => a.first !== undefined)?.first;
+    rows.push({ key: "tell", spec: standSpec(m, waiting, tell.at, tallest, ...(first === undefined ? [] : [doorAheadW(m.layout.phone === true ? 0 : intentChips(first, ctx).length)])), chips, ...(first === undefined ? {} : { first }), row: { "aria-label": tell.text, "data-tell": tell.text, "data-tell-wave": tell.wave, "data-tell-count": tell.arrivals.reduce((n, a) => n + a.count, 0) } });
   }
 
   if (plan !== null) {
@@ -138,6 +145,7 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
         spec: standSpec(m, figure === undefined ? [] : [figure], a.arrival.from, enemyShare(store.game.content, a.arrival.enemy), arrivalW(chips.length, a.justIn)),
         chips,
         justIn: a.justIn,
+        ...(planned?.stop === undefined || a.uid === null ? {} : { stop: { stop: planned.stop, uid: a.uid } }),
         row: { "aria-label": a.unknown ? `${name} comes in and waits; its move is not picked yet` : `${name} comes in and waits; next turn: ${planned?.text ?? ""}`, "data-intent-of": a.uid ?? undefined, "data-arrival-of": a.arrival.enemy },
       });
     }
@@ -156,7 +164,7 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
         <Tail key={`tail:${r.key}`} slot={slot} u={u} of={r.key} />
       ))}
       {drawn.map(({ r, slot }) => (
-        <ChipRow key={r.key} m={m} chips={r.chips} slot={slot} reduced={props.reduced} row={r.row} cursor={r.cursor} justIn={r.justIn} />
+        <ChipRow key={r.key} m={m} chips={r.chips} slot={slot} reduced={props.reduced} row={r.row} cursor={r.cursor} justIn={r.justIn} tail={r.stop !== undefined ? <StopLater {...r.stop} u={u} reduced={props.reduced} /> : r.first !== undefined ? <Ahead m={m} uid={null} next={r.first} ctx={{ actor: null, you: m.pv.statuses, meter: enc.meter, steps: stepsOf(enc.beats) }} reduced={props.reduced} /> : undefined} tailKey={r.first?.action ?? ""} />
       ))}
     </>
   );

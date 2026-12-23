@@ -22,30 +22,14 @@ import { RULES_TIP, SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.t
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
-import { game } from "../content/index.ts";
 import { bubbleArt, cardsArt, knotArt, leadArt, lineArt, netArt, seahorseArt, snailArt } from "../skin/line.ts";
 import { KIT_MARK, Kit, SAY, kitLine, spentOf } from "./bar.tsx";
 import { DEED_ROW, Deeds } from "./deeds.tsx";
 import { GANG_DRAWER, MAP_DRAWER } from "./drawers.ts";
 import { LINE_W } from "./frame.ts";
-import { depthName } from "./run-said.ts";
+import { depthName, depthNow } from "./run-said.ts";
 import type { Shape } from "./shape.tsx";
 import { ART, THING, VALUE, keptZone, mechOf } from "./shape.tsx";
-
-// ---- how deep she is --------------------------------------------------------------------------------------------------------
-
-/** The metres each act goes down, from its first stop's water to its boss's: the light ends at 200, the last of the slope at 4000. */
-const METRES: Readonly<Record<number, readonly [from: number, to: number]>> = { 1: [0, 200], 2: [200, 1000], 3: [1000, 4000] };
-
-/** How deep she is: in metres, and as a share of the whole way down, an equal part of it for each act. */
-export function depthNow(run: Pick<Observation["run"], "act" | "map">): { readonly metres: number; readonly share: number } {
-  const { act, map } = run;
-  const row = map?.stops.find((s) => s.id === map.at)?.row;
-  const rows = Math.max(1, ...(map?.stops ?? []).map((s) => s.row + 1));
-  const down = row === undefined ? 0 : (row + 1) / rows;
-  const [from, to] = METRES[act] ?? METRES[3]!;
-  return { metres: Math.round((from + (to - from) * down) / 5) * 5, share: Math.min(1, (act - 1 + down) / game.content.acts.length) };
-}
 
 // ---- where each thing hangs --------------------------------------------------------------------------------------------------
 
@@ -70,6 +54,9 @@ const CSS = `
 [data-line] :is(button, [data-tied]):is(:hover, :focus-visible) [data-hangs] { scale: 1.16; }
 [data-line] [data-tied]:is(:hover, :focus-within) { z-index: 3; }
 [data-line] button:active [data-hangs] { scale: .94; transition-duration: 60ms; }
+/* What hangs here is round, and moves under the pointer: no square goes round it as well (the judge's film, 2026-12-23). The keys' ring goes round its bubble. */
+[data-line] button:hover:not(:disabled), :root[data-input="keys"] [data-line] button:focus-visible { outline: none; box-shadow: none; }
+:root[data-input="keys"] [data-line] button:focus-visible > [data-hangs]:first-child { outline: 3px solid var(--focus); outline-offset: 1px; border-radius: 50%; }
 [data-line="alive"] [data-sways] { animation: line-sways 3900ms calc(var(--from, 0ms) - var(--since, 0ms)) ease-in-out infinite alternate; transform-origin: 50% 0; }
 [data-line="alive"] [data-spent] [data-sways] { animation: none; }
 @keyframes line-sways { from { transform: rotate(calc(-1 * var(--far, 4deg))); } to { transform: rotate(var(--far, 4deg)); } }

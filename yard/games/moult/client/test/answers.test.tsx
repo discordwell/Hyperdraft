@@ -52,6 +52,19 @@ it("a card held over the open Doorhead says whether it shuts it", () => {
   expect([says(13), says(14)]).toEqual([["It stays open"], ["It shuts, and no blow comes"]]);
 });
 
+it("a card held over a Courser that looks says whether it turns its head", () => {
+  const start = newRun(game, { seed: seed(4), difficulty: "regular", relics: [], deck: Array.from({ length: 10 }, () => ({ card: "cut", upgraded: false })) } as never);
+  startEncounter({ game, state: start, log: createLog(false) }, { caseId: "a3_coursers" as CaseId, soured: false, street: null });
+  if (start.screen.screen !== "encounter") throw new Error("no fight");
+  const { player, enemies } = start.screen.enc, one = enemies[0]!;
+  Object.assign(one, { block: 0, intent: { ...one.intent, action: "looks" } });
+  const says = (might: number) => {
+    player.statuses.grit = might;
+    return [...new Set(Object.values((engine.observe(start) as Tried).heeds!).map((h) => `${h.foe === one.uid}: ${h.says}`))];
+  };
+  expect([says(13), says(14)]).toEqual([[], ["true: Its next run is not doubled"]]);
+});
+
 // A player broke the Wallfish's lid with their last card, and only then read that 36 come next turn; Undo was past (2026-12-23).
 it("the hit that breaks the lid says what comes out from behind it, and how hard it hits", () => {
   const start = newRun(game, { seed: seed(4), difficulty: "hard", relics: [], deck: Array.from({ length: 10 }, () => ({ card: "cut", upgraded: false })) } as never);

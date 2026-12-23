@@ -1,5 +1,5 @@
-// The hand as entries of the page: when it is written short, what a short entry says, and that what she can play is painted
-// and what she cannot is not.
+// The hand as entries of the page: that the words come before the pictures, what an entry says that has no room for its
+// words, and that what she can play is painted and what she cannot is not.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -14,14 +14,16 @@ import { type Form, boxFor } from "../../../../packages/shell/src/layout/screens
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import type { Measure } from "../hand/lay.ts";
+import type { HandLaid as Laid, Measure } from "../hand/lay.ts";
 import { phoneNeeds } from "../hand/Entry.tsx";
-import { LINE, NAME_PX, SLIP, WORDS_PX, entrySpots, longName, nameAt, shortName, slipLies, written } from "../hand/lay.ts";
+import { OVER_A_FOE } from "../hand/Dragged.tsx";
+import { saysMore } from "../hand/figures.ts";
+import { CLOSE_X, LINE, NAME_PX, SLIP, WORDS_PX, closeName, layEntries, lifted, linesOf, longName, nameAt, slipLies, wordsFrom } from "../hand/lay.ts";
 import { measure } from "../hand/measure.ts";
 import client from "../index.tsx";
 import { CORNER } from "../stage/Corner.tsx";
 import { phoneSpots } from "../stage/phone.tsx";
-import { END_COLUMN, HAND_H, encounterOf, enemyId, enemyPlate, faceOf, layoutOf, withSigns } from "../table.tsx";
+import { END_COLUMN, HAND_H, encounterOf, faceOf, layoutOf } from "../table.tsx";
 
 // Nothing is painted here: a beast without a picture is drawn as its outline, on a canvas.
 vi.mock(import("../stage/outline.ts"), async (real) => ({ ...(await real()), standIn: () => ({ canvas: { toDataURL: () => "outline" }, w: 1, h: 1 }) as never }));
@@ -45,9 +47,12 @@ const fightOf = (caseId: string) => {
   return encounterOf(core.observe(game, state))!;
 };
 
-function pageOf(ids: readonly string[], energy: number, form: Form, size: { readonly w: number; readonly h: number }): string {
+const storeOf = (ids: readonly string[], energy: number) => {
   const store = new Store({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: memoryStore(), replayer: fakeReplayer });
   store.loadFixture(holding(ids, energy));
+  return store;
+};
+function pageOf(ids: readonly string[], energy: number, form: Form, size: { readonly w: number; readonly h: number }, store = storeOf(ids, energy)): string {
   const at = boxFor(size, form, client.fillsWindow);
   if (!at.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: at.box })));
@@ -58,33 +63,63 @@ const DESK = 1000, SMALL = 730, FIVE = ["cut", "plate", "crusher", "claw", "legs
 const ALL = Object.values(game.content.cards as Readonly<Record<string, CardDef>>).filter((c) => c.type !== "junk" && !c.id.startsWith("jar_")) as readonly Exclude<CardDef, { readonly type: "junk" }>[];
 
 describe("how a hand is written", () => {
-  const says = (words: number) => ({ title: "Cut", text: "shell ".repeat(words).trim() }), short = { form: "short" };
-  it("has all its words while there are few cards, and is short from seven on", () => {
-    expect(written([says(8), says(8), says(8), says(8), says(8)], 5, DESK, measure).form).toBe("long");
-    expect(written(Array.from({ length: 7 }, () => says(1)), 7, DESK, measure)).toEqual(short);
+  const says = (words: number) => ({ title: "Cut", text: "shell ".repeat(words).trim() });
+  const words = ALL.flatMap((c) => ["", "+"].map((up) => ({ title: `${c.name}${up}`, text: faceOf(handOf([c.id], 3)[0]!).text })));
+  /** Hands of so many, every card in some. */
+  const handsOf = (n: number) => words.map((_, k) => Array.from({ length: n }, (_x, i) => words[(k * 7 + i * 5) % words.length]!));
+  const wholeIn = (hand: readonly { readonly title: string; readonly text: string }[], room: number) => layEntries(hand, room, HAND_H, measure);
+  it("has a miniature over all its words while they leave it room, and then the picture gives way", () => {
+    const [few, more] = [8, 30].map((n) => wholeIn(Array.from({ length: 5 }, () => says(n)), DESK)) as [Laid, Laid];
+    expect([few.whole, few.at[0]!.as.form]).toEqual([true, "long"]);
+    expect([more.whole, more.at[0]!.as.form]).toEqual([true, "close"]);
   });
-  it("is short, all of it, if the words of one card do not fit", () => {
-    expect(written([says(8), says(8), says(8), says(8), says(90)], 5, DESK, measure)).toEqual(short);
+  // A hand of seven became strips that end in "..." (a stranger, 2026-12-23).
+  it.each([1, 5, 7, 8])("has all the words of any %i of her cards at 1728 px", (n) => {
+    expect(handsOf(n).filter((hand) => !wholeIn(hand, DESK).whole).map((hand) => hand.map((c) => c.title).join(", "))).toEqual([]);
   });
-  it("has all its words with any five of her cards but one", () => {
-    const whole = ALL.filter((c) => written([{ title: c.name, text: handOf([c.id], 3)[0]!.text }], 5, DESK, measure).form !== "long");
-    expect(whole.map((c) => c.id)).toEqual(["already"]);
+  it.each([9, 10])("of %i cards at 1728 px has the words of most, and of the others none", (n) => {
+    for (const hand of handsOf(n)) expect(wholeIn(hand, DESK).at.filter(({ as }) => as.form === "close" && as.whole).length).toBeGreaterThan(n / 2);
+  });
+  // A lifted card is wider than its place, and lay over its neighbours' names (the owner, 2026-12-23, of a hand of nine).
+  it.each([DESK, 797, SMALL].flatMap((room) => [5, 7, 8, 9, 10].map((n) => [n, room] as const)).filter(([n, room]) => n < 10 || room > SMALL))("of %i cards on %i px has room for the neighbours of any of them to stand clear of its slip", (n, room) => {
+    for (const hand of handsOf(n)) {
+      const { at } = wholeIn(hand, room), last = at.at(-1)!.spot;
+      for (const [i, { spot: s, as }] of at.entries()) {
+        const over = (lifted(hand[i]!, { spot: s, as }, true, measure).w - s.w) / 2, before = i === 0 ? 0 : s.x - at[i - 1]!.spot.x - at[i - 1]!.spot.w, after = i === n - 1 ? 0 : at[i + 1]!.spot.x - s.x - s.w;
+        expect(over - before, hand[i]!.title).toBeLessThanOrEqual(at[0]!.spot.x + 8);
+        // The penwork of the next one stands before it.
+        expect(over - after + (i === n - 1 ? 0 : 9), hand[i]!.title).toBeLessThanOrEqual(room - last.x - last.w + 8);
+      }
+    }
+  });
+  it("leaves out the longest first", () => {
+    const at = wholeIn([says(8), says(90), says(8), says(8), says(8), says(8), says(8), says(8), says(8)], DESK).at;
+    expect(at.map(({ as }) => as.form === "close" && as.whole)).toEqual([true, false, true, true, true, true, true, true, true]);
+  });
+  it("counts a rule's name on one line with its number, as it is drawn", () => {
+    const wide = measure("Gain 14", 16, "book") + 1;
+    expect(linesOf("Gain 14 cards.", 16, wide, "book", measure)).toBe(2);
+    expect(linesOf("Gain 14 Shell.", 16, measure("14 Shell.", 16, "book") + 1, "book", measure)).toBe(2);
+    expect(linesOf("Gain 14 Shell.", 16, wide, "book", measure)).toBe(Number.POSITIVE_INFINITY);
   });
   it("never has a letter smaller than 16 px on a desk", () => {
     expect(Math.min(...WORDS_PX, ...NAME_PX) * (934 / 900)).toBeGreaterThanOrEqual(16);
   });
-  it.each([DESK, SMALL].flatMap((room) => [1, 5, 6, 7, 8, 9, 10].map((n) => [n, room] as const)))("stands in its row with %i cards on %i px, none over another, every name whole in its own place", (n, room) => {
-    const { form } = written(ALL.map((c) => ({ title: c.name, text: "" })), n, room, measure), spots = entrySpots(form, n, room, HAND_H), { w, h } = spots[0]!;
-    for (const [i, s] of spots.entries()) {
-      expect(s.x).toBeGreaterThanOrEqual(0);
-      expect(s.x + s.w).toBeLessThanOrEqual(room);
-      expect(s.y + s.h).toBeLessThanOrEqual(HAND_H);
-      for (const o of spots.slice(i + 1)) expect(o.x >= s.x + s.w || o.y >= s.y + s.h).toBe(true);
-    }
-    // Under the initial: two lines of the page, or 38 px where the sum is beside it.
-    for (const c of ALL) {
-      const { px, lines } = form === "long" ? longName(c.name, w, measure) : form === "short" ? shortName(c.name, w, measure) : nameAt(c.name, w, 2, NAME_PX, measure);
-      expect(form === "long" ? lines : lines * (form === "short" ? LINE : px * 1.02), c.name).toBeLessThanOrEqual(form === "long" ? 2 : form === "short" ? h - 3 * LINE : h - 38);
+  it.each([DESK, SMALL].flatMap((room) => [1, 5, 6, 7, 8, 9, 10].map((n) => [n, room] as const)))("stands in its row with %i cards on %i px, none over another, every name and every word in its own place", (n, room) => {
+    for (const hand of handsOf(n)) {
+      const { at } = wholeIn(hand, room);
+      for (const [i, { spot: s, as }] of at.entries()) {
+        const { title, text } = hand[i]!;
+        expect(s.x).toBeGreaterThanOrEqual(0);
+        expect(s.x + s.w).toBeLessThanOrEqual(room);
+        expect(s.y + s.h).toBeLessThanOrEqual(HAND_H);
+        for (const { spot: o } of at.slice(i + 1)) expect(o.x >= s.x + s.w || o.y >= s.y + s.h).toBe(true);
+        if (as.form === "long") expect(longName(title, s.w, measure).lines, title).toBeLessThanOrEqual(2);
+        else if (as.form === "close") expect(closeName(title, s.w, as.head, measure).lines, title).toBeLessThanOrEqual(as.head.lines);
+        // Under the initial, 38 px, where the sum is beside it.
+        else ((of) => expect(of.lines * of.px * 1.02, title).toBeLessThanOrEqual(s.h - 38))(nameAt(title, s.w, 2, NAME_PX, measure));
+        if (as.form === "close" && as.whole) expect((wordsFrom(as.head) + linesOf(text, as.px, s.w - CLOSE_X, "book", measure)) * LINE, title).toBeLessThanOrEqual(s.h);
+      }
     }
   });
   it.each([1, 5, 6, 7, 8, 10])("on a phone has %i places a thumb hits, and every name stands in them at 14 px or more, whole", (n) => {
@@ -102,40 +137,72 @@ describe.each([["844 by 390", 552, 101], ["740 by 360", 448, 94]] as const)("a p
   const faces = ALL.map((c) => { const f = faceOf(handOf([c.id], 5)[0]!); return { ...f, title: `${f.title}+` }; });
   it.each([5, 6, 7, 8, 9, 10])("gives each of %i cards the room its name and its sum need, and none less than a thumb's", (n) => {
     for (let k = 0; k < faces.length; k++) {
-      const hand = Array.from({ length: n }, (_x, i) => faces[(k * 7 + i * 5) % faces.length]!), needs = (high: number, sign: boolean) => hand.map((f) => phoneNeeds(f, high, sign, wide)), spots = phoneSpots(n, { x: 0, y: 0, w, h }, needs);
-      const least = needs(spots[0]!.h, false), above = spots.filter((s) => s.y === spots[0]!.y).length, columns = Array.from({ length: above }, (_x, i) => Math.max(least[i]!, least[i + above] ?? 0));
+      const hand = Array.from({ length: n }, (_x, i) => faces[(k * 7 + i * 5) % faces.length]!), needs = (high: number) => hand.map((f) => phoneNeeds(f, high, wide)), spots = phoneSpots(n, { x: 0, y: 0, w, h }, needs);
+      const least = needs(spots[0]!.h), above = spots.filter((s) => s.y === spots[0]!.y).length, columns = Array.from({ length: above }, (_x, i) => Math.max(least[i]!, least[i + above] ?? 0));
       const fits = columns.reduce((a, b) => a + b, 0) + 10 * (above - 1) <= w;
       for (const [i, s] of spots.entries()) {
         expect(s.w).toBeGreaterThanOrEqual(44);
         expect(s.x + s.w).toBeLessThanOrEqual(w);
-        if (fits) expect(s.w, hand[i]!.title).toBeGreaterThanOrEqual(Math.floor(least[i]!));
+        if (fits) expect(s.w, hand[i]!.title).toBeGreaterThanOrEqual(least[i]!);
         if (i + 1 < above) expect(s.x + s.w).toBeLessThan(spots[i + 1]!.x);
       }
     }
   });
 });
 
+const NARROW: Parameters<typeof lifted>[1] = { spot: { x: 0, y: 0, w: 60, h: HAND_H, narrow: true, inSight: 60 }, as: { form: "close", px: 16, head: { beside: false, lines: 3 }, whole: false } };
 // The slip of the card pointed at lay over the health it is weighed against (2026-12-23).
 describe.each([[1366, 768], [1440, 810], [1728, 934]])("a slip at %i px", (w, h) => {
   const at = boxFor({ w, h }, "desk", client.fillsWindow);
   if (!at.ok) throw new Error("no box");
   const words = ALL.map((c) => ({ title: `${c.name}+`, text: faceOf(handOf([c.id], 5)[0]!).text }));
-  it.each([["pointed at", SLIP.read, undefined], ["pointed at, and not to be played", SLIP.read, "Needs 2 energy, and you have 1."], ["taken up", SLIP.held, "Press a foe"]] as const)("%s, lies on nobody's plate, whole on the page and its words with it", (_, as, foot) => {
-    for (const caseId of ["a1_tempers", "a2_men", "a3_coursers"]) for (const rows of [1, 2]) {
-      const enc = fightOf(caseId), plain = layoutOf(at.box, enc, enc.enemies), l = withSigns(plain, new Map(enc.enemies.map((e) => [enemyId(e.uid), { ...enemyPlate(e, null, false), statuses: Array.from({ length: rows * 4 }, (_x, i) => ({ glyph: `s${i}`, n: 12, title: "", tip: "" })) }])));
+  it.each([["pointed at", SLIP.read, undefined], ["pointed at, and not to be played", SLIP.read, "Needs 2 energy, and you have 1."], ["taken up", SLIP.held, "Press a foe"], ["of a close entry", SLIP.close, "Press a foe"]] as const)("%s, lies on nobody's plate and on nothing beside the hand, whole on the page and its words with it", (_, as, foot) => {
+    for (const caseId of ["a1_tempers", "a2_men", "a3_coursers"]) {
+      const enc = fightOf(caseId), l = layoutOf(at.box, enc, enc.enemies);
       const plates = l.figures.map((f) => f.plate);
       for (const c of words) for (const x of [0.06, 0.3, 0.5, 0.7, 0.94]) {
-        const { laid, rect: r } = slipLies(c, as.w, as, foot, { hand: l.hand, mid: l.hand.x + l.hand.w * x, page: [l.window.x, l.window.x + l.window.w], plates }, measure);
-        for (const p of plates) if (p.x < r.x + r.w && p.x + p.w > r.x) expect(r.y, c.title).toBeGreaterThanOrEqual(l.hand.y);
-        expect(r.x).toBeGreaterThanOrEqual(l.window.x);
-        expect(r.x + r.w).toBeLessThanOrEqual(l.window.x + l.window.w);
+        const { laid, rect: r } = slipLies(c, "w" in as ? as.w : lifted(c, NARROW, true, measure).w, as, foot, { hand: l.hand, mid: l.hand.x + l.hand.w * x, plates }, measure);
+        for (const p of plates) if (p.x < r.x + r.w && p.x + p.w > r.x) expect(r.y, c.title).toBeGreaterThanOrEqual(p.y + p.h);
+        // Beside the hand stand her Shell and the moult, and Undo.
+        expect(r.x).toBeGreaterThanOrEqual(l.hand.x - 10);
+        expect(r.x + r.w).toBeLessThanOrEqual(l.hand.x + l.hand.w + 10);
         expect(r.y + laid.h).toBeLessThanOrEqual(l.window.y + l.window.h);
       }
     }
   });
 });
 
-describe("what a short entry says", () => {
+// Taken up while the last blow was told, a card said "34 → 37": it counted from before that blow (a film, 2026-12-23).
+it("a card taken up while a blow is told says what it leaves after both", () => {
+  const ids = ["cut", "cut"], store = storeOf(ids, 3), healths = () => encounterOf(store.getSnapshot().obs)!.enemies.map((e) => e.hp);
+  const cut = (uid: number) => store.getSnapshot().legal.find((l) => l.action.t === "play" && (l.action.card as unknown as number) === uid)!;
+  const before = healths()[0]!;
+  store.send({ kind: "act", key: cut(1).key });
+  store.send({ kind: "local", msg: { t: "aim", card: 2 } } as never);
+  const page = pageOf(ids, 3, "desk", { w: 1728, h: 934 }, store), after = 2 * healths()[0]! - before;
+  expect(store.getSnapshot().model.shown).not.toBe(store.getSnapshot().obs);
+  expect(after).toBeLessThan(before);
+  expect(/data-region="play-says"[^>]*>\d+ → (\d+)/.exec(page)?.[1]).toBe(String(after));
+});
+
+// Held over a foe it lay on his sign, high as it was (2026-12-23): it is as high as its square, and its name stands beside that.
+it("a card held over a foe is its cost and its whole name", () => {
+  expect(ALL.map((c) => `${c.name}+`).filter((name) => closeName(name, OVER_A_FOE.w, { beside: true, lines: 2 }, measure).lines > 2)).toEqual([]);
+});
+
+describe("what an entry says that has no room for its words", () => {
+  // "+1 ...", "2 ...", or only "..." (the owner, 2026-12-23): one could read one card at a time, and compare none.
+  it.each([["desk", 1728, 934], ["desk", 1440, 900], ["phone", 844, 390]] as const)("is its cost, its name and its picture, and never a part of its words: %s %i", (form, w, h) => {
+    for (const ids of [FIVE, ["cut", "plate", "four", "crusher", "over", "tomorrow", "set", "legs", "claw", "bigger"]]) {
+      const cards = pageOf(ids, 3, form, { w, h }).split(/(?=<span[^>]*data-card-zone="hand")/).slice(1), texts = handOf(ids, 3).map((c) => faceOf(c).text);
+      expect(cards.length).toBe(ids.length);
+      for (const [i, card] of cards.entries()) {
+        const words = card.includes('data-words="rules"'), sum = card.includes("data-card-marks");
+        expect(card).toContain("data-card-name");
+        if (sum) expect([words, saysMore(texts[i]!)], texts[i]).toEqual([false, false]);
+      }
+    }
+  });
   const BLOWS = new Set(["damage", "mech:pierce", "mech:pierceAll", "mech:topple"]);
   it.each(ALL.map((c) => [c.name, c] as const))("%s: what it does first, never what that is measured by", (_, c) => {
     const [first] = c.base.effect as readonly { readonly op: string; readonly ev?: string }[], mark = faceOf(handOf([c.id], 5)[0]!).marks![0]![0];

@@ -11,11 +11,11 @@ import type { HandCard } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { TABLE } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { nameOf } from "../pages/entry.tsx";
 import { Entry, EntrySlip } from "./Entry.tsx";
-import type { Measure } from "./lay.ts";
-import { SLIP, slipAs } from "./lay.ts";
+import type { Form, Measure } from "./lay.ts";
+import { SLIP, WORDS_PX, slipAs } from "./lay.ts";
 
-/** Over a foe it is short and hangs above the pointer, so that he and what it would do to him can be read. */
-export const OVER_A_FOE = { w: 122, h: 124, above: 24 } as const;
+/** Over a foe it is its cost and its name alone and hangs above the pointer, so that he, what he is about to do and what it would do to him can be read. */
+export const OVER_A_FOE = { w: 158, h: 46, above: 24 } as const;
 /** A finger's card hangs over the finger. */
 const FINGER = 22, TOP = 8;
 
@@ -32,14 +32,16 @@ export function Dragged(props: { readonly cards: readonly HandCard[]; readonly p
     <>
       {hides}
       {/* What is played flies from here (stage/fx/fx.ts `played`). */}
-      <div data-peek="" data-peek-of={uid} data-slip="dragged" aria-hidden="true" style={{ ...AIR, left: r.x, top: Math.max(TOP, r.y), width: r.w, height: r.h }}>
-        {small ? <Entry face={face} w={r.w} h={r.h} written={SHORT} paint cut measure={props.measure} /> : <EntrySlip face={face} laid={laid} paint zone="drag" />}
+      <div data-peek="" data-peek-of={uid} data-slip="dragged" aria-hidden="true" style={{ ...AIR, ...(small ? UNDER : {}), left: r.x, top: Math.max(TOP, r.y), width: r.w, height: r.h }}>
+        {small ? <Entry face={{ ...face, marks: [] }} w={r.w} h={r.h} written={SHORT} paint cut measure={props.measure} /> : <EntrySlip face={face} laid={laid} paint zone="drag" />}
       </div>
     </>
   );
 }
-const SHORT = { form: "short" } as const;
+const SHORT: Form = { form: "close", px: WORDS_PX[0], head: { beside: true, lines: 2 }, whole: false };
 const AIR: CSSProperties = { position: "absolute", zIndex: "var(--z-flight)", pointerEvents: "none" };
+/** Whatever is said of the play over him lies on it. */
+const UNDER: CSSProperties = { zIndex: "calc(var(--z-live) - 1)" };
 
 /** Held where it was taken: at the same place of the slip as of the entry in the row. */
 const placeOf = (held: DragState, laid: { readonly w: number; readonly h: number }, finger: boolean): Rect =>

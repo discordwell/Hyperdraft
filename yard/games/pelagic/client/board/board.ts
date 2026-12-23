@@ -149,7 +149,8 @@ export type Board = {
   readonly food: { readonly now: number; readonly after: number; readonly eaten: number; readonly simmers: number };
   /** Her places: how many are hers now, of how many, and how many as her next turn starts. */
   readonly floor: { readonly now: number; readonly all: number; readonly next: number };
-  readonly maren: { readonly hp: number; readonly max: number; readonly after: number };
+  /** `arms`: how many cards her ink takes, so many places stand over her head. */
+  readonly maren: { readonly hp: number; readonly max: number; readonly after: number; readonly arms: number };
   /** A hidden strike of the hunt's may do more than anything here says. */
   readonly doubt: boolean;
   readonly verdict: "wins" | "dies" | null;
@@ -406,7 +407,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     lanes,
     food: { now: fall.fall, after: after?.fall ?? key?.fall.fall ?? fall.fall, eaten: out?.huntEats ?? 0, simmers: fall.simmers },
     floor: { now: fall.floor, all: fall.places, next: out?.ring?.places ?? fall.floor },
-    maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp },
+    maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp, arms: fall.ink.takes },
     doubt: (after?.hidden === true && !over) || lifted?.doubt === true,
     deeds: after?.deeds ?? key?.fall.deeds.map((d) => d.now) ?? null,
     verdict: lifted !== null ? lifted.verdict : after === null ? null : wins ? "wins" : after.hp === 0 ? "dies" : null,

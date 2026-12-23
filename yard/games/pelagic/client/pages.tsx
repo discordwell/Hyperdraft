@@ -25,6 +25,7 @@ import { GangDrawer } from "./gang.tsx";
 import { layerOf, stopsOpen } from "./grid.tsx";
 import { DEEP } from "./later.tsx";
 import { HerPlate } from "./plate.tsx";
+import { useMurmurs } from "./murmur.ts";
 import { useHuntReady } from "./ready.ts";
 import { Rest, Slept } from "./rest.tsx";
 import { leaves } from "./route.ts";
@@ -60,6 +61,7 @@ function Run(props: Dressed) {
   const open = stopsOpen(props.model.legal);
   const laid = useHuntReady(o, layer.map?.stops.some((s) => s.kind === "last" && open[s.id] !== undefined) === true);
   const Rehearsed = useLater(DEEP).it?.Rehearsed;
+  useMurmurs(props.model.shell.replayKind === null ? "slope" : null);
   if (o === null) return null;
   const body = bodyOf(props.dress, props.box, o);
   const { now, hp } = held(props.model, o);

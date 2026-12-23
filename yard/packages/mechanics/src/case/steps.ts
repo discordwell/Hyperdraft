@@ -2,7 +2,7 @@
 // Unit: case track (U3).
 
 import type { EffectCtx, EffectSource, Effect, EncSim, StepKey } from "@yard/core";
-import { caseDef, comeBackOnStep, defeatEnemy, drive, endsWith, fireHook, lifeLeaves, lying, lyingLeave, mechState, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, settle as settleFight, stayDown, stepFilledStaging, takeAway } from "@yard/core";
+import { blowsToCome, caseDef, comeBackOnStep, defeatEnemy, drive, endsWith, fireHook, lifeLeaves, lying, lyingLeave, mechState, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, settle as settleFight, stayDown, stepFilledStaging, takeAway } from "@yard/core";
 import type { HookEvent } from "@yard/core";
 import { stepComplete, stepDone } from "./progress.ts";
 import { placeHeld } from "./spend.ts";
@@ -101,11 +101,11 @@ export function settle(es: EncSim): void {
   else checkVictory(es);
 }
 
-/** Rule 39: every step filled sets enc.outcome to "victory" (unless the player already lost, rule 69). A case with no step (X4b) is never cracked: it is won by clearing the room. */
+/** Rule 39: every step filled sets enc.outcome to "victory" (unless the player already lost, rule 69), once nobody has a blow to land first (core `blowsToCome`). A case with no step (X4b) is never cracked: it is won by clearing the room. */
 export function checkVictory(es: EncSim): void {
   if (es.enc.outcome !== null || es.enc.progress.beats.length === 0) return;
   for (const b of es.enc.progress.beats) for (const s of b.steps) if (!s.filled) return;
-  if (ruleOf(es)?.holds?.(es, mechState(es, caseModule)) === true) return;
+  if (blowsToCome(es) || ruleOf(es)?.holds?.(es, mechState(es, caseModule)) === true) return;
   es.enc.outcome = "victory";
 }
 

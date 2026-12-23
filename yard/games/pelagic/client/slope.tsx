@@ -93,7 +93,7 @@ const Water = memo(function Water(props: { readonly act: number; readonly foot: 
 });
 
 /** Maren, `w` across, as she hangs in the water. */
-const Maren = memo(function Maren(props: { readonly act: number; readonly w: number; readonly lost: number }) {
+export const Maren = memo(function Maren(props: { readonly act: number; readonly w: number; readonly lost: number }) {
   const { it } = useLater(DRAWINGS);
   if (it === null) return null;
   const k = props.w / it.HER.w;

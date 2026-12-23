@@ -2,15 +2,20 @@
 // its piles, looked at the same way.
 
 import type { ReactNode } from "react";
+import { useRef } from "react";
 import type { CardFaceView } from "../../../../packages/core/src/index.ts";
-import type { ActionKey } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import type { Model } from "../engine.tsx";
 import type { ShoreProps } from "../shore.tsx";
 import { PHONE_LEAST, plainFace } from "../phone/face.tsx";
 import { ReadFirst, useReading } from "../phone/sheet.tsx";
-import { faceOf } from "../table.tsx";
+import { faceOf, upgradesOf } from "../table.tsx";
+import type { Pointed } from "./beside.tsx";
+import { LIST_LEAST } from "./face.ts";
+import { BesideDrawer, byPlace, usePointed } from "./beside.tsx";
 
 const SIZE = { desk: { w: 168, h: 234 }, phone: { w: 132, h: 186 } } as const;
 const ORDER = ["attack", "skill", "habit", "junk"];
@@ -96,13 +101,14 @@ export const PilesOf = (...piles: readonly FightPile[]) => (props: DeckProps) =>
 
 function Piles({ cards, box }: DeckProps & { readonly cards: readonly Owned[] }) {
   const { w, h } = SIZE[box.form === "phone" ? "phone" : "desk"];
-  const read = useReading(), kinds = pilesOf(cards);
+  const read = useReading(), kinds = pilesOf(cards), pointed = usePointed(null), list = useRef<HTMLDivElement>(null);
+  const shown = kinds.find(({ card }) => card.uid === pointed.uid), large = shown === undefined ? null : faceOf(shown.card);
   return (
-    <div className="deck" data-zone="deck" data-kinds={kinds.length}>
+    <div ref={list} className="deck" data-zone="deck" data-kinds={kinds.length}>
       {kinds.map(({ card, uids }) => (
         <Pile key={card.uid} of={uids.length}>
           {read === null ? (
-            <Card face={faceOf(card)} w={w} h={h} zone="deck" tips />
+            <Read face={faceOf(card)} w={w} h={h} at={pointed} />
           ) : (
             <button type="button" className="ph-card" aria-label={card.name} style={{ width: w, height: h }} onClick={() => read({ face: faceOf(card), k: null })}>
               <Card face={plainFace(faceOf(card))} w={w} h={h} zone="deck" textLeast={PHONE_LEAST} />
@@ -110,6 +116,13 @@ function Piles({ cards, box }: DeckProps & { readonly cards: readonly Owned[] })
           )}
         </Pile>
       ))}
+      {read === null && <BesideDrawer list={list} box={pointed.box} of={large === null ? null : { now: large, next: upgradesOf(large)?.[0] }} />}
     </div>
   );
+}
+
+/** A card of a list that is only read: pointed at, it stands large beside the drawer, with what it would be upgraded. */
+function Read({ face, w, h, at }: { readonly face: CardFace; readonly w: number; readonly h: number; readonly at: Pointed }) {
+  const tip = useTip({ title: face.title, line: face.text, held: "" }, { ...byPlace(at), page: `c:${face.id}` });
+  return <div {...at.on(face.uid)}><div {...tip}><Card face={face} w={w} h={h} zone="deck" textLeast={LIST_LEAST} /></div></div>;
 }

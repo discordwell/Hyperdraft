@@ -4,7 +4,7 @@
 
 import { fx, ground, hollow, horn, plate, swell, timber } from "./matter.ts";
 import type { Take } from "./matter.ts";
-import { HARDENS } from "../stage/told.ts";
+import { HARDENS } from "../stage/times.ts";
 
 /** A plate finding its place: a latch of horn, then the seat. */
 function seat(t: Take, at: number, f: number, peak: number): void {

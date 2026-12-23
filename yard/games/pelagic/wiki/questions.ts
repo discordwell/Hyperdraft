@@ -72,9 +72,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "new-guards", q: "Can a follower guard on the turn it joins?", a: "Yes. A new follower cannot strike, eat, Act or rise, but it can guard.", also: ["Do followers have summoning sickness?"] },
   ],
   "t:through": [
-    { id: "through-small-guard", q: "Does a small guard stop any of a strike with Through?", a: "Yes. It takes off what its toughness stands for and 1 more, and each further guard takes off a little more than the one before.", also: ["Is it worth guarding with a fry?"] },
+    { id: "through-small-guard", q: "Does a small guard stop any of a strike with Through?", a: "Yes. It takes off its toughness and 1 more, the second guard its toughness and 2 more, the third 3 more.", also: ["Is it worth guarding with a fry?"] },
     { id: "no-through", q: "How much of a strike without Through does one guard stop?", a: "All of it, whatever the guard's size." },
-    { id: "through-sum", q: "How much of a strike with Through goes on past a guard?", a: "What the guard's toughness did not take, less 1. A guard with 1 toughness takes 2 off the strike.", also: ["How do I work out Through?"] },
+    { id: "through-sum", q: "How much of a strike with Through goes on past a guard?", a: "The strike less the guard's toughness and 1 more. A guard with 1 toughness takes 2 off it.", also: ["How do I work out Through?"] },
   ],
   "t:shoal": [
     { id: "shoal-any", q: "Does Shoal count only other followers with Shoal?", a: "No. It counts every other follower of yours that strikes this turn, with Shoal or without.", also: ["Do non-Shoal strikers count for Shoal?"] },

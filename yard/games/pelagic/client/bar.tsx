@@ -26,6 +26,7 @@ import { useCarriedBack } from "./carried.ts";
 import { useHoming } from "./homing.tsx";
 import { depthName } from "./run-said.ts";
 import { lostOf } from "../skin/arms.ts";
+import { friendsArt } from "../skin/line.ts";
 import { Line } from "./line.tsx";
 import type { PlateSize } from "./plate.tsx";
 import { HerPlate, healthSaid } from "./plate.tsx";
@@ -85,7 +86,7 @@ export const SAY = {
   gang: { label: DRAWERS.gang, tip: { title: "Gang page", line: "Who goes down with you and who stays home; in a fight, who is still to come." } },
   map: { label: DRAWERS.map, tip: { title: "The map", line: "Every stop down this slope, and the ways between them." } },
   keepsakes: { label: "Every keepsake", tip: { title: DRAWERS.keepsakes, line: "Every keepsake you hold, and what each does." } },
-  kit: { word: "Kit", title: "The kit" },
+  kit: { title: "The kit" },
 } as const;
 
 /**
@@ -134,17 +135,14 @@ export function kitLine(o: Observation): string | null {
 
 /** Which of the things on the line the kit is. */
 export const KIT_MARK = "kit";
-/**
- * The kit the run carries: its word, whose tooltip names every piece, opening the kit's wiki page. A word and not a
- * mark: GLYPHS has none of its own, and another thing's mark would be one mark for two things (LN2088).
- */
+/** The kit the run carries: those who come with her, on their way down the line. Its tooltip names each, and it opens the kit's wiki page. */
 export function Kit(props: { readonly line: string }) {
   const tip = useTip({ title: SAY.kit.title, line: props.line }, { page: THING.term("kit") });
   const phone = useForm() === "phone";
   const look: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", ...(phone ? { minHeight: PHONE.tap, minWidth: PHONE.tap } : {}) };
   return (
-    <span {...tip} role="img" aria-label={props.line} style={look}>
-      {SAY.kit.word}
+    <span {...tip} role="img" aria-label={props.line} data-kit="" style={look}>
+      <span data-hangs="" aria-hidden="true"><span data-sways="" style={{ display: "block", ["--far" as string]: "3deg" }} dangerouslySetInnerHTML={{ __html: friendsArt }} /></span>
     </span>
   );
 }

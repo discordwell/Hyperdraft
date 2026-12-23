@@ -62,7 +62,7 @@ const kinds: readonly JobDef[] = [
     pays: ([[45, 60], [55, 70], [65, 85]] as const).map((g) => [way("For the parcel", range(g))]),
   },
   {
-    id: OLD_FILE, name: "Old File", says: "Every day it waits, 10 more gold. Every second day, one more of them.", days: 5, waits: { gold: 10, people: 2 },
+    id: OLD_FILE, name: "Old File", says: "Every day it waits, $10 more. Every second day, one more of them.", days: 5, waits: { gold: 10, people: 2 },
     pays: always(way("Today", 10, { card: true })),
   },
   {

@@ -49,8 +49,17 @@ describe("what comes from behind, on the page", () => {
 
   it("wears its own sign and never the one of a hit that reaches past walls, which is not split", () => {
     const [grab, spear] = [at([{ key: "climber", move: "Grab" }], 3), chips(at([{ key: "climber", move: "Grab" }], 3))];
-    expect(spear).toEqual([["hit", 29, 1], ["reach", null, 1]]);
+    expect(spear).toEqual([["reach", 29, 1]]);
     expect(render(grab, "desk")).not.toContain("more from behind");
+  });
+
+  // Regression (2026-12-23): the sign that a blow passes walls had gone from over the head to the count under the feet.
+  it("wears a blow past walls over the foe's head as one sign with its number, on the desk and on the phone", () => {
+    for (const box of ["desk", "phone"] as const) {
+      const page = render(at([{ key: "climber", move: "Grab" }], 3), box), head = page.slice(page.indexOf('data-head-of="e'));
+      expect([...head.slice(0, head.indexOf("data-marks-of=")).matchAll(/data-chip-glyph="([^"]*)" data-chip-n="(\d+)"/g)].map((m) => [m[1], m[2]]), box).toEqual([["reach", "29"]]);
+      expect(page, box).toContain("it hits you for 29. The hit passes your walls.");
+    }
   });
 
   it("is drawn over the foe's head on the desk and on the phone, with her tag at what the turn takes", () => {

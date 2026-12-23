@@ -36,7 +36,7 @@ export const beasts3: EnemyDef[] = [
   beast("courser", "Courser", {
     acts, hp: 160,
     moves: [move("looks", "Stops and looks", "bite", does("looks"), aside(8)), move("runs", "Runs you down", "bite", strikes(9, 3)), move("runs_on", "Runs you down", "bite", strikes(9, 3))],
-    rules: [{ is: "courses", on: "looks", under: 15 }],
+    rules: [{ is: "courses", on: "looks", under: 15, least: 20 }],
   }),
   beast("doorhead", "Doorhead", {
     acts, hp: 165,
