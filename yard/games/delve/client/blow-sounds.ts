@@ -163,8 +163,8 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [KING_HELD]: (ms) => [ask("king.under", { after: Math.max(0, ms * STAFF.up - 400), gain: -3 })],
   // He goes down in his own few seconds: the blow that ends him, then his weight.
   [BOSS_FALLS]: () => [ask("blow.deep", { rate: 0.8, dip: 10 }), ask("course.toppled", { after: 900, rate: 0.75 })],
-  // The music goes down with the blow that takes her last health, and nothing sounds after her fall until the page (2026-12-23, as asked): no tune begins before the page's own sound has ended.
-  [WREN_FALLS]: () => [ask("blow.deep", { rate: 0.8, alone: 3400 }), ask("foe.fall", { after: Math.round(LIES.ms * LIES.down), gain: -2 })],
+  // Nothing sounds after her fall until the page; the music has gone with the blow (skin/quiet.ts).
+  [WREN_FALLS]: () => [ask("blow.deep", { rate: 0.8 }), ask("foe.fall", { after: Math.round(LIES.ms * LIES.down), gain: -2 })],
 };
 
 /** What a foe's own rule moves, takes or lays down on her course, by the sign's kind, where its act has no move of its own to be heard by. */
