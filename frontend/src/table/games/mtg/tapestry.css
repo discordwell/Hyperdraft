@@ -327,3 +327,6 @@
   .ty[data-asked=mulligan] .ty-fan .t-hand-card .ty-name { right: 2.5cqw !important; }
 }
 @media (prefers-reduced-motion: reduce) { .ty *, .ty { transition: none !important; animation-duration: .01s !important; } }
+
+/* What comes is woven where it stands: nothing falls on the cloth. */
+.t-table[data-game=mtg] .t-thud { display: none; }

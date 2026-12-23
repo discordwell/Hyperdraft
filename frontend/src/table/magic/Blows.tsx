@@ -147,6 +147,21 @@ export function Blows() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
 
+  // Something has touched the table: a ring goes out over the cloth, and what is heavy shakes it.
+  const stirs = (id: string, heavy: number) => {
+    const at = lay(id);
+    if (!at || still() || board.you.lands.includes(id) || board.foe.lands.includes(id)) return;
+    bits.current?.add([ring(at.x, at.y + at.h * 0.48, at.w * 0.62, '#fff6e2', 0, 340), ...burst(scrap, { x: at.x, y: at.y + at.h * 0.4, dx: 0, dy: -1, wide: 1.5, n: 3 + heavy * 9, speed: 260 + heavy * 160, colours: ['#fff6e2', ...paper(id)], size: 0.6, falls: 900, lives: 460 })]);
+    if (heavy >= 0.5) jolts(lying(), 0, 1, heavy * 6, 0, false);
+  };
+  const stir = useRef(stirs);
+  stir.current = stirs;
+  useEffect(() => {
+    const table = own.current?.parentElement, lands = ({ detail: { id, heavy } }: HTMLElementEventMap['t-lands']) => { stir.current(id, heavy); };
+    table?.addEventListener('t-lands', lands);
+    return () => table?.removeEventListener('t-lands', lands);
+  }, []);
+
   // What has died is torn in two where the frame has laid a copy of it; what is new is put down on the table with its weight.
   const was = useRef<{ n: number; there: Set<string>; lands: Set<string>; active: string } | null>(null);
   useEffect(() => {
@@ -163,18 +178,14 @@ export function Blows() {
     }
     if (!before || lookingBack || n < before.n || step?.undoes != null) return;
     nth = 0;
-    for (const id of there) {
-      if (before.there.has(id) || before.lands.has(id)) continue;
-      const thing = el(`thing:${id}`), body = thing?.querySelector<HTMLElement>('.mx-unit-in'), at = lay(id), power = Number(card(id)?.power ?? 1), down = 250 + nth++ * 110;
-      if (!thing || !body || !at) continue;
-      say('laid', { after: down / 1000, pan: pan(at.x), gain: Math.min(3, power * 0.7 - 2) });
+    for (const id of there) { // what a hand played the frame lays down (`t-lands`); what comes by itself is put there here
+      if (before.there.has(id) || before.lands.has(id) || id === step?.source) continue;
+      const thing = el(`thing:${id}`), body = thing?.querySelector<HTMLElement>('.mx-unit-in'), down = 250 + nth++ * 110;
+      if (!thing || !body) continue;
+      say('laid', { after: down / 1000, pan: pan(lay(id)?.x ?? 0), gain: -1 });
       if (still()) continue;
       body.animate([{ transform: 'translateY(-22px) scale(1.16) rotate(-3deg)' }, { transform: 'translateY(-22px) scale(1.16) rotate(-3deg)', offset: (down - 70) / (down + 190), easing: 'cubic-bezier(.6,0,1,.6)' }, { transform: 'scale(1.04, .94)', offset: down / (down + 190) }, { transform: 'scale(.99, 1.02)', offset: (down + 90) / (down + 190) }, { transform: 'none' }], { duration: down + 190, composite: 'add' });
-      setTimeout(() => { // by then the row has moved up for it
-        const down = lay(id);
-        if (down) bits.current?.add([ring(down.x, down.y + down.h * 0.48, down.w * 0.62, '#fff6e2', 0, 340)]);
-      }, down);
-      if (power >= 4) jolts(lying(), 0, 1, power * 0.7, down, false);
+      setTimeout(() => stirs(id, Number(card(id)?.power ?? 1) / 8), down); // by then the row has moved up for it
     }
     nth = 0;
     for (const id of lands) if (!before.lands.has(id) && !before.there.has(id)) say('pane', { after: 0.24 + nth++ * 0.09, pan: pan(lay(id)?.x ?? 0) });
