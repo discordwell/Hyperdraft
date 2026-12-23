@@ -115,6 +115,7 @@ describe("the lesson", () => {
     for (const w of right(3)) {
       const kept = shell(w.seen.find((s) => enc(s).turn === 2)!);
       expect(might(w.seen.at(-1)!)).toBe(Math.floor((2 * kept) / 5));
+      expect(w.end.says).toBe(`${might(w.seen.at(-1)!)} Might. A turn ago the same Shell gave ${Math.floor(kept / 5)}.`);
       expect(early.map((e) => might(e.seen.at(-1)!) * 2)).toContain(might(w.seen.at(-1)!));
     }
   });

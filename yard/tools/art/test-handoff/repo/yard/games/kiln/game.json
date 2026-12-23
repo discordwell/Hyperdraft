@@ -1,8 +1,0 @@
-{
-  "id": "kiln",
-  "title": "Kiln",
-  "hook": "A kiln goes cold, and you must fire it.",
-  "pack": { "module": "yard/games/kiln/content/index.ts", "export": "game" },
-  "docs": "docs/yard/kiln",
-  "art": { "run": "art-runs/yard-kiln", "style": "glaze", "references": null, "table": "content" }
-}

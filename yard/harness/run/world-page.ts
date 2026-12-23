@@ -1,5 +1,5 @@
 // What `yard picture` (harness/cmd/picture.ts) shows: the numbered page of pictures and the same page as one JPEG, the key
-// picture small enough for git, and a picture pasted into it at its place. The browser draws all of them.
+// picture small enough for git, a picture pasted into it at its place, and a set on one sheet. The browser draws all of them.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -139,4 +139,20 @@ export async function writeSheet(html: string, s: Sheet): Promise<string> {
     await page.screenshot({ path: jpg, type: "jpeg", quality: 85, fullPage: true });
   });
   return jpg;
+}
+
+/**
+ * A set on one sheet, each picture twice at one height: first all in black, then all in colour. What is cut out is its
+ * outline; a picture with a ground is brought down to its big shapes.
+ */
+export async function writeSet(jpg: string, pictures: readonly { readonly file: string; readonly cut: boolean }[]): Promise<void> {
+  const all = (black: boolean): string => `<main>${pictures.map(({ file, cut }, i) => `<a><img src="${pathToFileURL(file).href}"${black ? ` class="${cut ? "outline" : "shapes"}"` : ""}><b>${i + 1}</b></a>`).join("")}</main>`;
+  const css = "body{margin:0;padding:16px;background:#cfcbc4}main{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:26px}a{position:relative}img{display:block;height:250px}.outline{filter:brightness(0)}.shapes{filter:grayscale(1) blur(3px) contrast(9)}b{position:absolute;left:0;bottom:0;padding:1px 8px;background:#1d1d1d;color:#fff;font:700 20px Helvetica,Arial,sans-serif}";
+  const page = jpg.replace(/\.jpg$/, ".html");
+  writeFileSync(page, `<!doctype html><meta charset="utf-8"><style>${css}</style>${all(true)}${all(false)}`);
+  await inBrowser(1, async (at) => {
+    await at.goto(pathToFileURL(page).href);
+    await at.evaluate("Promise.all([...document.images].map((i) => i.decode()))");
+    await at.screenshot({ path: jpg, type: "jpeg", quality: 88, fullPage: true });
+  });
 }
