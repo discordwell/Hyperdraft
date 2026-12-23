@@ -37,7 +37,7 @@ export const RULED_PARTS: Readonly<Record<string, Ruled>> = {
   bootScraper: { own: ["It has had its act, so it can throw the wreck next turn."], metal: ["If a ship is still there after the hit, it ends with that one."] },
   letterbox: { metal: ["A missile taken on its way can go back at once too."] },
   sorryGun: { as: ["A hand that held two and lets go of both at once makes it strike twice."], metal: ["Two of them among the spent both strike. In the turn it lets go it does not strike at all."] },
-  looseOne: { as: ["A throw into a wound is not answered. A ship in it goes too, if it could be thrown."], own: ["A ship is not halved. It goes whole."], metal: ["A ship in this hand is not thrown at itself, and that was its answer for the turn."] },
+  looseOne: { own: ["A ship, a wound or a hand in it adds nothing."], metal: ["The ship it holds itself, too."] },
   kettleLid: { as: ["What goes off after some turns is not a blow."], metal: ["A caught ship strikes nothing, so nothing is kept back and nothing is added. Whatever the reason it lets go, it is all of it at once."] },
   coldHands: { as: ["When a ship breaks in it, it holds the wreck to the end."], metal: ["Then the wreck drifts, except that of the last ship. If what it held was no ship, the next is the one furthest left."] },
   wrongWayUp: { own: ["If something stands at that rib already, it drifts."] },

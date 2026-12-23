@@ -233,10 +233,10 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Second Lance (`looseOne`), off a Rank
 - **Was:** one of the guides that make a Rank's blades fall as one.
 - **Joined:** on two hinged bars that join it to the shoulder of the next arm, so that it always lies as that arm lies. The collar is round the hinges.
-- **Moves:** the other arm throws. The lance leans forward by the same angle, its own load leaves in the same moment, and two loads fly side by side.
+- **Moves:** another arm closes on a ship. The lance leans over by the same angle in the same moment, and its point goes into that ship.
 - **Outline:** a leaning four-sided frame, longer than it is high.
-- **Own, Half Release:** a membrane parts the load in the middle, half of it goes, and half stays for the next throw.
-- **Metal, Answers Blows:** a slate feeler stands out in front, a blow bends it, and the load goes to whoever struck.
+- **Own, Half Release:** a membrane ties the load in the hand to the foot of the lance, and half its weight goes into the thrust.
+- **Metal, Answers Blows:** a slate feeler stands out in front, a blow bends it, and the point goes into whoever struck.
 
 ### Interdict (`kettleLid`), off an Edict
 - **Was:** the slab with which an Edict closes whatever it has forbidden.

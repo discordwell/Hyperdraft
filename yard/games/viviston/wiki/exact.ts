@@ -137,9 +137,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "From there it strikes for what is printed, and never more.",
   },
   looseOne: {
-    as: "After the other throw is done. It is not its act, but it has let go. If that ship is gone, it throws at the one with the least hull. It only answers a throw you made, not one that a part made.",
-    own: "Rounded down. What it holds gets that much smaller and stays in the hand. When it is nearly nothing, all of it goes.",
-    metal: "The first ship that strikes each turn, before that blow lands. If the ship breaks by it, the blow does not come.",
+    as: "It need not hold anything itself, but it must not have let go this turn. A grab of its own does nothing.",
+    own: "Rounded down. What it holds stays in the hand, as large as it was.",
+    metal: "Before that blow lands, and again before each further one. If the ship breaks by it, the blow does not come.",
   },
   kettleLid: {
     as: "Its largest blow of this turn. Of two that are equal, the first. A ship with one blow does not strike. The others come.",
