@@ -7,7 +7,7 @@ import type { MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
-import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, FELLED, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP, WREN_FALLS } from "../foe-looks.ts";
+import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, FELLED, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP, WREN_FALLS, TOR_RISES } from "../foe-looks.ts";
 import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, ontoOf, planOf, rowOf, runOf, spotsOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure } from "../shape.tsx";
 import { INK as I, type Lighting } from "../skin.tsx";
@@ -111,6 +111,8 @@ export class FightStage {
   private readonly digging = new Map<string, Clods & { readonly rises: boolean; /** Out of the bare ground: no hole of its own was there. */ readonly bare?: boolean; /** Not in its place before. */ readonly till?: number }>();
   /** Who the noise woke, until the page has it on the stage: from when it comes up, and for how long. */
   private readonly waking = new Map<string, { readonly t: number; readonly ms: number }>();
+  /** A boss that is to come up out of the ground, until the page has a place for him. */
+  private coming: { readonly who: string; readonly t: number; readonly ms: number } | null = null;
   /** Whom the page draws at another size since `t0`, as one more stands there or one less, and how large it was. */
   private readonly sized = new Map<string, { readonly from: number; readonly t0: number }>();
   /** Who has climbed down onto her course, and since when. */
@@ -214,6 +216,7 @@ export class FightStage {
       this.whose = boss.is;
     }
     this.boss.seen(boss, time.now(), playing, level === "off" || snap);
+    this.comesIn();
     const seen = holeOf(scene), had = this.hole;
     if (seen === null) this.hole = null;
     else if (had?.boards !== seen.boards) this.hole = { boards: seen.boards, t0: had !== null && seen.boards < had.boards ? time.now() : -Infinity };
@@ -234,6 +237,7 @@ export class FightStage {
     this.stood.clear();
     this.digging.clear();
     this.waking.clear();
+    this.coming = null;
     this.lasts.clear();
     this.down.clear();
     this.spilt = [];
@@ -266,6 +270,11 @@ export class FightStage {
       if (b.beat === "own" && b.move === WAKES_UP) {
         this.waking.set(b.who, { t, ms: dur });
         this.wakeUp();
+        continue;
+      }
+      if (b.beat === "own" && b.move === TOR_RISES) {
+        this.coming = { who: b.who, t, ms: dur };
+        this.comesIn();
         continue;
       }
       const own = b.beat === "own" ? OWN_MOVES[b.move] : undefined;
@@ -416,7 +425,7 @@ export class FightStage {
   /** Whether who the noise woke is still on its way out of the ground. */
   comesUp(who: string): boolean {
     const d = this.digging.get(who);
-    return this.waking.has(who) || (d?.till !== undefined && this.driver.time.now() < d.till);
+    return this.waking.has(who) || this.coming?.who === who || (this.boss.is(who as FigureId) && this.boss.rises(this.driver.time.now())) || (d?.till !== undefined && this.driver.time.now() < d.till);
   }
   /** The figures in their places, whose plates and moves are shown: one that comes up out of the ground once it is out. */
   present(): ReturnType<StageDriver["director"]["present"]> {
@@ -446,6 +455,14 @@ export class FightStage {
       this.foes.takes(who, OWN_MOVES[WAKES_UP]!.blow, t, all, { x: from.x-rig.slot.final(), y: from.y-rig.feetY, there: true, stays: WOKEN.stays, home: WOKEN.home });
       this.digging.set(who, { ...from, t0: t, t1: t+all*WOKEN.stays, rises: true, bare: true, till: t+all*WOKEN.home });
     }
+  }
+  /** The boss that is to come up begins to. */
+  private comesIn() {
+    const c = this.coming, rig = c === null ? undefined : this.driver.director.rigs.get(c.who);
+    if (c === null || rig === undefined || !this.boss.is(rig.who)) return;
+    this.coming = null;
+    rig.alpha.place(1);
+    this.boss.heaves(c.t, c.ms, rig.slot.final());
   }
   /** How much of one who digs is in the ground now, and of the earth over his hole is there; null for any other. */
   private dugIn(rig: Rig, now: number): { readonly man: number; readonly heap: number } | null {
@@ -627,8 +644,8 @@ export class FightStage {
       const blow = reduced || rig === hero || (pose === "defeat" && fell === null) ? null
         : this.foes.body(rig.who, now, (x-rig.slot.final())/(unit*Math.max(1,Math.round(rig.height/unit))/tallOf(rig.art)));
       if (this.boss.is(rig.who)) {
-        const { height, down } = this.boss.stands(rig.height, x-rig.slot.at(now)-this.boss.off(now), unit, now);
-        const box = this.blow(stamp, this.boss.art(rig.art, now), { height, under: 0 }, pose, blow, x, y+down-rise, unit, light, s.alpha, s.ground+down);
+        const { height, down, under = 0 } = this.boss.stands(rig.height, x-rig.slot.at(now)-this.boss.off(now), unit, now);
+        const box = this.blow(stamp, this.boss.art(rig.art, now), { height, under }, pose, blow, x, y+down-rise, unit, light, s.alpha, s.ground+down);
         if (!reduced) this.boss.beside(view, bossAt, rig.feetY, rig.height);
         return { id: rig.who, pose, x, y: y+down, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box };
       }

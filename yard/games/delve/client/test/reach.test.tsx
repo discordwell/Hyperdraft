@@ -78,7 +78,7 @@ describe("a foe whose hits pass walls", () => {
     const struck = press(laid, KEY.work);
     expect(built).toHaveLength(2);
     expect(walls(struck), "the walls stand as the Work built them").toEqual(built);
-    expect(laid.inner.run.hp - struck.inner.run.hp, "a hit past them for each light in its sack, on Hard").toBe(THIEF.opens * THIEF.snatch[1]);
+    expect(laid.inner.run.hp - struck.inner.run.hp, "a hit past them for each light in its sack, on Hard as many as it strikes at most").toBe(Math.min(THIEF.opens[1], THIEF.most[1]) * THIEF.snatch[1]);
     // The badge over each wall, while the thief stands there.
     const page = render(struck);
     // Then, on Hard from turn 2 on, what of every blow comes from behind her.

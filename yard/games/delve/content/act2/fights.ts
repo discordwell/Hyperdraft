@@ -104,8 +104,10 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // Crawler's Bite was 38, and the players' boards lost most of the room's whole cost there.
   { key: "a2.mid", id: own("lamp"), slot: "midpoint", foes: ["watch", "crawler"], turnOne: { 0: { opensWith: [actionId("watch_4")] } }, then: ["crawler"], after: true, sends: "crawler", over: "last" },
   // How long her row runs unbroken: the eel's Shock grows with every block of it, and the hod-carrier behind her gap drops a
-  // stone on each block she leaves. The eel coils on turn one. On Hard a second eel runs the same stretch, under a crawler.
-  { key: "a2.mid.pack", id: own("mid_pack"), slot: "midpoint", foes: ["hod", "eel"], turnOne: { 1: { opensOn: actionId("eel_2") } }, hard: ["eel", "crawler"], sends: "eel" },
+  // stone on each block she leaves. The eel coils on turn one, and bites on turn two, so her Shock is seen coming to turn
+  // three (2026-12-23): on turn two it met a full row before any wall, up to 47 on Hard, and what the room cost was nothing
+  // or the whole run. On Hard a crawler comes from turn two; a second eel shocked the same row twice.
+  { key: "a2.mid.pack", id: own("mid_pack"), slot: "midpoint", foes: ["hod", "eel"], turnOne: { 1: { opensWith: [actionId("eel_2"), actionId("eel_1")] } }, hard: ["crawler"], sends: "eel" },
   // Which card strikes whom: one card a Work gets into the shell-beast, and the climber behind it that nothing hits grabs her
   // past her walls. The one uncoils on turn one and the other sits it out: unlit, its Climb Out beside that was 26 on Hard
   // with nothing laid. On Hard there are two climbers to reach from turn two, and a hod-carrier's stones where she leaves a gap.
