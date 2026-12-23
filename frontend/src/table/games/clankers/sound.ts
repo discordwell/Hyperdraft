@@ -121,6 +121,14 @@ const voices = {
     motor(s, 0, 0.2, s.vary(84, 0.06), s.vary(150, 0.05), 0.9, 0.02);
     s.burst({ at: 0.05, dur: 0.16, type: 'bandpass', freq: 700, to: 1700, q: 0.8, attack: 0.09, peak: 0.7 });
   }),
+  scrap: v(230, -12, (s) => { // a handful of bolts leaves the workshop
+    s.burst({ at: 0, dur: 0.18, type: 'bandpass', freq: 600, to: 1500, q: 0.8, attack: 0.05, peak: 0.8 });
+    for (let i = 0; i < 7; i++) steel(s, 0.01 + i * 0.022 + s.between(0, 0.012), s.between(900, 2300), s.between(0.03, 0.06), s.between(0.25, 0.6));
+  }),
+  spray: v(230, -13, (s) => { // the sprinkler: water under pressure, and drops that fly off it
+    s.burst({ at: 0, dur: 0.19, type: 'bandpass', freq: 3200, to: 1900, q: 0.6, attack: 0.012, peak: 1 });
+    s.grains({ at: 0.03, span: 0.17, count: 22, dur: [0.004, 0.014], freq: [1400, 4600], q: 2.5, db: [-14, -3] });
+  }),
   graze: v(280, -7, (s) => {
     iron(s, 0, s.vary(470, 0.07), 0.2, 0.8);
     knock(s, 0, 1900, 0.8, 0.016);
