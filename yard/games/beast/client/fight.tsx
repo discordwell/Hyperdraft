@@ -822,7 +822,7 @@ export type FaceMark = CardNumber | { readonly loud: number } | { readonly copie
 /** A chip's width on a face, whole or small: a number's glyph, what it writes and what it counts; the Loud chip's; the copies'. */
 function chipWidth(x: FaceMark, small: boolean): number {
   const whole = "loud" in x ? (x.loud <= 0 ? 26 : 30 + String(x.loud).length * 11) : "copies" in x ? 22 + String(x.copies).length * 11 : 28 + chipNumber(x).length * 10 + (x.per !== undefined ? 15 : 0);
-  return small ? Math.round(whole * 0.8) : whole;
+  return small ? Math.round(whole * 0.85) : whole;
 }
 
 /**
@@ -930,7 +930,7 @@ export function FaceNumbers(props: { readonly marks: NonNullable<ReturnType<type
 export function Copies(props: { readonly n: number; readonly small?: boolean }) {
   const small = props.small === true;
   return (
-    <span className="display" data-copies-chip={props.n} aria-label={`${props.n} copies`} style={{ display: "inline-flex", alignItems: "center", height: small ? CHIP_H.small : CHIP_H.whole, padding: small ? "0 5px" : "0 7px", boxSizing: "border-box", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", fontSize: small ? 14 : 17, lineHeight: 1 }}>
+    <span className="display" data-copies-chip={props.n} aria-label={`${props.n} copies`} style={{ display: "inline-flex", alignItems: "center", height: small ? CHIP_H.small : CHIP_H.whole, padding: small ? "0 5px" : "0 7px", boxSizing: "border-box", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", fontSize: small ? READ : 17, lineHeight: 1 }}>
       ×{props.n}
     </span>
   );
@@ -940,7 +940,7 @@ export function Copies(props: { readonly n: number; readonly small?: boolean }) 
 function NumberChip(props: { readonly x: CardNumber; readonly small: boolean }) {
   const { x, small } = props;
   return (
-    <span data-card-number={x.glyph} data-now={x.now} data-fresh={x.fresh} className="display" style={{ display: "inline-flex", alignItems: "center", gap: small ? 1 : 2, height: small ? 20 : 24, padding: small ? "0 4px 0 2px" : "0 5px 0 3px", borderRadius: 12, background: x.fresh ? FRESH_GROUND : "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-hair) solid var(--chip-frame)", fontSize: small ? 14 : 17, lineHeight: 1 }}>
+    <span data-card-number={x.glyph} data-now={x.now} data-fresh={x.fresh} className="display" style={{ display: "inline-flex", alignItems: "center", gap: small ? 1 : 2, height: small ? 20 : 24, padding: small ? "0 4px 0 2px" : "0 5px 0 3px", borderRadius: 12, background: x.fresh ? FRESH_GROUND : "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-hair) solid var(--chip-frame)", fontSize: small ? READ : 17, lineHeight: 1 }}>
       <Glyph name={x.glyph} size={small ? 13 : 16} />
       {x.now ? <span style={NOW_MARK}>{chipNumber(x)}</span> : chipNumber(x)}
       {x.per !== undefined && <Glyph name={x.per} size={small ? 11 : 13} />}

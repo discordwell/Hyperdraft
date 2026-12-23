@@ -234,7 +234,7 @@ function LoudMark(props: { readonly n: number; readonly small?: boolean | undefi
   const quiet = n <= 0, px = small ? 14 : 18, edge = edged ? 1.5 : 0;
   const rings = [...(edged ? [`0 0 0 ${edge}px ${PALETTE.paper}`] : []), ...(fresh ? [`0 0 0 ${edge + 3}px var(--focus)`] : [])];
   return (
-    <span {...rest} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 1, flex: "none", height: small ? 20 : 24, padding: quiet ? "0 3px" : small ? "0 4px 0 2px" : "0 6px 0 3px", borderRadius: 12, ...(rings.length === 0 ? {} : { boxShadow: rings.join(", ") }), background: PALETTE.ink, color: PALETTE.paper, fontSize: small ? 14 : 18, lineHeight: 1 }}>
+    <span {...rest} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 1, flex: "none", height: small ? 20 : 24, padding: quiet ? "0 3px" : small ? "0 4px 0 2px" : "0 6px 0 3px", borderRadius: 12, ...(rings.length === 0 ? {} : { boxShadow: rings.join(", ") }), background: PALETTE.ink, color: PALETTE.paper, fontSize: small ? READ : 18, lineHeight: 1 }}>
       <svg width={px} height={px} viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: quiet ? QUIET_SVG : speakerSvg(n) }} />
       {!quiet && <span>{n}</span>}
     </span>
@@ -280,8 +280,10 @@ function loudOver(f: CardFace, room: number | null) {
   return room === null || room < LOUD_NAMED_ROOM ? chip : <NamedUnder glyph={n === 0 ? "quiet" : "loud"}>{chip}</NamedUnder>;
 }
 
-/** The least faces its words are read on, a narrow one where it is tall (a hand of eleven at 1728 wide); a smaller one is known by its picture and its signs, and is held to be read. */
-const READ_FACES = [{ w: 128, h: 170 }, { w: 108, h: 210 }] as const;
+/** The least face its words are read on; a smaller one is known by its picture and its signs, and is held to be read. */
+const READ_FACE = { w: 128, h: 170 } as const;
+/** The least face without its words whose name is read on it: a hand of ten or more, and the deck's drawer. */
+const READ_NAMED = 96;
 /** From here on a card is read large, as on Ruth's page, and says all its words. */
 const READ_LARGE = 184;
 /** The sentence a card's words end on, which its mark says too; not one that counts ("Loud 2 for each"). */
@@ -293,7 +295,8 @@ const SAYS_LOUD = /\s*\b(?:Loud \d+(?: \((?:\d+|quiet) now\))?|Quiet(?: \(Loud \
  * words keeps it.
  */
 export function readsAt(f: CardFace, w: number, h: number): { readonly name: number; readonly words: number; readonly text: string } | null {
-  if (!READ_FACES.some((f) => w >= f.w && h >= f.h)) return null;
+  if (f.text === "") return w < READ_NAMED ? null : { name: READ, words: READ, text: "" };
+  if (w < READ_FACE.w || h < READ_FACE.h) return null;
   const rest = w >= READ_LARGE || (loudOf(f) === null && !quietOf(f)) ? "" : f.text.replace(SAYS_LOUD, "");
   return { name: READ, words: READ, text: rest === "" ? f.text : rest };
 }
