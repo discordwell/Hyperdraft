@@ -1,5 +1,6 @@
 // Whole fights and whole runs of the game, played by the players of ../players/, over several threads. What it found: COUNTS.md, newest first.
 //   node grid/shadow/count.mjs fights [who=looks,park] [fight=channel,old] [act=1] [deck=first] [seeds=8]     what each fight costs her of 12 with this deck, how long it lasts, and how whoever is gone went
+//   node grid/shadow/count.mjs values [seeds=3000]     what every card and every part is worth to her in a match, in hull: decks by lot, all of them weighed at once
 //   node grid/shadow/count.mjs hulls decks=<out of runs> [fight=] [hull=-2,0,2] [seeds=]    every captain a little lighter and heavier (tuning.mjs), against decks that runs had when they met one: the same decks and seeds for each hull
 //   node grid/shadow/count.mjs runs   [who=looks] [plan=any,swarm,knows] [acts=3] [seeds=8]     whole runs, or their first acts: how many are won, what each kind of stop costs, where the others end
 //   node grid/shadow/count.mjs cards  [who=looks] [cards=tug,mine] [fight=...] [seeds=6] [copies=2]     each card: the same fights with it and without it, how often it is laid and how often it does something
@@ -13,6 +14,7 @@ import { isMainThread } from 'node:worker_threads'
 import { fileURLToPath } from 'node:url'
 import * as R from './rules.mjs'
 import { road } from '../../run/road.mjs'
+import { dice } from '../../run/dice.mjs'
 import { sailor } from '../../run/sailor.mjs'
 import { G } from '../players/game.mjs'
 import { player } from '../players/who.mjs'
@@ -84,6 +86,8 @@ answers((j) => JOBS[j.job](j))
 
 // ------------------------------------------------ what is printed
 const mean = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0), pc = (a, b) => Math.round((100 * a) / (b || 1)), f1 = (n) => n.toFixed(1), cost = (r) => r.before - r.left
+/** The inverse of a square of numbers, by elimination. */
+const inverse = (M) => { const n = M.length, a = M.map((r, i) => [...r, ...Array.from({ length: n }, (_, k) => (i === k ? 1 : 0))]); for (let c = 0; c < n; c++) { let p = c; for (let r = c; r < n; r++) if (Math.abs(a[r][c]) > Math.abs(a[p][c])) p = r; [a[c], a[p]] = [a[p], a[c]]; const d = a[c][c]; for (let k = 0; k < 2 * n; k++) a[c][k] /= d; for (let r = 0; r < n; r++) if (r !== c && a[r][c]) { const q = a[r][c]; for (let k = c; k < 2 * n; k++) a[r][k] -= q * a[c][k] } } return a.map((r) => r.slice(n)) }
 const added = (l, k) => { const o = {}; for (const r of l) for (const q in r[k]) o[q] = (o[q] ?? 0) + r[k][q]; return o }
 /** By which way most of what is gone went, in every won fight: the way a fight was won. */
 const ways = (l) => { const o = {}; for (const r of l) if (r.won) { const w = Object.entries(r.went).filter(([k]) => k !== 'together').sort((a, b) => b[1] - a[1])[0]; if (w) o[w[0]] = (o[w[0]] ?? 0) + 1 } const n = Object.values(o).reduce((a, b) => a + b, 0); return Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${pc(v, n)}`).join(', ') }
@@ -122,6 +126,18 @@ if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
     const cards = list(o.cards).length ? list(o.cards) : Object.keys(R.ROAD.cards), jobs = seeds.flatMap((seed) => fights.flatMap((lineup) => [null, ...cards].map((c) => ({ job: 'fight', who: o.who, how, lineup, deck: c ? [...first, ...Array(+o.copies).fill(c)] : first, c, seed })))), out = await go(jobs, cards.length + 1), of = (c) => out.filter((_, i) => jobs[i].c === c), none = of(null)
     console.log(`Without any: ${row(none)}`)
     for (const { c, d, e, l } of cards.map((c) => { const l = of(c), d = l.map((r, i) => cost(none[i]) - cost(r)), m = mean(d); return { c, l, d: m, e: Math.sqrt(mean(d.map((x) => (x - m) ** 2)) / d.length) } }).sort((a, b) => b.d - a.d)) console.log(`${c.padEnd(11)} saves ${f1(d).padStart(5)} of 12 (${f1(e)} either way), laid ${f1(mean(l.map((r) => r.laid[c] ?? 0)))} times, did something ${f1(mean(l.map((r) => r.did[c] ?? 0)))} times, never in ${pc(l.filter((r) => !r.laid[c]).length, l.length)} of 100 fights`)
+  } else if (what === 'values') {
+    // Every match with another deck by lot, so that each one tells something of every card and part in it: what is left of her (4 less when she is lost), laid out over all of them at once.
+    const ids = Object.keys(R.ROAD.cards), parts = Object.keys(R.ROAD.parts), start = ['gun', 'gun', 'gun', 'torpedo', 'torpedo', 'torpedo', 'corvette', 'corvette', 'fighters', 'fighters', 'tug', 'boat']
+    const captains = R.ROAD.acts.flatMap((a, act) => [...a.captains, ...a.end].map((id) => ({ id, act }))), jobs = seeds.map((seed) => {
+      const die = dice(seed, 'values'), { id, act } = die.of(captains), part = (n) => { const at = ids[Math.floor(die() * ids.length)]; return die() < n ? (R.ROAD.refitted ?? R.ROAD.drilled)[at] ?? at : at }
+      return { job: 'hull', lineup: id, act, at: 5, seed, hull: HULL[id.split('.').at(-1)], deck: [...start.filter(() => die() < 0.6), ...Array.from({ length: 10 }, () => part(0.5))], parts: parts.filter(() => die() < 0.5) }
+    }), out = await go(jobs, 1)
+    const names = [...captains.map((c) => c.id), ...parts, ...new Set(jobs.flatMap((j) => j.deck))], at = new Map(names.map((k, i) => [k, i])), n = names.length, A = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, k) => (i === k ? 3 : 0))), y = Array(n).fill(0), rows = jobs.map((j, i) => { const x = new Map([[at.get(j.lineup), 1]]); for (const k of [...j.parts, ...j.deck]) x.set(at.get(k), (x.get(at.get(k)) ?? 0) + 1); return { x: [...x], v: out[i].left - (out[i].won ? 0 : 4) } })
+    for (const { x, v } of rows) for (const [i, a] of x) { y[i] += a * v; for (const [k, b] of x) A[i][k] += a * b }
+    const inv = inverse(A), beta = inv.map((q) => q.reduce((s, a, i) => s + a * y[i], 0)), left = rows.reduce((s, { x, v }) => s + (v - x.reduce((q, [i, a]) => q + a * beta[i], 0)) ** 2, 0) / Math.max(1, rows.length - n)
+    const say = (l) => l.map((k) => ({ k, v: beta[at.get(k)], e: Math.sqrt(left * inv[at.get(k)][at.get(k)]) })).sort((a, b) => b.v - a.v)
+    console.log('In hull a match, and how far that may be off:'); for (const l of [names.slice(captains.length, captains.length + parts.length), names.slice(captains.length + parts.length)]) console.log(say(l).map(({ k, v, e }) => `${k} ${f1(v)} (${f1(e)})`).join(', ')); console.log(JSON.stringify(Object.fromEntries(say(names.slice(captains.length)).map(({ k, v }) => [k, +v.toFixed(2)]))))
   } else if (what === 'hulls') {
     const stood = readFileSync(o.decks, 'utf8').trim().split('\n').flatMap((l) => JSON.parse(l).stops).filter((q) => q.kind !== 'fight' && Array.isArray(q.deck)), by = list(o.hull ?? '-2,0,2'), jobs = []
     for (const [a, F] of R.ROAD.acts.entries()) for (const lineup of [...F.captains, ...F.end].filter((id) => !wants.length || wants.some((w) => id.endsWith(`.${w}`)))) { const end = F.end.includes(lineup), l = stood.filter((q) => q.act === a + 1 && (q.kind === 'end') === end), all = l.length ? l : stood.filter((q) => q.act === a + 1); for (const seed of seeds) { const q = all[(seed * 7919) % all.length]; if (q) for (const h of by) jobs.push({ job: 'hull', lineup, seed, deck: q.deck, parts: q.parts, at: q.at, act: a, hull: Math.max(1, HULL[lineup.split('.').at(-1)] + +h) }) } }
