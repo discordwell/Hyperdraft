@@ -76,16 +76,17 @@ const SMALL = { w: 108, h: 151 } as const;
 /** The gap between offered cards, and the most to a row. */
 const CARD_GAP = 12;
 const ROW_MOST = 8;
-/** What stands over and under the cards of a Fix: the row of buttons with its gap and the empty notes' one, and what is asked of her, where something is. */
-const FIX_REST = 82;
-const ASKED_H = 58;
+/** What stands over and under the cards of a Fix: the row of buttons with its gap and the notes' own, and what is asked of her, where something is. */
+const FIX_REST = 80;
+const ASKED_H = 52;
 /**
  * The cards of a Fix as large as `n` of them fit the page's room: at most eight to a row, and for a deck too big for that
  * as many as the page is wide. Regression (2026-12-23, a run of 37 cards at 1728 by 934): eight to a row whatever the
  * page put "Take one out" up under the bar and Done off the lower edge.
  */
 export function fixCards(n: number, r: Size, asked: boolean): { readonly size: Size; readonly width: number } {
-  const room = r.h - FIX_REST - (asked ? ASKED_H : 0);
+  // The page may stand half into its own edge, over and under.
+  const room = r.h + PAD - FIX_REST - (asked ? ASKED_H : 0);
   const across = (c: Size): number => Math.max(1, Math.floor((r.w + CARD_GAP) / (c.w + CARD_GAP)));
   const tries = [ROW_MOST, Infinity].flatMap((most) => [CARD, SHOP_CARD, SMALL].map((size) => ({ size, row: Math.min(most, across(size)) })));
   const { size, row } = tries.find((x) => Math.ceil(n / x.row) * (x.size.h + CARD_GAP) - CARD_GAP <= room) ?? { size: SMALL, row: across(SMALL) };

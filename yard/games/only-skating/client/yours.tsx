@@ -19,7 +19,7 @@ type Mine = DebtView["yours"][number];
 /** How far behind her the nearest stands, in her heights. */
 const NEAREST = 0.34;
 /** Half of what a Bailiff is across, wings and all, in her heights. */
-const HALF = 0.26;
+const HALF = 0.32;
 
 /** Where the i-th of `n` stands: behind her, the first nearest, the ranks closing up as more come so that the last is on the stage whole, every second one a step further up the ground. */
 function placeAt(l: FightLayout, i: number, n: number): { readonly x: number; readonly y: number; readonly h: number } {
