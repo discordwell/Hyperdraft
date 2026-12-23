@@ -9,10 +9,10 @@ import { caseId, defeatEnemies, endTurnThroughEnemyTurn, finishEncounter } from 
 import { DUES, bailiffSize, faceHit } from "../mechanics/debt/bailiff.ts";
 import { debtComing } from "../mechanics/debt/fight.ts";
 import { debt } from "../mechanics/debt/index.ts";
-import { OWNER_LINE } from "../mechanics/debt/observe.ts";
+import { OWNER_LINE, debtObserve } from "../mechanics/debt/observe.ts";
 import { DEBT_TUNING, debtTuning } from "../mechanics/debt/tuning.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
-import type { BlessingId, DebtRun, DebtState, Kind } from "../mechanics/types.ts";
+import type { BlessingId, DebtRun, DebtState, DebtView, Kind } from "../mechanics/types.ts";
 import { bailiffsYours } from "../mechanics/state.ts";
 import { DEBT, KINDS, emptyBar } from "../mechanics/types.ts";
 import { landPrice } from "../mechanics/line/observe.ts";
@@ -139,6 +139,48 @@ describe("a debt's Bailiff in her fights (promise 44)", () => {
     const second = endTurn(quiet, s, "ride").state;
     expect(hitOf(quiet, bailiffOf(quiet, second, "grind")!)).toBe(T.hit[0]!);
     expect(theirTurn(quiet, second, "ride").run.hp).toBe(second.run.hp - T.hit[0]!);
+  });
+
+  // Regression (2026-12-23, 138 boards of whole runs): every turn that took 40 health or more was two or three of them hitting at once on turn 2, and doubling.
+  it("promise 44: those she owes for take turns: one hits a turn, on the turn his sign has shown since he came, for the hit it has shown", () => {
+    for (const [act, gods, order] of [[2, ["hands", "spin"], ["spin", "hands"]], [3, ["hands", "grind", "flip"], ["flip", "grind", "hands"]], [2, ["hands", "spin", "flip"], ["spin", "hands", "flip"]], [1, ["hands", "spin", "flip"], ["hands", "spin", "flip"]]] as const) {
+      let s = onlyBailiffs(quiet, fightOf(quiet, FX.carry, ["ollie", "ollie", "ollie", "ollie", "ollie"], { act, debt: owing(...gods) }));
+      const told = new Map<number, { readonly turn: number; readonly hit: number }>();
+      const came: (string | undefined)[] = [];
+      for (let turn = 1; turn <= 6; turn++) {
+        const es = read(quiet, s);
+        const { waits } = debtObserve(es, debtIn(quiet, s)) as unknown as DebtView;
+        const hitting = bailiffsOn(quiet, s).filter((e) => !e.justIn);
+        expect(hitting.length, `act ${act}, turn ${turn}`).toBe(turn === 1 ? 0 : 1);
+        for (const e of bailiffsOn(quiet, s)) {
+          const now = { turn: waits.find((w) => w.uid === (e.uid as number))?.turn ?? turn, hit: hitOf(quiet, e) };
+          if ((told.get(e.uid as number)?.turn ?? 0) >= turn) expect(now).toEqual(told.get(e.uid as number));
+          told.set(e.uid as number, now);
+        }
+        came.push(debtIn(quiet, s).standing.find((b) => b.uid === (hitting[0]?.uid as number | undefined))?.god);
+        s = structuredClone(s);
+        s.run.hp = s.run.maxHp = 9999;
+        read(quiet, s).enc.player.block = 0;
+        expect(9999 - theirTurn(quiet, s).run.hp).toBe(hitting.reduce((n, e) => n + hitOf(quiet, e), 0));
+        s = endTurn(quiet, s, "ride").state;
+      }
+      // Of those at the door the one who hits hardest goes first: every hit doubles while its man waits. Who walks in later comes after them.
+      expect(came.slice(1)).toEqual([...order, ...order, ...order, ...order, ...order].slice(0, 5));
+    }
+  });
+
+  it("promise 44: one of them knocked out leaves his turn empty, and nobody's is brought forward", () => {
+    const s = structuredClone(onlyBailiffs(quiet, fightOf(quiet, FX.carry, ["ollie", "ollie", "ollie", "ollie", "ollie"], { act: 3, debt: owing("hands", "spin", "flip") })));
+    defeatEnemies(read(quiet, s), [bailiffOf(quiet, s, "flip")!.uid], "killed");
+    let now: GameState = s;
+    const hits: number[] = [];
+    for (let turn = 1; turn <= 5; turn++) {
+      hits.push(bailiffsOn(quiet, now).filter((e) => !e.justIn).length);
+      now = structuredClone(now);
+      now.run.hp = now.run.maxHp = 9999;
+      now = endTurn(quiet, now, "ride").state;
+    }
+    expect(hits).toEqual([0, 1, 0, 1, 1]);
   });
 
   it("promise 44: landing the feat led by his god's kind while he stands lets the debt go, and he leaves their side", () => {

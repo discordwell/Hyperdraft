@@ -99,9 +99,6 @@ const blockUp = (n: number): string => `+${n} Block`;
 const some = (n: number, one: string, many = `${one}s`): string => `+${n} ${n === 1 ? one : many}`;
 const fxSays = (fx: readonly Clause[], t: LineTuning): string => fx.map((c) => clauseWords(c, true)).join(" ");
 
-/** The foes lose their turn as a line goes on past them again; their first one is lost as the fight opens (ride.ts `fightOpens`). */
-const WHISTLE: readonly Clause[] = [{ on: "secondRide", do: [{ act: "flinch", n: 1 }] }];
-
 /** What a hit takes comes back twice over as Block, before the next one of their turn. */
 const KNEE_PADS: readonly Clause[] = [{ on: "hurt", do: [{ act: "block", n: 2, per: "lost" }] }];
 
@@ -278,11 +275,11 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   provosts_whistle: {
     suits: (c) => rides(c.card),
-    says: () => "Every foe loses its turn on the first turn of a fight, and when a line rides on a second time.",
+    says: () => "The first time you ride on in a fight, and when a line rides on a second time, every foe loses its turn.",
     did: () => "They lose their turn",
-    worth: (w) => 0.9 * w.hits,
-    reads: ["ride"],
-    fx: WHISTLE,
+    // Their turn, and the closing in with it, on the first of her rides.
+    worth: (w) => Math.min(1, w.rides) * w.hits,
+    reads: ["closing-in", "ride"],
   },
   shopping_cart: {
     says: () => "You take every card of a reward, or none.",
