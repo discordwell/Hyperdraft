@@ -30,7 +30,7 @@ import { restPins } from "../board/pins.ts";
 import { slotsBox } from "../board/ink/skin-arms.ts";
 import { Scene } from "../board/scene.ts";
 import { markAt, markSize, platesAt, ruleAt, stingCorners } from "../board/stings.ts";
-import { atTheTop, attackers, fishScale, fishSize, folds, ghostsAt, guardSpot, hangs, hunterTag, kinSize, lies, restOf } from "../board/stand.ts";
+import { atTheTop, attackers, fishScale, fishSize, folds, ghostsAt, guardSpot, hangs, homes, hunterTag, kinSize, restOf, tires } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import client from "../index.tsx";
@@ -543,31 +543,26 @@ describe("where everyone stands", () => {
     }
   });
 
-  it("shows a kin that lies turned and strikes all the same awake, and one that is done dark; and lights each as it lies", () => {
-    // Regression (Pelagic's screen, 2026-12-22): a dark, upright squid read as out of the fight, and struck; and the ring
-    // round it for a card in the hand lay flat across it.
+  it("shows a tired kin lower than it stands, and one that will strike all the same tense", () => {
+    // Regression (Pelagic's screen, 2026-12-22): a dark squid read as out of the fight, and struck.
     let strikes = 0;
     for (const s of withKin.filter((_, i) => i % 6 === 0)) {
       const inner = structuredClone(s.inner) as unknown as { screen: { enc: { mech: { fall: { foes: Record<string, object> } }; enemies: { uid: number; enemy: string }[] } } };
       for (const e of inner.screen.enc.enemies) if (e.enemy.startsWith("kin")) inner.screen.enc.mech.fall.foes[e.uid] = { growth: 0, blocked: false, stung: 0, dazzled: 0, ...inner.screen.enc.mech.fall.foes[e.uid], tapped: true };
       const q = { ...s, inner: inner as unknown as PgState["inner"] };
-      const store = storeOf(q);
-      const m = store.getSnapshot().model;
-      const { b, u } = at(m);
+      const { b, u } = at(modelOf(q));
       const scene = new Scene(b, u, new Map());
       scene.settle();
-      const html = htmlOf(m, store);
+      const rested = homes(b, u);
       for (const k of b.kin) {
-        // One that strikes from its home the next turn has woken by then: whoever lies is what is meant here.
-        if (!lies(k)) continue;
+        if (!tires(k)) continue;
         const a = scene.actor(k.fig)!;
         const hits = k.does === "strike" || k.does === "hidden";
-        expect(a.lie, `${k.name} lies turned`).toBe(1);
-        expect(a.sleep, `${k.name} ${k.does}`).toBe(hits ? 0 : 1);
+        expect(a.tired, k.name).toBe(1);
+        // One of a pack that will strike has its nose to whoever bleeds.
+        if (!hits) expect(a.y, `${k.name} low`).toBeGreaterThan(rested.get(k.uid)!.y + 3);
+        expect(a.tense, `${k.name} ${k.does}`).toBe(hits ? 1 : 0);
         if (hits) strikes++;
-        const tag = new RegExp(`data-figure-of="${k.fig}"[^>]*style="[^"]*`).exec(html)?.[0] ?? "";
-        const [w, h] = ["width", "height"].map((x) => Number(new RegExp(`[;"]${x}:([\\d.]+)px`).exec(tag)?.[1]));
-        if (kinSize(k).w > kinSize(k).h * 1.2) expect(h, `${k.name} upright`).toBeGreaterThan(w!);
       }
     }
     expect(strikes).toBeGreaterThan(3);
