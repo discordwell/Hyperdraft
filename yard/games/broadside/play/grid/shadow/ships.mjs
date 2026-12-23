@@ -23,7 +23,7 @@ function near(g, x, y, ok = () => true) {
 // ---------------------------------------------------------------- how many, and which bay
 const pieces = (id) => CARDS[id].flights ?? 1
 export const mayOut = (s) => (has(s, 'deck2') ? PARTS.deck2.out : 5)
-const outside = (s) => s.ships.length
+const outside = (s) => s.ships.reduce((n, p) => n + (p.card !== 'claw'), 0)
 /** Ships that are out, and those on their way out. Who waits in a bay for a place is not counted. */
 export const out = (s) => Math.min(mayOut(s), outside(s) + s.bays.reduce((n, c) => n + (c?.what === 'out' ? pieces(c.card) : 0), 0))
 /** Somebody lies at this bay and holds it shut: a Boarder, and a Boarding Pod of the other side from its first turn there. */
@@ -51,6 +51,16 @@ export function load(s, id, b) {
 const fuelOf = (s, K) => (K.fuel ? K.fuel + (has(s, 'patrol') ? PARTS.patrol.fuel : 0) : null)
 /** A ship of hers as it comes to lie at `at`, with what her parts give every one of them. */
 const made = (s, id, at, hull = hullOf(s, id)) => { const K = CARDS[id]; return { id: s.next++, kind: plain(id), card: id, x: at[0], y: at[1], face: s.face, hull, of: hullOf(s, id), go: K.go + (has(s, 'bunkers') ? PARTS.bunkers.go : 0), fuel: fuelOf(s, K), load: K.loads ?? 0, guard: K.guards ?? 0, sent: 0, on: null, keep: rel(s, ...at), prey: null, boarded: 0, age: 0, struck: 0 } }
+/** Where a Grapple hangs on the other great ship: the free place at its side that is nearest to her, or null. */
+export function hangs(s) {
+  const g = grid(s); let best = null, far = 999; const hers = B.cells(her(s))
+  for (const [x, y] of B.cells(her(s.him))) for (const [dx, dy] of D) { const a = x + dx, b = y + dy; if (!IN(a, b) || g[b * W + a]) continue; let d = 99; for (const [p, q] of hers) d = Math.min(d, Math.abs(p - a) + Math.abs(q - b)); d = d * 10 + Math.abs(a - s.x) + Math.abs(b - s.y); if (d < far) { far = d; best = [a, b] } }
+  return best
+}
+/** It hangs there, a thing of its own: whoever breaks it frees that ship at once. draws: with every turn it holds, that ship comes a space nearer. */
+export function hang(s, K) {
+  const p = Object.assign(made(s, 'claw', hangs(s), 1), { of: 1, on: 'him', draws: K.draws ? 1 : 0 }), [x, y] = B.cells(her(s.him)).find(([a, b]) => Math.abs(a - p.x) + Math.abs(b - p.y) === 1); p.face = facing(x - p.x, y - p.y); p.keep = rel(s.him, p.x, p.y); s.ships.push(p); say({ t: 'new', piece: shipOf(p) })
+}
 /** Who leaves its bay: a ship lies beside it and keeps that place, a torpedo runs out of it, a mine lies on the ice. */
 function leaves(s, b) {
   const c = s.bays[b], K = CARDS[c.card], face = (s.face + (b < 3 ? 3 : 1)) % 4, [x, y] = berth(s, b)
@@ -84,7 +94,7 @@ export const shipOf = (p) => ({ id: sid(p), kind: p.kind, n: p.id, at: [p.x, p.y
 // ---------------------------------------------------------------- where it can be sent
 /** Every place it can be sent to: cell number to how far. Flights go over everything, the others only where a way is free, through each other. Into rubble and out of it is two spaces. */
 export function ways(s, p, g = grid(s)) {
-  if (p.held) return new Map()
+  if (p.held || p.card === 'claw') return new Map()
   const K = CARDS[p.card], to = new Map(p.on === null || p.on === 'here' || p.gone ? [] : [[p.y * W + p.x, 0]]), { go } = p, rough = (n) => (s.rubble.length && s.rubble.includes(n) ? 1 : 0) // whoever is with a foe can be told to stay where it is
   const from = p.y * W + p.x, out = rough(from)
   if (K.fly) { for (let i = -go; i <= go; i++) for (let j = Math.abs(i) - go; j <= go - Math.abs(i); j++) { const x = p.x + i, y = p.y + j, n = y * W + x, far = Math.abs(i) + Math.abs(j) + out + rough(n); if ((i || j) && far <= go && IN(x, y) && room(g[n])) to.set(n, far) } return to }
@@ -398,7 +408,7 @@ export function hurt(s, p, n, by) {
   p.hull -= n; p.struck = 1; say({ t: 'hit', by, to: sid(p), ...(s.him && by?.[0] !== 'f' && { his: 1 }), dmg: n, stopped: 0, cell: [p.x, p.y], lost: p.hull <= 0, card: p.card }); if (p.hull <= 0) lose(s, p, 'destroyed')
 }
 /** It is out of the deck for the rest of the fight, a great one for good. */
-export function lose(s, p, why) { if (!s.ships.includes(p)) return; s.ships = s.ships.filter((q) => q !== p); them(s, () => { for (const q of s.ships) if (q.on === p.id) stands(s, q, null) }); lost(s, p.card, s.ships.some((q) => q.kind === 'drones' && p.kind === 'drones')); say({ t: 'gone', id: sid(p), at: [p.x, p.y], why }) }
+export function lose(s, p, why) { if (!s.ships.includes(p)) return; s.ships = s.ships.filter((q) => q !== p); if (p.card === 'claw') { s.him.grip = 0; say({ t: 'gone', id: sid(p), at: [p.x, p.y], why }); return } them(s, () => { for (const q of s.ships) if (q.on === p.id) stands(s, q, null) }); lost(s, p.card, s.ships.some((q) => q.kind === 'drones' && p.kind === 'drones')); say({ t: 'gone', id: sid(p), at: [p.x, p.y], why }) }
 export function lost(s, card, more = false) { if (more) return; s.gone.push(card); if (CARDS[card].great) s.dead.push(card) }
 /** Deck Guard: every small foe right beside her is hit, in the turn's first step like the work of her ships. */
 export function rails(s) {

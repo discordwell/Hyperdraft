@@ -122,9 +122,9 @@ export function refuses(s, id) {
     const K = CARDS[c.id], poor = s.orders < costs(s, c) ? (s.orders ? `Costs ${costs(s, c)}, and ${s.orders} is left` : 'No orders left') : null
     if (!K.order) { for (let b = 0; b < 6; b++) no(b, poor ?? full(s, b) ?? SHUT[shutBy(s, b)] ?? (fits(s, c.id, b) ? null : 'No gun lies on the Launch Rail'), !K.gun); if (K.torp && (poor || s.tube)) list.push({ to: { own: cell(s, 3, 0) }, why: poor ?? 'A torpedo lies at her bow' }) }
     else {
-      const to = marksOf(s, c.id), why = poor ?? { scramble: 'No flight in your deck', aboard: 'No flight is out', again: s.again ? 'They do already' : 'No ship is out', rerun: s.rerun ? 'They do already' : 'No torpedo of yours is out', seal: 'They are sealed already', hold: s.fire ? 'Fire is ordered' : 'They aim already', ahead: s.dash ? 'She does already' : s.still === 1 ? 'She lies still after the ram' : 'She has a swing ordered', over: 'She has a swing ordered' }[plain(c.id)]
+      const to = marksOf(s, c.id), why = poor ?? { scramble: 'No flight in your deck', aboard: 'No flight is out', again: s.again ? 'They do already' : 'No ship is out', rerun: s.rerun ? 'They do already' : 'No torpedo of yours is out', seal: 'They are sealed already', hold: s.fire ? 'Fire is ordered' : 'They aim already', ahead: s.dash ? 'She does already' : s.grip ? 'The Grapple holds her' : s.still === 1 ? 'She lies still after the ram' : 'She has a swing ordered', over: 'She has a swing ordered' }[plain(c.id)]
       if (K.order === 'foe' && s.him) {
-        for (const at of PARTS_OF) for (const c of partCells(s.him, at)) list.push({ to: { cell: c }, why: poor ?? 'Too heavy: it holds small ships' })
+        if (!to.includes('him')) for (const at of PARTS_OF) for (const c of partCells(s.him, at)) list.push({ to: { cell: c }, why: poor ?? (s.him.grip ? 'It is held already' : 'Too far from her') })
         for (const q of s.him.ships) if ((poor || !to.includes(sid(q)))) list.push({ to: { cell: [q.x, q.y] }, why: poor ?? ((q.held ?? 0) >= K.turns ? 'It is held already' : inRubble(s, q.x, q.y) ? 'It lies in rubble' : 'Too far from her') })
       }
       if (K.order === 'foe') for (const f of s.foes) if (poor || !to.includes(fid(f))) for (const at of cellsOf(f)) list.push({ to: { cell: at }, why: poor ?? (!FOES[f.kind].go ? 'It never moves' : f.held >= K.turns ? 'It is held already' : 'Too far from her') })
@@ -298,8 +298,10 @@ function armorOf(s, a, id) {
     return [side, { armor, ...(side === 'bow' && s.him && { of: platesOf({ ...s, worn: 0 }, side), plates: platesOf(s, side), off }), reached: [...by.values()].reduce((x, y) => x + y, 0), by: [...by].map(([id, n]) => ({ id, n })), through, hull, takes }]
   }))
 }
-/** Where a great ship sets out from this turn: Pushers have moved it by then. */
-function heaved(s, a, id) { const e = a.events.filter((q) => q.t === 'shove' && q.id === id && q.by[0] === 's').at(-1); return e ? { ...s, x: e.at[0], y: e.at[1] } : s }
+/** Where a great ship sets out from this turn, and how: Pushers have moved it by then, and a broken Grapple lets it go ahead. */
+function heaved(s, a, id) { const e = a.events.filter((q) => q.t === 'shove' && q.id === id && q.by[0] === 's').at(-1); const q = s.grip && loose(s, a) ? { ...s, grip: 0, helm: null } : s; return e ? { ...q, x: e.at[0], y: e.at[1] } : q }
+/** The Grapple that holds the ship in this chair is broken this turn, before it goes. */
+const loose = (s, a) => a.events.some((e) => e.t === 'gone' && e.why === 'destroyed' && s.him.ships.some((p) => p.card === 'claw' && sid(p) === e.id))
 /** What stops an ordered swing in the turn in which it comes, or null. (The lead's words, 2026-12-23: "The ram stops her swing".) */
 function stopped(s, turn, his) {
   let q = unsealed(s); for (let i = 1; i < turn && !over(q); i++) q = ahead(q).after; if (over(q)) return null
@@ -310,9 +312,10 @@ function stopped(s, turn, his) {
 /** A great ship as the page draws it, seen from its own chair. his: the state in her chair, when it is he. */
 function greatOf(s, a, his) {
   const ways = !his && s.him && !over(s) ? cone(s, lies(s, a)) : null, me = { shape: 'her', at: [s.x, s.y], face: s.face }, orders = [], to = his ? a.after.him : a.after, then = { shape: 'her', at: [to.x + a.dx, to.y + a.dy], face: to.face }
-  const no = s.helm && stopped(his ?? s, s.helm.in, his); if (s.helm && !(his && s.helm.in >= 2)) orders.push({ text: no ?? `${his ? 'swings' : 'she swings'} to ${s.helm.by < 0 ? 'port' : 'starboard'}`, in: s.helm.in, by: no ? 0 : s.helm.by })
+  const no = s.helm && stopped(his ?? s, s.helm.in, his); if (s.helm && !s.grip && !(his && s.helm.in >= 2)) orders.push({ text: no ?? `${his ? 'swings' : 'she swings'} to ${s.helm.by < 0 ? 'port' : 'starboard'}`, in: s.helm.in, by: no ? 0 : s.helm.by })
   if (s.rung || s.dash) orders.push({ text: `${his ? 'goes' : 'she goes'} ${s.dash || s.speed} ahead`, in: 1 })
   if (s.still === 1) orders.push({ text: `${his ? 'lies' : 'she lies'} still after the ram`, in: 1 })
+  if (s.grip) { const waits = s.helm && !(his && s.helm.in >= 2) ? ', the swing waits' : ''; orders.push({ text: loose(s, a) ? `the Grapple breaks: ${his ? 'it' : 'she'} goes ahead${waits}` : `the Grapple holds ${his ? 'it' : 'her'}${waits}`, in: 1 }) }
   if (s.fire) orders.push({ text: 'every loaded gun fires', in: 1 })
   if (s.seal) orders.push({ text: `${CARDS.seal.armor} more armor on every side${s.seal === 1 ? ', nothing leaves the bays' : ''}`, in: 1 })
   const aims = (n) => `the guns reach ${CARDS.hold.reach === 8 ? 'eight' : CARDS.hold.reach} spaces and bring ${CARDS.hold.adds} more${n === 2 ? ', and stay loaded' : ''}`; if (s.aim) orders.push({ text: 'each loaded gun stops a torpedo or ship at its side', in: 1 }, { text: `next turn ${aims(s.aim)}`, in: 1 })
@@ -323,13 +326,13 @@ function greatOf(s, a, his) {
   return {
     id: his ? 'him' : 'me', kind: 'her', n: 0, at: [s.x, s.y], face: s.face, facing: [...B.dirs[s.face]], cells: B.cells(me).map((c) => [...c]), hull: Math.max(0, s.lights), hullMax: s.lightsMax, ...(s.parts.includes('bulkheads') && { most: PARTS.bulkheads.most }) /* the most one turn can cost it */, shields: { bow: 0, port: 0, starboard: 0, stern: 0 }, armor: armorOf(s, a, his ? 'him' : 'me'), then: { at: then.at, face: then.face, cells: B.cells(then).map((c) => [...c]) },
     parts: stood(s.parts, s.chair ? undefined : s.sits) /* the places are hers: read for him they gave him her parts (a player who won act 1, 2026-12-23) */, speed: s.speed,
-    ready: { port: ready(0), starboard: ready(3) }, orders, ...(his || over(s) ? {} : { cone: cone(s, { x: then.at[0], y: then.at[1], face: then.face, still: to.still }, true) }), fires: !!s.fire, ...(!his && { silent: silent(s) }), full: { port: fullSide(s, 0), starboard: fullSide(s, 3) }, shadow: over(s) ? [] /* nobody goes on: at the rim there is no next space */ : cellsIn(course(heaved(s, a, his ? 'him' : 'me')).swept), wake: his ? [] : s.wake.map((i) => [i % W, Math.floor(i / W)]),
+    ready: { port: ready(0), starboard: ready(3) }, orders, ...(his || over(s) ? {} : { cone: cone(s, { x: then.at[0], y: then.at[1], face: then.face, still: to.still, grip: to.grip }, true) }), fires: !!s.fire, ...(!his && { silent: silent(s) }), full: { port: fullSide(s, 0), starboard: fullSide(s, 3) }, shadow: over(s) ? [] /* nobody goes on: at the rim there is no next space */ : cellsIn(course(heaved(s, a, his ? 'him' : 'me')).swept), wake: his ? [] : s.wake.map((i) => [i % W, Math.floor(i / W)]),
     bays: s.bays.map((c, b) => ({ bay: b, side: b < 3 ? 'port' : 'starboard', cells: outer(s, b), at: cell(s, ROWS[b % 3].reduce((x, y) => x + y) / ROWS[b % 3].length, b < 3 ? -1 : 1), ...holds(s, a, c, b, his, ways) })), tube: tubeOf(s, a, his, ways),
     guns: { port: [0, 1, 2].map((b) => look(s, b)), starboard: [3, 4, 5].map((b) => look(s, b)) },
   }
 }
 /** Where he lies after this turn. */
-const lies = (s, a) => ({ x: a.after.him.x + a.dx, y: a.after.him.y + a.dy, face: a.after.him.face, still: a.after.him.still })
+const lies = (s, a) => ({ x: a.after.him.x + a.dx, y: a.after.him.y + a.dy, face: a.after.him.face, still: a.after.him.still, grip: a.after.him.grip })
 /** Him, as anybody sees him who sits across from him: his hand and his sealed swing are not in here. */
 function himOf(s, a) {
   const t = turned(s), { captain: c } = s, at = lies(s, a), ways = over(s) ? [] : cone(s, at), hidden = sealed(s), spent = s.him.crew - s.him.orders - (hidden ? 1 : 0)
@@ -338,7 +341,7 @@ function himOf(s, a) {
 /** What the next turn can take of her hull: { sure, most, by }. sure: what comes as things stand. most: all that he could bring with what is out and loaded; by: who brings it, [{ id, n }], his guns as `guns`. null while he orders, and with no captain there. (The lead, 2026-12-23: "Nobody may know what he will do, but everybody can see what he can do.") */
 function laterOf(s, a) {
   if (!s.him || s.waits || over(s) || a.after.over) return null
-  const sure = losses(s, 2)[1]?.n ?? 0, each = cone(s, lies(s, a)).map(({ by }) => ahead(given(s, by)).after).filter((q) => !q.over); return { sure, ...most(each, ahead, sure) }
+  const sure = losses(s, 2)[1]?.n ?? 0, each = cone(s, lies(s, a)).map(({ by }) => ahead(given(s, by)).after).filter((q) => !q.over).flatMap((q) => (q.him.grip && q.him.ships.some((p) => CARDS[p.card].hits) ? [q, { ...q, ships: q.ships.filter((p) => p.card !== 'claw'), him: { ...q.him, grip: 0 } }] : [q])) /* held, and it may break loose */; return { sure, ...most(each, ahead, sure) }
 }
 const ramOf = (a) => { const e = a.events.find((q) => q.t === 'ram'); return e ? { by: e.by, side: e.side, to: e.dmg, cost: e.cost } : null }
 export function see(s) {

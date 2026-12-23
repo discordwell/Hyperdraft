@@ -14,7 +14,7 @@ import { bodies } from '../board/future.js'
 
 const dice = (seed) => () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x7fffffff }
 const press = (s, ...keys) => keys.reduce((q, key) => rules.step(q, key).state, s)
-const ALL = Object.keys(CARDS).filter((id) => id !== 'jammed')
+const ALL = Object.keys(CARDS).filter((id) => !['jammed', 'claw'].includes(id))
 /** His orders by random keys, in his own chair. */
 function hisKeys(s, die) { const out = []; let t = rules.turned(s); for (let i = 0; i < 9; i++) { const keys = rules.legal(t).filter((k) => k.kind !== 'end'), kinds = [...new Set(keys.map((k) => k.kind))]; if (!kinds.length) break; const kind = kinds[Math.floor(die() * kinds.length)], may = keys.filter((k) => k.kind === kind), { key } = may[Math.floor(die() * may.length)]; t = rules.step(t, key).state; out.push(key) } return out }
 /** Fights by random keys, with every card there is: at(state, seen) before each key, done(state, seen, next, events) after each End turn. */
@@ -355,6 +355,18 @@ test('drilled Bombers are loaded and fueled again one space beside her, without 
     const put = (q) => { shipIn(q, card, cell(q, 0, o)); Object.assign(q.ships[0], { load: 0, fuel: 3 }) }; if (his) them(s, () => put(s)); else put(s)
     const ready = press(s, 'his:'), next = press(ready, 'end'), [p] = his ? next.him.ships : next.ships; assert.deepEqual([p.load, p.fuel], [load, fuel], `${card} at ${o}`); if (!his) assert.equal(rules.see(ready).ships[0].does, load ? 'Loads beside her' : card === 'bombers' ? 'Empty: it loads aboard' : 'Empty: it loads aboard or beside her')
   }
+})
+test('a Grapple holds a great ship for two turns, hers and his, its swing waits, and whoever breaks it lets that ship go the same turn', () => { // the lead, 2026-12-23: a sailor who wants the ram gets there 0.2 times a match, for nothing holds him
+  const begin = (his, card, gap = 6) => { const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); Object.assign(s, { rubble: [], torps: [], ships: [], hand: [], waits: 1 }); [s.him.x, s.him.y] = cell(s, 2, gap); Object.assign(s.him, { face: s.face, ships: [], hand: [], parts: [] }); (his ? s.him : s).hand = [{ uid: 'g', id: card }]; (his ? s : s.him).helm = { by: his ? -1 : 1, in: 2 }; return s }
+  const to = (s, his) => (his ? s : s.him), of = (s, his) => (his ? s.him : s), on = (s, his) => (his ? press(s, 'his:card:g:him') : press(s, 'his:', 'card:g:him')), at = (q) => [q.x, q.y, q.face]
+  for (const his of [false, true]) for (const card of ['grapple', 'grapple2']) {
+    let s = on(begin(his, card), his); const was = at(to(s, his)), who = his ? 'me' : 'him'; assert.equal(of(s, his).ships.length, 1); assert.match(rules.see(s)[who].orders.map((o) => o.text).join(), /Grapple holds/)
+    for (let turn = 1; turn <= 2; turn++) { if (s.waits) s = press(s, 'his:'); const { at: here, then } = rules.see(s)[who]; assert.deepEqual(then.at, [here[0], here[1] + (card === 'grapple' ? 0 : his ? 1 : -1)]); s = press(s, 'end'); assert.deepEqual(at(to(s, his)), [was[0], was[1] + (card === 'grapple' ? 0 : his ? turn : -turn), was[2]], `turn ${turn}`) }
+    assert.deepEqual([to(s, his).grip, of(s, his).ships.length, to(s, his).helm?.in], [0, 0, 2]); s = press(s, 'his:', 'end', 'his:'); const last = rules.step(s, 'end').events; if (card === 'grapple') assert.ok(last.some((e) => e.id === who && e.t === 'turn'), `${who}: and then it swings`) /* drawn near, the other's hull is in the way */
+    const f = on(begin(his, card), his), claw = of(f, his).ships[0]; const own = (g) => (his ? g(f) : them(f, () => g(f))); own((q) => { shipIn(q, 'corvette', [claw.x + 1, claw.y]); const p = q.ships.at(-1); Object.assign(p, { on: claw.id, age: 1 }) }); f.waits = 0; to(f, his).helm = null
+    const { state, events } = rules.step(f, 'end'); assert.ok(events.some((e) => e.t === 'gone' && e.id === `s${claw.id}` && e.why === 'destroyed')); assert.equal(to(state, his).grip, 0); assert.equal(to(state, his).x, was[0] + to(f, his).speed, 'broken, it lets go at once')
+  }
+  assert.ok(!rules.legal(press(begin(false, 'grapple', 8), 'his:')).some((k) => k.key === 'card:g:him'), 'five spaces are too far')
 })
 
 test('a drilled Torpedo runs on over what it breaks, hers and his, and ends at what holds; what is told of it is what comes', () => { // the lead, 2026-12-23: that it turned once was taken 4 of 81 times

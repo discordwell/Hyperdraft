@@ -13,7 +13,7 @@
 | Key | What it does | When |
 |---|---|---|
 | `card:<uid>:<bay>` | lays a ship, a torpedo, a mine or a gun on a bay. It leaves when the turn ends; flights that "leave at once" are out at once, and can be sent in the same turn | the bay is open and empty |
-| `card:<uid>:<foe id>` | an order card for a foe (Grapple) | at once |
+| `card:<uid>:<foe id>` | an order card for a foe (Grapple); `card:<uid>:him` on the other great ship | at once |
 | `card:<uid>:me` | an order card for her or for all (Scramble, Recall, Again, Run Again, Full Burn) | at once |
 | `card:<uid>:w-1`, `w1` | Swing Now, to port or to starboard | at once |
 | `card:<uid>:bow` | a Torpedo, a Slow Torpedo or a Spread goes into the tube at her bow. `to: { own: [the middle of her bow], beside: [the spaces right before it], tube: true }` | leaves straight ahead when the turn ends |
@@ -118,7 +118,8 @@ So a page that wants to think while the last turn is shown calls `captain` itsel
 | `send:<ship id>:him:<bay>` | to the nearest free place beside that bay of his, 0 to 5, or `him:bow`, `him:stern`. **It stays with him** at that place and goes ahead with him. When he swings it stays where it was and steps clear |
 | `send:<ship id>:s<id>` | to a ship of his, and it stays with that ship. Sent somewhere else, his ship leaves yours behind; only a flight goes after it, as far as it can fly. (For a torpedo as before) |
 | `send:<ship id>:c<x>,<y>` | a place, as before. `to.with` is `'him'` (then `to.bay` is 0 to 5, `'bow'` or `'stern'`), a foe or a ship of his |
-| `card:<uid>:s<id>` | a Grapple on a ship of his: for two turns it cannot be sent and does not go along. A great ship is too heavy for it |
+| `card:<uid>:s<id>` | a Grapple on a ship of his: for two turns it cannot be sent and does not go along |
+| `card:<uid>:him` | a Grapple on him, within four spaces from hull to hull. It hangs at his side as a small ship of hers of the kind `claw` (hull 1, no order moves it, it is not counted among the ships that are out), and for two turns he goes nowhere and his swing waits: `orders` says so, `shadow` is where he lies, `cone` has one way, `also` the way he goes when he breaks it (`needs: ['free']`). Any hit on it lets him go the same turn |
 
 `to` of the first is `{ id: 'him', bay }`. A great ship is never pushed by a small one.
 

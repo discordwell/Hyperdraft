@@ -7,7 +7,7 @@ import { G } from './game.mjs'
 
 const { D } = C
 /** Where a great ship lies after this turn: the same thing, further on. It turns about its middle, and the mass of act 3 stops it. */
-const next = (a, mass = null) => { const [by, go] = C.barred(mass, a, a.helm?.in === 1 ? a.helm.by : 0, a.helm?.in === 1 ? 0 : C.pace(a)), [dx, dy] = D[a.face]; return { ...a, x: a.x + dx * go, y: a.y + dy * go, face: (a.face + by + 4) % 4, dash: 0, still: a.still ? a.still - 1 : 0, helm: a.helm && a.helm.in > 1 ? { ...a.helm, in: a.helm.in - 1 } : null } }
+const next = (b, mass = null) => { const a = b.grip ? { ...b, helm: null } : b, [by, go] = C.barred(mass, a, a.helm?.in === 1 ? a.helm.by : 0, a.helm?.in === 1 ? 0 : C.pace(a)), [dx, dy] = D[a.face]; return { ...a, x: a.x + dx * go, y: a.y + dy * go, face: (a.face + by + 4) % 4, dash: 0, still: a.still ? a.still - 1 : 0, grip: a.grip ? a.grip - 1 : 0, helm: b.grip ? b.helm : a.helm && a.helm.in > 1 ? { ...a.helm, in: a.helm.in - 1 } : null } }
 /** The armor that something flying one way meets on this great ship, by that way against its face: from behind, on a side, on the bow, on a side. A bow wears. */
 const FACED = ['stern', 'port', 'bow', 'starboard'], armor = (q, way) => C.platesOf(q, FACED[way])
 /** The parts of a great ship a small one can lie beside: its bays, its bow, its stern. */

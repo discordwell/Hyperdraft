@@ -38,7 +38,7 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 
 | Card | Costs | Kind, how rare | What it does |
 |---|---|---|---|
-| Grapple | 1 | 1 plain | A foe within three of her cannot move for two turns. (+) And is drawn one space nearer each turn |
+| Grapple | 1 | 1 plain | Whoever is within four of her cannot move for two turns. At a great ship it hangs as a small thing of its own (hull 1): that ship does not go on, a swing it has ordered waits, and one hit on the Grapple lets it go the same turn. His does it to her. (+) And whoever is held is drawn one space nearer each turn |
 | Scramble | 0 | 0 plain | Two flights from your deck come into your hand. (+) They cost nothing this turn |
 | Recall | 0 | 0 seldom | Every flight comes aboard now, from anywhere, and is in your hand |
 | Again | 2 | 0 old | Every ship that is out works twice this turn, and none rests after it (one ship alone does it for an order, and rests the next turn) |
