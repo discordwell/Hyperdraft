@@ -5,17 +5,18 @@
 // phone/views.tsx `PhoneReward` stand their controls where this says; skin/rock.ts paints the rock.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ActionKey, DesignBox, Rect } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { TipProps } from "../../../packages/shell/src/ui/Tip.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
+import { HpBar, HpNumbers } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { cutFace, cutFaceBlock, figureAspect, look } from "./art.tsx";
 import { useOpenFace } from "./digon.tsx";
 import { useLively, usePace } from "./lively.ts";
 import { DUSK, bedrockOf, groundOf, type Hour } from "./plan.ts";
 import type { Stone } from "./raise.tsx";
-import type { Fell, Model, OpenFace } from "./shape.tsx";
+import { HERO, type Fell, type Model, type OpenFace } from "./shape.tsx";
 import { placeOfAct } from "./grid.tsx";
 import { REACH, struckAt, type DigRoom } from "./skin/digs.ts";
 import { tallOf as cellsTall } from "./skin/cast.ts";
@@ -24,7 +25,7 @@ import { unitOf } from "./skin/rooms.ts";
 import { WonRoom, type Strikes } from "./skin/theatre.tsx";
 import { fightLayout, hourAt, tallOf, weightOf } from "./table.tsx";
 import { OUT } from "./taken.tsx";
-import { BREAKS } from "./won.tsx";
+import { BREAKS, WON } from "./won.tsx";
 
 /** Where everything stands, in px from the corner under the run bar. */
 export type WonPlaces = {
@@ -36,6 +37,8 @@ export type WonPlaces = {
   readonly offers: readonly Rect[];
   readonly way: Rect;
   readonly pit: Rect | null;
+  /** Her plate, where the fight had it; a phone's bar says it large enough. */
+  readonly plate: Rect | null;
   /** The last foe's feet, and how tall it stood. */
   readonly lies: { readonly x: number; readonly y: number; readonly tall: number };
   /** Where the rock begins and its foot. */
@@ -65,7 +68,8 @@ export function wonPlaces(size: DesignBox["size"], fell: Fell | null, need: WonN
     room: { w: w / unit, home, face, hole: (way.x + way.w / 2) / unit, floor: ground / unit, unit, rows: (h - bar) / unit, k, sill },
     unit, high, ledge, from, foot, way,
     offers: Array.from({ length: n }, (_, i) => ({ x: x0 + i * (cw + gap), y: top, w: cw, h: ch })),
-    pit: need.dig ? { x: Math.round(face - 4) * unit, y: ground + 5 * unit, w: Math.min(540, w - 40), h: pitH } : null,
+    plate: { ...her.plate, y: her.plate.y - bar },
+    pit: need.dig ? { x: Math.max(Math.round(face - 4) * unit, her.plate.x + her.plate.w + 10 * unit), y: ground + 5 * unit, w: Math.min(540, w - 40), h: pitH } : null,
     lies: { x: he.feet.x, y: ground, tall: he.height },
   };
 }
@@ -79,7 +83,7 @@ export function phonePlaces(size: DesignBox["size"], bar: number, r: { readonly 
   return {
     room: { w: size.w / unit, home, face, hole: (way.x + way.w / 2) / unit, floor: ground / unit, unit, rows: h / unit, k, sill },
     unit, high: ground + 10, ledge, foot: ground - r.sill, way, from: Math.round(Math.min(face - 3, first / unit - 12)),
-    offers: r.offers.map((x) => under(x)), pit: r.pit === null ? null : under(r.pit, 4),
+    offers: r.offers.map((x) => under(x)), plate: null, pit: r.pit === null ? null : under(r.pit, 4),
     lies: { x: mid, y: ground, tall: tall * 0.9 },
   };
 }
@@ -133,6 +137,26 @@ export const Slab = (props: { readonly r: Rect; readonly children: ReactNode }) 
 
 /** The plate the room's small marks stand on, as a foe's health does in a fight. */
 export const ON_PLATE: CSSProperties = { background: "var(--plate)", color: "var(--paper)", borderRadius: 6, padding: "4px 10px" };
+
+/** Her plate as the fight had it: her health, what was given back running in as its marks land on the bar, and under it what the fight gave. */
+export function HerPlate(props: { readonly r: Rect; readonly hp: number; readonly most: number; readonly healed: number; readonly children: ReactNode }) {
+  const { r, hp, most, healed } = props, pace = usePace(), [back, setBack] = useState(healed === 0 || pace === 0);
+  useEffect(() => {
+    if (back) return;
+    const id = setTimeout(() => setBack(true), (WON.first + WON.ms) * pace);
+    return () => clearTimeout(id);
+  }, []);
+  const now = back ? hp : hp - healed;
+  return (
+    <div data-won="" data-tip-clear="" className="col" style={{ ...at(r), height: "auto", ...ON_PLATE, gap: 6, padding: "5px 8px 6px" }}>
+      <span className="row" style={{ gap: 8, alignItems: "center" }}>
+        <HpNumbers figure={HERO} hp={now} max={most} u={1} />
+        <HpBar hp={now} max={most} owner="hero" height={12} label={`Wren: health ${now} of ${most}`} />
+      </span>
+      {props.children}
+    </div>
+  );
+}
 
 /** The black way out: the whole of it is pressed, and its one word says what it is. */
 export function WayOn(props: { readonly r: Rect; readonly k: ActionKey; readonly tip: TipProps; readonly px?: number }) {

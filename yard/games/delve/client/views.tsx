@@ -45,7 +45,7 @@ import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { howFar } from "../../../packages/protocol/src/index.ts";
-import { ON_PLATE, Slab, WayOn, WonPlace, fellOn, wonPlaces, wonStone, wonWay } from "./slabs.tsx";
+import { HerPlate, ON_PLATE, Slab, WayOn, WonPlace, fellOn, wonPlaces, wonStone, wonWay } from "./slabs.tsx";
 import { Named, heldBy, namedIn, takeWords } from "./named.tsx";
 import { whyMore } from "./things.tsx";
 import { PLACE_NAMES } from "../content/fights.ts";
@@ -1010,24 +1010,27 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
   // More rows than the ledge holds stand up over it, and it with them; what a raise adds scrolls rather than move a tile.
   const { pit } = places, clear = places.lies.y + 5 * places.unit + (pit?.h ?? 0) + 8, opened = raises ? forgeGrid(o, tiles, m.raised, cols, h - BAR - clear - 16) : null;
   const ledge = opened === null ? places.ledge : Math.min(places.ledge, h - BAR - (opened.h - opened.grew) - 16), grid = opened === null ? null : { ...opened, h: Math.min(opened.h, h - BAR - ledge - 16) };
-  const marks = { x: pit === null ? places.from * places.unit : pit.x + pit.w + 24, y: places.lies.y + 5 * places.unit };
+  const marks = { x: pit === null ? Math.max(places.from * places.unit, (places.plate?.x ?? 0) + (places.plate?.w ?? 0) + 24) : pit.x + pit.w + 24, y: places.lies.y + 5 * places.unit };
   return (
     <Page {...props} region="reward" body={{ isolation: "isolate", display: "block", padding: 0 }}>
       <WonPlace model={m} size={size} bar={BAR} places={ledge === places.ledge ? places : { ...places, ledge }} face={o.face} strikes={strikes} offers={cards.length > 0 ? "cards" : relics.length > 0 ? "relics" : ""} />
       <RoomOpens stays />
       <Taken model={m} />
-      {/* What the fight gave lies on the ground by the one who fell. */}
-      <div data-won="" data-tip-clear="" className="col" style={{ position: "absolute", left: marks.x, top: marks.y, right: PAD, alignItems: "flex-start", gap: 8, pointerEvents: "none" }}>
-        {(healed > 0 || (gained?.gold ?? 0) > 0 || dug.length > 0 || paid !== null) && (
-          <span className="row" style={{ ...ON_PLATE, gap: 14, pointerEvents: "auto" }}>
-            {healed > 0 && <Gain glyph="health" n={healed} size={26} font="var(--fs-xl)" says={{ title: "Health", line: healedWords(healed, o.inner.run.maxHp, o.heals) }} attrs={{ "data-healed": String(healed) }} />}
-            {gained !== null && gained.gold > 0 && <Gain glyph="gold" n={gained.gold} size={26} font="var(--fs-xl)" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />}
-            {dug.map((x) => (
-              <Gain key={x.metal} glyph="ore" n={x.n} size={26} font="var(--fs-xl)" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />
-            ))}
-            {paid !== null && <Gain glyph="ore" n={paid.n} size={26} font="var(--fs-xl)" metal={paid.metal} says={{ title: "Ore", line: paidWords(paid.says) }} attrs={{ "data-paid": "", "data-pay": String(paid.n) }} />}
-          </span>
-        )}
+      {places.plate !== null && (
+        <HerPlate r={places.plate} hp={o.inner.run.hp} most={o.inner.run.maxHp} healed={healed}>
+          {(healed > 0 || (gained?.gold ?? 0) > 0 || dug.length > 0 || paid !== null) && (
+            <span className="row" style={{ gap: "2px 12px", flexWrap: "wrap" }}>
+              {healed > 0 && <Gain glyph="health" n={healed} size={20} font="var(--fs-lg)" says={{ title: "Health", line: healedWords(healed, o.inner.run.maxHp, o.heals) }} attrs={{ "data-healed": String(healed) }} />}
+              {gained !== null && gained.gold > 0 && <Gain glyph="gold" n={gained.gold} size={20} font="var(--fs-lg)" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />}
+              {dug.map((x) => (
+                <Gain key={x.metal} glyph="ore" n={x.n} size={20} font="var(--fs-lg)" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />
+              ))}
+              {paid !== null && <Gain glyph="ore" n={paid.n} size={20} font="var(--fs-lg)" metal={paid.metal} says={{ title: "Ore", line: paidWords(paid.says) }} attrs={{ "data-paid": "", "data-pay": String(paid.n) }} />}
+            </span>
+          )}
+        </HerPlate>
+      )}
+      <div data-tip-clear="" className="col" style={{ position: "absolute", left: marks.x, top: marks.y, right: PAD, alignItems: "flex-start", gap: 8, pointerEvents: "none" }}>
         {o.face === undefined && o.atBoss !== undefined && (
           <span style={{ ...ON_PLATE, pointerEvents: "auto" }}>
             <WaitsAhead at={o.atBoss} h={WON_H} />
