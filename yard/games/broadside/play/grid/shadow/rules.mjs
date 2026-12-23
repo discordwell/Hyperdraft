@@ -1,6 +1,6 @@
 // The rules on the shared table: core.mjs, ships.mjs and foes.mjs in the words of the door (README.md).
 import { DRILLED, NOTES, WORDS } from './words.mjs'
-import { ACTS, FIGHTS, MATCHES } from './road.mjs'
+import { ACTS, BY_ACT, FIGHTS, MATCHES } from './road.mjs'
 import { B, CARDS, FOES, PARTS, ROWS, RULES, W, armorAt, bodyOf, canFire, canPull, canRing, canWheel, cell, cellsOf, clone, costs, count, course, end, fid, fire, fullSide, grid, inWake, lay, lineOf, listen, marksOf, newFight, plain, pull, ring, shuffle, smallOf, wheel } from './core.mjs'
 import { fallsOf } from './foes.mjs'
 import { PARTS_OF, besideFoe, fits, homes, hullOf, mark, mayOut, nearest, out, partOf, send, shipOf, shutBy, sid, stopper, target, ways } from './ships.mjs'
@@ -24,6 +24,8 @@ export const FOES_OF = Object.fromEntries(FIGHTS.map((f) => [f.id, f.foes])), PL
 const lineups = FIGHTS.map((f) => ({ id: f.id, name: f.name, about: about(f) })), ids = (l) => l.map((f) => f.id)
 /** The menu of the toy by itself: three to begin with, the hard ones and the end. */
 export const LINEUPS = [...ACTS[0].first, ...ACTS[0].hard, ...ACTS[0].end].map((f) => lineups.find((l) => l.id === f.id))
+/** The captains of a run: who he is, and what stands with him. */
+const captains = BY_ACT.flat().map(({ id, name, foes, captain }) => ({ id, name, about: foes.length ? about({ foes }) : '', captain }))
 export const DECKS = { first: [...n(2, 'fighters'), ...n(2, 'corvette'), 'tug', 'boat', ...n(3, 'torpedo'), ...n(3, 'gun')] }
 /** The matches: who sits in the other chair. */
 export const CAPTAIN_OF = {}; for (const f of MATCHES) { FOES_OF[f.id] = f.foes ?? []; CAPTAIN_OF[f.id] = f.captain }
@@ -39,8 +41,8 @@ export const ROAD = {
   ships: Object.keys(CARDS).filter((id) => CARDS[id].ship), // what goes out and stays
   parts: { catapult: 'small', crew: 'small', bunkers: 'small', magazine: 'great', ram: 'great', deck2: 'great' },
   ways: ['bowTugs', 'telegraph'],
-  lineups,
-  acts: ACTS.map((a) => ({ first: ids(a.first), kinds: a.kinds.map(ids), hard: a.hard.map(({ id, part }) => ({ id, part })), end: ids(a.end) })),
+  lineups: [...lineups, ...captains],
+  acts: BY_ACT.map((l, i) => { const a = ACTS[Math.min(i, ACTS.length - 1)] /* an act without short fights of its own has those of the last one that has */; return { first: ids(a.first), kinds: a.kinds.map(ids), captains: ids(l.filter((m) => !m.captain.stays)), end: ids(l.filter((m) => m.captain.stays)) } }),
   from: Object.fromEntries([...Object.entries(CARDS), ...Object.entries(PARTS)].map(([id, K]) => [id, K.from ?? 1])), // the act a thing can first be met in
   next: ['tailed'],
 }
