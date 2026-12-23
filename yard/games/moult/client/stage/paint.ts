@@ -203,7 +203,12 @@ float scarred() {
   }
   return off;
 }
-vec4 at(vec2 q) { return q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0 ? vec4(0.0) : texture(uTex, q); }
+// The size of the copy is asked for before the branch: texture() behind it reads the smallest copy at the picture's edge,
+// whose mean alpha draws a pale box round every figure.
+vec4 at(vec2 q) {
+  vec2 dx = dFdx(vUv), dy = dFdy(vUv);
+  return q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0 ? vec4(0.0) : textureGrad(uTex, q, dx, dy);
+}
 float light(vec4 c) { vec3 v = c.rgb / max(c.a, 0.01); return 0.65 * max(v.r, max(v.g, v.b)) + 0.35 * dot(v, vec3(0.3, 0.59, 0.11)); }
 /** How much of the contour's black there is. */
 float inked(vec4 c) { return c.a * smoothstep(0.27, 0.18, light(c)); }
