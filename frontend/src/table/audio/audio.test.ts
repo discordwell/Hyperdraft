@@ -241,3 +241,27 @@ it('loudness is what the standard says: a tone of 997 Hz at full scale is -3 LUF
     expect(whole).toBeCloseTo(-3.01, 1);
   }
 });
+
+it('what waits for its thing is heard as that one touches the table, once, or when it lies there by itself', async () => {
+  const { say, touched, press } = await page();
+  await press();
+  started.length = 0;
+  say('hit', { touch: 'a', after: 0.15 });
+  say('graze', { touch: 'b', after: 0.15 });
+  touched('c');
+  expect(started).toEqual([]);
+  touched('a');
+  expect(started.map((s) => s.name)).toEqual(['hit']);
+  await vi.waitFor(() => expect(started.map((s) => s.name)).toEqual(['hit', 'graze']));
+  touched('b');
+  expect(started).toHaveLength(2);
+});
+
+it('the noise of a place does not come round before the place does', async () => {
+  const { Synth } = await import('./synth');
+  const synth = new Synth(new OfflineAudioContext(2, 100, 1000), 1, 40, 3);
+  await synth.finish(() => null);
+  const { buffer } = synth.noise(0, 43) as unknown as { buffer: AudioBuffer };
+  expect(buffer.duration).toBeGreaterThanOrEqual(43);
+  expect(buffer.getChannelData(0).slice(-1000).some((x) => x !== 0)).toBe(true); // to its end
+});

@@ -33,6 +33,8 @@ export interface Blow {
   side?: Who;
   off?: string[];
   broken?: string[];
+  /** Nobody goes for this hit, a card throws it: out of the robot that wears the card, or out of the workshop whose program it is. */
+  thrown?: string;
 }
 
 /** When the parts of a blow fall, in ms from its start. One clock for the figures, the pieces, the numbers and the sounds. */
@@ -55,11 +57,11 @@ export function clockOf(ms: number): Clock {
 /** Somebody who stands in the hall goes at somebody: the others are only what comes of it, or of a card. */
 export const isBlow = (b: Beat | null, board: Clankers): b is Beat & Blow => !!b && /^(clash|blow|shot)$/.test(b.kind) && !!b.source && !!b.targets?.length
   && (sideOf(board, b.source) !== null || b.source === board.you.core || b.source === board.foe.core);
-/** The clock of any beat. `board`: as it was before it. What nobody strikes for is there at once. */
-export function timesOf(b: Beat, board: Clankers, ms: number): Clock {
+/** The clock of any beat. `board`: as it was before it. What nobody strikes for, and nobody throws, is there at once. */
+export function timesOf(b: Beat & Blow, board: Clankers, ms: number): Clock {
   const clock = clockOf(ms);
   if (b.kind === 'repair') return { ...clock, winds: 0, hits: 0, gives: 0, arrives: 0 };
-  return isBlow(b, board) ? clock : { ...clock, winds: 0, hits: 0, gives: clock.gives - clock.hits, arrives: clock.arrives - clock.hits };
+  return b.thrown || isBlow(b, board) ? clock : { ...clock, winds: 0, hits: 0, gives: clock.gives - clock.hits, arrives: clock.arrives - clock.hits };
 }
 
 const name = (board: Clankers, id: string | undefined): string => {
@@ -96,6 +98,18 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
     return !then[side].robots.includes(id);
   };
 
+  /** Who throws what no robot dealt by hand: the one that wears the card, or the AI whose program it is. */
+  const throws = (card: string | null, by: Who | null): string | undefined => {
+    const worn = card ? [...board.you.robots, ...board.foe.robots].find((id) => id === card || (board.cards[id] as Robot).parts?.includes(card)) : undefined;
+    return worn ?? (card && by ? board[by].core : undefined);
+  };
+  /** The other half of the same hit on a robot: the rules tell what comes off first, and then how hard it was. */
+  const nth = (step.beats as unknown[] | undefined)?.indexOf(raw) ?? -1;
+  const beside = (way: 1 | -1, what: string): Told | undefined => {
+    const other = nth < 0 ? undefined : (step.beats[nth + way] as unknown as Told | undefined);
+    return other?.what === what && other.robot === e.robot ? other : undefined;
+  };
+
   switch (e.what) {
     case 'clash': {
       const off = e.off ?? [];
@@ -110,21 +124,26 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
     case 'workshop': {
       if (!e.side || !e.amount) return null;
       set[`${e.side}.workshop`] = Math.max(0, board[e.side].workshop - e.amount);
-      const by = e.by && !e.goes_on && board.cards[e.by] ? e.by : null;
+      const by = e.by && !e.goes_on && board.cards[e.by] ? e.by : null, other = e.side === 'you' ? 'foe' : 'you';
+      const wears = by || e.goes_on ? undefined : [board[other].core, ...board[other].robots].find((id) => [id, ...((board.cards[id] as Robot | undefined)?.parts ?? [])].some((c) => board.cards[c]?.name === e.cause));
       return {
-        kind: 'blow', source: by, targets: [board[e.side].core], set, lasts: 1.25, side: e.side, through: e.amount,
+        kind: 'blow', source: by, targets: [board[e.side].core], set, lasts: 1.25, side: e.side, through: e.amount, thrown: wears,
         says: e.goes_on ? `${e.amount} goes on into ${SHOP[e.side]}` : by ? `${name(board, by)} hits ${SHOP[e.side]} for ${e.amount}` : `${e.cause === 'overtime' ? 'Overtime' : e.cause} takes ${e.amount} off ${SHOP[e.side]}`,
       };
     }
     case 'hit': {
       if (!e.robot || !sideOf(board, e.robot)) return null;
-      const broken = after(e.robot) ? [e.robot] : [];
-      return { kind: 'shot', source: e.by ?? (step.source !== e.robot ? step.source : null), targets: [e.robot], set, hit: e.amount, broken, says: `${name(board, e.robot)} takes ${e.amount}${broken.length ? ' and breaks' : ''}` };
+      const off = beside(-1, 'off')?.off ?? [], broken = after(e.robot, off) ? [e.robot] : [], source = e.by ?? (step.source !== e.robot ? step.source : null);
+      return {
+        kind: 'shot', source, targets: [e.robot], set, hit: e.amount, broken, off, thrown: source && sideOf(board, source) ? undefined : throws(source, step.by),
+        says: `${name(board, e.robot)} takes ${e.amount}${broken.length ? ' and breaks' : ''}${off.length ? `; ${comeOff(board, off)}` : ''}`,
+      };
     }
     case 'off': {
       const now = e.robot ? (board.cards[e.robot] as Robot | undefined) : undefined;
       const off = (e.off ?? [e.part!]).filter((p) => now?.parts?.includes(p)), side = sideOf(board, e.robot!);
-      if (!now || !side || !off.length) return null;
+      if (!now || !side || !off.length || !off.some((p) => then.yard.includes(p))) return null; // unbolted, and nobody was hit: it goes from there to another robot, or into a hand
+      if (beside(1, 'hit')) return null; // it comes off as that hit lands
       if (then[side].robots.includes(e.robot!)) after(e.robot!, off);
       else { // the hit that takes them off breaks it as well, and that is seen next
         const less = (of: 'power' | 'body') => off.reduce((n, p) => n - (board.cards[p]?.[of] ?? 0), now[of]);

@@ -37,13 +37,14 @@ function squeak(s: Synth, at: number, dur: number, from: number, to: number, pea
 }
 /** Something hollow and full of air is struck. */
 function bonk(s: Synth, at: number, f: number, dur: number, peak: number) {
-  s.tone({ type: 'sine', freq: f * 1.7, to: f, at, dur, peak, attack: 0.0015 });
-  s.tone({ type: 'sine', freq: f * 3.3, to: f * 2.2, at, dur: dur * 0.5, peak: peak * 0.5, attack: 0.001 });
+  s.tone({ type: 'sine', freq: f * 1.7, to: f, at, dur: dur * 1.2, hold: dur * 0.15, peak, attack: 0.002 });
+  s.tone({ type: 'sine', freq: f * 3.3, to: f * 2.2, at, dur: dur * 0.7, peak: peak * 0.5, attack: 0.001 });
   s.burst({ at, dur: 0.03, type: 'bandpass', freq: 1500, q: 0.8, peak: peak * 0.7 });
 }
+/** A sandbag, a boot, a lead weight: it stays a moment on the stones before it is still. */
 function thud(s: Synth, at: number, f: number, dur: number, peak: number) {
-  s.tone({ type: 'sine', freq: f * 2.2, to: f * 0.7, at, dur, peak, attack: 0.001 });
-  s.tone({ type: 'triangle', freq: f * 3.6, to: f * 2.1, at, dur: dur * 0.45, peak: peak * 0.45, attack: 0.001 });
+  s.tone({ type: 'sine', freq: f * 1.7, to: f * 0.75, at, dur: dur * 1.2, hold: dur * 0.2, peak: peak * 0.8, attack: 0.002 });
+  s.tone({ type: 'triangle', freq: f * 3.6, to: f * 2.1, at, dur: dur * 0.75, hold: dur * 0.08, peak: peak * 0.42, attack: 0.002 });
   s.burst({ at, dur: dur * 0.5, type: 'lowpass', freq: 900, to: 260, peak: peak * 0.8, attack: 0.001 });
 }
 const clink = (s: Synth, at: number, peak: number) => {
@@ -74,19 +75,19 @@ const voices: Record<string, Voice> = {
   refuse: { ms: 240, level: -11, variants: 2, draw: (s) => { bonk(s, 0, 168, 0.09, 0.9); bonk(s, 0.105, 141, 0.11, 0.8); } },
   // Cards; and the weight of a Trader on the stones.
   deal: { ms: 560, level: -11, draw: (s) => { for (let i = 0; i < 4; i++) { const at = i * 0.085; s.burst({ at, dur: 0.07, type: 'bandpass', freq: 2400, to: 900, q: 0.7, attack: 0.012, peak: 0.6 }); s.burst({ at: at + 0.055, dur: 0.03, type: 'lowpass', freq: 1300, peak: 0.9 }); s.tone({ type: 'sine', freq: s.vary(240, 0.06), to: 150, at: at + 0.055, dur: 0.05, peak: 0.6 }); } } },
-  down: { ms: 170, level: -8, ...often, draw: (s) => { thud(s, 0, s.vary(96, 0.05), 0.16, 1); s.grains({ at: 0.006, span: 0.07, count: 8, dur: [0.004, 0.014], freq: [900, 3200], q: 1, db: [-18, -7] }); } },
+  down: { ms: 220, level: -9, ...often, draw: (s) => { thud(s, 0, s.vary(96, 0.05), 0.16, 1); s.grains({ at: 0.006, span: 0.07, count: 8, dur: [0.004, 0.014], freq: [900, 3200], q: 1, db: [-18, -7] }); } },
   draw: { ms: 260, level: -15, ...often, draw: (s) => { paper(s, 0, 0.05, 0.5); air(s, 0.02, 0.14, 700, 1700, 0.5, 0.05); squeak(s, 0.09, 0.07, s.vary(500, 0.1), 680, 0.35); } },
   play: { ms: 200, level: -14, ...often, draw: (s) => { air(s, 0, 0.16, 600, 1900, 1, 0.04); paper(s, 0.01, 0.05, 0.35); } },
   // Blows. On a banner: cloth, the pole, a tear. On another balloon: rubber.
   swish: { ms: 200, level: -15, ...often, draw: (s) => air(s, 0, 0.15, 420, s.vary(1900, 0.15), 1, 0.09) },
-  graze: { ms: 190, level: -7, ...often, draw: (s) => { bonk(s, 0, s.vary(205, 0.05), 0.09, 0.8); flap(s, 0.004, 1, 900); rip(s, 0.03, 0.09, 0.4); } },
-  hit: { ms: 330, level: -3, variants: 3, draw: (s) => { thud(s, 0, s.vary(98, 0.04), 0.2, 1); bonk(s, 0, 175, 0.1, 0.6); flap(s, 0.003, 1, 1000); rip(s, 0.05, 0.2, 0.8); flap(s, 0.17, 0.35, 600); } },
+  graze: { ms: 230, level: -7, ...often, draw: (s) => { bonk(s, 0, s.vary(205, 0.05), 0.17, 1); s.burst({ at: 0, dur: 0.14, type: 'lowpass', freq: 700, to: 320, attack: 0.002, peak: 0.8 }); flap(s, 0.004, 0.7, 900); rip(s, 0.03, 0.12, 0.45); } },
+  hit: { ms: 480, level: -3, variants: 3, draw: (s) => { thud(s, 0, s.vary(98, 0.04), 0.24, 1.2); bonk(s, 0, 175, 0.14, 0.6); flap(s, 0.003, 0.9, 1000); rip(s, 0.05, 0.2, 0.6); echo(s, 0, 0.5); flap(s, 0.17, 0.35, 600); } },
   slam: { ms: 900, level: 0, variants: 2, draw: (s) => s.hall(0.7, 1500, -12, () => { thud(s, 0, 72, 0.34, 1.2); bonk(s, 0, 132, 0.18, 0.9); s.burst({ at: 0, dur: 0.05, type: 'highpass', freq: 1800, peak: 1 }); s.modal(0.004, [{ f: 318, decay: 0.5, amp: 0.3 }, { f: 861, decay: 0.32, amp: 0.2 }, { f: 1604, decay: 0.18, amp: 0.12 }]); rip(s, 0.06, 0.34, 0.9); flap(s, 0.2, 0.5, 520); flap(s, 0.36, 0.35, 460); }) },
-  bump: { ms: 170, level: -8, ...often, draw: (s) => { bonk(s, 0, s.vary(236, 0.07), 0.11, 1); squeak(s, 0.03, 0.09, s.vary(620, 0.12), 470, 0.4); } },
+  bump: { ms: 230, level: -7, ...often, draw: (s) => { bonk(s, 0, s.vary(236, 0.07), 0.15, 1); squeak(s, 0.03, 0.09, s.vary(620, 0.12), 470, 0.4); } },
   thump: { ms: 270, level: -3, variants: 3, draw: (s) => { bonk(s, 0, s.vary(140, 0.05), 0.2, 1.1); thud(s, 0, 84, 0.16, 0.8); squeak(s, 0.045, 0.16, s.vary(430, 0.1), 300, 0.45); } },
-  block: { ms: 230, level: -12, variants: 2, draw: (s) => { squeak(s, 0, 0.1, 240, 330, 0.6); thud(s, 0.06, 110, 0.1, 0.7); } },
-  blocked: { ms: 300, level: -8, variants: 2, draw: (s) => { bonk(s, 0, 190, 0.12, 1); squeak(s, 0.02, 0.18, 700, 420, 0.6); } },
-  fall: { ms: 480, level: -2, variants: 3, draw: (s) => { s.burst({ at: 0, dur: 0.07, type: 'highpass', freq: 500, attack: 0.0005, peak: 1.4 }); s.burst({ at: 0, dur: 0.035, type: 'bandpass', freq: s.vary(1700, 0.15), q: 0.6, attack: 0.0005, peak: 1.3 }); s.tone({ type: 'sine', freq: 330, to: 92, at: 0, dur: 0.11, peak: 1, attack: 0.0008 }); echo(s, 0, 1); for (const at of [0.06, 0.12, 0.21]) flap(s, at + s.between(0, 0.02), 0.16, 1500); } },
+  block: { ms: 230, level: -10, variants: 2, draw: (s) => { squeak(s, 0, 0.1, 240, 330, 0.6); thud(s, 0.06, 110, 0.1, 0.7); } },
+  blocked: { ms: 340, level: -6, variants: 2, draw: (s) => { bonk(s, 0, 190, 0.18, 1); thud(s, 0, 110, 0.12, 0.6); squeak(s, 0.02, 0.18, 700, 420, 0.5); } },
+  fall: { ms: 480, level: -2, variants: 3, draw: (s) => { s.burst({ at: 0, dur: 0.07, type: 'highpass', freq: 500, attack: 0.0005, peak: 1.4 }); s.burst({ at: 0, dur: 0.035, type: 'bandpass', freq: s.vary(1700, 0.15), q: 0.6, attack: 0.0005, peak: 1.3 }); s.tone({ type: 'sine', freq: 330, to: 92, at: 0, dur: 0.2, peak: 1.2, attack: 0.0008 }); s.burst({ at: 0.004, dur: 0.2, type: 'lowpass', freq: 620, to: 180, attack: 0.004, peak: 1.3 }); echo(s, 0, 1); for (const at of [0.06, 0.12, 0.21]) flap(s, at + s.between(0, 0.02), 0.16, 1500); } },
   // The day.
   turn: { ms: 1500, level: -10, draw: (s) => { bell(s, 0, 1318, 0.7, 0.7); bell(s, 0.14, 1760, 1.2, 0.8); } },
   theirs: { ms: 1100, level: -17, draw: (s) => { bell(s, 0, 587, 0.9, 0.8); s.burst({ at: 0, dur: 0.5, type: 'lowpass', freq: 320, attack: 0.12, peak: 0.5 }); } },
@@ -114,40 +115,44 @@ const voices: Record<string, Voice> = {
   gasp: { ms: 900, level: -15, variants: 2, draw: (s) => people(s, 0, 0.8, 9, 1, OH, 0.78) },
   // Paper.
   order: { ms: 460, level: -10, variants: 2, draw: (s) => { paper(s, 0, 0.09, 0.9); flap(s, 0.02, 0.7, 1200); air(s, 0.1, 0.27, 500, 2300, 0.6, 0.2); } },
-  stamp: { ms: 200, level: -6, variants: 2, draw: (s) => { thud(s, 0, 105, 0.17, 1); s.modal(0, [{ f: s.vary(430, 0.04), decay: 0.09, amp: 0.4 }, { f: s.vary(1060, 0.04), decay: 0.05, amp: 0.25 }]); paper(s, 0.012, 0.05, 0.5); } },
+  stamp: { ms: 260, level: -6, variants: 2, draw: (s) => { thud(s, 0, 105, 0.2, 1); s.modal(0, [{ f: s.vary(430, 0.04), decay: 0.09, amp: 0.4 }, { f: s.vary(1060, 0.04), decay: 0.05, amp: 0.25 }]); paper(s, 0.012, 0.05, 0.5); } },
   envelope: { ms: 330, level: -12, variants: 2, draw: (s) => { paper(s, 0, 0.16, 0.9); s.burst({ at: 0.2, dur: 0.05, type: 'lowpass', freq: 1200, peak: 1 }); s.tone({ type: 'sine', freq: 210, to: 130, at: 0.2, dur: 0.06, peak: 0.7 }); } },
-  plank: { ms: 260, level: -8, variants: 2, draw: (s) => { thud(s, 0, 88, 0.14, 0.8); s.modal(0, [{ f: s.vary(310, 0.04), decay: 0.16, amp: 0.7 }, { f: s.vary(742, 0.04), decay: 0.09, amp: 0.4 }, { f: s.vary(1390, 0.04), decay: 0.05, amp: 0.2 }]); thud(s, 0.115, 104, 0.08, 0.28); } },
+  plank: { ms: 300, level: -7, variants: 2, draw: (s) => { thud(s, 0, 88, 0.18, 1); s.modal(0, [{ f: s.vary(310, 0.04), decay: 0.16, amp: 0.7 }, { f: s.vary(742, 0.04), decay: 0.09, amp: 0.4 }, { f: s.vary(1390, 0.04), decay: 0.05, amp: 0.2 }]); thud(s, 0.115, 104, 0.08, 0.28); } },
   rate: { ms: 340, level: -8, variants: 2, draw: (s) => { flap(s, 0, 0.8, 800); flap(s, 0.09, 0.9, 700); s.modal(0.17, [{ f: 523, decay: 0.16, amp: 0.5 }, { f: 1244, decay: 0.09, amp: 0.3 }]); thud(s, 0.17, 120, 0.1, 0.8); } },
   spring: { ms: 760, level: -4, draw: (s) => { paper(s, 0, 0.09, 1); flap(s, 0.02, 0.9, 1300); for (const at of [0.12, 0.2, 0.28]) bell(s, at, 1568, 0.45, 0.5); } },
   take: { ms: 500, level: -9, draw: (s) => { air(s, 0, 0.36, 500, 2600, 0.9, 0.2); squeak(s, 0.06, 0.26, 340, 700, 0.6); thud(s, 0.38, 104, 0.09, 0.6); } },
   // The end.
   drops: { ms: 1300, level: -5, draw: (s) => { s.modal(0, [{ f: 410, decay: 0.12, amp: 0.6 }, { f: 1130, decay: 0.07, amp: 0.4 }]); s.burst({ at: 0, dur: 0.03, type: 'bandpass', freq: 2200, peak: 0.9 }); for (const [i, at] of [0.12, 0.24, 0.35, 0.45, 0.54].entries()) flap(s, at, 0.35 + i * 0.09, 760 - i * 70); thud(s, 0.66, 70, 0.3, 1.2); flap(s, 0.67, 0.8, 380); for (let i = 0; i < 9; i++) clink(s, 0.7 + s.between(0, 0.4), db(-s.between(9, 20))); } },
-  win: { ms: 4200, level: -3, draw: (s) => { people(s, 0, 3.4, 16, 1, AH, 1.12); people(s, 0.5, 3.2, 10, 0.7, EH, 1.05); s.burst({ at: 0.1, dur: 3.4, type: 'highpass', freq: 2600, attack: 0.6, peak: 0.16 }); s.grains({ at: 0.35, span: 2.8, count: 130, dur: [0.004, 0.012], freq: [900, 2600], q: 1, db: [-26, -12] }); for (const [i, at] of [0.1, 0.24, 0.38, 0.52, 0.66, 0.8].entries()) bell(s, at, 1046, i === 5 ? 1.9 : 0.6, 0.42); } },
+  win: { ms: 4200, level: -3, draw: (s) => { clink(s, 0, 0.5); people(s, 0, 3.4, 16, 1, AH, 1.12); people(s, 0.5, 3.2, 10, 0.7, EH, 1.05); s.burst({ at: 0.1, dur: 3.4, type: 'highpass', freq: 2600, attack: 0.6, peak: 0.16 }); s.grains({ at: 0.35, span: 2.8, count: 130, dur: [0.004, 0.012], freq: [900, 2600], q: 1, db: [-26, -12] }); for (const [i, at] of [0.1, 0.24, 0.38, 0.52, 0.66, 0.8].entries()) bell(s, at, 1046, i === 5 ? 1.9 : 0.6, 0.42); } },
   loss: { ms: 3300, level: -5, draw: (s) => { air(s, 0, 1.5, 2200, 330, 0.8, 0.03); squeak(s, 0.05, 1.2, 620, 150, 0.45); people(s, 0.2, 1.7, 9, 0.6, OH, 0.66); bell(s, 1.25, 392, 2, 0.8); s.burst({ at: 1.25, dur: 1.6, type: 'lowpass', freq: 300, attack: 0.1, peak: 0.7 }); } },
 };
 
-/** A big street with people in it, a long way below the houses. */
-const street: Room = { seconds: 32, level: -19, draw(s) {
+/** A big street with people in it, a long way below the houses. Now and then: pigeons go up, somebody calls what he sells, a clock strikes far off, a wire prints its prices behind a window. */
+const street: Room = { seconds: 37, level: -19, draw(s) {
   s.air({ type: 'lowpass', freq: 190, peak: 0.5, sways: { times: 3, by: 0.3 } });
   s.from(-0.6, () => { s.air({ type: 'bandpass', freq: 430, q: 0.9, peak: 0.6, sways: { times: 71, by: 0.3 } }); s.air({ type: 'bandpass', freq: 980, q: 1.4, peak: 0.3, sways: { times: 113, by: 0.45 } }); });
   s.from(0.6, () => { s.air({ type: 'bandpass', freq: 520, q: 0.9, peak: 0.6, sways: { times: 83, by: 0.3 } }); s.air({ type: 'bandpass', freq: 1150, q: 1.4, peak: 0.26, sways: { times: 127, by: 0.45 } }); });
   s.strew(74, (at, i) => s.from(s.between(-0.9, 0.9), () => voice(s, at, s.between(0.12, 0.34), s.between(100, 260), [AH, OH, EH][i % 3], s.between(0.05, 0.16), s.between(95, 250))));
   s.strew(6, (at) => s.from(s.between(-0.8, 0.8), () => { flap(s, at, 0.13, 500); flap(s, at + 0.16, 0.09, 430); })); // flags on the houses
+  s.from(-0.8, () => { for (let i = 0; i < 26; i++) flap(s, 5 + i * 0.075 + s.between(0, 0.03), 0.8 * (1 - i / 30) * s.between(0.4, 1), 900 + i * 22); });
+  s.from(0.55, () => { for (const [at, dur, f, to] of [[13.2, 0.35, 196, 233], [13.6, 0.8, 233, 175]]) voice(s, at, dur, f, EH, 1.6, to); });
+  s.through([s.filter('lowpass', 900)], () => s.from(-0.35, () => { for (const at of [20.5, 22.6, 24.7]) bell(s, at, 392, 2.6, 0.6); }));
+  s.from(0.85, () => { for (let i = 0, at = 29; i < 30; i++, at += i % 9 ? s.between(0.055, 0.08) : 0.32) s.burst({ at, dur: 0.012, type: 'bandpass', freq: s.vary(2600, 0.1), q: 2, attack: 0.001, peak: 1.1 }); });
 } };
-const rain: Room = { seconds: 24, level: -20, draw(s) {
+const rain: Room = { seconds: 35, level: -23, draw(s) {
   s.from(-0.5, () => s.air({ type: 'highpass', freq: 3400, peak: 0.3, sways: { times: 3, by: 0.25 } }));
   s.from(0.5, () => s.air({ type: 'highpass', freq: 2900, peak: 0.3, sways: { times: 2, by: 0.25 } }));
-  s.air({ type: 'bandpass', freq: 760, q: 0.5, peak: 0.34 });
-  s.strew(110, (at) => s.from(s.between(-1, 1), () => s.tone({ type: 'sine', freq: s.between(700, 1900), to: s.between(420, 700), at, dur: 0.035, peak: s.between(0.03, 0.13) }))); // on the awnings
+  s.air({ type: 'bandpass', freq: 760, q: 0.5, peak: 0.34, sways: { times: 5, by: 0.2 } });
+  s.strew(160, (at) => s.from(s.between(-1, 1), () => s.tone({ type: 'sine', freq: s.between(700, 1900), to: s.between(420, 700), at, dur: 0.035, peak: s.between(0.03, 0.13) }))); // on the awnings
 } };
-const storm: Room = { seconds: 32, level: -17, draw(s) {
+const storm: Room = { seconds: 41, level: -21, draw(s) {
   s.air({ type: 'bandpass', freq: 330, q: 2.2, peak: 1, sways: { times: 4, by: 0.55, moves: 0.45 } });
   s.air({ type: 'bandpass', freq: 720, q: 3, peak: 0.35, sways: { times: 5, by: 0.7, moves: 0.35 } });
   s.strew(2, (at) => { s.burst({ at, dur: 3.2, type: 'lowpass', freq: 420, to: 120, attack: 0.3, peak: 0.9 }); s.burst({ at: at + 0.5, dur: 2.2, type: 'lowpass', freq: 260, attack: 0.5, peak: 0.8 }); });
 } };
 
 /** A Trader is heard as it comes down (`Trader.tsx`); before that, the card they hold up. */
-const PLAYED: Record<Card['kind'], Cue[] | null> = { trader: null, gear: [{ voice: 'order' }], order: [{ voice: 'order' }], hidden: [{ voice: 'envelope' }], fixture: [{ voice: 'plank', after: 0.2 }] };
+const PLAYED: Record<Card['kind'], Cue[] | null> = { trader: null, gear: [{ voice: 'order' }], order: [{ voice: 'order' }], hidden: [{ voice: 'envelope' }], fixture: [{ voice: 'plank', after: 0.28 }] };
 
 const rateOf = (board: FinanceBoard) => { const day = board.tape?.[0]; return day?.your_rate ?? day?.their_rate ?? day?.rate ?? 1; };
 const weather = (rate: number) => ['street', ...(rate >= 2 ? ['rain'] : []), ...(rate >= 3 ? ['storm'] : [])];
@@ -171,7 +176,7 @@ export default {
     // What the pictures sound by themselves: a blow, a burst, Debt on its way (`Blows.tsx`).
     const own: Record<string, Cue[] | null> = {
       blow: null, burst: null, owing: [{ voice: 'line', gain: 3 }], bill: [{ voice: 'paid' }], throw: [{ voice: 'stamp', after: 0.35 }], air: [{ voice: beat && beat.good ? 'vent' : 'pump3' }],
-      grow: [{ voice: 'airs' }], home: [{ voice: 'back', gain: 4 }], join: [{ voice: 'take' }], take: [{ voice: 'take' }], spring: [{ voice: 'spring' }], rate: [{ voice: 'rate' }], insured: [{ voice: 'stamp' }], bet: [{ voice: 'slip', gain: 5 }],
+      grow: [{ voice: 'airs' }], home: [{ voice: 'vent', gain: 2 }, { voice: 'back', after: 0.38, gain: 3 }], join: [{ voice: 'take' }], take: [{ voice: 'take' }], spring: [{ voice: 'spring' }], rate: [{ voice: 'rate' }], insured: [{ voice: 'stamp' }], bet: [{ voice: 'slip', gain: 5 }],
       hurt: [{ voice: 'bump' }], come: null, burn: [{ voice: 'refuse' }],
     };
     if (!beat) return usual.filter((cue) => cue.voice === 'draw' || cue.voice === 'deal');
