@@ -163,6 +163,8 @@ function tubes(p, dt) {
 const LAST = { of: ['his.carrier', 'his.salvo', 'his.other'], by: 1.15, high: 1.5 }
 /** Her shape, or that of another one, made before anybody stands there: it is the longest part of `make`. */
 export const shapes = (kind) => void GREATS[kind].build.shapes()
+/** How far he reaches from where he stands, on the board: to the end of the fire behind him, to his bow, and to either side. */
+export function reach(kind) { const { hull } = GREATS[kind].build.shapes(), k = LAST.of.includes(kind) ? LAST.by : 1; if (!hull.boundingBox) hull.computeBoundingBox(); const { min, max } = hull.boundingBox; return [min.x - 72, max.x, max.z].map((v) => v * k) }
 export function make(kind, { side: whose = 'you', square = S } = {}) {
   const p = new T.Group(), { build } = GREATS[kind], { at: bow, mouth: tube, ...g } = build.shapes(), uni = ownU(), part = steel(uni, build, 'PART', whose)
   const set = (geo) => { const m = new T.InstancedMesh(geo.clone(), part, 6); m.now = new T.InstancedBufferAttribute(new Float32Array(24), 4); m.geometry.setAttribute('now', m.now); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m }
