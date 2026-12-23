@@ -218,7 +218,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Which guard is to live through his sword, and on which turn: it is 3 heavier each turn, and so is what the guard gets, so
   // the turn after pays as well as this one. Then small guards for his slashes one turn, and a thick one for his ram the next.
   "boss-1": { name: "Broadbill", health: 70,
-    own: { word: "sword", says: "A guard that lives through his sword keeps it, and he frenzies." },
+    own: { word: "sword", says: "A guard that lives through his sword strikes with it from then on, and he frenzies." },
     turns: [[grow(1)], [light(3), light(2)], [sword(7)], [sword(10), light(2)], [sword(13), light(2)], [sword(16), light(2)]],
     frenzy: [[sword(18), light(3)]],
     turned: { turns: [[light(3), light(2), light(2)], [heavy(7), light(2)]], frenzy: true } },
