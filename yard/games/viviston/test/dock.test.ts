@@ -1,5 +1,6 @@
 // A dock in the new look: faults that were met in play, 2026-12-23.
 
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
@@ -11,7 +12,7 @@ import { CARDS } from "../content/cards.ts";
 import { OVER_HER, clear, standing } from "../look/dock-lay.ts";
 import { FLANK, onBox } from "../look/flank.ts";
 import { NAMED, listed } from "../look/list-lay.ts";
-import { partIn } from "../look/parts.ts";
+import { partIn, partOf } from "../look/parts.ts";
 import type { Observation } from "../rules/observe.ts";
 import { begin, quick, wander } from "./quick.ts";
 
@@ -25,17 +26,24 @@ it.each([["1296x700", 1440, 778], ["1280x720", 1422, 800], ["1728x934", 1665, 90
     expect(stand.w).toBeGreaterThanOrEqual(w * 0.5);
   }
 });
-it.each([["1728x934", 1665, 14, 40, 230, null], ["1440x900", 1440, 14, 40, 268, null], ["a phone", 844, 10, 12, 90, { hand: 64, most: 78, words: 236 }]] as const)("in a window of %s no part that is held out lies on the next one, or goes over the edge of the page", (_, w, gap, side, high, beside) => {
-  const all = Object.keys(CARDS).flatMap((id) => { const hand = partIn(id)?.hand, h = (hand?.wrist.y ?? 0) + 8; return hand === undefined ? [] : [{ room: null, reach: { left: hand.wrist.x / h, right: (hand.w - hand.wrist.x) / h } }]; }), plain = { room: null, reach: null };
+it.each([["1728x934", 1665, 14, 40, 230, null], ["1440x900", 1440, 14, 40, 268, null], ["a phone", 844, 10, 12, 90, { hand: 64, most: 78, words: 236 }]] as const)("in a window of %s neither a part that is held out nor what it costs lies on the next one, or goes over the edge of the page", (_, w, gap, side, high, beside) => {
+  const foot = beside === null ? { left: 0.2 * high, right: 0.2 * high + 58 } : { left: 0, right: 0 }, all = Object.keys(CARDS).flatMap((id) => { const hand = partIn(id)?.hand, h = (hand?.wrist.y ?? 0) + 8; return hand === undefined ? [] : [{ room: null, reach: { left: hand.wrist.x / h, right: (hand.w - hand.wrist.x) / h }, foot }]; }), plain = { room: null, reach: null, foot };
   expect(all.length).toBeGreaterThan(20);
   for (const a of all) for (const b of all) {
-    const row = [a, b, a, { room: beside === null ? 290 : 90, reach: null }, ...(beside === null ? [plain, plain, plain] : [])], at = standing(row, { first: false, last: false }, { w, gap, side, high, beside });
-    const from = (i: number): number => at[i]!.left + at[i]!.wrist - row[i]!.reach!.left * high * at[i]!.less, to = (i: number): number => at[i]!.left + at[i]!.wrist + row[i]!.reach!.right * high * at[i]!.less;
+    const row = [a, b, a, { room: beside === null ? 290 : 90, reach: null, foot }, ...(beside === null ? [plain, plain, plain] : [])], at = standing(row, { first: false, last: false }, { w, gap, side, high, beside });
+    // Where a row is so full that a thing would be less than half as large, its price stands before the next one instead.
+    const full = at.slice(0, 3).some(({ less }) => less <= 0.5), side0 = (i: number, x: "left" | "right"): number => Math.max(row[i]!.reach![x] * high * at[i]!.less, full ? 0 : x === "right" && !at[i]!.under ? foot.right : foot.left);
+    const from = (i: number): number => at[i]!.left + at[i]!.wrist - side0(i, "left"), to = (i: number): number => at[i]!.left + at[i]!.wrist + side0(i, "right");
     expect(from(0)).toBeGreaterThan(0);
-    for (const i of [0, 1]) expect(from(i + 1) - to(i)).toBeGreaterThan(-0.01);
-    for (const { less } of at) expect(less).toBeGreaterThan(0.4);
+    for (const i of [0, 1]) expect(from(i + 1) - to(i)).toBeGreaterThan(beside === null ? 11.9 : 3.9);
+    for (const { less } of at) expect(less).toBeGreaterThan(0.25);
     expect(at.at(-1)!.left + at.at(-1)!.wide).toBeLessThanOrEqual(w - side + 0.01);
   }
+});
+it("every part whose hand is painted is shown in it: 22 hands lay there and had no row in the table, and a dock went on with the old ones", () => {
+  const painted = Object.keys(CARDS).filter((id) => { const name = partOf(id); return name !== null && existsSync(join(import.meta.dirname, "../look/art", `${name.startsWith("arm-") ? name : `part-${name}`}.webp`)); });
+  expect(painted.length).toBeGreaterThan(50);
+  expect(painted.filter((id) => partIn(id) === null)).toEqual([]);
 });
 it("no class is laid out by two style sheets of the look: with the list there every hand of a dock lay on one place", () => {
   const sheets = import.meta.glob<Record<string, unknown>>("../look/*-css.ts", { eager: true }), of = new Map<string, Set<string>>();

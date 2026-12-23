@@ -31,3 +31,8 @@ export function elbowOf({ root, wrist, x, y, back, over, k }: { readonly root: S
   const fore = Math.max(105 * k, (wrist.y - back + 125 * k) / Math.max(0.5, y));
   return between(stands, { x: wrist.x - x * fore, y: wrist.y - y * fore }, over);
 }
+
+/** The elbow of an arm that stands on a rib of hers and holds something out: it rises from the rib first, and only from there goes out to where its hand is (asked for so, 2026-12-23). `root`: where she says it stands (`arm:2/5`), and no deeper; `size`: half a palm of that hand. */
+export function risen({ root, wrist, size }: { readonly root: Spot; readonly wrist: Spot; readonly size: number }): Spot {
+  return { x: mix(root.x, wrist.x, 0.16), y: root.y - Math.max(4 * size, 0.62 * (root.y - wrist.y)) };
+}
