@@ -1618,6 +1618,7 @@ export class Stage {
       const p = this.p(a.id), s = this.palm(a.id), wrist = this.arms.along?.(a.id, 0) ?? p, far = Math.hypot(p.x - wrist.x, p.y - wrist.y) || 1; strew(read, wrist, { x: p.x + ((p.x - wrist.x) / far) * 2.4 * s, y: p.y + ((p.y - wrist.y) / far) * 2.4 * s }, 1.1 * s);
       for (let on = 0, was = wrist; on < 40; on++) { const next = this.arms.along?.(a.id, (on + 1) * 20 * z) ?? was; if (Math.hypot(next.x - was.x, next.y - was.y) < 1) break; rounds.push({ ...next, r: 0.6 * s }); was = next; }
     }
+    const eye = this.o.her.place("eye"); if (eye !== null) read.push(eye);
     for (let x = 0; x < w; x += 8) if (herBack.at(x) !== null) boxes.push({ x, y: 0, w: 8, h });
     return { read, rounds, boxes };
   }

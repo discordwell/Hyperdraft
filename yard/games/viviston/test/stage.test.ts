@@ -2165,7 +2165,7 @@ test("a painted ship is told what it has of ours, and what it catches in its net
 
 // What it takes to catch a ship was 12 pixels high at 1280 x 692, a large ship's name lay on a hand's, and a yellow note on "can't be caught" (2026-12-23).
 test("on a desk no word of a fight has letters under 14 pixels, nor under 16 in a window 934 high; none lies on another, and no note on any", async () => {
-  const kinds = Object.keys(KINDS).filter((k) => !["everythingInItsPlace", "station", "cable"].includes(k) && !k.startsWith("turret")), some = ["palm", "greatArm", "sling", "seam", "palm+own", "greatArm+metal", "sling"], note = [{ w: 330, h: 80 }, { w: 640, h: 36 }, { w: 230, h: 104 }] as const;
+  const kinds = Object.keys(KINDS).filter((k) => !["everythingInItsPlace", "station", "cable"].includes(k) && !k.startsWith("turret")), some = ["palm", "greatArm", "sling", "seam", "palm+own", "greatArm+metal", "sling"], note = [{ w: 250, h: 80 }, { w: 196, h: 104 }, { w: 174, h: 126 }] as const;
   const rows = kinds.flatMap((_, i) => (i % 3 === 0 ? [{ foes: kinds.slice(i, i + (i % 2 === 0 ? 3 : 4)), hands: 5 + ((i / 3) % 3), stuck: null as number | null, on: {} as Readonly<Record<string, string>> }] : []));
   const wrong = new Set<string>(); let clock = 1000, notes = 0, asked = 0, called = 0;
   let seen!: { p(id: string): Spot; radius(id: string): number; z: number; hulls: unknown };
