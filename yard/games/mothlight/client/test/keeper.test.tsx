@@ -156,9 +156,9 @@ describe("the dark it comes out of", () => {
     r.moved(-5040);
     expect(r.dark(0)).toBeGreaterThan(0.8);
     r.rises("e1", COMES.dark - 40);
-    expect(r.there(COMES.dark + 100, "e1") || r.there(COMES.dark - 40 + COMES.again, "e1")).toBe(false);
+    expect(r.there(COMES.dark + 100, "e1")).toBe(false);
     expect(r.dark(COMES.dark + 2 * COMES.up)).toBe(0);
-    expect(r.there(COMES.dark + COMES.all, "e1") && r.there(0, "hero")).toBe(true);
+    expect(r.there(COMES.dark + COMES.up, "e1") && r.there(0, "hero")).toBe(true);
     expect(r.moving(COMES.dark + COMES.all)).toBe(true);
     expect(r.moving(COMES.dark + 3 * COMES.up)).toBe(false);
   });

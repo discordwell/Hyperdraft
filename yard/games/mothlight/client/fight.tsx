@@ -30,7 +30,7 @@ import { BehindItem } from "./grid.tsx";
 import type { WickView } from "../mechanics/wick.ts";
 import { WICK_TUNING, wickOf } from "../mechanics/wick.ts";
 import { Burnt } from "./burnt.tsx";
-import { KeeperNames } from "./keeper.tsx";
+import { KeeperNames, isNamed } from "./keeper.tsx";
 import { HandFull, LanternItem, LanternStake, LostCard, lostToDark, numbers } from "./lantern.tsx";
 import { Lock, lockOn } from "./locks.tsx";
 import { paceOf } from "./pace.ts";
@@ -241,7 +241,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const then = next == null ? plate.intent : intentOf(next, enc.intentsHidden, plate.page);
         const turns = JSON.stringify(then) !== JSON.stringify(plate.intent);
         return (
-          <div key={e.uid} data-foe="">
+          <div key={e.uid} data-foe="" data-named={isNamed(m, e.uid)}>
             <IntentRow figure={plate.figure} intent={then} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 2, borderRadius: 8 } : {}) }} />
             <Plate plate={plate} name={e.name} rect={f.plate} />
             {taken !== undefined && <Loss at={f} {...taken} />}

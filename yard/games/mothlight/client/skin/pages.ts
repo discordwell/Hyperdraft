@@ -297,7 +297,8 @@ ${PANEL_CSS}
 [data-region="fight"][data-comes] > :not([data-region="run-bar"], [data-region="keeper-names"]) { opacity: 0 !important; }
 [data-region="fight"][data-comes] > :not([data-region="run-bar"], [data-region="keeper-names"]), [data-region="fight"][data-comes] > :not([data-region="run-bar"], [data-region="keeper-names"]) * { visibility: hidden !important; }
 /* They come once the name has gone small over them. */
-[data-region="fight"] > :is([data-foe], [data-column]) { transition: opacity 240ms ease-out 160ms; }
+[data-region="fight"] > [data-named] { opacity: 0; }
+[data-region="fight"] > :is([data-foe], [data-column]):not([data-named]) { transition: opacity 240ms ease-out 160ms; }
 [data-fight-name] { transition: opacity 300ms ease-out; }
 [data-comes] [data-fight-name] { opacity: 0; transition: none; }
 /* Its name: large on the water where the plates will be, and then small over its own. */
@@ -306,6 +307,8 @@ ${PANEL_CSS}
 [data-form="phone"] [data-keeper-name] { font-size: 14px; -webkit-text-stroke-width: 3px; }
 [data-form="phone"] [data-keeper-name][data-size="large"] { scale: 2.6; translate: -50% 26px; -webkit-text-stroke-width: 2px; }
 [data-keeper-name][data-unseen] { opacity: 0; animation: none; }
+/* What is stamped on a plate as it changes (its Flame, each turn) goes over the name there and not across it. */
+[data-region="app"]:has([data-keeper-name]) [data-fx="stamp"] { margin-top: -24px; }
 @keyframes keeper-name { from { opacity: 0; letter-spacing: 0.22em; } }
 /* The way a turn ends: it has light in it while ending now would light the wick. */
 .turn-ends { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 7px 14px 9px; border-radius: 16px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }

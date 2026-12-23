@@ -36,7 +36,7 @@ import { AIMED_LOOK, PlayHere, PlayRing, aims, draggedFromHand, playAt, playsOf,
 import { Strip } from "./strip.tsx";
 import { installPhoneCss, scaled } from "../skin/phone.ts";
 import { listed } from "./words.tsx";
-import { KeeperNames } from "../keeper.tsx";
+import { KeeperNames, isNamed } from "../keeper.tsx";
 
 installPhoneCss();
 
@@ -221,7 +221,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
         const then = next == null ? plate.intent : intentOf(next, enc.intentsHidden);
         const turns = JSON.stringify(then) !== JSON.stringify(plate.intent);
         return (
-          <div key={id} data-at-once="" data-column="">
+          <div key={id} data-at-once="" data-column="" data-named={e === undefined ? undefined : isNamed(m, e.uid)}>
             {e !== undefined && <div data-drop={id} aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />}
             {e !== undefined && <IntentRow figure={id} intent={then} u={0.86} joined={NO_PRESS} named style={{ ...(turns ? { ...AIMED_LOOK, borderRadius: 8 } : {}), position: "absolute", left: f.intent.x, top: Math.max(f.intent.y, intentsFrom), transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", pointerEvents: "none", minHeight: 0, margin: 0 }} />}
             <PhonePlate plate={plate} name={name} rect={f.plate} more={id !== HERO ? null : <SetChips habits={enc.habits.length} next={enc.nextTurn.length} />} />

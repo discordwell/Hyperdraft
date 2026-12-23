@@ -2,7 +2,6 @@
 // long as it is fought. One element is both, so the name is seen to go to whom it belongs to.
 
 import type { CSSProperties } from "react";
-import { useRef } from "react";
 import type { EncounterView } from "../../../packages/core/src/index.ts";
 import type { FigureId, Rect } from "../../../packages/shell/src/game.ts";
 import { useArrived } from "../../../packages/shell/src/ui/presence.ts";
@@ -16,11 +15,12 @@ type Foe = Pick<EncounterView["enemies"][number], "uid" | "enemy" | "name">;
 export const namesOf = <T extends Foe>(foes: readonly T[]): readonly T[] => foes.filter((e) => weightOf(e.enemy) === "boss" && foes.every((x) => x === e || x.name !== e.name));
 
 function Name({ of, says, x, y, size, shown }: { readonly of: FigureId; readonly says: string; readonly x: number; readonly y: number; readonly size: "large" | "small"; readonly shown: boolean }) {
-  const there = useArrived(of), said = useRef(false);
-  // One that stood large goes small at once, whose plate is still to come.
-  said.current = shown && (size === "large" || there || said.current);
-  return <span aria-hidden="true" data-keeper-name={of} data-size={size} data-unseen={said.current ? undefined : ""} className="display" style={{ left: x, top: y }}>{says}</span>;
+  const there = useArrived(of);
+  return <span aria-hidden="true" data-keeper-name={of} data-size={size} data-unseen={shown && (size === "large" || there) ? undefined : ""} className="display" style={{ left: x, top: y }}>{says}</span>;
 }
+
+/** Its name stands large where its plate is to be. */
+export const isNamed = (m: Model, uid: number): "" | undefined => (m.comes?.who.includes(enemyId(uid)) === true ? "" : undefined);
 
 /** Over its plate; `plates` is where each foe's is. Two who come together have the fight's name between them first. */
 export function KeeperNames({ m, enc, foes, plates }: { readonly m: Model; readonly enc: EncounterView; readonly foes: readonly Foe[]; readonly plates: (id: FigureId) => Rect }) {

@@ -69,8 +69,6 @@ export function risen(art: string, ms: number): Risen | null {
   const way = WAYS[idOf(art)], u = ms / COMES.up;
   return way === undefined || u >= SETTLED ? null : { ...UP, ...way(max(0, u)) };
 }
-/** When its plate may come, in ms from when it began to come up: its name has had its time, and gone small. */
-const PLATED = COMES.again + 160;
 /** How dark it is as one comes: all but Pip's lantern. */
 const DARK = 0.88;
 
@@ -98,8 +96,8 @@ export function makeRises() {
       return from === undefined ? null : risen(art, t - from);
     },
     dark: (t: number): number => (dark === null || t < dark ? 0 : DARK * (1 - soft((t - light - 0.35 * COMES.up) / COMES.up))),
-    /** Whether it is up and its name is small: its plate, which lies where that stood large, waits until then. */
-    there: (t: number, who: FigureId): boolean => t - (up.get(who) ?? -Infinity) >= PLATED,
+    /** Whether it is up: its plate waits until then. */
+    there: (t: number, who: FigureId): boolean => t - (up.get(who) ?? -Infinity) >= COMES.up,
     moving: (t: number): boolean => (dark !== null && t < light + 1.35 * COMES.up) || [...up.values()].some((from) => t - from < SETTLED * COMES.up),
   };
 }
