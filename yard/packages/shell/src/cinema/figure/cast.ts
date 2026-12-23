@@ -24,6 +24,8 @@ import type { Piece, Pieces } from "./pieces.ts";
 import { piecesOf } from "./pieces.ts";
 import type { Among, Copy, Does } from "./copies.ts";
 import { AMONG, copier } from "./copies.ts";
+import type { IdlesBy, Turns } from "./idles.ts";
+import { TURNS, idler } from "./idles.ts";
 import type { Clips, Figure } from "./read.ts";
 import { CLIPS, cornerOf, isWeapon, meshesOf, settle } from "./read.ts";
 import { strikerOf } from "./strike.ts";
@@ -58,6 +60,8 @@ export type Stands = {
   readonly away?: number | undefined;
   /** What it makes of a move of whoever plays, by its name, where it copies them (copies.ts). Absent: it does not. */
   readonly copies?: ((name: string) => Copy | null) | undefined;
+  /** What it does once in a while as it only stands there (idles.ts). Absent: it breathes. */
+  readonly idles?: IdlesBy | undefined;
   /** The meshes left out of this one. */
   readonly without?: readonly string[] | undefined;
 };
@@ -73,7 +77,7 @@ const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new TH
 const DIFFER = { turn: 13, size: 0.028, look: 0.24, bend: 0.07, holds: 0.1 } as const;
 
 /** What the first of a kind finds out for the rest. */
-type Kind = { footing?: Footing; pieces?: Pieces | null; stood: number; readonly among: Among };
+type Kind = { footing?: Footing; pieces?: Pieces | null; stood: number; readonly among: Among; readonly turns: Turns };
 const KINDS = new WeakMap<Figure, Kind>();
 
 /** The clips, weighed against each other by how far it is into a blow, out of one and along its way. */
@@ -228,7 +232,7 @@ function broken(root: THREE.Object3D, whole: THREE.SkinnedMesh, pieces: Pieces, 
 
 /** Stands one of its kind on the stage. */
 export function stand(figure: Figure, as: Stands): Cast {
-  const kind = KINDS.get(figure) ?? { stood: 0, among: AMONG() };
+  const kind = KINDS.get(figure) ?? { stood: 0, among: AMONG(), turns: TURNS() };
   KINDS.set(figure, kind);
   const n = kind.stood++, own = (0.13 + n * 0.618) % 1, differs = (by: number, salt: number): number => by * 2 * ((0.5 + n * [0.618, 0.755, 0.57, 0.43, 0.29][salt]!) % 1 - 0.5);
   const size = (as.height / figure.tall) * (1 + differs(DIFFER.size, 0)), front = as.turn + differs(DIFFER.turn, 1), faces = as.turn <= 0 ? -1 : 1;
@@ -403,7 +407,7 @@ export function stand(figure: Figure, as: Stands): Cast {
    * by. `does`: he stands free for it; he goes, and lets it go; it is the blow he sets out in, from there; or he is struck, or has struck, and is out of it at once.
    */
   let waits: { readonly at: number; readonly far: number; readonly blow: Blow | null } = { at: 0, far: 0, blow: null };
-  const copies = as.copies === undefined ? null : copier(kind.among, n, own, as.copies);
+  const copies = as.copies === undefined ? null : copier(kind.among, n, own, as.copies), idles = as.idles === undefined ? null : idler(kind.turns, n, own, as.idles);
   function readies(next: string | undefined, time: number, does: Does): void {
     const asked = next === undefined ? null : blowOf(null, next), blow = asked?.waits === undefined ? null : asked, last = waits.far === 0 ? blow : waits.blow;
     const most = time === 0 ? 1 : Math.max(0, time - waits.at) / READIES_S, to = does === "stands" && blow !== null && blow === last ? 1 : 0;
@@ -457,7 +461,7 @@ export function stand(figure: Figure, as: Stands): Cast {
       if (felled) laid ??= layLegs();
       // As he stands among the others of his kind; in his blow he is the clip's alone.
       const blow = swing && body ? blowOf(swing.by, swing.with) : null, calm = 1 - (swing ? soft(swing.left) * soft(swing.at / 0.12) : 0);
-      const does: Does = felled || hit > 0 || (swing && swing.at >= 0.5) ? "done" : swing ? "strikes" : steps ? "goes" : "stands", copied = copies?.(time, told?.saw, does) ?? null;
+      const does: Does = felled || hit > 0 || (swing && swing.at >= 0.5) ? "done" : swing ? "strikes" : steps ? "goes" : "stands", copied = copies?.(time, told?.saw, does) ?? idles?.(time, does) ?? null;
       readies(told?.ready, time, does);
       bones.back();
       jaws?.opens(0);

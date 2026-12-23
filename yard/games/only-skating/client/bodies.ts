@@ -3,7 +3,7 @@
 // always was. The page asks it who is ahead, before any 3D is here, so nothing of the 3D library's is imported.
 
 import type { HowDone } from "../../../packages/core/src/index.ts";
-import type { BlowBy, Falls, GoesBy, Strikes } from "../../../packages/shell/src/cinema/figure/index.ts";
+import type { BlowBy, Falls, GoesBy, IdlesBy, Strikes } from "../../../packages/shell/src/cinema/figure/index.ts";
 import { liesAfter, riseFrom } from "../../../packages/shell/src/cinema/figure/falls.ts";
 import type { Swing } from "../../../packages/shell/src/game.ts";
 import { GOES_DOWN } from "../../../packages/shell/src/stage/timing.ts";
@@ -30,6 +30,8 @@ type ByItself = {
   readonly away?: number;
   /** He watches her and does her tricks after her, badly (the shell's cinema/figure/copies.ts). */
   readonly copies?: true;
+  /** What he does once in a while as he only stands there (the shell's cinema/figure/idles.ts). */
+  readonly idles?: IdlesBy;
   /** The part that comes to pieces as he lands, by its name in the file. */
   readonly breaks?: string;
   /** How high all of him stands under what hangs over his head, his badge and what he owes, as he breathes: a share of his own height, from sole to crown. Measured off his file, and asked of every one here (test/bodies.test.tsx). */
@@ -64,7 +66,7 @@ export const BODIES = {
   // Two boards on a hinge, a hand to each: open and shut on her, flat down on her, or out of the way of a bow.
   mummer: { falls: "heap", goes: "runs", foot: "foe.step.man", copies: true, top: 1.02, strikes: { blow: "slap", club: "slap", fist: "slap", cue: "cue", cueRiding: "cues", guard: "bow", [BOOT]: "hoof" } },
   // In iron made of torn doors: one sword, and in the bare hand the paper he holds out all the time.
-  oathless: { falls: "cupboard", goes: "stamps", foot: "foe.step.iron", plate: "foe.plate", lies: "foe.door", away: 20, top: 1.05, strikes: { blow: "chop", club: "chop", great: "great", back: "back", offer: "offer", [BOOT]: "stomp" } },
+  oathless: { falls: "cupboard", goes: "stamps", foot: "foe.step.iron", plate: "foe.plate", lies: "foe.door", idles: "glances", away: 20, top: 1.05, strikes: { blow: "chop", club: "chop", great: "great", back: "back", offer: "offer", [BOOT]: "stomp" } },
   // Scuff, on a board of her own file's.
   scuff: { posed: true },
 } as const satisfies Readonly<Record<string, Body>>;

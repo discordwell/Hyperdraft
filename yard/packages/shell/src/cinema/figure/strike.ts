@@ -259,7 +259,7 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
 
   const hung = Object.values(BLOWS).flatMap((blow: Blow) => [blow.takes, blow.gives?.thing].flatMap((name) => (name === undefined ? [] : (boneOf(name) ?? []))));
   const bones = [...new Set([...hung, ...spine, ...(crown === null ? [] : [crown]), ...(weaponBone === null ? [] : [weaponBone]), ...arms.flatMap((arm) => (arm.as === "bends" ? arm.limb.bones : [arm.bone])), ...legs.flatMap((leg) => (leg.as === "bends" ? leg.limb.bones : [leg.bone]))])];
-  const held = bones.map((bone) => ({ bone, was: hold(bone) }));
+  for (const bone of bones) hold(bone);
   const headRest = crown === null ? null : standsOf(crown, root).turn;
 
   const handOf = (arm: Arm | null): Hand => {
@@ -370,6 +370,8 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
 
   /** Puts him there. `on`: how much of it is not how he stands, 0 to 1; `walks`: how much of his legs is his walk's; `slid`: how far what he carries has run back through his hand; `own`: his hands and feet as near to him and from him as he has them himself, for a pose that is near to how he stands; `whole`: how much of it is taken over from how the clips have him however near to that it is. */
   function pose(p: Pose, frees: boolean, on: number, walks: number, slid: number | null = 0, own = false, takes: Taken | null = null, whole = 0): void {
+    // How much of him is in the pose; the rest of him is as he stands and breathes.
+    const mine = Math.max(whole, soft(part(on, 0, 0.35))), stood = mine < 1 ? bones.map((bone) => ({ bone, at: bone.position.clone(), turn: bone.quaternion.clone() })) : [];
     round.rotation.y += toward * rad(rests.hips.faces - p.hips.faces);
     const facing = round.rotation.y;
     const shift = (ahead: number, by: number): void => {
@@ -415,20 +417,19 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
       if (posed && free === 0 && thing === null && idle.as === "bends" && theirs !== null) fistGoes(idle.limb);
     }
     if (walks < 1) for (const [leg, foot, z] of feet) {
-      const bones = leg.as === "bends" ? leg.limb.bones : [leg.bone], were = bones.map((b) => b.quaternion.clone()), stood = bones[0]!.position.clone();
+      const bones = leg.as === "bends" ? leg.limb.bones : [leg.bone], were = bones.map((b) => b.quaternion.clone()), hung = bones[0]!.position.clone();
       // The foot he steps out with points where he goes; the other stays as it stood.
       treads(leg, foot, own ? facing : lerp(is.front, facing, leg === front ? 1 : 0.4), z);
       if (walks > 0) bones.forEach((b, i) => b.quaternion.slerp(were[i]!, walks));
       if (walks > 0 && leg.as === "hangs") {
         leg.bone.scale.y = lerp(leg.bone.scale.y, 1, walks);
-        leg.bone.position.lerp(stood, walks);
+        leg.bone.position.lerp(hung, walks);
       }
     }
-    // Out of how the clips have him, and back into it.
-    const mine = Math.max(whole, soft(part(on, 0, 0.35)));
-    if (mine < 1) for (const { bone, was } of held) {
-      bone.quaternion.slerpQuaternions(was.turn, bone.quaternion.clone(), mine);
-      bone.position.lerpVectors(was.at, bone.position.clone(), mine);
+    // Out of how he stands, and back into it.
+    for (const { bone, at, turn } of stood) {
+      bone.quaternion.slerpQuaternions(turn, bone.quaternion.clone(), mine);
+      bone.position.lerpVectors(at, bone.position.clone(), mine);
       bone.scale.y = lerp(1, bone.scale.y, mine);
     }
     if (walks < 1 && legs.some((leg) => leg.as === "hangs")) over.position.y -= down() * (1 - walks);
