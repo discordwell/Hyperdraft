@@ -105,12 +105,12 @@ export function Game(props: ViewProps<Shape>) {
       stands: () => setStands(true),
     };
     let gone = false;
-    void import("./page.ts").then(({ HTML, pageUrl }) => {
+    void import("./page.ts").then(({ HTML, pageUrl, steelUrl }) => {
       if (gone) return;
       doc.open();
       doc.write(HTML);
       doc.close();
-      win.host = host;
+      win.host = { ...host, steel: steelUrl };
       const script = doc.createElement("script");
       script.src = pageUrl;
       doc.body.append(script);

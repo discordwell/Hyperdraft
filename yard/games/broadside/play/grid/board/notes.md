@@ -80,3 +80,7 @@ What is let go goes where it is seen to be let go (letter 41)
 - Let go ON a small thing it does its work to that thing (table.js, onThing): the space from which it stops a torpedo is asked of `stops`, and "no room" is said only where there is none.
 - While one of hers is in the hand ONE sign stands: what it does, there where it will go. Beside it only what would then burn on her.
 - A card keeps its place until the turn is over; what comes home takes the first empty lift, or stands at the right end.
+- On the board a sign stands by itself only for hull and for loss (signs.js): red −N on her, pale −N on his, there where it will go; a cross on what will be gone, a plate too. One for one place, never on a ship. On a great ship that is lost lies the cross, and the numbers stay: they say where to help. All of it is read of the events of the turn, so the red ones add up to what End turn costs.
+- A foe of a small fight that takes less than its size in a turn loses nothing: there stands "3 of 5", and no −3.
+- Everything else stands where one points: at a number (a box says what brings it, and why a ram costs what it costs), at her, at him, at a ship, at a torpedo (it can still turn, or goes straight on). A finger taps. The rows at the left open while End turn is pointed at; on the phone they stand in her box.
+- The way of a torpedo is thin and has no point where it hits nobody as things stand, in a bay and on its way. The turn in which it leaves is not one of its three (rules.mjs, runOf). In the turn she swings its arrow stands where the bay will be.
