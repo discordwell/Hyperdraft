@@ -35,6 +35,16 @@ test.each(Object.entries(old.saves))("a run saved by an older build stands where
   }
 });
 
+// Until 2026-12-23 a part went home from a dock for nothing.
+test("a run saved in the middle of a dock goes on, and what went home before is reckoned in", () => {
+  const port = old.saves["3 port"] as RunState, s = inTheSlot(port as unknown as Old), { page } = run.observe(s);
+  expect("at" in page && page.at === "port" && page.home).toEqual({ open: true, why: null, price: port.tally.home, next: port.tally.home + 1 });
+  // One who had been asked already which it is, and could not pay now, pays what there is.
+  const asked = inTheSlot({ ...port, containers: 1, asks: [{ ask: "home", back: true, then: [] }] }), r = run.step(asked, `home:${port.deck[0]!.uid}`);
+  if (!r.ok) throw new Error(r.why);
+  expect([r.state.containers, r.state.deck.length, r.state.place.at]).toEqual([0, port.deck.length - 1, "port"]);
+});
+
 /** What a state was made of until 2026-12-22, where people asked one at a time. */
 type Old = Omit<RunState, "place" | "asks"> & { place: unknown; asks: unknown[] };
 const old3 = old.saves["3 lifeboat"] as unknown as Old & { place: { readonly who: string; readonly behind: number } };

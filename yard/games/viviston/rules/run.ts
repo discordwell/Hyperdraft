@@ -9,8 +9,8 @@ import type { Book } from "./book.ts";
 import { drawChart, journeys, stopOf } from "./chart.ts";
 import { die, newDice, pick, some, whole } from "./dice.ts";
 import type { FightAct, FightResult } from "./fight-door.ts";
-import { dealNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
-import { asked, choiceNo, daysCost, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, joinedParts, meetingOf, relitAt, rulesOf, untold } from "./reckon.ts";
+import { dealNo, homeNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
+import { asked, choiceNo, daysCost, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, meetingOf, relitAt, rulesOf, untold } from "./reckon.ts";
 import type { Hands } from "./run-verbs.ts";
 import { anySignal, isShown, layGraveyard, layLifeboat, layPort, layWrecks, mayRefuse, prisoner, show, shownAt, somebody } from "./stock.ts";
 import type { Act, Ask, Asker, Came, CardInDeck, CardOffer, Deal, Did, Difficulty, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Tally, Thing, Unasked, Use, Way, Wreck } from "./types.ts";
@@ -91,7 +91,7 @@ export function runOf(book: Book): Run {
         const rules = rulesOf(book, s);
         return [
           ...place.deals.flatMap((d, i) => (dealNo(book, s, rules, d) === null ? [{ key: `deal:${i}`, do: "deal", deal: i } as Act] : [])),
-          ...(place.home && s.deck.length > 1 ? [{ key: "home", do: "home" } as Act] : []),
+          ...(homeNo(book, s) === null ? [{ key: "home", do: "home" } as Act] : []),
           leave,
         ];
       }
@@ -476,7 +476,10 @@ class Work {
   goneHome(uid: string): void {
     const { s, book } = this;
     const ask = s.asks.shift() as AskOf<"home">;
-    if (ask.back && s.place.at === "port") s.place.home = false;
+    if (ask.back && s.place.at === "port") {
+      s.place.home = false;
+      this.containers(-homeFor(book, s), "paid");
+    }
     this.away(s.deck.find((c) => c.uid === uid) as CardInDeck, "home");
     if (s.tally.home++ === 0) for (const id of Object.keys(book.signals)) if (book.signals[id]?.orHome) this.promise(id, true);
     this.moment("wentHome");

@@ -78,6 +78,9 @@ export function choiceNo(book: Book, s: RunState, c: Choice): "price" | "nothing
 /** What a deal costs now. */
 export const asked = (rules: Rules, d: Deal): number => Math.max(1, d.price + rules.price);
 
+/** Containers it costs to send a part home from a dock, now or once so many have `gone`: more for each that went, wherever that was. */
+export const homeFor = (book: Book, s: RunState, gone = s.tally.home): number => gone * book.numbers.port.home;
+
 /** The parts that can grow further now. In quiet water, with somebody aboard who knows how, those too that have grown one way. */
 export function furtherable(book: Book, s: RunState): readonly CardInDeck[] {
   const more = otherWay(book, s);

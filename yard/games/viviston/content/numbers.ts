@@ -31,6 +31,8 @@ export const NUMBERS: Numbers = {
     surgery: [1, 1],
     blood: [1, 1],
     each: 18,
+    // Sending parts home for nothing was right at every dock, and no choice: each one after the first takes one container more (asked for so, 2026-12-23).
+    home: 1,
   },
   graveyard: { parts: 3, salvage: 3, hands: { common: 1, uncommon: 2, rare: 4 } },
   noPerson: 2,
