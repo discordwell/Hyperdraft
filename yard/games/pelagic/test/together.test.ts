@@ -33,6 +33,19 @@ describe("a line that happens twice", () => {
   });
 });
 
+describe("a follower that wants one of what stands there", () => {
+  // Regression (two of four players at a whole run, 2026-12-23): let go with nobody named, the Cleaner Shrimp took the biggest without a word.
+  it("is not let go until she has named which, and joins all the same where there is none", () => {
+    expect(() => at({ floor: ["grouper", "rockfish"], hand: ["cleaner-shrimp"] }).cast("cleaner-shrimp")).toThrow("refused");
+    expect(() => at({ hand: ["sixgill-shark"], kin: ["kin-squid-1"] }).cast("sixgill-shark")).toThrow("refused");
+    expect(at({ hand: ["cleaner-shrimp"] }).cast("cleaner-shrimp").floor).toEqual(["cleaner-shrimp 1/1"]);
+    expect(at({ hand: ["sixgill-shark"] }).cast("sixgill-shark").floor).toEqual(["sixgill-shark 5/5"]);
+  });
+  it("names nobody while it is young", () => {
+    expect(at({ hand: ["sixgill-shark"], kin: ["kin-squid-1"] }).cast("sixgill-shark", { young: true }).floor).toHaveLength(1);
+  });
+});
+
 describe("what sank", () => {
   it("joins again whole, whatever its body had come to", () => {
     const w = at({ floor: ["immortal-jelly+"], hand: ["wreckfish", "sinking", "sinking"] }).cast("wreckfish", { young: true });

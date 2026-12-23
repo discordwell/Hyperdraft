@@ -263,7 +263,7 @@ export function termsOf(g: Game): GameTerms {
       "A follower told to strike now strikes at once, whether it is new or tapped.",
     ], "strike turn-end tapped twice strikes-now"),
     row(TERM.guard, "Guard", "term", ["guards?", "guarding"], "It stands before one strike and takes it for Maren. It deals its power back to a kin.", [
-      "Several guards before one strike meet it in the order they stand.",
+      "Several guards before one strike meet it in the order you put them there.",
       "A guard is not tapped by guarding.",
     ], "guard guard-back"),
     row(TERM.rise, "Rise", "keyword", ["Rise", "rises?"], "Once a turn it can go back to your hand, 1 cheaper.", [

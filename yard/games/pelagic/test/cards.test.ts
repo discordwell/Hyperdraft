@@ -834,14 +834,14 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ floor: ["giant-larvacean", "wreckfish", "giant-larvacean"], hand: ["argonaut+"] }, (w) => w.cast("argonaut+"), { floor: ["wreckfish 4/4", "argonaut 2/3", "giant-larvacean 1/2", "giant-larvacean 1/2"], food: 6 }]],
   },
   "king-crab": {
-    // When a follower sinks, the hunter takes damage equal to its power, at least 2. (And the cannonball's.)
+    // When a follower sinks, the hunter takes damage equal to that one's power, at least 2. (And the cannonball's.)
     plain: [
       [{ floor: ["king-crab", "wreckfish"], hand: ["let-go"] }, (w) => w.cast("let-go", { name: ["wreckfish"] }), { dealt: 4 + 4 }],
       [{ floor: ["king-crab", "fry"], hand: ["let-go"] }, (w) => w.cast("let-go", { name: ["fry"] }), { dealt: 1 + 2 }],
       // Regression (the player of the bones, 2026-12-22): several sunk by one card, itself the last, and it heard only itself.
       [{ floor: ["king-crab", "wreckfish", "rockfish"], hand: ["down-they-go"] }, (w) => w.cast("down-they-go", { name: ["wreckfish", "rockfish", "king-crab"] }), { floor: [], dealt: 4 + 2 + 2 + 3 * 3 }],
     ],
-    // When anything sinks, on either side, the hunter takes damage equal to its power, at least 2.
+    // When anything sinks, on either side, the hunter takes damage equal to that one's power, at least 2.
     practised: [[{ floor: ["king-crab+"], hand: ["nip"], kin: ["kin-squid-1"] }, (w) => w.cast("nip", { at: "kin-squid-1" }), { dealt: 2 }]],
   },
   "sea-pigs": {

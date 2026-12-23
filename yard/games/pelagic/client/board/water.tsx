@@ -37,6 +37,7 @@ import { game } from "../../content/index.ts";
 import type { EatView, HunterView, PlateNumbers } from "../../mechanics/fall/observe.ts";
 import { BLOCK_WHY, TURNS_AS, eatSaid } from "../../mechanics/fall/observe.ts";
 import { ahead, putAt, sameOrder } from "../turn.tsx";
+import { countWhat } from "../../mechanics/fall/own.ts";
 import { STAGE_WORD } from "../../mechanics/fall/say.ts";
 import { fallTuning } from "../../mechanics/fall/tuning.ts";
 import { fallRules } from "../../mechanics/fall/words.ts";
@@ -765,7 +766,7 @@ function besides(tip: TipProps, more: Partial<Pick<TipProps, "onPointerEnter" | 
 /** Who meets a fish and why, in words: the kin that will hold it, by the block's own reason, or a Beckon that drags it. */
 function heldLine(b: Board, f: Fish): string | null {
   const by = b.kin.find((k) => k.holds?.fish === f.id);
-  if (by !== undefined) return `${by.name} blocks it: ${BLOCK_WHY[by.holds!.why]}.`;
+  if (by !== undefined) return by.holds!.why === "held" ? `The hunter holds its ${by.name} out before it.` : `${by.name} blocks it: ${BLOCK_WHY[by.holds!.why]}.`;
   return f.pulled === null ? null : "A Beckon strike pulls it in front of Maren.";
 }
 
@@ -1219,14 +1220,12 @@ function Meal(props: { readonly eats: EatView; readonly size: number }) {
 function OwnRule(props: { readonly own: Own; readonly size: number; readonly width: number | null }) {
   const { says, count, then, wakes, later, turns } = props.own;
   const now = wakes === null ? props.own.now : `This wakes it: it strikes from turn ${wakes}.`;
-  // One light, two lights.
-  const what = (n: number): string => (n === 1 ? (count?.what ?? "").replace(/s$/, "") : (count?.what ?? ""));
   const tip = useTip({ title: "Its own rule", line: [says, now, later].filter((x) => x !== null).join(" ") });
   if (props.width === null) {
     const short = FOLDED(props.own) ?? [wakes === null ? props.own.now : "This wakes it", says].find((x) => x !== null && x.length <= 42) ?? "Its own rule";
     return (
       <span {...tip} data-region="own-rule" className="display" style={{ ...ROW, height: "1.7em", fontSize: props.size, fontWeight: 750, background: "var(--ink)", color: "var(--game-hunt)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
-        {count === null || count.what === "health to go" ? short.replace(/\.$/, "") : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? what(then ?? count.n) : `of ${count.of}`}`}
+        {count === null || count.what === "health to go" ? short.replace(/\.$/, "") : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? countWhat({ ...count, n: then ?? count.n }) : `of ${count.of}`}`}
       </span>
     );
   }
@@ -1243,16 +1242,16 @@ function OwnRule(props: { readonly own: Own; readonly size: number; readonly wid
           <span>
             <span data-own-count="">{count.n}</span>
             {then !== null && <span style={{ color: "var(--paper)" }}> → <span data-own-then="">{then}</span></span>}
-            {count.of === null ? ` ${what(then ?? count.n)}` : ` of ${count.of}`}
+            {count.of === null ? ` ${countWhat({ ...count, n: then ?? count.n })}` : ` of ${count.of}`}
           </span>
         </span>
       )}
     </span>
   );
 }
-/** A boss's rule in one row, on a phone: a tap says all of it. */
+/** A long rule in one row, on a phone: a tap says all of it. */
 const FOLDED = (own: Own): string | null =>
-  own.word === "sword" ? (own.turned ? "His sword is broken" : "A guard that lives keeps his sword") : own.word === "mouth" ? (own.turned ? "Her light is out" : "Strikers stay in her mouth") : own.word === "smallest" ? (own.turned ? `He eats the ${own.wears} smallest each turn` : "He eats the smallest each turn") : own.word === "blood" ? (own.turned ? "His pack bites you both" : "His pack bites whoever bled") : own.word === "clasp" ? (own.turned ? "She squeezes, and no guard stops it" : "A strike that reaches you holds on") : null;
+  own.word === "carries" ? (own.now === null ? "Its Sponge meets your biggest striker" : "It has no Sponge now") : own.word === "sword" ? (own.turned ? "His sword is broken" : "A guard that lives keeps his sword") : own.word === "mouth" ? (own.turned ? "Her light is out" : "Strikers stay in her mouth") : own.word === "smallest" ? (own.turned ? `He eats the ${own.wears} smallest each turn` : "He eats the smallest each turn") : own.word === "blood" ? (own.turned ? "His pack bites you both" : "His pack bites whoever bled") : own.word === "clasp" ? (own.turned ? "She squeezes, and no guard stops it" : "A strike that reaches you holds on") : null;
 /** How much stronger a strike is for the arms round Maren. */
 function Sleeve(props: { readonly n: number; readonly size: number; readonly of: string }) {
   return <Tag size={props.size} tone="strike" attrs={{ "data-sleeve-of": props.of }}><Glyph name="clasp" size={Math.round(props.size * 0.9)} />+{props.n}</Tag>;
