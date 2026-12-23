@@ -58,9 +58,9 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
 /**
  * The names a page stores under its namespace: every key it keeps, the anonymous player id's included, so two games
  * on one site share none (the site's build refuses two games whose storage prefixes meet). `run.` is a prefix: one key
- * a kept run.
+ * a kept run. `next` and `sought` are the tab's own, kept over a reload (app/newest.ts).
  */
-export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood" } as const;
+export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood", next: "next", sought: "sought" } as const;
 
 export const storageKey = (ns: Namespace, name: string): string => `yard.${ns}.${name}`;
 
@@ -363,8 +363,12 @@ export type RunLayer<P> = {
   readonly ahead?: AheadFacts;
 };
 
-/** Where the game's model says the page is. The shell's own title and new-run pages are routed before a run. */
-export type Route = { readonly view: "run" | "fight" | "reward" | "rest" | "ending" } | { readonly view: "service"; readonly service: string };
+/**
+ * Where the game's model says the page is. The shell's own title and new-run pages are routed before a run. `part`: which
+ * part of its page stands there, where one page shows one thing after another (a fight's card, then its trophy): it goes
+ * from part to part as from page to page (app/turn.ts).
+ */
+export type Route = ({ readonly view: "run" | "fight" | "reward" | "rest" | "ending" } | { readonly view: "service"; readonly service: string }) & { readonly part?: string };
 
 /**
  * How a game draws its deals (engine.ts `DealTable`; ui/Deals.tsx lays them out, and says each by its own face): each a
@@ -1429,6 +1433,8 @@ export type AudioTable = {
 export type BedAt = {
   readonly act: number | null;
   readonly boss: boolean;
+  /** Which boss it is, by the game's own key for it, for a game with more than one at a depth: absent for none. */
+  readonly who?: string;
   /** How far on the boss's fight is, for a game whose music follows it: the game's own count, absent for none. */
   readonly part?: number;
 };
@@ -1478,7 +1484,23 @@ export type AudioMix = {
   readonly groundUnder?: number;
   /** What sounds when a replay is skipped or overtaken by the next action rings out; absent, it stops at once. */
   readonly ringOn?: boolean;
+  /**
+   * How far the beds give way to a heavy blow, dB, and to a lighter one by what it takes, coming back within a second. It
+   * holds for a blow none of whose sounds asks for a dip of its own (`SoundAsk.dip`; one of 0 asks for none). Absent: 6;
+   * 0: never.
+   */
+  readonly giveWay?: number;
+  /** How many of one sound may play over each other, at any pitch: with one more the oldest dies away. Absent: 6. */
+  readonly voices?: number;
 };
+
+/** What a pointer, a finger or a key does to a thing on the page (`GameAudio.touch`). */
+export type Touch = "over" | "press" | "lift" | "back" | "refused";
+/**
+ * The thing it does it to. `id`: a control's action key, or its name where it has none (page.ts `data-control`); a card's
+ * uid, with the `zone` it lies in.
+ */
+export type Touched = { readonly kind: "control" | "card"; readonly id: string; readonly zone?: string };
 
 /**
  * What a game gives the shell to be heard (asks G5-shell-plays, G5-shell-audio-shape): its sounds and beds, its mix,
@@ -1519,6 +1541,13 @@ export type GameAudio<G extends GameShape = GameShape> = {
    * of the game's own going back to its place as a turn's replay settles. Null for none, as nearly every change is.
    */
   model?(from: ModelOf<G>, to: ModelOf<G>): SoundAsk | null;
+  /**
+   * The sound of the player's own hand on the page; null for none. `over`: the mouse, or the keys' focus, comes to a thing
+   * that can be pressed, once for each and never while a replay plays. `press`: a control pressed. `lift`: a card of the
+   * hand picked up, by a press or a drag. `back`: put back, or let go over nothing. `refused`: a control or a card pressed
+   * that takes no press now, or a card let go where it cannot go. What an action then does is heard by its cues.
+   */
+  touch?(what: Touch, on: Touched): SoundAsk | null;
   /**
    * Draws the page's drawn beds and the interface's sounds before the first press, once the page waits for none of its
    * pictures, so that press neither stalls nor waits. Absent: all is drawn from the first press on.
@@ -1586,6 +1615,14 @@ export type GameClient<G extends GameShape> = {
    * one needs it: under a thumb the page's buttons stand in one corner, page after page.
    */
   readonly settleMs?: number | Partial<Record<Form, number>>;
+  /**
+   * How long one page takes to give way to the next, in ms at Normal (app/turn.ts, which says how the game's own sheet draws
+   * it). Absent: a plain fade of the page that goes off the one that comes, a short one where only a panel or a drawer over
+   * the page comes or goes. `false`: every page comes by a cut, as it did. A function: by both ends' names, a page's kind
+   * ("title", "newRun", "run", "fight"), a service's own ("service:shop"), either with its part ("reward:trophy", `Route`),
+   * or what lies over the page ("intro", "over:scene", "drawer:deck"); null for a cut, undefined for the shell's.
+   */
+  readonly turn?: false | ((from: string, to: string) => { readonly ms: number } | null | undefined);
   /**
    * Where a run stands and what beat it, in the game's words, for the runs the shell remembers (session/past.ts; the
    * new-run page, the endings, the marks of his last runs): off the newest observation, and `end`, the step that ended

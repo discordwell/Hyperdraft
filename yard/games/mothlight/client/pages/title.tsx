@@ -1,5 +1,6 @@
-// The title and the page a run is set out from. The title is the harbour itself (crossing.tsx) with the game's name on
-// the dark side of it; the new-run page is the same shore, Pip on the quay.
+// The title and the page a run is set out from. Both stand on the sea itself (views.tsx `behind`), Pip on the bright side
+// of it and what they say on the dark side, so one goes over into the other with nothing cut. Until the sea is here
+// the title lies on a picture of it.
 
 import type { ReactNode } from "react";
 import { useState } from "react";
@@ -11,7 +12,6 @@ import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
 import type { Difficulty, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { svgUrl } from "../../../../packages/shell/src/art/seed.ts";
 import { useComing } from "../../../../packages/shell/src/art/use-coming.ts";
-import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { DealOffer, DealWall } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { RULES_TIP, SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
@@ -19,8 +19,8 @@ import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { GivesUp, LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
-import { art, titleSky } from "../art.tsx";
-import { Harbour } from "../sea.tsx";
+import { art } from "../art.tsx";
+import { useSea } from "../sea.tsx";
 import type { Shape } from "../engine.tsx";
 import { overWindow } from "../phone/edges.ts";
 import { Shore, unitOf } from "../shore.tsx";
@@ -34,16 +34,24 @@ function Name() {
   const { title } = useStore().game.words;
   const [, dark, lit] = /^(Moth)(light)$/i.exec(title) ?? [null, title, ""];
   return (
-    <h1 className="name" aria-label={title}>
+    <h1 className="name" data-tip-clear="" aria-label={title}>
       {dark}
       <span>{lit}</span>
     </h1>
   );
 }
 
+const WATER = art.picture("panel/sea")!;
+
+/** The title's own water in a picture, until the sea itself is here and lies where the picture lay. */
+function Water({ gone }: { readonly gone: boolean }) {
+  const [seen, setSeen] = useState(false);
+  return <img ref={(el) => { if (el?.complete === true && el.naturalWidth > 0) setSeen(true); }} src={WATER} alt="" draggable={false} className="title-sky" data-seen={seen ? "" : undefined} data-gone={gone ? "" : undefined} onLoad={() => setSeen(true)} />;
+}
+
 export function Title({ box, model, send }: Props) {
   const save = model.shell.save;
-  const going = goingOn(save);
+  const going = goingOn(save), sea = useSea();
   const onward = going !== null && (
     <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => send({ kind: "continue" })} className={going.first ? "first" : undefined}>
       {going.words.title}
@@ -51,14 +59,14 @@ export function Title({ box, model, send }: Props) {
   );
   return (
     <div className="harbour" data-region="title" style={{ position: "absolute", inset: 0, ["--u" as string]: `${unitOf(box)}px`, ...scaled(box) }}>
-      <div aria-hidden="true" style={{ ...overWindow(box), background: `url("${titleSky}") center/cover` }}>
-        <Harbour still={levelOf(model.shell.settings.motion) === "off"} />
+      <div aria-hidden="true" style={{ ...overWindow(box), pointerEvents: "none" }}>
+        <Water gone={sea} />
         <div className="title-shade" />
       </div>
       <style>{harbourStyle}</style>
       <div className="title-side">
         <Name />
-        <nav>
+        <nav data-tip-clear="">
           {going?.first === true && onward}
           <TipButton words={{ title: "New run", line: "Choose how hard, then start a run from the beginning." }} data-control="new-run" data-move-on="new-run" onClick={() => send({ kind: "newRunPage" })} className={going?.first === true ? undefined : "first"}>
             New run
@@ -96,13 +104,13 @@ const PIP = art.picture("panel/pip")!;
 /** Pip, in a small copy of the picture until the picture is here: on a slow line's first visit the quay stood empty for a second. */
 function OnTheQuay() {
   const c = useComing(PIP, () => svgUrl('<svg xmlns="http://www.w3.org/2000/svg"/>'), { across: 470, fit: "contain" });
-  return <img ref={c.ref} src={PIP} alt="" draggable={false} onLoad={c.onLoad} style={{ aspectRatio: "6 / 5", ...c.style }} />;
+  return <img ref={c.ref} src={c.src} alt="" draggable={false} onLoad={c.onLoad} onError={c.onError} style={{ aspectRatio: "6 / 5", ...c.style }} />;
 }
 
 export function NewRun(props: Props) {
   const store = useStore();
   const { save } = props.model.shell;
-  const { variants } = store.game.engine;
+  const { variants } = store.game.engine, sea = useSea();
   const [difficulty, setDifficulty] = useState<Difficulty>(store.lastDifficulty);
   const [variant, setVariant] = useState<string | null>(props.model.shell.variant);
   const ways: readonly { readonly v: Difficulty; readonly name: string; readonly line: string }[] = [
@@ -118,6 +126,7 @@ export function NewRun(props: Props) {
     <Shore
       {...props}
       region="new-run"
+      open
       act={1}
       head="A new crossing"
       wide
@@ -134,9 +143,11 @@ export function NewRun(props: Props) {
       }
     >
       <div className="setting-out" data-deals={laid ? "" : undefined}>
-        <div className="pip" aria-hidden="true">
-          <OnTheQuay />
-        </div>
+        {!sea && (
+          <div className="pip" aria-hidden="true">
+            <OnTheQuay />
+          </div>
+        )}
         <div className="setting-how">
           <div data-tip-clear="" className="ways" role="radiogroup" aria-label="Difficulty">
             {ways.map((d) => (

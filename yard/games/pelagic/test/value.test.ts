@@ -38,6 +38,10 @@ describe("a position's worth", () => {
     ["Bill Chip is worth something for the strikes it will add to", { keepsakes: ["bill-chip"] }, {}],
     ["Torn Sail is worth something for those it will bring back", { keepsakes: ["torn-sail"] }, {}],
     ["Glim's Rod is worth something for the kin it will Dazzle", { kin: ["kin-squid-1"], keepsakes: ["glims-rod"] }, { kin: ["kin-squid-1"] }],
+    // Regression (2026-12-23): nothing that waits for an ink was seen in the turns to come, so the bot inked Shape in the Ink and the Vampire Squid themselves away.
+    ["a trick that waits for her inks is worth keeping", { hand: ["wreckfish", "shape-in-the-ink+"] }, { hand: ["wreckfish"] }],
+    ["a follower whose inks happen twice is worth more than its body", { floor: ["vampire-squid+", "rockfish"], hand: ["source-glow", "source-glow"], keepsakes: ["inkwell"] }, { floor: ["grouper", "rockfish"], hand: ["source-glow", "source-glow"], keepsakes: ["inkwell"] }],
+    ["Inkwell is worth something for the inks to come", { hand: ["source-glow", "source-glow"], keepsakes: ["inkwell"] }, { hand: ["source-glow", "source-glow"] }],
     ["food is worth more to one who eats well than none", { floor: ["sea-cucumber", "rockfish"], food: 6 }, { floor: ["sea-cucumber", "rockfish"], food: 0 }],
   ];
   it.each(better)("%s", (_, more, less) => {
@@ -80,6 +84,17 @@ describe("a position's worth", () => {
     const carmine = (health: number): Given => ({ hunt: "boss-3", health, floor: ["grouper^6", "rockfish^6", "grouper^4"] });
     expect(worth(carmine(1), alone(true)) - worth(carmine(1), alone(false))).toBeGreaterThan(10);
     expect(worth(carmine(1), alone(false))).toBeLessThan(worth(carmine(60), alone(true)));
+  });
+
+  it("one that takes only so much in a turn has a turn more of its own for each time that is spent, however strong she is", () => {
+    const far = (hunt: string): number => {
+      const at = (health: number): number => worth({ hunt, health, floor: ["grouper^40", "rockfish^40", "grouper^40"] }, (w) => {
+        w.es.enc.enemies.splice(1);
+        w.s.risen = hunt === "boss-3";
+      });
+      return at(44) - at(92);
+    };
+    expect(Math.min(far("boss-3"), far("a2-giant"))).toBeGreaterThan(far("boss-1") + 10);
   });
 
   it("the fight's progress does not fall as a hunter rises again", () => {

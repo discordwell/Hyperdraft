@@ -9,7 +9,7 @@ export const MRS_ABERNATHY: Witness = {
   exactly: "You take all of a case's cards or none of them. The Hangover can get the hatchet too. A card that stays in your hand as the turn ends is safe, and so is one that goes back on your draw pile.",
   deal: {
     name: "Mrs. Abernathy",
-    face: "Every case pays all three cards. Whatever you'd throw away when your turn ends gets the hatchet, for good.",
+    face: "A case that pays a card pays all three. Whatever you'd throw away when your turn ends gets the hatchet, for good.",
     sets: {},
     rules: { cardsWhole: true, thrownIsGone: true },
   },

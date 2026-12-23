@@ -7,7 +7,7 @@ import { enemyByUid } from "../../../../../packages/core/src/index.ts";
 import type { Cause, FallState, Follower, Who } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { foeMark, foeRead, keepsakeStatic, stands, stingWears, topOf } from "../floor.ts";
-import { FALL_SOURCE, foeTakes, holdsStill, showMarks } from "../foes.ts";
+import { FALL_SOURCE, foeData, foeTakes, holdsStill, showMarks } from "../foes.ts";
 import { happen, tell } from "../queue.ts";
 import { MOST } from "./food.ts";
 
@@ -50,12 +50,12 @@ export function cash(es: EncSim, s: FallState, uid: EnemyUid, cause: Cause, stay
     foeMark(s, uid).stung = 0;
     showMarks(es, s, uid);
   }
-  foeTakes(es, s, uid, (n * (n + 1)) / 2, FALL_SOURCE, { stopped: false, told: (lost) => tell(es, s, FALL_EV.stung, lost, { who: { e: uid }, cause }) });
+  foeTakes(es, s, uid, (n * (n + 1)) / 2, FALL_SOURCE, { stopped: false, told: (took) => tell(es, s, FALL_EV.stung, took, { who: { e: uid }, cause }) });
 }
 
 export function dazzle(es: EncSim, s: FallState, uid: EnemyUid, cause: Cause): void {
   const e = enemyByUid(es, uid);
-  if (e === null || e.hp <= 0 || es.enc.outcome !== null) return;
+  if (e === null || e.hp <= 0 || es.enc.outcome !== null || foeData(es, e)?.blind === true) return;
   foeMark(s, uid).dazzled += 1;
   holdsStill(es, s, e);
   showMarks(es, s, uid);
