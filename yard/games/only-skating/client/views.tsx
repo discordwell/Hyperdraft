@@ -736,7 +736,7 @@ export function overPictures(m: Told & Pick<Model, "ending">): readonly ScenePic
 type Told = Pick<Model, "obs" | "shown" | "seam"> & { readonly shell?: Pick<Model["shell"], "told"> };
 
 /** What a picture of the story goes by where this browser remembers it was told (the shell's `ShellState.told`): new words are told again. */
-const toldAs = (p: ScenePicture): string => [p.picture ?? "", ...p.lines.map((l) => l.text)].join("|");
+export const toldAs = (p: ScenePicture): string => [p.picture ?? "", ...p.lines.map((l) => l.text)].join("|");
 
 /**
  * The pictures of the road that stand over the page now, those this browser has not been told: the seam's between two

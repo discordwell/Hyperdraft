@@ -157,6 +157,30 @@ describe("Lord Alabaster", () => {
     expect(land.landing.trick!.says).toBe("7 marks on his floor: you lose 7 health, and he goes down. Then he has them filled in.");
     expect(lord(endTurn(game, s, `land:${cloths[0]!.uid}`).state).hp).toBe(FLOOR[1]);
   });
+  // Regression (2026-12-23, by hand): LAND said "he goes down" and "Lord Alabaster stands at 270" in one breath.
+  it("says once where a landing and the marks after it leave him, and that is where he then stands", () => {
+    const s = marked(having(alone(start("a3-boss")), 500, 330), 4);
+    for (const hp of [FLOOR[0], 330 + 4 * LORD.him.hard + 50]) {
+      const at = edit(game, s, (es) => void (es.enc.enemies[0]!.hp = hp));
+      const { words, payload } = viewOf(at).lands[0]!;
+      const after = lord(endTurn(game, at, payload.replace("endTurn:", "")).state).hp;
+      const left = hp - 330 - 4 * LORD.him.hard;
+      expect([after, /stands at (\d+)/.exec(words)?.[1] ?? null, words.includes("he goes down")]).toEqual(left > 0 ? [left, String(left), false] : [FLOOR[1], null, true]);
+    }
+  });
+  // Regression (2026-12-23, by hand): a landing her turn went on after had felled him, and Ride on then said "you lose 9
+  // health, and he loses 720"; she lost the 9, and he stood at 900 of 900.
+  it("is off the floor from the moment he falls, though her turn goes on: the ride says what it costs her and nothing of him", () => {
+    const s0 = fightOf(game, fight("a3-boss"), ["kickflip", "kickflip", ...Array.from({ length: 10 }, () => "brace")], { hp: 90, difficulty: "hard", parts: ["double_set"] });
+    const s = marked(having(alone(s0), 500, 99_999), 9);
+    const land = viewOf(s).lands[0]!;
+    expect([land.goesOn, land.words.includes("his floor")]).toEqual([true, false]);
+    const on = endTurn(game, s, land.payload.replace("endTurn:", "")).state;
+    expect([on.run.hp, lord(on).hp, read(game, on).enc.turn]).toEqual([s.run.hp, FLOOR[1], 1]);
+    expect(viewOf(on).ride.trick!.says).toBe("9 marks on his floor: you lose 9 health. Then he has them filled in.");
+    const after = ride(on);
+    expect([on.run.hp - after.run.hp, lord(after).hp, marks(after)]).toEqual([9, FLOOR[1], 0]);
+  });
   it("goes down for good to the marks on his last floor, and they cost her nothing: the ride says which it will be", () => {
     const on = (floor: number): GameState => edit(game, marked(having(alone(start("a3-boss")), 500), 50), (es) => void ((es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>).spot.trick!.on = [floor, 0]));
     expect([0, 2].map((floor) => viewOf(on(floor)).ride.trick!.says)).toEqual(["50 marks on his floor: you lose 50 health, and he goes down. Then he has them filled in.", "50 marks on his floor, and he goes down for good."]);

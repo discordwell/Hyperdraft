@@ -14,12 +14,12 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { glanceOf } from "../../mechanics/line/glance.ts";
-import { HandFace } from "../hand-face.tsx";
+import { HandFace, cardTop, stampTop } from "../hand-face.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { KINDS, TERM } from "../shape.tsx";
 import { cutName } from "../stickers.ts";
-import { faceOf } from "../table.tsx";
+import { HAND_WORDS, faceOf, pictureLeast } from "../table.tsx";
 
 const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
 const draw = (c: CardFaceView, spine: boolean): string =>
@@ -30,8 +30,20 @@ const cards = Object.entries(game.content.cards).flatMap(([k, def]) =>
   def.type === "junk" ? [] : [{ k, symbols: glanceOf(game, def, 0).line?.symbols ?? [], view: { card: k, tier: 0, type: def.type, name: def.name, cost: 1, rarity: def.rarity, text: cardTextAt({ game, combat: null }, def, 0), upgraded: false, tierMark: tierMark(game, def, 0), upgrade: null } as unknown as CardFaceView }],
 );
 const pinned = (html: string): string | undefined => /data-card-signs="([^"]*)"/.exec(html)?.[1];
-const cut = (html: string): string | undefined => /data-cut="([^"]*)"/.exec(html)?.[1];
+/** A card that says no kind at all pins nothing, and is cut plain by the sheet itself. */
+const cut = (html: string): string => /data-cut="([^"]*)"/.exec(html)?.[1] ?? cutName([]);
 const WORD = { spin: /\bspins?\b/gi, grind: /\bgrinds?\b/gi, hands: /\bhand tricks?\b/gi, flip: /\bflips?\b/gi } as const;
+
+describe("a stamp on a card in hand", () => {
+  // Regression (2026-12-23): the worm's sign lay on the wheel of four cards of five, and nobody could read what they cost.
+  it("lies on the picture whatever the card costs and however many words it has, clear of the wheel under it", () => {
+    const STAMP = 24;
+    for (const h of [170, 190, 200])
+      for (const cost of [0, 1, 2, 3, 4, null]) {
+        expect(stampTop(h, cost) - cardTop(h, cost) + STAMP, `cost ${cost} in ${h}`).toBeLessThanOrEqual(Math.min(...HAND_WORDS.map((w) => pictureLeast(w, h))));
+      }
+  });
+});
 
 describe("a card's kinds by their signs", () => {
   it("cut every card out by what it lays on the line, and stand on its picture where that is more than one", () => {
