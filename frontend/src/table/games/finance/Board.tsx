@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import type { BoardProps } from '../../module';
 import { say } from '../../audio';
+import { read, write } from '../../memory';
 import { Here, type Play } from '../../here';
 import { Choice, Controls, Place, usePlay } from '../../kit';
 import { fetchAll, picture } from './art';
@@ -11,7 +12,7 @@ import { Face } from './Face';
 import { Grave, Hand, Opening } from './Hand';
 import { Breath } from './Breath';
 import { Crash } from './Crash';
-import { layoutOf, street, type Spot } from './layout';
+import { halves, layoutOf, street, type Spot } from './layout';
 import { Bell, Coins, Crowd, Ending, Light, useStruck } from './Life';
 import { Slip, minus } from './signs';
 import { Air, Sky, type Burst, type Stood } from './Sky';
@@ -59,6 +60,22 @@ function Lines({ pairs, under }: { pairs: { from: string; to: string; kind: stri
 }
 
 /** Nobody is seen to have less than no Health: by how much it was too much flies off it. */
+const ATTACKED = 'hyperdraft:finance:attacked';
+/** How one blocks is said at the first attack somebody meets, and never again (the lesson does not come to it): after that the line at
+ *  the top says "They attack", and whoever can step in is lit. */
+export function HowToBlock() {
+  const { board, table, hold } = usePlay<FinanceBoard>(), asked = board.phase === 'block' && table.yours;
+  const [met, setMet] = useState(() => read(ATTACKED, false)), was = useRef(asked);
+  useEffect(() => {
+    if (was.current && !asked) {
+      write(ATTACKED, true);
+      setMet(true);
+    }
+    was.current = asked;
+  }, [asked]);
+  return asked && !met && !hold && !Object.keys(board.attack?.blocks ?? {}).length ? <p className="fi-say">Drag a Trader onto an attacker to block it.</p> : null;
+}
+
 const aliveOf = new WeakMap<FinanceBoard, FinanceBoard>();
 function alive(board: FinanceBoard): FinanceBoard {
   const had = aliveOf.get(board);
@@ -85,7 +102,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
     watch.observe(el);
     return () => watch.disconnect();
   }, []);
-  const lay = useMemo(() => layoutOf(size.w || 1728, size.h || 894), [size]);
+  const lay = useMemo(() => layoutOf(size.w || 1728, size.h || 894), [size]), half = halves(lay, { foe: board.foe.floor.length, you: board.you.floor.length });
   useLayoutEffect(() => { if (own.current) own.current.dataset.open = ''; }, []); // who comes from now on is seen to come
   // What is held is drawn beside the board, not in it, and must be as large there.
   useLayoutEffect(() => own.current?.closest<HTMLElement>('.t-table')?.style.setProperty('--u', `${lay.u}px`), [lay.u]);
@@ -107,7 +124,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   const wasOver = useRef(!!table.over), out = board.you.capital <= 0 || board.foe.capital <= 0;
   const rows = WHO.map((who) => ({ who, zone: play.zone(`${who}.floor`).filter((c) => !out || !stood.current.size || stood.current.has(c.id)) })); // nobody comes after the last blow
   const blocks = blocksIn(board.attack, coming), fights = Object.keys(blocks).length > 0;
-  const floors = ([foe, you]: typeof rows) => ({ foe: foe.zone.map(({ id }) => ({ id, card: drawn(play.card(id)) })), you: you.zone.map(({ id }) => ({ id, card: drawn(play.card(id)) })) });
+  const floors = ([foe, you]: typeof rows) => ({ foe: foe.zone.map(({ id, ghost }) => ({ id, ghost, card: drawn(play.card(id)) })), you: you.zone.map(({ id, ghost }) => ({ id, ghost, card: drawn(play.card(id)) })) });
   /** While the blows fall, while a string of them goes off, and while two become one, everybody keeps the place he had as it began: nobody closes up behind one who has burst in the middle of it, or been taken in. */
   const stand = useRef<{ lay: typeof lay; places: Map<string, Spot> } | null>(null), kept = beat && (fights || beat.kind === 'join' || beat.joined || (burst && burst.ids.length > 1)) && stand.current?.lay === lay ? stand.current.places : null;
   const places = new Map([...street(lay, floors(rows), blocks, board.active), ...kept ?? []]);
@@ -183,7 +200,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       {WHO.map((who) => (
         <Place
           key={who} name={who === 'foe' ? 'street' : 'home'} exact className="fi-half" data-who={who} label={who === 'foe' ? 'Up the street: attack' : 'Your side'}
-          style={{ left: who === 'foe' ? 0 : lay.half.you.x, top: lay.half[who].y, width: who === 'foe' ? lay.W : lay.half.you.w, height: lay.half[who].h }}
+          style={{ left: who === 'foe' ? 0 : half.you.x, top: half[who].y, width: who === 'foe' ? lay.W : half.you.w, height: half[who].h }}
         >
         </Place>
       ))}
@@ -195,8 +212,8 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       <Lines pairs={aims} under />
       <Lines pairs={pairs} />
       {rows.map(({ zone, who }) => zone.map((c, i) => <Trader key={c.id} id={c.id} ghost={c.ghost} spot={places.get(c.id)!} lay={lay} stood={stood} z={places.get(c.id)!.fights ? 13 : (who === 'you' ? 12 : 4) + (i % 2)} />))}
-      {lit && <span className="fi-half-word" style={{ top: lay.half[lit].y + (lit === 'foe' ? 6 : 0) * lay.u }}>{lit === 'foe' ? 'Attack' : 'Call back'}</span>}
-      {board.phase === 'block' && table.yours && !play.hold && !Object.keys(attack?.blocks ?? {}).length && <p className="fi-say">They attack for {force}. Drag a Trader onto an attacker to block it, one to each.</p>}
+      {lit && <span className="fi-half-word" style={{ top: half[lit].y + (lit === 'foe' ? 6 : 0) * lay.u }}>{lit === 'foe' ? 'Attack' : 'Call back'}</span>}
+      <HowToBlock />
       <div className="fi-ledge" />
       <Till pumping={!!air} />
       {!deal && <Grave />}

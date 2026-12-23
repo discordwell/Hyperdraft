@@ -70,6 +70,7 @@ export default defineGame<FinanceBoard>({
   banner: (board) => (board.phase === 'main' ? 'Your turn' : null),
   endMove,
   endWord,
+  pickWord: (move) => ({ block: 'Block', unblock: 'Call back', pick: 'Take it' }[move.kind] ?? move.label), // who and whom is ringed in the street
   lands: (of, has) => landsIn(of as Beat, has ?? 500),
   ends: (steps) => { // the banner falls, the strings are let go (`Ending` in Life.tsx)
     const last = steps[steps.length - 1];

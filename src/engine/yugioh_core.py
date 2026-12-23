@@ -50,6 +50,7 @@ class Card:
     kind: str
     sub: str = "normal"  # monster: normal, effect, flip, fusion, token; spell and trap: normal, quick, continuous, ...
     text: str = ""
+    held: str = ""  # what it says instead while it holds a monster, called {it}
     atk: int = 0
     df: int = 0
     level: int = 0
@@ -411,7 +412,7 @@ def why_no_attack(d: Duel, m: Mon) -> Optional[str]:
     if m.hits >= (2 if "twice" in m.card.tags else 1) + (1 if m.mark == -1 else 0):
         return "It has attacked"
     if d.flags.get(("held", m.id), -1) >= d.turn:
-        return "It cannot attack this turn"
+        return "It is frozen until the end of this turn" if m.tired >= d.turn else "It cannot attack this turn"
     if "own_lock" in m.card.tags and m.card.lock(d, seat, seat, m):
         return "It cannot attack alone"
     for cid, where in d.standing:

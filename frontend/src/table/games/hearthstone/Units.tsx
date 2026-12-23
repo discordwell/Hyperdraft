@@ -1,6 +1,7 @@
 /** What stands in the windows: minions, and the two heroes with their arms. */
 import { useEffect, useRef } from 'react';
 import { Pile, Thing, usePlay } from '../../kit';
+import { hasThings } from '../../kit/acting';
 import { useBaked } from './bake';
 import { useComes, useLate, useSettled } from './doing';
 import { Back, Held } from './Face';
@@ -87,7 +88,7 @@ function Threat({ who, side }: { who: Who; side: Side }) {
 }
 
 export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layout }) {
-  const { card, table, preview, board } = usePlay<Hearthstone>();
+  const { card, table, preview, board, hold, by, sent, asked } = usePlay<Hearthstone>();
   const hero = card(side.hero), power = card(side.power), weapon = side.weapon ? card(side.weapon) : undefined, box = layout.hero[who];
   const can = (id: string) => table.moves.some((m) => m.source === id && m.why_not === null), now = board.active === who;
   const lands = useLate(side.hero);
@@ -114,7 +115,8 @@ export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layo
         <Threat who={who} side={side} />
       </Thing>
       <div className="hs-arms" data-who={who} style={at(layout.arms[who])}>
-        <Thing id={side.power} className="hs-power" data-lit={(who === 'you' ? can(side.power) : !side.power_used) ? '' : undefined} data-used={side.power_used ? '' : undefined} data-out={table.shows?.id === side.power ? '' : undefined}>
+        <Thing id={side.power} className="hs-power" data-lit={(who === 'you' ? can(side.power) : !side.power_used) ? '' : undefined} data-used={side.power_used ? '' : undefined} data-out={table.shows?.id === side.power ? '' : undefined}
+          data-again={hold?.source === side.power && by === 'tap' && !sent && !hasThings(asked) ? '' : undefined}>
           <Pane art={power.art} shape="round" edge={edgeOf(who)} size={layout.phone ? [54, 54] : [100, 100]} />
           <Gem kind="mana" n={power.power_cost} className="hs-cost" label="Mana" />
         </Thing>
