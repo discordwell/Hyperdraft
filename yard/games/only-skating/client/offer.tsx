@@ -60,9 +60,12 @@ export const HELD_RULE = "The next Bailiff hits harder for each gift you hold.";
 /** With either, while three kinds in one line still pays (Act 1): that it pays one debt and no second (price.ts `EACH_ONCE`). */
 export const ONCE_RULE = "Three kinds in one line pays one debt, once.";
 
+/** From Act 2 on, where one feat pays every debt: that each debt wants its own (price.ts `ONE_EACH`). */
+export const TWICE_RULE = "Owe two, and you land it twice.";
+
 /** The lines said beside the offer: the deal until she has taken her first gift, then what the ones she holds change. */
 export function dealLines(g: Pick<Gods, "places" | "seen">, act: number): readonly string[] {
-  const once = featsOf(act).includes("hatTrick") && !g.seen.includes("hatTrick") ? [ONCE_RULE] : [];
+  const once = !featsOf(act).includes("hatTrick") ? [TWICE_RULE] : g.seen.includes("hatTrick") ? [] : [ONCE_RULE];
   return [...(g.places.every((x) => x.blessing === null) ? DEAL_RULE : [HELD_RULE]), ...once];
 }
 
@@ -384,7 +387,7 @@ function Ways(props: { readonly ways: readonly Way[]; readonly god: Kind; readon
   return (
     <span className="row" style={{ columnGap: 6, rowGap: 2, alignItems: "center", flexWrap: props.least === undefined ? "wrap" : "nowrap", flexShrink: 0, minWidth: props.least ?? 0 }}>
       {props.ways.map((w, i) => (
-        <span key={w.feat} className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap" }}>
+        <span key={w.feat} className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap", minWidth: 0 }}>
           {i > 0 && <span>or</span>}
           <WayDrawn way={w} god={props.god} deck={props.deck} px={priceAt(props.wide).px} wide={props.wide} />
         </span>
@@ -428,29 +431,38 @@ function Hers(props: { readonly yours: number; readonly god: Kind; readonly wide
  * too few; struck through once the gods have seen it. In a narrow place a kind she has enough of is its number alone, so
  * four kinds and the Bailiff stand in one line.
  * Regression (2026-12-23, a fresh player's first offer): the tricks her deck lacked were drawn faint, and four grinds of
- * which she held two read as "land 2 grinds".
+ * which she held two read as "land 2 grinds"; and at the last offer "3/4" read as three wanted of the four she had.
  */
 function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck: OfferProps["deck"]; readonly px: number; readonly wide: boolean }) {
   const { way, god, deck, px } = props;
   const order = [god, ...KINDS.filter((k) => k !== god)].filter((k) => way.needs[k] > 0);
   const counted = order.reduce((n, k) => n + way.needs[k], way.others) > DRAWN_MOST;
-  const few = !counted && props.wide && !way.seen && deck[god] < way.needs[god];
+  const few = props.wide && !way.seen ? order.filter((k) => deck[k] < way.needs[k]) : [];
   return (
-    <span data-way={way.feat} {...(way.seen ? { "data-seen": "true" } : {})} style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: counted ? 7 : 2, ...(way.seen ? { opacity: 0.45 } : {}) }}>
+    <span data-way={way.feat} {...(way.seen ? { "data-seen": "true" } : {})} style={{ position: "relative", display: "inline-flex", flexWrap: "wrap", minWidth: 0, alignItems: "center", columnGap: counted ? 7 : 2, rowGap: 2, ...(way.seen ? { opacity: 0.45 } : {}) }}>
       {counted
         ? order.map((k) => (
             <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+              <span>{way.needs[k]}</span>
               <Glyph name={kindGlyph(k)} size={px} />
-              <span>
-                {props.wide || deck[k] < way.needs[k] ? `${Math.min(deck[k], way.needs[k])}/${way.needs[k]}` : way.needs[k]}
-              </span>
             </span>
           ))
         : order.flatMap((k) => Array.from({ length: way.needs[k] }, (_, i) => <Glyph key={`${k}${i}`} name={kindGlyph(k)} size={px} />))}
       {Array.from({ length: way.others }, (_, i) => (
         <Glyph key={`other${i}`} name="otherkind" size={px} />
       ))}
-      {few && <span data-have="" style={{ marginLeft: 4 }}>{`(have ${deck[god]})`}</span>}
+      {few.length > 0 && (
+        <span data-have="" style={{ marginLeft: 4, display: "inline-flex", alignItems: "center", columnGap: 5 }}>
+          <span>(have</span>
+          {few.map((k, i) => (
+            <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+              {deck[k]}
+              {order.length > 1 && <Glyph name={kindGlyph(k)} size={px - 4} />}
+              {i === few.length - 1 && ")"}
+            </span>
+          ))}
+        </span>
+      )}
       {way.seen && <span aria-hidden="true" style={{ position: "absolute", left: -2, right: -2, top: "50%", borderTop: "2px solid currentColor" }} />}
     </span>
   );
