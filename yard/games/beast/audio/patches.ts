@@ -428,12 +428,12 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     chalk(s, 0.8, 0.14, 0.9);
   }, 1),
   // The one who waited at the room's side door comes in: the latch, a dry hinge, the door against the wall, a boot.
-  "door.opens": fx(420, -3, (s) => {
-    latch(s, 0, 0.8);
-    const hinge = s.osc("sawtooth", s.vary(400, 0.04), 0.05, 0.19, 700);
-    s.chain(hinge, s.filter("bandpass", 1500, 2.5), s.swell(0.05, 0.02, 0.12, 0.05, 0.7));
-    thump(s, 0.23, 170, 0.05, 0.7);
-    thump(s, 0.34, 105, 0.07, 0.9);
+  "door.opens": fx(460, -3, (s) => {
+    latch(s, 0, 0.4);
+    const hinge = s.osc("sawtooth", s.vary(210, 0.04), 0.05, 0.17, 370);
+    s.chain(hinge, s.filter("bandpass", 740, 2.5), s.swell(0.05, 0.02, 0.1, 0.05, 0.8));
+    thump(s, 0.21, 150, 0.06, 1);
+    thump(s, 0.36, 95, 0.08, 1);
   }, 2),
   // A cell set down in its place: the weight of it on the floor, and its frame settling.
   "cell.sits": fx(420, -5, (s) => {

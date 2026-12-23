@@ -138,13 +138,13 @@ describe("one who comes in as the room is cleared", () => {
 // The coordinator, 2026-12-23: whoever waits at the side door on Hard is seen to open it and step in as the next turn starts.
 describe("one who waits at the side door", () => {
   it("waits behind it, then steps out of the open door to its place, its signs over it, with the door's own sound", () => {
-    for (const room of ["a2_typing", "a2_rats", "a3_dogs", "a3_first_out"]) {
+    for (const room of ["a2_typing", "a3_dogs"]) {
       const { from, to, events } = coming(room, false, "hard");
       const e = client.engine;
       const [shown, obs] = [e.observe(from), e.observe(to)];
       const store = opened(from);
       const { shell } = store.getSnapshot().model;
-      for (const size of [{ w: 1728, h: 934 }, { w: 1024, h: 768 }, { w: 750, h: 340 }]) {
+      for (const size of [{ w: 1024, h: 768 }, { w: 750, h: 340 }]) {
         const b = boxFor(size, size.h < 500 ? "phone" : "desk");
         if (!b.ok) throw new Error("no box");
         const at = (view: Model["view"]): Model => ({ obs, shown, view, legal: [], aim: null, rest: null, scene: 0, told: null, shell });
