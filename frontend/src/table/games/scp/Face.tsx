@@ -42,7 +42,7 @@ export function Numbers({ card }: { card: Card }): ReactNode {
 }
 
 /** What closing a door takes, beside its strength: on its card and where it stands. */
-export const Closes = ({ at }: { at: number }) => <span className="scp-door-price"><Sign is="coin" />{at}</span>;
+export const Closes = ({ at }: { at: ReactNode }) => <span className="scp-door-price"><Sign is="coin" />{at}</span>;
 
 export const KIND_WORD: Record<Card['kind'], string> = {
   monster: 'Monster', door: 'Door', post: 'Post', order: 'Order', trap: 'Trap', crew: 'Crew', gear: 'Gear', job: 'Job', boss: 'Leader',

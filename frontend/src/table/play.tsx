@@ -19,6 +19,7 @@ import type { Table } from './useTable';
 import { agreed, changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
 import { against, ahead, type Asked, type Promised } from './kit/foreseen';
 import { landingOf, type Drawn } from './kit/motion';
+import { toldAt } from './kit/signs';
 import { NONE, TABLE, answer, can, endMoveOf, hasThings, isUse, loneOf, marksOnly, nearOf, openTo, place, question, refusalOf, refusedAt, replying, standingOf, stopOf, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
 /** All that is still being shown is what the person's own last move did: nobody has to see that out to make the next. */
@@ -745,6 +746,12 @@ export function PlayProvider({ game, table, children, strip, over }: {
         timer = setTimeout(() => requestAnimationFrame(() => {
           if (id === null || !isCard(id) || pressed.current !== press || press.pulled) return;
           pressed.current = null;
+          const over = press.hand ? null : toldAt(mount.closest('.t-table') ?? mount, press.x, press.y, true, isCard);
+          if (over && ('sign' in over || over.id !== id)) { // a sign that lets the finger through to it, or the plate of the one beside it
+            if ('sign' in over) look('', true, over.sign);
+            else look(over.id, true, over.at);
+            return;
+          }
           opened = { press, before: live.current };
           if (live.current.hold?.source === id || !live.current.hold) drop(); // what is taken up waits while something else is read
           look(id, true);

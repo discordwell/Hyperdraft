@@ -10,6 +10,7 @@ import { Curtained } from './Suspects';
 import { beat, goesOn, lands, leaves } from './sent';
 import { TERMS, aboutCard, cause, tell } from './words';
 import { Uses, usesOf } from './Uses';
+import { withSigns } from './manual';
 import type { Card, Scp } from './types';
 import lesson from './lesson.json';
 import './scp.css';
@@ -51,6 +52,7 @@ export default defineGame<Scp>({
   says: (_card, where) => (where === 'hand' ? ['name'] : []),
   plain: ['heat', 'lie', 'burn', 'burns', 'laid', 'locked up', 'lock it up', 'closed', 'wrecked', 'office'], // what the two pages are about, and what the house shows
   about: aboutCard,
+  signs: withSigns,
   uses: (card) => usesOf(card).length > 0 && <Uses of={card} />,
   calmDeck: true,
   intro: [

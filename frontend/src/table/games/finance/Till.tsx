@@ -7,7 +7,8 @@ import type { Move } from '../../types';
 import { pumped } from './blow';
 import { strokeCoin } from './Life';
 import { RESTS_MS, STILL_PX, downBy, laidOn, moved, rested } from './pull';
-import { Crate, Fitted, Scraps, Slip, minus } from './signs';
+import { Crate, Fitted, Slip, minus } from './signs';
+import { Discard } from './Street';
 import TERMS from './terms.json';
 import type { FinanceBoard } from './types';
 
@@ -153,7 +154,7 @@ export function Till({ pumping }: { pumping: boolean }) {
         <small data-now={pay ? '' : undefined}>{says('cash', pay ? 'Pay back' : 'Cash')}</small>
       </Place>
       <Pile of="you.library" label="Your library" className="fi-pile"><Crate />{board.you.library === 0 && <span className="fi-dry" title={`With no card left to draw you lose ${board.you.empty_draw_costs} Capital`}><Slip>{minus(-board.you.empty_draw_costs)}</Slip></span>}</Pile>
-      <Pile of="you.discard" label="Your discard" className="fi-pile"><Scraps /></Pile>
+      <Discard who="you" />
       <Place name="pump" exact meant className="fi-pump" label="Borrow" title="A Trader laid on it takes 1 Debt: 1 Cash now, and 1 more Attack. Each pull down is 1 Debt more." data-pumping={pumping && !n ? '' : undefined}>
         <Fitted name="handle" className="fi-handle" /><Fitted name="pump" />
         <small data-now={air ? '' : undefined}>{says('pump', 'Borrow')}</small>

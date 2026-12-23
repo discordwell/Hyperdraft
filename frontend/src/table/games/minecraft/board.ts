@@ -93,6 +93,9 @@ export const wakes = (side: Side): boolean => side.bed !== null && typeof side.k
 export const other = (who: Who): Who => (who === 'you' ? 'foe' : 'you');
 export const MOBS = new Set<Kind>(['folk', 'monster']);
 
+/** A torch has no numbers: one hit puts it out. */
+export const bare = (card: McCard): boolean => card.name === 'Torch';
+
 /** A card a preview may leave half said: only one with a name is drawn. */
 export const known = (card: unknown): card is McCard => typeof (card as McCard | undefined)?.name === 'string';
 /** Blows itself up as it strikes: from the contact on there is nothing left of it. */
