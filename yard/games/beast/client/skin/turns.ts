@@ -4,7 +4,8 @@ import { ENDS, moveOf } from "../turns.ts";
 
 // What the two pages do as one becomes the next (turns.ts), on the names the shell gives both ends on the root while a page
 // turns (docs/yard/shell/turns.md). The page he leaves (`old`) is a picture over the page he comes to (`new`), which is live
-// and moves by nothing but what costs no drawing. Between the two is the dark of the page's own ground.
+// and moves by nothing but what costs no drawing. Between the two is the dark of a room with its lights off.
+const DARK = "#07120f";
 const MOVES: Readonly<Record<Move, { readonly ease: string; readonly old: string; readonly new: string }>> = {
   // The two pages side by side, and the view goes from one to the other: slow, very fast, slow, and a hair too far.
   swing: {
@@ -66,7 +67,7 @@ export function turnsCss(): string {
       }
   const dressed = [...at].map(([m, pages]) => {
     const root = `html:is(${pages.join(", ")})`, by = (p: "old" | "new"): string => `beast-${m}-${p} var(--turn-ms) ${MOVES[m].ease} both`;
-    return `${root}::view-transition-old(root) { animation: ${by("old")}; mix-blend-mode: normal; }\n${root} [data-region="app"] { animation: ${by("new")}; }`;
+    return `${root}::view-transition-old(root) { animation: ${by("old")}; mix-blend-mode: normal; }\n${root} [data-region="app"] { animation: ${by("new")}; }\n${root} body { background: ${DARK}; }`;
   });
   return [...frames, ...dressed].join("\n");
 }
