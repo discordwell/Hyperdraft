@@ -848,17 +848,27 @@
     "hit": "his round head has popped straight up off his shoulders and hangs in the air above the scarf, its pebble eyes and its mouth wide open; the sunshade is blown inside out, lumps of snow fly off his middle, and the washtub tips back with a splash of water over its edge"
    }
   },
+  "committee_man": {
+   "name": "Committee Man",
+   "like": "imp",
+   "who": "Committee Man, who sits on the board of the Devil's steelworks, and the board has voted to stop her",
+   "look": "A stout, very important imp in the shape of an egg: a huge belly carried out in front, narrow shoulders, short legs. Down to the knees he is a gentleman and below them a steelworker: under his fine tailcoat his trousers are stuffed into heavy iron-capped foundry boots. He has a round bowler hat with two small horns up through it, a long sharp nose, one round pale blue eyeglass on a cord, and a huge white moustache whose two points stick out past his cheeks. In one fist he holds his gavel upright, and it is as big as a sledgehammer: a thick square block sawn off a railway tie, bound with two pale steel hoops, on a long handle. It is read by its silhouette: an egg with a bowler on it and a great block held up before it. His skin is greyish pink, his tailcoat dusty sage green, hat, trousers and boots slate blue, shirt bone white, gloves and gavel cool cocoa brown; his waistcoat, stretched tight over the belly, and his hatband are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "poses": {
+    "idle": "standing very upright with his belly out and his boots planted wide, chin up, looking down his nose through the eyeglass, the great gavel held up before him in one fist, the other thumb hooked in his waistcoat",
+    "attack": "calling the meeting to order: with both hands he has brought the gavel down from over his head, and the great block lands flat at screen-left with a lemon-white flash and a ring of short sparks; he is bent double over his belly behind it, both boots jumped off the ground with the force of the blow, coat-tails and moustache flung up, the eyeglass still in place",
+    "hit": "he rocks back on his heels with both arms shot straight up over his head, as if he voted for it, the gavel still in one fist; the bowler has jumped off his horns, the eyeglass has popped out and swings on its cord, his moustache stands straight up, and one steel button has flown off the waistcoat"
+   }
+  },
   "company_town": {
    "name": "The Company Town",
    "like": "train",
    "wide": true,
-   "who": "a whole works town on wheels",
-   "look": "The Company Town, a whole works town on wheels, side-on in exact profile facing screen-left: three sheds with peaked slate roofs in a row on one long chassis banded in deep cool raspberry pink, each shed with a row of round-topped windows lit pale blue, tall pale steel chimneys with raspberry bands, a lemon loudspeaker horn at each end, rolling on three great iron wheels as tall as the sheds; in the hub of each of the two biggest wheels an ox is seen walking the wheel. No face anywhere",
+   "who": "The Company Town, the Devil's whole steelworks town, got up on wheels, since to stop her is now its only order",
+   "look": "A town of works sheds on one long chassis, side-on, half again as long as tall. Three sheds stand in a row, each with a peaked slate roof, one round lemon lamp in its gable and four round-topped windows lit pale blue. Behind the roofs rise four fat round chimneys, two tall, two short, each with a thick rim and one broad band. At either end a loudspeaker horn sticks straight out, a cone of cool, greenish lemon yellow with a wide slate mouth. Under one long riveted girder go two enormous iron wheels, each as tall as sheds and chimneys together, and a small spoked wheel between them. The great wheels are treadmills: a broad rim set with pale blocks, thin spokes, a lemon hub, and in each one big thin ox walking toward screen-left, pale grey in front, black-and-white behind. It is read by its silhouette: three gables and their chimneys on two huge wheels. No face. Walls slate blue, chimneys pale steel; girder, chimney bands and eaves are deep raspberry pink, a cool bluish pink and never scarlet.",
    "poses": {
-    "idle": "rolling along toward screen-left, white steam rising from its chimneys, its windows lit pale blue",
-    "attack": "the contact frame of a blast: every chimney blowing a big puff of pale blue smoke at once, its windows flaring lemon-white, its loudspeakers turned toward screen-left",
-    "hit": "struck from screen-left: rocked back on its great wheels, its chimneys knocked askew, its windows gone dim",
-    "contact": "the contact frame of a delivery: a wide door in the side of its front shed flung open and a small new works machine on rail wheels rolling out of it down a short ramp toward screen-left, white steam puffing from every chimney"
+    "idle": "rolling along level toward screen-left, the chimneys upright, both oxen in the middle of the same slow step",
+    "attack": "a broadside: all four chimneys have tipped forward together toward screen-left like the barrels of guns, and each has fired, a lemon-white flash and one round pale blue puff at every mouth; out of the foremost flies one big ball of white-hot slag. All the windows blaze lemon-white. The great wheels, the oxen and the girder stay in the same place",
+    "hit": "the whole town rocked back on its back wheel, the front wheel just off the ground; the three roofs jolted askew, the chimneys leaning every way and one short one hopped up out of its place, the windows gone dark, the front horn bent upward; both oxen have stopped dead and look out between the spokes, not at all sorry"
    }
   },
   "cow_tipper": {
@@ -872,6 +882,18 @@
     "hit": "tipped over the other way: he topples backward toward screen-right as stiff as a plank, on his heels, his toes up and his arms still folded, the little hat left hanging in the air where his head was, one eye open"
    }
   },
+  "coyote": {
+   "name": "Coyote",
+   "like": "animal",
+   "wide": true,
+   "who": "Coyote, as big as a pony, one of those who live off the edge of a herd and ride on the roofs of other people's trains",
+   "look": "A rangy prairie coyote with long thin legs, a narrow body, high shoulder blades and a thick ragged ruff, a bushy tail as big as its body, and two huge pointed ears, each as long as its head. Its muzzle is long and sharp, its lemon-yellow eyes narrow and sly. It has never paid for a journey: like any tramp who rides the freight cars it wears a big tattered kerchief knotted round its neck, the two ends flying, and through the knot, where a dog has its tag, is stuck a thick pale steel coupling pin with a ring at its top, gnawed out of the last train. It is read by its silhouette: two huge ears, a long low back, a great brush of a tail. Its coat is a cool cocoa brown, darker in a few big tufts along the back; chin, chest, belly, paws and the tip of the tail are bone white, its nose slate; the kerchief is deep raspberry pink, a cool bluish pink and never scarlet.",
+   "poses": {
+    "idle": "at a quick low trot, as along the ridge of a roof, all four paws close together under it and the back a little humped, the head low and level before high shoulders, the lips just lifted off its teeth, the tail straight out behind",
+    "attack": "a leap: flat out in the air, fore legs reaching far ahead, hind legs stretched far behind, the back one long low line, the head thrust forward and the jaws wide open, all teeth, the ears laid flat back, the kerchief and the great tail streaming straight out behind. No sparks and no flash",
+    "hit": "it is knocked back on its haunches, fore paws scrabbling in the air, head flung up and round, jaws open in a yelp, one ear up and one bent down over an eye that is quite round, the tail blown up over its back like a bottle brush, the coupling pin jumped out of the knot into the air"
+   }
+  },
   "devil_aboard": {
    "name": "The Devil",
    "like": "devil",
@@ -881,6 +903,18 @@
     "idle": "strolling forward, very upright, one long leg set out before the other, one hand in his trouser pocket, the coupling pin hanging by its ring from the first finger of the other, looking down his nose at what is ahead",
     "attack": "the kick: one long leg swung up and the heel of the boot driven forward and down toward screen-left, with a sharp lemon-white flash at the heel; he leans back from it quite at his ease, one hand still in his pocket, the coupling pin swung out level on his finger, the coat-tails cracking behind him",
     "hit": "knocked back a step and bent at the waist, the coat blown forward and wrapped round his knees, one hand clapped on the crown of his hat between the horns, the coupling pin flown off his finger into the air; for once his eyes are wide open"
+   }
+  },
+  "drover": {
+   "name": "The Drovers",
+   "like": "animal",
+   "wide": true,
+   "who": "The Drovers, the enormous riders who drive the Devil's herds down the long road to the pens, as once they drove her",
+   "look": "Three enormous riders painted as one figure, a close wedge: the leader large in front, two smaller ones behind his shoulders. They rise out of one long low bank of cloud, which hides their horses from the chest down. The cloud is part of the figure, solid, a few big round billows with the same plum contour, trailing behind in three points. Each rider is all hat and coat: a wide flat-brimmed hat with two bone horns through it, a long coat spreading like a hill, and between collar and brim no face, only slate shadow and two narrow lemon-yellow eyes. Each has one arm raised with a stock whip, its lash one bold curve over his hat. Before them three heavy horse heads, ears laid back. It is read by its silhouette: three wide hats and three curved whips over one rolling bank of cloud. The coats are slate blue, hats, horses and cloud pale grey-green, the cloud the palest; hatbands and the long scarves streaming out behind them are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "poses": {
+    "idle": "the whole wedge rolling on toward screen-left, the riders leaning into it, whips up, the scarves and the points of the cloud streaming back toward screen-right",
+    "attack": "a stampede: the three whip arms have come down together and the three lashes crack forward to one place at screen-left, with a sharp lemon-white flash there; and under the horses the front of the cloud has heaved itself up into the shape of charging cattle, two huge horned heads of cloud, lowered, running out ahead of the riders. Scarves straight back",
+    "hit": "the wedge is thrown back, the horses' heads flung up, the front billows of the cloud blown to rags, the whips flying loose in curls; the leader's hat has been knocked up off his high collar, and there is no head under it, only a curl of pale cloud with two round, startled lemon-yellow eyes in it"
    }
   },
   "drum": {
@@ -945,13 +979,12 @@
    "name": "The Hangman Express",
    "like": "train",
    "wide": true,
-   "who": "a rival steam locomotive and its driver",
-   "look": "The Hangman Express, a rival steam locomotive and its coal tender, side-on in exact profile facing screen-left: a long Gothic nineteenth-century locomotive of glossy charcoal slate, with a tall ornate stack, a square headlamp with a round lemon-white lens, a slanted cowcatcher, small pointed finials on its domes, five big spoked driving wheels painted a deep cool raspberry pink with pale steel rims, and an open cab under a roof held up by a row of slim pointed arches; a low tender heaped with coal behind it. In its cab stands its driver, the Hangman, a tall thin devil in a long charcoal coat and a tall charcoal hat with a raspberry band, holding a raspberry ledger. It carries no noose anywhere. No face on the smokebox, no legs",
+   "who": "The Hangman Express, the Devil's own breakdown train, sent to bring back what was stolen, a carriage at a time; the Hangman drives it",
+   "look": "A tall, thin, churchlike engine and its tender, facing screen-left: the lamp like a church window, the finials on lamp, stack, domes and roof, the arched ribs along the boiler, the four big wheels on one long rod and the two small ones before them, the open footplate under its peaked roof, the low tender of coal. Two things are new. Over its cowcatcher lies a slanting plate. And it has its driver, the Hangman: an immensely tall, thin imp in a long slate-blue coat and a stovepipe hat, a lilac-grey face, a chin like a spade and narrow lemon-yellow eyes. He is far too tall for his own roof, so he stands before its first post, close behind the last dome, and rises over the boiler from the waist up, his hat higher than the roof. Against his chest he holds a thick ledger. No face on the engine. The iron is slate, ribs, finials, rod and rims pale steel, the lamp lemon-white; wheels, slanting plate, ledger and hatband are deep raspberry pink, a cool bluish pink and never scarlet.",
    "poses": {
-    "idle": "running at full steam toward screen-left, a plume of white steam trailing back from its stack, its driver standing in the cab with his ledger",
-    "attack": "the contact frame of a charge: surging forward toward screen-left with a great plume of white steam from its stack, its driver leaning into the run",
-    "hit": "struck from screen-left: rocked back on its wheels, the steam from its stack knocked flat, its driver thrown back against a post of the cab",
-    "contact": "the contact frame of the theft: at full steam toward screen-left, its whistle blowing a long plume of white steam, its driver leaning far out of the cab with one long arm pointing back toward screen-right at the car he means to take, his ledger open in the other hand"
+    "idle": "level on its wheels, the Hangman upright and quite still in his place, looking down his nose toward screen-left over the top of the ledger, one long finger between its pages",
+    "attack": "a charge: the engine level and in the same place, white steam blasting up out of its stack and streaming back over the roof, a hard lemon-white flash where the slanting plate strikes, low at screen-left; the Hangman leans far out over the boiler, one long arm pointing toward screen-left at what he means to have, his coat streaming back, the ledger clapped under his other arm",
+    "hit": "the whole engine rocked back a little, its front wheels just off the line and the tender low; the Hangman is thrown back against the first post of the roof with both long arms up, his stovepipe hat knocked into the air off two small horns and a quite bald head, the ledger flying open out of his hands with three loose white sheets"
    }
   },
   "hangmans_widow": {
@@ -993,13 +1026,12 @@
    "name": "Hook Car",
    "like": "train",
    "wide": true,
-   "who": "the Hangman Express's crane car",
-   "look": "The Hangman Express's crane car: a flatcar with a tall pale steel lattice crane at its back end, its long jib raised toward screen-left, a big spoked winch wheel at its foot and a smaller pulley at the jib's top, and a heavy pale steel hook hanging from the jib's end on a short raspberry block; the crane's base is banded in deep cool raspberry pink. A hook, never a noose",
+   "who": "Hook Car, the Hangman Express's breakdown crane, which lifts the last carriage off a train and keeps it",
+   "look": "A railway crane on a flatcar of its own, side-on. The car is a bare deck of ash-grey planks on a slate iron frame and two small four-wheeled trucks. On its back half, toward screen-right, stands the crane: a round-cornered housing with one small window lit lemon-white, a big spoked winch wheel on its near side, and behind it a stout two-legged frame with a small spoked pulley on top. From the housing the long jib climbs toward screen-left, out over the front of the car: two thick pale steel rails with big triangles between them, and at its very end a spoked pulley nearly as big as the winch wheel; under this, on two short bars, hangs a square block with one enormous pale steel hook, open toward screen-left. One straight thick stay joins the two pulleys. It is read by its silhouette: one long slanting arm over a low flat car, a great hook at its end. No face, nobody aboard. The housing, the block and one stripe along the car are deep raspberry pink, a cool bluish pink and never scarlet.",
    "poses": {
-    "idle": "at rest on its line, the jib raised high toward screen-left and the big hook hanging open",
-    "attack": "the contact frame of a swing: the jib swung low and forward toward screen-left at full reach, the hook thrust out ahead of it",
-    "hit": "struck from screen-left: the crane rocked back, its jib thrown up and back, the hook swinging wild",
-    "contact": "the contact frame of the grab: the jib swung far out toward screen-left and down, the big hook dropped low and closed hard round a car's coupling just out of the picture, the cable drawn taut, lemon-white sparks at the hook's point"
+    "idle": "level on its wheels, the jib raised high toward screen-left, the great hook hanging still and open under its end",
+    "attack": "the grab: the jib has swung down until it lies nearly level and reaches far out past the front of the car toward screen-left, and the great hook, tipped forward under its end, bites there with a hard lemon-white flash at its point; the stay is stretched straight, the winch wheel spins. The car and its wheels stay in the same place",
+    "hit": "the crane is knocked back on its car: the jib thrown up until it stands nearly upright, block and hook swung right up over its end toward screen-right, the housing tilted on the deck with its window gone dark, two bolts flying, the car's front wheels hopped just off the line"
    }
   },
   "mail_engine": {
@@ -1097,6 +1129,18 @@
     "hit": "the pony sits back hard on its haunches, fore legs braced stiff before it, its kerchief slipped down off a startled nose; the rider is thrown back in the saddle with his hat jumped off his horns, and his own loop has come down over him and pulled tight, both arms pinned to his sides, the loose end of the rope curling up in the air; over his kerchief his eyes are quite round"
    }
   },
+  "rail_gang": {
+   "name": "The Rail Gang",
+   "like": "train",
+   "wide": true,
+   "who": "The Rail Gang, the steelworks' own track crew, sent up the line to spike it shut in front of a stolen train",
+   "look": "One low hand car, a bare deck of thick planks on four small iron wheels, and on it, close behind one another, three burly track hands, the foremost the biggest. All three are of one make: a heavy head with pointed ears sunk between the shoulders, two short bone horns, small tired lemon-yellow eyes, a wide jaw, a thin barbed tail, rolled-up sleeves, overalls with braces, nailed boots, and a hard round hat with one small lamp on its front. Each holds a long sledgehammer, the three of them at three heights, as in a work song. On the deck's front end stands a small open keg of thick railway spikes. It is read by its silhouette: three hats in a row on one low car, three hammers rising behind one another like a stair. Skin dark slate grey, overalls slate blue, shirts bone white, planks ash grey, wheels, spikes and hammer heads pale steel; the hats a cool, greenish lemon yellow; their neckerchiefs and one stripe along the car are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "poses": {
+    "idle": "the car level on its wheels, its front toward screen-left; the three lean into the run with bent knees, all looking ahead, the first one's hammer low before him, the second's level at his shoulder, the third's high over his head",
+    "attack": "spiking the line shut: the first man has brought his hammer down with both hands, from full height, on the head of one thick spike at the car's front end, low at screen-left, with a flat burst of lemon-white sparks; the second's hammer is halfway down behind it and the third's still straight up, so that the three blows follow one another like the spokes of one wheel. The car stays level",
+    "hit": "the car has stopped dead, its front wheels hopped up off the line; the three have gone over backward one against the other like dominoes, the last sitting on the end of the deck with the second in his lap, their mouths open, the lemon hats jumped up off their horns, the hammers pointing every way, the keg upset and three spikes in the air"
+   }
+  },
   "ramrod": {
    "name": "The Ramrod",
    "like": "animal",
@@ -1107,6 +1151,17 @@
     "idle": "trotting, one forefoot lifted, the ram's head level, the rider bolt upright with the rod dead level at his side and his eyes straight ahead",
     "attack": "the thrust: the ram has butted forward with its head down and its forefeet planted, and the rider, still bolt upright, has driven the rod through his fists, so that its front head strikes far out toward screen-left with a sharp lemon-white flash; the other head sticks out behind, just past the tail",
     "hit": "the ram sits back hard on its haunches with its forelegs braced, and the rider tips over backward all in one piece, stiff as a plank, his knees still bent as if he sat in the saddle, the rod still held level in his fists, the whistle popped out of his mouth into the air"
+   }
+  },
+  "repo_man": {
+   "name": "Repossessor",
+   "like": "imp",
+   "who": "Repossessor, who climbs aboard because the engine is the Devil's, and he has the papers to take it back",
+   "look": "A thin imp made of angles, always in mid-stride, his long legs open like a pair of compasses. His sharp face points down like a blade under a hard slate hat with a tall flat crown and a narrow brim, two small horns up through it; his lemon-yellow eyes are half shut, having heard every excuse. He wears a bone-white raincoat, belted tight, its collar up and its skirts flying behind him in two points, a narrow tie. At arm's length before him he holds one large blank white sheet with a great round wax seal at its foot. On his hip hangs a fat satchel gaping with papers, and out of it stick two long pale steel handles: a pair of pliers such as cattle get their ear tags with, but as long as his arm. He tags carriages. It is read by its silhouette: a pair of compasses in a hat, a sheet before it, a satchel behind. His skin is lilac grey, trousers, belt and shoes slate blue, satchel and gloves cool cocoa brown; hatband, tie and seal are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "poses": {
+    "idle": "in the middle of one very long stride, body upright and stiff, the sheet thrust out at arm's length toward screen-left, his other hand resting on the handles of the pliers in the satchel",
+    "attack": "tagging a carriage as one tags a cow: he has pulled out the long pliers and snaps them shut with both hands, low at screen-left, on the neck of one huge blank raspberry ear tag, as broad as his chest, with a sharp lemon-white flash where the jaws meet; he leans into it over a deeply bent front knee, the sheet held in his teeth, his coat skirts flying straight out behind",
+    "hit": "he is knocked back on one heel, the other long leg kicked up high before him; the satchel has burst open and four white sheets whirl up behind it, and his own sheet, seal and all, has slapped flat across his face, so that he has been served himself; both hands grope for it and the hat tips off behind"
    }
   },
   "rodeo_clown": {
@@ -1120,6 +1175,17 @@
     "hit": "he has ducked down inside his barrel: above its top edge show only the tips of two horns, two tufts of hair and the tiny hat jumped up in the air, with the fingers of two white gloves gripping the edge; below it his long shoes kick up at the toes as the barrel rocks back on its heel"
    }
   },
+  "rustler": {
+   "name": "Rustler",
+   "like": "imp",
+   "who": "Rustler, a cattle thief, for whom a train full of cattle with no owner aboard is an open gate",
+   "look": "A long, loose-limbed imp who goes low and on his toes, as thieves go. A big hat with a dented crown is pulled down to his eyes, its brim long and pointed in front, two small horns up through it. A kerchief is tied over his nose and mouth, so that only two narrow lemon-yellow eyes show, and its one long end flies out behind him like a banner. He wears a short open coat with two flapping tails, a waistcoat, big gloves and tall soft boots, and carries a pale steel crowbar as long as his leg, bent to a claw at its end. At the back of his belt hang a coil of thick rope and a big pale steel cowbell with a rag stuffed in its mouth, so that nobody hears him coming. It is read by its silhouette: one long low lunge, a crowbar before it and a banner behind. His skin is lilac grey, his coat and the rag bone white, his sleeves sage green, waistcoat and trousers slate blue, hat, gloves and boots cool cocoa brown; kerchief and hatband are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "poses": {
+    "idle": "stealing along at a run in one very long, low stride, the front knee bent deep, the back leg stretched far out behind, the crowbar held upright close before him in one fist, his eyes fixed ahead under the brim",
+    "attack": "prying: he has driven the claw of the crowbar in low at screen-left and hangs on its other end with both fists and all his weight, so that the bar bends; a hard burst of lemon-white sparks at the claw, and nothing else there. His front boot is braced against the pull, his back leg kicks up behind him, and the end of the kerchief whips up over his hat",
+    "hit": "he reels back on his heels with both arms flung wide, the crowbar spinning up out of his hand and the hat jumped off his horns; the rag has popped out of the cowbell, and the bell swings up on his belt and rings for everybody to hear, while he looks round at it in horror"
+   }
+  },
   "sawyer": {
    "name": "Sawyer",
    "like": "animal",
@@ -1129,6 +1195,17 @@
     "idle": "sitting up with both hands on the timber and its cheeks full, chewing, one eye on the thin place",
     "attack": "the last bite: its teeth have snapped shut right through the thin waist of the timber with a lemon-white flash, the top half has broken off and is toppling away toward screen-left, five big pale chips are in the air, and the flat tail is slapped down hard behind",
     "hit": "bowled over backward onto its own flat tail, feet in the air, its mouth open and a big puff of pale chips blown out of its cheeks, the cap off in the air with its pencil; the timber, still in one piece, has been knocked slanting out of its hands"
+   }
+  },
+  "tie_burner": {
+   "name": "Tie Burner",
+   "like": "imp",
+   "who": "Tie Burner, who burns the ties out of the line ahead of her, so that it ends before the rim does",
+   "look": "A big man bent forward under the load on his back. His whole head is inside a thick leather hood, round on top, two short horns through it, that comes down to a blunt point on his chest: no face, only two big round pale blue eyepieces in one broad frame, and three short slits. On his back, higher than his head, he carries a fat iron kerosene drum with a round cap, a plain round gauge and one broad band. His torch is a railway tie: a thick square beam as long as his leg, one pale steel spike still in it, held in both fists and burning at its front end in four tall tongues of pale blue flame with lemon-white hearts. He wears a heavy apron and huge boots. It is read by its silhouette: a round hood, a drum higher than it behind, a burning beam before. Hood and sleeves are bone white, apron and tie cool cocoa brown, drum, trousers and boots slate blue, gloves deep plum; the frame of the eyepieces and the band round the drum are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "poses": {
+    "idle": "planted square across the way with his knees bent, leaning forward, the burning tie held low before him in both fists, its flames standing up at screen-left as high as his chest, the hood turned straight ahead",
+    "attack": "a fire brand: he thrusts the burning end of the tie down and out at screen-left with both fists, as one sets a branding iron, his whole weight behind it over a deeply bent knee; where it lands a broad fan of pale blue flame with a lemon-white heart bursts up as high as his hood, blowing his apron flat back against his legs, the drum tipped up on his back",
+    "hit": "a hot foot: he hops backward on one boot and holds up the other, whose toe is alight with one small pale blue flame, and both round eyepieces stare down at it; the burning tie is knocked up over his shoulder in one fist, its flames blown flat backward, his other arm flung out, the drum swung askew on his back and the cap popped off it"
    }
   },
   "town_model": {
@@ -1884,9 +1961,19 @@
    "char.car_full_freight.idle": "a327629a9655",
    "char.car_headbutt.attack": "afd25104a781",
    "char.car_headbutt.idle": "8651629f45f2",
+   "char.committee_man.idle": "e8ef872b681c",
+   "char.company_town.idle": "dcde21ad2d13",
+   "char.coyote.idle": "52050dc62941",
+   "char.drover.idle": "19b26c43c665",
+   "char.hangman.idle": "4dedb5934245",
+   "char.hook_car.idle": "e22c7c7670e7",
    "char.outrider.attack": "15d85990d14d",
    "char.outrider.hit": "875a913c7182",
    "char.outrider.idle": "29cd46d04d21",
+   "char.rail_gang.idle": "4ba6095069b8",
+   "char.repo_man.idle": "a04954662b36",
+   "char.rustler.idle": "b85e891e0c81",
+   "char.tie_burner.idle": "e065946e3e79",
    "char.yard_bull.attack": "ad3a2781a1d4",
    "char.yard_bull.hit": "204189da14ff",
    "char.yard_bull.idle": "5c84376b2aec",

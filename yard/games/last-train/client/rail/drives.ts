@@ -32,7 +32,7 @@ const MOUTHS: Readonly<Record<string, readonly [number, number]>> = {
   "enemy/hangman": [0.44, 0.26],
   "enemy/hangmans_widow": [0.42, 0.24],
   "enemy/mail_engine": [0.38, 0.45],
-  "enemy/company_town": [0.46, 0.55],
+  "enemy/company_town": [0.46, 0.68],
   "enemy/turntable": [0.4, 0.6],
   "enemy/slag_ladle": [0.42, 0.72],
   "enemy/gun_car": [0.42, 0.72],
