@@ -335,8 +335,8 @@ export const FOE_EXAMPLES: readonly ModuleExample[] = [
       play("ButtA", "Drovers"),
       { expect: [{ check: "incoming", is: STAMPEDE }] },
       end(["ButtB", 1]),
-      // This pass the Headbutt carriage hits them first thing: their next hit shows, 1 harder with their Strength.
-      { expect: [{ check: "enemyHp", enemy: "Drovers", is: DROVERS - BUTT - 2 * BUTT_CAR }, { check: "incoming", is: TURNED + 1 }] },
+      // This pass the Headbutt carriage hits them first thing: their next hit shows, harder by the Strength of their first move.
+      { expect: [{ check: "enemyHp", enemy: "Drovers", is: DROVERS - BUTT - 2 * BUTT_CAR }, { check: "incoming", is: TURNED + FOES.drover.cycle[0]!.grow! }] },
       end(),
       // 1 Drag: the one carriage sits out, nothing hits them this turn, and the smoke hides them again.
       { expect: [sits(1, "drag"), { check: "enemyHp", enemy: "Drovers", is: DROVERS - BUTT - 2 * BUTT_CAR }, { check: "intent", actor: "Drovers", is: "none" }, { check: "incoming", is: 0 }] },

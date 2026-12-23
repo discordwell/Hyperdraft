@@ -29,16 +29,16 @@ export const ACT3_FOES = {
   },
   // grown: 235; 13, 24, 16. small: 140; 7, 10
   tie_burner: {
-    name: "Tie Burner", role: "regular", hp: 250, data: { at: "ahead" },
-    cycle: [move("Torch the Ties", "flame", [word("light:front"), drag(1), hit(13)], 3), move("Fire Brand", "flame", [hit(22)], 3), move("Hot Foot", "flame", [word("light:front"), hit(17)], 3)],
+    name: "Tie Burner", role: "regular", hp: 236, data: { at: "ahead" },
+    cycle: [move("Torch the Ties", "flame", [word("light:front"), drag(1), hit(13)], 3), move("Fire Brand", "flame", [hit(20)], 3), move("Hot Foot", "flame", [word("light:front"), hit(15)], 3)],
   },
   // ---- the plain fights ----
   // The two move together, and each hits like a small foe while both stand. `mad` is more than twice what the other hits for,
   // or felling one first would always be best and nothing would be asked. grown: 122, mad 4; 16, 14. small: 80; 8, 8
   coyote: {
-    name: "Coyote", role: "regular", hp: 126, data: { at: "aboard", mad: 26 }, apart: 0,
+    name: "Coyote", role: "regular", hp: 118, data: { at: "aboard", mad: 26 }, apart: 0,
     first: move("Leap Aboard", null, [word("board:rear")], 1),
-    cycle: [move("Gnaw the Coupling", "bite", [onCar(12, "car:mine")], 2), move("Prime Cut", "bite", [word("board:hardest"), hit(12)], 2)],
+    cycle: [move("Gnaw the Coupling", "bite", [onCar(11, "car:mine")], 2), move("Prime Cut", "bite", [word("board:hardest"), hit(11)], 2)],
   },
   // grown: 82; 3 for each hound, 3 for each hound, 9
   hound: {
@@ -63,7 +63,7 @@ export const ACT3_FOES = {
   // grown: 115; 12, 14
   mail_engine: {
     name: "Mail Engine", role: "regular", hp: 112, data: { at: "alongside" },
-    cycle: [move("First Class", "club", [hit(15)], 1), move("Special Delivery", "club", [hit(17)], 1)],
+    cycle: [move("First Class", "club", [hit(13)], 1), move("Special Delivery", "club", [hit(15)], 1)],
   },
   // grown: 74; 4 three times, 5 twice
   gun_car: {

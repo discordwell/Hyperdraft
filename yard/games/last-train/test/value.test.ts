@@ -316,10 +316,10 @@ describe("the train's value on a fake fight: each part priced by the train's own
     expect(p.runs[0]!.dmg).toBe(6);
     // Its next model takes the next run's 8, and the one after stands beside it: no hit reaches it again.
     expect(p.runs.slice(1, 3).map((r) => r.dmg)).toEqual([0, 0]);
-    // Eight Rivet Gun+ carriages, 5 each: the model of 2, then the Town 35. It pays 36 of its 61 for the next, and eight
-    // hits fell that. It pays nothing for a third, and the run after takes the 25 it has left.
+    // Eight Rivet Gun+ carriages, 5 each: the model of 2, then the Town 35. It pays 32 of its 61 for the next: seven
+    // hits fell that, and the eighth is the Town's. It pays nothing for a third, and the run after takes the 24 it has left.
     const guns = playRuns(townTrain([model(2)], { cars: Array.from({ length: 8 }, (): CardKey => "rivet_gun"), tier: 1, town: 96 }).ctx, leafWith());
-    expect(guns.runs.slice(0, 3).map((r) => r.dmg)).toEqual([35, 0, 25]);
+    expect(guns.runs.slice(0, 3).map((r) => r.dmg)).toEqual([35, 5, 24]);
   });
 
   // A1 r2 verifier finding 3: the Block share's price of the fight left read the models' health too, and no test held it.
