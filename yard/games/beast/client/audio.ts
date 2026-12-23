@@ -67,11 +67,11 @@ function modelSound(from: Model, to: Model): (SoundAsk & { readonly sound: Beast
 }
 const asked = (sound: BeastSound | null) => (sound === null ? null : { sound });
 
-/** What is heard as one page, or what lies over it, becomes the next, both by the shell's names; null for a turn with no sound of its own. */
+/** What is heard as one page, or what lies over it, becomes the next, both by the shell's names; null for a turn with no sound of its own (the title's sheet has the press's). */
 function turnSound(from: string, to: string, lost = false): SoundAsk | null {
   const [a, b] = [endOf(from), endOf(to)];
   const move = a === null || b === null ? null : moveOf(a, b, lost);
-  return move === null ? null : TURN_SOUND[move];
+  return move === null || move === "leaf" ? null : TURN_SOUND[move];
 }
 
 export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {

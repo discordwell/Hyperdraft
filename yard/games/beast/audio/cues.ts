@@ -370,7 +370,7 @@ export function touchSound(what: Touch, kind: Touched["kind"]): BeastSound | nul
 }
 
 /** What is heard as one page becomes the next, by what the camera does (client/turns.ts; 2026-12-23). */
-export const TURN_SOUND: Readonly<Record<Move, SoundAsk & { readonly sound: BeastSound }>> = {
+export const TURN_SOUND: Readonly<Record<Exclude<Move, "leaf">, SoundAsk & { readonly sound: BeastSound }>> = {
   swing: { sound: "turn.swing" },
   back: { sound: "turn.swing", rate: 0.92 },
   shutter: { sound: "turn.shutter" },
