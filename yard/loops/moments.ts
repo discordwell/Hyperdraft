@@ -20,7 +20,7 @@ export type Walked = { readonly seed: number; readonly moments: readonly Moment[
 
 const CAP = 6_000;
 
-/** What a state of a game with rules of its own says of where it stands (`place`, `asks`: games/broadside/rules/types.ts). */
+/** What a state of a game with rules of its own says of where it stands (`place`, `asks`: packages/run/src/types.ts). */
 type Own = { readonly act?: number; readonly place?: { readonly at?: string; readonly rank?: string; readonly group?: string; readonly kind?: string; readonly fight?: { readonly turn?: number } }; readonly asks?: readonly { readonly ask?: string }[] };
 
 /** A state's name; two states in a row with one name are one moment. */

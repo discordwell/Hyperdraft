@@ -46,8 +46,7 @@ const SAW: readonly { readonly board: string; readonly says: (r: WonRun) => stri
 ];
 
 export function wheelsSays(run: WonRun): { readonly line: string; readonly meant: string | null } {
-  if (run.wall.every((m) => m.won > 0)) return { line: "That's the lot. Go round again.", meant: null };
-  if (run.board !== null) return { line: "Hang it back up. It's got character now.", meant: null };
+  if (run.wall.every((m) => m.won > 0)) return { line: "That's the lot.", meant: null };
   for (const { board, says } of SAW) {
     if (run.wall.find((m) => m.deal.id === board)?.won !== 0) continue;
     const line = says(run);

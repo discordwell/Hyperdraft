@@ -248,7 +248,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
                 </div>
               );
             })}
-            <RemoveTile label={hostOf(act).remove} price={f.removalPrice} used={f.removalUsed} can={canRemove} short={removeShort} onOpen={() => store.setRemoval({ pick: null })} />
+            <RemoveTile act={act} label={hostOf(act).remove} price={f.removalPrice} used={f.removalUsed} can={canRemove} short={removeShort} onOpen={() => store.setRemoval({ pick: null })} />
           </div>
         </section>
       </div>
@@ -265,8 +265,8 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
   );
 }
 
-/** REMOVE A CARD (SPEC §7.4) as its symbol and price; it opens the dialog of the deck. */
-function RemoveTile(props: { readonly label: string; readonly price: number; readonly used: boolean; readonly can: boolean; readonly short: number; readonly onOpen: () => void }) {
+/** REMOVE A CARD (SPEC §7.4): papers burning, as the super sells it at the door, its symbol and price; it opens the dialog of the deck. */
+function RemoveTile(props: { readonly act: number; readonly label: string; readonly price: number; readonly used: boolean; readonly can: boolean; readonly short: number; readonly onOpen: () => void }) {
   const words: TipWords = props.used
     ? { page: "t:removal", title: "Removed", line: "One card a visit." }
     : props.can
@@ -278,8 +278,13 @@ function RemoveTile(props: { readonly label: string; readonly price: number; rea
   const body = (
     <>
       <span className="remove-face">
-        <Fact sym="remove" tone="ink" size={56} focusable={false} tip={words} />
-        {props.label}
+        <span className="remove-pic">
+          <Art assetKey="card/up_in_smoke" act={props.act} fit="cover" />
+        </span>
+        <span className="remove-said">
+          <Fact sym="remove" tone="ink" size={30} focusable={false} tip={words} />
+          {props.label}
+        </span>
       </span>
       {props.used ? <Fact sym="tick" tone="ink" size={26} focusable={false} tip={words} /> : <Price price={props.price} short={props.short} />}
     </>

@@ -26,15 +26,12 @@ import { figure } from "./sum.tsx";
 
 export const CROWD_ASKS = "Everyone who chased you came to watch. What do they get?";
 
-/** What they shout for each kind. */
-const SHOUT: Readonly<Record<Kind, string>> = { spin: "Go round again!", grind: "Make sparks!", hands: "Look, no feet!", flip: "Do a kickflip!" };
-
 /** What a call is worth, in the fight's own steps. */
 export const crowdRule = (step: number): string => `Each card of that kind in a landing adds more than the last: +${figure(step)}, +${figure(step * 2)}, +${figure(step * 3)}, and on up.`;
 
 const INK: Readonly<Record<Kind, string>> = { spin: "var(--game-spin)", grind: "var(--game-grind)", hands: "var(--game-hands)", flip: "var(--game-flip)" };
 
-/** One of the four signs: the kind, how many of it her deck has, and what they shout; `low`, its glyph beside its name. */
+/** One of the four signs: the kind, and how many of it her deck has; `low`, its glyph beside its name. */
 function Tile(props: { readonly ask: NonNullable<CrowdView["asks"]>[number]; readonly first: boolean; readonly step: number; readonly phone: boolean; readonly low: boolean }) {
   const { kind, tricks, key } = props.ask;
   const p = props.phone;
@@ -54,7 +51,6 @@ function Tile(props: { readonly ask: NonNullable<CrowdView["asks"]>[number]; rea
       <span style={{ fontSize: p ? "var(--fs-sm)" : "var(--fs-md)" }}>
         {crowdCards(tricks)} in your deck
       </span>
-      <span style={{ fontSize: p ? "var(--fs-sm)" : "var(--fs-md)", fontStyle: "italic", opacity: 0.8 }}>{SHOUT[kind]}</span>
     </ActionButton>
   );
 }

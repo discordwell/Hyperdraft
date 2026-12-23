@@ -219,7 +219,8 @@ export const ROOMS2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   // sim `long_trench`, `licensed`; *More Licences* is the Licensed at a rail, which the simulation has not: `licensed`.
   "a2-trench": ["brute", "front_trooper"],
   "a2-seal": ["privateer", "front_trooper"],
-  "a2-bigger": ["privateer", "front_trooper"],
+  // The two Troopers hit her while he reads (mechanics/line/spots2.ts).
+  "a2-bigger": ["privateer", "front_trooper", "front_trooper"],
   // sim `crater`, `floating_man`; *The Bought* is the Bought at a ramp, which the simulation has not: `floating_man`.
   "a2-bowl": ["crater_attendant", "crater_attendant"],
   "a2-air": ["bought", "bought"],
