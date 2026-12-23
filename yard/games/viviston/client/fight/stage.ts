@@ -18,7 +18,7 @@ import { BLOWS, mark, missile } from "./blows.ts";
 import { type Aim, type Away, Strikes, stand as goesTo } from "./strikes.ts";
 import { Hauls, type Taker, TOOLS } from "./takes.ts";
 import { Bends } from "./bends.ts";
-import { BOX, box, boxSeen, picture, plate, ship, wreck } from "./foes.ts";
+import { BOX, PLAIN, box, boxSeen, picture, plate, ship, wreck } from "./foes.ts";
 import { type Metal, metalOf } from "./metal.ts";
 import type { Hull, Hulls } from "./hulls-types.ts";
 import { makeHulls, piece } from "./hulls.ts";
@@ -577,6 +577,8 @@ export class Stage {
     const grips = new Map(handsOn(v, id).map((a) => { const q = this.p(a.id); return [a.id, { x: q.x - from.x, y: q.y - from.y }] as const; })), side = this.p(to).x < from.x ? -1 : 1;
     this.flights.add(id, to, from, grips, this.now, Math.max(0.05, takes), side * (id[0] === "f" ? 0.6 : 2.2)); this.enters(to, from, null, Math.max(0, takes - 0.08));
   }
+  /** Beside the ring of a ship, low, where a word `wide` begins: to the right, or to the left where the page ends. */
+  private offRing(f: Foe, wide: number): Spot & { readonly left: boolean } { const p = this.p(f.id), r = this.radius(f.id) + 34 * this.z, x = 0.86 * r, y = p.y + 0.6 * r, left = p.x + x + wide > this.w - 12 * this.z; return { x: p.x + (left ? -x : x), y, left }; }
   /** What a hand was about to do has to wait until the next turn: whoever says so strikes that hand aside, and it goes home with what it has. */
   private putsOff({ arm, by, key }: Ev): void {
     const hand = arm ?? "", f = foeOf(this.view as Fight, by), what = moveOf(key ?? "")?.who ?? hand; if (f === undefined || this.o.calm || !this.pos.has(hand)) { this.poised = null; return; }
@@ -1509,7 +1511,7 @@ export class Stage {
     for (const q of v.things) this.thing(g, t, q, end?.state ?? null, about !== null && !about.has(q.id) ? 0.5 : 1);
     for (let r = 0; r < RIBS; r++) this.wound(t, v, r, end?.events ?? null, about !== null && !about.has(`w${r}`) ? 0.4 : 1);
     weapons();
-    this.quills.draw(g, this.now, z, (id) => { const f = foeOf(v, id), p = this.p(id); if (f === undefined) return null; const b = this.bow(f); return { x: p.x + b.x * 0.35, y: p.y + b.y * 0.35 }; }, (id) => metalOf(foeOf(v, id)?.kind ?? "picket"));
+    this.quills.draw(t, this.now, z, (id) => { const f = foeOf(v, id), p = this.p(id); if (f === undefined) return null; const b = this.bow(f); return { x: p.x + b.x * 0.35, y: p.y + b.y * 0.35 }; }, (id) => metalOf(foeOf(v, id)?.kind ?? "picket"));
     this.hauls.loose(new Set(v.arms.flatMap((a) => (a.stuck == null ? [] : [a.id])))); for (const a of v.arms) { const f = foeOf(v, a.stuck); if (f !== undefined) this.hauls.tie(g, t, a.id, this.wrist(a.id), this.p(f.id), this.now, z, metalOf(f.kind)); }
     this.prey(t, v);
     this.hands(v, end?.events ?? null, about);
@@ -1617,6 +1619,8 @@ export class Stage {
   /** Where the ships that strike with themselves will stand as they do. */
   private readonly ghosts: { readonly id: string; readonly at: Spot; readonly lean: number; readonly seen: number }[] = [];
   private jitter(id: string): Spot { const q = this.pos.get(id); return q === undefined || q.shake === 0 || this.o.calm ? { x: 0, y: 0 } : { x: Math.sin(this.now * 91) * 9 * q.shake * this.k, y: Math.cos(this.now * 77) * 5 * q.shake * this.k }; }
+  /** The plain ship stands in for the painted one until that is there, and is as large: the Harrow was a quarter of itself for a whole turn on a slow machine (2026-12-23). */
+  private plain(kind: string): number { return (this.hulls?.long?.(kind) ?? PLAIN) / PLAIN; }
   private foe(g: CanvasRenderingContext2D, t: CanvasRenderingContext2D, f: Foe, end: Fight | null, alpha: number): void {
     const { rules } = this.o, v = this.felt(this.view as Fight), p = this.p(f.id), j = this.jitter(f.id), q = this.pos.get(f.id), r = this.radius(f.id), z = this.z, caught = rules.caught(v, f), pull = rules.pull(v, f), grip = rules.gripOn(v, f.id), free = this.busy ? undefined : rules.next(this.outlook?.then ?? v)?.free.get(f.id);
     // What the act in the air does to the grip on it: a hand that goes over to another ship changes two of them at once.
@@ -1624,7 +1628,7 @@ export class Stage {
     g.save(); g.globalAlpha = alpha; g.translate(p.x + j.x, p.y + j.y);
     const roll = this.o.calm ? 0 : caught ? 0.11 * Math.sin(this.now * 7 + f.slot) : 0.03 * Math.sin(this.now * 0.8 + f.slot * 2);
     g.rotate(roll + Math.max(-0.35, Math.min(0.35, (q?.vx ?? 0) * 0.0009)));
-    if ((this.hulls === null || this.hulls.there?.(f.kind) === false) && !DRAWN.has(f.kind)) ship(g, f.kind, r, this.hot === f.id ? 1 : 0);
+    if ((this.hulls === null || this.hulls.there?.(f.kind) === false) && !DRAWN.has(f.kind)) ship(g, f.kind, r * this.plain(f.kind), this.hot === f.id ? 1 : 0);
     g.restore();
     // Its ring and its hull are not told while it strikes: there is a weapon to be seen, and a wound.
     t.save(); t.globalAlpha = alpha * (1 - (this.astray.get(f.id)?.how ?? 0));
@@ -2057,7 +2061,9 @@ export class Stage {
       // Another hand threw it away meanwhile: the line ran to the corner of the screen (2026-12-22).
       if (to.x < -900) { t.save(); write(t, "too late: it's gone", p.x, p.y - 44 * z, (this.phone ? 12 : 18 * z), C.lamp); t.restore(); continue; }
       t.save(); t.strokeStyle = C.lamp; t.globalAlpha = 0.75; t.lineWidth = 3 * z; t.setLineDash([3 * z, 11 * z]); t.lineCap = "round"; t.beginPath(); t.moveTo(p.x, p.y); t.quadraticCurveTo((p.x + to.x) / 2 + 40 * z, (p.y + to.y) / 2, to.x, to.y); t.stroke(); t.setLineDash([]);
-      write(t, "next turn", p.x, p.y - 44 * z, (this.phone ? 12 : 18 * z), C.lamp); t.restore();
+      // Off the ring of what it holds: under that nobody could read it (asked for so, 2026-12-23).
+      const held = foeOf(v, a.on), px = this.phone ? 12 : 18 * z, at = held === undefined ? null : this.offRing(held, 5 * px);
+      if (at === null) write(t, "next turn", p.x, p.y - 44 * z, px, C.lamp); else write(t, "next turn", at.x, at.y, px, C.lamp, at.left ? "right" : "left"); t.restore();
     }
     const read = this.figures(v), aim = this.over();
     this.discs.length = 0;

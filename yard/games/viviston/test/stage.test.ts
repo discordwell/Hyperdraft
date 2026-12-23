@@ -1803,6 +1803,28 @@ test("a boss comes after a moment of nothing, is there with all that is written 
   }
 });
 
+test("what a hand has to wait for is written beside the ring of the ship it holds, and not under it", async () => {
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
+    const s = board({ hand: ["palm:8", "palm"], foes: ["picket", { kind: "usualChannels", hull: 50 }], on: { a0: "f1" }, turn: 2 }) as unknown as Fight, see = { ...s, arms: s.arms.map((a) => (a.id === "a0" ? { ...a, waits: "throw:a0:f2" } : a)) } as Fight;
+    const stage = up(w, h, phone), seen = stage as unknown as { p(id: string): Spot; radius(id: string): number; z: number };
+    stage.show({ see, next: see, played: null, clock: () => null, legal: new Set() });
+    await opens(stage);
+    for (let i = 1; i < 90; i++) frame?.(i * 16);
+    const word = written.find((q) => q.s === "next turn")!, f = seen.p("f1"), out = Math.hypot(Math.max(word.x - f.x, 0, f.x - word.x - word.w), Math.max(word.y - f.y, 0, f.y - word.y - word.h));
+    expect([out > seen.radius("f1") + 18 * seen.z, word.x > 0, word.x + word.w < w], `${w}`).toEqual([true, true, true]);
+    stage.dispose();
+  }
+});
+
+test("a ship whose painted picture is not there yet is as large as it will be", async () => {
+  // The Harrow stood there at a quarter of its size for a whole turn on a slow machine (2026-12-23).
+  const { long } = await import("../ship-painted/hulls.ts"), { PLAIN } = await import("../client/fight/foes.ts"), stage = up(), seen = stage as unknown as { hulls: unknown; plain(kind: string): number };
+  seen.hulls = { long, dispose: () => undefined };
+  for (const kind of ["usualChannels", "properDistance", "picket"]) expect(PLAIN * seen.plain(kind), kind).toBeCloseTo(long(kind));
+  expect(long("usualChannels")).toBeGreaterThan(3 * PLAIN);
+  stage.dispose();
+});
+
 test("whoever comes with a boss is out of the picture at first, and in its place with it", async () => {
   for (const foes of [["properDistance", "cable"], ["everythingInItsPlace", "station", "station", "station", "station"]]) for (const phone of [false, true]) {
     const s = { ...board({ hand: ["palm:8"], foes, turn: 1 }), rank: "boss" } as unknown as Fight, stage = up(phone ? 844 : 1728, phone ? 390 : 934, phone, false), seen = stage as unknown as { pos: ReadonlyMap<string, Spot>; home: ReadonlyMap<string, Spot>; hook(id: string): Spot; o: { say: (e: Ev) => void } }, what = `${foes[0]}, ${phone ? "phone" : "desk"}`, said: string[] = [];

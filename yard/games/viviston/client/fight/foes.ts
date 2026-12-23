@@ -37,11 +37,13 @@ export async function comes(slot: string): Promise<void> { picture(slot); await 
 
 const trace = (g: CanvasRenderingContext2D, p: P, r: number): void => { g.beginPath(); p.forEach(([x, y], i) => (i === 0 ? g.moveTo(x * r, y * r) : g.lineTo(x * r, y * r))); g.closePath(); };
 
+/** How long a plain ship is, in its radii. */
+export const PLAIN = 2.3;
 /** A ship, its middle at 0,0. `lit`: 0 to 1, its edges catch the light. */
 export function ship(g: CanvasRenderingContext2D, kind: string, r: number, lit = 0): void {
   const im = picture(`foe/${kind}`) ?? picture(`foe/${standIn(kind)}`);
   if (im !== null) {
-    const k = (2.3 * r) / Math.max(im.naturalWidth, im.naturalHeight);
+    const k = (PLAIN * r) / Math.max(im.naturalWidth, im.naturalHeight);
     g.drawImage(im, (-im.naturalWidth * k) / 2, (-im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k);
     return;
   }
