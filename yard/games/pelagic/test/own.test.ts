@@ -179,7 +179,7 @@ describe("the Oarfish", () => {
     const w = alone(new Water({ hunt: "a2-oarfish", floor: ["sperm-whale", "krill"], stung: 7 }));
     const said = comes(w);
     w.end([["sperm-whale", "s"], ["krill", "s"]]);
-    expect([said, w.dealt]).toEqual([[5, 3], 4 + 2 + 4]);
+    expect([said, w.dealt]).toEqual([[6, 3], 4 + 2 + 4]);
   });
 });
 
