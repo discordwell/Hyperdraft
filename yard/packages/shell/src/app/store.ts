@@ -422,6 +422,8 @@ export class Store<G extends GameShape> {
   page: { readonly subscribe: (fn: () => void) => () => void; readonly getSnapshot: () => Snapshot<G>; readonly follow: (fn: () => void) => () => void } = { subscribe: this.subscribe, getSnapshot: this.getSnapshot, follow: this.subscribe };
   /** A turn of the page under way: the page that goes is still the one on the glass and takes no press, or the one that comes is live under its picture. */
   turning: "goes" | "comes" | null = null;
+  /** The page that goes stands there until what the next one needs is here (`GameClient.needs`): a click on it goes nowhere, a key's too. */
+  waits = false;
 
   /** The build's commit once the file beside the page answers (main.tsx): the title is drawn again with it. */
   nameCommit(commit: string | null): void {

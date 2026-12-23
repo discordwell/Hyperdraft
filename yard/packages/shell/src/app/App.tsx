@@ -698,7 +698,7 @@ export function App() {
       onClickCapture={(e) => {
         // A key's click (detail 0) comes from the control the focus is on, so nothing has come up under it.
         const early = settling !== null && e.detail !== 0 && !clickSettled(settling, e.target, e.timeStamp);
-        if (!swallowClick.current && !early) return;
+        if (!swallowClick.current && !early && !store.waits) return;
         swallowClick.current = false;
         e.preventDefault();
         e.stopPropagation();

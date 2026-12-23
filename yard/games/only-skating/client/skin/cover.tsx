@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useDesignBox } from '../../../../packages/shell/src/app/box.ts';
+import { WAITS } from '../../../../packages/shell/src/app/turn.ts';
 import type { Clock } from '../../../../packages/shell/src/game.ts';
 import { unavailable } from '../../../../packages/shell/src/cinema/available.ts';
 import { world, type Cinema } from '../../../../packages/shell/src/cinema/scene.tsx';
@@ -113,8 +114,9 @@ export function CoverPicture(props: {
       });
       stop = () => { on = false; again.current = () => {}; sized.disconnect(); graphics.stop(); scene.destroy(); };
     };
-    // Two frames on, the page has been painted.
-    let wait = requestAnimationFrame(() => { wait = requestAnimationFrame(build); });
+    // Two frames on, the page has been painted. She is on her way out of a page that only stands there for the next one's parts, and its own picture would hold those up.
+    const unlessLeft = (): void => { if (document.documentElement.hasAttribute(WAITS)) wait = requestAnimationFrame(unlessLeft); else build(); };
+    let wait = requestAnimationFrame(() => { wait = requestAnimationFrame(unlessLeft); });
     return () => { cancelAnimationFrame(wait); stop(); };
   }, [still, clock]);
   // A new scale or form leaves the canvas's own size as it was, so no resize is seen: drawn again at its resolution.
