@@ -71,7 +71,7 @@ import { CONTROL, DROP, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { PartKey } from "../content/keys.ts";
 import { KINDS } from "../mechanics/types.ts";
 import type { HandCard } from "./table.tsx";
-import { BAR_H, SLOT_MOST, encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, nameInSight, overFallen, placeIn, placeOf, presentedHand, saidRect, saidUnder, slotsOf, standing } from "./table.tsx";
+import { BAR_H, SLOT_MOST, encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, nameInSight, overFallen, placeIn, placeOf, presentedHand, risesAgain, saidRect, saidUnder, slotsOf, standing } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -651,9 +651,10 @@ export function Fight(props: Props) {
             {k !== null && <AimAt card={aimName} foe={name(uid)} actionKey={k} rect={dropRect} />}
             {/* LN503: where a card held can go, a target ring at the foe's feet beside its plate's. */}
             {aimedAt && <span data-aim-ring={DROP.foe(uid)} aria-hidden="true" style={{ position: "absolute", left: f.land.x - AIM_RING / 2, top: f.land.y + LAND_OVER_FEET - AIM_RING / 4, width: AIM_RING, height: AIM_RING / 2, borderRadius: "50%", border: "3px dashed var(--hot)", boxSizing: "border-box", pointerEvents: "none", zIndex: "var(--z-live)" }} />}
-            <IntentRow figure={plate.figure} intent={intentOf(e, enc)} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
+            {/* What he meant to do is over on the frame that fells him. */}
+            {plate.hp > 0 && <IntentRow figure={plate.figure} intent={intentOf(e, enc)} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />}
             {mech !== null && <SentMark line={mech.line} foe={uid} name={name} relics={o.run.relics} at={{ x: f.plate.x, y: f.intent.y }} size={34} />}
-            <FoePlate fallen={m.fallen ?? null} plate={aimed} name={name(uid)} rect={f.plate} actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
+            <FoePlate fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} plate={aimed} name={name(uid)} rect={f.plate} actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
             {/* Not while their turn replays: the next turn's marks stood at a foe's place as he lunged at her (T7 r2, looker-screen 7). */}
             {end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} rect={landRect(f)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} />}
             {mech !== null && notYet(mech.line) && m.shell.replayKind !== "other" && <NotYet rect={landRect(f)} />}

@@ -38,6 +38,8 @@ type LayoutState<G extends GameShape> = {
   readonly posed: Map<string, { readonly laid: MutLaid<G>; until: number }>;
   /** Each figure's last hit: where it was laid, and its pause if it got through (a fall on its frame waits for it). */
   readonly lastHit: Map<string, { readonly at: number; readonly pause: number | null }>;
+  /** Who went down and lies there: gone from the fight after that, he takes no time and holds up no cut. */
+  readonly low: Set<string>;
   /** When every going under way has ended: a cut waits for it (ask T7-fall-cut). */
   gone: number;
   /** When the last blow of the replay has landed and shown its number, or null before one: a cut holds past it. */
@@ -73,7 +75,9 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
     struck.push({ who: by.who, stays: by.stays, last: by.last, on });
     return on;
   });
-  const tm = cueTiming(beats, d.timing);
+  // One that lies there already is only taken off the board: he lies on and fades while the next cue runs.
+  const lying = (b: Beat): boolean => b.beat === "defeat" && b.how !== "down" && s.low.has(b.who);
+  const tm = cueTiming(beats.some(lying) ? beats.filter((b) => !lying(b)) : beats, d.timing);
   // A cut waits until every figure going has gone. Regression (ask T7-fall-cut, the second game's slice, 2026-12-09):
   // the fall held 400 ms while the stage's fall and going ran past it, so a fight won swapped to its reward on a foe
   // still falling.
@@ -118,8 +122,14 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   if (beats.some((b) => b.beat === "hit")) s.blow = Math.max(s.blow ?? 0, at + tm.dur);
   for (const b of beats) {
     if (b.beat === "hit") s.lastHit.set(b.who, { at, pause: b.blocked ? null : pauseOf(b) });
+    if (b.beat === "arrive") s.low.delete(b.who);
     // A going the stage runs past its beat: at off nothing waits for a fall (stage/timing.ts, ask T7-off-pace).
-    if (b.beat !== "defeat" || d.timing.level === "off") continue;
+    if (b.beat !== "defeat" || d.timing.level === "off" || lying(b)) continue;
+    if (b.how === "down") {
+      s.low.add(b.who);
+      s.gone = Math.max(s.gone, at + tm.dur);
+      continue;
+    }
     const h = s.lastHit.get(b.who);
     const going = d.timing.going?.(b.who, b.how, h !== undefined && Math.abs(h.at - at) < 1 ? h.pause : null) ?? null;
     if (going !== null) s.gone = Math.max(s.gone, at + going);
@@ -163,7 +173,7 @@ function layLog<G extends GameShape>(log: Log<EventOf<G>>, within: readonly Bloc
 export function layoutReplay<G extends GameShape>(from: ViewOf<G>, replay: Pick<Replay<G>, "shown" | "panels">, deps: LayoutDeps<G>, speed: Speed): { readonly cues: readonly Laid<G>[]; readonly total: number } {
   const f = speedFactor[speed];
   const d: LayoutDeps<G> = { ...deps, timing: { ...deps.timing, factor: f || 1 } };
-  const s: LayoutState<G> = { t: 0, busy: 0, anchor: 0, view: from, cues: [], strikes: new Strikes(), awaiting: new Map(), landing: new Map(), posed: new Map(), lastHit: new Map(), gone: 0, blow: null };
+  const s: LayoutState<G> = { t: 0, busy: 0, anchor: 0, view: from, cues: [], strikes: new Strikes(), awaiting: new Map(), landing: new Map(), posed: new Map(), lastHit: new Map(), low: new Set(), gone: 0, blow: null };
   for (const panel of replay.panels) {
     lay(s, { t: "panel", panel, edge: "start" }, d);
     s.t = Math.max(s.t, s.busy);

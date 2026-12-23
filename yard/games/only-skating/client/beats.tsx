@@ -200,6 +200,24 @@ function endOf(uid: number, cue: EventCue, at: At): readonly Beat[] {
   return [{ beat: "pose", who: FIG.foe(uid as never), pose: DIE, as: "hit", after: END.after, ms: END.ms }, { beat: "hold", ms: END.after + END.watched, press: "ends" }];
 }
 
+/**
+ * How the foe this blow fells goes, laid on the blow itself: by an end of his own, or over on his back as soon as both
+ * have held it, where he lies while the turn goes on. One that gets up again goes over as his health runs out (`goesDown`).
+ */
+function felled(uid: number, cue: EventCue, at: At): readonly Beat[] {
+  const own = endOf(uid, cue, at);
+  if (own.length > 0 || !fells(uid, cue) || goesOver(uid, cue)) return own;
+  const weight = weightOf(FIG.foe(uid as never), at);
+  return weight === "boss" ? [] : [{ beat: "defeat", who: FIG.foe(uid as never), how: "down", weight }];
+}
+
+/** Whether the foe whose `defeated` this cue is went over on the blow that felled him: he lies there, and is only taken off the board. */
+export function felledAt(uid: number, cue: EventCue, at: At): boolean {
+  const { list, i } = placeOf(cue);
+  const j = list.slice(0, i).findLastIndex((x) => !isBlock(x) && x.e === "hit" && x.target.unit === "enemy" && x.target.uid === uid);
+  return j >= 0 && felled(uid, { ...cue, event: list[j] as Of<"hit"> }, at).some((b) => b.beat === "defeat");
+}
+
 /** Whether nothing more reaches foe `uid` between this event and its defeat. */
 function fells(uid: number, cue: EventCue): boolean {
   const { list, i } = placeOf(cue);
@@ -659,7 +677,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
     case "mech":
       return e.by === LINE ? lineBeats(e, cue, at) : e.by === DEBT ? debtBeats(e, at) : [];
     case "hit":
-      if (e.target.unit === "enemy") return [hitBeat(e, landedForce(e, cue, at), landingReaches(e, cue, at)), ...endOf(e.target.uid, cue, at)];
+      if (e.target.unit === "enemy") return [hitBeat(e, landedForce(e, cue, at), landingReaches(e, cue, at)), ...felled(e.target.uid, cue, at)];
       return [hitBeat(e), ...(isHeroHit(e) ? lootOf(cue, at) : [])];
     case "gold": {
       const { list, i } = placeOf(cue), last = list[i - 1];

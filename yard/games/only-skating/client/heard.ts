@@ -7,12 +7,14 @@
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, Cue, CueTable, Settings, SoundAsk, Weight } from "../../../packages/shell/src/game.ts";
-import { ACT_LEAD, stepOutMs } from "../../../packages/shell/src/stage/weight.ts";
+import { GOES_DOWN } from "../../../packages/shell/src/stage/timing.ts";
+import { ACT_LEAD, blowPause, stepOutMs } from "../../../packages/shell/src/stage/weight.ts";
 import { NOTE_HZ, SWINGS } from "../audio/patches.ts";
 import type { SkateSound } from "../audio/patches.ts";
 import { game } from "../content/index.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
+import { felledAt } from "./beats.tsx";
 import type { GlyphName, Kind, Shape, SkateObs } from "./shape.tsx";
 import { FIG, ZONE, mechOf } from "./shape.tsx";
 import { FIVES, isFive, type Trick } from "./skin/tricks.ts";
@@ -243,20 +245,31 @@ function hitAsks(b: BeatOf<"hit">, base: CueTable<Shape>, cue: EventCue, at: At)
   return [{ sound: `land.hit.${size}`, dip: DIPS[size], ...(b.blocked ? { gain: -4 } : {}), ...after }, ...block];
 }
 
-/** Whether he is the last of them: nobody goes after him, and it leaves no fight behind. */
-function lastOfThem(cue: Cue<GameEvent>, at: At): boolean {
+/** Whether he is the last of them, `who` in this cue: nobody else goes after him, and it leaves no fight behind. */
+function lastOfThem(cue: Cue<GameEvent>, at: At, who: string): boolean {
   if (cue.t !== "event" || at.obs === null || at.obs.screen.view === "encounter") return false;
   const beside = cue.within.at(-1)?.children ?? [];
-  return !beside.slice(beside.indexOf(cue.event) + 1).some((e) => "e" in e && e.e === "defeated");
+  return !beside.slice(beside.indexOf(cue.event) + 1).some((e) => "e" in e && e.e === "defeated" && FIG.foe(e.enemy) !== who);
 }
 
-function defeatAsks(b: BeatOf<"defeat">, cue: Cue<GameEvent>, at: At): readonly Ask[] {
-  // One that goes over to lie there is the cue table's own (`case.floor`).
-  if (b.how === "down") return [];
+/** How far into each fall its body lies on the stones. */
+const BODY = { last: 310, one: 245 } as const;
+
+function defeatAsks(b: BeatOf<"defeat">, beats: readonly Beat[], cue: Cue<GameEvent>, at: At): readonly Ask[] {
+  if (b.how === "down") {
+    // Felled by a blow, his back is on the stones once its pause and his fall are over. One that goes over to get up
+    // again is the cue table's own (`case.floor`).
+    const blow = beats.find((x) => x.beat === "hit" && x.who === b.who);
+    if (blow?.beat !== "hit" || b.who === HERO) return [];
+    const lies = (at.level === "off" ? 0 : blowPause(blow) + GOES_DOWN.fall), last = lastOfThem(cue, at, b.who);
+    return [{ sound: last ? "foe.last" : `foe.falls.${Math.min(3, SIZE[b.weight])}`, after: Math.max(0, Math.round(lies - (last ? BODY.last : BODY.one) / pace)), ...(last ? { dip: 14 } : {}) }];
+  }
+  // He lies there already, and was heard to.
+  if (cue.t === "event" && cue.event.e === "defeated" && felledAt(cue.event.enemy, cue, at)) return [];
   if (b.who === HERO) return [{ sound: "her.falls" }];
   if (b.how === "flee") return [{ sound: "foe.runs" }];
   if (b.weight === "boss") return [{ sound: "boss.falls", dip: 16 }];
-  return lastOfThem(cue, at) ? [{ sound: "foe.last", dip: 14 }] : [{ sound: `foe.falls.${Math.min(3, SIZE[b.weight])}` }];
+  return lastOfThem(cue, at, b.who) ? [{ sound: "foe.last", dip: 14 }] : [{ sound: `foe.falls.${Math.min(3, SIZE[b.weight])}` }];
 }
 
 // ---- what is put on somebody ------------------------------------------------------------------------------------------------
@@ -397,7 +410,7 @@ export function asksOf(base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats
         if (cue.t === "event") out.push(...hitAsks(b, base, cue, at));
         break;
       case "defeat":
-        out.push(...defeatAsks(b, cue, at));
+        out.push(...defeatAsks(b, beats, cue, at));
         break;
       case "guard":
         out.push(b.who === HERO ? { sound: "block.up" } : { sound: "block.up", rate: 0.82, gain: -4 });
