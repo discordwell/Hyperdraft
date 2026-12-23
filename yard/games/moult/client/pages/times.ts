@@ -12,3 +12,5 @@ export const TAKES_MS = { goes: 300, lands: 120 } as const;
 export const DEALS = { after: 90, apart: 70, comes: 220 } as const;
 /** The gold it paid: the first coin sets out after so long, the next so long after it, each so long on the way; and how long the purse counts. */
 export const COIN = { most: 6, after: 120, apart: 55, goes: 380, counts: 320 } as const;
+/** One picture of the story gives way to the next in its frame; and at the same place only who is in it changes. What each then does is in acts.ts. */
+export const PASSES = { ms: 420, same: 130 } as const;

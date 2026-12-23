@@ -11,4 +11,4 @@ if (intro === undefined) throw new Error("the pack has no intro (content/index.t
 
 const [first, ...more] = introScreens(intro).map((s) => ({ ...s, picture: s.picture ?? "ground/hanger-wood" }));
 
-export const INTRO: Intro = { who: intro.who, doing: intro.doing, screens: [first!, ...more], draw: drawOpening(more.length === 0) };
+export const INTRO: Intro = { who: intro.who, doing: intro.doing, screens: [first!, ...more], draw: drawOpening(more.length === 0, [first!, ...more].map((s) => s.picture)) };
