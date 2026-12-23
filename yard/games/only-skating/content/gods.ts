@@ -28,8 +28,11 @@ import type { FoeKey } from "./keys.ts";
 /** Each god's Bailiff, by the god's kind (content/keys.ts). */
 export const BAILIFF_OF: Readonly<Record<Kind, FoeKey>> = { spin: "bailiff_spin", grind: "bailiff_grind", hands: "bailiff_hands", flip: "bailiff_flip" };
 
-/** What every Bailiff's hit does while he stands (`debt/bailiff.ts` `sizeHits`), as his trait says it from his first turn. */
-export const DOUBLES = "His hook doubles each turn he stands.";
+/** What a Bailiff's hit does while he stands (`debt/bailiff.ts` `sizeHits`), as his trait says it from his first turn; null: the rails', who are no god's and stand in the Last Park alone. */
+export const doubles = (k: Kind | null): string => {
+  const [, early, late] = DEBT_TUNING.bailiff.most.map((n) => Math.round(n * (k === "spin" ? DEBT_TUNING.manners.cut : 1)));
+  return k === null ? `His hook doubles each turn he stands, up to ${late}.` : `His hook doubles each turn he stands, up to ${early}, and ${late} from Act 3 on.`;
+};
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -48,7 +51,7 @@ export function bailiffDefs(): readonly EnemyDef[] {
         name: bailiffName(k),
         hp: DEBT_TUNING.bailiff.hp[0],
         cycle: [move("Hook", "hook", hit(faceHit(k), dueFlag(k)))],
-        traits: [{ id: `collects_${k}`, name: cap(gods[k].name), says: `${MANNER[k]} ${DOUBLES}` }],
+        traits: [{ id: `collects_${k}`, name: cap(gods[k].name), says: `${MANNER[k]} ${doubles(k)}` }],
       },
       { debt: { god: k } },
     ),
