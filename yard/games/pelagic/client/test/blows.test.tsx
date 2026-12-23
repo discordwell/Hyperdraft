@@ -39,6 +39,7 @@ describe("a blow", () => {
     ["one that eats and then strikes", { hunt: "a1-tiger", floor: FLOOR, health: 80, food: 6 }, 1],
     ["one that brings its tail over", { hunt: "a1-thresher", floor: FLOOR, health: 80 }, 1],
     ["one that throws an arm", { hunt: "a3-phantom", floor: FLOOR, health: 80 }, 1],
+    ["a school that sends one of them", { hunt: "a1-barracudinas", floor: FLOOR, health: 80 }, 1],
     ["a pack", { hunt: "a2-blackfish", floor: FLOOR, health: 80 }, 1],
     ["small ones that turn off to one of hers", { hunt: "a2-cookies", floor: FLOOR, health: 80 }, 0],
     ["one with four strikes", { hunt: "a3-spider", floor: FLOOR, health: 80 }, 1],
