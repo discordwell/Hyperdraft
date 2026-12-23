@@ -15,7 +15,7 @@ ${own} [data-hp-bar]::before, ${own} [data-hp-bar]::after { content: ""; positio
 ${own} [data-hp-bar]::before { top: 0; bottom: 0; background: repeating-linear-gradient(-55deg, var(--plate-frame) 0 3px, transparent 3px 6px); }
 ${own} [data-hp-bar]::after { top: -5px; bottom: -5px; border-right: 3px solid var(--plate-frame); }`}</style>
       <span style={{ flex: "none", width: high, height: high, margin: `${(24 - high) / 2}px 2px ${(24 - high) / 2}px 0`, display: "grid", placeItems: "center" }}>
-        <img src={PICTURES[`foe/${props.shell.replace(/^loy_/, "").replaceAll("_", "-")}/rest`]?.url} alt="" draggable={false} style={{ maxWidth: "100%", maxHeight: "100%" }} />
+        <img src={PICTURES[`foe/${props.shell.replace(/^loy_/, "").replaceAll("_", "-")}/empty`]?.url} alt="" draggable={false} style={{ maxWidth: "100%", maxHeight: "100%" }} />
       </span>
       <HpNumbers figure={props.figure} hp={props.hp} max={props.max} u={1} />
     </>

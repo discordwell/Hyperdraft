@@ -17,7 +17,7 @@ import { imageOf } from "./fetched.ts";
 import { BOOK } from "./bestiary.ts";
 import { aimed, alone, castNow, did, dry, laid, meant, spoken, would } from "./castnow.ts";
 import { STAND, meantAfter } from "./meant.ts";
-import { CAST, Company } from "./company.ts";
+import { CAST, Company, dirOf } from "./company.ts";
 import { flatPainter } from "./flat.ts";
 import { numbersIn } from "./numbers.ts";
 import type { Ground, Painter } from "./paint.ts";
@@ -163,7 +163,10 @@ function Stage(props: StageProps) {
       if (p.frozen && !playing && p.holding?.() !== true) company.snap();
       // Whoever the fight begins with is fetched before the step has brought them on, how they wait before how they strike.
       const arts = [...new Set([...p.scene.figures.map((f) => f.art), ...began(wordAt(p.scene.figures.find((f) => f.id === "player")?.mood?.["fight"]).split(":")[2] ?? "").map((e) => `enemy/${e.enemy}`)])];
-      const theirs = arts.flatMap((art) => { const dir = art === "hero" ? "hero/" : `foe/${art.slice(6).replaceAll("_", "-")}/`; return Object.keys(PICTURES).filter((pic) => pic.startsWith(dir)); });
+      // Perkin Loy is out of a shell and in the next within a second.
+      const loy = p.scene.figures.find((f) => f.art.startsWith("enemy/loy_")), coming = loy === undefined ? [] : ["loy_open", "loy", wordAt(loy.mood?.["comes"])].filter((x) => x !== "");
+      const dirs = new Set([...arts.map((art) => (art === "hero" ? "hero" : dirOf(art.slice(6)))), ...coming.map(dirOf)]);
+      const theirs = [...dirs].flatMap((d) => { const dir = `${d}/`; return Object.keys(PICTURES).filter((pic) => pic.startsWith(dir)); });
       for (const pic of theirs.sort((a, b) => Number(/\/(idle|rest)$/.test(b)) - Number(/\/(idle|rest)$/.test(a)))) paint.want(pic);
       paint.want("cast/stand");
       paint.want("cast/front");

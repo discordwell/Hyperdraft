@@ -274,7 +274,8 @@ const has = (key: string): boolean => picOf(key) !== undefined;
 /** Whom one leaves standing that climbs out a size larger, where that is painted. */
 const emptyOf = (foe: string): string | null => { const left = foe.replace(/_(\d)$/, "_empty_$1"); return left !== foe && has(`foe/${left.replaceAll("_", "-")}/rest`) ? left : null; };
 /** Where a foe's pictures are. Loy in the shell of a boss has that boss's own. */
-const dirOf = (foe: string): string => {
+/** Where a foe's pictures are filed. */
+export const dirOf = (foe: string): string => {
   // What she left him he wears as he wore her old one.
   const id = foe === "loy_cast" && PICTURES["foe/loy-her/rest"] !== undefined ? "loy-her" : foe.replaceAll("_", "-"), boss = id.replace(/^loy-/, "");
   return `foe/${PICTURES[`foe/${id}/rest`] === undefined && PICTURES[`foe/${boss}/rest`] !== undefined ? boss : id}`;
@@ -411,7 +412,7 @@ export class Company {
     const waits = this.waiting();
     if (waits !== undefined && waits.foe !== foe) waits.gone = true;
     if (loy === undefined) return;
-    const w = waits === undefined || waits.gone ? this.husk({ ...loy, foe, tall: AWAY.tall * this.tallAs(foe, loy.y), beast: beastOf(foe), pose: "", runsFor: [0, 0] }) : waits, d = w.doing?.is === "waits" ? w.doing : null;
+    const w = waits === undefined || waits.gone ? this.husk({ ...loy, foe, tall: AWAY.tall * this.tallAs(foe, loy.y), beast: beastOf(foe), pose: "empty" }) : waits, d = w.doing?.is === "waits" ? w.doing : null;
     if (d === null) w.doing = { is: "waits", t: quiet || this.still ? Number.NEGATIVE_INFINITY : t, since: Number.NEGATIVE_INFINITY, from: to, to };
     else if (d.to !== to) w.doing = { ...d, since: t, from: d.to, to };
   }
@@ -645,7 +646,7 @@ export class Company {
   /** What it was stays there for a while as somebody else: the shell he came out of. */
   private husk(a: Actor): Actor {
     this.count += 1;
-    const h: Actor = { ...a, who: `husk:${this.count}` as FigureId, knocks: [...a.knocks], swells: [], put: null, rank: "medium" };
+    const h: Actor = { ...a, who: `husk:${this.count}` as FigureId, knocks: [...a.knocks], swells: [], put: null, rank: "medium", stands: 0, runsFor: [0, 0] };
     this.actors.set(h.who, h);
     Object.assign(a, { knocks: [], swells: [], put: null, pose: "", doing: null });
     return h;
@@ -1261,6 +1262,8 @@ export class Company {
       case "comes": {
         const b = d.blow, top = b.wind + b.wait, k = ease.in(part(u, top * 0.6, top + b.go)), on = part(u, top + b.go, top + b.go + 420);
         const s = add(shape(), { rot: LEANS + 0.09 * ease.both(part(u, 0, top * 0.6)) + 1.28 * k, shake: 0.006 * part(u, 0, top) * (1 - k) });
+        // It turns over its own front foot, not over the middle of it: nothing of it goes under the ground.
+        s.y += (0.88 * this.front(a, this.picture(a, a.pose)) * Math.sin(Math.max(0, s.rot - LEANS))) / a.tall;
         if (on > 0) add(s, { sy: 1.03, sx: 0.9 }, settle(on, 2));
           return { ...stay, s, gx: d.far * k * a.face };
       }

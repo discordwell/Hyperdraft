@@ -123,11 +123,20 @@ function FigureTip(props: { readonly name: string; readonly line: string; readon
 const INSIDE = { x: 58, y: 40 };
 /** What is said, done or ordered on the leaf stands on vellum of its own: the ground under it may be the King's black. */
 const VELLUM: CSSProperties = { background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)" };
-/** What somebody in the fight says: beside his head, in the type of an event's words. */
-function Says(props: { readonly words: string; readonly f: Placed; readonly clear: Layout["window"]; readonly phone: boolean }) {
-  const { f } = props, w = props.phone ? 230 : 380;
-  const x = Math.max(props.clear.x + 12, f.feet.x - f.before * 0.5 - w - 24), y = Math.max(props.clear.y + 18, f.feet.y - f.height * 0.98);
-  return <p data-region="says" role="status" style={{ ...VELLUM, position: "absolute", left: x, top: y, width: "max-content", maxWidth: w, boxSizing: "border-box", margin: 0, padding: "10px 18px 12px", fontSize: 23, lineHeight: 1.3, textWrap: "pretty", zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>&ldquo;{props.words}&rdquo;</p>;
+/**
+ * What somebody in the fight says, in the type of an event's words: its edge is against him and a point of it at his head, for
+ * whoever stands nearer to it would seem to say it. Without room for it between her and him it stands over his head.
+ */
+function Says(props: { readonly words: string; readonly f: Placed; readonly her: Placed; readonly clear: Layout["window"]; readonly phone: boolean }) {
+  const { f, clear, phone } = props, near = f.feet.x - f.before * 0.5 - 22, head = f.feet.y - f.height * 0.98, room = near - (props.her.feet.x + props.her.height * 0.34);
+  const size = phone ? 20 : 23, long = Math.min(phone ? 250 : 380, (props.words.length + 2) * size * 0.46 + 40), over = room < long && head - clear.y > 2.6 * size + 44, w = over ? 320 : Math.min(long, Math.max(room, 150));
+  const x = over ? Math.min(Math.max(f.feet.x, clear.x + 12 + long / 2), clear.x + clear.w - 12 - long / 2) : near;
+  return (
+    <p data-region="says" role="status" style={{ ...VELLUM, position: "absolute", left: x, top: over ? head - 20 : Math.max(clear.y + 18, head), translate: over ? "-50% -100%" : "-100% 0", width: "max-content", maxWidth: w, boxSizing: "border-box", margin: 0, padding: phone ? "6px 14px 8px" : "10px 18px 12px", fontSize: size, lineHeight: 1.3, textWrap: "pretty", zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>
+      &ldquo;{props.words}&rdquo;
+      <span aria-hidden="true" style={{ position: "absolute", width: 13, height: 13, background: "inherit", border: "inherit", borderLeft: 0, borderBottom: 0, ...(over ? { left: "50%", bottom: -8, rotate: "135deg" } : { right: -8, top: 16, rotate: "45deg" }) }} />
+    </p>
+  );
 }
 
 /** What a beast's rule has just done, over the beast. */
@@ -462,8 +471,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           const leaves = e.intent?.action === ("goes" as string) ? enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, enc) : null;
           return o !== m.obs ? null : (
             <div key={e.uid}>
-              <Says words={LOY.floor} f={f} clear={l.window} phone={phone} />
-              {leaves !== null && <div data-tip-clear="" style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}><IntentRow figure={leaves.figure} intent={leaves.intent} u={1} style={{ transformOrigin: "50% 100%" }} /></div>}
+              <Says words={LOY.floor} f={f} her={hero} clear={l.window} phone={phone} />
+              {/* On the phone his words are over his head, and what he means to do stands behind him. */}
+              {leaves !== null && <div data-tip-clear="" style={{ position: "absolute", ...(phone ? { left: f.feet.x + f.height * 0.64, top: f.feet.y - f.height * 0.98 } : { left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)" }), zIndex: "var(--z-live)" }}><IntentRow figure={leaves.figure} intent={leaves.intent} u={1} style={{ transformOrigin: "50% 100%" }} /></div>}
             </div>
           );
         }
@@ -497,7 +507,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
               const after = tries?.[w.key as string]?.[e.uid];
               const shellLeft = (o as Tried).shells?.[w.key as string]?.[e.uid] ?? e.block;
               // A hit that harms nobody says what it does: the Shell it takes, or what the foe's rule makes of it.
-              const instead = after !== e.hp || !strikes ? undefined : shellLeft < e.block ? <Lost from={e.block} to={shellLeft} /> : (o as Tried).instead?.[e.uid];
+              const instead = (o as Tried).breaks?.[w.key as string]?.includes(e.uid) === true ? "This shell breaks" : after !== e.hp || !strikes ? undefined : shellLeft < e.block ? <Lost from={e.block} to={shellLeft} /> : (o as Tried).instead?.[e.uid];
               return after === undefined || (after === e.hp && instead === undefined) || (aimed !== undefined ? w !== aimed : w.at !== TABLE && w.at !== enemyId(e.uid)) ? null : <PlaySays key={w.key as string} answer={(o as Tried).answers?.[w.key as string]?.[e.uid]} instead={instead} least={beasts?.loy.runsFor?.keeps === after} hp={plate.hp} after={after} blows={(o as Tried).blows?.[w.key as string]?.[e.uid]} x={f.feet.x} y={f.plate.y - 44} />;
             })}
           </div>
@@ -506,7 +516,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {enemies.map((e) => <Orders key={e.uid} e={e} at={l.window} her={placed(HERO)} f={placed(enemyId(e.uid))} />)}
       {/* One that gives up is gone as it does: it is told where it stood. */}
       {deeds.map((d) => { const f = l.figures.find((x) => x.id === d.who) ?? stood.current.get(d.who); return f === undefined ? null : <Did key={d.who} words={d.words} f={f} />; })}
-      {heard !== null && l.figures.some((f) => f.id === heard.who) && !(o === m.obs && enemies.some((e) => (e.enemy as string) === MAN)) && <Says words={heard.words} f={placed(heard.who)} clear={l.window} phone={phone} />}
+      {heard !== null && l.figures.some((f) => f.id === heard.who) && !(o === m.obs && enemies.some((e) => (e.enemy as string) === MAN)) && <Says words={heard.words} f={placed(heard.who)} her={hero} clear={l.window} phone={phone} />}
       {beasts?.eats === true && choice === null && (
         <span data-region="eats" role="status" className="display" style={{ position: "absolute", left: l.hand.x, width: l.hand.w, top: l.hand.y + l.hand.h * 0.36, zIndex: "calc(var(--z-live) + 1)", display: "grid", placeItems: "center", pointerEvents: "none" }}>
           <span style={{ padding: "4px 18px 6px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--hot)", fontSize: "var(--fs-lg)" }}>The next card you play does nothing</span>

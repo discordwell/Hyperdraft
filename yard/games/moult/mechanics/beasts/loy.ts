@@ -69,6 +69,9 @@ export const runsFor = (es: EncSim, loy: Beasts["loy"]): { readonly shell: strin
   return e === undefined || shell === undefined ? null : { shell, keeps: atLeast(e) };
 };
 
+/** The shell he gets into when he is out of the one he is in, or as he runs. */
+export const nextOf = (es: EncSim, loy: Beasts["loy"]): string | null => loy?.shells[loy.at + (es.enc.enemies.some((x) => (x.enemy as string) === OPEN) ? 0 : 1)] ?? null;
+
 /** The Shell in the cast he would take: the biggest she has left, as long as one lies there. */
 const castFor = (a: At): number => (a.s.cast > 0 ? Math.max(a.s.cast, a.s.beasts.loy?.big ?? 0) : 0);
 /** She has left another. */

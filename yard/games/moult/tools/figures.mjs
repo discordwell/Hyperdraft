@@ -171,7 +171,8 @@ for (const [name, { short, pins, wide }] of Object.entries(MEND)) {
 /**
  * A shell with nobody in it (`empty`), beside its rest or `as` another: what is `off` (rings) is not there, and whoever is painted in it
  * goes under `patches` (a `ring`, and `from` how far off what belongs there is found in the same picture), `fills` (a `ring` of one
- * `ink`) and `strokes` (`points`, an `ink`, how `wide`), px of the cut sheet of `wide` across.
+ * `ink`) and `strokes` (`points`, an `ink`, how `wide`), px of the cut sheet of `wide` across. A figure whose pieces are cut off it is
+ * empty without them, unless they are `kept`; and one whose feet are gone comes `down` so far, to stand on what is left.
  */
 const emptied = (name) => MEND[name].empty.as ?? name.replace(/[^/]+$/, "empty");
 for (const [name, { empty, wide }] of Object.entries(MEND)) {
@@ -179,10 +180,11 @@ for (const [name, { empty, wide }] of Object.entries(MEND)) {
   if (empty === undefined || k === undefined || !all.some((f) => f.name === name) || (only.length > 0 && !only.includes(name))) continue;
   const by = k.w / (wide ?? k.w), line = (points) => points.map(([x, y]) => `${(x * by).toFixed(1)},${(y * by).toFixed(1)}`).join(" "), sign = (v) => `${v < 0 ? "-" : "+"}${Math.abs(Math.round(v * by))}`;
   const within = (ring) => ["-alpha", "set", "(", "-size", `${k.w}x${k.h}`, "xc:black", "-fill", "white", "-draw", `polygon ${line(ring)}`, "-blur", "0x0.8", "-alpha", "off", ")", "-compose", "CopyOpacity", "-composite"];
-  const sheet = join(OUT, `${name}.webp`), off = (empty.off ?? []).flatMap((ring) => ["(", "+clone", "-alpha", "extract", "-fill", "black", "-draw", `polygon ${line(ring)}`, "-alpha", "off", ")", "-compose", "CopyOpacity", "-composite"]), laid = [...(empty.patches ?? []).map(({ ring, from: [dx, dy] }) => ["(", sheet, "-roll", `${sign(-dx)}${sign(-dy)}`, ...within(ring), ")"]), ...(empty.fills ?? []).map(({ ring, ink }) => ["(", "-size", `${k.w}x${k.h}`, `xc:${ink}`, ...within(ring), ")"])];
+  const { file } = all.find((f) => f.name === name), [x, y, w, h] = k.cut;
+  const sheet = join(OUT, `${name}.webp`), from = empty.kept ? [file, "-crop", `${w}x${h}+${x}+${y}`, "+repage", "-resize", `${k.w}x${k.h}!`] : [sheet], off = (empty.off ?? []).flatMap((ring) => ["(", "+clone", "-alpha", "extract", "-fill", "black", "-draw", `polygon ${line(ring)}`, "-alpha", "off", ")", "-compose", "CopyOpacity", "-composite"]), laid = [...(empty.patches ?? []).map(({ ring, from: [dx, dy] }) => ["(", sheet, "-roll", `${sign(-dx)}${sign(-dy)}`, ...within(ring), ")"]), ...(empty.fills ?? []).map(({ ring, ink }) => ["(", "-size", `${k.w}x${k.h}`, `xc:${ink}`, ...within(ring), ")"])];
   const strokes = (empty.strokes ?? []).flatMap(({ points, ink, wide: w }) => ["-fill", "none", "-stroke", ink, "-strokewidth", String(w * by), "-draw", `stroke-linecap round stroke-linejoin round polyline ${line(points)}`]);
   mkdirSync(dirname(join(OUT, emptied(name))), { recursive: true });
-  run([sheet, ...off, ...laid.flatMap((x) => [...x, "-compose", "Over", "-composite"]), ...strokes, "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", join(OUT, `${emptied(name)}.webp`)]);
+  run([...from, ...off, ...laid.flatMap((l) => [...l, "-compose", "Over", "-composite"]), ...strokes, ...(empty.down === undefined ? [] : ["-roll", `+0+${Math.round(empty.down * by)}`]), "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", join(OUT, `${emptied(name)}.webp`)]);
 }
 /**
  * More than one in one picture (`parts`, by a name: the `ring` of what is that one's, and the `gap` left where it looked out, px of the
@@ -341,7 +343,7 @@ const rows = Object.entries(kept).sort(([a], [b]) => (a < b ? -1 : 1)).flatMap((
   const tall = mend.tall ?? Math.round((k.cut[3] / sheet.cut[3]) * (mend.by ?? 1) * 1000) / 1000;
   const foot = mend.foot ?? k.foot;
   const round = (v) => Math.round(v * 1000) / 1000, pieces = (mend.pins?.pieces ?? []).map((p) => `{ url: ${at(`${name}.${p.name}`)}, pin: [${round(p.pin[0] / mend.pins.wide)}, ${round((p.pin[1] * k.w) / mend.pins.wide / k.h)}]${p.tip === undefined ? "" : `, tip: [${round(p.tip[0] / mend.pins.wide)}, ${round((p.tip[1] * k.w) / mend.pins.wide / k.h)}]`}, share: ${p.share ?? 1}${p.on === undefined ? "" : `, on: ${mend.pins.pieces.findIndex((q) => q.name === p.on)}`} }`);
-  return [[name, url], ...(mend.short === undefined ? [] : [[without(name), at(without(name))]]), ...(mend.empty === undefined ? [] : [[emptied(name), at(emptied(name))]]), ...partsOf(name).map((n) => [n, at(n), []])].map(([name_, url_, own = pieces]) => `  "${name_}": { url: ${url_}, w: ${k.w}, h: ${k.h}, foot: [${foot.join(", ")}], tall: ${tall}${existsSync(join(OUT, `${name}.order.webp`)) ? `, order: ${at(`${name}.order`)}` : ""}${existsSync(join(OUT, `${name}.pen.webp`)) ? `, pen: ${at(`${name}.pen`)}` : ""}${own.length === 0 ? "" : `, arm: [${own.join(", ")}]`} },`);
+  return [[name, url], ...(mend.short === undefined ? [] : [[without(name), at(without(name))]]), ...(mend.empty === undefined ? [] : [[emptied(name), at(emptied(name)), []]]), ...partsOf(name).map((n) => [n, at(n), []])].map(([name_, url_, own = pieces]) => `  "${name_}": { url: ${url_}, w: ${k.w}, h: ${k.h}, foot: [${foot.join(", ")}], tall: ${tall}${existsSync(join(OUT, `${name}.order.webp`)) ? `, order: ${at(`${name}.order`)}` : ""}${existsSync(join(OUT, `${name}.pen.webp`)) ? `, pen: ${at(`${name}.pen`)}` : ""}${own.length === 0 ? "" : `, arm: [${own.join(", ")}]`} },`);
 });
 if (BOOK) writeFileSync(TABLE, `// Made by tools/figures.mjs --book from the painter's pictures; mended by hand in tools/mend.json. Do not edit.
 
