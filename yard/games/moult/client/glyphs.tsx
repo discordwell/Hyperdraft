@@ -1,7 +1,7 @@
 // The game's glyphs (packages/shell/src/game.ts `GlyphSet`): each an SVG body in a 24-unit box in the current colour, with
-// its name for a tooltip. All are cut in one hand: solid plates with a gap between them where one laps over the next, points
-// where a real one has points. A status is drawn by the glyph of its id, a stop of the map by its kind, and a word of the
-// game's own rule by its name, where there is one.
+// its name for a tooltip. These are the flat ones, which stand in words; each has its painted sign in signs/. A status is
+// drawn by the glyph of its id, a stop of the map by its kind, and a word of the game's own rule by its name, where there
+// is one.
 
 import type { GlyphSet } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
@@ -94,7 +94,7 @@ const MOVES: GlyphSet = {
 };
 /** The moves that do what a mark or a move above says already, by its name: the same glyph, each with its own words in the tooltip. */
 const DOING: Readonly<Record<string, string>> = {
-  feelers: "still", cleans: "still", lies_up: "still", sits: "still", steps: "winds", sharpens: "edge", trims: "barbers", stands: "doors", pours: "sours", coming: "scratches", scrapes: "scratches",
+  feelers: "still", cleans: "still", lies_up: "still", sits: "still", steps: "winds", sharpens: "edge", trims: "barbers", stands: "doors", pours: "sours", coming: "scratches", scrapes: "scratches", snatches: "robs",
 };
 /** Names the shell and the core ask for, and moves and states that are what she has too, each drawn by one of the above. */
 const ALSO: Readonly<Record<string, string>> = { elite: "hard", prize: "chest", potion: "unknown", eyes: "guard", split: "moult", holds: "guard", block: "guard", decoy: "cast", decoys: "cast", pinch: "hit", barely: "limb", misses: "slip", empty: "stand", mends: "health", waves: "health", fans: "guard", visor: "guard", sheds: "moult" };

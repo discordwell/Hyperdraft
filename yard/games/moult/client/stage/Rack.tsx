@@ -8,10 +8,10 @@ import type { RackView } from "../../../../packages/core/src/index.ts";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import type { HandSpot } from "../../../../packages/shell/src/ui/hand/lay.ts";
 import type { HandCard, Way } from "../../../../packages/shell/src/ui/hand/plays.ts";
+import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { jar } from "../art.tsx";
-import { MANNER } from "../book/manner.ts";
 import { useMeanings } from "../pages/meaning.tsx";
 import { faceOf } from "../table.tsx";
 
@@ -33,21 +33,10 @@ export function jarCard(r: RackView, ways: readonly Way[]): HandCard {
   return { uid, face: faceOf(r.card, uid), ways, why, says: null, tip: { title: r.card.name, line: `${r.card.text} ${why ?? "Costs nothing. Used once."} ${r.says}` } };
 }
 
-/** What each is sold in, by the first word of its id: a rag, a horn of powder, a bone, or else a jar. */
-const RAG = new Set(["ammonia", "guts", "meat"]);
-const SKIN = new Set(["spirit", "broth", "glue"]);
+/** The jar itself, as it stands in the shop and on the bar; where there is none, any. */
 function Vessel(props: { readonly id: string; readonly size: number }) {
-  if (MANNER.id === "book") return <span aria-hidden="true" style={{ flex: "none", display: "block", width: props.size, height: props.size }} dangerouslySetInnerHTML={{ __html: jar(`jar/${props.id}`)({ w: props.size, h: props.size }) }} />;
-  const body = RAG.has(props.id)
-    ? "M12 2.4L15 7.4L20.6 10.6C22 15.6 19 21.6 12 21.6S2 15.6 3.4 10.6L9 7.4ZM8.4 9.4L12 11L15.6 9.4L12 8Z"
-    : SKIN.has(props.id)
-      ? "M9.8 1.8H14.2V4H13.6V7.4C18 9 20 12.4 20 16C20 20 17.4 22.2 12 22.2S4 20 4 16C4 12.4 6 9 10.4 7.4V4H9.8ZM6.4 15.4H17.6C17.4 13 16 11 13 9.8H11C8 11 6.6 13 6.4 15.4Z"
-      : "M6 2H18L19.2 6.2H4.8ZM5.6 7.8H18.4L20 12V20C20 21.4 19.2 22.2 17.8 22.2H6.2C4.8 22.2 4 21.4 4 20V12ZM6.6 12.6V17.4H17.4V12.6Z";
-  return (
-    <svg width={props.size} height={props.size} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", display: "block" }}>
-      <path d={body} fill="currentColor" fillRule="evenodd" />
-    </svg>
-  );
+  if (props.id === "") return <Glyph name="potion" size={props.size} />;
+  return <span aria-hidden="true" style={{ flex: "none", display: "block", width: props.size, height: props.size }} dangerouslySetInnerHTML={{ __html: jar(`jar/${props.id}`)({ w: props.size, h: props.size }) }} />;
 }
 
 /** What a card or a jar that is picked up says on itself: the words the lead asked for, 2026-12-23. */
