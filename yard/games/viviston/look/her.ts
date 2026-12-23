@@ -17,7 +17,9 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   let view: View | null = null, parts: readonly Part[] = [], racks = 16, soon: Promise<void> | null = null, dead: Told['dead'] = null, k = 0, ox = 0, oy = 0, w = 0, h = 0;
   let blow = { t: -9, harm: 0 }, died = -9; const wounds = [0, 0, 0, 0, 0], places = new Map<string, Place>();
   F.lanes.forEach(([x, y], i) => places.set(`rib:${i}`, { x, y, r: 30 }));
-  skin.at = () => F.skin;
+  // What her skin is where an arm grows out of it, as she is lit.
+  const dots = bright.getContext('2d')!.getImageData(0, 0, F.w, F.h).data;
+  skin.at = (x, y) => { if (k <= 0) return F.skin; const X = Math.round(clamp((x - ox) / k, 0, F.w - 1)); let Y = Math.round(clamp((y - oy) / k, 0, F.h - 1)); while (Y < F.h * 0.4 && dots[(Y * F.w + X) * 4 + 3]! < 250) Y += 2; const i = ((Y + 6) * F.w + X) * 4; return dots[i + 3]! < 250 ? F.skin : [dots[i]! / 255, dots[i + 1]! / 255, dots[i + 2]! / 255]; };
 
   /** Rack 0 is by the stern, on the floor. */
   const berth = (rack: number): Place & { readonly l: number; readonly t: number } => { const { x, floor, up, across, w: W, h: H } = F.hold, c = Math.min(across - 1, Math.floor(rack / up)), l = x + c * W, t = floor - ((rack % up) + 1) * H; return { l, t, x: l + W / 2, y: t + H / 2, r: H * 0.6 }; };

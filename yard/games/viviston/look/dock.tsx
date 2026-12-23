@@ -6,6 +6,7 @@ import type { Observation } from '../rules/observe.ts';
 import { Does, Grip, Organ } from '../client/card.tsx';
 import { nameOf } from '../client/engine.ts';
 import { faceOf, linesOf } from '../client/face.ts';
+import { rowsOf } from '../client/fit.ts';
 import { cardPart, personPart } from '../client/her.ts';
 import { calm, placeOf } from '../client/her-layer.tsx';
 import { pace } from '../client/move/pace.ts';
@@ -16,7 +17,6 @@ import { boxPaint, paintNumber } from '../client/racks.ts';
 import { Said } from '../client/steps/said.tsx';
 import { PORT, WHY } from '../client/words.ts';
 import { url } from './art.ts';
-import { columns, oneRow } from './columns.ts';
 import type { Errand } from './errands.ts';
 import { Crew } from './errands.ts';
 import { whale } from './index.ts';
@@ -82,7 +82,7 @@ const keysOf = (page: Port): readonly string[] => [...page.deals.map((d) => d.ke
 function placeFor(key: string, was: Before, obs: Observation): string {
   const goods = was.page.deals.find((d) => d.key === key)?.goods, had = new Map(was.obs.deck.map((c) => [c.uid, c]));
   const card = goods?.kind === 'part' ? obs.deck.find((c) => !had.has(c.uid)) : obs.deck.find((c) => had.has(c.uid) && (had.get(c.uid)!.level !== c.level || had.get(c.uid)!.way !== c.way));
-  return goods?.kind === 'person' ? personPart(goods.id) : goods?.kind !== 'blood' && card !== undefined ? cardPart(card.uid) : 'rib:2';
+  return goods?.kind === 'person' ? personPart(goods.id) : goods?.kind !== 'blood' && card !== undefined ? cardPart(card.uid) : 'rib:3';
 }
 const collarOf = (key: string): DOMRect | null => document.querySelector(`.lk-collar[data-of="${CSS.escape(key)}"]`)?.getBoundingClientRect() ?? null;
 
@@ -117,27 +117,35 @@ function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Retur
 }
 
 /** The letters of what is said, how large a collar is, and what lies between two of them, in the page's own pixels. */
-const SIZES = { desk: { letters: [16.5, 15.6], name: 21, round: 182, gap: 18, side: 20, least: 162, most: 330 }, phone: { letters: [11.5], name: 13.5, round: 56, gap: 12, side: 10, least: 150, most: 270 } } as const;
+const SIZES = { desk: { name: 20, gap: 14, side: 16 }, phone: { name: 13.5, gap: 12, side: 10 } } as const;
+/** The collars stand evenly (asked for so, 2026-12-23), as large as the longest words leave them: nothing that is said reaches down to her arms, which begin so far under the bar. */
+const ARMS = 362, ROUND = { most: 182, least: 132 } as const;
+/** All over the words but the collar itself, and the line that says a way. */
+const OVER = 72, WAY = 18;
+function sized(all: readonly Offer[], w: number): { readonly round: number; readonly letters: number } {
+  const deep = (size: number): number => Math.max(...all.map((o) => (o.can.why === 'done' ? 0 : (o.way == null ? 0 : WAY) + o.says.reduce((n, p) => n + rowsOf(p, w - 2, size), 0) * size * 1.24)));
+  const letters = OVER + ROUND.most + deep(16.5) <= ARMS ? 16.5 : 15.6;
+  return { letters, round: Math.round(Math.max(ROUND.least, Math.min(ROUND.most, ARMS - OVER - deep(letters)))) };
+}
 export function DockPage(props: Props) {
   const { box, model, send } = props, { obs } = model;
   const page = obs !== null && 'at' in obs.page && obs.page.at === 'port' ? obs.page : null;
-  const phone = isPhone(box), { w, h } = box.size, S = SIZES[phone ? 'phone' : 'desk'];
+  const phone = isPhone(box), { w, h } = box.size, { name, gap, side } = SIZES[phone ? 'phone' : 'desk'];
   // On a phone she is smaller and lies under what is for sale, between Undo and Undock.
   const stand = phone ? { x: w * 0.5, y: h * 0.80, w: w * 0.4 } : lies(box), { layer, owed } = useCrew(props, page, stand);
   if (obs === null || page === null) return null;
   const all = [...page.deals.map((d) => offered(d, obs, send, phone)), home(page, obs)];
-  const rows = phone && all.length > 4 ? [all.slice(0, Math.ceil(all.length / 2)), all.slice(Math.ceil(all.length / 2))] : [all], room = w - 2 * S.side;
+  // On a phone the second row goes on in the places of the first.
+  const across = phone && all.length > 4 ? Math.ceil(all.length / 2) : all.length, rows = across < all.length ? [all.slice(0, across), all.slice(across)] : [all];
+  const wide = Math.min(phone ? 300 : 260, (w - 2 * side - gap * (across - 1)) / across), first = phone ? side : (w - across * wide - (across - 1) * gap) / 2, { round, letters } = phone ? { round: 56, letters: 11.5 } : sized(all, wide);
   return (
     <Page {...props} at="port" bare rest={barOf(box)} stand={stand} body={{ ...bodyOf(obs), containers: obs.containers + owed }} foot={<Go k="leave">{PORT.leave}</Go>}>
       <h1 className="lk-unseen">{PORT.title}</h1>
-      <div className="lk-dock" style={{ '--round': `${S.round}px`, '--gap': `${S.gap}px`, '--name': `${S.name}px` } as CSSProperties}>
+      <div className="lk-dock" style={{ '--round': `${round}px`, '--gap': `${gap}px`, '--first': `${first}px`, '--letters': `${letters}px`, '--name': `${name}px` } as CSSProperties}>
         <Knife />{rows.map((row, i) => {
-          // Nothing that is said reaches down to her arms: where it is much, the letters are a little smaller.
-          const laid = S.letters.map((size) => ({ size, ...columns(row.map((o) => o.says), room - S.gap * (row.length - 1), size, row.map((o) => Math.max(S.least, 6 + oneRow(o.name, S.name), 6 + oneRow(o.who, 17))), S.most) })), { size, across: wide } = laid.find((l) => l.rows <= 4) ?? laid.at(-1)!;
-          const across = phone ? row.map(() => (room - S.gap * (rows[0]!.length - 1)) / rows[0]!.length) : wide;
           // The station ends behind its last collar.
-          const whole = across.reduce((a, b) => a + b + S.gap, -S.gap), held = row.filter((o) => o.free !== true).length, left = (w - whole) / 2 + across.slice(0, Math.max(0, held - 1)).reduce((a, b) => a + b + S.gap, 0), end = phone ? S.side + (held - 1) * (across[0]! + S.gap) + S.round + 16 : left + (across[held - 1] ?? 0) / 2 + S.round / 2 + 26;
-          return <div key={i} className="lk-row" style={{ '--end': `${end}px`, '--letters': `${size}px` } as CSSProperties}><Spine />{row.map((o, j) => <span key={o.key} className="lk-place" style={{ width: across[j] }}><Hangs o={o} obs={obs} /></span>)}</div>;
+          const held = row.filter((o) => o.free !== true).length, end = first + (held - 1) * (wide + gap) + (phone ? round + 16 : (wide + round) / 2 + 26);
+          return <div key={i} className="lk-row" style={{ '--end': `${end}px` } as CSSProperties}>{held > 0 && <Spine />}{row.map((o) => <span key={o.key} className="lk-place" style={{ width: wide }}><Hangs o={o} obs={obs} /></span>)}</div>;
         })}
       </div>
       {layer}
