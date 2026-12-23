@@ -7,7 +7,7 @@ import { Choice, Controls, Hand, MoveButton, Place, Thing, usePlay } from '../..
 import { bake } from './bake';
 import { Blows } from './Blows';
 import { Now, useDoing } from './doing';
-import { Held } from './Face';
+import { Held, readJob } from './Face';
 import { Gem } from './Gem';
 import { useFlicker } from './flicker';
 import { Kiln, Stones, at } from './Hearth';
@@ -22,8 +22,9 @@ import { known, type Answer, type Hearthstone } from './types';
 /** Your cards. Each says by its light whether it can be played now; one that a burn would make possible wakes. */
 function HandCard({ id, nth }: { id: string; nth?: number }) {
   const { card: find, table, preview, board } = usePlay<Hearthstone>();
-  const card = find(id);
-  if (!known(card)) return null;
+  const found = find(id), card = known(found) ? found : null;
+  useEffect(() => { if (card) void bake(readJob(card), true); }, [card?.art]); // it comes up as glass, not as a painting whose glass is still being cut
+  if (!card) return null;
   const plays = table.moves.some((m) => m.source === id && (m.kind === 'play' || m.kind === 'pick') && m.why_not === null);
   const then = preview?.board as Hearthstone | undefined, cost = then?.cards[id]?.cost, mana = then?.you?.mana;
   const could = typeof cost === 'number' && typeof mana === 'number' && card.trap === null && then!.active === 'you' && then!.you.hand.includes?.(id) ? cost <= mana : null;
@@ -61,7 +62,7 @@ function Opening({ board }: { board: Hearthstone }) {
       {zone('you.hand').map(({ id }, i) => {
         const c = card(id);
         return known(c) && (
-          <Thing key={id} id={id} className="hs-dealt hs-down" style={{ '--nth': i } as CSSProperties} data-lit={board.put_back.includes(id) ? undefined : ''} data-back={board.put_back.includes(id) ? '' : undefined}>
+          <Thing key={id} id={id} className="hs-dealt hs-down" data-says="name text" style={{ '--nth': i } as CSSProperties} data-lit={board.put_back.includes(id) ? undefined : ''} data-back={board.put_back.includes(id) ? '' : undefined}>
             <Held id={id} card={c} />
             <span className="hs-scroll"><b>{c.name}</b>{c.text}</span>
           </Thing>
@@ -139,7 +140,7 @@ function InHand({ board, table, phone, kept }: BoardProps<Hearthstone> & { phone
 
 /** Everything on the board, once it is known how large the board is. */
 function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
-  const { zone, preview } = usePlay<Hearthstone>();
+  const { zone, preview, sent, table: { coming } } = usePlay<Hearthstone>();
   const doing = useDoing();
   const { window: w, half, pane } = l, k = scaleOf(l), mulligan = board.phase === 'mulligan';
   const [kept] = useState(() => table.steps.some((s) => s.by === 'you' && s.kind === 'done')); // the first hand was not chosen here: it lies in the hand from the start
@@ -157,7 +158,7 @@ function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
         <div className="hs-half" data-who="you" style={inner('you')}><Lit className="hs-field" job={field(l, 'you', k)} />{board.active === 'you' && <Motes />}
           <div className="hs-row">{zone('you.minions').map((m) => <Minion key={m.id} {...m} who="you" size={pane} />)}</div>
         </div>
-        <i className="hs-bar" style={{ top: `${((half.you.y - w.y) / w.h) * 100}%` }} />
+        <i className="hs-bar" data-seam="" style={{ top: `${((half.you.y - w.y) / w.h) * 100}%` }} />
       </Place>
       {(['foe', 'you'] as const).map((who) => <Stones key={who} who={who} side={board[who]} layout={l} />)}
       {(['foe', 'you'] as const).map((who) => (
@@ -175,7 +176,7 @@ function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
       <div className="hs-controls" style={at(l.controls)} data-nothing={table.yours && !table.moves.some((m) => m.source !== null && m.why_not === null) ? '' : undefined}><End board={board} l={l} /><Controls /></div>
       <Ask board={board} />
       <Blows l={l} />
-      {then?.answers && <Springs answers={then.answers} phone={l.phone} />}
+      {then?.answers && !sent && !coming && <Springs answers={then.answers} phone={l.phone} />}
       {preview && !preview.sure && !then?.answers && hidden(preview.board as Hearthstone, board) && <span className="hs-unsure">Something hidden could change this</span>}
     </Scale.Provider></Now.Provider>
   );

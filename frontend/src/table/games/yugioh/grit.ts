@@ -60,6 +60,42 @@ export function chips(x: number, y: number, [dx, dy]: Way, much: number, colours
   }
 }
 
+/** What a storm tears out of the floor and the canal: dust and water, round and round `at` and up, for `ms`. `wide`, `high`: how far it reaches. */
+export function whirl(at: { x: number; y: number }, wide: number, high: number, ms: number, many: number) {
+  const dusts = layer('dust'), drops = layer('chips');
+  if (!dusts || !drops) return;
+  const earth = ['255 246 224', '226 205 166', '122 108 104'];
+  for (let i = 0; i < many; i++) {
+    const wet = i % 5 > 2, near = 0.25 + 0.75 * Math.sqrt((i + 0.5) / many), begins = i * 2.4 + Math.random(), turns = (1.5 - near * 0.55) * Math.PI * 2, rises = high * (0.15 + Math.random() * 0.45);
+    // Drawn out along its way: the wind is seen by what it carries.
+    const long = wide * near * (wet ? 0.2 : 0.42) * (0.7 + Math.random() * 0.6), thick = wet ? 5 + Math.random() * 4 : long * (0.13 + Math.random() * 0.12), bit = put(wet ? drops : dusts, 'yg-splinter', at.x, at.y, long);
+    Object.assign(bit.style, { top: `${at.y - thick / 2}px`, height: `${thick}px`, borderRadius: '50%', background: wet ? 'linear-gradient(90deg, transparent, #2f9fe0 45%, #f0fdff)' : `radial-gradient(closest-side, rgb(${earth[i % 3]} / .95), rgb(${earth[i % 3]} / .5) 55%, transparent)` });
+    let along = 0;
+    run(bit, Array.from({ length: 17 }, (_, k) => {
+      const t = k / 16, a = begins + turns * t ** 0.8, r = near * (0.45 + 0.62 * t), x = Math.cos(a) * wide * r, y = Math.sin(a) * high * 0.62 * r - rises * t * t;
+      // As steep as the floor lies, and shorter where it goes to or from the eye.
+      const dx = -Math.sin(a) * wide, dy = Math.cos(a) * high * 0.62, turn = Math.atan2(dy, dx);
+      along = k ? along + Math.atan2(Math.sin(turn - along), Math.cos(turn - along)) : turn; // on from what it was, never all the way back
+      return { transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${along.toFixed(2)}rad) scaleX(${(0.35 + 0.65 * (Math.hypot(dx, dy) / wide)).toFixed(2)})`, opacity: t < 0.12 ? t * 8 : t > 0.6 ? (1 - t) * 2.4 : 0.96 };
+    }), { duration: ms * (0.8 + Math.random() * 0.2), delay: (i % 7) * 14 });
+  }
+}
+
+/** What a mirror throws back: splinters of light from the water over one half of the court, fanned out from its middle. `way`: up the page is -1. */
+export function glare(at: { x: number; y: number }, wide: number, far: number, way: -1 | 1, ms: number) {
+  const into = layer('chips');
+  if (!into) return;
+  const n = 46, u = into.clientWidth < 700 ? 0.6 : 1;
+  for (let i = 0; i < n; i++) {
+    const off = ((i + Math.random()) / n) * 2 - 1, long = (70 + Math.random() * 130) * u, thick = (4 + Math.random() * 7) * u, bit = put(into, 'yg-splinter', at.x + off * wide * 0.5, at.y, long);
+    const a = Math.atan2(way, off * 0.75), goes = far * (0.55 + Math.random() * 0.6), to = (t: number) => `translate(${(Math.cos(a) * goes * t).toFixed(1)}px, ${(Math.sin(a) * goes * t).toFixed(1)}px) rotate(${a.toFixed(3)}rad)`;
+    Object.assign(bit.style, { top: `${at.y - thick / 2}px`, height: `${thick}px`, borderRadius: '50%', background: `linear-gradient(90deg, transparent, ${i % 4 ? '#ffd45a' : '#8fd8ff'} 55%, #fffdf2)` });
+    run(bit, [
+      { transform: `${to(0)} scaleX(.15)`, opacity: 0 }, { transform: `${to(0.12)} scaleX(.8)`, opacity: 1, offset: 0.14, easing: 'cubic-bezier(.2, .5, .5, 1)' }, { transform: `${to(0.8)} scaleX(1)`, opacity: 0.95, offset: 0.7 }, { transform: `${to(1)} scaleX(.5)`, opacity: 0 },
+    ], { duration: ms * (0.7 + Math.random() * 0.3), delay: Math.random() * ms * 0.2 });
+  }
+}
+
 /** Light that goes up from where a stone stood. */
 export function rays(at: { x: number; y: number; w: number; h: number } | null) {
   const into = layer('chips');

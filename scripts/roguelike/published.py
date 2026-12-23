@@ -52,6 +52,9 @@ from pathlib import Path
 ID = re.compile(r"[a-z0-9][a-z0-9-]*")
 VERSION = re.compile(r"[0-9a-f]{7,40}-[0-9a-f]{12}")
 ART = re.compile(r"art-runs/[A-Za-z0-9_][A-Za-z0-9_./-]*")
+# The two files of a build's own picture (picture.py), and the sixteen dots of it that go with the list itself.
+PICTURE = re.compile(r"assets/shelf-[0-9a-f]{12}(?:-small)?\.webp")
+FAINT = re.compile(r"data:image/webp;base64,[A-Za-z0-9+/]{1,2000}={0,2}")
 # How long the files of a version that was replaced stay, for the pages still open on it. The newest one stays for good:
 # it is what `back` goes to.
 KEEP = timedelta(days=7)
@@ -114,6 +117,24 @@ def named(row: dict, files: dict[str, str]) -> str:
     return f"{row['commit']}-{hashlib.sha256(content).hexdigest()[:12]}"
 
 
+def picture(said: object) -> dict | None:
+    """{src, small, faint} of what picture.json or a row says, or None where that is no picture's."""
+    if not isinstance(said, dict) or not all(isinstance(said.get(k), str) for k in ("src", "small", "faint")):
+        return None
+    if not PICTURE.fullmatch(said["src"]) or not PICTURE.fullmatch(said["small"]) or not FAINT.fullmatch(said["faint"]):
+        return None
+    return {k: said[k] for k in ("src", "small", "faint")}
+
+
+def pictured(build: Path, files: dict[str, str]) -> dict:
+    """{"picture": ...} where the build holds one; nothing where it does not, so that build keeps the version name it had."""
+    try:
+        said = picture(read(build / "picture.json")) if "picture.json" in files else None
+    except ValueError:
+        said = None
+    return {"picture": said} if said and said["src"] in files and said["small"] in files else {}
+
+
 def described(build: Path, pin: dict) -> dict:
     """What version.json says of ``build``: from its entry.json (yard's `pnpm shelf:build`) and the game's release pin."""
     gid = pin["id"]
@@ -140,6 +161,8 @@ def described(build: Path, pin: dict) -> dict:
         # {said, at}: what is new, one line of at most 90 letters, and when; the front page shows it until the game is opened.
         "news": pin.get("news"),
         "date": pin.get("date"),
+        # The front page's picture of this build, taken as it was published (picture.py).
+        **pictured(build, files),
     }
     row["version"] = named(row, files)
     return {"row": row, "files": files}

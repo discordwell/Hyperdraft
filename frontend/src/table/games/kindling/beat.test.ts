@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest';
 import { tellingOf } from '../../pace';
 import type { Beat, Step } from '../../types';
-import { beat } from './beat';
+import { beat, flight } from './beat';
 import type { Card, KinBoard } from './types';
 
 const LATE = 9; // so many parts of the pace have gone by since the person did anything
@@ -30,8 +30,29 @@ it('says from whom what is hurt without a blow gets it', () => {
     const step = { n: 1, by: 'you', kind: 'feed', label: '', source: null, targets: [], placement: null, beats, undoes: null, board: now } as unknown as Step<KinBoard>;
     return beats.map((b) => (beat(b as Record<string, unknown>, now, step) as { sends?: object } | null)?.sends);
   };
-  expect(sent({ kind: 'feed', id: 'x', to: 'a2' }, { kind: 'light', id: 'a2', lights: [] }, { kind: 'hurt', id: 'b1', n: 1 })).toEqual([{ from: 'a2', to: 'b1' }, undefined, undefined]);
-  expect(sent({ kind: 'attack', id: 'a1', on: 'b1', n: 0 }, { kind: 'hurt', id: 'b1', n: 2 }, { kind: 'hurt', id: 'b2', n: 2 }, { kind: 'hurt', id: 'a1', n: 1 })).toEqual([undefined, { from: 'b1', to: 'b2' }, { from: 'b1', to: 'a1' }, undefined]);
-  expect(sent({ kind: 'fall', id: 'b2' }, { kind: 'hurt', id: 'a1', n: 2 })).toEqual([{ from: 'b2', to: 'a1' }, undefined]);
-  expect(sent({ kind: 'charm', who: 'you', id: 'x' }, { kind: 'hurt', id: 'b1', n: 2 })).toEqual([undefined, undefined]);
+  const hurt = (id: string, by?: string) => ({ kind: 'hurt', id, n: 2, by }), feeds = { kind: 'feed', id: 'x', to: 'a2' }, fall = { kind: 'fall', id: 'b2' };
+  expect(sent(feeds, { kind: 'light', id: 'a2', lights: [] }, hurt('b1', 'a2'))).toEqual([{ from: 'a2', to: 'b1' }, undefined, undefined]);
+  expect(sent(feeds, hurt('b1', 'a1'))[0], 'who is fed is not always who does it').toEqual({ from: 'a1', to: 'b1' });
+  expect(sent({ kind: 'attack', id: 'a1', on: 'b1', n: 0 }, hurt('b1', 'a1'), hurt('b2', 'a1'), hurt('a1', 'b1')), 'over to the next, and back').toEqual([undefined, { from: 'b1', to: 'b2' }, { from: 'b1', to: 'a1' }, undefined]);
+  expect(sent(fall, hurt('a1', 'b2'))).toEqual([{ from: 'b2', to: 'a1' }, undefined]);
+  expect(sent(fall, { kind: 'candles', who: 'foe', n: 1, left: 2 }, { kind: 'draw', who: 'you', id: 'x' }, hurt('a1', 'b2')), 'however much comes between').toEqual([undefined, undefined, { from: 'b2', to: 'a1' }, undefined]);
+  expect(sent({ kind: 'gone', id: 'g1' }, { kind: 'relight', who: 'foe', n: 1, left: 4 })[0], 'a ghost becomes the flame').toEqual({ from: 'g1', to: 'kin:candle:foe:3' });
+  expect(sent({ kind: 'charm', who: 'you', id: 'x' }, hurt('b1')), 'a charm is on its way by itself').toEqual([undefined, undefined]);
+});
+
+it('throws back who is struck, and nobody whom a fire takes after the blow', () => {
+  const now = board('a1', 3), after = board('a1', 0);
+  const beats = [{ kind: 'attack', id: 'b1', on: 'a1', n: 0 }, { kind: 'hurt', id: 'a1', n: 2, by: 'b1' }, { kind: 'hurt', id: 'a1', n: 9 }, { kind: 'fall', id: 'a1' }];
+  const step = { n: 1, by: 'foe', kind: 'attack', label: '', source: null, targets: [], placement: null, beats, undoes: null, board: after } as unknown as Step<KinBoard>;
+  const [, blow, fire, fall] = beats.map((b) => beat(b, now, step) as unknown as { struck?: boolean; more?: boolean; took?: number });
+  expect([blow.struck, blow.more, blow.took]).toEqual([true, false, 2]);
+  expect([fire.struck, fire.took, fall.struck]).toEqual([false, 7, false]);
+});
+
+it('never sets off before the moment it flies in, however short that is', () => {
+  for (let ms = 0; ms <= 1200; ms += 5) {
+    const { sets, takes } = flight(ms, 0.45, 160, 300);
+    expect(sets).toBeGreaterThanOrEqual(0);
+    expect(sets + takes).toBeCloseTo(ms);
+  }
 });

@@ -96,7 +96,7 @@ type Panel = 'log' | 'menu' | 'intro' | 'call' | null;
 function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule; pace: Pace; setPace: (p: Pace) => void }) {
   const go = useTurning();
   const page = table.page!;
-  const [panel, setPanel] = useState<Panel>(() => (introSeen(game.id) ? null : 'intro'));
+  const [panel, setPanel] = useState<Panel>(() => (introSeen(game.id) || game.greets ? null : 'intro'));
   const [lesson, setLesson] = useState(() => (game.lesson && !page.watch && lessonAt(game.id) === page.id ? game.lesson : null));
   const [opens] = useState(() => !!lesson && table.steps.filter((s) => s.by === 'you').length <= (lesson.before?.length ?? 0)); // a lesson's first moves are made before the board is seen
   const [ended, setEnded] = useState<'no' | 'told' | 'aside' | 'again'>('no');
@@ -145,7 +145,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
           {covered && <i className="t-covered" hidden />}
           <Turns />
           <Motion />
-          <Sounds covered={covered} opens={opens} />
+          <Sounds covered={covered} opens={opens} ends={ended !== 'no'} />
           {page.guest?.name && <Said guest={page.guest} watch={page.watch} />}
           {!covered && <YourTurn table={table} game={game} opens={opens} />}
           <Announce />
@@ -164,7 +164,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
           )}
           {panel === 'call' && callOf(page) && <CallBack name={page.guest!.name!} words={callOf(page)!} onClose={() => setPanel(null)} />}
           {empty && <Connect words={guestWords(page.guest!.code!)} onLeave={() => go(doorOf(game.id))} />}
-          {panel === 'intro' && !empty && <Intro game={game} onClose={closeIntro} onLesson={teach} />}
+          {panel === 'intro' && !empty && (game.Intro ? <game.Intro onClose={closeIntro} /> : <Intro game={game} onClose={closeIntro} onLesson={teach} />)}
           {(ended === 'told' || ended === 'again') && over && (
             <End
               seen={ended === 'again'} table={table} game={game} tell={tell} again={busy ? 'busy' : failed ? 'failed' : 'ready'} onAgain={rematch} onDecks={() => go(doorOf(game.id))}
@@ -355,6 +355,16 @@ function PlaceInMenu({ game }: { game: string }) {
   );
 }
 
+const LIES_MS = 480;
+/** How long the things on the table still move, in ms: not what is dealt to your hand, nor what only turns or changes its light. */
+function comesDown(): number {
+  const left = (document.getAnimations?.() ?? []).map((a) => {
+    const on = a.effect instanceof KeyframeEffect ? a.effect.target : null, ends = Number(a.effect?.getComputedTiming().endTime);
+    return a.playState === 'running' && !('transitionProperty' in a) && Number.isFinite(ends) && on?.closest('[data-thing], .t-moving') && !on.closest('[data-hand]') ? ends - Number(a.currentTime) : 0;
+  });
+  return Math.max(0, ...left);
+}
+
 function YourTurn({ table, game, opens }: { table: Table; game: GameModule; opens: boolean }) {
   const [words, setWords] = useState<string | null>(null);
   const last = useRef<number | null>(null), first = useRef(opens);
@@ -365,11 +375,12 @@ function YourTurn({ table, game, opens }: { table: Table; game: GameModule; open
     if (say === null) return; // you only answer: the turn is still to be called out
     last.current = turn;
     setWords(null);
+    // What they brought last is still coming down: it is seen to lie there before you are called.
     const timer = setTimeout(() => {
       setWords(say);
       if (table.step?.n && !first.current) hear('turn'); // the first of all begins with the match
       first.current = false;
-    }, 0);
+    }, Math.max(table.rests(), Math.min(LIES_MS, table.pace * 0.3, comesDown())));
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [table.yours, turn, game]);
