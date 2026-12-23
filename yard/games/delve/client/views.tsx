@@ -1183,7 +1183,7 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
 export const ON_TAG: CSSProperties = { background: "var(--board)", color: "var(--paper)", padding: "1px 8px" };
 
 /** A price tag as it hangs on a ware (2026-12-23): paper, cut to a point at its left where its string goes through. */
-export const PRICE_TAG: CSSProperties = { background: "var(--paper)", color: "var(--on-paper)", padding: "1px 8px 1px 14px", clipPath: "polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%)" };
+export const PRICE_TAG: CSSProperties = { background: "var(--paper)", color: "var(--on-paper)", padding: "1px 8px 1px 14px", lineHeight: "var(--lh-body)", clipPath: "polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%)" };
 
 /**
  * A ware's price under it, on its tag: the gold glyph and the price. A ware the gold does not reach says so by its face,
