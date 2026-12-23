@@ -3,7 +3,7 @@
 // press_card, umbrella), each from its rendered text in two situations.
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "@yard/core";
+import type { CardUid, GameState } from "@yard/core";
 import { cardUid, economyValue, legalActions, newRun, relicId, seed, spendAction, step } from "@yard/core";
 import { noir } from "../verify/helpers.ts";
 import { A1_1B } from "../../src/index.ts";
@@ -579,8 +579,8 @@ describe("relics from the random third", () => {
   // "The first Drink card you play in each case adds no Drunk. At the start of each case, add a temporary Shot of Rye to your hand."
   it("Hip Flask: a Shot of Rye is in the hand beside the 5 drawn, and it is the free one", () => {
     const s = begin("v4_post", [], { relics: ["hip_flask"] });
-    const rye = hand(s)[0]!;
-    expect([hand(s).length, s.run.deck[rye]!.card, s.run.deck[rye]!.lifetime]).toEqual([6, "shot_of_rye", "encounter"]);
+    const rye = hand(s)[0]!; const added = s.run.deck[rye as CardUid]!;
+    expect([hand(s).length, added.card, added.lifetime]).toEqual([6, "shot_of_rye", "encounter"]);
     expect([energy(play(s, rye)), drunk(play(s, rye))]).toEqual([4, 0]);
   });
   it("Hip Flask: the first drink adds no Drunk, the second does", () => {

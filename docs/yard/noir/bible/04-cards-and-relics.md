@@ -284,6 +284,8 @@ Neutral symbols: 59 in all, 16 wild.
 
 79 relics: 32 common (26 common and 6 Fence-only, which `DESIGN.md` §5.1 prices as commons), 24 uncommon, 11 rare and 12 boss. By job: 30 archetype (6 each), 14 drinking, 17 case and neutral, 6 Fence-only, 12 boss. The doubled pool (2026-12-19) added 23, each table's new rows after its own, an archetype's after its deck's four. A relic should change a rule or open a line; where one only adds a number, the note says what line it opens. Relic text lists statics before triggers (`render.ts`).
 
+Nine relics are met from Act 2 on: Field Glasses, Range Finder, Switchblade, Dossier, Rap Sheet, Police Gazette, Swizzle Stick, Bar Mirror and Thermos. Each is one half of a pair that breaks the game, whose other half is met before it (the owner, 2026-12-23). Seven of them are always on the table of one of Act 2's hard fights (`yard/packages/content-noir/src/relics/later.ts`). What the pairs are worth, and how often a run holds one, is in `docs/yard/four-dollars/pairs.md`.
+
 ### 8.1 Archetype relics (30)
 
 | Relic | Rarity | Job | Text | Design note |
