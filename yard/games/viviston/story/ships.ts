@@ -135,7 +135,7 @@ export const SHIPS = {
   monitor: {
     name: "Eclipse", act: 3,
     looks: "One square slab on rails, and a bright mirror a long way behind it.",
-    does: "Shades the city: every third turn a light goes out.",
+    does: "Shades the city: every third turn a light goes out, caught or not.",
     asks: "Whose trouble is it?",
     parts: ["longNose", "bigLoudOne", "churchOrgan"],
   },

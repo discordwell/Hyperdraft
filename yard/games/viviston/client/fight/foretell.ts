@@ -20,12 +20,12 @@ const DONE: Readonly<Record<string, (e: Ev, f: Foe, a: Act) => boolean>> = {
 /**
  * Whether an act of a foe is done at this end of the turn; `caught`: who is held as it comes. A foe that is held does only what it
  * does even caught, and what hangs on another ship is done only while that one is there and free (the Boatswain's second shots).
- * An act that only gets ready is done unless the foe is held or broken.
+ * An act that only gets ready is done unless the foe is broken, or held and not one that goes on even so.
  */
 export function does(f: Foe, a: Act, end: Tried, caught: (id: string) => boolean): boolean {
   if (caught(f.id) && a.always !== true) return false;
   if (a.if !== undefined && (caught(a.if) || foeOf(end.state, a.if) === undefined)) return false;
-  if ((a.in ?? 0) > 0 || a.t === "load" || a.t === "none") return !caught(f.id) && foeOf(end.state, f.id) !== undefined;
+  if ((a.in ?? 0) > 0 || a.t === "load" || a.t === "none") return (a.always === true || !caught(f.id)) && foeOf(end.state, f.id) !== undefined;
   const done = DONE[a.t] ?? ((e: Ev) => e.by === f.id && e.t === "act" && e.act === a.t);
   return end.events.some((e) => done(e, f, a));
 }

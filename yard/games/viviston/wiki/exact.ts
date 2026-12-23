@@ -449,7 +449,7 @@ export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   lighter: ["It takes the top one of her highest stack, and none out of a hand. Caught, it takes none. If it is still caught when the hands have tired, it drops what it has."],
   limpet: ["The strongest hand is the one with the most grip, whether it holds something or not. As the turn ends it lets go. It keeps its place and can do nothing until the Boarder is caught or broken."],
   loft: ["The {rest:word} come even if it was caught as it broke."],
-  monitor: ["Caught on the turn a light would go out, it puts out none, and gets ready from the start again."],
+  monitor: ["On the {every:nth} turn, and every {every:nth} after it. Broken before that turn ends, it puts out none."],
   oyster: ["It is open on the turn it strikes, and a hand that is on it as that turn ends keeps it open. A hand can take hold of it shut, too. That does not open it, and the squeeze does nothing until it opens."],
   pressBoat: ["It takes the hand after it has struck, so that hand's grip is added from the next blow on. The hand lets go of what it held.", "Caught or broken, it gives the hand back at once, empty and with its act."],
   ram: ["The line shows from the first of the turns where it will come in. Caught on the turn it comes in, it does no harm and sets out anew. Being caught before that does not hold it up."],

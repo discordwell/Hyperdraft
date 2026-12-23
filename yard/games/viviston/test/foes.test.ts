@@ -12,7 +12,7 @@ import { ask, board, end, events, K, press } from "./board.ts";
 type Seen = { readonly t: string; readonly id?: string; readonly by?: string; readonly act?: string };
 /** What a ship's line must say of a thing it does, by the event it makes. A thing that is not here is one no caught ship may do. */
 const SAID: Readonly<Record<string, RegExp>> = {
-  graze: /burns us/i, shot: /strikes/i, mend: /mends/i, blast: /goes off/i, call: /comes/i,
+  graze: /burns us/i, shot: /strikes/i, mend: /mends/i, blast: /goes off/i, call: /comes/i, dark: /light goes out/i,
   tidy: /passes over/i, shrug: /nothing hurts it/i, noThrowing: /forbids/i, noHolding: /forbids/i, noSqueezing: /forbids/i,
 };
 const SHOTS: readonly string[] = ["wound", "block", "blank", "unknown"];
@@ -176,4 +176,8 @@ describe("a Tagalong", () => {
     expect(press(every, "grab:a0:c0", "drop:a0").foes[1]!.hull).toBeLessThan(9);
     expect(end(press(weakest, "grab:a0:w0")).foes[1]!.hull).toBeLessThan(9);
   });
+});
+it("the Eclipse puts out a light on its turn though it is caught, and none when it is broken by then", () => {
+  const on = (hull: number): State => end(board({ hand: ["palm:30"], foes: [{ kind: "monitor", hull }, {}], on: { a0: "f1" }, turn: 3, lights: 20 }));
+  expect([on(83).lights, on(20).lights]).toEqual([19, 20]);
 });

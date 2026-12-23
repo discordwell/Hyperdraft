@@ -693,7 +693,7 @@ const NAMED: Readonly<Record<string, () => void>> = {
   },
   monitor: () => {
     const on = (turn: number, grip: number) => end(board({ hand: [`palm:${grip}`], foes: ["monitor"], turn, on: { a0: "f1" } })), every = numberOf("monitor", "every");
-    expect([on(every, 1).lights, on(every, 20).lights, on(every, 20).foes[0]?.acts[0]]).toEqual([39, 40, { t: "load", in: every - 1 }]);
+    expect([on(every, 1).lights, on(every, 20).lights, on(every, 90).lights, on(every, 20).foes[0]?.acts[0]]).toEqual([39, 39, 40, { t: "load", in: every - 1, always: true }]);
   },
   oyster: () => {
     const shut = board({ hand: ["palm:4", "palm:4"], deck: DECK, foes: ["oyster"] }), held = end(press(shut, "grab:a0:f1")), open = end(held), after = end(open);

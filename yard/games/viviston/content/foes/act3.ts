@@ -7,8 +7,8 @@ import { graze, GRAZES } from "./common.ts";
 /** Whose trouble is it? */
 export const monitor = foe({
   act: 3, hull: 83, pull: 18, wreck: 9, parts: CARRIES.monitor, n: { every: 3, lights: 1, graze: 2 },
-  text: "Shades the city: every {every:word} turns a light goes out. Burns us for {graze} a turn, even caught.",
-  plan: (_f, turn, _roll, n) => [turn % n.every === 0 ? { t: "light", n: n.lights } : { t: "load", in: n.every - (turn % n.every) }, graze(n.graze)],
+  text: "Shades the city: every {every:word} turns a light goes out, caught or not. Burns us for {graze} a turn, even caught.",
+  plan: (_f, turn, _roll, n) => [turn % n.every === 0 ? { t: "light", n: n.lights, always: true } : { t: "load", in: n.every - (turn % n.every), always: true }, graze(n.graze)],
   does: GRAZES,
 });
 
