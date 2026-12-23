@@ -4,24 +4,42 @@
  */
 import { useId, type CSSProperties } from 'react';
 import type { EndingProps } from '../../module';
-import { usePlanOfWindow } from './layout';
+import { measure } from './figures';
+import { usePlanOfWindow, type Plan } from './layout';
 import type { KinBoard } from './types';
 import './ending.css';
 
-/** So many letters hang on one thread of a phone, a gap counts half. On a desk all of them hang on one. */
+/** So many letters hang on one thread of a phone, a gap counts half. On a desk all of them hang on one, unless a large winner stands in the way. */
 const MOST = 10;
 const GAP = 0.5;
 const long = (line: string) => [...line].reduce((sum, c) => sum + (c === ' ' ? GAP : 1), 0);
 
-function threads(words: string, wide: boolean): string[] {
-  if (wide) return [words];
+function threads(words: string, most: number): string[] {
   const lines: string[] = [];
   for (const word of words.split(' ')) {
     const last = lines[lines.length - 1];
-    if (last !== undefined && long(`${last} ${word}`) <= MOST) lines[lines.length - 1] = `${last} ${word}`;
+    if (last !== undefined && long(`${last} ${word}`) <= most) lines[lines.length - 1] = `${last} ${word}`;
     else lines.push(word);
   }
   return lines;
+}
+
+/** On a desk, in units of the board: where the middle of the words hangs, and how large they are at most. */
+const DESK = { x: { won: 0.636, lost: 0.364, none: 0.5 }, y: 142, letter: 108, tall: 1.76, more: 1.41, foot: 318 };
+/** Every thread, how large a letter on it is, where the first hangs and how far the middle is moved, so that no lantern hangs over the face of whoever won. */
+export function hung(words: string, plan: Plan, won: boolean | null, board: KinBoard): { lines: string[]; cell: number; top: number; moved: number } {
+  const whole = [words], w = won === null ? null : won ? 'you' : 'foe', c = w && board.cards[board[w].front ?? ''];
+  const room = (lines: string[]) => Math.min(DESK.letter, 860 / Math.max(...lines.map(long)));
+  if (!w || !c?.form) return { lines: whole, cell: room(whole), top: DESK.y, moved: 0 };
+  const [x, feet] = plan.half[w].front, tall = plan.half[w].tall[c.size ?? 'small'];
+  const aside = Math.abs(x - DESK.x[won ? 'won' : 'lost'] * plan.w) - (tall * measure(c.form).r) / 2 - 8, over = feet - tall - DESK.y; // beside the winner, and over it
+  const beside = (lines: string[]) => Math.min(room(lines), (2 * aside) / Math.max(...lines.map(long)));
+  const one = Math.min(room(whole), Math.max(beside(whole), over / DESK.tall));
+  if (one > 0.7 * room(whole)) return { lines: whole, cell: one, top: DESK.y, moved: 0 };
+  const lines = threads(words, 0), high = DESK.tall + DESK.more * (lines.length - 1);
+  const cell = Math.max(64, Math.min(beside(lines), (DESK.foot - 56) / high));
+  const juts = Math.max(0, (Math.max(...lines.map(long)) * cell) / 2 - aside); // smaller than that they are no lanterns: they make way
+  return { lines, cell, top: DESK.foot - high * cell, moved: won ? juts : -juts };
 }
 
 /** In hundredths of the room a letter takes; the thread hangs from two pins beyond the first and the last. Every lantern is a picture of its own, so that it can sway for nothing. */
@@ -57,11 +75,11 @@ function Garland({ line, first }: { line: string; first: number }) {
   );
 }
 
-export function Ending({ won, words, cause, told, story, record, again, decks, back }: EndingProps<KinBoard>) {
-  const { wide } = usePlanOfWindow(), lines = threads(words, wide);
+export function Ending({ won, words, cause, told, story, record, again, decks, back, board }: EndingProps<KinBoard>) {
+  const plan = usePlanOfWindow(), { wide } = plan, desk = wide ? hung(words, plan, won, board) : null, lines = desk?.lines ?? threads(words, MOST);
   return (
     <div className="kin-end" data-mood={won === null ? 'none' : won ? 'won' : 'lost'} data-wide={wide ? '' : undefined}>
-      <h2 aria-label={words} style={{ '--most': Math.max(...lines.map(long)), '--lines': lines.length } as CSSProperties}>
+      <h2 aria-label={words} style={{ '--most': Math.max(...lines.map(long)), '--lines': lines.length, ...(desk && { '--cell': `calc(${desk.cell.toFixed(1)} * var(--u))`, top: `calc(100% * ${desk.top.toFixed(1)} / ${plan.h})`, marginLeft: `calc(${desk.moved.toFixed(1)} * var(--u))` }) } as CSSProperties}>
         {lines.map((line, i) => <Garland key={line} line={line} first={lines.slice(0, i).join('').length} />)}
       </h2>
       <div className="kin-theatre">

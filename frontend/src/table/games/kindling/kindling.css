@@ -337,8 +337,9 @@
 .kin-charm i { position: absolute; inset: -60%; background: radial-gradient(closest-side, #fff8d8, #ffe08a80 45%, transparent); mix-blend-mode: plus-lighter; animation: kin-charm-light .85s both; }
 @keyframes kin-charm { 0% { scale: .9; translate: calc(-50% + var(--dx)) calc(-50% + var(--dy)); animation-timing-function: cubic-bezier(.2, .7, .3, 1); } 30% { scale: 1.12; opacity: 1; translate: -50% -50%; } 100% { scale: 1.3; opacity: 0; } }
 @keyframes kin-charm-light { 0% { opacity: 0; scale: .3; } 45% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.5; } }
-.kin-hangs { position: absolute; width: var(--w); height: var(--w); translate: -50% -50%; border-radius: 50%; overflow: hidden; animation: kin-hangs .5s both ease-in; }
-@keyframes kin-hangs { from { scale: 5; opacity: 0; } 60% { opacity: 1; } to { scale: 1; opacity: 1; } }
+.kin-hangs { position: absolute; box-sizing: border-box; width: var(--w); height: var(--w); translate: -50% -50%; padding: calc(9 * var(--u)); border-radius: 50%; background: conic-gradient(from 210deg, #8a5f2a, #ffe9a8, #b98a43, #7d5520, #dda84a, #8a5f2a); box-shadow: 0 6px 14px #1c26304d; animation: kin-hangs .4s both; }
+.kin-hangs > * { display: block; width: 100%; height: 100%; border-radius: 50%; }
+@keyframes kin-hangs { 0% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(calc(var(--k) * .7)) rotate(-8deg); animation-timing-function: cubic-bezier(.2, .8, .4, 1); } 22% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(var(--k)) rotate(-8deg); animation-timing-function: cubic-bezier(.5, 0, .4, 1); } 86% { transform: translateY(-8%) scale(1.12); animation-timing-function: ease-in; } 100% { transform: none; } }
 .kin-becomes { position: absolute; translate: -50% -50%; animation: kin-becomes .9s both; }
 @keyframes kin-becomes { 0% { scale: .3; opacity: 0; } 22% { scale: 1.2; opacity: 1; } 70% { scale: 1; opacity: 1; } 100% { scale: .5; translate: -50% -20%; opacity: 0; } }
 .t-moving [data-gone]:has(> .kin-slip) { visibility: hidden; } /* it burns instead */

@@ -502,8 +502,11 @@ function show(beat: Beat, s: Stage) {
       const at = s.rect('place:place');
       const card = cardOf(b.id);
       if (!at || !card) return;
-      s.add(<span className="kin-hangs" style={{ left: px(at.x), top: px(at.y), '--w': px(at.w) } as CSSProperties}><Painting art={card.art} width={240} /></span>, 520);
-      for (const e of s.all('.kin-frame')) run(e, [{ rotate: '0deg' }, { rotate: '-7deg' }, { rotate: '5deg' }, { rotate: '-2.5deg' }, { rotate: '1deg' }, { rotate: '0deg' }], { duration: 1400, delay: 480, easing: 'ease-in-out' });
+      // Carried over in its frame, and hung on the nail: at 0.4 s, as it is heard.
+      const from = (s.landed?.id === b.id ? s.landed : null) ?? (b.who === 'you' ? s.was(b.id) : s.shown() ?? s.rect('kin:hand:foe')) ?? at;
+      s.add(<span className="kin-hangs" style={{ left: px(at.x), top: px(at.y), '--w': px(at.w), '--dx': px(from.x - at.x), '--dy': px(from.y - at.y), '--k': between(0.8, (from.w / at.w) * 1.1, 2).toFixed(2) } as CSSProperties}><Painting art={card.art} width={280} /></span>, 420);
+      for (const e of s.all('.kin-frame')) run(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 390 });
+      for (const e of s.all('.kin-frame')) run(e, [{ rotate: '0deg' }, { rotate: '-7deg' }, { rotate: '5deg' }, { rotate: '-2.5deg' }, { rotate: '1deg' }, { rotate: '0deg' }], { duration: 1400, delay: 400, easing: 'ease-in-out' });
       return;
     }
     case 'swallow': {
