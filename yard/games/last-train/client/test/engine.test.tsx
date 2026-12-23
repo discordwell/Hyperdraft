@@ -355,6 +355,26 @@ describe("a Coupling Rod's swap on the page", () => {
   });
 });
 
+// Regression (a run read by its record, 2026-12-23): with the Long Siding its empty boxcars were missing while every fight
+// opened, and stood on the train at once when it had: the train's own log says nothing of them.
+describe("the boxcars a fight opens with", () => {
+  it("stand on the page's train from the fight's first event on", () => {
+    let s = engine.pack!.enter!(between({ fittings: ["long_siding"] }));
+    let a: Act | null = null;
+    for (let n = 0; n < 12 && a?.after.inner.screen.view !== "encounter"; n++) {
+      const legal = engine.observe(s).legal;
+      a = act(s, (legal.find((l) => (l.key as string).startsWith("travel:")) ?? legal.at(-1)!).key);
+      s = a.state;
+    }
+    const opens = events(a!.shown), at = opens.findIndex((e) => e.e === "encounterStarted");
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(engine.differ(a!.folded, engine.present(a!.state))).toBeNull();
+    const first = opens.slice(0, at + 2).reduce((v, e) => engine.fold(v, e), engine.present({ ...s, inner: between({ fittings: ["long_siding"] }) }));
+    expect(Object.keys(first.cars)).toHaveLength(2);
+    expect(first.cars).toEqual(a!.folded.cars);
+  });
+});
+
 // Regression (the whole run above, 2026-12-22): a foe the Turnstile threw off its carriage was told of by an event the page's
 // fold did not know, so the page kept it aboard and the replay ended on a mismatch. A train turned end for end was the same.
 describe("what a foe's turn does to the places of a train, on the page", () => {
