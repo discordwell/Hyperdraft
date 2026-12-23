@@ -206,9 +206,6 @@
 .dp-controls .t-undo small { display: none; }
 .dp-controls .t-button[aria-disabled=true] { opacity: 1; filter: grayscale(.7) brightness(.5); }
 .dp-controls .t-pause { width: 78px; height: 78px; font-size: 20px; }
-/* Over Undo, where neither the hand nor the hint lies; while a move is shown, the hand lies lower. */
-.t-play[data-watching] .dp-controls .t-reminder { display: none; }
-.dp-controls .t-reminder { right: calc(100% + 4px); bottom: 88px; max-width: 126px; padding: 0; background: none; font: 400 20px/1.05 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; text-wrap: balance; color: #ffe9b4; text-shadow: 0 1px 5px #04141c, 0 0 14px #04141c; }
 
 .dp-hint { position: absolute; z-index: 19; right: 28px; bottom: 158px; max-width: 270px; margin: 0; font: 400 23px/1.08 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; text-align: right; text-wrap: balance; color: #ffe9b4; text-shadow: 0 1px 5px #04141c, 0 0 14px #04141c; animation: t-in .25s; pointer-events: none; }
 
@@ -313,7 +310,6 @@
   .dp-controls .t-end { width: 78px; height: 78px; }
   .dp-controls .t-undo { width: 50px; height: 50px; font-size: 13px; }
   .dp-controls .t-undo span { font-size: 16px; }
-  .dp-controls .t-reminder { right: calc(100% - 2px); bottom: 56px; max-width: 86px; font-size: 14px; }
   .t-table[data-game=depths] .t-choice { bottom: 200px; }
   .t-table[data-game=depths] .t-choice-one { width: 92px; height: 92px; }
   .dp-way { --s: 30px; gap: 6px; font-size: 16.5px; }

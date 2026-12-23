@@ -24,7 +24,6 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
   cause: (over, last, page, whose) => `${whose(over.won ? 'foe' : 'you')} hero fell`,   // "Your hero fell", "Warrior's hero fell"
   Story,                // optional, on the last page in place of the last move: how the whole match went ({ steps, onRound(n) looks back at step n })
   emptyDeck: 'Every draw from an empty deck hurts.', calmDeck: false, // what running out does; `calmDeck` where it costs nothing
-  reminder: (board) => 'Each Debt costs 1 today', // the odd rule, a few words over the button that ends the turn; null: not now
   turnName: (board) => 'Round 3 of 9', yourMove: () => 'Your turn', banner: () => null,
   endMove, endWord, pickWord, stopWord, modeName, dies, // which move ends the turn; its word; the button's word for an answer pointed out, and for doing without the target a card may have; what a mode is called; what counts as dead
   ends: (steps) => 1300,                      // how long the last blow is seen before the last page comes, in ms
@@ -111,7 +110,7 @@ Every `Thing`, and every card of a `<Hand>`, has this without asking; a game tha
 - **One move at a time.** `table.act` answers when the server has: a move the line loses is sent again until then, and nothing else is made meanwhile. A thing clicked in that time, or the end button, has its turn afterwards; a card dragged while only your own last move is still being shown ends the showing and is taken up at once; dragged and let go before the server has answered, it says that the last move is not over yet. While a move is on its way `table.moves` is empty.
 - **One pointer acts at a time.** A board that listens to the pointer itself compares `pointerId`: on a phone another finger may rest on it.
 - **A deck running low** says "3 left" from five cards on, "Empty" at none, wherever a `<Pile>` shows it, and a move that would take its last card says so there (any element bound as `zone:you.library` or `zone:you.deck`).
-- **The reminder** stands over the end button (`.t-reminder`); where that covers something, move it in your CSS.
+- **No sentence stands on the table** (the owner, 23 December 2026: "an icon with numbers is all you need"): what the end of a turn leaves open or threatens is a sign with its number where it belongs, explained under the pointer and by a held finger. The frame has no reminder over the end button any more.
 - **The big button** by the hand is the move of kind `end`, `end_turn`, `pass` or `done`, or the only one that starts at nothing ("Let it hit", "Attack with two"). `endMove` picks another; `endWord` words it. Where a move takes one card of several (an opening hand swapped card by card), `gathers: { kind, word }` lets a click mark the cards, and the button then makes all of those moves and its own.
 - **A move nothing on your board leads to is offered in a panel by the frame**, so nobody is ever stuck. If you see that panel and did not mean it, a `Thing`, `Place` or `MoveButton` is missing.
 

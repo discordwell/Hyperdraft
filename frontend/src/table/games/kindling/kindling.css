@@ -458,9 +458,6 @@
   .kin-verb { font-size: calc(12 * var(--u)); }
   .kin-bare { width: calc(116 * var(--u)); font-size: calc(12.5 * var(--u)); }
 }
-/* The reminder lies on the cloth beside the bell: over it, it would cover the lights on the bench. */
-.kin .t-reminder { right: calc(116 * var(--u)); top: 0; bottom: auto; max-width: none; padding: 2px 8px; white-space: nowrap; }
-.kin:not([data-wide]) .t-reminder { right: calc(150 * var(--u)); top: calc(10 * var(--u)); width: 80px; padding: 2px 5px; font-size: 10.5px; white-space: normal; text-wrap: balance; }
 
 /* ---- the last page: both rows of candles as they were left, the ghosts over those they took along, and who put out the most */
 .kin-story { width: 100%; font-size: 17px; }
