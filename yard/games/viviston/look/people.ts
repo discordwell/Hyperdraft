@@ -5,5 +5,6 @@ import { url } from './art.ts';
 type Head = readonly [x: number, y: number, wide: number];
 const HEAD: Readonly<Record<string, Head>> = {
   esperanza: [0.488, 0.265, 0.54], pim: [0.496, 0.225, 0.48], ulla: [0.506, 0.245, 0.34],
+  tam: [0.484, 0.34, 0.62], abernathys: [0.468, 0.15, 0.3], lunt: [0.503, 0.293, 0.6], ngaire: [0.412, 0.195, 0.44],
 };
 export function paintedFace(id: string): { readonly src: string; readonly head: Head } | null { const head = HEAD[id]; return head === undefined ? null : { src: url(`face-${id}`), head }; }
