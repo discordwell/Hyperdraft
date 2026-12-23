@@ -21,7 +21,7 @@ import { goes, holdsMark, isHard, justIn, kindOf, mark, moved, onlyCome, paysDeb
 /** The Flyover's gap: from one lip to the other, by what a line lands for. */
 const GAP = { hard: [90, 120], regular: [60, 80] } as const;
 const gap = (hard: boolean): readonly [number, number] => (hard ? GAP.hard : GAP.regular);
-/** How far a line goes by itself. What a part or a blessing adds to every landing is no part of it: a good one would put the far lip behind her for good. */
+/** How far a line goes: its points times the multiplier that stands on it, whatever put that up. What a part or a blessing adds to every landing after that is no part of it: a good one would put the far lip behind her for good. */
 const goesFar = (l: Pick<Landing, "trickPoints" | "times" | "plainPoints">): number => Math.floor(l.trickPoints * l.times + l.plainPoints);
 /** The same of the line as it stands. */
 const farNow = ({ es, s }: SpotAt): number => (s.cards.length === 0 || theirs(es).length === 0 ? 0 : goesFar(landingOf(es, s, theirs(es)[0]!)));
@@ -430,7 +430,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   },
   "a2-gap": {
     says: (h) => `The far one's across a gap. Land for ${gap(h)[0]} to ${gap(h)[1]}: ${drop(h)} health, no more come.`,
-    rule: (h) => `The last of the three stands on the far side: no landing reaches him while another of them is up. Land a line worth ${gap(h)[0]} to ${gap(h)[1]} by itself, before the next two come, and you are over: it's a long way down and costs you ${drop(h)} health, but there are 30 coin there, he can be reached, and those two stay on their side. More is too far. What your parts and blessings add to the landing isn't counted.`,
+    rule: (h) => `The last of the three stands on the far side: no landing reaches him while another of them is up. Land a line worth ${gap(h)[0]} to ${gap(h)[1]}, its points times its multiplier, before the next two come, and you are over: it's a long way down and costs you ${drop(h)} health, but there are 30 coin there, he can be reached, and those two stay on their side. More is too far. What your parts and blessings add to the landing after that isn't counted.`,
     name: "Over the gap",
     thing: "gap",
     alone: true,

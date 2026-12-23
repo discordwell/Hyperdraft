@@ -263,7 +263,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
       const him = under(es, n);
       const hit = him === null || end.landing.fells.includes(him) ? null : him;
       const says = `The ${NTH[n]!} bell comes down on ${hit === null ? "the floor" : `${foeName(es, hit as EnemyUid)} for ${bell(isHard(es))}`}.`;
-      return { n, says, thing: `fall-${n}`, ...(hit === null ? {} : { foe: hit }), ...(now.on.length < BELLS - 1 ? { step: true as const } : {}) };
+      return { n, says, thing: `fall-${n}`, ...(hit === null ? {} : { foe: hit, takes: { foe: hit, n: bell(isHard(es)) } }), ...(now.on.length < BELLS - 1 ? { step: true as const } : {}) };
     },
     did: ({ es, now }, _, did) => {
       now.on = [...now.on, did.n];

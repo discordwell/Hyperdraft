@@ -94,6 +94,18 @@ describe("The Flyover", () => {
     expect(viewOf(lineFor(rich, 121)).lands[0]!.landing.trick).toBeUndefined();
     expect(viewOf(lineFor(rich, 121)).spot.trick!.note).toBe("121 now: too far");
   });
+  // Regression (2026-12-23, a fresh player): the hover said nothing of a part's was counted, and the Two-Tone Deck's share of the multiplier was.
+  it("goes by the multiplier that stands on the line, a part's share in it too, and says so", () => {
+    const line = [[10, "grind"], [10, "flip"], [10, "flip"]] as const;
+    const far = (parts: readonly string[]): readonly [number, string | null] => {
+      const { points, times, spot } = viewOf(tricksFor(spotFight("a2-gap", { parts }), line));
+      return [Math.floor(points.tricks * times.n + points.plain), spot.trick!.note];
+    };
+    const [bare, bareSays] = far([]), [two, twoSays] = far(["two_tone_deck"]);
+    expect(two).toBeGreaterThan(bare);
+    expect([bareSays, twoSays]).toEqual([`${bare} now`, `${two} now`]);
+    expect(viewOf(S).spot.trick!.rule).toContain("its points times its multiplier");
+  });
   it("ends the fight, and says so, where the landing that does it clears the room", () => {
     const last = endTurn(game, lineFor(S, 400), `land:${first(S)}`).state;
     const weak = lineFor(last, 100);

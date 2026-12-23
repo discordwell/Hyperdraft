@@ -785,9 +785,9 @@ average, The Teeming 7.4, and on 10 of them The Field Kitchen 7.6 in 4.4 turns. 
   she is over, and two men stand at the edge with their toes in the air. The man over there stands clear of the other
   two, with the rope's sign on him: the sign of everybody no landing reaches, the Greedygut behind his pots too.
 - **The rule:** the last of the three stands on the far side. No landing reaches him, nor runs on to him, while another
-  of the three is up. Once, before the next two come: a landed line worth 90 to 120 by itself, 60 to 80 on Regular, whose
+  of the three is up. Once, before the next two come: a landed line worth 90 to 120, its points times its multiplier, 60 to 80 on Regular, whose
   foes have two thirds of the health, and she is over. It is a long way down and costs her 6 health, Block or no Block;
-  he can be reached, and nobody else comes. What her parts and blessings add to the landing isn't counted, and the board
+  he can be reached, and nobody else comes. What her parts and blessings add to the landing after that isn't counted, and the board
   has the number that is.
 - **Changed:** it was what the landing dealt in all, and the Strongbox adds 179 to every landing of somebody with 600
   coin: the gap was out of reach for good, and nothing said so (a first-time player, 2026-12-23). And it was over in two

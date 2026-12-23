@@ -252,6 +252,14 @@ describe("Wanted", () => {
 
 describe("The Bells", () => {
   const S = unhurt(spotFight("a1-bells"));
+  // Regression (2026-12-23, a fresh player): "Trooper 1 stands at 6. Trooper takes 18 and falls."
+  it("doesn't say where the man under it stands where the bell fells him", () => {
+    const [trooper, sergeant] = standing(S) as [{ uid: number }, { uid: number }];
+    const words = (foe: number): string => viewOf(tricksFor(S, [[12, "flip"]])).lands.find((l) => l.foe === foe)!.words;
+    expect(words(trooper.uid)).toContain("The first bell comes down on Trooper 1 for 18.");
+    expect(words(trooper.uid)).not.toContain("stands at");
+    expect(words(sergeant.uid)).toContain("Sergeant stands at 24.");
+  });
   const [a, b, c] = uids(S);
   it("one trick, two or three brings down that bell on whoever is under it, each once, and the tip is for all three", () => {
     const first = tricksFor(S, many(1));
