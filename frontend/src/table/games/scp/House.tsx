@@ -15,6 +15,7 @@ import { box, lootOf, slotOf, spot, unit, type Rect, type Site } from './plan';
 import { RAISES_MS, lateFor, useConfers, type Flight } from './Sent';
 import { Takes } from './Suspects';
 import { useLeaving } from './useLeaving';
+import { Pool, useStirs } from './Water';
 import { SAYS, spanOf } from './words';
 import { laidWidth } from './ahead';
 import { breaksIn, known, placeName, placesOf, sideOf, type Card, type Cell, type Scp, type SideName } from './types';
@@ -219,7 +220,7 @@ const Label = ({ r, children, wide, say }: { r: Rect; children: ReactNode; wide?
 
 /** The thieves in the drain, cut out of their paintings, with what each can break; and their gear, as pictures of it. */
 function Drain({ s, lit }: { s: Site; lit: boolean }) {
-  const { board } = usePlay<Scp>(), who = sideOf(board, 'thieves'), side = board[who], theirs = who === 'foe';
+  const { board, table } = usePlay<Scp>(), own = useRef<HTMLDivElement>(null), who = sideOf(board, 'thieves'), side = board[who], theirs = who === 'foe';
   const all = [side.boss, ...side.table].map((id) => ({ id, card: board.cards[id], person: board.cards[id] ? personOf(board.cards[id].art) : null }));
   const people = all.filter((a) => a.person), gear = all.filter((a) => !a.person);
   const crew = useCrew(people.map((a) => a.id), lit), up = crew.climb;
@@ -229,10 +230,12 @@ function Drain({ s, lit }: { s: Site; lit: boolean }) {
   const line = [...people, ...gear], end = line.length ? wide(line[line.length - 1]) : 0; // the last one stands whole, before the edge
   const before = line.reduce((n, a) => n + wide(a), 0) - end, k = before > 0 ? Math.min(1, (x1 - x0 - end) / before) : 1;
   let x = x0;
+  const comes = line.findIndex((a) => a.id === (table.coming ?? table.step)?.source), under = comes < 0 ? (x0 + x1) / 2 - tall * 0.5 : x0 + k * line.slice(0, comes).reduce((n, a) => n + wide(a), 0) + wide(line[comes]) / 2;
+  useStirs(own, theirs && table.thinking && board.active === 'foe' && board.run === null);
   const loot = side.won.flatMap((id) => Array.from({ length: Math.max(1, board.cards[id]?.worth ?? 1) }, () => id));
   const [bx, by, b, gap] = lootOf(s);
   return (
-    <>
+    <div ref={own} className="scp-crew">
       {line.map((a, i) => {
         const w = wide(a), at = x, h = a.person ? tall * (a.id === side.boss ? 1 : 0.94) : tall * 0.5;
         x += w * k;
@@ -251,7 +254,8 @@ function Drain({ s, lit }: { s: Site; lit: boolean }) {
         {Array.from({ length: side.target }, (_, i) => <span key={i} data-look={i < side.score ? loot[i] : undefined}>{i < side.score && <Painting art={loot[i] ? board.cards[loot[i]]?.art : null} width={40} />}</span>)}
       </div>
       <span className="scp-chalk scp-score" data-say={SAYS.stolen(side.target)} style={spot(bx, by + 3 * b + 2 * gap + (s.phone ? 3 : 10), { width: unit(3 * b + 2 * gap) })}><Sign is="open" /><Stat of={`${who}.score`} /><i>/{side.target}</i></span>
-    </>
+      {theirs && <Pool s={s} x={under} />}
+    </div>
   );
 }
 
@@ -268,8 +272,8 @@ function Theirs({ s, flight }: { s: Site; flight: Flight | null }) {
   }
   return (
     <div className="scp-theirs scp-chalk" data-thieves="" style={s.phone ? spot(236, 484, { width: unit(58) }) : spot(30, 806, { width: unit(130) })}>
-      <span className="scp-money" data-say={SAYS.money('Their')}><Sign is="coin" /><Stat of="foe.money" label="Their money" /></span>
-      <span className="scp-hidden-hand" data-their-hand="" data-say={SAYS.thievesCards}><Sign is="card" /><Stat of="foe.hand_size" floats={false} label="Cards in their hand" /></span>
+      <span className="scp-money" data-say={SAYS.money('Their')}><Sign is="coin" /><Stat of="foe.money" late={lateFor(flight, 'coin')} label="Their money" /></span>
+      <span className="scp-hidden-hand" data-their-hand="" data-say={SAYS.thievesCards}><Sign is="card" /><Stat of="foe.hand_size" floats={false} late={lateFor(flight, 'draw')} label="Cards in their hand" /></span>
       {foe.hand.length > 0 && <span className="scp-seen-hand">{foe.hand.map((id) => <Thing key={id} id={id}><Painting art={board.cards[id]?.art} width={60} /></Thing>)}</span>}
       <span className="scp-matches-left" data-say={SAYS.actions('Their', foe.actions)} aria-label={`Their actions: ${foe.actions}`}>{Array.from({ length: Math.max(foe.actions, foe.actions_each) }, (_, i) => <i key={i} data-on={i < foe.actions ? '' : undefined} />)}</span>
     </div>
