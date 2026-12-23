@@ -124,7 +124,7 @@
 
 .open:not(.phone) .tb-say.future{top:14px;transform:none;padding:6px 14px;font-size:17px}.phone.open .tb-say.future{top:auto;bottom:4px;left:124px;right:8px;transform:none;max-width:none;text-align:left;z-index:3}.phone .tb-say.future ul{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
 .tag.does{font:700 22px/1.05 "Barlow Condensed";color:#fff;background:#0b1424e0;border:2px solid #8ff0c8;border-radius:6px;padding:5px 9px;translate:0 -46px;white-space:nowrap}.phone .tag.does{font-size:16px;padding:3px 7px;translate:0 -58px}
-.tb-way,.tb-right,.tb-orders{transition:opacity .2s}.playing .tb-way{opacity:0}.playing :is(.tb-right,.tb-orders){opacity:.35}.card.goes{pointer-events:none}.piles span{display:block;transform-origin:0 60%}.piles b{font-weight:700}.playing .tb-first{opacity:0}.playing .tb-end span{visibility:hidden}
+.tb-way,.tb-right,.tb-orders{transition:opacity .2s}.playing .tb-way{opacity:0}.playing :is(.tb-right,.tb-orders){opacity:.35}.card.goes{pointer-events:none}.piles span{display:block;transform-origin:0 60%}.piles b{font-weight:700}.playing .tb-first{opacity:0}.playing .tb-end span{visibility:hidden}.tb.fell>:is(.tb-left,.tb-right),.fell :is(.crew,.piles){opacity:0;pointer-events:none;transition:opacity .3s}
 .tb-way:empty{display:none}
 .tb-him{pointer-events:auto}
 .tb .tb-end em.soon{color:#14203a}.tb .tb-end em.soon.good{color:#0c5a34}@media (max-width:760px){.phone .tb-him .who{display:none}}

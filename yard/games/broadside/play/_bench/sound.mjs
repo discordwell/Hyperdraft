@@ -54,7 +54,7 @@ const SETUP = async ({ says, sec, HZ, set, dice }) => {
 }
 /** A long one is played in pieces, which is many times quicker. What stands where one ends (which act it is, how she lies, what loads) is said again where the next begins */
 async function whole(says, sec, piece = 90, before = 4) {
-  const stands = ['world', 'plays', 'is', 'loads'], out = []
+  const stands = ['world', 'plays', 'is', 'loads', 'paces'], out = []
   for (let a = 0; a < sec; a += piece) { const b = Math.min(sec, a + piece), had = stands.map((w) => says.findLast((q) => q[0] < a && q[1] === w)).filter(Boolean).map((q) => [0, ...q.slice(1)]), h = await hear([...had, ...says.filter((q) => q[0] < b && (q[0] >= a || q[0] >= a - before && !stands.includes(q[1]))).map((q) => [q[0] - a + before, ...q.slice(1)])], b - a + before); out.push(await h.cut(before, b - a + before)); await h.close() }
   const x = new Int16Array(out.reduce((n, q) => n + q.length, 0)); let i = 0; for (const q of out) { x.set(q, i); i += q.length } return x
 }
@@ -135,6 +135,7 @@ try {
     if (!only) { const q = await hear([[0, 'is', 1, 0, 0.9], [0, 'plays', 'captain', 0.6, 'Headlong', 0, 0.9], [4, 'stalls', 0.4], [4, 'is', 1, 0, 1]], 9), l = levels(await q.cut(6, 8.5)); await q.close(); if (l.loud > -45) wrong.push(`her engines are out, and there is still something (${l.loud.toFixed(1)})`) }
     if (!only) { const q = await hear([[0, 'clears', 5], [0.1, 'rests']], 2, [1, 0]), l = levels(await q.cut(0.2, 1.2)); await q.close(); if (l.loud > -45) wrong.push(`a press ends the lifts, and one still hears them (${l.loud.toFixed(1)})`) }
     if (!only) { const q = await hear([[0.5, 'drags', 0.33], [0.5, 'won', 0, 0.1, 1.35]], 5, [1, 0]), [early, then] = [levels(await q.cut(1.75, 2.03)).peak, levels(await q.cut(2.05, 2.4)).peak]; await q.close(); if (early > then - 6) wrong.push(`the clock of the picture drags, and one hears him break before one sees it (${early.toFixed(1)}, then ${then.toFixed(1)})`) } // found 2026-12-23
+    if (!only) { const q = await hear([[0.5, 'paces', 1.7], [0.5, 'won', 0, 0.1, 1.35]], 5, [1, 0]), [early, then] = [levels(await q.cut(1.0, 1.26)).peak, levels(await q.cut(1.28, 1.6)).peak]; await q.close(); if (early > then - 6) wrong.push(`a turn plays 1.7 times as fast, and what is set ahead does not (${early.toFixed(1)}, then ${then.toFixed(1)})`) } // found 2026-12-23
     // a ship or a page that asks for something her voice does not have would stop in the middle of a turn, and what nobody asks for any more was lost on the way (a merge took a plate's sound out, 2026-12-23)
     const asked = new Set()
     for (const at of ['her', 'board', 'pieces', 'shadow']) for (const f of readdirSync(join(here, '../grid', at)).filter((f) => f.endsWith('.js'))) for (const [, word, ifAny] of readFileSync(join(here, '../grid', at, f), 'utf8').matchAll(/\bvoice\.([a-zA-Z]+)(\?\.)?\(/g)) if (asked.add(word) && !ifAny && !h.took.words.includes(word)) wrong.push(`${at}/${f} asks for voice.${word}, and there is none`)
