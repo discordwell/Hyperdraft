@@ -8,6 +8,7 @@ import type { EnemyView, IntentView } from "../../../../packages/core/src/index.
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import type { ActView, EatView, GuestView, HunterView, PlateNumbers, RiseView } from "../../mechanics/fall/observe.ts";
+import { foeOf } from "../../mechanics/fall/data.ts";
 import { plateOf } from "../../mechanics/fall/observe.ts";
 import type { BlockWhy, Told } from "../../mechanics/types.ts";
 import { FALL_EV } from "../../mechanics/types.ts";
@@ -108,6 +109,8 @@ export type Kin = {
   /** For one that shows Eat: how much it will get (0: nothing is left for it by then) and what it then is. */
   readonly eats: EatView | null;
   readonly stings: Stings | null;
+  /** It has no eyes: light slides off it, and nothing Dazzles it. */
+  readonly blind: boolean;
   /** It was one of hers: `art` is that one's, and it stands there as clear as glass. */
   readonly glass: boolean;
   /** As `Fish.eaten`: the hunter eats its own. */
@@ -339,6 +342,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       ate,
       eats: out?.eats.find((x) => x.foe === uid) ?? null,
       stings: gone ? null : stingOf(uid, view.stung, a?.dies === "hunt"),
+      blind: foeOf(game, e.enemy)?.blind === true,
       glass: view.was !== null,
       eaten: mealOf(FIG.foe(uid)),
     }];

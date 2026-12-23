@@ -169,7 +169,7 @@ export type Back = { readonly way: Way; readonly at: number };
 export type Mud = Pt & { readonly at: number; readonly big: number; readonly seed: number };
 /** A rope of slime thrown from one to another. */
 export type Glob = { readonly from: FigureId; readonly to: FigureId; readonly at: number; readonly secs: number };
-export type Glow = { readonly who: FigureId; readonly kind: "scald" | "blind"; readonly at: number };
+export type Glow = { readonly who: FigureId; readonly kind: "scald" | "blind" | "off"; readonly at: number };
 
 type Timer = { readonly at: number; readonly run: () => void };
 
@@ -937,6 +937,8 @@ export class Scene {
         this.after(0.22, () => (a.play = null));
         if (this.calm) return;
         this.clouds.push({ at: this.clock, colour, seed: this.made++ });
+        // The flash runs off one that has no eyes for it.
+        if (colour === "glow") for (const k of this.board.kin) if (k.blind && !this.past.dead.has(k.fig)) this.glows.push({ who: k.fig, kind: "off", at: this.clock + 0.14 });
         if (this.pool !== null) this.pool = { ...this.pool, till: this.clock + 0.3 };
         return;
       }
@@ -1495,7 +1497,7 @@ export class Scene {
     const run = this.runs.get(fish);
     if (run === undefined || run.way === null) return;
     let was = run.cut ?? 0;
-    for (const q of run.steps) {
+    for (const [i, q] of run.steps.entries()) {
       const p = along(run.way, q.s);
       const off = was - q.left;
       was = q.left;
@@ -1505,7 +1507,8 @@ export class Scene {
         const k = this.actor(FIG.foe(q.kin));
         if (k !== undefined && !this.calm) k.shake = 0.5;
         this.burst(p.x, p.y, WATER.flash, 7, 200);
-        this.drops.push({ x: p.x, y: p.y - 44, s: `−${off}`, good: false, age: 0 });
+        // The claws stand close: each number is a step under the one before it, so that they are read one by one.
+        this.drops.push({ x: p.x, y: p.y - 62 + 34 * i, s: `−${off}`, good: false, age: 0 });
       });
     }
   }

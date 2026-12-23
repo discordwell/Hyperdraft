@@ -457,6 +457,39 @@ function gobs(g: G, way: Way, clock: number, seed: number, alpha: number): void 
   g.restore();
 }
 
+// ---- the Sponge ---------------------------------------------------------------------------------------------------------------
+
+/** A flash that reaches one with no eyes: each ray of it runs round the body, over it or under it, and on past. `u`: how far on, from 0 to 1. */
+export function slidesOff(g: G, a: Actor, u: number): void {
+  if (u <= 0 || u >= 1) return;
+  g.save();
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  for (const [i, y] of [-0.34, -0.12, 0.14, 0.36].entries()) {
+    const up = y < 0 ? -1 : 1;
+    const R = { x: a.w * 0.56, y: a.h * (0.54 + 0.12 * Math.abs(y)) };
+    const from = Math.asin(clamp(Math.abs(y) * 1.4));
+    const knots: Pt[] = [{ x: a.x - a.w * 1.7, y: a.y + a.h * y }];
+    for (let k = 0; k <= 5; k++) {
+      const t = lerp(from, Math.PI * 0.72, k / 5);
+      knots.push({ x: a.x - R.x * Math.cos(t), y: a.y + up * R.y * Math.sin(t) });
+    }
+    knots.push({ x: a.x + a.w * 1.5, y: a.y + up * a.h * (0.9 + 0.3 * Math.abs(y)) });
+    const pts = curve(knots, 8);
+    const head = clamp((u - i * 0.05) / 0.85) * 1.4;
+    const seen = pts.slice(Math.floor(clamp(head - 0.4) * pts.length), Math.ceil(clamp(head) * pts.length));
+    if (seen.length < 2) continue;
+    for (const [style, wide] of [[C.ink, 9], ["#fff2b3", 5.4], ["#ffffff", 2]] as const) {
+      g.strokeStyle = style;
+      g.lineWidth = wide;
+      g.beginPath();
+      seen.forEach((q, k) => (k === 0 ? g.moveTo(q.x, q.y) : g.lineTo(q.x, q.y)));
+      g.stroke();
+    }
+  }
+  g.restore();
+}
+
 // ---- the Unfed's mouth --------------------------------------------------------------------------------------------------------
 
 /** Whom it will sink and eat: a way to its mouth, and that one's own shape, that goes down it again and again and is less and less. */

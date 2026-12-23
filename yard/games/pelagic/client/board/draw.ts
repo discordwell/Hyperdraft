@@ -19,7 +19,7 @@ import type { Actor, Rope, Scene } from "./scene.ts";
 import { eyeAt } from "./size.ts";
 import { paintBoarding, paintPale } from "./skin-pale.ts";
 import { paintBossOver, paintBossUnder, paintBossWater, withBoss } from "./skin-boss.ts";
-import { paintBottomOver, paintBottomUnder, paintBottomWater, thins } from "./skin-bottom.ts";
+import { paintBottomOver, paintBottomUnder, paintBottomWater, slidesOff, thins } from "./skin-bottom.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
 import { buttonAt, homes, isUnder, postOf, struckAt, width, folds } from "./stand.ts";
 
@@ -492,7 +492,8 @@ function ink(g: G, s: Scene): void {
     const t = clock - q.at;
     const on = smooth(0, 0.1, t) * (1 - smooth(0.5, 0.9, t));
     const big = q.who === s.board.hunter?.fig;
-    if (q.kind === "blind") blinded(g, eyeOn(a), big ? 118 : 60, clock, on);
+    if (q.kind === "off") slidesOff(g, a, t / 0.76);
+    else if (q.kind === "blind") blinded(g, eyeOn(a), big ? 118 : 60, clock, on);
     else scald(g, a, a.w * (big ? 0.6 : 0.92), a.h * (big ? 0.7 : 1), clock, on * (big ? 0.62 : 1));
   }
   for (const c of s.clouds) {
