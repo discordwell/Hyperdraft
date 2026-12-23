@@ -463,6 +463,7 @@ export function PhoneFight(props: Props) {
       <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} phone />
       <ThrownCards flung={m.flung ?? null} deck={o.run.deck} l={l} phone />
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={20} wide={box.size.w} />
+      <div data-goes="all-out" style={{ display: "contents" }}>
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}
       {/* The gods' moment while a step replays, else the fight's own line until her first action (T7 r6, first-timer 2). */}
       {speaks && (
@@ -478,6 +479,7 @@ export function PhoneFight(props: Props) {
           <TurnedUp o={o} w={l.stage.w} h={l.stage.h} side="right" />
         </div>
       )}
+      </div>
       <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", color: "var(--paper)" }}>
         <div style={{ position: "absolute", left: PHONE.edge, top: Math.max(0, (bandH - 2 * PILE - 4) / 2), display: "flex", gap: 4, alignItems: "flex-start" }}>
           <span style={{ position: "relative", display: "block", paddingTop: Math.max(0, (2 * PILE + 4 - WHEEL - 14) / 2) }}>

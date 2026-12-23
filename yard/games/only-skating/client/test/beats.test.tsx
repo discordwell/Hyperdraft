@@ -370,6 +370,19 @@ describe("a ride and their turn", () => {
     expect(cut.at - blow.at).toBeLessThanOrEqual(1500);
   });
 
+  // Regression (seen on film, 2026-12-23): she did what the place asks and died of the ride it asks for: the page took the
+  // trick for the fight's end, and hand, iron and signs were gone two seconds before anybody hit her.
+  it("ends on the blow that ends her, not on the place's trick she did on the same ride", () => {
+    const s = edit(game, plays(boots(), ["ollie", "ollie", "ollie", "brace", "boneless"], ["ollie", "ollie", "ollie"]).state, (es) => {
+      es.run.hp = 1;
+    });
+    const { laid } = take(s, "endTurn:ride");
+    expect(laid.some((c) => isMech(c, LINE, LINE_EV.spotDone))).toBe(true);
+    const ends = laid.filter((c) => endingIn(c.beats) !== null);
+    expect(ends.map((c) => endingIn(c.beats)!.how)).toEqual(["lost"]);
+    expect(beatsOf(ends, "hit").map((b) => b.who)).toEqual([FIG.hero]);
+  });
+
   it("stamps a Grip spent covering their turn", () => {
     const one = edit(game, plays(boots(), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]).state, (es) => {
       lineIn(game, es.state).grip = 1;

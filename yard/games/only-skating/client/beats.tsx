@@ -244,13 +244,20 @@ export function lastBlow(uid: number, cue: EventCue, at: At): boolean {
   return list.slice(i + 1).every((x) => isBlock(x) || ((x.e !== "defeated" || x.enemy === uid) && !(x.e === "hit" && x.target.unit === "enemy")));
 }
 
-/** Whether this blow leaves her nothing. */
+/** Whether this blow leaves her nothing, a foe's or a boot as she rides by. */
 function endsHer(cue: EventCue, at: At): boolean {
   if (at.obs === null || at.obs.screen.view === "encounter") return false;
   const { list, i } = placeOf(cue);
   const next = list.slice(i + 1).find((x) => !isBlock(x) && x.e === "hp" && x.unit.unit === "player");
   return next !== undefined && !isBlock(next) && next.e === "hp" && next.after <= 0;
 }
+
+/** She is off her board for good, and the light goes in to her where she lies until the page turns. */
+const goesDownForGood = (at: At): readonly Beat[] => [
+  { beat: "pose", who: HERO, pose: FALLS_POSE, as: "hit", after: ENDS_HER.after, ms: ENDS_HER.ms - ENDS_HER.after, stays: true },
+  { beat: "hold", ms: ENDS_HER.ms, press: "ends" },
+  ...(at.level === "off" ? [] : [{ beat: "pace", rate: 1, nears: 0 } as const]),
+];
 
 /** Whether her own cards were thrown at her right before this. */
 function thrownBefore(cue: EventCue): boolean {
@@ -724,8 +731,8 @@ function closesIn(cue: EventCue): boolean {
 /** How long his whole going takes with her bag in his hand, from the moment he lifts it down. */
 export const GOES_WITH_IT = 1700;
 
-/** Whether the step leaves no fight behind. */
-const isOver = (at: At): boolean => at.obs !== null && at.obs.screen.view !== "encounter";
+/** Whether the step wins the fight. */
+const isWon = (at: At): boolean => at.obs !== null && at.obs.screen.view !== "encounter" && at.obs.run.hp > 0;
 const nobodyAfter = (cue: EventCue): boolean => {
   const { list, i } = placeOf(cue);
   return !list.slice(i + 1).some((x) => !isBlock(x) && x.e === "defeated");
@@ -734,14 +741,14 @@ const liftsHerBag = (e: Mech): boolean => (e.about?.own as SpotDone | undefined)
 
 /** A spot's trick is seen done before the fight goes on; where it ends the fight, its picture is what the fight ends on, till it has been looked at or pressed past. Whoever goes home for it, and the man with her bag, have their way out still to go. */
 function trickHold(e: Mech, cue: EventCue, at: At): readonly Beat[] {
-  if (!isOver(at)) return [hold(HOLD.trick, at.level)];
+  if (!isWon(at)) return [hold(HOLD.trick, at.level)];
   if (at.level === "off") return [{ beat: "hold", ms: HOLD.stays, press: "ends" }];
   return [over(HOLD.trick), liftsHerBag(e) ? { beat: "hold", ms: HOLD.lifted, press: "ends" } : nobodyAfter(cue) ? { beat: "hold", ms: HOLD.stays, press: "ends" } : hold(HOLD.trick, at.level)];
 }
 
 /** The last of those a trick sent home has gone: the place as they left it. */
 function trickStands(cue: EventCue, at: At): readonly Beat[] {
-  if (!isOver(at) || at.level === "off" || !nobodyAfter(cue)) return [];
+  if (!isWon(at) || at.level === "off" || !nobodyAfter(cue)) return [];
   const { list, i } = placeOf(cue);
   return list.slice(0, i).some((x) => !isBlock(x) && isMech(x, LINE, LINE_EV.spotDone) && !liftsHerBag(x)) ? [{ beat: "hold", ms: HOLD.gone, press: "ends" }] : [];
 }
@@ -908,7 +915,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
         return [blow, ...felled(e.target.uid, cue, at, blowPause({ ...blow, by: blow.by ?? HERO_WEIGHT }))];
       }
       // The blow that ends her knocks her off her board for good, and the page stands until she has been seen to lie there.
-      if (isHeroHit(e) && endsHer(cue, at)) return [{ ...(hitBeat(e) as Extract<Beat, { readonly beat: "hit" }>), force: ENDS_HER.force }, { beat: "pose", who: HERO, pose: FALLS_POSE, as: "hit", after: ENDS_HER.after, ms: ENDS_HER.ms - ENDS_HER.after, stays: true }, { beat: "hold", ms: ENDS_HER.ms, press: "ends" }, ...(at.level === "off" ? [] : [{ beat: "pace", rate: 1, nears: 0 } as const])];
+      if (endsHer(cue, at)) return [{ ...(hitBeat(e) as Extract<Beat, { readonly beat: "hit" }>), force: ENDS_HER.force }, ...goesDownForGood(at)];
       return [hitBeat(e), ...(isHeroHit(e) ? lootOf(cue, at) : [])];
     case "gold": {
       const { list, i } = placeOf(cue), last = list[i - 1];
@@ -934,6 +941,8 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       }
       // What her own cards took together goes off her plate once the last has struck; with no beat it would go as they set out.
       if (thrownBefore(cue)) return [{ beat: "hold", ms: 0 }];
+      // Her last health spent, with no blow to it.
+      if (e.unit.unit === "player" && e.after <= 0 && at.obs?.run.hp === 0 && !placeOf(cue).list.some((x) => !isBlock(x) && x.e === "hit" && x.target.unit === "player")) return goesDownForGood(at);
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
       return comesIn(e, cue, at);

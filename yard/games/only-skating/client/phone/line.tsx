@@ -209,6 +209,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
     <div
       ref={row}
       data-zone={ZONE.line}
+      data-goes=""
       role="group"
       aria-label={title}
       style={{ ...at(r), zIndex: "var(--z-live)", display: "flex", flexWrap: "nowrap", alignItems: "flex-end", gap: 4, boxSizing: "border-box", whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 3px var(--game-night)", userSelect: "none", willChange: "transform" }}
