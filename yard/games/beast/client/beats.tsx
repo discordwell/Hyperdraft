@@ -67,11 +67,11 @@ type At = Parameters<CueTable<Shape>["beats"]>[1];
 export const PAYS = { till: 260, coins: 520 } as const;
 
 /**
- * How a forfeit gets from the lost dare to him, in ms at Normal: the dare's sign breaks, the loss goes from there to him,
+ * How a forfeit gets from the lost dare to him, in ms at Normal: the dare's sign breaks (its halves part at `snaps`), the loss goes from there to him,
  * lands, and stands on him while his health falls (cage.tsx `ForfeitFlies`). Regression (his last fight, filmed whole,
  * 2026-12-23): it landed as a blow does, with a blow's sound, and looked like one of SCP-3125, which had just been shut in.
  */
-export const FORFEIT = { breaks: 240, flies: 300, lands: 220, stands: 420 } as const;
+export const FORFEIT = { snaps: 216, breaks: 240, flies: 300, lands: 220, stands: 420 } as const;
 
 type EventCue = Extract<Cue<BeastEvent>, { readonly t: "event" }>;
 type Of<K extends GameEvent["e"]> = Extract<GameEvent, { readonly e: K }>;
@@ -1123,8 +1123,18 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   const e = cue.event;
   switch (e.e) {
     case "mech":
+/**
+ * A forfeit on its way is heard as what lets go of it, and not as the bonk it lands with (2026-12-23: that was heard twice):
+ * the sign of its dare snapping, or, for one owed from the last fight, which has no sign left, paper slipping off the note.
+ */
+function leavesBeat(at: At): Beat {
+  const dare = at.before?.turn?.dare;
+  const sign = dare !== undefined && dare.open.length + dare.due.length > 0;
+  return { beat: "sound", sound: sign ? "dare.snaps" : "card.discard", ...(sign && at.level !== "off" ? { after: FORFEIT.snaps } : {}), instead: true };
+}
+
       if (e.by === CAGE) return cageBeats(e, cue, at);
-      return e.by === DARE && e.n !== 0 ? [hold(at.level !== "off" && isForfeit(e) && placeOf(cue).list[placeOf(cue).i + 1]?.e === "hit" ? FORFEIT.breaks + FORFEIT.flies : HOLD.dare, at, e.n)] : [];
+      return e.by === DARE && e.n !== 0 ? [...(isForfeit(e) ? [leavesBeat(at)] : []), hold(at.level !== "off" && isForfeit(e) && placeOf(cue).list[placeOf(cue).i + 1]?.e === "hit" ? FORFEIT.breaks + FORFEIT.flies : HOLD.dare, at, e.n)] : [];
     case "hit": {
       // What reached health pops; all of it taken by Block and a module's share is a blocked hit.
       const through = e.amount - (e.taken ?? 0) - e.absorbed;

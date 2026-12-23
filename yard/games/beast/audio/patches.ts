@@ -779,6 +779,20 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
   "block.up": fx(220, -5, (s) => {
     s.burst({ at: 0, dur: 0.16, type: "bandpass", freq: 2400, to: 500, q: 1.4, attack: 0.004 });
     thump(s, 0.13, 160, 0.06, 0.4);
+  // Before that the lost dare's sign snaps in two (client/cage.tsx `Breaks`): its board cracks through, the paper on it tears after, and both halves drop.
+  "dare.snaps": fx(460, -2, (s) => {
+    s.burst({ at: 0, dur: 0.012, type: "highpass", freq: 1300, q: 0.7, attack: 0.0004, peak: 0.5 });
+    s.burst({ at: 0, dur: 0.07, type: "bandpass", freq: s.vary(1150, 0.05), to: 620, q: 0.9, attack: 0.0006 });
+    s.modal(0.001, [
+      { f: s.vary(560, 0.04), decay: 0.11, amp: 0.6 },
+      { f: s.vary(1370, 0.04), decay: 0.06, amp: 0.4 },
+    ]);
+    s.grains({ at: 0.03, span: 0.13, count: 30, dur: [0.005, 0.014], freq: [1100, 4200], q: 1.3, db: [-9, -1], accel: 1.2 });
+    for (const [at, f, peak] of [[0.24, 390, 0.4], [0.3, 310, 0.3]] as const) {
+      s.burst({ at, dur: 0.03, type: "bandpass", freq: s.vary(1300, 0.08), q: 0.9, attack: 0.0008, peak });
+      s.tone({ type: "triangle", freq: s.vary(f, 0.05), to: f * 0.8, at: at + 0.001, dur: 0.06, attack: 0.001, peak });
+    }
+  }),
   }),
   // He feels better: a warm chord that swells and settles.
   heal: fx(1000, -7, (s) => {

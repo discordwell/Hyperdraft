@@ -46,7 +46,7 @@ export const SOUNDS = [
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
   "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle", "keys.clink",
   // Prize money and dares
-  "cash.register", "cash.double", "coins.in", "coins.out", "dare.drumroll", "dare.won", "dare.lost", "dare.forfeit", "dare.mat",
+  "cash.register", "cash.double", "coins.in", "coins.out", "dare.drumroll", "dare.won", "dare.lost", "dare.snaps", "dare.forfeit", "dare.mat",
   // His body
   "hit.beast", "hit.blocked", "blow.deep", "block.breaks", "block.up", "heal",
   // The run
@@ -312,7 +312,8 @@ export const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
   lost: "dare.lost",
   owed: "dare.lost",
   last: "dare.lost",
-  forfeit: "dare.forfeit",
+  // Its sign snaps; the bonk is heard as the loss lands on him (client/beats.tsx).
+  forfeit: "dare.snaps",
   mat: "dare.mat",
 };
 
