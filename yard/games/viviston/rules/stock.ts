@@ -3,7 +3,7 @@
 
 import type { Book, Range } from "./book.ts";
 import { type Die, die, pick, some, whole } from "./dice.ts";
-import type { Asker, CardOffer, Deal, DealKind, Family, Goods, Rank, RunState, Shown, Thing, Wreck } from "./types.ts";
+import type { Asker, CardOffer, Deal, DealKind, Family, Goods, Prisoner, Rank, RunState, Shown, Thing, Wreck } from "./types.ts";
 
 const SHOWN: readonly Shown[] = ["common", "uncommon", "rare"];
 export const isShown = (r: string | undefined): r is Shown => (SHOWN as readonly (string | undefined)[]).includes(r);
@@ -80,8 +80,20 @@ const meet = (s: RunState, d: Die, pool: readonly string[]): string | null => {
   s.shown.people.push(id);
   return id;
 };
+/** Everybody who may be the next stranger this run meets. */
+const next = (book: Book, s: RunState): string[] => mayCome(book, strangers(book, s), unlaid(book, s));
 /** Somebody this run has not met, or null when there is nobody left who may come. */
-export const somebody = (book: Book, s: RunState): string | null => meet(s, die(s.dice, "people"), mayCome(book, strangers(book, s), unlaid(book, s)));
+export const somebody = (book: Book, s: RunState): string | null => meet(s, die(s.dice, "people"), next(book, s));
+/**
+ * Who asks to come aboard once such a group is beaten; null: nobody. Whoever is locked up in one of its ships, unless this run has met
+ * them already, aboard or left behind. A prison ship always holds somebody: without such a name it is a stranger, `id` null, whom the
+ * dice choose only then. The chart shows it before she goes there, and the fight that is won frees by it.
+ */
+export function prisoner(book: Book, s: RunState, rank: Rank, group: string): Prisoner | null {
+  const id = (book.groups[group]?.foes ?? []).map((f) => book.foes[f]?.frees).find((p) => p !== undefined && !s.shown.people.includes(p));
+  if (id !== undefined) return { id };
+  return rank === "hard" && next(book, s).length > 0 ? { id: null } : null;
+}
 /**
  * All who sit in a lifeboat, in any order; nobody, once the run has met everybody. One of them at least costs nothing to have aboard,
  * always, so that one can be taken every time. (Asked for so, 2026-12-23.)
