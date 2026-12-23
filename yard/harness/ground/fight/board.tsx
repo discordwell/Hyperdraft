@@ -49,7 +49,7 @@ function Body(props: { readonly who: Who; readonly goes: Square; readonly left: 
   const does = will === undefined ? "" : ` ${will.from === will.at ? "It stays there" : "It goes where the arrow points"} and hits for ${will.n}.`;
   const tip = useTip({ title: who.name, line: `Health ${who.health} of ${who.max}.${does}` }, who.uid === "you" ? {} : { page: `e:${who.art.slice(4)}` });
   const move = props.glides ? { transition: "left 180ms, top 180ms" } : {};
-  const drawn = (s: Square, more: object) => <div style={at({ x: rect(s).x + u * 0.16, y: rect(s).y + u * 0.02, w: u * 0.68, h: u * 0.68 }, { zIndex: 1, ...more })}><Art artKey={who.art} w={u} h={u} fit="contain" /></div>;
+  const drawn = (s: Square, more: object) => <div style={at({ x: rect(s).x + u * 0.28, y: rect(s).y + u * 0.02, w: u * 0.68, h: u * 0.68 }, { zIndex: 1, ...more })}><Art artKey={who.art} w={u} h={u} fit="contain" /></div>;
   return (
     <div data-body={who.uid}>
       {drawn(who.at, { ...move, opacity: goes === who.at ? 1 : 0.35 })}

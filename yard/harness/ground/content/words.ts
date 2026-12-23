@@ -9,7 +9,7 @@ import { ARTIFACTS } from "./artifacts.ts";
 
 const RUN_VERBS = runVerbs({
   gold: (n) => `Get ${n} gold`, pay: (n) => `Pay ${n} gold`, heal: (n) => `Get ${n} health back`, mend: (p) => `Get ${p}% of your health back`, hurt: (n) => `Lose ${n} health`,
-  healthMax: (n) => (n < 0 ? `Lose ${-n} most health` : `Get ${n} more most health`), card: (name, n, up) => `Get ${n === 1 ? "" : `${n} `}${name}${up ? "+" : ""}`,
+  healthMax: (n) => (n < 0 ? `Lose ${-n} max health` : `Get ${n} max health`), card: (name, n, up) => `Get ${n === 1 ? "" : `${n} `}${name}${up ? "+" : ""}`,
   remove: (n) => (n === 1 ? "Take a card out of your deck" : `Take ${n} cards out of your deck`), upgrade: (n) => (n === 1 ? "Upgrade a card" : `Upgrade ${n} cards`), copy: () => "Copy a card of your deck",
   gain: (name) => `Get ${name}`, artifact: () => "Find an artifact", offer: (n) => `${n} more card to choose from after a fight`, price: (p) => `Shops ask ${-p}% less`,
 }, { gold: 0.25, healthMax: 2, leastMax: 15, low: { under: 0.4, times: 1.6 }, artifact: 18, remove: 6, upgrade: 7, copy: 5, offer: 8, price: 15 });

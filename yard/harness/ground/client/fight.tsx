@@ -1,6 +1,7 @@
 // The fight's page: the floor (../fight/board.tsx), the hand under it, and END TURN, which says what your health will be
 // before it is pressed. While a card is held over a square, the floor and END TURN show the turn with it played there.
 
+import { useRef } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -32,7 +33,10 @@ function Counter(props: { readonly glyph: string; readonly n: string; readonly t
 export function FightPage(props: Props) {
   const { model: m, send, box: { size: { w, h } } } = props;
   const held = useHandNow((n) => (n === null || n.by === "read" ? null : (n.key as string | null)));
-  const shown = m.view?.moment ?? null;
+  // The act that ends a fight leaves no moment behind it: the last one stands until the next page comes.
+  const last = useRef(m.view?.moment ?? null);
+  const shown = m.view?.moment ?? last.current;
+  last.current = shown;
   if (shown === null) return null;
   const f = shown.fight;
   // While a step plays, the floor shows its moments; once the player can act, the turn as it would end now.

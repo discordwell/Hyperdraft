@@ -11,10 +11,10 @@ export type Move = { readonly steps: number; readonly shape: Shape; readonly n: 
 export type Kind = { readonly name: string; readonly health: number; readonly heavy?: true; readonly moves: readonly Move[] };
 
 export const FOES: Readonly<Record<string, Kind>> = {
-  rat: { name: "Rat", health: 10, moves: [{ steps: 3, shape: "next", n: 6 }] },
-  spider: { name: "Spider", health: 12, moves: [{ steps: 2, shape: "line", n: 5 }] },
-  toad: { name: "Toad", health: 22, moves: [{ steps: 2, shape: "round", n: 7 }, { steps: 3, shape: "next", n: 10 }] },
-  king: { name: "The Rat King", health: 70, heavy: true, moves: [{ steps: 2, shape: "wide", n: 9 }, { steps: 1, shape: "line", n: 8 }, { steps: 2, shape: "round", n: 13 }] },
+  rat: { name: "Rat", health: 12, moves: [{ steps: 3, shape: "next", n: 6 }] },
+  spider: { name: "Spider", health: 15, moves: [{ steps: 2, shape: "line", n: 5 }] },
+  toad: { name: "Toad", health: 28, moves: [{ steps: 2, shape: "round", n: 7 }, { steps: 3, shape: "next", n: 10 }] },
+  king: { name: "The Rat King", health: 88, heavy: true, moves: [{ steps: 2, shape: "wide", n: 9 }, { steps: 1, shape: "line", n: 8 }, { steps: 2, shape: "round", n: 13 }] },
 };
 
 export const GROUPS: Readonly<Record<string, Group>> = {

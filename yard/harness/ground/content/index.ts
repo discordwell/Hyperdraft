@@ -25,10 +25,10 @@ export const book: Book<Mine> = {
     promises: [{ kinds: ["fight", "hard"], least: 2, most: 4 }, { kinds: ["unknown"], least: 1, most: 3 }], once: ["shop", "hard", "find"], forks: "differ",
   }),
   numbers: {
-    acts: 1, health: 40,
+    acts: 1, health: 30,
     // `offer` is the run's. The rest is the fight's own (fight/door.ts), and an artifact may bend any of them.
     rules: { offer: 3, energy: 3, cards: 5, stride: 0, strike: 0 },
-    foeHits: { regular: 1, hard: 2 },
+    foeHits: { regular: 1, hard: 2.2 },
   },
   gold: { start: 40, won: { fight: [14, 20], hard: [26, 34], boss: [0, 0] } },
   offers: { uncommon: { fight: 35, hard: 60 }, rare: { start: 4, climb: 2, hard: 8 }, upgraded: [0.1] },
