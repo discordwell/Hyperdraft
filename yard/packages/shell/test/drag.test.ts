@@ -82,10 +82,11 @@ describe("a drop", () => {
     class Drawn {}
     const card = (...a: Parameters<typeof at>) => Object.assign(new Drawn(), at(...a));
     let page = [card("5", "block:0", 100, 400, 60, 80), card("6", "block:1", 180, 400, 60, 80)];
+    let pile: ReturnType<typeof card> | null = null;
     vi.stubGlobal("Element", Drawn);
     vi.stubGlobal("document", {
-      querySelector: () => null,
-      querySelectorAll: (what: string) => page.filter((c) => (what.includes(":not(") ? c.getAttribute() !== "hand" : what === `[data-card-uid="${c.dataset.cardUid}"]`)),
+      querySelector: (what: string) => (what === '[data-zone="discard"]' ? pile : null),
+      querySelectorAll: (what: string) => page.filter((c) => (what.includes(":not(") ? c.getAttribute() !== "hand" : what.includes('="hand"') ? c.getAttribute() === "hand" : what === `[data-card-uid="${c.dataset.cardUid}"]`)),
     });
     const d = new DragStore();
     const drawn = () => void (page = [page[0]!, card("6", "hand", 500, 700, 120, 160)]);
@@ -97,11 +98,23 @@ describe("a drop", () => {
     expect(d.getBack()).toBeNull();
     sendHome(() => {}, 20, d);
     expect(d.getBack()).toBeNull();
+    // One card played and done with lies nowhere on the page: it comes out of the discard pile. Two at once stand there as they come.
+    pile = card("", "", 900, 700, 60, 80);
+    const gives = (...uids: readonly string[]) => () => void (page = [...page, ...uids.map((uid, i) => card(uid, "hand", 640 + 130 * i, 700, 120, 160))]);
+    sendHome(gives("7", "8"), 20, d);
+    expect(d.getBack()).toBeNull();
+    sendHome(gives("9"), 20, d);
+    expect(d.getBack()).toMatchObject({ uid: 9, begins: 0.5, home: { x: 640, y: 700 } });
+    pile = null;
+    await new Promise((r) => setTimeout(r, 60));
+    sendHome(gives("10"), 20, d);
+    expect(d.getBack()).toBeNull();
   });
 
-  it("goes home only in a game that asks for it, at the player's speed, and with motion off is heard alone", () => {
+  it("goes home in every game but one that wants none of it, at the player's speed, and with motion off is heard alone", () => {
     const on = { motion: "full", speed: "normal" } as const;
-    expect(undoneMs(undefined, on)).toBeNull();
+    expect(undoneMs(undefined, on)).toBe(170);
+    expect(undoneMs({ undone: 0 }, on)).toBeNull();
     expect(undoneMs(false, on)).toBeNull();
     expect(undoneMs({ undone: 170 }, on)).toBe(170);
     expect(undoneMs({ undone: 170 }, { ...on, speed: "instant" })).toBe(0);

@@ -41,7 +41,7 @@ const PIN = url(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><ci
 /** A slit that is a hair at the one end and wide at the other: how much there is of it. */
 const SLIT = url(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 20" preserveAspectRatio="none"><path d="M2 10.6L294 3.8Q300 10.6 294 17.4Z" fill="${pressed}"/><path d="M2 10L294 3Q300 10 294 16.6Z" fill="${INK.iron}"/></svg>`);
 
-const S = '[data-region="drawer-settings"]', PHONE = `${S}[data-sheet]`, SET = `${S} [role="radiogroup"]`, ONE = `${SET} > button.button, ${SET} > button`, SLIDES = `${S} .row:has(> input[type="range"])`;
+const S = '[data-region="drawer-settings"]', PHONE = `${S}[data-sheet]`, SET = `${S} [role="radiogroup"]`, SLIDES = `${S} .row:has(> input[type="range"])`;
 const slides = (of: string, how: string): string => ["-webkit-slider-", "-moz-range-"].map((by) => `${S} input[type="range"]::${by}${of === "track" && by === "-webkit-slider-" ? "runnable-track" : of} { ${how} }`).join("\n");
 
 export const BOARD_CSS = `
@@ -62,7 +62,7 @@ ${PHONE} fieldset { grid-template-columns: 110px minmax(0, 1fr); gap: 0 8px !imp
 ${SET}, ${SLIDES} { gap: 0 !important; margin-left: -9px; padding: 0 18px 0 22px; border-image: ${strap()} 0 ${END} fill / 0 ${END}px / 0 repeat round; transition: translate .12s ease-out; }
 /* It gives a little as the pin goes in. */
 ${SET}:has(> button:active) { translate: 2px 0; }
-${ONE.split(", ")[1]!}, ${SET} > button[data-selected="true"], ${SET} > button:is(:hover, :active) { position: relative; box-sizing: border-box; height: ${HIGH}px; min-height: ${HIGH}px; min-width: 44px; padding: 0 9px 3px 34px; background: none !important; border: none; box-shadow: none; translate: none; color: ${mark}; line-height: 1; }
+${SET} > button, ${SET} > button[data-selected="true"], ${SET} > button:is(:hover, :active) { position: relative; box-sizing: border-box; height: ${HIGH}px; min-height: ${HIGH}px; min-width: 44px; padding: 0 9px 3px 34px; background: none !important; border: none; box-shadow: none; translate: none; color: ${mark}; line-height: 1; }
 ${SET} > button[aria-checked="true"] { -webkit-text-stroke: .5px; }
 ${SET} > button::before, ${SET} > button::after { content: ""; position: absolute; left: 7px; top: 50%; width: 22px; height: 22px; margin-top: -12.5px; background: ${HOLE} 50% / 20px no-repeat; }
 ${SET} > button::after { left: 5px; width: 26px; height: 26px; margin-top: -14.5px; background: ${PIN} 50% / contain no-repeat; opacity: 0; translate: 0 -11px; scale: 1.2; transition: translate .13s cubic-bezier(.5, 0, .9, .6), scale .13s, opacity .05s; }

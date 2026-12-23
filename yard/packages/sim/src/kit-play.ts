@@ -20,6 +20,7 @@ import { ActsRecord } from "./acts.ts";
 import { RunRecord } from "./kit-record.ts";
 import type { KitRow } from "./kit-row.ts";
 import { OpensLikeAPerson } from "./opening.ts";
+import type { AtFight } from "./given.ts";
 import type { Position } from "./position.ts";
 import { RoundTrip } from "./round-trip.ts";
 import type { RouteNumbers } from "./route-price.ts";
@@ -59,6 +60,8 @@ export type Start = {
   readonly position?: Position;
   /** A run gone through again: its actions by their keys, in the player's place. */
   readonly again?: readonly string[];
+  /** With `again`: one fight of that run in place of the whole, played by the player (given.ts). */
+  readonly at?: AtFight;
 };
 
 /** Cuts a run short, for a trial of whether a build plays at all: past `ms` it stops at the next action. */
@@ -305,7 +308,7 @@ const MOST_ACTIONS = 20_000;
 const MOST_TURNS = (harness as { readonly STALL_TURNS?: number }).STALL_TURNS ?? Infinity;
 
 async function playOne(id: string, game: Game, player: Bot, start: Start, plays: string, over: ReturnType<typeof cli.parseFlags>["overrides"], acts: true | undefined, cut?: Cut): Promise<PlayedRow> {
-  const { log, position } = start;
+  const { log, position, at } = start;
   const difficulty = start.difficulty as Difficulty;
   const extra = over.cards ?? [];
   const by = position === undefined ? null : await import("./position.ts");
@@ -318,6 +321,9 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
     ...(log?.profile === undefined || log.profile === null ? {} : { profile: log.profile as NonNullable<Parameters<typeof core.newRun>[1]["profile"]> }),
     ...(log?.coldOpen === undefined || log.coldOpen === "" ? {} : { coldOpen: log.coldOpen as NonNullable<Parameters<typeof core.newRun>[1]["coldOpen"]> }),
   });
+  const began = at === undefined ? null : (await import("./given.ts")).fightOf(game, state, start.again ?? [], at);
+  if (began !== null) state = began.state;
+  const again = at === undefined ? start.again : undefined;
   const sameStart = log?.hash === undefined ? undefined : await beganThere(id, state, start, log.hash);
   const from = process.cpuUsage();
   const until = cut === undefined ? Infinity : performance.now() + cut.ms;
@@ -327,10 +333,10 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
   const round = new RoundTrip();
   for (let i = 0; i < MOST_ACTIONS && state.screen.screen !== "over" && performance.now() < until; i++) {
     if (state.screen.screen === "encounter" && state.screen.enc.turn > Math.min(MOST_TURNS, position?.turns ?? Infinity)) break;
-    if (position !== undefined && state.screen.screen !== "encounter") break;
+    if ((position ?? at) !== undefined && state.screen.screen !== "encounter") break;
     const obs = core.observe(game, state);
-    const before = start.again?.[i];
-    if (before === undefined && start.again !== undefined) break;
+    const before = again?.[i];
+    if (before === undefined && again !== undefined) break;
     (bot as { sees?(s: GameState): void }).sees?.(state);
     const said = before ?? bot.decide(obs, saltedModel(publicModel(game, state), start.salt)).key;
     const key = before !== undefined || state.screen.screen === "encounter" ? said : round.way(state, said, () => core.legalActions(game, state).map((a) => a.key));
@@ -353,6 +359,7 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
     salt: start.salt,
     ...(log === undefined ? {} : { start: log.id }),
     ...(position === undefined ? {} : { start: position.id, mech: state.run.mech }),
+    ...(at === undefined ? {} : { start: at.id, ...(began?.had === undefined ? {} : { had: began.had }), ...(began?.gave === undefined ? {} : { gave: began.gave }) }),
     result,
     act,
     day,

@@ -5182,3 +5182,43 @@ What it asks:
 - **Each game keeps its own hand.** Machinery is shared, a look never.
 - **A game with a rule nobody knows begins with a short lesson** on the real
   board, one thing to do and one sentence at a time, that can be skipped.
+
+### 5.115 The Ponderous Battleship: the bow wears down (2026-12-23)
+
+> okay I feel like with the battleship game successive damage to the front should strip armor.
+
+What it asks:
+
+- **A strong place that is struck again and again gives way.** The bow loses a
+  plate each turn in which it stops something, four plates and then none, on
+  his ship and on theirs, and both are seen before the blow falls.
+- For any game with a safe side: it is safe for a while, not for ever. The
+  player is told how long, and has something to do about it.
+
+### 5.116 Only Skating: a real challenge, and figures that are not clunky (2026-12-23)
+
+> okay some thoughts on Only Skating. You, uh, made it way too easy. Took the "hey it's fun to break the game" a little bit too far, without *something* that looks more like a real challenge. Being able to trim your deck is *really* powerful [...] as with the other games action economy was king [...]
+>
+> The "Baliffs" do not need to fight on your side; having the blessings is sufficient.
+>
+> So help figure out how to keep the fun but give it some challenge
+>
+> also the graphics kinda suck. [...] Go online and look up best practices here; there's probably some skills (don't use vercel skill library it's compromised) or maybe the trick is to install blender or even just to iterate. Like the problem is they look just kinda clunky; it's like someone who's just learning to do 3D modeling.
+
+What it asks, for every game:
+
+- **Breaking the game stays fun, and something stands up to it.** The strongest
+  deck a good player finds still wins, but has to work: the foes get to act,
+  and a line of play that never ends is worth less each time round.
+- **The test players look for the endless loop first**, with a small deck and
+  everything that gives an act, a card or energy back, before the difficulty is
+  set by anybody else's play.
+- **A thinner deck is a strength and has its price.**
+- **What a player beats does not fight for them for free.** A blessing is
+  enough.
+- **A figure is made after a picture of the whole of it**, on a real body with
+  real weight, in many rounds, looked at beside that picture on the game's own
+  stage and in its own light, at the size it has in play. Blocks with a texture
+  are not a figure.
+- **No skill library from the net.** Agents read about a craft and install
+  nothing; the `skills.sh` library is compromised.
