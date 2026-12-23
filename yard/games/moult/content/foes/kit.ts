@@ -58,7 +58,7 @@ function nose(b: Beast): TraitDef[] {
   const times = typeof op.times === "number" && op.times > 1 ? (op.times === 2 ? ", twice" : `, ${op.times} times`) : "";
   const more = b.grows?.["lunge"] !== undefined || b.rules?.some((r) => r.is === "waits" || r.is === "buries" || r.is === "loads") === true;
   const past = op.flags?.includes(PAST) === true ? ", past Shell" : "";
-  return [{ id: "smells_moult", name: "Smells a moult", says: `If you moult while it is not attacking, it drops that and comes for you: ${b.lunge.name}, ${op.amount}${more ? " or more" : ""}${times}${past}.${b.moves.some(drawsBack) ? ` ${STAYS_DRAWN}` : ""}` }];
+  return [{ id: "smells_moult", name: "Smells a moult", says: `If you moult while it is not attacking, it comes for you instead: ${b.lunge.name}, ${op.amount}${more ? " or more" : ""}${times}${past}.${b.moves.some(drawsBack) ? ` ${STAYS_DRAWN}` : ""}` }];
 }
 
 /** The lunge. That of a foe which draws a blow back shows the blow that is still to come: whatever else it does that is no attack, it cannot smell her in. */
