@@ -1,9 +1,9 @@
-# Harrow, 1931: the build in which every relic is good by itself (3e338e7b0), read by 09:34 UTC on 23 December 2026
+# Harrow, 1931: the build in which no turn goes on for ever (5a4de5621), read by 20:54 UTC on 23 December 2026
 
-- **A strong human should win about seven runs in ten on Hard.** Our strongest test player won 22 of 30 (56 to 86 in 100). From the same starts it won 18 on the build before (528b4ca99).
-- **A player with a person's habits wins as often:** 21 of 30 (52 to 83), and 16 of the same 30 on the build before. Both players lean the same way, toward easier; either alone could be chance.
-- **The better relics are used, not passed by.** Both players end a run with 11 of them and go into seven hard rooms a run, more than before (5 and 6).
-- **The hard rooms are the soft part.** They take 6 to 9 health and ended none of 418 meetings. Only Nobody Move bites, for the strongest player (20).
-- **Runs end in Act 2,** 11 of the 17 lost ones, 4 of them at Election Night. The three last bosses take 10 to 12 health and ended 2 of 45 meetings; The Ashworth House takes 1 to 4.
-- **What to change first:** the last bosses, then the hard rooms that take little: Pour Night, The Undertaker, The Croupier, Ashworth's Mirrors, Benny's Envelope and Soldier Dace.
-- How: 60 runs on Hard from the same 30 starts by two test players that see only what a player sees. Old Badge, the one boss relic changed, was passed over each time the strongest player was offered it; that is how it prices a card less in hand and says nothing yet about the relic.
+- **A strong human should win about six runs in ten on Hard.** Our strongest test player won 12 of 20 (39 to 78 in 100). From the same twenty starts it won 15 on this morning's build (3e338e7b0), so it leans harder; three runs in twenty can still be chance.
+- **The hard cases bite now.** One in Act 2 takes 14 health (9 this morning), one in Act 3 takes 9 (6), and three of 86 meetings ended a run (none of 94 this morning).
+- **What changed most:** Pour Night takes 14 health (1 this morning), The Last Rally 18 (2), Every Death in Harrow 30 (12) and Ashworth's Mirrors 17 (5). Each was met four to eleven times, so read these as directions.
+- **Every Death in Harrow is the one to fear:** four of five meetings took 21 health or more, and one ended a run that came in with 74.
+- **Two hard cases of Act 3 still ask nothing:** The Undertaker took no health in six meetings and The Other Mr. Sloane none in four.
+- **What to change first:** The Undertaker. Runs end in Act 2 (5 of the 8 lost ones) and in Act 3 (3), at seven different doors; only Down Number Nine ended two.
+- How: 20 runs on Hard by a test player that sees only what a player sees, on the build before (4b3d64a03). The only rule changed since is that five cards which could be played round and round now work once a turn. No run went round for ever; in four of the twenty one such card was played twice in a turn, and three of those four were won.

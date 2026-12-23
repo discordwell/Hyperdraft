@@ -1,12 +1,13 @@
 // What beasts of the later rooms do that is no blow in its turn, each set off by what a strong hand does on turns 1 and 2: the
 // Barber-Surgeon sews up whoever ends a turn in Shell, the Master Gunner fires as it falls, the Thumb-splitter's arm comes down at her
-// first card. Of each: the rule, its sign, and that what the page says it costs is what it costs.
+// first card, the Headsman cuts whoever is hurt the worst. Of each: the rule, its sign, and that what the page says it costs is what it costs.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { createLog, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { costAfter } from "../mechanics/ends.ts";
+import { beastsIn } from "../mechanics/beasts.ts";
 import type { MoultView } from "../mechanics/moult.ts";
 
 const enc = (state: GameState) => {
@@ -58,8 +59,8 @@ describe("Barber-Surgeon", () => {
 
   it("sews her up as she ends a turn with Shell on, and the next moult costs 1 health for each Might it gives, once", () => {
     const sewn = next(start(60)), torn = moult(sewn);
-    expect([shows(start(60), "barber"), signs(sewn, "barber").includes("sewn"), costs(sewn)]).toEqual(["sews", true, 20]);
-    expect([sewn.run.hp - torn.run.hp, enc(torn).player.statuses.grit, signs(torn, "barber").includes("sewn")]).toEqual([20, 20, false]);
+    expect([shows(start(60), "barber"), signs(sewn, "barber").includes("sewn"), costs(sewn)]).toEqual(["sews", true, gives(sewn)]);
+    expect([sewn.run.hp - torn.run.hp, enc(torn).player.statuses.grit, signs(torn, "barber").includes("sewn")]).toEqual([gives(sewn), gives(sewn), false]);
   });
 
   it("has nothing to sew on one who ends her turn Soft: a moult on turn 1 answers it", () => {
@@ -81,7 +82,7 @@ describe("Barber-Surgeon", () => {
   it("is counted in what a moult is said to cost her", () => {
     const sewn = next(start(60)), { said, is } = cost(sewn, MOULTS);
     expect(said).toBe(is);
-    expect(is - cost(next(moult(start(60))), MOULTS).is).toBe(20);
+    expect(is - cost(next(moult(start(60))), MOULTS).is).toBe(gives(sewn));
   });
 });
 
@@ -164,6 +165,44 @@ describe("Thumb-splitter", () => {
       const state = back(shell);
       if (which(state) === MOULTS && shell === 0) continue;
       const { said, is } = cost(state, which(state));
+      expect(said).toBe(is);
+    }
+  });
+});
+
+describe("Headsman", () => {
+  const start = (hp: number, shell = 25): GameState => { const state = facing("a3_chair", ["cut", "cut", "plate"], shell); state.run.hp = hp; return state; };
+  const on = (state: GameState) => { const { cuts } = beastsIn(seen(state))!; return cuts === null ? null : [cuts.on === "her" ? "her" : foe(state, "barber").uid === cuts.on ? "barber" : "?", cuts.n]; };
+  const barber = (state: GameState): number => foe(state, "barber").uid;
+
+  it("cuts her as it sways where nobody has lost any health, past her Shell, and says so", () => {
+    const state = start(200);
+    expect([shows(state, "headsman"), on(state)]).toEqual(["sways", ["her", 14]]);
+    // The 9 of each of them stay on her Shell.
+    expect(ended(state).run.hp).toBe(186);
+  });
+
+  it("cuts the foe beside it where that one has lost more than she has", () => {
+    const state = start(198), hit = play(state, "cut", barber(state)), after = ended(hit);
+    expect([shows(state, "headsman"), shows(hit, "headsman"), on(hit)]).toEqual(["sways", "spares", ["barber", 14]]);
+    // It heals her 3 for the limb.
+    expect([after.run.hp, foe(hit, "barber").hp - foe(after, "barber").hp]).toEqual([200, 14]);
+  });
+
+  it("cuts her where both have lost as much, and itself it does not count", () => {
+    const even = play(start(194), "cut", foe(start(194), "barber").uid), own = play(start(194), "cut", foe(start(194), "headsman").uid);
+    for (const state of [even, own]) expect([shows(state, "headsman"), on(state)]).toEqual(["sways", ["her", 14]]);
+  });
+
+  it("holds to whom it said as the turn ends, whatever the others then do to her", () => {
+    // Bare, the Barber's 9 come first and make hers the deeper wound.
+    const state = start(196, 0), hit = play(state, "cut", barber(state)), after = ended(hit);
+    expect([on(hit)![0], foe(hit, "barber").hp - foe(after, "barber").hp]).toEqual(["barber", 14]);
+  });
+
+  it("is counted in what a card is said to cost her", () => {
+    for (const hp of [200, 197, 190]) {
+      const state = start(hp), { said, is } = cost(state, card(state, "cut", barber(state)));
       expect(said).toBe(is);
     }
   });
