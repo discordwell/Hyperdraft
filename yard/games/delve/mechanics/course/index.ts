@@ -6,7 +6,7 @@
 // words and its events' words (words.ts), and rime as an enemy's word. Owned by the T4 unit "course"; where the
 // document's words leave a case open it follows docs/yard/delve/mechanic/synthesis/sim.ts.
 
-import type { CardUid, EncSim, EnemyUid, FoeRules, Game, HitAnswer, IncomingHit, Json, LandedOnYou, Mechanic, MechRule, RunState } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, FoeRules, Game, HitAnswer, IncomingHit, Json, LandedOnYou, Mechanic, MechRule, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { cardOnScreen, changeStacks, emitMech, gainedOnTheWay, hesitate, runEffect, runStatics, starterTier, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, FeedKind, Place, WallStruck } from "../types.ts";
 import { COURSE, FROM_HAND, placeIndex } from "../types.ts";
@@ -19,7 +19,7 @@ import { courseHub } from "./events.ts";
 import { SWING_NOISE } from "../../content/digs.ts";
 import { KIT } from "../../content/kit.ts";
 import { forgePrice, freeOf, oreOf, plainPay, plainPayWords, plainPays, withFree } from "./forge.ts";
-import { atPoint, faceTiers, keptRow, startReads, withHeld } from "./keepsakes.ts";
+import { atPoint, faceTiers, keepsakeId, keptRow, startReads, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
 import { keepsakeSuits, offersKeepsake } from "./offers.ts";
 import { isLight, isLit, isOtherWall, isWall, lightsLit, lightsOf, onCourse } from "./ops/counts.ts";
@@ -781,7 +781,7 @@ export const course: Mechanic = {
       shy(es, c, r.t);
       ravenous(es, c, r.t);
       // Keepsake point `stay` (Salt Pouch), then what the foes' turn is measured from (Crust of Bread).
-      stayFirst(c, port, new Set(laid.map((l) => l.uid)), atPoint("stay", { es, c, n: 0 }));
+      stayFirst(c, port, new Set(laid.map((l) => l.uid)), atPoint("stay", { es, c, n: 0 }), keepsakeId("saltpouch") as RelicId);
       stay(c, port, handWaits(es, c, laid));
       foesTurnStarts(c, es.run.hp, es.enc.player.block);
       foesCount(es, c, laid, end.heard, port.foesAsk?.tally ?? [], cracked);

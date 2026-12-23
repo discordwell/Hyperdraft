@@ -169,7 +169,7 @@ describe("the run's pages on a phone", () => {
       const rows = Math.max(12, ...map.stops.map((x) => (x.row ?? 0) + 1));
       const perRow = Array.from({ length: rows }, (_, r) => map.stops.filter((x) => (x.row ?? 0) === r).length);
       const choice = choiceParts(model);
-      const l = phoneRunLayout(box.size, { bar: barNeedsOf(o, true), rows, perRow, offers: choice.things.map((t) => t.what), rested: model.rest?.heal != null, plain: choice.plain.length });
+      const l = phoneRunLayout(box.size, { bar: barNeedsOf(o, true), rows, perRow, rested: model.rest?.heal != null, plain: choice.plain.length });
       const plan = tagsWith(markup, { "data-plan-across": null });
       expect(plan.length, at(s)).toBe(1);
       near(boxOf(plan[0]!), l.plan, `${at(s)} the plan`);

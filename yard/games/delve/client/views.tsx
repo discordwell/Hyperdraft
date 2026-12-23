@@ -20,7 +20,7 @@
 // credits, then the title.
 
 import type { CSSProperties, ComponentType, ReactNode } from "react";
-import { createElement, useRef } from "react";
+import { createElement, useRef, useState } from "react";
 import type { CardFaceView, CardView, FenceView, HubView, Json, Observation, RelicId, RunState } from "../../../packages/core/src/index.ts";
 import { relicsOffered } from "../../../packages/core/src/index.ts";
 import type { ActionKey, GameClient, Legal, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
@@ -30,7 +30,7 @@ import { NewRun } from "../../../packages/shell/src/app/NewRun.tsx";
 import { Descent, Garden, RewardRoom, minePhoneStyle, mineStyle } from "./skin/theatre.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { DealOffer, OneDeal, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS } from "./deals.tsx";
@@ -60,6 +60,8 @@ import { OfferedPair, deskPair } from "./pair.tsx";
 import { changes } from "./found.tsx";
 import { Given } from "./gave.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
+import { KingPage } from "./king-page.tsx";
+import { kingAsked, kingStartOf, leaveKing } from "./king.ts";
 import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, useDigFrame } from "./lastdig.tsx";
 import { RUN } from "./skin.tsx";
 import { ACTS } from "./skin/lastdig.ts";
@@ -1112,6 +1114,8 @@ export const ENDING = { won: "Your house is still standing.", lost: "The King’
 
 /** The ending's one press to the next run, won or lost (ui/Again.tsx says the difficulty after it, 2026-12-22). */
 export const AGAIN_WORDS = "Defend the house again";
+/** The same of a run that set out at the last fight (king.ts), however it ended. */
+const KING_AGAIN = "Fight him again";
 
 /**
  * The fight Wren fell in, by the pack's record of the run's last fight (engine.tsx `fellIn`): its name, and the kind of
@@ -1164,10 +1168,12 @@ function Ending(props: Props) {
   const tip = useTip({ title: "Back to the title", line: "Leave the ending." });
   const creditsTip = useTip({ title: "Credits", line: "Who made the game." });
   const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
-  const offer = useEndingOffer(won, o?.inner.run.difficulty ?? "regular");
+  // One that set out at the last fight (king.ts) goes on to the same again, or to the page with its packs: never to a new run.
+  const setOut = kingStartOf(o);
+  const offer = useEndingOffer(won, o?.inner.run.difficulty ?? "regular") && setOut === null;
   // The wager a run lost in Act 3 laid out (the coordinator, 2026-12-23): over the way to the next run with none, which
   // stays first and waits for nothing. It is set down there once, a moment after the page.
-  const fresh = useFreshDeal(), laid = offer || fresh !== null;
+  const freshDeal = useFreshDeal(), fresh = setOut === null ? freshDeal : null, laid = offer || fresh !== null;
   const { size } = props.box, form = props.box.form ?? "desk", phone = form === "phone";
   const dug = o === null ? null : dugOf(o), reached = won ? ACTS - 1 : (dug?.hollows.at(-1)?.act ?? (o?.inner.run.act ?? 1) - 1);
   const room = digRoom({ w: size.w, h: size.h - (phone ? PHONE.bar : BAR) }, form, reached, laid);
@@ -1179,15 +1185,23 @@ function Ending(props: Props) {
   const again: CSSProperties = !phone ? {} : { fontSize: offer || store.deal() !== null ? 12 : 14, padding: "0 12px", letterSpacing: 0 };
   const ways = (credits: boolean) => (
     <div data-region="ways" className="row" style={{ gap: phone ? 8 : 14, alignItems: "center", justifyContent: "center", flexWrap: "nowrap" }}>
-      <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={props.send} noDeal={offer} style={again} />
-      <ChooseButton send={props.send} deals={!offer} style={quiet} />
+      {setOut !== null ? (
+        <TipButton words={{ title: KING_AGAIN, line: "Before The King's hall once more, with the same pack." }} data-control="again" data-move-on="new-run" style={again} onClick={() => props.send({ kind: "start", name: setOut })}>
+          {KING_AGAIN}
+        </TipButton>
+      ) : (
+        <>
+          <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={props.send} noDeal={offer} style={again} />
+          <ChooseButton send={props.send} deals={!offer} style={quiet} />
+        </>
+      )}
       {credits && (
         <button type="button" {...creditsTip} data-control={CONTROL.credits} data-move-on="credits" style={quiet} onClick={() => props.send({ kind: "local", msg: { t: "credits" } })}>
           Credits
         </button>
       )}
       <button type="button" {...tip} data-control={CONTROL.toTitle} data-move-on="title" style={quiet} onClick={() => props.send({ kind: "title" })}>
-        Back to the title
+        {setOut !== null && kingAsked() ? "Other packs" : "Back to the title"}
       </button>
     </div>
   );
@@ -1677,8 +1691,15 @@ function AtTheEntrance(props: { readonly children: ReactNode }) {
   </div>;
 }
 
+/** The title, or at the last fight's own address the page that lays out three packs for it (king.ts). */
+function Entrance(props: Props) {
+  const [atKing, setAtKing] = useState(kingAsked);
+  if (atKing) return <KingPage box={props.box} send={props.send} onTitle={() => (leaveKing(), setAtKing(false))} />;
+  return <AtTheEntrance><Title /></AtTheEntrance>;
+}
+
 export const views: Views<Shape> = {
-  title: () => <AtTheEntrance><Title /></AtTheEntrance>,
+  title: Entrance,
   // ADDENDUM 10 item 6b (2026-12-19): the difficulty page is dressed as the title is, in the entrance's voxel scene and
   // its palette, with the shell's own choice of Regular or Hard over it.
   newRun: () => <AtTheEntrance><NewRun /></AtTheEntrance>,

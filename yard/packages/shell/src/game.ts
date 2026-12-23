@@ -19,6 +19,7 @@ import type { Later } from "./app/later.ts";
 import type { Lesson } from "./lesson/play.ts";
 import type { SentTable } from "./art/sent.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
+import type { Counts } from "./ui/count.ts";
 import type { HandMoves } from "./ui/hand/way.ts";
 import type { SceneryMaker } from "./stage/scenery.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
@@ -726,7 +727,11 @@ export type Beat =
    * Heard and never seen: a sound of the game's table (`GameAudio.sounds`), asked for by the cue table, which knows what
    * an event alone does not (whose card it is, how many came before it). It takes no time and moves no other beat.
    */
-  | ({ readonly beat: "sound" } & SoundAsk)
+  | ({
+      readonly beat: "sound";
+      /** In place of the sounds the cue has of its own (`GameAudio.event`, `beat`): a card that burns does not tear too. */
+      readonly instead?: true;
+    } & SoundAsk)
   /**
    * A moment for the game's own drawing on the stage (`StageTable.scenery`): a train's run starting, its highball. The
    * shell moves nothing for it. `ms` holds the next cue that long (absent: it starts with this one). `after`: the drawing
@@ -884,7 +889,12 @@ export type StageScene = {
    * they were, but for those named, which go on slowly (breathing) on a stage of the game's own. Absent: it is played on.
    */
   readonly quiet?: { readonly alive: readonly FigureId[] };
+  /** A cut of the camera to a part of the stage, for a scene told in it, on a stage drawn in 3D (cinema/). Absent: all of it. */
+  readonly shot?: Shot;
 };
+
+/** What a cut shows: a part of the stage in its own px, of the stage's shape (it may reach past its edge), and who is in it. Nobody else is drawn. */
+export type Shot = { readonly part: Rect; readonly who: readonly FigureId[] };
 
 /**
  * How a figure takes a hit: a flash toward the skin's stage flash, or none; or `own`, one that answers with its own body
@@ -1565,6 +1575,16 @@ export type Touch = "over" | "press" | "lift" | "back" | "refused";
  */
 export type Touched = { readonly kind: "control" | "card"; readonly id: string; readonly zone?: string };
 
+/** The page's beds in the game's own hand, for a game that plays some of its sounds itself (`GameAudio.bedHand`). */
+export type BedHand = {
+  /** They give way under a sound of its own, as `SoundAsk.dip` has them do: so many dB, `after` ms from now, and back by themselves. */
+  sink(dB: number, after?: number): void;
+  /** They are over, whatever plays gone within `over` ms, and not begun again for as long as the page asks for them. Any other begins as ever. */
+  end(over: number): void;
+  /** They are not over after all, for what ended them was taken back: they begin again. */
+  again(): void;
+};
+
 /**
  * What a game gives the shell to be heard (asks G5-shell-plays, G5-shell-audio-shape): its sounds and beds, its mix,
  * and the rules that choose them. A cue of an event plays the sound `event` names for the event's own values; where it
@@ -1609,12 +1629,19 @@ export type GameAudio<G extends GameShape = GameShape> = {
    */
   model?(from: ModelOf<G>, to: ModelOf<G>): SoundAsk | readonly SoundAsk[] | null;
   /**
+   * How far the page's beds stand down for now, dB, read off the page as it is drawn at every change of it; 0 for not at
+   * all. The quiet after a last blow lasts until the page says 0 again, and a blow meanwhile takes them no higher.
+   */
+  hush?(page: PageKind, obs: ObsOf<G> | null, model: ModelOf<G> | null): number;
+  /**
    * The sound of the player's own hand on the page; null for none. `over`: the mouse, or the keys' focus, comes to a thing
    * that can be pressed, once for each and never while a replay plays. `press`: a control pressed. `lift`: a card of the
    * hand picked up, by a press or a drag. `back`: put back, or let go over nothing. `refused`: a control or a card pressed
    * that takes no press now, or a card let go where it cannot go. What an action then does is heard by its cues.
    */
   touch?(what: Touch, on: Touched): SoundAsk | null;
+  /** Given once, as the game's sound is installed, to a game whose own board says when the beds give way or are over. */
+  bedHand?(hand: BedHand): void;
   /**
    * Draws the page's drawn beds and the interface's sounds before the first press, once the page waits for none of its
    * pictures, so that press neither stalls nor waits. Absent: all is drawn from the first press on.
@@ -1698,6 +1725,12 @@ export type GameClient<G extends GameShape> = {
    * the page puts it at once, and a card played flies only by a `card` beat of the game's.
    */
   readonly handMoves?: false | Partial<HandMoves>;
+  /**
+   * How long a number that a step changes takes to count to what it is (ui/numbers.ts; `COUNTS`): `each` ms for every one,
+   * `most` in all, at Normal. It is every whole number marked `data-value-of`. Absent: the shell's. `false`: each stands
+   * as it is at once.
+   */
+  readonly counts?: false | Partial<Counts>;
   /**
    * Where a run stands and what beat it, in the game's words, for the runs the shell remembers (session/past.ts; the
    * new-run page, the endings, the marks of his last runs): off the newest observation, and `end`, the step that ended

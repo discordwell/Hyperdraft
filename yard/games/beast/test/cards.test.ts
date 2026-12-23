@@ -590,8 +590,8 @@ describe("the trophies the cage reads as a card plays and a door shuts (synthesi
     }, { trophies: ["ring_light", "chalk"] });
     const left = thingAt(s, 2);
     const after = play(s, uids[0]!).state;
-    // Slam's own Fright and Loud land; the Chalk waits for the card after it.
-    expect([cageIn(after).hype, moved(s, after, left), cageIn(after).chalk]).toEqual([cageTuning(fixture).ringLight, num("slam", 0, "scareLoose") + loud("slam", 0), { ready: 2 * cageTuning(fixture).chalk, pending: 0 }]);
+    // The fight's first card has the Chalk's Fright beside Slam's own and its Loud; the door's waits for the card after it.
+    expect([cageIn(after).hype, moved(s, after, left), cageIn(after).chalk]).toEqual([cageTuning(fixture).ringLight, num("slam", 0, "scareLoose") + loud("slam", 0) + cageTuning(fixture).chalk, { ready: 2 * cageTuning(fixture).chalk, pending: 0 }]);
     const next = play(after, uids[1]!).state;
     expect([moved(after, next, left), cageIn(next).chalk]).toEqual([2 * cageTuning(fixture).chalk, { ready: 0, pending: 0 }]);
   });
