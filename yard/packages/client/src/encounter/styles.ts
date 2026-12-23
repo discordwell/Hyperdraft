@@ -61,8 +61,13 @@ button.enc-loose:hover > i { background: var(--slip-lit); }
 /* A number that changes as he is pointed at, or as a card is clipped, is seen to change. */
 [data-ticks="odd"] { animation: enc-tick-odd calc(160ms * var(--pace)) var(--ease-out); }
 [data-ticks="even"] { animation: enc-tick-even calc(160ms * var(--pace)) var(--ease-out); }
-@keyframes enc-tick-odd { from { scale: 1.2; } }
-@keyframes enc-tick-even { from { scale: 1.2; } }
+@keyframes enc-tick-odd { from, 25% { scale: var(--tick, 1.2); } }
+@keyframes enc-tick-even { from, 25% { scale: var(--tick, 1.2); } }
+button.enc-block { --tick: 1.05; }
+/* His energy goes dull when it is gone, and fills as his turn comes. */
+[data-energy-burst] .burst-art { transition: filter 90ms; }
+[data-energy="0"] > .burst-art { filter: saturate(0.4) brightness(0.62); }
+[data-energy-burst][data-ticks] { animation-duration: calc(240ms * var(--pace)); }
 .enc-leaves { position: absolute; inset: 0; pointer-events: none; }
 :where(.enc-leaves > *) { pointer-events: auto; }
 .enc-leaves[data-by="left"] { --off: -420px 0; --after: 70ms; }

@@ -76,6 +76,9 @@ function besides(plan: EndTurnPlan): string[] {
 /** The change of places as a sentence: what you get, and what he has of yours; lying beaten, he gets up with it (core ops/trade.ts). */
 const swapLine = (t: NonNullable<EndTurnPlan["trade"]>, enc: EncounterView): string => `Then you change places: you have ${t.gets}, he ${enc.down?.some((d) => d.uid === t.foe) === true ? "gets up with" : "has"} your ${t.had}.`;
 
+/** Whether somebody lands a blow as the case closes on this end of the turn (core content CaseDef `lastBlows`). */
+export const lastBlows = (plan: EndTurnPlan): boolean => plan.closes && plan.actors.some((a) => a.acts && a.hits > 0);
+
 /** Whether all that is hidden is moves, which come on top of the number; a card not seen or a thing found out can change it either way (Knock Three Times: the last knock may win the case). */
 const onTop = (plan: EndTurnPlan): boolean => plan.unknown.every((u) => u.why === "hiddenIntents");
 
@@ -87,7 +90,7 @@ export type Heart = { readonly loss: number; /** The health you have next turn, 
  * of them, and your Bleeding after. Null when nothing is coming and nothing is unknown, and when the case closes first.
  */
 export function heartOf(plan: EndTurnPlan, enc: EncounterView, enemyName: (uid: number) => string): Heart | null {
-  if (plan.closes) return null;
+  if (plan.closes && !lastBlows(plan)) return null;
   const { total, afterBlock } = coming(plan);
   if (total === 0 && plan.lost <= 0 && plan.unknown.length === 0 && plan.trade === undefined) return null;
   const sources = plan.actors
@@ -177,14 +180,14 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
   const placed = l.steps.length === 0 ? "nothing goes on the case" : l.steps.map((p) => `${p.adds} on ${stepName(enc, p.step)}${l.filled.some((f) => f.step === p.step) ? ", which fills" : ""}`).join("; ");
   const rows: (readonly [string, string])[] = [
     ["SPEND", spends.length === 0 ? "nothing" : spends.map((c) => `${c.name} (${c.symbols.join(", ")})`).join("; ")],
-    ["CASE", plan.closes ? `${placed}. The case closes, and nothing acts after it.` : placed],
+    ["CASE", !plan.closes ? placed : lastBlows(plan) ? `${placed}. The case closes once these have landed.` : `${placed}. The case closes, and nothing acts after it.`],
   ];
   if (l.hunch > 0) rows.push(["HUNCH", `+${l.hunch} wild`]);
   if (l.floor > 0) rows.push(["FLOOR", `+${l.floor} wild`]);
   else if (enc.floorOff) rows.push(["FLOOR", "not this turn: something already went on a step"]);
   if (l.held.symbols.length + l.held.wilds > 0) rows.push(["HELD", `${poolWords(l.held)}, placed as the next steps open`]);
   if (l.lost.symbols.length + l.lost.wilds > 0) rows.push(["LOST", `${poolWords(l.lost)}. ${lostWhy(l, enc, l.lost.symbols.length + l.lost.wilds === 1 ? "it" : "them")}`]);
-  if (plan.closes) return rows;
+  if (plan.closes && !lastBlows(plan)) return rows;
   const h = hand(plan, enc, staged);
   // In a deal where what is thrown away is out of the deck for good, that is what the row says (the panel's "The hatchet takes 1").
   if (h.discards.length > 0) rows.push(["HAND", `${h.discards.join(", ")} ${enc.goneAtEnd === undefined ? "to the discard pile" : "to the hatchet"}`]);
@@ -203,6 +206,6 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
   if (plan.trade !== undefined) rows.push(["SWAP", swapLine(plan.trade, enc)]);
   if (plan.unknown.length > 0) rows.push(["UNKNOWN", plan.unknown.map(unknownLine).join(" ")]);
   // Rule 172: the Drunk the next turn reads, in the observation's words.
-  if (enc.drinking.next !== null) rows.push(["DRUNK", enc.drinking.next.text]);
+  if (!plan.closes && enc.drinking.next !== null) rows.push(["DRUNK", enc.drinking.next.text]);
   return rows;
 }

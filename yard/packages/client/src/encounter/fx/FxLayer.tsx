@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from "react";
 import { useStore } from "../../shared/app/context.tsx";
 import { Glyph } from "../../shared/ui/Glyph.tsx";
-import { Card } from "../../shared/ui/card/Card.tsx";
+import { Card, CardBack } from "../../shared/ui/card/Card.tsx";
 import type { Item } from "./fx.ts";
 import { DISC, LOSS, ease, fxOf, poseAt, tokenAt } from "./fx.ts";
 import { closedAt } from "../../shared/layout/closed.ts";
@@ -29,8 +29,8 @@ function FlyingCard(props: { readonly it: Extract<Item, { kind: "card" }>; reado
     transform: `rotate(${p.rot ?? 0}deg)`,
     clipPath: burnt > 0 ? `inset(0 0 ${Math.round(burnt * 100)}% 0)` : undefined,
   };
-  if (face === null) return null;
-  if (it.mini)
+  if (face === null && it.back !== true) return null;
+  if (it.mini && face !== null)
     return (
       <div data-fx="card" data-fx-uid={it.uid} className="enc-clip-card" style={{ ...style, left: r.x + (r.w - it.size.w) / 2, top: r.y + (r.h - it.size.h) / 2, width: it.size.w, height: it.size.h, transform: `rotate(-2deg) scale(${r.w / it.size.w})`, ...({ "--cut": "var(--band)" } as object) }}>
         <ClipFace face={face} symbols={[]} act={props.act} w={it.size.w} h={it.size.h} />
@@ -41,7 +41,7 @@ function FlyingCard(props: { readonly it: Extract<Item, { kind: "card" }>; reado
   const k = r.w / Math.max(1, base.w);
   return (
     <div data-fx="card" data-fx-uid={it.uid} style={{ ...style, width: base.w, height: base.h, left: r.x + (r.w - base.w) / 2, top: r.y + (r.h - base.h) / 2, transform: `rotate(${p.rot ?? 0}deg) scale(${k})` }}>
-      <Card face={face} act={props.act} w={base.w} h={base.h} trueSize />
+      {face === null ? <CardBack w={base.w} h={base.h} /> : <Card face={face} act={props.act} w={base.w} h={base.h} trueSize />}
       {burnt > 0 && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 6, background: "var(--ink)" }} />}
     </div>
   );
