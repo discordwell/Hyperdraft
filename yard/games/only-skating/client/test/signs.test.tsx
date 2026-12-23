@@ -18,6 +18,7 @@ import { HandFace } from "../hand-face.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { KINDS, TERM } from "../shape.tsx";
+import { cutName } from "../stickers.ts";
 import { faceOf } from "../table.tsx";
 
 const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
@@ -29,23 +30,25 @@ const cards = Object.entries(game.content.cards).flatMap(([k, def]) =>
   def.type === "junk" ? [] : [{ k, symbols: glanceOf(game, def, 0).line?.symbols ?? [], view: { card: k, tier: 0, type: def.type, name: def.name, cost: 1, rarity: def.rarity, text: cardTextAt({ game, combat: null }, def, 0), upgraded: false, tierMark: tierMark(game, def, 0), upgrade: null } as unknown as CardFaceView }],
 );
 const pinned = (html: string): string | undefined => /data-card-signs="([^"]*)"/.exec(html)?.[1];
+const cut = (html: string): string | undefined => /data-cut="([^"]*)"/.exec(html)?.[1];
 const WORD = { spin: /\bspins?\b/gi, grind: /\bgrinds?\b/gi, hands: /\bhand tricks?\b/gi, flip: /\bflips?\b/gi } as const;
 
 describe("a card's kinds by their signs", () => {
-  it("stand on every card's picture, as many as it lays on the line, and on no other's", () => {
+  it("cut every card out by what it lays on the line, and stand on its picture where that is more than one", () => {
     for (const { k, symbols, view } of cards) {
       const html = draw(view, false);
-      expect(pinned(html), k).toBe(symbols.length === 0 ? undefined : symbols.join(" "));
+      expect(cut(html), k).toBe(cutName(symbols));
+      expect(pinned(html), k).toBe(symbols.length < 2 ? undefined : symbols.join(" "));
       const plate = html.slice(html.indexOf("data-card-signs"));
       // Each drawn, or past three each kind once with how often.
       if (symbols.length > 3) for (const s of new Set(symbols)) expect(plate, k).toContain(`×${symbols.filter((x) => x === s).length}`);
-      else if (symbols.length > 0) expect(plate.match(/<svg/g)?.length, k).toBe(symbols.length);
+      else if (symbols.length > 1) expect(plate.match(/<svg/g)?.length, k).toBe(symbols.length);
     }
     expect(cards.filter((c) => c.symbols.length > 0).length).toBeGreaterThan(80);
   });
 
-  it("are said once on a card drawn by its spine, beside its number", () => {
-    for (const { k, view } of cards) expect(pinned(draw(view, true)), k).toBeUndefined();
+  it("cut a card drawn by its spine as they cut the whole one", () => {
+    for (const { k, symbols, view } of cards) expect(cut(draw(view, true)), k).toBe(cutName(symbols));
   });
 
   it("stand before each word of a rule that names a kind", () => {

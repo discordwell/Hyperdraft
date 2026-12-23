@@ -116,6 +116,10 @@ ${CARD} .card-bar::after { content: ""; position: absolute; left: 100%; top: 0; 
 ${SPINE} .card-window { visibility: visible !important; height: 46% !important; }
 ${SPINE} > :is([data-spine-picture], [data-card-signs]) { display: none; }
 ${SPINE} > [data-card-marks] { left: 3cqw !important; top: calc(46% + 28px) !important; bottom: 2cqw !important; z-index: 2; flex-flow: row wrap !important; place-content: center !important; gap: 1px 7px !important; color: var(--on-card); }
+/* One whose name is in sight is seen whole, and what it gives stands across it. A phone's is lower, and so is its picture. */
+[data-named] > ${SPINE} > [data-card-marks] { width: auto !important; right: 3cqw !important; }
+[data-form="phone"] ${SPINE} .card-window { height: 34% !important; }
+[data-form="phone"] ${SPINE} > [data-card-marks] { top: calc(34% + 26px) !important; bottom: 1cqw !important; gap: 0 8px !important; }
 /* A kind's sign on cream is its ink, darker. */
 ${KINDS.map((k) => `${CARD} [data-card-marks] [data-glyph="${k}"] path { fill: ${STICKER.ink[k]}; }`).join("\n")}
 /* No card is read at under 16 px (lead, 2026-12-23): one whose words had to go lower grows under the pointer. */

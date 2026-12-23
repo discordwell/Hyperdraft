@@ -66,7 +66,7 @@ export const SLOT = { w: 120, h: 170, gap: 10 } as const;
  * stands a hand of seven at it. As tall in every hand: a full one is narrower, and its words need the height. The tops of
  * the cards stand a little over the band, a dear one's (stickers.ts `tallBy`) up to the line.
  */
-export const SLOT_MOST = { w: 172, h: 204 } as const;
+export const SLOT_MOST = { w: 172, h: 200 } as const;
 /** The dearest reaches up to the line and not under it. */
 export const HAND_TALLEST = 222;
 /** The sizes the words of a hand card are drawn at, the largest that leaves it its picture first (hand-face.tsx): a hand is read without being pointed at. */
