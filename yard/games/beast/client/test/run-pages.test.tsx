@@ -42,6 +42,7 @@ import {
   SitePlan,
   TALLY_MOST,
   blockFit,
+  LOCKED_UP,
   cellTip,
   corridorWidths,
   corridorsOf,
@@ -417,7 +418,8 @@ describe("the run on the Site's plan", () => {
     const { min, max } = goldBounds(game.content.economy.gold.elite);
     expect(min).toBeLessThan(max);
     for (const s of ahead("hard")) expect(s.says).toBe(`win a trophy, a card and ${min} to ${max} prize money on top of what your cage pays`);
-    for (const s of ahead("fight")) expect(s.says).toBe("win a card");
+    // Regression (a fresh player on Hard, 2026-12-22, shots 0120 and 0137): a plain fight said "a card" alone, and its cells pay too.
+    for (const s of ahead("fight")) expect(s.says).toBe("win a card on top of what your cage pays");
     for (const s of ahead(UNKNOWN_STOP)) expect(s.says).toBe(unknownSays());
     // A Rest room's heal and Ruth's cards are the core's own numbers (its words: "heal 21 at most, or make 1 card
     // better"), each said once, with "or" between.
@@ -429,6 +431,7 @@ describe("the run on the Site's plan", () => {
     }
     // Act 1's boss ends the act; the last act's, the run (A4: three acts in the pack).
     expect(stopSays(o, { id: "x", kind: LAST_STOP })).toBe("the last fight of the act");
+    expect(plan.stops.find((s) => s.kind === LAST_STOP)!.says).toMatch(/^the last fight of the act; win .* prize money on top of what your cage pays$/);
     expect(stopSays({ ...o, run: { ...o.run, act: 3 } } as typeof o, { id: "x", kind: LAST_STOP })).toBe("the last fight; win it and the run is won");
   });
 
@@ -941,7 +944,9 @@ describe("his block between fights (synthesis 5, 12.3; LN171, LN181)", () => {
   it("says what a cell's days are and what raises them, and never that they do nothing", () => {
     const [plain, hundred] = [cellTip(BLOCK[0]!), cellTip(BLOCK[1]!)];
     expect(plain.title).toBe("Hall Moth and Office Chair");
-    expect(plain.line).toBe("Locked up 4 days. You chalk a day on its door for each row of the plan you climb.");
+    expect(plain.line).toBe("Locked up 4 days. You chalk one on its door for each row of the plan you climb: they are your record of how long it has been in.");
+    // Regression (a fresh player on Hard, 2026-12-22, shot 0050): a new cell's 0 said how days are chalked, and not what for.
+    for (const t of [plain, hundred, cellTip({ ...BLOCK[0]!, days: 0 }), LOCKED_UP]) expect(t.line).toMatch(/your record/);
     for (const t of [plain, hundred]) expect(t.line).not.toMatch(/changes? nothing|no purpose|does nothing|for the video/i);
     expect(hundred.line).toMatch(/^Locked up 103 days\. A Hundred Days chalked a hundred on its door/);
     // No word of the workshop: a day is said as a day, never as a count, a tally or a row number.

@@ -840,8 +840,10 @@ export const terms: GameTerms = {
       name: "Hype",
       kind: "term",
       forms: ["Hype"],
-      short: "A count you build up in a fight. It stays from turn to turn, and only the cards and trophies that say Hype use it.",
-      page: ["Your Hype stays from turn to turn, and falls only when a card spends it.", "Only the cards and trophies that say Hype use it."],
+      // Regression (a fresh player on Hard, 2026-12-22, shot 0042): it said only that the cards that say Hype use it, and not
+      // for what. What it buys is every kind of card that reads it (test/wiki-parts.test.ts holds the four to the pack).
+      short: "A count you build up in a fight, which stays from turn to turn. The more you have, the more some cards frighten a thing, put up bars, give you Block or draw cards. Only the cards and trophies that say Hype use it.",
+      page: ["Your Hype stays from turn to turn, and falls only when a card spends it.", "The more you have, the more some cards frighten a thing, put up bars, give you Block or draw cards.", "Only the cards and trophies that say Hype use it."],
       rules: ["cage.hype"],
     }),
     row({

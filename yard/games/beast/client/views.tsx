@@ -663,6 +663,17 @@ export type TrophyOffered = { readonly relic: string; readonly name: string; rea
 /** A room's bonus offered for its prize money (the cage's or-prize step, A4 r1): its name, its price and what it pays. */
 export type BonusOffered = { readonly name: string; readonly price: string; readonly gives: string | null; readonly k: ActionKey | null };
 
+/** The bonus taken on the reward page that stands: what he gave back for it, and what it healed him, where the step that took it is the last. */
+export type BonusTaken = { readonly name: string; readonly gave: number; readonly healed: number | null };
+
+/** The room's bonus once it is taken, for as long as a reward page that offered it stands (`BeastObs.bonusTaken`); null before. */
+export function bonusTaken(m: Model): BonusTaken | null {
+  const taken = pageObs(m)?.bonusTaken;
+  if (taken === undefined) return null;
+  const by = m.rest?.by;
+  return { ...taken, healed: typeof by === "object" && by.bonus === taken.name ? m.rest!.heal : null };
+}
+
 /** The reward's controls: each card offered, each trophy offered, the room's bonus, and the rest (skip, leave) as plain buttons. */
 export function rewardParts(m: Model): { readonly cards: readonly Offered[]; readonly trophies: readonly TrophyOffered[]; readonly bonus: readonly BonusOffered[]; readonly plain: readonly Legal<Shape>[] } {
   const o = pageObs(m);
@@ -675,28 +686,60 @@ export function rewardParts(m: Model): { readonly cards: readonly Offered[]; rea
   return { cards, trophies, bonus, plain: leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k), ...bonus.map((b) => b.k)]) };
 }
 
+/** A bonus's tooltip: its name, and what it costs and pays. */
+export const bonusTip = (b: BonusOffered): { readonly title: string; readonly line: string } => ({ title: `Bonus: ${b.name}`, line: `Give up ${b.price} for it${b.gives === null ? "" : `: ${b.gives}`}.` });
+
+/** What a bonus taken says: on its place, and in its tooltip. */
+export const takenWords = (b: BonusTaken): { readonly says: string; readonly title: string; readonly line: string } => ({
+  says: `You gave ${b.gave} prize money${b.healed === null ? "" : `, and healed ${b.healed}`}`,
+  title: `Bonus taken: ${b.name}`,
+  line: `You gave up this room's ${b.gave} prize money for it${b.healed === null ? "" : `, and healed ${b.healed}`}.`,
+});
+
+/** A bonus's place on the reward page, offered or taken: the same height, so nothing over it moves as it is taken. A button's lines are of their own height, so the plate names it. */
+const BONUS_PLATE: CSSProperties = { lineHeight: "normal", display: "flex", alignItems: "center", gap: 10, padding: "6px 14px 6px 8px", minHeight: 0, maxWidth: 520, textTransform: "none", whiteSpace: "normal", textAlign: "left", borderWidth: "var(--stroke-hair)", boxSizing: "border-box" };
+
+function BonusWords(props: { readonly name: string; readonly says: string }) {
+  return (
+    <>
+      <Glyph name="liked" size={30} title="Bonus" />
+      <span className="col" style={{ gap: 2, minWidth: 0 }}>
+        <span data-bonus-name="" className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15 }}>
+          {props.name}
+        </span>
+        <span data-bonus-pays="" className="small">{props.says}</span>
+      </span>
+    </>
+  );
+}
+
 /**
  * A room's bonus on its reward page (ask A1-optional-steps, built by A4 r1's fixer, 2026-12-19): the crowd's thumbs-up,
  * its name, and what it costs and pays, the whole the button that takes it. Taking it ends no choice: the card or the
  * trophy above is still to pick. Regression: with no drawing of its own, the offer stood as a plain button reading "MECH".
  */
-/** A bonus's tooltip: its name, and what it costs and pays. */
-export const bonusTip = (b: BonusOffered): { readonly title: string; readonly line: string } => ({ title: `Bonus: ${b.name}`, line: `Give up ${b.price} for it${b.gives === null ? "" : `: ${b.gives}`}.` });
-
 function BonusOffer(props: { readonly b: BonusOffered }) {
   const b = props.b;
-  const pays = b.gives === null ? "" : `: ${b.gives}`;
   const tip = useTip(bonusTip(b));
   return (
-    <ActionButton actionKey={b.k} tip={tip} attrs={thingAttr("t:bonus")} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 14px 6px 8px", minHeight: 0, maxWidth: 520, textTransform: "none", whiteSpace: "normal", textAlign: "left" }}>
-      <Glyph name="liked" size={30} title="Bonus" />
-      <span className="col" style={{ gap: 2, minWidth: 0 }}>
-        <span data-bonus-name="" className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15 }}>
-          {b.name}
-        </span>
-        <span data-bonus-pays="" className="small">{`For ${b.price}${pays}`}</span>
-      </span>
+    <ActionButton actionKey={b.k} tip={tip} attrs={thingAttr("t:bonus")} style={BONUS_PLATE}>
+      <BonusWords name={b.name} says={`For ${b.price}${b.gives === null ? "" : `: ${b.gives}`}`} />
     </ActionButton>
+  );
+}
+
+/**
+ * The bonus taken, in the place it was offered. Regression (a fresh player on Hard, 2026-12-22, shots 0098 to 0100): the
+ * offer left the page as it was taken, so the cards over it slid 31 px, and what it healed stood over the whole page,
+ * which took the next press, made on a card 1.5 s later.
+ */
+function BonusDone(props: { readonly b: BonusTaken }) {
+  const words = takenWords(props.b);
+  const tip = useTip(words, { focusable: false });
+  return (
+    <span {...tip} {...thingAttr("t:bonus")} data-bonus-taken="" role="img" aria-label={`${words.title}. ${words.line}`} className="display" style={{ ...BONUS_PLATE, borderStyle: "dashed", borderColor: "currentColor", borderRadius: "var(--radius)", letterSpacing: "var(--track-display)" }}>
+      <BonusWords name={props.b.name} says={words.says} />
+    </span>
   );
 }
 
@@ -900,6 +943,7 @@ function Reward(props: Dressed) {
   const head = rewardHeading(o);
   const opening = o?.screen.view === "reward" && o.screen.opening === true;
   const shut = shutInOf(o);
+  const taken = bonusTaken(props.model);
   return (
     <Page {...props} region="reward">
       {(room) => {
@@ -925,8 +969,9 @@ function Reward(props: Dressed) {
               ))}
             </div>
           )}
-          {parts.bonus.length > 0 && (
+          {(parts.bonus.length > 0 || taken !== null) && (
             <div data-region="bonus" className="row" style={{ justifyContent: "center", gap: 10, flex: "none" }}>
+              {taken !== null && <BonusDone b={taken} />}
               {parts.bonus.map((b) => (
                 <BonusOffer key={b.k ?? b.name} b={b} />
               ))}
@@ -1306,7 +1351,7 @@ function Study(props: Dressed) {
                 ))}
               </div>
             </div>
-            <ScrollMore list={list} name="study" />
+            <ScrollMore list={list} name="study" bare />
             <Plain legal={parts.plain} back={o.screen.view === "study" && o.screen.back === true} finish={finishWords(studyLeft(o), studyAll(o), work)} />
           </>
         );
@@ -1817,7 +1862,7 @@ export const RESTED_WORDS = { title: "Go on", go: "GO ON", ...healedWords("rest"
 /**
  * A heal off a fight the run went on from (slice.tsx `healedOf`): over the page it came to, what healed him and how
  * much, until it is pressed, so the stop the player chose is seen to happen before the next one's page (ask beast
- * T7-rest-seen). The run page draws its own (`Run`), so this stands over every other page.
+ * T7-rest-seen). The run page draws its own (`Run`), and a reward page its bonus's, so this stands over every other page.
  */
 function RestedOver(props: Dressed) {
   const heal = props.model.rest?.heal ?? 0;
@@ -1868,7 +1913,9 @@ function RestedOver(props: Dressed) {
 export function overOf(m: Model): "scene" | "rested" | null {
   const scenes = m.scene < scenesNow(m).length;
   // The heal between acts comes after the act's closing (core days.ts `endDay`), so the seam's pictures are drawn first.
-  if (m.rest !== null && route(m).view !== "run" && !(scenes && m.rest.by === "acts")) return "rested";
+  // A bonus taken leaves its page standing, and says what it healed on its place there (`BonusDone`).
+  const said = route(m).view === "run" || (typeof m.rest?.by === "object" && m.obs?.screen.view === "reward");
+  if (m.rest !== null && !said && !(scenes && m.rest.by === "acts")) return "rested";
   return scenes ? "scene" : null;
 }
 

@@ -1632,8 +1632,9 @@ export type TutorialSeen<G extends GameShape = GameShape> = {
 /**
  * One step of the first fight's guide (`GameClient.tutorial`): data and small predicates over what the shell knows.
  * `says`: a few words a person would say, by `seen.input` where the gesture differs ("Drag a card onto a slot." /
- * "Tap a card, then a slot."). `at`: what it points at, a selector of the game's own page attributes; the first element
- * it names that is drawn (a step whose thing is not drawn waits unshown). `clear`: what else its words speak about, a
+ * "Tap a card, then a slot."). `at`: what it points at, a selector of the game's own page attributes, or what gives one
+ * where its words ask for one thing or another as the fight stands; the first element it names that is drawn (a step
+ * whose thing is not drawn waits unshown). `clear`: what else its words speak about, a
  * selector of all of it (the things of "click a thing", their numbers too): the words never stand on it. `when`:
  * whether this is its moment (absent: always); a step not done waits for it, and the steps after it wait too. `done`:
  * whether the player has done it, read as the fight is drawn and after every step they take.
@@ -1643,7 +1644,7 @@ export type TutorialStep<G extends GameShape = GameShape> = {
   says(seen: TutorialSeen<G>): string;
   /** Who says it, for a game whose guide is spoken by someone in it: the name stands before the words. Absent, no one. */
   readonly by?: string;
-  readonly at: string;
+  readonly at: string | ((seen: TutorialSeen<G>) => string);
   readonly clear?: string;
   when?(seen: TutorialSeen<G>): boolean;
   done(seen: TutorialSeen<G>): boolean;
