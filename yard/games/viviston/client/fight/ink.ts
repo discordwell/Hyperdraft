@@ -98,7 +98,7 @@ export const SMALL = 16.3;
 /** No words on the board of a desk are smaller than this, in pixels of whatever window: at 1280 x 692 the names of the ships were 12 (asked for so, 2026-12-23). */
 export const DESK = 14;
 /** The words under a hand of the first look, which stand under all of them at once: these are not set smaller than this (asked for by the lead, 2026-12-23). */
-const LEAST = 11.5;
+export const LEAST = 11.5;
 /** The words under a hand, for a window 934 high, `z` being how large this one is beside that: two lines that are read in passing, in a short form of the rule (`content/shorts.ts`). The whole rule is on the hand's card, which opens by pointing (asked for so by the lead, 2026-12-23). */
 export const UNDER = 2, under = (z: number): number => Math.max(SMALL, LEAST / z);
 
