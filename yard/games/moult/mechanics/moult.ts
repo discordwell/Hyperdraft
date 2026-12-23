@@ -717,7 +717,7 @@ export type MoultView = {
   readonly decoys: number; readonly held: readonly { readonly foe: EnemyUid; readonly n: number }[];
   /** The next attack happens so many times, each of its hits so often. A standing cast is tied to her. */
   readonly next: { readonly happens: number; readonly hits: number }; readonly roped: boolean;
-  readonly busy: readonly EnemyUid[];
+  readonly busy: readonly EnemyUid[]; /** Never now: Let Out the Straps asks nothing for it any more. Goes when stage/waits.ts no longer reads it. */ readonly strapped: false;
   /** Her shell holds any amount (`holds` is then a number too big to draw). Damage to her health that waits, and when it lands: as this turn ends, or as the next does. */
   readonly boundless: boolean; readonly owed: number; readonly due: number;
   /** Foes shut in a cast, and the Shell they have still to break. */
@@ -1017,7 +1017,7 @@ const mechanic: Mechanic<Fight & Json> = {
     moult: { why: whyNotMoult(es, s), cost: moultCost(es), might: mightOf(es, s, es.enc.player.block), left: ownMoults(es, s), smells: smellers(es), after: Math.min(es.enc.player.block, sum(es, "keeps")) + eyesOf(s, es.enc.player.block) },
     limbs: limbsOf(s), lost: s.lost, fewer: missing(s), cast: s.cast, stand: s.stand, eyes: eyesOf(s, es.enc.player.block), slip: s.slip, grips: s.grips,
     moults: s.moults, moultsNow: s.moultsNow, shedMost: s.shedMost, smelt: s.smelt, halved: s.wedge === 1,
-    decoys: s.decoys.length, held: s.held.map(({ foe, n }) => ({ foe, n })), next: { happens: 1 + s.again, hits: 1 + moreHits(s) }, roped: s.roped > 0, busy: s.busy,
+    decoys: s.decoys.length, held: s.held.map(({ foe, n }) => ({ foe, n })), next: { happens: 1 + s.again, hits: 1 + moreHits(s) }, roped: s.roped > 0, busy: s.busy, strapped: false,
     boundless: s.boundless, owed: s.owed, due: s.due, shut: s.shut, chin: s.chin, better: s.better, front: s.front?.foe ?? null, turned: s.turned.map((t) => t.foe), tight: s.tight,
   } satisfies MoultView) as unknown as Json,
   narrate: (view) => {
