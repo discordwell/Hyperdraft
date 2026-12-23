@@ -363,8 +363,12 @@ export type RunLayer<P> = {
   readonly ahead?: AheadFacts;
 };
 
-/** Where the game's model says the page is. The shell's own title and new-run pages are routed before a run. */
-export type Route = { readonly view: "run" | "fight" | "reward" | "rest" | "ending" } | { readonly view: "service"; readonly service: string };
+/**
+ * Where the game's model says the page is. The shell's own title and new-run pages are routed before a run. `part`: which
+ * part of its page stands there, where one page shows one thing after another (a fight's card, then its trophy): it goes
+ * from part to part as from page to page (app/turn.ts).
+ */
+export type Route = ({ readonly view: "run" | "fight" | "reward" | "rest" | "ending" } | { readonly view: "service"; readonly service: string }) & { readonly part?: string };
 
 /**
  * How a game draws its deals (engine.ts `DealTable`; ui/Deals.tsx lays them out, and says each by its own face): each a
@@ -1615,8 +1619,8 @@ export type GameClient<G extends GameShape> = {
    * How long one page takes to give way to the next, in ms at Normal (app/turn.ts, which says how the game's own sheet draws
    * it). Absent: a plain fade of the page that goes off the one that comes, a short one where only a panel or a drawer over
    * the page comes or goes. `false`: every page comes by a cut, as it did. A function: by both ends' names, a page's kind
-   * ("title", "newRun", "run", "fight"), a service's own ("service:shop"), or what lies over the page ("intro",
-   * "over:scene", "drawer:deck"); null for a cut, undefined for the shell's.
+   * ("title", "newRun", "run", "fight"), a service's own ("service:shop"), either with its part ("reward:trophy", `Route`),
+   * or what lies over the page ("intro", "over:scene", "drawer:deck"); null for a cut, undefined for the shell's.
    */
   readonly turn?: false | ((from: string, to: string) => { readonly ms: number } | null | undefined);
   /**
