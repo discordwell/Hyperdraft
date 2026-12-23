@@ -309,11 +309,11 @@ export const DRIFT: Cards = {
     name: "Bone Worm", animal: "bone worm", rarity: "uncommon", step: 2, builds: ["bones", "ink"],
     cost: cost(1, "drift"), body: [1, 2],
     plain: {
-      text: "Each turn it eats your dearest spent card and grows by its cost.",
+      text: "As your turn starts, it eats your dearest spent card and grows by its cost.",
       rule: ["starts: eatspent()"],
     },
     practised: {
-      text: "Each turn it eats your dearest spent card and grows by its cost. As it sinks, all of them go to your hand.",
+      text: "As your turn starts, it eats your dearest spent card and grows by its cost. As it sinks, all of them go to your hand.",
       rule: ["starts: eatspent()", "sinks: giveback()"],
     },
     fact: "Roots into whale bone with acid. It has no mouth and no gut.",
