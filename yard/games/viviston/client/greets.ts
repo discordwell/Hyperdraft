@@ -15,6 +15,8 @@ export type Sees = { readonly at: Spot | null; readonly down: boolean; /** Secon
 const SMALL = 15.5, HANGS = 88, REACHES = 540;
 /** A palm stays so many of its own sizes short of the pointer, open, and shut. Its fingers reach 3.6 beyond its middle. */
 const SHORT = 3, HAS = 0.75, FINGERS = 3.6;
+/** An arm that goes down needs so little room between its root and its palm, one that goes up over her so much: a shorter one would have to begin outside her. */
+const DOWN = 2.7, UP = 4.7;
 /** Another hand must be so much nearer before it takes over. */
 const KEEPS = 70;
 /** After so long without a movement she is curious, and after so long she has had enough. */
@@ -63,10 +65,13 @@ export function roof(room: Room, x: number, off: number): number {
   return y;
 }
 
+/** How near a palm of this size may come to its own root in this direction (`dx`, `dy` as from the root, y down). */
+export function nearest(dx: number, dy: number, size: number): number { return size * (DOWN + (UP - DOWN) * ease((0.45 - dy / (Math.hypot(dx, dy) || 1)) / 0.7)); }
+
 /** The palm of a hand of this size that goes after `to`: short of it, on the way from its root. What is too near for that it comes at from the side. */
 export function short(root: Spot, to: Spot, size: number, stays: number, most: number, side: number): Spot {
-  const dx = to.x - root.x, dy = to.y - root.y, far = Math.hypot(dx, dy) || 1, off = stays * size, least = 2.7 * size;
-  const long = Math.min(most, Math.max(least, far - off)), turn = far - off >= least ? 0 : side * Math.acos(clamp((long * long + far * far - off * off) / (2 * long * far), -1, 1));
+  const dx = to.x - root.x, dy = to.y - root.y, far = Math.hypot(dx, dy) || 1, off = stays * size, near = nearest(dx, dy, size);
+  const long = Math.min(most, Math.max(near, far - off)), turn = far - off >= near ? 0 : side * Math.acos(clamp((long * long + far * far - off * off) / (2 * long * far), -1, 1));
   const c = Math.cos(turn), s = Math.sin(turn), ux = dx / far, uy = dy / far;
   return { x: root.x + (ux * c - uy * s) * long, y: root.y + (ux * s + uy * c) * long };
 }
@@ -95,7 +100,7 @@ export class Hands {
     // A finger that is gone again still gets its whole answer.
     const wants = sees.at !== null && (sees.down || sees.quiet < ENOUGH) ? sees.at : this.after !== null && this.shut(now) ? this.spot : null;
     if (wants !== null) this.spot = wants;
-    this.choose(now, roots, wants, k);
+    this.choose(now, roots, wants, room);
     this.press(now, sees);
     if (wants !== null || sees.quiet < 0.2) { this.wait(now); this.drop(); }
     else if (this.act === null && now > this.next) this.begin(now, roots, room, boxes());
@@ -105,17 +110,20 @@ export class Hands {
       this.one(h, root, now, dt, room, sees, wants, boxes);
     }
     const act = this.act;
-    if (act !== null && now - act.from > DONE) { act.it.out = 0; act.it.roll = 0; this.act = null; act.hand.home = now; this.wait(now); }
+    if (act !== null && now - act.from > DONE) { act.it.out = 0; act.it.roll = 0; this.act = null; act.hand.home = now; this.wait(now - DONE); }
   }
 
-  private choose(now: number, roots: readonly (Root | null)[], wants: Spot | null, k: number): void {
+  private choose(now: number, roots: readonly (Root | null)[], wants: Spot | null, room: Room): void {
+    const { k } = room;
     if (wants === null) { if (this.after !== null) { this.after.home = now; this.after = null; } return; }
     // Once it has closed it is this one, until it opens.
     if (this.after !== null && this.shut(now)) return;
     let best: Hand | null = null, least = Infinity;
     for (const h of this.all) {
       const r = roots[h.i]; if (r == null || h.out < 0.7) continue;
-      const far = Math.hypot(wants.x - r.x, (wants.y - r.y) * 0.6) - (h === this.after ? KEEPS * k : 0);
+      // None goes after what lies at its own shoulder while another can.
+      const dx = wants.x - r.x, dy = wants.y - r.y, tight = Math.max(0, nearest(dx, dy, room.large) + SHORT * room.large - Math.hypot(dx, dy)) * ease((0.45 - dy / (Math.hypot(dx, dy) || 1)) / 0.7);
+      const far = Math.hypot(dx, dy * 0.6) + 1.6 * tight - (h === this.after ? KEEPS * k : 0);
       if (far < least) { least = far; best = h; }
     }
     if (best === this.after || best === null) return;
@@ -138,7 +146,7 @@ export class Hands {
   /** What she does when nobody is there: never the same thing twice running. */
   private begin(now: number, roots: readonly (Root | null)[], room: Room, boxes: readonly { readonly id: string; readonly at: Spot }[]): void {
     const near = boxes.filter((b) => b.id !== this.last && this.all.some((h) => { const r = roots[h.i]; return r != null && Math.abs(r.x - b.at.x) < 150 * room.k; }));
-    if (this.last === "beat" ? near.length === 0 : near.length === 0 || this.chance() < 0.42) { this.last = "beat"; this.says("beat"); this.wait(now + 1.6); return; }
+    if (this.last === "beat" ? near.length === 0 : near.length === 0 || this.chance() < 0.42) { this.last = "beat"; this.says("beat"); this.wait(now); return; }
     const box = near[Math.floor(this.chance() * near.length)]!;
     let hand = this.all[0]!, least = Infinity;
     for (const h of this.all) { const r = roots[h.i]; if (r == null) continue; const far = Math.abs(r.x - box.at.x + 40 * room.k); if (far < least) { least = far; hand = h; } }
@@ -158,7 +166,7 @@ export class Hands {
       // It comes a little after the pointer, and at first it draws back: it has to swing itself out.
       const lag = 1 - Math.exp(-dt / (shuts ? 0.02 : 0.095)); h.tx += (wants.x - h.tx) * lag; h.ty += (wants.y - h.ty) * lag;
       const set = now - h.since;
-      near = 1; stiff = shuts ? 620 : 190; how = shuts ? 0.8 : 0.74; shut = 0.02; on = true;
+      near = 1; stiff = shuts ? 460 : 190; how = shuts ? 0.8 : 0.74; shut = 0.02; on = true;
       let x = h.tx, y = h.ty;
       if (!shuts && rests > 0) { // it feels for what is there
         const a = ease(rests / 0.6); x += 9 * k * a * Math.sin(rests * 2.3); y += 7 * k * a * Math.sin(rests * 3.1 + 1); shut = 0.46 * a * (0.5 - 0.5 * Math.cos(rests * 3.4)) ** 2;
@@ -184,22 +192,27 @@ export class Hands {
       const dx = wants.x - h.x, dy = wants.y - h.y, l = Math.hypot(dx, dy) || 1, much = 16 * k * clamp(1.4 - l / (900 * k)); toX += (dx / l) * much; toY += (dy / l) * much * 0.6;
     }
     // Nothing of it comes over what is written, or what can be pressed.
-    if (on) {
-      const l = Math.hypot(h.onX - toX, h.onY - toY) || 1, tipX = toX + ((h.onX - toX) / l) * FINGERS * size, tipY = toY + ((h.onY - toY) / l) * FINGERS * size;
-      const up = Math.max(0, tipY - floor(room, tipX, 10 * k), toY + size * 1.4 - floor(room, toX, 10 * k)), down = Math.max(0, roof(room, tipX, 10 * k) - tipY, roof(room, toX, 10 * k) - toY + size * 1.4), by = down - up; toY += by; h.onY += by;
-    }
+    h.on = on;
+    if (on) { const by = this.off(h, toX, toY, size, room); toY += by; h.onY += by; }
     h.near += (near - h.near) * (1 - Math.exp(-dt * (near > h.near ? 7 : 3.2)));
     h.strain += (strain - h.strain) * (1 - Math.exp(-dt * 6));
     h.shut += (shut - h.shut) * (1 - Math.exp(-dt * (shut > 0.8 ? 40 : 9)));
-    h.on = on;
     if (h.out < 1) { // out of her, a little too far, and back
       const q = h.out, e = q === 0 ? 0 : 1 + 2.2 * (q - 1) ** 3 + 1.2 * (q - 1) ** 2; h.x = root.x + (homeX - root.x) * e; h.y = root.y - 30 * k + (homeY - root.y + 30 * k) * e; h.vx = h.vy = 0; h.tx = h.x; h.ty = h.y; return;
     }
     // The spring of a fight's hands, softer on the way home.
     const damp = 2 * Math.sqrt(stiff) * how, n = Math.max(2, Math.ceil(dt / 0.012)), s = dt / n;
     for (let i = 0; i < n; i++) { h.vx += ((toX - h.x) * stiff - h.vx * damp) * s; h.vy += ((toY - h.y) * stiff - h.vy * damp) * s; h.x += h.vx * s; h.y += h.vy * s; }
-    const low = floor(room, h.x, 10 * k) - size * (h.near > 0.3 ? 1.4 : 3); if (h.y > low) { h.y = low; h.vy = Math.min(0, h.vy); }
-    const high = roof(room, h.x, 10 * k) + size * 1.4; if (h.y < high) { h.y = high; h.vy = Math.max(0, h.vy); }
+    // It swings round its shoulder, never through it.
+    const dx = h.x - root.x, dy = h.y - root.y, far = Math.hypot(dx, dy) || 1, wide = 0.96 * nearest(dx, dy, size) - far;
+    if (wide > 0) { const ux = dx / far, uy = dy / far, into = Math.min(0, h.vx * ux + h.vy * uy); h.x += ux * wide; h.y += uy * wide; h.vx -= ux * into; h.vy -= uy * into; }
+    const by = this.off(h, h.x, h.y, size, room); if (by !== 0) { h.y += by; if (h.vy * by < 0) h.vy = 0; }
+  }
+  /** How far up or down a hand at this place has to go, so that neither its palm nor its fingers lie over what is the player's. */
+  private off(h: Hand, x: number, y: number, size: number, room: Room): number {
+    const l = Math.hypot(h.onX - x, h.onY - y) || 1, tipX = h.on ? x + ((h.onX - x) / l) * FINGERS * size : x, tipY = h.on ? y + ((h.onY - y) / l) * FINGERS * size : y + FINGERS * size, by = 10 * room.k, palm = 1.4 * size;
+    const down = Math.max(0, roof(room, tipX, by) - tipY, roof(room, x, by) - y + palm), up = Math.max(0, tipY - floor(room, tipX, by), y + palm - floor(room, x, by));
+    return down - up;
   }
   /** Half its palm. */
   size(h: Hand, { k, large }: Room): number { return (SMALL * k + (large - SMALL * k) * h.near) * (0.3 + 0.7 * ease(h.out * 1.4)); }
