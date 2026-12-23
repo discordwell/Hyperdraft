@@ -3,6 +3,7 @@
 import { bodyOf } from "./bodies.ts";
 import { abbot } from "./foes/abbot.ts";
 import { acolyte } from "./foes/acolyte.ts";
+import { albatross } from "./foes/albatross.ts";
 import { angler } from "./foes/angler.ts";
 import { beadle } from "./foes/beadle.ts";
 import { greatBell } from "./foes/bell.ts";
@@ -25,6 +26,7 @@ import { gargoyle } from "./foes/gargoyle.ts";
 import { gloam } from "./foes/gloam.ts";
 import { heart } from "./foes/heart.ts";
 import { heron } from "./foes/heron.ts";
+import { horse } from "./foes/horse.ts";
 import type { Build, Model } from "./foes/kit.ts";
 import { assemble } from "./foes/kit.ts";
 import { port, starboard } from "./foes/lamps.ts";
@@ -34,6 +36,7 @@ import { master } from "./foes/master.ts";
 import { moonDrop } from "./foes/moondrop.ts";
 import { mourner } from "./foes/mourner.ts";
 import { nautilus } from "./foes/nautilus.ts";
+import { blackback, egg } from "./foes/nest.ts";
 import { organ, pipeEel } from "./foes/organ.ts";
 import { organist } from "./foes/organist.ts";
 import { precentor } from "./foes/precentor.ts";
@@ -57,6 +60,7 @@ const BODIES: Readonly<Record<string, Made>> = {
   post: bollard, clam: { build: clam, inside: true }, sprat, puff: bellows, seal,
   port, star: starboard, snuff: { build: snuffer, inside: true }, master: { build: master, inside: true },
   wright: { build: shipwright, inside: true }, catfish: { build: catfish, inside: true },
+  horse: { build: horse, inside: true }, nest: { build: blackback, inside: true }, egg: { build: egg, inside: true },
   wax: { build: acolyte, inside: true }, leech, beadle: { build: beadle, inside: true }, stone: { build: gargoyle, inside: true },
   effigy: { build: effigy, inside: true }, chorister: { build: chorister, inside: true }, window: rose, pane: { build: pane, inside: true },
   cantor: { build: precentor, inside: true }, verger: { build: verger, inside: true }, bell: { build: greatBell, inside: true },
@@ -64,6 +68,7 @@ const BODIES: Readonly<Record<string, Made>> = {
   ebb: { build: ebb, inside: true }, flow: { build: flow, inside: true }, abbot: { build: abbot, inside: true },
   drop: droplet, angler: { build: angler, inside: true }, gloam: { build: gloam, ragged: true }, urchin,
   weight: { build: deadweight, inside: true }, lamprey: { build: lamprey, inside: true }, dial: { build: dial, inside: true }, mourner: { build: mourner, inside: true }, nautilus: { build: nautilus, inside: true },
+  albatross: { build: albatross, inside: true },
   ring: diamondRing, total: totality, last: { build: lastDark, ragged: true },
   light: { build: deadLight, inside: true }, keeper: { build: keeper, inside: true }, lit: { build: deadLightLit, inside: true },
   whale: { build: whale, inside: true }, rib: { build: rib, inside: true, place: "belly" }, heart: { build: heart, inside: true, place: "belly" },

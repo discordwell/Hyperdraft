@@ -202,7 +202,18 @@ const heart: Drawing = (strike, hurt) => {
       + path(strike ? "M32 126Q74 82 116 126Q74 100 32 126Z" : "M31 134Q74 84 117 134Q74 112 31 134Z", "#7d4390", 4) + path("M34 158Q74 200 114 158Q74 178 34 158Z", "#7d4390", 4)));
 };
 
+/** The Albatross on the water, folded; struck out, it is all wings. */
+const albatross: Drawing = (strike, hurt) => {
+  const white = "#f6f0ff", night = "#1d1438";
+  const open = (way: number) => group(way < 0 ? "translate(256 0) scale(-1 1)" : "", path("M150 116Q184 66 222 68Q256 76 286 112Q246 100 222 104Q190 122 160 146Z", white, 4) + path("M222 68Q256 76 286 112Q246 100 222 104Q232 86 222 68Z", night, 3) + line("M176 96L186 122M196 82L206 110", "#b6a6dc", 3));
+  const folded = path("M126 150Q176 128 250 134Q212 152 176 172Z", night, 4) + path("M122 156Q170 142 216 158Q176 178 142 178Z", "#3d2f63", 3) + path("M104 146Q138 126 180 148Q160 178 122 178Q100 168 104 146Z", white, 4) + line("M126 150Q150 148 164 158M122 162Q144 162 154 170", "#b6a6dc", 3);
+  return (strike ? open(1) + open(-1) : "") + path("M206 170L246 172L210 190Z", white, 4) + path("M58 172Q56 132 108 136Q180 138 216 176Q202 222 134 226Q64 222 58 172Z", white, 4) + path("M66 196Q130 222 206 190Q190 222 134 224Q84 222 66 196Z", "#a99cd2", 0) + (strike ? "" : hurt ? turned(-16, 116, 156, folded) : folded)
+    + group(strike ? "rotate(-8 90 150) translate(-4 4)" : hurt ? "rotate(14 90 150)" : "", path("M62 168Q74 128 72 104Q70 82 78 66L110 62Q118 92 112 120Q112 144 122 158Q94 176 62 168Z", white, 0) + line("M65 150Q74 126 72 104Q70 82 78 66L110 62Q118 92 112 120Q111 130 114 140", ink, 4) + oval(94, 60, 27, white, 22, 4) + path("M72 52Q48 54 30 74Q18 88 22 106Q30 98 40 92Q58 78 78 70Z", "#f0a898", 4) + path(strike ? "M78 72Q56 84 38 110Q62 104 84 80Z" : "M78 72Q56 82 32 100Q56 100 82 80Z", "#c8705f", 3) + line("M62 58L46 66", "#8a4038", 5)
+      + oval(92, 55, 12, "#3d2f63", 9, 0) + eye(90, 56, 7, LIT[3], hurt, 6) + (hurt ? "" : path("M78 54Q90 42 106 54Q92 50 78 54Z", white, 2)) + line("M64 148Q88 166 120 146", "#7a4a2c", 4) + oval(70, 170, 13, brass, 13, 4) + oval(70, 170, 8.500, white, 8.500, 0) + path("M70 162L73 170H67Z", "#e2465c", 0) + path("M70 178L73 170H67Z", night, 0)) + line("M40 224Q128 238 222 222", "#6f63a8", 4);
+};
+
 export const dark: Readonly<Record<string, Drawing>> = {
   drop: droplet, angler, gloam, urchin, weight: deadweight, lamprey, dial, mourner, nautilus, ring, total: totality, last: lastDark, light: deadLight, keeper, lit,
   whale, rib, heart, "3_jelly": moonDrop, "3_gull": heron, "3_crab": blackPearl,
+  albatross,
 };

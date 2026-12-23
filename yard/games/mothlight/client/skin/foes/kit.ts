@@ -323,6 +323,7 @@ export class Part extends THREE.Group {
 /** What a foe's body can be told of the fight (tells.ts), each number eased on its way: its own rule's, and a few that are any foe's. */
 type Said =
   | "guard" | "crust" | "hide" | "shut" | "swells" | "echoes" | "spines" | "heavy" | "flinches" | "counts" | "drinks" | "fears" | "dims" | "twin" | "rights" | "arms" | "splits" | "shoal" | "joins" | "learns" | "locks" | "calls" | "hushed" | "withdraws" | "drawn" | "swallows" | "belly" | "caged"
+  | "wave" | "tide" | "hatches" | "wing" | "aloft"
   | "asleep" | "thief" | "mourns" | "leads" | "new" | "rising" | "down"
   /** The Block it stands behind. */
   | "block"
@@ -348,6 +349,10 @@ export type Now = {
   readonly flares: number;
   /** Which of its moves it is in the middle of, or -1; and which of that move's blows, from 0. */
   readonly move: number; readonly blow: number;
+  /** Where the one it goes for stands, from its own place, in its own units: for a body that leaves its seat to strike. */
+  readonly to: P2;
+  /** 0 to 1: it comes open, for an egg. */
+  readonly hatch: number;
   readonly tell: (name: Tell) => number;
 };
 export type Motion = (now: Now) => void;
@@ -372,6 +377,8 @@ export type Model = {
   /** How many of its brightest spots have a halo. */
   readonly halos: number;
   readonly tie: Tie | null;
+  /** How far over its place it holds itself now, in its own heights: its shadow stays on the water, and what strikes it goes up to it. */
+  readonly lifted: () => number;
 };
 
 /** Has the two halves meet midway between the two, level there, whichever way each of them leans or lunges. */
@@ -407,6 +414,8 @@ function makeKit(act: number, options: { readonly ragged: boolean; readonly insi
     /** What it is told where the fight says nothing: how it looks as its place is measured, and in a picture of it alone. */
     rest: { health: 1, next0: 1 } as Tells,
     tie: null as Tie | null,
+    /** How far over its place it holds itself, for one that leaves the water; its stance says it. */
+    lift: 0,
     wades: false, halos: 4,
     /** Which way it stands, a quarter turned to Pip, and how it sways. */
     stance: ((now: Now) => {
@@ -514,7 +523,7 @@ export function assemble(key: string, act: number, build: Build, options: { read
   const animate: Model["animate"] = (time, attack, hit, move, tells = REST) => {
     // A fight tells every body its health, and leaves out a rule that is over.
     const { wind, strike, blow } = phase(move), rest = tells.health === undefined ? kit.rest : REST, tell = (name: Tell) => tells[name] ?? rest[name] ?? 0;
-    const now: Now = { time, wind, strike: max(attack, strike), flares: tell("flares"), blow, hit, move: move == null ? -1 : Number(/_(\d+)$/.exec(move.name)?.[1] ?? -1), tell };
+    const now: Now = { time, wind, strike: max(attack, strike), flares: tell("flares"), blow, hit, move: move == null ? -1 : Number(/_(\d+)$/.exec(move.name)?.[1] ?? -1), to: [(move?.to?.across ?? -1.6) / rig.scale.x, (move?.to?.up ?? 0) / rig.scale.x], hatch: move?.name.endsWith("_opens") === true ? move.at : 0, tell };
     skin.lamps[0] = 1 + 0.15 * sin(time * 3) + now.flares * 1.6;
     skin.lamps[EYES] = (1 + 0.15 * sin(time * 3) + now.flares * 1.2) * (1 - tell("fallen"));
     skin.flash.value = hit * 0.86 * kit.tough;
@@ -523,8 +532,10 @@ export function assemble(key: string, act: number, build: Build, options: { read
     for (const motion of motions) motion(now);
     // Felled with its last move still to make: it is on its knees, its eyes nearly out, until it rises to make it.
     const down = tell("down") * (1 - 0.7 * max(wind, now.strike)), low = 1 - 0.36 * down;
-    slump.scale.set(1 + 0.06 * down, low, 1);
-    slump.position.y = foot * (1 - low);
+    // One just out of its egg is as small as the egg was, and as high up.
+    const born = move?.name.endsWith("_hatches") === true ? max(0.02, ramp(move.at, 0.12, 0.62)) : 1;
+    slump.scale.set((1 + 0.06 * down) * born, low * born, born);
+    slump.position.y = foot * (1 - low * born) + 26 * (1 - born);
     slump.rotation.z = -0.13 * down;
     skin.lamps[EYES]! *= 1 - 0.75 * down;
   };
@@ -544,5 +555,5 @@ export function assemble(key: string, act: number, build: Build, options: { read
   // It stands on the water, or floats over it, however small it is.
   rig.position.y = -0.5 + kit.float - box.min.y * rig.scale.y;
   foot = box.min.y;
-  return { root, animate, plays: (name) => name.startsWith(`${key}_`), lamps: skin.lamps, line: skin.line, wades: kit.wades, halos: kit.halos, tie: kit.tie };
+  return { root, animate, plays: (name) => name.startsWith(`${key}_`), lamps: skin.lamps, line: skin.line, wades: kit.wades, halos: kit.halos, tie: kit.tie, lifted: () => kit.lift * rig.scale.y };
 }
