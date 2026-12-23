@@ -11,7 +11,7 @@ import { p as C, outline } from "../../skin/palette.ts";
 import { FIG } from "../shape.tsx";
 import type { Figure } from "./cast.ts";
 import type { Reach, RingAt } from "./holdfast.ts";
-import { ARMS, FREED, HELD, MIDDLE, driftAt, lapOf, ringAt, rootAt } from "./holdfast.ts";
+import { ARMS, FREED, HELD, MIDDLE, driftAt, lapOf, ringAt, rootAt, slipAt } from "./holdfast.ts";
 import type { Pt } from "./measure.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
@@ -301,8 +301,8 @@ export function paintHoldWater(g: G, s: Scene): void {
   const H = hunterOf(s);
   if (H === undefined) return;
   const { m, clock } = s;
-  const { turn, tight, jelly } = s.boss.hold;
-  const cold = clamp(turn);
+  const { tight, jelly } = s.boss.hold;
+  const cold = clamp(s.boss.hold.cold);
   g.fillStyle = LIGHT.dusk(0.44 * (1 - cold));
   g.fillRect(-20, -20, m.W + 40, m.H + 40);
   g.fillStyle = LIGHT.cold(0.46 * cold);
@@ -324,10 +324,12 @@ export function paintHoldWater(g: G, s: Scene): void {
   const lit = from !== null ? from.k : H.gone || s.past.dead.has(H.id) ? 0 : 1 - cold;
   if (lit < 0.02) return;
   const at = from ?? lapOf(s, H);
-  const R = (430 + (s.calm ? 0 : 16 * Math.sin(clock * 1.7))) * (0.6 + 0.4 * lit);
+  // It flares as it comes free, and ebbs from there.
+  const flares = jelly === null ? 0 : smooth(0, 0.1, clock - jelly.at) * Math.exp(-2.6 * (clock - jelly.at));
+  const R = (430 + (s.calm ? 0 : 16 * Math.sin(clock * 1.7))) * (0.6 + 0.4 * lit + 0.9 * flares);
   const f = g.createRadialGradient(at.x, at.y, 6, at.x, at.y, R);
-  f.addColorStop(0, LIGHT.yolk(0.62 * lit));
-  f.addColorStop(0.34, LIGHT.yolk(0.26 * lit));
+  f.addColorStop(0, LIGHT.yolk(Math.min(1, 0.62 * lit + 0.5 * flares)));
+  f.addColorStop(0.34, LIGHT.yolk(0.26 * lit + 0.3 * flares));
   f.addColorStop(1, LIGHT.yolk(0));
   g.save();
   g.globalCompositeOperation = "lighter";
@@ -413,7 +415,10 @@ export function herself(s: Scene, H: Figure, a: Actor): readonly Figure[] {
     const M = s.actor(FIG.hero);
     const from = s.marks.get("maw") ?? { x: a.x - a.w * 0.3, y: a.y - a.h * 0.14 };
     if (M !== undefined) out.push({ id: `in${hold.has.id}`, art: hold.has.art, h: HELD * lerp(1, 1.2, u), f: 1, roll: 0, pale: 0, glass: 0, dark: 0, light: 1, x: lerp(from.x, M.x - 60, smooth(0, 1, u)), y: lerp(from.y, M.y - M.h * 0.5, u * u) - 130 * Math.sin(Math.PI * u), rot: -7 * (1 - u) ** 2, motion: { t: clock, breath: 0, ...still } });
-  } else if (hold.has !== null && hold.turn < 0.5 && !a.gone) {
+  } else if (hold.has !== null && hold.turn >= 0.5 && !a.gone) {
+    const at = slipAt(s, a);
+    out.push({ id: `in${hold.has.id}`, art: hold.has.art, h: HELD, f: at.f, roll: 0, pale: 0, glass: 0, dark: 0, light: 1, x: at.x, y: at.y, rot: at.rot, motion: { t: clock, breath: Math.sin(clock * 5), ...still } });
+  } else if (hold.has !== null && !a.gone) {
     out.push(
       // By the waist: his head out of the top of it and his tail out of the bottom; now and then he tries to get loose.
       { id: `in${hold.has.id}`, art: hold.has.art, h: HELD, f: -1, roll: 0, pale: 0, glass: 0, dark: 0, light: H.light, x: 0, y: 0, rot: 1.15 + 0.07 * Math.sin(t * 2.2) + 0.12 * Math.max(0, Math.sin(t * 0.9)) ** 8 * Math.sin(t * 23), motion: { t, breath: Math.sin(t * 2.1), ...still }, within: { of: H.id, x: 0, y: 1.5 * Math.sin(t * 1.7) } },

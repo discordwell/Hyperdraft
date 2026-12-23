@@ -309,7 +309,7 @@ describe("the Swallower", () => {
     const w = hungry(["grouper", "rockfish^2", "krill"]);
     const big = w.follower("rockfish").id;
     const end = endAhead(w.es, `${big}:g>h`)!;
-    expect([end.swallows, end.own!.count]).toEqual([[big], { n: 4, of: 18, what: "toughness" }]);
+    expect([end.swallows, end.own!.count]).toEqual([[big], { n: 4, of: 15, what: "toughness" }]);
     const food = w.food;
     const heard = saidAs(w, () => w.end([["rockfish", "g>h"]]));
     expect([heard.filter((x) => x.includes("swallows")).length, w.floor.map((f) => f.split(" ")[0]), w.food, w.spent, own(w).inside]).toEqual([1, ["grouper", "krill"], food, [], ["rockfish"]]);
@@ -820,11 +820,33 @@ describe("Carmine", () => {
     expect(w.es.enc.enemies[0]!.hp).toBeLessThan(up);
   });
 
+  // Four players of whole runs had the body he rises in down before it had a turn of its own (2026-12-23).
+  it("risen he loses no more than 45 in a turn, whatever hurts him, says how much it is, and jets off; the body before it goes down however hard it is struck", () => {
+    const w = alone(new Water({ hunt: "boss-3", floor: ["sperm-whale^100", "krill", "krill", "krill", "krill", "krill"], hand: ["nip"], sources: ["source-glow", "source-drift", "source-heat"], health: 100 }));
+    const all = (): string => w.s.followers.map((f) => `${f.id}:s`).join(",");
+    expect([own(w).count, own(w).later]).toEqual([null, expect.stringContaining("Then each turn he strikes three times, eats two and one for each he ate, and takes 45 at most.")]);
+    w.take({ t: "endTurn", payload: all() });
+    const { hp, maxHp } = w.es.enc.enemies[0]!;
+    expect([hp, own(w).count]).toEqual([maxHp, { n: 0, of: 45, what: "damage" }]);
+    // Among the orders the game sets there is one that sends no more after him than get to him.
+    expect(fallEndTurn.menu(w.es).map((t) => parsed(t).filter((o) => o.kind === "s").length)).toContain(1);
+    // A trick counts as a strike does.
+    w.cast("nip", { at: "hunter" });
+    const nip = hp - w.es.enc.enemies[0]!.hp;
+    expect([nip > 0, own(w).count!.n]).toEqual([true, nip]);
+    const heard = saidAs(w, () => w.take({ t: "endTurn", payload: all() }));
+    expect([heard.some((x) => x.includes("does not find")), heard.filter((x) => x === "The hunter jets away, out of reach until your next turn.").length]).toEqual([true, 1]);
+    expect([w.es.enc.enemies[0]!.hp, own(w).count!.n]).toEqual([hp - 45, 0]);
+    // The next turn hurts him again, and by as much.
+    w.take({ t: "endTurn", payload: all() });
+    expect(w.es.enc.enemies[0]!.hp).toBe(hp - 90);
+  });
+
   it("rises as he falls with his pack in him, and eats two a turn and one more for each; nothing more comes to him", () => {
     const w = carmine(["fry", "fry", "fry", "grouper^3", "moray", "rockfish"], 1);
     // Two of the three are blocked, and the third fells him.
     const strike = w.s.followers.slice(0, 3).map((f) => `${f.id}:s`).join(",");
-    expect(endAhead(w.es, strike)).toMatchObject({ own: { turned: 3, now: "He has risen: he eats four a turn, and strikes 1 harder each turn. Next turn his strikes are light." }, meals: [] });
+    expect(endAhead(w.es, strike)).toMatchObject({ own: { turned: 3, now: "He has risen: he eats four a turn, and strikes 1 harder each turn. He takes 45 damage a turn at most, then jets away. Next turn his strikes are light." }, meals: [] });
     w.take({ t: "endTurn", payload: strike });
     const view = fallView(w.es, w.s);
     expect([w.es.enc.enemies.map((e) => e.hp), view.arrivals, view.hunter!.second, view.hunter!.stages.length]).toEqual([[118], [], null, 2]);

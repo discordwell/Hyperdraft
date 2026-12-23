@@ -2,7 +2,7 @@
 // written in scores.ts and built by build.ts into built/<id>.webm and built/<id>.m4a. Data only: the client reads it for
 // which there are, and it imports nothing.
 
-export type BedId = "blue" | "blue-fight" | "broadbill" | "sparks" | "sparks-fight" | "glim" | "holdfast" | "bottom" | "bottom-fight" | "carmine";
+export type BedId = "blue" | "blue-fight" | "broadbill" | "gloves" | "sparks" | "sparks-fight" | "glim" | "holdfast" | "bottom" | "bottom-fight" | "carmine";
 
 export type Bed = {
   readonly id: BedId;
@@ -19,6 +19,7 @@ export const BEDS: readonly Bed[] = [
   { id: "blue", seconds: 176, lufs: -20 },
   { id: "blue-fight", seconds: 146, lufs: -20 },
   { id: "broadbill", seconds: 150, lufs: -19 },
+  { id: "gloves", seconds: 152, lufs: -19 },
   { id: "sparks", seconds: 172, lufs: -20 },
   { id: "sparks-fight", seconds: 146, lufs: -20 },
   { id: "glim", seconds: 153, lufs: -19 },

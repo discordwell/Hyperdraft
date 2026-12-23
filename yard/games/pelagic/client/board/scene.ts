@@ -15,10 +15,10 @@ import type { Board, Fish, Kin, Rider } from "./board.ts";
 import type { BossNow } from "./boss.ts";
 import type { BottomNow, Step } from "./bottom.ts";
 import { curled, heldBy, newBottom, stepBottom, stepsOf, tall } from "./bottom.ts";
-import { HELD, MIDDLE, clasped, lapOf, lost as letGo, ringAt } from "./holdfast.ts";
+import { HELD, MIDDLE, clasped, lapOf, lost as letGo, ringAt, slipAt } from "./holdfast.ts";
 import { INSIDE, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
 import type { Tip } from "./cast.ts";
-import { biteAt, goesFor, noseOf } from "./gloves.ts";
+import { biteAt, bloodOf, feeds, goesFor, noseOf } from "./gloves.ts";
 import type { Does, Refusal } from "./hold.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
 import { TAU, along, clamp, inZone, lerp, reachX, smooth, swimway } from "./measure.ts";
@@ -259,7 +259,7 @@ export class Scene {
   drops: Drop[] = [];
   lineup: number[] = [];
   /** What has already played out this turn. */
-  readonly past = { attack: false, hunt: false, raked: false, met: new Set<number>(), struck: new Set<StrikeRef>(), fed: new Set<FigureId>(), dead: new Set<FigureId>(), felled: new Map<FigureId, Pt & { readonly at: number }>() };
+  readonly past = { attack: false, hunt: false, raked: false, jetted: false, met: new Set<number>(), struck: new Set<StrikeRef>(), fed: new Set<FigureId>(), dead: new Set<FigureId>(), felled: new Map<FigureId, Pt & { readonly at: number }>() };
   readonly mood: Moving & { hold: number; down: number; quake: number; dusk: number; moved: number; heap: number; two: boolean } = { v: {}, hold: 0, down: 0, quake: 0, dusk: 0, moved: 0, heap: 0, two: false };
   /** Whether a replay is telling what happened (stage.tsx): until it has, who goes has not gone and who comes has not come. */
   telling: () => boolean = () => false;
@@ -340,6 +340,7 @@ export class Scene {
       this.past.attack = false;
       this.past.hunt = false;
       this.past.raked = false;
+      this.past.jetted = false;
       this.blow = null;
       this.sent.clear();
       this.sums.clear();
@@ -1180,6 +1181,11 @@ export class Scene {
         this.counted = n;
         this.fizz(a.x, a.y, 10);
         return;
+      case "jets":
+        // Off in its own ink (sparks.ts), and it does not lie turned from the blow.
+        this.past.jetted = true;
+        a.play = null;
+        return;
       case "wakes": {
         // It comes round with its eyes open, and blows up what it has on its nose.
         this.counted = 1;
@@ -1539,23 +1545,35 @@ export class Scene {
         return;
       }
       case "letsGo": {
-        // All her arms draw in on Maren; the one that had Whisk opens, and the two that had the jelly, and that drifts off
-        // with its light. He joins the floor from there (`come`).
+        // She hugs what she has the harder; then the arm that had Whisk opens, and the two that had the jelly, and that
+        // drifts off with its light; and all of them close on Maren. He joins the floor from there (`come`).
         const { hold } = this.boss;
         const M = this.actor(FIG.hero);
-        a.play = { coil: 0.9 };
-        hold.squeezed = this.clock;
-        if (M !== undefined) M.play = { hit: 0.7 };
-        this.mood.quake = Math.max(this.mood.quake, 0.6);
-        this.after(this.calm ? 0 : secs * 0.42, () => {
+        const at = (share: number): number => (this.calm ? 0 : secs * share);
+        a.play = { coil: 1 };
+        this.mood.quake = Math.max(this.mood.quake, 0.35);
+        this.after(at(0.36), () => {
           hold.let = true;
+          hold.opened = this.clock;
+          // At once: the jelly she had and the one that is off are one.
+          hold.turn = Math.max(hold.turn, 0.52);
           if (!this.calm) hold.jelly = { at: this.clock, from: lapOf(this, a) };
-          a.play = { strike: 0.8 };
-          a.swell = 0.2;
-          this.mood.quake = 1;
+          a.play = { strike: 0.9 };
+          a.swell = 0.24;
+          this.mood.quake = Math.max(this.mood.quake, 0.5);
           this.ring(a.x, a.y, a.w * 0.4);
-          this.ring(a.x, a.y, a.w * 0.6);
-          for (let i = 0; i < 4; i++) this.after(i * 0.07, () => this.fizz(a.x - a.w * 0.2, a.y, 9));
+          const { x, y } = slipAt(this, a);
+          for (let i = 0; i < 4; i++) this.after(i * 0.07, () => this.fizz(x, y, 9));
+        });
+        this.after(at(0.87), () => {
+          const round = M === undefined ? null : ringAt(this, M, MIDDLE);
+          hold.squeezed = this.clock;
+          this.mood.quake = 1;
+          if (M === undefined || round === null) return;
+          M.play = { hit: 0.9 };
+          this.burst(round.x, round.y, WATER.hers, 18, 300);
+          this.ring(round.x, round.y, 60);
+          this.ring(round.x, round.y, 110);
         });
         this.after(secs + 0.3, () => {
           a.play = null;
@@ -1572,6 +1590,8 @@ export class Scene {
           return;
         }
         if (this.past.dead.has(a.id)) return;
+        // His turn begins with it: one that had jetted off is back for it.
+        this.past.hunt = true;
         // His arm has it, and it goes into his mouth: his strikes are so much harder for it.
         this.past.dead.add(a.id);
         const arm = this.boss.arms.find((x) => x.who === a.id);
@@ -1714,20 +1734,20 @@ export class Scene {
       const n = Math.max(0.4, (5 * Math.max(0, own.count.n - Math.max(0, h.foe.hp - h.hp))) / own.count.of!);
       return { n, then: n };
     }
-    // It fills with each hit as its health goes, and has all its room again as the hunt's turn begins.
-    if (running && own !== null && h != null && jets(h)) {
-      const n = this.past.hunt ? 0 : clamp(own.wears + Math.max(0, h.foe.hp - h.hp) / own.count!.of!);
-      return { n, then: n };
-    }
+    if (running && own?.word === "jets") return { n: this.had(), then: this.had() };
     const n = lost ?? this.counted ?? own?.wears ?? 0;
     // Those stay loose until they go, and one that is waking stays half awake until it does.
     if (this.board.playing && own !== null && (lost !== null || own.wakes !== null)) return { n, then: Math.max(n, own.will) };
     return { n, then: running ? n : (own?.will ?? n) };
   }
 
-  /** How much of what its rule counts the hunter wears by now. */
-  wears(): number {
-    return this.counts().n;
+  /** The share of what it takes in a turn that one that jets off has had by now: more with each hit as its health goes, and all its room again as the hunt's turn begins. */
+  had(): number {
+    const h = this.board.hunter;
+    const jet = h?.own?.jet ?? null;
+    if (h === null || jet === null) return 0;
+    if (!this.board.playing && !this.telling()) return jet.had;
+    return this.past.hunt ? 0 : clamp(jet.had + Math.max(0, h.foe.hp - h.hp) / h.own!.count!.of!);
   }
 
   /** Whether the rehearsal has come past the last of her strikes that finds the hunter, and the hunt's own have still to come: always, where nothing moves. */
@@ -1821,9 +1841,9 @@ export class Scene {
       // Out of Mother Holdfast's arm, and down to the floor.
       const { hold } = this.boss;
       if (!kin && from !== undefined && from.id === this.board.hunter?.fig && this.board.hunter.fate?.word === "clasp") {
-        const at = this.marks.get("maw") ?? { x: from.x - from.w * 0.3, y: from.y - from.h * 0.14 };
+        const { x, y, rot } = slipAt(this, from);
         hold.has = null;
-        Object.assign(a, { x: at.x, y: at.y, rot: 1.15, s: HELD / a.size.h, fade: 1, tween: null, v: { x: -900, y: -520 }, swell: 0.3 });
+        Object.assign(a, { x, y, rot, s: HELD / a.size.h, fade: 1, tween: null, v: { x: -900, y: -520 }, swell: 0.3 });
         this.fizz(a.x, a.y, 16);
         return;
       }
@@ -1948,6 +1968,8 @@ export class Scene {
     this.past.dead.add(a.id);
     this.past.attack = true;
     this.past.hunt = true;
+    // A card's bite can fell it before it has struck: then no strike comes any more, its kin's neither.
+    for (const ref of this.lanes.keys()) this.past.struck.add(ref);
     a.tween = null;
     if (this.board.hunter?.fate?.word === "clasp") letGo(this, a);
     a.play = { hit: 1, dead: 0.5, tense: 0 };
@@ -1956,9 +1978,12 @@ export class Scene {
     this.burst(a.x, a.y, WATER.theirs, 26, 420);
     this.after(this.calm ? 0 : 0.3, () => {
       a.play = { dead: 1, hit: 0, tense: 0, reach: 0 };
-      this.glide(a, { x: a.x - 30, y: this.m.food.y - a.h * 0.3, rot: -1.15 }, 1.25, (t) => t ** 1.7);
+      const down = { x: a.x - 30, y: this.m.food.y - a.h * 0.3 };
+      const own = !this.calm && bloodOf(this.board) !== null;
+      if (own) this.eaten(a, down, 1.25);
+      this.glide(a, { ...down, rot: -1.15 }, 1.25, (t) => t ** 1.7);
       for (let i = 0; i < 7; i++) this.after(i * 0.15, () => this.fizz(a.x, a.y, 9));
-      for (const k of this.board.kin) if (!this.past.dead.has(k.fig)) this.after(0.1 + 0.05 * this.rand(), () => this.die(k.fig, true));
+      if (!own) for (const k of this.board.kin) if (!this.past.dead.has(k.fig)) this.after(0.1 + 0.05 * this.rand(), () => this.die(k.fig, true));
       // Her own are glad of it.
       for (const f of this.board.fish) {
         const c = this.actor(f.fig);
@@ -1969,6 +1994,21 @@ export class Scene {
       a.gone = true;
       this.fizz(a.x, a.y, 22);
     });
+  }
+
+  /** Gloves bleeds as he goes down, and those of his pack that are here go for him, not for the open water. */
+  private eaten(a: Actor, to: Pt, secs: number): void {
+    const { pack } = this.boss;
+    const here = this.board.kin.map((k) => this.actor(k.fig)).filter((q): q is Actor => q !== undefined && !q.gone && !this.past.dead.has(q.id));
+    pack.fell = this.clock;
+    for (const [n, q] of here.entries()) {
+      this.past.dead.add(q.id);
+      pack.fed.add(q.id);
+      for (const b of feeds(a, to, secs, n)) this.after(b.at, () => {
+        q.play = { strike: 1, dead: 0, sleep: 0, tense: 0, reach: 0, hit: 0, coil: 0, f: b.f };
+        this.glide(q, { x: b.x, y: b.y, rot: b.rot }, b.secs, quick);
+      });
+    }
   }
 
   /** Maren falls: her arms go slack, she pales and goes down, and her light with her. */
