@@ -269,18 +269,18 @@ export const tagOf = (on: readonly Sign[] | undefined): Sign | null => on?.find(
 
 /** What a foe is doing there already, which the log has no line for; what it will do is said in the log's own words (`signText`). */
 const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
-  lit: (foe) => `A card laid here draws ${foe}'s spear once it has fired.`,
+  lit: (foe) => `A card laid here draws ${foe}'s spear once it has activated.`,
   raised: (foe) => `${foe}'s spear is up this turn, so a card laid here draws nothing. From the next turn, a card in the lamplight draws it.`,
   hangs: (foe) => `${foe} hangs over this block. Only cards under it or hitting every foe can hit it.`,
   "laid-pick": (foe) => `${foe}'s pick lies here, so no card can. It won't strike this turn.`,
   "digs-under": (foe) => `${foe}'s pick lies under this wall. It won't strike this turn.`,
   waits: (foe) => `${foe} waits over this block. It won't bite this turn.`,
   faces: (foe) => `${foe} faces this block. It won't roll this turn.`,
-  trodden: (foe) => `${foe} stands on this block. Nothing here fires or digs until he is felled.`,
+  trodden: (foe) => `${foe} stands on this block. Nothing here activates or digs until he is felled.`,
   covers: (foe) => `${foe}'s shield is over this block. Nothing here does anything but dig.`,
   cracked: (foe) => `${foe} is under this block. It won't come up this turn.`,
   staffed: (foe) => `${foe}'s staff has cracked this block. Nothing comes up through it this turn.`,
-  lies: () => "Any card can be laid here to break it. One that digs still fires. Any other does nothing.",
+  lies: () => "Any card can be laid here to break it. One that digs still activates. Any other does nothing.",
 };
 /** Of a light no page shows yet, so the log's name for it would name none she sees. */
 const AWAY_WORDS: { readonly [K in SignKind]?: (foe: string) => string } = {
@@ -498,11 +498,13 @@ export type Picked = { readonly left: number } | "other" | null;
 const ON_SLAB: ReadonlySet<SignKind> = new Set<SignKind>(["staffed", "heaves", "holds"]);
 
 /** A thing the course holds that may wear a mark: its uid, its first block, its width, and whether it stands there already. `ore`: the seam's count stands at its foot's right. */
-export type Bearer = { readonly uid: number; readonly at: number; readonly width: number; readonly stands: boolean; readonly ore?: true };
+export type Bearer = { readonly uid: number; readonly at: number; readonly width: number; readonly stands: boolean; readonly ore?: true; /** What a foe stops of it is struck through on it (course.tsx `stoppedOn`). */ readonly struck?: true };
+/** What the stroke on it says. */
+const STRUCK: ReadonlySet<SignKind> = new Set<SignKind>(["sticks", "stops", "breaks"]);
 /** The one mark a thing wears, its own and those of the blocks it lies on, the worst of them; null for none. */
 export type Worn = { readonly sign: Sign; readonly n: string | undefined };
 export function wornBy(on: SignsOn, b: Bearer): Worn | null {
-  const signs = signsAt(on, b.at, b.uid, b.width);
+  const signs = signsAt(on, b.at, b.uid, b.width).filter((s) => b.struck !== true || !STRUCK.has(s.kind));
   const sign = tagOf(signs);
   return sign === null ? null : { sign, n: blowsOf(sign, signs) };
 }
@@ -563,10 +565,6 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
     const sign = under.has(at) ? null : tagOf(signs);
     if (sign !== null) tags.push({ key: `block-${at}`, sign, n: blowsOf(sign, signs), r: tagBox(cellAt(course, at), "bare", phone) });
   }
-  // 2026-12-22, as asked: what does nothing under a shield is dimmed before Work, with its 0 (`zeroed`).
-  // And what a man of the King's stands on or will step onto (2026-12-23, as asked: "what lies there plainly stilled").
-  const shields = new Set([...on.range.flatMap((s) => (s.kind === "covers" ? [s.foe] : [])), ...[...on.block.values()].flat().flatMap((s) => (s.kind === "trodden" || s.kind === "steps" ? [s.foe] : []))]);
-  const dimmed = props.bearers.filter((b) => on.card.get(b.uid)?.some((s) => s.kind === "stops" && shields.has(s.foe)) === true);
   /** What The King's staff does on a block, one mark a block: what comes up at her, before what something there holds of it. */
   const onSlab = (signs: readonly Sign[]): readonly Sign[] => {
     const his = signs.filter((s) => ON_SLAB.has(s.kind));
@@ -574,9 +572,11 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
   };
   return (
     <>
-      {dimmed.map((b) => (
-        <span key={`dim-${b.uid}`} data-sign-dim={b.uid} aria-hidden="true" style={{ ...place(cellAt(course, b.at, b.width)), background: INK.coal, opacity: 0.5, borderRadius: 6, zIndex: 3, pointerEvents: "none" }} />
-      ))}
+      {/* A thing that stands under a shield, or where a man of the King's stands or will step (2026-12-23, as asked: "what lies there plainly stilled"), under the stroke a laid card wears itself. */}
+      {props.bearers.filter((b) => b.stands && b.struck === true).map((b) => {
+        const cell = cellAt(course, b.at, b.width), h = Math.min(cell.w, cell.h);
+        return <span key={`stopped-${b.uid}`} data-stands-stopped={b.uid} aria-hidden="true" style={{ ...place({ ...cell, y: cell.y + cell.h - h, h }), overflow: "hidden", zIndex: 3, pointerEvents: "none" }} />;
+      })}
       {[...on.block].filter(([, signs]) => signs.some((s) => s.kind === "frost")).map(([at]) => (
         <Rime key={`frost-${at}`} cell={cellAt(course, at)} phone={phone} />
       ))}

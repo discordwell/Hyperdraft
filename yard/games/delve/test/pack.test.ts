@@ -180,8 +180,8 @@ describe("the probe pack ports the simulation", () => {
     expect(unusedParts(game)).toEqual(expect.arrayContaining(["energy", "drunk", "spendLimit"]));
     expect(tuning.topTier).toBe(TIER_NAMES.length - 1);
     expect(economy.healAfterCase.regular).toBe(Math.round(economy.maxHp / 4));
-    // 2026-12-23: on Hard the later acts give back less, so what a room costs there is not whole again by the next door.
-    expect(([1, 2, 3] as const).map((act) => fightHeal(game.content, act))).toEqual([12, 8, 6].map((hard) => ({ regular: 18, hard })));
+    // 2026-12-23: on Hard every act gives back less, so what a room costs there is not whole again by the next door.
+    expect(([1, 2, 3] as const).map((act) => fightHeal(game.content, act))).toEqual([6, 6, 6].map((hard) => ({ regular: 18, hard })));
     const given = Object.values(game.content.cases).flatMap((c) => c.onClose.flatMap((op) => (op.op === "setFlag" ? [op.flag] : [])));
     // A4: the horn is given on the King's Stair too, where the Horn-blower comes up it (content/act2/fights.ts).
     expect([...new Set(given)].sort()).toEqual(PIECES.map((p) => KIT[p]).sort());
@@ -292,7 +292,7 @@ describe("the probe pack", () => {
       // Ask T7-width-opening (A1): the words open on what the card does and end on its width, said of a card wider than
       // one block (2026-12-23, as asked for shorter words). A3 r1 (the integrator): a
       // thing that counts as a Cairn says so by its own name's measure (words.ts `fieldText`).
-      const wide = KINDS[k].width === 1 ? "" : ` Width ${KINDS[k].width}.`;
+      const wide = KINDS[k].width === 1 ? "" : ` Takes ${KINDS[k].width} blocks.`;
       for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `${courseText(KINDS[k].course, tier, t, edges, undefined, undefined, def.name)}${wide}`]);
     }
   });

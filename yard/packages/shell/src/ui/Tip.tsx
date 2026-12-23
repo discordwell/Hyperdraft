@@ -43,7 +43,7 @@ import { inputKind, useInputKind } from "../app/input.ts";
 import { EXPLAIN_DEPTH, EXPLANATION, ExplainContext, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "./explain.ts";
 import { cardPage, hasPage, pagesNow, setGameTerms, setThingPages, subscribePages, thingPageNamed, wantPages } from "../wiki/pages.ts";
 import { followActs } from "../wiki/reached.ts";
-import { cardFaceOf } from "./card/faces.ts";
+import { cardFaceOf, wordsOf } from "./card/faces.ts";
 import { Card, RulesText } from "./card/Card.tsx";
 import { METRICS, PHONE } from "../theme/css.ts";
 
@@ -1100,6 +1100,13 @@ const TOUCH_MIN = 44;
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+/** How much of a part a box lies over, in px². */
+const over = (at: Box, c: Box): number => (meets(at, c) ? (Math.min(at.x + at.w, c.x + c.w) - Math.max(at.x, c.x)) * (Math.min(at.y + at.h, c.y + c.h) - Math.max(at.y, c.y)) : 0);
+/** What a box hides of parts that are about as large as each other, in px². */
+const hides = (at: Box, parts: readonly Box[]): number => parts.reduce((n, c) => n + over(at, c), 0);
+/** What it hides of parts of any size: a number wholly under it is lost, a strip off the end of a long row is not. As much as this many px² for the whole of one. */
+const WHOLE = 10_000;
+const hidesWhole = (at: Box, parts: readonly Box[]): number => parts.reduce((n, c) => n + (WHOLE * over(at, c)) / Math.max(1, c.w * c.h), 0);
 
 /**
  * Where a tooltip `tip` big stands for its anchor in a box `room` big: above it, centred, when there is room, else below;
@@ -1110,6 +1117,9 @@ const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w &&
  * shows it, no farther than `ASIDE` from its anchor (a player's notes, 2026-12-22: the tooltip over delve's first two blocks
  * stood on the hero's health and what the foes would leave of it, as she chose where to lay). Where it fits neither above
  * nor below, or is asked to (`beside`), it stands beside the anchor where a side has room.
+ *
+ * Where no place within reach is clear, it hides the least of those parts (a game's lead, 2026-12-23: on a phone a tip of
+ * 300 px lay over the life of whoever plays, with half as much hidden a little to its side).
  *
  * Never on its own anchor for the sake of what is kept clear. Regression (the Beast's first player, shot 0100, 2026-12-22):
  * with the plates kept clear over the hand, the tooltip that says how to play a card stood on that card's words.
@@ -1170,8 +1180,20 @@ export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: num
     .flatMap((x) => [mid - tip.h / 2, ...clear.flatMap((c) => [c.y + c.h + GAP, c.y - GAP - tip.h])].map((y) => ({ x, y })).sort((a, b) => Math.abs(a.y + tip.h / 2 - mid) - Math.abs(b.y + tip.h / 2 - mid)))
     .find((at) => fits(at.y) && at.y < anchor.y + anchor.h && at.y + tip.h > anchor.y && free(at));
   const farther = [...open([GAP], xs), pastNeighbours(anchor, tip, room, clear), level].find((at) => at != null && away(at) <= FAR);
-  return [...past].sort((a, b) => away(a) - away(b))[0] ?? side ?? open(ys.filter((y) => !fits(y)), xs)[0] ?? farther ?? first;
+  const found = [...past].sort((a, b) => away(a) - away(b))[0] ?? side ?? open(ys.filter((y) => !fits(y)), xs)[0] ?? farther;
+  if (found != null) return found;
+  const least = hidingLeast(anchor, tip, room, [], clear, hidesWhole);
+  return least !== null && (meets({ ...first, ...tip }, anchor) || hidesWhole({ ...least, ...tip }, clear) < hidesWhole({ ...first, ...tip }, clear)) ? least : first;
 }
+
+/**
+ * Where an explanation stands on while another opens from a word in it: where it was, as long as it is whole in the box
+ * there; null for one that has no place yet. Regression (on film, 2026-12-23): the card it explained had sunk back
+ * into the hand by then, so it was laid anew 30 px lower, the word went from under the pointer, and the one that had just
+ * opened shut again though nobody moved.
+ */
+export const staysAt = (was: { readonly x: number; readonly y: number } | undefined, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }): { readonly x: number; readonly y: number } | null =>
+  was === undefined || was.x < 0 || was.y < 0 || was.x + tip.w > room.w || was.y + tip.h > room.h ? null : { x: was.x, y: was.y };
 
 /**
  * Beside the anchor past its neighbours that are kept clear, the nearer side first: one of several things offered in a row
@@ -1237,7 +1259,7 @@ const SPARED = 220;
  * on a part kept clear; null where no such place is. Regression (last-train's act map, 2026-12-23): a stop's words stood on
  * one to four of the stops it was being compared with, for every place by one of them is over another.
  */
-function hidingLeast(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], spare: readonly Box[]): { readonly x: number; readonly y: number } | null {
+function hidingLeast(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], spare: readonly Box[], hidden = hides): { readonly x: number; readonly y: number } | null {
   const kept = [anchor, ...clear];
   const cols = [anchor.x + anchor.w / 2 - tip.w / 2, anchor.x, anchor.x + anchor.w - tip.w];
   const rows = [anchor.y - GAP - tip.h, anchor.y + anchor.h + GAP, anchor.y + anchor.h / 2 - tip.h / 2, anchor.y, anchor.y + anchor.h - tip.h];
@@ -1253,8 +1275,7 @@ function hidingLeast(anchor: Box, tip: { readonly w: number; readonly h: number 
       const away = Math.hypot(Math.max(0, anchor.x - x - tip.w, x - anchor.x - anchor.w), Math.max(0, anchor.y - y - tip.h, y - anchor.y - anchor.h));
       const at = { x, y, w: tip.w, h: tip.h };
       if (away > SPARED || kept.some((c) => meets(at, c))) continue;
-      const hidden = spare.reduce((n, c) => (meets(at, c) ? n + (Math.min(x + tip.w, c.x + c.w) - Math.max(x, c.x)) * (Math.min(y + tip.h, c.y + c.h) - Math.max(y, c.y)) : n), 0);
-      const cost = hidden + PER_PX * away;
+      const cost = hidden(at, spare) + PER_PX * away;
       if (best === null || cost < best.cost) best = { x, y, cost };
     }
   return best === null ? null : { x: best.x, y: best.y };
@@ -1400,7 +1421,7 @@ function lettersOf(card: Element): CSSProperties {
 export const against = (card: CardFace, ups: readonly CardFace[]): readonly CardFace[] =>
   ups.map((u, i) => {
     const before = ups[i - 1] ?? card;
-    return u.was !== undefined ? u : { ...u, was: { text: before.text, cost: before.cost } };
+    return u.was !== undefined ? u : { ...u, was: { text: before.text, cost: before.cost, ...(before.first === undefined ? {} : { first: before.first }) } };
   });
 
 /**
@@ -1425,7 +1446,7 @@ function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonly faces
 }
 
 /**
- * A card's part of its explanation: its own words (where the explanation is not already its words alone) and, held, its
+ * A card's part of its explanation: its own words (where the explanation is not already its words alone, and the face does not say them in words: `CardFace.first`) and, held, its
  * upgrades, each drawn as the card it becomes, in order, from the game's pack (`GameClient.upgradesOf`), or "No further
  * upgrade." for a card at its top (rule 7). One explanation a card: never a second beside it.
  */
@@ -1433,9 +1454,9 @@ function CardSection(props: { readonly face: CardFace; readonly ups: readonly Ca
   const { ups } = props;
   return (
     <div data-explain-card={props.face.title} style={{ marginTop: 4 }}>
-      {props.words && props.face.text.trim() !== "" && (
+      {props.words && wordsOf(props.face) !== "" && (
         <div data-explain-words="" style={{ fontSize: props.phone ? PHONE.rules + 1 : "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
-          <RulesText text={props.face.text} size={props.phone ? PHONE.rules + 1 : METRICS.deskSize.sm} tips={true} names="after" />
+          <RulesText text={wordsOf(props.face)} size={props.phone ? PHONE.rules + 1 : METRICS.deskSize.sm} tips={true} names="after" />
         </div>
       )}
       {ups !== null &&
@@ -1459,6 +1480,39 @@ function CardSection(props: { readonly face: CardFace; readonly ups: readonly Ca
 const PAD = { y: 7, x: 10 } as const;
 /** What a note says of itself (that it can be held, that what follows are upgrades), smaller than what it is about. */
 const HINT = "min(var(--fs-xs), 14px)";
+/** Whether a held explanation has more below its foot than shows. */
+export const moreUnder = (el: Pick<HTMLElement, "scrollHeight" | "scrollTop" | "clientHeight">): boolean => el.scrollHeight - el.scrollTop - el.clientHeight > 4;
+
+/** How tall the fade at a held explanation's foot is: its last line's height. */
+const FADE_H = 26;
+const FADE = `linear-gradient(to top, #000 ${PAD.y}px, transparent)`;
+
+/**
+ * The last line of a held explanation fades out where more is below it, and nothing else says so (2026-12-23, as asked).
+ * Regression (a game's first act played by finger at 844 by 390, 2026-12-23): a foe's words ended at the window's foot on
+ * a whole line, and read as all there was. The fade is the explanation's own ground, whatever a game's skin makes of it.
+ */
+function FootFades(): ReactNode {
+  const foot = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  const read = () => {
+    const box = foot.current?.parentElement;
+    if (box != null) setMore(moreUnder(box));
+  };
+  // Any render may have changed what it says; a scroll changes only what shows.
+  useLayoutEffect(read);
+  useEffect(() => {
+    const box = foot.current?.parentElement;
+    box?.addEventListener("scroll", read, { passive: true });
+    return () => box?.removeEventListener("scroll", read);
+  }, []);
+  return (
+    <div ref={foot} aria-hidden="true" style={{ position: "sticky", bottom: -PAD.y, height: 0, background: "inherit", pointerEvents: "none" }}>
+      {more && <div data-tip-fades="" style={{ position: "absolute", left: -PAD.x, right: -PAD.x, bottom: 0, height: FADE_H, background: "inherit", WebkitMaskImage: FADE, maskImage: FADE }} />}
+    </div>
+  );
+}
+
 /** A held explanation's head: its title, and its controls at the far side. */
 const HEAD: CSSProperties = { display: "flex", alignItems: "flex-start", gap: 6 };
 /**
@@ -1578,7 +1632,7 @@ function Explanation(props: {
   const more = held ? o.words.more : undefined;
   // The terms its sentence and its card's words say already, marked there: the rest of its anchor's are listed under.
   const line = held ? (o.words.held ?? o.words.line) : o.words.line;
-  const said = `${line}\n${cardShown ? card.face.text : ""}`;
+  const said = `${line}\n${cardShown ? wordsOf(card.face) : ""}`;
   return (
     <div
       ref={props.box}
@@ -1647,7 +1701,7 @@ function Explanation(props: {
         )}
         {o.words.math != null && <div style={{ fontSize: "var(--fs-xs)", lineHeight: "var(--lh-body)", fontStyle: "italic", marginTop: 2 }}>{o.words.math}</div>}
         {o.words.extra !== undefined && !cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
-        {cardShown && <CardSection face={card.face} ups={ups} words={cardOwn || line.trim() !== card.face.text.trim()} phone={props.phone} faces={faces} letters={ups === null ? {} : lettersOf(card.el)} />}
+        {cardShown && <CardSection face={card.face} ups={ups} words={cardOwn || (card.face.first === undefined && line.trim() !== card.face.text.trim())} phone={props.phone} faces={faces} letters={ups === null ? {} : lettersOf(card.el)} />}
         {/* A card's own explanation says its words in its part: what its hold adds (its rarity on a phone) stands under them. */}
         {o.words.extra !== undefined && cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
         {held && <PopoutTerms from={depth === 1 ? anchor : undefined} title={o.words.title} said={said} own={page} depth={depth} finger={finger} />}
@@ -1679,6 +1733,7 @@ function Explanation(props: {
           </button>
         )}
         {!finger && wiki({ display: "block", width: "100%", marginTop: 8 })}
+        {held && <FootFades />}
       </ExplainContext.Provider>
     </div>
   );
@@ -1770,6 +1825,12 @@ export function TipLayer() {
       if (el == null) return;
       const size = { w: el.offsetWidth, h: el.offsetHeight };
       if (i === 0) {
+        // One he reads a word in stands where it does while that word's own opens and is open.
+        const stands = shown.length > 1 ? staysAt(at.find((p) => p.id === o.id), size, room) : null;
+        if (stands !== null) {
+          out.push({ id: o.id, ...stands, box: { ...stands, ...size } });
+          continue;
+        }
         const card = !phone && root.pinned && store?.skin.card?.upgrade !== undefined ? cardFaceOf(root.from ?? root.el) : null;
         const beside = card !== null && (upgradesOf(store, card.face)?.length ?? 0) > 0;
         const anchor = rel(root.el.getBoundingClientRect());

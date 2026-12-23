@@ -113,7 +113,8 @@ ${GOES_DARK} :is(.card-window, .ph-art)::after { content: ""; position: absolute
 :root[data-input="keys"]:has([data-region="fight"] [data-peek]) [data-region="refused"] { margin-top: -72px; }
 
 /* The energy: flames afloat by the hand, and their number. */
-.lights { position: absolute; pointer-events: auto; }
+/* One layer, under what flies and under the dark of the lesson (filmed 2026-12-23: its count and candles stayed bright as the lantern went out). */
+.lights { position: absolute; z-index: calc(var(--z-flight) - 1); pointer-events: auto; }
 .lights-n { position: absolute; left: 0; top: var(--n-top, 30px); font-size: var(--n-size, 84px); line-height: 1; color: #fff4d6; text-shadow: 0 0 18px rgba(${NIGHT}, 0.9), 0 2px 5px rgba(${NIGHT}, 0.9); transition: color 200ms; }
 .lights[data-catches] .lights-n { color: rgb(${LAMP}); }
 .lights[data-none] .lights-n { color: #a9c2d2; }
@@ -131,6 +132,13 @@ ${GOES_DARK} :is(.card-window, .ph-art)::after { content: ""; position: absolute
 .lights[data-catches] .light[data-wick] .light-halo { scale: 2.1; }
 .spent-light { position: absolute; width: 28px; height: 36px; margin: -30px 0 0 -14px; background: ${light} center / 100% 100%; pointer-events: none; z-index: var(--z-flight); filter: drop-shadow(0 0 8px rgb(${LAMP})); }
 
+/* Flame is warm wherever its sign stands on the dark. */
+[data-region="fight"] :is([data-status="grit"], [data-chip-glyph="grit"], [data-region="lantern"]) svg[data-glyph="grit"] { color: rgb(${LAMP}); }
+
+/* What the plays have left standing, over the button. */
+.to-come { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; justify-items: end; text-align: right; font: 600 16px/1.25 var(--font-body); color: #dcebf5; text-shadow: 0 1px 2px rgba(${NIGHT}, 0.95), 0 0 8px rgba(${NIGHT}, 0.85); }
+.to-come li { max-width: 100%; text-wrap: balance; }
+
 /* The way a turn ends: a board on two posts, and the lamp on it, whose wick catches while ending now would light it. */
 .turn-ends, .ph .ph-end { --lamp-on-it: ${dark}; }
 [data-control="end-turn"][data-lit], .ph .ph-warm { --lamp-on-it: ${lit}; }
@@ -140,6 +148,7 @@ button.turn-ends, button.turn-ends:disabled { position: relative; isolation: iso
 .turn-ends b { font-weight: 400; font-size: 29px; }
 .turn-ends small { font-size: 19px; }
 .turn-ends [data-region="turn-wick"] { font: 600 16px/1.2 var(--font-body); letter-spacing: 0; color: #c9dcec; white-space: nowrap; }
+.turn-ends [data-region="turn-wick"] [data-glyph], .turn-ends [data-region="turn-wick"] svg { vertical-align: -1px; }
 .turn-ends [data-region="turn-wick"][data-lit] { color: #ffdf9c; }
 .turn-ends [data-region="turn-wick"][data-out] { color: #ffb0a6; }
 .turn-ends:hover:not(:disabled) { filter: brightness(1.14); }
@@ -170,14 +179,15 @@ ${SLOTS}::after { z-index: 2; left: -7px; right: -7px; bottom: -35px; height: 38
 .ph .ph-end { isolation: isolate; border: none; background: none; color: #fff6e2; text-shadow: 0 1px 2px rgba(${NIGHT}, 0.8); }
 .ph .ph-end::before { content: ""; position: absolute; z-index: -1; inset: -9px -9px -5px; background: ${board} center / 100% 100% no-repeat; }
 .ph .ph-end[data-control="end-turn"]::after { left: 1px; top: 18%; width: 24px; height: 36px; }
-.ph .ph-end { padding: 0 2px 9px; }
+.ph .ph-end { padding: 0 2px 5px; }
 .ph .ph-end[data-control="end-turn"] { padding-left: 24px; line-height: 1.04; }
 .ph .ph-end b { font-size: 18.5px; }
 .ph .ph-end span { font-size: 14.5px; }
+.ph .ph-end[data-control="end-turn"][data-tight] { line-height: 1; padding-bottom: 6px; }
 .ph .ph-end small { color: #d8e6ee; }
 .ph .ph-end small[data-lit] { color: #ffdf9c; }
 .ph .ph-end small[data-out], .ph .ph-end [data-falls] { color: #ffb0a6; }
-.ph .ph-end[data-tight] b { font-size: 17px; }
+.ph .ph-end[data-tight] b { font-size: 16px; }
 .ph .ph-end[data-tight] span { font-size: 13px; }
 .ph :is(.ph-stake, [data-control="undo"]) { text-shadow: 0 0 3px rgb(${NIGHT}), 0 0 6px rgb(${NIGHT}); }
 [data-resting] :is(${SLOTS} > *, .ph .light-flame) { animation-play-state: paused; }

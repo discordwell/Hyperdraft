@@ -18,8 +18,8 @@ import { INK } from "../inks.ts";
 import { Penwork, Slip, nameOf } from "../pages/entry.tsx";
 import { INTO_HAND } from "../pages/times.ts";
 import { saysMore } from "./figures.ts";
-import type { Measure, SlipLaid, Written } from "./lay.ts";
-import { HEAD, LINE, NAME_PX, NAME_X, SHORT_X, WORDS_X, footPx, linesOf, longName, nameAt, shortName, slipPad, wordsIn } from "./lay.ts";
+import type { Form, Measure, SlipLaid } from "./lay.ts";
+import { BESIDE_X, CLOSE_INITIAL, CLOSE_X, HEAD, LINE, NAME_PX, NAME_X, WORDS_X, closeName, footPx, linesOf, longName, nameAt, nameNeeds, slipPad, wordsFrom, wordsIn } from "./lay.ts";
 import { forget, measure } from "./measure.ts";
 
 const { initial, fillet } = MANNER.book;
@@ -34,11 +34,15 @@ export function useMeasure(): Measure {
 
 /** The least a sign is painted at (signs/signs.ts). */
 const PAINTED = 18;
-/** The figures that stand whole in `wide`, at `size`: the second goes before the first is touched, then the sign, never the number. */
+const signAt = (size: number): number => Math.max(PAINTED, Math.round(size * 1.02));
+const markWide = (m: CardMark, size: number, glyph: boolean, measure: Measure): number => (glyph && m.glyph !== undefined ? signAt(size) + 2 : 0) + (m.text === undefined ? 0 : measure(m.text, size, "pen"));
+/** The dots of a card that says more, with the gap before them. */
+const moreWide = (size: number): number => size * 1.05;
+/** The figures that stand whole in `wide`, at `size`: the second goes before the first is touched, then the sign, then the dots, never the number. */
 function Figure(props: { readonly face: CardFace; readonly wide: number; readonly size: number; readonly measure: Measure }) {
-  const { size, wide } = props, sign = Math.max(PAINTED, Math.round(size * 1.02)), long = (m: CardMark, glyph: boolean): number => (glyph && m.glyph !== undefined ? sign + 2 : 0) + (m.text === undefined ? 0 : props.measure(m.text, size, "pen"));
-  const more = saysMore(props.face.text), all = (props.face.marks?.[0] ?? []).slice(0, 2), fits = (ms: readonly CardMark[], glyph = true): boolean => ms.reduce((n, m) => n + long(m, glyph), size * 0.4 * (ms.length - 1)) + (more ? size * 0.85 : 0) <= wide;
-  const shown = fits(all) ? all : all.slice(0, 1), signs = shown[0]?.text === undefined || fits(shown);
+  const { size, wide } = props, sign = signAt(size), says = saysMore(props.face.text), all = (props.face.marks?.[0] ?? []).slice(0, 2);
+  const fits = (ms: readonly CardMark[], glyph = true, more = says): boolean => ms.reduce((n, m) => n + markWide(m, size, glyph, props.measure), size * 0.4 * (ms.length - 1)) + (more ? moreWide(size) : 0) <= wide;
+  const shown = fits(all) ? all : all.slice(0, 1), signs = shown[0]?.text === undefined || fits(shown), more = says && fits(shown, signs);
   return (
     <span className="h-figure" data-card-marks="" style={{ fontSize: px(size), gap: px(size * 0.4) }}>
       {shown.map((m, i) => <span key={i}>{signs && m.glyph !== undefined && <Glyph name={m.glyph} size={sign} />}{m.text}</span>)}
@@ -77,8 +81,7 @@ function Bar(props: { readonly face: CardFace; readonly top: number; readonly h:
 
 type EntryProps = {
   readonly face: CardFace; readonly w: number; readonly h: number;
-  readonly written: Written | { readonly form: "phone" };
-  /** The lines the names of a short hand stand on (`namesOn`). */ readonly names?: number;
+  readonly written: Form;
   /** She can play it now. */
   readonly paint: boolean;
   readonly says?: Says | null | undefined;
@@ -101,7 +104,7 @@ export function useCard(face: CardFace) {
 /** A card in its place in the row. */
 export function Entry(props: EntryProps): ReactNode {
   const { face, w, h, written, measure: m } = props, { flying, ...card } = useCard(face), name = nameOf(face);
-  const inside = written.form === "long" ? longIn(name, face, w, written, m) : written.form === "short" ? shortIn(name, w, h, props.names ?? 2, m) : besideIn(name, w, h, written.form === "rows" ? BESIDE.desk : h < 70 ? BESIDE.low : BESIDE.phone, m);
+  const inside = written.form === "long" ? longIn(name, face, w, written, m) : written.form === "close" ? closeIn(name, face, w, h, written, m) : besideIn(name, w, h, written.form === "rows" ? BESIDE.desk : h < 70 ? BESIDE.low : BESIDE.phone, m);
   return (
     <span {...card} className="h-entry" data-card-zone="hand" data-form={written.form} data-paint={props.paint ? "on" : "off"} data-cut={props.cut === true ? "" : undefined} style={{ width: w, height: h, ...(flying ? { visibility: "hidden" } : {}) }}>
       <span className="h-cut" style={{ height: px(inside.foot + 8) }}><Slip /></span>
@@ -122,7 +125,7 @@ type Inside = {
   /** Where it ends. */ readonly foot: number;
 };
 
-function longIn(name: string, face: CardFace, w: number, { px: size, mini }: Extract<Written, { form: "long" }>, m: Measure): Inside {
+function longIn(name: string, face: CardFace, w: number, { px: size, mini }: Extract<Form, { form: "long" }>, m: Measure): Inside {
   const wide = w - WORDS_X, top = (HEAD + mini) * LINE, foot = top + linesOf(face.text, size, wide, "book", m) * LINE;
   return {
     initial: HEAD * LINE - 2, figure: null, foot,
@@ -133,17 +136,16 @@ function longIn(name: string, face: CardFace, w: number, { px: size, mini }: Ext
   };
 }
 
-/** How many lines the names of a short hand stand on: all of them as many as the longest needs, so that every sum stands on one line. */
-export const namesOn = (faces: readonly CardFace[], w: number, m: Measure): number => Math.max(2, ...faces.map((f) => shortName(nameOf(f), w, m).lines));
-
-function shortIn(name: string, w: number, h: number, lines: number, m: Measure): Inside {
-  const initial = 2 * LINE - 4, wide = w - SHORT_X, sum = (2 + lines) * LINE, from = sum + LINE + 6;
+function closeIn(name: string, face: CardFace, w: number, h: number, { px: size, head, whole }: Extract<Form, { form: "close" }>, m: Measure): Inside {
+  const initial = head.beside ? CLOSE_INITIAL : 2 * LINE - 4, left = head.beside ? BESIDE_X : CLOSE_X, wide = w - CLOSE_X, from = wordsFrom(head) * LINE, foot = h - 14;
+  const under = from + (whole ? linesOf(face.text, size, wide, "book", m) : 1) * LINE + (whole ? 9 : 6), drawn = foot - under >= (whole ? 2 : 1) * LINE, end = drawn ? foot : under - 6;
   return {
-    initial, foot: h - 8, words: null,
-    name: { left: SHORT_X, width: wide, top: 2 * LINE + 1, fontSize: px(shortName(name, w, m).px), lineHeight: px(LINE), alignItems: "flex-start" },
-    figure: { at: { left: SHORT_X, top: sum + 2, height: LINE, display: "flex", alignItems: "center" }, wide, size: 20 },
-    mini: h - 14 - from < LINE ? null : { left: SHORT_X, width: wide, top: from, height: h - 14 - from },
-    bar: { left: -7, top: initial, h: h - 8 - initial, k: 0.46 },
+    initial, foot: end + 6,
+    name: { left, width: w - left, fontSize: px(closeName(name, w, head, m).px), ...(head.beside ? { top: 0, height: CLOSE_INITIAL } : { top: HEAD * LINE + 1, lineHeight: px(LINE), alignItems: "flex-start" }) },
+    words: whole ? { left: CLOSE_X, width: wide, top: from + 3, fontSize: px(size), lineHeight: px(LINE) } : null,
+    figure: whole ? null : { at: { left: CLOSE_X, top: from + 2, height: LINE, display: "flex", alignItems: "center" }, wide, size: 20 },
+    mini: drawn ? { left: CLOSE_X, width: wide, top: under, height: foot - under } : null,
+    bar: { left: -7, top: initial, h: end + 6 - initial, k: 0.46 },
   };
 }
 
@@ -161,6 +163,12 @@ function besideIn(name: string, w: number, h: number, by: (typeof BESIDE)[keyof 
     name: { left: 0, width: w, top, fontSize: px(of.px), lineHeight: 1.02, alignItems: "flex-start" },
     mini: h - under < 22 ? null : { left: 0, width: w, top: under + 3, height: h - under - 5 },
   };
+}
+
+/** The narrowest a phone's card stands in: its name on two lines, and beside its initial its first figure, with its sign where there is room for all of them. */
+export function phoneNeeds(face: CardFace, h: number, sign: boolean, measure: Measure): number {
+  const by = h < 70 ? BESIDE.low : BESIDE.phone, first = face.marks?.[0]?.[0];
+  return Math.max(nameNeeds(nameOf(face), by.name.at(-1)!, measure) + 1, Math.ceil(by.initial + 5 + (first === undefined ? 0 : markWide(first, by.sum, sign || first.text === undefined, measure)) + (saysMore(face.text) ? moreWide(by.sum) : 0)));
 }
 
 /** A card taken up: whole, on a piece of the leaf cut out by hand. */

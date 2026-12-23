@@ -87,7 +87,7 @@ export const LIGHT_OPS: Family<"spread" | "reveal" | "lampWalls"> = {
     fire: (op, x) => {
       for (const b of x.reach(op.at, x.end)) x.w.spread[b] = true;
     },
-    words: (op) => (op.at === "next" ? "whatever the next card does to a foe, it does to every foe" : "every card to the right does to every foe whatever it does to one"),
+    words: (op) => (op.at === "next" ? "what the next card does to one foe, it does to all" : "what cards to its right do to one foe, they do to all"),
     // No card that stands holds it: a move's worth is what its Work did, which the leaf already reads.
     worth: () => 0,
     scales: () => [],
@@ -99,7 +99,7 @@ export const LIGHT_OPS: Family<"spread" | "reveal" | "lampWalls"> = {
       x.port.reveal();
       x.port.emit("revealed", x.port.foes().length, { card: x.s.uid, block: x.b });
     },
-    words: () => "every foe's next move shows all fight",
+    words: () => "see every foe's next move, all fight",
     // No card that stands holds it; what a shown move is worth is the next turn's play, which the leaf does not see.
     worth: () => 0,
     scales: () => [],
@@ -132,7 +132,7 @@ export const LIGHT_OPS: Family<"spread" | "reveal" | "lampWalls"> = {
       if (lit > 0) x.port.emit("lamped", lit, { card: x.s.uid, block: x.b });
       for (const wall of walls) if (onCourse(wall) && !x.port.over()) gain(x, wall, each * x.count("light"));
     },
-    words: (op, s) => `walls beside it hold a light while they stand, and gain ${s.n(op.size)} health per light`,
+    words: (op, s) => `walls beside it become lights, and gain ${s.n(op.size)} health per light`,
     // A move: what it did is the Work's, and the leaf prices the lit walls as lights standing (value.ts `lightWorth`).
     worth: () => 0,
     scales: () => [],

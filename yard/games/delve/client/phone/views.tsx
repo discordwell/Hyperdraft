@@ -9,7 +9,7 @@ import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Rect, Size, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { WAY_BACK, saysAttrs } from "../../../../packages/shell/src/page.ts";
-import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { DragLayer } from "../../../../packages/shell/src/ui/DragLayer.tsx";
@@ -46,7 +46,7 @@ import { AddsGold, Crusher, DARK, OPEN_REMOVAL, StallTakeOut, TradeWare, lightOf
 import { dearAttrs } from "../no.ts";
 import { HandedOver, Slot, WaresComeUp, comesUp } from "../stall-moves.tsx";
 import { TRADE } from "../trade.tsx";
-import { faceFor, faceOf, pageObs } from "../table.tsx";
+import { faceOf, pageObs } from "../table.tsx";
 import { DigOnButton, MapOpens, RoomOpens } from "../digon.tsx";
 import { Taken } from "../taken.tsx";
 import { WaitsAhead } from "../waits.tsx";
@@ -375,7 +375,7 @@ function RelicRow(props: { readonly relic: string; readonly name: string; readon
         </span>
       </span>
       {props.k !== null && (
-        <ActionButton actionKey={props.k} tip={tip} moveOn="relic" attrs={{ "data-offered": "" }} style={{ ...at(props.take), minHeight: TAP }}>
+        <ActionButton actionKey={props.k} tip={tip} moveOn="relic" attrs={{ "data-offered": "" }} style={{ ...at(props.take), minHeight: TAP, padding: "0 8px", fontSize: 14 }}>
           Take
         </ActionButton>
       )}
@@ -483,7 +483,7 @@ export function PhoneReward(props: Props) {
         );
       })}
       {waits !== undefined && <div style={{ ...at(rectOf(l, "waits")!), display: "flex", alignItems: "center", justifyContent: "center", ...ON_PLATE, padding: 0 }}><WaitsAhead at={waits} h={30} /></div>}
-      {o.face !== undefined && <DigOnButton face={o.face} k={dig} h={rectOf(l, "dig on")!.h} tight room={won} style={at(rectOf(l, "dig on")!)} />}
+      {o.face !== undefined && <DigOnButton face={o.face} k={dig} form="phone" r={rectOf(l, "dig on")!} />}
       {cards.length > 0 && offer !== null && (
         // Cut only where the row scrolls: a card dealt onto it, or taken off it to the deck, lost its top (2026-12-23).
         <div data-zone="reward" data-glide="" {...OFFERS} style={{ ...at(offer), ...(l.cardsScroll ? { overflowX: "auto", overflowY: "hidden" } : {}) }}>
@@ -595,7 +595,8 @@ function PackTab(props: { readonly change?: Change | undefined; readonly c: Pack
         attrs={{ "data-tip-through": "", "data-pack-card": String(uid), "data-card-uid": String(uid), "data-card-zone": ZONE.hand }}
         style={{ ...CARD_BUTTON, flex: "none", position: "relative", boxSizing: "border-box", width: COL_W, height: PACK_TAB_H, padding: `0 ${worn > 0 ? 5 : 22}px 0 8px`, display: "flex", alignItems: "center", overflow: "hidden", borderRadius: 6, border: "3px solid var(--card-frame)", background: "var(--card)", color: "var(--on-card)", fontSize: 13, lineHeight: 1.15, touchAction: "pan-y", opacity: props.held ? 0.3 : 1, ...cardFrame(card.tier), ...(props.lit || props.picked ? { outline: `${props.picked ? 5 : 3}px solid var(--game-lit)`, outlineOffset: props.picked ? -5 : -3 } : {}) }}
       >
-        <span className="display" style={{ flex: "1 1 0", minWidth: 0 }}>
+        {/* A word of nine letters (LAMPSTONE) ran into its price's arrow at the display face's own spacing. */}
+        <span className="display" style={{ flex: "1 1 0", minWidth: 0, ...(/\S{9}/.test(card.name) ? { letterSpacing: "normal" } : {}) }}>
           {card.name}
         </span>
         {worn > 0 && <AddsGold n={worn} goes style={{ flex: "none", padding: "0 4px", gap: 2 }} />}
@@ -626,7 +627,6 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
   const held = t.inHand;
   const came = useCame(s);
   const lift = useLift(props, s, o.inner);
-  const names = useSnap().shell.settings.labels;
   const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
   const l = phoneTraderLayout(props.box.size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length, pack: s.pack.length, line: t.line ?? "", leftover: s.rest.length });
   const shop = rectOf(l, "shop")!;
@@ -653,11 +653,6 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
         <UnderCart cart={l.cart} h={props.box.size.h - BAR_H} />
         <div data-shelves="" {...OFFERS} style={{ ...at(shop), overflowX: l.shelfScrolls ? "auto" : "visible", overflowY: "hidden" }}>
           <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: l.span, height: 1 }} />
-          {line !== null && (
-            <h2 className="display" style={{ ...at(shift(line, shop)), width: "max-content", zIndex: 1, margin: 0, ...ON_TAG, padding: "0 6px", fontSize: 12, lineHeight: `${line.h}px`, fontWeight: 400, whiteSpace: "nowrap" }}>
-              {t.line}
-            </h2>
-          )}
           {l.caption !== null && (
             <span data-own-caption="" style={{ ...at(shift(l.caption, shop)), fontSize: 12, lineHeight: `${l.caption.h}px`, whiteSpace: "nowrap", textAlign: "center", ...ON_TAG, padding: 0 }}>
               {OWN_CAPTION}
@@ -687,6 +682,12 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
             </div>
           )}
         </div>
+        {/* Over the shelf and not on it: slid along with the wares, "Pick a card to give for it." lost its first words (2026-12-23). */}
+        {line !== null && (
+          <h2 className="display" style={{ ...at(line), width: "max-content", zIndex: 1, margin: 0, ...ON_TAG, padding: "0 6px", fontSize: 12, lineHeight: `${line.h}px`, fontWeight: 400, whiteSpace: "nowrap" }}>
+            {t.line}
+          </h2>
+        )}
         <div data-zone={ZONE.hand} style={{ ...at(pack), overflowY: l.packScrolls ? "auto" : "visible", overflowX: "hidden", display: "flex", flexDirection: "column", gap: PACK_TAB_GAP }}>
           {s.pack.map((c) => (
             <PackTab key={c.uid} c={c} o={o} held={held?.uid === c.uid} lift={lift(c.uid, overTab)} {...t.mine(c.uid)} lit={came.has(c.uid) || t.mine(c.uid).lit} />
@@ -702,7 +703,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
       </div>
       {opened && <StallTakeOut s={s} o={o} top={BAR_H} first={props.model.removes ?? null} send={props.send} />}
       {t.pair}
-      <DragLayer faceOf={(uid) => ((c) => (c === undefined ? null : faceFor(faceOf(c.card, uid, o.inner).face, names)))(s.pack.find((x) => x.uid === uid))} />
+      <DragLayer faceOf={(uid) => ((c) => (c === undefined ? null : faceOf(c.card, uid, o.inner).face))(s.pack.find((x) => x.uid === uid))} />
     </PhonePage>
   );
 }

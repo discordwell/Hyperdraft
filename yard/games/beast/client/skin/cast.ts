@@ -14,6 +14,7 @@ import { ACT_TWO_ELITES } from './elites2.ts';
 import { ACT_THREE_ELITES } from './elites3.ts';
 import { OLD_THINGS } from './old_things.ts';
 import { SIDE_DOOR_FIGURE } from './side_door.ts';
+import { WON, type Won } from './acts.ts';
 import { actGoes, buildHero, type Hero } from './hero.ts';
 import type { Room } from './places.ts';
 import type { Act, Told } from '../../../../packages/shell/src/stage/director.ts';
@@ -64,6 +65,8 @@ export type Figure = {
   readonly plays?: (name: string) => boolean | 'goes';
   /** Whether the Beast is afraid from here on (hero.ts `rest`): told by the fight's stage alone (theatre.tsx), so no picture of him is. */
   readonly fears?: (is: boolean) => void;
+  /** What the Beast does for having won, for as long as the picture he won in stands behind a page (acts.ts `WON`), or null: told by the fight's stage alone. */
+  readonly wins?: (so: Won | null) => void;
   /** Stands another way without being built again: the shell asks as its key changes (cinema/scene.tsx `Cast`). */
   readonly becomes?: (key: string) => boolean;
   /** Looks into the lens (the shell's cinema/sight.ts): only he does. */
@@ -133,6 +136,7 @@ export function makeCast(key: string, close = false): Figure {
   const facing = kind === 'hero' ? 1 : -1;
   let turn = .4;
   let hero: Hero | null = null;
+  let ended: Act | null = null, won: Won | null = null;
   let goes: Goes | null = null;
   // Shut while it sleeps (asked for 2026-12-22; `STANCES.sleeps`). The card that wakes it snaps them open on the frame it
   // lands, wide with fright until he is off it and the flash of the hit is gone, or nobody sees it.
@@ -183,7 +187,7 @@ export function makeCast(key: string, close = false): Figure {
     }
     lids(pair, shut);
     motions.push((time, attack, hit) => {
-      pupils.position.x = -facing * size * (.29 * (hero === null ? lens : sight.lens) + .7 * sight.away);
+      pupils.position.x = -facing * size * (.29 * (hero === null ? lens : Math.max(sight.lens, hero.lens())) + .7 * sight.away);
       brows.visible = pair.visible;
       // Snapped open (`lids`), they neither blink nor squint.
       if (pair.scale.y <= 1) pair.scale.y = ((1 - .95 * Math.max(0, sin(time * 1.64)) ** 130) * (1 - .9 * hit) + attack * .15) * mood.eyes;
@@ -612,7 +616,12 @@ export function makeCast(key: string, close = false): Figure {
       own.copy(head.quaternion);
       if (lens > 0) head.quaternion.slerp(head.parent!.getWorldQuaternion(TURN).invert().multiply(to), lens).multiply(TURN.setFromAxisAngle(ACROSS, -STARTS.head * starts));
     }
-    if (hero !== null) return hero.act(time, act, room);
+    if (hero !== null) {
+      // The act a won fight ends in goes on for as long as its picture stands.
+      if (act !== null) ended = act;
+      else if (won !== null) act = { ...(ended?.name === WON[won] ? ended : { name: WON[won], began: -1, to: null, blows: { landed: 0, of: 0, next: 0 } }), at: 1 };
+      return hero.act(time, act, room);
+    }
     for (const [so, way] of ways) root.position.z -= farBack(so) * into(way, time);
     if (pose !== null) {
       // The shell finds the root as it was built every frame, and brings it home from wherever this leaves it.
@@ -655,7 +664,7 @@ export function makeCast(key: string, close = false): Figure {
     return true;
   };
   const fears = (is: boolean) => { feared = is ? 1 : 0; };
-  if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears };
+  if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; } };
   const looks = (held: number): void => { lens = ways.get('sleeps')?.on === true || mood.down > 0 ? 0 : held; };
   return { root, animate, becomes, lens: looks, plays: foePlays, fears };
 }

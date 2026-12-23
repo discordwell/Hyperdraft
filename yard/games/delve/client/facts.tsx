@@ -33,7 +33,7 @@ import { COURSE_SPAN, dealtHealth, figuresOf, waveFigure, wavesCameIn, wavesComi
 import { GO_ON } from "../mechanics/course/events.ts";
 import { atBunk, nightsAt } from "./bunk.tsx";
 import type { CourseView, DelveEvent, DelveObs, DelveState, Shape } from "./shape.tsx";
-import { COUNTS, DRAWER, PANEL_COUNTS, FRAME, HERO, KEY, VALUE, composeTag, foeFigure, toldFigure } from "./shape.tsx";
+import { COUNTS, DRAWER, PANEL_COUNTS, FRAME, HERO, KEY, VALUE, composeTag, foeFigure, scaleNumber, toldFigure } from "./shape.tsx";
 
 /** A frame's tag that takes a legal action as the frame is placed (`press:<key>`). */
 export const PRESS_TAG = "press";
@@ -118,7 +118,7 @@ export const facts: FactsTable<Shape> = {
     // The blocks no laid card lies on (LN114): a lay takes its card's width of them.
     t[VALUE.free] = turn.course.len - o.row.reduce((n, l) => n + (turn.widths[l.uid] ?? 1), 0);
     // What each card that reads a count reads in the Work as laid (asks T4-drive-op, T4-road-ops, T5-fold-chip).
-    for (const [uid, s] of Object.entries(turn.scales)) t[VALUE.scale(Number(uid))] = s.count;
+    for (const [uid, s] of Object.entries(turn.scales)) t[VALUE.scale(Number(uid))] = scaleNumber(s);
     // A block's fires in the Work as laid: the tier of its last, and how many.
     for (const f of turn.fires) if (f.after !== true) Object.assign(t, { [VALUE.fireTier(f.at)]: f.tier, [VALUE.fireTimes(f.at)]: (t[VALUE.fireTimes(f.at)] ?? 0) + 1 });
     // Wren's tag draws her health as her next turn starts (ADDENDUM-13 item 1).
@@ -296,7 +296,7 @@ function takeKeepsake(s: S): S | null {
   const loudness = (x: (typeof relics)[number]): number => {
     const a = x.action.t === "inner" ? x.action.action : null;
     const says = (a !== null && a.t === "takeRelic" ? game.content.relics[a.relic as keyof typeof game.content.relics]?.says : undefined) ?? "";
-    return (/every Work|level higher/i.test(says) ? 2 : 0) + (/\bring|noise/i.test(says) ? 1 : 0);
+    return (/noise each turn|each turn makes|sizes? bigger/i.test(says) ? 2 : 0) + (/\bring|noise/i.test(says) ? 1 : 0);
   };
   const relic = relics.reduce<(typeof relics)[number] | undefined>((best, x) => (best === undefined || loudness(x) < loudness(best) ? x : best), undefined);
   return relic === undefined ? null : press(s, relic.key);

@@ -24,7 +24,7 @@ import { askStill, askedStill, stillKey, stillSize } from "./skin/stills.ts";
 import type { When } from "./skin/asked.ts";
 import { stallOf } from "./stall.tsx";
 import { handCardOf } from "./table.tsx";
-import { CARD, deskRock } from "./views.tsx";
+import { CARD, OFFERED, deskRock } from "./views.tsx";
 
 /** A card a page offers, and how wide it is laid out there, in the page's px. */
 export type Offered = { readonly card: string; readonly w: number };
@@ -37,7 +37,7 @@ export function offeredOn(o: DelveObs, box: Box): readonly Offered[] {
     const { options } = s.choice, pairs = options.some((f) => f.partner !== undefined);
     const l = phone ? phoneRewardLayout(box.size, { kind: s.opening === true ? "opening" : "fight", cards: options.length, relics: 0, gains: 0, next: false, skip: false, tiles: 0, leftover: 0, relicChars: 0, openingChars: 0, pairs }) : null;
     const pair = l === null ? deskPair(box.size.w) : l.pair;
-    return options.flatMap((f) => (f.partner === undefined || pair === null ? [{ card: f.card, w: l?.face.w ?? CARD.w }] : [{ card: f.card, w: pair.front.w }, { card: f.partner.card, w: pair.behind.w }]));
+    return options.flatMap((f) => (f.partner === undefined || pair === null ? [{ card: f.card, w: l?.face.w ?? OFFERED.laid }] : [{ card: f.card, w: pair.front.w }, { card: f.partner.card, w: pair.behind.w }]));
   }
   const stall = stallOf(o, o.legal);
   if (stall === null) return [];
@@ -64,7 +64,7 @@ export const FIRST_CARDS: readonly string[] = [...new Set([...LESSON_CARDS, ...(
 
 /** What the title and the page a run starts from ask for: the first pages' cards at a hand's size, and then every other card not asked for yet. */
 export function askedFirst(size: Size, px: number): readonly { readonly key: string; readonly when: When }[] {
-  const { w } = handCardOf(size.w, size.h, false), rest = Object.keys(game.content.cards).filter((card) => !FIRST_CARDS.includes(card) && !askedStill(card));
+  const { w } = handCardOf(size.w, size.h), rest = Object.keys(game.content.cards).filter((card) => !FIRST_CARDS.includes(card) && !askedStill(card));
   const at = (when: When) => (card: string) => ({ key: stillAt(card, w, px), when });
   return [...FIRST_CARDS.map(at("next")), ...rest.map(at("later"))];
 }

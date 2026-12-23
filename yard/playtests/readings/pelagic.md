@@ -1,10 +1,10 @@
-# Pelagic: Hard with pairs that meet more often, 23 December 2026 (1b71ca653), read by 13:50 UTC
+# Pelagic: Hard with harder hunts in Act 3 and pairs that meet, 23 December 2026 (61780769c), read by 17:10 UTC
 
-- **A strong human should win about half the runs on Hard.** Our strongest test player, going boldly over the map, won 16 of 30, so 36 to 70 in 100, as on the build before (719ddd158).
-- **A player with a person's habits wins about one run in three:** 11 of 30, so 22 to 54 in 100. It was 8 of the same 30 two builds before. One of its runs found no end within an hour and counts as not won.
-- **They're Not Waving is the hunt to look at.** It ended 3 of the 15 runs of the strongest that met it and takes 22 health, where Act 3's ordinary hunts take 9. The Hairy Crab does most of it, and hits hardest on turn 6.
-- **Bosses end fewer runs than before:** Act 2's two ended 2 of 26 for the strongest, Carmine 2 of 18. Carmine still takes 28 health.
-- **Cold Squid is right now:** 11 health, and it ended 1 of 32 meetings.
-- **The pairs meet twice as often and are still rare.** Once one half was held, the other was shown later in 10 of 33 cases (5 of 31 before). Both halves were held together in 2 of 30 runs, and both were won.
-- **What to change first:** a step off the Hairy Crab. Then make the other half of a pair certain at the next shop or boss, if a pair is to be a plan. None of the seven is too strong when held.
-- How: 60 runs on Hard from the same 30 starts, 30 by each of two test players that see only what a player sees.
+- **A strong human should win about half the runs on Hard.** Our strongest test player, going boldly over the map, won 15 of 30, so 33 to 67 in 100. On the same 30 starts it won 16 on the build before (1b71ca653).
+- **A player with a person's habits wins about one run in four:** 6 of 25, so 11 to 43 in 100. Act 2 ends most of its runs, 13 of the 19 lost, and 8 of those 13 end in Act 2's hard hunts.
+- **Act 3 ends a third of the strong runs that come to it,** 9 of 24. Carmine takes 25 health and ended 4 of 19.
+- **Act 3's five hard hunts take 18 health together, but not evenly.** Four Ribbons takes 32, Eleven Arms 11.
+- **They're Not Waving is mended.** It takes 14 health where it took 22, and it ended 2 of 15.
+- **The pairs meet now.** Once the strongest held one half, it was shown the other in 23 of 37 cases (10 of 33 before). It held both halves in 5 runs and won all 5, too few to call a pair too strong.
+- **What to change first:** a step off Four Ribbons and a step on for Eleven Arms.
+- How: 55 runs on Hard, 30 by one test player and 25 by the other, from the same starts; both see only what a player sees. The player with habits no longer changes its small choices when a card gets other words, so its count here is not to be laid beside older ones.

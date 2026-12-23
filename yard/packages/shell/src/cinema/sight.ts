@@ -39,8 +39,11 @@ export function intoLens(since: number | null): number {
   return ease(at / LENS.turns) * (1 - ease((at - LENS.turns - LENS.holds) / LENS.back));
 }
 
-/** In ms: how long it takes to come up to the lens, when it knocks on it, how long it stays and takes to go; `near`: how much larger it is there. */
-export const TAPS = { comes: 520, at: [820, 1120], knock: 110, stays: 1750, goes: 560, near: 0.6 } as const;
+/**
+ * In ms: how long it takes to come up to the lens, when it knocks on it, how long it stays and takes to go; `near`: how much
+ * larger it is there; `alone`: left untouched so long, it does so once at once.
+ */
+export const TAPS = { alone: 8000, comes: 520, at: [820, 1120], knock: 110, stays: 1750, goes: 560, near: 0.6 } as const;
 
 /**
  * Every fourth look but the first is a closer one: it comes up to the lens and knocks on it twice, as one who wonders
@@ -56,24 +59,56 @@ export function atLens(since: number | null): { readonly near: number; readonly 
   };
 }
 
-/** Tells the first time a pointer is moved or a finger is put down on the page, and each press as it goes down, with what it is on. */
-export function watchSomebody(told: { readonly comes: () => void; readonly press: (x: number, y: number, on: Element) => void }): () => void {
+/** When the first closer look starts, from when it saw somebody. */
+const CLOSER = 2 * LENS.every + LENS.within * chance(2);
+
+/**
+ * When it saw somebody, kept from picture to picture. Left alone on an untouched page it comes up to the lens and knocks
+ * by itself, once, and its looks go on from that one (the coordinator, 2026-12-23: a stranger who touched nothing for 27 s
+ * never saw it; "the first one comes about 9 seconds after the title stands untouched, once, and after that at the pace it
+ * has"). All in ms on the page's clock; `opened`: when it first stood there.
+ */
+export function lookout(opened: number): { readonly comes: (now: number) => void; readonly stirs: (now: number) => void; readonly since: (now: number, idle: boolean) => number | null } {
+  let came: number | null = null, stirred = opened, waits = true;
+  const sinceAt = (now: number): number | null => (came === null ? null : now - came);
+  const looks = (now: number): boolean => intoLens(sinceAt(now)) > 0 || atLens(sinceAt(now)).near > 0;
+  return {
+    // One who comes as it stands at the lens is looked at already.
+    comes: (now) => { if (!looks(now)) came = now; },
+    stirs: (now) => { stirred = now; },
+    since(now, idle) {
+      if (atLens(sinceAt(now)).near > 0) waits = false;
+      if (waits && idle && now - stirred >= TAPS.alone && !looks(now)) [came, waits] = [now - CLOSER, false];
+      return sinceAt(now);
+    },
+  };
+}
+
+/**
+ * Tells the first time a pointer is moved or a finger is put down on the page, and each press as it goes down, with what it
+ * is on; `stirs`: each time anything of the page is touched, a key too.
+ */
+export function watchSomebody(told: { readonly comes: () => void; readonly press: (x: number, y: number, on: Element) => void; readonly stirs?: () => void }): () => void {
   // A page drawn under a pointer at rest is told of it too, so one is moved only once it was somewhere else.
   let first: { readonly x: number; readonly y: number } | null = null, here = false;
   const comes = (): void => { if (!here) { here = true; told.comes(); } };
   const onMove = (e: PointerEvent): void => {
     if (first === null) first = { x: e.clientX, y: e.clientY };
-    else if (e.clientX !== first.x || e.clientY !== first.y) comes();
+    else if (e.clientX !== first.x || e.clientY !== first.y) (first = { x: e.clientX, y: e.clientY }), comes(), told.stirs?.();
   };
+  const onKey = (): void => told.stirs?.();
   const onDown = (e: PointerEvent): void => {
     comes();
+    told.stirs?.();
     if (e.button === 0 && e.target instanceof Element) told.press(e.clientX, e.clientY, e.target);
   };
   const quiet = { capture: true, passive: true } as const;
   window.addEventListener("pointermove", onMove, quiet);
   window.addEventListener("pointerdown", onDown, quiet);
+  window.addEventListener("keydown", onKey, quiet);
   return () => {
     window.removeEventListener("pointermove", onMove, quiet);
     window.removeEventListener("pointerdown", onDown, quiet);
+    window.removeEventListener("keydown", onKey, quiet);
   };
 }
