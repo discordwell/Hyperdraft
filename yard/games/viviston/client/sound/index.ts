@@ -30,6 +30,7 @@ export const SAID: Readonly<Record<Sound, AudioSound>> = Object.fromEntries(
     {
       bus: d.bus, variants: d.takes, ms: d.ms, level: d.level,
       draw: (ctx, take) => {
+        if (early.has(`${id}.${take}`) && stops(ctx)) return lay(`${id}.${take}`, ctx);
         const b = new Bench(ctx, seedOf(id) + take * TAKE);
         d.draw(b, take, body(b, away(ctx, d.ms, 0.72)));
         const use = () => b.wants.forEach((w) => w.use(w.made));
@@ -82,10 +83,10 @@ export type Bed = Place | `${Place}+${1 | 2 | 3}`;
 const named = (place: Place, step: Step): Bed => (step === 0 ? place : `${place}+${step}`);
 
 /**
- * Beds drawn before the first press, which no browser forbids: the page she is met on and the one after it, so that the
- * press is answered at once. Each is let go as the shell takes it.
+ * What is drawn before the first press, which no browser forbids: her hand closing, the page she is met on and the one
+ * after it, so that the press is answered at once. Each is let go as the shell takes it.
  */
-const early = new Map<Bed, Promise<AudioBuffer>>();
+const early = new Map<Bed | `${Sound}.${number}`, Promise<AudioBuffer>>();
 const asked = new Set<Bed>();
 
 type DrawnBed = Extract<AudioBed, { readonly seconds: number }>;
@@ -104,7 +105,12 @@ const BEDS = Object.fromEntries(
 ) as Record<Bed, DrawnBed>;
 
 export async function begin(ids: readonly Bed[] = ["title", "chart.1"]): Promise<void> {
-  const world = browserWorld();
+  const world = browserWorld(), hand = SAID.closes;
+  for (let take = 0; take < hand.variants; take++) {
+    const drawn = world.take(hand, take, RATE);
+    early.set(`closes.${take}`, drawn);
+    await drawn.catch(() => early.delete(`closes.${take}`));
+  }
   for (const id of ids) {
     if (asked.has(id)) continue;
     const drawn = world.loop(BEDS[id], RATE);
@@ -112,7 +118,7 @@ export async function begin(ids: readonly Bed[] = ["title", "chart.1"]): Promise
     await drawn.catch(() => early.delete(id));
   }
 }
-function lay(id: Bed, ctx: OfflineAudioContext): void {
+function lay(id: Bed | `${Sound}.${number}`, ctx: OfflineAudioContext): void {
   const drawn = early.get(id)!;
   early.delete(id);
   void ctx.suspend(0).then(async () => {
@@ -122,7 +128,7 @@ function lay(id: Bed, ctx: OfflineAudioContext): void {
       s.connect(ctx.destination);
       s.start();
     } catch (e) {
-      console.error(`a bed: ${id}: ${String(e)}`);
+      console.error(`drawn early: ${id}: ${String(e)}`);
     } finally {
       void ctx.resume();
     }

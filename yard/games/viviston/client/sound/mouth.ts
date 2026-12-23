@@ -123,6 +123,8 @@ export const sound = {
   grip: (how: Whose = {}): void => theirs("grip", how),
   /** `harm`: what it took off the hull. */
   squeeze: (harm = 6, how: Whose = {}): void => theirs("squeeze", { gain: [-5, -2, 0][size(harm, 5, 12) - 1]!, ...how }),
+  /** It closes on nothing. */
+  closes: (how?: How): void => say("closes", how),
   letGo: (how?: How): void => say("letGo", how),
   // Her wounds. `harm`: the blood it cost.
   wound: (harm = 8, how: How = {}): void => say("wound", { gain: [-6, -2.5, 0][size(harm, 6, 14) - 1]!, dip: harm >= 6 ? 4 : 0, ...how }),

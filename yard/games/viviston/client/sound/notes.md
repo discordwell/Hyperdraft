@@ -31,6 +31,7 @@ Anything else a page says at its moment: `import { sound } from "./sound/mouth.t
 | `sound.grown(share)` | Only to overrule: the beds read how grown she is from her racks and arms. `null`: read it again |
 | `sound.breath()`, `sound.groan()` | Now and then where she is seen close; a groan too as an act begins, or something heavy joins |
 | `sound.arm()`, `sound.letGo()` | An arm goes out; it opens |
+| `sound.closes()` | It closes on nothing, as on the title: drawn before the first press, for it answers it |
 | `sound.grip({ whose })`, `sound.squeeze(harm, { whose })` | It closes on a ship or a wreck; it presses |
 | `sound.wound(harm)`, `sound.shut()`, `sound.seal()` | A wound opens, by the blood it cost; a hand holds it shut; it is sealed, or she is healed |
 | `sound.leaves()`, `sound.rack()`, `sound.tumble()`, `sound.burst(harm)` | A container out of its rack; onto it; thrown; it bursts |

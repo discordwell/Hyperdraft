@@ -16,7 +16,7 @@ const SMALL = 15.5, HANGS = 88, REACHES = 540;
 /** A palm stays so many of its own sizes short of the pointer, open, and shut. Its fingers reach 3.6 beyond its middle. */
 const SHORT = 3, HAS = 0.75, FINGERS = 3.6;
 /** An arm that goes down needs so little room between its root and its palm, one that goes up over her so much: a shorter one would have to begin outside her. */
-const DOWN = 2.7, UP = 4.7;
+const DOWN = 1.3, UP = 4.7;
 /** Another hand must be so much nearer before it takes over. */
 const KEEPS = 70;
 /** After so long without a movement she is curious, and after so long she has had enough. */
@@ -68,12 +68,12 @@ export function roof(room: Room, x: number, off: number): number {
 /** How near a palm of this size may come to its own root in this direction (`dx`, `dy` as from the root, y down). */
 export function nearest(dx: number, dy: number, size: number): number { return size * (DOWN + (UP - DOWN) * ease((0.45 - dy / (Math.hypot(dx, dy) || 1)) / 0.7)); }
 
-/** The palm of a hand of this size that goes after `to`: short of it, on the way from its root. What is too near for that it comes at from the side. */
-export function short(root: Spot, to: Spot, size: number, stays: number, most: number, side: number): Spot {
-  const dx = to.x - root.x, dy = to.y - root.y, far = Math.hypot(dx, dy) || 1, off = stays * size, near = nearest(dx, dy, size);
-  const long = Math.min(most, Math.max(near, far - off)), turn = far - off >= near ? 0 : side * Math.acos(clamp((long * long + far * far - off * off) / (2 * long * far), -1, 1));
-  const c = Math.cos(turn), s = Math.sin(turn), ux = dx / far, uy = dy / far;
-  return { x: root.x + (ux * c - uy * s) * long, y: root.y + (ux * s + uy * c) * long };
+/** The palm of a hand of this size that goes after `to`: short of it, on the way from its root. On what is too near for that it lies. */
+export function short(root: Spot, to: Spot, size: number, stays: number, most: number): Spot {
+  // Right at its shoulder there is no way there: it hangs.
+  const by = to.x - root.x, down = to.y - root.y, hangs = 1.5 * size * (1 - ease(Math.hypot(by, down) / (2.5 * size))), far = Math.hypot(by, down + hangs) || 1, x = by / far, y = (down + hangs) / far;
+  const long = Math.min(most, Math.max(nearest(x, y, size), Math.hypot(by, down) - stays * size));
+  return { x: root.x + x * long, y: root.y + y * long };
 }
 
 export class Hands {
@@ -148,8 +148,9 @@ export class Hands {
     const near = boxes.filter((b) => b.id !== this.last && this.all.some((h) => { const r = roots[h.i]; return r != null && Math.abs(r.x - b.at.x) < 150 * room.k; }));
     if (this.last === "beat" ? near.length === 0 : near.length === 0 || this.chance() < 0.42) { this.last = "beat"; this.says("beat"); this.wait(now); return; }
     const box = near[Math.floor(this.chance() * near.length)]!;
+    // The one that has just room enough to reach it.
     let hand = this.all[0]!, least = Infinity;
-    for (const h of this.all) { const r = roots[h.i]; if (r == null) continue; const far = Math.abs(r.x - box.at.x + 40 * room.k); if (far < least) { least = far; hand = h; } }
+    for (const h of this.all) { const r = roots[h.i]; if (r == null) continue; const dx = box.at.x - r.x, dy = box.at.y - r.y, far = Math.abs(Math.hypot(dx, dy) - nearest(dx, dy, 23 * room.k) - 30 * room.k); if (far < least) { least = far; hand = h; } }
     this.last = box.id; hand.since = now; hand.tx = hand.x; hand.ty = hand.y;
     this.act = { is: "turn", hand, it: { box: box.id, out: 0, roll: 0 }, from: now, said: false };
   }
@@ -171,7 +172,7 @@ export class Hands {
       if (!shuts && rests > 0) { // it feels for what is there
         const a = ease(rests / 0.6); x += 9 * k * a * Math.sin(rests * 2.3); y += 7 * k * a * Math.sin(rests * 3.1 + 1); shut = 0.46 * a * (0.5 - 0.5 * Math.cos(rests * 3.4)) ** 2;
       }
-      const p = short(root, { x, y }, size, shuts ? HAS : SHORT, most, side), over = Math.hypot(x - root.x, y - root.y) - most - 3.4 * size;
+      const p = short(root, { x, y }, size, shuts ? HAS : SHORT, most), over = Math.hypot(x - root.x, y - root.y) - most - 3.4 * size;
       strain = clamp(over / (120 * k)) * (shuts ? 0.3 : 1);
       toX = p.x; toY = p.y; h.onX = x; h.onY = y;
       // It closes round what it has come to, not on the way.
@@ -180,7 +181,7 @@ export class Hands {
     } else if (act !== null) {
       const t = now - act.from, at = boxes().find((b) => b.id === act.it.box)?.at;
       if (at !== undefined) {
-        const has = (t > TAKES && t < PUSHES) || (t > CATCHES && t < CATCHES + 0.3), p = short(root, at, size, 1, REACHES * k, side), flick = ease((t - PUSHES) / 0.12) - ease((t - CATCHES + 0.25) / 0.25);
+        const has = (t > TAKES && t < PUSHES) || (t > CATCHES && t < CATCHES + 0.3), p = short(root, at, size, 1, REACHES * k), flick = ease((t - PUSHES) / 0.12) - ease((t - CATCHES + 0.25) / 0.25);
         near = t < DONE - 0.3 ? 0.5 : 0; stiff = 150; how = 0.85; on = true; shut = has ? 0.85 : 0.15; toX = p.x + 6 * k * side * flick; toY = p.y + 34 * k * flick; h.onX = at.x; h.onY = at.y;
         act.it.out = ease((t - TAKES - 0.08) / 0.3) - ease((t - CATCHES - 0.02) / 0.22);
         // Nothing holds it once it is pushed: it goes round evenly until the hand is there again.

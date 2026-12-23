@@ -20,7 +20,7 @@ const APART = 28;
 
 const heard: Readonly<Record<Said, () => void>> = {
   reach: () => sound.arm({ gain: -14, rate: 1.25 }),
-  shut: () => sound.grip({ gain: -3 }),
+  shut: () => sound.closes(),
   open: () => sound.letGo({ gain: -9 }),
   turn: () => { sound.leaves({ gain: -9 }); sound.rack({ gain: -9, after: 1450 }); },
   beat: () => { void her()?.tell({ beats: true }); sound.groan({ gain: -10, after: 250 }); },
@@ -29,12 +29,12 @@ const heard: Readonly<Record<Said, () => void>> = {
 /** `long`: how long she is, in the window's pixels. `boxes`: how many racks she has. */
 export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly string[]; readonly long: number; readonly racks: number }): ReactNode {
   useEffect(() => {
-    const host = under().front, arms = body.arms(host), calm = still(), k = long / 1624;
+    const host = under().front, arms = body.arms(host), calm = still() || turning() === 0, k = long / 1624;
     const hands = new Hands(kinds.length, Math.random, (what) => heard[what]());
     // Beside a finger a hand has to be large enough to be seen.
     const large = Math.max(31 * k, 17);
     let room: Room = { k, large, above: [], below: [] }, pressable: readonly Clear[] = [], size = "", frame = 0, last = 0, moved = -1e6, here = false, folded = false;
-    let at: { x: number; y: number } | null = null, down = false, theirs = false;
+    let at: { x: number; y: number } | null = null, down = false, seen = true, theirs = false;
 
     /** Where the page's words and buttons are: read when they may have changed, never while something moves. */
     const read = (): void => {
@@ -50,10 +50,12 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
     const press = (e: PointerEvent): void => {
       read();
       if (e.button !== 0 || !(e.target instanceof Element) || e.target.closest(THEIRS) !== null) return;
-      at = { x: e.clientX, y: e.clientY }; down = true; theirs = false; moved = performance.now();
+      at = { x: e.clientX, y: e.clientY }; down = true; seen = false; theirs = false; moved = performance.now();
     };
-    const lift = (e: PointerEvent): void => { if (!down) return; down = false; moved = performance.now(); if (e.pointerType !== "mouse") away(); };
     const away = (): void => { at = null; };
+    // However short a press is, one picture has it.
+    const lift = (e: PointerEvent): void => { if (!down) return; const ends = (): void => { down = false; moved = performance.now(); if (e.pointerType !== "mouse") away(); }; if (seen) ends(); else then = ends; };
+    let then: (() => void) | null = null;
 
     const roots: (Root | null)[] = kinds.map(() => null), seats = kinds.map((): number | null => null);
     const boxes = Array.from({ length: racks }, (_, i) => `box:${i}`);
@@ -76,6 +78,7 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
       }
       const free = at !== null && !theirs && !calm && (down || !beside(at.x, at.y)) ? at : null;
       hands.step(t / 1000, dt, roots, room, { at: free, down, quiet: calm ? 0 : (performance.now() - moved) / 1000 }, where);
+      seen = true; then?.(); then = null;
       const it = hands.handled;
       if (it !== null) { Object.assign(told, it); void ship.tell({ handled: told }); } else if (told.box !== "") { void ship.tell({ handled: { box: told.box, out: 0, roll: 0 } }); told.box = ""; }
       const list: Reach[] = [];
