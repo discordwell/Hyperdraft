@@ -46,13 +46,22 @@ export function mountTable(root, toy, words = {}, given = {}) {
   let away = [] // who gets away when the time is up, and how near it was
   function begin(state = null, grid = choice.grid, by = null) {
     his = null // what the state says: a fight taken up again after he had given his orders stood with "0" at his name (23 December)
-    if (road?.begins()) trip = null
+    const ran = road?.begins() ? road.had() : null; if (ran) trip = null
     losses = []; away = []
     choice.grid = grid; guide = by; root.classList.toggle('guided', !!by); lifted = drag = null
     if (toy.make && rules.GRID !== choice.grid) rules = toy.make(choice.grid)
     S = state ?? rules.start(choice.seed, choice.lineup, choice.hard, choice.deck); past = []; standing = []; panel.hidden = true; film++; busy = false; root.classList.remove('playing'); ahead = guide || rules.see(S).turn > 1 ? null : rules.dread?.(S)
-    if (!guide) tape = [{ key: null, state: S }]
+    if (!guide) tape = [{ key: null, state: S }]; if (!guide && ran?.length) recall(ran)
     V = rules.see(S); hull = V.me.hull; his = V.him?.hull; const [w, h] = V.size ?? [14, 10]; gaze = hot = null; if (rules.OPEN) sc.open(rules.GRID, wide ? [...rules.OPEN.slice(0, 2), LOW] : rules.OPEN); else sc.field(rules.GRID, w, h, rules.TURNS); layout(); refresh(); frame(V, F); sc.settle(bodies(V)); const mine = film, says = thinks(); if (says) { busy = true; void says.then(() => { if (film === mine) finish(true) }) } draw()
+  }
+  /** A fight of the run that is taken up again: its orders so far, and those of this turn can be taken back as before. */
+  function recall(all) {
+    tape = all.map(({ key, state }) => ({ key, state })); const now = S
+    for (const [i, { key, events }] of all.entries()) {
+      if (!key) continue; if (key === 'end' || key.startsWith('his') || events.some((e) => e.t === 'draw')) { past = []; continue }
+      S = all[i - 1].state; V = rules.see(S); const a = rules.legal(S).find((k) => k.key === key) ?? sending(key, true); if (a) past.push({ S, row: (V.hand ?? []).map(({ id, uid }) => ({ id, uid })), text: name(a), ship: a.ship })
+    }
+    S = now
   }
   let mind = null // the captain on the other side orders first: his orders, while he thinks. `options.captain(state)` gives their key, or the rules have one of their own
   function thinks() {
