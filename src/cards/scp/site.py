@@ -35,7 +35,7 @@ SITES = [
     _deck("blackfiles", "The Black Files", G.VALE, "Half of what lies here is a lie, and every lie opened pays for the next door.",
           mirror=2, saint=2, knife=2, rain=1, static=1,
           vault=1, rook=2, lowalarm=2, siren=1, theater=2, desk=1, hallway=1,
-          archivist=2, theatre=1, broadcast=1, relocation=2, drill=1, coverstory=1, answerbox=2, ghost=1, portrait=1),
+          archivist=2, theatre=1, broadcast=1, relocation=2, coverstory=2, answerbox=2, ghost=1, portrait=1),
     _deck("nightshift", "The Night Shift", G.REM, "Small monsters in every cell, and every break-in warms the rest.",
           colony=4, mold=3, knife=3, static=1, moon=1,
           lattice=3, labyrinth=3, hallway=1, desk=1,
