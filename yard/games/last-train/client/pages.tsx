@@ -884,7 +884,7 @@ const SHED_REST = 240;
 
 /**
  * The shed's cards laid in the page's width: each card as it is, the arrow, and a pile of `copies` copies worked on. They are
- * read word by word, so where few rows leave the page room they stand as large as a card a fight pays. Regression (a player's
+ * read word by word, so where few rows leave the page room they stand as large as a card in the shop. Regression (a player's
  * three runs, 2026-12-23): two rows of them were drawn at the hand's size, their words 11 px, with half the page empty.
  */
 export function shedRows(box: DesignBox, copies: readonly number[]): Laid {
@@ -896,7 +896,7 @@ export function shedRows(box: DesignBox, copies: readonly number[]): Laid {
     SHED_PAIRS,
     SHED_GAP,
     SHED_ROW_GAP,
-    Math.max(SLOT.w, Math.min(CARD.w, Math.floor(tall / FACE_RATIO))),
+    Math.max(SLOT.w, Math.min(OFFER_FACE.card.w, Math.floor(tall / FACE_RATIO))),
   );
 }
 
