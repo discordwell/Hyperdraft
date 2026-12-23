@@ -22,7 +22,7 @@ import type { ClientProfile } from "./profile.ts";
 import type { RunEnd } from "./past.ts";
 import { afterRunEnded, beaterOf } from "./profile.ts";
 import type { CaseReceipt } from "./receipt.ts";
-import { receiptOf } from "./receipt.ts";
+import { findSettled, receiptOf } from "./receipt.ts";
 import type { Envelope, KeyValueStore } from "./save.ts";
 import { envelopeOf, writeSave } from "./save.ts";
 import { isUndoable } from "./undo.ts";
@@ -387,6 +387,9 @@ export class Session {
     if (undoable) this.undoStack.push({ state: this.state, obs: before, journal: this.journal.length, receipt: this.receipt });
     else this.undoStack.length = 0;
     if (receipt !== null) this.receipt = receipt;
+    // The piece a full kit left behind, picked after the case closed: the slip says it over the choices still to come.
+    const settled = legal.action.t === "leavePiece" ? findSettled(r.events) : null;
+    if (settled !== null && this.receipt !== null) this.receipt = { ...this.receipt, find: settled };
     const ended = hasRunEnded(r.events);
     if (ended !== null && this.mode === "run") this.profile = afterRunEnded(this.profile, r.state, ended, beaterOf(this.state, r.events, (id) => this.game.content.enemies[id as EnemyId]!.name));
     this.state = r.state;

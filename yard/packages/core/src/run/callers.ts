@@ -162,7 +162,7 @@ export function give(sim: Sim, id: string, g: CallerGift): readonly RewardRoll[]
     sim.log.emit({ e: "cardGained", card: createCard(run, g.card, tier, "run", gainPlace(sim.state)), def: g.card, tier, lifetime: "run" });
   } else if ("betters" in g) for (const c of upgradable(sim.game, run).filter((x) => g.betters.includes(x.card))) raiseTier(sim, c.uid);
   else if ("waits" in g) run.leads = run.leads.map((l) => ({ ...l, lastDay: lastOpenDay(sim.game, run, l.lastDay + g.waits) }));
-  else if ("piece" in g) dealFindOf(sim, found(pieceFor(run, g.piece)), gainGold);
+  else if ("piece" in g) return dealFindOf(sim, found(pieceFor(run, g.piece)), gainGold);
   else if ("work" in g) return [{ choice: "deck", does: g.work, n: g.n ?? 1 }];
   else if ("leftBehind" in g) {
     const key = rngKeys.caller(id, g.leftBehind);
