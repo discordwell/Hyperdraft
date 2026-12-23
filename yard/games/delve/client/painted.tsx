@@ -16,7 +16,7 @@ const made = new Map<string, { readonly of: string; readonly raster: Raster }>()
 /** The picture on its way in each region, a part at a time, and who waits for it. */
 const making = new Map<string, { readonly of: string; late: number; stop: () => void; readonly waits: Set<(r: Raster) => void> }>();
 
-type Picture = { readonly region: string; readonly of: string; readonly parts: () => Generator<void, Raster> };
+export type Picture = { readonly region: string; readonly of: string; readonly parts: () => Generator<void, Raster> };
 
 /** Draws a picture in idle moments, or goes on with it where it is on its way; one of something else in its region is given up. */
 function draw({ region, of, parts }: Picture, late: number) {
@@ -75,6 +75,9 @@ function whenMade(p: Picture, then: (r: Raster) => void): () => void {
 export function paintAhead(p: Picture): void {
   if (made.get(p.region)?.of !== p.of) draw(p, LATE.ahead);
 }
+
+/** Whether a page's picture is there to be shown in its first frame. */
+export const isPainted = ({ region, of }: Pick<Picture, "region" | "of">): boolean => made.get(region)?.of === of;
 
 /** A picture's rows of cells, about: one cell is a whole number of the screen's own pixels. A cell, in design px. */
 export const cellOf = (h: number, px: number, rows: number): number => Math.max(1, Math.round((h * px) / rows)) / px;

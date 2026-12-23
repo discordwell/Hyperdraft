@@ -66,6 +66,10 @@ export function seatOf(f: Frame, act: number, row: number): Seat {
 
 /** The shaft that comes down from the height `from` into an act's first hollow, at its outer edge. */
 const shaftInto = (s: Seat, act: number, from: number): Seat => ({ x: goesRight(act) ? s.x : s.x + s.w - 2 * B, y: s.y + s.h - B, w: 2 * B, h: from - s.y - s.h + 2 * B });
+/** How far across the shaft's mouth by the house lies, for a run whose way it draws. */
+export function mouthOf(f: Frame, { hollows: [first] }: Dug): number {
+  return first === undefined ? 0 : shaftInto(seatOf(f, first.act, first.row), first.act, 0).x;
+}
 /** The low way from a stop to the next of its act. */
 function wayTo(a: Seat, b: Seat): Seat {
   const left = a.x < b.x ? a : b, right = a.x < b.x ? b : a, low = Math.min(a.y, b.y);
@@ -136,9 +140,28 @@ function health(r: Raster, f: Frame, dug: Dug, seats: readonly Seat[], top: numb
 }
 
 /** How high the grass is at a column: the hill falls away to the right as the first gallery does. */
-function grassAt(f: Frame, x: number): number {
+export function grassAt(f: Frame, x: number): number {
   const { top, high } = bandOf(f, 0), u = Math.max(0, Math.min(1, (x / f.w - 0.22) / 0.5));
   return grid(top) - grid(high * 0.22 * u * u * (3 - 2 * u));
+}
+
+/** Her house by the shaft's mouth and the lamp beside it; how large they are drawn. */
+function* herHouse(r: Raster, f: Frame, lit: boolean): Generator<void, number> {
+  const u = Math.max(1, Math.round(f.sky / 48)), home = grid(f.w * 0.04) + 2 * B, top = grassAt(f, 0) + 2;
+  // 2026-12-23, as asked of a lost run: "Lamp and windows out."
+  house(r, home + 10 * u, top, 6, u, lit);
+  yield;
+  lampPost(r, home + 46 * u, top, 6, u, lit);
+  return u;
+}
+
+/** Her house with its windows and its lamp lit, and the grass in their light, to lie over a lost run's picture (2026-12-23, as asked: "DEFEND THE HOUSE AGAIN lights them"). Its left and foot are the picture's. */
+export function litHouse(f: Frame): Raster {
+  const u = Math.max(1, Math.round(f.sky / 48)), home = grid(f.w * 0.04) + 2 * B, r = new Raster(Math.min(f.w, home + 74 * u), f.h);
+  for (const [at, wide] of [[16, 17], [46, 24]] as const) r.lamp(home + at * u, grassAt(f, 0) + 5 * u, 2, wide * u, 4);
+  for (let x = home + 6; x < r.w - 6; x += 6) r.box(x, grassAt(f, x + 3) - 2, -1, 6, 4, DEEP + 20, I.turf, "leaf", -1, noise(x, 31));
+  for (const _ of herHouse(r, f, true));
+  return r;
 }
 
 /** The picture, a part at each step. */
@@ -195,12 +218,8 @@ export function* lastDig(f: Frame, dug: Dug): Generator<void, Raster> {
     for (const a of [2, 9]) r.box(way.x + a, floor, 5, 1, high, 2, I.oak, "grain");
     for (let y = floor + 3; y < floor + high - 1; y += 5) r.box(way.x + 2, y, 4, 8, 1, 2, I.ash, "grain", 1);
   }
-  const u = Math.max(1, Math.round(f.sky / 48)), home = grid(w * 0.04) + 2 * B;
   if (mouth !== undefined) for (const side of [0, 1]) for (let i = 0; i < 2; i++) r.box(mouth.x + (side ? 2 * B - i : i - 7), top + 1 + i * 4, -1, 7, 4, 8, I.stone, "rock", -i, i + side);
-  // 2026-12-23, as asked of a lost run: "Lamp and windows out."
-  house(r, home + 10 * u, top + 2, 6, u, dug.won);
-  yield;
-  lampPost(r, home + 46 * u, top + 2, 6, u, dug.won);
+  const u = yield* herHouse(r, f, dug.won);
   for (const [i, a] of [0.93, 0.965, 0.99].entries()) fir(r, Math.round(w * a), grassAt(f, w * a) + 1, 10, u + (i % 2), i, dug.won ? 0 : -2);
   yield;
   // Each hollow's floor and what is in it.
