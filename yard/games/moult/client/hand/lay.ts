@@ -46,6 +46,24 @@ export function nameAt(name: string, wide: number, lines: number, sizes: readonl
   return sizes.map(at).find((n) => n.lines <= lines) ?? at(sizes.at(-1)!);
 }
 
+/** The narrowest a name stands on two lines in, each word whole. */
+export function nameNeeds(name: string, px: number, measure: Measure): number {
+  const words = name.split(" "), wide = (of: readonly string[]): number => (of.length === 0 ? 0 : measure(of.join(" "), px, "pen"));
+  return Math.ceil(Math.min(...words.map((_, k) => Math.max(wide(words.slice(0, k + 1)), wide(words.slice(k + 1))))));
+}
+/** So much room shared out: alike to all, but none gets less than it needs while there is enough; with too little each gives up its share of what it needs over `least`. */
+export function shareOut(room: number, needs: readonly number[], least: number): readonly number[] {
+  const all = needs.reduce((n, w) => n + w, 0), bare = least * needs.length;
+  if (all >= room) return needs.map((w) => least + ((w - least) * (room - bare)) / Math.max(1, all - bare));
+  let alike = room / Math.max(1, needs.length);
+  // Whoever needs more than its share takes that, and what is left is shared by the others.
+  for (let over = needs.filter((w) => w > alike), was = -1; over.length !== was; over = needs.filter((w) => w > alike)) {
+    was = over.length;
+    alike = (room - over.reduce((n, w) => n + w, 0)) / Math.max(1, needs.length - over.length);
+  }
+  return needs.map((w) => Math.max(w, alike));
+}
+
 export type Written = { readonly form: "long"; /** The size of its words, px. */ readonly px: number; /** How many lines its miniature stands on. */ readonly mini: number } | { readonly form: "short" | "rows" };
 type Says = { readonly title: string; readonly text: string };
 

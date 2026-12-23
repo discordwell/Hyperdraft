@@ -14,6 +14,8 @@ import { type Form, boxFor } from "../../../../packages/shell/src/layout/screens
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import type { Measure } from "../hand/lay.ts";
+import { phoneNeeds } from "../hand/Entry.tsx";
 import { LINE, NAME_PX, WORDS_PX, entrySpots, longName, nameAt, shortName, written } from "../hand/lay.ts";
 import { measure } from "../hand/measure.ts";
 import client from "../index.tsx";
@@ -83,6 +85,26 @@ describe("how a hand is written", () => {
     for (const s of spots) expect(Math.min(s.w, s.h)).toBeGreaterThanOrEqual(44);
     // Under the initial: 22 px of it where there are two rows, 35 where there is one.
     for (const c of ALL) expect((spots[0]!.h < 70 ? 22 : 35) + nameAt(c.name, spots[0]!.w, 2, [14], measure).lines * 14 * 1.02, c.name).toBeLessThanOrEqual(spots[0]!.h);
+  });
+});
+
+// A name of three lines lay under the initial of the row below it, and "2x33 ..." ran into the next card's (2026-12-23).
+describe.each([["844 by 390", 552, 101], ["740 by 360", 448, 94]] as const)("a phone's hand at %s", (_, w, h) => {
+  /** Letters as wide as the book's pen has them at the most. */
+  const wide: Measure = (text, px) => text.length * px * 0.6;
+  const faces = ALL.map((c) => { const f = faceOf(handOf([c.id], 5)[0]!); return { ...f, title: `${f.title}+` }; });
+  it.each([5, 6, 7, 8, 9, 10])("gives each of %i cards the room its name and its sum need, and none less than a thumb's", (n) => {
+    for (let k = 0; k < faces.length; k++) {
+      const hand = Array.from({ length: n }, (_x, i) => faces[(k * 7 + i * 5) % faces.length]!), needs = (high: number, sign: boolean) => hand.map((f) => phoneNeeds(f, high, sign, wide)), spots = phoneSpots(n, { x: 0, y: 0, w, h }, needs);
+      const least = needs(spots[0]!.h, false), above = spots.filter((s) => s.y === spots[0]!.y).length, columns = Array.from({ length: above }, (_x, i) => Math.max(least[i]!, least[i + above] ?? 0));
+      const fits = columns.reduce((a, b) => a + b, 0) + 10 * (above - 1) <= w;
+      for (const [i, s] of spots.entries()) {
+        expect(s.w).toBeGreaterThanOrEqual(44);
+        expect(s.x + s.w).toBeLessThanOrEqual(w);
+        if (fits) expect(s.w, hand[i]!.title).toBeGreaterThanOrEqual(Math.floor(least[i]!));
+        if (i + 1 < above) expect(s.x + s.w).toBeLessThan(spots[i + 1]!.x);
+      }
+    }
   });
 });
 
