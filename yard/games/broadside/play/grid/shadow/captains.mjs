@@ -49,8 +49,8 @@ export const CAPTAINS = [[
     does: 'He waits behind rubble with mines before it, and comes out as you go by.',
     asks: 'He waits behind rubble with mines before it, and comes out as you go by. Keep straight on: he has to come out to you.',
     deck: [...n(3, 'mine', 'corvette'), ...n(2, 'grapple', 'gun'), ...n(1, 'drones', 'spread', 'layer')] },
-  { id: 'carrier', name: 'The Carrier', hull: 13, parts: ['catapult', 'bunkers', 'patrol', 'escort'] /* the lead, 23 December: about 2.5 to 3 for the end of act 1, "by what he brings: his flights out as the match begins … or a ship that guards him, and he shows it"; 2.4 of 12 where he cost 1.2, the Escort still a Corvette */, temper: like('hangar'), far: 2, at: [14, -9, 0], rubble: [...rock(6, 5), ...rock(4, -7)], stays: 1, last: LAST, foes: [[0, 'screen', 11, -6, 2], [0, 'screen', 15, -6, 2]],
-    does: 'Two Shield Ships stand between you and him, and a Frigate and Fighters are already out.',
+  { id: 'carrier', name: 'The Carrier', hull: 13, parts: ['catapult', 'bunkers', 'patrol'] /* the lead, 23 December: about 2.5 to 3 for the end of act 1, "by what he brings: his flights out as the match begins", and he shows it. 3.7 of 12 on decks where he costs 2.9 without the Patrol; with a Frigate besides 4.5, "take back about half of what he grew" */, temper: like('hangar'), far: 2, at: [14, -9, 0], rubble: [...rock(6, 5), ...rock(4, -7)], stays: 1, last: LAST, foes: [[0, 'screen', 11, -6, 2], [0, 'screen', 15, -6, 2]],
+    does: 'Two Shield Ships stand between you and him, and Fighters are already out.',
     asks: 'Two Shield Ships stand between you and him, and what you fire ends there. Go through them with your bow, or come round from his other side.',
     deck: [...n(4, 'bombers'), ...n(3, 'fighters'), ...n(2, 'drones', 'guard', 'scramble'), 'tender'] },
 ], [
@@ -81,10 +81,10 @@ export const CAPTAINS = [[
     does: 'A Frigate and a Destroyer go before his bow, and nothing guards his back.',
     asks: 'A Frigate and a Destroyer go before his bow, and nothing guards his back: get behind him.',
     deck: [...n(2, 'frigate', 'corvette', 'tender', 'ahead2', 'torpedo'), ...n(1, 'destroyer', 'grapple', 'tug2')] },
-  { id: 'salvo', name: 'The Salvo', hull: 16, parts: ['telegraph', 'bowTugs'], temper: like('salvo', { salvo: 10, alone: -7 }), far: 3, at: [16, -10, 2], rubble: [...rock(4, -6), ...rock(9, -9), ...rock(13, -4)], drift: 'starboard', stays: 1, last: LAST, foes: [[0, 'torpedoBoat', 5, 8], [0, 'torpedoBoat', 10, 8]],
+  { id: 'salvo', name: 'The Salvo', hull: 16, parts: ['magazine', 'telegraph'], temper: like('salvo', { salvo: 10, alone: -7 }), far: 3, at: [16, -10, 2], rubble: [...rock(4, -6), ...rock(9, -9), ...rock(13, -4)], drift: 'starboard', stays: 1, last: LAST, foes: [[0, 'torpedoBoat', 5, 8], [0, 'torpedoBoat', 10, 8]],
     does: 'He sends all of it in one turn from one side, and two Launchers send from the other.',
     asks: 'He sends from one side, all of it in one turn, and two Launchers send from the other. Do not stay between them: your bow can look at one side only.',
-    deck: [...n(3, 'torpedo', 'slow'), ...n(2, 'rerun', 'bombers2', 'corvette2'), ...n(1, 'spread2', 'guard2', 'destroyer')] /* plain torpedoes and no Magazine since a drilled one turns (23 December): with those a deck of the middle of act 2 won 8 of 100 against him where it had won 45; now 40, with 12 hull */ },
+    deck: [...n(3, 'torpedo2', 'slow2'), ...n(2, 'rerun', 'bombers2', 'corvette2'), ...n(1, 'spread2', 'guard2', 'destroyer', 'grapple2')] },
 ], [
   // ------------------------------------------------ act 3: five with a deck that is whole
   { id: 'twice', name: 'Twice Over', hull: 15, parts: ['deck2', 'catapult', 'rail', 'patrol'], temper: like('hangar', { near: 9, hunt: 1.6, care: 11, wish: { guarded: 10 } }), far: 3, at: [20, -9, 2], mass: [11, -5],
@@ -103,7 +103,7 @@ export const CAPTAINS = [[
     ...comes(5, like('wall', { near: 5, pull: 3, care: 9, guns: 4, bow: 0, stern: 14, ram: 20, wish: { along: 18, fast: 6 } })),
     does: 'He goes past you fast, with all he has, and then he comes round.',
     asks: 'He goes past you fast with all he has, and from turn five on he comes round. Hit him as he goes by, and have something left for when he is back.',
-    deck: [...n(3, 'torpedo', 'corvette2', 'guard2'), ...n(2, 'gun2'), ...n(1, 'destroyer', 'ahead2', 'slow')] /* plain torpedoes since a drilled one turns (23 December) */ },
+    deck: [...n(3, 'torpedo2', 'corvette2', 'guard2'), ...n(2, 'gun2'), ...n(1, 'destroyer', 'ahead2', 'slow2')] },
   { id: 'closing', name: 'Closing In', hull: 9, parts: ['bowTugs', 'rack', 'rail', 'deck2'], temper: like('hunter', { near: 4, pull: 3, hunt: 2, ships: 1.4, guns: 2, stern: 14, wish: { along: 18, mined: 8, closed: 6 } }), far: 3, at: [17, -11, 2], mass: [8, -6],
     does: 'He never lets you get further away, and takes your ways one after the other.',
     asks: 'He never lets you get further away, and his mines and Frigates take your ways one after the other: break out while there is one left.',
