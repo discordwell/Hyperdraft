@@ -61,7 +61,11 @@ export function useHandOn() {
       row,
       at,
       way: madeWay(row, at),
-      under: (e, finger) => (finger ? touched(e) : zone.current === null ? null : (cards[onAt(row, along(zone.current, e.clientX))] ?? null)),
+      // By the row as the pointer's last move left it, which a press that comes with that move meets before it is drawn.
+      under: (e, finger) => {
+        const now = laid.current ?? row;
+        return finger ? touched(e) : zone.current === null ? null : (now.uids[onAt(now, along(zone.current, e.clientX))] ?? null);
+      },
     };
     shown.current = lies;
     return lies;
