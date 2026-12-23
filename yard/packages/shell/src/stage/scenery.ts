@@ -41,6 +41,10 @@ export type Carry = {
   readonly breathes: boolean;
   /** Its value, 1 as drawn. */
   readonly value: number;
+  /** Whether the scenery's copy leaves the shell's figure visible. Omitted keeps the figure visible. */
+  readonly visible?: boolean;
+  /** A temporary vertical scale around the feet, such as a carriage's spring squash on landing. */
+  readonly squash?: number;
   /** The pose it is drawn in while it does nothing else (a dog's stride at its longest): one it has a drawing of. */
   readonly pose?: string;
   /** Px that drawing is moved over, right, so its body lies where the rest's does; its shadow stays. Only while it is the one drawn. */

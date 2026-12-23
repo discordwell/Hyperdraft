@@ -447,9 +447,11 @@ export class Effects {
         // Over the figure where its numbers are: one that has just run off left its plate where it was. A mark a game puts
         // off the page hides the numbers alone.
         const born = this.locate(attrIs(ATTR.numbersOf, b.who));
-        const plate = born !== null && born.x + born.w > 0 ? born : this.locate(attrIs(ATTR.plateOf, b.who));
+        const standing = b.where === "head" ? this.stands(b.who) : null;
+        const plate = standing === null && b.where !== "head" ? (born !== null && born.x + born.w > 0 ? born : this.locate(attrIs(ATTR.plateOf, b.who))) : standing;
         if (plate === null) return;
-        this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: plate, from: t0, until: t0 + Math.max(dur, STAMP_MS) });
+        const at = b.where === "head" ? { ...plate, y: plate.y - plate.h * 0.22 } : plate;
+        this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at, from: t0, until: t0 + Math.max(dur, STAMP_MS) });
         return;
       }
       default:

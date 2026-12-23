@@ -411,7 +411,9 @@ describe("an attack", () => {
     const lively = blow(CLASSES[2]!, { level: "lively" });
     expect(lively.d.punchAt(lively.t)).toBeCloseTo(-CLASS.heavy.punch * 1.8, 5);
     const twelve = blow(CLASSES[1]!, { amount: 12 });
-    expect(twelve.d.punchAt(twelve.t)).toBeCloseTo(-4, 5);
+    expect(twelve.d.punchAt(twelve.t)).toBe(0);
+    const fourteen = blow(CLASSES[1]!, { amount: 14 });
+    expect(fourteen.d.punchAt(fourteen.t)).toBe(0);
     const man = blow(CLASSES[1]!, { amount: 7 });
     expect(man.d.punchAt(man.t)).toBe(0);
   });
@@ -540,7 +542,17 @@ describe("a hit taken", () => {
     expect(Math.abs(look(light, "hero", 500).skew)).toBeGreaterThan(4.5 * DEG);
     const star = light.fx.find((f) => f.kind === "impact") as { size: number; t1: number; t0: number };
     expect(star.size).toBeGreaterThan(24);
-    expect(star.t1 - star.t0).toBeGreaterThanOrEqual(200);
+    expect(star.t1 - star.t0).toBeGreaterThanOrEqual(130);
+    expect(star.t1 - star.t0).toBeLessThanOrEqual(200);
+  });
+
+  it("steps the contact star through scratch, hit, heavy and crushing sizes", () => {
+    const sizes = [2, 6, 25, 60].map((amount) => {
+      const d = stage([{ id: "e1" }]);
+      d.beat(hit("hero", amount), 100, 300);
+      return (d.fx.find((f) => f.kind === "impact") as { readonly size: number }).size;
+    });
+    expect(sizes).toEqual([22, 30, 55, 90]);
   });
 
   // Regression (the first game's art top-up 5): a squash cut in on the change back to idle was a 10 px drop of the head
@@ -687,6 +699,13 @@ describe("a hit taken", () => {
     // A status lost moves nothing.
     d.beat({ beat: "status", who: "e1", glyph: "mark", delta: -1 }, 1000, 460);
     expect(rig(d, "e1").knock.at(1180)).toBe(0);
+  });
+
+  it("lets a scratch nudge without cutting the struck figure to its hurt pose", () => {
+    const d = stage([{ id: "e1" }]);
+    d.beat({ beat: "hit", who: "e1", amount: 2, blocked: false, by: null, force: 0, reaction: "nudge" }, 100, 180);
+    expect(rig(d, "e1").pose.at(100)).toBe("idle");
+    expect(rig(d, "e1").knock.at(100)).toBeGreaterThan(0);
   });
 
   it("walks each class in from its edge with its own stride and lands it with a settle", () => {

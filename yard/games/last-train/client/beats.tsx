@@ -35,6 +35,8 @@ import type { Sound } from "./audio.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { RUN } from "./sheet/layout.ts";
 import { BLOCK, FIG, WIDE_STOP_MS, ZONE, cardKind, isTakes, troubleOf } from "./shape.tsx";
+import { blowOf } from "./rail/blow.ts";
+import { projectileFamilyOf } from "./rail/strike.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type Mech = Extract<GameEvent, { readonly e: "mech" }>;
@@ -80,11 +82,14 @@ function swingOf(foe: EnemyView): Swing {
 /** Every event of a block, depth first; `skip` leaves out the blocks it names (a car's fire inside a play is the car's). */
 const flat = (x: LogEntry<LtEvent>, skip: string | null = null): LtEvent[] => (isBlock(x) ? (x.block === skip ? [] : x.children.flatMap((c) => flat(c, skip))) : [x]);
 
-/** The foes a block's hits land on, once each a hit, in order. */
-const foesHit = (events: readonly LtEvent[]): FigureId[] => events.flatMap((e) => (e.e === "hit" && (e as Extract<GameEvent, { e: "hit" }>).target.unit === "enemy" ? [whoOf((e as Extract<GameEvent, { e: "hit" }>).target)] : []));
+type ShotTarget = { readonly who: FigureId; readonly amount: number };
+const foeHits = (events: readonly LtEvent[]): ShotTarget[] => events.flatMap((e) => (e.e === "hit" && (e as Extract<GameEvent, { e: "hit" }>).target.unit === "enemy" && (e as Extract<GameEvent, { e: "hit" }>).amount > 0 ? [{ who: whoOf((e as Extract<GameEvent, { e: "hit" }>).target), amount: (e as Extract<GameEvent, { e: "hit" }>).amount }] : []));
 
-/** A shot from the train side: a car or Daisy, at the foes struck, as many times as they are struck, from where it stands. Null for none. */
-const shotAt = (who: FigureId, hits: readonly FigureId[]): Beat | null => (hits.length === 0 ? null : { beat: "attack", who, at: [...new Set(hits)], hits: hits.length, swing: "shot", weight: "medium", stays: true });
+/** A shot from the train side, with damage known before its projectile leaves the muzzle. */
+const shotAt = (who: FigureId, hits: readonly ShotTarget[], kind?: string | null): readonly Beat[] => {
+  const at = [...new Set(hits.map((h) => h.who))];
+  return at.length === 0 ? [] : [{ beat: "attack", who, at, hits: hits.length, swing: "shot", weight: "medium", stays: true, damage: Object.fromEntries(hits.map((h) => [h.who, h.amount])), family: projectileFamilyOf(kind) }];
+};
 
 /** The card a play block plays: the one its first move takes from the hand to resolve; null for a choice's block. */
 function playedCard(b: Block<LtEvent>): number | null {
@@ -172,20 +177,20 @@ function carBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At):
   const who = FIG.car(flatcar);
   const card = cardOf(b);
   const pose: Beat = { beat: "pose", who, pose: (card === undefined ? null : kindOf(card, at)) ?? "fire" };
-  const shot = shotAt(who, foesHit(flat(b)));
+  const shot = shotAt(who, foeHits(flat(b)), card === undefined ? undefined : kindOf(card, at));
   const cars = carsBeside(b, within);
   // One with nothing to do nods and is passed over.
   const idle = b.children.length <= 1;
-  return [paceBeat(b, within, at), ...(cars[0] === b ? [{ beat: "scenery", cue: "pass", n: cars.length } as Beat] : []), { beat: "scenery", cue: "car", who, n: flatcar }, ...(cars[0] === b ? [heard("train.chuff")] : []), idle ? { ...pose, quick: true } : shot === null ? { ...pose, ms: NOD_MS } : pose, shot ?? { beat: "hold", ms: idle ? 140 : 200 }];
+  return [paceBeat(b, within, at), ...(cars[0] === b ? [{ beat: "scenery", cue: "pass", n: cars.length } as Beat] : []), { beat: "scenery", cue: "car", who, n: flatcar }, ...(cars[0] === b ? [heard("train.chuff")] : []), idle ? { ...pose, quick: true } : shot.length === 0 ? { ...pose, ms: NOD_MS } : pose, ...(shot.length === 0 ? [{ beat: "hold", ms: idle ? 140 : 200 } as Beat] : shot)];
 }
 
 function playBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
   const card = playedCard(b);
   const kind = card === null ? null : kindOf(card, at);
-  const shot = shotAt(FIG.hero, foesHit(flat(b, BLOCK.car)));
+  const shot = shotAt(FIG.hero, foeHits(flat(b, BLOCK.car)), kind ?? undefined);
   // A card that runs the whole train from the hand (Open Her Up): the whistle blows as it is played.
-  if (kind !== null && runsTrain(kind)) return [{ beat: "scenery", cue: "highball", ms: WHISTLE_MS }, heard("whistle.short"), ...(kind === null ? [] : [{ beat: "pose", who: FIG.hero, pose: kind } as Beat]), ...(shot === null ? [] : [shot])];
-  return [...(kind === null ? [] : [{ beat: "pose", who: FIG.hero, pose: kind } as Beat]), ...(shot === null ? [] : [shot])];
+  if (kind !== null && runsTrain(kind)) return [{ beat: "scenery", cue: "highball", ms: WHISTLE_MS }, heard("whistle.short"), ...(kind === null ? [] : [{ beat: "pose", who: FIG.hero, pose: kind } as Beat]), ...shot];
+  return [...(kind === null ? [] : [{ beat: "pose", who: FIG.hero, pose: kind } as Beat]), ...shot];
 }
 
 /** Whether a card's Play is a highball (Open Her Up's "Highball now"). */
@@ -219,6 +224,8 @@ const waits = (ms: number): Beat => ({ beat: "hold", ms, real: true });
 /** When a card on its way to its carriage starts to couple, so that the clank, the last of the sound, meets it there; and when that clank is over. */
 const COUPLES_MS = 70;
 const COUPLED_MS = 210;
+/** A torn carriage has already answered at its bite. This is the short travel window after that contact. */
+const LOSS_MS = 90;
 /** How long after the stop the whistle is let in: the stop rings alone first. */
 const WHISTLE_AFTER_MS = 200;
 /** Fire taking hold, `nth` of a run of them a little higher than the one before, and each after the first further under it: a train catching is one breath. The music stays down while the lever's fire goes along it. */
@@ -285,9 +292,25 @@ const isBurnUp = (e: LtEvent | undefined): boolean => e !== undefined && isTrain
 const inBurnUp = (e: LtEvent, parent: Block<LtEvent> | undefined): boolean => ofBurnUp(e) && isBurnUp(beside(e, parent).before.find((x) => !ofBurnUp(x)));
 
 /** A hit's number where it lands. */
-const landed = (g: Extract<GameEvent, { e: "hit" }>): Beat => {
+const felledBy = (g: Extract<GameEvent, { e: "hit" }>, parent: Block<LtEvent> | undefined): boolean => {
+  if (g.target.unit !== "enemy" || parent === undefined) return false;
+  const uid = whoOf(g.target);
+  const events = flat(parent);
+  const at = events.indexOf(g);
+  if (at < 0) return false;
+  for (const e of events.slice(at + 1)) {
+    if (e.e === "hit") return false;
+    if (e.e === "defeated") return FIG.foe(e.enemy as number) === uid;
+  }
+  return false;
+};
+
+const landed = (g: Extract<GameEvent, { e: "hit" }>, felled = false): Beat => {
   const through = g.amount - g.absorbed;
-  return { beat: "hit", who: whoOf(g.target), amount: through > 0 ? through : g.amount, blocked: g.amount > 0 && through <= 0, by: null };
+  const amount = through > 0 ? through : g.amount;
+  const step = blowOf(amount, felled);
+  const blocked = g.amount > 0 && through <= 0;
+  return { beat: "hit", who: whoOf(g.target), amount, blocked, by: null, force: step.force, ...(step.nudge && !blocked ? { reaction: "nudge" as const } : {}) };
 };
 
 /** A hit of a carriage's second activation or a later one is heard under those of its first, and each carriage's a little apart: forty blows in three seconds are a rattle, not forty blows. */
@@ -299,14 +322,34 @@ function hurried(b: Beat, within: readonly Block<LtEvent>[], at: At): readonly B
 }
 
 /** What each foe takes of one blow, as one number: a Powder Car's own blast and its burning up land together. */
-function allTaken(hits: readonly Extract<GameEvent, { e: "hit" }>[]): readonly Beat[] {
+function allTaken(hits: readonly Extract<GameEvent, { e: "hit" }>[], parent: Block<LtEvent> | undefined): readonly Beat[] {
   const by = new Map<FigureId, Extract<GameEvent, { e: "hit" }>>();
   for (const h of hits) {
     const had = by.get(whoOf(h.target));
     by.set(whoOf(h.target), had === undefined ? h : { ...had, amount: had.amount + h.amount, absorbed: had.absorbed + h.absorbed });
   }
-  return [...by.values()].map(landed);
+  return [...by.values()].map((h) => landed(h, felledBy(h, parent)));
 }
+
+/** A single area blow is logged as hit, hp and status events for each foe. Fold those distinct targets into one contact. */
+function areaHitRun(g: Extract<GameEvent, { e: "hit" }>, parent: Block<LtEvent> | undefined): readonly Extract<GameEvent, { e: "hit" }>[] | null {
+  if (g.target.unit !== "enemy" || parent === undefined) return null;
+  const at = parent.children.indexOf(g);
+  if (at < 0) return null;
+  const hangs = (x: LtEvent | Block<LtEvent>): boolean => !isBlock(x) && ["hit", "hp", "status", "block", "defeated"].includes(x.e);
+  let lo = at;
+  let hi = at;
+  while (lo > 0 && hangs(parent.children[lo - 1]!)) lo--;
+  while (hi + 1 < parent.children.length && hangs(parent.children[hi + 1]!)) hi++;
+  const hits = parent.children.slice(lo, hi + 1).filter((x): x is Extract<GameEvent, { e: "hit" }> => !isBlock(x) && x.e === "hit" && x.target.unit === "enemy");
+  if (hits.length < 2) return null;
+  const targets = hits.map((x) => whoOf(x.target));
+  if (new Set(targets).size !== targets.length) return null;
+  return hits[0] === g ? hits : [];
+}
+
+const flatcarOfEvent = (e: LtEvent): number | null => (e.e === "mech" && e.about?.block !== undefined ? e.about.block + 1 : null);
+const lossAfterSoak = (parent: Block<LtEvent> | undefined, flatcar: number): boolean => parent?.children.some((x) => !isBlock(x) && x.e === "mech" && flatcarOfEvent(x) === flatcar && ["loose", "saved", "uncouple", "pull", "tip", "cut", "kick"].includes(x.ev)) ?? false;
 
 /** The beats of what rides the train: null for an event that is none of it. */
 function ridingBeats(e: Mech, parent: Block<LtEvent> | undefined): readonly Beat[] | null {
@@ -338,7 +381,7 @@ function ridingBeats(e: Mech, parent: Block<LtEvent> | undefined): readonly Beat
       // The first cows thrown in a turn say so, and no others: it is funny once.
       const throws = (x: LtEvent): boolean => isTrain(x) && (x.ev === "cows" || x.ev === "cab") && inBurnUp(x, parent);
       const moo = after.slice(0, end < 0 ? after.length : end).some(throws) && !before.some(throws) ? [instep("cow.moo", 150)] : [];
-      return [STEADY, { beat: "scenery", cue: "burnUp", ...who, ...(next === null ? {} : { n: next }), ms: BURN_UP_MS }, ...(card === undefined || n === null ? [] : [{ beat: "card", uid: card, from: ZONE.car(n), to: ZONE.discard } as Beat]), ...allTaken(hits), going, heard("hit.attack", { gain: -8 }), ...moo];
+      return [STEADY, { beat: "scenery", cue: "burnUp", ...who, ...(next === null ? {} : { n: next }), ms: BURN_UP_MS }, ...(card === undefined || n === null ? [] : [{ beat: "card", uid: card, from: ZONE.car(n), to: ZONE.discard } as Beat]), ...allTaken(hits, parent), going, heard("hit.attack", { gain: -8 }), ...moo];
     }
     // Cows thrown from a carriage that burned up are in the air already.
     case "cows":
@@ -374,11 +417,15 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
     case "cut":
     case "kick": {
       if (n === null) return [];
-      const struck: Beat = { beat: "hit", who: FIG.car(n), amount: 0, blocked: false, by: null };
-      return card === undefined ? [struck] : [...(soaked ? [] : [struck]), { beat: "card", uid: card, from: ZONE.car(n), to: e.ev === "uncouple" ? ZONE.hand : ZONE.discard }, heard("card.slide")];
+      const loss: Beat | null = soaked ? null : { beat: "scenery", cue: e.ev, who: FIG.car(n), n, ms: LOSS_MS };
+      const cardBeats: Beat[] = card === undefined ? [] : [
+        { beat: "card", uid: card, from: ZONE.car(n), to: e.ev === "uncouple" ? ZONE.hand : ZONE.discard },
+        heard("card.slide"),
+      ];
+      return [...(loss === null ? [] : [loss]), ...cardBeats];
     }
     case "hook":
-      return n === null ? [] : [{ beat: "hit", who: FIG.car(n), amount: 0, blocked: false, by: null }, { beat: "hold", ms: 200 }];
+      return n === null ? [] : [{ beat: "scenery", cue: "hook", who: FIG.car(n), n, ms: 200 }];
     case "drag":
       return [{ beat: "status", who: FIG.caboose, glyph: "drag", delta: e.n }];
     case "heat":
@@ -425,9 +472,14 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       return [{ beat: "pose", who: FIG.foe(e.enemy), pose: "hit" }, { beat: "hold", ms: 1200 + 260 * e.text.split(" ").length }];
     // A foe's hit on a carriage: its number lands on the carriage, held to be read, then on Daisy with what is left.
     case "soak":
-      return [{ beat: "hit", who: FIG.car(e.flatcar), amount: e.n, blocked: false, by: null }, { beat: "hold", ms: 260 }];
+      if (e.n <= 0) return [];
+      return [
+        { beat: "hit", who: FIG.car(e.flatcar), amount: e.n, blocked: false, by: null, force: blowOf(e.n).force },
+        ...(lossAfterSoak(within.at(-1), e.flatcar) ? [{ beat: "scenery", cue: "loose", who: FIG.car(e.flatcar), n: e.flatcar, ms: LOSS_MS } as Beat] : [{ beat: "hold", ms: 260 } as Beat]),
+      ];
     case "through":
-      return [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null }];
+      if (e.n <= 0) return [];
+      return [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null, force: blowOf(e.n).force, after: 100, ...(blowOf(e.n).nudge ? { reaction: "nudge" as const } : {}) }];
     case "leaves":
       return leavesBeats(at);
   }
@@ -439,14 +491,32 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       // What reached health pops; all of it taken by Block and a car's share is a blocked hit (the template's).
       // Where a carriage takes a share, this is Block's part alone, spent first; the rest is told after it (`soak`, `through`).
       // A carriage's burning up shows its hits itself, on every foe at once.
+      if (g.amount <= 0) return [];
       if (inBurnUp(e, within.at(-1))) return [];
-      if ((g.taken ?? 0) > 0) return g.absorbed > 0 ? [{ beat: "hit", who: whoOf(g.target), amount: g.absorbed, blocked: true, by: null }, { beat: "hold", ms: 200 }] : [];
-      return [landed(g), ...hurried(landed(g), within, at)];
+      const grouped = areaHitRun(g, within.at(-1));
+      if (grouped !== null) return grouped.map((h) => landed(h, felledBy(h, within.at(-1))));
+      if ((g.taken ?? 0) > 0) {
+        if (g.absorbed <= 0) return [];
+        const step = blowOf(g.absorbed, felledBy(g, within.at(-1)));
+        const partial = g.amount > g.absorbed + (g.taken ?? 0);
+        return [{ beat: "hit", who: whoOf(g.target), amount: g.absorbed, blocked: true, by: null, force: step.force, ...(partial ? { partial: true } : {}) }, ...(partial ? [] : [{ beat: "hold", ms: 200 } as Beat])];
+      }
+      if (g.absorbed > 0 && g.amount > g.absorbed) {
+        const through = g.amount - g.absorbed;
+        const blocked = blowOf(g.absorbed);
+        const wound = blowOf(through, felledBy(g, within.at(-1)));
+        return [
+          { beat: "hit", who: whoOf(g.target), amount: g.absorbed, blocked: true, by: null, force: blocked.force, partial: true },
+          { beat: "hit", who: whoOf(g.target), amount: through, blocked: false, by: null, force: wound.force, after: 100, ...(wound.nudge ? { reaction: "nudge" as const } : {}) },
+        ];
+      }
+      const hit = landed(g, felledBy(g, within.at(-1)));
+      return [hit, ...hurried(hit, within, at)];
     }
     case "block":
       return g.delta > 0 ? [{ beat: "guard", who: whoOf(g.unit), amount: g.delta }] : [];
     case "status":
-      return [{ beat: "status", who: whoOf(g.unit), glyph: g.status, delta: g.delta }];
+      return [{ beat: "status", who: whoOf(g.unit), glyph: g.status, delta: g.delta, ...(g.unit.unit === "enemy" ? { where: "head" as const } : {}) }];
     case "hp":
       return g.cause === "heal" && g.delta > 0 ? [{ beat: "heal", who: whoOf(g.unit), amount: g.delta }] : [];
     case "arrived":

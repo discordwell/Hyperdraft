@@ -9,13 +9,15 @@ import { DRAW } from "../skin.tsx";
 import type { Going, Standing } from "./parts.ts";
 
 /** How long the light takes from one car to the next, and how a car's own light goes from its flare to its glow. */
-const GO_MS = 130;
+/** The pass is a stage event. It reaches the next carriage in about two 30 fps frames. */
+export const GO_MS = 50;
 const FLARE_MS = 420;
 const OUT_MS = 650;
 /** A car still to come, against one at work. */
 const WAITING = 0.74;
 
 type Lit = { readonly at: number; readonly glow: Sprite };
+type Run = { readonly from: FigureId; readonly who: FigureId; readonly at: number };
 
 function soft(size: number, paint: (g: CanvasRenderingContext2D) => void): Texture {
   const c = document.createElement("canvas");
@@ -46,8 +48,8 @@ export class Pass {
   private on = false;
   private since = 0;
   private ended = Number.NEGATIVE_INFINITY;
-  /** The car the light is at or going to, and where it set off from. */
-  private to: { readonly who: FigureId; readonly from: FigureId; readonly at: number } | null = null;
+  /** The short stage-time runs in flight. Keeping them as a queue prevents a fast repeat from erasing its predecessor. */
+  private runs: Run[] = [];
 
   constructor() {
     for (const s of [this.tail, this.spark]) {
@@ -59,14 +61,15 @@ export class Pass {
   }
 
   start(clock: number, engine: FigureId): void {
-    this.clear();
+    this.reset();
     this.on = true;
     this.since = clock;
-    this.to = { who: engine, from: engine, at: clock };
+    this.runs = [{ who: engine, from: engine, at: clock }];
   }
 
   car(clock: number, who: FigureId): void {
-    this.to = { who, from: this.to?.who ?? who, at: clock };
+    const from = this.runs.at(-1)?.who ?? who;
+    this.runs.push({ who, from, at: clock });
     this.light(who, clock + GO_MS);
   }
 
@@ -100,17 +103,25 @@ export class Pass {
     this.lit.set(who, { at, glow });
   }
 
-  private clear(): void {
+  private reset(): void {
     for (const l of this.lit.values()) {
       l.glow.visible = false;
       this.idle.push(l.glow);
     }
     this.lit.clear();
-    this.to = null;
+    this.runs = [];
+  }
+
+  clear(): void {
+    this.on = false;
+    this.ended = Number.NEGATIVE_INFINITY;
+    this.reset();
+    this.spark.visible = false;
+    this.tail.visible = false;
   }
 
   draw(g: Going): void {
-    const t = g.clock;
+    const t = g.stage ?? g.clock;
     const gone = this.on ? 0 : smooth((t - this.ended) / OUT_MS);
     if (!g.moving || (!this.on && gone >= 1)) {
       if (this.lit.size > 0) this.clear();
@@ -131,10 +142,11 @@ export class Pass {
       l.glow.setSize(s.w * (1.2 + 0.3 * flare), h);
       l.glow.alpha = (0.14 + 0.4 * flare) * (1 - gone);
     }
-    const go = this.to;
-    const a = go === null ? undefined : at(go.from);
-    const b = go === null ? undefined : at(go.who);
-    const u = go === null ? 1 : (t - go.at) / GO_MS;
+    for (let i = this.runs.length - 1; i >= 0; i--) if (t - this.runs[i]!.at >= GO_MS + 30) this.runs.splice(i, 1);
+    const go = this.runs.findLast((run) => t >= run.at && t < run.at + GO_MS);
+    const a = go === undefined ? undefined : at(go.from);
+    const b = go === undefined ? undefined : at(go.who);
+    const u = go === undefined ? 1 : (t - go.at) / GO_MS;
     const flying = a !== undefined && b !== undefined && a !== b && u >= 0 && u < 1;
     this.spark.visible = flying;
     this.tail.visible = flying;

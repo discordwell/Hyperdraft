@@ -81,6 +81,8 @@ export type Running = {
   readonly engine: number;
   readonly flatcars: number;
   readonly heat: number;
+  /** Daisy's current Block, read from the presented encounter so plates agree after every fold. */
+  readonly block: number;
   /** The uid the fight goes by, so a new fight is told from the same one drawn again. */
   readonly fight: number;
   /** The carriages on fire, the cows aboard and those in the cab (rail/parts.ts `Aboard`), in JSON, since the shell hands on words and numbers alone; absent for none. */
@@ -94,7 +96,7 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
   if (input === null || o === null || o.fight === null || m.view?.inner.encounter == null) return null;
   const l = (box.form === "phone" ? phoneTrainLayout : trainLayout)(box, input, aspect);
   const marked = markedOf(l, o.fight.aimed);
-  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: o.fight.train.heat, fight: o.inner.run.day, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)) };
+  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: o.fight.train.heat, block: m.view.inner.encounter?.block ?? 0, fight: o.inner.run.day, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)) };
   // A track laid higher than the painted place's own (layout.tsx `NEAR`) takes the place up with it.
   const raised = box.form === "phone" ? 0 : Math.round(RAIL * box.size.h) - l.rail;
   const { aboard, bills } = onBoard(trainInFight(o, Object.entries(m.view.cars).map(([f, card]) => ({ flatcar: Number(f), card: card ?? null }))), l);
@@ -107,7 +109,7 @@ const actOf = (o: LtObs): number => Math.max(1, Math.min(3, o.inner.run.act));
 function runningScene(box: DesignBox, page: "title" | "run", act: number, train: { readonly cars: readonly string[]; readonly rail: number; readonly engine: number; readonly x: number }): StageScene {
   const { w, h } = box.size;
   const l = bareTrain(train, aspectOf);
-  const scenery: Running = { page, act, rail: train.rail, engine: train.engine, flatcars: train.cars.length, heat: 0, fight: 0 };
+  const scenery: Running = { page, act, rail: train.rail, engine: train.engine, flatcars: train.cars.length, heat: 0, block: 0, fight: 0 };
   return {
     rect: { x: 0, y: 0, w, h },
     backdrop: backdropOf(act),

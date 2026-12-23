@@ -91,7 +91,7 @@ export type FxEvent =
   | { readonly e: "won" }
   | { readonly e: "enter"; readonly who: FigureId; readonly from: "left" | "right" | "floor" }
   | { readonly e: "brace"; readonly who: FigureId; readonly n: number }
-  | { readonly e: "mark"; readonly who: FigureId; readonly glyph: string; readonly n: number }
+  | { readonly e: "mark"; readonly who: FigureId; readonly glyph: string; readonly n: number; readonly where?: "plate" | "head" }
   /** A figure's pose for a card; `hold`: the time the cue holds before what follows; the rest as the pose beat has them. */
   | { readonly e: "play"; readonly who: FigureId; readonly pose: string; readonly hold?: number; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[] }
   /** A count that a press ends. */
@@ -167,7 +167,7 @@ export const fixtureCues: CueTable<FxShape> = {
       case "brace":
         return [{ beat: "guard", who: e.who, amount: e.n }];
       case "mark":
-        return [{ beat: "status", who: e.who, glyph: e.glyph, delta: e.n }];
+        return [{ beat: "status", who: e.who, glyph: e.glyph, delta: e.n, ...(e.where === undefined ? {} : { where: e.where }) }];
       case "play":
         return [
           { beat: "pose", who: e.who, pose: e.pose, ...(e.ms === undefined ? {} : { ms: e.ms }), ...(e.after === undefined ? {} : { after: e.after }), ...(e.at === undefined ? {} : { at: e.at }) },

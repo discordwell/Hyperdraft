@@ -43,6 +43,12 @@ export const TROLLEY_DECK = 11;
 
 type Jolt = { readonly at: number; readonly from: number; readonly size: number };
 type Kick = { readonly at: number; readonly size: number };
+type StageJolt = { readonly at: number; readonly from: number; readonly size: number };
+type Drop = { readonly at: number; readonly from: number; readonly land: number; readonly settle: number };
+
+/** The card's clank is 70 ms after the coupling cue. The whole coupling window remains 210 ms. */
+export const COUPLE_LAND_MS = 70;
+export const COUPLE_SETTLE_MS = 210;
 
 /** A blow down the line: a shove that comes back, dying away, over `u` seconds. */
 const shove = (u: number): number => (u < 0 ? 0 : Math.exp(-6.5 * u) * Math.sin(u * 15));
@@ -54,15 +60,49 @@ export class Ride {
   private readonly travel: Travel;
   private jolts: Jolt[] = [];
   private readonly kicks = new Map<FigureId, Kick>();
+  private readonly stageJolts: StageJolt[] = [];
+  private readonly drops = new Map<FigureId, Drop>();
+  private readonly dips = new Map<FigureId, number>();
+  private stageClock = 0;
   private nextJolt = 2600;
 
   constructor(travel: Travel) {
     this.travel = travel;
   }
 
+  /** The stage clock is the contact clock for effects that must meet a hit while the land is fast or held. */
+  clock(t: number): void {
+    this.stageClock = t;
+    for (let i = this.stageJolts.length - 1; i >= 0; i--) if (t - this.stageJolts[i]!.at > 2400) this.stageJolts.splice(i, 1);
+    for (const [who, d] of this.drops) if (t - d.at > 260) this.drops.delete(who);
+    for (const [who, at] of this.dips) if (t - at > 220) this.dips.delete(who);
+  }
+
+  /** A carriage takes a whole train-sized jolt at the exact stage contact. */
+  impact(index: number, size: number, at = this.stageClock): void {
+    if (size <= 0) return;
+    this.stageJolts.push({ at, from: index, size: Math.min(46, size) });
+  }
+
+  /** A newly coupled carriage drops from above and settles into its springs once. */
+  couple(who: FigureId, from: number, at = this.stageClock): void {
+    this.drops.set(who, { at, from, land: COUPLE_LAND_MS, settle: COUPLE_SETTLE_MS });
+    this.stageJolts.push({ at, from, size: 7 });
+  }
+
+  /** A card landing on an existing flatcar makes its springs dip once. */
+  lay(who: FigureId, at = this.stageClock): void {
+    this.dips.set(who, at);
+  }
+
   /** The slack runs out or in from vehicle `from` back down the line, `size` px at scale 1 (positive: they bunch up). */
   jolt(size: number, from = 0): void {
     this.jolts.push({ at: this.travel.clock, from, size });
+  }
+
+  /** A loss lands on the replay's stage clock, so it stays aligned at Fast and during a held frame. */
+  joltAt(size: number, from: number, at: number): void {
+    this.stageJolts.push({ at, from, size });
   }
 
   /** A car fires: it kicks, and its neighbours feel it. */
@@ -80,6 +120,14 @@ export class Ride {
     }
     this.jolts = this.jolts.filter((j) => t - j.at < 2600);
     for (const [who, k] of this.kicks) if (t - k.at > 1200) this.kicks.delete(who);
+  }
+
+  clear(): void {
+    this.jolts = [];
+    this.stageJolts.length = 0;
+    this.kicks.clear();
+    this.drops.clear();
+    this.dips.clear();
   }
 
   /** A vehicle `index` places down the line (the engine 0), its middle at `x` and `len` long, on a train drawn at `scale`. */
@@ -100,6 +148,19 @@ export class Ride {
     }
     let dy = (front + back) * 0.85 * hard * heavy + heave * 0.6 * heavy;
     let turn = ((back - front) * 1.5 * hard * heavy) / Math.max(60, 0.72 * (len / scale)) + 0.14 * DEG * Math.sin(clock / 890 + index * 2.4);
+    for (const j of this.stageJolts) {
+      const n = Math.abs(index - j.from);
+      const age = this.stageClock - j.at;
+      if (age < 0 || age > 2200) continue;
+      const local = age - n * 45;
+      if (local < 0) continue;
+      if (index < j.from) dx -= j.size * 1.05 * shove(local / 1000) * 0.8 ** n;
+      else dx += j.size * 1.85 * shove(local / 1000) * 0.8 ** n;
+      const hit = Math.min(1, local / 60);
+      const spring = Math.exp(-local / 350);
+      dy -= j.size * 0.28 * Math.sin(hit * Math.PI * 0.5) * spring * heavy;
+      turn += (index <= j.from ? 1 : -1) * (2.5 * DEG) * Math.min(1, j.size / 40) * Math.sin(hit * Math.PI * 0.5) * spring;
+    }
     const k = this.kicks.get(who);
     if (k !== undefined) {
       const u = (clock - k.at) / 1000;
@@ -107,7 +168,26 @@ export class Ride {
       turn += 1.6 * DEG * shove(u);
       dx += k.size * 0.5 * shove(u);
     }
-    return { dx: dx * scale, dy: dy * scale, turn, breathes: false, value: 1 };
+    const drop = this.drops.get(who);
+    let flat = 1;
+    if (drop !== undefined) {
+      const age = this.stageClock - drop.at;
+      const u = Math.max(0, Math.min(1, age / drop.land));
+      const settle = Math.max(0, Math.min(1, (age - drop.land) / Math.max(1, drop.settle - drop.land)));
+      const fall = age < drop.land ? -120 * (1 - u) : 0;
+      const squash = age >= drop.land ? Math.sin(settle * Math.PI) * 8 : 0;
+      dy += fall + squash;
+      turn += age < drop.land ? (1 - u) * 0.035 : 0;
+      flat = age >= drop.land && age < drop.land + 60 ? 1 - 0.06 * Math.sin(((age - drop.land) / 60) * Math.PI) : 1;
+      const neighbours = Math.abs(index - drop.from);
+      if (age >= drop.land && neighbours <= 1) dy += (neighbours === 0 ? 5 : 2) * Math.sin(Math.min(1, (age - drop.land) / 60) * Math.PI);
+    }
+    const lay = this.dips.get(who);
+    if (lay !== undefined) {
+      const age = this.stageClock - lay;
+      if (age >= 0 && age < 160) dy += 5 * Math.sin(Math.min(1, age / 160) * Math.PI);
+    }
+    return { dx: dx * scale, dy: dy * scale, turn, breathes: false, value: 1, ...(drop === undefined ? {} : { squash: flat }) };
   }
 
   /** A foe keeping up, by its gait; null for one the shell moves as it is. */

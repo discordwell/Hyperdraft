@@ -57,7 +57,7 @@ function sceneAt(s: Spec, w: number, h: number): { readonly scene: StageScene; r
     loads: s.cars.flatMap((k, i) => (k === null || ((s.alight?.[i + 1] ?? 0) === 0 && (s.cows?.[i + 1] ?? 0) === 0) ? [] : [{ card: 100 + i, who: FIG.car(i + 1), alight: s.alight?.[i + 1] ?? 0, cows: s.cows?.[i + 1] ?? 0 }])),
     cab: s.cab ?? 0,
   };
-  const scenery = { page: "fight", act: s.act, rail: l.rail, engine: l.engine.box.w, flatcars: s.cars.length, heat: s.heat ?? 0, fight: 1, aboard: JSON.stringify(aboard) };
+  const scenery = { page: "fight", act: s.act, rail: l.rail, engine: l.engine.box.w, flatcars: s.cars.length, heat: s.heat ?? 0, block: 0, fight: 1, aboard: JSON.stringify(aboard) };
   return {
     scene: { rect: l.stage, backdrop: backdropOf(s.act), figures: figuresOf(l, input.foes), acting: null, bandTop: l.bandTop, scenery } as unknown as StageScene,
     chips: s.chips === false ? [] : l.cars.flatMap((c, i) => (s.cars[i] == null ? [] : [{ ...c.chip, kind: s.cars[i]! }])),

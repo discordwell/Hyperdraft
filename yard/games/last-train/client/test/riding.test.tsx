@@ -4,7 +4,7 @@
 import { Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import { legalActions, step } from "../../../../packages/core/src/index.ts";
-import type { Block } from "../../../../packages/shell/src/game.ts";
+import type { Beat, Block } from "../../../../packages/shell/src/game.ts";
 import { cueTiming } from "../../../../packages/shell/src/stage/timing.ts";
 import { cues } from "../beats.tsx";
 import { Cows } from "../rail/cows.ts";
@@ -104,5 +104,56 @@ describe("a train burning up", () => {
     const turn = { block: "endTurn", label: "", children: [event, hit(1, 15), hit(2, 15), hit(1, 3), hit(2, 3)] } as unknown as Block<LtEvent>;
     const beats = cues.beats({ t: "event", event, within: [turn] } as never, { view: null, before: null, obs: null } as never);
     expect(beats.flatMap((b) => (b.beat === "hit" ? [[b.who, b.amount]] : []))).toEqual([[FIG.foe(1), 18], [FIG.foe(2), 18]]);
+  });
+});
+
+describe("one contact with several foes", () => {
+  const at = { view: null, before: null, obs: null } as never;
+  const hit = (uid: number, amount: number): LtEvent => ({ e: "hit", target: { unit: "enemy", uid }, amount, attack: false, absorbed: 0 }) as unknown as LtEvent;
+
+  it("folds distinct target hits into one contact and keeps each number", () => {
+    const first = hit(1, 6);
+    const second = hit(2, 14);
+    const parent = { block: "play", label: "", children: [first, second] } as unknown as Block<LtEvent>;
+    const firstBeats = cues.beats({ t: "event", event: first, within: [parent] } as never, at);
+    const secondBeats = cues.beats({ t: "event", event: second, within: [parent] } as never, at);
+    expect(firstBeats.filter((b) => b.beat === "hit").map((b) => [b.who, b.amount])).toEqual([[FIG.foe(1), 6], [FIG.foe(2), 14]]);
+    expect(secondBeats.filter((b) => b.beat === "hit")).toEqual([]);
+  });
+
+  it("does not make a zero hit beat for a hook", () => {
+    const hook = { e: "mech", by: TRAIN, ev: "hook", n: 0, about: { block: 0, card: 1 } } as unknown as LtEvent;
+    const parent = { block: "enemyAct", label: "Hook Car", children: [hook] } as unknown as Block<LtEvent>;
+    expect(cues.beats({ t: "event", event: hook, within: [parent] } as never, at).some((b) => b.beat === "hit" && b.amount === 0)).toBe(false);
+  });
+
+  it("lets plates leave before a partial Block wound", () => {
+    const partial = { e: "hit", target: { unit: "player" }, amount: 10, attack: true, absorbed: 4 } as unknown as LtEvent;
+    const parent = { block: "enemyAct", label: "", children: [partial] } as unknown as Block<LtEvent>;
+    const beats = cues.beats({ t: "event", event: partial, within: [parent] } as never, at).filter((b) => b.beat === "hit");
+    expect(beats).toMatchObject([{ amount: 4, blocked: true, partial: true }, { amount: 6, blocked: false, after: 100 }]);
+  });
+
+  it("starts a torn carriage at the soak contact without extending the old loss window", () => {
+    const soak = { e: "soak", flatcar: 1, n: 8 } as unknown as LtEvent;
+    const loose = { e: "mech", by: TRAIN, ev: "loose", n: 0, about: { block: 0, card: 1 } } as unknown as LtEvent;
+    const parent = { block: "enemyAct", label: "", children: [soak, loose] } as unknown as Block<LtEvent>;
+    const beats = cues.beats({ t: "event", event: soak, within: [parent] } as never, { view: null, before: null, obs: null } as never);
+    expect(beats).toContainEqual({ beat: "scenery", cue: "loose", who: FIG.car(1), n: 1, ms: 90 });
+    expect(beats.some((b) => b.beat === "hold" && b.ms === 260)).toBe(false);
+  });
+
+  it("raises a killing scratch by one visible blow step", () => {
+    const hit = { e: "hit", target: { unit: "enemy", uid: 1 }, amount: 2, attack: false, absorbed: 0 } as unknown as LtEvent;
+    const fell = { e: "defeated", enemy: 1, how: "fall" } as unknown as LtEvent;
+    const parent = { block: "play", label: "", children: [hit, fell] } as unknown as Block<LtEvent>;
+    const [beat] = cues.beats({ t: "event", event: hit, within: [parent] } as never, at).filter((b) => b.beat === "hit");
+    expect(beat).toMatchObject({ amount: 2, force: 0.1 });
+    expect((beat as Extract<Beat, { beat: "hit" }>).reaction).toBeUndefined();
+  });
+
+  it("puts a foe's strengthening sign over its head", () => {
+    const event = { e: "status", unit: { unit: "enemy", uid: 1 }, status: "grit", delta: 1 } as unknown as LtEvent;
+    expect(cues.beats({ t: "event", event, within: [] } as never, at)).toEqual([{ beat: "status", who: FIG.foe(1), glyph: "grit", delta: 1, where: "head" }]);
   });
 });

@@ -211,6 +211,13 @@ describe("the effects layer", () => {
     expect(stamped({ ...chest, x: -4000 })).toEqual(PAGE['[data-plate-of="e1"]']);
   });
 
+  it("can put a status stamp above a figure's head", () => {
+    const { fx, play } = make();
+    play([{ e: "mark", who: "e1", glyph: "mark", n: 2, where: "head" }]);
+    const stamp = fx.active().find((it) => it.kind === "stamp");
+    expect(stamp).toMatchObject({ kind: "stamp", at: { x: 830, y: 604.72, w: 140, h: 24 } });
+  });
+
   it("pops a blow's number from its victim's plate as it lands, and a status's stamp on the plate", () => {
     const { clock, fx, play } = make();
     play([...act("e1", "hero", { amount: 6 }), { e: "mark", who: "e1", glyph: "mark", n: 2 }, { e: "brace", who: "hero", n: 5 }]);

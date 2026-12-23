@@ -87,6 +87,8 @@ export type Going = {
   /** Ms since the frame before (0 at rest), and the motion's own clock: it stands while the page's does. */
   readonly dt: number;
   readonly clock: number;
+  /** Stage time, which remains the contact clock even when the land is not moving. */
+  readonly stage?: number;
   /** The clock a foe's legs go by (travel.ts `stride`). */
   readonly stride: number;
   /** How far the land has gone by at the rail since the page opened, in px at the train's largest size (`scale` 1). */

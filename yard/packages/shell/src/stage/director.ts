@@ -372,7 +372,7 @@ export type Rig = {
   /** The blows landed on it in a row: the knock builds 1, 1.5, 2 times while one attacker keeps hitting. */
   chain: { readonly by: FigureId | null; readonly n: number; readonly until: number };
   /** The last hit it took, so a fall in the same moment makes it a killing blow's. */
-  took: { readonly t: number; readonly amount: number; readonly blocked: boolean; readonly by: FigureId | null; readonly hs: number } | null;
+  took: { readonly t: number; readonly amount: number; readonly blocked: boolean; readonly by: FigureId | null; readonly hs: number; readonly force: number } | null;
   /** The last blow it answers with its own body, from when (`struckBy`). */
   struck: (Omit<Struck, "ms"> & { readonly t0: number }) | null;
   /** The last way it went along the stage (`walkedBy`). */
@@ -907,7 +907,7 @@ export class Director {
     // a dog struck at the long of its stride was drawn struck where the stride's drawing lies, a body's length to the left.
     const strides = sway.pose !== undefined && s.pose === r.rest && s.from === null && r.leaveAt === null && r.poses.includes(sway.pose);
     const lays = strides ? (sway.lays ?? 0) : 0;
-    return { ...s, pose: strides ? sway.pose! : s.pose, ...(lays === 0 ? {} : { under: -lays }), x: s.x + sway.dx + lays, y: s.y + sway.dy, rotation: s.rotation + sway.turn, value: s.value * sway.value };
+    return { ...s, pose: strides ? sway.pose! : s.pose, ...(lays === 0 ? {} : { under: -lays }), x: s.x + sway.dx + lays, y: s.y + sway.dy, rotation: s.rotation + sway.turn, sy: s.sy * (sway.squash ?? 1), value: s.value * sway.value, ...(sway.visible === false ? { alpha: 0 } : {}) };
   }
 
   /**
@@ -1117,7 +1117,7 @@ export class Director {
         this.attack(b, t, t + dur);
         return;
       case "hit":
-        this.hit(b.who, b.amount, b.blocked, b.by, t + (b.after ?? 0), dur, b.force, b.after !== undefined, b.toward);
+        this.hit(b.who, b.amount, b.blocked, b.by, t + (b.after ?? 0), dur, b.force, b.after !== undefined, b.toward, b.reaction);
         return;
       case "guard":
         this.guard(b.who, b.amount, t);
@@ -1684,7 +1684,7 @@ export class Director {
    * taken alone. `force`: a blow the game built up to, `ripple`: one of several in a ripple, `way`: the way it
    * throws (game.ts Beat "hit").
    */
-  hit(who: FigureId, amount: number, blocked: boolean, by: Weight | null, t: number, dur: number, force = 0, ripple = false, way?: 1 | -1): void {
+  hit(who: FigureId, amount: number, blocked: boolean, by: Weight | null, t: number, dur: number, force = 0, ripple = false, way?: 1 | -1, reaction: "hurt" | "nudge" = "hurt"): void {
     const v = this.rigs.get(who);
     const struck = this.strikes.hit(who);
     const a = struck === null || struck.who === who ? undefined : this.rigs.get(struck.who);
@@ -1717,14 +1717,15 @@ export class Director {
       const striker = a?.who ?? null;
       const n = striker !== null && v.chain.by === striker && t <= v.chain.until ? v.chain.n + 1 : 1;
       v.chain = { by: striker, n, until: t + dur + 60 };
-      v.took = { t, amount, blocked, by: striker, hs };
+      v.took = { t, amount, blocked, by: striker, hs, force };
       const heavy = heavyBlow(amount, aw) && !whole;
-      this.react(v, { t, amount, through, hs, kill: false, n, toward, heavy, until: more ? t + dur : null, by: by2, over, force, ripple });
+      this.react(v, { t, amount, through, hs, kill: false, n, toward, heavy, until: more ? t + dur : null, by: by2, over, force, ripple, reaction });
       // The stage punch: a heavy or a boss slams (down too), a big blow by anyone jolts.
       if (!whole) {
         const big = aw === "heavy" || aw === "boss";
-        const px = big ? CLASS[aw].punch : amount >= 15 ? 6 : amount >= 10 ? 4 : 0;
-        this.punch(t, toward, px + 16 * force, (big ? px * 0.5 : 0) + 14 * force);
+        const px = big ? CLASS[aw].punch : amount >= 15 ? 6 : 0;
+        const shakeForce = force <= 0.1 ? 0 : force;
+        this.punch(t, toward, px + 16 * shakeForce, (big ? px * 0.5 : 0) + 14 * shakeForce);
       }
     }
     if (a !== undefined && pose !== null) {
@@ -1847,7 +1848,7 @@ export class Director {
    * A victim's reaction to a hit: by its class, scaled by the damage, built by blows in a row, larger for a killing
    * blow. `until` holds the knock and the pose for another blow of this attack.
    */
-  private react(v: Rig, h: { readonly t: number; readonly amount: number; readonly through: number; readonly hs: number; readonly kill: boolean; readonly n: number; readonly toward: 1 | -1; readonly heavy: boolean; readonly until?: number | null; readonly by?: FigureId | undefined; readonly over?: boolean; readonly force?: number; readonly ripple?: boolean }): void {
+  private react(v: Rig, h: { readonly t: number; readonly amount: number; readonly through: number; readonly hs: number; readonly kill: boolean; readonly n: number; readonly toward: 1 | -1; readonly heavy: boolean; readonly until?: number | null; readonly by?: FigureId | undefined; readonly over?: boolean; readonly force?: number; readonly ripple?: boolean; readonly reaction?: "hurt" | "nudge" }): void {
     const t = h.t;
     const c = CLASS[v.weight];
     // With another blow coming, the pose holds until it lands (it cuts again there), and so do the knock and lean.
@@ -1856,9 +1857,9 @@ export class Director {
     let home = back;
     if (h.through > 0) {
       const hurt = h.through >= STAGGER_AT && this.has(v, "stagger") ? "stagger" : "hit";
-      v.pose.cut(t, hurt);
+      if (h.reaction !== "nudge") v.pose.cut(t, hurt);
       // A killing blow holds the pose into the fall: no way back to rest.
-      if (!h.kill) home = this.backToRest(v, hurt, back);
+      if (!h.kill && h.reaction !== "nudge") home = this.backToRest(v, hurt, back);
       this.flashAt(v, t);
     } else if (this.has(v, "guard")) {
       v.pose.cut(t, "guard");
@@ -1887,7 +1888,7 @@ export class Director {
     const dmg = (0.75 + 0.25 * Math.min(1, h.amount / 12)) * (1 + 0.7 * (h.force ?? 0));
     const build = Math.min(2.5, 1 + 0.5 * (h.n - 1));
     const part = h.through < h.amount ? Math.max(0.4, h.through / h.amount) : 1;
-    const k = dmg * (h.kill ? 1.5 : 1) * build * part;
+    const k = dmg * (h.kill ? 1.5 : 1) * build * part * (h.reaction === "nudge" ? 0.42 : 1);
     const end = h.until ?? t + h.hs;
     const shake = c.shake * (this.level === "lively" ? 1.3 : 1) * s;
     // As far as the stage's edge behind it lets it go: the knock, the lean and a small figure's turn, at their most (a
@@ -1919,10 +1920,14 @@ export class Director {
       v.spin.set(t, -spin * fit.share).to(end, c.recover, 0, ease.out);
       this.dust(v, t + 160, 0.6);
     }
-    // Radius 26 px at light, 34 at lively, held full for two frames at 30 a second.
-    const size = (this.level === "lively" ? 34 : 26) * (0.8 + 0.4 * Math.min(1, h.amount / 12)) * (h.kill ? 1.4 : 1);
     const force = h.force ?? 0;
-    this.fx.push({ kind: "impact", who: v.who, t0: t, t1: t + (h.kill ? 260 : 200) + 240 * force, high, size, kill: h.kill, toward: h.toward, force, ...by });
+    // The contact mark has four visible sizes. `size` is its radius, so a six is about 60 px wide,
+    // a twenty-five about 110 px, and a sixty about 180 px. The mark is gone within 200 ms.
+    const n = Math.max(0, h.kill ? (h.amount < 6 ? 6 : h.amount < 15 ? 15 : h.amount < 30 ? 30 : h.amount) : h.amount);
+    const radius = n <= 5 ? 18 + 2 * n : n < 15 ? 30 + 1.25 * (n - 6) : n < 30 ? 42 + 1.3 * (n - 15) : 60 + Math.min(30, n - 30);
+    const size = (this.level === "lively" ? 1.08 : 1) * radius * (h.kill ? 1.08 : 1);
+    const hold = h.kill ? 200 : 130 + 70 * force;
+    this.fx.push({ kind: "impact", who: v.who, t0: t, t1: t + hold, high, size, kill: h.kill, toward: h.toward, force, ...by });
     if (h.heavy) this.dust(v, t, 1);
   }
 
@@ -2284,7 +2289,7 @@ export class Director {
       this.fx = this.fx.filter((f) => !((f.kind === "impact" || f.kind === "guard") && f.who === who && f.t0 === took.t));
       const a = took.by === null ? undefined : this.rigs.get(took.by);
       const toward: 1 | -1 = a !== undefined ? a.side : r.side === 1 ? -1 : 1;
-      this.react(r, { t: took.t, amount: took.amount, through: took.amount, hs: took.hs, kill: true, n: r.chain.n, toward, heavy: heavyBlow(took.amount, a?.weight ?? null), by: this.struckAt(a, r, took.t) });
+      this.react(r, { t: took.t, amount: took.amount, through: took.amount, hs: took.hs, kill: true, n: r.chain.n, toward, heavy: heavyBlow(took.amount, a?.weight ?? null), by: this.struckAt(a, r, took.t), force: took.force });
       // Every killing blow jolts the stage, unless the blow's own punch already did.
       if (!this.punches.some((p) => p.t0 === took.t)) this.punch(took.t, toward, 5);
       t0 = t + took.hs + KILL_GAP;

@@ -40,6 +40,7 @@ import { usePointerMoves, wasThere } from "./come.ts";
 import { CarriageCard, StageWords, foePage, placed, refusal, whyNot } from "./wiki.tsx";
 import type { InputKind } from "../../../packages/shell/src/app/input.ts";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { EnemyView, IntentView, Observation } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
@@ -528,6 +529,17 @@ export function markedLine(flatcar: number, does: string, kind: InputKind = "mou
 function MarkedChip(props: { readonly f: FlatcarCards; readonly card: TrainCard & { readonly lift: ActionKey | null; readonly stays: boolean }; readonly rect: Rect; readonly work: string; readonly held: HeldBack | null; readonly places: readonly LaidPlace[]; readonly aloft: boolean; readonly onRest: (on: boolean) => void }) {
   const { f, card } = props;
   const store = useStore();
+  const motion = levelOf(useSnap().shell.settings.motion);
+  const [settled, setSettled] = useState(motion === "off");
+  useEffect(() => {
+    if (motion === "off" || settled) return;
+    const frame = globalThis.requestAnimationFrame?.(() => setSettled(true));
+    if (frame === undefined) {
+      const timer = globalThis.setTimeout(() => setSettled(true), 0);
+      return () => globalThis.clearTimeout(timer);
+    }
+    return () => globalThis.cancelAnimationFrame?.(frame);
+  }, []);
   const lift = (e: Press): void => {
     if (card.lift !== null) liftLaid(e, { card: card.uid, flatcar: f.flatcar, rect: props.rect, places: props.places, blocked: () => store.getSnapshot().shell.replayKind === "other", act: (key) => void store.send({ kind: "act", key }) });
   };
@@ -536,7 +548,9 @@ function MarkedChip(props: { readonly f: FlatcarCards; readonly card: TrainCard 
     <Rests onRest={props.onRest}>
       <span style={{ display: "contents" }} onPointerDown={lift}>
         <ActionButton actionKey={card.lift} tip={tip} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, border: "none", background: "transparent", zIndex: "var(--z-live)", touchAction: "none", ...(props.aloft ? { opacity: 0.35 } : {}) }}>
-          <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.lay(f.flatcar)} rect={props.rect} next={f.next} marked says={liftSays(card.uid, card.lift)} held={props.held} />
+          <span style={motion === "off" || settled ? undefined : { transform: "translateY(-26px) scale(0.92)", transition: "transform 170ms cubic-bezier(0.18, 0.88, 0.28, 1)", transformOrigin: "50% 100%" }}>
+            <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.lay(f.flatcar)} rect={props.rect} next={f.next} marked says={liftSays(card.uid, card.lift)} held={props.held} />
+          </span>
         </ActionButton>
       </span>
     </Rests>

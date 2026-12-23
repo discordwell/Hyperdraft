@@ -159,7 +159,17 @@ export class FxLayer {
             for (let i = 0; i < 6; i++) {
               const a = (f.toward === 1 ? 0 : Math.PI) + (i - 2.5) * 0.42;
               const d = (8 + 30 * ease.out(u)) * k;
-              L.circle(x + Math.cos(a) * d, y + Math.sin(a) * d - 10 * k * u * (1 - u), Math.max(1, 3 * k * (1 - u))).fill({ color: INK });
+              const cx = x + Math.cos(a) * d;
+              const cy = y + Math.sin(a) * d - 10 * k * u * (1 - u);
+              const length = Math.max(5, 15 * k * (1 - u));
+              const half = Math.max(1.5, 2.5 * k * (1 - u));
+              const tx = Math.cos(a) * length;
+              const ty = Math.sin(a) * length;
+              const nx = -Math.sin(a) * half;
+              const ny = Math.cos(a) * half;
+              L.poly([cx - tx - nx, cy - ty - ny, cx + tx - nx, cy + ty - ny, cx + tx + nx, cy + ty + ny, cx - tx + nx, cy - ty + ny])
+                .fill({ color: INK })
+                .stroke({ color: PAPER, width: Math.max(1, 1.5 * k) });
             }
           }
           break;
