@@ -110,7 +110,7 @@ export const CSS = `
 .hf .hf-undo { position: absolute; z-index: 6; left: 38px; bottom: 20px; display: grid; grid-template-columns: 18px 1fr; justify-content: start; justify-items: start; gap: 0 9px; padding: 4px 14px; }
 .hf .hf-undo:hover:not(:disabled) { background: var(--game-raised); }
 .hf .hf-undo:disabled { color: var(--game-ash); }
-.hf-undo small { grid-column: 1 / 3; font-weight: 400; font-size: 13.5px; }
+.hf-undo small { grid-column: 1 / 3; font-weight: 400; font-size: 13.5px; line-height: 1.2; max-width: 6.6em; text-align: left; }
 .hf button:disabled.hf-go, .hf button:disabled.hf-plain { background: none; color: var(--game-ash); border-color: ${T("bone", 18)}; box-shadow: none; }
 .hf-why { display: block; text-align: center; color: var(--game-cost); margin-top: 4px; }
 
