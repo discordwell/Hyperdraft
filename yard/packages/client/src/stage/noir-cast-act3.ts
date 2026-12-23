@@ -4,7 +4,7 @@ import type { Body } from "./noir-cast.ts";
 
 export const act3Bodies: Readonly<Record<string, Body>> = {
   guest_on_the_stairs: { like: "masked_guest" },
-  man_at_the_fire: { like: "guest_from_below" },
+  man_at_the_fire: { like: "jungle_buzzard" },
   dummy_in_the_door: { like: "window_dummy" },
   ashworth_in_court: { like: "ashworth" },
   gallery_guest: { like: "masked_guest" },

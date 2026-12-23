@@ -90,7 +90,10 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   });
   const tip = useTip(band.tip, { reduced });
   const inspect = (key: Tile["key"]) => store.inspect({ kind: "step", key });
-  const tile = (t: Tile, joins: readonly Join[]) => <TileView key={t.key} t={t} joins={joins} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} takes={fx.takes(t.key)} rewritten={fx.seen.rewritten.has(t.key)} coming={props.rewrites.get(t.key)} named={named} onInspect={() => inspect(t.key)} />;
+  const drag = dragOf(store);
+  const step = () => drag.get()?.step ?? null;
+  const under = useSyncExternalStore(drag.subscribe, step, step);
+  const tile = (t: Tile, joins: readonly Join[]) => <TileView key={t.key} t={t} joins={joins} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} takes={fx.takes(t.key)} hot={under === t.key} rewritten={fx.seen.rewritten.has(t.key)} coming={props.rewrites.get(t.key)} named={named} onInspect={() => inspect(t.key)} />;
   // The case closing: this is its file, and it slides out of its corner to the middle, over the heads.
   const out = fx.closed()?.file ?? 0;
   const file = closedAt(m.layout.backdrop).file;
@@ -221,7 +224,7 @@ function tileExtra(t: Tile, act: number): { readonly key: string; readonly node:
   };
 }
 
-function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; readonly m: EncounterModel; readonly reduced: boolean; readonly stamp: number; /** Symbols are on their way to it. */ readonly takes: boolean; readonly rewritten: boolean; readonly coming?: ComingRewrite | undefined; readonly optional?: boolean; readonly named?: boolean; /** Null where what it stands in is pressed instead (`OpenOptional`): it takes no pointer of its own. */ readonly onInspect: (() => void) | null }) {
+function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; readonly m: EncounterModel; readonly reduced: boolean; readonly stamp: number; /** Symbols are on their way to it. */ readonly takes: boolean; /** A card held over it goes there when let go. */ readonly hot?: boolean; readonly rewritten: boolean; readonly coming?: ComingRewrite | undefined; readonly optional?: boolean; readonly named?: boolean; /** Null where what it stands in is pressed instead (`OpenOptional`): it takes no pointer of its own. */ readonly onInspect: (() => void) | null }) {
   const { t, m } = props;
   const u = m.layout.u;
   const extra = tileExtra(t, m.act);
@@ -256,6 +259,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
       data-filled={t.state === "done" ? "true" : undefined}
       data-tone={optional && t.state !== "done" ? "optional" : tone}
       data-takes={props.takes ? "true" : undefined}
+      data-hot={props.hot === true ? "true" : undefined}
       data-ghost-done={t.ghostDone ? "true" : undefined}
       data-step-piece={t.piece?.kind}
       data-started={t.startedBy.length > 0 ? t.startedBy.length : undefined}
@@ -304,6 +308,12 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
       {t.piece !== null && (
         <span className="enc-tile-piece" data-tile-piece={t.piece.kind} aria-hidden="true" style={{ width: 22 * u, height: 22 * u }}>
           <Art assetKey={t.piece.picture} act={m.act} fit="contain" />
+        </span>
+      )}
+      {/* The relic of yours whose symbols stand on it as the case opens, while it is news. */}
+      {t.piece === null && t.startRelic !== null && m.enc.turn <= 1 && t.state !== "done" && (
+        <span className="enc-tile-piece" data-tile-relic={t.startRelic} aria-hidden="true" style={{ width: 24 * u, height: 24 * u }}>
+          <Art assetKey={`relic/${t.startRelic}`} act={m.act} fit="contain" />
         </span>
       )}
       {props.coming !== undefined && t.state !== "done" ? (

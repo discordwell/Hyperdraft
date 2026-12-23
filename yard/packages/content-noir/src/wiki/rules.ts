@@ -50,7 +50,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   24: "A change to your spend limit lasts only for the current turn unless it says otherwise.",
   25: "Spent cards go to your discard pile, in their order in your hand from left to right, before their symbols are placed.",
   26: "**Hunch:** if the cards you spend in a turn, Both cards included, show 4 different symbols in all, you get 1 wild; if they show all 5, you get 2.",
-  27: "Your spent symbols and wilds are placed to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step. The order you pick cards in never matters.",
+  27: "A card you let go on a step puts its symbols there. All your other spent symbols and wilds are placed to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step. The order you pick cards in never matters.",
   28: "Symbols no open step takes go to the optional step if it takes them (rule 42), and are otherwise lost. When the open beat had only a Defeat left before they were placed, they are held first, up to what the later steps still need, and placed when the next beat opens.",
   29: "**Floor:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and the case had no use for any of this turn's symbols or wilds, you get 1 wild, placed on the case, whatever the optional step took. Symbols held on an earlier turn and placed this turn as a beat opens are not this turn's.",
 
@@ -64,7 +64,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   35: "A Defeat step or way fills when its beat is open and the one enemy it names has been defeated, before or after the beat opened.",
   37: "A step with two ways, such as \"Defeat the Ragpicker, or 3 of lips or book\", fills when either is complete. One way is always symbols.",
   38: "**Fill N** puts N wilds on the case at once, placed like spent symbols. A Fill as your turn ends and before your symbols are placed (rule 21) adds its wilds to them.",
-  39: "**Victory:** the case closes the moment the last step fills and its own on-fill effect has happened, or the case is passed (rule 181); on Hard, a last blow may land first (rule 137). Nothing happens after that, not even a \"when any step fills\" reaction or the rest of the effect that filled it.",
+  39: "**Victory:** the case closes the moment the last step fills and its own on-fill effect has happened, or the case is passed (rule 181; on Hard, rule 137). Nothing happens after that, not even a \"when any step fills\" reaction or the rest of the effect that filled it.",
   194: "**A case ends with its man:** when the elite or boss that the last beat asks you to beat is down for good, everybody else runs and the case closes. One who gets up does it once, and not at all when the beat's other steps are filled. A case that goes on without him says so.",
   40: "Victory is checked after every hit, every step that fills and every enemy that is defeated or flees; then the game checks whether the room is cleared (rule 180).",
   41: "An **optional step** sits beside the case, never has to be filled, pays something small when it fills, and disappears when the case ends.",
@@ -223,7 +223,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   134: "On Hard, every wave's turn comes 1 turn earlier, never before turn 2.",
   135: "On Hard, your starting deck holds Hangover, a Junk card that can never be removed.",
   136: "On Hard, in Acts 2 and 3 most steps ask for more symbols, hard cases and long steps the most. A step that asks for 1 symbol asks for 1 on Hard too.",
-  137: "On Hard, elites and bosses have 10% more HP in Act 1, rounded up. In Acts 2 and 3 they have more than that and hit harder, and most ordinary people do too; each one's page gives his numbers on Hard. In an ordinary case of those acts, whoever shows a blow lands it before the case closes: with the last step filled, the case waits until your turn ends or nobody is left to swing.",
+  137: "On Hard, elites and bosses have 10% more HP in Act 1, rounded up. In Acts 2 and 3 they and most ordinary people have more than that and hit harder, as their pages say. There, an ordinary case with every step filled waits for whoever still shows a blow: he lands it as your turn ends. Act 3's later arrivals do something as they come.",
 
   // Steps, names and leads
   138: "A step may have an **on-fill** effect, which happens the moment the step fills and before your remaining symbols move on: named enemies flee, enemies arrive, the next wave comes in (rule 176), a later step is Rewritten, or an action in a pattern is swapped (rule 139).",
