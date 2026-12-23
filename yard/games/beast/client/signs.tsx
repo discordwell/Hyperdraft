@@ -18,6 +18,7 @@ import { dueOf, handUp, lostBy, worksOf } from "./shape.tsx";
 import type { CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { FOE_LEAD } from "./skin/foe-acts.ts";
+import { Sunk } from "./behind.tsx";
 import { HeldSlip, filledBy } from "./slip.tsx";
 import { tipOf } from "./who.ts";
 
@@ -47,6 +48,8 @@ export type SignsProps = {
   readonly small: (card: number, booth?: { readonly w: number; readonly out?: true }) => Small | null;
   /** What came out of a machine as the turn ends (`CageTold.made`), and the discard pile it goes to; `still` with motion off. */
   readonly made?: CageTold["made"];
+  /** What the step has told of the cage so far. */
+  readonly told: CageTold | null;
   readonly pile: Rect;
   readonly still: boolean;
   /** Where his voice comes from, and the hand he plays a card with. */
@@ -623,8 +626,9 @@ export function Signs(props: SignsProps) {
       {hushes.map((x) => <Hush key={String(x.inCage)} who={x.name} inside={x.inCage} eats={ate(x.uid)} cage={props.cage} stage={props.stage} mouth={props.mouth} u={u} />)}
       {bend !== null && <Bends hand={props.hand} aimed={bend[0].box} big={bend[1].box} stage={props.stage} u={u} />}
       {leanN > 0 && <Leans n={leanN} who={(leaning.length > 0 ? leaning : wouldLean).map((t) => t.x.name)} faint={leaning.length === 0} cage={props.cage} u={u} />}
+      {props.things.map((t) => (t.x.foe?.ask === "scp_106" ? <Sunk key={`sunk-${t.x.uid}`} who={t.x.name} uid={t.x.uid} holds={t.x.foe.holds ?? []} told={props.told} small={props.small} figure={t.box} u={u} /> : null))}
       {loose.map((t) => {
-        const cards = (t.x.foe?.holds ?? []).flatMap((c) => props.small(c) ?? []);
+        const cards = t.x.foe?.ask === "scp_106" ? [] : (t.x.foe?.holds ?? []).flatMap((c) => props.small(c) ?? []);
         return cards.length === 0 ? null : <Net key={`net-${t.x.uid}`} who={t.x.name} cards={cards} by={t.box} stage={props.stage} u={u} />;
       })}
       {loose.map((t) => {

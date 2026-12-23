@@ -50,6 +50,7 @@ import { ENTER_TIP, MARKS, cageLine, cageTrophyText, nextSaid, numberWord, stepL
 import { headWord } from "../mechanics/dare/index.ts";
 import { CLEAN_DOOR, cleanPaySaid } from "../mechanics/dare/clean.ts";
 import { CAGE } from "../mechanics/types.ts";
+import { SinksUnder, sinksSaid } from "./behind.tsx";
 import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { Leaving } from "./one-hand.tsx";
@@ -969,6 +970,7 @@ export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, noHo
   if (breaks !== "") out.push(breaks);
   if (!o.clears) out.push(hitsLine(o.hits, "Then they", o.endsRun, o.doors));
   out.push(...dareSaid(o.dare), ...inAll(o));
+  if (o.sinks !== undefined) out.push(sinksSaid(o.sinks.name));
   if (o.payload === "press" && noHold !== null) out.push(noHold);
   return out.join(" ");
 }
@@ -1099,7 +1101,7 @@ function DoorUnder(props: { readonly o: EndOffer; readonly held: DoorTrophies })
 }
 
 /** Whether an end's row under it draws anything: what its door does, or what it costs. */
-export const underShown = (o: EndOffer): boolean => o.does !== "none" || o.barsLeft > 0 || pricedEnd(o) || stoppedBy(o) !== null;
+export const underShown = (o: EndOffer): boolean => o.does !== "none" || o.barsLeft > 0 || pricedEnd(o) || stoppedBy(o) !== null || o.sinks !== undefined;
 
 /**
  * What an end does, under its control, on a pill of its own, so the two ends' rows read as two and never as one line.
@@ -1298,6 +1300,7 @@ function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; reado
         <DoorUnder o={o} held={props.held} />
         <DoorsUnder o={o} />
         <CostUnder o={o} />
+        {o.sinks !== undefined && <SinksUnder name={o.sinks.name} />}
       </EndUnder>
     </div>
   );
