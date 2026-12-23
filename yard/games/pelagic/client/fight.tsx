@@ -42,7 +42,7 @@ import { faceInHand, faceOf } from "./cards.tsx";
 import { CHIP, Count } from "./count.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
 import { packOf } from "./gestures.tsx";
-import { Backs, PhoneLook, PressThrough, cardsOf, heldOver, isSmall, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
+import { Backs, PhoneLook, WhileHeld, cardsOf, heldOver, isSmall, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
 import { Ink, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { LessonLook, useFirst } from "./lesson/look.tsx";
@@ -445,7 +445,7 @@ function Hunt(props: Props) {
 
       {/* ---- the piles, the limit and the hand */}
       {!phone && piles}
-      {card !== null && <PressThrough card={card} />}
+      {card !== null && <WhileHeld card={card} />}
       <Hand
         cards={cards}
         up={m.local.hand}
