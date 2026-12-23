@@ -17,9 +17,10 @@ export type Strike = { readonly wound?: Pose; readonly past?: Pose };
  * how he is drawn back through the wind-up, how he stands as it lands, and how far past that he comes before he settles.
  * Every turn is from the painting of his rest. The act `move` is what he does on a turn he strikes nobody (a man claps, a
  * woman waves), over and back `beats` times a second between `wound` and `lands` for as long as his turn lasts. One who
- * `rocks` when he is hit goes over and back about his feet in one piece, less each time.
+ * `rocks` when he is hit goes over and back about his feet in one piece, less each time. A pose that is no blow may take its
+ * time: `takes` seconds to get there.
  */
-export type Act = { readonly wound?: Pose; readonly lands: Pose; readonly past?: Pose; readonly beats?: number; readonly rocks?: boolean };
+export type Act = { readonly wound?: Pose; readonly lands: Pose; readonly past?: Pose; readonly beats?: number; readonly rocks?: boolean; readonly takes?: number };
 
 /**
  * What one who is no living man does at rest in place of a man's breath and shifting (cast/<id>.json `rest`): every `every`

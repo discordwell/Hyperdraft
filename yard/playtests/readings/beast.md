@@ -1,10 +1,10 @@
-# Everybody Back In: the harder Hard of 23 December 2026 (30a82b6ff), read by 09:40 UTC
+# Everybody Back In: Hard after the step back of 23 December 2026 (4b9e7d8de), read by 11:50 UTC
 
-- **A strong human should now win about one run in two on Hard.** Our strongest test player won 14 of 30 runs, so 30 to 64 in 100. On the same 30 starts it won 22 on the build before (64ad8fdb6). One of its lost runs is the player's own mistake, mended since.
-- **A player with a person's habits wins about one run in seven:** 4 of 29, so 5 to 31 in 100, where it won 9 of the same 29 before. Half of its runs end in Act 2.
-- **The guarded rooms did it.** For the strongest player an ordinary room of Act 2 takes 11 health where it took 6, and one of Act 3 takes 12 where it took 7. About half of them still cost 4 or less.
-- **No room is a wall for the strong player.** Its lost runs ended in 13 different rooms, none of them more than twice. The dearest are The Loading Dock (24 health), Burned Open (22), The Control Room (21) and Lab Rats, Over the Fence and The Meeting (19 each).
-- **For the player with habits, One to One is the nearest to one.** It takes 24 health and ended 4 of 17 meetings; before it ended none of 14. O-5, The Grey Man, Through the Walls and The Front Gate ended three each.
-- **The Front Gate is no longer where runs end.** It took 23 health from the 16 runs that reached it and ended 2; before it took 39 and ended 7 of 29. That is partly because only the stronger runs get there now.
-- **What to change first:** take the guard from two of the rooms that open Act 2, Lab Rats first, so that a middling player reaches Act 3. For a strong player Hard is where it was meant to be.
-- How: 59 runs on Hard from the same 30 starts, by two test players that see only what a player sees; one run of the player with habits is left out: it thinks so long over a full hand that the run was not through after 20 minutes, with 70 of 70 health at the last stop. The six kinds of deck were not played. The builds that went live after it change looks and sound, and add three decks to set out with at the last fight; the runs count for them too.
+- **Hard is easy again for a strong human: about five runs in six.** Our strongest test player won 25 of 30 runs, so 66 to 93 in 100, and 24 of 29 when it looks one turn further ahead. On the same 30 starts it won 14 on the build before (30a82b6ff) and 22 on the one before that.
+- **A player with a person's habits wins more than one run in two:** 19 of 30, so 46 to 78 in 100, where it won 4 of 29.
+- **Act 2 opens gently and Act 3's ordinary rooms ask little.** Lab Rats takes 5 health where it took 19, now that nobody guards it. Act 2's ordinary rooms take 8 (11 before), Act 3's 7 (12 before) and ended 1 run in 152 meetings.
+- **The bosses no longer end runs.** O-5 takes 11 health and ended none of 27; The Front Gate takes 19 and ended 1 of 26. The hard rooms of Act 3 take 16 and ended none of 32.
+- **One to One is still the room nearest to a wall:** 24 health, 25 for the player with habits, who lost 3 of 13 there. The Meeting (20) and The Loading Dock (14 to 20) are the other dear ones.
+- **The six trophies made better are worth having.** Runs with Velvet Rope won 24 of 27, Hard Hat 23 of 24, Laugh Track 16 of 19 and Mixed Bag 12 of 13, where all runs together won 60 of 81. Donation Box (12 of 19) is still the weak one.
+- **What to change first:** Act 3. Its ordinary rooms and its boss can take back about half of what they lost; Lab Rats and the other opening rooms of Act 2 can stay soft for the middling player.
+- How: 89 runs on Hard from the same 30 starts by three test players that see only what a player sees. The room and trophy counts are from the first 81.

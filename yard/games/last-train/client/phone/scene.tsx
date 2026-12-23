@@ -22,8 +22,8 @@ import { ScrollMore } from "../../../../packages/shell/src/ui/ScrollMore.tsx";
 import { phoneSceneLayout } from "./pages.tsx";
 
 /** How long a picture of a scene takes to come in, by motion level (the shell's ScenePanel's). */
-const SCENE_IN_MS: Readonly<Record<MotionLevel, number>> = { off: 0, light: 220, lively: 380 };
-const SCENE_KEYFRAMES = "@keyframes yard-scene-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }";
+export const SCENE_IN_MS: Readonly<Record<MotionLevel, number>> = { off: 0, light: 220, lively: 380 };
+export const SCENE_KEYFRAMES = "@keyframes yard-scene-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }";
 
 /** The scene's picture `n` of `pictures` in `rect` on a phone, then CONTINUE (`onGo`). */
 export function PhoneScenePanel(props: { readonly rect: Rect; readonly pictures: readonly ScenePicture[]; readonly n: number; readonly level: MotionLevel; readonly onGo: () => void }) {

@@ -185,7 +185,10 @@ export function SceneWindow(props: { readonly at: WindowAt; readonly picture: st
   const phone = useForm() === "phone";
   const [box, size] = usePlace({ w: r.w, h: r.h * 0.75 });
   const lines = (
-    <div data-scene-lines="" className="col" style={{ alignItems: "center", justifyContent: "center", alignSelf: "stretch", minHeight: rowsRoom(Math.max(SCENE_ROWS, props.rows ?? 0)) }}>
+    // The lines alone come in with their picture. What goes on from them (`children`) is the same from one to the next.
+    // Regression (the Beast's ending, 2026-12-23): it was made anew with every picture, so CONTINUE went out and came back
+    // each time, a press on it was lost while it had only just come (ui/settle.ts), and the keys had to find it again.
+    <div key={props.turn?.n} data-scene-lines="" className="col" style={{ alignItems: "center", justifyContent: "center", alignSelf: "stretch", minHeight: rowsRoom(Math.max(SCENE_ROWS, props.rows ?? 0)), ...comes(props.turn) }}>
       <Captions lines={props.lines} words={props.words} {...(props.by === undefined ? {} : { by: props.by })} />
     </div>
   );
@@ -201,14 +204,14 @@ export function SceneWindow(props: { readonly at: WindowAt; readonly picture: st
         <Pictures picture={props.picture} over={props.over} size={size} turn={props.turn} />
       </div>
       {props.oneRow === true ? (
-        <div key={props.turn?.n} style={{ flex: "none", position: "relative", padding: `12px ${ROW_SIDE}px`, ...comes(props.turn) }}>
+        <div style={{ flex: "none", position: "relative", padding: `12px ${ROW_SIDE}px` }}>
           {lines}
           <div style={{ position: "absolute", left: 16, right: 16, top: 0, bottom: 0, display: "flex", alignItems: "center", pointerEvents: "none" }}>
             <div style={{ flex: 1, pointerEvents: "auto" }}>{props.children}</div>
           </div>
         </div>
       ) : (
-        <div key={props.turn?.n} className="col" style={{ flex: "none", alignItems: "center", gap: 10, padding: "12px 16px 14px", ...comes(props.turn) }}>
+        <div className="col" style={{ flex: "none", alignItems: "center", gap: 10, padding: "12px 16px 14px" }}>
           {lines}
           {props.children}
         </div>
@@ -248,8 +251,8 @@ function PhoneScene(props: Parameters<typeof SceneWindow>[0]) {
       <div ref={box} data-region={props.pictureRegion ?? "scene-picture"} data-scene-share={share} style={{ flex: `0 0 ${share * 100}%`, minWidth: 0, position: "relative" }}>
         <Pictures picture={props.picture} over={props.over} size={size} turn={props.turn} />
       </div>
-      <div key={props.turn?.n} className="col" style={{ flex: 1, minWidth: 0, alignItems: "stretch", gap: PHONE.gap, padding: PHONE.edge, ...comes(props.turn) }}>
-        <div ref={column} data-scene-scroll="" className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y" }}>
+      <div className="col" style={{ flex: 1, minWidth: 0, alignItems: "stretch", gap: PHONE.gap, padding: PHONE.edge }}>
+        <div key={props.turn?.n} ref={column} data-scene-scroll="" className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", ...comes(props.turn) }}>
           <div data-scene-lines="" className="col" style={{ alignItems: "center", margin: "auto 0" }}>
             <Captions lines={props.lines} words={props.words} {...(props.by === undefined ? {} : { by: props.by })} />
           </div>

@@ -7,8 +7,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { useSyncExternalStore } from "react";
 import type { CardFace, Rect } from "../game.ts";
 import { Card } from "./card/Card.tsx";
-import type { DragState, DragStore } from "./drag.ts";
-import { BACK_MS, drags, refit } from "./drag.ts";
+import type { DragBack, DragState, DragStore } from "./drag.ts";
+import { drags, refit } from "./drag.ts";
 
 /**
  * Where the dragged card's top stands: at the pointer as it was lifted, and never over the page's top, where its name is.
@@ -19,12 +19,12 @@ export const ghostTop = (s: Pick<DragState, "y" | "grab">): number => Math.max(G
 /** Room over the ghost for the corner its tilt lifts. */
 const GHOST_TOP = 6;
 
-/** The ghost is painted by itself: without this the whole page is painted anew at every step it goes (Pelagic, 2026-12-23). */
+/** The ghost is painted by itself: without this the whole page is painted anew at every step it goes (2026-12-23). */
 const OWN_LAYER = { willChange: "transform" } as const;
 
 /** The way home of a card nothing took, from the middle of where it was let go to the middle of its place, at its place's size (theme/css.ts `yard-home`). */
-const homeward = (from: Rect, to: Rect): CSSProperties =>
-  ({ "--home-x": `${to.x + to.w / 2 - from.x - from.w / 2}px`, "--home-y": `${to.y + to.h / 2 - from.y - from.h / 2}px`, "--home-size": to.w / from.w }) as CSSProperties;
+const homeward = (from: DragBack, to: Rect): CSSProperties =>
+  ({ "--home-x": `${to.x + to.w / 2 - from.x - from.w / 2}px`, "--home-y": `${to.y + to.h / 2 - from.y - from.h / 2}px`, "--home-size": to.w / from.w, "--home-begins": from.begins }) as CSSProperties;
 
 /**
  * `sizeAt`: the size a held card takes over a place that is not its own size (a board's slot smaller than a hand card),
@@ -53,7 +53,7 @@ export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | 
         </div>
       )}
       {back !== null && back.home !== null && backFace !== null && (
-        <div key={back.id} data-drag-back={back.uid} aria-hidden="true" style={{ position: "absolute", left: back.x, top: back.y, zIndex: "var(--z-flight)", pointerEvents: "none", animation: `yard-home ${BACK_MS}ms cubic-bezier(.3, .1, .2, 1) both`, ...homeward(back, back.home) }}>
+        <div key={back.id} data-drag-back={back.uid} aria-hidden="true" style={{ position: "absolute", left: back.x, top: back.y, zIndex: "var(--z-flight)", pointerEvents: "none", animation: `yard-home ${back.ms}ms cubic-bezier(.3, .1, .2, 1) both`, ...homeward(back, back.home) }}>
           {draw(backFace, back.w, back.h)}
         </div>
       )}

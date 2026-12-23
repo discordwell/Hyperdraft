@@ -193,7 +193,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const cageTo = cageFrom + cageW;
 
   // The things' homes across the rest, to the ends' column; a crowd where a home would be narrower than a line's least.
-  const { from, to, row, spots, ceiling, door: roomDoor } = lastRoom(i, cageTo + GAP, endsX - GAP, capBottom, ground, heroH, CROWD_SHARE, TAP);
+  const { from, to, row, spots, cell, ceiling, door: roomDoor } = lastRoom(i, cageTo + GAP, endsX - GAP, capBottom, ground, heroH, CROWD_SHARE, TAP);
   const n = row.length;
   const crowded = n > 0 && (to - from + LINE_GAP) / n < CROWD_SHARE;
   const upperTop = plateTop - PLATE_H - ROW_GAP;
@@ -244,12 +244,14 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     const box = boxOf(s, size(uid).reach);
     stands.set(s.id, s);
     homes.push(box);
-    // The cells of the script's room stand closer than a finger is wide.
+    // A cell's place to tap is a finger wide, or its even share of the cells' room where that is less: they touch, and
+    // none lies over the next (2026-12-23). In the script's room it is no taller than the cell, clear of what is under it.
+    const shut = i.stands.get(uid) === "shut";
     const wide = phoneFallenSpot(box);
-    // By its middle and not its drawn box's, whose whole pixels put two cells a finger apart one pixel nearer.
-    const spot = i.stands.get(uid) === "shut" && script ? box : { ...wide, x: Math.round(s.feet.x - wide.w / 2) };
+    const x = Math.max(Math.round(s.feet.x - wide.w / 2), Math.round(s.feet.x - cell / 2));
+    const spot = !shut ? wide : { ...(script ? box : wide), x, w: Math.min(x + wide.w, Math.round(s.feet.x + cell / 2)) - x };
     lines.set(uid, spot);
-    intents.set(uid, i.stands.get(uid) === "shut" && !script ? { x: spot.x, y: spot.y - INTENT_H, w: spot.w, h: INTENT_H } : box);
+    intents.set(uid, shut && !script ? { x: spot.x, y: spot.y - INTENT_H, w: spot.w, h: INTENT_H } : box);
     things.push({ figure: s.id, box, uid, stand: i.stands.get(uid) ?? "loose" });
   }
   const doors: Stand[] = [];

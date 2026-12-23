@@ -16,8 +16,8 @@ describe("the Wreckers' cards", () => {
       plus: "Play: Set your three back carriages alight. Couple for #: Set the carriages on either side alight.",
     },
     cut_loose: {
-      says: "Play: Uncouple your back carriage to your hand. If you do, gain # energy. Couple for #: Uncouple the next carriage to your hand.",
-      plus: "Play: Uncouple your back carriage to your hand. If you do, gain # energy. Couple for #: Uncouple the next carriage to your hand. If you do, gain # energy.",
+      says: "Play: Uncouple your back carriage to your hand. If you do, gain # energy. Couple for #: Uncouple the carriage behind to your hand.",
+      plus: "Play: Uncouple your back carriage to your hand. If you do, gain # energy. Couple for #: Uncouple the carriage behind to your hand. If you do, gain # energy.",
     },
     dead_mans_switch: {
       says: "Play: Destroy your back carriage. Every other carriage activates. Couple: When this carriage is destroyed, activate every other carriage.",
@@ -29,8 +29,8 @@ describe("the Wreckers' cards", () => {
     },
     loose_coupling: { says: "Play: Destroy your back carriage to gain # Block. Couple: Gain # Block. When this carriage is destroyed, draw # cards." },
     insurance_job: {
-      says: "Play: Destroy your back carriage for # energy and # cards. Couple: Whenever another carriage is destroyed, gain # energy and draw a card next turn.",
-      plus: "Play: Destroy your back carriage for # energy and # cards. Couple: Whenever another carriage is destroyed, gain # energy and draw # cards next turn.",
+      says: "Play: Destroy your back carriage to gain # energy and draw # cards. Couple: Whenever another carriage is destroyed, gain # energy and draw a card next turn.",
+      plus: "Play: Destroy your back carriage to gain # energy and draw # cards. Couple: Whenever another carriage is destroyed, gain # energy and draw # cards next turn.",
       grows: [SCALE_COUNTS.lost],
     },
     scrap_heap: { says: "Play: Deal # damage, and # more for each carriage destroyed this fight. Couple: Deal # damage for each carriage destroyed this fight.", grows: [SCALE_COUNTS.lost] },
@@ -41,10 +41,10 @@ describe("the Wreckers' cards", () => {
       grows: [SCALE_COUNTS.lost],
     },
     ghost_car: {
-      says: "Play: Your last # destroyed carriages couple again. Couple: Deal # damage, and # more each time it was destroyed this fight. If destroyed, it couples again next turn.",
+      says: "Play: Your last # destroyed carriages couple again. Couple: Deal # damage, and # more for each time it was destroyed this fight. If destroyed, it couples again next turn.",
       grows: [SCALE_COUNTS.lost],
     },
-    rolling_blaze: { says: "Play: Set your whole train alight. Every carriage activates. Couple: Alight carriages activate three times each pass, not twice.", plus: "Play: Set your whole train alight. Every carriage activates. Couple for #: Alight carriages activate three times each pass, not twice." },
+    rolling_blaze: { says: "Play: Set your train alight. Every carriage activates. Couple: Alight carriages activate three times each pass, not twice.", plus: "Play: Set your train alight. Every carriage activates. Couple for #: Alight carriages activate three times each pass, not twice." },
     udder_destruction: { says: "Play: Destroy every carriage. Deal # damage to every foe for each. Couple: When this carriage is destroyed, destroy the others. Deal every foe # damage for each." },
   });
 });

@@ -1,7 +1,10 @@
 // What every picture of the road is painted with: a night for each act, its sky and its water, things with a lit side
 // and a dark side, and the one warm light. A picture is one SVG document 1728 by 898; `Paint` gathers it.
 
-import { sheet } from "../../../sprites.ts";
+import type { Figure, Light } from "./cast.ts";
+import { castSaid, flameOf, placeMark } from "./cast.ts";
+import type { Lives } from "./lives.ts";
+import { carried } from "./lives.ts";
 
 export const W = 1728, H = 898;
 export type P = readonly [number, number];
@@ -36,7 +39,14 @@ export class Paint {
   readonly night: Night;
   /** Where the sea begins. */
   readonly hz: number;
-  constructor(night: Night, hz: number, seed: number) { this.night = night; this.hz = hz; this.s = seed * 7919 + 9176; }
+  /** Who stands in it, and what lights them there: its moon and its warm lights (cast.ts). */
+  private readonly figures: Figure[] = [];
+  private readonly lights: Light[] = [];
+  moon: P | null = null;
+  readonly lives: Lives;
+  /** The picture's own light has been taken: the same picture without it, Pip's lantern still burning. */
+  private readonly dark: boolean;
+  constructor(night: Night, hz: number, seed: number, dark = false) { this.dark = dark; this.night = night; this.hz = hz; this.s = seed * 7919 + 9176; this.lives = { horizon: hz, pip: null, fires: [], lamps: [], stars: [], motes: [], glints: [] }; }
 
   roll(): number { return (this.s = (Math.imul(this.s, 1664525) + 1013904223) >>> 0) / 4294967296; }
   between(a: number, b: number): number { return a + (b - a) * this.roll(); }
@@ -70,13 +80,18 @@ export class Paint {
     for (let i = 0; i < 170; i++) {
       const x = this.between(0, W), y = this.roll() ** 1.5 * this.hz * 0.86, r = this.roll() < 0.06 ? this.between(1.7, 2.5) : this.between(0.6, 1.4);
       if (moon !== null && Math.hypot(x - moon.x, y - moon.y) < moon.r * 1.4) continue;
+      if (r > 1.2) this.lives.stars.push({ x, y, r });
       stars += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" opacity="${f(this.between(0.25, 0.95))}"/>`;
     }
     this.add(`<g fill="#e9f0ff">${stars}</g>`);
     if (moon !== null) {
-      const { x, y, r, dark = 0.55 } = moon, disc = `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+      this.moon = [moon.x, moon.y];
+      const { x, y, r, dark = 0.55 } = moon;
+      // The seas a full moon shows, and the dark side hides on any other.
+      const full = dark < 2 ? "" : `<path d="M${f(x - r * 0.62)} ${f(y - r * 0.2)}q${f(r * 0.06)} ${f(-r * 0.42)} ${f(r * 0.46)} ${f(-r * 0.36)}q${f(r * 0.3)} ${f(r * 0.02)} ${f(r * 0.2)} ${f(r * 0.26)}q${f(-r * 0.12)} ${f(r * 0.1)} ${f(-r * 0.1)} ${f(r * 0.28)}q${f(-r * 0.06)} ${f(r * 0.2)} ${f(-r * 0.32)} ${f(r * 0.12)}q${f(-r * 0.22)} ${f(-r * 0.06)} ${f(-r * 0.24)} ${f(-r * 0.3)}Z"/>` + [[-0.4, 0.42, 0.15], [-0.08, 0.3, 0.08], [0.12, -0.62, 0.08], [-0.68, 0.16, 0.07]].map(([cx, cy, cr]) => `<circle cx="${f(x + r * cx!)}" cy="${f(y + r * cy!)}" r="${f(r * cr!)}"/>`).join("");
+      const disc = `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
       this.add(`<circle cx="${x}" cy="${y}" r="${r * 6}" fill="${this.rad([[0, n.moon, 0.34], [0.2, n.moon, 0.17], [0.5, n.haze, 0.06], [1, n.haze, 0]])}"/>`,
-        `<path d="${disc}" fill="${n.moon}"/>`, `<g clip-path="${this.clip(disc)}"><g fill="${n.haze}" opacity=".28"><circle cx="${f(x + r * 0.42)}" cy="${f(y - r * 0.25)}" r="${f(r * 0.2)}"/><circle cx="${f(x + r * 0.5)}" cy="${f(y + r * 0.34)}" r="${f(r * 0.26)}"/><circle cx="${f(x + r * 0.12)}" cy="${f(y + r * 0.55)}" r="${f(r * 0.13)}"/></g>
+        `<path d="${disc}" fill="${n.moon}"/>`, `<g clip-path="${this.clip(disc)}"><g fill="${n.haze}" opacity=".28"><circle cx="${f(x + r * 0.42)}" cy="${f(y - r * 0.25)}" r="${f(r * 0.2)}"/><circle cx="${f(x + r * 0.5)}" cy="${f(y + r * 0.34)}" r="${f(r * 0.26)}"/><circle cx="${f(x + r * 0.12)}" cy="${f(y + r * 0.55)}" r="${f(r * 0.13)}"/>${full}</g>
         <circle cx="${f(x - r * dark)}" cy="${f(y - r * 0.12)}" r="${f(r * 1.02)}" fill="${n.sky}" opacity=".94" filter="${this.soft(r * 0.09)}"/></g>`);
     }
     if (clouds > 0) this.clouds(moon, clouds);
@@ -111,10 +126,7 @@ export class Paint {
   water(over = "", still = false): void {
     const n = this.night, deep = H - this.hz;
     this.add(`<rect y="${this.hz}" width="${W}" height="${deep}" fill="${this.lin([[0, n.low], [0.1, n.far], [0.4, n.water], [1, n.deep]])}"/>`);
-    if (over !== "") {
-      const wave = this.def(id => `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="${this.hz}" width="${W}" height="${deep}" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".004 .11" numOctaves="2" seed="4"/><feColorMatrix values="1 0 0 0 0 0 0 0 0 .5 0 0 0 0 0 0 0 0 0 1" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="${still ? 4 : 34}" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="${still ? 0.4 : 1.1}"/></filter>`);
-      this.add(`<g mask="${this.fade([[0, "#fff", still ? 0.75 : 0.62], [0.7, "#fff", still ? 0.4 : 0.1], [1, "#fff", 0]], [0, this.hz, 0, H])}"><g filter="${wave}"><g transform="translate(0 ${2 * this.hz}) scale(1 -1)">${over}</g></g></g>`);
-    }
+    if (over !== "") this.add(this.mirror(over, this.hz, still));
     if (still) return;
     let light = "", dark = "";
     for (let i = 0; i < 250; i++) {
@@ -124,14 +136,21 @@ export class Paint {
     }
     this.add(`<path d="${light}" stroke="${n.rim}" stroke-opacity=".13" stroke-width="1.5" fill="none"/><path d="${dark}" stroke="${n.deep}" stroke-opacity=".5" stroke-width="2.4" fill="none"/>`);
   }
+  /** What the water gives back of `over`, that stands on it at `foot`. */
+  mirror(over: string, foot: number, still = false): string {
+    const deep = H - this.hz;
+    const wave = this.def(id => `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="${this.hz}" width="${W}" height="${deep}" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".004 .11" numOctaves="2" seed="4"/><feColorMatrix values="1 0 0 0 0 0 0 0 0 .5 0 0 0 0 0 0 0 0 0 1" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="${still ? 4 : 34}" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="${still ? 0.4 : 1.1}"/></filter>`);
+    return `<g mask="${this.fade([[0, "#fff", still ? 0.75 : 0.62], [0.7, "#fff", still ? 0.4 : 0.1], [1, "#fff", 0]], [0, this.hz, 0, H])}"><g filter="${wave}"><g transform="translate(0 ${2 * foot}) scale(1 -1)">${over}</g></g></g>`;
+  }
   /** A light lying broken on the water under `x`. */
   glitter(x: number, reach: number, wide: number, color: string, a = 0.7, from = this.hz + 2): void {
     let out = "";
     for (let y = from, i = 0; y < from + reach; y += 3 + ((y - from) / reach) * 11, i++) {
       const t = (y - from) / reach, w = wide * (0.35 + t * 0.9) * this.between(0.3, 1), off = (this.roll() - 0.5) * wide * (0.25 + t * 0.7);
+      this.lives.glints.push({ x: x + off, y, w, h: 1.6 + t * 2.6, color });
       out += `<rect x="${f(x + off - w / 2)}" y="${f(y)}" width="${f(w)}" height="${f(1.6 + t * 2.6)}" rx="1.4" opacity="${(a * (1 - t) ** 1.1 * this.between(0.55, 1)).toFixed(2)}"/>`;
     }
-    this.add(`<g fill="${color}">${out}</g>`);
+    if (!(this.dark && color === FLAME.glow)) this.add(`<g fill="${color}">${out}</g>`);
   }
   /** Water breaking white along the foot of something. */
   foam(x0: number, x1: number, y: number, a = 0.5): string {
@@ -151,7 +170,7 @@ export class Paint {
     return `<path d="${d}" fill="${this.lin([[0, colors[0]], [1, colors[1]]], o.across === true ? [1, 0] : [0, 1])}"/><g clip-path="${clip}">` +
       (o.more ?? "") +
       (o.cool === undefined ? "" : `<path d="${d}" fill="none" stroke="${n.rim}" stroke-width="5" stroke-opacity="${o.coolA ?? 0.55}" transform="translate(${o.cool[0]} ${o.cool[1]})" filter="${this.soft(1.4)}"/>`) +
-      (o.hot === undefined ? "" : `<circle cx="${o.hot.x}" cy="${o.hot.y}" r="${o.hot.r}" fill="${this.rad([[0, FLAME.glow, 0.62], [0.4, FLAME.edge, 0.26], [1, FLAME.ember, 0]])}" opacity="${o.hot.a ?? 1}"/>`) +
+      (o.hot === undefined ? "" : `<circle cx="${o.hot.x}" cy="${o.hot.y}" r="${o.hot.r}" fill="${this.rad([[0, FLAME.glow, 0.62], [0.4, FLAME.edge, 0.26], [1, FLAME.ember, 0]])}" opacity="${(o.hot.a ?? 1) * (this.dark ? 0.22 : 1)}"/>`) +
       (o.edge === undefined || o.hot === undefined ? "" : `<g mask="${this.def(id => `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><circle cx="${o.hot!.x}" cy="${o.hot!.y}" r="${o.hot!.r * 1.5}" fill="${this.rad([[0, "#fff"], [0.6, "#fff", 0.7], [1, "#fff", 0]])}"/></mask>`)}"><path d="${d}" fill="none" stroke="${FLAME.glow}" stroke-width="5" stroke-opacity=".85" transform="translate(${o.edge[0]} ${o.edge[1]})" filter="${this.soft(1.2)}"/></g>`) + "</g>";
   }
   /** A rock worn by the sea: its outline, and the planes it breaks into. */
@@ -179,35 +198,47 @@ export class Paint {
   // ---- the warm light -------------------------------------------------------------------------------------------
 
   glow(x: number, y: number, r: number, a = 0.6): string {
+    this.lights.push({ x, y, r, a });
+    return this.dark ? "" : this.shine(x, y, r, a);
+  }
+  private shine(x: number, y: number, r: number, a: number): string {
     return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${this.rad([[0, FLAME.glow, 1], [0.16, FLAME.glow, 0.5], [0.45, FLAME.edge, 0.16], [1, FLAME.edge, 0]])}" opacity="${a}"/>`;
   }
   flame(x: number, y: number, h: number): string {
+    if (this.dark) return "";
+    this.lives.fires.push({ x, y, h });
+    return this.tongues(x, y, h);
+  }
+  private tongues(x: number, y: number, h: number): string {
     const tongue = (s: number, color: string) => `<path transform="translate(${f(x)} ${f(y)}) scale(${f(h * s / 10) } ${f(h * s / 10)})" d="M0 0C-3.400 0-4.600-2.600-3.600-5C-3-6.500-1.200-7.200-.8-10C1.400-8.400 4.300-5.600 4-2.700C3.800-.9 2.200 0 0 0Z" fill="${color}"/>`;
     return tongue(1, FLAME.edge) + tongue(0.74, FLAME.glow) + tongue(0.44, FLAME.heart);
   }
   /** A lantern standing or hanging, lit or not. */
-  lantern(x: number, y: number, h: number, lit = true): string {
+  lantern(x: number, y: number, h: number, burns = true): string {
+    const lit = burns && !this.dark;
     const w = h * 0.52;
-    return `<g transform="translate(${f(x)} ${f(y)})"><path d="M${f(-w * 0.42)} ${f(-h * 0.72)}L${f(w * 0.42)} ${f(-h * 0.72)}L${f(w * 0.5)} ${f(-h * 0.12)}H${f(-w * 0.5)}Z" fill="${lit ? FLAME.glow : "#1b2a44"}"/>${lit ? this.flame(0, -h * 0.14, h * 0.4) : ""}
+    if (lit) this.lives.lamps.push({ x, y: y - h * 0.14, h: h * 0.4 });
+    return `<g transform="translate(${f(x)} ${f(y)})"><path d="M${f(-w * 0.42)} ${f(-h * 0.72)}L${f(w * 0.42)} ${f(-h * 0.72)}L${f(w * 0.5)} ${f(-h * 0.12)}H${f(-w * 0.5)}Z" fill="${lit ? FLAME.glow : "#1b2a44"}"/>${lit ? this.tongues(0, -h * 0.14, h * 0.4) : ""}
       <path d="M${f(-w * 0.5)} ${f(-h * 0.12)}V0H${f(w * 0.5)}V${f(-h * 0.12)}ZM${f(-w * 0.56)} ${f(-h * 0.7)}L0 ${f(-h * 0.92)}L${f(w * 0.56)} ${f(-h * 0.7)}Z" fill="#241d33"/>
       <path d="M${f(-w * 0.42)} ${f(-h * 0.72)}L${f(-w * 0.5)} ${f(-h * 0.1)}M${f(w * 0.42)} ${f(-h * 0.72)}L${f(w * 0.5)} ${f(-h * 0.1)}M0 ${f(-h * 0.72)}V${f(-h * 0.1)}M${f(-w * 0.3)} ${f(-h * 0.88)}a${f(w * 0.3)} ${f(h * 0.14)} 0 0 1 ${f(w * 0.6)} 0" stroke="#241d33" stroke-width="${f(Math.max(1.4, h * 0.045))}" fill="none"/></g>`;
   }
   /** Sparks, or mist in a beam, thinning as they rise. */
   sparks(x: number, y: number, wide: number, high: number, n: number, color: string = FLAME.edge): string {
     let out = "";
-    for (let i = 0; i < n; i++) { const t = this.roll(); out += `<circle cx="${f(x + (this.roll() - 0.5) * wide * (0.3 + t))}" cy="${f(y - t * high)}" r="${f(this.between(0.8, 2.6) * (1 - t * 0.5))}" opacity="${f(0.95 - t * 0.8)}"/>`; }
-    return `<g fill="${color}">${out}</g>`;
+    for (let i = 0; i < n; i++) { const t = this.roll(), at = x + (this.roll() - 0.5) * wide * (0.3 + t); if (!this.dark && i % 3 === 0) this.lives.motes.push({ x: at, y: y - t * high, r: 2, color }); out += `<circle cx="${f(at)}" cy="${f(y - t * high)}" r="${f(this.between(0.8, 2.6) * (1 - t * 0.5))}" opacity="${f(0.95 - t * 0.8)}"/>`; }
+    return this.dark ? "" : `<g fill="${color}">${out}</g>`;
   }
-  /** Pip, the game's own drawing of him put into the night: `h` high, his feet at (x, y). */
-  pip(x: number, y: number, h: number, o: { flip?: boolean; pose?: string; lit?: boolean } = {}): string {
-    const drawn = sheet("hero", o.pose ?? "idle") ?? "";
-    const night = this.def(id => `<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix values=".84 0 0 0 0 0 .8 0 0 .01 0 0 .92 0 .03 0 0 0 1 0"/></filter>`);
-    return (o.lit === false ? "" : this.glow(x + (o.flip === true ? -h * 0.26 : h * 0.26), y - h * 0.34, h * 1.9, 0.6)) +
-      `<g transform="translate(${f(x)} ${f(y)})${o.flip === true ? " scale(-1 1)" : ""}" filter="${night}">${drawn.replace(/^<svg[^>]*?viewBox="([^"]*)"[^>]*>/, `<svg x="${f(-h / 2)}" y="${f(-h * 0.86)}" width="${f(h)}" height="${f(h)}" viewBox="$1">`)}</g>`;
+  /** Someone who stands here, laid over the painting by road/figure.ts; what is drawn after him stands before him. */
+  figure(who: Figure): string { this.figures.push(who); return placeMark(this.figures.length - 1); }
+  /** Pip, `h` high, his feet at (x, y), and the light his lantern throws around him. */
+  pip(x: number, y: number, h: number, o: Partial<Omit<Figure, "who" | "x" | "y" | "h">> = {}): string {
+    const who: Figure = { who: "pip", stance: "stands", look: [38, 6], ...o, x, y, h }, lamp = flameOf(who);
+    this.lives.pip = { x, y, h, lamp };
+    return (who.stance === "fallen" || who.when !== undefined ? "" : this.shine(lamp.x, lamp.y, h * 1.6, 0.55)) + this.figure(who);
   }
 
   /** The whole picture, or the part of it that `view` names (x, y, wide, high). */
   svg(view: readonly [number, number, number, number] = [0, 0, W, H]): string {
-    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${view.join(" ")}" preserveAspectRatio="xMidYMid slice"><defs>${this.defs.join("")}</defs>${this.out.join("")}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${view.join(" ")}" preserveAspectRatio="xMidYMid slice">${carried(view[2] === W ? this.lives : { ...this.lives, part: view })}${castSaid({ act: (nights.indexOf(this.night) + 1) as 1 | 2 | 3, moon: this.moon, lights: this.lights, figures: this.figures })}<defs>${this.defs.join("")}</defs>${this.out.join("")}</svg>`;
   }
 }
