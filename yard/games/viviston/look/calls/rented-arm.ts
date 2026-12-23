@@ -4,14 +4,14 @@ import { comes, mix, rings, soft } from '../../client/signals/scene.ts';
 import { standsOf } from '../stand.ts';
 import { type Call, hung, onThem, placed } from './call.ts';
 
-/** The crane, in its own dots: its arm is drawn 1.25 dots for one of its picture and begins at 100, the grab hangs on two cables from there to there. */
-const CRANE = { k: 0.36, mid: [610, 320], more: 1.25, x: 100, cables: [[168, 104], [212, 106]], grab: [0, 229], eyes: [[166, 240], [213, 240]], hand: [187, 420], thick: 52 } as const, AWAY = [430, -120] as const;
+/** The crane, in its own dots: how many of them one of its picture is, and where that begins, for the crane and for its grab; that hangs on two cables from the wheel at the tip of the jib to its two eyes. The jib is broken in the middle, and both are of the same plum steel (asked for so, 2026-12-23). */
+const CRANE = { k: 0.36, mid: [560, 200], jib: { x: 60, y: 0, more: 1.0405 }, cables: [[92, 78], [136, 84]], grab: { x: -104, y: 222, more: 0.8877 }, eyes: [[68, 256], [159, 246]], hand: [107, 303], thick: 45 } as const, AWAY = [430, -120] as const;
 /** The dock master, and the middle of the hand he holds out, in dots of him. */
 const HE = { desk: { cut: 'whole-dock-master', at: [576, 66, 426] }, phone: { cut: 'whole-dock-master', at: [322, 34, 178] } } as const, HIS = [272, 664] as const;
 export const rentedArm: Call = {
   pictures: () => ['crane-arm', 'crane-grab'],
-  desk: { mid: onThem(HE.desk, HIS), side: [1416, 236], unit: 1, who: HE.desk, her: standsOf, words: 480, answers: { hire: { at: [938, 118, 252], thing: [580, 70, 320, 420, 0] }, along: { at: [1352, 372, 270], thing: [1186, 180, 140, 240, 0] } } },
-  phone: { mid: onThem(HE.phone, HIS), side: [728, 102], unit: 0.44, who: HE.phone, her: standsOf, words: 270, answers: { hire: { at: [480, 44, 146], thing: [326, 40, 128, 160, 0] }, along: { at: [700, 160, 138], thing: [626, 90, 70, 110, 0] } } },
+  desk: { mid: onThem(HE.desk, HIS), side: [1416, 236], unit: 1, who: HE.desk, her: standsOf, words: 480, answers: { hire: { at: [938, 118, 252], thing: [580, 70, 320, 420, 0] }, along: { at: [1352, 336, 270], thing: [1186, 224, 142, 142, 0] } } },
+  phone: { mid: onThem(HE.phone, HIS), side: [728, 102], unit: 0.44, who: HE.phone, her: standsOf, words: 270, answers: { hire: { at: [480, 44, 146], thing: [326, 40, 128, 160, 0] }, along: { at: [700, 146, 138], thing: [624, 92, 70, 72, 0] } } },
   at({ mid, side, unit, now }, t, moved) {
     const lifts = moved?.id === 'along' ? moved : null, k = CRANE.k * unit, on = placed(side, 0, k, CRANE.mid);
     // Its joint gives, and the grab falls into its cables and swings.
@@ -24,10 +24,10 @@ export const rentedArm: Call = {
       draw(g, art, _web, near) {
         const come = comes(0, 700, t), dark = mix(0.15, 1, soft(0, 620, t)), shines = (more: number): string => `brightness(${(dark * (1 + more)).toFixed(2)})`, held = placed(hangs, turn, k, CRANE.hand);
         g.save(); g.translate(AWAY[0] * (1 - come) * unit, AWAY[1] * (1 - come) * unit);
-        g.strokeStyle = `rgba(122,116,106,${dark.toFixed(2)})`; g.lineWidth = Math.max(1.4, 9 * k); g.lineCap = 'butt';
+        g.strokeStyle = `rgba(150,104,106,${dark.toFixed(2)})`; g.lineWidth = Math.max(1.2, 6 * k); g.lineCap = 'butt';
         CRANE.cables.forEach(([x, y], i) => { const [ex, ey] = CRANE.eyes[i]!, a = on(x, y), b = held(ex, ey); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); });
-        g.filter = shines(0.25 * near('along')); hung(g, hangs, turn, k, CRANE.hand, () => { const im = art('crane-grab'); g.drawImage(im, CRANE.grab[0], CRANE.grab[1], im.width * CRANE.more, im.height * CRANE.more); });
-        g.filter = shines(0); hung(g, side, 0, k, CRANE.mid, () => { const im = art('crane-arm'); g.drawImage(im, CRANE.x, 0, im.width * CRANE.more, im.height * CRANE.more); });
+        g.filter = shines(0.25 * near('along')); hung(g, hangs, turn, k, CRANE.hand, () => { const im = art('crane-grab'); g.drawImage(im, CRANE.grab.x, CRANE.grab.y, im.width * CRANE.grab.more, im.height * CRANE.grab.more); });
+        g.filter = shines(0); hung(g, side, 0, k, CRANE.mid, () => { const im = art('crane-arm'); g.drawImage(im, CRANE.jib.x, CRANE.jib.y, im.width * CRANE.jib.more, im.height * CRANE.jib.more); });
         g.restore(); g.filter = 'none';
       },
     };
