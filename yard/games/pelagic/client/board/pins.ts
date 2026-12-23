@@ -15,12 +15,12 @@ import type { RingAt } from "./holdfast.ts";
 import { MIDDLE, ringAt } from "./holdfast.ts";
 import { bellyOf, tipOf } from "./skin-own.ts";
 import type { LaneWay } from "./stand.ts";
-import { atItsSide, byHunter, fishScale, fishSize, hunterSize, hunterTag, isUnder, kinSize, lies, roomy, seenOf, struckAt } from "./stand.ts";
+import { TIRED, atItsSide, byHunter, fishScale, fishSize, hunterSize, hunterTag, isUnder, kinSize, roomy, seenOf, struckAt } from "./stand.ts";
 import type { LaneNow, Scene } from "./scene.ts";
 
 export type Pin = Pt & { readonly rot?: number; readonly fade?: number; readonly z?: number };
 /** A figure as its number needs to know it. */
-type Body = Pt & { readonly w: number; readonly h: number; readonly beside: number; readonly lie: number; readonly fade: number; readonly up: number; /** It is a guest still on a back: its numbers are its host's. */ readonly rides?: boolean };
+type Body = Pt & { readonly w: number; readonly h: number; readonly beside: number; readonly fade: number; readonly up: number; /** It is a guest still on a back: its numbers are its host's. */ readonly rides?: boolean };
 
 /** The number of a squeeze stands on the front of the ring that makes it. */
 const numberAt = (at: RingAt): Pt => ({ x: at.x, y: at.y + at.r * at.deep + 4 });
@@ -37,15 +37,15 @@ export function overHer(b: Pick<Board, "hunter">, m: Measure, f: Fish, at: Pt): 
   const gets = b.hunter?.fate?.word === "sword" && b.hunter.fate.gives?.who === f.fig ? 7 + px * 2.6 : 0;
   const half = (plateWide(px, f.plate, f.then ?? f.plate) + gets) / 2 / m.k;
   const size = fishSize(f);
-  const p = plateOf({ ...at, w: size.w * fishScale(f), h: size.h * fishScale(f), beside: 1, lie: 0, fade: 1, up: 0 }, true, m);
+  const p = plateOf({ ...at, w: size.w * fishScale(f), h: size.h * fishScale(f), beside: 1, fade: 1, up: 0 }, true, m);
   return p.x - half < m.maren.x + 84 && p.x + half > m.maren.x - 20 && Math.abs(p.y - (m.maren.y - 55)) < 34 + plateH(m) / 2;
 }
 
-/** The numbers under a creature, lying or not; beside it where bodies stand close; never out of the water. */
+/** The numbers under a creature; beside it where bodies stand close; never out of the water. */
 function plateOf(c: Body, hers: boolean, m: Measure): Pin {
   const size = letter(m, 20, 13) / m.k;
-  const under = lerp(c.h, c.w * 0.94, clamp(c.lie)) * 0.5 + size * 0.42;
-  const side = c.x + (hers ? -1 : 1) * (lerp(c.w, c.h, clamp(c.lie)) * 0.5 + size * 1.15);
+  const under = c.h * 0.5 + size * 0.42;
+  const side = c.x + (hers ? -1 : 1) * (c.w * 0.5 + size * 1.15);
   const b = clamp(c.beside);
   return { x: lerp(c.x + (hers ? 0 : 6), side, b), y: Math.min(lerp(c.y + under, c.y, b), m.H - size * 0.73 - 3), fade: c.fade, z: c.up > 0.5 ? 1 : 0 };
 }
@@ -86,7 +86,7 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
       const a = body(x.who);
       if (a === null) continue;
       if (!x.hers) {
-        out.set(`meal:${x.who}`, { x: a.x - lerp(a.w, a.h, clamp(a.lie)) * 0.5 - 28 / m.k, y: a.y + (m.phone ? 13 : 8) / m.k, fade: a.fade });
+        out.set(`meal:${x.who}`, { x: a.x - a.w * 0.5 - 28 / m.k, y: a.y + (m.phone ? 13 : 8) / m.k, fade: a.fade });
         continue;
       }
       const to = jawsOf({ ...c, f: -1 });
@@ -104,7 +104,7 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
   if (b.hunter?.fate?.word === "clasp") {
     for (const f of b.fish) {
       const a = f.strike === null || f.order.kind !== "s" ? null : body(f.fig);
-      if (a !== null) out.set(`sleeve:${f.fig}`, { x: a.x + a.w * (m.phone ? 0.12 : -0.24), y: Math.max(15 / m.k, a.y - lerp(a.h, a.w, clamp(a.lie)) * 0.5 - 12 / m.k), fade: a.fade });
+      if (a !== null) out.set(`sleeve:${f.fig}`, { x: a.x + a.w * (m.phone ? 0.12 : -0.24), y: Math.max(15 / m.k, a.y - a.h * 0.5 - 12 / m.k), fade: a.fade });
     }
     const M = body("hero");
     if (M !== null) out.set("squeeze", { ...coil(M), fade: M.fade });
@@ -146,7 +146,7 @@ function figurePins(s: Scene): ReadonlyMap<string, Pin> {
       const a = s.actor(id);
       // Its numbers stand under it as big as it is drawn: on a phone one that waits is drawn bigger (stand.ts `roomy`).
       const wide = a !== undefined && s.m.phone && id.startsWith("f") ? Math.max(1, a.s) : 1;
-      return a === undefined ? null : { x: a.x, y: a.y, w: a.w * wide, h: a.h * wide, beside: a.beside, lie: a.lie, // What is written by a hunter's body goes out as it falls.
+      return a === undefined ? null : { x: a.x, y: a.y, w: a.w * wide, h: a.h * wide, beside: a.beside, // What is written by a hunter's body goes out as it falls.
         fade: a.gone || s.boss.pack.fed.has(a.id) || (a.end !== null && a.end.hers !== true) ? 0 : clamp(a.fade) * (1 - s.behind(a)), up: a.up, rides: a.on !== null || a.hangs !== null };
     },
     (f, i) => {
@@ -191,12 +191,11 @@ export function restPins(b: Board, m: Measure, rest: Rest): ReadonlyMap<string, 
     m,
     (id) => {
       const p = rest.figures.get(id);
-      const down = b.kin.some((k) => k.fig === id && lies(k)) || b.fish.find((f) => f.fig === id)?.tapped === true;
-      return p === undefined ? null : { ...p, beside: beside(id), lie: down ? 1 : 0, fade: 1, up: 0 };
+      return p === undefined ? null : { ...p, beside: beside(id), fade: 1, up: 0 };
     },
     (f, i) => {
       const p = rest.figures.get(f.fig);
-      return p === undefined ? null : placeOn({ x: p.x, y: p.y, art: f.art, size: fishSize(f), s: p.w / fishSize(f).w, rot: f.tapped ? Math.PI / 2 : 0, f: 1 }, fishSize(f.riders[i]!), i, f.riders.length, m);
+      return p === undefined ? null : placeOn({ x: p.x, y: p.y, art: f.art, size: fishSize(f), s: p.w / fishSize(f).w, rot: f.tapped ? TIRED.nose : 0, f: 1 }, fishSize(f.riders[i]!), i, f.riders.length, m);
     },
     (id) => {
       const f = b.fish.find((x) => x.id === id);
@@ -233,7 +232,7 @@ export function boxesOf(b: Board, m: Measure, rest: Rest): ReadonlyMap<FigureId,
   }
   // One that lies turned is as wide as it was high: what lights it round a held card, and takes the press, stands as it
   // does (Pelagic's screen, 2026-12-22: the rings lay flat across upright squid, over one another).
-  for (const x of b.kin) put(x.fig, lies(x) ? { w: kinSize(x).h, h: kinSize(x).w } : kinSize(x), tap(m.phone ? PHONE.tap : 34));
+  for (const x of b.kin) put(x.fig, kinSize(x), tap(m.phone ? PHONE.tap : 34));
   for (const f of b.fish) {
     const wide = roomy(f, m);
     // A little more than a tap on a phone: a fish set to guard is small, and is picked up again (2026-12-22).

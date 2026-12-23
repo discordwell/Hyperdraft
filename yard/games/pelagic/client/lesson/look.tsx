@@ -2,10 +2,13 @@
 // lesson/lesson.tsx) and this file dresses: the move, shown in the water, and the way from one water to the next.
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
+import type { DesignBox, GameShape, Rect } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import type { Store } from "../../../../packages/shell/src/app/store.ts";
+import { goingOn } from "../../../../packages/shell/src/app/going-on.ts";
 import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
 import type { Said } from "../../../../packages/shell/src/lesson/lead.ts";
+import { told } from "../../../../packages/shell/src/lesson/lead.ts";
 import { lessonLeft, playLesson } from "../../../../packages/shell/src/lesson/play.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
@@ -15,7 +18,7 @@ import { live } from "../board/live.ts";
 import { useHeld } from "../board/water.tsx";
 import { useCardHeld } from "../hand.tsx";
 import type { Model } from "../shape.tsx";
-import { FIG } from "../shape.tsx";
+import { DROP, FIG } from "../shape.tsx";
 import { backdropOf, encounterOf } from "../table.tsx";
 import { dives } from "../turns.ts";
 import type { Move } from "./waters.ts";
@@ -32,11 +35,12 @@ const seaOf = (o: Model["obs"]): string => (o === null || encounterOf(o) === nul
  * Nor is a refusal given a reason before ink is taught: a source let go on Maren was told "She has inked this turn", to
  * somebody who had never heard of ink. It goes home, and the bubbles show its way.
  */
-const css = (phone: boolean, over: string, still: boolean, leaves: boolean): string => `
+const css = (phone: number | null, over: string, still: boolean, leaves: boolean): string => `
 [data-region="lesson"] { inset: 0 0 auto; transform: none; width: auto; max-width: none; display: grid; grid-template-columns: 1fr auto 1fr; gap: 0 12px; padding: ${phone ? "4px 6px" : "8px 14px"}; background: none; border: none; box-shadow: none; pointer-events: none; }
 [data-region="lesson"] b, [data-region="lesson"] button:not([data-is="skip"]) { display: none; }
 [data-region="lesson"] small { color: var(--paper); font-size: ${phone ? PHONE.text : 18}px; }
 [data-region="lesson"] p { grid-column: 2; padding: ${phone ? "5px 14px 6px" : "9px 26px 11px"}; border: 2.5px solid var(--ink); border-radius: 999px; background: var(--paper); font-size: ${phone ? 17 : 27}px; line-height: 1.15; }
+${phone === null ? "" : `[data-region="lesson"][data-low] p { grid-column: auto; position: absolute; top: ${phone - 7}px; left: 226px; right: 196px; width: fit-content; margin: 0 auto; translate: 0 -100%; border-radius: 22px; text-wrap: balance; text-align: center; }`}
 [data-region="lesson"] > span:last-child { grid-column: 3; justify-self: end; }
 [data-region="lesson"] button { min-height: ${PHONE.tap}px; font-size: ${phone ? 15 : 18}px; pointer-events: auto; }
 body:has([data-region="lesson-look"][data-plays]) [data-region="lesson"] p, [data-region="lesson"] p:empty { display: none; }
@@ -57,9 +61,10 @@ ${leaves ? '[data-region="water"] > * { opacity: 0 !important; transition: opaci
 `;
 
 /** Where what is moved is on the page. */
-const TAKES = (take: Move["take"]): string => (take === "card" ? '[data-hand-card]:not([data-cant])' : `[data-figure-of="${FIG.follower(take.follower)}"]`);
+const TAKES = ({ take, to }: Move): string => (take === "card" ? `[data-hand-card]${to === "maren" ? "" : ":not([data-cant])"}` : `[data-figure-of="${FIG.follower(take.follower)}"]`);
 const TO: Readonly<Record<Move["to"], string>> = { strike: '[data-drop="place:s"]', guard: '[data-drop^="place:g"]', food: '[data-drop="place:e"]', water: '[data-region="water"]', maren: '[data-region="ink"] > span' };
 const ENDS = '[data-control="end-turn"]';
+const COLOURS = `[data-control^="${DROP.pearl("glow").replace("glow", "")}"]`;
 
 /**
  * The lesson of one who has never had it, as its first hunt comes on the page. The shell begins it once that hunt has
@@ -72,6 +77,12 @@ export function useFirst(m: Model): void {
     if (due) playLesson(store);
   }, [due, store]);
 }
+
+/** Asked for on the title with no run under way, the lesson leads to the page where one begins: a stranger stood at the title again "without a word" (2026-12-23). */
+export const leadsOn = (store: Store<GameShape>): (() => void) => store.subscribe(() => {
+  const { screen, save } = store.getSnapshot().shell;
+  if (screen === "title" && goingOn(save) === null) store.send({ kind: "newRunPage" });
+});
 
 /** How long what came of a turn is looked at before it goes on: to the next water, on in the same one, or back after a wrong move. */
 const SEEN_MS = { on: 250, stays: 120, wrong: 100 };
@@ -102,6 +113,11 @@ function placeOf(to: Element, whole: boolean): Rect {
   if (!whole) return { ...r, y: r.y - Number((to as HTMLElement).dataset["below"] ?? 0) };
   const d = r.h * 0.36;
   return { x: r.x + (r.w - d) / 2, y: r.y + r.h * 0.58 - d / 2, w: d, h: d };
+}
+/** What holds them all. */
+function round(all: readonly Rect[]): Rect {
+  const [x, y] = [Math.min(...all.map((r) => r.x)), Math.min(...all.map((r) => r.y))];
+  return { x, y, w: Math.max(...all.map((r) => r.x + r.w)) - x, h: Math.max(...all.map((r) => r.y + r.h)) - y };
 }
 const middle = (r: Rect): At => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 
@@ -137,15 +153,23 @@ export function LessonLook(props: { readonly m: Model; readonly box: DesignBox; 
     dives();
     live.anew();
   }, []);
+  useEffect(() => leadsOn(store), [store]);
   const [at, setAt] = useState<{ readonly take: Rect | null; readonly to: Rect } | null>(null);
   const now = m.obs === null ? null : lesson.at(m.obs);
-  const next = said.waits === null || plays || now === null ? null : waters()[said.at]!.move(now);
-  const [take, to] = next === null ? [null, null] : next === "end" ? [null, ENDS] : [TAKES(next.take), TO[next.to]];
+  const step = waters()[said.at]!;
+  // While a card in her arm waits for its colour the three of them are over it: all are pointed at, and none of them.
+  const inArm = m.local.arms.length > 0 && step.inArm !== undefined;
+  const next = said.waits === null || plays || now === null ? null : inArm ? "colour" : step.move(now);
+  const text = said.good !== null || now === null ? said.text : inArm ? step.inArm!() : told(step, now).text;
+  useLayoutEffect(() => {
+    if (text !== said.text) store.say({ ...said, text });
+  }, [store, said, text]);
+  const [take, to] = next === null ? [null, null] : next === "end" ? [null, ENDS] : next === "colour" ? [null, COLOURS] : [TAKES(next), TO[next.to]];
   useLayoutEffect(() => {
     if (to === null) return setAt(null);
     const look = (): void => {
-      const [it, place] = [take === null ? null : document.querySelector(take), document.querySelector(to)];
-      setAt(place === null || (take !== null && it === null && !holds) ? null : { take: it === null ? null : designRect(it), to: placeOf(place, to === TO.water) });
+      const [it, places] = [take === null ? null : document.querySelector(take), [...document.querySelectorAll(to)].slice(0, to === COLOURS ? undefined : 1)];
+      setAt(places.length === 0 || (take !== null && it === null && !holds) ? null : { take: it === null ? null : designRect(it), to: round(places.map((p) => placeOf(p, to === TO.water))) });
     };
     look();
     const t = setInterval(look, 200);
@@ -155,7 +179,7 @@ export function LessonLook(props: { readonly m: Model; readonly box: DesignBox; 
   const wide = phone ? 3 : 4;
   return (
     <>
-      <style>{css(phone, said.over, still, said.good === true && waters()[said.at + 1]?.goesOn !== true)}</style>
+      <style>{css(phone ? box.size.h : null, said.over, still, said.good === true && waters()[said.at + 1]?.goesOn !== true)}</style>
       <svg data-region="lesson-look" data-plays={plays ? "" : undefined} aria-hidden="true" width={box.size.w} height={box.size.h} style={{ position: "absolute", inset: 0, zIndex: 12, pointerEvents: "none", overflow: "visible" }}>
         {at !== null && (
           <>

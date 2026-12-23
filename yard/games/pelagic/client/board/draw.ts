@@ -18,7 +18,7 @@ import { TAU, along, clamp, lerp, smooth, swimway } from "./measure.ts";
 import { goneBy } from "./onward.ts";
 import { IN_INK, blinded, eyeOn, flash, ghost, out, pooled, scald, veil } from "./skin-cloud.ts";
 import type { Deed, G } from "./skin-paint.ts";
-import { LOOKS, LOSS, WATER, armOf, bowWave, breath, bubble, crossed, current, dazzle, greenButton, heapAt, inkCloud, late, loss, murk, noose, pearl, pool, rim, shut, sign, stillWater, sting, stingers, strand, tentacle, threads } from "./skin-paint.ts";
+import { LOOKS, LOSS, WATER, armOf, bowWave, breath, bubble, crossed, current, dazzle, greenButton, heapAt, inkCloud, late, loss, murk, noose, pearl, pool, rim, heavy, shut, sign, stillWater, sting, stingers, strand, tentacle, threads } from "./skin-paint.ts";
 import type { Actor, Rope, Scene } from "./scene.ts";
 import { inInk } from "./scene.ts";
 import { eyeAt } from "./size.ts";
@@ -38,12 +38,15 @@ import { buttonAt, homes, isUnder, postOf, struckAt, width } from "./stand.ts";
 
 // ---- the animals ---------------------------------------------------------------------------------------------------------
 
+/** How far it is done for this turn: tired, and tensed for nothing. */
+const limp = (a: Actor): number => clamp(a.tired) * (1 - clamp(a.tense));
+
 /** An animal's posture now, as its rig takes it (skin/poses.ts `Motion`). */
 function motionOf(a: Actor, calm: boolean, end: Laid | null): Motion {
   const t = calm ? 0 : a.beat + a.seed;
   if (end !== null) return { t, breath: calm ? 0 : Math.sin(t * 1.74) * end.beat, strike: end.strike, coil: 0, recoil: end.recoil, sink: end.sink, leave: end.leave, held: 0, ...(a.count === null ? {} : { n: a.count.n, then: a.count.then }) };
   const breath = calm ? 0 : Math.sin(t * 1.74) * (1 - clamp(a.dead));
-  return { t, breath: lerp(breath, -0.5, clamp(a.sleep)), strike: clamp(Math.max(a.strike, 0.72 * a.reach)), coil: clamp(Math.max(a.coil, 0.62 * a.tense)), recoil: clamp(Math.max(a.hit, a.side === "hunt" ? 0.25 * a.dead : 0)), sink: 0, leave: clamp(a.leave), held: 0, ...(a.count === null ? (a.far > 0.01 ? { n: clamp(a.far) } : {}) : { n: a.count.n, then: a.count.then }) };
+  return { t, breath: lerp(breath, -0.5, limp(a)), strike: clamp(Math.max(a.strike, 0.72 * a.reach)), coil: clamp(Math.max(a.coil, 0.62 * a.tense)), recoil: clamp(Math.max(a.hit, a.side === "hunt" ? 0.25 * a.dead : 0)), sink: 0, leave: clamp(a.leave), held: 0, ...(a.count === null ? (a.far > 0.01 ? { n: clamp(a.far) } : {}) : { n: a.count.n, then: a.count.then }) };
 }
 
 export function figureOfActor(a: Actor, s: Scene): Figure {
@@ -62,7 +65,7 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     motion: { ...motionOf(a, s.calm, end), ...(isAway(s, a) ? { away: true } : {}), ...(a.id === FIG.hero ? { look: [s.gaze.x, s.gaze.y], shut: Math.max(end?.lids ?? 0, clamp(1.4 * a.dead)), eight: eightNow(s.arms), inks: clamp(s.arms.ink.up) } : {}) },
     shape: a.shape,
     // Under the foot of the water it is only its shadow.
-    light: (end?.light ?? 1) - (a.side === "hers" ? 0.55 * s.gloom : 0) - 0.42 * clamp(a.sleep) - 0.18 * clamp(a.wan) - 0.16 * clamp(s.mood.dusk) - (a.id === s.board.hunter?.fig && isUnder(s.board.hunter) ? 0.32 * clamp(a.count?.n ?? 0) : 0) - (a.id === s.board.hunter?.fig ? 0.9 * clamp(s.sparks.glare.hides) : 0),
+    light: (end?.light ?? 1) - (a.side === "hers" ? 0.55 * s.gloom : 0) - 0.3 * limp(a) - 0.18 * clamp(a.wan) - 0.16 * clamp(s.mood.dusk) - (a.id === s.board.hunter?.fig && isUnder(s.board.hunter) ? 0.32 * clamp(a.count?.n ?? 0) : 0) - (a.id === s.board.hunter?.fig ? 0.9 * clamp(s.sparks.glare.hides) : 0),
     // Whoever has been bitten hollow is that much paler, for as long as it lives.
     pale: Math.max(end?.pale ?? 0, a.end === null ? (a.flash > 0.04 ? 1 + 0.96 * clamp(a.flash) : 0) : 2 * flashOf(a.end, clock), 0.86 * clamp(a.dead), 0.72 * clamp(a.wan), a.side === "hers" && a.id !== FIG.hero ? 0.1 * Math.min(5, s.holes.get(a.id) ?? 0) : 0),
     glass: clamp(a.glass),
@@ -71,7 +74,7 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     ...(s.blows.marks.has(a.id) ? { sores: s.blows.marks.get(a.id)!.map((q) => ({ on: q.on, look: q.look, alpha: soreness(q, s.clock) })) } : {}),
     // What lies on its eye goes with that, wherever its body has it: the cross of one that will die, its lids, the light that
     // blinds it. Regression (2026-12-23): Broadbill's cross stood still while his head went on, and lay on his cheek.
-    ...(end === null && (a.dead > 0.03 || a.sleep > 0.03 || a.doze > 0.03 || s.glows.some((q) => q.kind === "blind" && q.who === a.id)) ? { eye: true } : {}),
+    ...(end === null && (a.dead > 0.03 || a.tired > 0.03 || a.doze > 0.03 || s.glows.some((q) => q.kind === "blind" && q.who === a.id)) ? { eye: true } : {}),
     ...(end === null ? {} : { eye: true, ...(end.apart > 0 ? { apart: { k: end.apart, long: a.w, up: a.end!.goes === "up", ...(a.end!.each === undefined ? {} : { flat: a.end!.each }) } } : {}) }),
   };
 }
@@ -103,7 +106,7 @@ function ghosts(g: G, s: Scene, act: Act, held: boolean): void {
   for (const a of order(s)) {
     if (!inInk(a) || held !== (s.hand !== null && a.id === FIG.follower(s.hand.id))) continue;
     const f = figureOfActor(a, s);
-    ghost(g, act, { x: f.x, y: f.y, w: a.w * (1 + a.swell), h: a.h * (1 + a.swell), rot: a.rot, f: a.f }, s.clock + a.seed, clamp(a.fade) * (1 - 0.4 * clamp(a.sleep)), clamp((a.s / Math.max(0.1, a.goal.s) - 0.4) / 0.5), clamp(a.dead));
+    ghost(g, act, { x: f.x, y: f.y, w: a.w * (1 + a.swell), h: a.h * (1 + a.swell), rot: a.rot, f: a.f }, s.clock + a.seed, clamp(a.fade) * (1 - 0.4 * limp(a)), clamp((a.s / Math.max(0.1, a.goal.s) - 0.4) / 0.5), clamp(a.dead));
   }
 }
 
@@ -449,10 +452,10 @@ export const paintOver = passing((g, s, act) => {
     const stings = a.on === null && a.hangs === null && !a.gone && a.end === null ? stungOn(b, a.id) : 0;
     if (stings > 0) stingers(g, a.x, a.y, a.w, a.h, a.rot, stings, clock + a.seed, clamp(a.fade) * (1 - 0.5 * clamp(a.dead)));
     if (kin?.dazzled === true && !a.gone) dazzle(g, a.x + a.f * a.w * 0.2, a.y - a.h * 0.42, 34, clock, 1);
-    // A doomed creature's eye is crossed out; a tapped one's is shut.
+    // A doomed creature's eye is crossed out; one's that waits is shut, a tired one's half.
     const gone = clamp(a.dead * 1.15) * clamp(a.fade);
-    const slept = clamp(a.sleep) * (1 - gone);
-    const dozes = clamp(a.doze) * (1 - gone) * (1 - slept);
+    const tired = clamp(a.tired) * (1 - gone);
+    const dozes = clamp(a.doze) * (1 - gone) * (1 - tired);
     if (dozes > 0.3 && !s.calm) breath(g, a.x + a.f * a.w * 0.46, a.y - a.h * 0.1, (clock * 0.24 + a.seed) % 1, dozes);
     // Maren has lids of her own (`shut`).
     const e = a.id === FIG.hero ? null : eyeAt(a.art);
@@ -465,12 +468,13 @@ export const paintOver = passing((g, s, act) => {
     // One that has no eye in sight has the same cross in the middle of it. Regression (a stranger's play, 2026-12-23): of a
     // Herring Ball and a Basket Star that would die only the red numbers said so, and he nearly missed it.
     if (e === null && gone > 0.05 && a.id !== FIG.hero) crossed(g, a.x, a.y, clamp(Math.min(a.w, a.h) * 0.17, 9, 17), gone);
-    if (e === null || (gone < 0.05 && slept < 0.05 && dozes < 0.05)) continue;
+    if (e === null || (gone < 0.05 && tired < 0.05 && dozes < 0.05)) continue;
     const { x, y } = s.marks.get(eyeMark(a.id)) ?? eyeOn(a);
     // A ghost of the ink has its own (skin-cloud.ts `ghost`), and does not roll over.
     if (gone > 0.05 && inInk(a)) continue;
     if (gone > 0.05) crossed(g, x, y, Math.max(e.r * a.h * 1.12, 7.5), gone);
-    else shut(g, x, y, Math.max(e.r * a.h, 4), a.rot, Math.max(slept, dozes));
+    else if (tired > dozes) heavy(g, x, y, Math.max(e.r * a.h, 4), a.rot, tired);
+    else shut(g, x, y, Math.max(e.r * a.h, 4), a.rot, dozes);
   }
 
   s.pearls.forEach((p) => (p.heat > 0.02 && !p.gone ? simmering(g, p, clamp(p.heat), s.calm ? null : clock) : pearl(g, p.x, p.y, Math.max(0.5, p.r), p.i, clamp(p.alpha))));
