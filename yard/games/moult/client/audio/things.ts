@@ -72,6 +72,12 @@ export const THINGS = {
     t.strike(0, skin(t.vary(360, 0.06), 0.03), 1, 0.0018, 0.5);
     t.strike(0.006, timber(300, 0.02), 0.25, 0.0014);
   }, "ui"),
+  /** A pin goes into another hole of its strap (pages/board.ts): the leather gives, and brass stands on oak. */
+  "pin": fx(150, 2, 3, (t) => {
+    t.creak(0, 0.05, { slips: [120, 210], body: [{ f: t.vary(560, 0.06), t: 0.014, a: 1 }, { f: 1240, t: 0.008, a: 0.5 }], peak: 0.35, rise: 0.5, fall: 0.2 });
+    t.strike(0.058, [{ f: t.vary(1980, 0.04), t: 0.016, a: 1 }, { f: 3240, t: 0.01, a: 0.5 }], 0.35, 0.0005);
+    t.strike(0.06, timber(t.vary(330, 0.05), 0.03), 0.9, 0.0016, 0.4);
+  }, "ui"),
   /** It does not go: two short knocks of a knuckle on the desk under the book. */
   "refused": fx(190, 1, 2, (t) => {
     t.strike(0, timber(t.vary(172, 0.04), 0.035), 1, 0.0032, 0.4);
