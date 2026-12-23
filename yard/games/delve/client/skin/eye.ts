@@ -50,13 +50,13 @@ export class Scene {
   readonly halos: Halo[] = [];
   readonly shadows: Shadow[] = [];
 
-  /** Wren, or `only` her arms, as `pose` differs from how she stands. */
-  her(pose: Partial<Body>, hands: Partial<Hands> = {}, only?: "arms"): this {
+  /** Wren, her place at `at`, as `pose` differs from how she stands; or `only` her arms. */
+  her(pose: Partial<Body>, hands: Partial<Hands> = {}, { only, at = [0,0,0] }: { readonly only?: "arms"; readonly at?: V3 } = {}): this {
     const m = new Model();
     wren(m, { ...REST, ...pose }, { lead: null, off: null, ...hands }, only);
     // She is built looking at the viewer, the foe at her model's left.
-    for (const b of m.blocks()) this.lay({ ...b, middle: [5-b.middle[0], b.middle[1], b.middle[2]-3.5], axes: b.axes.map(([x,y,z]) => [-x,y,z]) as unknown as Axes });
-    return only === undefined ? this.shadow(pose.x ?? 0, 0, 22) : this;
+    for (const b of m.blocks()) this.lay({ ...b, middle: past(at, [5-b.middle[0], b.middle[1], b.middle[2]-3.5], 1), axes: b.axes.map(([x,y,z]) => [-x,y,z]) as unknown as Axes });
+    return only === undefined ? this.shadow(at[0]+(pose.x ?? 0), at[2], 22) : this;
   }
 
   /** A figure of the cast (`enemy/delve_wolf`) on the floor at `at`, looking along `front`. */
@@ -72,16 +72,15 @@ export class Scene {
     return this.put(m.blocks(), at, facing(up, front));
   }
 
-  /** One glove of hers at `at` and the sleeve it comes out of, from `elbow`; what it holds stands as `thing` does. */
+  /** One glove of hers at `at` and the sleeve it comes out of, from `elbow`, as large as what it holds, which stands as `thing` does. */
   glove(at: V3, elbow: V3, item: Item | null = null, up: V3 = [0,1,0], front: V3 = [1,0,0]): this {
-    const m = new Model(), way = less(at, elbow), long = Math.hypot(...way);
-    m.add(I.coat, -2.2,2,-2.2, 4.4,long-4,4.4, "weave");
-    m.add(I.ash, -2.6,long-4,-2.6, 5.2,1.4,5.2, "steel");
-    const side: V3 = Math.abs(way[1]) > .9*long ? [1,0,0] : [0,1,0];
-    this.put(m.blocks(), elbow, facing(way, side));
-    const hand = new Model();
-    hand.add(I.furDeep, -2.2,-2.2,-2.2, 4.4,4.4,4.4, "hide");
-    this.put(hand.blocks(), at, facing(up, front));
+    const g = Math.max(1, item?.size ?? 1), sleeve = new Model(), hand = new Model(), way = less(at, elbow), long = Math.hypot(...way)/g;
+    sleeve.add(I.coat, -2.2,0,-2.2, 4.4,long-2,4.4, "weave");
+    sleeve.add(I.ash, -2.6,long-4,-2.6, 5.2,1.4,5.2, "steel");
+    this.put(sleeve.blocks(), elbow, facing(way, Math.abs(way[1]) > .9*long*g ? [1,0,0] : [0,1,0]), g);
+    // Closed about the haft, whose middle lies beside the grip (held.ts).
+    hand.add(I.furDeep, -1.6,-2.1,-1.6, 4.2,4.2,4.2, "hide");
+    this.put(hand.blocks(), at, facing(up, front), g);
     return item === null ? this : this.thing(item, at, up, front);
   }
 
@@ -178,27 +177,6 @@ export function* seen(scene: Scene, eye: Eye, { w, h, tall, under }: Window, [sk
     return most;
   };
 
-  // The sky, its bands told from the horizon, and its lights.
-  const horizon = (px: number, py: number) => { const x = (px+.5-midX)/f, y = (midY-py-.5)/f; return (F[1]+R[1]*x+U[1]*y)/Math.hypot(F[0]+R[0]*x+U[0]*y, F[2]+R[2]*x+U[2]*y)*f/tall; };
-  const mid = ramp(sky)[11]!;
-  for (let j = 0, at = 0; j < h; j++) for (let i = 0; i < w; i++, at++) {
-    const up = horizon(i, j);
-    r.pixels[at] = up < .24 ? low : up < .5 ? mid : sky;
-  }
-  for (const { at, wide, ink } of scene.halos) {
-    const to = less(at, eye.at), t = dot(to, F);
-    if (t <= NEAR) continue;
-    const x = midX+dot(to, R)*across(t), y = midY-dot(to, U)*across(t), R0 = wide/2*across(t);
-    for (const [far, step] of [[1, 2], [.77, 4], [.57, 7], [.38, 10]] as const) {
-      const n = Math.round(far*R0);
-      for (let j = -n; j <= n; j++) {
-        const half = Math.floor(Math.sqrt(n*n-j*j)/2)*2;
-        r.fill(Math.round(x)-half, h-Math.round(y)+j, half*2, 1, ramp(ink)[step]!);
-      }
-    }
-  }
-  yield;
-
   // The nearest first, so that what is hidden costs little.
   const order = scene.blocks.map((b, n) => {
     const to = less(eye.at, b.middle), { axes, half } = b;
@@ -229,7 +207,7 @@ export function* seen(scene: Scene, eye: Eye, { w, h, tall, under }: Window, [sk
     for (const a of axes) for (const way of [-1, 1]) {
       const n: V3 = [a[0]*way, a[1]*way, a[2]*way];
       faces.push(n);
-      steps.push(10+own+shade(n)-(glows && !behind ? 0 : dark));
+      steps.push(10+own+shade(n)-(glows ? 0 : dark));
     }
     const seams = !glows, wide = [2*h0*s, 2*h1*s, 2*h2*s] as const, pools = scene.lamps.length > 0;
     for (let j = top; j < foot; j++) {
@@ -278,19 +256,39 @@ export function* seen(scene: Scene, eye: Eye, { w, h, tall, under }: Window, [sk
     yield;
   }
 
+  // The sky where nothing stands before it, in bands told from the horizon, and the rings of its lights.
+  const mid = ramp(sky)[11]!, rings = scene.halos.flatMap(({ at, wide, ink }) => {
+    const to = less(at, eye.at), t = dot(to, F);
+    if (t <= NEAR) return [];
+    const x = Math.round(midX+dot(to, R)*across(t)), y = Math.round(midY-dot(to, U)*across(t));
+    return ([[.38, 10], [.57, 7], [.77, 4], [1, 2]] as const).map(([part, step]) => ({ x, y, far: Math.round(part*wide/2*across(t)), ink: ramp(ink)[step]! }));
+  });
+  for (let j = 0, at = 0; j < h; j++) for (let i = 0; i < w; i++, at++) {
+    if (inks[at] !== undefined) continue;
+    const ring = rings.find(o => Math.abs(j-o.y) <= o.far && Math.abs(i-o.x) <= Math.floor(Math.sqrt(o.far**2-(j-o.y)**2)/2)*2);
+    if (ring !== undefined) {
+      r.pixels[at] = ring.ink;
+      continue;
+    }
+    const sx = (i+.5-midX)/f, sy = (midY-j-.5)/f, X = F[0]+R[0]*sx+U[0]*sy, Z = F[2]+R[2]*sx+U[2]*sy, up = (F[1]+R[1]*sx+U[1]*sy)/Math.sqrt(X*X+Z*Z)*f/tall;
+    r.pixels[at] = up < .24 ? low : up < .5 ? mid : sky;
+  }
+  yield;
+
   // What stands out over a face throws its edge on it (`Raster.contact`); and before a light all that is black has a lit rim.
-  const place = (i: number, t: number): V3 => { const sx = (i%w+.5-midX)/f, sy = (midY-Math.floor(i/w)-.5)/f; return [t*(F[0]+R[0]*sx+U[0]*sy), t*(F[1]+R[1]*sx+U[1]*sy), t*(F[2]+R[2]*sx+U[2]*sy)]; };
-  for (let at = 0; at < size; at++) {
+  for (let j = 0, at = 0; j < h; j++) for (let i = 0; i < w; i++, at++) {
     const colors = inks[at];
     if (colors === undefined) continue;
-    const t = depth[at]!, x = at%w, n = faces[face[at]!]!, here = place(at, t), out = 2*t/f;
     let step = level[at]!;
-    const covers = (i: number) => depth[i]! < t && dot(less(place(i, depth[i]!), here), n) > out;
-    const open = (i: number) => inks[i] === undefined;
-    if (behind) {
-      step = Math.max(0, Math.min(3, step));
-      if (at >= w && open(at-w) || x > 0 && open(at-1)) step = 7;
-    } else if (x > 0 && covers(at-1) || x < w-1 && covers(at+1) || at >= w && covers(at-w) || at < size-w && covers(at+w)) step -= 2;
+    // Only what is of lit glass is as bright as ever there.
+    if (behind) { if (step < 8) step = j > 0 && inks[at-w] === undefined || i > 0 && inks[at-1] === undefined ? 7 : Math.max(0, Math.min(1, step-3)); }
+    else {
+      const t = depth[at]!, n = faces[face[at]!]!, sx = i+.5-midX, sy = midY-j-.5;
+      // How fast a ray leaves the face's plane, by its place in the picture, and where this one meets it.
+      const nF = dot(n, F), nR = dot(n, R)/f, nU = dot(n, U)/f, here = t*(nF+nR*sx+nU*sy)+2*t/f;
+      const covers = (k: number, x: number, y: number) => depth[k]! < t && depth[k]!*(nF+nR*x+nU*y) > here;
+      if (i > 0 && covers(at-1, sx-1, sy) || i < w-1 && covers(at+1, sx+1, sy) || j > 0 && covers(at-w, sx, sy+1) || j < h-1 && covers(at+w, sx, sy-1)) step -= 2;
+    }
     r.pixels[at] = colors[Math.max(0, Math.min(15, step))]!;
   }
   return r;

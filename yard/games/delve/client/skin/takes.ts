@@ -48,16 +48,15 @@ export const TAKES: Readonly<Record<string, Take>> = {
   },
   // One glove, the chisel on a stone, and the hammer over it with the first spark.
   delve_chisel: {
-    eye: { at: [-16,31,-42], to: [4,24.5,0], high: 35 },
+    eye: { at: [-22,36,-36], to: [3,23,0], high: 33 },
     light: { dark: 5 },
     scene: s => {
       s.box(I.stone, [0,2,2], [34,12,24]);
-      s.glove([0,20,0], [-20,25,14], { kind: "chisel", size: 1.3 }, [0,-1,0], [1,0,0]);
-      s.box(I.furDeep, [0,20,-1], [6,6,6], "hide", 1);
+      s.glove([0,20,0], [-16,12,16], { kind: "chisel", size: 1.3 }, [0,-1,0], [1,0,0]);
       s.box(I.oak, [0,24,0], [3,5,3], "grain");
       s.box(I.brass, [0,27,0], [4.4,1.6,4.4], "steel");
-      s.glove([14,36,-1], [32,28,8], { kind: "hammer", size: 1.4 }, [-1,.05,0], [0,-1,0]);
-      s.chips([I.lamp,I.flame], [0,28,0], 11, 11, 1.4, [-.4,.3,-.4]);
+      s.glove([14,35,-1], [30,30,12], { kind: "hammer", size: 1.4 }, [-1,.05,0], [0,-1,0]);
+      s.chips([I.lamp,I.flame,I.gold], [0,28,0], 15, 13, 1.5, [-.5,.2,-.5]);
       s.lamp([-1,29,-6], 40, 10);
     },
   },
@@ -80,7 +79,6 @@ export const TAKES: Readonly<Record<string, Take>> = {
         m.add(I.brass, side > 0 ? 0 : -4,-4,-2, 4,8,2, "steel");
       }, side > 0 ? [17,19,-8] : [14,27,22], side > 0 ? [.1,1,-.3] : [-.2,1,.5], [side*.3,0,1]);
       s.glove([1,9,0], [-20,-4,4], { kind: "hatchet", size: 1.8 }, [.2,1,0], [1,-.2,0]);
-      s.box(I.furDeep, [.2,9,-.9], [7.6,6,7.6], "hide", 1, [.2,1,0], [-1,.2,0]);
       s.chips([I.lamp,I.gold,I.rime], [14,28,0], 14, 18, 1.8, [-1,.6,0]);
     },
   },
