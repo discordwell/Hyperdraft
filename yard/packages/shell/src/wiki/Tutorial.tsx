@@ -176,7 +176,13 @@ export function guidePlace(t: Box, size: { readonly w: number; readonly h: numbe
     const s = { x: at.x + skip.x, y: at.y + skip.y, w: skip.w, h: skip.h };
     return !controls.some((c) => meets(s, c));
   };
-  const over = (at: { readonly x: number; readonly y: number }, what: readonly Box[]): number => what.reduce((n, c) => n + overlap({ ...at, w: size.w, h: size.h }, c), 0);
+  /** How much of `what` it covers there, counted until that is more than `most`. */
+  const over = (at: { readonly x: number; readonly y: number }, what: readonly Box[], most = Infinity): number => {
+    const here = { x: at.x, y: at.y, w: size.w, h: size.h };
+    let n = 0;
+    for (const c of what) if ((n += overlap(here, c)) > most) break;
+    return n;
+  };
   const beside = placeTip(t, size, room, [t, ...about, ...controls]);
   const cx = t.x + t.w / 2;
   const cy = t.y + t.h / 2;
@@ -190,8 +196,12 @@ export function guidePlace(t: Box, size: { readonly w: number; readonly h: numbe
   for (let y = 0; y <= yMax + SCAN - 1; y += SCAN) {
     for (let x = 0; x <= xMax + SCAN - 1; x += SCAN) {
       const at = { x: Math.min(x, xMax), y: Math.min(y, yMax) };
-      if (!fits(at)) continue;
-      const rank = [over(at, about), over(at, controls), Math.hypot(at.x + size.w / 2 - cx, at.y + size.h / 2 - cy)] as const;
+      const far = Math.hypot(at.x + size.w / 2 - cx, at.y + size.h / 2 - cy);
+      // There are some twenty thousand places: what one covers is told no further than it may still be the best yet.
+      if ((least[0] === 0 && least[1] === 0 && far >= least[2]) || !fits(at)) continue;
+      const spoken = over(at, about, least[0]);
+      if (spoken > least[0]) continue;
+      const rank = [spoken, over(at, controls, spoken < least[0] ? Infinity : least[1]), far] as const;
       const k = rank.findIndex((n, i) => n !== least[i]);
       if (k >= 0 && rank[k]! < least[k]!) {
         best = at;
