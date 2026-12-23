@@ -29,7 +29,7 @@ const DRAWN: Readonly<Record<string, { test(html: string): boolean }>> = {
   follower: { test: (html) => html.split("data-hand-card=").slice(1).some((card) => /data-card-zone="hand"[^>]*data-card-kind="follower"/.test(card) && !/^[^>]*data-cant=/.test(card)) },
   strike: /data-drop="place:s"/,
   guard: /data-drop="place:g/,
-  ink: /data-drop="maren"/,
+  ink: /data-region="ink"/,
   eat: /data-drop="place:e"/,
 };
 
