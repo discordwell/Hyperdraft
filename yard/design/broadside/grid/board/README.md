@@ -83,6 +83,9 @@ A ship with six sides (`six.js`): `me.sides: [{ side, cells: [three of hers], on
 with `to: { side }` and no card is a press on that side. `deals(state)` gives the next turn and the turns the wheel can still choose from, `[{ wheel: null | -1 | 0 | 1, state, events }]`,
 and `before(state)` who stands before which side; they become the rows beside the wheel, and pointing at one shows that whole future on the board. Also: `fleet` for small ships that are
 moved like cards, `clock: { left, of }`, a small ship with `rides: true` that goes where she goes, and `hit`, `clock`, `first`, `ends`, `hull` in the words.
+`free: true` on one of them says that what she runs over on that swing costs nothing. `shoots(state)`, `{ 'port stern': 2 }`, is what each side that loses cards to this turn's shots still shoots after them: it stands on the
+side and on End turn, with `words.still` and `words.robbed`. `why(state)` gives `'late'` for a fight that is lost because the time is up: End turn then says who gets away (`words.away`), and the last page how near it was (`words.left`).
+`piles.of: { draw, spent }`, the ids, makes the piles beside the hand a button that shows them.
 
 She is made in one place, `makeHer()` in `scene.js`.
 A row beside the wheel has two lines at most and says how many more there are: what she runs over then, what hits her in one sum, a foe before two of her sides, and after that the rest. All of it stands there
@@ -110,6 +113,7 @@ steeply it looks down (0.9 without it). While she swings nothing is previewed (`
 | `mends` | how many lights come back between two fights (0 without it), or `{ regular, hard }` |
 | `copies` | optional: how many come with a card, for all alike or `{ any: 2, drill: 1 }`, and the card says it ("One of it"). What was taken is handed to `start` as `taken`; `words.offer` is the line over the cards |
 | `fresh` | optional: a card that has lain in an offer does not come again, whether she took it or left it. With `copies` the same card twice is four of one kind; in Full Side it won 35 of 100 last fights, another card of its plan 62, a wrong one 37. A player of Six Sides was offered twice what they had left lying. A pool needs as many cards as there are offers |
+| `words.cards[id].drilled` | optional: true for the drilled form of a card, on the road. Its card has a gold edge |
 | `words.cards[id].when` | optional: when one wants it. It stands under the card in an offer, and nowhere else |
 | `words.seat` | not in VOYAGE but in the words: `(id, has) => svg`, her from above with the place of that part lit, for a toy where a part sits somewhere. The page shows it beside the three parts while one is pointed at or chosen |
 | `deck` | the ids of the starting deck, if it is not the first of `DECKS` |

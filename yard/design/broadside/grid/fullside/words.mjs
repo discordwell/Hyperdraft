@@ -6,9 +6,11 @@ import { seat } from './seat.mjs'
 
 const RED = '#a4492f', GREEN = '#4f7f63', BLUE = '#3f6fa8', GOLD = '#9a7424', VIOLET = '#6a58a6'
 const card = (id, tone, more = {}) => { const { name, text, goes } = given.cards[id]; return { name, text, goes, tone, pic: id, ...more } }
-const foe = (id, more = {}) => { const { name, text, piece } = given.foes[id]; return { name, text, piece, ...more } }
+const foe = (id, more = {}) => { const { name, who, text, piece } = given.foes[id]; return { name, who, text, piece, ...more } }
 const { turn } = given
 
+/** A drilled card has the same name, and its text differs in as few words as it can: the road marks what is new. (The lead, 2026-12-22.) */
+const drill = (cards, texts) => ({ ...cards, ...Object.fromEntries(Object.entries(texts).map(([id, [from, to]]) => { if (!cards[id].text.includes(from)) throw Error(`${id}: ${from}`); return [`${id}*`, { ...cards[id], text: cards[id].text.replace(from, to), drilled: true }] })) })
 /** Asked for on 2026-12-22: a part names the guns it is for. ("I chose half blind": the page did not say which guns are beside it, or across the passage.) */
 const guns = (id) => `port gun ${SEAT[id].row + 1} and starboard gun ${SEAT[id].row + 1}`
 const SITS = {
@@ -46,7 +48,7 @@ export const WORDS = {
     tow: (it) => (it.beside ? 'No room to pull it to' : 'Only a foe beside you'),
   },
   free: 'Free this turn', freeGun: 'Free, in an open gun', // on a small ship that a Roll Call has brought home
-  cards: {
+  cards: drill({
     shell: card('charge', RED), shutter: card('shutter', GREEN, { text: 'Takes two hits. Does not fire, but counts 1 when another gun of its side does.' }), // the lead, 2026-12-22: "alone on a side the number is 0: say when it counts"
     barge: card('tug', BLUE, { text: 'Costs no order. Takes two hits for one gun, or a Freighter\'s whole blow. That gun cannot fire.' }),
     // the rules of these six changed on 2026-12-22, so that a card can be passed: README.md
@@ -57,7 +59,21 @@ export const WORDS = {
     fighters: card('fighters', BLUE, { text: "Take a foe's next shot, or a torpedo of theirs. After a loss, the next cost 2 orders." }), bombers: card('bombers', BLUE, { goes: 'On one no gun faces', text: 'Next turn, hit a foe no gun faces for 4, and 2 more for each other small ship out. Come home.' }), tow: card('winch', VIOLET, { goes: 'Along her side', text: 'Costs no order. Pull a foe beside you one or two guns along, either way.' }),
     torpedo: card('torpedo', VIOLET, { text: 'Runs 3 spaces a turn. Hits what it meets for 1 more than the number of the side it left.', goes: 'From a ready side' }),
     petition: { name: 'Petition', text: 'Does nothing. Somebody aboard has written to you.', goes: 'It lies in your hand', tone: '#66708a' }, // it comes on the road: ../../run/README.md
-  },
+  }, {
+    // Drilled: what multiplies is another, never only a number. core.mjs, DRILLED
+    shell: ['Counts 1.', 'Counts 1, and 1 more for each Charge beside it.'],
+    shutter: ['Takes two hits.', 'Takes two whole shots.'],
+    double: ['with a Held Breath on its side.', 'with a Held Breath on its side, until it fires.'],
+    breath: ['Grows by 2 a turn,', 'Grows by 2 a turn, the first too,'],
+    lamp: [' Once a fight.', ' As often as it is laid.'],
+    grudge: ['knocked out this fight, up to 5,', 'knocked out and each district lost,'],
+    trap: ['is hit for 5.', 'is hit for 5, and the foe nearest them.'],
+    barge: ['That gun cannot fire.', 'That gun fires past it.'],
+    fighters: ['a torpedo of theirs. After a loss, the next cost 2 orders.', 'a torpedo of theirs, and come home.'],
+    bombers: ['Next turn,', 'This turn,'],
+    torpedo: ['the side it left.', 'the side it left, and runs on through a wreck.'],
+    tow: ['a foe beside you one or two guns along, either way.', 'a foe beside you one or two guns along, either way, or one ahead or astern round to a side.'],
+  }),
   parts: Object.fromEntries(Object.entries({ battery: 'endGuns', passage: 'crossPassage', deck: 'flightDeck', magazine: 'bellows', anchor: 'anchor', fires: 'secondEngine' }).map(([id, was]) => [id, { name: given.parts[was].name, pic: was, text: SITS[id] ?? given.parts[was].text }])),
   seat,
   kinds: {
@@ -65,9 +81,9 @@ export const WORDS = {
     toll: foe('tollBoat', { piece: 'layer', text: `${given.foes.tollBoat.text} ${COSTS} ${LEE}` }) /* five fighters cannot be seen at this height */, fireboat: foe('fireBoat', { text: `${given.foes.fireBoat.text} ${COSTS}` }), pilot: foe('chaser', { text: given.foes.chaser.text.replace('An open one costs 1 district.', 'An open gun costs 1 district, a loaded one none.') }), torpedoer: foe('torpedoBoat', { text: `${given.foes.torpedoBoat.text} ${LEE}` }),
     breaker: foe('freighter', { text: given.foes.freighter.text.replace('2 spaces a turn', '1 space a turn').replace('three middle guns.', `three middle guns. ${COSTS} Astern, it hits both guns 5 and her stern.`) }),
     // The two that have to be answered two turns early, on Hard only. (Asked for by the lead on 2026-12-22; the names and texts are mine until the lead gives others.)
-    laden: foe('freighter', { name: 'Laden Freighter', text: 'A Freighter with its holds full: it hits each gun for 3, on Hard a loaded one for 2. If it meets your bow, it glances off, 1 smaller, and comes again.' }),
-    gunbarge: { name: 'Gun Barge', text: 'Keeps ahead of her, where she has no gun. From there its shot costs 5 districts, and no gun stops it. After a swing it lies beside her for one turn.', piece: 'depot' },
-    torpedo: { name: given.things['their torpedo'].name, text: given.things['their torpedo'].text.replace('Runs 2 spaces a turn and hits', 'Reaches her at the end of next turn and hits').replace('Any shot stops it.', `Any shot stops it. ${COSTS}`), piece: 'torpedo' },
+    laden: foe('freighter', { name: 'Laden Freighter', who: 'Hauls cut ice for the harbor. If she goes, that work goes.', text: 'A Freighter with its holds full: it hits each gun for 3, on Hard a loaded one for 2. If it meets your bow, it glances off, 1 smaller, and comes again.' }),
+    gunbarge: { name: 'Gun Barge', who: 'The harbor\'s one ice gun, on a barge.', text: 'Keeps ahead of her, where she has no gun. From there its shot costs 5 districts, and no gun stops it. After a swing it lies beside her for one turn.', piece: 'depot' },
+    torpedo: { name: given.things['their torpedo'].name, who: given.things['their torpedo'].who, text: given.things['their torpedo'].text.replace('Runs 2 spaces a turn and hits', 'Reaches her at the end of next turn and hits').replace('Any shot stops it.', `Any shot stops it. ${COSTS}`), piece: 'torpedo' },
     barge: { name: given.cards.tug.name, text: given.cards.tug.text, piece: 'tugs' },
   },
 }

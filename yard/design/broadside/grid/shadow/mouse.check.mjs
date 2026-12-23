@@ -41,7 +41,7 @@ async function hand(name, size, touch) {
 
   // What a fresh player met on 22 December. A number she loses is never under the mark of a bay; nobody lies under a button; a card that goes back leaves its reason standing; whom a card can go to is named when it lies outside the picture.
   const begin = async (s) => { await page.evaluate((q) => window.table.begin(q), s); await page.waitForTimeout(1200) }, boxes = (q) => page.locator(q).evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom] })), meet = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]
-  await begin(board([['laden', 6, 8, 3, { aims: 1, to: [6, 8, 3] }]], { hand: ['tug'], bays: { 4: 'double' }, tugs: [4], orders: 2 })); await page.waitForFunction(() => document.querySelector('.tag.hit')?.innerText === '−4')
+  await begin(board([['laden', 6, 8, 3, { aims: 1, to: [6, 8, 3] }]], { hand: ['tug'], bays: { 4: 'double' }, tugs: [4], orders: 2 })); await page.waitForFunction(() => document.querySelector('.tag.hit')?.innerText.startsWith('−4'))
   const [hit] = await boxes('.tag.hit'); for (const chip of await boxes('.tag.chip')) assert.ok(!meet(hit, chip), 'the -4 stands clear of the Tug and its bay')
   await begin(rules.start(2, 'depot', 'hard', 'first')); const buttons = await boxes('.tb-right > *'); await page.waitForFunction((all) => { const t = window.table, q = t.seen.foes.find((f) => f.kind === 'depot'); return q.cells.every((c) => { const [x, y] = t.scene.px(t.scene.flat(c)); return !all.some((r) => x > r[0] && x < r[2] && y > r[1] && y < r[3]) }) }, buttons, { timeout: 20000 })
   if (!touch) {
@@ -49,6 +49,10 @@ async function hand(name, size, touch) {
     await page.mouse.move(k.x + 40, k.y + 18); await page.mouse.down(); await page.mouse.move(at[0], at[1] + 6, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(1300); assert.match(await page.locator('.tag.whynot').innerText(), /A Freighter lies there/)
   }
   await begin(board([['freighter', 18, 14, 3, { to: [18, 14, 3] }]], { hand: ['fighters', 'charge'], orders: 2, torps: [[21, 4, 2]] })); const f = await page.locator('.card').first().boundingBox(); await press(f.x + 40, f.y + 18); const rim = await page.locator('.tag.aim').boundingBox(); await press(rim.x + rim.width / 2, rim.y + rim.height / 2); await page.waitForFunction(() => !window.table.state.torps.length)
+
+  // What the next turn costs stands there before: "The turn after: nothing" it said, and that turn sank her. And a foe a lifted card cannot go to says why.
+  await begin({ ...board([['laden', 6, 9, 3, { count: 0 }], ['laden', 6, 2, 1, { count: 0 }]], { orders: 2 }), lights: 7 }); assert.match(await page.locator('.tb-end').innerText(), /next turn −8, and she is lost/); if (!touch) assert.match(await page.locator('.tb-way').innerText(), /Next turn[\s\S]*Starboard −4: Laden Freighter[\s\S]*She is lost[\s\S]*The turn after/)
+  await begin(board([['ferry', 6, 8, 2, { to: [6, 8, 2] }]], { hand: ['winch'], orders: 2 })); const w = await page.locator('.card').first().boundingBox(), ferry = await page.evaluate(() => { const t = window.table; return t.scene.px(t.scene.flat(t.seen.foes[0].cells[0])) }); await press(w.x + 40, w.y + 18); await press(...ferry); await page.waitForTimeout(300); assert.match(await page.locator('.tag.whynot').innerText(), /beside her already/)
 
   // What Fire says is what Fire does.
   await page.evaluate((s) => window.table.begin(s), rules.step(lessons[2].state, 'card:1.0:2').state); assert.match(await page.locator('[data-key="fire"]').innerText(), /Fire 2 of 3 bays\s+wrecks Freighter/)

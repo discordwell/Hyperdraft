@@ -1,14 +1,14 @@
 // What a fight of the road costs her: lights of 12, on Hard, for a player with nearly the first deck.
-//   node fullside/count/road.mjs <seeds> [fight,fight]     every fight of ../road.mjs, or these, with each of DECKS below; 12 seeds are half a minute on eight cores
-// WHO=THREE,TWO. LIGHTS=12 when the fight begins. A lost fight counts as all of them. PARTS=a~b on her deck. NEXT=tailed.
+//   node fullside/count/road.mjs <seeds> [fight,fight]     every fight of ../road.mjs, or these, with each of three decks; 12 seeds are a minute on eight cores
+// WHO=THREE,TWO. LIGHTS=12 when the fight begins. A lost fight counts as all of them. MORE=2: two of each of the two cards of a plan, as she is after some stops. PARTS=a~b on her deck. NEXT=tailed.
 import { fileURLToPath } from 'node:url'
 import * as R from '../rules.mjs'
 import { play, queue } from './count.mjs'
-const { WHO = 'THREE', LIGHTS = 12, PARTS = '', NEXT = '' } = process.env, [, , a, b, c, d, e, f] = process.argv
+const { MORE = 1, WHO = 'THREE', LIGHTS = 12, PARTS = '', NEXT = '' } = process.env, [, , a, b, c, d, e, f] = process.argv
 const DECKS = [['double', 'breath'], ['barge', 'bombers'], ['trap', 'grudge']] // the first deck and one card of each of two offers
 if (a === 'job') {
   const out = []
-  for (let i = +c; i <= +d; i++) { const seed = 900 + i, q = play(R.start(seed, b, 'hard', { deck: [...R.DECKS.first, ...DECKS[e]], parts: PARTS.split('~').filter(Boolean), lights: +LIGHTS, of: 12, next: NEXT.split(',').filter(Boolean) }), f); out.push([+e, q.won ? +LIGHTS - q.end.hull : +LIGHTS, q.won ? 1 : 0, q.turns, q.wheel, q.end.lost]) }
+  for (let i = +c; i <= +d; i++) { const seed = 900 + i, q = play(R.start(seed, b, 'hard', { deck: [...R.DECKS.first, ...Array(+MORE).fill(DECKS[e]).flat()], parts: PARTS.split('~').filter(Boolean), lights: +LIGHTS, of: 12, next: NEXT.split(',').filter(Boolean) }), f); out.push([+e, q.won ? +LIGHTS - q.end.hull : +LIGHTS, q.won ? 1 : 0, q.turns, q.wheel, q.end.lost]) }
   console.log(JSON.stringify(out)); process.exit()
 }
 const all = [...R.LINEUPS, ...R.ROAD.lineups].map((l) => l.id), ids = b ? b.split(',') : R.ROAD.lineups.map((l) => l.id), got = {}, jobs = []

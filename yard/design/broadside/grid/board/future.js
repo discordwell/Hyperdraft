@@ -25,8 +25,8 @@ function read(events, before, after, sure) {
 export function future(rules, state, ends = 2) {
   const seen = rules.see(state)
   let before = seen
-  const turns = coming(rules, state, ends).map(({ state: s, events, sure }) => { const after = rules.see(s), t = read(events, before, after, sure); before = after; t.over = rules.over(s); return t })
-  return { state, seen, turns, cost: turns.length ? seen.me.hull - turns[0].after.me.hull : 0, over: turns.length ? turns[0].over : rules.over(state) }
+  const turns = coming(rules, state, ends).map(({ state: s, events, sure }) => { const after = rules.see(s), t = read(events, before, after, sure); before = after; t.over = rules.over(s); t.state = s; return t })
+  return { state, seen, turns, cost: turns.length ? seen.me.hull - turns[0].after.me.hull : 0, over: turns.length ? turns[0].over : rules.over(state), why: turns[0]?.over === 'lost' ? rules.why?.(turns[0].state) : undefined }
 }
 
 /** The futures the wheel can choose from, for the rows beside the board. Each says where all stand (V), what the END after it brings (F), how it ends (over), and what hit her on the way because she ran over it (crash).

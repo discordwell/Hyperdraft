@@ -189,22 +189,22 @@ function theirs(s, T, out) {
   }
 }
 /** What a side brings to each foe before it, settled before the first shot: a Scattershot counts those that were there, not those that are left. */
-const tally = (s, i, more = 0) => new Map(s.foes.filter((f) => !KINDS[f.kind].low && lanes(s, f.q, f.r) >> i & 1).map((f) => [f, brings(s, i) + more + (s.spot?.on === f.id ? SPOTS : 0)]))
+const tally = (s, i, more = 0) => { const n = brings(s, i) + more; return { n, on: new Map(s.foes.filter((f) => !KINDS[f.kind].low && lanes(s, f.q, f.r) >> i & 1).map((f) => [f, n + (s.spot?.on === f.id ? SPOTS : 0)])) } }
 /** One side fires. T holds what this turn has brought to each foe so far: less than its size in one turn, and nothing happened. */
 function volley(s, i, T, out, counted = tally(s, i)) {
   const face = mod(6 - s.h - i), by = s.side[i].filter(fires).map((c) => c.id).sort((a, b) => (a === 'charge') - (b === 'charge'))[0] ?? 'alarmBell'; let hits = 0
-  const met = [...counted.keys()].filter((f) => s.foes.includes(f))
+  const met = [...counted.on.keys()].filter((f) => s.foes.includes(f))
   HER[s.h].lines[i].forEach((l, gun) => {
     out.push({ t: 'gun', id: 'me', side: SIDES[i], gun, from: [l.from[0] + s.q, l.from[1] + s.r], cells: l.cells.map(([q, r]) => [q + s.q, r + s.r]), face })
     for (const f of met) {
       if (!l.cells.some(([q, r]) => q + s.q === f.q && r + s.r === f.r)) continue
-      const size = KINDS[f.kind].size, no = KINDS[f.kind].gate && mod(s.h + i + 3) === f.h, n = counted.get(f), had = T.got[f.id] ?? 0, got = T.got[f.id] = had + (no ? 0 : n); hits++
+      const size = KINDS[f.kind].size, no = KINDS[f.kind].gate && mod(s.h + i + 3) === f.h, n = counted.on.get(f), had = T.got[f.id] ?? 0, got = T.got[f.id] = had + (no ? 0 : n); hits++
       // The last side that brings enough is the one that wrecks it.
       out.push({ t: 'hit', by, to: f.id, side: SIDES[i], dmg: had < size && got >= size ? size : 0, stopped: got >= size ? 0 : no ? n : got, of: size, gate: no, cell: [f.q, f.r] })
       if (had < size && got >= size) wreck(s, f, 'destroyed', out)
     }
   })
-  out.push({ t: 'side', id: 'me', side: SIDES[i], by, hits })
+  out.push({ t: 'side', id: 'me', side: SIDES[i], by, hits, n: counted.n })
   // The second crew: the oldest card that fired stays, and is ready again next turn.
   let stays = s.parts.includes('crew')
   s.side[i] = s.side[i].filter((c) => { if (!fires(c)) return true; if (stays) { stays = false; return c.fresh = true } s.spent.push(c.id); return false })
@@ -433,7 +433,7 @@ export function see(s) {
   const own = (c) => [c[0] + s.q, c[1] + s.r], H = HER[s.h], wheel = (w, by) => `she swings ${by === 'longSwing' ? 'far ' : ''}to ${w > 0 ? 'port' : 'starboard'}`
   const sides = SIDES.map((side, i) => ({ side, cells: H.slots[i].map(own), on: s.side[i].map((c) => ({ ...c, n: counts(s, i, c), mute: !!CARDS[c.id].mute })), fires: !!(s.fires >> i & 1), early: s.early && !!(whole(s) >> i & 1), brings: brings(s, i), guard: s.guard === i }))
   return {
-    turn: s.turn, last: s.last && live(s).length > 0, clock: { left: TURNS + 1 - s.turn, of: TURNS }, crew: [s.left, ORDERS], hand: uids(s.hand), piles: { draw: s.draw.length, spent: s.spent.length },
+    turn: s.turn, last: s.last && live(s).length > 0, clock: { left: TURNS + 1 - s.turn, of: TURNS }, crew: [s.left, ORDERS], hand: uids(s.hand), piles: { draw: s.draw.length, spent: s.spent.length, of: { draw: [...s.draw].sort(), spent: [...s.spent].sort() } },
     fleet: [...(s.guard >= 0 ? [{ uid: 'guard', id: 'tug', at: SIDES[s.guard] }] : []), ...(s.fighter ? [{ uid: 'fighter', id: 'fighters' }] : [])],
     me: { at: [s.q, s.r], face: mod(6 - s.h), facing: D[s.h], cells: H.cells.map(own), hull: Math.max(0, s.hull), hullMax: s.whole, sides, parts: s.parts.map((id) => ({ id, on: PARTS[id][0], piece: PARTS[id][1] })),
       // ordered: the card at the wheel that does more than turn her. now, next: what holds this turn, and from next turn
@@ -447,12 +447,19 @@ export function see(s) {
 export const before = (s) => Object.fromEntries(live(s).map((f) => { const m = lanes(s, f.q, f.r); return [f.id, SIDES.filter((_, i) => m >> i & 1)] }))
 /** The sides that cannot hurt a foe though it stands before them: { f3: ['port bow'] }. */
 export const shut = (s) => Object.fromEntries(live(s).filter((f) => KINDS[f.kind].gate).map((f) => { const m = lanes(s, f.q, f.r); return [f.id, SIDES.filter((_, i) => m >> i & 1 && mod(s.h + i + 3) === f.h)] }))
-/** The next turn, which is settled, and the three the wheel can still choose from: [{ wheel: null | -1 | 0 | 1, state, events, lived }]. `lived` is that state if her lights had lasted: after a turn that is the end of her
+/** The next turn, which is settled, and the three the wheel can still choose from: [{ wheel: null | -1 | 0 | 1, state, events, lived, free }]. `free`: what she runs over on that swing costs nothing. `lived` is that state if her lights had lasted: after a turn that is the end of her
  *  the rows go on and say what comes if he saves her. (Without it "Starboard looks free, but is -4 as soon as you survive": a player who was told nothing, 2026-12-22.) */
 export function deals(s) {
   const SPARE = 1000, from = { ...copy(s), hull: s.hull + SPARE }, deal = (wheel, { state, events }) => ({ wheel, events, lived: state, state: { ...state, hull: Math.max(0, state.hull - SPARE) } }), first = step(from, 'end'), out = [deal(null, first)]
   if (over(first.state) !== null) return out
-  for (const w of [-1, 0, 1]) { const a = copy(from); a.wheel = -w; if (w !== -s.wheel) { a.wheelBy = null; a.reply &= ~1 } out.push(deal(w, step(step(a, 'end').state, 'end'))) }
+  for (const w of [-1, 0, 1]) { const a = copy(from); a.wheel = -w; if (w !== -s.wheel) { a.wheelBy = null; a.reply &= ~1 } out.push({ ...deal(w, step(step(a, 'end').state, 'end')), free: a.wheelBy === 'safeSwing' }) }
+  return out
+}
+/** What the sides that are shot at still shoot when they fire at END: { 'port stern': 2 }. They fire first and knock cards out, and an Alarm Bell answers at once; so it is played and not counted.
+ *  (A player loaded a full side, it was shot away before it fired, and no page had said the number: 2026-12-22.) */
+export function shoots(s) {
+  const out = {}, hit = new Set(step(s, 'end').events.filter((e) => e.t === 'hit' && e.to === 'me' && e.out).map((e) => e.side))
+  SIDES.forEach((side, i) => { if (hit.has(side) && ready(s, i)) out[side] = step({ ...s, fires: s.fires | 1 << i }, 'end').events.reduce((n, e) => (e.t === 'side' && e.side === side ? n + e.n : n), 0) })
   return out
 }
 /** Why a card cannot go to a place: the Gun Drill on her, the Fighters to a foe. (A player laid them on a Freighter, and they went back without a word, 2026-12-22.) */

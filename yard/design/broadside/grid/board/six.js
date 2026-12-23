@@ -12,6 +12,9 @@ export const taken = (turn) => { const out = {}; for (const s of turn?.shots ?? 
 /** What lands on each of her sides before she fires, where the Tug does not lie. */
 export const struck = (turn) => { const out = {}; for (const s of turn?.shots ?? []) for (const h of s.hits) if (h.to === 'me' && !h.guard && h.side) out[h.side] = (out[h.side] ?? 0) + h.full; return out }
 
+/** The sides told to fire that lose something of it before they do: [{ side, out, n, of }], n of `of` is what they still shoot. still: the toy's `shoots`. */
+export const robbed = (sides, turn, still = {}) => { const out = taken(turn); return sides.filter((s) => s.fires && !s.early && out[s.side] && still[s.side] < s.brings).map((s) => ({ side: s.side, out: out[s.side], n: still[s.side], of: s.brings })) }
+
 /** hot: one side, or two with a comma between, as a line of the rows names them. */
 export const warm = (hot, side) => !!hot && hot.split(',').includes(side)
 
@@ -19,7 +22,7 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
   const kinds = words.kinds ?? {}, hit = words.hit ?? ((h) => (h.dmg ? `−${h.dmg}` : `${h.stopped} held`))
 
   /** The eighteen places on her deck, drawn on her, so that they go and turn with her. loads: [{ side, cells, on, fires }] as `see` gives them. */
-  function slots(me, loads, { lost = {}, hits = {}, hot = null, open = null, over = null, quiet = false } = {}) {
+  function slots(me, loads, { lost = {}, still = {}, hits = {}, hot = null, open = null, over = null, quiet = false } = {}) {
     // A side that fires before they do has nothing left to be hit.
     const p = sc.deck, y = sc.UP + 0.6, out = (s) => (s.early ? 0 : lost[s.side] ?? 0); p.clear()
     loads.forEach((s, i) => {
@@ -41,13 +44,16 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
       // towards the middle of her: outside stands what hits
       const inward = (e, c) => { const [a, b] = sc.g.dirs[(((me.face - i) % 6) + 6) % 6], [x, y] = sc.px(sc.flat(c)), [u, v] = sc.px(sc.flat([c[0] - a, c[1] - b])), n = Math.hypot(u - x, v - y) || 1; e.style.margin = `${((v - y) / n * (phone ? 17 : 28)).toFixed(0)}px 0 0 ${((u - x) / n * (phone ? 32 : 56)).toFixed(0)}px` }
       const c = cells[gone ? (n - 1) % cells.length : Math.min(n, cells.length - 1)]
-      if (gone) inward(tag(sc.flat(c), sc.UP, words.takes(gone, s.fires && s.on.slice(n - gone).some((q) => !q.fresh && !q.mute)), 'takes'), c)
+      if (gone) inward(tag(sc.flat(c), sc.UP, words.takes(gone, s.on.some((q) => !q.fresh && !q.mute)), 'takes'), c)
       else if (hits[s.side] && open?.has(s.side)) inward(tag(sc.flat(c), sc.UP, words.takes(0), 'takes would'), c)
     })
     me.sides.forEach((s, i) => {
       // They fire first, so what a side brings is what is left on it then.
       const on = loads[i].on, all = on.slice(0, Math.max(0, on.length - out(s))).filter((c) => !c.fresh && !c.mute), left = all.length, full = left === s.cells.length
-      if (left > 0) tag(mid(s.cells.slice(0, Math.min(3, on.indexOf(all.at(-1)) + 1))), sc.UP, `${all.reduce((n, c) => n + (c.n ?? 1), 0) * (full ? 2 : 1)}${full ? '<i>full, double</i>' : ''}`, `brings${loads[i].fires ? ' fires' : ''}`)
+      const n = still[s.side], of = loads[i].brings, ready = on.filter((c) => !c.fresh && !c.mute).length, at = (l) => mid(s.cells.slice(0, Math.min(3, on.indexOf(l.at(-1)) + 1))), is = `brings${loads[i].fires ? ' fires' : ''}`
+      // Shot at before it fires: what is left of it, and be it nothing. The crosses alone took the number away. (A player, 2026-12-22.)
+      if (words.still && out(s) && n < of) tag(at(on.filter((c) => !c.fresh && !c.mute)), sc.UP, words.still(n, of), is)
+      else if (left > 0) tag(at(all), sc.UP, `${n ?? all.reduce((n, c) => n + (c.n ?? 1), 0) * (full ? 2 : 1)}${full ? '<i>full, double</i>' : words.part && on.length >= s.cells.length && ready < s.cells.length && on.every((c) => !c.fresh) ? `<i class="part">${words.part}</i>` : ''}`, is)
       // Gold counts now, dark and dashed counts from next turn, as in Full Side. What a named card will count is only known then.
       on.forEach((c, k) => { const w = cards[c.id], at = s.cells[k % s.cells.length]; if (c.fresh) tag(sc.flat(at), sc.UP, w?.short ? `<i>${esc(w.short)}</i>${c.left ?? ''}` : c.n ?? 1, `waits${w?.short ? ' name' : ''}${k % 2 ? ' odd' : ''}`); else if (w?.short) tag(sc.flat(at), sc.UP, `${esc(w.short)}${c.left ? ` ${c.left}` : ''}`, `fresh name${c.fresh ? '' : ' low'}`) })
     })
@@ -67,6 +73,8 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
     const foes = V.foes, end = new Map(), marks = new Map(), over = new Set()
     // The mark of whom she runs over stands on its far side: between it and her stands the red number of its shot, and the mark lay on that. (A player, 2026-12-22.)
     const beyond = (c) => { const a = sc.flat(c), [x, z] = me.cells.map(sc.flat).sort((p, q) => Math.hypot(p[0] - a[0], p[1] - a[1]) - Math.hypot(q[0] - a[0], q[1] - a[1]))[0], d = Math.hypot(a[0] - x, a[1] - z), u = d ? (phone ? 0.95 : 0.6) * sc.S / d : 0; return [a[0] + (a[0] - x) * u, a[1] + (a[1] - z) * u] }
+    /** Before the places of a side, as near as can be to a cell of another one. (A player, 2026-12-22: "4 on port stern" lay on the cards of the port bow, and he pressed there.) */
+    const outside = (side, cell) => { const i = me.sides.findIndex((s) => s.side === side), [x, z] = sc.flat(cell), at = me.sides[i].cells.map(sc.flat).sort((p, q) => Math.hypot(p[0] - x, p[1] - z) - Math.hypot(q[0] - x, q[1] - z))[0], [a, b] = sc.g.dirs[(((me.face - i) % 6) + 6) % 6], [u, v] = sc.flat([a, b]), [o, p] = sc.flat([0, 0]); return [at[0] + (u - o) * 0.62, at[1] + (v - p) * 0.62] }
     if (t) {
       const ends = new Map([['me', t.after.me], ...[...t.after.foes, ...t.after.small].map((b) => [b.id, b])])
       for (const s of t.shots) {
@@ -75,7 +83,7 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
         for (const h of s.hits) if (h.to === 'me') { const key = String(h.cell); end.set(key, [...(end.get(key) ?? []), { from: foes.find((b) => b.id === s.by)?.at ?? l.cells[0], h, k }]) }
       }
       // A shot counts for the side it comes at, and it can come down before the places of the next one: then it says which. (A player laid a Shutter on the wrong half, 2026-12-22.)
-      for (const all of end.values()) { const n = all.reduce((q, { h }) => q + h.full, 0), twice = all.some(({ h }) => /^(bow|stern)$/.test(h.side)), on = [...new Set(all.map(({ h }) => h.side))], off = !twice && on.length === 1 && !me.sides.find((s) => s.side === on[0]).cells.some((c) => String(c) === String(all[0].h.cell)); const a = sc.flat(all[0].from), b = sc.flat(all[0].h.cell), u = 0.64 * sc.S / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1); tag([b[0] + (a[0] - b[0]) * u, b[1] + (a[1] - b[1]) * u], sc.UP * 0.7, `${n}${twice ? '<i>double here</i>' : off ? `<i>on ${on[0]}</i>` : ''}`, `strikes${all[0].k < 1 ? ' dim' : ''}`) }
+      for (const all of end.values()) { const n = all.reduce((q, { h }) => q + h.full, 0), twice = all.some(({ h }) => /^(bow|stern)$/.test(h.side)), on = [...new Set(all.map(({ h }) => h.side))], off = !twice && on.length === 1 && !me.sides.find((s) => s.side === on[0]).cells.some((c) => String(c) === String(all[0].h.cell)); const a = sc.flat(all[0].from), b = off ? outside(on[0], all[0].h.cell) : sc.flat(all[0].h.cell), u = off ? 0 : 0.64 * sc.S / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1); tag([b[0] + (a[0] - b[0]) * u, b[1] + (a[1] - b[1]) * u], sc.UP * 0.7, `${n}${twice ? '<i>double here</i>' : off ? `<i>on ${on[0]}</i>` : ''}`, `strikes${all[0].k < 1 ? ' dim' : ''}`) }
       for (const h of t.bumps) if (h.to === 'me' && h.cell) { over.add(String(h.cell)); tag(beyond(h.cell), 12, `✕ <b>${hit(h)}</b>`, 'hit') }
       if (!still) {
         const lights = new Map(); for (const s of t.shots) for (const h of s.hits) if (h.to === 'me' && (h.dmg || h.guard)) lights.set(h.side, { dmg: (lights.get(h.side)?.dmg ?? 0) + h.dmg, guard: h.guard || lights.get(h.side)?.guard })
@@ -118,7 +126,7 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
   function facts(d, D) {
     const t = d.F?.turns[0], name = (kind) => esc(kinds[kind]?.name ?? kind), one = (kind) => `${/^[AEIOU]/.test(name(kind)) ? 'an' : 'a'} ${name(kind)}`, sum = (l) => l.reduce((n, h) => n + h.full, 0), told = new Set(D?.[0] && d.wheel !== null ? D[0].F?.turns[0].bumps.map((h) => h.by) : [])
     // What lies under her at the end of the turn before is told a row earlier, unless this very swing brings her over it.
-    const mine = (h) => h.to === 'me' && h.full, bumps = t?.bumps.filter(mine) ?? [], run = [...(d.wheel === null ? [] : d.crash.filter((h) => !told.has(h.by))), ...bumps.filter((h) => h.who && h.who !== 'torpedo')], hits = [...(t?.shots.flatMap((s) => (s.guns ? [] : s.hits.filter(mine))) ?? []), ...bumps.filter((h) => !h.who || h.who === 'torpedo')]
+    const mine = (h) => h.to === 'me' && h.full, bumps = t?.bumps.filter(mine) ?? [], crash = d.wheel === null ? [] : d.crash.filter((h) => !told.has(h.by)), met = bumps.filter((h) => h.who && h.who !== 'torpedo'), run = [...crash, ...met], hits = [...(t?.shots.flatMap((s) => (s.guns ? [] : s.hits.filter(mine))) ?? []), ...bumps.filter((h) => !h.who || h.who === 'torpedo')]
     const at = [...new Set(hits.filter((h) => !h.guard).map((h) => h.side))], aims = new Set(hits.map((h) => h.by)), list = d.V.foes.map((b) => ({ b, on: d.before[b.id] ?? [] })).sort((p, q) => q.on.length - p.on.length || q.b.hull - p.b.hull)
     const who = ({ b, on }) => { const no = d.shut?.[b.id] ?? [], can = on.filter((n) => !no.includes(n)); return `<li class="${can.length > 1 ? 'two' : on.length ? '' : 'none'}"><b>${b.hull}</b>${name(b.kind)}<span>${can.length ? beside(can) : no.length ? 'safe: it points there' : 'before no side'}</span></li>` }
     // a swing that costs nothing: who lies under it and has not hit her
@@ -128,9 +136,10 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
     const cost = (l) => { const n = l.reduce((q, h) => q + h.dmg, 0); return n ? `<em>−${n}</em>` : '<i>held</i>' }, bare = hits.filter((h) => !h.guard), n = sum(bare)
     // why the same thing costs 1 in one row and 4 in another (a player, 2026-12-22)
     const price = (l) => { const twice = [...new Set(l.map((h) => h.side).filter((n) => /^(bow|stern)$/.test(n)))], out = l.reduce((q, h) => q + (h.out ?? 0), 0), all = [...twice.map((n) => `double at the ${n}`), out && `${out} ${out === 1 ? 'card' : 'cards'} out`].filter(Boolean); return all.length ? `<span>${all.join(', ')}</span>` : '' }
+    // Two turns stand in the row of a swing: what lies under her as she swings, and what she comes to in the turn after it. One line for both, and a Safe Swing seemed to cost. (A player, 2026-12-22: "Runs over a Hulk −4" beside "Runs over a Chaser, free".)
+    const over = (l, says) => (l.length ? [`<li class="bad">${says} ${l.length > 1 ? `${l.length} things` : one(l[0].who)}${cost(l)}${price(l)}</li>`] : []), first = d.wheel ? 'Swings over' : 'Runs over'
     return { run, hits, aims, falls, harm: [...run, ...hits].reduce((q, h) => q + h.dmg, 0), first: [
-      ...(run.length ? [`<li class="bad">Runs over ${run.length > 1 ? `${run.length} things` : one(run[0].who)}${cost(run)}${price(run)}</li>`] : []),
-      ...(free.length ? [`<li class="two"><div>Runs over ${free.length > 1 ? `${free.length} foes` : one(free[0].kind)}, free</div></li>`] : []),
+      ...over(crash, first), ...(free.length ? [`<li class="two"><div>${first} ${free.length > 1 ? `${free.length} foes` : one(free[0].kind)}, free</div></li>`] : []), ...over(met, d.wheel && (d.free || crash.length || free.length) ? 'Then over' : 'Runs over'),
       ...(hits.length ? [`<li class="bad${sent.length ? ' sent' : ''}"><div>${bare.length ? `${n} ${n === 1 ? 'hit' : 'hits'} on ${at.length > 2 ? `${at.length} sides` : beside(at)}` : words.guard[0].toUpperCase() + words.guard.slice(1)}</div>${bare.length ? cost(bare) : ''}${sent.length ? `<span>${falls ? `wrecks ${falls}` : 'sent back'}</span>` : bare.length && bare.length < hits.length ? `<span>${esc(words.guards?.(sum(hits.filter((h) => h.guard))) ?? words.guard)}</span>` : ''}</li>`] : []),
       ...list.filter((q) => q.on.length).map(who)], rest: list.filter((q) => !q.on.length).map(who) }
   }

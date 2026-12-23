@@ -31,6 +31,12 @@ for (const [width, height, touch] of [[1728, 934, false], [844, 390, true]]) {
       })
       if (seen.bad.length && process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
       assert.deepEqual(seen.bad, [], `${width}×${height}, ${lineup} ${hard}, turn ${turn}`); assert.ok(seen.tags >= seen.foes); if (!touch) wide.push(seen.wide)
+      // a row that is looked at: the line that says which turn it is lies on no ship and on no label (a player, 2026-12-22)
+      if (turn % 3 === 1) for (let i = 0; i < await page.locator('.deal').count(); i++) {
+        const [x, y] = await page.evaluate((i) => { const q = document.querySelectorAll('.deal')[i].getBoundingClientRect(); return [q.x + q.width / 2, q.y + 12] }, i); await (touch ? tap(x, y) : page.mouse.move(x, y)); await stands()
+        const on = await page.evaluate(() => { const s = document.querySelector('.tb-say.future')?.getBoundingClientRect(); return s ? [...document.querySelectorAll('.tag:not(.fly):not(.whole)')].filter((e) => { const q = e.getBoundingClientRect(); return q.width && Math.min(q.right, s.right) - Math.max(q.left, s.left) > 6 && Math.min(q.bottom, s.bottom) - Math.max(q.top, s.top) > 5 }).map((e) => e.textContent) : ['no line'] })
+        if (on.length && process.env.SHOT) await page.screenshot({ path: process.env.SHOT }); assert.deepEqual(on, [], `${width}×${height}, ${lineup} ${hard}, turn ${turn}, row ${i}`); await (touch ? tap(x, y) : page.mouse.move(width / 2, 4)); await stands()
+      }
       if (await page.evaluate((turn) => { const t = window.table, l = t.keys().filter((k) => /^(lay|wheel)/.test(k)); if (l.length) t.press(l[turn * 5 % l.length]); t.press('end'); t.skip(); return t.busy || !document.querySelector('.tb-panel').hidden }, turn)) break
     }
   }

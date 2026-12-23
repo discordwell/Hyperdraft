@@ -5,10 +5,10 @@ import * as rules from './rules.mjs'
 import { lessons, where } from './lessons.mjs'
 import { WORDS } from './words.mjs'
 import { future, rowsOf } from '../board/future.js'
-import { makeSix } from '../board/six.js'
+import { makeSix, robbed, taken as out } from '../board/six.js'
 import { gridOf } from '../board/cells.js'
 import { acts } from '../board/acts.js'
-import { taken, worst } from '../board/worst.js'
+import { escaped, taken, worst } from '../board/worst.js'
 import { beaten, fight, many, sail, take } from '../board/voyage.js'
 
 const has = (s, k) => rules.legal(s).some((q) => q.key === k), press = (s, k) => (assert.ok(has(s, k), k), rules.step(s, k).state), foes = (s) => rules.see(s).foes.length
@@ -267,7 +267,54 @@ test('the last page names the shot that took most, and it did take that', () => 
     if (key !== 'end') return
     const before = [...rules.see(s).foes, ...rules.see(s).small]; all.push(...taken(to.events, before, s.turn))
     if (rules.over(to.state) !== 'lost' || rules.see(to.state).me.hull > 0) return
-    const line = worst(all, WORDS.kinds, (n) => `${n} lights`), most = Math.max(...all.map((w) => w.dmg)); assert.match(line, /^The worst was in turn \d+: (an?|she ran over an?) [A-Z]/, line); assert.ok(line.includes(`cost ${most} lights`), line); said[line.includes('ran over')] = line
+    const line = worst(all, WORDS.kinds, (n) => `${n} lights`), most = Math.max(...all.map((w) => w.dmg)); assert.match(line, /^The worst was in turn \d+: (an?|she ran over an?) [A-Z]/, line); assert.match(line, new RegExp(` for ${most}[.,]`)); said[line.includes('ran over')] = line
   })
   assert.ok(said.true && said.false, JSON.stringify(said))
+})
+/** The table without a picture: what is written on her sides. */
+function written(s, V = rules.see(s), F = future(rules, s)) {
+  const said = [], p = { clear() {}, poly() {}, line() {}, done() {} }, sc = { g: gridOf('hex'), deck: p, S: 10, UP: 5, poly: () => Array(6).fill([0, 0]), flat: (c) => c, px: (c) => c }
+  makeSix({ sc, tag: (at, h, html, cls) => { said.push({ html, cls }); return { style: {} } }, outline() {}, words: WORDS, cards: WORDS.cards, phone: false }).slots(V.me, V.me.sides, { lost: out(F.turns[0]), still: rules.shoots(F.state) }); return said
+}
+const full = (n = 3) => Array.from({ length: n }, () => ({ id: 'charge', fresh: false }))
+// "A full side was shot away before it could fire. The page had said "3 hit first", and that sign replaces the number the side would shoot" (a player, 2026-12-22).
+test('a side that is shot at before it fires says what it still shoots, on the slot and on End turn, and shoots that', () => {
+  let none = 0, some = 0
+  for (const { id } of rules.LINEUPS) for (let seed = 1; seed <= 12; seed++) for (let i = 0, s = { ...rules.start(seed, id, 'hard'), hull: 99 }; !rules.over(s); s = { ...rules.step(s, 'end').state, hull: 99 }, i++) for (const k of [1, 2, 4, 5]) {
+    const a = { ...s, fires: 1 << k, side: s.side.map((c, j) => (j === k ? full() : c)) }, side = rules.SIDES[k], n = rules.shoots(a)[side], F = future(rules, a), l = robbed(rules.see(a).me.sides, F.turns[0], rules.shoots(a)), said = written(a).filter((q) => /brings/.test(q.cls) && /fires/.test(q.cls)).map((q) => q.html)
+    if (n === undefined) { assert.deepEqual(l, []); assert.deepEqual(said, ['6<i>full, double</i>']); continue }
+    assert.ok(n < 6); assert.deepEqual(said, [`${n}<i>left of 6</i>`]); assert.deepEqual(l.map((q) => [q.side, q.n, q.of]), [[side, n, 6]]); assert.ok(WORDS.robbed(l).endsWith(`${l[0].out} hit before firing, ${n} left of 6`))
+    const shots = rules.step(a, 'end').events.filter((e) => e.t === 'hit' && e.side === side && e.to !== 'me' && !e.gate), first = shots.filter((e, j) => shots.findIndex((q) => q.to === e.to) === j)
+    if (!n) { assert.equal(shots.length, 0); none++ } else for (const e of first) { assert.ok(e.dmg ? e.dmg <= n : e.stopped === n, JSON.stringify(e)); some++ }
+  }
+  assert.ok(none > 10 && some > 10, `${none} ${some}`)
+})
+test('two Charges and a Shutter say on the slot why they are no full side', () => {
+  const s = { ...rules.start(1), foes: [] }, on = (...side) => written({ ...s, side: s.side.map((c, i) => (i === 1 ? side : [])) }).filter((q) => /brings/.test(q.cls)).map((q) => q.html)
+  assert.deepEqual(on(...full(2), { id: 'shutter', fresh: false, left: 3 }), [`2<i class="part">${WORDS.part}</i>`]); assert.deepEqual(on(...full(2)), ['2']); assert.deepEqual(on(...full()), ['6<i>full, double</i>'])
+})
+// On the last turn End turn said "she is lost" with 3 lights left, and the last page only "The watch is over" with 4 of 5 on the last Freighter (a player, 2026-12-22).
+test('when the time is up, End turn and the last page say who gets away and how near it was, and do not say that she is lost', () => {
+  let near = 0, dark = 0
+  for (const { id } of rules.LINEUPS) for (let seed = 1; seed <= 20; seed++) {
+    let s = { ...rules.start(seed, id, 'hard'), hull: 99 }; while (s.turn < 10 && !rules.over(s)) s = { ...rules.step(s, 'end').state, hull: 99 }
+    const f = s.foes.find((q) => q.kind === 'freighter'); if (!f || rules.over(s)) continue
+    for (let k = 1; k < 6; k++) {
+      const a = { ...s, foes: [f], guard: k, fires: 1 << k, side: s.side.map((c, i) => (i === k ? full(2) : [])) }, F = future(rules, a), { state, events } = rules.step(a, 'end'); assert.deepEqual([F.over, F.why, rules.why(state)], ['lost', 'late', 'late'])
+      assert.equal(WORDS.away(F.turns[0].after.foes.map((b) => WORDS.kinds[b.kind].name)), 'the last turn: one Freighter gets away')
+      const [q] = escaped(rules.see(state).foes, events), hit = events.some((e) => e.to === f.id && e.side === rules.SIDES[k]); assert.equal(q.got, hit ? 2 : 0); if (hit) { assert.equal(WORDS.left([{ ...q, name: 'Freighter' }]), 'One Freighter got away: the last turn hit it for 2 of 5, and 3 were missing.'); near++ }
+    }
+    const poor = future(rules, { ...s, hull: 1, guard: -1, side: s.side.map(() => []) }); if (poor.turns[0].after.me.hull <= 0) { assert.equal(poor.why, 'dark'); dark++ }
+  }
+  assert.ok(near > 5 && dark > 2, `${near} ${dark}`)
+})
+// "What she runs over on that swing costs nothing", and beside "Runs over a Chaser, free" stood "Runs over a Hulk -4": the Hulk lay two spaces on, in the turn after the swing (a player, 2026-12-22).
+test('what she runs over on a Safe Swing costs nothing, and a row tells it apart from what she comes to in the turn after', () => {
+  const six = makeSix({ sc: { g: gridOf('hex') }, words: WORDS, cards: WORDS.cards, phone: false }); let free = 0, then = 0
+  for (const { id } of rules.LINEUPS) for (let seed = 1; seed <= 30; seed++) for (let s = rules.start(seed, id, 'hard', 'crowd'); !rules.over(s); s = rules.step(s, 'end').state) for (const k of rules.legal(s).filter((q) => q.key.startsWith('wheel:safeSwing'))) {
+    const a = press(s, k.key), D = rowsOf(rules, a), d = D.find((q) => q.wheel === k.to.wheel), ends = [a]; for (let i = 0; i < 2 && !rules.over(ends[i]); i++) ends.push(rules.step(ends[i], 'end').state); if (!d?.F || ends.length < 3 || rules.over(ends[2])) continue
+    const ran = (q) => rules.step(q, 'end').events.filter((e) => e.t === 'hit' && e.to === 'me' && e.who && e.who !== 'torpedo'), said = six.says(d, 99, D); assert.equal(ran(ends[1]).length, 0); assert.doesNotMatch(said, /Swings over[^/]*<em>/); if (/Swings over [^<]*, free/.test(said)) free++
+    const next = ran(ends[2]).filter((e) => e.full); assert.equal(/Then over/.test(said), next.length > 0, said); assert.doesNotMatch(said, /Runs over/); if (next.length) then++
+  }
+  assert.ok(free > 10 && then > 10, `${free} ${then}`)
 })

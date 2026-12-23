@@ -55,7 +55,7 @@ function marks(t, future) {
 }
 
 /** The card a key lays, by its name. */
-const cardOf = (t, key) => (/^card:/.test(key ?? '') ? t.seen.hand.find((c) => c.uid === key.split(':')[1])?.id : null)
+const cardOf = (t, key) => (/^card:/.test(key ?? '') ? t.seen.hand.find((c) => c.uid === key.split(':')[1])?.id.replace('*', '') : null) // drilled or not
 /** Whom her torpedoes meet, before they are sent: with one lifted, at every place it can go; with one under way, beside it. */
 function runs(t, future) {
   const up = t.spots().filter((q) => cardOf(t, q.key) === 'torpedo'), sc = t.scene

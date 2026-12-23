@@ -230,12 +230,53 @@ Lights of 12 that each costs on Hard, with the first deck and two cards of one p
 | First stop | | One Great Side | | The Boats | | Give It Back | |
 |---|---|---|---|---|---|---|---|
 | A Freighter | 0.8 | Two Freighters | 2.3 | Two Torpedo Boats | 1.7 | Three Fire Boats | 1.7 |
-| Three Toll Boats and a Chaser | 1.4 | One ahead, one astern | 1.9 | Two Chasers | 2.3 | Eight Toll Boats | 2.1 |
+| Three Line Boats and a Chaser | 1.4 | One ahead, one astern | 1.9 | Two Chasers | 2.3 | Eight Line Boats | 2.1 |
 | A Fire Boat on each side | 1.4 | A Laden Freighter | 1.6 | All round you | 2.3 | Two Chasers and a Freighter | 2.0 |
 
 - They take 3.5 to 5 turns. A quarter to a third of them cost nothing, one in twelve costs 5 or more. None was lost by THREE.
 - PLAIN, who sees only this turn, pays 2 to 9 lights for the same fights and loses a third of them; CARELESS loses most. So each asks something.
 - What makes a fight cost lights is two of them who shoot at both sides in the same turn. One more foe that comes later changes little.
+
+### The hard ones
+
+Four, seen on the chart from the first stop, each with the part that stands on its largest ship's deck. Each is the kind of fight that part is for, so whoever has read it can plan a way there. Districts of 12 it costs on Hard, with the first deck and two of each of two cards of one plan (`MORE=2 node fullside/count/road.mjs 16 road.hard.both`, THREE, 48 fights each, about 0.5 off):
+
+| Fight | What it asks | Costs | Great Side, Boats, Give It Back |
+|---|---|---|---|
+| The Salvage Company | a Freighter from each side, one of them held off by a Fire Boat, and a laden one after them | 4.2 | 3.7, 2.3, 6.6 |
+| The Gate Crew | an 8 ahead and an 8 astern: one swing brings both beside her for a turn | 4.3 | 3.9, 1.7, 7.1 |
+| The Pilot Service | two Chasers astern, two Torpedo Boats far out: none comes before a gun by itself | 4.2 | 3.4, 2.9, 6.2 |
+| The Relief Shift | somebody new at the end of every turn, and ready to fire | 3.4 | 4.4, 2.1, 3.6 |
+
+- One in sixteen to one in three costs nothing. THREE loses one of eight against the Gate Crew, one of 48 against the Salvage Company, and none of the others.
+- The deck of the Boats pays half of what the others do, in all four: the Boom Barge takes two hits for no order. Give It Back pays most in three of the four; its cards had no drilled form in this count.
+- What makes one of them harder is who comes in the first two turns. Six foes that came one a turn, a Gun Barge among them, cost 6.4; with a Line Boat in the place of one Fire Boat and without the Gun Barge, 3.4.
+
+## The drilled cards
+
+On the road a card can be drilled, once, at the price of two of the three watches between two stops, which would have mended four districts. It is then a card of its own, `breath*`, and still a Held Breath to whoever asks for one (`base` in `core.mjs`). By the lead's rule what multiplies is another, a count, a reach or a condition gone, never only a number, and its text differs in as few words as it can: `drill` in `words.mjs` takes only what is replaced.
+
+What it gives: districts of 12 left after a last fight on Hard, two copies of the card drilled against none, in the deck of its own plan (`count/drill.mjs`, THREE, the same seeds for both, 36 fights; Trapdoor 48, Boom Barge and Bombers 72).
+
+| Card | What is more | Gives |
+|---|---|---|
+| Charge | 1 more for each Charge beside it | +0.2 (0.6) |
+| Shutter | takes the whole shot, the guns beside it nothing | +1.2 (0.6) |
+| Hard Over | keeps what the swing gave until it fires | +0.8 (0.6) |
+| Held Breath | grows from the turn it is laid | +1.0 (0.6) |
+| Roll Call | not once a fight: it goes to the pile | +0.4 (0.5) |
+| Grit | the districts lost in this fight count too, and there is no end at 5 | +1.1 (0.6) |
+| Trapdoor | hits the foe nearest to that one as well | +1.8 (0.4) |
+| Boom Barge | the gun behind it fires past it | +0.5 (0.6) |
+| Fighters | come home from whatever they took, so the next cost 1 | +1.3 (0.5) |
+| Bombers | strike in the turn they fly | +0.7 (0.6) |
+| Winch | brings one from ahead or astern round to a side | +0.4 (0.8) |
+| Torpedo | what is left of its hit runs on | not counted: it is in no offer |
+
+- That is per fight, and the road has some ten fights after a drill, so half a district a fight is more than the four it cost. A Charge drilled is one of six, so one drill does less than the table says.
+- The Boats' decks have 9 of 12 left as it is, so there is little for their drilled cards to give in these fights.
+
+Tried and changed, because it gave nothing or less than nothing: a Held Breath that grew for each Hard Over on its side (two on one side are seldom); a Roll Call that counted the lost ones too (few are lost); Bombers at any foe, faced by a gun or not (a gun does that); a Shutter that took three hits. A Trapdoor that came back to the hand went off five times a fight and not twice, and she was no better off for it, because each time the shot had cost her a district first. One that went off before the shot gave +5.1 (0.7), five times any other, and −0.7 at 3 instead of 5: it is all in whether the shot comes.
 
 ## What a person found: the voyage won with one light
 
