@@ -28,6 +28,7 @@ import { rowOf } from './row.ts';
 import { Dust, full } from './drift.tsx';
 import { standsOf } from './stand.ts';
 import { picturesOf, useThere } from './there.ts';
+import { BACK } from './flank.ts';
 
 /** How large a hand is before it is pulled out, and then; the empty one; and how far that goes back in behind her, in its own heights. */
 const GROWS = { desk: [0.64, 1], phone: [0.6, 0.84] } as const, NONE = 0.56;
@@ -46,7 +47,7 @@ export function GrowPage(props: Props) {
   const pulled = usePull(props, root, all, { takes: (id) => (id === 'none' ? 320 : LIES) }), { held, near, far } = pulled, taken = held?.is === 'done' && held.id !== 'none' ? held.id : null, lies = useLater(taken !== null, OUT);
   const pictures = [...cards, null].map((c) => { const whole = c === null ? EMPTY : handOf(c); return picturesOf({ whole, src: whole === null && c !== null ? (pictureOf(c)?.src ?? null) : null }); }), there = useThere(pictures.flat());
   if (page === null || obs === null) return null;
-  const back = stand.y - 0.026 * stand.w;
+  const back = stand.y + BACK * stand.w;
   const hands: readonly InHand[] = [...cards, null].map((c, i): InHand => {
     const id = c?.id ?? 'none', { thing, arm } = row[i]!, whole = c === null ? EMPTY : handOf(c), away = taken !== null && taken !== id, grows = c === null ? NONE : mix(small, large, far(id)), by = c === null || whole !== null ? null : pictureOf(c);
     // Out it lies down over her back, with the others; what is not taken goes back in.

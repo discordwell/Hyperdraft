@@ -18,6 +18,7 @@
     "test/dock.test.ts",
     "test/bays.test.ts",
     "test/cargo.test.ts",
+    "test/pieces.test.ts",
     "test/gaze.test.ts",
     "test/hold.test.ts",
     "test/calls.test.ts",

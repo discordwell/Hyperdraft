@@ -3,6 +3,7 @@ import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import type { Stand } from '../client/her-layer.tsx';
 import { FLANK as F, SITS } from './flank.ts';
+import { KNUCKLES } from './jib.ts';
 
 /** So much of a page is asked for here. */
 type Page = Pick<DesignBox, 'size' | 'form'>;
@@ -23,7 +24,7 @@ const ALL: Readonly<Record<1 | 2 | 3, Arranged>> = {
 };
 export const ARRANGED = ALL[HANDS];
 /** How long she is in a fight, on such a page. */
-const LONG = 960, PAGE = { w: 1440, h: 800, /** her middle */ x: 713 } as const;
+export const LONG = 960; const PAGE = { w: 1440, h: 800, /** her middle */ x: 713 } as const;
 /** How many pixels of a window are one of those. */
 export const unitOf = ({ w, h }: { readonly w: number; readonly h: number }): number => Math.min(w / PAGE.w, h / PAGE.h);
 /** The row of what blocks in a window: its middle, and the room it takes from top to bottom. Ships and all that is written at them stay over it (asked for so, 2026-12-23). */
@@ -31,6 +32,10 @@ export const rowIn = (size: { readonly w: number; readonly h: number }): { reado
 /** Where along her back or under her, in lengths of hers from her stern, the feet of so many arms are: spread evenly over the part of her that is broad enough, for any number of them. No arm belongs to a rib (asked for so, 2026-12-23). */
 const FEET = { from: 0.155, to: 0.815 } as const;
 export const footAt = (i: number, many: number): number => FEET.from + ((FEET.to - FEET.from) * (i + 0.5)) / Math.max(1, many);
+/** Where the palm of a hand is that has nothing to do, from where its arm leaves her over her back and under her, and half of its palm, all in lengths of hers. */
+export const RESTS = { back: { x: 0.0646, y: -0.0594 }, under: { x: 0.05, y: 0.053 }, palm: KNUCKLES / 2 / LONG } as const;
+/** How much the wrist of each gives that has nothing to do, 0 to 1, by its seat: they are all alike, and none is another's copy. */
+export const GIVES = [0.05, 0.3, 0.12, 0.38, 0.2] as const;
 /** In a fight on a desk. The line of her back is where this arrangement has it. */
 export const fights = (box: DesignBox): Stand => {
   if (box.form === 'phone') return lies(box); const { size } = box, long = LONG * unitOf(size), k = long / F.w, mid = F.back.reduce((a, b) => (Math.abs(b[0] - F.w / 2) < Math.abs(a[0] - F.w / 2) ? b : a))[1];
