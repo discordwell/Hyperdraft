@@ -17,6 +17,11 @@ export type Coming = {
   readonly src: string;
   readonly onLoad: () => void;
   readonly onError: () => void;
+  /**
+   * A picture already here is decoded within the frame that first draws it. Regression (filmed, 2026-12-23): left to the
+   * browser it was decoded after that frame, and the five cards of a new run's first hand stood a frame with none.
+   */
+  readonly decoding: "sync" | undefined;
   readonly style: CSSProperties;
 };
 
@@ -73,6 +78,7 @@ export function useComing(url: string, drawing: () => string, lies: Lies | null 
       // It may have come since it was lost, to another part of the page, and be lost again: the state is the same then.
       draw((n) => n + 1);
     },
+    decoding: coming ? undefined : "sync",
     style: !coming
       ? {}
       : still !== null

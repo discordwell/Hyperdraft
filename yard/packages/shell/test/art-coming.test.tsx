@@ -55,6 +55,13 @@ describe("a picture on its way", () => {
     expect(m).not.toContain("object-position");
   });
 
+  // Regression (filmed, 2026-12-23): the first hand of a new run stood a frame with five empty pictures, all of them loaded.
+  it("is decoded within the frame that first draws it once it is here, and in its own time while it comes", () => {
+    expect(shown("card/ram")).not.toContain("decoding=");
+    hasLanded("card/ram.webp");
+    expect(shown("card/ram")).toContain('decoding="sync"');
+  });
+
   it("keeps the picture's own middle in a frame that cuts it, on its way and once it is here", () => {
     keepStills({ "card/leap.webp": "data:image/webp;base64,AA==" });
     expect(shown("card/leap")).toContain("background-position:75% 50%");
