@@ -16,7 +16,8 @@ import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { BAR_H } from "./bar.tsx";
-import { PAGE_CARD, PageCard } from "./pick.tsx";
+import { PAGE_CARD } from "./page-card.ts";
+import { PageCard } from "./pick.tsx";
 
 /**
  * The names of its controls (`data-control`): the thing on its page (by the key of the act that takes it), and the button

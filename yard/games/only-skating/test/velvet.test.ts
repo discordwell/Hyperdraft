@@ -102,8 +102,8 @@ describe("Velvet hit at 1", () => {
     const velvet = foeOf(G, s0, "velvet")!.uid as number;
     const es = read(G, plant(G, s0, 200));
     const words = landPrice(es, lineOf(es)! as LineState, velvet).words;
-    expect(words).toContain(`stands at ${lineTuning(G).velvetFloor}.`);
-    expect(words).not.toMatch(/stands at 0\b/);
+    expect(words).toContain(`stops at ${lineTuning(G).velvetFloor}, and nothing carries on past her.`);
+    expect(words).not.toMatch(/(stands|stops) at 0\b/);
     const after = endTurn(G, plant(G, s0, 200), `land:${velvet}`).state;
     expect(foeOf(G, after, "velvet")!.hp).toBe(lineTuning(G).velvetFloor);
   });
