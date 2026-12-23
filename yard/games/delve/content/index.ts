@@ -26,7 +26,7 @@ import { ACT_ONE } from "./act1/index.ts";
 import { ACTS, LEADS } from "./acts.ts";
 import { CASES } from "./fights.ts";
 import { ENEMIES, WOKEN_ON_HARD } from "./foes.ts";
-import { HARD } from "./hard.ts";
+import { HARD, PROBE } from "./hard.ts";
 import { KIT_FLAGS } from "./kit.ts";
 import { MAP } from "./map.ts";
 import { OPENING, OPENING_DRAW, PARTNERS } from "./seeds.ts";
@@ -53,7 +53,7 @@ const MAX_HP = 70;
  * 12 in each. The measuring player came to every boss whole, so what a room of Acts 2 and 3 cost it was nothing by the
  * next door. With less given back a hard room is paid for on the way on, and Act 1 stays as it was.
  */
-const HARD_HEALS = { 1: 12, 2: 8, 3: 6 } as const;
+const HARD_HEALS = { 1: PROBE.heal?.[0] ?? 12, 2: PROBE.heal?.[1] ?? 8, 3: PROBE.heal?.[2] ?? 6 } as const;
 const REGULAR_HEALS = Math.round(MAX_HP / 4);
 
 const economy: Economy = {

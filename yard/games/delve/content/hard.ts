@@ -116,9 +116,22 @@ function grown(ops: readonly Op[], g: Growth, gain: MoveGain): Op[] {
   });
 }
 
+/** PROBE, never merged: what a measuring run asks for from outside (DELVE_PROBE, a JSON object). */
+type Probe = { readonly h2?: number; readonly h3?: number; readonly b2?: number; readonly b3?: number; readonly hp2?: number; readonly hp3?: number; readonly heal?: readonly [number, number, number] };
+export const PROBE: Probe = JSON.parse(process.env["DELVE_PROBE"] ?? "{}") as Probe;
+const IN_TWO = new Set<string>(["eel", "shell", "crawler", "watch", "hod", "climber", "foreman", "serpent", "coil", "hornblower"]);
+const IN_THREE = new Set<string>(["household", "tender", "tender2", "hungry", "hound", "thief", "bearer", "hallminer"]);
+function probed(key: string, g: Growth): Growth {
+  const hits = key === "maren" ? PROBE.b2 : key === "stowe" ? PROBE.b3 : IN_TWO.has(key) ? PROBE.h2 : IN_THREE.has(key) ? PROBE.h3 : undefined;
+  const hp = IN_TWO.has(key) || key === "maren" ? PROBE.hp2 : IN_THREE.has(key) || key === "stowe" ? PROBE.hp3 : undefined;
+  if (hits === undefined && hp === undefined) return g;
+  const moves = g.moves === undefined ? {} : { moves: Object.fromEntries(Object.entries(g.moves).map(([k, m]) => [k, { ...m, ...(m.hits === undefined ? {} : { hits: m.hits * (hits ?? 1) }), ...(m.past === undefined ? {} : { past: m.past * (hits ?? 1) }) }])) };
+  return { ...g, ...moves, hits: (g.hits ?? 1) * (hits ?? 1), ...(hp === undefined ? {} : { health: (g.health ?? 1) * hp }) };
+}
+
 /** A foe with what it gains on Hard written beside what it is. */
 export function onHard(key: FoeKey, def: EnemyDef): EnemyDef {
-  const g = GROWS[key];
+  const g = GROWS[key] === undefined && Object.keys(PROBE).length === 0 ? undefined : probed(key, GROWS[key] ?? {});
   if (g === undefined) return def;
   const names = new Set(def.pattern.actions.map((a) => a.name));
   for (const m of Object.keys(g.moves ?? {})) if (!names.has(m)) throw new Error(`content/hard.ts: ${def.name} has no move ${m}`);
