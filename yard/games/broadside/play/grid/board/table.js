@@ -712,7 +712,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
       ghost.style.transform = `translate(${e.clientX - drag.dx}px,${e.clientY - (phone ? drag.dy + 70 : drag.dy)}px)`; ghost.classList.toggle('over', !!(t?.key || t?.pick)); leans(e.movementX, t); look(t?.key ?? null); tell(t); return onGlass()
     }
     if (lifted && !busy && e.pointerType !== 'touch') { if (!e.target.closest('.tb-left')) { const t = under(e.clientX, e.clientY); onto = t?.on ?? null; look(t?.key ?? null); tell(t) } return }
-    if (!busy && e.pointerType !== 'touch') { const k = e.target.closest?.('.tag [data-key]:not(:disabled)')?.dataset.key ?? null; if (k) { focus = null; look(k); return } if (peek && !e.target.closest('.tb-left')) look(null) }
+    if (!busy && e.pointerType !== 'touch') { const k = e.target.closest?.('.tag [data-key]:not(:disabled)')?.dataset.key ?? null; if (k) { if (focus) { focus = null; about() /* the box of whom one pointed at before stood on beside the button of another (act 1 by hand, 2026-12-23) */ } look(k); return } if (peek && !e.target.closest('.tb-left')) look(null) }
     if (V.ships?.length && !busy && e.pointerType !== 'touch') root.style.cursor = e.target === canvas && sendable(ship(whoAt(e.clientX, e.clientY))) ? 'grab' : ''
     if (V.me.sides && !busy && e.pointerType !== 'touch') { const on = e.target === canvas ? sideAt(e.clientX, e.clientY) : null; if (on) focus = null; warm(on); root.style.cursor = on && legal.some((k) => k.to?.side === on && !k.card) ? 'pointer' : ''; if (on) return }
     if (e.pointerType === 'touch' || busy || (e.target !== canvas && !e.target.closest('.tag'))) { const told = e.pointerType !== 'touch' && !busy && !drag && e.target.closest('[data-key="fire"]:disabled') /* ordered: pointed at, it shows what it showed before */; if (told) point('fire'); else if (focus && !busy && e.target !== canvas) point(null); return }
@@ -746,10 +746,12 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (e.pointerType !== 'touch') return
     ghost.dataset.to = t?.key ? ((legal.find((k) => k.key === t.key) ?? sending(t.key))?.undo ?? '').split(', ').slice(1).join(', ').replace(/^sent$/, '') : ''
   }
-  /** The word at what is carried can be read wherever it is carried: it ends where the glass ends, and where it would lie over the bar it hangs below. */
+  /** The word at what is carried can be read wherever it is carried: it ends where the glass ends, and where it would lie over the bar it hangs below. It lies on no sign: what a place does is read beside its name (the phone, 2026-12-23: "to the Captain, stern" lay on the −4). */
   function onGlass() {
-    if (!ghost.dataset.why && !ghost.dataset.to) return; const r = ghost.getBoundingClientRect(), w = getComputedStyle(ghost, '::before'), half = (parseFloat(w.width) + 2 * parseFloat(w.paddingLeft)) / 2 + 6, x = r.x + r.width / 2
-    ghost.style.setProperty('--in', `${Math.round(Math.max(half - x, Math.min(0, innerWidth - half - x)))}px`); ghost.classList.toggle('low', r.y - parseFloat(w.height) - 2 * parseFloat(w.paddingTop) - 6 < top.offsetHeight)
+    if (!ghost.dataset.why && !ghost.dataset.to) return; const r = ghost.getBoundingClientRect(), w = getComputedStyle(ghost, '::before'), high = parseFloat(w.height) + 2 * parseFloat(w.paddingTop) + 6, half = (parseFloat(w.width) + 2 * parseFloat(w.paddingLeft)) / 2 + 6, x = r.x + r.width / 2, low = r.y - high < top.offsetHeight, y = low ? r.bottom : r.y - high, glass = (u) => Math.max(half, Math.min(innerWidth - half, u))
+    let at = glass(x); const signs = [...tags.children].filter((e) => !e.matches('.fly, .aim')).map((e) => e.getBoundingClientRect()).filter((q) => q.width && q.top < y + high && q.bottom > y), on = (u) => signs.filter((q) => q.left < u + half - 4 && q.right > u - half + 4)
+    if (on(at).length) { const free = on(at).flatMap((q) => [q.right + half - 2, q.left - half + 2]).filter((u) => glass(u) === u && !on(u).length).sort((a, b) => Math.abs(a - x) - Math.abs(b - x)); at = free[0] ?? at }
+    ghost.style.setProperty('--in', `${Math.round(at - x)}px`); ghost.classList.toggle('low', low)
   }
   function point(id, side = null) { if (id === focus && side === flank) return; focus = id; flank = side; about(); draw() }
   /** Whom it is pointed at, and of him which side: `options.flank`. */

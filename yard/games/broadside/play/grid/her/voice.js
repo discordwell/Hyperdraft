@@ -18,10 +18,10 @@ const LEVEL = {
   laid: 14.6, taken: 16.2, dead: 10.5, turn: 2.5, pressed: 17, tick: 9, lifted: 17.6, drawn: 13.1, spent: 8.6,
   'far goes': 12.3, 'far turns': 15.1, 'far shot': 10.8, 'far gun': 11.8, 'far hit': 12.6, 'far stopped': 16.8, 'far held': 16.9, 'far in': 15.7, 'far lost': 15.3, 'far breaks': 14.8, 'far taken': 7, 'far bursts': -4, counts: 5.4, 'far dries': 11.5, 'far sweeps': 15, 'far blunt': 16, 'far blown': 9.3, runs: 11.6, 'stops his': 2.8, 'stops hers': 13.3,
   'lies gun': 8.4, 'lies again': 7.2, 'lies torpedo': 13.4, 'lies ship': 14.7, lid: 5.9, 'leaves flight': 6.6, 'leaves ship': 5.2, 'leaves torpedo': 1.2, home: 9.5, mends: 5.3,
-  aims: 6.7, trains: -2, 'gun 1': 3.6, 'gun 2': 1, 'gun 3': -3.5,
+  aims: 6.7, trains: -2, locks: -2, 'gun 1': 3.6, 'gun 2': 1, 'gun 3': -3.5,
   'knock shots': 10.6, 'knock gun': 18.2, 'knock torpedo': 6.3, 'knock torpedo into': -9.3, 'knock ice': -4.1, 'held ice': -0.5, 'held blow': 3.2, 'out shots': 1.6, 'out gun': -1.9, 'out torpedo': -3.9, 'out torpedo into': -8.6, 'out ice': -4.1, 'out ram': -5.6,
   'strip hers': 4.1, 'strip his': 14.4, ice: 4.2, crush: -0.5, comes: -3.4, board: 8.6, holds: -2.1, ram: -6, won: -2.2, slides: 4, goesOff: 4, fails: 4, lost: -6.5, 'bulkhead hers': 0, 'bulkhead his': -8, 'stalls hers': 0, 'stalls his': 0,
-  'thrown hers': 5, 'thrown his': -1, 'bites hers': 3.4, 'bites his': -0.5, 'taut hers': 1.2, 'taut his': -6, 'parted hers': 3, 'parted his': 1, 'drawnIn hers': 0, 'drawnIn his': 0, beam: -2.5, setsDown: 0, creaks: -11, empties: 0, rises: 6, sinks: 4.5, clears: 4,
+  'thrown hers': 5, 'thrown his': -1, 'bites hers': 3.4, 'bites his': -0.5, 'taut hers': 1.2, 'taut his': -6, 'parted hers': 3, 'parted his': 1, 'drawnIn hers': 0, 'drawnIn his': 0, beam: -2.5, fetches: 0, setsDown: 0, creaks: -11, empties: 0, rises: 6, sinks: 4.5, clears: 4,
 }
 const whose = (mine) => (mine ? 'hers' : 'his')
 /** what else decides which row it is */
@@ -201,13 +201,17 @@ export const voice = {
   },
   /** The lid of a bay goes over it, or off it. nth: of several that go at once */
   lid(shuts, p, nth = 0) { const at = 0.11 * nth + 0.05 * r(), k = 1 / (1 + nth * 0.5); if (shuts) { play('slide', { at, k: 0.09 * k, p, rate: 0.52, wet: 0.4 }); play('shut', { at: at + 1.16, k: 0.22 * k, p, rate: 0.86, wet: 0.6 }) } else { play('bolt', { at, k: 0.10 * k, p, wet: 0.35 }); play('slide', { at: at + 0.06, k: 0.09 * k, p, rate: 0.56, wet: 0.4 }) } },
-  /** Fire is ordered: her loaded guns come round one after the other, from the bow, `sec` seconds each and one every `step`, and each stops hard. The last stop is the heaviest, and it is locked: they are ready. No shot, and it is heard nearly every turn, so it lies under a press. out false: they lie down again, and nothing is locked. at: where they stand */
-  trains(at, sec = 0.4, step = 0.17, out = true) {
-    const k = 1 / Math.sqrt(Math.min(3, at.length)); later(at.length, (i) => {
-      const t = step * i, stops = t + 0.9 * sec, last = out && i === at.length - 1, p = at[i]; play('slews', { at: t, k: (out ? 0.24 : 0.18) * k, rate: 0.42 / sec * (out ? 1 : 0.9), high: 120, p, wet: 0.3 })
-      if (!last) { play('shut', { at: stops, k: (out ? 0.34 : 0.22) * k, rate: 1.05, low: out ? 0 : 1100, high: 230, p, wet: 0.2 }); if (out) play('bolt', { at: stops, k: 0.3 * k, rate: 0.9, high: 150, p, wet: 0.15 }); return }
-      play('seat', { at: stops, k: 0.2, rate: 0.95, high: 90, p, wet: 0.4 }); play('shut', { at: stops, k: 0.4, rate: 0.82, high: 230, p, wet: 0.4 }); for (const [on, k] of [[0, 0.32], [0.1, 0.22]]) play('bolt', { at: stops + on, k, rate: 0.72 - on, high: 150, p, wet: 0.25 })
-    })
+  /** Her loaded guns come round one after the other, from the bow, `sec` seconds each and one every `step`. how: it 'fires', which is ordered; they go 'back'; or one only 'points' at it, and that is next to nothing, and less each time one comes by again. at: where they stand */
+  trains(at, sec = 0.4, step = 0.17, how = 'fires') {
+    if (!at.length) return; const k = { fires: 0.24, back: 0.18, points: 0.03 }[how] / Math.sqrt(Math.min(3, at.length)) * (how === 'points' ? again('points', 4, 0.5, 0.1) : 1)
+    for (const [i, p] of at.entries()) { play('slews', { at: step * i, k, rate: 0.42 / sec * (how === 'fires' ? 1 : 0.9), high: 120, p, wet: 0.3 }); if (how === 'back') play('shut', { at: step * i + 0.9 * sec, k: 1.2 * k, rate: 1.05, low: 1100, high: 230, p, wet: 0.2 }) }
+  },
+  /** Fire is ordered, and each of them stops hard where it stands: [[where, in how many seconds]], and those that stood there before right after the press, one after the other. The last stop is the heaviest, and it is locked: they are ready. No shot, and it is heard nearly every turn, so it lies under a press */
+  locks(list) {
+    const k = 1 / Math.sqrt(Math.min(3, list.length)); for (const [i, [p, stands]] of list.entries()) {
+      const at = Math.max(stands, 0.08 + 0.07 * i); if (i < list.length - 1) { play('shut', { at, k: 0.34 * k, rate: 1.05, high: 230, p, wet: 0.2 }); play('bolt', { at, k: 0.3 * k, rate: 0.9, high: 150, p, wet: 0.15 }); continue }
+      play('seat', { at, k: 0.2, rate: 0.95, high: 90, p, wet: 0.4 }); play('shut', { at, k: 0.4, rate: 0.82, high: 230, p, wet: 0.4 }); for (const [on, k] of [[0, 0.32], [0.1, 0.22]]) play('bolt', { at: at + on, k, rate: 0.72 - on, high: 150, p, wet: 0.25 })
+    }
   },
   /** Something leaves its bay: 'flight', 'torpedo' or a ship. Several that leave together are one leaving after another, each softer, and never one loud blow */
   leaves(what, p) {
@@ -263,6 +267,11 @@ export const voice = {
   // What can be had after a fight hangs in claws on a beam between her and his wreck
   /** The beam runs in for so many seconds and stands, and the n things on it swing out and hang still */
   beam(n = 4, sec = 1.15) { play('beam', { k: 0.3, rate: 1.15 / sec, wet: 0.35 }); play('seat', { at: sec * 0.97, k: 0.2, rate: 0.9, low: 1200, wet: 0.6 }); later(Math.min(n, 8), (i) => { const p = n > 1 ? 1.6 * i / (n - 1) - 0.8 : 0; for (const [at, k] of [[0.05, 1], [near(0.42), 0.5], [near(0.86), 0.22]]) play(k < 1 ? 'creak' : 'clank', { at: sec + at + 0.05 * i, k: 0.05 * k, rate: (k < 1 ? 1.5 : 0.62) * near(1), p, wet: 0.3 }) }) },
+  /** A claw goes in for what lies deeper in his wreck, and has it out in so many seconds: it bites in there, what held it gives and is torn, it is dragged out to her, and hangs. She has paid for it with her hull, so it is heavy work */
+  fetches(p = 0, sec = 0.8) {
+    play('bite', { k: 0.16, rate: 1.15, low: 1200, p, wet: 0.5 }); play('torn', { at: 0.14 * sec, k: 0.26, rate: 1.05 / sec, low: 1800, p, wet: 0.6 }); play('winch', { at: 0.1 * sec, k: 0.13, rate: 1.02 / sec, p, wet: 0.25 })
+    play('stopped', { at: sec * 0.96, k: 0.2, rate: 0.62, p, wet: 0.35 }); play('clank', { at: sec, k: 0.07, rate: 0.6, p, wet: 0.3 }); play('creak', { at: sec + 0.14, k: 0.03, rate: 1.4, p, wet: 0.3 })
+  },
   /** A claw lets go of one of them over her deck: it is set down and locked, and now it is a part of her */
   setsDown(p = 0) { play('bolt', { k: 0.09, rate: 1.3, p, wet: 0.2 }); play('seat', { at: 0.26, k: 0.42, p, wet: 0.45 }); play('bolt', { at: 0.47, k: 0.2, rate: 0.7, p, wet: 0.4 }); play('bolt', { at: 0.58, k: 0.26, rate: 0.6, p, wet: 0.5 }) },
   /** His wreck gives, far off. k: how much */
