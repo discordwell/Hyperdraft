@@ -64,8 +64,8 @@ export type NotchFace = {
   readonly hotkey: string;
 };
 
-/** The way on from where she stands: the one face, its two words, and what of the page it leaves (page.ts `data-move-on`). */
-export type WayOn = { readonly key: ActionKey | null; readonly words: readonly [string, string]; readonly title: string; readonly line: string; readonly leaves: string };
+/** The way on from where she stands: the one face, its one or two words, and what of the page it leaves (page.ts `data-move-on`). */
+export type WayOn = { readonly key: ActionKey | null; readonly words: readonly string[]; readonly title: string; readonly line: string; readonly leaves: string };
 const FREE = { energy: 0, cinders: 0, why: null, burns: 0 } as const;
 
 // ---- the shapes --------------------------------------------------------------------------------------------------------
@@ -411,10 +411,10 @@ const Hurry = () => (
   </g>
 );
 
-/** What is written on the one face, in units: 34 tall, each word squeezed or stretched to its place. */
-const WayWords = (props: { readonly words: readonly [string, string] }) =>
-  props.words.map((word, i) => (
-    <Name key={word} x={[-80, -91][i]!} y={[-117, -84][i]!} size={34} w={word.length * 34 * 0.47}>
+/** What is written on the one face, in units: two words 34 tall, one 52, each squeezed or stretched to its place. */
+const WayWords = (props: { readonly words: readonly string[] }) =>
+  props.words.map((word, i, { length }) => (
+    <Name key={word} x={length === 1 ? -88 : [-80, -91][i]!} y={length === 1 ? -92 : [-117, -84][i]!} size={length === 1 ? 52 : 34} w={word.length * (length === 1 ? 52 : 34) * 0.47}>
       {word}
     </Name>
   ));
@@ -540,10 +540,15 @@ export type LeverProps = {
   readonly onLost?: () => void;
   /** A card of the hand is held: the lever stands over the places marked for it, which reach under its rim. */
   readonly over?: boolean;
+  /** How the whole of it comes and goes on a page of its own (way.tsx). */
+  readonly style?: CSSProperties;
 };
 
 /** How far over the arm of the last lever drawn stands, and how many levers are on the page: the page that comes has the same one. */
 let stood = 0, drawn = 0;
+
+/** Whether a lever stands on the page: the one a page that comes now has is then the same. */
+export const leverStands = (): boolean => drawn > 0;
 
 export function Lever(props: LeverProps) {
   const { at: place, phone, pulled } = props;
@@ -745,7 +750,7 @@ export function Lever(props: LeverProps) {
     </svg>
   );
   return (
-    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} role="group" aria-label="The lever" onPointerDownCapture={presses} onClickCapture={(e) => e.detail !== 0 && pressed.current.lost && e.stopPropagation()} style={{ position: "absolute", left: 0, top: 0, zIndex: `calc(var(--z-live) ${props.over === true || stopped !== null ? "+ 2" : "- 1"})` }}>
+    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} role="group" aria-label="The lever" onPointerDownCapture={presses} onClickCapture={(e) => e.detail !== 0 && pressed.current.lost && e.stopPropagation()} style={{ position: "absolute", left: 0, top: 0, zIndex: `calc(var(--z-live) ${props.over === true || stopped !== null ? "+ 2" : "- 1"})`, ...props.style }}>
       <style>{CSS}</style>
       {svg(
         <>

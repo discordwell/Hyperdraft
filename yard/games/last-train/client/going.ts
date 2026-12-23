@@ -31,7 +31,7 @@ import { fellAt } from "./land.tsx";
 import { saysPay } from "./offer.ts";
 import { OFF_CARS, RIDER_TALL, SUNK, drawnTrain } from "./road.tsx";
 import { INK } from "./skin.tsx";
-import { stopOf } from "./stop.tsx";
+import { stopOf } from "./stopnow.ts";
 import type { LtObs, Model, RunTrain } from "./shape.tsx";
 import { ART, FIG, VALUE, ZONE, keptDeck, pageObs } from "./shape.tsx";
 
@@ -386,8 +386,8 @@ function boards(app: HTMLElement, key: RiderKey, was: RunTrain, now: RunTrain): 
   return { key, ...held(she, app), rail, seat: { x: car.x, y: car.y - car.h / 2 + SUNK * car.h, h } };
 }
 
-/** Before the page that comes is drawn: copies of what goes, as it stands on the page that is there. */
-function lift(bar: HTMLElement, was: Model, now: Model): Lifted | null {
+/** Before the page that comes is drawn: copies of what goes, as it stands on the page that is there. `by`: the key of the step that went from it. */
+function lift(bar: HTMLElement, was: Model, now: Model, by: string | null): Lifted | null {
   const app = appOf();
   const [a, b] = [pageObs(was), pageObs(now)];
   const root = bar.parentElement;
@@ -435,7 +435,7 @@ function lift(bar: HTMLElement, was: Model, now: Model): Lifted | null {
     if (onLand) for (const x of copy.querySelectorAll<HTMLElement>("[data-rolls]")) x.style.visibility = "visible";
     for (const x of copy.querySelectorAll<HTMLElement>("[data-took]")) x.style.visibility = "hidden";
     for (const el of took) delete el.dataset["took"];
-    page = { copy, how, pulled: left === "reward" && took.length === 0 };
+    page = { copy, how, pulled: by !== null && app.querySelector(`[data-region="lever"] [data-action-key="${by}"]`) !== null };
   }
   // The shell keeps a picture of the page itself, and what goes from it is not in that (turn.tsx). Regression (a film,
   // 2026-12-23): the card taken last before the Devil's scene stood in the page that faded and flew over it.
@@ -601,6 +601,7 @@ export function useTakenOver(scene: RefObject<HTMLElement | null>, offers: reado
       const lay = copy.querySelectorAll<HTMLElement>("[data-lies-on-floor]")[nth];
       if (lay !== undefined) lay.style.visibility = "hidden";
     }
+    if (took === undefined) goesOver(copy, pace);
     const hole = (x: number, y: number, w: number, h: number): string => {
       const p = (a: number, b: number) => `${a * 100}% ${b * 100}%`;
       return `polygon(evenodd, ${p(0, 0)}, ${p(1, 0)}, ${p(1, 1)}, ${p(0, 1)}, ${p(0, 0)}, ${p(x, y)}, ${p(x + w, y)}, ${p(x + w, y + h)}, ${p(x, y + h)}, ${p(x, y)})`;
@@ -736,6 +737,7 @@ function leave(page: NonNullable<Lifted["page"]>, app: HTMLElement, bar: HTMLEle
   const { copy, how, pulled } = page;
   leaving?.remove();
   leaving = copy;
+  if (pulled) goesOver(copy, pace);
   if (how === "closes") {
     app.append(copy);
     copy.style.zIndex = "calc(var(--z-flight) - 1)";
@@ -761,15 +763,17 @@ function leave(page: NonNullable<Lifted["page"]>, app: HTMLElement, bar: HTMLEle
   const goes = [...copy.querySelectorAll<HTMLElement>("[data-rolls], [data-lies]")].filter((x) => x.parentElement?.closest("[data-rolls]") === null).map((x) => x.animate([{ translate: "0 0" }, { translate: "-108vw 0" }], rolls));
   for (const x of copy.querySelectorAll<HTMLElement>("[data-wall]")) goes.push(x.animate([{ translate: "0 0" }, { translate: "104vw 0" }], { ...rolls, easing: "cubic-bezier(.7, 0, .8, .5)" }));
   for (const x of copy.querySelectorAll<HTMLElement>("[data-page-head]")) goes.push(x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 * pace, delay: stays, fill: "both" }));
-  // The lever that was pulled goes over with the page it was pulled on, from where the hand let go of it.
-  for (const x of pulled ? copy.querySelectorAll<SVGElement>("[data-arm]") : []) {
-    const from = Number(/rotate\(([\d.]+)/.exec(x.getAttribute("transform") ?? "")?.[1] ?? 0);
-    x.animate(ARM_GOES.map(([offset, by]) => ({ offset, transform: `rotate(${offset < ARM_LANDS ? Math.max(from, by) : by}deg)` })), { duration: GOES.pulls * pace, easing: "ease-out", fill: "both" });
-    x.animate([], GOES.pulls * ARM_LANDS * pace).onfinish = () => sayTouch("back", { kind: "control", id: PULLED_HEARD });
-  }
   const stands = copy.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms, delay: stays });
   gone(copy, stands);
   return [stands, ...goes];
+}
+/** The lever that was pulled goes over with the page it was pulled on, `copy`, from where the hand let go of it. */
+function goesOver(copy: HTMLElement, pace: number): void {
+  const arm = copy.querySelector<SVGElement>("[data-arm]");
+  if (arm === null) return;
+  const from = Number(/rotate\(([\d.]+)/.exec(arm.getAttribute("transform") ?? "")?.[1] ?? 0);
+  arm.animate(ARM_GOES.map(([offset, by]) => ({ offset, transform: `rotate(${offset < ARM_LANDS ? Math.max(from, by) : by}deg)` })), { duration: GOES.pulls * pace, easing: "ease-out", fill: "both" });
+  arm.animate([], GOES.pulls * ARM_LANDS * pace).onfinish = () => sayTouch("back", { kind: "control", id: PULLED_HEARD });
 }
 /** The arm pulled over all its notches, in degrees, as the lever's own moves have it (lever.tsx `PULL`). */
 const ARM_LANDS = 0.64;
@@ -812,7 +816,7 @@ export function useGoings(m: Model, box: DesignBox | null, bar: RefObject<HTMLEl
         const next = store.getSnapshot().model as unknown as Model;
         const [a, b] = [pageObs(seen.model), pageObs(next)];
         if (a === null || b === null || a === b || lifted?.to === b || bar.current === null || paceOf(next.shell) === 0) return;
-        lifted = lift(bar.current, seen.model, next);
+        lifted = lift(bar.current, seen.model, next, store.lastStep()?.key ?? null);
       }),
     [store],
   );

@@ -33,6 +33,7 @@ import type { Laid } from "./bench.tsx";
 import { Bench, PaysTag, berthOfCard, deckFace, kindsOf } from "./bench.tsx";
 import { BILLED_CARD } from "./faces.ts";
 import { CutTitle } from "./kit.tsx";
+import { leverAt } from "./near.ts";
 import { BillOn } from "./marks.tsx";
 import { BILL, RIDER_TALL, drawnTrain, trainNow } from "./road.tsx";
 import { castName } from "./said.ts";
@@ -43,16 +44,12 @@ import { BAR_H as PHONE_BAR, TAP } from "./phone/rect.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape } from "./shape.tsx";
 import { ART, faceOf, pageObs } from "./shape.tsx";
+import { stopOf, wayKey, waysOf } from "./stopnow.ts";
+import { useWayOn } from "./way.tsx";
 import type { Staging, Stood } from "./staged.tsx";
 import { Front, Moving, ON_RAIL, PAINTED_LOW, Standing, moves, painted, shownOf, trainWith } from "./staged.tsx";
 
 // ---- what the stop is ------------------------------------------------------------------------------------------------
-
-/** The stop the page stands at, or null: the presented page's own, so it stays drawn while the step that answers it plays. */
-export const stopOf = (m: Model): StopNow | null => {
-  const o = pageObs(m);
-  return o === null || o.inner.screen.view !== "board" ? null : (o.road?.stop ?? null);
-};
 
 type StopLine = { readonly by: string; readonly text: string };
 
@@ -74,12 +71,6 @@ const choiceOf = (w: Way): string => w.payload.slice(ROAD_ACT.length);
 
 /** What is called out as the train comes to a rider. Her own words stand beside her with no name on them, for her ticket has it; Clinker's have his. */
 export const hailOf = (stop: StopNow, key: RiderKey): readonly Said[] => stop.scenes.filter((id) => id === `ride/${key}`).flatMap(linesAt).map((l) => (l.by === "stoker" ? saidBy(l) : { by: null, text: l.text }));
-
-/** The stop's choices and its way past, which is always the last. */
-export const waysOf = (stop: StopNow): { readonly choices: readonly Way[]; readonly past: Way } => ({ choices: stop.ways.slice(0, -1), past: stop.ways.at(-1)! });
-
-/** The key a choice is taken by. */
-export const wayKey = (w: Way): ActionKey => `mech:train:${w.payload}` as ActionKey;
 
 /** The art run's own picture of a stop's scene (`panel/a1_desk`), or null until it is painted. */
 function paintedStop(act: number, key: string | null): string | null {
@@ -282,22 +273,13 @@ export function Choice(props: { readonly way: Way; readonly page: string; readon
   );
 }
 
-/** The way past, where every page's way on stands. */
-export function WayPast(props: { readonly way: Way; readonly style?: CSSProperties }) {
-  const tip = useTip({ title: props.way.name.replace(/"/g, ""), line: "Leave it all as it is, and roll on." });
-  return (
-    <ActionButton actionKey={wayKey(props.way)} tip={tip} moveOn="past" attrs={{ "data-way": "road" }} style={{ textTransform: "none", whiteSpace: "nowrap", ...props.style }}>
-      {props.way.name}
-    </ActionButton>
-  );
-}
-
-/** A ticket lit under the pointer or the keyboard, and who stands over it with it. */
+/** A ticket lit under the pointer or the keyboard, and who stands over it with it; all of them dim while the way past them is pointed at. */
 const LIT = `
 [data-region="stop"] button[data-way="road"]:hover [data-ticket], [data-region="stop"] button[data-way="road"]:focus-visible [data-ticket] { background: var(--game-lamp); }
 [data-region="stop"] button[data-way="road"]:hover [data-stood], [data-region="stop"] button[data-way="road"]:focus-visible [data-stood] { filter: brightness(1.1); }
+[data-region="stop"] [data-leaves] > :is(button[data-way="road"], [data-way-shut]) { filter: brightness(.55) saturate(.75); }
+[data-region="stop"] :is(button[data-way="road"], [data-way-shut]) { transition: filter 160ms ease-out; }
 `;
-
 // ---- his bill on a card -----------------------------------------------------------------------------------------------------
 
 /** The cards a bill would go on, whole, each with the bill on it. */
@@ -332,7 +314,7 @@ const LAY = {
   phone: { pad: 8, gap: 8, tall: 200, card: PHONE_FACE, line: { "--fs-lg": "13px", "--fs-sm": "11px" } as CSSProperties },
 } as const;
 
-/** The stop's page under the run bar: the train slowing on the line, what is said there, and the choices along its foot with the way past at the right. */
+/** The stop's page under the run bar: the train slowing on the line, what is said there, and the choices along its foot before the lever, which is the way past them. */
 export function StopPage(props: { readonly model: Model; readonly box: DesignBox; readonly send: Send<Shape> }) {
   const lt = pageObs(props.model)!;
   const stop = stopOf(props.model)!;
@@ -341,6 +323,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
   const top = phone ? PHONE_BAR : BAR_H;
   const L = LAY[props.box.form === "phone" ? "phone" : "desk"];
   const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
+  const { lever, leaves } = useWayOn(props.model, props.box);
   const area: Size = { w: props.box.size.w + left + right, h: props.box.size.h - top };
   const { staging, rail } = stopStaging(lt, stop, area, STOP_LOW[phone ? "phone" : "desk"]);
   const place = (
@@ -352,10 +335,11 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
     return (
       <>
         <div style={{ position: "absolute", left: 0, right: 0, top, bottom: 0 }}>{place}</div>
-        <WhichOne model={props.model} box={props.box} />
+        <WhichOne model={props.model} box={props.box} leaves={leaves} />
+        {lever}
       </>
     );
-  const { choices, past } = waysOf(stop);
+  const { choices } = waysOf(stop);
   const bills = billsOf(stop);
   const lines = stopLines(stop);
   // What he says of both his offers stands under them.
@@ -363,7 +347,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
   // On a phone the card his bill goes on stands down the page's left, beside everything else.
   const beside = phone && bills.cards.length > 0;
   const first = beside ? 2 : 1;
-  const columns = [...(beside ? [`${L.card.w * bills.cards.length + 4 * (bills.cards.length - 1)}px`] : []), `repeat(${Math.max(1, choices.length)}, minmax(0, 1fr))`, "auto"].join(" ");
+  const columns = [...(beside ? [`${L.card.w * bills.cards.length + 4 * (bills.cards.length - 1)}px`] : []), `repeat(${Math.max(1, choices.length)}, minmax(0, 1fr))`].join(" ");
   const billed = bills.cards.length > 0 && <BilledCards o={o} cards={bills.cards} {...L.card} />;
   return (
     <Moving.Provider value={moves(props.model)}>
@@ -375,7 +359,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
           <CutTitle px={phone ? 24 : 58}>{nameOfStop(o)}</CutTitle>
         </span>
         {/* Under the rail: what is said, over the choices. */}
-        <div style={{ position: "absolute", left: L.pad, right: L.pad, top: beside ? L.pad : rail + (phone ? 0 : 6), bottom: L.pad, display: "grid", gridTemplateColumns: columns, gridTemplateRows: `minmax(0, 1fr) auto${under ? " auto" : ""}`, columnGap: L.gap, rowGap: phone ? 4 : 12, containerType: "size" }}>
+        <div data-leaves={leaves ? "" : undefined} style={{ position: "absolute", left: L.pad, right: props.box.size.w - leverAt(props.box).r.x + L.gap, top: beside ? L.pad : rail + (phone ? 0 : 6), bottom: L.pad, display: "grid", gridTemplateColumns: columns, gridTemplateRows: `minmax(0, 1fr) auto${under ? " auto" : ""}`, columnGap: L.gap, rowGap: phone ? 4 : 12, containerType: "size" }}>
           {beside && <span style={{ gridColumn: 1, gridRow: "1 / -1", alignSelf: "end" }}>{billed}</span>}
           {stop.kind === "pickup" ? (
             choices.map((c, i) => <RiderChoice key={c.payload} way={c} stop={stop} column={i + 1} phone={phone} />)
@@ -405,9 +389,9 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
               ))}
             </>
           )}
-          <WayPast way={past} style={{ gridColumn: first + choices.length, gridRow: 2, alignSelf: "end", ...(phone ? { minHeight: TAP, padding: "0 10px", fontSize: 15 } : {}) }} />
         </div>
       </div>
+      {lever}
     </Moving.Provider>
   );
 }
@@ -504,12 +488,11 @@ export function givenLaid(o: LtObs, given: readonly Given[]): readonly Laid[] {
 }
 
 /** A stop that asks which one: her own cards laid out on a flatcar beside the train, one picked, what comes of it said, and only then given. */
-export function WhichOne(props: { readonly model: Model; readonly box: DesignBox }) {
+export function WhichOne(props: { readonly model: Model; readonly box: DesignBox; readonly leaves: boolean }) {
   const lt = pageObs(props.model)!;
   const stop = stopOf(props.model)!;
   const { choices, past } = waysOf(stop);
   const given = choices.map((w) => ({ way: w, key: wayKey(w), it: choiceOf(w).replace(/^it\//, "") }));
-  const back = past.name === "Go back";
-  // Going back is a step of the run's own; after something is given it would end what she is at, so only BACK's own press does it.
-  return <Bench model={props.model} box={props.box} what="shop" zone="which" title={whichWords(stop)} things={givenLaid(lt, given)} back={{ word: past.name, tip: { title: past.name, line: back ? "Back to his other offers." : "And roll on." }, key: wayKey(past), ...(back ? {} : { onward: true as const }) }} />;
+  // Going back is a step of the run's own, and only its own press does it; once something is given the lever goes on.
+  return <Bench model={props.model} box={props.box} what="shop" zone="which" title={whichWords(stop)} things={givenLaid(lt, given)} lever={past.name !== "Go back"} leaves={props.leaves} back={past.name === "Go back" ? { word: past.name, tip: { title: past.name, line: "Back to his other offers." }, key: wayKey(past) } : null} />;
 }

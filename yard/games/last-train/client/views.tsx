@@ -10,7 +10,7 @@ import { hasOwnCar } from "./art.tsx";
 import { RunPage, layerOf } from "./chart.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { giftOver } from "./gift.tsx";
-import { Offer, wayKeys } from "./offer.tsx";
+import { Offer } from "./offer.tsx";
 import { DeckDrawer, Ending, Rest, over, route } from "./pages.tsx";
 import { stageScene } from "./scene.tsx";
 import { lineHold } from "./said.ts";
@@ -21,6 +21,7 @@ import { Shop } from "./shop.tsx";
 import { StartPage, startPage } from "./start.tsx";
 import { encounterOf, foesOf } from "./table.tsx";
 import { NewRunPage, Title } from "./title.tsx";
+import { wayKeys } from "./way.tsx";
 import { PhoneEnding, PhoneNewRun, PhoneRest, PhoneTitle } from "./phone/views.tsx";
 
 /**

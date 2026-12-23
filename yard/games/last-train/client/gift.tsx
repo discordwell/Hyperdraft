@@ -1,45 +1,34 @@
 // Buck's three cards (mechanics/train/runstate.ts `BUCKS_CARDS`), held out where he climbs aboard: the cab over the whole
-// page, the three on its floor to read and take, what he says of himself and of them at his mouth, and the way past them at
-// the left. They are drawn wherever the board holds them out, by the acts it offers and never by the scene's name, so
+// page, the three on its floor to read and take, what he says of himself and of them at his mouth, and the lever as the way
+// past them. They are drawn wherever the board holds them out, by the acts it offers and never by the scene's name, so
 // the rules may move the choice: over the last picture the step played, or with none playing (a run come back to) over the
 // scene he climbs aboard in.
 
 import type { CSSProperties } from "react";
 import { useRef } from "react";
-import type { ActionKey, DesignBox, Rect, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, Rect, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { ATTR, SCENE_OVER } from "../../../packages/shell/src/page.ts";
-import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import { GOES, paceOf, useTakenOver } from "./going.ts";
-import { Say, press } from "./kit.tsx";
+import { Say } from "./kit.tsx";
 import type { Near } from "./near.ts";
-import { nearOf } from "./near.ts";
+import { leverAt, nearOf } from "./near.ts";
 import { breathes, placed } from "./near.tsx";
+import { TicketCorners } from "./offer.tsx";
 import { OfferedCard, picturedOf, picturesOver } from "./pages.tsx";
-import { TAP, clamp01 } from "./phone/rect.tsx";
+import { clamp01 } from "./phone/rect.tsx";
 import { castName } from "./said.ts";
 import type { StoryPicture } from "./scenes.tsx";
 import { plateSize } from "./scenes.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { ZONE, pageObs } from "./shape.tsx";
 import { Front, painted } from "./staged.tsx";
+import type { Gift } from "./way.tsx";
+import { brought, giftOf, useWayKeys, useWayOn } from "./way.tsx";
 import { offeredFace } from "./wiki.tsx";
-
-/** What is held out: each card's kind with the act that takes it, and the act that leaves them. */
-export type Gift = { readonly cards: readonly { readonly key: ActionKey; readonly kind: string }[]; readonly leave: ActionKey | null };
-
-/** What Buck holds out now, from the legal actions (the train's `buck:<kind>` and `buck:pass`), or null. */
-export function giftOf(m: Pick<Model, "legal">): Gift | null {
-  const held = m.legal.flatMap((l) => {
-    const kind = l.action.t === "inner" && l.action.action.t === "mech" ? /^buck:([a-z_]+)$/.exec(l.action.action.payload)?.[1] : undefined;
-    return kind === undefined ? [] : [{ key: l.key, kind }];
-  });
-  return held.length === 0 ? null : { cards: held.filter((h) => h.kind !== "pass"), leave: held.find((h) => h.kind === "pass")?.key ?? null };
-}
 
 /** The scene he climbs aboard in, for a page that holds his cards out with no picture playing. */
 const ABOARD = "a1-switch";
@@ -59,7 +48,6 @@ export type GiftLay = Near & {
   readonly folk: { readonly stoker: Rect | null; readonly player: Rect; readonly ox: Rect };
   /** His words: how large, and the corner of their plate, px from its left. */
   readonly says: Rect & { readonly px: number; readonly mouth: number };
-  readonly leave: Rect & { readonly px: number };
   /** What a finger is told (`HOW`). */
   readonly how: { readonly x: number; readonly y: number; readonly px: number };
 };
@@ -73,24 +61,26 @@ export function giftLay(box: DesignBox, n: number, says: readonly string[]): Gif
   const k = Math.min(s, 1.15 * u);
   const stands = (of: { readonly w: number; readonly h: number }, x: number, wide: number, foot: number): Rect => ({ x, y: h - foot * s - (wide * k * of.h) / of.w, w: wide * k, h: (wide * k * of.h) / of.w });
   if (phone) {
-    const [side, gap, column] = [12, 7, Math.max(186, 238 * u)];
-    const cw = Math.min((w - side - column - n * gap) / n, (h - top - 20 - side) / 1.4);
+    const [side, gap, px] = [12, 7, Math.max(12, 12.5 * s)];
+    const beside = (cw: number): number => side + n * (cw + gap) + 4;
+    const words = (cw: number) => plateSize(says, px, w - beside(cw) - 8, { x: 20, y: 13 });
+    // What he says stands over the lever: on a low phone the cards make room for a wider plate of it.
+    let cw = Math.min((w - side - Math.max(186, 238 * u) - n * gap) / n, (h - top - 20 - side) / 1.4);
+    while (cw > 132 && top + 6 + words(cw).h > leverAt(box).r.y - 4) cw -= 3;
     const [ch, y] = [cw * 1.4, h - side - cw * 1.4];
     const cards = Array.from({ length: n }, (_, i): Rect => ({ x: side + i * (cw + gap), y, w: cw, h: ch }));
-    const x = side + n * (cw + gap) + 4;
-    const px = Math.max(12, 12.5 * s);
-    const size = plateSize(says, px, w - x - 8, { x: 20, y: 13 });
+    const x = beside(cw);
+    const size = words(cw);
     const ox = stands(FOLK.ox, x + 4 * u, 330, -22);
     const plate = { x: w - 8 - size.w, y: top + 6, ...size };
-    return { ...near, cards, folk: { stoker: null, player: stands(FOLK.player, 190 * u, 440, 51), ox }, says: { ...plate, px, mouth: Math.max(8, ox.x + ox.w * MOUTH.x - plate.x) }, leave: { x: w - 8 - 108, y: plate.y + plate.h + 6, w: 108, h: TAP, px: 16 }, how: { x: side, y: y - 18, px: 13 } };
+    return { ...near, cards, folk: { stoker: null, player: stands(FOLK.player, 190 * u, 440, 51), ox }, says: { ...plate, px, mouth: Math.max(8, ox.x + ox.w * MOUTH.x - plate.x) }, how: { x: side, y: y - 18, px: 13 } };
   }
   const gap = 14 * u;
-  const leave = { x: 44 * u, y: h - 24 * s - Math.max(44, 52 * s), w: Math.max(150, 208 * s), h: Math.max(44, 52 * s), px: Math.max(18, 26 * s) };
-  // A window as narrow as it is tall has more of him past its edge. She stands up to his face, and the cards lie between
-  // LEAVE THEM and it: whoever speaks is never behind them.
+  // A window as narrow as it is tall has more of him past its edge. She stands up to his face, and the cards lie before
+  // it: whoever speaks is never behind them. The lever stands before him in its corner.
   const ox = stands(FOLK.ox, w - (478 - 80 * clamp01((s - u) / 0.2)) * k, 742, 33);
   const player = stands(FOLK.player, Math.min(330 * u, ox.x + 38 * k - 958 * k), 958, 93);
-  const [from, to] = [leave.x + leave.w + 14, ox.x + 28 * k];
+  const [from, to] = [44 * u, Math.min(ox.x + 28 * k, leverAt(box).r.x - 14)];
   const cw = Math.min(276 * s, (to - from - (n - 1) * gap) / n);
   const ch = (cw * 378) / 276;
   const wide = n * cw + (n - 1) * gap;
@@ -100,7 +90,7 @@ export function giftLay(box: DesignBox, n: number, says: readonly string[]): Gif
   const px = Math.max(16, 26 * s);
   const size = plateSize(says, px, 460 * s, { x: 36, y: 26 });
   const plate = { x: Math.min(w - 12 - size.w, 1290 * u), y: Math.max(top + 10 * s, ox.y - 60 * s - size.h), ...size };
-  return { ...near, cards, folk: { stoker: stands(FOLK.stoker, Math.max(0, Math.min(196 * u, x0 - 0.86 * 256 * k)), 256, 69), player, ox }, says: { ...plate, px, mouth: Math.max(10, ox.x + ox.w * MOUTH.x - plate.x) }, leave, how: { x: cards[0]?.x ?? 0, y: h - foot + 8, px: 18 } };
+  return { ...near, cards, folk: { stoker: stands(FOLK.stoker, Math.max(0, Math.min(196 * u, x0 - 0.86 * 256 * k)), 256, 69), player, ox }, says: { ...plate, px, mouth: Math.max(10, ox.x + ox.w * MOUTH.x - plate.x) }, how: { x: cards[0]?.x ?? 0, y: h - foot + 8, px: 18 } };
 }
 
 type Props = ViewProps<Shape>;
@@ -126,7 +116,8 @@ function GiftScene(props: Props & { readonly gift: Gift; readonly picture: Story
   useOpenedByPress();
   useTakenOver(page, gift.cards, WALL);
   const touch = useInputKind() === "touch";
-  const leave = useTip({ title: "Leave them", line: "Take none of the three." });
+  const { lever, leaves } = useWayOn(model, box);
+  useWayKeys(model, props.send);
   const says = picture.lines.map((l) => l.text);
   const l = giftLay(box, gift.cards.length, says);
   const { left, right } = box.bleed ?? { left: 0, right: 0 };
@@ -154,7 +145,7 @@ function GiftScene(props: Props & { readonly gift: Gift; readonly picture: Story
             ))}
           </Say>
         </div>
-        <div data-zone={ZONE.reward}>
+        <div {...brought(leaves)} data-zone={ZONE.reward}>
           {gift.cards.map(({ key, kind }, i) => {
             const face = offeredFace(kind);
             const r = l.cards[i]!;
@@ -163,6 +154,7 @@ function GiftScene(props: Props & { readonly gift: Gift; readonly picture: Story
               <div key={key} data-lies-on-floor="" style={placed(r)}>
                 <span aria-hidden="true" style={{ position: "absolute", left: "-4%", right: "-4%", bottom: -r.h * 0.035, height: r.h * 0.07, borderRadius: "50%", background: "radial-gradient(closest-side, var(--game-ink-plum-deep), transparent)", opacity: 0.75 }} />
                 <div data-tip-clear="" data-forward="" style={{ position: "relative", width: r.w, height: r.h, ...comes("lt-set-down", 0.3 + i * 0.15, 0.4) }}>
+                  <TicketCorners w={r.w} h={r.h} phone={l.phone} />
                   <OfferedCard face={face} uid={-1 - i} actionKey={key} zone={ZONE.reward} w={r.w} h={r.h} tip={{ title: `Take ${face.name}`, line: "It joins your deck." }} />
                 </div>
               </div>
@@ -174,11 +166,7 @@ function GiftScene(props: Props & { readonly gift: Gift; readonly picture: Story
             {HOW}
           </span>
         )}
-        {gift.leave !== null && (
-          <ActionButton actionKey={gift.leave} tip={leave} moveOn="leave" attrs={press("back")} style={{ ...placed(l.leave), minHeight: 0, minWidth: 0, fontSize: l.leave.px, padding: 0, whiteSpace: "nowrap" }}>
-            LEAVE THEM
-          </ActionButton>
-        )}
+        {lever}
       </div>
     </div>
   );

@@ -88,8 +88,8 @@ function sizesAt(box: DesignBox): readonly { readonly where: string; readonly w:
     { where: "the reward of four", ...offered(box, 4) },
     { where: "a Berth's row", ...BERTH_FACE },
     { where: "the card his bill goes on", ...BILLED_CARD },
-    ...(["shop", "shed"] as const).flatMap((what) => [5, 7, 14, 30].map((n) => ({ where: `${n} kinds on the bench of the ${what}`, ...benchLay(box, n, what).face }))),
-    { where: "kinds on the bench with what each pays under it", ...benchLay(box, 14, "shop", true).face },
+    ...(["shop", "shed"] as const).flatMap((what) => [5, 7, 14, 30].map((n) => ({ where: `${n} kinds on the bench of the ${what}`, ...benchLay(box, n, what, { lever: what === "shed" }).face }))),
+    { where: "kinds on the bench with what each pays under it", ...benchLay(box, 14, "shop", { feet: true }).face },
   ];
 }
 

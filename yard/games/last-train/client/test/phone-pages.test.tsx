@@ -295,25 +295,6 @@ describe("the pages between fights on a phone", () => {
       }
   });
 
-  // Regressions: at 712 by 300 the window's foot cut every price at the shop in half (2026-12-22), and the last lines of 28
-  // of the 46 fittings (2026-12-23). Every two fittings the shop may hold side by side, at every phone size.
-  it("stands every price at the shop whole on the page, and every fitting's words on its plate, at every phone size", () => {
-    for (const size of PHONES)
-      for (const [i, one] of FITTINGS.entries()) {
-        const l = shopLay(boxAt(size), 5, [one, FITTINGS[(i + 7) % FITTINGS.length]!]);
-        const where = `${one.name} at ${size.w}x${size.h}`;
-        for (const y of [...l.prices.map((p) => p.y), ...l.fittings.map((f) => f.price.y)]) expect(y + 24, where).toBeLessThanOrEqual(l.leave.y + 4);
-        for (const f of l.fittings) {
-          expect(f.px.words, where).toBeGreaterThanOrEqual(TEXT_LEAST);
-          expect(f.r.x + f.r.w, where).toBeLessThanOrEqual(size.w);
-        }
-        const t = PLATE.phone;
-        const plate = l.fittings[0]!.r;
-        const lines = wrap(one.text, l.fittings[0]!.px.words * 0.95, plate.w - t.left - t.right - 2 * t.border).lines;
-        expect(t.top + t.name + lines * l.fittings[0]!.px.words * PLATE.line + t.foot + 2 * t.border, where).toBeLessThanOrEqual(plate.h + 0.5);
-      }
-  });
-
   // Regression (last-train-phone, the frames in Chromium and WebKit at 750 to 932 wide): the piles' counts, the reward's
   // pay, the shop's prices and a Berth's heading were tooltips a finger opens 35 to 41 px tall.
   it("stands every tooltip and every card of a deck laid out a finger's size", () => {

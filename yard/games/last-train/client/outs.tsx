@@ -11,6 +11,7 @@ import type { LtObs, Model, Shape } from "./shape.tsx";
 import { ZONE, pageObs } from "./shape.tsx";
 import type { Given } from "./stop.tsx";
 import { HIS_BILL, givenLaid } from "./stop.tsx";
+import { useWayOn } from "./way.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 
@@ -100,13 +101,14 @@ export const takesOut = (m: Model): boolean => {
 export function TakenOut(props: Props) {
   const m = props.model;
   const o = pageObs(m);
+  const { lever, leaves } = useWayOn(m, props.box);
   if (o === null || o.inner.screen.view !== "study") return null;
   const { left } = o.inner.screen;
   const keys = outs(m);
-  const done = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "finishStudy")?.key ?? null;
   return (
     <>
-      <Bench model={m} box={props.box} what="shop" zone={ZONE.remove} title={left > 1 ? `Remove up to ${left} cards` : REMOVE_WORDS.ask} things={outLaid(o, (uid) => keys.get(uid) ?? null, null)} back={{ word: "DONE", tip: { title: "Done", line: "Keep the rest, and roll on." }, key: done, onward: true }} />
+      <Bench model={m} box={props.box} what="shop" zone={ZONE.remove} title={left > 1 ? `Remove up to ${left} cards` : REMOVE_WORDS.ask} things={outLaid(o, (uid) => keys.get(uid) ?? null, null)} lever leaves={leaves} back={null} />
+      {lever}
       <TrainBar model={m} send={props.send} />
     </>
   );

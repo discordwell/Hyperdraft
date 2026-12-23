@@ -370,7 +370,7 @@ describe("her deck laid out, as the window is dragged", () => {
       for (const what of ["shop", "shed"] as const)
         for (const [n, feet] of [1, 5, 7, 8, 14, 15, 24, 40].flatMap((n) => [[n, false], [n, true]] as const)) {
           const [box, where] = [boxOf(w, h), `${n} kinds in the ${what} at ${w}x${h}${feet ? ", with what each pays" : ""}`];
-          const l = benchLay(box, n, what, feet);
+          const l = benchLay(box, n, what, { feet });
           expect(l.face.w, where).toBeGreaterThanOrEqual(FACE_LEAST.w);
           if (n <= 14) expect(l.rolls, where).toBeNull();
           if (n >= 24) expect(l.rolls, where).not.toBeNull();

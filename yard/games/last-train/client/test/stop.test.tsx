@@ -27,7 +27,8 @@ import { SELL_OPEN } from "../shop.tsx";
 import { BILL } from "../road.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { pageObs } from "../shape.tsx";
-import { STOP_LOW, askedMark, givenLaid, givenMarks, linesAt, stopStaging, wayKey, waysOf, whichWords } from "../stop.tsx";
+import { STOP_LOW, askedMark, givenLaid, givenMarks, linesAt, stopStaging, whichWords } from "../stop.tsx";
+import { wayKey, waysOf } from "../stopnow.ts";
 import { shownOf } from "../staged.tsx";
 import { PHONES, attr, drawnAt, esc, redraw, redrawOver, tagsWith } from "./page-at.tsx";
 

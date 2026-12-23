@@ -11,14 +11,15 @@ import { fitting } from "../../content/keys.ts";
 import { rowWith } from "../come.ts";
 import client from "../index.tsx";
 import { landLay } from "../land.tsx";
-import { LEVER, leverPlace } from "../layout.tsx";
+import { leverPlace } from "../layout.tsx";
 import { handAt } from "../lever.tsx";
 import type { Lies, OfferLay } from "../offer.ts";
 import { PLATE_LINE, linesOf, offerLay, offerUnder } from "../offer.ts";
-import { wayKeys, wayOn } from "../offer.tsx";
+import { leverAt } from "../near.ts";
 import { phoneLeverPlace } from "../phone/fight.tsx";
 import { TAP } from "../phone/rect.tsx";
 import type { Model } from "../shape.tsx";
+import { wayKeys, wayOn } from "../way.tsx";
 import { FITTINGS, PHONES, boxAt, drawnAt, frameOf } from "./page-at.tsx";
 
 const DESKS: readonly Size[] = [{ w: 1920, h: 1080 }, { w: 1728, h: 934 }, { w: 1440, h: 900 }, { w: 1280, h: 720 }, { w: 1024, h: 768 }];
@@ -40,7 +41,7 @@ describe("what is offered", () => {
         expect(r.x, where).toBeGreaterThanOrEqual(0);
         expect(r.y, where).toBeGreaterThan(railOf(box));
         expect(r.y + r.h, where).toBeLessThanOrEqual(box.size.h);
-        expect(right(r), where).toBeLessThanOrEqual(l.lever.hub.x - LEVER.left * l.lever.k);
+        expect(right(r), where).toBeLessThanOrEqual(leverAt(box).r.x);
         if (i > 0) expect(right(rects[i - 1]!), where).toBeLessThan(r.x);
         expect(Math.min(r.w, r.h), where).toBeGreaterThanOrEqual(box.form === "phone" ? TAP : 40);
       });
@@ -78,7 +79,7 @@ describe("what is offered", () => {
 
 describe("the way on from an offer", () => {
   it("is the fight's own lever, in the fight's own place", () => {
-    for (const [where, box] of BOXES) expect(laid(box, { tickets: 3 }).lever, where).toEqual(box.form === "phone" ? phoneLeverPlace(box.size) : leverPlace(box.size));
+    for (const [where, box] of BOXES) expect(leverAt(box), where).toMatchObject(box.form === "phone" ? phoneLeverPlace(box.size) : leverPlace(box.size));
   });
 
   it("is the one control beside the offer, and no heading is seen", () => {
@@ -86,7 +87,7 @@ describe("the way on from an offer", () => {
       for (const form of ["desk", "phone"] as const) {
         const { markup, model } = drawnAt(frame, form === "desk" ? { w: 1728, h: 934 } : { w: 844, h: 390 }, form);
         const where = `${frame} on a ${form}`;
-        expect(wayOn(model).key, where).toBe(key);
+        expect(wayOn(model)!.key, where).toBe(key);
         const page = markup.slice(markup.indexOf('data-region="reward"'));
         expect([...page.matchAll(/data-action-key="([^"]+)"/g)].map((m) => m[1]).filter((k) => !/^take/.test(k!)), where).toEqual([key]);
         expect(page.match(/<h\d[^>]*>/g), where).toEqual(['<h2 class="sr-only">']);

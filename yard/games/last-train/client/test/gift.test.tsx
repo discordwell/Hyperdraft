@@ -8,7 +8,9 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { story } from "../../bible/story.ts";
 import { take, winFight } from "../../test/helpers/chart-walk.ts";
-import { giftLay, giftOf } from "../gift.tsx";
+import { giftLay } from "../gift.tsx";
+import { leverAt } from "../near.ts";
+import { giftOf } from "../way.tsx";
 import { client } from "../index.tsx";
 import { PHONE_GRID, TAP, inside, least, meets } from "../phone/rect.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -106,13 +108,12 @@ describe("Buck's cards", () => {
     for (const box of [...desks, ...PHONE_GRID.map((size) => boxAt(size))]) {
       const l = giftLay(box, 3, said);
       const where = `${box.form ?? "desk"} ${box.size.w}x${box.size.h}`;
-      const parts = [...l.cards, l.says, l.leave];
+      const parts = [...l.cards, l.says, leverAt(box).r];
       for (const [i, p] of parts.entries()) {
         expect(inside(p, box.size), `${i} at ${where}`).toBe(true);
         expect(p.y, `${i} at ${where}`).toBeGreaterThanOrEqual(l.top);
         for (const q of parts.slice(i + 1)) expect(meets(p, q), `${i} at ${where}`).toBe(false);
       }
-      expect(least(l.leave), where).toBeGreaterThanOrEqual(TAP);
       expect(l.cards[0]!.w, where).toBeGreaterThanOrEqual(box.form === "phone" ? 130 : 170);
       // Whoever speaks is seen: no card lies over his face.
       const face = { x: l.folk.ox.x + 0.07 * l.folk.ox.w, y: l.folk.ox.y, w: 0.3 * l.folk.ox.w, h: 0.45 * l.folk.ox.h };

@@ -22,6 +22,7 @@ import { TakenOut, takesOut } from "./outs.tsx";
 import type { LtObs, Model, Shape } from "./shape.tsx";
 import { ART, ZONE, faceOf, pageObs } from "./shape.tsx";
 import { Filled, aspectDrawn } from "./staged.tsx";
+import { useWayOn } from "./way.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -40,13 +41,6 @@ const givenWork = (o: Observation): number | null => (o.screen.view === "study" 
 export function shedHead(o: Observation): string {
   const n = givenWork(o);
   return n === null ? W.dayOffName.study : n > 1 ? `Upgrade up to ${n} cards` : "Upgrade a card";
-}
-
-/** Whether the shed's way out goes back to Water's choice (core `StudyView.back`: nothing made better yet), and the words on it. */
-export function shedOut(o: Observation): { readonly word: string; readonly tip: TipWords; readonly back: boolean } {
-  const back = o.screen.view === "study" && o.screen.back === true;
-  if (back) return { word: "BACK", back, tip: { title: "Back", line: "Back to the water, with no card upgraded." } };
-  return { word: "DONE", back, tip: { title: "Done", line: givenWork(o) === null ? `${W.finishUpgrades[0]!.toUpperCase()}${W.finishUpgrades.slice(1)}, and roll on.` : "Keep the rest as they are, and roll on." } };
 }
 
 /** The cards the shed can work on, a kind each: the face it makes, with what each was written in its place. */
@@ -105,15 +99,16 @@ export function Shed(props: Props) {
   const m = props.model;
   const lt = pageObs(m);
   const page = useRef<HTMLDivElement>(null);
+  const { lever, leaves } = useWayOn(m, props.box);
   const came = comeTo(m) && m.before!.inner.screen.view !== "study";
   useArrives(page, m, "shed", came);
   if (lt === null || lt.inner.screen.view !== "study") return <TrainBar model={m} send={props.send} />;
   if (takesOut(m)) return <TakenOut {...props} />;
   const o = lt.inner;
   const key = (uid: number): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "upgrade" && (l.action.action.card as unknown as number) === uid)?.key ?? null;
-  const done = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "finishStudy")?.key ?? null;
+  // Nothing made better yet, the way out goes back to Water's choice (core `StudyView.back`), and no way on is there.
+  const back = o.screen.view === "study" && o.screen.back === true ? (m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "finishStudy")?.key ?? null) : null;
   const given = givenWork(o) !== null;
-  const out = shedOut(o);
   return (
     <>
       {!given && (
@@ -130,9 +125,13 @@ export function Shed(props: Props) {
           title={shedHead(o)}
           things={shedLaid(lt, key)}
           works={(t) => ({ title: `Upgrade 1 ${deckFace(lt, t.uid)?.title ?? t.face.title}`, line: "For the rest of the run." })}
-          back={{ word: out.word, tip: out.tip, key: done, ...(out.back ? {} : { onward: true as const }) }}
+          // Its place is kept where a second card may be made better: with the first one done, she may go on.
+          lever={lever !== null || (o.screen.view === "study" && o.screen.left > 1)}
+          leaves={leaves}
+          back={back === null ? null : { word: "BACK", tip: { title: "Back", line: "Back to the water, with no card upgraded." }, key: back }}
         />
       </div>
+      {lever}
       <TrainBar model={m} send={props.send} />
     </>
   );
