@@ -121,11 +121,11 @@ export const KING = {
   rises: [8, 12],
   /**
    * What his staff's blow gains each time he has set it since the first, and what anything that stands there holds off of
-   * it; a wall holds off its health where that is more (2026-12-23, as asked: "of the strongest's runs that reach
-   * him, he ends about one in three, and he takes 30 and more from the ones that win, by things one can see coming and
+   * it; a wall holds off its health where that is more (2026-12-23, as asked: he takes 16 to 20 off the strongest's
+   * runs and ends about one in five to one in four of those that reach him, "by things one can see coming and
    * answer"; "he may give time to set up, then he ramps").
    */
-  deeper: [10, 20],
+  deeper: [8, 15],
   held: 10,
 } as const;
 
