@@ -12,6 +12,8 @@ import { inPainting } from "../rail/scenery.ts";
 import { Travel } from "../rail/travel.ts";
 import { ART } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
+import { heelerMotion, outriderMotion, runnerPhase } from "../rail/gait.ts";
+import { runnerPaintingSize } from "../rail/runner.ts";
 
 /** A fight's highball: a second of cruising, the whistle, three cars fired, then four seconds more; `see` on each frame. */
 function highball(fps: number, cars: number, see: (t: Travel, ride: Ride) => void = () => {}): Travel {
@@ -124,6 +126,27 @@ describe("how a foe keeps up", () => {
     // Two drawings a bound, a bound every 430 ms at its cruise and under two and a half times as quick at the height.
     expect(changes).toBeGreaterThan(3);
     expect(changes).toBeLessThan(12);
+  });
+
+  it("keeps runner cuts tied to the painting they were measured on", () => {
+    expect(runnerPaintingSize("heeler")).toEqual([SIZES["char.heeler.idle"]!.w, SIZES["char.heeler.idle"]!.h]);
+    expect(runnerPaintingSize("outrider")).toEqual([SIZES["char.outrider.idle"]!.w, SIZES["char.outrider.idle"]!.h]);
+  });
+
+  it("has a real flight and a planted backward stance", () => {
+    const frames = Array.from({ length: 100 }, (_, i) => heelerMotion(i / 100));
+    expect(frames.some((m) => m.legs.every((l) => !l.foot.down))).toBe(true);
+    const stance = frames.find((m) => m.legs[0]!.foot.down)!;
+    const next = frames[(frames.indexOf(stance) + 1) % frames.length]!;
+    expect(next.legs[0]!.foot.y).toBe(stance.legs[0]!.foot.y);
+    expect(next.legs[0]!.foot.x).toBeGreaterThan(stance.legs[0]!.foot.x);
+    expect(outriderMotion(0.05).bodyLift).toBeLessThan(0);
+  });
+
+  it("shortens the bound at highball", () => {
+    const slow = runnerPhase(150, 0, 0, 430) - runnerPhase(100, 0, 0, 430);
+    const fast = runnerPhase(150, 1, 0, 430) - runnerPhase(100, 1, 0, 430);
+    expect(fast).toBeGreaterThan(slow);
   });
 });
 

@@ -53,7 +53,9 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
     art.picture(backdropOf(act)),
     ...landOf(act),
     ...[ART.hero, ART.engine, ART.empty, ART.caboose, ...first.map(ART.foe)].flatMap(poses),
-    ...Object.values(GEAR),
+    // The heeler and Outrider sheets are loaded by rail/gear when that foe first
+    // stands.  The common train sheets can still be fetched with the page.
+    ...Object.entries(GEAR).filter(([file]) => !file.includes("/run-")).map(([, url]) => url),
     ...deck.map(card),
     ...deck.flatMap(car),
     ...offers.map(card),

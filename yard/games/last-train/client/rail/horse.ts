@@ -44,18 +44,6 @@ const RIDERS: Readonly<Record<string, Horse>> = {
     tail: { x: 1110, size: 0.34 },
     neck: { x: 640, y: 500, reach: 260 },
   },
-  outrider: {
-    order: ["farHind", "farFore", "body", "nearHind", "nearFore", "front"],
-    legs: {
-      nearFore: { hind: false, back: -6, fore: 62, late: 0, fold: 66, joints: [[588, 606, 0.55, 0.83, 16], [634, 664, 0.4, 0.9, 16], [646, 706, 0.3, 0.95, 10]] },
-      farFore: { hind: false, back: -44, fore: 20, late: 0.09, fold: 66, joints: [[498, 622, 0, 1, 16], [492, 692, -0.4, 0.9, 16], [456, 734, -0.7, 0.7, 10]] },
-      nearHind: { hind: true, back: 4, fore: 78, late: 0.04, fold: 40, joints: [[806, 592, 0.88, 0.47, 14], [902, 642, 0.7, 0.7, 16], [922, 682, 0.5, 0.86, 10]] },
-      farHind: { hind: true, back: -46, fore: 34, late: 0.13, fold: 40, joints: [[744, 632, 0, 1, 14], [760, 690, 0, 1, 14], [738, 730, -0.2, 0.98, 10]] },
-    },
-    tail: { x: 838, size: 0.42 },
-    scarf: { x: 676, top: 244, foot: 380, size: 0.36 },
-    neck: { x: 560, y: 560, reach: 200 },
-  },
 };
 
 const smooth = (u: number): number => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));

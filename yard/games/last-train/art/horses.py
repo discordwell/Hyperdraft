@@ -161,50 +161,6 @@ def devil():
     return c
 
 
-def outrider():
-    c = Cutter('outrider', flat((69, 48, 98)))
-    far_fore = c.inside([(466, 626), (473, 627), (480, 633), (494, 643), (503, 649), (490, 662), (494, 672), (524, 672), (517, 714), (480, 750), (462, 778), (398, 756), (398, 742), (440, 712), (464, 685)])
-    near_fore = c.inside([(579, 577), (584, 581), (598, 592), (614, 606), (655, 650), (662, 654), (676, 690), (692, 729), (628, 764), (620, 716), (610, 669), (600, 659), (581, 641)])
-    far_hind = c.inside([(717, 654.5), (773, 653), (784, 698), (766, 742), (760, 780), (692, 780), (716, 728), (731, 687)])
-    near_hind = c.inside([(797, 556), (839, 573), (856, 582), (920, 622), (940, 662), (962, 693), (918, 740), (900, 702), (878, 655), (815, 624), (777, 606)])
-    belt = [(523, 592), (529, 586), (579, 586), (585, 593), (585, 611), (581, 616), (582, 663), (498, 668), (495, 664), (537, 629), (534, 615), (525, 610)]
-    cloth = [(572, 560), (577, 470), (722, 470), (699, 607), (613, 607), (598, 593), (584, 582)]
-    thigh = [(512, 522), (540, 480), (652, 480), (650, 494), (577, 540), (580, 588), (530, 588)]
-    front = np.maximum.reduce([c.inside(belt), c.inside(cloth), c.inside(thigh)])
-
-    # Body paint: no ink, no legs, nothing worn. It is carried on under the two near legs.
-    dark = c.im[..., :3].mean(-1) < .55
-    fur = (~maximum_filter(dark, 5)) * (1 - maximum_filter(np.maximum.reduce([far_fore, near_fore, far_hind, near_hind, front]), 5))
-    y, x = np.mgrid[0:c.h, 0:c.w]
-    fur = fur * ((x > 480) & (x < 838) & (y > 515))
-    paint = c.paint_about(fur, 16)
-    body = c.im.copy()
-    body[..., 3] *= 1 - np.maximum(far_fore, far_hind)
-    belly = [(560, 660), (600, 658), (655, 654)]
-    in_belly = c.inside([(570, 570)] + belly + [(664, 560)])
-    body[..., 3] *= 1 - near_fore * (1 - in_belly)
-    body = over(body, paint, gaussian_filter(maximum_filter(near_fore * in_belly, 9), 2) * 1.3 * in_belly * (1 - front))
-    y_, x_ = np.mgrid[0:c.h, 0:c.w]
-    body[..., 3] *= 1 - ((y_ > 663) & (x_ > 586))
-    body = over(body, c.ink, c.line(belly, 5) * (1 - front) * (x > 583))
-    rump = [(841, 556), (840, 580), (834, 598), (815, 622), (794, 650)]
-    in_rump = c.inside(rump + [(740, 650), (740, 540), (800, 540)])
-    body[..., 3] *= 1 - near_hind * (1 - in_rump)
-    body = over(body, paint, gaussian_filter(maximum_filter(near_hind, 15), 4) * 1.4 * in_rump * (y > 552))
-    body = over(body, c.ink, c.line(rump, 5))
-
-    fur_top = paint_of(c, (482, 640))
-    c.pieces = {
-        'body': body,
-        'front': c.cut(front),
-        'farFore': hidden_end(c, c.cut(far_fore), [(471, 632), (476, 560), (530, 560), (521, 670), (500, 672), (485, 660)], fur_top, [[(471.5, 632), (476, 560)], [(519, 668), (530, 560)]], 5),
-        'farHind': hidden_end(c, c.cut(far_hind), [(722, 658), (716, 590), (772, 590), (768, 658)], paint_of(c, (745, 662)), [[(721, 657), (714, 590)], [(769, 656), (766, 590)]], 5),
-        'nearFore': hidden_end(c, c.cut(near_fore), [(580, 644), (556, 610), (560, 570), (586, 574), (612, 606)], paint_of(c, (590, 625)), [[(582, 642), (556, 612)]], 5),
-        'nearHind': c.cut(near_hind),
-    }
-    return c
-
-
 def paint_of(c, at):
     x, y = at
     return c.im[y-2:y+3, x-2:x+3, :3].mean((0, 1))
@@ -223,7 +179,7 @@ def rim(piece):
 def save():
     width = 2048
     items = []
-    for name, c in (('devil', devil()), ('outrider', outrider())):
+    for name, c in (('devil', devil()),):
         for part, piece in c.pieces.items():
             pad = np.pad(piece, ((12, 12), (12, 12), (0, 0)))
             for kind, im, k in (('paint', (np.clip(pad, 0, 1) * 255 + .5).astype('uint8'), 1), ('rim', rim(pad), 2)):

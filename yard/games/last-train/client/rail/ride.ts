@@ -7,6 +7,7 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
 import FOES from "./foes.json" with { type: "json" };
 import type { Travel } from "./travel.ts";
+import { HEELER_BOUND, OUTRIDER_BOUND, heelerMotion, outriderMotion, runnerPhase } from "./gait.ts";
 
 const DEG = Math.PI / 180;
 /** A horse's bound, in ms of `Travel.stride`. */
@@ -129,6 +130,11 @@ export class Ride {
         return { dx: drift + (stretched ? -0.05 : 0.05) * b * height, dy: -b * (stretched ? 0.1 : 0.05) * height, turn: Math.cos(u * Math.PI * 2) * 3.4 * DEG, ...(stretched ? { pose: "attack", lays: (foeOf(art)?.stretch ?? 0) * height } : {}), ...still };
       }
       case "hooves": {
+        if (art.endsWith("outrider")) {
+          const u = runnerPhase(stride, rush, salt, OUTRIDER_BOUND);
+          const m = outriderMotion(u, rush, salt);
+          return { dx: drift, dy: m.bodyLift * height, turn: m.pitch, ...still };
+        }
         // Its legs run to the same beat (horse.ts).
         const p = beat(BOUND) * Math.PI * 2;
         return { dx: drift, dy: -(0.034 - 0.034 * Math.cos(p)) * height, turn: Math.sin(p) * 2.6 * DEG, ...still };
@@ -138,6 +144,16 @@ export class Ride {
         return { dx: drift, dy: -(0.5 + 0.5 * Math.sin(p)) * 0.035 * height, turn: Math.cos(p) * 1.4 * DEG, ...still };
       }
       case "legs": {
+        if (art.endsWith("heeler")) {
+          const u = runnerPhase(stride, rush, salt, HEELER_BOUND);
+          const m = heelerMotion(u, rush, salt);
+          return { dx: drift, dy: m.bodyLift * height, turn: m.pitch, ...still };
+        }
+        if (art.endsWith("outrider")) {
+          const u = runnerPhase(stride, rush, salt, OUTRIDER_BOUND);
+          const m = outriderMotion(u, rush, salt);
+          return { dx: drift, dy: m.bodyLift * height, turn: m.pitch, ...still };
+        }
         const p = beat(330) * Math.PI;
         return { dx: drift, dy: -Math.abs(Math.sin(p)) * 0.05 * height, turn: Math.cos(p) * 1.8 * DEG, ...still };
       }

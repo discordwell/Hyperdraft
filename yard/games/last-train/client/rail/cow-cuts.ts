@@ -214,7 +214,9 @@ export function cowSheet(herd: HTMLCanvasElement): CowSheet {
   const texture = Texture.from(sheet);
   texture.source.autoGenerateMipmaps = true;
   texture.source.style.scaleMode = "linear";
-  texture.source.style.mipmapFilter = "linear";
+  // Cows are painted large and shown below half size, so use the nearest
+  // complete mip level instead of blending two washed-out outlines.
+  texture.source.style.mipmapFilter = "nearest";
   return {
     texture,
     kinds: COATS.map(({ cut }, i) => {

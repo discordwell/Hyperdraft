@@ -3,6 +3,8 @@ import { Container, ImageSource, Rectangle, Sprite, Texture } from "pixi.js";
 import { again } from "../../../../packages/shell/src/art/again.ts";
 import { drawnPose, figureSheet, paintedId } from "../art.tsx";
 import { horse } from "./horse.ts";
+import { runner } from "./runner.ts";
+import { runnerPhase } from "./gait.ts";
 import { BOUND, TROLLEY_DECK, rigOf } from "./ride.ts";
 import { SIZES } from "../sizes.tsx";
 import { CUTS, FLAT_WHEELS } from "./gear-cuts.ts";
@@ -282,10 +284,14 @@ function assemble(paint: Paint, group: Container, art: string): Run | null {
 
 /** A rider's horse at the gallop: whole, its own drawing left out, while it does nothing but run. */
 function rider(id: string, sheet: Texture, group: Container): Run {
-  const stand = horse(id, sheet, group);
+  const stand = id === "heeler" || id === "outrider" ? runner(id, sheet, group) : horse(id, sheet, group);
   return (g, at, pose) => {
     group.visible = pose === "idle";
-    if (group.visible) stand((g.stride / BOUND + saltOf(at.id)) % 1, g.rush);
+    if (group.visible) {
+      const salt = saltOf(at.id);
+      const bound = id === "heeler" ? 430 : BOUND;
+      stand(runnerPhase(g.stride, g.rush, salt, bound), g.rush, salt);
+    }
     return group.visible;
   };
 }
@@ -304,6 +310,7 @@ function sheetOf(name: string, then: (source: ImageSource) => void): () => void 
     };
     image.onload = () => {
       source = new ImageSource({ resource: image, autoGenerateMipmaps: true });
+      source.style.mipmapFilter = "nearest";
       then(source);
     };
     image.onerror = () => {
@@ -322,6 +329,8 @@ export function makeGear(): Gear {
   const sheet = {} as Sheet;
   let ready = false;
   let horses: Texture | null = null;
+  const runnerTextures = new Map<string, Texture>();
+  const runnerDrops = new Map<string, () => void>();
   const drop = [
     sheetOf("running", (source) => {
       for (const key of Object.keys(CUTS) as Part[]) {
@@ -334,12 +343,23 @@ export function makeGear(): Gear {
       horses = new Texture({ source });
     }),
   ];
+  const loadRunner = (id: "heeler" | "outrider"): void => {
+    if (runnerTextures.has(id) || runnerDrops.has(id)) return;
+    const off = sheetOf(`run-${id}`, (source) => {
+      runnerTextures.set(id, new Texture({ source }));
+      runnerDrops.delete(id);
+    });
+    runnerDrops.set(id, off);
+  };
   const rigs = new WeakMap<Container, { art: string; run: Run | null }>();
   return {
     dress(who, art, layer, g) {
       const id = paintedId(art.art);
       const runs = id !== null && rigOf(id) === "horse";
-      layer.visible = g.moving && (runs ? horses !== null : ready);
+      const bespoke = id === "heeler" || id === "outrider";
+      if (bespoke) loadRunner(id);
+      const source = bespoke ? runnerTextures.get(id) ?? null : horses;
+      layer.visible = g.moving && (runs || bespoke ? source !== null : ready);
       if (!layer.visible) return false;
       let rig = rigs.get(layer);
       if (!rig || rig.art !== art.art) {
@@ -352,7 +372,7 @@ export function makeGear(): Gear {
           sprite.scale.set(scale);
           return sprite;
         };
-        rig = { art: art.art, run: runs ? rider(id, horses!, group) : assemble(paint, group, art.art) };
+        rig = { art: art.art, run: runs || bespoke ? rider(id, source!, group) : assemble(paint, group, art.art) };
         rigs.set(layer, rig);
       }
       if (rig.run === null) return false;
@@ -365,6 +385,8 @@ export function makeGear(): Gear {
     destroy() {
       for (const texture of Object.values(sheet)) texture.destroy();
       horses?.destroy();
+      for (const texture of runnerTextures.values()) texture.destroy();
+      for (const off of runnerDrops.values()) off();
       for (const off of drop) off();
     },
   };
