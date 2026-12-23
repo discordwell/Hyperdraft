@@ -17,7 +17,7 @@ import type { Paid } from "./feats.ts";
 import { featsOf } from "./feats.ts";
 import { useTipOn } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
-import { Heading, Page, Way, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
+import { Heading, Page, Way, inAct, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
 
 export function Reward(props: Props) {
   const { model, box } = props;
@@ -35,7 +35,7 @@ export function Reward(props: Props) {
   const boss = last?.kind === "last";
   const chest = last?.kind === "chest";
   return (
-    <Page {...props} region="reward" picture={chest ? "page/chest-1" : "page/reward-1"} className="m-offer">
+    <Page {...props} region="reward" picture={inAct(chest ? "chest" : "reward", model)} className="m-offer">
       <div className="m-top">
         <Heading>{cards.length > 0 ? "Take a card" : relics.length > 1 ? (boss ? "Take one of these off it" : "Take one") : "Take it with you"}</Heading>
         <PaidOut paid={featsOf(model).paid} />
@@ -82,11 +82,11 @@ function PaidOut(props: { readonly paid: Paid | null }) {
 
 function JarFound(props: { readonly id: string; readonly name: string }) {
   const does = cardFace(`jar_${props.id}`)?.text ?? "";
-  const tip = useTipOn({ title: props.name, line: `${does} It is in your bar: use it once, on your turn, for nothing.`.trim() }, does);
+  const tip = useTipOn({ title: props.name, line: `${does} Used once, on your turn, for nothing.`.trim() }, does);
   return (
     <span {...tip}>
       <Art artKey={`jar/${props.id}`} w={34} h={34} fit="contain" />
-      Left in the leaves: {props.name}
+      And a jar: {props.name}
     </span>
   );
 }

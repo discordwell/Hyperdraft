@@ -190,7 +190,7 @@ const said = (s: string): string => (s === "" ? "" : `${s[0]!.toUpperCase()}${s.
 
 /** What pointing at a stop says. */
 function wordsOf(s: MapStopView, word: string): { readonly title: string; readonly line: string } {
-  if (s.kind === "hard") return { title: s.name ?? word, line: `The worst beasts in the wood. Pays ${s.says}.` };
+  if (s.kind === "hard") return { title: s.name ?? word, line: `Worse than a fight. Pays ${s.says}.` };
   if (s.kind === "fight") return { title: s.name ?? word, line: `Pays ${s.says}.` };
   if (s.kind === "event") return { title: s.name ?? word, line: s.name === undefined ? "Somebody there, and a choice." : said(s.says) };
   if (s.kind === "shop") return { title: word, line: "Cards, relics and jars for gold, or have a card taken out of your deck." };
@@ -227,7 +227,7 @@ function Boss(props: { readonly stop: MapStopView; readonly at: Point; readonly 
   const store = useStore();
   const { stop: s, open } = props;
   const name = s.name ?? "Boss";
-  const tip = useTip({ title: name, line: "The last of this act. Win and you are healed, and take one of three relics." });
+  const tip = useTip({ title: name, line: props.act === 3 ? "Your old squire, who took your shell and your name eleven years ago. The last fight of the run." : "The last of this act. Win and you are healed, and take one of three relics." });
   const foe = Object.values(game.content.cases).find((c) => c.name === s.name && c.act === props.act)?.enemies[0]?.enemy as string | undefined;
   const pic = useMemo(() => (foe === undefined ? undefined : figureOf(foe)), [foe]);
   const attrs = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": open ? "next" : (s.been ?? "ahead"), style: { left: props.at.x, top: props.at.y } };

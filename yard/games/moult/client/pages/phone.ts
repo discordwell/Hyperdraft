@@ -56,14 +56,16 @@ ${P} .m-choice, ${P} .m-choice:hover { width: 178px; min-height: 0; padding: 9px
 ${P} .m-terms { gap: 6px; padding-top: 7px; }
 ${P} .m-term { grid-template-columns: 22px 1fr; gap: 7px; }
 ${P} .m-term > svg { width: 20px; height: 20px; }
+${P} .m-term[data-of="thing"] { grid-template-columns: 34px 1fr; }
+${P} .m-term[data-of="thing"] > :first-child { width: 34px !important; height: 34px !important; }
 ${P} .m-event > .m-foot { align-self: end; }
 ${P} .m-event .m-foot .m-way { min-height: 44px; }
-${P} .m-event .m-person { right: 0; bottom: -10px; height: 320px; }
+${P} .m-event .m-standing { right: 0; bottom: 4px; }
 
 ${P} .m-end-how { left: 14px; top: 10px; max-width: 400px; padding: 6px 14px 9px; }
 ${P} .m-end-how h1 { font-size: 30px; }
 ${P} .m-where { margin-top: 0; }
-${P} .m-standing { left: 14px; bottom: 124px; }
+${P} .m-end .m-standing { left: 14px; bottom: 124px; }
 ${P} .m-numbers { left: 14px; bottom: 62px; width: 404px; grid-template-columns: repeat(4, auto) 1fr; }
 ${P} .m-numbers > div { padding: 3px 8px 5px; }
 ${P} .m-numbers b { font-size: 24px; }

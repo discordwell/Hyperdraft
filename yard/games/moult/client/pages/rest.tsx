@@ -7,7 +7,7 @@ import { cardFace } from "../pack.tsx";
 import { faceOf } from "../table.tsx";
 import { Pick, laidFor } from "./face.tsx";
 import type { Props } from "./page.tsx";
-import { Heading, Page, Way, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
+import { Heading, Page, Way, inAct, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
 import { Spread } from "./spread.tsx";
 
 /** Whether the run stands at a rest stop with its choice open. */
@@ -20,7 +20,7 @@ export function Rest(props: Props) {
   const heals = Math.min(maxHp - hp, o.screen.restHeals);
   const does = (what: string): ActionKey | null => keyOf(props.model.legal, (a) => a.t === "offDuty" && a.what === what);
   return (
-    <Page {...props} region="rest" picture="page/rest-1" className="m-rest">
+    <Page {...props} region="rest" picture={inAct("rest", props.model)} className="m-rest">
       <Heading>Rest</Heading>
       <div className="m-doings">
         <Doing k={does("rest")} on="rest" glyph="health" name="Sleep" big={heals === 0 ? "Not hurt" : `+${heals}`} says={heals === 0 ? "You have all your health." : `${hp} to ${hp + heals} of ${maxHp} health.`} />
@@ -64,7 +64,7 @@ export function Study(props: Props) {
   const phone = onPhone(box);
   const room = roomOf(box);
   return (
-    <Page {...props} region="study" picture="page/study-1" className="m-offer">
+    <Page {...props} region="study" picture={inAct("study", props.model)} className="m-offer">
       <div className="m-top">
         <Heading>{left === 1 ? "Upgrade a card" : `Upgrade ${left} cards`}</Heading>
         <div className="m-foot">{finish !== null && <Way k={finish} on={back === true ? "back" : "done"}>{back === true ? "Back" : "Done"}</Way>}</div>

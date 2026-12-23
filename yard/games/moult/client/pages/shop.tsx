@@ -21,7 +21,7 @@ import { ThingTile } from "./offers.tsx";
 import { Out } from "./out.tsx";
 import { moreOf } from "./more.ts";
 import type { Props } from "./page.tsx";
-import { Heading, Page, Way, keyOf, onPhone, pageObs, unitOf } from "./page.tsx";
+import { Heading, Page, Way, inAct, keyOf, onPhone, pageObs, unitOf } from "./page.tsx";
 
 /**
  * Whether taking a card out leaves nothing here the player can pay for, so the visit ends with it (core run/fence.ts
@@ -63,7 +63,7 @@ export function Shop(props: Props) {
   return (
     <>
       <div inert={open} style={{ display: "contents" }}>
-        <Page {...props} region="fence" picture="page/shop-1" className="m-shop">
+        <Page {...props} region="fence" picture={inAct("shop", props.model)} className="m-shop">
           <Heading line={<span data-words="story">{stallSays(o.run.act, row)}</span>}>{DEALER.name}</Heading>
           <div className="m-wares">
           <Deal
@@ -114,7 +114,7 @@ function Price(props: { readonly n: number; readonly full?: number | undefined; 
 
 /** Opens the deck to take a card out of: its price, and whether the visit ends with it. */
 function OpenDeck(props: { readonly price: number; readonly can: boolean; readonly used: boolean; readonly ends: boolean; readonly onOpen: () => void }) {
-  const line = props.used ? "Done here once already." : !props.can ? "You can't pay for it." : props.ends ? "Then nothing here is left that you can pay for, so you leave." : "Look through your deck and pick one. Looking is free.";
+  const line = props.used ? "Once a visit." : !props.can ? "You can't pay for it." : props.ends ? "After that you can pay for nothing else here, so you leave." : "Look through your deck and pick one. Looking is free.";
   const tip = useTip({ title: `Take a card out: ${props.price} gold`, line });
   return (
     <UiButton control={TAKE_OUT.open} tip={tip} label={`Take a card out of your deck for ${props.price} gold`} disabled={!props.can} onClick={props.onOpen} {...(props.ends ? { attrs: { "data-removal-ends": "true" } } : {})}>

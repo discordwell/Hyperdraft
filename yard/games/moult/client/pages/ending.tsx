@@ -12,11 +12,12 @@ import { EndLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { howFar } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { Blow, Tally } from "../../mechanics/tally.ts";
-import { standIn, tallOf } from "../stage/outline.ts";
 import { PICTURES } from "../stage/pictures.ts";
 import { groundOf } from "../stage/scene.ts";
 import { Cards } from "./deck.tsx";
 import { featsOf } from "./feats.ts";
+import type { Stands } from "./figures.tsx";
+import { Figures, beast, painted } from "./figures.tsx";
 import type { Last } from "./more.ts";
 import { moreOf } from "./more.ts";
 import { useTipOn } from "./meaning.tsx";
@@ -52,7 +53,7 @@ export function Ending(props: Props) {
         <p className="m-where">{lineOf(won, last, o === null ? "" : howFar(o, { one: "stop", many: "stops" }))}</p>
         <EndLine />
       </section>
-      <Standing won={won} foe={last?.by?.foe ?? null} cast={tally?.cast ?? null} room={phone ? { w: 400, h: 150 } : { w: 1010 * u, h: 500 * u }} />
+      <Figures of={standing(won, last?.by?.foe ?? null, tally?.cast ?? null)} room={phone ? { w: 400, h: 150 } : { w: 1010 * u, h: 500 * u }} />
       {tally !== null && <Numbers tally={tally} feats={featsOf(props.model)} />}
       <nav className="m-foot">
         <AgainButton label="New run" difficulty={difficulty} send={props.send} className="m-way m-main" />
@@ -77,41 +78,12 @@ function lineOf(won: boolean, last: Last | null, far: string): string {
   if (won) return `${fight} was the last of them, on turn ${turn}.`;
   if (by === null) return `You died on turn ${turn} of ${fight}, ${far}.`;
   const who = by.named || /^(the|sir|dame) /i.test(by.name) ? by.name : `${/^[aeiou]/i.test(by.name) ? "An" : "A"} ${by.name}`;
-  return `${who} killed you${by.move === null ? "" : ` with ${by.move}`} on turn ${turn}, ${far}.`;
+  return by.move === null ? `${who} killed you on turn ${turn}, ${far}.` : `${who}: ${by.move}. You died on turn ${turn}, ${far}.`;
 }
 
-type Stands = { readonly of: string; readonly url: string; readonly tall: number; readonly wide: number };
-const paintedAs = (of: string, key: string): readonly Stands[] => {
-  const pic = PICTURES[key];
-  return pic === undefined ? [] : [{ of, url: pic.url, tall: pic.tall, wide: pic.w / pic.h }];
-};
-
-/** She as the run left her, large: on her hands and knees before what killed her, or on her feet with the cast she had last. */
-function Standing(props: { readonly won: boolean; readonly foe: string | null; readonly cast: Tally["cast"]; readonly room: { readonly w: number; readonly h: number } }) {
-  const { won, foe, cast, room } = props;
-  const all = won ? [...(cast === null ? [] : paintedAs("cast", cast === "stands" ? "cast/stand" : "cast/fallen")), ...paintedAs("her", "hero/idle")] : [...paintedAs("her", "hero/beaten"), ...(foe === null ? [] : [foeOf(foe)])];
-  if (all.length === 0) return null;
-  // All at one measure, her own height standing: as large as the room takes them.
-  const one = Math.min(room.w / all.reduce((w, f) => w + f.tall * f.wide * 0.92, 0), room.h / Math.max(...all.map((f) => f.tall)));
-  return (
-    <div className="m-standing" aria-hidden="true" data-won={won ? "" : undefined} style={{ width: room.w, height: room.h }}>
-      {all.map((f) => (
-        <span key={f.of} className="m-figure" data-of={f.of} style={{ height: f.tall * one }}>
-          <img className="m-shade" src={f.url} alt="" draggable={false} />
-          <img src={f.url} alt="" draggable={false} />
-        </span>
-      ))}
-    </div>
-  );
-}
-
-/** A beast against her height, painted or in outline. */
-function foeOf(foe: string): Stands {
-  const key = `foe/${foe.replaceAll("_", "-")}/rest`, [painted] = paintedAs("foe", key);
-  if (painted !== undefined) return { ...painted, tall: painted.tall * tallOf(foe) };
-  const { canvas, w, h } = standIn(key);
-  return { of: "foe", url: canvas.toDataURL(), tall: tallOf(foe), wide: w / h };
-}
+/** She as the run left her: on her hands and knees before what killed her, or on her feet with the cast she had last. */
+const standing = (won: boolean, foe: string | null, cast: Tally["cast"]): readonly Stands[] =>
+  won ? [...(cast === null ? [] : painted("cast", cast === "stands" ? "cast/stand" : "cast/fallen")), ...painted("her", "hero/idle")] : [...painted("her", "hero/beaten"), ...(foe === null ? [] : [beast(foe)])];
 
 /** What the run comes to, side by side; the hardest blow last and largest, with the one there is to beat. */
 function Numbers(props: { readonly tally: Tally; readonly feats: ReturnType<typeof featsOf> }) {

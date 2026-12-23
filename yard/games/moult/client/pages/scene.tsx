@@ -1,33 +1,70 @@
 // The story as it is told: one picture the size of the window, and its line or two on a printed plate at the left, where
 // the painter leaves the picture bare. The opening is told so, and what comes between the acts and at the end of a run.
-// A picture that is not painted yet is the wood, and in the opening her in it.
+// Where a picture is not painted yet, whoever speaks stands on the ground it happens on, across from the words.
 
 import type { ReactNode, SyntheticEvent } from "react";
 import { useEffect, useRef } from "react";
 import type { IntroDrawn, IntroLine } from "../../../../packages/shell/src/game.ts";
 import { introLine } from "../../../../packages/shell/src/game.ts";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import type { PersonId } from "../../content/people.ts";
+import { PEOPLE } from "../../content/people.ts";
 import { PICTURES } from "../stage/pictures.ts";
 import type { Props } from "./page.tsx";
-import { Her, sized } from "./page.tsx";
+import type { Stands } from "./figures.tsx";
+import { Figures, painted, person } from "./figures.tsx";
+import { onPhone, sized, unitOf } from "./page.tsx";
 import { PLATES } from "./pictures.ts";
 
 /** How long a picture has been up before a press goes on from it, in ms. A stranger's second press on Start took the opening's first picture away before it was read; a key held down went through all four. */
 const STANDS_MS = 450;
 
-function Told(props: { readonly box: Props["box"]; readonly picture: string | null; readonly lines: readonly IntroLine[]; readonly her?: boolean; readonly children: ReactNode }) {
-  const painted = props.picture === null ? undefined : PLATES[props.picture];
-  const first = props.lines[0];
+type Who = PersonId | "her" | "soft" | "cast" | "loy-as-her";
+const FIGURE: Readonly<Partial<Record<Who, readonly [of: string, key: string]>>> = { her: ["her", "hero/idle"], soft: ["her", "hero/soft"], cast: ["cast", "cast/stand"] };
+const figure = (who: Who): readonly Stands[] => (FIGURE[who] === undefined ? person(who) : painted(...FIGURE[who]));
+/** Where a picture happens, by the first name its own begins with; paper where that is not painted either. */
+const PLACES: readonly (readonly [picture: string, ground: string])[] = [
+  ["open", "hanger-wood"],
+  ["sold-stag", "fallen-oak"], ["loy-stag", "fallen-oak"], ["sold-wallfish", "chalk-hole"], ["loy-wallfish", "chalk-hole"], ["sold-hornet", "hollow-beech"], ["loy-hornet", "hollow-beech"],
+  ["hasp", "hasp-front"], ["yard", "hasp-street"], ["left", "hasp-kitchen"], ["loy", "hasp-street"], ["gone-off", "hasp-street"], ["speeches", "hasp-street"],
+  ["acres", "king-back"], ["door", "king-door"], ["minds", "king-door"], ["king", "king-stairs"],
+];
+/** Who is in a picture where the words do not say who speaks: the opening is all hers. */
+const CAST: Readonly<Record<string, readonly Who[]>> = { "open-1": ["cast", "soft"], "open-2": ["loy"], "open-3": ["her", "loy-as-her"], "open-4": ["her"] };
+const NAMED = new Map<string, Who>([...Object.entries(PEOPLE).map(([id, p]) => [p.name, id as PersonId] as const)]);
+
+/** Who says a line: one with no name over it is hers. */
+const speaker = (by: string | null): Who => (by === null ? "her" : (NAMED.get(by) ?? "her"));
+
+function staged(picture: string, lines: readonly IntroLine[]): { readonly ground: string | undefined; readonly figures: readonly Stands[] } {
+  const name = picture.replace(/^scene\//, "");
+  const place = PLACES.find(([begins]) => name.startsWith(begins))?.[1];
+  const who = CAST[name] ?? [...new Set(lines.map(introLine).map((l) => speaker(l.by)))];
+  // She looks to the right and they to the left, so she stands to the left of them.
+  const order = [...who].sort((a, b) => Number(b in FIGURE) - Number(a in FIGURE));
+  const standing = order.flatMap(figure);
+  return { ground: place === undefined ? undefined : PICTURES[`ground/${place}`]?.url, figures: standing.length > 0 ? standing : figure("her") };
+}
+
+function Told(props: { readonly box: Props["box"]; readonly picture: string | null; readonly lines: readonly IntroLine[]; readonly children: ReactNode }) {
+  const { box, picture, lines } = props;
+  const plate = picture === null ? undefined : PLATES[picture];
+  const { ground, figures } = plate !== undefined ? { ground: plate, figures: [] } : staged(picture ?? "", lines);
+  const u = unitOf(box);
+  const said = lines.map(introLine);
+  // Her own lines have no name over them, unless somebody else speaks beside her.
+  const both = said.some((l) => l.by !== null);
+  const first = lines[0];
   const came = useRef(0);
-  useEffect(() => { came.current = performance.now(); }, [props.picture, first === undefined ? "" : introLine(first).text]);
+  useEffect(() => { came.current = performance.now(); }, [picture, first === undefined ? "" : introLine(first).text]);
   const drop = (e: SyntheticEvent): void => { e.preventDefault(); e.stopPropagation(); };
   return (
-    <div className="m-page m-told" onClickCapture={(e) => { if (performance.now() - came.current < STANDS_MS) drop(e); }} onKeyDownCapture={(e) => { if (e.repeat) drop(e); }} data-form={props.box.form} data-her={painted === undefined && props.her === true ? "" : undefined} style={sized(props.box)}>
-      <img key={props.picture} className="m-ground" src={painted ?? PICTURES["ground/hanger-wood"]?.url} alt="" draggable={false} />
-      {painted === undefined && props.her === true && <Her />}
+    <div className="m-page m-told" onClickCapture={(e) => { if (performance.now() - came.current < STANDS_MS) drop(e); }} onKeyDownCapture={(e) => { if (e.repeat) drop(e); }} data-form={box.form} style={sized(box)}>
+      {ground !== undefined && <img key={picture} className="m-ground" src={ground} alt="" draggable={false} />}
+      <Figures of={figures} room={onPhone(box) ? { w: 366, h: box.size.h - 26 } : { w: box.size.w - 770 * u, h: box.size.h - 84 * u }} />
       <div className="m-plate" data-region="scene">
-        {props.lines.map(introLine).map((l, i) => (
-          <p key={i} data-words="story">{l.by !== null && <b>{l.by}</b>}{l.text}</p>
+        {said.map((l, i) => (
+          <p key={i} data-words="story">{both && <b>{l.by ?? "You"}</b>}{l.text}</p>
         ))}
         <nav>{props.children}</nav>
       </div>
@@ -39,7 +76,7 @@ const Dots = (props: { readonly at: number; readonly of: number }): ReactNode =>
 
 /** The opening: the shell's own controls (app/Intro.tsx), on our page. */
 export const drawOpening = (one: boolean) => ({ screen, box, skip, dots, go }: IntroDrawn): ReactNode => (
-  <Told box={box} picture={screen.picture} lines={screen.lines} her>
+  <Told box={box} picture={screen.picture} lines={screen.lines}>
     {!one && skip}
     {!one && dots}
     {go}

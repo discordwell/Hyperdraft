@@ -53,13 +53,19 @@ export function Her() {
 /** Words for a control that shows a picture alone: they are on the page to be read out, and not to be seen. */
 export const Said = (props: { readonly children: ReactNode }): ReactNode => <span className="m-said">{props.children}</span>;
 
-/** A page under the bar. `picture`: the page's own ground, painted for the whole window; until it is there, the act's. */
-export function Page(props: Pick<Props, "box" | "model" | "send"> & { readonly region: string; readonly picture?: string | undefined; /** Nothing where the picture is not painted yet, not the wood. */ readonly bare?: boolean; readonly className?: string; readonly children: ReactNode }) {
+/** The ground of an act under a page that has no picture of its own; paper where the act's is not painted yet either. */
+const GROUND: Readonly<Record<number, string>> = { 1: "ground/hanger-wood", 2: "ground/hasp-street", 3: "ground/king-stairs" };
+/** A page's picture in this act, and the first act's until it is painted. */
+export const inAct = (page: string, m: Model): readonly string[] => [`page/${page}-${pageObs(m)?.run.act ?? 1}`, `page/${page}-1`];
+
+/** A page under the bar. `picture`: the page's own grounds, painted for the whole window, the first of them there is; until one is there, the act's. */
+export function Page(props: Pick<Props, "box" | "model" | "send"> & { readonly region: string; readonly picture?: string | readonly string[] | undefined; /** Nothing where the picture is not painted yet, not the act's ground. */ readonly bare?: boolean; readonly className?: string; readonly children: ReactNode }) {
   const room = roomOf(props.box);
-  const picture = props.picture === undefined ? undefined : (PLATES[props.picture] ?? (props.bare === true ? undefined : PICTURES["ground/hanger-wood"]?.url));
+  const own = [props.picture ?? []].flat().find((k) => PLATES[k] !== undefined);
+  const picture = own !== undefined ? PLATES[own] : props.picture === undefined || props.bare === true ? undefined : PICTURES[GROUND[pageObs(props.model)?.run.act ?? 1] ?? ""]?.url;
   return (
     <div className="m-page" data-form={props.box.form} style={sized(props.box)}>
-      {picture !== undefined && <img className="m-ground" data-of={props.picture} src={picture} alt="" draggable={false} />}
+      {picture !== undefined && <img className="m-ground" data-of={own} src={picture} alt="" draggable={false} />}
       <Bar box={props.box} model={props.model} send={props.send} />
       <main data-region={props.region} className={props.className} style={{ position: "absolute", left: 0, right: 0, top: room.top, bottom: 0 }}>
         {props.children}

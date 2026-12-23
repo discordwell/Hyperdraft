@@ -10,7 +10,7 @@ import { BarItem, RunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
-import type { Shape } from "../engine.tsx";
+import type { Shape, Tried } from "../engine.tsx";
 import { BAR_H, HERO } from "../table.tsx";
 import { useTipOn } from "./meaning.tsx";
 import { Waiting } from "./waiting.tsx";
@@ -41,7 +41,7 @@ export function Bar(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> & { 
         <>
           {props.jars !== false && <Jars jars={run.favors ?? []} />}
           <Opens glyph="deck" word="Deck" n={run.deck.length} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "Every card you own." }} />
-          {run.map !== undefined && <Opens glyph="map" word="Map" control="map" here={o.screen.view === "board"} onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: "Every stop of the act and the ways between them." }} />}
+          {run.map !== undefined && <Opens glyph="map" word="Map" control="map" here={o.screen.view === "board" && ((o as Tried).event ?? null) === null} onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: "Every stop of the act and the ways between them." }} />}
         </>
       }
       variant={run.tuning?.name ?? null}

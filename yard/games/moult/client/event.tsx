@@ -15,6 +15,8 @@ import type { ChoiceAt, EventAt, Told } from "../mechanics/road.ts";
 import type { Model, Tried } from "./engine.tsx";
 import { cardFace, upgradesOf } from "./pack.tsx";
 import { Face } from "./pages/face.tsx";
+import type { Stands } from "./pages/figures.tsx";
+import { Figures, painted, person } from "./pages/figures.tsx";
 import { useTipOn } from "./pages/meaning.tsx";
 import type { Props } from "./pages/page.tsx";
 import { PLATES } from "./pages/pictures.ts";
@@ -38,9 +40,10 @@ function saysOf(of: Told): string {
 }
 
 /** One thing of a trade: a card by its face, a relic or a jar with what it does, anything else by its glyph; and in words. */
-function Thing(props: { readonly of: Told; readonly scale: number }): ReactNode {
-  const { of } = props;
-  if (of.card !== undefined) {
+function Thing(props: { readonly of: Told; readonly scale: number; readonly phone: boolean }): ReactNode {
+  const { of, phone } = props;
+  // On a phone a card is its name in the words, and its face is what the choice says when it is held.
+  if (of.card !== undefined && !phone) {
     const plain = cardFace(of.card.id);
     const face = plain !== null && of.card.tier > 0 ? (upgradesOf(plain)?.[0] ?? plain) : plain;
     return <span className="m-term" data-of="card">{face !== null && <Face face={face} scale={props.scale} zone="event" />}<span>{of.text}</span></span>;
@@ -58,10 +61,13 @@ function Thing(props: { readonly of: Told; readonly scale: number }): ReactNode 
   return <span className="m-term"><Glyph name={GLYPH[of.glyph]} size={30} /><span data-words="rules"><Words text={of.text} way="mark" /></span></span>;
 }
 
-function Choice(props: { readonly choice: ChoiceAt; readonly scale: number }) {
+function Choice(props: { readonly choice: ChoiceAt; readonly scale: number; readonly phone: boolean }) {
   const { choice, scale } = props;
-  const side = (what: "pays" | "gets"): ReactNode => choice[what].length > 0 && <span className="m-terms" data-side={what}>{choice[what].map((x) => <Thing key={x.text} of={x} scale={scale} />)}</span>;
-  const tip = useTipOn({ title: choice.label, line: "" }, [...choice.pays, ...choice.gets].map(saysOf).join(" "));
+  const side = (what: "pays" | "gets"): ReactNode => choice[what].length > 0 && <span className="m-terms" data-side={what}>{choice[what].map((x) => <Thing key={x.text} of={x} scale={scale} phone={props.phone} />)}</span>;
+  const all = [...choice.pays, ...choice.gets];
+  // The faces are small here: what a card says is told in full.
+  const cards = all.flatMap((x) => (x.card === undefined ? [] : [`${cardFace(x.card.id)?.title ?? ""}: ${saysOf(x)}`]));
+  const tip = useTipOn({ title: choice.label, line: cards.join(" ") }, all.map(saysOf).join(" "));
   return (
     <ActionButton actionKey={choice.key} tip={tip} reason={choice.not ?? undefined} className="m-choice" attrs={choice.key === null ? { "data-shut": "" } : {}}>
       <b>{choice.label}</b>
@@ -72,19 +78,22 @@ function Choice(props: { readonly choice: ChoiceAt; readonly scale: number }) {
   );
 }
 
+/** Who stands there: whoever she meets, and herself where that is nobody. Loy speaks from the steps in what he took. */
+const figureIn = (at: EventAt): readonly Stands[] => [...(at.id === "steps" ? person("loy-as-her") : []), ...(at.who === null ? [] : person(at.who)), ...painted("her", "hero/idle")].slice(0, 1);
+
 export function Event(props: Props) {
   const at = eventOf(props.model);
   if (at === null) return null;
-  const person = at.who === null ? null : PEOPLE[at.who];
+  const who = at.who === null ? null : PEOPLE[at.who];
   // The painter puts what the place is about in its picture; where there is only a person, they stand there.
-  const there = PLATES[`event/${at.id}`] === undefined && at.who !== null ? PLATES[`person/${at.who}`] : undefined;
-  const scale = onPhone(props.box) ? 0.5 : 0.6 * unitOf(props.box);
+  const there = PLATES[`event/${at.id}`] !== undefined ? [] : figureIn(at);
+  const phone = onPhone(props.box), u = unitOf(props.box), scale = phone ? 0.5 : 0.6 * u;
   return (
     <Page {...props} region="event" picture={`event/${at.id}`} className="m-event">
-      {there !== undefined && <span className="m-person" aria-hidden="true"><img className="m-shade" src={there} alt="" draggable={false} /><img src={there} alt="" draggable={false} /></span>}
-      <Heading line={<>{person !== null && <b>{person.name}.{at.name.toLowerCase() === person.trade.toLowerCase() ? "" : ` ${person.trade}.`}</b>}<span data-words="story">{at.says}</span></>}>{at.name}</Heading>
+      <Figures of={there} room={phone ? { w: 190, h: 310 } : { w: 540 * u, h: 850 * u }} />
+      <Heading line={<>{who !== null && <b>{who.name}.{at.name.toLowerCase() === who.trade.toLowerCase() ? "" : ` ${who.trade}.`}</b>}<span data-words="story">{at.says}</span></>}>{at.name}</Heading>
       <div data-region="choices">
-        {at.choices.map((c) => <Choice key={c.label} choice={c} scale={scale} />)}
+        {at.choices.map((c) => <Choice key={c.label} choice={c} scale={scale} phone={phone} />)}
       </div>
       <div className="m-foot"><Way k={at.leave.key as unknown as ActionKey} on="leave">{at.leave.label}</Way></div>
     </Page>
