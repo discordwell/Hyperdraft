@@ -733,6 +733,79 @@ describe('a match in the page', () => {
     });
   });
 
+  // Most of a full table said nothing under a held finger (2026-12-23).
+  describe('a sign that is no card', () => {
+    const rung = vi.fn(), sheet = () => document.querySelector<HTMLElement>('.t-read');
+    const box = (el: Element) => (el.matches('.lamp, .lamp *') ? new DOMRect(300, 100, 40, 40) : el.matches('.bell') ? new DOMRect(300, 200, 40, 40) : el.matches('[data-thing]') ? new DOMRect(500, 100, 120, 160) : new DOMRect(0, 0, 0, 0));
+    const hold = async (el: Element, x: number, y: number, pointerType = 'touch') => {
+      under(el);
+      point('pointerdown', el, x, y, pointerType);
+      await act(() => new Promise((done) => { setTimeout(done, 470); }));
+    };
+    beforeEach(() => {
+      rung.mockClear();
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rect(this: HTMLElement) { return box(this); });
+      vi.mocked(loadGame).mockResolvedValue({ ...small, terms: { oil: 'What a lamp burns.' }, Board: () => <>
+        <span className="lamp" data-say="It goes out without oil." aria-label="Lamp 3"><b>3</b></span>
+        <button type="button" className="bell" title="Ends your turn" onClick={rung}><svg /></button>
+        <Small />
+      </> });
+    });
+    afterEach(() => { vi.restoreAllMocks(); });
+
+    it('says under a held finger what it is and what it means, each word of it in turn, and letting go does nothing more', async () => {
+      await sit();
+      await hold(screen.getByText('3'), 320, 120);
+      expect(sheet()).toHaveTextContent('Lamp 3');
+      expect(sheet()).toHaveTextContent('It goes out without oil.');
+      point('pointerup', window, 320, 120, 'touch');
+      expect(sheet()).not.toBeNull();
+      fireEvent.click(within(sheet()!).getByRole('button', { name: 'oil' }));
+      expect(sheet()).toHaveTextContent('What a lamp burns.');
+      const bell = document.querySelector('.bell')!;
+      await hold(bell, 320, 220);
+      expect(sheet()).toHaveTextContent('Ends your turn');
+      point('pointerup', bell, 320, 220, 'touch');
+      fireEvent.click(bell);
+      expect(rung).not.toHaveBeenCalled();
+      await act(() => new Promise((done) => { setTimeout(done, 0); }));
+      point('pointerdown', bell, 320, 220, 'touch');
+      point('pointerup', bell, 320, 220, 'touch');
+      fireEvent.click(bell);
+      expect(rung).toHaveBeenCalledOnce(); // a tap still rings it
+    });
+
+    it('says the same under a mouse that rests on it, in place of the slip of the browser, and is gone with it', async () => {
+      await sit();
+      const bell = document.querySelector('.bell')!;
+      const to = (el: Element, x: number, y: number) => { under(el); point('pointermove', el, x, y); };
+      to(bell, 320, 220);
+      expect(sheet()).toBeNull(); // only passed over
+      expect(bell).not.toHaveAttribute('title');
+      await waitFor(() => expect(sheet()).toHaveTextContent('Ends your turn'));
+      to(document.querySelector('.t-board')!, 20, 20);
+      expect(sheet()).toBeNull();
+      expect(bell).toHaveAttribute('title', 'Ends your turn');
+    });
+  });
+
+  // Reading a card and playing it were two holds: the card pulled while it was read stayed where it was (2026-12-23).
+  it('a card that is read under a finger comes along when it is pulled, and what was read is gone', async () => {
+    await sit();
+    const bolt = screen.getByLabelText('Bolt');
+    under(bolt);
+    point('pointerdown', bolt, 10, 200, 'touch');
+    await waitFor(() => expect(document.querySelector('.t-read')).not.toBeNull());
+    point('pointermove', window, 14, 192, 'touch');
+    expect(document.querySelector('.t-read')).not.toBeNull(); // a finger is never quite still
+    under(document.querySelector('.t-board')!);
+    point('pointermove', window, 40, 120, 'touch');
+    expect(document.querySelector('.t-read')).toBeNull();
+    expect(bolt.dataset.held).toBe('drag');
+    point('pointercancel', window, 40, 120, 'touch');
+    expect(moves()).toEqual([]);
+  });
+
   // On a slow phone the card's sheet opened under a drag, and the drag was lost (2026-12-22).
   it('a card pulled at once is dragged, however late the page hears of it', async () => {
     await sit();

@@ -463,6 +463,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const live = useRef(now);
   live.current = now;
 
+  /** One the log names may be gone from the board. */
+  const isCard = useCallback((id: string) => id in live.current.board.cards || live.current.table.steps.some((s) => id in s.board.cards), []);
+
   const pick = useCallback((id: string, how: Grip, at: { x: number; y: number } | null) => {
     const next = takenUp(live.current.moves, id);
     const slot = at && readAt.current?.id === id ? el(thing(id))?.closest('[data-hand]')?.getBoundingClientRect() : undefined;
@@ -733,7 +736,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         if (press.hand && !live.current.hold) setRaised(id);
         // On a slow page the finger may have moved long ago and the page hears of it only with its next picture.
         timer = setTimeout(() => requestAnimationFrame(() => {
-          if (id === null || pressed.current !== press || press.pulled) return;
+          if (id === null || !isCard(id) || pressed.current !== press || press.pulled) return;
           pressed.current = null;
           opened = { press, before: live.current };
           drop();
@@ -921,7 +924,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       window.removeEventListener('pointercancel', cancel);
       window.removeEventListener('keydown', key);
     };
-  }, [mount, game, drop, give, pick, tap, keep, gather, laysOn, lay, note, look, spotAt, athome, refusedUnder]);
+  }, [mount, game, drop, give, pick, tap, keep, gather, laysOn, lay, note, look, isCard, spotAt, athome, refusedUnder]);
 
   // A card that asks for a target only once it is there ("when it enters, exile a creature") was let go on one already.
   useEffect(() => {
@@ -939,7 +942,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     if (put && s.hold === put.hold && !s.sent && !pointer.current.touch) setAim(spotAt(pointer.current.x, pointer.current.y, false));
   }, [put, spotAt]);
 
-  useReading({ parts: [mount, panels], live, pointer, setLooking, setRaised, drop });
+  useReading({ parts: [mount, panels], live, pointer, isCard, setLooking, setRaised, drop });
 
   const root = useCallback((el: HTMLElement | null) => {
     bind('root')(el);

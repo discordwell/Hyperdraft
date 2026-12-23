@@ -15,7 +15,6 @@ import { Filters, Sign } from './marks';
 import { Near } from './Near';
 import { site, type Site } from './plan';
 import { Reveal, Spread, greatPower } from './Reveal';
-import { Says } from './Says';
 import { Sends, useSent } from './Sent';
 import { Burns, useSpent } from './Spent';
 import { emptied } from './sent';
@@ -197,7 +196,6 @@ export function Table({ board, table }: BoardProps<Scp>) {
       {(burning || beat?.kind === 'show') && <Spread cards={(beat!.cards as string[]) ?? []} burning={burning} />}
       {veil.shown && <Reveal key={`${veil.shown.shows} ${veil.shown.outcome}`} shown={veil.shown} gone={veil.gone} s={s} inside={board.run !== null} />}
       <Asks />
-      <Says board={board} />
     </div>
   );
 }
