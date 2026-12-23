@@ -389,7 +389,11 @@ function OpenOptional(props: { readonly t: Tile; readonly m: EncounterModel; rea
           ))}
         </span>
       )}
-      {first && <span className="enc-optional-first display" aria-hidden="true">FIRST</span>}
+      {first && (
+        <span className="enc-optional-first" aria-hidden="true">
+          <Sym name="first" size={18 * u} />
+        </span>
+      )}
       {pad.node}
     </div>
   );

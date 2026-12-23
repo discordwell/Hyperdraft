@@ -4,7 +4,7 @@
 // picture has its explanation, which a finger reaches as the pointer does (Tip.tsx: whatever carries `data-tip`).
 
 import { beforeAll, describe, expect, it } from "vitest";
-import type { CaseId } from "@yard/core";
+import type { CardUid, CaseId } from "@yard/core";
 import type { CaseRoom, RuleSign } from "@yard/mechanics";
 import { noir } from "@yard/content-noir";
 import { ruleDrawing } from "../../src/encounter/rule-things.ts";
@@ -31,7 +31,7 @@ function begun(id: string, hard = false): Store {
   const store = opened(id, hard);
   const legal = store.getSnapshot().obs!.legal.map((l) => l.key);
   const spendable = [...store.spendable()][0];
-  if (spendable !== undefined) store.stage(spendable);
+  if (spendable !== undefined) store.stage(spendable as CardUid);
   else store.press(legal[0]!);
   return store;
 }

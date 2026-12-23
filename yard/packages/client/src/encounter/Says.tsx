@@ -69,7 +69,7 @@ function useSlip(m: EncounterModel): { readonly line: string; readonly out: bool
   const line = saysOf(m)?.line ?? null;
   const snap = useSnap();
   const first = m.enc.turn <= 1;
-  const [dealt, setDealt] = useState(false);
+  const [dealt, setDealt] = useState(() => m.hand.length > 0);
   if (first && !dealt && m.hand.length > 0) setDealt(true);
   // The case his press folded it in, until its first turn is over.
   const [folded, setFolded] = useState<string | null>(null);
