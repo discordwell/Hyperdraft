@@ -35,3 +35,23 @@ Each: before, after (planner = my look-ahead player with hand-2.1 to 2.4 over 3 
 - Searching bot, 16 decks (hand-2, mid-2, end-2) by 2, 384 fights, none lost, on d24d2c9afa (so the Seal before its third strike). With the four hand decks only: Long Arms 19, Red Light 16, Fangtooth 12, Pram Bug 10, Swallower 7, teeth 10, blackfish 7, oarfish 6, cold 4, cookies 3, seal 0, lamp 0. The Pram Bug cost end-2.2 76 of 80.
 - What "by hand" is after: the look-ahead planner's lines, picked turn by turn by me, most often its first; v1 to v4 and the last Seal fights are the planner alone. It is weaker than a person who plans.
 - MISTAKE: pl.ts keeps every fight in ~/play/hand/pl-NAME.json, and hunts-3 uses it too. At 04:04 and 04:05 I played `f1`, which was hunts-3's Phantom by then, to its end. Use names with your lane in them.
+
+## The mending after the two hand players (hunts-2, night of 23 December)
+
+Why the rules changed: a rule that stands on small kin dies with one inking of Heat, and she inks every turn. So the rule goes on to the ink itself (Dragonfish), or feeds on the dead (Cold Squid), or takes somebody whatever she guards (Pram Bug), or hides from everything (Loosejaw).
+
+By hand, 80 health, decks hand-2.x, a planner at the elbow that sees no unseen card:
+- A Little Lamp: 15 lost, turn 5 (2.2); 17, turn 4 (2.4)
+- Cold Squid: 10, turn 6 (2.1); 8, turn 5 (2.4). Both inked Heat on turn 1 and stood against six strikes by turn 5
+- Don't Wake It: 6, turn 4 (2.2, woken at once); 14, turn 4 (2.4, woken on turn 3 by a blow of 46)
+- Round Holes: 7, turn 5 (2.1); 11, turn 4 (2.4)
+- Somebody's Inside: 21, turn 7 (2.2); 0, turn 6 (2.4: three ghosts a turn stop everything, and a ghost is what it takes)
+- A Red Light: 8, turn 5 (2.2); 4, turn 3 (2.4, its three best cards at once)
+
+The same planner alone, 24 fights each (health lost / turns): lamp 18.9/5.3, cold 16.5/5.0, seal 16.4/6.6, cookies 20.8/5.8 (12 fights, 1 lost), Pram 18.3/6.0 and 22.0/6.3 on two sets of seeds, red 10.2/5.5.
+
+RED IS TOO LIGHT for a hard hunt. Two lights a turn instead of one changed nothing (9.6). A third small strike (light 3, 3, 4, 4, 4 on turns 2 to 6, health 75 as it is) makes it 21.6/5.7 on the same seeds; health 88 on top of that 22.3/6.0. Not put in: its numbers are the lead's.
+
+Core has a new hook, `hooks.foesDone`: once every foe has acted, inside END TURN's forecast. `over` is the next turn's start and is not foretold; what a rule does at the end of a turn belongs in `done` (own.ts), not in `over`.
+
+No hunter is Dark any more. The word, the engine and the page's drawing of a hidden strike still stand, unused.

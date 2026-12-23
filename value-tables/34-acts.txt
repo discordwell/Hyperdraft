@@ -223,3 +223,11 @@ Yes or no (each is measured on the same seeds before it lands):
 8. Practised Change Colour: "When you ink with other cards, this comes back to your hand." It no longer pays the ink itself.
 9. Beaked Whale is offered from Act 2 on, as Hollow Stone, Inkwell and Lantern Shard are: the pair keeps its strength, its halves are met far apart (it needs one line in the offers, which know no act for a card yet).
 10. The ink: I measure the first ink at two cards, and no ink on turn 1, against today's, on 100 fights: whether the first turn's ink is a choice then. A number only, nothing lands.
+
+08:18, what came of lines 6 to 9. Landed on pelagic/screen e81d0ec45d: 6, 7 (practised: as big as the food burned, at least 2/2) and 8. Not 9: the Whale was mended at c1ae88d0dc, and 5201's deck now calls the others back 16 times at most in a fight, its six hunts 3 to 9 turns.
+Same decks and seeds on 7067469ac1 and on it with the three cards, Act 2 hunts, health a fight:
+  Vent decks that hold both cards     80 fights  39.5 -> 35.0  +4.6 +-2.3  lost 11 -> 6   acts a round from cards 0.63 -> 0.91
+  the 40 Vent fights of this table    40         33.3 -> 31.4  +1.9 +-2.2  lost  3 -> 3   (the seven other ways on the same head 23.8)
+  20 fresh Vent decks, as they fall   40         41.7 -> 41.7   0.0 +-1.7  lost  7 -> 5   (half of them hold neither card)
+  one slot of the bot's own decks with heat, 36 fights a card: Yeti Crab 12.1, Spout 12.2, Vent Skate 12.7, Eelpout 13.4, Boil Up 13.8, Punch 13.9, Trench Amphipod 14.9, Jet 17.6; error 1.2 to 2.3
+  practised Change Colour in the 20 ink decks, 40 fights: 20.3 -> 26.1; the plain one there 27.9, a Nip 31.9

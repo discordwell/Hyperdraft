@@ -8,3 +8,6 @@ As it was on 986de66f97 (filmed 07:20-07:50), the squid (ordinary), the shark (h
 - It never lands: the page turns as it reaches the bed. Bosses: the same 1.5 s.
 - The reward (ordinary): the fight fades, three cards stand in dim water; nobody lies there, nothing comes from anywhere.
 - Catch in the bar jumps 0 -> 25, heard twice (catch.in), seen nowhere.
+
+08:42 moment 1 (last blow, death by kind of body) landed c27b3ccae9 on pelagic/screen. Film: `W=2 EV=40 ~/play/ends/many.sh "save:ids"`; never edit in ~/wt/ends/yard while it runs.
+Next: moment 2, the reward page (client/stops.tsx `Reward`, client/turns.ts rows, skin/stops/fallen.ts); then bosses' longer ends (Broadbill, Glim, Carmine); then Maren's death (scene.ts lost()).

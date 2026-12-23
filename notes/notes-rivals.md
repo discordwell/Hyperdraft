@@ -13,3 +13,4 @@ Tree ~/wt/rivals, branch pelagic/rivals. Scratch: ~/wt/try-choose-1b, -2b; patch
 - 05:57: LANDED b3ca4087c2, board written. Only StructuredOutput is left.
 
 - 08:15 (new hand, second pass, after the players): merged pelagic/screen; mending the faults of play-boss-1b and play-boss-2b.
+boss-1b REV (he cannot stop bleeding), mid-1.4 seed 611: won T7, about 12 lost, all on the last turn. Decided T6: 38 health, crossed with a clean turn (three small ones sunk on guard), so three Silkies bit him and none me.
