@@ -209,6 +209,7 @@ export default {
       chirrup(s, 0.12, 0.13, 390, 560, 0.3);
     }, 2),
     // a fight on the sill
+    growl: voice(420, -17, (s) => meow(s, 0, 0.4, [[0, 172], [0.35, 206], [1, 158]], { open: 0.1, rough: 0.8 })), // at somebody, before it
     crouch: voice(330, -16, (s) => {
       chirrup(s, 0, 0.26, 180, 235, 0.9);
       claws(s, 0.08, 0.16, 0.25);
