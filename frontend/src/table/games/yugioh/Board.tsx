@@ -17,10 +17,11 @@ import { Ruin } from './Ruin';
 import { Shards } from './Shards';
 import { Felt, Life, Piles, Theirs } from './Sides';
 import { Place3 } from './Slab';
+import { thrown } from './thrown';
 import { Turns, Water } from './Turns';
 import noon from './court.webp';
 import low from './court-phone.webp';
-import grain from './stone.webp';
+import grain from './grain.webp';
 import type { Table as Shown } from '../../useTable';
 import type { DuelBoard } from './types';
 
@@ -36,7 +37,7 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
   const picks = (!!hold && !sent) || board.asks?.asked === 'you', over = table.over, sun = board.active === 'you' ? 'noon' : 'dusk';
   return (
     <div
-      className="yg-court" data-own-blow="" data-own-light="" data-sun={sun} data-asked={asked ? '' : undefined} data-carry={carries ? '' : undefined} data-picks={picks ? '' : undefined} data-lands={lands ? '' : undefined} data-reads={asked && looking && !looking.pinned && answers.includes(looking.id) ? '' : undefined} data-fight={fight ? '' : undefined}
+      className="yg-court" data-own-blow="" data-own-light="" data-own-spent={board.chain.length ? '' : undefined} data-sun={sun} data-asked={asked ? '' : undefined} data-carry={carries ? '' : undefined} data-picks={picks ? '' : undefined} data-lands={lands ? '' : undefined} data-reads={asked && looking && !looking.pinned && answers.includes(looking.id) ? '' : undefined} data-fight={fight ? '' : undefined}
       data-turned={turned} data-over={over ? '' : undefined} data-chain={board.chain.length ? '' : undefined}
     >
       <img className="yg-floor" decoding="sync" src={FLOORS[court.floor.name]} alt="" draggable={false} style={{ left: court.floor.left, top: court.floor.top, width: court.floor.width, height: court.floor.height }} />
@@ -95,15 +96,6 @@ class Sinks extends Component<{ asked: boolean }> {
   render() {
     return null;
   }
-}
-
-type Box = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
-
-/** How far and how much larger a card starts that goes from one box to another, by what moves it already; nothing for a box that is not seen. */
-export function thrown(at: Box | null, to: Box, own = { x: 0, y: 0 }): { x: number; y: number; k: number } | null {
-  if (!at?.width || !to.width) return null;
-  const k = at.width / to.width, way = (now: number, then: number, was: number) => was - now + then * (1 - k);
-  return { x: way(to.left + to.width / 2, own.x, at.left + at.width / 2), y: way(to.top + to.height / 2, own.y, at.top + at.height / 2), k };
 }
 
 /** A card you play goes from where you let it go to where it lies while it works; one that lay on the court has not left its hollow. */
