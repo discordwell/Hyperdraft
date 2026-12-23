@@ -15,8 +15,8 @@ export const ease = {
   soft: (u: number) => 1 - (1 - u) ** 2,
   /** Slow start, hard landing: the lunge that ends in a hit. */
   in: (u: number) => u ** 3,
-  /** Up past where it starts by an eighth of its way, then down as a thing falls: a figure coming down from a blow struck high. */
-  drops: (u: number) => u * (2 * u - 1),
+  /** From rest, faster and faster at one rate: down, as a thing falls. */
+  gains: (u: number) => u * u,
   /** Gathers pace over its first third and goes on at that pace: a figure the ground carries off. */
   falls: (u: number) => (u < 0.35 ? (u * u) / (0.35 * 1.65) : (2 * u - 0.35) / 1.65),
   inOut: (u: number) => (u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2),

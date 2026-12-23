@@ -23,7 +23,7 @@
 import type { CardMark, DesignBox, Point, Rect } from "../../../../packages/shell/src/game.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
 import type { LeverPlace } from "../layout.tsx";
-import { CAR, COUPLING, DROP_UNDER, FLATCARS_MOST, LEVER, NEAR, RIDER, crateRect, isRider, leverPress, leverRows, spread, withComing } from "../layout.tsx";
+import { CAR, COUPLING, DROP_UNDER, FLATCARS_MOST, LEVER, NEAR, RIDER, crateRect, isRider, leverPress, leverRows, spread, withComing, standsOn } from "../layout.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout } from "../shape.tsx";
 import { SIGHT } from "../ahead.tsx";
 import { reachOf } from "../reach.ts";
@@ -402,7 +402,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     const w = f.h * wide(f.art);
     if (p.at === "aboard") {
       const car = carSpots[p.flatcar - 1]!.spot;
-      const feet = { x: inBox(car.feet.x, w), y: Math.min(rail, Math.max(car.box.y, BAR_H + 4 + f.h)) };
+      const feet = { x: inBox(car.feet.x, w), y: standsOn(car, f.h, BAR_H, rail) };
       return { id: FIG.foe(f.uid), art: f.art, feet, height: f.h, box: standing(feet, w, f.h), uid: f.uid, place: p, plate: rowPlate.get(f.uid)!, row: true };
     }
     if (p.at === "alongside" || near.includes(f)) {

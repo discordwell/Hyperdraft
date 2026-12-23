@@ -12,7 +12,9 @@ import { SCHEMA, contentHash, createLog, encounterKey, initialRun, rngKeys, seed
 import type { ActionKey, Beat, Block, Cue } from "../../../../packages/shell/src/game.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
+import { STAMP } from "../../../../packages/shell/src/stage/timing.ts";
 import { seedsOf } from "../../../../packages/sim/src/index.ts";
+import { ROOMS } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import type { FightKey } from "../../content/keys.ts";
 import { EXAMPLE, card, fight } from "../../content/keys.ts";
@@ -21,6 +23,7 @@ import { TRAIN } from "../../mechanics/types.ts";
 import { audio } from "../audio.ts";
 import { heardIn } from "../heard.ts";
 import { cues } from "../beats.tsx";
+import { BOARDS } from "../blow.ts";
 import { engine } from "../engine.tsx";
 import type { LtEvent, LtState, Shape } from "../shape.tsx";
 import { FIG, ZONE, layKey, liftKey } from "../shape.tsx";
@@ -261,5 +264,39 @@ describe("a foe's coming on", () => {
   it("is from the end of the line it stands at: ahead from the left, beside or aboard from behind", () => {
     const from = (def: string) => (cues.beats({ t: "event", event: { e: "arrived", enemy: 1, def, hp: 10 } } as unknown as Cue<LtEvent>, {} as never) as readonly Beat[]).map((b) => (b.beat === "arrive" ? b.from : b.beat));
     expect(["yard_bull", "rail_gang", "tie_burner", "heeler", "rustler", "devil"].map((d) => [d, ...from(d)])).toEqual([["yard_bull", "left"], ["rail_gang", "left"], ["tie_burner", "left"], ["heeler", "right"], ["rustler", "right"], ["devil", "right"]]);
+  });
+});
+
+// Regression (a player's look, 2026-12-23): the Rustler set out for his carriage 150 ms before his blow landed, so it never
+// reached the engine, and his Strength was on him while he was still in the air.
+describe("a foe who comes aboard", () => {
+  const BOARDS_AT = Object.entries(ROOMS).filter(([, room]) => room.some((kind) => /"board"|"?board:/.test(JSON.stringify(game.content.enemies[kind as keyof typeof game.content.enemies]))));
+
+  it("lands his blow as he goes, and is told no more of until he stands there", () => {
+    const seen = { blows: 0, strong: 0 };
+    for (const [key] of BOARDS_AT) {
+      // Three cards laid on the train, and turns ended.
+      let { state: s } = steps(fightStart(game, key as FightKey), [HB[0], BR[0], BR[1]].map((card, i) => layKey({ card, flatcar: i + 1 }) as string));
+      for (let turn = 0; turn < 4 && engine.observe(s).inner.screen.view === "encounter"; turn++) {
+        const { state, laid } = stepLaid(s, engine.observe(s).inner.legal.map((l) => l.key as string).find((k) => k.startsWith("endTurn:"))!);
+        s = state;
+        const acts = laid.flatMap((c) => (c.cue.t === "event" ? [{ at: c.at, e: c.cue.event as { readonly e: string; readonly ev?: string; readonly about?: { readonly foe?: number }; readonly unit?: { readonly uid?: number } }, within: c.cue.within.at(-1) }] : []));
+        for (const [n, { at, e, within }] of acts.entries()) {
+          if (e.ev !== "board") continue;
+          const rest = acts.slice(n + 1).filter((x) => x.within === within);
+          const blows = rest.filter((x) => ["hit", "soak", "through"].includes(x.e.e));
+          const strong = rest.find((x) => x.e.e === "status" && x.e.unit?.uid === e.about?.foe);
+          if (blows.length > 0) {
+            seen.blows++;
+            expect(blows[0]!.at, `${key}: his blow`).toBe(at);
+          }
+          if (strong === undefined) continue;
+          seen.strong++;
+          expect(strong.at + STAMP.land, `${key}: his Strength`).toBeGreaterThanOrEqual(blows.length === 0 ? at + BOARDS.leaps : blows.at(-1)!.at + BOARDS.after);
+        }
+      }
+    }
+    expect(seen.blows).toBeGreaterThan(3);
+    expect(seen.strong).toBeGreaterThan(3);
   });
 });

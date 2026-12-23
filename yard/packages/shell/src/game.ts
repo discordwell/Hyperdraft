@@ -908,6 +908,12 @@ export type StageFigure = {
    */
   readonly rides?: FigureId;
   /**
+   * How one that comes to ride from the ground gets there: in a leap of `leap` ms; or, where it has just struck the train,
+   * on from its blow over these places on the way (a roof, a load), each where its feet come down, and it is there `after`
+   * ms from the blow (ms at Normal). Absent: in one leap at a walk's pace.
+   */
+  readonly climbs?: { readonly over: readonly Point[]; readonly after: number; readonly leap: number };
+  /**
    * The poses drawn off the ground (a skater's ollie; ask only-skating T6-pose-lift), each with how high its drawing
    * stands above the feet, as a share of the figure's idle height: the stage raises the pose by it and keeps the
    * shadow on the floor. The finals' manifest gives each in stage units (`CharacterEntry.lifts`); `liftsOf` reads it.

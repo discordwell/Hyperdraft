@@ -29,7 +29,7 @@ import type { FoePlace } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
 import { nightLine } from "../skin.tsx";
 
-const STANDS = JSON.parse(readFileSync(join(import.meta.dirname, "../rail/stands.json"), "utf8")) as { readonly feet: Readonly<Record<string, Readonly<Record<string, number>>>>; readonly wheels: Readonly<Record<string, Readonly<Record<string, readonly (readonly number[])[]>>>> };
+const STANDS = JSON.parse(readFileSync(join(import.meta.dirname, "../rail/stands.json"), "utf8")) as { readonly loads: Readonly<Record<string, number>>; readonly feet: Readonly<Record<string, Readonly<Record<string, number>>>>; readonly wheels: Readonly<Record<string, Readonly<Record<string, readonly (readonly number[])[]>>>> };
 
 const placeOf = (kind: string): string | undefined => ((game.content.enemies as Readonly<Record<string, { readonly mech?: Readonly<Record<string, unknown>> }>>)[kind]!.mech?.[TRAIN] as FoeData | undefined)?.at;
 const AHEAD = [...new Set(Object.keys(game.content.enemies).filter((k) => placeOf(k) === "ahead"))];
@@ -177,6 +177,41 @@ describe("a carriage a foe comes aboard", () => {
     expect(his).toBeCloseTo(10, 0);
     expect(Math.abs(from - LANDS_AT), "as he comes down").toBeLessThan(33);
     expect(seen(false).deepest).toEqual([0, 0]);
+  });
+});
+
+// Regression (a player's look, 2026-12-23): the Rustler stood with 15 px of sky under his boots every turn on a carriage whose
+// highest point is a lever or a horn, and had come there over the train with no foot on it.
+describe("a foe who comes aboard", () => {
+  // The bare flatcar's own picture is another one (art.tsx `paintedId`).
+  const LOADS = Object.entries(STANDS.loads).filter(([car]) => car !== "car_empty");
+  const BOARDERS = ["rustler", "brand_hand", "tuba", "coyote"];
+
+  it("has his boots on the load, wherever his head clears the run bar", () => {
+    for (const [w, h] of SIZES_SEEN)
+      for (const kind of BOARDERS)
+        for (const [car, under] of LOADS) {
+          const foes = [{ uid: 1, kind, place: { at: "aboard", flatcar: 2 } as FoePlace }];
+          const l = trainLayout({ size: { w, h } } as Parameters<typeof trainLayout>[0], { flatcars: 3, cars: { "2": car }, foes }, aspectOf);
+          const [foe, on] = [l.foes[0]!, l.cars[1]!];
+          const sky = on.box.y + under * on.box.h - foe.feet.y;
+          expect(sky, `${kind} on ${car} at ${w}x${h}`).toBeLessThan(1);
+          if (foe.feet.y - foe.height > l.bar.h + 5) expect(sky, `${kind} on ${car} at ${w}x${h}`).toBeGreaterThan(-1);
+        }
+  });
+
+  it("goes back from the engine along the train, two steps on it, in order and under the run bar", () => {
+    for (const [w, h] of SIZES_SEEN)
+      for (const n of [1, 2, 3, 4]) {
+        const foes = [{ uid: 1, kind: "rustler", place: { at: "aboard", flatcar: n } as FoePlace }];
+        const l = trainLayout({ size: { w, h } } as Parameters<typeof trainLayout>[0], { flatcars: 4, cars: { "1": "car_brace", "2": "car_brace" }, foes }, aspectOf);
+        const him = figuresOf(l, foes).find((f) => f.id === "e1")!;
+        const way = [...him.climbs!.over, him.feet];
+        expect(way.length).toBe(3);
+        expect(way.map((p) => p.x)).toEqual(way.map((p) => p.x).sort((a, b) => a - b));
+        expect(way[0]!.x, "the tender, behind the cab").toBeGreaterThan(l.engine.box.x + 0.75 * l.engine.box.w);
+        for (const p of way) expect(p.y - him.height).toBeGreaterThanOrEqual(l.bar.h);
+      }
   });
 });
 

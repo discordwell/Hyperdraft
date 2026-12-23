@@ -19,7 +19,8 @@ import type { DrawnTrain } from "./road.tsx";
 import { BILL, NAILED, OFF_CARS, RIDER_TALL, SUNK, trainInFight, trainNow, trainWon } from "./road.tsx";
 import { ART, FIG, cardKind, pageObs } from "./shape.tsx";
 import { holdsFor, hookedBy, layoutInputOf, weightOf } from "./table.tsx";
-import { RAIL, bareTrain, trainLayout, trainUnits } from "./layout.tsx";
+import { BOARDS } from "./blow.ts";
+import { RAIL, bareTrain, stepsTo, trainLayout, trainUnits } from "./layout.tsx";
 import { STRIP } from "./strip.tsx";
 import { stripOf } from "./chart.tsx";
 import { aboardOf } from "./rail/parts.ts";
@@ -56,7 +57,10 @@ export function figuresOf(l: TrainLayout, foes: LayoutInput["foes"], sits: Reado
     ...l.cars.map((c) => ({ ...figure(c, "medium"), width: c.box.w, ...(sits.has(c.flatcar) ? { value: SITS } : {}) })),
     figure(l.caboose, "medium"),
     figure(l.hero, "medium", "left", FIG.engine),
-    ...l.foes.map((f) => figure(f, weightOf(kinds.get(f.uid) ?? ""), facesOf(f, l.hero.feet.x), f.place.at === "aboard" ? FIG.car(f.place.flatcar) : undefined)),
+    ...l.foes.map((f) => {
+      const stands = figure(f, weightOf(kinds.get(f.uid) ?? ""), facesOf(f, l.hero.feet.x), f.place.at === "aboard" ? FIG.car(f.place.flatcar) : undefined);
+      return f.place.at === "aboard" ? { ...stands, climbs: { over: stepsTo(l, f.place.flatcar, f.height), after: BOARDS.after, leap: BOARDS.leaps } } : stands;
+    }),
   ];
 }
 

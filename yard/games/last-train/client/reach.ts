@@ -8,6 +8,10 @@ import { SIZES } from "./sizes.tsx";
 
 const FEET = STANDS.feet as Readonly<Record<string, Readonly<Record<string, number>>>>;
 
+const LOADS = STANDS.loads as Readonly<Record<string, number>>;
+/** How far under a carriage's highest point one who stands on the middle of its load stands, as a share of its height; 0 for a bare flatcar. */
+export const loadUnder = (art: string): number => LOADS[art] ?? 0;
+
 const WHEELS = STANDS.wheels as unknown as Readonly<Record<string, Readonly<Record<string, readonly (readonly number[])[]>>>>;
 /** A round this large, as a share of the picture's height, is not a wheel: take_in.py took a pram's whole body for one. */
 const NO_WHEEL = 0.22;
