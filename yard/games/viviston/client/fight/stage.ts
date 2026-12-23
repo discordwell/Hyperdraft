@@ -522,15 +522,19 @@ export class Stage {
   private take(by: string, stuck: boolean, moved: boolean, only: string | null = null): void {
     const { id, hand, load } = taken((this.shown as Shown).see, this.moves, by);
     this.grab = { by, id, hand, load, only, from: this.mouse, stuck, moved };
-    this.kept = new Map([...this.incoming, ...this.anchors]);
+    this.kept = new Map([...this.incoming, ...this.anchors]); this.keptBy = { ...this.rib(2) };
     this.o.say({ t: "touch" });
   }
   /** Where each mark stood when the drag began: until it is over only what they say changes, and never their place (asked for so by the lead, 2026-12-22). */
   private kept: ReadonlyMap<string, Spot> = new Map();
+  /** Where her middle rib was then: she may still be coming into the picture. */
+  private keptBy: Spot = { x: 0, y: 0 };
+  /** The blows whose number stands under a ship and not at a rib of hers. */
+  private readonly afar = new Set<string>();
   /** Where the marks of each wound were put last: "lost2", "grown2", and "row2" for the two in one line. */
   private readonly anchors = new Map<string, Spot>();
   private put(id: string, at: () => Spot): Spot { const p = this.stays(id) ?? at(); this.anchors.set(id, p); return p; }
-  private stays(id: string): Spot | undefined { return this.grab === null ? undefined : this.kept.get(id); }
+  private stays(id: string): Spot | undefined { const p = this.grab === null ? undefined : this.kept.get(id), at = this.rib(2); return p === undefined || this.afar.has(id) ? p : { x: p.x + at.x - this.keptBy.x, y: p.y + at.y - this.keptBy.y }; }
   /** Where what is held has to be brought for this. Two things that can be done to the same foe have a side of it each. */
   spot(m: Move): Mark | null {
     const { verb, to } = m, z = this.z, v = this.view as Fight;
@@ -1054,7 +1058,7 @@ export class Stage {
     }
     g.save(); t.save();
     if (this.quake > 0) { const q = this.quake * 7 * k; for (const c of [g, t]) c.translate(Math.sin(this.now * 83) * q, Math.cos(this.now * 71) * q * 0.7); this.quake = Math.max(0, this.quake - 0.045); }
-    this.ghosts.length = 0;
+    this.ghosts.length = 0; this.afar.clear();
     // the blows, along the way each ship will come, each with its number and the mark of its weapon at that end
     const lands = this.landings(then), numbers: { readonly id: string; readonly text: string; readonly at: Spot; readonly to: Spot; readonly color: string; readonly alpha: number; readonly note?: string; readonly px?: number; /** How large it is without the act in the hand. */ readonly was?: number; /** What it is struck with: its mark stands over the number. */ readonly with?: Weapon }[] = [], dimmed = (id: string): boolean => about !== null && !about.has(id);
     const standing = this.stands(v), seen = standing.filter((f) => !this.bare(f));
@@ -1069,7 +1073,7 @@ export class Stage {
           // A gun that loads says always what it will fire and when: a turn is planned on it (asked for so by the lead, 2026-12-22).
           if (a.t === "load" && a.n !== undefined && now !== undefined && end !== null && foeOf(end.state, f.id) !== undefined) {
             const gun = this.hulls?.gun(f.id) ?? { x: from.x - r * 0.7, y: from.y + r * 0.7 }, far = Math.hypot(gun.x - from.x, gun.y - from.y) || 1, at = { x: gun.x + ((gun.x - from.x) / far) * 30 * z, y: gun.y + ((gun.y - from.y) / far) * 14 * z };
-            numbers.push({ id, text: `${a.n}`, note: when(a.in ?? 1), at, to: { x: at.x, y: at.y + 9 }, color: C.bone, alpha: dimmed(f.id) ? 0.35 : 0.85, px: 25 });
+            this.afar.add(id); numbers.push({ id, text: `${a.n}`, note: when(a.in ?? 1), at, to: { x: at.x, y: at.y + 9 }, color: C.bone, alpha: dimmed(f.id) ? 0.35 : 0.85, px: 25 });
             return;
           }
           const rib = this.aim(f, a), n = now?.acts[i]?.t === a.t ? (now.acts[i]?.n ?? a.n) : a.n;
@@ -1080,13 +1084,14 @@ export class Stage {
             if (!acts && !waits && now !== undefined && (come === null || !does(f, a, come, held))) return;
             // One mark for each shot nobody knows the place of, side by side.
             const blind = f.acts.filter((q) => q.rib === null && q.n !== undefined), x = from.x + (blind.indexOf(a) - (blind.length - 1) / 2) * 62 * z, y = from.y + r + 44 * z;
-            numbers.push({ id, text: `${n}?`, was: a.n, at: { x, y }, to: { x, y: y + 9 }, color: "#ffc9bd", alpha: now === undefined || (!waits && !acts) ? 0.32 : 1 });
+            this.afar.add(id); numbers.push({ id, text: `${n}?`, was: a.n, at: { x, y }, to: { x, y: y + 9 }, color: "#ffc9bd", alpha: now === undefined || (!waits && !acts) ? 0.32 : 1 });
             return;
           }
           const gun = DRAWN.has(f.kind) && f.kind !== "station" ? null : (this.hulls?.gun(f.id) ?? null);
           const muzzle = gun ?? { x: from.x + (i - (f.acts.length - 1) / 2) * r * 0.5, y: from.y + r * 0.72 }, weapon = a.t === "lob" ? "missile" : this.weapon(f), flies = BLOWS[weapon].by === "flies" && a.t !== "blast";
           // One that a ship before the rib takes ends at that ship's ring, not among its numbers.
           const shield = a.t === "lob" ? undefined : foeOf(then, rules.front(then, rib));
+          if (shield !== undefined) this.afar.add(id);
           const to = a.t === "lob" ? { x: this.rib(rib).x + 58 * k, y: this.bar + 250 * k } : shield !== undefined ? rim(shield.id, muzzle) : (lands.get(id) ?? { x: this.rib(rib).x, y: this.rib(rib).y - 52 * k });
           const off = waits || !acts || now === undefined, dim = about !== null && !about.has(id) ? 0.22 : 1;
           // One that will not be fired is only shown paling while it is being stopped; a pale number that stays has no meaning.
@@ -1106,11 +1111,11 @@ export class Stage {
       for (const { key, from, to, n } of this.guns()) {
         const by = foeOf(v, from), p = this.p(from), r = this.radius(from), dim = about !== null && !about.has(key) ? 0.22 : 1;
         if ((by ?? thingOf(v, from)) === undefined || seen.every((f) => f.id !== to)) continue;
-        if (from === to) { const at = { x: p.x + r + 34 * z, y: p.y - 10 * z }; numbers.push({ id: key, text: `${n}`, note: "at itself", at, to: { x: at.x + 9, y: at.y }, color: HERS, alpha: 1 }); continue; }
+        if (from === to) { const at = { x: p.x + r + 34 * z, y: p.y - 10 * z }; this.afar.add(key); numbers.push({ id: key, text: `${n}`, note: "at itself", at, to: { x: at.x + 9, y: at.y }, color: HERS, alpha: 1 }); continue; }
         const muzzle = (by === undefined || DRAWN.has(by.kind) ? null : this.hulls?.gun(from)) ?? { x: p.x, y: p.y }, tip = rim(to, muzzle);
         this.way(g, muzzle, tip, false, dim, about?.has(key) === true, false, true);
         this.way(t, muzzle, tip, false, 0.6 * dim, about?.has(key) === true, false, true);
-        numbers.push({ id: key, text: `${n}`, with: by === undefined ? "missile" : this.weapon(by), at: { x: tip.x, y: tip.y - 24 * z }, to: muzzle, color: HERS, alpha: Math.max(0.35, dim) });
+        this.afar.add(key); numbers.push({ id: key, text: `${n}`, with: by === undefined ? "missile" : this.weapon(by), at: { x: tip.x, y: tip.y - 24 * z }, to: muzzle, color: HERS, alpha: Math.max(0.35, dim) });
       }
       for (const q of v.things) if (typeof q.land === "number" && lands.has(q.id)) { const to = lands.get(q.id) as Spot, p = this.p(q.id); this.way(g, { x: p.x, y: p.y + 40 * z }, to, false, about !== null && !about.has(q.id) ? 0.22 : 1, about?.has(q.id) === true, true); }
     }

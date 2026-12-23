@@ -73,12 +73,14 @@ let cargo = new Map<string, Spot>();
 let bar: { readonly now: Living; readonly goes: Goes } | null = null;
 /** Whether her body is still being made. */
 let coming = false;
+/** How far beside its place she still is while she comes into the picture. */
+let astray = 0;
 /** A board of the page's size, before it is shown anything. */
 function up(w = 1728, h = 934, phone = false, calm = true): Stage {
   const k = w / 1728;
   const stage = new Made({ dataset: {}, append: () => undefined, replaceChildren: () => undefined, querySelector: () => null } as unknown as HTMLElement, {
     rules, calm, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: (what: { readonly told: { readonly title: string } } | null) => { card = what?.told.title ?? null; }, city: null, living: (now: Living, goes: Goes) => { if (lit.at(-1) !== now.lights) lit.push(now.lights); bar = { now, goes }; },
-    her: { place: (id: string) => (cargo.get(id) ?? (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4)) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: () => null, wound: () => undefined, hit: () => undefined, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
+    her: { place: (id: string) => (cargo.get(id) ?? (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: () => null, wound: () => undefined, hit: () => undefined, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
   stage.size(w, h, phone ? 34 : 54, phone);
   return stage;
@@ -1148,6 +1150,20 @@ test("whatever number of the end of the turn stands there once an act is done st
   }
   expect(missing).toEqual([]);
   expect([all > 40, plates > 20]).toEqual([true, true]);
+});
+
+test("what is taken up while she still comes into the picture leaves the blows at their ribs", async () => {
+  const s = board({ hand: ["palm", "seam"], foes: [{ kind: "picket", acts: [{ t: "shot", n: 9, rib: 2 }] }], crates: 3, turn: 3 }), stage = up(), seen = stage as unknown as { p(id: string): Spot; incoming: ReadonlyMap<string, Spot> };
+  await lies(stage, s);
+  const at = [...seen.incoming.values()].map((p) => ({ ...p }));
+  astray = -420; frame?.(100); frame?.(116);
+  stage.down({ ...seen.p("a0") }); stage.move({ x: 860, y: 190 }); frame?.(132);
+  astray = 0; frame?.(148); frame?.(164);
+  const now = [...seen.incoming.values()];
+  expect(stage.holding).toBe(true);
+  expect(at.length).toBeGreaterThan(0);
+  expect(now.map((p, i) => Math.hypot(p.x - (at[i]?.x ?? 0), p.y - (at[i]?.y ?? 0)) < 1)).toEqual(at.map(() => true));
+  stage.dispose();
 });
 
 test("a pointer that goes from one place straight to the next shows what the act there does in the very next frame, on a phone too", async () => {
