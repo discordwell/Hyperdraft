@@ -748,7 +748,9 @@ export class Stage {
     const box = verb === "move" ? (thingOf(v, to)?.home ?? null) : null, covers = box !== null && this.legalFor(this.grab?.by ?? m.who).some((q) => q.verb === "put" && q.to === `r${box}`);
     const p = this.p(to), r = covers ? 40 * z : isWound(to) ? 78 * z : handOf(v, to) !== undefined ? 48 * z : this.radius(to) + 26 * z, twin = this.legalFor(this.grab?.by ?? m.who).filter((q) => q.to === to);
     // The middle of a ship always means to hold it, and the middle of a hand to take over what that one holds; whatever else can be done has a place of its own beside it (asked for so by the lead, 2026-12-22).
-    const i = twin.sort((a, b) => FIRST.indexOf(a.verb) - FIRST.indexOf(b.verb)).findIndex((q) => q.key === m.key);
+    // Of a hand whose gift is for a hand it is the middle that holds: put on that hand, as its sentence says, it took over what was in it (asked for so, 2026-12-23).
+    const up = handOf(v, this.grab?.by ?? m.who), gives = up !== undefined && this.o.rules.forHand(up), order = (q: Move): number => (gives && q.verb === "pass" ? FIRST.length : FIRST.indexOf(q.verb));
+    const i = twin.sort((a, b) => order(a) - order(b)).findIndex((q) => q.key === m.key);
     if (!this.flung(m) && (i <= 0 || twin.every((q) => q.verb === verb))) return { ...p, r };
     const own = 42 * z, far = r + own * 0.7, others = [...v.foes, ...v.things.filter((q) => q.home === null), ...v.arms].flatMap((q) => (q.id === to || q.id === this.grab?.hand || q.id === this.grab?.id ? [] : [this.p(q.id)]));
     const sides = [1, -1].map((side) => ({ x: p.x + side * (far + Math.floor(Math.max(0, i - 1) / 2) * 2 * own), y: p.y })).filter((q) => q.x > own && q.x < this.w - own);
@@ -1882,7 +1884,7 @@ export class Stage {
   private readonly promised = new Map<number, number>();
   /**
    * At a rib stands one number, behind a drop: how large the wound is once this turn has ended, for so much it bleeds in every turn after it; "shut" where it closes.
-   * What goes this turn is the arrow at her blood. What it has now, a plus for what comes on top and a minus for what goes stood here, and a good player could not tell this turn from the next (asked for so, 2026-12-23).
+   * What goes this turn is the arrow at her blood. What it has now, a plus for what comes on top and a minus for what goes stood here, and this turn could not be told from the next (asked for so, 2026-12-23).
    */
   private wound(t: CanvasRenderingContext2D, v: Fight, r: number, end: Tried | null, alpha: number): void {
     const z = this.z, w = v.wounds[r]!, p = this.rib(r), rest = this.rest ?? end, adds = (it: Tried | null): number => it?.events.reduce((n, e) => n + (e.t === "wound" && e.rib === r ? (e.n ?? 0) : 0), 0) ?? 0, struck = adds(end), was = adds(rest);
@@ -2007,7 +2009,7 @@ export class Stage {
       const hot = m.key === this.aimed, { verb, to } = m, harm = ["throw", "strike"].includes(verb) || to[0] === "f", z = this.z;
       t.save(); t.globalAlpha = (hot ? 1 : 0.62) * dim; t.strokeStyle = hot ? "#ffffff" : harm ? "#f2b7a6" : C.lagoon; t.lineWidth = (hot ? 5 : 2.4) * z;
       // One whose gift is for a hand: the hands light up for it, and all else it can take hold of steps back (asked for so, 2026-12-23).
-      const lights = fits && handOf(this.view as Fight, to) !== undefined;
+      const lights = fits && verb !== "pass" && handOf(this.view as Fight, to) !== undefined;
       if (fits && !hot) { t.globalAlpha = (lights ? 1 : 0.3) * dim; if (lights) { t.strokeStyle = C.lamp; t.lineWidth = 4 * z; } }
       if (!hot && !lights) t.setLineDash([7 * z, 9 * z]);
       t.beginPath();

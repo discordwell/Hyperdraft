@@ -1072,6 +1072,18 @@ test("while the turn plays an open wound keeps the number it was said to come to
   stage.dispose();
 });
 
+test("brought to the middle of a hand at work, a part whose gift is for a hand holds that hand, and any other takes over from it", async () => {
+  for (const [card, does] of [["goodBoots", /^grab:a0:a1$/], ["palm", /^pass:a0:/]] as const) {
+    const s = board({ hand: [card, "palm"], foes: ["boom", "picket"], on: { a1: "f1" }, turn: 2 }), stage = up(), seen = stage as unknown as { p(id: string): Spot };
+    await lies(stage, s); done = [];
+    const from = { ...seen.p("a0") }, on = { ...seen.p("a1") };
+    stage.down(from); stage.move({ x: (from.x + on.x) / 2, y: (from.y + on.y) / 2 }); stage.move(on);
+    for (let i = 1; i < 6; i++) frame?.(40000 + 100 * i);
+    stage.up(on); expect(done, card).toEqual([expect.stringMatching(does)]);
+    stage.dispose();
+  }
+});
+
 test("while a part whose gift is for a hand is up, the hands she can put it on light up, and the ship does not", async () => {
   for (const [card, lights] of [["goodBoots", [true, false]], ["mother", [true, false]], /* An empty one will do for this. */ ["growingPains", [true, true]], ["growingPains+metal", [false, false]], ["palm", [false, false]]] as const) {
     const s = board({ hand: [card, "palm", "palm"], foes: ["picket"], crates: 2, wounds: { 2: 5 }, on: { a1: "f1" }, turn: 2 }), stage = up(), seen = stage as unknown as { p(id: string): Spot };
