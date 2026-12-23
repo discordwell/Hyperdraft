@@ -327,6 +327,19 @@ describe("a draft's order", () => {
     expect(engine.pack!.route({ inner: w.state, draft: both, spending: false }, [key]).at(-1)).toBe(key);
   });
 
+  it("sends strikers and eaters in the order they were told, and one called back and told again is the last of them", () => {
+    // Regression (the first stranger's run, 2026-12-23): they went as they had joined, whichever she sent first.
+    const w = new Water({ hunt: "a1-shark", floor: ["grouper", "rockfish", "moray"], food: 5 });
+    const [a, b, c] = w.s.followers.map((f) => f.id) as [number, number, number];
+    for (const kind of ["s", "e"] as const) {
+      const all = [c, a, b].reduce<FallPayload>((d, id) => ordered(w.state, d, id, { kind }), { orders: [], spend: [] });
+      const again = ordered(w.state, ordered(w.state, all, c, { kind: "w" }), c, { kind });
+      expect([all, again].map((d) => payloadText(d))).toEqual([`${c}:${kind},${a}:${kind},${b}:${kind}`, `${a}:${kind},${b}:${kind},${c}:${kind}`]);
+      const key = `endTurn:${payloadText(again)}`;
+      expect(engine.pack!.route({ inner: w.state, draft: all, spending: false }, [key]).at(-1)).toBe(key);
+    }
+  });
+
   // A guard would else stand before a strike nobody makes, once the one whose blow wakes the Seal is called back.
   it("takes the guard back with the strike it stood before, where the hunter's strikes hang on her orders", () => {
     const w = new Water({ hunt: "a2-seal", floor: ["grouper^1", "rockfish"] });

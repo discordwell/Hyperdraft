@@ -329,12 +329,11 @@ function turnRoute(start: PgState, target: FallPayload): { readonly keys: readon
   const ids = q.inner.screen.screen === "encounter" ? (fallOf(quiet(q.inner))?.followers ?? []).map((f) => f.id) : [];
   for (const id of ids) if (q.draft !== null && !sameOrder(want(id), orderOf(q.draft, id))) take(KEY.order(id, want(id)));
   const d = () => q.draft ?? NO_DRAFT;
-  // Guards that stand on a strike in another order than it wants are taken out and put back, the first of them first.
-  const on = (p: FallPayload, ref: StrikeRef): readonly number[] => p.orders.flatMap((o) => (o.guards === ref ? [o.follower] : []));
-  for (const ref of new Set(target.orders.flatMap((o) => o.guards ?? []))) {
-    if (on(d(), ref).join() === on(target, ref).join()) continue;
-    for (const id of on(target, ref)) if (take(KEY.order(id, { kind: "w" }))) take(KEY.order(id, want(id)));
-  }
+  // Where those that strike, eat, or guard against one strike do it in another order than it wants, all are taken out and
+  // put back, the first of them first: strikers before the guards, whose strike one of them may be the cause of.
+  const as = (p: FallPayload, of: "s" | "e" | StrikeRef): readonly number[] => p.orders.flatMap((o) => (o.kind === of || o.guards === of ? [o.follower] : []));
+  if ((["s", "e", ...new Set(target.orders.flatMap((o) => o.guards ?? []))] as const).some((of) => as(d(), of).join() !== as(target, of).join()))
+    for (const kind of ["s", "e", "g"] as const) for (const { follower: id } of target.orders.filter((o) => o.kind === kind)) if (take(KEY.order(id, { kind: "w" }))) take(KEY.order(id, want(id)));
   if (turnKeysOf(q.inner, q)?.end.key === KEY.spendOpen && take(KEY.spendOpen)) {
     // Where the target names none, or too few, the page is given those the engine would take.
     const want = goesByName(quiet(q.inner), { ...d(), spend: target.spend });

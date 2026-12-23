@@ -23,7 +23,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "gulp-and-eat", q: "Can a follower gulp and eat in the same turn?", a: "No. It gulps when it strikes and eats when it is told to eat, and it cannot do both in a turn.", also: ["Is Gulp synergistic with eat?", "If I have Gulp 2 and there are 4 food, can I eat all of it?", "Can a follower with Gulp 2 eat four food in one turn?", "Does Gulp add to eating?"] },
     { id: "gulp-waiting", q: "Does a follower with Gulp eat while it guards or waits?", a: "No. Its Gulp works only as it strikes. The Gizzard Stone makes it work for one that guards or eats too.", also: ["Does waiting trigger Gulp?", "Does guarding trigger Gulp?"] },
     { id: "gulp-before-damage", q: "Does what it gulps count for the same strike?", a: "Yes. It eats first, so it strikes with what it has just grown.", also: ["Does Gulp happen before damage?", "Is the bonus from Gulp in time for the strike?"] },
-    { id: "gulp-order", q: "Several strikers gulp and there is not food for all. Who gets it?", a: "The one that joined first. Strikers gulp in the order they joined, after everything told to eat has eaten." },
+    { id: "gulp-order", q: "Several strikers gulp and there is not food for all. Who gets it?", a: "The one you sent first. Strikers gulp in the order you sent them, after everything told to eat has eaten." },
   ],
   "t:eat": [
     { id: "eat-and-guard", q: "Can a follower eat and guard in the same round?", a: "No. Eating taps it, and a tapped follower cannot guard.", also: ["Can I eat and then block?"] },

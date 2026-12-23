@@ -19,6 +19,7 @@ import { andList } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Rect, Send, StatusChip, Touched } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { swallowReleaseClick } from "../../../../packages/shell/src/ui/click.ts";
+import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph, useGlyphTitle } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { HandSpot } from "../../../../packages/shell/src/ui/hand/lay.ts";
@@ -54,7 +55,7 @@ import { live, placed, risesSaid, saysRise } from "./live.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { along, letter, ruleLetter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
 import { edgeOf } from "./skin-pale.ts";
-import { DOOM, LOSS, PLATE } from "./skin-paint.ts";
+import { DOOM, LOSS, PLATE, heapAt } from "./skin-paint.ts";
 import type { Pin } from "./pins.ts";
 import { boxesOf, marksOf, restPins, tagOf, tagged } from "./pins.ts";
 import type { Corner } from "./stings.ts";
@@ -491,8 +492,8 @@ export function Water(props: Props) {
   const corners = stingCorners(b, u, rest, pinsAt, [...b.fish.filter((f) => fishSting(f) > 0), ...b.kin.filter((x) => kinSting(x) > 0)].map((x) => x.fig));
   const ways = [...rest.ways.values()];
   const names = new Map(b.fish.map((f) => [f.id, f.name]));
-  // The order her strikes land in: the order they joined.
-  const ordered = b.fish.filter((f) => f.strike !== null).map((f) => f.id);
+  // The order her strikes land in: the order she sent them.
+  const ordered = b.sent.filter((id) => b.fish.some((f) => f.id === id && f.strike !== null));
   const foeName = (uid: number): string => b.kin.find((x) => x.uid === uid)?.name ?? b.hunter?.name ?? "the hunter";
   const after = b.outcome?.after ?? null;
   const heldId = live.scene?.hand?.id ?? null;
@@ -591,7 +592,7 @@ export function Water(props: Props) {
       {squeeze !== undefined && <Pinned name="squeeze" at={pin("squeeze")} k={k} style={{ zIndex: 4 }}><Squeeze lane={squeeze} size={Math.round(size * 1.16)} math={works(squeeze) && !b.playing ? small : null} /></Pinned>}
 
       {/* The food: what lies there, and what this turn leaves. */}
-      <Heap board={b} m={u} size={size} />
+      <Heap board={b} m={u} size={size} math={math} />
 
       {/* Every creature's numbers. */}
       {b.kin.map((x) => (
@@ -1094,7 +1095,7 @@ export function partsOf(f: Pick<Fish, "parts" | "view">): readonly { readonly n:
 }
 
 /** The food on the seabed: what lies there and what this turn leaves, "4 → 11". */
-function Heap(props: { readonly board: Board; readonly m: Measure; readonly size: number }) {
+function Heap(props: { readonly board: Board; readonly m: Measure; readonly size: number; /** Its working is shown. */ readonly math: boolean }) {
   const { board: b, m: u, size } = props;
   const { after } = b.food;
   // The lead, 2026-12-23: the count ran ahead of the food, which falls out of a body as that reaches the bed.
@@ -1114,6 +1115,17 @@ function Heap(props: { readonly board: Board; readonly m: Measure; readonly size
         {/* What a dark strike kills falls here too. */}
         {b.doubt && !b.playing && <Doubt size={size * 0.8} way="+" />}
       </Tag>
+      {/* Its working stands over the heap, between those that eat of it: two abreast, and up as it needs. A phone has room for one, clear of her life. */}
+      {props.math && b.food.parts.length > 0 && (
+        <span data-parts="" {...WORKING} style={{ position: "absolute", ...(u.phone ? { left: "50%", marginLeft: -12 } : { left: "50%", translate: "-50% 0" }), bottom: "100%", width: "max-content", marginBottom: Math.round((22 - (now === 0 ? 0 : heapAt(now - 1, now, 11).y)) * u.k), display: "grid", gridTemplateColumns: `repeat(${u.phone ? 1 : Math.min(2, b.food.parts.length)}, auto)`, gap: 2 }}>
+          {b.food.parts.map((x) => (
+            <Tag key={`${x.art}${x.n < 0}`} size={Math.round(size * 0.86)} tone={x.n < 0 ? "loss" : "plain"}>
+              {x.art !== null && <Art artKey={x.art} w={Math.round(size * 1.4)} h={size} fit={x.art.startsWith("card/") ? "cover" : "contain"} />}
+              {x.n < 0 ? `−${-x.n}` : `+${x.n}`}
+            </Tag>
+          ))}
+        </span>
+      )}
     </div>
   );
 }

@@ -574,6 +574,21 @@ describe("where everyone stands", () => {
     expect(phone).not.toContain(`data-value-of="${VALUE.power(id)}"`);
   });
 
+  it("says with MATH on who leaves the food and who takes it, and the parts are the whole of the way it goes", () => {
+    // A stranger's whole run, 2026-12-23: "food 0 -> 8 from one star and one ghost being hit. Where do 8 come from?"
+    const w = new Water({ hunt: "a1-shark", floor: ["krill", "goatfish", "basket-star"], keepsakes: ["picked-bones", "glass-bottle"], food: 3 });
+    const s: PgState = { inner: w.state, draft: NO_DRAFT, spending: false };
+    const strike = engine.observe(s).turn!.outcome!.strikes[0]!.ref;
+    const guards: PgState = { ...s, draft: { ...NO_DRAFT, orders: [{ follower: w.follower("krill").id, kind: "g", guards: strike }, { follower: w.follower("goatfish").id, kind: "e" }] } };
+    const { food } = boardOf(modelOf(guards))!;
+    expect([food.now, food.after]).toEqual([3, 6]);
+    expect(food.parts).toEqual([{ art: "krill", n: 1 }, { art: "relic/picked_bones", n: 1 }, { art: "relic/glass_bottle", n: 3 }, { art: "goatfish", n: -2 }]);
+    for (const q of turns.flatMap((t) => [t, spread(t, 1), spread(t, 3)])) {
+      const f = boardOf(modelOf(q))!.food;
+      expect(f.parts.reduce((sum, x) => sum + x.n, 0)).toBe(f.after - f.now);
+    }
+  });
+
   it("says of a kin that grows on a phone what it is, which is its strike: with what it comes to beside it the numbers lay over the whole of it", () => {
     const w = new Water({ hunt: "a3-wavers", health: 80 });
     w.end();
