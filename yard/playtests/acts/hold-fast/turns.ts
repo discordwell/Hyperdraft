@@ -3,7 +3,7 @@
 //   node turns.ts DIR TWO-looks FAIR-looks
 
 import { readdirSync, readFileSync } from "node:fs";
-import { columns, f1, f2, mean, pm, share } from "./count.ts";
+import { columns, f1, f2, mean, pmBy, share } from "./count.ts";
 import type { FightRow, RunRow } from "./runs.ts";
 import type { TurnRow } from "./ledger.ts";
 
@@ -20,6 +20,7 @@ export function sheet(dir: string, whos: readonly string[]): string {
     const line = (name: string, of: readonly FightRow[]): void => {
       if (of.length === 0) return;
       const ts = of.flatMap((f) => by.get(`${f.seed}/${f.nth}`) ?? []), meant = ts.reduce((n, t) => n + t.foes.meant, 0), cut = (k: "held" | "dead" | "other"): number => ts.reduce((n, t) => n + t.foes.denied[k], 0);
+      const pm = (xs: readonly number[]): string => pmBy(xs, of.map((f) => f.seed));
       const pct = (n: number): string => `${Math.round((100 * n) / Math.max(1, meant))}%`;
       out.push([`  ${name}`, `${of.length}`, pm(of.map((f) => f.turns)), f1(mean(ts.map((t) => t.done))), pm(of.map((f) => f.acts)), f1(mean(ts.map((t) => t.self))), f2(mean(ts.map((t) => t.idle))), pm(of.map((f) => f.theirs)), pct(cut("held") + cut("dead") + cut("other")), pct(cut("held")), pct(cut("dead")), pct(cut("other")), pm(of.map((f) => f.from - f.to))]);
     };

@@ -3,7 +3,7 @@
 //   node acts.ts COMMIT|YARD [--minutes 10] [--workers 2] [--before COMMIT|YARD] [--out DIR]
 //
 // A commit is laid by build.ts; where there is no git, name the folder of a laid build. Every step has its share of the minutes
-// and stops when they are over: the tables say how much was counted. The proof, the positions made by hand and the tables come
+// and begins nothing new when they are over: the tables say how much was counted. The proof, the positions made by hand and the tables come
 // on top, about three minutes more. The rows stay in DIR (runs.ts, turned.ts, ... read them), and the command goes on from them
 // when it is given the same DIR again. It ends with 1 only when the counting itself is not true on this build (proof.ts) or a
 // step could not be played; what the tables say is advice.
@@ -32,14 +32,23 @@ const run = (tool: string, args: readonly string[]): Promise<{ out: string; code
   child.stderr.on("data", (x) => { out += x; });
   child.on("close", (code) => done({ out: out.trimEnd(), code: code ?? 1 }));
 });
-/** The same tool in as many parts as there are workers, for a share of the time. */
+/** When the step that is played next should be over: the shares so far, and what the proof and the tables took between them. */
+let due = Date.now();
+/** The same tool in as many parts as there are workers, for a share of the time. A run that is under way is played to its end, which takes long on a busy machine: the next step gives that time back. */
 async function play(tool: string, share: number, ...args: readonly string[]): Promise<void> {
-  const from = Date.now(), seconds = Math.max(5, Math.round(share * all));
+  const from = Date.now();
+  due += share * all * 1000;
+  const seconds = Math.max(5, Math.round((due - from) / 1000));
   const parts = await Promise.all(Array.from({ length: workers }, (_, i) => run(tool, [...(args[0] === "YARD2" ? [lay(before), ...args.slice(1)] : [yard, ...args]), "--part", `${i}/${workers}`, "--seconds", `${seconds}`])));
   for (const p of parts) if (p.code !== 0) { failed = true; say(`NOT PLAYED: ${tool} ${args.join(" ")}\n${p.out}`); }
   console.error(`${tool} ${args.slice(0, 4).join(" ")}: ${Math.round((Date.now() - from) / 1000)} s`);
 }
-const tell = async (title: string, tool: string, ...args: readonly string[]): Promise<void> => { const { out, code } = await run(tool, args); say(`\n${title}\n${out}`); if (code !== 0) failed = true; };
+const tell = async (title: string, tool: string, ...args: readonly string[]): Promise<void> => {
+  const from = Date.now(), { out, code } = await run(tool, args);
+  due += Date.now() - from;
+  say(`\n${title}\n${out}`);
+  if (code !== 0) failed = true;
+};
 
 const at = (x: string): string => join(rows, x), fights = ["--fights", at("runs")];
 say(`HOLD FAST, acts: build ${name}, Hard, cards by looks. An act is a hand used: a grab, a move, a pass, a throw, a hit or a use.`);
@@ -51,10 +60,10 @@ await play("gap.ts", 0.03, ...fights, "--n", "300", "--out", at("gap"));
 await tell("How much of the gap between them is acts: the same fights", "gap.ts", "--read", at("gap"), "FAIR");
 
 await tell("2. FOR EACH THING. What each came to in the whole runs, the first twenty-five", "things.ts", yard, "--held", at("runs"));
-await play("without.ts", 0.18, ...fights, "--things", "top:16", "--n", "90", "--out", at("without"));
+await play("without.ts", 0.18, ...fights, "--things", "top:8", "--n", "90", "--out", at("without"));
 await play("offers.ts", 0.08, "--seeds", "5001-7000", "--out", at("offers"));
-if (before !== "") await play("without.ts", 0.1, "YARD2", ...fights, "--things", "top:16", "--n", "90", "--out", at("before"));
-await tell("The first sixteen of them, in the same fights with each and without it", "things.ts", yard, at("without"), "--offers", at("offers"), "--least", "3", ...(before === "" ? [] : ["--before", at("before")]));
+if (before !== "") await play("without.ts", 0.1, "YARD2", ...fights, "--things", "top:8", "--n", "90", "--out", at("before"));
+await tell("The first eight of them, in the same fights with each and without it", "things.ts", yard, at("without"), "--offers", at("offers"), "--least", "3", ...(before === "" ? [] : ["--before", at("before")]));
 
 await play("runs.ts", 0.04, "--who", "QUICK", "--arm", "quick-release", "--seeds", "1001-1200", "--out", at("runs"));
 await play("quick.ts", 0.08, ...fights, "--from", "QUICK-looks-quick-release", "--n", "300", "--out", at("quick"));

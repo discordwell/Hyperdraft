@@ -6,7 +6,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { type Build, flag, load, nameOf } from "./build.ts";
-import { columns, half, mean, pm, share } from "./count.ts";
+import { columns, half, mean, pm, pmBy, share } from "./count.ts";
 import { newTally } from "./ledger.ts";
 import type { FightRow } from "./runs.ts";
 import { read } from "./turns.ts";
@@ -33,12 +33,13 @@ export function lines(b: Build, rows: readonly Row[]): Line[] {
   return [...by.values()].map((l) => ({ ...l, n: l.acts.length }));
 }
 /** Of everything she had in the fights of whole runs: its acts, fight by fight, the most first. */
-export function held(fights: readonly FightRow[], least: number): { thing: string; acts: number[]; of: Record<"give" | "save" | "return" | "deny" | "take", number[]> }[] {
+export function held(fights: readonly FightRow[], least: number): { thing: string; acts: number[]; seeds: number[]; of: Record<"give" | "save" | "return" | "deny" | "take", number[]> }[] {
   const by = new Map<string, ReturnType<typeof held>[number]>();
   for (const f of fights) for (const [thing, t] of Object.entries(f.things)) {
-    const x = by.get(thing) ?? { thing, acts: [], of: { give: [], save: [], return: [], deny: [], take: [] } };
+    const x = by.get(thing) ?? { thing, acts: [], seeds: [], of: { give: [], save: [], return: [], deny: [], take: [] } };
     for (const k of ["give", "save", "return", "deny", "take"] as const) x.of[k].push(t[k] ?? 0);
     x.acts.push(t.give + t.save + t.return + t.deny - (t.take ?? 0));
+    x.seeds.push(f.seed);
     by.set(thing, x);
   }
   return [...by.values()].filter((x) => x.acts.length >= least).sort((p, q) => mean(q.acts) - mean(p.acts));
@@ -46,12 +47,13 @@ export function held(fights: readonly FightRow[], least: number): { thing: strin
 if (import.meta.main && process.argv[3] === "--held") {
   const b = await load(process.argv[2] as string), all = held(read<FightRow>(process.argv[4] as string, "fights", flag("from", "TWO-looks")), Number(flag("least", "8")));
   const f = (xs: readonly number[]): string => mean(xs).toFixed(1);
-  console.log(columns([["in the fights of whole runs", "", "fights", "gives", "saves", "returns", "denies", "takes", "in all", "in how many of them any"], ...all.slice(0, Number(flag("top", "25"))).map((x) => [nameOf(b, x.thing), x.thing, `${x.acts.length}`, f(x.of.give), f(x.of.save), f(x.of.return), f(x.of.deny), f(x.of.take), pm(x.acts), share(x.acts.filter((n) => n > 0.01).length, x.acts.length)])]));
+  console.log(columns([["in the fights of whole runs", "", "fights", "of runs", "gives", "saves", "returns", "denies", "takes", "in all", "in how many of them any"], ...all.slice(0, Number(flag("top", "25"))).map((x) => [nameOf(b, x.thing), x.thing, `${x.acts.length}`, `${new Set(x.seeds).size}`, f(x.of.give), f(x.of.save), f(x.of.return), f(x.of.deny), f(x.of.take), pmBy(x.acts, x.seeds), share(x.acts.filter((n) => n > 0.01).length, x.acts.length)])]));
 } else if (import.meta.main) {
-  const b = await load(process.argv[2] as string), all = lines(b, rowsOf(process.argv[3] as string)).filter((l) => l.n >= Number(flag("least", "12")));
+  const b = await load(process.argv[2] as string), least = Number(flag("least", "12")), played = lines(b, rowsOf(process.argv[3] as string)), all = played.filter((l) => l.n >= least);
   const sort = flag("sort", "acts") as "acts" | "blood" | "their" | "turns", offers = flag("offers", ""), won = offers !== "" && existsSync(offers) ? shares(offers) : new Map<string, string>();
   const earlier = flag("before", ""), before = new Map(earlier === "" ? [] : lines(b, rowsOf(earlier)).map((l) => [l.thing, l]));
   const f = (xs: readonly number[]): string => mean(xs).toFixed(1).replace("-0.0", "0.0");
   const rows = all.sort((x, y) => mean(y[sort]) - mean(x[sort])).slice(0, Number(flag("top", "400"))).map((l) => [nameOf(b, l.thing), l.thing, `${l.n}`, f(l.give), f(l.save), f(l.back), f(l.deny), f(l.take), pm(l.acts), ...(earlier === "" ? [] : [((x) => (x ? pm(x.acts) : "-"))(before.get(l.thing))]), f(l.own), pm(l.turns), pm(l.their), pm(l.hers), pm(l.blood), mean(l.deny) - half(l.deny) > mean(l.their) + half(l.their) ? "a over b" : "", won.get(l.thing) ?? ""]);
   console.log(columns([["(a) told by the rules, (b) by taking away", "", "fights", "gives", "saves", "returns", "denies", "takes", "in all", ...(earlier === "" ? [] : ["in the other build"]), "acts it takes", "b: turns fewer", "their acts fewer", "her acts fewer", "blood saved", "", "won with it, taken by chance, and shown but not taken"], ...rows]));
+  if (all.length < played.length) console.log(`${played.length - all.length} more were fought with in fewer than ${least} fights each: too few to tell.`);
 }

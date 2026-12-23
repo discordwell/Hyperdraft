@@ -203,11 +203,14 @@ if (process.argv.includes("--read")) {
     process.exit();
   }
   const file = `${out}/quick-${who}.${part}.jsonl`, had = new Set((existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean) : []).map((l) => { const r = JSON.parse(l) as Row; return `${r.seed}/${r.nth}`; }));
+  // One fight looked at like this takes minutes on a busy machine: when the time is over it ends where it is, and its turns so far count.
+  const OVER = new Error("the time is over");
   for (const [i, f] of fights.entries()) {
     if (i % of !== part || had.has(`${f.seed}/${f.nth}`) || Date.now() > until) continue;
     const base: Play = who === "sees" ? sees(b, b.players.PLAYERS.TWO) : whoOf(b, who as Who), rows: Row[] = [];
     let last = 0;
-    fight(b, f.setup, "TWO", { play: (k, s, d) => {
+    try { fight(b, f.setup, "TWO", { play: (k, s, d) => {
+      if (Date.now() > until) throw OVER;
       const own = base(k, s, d);
       if (s.turn === last) return own;
       last = s.turn;
@@ -215,7 +218,7 @@ if (process.argv.includes("--read")) {
       const r = hand ? ownAnd(b, k, s, own, b.players.roller(s.turn), n, base) : { lines: 0, played: false, own: 0, best: 0, ownTurns: 0, bestTurns: 0, sure: false, moved: false, line: [], saved: null };
       rows.push({ seed: f.seed, nth: f.nth, act: f.act, tier: f.tier, turn: s.turn, hand, ...r });
       return own;
-    } });
+    } }); } catch (x) { if (x !== OVER) throw x; }
     appendFileSync(file, rows.map((r) => `${JSON.stringify(r)}\n`).join(""));
   }
 }

@@ -9,6 +9,13 @@ export const half = (xs: readonly number[]): number => {
 export const f1 = (x: number): string => (Number.isFinite(x) ? x.toFixed(1) : "-");
 export const f2 = (x: number): string => (Number.isFinite(x) ? x.toFixed(2) : "-");
 export const pm = (xs: readonly number[], d = 1): string => `${mean(xs).toFixed(d)} ±${Number.isFinite(half(xs)) ? half(xs).toFixed(d) : "-"}`;
+/** The same where the numbers come in groups that belong together, as the fights of one run do: the interval is that of the groups, and none is said of fewer than five. */
+export const pmBy = (xs: readonly number[], groups: readonly (string | number)[], d = 1): string => {
+  const m = mean(xs), off = new Map<string | number, number>();
+  xs.forEach((x, i) => off.set(groups[i] as string | number, (off.get(groups[i] as string | number) ?? 0) + x - m));
+  const k = off.size, h = k < 5 ? Number.NaN : (1.96 * Math.sqrt((k / (k - 1)) * [...off.values()].reduce((a, x) => a + x * x, 0))) / xs.length;
+  return `${m.toFixed(d)} ±${Number.isFinite(h) ? h.toFixed(d) : "-"}`;
+};
 /** Wilson's 95% interval of a share, in hundredths. */
 export const share = (k: number, n: number): string => {
   if (n === 0) return "-";
