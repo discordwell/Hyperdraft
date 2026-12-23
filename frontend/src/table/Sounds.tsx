@@ -4,6 +4,7 @@ import { enter, leave, listen, say, soundsOf, type Cue, type Moment } from './au
 import { heardFirst, heardIn } from './heard';
 import { usePlay } from './here';
 import type { Lands } from './kit/motion';
+import { landsAt } from './kit/strike';
 import type { Beat, Board } from './types';
 
 /** What a move does is heard this long after the move, where both are shown at once. */
@@ -16,7 +17,7 @@ const letHear = ({ voice, ...cue }: Cue, theirs = false): void => say(voice, { .
 /** `covered`: something lies over the board, and the match has not begun for the person. */
 export function Sounds({ covered = false }: { covered?: boolean }) {
   const { table, board, game } = usePlay();
-  const { step, steps, coming, beat, lookingBack, over } = table;
+  const { step, steps, coming, beat, beatMs, lookingBack, over } = table;
   const was = useRef<{ n: number; board: Board; beat: Beat | null; lookingBack: boolean } | null>(null);
   const ended = useRef(over !== null); // one that was over when it was opened ends without a sound
   const begun = useRef(step?.n !== 0); // gone on with, and not begun
@@ -52,7 +53,8 @@ export function Sounds({ covered = false }: { covered?: boolean }) {
     const first = acting.n > prev.n ? heardFirst(acting, prev.board) : [];
     if (acting.n > prev.n) hear({ is: 'move', beat: null, before: prev.board, after: acting.board, usual: first });
     if (board === prev.board && beat === prev.beat) return;
-    const usual = heardIn(prev.board, board, acting, beat, acting.n === prev.n && prev.beat !== null, game.dies, steps[0]?.board);
+    const lands = landsAt(game, beat ?? acting, beat ? beatMs : undefined);
+    const usual = heardIn(prev.board, board, acting, beat, acting.n === prev.n && prev.beat !== null, game.dies, steps[0]?.board, lands === null ? null : lands / 1000);
     hear({ is: 'beat', beat, before: prev.board, after: board, usual: first.length ? usual.map((cue) => ({ ...cue, after: (cue.after ?? 0) + THEN })) : usual });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, coming, board, beat, lookingBack, game]);

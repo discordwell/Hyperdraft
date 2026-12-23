@@ -7,7 +7,7 @@ import { Back, focusOf, personOf } from './Face';
 import { Glow, type Lit } from './glow';
 import { bakedHouse, fittings, houseLights } from './lamps';
 import { Sign } from './marks';
-import { box, slotOf, spot, unit, type Rect, type Site } from './plan';
+import { box, lootOf, slotOf, spot, unit, type Rect, type Site } from './plan';
 import { Share, Suspects, Takes } from './Suspects';
 import { useLeaving } from './useLeaving';
 import { SAYS, spanOf } from './words';
@@ -32,12 +32,12 @@ export function Light({ make, lit, s, on }: { make: (canvas: HTMLCanvasElement) 
 }
 
 export function HouseLight({ s, flame, on }: { s: Site; flame: { x: number; y: number } | null; on: boolean }) {
-  const play = usePlay<Scp>(), { board, preview } = play;
+  const play = usePlay<Scp>(), { board, preview, table } = play, won = table.over && table.over.won !== null && !table.lookingBack ? board[table.over.won ? 'you' : 'foe'].side : null;
   const heat = (p: number) => {
     const to = p > 0 ? preview?.change(`cells.${p - 1}.heat`)?.to : undefined;
     return typeof to === 'number' ? to : null;
   };
-  const lit = houseLights(board, { heat, flame }); // `Glow` draws only what has changed
+  const lit = houseLights(board, { heat, flame, won }); // `Glow` draws only what has changed
   return <Light make={(c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s))} lit={lit} s={s} on={on} />;
 }
 
@@ -197,7 +197,7 @@ function Drain({ s }: { s: Site }) {
   const before = line.reduce((n, a) => n + wide(a), 0) - end, k = before > 0 ? Math.min(1, (x1 - x0 - end) / before) : 1;
   let x = x0;
   const loot = side.won.flatMap((id) => Array.from({ length: Math.max(1, board.cards[id]?.worth ?? 1) }, () => id));
-  const [bx, by, b, gap] = s.phone ? [298, 484, 26, 3] : [30, 638, 36, 5];
+  const [bx, by, b, gap] = lootOf(s);
   return (
     <>
       {line.map((a, i) => {
