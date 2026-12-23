@@ -9,7 +9,7 @@ import { AGAIN, CAPTAINS } from './captains.mjs'
 import { CARDS } from './cards.mjs'
 import { NOTES, WORDS } from './words.mjs'
 import { burns, ghosted, plan, track } from '../board/plan.js'
-import { cross, signs, taken } from '../board/signs.js'
+import { amount, signs, taken } from '../board/signs.js'
 import { aims, lines, volley } from '../board/guns.js'
 import { EDGE, GOLD, HARM, HERPANE, HERS, HISPANE, PALE, PLATE, THEIRS, THEN } from '../board/tones.js'
 import CSS from './page.css?inline'
@@ -84,15 +84,16 @@ function ice(t, rubble, me) {
 }
 /** Where a great ship can be in the next two turns, as one pane that starts before its bow and widens (the lead, 2026-12-23: "the picture of the game"). Full where it goes for certain with End turn, faint where a swing decides it; a swing that is ordered leaves
  *  one way, and the pane turns with it. A third of a space lies between a ship and its pane, so that the pane is not read as more of the ship. */
+/** rests: nobody asks for it, and only the rim of where it goes for certain is there, on the black board. (The lead, 2026-12-23, letter 46: "Red crosses on red ships over red ground: his dead or mine?") */
 const GAP = 0.34, RIM = 0.05
-function pane(t, g, edge, fill, k) {
+function pane(t, g, edge, fill, k, rests = false) {
   const { low, flat, S } = t.scene, own = new Set(g.cells.map(String)), sure = new Set(g.shadow.map(String).filter((c) => !own.has(c))), cone = g.cone ?? [], [a, b] = g.facing, [x, y] = g.then?.at ?? g.at
   const fore = ([u, v]) => cone.length < 2 || (u - x) * a + (v - y) * b >= -1 // while a swing is only possible, the pane is what lies before her: where her stern would come round is told when it is ordered
-  const all = new Map([...g.shadow, ...cone.flatMap((q) => q.sweeps.filter(fore))].filter((c) => !own.has(String(c))).map((c) => [String(c), c]))
+  const all = new Map([...g.shadow, ...(rests ? [] : cone.flatMap((q) => q.sweeps.filter(fore)))].filter((c) => !own.has(String(c))).map((c) => [String(c), c]))
   for (const [key, c] of all) {
     const [cx, cz] = flat(c), into = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([dx, dy]) => { const n = String([c[0] + dx, c[1] + dy]); return own.has(n) ? GAP : all.has(n) ? 0 : RIM })
     const r = cx + S * (0.5 - into[0]), d = cz + S * (0.5 - into[1]), l = cx - S * (0.5 - into[2]), u = cz - S * (0.5 - into[3]), is = sure.has(key), sides = [[[r, u], [r, d]], [[l, d], [r, d]], [[l, u], [l, d]], [[l, u], [r, u]]]
-    low.poly([[l, u], [r, u], [r, d], [l, d]], fill, (is ? 0.36 : 0.16) * k, 0.35)
+    if (!rests) low.poly([[l, u], [r, u], [r, d], [l, d]], fill, (is ? 0.36 : 0.16) * k, 0.35)
     for (const [i, line] of sides.entries()) if (into[i]) low.line(line, is ? 2.2 : 1.5, edge, is ? 1 : 0.62, { y: 1.1 }); else if (is) { const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][i]; if (!sure.has(String([c[0] + dx, c[1] + dy]))) low.line(line, 1.2, edge, 0.45, { y: 1 }) }
   }
 }
@@ -103,7 +104,7 @@ function marks(t, future) {
   const sc = t.scene, v = t.seen
   if (v.turn === 1 && v.waits) { was = null; sc.mass(v.mass?.at ?? null); return sc.heaps(v.rubble, v.rubble, v.drift, v.wrecks) } // a new fight, and he thinks: its own ground is there at once, and nothing of the last one
   if (t.fell) was = null // the blow that ends it has fallen
-  if (!future?.turns.length) { if (was && t.busy) { ice(t, was.rubble, was.me); for (const c of was.falls) band(t, c, 1); for (const c of was.bays) bay(t, was.me, c) } if (t.begins || !t.busy) for (const id of ['me', 'him']) sc.aims(id, []) /* hers begins, or it is over: they lie down again. While a turn plays they stay as they are */; if (t.begins) fires(t, v) /* its button is as high as it will be from the first */; return }
+  if (!future?.turns.length) { if (was && t.busy) { ice(t, was.rubble, was.me); for (const c of was.falls) band(t, c, 1); for (const c of was.bays) bay(t, was.me, c) } sc.doomed(new Set()); if (t.begins || !t.busy) for (const id of ['me', 'him']) sc.aims(id, []) /* hers begins, or it is over: they lie down again. While a turn plays they stay as they are */; if (t.begins) fires(t, v) /* its button is as high as it will be from the first */; return }
   if (!t.over) foes = new Map(v.foes.map((q) => [q.id, { ...q, size: q.size ?? q.hull }]))
   const now = future.seen, turn = future.turns[0]
   if (now.him) captain(t, now.him, turn)
@@ -237,7 +238,7 @@ const BESIDE = [1.35, 2.1] // spaces from his bay to its line: past his rail, an
 function bay(t, me, c, shot = null, tone = HERS, first = null) {
   const sc = t.scene, o = c.side === 'port' ? -1 : 1, id = c.card ?? c.id, holds = c.holds ?? (c.id ? 'gun' : null)
   const his = tone === THEIRS, asked = t.focus === (his ? 'him' : 'me') || !his && t.focus === `bay:${c.bay}`
-  if (shot || asked && !his) t.outline(sc.high, c.cells, !shot || his ? '#ffffff' /* what is done to him is white, as its number is: a red frame on his bay beside the red −1 over her own Corvette read as one thing (act 1 by hand, 2026-12-23) */ : HARM, shot ? 1 : 0.75, { w: shot ? 3.4 : 1.4, y: sc.UP + 0.3 })
+  if (shot && (his || !shot.lost) /* what lies in it will be lost: its frame is broken (signs.js, torn) */ || asked && !his) t.outline(sc.high, c.cells, !shot || his ? '#ffffff' /* what is done to him is white, as its number is: a red frame on his bay beside the red −1 over her own Corvette read as one thing (act 1 by hand, 2026-12-23) */ : HARM, shot ? 1 : 0.75, { w: shot ? 3.4 : 1.4, y: sc.UP + 0.3 })
   const aside = () => { const at = (k) => [c.at[0] - o * me.facing[1] * k, c.at[1] + o * me.facing[0] * k], lane = c.cells.map(([x, y]) => String([x - o * me.facing[1], y + o * me.facing[0]])); return sc.flat(c.side === 'bow' ? c.at.map((n, i) => n + me.facing[i] * 2.2) : at(BESIDE[+bodies(t.seen).some((q) => q.id !== 'him' && q.cells.some((p) => lane.includes(String(p))))])) }
   if (c.shut) for (const q of c.cells) sc.high.hatch(sc.poly(q, 0.92), '#0a0f18', 0.7, sc.UP + 0.2, { every: 11, w: 1.5 }) // its doors are shut: thin bars, and what is under them stays readable
   const lies = tone === HERS && t.seen.me.bays[c.bay]; if (c.empty || lies?.load && holds === 'gun') { if (!lies?.load && !asked) return // a gun that has fired. While the button is pointed at, the turn is shown as it goes with the gun loaded, and the button stays where it is
@@ -251,7 +252,7 @@ function bay(t, me, c, shot = null, tone = HERS, first = null) {
     const to = sc.flat(c.lies), f = sc.face(me.face), [u] = sc.seat(c.bay), w = o * 0.9, [mx, mz] = sc.flat(me.at), [x, z] = swings ? dir[0] : sc.flat(sc.cellUnder(...sc.px([mx + (Math.cos(f) * u - Math.sin(f) * w) * sc.S, mz + (Math.sin(f) * u + Math.cos(f) * w) * sc.S], sc.UP))) /* it is seen to begin at the mine in its bay, which stands high */, d = Math.atan2(to[1] - z, to[0] - x), on = (k) => [to[0] - Math.cos(d) * sc.S * k, to[1] - Math.sin(d) * sc.S * k]; ghosted(sc, 'mine', c.lies, me.face, tone, 0.8); const over = swings ? sc.low : sc.high; over.line([[x, z], on(0.52)], 3, tone, 0.9, { y: 1.3 }); over.tip(on(0.36), d, 17, tone, 1, 1.4)
   } else if (holds !== 'gun' && !stuck) { const y = swings ? 1.3 : sc.UP + 0.4; sc.high.line(dir, 3, tone, 0.9, { y }); sc.high.tip(dir[1], Math.atan2(dir[1][1] - dir[0][1], dir[1][0] - dir[0][0]), 17, tone, 1, y + 0.1) }
   if (tone === HERS && !stuck && !early && t.over?.startsWith('card:') && t.over.split(':')[2] === String(c.bay)) return // the card beside it has the name; when it is let go the thing goes in, and then its name
-  if (!asked && tone === HERS && stuck && !waits) t.tag(at, sc.UP + 6, '<i><em>way blocked</em></i>', 'chip stuck').style.setProperty('--tone', '#3f6fa8') // an order is spent, and nothing will go: that is said unasked (act 1 by hand, 2026-12-23: the torpedo lay a turn behind her own Corvette, and a thin white line was all there was)
+  if (!asked && tone === HERS && stuck && !waits) t.tag(at, sc.UP + 6, '<i><em>way blocked</em></i>', `chip stuck${shot?.lost ? ' struck' : ''}`).style.setProperty('--tone', '#3f6fa8') // an order is spent, and nothing will go: that is said unasked (act 1 by hand, 2026-12-23: the torpedo lay a turn behind her own Corvette, and a thin white line was all there was)
   if (!asked) return // what goes for her there has its cross (signs.js), and its name where one points
   const tag = t.tag(...his ? [aside(), 0] : [at, sc.UP + 6], `<i><span>${short(id)}</span>${waits ? '<em class="stays">waits</em>' : stuck ? '<em>way blocked</em>' : early ? '<em>lost before it fires</em>' : c.shut === 'boarded' ? '<em>held shut</em>' : ''}</i>${holds === 'gun' && c.n ? `<b>${c.n}</b>` : ''}`, `${his ? 'line' : 'chip'} ${holds}${shot ? ' struck' : ''}${shot?.lost ? ' gone' : ''}`), late = sc.until(tone === THEIRS ? 'him' : 'me', c.bay); tag.style.setProperty('--tone', cards[id]?.tone ?? '#3f6fa8'); if (his) tag.dataset.of = c.bay
   if (late) tag.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, delay: late * 1000, fill: 'backwards' }) // the thing itself is seen going in, and then its name
@@ -275,13 +276,13 @@ function told(t, f, what) {
   const own = to === 'him' ? state.him : state, it = to === 'him' ? 'He' : 'She', ram = turn.events.find((e) => e.t === 'ram' && [e.to, e.by, 'both'].includes(e.by === 'both' ? 'both' : to)), rams = (n) => (ram.by === 'both' ? `Bow to bow: ${n}` : ram.by === to ? `Ramming costs ${n}` : side !== 'bow' ? `Ram: ${n}` : `${it} ${own.grip ? 'is held' : own.still === 1 ? 'lies still' : 'stands'} and cannot give way: ${n}`)
   const by = new Map(); for (const [id, n] of m.by) { const w = id === 'ram' ? 'ram' : who(id); by.set(w, [...(by.get(w) ?? []), n]) }
   const all = [...by].map(([w, l]) => { const n = l.reduce((a, b) => a + b, 0); return w === 'ram' ? rams(n) : `${w}${l.length > 1 ? ` ×${l.length}` : ''}: ${n}` }), off = g && [...m.by.keys()].some((id) => id !== 'ram') /* no armor stops a ram */ ? Math.min(g.armor?.[side]?.armor ?? 0, g.armor?.[side]?.reached ?? 0) : 0
-  return `<h3>${t.esc(g ? side[0].toUpperCase() + side.slice(1) : who(to))}<span>${m.of ? `${m.n} of ${m.of}` : `−${m.n}`}</span></h3>${all.map((l) => `<p class="does">${t.esc(l)}</p>`).join('')}${off ? `<p>Armor stops ${off}.</p>` : ''}${to === 'me' && t.root.classList.contains('phone') ? t.account() : ''}`
+  return `<h3>${t.esc(g ? side[0].toUpperCase() + side.slice(1) : who(to))}<span>${amount(m)}</span></h3>${all.map((l) => `<p class="does">${t.esc(l)}</p>`).join('')}${off ? `<p>Armor stops ${off}.</p>` : ''}${to === 'me' && t.root.classList.contains('phone') ? t.account() : ''}`
 }
 /** Of a torpedo that is on its way: whether it can still turn. (The lead, 2026-12-23, letter 42b: his words.) */
 const flies = (t, id) => { const p = t.state.torps?.find((q) => `s${q.id}` === id && q.kind === 'torpedo'); return p ? (p.turns > 1 ? 'can still turn twice' : p.turns ? 'can still turn once' : 'goes straight on') : null }
 /** The other great ship: his way as certain as hers and never like it, where he can lie the turn after (one of them is true), what lies in his bays, and his armor. */
 function captain(t, him, turn) {
-  const { high, UP } = t.scene; pane(t, him, PLATE, HISPANE, 1.25)
+  const { high, UP } = t.scene; pane(t, him, PLATE, HISPANE, 1.25, !t.held && !t.guided && !['me', 'him'].includes(t.focus) && !t.atEnd)
   const shot = new Map(); for (const h of turn.shots.flatMap((s) => s.hits).concat(turn.bumps)) if (h.to === 'him' && h.bay >= 0 && (h.dmg || h.lost)) shot.set(h.bay, { lost: h.lost || shot.get(h.bay)?.lost }) // what his armor stops marks no bay
   if (t.focus === 'him') for (const c of [...him.bays, him.tube]) if (c.run) courses(t, him, c, false)
   for (const c of [...him.bays, him.tube]) bay(t, him, { ...c, out: !turn.over && ['torpedo', 'mine', 'out'].includes(c.holds) }, shot.get(c.bay), THEIRS)
@@ -365,11 +366,10 @@ let sum = null
 const sums = (t) => (sum?.state === t.state ? sum : sum = { state: t.state, all: rules.brings(t.state) }).all
 /** Where a ship of hers goes that is let go on something of his: from there it stops it, if any space lets it; and what it does there, in a word or a number, `on` before anything else. (The lead, 2026-12-23, letter 42.) */
 const straight = (t, ship, id) => comes(t).find((c) => c.id === id)?.by.find((d) => d.ship === ship && !d.card && !d.lost)?.keys[0] ?? null
-function sign(t, q, on, f) { const what = deed(t, q, on, f); return what && `${what}${['lost', 'crushed'].includes(q.ends) ? ' ✕' : ''}` } // the cross: it is gone for it
-function deed(t, q, on, f) {
+function sign(t, q, on, f) {
   const turn = f.turns[0], out = new Set(turn?.gone.map((e) => e.id)), hurts = burns(turn), done = [q.work ?? []].flat(), stops = comes(t).filter((c) => c.id !== 'guns' && (out.has(c.id) || c.hurts > (hurts.get(c.id) ?? 0)) && c.by.some((d) => d.ship === q.id)).map((c) => [c.id, out.has(c.id) ? 0 : hurts.get(c.id) ?? 0]), says = (left) => (left ? `leaves ${left}` : 'stops it')
   const stop = stops.find(([id]) => id === on) ?? stops[0], work = done.filter((w) => w.to === (done.find((w) => w.to === on) ?? done[0])?.to), hits = work.filter((w) => w.how === 'hit').reduce((n, w) => n + w.n, 0)
-  if (stop && (stop[0] === on || !hits)) return says(stop[1]); if (hits) { const foe = f.seen.foes.find((o) => o.id === work[0].to); return foe?.ends === 'destroyed' ? 'breaks' : foe?.size && !turn.events.some((e) => e.t === 'hit' && e.to === foe.id && e.dmg) ? `${foe.reached} of ${foe.size}` : `−${hits}` } const [w] = work; return w ? w.how === 'clear' ? says(0) : HOWS[w.how]?.(w) ?? null : null
+  if (stop && (stop[0] === on || !hits)) return says(stop[1]); if (hits) { const foe = f.seen.foes.find((o) => o.id === work[0].to); return work[0].to === 'him' ? '' /* his side says how much of it goes through, with this one (signs.js): "−1" stood here where his armor takes it all */ : foe?.ends === 'destroyed' ? 'breaks' : foe?.size && !turn.events.some((e) => e.t === 'hit' && e.to === foe.id && e.dmg) ? `${foe.reached} of ${foe.size}` : `−${hits}` } const [w] = work; return w ? w.how === 'clear' ? says(0) : HOWS[w.how]?.(w) ?? null : null
 }
 /** The side of his hull under the pointer, or right beside it: the nearest edge. A finger gets as much room as it needs. */
 function flank(t, x, y, id) {
@@ -400,14 +400,14 @@ function armor(t, g, mine, points = null, all = null, turn = null) {
       const q = all[side], [l, r] = a ? [from(g, a * 3.7, -1.5), from(g, a * 3.7, 1.5)] : [from(g, -3.5, o * 1.7), from(g, 3.5, o * 1.7)]; high.line([flat(l), flat(r)], 5, q.all ? HERS : PALE, 1, { y: UP })
       t.tag(says, 0, !q.all ? `<i>${n}</i>` : n ? `<b>${q.all}</b>−<i>${n}</i>:<em>${Math.min(q.through, g.most ?? 99)}</em>${q.through > g.most ? '<small>at most</small>' : ''}` : `<em>${Math.min(q.all, g.most ?? 99)}</em>${q.all > g.most ? '<small>at most</small>' : ''}`, `armor his asked${n ? '' : ' bare'}`); continue
     }
-    if (!reached || t.focus !== (mine ? 'me' : 'him')) continue // the sum in words, where one points at her or at him
+    if (!mine || !reached || t.focus !== 'me') continue // the sum in words, where one points at her. At his sides the number stands unasked, and its box has the sum (signs.js; letter 46)
     // what comes, what the armor takes off it, and what is lost: hull, what lies in a bay, a plate. Nothing of all that: "held"
     const burnt = (turn?.events ?? []).reduce((q, e) => q + (e.t === 'hit' && e.to === 'me' && e.side === side && burns(turn).has(e.by) ? e.dmg : 0), 0), rest = hull - burnt // what a way that burns takes stands at its own end (plan.js), and here only what else does
     const lost = `${rest > 0 ? `<em>−${rest}</em>` : ''}${takes.length ? `<u>${takes.map(short).join(', ')} lost</u>` : ''}${off ? `<em class="plate">−${off}<small>plate</small></em>` : ''}`
-    t.tag(says, 0, `<b>${reached}</b><i>${n}</i>${lost || (n && !hull ? '<u class="none">held</u>' : '')}`, `armor${mine ? ' hers' : ' his'}${through ? ' through' : ''}${n ? '' : ' bare'}`)
+    t.tag(says, 0, `<b>${reached}</b><i>${n}</i>${lost || (n && !hull ? '<u class="none">held</u>' : '')}`, `armor hers${through ? ' through' : ''}${n ? '' : ' bare'}`)
   }
 }
-/** The plates of a bow, as many places as it began with. The outermost goes first: with this turn, then a cross lies on it (signs.js); one that is gone has left its place empty. (The owner, 2026-12-23: "successive damage to the front should strip armor.") */
+/** The plates of a bow, as many places as it began with. The outermost goes first: with this turn, then it is broken in two; one that is gone has left its place empty. (The owner, 2026-12-23: "successive damage to the front should strip armor.") */
 const BOW = 3.6, THICK = 0.21
 /** How many spaces lie free before the bow of a great ship until the other one. */
 function space(t, g) { const them = [t.seen.me, t.seen.him].filter((q) => q && q.at !== g.at).flatMap((q) => q.cells); for (let d = 4; d < 12; d++) if ([-1, 0, 1].some((o) => them.some((c) => same(c, from(g, d, o))))) return d - 4; return 9 }
@@ -418,8 +418,8 @@ function bow(t, g, { of = 0, plates = 0, off = 0, reached }, tone, mine, touch =
   for (let i = 0; i < of; i++) {
     const d = BOW + back + i * THICK, whole = form(d, [[0.14, -1.32], [0.14, 1.32], [0, 1.32], [0, -1.32]]) /* wound as a line is: of two that lie on each other the later one is over the other only then */
     if (i >= plates) high.line([...whole, whole[0]], 1.2, tone, 0.55, { y })
-    else high.poly(whole, reached ? PALE : tone, 0.92, y)
-    if (i < plates && i >= plates - off) cross(t, flat(from(g, d + 0.07, 0)), UP + 2, mine)
+    else if (i < plates - off) high.poly(whole, reached ? PALE : tone, 0.92, y)
+    else for (const s of [-1, 1]) { const half = form(d, [[0.14, 1.32 * s], [0.40 + 0.06 * s, 0.16 * s], [0.24 + 0.06 * s, 0.30 * s], [0, 1.32 * s]]); high.poly(half, mine ? HARM : PALE, 1, y + 0.2) } // this turn breaks it in two, and the halves stand out
   }
 }
 /** Where a foe's words stand: away from her rail. */
