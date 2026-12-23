@@ -345,18 +345,21 @@ def test_the_keywords_do_what_they_say():
     assert burnt.id not in w.pieces and safe.id in w.pieces
 
     # Tired, Frozen, Graveyard
-    w = world()
+    w = world("Strip Mine")
     golem, held = stand(w, ME, "Snow Golem", "lane0"), stand(w, FOE, "Ravager", "lane0")
+    held.hp = held.top = 9
     C.apply(w, ("strike", golem.id, held.id))
-    for tired in (True, False):
-        turn_to(w, night=C.night(w), seat=FOE)
-        assert held.tired == tired
-        C.apply(w, END)
-        assert held.tired == tired  # and through my turn
-    lost = w.seats[ME].library[0]
-    w.pieces[golem.id].hp = 0
-    C.destroy(w, w.pieces[golem.id])
-    assert lost not in w.seats[ME].grave
+    assert golem.tired and held.tired and not steps(w, golem) and not aims(w, golem)
+    C.apply(w, END)
+    assert held.tired and not aims(w, held)  # through its own next turn
+    C.apply(w, END)
+    assert held.tired and not golem.tired
+    C.apply(w, END)
+    assert not held.tired
+    turn_to(w, night=C.night(w), seat=ME)
+    C.apply(w, ("play", "h0", None))
+    C.destroy(w, golem)
+    assert w.seats[ME].grave == ["h0", golem.id]
 
 
 def test_the_wiki_shows_every_card_and_says_what_the_board_says():
