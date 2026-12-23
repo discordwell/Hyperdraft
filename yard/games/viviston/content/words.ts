@@ -39,7 +39,7 @@ const inShort = (u: Use): string => {
   const n = Number(u["n"]), id = String(u["id"]);
   switch (u.v) {
     case "containers": return many(n, "container");
-    case "heal": return `${n} blood back`;
+    case "heal": return `${n} blood`;
     case "lights": return `${many(n, "light")} of the city`;
     case "card": return CALLED[id]?.name ?? id;
     case "gain": return `${CALLED[id]?.name ?? id} aboard`;
@@ -93,7 +93,8 @@ export const RUN_WORDS: RunWords = {
   next: (how, came) => `${BEGIN_WORDS[how]}${now(came)?.begins === 0 ? ", and that was so already" : ""}`,
   know: (what) => KNOW_WORDS[what],
   // It said "We will hear of this again", and nobody could tell when or what of. (Asked for so, 2026-12-23.)
-  promise: (id) => `Next act, at the first signal: ${brings(id).join(", or ")}`,
+  // It read two ways, as if some of it came by itself: it is a choice, and says so (asked for so, 2026-12-23). What has an "and" in it stands last.
+  promise: (id) => `Next act, at the first signal, we choose: ${brings(id).toSorted((a, b) => Number(a.includes(" and ")) - Number(b.includes(" and "))).join(", or ")}`,
   shown: (n) => `A wreck shows ${many(n, "part")} more`,
   eats: (percent) => `Eating a wreck gives ${percent}% more blood`,
   strips: (n) => `Stripping a wreck gives ${many(n, "container")} more`,
