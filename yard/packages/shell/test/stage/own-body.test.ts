@@ -71,6 +71,24 @@ describe("a body that goes and falls by itself", () => {
     expect(slow!.lies).toBeGreaterThan(580);
   });
 
+  it("is seen until it lies, though another comes in while it goes over, and then makes room", () => {
+    const m = mount(CAST, { env: { ...BODY, falls: () => [{ at: 580, hard: 1 }] }, prune: true });
+    m.play([{ block: "act", label: "hero", children: [KILL] }, { e: "enter", who: "other", from: "right" }]);
+    const seen: { readonly ms: number; readonly alpha: number }[] = [];
+    let fell = 0;
+    for (let i = 0; i < 400; i++) {
+      m.run(8, 8);
+      const d = m.driver.director, r = d.rigs.get("foe"), ms = r === undefined ? undefined : d.toldOf(r, m.now())?.felled?.ms;
+      if (ms === undefined) continue;
+      fell = m.now() - ms;
+      seen.push({ ms, alpha: m.look("foe", m.now())?.alpha ?? 0 });
+    }
+    const comes = m.cues.find((c) => c.d.beats.some((b) => b.beat === "arrive"))!.t;
+    expect(comes - fell).toBeLessThan(580);
+    expect(seen.filter((x) => x.ms < 580 && x.alpha < 1)).toEqual([]);
+    expect(Math.max(...seen.map((x) => x.ms))).toBeLessThanOrEqual(580 + 250);
+  });
+
   it("lies at once with motion off, and takes no strides", () => {
     const m = mount(CAST, { env: BODY, motion: "reduced" });
     m.play([...act("foe", "hero", { amount: 5 }), { block: "act", label: "hero", children: [KILL] }]);
