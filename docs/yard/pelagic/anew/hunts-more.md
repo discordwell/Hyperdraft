@@ -284,9 +284,9 @@ The pram bug is a clear shrimp-like thing no bigger than the end of your thumb, 
 Squid grow faster than nearly anything else in the sea, and many eat a tenth of their own weight in a day. They are quick, they hunt in packs, and what sinks past a pack does not get far. And they eat each other: of the deep kinds that were filmed with a meal in their arms, about two in five were eating one of their own.
 
 - **Kin.** Two Squids (2/3) on turn 1, one on turn 3 and one on turn 4. In this act its round is strike, eat 2.
-- **The rule.** A Squid that sinks, by whatever hand, is eaten: it leaves no food, and from then on the Cold Squid strikes once more every turn, a light strike of 1 and what it has grown.
-- **Turns.** grow(1) / light(6), light(4) / heavy(9), light(5) / light(7), light(4) / heavy(10), light(5)
-- **Frenzy.** From turn 6: light(6), light(4), heavy(8); grows 1.
+- **The rule.** A Squid that sinks, by whatever hand, is eaten: it leaves no food, and from then on the Cold Squid strikes once more every turn, a light strike of 2 and what it has grown.
+- **Turns.** grow(1) / light(5), light(4) / heavy(8), light(4) / light(6), light(4) / heavy(9), light(4)
+- **Frenzy.** From turn 6: light(5), light(4), heavy(8); grows 1.
 - **What it asks.** Whom to let live. A living Squid strikes for 2 every other turn and nearly anything stops it; a dead one is a strike of the hunter's every turn, for good, and grows with it. In an ordinary hunt the first inking of Heat clears the small ones away and that is all profit; here it is two strikes more.
 - **Who shines.** Lifts whoever goes straight for the hunter, whoever has many small bodies to stand before many small strikes, and Glow, which dims without killing. Heat ink and thorns think twice, and so does a deck that lives on what dead kin leave.
 - **What is seen.** A Squid that sinks does not go down: it goes into the Cold Squid's arms and is eaten. The plate counts them, and in each strike that is owed to one there is that one, small, behind the number. A guard that would sink one shows the strike it will bring before END TURN.
