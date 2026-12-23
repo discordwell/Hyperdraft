@@ -199,10 +199,10 @@ describe("the beds a page plays", () => {
   });
 
   // Regression (Moult, 2026-12-23): a boss's part came in wherever the ground of the road stood, in the middle of a phrase.
-  it("begin at their beginning, one that enters, on the ground's next beat once the tune before it is gone", async () => {
+  it("begin at their beginning, one that enters, on the ground's next beat, however slowly the tune before it fades", async () => {
     let boss = false;
     const own: DrawnBed = { ...loop(6), layerOf: "sea", enters: 0.9 };
-    const p = page(table({ beds: { ...BEDS, own }, bed: () => (boss ? ["sea", "own"] : ["sea", "music"]), mix: { crossfadeMs: 700 } }));
+    const p = page(table({ beds: { ...BEDS, own }, bed: () => (boss ? ["sea", "own"] : ["sea", "music"]), mix: { crossfadeMs: 2600 } }));
     p.press();
     await flush();
     const from = beds(p.world, BEDS.sea)[0]!.at;
@@ -211,8 +211,8 @@ describe("the beds a page plays", () => {
     p.store.newRun("regular");
     await flush();
     const [it] = beds(p.world, own);
-    // Gone at 9.2 s of the ground's clock; the eleventh beat is at 9.9.
-    expect(it!.at - from).toBeCloseTo(9.9, 5);
+    // Asked for at 8.5 s of the ground's clock, half a second on is 9; the tenth beat is there.
+    expect(it!.at - from).toBeCloseTo(9, 5);
     expect(it!.from ?? 0).toBe(0);
   });
 

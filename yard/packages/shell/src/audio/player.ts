@@ -174,6 +174,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   private ground: string | null = null;
   /** No tune begins before this, on the audio clock: the last ones are going, or a sound wants to be alone. */
   private tunesFrom = 0;
+  /** Until when a sound wants to be alone (`leaveAlone`). */
+  private aloneUntil = 0;
   private readonly loops = new Map<string, Loop>();
   private readonly media = new Map<string, Media | null>();
   /** The page is hidden: its sound is stopped until it shows again (`shown`). */
@@ -363,6 +365,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   private leaveAlone(until: number): void {
     for (const [id, bed] of [...this.beds]) if (id !== this.ground && bed.loop !== null) this.endBed(id, TUNE.stop);
     this.tunesFrom = Math.max(this.tunesFrom, until);
+    this.aloneUntil = Math.max(this.aloneUntil, until);
     this.layBeds();
   }
 
@@ -485,9 +488,10 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     now.stop = (until) => src.stop(until + 0.05);
     const under = bed.layerOf === undefined ? null : (this.beds.get(bed.layerOf)?.loop ?? null);
     const tune = id !== this.ground;
-    // A layer that enters is in step by its beat, and begins at its beginning.
+    // A layer that enters is in step by its beat, and begins at its beginning. What goes out meanwhile is in step with it
+    // too: a game that fades slowly (Moult, 2.6 s) does not keep it waiting, only a sound that wants to be alone does.
     if (under !== null && bed.enters !== undefined) {
-      const beats = Math.ceil((Math.max(ctx.currentTime, under.from, this.tunesFrom) - under.from) / bed.enters - 1e-6);
+      const beats = Math.ceil((Math.max(ctx.currentTime + TUNE.stop, under.from, this.aloneUntil) - under.from) / bed.enters - 1e-6);
       now.loop = { from: under.from + beats * bed.enters };
       src.start(now.loop.from);
       return fadeIn(now.loop.from, TUNE.enters);
