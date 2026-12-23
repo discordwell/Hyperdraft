@@ -1,4 +1,4 @@
-import { actor, at, band, coat, cos, define, fine, food, glow, gradient, ledge, line, oval, p, path, PI, round, sequence, shape, sin, stroke, use, water, type At } from '../unknowns/kit.ts'
+import { actor, at, band, coat, define, fine, food, glow, gradient, ledge, line, oval, p, path, round, sequence, shape, sin, stroke, use, water, type At } from '../unknowns/kit.ts'
 import { hoops } from '../story/bones.ts'
 import { snow } from '../story/end.ts'
 import type { Den, Place } from './rest.ts'

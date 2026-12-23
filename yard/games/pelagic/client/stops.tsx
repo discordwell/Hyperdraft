@@ -15,7 +15,6 @@ import { useRef } from "react";
 import type { Action, CardDef, CardFaceView, CardId, CardView, HubView, Observation } from "../../../packages/core/src/index.ts";
 import { mechCardHead, mechCardText, relicsOffered, tierMark } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Legal, Rect, Send, Size, ViewProps } from "../../../packages/shell/src/game.ts";
-import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { PHONE, pressRoom } from "../../../packages/shell/src/theme/css.ts";
@@ -37,10 +36,11 @@ import { faceOf, upgradesOf } from "./cards.tsx";
 import { StaysHome } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
 import { nameOf } from "./intro.ts";
+import { Lying } from "./lying.tsx";
 import { Pass } from "./pass.tsx";
 import { SaidLine } from "./said.tsx";
 import type { GlyphName, Model, PgFace, PgObs, Shape } from "./shape.tsx";
-import { ART, THING, VALUE, pageObs, placeOf } from "./shape.tsx";
+import { ART, THING, pageObs, placeOf } from "./shape.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -166,16 +166,19 @@ export const at = (r: Rect) => ({ position: "absolute", left: r.x, top: r.y, wid
  * The act's own water behind a page between fights (the lead, 2026-12-22: at 1728 by 934 these pages were a small island
  * on a flat ground): the place she has just fought in, dim, with no one in it. The picture is the stage's own flat one.
  */
-function Water(props: { readonly o: Observation | null; readonly box: DesignBox; readonly top: number; readonly behind: string | undefined }) {
+function Water(props: { readonly o: Observation | null; readonly box: DesignBox; readonly top: number; readonly behind: Behind | undefined }) {
   if (props.o === null) return null;
   const w = props.box.size.w;
   const h = props.box.size.h - props.top;
   return (
-    <div aria-hidden="true" data-region="water-behind" style={{ position: "absolute", left: 0, top: props.top, width: w, height: h, overflow: "hidden", pointerEvents: "none", opacity: 0.28 }}>
-      <Art artKey={props.behind ?? placeOf(props.o)} w={w} h={h} fit="cover" />
+    <div aria-hidden="true" data-region="water-behind" style={{ position: "absolute", left: 0, top: props.top, width: w, height: h, overflow: "hidden", pointerEvents: "none", opacity: props.behind?.lit === true ? 1 : 0.28 }}>
+      <Art artKey={props.behind?.art ?? placeOf(props.o)} w={w} h={h} fit="cover" />
     </div>
   );
 }
+
+/** A place's picture behind a page, by its art key: dim, or lit where the page is that place. */
+export type Behind = { readonly art: string; readonly lit?: boolean };
 
 /** The picture of the story a page tells, by its art key, and where it and the page's words stand. */
 type Met = MetLayout & { readonly art: string };
@@ -184,7 +187,7 @@ type Met = MetLayout & { readonly art: string };
  * A stop's page: the bar, the act's water, the body that scrolls (its title, what the page offers), and the foot. A page
  * with a story to tell (`met`) shows its picture and keeps the body to the words' own place.
  */
-export function StopPage(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly region: string; readonly head: ReactNode; readonly foot: ReactNode | null; readonly met?: Met; /** The picture behind it all, by its art key, where it is not the act's own water. */ readonly behind?: string; readonly children: ReactNode }) {
+export function StopPage(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly region: string; readonly head: ReactNode; readonly foot: ReactNode | null; readonly met?: Met; /** The place she stands in, where it is not the act's own water. */ readonly behind?: Behind; readonly children: ReactNode }) {
   const list = useRef<HTMLDivElement>(null);
   const o = pageObs(props.m);
   const l = stopLayout(props.box, o, props.foot !== null);
@@ -403,9 +406,8 @@ function keepsakeOffers(m: Model, options: readonly { readonly relic: string; re
 }
 
 /**
- * After a fight: one card of three to take, or none (SKIP); after a hard fight or a boss, a keepsake. A boss gives one
- * keepsake (relicPool's boss list holds one an act): it is drawn alone, as itself, and taken by a touch like any other
- * (LN2045's boss relic choice), or left. A Treasure's keepsakes are the Treasure's page.
+ * After a fight: one card of three to take, or none (SKIP); after a hard fight or a boss, a keepsake to take or leave. What
+ * a boss leaves lies where it went down, and a Treasure's keepsakes in their hoard (lying.tsx).
  */
 export function Reward(props: Props) {
   const m = props.model;
@@ -428,6 +430,15 @@ export function Reward(props: Props) {
   );
   // Where the foot has no control, the line stands in the same place.
   const row = stopLayout(props.box, o, true).foot;
+  const said = row !== null && <SaidLine o={o} box={props.box} foot={row} wide={isWide(props.box)} alone={foot === null} />;
+  // What a boss leaves lies where it went down.
+  if (choice.choice === "bossRelic") {
+    return (
+      <Lying m={m} box={props.box} send={props.send} region="reward" art={ART.stop(`boss-${o.run.act}`)} title={<Title word={STOP_WORDS.keepsake} thing={THING.term(TERM.keepsake)} box={props.box} />} offers={offers} leave={on} others={others}>
+        {said}
+      </Lying>
+    );
+  }
   return (
     <>
       <StopPage m={m} box={props.box} send={props.send} region="reward" foot={foot} head={<Title word={card ? (choice.take ?? STOP_WORDS.reward) : STOP_WORDS.keepsake} thing={card ? undefined : THING.term(TERM.keepsake)} box={props.box} />}>
@@ -437,28 +448,20 @@ export function Reward(props: Props) {
           <Keepsakes offers={offers} box={props.box} gap={l.gap} />
         )}
       </StopPage>
-      {row !== null && <SaidLine o={o} box={props.box} foot={row} wide={isWide(props.box)} alone={foot === null} />}
+      {said}
     </>
   );
 }
 
-/** The Treasure (screens.json: an old octopus den's hoard): one of its keepsakes, or none (LEAVE). */
+/** The Treasure (screens.json: an old octopus den's hoard): one of the keepsakes that lie in it, or none (LEAVE). */
 export function Treasure(props: Props) {
   const m = props.model;
   const o = pageObs(m);
   if (o === null || o.screen.view !== "reward" || o.screen.choice.choice === "card") return null;
   const offers = keepsakeOffers(m, relicsOffered(o.screen.choice));
-  const drawn = new Set<string>(offers.flatMap((r) => (r.key === null ? [] : [r.key])));
   const leave = keyWhere(m.legal, (a) => a.t === "leaveRelic");
-  if (leave !== null) drawn.add(leave);
-  const others = othersOf(m, drawn);
-  const l = stopLayout(props.box, o, leave !== null || others.length > 0);
-  const foot = leave === null && others.length === 0 ? null : <Foot box={props.box} others={others}>{leave !== null && <MoveOn k={leave} word={STOP_WORDS.leave} moveOn="leave" tip={STOP_WORDS.leaveKeepsakes} box={props.box} />}</Foot>;
-  return (
-    <StopPage m={m} box={props.box} send={props.send} region="treasure" foot={foot} head={<Title glyph="stop-treasure" word={STOP_WORDS.treasure} thing={THING.term(TERM.treasure)} box={props.box} />}>
-      <Keepsakes offers={offers} box={props.box} gap={l.gap} />
-    </StopPage>
-  );
+  const others = othersOf(m, new Set<string>([...offers.map((r) => r.key), leave].flatMap((k) => (k === null ? [] : [k]))));
+  return <Lying m={m} box={props.box} send={props.send} region="treasure" art={ART.stop(`treasure-${o.run.act}`)} title={<Title glyph="stop-treasure" word={STOP_WORDS.treasure} thing={THING.term(TERM.treasure)} box={props.box} />} offers={offers} leave={leave} others={others} />;
 }
 
 // ---- an Unknown ---------------------------------------------------------------------------------------------------------------

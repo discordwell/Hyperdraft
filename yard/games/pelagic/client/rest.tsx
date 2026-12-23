@@ -200,7 +200,7 @@ function Practise(props: Props) {
     </Foot>
   );
   return (
-    <StopPage m={m} box={props.box} send={props.send} region="study" foot={foot} behind={ART.stop(denArt(o))} head={<Title word={STOP_WORDS.practise} thing={THING.term(TERM.practised)} box={props.box}><span>{STOP_WORDS.practiseLeft(s.left)}</span></Title>}>
+    <StopPage m={m} box={props.box} send={props.send} region="study" foot={foot} behind={{ art: ART.stop(denArt(o)) }} head={<Title word={STOP_WORDS.practise} thing={THING.term(TERM.practised)} box={props.box}><span>{STOP_WORDS.practiseLeft(s.left)}</span></Title>}>
       <div className="row" data-zone="study" style={{ gap: l.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
         {pairs.map((p) => (
           // Each pair at the printed size or over, the page scrolling past the box: a practised card's longer name and
