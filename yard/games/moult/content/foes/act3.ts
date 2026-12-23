@@ -169,7 +169,7 @@ export const beasts3: EnemyDef[] = [
   }),
   beast("loy_number_nine", "Loy in Number Nine", {
     acts, hp: 217, role: "boss",
-    moves: [move("shut", "Shuts the door", "bite", winds(), aside(10)), move("comes", "Comes out", "bite", strikes(7, 4)), move("fangs", "Fangs", "bite", strikes(13, 5))],
+    moves: [move("shut", "Strikes through the gap", "bite", winds(), aside(10)), move("comes", "Comes out", "bite", strikes(7, 4)), move("fangs", "Fangs", "bite", strikes(13, 5))],
     lunge: move("lunge", "Out at you", "bite", strikes(9, 5)),
     rules: [{ is: "wears" }, { is: "door", on: "shut", each: 2, gap: 3 }], grows: { comes: 2, fangs: 2 },
   }),

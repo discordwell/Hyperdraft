@@ -231,7 +231,7 @@ export const KING: Table<KingRule> = {
       const n = burstOf(a, r);
       return [
         ...(a.mine.in ? [{ id: "inYou", name: "In you", says: "Kill it to be rid of it." }] : []),
-        ...(n > 0 ? [{ id: "bursts", name: "Bursts", n, says: `Kill it now and it does ${n} to you, past Shell. Each turn that is ${r.bursts} less.` }] : []),
+        ...(n > 0 ? [{ id: "bursts", name: "Bursts", n, says: `Kill it now and you lose ${n} health, past Shell: it is not a hit. Each turn that is ${r.bursts} less.` }] : []),
       ];
     },
     worth: (a) => (a.mine.in ? -25 : 0),

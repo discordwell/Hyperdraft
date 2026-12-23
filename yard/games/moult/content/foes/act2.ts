@@ -100,7 +100,7 @@ export const beasts2: EnemyDef[] = [
   // ---- bosses ----
   beast("number_nine", "Number Nine", {
     acts, hp: 505, role: "boss",
-    moves: [move("drags", "Drags you in", "hook", strikes(10, 2)), move("shut", "Shuts the door", "bite", winds(), aside(5)), move("comes", "Comes out", "bite", strikes(5, 3)), move("fangs", "Fangs", "bite", strikes(8, 5))],
+    moves: [move("drags", "Drags you in", "hook", strikes(10, 2)), move("shut", "Strikes through the gap", "bite", winds(), aside(5)), move("comes", "Comes out", "bite", strikes(5, 3)), move("fangs", "Fangs", "bite", strikes(8, 5))],
     lunge: move("lunge", "Out at you", "bite", strikes(6, 4)),
     rules: [{ is: "door", on: "shut", each: 4, gap: 3 }], grows: { drags: 5, comes: 3, fangs: 3, lunge: 2 },
   }),

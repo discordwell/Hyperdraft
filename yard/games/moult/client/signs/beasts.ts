@@ -213,7 +213,8 @@ const STATES: Readonly<Record<string, string>> = {
   // Her health, and the line it must not be under.
   line: sign(m("green", 48, 90, 48, 90, 24, 66, 7, 44, 7, 24, 20, 10, 38, 12, 48, 28, 48, 28, 58, 12, 76, 10, 89, 24, 89, 44, 72, 66), z("red", 12, 5, 50, 91, 50)),
   // The bag, gone off.
-  bursts: sign(star("ochre", 48, 52, 44), at(48, 20, 0.8, 0, bag(0)), k("red", 48, 54, 53, 64, 63, 62, 57, 71, 63, 80, 52, 78, 48, 88, 44, 78, 33, 80, 39, 71, 33, 62, 43, 64)),
+  // Health that goes straight, and no blow: nothing of an attack's red claws is in it.
+  bursts: sign(at(44, 50, 0.92, -9, m("green", 0, -24, 0, -24, -10, -38, -28, -40, -41, -28, -41, -8, -24, 14, 0, 38, 0, 38, 8, 22, 8, 22, -8, 8, -8, 8, 7, -8, 7, -8)), at(56, 48, 0.92, 9, m("green", 2, -24, 2, -24, 12, -38, 30, -40, 41, -28, 41, -8, 26, 14, 6, 32, 6, 32, 14, 18, 14, 18, 0, 6, 0, 6, 12, -8, 12, -8) + fold("green2", 36, -22, 36, -8, 22, 12, 12, 22, 24, 6)), drop("green", 48, 84, 0.34)),
 };
 const WAITS: Readonly<Record<string, string>> = {
   // Two stones put by, for the shell they make.
