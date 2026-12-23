@@ -35,6 +35,8 @@ export type Rest = { readonly obs: Observation | null; readonly containers: numb
 export type { Goes, Living };
 
 let laid: Mounted | null = null;
+/** The board that is on the page now. */
+export const stageNow = (): Mounted["stage"] | null => laid?.stage ?? null;
 /** Puts the board away that lies there. Comes when nothing of it is seen any more. */
 export const putAway = async (): Promise<void> => void (await laid?.stage.putAway());
 

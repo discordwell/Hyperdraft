@@ -49,3 +49,12 @@ export function machine(g: CanvasRenderingContext2D, { bay: { storeys: [low, hig
     g.strokeStyle = 'rgba(255,220,206,.45)'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x - 0.16 * wide, bottom - 0.15 * size + 1); g.quadraticCurveTo(x, bottom - 0.08 * size + 1, x + 0.16 * wide, bottom - 0.15 * size + 1); g.stroke();
   });
 }
+
+/** The two pictures of a painted machine, over her strip and under it. Each people has two of them: the first is for every other bay from her tail on, the second for those between (asked for so, 2026-12-23). */
+export const paintedOf = (whose: People, nth: number): readonly [string, string] => { const name = `machine-${whose}-${(nth % 2) + 1}`; return [`${name}-above`, `${name}-below`]; };
+/** Each is the whole opening of its storey, with so many of its own dots round it, that lie behind her walls. */
+const ROUND = 18;
+/** It stands on the floor over her strip, and hangs from the ceiling under it. */
+export function painted(g: CanvasRenderingContext2D, { storeys: [low, high] }: Bay, [above, below]: readonly [HTMLImageElement, HTMLImageElement]): void {
+  for (const [{ x, y, wide, high: h }, im, up] of [[high, above, true], [low, below, false]] as const) { const s = wide / (im.naturalWidth - 2 * ROUND), w = im.naturalWidth * s, t = im.naturalHeight * s; g.drawImage(im, x - w / 2, up ? y + h / 2 + ROUND * s - t : y - h / 2 - ROUND * s, w, t); }
+}

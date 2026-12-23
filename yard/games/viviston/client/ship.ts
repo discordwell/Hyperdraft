@@ -65,8 +65,8 @@ export type Told = {
 export type Answers = {
   /** She is still being made, and is not seen. */
   coming(): boolean;
-  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens; `meets:0` where a blow ends there that nothing stops, and `bleeds:0` where the number of its wound stands; `front:0` where that stands which is held before it; `belly:0` her belly under it; `seat:3` where the piece of the fourth part that joins her stands on her strip; `arm:2/5` where the third of five arms grows out of her when she has uprights for them. null: she has none, or is not seen yet. `level`: where it is when no blow has moved her, for what is on its way there. `wide`: of a container, how wide it stands there. */
-  place(id: string, level?: boolean): (Mark & { readonly wide?: number }) | null;
+  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens; `meets:0` where a blow ends there that nothing stops, and `bleeds:0` where the number of its wound stands; `front:0` where that stands which is held before it; `belly:0` her belly under it; `seat:3` where the piece of the fourth part that joins her stands on her strip; `arm:2/5` where the third of five arms grows out of her when she has uprights for them. null: she has none, or is not seen yet. `level`: where it is when no blow has moved her, for what is on its way there. `wide` and `high`: of a container, of a piece on her strip and of a seat there, how large it stands there. */
+  place(id: string, level?: boolean): (Mark & { readonly wide?: number; readonly high?: number }) | null;
   /** Where an arm that hangs at this x grows out of her: the way out of her there, one long, and how dark her skin has become, 0 to 1. null: she has no body there.
    *  The x that comes back may be another one than was asked for, for a body whose arms stand in certain places only: whoever asks takes the one that comes back. */
   under(x: number, /** Out of her belly, and not out of her back; null where no arm can. */ below?: boolean): (Spot & { readonly nx: number; readonly ny: number; readonly tone: number }) | null;
@@ -78,7 +78,19 @@ export type Answers = {
   canvas(): HTMLCanvasElement | null;
 };
 
+/** One of her containers on its way in one of her hands, in the window's pixels. */
+export type Haul = {
+  /** `box:3`: as that one is painted, and where it stands. */ readonly box: string;
+  /** Null: its place in her. */ readonly from: Spot | null; readonly to: Spot | null;
+  /** Which arm does it, of so many (`arm:2/5`), and where its hand is when it has nothing to do, and half of its palm. */ readonly arm: readonly [seat: number, among: number]; readonly rests?: Spot; readonly palm?: number;
+  /** The hand has it already as it is first seen. */ readonly held?: boolean;
+};
+/** `stands`: it is where it is to be, and can be drawn there again; `done`: the hand is home. `hurry`: something else is to be seen now; `end`: at once. */
+export type Hauling = { readonly stands: Promise<void>; readonly done: Promise<void>; hurry(): void; end(): void };
+
 export type Her = Answers & {
+  /** An arm of hers moves one of her containers; null: she has no arm there, or is not seen. Left out, nothing of her is ever moved so (asked for so, 2026-12-23). */
+  haul?(what: Haul): Promise<Hauling | null>;
   /** Settles when what is new on her is there to be looked at. */
   tell(what: Told): Promise<void>;
 };

@@ -454,8 +454,11 @@ export class Stage {
       // On a new run she still has the containers of her last picture for a moment: tied to those, the others would lie on no rack of hers for the whole fight.
       if (hers.length === 0 || hers.length < her.boxes().length) return;
       // Each has the rack it was stacked in as the fight began, also one that is in a hand or gone when the page is opened: it changed its colour (asked for so, 2026-12-23).
-      const { stacks } = this.o.rules.crates, all = hers.map((_, i) => ({ id: `c${i}`, home: stacks[i % stacks.length] as number, i })).sort((a, b) => a.home - b.home || a.i - b.i);
-      all.forEach((q, i) => { this.berths.set(q.id, hers[i]!.id); this.paint(q.id); });
+      const { stacks } = this.o.rules.crates, open = her.stacks === true ? stacks.filter((b) => b < (v.bays ?? stacks.length)) : stacks, homeOf = (i: number): number => open[i % open.length] as number;
+      const all = hers.map((_, i) => ({ id: `c${i}`, home: homeOf(i), i })).sort((a, b) => a.home - b.home || a.i - b.i);
+      // In open bays the one that goes first is the last of its bay: that is the highest one, and what stands under her strip goes last (asked for so, 2026-12-23).
+      const theirs = her.stacks === true ? hers.map((q) => ({ ...q, home: homeOf(Number(q.id.slice("box:".length))) })).sort((a, b) => a.home - b.home || (Math.abs(a.y - b.y) > 4 * this.k ? b.y - a.y : a.x - b.x)) : hers;
+      all.forEach((q, i) => { this.berths.set(q.id, theirs[i]!.id); this.paint(q.id); });
     }
     for (const q of mine) if (!this.paints.has(q.id)) this.paint(q.id);
     // Asked for now, so that it is here when one is torn.
@@ -1429,6 +1432,12 @@ export class Stage {
   private readonly drawn = new Map<string, Reach>(); private readonly spent = new Map<string, { readonly last: Reach; readonly from: number }>(); private readonly due = new Map<string, number>();
   /** How far a new hand has come out of her, 0 to 1. */
   private come(id: string): number { const from = this.due.get(id); if (from === undefined) return 1; const how = (this.now - from) / COMES; if (how >= 1) this.due.delete(id); return Math.max(0, Math.min(1, how)); }
+  /** The free hand that rests nearest over this `x` sets something down there, on her own sheets (`look/brings.ts`), and is not seen here until it is given back. Null: her hands are not there yet, or none is free. */
+  lends(x: number): { readonly arm: readonly [seat: number, among: number]; readonly rests: Spot; readonly palm: number; readonly back: () => void } | null {
+    const all = this.open && !this.missing ? (this.view?.arms ?? []) : [], off = (a: Hand): number => Math.abs(this.p(a.id).x - x), a = all.filter((q) => q.on === null && this.pos.has(q.id)).toSorted((p, q) => off(p) - off(q))[0], seat = a === undefined ? undefined : this.seats.of(a.id);
+    if (a === undefined || seat === undefined || this.due.has(a.id)) return null;
+    this.due.set(a.id, Infinity); return { arm: [seat, this.seats.among], rests: this.p(a.id), palm: this.palm(a.id), back: () => { if (this.due.get(a.id) === Infinity) this.due.delete(a.id); } };
+  }
   /** Hands that draw back into her. */
   private goes(): readonly Reach[] {
     return [...this.spent].flatMap(([id, { last, from }]) => {
