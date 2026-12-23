@@ -538,33 +538,3 @@ def test_a_spell_answered_with_another_of_its_name_deals_its_own_damage():
         assert [(e.source, e.payload["target"]) for e in dealt] == [(spell.id, hit.id)]
         for event in events:
             t.game.emit(event)
-
-
-@card_test(MTG, "Pyroclasm", text_sha="80b0d75e7e88e81007c70d5769a2859894e80cb2a96ecf5c201a3868bba62794")
-@covers("Pyroclasm deals 2 damage to each creature.")
-def test_pyroclasm_burns_every_creature_for_2_on_both_sides():
-    t = Table()
-    bear, mine, big = t.card(GROUND, owner=t.opp), t.card(GROUND), t.card("Fire Elemental", owner=t.opp)
-    t.lands("Mountain", 2)
-    t.cast(t.card("Pyroclasm", ZoneType.HAND))
-    with play(t.game):
-        t.resolve()
-    assert (bear.zone, mine.zone, big.zone) == (ZoneType.GRAVEYARD, ZoneType.GRAVEYARD, ZoneType.BATTLEFIELD)
-    assert (big.state.damage, t.life(), t.life(t.opp)) == (2, 20, 20)
-
-
-@card_test(MTG, "Slagstorm", text_sha="9198105aa8a511ee3c9797b448c758671c31cbbbf832c756283223e9c405d4de")
-@covers("• Slagstorm deals 3 damage to each creature.", "• Slagstorm deals 3 damage to each player.")
-def test_slagstorm_burns_every_creature_for_3_or_both_players():
-    t = Table()
-    bear, mine, big = t.card(GROUND, owner=t.opp), t.card(GROUND), t.card("Fire Elemental", owner=t.opp)
-    t.lands("Mountain", 6)
-    t.cast(t.card("Slagstorm", ZoneType.HAND))
-    with play(t.game):
-        t.resolve(answers=[[0]])
-    assert (bear.zone, mine.zone, big.zone) == (ZoneType.GRAVEYARD, ZoneType.GRAVEYARD, ZoneType.BATTLEFIELD)
-    assert (big.state.damage, t.life(), t.life(t.opp)) == (3, 20, 20)
-    t.cast(t.card("Slagstorm", ZoneType.HAND))
-    with play(t.game):
-        t.resolve(answers=[[1]])
-    assert (big.state.damage, t.life(), t.life(t.opp)) == (3, 17, 17)

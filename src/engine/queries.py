@@ -257,15 +257,6 @@ def is_creature(obj: GameObject, state: GameState) -> bool:
     )
 
 
-SEALED = 'sealed'           # what ``make_keyword_grant`` gives a permanent whose activated abilities can't be activated
-
-
-def is_sealed(obj: GameObject, state: GameState) -> bool:
-    """Whether a rule on the battlefield says that this permanent's activated abilities, mana abilities among them,
-    can't be activated (Clarion Conqueror)."""
-    return any(True for i in _live_queries('abilities', obj, state)) and has_ability(obj, SEALED, state)
-
-
 # =============================================================================
 # Helper functions
 # =============================================================================

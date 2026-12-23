@@ -4,13 +4,13 @@ from typing import Optional
 
 from src.cards.card_factories import make_instant, make_sorcery
 from src.cards.interceptor_helpers import (
-    counter_unless_paid, legal_target_ids, make_death_trigger, make_dynamic_pt_boost, make_spell_cast_trigger, make_ward,
-    may_discard_then, resolving, target_id_groups, topmost_spell,
+    counter_unless_paid, legal_target_ids, make_spell_cast_trigger, may_discard_then, resolving, target_id_groups,
+    topmost_spell,
 )
 from src.engine import CardType, Color, Event, EventType, GameObject, GameState, Interceptor, make_creature, ZoneType
 from src.engine.spell_resolve import _first_target
 from src.engine.targeting import permanent_filter, target_any, target_spell, TargetFilter, TargetRequirement
-from .shared import caster_and_spell, lessons_in_graveyard, return_to_owners_hand
+from .shared import caster_and_spell, return_to_owners_hand
 
 
 def abandon_attachments_resolve(targets: list, state: GameState) -> list[Event]:
@@ -33,33 +33,6 @@ ABANDON_ATTACHMENTS = make_instant(
 
 _PERMANENT_TYPES = {CardType.CREATURE, CardType.ARTIFACT, CardType.ENCHANTMENT, CardType.PLANESWALKER,
                     CardType.LAND, CardType.INSTANT, CardType.SORCERY}
-
-
-def dragonfly_swarm_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Ward {1}. Its power is the number of noncreature, nonland cards in your graveyard. Dies with a Lesson there: draw."""
-    def cards_spent(source: GameObject, target: GameObject, st: GameState) -> tuple[int, int]:
-        return sum(not {CardType.CREATURE, CardType.LAND} & st.objects[oid].characteristics.types
-                   for oid in st.zones[f'graveyard_{target.controller}'].objects), 0
-
-    def learned(event: Event, st: GameState) -> list[Event]:
-        if not lessons_in_graveyard(st, obj.controller):
-            return []
-        return [Event(type=EventType.DRAW, payload={'player': obj.controller, 'amount': 1}, source=obj.id, controller=obj.controller)]
-
-    return [make_ward(obj, mana_cost="{1}"), make_death_trigger(obj, learned),
-            *make_dynamic_pt_boost(obj, cards_spent, lambda target, st: target.id == obj.id)]
-
-
-DRAGONFLY_SWARM = make_creature(
-    name="Dragonfly Swarm",
-    power=0, toughness=3,
-    mana_cost="{1}{U}{R}",
-    colors={Color.BLUE, Color.RED},
-    subtypes={"Dragon", "Insect"},
-    text="Flying, ward {1} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {1}.)\nThis creature's power is equal to the number of noncreature, nonland cards in your graveyard.\nWhen this creature dies, if there's a Lesson card in your graveyard, draw a card.",
-    rarity="uncommon",
-    setup_interceptors=dragonfly_swarm_setup,
-)
 
 
 def jeskai_revelation_resolve(targets: list, state: GameState) -> list[Event]:

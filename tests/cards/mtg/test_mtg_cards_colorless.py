@@ -166,15 +166,3 @@ def test_elixir_enters_tapped_and_shuffles_the_graveyards_spells_back_for_a_life
         t.resolve()
     assert {c.id for c in spells} <= set(t.state.zones[f"library_{t.you.id}"].objects)
     assert (land.zone, theirs.zone, elixir.zone, t.life()) == (ZoneType.GRAVEYARD, ZoneType.GRAVEYARD, ZoneType.EXILE, 23)
-
-
-@card_test(MTG, "Feldon's Cane", text_sha="99afee826dc2e4cab4a401763a84f3597abd82efb5f29e78b38f7c5658891706")
-@covers("{T}, Exile this artifact: Shuffle your graveyard into your library.")
-def test_feldons_cane_shuffles_the_whole_graveyard_back():
-    t = Table()
-    cane = t.card("Feldon's Cane")
-    mine, theirs = [t.card(name, ZoneType.GRAVEYARD) for name in (GROUND, "Island")], t.card(GROUND, ZoneType.GRAVEYARD, owner=t.opp)
-    with play(t.game):
-        t.activate(cane, "{T}")
-        t.resolve()
-    assert [c.zone for c in mine] == [ZoneType.LIBRARY] * 2 and theirs.zone == ZoneType.GRAVEYARD and cane.zone == ZoneType.EXILE

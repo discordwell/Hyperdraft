@@ -6377,15 +6377,6 @@ def map_token(controller: str, source_id: Optional[str]) -> Event:
     }, source=source_id, controller=controller)
 
 
-def clue_token(controller: str, source_id: Optional[str]) -> Event:
-    """Create a Clue token for ``controller`` (investigate): its text is the game's own (``give_token_its_rules``)."""
-    return Event(type=EventType.CREATE_TOKEN, payload={
-        'controller': controller, 'name': 'Clue',
-        'token_data': {'name': 'Clue', 'types': {CardType.ARTIFACT}, 'subtypes': {'Clue'}, 'colors': set(), 'mana_cost': '',
-                       'is_token': True},
-    }, source=source_id, controller=controller)
-
-
 def exile_cards_named(state: GameState, *, chooser: str, player: str, name: str,
                       source_id: str, label: str) -> list[Event]:
     """Search ``player``'s graveyard, hand and library for any number of cards

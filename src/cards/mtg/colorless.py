@@ -14,23 +14,18 @@ from src.engine.planeswalker import make_loyalty_ability, make_planeswalker_setu
 from src.engine.turn_state import _get_rng
 
 
-def _shuffles_back(o: GameObject, st: GameState, lands: bool = True) -> int:
-    """The graveyard of ``o``'s controller, or its nonland cards, shuffled into the library. How many cards that were."""
-    me = o.controller
-    cards = [oid for oid in st.zones[f"graveyard_{me}"].objects if lands or CardType.LAND not in st.objects[oid].characteristics.types]
-    for oid in cards:
-        st._game.emit(Event(type=EventType.ZONE_CHANGE, source=o.id, controller=me, payload={
-            'object_id': oid, 'from_zone_type': ZoneType.GRAVEYARD, 'to_zone_type': ZoneType.LIBRARY}))
-    library = st.zones[f"library_{me}"].objects
-    _get_rng(st).shuffle(library)
-    return sum(oid in library for oid in cards)
-
-
 def elixir_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Enters tapped. {5}, {T}, exile it: your graveyard's nonland cards are shuffled into your library, 1 life for each."""
     def refill(o: GameObject, st: GameState, targets) -> list[Event]:
-        return [Event(type=EventType.LIFE_CHANGE, payload={'player': o.controller, 'amount': _shuffles_back(o, st, lands=False)},
-                      source=o.id, controller=o.controller)]
+        me = o.controller
+        cards = [oid for oid in st.zones[f"graveyard_{me}"].objects if CardType.LAND not in st.objects[oid].characteristics.types]
+        for oid in cards:
+            st._game.emit(Event(type=EventType.ZONE_CHANGE, source=o.id, controller=me, payload={
+                'object_id': oid, 'from_zone_type': ZoneType.GRAVEYARD, 'to_zone_type': ZoneType.LIBRARY}))
+        library = st.zones[f"library_{me}"].objects
+        _get_rng(st).shuffle(library)
+        return [Event(type=EventType.LIFE_CHANGE, payload={'player': me, 'amount': sum(oid in library for oid in cards)},
+                      source=o.id, controller=me)]
 
     register_activated_ability(obj, cost="{5}, {T}, Exile this artifact", effect_fn=refill,
                                description="{5}, {T}, Exile this artifact: Shuffle all nonland cards from your graveyard into "
@@ -44,26 +39,6 @@ ELIXIR = make_artifact(
     text="This artifact enters tapped.\n{5}, {T}, Exile this artifact: Shuffle all nonland cards from your graveyard into your library. You gain life equal to the number of cards shuffled into your library this way.",
     rarity="uncommon",
     setup_interceptors=elixir_setup,
-)
-
-
-def feldons_cane_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """{T}, exile it: your graveyard is shuffled into your library."""
-    def refill(o: GameObject, st: GameState, targets) -> list[Event]:
-        _shuffles_back(o, st)
-        return []
-
-    register_activated_ability(obj, cost="{T}, Exile this artifact", effect_fn=refill,
-                               description="{T}, Exile this artifact: Shuffle your graveyard into your library.")
-    return []
-
-
-FELDONS_CANE = make_artifact(
-    name="Feldon's Cane",
-    mana_cost="{1}",
-    text="{T}, Exile this artifact: Shuffle your graveyard into your library.",
-    rarity="uncommon",
-    setup_interceptors=feldons_cane_setup,
 )
 
 
