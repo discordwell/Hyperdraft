@@ -34,7 +34,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
-import { OVER_FINGER, refusals, whyNot } from "../../../packages/shell/src/ui/refused.ts";
+import { OVER_FINGER, REFUSES, refusals, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
@@ -44,7 +44,7 @@ import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { TAKES_CLICKS, TIP_OVER, TIP_SPARE, focusQuietly, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TAKES_CLICKS, TIP_OVER, TIP_SPARE, focusQuietly, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { inputKind, useInputKind } from "../../../packages/shell/src/app/input.ts";
 import type { HandKey } from "../../../packages/shell/src/ui/hand/now.ts";
 import { HAND_KEYS, takeHandKeys } from "../../../packages/shell/src/ui/hand/now.ts";
@@ -1229,8 +1229,16 @@ function DeadCard(props: { readonly name: string; readonly card: Pick<HandCard, 
   const dead = deadLine(props.card, props.g);
   // Its more opens the wiki on the engine's own reason (the YARD kit's design 2.3: a refused action's Why).
   const tip = useSaid({ title: props.name, line: raiseLine(dead.line, props.raise), more: { label: "Why?", go: () => openWhy(whyReason(props.card, props.g), `Play ${props.name}`) } }, { anchor: () => handTipAnchor() });
+  // With its hover open the words stand there already, and the press only has his No (seen on film, 2026-12-23: twice).
+  const at = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const card = at.current;
+    const once = (e: Event) => void (tips.get()?.from === card && e.preventDefault());
+    card?.addEventListener(REFUSES, once);
+    return () => card?.removeEventListener(REFUSES, once);
+  }, []);
   return (
-    <span {...tip} {...whyNot(dead.line)} data-unplayable={dead.never ? "never" : "now"} style={{ display: "block", width: "100%", height: "100%", ...DEAD_FADE }}>
+    <span {...tip} ref={at} {...whyNot(dead.line)} data-unplayable={dead.never ? "never" : "now"} style={{ display: "block", width: "100%", height: "100%", ...DEAD_FADE }}>
       {props.children}
     </span>
   );
