@@ -153,6 +153,8 @@ export default defineGame<Shape>({
   // A page that changes under his hand takes no press there at first (the shell's ui/settle.ts). Regression (a fresh
   // player, 2026-12-22): a keepsake taken, the cards came up where it had stood, and his next click took one unread.
   settleMs: 500,
+  // Each page gives way to the next in the game's own way (turns.ts, whose sheet stands with the document).
+  turn,
   runSaid,
   // The title's mine and Wren at its mouth, on a phone held upright: the scene is painted at any shape.
   cover: { scene: Descent },
