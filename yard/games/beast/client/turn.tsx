@@ -250,6 +250,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       ...(cage.oneHand === undefined ? {} : { oneHand: cage.oneHand }),
       ...(cage.offer === undefined ? {} : { offer: cage.offer }),
       door: cage.door,
+      ...(cage.stored === undefined ? {} : { stored: cage.stored }),
       block: r.state.screen.enc.player.block,
       hp: r.state.run.hp,
       hype: cageStateOf(r.state)?.hype ?? null,

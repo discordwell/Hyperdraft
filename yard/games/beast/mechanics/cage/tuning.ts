@@ -50,6 +50,9 @@ export const CAGE_TUNING: CageTuning = {
 export type CagePoolTuning = { readonly scaffoldBars: number; readonly bullhornAimed: number };
 export const CAGE_POOL: CagePoolTuning = { scaffoldBars: 4, bullhornAimed: 1 };
 
+/** Shush Storage (deals.ts; its face says both): a card this loud wakes the ones asleep in the cage for the turn, and each of them then pushes this much. */
+export const STORAGE = { loud: 2, push: 3 } as const;
+
 /**
  * The Fright a thing gets out of a burst with (2.6): `burstBps` of its nerve, rounded down. cage.short says the rounding
  * from this (words.ts `burstRounding`), so the sentence and the burst cannot part (A1 r2, the verifier's finding 3). It
