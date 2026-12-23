@@ -18,6 +18,7 @@ import type { DesignBox, Rect, Send, StageScene } from "../../../packages/shell/
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { notBegun, seenFirst } from "../../../packages/shell/src/ui/seen-first.ts";
 import { game } from "../content/index.ts";
 import { look } from "./art.tsx";
 import { pictureNow, usePicturesOf } from "./back_in.tsx";
@@ -316,9 +317,8 @@ export function useTape(m: Model, box: DesignBox, w: number, send: Send<Shape>):
       const frames: KeyframeAnimationOptions = { duration: t.runs, fill: "both" };
       for (const [el, from] of [[mover.current, 0], [stageOn(), -far]] as const) if (el !== null) moves.push(el.animate(tapeFrames(from, far), frames));
       if (shade.current !== null) moves.push(shade.current.animate(shadeFrames(), frames));
-      for (const a of moves) a.startTime = document.timeline.currentTime;
     }
-    const stop = run(store.clock, (ms) => {
+    const goes = (): (() => void) => run(store.clock, (ms) => {
       if (at === "back") {
         if (ms >= t.runs) setAt("halted");
         else if (ms >= next) {
@@ -333,10 +333,12 @@ export function useTape(m: Model, box: DesignBox, w: number, send: Send<Shape>):
       }
       // Drawn, and a frame more for it to be on the glass.
       there = set && store.stagePresent()?.has(HERO) === true ? there + 1 : 0;
-      const goes = mayRun(ms, t.still, there > 1);
-      if (goes) setAt("back");
-      return !goes;
+      const may = mayRun(ms, t.still, there > 1);
+      if (may) setAt("back");
+      return !may;
     });
+    // It runs, and is heard, from when its first frame is on the glass (seen-first.ts), and the line at the picture's foot with it.
+    let stop = at === "back" ? seenFirst(notBegun(), () => (stop = goes())) : goes();
     // A press anywhere ends it, and does what it does besides: the buttons stand there from the first moment.
     const ends = (): void => setAt("halted");
     for (const e of ["pointerdown", "keydown"] as const) window.addEventListener(e, ends, true);
