@@ -51,7 +51,8 @@ export function CaseBand(props: { readonly m: EncounterModel; readonly preview: 
   const fx = fxOf(store);
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const { enc, pv, layout, obs } = props.m;
-  const band = bandOf(enc, { shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
+  const kase = store.game.content.cases[enc.case.id];
+  const band = bandOf(enc, { fights: kase?.tier === "normal" && kase.shut !== true, shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
   return (
     <>
       {/* The strip the panel and its tabs stand in: no drawing of its own (the band stands on the picture). */}
@@ -505,5 +506,5 @@ function Reward(props: { readonly reward: Tile["reward"][number]; readonly u: nu
 
 function FistTile(props: { readonly fist: NonNullable<Band["fist"]>; readonly u: number; readonly reduced: boolean }) {
   const tip = useTip(props.fist.tip, { reduced: props.reduced });
-  return <Fist standing={props.fist.standing} sets={props.fist.sets.length > 0} label={`${props.fist.tip.title}. ${props.fist.tip.line}`} scale={props.u} attrs={tip} />;
+  return <Fist barred={props.fist.waits} standing={props.fist.standing} sets={props.fist.sets.length > 0} label={`${props.fist.tip.title}. ${props.fist.tip.line}`} scale={props.u} attrs={tip} />;
 }

@@ -277,6 +277,23 @@ function EmptySlot(props: { readonly i: number; readonly r: Rect; readonly close
   );
 }
 
+type WildRow = { readonly is: "comes" | "near" | "rest"; readonly n: number; readonly tip: TipWords; readonly attrs: Readonly<Record<`data-${string}`, string | number | undefined>> };
+
+/**
+ * What this turn has of the different symbols that make a wild (rule 26): it stands under the slots from the turn's first
+ * moment, empty, fills with each card spent, a struck symbol of its own too, and is empty again the next turn. Regression
+ * (a player's first half hour, 2026-12-23): nothing showed that the four have to come in one turn, and for a whole fight he
+ * waited for those of the turns before. On a phone, where it lies over the room, it comes with the first card.
+ */
+export function wildRow(w: { readonly comes: number; readonly near: { readonly card: number; readonly wilds: number; readonly name: string } | null; readonly kinds: ReadonlySet<SymId>; /** Two that fit nothing give the wild, and say so themselves. */ readonly floor: boolean; readonly rule: { readonly threshold: number; readonly wilds: number; readonly allFive: number }; readonly floorRule: { readonly minSpent: number; readonly wilds: number } | null; readonly phone: boolean }): WildRow | null {
+  const { comes, near, kinds, rule } = w;
+  if (comes > 0) return { is: "comes", n: comes, tip: { page: "t:hunch", title: `+${comes} wild`, line: `You spent ${kinds.size} different symbols (${[...kinds].join(", ")}), so you get ${comes} wild.` }, attrs: { "data-hunch": comes } };
+  if (near !== null) return { is: "near", n: near.wilds, tip: { page: "t:hunch", title: "One card from a wild", line: `Spend ${near.name} too and you get ${near.wilds} wild.` }, attrs: { "data-hunch-near": near.card } };
+  if (w.floor || (w.phone && kinds.size === 0)) return null;
+  const bad = w.floorRule === null ? "" : ` ${w.floorRule.minSpent === 2 ? "Two" : w.floorRule.minSpent} cards that fit nothing give you ${w.floorRule.wilds} too.`;
+  return { is: "rest", n: rule.wilds, tip: { page: "t:hunch", title: `${kinds.size} of ${rule.threshold} for a wild`, line: `${rule.threshold} different symbols spent in one turn give you ${rule.wilds} wild, all five give ${rule.allFive}.${bad}` }, attrs: { "data-hunch-has": kinds.size } };
+}
+
 export function SpendClip(props: { readonly m: EncounterModel; readonly plan: EndTurnPlan | null; readonly after: PlayAfter | null; readonly reduced: boolean }) {
   const store = useStore();
   const snap = useSnap();
@@ -324,6 +341,8 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const sym = Math.max(16, 22 * u);
   // Rule 29: the wilds a step takes of those a bad hand gives are a gain; those that go nowhere are in the held or lost chip with the rest.
   const floorLands = s?.floorPlaced ?? 0;
+  const { tuning } = store.game.content;
+  const wild = wildRow({ comes: s?.hunch ?? 0, near: near === null ? null : { ...near, name: m.faceOf(near.card)!.name }, kinds, floor: floorLands > 0, rule: tuning.hunch, floorRule: enc.floorOff ? null : tuning.floor, phone: layout.phone === true });
   const last = slots[slots.length - 1];
   const rowsTop = last === undefined ? layout.clip.y + 8 : last.y + last.h + 6 * u;
   // On the phone the clip is one row beside END TURN: what it holds, gains and loses stands over it, from its foot up.
@@ -394,26 +413,13 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
             <PoolSyms pool={lost} size={sym} struck />
           </Part>
         )}
-        {s !== null && s.hunch > 0 && (
-          // Rule 26 as the engine fired it: the kinds spent, and the wilds they give.
-          <Part tip={{ page: "t:hunch", title: `+${s.hunch} wild`, line: `You spent ${kinds.size} different symbols (${[...kinds].join(", ")}), so you get ${s.hunch} wild.` }} reduced={reduced} family="case" u={u} attrs={{ "data-hunch": s.hunch }}>
+        {wild !== null && (
+          <Part key="wild" tip={wild.tip} reduced={reduced} u={u} {...(wild.is === "rest" ? {} : { family: wild.is === "comes" ? ("case" as const) : ("board" as const) })} attrs={wild.attrs} style={wild.is === "near" ? { borderStyle: "dashed" } : wild.is === "rest" ? { padding: `${3 * u}px 0`, color: "var(--on-paper)" } : {}}>
             {KINDS.map((k) => (
-              <Sym key={k} name={k as SymbolName} size={Math.max(14, 16 * u)} style={{ color: "var(--glyph)", opacity: kinds.has(k) ? 1 : 0.3 }} />
+              <Sym key={k} name={k as SymbolName} size={Math.max(14, 16 * u)} style={{ transition: "opacity 160ms", ...(wild.is === "comes" ? { color: "var(--glyph)" } : {}), opacity: kinds.has(k) ? 1 : wild.is === "near" && adds.has(k) ? 0.75 : wild.is === "comes" ? 0.3 : 0.25, ...(wild.is === "near" && adds.has(k) && !kinds.has(k) ? { outline: "1.5px dashed currentColor", outlineOffset: 1, borderRadius: 3 } : {}) }} />
             ))}
-            <span data-preview="true" style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: 2 }}>
-              +{s.hunch}
-              <Sym name="wild" size={sym} />
-            </span>
-          </Part>
-        )}
-        {near !== null && (
-          // One card short of a Hunch, and the hand holds it: the kinds staged, those it would add ringed, and the wilds waiting.
-          <Part tip={{ page: "t:hunch", title: "One card from a wild", line: `Spend ${m.faceOf(near.card)!.name} too and you get ${near.wilds} wild.` }} reduced={reduced} family="board" u={u} attrs={{ "data-hunch-near": near.card }} style={{ borderStyle: "dashed" }}>
-            {KINDS.map((k) => (
-              <Sym key={k} name={k as SymbolName} size={Math.max(14, 16 * u)} style={{ opacity: kinds.has(k) ? 1 : adds.has(k) ? 0.75 : 0.25, ...(adds.has(k) && !kinds.has(k) ? { outline: "1.5px dashed currentColor", outlineOffset: 1, borderRadius: 3 } : {}) }} />
-            ))}
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: 2, opacity: 0.6 }}>
-              +{near.wilds}
+            <span data-preview={wild.is === "comes" ? "true" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: 2, opacity: wild.is === "comes" ? 1 : wild.is === "near" ? 0.6 : 0.25 }}>
+              +{wild.n}
               <Sym name="wild" size={sym} />
             </span>
           </Part>

@@ -159,14 +159,13 @@ export const HUB_CSS = `
 @keyframes pin-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--spot) 90%, transparent); } 100% { box-shadow: 0 0 0 22px color-mix(in srgb, var(--spot) 0%, transparent); } }
 .pin .pencil-ring { position: absolute; inset: -11px; pointer-events: none; }
 .pin .lemon { position: absolute; right: -10px; top: -10px; }
-.pin-tag { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 4px); display: flex; gap: 2px; align-items: center; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 1px 4px; white-space: nowrap; pointer-events: none; }
+.pin-tag { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 4px); display: flex; gap: 2px; align-items: center; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 1px 4px; white-space: nowrap; }
 /* The kind of lead, under its tag's symbols and inside the tag's own box. */
 .pin-tag[data-kind="true"] { padding-bottom: 17px; }
 .pin-job { position: absolute; left: 0; right: 0; bottom: 1px; text-align: center; color: var(--mark); font-family: var(--font-display); font-size: 14.5px; line-height: 1; text-transform: uppercase; letter-spacing: var(--track-display); }
-.pin-tag .day-pips { gap: 2px; }
-/* On a phone a pin's tag takes the finger as its pin does: a tap opens the card, a hold on a fact reads it (LN496). */
-[data-form="phone"] .pin-tag { pointer-events: auto; }
-/* A lead's last day: its one dot red (run/style.ts) and the tag's corner curled, a page about to come off (W8). */
+/* A pin's tag takes the press as its pin does, and each of its marks says itself under the pointer or a held finger (LN496). */
+.pin-tag .by-day { margin: 1px; }
+/* A lead's last day: its leaf lit (run/style.ts) and the tag's corner curled, a page about to come off (W8). */
 .pin[data-last-day="true"] .pin-tag { padding-right: 13px; clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 0 100%); }
 .pin[data-last-day="true"] .pin-tag::after { content: ""; position: absolute; right: 0; top: 0; width: 11px; height: 11px; background: linear-gradient(to bottom left, transparent 50%, color-mix(in srgb, var(--on-paper) 30%, var(--paper)) 50%); box-shadow: -1px 1px 1px color-mix(in srgb, var(--ink) 50%, transparent); }
 .building { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; }
@@ -175,6 +174,7 @@ export const HUB_CSS = `
 .building .sign:disabled { opacity: 0.55; cursor: default; }
 .building[data-dark="true"] .sign { filter: brightness(0.5); }
 .day-line-map { position: absolute; display: flex; gap: 12px; align-items: center; background: color-mix(in srgb, var(--ink) 78%, transparent); padding: 4px 10px; font-family: var(--font-type); font-size: var(--fs-sm); }
+.days-off .fact[data-goes] { background: var(--paper); padding: 1px 6px; }
 .ahead-face { position: absolute; display: flex; gap: 8px; align-items: center; }
 .ahead-name { background: color-mix(in srgb, var(--ink) 82%, transparent); padding: 3px 8px; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: 0.06em; text-transform: uppercase; width: max-content; box-sizing: border-box; line-height: 1.2; text-align: right; }
 [data-form="phone"] .ahead-name { font-size: 11px; padding: 2px 5px; }

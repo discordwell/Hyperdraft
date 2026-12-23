@@ -155,15 +155,12 @@ export const RUN_CSS = `
 .pay-or { display: inline-block; width: 2px; height: 18px; background: var(--ink); transform: skewX(-18deg); margin: 0 3px; }
 .hint-disc { display: inline-flex; flex: none; }
 .hint-disc .fact { width: 30px; height: 30px; justify-content: center; border-radius: 50%; background: var(--spot); color: var(--on-spot); --cut: var(--spot); border: var(--stroke-hair) solid var(--ink); }
-.day-pips { display: inline-flex; gap: 3px; }
-.day-pip { width: 9px; height: 9px; border-radius: 50%; background: var(--on-paper); }
-.day-pips[data-many="true"] { gap: 2px; }
-.day-pips[data-many="true"] .day-pip { width: 7px; height: 7px; }
-.day-pips[data-last="true"] .day-pip { background: var(--mark); }
-.by-day { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 1.6em; padding: 0.1em 0.3em; border: 2.5px solid var(--mark); border-radius: 0.65em; font-family: var(--font-display); font-size: 15px; line-height: 1; white-space: nowrap; }
-.by-day[data-last="true"] { background: var(--spot); color: var(--on-spot); }
+/* A day of the calendar, bound at its top: the last a lead is open. Lit as today's cell on the map's row of days. */
+.by-day { position: relative; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 1.5em; padding: 0.14em 0.28em 0.08em; border: 1.5px solid currentColor; border-top-width: 5px; font-family: var(--font-display); font-size: 15px; line-height: 1; white-space: nowrap; }
+.by-day[data-last="true"] { background: var(--spot); }
+.by-day[data-must-by="true"] { outline: 2.5px solid var(--mark); outline-offset: 1px; border-radius: 2px; }
+.by-day:focus-visible { outline: 2px solid var(--on-paper); outline-offset: 2px; }
 .lead-shut { font-family: var(--font-body); font-size: 15px; line-height: 1.25; }
-.day-pips:focus-visible { outline: 2px solid var(--on-paper); outline-offset: 2px; }
 .lead-foot { flex: none; display: flex; align-items: center; gap: 8px; }
 .lead-foot:empty { display: none; }
 .lead-go { flex: 1; min-width: 0; display: flex; gap: 6px; }
@@ -647,8 +644,6 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .lead-pays[data-ways="true"] :is(.pay, .pay-gets) { column-gap: 4px; }
 [data-form="phone"] :is(.pay-says, .pay-more) { font-size: 12px; line-height: 1.1; }
 [data-form="phone"] .lead-when { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; flex: none; width: 46px; }
-[data-form="phone"] .lead-when .day-pips { gap: 2px; }
-[data-form="phone"] .lead-when .day-pip { width: 7px; height: 7px; }
 [data-form="phone"] .lead-when .hint-disc { flex: 1 0 100%; justify-content: center; }
 [data-form="phone"] .lead-when .hint-disc .fact { width: 28px; height: 28px; }
 [data-form="phone"] .lead-when .lead-fate { gap: 3px; margin-left: 0; }
