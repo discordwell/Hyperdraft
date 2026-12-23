@@ -8,17 +8,15 @@ import { his } from '../her/his.js'
 import { lain } from '../her/wreck.js'
 import { clamp, lerp, rnd, smooth } from '../pieces/hulls.js'
 import { FLAT, INK, vec } from '../pieces/palette.js'
+import { place as stop } from '../pieces/places.js'
 import { rock } from '../pieces/rock.js'
-import { discOf, flat, hang, seat, world } from '../pieces/worlds.js'
+import { discOf, flat, hang, seat, stars, world } from '../pieces/worlds.js'
 import { beside, between as on, stands } from './flight.js'
 
 const STEP = 420, LANES = { 4: 720 }, PITCH = 1.0, HALF = 160 // units from stop to stop, and from the middle to the outer lane where that is not 540; how steeply the eye looks down; half of her length and a little
 const MASS = [1500, 2600, 760], ROCKS = [110, 150, 70], HIM = 0.9, LAST = 1.25, BESIDE = 104, CLEAR = 96 // act by act: how large what she goes toward is, and how many rocks drift there; how large he is, and whoever holds the end; how far from her way one lies whom she has broken; how far from a stop its courses begin
+const FADES = 0.3 // seconds the place she leaves is still there: ./road.css takes it away in them
 const slowly = (q) => { q = clamp(q); return q * q * q * (q * (6 * q - 15) + 10) }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
-
-/** Empty space and its stars, behind everything. */
-const stars = () => { const m = new T.Mesh(new T.PlaneGeometry(2, 2), flat('stars', 'void main(){ gl_Position = vec4(position.xy, 1.0, 1.0); }', `uniform float uDots; float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
-  void main(){ vec2 q = gl_FragCoord.xy/(uDots*46.0), i = floor(q); float h = hash(i), r = h > 0.93 ? 1.5 : 0.9; vec2 o = (fract(q) - 0.5 - 0.7*(vec2(hash(i + 3.1), hash(i + 9.7)) - 0.5))*46.0; gl_FragColor = vec4(mix(${vec(INK.space)}, ${vec(INK.star)}, step(0.60, h)*(h > 0.93 ? 0.95 : 0.45)*smoothstep(r + 0.5, r - 0.5, length(o))), 1.0); }`, { uniforms: { uDots: { value: 1 } }, with: { depthTest: false, depthWrite: false } })); m.renderOrder = -90; m.frustumCulled = false; return m }
 
 /** A stone turns in its own time and about its own axis, the small ones quicker. (The Mac's list, 2026-12-23: "For 12 s not one point changes. Then: Rocks turn, engines breathe, signals pulse.") */
 const TURNS = `uniform float uT; vec3 turned(vec3 p, float i, float rate){ vec3 k = normalize(sin(vec3(i*1.7, i*2.9 + 1.0, i*4.3 + 2.0))); float a = uT*rate*(0.6 + 0.8*fract(i*0.618)); return p*cos(a) + cross(k, p)*sin(a) + k*dot(k, p)*(1.0 - cos(a)); }`
@@ -123,8 +121,9 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
   function dives(stop, near) { lands(); const [x, z] = place(...stop); dive = { stop, near, at: [x, z], page: px([x, z]), he: who.find((q) => q.at === stop[0] && q.lane === stop[1]), k: 0 } }
   /** The eye has the whole map, and everything lies where it lies there. */
   function lands() { const there = dive?.back?.there; dive = null; planet.position.copy(ground); planet.scale.setScalar(1); planet.updateMatrixWorld(true); far.dark = 0; net.u.uSeen.value = grows.u.uSeen.value = 1; stand(eye); map.copy(cam); disc = discOf(far, cam); waits(); aim(); there?.() }
+  let held = null // a place that is seen on the lower part of the page while she lies there: ../pieces/places.js
   let play = null // something of the page that goes by the clock of the space: { seconds, each, end, t0 }
-  const rests = () => !stale && !moves()
+  const rests = () => !stale && !moves() && !held?.moves
   const self = {
     fit, px: (at, lane, x = 0) => { const [a, z] = place(at, lane); return px([a + x, z], 0, map) }, /** How long a captain's ship is on the page. */ get him() { const x = HALF * small * (phone ? 1.2 : 1), z = place(1, 0); return px([z[0] + x, z[1]], 0, map)[0] - px([z[0] - x, z[1]], 0, map)[0] }, get gone() { return gone }, get still() { return rests() && !play },
     /** A picture for a card is taken meanwhile: everybody who is put away for the chart is there again as long as that takes. */
@@ -149,9 +148,11 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
     /** The eye has all of the map. */
     get whole() { return !dive },
     /** How she is seen now, for the fight that comes next. */
-    get near() { const [x, y] = px([her.at0.x, her.at0.z]); return { x, y, far: Math.hypot(cam.position.y, Math.cos(PITCH) * cam.position.y / Math.sin(PITCH)), pitch: PITCH } }, shot() { ship.frame(cam, clock); space.render(cam) },
+    get near() { const [x, y] = px([her.at0.x, her.at0.z]); return { x, y, far: Math.hypot(cam.position.y, Math.cos(PITCH) * cam.position.y / Math.sin(PITCH)), pitch: PITCH } }, shot() { ship.frame(cam, clock); space.render(cam); held?.frame(0, clock) },
     /** each is told the seconds that have gone by, picture for picture; after so many of them, end. One at a time. */
     plays(seconds, each, end) { play = { seconds, each, end, t0: null } }, stops() { play = null },
+    /** The place she has come to is seen on the lower part of the page: key, which one; kind and here as ../pieces/places.js has them. Null where there is none to see. */
+    holds(key, kind, here) { if (held?.key !== key) { held?.leave(); held = key ? stop(R, kind, here, { act, calm }) : null; if (held) held.key = key; stale = true } return held }, get held() { return held },
     /** Whatever goes on is over. */
     now() { if (goes) { const [x, z] = goes.f(1); put(x, z, wayOf(goes.f, 1)); goes = null; grows.u.uRun.value = 1 } else if (dive?.back) put(...dive.at, dive.back.turn); lands(); stale = true },
     frame(dt, time) {
@@ -164,9 +165,9 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
       } else if (dive?.back) { const { t0, seconds, turn } = dive.back, q = clamp((clock - (dive.back.t0 ??= clock)) / seconds), k = 1 - slowly(q); put(...dive.at, turn + wrap((dive.near.turn ?? turn) - turn) * k); comes(k); if (q >= 1) lands() }
       if (!moves() && !calm) her.at0.burn = 0.10 + 0.07 * Math.sin(clock * 1.25) // from so high one does not see into her engines: what burns there while she waits comes a little out of them
       for (const o of scene.children) if (o.visible && !o.isLight && !hers.has(o)) { o.visible = false; away.add(o) }
-      ship.frame(cam, clock); space.render(cam); if (!self.seen) { self.seen = true; shows() } // the marks wait for the space they stand in
+      ship.frame(cam, clock); space.render(cam); if (!moves() || clock - (goes?.t0 ?? 0) < FADES) held?.frame(dt, clock); if (!self.seen) { self.seen = true; shows() } // the marks wait for the space they stand in
     },
-    leave() { gone = true; for (const o of away) o.visible = true; all.removeFromParent(); all.traverse((o) => { o.geometry?.dispose(); o.material?.dispose() }); scene.background = was.back; put(was.x, was.z, was.turn); cam.near = was.near; cam.far = was.far },
+    leave() { gone = true; held?.leave(); held = null; for (const o of away) o.visible = true; all.removeFromParent(); all.traverse((o) => { o.geometry?.dispose(); o.material?.dispose() }); scene.background = was.back; put(was.x, was.z, was.turn); cam.near = was.near; cam.far = was.far },
   }
   return self
 }
