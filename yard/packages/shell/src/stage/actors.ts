@@ -9,6 +9,7 @@
 
 import type { Texture } from "pixi.js";
 import { ColorMatrixFilter, Container, Graphics, Mesh, MeshPlane, Sprite, Texture as PixiTexture } from "pixi.js";
+import { again } from "../art/again.ts";
 import { hasCome, quiet } from "../art/coming.ts";
 import type { ArtTable, StageFigure, StageTable } from "../game.ts";
 import type { Rig } from "./director.ts";
@@ -31,7 +32,7 @@ export type PoseArt = Measured & {
 
 const caches = new WeakMap<ArtTable, Map<string, Promise<PoseArt | null>>>();
 
-/** A pose's drawing for a figure, through the art table: its picture, else its stand-in. Loaded once a table. */
+/** A pose's drawing for a figure, through the art table: its picture, else its stand-in. Loaded once a table; null where it did not come, and then loaded anew by the next to ask. */
 export function loadPose(art: ArtTable, key: string, pose: string, faces?: StageFigure["faces"]): Promise<PoseArt | null> {
   return loadDrawing(art, key, pose, art.figure(key, pose), faces);
 }
@@ -54,7 +55,10 @@ function loadDrawing(art: ArtTable, key: string, pose: string, url: string | nul
     const src = url ?? svgUrl(art.standIn(key)(STAND_IN_BOX));
     p = raster(src, undefined, mirrored)
       .then((c): PoseArt => ({ ...measure(c), texture: PixiTexture.from(c), status: url === null ? "standin" : "picture" }))
-      .catch(() => null);
+      .catch(() => {
+        caches.get(art)?.delete(id);
+        return null;
+      });
     cache.set(id, p);
   }
   return p;
@@ -156,6 +160,8 @@ export class ActorView {
   /** The size the rings were last drawn at. */
   private ringsAt = "";
   private loading = "";
+  /** The pictures of it that did not come and are asked for again, each with the way to give it up. */
+  private readonly asks: (() => void)[] = [];
   /** Whether every picture of the figure being loaded has landed or failed. */
   private landed = false;
   /** Whether a frame was laid out before its picture was here: it walks in once it is (app.ts). */
@@ -173,14 +179,16 @@ export class ActorView {
   }
 
   /**
-   * Loads every pose of the figure once, so a swap mid-move never waits. Returns the loads it starts (none when the
-   * figure is already loading), so the stage draws again as each lands. Its idle first: until that is here its stand-in
-   * stands in the figure's place, as tall. Its other poses are asked for once the page waits for no picture, so on a
-   * slow line no blow's drawing holds back a figure, a card or the place itself.
+   * Loads every pose of the figure once, so a swap mid-move never waits, and hands each load it starts to `track`, so the
+   * stage draws again as it lands. Its idle first: until that is here its stand-in stands in the figure's place, as tall.
+   * Its other poses are asked for once the page waits for no picture, so on a slow line no blow's drawing holds back a
+   * figure, a card or the place itself. One that does not come is asked for again (art/again.ts), and the figure is drawn
+   * without it until it has.
    */
-  load(art: ArtTable, key: string, poses: readonly string[], faces: StageFigure["faces"]): readonly Promise<void>[] {
+  load(art: ArtTable, key: string, poses: readonly string[], faces: StageFigure["faces"], track: (load: Promise<void>) => void): void {
     const id = turnsAbout(art, key, faces) ? `${key}|mirrored` : key;
-    if (this.loading === id) return [];
+    if (this.loading === id) return;
+    this.askNoMore();
     this.loading = id;
     this.arts.clear();
     this.idle = null;
@@ -191,32 +199,41 @@ export class ActorView {
       return url === null || hasCome(url);
     };
     const idle = poses[0] ?? "idle";
-    const first = loadPose(art, key, idle, faces).then((a) => {
-      if (a === null || !mine()) return;
-      this.arts.set(idle, a);
-      this.idle = a;
-    });
-    const until = here(idle)
-      ? []
-      : [
-          loadStandIn(art, key).then((a) => {
-            if (a !== null && mine() && !this.arts.has(idle)) this.idle = a;
-          }),
-        ];
+    const standIn = async (): Promise<void> => {
+      const a = await loadStandIn(art, key);
+      if (a !== null && mine() && !this.arts.has(idle)) this.idle = a;
+    };
+    const get = async (pose: string): Promise<void> => {
+      const a = await loadPose(art, key, pose, faces);
+      if (!mine()) return;
+      if (a !== null) {
+        this.arts.set(pose, a);
+        if (pose === idle) this.idle = a;
+        return;
+      }
+      const url = art.figure(key, pose);
+      if (url !== null) this.asks.push(again(url, () => track(get(pose))));
+      if (pose === idle) await standIn();
+    };
+    const first = get(idle);
+    const until = here(idle) ? [] : [standIn()];
     const others = poses.slice(1).map(async (pose) => {
       if (!here(pose)) {
         await first;
         await quiet();
       }
-      if (!mine()) return;
-      const a = await loadPose(art, key, pose, faces);
-      if (a !== null && mine()) this.arts.set(pose, a);
+      if (mine()) await get(pose);
     });
     // Neither its picture nor its stand-in will come once both have been asked for and neither is here.
     void Promise.all([...until, first]).then(() => {
       if (mine()) this.landed = true;
     });
-    return [...until, first, ...others];
+    for (const p of [...until, first, ...others]) track(p);
+  }
+
+  /** Gives up asking again for the pictures that did not come. */
+  private askNoMore(): void {
+    for (const stop of this.asks.splice(0)) stop();
   }
 
   /** Whether the figure is drawn where it stands: its idle's picture is here, or none of its pictures will come. */
@@ -615,8 +632,14 @@ export class ActorView {
     return { x: s.x + (art.left - art.feetX) * k * s.sx, y: s.y + (art.top - art.bottom) * k * s.sy - up, w: (art.right - art.left) * k * s.sx, h: h + up };
   }
 
-  destroy(): void {
+  /** Its stage goes, or the figure alone (`destroy`): nothing more is loaded for it. */
+  leave(): void {
     this.destroyed = true;
+    this.askNoMore();
+  }
+
+  destroy(): void {
+    this.leave();
     this.floor.destroy({ children: true });
     this.root.destroy({ children: true });
   }
