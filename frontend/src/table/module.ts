@@ -153,8 +153,6 @@ export interface GameModule<B extends Board = Board> {
   emptyDeck?: string;
   /** Running out of cards costs nothing here: a deck that runs low says so without alarm. */
   calmDeck?: boolean;
-  /** The one rule of the game that people forget, in a few words: it stands by the button that ends the turn. Null: not now. */
-  reminder?: string | ((board: B) => string | null);
   /** The game has a wiki page (`/draft/<id>/wiki`). */
   wiki?: boolean;
 
@@ -232,6 +230,9 @@ export interface GameModule<B extends Board = Board> {
   /** The only thing that what is held can do: what the menu says of it, with its words. It was touched and is read there, so one
    * press more does it, on a phone too. Default: as every way, which a finger points out first. */
   lone?: (move: Move, board: B) => ReactNode | undefined;
+  /** Of a thing that can do nothing now, and for another reason in each of its ways: the one that is said when it is touched, short, for it
+   * stands there alone. Held, it is read with all of them. Default: each way with its reason, a line each. */
+  refusal?: (own: readonly Move[]) => string;
   /** What several of the ways to make a move have in common: they stand together under it, and it is said once. */
   modeGroup?: (move: Move, board: B) => string | undefined;
 

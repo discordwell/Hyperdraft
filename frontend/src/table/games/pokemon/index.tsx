@@ -15,7 +15,7 @@ import { PokemonHand } from './Hand';
 import { Lands } from './Lands';
 import { fallen, lays, worth } from './lay';
 import lesson from './lesson.json';
-import { Mon, Scan, abilityAimed, ready } from './Mon';
+import { Mon, Scan, abilityAimed } from './Mon';
 import { lateOf, Stir } from './Meadow';
 import { decksAhead } from './pictures';
 import { still } from './strikes';
@@ -263,17 +263,6 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
   }
 }
 
-/** Over "End turn": what an attack would cut off, or what is still left undone. */
-function reminder(board: PokemonBoard): string | null {
-  const { you, cards } = board;
-  const active = you.active ? cards[you.active] : undefined;
-  const attacks = active?.attacks?.filter(ready) ?? [];
-  const energy = !you.energy_attached_this_turn && you.hand.some((id) => cards[id]?.kind === 'Energy');
-  if (attacks.some((a) => !a.nothing)) return energy ? 'Energy first, then attack' : 'Attack to end your turn';
-  if (energy) return 'No Energy attached yet';
-  return attacks[0]?.nothing ?? null;
-}
-
 const Show = ({ cards, children, place = '' }: { cards: [string, string][]; children?: ReactNode; place?: string }) => (
   <div className="pk-intro">
     <Scenery name={place} />
@@ -312,7 +301,6 @@ export default defineGame<PokemonBoard>({
     terms: [(card.prizes ?? 1) > 1 ? 'ex' : '', card.tera ? 'Tera' : '', card.ace_spec ? 'ACE SPEC' : ''].filter(Boolean),
   }),
   heavy: (card) => (card?.hp ? Math.min(1, card.hp / 330) : 0.15), // a grown Pokémon goes down harder than a small one, and a card of paper hardly
-  reminder,
   lesson,
   greets: true, // what is won stands under the Prize cards the first time, and the rest is said over the big button
   intro: [

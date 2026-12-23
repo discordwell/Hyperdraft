@@ -330,9 +330,6 @@
 .hs-controls .t-undo[aria-disabled] { filter: grayscale(.8) brightness(.8); opacity: .75; }
 .hs-controls .t-undo small { font-size: max(11px, calc(12.5 * var(--u))); }
 
-/* What is easily forgotten is cut into the same stone, under the word: no box of its own. */
-.t-table[data-game=hearthstone] .hs-controls .t-reminder { position: static; display: block; width: auto; max-width: none; margin-top: calc(1 * var(--u)); padding: 0; background: none; font: 700 max(12.5px, calc(16.5 * var(--u))) / 1 var(--t-display); text-align: center; text-wrap: balance; color: #7c2207; text-shadow: 0 1px 0 rgb(255 248 230 / .5); }
-.hs-controls .t-end:has(.t-reminder) { flex-direction: column; justify-content: center; gap: calc(2 * var(--u)); padding-inline: 3px; padding-block: calc(5 * var(--u)) calc(6 * var(--u)); }
 
 /* ---- said on the iron between the rows */
 .hs-ask { left: 50%; top: calc(38 * var(--u)); z-index: 12; display: flex; align-items: center; gap: 14px; max-width: 94%; translate: -50% -50%; padding: 9px 10px 9px 20px; background: var(--stone); color: var(--carved); text-shadow: var(--cut); font: 700 24px / 1.1 var(--t-display); box-shadow: var(--hewn); border-radius: 3px; }
@@ -407,7 +404,6 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 .hs[data-phone] .hs-disc { width: calc(96 * var(--u)); height: calc(96 * var(--u)); right: calc(2 * var(--u)); top: auto; bottom: calc(4 * var(--u)); }
 .hs[data-phone] .hs-controls .t-end { width: calc(100 * var(--u)); right: 0; bottom: calc(6 * var(--u)); min-height: 44px; font-size: 19px; }
 .hs[data-phone] .hs-controls .t-end::before { height: calc(100 * var(--u)); }
-.hs[data-phone] .hs-controls .t-reminder { font-size: 12.5px; line-height: 1.02; }
 .hs[data-phone] .hs-controls .t-undo { left: calc(4 * var(--u)); bottom: calc(6 * var(--u)); width: calc(76 * var(--u)); min-height: 44px; font-size: 17px; }
 .hs[data-phone] .hs-unsure { top: calc(172 * var(--u)); font-size: 13px; }
 /* Beside the enemy hero, whose life and what it would be stay in sight, and over none of what can be aimed at. */

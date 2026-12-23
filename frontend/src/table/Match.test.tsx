@@ -646,6 +646,22 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['roar']));
   });
 
+  // It lay for four seconds over two creatures, and over the card's own sheet when that was opened meanwhile (critic-6a, Nine Fires, 2026-12-23).
+  it('why a card cannot be played is one short line where its game says which, and goes with the next touch', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, refusal: (own) => own[0].why_not! });
+    first = page([step(0, board())], { moves: [...MOVES, move('burn', { kind: 'burn', label: 'Burn Rock', source: 'rock', why_not: 'You burned one' })] });
+    await sit();
+    const rock = screen.getByLabelText('Rock'), said = () => document.querySelector('.t-note')?.textContent;
+    under(rock);
+    point('pointerdown', rock, 5, 5, 'touch');
+    point('pointerup', rock, 5, 5, 'touch');
+    expect(said()).toBe('Needs 3 mana');
+    const field = screen.getByLabelText('Your field');
+    under(field);
+    point('pointerdown', field, 200, 5, 'touch');
+    expect(said()).toBeUndefined();
+  });
+
   it('a card that cannot be used, dragged onto one of yours, leaves that one alone', async () => {
     const cards = { ...board().cards, cub: { name: 'Cub' } };
     first = page([step(0, board({ you: { hand: ['bolt', 'rock'], units: ['cub'] }, cards }))], { moves: [...MOVES, move('cub-imp', { source: 'cub', targets: ['imp'] })] });
