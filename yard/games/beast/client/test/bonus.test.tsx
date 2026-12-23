@@ -78,7 +78,8 @@ describe("a room's bonus on the fight page", () => {
     const step = stepIn("tenant")!;
     expect(step).toMatchObject({ name: "Stay for tea", now: "open" });
     const markup = page(fight("tenant"), form === undefined ? undefined : { w: 844, h: 390 }, form);
-    expect(/data-met-line="bonus"[^>]*>(?:<[^>]*>)*([^<]+)/.exec(markup)?.[1]).toBe(html(`Bonus: ${stepSays(step)}`));
+    // A long one in two rows: what it asks, and what it pays.
+    expect(/data-met-line="bonus"[^>]*>(?:<[^>]*>)*([^<]+)/.exec(markup)?.[1]).toBe(html(`Bonus: ${stepSays(step)}`).replace(". It pays", ".\nIt pays"));
     // It stands by no sign of its own beside him.
     expect(markup).not.toContain("data-step=");
   });

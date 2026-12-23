@@ -73,8 +73,8 @@ export function bonusOf(step: CageView["step"], paid: boolean): readonly MetLine
 export const cardsNow = (turn: number, hand: readonly { readonly uid: unknown }[]): string => `${turn}:${hand.map((c) => String(c.uid)).join()}`;
 
 type Foot = { readonly x: number; readonly y: number };
-/** The longest a line is in one row, in its letters' own size. */
-const ROW = 38;
+/** The longest a line is in one row, and about how wide a letter is, in its letters' own size. */
+const ROW = 34, LETTER = 0.47;
 /** `cards`: what changes with each card he plays (`cardsNow`). `foot`: the middle of a line's lower edge, by what it stands under; null where that is not on the page. `room`: what it stays inside of, across. `waits`: a door is on its way, and nothing is said until it is told. */
 export function MetLines(props: { readonly lines: readonly MetLine[]; readonly waits?: boolean; readonly cards: string; readonly foot: (under: number | null) => Foot | null; readonly room: { readonly x: number; readonly w: number }; readonly px: number }) {
   const store = useStore(), kept = store.deviceStore(), ns = store.game.ns;
@@ -101,15 +101,15 @@ export function MetLines(props: { readonly lines: readonly MetLine[]; readonly w
   return props.lines.map((l) => {
     const at = came.current.get(l.key) === props.cards ? props.foot(l.under) : null;
     if (at === null) return null;
-    // Its own width, about, so that it never hangs off the picture; a long one stands in two rows, as a caption does.
-    const wide = l.text.length * px * 0.54, rows = wide > Math.min(room.w * 0.9, ROW * px) ? 2 : 1;
-    const half = Math.min(room.w / 2, (rows === 1 ? wide : wide * 0.58) / 2 + px);
+    // Its own width, about, so that it never hangs off the picture; a long one has a row for each of its sentences.
+    const rows = l.text.length * LETTER > Math.min((room.w * 0.9) / px, ROW) ? l.text.split(/(?<=\.) (?=[A-Z])/) : [l.text];
+    const half = Math.min(room.w / 2, (Math.max(...rows.map((r) => r.length)) * px * LETTER) / 2 + px);
     const x = Math.min(room.x + room.w - half, Math.max(room.x + half, at.x));
     const y = Math.min(at.y, ...laid.filter((o) => Math.abs(o.x - x) < o.half + half).map((o) => o.top - 4));
-    laid.push({ x, half, top: y - px * (rows * 1.25 + 0.32) });
+    laid.push({ x, half, top: y - px * (rows.length * 1.25 + 0.32) });
     return (
-      <p key={l.key} {...{ [ATTR.caption]: "" }} data-met-line={l.key} style={{ position: "absolute", left: x, top: y, transform: "translate(-50%, -100%)", margin: 0, padding: `${px * 0.16}px ${px * 0.6}px`, borderRadius: "var(--radius)", background: "var(--caption, var(--ink))", color: "var(--on-caption, var(--paper))", fontSize: px, lineHeight: 1.25, ...(rows === 1 ? { whiteSpace: "nowrap" } : { width: 2 * half, boxSizing: "border-box", textAlign: "center", textWrap: "balance" }), pointerEvents: "none", zIndex: "var(--z-live)" }}>
-        <span data-words="line">{l.text}</span>
+      <p key={l.key} {...{ [ATTR.caption]: "" }} data-met-line={l.key} style={{ position: "absolute", left: x, top: y, transform: "translate(-50%, -100%)", margin: 0, padding: `${px * 0.16}px ${px * 0.6}px`, borderRadius: "var(--radius)", background: "var(--caption, var(--ink))", color: "var(--on-caption, var(--paper))", fontSize: px, lineHeight: 1.25, whiteSpace: "pre", textAlign: "center", pointerEvents: "none", zIndex: "var(--z-live)" }}>
+        <span data-words="line">{rows.join("\n")}</span>
       </p>
     );
   });
