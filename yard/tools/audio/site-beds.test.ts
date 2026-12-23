@@ -80,6 +80,20 @@ describe("the tracks of a game's build for the site", () => {
     expect(g.ran).toEqual(["build day"]);
   });
 
+  // Regression (the site, 2026-12-23): a bed with no download has no hash, the cache's own folder was read as its file, and
+  // three builds of a game that makes its music itself never reached the site.
+  it("are made too where the game makes one itself and there is nothing to download, after those that are", async () => {
+    const cache = testDir("yard-track-cache-");
+    const g = copy(["won", "day", "night"]);
+    const own: Bed = { ...bed("won"), licence: "made here", evidence: "", source: "", sha256: "" };
+    const t: AudioTable = { ...g.t, beds: [own, bed("day"), bed("night")] };
+    // The page's piece is cut from the day's: it needs that one whole.
+    const run: RunBuild = (cmd, cwd) => (cmd.at(-1) === "won" && !existsSync(join(t.bedDir!, "the-day.webm")) ? Promise.resolve({ code: 1, said: "no day to cut it from" }) : g.run(cmd, cwd));
+    expect([...(await makeBeds(t, g.dir, cache, run))]).toEqual([]);
+    expect(g.ran.at(-1)).toBe("build won");
+    expect(bedsLacking(t, t.bedDir!)).toEqual([]);
+  });
+
   it("are read in the build by their bytes: one built here that the client left out is lacking", () => {
     const g = copy(["day", "night"]);
     mkdirSync(g.t.bedDir!);
