@@ -1,0 +1,72 @@
+/** The sounds of a game: `games/<id>/sound.ts`, default export `{ … } satisfies Palette<YourBoard>`. Found and loaded when its page opens. */
+import type { Beat, Board, Step } from '../types';
+import type { Synth } from './synth';
+
+/** One sound: drawn once, offline, before it is needed. */
+export interface Voice {
+  /** How long is drawn, its ring included. */
+  ms: number;
+  /** dB under the loudest blow, by measured loudness and not by what `draw` happens to give: 0 the loudest, -8 a card laid
+   * down, -20 what the pointer does. Draw at any loudness. */
+  level: number;
+  /** Takes, each with its own seed, so that what is heard often is never twice the same. */
+  variants?: 1 | 2 | 3;
+  /** In one channel; `pan` of its cue says where it stands. */
+  draw(s: Synth): void;
+}
+
+/** The sound of a place: a loop without a seam, quiet enough to forget. */
+export interface Room {
+  /** One round. Rooms of the same length keep step with one another. */
+  seconds: number;
+  /** Drawn this much longer; what rings past the end is laid over the beginning. `air` and `hum` cross over in it. Default 3. */
+  tail?: number;
+  /** As a voice's, on the same scale: a room stands at -20 to -28. */
+  level: number;
+  /** In two channels: `s.from(pan, …)` puts things to the left and right. */
+  draw(s: Synth): void;
+}
+
+/** `after`: seconds from now; `gain`: dB more or less than its level (a big blow, a small one); `pan`: -1 left, 1 right. */
+export interface Cue {
+  voice: string;
+  after?: number;
+  gain?: number;
+  pan?: number;
+}
+
+/**
+ * The sounds the frame makes by itself. A game's voice of the same name takes that sound's place everywhere; every one may be
+ * missing. `graze`, `hit` and `slam` are one blow in three weights and `hurt` is what falls on the person: a game that has
+ * only `hit` is heard with it in all four, softer and louder.
+ */
+export const FRAME = [
+  'press', 'over', 'lift', 'aim', 'drop', 'back', 'refuse', // the hand: a button; the pointer comes onto a card; it is taken up; held over a place that takes it; let go there; it goes home unplayed; it may not
+  'play', 'draw', 'hit', 'graze', 'slam', 'hurt', 'blocked', 'block', 'heal', 'fall', // the table: a card is played, one is drawn, blows, a blow stopped, a guard put up, life given back, something dies
+  'end', 'turn', 'theirs', 'deal', 'begin', 'win', 'loss', // the match: you end your turn, yours begins, theirs begins, the opening hand, the start, the end
+] as const;
+export type FrameVoice = (typeof FRAME)[number];
+
+/** Where the person is: on the door, between the matches of a draft (`run`), in a match, at its end. */
+export type Place<B extends Board = Board> = { page: 'door' | 'run' } | { page: 'match'; board: B } | { page: 'end'; board: B; won: boolean | null };
+
+/** What has just happened: a move begins (`after` is the board it leads to), or the board has changed by a beat of it (`beat` is null when the move itself did it). */
+export interface Moment<B extends Board = Board> {
+  is: 'move' | 'beat';
+  step: Step<B>;
+  beat: Beat | null;
+  before: B;
+  after: B;
+  theirs: boolean;
+  /** What the frame would let be heard, by the names above: to add to, `[...m.usual, { voice: 'weld' }]`. */
+  usual: Cue[];
+}
+
+export interface Palette<B extends Board = Board> {
+  voices: Record<string, Voice>;
+  rooms: Record<string, Room>;
+  /** Which rooms are heard there, together. A room that stays in the list plays on without a break. */
+  room(at: Place<B>): string[];
+  /** What a move or a beat of it sounds like here. `undefined`: as the frame reads it (`usual`); `null`: nothing. */
+  hears?(m: Moment<B>): Cue[] | null | undefined;
+}
