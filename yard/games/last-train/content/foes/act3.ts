@@ -35,9 +35,12 @@ export const ACT3_FOES = {
   },
   // ---- the plain fights ----
   // The two move together, and each hits like a small foe while both stand. `mad` is more than twice what the other hits for,
-  // or felling one first would always be best and nothing would be asked. grown: 122, mad 4; 16, 14. small: 80; 8, 8
+  // or felling one first would always be best and nothing would be asked: at 24 a plain line that fells one first pays no more
+  // than one that drops them together (act3.test.ts). At 150 health and 30, a train that did fell one first paid a boss's
+  // price in an ordinary room, 49 health or more in one fight of ten (81 runs kept as Act 3 opens, on Hard, 2026-12-23).
+  // grown: 122, mad 4; 16, 14. small: 80; 8, 8
   coyote: {
-    name: "Coyote", role: "regular", hp: 150, data: { at: "aboard", mad: 30 }, apart: 0,
+    name: "Coyote", role: "regular", hp: 140, data: { at: "aboard", mad: 28 }, apart: 0,
     first: move("Leap Aboard", "bite", [word("board:rear"), hit(7)], 1),
     cycle: [move("Gnaw the Coupling", "bite", [onCar(11, "car:mine")], 2), move("Prime Cut", "bite", [word("board:hardest"), hit(11)], 2)],
   },
@@ -108,29 +111,32 @@ export const ACT3_FOES = {
   // He makes two moves each turn, a hard one and one that asks something: his hand on the brake for the lever, his hat for a
   // big turn kept a turn. Only the hard ones make him stronger. With two hard ones in a turn the same trains lost to him twice
   // as often and a strong one no more, and with one move a turn he acted less than Act 1's boss; so his order is even
-  // in both halves (players, 37 runs kept as they reached him, on Hard, 2026-12-23).
-  // His hits were settled over whole runs on Hard (120, 2026-12-23): from 50 and 43 he cost 28 health and ended 22 of 75
-  // fights, ten of them in his first three turns; from 46 and 40, 24 health and 18 of 73. A strong train still ends him in two.
+  // in both halves (37 runs kept as they reached him, on Hard, 2026-12-23).
+  // More of him stands on the train than on the horse, and he hits for less there than he did, so the fight is won or lost
+  // over turns that show it: with 500 and 480 health and hits of 46 and 40, then 39 and 25 twice, half the fights were over
+  // by turn 6 and most of what he took went in his first two turns or in one blow aboard (72 such runs, 2026-12-23).
   // On his horse. grown: 230; 24, 18, 20, 15 twice. small: 300 for the whole of him; 15, 10, 12, 10 twice
   devil: {
-    name: "The Devil Himself", role: "boss", hp: 500, data: { at: "alongside", role: "devil", twice: true, then: { foe: "devil_aboard", hp: 480, strength: 6 } },
+    name: "The Devil Himself", role: "boss", hp: 440, data: { at: "alongside", role: "devil", twice: true, then: { foe: "devil_aboard", hp: 670, strength: 6 } },
     cycle: [
-      move("Ride", "reach", [hit(46)], 3),
+      move("Ride", "reach", [hit(42)], 3),
       move("Hand on the Brake", null, [drag(1)]),
-      move("Reach", "reach", [word("pull"), hit(40)], 3),
+      move("Reach", "reach", [word("pull"), hit(44)], 3),
       move("Tip His Hat", null, [block(20)]),
     ],
   },
   // On the train, walking up it: every carriage between him and the cab is a turn more before he has the brake, which is
-  // the fight. He climbs onto the back one as he comes (foes.ts `roomEmpties`). Its health is the first half's to say
-  // (`then`). grown: 210; 22, 14 twice, and 40 for the brake
+  // the fight. He climbs onto the back one as he comes (foes.ts `roomEmpties`), and his first move is one hit and takes no
+  // carriage: a train of one carriage was dead the turn after his horse fell, of the brake and a hit together. Its health is
+  // the first half's to say (`then`). grown: 210; 22, 14 twice, and 40 for the brake
   devil_aboard: {
-    name: "The Devil, Aboard", role: "boss", hp: 480, data: { at: "aboard", twice: true },
+    name: "The Devil, Aboard", role: "boss", hp: 670, data: { at: "aboard", twice: true },
+    first: move("Foot in the Door", "club", [hit(34)], 4),
     cycle: [
-      move("Mind the Step", "club", [word("kick", 40), hit(39)], 4),
       move("Take a Seat", null, [block(20)]),
-      move("Tickets, Please", "reach", [word("kick", 40), hit(25, 2)], 4),
+      move("Tickets, Please", "reach", [word("kick", 32), hit(19, 2)], 4),
       move("Hand on the Brake", null, [drag(1)]),
+      move("Mind the Step", "club", [word("kick", 32), hit(33)], 4),
     ],
   },
 } as const satisfies FoeRows;

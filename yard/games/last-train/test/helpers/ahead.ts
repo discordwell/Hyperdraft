@@ -97,7 +97,8 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
     else expect(hp, `${where}: foe ${uid} at most ${f.n}`).toBeLessThanOrEqual(f.n);
     sure &&= f.sure;
   }
-  if (sure) expect(`${where}: came ${JSON.stringify([...d.came])}`).toBe(`${where}: came ${JSON.stringify(a.arrives.map((x) => [x.foe, x.hp]))}`);
+  // One that came in by the card played first stood there as the turn was ended.
+  if (sure) expect(`${where}: came ${JSON.stringify([...d.came])}`).toBe(`${where}: came ${JSON.stringify(a.arrives.filter((x) => !d.hp.has(x.foe)).map((x) => [x.foe, x.hp]))}`);
   if (a.daisy.sure) expect(`${where}: Daisy ${d.daisy}, stood up with ${d.stands}`).toBe(`${where}: Daisy ${a.daisy.n}, stood up with ${a.daisy.stands?.n ?? null}`);
   else expect(d.daisy, `${where}: Daisy at most ${a.daisy.n}`).toBeLessThanOrEqual(a.daisy.n);
   expect(`${where}: falls ${d.falls}`).toBe(`${where}: falls ${a.daisy.sure ? a.daisy.falls : d.falls}`);

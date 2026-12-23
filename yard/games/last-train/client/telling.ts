@@ -12,6 +12,9 @@ export const STILLS: Readonly<Record<string, string>> = Object.fromEntries(Objec
 /** The painting every run's first page after it stands on: the engine's cab, where Buck deals (staged.tsx). */
 export const AFTER = "panel/home_cab";
 
+/** Daisy's jaw over the opening's first painting, where it stands to one side: at rest, and to the other side (opening.tsx `Jaw`). */
+export const JAW = { rest: "panel/bbq_chew_2", other: "panel/bbq_chew_1" } as const;
+
 /** Whether the next run opens with it (until a run is behind the player: the shell's `Store.story`). */
 let expected = true;
 export function expects(opening: boolean): void {

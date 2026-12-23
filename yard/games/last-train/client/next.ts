@@ -13,7 +13,7 @@ import { INTRO } from "./intro.ts";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs } from "./shape.tsx";
 import { ART } from "./shape.tsx";
-import { AFTER, tells } from "./telling.ts";
+import { AFTER, JAW, tells } from "./telling.ts";
 
 type Picture = string | null;
 
@@ -58,6 +58,7 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
   return [
     ...(tells(run !== undefined) ? INTRO.screens!.flatMap((s) => filesOf(art, s.picture)) : []),
     ...(run === undefined ? [art.picture(AFTER)] : []),
+    ...(tells(run !== undefined) ? Object.values(JAW).map(art.picture) : []),
     art.picture(backdropOf(act)),
     ...landOf(act),
     ...[ART.hero, ART.engine, ART.empty, ART.caboose].flatMap(poses),
