@@ -29,6 +29,19 @@ export function downAt(g: InGrass, ms: number, long: number): { readonly x: numb
   return { x: from.x + (g.x - from.x) * (0.35 * u + 0.65 * e), y: from.feet + (g.feet - from.feet) * u ** 1.6 - 4 * HOP * h * u * (1 - u), h, gives: long === 0 || after <= 0 || after >= GIVES.ms ? 0 : GIVES.by * Math.sin((after / GIVES.ms) * Math.PI) };
 }
 
+/** How far the vehicle she rides on stands off its place in the last field, px: 0 for the engine and its tender, a carriage's number. */
+export type VehicleOff = (vehicle: number) => { readonly dx: number; readonly dy: number };
+
+/**
+ * Where one of the herd stands `since` ms after the train stopped, or null while it rolls; `i`: her place in the row of
+ * those who come down. Until her turn she goes with what she stands on. `speed`: 0 where she stood there all along.
+ */
+export function herdAt(g: InGrass, i: number, since: number | null, speed: number, off: VehicleOff): ReturnType<typeof downAt> & { readonly rides: boolean } {
+  const ms = speed === 0 ? Number.POSITIVE_INFINITY : since === null ? -1 : since - i * ROLLS.apart * speed;
+  const { dx, dy } = off(typeof g.from.on === "number" ? g.from.on : 0);
+  return { ...downAt({ ...g, from: { ...g.from, x: g.from.x + dx, feet: g.from.feet + dy } }, ms, ROLLS.down * speed), rides: ms <= 0 };
+}
+
 /** Whether the stage has drawn a page of this game yet: from then on her train is seen to roll in, where nothing was seen before it stands there. */
 let drawn = false;
 export const stageDrew = (): void => void (drawn = true);

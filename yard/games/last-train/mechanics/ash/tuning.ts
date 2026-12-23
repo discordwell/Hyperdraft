@@ -5,10 +5,8 @@ import type { Game } from "../../../../packages/core/src/index.ts";
 import type { AshTuning, TrainGameTuning } from "../types.ts";
 
 export const ASH_TUNING: AshTuning = {
-  // A Cinder held as the turn ends burns for 2, before the foes act. A highball throws one for every two carriages (one
-  // for each filled the next hand of a train of seven).
+  // A Cinder held as the turn ends burns for 2, before the foes act.
   burn: 2,
-  per: 2,
   // Fork F2's built arm.
   cinders: "burn",
 };
@@ -24,5 +22,9 @@ export function ashTuning(game: Game): AshTuning {
   return t;
 }
 
-/** The Cinders a highball throws for the cars that ran: one for every `per`, rounded up, less what a fitting (`fewerCinders`) takes off. */
-export const cindersThrown = (ran: number, ash: AshTuning, fewer: number): number => Math.max(0, Math.ceil(ran / ash.per) - fewer);
+/**
+ * The Cinders a highball drops into the ash pan for the cars that ran: one for each, less what a fitting (`fewerCinders`)
+ * takes off. One for every two was counted beside it (Hard, twenty starts, 2026-12-23): it saved about 2 health a fight,
+ * and in Act 3 a Highball was then nearly always right, so the lever was no choice.
+ */
+export const cindersThrown = (ran: number, fewer: number): number => Math.max(0, ran - fewer);
