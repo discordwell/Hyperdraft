@@ -26,7 +26,7 @@ import type { Ease } from "./motion.ts";
 import type { IdleSeed } from "./rig.ts";
 import { hash01, idleSeed, shakeAt } from "./rig.ts";
 import { mannerOf } from "./manner.ts";
-import type { Chest } from "./reach.ts";
+import type { Chest, Foot } from "./reach.ts";
 import type { StagePerson, StageScene } from "./scene.ts";
 
 /** A figure on the stage: "augie", an enemy by its uid, or one in the picture but not in the fight, by its scene key ("p:landlady", "w:1:0"). */
@@ -68,14 +68,14 @@ export const beat = {
   slide: 350,
   /**
    * ui-v2 section 9, Augie's walk to a new spot: 200 plus 600 per half screen, at most 900, with a 3 px bob every 280;
-   * the pose comes on arrival. A wave walks in at the same pace and brightens to full colour over its first 250.
+   * the pose comes on arrival. A wave walks in at the same pace; whoever stood waiting in the dark takes the light over `brighten`.
    */
   walkBase: 200,
   walkPerHalf: 600,
   walkMax: 900,
   walkBob: 3,
   walkBobPeriod: 280,
-  brighten: 250,
+  brighten: 120,
   /** ui-v2 section 9, the Attack: to a figure's width from the target in two quick steps, 140 (4.8), back 200. */
   approach: 140,
   back: 200,
@@ -273,11 +273,16 @@ const BOSS_FALL = 240;
  */
 export const FALL_MS = 120;
 /**
- * A figure with a fall painting that is no boss (Big Sal, the Peacoat) holds it in colour this long after it lands, then
- * inks and drains, on under whatever comes next (durations.ts `defeated`).
+ * One who falls and is not the last lies there in his colours this long, then his light goes over the drain, on under
+ * whatever comes next (durations.ts `defeated`); then those who stand close up beside him.
  */
-const FALLEN_HOLD = 170;
-const FALLEN_DRAIN = 220;
+const FALLEN_HOLD = 470;
+const FALLEN_DRAIN = 240;
+/**
+ * One who comes in from up on something (a window, a viaduct, a ship's rail: `up` of the picture's height over the fight line
+ * and more) drops from it to the floor at its foot, `foot` upstage, in `ms`, lands, and walks on after `lands`. Nobody walks on air.
+ */
+const DROP = { up: 0.22, foot: 0.1, ms: 220, lands: 70 } as const;
 /** One who is paint, beaten: how soon he begins to run off his picture, and how long he takes. */
 const RUN = { from: 300, ms: 950 } as const;
 /** How long Augie settles on in a card's painting after its first beat: past the end of most plays, which cut it short. */
@@ -408,6 +413,8 @@ export type Rig = {
    * is drawn in front of those standing on its line and behind the one acting (actors.ts `depthOf`).
    */
   homing: number;
+  /** When one coming in has his foot in the row. */
+  standsAt: number;
   /** A fall into the painting cut to at `t0` (a `defeat`, a loss's stagger), coming down from the painting before: or null. */
   fall: { readonly t0: number; readonly ms: number } | null;
 };
@@ -551,6 +558,7 @@ function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
     born: Number.NaN,
     fall: null,
     homing: Number.NEGATIVE_INFINITY,
+    standsAt: Number.NEGATIVE_INFINITY,
   };
 }
 
@@ -977,7 +985,7 @@ export class Director {
   /**
    * An enemy comes into the fight (§8.5 `arrived`; ui-v2 section 9): from where its wave waited, else where it says it
    * comes in (`arrived.from`: its wave's way in, or the room's own spot for one the Scene brings, the cellar's drain),
-   * else the stage's right edge, walking to its slot at Augie's pace and brightening to full colour as it goes.
+   * else the stage's right edge, walking to its slot at Augie's pace.
    */
   private walkIn(r: Rig, x: number, t: number, mark: Mark | null): void {
     if (this.reduced) {
@@ -989,17 +997,30 @@ export class Director {
     // Its waiting figure stood until now (`waveIn`): this one takes its place on this frame.
     if (from !== null && "key" in from && from.key !== undefined) this.rigs.delete(from.key);
     const start = from ?? { x: this.width + r.height * 0.6, y: r.feetY, scale: 1, height: null };
-    // As long as its way is, down from a raised spot too (the join's look: off the Jungle's viaduct a Yard Bull dropped
-    // into the row in under 200 ms, its walk timed by the sideways way alone).
-    const ms = from === null ? beat.walk : walkMs(Math.hypot(x - start.x, start.y - r.feetY), this.width);
+    const drops = r.feetY - start.y > DROP.up * this.picture.h;
+    const floor = drops ? standAt(this.picture, { x: 0, lift: DROP.foot }) : start;
+    const off = t;
+    if (drops) t += DROP.ms + DROP.lands;
+    // As long as its way over the floor is, forward from far back in the room too.
+    const ms = from === null ? beat.walk : walkMs(Math.hypot(x - start.x, floor.y - r.feetY), this.width);
     // In strides, down and forward with each (`STRIDE`).
     const steps = Math.max(1, Math.round(ms / this.strideMs(r)));
     const gait = gaitOf(r, steps);
     r.slot.place(start.x);
     r.slot.to(t, ms, x, gait);
-    r.dy.set(t, start.y - r.feetY).to(t, ms, 0, gait);
+    r.standsAt = t + ms;
     // From where it waited, at the size it stood there; from a way in, as small as that spot's perspective makes it.
-    r.grow.set(t, start.height === null ? start.scale : start.height / Math.max(1, r.height)).to(t, ms, 1, gait);
+    const size = start.height === null ? start.scale : start.height / Math.max(1, r.height);
+    r.dy.set(off, start.y - r.feetY);
+    r.grow.set(off, size);
+    if (drops) {
+      r.dy.to(off, DROP.ms, floor.y - r.feetY, ease.in);
+      r.grow.to(off, DROP.ms, floor.scale, ease.in);
+      r.squash.set(off + DROP.ms, 0.16).to(off + DROP.ms, DROP.lands + 90, 0, ease.out);
+      this.dust(r, off + DROP.ms, 1.1);
+    }
+    r.dy.to(t, ms, 0, gait);
+    r.grow.to(t, ms, 1, gait);
     // The walk's lean by class (notes/motion-design.md 4.7): a rat scurries, a man leans into the walk, a heavy figure
     // lands each step with a squash, a boss with dust.
     const b = CLASS[r.weight].bob;
@@ -1010,8 +1031,8 @@ export class Director {
     // It lands with a settle, and dust at its feet.
     r.squash.set(t + ms, 0.04).to(t + ms, 220, 0, ease.out);
     this.dust(r, t + ms, swarm ? 0.5 : 0.8);
-    // Out of the dark and into the light.
-    r.value.set(t, skin.stage.waiting).to(t, beat.brighten, 1, ease.inOut);
+    // He comes in in his own colours: one who stood waiting in the dark takes the light as he sets out.
+    if (start.height !== null) r.value.set(off, skin.stage.waiting).to(off, beat.brighten, 1, ease.out);
     r.pool.set(t, 0).to(t + ms - 60, beat.lampOn, this.lamp === r.who ? 1 : POOL_REST, ease.out);
   }
 
@@ -2356,6 +2377,13 @@ export class Director {
     return { x: r.slot.at(t) + r.side * r.lunge.at(t), y: r.feetY + r.dy.at(t) - high * 0.64, w: 2 * (this.env.front?.(who, r.rest) ?? high * 0.22), side: r.side };
   }
 
+  /** Where a foe is on his way at `t` (reach.ts `Foot`). */
+  foot(uid: number, t: number): Foot | null {
+    const r = this.rigs.get(uid);
+    if (r === undefined) return null;
+    return { off: r.slot.at(t) - r.slot.final(), comes: t < r.standsAt, light: r.leaveAt === null ? 1 : Math.min(r.alpha.at(t), 1 - r.drain.at(t)) };
+  }
+
   /** A foe takes a card of yours. One in his seat strikes nobody, and his painted blow is him reaching for it. */
   takesCard(uid: number, t: number, dur: number): void {
     const r = this.rigs.get(uid);
@@ -2440,6 +2468,7 @@ export class Director {
       r.rim.place(r.rim.final());
       r.alpha.place(1);
       r.approach = 0;
+      r.standsAt = Number.NEGATIVE_INFINITY;
       r.throws = null;
       r.strikes = 0;
       r.swept = false;
