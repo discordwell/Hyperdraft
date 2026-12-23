@@ -18,8 +18,8 @@ import { DOORMAN_DRAWN } from "../skin/after_you.ts";
 import { HIS, seats } from "../skin/back_in.ts";
 
 /** The picture's own place on each page, as the page lays it out (measured in the browser, 2026-12-23): on a desk of 1728 by 934, on one of 1440 by 900, and on a phone of 844 by 390 lying down. */
-const STORY: readonly Size[] = [{ w: 1705, h: 699 }, { w: 1418, h: 674 }, { w: 488, h: 340 }, { w: 421, h: 340 }];
-const ENDING: readonly Size[] = [{ w: 1705, h: 661 }, { w: 1705, h: 623 }, { w: 1418, h: 636 }, { w: 1418, h: 598 }, { w: 488, h: 340 }];
+const STORY: readonly Size[] = [{ w: 1705, h: 677 }, { w: 1418, h: 652 }, { w: 488, h: 340 }, { w: 421, h: 340 }];
+const ENDING: readonly Size[] = [{ w: 1705, h: 639 }, { w: 1705, h: 601 }, { w: 1418, h: 614 }, { w: 1418, h: 576 }, { w: 488, h: 340 }];
 /** And every shape between a square and one more than three times as wide as it is tall. */
 const SHAPES: readonly Size[] = Array.from({ length: 23 }, (_, i) => ({ w: 1200, h: Math.round(1200 / (1 + i * 0.1)) }));
 
