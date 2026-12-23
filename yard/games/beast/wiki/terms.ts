@@ -555,7 +555,7 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   [`t:${T.push}`]: ["how strong", "strength"],
   [`t:${T.hold}`]: ["pay health"],
   [`t:${T.loud}`]: ["noise", "noisy"],
-  [`t:${T.intent}`]: ["do next", "next move", "next attack", "going to do", "will do", "about to do", "sign over", "over a monster", "over its head", "hourglass", "winds up", "winding up"],
+  [`t:${T.intent}`]: ["do next", "next move", "next attack", "going to do", "will do", "about to do", "sign over", "over a monster", "over its head", "fist", "winds up", "winding up"],
   [`t:${T.hiding}`]: ["question mark", "hidden"],
   [`t:${T.cell}`]: ["views", "viewers", "watching", "eye number", "subscribers"],
   [`t:${T.map}`]: ["red circle", "red circles", "red ring", "elite", "elites", "acts", "floors", "crate"],
@@ -669,8 +669,6 @@ export const terms: GameTerms = {
         "No card can aim at a thing in the cage.",
         "As your turn ends, the door shuts on everything in the cage if your bars cover their push. If the bars are short, you hold the door or the cage bursts.",
         "Nothing is in the cage during the things' turn.",
-        // W1 r1, looker-rules F17: "until it is caged" means until a door shuts on it.
-        "A thing is caged when a door shuts on it. In the open cage it is not caged yet.",
       ],
       rules: ["cage.run-in", "cage.door", "cage.short", "cage.their-turn"],
     }),
@@ -800,8 +798,7 @@ export const terms: GameTerms = {
         "A thing's intent shows what it does on its next move.",
         "A hider's intent shows from the moment a card is aimed at it.",
         // The signs the client draws and no page named (client/glyphs.tsx `cut`, `mend`, `lost`); the hit, the door and the question mark are its questions'.
-        "An hourglass is a thing winding up: it hits nobody this turn, and the number beside the hourglass is what it hits for next turn, or the turn after next where its sign says so.",
-        "The other signs over a thing: two bars with a cross between them cut that many of your bars, a column with an arrow going up takes that much Fright off the thing itself, and a spiky mark with a line through it is a move lost.",
+        "The other signs over a thing: two bars with a cross between them cut that many of your bars, a burst with an arrow down takes that much Fright off the thing itself, and a fist struck through is a move lost.",
       ],
       rules: ["cage.hider", "cage.winds"],
     }),
@@ -811,8 +808,8 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["class", "classes"],
       // W1 r1, looker-rules F5: class sets no push; only what counts classes reads it.
-      short: "Safe, Euclid or Keter. The sign under a thing shows which it is.",
-      page: ["A thing's class is shown under it.", "Its push is its own, whatever its class.", "Only the cards and trophies that count classes read it."],
+      short: "Safe, Euclid or Keter. The words on a thing's push say which it is.",
+      page: ["Its push is its own, whatever its class.", "Only the cards and trophies that count classes read it."],
       rules: ["cage.push"],
     }),
     row({
@@ -864,7 +861,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["On Camera"],
       short: `${ON_CAMERA_RULE.charAt(0).toUpperCase()}${ON_CAMERA_RULE.slice(1)}.`,
-      page: ["Each time a card's Fright or Loud reaches a thing On Camera, you gain 1 Hype.", "A thing put On Camera twice gives you 2, and Live Stream counts it twice too."],
+      page: ["A card's Loud alone is enough. One that hits the thing more than once gives you Hype for each hit.", "A thing put On Camera twice gives you 2, and Live Stream counts it twice too."],
       rules: [],
     }),
     row({
@@ -918,10 +915,8 @@ export const terms: GameTerms = {
       // W1 r1, looker-rules F16: the door that clears the room moves a lost dare's forfeit to the next fight (rule dare.cleared).
       short: "A bet on your next door, and its card is used up. A cage that bursts first loses it.",
       page: [
-        "A dare card bets on the next door you shut: that it holds a number of things or more, or that the bars hold it with only a few to spare.",
-        "The next door that shuts after you take it judges it, held or not.",
-        "A burst before its door loses it.",
-        `A dare you win pays ${dare.paysPerHead} prize money for each thing it bets on: ${dareSizes.map((n) => `${dare.paysPerHead * n} for ${numberWord(n)}`).join(", ")}, and ${dare.tightPays} for a bet on bars to spare. Some also put ${dare.aheadBars} bars up as your next fight starts.`,
+        "It bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that no extra push is in the cage. That door judges it, held or not.",
+        `A dare you win pays ${dare.paysPerHead} prize money for each thing it bets on: ${dareSizes.map((n) => `${dare.paysPerHead * n} for ${numberWord(n)}`).join(", ")}, ${dare.tightPays} for a bet on bars to spare, and ${dare.cleanPays} for one on no extra push. Some also put ${dare.aheadBars} bars up as your next fight starts.`,
         `Lost, a dare costs you ${dare.forfeit} health at the start of the next turn, and ${dare.step} more for each dare that was still open when you took it.`,
         "Lost by the door that clears the room, its forfeit lands at the start of your next fight's first turn; in the run's last fight it lands at once, but never takes your last health.",
       ],
@@ -935,7 +930,7 @@ export const terms: GameTerms = {
       short: `What a lost dare costs: ${dare.forfeit} health, and ${dare.step} more for each dare still open when you take it.`,
       page: [
         `A dare's forfeit is ${dare.forfeit} health, and ${dare.step} more for each dare still open when you take it.`,
-        "It lands at the start of the next turn, or, when the door that lost the dare cleared the room, at the start of your next fight's first turn; in the run's last fight it lands at once.",
+        "It lands at the start of the next turn, or, when the door that lost the dare cleared the room, at the start of your next fight's first turn; in the run's last fight it lands at once, but never takes your last health.",
         "Nothing forgives a forfeit. Stunt Mat halves it, rounded down.",
       ],
       rules: ["dare.step", "dare.lost", "dare.cleared"],
@@ -954,7 +949,7 @@ export const terms: GameTerms = {
       name: "prize money",
       kind: "term",
       forms: ["prize money"],
-      short: "The shop takes it. Full cells and won dares pay it.",
+      short: "The Shop takes it. Cells, Hard fights, bosses and won dares pay it.",
       // The run bar's own words for the two (client/fight.tsx `PRIZE_LINE`). Regression (2026-12-21): the page left them
       // out, so the ask said the wiki does not cover what a Hard fight pays.
       page: [
@@ -1001,8 +996,8 @@ export const terms: GameTerms = {
       name: "Hits harder each turn",
       kind: "status",
       forms: ["growing hits", "hits? harder with each move"],
-      short: "Each of its moves makes its hits harder. This lasts until a door shuts on it.",
-      page: ["A few things hit harder with each move they make, even one they lose to a prize.", "For some, only the moves their own rule names add to it.", ...madeLines("growing hits", T.counted)],
+      short: "Its own rule makes its hits grow. This lasts until a door shuts on it.",
+      page: ["Some count every move they make, even one they lose to a prize. The others count only what their own page names."],
       rules: ["cage.count"],
     }),
     row({
@@ -1095,7 +1090,7 @@ export const terms: GameTerms = {
       forms: ["Bonus", "bonus", "Bonuses", "bonuses"],
       short: "An extra thing to do in a room, for a small reward.",
       page: [
-        "A thumbs up on the cage, under what it pays, means the room has a bonus. The number beside it is what it pays, and its words say what to do. It lights up once it is yours, and goes once it can no longer be had. It pays a little health, a little prize money, a second card from the same choice, or the name of a fight ahead. Some ask for the room's prize money in return.",
+        "A thumbs up under the cage's prices means the room has a bonus. The number beside it is what it pays, and its words say what to do. It lights up once it is yours, and goes once it is out of reach. It pays a little health, a little prize money, a second card from the same choice, or the name of a fight ahead. A few are offered after the fight, in place of its prize money.",
         "Missing a bonus costs nothing.",
       ],
       rules: [],
