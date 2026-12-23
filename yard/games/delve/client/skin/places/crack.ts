@@ -10,23 +10,24 @@ import { timber } from "./rig.ts";
 import { ROSE } from "./rose.ts";
 
 /** Where the crack goes down through the floor's edge, and half its width there and at the page's top, in shares of the stage. */
-const AT = .335, TOP = .075, FOOT = .1;
+const AT = .335, TOP = .125, FOOT = .068;
 const GLOW = tone(I.rare, 2), UP = 40;
 
-const half = (r: Raster, up: number, side: number) => r.w*(FOOT+(TOP-FOOT)*(up-UP)/(r.h-UP))+(noise(up>>3, side, 80)%7)-3;
-const middle = (r: Raster, up: number) => r.w*AT+(up-UP)*.16+5*Math.sin(up/9);
+const half = (r: Raster, up: number, side: number) => r.w*(FOOT+(TOP-FOOT)*(up-UP)/(r.h-UP))+(noise(up>>4, side, 80)%5)-2;
+const middle = (r: Raster, up: number) => r.w*AT+(up-UP)*.1+2.5*Math.sin(up/11);
 
 function behind(r: Raster) {
   r.fill(0, 0, r.w, r.h, I.coal);
   // Its light comes up out of it, and does not get far.
-  shine(r, GLOW, (x, up) => (Math.abs(x-middle(r, up)) < r.w*.14 ? .95*Math.max(0, 1-(up-UP+6)/32) : 0));
+  shine(r, GLOW, (x, up) => (Math.abs(x-middle(r, up)) < r.w*.17 ? Math.min(1, 1.25*Math.max(0, 1-(up-UP)/((r.h-UP)*.75))) : 0));
   r.layer();
   for (let y = 0; y < r.h+8; y += 8) for (const side of [-1, 1]) {
-    const lip = middle(r, y+4)+side*half(r, y+4, side);
-    for (let n = 0; n < 13; n++) {
-      const u = side < 0 ? lip-(n+1)*26-3 : lip+n*26, { x, z } = groundAt(r, u, 0, 1), seed = noise(n, y, 82+side), near = n === 0;
-      if (u > r.w+12 || u < -44) continue;
-      r.box(x, y, z, 27, 8, near ? 14 : 12, near ? I.tile : tone(I.tile, -3), "rock", (near ? -5 : -6)-(noise(n, y>>4, 83)%2)-Math.round(2*ease(u/r.w, .42, .55)), seed);
+    const lip = Math.round(middle(r, y+4)+side*half(r, y+4, side));
+    // The lip is broken, the wall behind it is not.
+    for (let u = side < 0 ? lip : lip, n = 0; side < 0 ? u > 0 : u < r.w; n++) {
+      const next = side < 0 ? Math.floor((u-1)/30)*30 : Math.ceil((u+1)/30)*30, left = Math.min(u, next), base = Math.floor(left/30)*30, { x, z } = groundAt(r, base, 0, 1), near = n < 2;
+      r.box(x+left-base, y, z, Math.abs(next-u)+3, 8, 14, near ? I.tile : tone(I.tile, -3), "rock", (near ? -3 : -5)-noise(left/30>>0, y>>4, 83)%2-Math.round(3*ease(left/r.w, .42, .55)), noise(n, y, 82+side));
+      u = next;
     }
   }
   // Both edges catch it, the lower the more.

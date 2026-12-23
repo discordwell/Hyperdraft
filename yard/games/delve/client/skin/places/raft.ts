@@ -24,10 +24,10 @@ function behind(r: Raster) {
   wall(0, 0, 40, hole.y); wall(0, hole.y, hole.x, hole.h); wall(hole.x+hole.w, hole.y, 40-hole.x-hole.w, hole.h);
   // Broken off above: it goes down in steps to the right.
   for (let i = 0; i < 8; i++) wall(i*5, hole.y+hole.h, 5, Math.max(3, high-hole.y-hole.h-[0, 1, 0, 2, 4, 6, 7, 9][i]!));
-  const sill = (a: number, y: number, w: number, h: number) => r.box(x+a, y+3, z-1.5, w, h, 9, ROSE.frame, "bed", -4);
+  const sill = (a: number, y: number, w: number, h: number) => r.box(x+a, y+3, z-1.5, w, h, 2, ROSE.frame, "bed", -4);
   sill(hole.x-2, hole.y-2, hole.w+4, 2); sill(hole.x-2, hole.y+hole.h, hole.w+4, 2); sill(hole.x-2, hole.y, 2, hole.h); sill(hole.x+hole.w, hole.y, 2, hole.h);
   for (const s of [3, 34]) timber(r, [x+s, high*.55, z+2], [x+s, 2, z-9], 3, I.wood, -4, "grain", s);
-  r.box(x+hole.x, hole.y+3, z+7, hole.w, hole.h, 1, I.amber, "bed", 3);
+  r.box(x+hole.x, hole.y+3, z+.5, hole.w, hole.h, 1, I.amber, "bed", 3);
 }
 
 export const raft: PlaceArt = {

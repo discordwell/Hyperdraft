@@ -10,7 +10,7 @@ import { timber } from "./rig.ts";
 import { ROSE } from "./rose.ts";
 
 const WIDE = 21, UP = 38;
-const LIGHT = tone(I.key, 5);
+const LIGHT = tone(I.water, 1);
 
 function behind(r: Raster) {
   r.fill(0, 0, r.w, r.h, LIGHT);

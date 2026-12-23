@@ -32,7 +32,7 @@ function behind(r: Raster) {
   r.layer();
   rose(leaning(r, [x+HOUSE.w/2, 0], HEEL), [x, -DEEP, z], 0);
   for (let a = 0; a < r.w; a++) {
-    const line = Math.round(a < right ? foot+(r.w*AT-a)/4 : foot-HOUSE.w/8+(a-right)*.8);
+    const line = Math.min(r.h, Math.round(a < right ? foot+(r.w*AT-a)/4 : foot-HOUSE.w/8+(a-right)*.8));
     for (let up = 0; up < line; up++) { const at = (r.h-1-up)*r.w+a; r.pixels[at] = water[at]!; }
     if (a > left-5 && a < right+HOUSE.d*5/8 && noise(a>>2, 63)%4) r.fill(a, line-1, 1, 1, tone(I.jade, 4));
   }

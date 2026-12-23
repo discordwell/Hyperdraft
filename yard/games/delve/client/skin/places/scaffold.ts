@@ -15,17 +15,18 @@ function behind(r: Raster) {
   const wide = 22, high = 9;
   for (let a = -12, i = 0; a <= r.w+12; a += 12, i++) {
     const { x, z } = groundAt(r, a, 0, 2);
-    for (let y = 0; y < r.h+16; y += 12) r.box(x, y, z+20, 16, 12, 12, tone(I.granite, -2), "bed", -5-noise(i>>1, y)%2-dim(a/r.w), noise(i, y));
+    for (let y = 24; y < r.h; y += 24) r.box(x, y, z, 13, 24, 7, tone(I.granite, -2), "bed", -5-noise(i>>1, y)%2-dim(a/r.w), noise(i, y));
   }
   r.layer();
   for (let n = 0; n < 9; n++) {
     const u = r.w*.2+n*wide, { x, z } = groundAt(r, u, 38, 1), top = 7+n*high, his = n === 3;
     r.box(x, -10, z, wide+1, top+7, 14, I.basalt, "rock", -4-dim(u/r.w), n);
-    r.box(x-1, top-3, z-2, wide+2, 4, 16, his ? I.paper : I.stone, his ? "rock" : "bed", (his ? 1 : 0)-dim(u/r.w), n);
-    // Many feet have gone in and out over it.
-    if (his) r.box(x+6, top-1, z-2.5, 11, 2, 16.5, I.stone, "bed", 1, n);
+    const step = (from: number, w: number, up: number, ink: string, light: number) => r.box(x-1+from, top-3, z-2, w, up, 16, ink, "bed", light-dim(u/r.w), n);
+    // Many feet have gone in and out over his.
+    if (his) { step(0, 6, 5, I.paper, 0); step(6, 12, 3.4, I.paper, -2); step(18, 6, 5, I.paper, 0); } else step(0, wide+2, 4, I.stone, 0);
   }
-  shine(r, I.moon, (x, up) => .3*[.2, .33, .46].reduce((most, at) => Math.max(most, beam([r.w*(at+.22), r.h+8], [r.w*at, 30], [22, 44], .35)(x, up)), 0)*(1-ease(x/r.w, .42, .58)));
+  const beams = [.2, .33, .46].map((at) => beam([r.w*(at+.22), r.h+8], [r.w*at, 30], [22, 44], .35));
+  shine(r, I.moon, (x, up) => { const near = 1-ease(x/r.w, .42, .58); return near > 0 ? .3*near*Math.max(...beams.map((b) => b(x, up))) : 0; });
   r.layer();
   const at = (u: number, up: number) => { const { x, z } = groundAt(r, u, 37, 1); return [x, up-37, z] as const; };
   for (let u = 14, i = 0; u < r.w+40; u += 42, i++) {

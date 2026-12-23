@@ -13,22 +13,21 @@ const AT = .335, UP = 41;
 
 function behind(r: Raster) {
   // Dust, and a flat light in it from the right; it is thickest low down.
-  level(r, 0, r.h, I.furDeep, (x, up) => -2-3*up-2*ease(x, .42, .6), 36, 13);
-  shine(r, I.workDeep, (x, up) => .75*Math.max(0, 1-Math.max(0, up-UP)/34)*(.35+.65*ease(x/r.w, .1, .5))*(1-.45*ease(x/r.w, .5, .62)), 5);
+  level(r, 0, r.h, I.furDeep, (_, up) => -3-4*up, 36, 13);
+  shine(r, tone(I.workDeep, 2), (x, up) => .95*Math.max(0, 1-Math.max(0, up-UP-8)/(24+16*ease(x/r.w, .1, .5)))*(.45+.55*ease(x/r.w, .05, .45)), 5);
   // Rows of what is sorted: steps, sills, lintels. Each row is one kind.
-  for (const [n, [up, wide, high, on]] of ([[52, 26, 8, 30], [46, 17, 15, 21], [41, 34, 6, 38]] as const).entries()) {
+  for (const [n, [up, wide, high, on]] of ([[53, 26, 7, 31], [47, 13, 10, 17], [41, 34, 5, 40]] as const).entries()) {
     r.layer();
     for (let u = -30+n*7, i = 0; u < r.w+10; u += on, i++) {
       const { x, z } = groundAt(r, u, up, 1), dim = Math.round(3*ease(u/r.w, .42, .56));
       if (Math.abs(u/r.w-.72) < .03 || (n === 2 && Math.abs(u+wide/2-r.w*AT) < 34)) continue;
-      for (let k = 0; k < 2+(noise(i, n, 87)%2); k++) r.box(x, k*(high+1), z, wide-(k%2)*2, high, 8, [I.granite, I.stone, I.greyHair][n]!, "bed", -5+n-dim, i+k);
+      for (let k = 0; k < 1+(noise(i>>1, n, 87)%2); k++) r.box(x, k*(high+1), z, wide-(k%2)*2, high, 8, [I.granite, I.stone, I.greyHair][n]!, "bed", -6+n-dim, i+k);
     }
   }
 }
 
 function stands(r: Raster) {
   const { x, z } = groundAt(r, r.w*AT, UP-3, 1), high = r.h-UP-8, low = Math.round(high*.36);
-  // It is the hearthstone's turn next: the stone has a flat black face from forty years of blows.
   timber(r, [x+16, 0, z+20], [x-1, high+3, z+1], 4.5, I.oak, -4);
   timber(r, [x-31, 0, z+3], [x+2, high+4, z], 5, I.wood, -2);
   timber(r, [x+30, 0, z-7], [x-2, high+4, z], 5, I.wood, 0);

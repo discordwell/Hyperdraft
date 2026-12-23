@@ -26,7 +26,7 @@ function behind(r: Raster) {
   square(r, [x+5, 7, z-1], 9, 9, 0);
   // Cut to one size, in stacks that go off to the right.
   for (let s = 0; s < 9; s++) {
-    const at = groundAt(r, r.w*(AT+.115)+s*27, UP+3, 1), many = [4, 3, 5, 4, 5, 3, 4, 5, 4][s]!, dim = Math.round(3.5*ease(s/9, 0, .4))+1;
+    const at = groundAt(r, r.w*(AT+.115)+s*27, UP+3, 1), many = [4, 3, 5, 3, 3, 4, 3, 5, 4][s]!, dim = Math.round(5*ease(s/9, 0, .35))+1;
     for (let k = 0; k < many; k++) for (const c of [0, 11]) r.box(at.x+c+(k%2), k*7, at.z, 10.5, 6.5, 12, noise(s, k*3+c, 89)%5 ? ROSE.wall : ROSE.frame, "bed", -1-dim-(k+c)%2, s+k);
   }
   shine(r, I.rime, (u, up) => .5*beam([r.w*(AT+.02), r.h+20], [r.w*(AT+.02), 20], [70, 130], .35)(u, up));

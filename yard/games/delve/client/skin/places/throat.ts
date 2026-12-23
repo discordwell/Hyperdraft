@@ -2,27 +2,22 @@
 
 import { INK as I, tone } from "../../skin.tsx";
 import { groundAt } from "../land.ts";
-import { noise, type Raster } from "../voxels.ts";
+import { noise, texels, TILE, tile, type Raster } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
-import { shine } from "./light.ts";
 import { timber } from "./rig.ts";
 
-/** Its far end, in shares of the stage, and how many rings there are between it and us. */
-const AT = .335, RINGS = 8, SIDES = 14;
+/** Its far end, in shares of the stage and in cells; how much wider each ring is than the one before; how many stones a ring has. */
+const AT = .335, END = 13, WIDER = Math.log(1.45), STONES = 14, STONE = 2*Math.PI/STONES;
 
 function behind(r: Raster) {
-  r.fill(0, 0, r.w, r.h, tone(I.dress, -4));
   const eye = 38+(r.h-38)*.55, mid = r.w*AT;
-  shine(r, I.scarf, (x, up) => 1.3-Math.hypot(x-mid, (up-eye)*1.2)/20);
-  // From the far end to us, each ring round the one before, and darker, as it is nearer.
-  for (let n = 0; n < RINGS; n++) {
-    r.layer();
-    const half = 12*1.46**n, high = 9*1.42**n, thick = 3.6*1.36**n, light = 1-n*1.2;
-    const at = (i: number, out: number) => { const q = (i+.5)*2*Math.PI/SIDES, { x, z } = groundAt(r, mid+half*out*Math.cos(q), 0, 1); return [x, eye+high*out*Math.sin(q), z] as const; };
-    for (let i = 0; i < SIDES; i++) {
-      timber(r, at(i, 1.35), at(i+1.08, 1.35), thick*1.4, I.wine, Math.round(light-6), "rock", i+3);
-      timber(r, at(i, 1.12), at(i+1.08, 1.12), thick, n%2 ? I.dress : I.shellDeep, Math.round(light-2-noise(i, n, 79)%2), "rock", i);
-    }
+  for (let up = 0; up < r.h; up++) for (let x = 0; x < r.w; x++) {
+    const a = x-mid, b = (up-eye)*1.36, q = Math.atan2(b, a)/STONE+STONES, i = Math.floor(q), off = q-i-.5, out = Math.hypot(a, b)*Math.cos(off*STONE);
+    if (out < END) { r.fill(x, up, 1, 1, tone(I.scarf, out < END-3 ? 1 : 0)); continue; }
+    // From the far end to us: each ring has a lit edge and behind it a dark reveal, and the nearer it is the less it catches.
+    const n = Math.log(out/END)/WIDER, k = Math.floor(n), t = n-k, wide = END*1.45**k, seed = noise(i, k, 79), edge = t < .42;
+    const joint = (.5-Math.abs(off))*STONE*out < 1 ? -2 : 0, texel = texels[tile("rock", seed)+(Math.floor(t*wide*.45)%TILE)*TILE+Math.floor((off+.5)*STONE*wide)%TILE]!;
+    r.fill(x, up, 1, 1, tone(edge ? (k%2 ? I.dress : I.shellDeep) : I.wine, Math.round((edge ? 0 : -5)-k*1.8)-seed%2+joint+texel));
   }
 }
 

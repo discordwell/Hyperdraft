@@ -2,46 +2,57 @@
 
 import { INK as I, tone } from "../../skin.tsx";
 import { groundAt } from "../land.ts";
-import { noise, type Raster } from "../voxels.ts";
+import { noise, texels, TILE, tile, type Raster } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
 import { ease } from "./level.ts";
 import { glow, shine } from "./light.ts";
 import { pick } from "./parts.ts";
 
-/** How steeply the beds rise to the right, and how thick they are. */
-const RISE = .46, BED = 17;
-const ROCK = [tone(I.furDeep, -2), tone(I.bark, -3), tone(I.furDeep, -4)] as const;
+/** How the beds lie: how steep, and how thick one is. Of three that lie on each other one is ore. */
+const STEEP = 35*Math.PI/180, BED = 14, LONG = 34;
+const BEDS = [[I.copper, "steel", -1], [tone(I.furDeep, -2), "rock", -2], [tone(I.bark, -3), "rock", -2]] as const;
 
 function behind(r: Raster) {
-  r.fill(0, 0, r.w, r.h, I.coal);
-  const s = Math.sin(Math.atan(RISE+.25)), c = Math.cos(Math.atan(RISE+.25));
-  // One bed over the other, each stepped back from the one under it; every third is ore.
-  for (let n = -14; n < 9; n++) {
-    r.layer();
-    const { x, z } = groundAt(r, r.w*.33, 0, 1), up = 30+n*BED, ore = ((n%3)+3)%3 === 0;
-    for (let i = -7; i < 9; i++) {
-      const a = i*34, u = r.w*.33+a*c, dim = Math.round(4*ease(u/r.w, .4, .58)), seed = noise(i, n, 84);
-      r.turned([x+a*c, up+a*s+(seed%3), z-n*2], [[c, s, 0], [-s, c, 0], [0, 0, 1]], [17.5, BED*.56, 9], ore ? I.copper : ROCK[((n%3)+3)%3]!, ore ? "steel" : "rock", (ore ? -1 : -2)-dim-(seed%2), seed);
-    }
+  const s = Math.sin(STEEP), c = Math.cos(STEEP);
+  for (let up = 0; up < r.h; up++) for (let x = 0; x < r.w; x++) {
+    const a = x-r.w*.33, b = up-30, across = b*c-a*s, n = Math.floor(across/BED), v = across-n*BED, along = a*c+b*s+(n&1)*13+999, i = Math.floor(along/LONG), u = along-i*LONG;
+    const [ink, grain, light] = BEDS[((n%3)+3)%3]!, seed = noise(i, n, 84);
+    // Each bed is worked back from the one under it, so its upper edge is a ledge that catches the light.
+    const edge = v > BED-4 ? 3 : v < 1 || u < 1 ? -2 : 0;
+    r.fill(x, up, 1, 1, tone(ink, light+edge-seed%2-Math.round(5.5*ease(x/r.w, .38, .54))+texels[tile(grain, seed)+(Math.floor(v)%TILE)*TILE+Math.floor(u)%TILE]!));
   }
-  shine(r, I.rootsMetal, (x, up) => .75*glow([r.w*.16, 36], r.w*.3, 1.35)(x, up));
+  const lit = glow([r.w*.16, 36], r.w*.3, 1.35);
+  shine(r, I.rootsMetal, (x, up) => .75*lit(x, up));
 }
 
+const turn = (degrees: number) => { const q = degrees*Math.PI/180; return [[Math.cos(q), Math.sin(q), 0], [-Math.sin(q), Math.cos(q), 0], [0, 0, 1]] as const; };
+type Lies = readonly [across: number, up: number, degrees: number, back: number];
+/** What lies on the heap, each by its middle: a strap hinge has its knuckle at one end, a nail its head. */
+const HINGES: readonly Lies[] = [[-22, 5, 12, -5], [17, 6, -20, -6], [-6, 13, -32, -6], [-13, 20, 38, -3], [10, 21, -14, -4], [0, 30, 16, -2]];
+const NAILS: readonly Lies[] = [[-31, 3, -24, -8], [2, 5, 28, -9], [28, 4, 18, -8], [-20, 13, -50, -6], [8, 13, 52, -8], [18, 14, -44, -5], [-3, 23, 70, -5], [6, 35, -58, -2]];
+
 function stands(r: Raster) {
-  // The heap: strap hinges, nails, rings, a stove's door.
-  const mid = r.w*.35, base = groundAt(r, mid, 36, 1);
-  for (let row = 0; row < 9; row++) for (let i = 0; i < 13-row; i++) {
-    const seed = noise(i, row, 85), u = mid+(i-(12-row)/2)*5.4+seed%3, { x, z } = groundAt(r, u, 38-row*.4, 1), q = ((seed>>>4)%180)*Math.PI/180, long = 4+(seed>>>9)%4;
-    r.turned([x, 2+row*3.4, z-(seed>>>7)%5], [[Math.cos(q), Math.sin(q), 0], [-Math.sin(q), Math.cos(q), 0], [0, 0, 1]], [long, 1.4, 1.4], pick([I.iron, I.peat, I.stone, I.oak, I.iron], seed), "steel", -4+(u < mid ? 2 : 0), seed);
+  // The heap: strap hinges and nails, each a hand longer than it was made, and under them what nobody can tell apart.
+  const { x, z } = groundAt(r, r.w*.345, 37, 1);
+  for (let row = 0; row < 7; row++) for (let i = -6+row; i <= 6-row; i++) {
+    const seed = noise(i, row, 85);
+    r.turned([x+i*5+seed%3, 2+row*4.4, z+2], [...turn((seed>>>4)%180)], [5.5, 2.6, 4], pick([I.granite, I.basalt, I.bark], seed), "hide", (i < 0 ? -3 : -5)-seed%2, seed);
   }
-  // On the top a long hinge, as it was on the door.
-  r.box(base.x-13, 30, base.z-4, 22, 3, 2, I.iron, "steel", 1);
-  r.box(base.x-15, 27, base.z-4, 3, 9, 3, I.iron, "steel", 2);
-  r.box(base.x+8, 29, base.z-4, 5, 5, 2, I.iron, "steel", 0);
+  for (const [n, [a, y, q, c]] of HINGES.entries()) {
+    const way = turn(q), lit = (a < 0 ? -1 : -5)-(n%2)*2;
+    r.turned([x+a, y, z+c], way, [11, 2, 1], I.iron, "hide", lit, n);
+    r.turned([x+a-way[0][0]*12, y-way[0][1]*12, z+c], way, [2, 4.5, 2], I.iron, "hide", lit+2, n);
+    for (const at of [-4, 2, 8]) r.turned([x+a+way[0][0]*at, y+way[0][1]*at, z+c-1.2], way, [.8, .8, .4], I.coal, "rock", 0);
+  }
+  for (const [n, [a, y, q, c]] of NAILS.entries()) {
+    const way = turn(q), lit = a < 0 ? -4 : -7;
+    r.turned([x+a, y, z+c], way, [7, 1, 1], I.stone, "hide", lit, n);
+    r.turned([x+a+way[0][0]*7, y+way[0][1]*7, z+c], way, [1, 2.6, 2.6], I.stone, "hide", lit+2, n);
+  }
 }
 
 export const ore: PlaceArt = {
   behind, stands,
   paving: (seed) => (seed%5 ? tone(I.furDeep, 1) : I.copper),
-  light: (r) => shine(r, I.rootsMetal, (x, up) => (up < 40 ? .4*glow([r.w*.17, 38], r.w*.17, 1.6)(x, up) : 0)),
+  light: (r) => { const lit = glow([r.w*.17, 38], r.w*.17, 1.6); shine(r, I.rootsMetal, (x, up) => (up < 40 ? .4*lit(x, up) : 0)); },
 };
