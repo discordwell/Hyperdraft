@@ -18,10 +18,13 @@ const shipWorth = (M, id) => SHIP[M.plain(id)] ?? 0
 const outWorth = (M, l) => { let v = 0; for (const p of l) { const K = M.shipOf(p.card); v += shipWorth(M, p.card) * (K.once && !p.load ? 0.5 : 1) * (0.5 + (0.5 * p.hull) / K.hull) * (p.fuel === null || p.fuel > 1 ? 1 : 0.5) } return v }
 /** The armor that a shot flying along `way` meets on great ship b. */
 const faced = (M, b, way) => M.armor(b, (way - b.face + 4) % 4)
+/** Does a Decoy of b lie on that side of a, nearer than b? Then the guns of a go off at it (ships.mjs, bait). */
+const baited = (M, a, b, o) => b.ships.some((p) => M.shipOf(p.card).lures && p.bay === null && (([, q]) => q * o > 0 && Math.abs(q) > 1 && Math.abs(q) <= Math.abs(o))(M.rel(a, p.x, p.y)))
 /** What the guns of a side bring to where the other lies: { n: past the armor, k: loaded, armor }, or null when the other is not before that side. */
 function bears(M, a, b) {
   const [t, o] = M.rel(a, b.x, b.y), q = o < 0 ? 0 : 3; if (Math.abs(o) < 2 || Math.abs(o) > 8 || Math.abs(t) > 5) return null
   let k = 0; for (let i = q; i < q + 3; i++) k += M.brings(a, i)
+  if (baited(M, a, b, o)) return null
   const armor = faced(M, b, (a.face + (o < 0 ? 3 : 1)) % 4); return { k, armor, n: Math.max(0, k - armor) }
 }
 /** How near the bow of a is to going into b: 0 not at all, 1 now. From ahead it is bow against bow. */
@@ -41,7 +44,7 @@ const pressing = (M, l, b) => { let n = 0; for (const p of l) { const K = M.ship
 const apart = (M, l, b) => { let n = 0; for (const p of l) { const K = M.shipOf(p.card), k = K.works || (p.load > 0 ? K.once : 0) || K.takes; if (k) n += Math.min(3, k) * Math.max(0, Math.abs(p.x - b.x) + Math.abs(p.y - b.y) - K.go - 3) } return n * 0.1 }
 function posture(M, a, b, T) {
   const g = bears(M, a, b), e = bears(M, b, a); let v = rams(M, a, b) * T.ram - rams(M, b, a) * T.care * 0.6
-  if (g) v += (g.n * 1.5 + g.k * 0.4) * T.guns + (T.fine ? T.stern * Math.max(0, 1 - g.armor / 2) : g.armor ? 0 : T.stern); if (e) v -= (e.n * 1.5 + e.k * 0.4) * T.care * 0.1 + (T.fine ? T.stern * Math.max(0, 1 - e.armor / 2) - T.bow * Math.max(0, e.armor / 2 - 1) : (e.armor ? 0 : T.stern) - (e.armor > 2 ? T.bow : 0))
+  if (g) v += (g.n * 1.5 + g.k * 0.4) * T.guns + (g.armor ? 0 : T.stern); if (e) v -= (e.n * 1.5 + e.k * 0.4) * T.care * 0.1 + (e.armor ? 0 : T.stern) - (e.armor > 2 ? T.bow : 0)
   return v - Math.abs(Math.abs(b.x - a.x) + Math.abs(b.y - a.y) - T.near) * T.pull
 }
 /** From the chair: what s is worth to somebody of this temper. */
