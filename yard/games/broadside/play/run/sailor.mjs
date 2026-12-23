@@ -4,13 +4,13 @@
 //   'best' by what each card and part was worth in matches (VALUES of plans.mjs), the best chooser there is; 'knows' the plan its deck is furthest on the way to, 'any' whatever lies there, 'none' no card at all
 // It is a sensible player and no perfect one. It takes cards of its kind, mends when she is hurt, buys a part when it can, and picks its way by what is left of her. It never looks further into a wreck and never turns her off a way.
 import { ways } from './chart.mjs'
-import { ACTS, YARD } from './table.mjs'
+import { ACTS, WRECK, YARD } from './table.mjs'
 import { cardFor, partFor, PLANS, suits, VALUES } from '../grid/players/plans.mjs'
 
 /** What a thing is worth, in sections of her hull. Guesses, and none of them is a rule of the game. */
 const WORTH = { own: 1.2, old: 0.4, other: -0.3, refitted: 0.5, jammed: -1.5, part: { small: 3, great: 4 }, steel: 0.05, harder: -1.5, low: 0.8 }
 /** What a stop costs and brings on the way there: hull, and the rest in the worth of hull. */
-const STOP = { fight: [-1, 1.7], captain: [-2.5, 4], signal: [0, 1], yard: [0, 1.5], wreck: [0, 2.5], quiet: [4, 0.5] }
+const STOP = { fight: [-1, 1.7], captain: [-2.5, 4], signal: [0, 1], yard: [0, 1.5], quiet: [4, 0.5] }
 /** A card that is worth a section of hull in every match is worth so many now: for all the matches ahead, of which she comes to some. */
 const AHEAD = 2.5
 const LAST = 8, SAFE = 5 // what the end of an act costs her, and what she wants to have left at any fight on the way
@@ -20,15 +20,18 @@ export function sailor(R, toy, plan) {
   const named = (deck) => (plan === 'knows' ? suits(deck.map(R.plain)) : PLANS[plan] ? plan : null)
   const card = (id, by) => { if (id === 'jammed') return WORTH.jammed; const itself = AHEAD * (VALUES[id] ?? VALUES[R.plain(id)] ?? 0); if (plan === 'best') return itself; const [kind, how] = T.cards[R.plain(id)] ?? []; if (by) return itself + cardFor(by, R.plain(id)); return (kind === undefined ? 0 : kind === plan || plan === 'any' ? WORTH.own + (how === 'old' ? WORTH.old : 0) : WORTH.other) + (R.plain(id) !== id ? WORTH.refitted : 0) }
   const cards = (deck, by) => deck.reduce((n, id) => n + card(id, by), 0) - first.reduce((n, id) => n + card(id, by), 0)
+  const part = (id, by) => (plan === 'best' ? AHEAD * Math.max(0.2, VALUES[id] ?? 0) : (by && partFor(by, id)) ?? WORTH.part[R.PARTS[id]])
+  /** What a wreck costs and brings: what lies in it stands on the map. She leaves it there when it is not worth its hull to her as she is. */
+  const sunk = (t, stop, hull) => { const q = R.lies(t, stop), by = named(t.deck), v = q.steel ? q.steel * WORTH.steel : q.part ? part(q.part, by) : card(q.card, by), n = q.steel ? 0 : WRECK.looks[0]; return q.steel || (hull - n >= SAFE && v > n) ? [-n, v] : [0, 0] }
   /** What she is worth when she has sailed from here. */
-  const worth = (t, by = named(t.deck)) => t.hull - WORTH.low * Math.max(0, t.of / 2 - t.hull) + cards(t.deck, by) + t.parts.reduce((n, id) => n + (plan === 'best' ? AHEAD * Math.max(0.2, VALUES[id] ?? 0) : (by && partFor(by, id)) ?? WORTH.part[R.PARTS[id]]), 0) + t.steel * WORTH.steel + t.next.length * WORTH.harder
+  const worth = (t, by = named(t.deck)) => t.hull - WORTH.low * Math.max(0, t.of / 2 - t.hull) + cards(t.deck, by) + t.parts.reduce((n, id) => n + part(id, by), 0) + t.steel * WORTH.steel + t.next.length * WORTH.harder
   /** The best way on from here for what she is then: every way of the chart that begins as hers did. */
   function way(s, t) {
     let best = null, high = -Infinity
     for (const w of ways(s.chart)) {
       if (s.way.some((l, r) => w[r] !== l) || (s.ordered !== null && w[s.at] !== s.ordered)) continue
       let hull = t.hull, v = 0
-      for (let r = s.at; r < w.length; r++) { const { kind } = s.chart.rows[r][w[r]], [n, more] = STOP[kind]; if (n < 0) v -= 2 * Math.max(0, SAFE - n - hull); hull = Math.min(t.of, hull + n); v += kind === 'yard' && t.steel + 12 * (r - s.at) < YARD.price.small ? 0 : more }
+      for (let r = s.at; r < w.length; r++) { const stop = s.chart.rows[r][w[r]], { kind } = stop, [n, more] = kind === 'wreck' ? sunk(t, stop, hull) : STOP[kind]; if (n < 0) v -= 2 * Math.max(0, SAFE - n - hull); hull = Math.min(t.of, hull + n); v += kind === 'yard' && t.steel + 12 * (r - s.at) < YARD.price.small ? 0 : more }
       v += hull - 2 * Math.max(0, LAST + 2 - hull); if (v > high) { high = v; best = w }
     }
     return best
