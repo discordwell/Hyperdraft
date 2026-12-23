@@ -270,6 +270,32 @@ describe("the map's key, direction, plot and a game's own marks (asks G2-map-key
     expect(mapLayout(MAP).get("a")!.y).toBe(1);
   });
 
+  it("draws who waits at a stop in place of its kind's glyph, his name first in the tooltip and then its kind and pay", () => {
+    const { store } = opened();
+    const who = { c: { name: "The Ogre", head: (size: number) => createElement("i", { "data-ogre": size }) } };
+    const html = render(store, createElement(RunMap, { map: MAP, open: {}, w: 800, h: 600, who }));
+    const [stop] = tagsWith(html, { "data-stop": "c", "data-tip": "The Ogre" });
+    expect(stop).toContain(`data-tip-line="Elite fight: 30 gold and a card. ${PLOT_LINE.mark}"`);
+    expect(stop).toContain('aria-label="The Ogre, Elite fight"');
+    expect(html.match(/data-ogre=/g)).toHaveLength(1);
+  });
+
+  it("lays each stop's sign where a game that draws its own map has it, in the game's look, and leaves the roads to it", () => {
+    const { store, keys } = opened();
+    const spots: Record<string, { x: number; y: number }> = { a: { x: 100, y: 40 }, b: { x: 300, y: 40 }, c: { x: 100, y: 200 }, d: { x: 300, y: 200 }, boss: { x: 200, y: 500 } };
+    const who = { c: { name: "The Ogre", head: (size: number) => createElement("i", { "data-ogre": size }) } };
+    const drawn = { at: (id: string) => spots[id]!, size: 50, glyph: 0.5, look: (_s: unknown, how: { readonly open: boolean }) => ({ borderRadius: 0, opacity: how.open ? 1 : 0.5 }) };
+    const html = render(store, createElement(RunMap, { map: MAP, open: { a: keys[0]! }, w: 800, h: 600, who, drawn }));
+    for (const s of MAP.stops) {
+      const [tag] = tagsWith(html, { "data-stop": s.id }), size = s.id === "a" ? 50 * 1.12 : 50, p = spots[s.id]!;
+      for (const has of [`left:${p.x - size / 2}px`, `top:${p.y - size / 2}px`, `width:${size}px`, "border-radius:0", `opacity:${s.id === "a" ? 1 : 0.5}`]) expect(tag, s.id).toContain(has);
+    }
+    // Every road is still in the page for what reads it, and unseen; who waits is named, and stands in the game's own picture.
+    for (const [a, b] of MAP.paths) expect(tagsWith(html, { "data-path": `${a}&gt;${b}`, stroke: "transparent" })).toHaveLength(1);
+    expect(tagsWith(html, { "data-stop": "c", "data-tip": "The Ogre" })).toHaveLength(1);
+    expect(html).not.toContain("data-ogre=");
+  });
+
   it("says on a stop ahead that a press marks it on the way planned", () => {
     const { store } = testStore();
     const html = render(store, createElement(RunMap, { map: MAP, open: {}, w: 800, h: 600 }));

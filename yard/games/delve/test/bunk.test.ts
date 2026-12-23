@@ -1,5 +1,5 @@
 // A night at the bunk (2026-12-22; content/map.ts `bunk`, mechanics/course/bunk.ts): one night spent one way, asleep, up
-// with Keld for a raise that costs no ore, or with a card burned; through the core's own run layer.
+// at the forge for a raise that costs no ore, or with a card burned; through the core's own run layer.
 
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "../../../packages/core/src/index.ts";
@@ -66,7 +66,7 @@ describe("a night at the bunk", () => {
     spent(r);
   });
 
-  it("up with Keld, raises any card a tier with no ore held or spent, and gives back no health", () => {
+  it("at the forge, raises any card a tier with no ore held or spent, and gives back no health", () => {
     for (const ore of [{}, { 2: 1 }]) {
       const s = atBunk(1, { ore });
       const kinds = new Set(deck(s).map((c) => c.card));
@@ -91,13 +91,31 @@ describe("a night at the bunk", () => {
     }
   });
 
-  it("by the fire, takes one card out of the deck for no gold, and gives back no health", () => {
+  // 2026-12-23, asked for: "All copies of one card at once is a thing only the bunk does, and that is the reason to give a
+  // night for it."
+  it("by the fire, takes every copy of a card at its tier out of the deck for no gold, and gives back no health", () => {
     const s = atBunk(1);
-    const { action, uid } = nights(s, "burn")[0]!;
-    const r = take(s, action);
-    expect(deck(r)).toEqual(deck(s).filter((c) => c.uid !== (uid as never)));
-    expect([r.run.gold, r.run.hp]).toEqual([s.run.gold, s.run.hp]);
-    spent(r);
+    const raised = deck(s).find((c) => deck(s).filter((x) => x.card === c.card).length > 2)!;
+    Object.assign(raised, { tier: raised.tier + 1 });
+    const like = (uid: number) => deck(s).filter((c) => c.card === s.run.deck[uid as never]!.card && c.tier === s.run.deck[uid as never]!.tier);
+    const all = nights(s, "burn");
+    expect(Math.max(...all.map((n) => like(n.uid).length))).toBeGreaterThan(1);
+    for (const { action, uid } of all) {
+      const r = take(s, action);
+      expect(deck(r)).toEqual(deck(s).filter((c) => !like(uid).includes(c)));
+      expect([r.run.gold, r.run.hp]).toEqual([s.run.gold, s.run.hp]);
+      spent(r);
+    }
+    expect(all.some((n) => s.run.deck[n.uid as never]!.card === raised.card && like(n.uid).length === 1), "a copy at another tier stays").toBe(true);
+  });
+
+  it("by the fire, leaves a deck's last attack in it", () => {
+    const s = atBunk(1);
+    const attack = (c: { readonly card: string }) => game.content.cards[c.card as never]!.type === "attack";
+    const kept = deck(s).find((c) => attack(c) && deck(s).filter((x) => x.card === c.card).length > 1)!;
+    for (const c of deck(s)) if (attack(c) && c.card !== kept.card) delete (s.run.deck as Record<string, unknown>)[String(c.uid)];
+    const burn = nights(s, "burn").find((n) => s.run.deck[n.uid as never]!.card === kept.card)!;
+    expect(deck(take(s, burn.action)).filter(attack).length).toBe(1);
   });
 
   it("leaves the forge's paid raises open beside the night, and a raise paid for spends no night", () => {

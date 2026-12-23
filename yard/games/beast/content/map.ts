@@ -38,7 +38,7 @@ export const PLAN: MapRules = {
     // 2026-12-12, beast LN125, the maintainer: "the Rest room is one map kind { does: 'either', of: ['rest', 'study'] } in
     // place of two kinds under one word".
     rest: { does: { does: "either", of: ["rest", "study"] }, word: "Rest", weight: 3 },
-    // Nan's hatch at the tray lift (story 6.4).
+    // The vending machine in the corridor (2026-12-23).
     shop: { does: { does: "fence" }, word: "Shop", weight: 3 },
     // The spine's rooms, each one stop every path runs through: the cold open, the middle room, the last guard post.
     open: { does: { does: "fight", tier: "normal", cases: KINDS.open }, word: "Fight", weight: 0 },

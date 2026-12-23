@@ -123,9 +123,9 @@ describe("the page of what a won fight pays", () => {
 });
 
 describe("a stop between fights", () => {
-  it("stands in its place: Nan's block for her shop in every act, else the corridor of its floor", () => {
+  it("stands in the corridor of its floor, the Shop's too", () => {
     const placeAt = (id: string): string => placeOfStop(modelOf(storeOf(saved(id)).store));
-    expect(["shop", "shop-act2"].map(placeAt)).toEqual([ART.home, ART.home]);
+    expect(["shop", "shop-act2"].map(placeAt)).toEqual([ART.hall, "bg/offices/filing"]);
     expect(["study", "study-held"].map(placeAt)).toEqual([ART.hall, "bg/offices/filing"]);
     const third = storeOf(nearlyWon("encounter-beast_a3_dogs")).store;
     win(third);

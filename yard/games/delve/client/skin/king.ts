@@ -4,7 +4,7 @@
 // down on one knee. All of it is drawn from the stage's own clock, and nothing here holds the replay.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STANDS, slabsUnder } from "../foe-looks.ts";
+import { COMES, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STANDS, slabsUnder } from "../foe-looks.ts";
 import type { BossSeen } from "../plan.ts";
 import { DARKER, GROUND, INK as I } from "../skin.tsx";
 import { Boss, at, both, burst, clamp, fall, flights, goes, onWay, out, part, put, sprite, still, turned, type Body, type Coming, type Doing, type Hall, type Stands, type Thrown } from "./boss.ts";
@@ -12,7 +12,7 @@ import { crown, plain } from "./cast.ts";
 import { STAFF, STILL, type Blow } from "./foes.ts";
 import { BAY, hallWall, posts as onlyPosts, type Lamps } from "./land.ts";
 import { poseAt, type Motion } from "./motions.ts";
-import { buried, drawFigure, surface } from "./paint.ts";
+import { buried, drawFigure, solid, surface } from "./paint.ts";
 import { chance, chip, type View } from "./pieces.ts";
 import { room } from "./rooms.ts";
 import { tool } from "./tools.ts";
@@ -24,6 +24,8 @@ const LAMPS = 3, HEAVES = 420, OUT = 420, ON = 360;
 const CALLED = 1150;
 /** How far through his wind-up the staff is down, and through the time from one blow of it to the next (foes.ts `crash`): the rest is the way through the floor. */
 const DOWN = .6, AGAIN = .52;
+/** He is so much of his size in his gate, and it shuts behind him from and by (ms after he starts to come). */
+const GATE = { size: .6, shuts: [1700, 2150], wide: 20, tall: (x: number) => 34-4*Math.floor(Math.abs(Math.floor(x/5)+.5)) } as const;
 /** A slab of the floor, and a block of the course, that the blow goes under is up and down again in so long (ms). */
 const TOSSED = 260;
 /** A Miner is out of his niche and in his place no sooner than this (ms). */
@@ -90,7 +92,9 @@ export class King extends Boss {
   /** How much of the height the page keeps for him is his own. */
   private body = 1;
   private called: number | null = null;
-  private readonly comes = new Map<FigureId, { readonly t0: number; readonly t1: number }>();
+  /** From when he comes in, and for how long. */
+  private entry: { readonly t0: number; readonly ms: number } | null = null;
+  private readonly calledIn = new Map<FigureId, { readonly t0: number; readonly t1: number }>();
   /** The Great Blow on its way through the floor to her, for each time his staff comes down. */
   private waves: Wave[] = [];
   /** What his staff brings up through a block. */
@@ -105,7 +109,8 @@ export class King extends Boss {
     this.called = null;
     this.rose = this.dark = still(0);
     this.guarded = false;
-    this.comes.clear();
+    this.entry = null;
+    this.calledIn.clear();
     this.waves = [];
     this.up = null;
   }
@@ -145,8 +150,10 @@ export class King extends Boss {
     if (move === KING_DARKENS) this.dark = { ...goes(this.dark, LAMPS, t, OUT), t0: t+Math.max(0, dur-OUT) };
     if (move === KING_CRASHES) this.waves = flights(lands, t, DOWN, AGAIN).map(w => ({ ...w, from, to }));
   }
+  override comesIn(t: number, ms: number) { this.entry = { t0: t, ms }; }
+  override isComing(who: string, now: number): boolean { return this.entry !== null && who === this.who && now < this.entry.t0+this.entry.ms; }
   /** One of his Miners comes in, from the niche nearest to its place. */
-  override enters(who: FigureId, t: number, dur: number) { this.comes.set(who, { t0: t, t1: t+Math.max(ENTERS, dur) }); }
+  override enters(who: FigureId, t: number, dur: number) { this.calledIn.set(who, { t0: t, t1: t+Math.max(ENTERS, dur) }); }
   /** He goes down from where he stands. */
   override goesDown(body: Body, t: number) {
     super.goesDown(body, t);
@@ -154,7 +161,7 @@ export class King extends Boss {
   }
 
   override moving(now: number): boolean {
-    return super.moving(now) || onWay(this.rose, now) || onWay(this.dark, now) || this.comes.size > 0 || this.waves.some(w => now < w.t1+2*TOSSED) || (this.up !== null && now < this.up.t+BURSTS) || (this.called !== null && now < this.called+CALLED);
+    return super.moving(now) || (this.entry !== null && now < this.entry.t0+this.entry.ms) || onWay(this.rose, now) || onWay(this.dark, now) || this.calledIn.size > 0 || this.waves.some(w => now < w.t1+2*TOSSED) || (this.up !== null && now < this.up.t+BURSTS) || (this.called !== null && now < this.called+CALLED);
   }
 
   /** How many of the hall's lamps are out now. */
@@ -204,6 +211,7 @@ export class King extends Boss {
   }
   /** Behind everybody: the slabs he stands on at `home`, and his rows, dark in their niches with their eyes lit, while he calls. */
   override behind(v: View, home: number, y: number, height: number) {
+    if (this.entry !== null) this.gate(v, v.t-this.entry.t0);
     const since = this.called === null ? CALLED : v.t-this.called;
     if (since < CALLED) {
       const { middles, y: foot } = this.niches(v);
@@ -213,8 +221,23 @@ export class King extends Boss {
       }
     }
     // A foot in a niche is behind the lamp posts.
-    if (since < CALLED || this.comes.size > 0) v.stamp(posts([Math.ceil(v.w/v.unit), Math.ceil(v.h/v.unit), Math.floor(this.lampsOut(v.t))].join(":")), 0, v.h-Math.ceil(v.h/v.unit)*v.unit, Math.ceil(v.w/v.unit)*v.unit, Math.ceil(v.h/v.unit)*v.unit);
+    if (since < CALLED || this.calledIn.size > 0) v.stamp(posts([Math.ceil(v.w/v.unit), Math.ceil(v.h/v.unit), Math.floor(this.lampsOut(v.t))].join(":")), 0, v.h-Math.ceil(v.h/v.unit)*v.unit, Math.ceil(v.w/v.unit)*v.unit, Math.ceil(v.h/v.unit)*v.unit);
     this.floor(v, home, y, height, at(this.rose, v.t), v.t < this.rose.t0+this.rose.ms);
+  }
+  /** His gate `e` ms after he starts to come: its leaves go apart from the middle, there is light behind them, and it falls out over the sill; and they shut behind him. */
+  private gate(v: View, e: number) {
+    const open = both(part(e, 0, COMES.open))*(1-both(part(e, ...GATE.shuts))), half = open*GATE.wide, { from, foot } = hallWall(Math.ceil(v.w/v.unit), Math.ceil(v.h/v.unit)), u = v.unit;
+    if (half < .5) return;
+    for (let x = -GATE.wide; x < GATE.wide; x++) {
+      const off = Math.abs(x+.5);
+      if (off >= half) continue;
+      const tall = GATE.tall(x), put = (ink: string, up: number, high: number, alpha = 1) => v.stamp(solid(ink), (from+x)*u, v.h-(foot+up+high)*u, u, high*u, alpha);
+      if (off > half-1.5) { put(I.brass, 0, tall); continue; }
+      put(I.soot, 0, tall);
+      // The light behind him is lowest and strongest in the middle.
+      for (const [high, alpha] of [[tall, .26], [Math.round(tall*.7), .3], [Math.round(tall*.4), .34]] as const) put(I.amber, 0, high, alpha*(1-off/GATE.wide*.7));
+    }
+    for (let i = 0; i < 9; i++) v.stamp(solid(I.lamp), (from-half-i)*u, v.h-(foot-i-1)*u, (2*half+2*i)*u, u, .2*open*(1-i/9));
   }
   /** So many slabs up out of the floor, and the dust of one on its way. */
   private floor(v: View, x: number, y: number, height: number, n: number, moves: boolean) {
@@ -231,14 +254,27 @@ export class King extends Boss {
 
   /** Where one of his Miners is on its way in, from its niche to its place at (`home`, `y`), and how far off it still is (1 to 0); null for one that stands. The page slides a figure in from the side for longer than that: it is `there` once that is over. */
   override way(who: FigureId, home: number, y: number, v: View, there: boolean): Coming | null {
-    const c = this.comes.get(who);
+    if (who === this.who && this.entry !== null) return this.enter(home, y, v, v.t-this.entry.t0);
+    const c = this.calledIn.get(who);
     if (c === undefined) return null;
     if (v.t >= c.t1 && there) {
-      this.comes.delete(who);
+      this.calledIn.delete(who);
       return null;
     }
     const { middles, y: foot } = this.niches(v), from = middles.reduce((a, b) => Math.abs(b-home) < Math.abs(a-home) ? b : a, middles[0] ?? home), u = both(part(v.t, c.t0, c.t1));
     return { x: from+(home-from)*u, y: foot+(y-foot)*u, far: 1-u, body: { ...STILL, stride: u < 1 ? 26*Math.sin(v.t/46) : 0, tilt: -6*(1-u) } };
+  }
+
+  /** Himself on his way: he stands in his gate as it opens, dark against its light, his staff comes down on the sill and he is lit, and he walks down the hall to his place and sets it down there. */
+  private enter(home: number, y: number, v: View, e: number): Coming | null {
+    if (e >= COMES.ms) {
+      this.entry = null;
+      return null;
+    }
+    const { from, foot } = hallWall(Math.ceil(v.w/v.unit), Math.ceil(v.h/v.unit)), x0 = from*v.unit, y0 = v.h-(foot-2)*v.unit;
+    const u = both(part(e, COMES.goes, COMES.home)), lit = part(e, COMES.stands, COMES.stands+240), lifts = (t: number) => Math.sin(Math.PI*part(e, t-260, t+60));
+    const walks = e > COMES.goes && e < COMES.home ? Math.sin(Math.PI*(e-COMES.goes)/COMES.step) : 0;
+    return { x: x0+(home-x0)*u, y: y0+(y-y0)*u, far: Math.max(.001, (1-u)*(1-.85*lit)), size: GATE.size+(1-GATE.size)*u, alpha: part(e, COMES.open*.5, COMES.open*.85), body: { ...STILL, stride: 22*walks, tilt: -3*Math.abs(walks), arm: 26*(lifts(COMES.stands)+lifts(COMES.home)) } };
   }
 
   /** A blow on its way under the floor: it is thrown up slab by slab from his staff to her, or to the block it comes up through. */
