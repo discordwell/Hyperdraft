@@ -26,12 +26,10 @@ const hashed = (s: string): number => { let h = 2166136261; for (let i = 0; i < 
 const GROWN = `
 uniform float tone;float gone(float t){return smoothstep(.05,.95,t);}
 vec3 grown(vec3 c,float t,vec2 q){float k=gone(t),l=dot(c,vec3(.3,.55,.15))/.24,b=fbm(q*.8+3.);
- vec3 g=mix(vec3(.170,.090,.088),vec3(.140,.054,.054),smoothstep(.34,.60,b));g=mix(g,vec3(.030,.013,.015),smoothstep(.80,.30,l)*.8);
+ vec3 g=mix(vec3(.078,.062,.080),vec3(.066,.031,.045),smoothstep(.34,.60,b));g=mix(g,vec3(.022,.011,.020),smoothstep(.80,.30,l)*.8);
  return mix(c,g*pow(clamp(l,.08,3.),1.2),k);}
 /* black steel is black and shines white: any colour of the sky behind it, and it would look like glass */
 vec3 steel(vec3 e,float much){float l=dot(e,vec3(.3,.55,.15));return mix(e,l*mix(.38,1.5,smoothstep(.03,.34,l))*vec3(1.01,.985,1.),much);}
-/* the paintings have sea green in their shade; there is no sea here */
-vec3 dry(vec3 c){return mix(dot(c,vec3(.3,.55,.15))*vec3(1.14,.96,.90),c,smoothstep(-.02,.07,(c.r-c.b)/(c.r+c.g+c.b+.02)));}
 float flesh(vec3 c){return smoothstep(-.015,.040,(c.r-c.b)/(c.r+c.g+c.b+.02));}
 `;
 const SCREEN = `uniform vec2 field;vec4 onto(vec2 p){return vec4(p.x/field.x*2.-1.,1.-p.y/field.y*2.,0.,1.);}`;
@@ -50,14 +48,14 @@ const vec3 IRON=vec3(.030,.034,.039),RAW=vec3(.20,.045,.040);
 float band(float x,float w){return smoothstep(w,w-.03,abs(x));}
 void main(){float v=uv.y,rim=1.-smoothstep(1.-2.2/max(px,2.),1.,abs(v));
  if(fat>0.){float s=1.-smoothstep(.45,1.,abs(v));float a=s*.62*smoothstep(root*.7,root*2.2,along);o=vec4(vec3(.004,.008,.012)*a,a);return;}
- float u=abs(mod(uv.x*.12+seed*3.,2.)-1.);vec2 q=vec2(u,.5-v*.485);vec4 c=texture(skin,q),r=texture(relief,q);if(mod(uv.x*.12+seed*3.,2.)<1.)r.x=1.-r.x;
+ float u=abs(mod(uv.x*.21+seed*3.,2.)-1.);vec2 q=vec2(u,.5-v*.485);vec4 c=texture(skin,q),r=texture(relief,q);if(mod(uv.x*.21+seed*3.,2.)<1.)r.x=1.-r.x;
  float g=clamp(v,-1.,1.);vec3 n0=normalize(unpack(r)*vec3(1.,.55,1.)+vec3(0,g*.75,0)),n=n0;
  float cord=sin(uv.x*1.7-now*2.2)*pull;n.x+=cord*.25;n=normalize(n);
  /* the picture lies along x; turned the way the arm goes, y up */
  vec2 d=vec2(way.x,-way.y);n=vec3(d.x*n.x-d.y*n.y,d.y*n.x+d.x*n.y,n.z);
- vec3 k=mix(dry(c.rgb),vec3(.23,.17,.16),1.-smoothstep(.3,.8,c.a))*tint;float edge=sqrt(max(0.,1.-g*g)),t=tone*mix(1.,.66,smoothstep(.15,.95,along));k=grown(k,t,vec2(uv.x*.5,v))*(.30+.70*edge);
- vec3 e=lit(k,normalize(vec3(n0.x,n0.y*.6,n0.z)),n,(r.a*.35+.20*(1.-edge))*(1.-.5*gone(t)),.34+.42*gone(t),1.);
- e+=COLD*pow(1.-edge,2.2)*(.04+.40*smoothstep(-.4,.8,n.y))*.22;
+ vec3 k=mix(c.rgb,vec3(.23,.16,.17),1.-smoothstep(.3,.8,c.a))*tint;float edge=sqrt(max(0.,1.-g*g)),t=tone*mix(1.,.66,smoothstep(.15,.95,along));k=grown(k,t,vec2(uv.x*.5,v))*(.30+.70*edge);
+ vec3 e=lit(k,normalize(vec3(n0.x,n0.y*.6,n0.z)),n,(r.a*.35+.35*(1.-edge))*(1.-.5*gone(t)),1.05+.75*gone(t),1.);
+ e+=COLD*pow(1.-edge,2.2)*(.10+.40*smoothstep(-.4,.8,n.y))*.75;
  float ld=pow(max(0.,sin(uv.x*.55-now*2.3+seed*6.)),10.);e+=c.rgb*vec3(1.,.5,.45)*ld*.35;
  float gr=dot(e,vec3(.3,.55,.15));e=mix(e,vec3(.62,.60,.585)*(mix(.25,.03,gone(t))+mix(1.25,1.,gone(t))*pow(clamp(gr,0.,1.),.55)),tired*.8*/* its shoulder is hers and does not pale */smoothstep(root*.7,root*2.4,along));e+=lit1*(k*mix(.5,.7,gone(t))+COLD*pow(1.-edge,mix(1.,2.6,gone(t)))*mix(.5,.3,gone(t)));
  /* it comes out of the swelling at its root, whole from there on */float base=1.-smoothstep(0.,root*2.,along);e*=1.-.30*base;float a=rim*smoothstep(0.,.45,along/root-.20-.55*v*v+(fbm(uv*vec2(1.3,2.6)+seed)-.5)*.3)*/* the hand is over its end, whose wrist may be thinner: its edges go first */smoothstep(0.,.5,(1.-along)/worn.w-.55*v*v);
@@ -77,16 +75,16 @@ void main(){float v=uv.y,rim=1.-smoothstep(1.-2.2/max(px,2.),1.,abs(v));
    float open_=1.-.96*max(smoothstep(.10,.0,abs(fract(now*.13+seed)-.5)),.0);vec2 q=at*vec2(1.35,1.75);float R=length(q),lid=length(q*vec2(1.,1./max(open_,.06)));float swell=smoothstep(1.12,.80,R);
    e*=1.-.5*smoothstep(1.25,1.,R)*(1.-swell);vec2 nq=q/max(R,.01);vec3 skin1=forged(nq*smoothstep(.55,1.1,R)*.8,d,k*1.6+vec3(.05,.02,.022),.5);e=mix(e,skin1,swell*.75);
    float ball=smoothstep(.80,.74,max(lid,R));vec3 n2=vec3(q*.95,0.);n2.z=sqrt(max(.05,1.-min(.95,dot(n2.xy,n2.xy))));vec3 n3=normalize(vec3(d.x*n2.x-d.y*n2.y,d.y*n2.x+d.x*n2.y,n2.z));
-   vec3 b=mix(vec3(.004,.010,.012),vec3(.17,.090,.034),smoothstep(.34,.46,R)*smoothstep(.72,.56,R)*(.5+.5*grain(vec2(atan(q.y,q.x)*6.,R*3.))));b*=smoothstep(.13,.20,R)*.9+.1;b+=vec3(.9,1.,1.)*pow(max(dot(n3,normalize(KEY+vec3(0,0,1))),0.),70.)*1.3+COLD*pow(1.-n3.z,2.)*.5;e=mix(e,b,ball);}
+   vec3 b=mix(vec3(.004,.010,.012),vec3(.016,.13,.125),smoothstep(.34,.46,R)*smoothstep(.72,.56,R)*(.5+.5*grain(vec2(atan(q.y,q.x)*6.,R*3.))));b*=smoothstep(.13,.20,R)*.9+.1;b+=vec3(.9,1.,1.)*pow(max(dot(n3,normalize(KEY+vec3(0,0,1))),0.),70.)*1.3+COLD*pow(1.-n3.z,2.)*.5;e=mix(e,b,ball);}
   else if(worn.x==3.){/* it is awake: a light in the flesh, thin skin over it, and her vessels dark before it */
    float R=length(at*vec2(.80,1.)),burn=.84+.16*sin(now*1.7+seed*9.),swell=smoothstep(1.,.55,R),in1=exp(-R*R*3.2),net=smoothstep(.10,.03,abs(fbm(at*2.3+seed*13.)-.5));
    e=mix(e,e*(1.+.35*swell),swell);e+=(mix(vec3(1.05,.20,.040),vec3(1.10,.62,.26),in1*in1)*in1*.62+vec3(.60,.075,.018)*exp(-R*R*1.1)*.34)*burn*(1.-.55*net)*(.45+1.6*sqrt(max(0.,dot(k,vec3(.3,.55,.15)))));}
   else if(worn.x==4.){/* it comes out of a ruffled mouth */
    float lip=band(x,.40),fold=cos(th*7.+sin(x*5.)*1.2+3.*grain(vec2(th*1.5,seed*9.)));vec2 ln=vec2((x+.02)*1.9,g*.75+sin(th*9.)*-.45);vec3 meat=mix(vec3(.20,.045,.045),vec3(.36,.155,.14),.5+.5*fold);meat=grown(meat,tone*.45,at);e*=1.-.75*smoothstep(1.0,.40,x)*step(.0,x)*(1.-lip);
    vec3 l=forged(ln,d,meat*1.15,.6);l*=1.-.80*smoothstep(.10,.40,x);e=mix(e,l,lip*smoothstep(-.40,-.28,x+.05*fold));}
-  else if(worn.x==5.){/* its blood shows: a bright vein and a dark one, and the beat goes down them */
+  else if(worn.x==5.){/* its blood shows: a red vein and a green one, and the beat goes down them */
    float in1=smoothstep(root*.7,root*1.5,along);e=mix(e,e*vec3(1.28,.60,.60),.75*in1);for(int i=0;i<2;i++){float f=float(i),y=(f*2.-1.)*.30+.20*sin(uv.x*1.1+seed*6.+f*2.4)+.07*sin(uv.x*3.7+f),q=(v-y)/(.25-.06*f),ve=exp(-q*q*1.3)*in1,beat=pow(max(0.,sin(uv.x*.7-now*4.2+f)),6.);
-    vec3 kk=i==0?vec3(.40,.018,.022):vec3(.16,.030,.075);e=mix(e,forged(vec2(0.,clamp(q*.55+g*.5,-.9,.9)),d,kk*(.7+.9*beat),.6),ve*.86);e+=kk*beat*ve*.55;}}
+    vec3 kk=i==0?vec3(.40,.018,.022):vec3(.045,.30,.21);e=mix(e,forged(vec2(0.,clamp(q*.55+g*.5,-.9,.9)),d,kk*(.7+.9*beat),.6),ve*.86);e+=kk*beat*ve*.55;}}
  }
  o=vec4(show(e)*a,a);}`;
 /** What each kind of arm (`content/arms.ts`) wears between the shoulder and the hand. */
@@ -125,8 +123,8 @@ void main(){float e=edge(p),in1=held(p-J),a=smoothstep(0.,2./seat.z,e)*smoothste
  float d=.07,h=hump(p);vec2 s=vec2(hump(p+vec2(d,0.))-h,hump(p+vec2(0.,d))-h)/d;vec2 j=p-J,side=vec2(way.y,-way.x);float al=dot(j,way)+(fbm(p*.6+seed)-.5)*.5,ac=dot(j,side)+(fbm(p*.6+seed*5.)-.5)*.5;
  vec2 q=vec2(abs(mod(al*.075+seed*3.,2.)-1.),.28+.46*abs(mod(ac*.62+.5,2.)-1.));vec4 c=texture(skin,q),u=texture(relief,q);vec3 n0=unpack(u);
  vec3 n=normalize(vec3(-s*.85+(way*n0.x+side*n0.y)*.60,1.));vec2 t=vec2(out2.y,-out2.x),m=t*n.x+out2*n.y;n=vec3(m.x,-m.y,n.z);
- float low=smoothstep(-1.4,.9,p.y);vec3 k=mix(vec3(.23,.17,.16),dry(c.rgb),smoothstep(.3,.8,c.a))*1.12*tint;k=grown(k,tone,vec2(al,ac)*.6)*(1.-(.50+.15*tone)*low)*mix(.38,1.,smoothstep(0.,.50,in1));
- vec3 l=lit(k,normalize(vec3(n0.xy*.6,n0.z)),n,.30*(1.-.7*gone(tone)),.30+.40*gone(tone),smoothstep(0.,.20,in1)*smoothstep(0.,.45,e));l+=lit1*k*mix(.25,.4,gone(tone));o=vec4(show(l)*a,a+(1.-a)*shade);}`;
+ float low=smoothstep(-1.4,.9,p.y);vec3 k=mix(vec3(.23,.16,.17),c.rgb,smoothstep(.3,.8,c.a))*mix(vec3(.98,.80,.86),tint,.25+.45*exp(-dot(j,j)*.12));k=grown(k,tone,vec2(al,ac)*.6)*(1.-(.50+.15*tone)*low)*mix(.38,1.,smoothstep(0.,.50,in1));
+ vec3 l=lit(k,normalize(vec3(n0.xy*.6,n0.z)),n,.30*(1.-.7*gone(tone)),.8+.5*gone(tone),smoothstep(0.,.20,in1)*smoothstep(0.,.45,e));l+=lit1*k*mix(.25,.4,gone(tone));o=vec4(show(l)*a,a+(1.-a)*shade);}`;
 const HAND_V = `${SCREEN}
 in vec2 at;uniform vec4 seat;/* the wrist x, y, pixels for one picture, turn */uniform vec4 wrists;/* open x, y, shut x, y */uniform float shut,flip,grow;uniform vec2 curl;uniform float palmY;out vec2 a,b;out float reach;out vec2 loc;
 void main(){vec2 l=vec2(at.x*1.5-.75,at.y*1.25-.12);loc=l;float f=clamp((l.y-palmY)/(.95-palmY),0.,1.);reach=f;
@@ -143,7 +141,7 @@ void main(){float m=smoothstep(.28,.62,shut+(reach-.5)*.22+(grain(loc*22.)-.5)*.
  float al=/* one outline gives way to the other quickly: both at once are ghosts of fingers */mix(ca.a,cb.a,smoothstep(.38,.62,m))*smoothstep(.0,.13,loc.y+(grain(vec2(loc.x*60.,3.))-.5)*.05);if(al<.01)discard;vec3 n0=unpack(r),n=n0;n.x*=flip;float ct=cos(seat.w),st=sin(seat.w);n.xy=vec2(ct*n.x-st*n.y,st*n.x+ct*n.y);
  vec4 wa=textureLod(skinA,vec2(wrists.x,wrists.y-.06),4.5);vec3 like=clamp(textureLod(armSkin,vec2(.5),6.).rgb/max(vec3(.02),wa.rgb),.3,1.8);
  if(metal>0.){float s=smoothstep(.05,-.05,loc.y-palmY*.62+(fbm(loc*vec2(16.,12.)+seed*7.)-.5)*.16)*smoothstep(.150,.110,abs(loc.x));vec3 band=texture(armSkin,vec2(fract(seed*3.+loc.y*1.05),.5+clamp(loc.x/.115,-1.,1.)*.45)).rgb;c.rgb=mix(c.rgb,band,s);like=mix(like,vec3(1),s);}
- float t=tone*.66*flesh(c.rgb);vec3 k=grown(dry(c.rgb)*tint*mix(like,vec3(1),smoothstep(.02,.55,loc.y)*.75),t,loc*4.);
+ float t=tone*.66*flesh(c.rgb);vec3 k=grown(c.rgb*tint*mix(like,vec3(1),smoothstep(.02,.55,loc.y)*.75),t,loc*4.);
  /* near its outline, 0 to 1: what is on the other side of the hand comes round there */
  float brim=signs.x+signs.y>0.?1.-smoothstep(.42,.97,mix(textureLod(skinA,a,4.).a,textureLod(skinB,b,4.).a,m)):0.,chalk=0.;
  if(signs.z>0.){/* its palm: the same outline without the sinews and nails, the pads and creases of a palm on it, and all of it white where there is chalk */
@@ -187,7 +185,7 @@ export class Limbs {
     const { gl } = this, p = this.hump, skin = this.pics.now("hand/arm-pale"); if (skin === null || a.out === undefined) return;
     gl.useProgram(p.it); gl.uniform2f(p.at("field"), w, h); gl.uniform4f(p.at("seat"), a.root.x, a.root.y, a.size, 0); const ox = a.out.x, oy = a.out.y, m = this.had.get(a.id), jx = a.root.x - ox * JOINT * a.size, jy = a.root.y - oy * JOINT * a.size, gx = (m?.c1x ?? jx + ox) - jx, gy = (m?.c1y ?? jy + oy) - jy, l = Math.hypot(gx, gy) || 1;
     gl.uniform2f(p.at("out2"), ox, oy); gl.uniform2f(p.at("way"), (gx * oy - gy * ox) / l, (gx * ox + gy * oy) / l);
-    gl.uniform1f(p.at("seed"), hashed(a.id)); gl.uniform1f(p.at("lit1"), a.lit); gl.uniform1f(p.at("tone"), a.tone ?? 0); gl.uniform1f(p.at("pull"), a.on === null ? 0 : 1); gl.uniform1f(p.at("now"), calm ? 0 : now); gl.uniform3f(p.at("tint"), 1.16, 0.99, 0.96);
+    gl.uniform1f(p.at("seed"), hashed(a.id)); gl.uniform1f(p.at("lit1"), a.lit); gl.uniform1f(p.at("tone"), a.tone ?? 0); gl.uniform1f(p.at("pull"), a.on === null ? 0 : 1); gl.uniform1f(p.at("now"), calm ? 0 : now); gl.uniform3f(p.at("tint"), 1.34, 1.08, 0.96);
     // The nearest to each side, seen from this one: along her outline, out of her, and how large.
     const beside = new Float32Array(8), under = [0, 0]; for (const [n, b] of all.entries()) if (n !== mine && b.out !== undefined) {
       const dx = (b.root.x - a.root.x) / a.size, dy = (b.root.y - a.root.y) / a.size, x = dx * oy - dy * ox, y = dx * ox + dy * oy, i = x < 0 ? 0 : 1, was = Math.abs(beside[i * 4] as number);
@@ -241,7 +239,7 @@ export class Limbs {
     }
     // Where it goes through a shield, that gives way before the fingers, lets them in, and closes round the wrist.
     const rings = this.rings(round, { x: a.palm.x + jx, y: a.palm.y + jy }, { x: -Math.sin(turn), y: -Math.cos(turn) }, a, seed, m.in, calm ? 9 : dt, lies); for (const r of rings) shields.ring(r, false, calm ? 3 : now, w, h);
-    const tint = (p: Program): void => { gl.uniform3f(p.at("tint"), 1.27 * (1 - a.limp * 0.66), 1.05 * (1 - a.limp * 0.56), 0.94 * (1 - a.limp * 0.44)); };
+    const tint = (p: Program): void => { gl.uniform3f(p.at("tint"), 1.34 * (1 - a.limp * 0.66), 1.08 * (1 - a.limp * 0.56), 0.96 * (1 - a.limp * 0.44)); };
     const p = this.arm; gl.useProgram(p.it); gl.uniform2f(p.at("field"), w, h); gl.uniform4fv(p.at("bone[0]"), bone); this.bind(p, "skin", 0, skin.skin); this.bind(p, "relief", 1, skin.relief);
     gl.uniform1f(p.at("tired"), a.tired); gl.uniform1f(p.at("lit1"), a.lit); gl.uniform1f(p.at("tone"), a.tone ?? 0); gl.uniform1f(p.at("seed"), seed); gl.uniform1f(p.at("pull"), pull); gl.uniform1f(p.at("now"), calm ? 0 : now); gl.uniform1f(p.at("root"), clamp((a.size * 1.3) / Math.max(1, run), 0.04, 0.26)); gl.uniform3f(p.at("ring"), (a.size * 1.15) / Math.max(1, run), (a.size * 2.05) / Math.max(1, run), a.metal ? 1 : 0); tint(p);
     const one = wide * thick * 0.8; gl.uniform4f(p.at("worn"), WORN[a.arm ?? ""] ?? 0, (a.size * (a.metal ? 2.95 : 2.7)) / one, one, (0.13 * px) / Math.max(1, run));
