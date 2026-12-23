@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { Game, MapRules, MapState } from "../../../packages/core/src/index.ts";
 import { initialRun, makeMap, mapFaults, seed } from "../../../packages/core/src/index.ts";
-import { mapCensus } from "../../../harness/checks/content/map-made.check.ts";
+import { mapCensus } from "../../../packages/lint/src/map-made.ts";
 import { PLAN, game } from "../content/plan.ts";
 
 const withRules = (rules: MapRules): Game => ({ ...game, content: { ...game.content, map: rules } });
@@ -60,7 +60,7 @@ describe("a count of a kind on an act's map", () => {
 
 describe("a count the rules cannot mean", () => {
   it("is named before any map is made: a kind the map does not name, a least above its most", async () => {
-    const { unmetRules } = await import("../../../harness/checks/content/map-made.check.ts");
+    const { unmetRules } = await import("../../../packages/lint/src/map-made.ts");
     expect(unmetRules(withRules({ ...PLAN, counts: { ...PLAN.counts, ghost: { least: 1 } } }))).toEqual(["a count is set for ghost, a kind the map does not name"]);
     expect(unmetRules(withRules({ ...PLAN, counts: { hard: { least: 4, most: 2 } } }))).toEqual(["hard's count asks at least 4 and at most 2"]);
     expect(unmetRules(game)).toEqual([]);

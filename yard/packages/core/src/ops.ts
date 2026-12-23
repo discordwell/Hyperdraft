@@ -66,7 +66,10 @@ export type Count =
   /** What is coming at you at the end of this turn from those about to attack: their hits one by one, or (`target`) the damage one of them will do, before your Block. */
   | { readonly count: "blows" }
   | { readonly count: "blow"; readonly target: SelOf<"chosen"> }
-  /** The health the attack just made on you took (an `enemyAttacked` trigger). */
+  /**
+   * The health his attack has taken off you in the move he is making (what your Block stopped is not in it): for a part of
+   * a move that needs the blow to get through (`throughBlock`), and for an `enemyAttacked` trigger.
+   */
   | { readonly count: "tookFromYou" }
   /** Enemies the case has shown you: on the board now, beaten, or gone. */
   | { readonly count: "met" }
@@ -187,6 +190,13 @@ export type Condition =
 
 export type CompareCondition = Extract<Condition, { readonly cond: "compare" }>;
 
+/**
+ * A part of an enemy's move that comes only if the blow before it gets through your Block: what it leaves in your deck
+ * can be refused by stopping it. The screen shows such a part as stopped while your Block is enough (IntentView.stopped).
+ */
+export const THROUGH_BLOCK: CompareCondition = { cond: "compare", of: { count: "tookFromYou" }, atLeast: 1 };
+export const isThroughBlock = (c: Condition): boolean => c.cond === "compare" && c.of.count === "tookFromYou" && "atLeast" in c && c.atLeast === 1;
+
 // ---------------------------------------------------------------------------
 // Rewards an operation can grant (section 8 `reward`; rule 43)
 
@@ -200,7 +210,10 @@ export type RewardGrant =
   | { readonly grant: "relic"; readonly tier: "normal" | "boss" }
   // What a person can give you beside those (docs/yard/four-dollars/fights.md, part 16).
   | { readonly grant: "namedRelic"; readonly relic: RelicId }
-  /** A choice of one of these relics, or of none: the ones a room showed before it was played (the Beast's one-hand rooms, 2026-12-22). */
+  /**
+   * A choice of one of these relics, or of none: the ones a room showed before it was played (the Beast's one-hand rooms,
+   * 2026-12-22), or a module's own stake on the fight (last-train's Riders' Camp).
+   */
   | { readonly grant: "relicOf"; readonly relics: readonly RelicId[] }
   /** One of these things, which you pick (`PrizeThing`). */
   | { readonly grant: "oneOf"; readonly of: readonly PrizeThing[] }
@@ -517,8 +530,8 @@ export const OPS_ALLOWED_IN = {
   spent: [...PASSIVE, "call"],
   /** What a card does if you still hold it as the turn ends. */
   held: PASSIVE,
-  /** `heal` is yours: somebody who does you good for a price (Bishop Carrow). */
-  intent: [...INTENT, "call", "heal"],
+  /** `heal` is yours: somebody who does you good for a price (Bishop Carrow). `fill` is somebody who tells you what he knows (the new man at Tuesday's fire). */
+  intent: [...INTENT, "call", "heal", "fill"],
   /** A Scene's actions: an enemy's (`call`, a room that lets its next people in: the elevator's doors). */
   scene: [...INTENT, "call"],
   /** `mech`: a case's own rule, done by one of its steps (the pot taken, the wheel grabbed). */
@@ -570,7 +583,7 @@ export type Trigger =
    * play (EncounterState.symbolsSeen); a wild is no symbol. After the card's own `cardSpent` triggers.
    */
   | { readonly on: "symbolSpent"; readonly when: Condition | null; readonly effect: Effect }
-  /** V20, rule 21 step 2: after your spends are chosen, before Hunch is checked. */
+  /** V20: as your turn ends, once, with your energy and your hand still there (rule 21 step 2: after your spends are chosen, before Hunch is checked). */
   | { readonly on: "turnEnd"; readonly when: Condition | null; readonly effect: Effect }
   /** V21, rule 21 step 3: after Hunch gives its wilds, before symbols are placed. */
   | { readonly on: "hunch"; readonly when: Condition | null; readonly effect: Effect }
@@ -667,8 +680,12 @@ export type StaticMod =
   /** Each symbol of the kind on your cards is there twice. */
   | { readonly mod: "symbolTwice"; readonly symbol: Sym };
 
-/** V32: the run numbers a relic may change. */
-export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "noRest" | "noFightGold" | "anyStop" | "goldTimes";
+/**
+ * V32: the run numbers a relic may change, and the defining module's run beside them (mechanic.ts `Mechanic.economy`).
+ * `fenceRelics`, `fenceLess` and `restAndStudy` are above 0 only by one of the two: more relics on the Fence's shelf, so
+ * many hundredths off everything there, and a Rest at a stop of a rest or a Study that goes on to the Study.
+ */
+export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "restAndStudy";
 
 export type StaticModKind = StaticMod["mod"];
 

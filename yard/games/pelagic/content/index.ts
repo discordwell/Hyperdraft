@@ -85,7 +85,8 @@ const economy: Economy = {
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
   removal: { base: 75, step: 25 },
   // Five cards, three keepsakes, and the clean-out until a card can be left at home: then practice is sold in its place.
-  fence: { cards: 5, relics: 3, halfPrice: 0, ...(FALL_TUNING.collection ? { removal: "none" as const } : {}) },
+  // She stays till she leaves: two of two fresh players were startled when their last buy shut the door on them (2026-12-23).
+  fence: { cards: 5, relics: 3, halfPrice: 0, stays: "open", ...(FALL_TUNING.collection ? { removal: "none" as const } : {}) },
   // The owner, 2026-12-22: "that's a pelagic change because when you can swap cards around, there's no downside. I want
   // skip to be a meaningful choice." So a pass pays only where a card taken can be left at home.
   ...(FALL_TUNING.collection ? { passPays: { health: FALL_TUNING.pass.heal, gold: FALL_TUNING.pass.catch } } : {}),
@@ -244,4 +245,4 @@ const words: Partial<Words> = {
 const held = (m: unknown): Mechanic => m as Mechanic;
 
 /** The game, as the manifest's `pack.export` names it. */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: held(fall) } }, statuses: STATUSES, words, deckKinds: deckKinds(DECK_CARDS) };
+export const game: Game = { content, rules: { ...rules, mechanics: { defining: held(fall) } }, statuses: STATUSES, words, deckKinds: deckKinds(DECK_CARDS), anyBuild: true };

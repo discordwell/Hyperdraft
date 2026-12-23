@@ -24,6 +24,8 @@ afterEach(() => {
   drink.hooks = was;
   delete module.foes;
   delete module.intentHidden;
+  delete module.hitWords;
+  delete module.beforeBlock;
 });
 
 const fight = (foes: FoeRules, over: Parameters<typeof sim>[0] = {}): EncSim => {
@@ -48,6 +50,18 @@ describe("a module's rules for its foes", () => {
     const hits = labels(capture(es, () => runEnemyTurn(es))).filter((l) => l.startsWith("hit:"));
     expect(hits).toEqual(["hit:player:4", "hit:player:4"]);
     expect(asked).toBe(1);
+  });
+
+  it("puts words of its own on an attack, which the hit carries as the move shown does", () => {
+    const es = fight({ attack: (_es, _s, _foe, as) => ({ amount: as.amount, times: as.times, flags: [...as.flags, "low"] }) });
+    module.hitWords = (_game, flag) => (flag === "low" ? "comes in low" : null);
+    const heard: (readonly string[])[] = [];
+    module.beforeBlock = (_es, _s, hit) => (heard.push(hit.flags), { pass: hit.amount, block: true });
+    const foe = es.enc.enemies[0]!;
+    const ctx = { source: { src: "enemy", enemy: foe.uid }, target: null, subject: null, paired: false } as const;
+    expect(actionText({ game: es.game, combat: { es, ctx } }, actionDef(enemyDef(es.game.content, foe.enemy).pattern, A.jab), "enemy")).toContain("(comes in low)");
+    runEnemyTurn(es);
+    expect(heard).toEqual([["low"]]);
   });
 
   it("acts before its move, in its place, and after it; a foe that hesitates does none of it", () => {

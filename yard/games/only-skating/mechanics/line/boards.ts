@@ -4,7 +4,7 @@
 
 import type { CardUid, EncSim, Game } from "../../../../packages/core/src/index.ts";
 import { playsDeal } from "../../../../packages/core/src/index.ts";
-import type { BlessingId, BoardView, CardFx, CardLine, Clause, Kind, LineRun, LineState, RunTally } from "../types.ts";
+import type { BlessingId, BoardView, CardLine, Clause, Kind, LineRun, LineState, RunTally } from "../types.ts";
 import { KINDS, barSize, emptyBar } from "../types.ts";
 import { KIND_WORD } from "./say.ts";
 
@@ -29,36 +29,35 @@ export function rideGrows(game: Game, s: LineState): void {
   s.plainPoints *= n;
 }
 
-// ---- No.: the kind of trick done most in the last fight counts for nothing in this one, and everything else double --------------
+// ---- No.: the kind of trick done most in the last fight counts for nothing in this one, and every other trick double -------------
 
-/** How many times over everything counts that is not refused. */
+/** How many times over a trick counts that is not refused. */
 export const NO_TIMES = 2;
-/** What the points a card brings to the line are multiplied by. */
-export const countsTimes = (game: Game): number => (playsDeal(game, "no") ? NO_TIMES : 1);
+/** What the points a card brings to the line are multiplied by: a trick's, whatever brings them to it. */
+export const countsTimes = (game: Game, trick: boolean): number => (trick && playsDeal(game, "no") ? NO_TIMES : 1);
 /** Whether a trick of this kind counts for nothing in this fight. */
 export const saysNo = (s: LineState, kind: Kind | null): boolean => kind !== null && kind === s.refused;
 
 const doubled = new WeakMap<readonly Clause[], readonly Clause[]>();
 /** A card's clauses with the points they bring as they count on her board. */
-export function countedFx(game: Game, fx: readonly Clause[]): readonly Clause[] {
-  const n = countsTimes(game);
+export function countedFx(game: Game, fx: readonly Clause[], trick: boolean): readonly Clause[] {
+  const n = countsTimes(game, trick);
   if (n === 1) return fx;
   const hit = doubled.get(fx) ?? fx.map((c) => ({ ...c, do: c.do.map((d) => (d.act === "points" ? { ...d, n: d.n * n } : d)) }));
   doubled.set(fx, hit);
   return hit;
 }
-export const countedCard = <D extends Pick<CardFx, "fx">>(game: Game, d: D): D => (countsTimes(game) === 1 ? d : { ...d, fx: [countedFx(game, d.fx[0]), countedFx(game, d.fx[1])] });
 
-/** A line card with its own points, its count's and its clauses' as they count on her board. */
+/** A line card with its own points, its count's and its clauses' as they count on her board, at each tier. */
 export function countedLine(game: Game, d: CardLine): CardLine {
-  const n = countsTimes(game);
-  if (n === 1) return d;
+  const [low, high] = [0, 1].map((tier) => countsTimes(game, barSize({ ...emptyBar(), ...d.symbols[tier as 0 | 1] }) > 0)) as [number, number];
+  if (low === 1 && high === 1) return d;
   const { reader, fx } = d;
   return {
     ...d,
-    points: [d.points[0] * n, d.points[1] * n],
-    ...(reader === undefined || reader.pays === "block" ? {} : { reader: { ...reader, per: [reader.per[0] * n, reader.per[1] * n] as const } }),
-    ...(fx === undefined ? {} : { fx: [countedFx(game, fx[0]), countedFx(game, fx[1])] as const }),
+    points: [d.points[0] * low, d.points[1] * high],
+    ...(reader === undefined || reader.pays === "block" ? {} : { reader: { ...reader, per: [reader.per[0] * low, reader.per[1] * high] as const } }),
+    ...(fx === undefined ? {} : { fx: [countedFx(game, fx[0], low > 1), countedFx(game, fx[1], high > 1)] as const }),
   };
 }
 
@@ -74,7 +73,7 @@ export const encoreTimes = (game: Game, s: LineState): number => (isEncore(game)
 // ---- All the Skin You've Got: every trick costs her health, and nothing gives it back ------------------------------------------------
 
 /** What a trick costs as it is played. One that happens again costs no more. */
-export const SKIN_COSTS = 4;
+export const SKIN_COSTS = 3;
 /** Why a trick that would take the last of it is not played. */
 export const NO_SKIN = "That's all the skin you've got.";
 export const isSkin = (game: Game): boolean => playsDeal(game, "all-the-skin");
@@ -86,7 +85,7 @@ export const godsMayShow = (game: Game, gift: BlessingId): boolean => !(gift ===
 // ---- The Same Ten: a trick is worth more each time it is done, for good ----------------------------------------------------------------
 
 /** What a trick is worth more by, for the rest of the run, each time it is done. */
-export const TEN_BETTER = 2;
+export const TEN_BETTER = 1;
 export const isTen = (game: Game): boolean => playsDeal(game, "the-same-ten");
 /** A trick of hers has been done, for what it was worth: the next time it is worth more. A card that is hers for this fight alone is not one of the ten. */
 export function gotBetter(es: EncSim, s: LineState, uid: CardUid): void {

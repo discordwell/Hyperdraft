@@ -135,12 +135,12 @@ export const GLOW: Cards = {
     name: "Alarm Jelly", animal: "alarm jelly", rarity: "common", step: 4, builds: ["sting", "gulp"],
     cost: cost(1, "glow"), body: [0, 4],
     plain: {
-      text: "When a foe strikes it, your biggest follower strikes that foe back.",
-      rule: ["struck if not raked: answer(big,it)"],
+      text: "When a foe strikes it, your biggest other follower strikes that foe back.",
+      rule: ["struck if not raked: answer(big_other,it)"],
     },
     practised: {
-      text: "When a foe strikes any follower, your biggest follower strikes that foe back.",
-      rule: ["struck yours if not raked: answer(big,it)"],
+      text: "The first time each turn a foe strikes a follower, your biggest other follower strikes that foe back.",
+      rule: ["struck yours if not raked once: answer(big_other,it)"],
     },
     fact: "When something bites it, it flashes to call a bigger hunter.",
   }),
@@ -149,13 +149,13 @@ export const GLOW: Cards = {
     name: "Trailing Threads", rarity: "common", step: 4, builds: ["sting", "shoal"], starts: true,
     cost: cost(1, "glow"),
     plain: {
-      text: "A foe is Stung 1 for each follower you have.",
-      rule: ["cast: sting(aim,yours)"],
+      text: "A foe is Stung 1 for each follower you have. Draw a card.",
+      rule: ["cast: sting(aim,yours); draw(1)"],
       ask: one("foe"),
     },
     practised: {
-      text: "Each foe is Stung 1 for each follower you have.",
-      rule: ["cast: sting(foes,yours)"],
+      text: "Each foe is Stung 1 for each follower you have. Draw a card.",
+      rule: ["cast: sting(foes,yours); draw(1)"],
     },
   }),
 
@@ -218,7 +218,7 @@ export const GLOW: Cards = {
   }),
 
   barreleye: follower({
-    name: "Barreleye", animal: "barreleye", rarity: "uncommon", step: 3, builds: ["shoal", "vent"],
+    name: "Barreleye", animal: "barreleye", rarity: "uncommon", step: 3, builds: ["shoal"],
     cost: cost(2, "glow"), body: [2, 3],
     plain: {
       text: "Every third strike your followers make in a turn draws you a card.",
@@ -348,19 +348,19 @@ export const GLOW: Cards = {
     name: "Angler's Mate", animal: "angler's mate", rarity: "uncommon", step: 4, builds: ["shoal", "gulp"],
     cost: cost(0, "glow"), body: [0, 1], keywords: ["Guest"],
     plain: {
-      text: "Guest. When its host strikes, a fry joins.",
-      rule: ["strikes host: fry(1)"],
+      text: "Guest. When its host strikes or guards, a fry joins.",
+      rule: ["strikes host: fry(1)", "guards host: fry(1)"],
     },
     practised: {
-      text: "Guest. When its host strikes, a fry joins and strikes with it.",
-      rule: ["strikes host: fry(1,strike=1)"],
+      text: "Guest. When its host strikes or guards, two fry join.",
+      rule: ["strikes host: fry(2)", "guards host: fry(2)"],
     },
     fact: "The tiny male bites on to his mate and never lets go. Their blood joins.",
   }),
 
   viperfish: follower({
     name: "Viperfish", animal: "viperfish", rarity: "uncommon", step: 4, builds: ["sting", "ink"],
-    cost: cost(2, "glow"), body: [3, 2],
+    cost: cost(2, "glow"), body: [3, 4],
     plain: {
       text: "A kin you Dazzle strikes the hunter.",
       rule: ["dazzled kin: hit(hunter,pw(it))"],

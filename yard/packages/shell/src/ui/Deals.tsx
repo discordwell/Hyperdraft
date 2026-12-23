@@ -86,18 +86,20 @@ function Laid<G extends GameShape>(props: { readonly deal: Deal | null; readonly
  */
 export function DealOffer<G extends GameShape>(props: { readonly send: Send<G>; readonly none?: boolean; readonly first?: string | null; readonly style?: CSSProperties }) {
   const deals = useStore().dealsNow();
-  const { widest = 300 } = useDress();
+  const { widest } = useDress();
   const phone = useForm() === "phone";
   if (deals === null || deals.offered.length === 0) return null;
   const won = (d: Deal) => deals.wall.find((m) => m.deal.id === d.id)?.won ?? 0;
+  // A game that says how wide its own are draws the way on with none as one of them, in as much room.
+  const each: CSSProperties = { flex: "1 1 0", maxWidth: widest ?? 300 };
   const first = deals.wall.find((m) => m.deal.id === props.first)?.deal;
   const laid = first === undefined ? deals.offered : [first, ...deals.offered.filter((d) => d.id !== first.id)].slice(0, Math.max(1, deals.offered.length));
   return (
     <div data-region="deals" style={{ display: "flex", alignItems: "stretch", justifyContent: "center", gap: phone ? 8 : 20, ...props.style }}>
       {laid.map((d) => (
-        <Laid key={d.id} deal={d} won={won(d)} send={props.send} style={{ flex: "1 1 0", maxWidth: widest }} />
+        <Laid key={d.id} deal={d} won={won(d)} send={props.send} style={each} />
       ))}
-      {props.none !== false && <Laid deal={null} won={0} send={props.send} style={{ flex: phone ? "0 0 104px" : "0 1 190px" }} />}
+      {props.none !== false && <Laid deal={null} won={0} send={props.send} style={widest !== undefined ? each : { flex: phone ? "0 0 104px" : "0 1 190px" }} />}
     </div>
   );
 }
@@ -130,7 +132,7 @@ function WallMark(props: { readonly mark: DealMark; readonly open: boolean; read
  * `shown` false keeps its room and draws nothing in it, for a page that shows it by a press (app/NewRun.tsx); `met`: one
  * the page lays out before its turn (`DealOffer` `first`), which is met by that.
  * Before he has met any, a game may have one small line there in its place (`DealDress.words.closed`). Regression (a fresh
- * player of Delve!, 2026-12-22): six unknown marks in a panel, the widest thing on the page, told him nothing he could use.
+ * player, 2026-12-22): six unknown marks in a panel, the widest thing on the page, told him nothing he could use.
  */
 export function DealWall(props: { readonly shown?: boolean; readonly met?: string | null }) {
   const deals = useStore().dealsNow();

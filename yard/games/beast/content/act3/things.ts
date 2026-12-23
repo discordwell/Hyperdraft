@@ -25,8 +25,8 @@
 // - The Thing up the Flagpole: a hundred arms round the top of the pole, shaking (dread-6, afraid of him: LN19).
 // - The Thing from the Bottom: the biggest and oldest thing in the Site, caught on the road (the bible's `runner`).
 // - SCP-079, Old AI (A4 r3, LN703, LN729): the Site's old computer in the gatehouse cupboard, the Hard room before the
-//   middle. It is known for wanting out of every system it is put in: its hits break the cage's bars before they reach
-//   him (mechanics/cage/foes/scp_079.ts). Euclid.
+//   middle. It is known for wanting out of every system it is put in, and for how little it remembers: every fourth card
+//   he plays is one too many for its memory (mechanics/cage/foes/scp_079.ts). Euclid.
 // - SCP-035, Possessive Mask (A4 r3, LN703): a white mask with a slow black tear, and a mouth that talks. Whoever puts it
 //   on is its next host: its opener puts it on three guards (`call`, each once a fight), and it falls off whoever
 //   runs in (mechanics/cage/foes/scp_035.ts). Keter. It speaks (the bible's `dread-5`).
@@ -59,7 +59,7 @@
 //
 // Keys carry no word of the title and no cast member's name (LN12; test/story.test.ts). Enemy ids are `beast_a3_<key>`.
 
-import type { ActionDef, EnemyDef, EnemyId, HowDone, NonEmpty, Op, TraitDef } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, EnemyDef, EnemyId, EnemySlot, HowDone, NonEmpty, Op, TraitDef } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { CageEnemyEv, ThingClass, ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
@@ -95,10 +95,10 @@ export type ActThreeThing = {
   readonly nerve: number;
   readonly push: number;
   readonly cls: ThingClass;
-  /** Moves made once, first, before the cycle. */
+  /** Moves made once, first, before the cycle, by one that does not wait first (`actThreeOpens`). */
   readonly opener?: readonly Move[];
   readonly moves: NonEmpty<Move>;
-  /** The name of the turn a room has it wait before its own order, for nothing, its next hit over its head (`actThreeWaits`). */
+  /** The name of the turn a room has it wait before its cycle, for nothing, its next hit over its head (`actThreeOpens`). */
   readonly waits?: string;
   /** A room has it wait two turns (`Piece.waits`). */
   readonly long?: true;
@@ -117,6 +117,8 @@ export type ActThreeThing = {
   /** It stands aside: no thing of the fight (mechanics/types.ts `ThingData.aside`). */
   readonly aside?: true;
   readonly traits?: readonly { readonly name: string; readonly says: string }[];
+  /** What its wiki page says beside its traits and its hover in the fight leaves out (`pageRules`): what a sign on the page says as it comes up. */
+  readonly rules?: readonly { readonly name: string; readonly says: string }[];
 };
 
 /** The Doorman's door swinging back on him (mechanics/cage/index.ts `swing`): the word a move of his ends in, `n` the Fright. */
@@ -172,6 +174,8 @@ export const KEY_STEP = 4;
  * his nerve again, for as long as it liked. Cornered is every thing's; the nerve is his own (`ThingData.wanes`).
  */
 const OUT_AGAIN = { name: "Out Again", says: "Each time your cage bursts, he gets out with half as much nerve left as the time before, and hits half again as hard." };
+/** What his door does where a turn's Block holds (`swing`), as his wiki page says it: in the fight END TURN and he show it (2026-12-22). */
+const SWINGS_BACK = { name: "His Own Door", says: `Block his whole hit, and his door swings back on him: ${DOOR_SWINGS} Fright. It shuts him in, whatever the bars, if that is the last of his nerve.` };
 /** The things out at which his door lets nobody more in: the row a fight's screen lays. */
 const OUT_MOST = 3;
 /** The turn his little door stands open: the first in his line comes in, while fewer than three things are out, and he hits nobody, his next hit over his head. */
@@ -199,16 +203,17 @@ export const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "scp_312
 
 /** Each thing, with its Act 1 base: nerve and push times 1.7, hits times 1.3, rounded. Draft numbers (A6). */
 export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>> = {
-  // A nip of 5, once, then 5 twice and 11 in turn. What it asks is in mechanics/cage/foes/kennel_dog.ts (2026-12-22).
+  // 5 once, then 6 twice and 11 in turn. What it asks is in mechanics/cage/foes/kennel_dog.ts (2026-12-22).
   // 2026-12-22: the nip is new. Three dogs opened the act on 30 hits where the Loading Dock opens on 21, and the owner has
   // said "Taking unavoidable T1 damage feels bad"; now it is 15, and the two that run in at the Kennels nip first too.
-  // 2026-12-22, later: at Loose Dogs only the first nips on turn one, and the other two growl (`Piece.hitFirst`): 5 there in
+  // 2026-12-22, later: at Loose Dogs only the first nips on turn one, and the other two growl and then snap (`Piece.hitFirst`): 5 there in
   // all, and 8 health a room where it was 10 (39 Hard fights at 40 health, a cheap search).
   // 2026-12-22: push 6 (8 before). Three dogs' barking is panic on those in the cage, so a loud first turn was paid for at the
   // door, 36 to 50 health at a time: Loose Dogs cost 20 and costs 15 (9 fights, a cheap search).
   // 2026-12-22, later: push 3. With decks as test players bring them, a turn's noise still ran all three in before many bars
   // were up, and held doors were all that Loose Dogs cost: their barking is half of what they push, and that half stays.
-  kennel_dog: { name: "Kennel Dog", role: "regular", nerve: 20, push: 3, cls: "euclid", opener: [move("Warning Nip", "bite", 5)], moves: [move("Snap", "bite", 5, 2), move("Lunge", "bite", 11)], waits: "Growl Low" },
+  // 2026-12-23: Snap 6 twice (5 before), said a turn ahead over a dog that growls: what the last dog's calmer night gave away.
+  kennel_dog: { name: "Kennel Dog", role: "regular", nerve: 20, push: 3, cls: "euclid", opener: [move("Show Its Teeth", "bite", 5)], moves: [move("Snap", "bite", 6, 2), move("Lunge", "bite", 11)], waits: "Growl Low" },
   // 5, then a grab at each ankle. What it asks is in mechanics/cage/foes/crawler.ts (2026-12-22). 7 at first: with one thing
   // alone hitting on the Loading Dock's first turn, a Duck now stops all of it.
   // 2026-12-22, later: push 4 (6 before). Three of them in one cage asked for 18 bars at the act's first door.
@@ -225,9 +230,9 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // Night Guard's (14/5; 6, 9), with no cut: he keeps bars from going up (mechanics/cage/foes/gate_guard.ts). 2026-12-22: 18/18 and 22/15
   // were tried, so that taking him first is dear. They cost 11 to 18 health more a room, and not reading him still cost nothing.
   gate_guard: { name: "Gatehouse Guard", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Baton", "club", 9), move("Hold the Line", "club", 13)] },
-  // It sits, for 0, while it has company, and fetches when it is left alone: 8 three times, 9 on Hard. What it asks, and Hard's number, are in
+  // It sits, for 0, while it has company, and gets up when it is left alone: 8 three times, 9 on Hard. What it asks, and Hard's number, are in
   // mechanics/cage/foes/extra_dog.ts (2026-12-22; 32/12, a stare of 7 and 4 three times before).
-  extra_dog: { name: "The Extra Dog", role: "regular", nerve: 48, push: 14, cls: "euclid", moves: [move("Sit and Stare", "bite", 0)], besides: [move("Fetch", "bite", 8, 3)] },
+  extra_dog: { name: "The Extra Dog", role: "regular", nerve: 48, push: 14, cls: "euclid", moves: [move("Sit and Stare", "bite", 0)], besides: [move("Get Up", "bite", 8, 3)] },
   // Rat Swarm's (19/7; 3x3, 5), shaking: three arms, then four.
   // One card gives it 6 Fright at most, 5 on Hard (mechanics/cage/foes/pole.ts; 2026-12-22): its nerve is four full cards,
   // five on Hard. 32 before, when it counted his draws as well.
@@ -245,12 +250,14 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // hits softer (7, 10, 15 and 4 bars before): 27 arrivals (act2/things.ts says how they are read), 70% won to 81%, 22
   // health lost to 17. The other two keep their hits. Softer ones on SCP-035 saved 2 health and no run (22 arrivals);
   // SCP-682's a quarter harder took its wins from 11 of 13 arrivals to 7.
-  // SCP-079: "Out." 5, 9, then 13, off the bars first. 2026-12-22: 6 at first, and 3 bars gone with each move whatever stood.
-  // Push 20 (30 before): its hits leave few bars for its own door, and 17 of the room's 26 health went on holding doors; it
-  // costs 19 so (24 runs on Hard at 50 health or more, a cheap search).
+  // SCP-079: "Out." 5, 8, then 11. 2026-12-22, with its memory (mechanics/cage/foes/scp_079.ts), which takes three times a
+  // card's Fright every fourth card: nerve 320 (228 before), and the room takes 6 turns (8 before). Over 24
+  // doors of real Hard runs at 45 health or more, a player who minds the memory loses 22 health there, 16 at the middle
+  // door, and no run; one who dares more 26 and none; one who never looks at it 28 and three runs. Push 14, or hits of 4, 7
+  // and 10, came to the same.
   scp_079: {
-    name: "SCP-079", role: "elite", nerve: 228, push: 20, cls: "euclid",
-    moves: [move("Out.", "club", 5), move("Override the Lock", "club", 9), move("Slam Every Door", "club", 13)],
+    name: "SCP-079", role: "elite", nerve: 320, push: 20, cls: "euclid",
+    moves: [move("Out.", "club", 5), move("Override the Lock", "club", 8), move("Slam Every Door", "club", 11)],
   },
   // SCP-035: somebody puts it on (the case's calls, each once), it talks louder and louder, corrodes, and is put on again.
   // 2026-12-22: both its guards were in by turn two, so turns three and four were 32 and 36 at most and cost more than the
@@ -281,7 +288,8 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   gate_one: {
     name: "The Doorman", role: "boss", nerve: 190, push: 40, cls: "keter", bag: FREE_CARDS, wanes: true,
     moves: [move("After You", "club", 5, 1, swing(DOOR_SWINGS)), move("Mind the Door", "club", 6, 1, swing(DOOR_SWINGS)), move("Closing Time", "club", 13, 1, swing(DOOR_SWINGS))],
-    traits: [bagTrait(FREE_CARDS), OUT_AGAIN, HUNDRED_DAYS_ON.gate_one],
+    traits: [bagTrait(FREE_CARDS), HUNDRED_DAYS_ON.gate_one],
+    rules: [SWINGS_BACK, OUT_AGAIN],
   },
   // His second form (LN696: more health, more dangerous, summons): counting by two, and letting in what the run walked
   // past, then a guard and a walker of the yard (the case's `calls`).
@@ -311,13 +319,20 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
     name: "The Doorman Unlocked", role: "boss", nerve: 210, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, ring: KEY_STEP, bag: FREE_CARDS, wanes: true,
     opener: [{ ...move("Ring for Service", "reach", 5, 1, swing(DOOR_SWINGS)), lets: OUT_MOST }, doorOpen("Key to Every Lock", PAST_PRESENT_FUTURE), PAST_PRESENT_FUTURE],
     moves: [doorOpen("All Doors Open", EVERY_DOOR), EVERY_DOOR],
+    // 2026-12-22 (a fresh player: his hover was about 24 lines): the three things to play by. What a sign says as it comes up is
+    // on his wiki page: who waits its turn, the keys and what each is worth, the bag's count, and what a burst leaves him.
     traits: [
-      { name: "All Are One", says: `Shut in anything he let in, and he takes ${ALL_ONE} Fright, short of running him in.` },
+      { name: "All Are One", says: `Shut in anything he let in, and he takes ${ALL_ONE} Fright.` },
+      { name: "Ring of Keys", says: "Each card you have at work is a key. He turns one each turn and hits harder." },
+      HUNDRED_DAYS_ON.gate_two,
+    ],
+    rules: [
+      SWINGS_BACK,
+      { name: "All Are One", says: "The Fright of what he let in stops short of running him in." },
       { name: "One at a Time", says: "On a turn he hits, what he let in makes no move. On the turn between it does, harder by every turn he has counted." },
       { name: "Ring of Keys", says: ringSays(KEY_STEP) },
       bagTrait(FREE_CARDS),
       OUT_AGAIN,
-      HUNDRED_DAYS_ON.gate_two,
     ],
   },
   // SCP-3125's part (LN697, LN723): fives. 125 nerve, 45 push; 15, five fives, then 25.
@@ -367,17 +382,29 @@ function effectOf(m: Move): Op[] {
 
 const isActThree = (key: string): key is ActThreeThingKey => Object.hasOwn(ACT_THREE_THINGS, key);
 
-/** What a room has a thing open with where it waits a turn or two (content/act3 `Piece.hitFirst`, `waits`), for `ActThreeThing.waits`. */
-export function actThreeWaits(key: string, turns = 1): readonly ActionDef["id"][] {
+/** The moves a thing makes while it waits a turn or two, for `ActThreeThing.waits`. */
+function waitsOf(key: string, turns = 1): readonly ActionDef["id"][] {
   const t = isActThree(key) ? ACT_THREE_THINGS[key] : undefined;
   if (t?.waits === undefined || turns > (t.long === true ? 2 : 1)) throw new Error(`content/act3: ${key} has no ${turns} turns it waits`);
   return waitIds(`a3_${key}`, turns > 1);
 }
 
+/**
+ * How a thing opens that a room has wait a turn or two (content/act3 `Piece.hitFirst`, `waits`). Its opener is behind it then
+ * (2026-12-22): a Kennel Dog that has growled snaps, and one that has not shows its teeth first.
+ */
+export function actThreeOpens(key: string, turns: number): Pick<EnemySlot, "opensWith" | "opensOn"> {
+  const past = isActThree(key) ? (ACT_THREE_THINGS[key].opener?.length ?? 0) : 0;
+  return { opensWith: waitsOf(key, turns), ...(past === 0 ? {} : { opensOn: moveId(key, past) }) };
+}
+
+/** The id of a move of a thing of Act 3, by its place in its opener, its cycle and what it has besides. */
+const moveId = (key: string, at: number): ActionDef["id"] => actionId(`${PREFIX}a3_${key}_${at + 1}`);
+
 /** The move a thing of Act 3 makes first in its own order, for a room that has it make it once more before (content/act3 `Piece.twoOnTwo`). */
 export function actThreeFirst(key: string): readonly ActionDef["id"][] {
   if (!isActThree(key)) throw new Error(`content/act3: ${key} is no thing of the act`);
-  return [actionId(`${PREFIX}a3_${key}_1`)];
+  return [moveId(key, 0)];
 }
 
 /** The enemy a thing of Act 3 makes: `beast_a3_<key>`, Act 3's, its opener once, then its moves cycling in order. */
@@ -385,9 +412,9 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
   const t = ACT_THREE_THINGS[key];
   // A move may stand in the opener and in the cycle (the same object): one action, listed once.
   const all = [...new Set([...(t.opener ?? []), ...t.moves, ...(t.besides ?? [])])];
-  const defs = all.map((m, i): ActionDef => ({ id: actionId(`${PREFIX}a3_${key}_${i + 1}`), name: m.name, effect: effectOf(m), ...(m.how === null ? {} : { how: m.how }) }));
-  const waits = (id: ActionDef["id"], ev: CageEnemyEv): ActionDef => ({ id, name: t.waits!, effect: [{ op: "mech", id: CAGE, ev, n: hitOf((t.opener ?? t.moves)[0]!) } as Op] });
-  const wait: ActionDef[] = t.waits === undefined ? [] : [waits(actThreeWaits(key)[0]!, "winds"), ...(t.long === true ? [waits(actThreeWaits(key, 2)[0]!, "windsLong")] : [])];
+  const defs = all.map((m, i): ActionDef => ({ id: moveId(key, i), name: m.name, effect: effectOf(m), ...(m.how === null ? {} : { how: m.how }) }));
+  const waits = (id: ActionDef["id"], ev: CageEnemyEv): ActionDef => ({ id, name: t.waits!, effect: [{ op: "mech", id: CAGE, ev, n: hitOf(t.moves[0]) } as Op] });
+  const wait: ActionDef[] = t.waits === undefined ? [] : [waits(waitsOf(key)[0]!, "winds"), ...(t.long === true ? [waits(waitsOf(key, 2)[0]!, "windsLong")] : [])];
   const actions: NonEmpty<ActionDef> = [defs[0]!, ...defs.slice(1), ...wait];
   const idOf = (m: Move): ActionDef["id"] => defs[all.indexOf(m)]!.id;
   const opener = (t.opener ?? []).map(idOf);
@@ -419,6 +446,12 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
     mech: { [CAGE]: data },
     ...(traits.length === 0 ? {} : { traits }),
   };
+}
+
+/** The rules of a thing of Act 3 that its wiki page has beside its traits (`ActThreeThing.rules`), each as a trait is said there. */
+export function pageRules(id: EnemyId | string): readonly string[] {
+  const key = ACT_THREE_THING_KEYS.find((k) => actThreeThingId(k) === id);
+  return key === undefined ? [] : (ACT_THREE_THINGS[key].rules ?? []).map((r) => `${r.name}: ${r.says}`);
 }
 
 /** Act 3's kinds, in `ACT_THREE_THING_KEYS`' order. */

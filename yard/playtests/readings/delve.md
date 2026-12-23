@@ -1,11 +1,10 @@
-# Delve!: the build of 22 December 2026, 22:42 (93216ddc5), read at 23:05
+# Delve!: the build of 23 December 2026, 00:47 (8f1029360), read by 01:30
 
-- **Burst the Vein is now priced too high.** A deck built round it won 6 of 44 runs on Hard; on c1e3409a0, two builds back, the same deck on the same starts won 18. Of the runs that ended with Burst in the deck 4 of 26 won (15 of 26 before); the Lode decks without it did as before, 2 of 18 (3 of 18).
-- **It costs the deck on the road, not at the end.** An ordinary fight takes 6 health in Act 1, 17 in Act 2 and 31 in Act 3, where it took 2, 10 and 14; sixteen runs ended in ordinary fights and fourteen in hard ones (5 and 6 before). Seven ended at The Keystone, four at The Thing in the Lake.
-- **It is not the purse.** The Lode decks came to each boss with the same gold, relics and number of cards as before. What is gone is the ore itself: it goes up in the blast, so the next Burst and the other Lode cards find none to count.
-- **It is not the player's short sight.** The same deck played by the test player that also looks one turn ahead won 2 of 20; on those starts the plain one won 1.
-- **A player that chooses freely leaves Burst alone.** The strongest test player, choosing cards by trial fights, was offered it 24 times, took it once, and won 14 of 20 (48 to 85 in 100) with no Burst in any deck at the end.
-- **The King still gives a sound deck little fight.** Of 22 runs that came to him with 45 health or more he ended 3: 1 of 14 of the free players' (17 health, six or seven turns), 2 of 8 of the Lode decks'.
-- What ended the six free runs: The Shield-bearer twice, and The Foreman, The Miners, The Keystone and The King once each. An ordinary fight cost those players 4, 9 and 14 health in the three acts.
-- **What to change first:** Burst's price, to about half way back (half the ore goes up, say), and then these 44 starts again.
-- How: 84 runs on Hard by test players that see only what a player sees, in their quick form. The other five kinds of deck were not played on this build; their numbers on c1e3409a0 were Light 24 of 44, Ore (the deck above) 18, Cracks 16, Walls 13, Edges 12, Cairns 11.
+- **A strong human should win about three runs in four on Hard.** Our strongest test player, which now chooses its cards by trial fights and looks one turn ahead, won 46 of 60 runs, so 65 to 86 in 100. Choosing by our table instead it won 33 on the same starts. The players that look no further than their own turn were not played on this build; on the one before they won 12 of 44, and 22 with their cards chosen by trial fights.
+- **The bosses are the soft part.** The King costs that player 10 health in under five turns and nothing at all in 26 of 47 meetings; The Mason costs 11 and The Great Tor 6. Each of the three ended one run.
+- **What ends its runs is Act 3's rooms:** 8 of the 14 lost end there, three each at The Keystone and The Shield-bearer. An ordinary room of Act 3 costs it 12 health and a hard one 16, against 8 and 9 in Act 1.
+- **What its winning decks look like:** 27 cards and five or six trophies, with Pick, Mattock and Chisel raised three times and Wall two or three. Rampart is in 31 of the 46, Raise the Fold in 27, Light the Room in 22.
+- **No card is needed to win here.** With Raise the Fold by the end of Act 2 it won 23 of 28, without it 23 of 28.
+- **The dearest first room is Wolves at the Door,** 15 health in five turns, and it ends nobody.
+- **What to change first:** The King, who has room to be much harder, in the same build that makes the thing the noise wakes come later in Act 3.
+- How: 120 runs on Hard, the same 60 starts for two test players that see only what a player sees. The six kinds of deck, a person's habits and Regular were not played on this build; what they did on the one before is in this page's history.

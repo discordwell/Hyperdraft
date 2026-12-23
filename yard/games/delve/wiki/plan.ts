@@ -3,10 +3,10 @@
 // does, what digging on gives and costs, and what its keepers' fights give. The words and the numbers are the course's
 // own (mechanics/course), the events' (content/events.ts) and the foes' (foes.ts).
 
-import type { CardId, CaseTier } from "../../../packages/core/src/index.ts";
+import type { CardId, CaseDef, CaseTier } from "../../../packages/core/src/index.ts";
 import { cardTextAt, rewardCards, starterTier } from "../../../packages/core/src/index.ts";
 import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
-import type { Hidden } from "../../../packages/wiki/src/plan/plan.ts";
+import type { Hidden, Pay } from "../../../packages/wiki/src/plan/plan.ts";
 import { EVENTS, EVENT_BY_ID, walksOn } from "../content/events.ts";
 import { game } from "../content/index.ts";
 import { cardData, caseData, placeOf } from "../mechanics/course/data.ts";
@@ -28,14 +28,24 @@ const metal = (act: number): number => t.seamMetal[act - 1]!;
 const joined = (all: readonly string[]): string => `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`;
 const inActs = (of: (act: number) => string): string => joined(ACTS.map((act) => `${of(act)} in Act ${act}`));
 
+/** Whether a fight's seam is not its act's own. */
+const oddSeam = ({ id, act }: CaseDef): boolean => ((seam) => seam !== undefined && (seam.metal !== metal(act) || seam.ore !== t.seamOre[act - 1]))(caseData(game, id)?.seam);
 /** The seams of a tier's fights: each act's own, and by its name each fight whose seam holds more or less. The last act's names stay shut. */
 function seams(tier: CaseTier): string {
   const others = Object.values(game.content.cases).flatMap((c) => {
     const seam = caseData(game, c.id)?.seam;
-    if (c.tier !== tier || c.act === LAST || seam === undefined || (seam.metal === metal(c.act) && seam.ore === t.seamOre[c.act - 1])) return [];
+    if (c.tier !== tier || c.act === LAST || seam === undefined || !oddSeam(c)) return [];
     return [`“${c.name}” has ${seam.ore}${seam.metal === metal(c.act) ? "" : ` ${tierName(seam.metal)}`}.`];
   });
   return [`There is ore to dig: ${inActs((act) => `${t.seamOre[act - 1]} ${tierName(metal(act))}`)}.`, ...others].join(" ");
+}
+
+/** The ore a fight's seam holds, all of it his to dig, as a number for the sum of a way. */
+const ORE: Readonly<Record<string, CaseTier>> = { hollow: "normal", vein: "elite" };
+function orePays(stop: string, act: number): readonly Pay[] {
+  const tier = ORE[stop];
+  const odd = Object.values(game.content.cases).some((c) => c.tier === tier && c.act === act && oddSeam(c));
+  return tier === undefined ? [] : [{ what: `${tierName(metal(act))} ore`, least: 0, most: t.seamOre[act - 1]!, ...(odd ? { but: true as const } : {}) }];
 }
 
 /** Whether a card is one the course's draw brings likelier (tuning `wallOffers`). */
@@ -65,8 +75,8 @@ function actSays(act: number): readonly Hidden[] {
       title: `Dig on after a fight won: ${t.digOnOre[act - 1]} ore a dig, at most ${said(t.digOnMost)} times.`,
       lines: [
         "The ore is of that fight's seam. The boss's own fight has no digging on.",
-        "Where nobody waits with the act's boss yet, a dig wakes one who goes to wait there.",
-        `Where one waits, a dig gives him ${t.digOnHealth[act - 1]} more health for every dig of the act so far, itself counted.`,
+        `A dig gives who waits with the act's boss ${t.digOnHealth[act - 1]} more health for each noise of that fight, your digs there counted.`,
+        "Where nobody waits yet, it wakes one who goes to wait there, with that health where it is more than his own.",
       ],
     },
     ...(last && named.length > 0 ? [{ title: "Whose own rule names Cracks, a light or a wall", lines: named }] : []),
@@ -116,6 +126,7 @@ export const own: OwnPlan = {
   // A fight's page weighs its walls (the course's `offerWeight`); the Trader's shelf does not. Their weight is said on the run's page (index.ts).
   pools: { cards: { holds: rewardCards(game).map(({ id }) => ({ id: `c:${id}`, ...(walls(id) ? { weight: t.wallOffers } : {}) })) } },
   page: () => ({}),
+  pays: orePays,
   stops: {
     hollow: {
       gives: [

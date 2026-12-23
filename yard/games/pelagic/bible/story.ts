@@ -1,5 +1,5 @@
 // The story as data: who is in it, what every run must see, each act's scenes, what is said in them, and an Unknown's
-// ways. The story checks (packages/lint/src/story, harness/checks/story/) read it; docs/yard/pelagic/story/synthesis.md
+// ways. The story checks (packages/lint/src/story) read it; docs/yard/pelagic/story/synthesis.md
 // says why.
 //
 // Every key names a role, never the title, the hook or a person's name, so a name changes in one place: people are roles
@@ -257,7 +257,7 @@ const act3: Scene[] = [
   // ---- the pool
   unknown("a3-lake", 3, 2, "The Lake on the Bottom", say("scout", "There's a lake. At the bottom of the sea."), { lines: [say("mate", "Don't go in. Look what's at the edge.")] }),
   // It comes to the whale with them (mechanics/fall/run.ts `KIT_FINDS`).
-  hard("a3-unfed", 3, 4, "The One That Hasn't Eaten", say("mate", "So it's coming with us. And it still hasn't eaten.")),
+  hard("a3-unfed", 3, 4, "The One That Hasn't Eaten", say("mate", "So it's coming with us. And it's still hungry.")),
   unknown("a3-warm", 3, 4, "The Warm Water", say("scout", "It's warm! Why is it warm?")),
   unknown("a3-walkers", 3, 5, "Sea Pigs", say("scout", "They've got legs!"), {
     meets: meet(["walker", "walker"]), lines: [say("walker", "Of course we've got legs. How else would we walk?")],
@@ -458,7 +458,7 @@ export const choices: Readonly<Record<string, readonly Way[]>> = {
     { label: "Catch some for later", costs: "nothing", gives: "some catch" },
   ],
   "a1-net": [
-    { label: "Cut them free", costs: "a little health", gives: "they will come to the whale", brings: "freed" },
+    { label: "Cut them free", costs: "a little health", gives: "they will fight beside you at the whale", brings: "freed" },
     { label: "Take what's in it", costs: "nothing", gives: "some catch" },
   ],
   "a1-hatchets": [
@@ -471,7 +471,7 @@ export const choices: Readonly<Record<string, readonly Way[]>> = {
     { label: "Pick the hull clean", costs: "nothing", gives: "some catch" },
   ],
   "a1-swarm": [
-    { label: "Hide them in the gang", costs: "a little health, when the pack comes by looking", gives: "they will come to the whale", brings: "sparks" },
+    { label: "Hide them in the gang", costs: "a little health, when the pack comes by looking", gives: "they will fight beside you at the whale", brings: "sparks" },
     { label: "Ask where his biggest is", costs: "a little catch", gives: "they say where Carmine's biggest squid is waiting", tip: "a1-biggest" },
     { label: "Swim with them a while", costs: "a little health: the pack is hunting them", gives: "some catch: they show you where to feed" },
   ],
@@ -491,7 +491,7 @@ export const choices: Readonly<Record<string, readonly Way[]>> = {
     { label: "Keep watch while she eats", costs: "a little health: something comes sniffing round", gives: "a keepsake she found" },
   ],
   "a2-left": [
-    { label: "Feed him", costs: "some catch", gives: "he will come to the whale", brings: "deserter" },
+    { label: "Feed him", costs: "some catch", gives: "he will fight beside you at the whale", brings: "deserter" },
     { label: "Take what he's carrying", costs: "nothing", gives: "some catch" },
     { label: "Huddle up with him", costs: "nothing", gives: "a little healing" },
   ],

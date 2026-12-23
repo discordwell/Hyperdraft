@@ -113,7 +113,7 @@ function spendOf(payload: string): { readonly spend: CardUid[]; readonly optiona
 export type CaseView = {
   readonly says?: Says;
   /** Money, your energy or your own health is a symbol on these open steps (buy.ts), and whether you have the price. */
-  readonly sale?: { readonly pays: Pays; readonly price: number; readonly steps: readonly { readonly key: string; readonly name: string }[]; readonly enough: boolean };
+  readonly sale?: { readonly pays: Pays; readonly price: number; readonly steps: readonly { readonly key: string; readonly name: string }[]; readonly enough: boolean; readonly onceATurn?: true; /** How many more it buys, where that has an end. */ readonly left?: number };
   /** The room rule it is played by, and what the screens need to show of it now (RoomRule.observe). */
   readonly rule?: string;
   readonly now?: Json;
@@ -142,7 +142,7 @@ function caseView(es: EncSim): CaseView | null {
 function caseLines(view: CaseView, words: Words): string[] {
   return [
     ...(view.says === undefined ? [] : [`The odd rule here: ${view.says.line}${shortNow(view.now) === null ? "" : ` ${view.says.short}.`}`]),
-    ...(view.sale === undefined ? [] : [`${{ gold: "Money", energy: "Energy", health: "Your health" }[view.sale.pays]} is a symbol here: ${view.sale.price} ${view.sale.pays} puts 1 on ${view.sale.steps.map((s) => `"${s.name}"`).join(" or ")}${view.sale.pays === "health" ? ", and the next costs more" : ", as often as you like"}.`]),
+    ...(view.sale === undefined ? [] : [`${{ gold: "Money", energy: "Energy", health: "Your health" }[view.sale.pays]} is a symbol here: ${view.sale.price} ${view.sale.pays} puts 1 on ${view.sale.steps.map((s) => `"${s.name}"`).join(" or ")}${view.sale.pays === "health" ? ", and the next costs more" : view.sale.onceATurn === true ? ", once a turn" : view.sale.left !== undefined ? `, ${view.sale.left} more times` : ", as often as you like"}.`]),
     ...(view.rule === undefined || view.now === undefined ? [] : (roomRule(view.rule)?.narrate?.(view.now, words) ?? [])),
   ];
 }
@@ -172,7 +172,7 @@ export const caseModule: Mechanic = {
   spendLimit: (es, s, n) => ruleOf(es)?.spendLimit?.(es, s, n) ?? n,
   keepsEnergy: (es, s) => ruleOf(es)?.keepsEnergy?.(es, s) ?? false,
   keepsBlock: (es, s) => ruleOf(es)?.keepsBlock?.(es, s) ?? 0,
-  foesKeepBlock: (es, s) => ruleOf(es)?.foesKeepBlock?.(es, s) ?? false,
+  foesKeepBlock: (es, s, foe) => ruleOf(es)?.foesKeepBlock?.(es, s, foe) ?? false,
   keepsHand: (es, s) => ruleOf(es)?.keepsHand?.(es, s) ?? [],
   foes: {
     came: (es, s, foe) => ruleOf(es)?.foes?.came?.(es, s, foe),
@@ -180,13 +180,14 @@ export const caseModule: Mechanic = {
       if (es.enc.phase === "player") sawDown(es, was.was.enemy);
       ruleOf(es)?.foes?.gone?.(es, s, foe, was);
     },
+    heir: (es, s, foe) => ruleOf(es)?.foes?.heir?.(es, s, foe) ?? null,
     move: (es, s, foe, picked) => ruleOf(es)?.foes?.move?.(es, s, foe, picked) ?? picked,
     attack: (es, s, foe, as) => ruleOf(es)?.foes?.attack?.(es, s, foe, as) ?? null,
     acts: (es, s, foe) => ruleOf(es)?.foes?.acts?.(es, s, foe) ?? false,
     hurt: (es, s, foe) => ruleOf(es)?.foes?.hurt?.(es, s, foe),
     answered: (es, s, foe) => ruleOf(es)?.foes?.answered?.(es, s, foe),
     reach: (es, s, foe) => ruleOf(es)?.foes?.reach?.(es, s, foe) ?? true,
-    takes: (es, s, foe, amount) => ruleOf(es)?.foes?.takes?.(es, s, foe, amount) ?? amount,
+    takes: (es, s, foe, amount, source) => ruleOf(es)?.foes?.takes?.(es, s, foe, amount, source) ?? amount,
     struck: (es, s, foe, source) => ruleOf(es)?.foes?.struck?.(es, s, foe, source),
     traits: (es, s, foe) => ruleOf(es)?.foes?.traits?.(es, s, foe) ?? [],
     acted: (es, s, foe) => ruleOf(es)?.foes?.acted?.(es, s, foe),
@@ -204,6 +205,8 @@ export const caseModule: Mechanic = {
   // short of the end for as long as the deck lasted.
   value: (es, s, runWorth) => (es.enc.outcome === "victory" ? wonWorth(es, s, runWorth) : roomWorth(es, s, runWorth)),
   wonValue: wonWorth,
+  // A spend's turnEnd triggers wait on its wilds (spend.ts, rule 21 step 2), so they fire inside it.
+  firesTurnEnd: true,
   hooks: {
     turnStart: (es, s) => {
       // The contract asks a module about its foes only in a fight that keeps something for it, so a fight that will ask does from its first turn.
@@ -221,16 +224,20 @@ export const caseModule: Mechanic = {
       if (p === null) throw new Error(`case: "${end.payload}" is not a spend`);
       const symbols = endTurnSpend(es, p.spend, p.optionalFirst);
       if (es.enc.outcome !== null) return;
-      ruleOf(es)?.pitched?.(es, s, symbols);
-      ruleOf(es)?.hooks?.turnEnd?.(es, s, end);
+      // What the spend itself changed of the rule's is in what each is given.
+      ruleOf(es)?.pitched?.(es, mechState(es, caseModule), symbols);
+      ruleOf(es)?.hooks?.turnEnd?.(es, mechState(es, caseModule), end);
       sawTurn(es);
     },
   },
   observe: caseView,
   narrate: (view, words) => caseLines(view as CaseView, words),
-  // A card's words to the case: `owe`, on the page a storekeeper keeps (rival.ts), and `over`, once more on a step that
-  // waits for something to go over (deeds.ts).
-  cardOp: { apply: (es, _s, ev, n) => (ev === "over" ? didDeed(es, n) : owe(es, n)), text: (ev, n) => (ev === "over" ? "it goes over the wall" : `owe ${typeof n === "number" ? n : n.base}`) },
+  // A card's words to the case: `owe`, on the page a storekeeper keeps (rival.ts), `over`, once more on a step that waits
+  // for something to go over (deeds.ts), and what the room's own rule hears, with whom the card was aimed at.
+  cardOp: {
+    apply: (es, s, ev, n, at) => (ev === "over" ? didDeed(es, n) : ev === "owe" ? owe(es, n) : ruleOf(es)?.hears?.[ev]?.apply(es, s, n, at.target)),
+    text: (ev, n) => (ev === "over" ? "it goes over the wall" : ev === "owe" ? `owe ${typeof n === "number" ? n : n.base}` : (heardBy(ev)?.text(typeof n === "number" ? n : n.base) ?? ev)),
+  },
   turnAhead: (es, s) => ruleOf(es)?.turnAhead?.(es, s),
   enemyOp: {
     apply: (es, s, ev, n, by) => ruleOf(es)?.hears?.[ev]?.apply(es, s, n, by),

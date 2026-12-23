@@ -9,7 +9,7 @@ const { sin, cos, PI, max, min, floor, abs, sign } = Math
 const { lerp, smoothstep: ease } = T.MathUtils
 
 /** How far a hunter's rule has gone, in its own steps; a part of a step is the way there. Not told, it is as the hunt begins. */
-type Told = Motion & { readonly n?: number }
+type Told = Motion
 
 const blend = (a: string, b: string, t: number) => '#' + new T.Color(a).lerp(new T.Color(b), t).getHexString()
 /** A fin's outline as one soft curve through its points. */
@@ -182,6 +182,7 @@ function hoodedSeal({ body, moves }: Rig) {
     return { oar, blade, s }
   })
   const head = body.joint(), skull = head.joint(), jaw = head.joint(3, -7)
+  head.joint(38, -4).name = 'tip'
   flesh(skull, face, [[-22, 0, 0, 14, 13.6], [-9, 2.4, 0, 19, 18], [5, 4, 0, 19, 18], [17, 2, 0, 15, 15.6], [27, -.6, 0, 10.6, 12.6], [33, -1.6, 0, 5, 7], [34.6, -2, 0, .1]], coat, 12)
   flesh(skull, p.wine, [[-4, -10, 0, 5, 12], [12, -11, 0, 5, 12], [25, -8, 0, 4, 8.6]], undefined, 5)
   head.oval(p.wine, 9, -11, 0, 8, 7, 11)
@@ -209,9 +210,10 @@ function hoodedSeal({ body, moves }: Rig) {
   bag.tube(p.red, [[-7, -2, 0, 3.4], [-1, 0, 0, 4], [6, 3, 0, 9]], 0, undefined, 2)
   bag.oval('#ffb3a4', 13, 15, 14, 6, 3.6, 2, .6, 1)
   for (let i = -1; i <= 1; i++) bag.tube('#8e1c3c', [[2, 2 + i * 3, 8, .3], [14, 4 + i * 10, 18, 1.1], [30, 6 + i * 13, 14, .3]], 0, undefined, 3)
-  moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = 0 }: Told) => {
-    // Nothing it does is done asleep: to gather itself for a strike wakes it, told or not.
-    const wake = ease(max(n, ease(strike, 0, .3), ease(coil, 0, .4)), 0, 1), doze = (1 - wake) * (1 - sink), live = 1 - sink, sway = t * .62
+  moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = 0, then = n }: Told) => {
+    // Nothing it does is done asleep: to gather itself for a strike wakes it, told or not. What only the plan would wake is
+    // half awake: its eyes are open, it is half up, and the balloon has begun to show.
+    const wake = ease(max(n, .62 * then, ease(strike, 0, .3) * max(n, 1 - then), ease(coil, 0, .4) * max(n, 1 - then)), 0, 1), doze = (1 - wake) * (1 - sink), live = 1 - sink, sway = t * .62
     const down = (u: number) => -1.32 + .62 * u + .16 * cos(sway) * doze + (.5 * coil + .9 * recoil) * (u - .4) * 1.6
     const stand = (u: number) => lerp(1.02, 1.5, ease(u, 0, .4)) - 1.75 * ease(u, .42, 1) + .05 * breath * (1 - u) + .06 * sin(t * 1.3 - u * 3) * live
       + coil * (.34 - .7 * u) - strike * (.8 - .55 * u) + recoil * (.55 - .6 * u)
@@ -298,10 +300,10 @@ function oarfish({ body, moves }: Rig) {
     oars.oval(p.red, 3 + x, -46, s * 3, 3.6, 6.8, 1.6, .2, 1)
   }
   const middle = new T.Vector3(), adrift = new T.Vector3()
-  moves.push(({ t, breath, strike, coil, recoil, sink, leave, n }: Told) => {
+  moves.push(({ t, breath, strike, coil, recoil, sink, leave, n, then = n }: Told) => {
     const live = 1 - sink
-    // Told of none, a hit shows one go; when it has settled the band is back.
-    const gone = n ?? .5 * recoil
+    // Told of none, a hit shows one go; when it has settled the band is back. Those that the plan takes hang loose till then.
+    const gone = n ?? .5 * recoil, going = max(gone, then ?? 0)
     now = t * 5
     crossing = (t * .16 + .3) % 1.4 - .2
     const way = (u: number) => {
@@ -318,14 +320,18 @@ function oarfish({ body, moves }: Rig) {
       part.rotation.set(0, 0, 0)
       part.position.set(0, 0, 0)
       part.scale.setScalar(1)
-      if (!off) return
-      // It breaks away, turns over, and sinks still shining.
-      const k = max(.001, 1 - ease(off, .7, 1))
+      const loose = min(1, max(0, going - (bands - 1 - i)))
+      if (!off && !loose) return
+      // Cut through it hangs a little further from the head than the one before it, and rocks; then it breaks away, turns
+      // over, and drifts up over the fish's own back, still shining: behind it is the edge of the page.
+      const nth = max(1, i - (bands - going) + 1), rock = loose * (.16 * sin(t * 3.1 + i * 1.9) + (i % 2 ? .2 : -.2))
+      const [bx, by] = line.at((i + 1) * each), [fx, fy] = line.at(i * each), gap = loose * 5.5 * nth / (Math.hypot(bx - fx, by - fy) || 1)
+      const k = max(.001, 1 - ease(off, .9, 1))
       middle.set(...line.at((i + .5) * each))
-      part.rotation.set(2.4 * off, 0, 1.5 * off)
+      part.rotation.set(.3 * loose * sin(t * 2.3 + i) + 2.4 * off, 0, rock + 1.5 * off)
       part.scale.setScalar(k)
       adrift.copy(middle).multiplyScalar(k).applyEuler(part.rotation)
-      part.position.set(middle.x - 24 * ease(off, 0, .5) - adrift.x, middle.y - 90 * off ** 1.3 - adrift.y, middle.z - adrift.z)
+      part.position.set(middle.x + (bx - fx) * gap + 120 * off ** 1.6 - adrift.x, middle.y + (by - fy) * gap - 3 * loose * nth ** .5 + 104 * ease(off, 0, 1) - adrift.y, middle.z - adrift.z)
     })
     line.put(head, 0)
     head.rotateZ(-.1 - way(0) * .55 + .3 * coil + .16 * strike + .35 * recoil)
@@ -580,6 +586,9 @@ function swallower({ body, moves, material }: Rig) {
   line.wear(trunk)
   // The belly is a bag of its own, that swings. Its wall is clear; its edge is drawn, and the veins that stretch over it.
   const sac = body.joint(), bag = sac.joint()
+  // The fight's page draws whom it holds, by this (client/board/skin-own.ts).
+  bag.name = 'tip'
+  bag.userData['r'] = BELLY
   if ('parts' in bag) bag.oval(blend(clear, '#43365c', .36), 0, 0, -2, BELLY, BELLY, 0, 0, 1)
   bag.tube(clear, Array.from({ length: 33 }, (_, i): Knot => { const a = PI * i / 16; return [BELLY * cos(a), BELLY * sin(a), 0, 1.7] }), 1, undefined, 1)
   const vein = '#a45f86', out = BELLY + .6
@@ -621,9 +630,9 @@ function swallower({ body, moves, material }: Rig) {
   // The skin between the two, that lets it swallow what is wider than itself.
   const gullet = head.joint(-4, -5)
   gullet.oval('#4a2b52', 8, -7, 0, 13, 15, 7.4, .3)
-  moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = 0, held }: Told & { readonly held?: number }) => {
-    // `n` is how far the belly has grown, 0 to 5; `held` how many are in it. Told only the first, it guesses the other.
-    const live = 1 - sink, inside = held ?? min(3, Math.ceil(n * .6 - .01)), size = 38 + 5.2 * min(5, max(0, n))
+  moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = 0, held }: Told) => {
+    // `n` is how far the belly has grown, 0 to 5, or under 0 how far it has shrunk; `held` how many are in it. Told only the first, it guesses the other.
+    const live = 1 - sink, inside = held ?? min(3, Math.ceil(n * .6 - .01)), size = 38 + 5.2 * min(5, max(-5, n))
     // First the jaw comes off its hinge and stands open, wider than the head; then all of it goes forward, and shuts.
     const gape = min(1, ease(strike, 0, .6) * (1 - .5 * ease(strike, .8, 1)) + .3 * coil), snap = ease(strike, .74, 1)
     const x = 26 + 8 * gape + 40 * snap - 20 * coil - 8 * recoil, y = 34 + .24 * (size - 38) + 1.6 * breath
@@ -738,7 +747,7 @@ function pramBug({ body, moves, material }: Rig) {
   })
 }
 
-// A Barrel. What was a fish is a clear skin, and something in it has two red eyes.
+// A Pram. What was a fish is a clear skin, and something in it has two red eyes.
 function barrel({ body, moves, material }: Rig) {
   const clear = '#b4ece0', gloom = '#241d3a'
   const shell = body.joint(), radius = (x: number) => 27 * sin(PI * min(1, max(0, (x + 47) / 108))) ** .62

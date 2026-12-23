@@ -35,6 +35,13 @@ export const NOISE_TUNING: NoiseTuningAll = {
   ore: 10,
   ring: 10,
   mark: 3,
+  // 2026-12-22 (the coordinator: "what sleeps in the rock must be a choice"): the first mark woke him in every act, and
+  // the later metals dig two and three times as much, so on Hard the first ordinary Work woke him in 36 of 52 rooms of Act 2.
+  // Act 2 was tried at 2: a bluesilver Mattock digs that seam out in one Work, two marks, so 41 first Works
+  // in 100 left him asleep there; at 3 it is 94 (17 rooms on Hard).
+  // 2026-12-23 (the coordinator, from the players' 294 runs of eaefef49a: "in Act 3 he is still a tax for most decks"): at 3 there
+  // he came in as the first Work of Act 3 ended in 47 rooms of 100, and an ordinary room cost 33 with him and 11 without.
+  wakesAt: [1, 3, 4],
   actStep: 12,
   hpPerLevel: 3000,
   hitPerLevel: 2,

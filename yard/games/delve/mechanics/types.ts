@@ -251,7 +251,7 @@ export type PoolOp =
   // ---- counts (family `counts`, part P-counts: S11 to S13) ----
   /**
    * S11: the cards there fire `per` tiers higher for each of `count` (or rise(k) tiers with `per` "rise"), counting
-   * from the `from`th (Capstone, Read the Stones, Light the Room from the second light, Tinker's Kit, Night Eyes).
+   * from the `from`th (Capstone, Read the Stones, Light the Room from the third light, Tinker's Kit, Night Eyes).
    */
   | { readonly op: "tierPer"; readonly at: Where; readonly count: Count; readonly per: Whole | "rise"; readonly from?: number }
   /** S12: while this stands, every thing of the kind counts twice (Mirror Stone: every light). */
@@ -468,6 +468,8 @@ export type CourseCaseData = {
   readonly litWhen?: string;
   /** 2026-12-22: where the fight's Crawlers start, if not over block 4 and block 2: over the last block (course/foes/crawler.ts). */
   readonly over?: "last";
+  /** What a kind of foe asks in this fight in place of its kind's own question, by their keys (course/foes): `{ pebble: "veined" }`. */
+  readonly asks?: Readonly<Record<string, string>>;
 };
 
 /** `mech.noise` on a case: the kind the place sends when the noise wakes something (6.2). */
@@ -558,6 +560,8 @@ export type CourseState = {
   adrift?: { readonly n: number; readonly by: number };
   /** The course is firing: a foe that falls now is the Work's to see to, not `passesOn`'s. */
   atWork?: true;
+  /** While the course fires, the first block it has yet to come to (work.ts): a man of the King's steps onto one of those (course/foes/stowe.ts, 2026-12-22). */
+  yet?: number;
   /**
    * A3 r1 (LN167 R5): ore dug this fight beyond the seam's own (loose ore, Claim Cairn's, Ore Cart's, Mother Lode's second
    * count), what the count `oreBeyond` reads. Absent in a fight saved before the pool: 0. Written by family `dig`.
@@ -646,12 +650,18 @@ export type FoeSign = {
     | "nears"
     /** It strikes past this one wall of hers, from under it. */
     | "past"
+    /** A Hall Miner steps onto a block of hers as The King comes past a notch, and nothing there does anything until he is felled. */
+    | "steps"
     /** As it falls: it drops on her, its last shock runs along the blocks, or he goes over onto the foe behind him. */
-    | "drops" | "runs" | "topples";
+    | "drops" | "runs" | "topples"
+    /** What is in it is hers as it falls, for this card of hers; or it is lost. */
+    | "opens" | "crumbles";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
   readonly on: { readonly block: number; readonly to?: number } | { readonly card: number } | { readonly light: number } | { readonly foe: number };
   /** The number that will happen. */
   readonly n?: number;
+  /** The card of hers that brought it about (`steps`). */
+  readonly by?: number;
 };
 
 /**
@@ -661,6 +671,8 @@ export type FoeSign = {
 export type FoeState = {
   /** Its key: whose question it is. */
   readonly ask: string;
+  /** The question it asks in this fight in place of its kind's own, by its key (`CourseCaseData.asks`). */
+  readonly as?: string;
   /** The block it is over, lights or has marked now, and the one it moves to. */
   at?: number;
   next?: number;
@@ -722,7 +734,7 @@ export type FoesInWork = {
   readonly fired: (at: AtBlock) => void;
   /** A card laid on a stone, or on several, has broken them; `spent`, it digs none and does not fire. */
   readonly broke: (stones: readonly { readonly block: number; readonly foe: FoeRef }[], card: number, spent: boolean) => void;
-  /** The Work has come to a card or thing under a foe's shield that does not dig there, so it does nothing. */
+  /** The Work has come to a card or thing under a foe's shield that does not dig there, or under a foe's feet, so it does nothing. */
   readonly stilled: (foe: FoeRef, card: number) => void;
   readonly lets: (foe: FoeRef, hit: FoeHit) => number;
   /** The most the hit may land for, the foe's statuses and its Guard in it. */
@@ -788,9 +800,9 @@ export type Drew = { readonly is: "true" | "den"; readonly at: number };
 /**
  * `run.mech.course`: the ore in the pack, paid as each fight closes and spent at the forge (4.2); `met`, the events the
  * run has come to, in order (absent: none); `on`, how many times she dug on (course/digon.ts) at the last fight's stop
- * she did (absent: never).
+ * she did (absent: never; a run saved before 2026-12-23 may hold the act's count beside it, which nothing reads).
  */
-export type CourseRun = { readonly ore: OreByMetal; readonly met?: readonly EventMet[]; readonly on?: { readonly act: number; readonly stop: string; readonly n: number; readonly all?: number } };
+export type CourseRun = { readonly ore: OreByMetal; readonly met?: readonly EventMet[]; readonly on?: { readonly act: number; readonly stop: string; readonly n: number } };
 
 // ---- the row: the end-turn payload (2.2, 6.1) ----------------------------------------------------------------------
 
@@ -1018,7 +1030,7 @@ export const COURSE_EVENTS = {
   alone: "a card's word for every block to its right found no card it changes there, so it did nothing (n: the cards to its right, 0 when none)",
   unfired: "the fight ended in the Work with laid cards to the right still to fire, which do not (n: how many)",
   snapped: "a foe snapped back at Wren (n: what it snaps for); the narration's line before the snap's hit",
-  harder: "a harder fight was won and paid ore beyond what was dug, as the fight closed (n: the ore; LN117)",
+  paid: "a plain fight chosen on the map was won and paid ore beyond what was dug, as the fight closed (n: the ore)",
   dugOn: "she dug on in the face of a fight won, between fights (n: the ore; course/digon.ts)",
   // A3 r1, the pool's events (each said by words.ts `tell` and `tellAbout`; emitted by the family that names it).
   statused: "a foe or Wren gained a status from a card (n: the stacks; about: the card, and the foe when it is one)",
@@ -1112,9 +1124,10 @@ export type NoiseState = {
  * `run.mech.noise`: the act's count (2.10), in units, the act it counts, and who waits with that act's boss (`waits`) and
  * in the next fight's room (`next`; 2026-12-22, noise/waits.ts). All start again at each seam between acts. Absent: nobody.
  * `grew`, until the next fight is won: whom the last one's winning Work sent to the boss, by kind, and who waited there
- * before (null: nobody), so the page after it shows what became of him.
+ * before (null: nobody), so the page after it shows what became of him. `fight`: how loud the last fight won was, in
+ * units, as it went on to the count, which dig on is priced by (2026-12-23; absent in a run saved before).
  */
-export type NoiseRun = { act: number; count: number; waits?: Wait; next?: Wait; grew?: { readonly by: string; readonly was: Wait | null } };
+export type NoiseRun = { act: number; count: number; fight?: number; waits?: Wait; next?: Wait; grew?: { readonly by: string; readonly was: Wait | null } };
 
 // ---- tuning: each module's numbers and switches, under `content.tuning.mech.<id>` ---------------------------------
 //
@@ -1178,14 +1191,14 @@ export type CourseTuning = {
   /** Ore for one tier at the forge, by place: what a tier paid in the place's metal costs (4.2; fork F10). */
   readonly forgeOre: readonly number[];
   /**
-   * Ore a harder fight (the elite tier) pays as it is won beyond what was dug, by place, in the place's metal: about one
-   * raise at the forge (LN117, LN45 (3)). 0 pays none.
+   * Ore a plain fight chosen on the map pays as it is won beyond what was dug, by place, in the place's metal: about one
+   * raise at the forge (forge.ts `plainPay`). 0 pays none.
    */
-  readonly harderOre: readonly number[];
+  readonly plainOre: readonly number[];
   /** Dig on (2026-12-22; course/digon.ts): the ore each one gives, by place, and the most at one fight. */
   readonly digOnOre: readonly number[];
   readonly digOnMost: number;
-  /** The health a dig on gives him who waits with the boss, by place, times how many digs the act has then seen. The one that wakes him gives none. */
+  /** The health a dig on gives him who waits with the boss, by place, for each noise of that fight, the ore of her digs there counted. */
   readonly digOnHealth: readonly number[];
   /** Cards the course never lays: the forks' "never laid" control. Empty in play. */
   readonly dead: readonly string[];
@@ -1249,6 +1262,8 @@ export type NoiseTuning = {
   readonly ring: number;
   /** Noise to a mark (2.10). */
   readonly mark: number;
+  /** The mark of a fight that wakes who sleeps by the seam, by act, the first act's first; each before it stirs him (2026-12-22). */
+  readonly wakesAt: readonly number[];
   /** Noise of the act's count to a level (fork F10). */
   readonly actStep: number;
   /** The health a kind comes in at on Hard, at its first level, where that is not its own there (content/foes.ts): by the kind's id. */

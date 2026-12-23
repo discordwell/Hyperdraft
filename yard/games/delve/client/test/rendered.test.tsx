@@ -9,7 +9,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { EncounterView, EnemyView, IntentView, Statuses } from "../../../../packages/core/src/index.ts";
+import type { EncounterView, EnemyView, IntentView, RelicId, Statuses } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, healAfterCase } from "../../../../packages/core/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -27,7 +27,7 @@ import { sizeAt } from "../../mechanics/course/tiers.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
-import { cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, laysNowhere, marksByBlock, marksOf, statusWords } from "../table.tsx";
+import { HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, handFull, handSlots, laysNowhere, marksByBlock, marksOf, statusWords, withoutWidth } from "../table.tsx";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreItems, oreWords } from "../bar.tsx";
@@ -333,7 +333,8 @@ describe("the course's marks before Work", () => {
     expect(rules).not.toBeNull();
     const text = rules![1]!.replace(/<[^>]+>/g, "");
     const t = courseTuning(game);
-    const numbers = (tier: number) => faceLine(cardData(game, hitter!.card), tier, 1, t).replace(/\{glyph:[^}]+\}/g, "");
+    // Its blocks say its width, so its face does not (course.tsx `rowFace`).
+    const numbers = (tier: number) => withoutWidth(faceLine(cardData(game, hitter!.card), tier, 1, t)).replace(/\{glyph:[^}]+\}/g, "");
     expect(text).toContain(numbers(fire.tier));
     expect(numbers(fire.tier)).not.toBe(numbers(hitter!.tier));
   });
@@ -595,13 +596,13 @@ describe("a laid card's face", () => {
       const l = fightLayout(b.box, [1], 0, 8);
       for (const width of [1, 2, 3]) {
         const cell = cellAt(l.course, 0, width);
-        const box = laidBox(cell, l.card);
+        const box = laidBox(cell);
         expect(box.w, `${w}x${h}, ${width} wide`).toBeGreaterThanOrEqual(l.card.w);
         expect(Math.abs(box.w * box.k - cell.w), `${w}x${h}, ${width} wide`).toBeLessThanOrEqual(1);
         expect(Math.abs(box.h * box.k - cell.h), `${w}x${h}, ${width} wide`).toBeLessThanOrEqual(1);
       }
     }
-    // On the page at 1024 by 768: the laid card's face is drawn at the hand card's width.
+    // On the page at 1024 by 768: the laid card's face is laid out at the hand card's widest (face-room.test.tsx).
     const s = firstFight();
     const lay = engine.observe(s).legal.find((x) => x.action.t === "lay" && (x.action as { readonly at: number }).at === 0)!;
     const r = engine.step(s, lay.key);
@@ -610,7 +611,7 @@ describe("a laid card's face", () => {
     const b = boxFor({ w: 1024, h: 768 });
     if (!b.ok) throw new Error("no box");
     const card = tagsWith(page, { "data-card-zone": ZONE.block(0) }).find((t) => t.startsWith('<div class="card"'))!;
-    expect(card).toContain(`width:${fightLayout(b.box, [1], 0, 8).card.w}px`);
+    expect(card).toContain(`width:${HAND_WIDEST}px`);
   });
 
   // T7 r3 fixer, 2026-12-09 (looker-screen 4): a two-line title stood centred inside a button (a card offered on the
@@ -636,7 +637,11 @@ describe("words a newcomer has been shown", () => {
   // nothing of the three snaps that cost the 18.
   it("speaks of the noise by digging, and of the forge's raise as a person would", () => {
     const n = engine.observe(firstFight()).turn!.noise!;
-    expect(sleeperWords(n)).toEqual({ title: "Starving Wolf, asleep", line: "Each ore you dig sends a wave toward it, and so do some cards. The third wakes it, with 16 health." });
+    expect(sleeperWords(n)).toEqual({ title: "Starving Wolf, asleep", line: "Each ore you dig fills a third of a wave toward it, and so does the noise of some cards. The next full wave wakes it, with 16 health." });
+    // Where it takes more than one, and once one of them is full.
+    expect(sleeperWords({ ...n, wakesAt: 3 }).line).toContain("Each full wave stirs it, and the third from now wakes it, with 16 health.");
+    expect(sleeperWords({ ...n, wakesAt: 3, marks: 1 })).toMatchObject({ title: "Starving Wolf, stirring", line: expect.stringContaining("the second from now wakes it") });
+    expect(sleeperWords({ ...n, wakesAt: 5 }).line).toContain("the fifth from now wakes it");
     // Once it is up, no next one is promised.
     expect(sleeperWords({ ...n, next: null })).toEqual({ title: "An empty hollow", line: "What slept here is up. No more noise wakes anything in this fight." });
     const forge = readFileSync(new URL("../views.tsx", import.meta.url), "utf8");
@@ -1234,12 +1239,15 @@ describe("a crowded hand", () => {
     const page = render(s, 1024, 768);
     const b = boxFor({ w: 1024, h: 768 });
     if (!b.ok) throw new Error("no box");
-    const full = fightLayout(b.box, [], 0, 8).card;
+    const l = fightLayout(b.box, [], 0, 8);
     const cards = tagsWith(page, { "data-card-zone": ZONE.hand });
+    const full = handFull(l, handSlots(l, cards.length)[0]!, false);
+    // No narrower than its widest at 1440, where every card's picture is whole (face-room.test.tsx).
+    expect(full.w).toBe(HAND_WIDEST);
     // A3 r1 caps 2 and B12 (P-rules): the hand has no top, and found cards draw more; at the widest course it holds ten or more.
     expect(cards.length).toBeGreaterThanOrEqual(10);
     for (const c of cards) expect(c, c.slice(0, 80)).toContain(`width:${full.w}px`);
-    expect(page).toMatch(/transform:scale\(0\.[89]\d*\)/);
+    expect(page).toMatch(/transform:scale\(0\.[6-9]\d*\)/);
   });
 });
 
@@ -1295,6 +1303,40 @@ function layByName(s: DelveState, lays: readonly (readonly [string, number])[]):
   return x;
 }
 
+describe("what the Work as laid does to who sleeps by the seam", () => {
+  // 2026-12-22 (what sleeps in the rock is a choice): the page says it while the card can still be taken back.
+  const at = (act: 1 | 2, heard: number, row: readonly (readonly [string, number])[]): DelveState => {
+    const s = withFight(frame("tor"), { hp: 1000, heard });
+    return layByName({ ...s, inner: { ...s.inner, run: { ...s.inner.run, act } } }, row);
+  };
+  const DIG = [["Mattock", 2]] as const;
+  const saysOf = (s: DelveState) => [.../data-den-does="(\w+)"/.exec(render(s)) ?? []][1];
+  it("sleeps, stirs or wakes: a word on his hollow, and none with nothing laid", () => {
+    // A stone Mattock digs 4 ore, which is one mark: it wakes him in Act 1 and stirs him in Act 2.
+    expect([saysOf(at(1, 0, DIG)), saysOf(at(2, 0, DIG)), saysOf(at(2, 0, [["Swing Through", 1]])), saysOf(at(2, 0, []))]).toEqual(["wakes", "stirs", "sleeps", undefined]);
+    const page = render(at(2, 0, DIG));
+    expect(page).toContain("This Work stirs it. It turns over and sleeps on. Twice more, and it wakes with ");
+    const r = engine.step(at(2, 0, DIG), KEY.work);
+    if (!r.ok) throw new Error("the Work was refused");
+    const n = engine.observe(r.state).turn!.noise!;
+    expect([n.marks, n.wakesAt, n.next === null]).toEqual([1, 3, false]);
+  });
+  it("wakes with each Work the dark hears under Echo Stone, with one more asleep there after it", () => {
+    // 2026-12-22: the stone lifted every card a tier for each time the dark heard her, and had no price.
+    const held = (s: DelveState): DelveState => ({ ...s, inner: { ...s.inner, run: { ...s.inner.run, relics: ["delve_echostone" as RelicId] } } });
+    let s = held(at(2, 0, DIG));
+    expect(saysOf(s)).toBe("wakes");
+    const r = engine.step(s, KEY.work);
+    if (!r.ok) throw new Error("the Work was refused");
+    s = r.state;
+    const n = engine.observe(s).turn!.noise!;
+    expect([n.level, n.marks, n.wakesAt, n.next?.level]).toEqual([1, 0, 1, 2]);
+    expect(render(s)).toContain("The next full wave wakes it");
+    // The last noise short of a wave says that it sleeps on.
+    expect(saysOf(held(at(2, 0, [["Swing Through", 1]])))).toBe("sleeps");
+  });
+});
+
 describe("a row that wins the fight while its noise wakes something", () => {
   // Looker-rules 1: on the Woken Bear a winning row's rim said "THIS ROW WAKES SOMETHING: Its noise wakes a Starving Wolf
   // (20 health) past the light. It comes in a turn or two.", and the Work said what stirred never came (2.10).
@@ -1317,7 +1359,10 @@ describe("a row that wins the fight while its noise wakes something", () => {
     expect(t.after.won).toBe(false);
     const den = tagsWith(render(swung(1000)), { "data-den-wakes": "" });
     expect(den).toHaveLength(1);
-    expect(den[0]).toContain(`This Work wakes it. A Starving Wolf (${t.after.noise!.woke!.hp} health) comes in as the Work ends, and strikes next turn.`);
+    // Two waves are full at once, so he is stronger than the page said he was, and it says why (a first player, 2026-12-22:
+    // six ore dug in one Work, and the number over him went from 16 to 21 with nothing that said why).
+    expect(t.after.noise!.marks - t.noise!.marks).toBe(2);
+    expect(den[0]).toContain(`This Work wakes it. Two waves at once: it wakes with ${t.after.noise!.woke!.hp - t.noise!.next!.hp} more health. A Starving Wolf (${t.after.noise!.woke!.hp} health) comes in as the Work ends, and strikes next turn.`);
     const r = engine.step(swung(1000), KEY.work);
     if (!r.ok || r.state.inner.screen.screen !== "encounter") throw new Error("the fight goes on");
     expect(r.state.inner.screen.enc.enemies[0]).toMatchObject({ enemy: "delve_wolf", hp: t.after.noise!.woke!.hp });

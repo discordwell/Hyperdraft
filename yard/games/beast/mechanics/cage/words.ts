@@ -20,7 +20,7 @@
 import type { Amount, CardDef, CardFace, CardNow, CardUid, EncSim, EnemyDef, EnemyId, EnemyUid, Game, Json, MechEvent, MechRule, Op, TextCtx, Words } from "../../../../packages/core/src/index.ts";
 import { blockWord, faceOf, fightOffer, quantity, sentence, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { BuiltTrophyKey, CagePort, CageState, CageTuning, DoorPayload, FoeState, IdleWhy, MadeCard, PoolCardEv, RuleCtx, ThingClass, ThingView } from "../types.ts";
-import type { TrophyKey } from "../types.ts";
+import type { Trophies, TrophyKey } from "../types.ts";
 import { AIMED_EVS, CAGE, IDLE_WHY, LOUD_BY, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
 import { TROPHIES, TROPHY_NUMBERS } from "../../content/relics.ts";
@@ -30,11 +30,13 @@ import { story } from "../../bible/story.ts";
 import { GIVEAWAY_TROPHIES, givenBy } from "./ops/giveaway.ts";
 import { cageOps, keyStepIn, queueOf, ruleCtx, trophiesOf } from "./data.ts";
 import { atTheDoor } from "./foes/forecast.ts";
+import type { Behind } from "./foes/words.ts";
 import { asksText } from "./foes/words.ts";
+import { behindOf } from "./foes/scp_106.ts";
 import type { BarsAsked } from "./foes/foe.ts";
-import { askOf, barsOf, foeKeeps, foeMisses, foeShutsAim, foesCount, foesOutside, saysOf, saysNow } from "./foes/index.ts";
+import { askOf, asksNothingIn, barsOf, foeKeeps, foeMisses, foeShutsAim, foesCount, foesOutside, saysOf, saysNow } from "./foes/index.ts";
 import { nextHand } from "./box.ts";
-import { betterNow, comesNext, drawsNothing, firstBlockIsQuiet, goneOncePlayed, holdsOne, holdsWholeDeck, pairsOff } from "./deals.ts";
+import { asleepIn, betterNow, comesNext, drawsNothing, firstBlockIsQuiet, goneOncePlayed, holdsOne, holdsWholeDeck, keepsSleepers, pairsOff } from "./deals.ts";
 import { madeCard, madeOf, madeSeen } from "./made.ts";
 import { cardDefOf, kindId } from "./cards.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
@@ -53,12 +55,12 @@ import { FREE_CARDS, bagRule } from "./bag-words.ts";
 import { FIELD_BLOCK, LOST_THERE, waitsBehind } from "./room-words.ts";
 import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
-import type { OneHandView, RungView } from "./one-hand.ts";
+import type { AtDoor, OneHandView, OneMore, RungView } from "./one-hand.ts";
 import type { HoldRefused } from "./rules.ts";
 import { barsLeftBy, cagePush, frightOf, halvedBy, holdPrice, holdRefused, inCage, keepsSpare, loose, panicIn, pickLock, pickRunners, pushOf, pairOf, pairsIn, short, slipping, spareShare, spookedOn, wornOut, kitOf } from "./rules.ts";
 import type { CagePays } from "./pays.ts";
 import { fullestCell, paysOf } from "./pays.ts";
-import { CAGE_POOL, CAGE_TUNING, burstFright, cageTuning, popperRule } from "./tuning.ts";
+import { CAGE_POOL, CAGE_TUNING, CRISP, STORAGE, burstFright, cageTuning, popperRule } from "./tuning.ts";
 
 // ---- numbers, fractions and lists as a person says them -----------------------------------------------------------
 
@@ -758,6 +760,9 @@ function keptByDuck(duck: CardDef): number {
   return calm?.n ?? 100;
 }
 
+/** What wakes the ones asleep in the cage under Shush Storage, and what they do then: the rule's sentence, and the page's. */
+export const STORED_SAID = `They push nothing until a card of Loud ${STORAGE.loud} or more wakes them, and then each pushes ${STORAGE.push} until your turn ends.`;
+
 /** The rules a deal changes, by id, each from the numbers the deal's file sets; null takes a rule out. */
 export function cageRulesAt(game: Game): readonly MechRule[] {
   const said = new Map<string, string | null>();
@@ -767,10 +772,11 @@ export function cageRulesAt(game: Game): readonly MechRule[] {
     said.set("cage.first-hand", null);
   }
   if (holdsOne(game)) {
-    said.set("cage.hand", "You hold one card. As you play it, the next comes up from your draw pile. There is no energy: every card is free, and no card is played twice in a turn, unless something gives it back to you. When Buffering comes up you can play no more cards this turn, and the cage bursts whatever your bars. It never comes up first in a turn.");
+    said.set("cage.hand", `You hold one card. As you play it, the next comes up from your draw pile. There is no energy: every card is free, and no card is played twice in a turn, unless something gives it back to you. When Buffering comes up you can play no more cards this turn, and the cage bursts whatever your bars. It is never one of the first ${numberWord(CRISP.safe)} cards of a turn.`);
     said.set("cage.first-hand", null);
   }
   if (pairsOff(game)) said.set("cage.push", "Heads in the cage pair off in the order they run in, and a pair pushes the bars with its panic alone. Whoever is left over pushes twice as hard, panic too, until the next one runs in. A thing shows what it pushes with now, or what it would once it is in there. Some push harder or softer for what you do or for who is in there with them, and it says how on them. A thing pushes half as hard once a turn, however many cards say so.");
+  if (keepsSleepers(game)) said.set("cage.push", `${CAGE_RULES.find((r) => r.id === "cage.push")!.text} The intern and those you shut in last fight sleep in there all fight, and your cards count each as a head. ${STORED_SAID} No door, dare or prize money counts them.`);
   if (!firstBlockIsQuiet(game)) said.set("cage.first-hand", "The first hand of a fight holds a Block card when your deck has one.");
   const keeps = keptByDuck(game.content.cards[kindId("duck")]!);
   if (keeps !== keptByDuck(cardDefOf("duck"))) said.set("cage.panic", CAGE_RULES.find((r) => r.id === "cage.panic")!.text.replace("half its panic", shareOf(keeps, "its panic")));
@@ -898,6 +904,8 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
       return n === 1 ? "The card you played is back in your hand." : `The ${numberWord(n)} cards you have played are back in your hand.`;
     case "gone":
       return "The card you played is gone for good.";
+    case "woken":
+      return n === 1 ? "The intern asleep in the cage wakes up." : `The ${numberWord(n)} asleep in the cage wake up.`;
     // A thing's own rule is said in its own words as it acts (foes/words.ts); this is the line where they cannot be.
     case "sign":
       return `${it} ${verb("does", "do")} what only ${verb("it does", "they do")}.`;
@@ -1001,7 +1009,7 @@ export function cageSay(es: EncSim, s: CageState, ev: string, n: number, foe?: n
   // total that no screen shows (T5 r7, looker-screen S2, looker-first-timer F3). It is said at the fight's first Hype,
   // once: with no reader nothing spends it, so Hype never falls back to none (T5 r8, looker-screen S11: one step said it
   // twice).
-  if (hype && !hypeShown(deckWords(es))) return s.hype - n <= 0 ? `${line} No card in your deck reads Hype yet.` : line;
+  if (hype && !hypeShown(deckWords(es), trophiesOf(es))) return s.hype - n <= 0 ? `${line} No card in your deck reads Hype yet.` : line;
   const total = ev === "barsUp" ? s.bars : hype && ev !== "tinHype" ? s.hype : null;
   return total === null ? line : `${line.slice(0, -1)}, to ${total}.`;
 }
@@ -1187,11 +1195,11 @@ const LEFT_SHARES: Readonly<Record<number, string>> = { 4: "a quarter of its ner
  * quarter of its nerve left", by name beside others. Null where the cage holds none, so the burst's own share is every
  * thing's.
  */
-export function wanedSaid(v: Pick<CageView, "things" | "door" | "padded">): string | null {
+export function wanedSaid(v: Pick<CageView, "things" | "door">): string | null {
   const inside = v.door.then?.inside ?? v.things.filter((x) => x.inCage).map((x) => x.uid);
   const x = v.things.find((t) => t.wanes === true && t.out > 0 && inside.includes(t.uid));
   if (x === undefined) return null;
-  const left = `with ${LEFT_SHARES[(v.padded ? 4 : 2) * 2 ** x.out] ?? "next to none of its nerve"} left`;
+  const left = `with ${LEFT_SHARES[2 * 2 ** x.out] ?? "next to none of its nerve"} left`;
   return inside.length === 1 ? left : `${x.name} ${left}`;
 }
 
@@ -1224,7 +1232,9 @@ export type CageThing = {
   /** Each burst lets it out with half as much nerve left as the burst before (types.ts `ThingData.wanes`). */
   readonly wanes?: true;
   /** What it asks of him and what it holds (cage/foes; 2026-12-22): `says`, its rule in a sentence, and `bars`, what it asks of the bars at a door. Absent for a thing that asks nothing. */
-  readonly foe?: Omit<FoeState, "own"> & { readonly says: string; readonly bars?: BarsAsked; /** His next card misses it whole (cage/foes `misses`). */ readonly misses?: true; /** It lets him play no card he aims now (cage/foes `shuts`). */ readonly shutsAim?: true };
+  readonly foe?: Omit<FoeState, "own"> & { readonly says: string; readonly bars?: BarsAsked; /** His next card misses it whole (cage/foes `misses`). */ readonly misses?: true; /** It lets him play no card he aims now (cage/foes `shuts`). */ readonly shutsAim?: true; /** The card of his hand it is behind (cage/foes/scp_106.ts). */ readonly behind?: Behind };
+  /** What it asks anywhere else it asks not in this room (types.ts `CaseData.plain`). Absent for one that asks nothing anywhere. */
+  readonly plain?: true;
   /** It has got out as often as it can, so it stays in (rules.ts `wornOut`). */
   readonly worn?: true;
   /** Something keeps it out of the cage now, whatever its Fright (cage/foes `waits`). Absent: at its nerve it runs in. */
@@ -1247,6 +1257,8 @@ export type CageView = {
   readonly door: DoorForecast;
   /** Under A Cell for Two: the things in the cage as they pair off, by uid, in the order they ran in, the one left over marked (rules.ts `pairsIn`). */
   readonly pairs?: readonly { readonly of: readonly number[]; readonly over?: true }[];
+  /** Under Shush Storage: who sleeps in the cage beside the intern, by enemy id, how many heads that is with his, and, once a card has woken them this turn, what they push with together (deals.ts). */
+  readonly stored?: { readonly who: readonly string[]; readonly heads: number; readonly push: number };
   /**
    * Hype, shown in a fight whose deck holds a card that reads it (a reader, a converter, Megaphone or Go Viral); null
    * while not shown. A maker's or a trophy's Hype in a deck with no reader does nothing, so it is not on the screen: T5 r5
@@ -1268,12 +1280,8 @@ export type CageView = {
   /** The powers down for the fight, and this turn's, each in a card's words. */
   readonly fight: readonly string[];
   readonly turn: readonly string[];
-  /**
-   * The Old Padlock held: every door leaves half the bars it did not need standing. The Padded Cage held: every burst lets
-   * things out at three quarters of their nerve, still Cornered (A3 r1: no first, so held is in force).
-   */
+  /** The Old Padlock held: every door leaves half the bars it did not need standing (A3 r1: no first, so held is in force). */
   readonly padlock: boolean;
-  readonly padded: boolean;
   /** The Stick of Chalk's Fright waiting for his next card (T5 r6), 0 with none. */
   readonly chalk: number;
   /**
@@ -1305,8 +1313,8 @@ export type CageView = {
   readonly giving?: { readonly loud: number; readonly draw: number };
   /** The cards he starts his next turn with, where some come back beside his five (box.ts `nextHand`); absent while none do. */
   readonly nextHand?: number;
-  /** While he holds one card and the next comes up as he plays it (deals.ts `comesNext`): how many cards it comes from, and how many of those are Buffering. */
-  readonly next?: { readonly of: number; readonly stops: number };
+  /** While he holds one card and the next comes up as he plays it (deals.ts `comesNext`): how many cards it comes from, how many of those are Buffering, and how many more come up before Buffering can. */
+  readonly next?: { readonly of: number; readonly stops: number; readonly safe: number };
   /** Cells shut this fight, and the things shut in them. */
   readonly cells: number;
   readonly caged: number;
@@ -1334,8 +1342,8 @@ export type CageView = {
 // A3 r1's integrator: Premiere Night reads it too, and The Front Row hears it come.
 // A3 r2 referee (G3): Thumbnail Face's Block for each Hype.
 const HYPE_EVS: ReadonlySet<string> = new Set(["doubleHype", "scareByHype", "barsByHype", "reveal", "cooldown", "megaphone", "drawByHype", "premiere", "hypeBlock", "blockByHype"]);
-/** Whether Hype is on the screen: a card in the deck reads it. */
-const hypeShown = (deck: ReadonlySet<string>): boolean => [...HYPE_EVS].some((e) => deck.has(e));
+/** Whether Hype is on the screen: a card in the deck reads it, or Teleprompter does (2026-12-23: it drew by a Hype no screen showed). */
+const hypeShown = (deck: ReadonlySet<string>, held: Trophies): boolean => held.teleprompter || [...HYPE_EVS].some((e) => deck.has(e));
 
 /**
  * Whether the big noise is drawn: a card in his hand reads it, and that card can do something with it now (2.9). Air
@@ -1362,6 +1370,14 @@ function deckWords(es: EncSim, uids?: readonly number[]): ReadonlySet<string> {
     for (const f of [def.base, def.upgraded]) for (const o of f.effect) if (o.op === "mech" && o.id === CAGE) evs.add(o.ev);
   }
   return evs;
+}
+
+/** The card of his hand a thing is behind and the one it goes to next, named (cage/foes/scp_106.ts). */
+function behindSeen(s: CageState, port: CagePort, uid: number): { readonly behind?: Behind } {
+  const at = behindOf(s, uid, port.hand().map((c) => c.uid));
+  if (at === null) return {};
+  const named = (card: number) => ({ card, name: port.cardName(card) });
+  return { behind: { ...named(at.card), next: at.next === null ? null : named(at.next) } };
 }
 
 /**
@@ -1427,7 +1443,8 @@ export function cageView(
       family: family.get(th.uid) ?? [],
       ...(ring === undefined ? {} : { ring }),
       ...(th.wanes === undefined ? {} : { wanes: th.wanes }),
-      ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysNow(s, th, ctx.hard === true)!, ...(foeMisses(s, th.uid) ? { misses: true as const } : {}), ...(foeShutsAim(s, th.uid) ? { shutsAim: true as const } : {}), ...((bars) => (bars === null || wornOut(s, th.uid) ? {} : { bars }))(barsOf(th.enemy, ctx.hard === true)) } }))(askOf(s, th.uid)),
+      ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysNow(s, th, ctx.hard === true)!, ...(foeMisses(s, th.uid) ? { misses: true as const } : {}), ...(foeShutsAim(s, th.uid) ? { shutsAim: true as const } : {}), ...behindSeen(s, port, th.uid), ...((bars) => (bars === null || wornOut(s, th.uid) ? {} : { bars }))(barsOf(th.enemy, ctx.hard === true)) } }))(askOf(s, th.uid)),
+      ...(asksNothingIn(th.enemy, ctx) ? { plain: true as const } : {}),
       ...(wornOut(s, th.uid) ? { worn: true as const } : {}),
       ...waitsOf(foeKeeps(s, port, th), th.uid),
       ...(leaning.has(th.uid) ? { leans: true as const } : {}),
@@ -1459,14 +1476,13 @@ export function cageView(
     ...(counted === undefined ? {} : { counted: { bars: counted.bars, by: names.get(counted.uid) ?? "A thing here", inside: inCage(s, counted.uid) } }),
     push: cagePush(s, port, ctx),
     door: doorForecast(s, port, ctx),
-    hype: hypeShown(deck) ? s.hype : null,
+    hype: hypeShown(deck, ctx.r) ? s.hype : null,
     noise: noiseUsable(s, things, port, ctx, hand) ? s.noise : null,
     bigLoud: ctx.t.bigLoud,
     spareKey: ctx.r.spare_key ? ctx.t.spareKey : null,
     fight,
     turn,
     padlock: ctx.r.padlock && spareShare(s, ctx) < 100,
-    padded: ctx.r.padded,
     chalk: s.chalk.ready + s.chalk.pending,
     picks: { runNow: runNow ?? null, ...(runNext === undefined ? {} : { runNext }), lockOne: hand.has("lockOne") ? pickLock(s, port, ctx) : null, soothe: hand.has("soothe") || hand.has("sootheRoom") ? pickLock(s, port, ctx) : null, ...(hand.has("brawl") ? { brawl: fighters(false) } : {}), ...(hand.has("brawlOn") ? { brawlOn: fighters(true) } : {}) },
     cells: s.cells.length,
@@ -1521,7 +1537,7 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const end = endForecast(es);
   const { spare: _spare, ...door } = end ?? { ...view.door, spare: 0 };
   const cards = fightOffer(es);
-  return { ...view, door, ...(cards === 0 ? {} : { offer: { cards, on: fullestCell(s, port, ruleCtx(es)).on } }), ...(better.length > 0 ? { better } : {}), ...(Object.keys(now).length > 0 ? { now } : {}), ...(giving === null ? {} : { giving }), ...(made === undefined ? {} : { made }), ...(next === null ? {} : { nextHand: next }), ...(comes === null ? {} : { next: comes }) } as unknown as Json;
+  return { ...view, door, ...(cards === 0 ? {} : { offer: { cards, on: fullestCell(s, port, ruleCtx(es)).on } }), ...(better.length > 0 ? { better } : {}), ...(Object.keys(now).length > 0 ? { now } : {}), ...(giving === null ? {} : { giving }), ...(made === undefined ? {} : { made }), ...(next === null ? {} : { nextHand: next }), ...(comes === null ? {} : { next: comes }), ...(s.stored === undefined ? {} : { stored: { who: s.stored.who, heads: asleepIn(s), push: s.stored.awake ? asleepIn(s) * STORAGE.push : 0 } }) } as unknown as Json;
 }
 
 /** What the card asking for cards to use up would make of those given so far (`CageView.giving`), or null where none asks or its Loud is not by them. */
@@ -1587,11 +1603,17 @@ function thingLine(x: CageThing): string {
   return `${x.name} (class ${CLASS_NAMES[x.cls]}): Fright ${x.fright} of nerve ${x.nerve}${past}; ${where}.${out}${asks}${marks}${family}`;
 }
 
+/** Who sleeps in the cage and whether they have been woken (`CageView.stored`). */
+export function storedSaid({ heads, push }: Pick<NonNullable<CageView["stored"]>, "heads" | "push">): string {
+  const who = heads === 1 ? "An intern" : `An intern and the ${numberWord(heads - 1)} you shut in last fight`;
+  return push > 0 ? `${who} ${heads === 1 ? "is" : "are"} awake in your cage, and push${heads === 1 ? "es" : ""} ${push} until your turn ends.` : `${who} ${heads === 1 ? "is" : "are"} asleep in your cage. ${STORED_SAID}`;
+}
+
 /** What comes up once he plays the one card he holds, and the odds that it stops him (`CageView.next`). */
-export function nextSaid({ of, stops }: NonNullable<CageView["next"]>): string {
+export function nextSaid({ of, stops, safe }: NonNullable<CageView["next"]>): string {
   if (of === 0) return "No card is left to come up this turn.";
   if (stops === of) return "The next card up is Buffering.";
-  if (stops === 0) return of === 1 ? "One card is left to come up, and it isn't Buffering." : `The next card is one of ${of}, and none of them is Buffering.`;
+  if (stops === 0) return safe === 1 ? "The next card isn't Buffering." : `None of the next ${numberWord(safe)} cards is Buffering.`;
   return `The next card is one of ${of}, and ${stops === 1 ? "one of them is" : `${numberWord(stops)} of them are`} Buffering.`;
 }
 
@@ -1625,8 +1647,7 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
     // T5 r8, looker-first-timer F1: what the burst does to the bars, said before it as the door's line says what a cell
     // takes. A4 r3 (LN704, LN717): no longer every bar, but what the things that get out break with their hits.
     const gone = up === 0 ? "" : `, and each point of ${one ? "its" : "their"} hits breaks one of the ${up} ${barsNoun(up)} before it reaches you`;
-    // A3 r1 (the fixer's F10): The Padded Cage lets them out nearer their nerve, still Cornered.
-    const at = v.padded ? `${shareOf(CAGE_POOL.paddedBps / 100, one ? "its nerve" : "their nerve")} (The Padded Cage)` : `half ${one ? "its" : "their"} nerve`;
+    const at = `half ${one ? "its" : "their"} nerve`;
     const waned = wanedSaid(v);
     const burst = `the cage bursts: ${v.door.heads} ${one ? "gets" : "get"} out ${waned === null ? `at ${at}` : one ? waned : `at ${at}, ${waned}`}, Cornered${gone}`;
     const off = v.door.keepsNobody === true ? "; holding the door would keep nobody in" : v.door.holdOff === null ? "" : `; holding the door would cost ${v.door.holdOff}, the last of your health`;
@@ -1642,6 +1663,7 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   if (v.noise !== null) lines.push(`  Big noise this turn: ${v.noise}, the Loud of your cards of Loud ${v.bigLoud} or more.`);
   if (v.fight.length > 0) lines.push(`  This fight: ${v.fight.join("; ")}.`);
   if (v.turn.length > 0) lines.push(`  This turn: ${v.turn.join("; ")}.`);
+  if (v.stored !== undefined) lines.push(`  ${storedSaid(v.stored)}`);
   if (v.next !== undefined) lines.push(`  ${nextSaid(v.next)}`);
   if (v.nextHand !== undefined) lines.push(`  Your next hand: ${v.nextHand} cards, those that come back among them.`);
   if (v.chalk > 0) lines.push(`  The Stick of Chalk: your next card also gives every loose thing ${v.chalk} Fright.`);
@@ -1677,8 +1699,14 @@ export function rungPays(r: Pick<RungView, "pays" | "n" | "trophies" | "card">):
   }
 }
 
-/** What the door costs him with one more in the cage (one-hand.ts `OneMore`): nothing, health to hold it, or a burst he cannot hold. */
-export const oneMoreCosts = (costs: number | null): string => (costs === 0 ? "Your bars would hold it." : costs === null ? "Your bars would not hold it, and nor could you." : `Your bars would not hold it: ${costs} health to hold the door, or the cage bursts.`);
+/** What the door costs him with one more in the cage (one-hand.ts `AtDoor`): nothing, health to hold it, or a burst he cannot hold. */
+export const oneMoreCosts = (costs: AtDoor["costs"]): string => (costs === 0 ? "Your bars would hold it." : costs === null ? "Your bars would not hold it, and nor could you." : `Your bars would not hold it: ${costs} health to hold the door, or the cage bursts.`);
+
+/** The same in the text game, which shows no card's Fright beside a thing: now, and by how many cards more he plays to get it in. */
+function oneMoreLine({ doors: [now, ...later] }: OneMore): string {
+  const said = later.map(({ push, costs }, i) => `${push} after ${numberWord(i + 1)}${costs === 0 ? "" : costs === null ? " (a burst)" : ` (${costs} health)`}`);
+  return `${oneMoreCosts(now!.costs)}${said.length === 0 ? "" : ` But each card you play first tells: it pushes ${nameList([`${now!.push} now`, ...said])}.`}`;
+}
 
 /** A one-hand room in the text game: that it is one, who sleeps, and each sign with whether it is reached. */
 function oneHandLines(v: OneHandView, name: (uid: number) => string): string[] {
@@ -1691,7 +1719,7 @@ function oneHandLines(v: OneHandView, name: (uid: number) => string): string[] {
       return `  ${asks}: ${rungPays(r)}.${now(r)}`;
     }),
     ...v.rungs.flatMap((r) => (r.trophies ?? []).map((t) => `  ${t.name}: ${t.text}`)),
-    ...v.more.flatMap((x) => (x.wins.length === 0 ? [] : [`  With ${name(x.uid)} in the cage too: ${nameList(x.wins.map((i) => rungPays(v.rungs[i]!)))}. ${oneMoreCosts(x.costs)}`])),
+    ...v.more.flatMap((x) => (x.wins.length === 0 ? [] : [`  With ${name(x.uid)} in the cage too: ${nameList(x.wins.map((i) => rungPays(v.rungs[i]!)))}. ${oneMoreLine(x)}`])),
   ];
 }
 
@@ -1738,9 +1766,9 @@ export function enemyOpText(ev: string, n: number): string {
 
 // ---- the probe's trophies, worded from their data (A3 r1, TT-0.3) ----------------------------------------------------
 
-/** The probe's trophies the cage reads (the dare's two are the dare's to word). */
-export type CageTrophyKey = Exclude<BuiltTrophyKey, "stunt_mat" | "double">;
-export const CAGE_TROPHY_KEYS: readonly CageTrophyKey[] = ["indoor", "bullhorn", "earplugs", "padlock", "spare_key", "padded", "chalk", "popper", "biscuit", "ring_light", "confetti", "pleaser", "mixed_bag"];
+/** The probe's trophies the cage words here: the Stunt Mat is the dare's, and The Padded Cage and Double or Nothing are the trophies' family's (trophies.ts, 2026-12-22). */
+export type CageTrophyKey = Exclude<BuiltTrophyKey, "stunt_mat" | "double" | "padded">;
+export const CAGE_TROPHY_KEYS: readonly CageTrophyKey[] = ["indoor", "bullhorn", "earplugs", "padlock", "spare_key", "chalk", "popper", "biscuit", "ring_light", "confetti", "pleaser", "mixed_bag"];
 
 /**
  * A probe trophy's words, from the numbers its rule reads (core `Mechanic.relicText`; TT-0.3): the pack's tuning and the
@@ -1762,9 +1790,6 @@ export function cageTrophyText(game: Game, k: CageTrophyKey): string {
       return `Each door leaves standing ${shareOf(50, "the bars it did not need")}.`;
     case "spare_key":
       return `Holding the door costs ${t.spareKey} health for each bar short.`;
-    case "padded":
-      // The fixer's F10.
-      return `A burst lets things out at ${shareOf(CAGE_POOL.paddedBps / 100, "their nerve")}, not ${t.burstBps === 5000 ? "half" : shareOf(t.burstBps / 100, "it")}.`;
     case "chalk":
       // The fixer's F1.
       return `When a door shuts, your next card also gives every loose thing ${t.chalk} Fright for each head past the first.`;

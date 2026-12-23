@@ -81,7 +81,7 @@ const SPIKE_GROWS: ModuleExample = {
 // laid to its right does not yet, and counts at the next Work.
 const DRIVE_HOME: ModuleExample = {
   id: "drive-home",
-  title: "Drive Home hits once, and once more for each step of the Cairns standing as it fires: 2 hits with one, 4 with two",
+  title: "Drive Home hits once, and once more for each step of the Cairns standing as it fires: twice with one, 4 times with two",
   teaches: [],
   setup: {
     ...STILL,
@@ -103,7 +103,7 @@ const DRIVE_HOME: ModuleExample = {
 // 1, 3, 6), beside the Cairns the Works before arranged.
 const COUNT_RISES: ModuleExample = {
   id: "count-rises",
-  title: "Each Cairn adds more to Drive Home than the one before: 2 hits with one, 4 with two, 7 with three",
+  title: "Each Cairn adds more to Drive Home than the one before: twice with one, 4 times with two, 7 times with three",
   teaches: [],
   setup: {
     ...STILL,
@@ -321,7 +321,7 @@ const TEMPER_FORECAST: ModuleExample = {
 };
 
 // course.stands and course.spike, promise 33. A3 r1 (B3, LN167 R2, 2026-12-12): Light the Room rings at every Work; it
-// grows by nothing, and lifts the cards to its right only by the lights lit, from the second, so alone it lifts nothing.
+// grows by nothing, and lifts the cards to its right only by the lights lit, from the third (2026-12-22), so alone it lifts nothing.
 // The A3 r1 fixer (2026-12-12; bold.spike-proved) made it no light; A4 r2 (2026-12-18, the owner's LN442) made it a light
 // again: it lights every foe from its Work on, stays lit beside the course, and counts as one of the lights lit.
 const LIGHT_ROOM: ModuleExample = {
@@ -339,7 +339,7 @@ const LIGHT_ROOM: ModuleExample = {
   },
   script: [
     { expect: [{ check: "intent", actor: "D2", is: "none" }, { check: "observed", id: "course", at: "foes.1.lit", is: false }] },
-    // The Pick to its right fires at its own tier: Light the Room is the one light lit, and it lifts from the second.
+    // The Pick to its right fires at its own tier: Light the Room is the one light lit, and it lifts from the third.
     { act: { do: "endTurn", payload: "{Light}@0,{PickA}@1" } },
     {
       // A4 r2 (2026-12-18, LN442, LN444): it is a light, so the foe behind the front one is lit and its move shows, and

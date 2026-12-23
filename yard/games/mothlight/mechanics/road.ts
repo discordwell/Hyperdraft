@@ -4,7 +4,7 @@
 
 import type { ActNo, CardDef, CardInstance, CardUid, CaseId, EncSim, EnemyId, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
-  LAST_STOP, SCHEMA, applyStatus, bossCase, byItemRoll, caseAt, caseDef, choosingAt, cloneState, createCard, createLog, deckCards, drawFrom, drive, emitMech, encSim, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth,
+  LAST_STOP, SCHEMA, applyStatus, bossCase, byItemRoll, caseAt, caseDef, choosingAt, cloneState, createCard, createLog, deckCards, drawFrom, drive, economyValue, emitMech, encSim, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth,
   raiseMostHealth, raiseTier, relicDef, relicId, relicPool, removableAt, restHealOf, rngKeys, rowOf, seed, shuffled, startEncounter, stopAt, topTier,
 } from "../../../packages/core/src/index.ts";
 import { ashCards } from "../content/cards/ash.ts";
@@ -16,6 +16,7 @@ import { wingCards } from "../content/cards/wing.ts";
 import type { Answer, Change, Choice, Omen, Plan } from "../content/road.ts";
 import { AMBUSH_FLAME, BED, choices, wreck } from "../content/road.ts";
 import { cardKey } from "../content/cards.ts";
+import { AMBUSH } from "./kinds.ts";
 import type { Room } from "./foes.ts";
 import { firstBlows } from "./foes.ts";
 import type { Lantern } from "./wick.ts";
@@ -186,7 +187,7 @@ export function told(game: Game, run: RunState, r: Json | null, stop: MapStop, c
     case "gold": return [{ cost: change.n < 0, icon: "gold", text: change.n < 0 ? `Pay ${-change.n} gold` : `Gain ${change.n} gold` }];
     case "allGold": return [{ cost: true, icon: "gold", text: `Give all your gold (${run.gold})` }];
     case "health": return [change.n === "all" ? { cost: false, icon: "health", text: "Heal to full" } : { cost: change.n < 0, icon: "health", text: change.n < 0 ? `Lose ${-change.n} health` : `Heal ${run.hp >= run.maxHp ? change.n : Math.min(change.n, run.maxHp - run.hp)}` }];
-    case "mostHealth": return [{ cost: change.n < 0, icon: "most", text: `${change.n < 0 ? "Lose" : "Gain"} ${Math.abs(change.n)} max health` }];
+    case "mostHealth": return [{ cost: change.n < 0, icon: "most", text: change.n < 0 ? `Lose ${-change.n} max health` : `Gain ${change.n} max health, and heal as much` }];
     case "lantern": return [{ cost: false, icon: "lantern", text: lit === 0 ? `Your lantern lights: start your next fight with ${flameOf(change.n, game)} Flame` : `Start your next fight with ${flameOf(lit + change.n, game)} Flame, not ${flameOf(lit, game)}` }];
     case "lanternOut": return [
       lit < (change.least ?? 1) ? { cost: true, icon: "dark", text: `Put out a lantern with ${lights(change.least ?? 1)}` }
@@ -282,7 +283,7 @@ const ambushFlame = (act: ActNo, waiting: readonly Waiting[]): number => Math.ma
 /** An answer's Flame waits for the next fights, so only a stop you can go to now is sure to meet it. */
 function ambushWords(run: RunState, r: Json | null, stop: MapStop): string {
   const n = ambushFlame(run.act, nextTo(run, stop) ? roadIn(r).omens.filter((omen) => omen.fights !== "beacon") : []);
-  return n === 0 ? "no Flame on top of what waits already" : `each foe starts with ${n} more Flame`;
+  return n === 0 ? "no Flame on top of what waits already" : `each foe starts with at least ${AMBUSH_FLAME[run.act]} Flame`;
 }
 
 /** Whether the run could go there now. */
@@ -358,7 +359,7 @@ export function menu(game: Game, run: RunState, r: Json | null): HubOffer[] {
     const { gold, hp } = bedOf(run, restHealOf(game, run)), stop = run.map === undefined ? null : stopAt(run.map);
     const slept = roadIn(r).done.some(d => d.act === run.act && d.stop === stop?.id && d.choice === BEDDED);
     // The bots pay for a whole night, and only for one.
-    return choosingAt(game, run) !== null && hp > 0 && !slept
+    return choosingAt(game, run) !== null && hp > 0 && !slept && economyValue(game, run, "noRest") === 0
       ? [{ payload: BEDDED, name: "A warm bed", price: `${gold} gold`, gives: `heals ${hp}, and the cove's choice is still yours`, leave: { worth: hp >= Math.floor(run.maxHp * 0.25) ? 1 : 0 } }]
       : [];
   }
@@ -473,7 +474,7 @@ export function waitingIn(es: EncSim, r: Json | null): readonly Waiting[] {
   const { map, act } = es.run;
   const left = roadIn(r).omens.filter(omen => omen.fights !== "beacon" || (atBeacon(es) && omen.act === act));
   const flame = map === undefined || stopAt(map)?.kind !== "ambush" ? 0 : ambushFlame(act, left);
-  return flame === 0 ? left : [...left, { fights: 1, foes: { flame }, from: "Ambush", act }];
+  return flame === 0 ? left : [...left, { fights: 1, foes: { flame }, from: AMBUSH, act }];
 }
 
 /** Turn 1, before the draw: what was left waiting lands on each foe, and on Pip. */
@@ -495,12 +496,16 @@ export function openFight(es: EncSim, waiting: readonly Waiting[]): void {
 export const drawBy = (waiting: readonly Waiting[]): number => waiting.reduce((sum, omen) => sum + (omen.you?.draw ?? 0), 0);
 export const energyBy = (waiting: readonly Waiting[]): number => waiting.reduce((sum, omen) => sum + (omen.you?.energy ?? 0), 0);
 
-/** The road as a fight closes, the lantern's new count known: what waited in it is spent, what was seen is kept, and a beacon's act is drawn into the way. */
-export function closeFight(es: EncSim, r: Json | null, litNow: number): Road {
+/**
+ * The road as a fight closes, the lantern's new count known: what waited in it is spent, what was seen is kept, and a beacon's act is drawn into the way.
+ * `theirs`: under Stolen Light, the Flame of the foe that fell last.
+ */
+export function closeFight(es: EncSim, r: Json | null, litNow: number, theirs = 0): Road {
   const run = es.run;
   const road = roadIn(r);
   const spent = new Set(waitingIn(es, r));
   const omens = road.omens.flatMap(omen => (!spent.has(omen) ? [omen] : typeof omen.fights === "number" && omen.fights > 1 ? [{ ...omen, fights: omen.fights - 1 }] : []));
+  if (theirs > 0) omens.push({ fights: 1, you: { flame: theirs }, from: "Stolen Light", act: run.act });
   const map = run.map;
   const way = map !== undefined && atBeacon(es) && es.enc.outcome === "victory" ? [...road.way.filter(w => w.act !== map.act), { act: map.act, stops: wayOf(map) }] : road.way;
   return { ...road, seen: shown(run, r), omens, way, best: Math.max(road.best, litNow) };

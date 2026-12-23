@@ -11,7 +11,8 @@ import { dropFavor, favorsOf } from "../engine/favors.ts";
 import { mulBps } from "../math.ts";
 import { doubledCard, settleRun } from "../mechanic.ts";
 import { endDay } from "./days.ts";
-import { healRun, nextChoice } from "./rewards.ts";
+import { leavePiece, piecesToLeave } from "./kit.ts";
+import { gainGold, healRun, nextChoice } from "./rewards.ts";
 import { removable } from "./fence.ts";
 import { economyValue } from "./economy.ts";
 
@@ -29,13 +30,17 @@ export function restHealOf(game: Game, run: RunState): number {
   return Math.max(0, Math.min(run.maxHp - run.hp, mulBps(run.maxHp, game.content.economy.restHeal)));
 }
 
-/** Rest: heal 30% of max HP rounded down, spend an off-duty action, end the day. */
-export function rest(sim: Sim): void {
+/**
+ * Rest: heal 30% of max HP rounded down, spend an off-duty action, end the day. `studies`: at a stop that offers a Study
+ * beside it, for a run whose Rest goes on to one (`Economy` "restAndStudy").
+ */
+export function rest(sim: Sim, studies = false): void {
   const run = sim.state.run;
   spendOffDuty(run);
   healRun(sim, restHealOf(sim.game, run));
   settleRun(sim, "rest");
-  endDay(sim);
+  if (studies && economyValue(sim.game, run, "restAndStudy") > 0) openStudy(sim);
+  else endDay(sim);
 }
 
 /**
@@ -68,16 +73,18 @@ export const practisable = (def: CardDef): boolean => def.type !== "junk" && def
 export function workable(game: Game, run: RunState, does: DeckWork, of?: readonly CardUid[]): CardInstance[] {
   if (of !== undefined) return workable(game, run, does).filter((c) => of.includes(c.uid));
   if (does === "remove") return removable(game, run);
-  return does === "copy" ? deckCards(run).filter((c) => cardDef(game.content, c.card).type !== "junk") : upgradable(game, run);
+  if (does === "upgrade") return upgradable(game, run);
+  return game.content.economy.deck === "stays" ? [] : deckCards(run).filter((c) => cardDef(game.content, c.card).type !== "junk");
 }
 
 const WORK_ACTION = { upgrade: "upgrade", remove: "removeCard", copy: "copyCard" } as const satisfies Record<DeckWork, Action["t"]>;
 
-/** One action per card the screen's work can be done to while some is left to do, and finishStudy; or which favor to let go. */
+/** One action per card the screen's work can be done to while some is left to do, and finishStudy; or which favor to let go, or which piece to leave behind. */
 export function studyActions(game: Game, state: GameState): Action[] {
   const screen = state.screen;
   if (screen.screen !== "study") return [];
   if (screen.does === "letGo") return favorsOf(state.run).map((favor) => ({ t: "letGo", favor }));
+  if (screen.does === "leavePiece") return piecesToLeave(state.run, screen.piece!).map((p) => ({ t: "leavePiece", kind: p.kind }));
   const does = screen.does ?? "upgrade";
   const out: Action[] = screen.left > 0 ? workable(game, state.run, does, screen.of).map((c) => ({ t: WORK_ACTION[does], card: c.uid })) : [];
   out.push({ t: "finishStudy" });
@@ -117,8 +124,13 @@ export function studyAction(sim: Sim, action: Action): void {
     dropFavor(sim, action.favor, "letGo");
     return studyDone(sim);
   }
+  if (action.t === "leavePiece") {
+    if (screen.piece === undefined) throw new Error("no piece has come to a full kit");
+    leavePiece(sim, screen.piece, action.kind, gainGold);
+    return studyDone(sim);
+  }
   if (screen.then !== undefined || screen.does !== undefined) {
-    const does = screen.does === undefined || screen.does === "letGo" ? "upgrade" : screen.does;
+    const does = screen.does === undefined || screen.does === "letGo" || screen.does === "leavePiece" ? "upgrade" : screen.does;
     if (action.t === "finishStudy") {
       if (screen.back !== true) return studyDone(sim);
       // None worked on yet: back to the things it was one of, all of them still there.

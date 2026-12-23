@@ -77,7 +77,8 @@ it("names who waits at each fight the lantern shows, and who comes after them, a
   expect(dark.at(-1)!.name).toBeTruthy();
 });
 
-it("starts an ambush's foes with the Flame its stop says", () => {
+// Regression (a test player, 2026-12-22): the dark's Flame came on top, and struck a first hand of 4 cards for 44 at the least.
+it("starts an ambush's foes with the Flame its stop says, or with what the dark gives where that is more", () => {
   for (const on of ACTS) {
     const { state, stop } = first(on, s => s.kind === "ambush", 0);
     const before = state.run.map!.stops.find(s => s.to.includes(stop.id))!;
@@ -86,10 +87,9 @@ it("starts an ambush's foes with the Flame its stop says", () => {
     const says = observe(game, fight).run.map!.stops.find(s => s.id === stop.id)!.says;
     if (fight.screen.screen !== "encounter") throw new Error(fight.screen.screen);
     const flames = fight.screen.enc.enemies.map(e => e.statuses.grit ?? 0);
-    // On top of what the dark gives it.
     const dark = (game.content.cases[fight.screen.enc.caseId]!.mech?.["foes"] as { dark: number } | undefined)?.dark ?? 0;
-    expect(says).toContain(`each foe starts with ${AMBUSH_FLAME[on]} more Flame`);
-    expect(new Set(flames)).toEqual(new Set([AMBUSH_FLAME[on] + dark]));
+    expect(says).toContain(`each foe starts with at least ${AMBUSH_FLAME[on]} Flame`);
+    expect(new Set(flames)).toEqual(new Set([Math.max(AMBUSH_FLAME[on], dark)]));
   }
 });
 
@@ -102,7 +102,7 @@ it("an ambush's Flame and an answer's do not add up, and the stop says what is l
     const lantern = state.run.mech!["wick"] as { road?: unknown };
     lantern.road = { ...roadOf(state.run), omens: [{ fights: 2, foes: { flame: waits }, from: "Slack Water", act: 3 }] };
     const says = observe(game, state).run.map!.stops.find(s => s.id === stop.id)!.says;
-    expect(says).toContain(waits >= 4 ? "no Flame on top of what waits already" : `each foe starts with ${4 - waits} more Flame`);
+    expect(says).toContain(waits >= 4 ? "no Flame on top of what waits already" : "each foe starts with at least 4 Flame");
     const fight = act(state, `travel:${stop.id}`);
     if (fight.screen.screen !== "encounter") throw new Error(fight.screen.screen);
     expect(new Set(fight.screen.enc.enemies.map(e => e.statuses.grit ?? 0))).toEqual(new Set([flame]));
@@ -315,6 +315,15 @@ it("the lantern's line names the Flame the next fight really starts with", () =>
   if (screen.view !== "encounter") throw new Error(screen.view);
   expect(line).toContain(` ${screen.statuses["grit"]} Flame`);
   expect(flameOf(2, game)).toBe(screen.statuses["grit"]);
+});
+
+it("no cove rests or beds who carries the Anchor Chain, and its other choice is there", () => {
+  const { state, stop } = first(1, s => s.kind === "cove");
+  state.run.day = stop.row + 1;
+  const keys = () => observe(game, state).legal.map(l => l.action).flatMap(a => (a.t === "offDuty" ? [a.what] : a.t === "mech" ? [a.payload] : []));
+  expect(keys()).toEqual(expect.arrayContaining(["rest", "study", "bed"]));
+  state.run.relics.push(relicId("moth_chain"));
+  expect(keys()).toEqual(["study"]);
 });
 
 it("sells one night in a warm bed at a cove, as good as a rest, and the cove's choice is still there", () => {

@@ -14,6 +14,7 @@ import type { CardId, EnemyId, EnemyUid, FlagId, StepKey, RelicId } from "./ids.
 import type { EnemySlot, HowDone, StepDef, StepGrowth } from "./content.ts";
 import { asked } from "./run/difficulty.ts";
 import { grownStep } from "./content.ts";
+import { isThroughBlock } from "./ops.ts";
 import type { Amount, Effect, Op, RewardGrant, SelOf, PlaysYoursOp } from "./ops.ts";
 import type { Sym } from "./symbols.ts";
 import type { StatusId, StatusStacks } from "./statuses.ts";
@@ -21,12 +22,13 @@ import { statusKit, statusTableOf } from "./statuses.ts";
 import type { EncSim, Game } from "./rules.ts";
 import type { EffectCtx } from "./state.ts";
 import { arriving } from "./engine/forecast.ts";
-import { foeDeals, mechEnemyOpNow, mechEnemyOpText } from "./mechanic.ts";
+import { foeDeals, mechEnemyOpHit, mechEnemyOpNow, mechEnemyOpText } from "./mechanic.ts";
 import { attackNow } from "./ops/attack.ts";
 import { walkMove } from "./engine/walk.ts";
 import { waveSlots } from "./engine/waves.ts";
 import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
 import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
+import { beatenHere } from "./engine/down.ts";
 import { cardDef, enemyByUid, enemyDef, relicDef } from "./engine/lookup.ts";
 import { caseSlots, progressSteps, slotComes } from "./query.ts";
 import { TIP_GOLD, tipPays } from "./run/leads.ts";
@@ -67,7 +69,8 @@ export type GoalView =
 export type PartView =
   /** Hits on you (rules 64 to 67), each `perHit` before your Block. `how` is drawn as the glyph; an action with no `how` is content the lint refuses. */
   /** `flags`: the attack's hit words (ops.ts AttackOp), for a screen to mark the hit ("reach", "batter", "rime:2"); absent with none. */
-  | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[] }
+  /** `text`: a hit that a word to a game's module deals (Mechanic.enemyOp `hit`), as the module words it; absent for an attack. */
+  | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[]; readonly text?: string }
   /** Block an enemy gains, itself or the enemy on its left (rule 72). */
   | { readonly part: "block"; readonly amount: number; readonly to: "self" | "all" | "left" }
   /** Block every enemy of a type gains (rule 72), as the screen names it (`name`): the Divers' Mayor Hale. */
@@ -83,7 +86,8 @@ export type PartView =
   /** Rule 58: who walks out, the actor itself or every enemy of a type, and how many. */
   | { readonly part: "flees"; readonly who: "self" | "all" | EnemyId; readonly count: number }
   /** Rule 63: a Junk card into your discard pile or onto your draw pile. */
-  | { readonly part: "junk"; readonly card: CardId; readonly name: string; readonly to: "discard" | "drawTop" }
+  /** `through`: only because the blow before it gets through your Block as it stands (ops.ts `isThroughBlock`). */
+  | { readonly part: "junk"; readonly card: CardId; readonly name: string; readonly to: "discard" | "drawTop"; readonly through?: true }
   /** Rule 144: a card into your hand. */
   | { readonly part: "card"; readonly card: CardId; readonly name: string }
   /** Rule 143: Drunk it pours you, after the cap. */
@@ -136,18 +140,29 @@ export type PartsAt = {
 
 /** The parts of `effect` as they would come out at `at`, a move's each from the state the parts before it leave (rule 68). */
 export function partsOf(at: PartsAt, effect: Effect): PartView[] {
+  return landingAndStopped(at, effect).lands;
+}
+
+/** The parts of `effect` that land, and those your Block keeps from landing as it stands (ops.ts `isThroughBlock`). */
+export function landingAndStopped(at: PartsAt, effect: Effect): { readonly lands: PartView[]; readonly stopped: PartView[] } {
   const out: PartView[] = [];
+  const stopped: PartView[] = [];
   const walk = walkMove(at.es, at.ctx, effect);
   effect.forEach((op, i) => {
     const here = { ...at, es: walk(i) };
     if (op.op === "playsYours") out.push(...hisParts(here, op));
+    else if (op.op === "if" && isThroughBlock(op.cond)) {
+      const parts = partsOf(here, op.then).map((p): PartView => (p.part === "junk" ? { ...p, through: true } : p));
+      if (evalCondition(here.es, op.cond, here.ctx)) out.push(...parts);
+      else stopped.push(...parts);
+    }
     else if (op.op === "if") out.push(...partsOf(here, evalCondition(here.es, op.cond, here.ctx) ? op.then : op.else));
     else {
       const p = partOf(here, op);
       if (p !== null) out.push(p);
     }
   });
-  return out;
+  return { lands: out, stopped };
 }
 
 /** What the next cards of yours do in his hands (ops/playsYours.ts), a part for each thing: the hits, and the Block that is his. */
@@ -199,6 +214,14 @@ function actorStatuses(es: EncSim, ctx: EffectCtx): StatusStacks | null {
   return ctx.source.src === "enemy" ? (enemyByUid(es, ctx.source.enemy)?.statuses ?? null) : null;
 }
 
+/** Hits on you as they would land: the statuses of the two read, and those that count by then. No hits, no number. */
+function landing(at: PartsAt, amount: number, hits: number, actor: StatusStacks | null, attack: boolean): Extract<PartView, { part: "hit" }> {
+  const { es, how } = at;
+  if (hits === 0) return { part: "hit", how, hits, perHit: 0, byThen: [] };
+  const perHit = computeHit(amount, actor, es.enc.player.statuses, attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  return { part: "hit", how, hits, perHit, byThen: byThen(at, actor, attack) };
+}
+
 function partOf(at: PartsAt, said: Op): PartView | null {
   const { es, ctx } = at;
   const op = said.op === "attack" ? attackNow(es, said, ctx) : said;
@@ -215,11 +238,9 @@ function partOf(at: PartsAt, said: Op): PartView | null {
       // An attacker that has left the board deals nothing (attack.ts).
       if (op.op === "attack" && ctx.source.src === "enemy" && actor === null) return { part: "hit", how: at.how, hits: 0, perHit: 0, byThen: [] };
       const hits = Math.max(0, evalAmount(es, op.times, ctx));
-      const attack = isAttack(ctx.source, op.op);
       const base = evalAmount(es, op.amount, ctx);
-      const perHit = computeHit(op.op === "attack" ? foeDeals(es, ctx.source, base) : base, actor, es.enc.player.statuses, attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
       const flags = op.op === "attack" && op.flags !== undefined && op.flags.length > 0 ? { flags: [...op.flags] } : {};
-      return { part: "hit", how: at.how, hits, perHit: hits === 0 ? 0 : perHit, byThen: hits === 0 ? [] : byThen(at, actor, attack), ...flags };
+      return { ...landing(at, op.op === "attack" ? foeDeals(es, ctx.source, base) : base, hits, actor, isAttack(ctx.source, op.op)), ...flags };
     }
     case "gainBlock": {
       const amount = selectEnemies(es, op.target, ctx).length === 0 ? 0 : Math.max(0, op.amount);
@@ -303,7 +324,13 @@ function partOf(at: PartsAt, said: Op): PartView | null {
       return { part: "heal", amount: Math.max(0, evalAmount(es, op.amount, ctx)) };
     case "mech": {
       const by = ctx.source.src === "enemy" ? ctx.source.enemy : null;
-      return { part: "mech", by: op.id, ev: op.ev, n: mechEnemyOpNow(es, op, evalAmount(es, op.n, ctx), by), text: mechEnemyOpText(es.game, op, { es, by }) };
+      const n = mechEnemyOpNow(es, op, evalAmount(es, op.n, ctx), by);
+      const actor = actorStatuses(es, ctx);
+      const hit = by !== null && actor !== null ? mechEnemyOpHit(es, op, n, by) : null;
+      if (hit === null) return { part: "mech", by: op.id, ev: op.ev, n, text: mechEnemyOpText(es.game, op, { n }) };
+      const lands = landing(at, foeDeals(es, ctx.source, hit.n), hit.n > 0 ? 1 : 0, actor, true);
+      const text = mechEnemyOpText(es.game, op, { n, lands: lands.perHit });
+      return hit.now ? { ...lands, text } : { part: "mech", by: op.id, ev: op.ev, n: lands.perHit, text };
     }
     default:
       // A card's or a passive's operation: no intent or case effect holds one (ops.ts OPS_ALLOWED_IN).
@@ -317,7 +344,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
  * case being played.
  */
 export function rewrittenTo(es: EncSim, key: StepKey, to: StepDef | StepGrowth, actor: EnemyUid | null): StepDef | null {
-  if ("goals" in to) return asked(to, es.run.difficulty);
+  if ("goals" in to) return asked(es.game, to, es.run.difficulty);
   const current = progressSteps(es.enc.progress).find((s) => s.key === key);
   if (current === undefined) return null;
   const e = actor === null ? undefined : enemyByUid(es, actor);
@@ -387,7 +414,7 @@ export function goalsOf(es: EncSim, def: StepDef, deeds = 0): GoalView[] {
     const cast = typeof target === "object" ? target.cast : null;
     // A cast name names its slot's enemy (rule 146).
     const enemy = typeof target === "object" ? (caseSlots(caseHere(es)).find((s) => s.cast?.cast === "fixed" && s.cast.name === target.cast)?.enemy ?? null) : target;
-    const done = es.enc.defeated.some((d) => (typeof target === "object" ? d.cast === target.cast : d.enemy === target));
+    const done = beatenHere(es, target);
     if (enemy === null) throw new Error(`no enemy is shown as ${cast}`);
     return { goal: "defeat", enemy, cast, done };
   });

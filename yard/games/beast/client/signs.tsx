@@ -10,6 +10,8 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { CageView } from "../mechanics/cage/words.ts";
+import { TIMES as TOO_MANY_TIMES } from "../mechanics/cage/foes/scp_079.ts";
+import { TIMES as CAUGHT_TIMES } from "../mechanics/cage/foes/scp_106.ts";
 import { nameList, numberWord } from "../mechanics/cage/words.ts";
 import { EVEN, LOUDER, settingSays } from "../mechanics/cage/foes/scp_914.ts";
 import { dueOf, handUp, lostBy, worksOf } from "./shape.tsx";
@@ -337,13 +339,16 @@ export function wishOf(does: readonly FoeSign[], card: number): { readonly back:
   return does.some((s) => s.kind === "handsBack" && "card" in s.on && s.on.card === card) ? { back: true } : null;
 }
 
+/** The slip a thing's rule puts on a card of the hand, at its top edge. */
+const slipOnCard = (background: string): CSSProperties => ({ position: "absolute", left: "50%", top: -17, transform: "translateX(-50%)", display: "inline-flex", alignItems: "center", gap: 3, height: 24, boxSizing: "border-box", borderRadius: 13, padding: "0 8px", border: `2px solid ${INK}`, background, color: INK, fontSize: 16, lineHeight: 1, whiteSpace: "nowrap" });
+
 /** On a card of the hand, at its top edge: what the Thing in Gold makes of it. */
 export function WishMark(props: { readonly wish: NonNullable<ReturnType<typeof wishOf>>; readonly name: string }) {
   const { wish, name } = props;
   const back = "back" in wish;
   const tip = useTip(back ? { title: "Comes back to your hand", line: `${name} does all it says, and the Thing in Gold hands it back: it's your first card this turn.` } : { title: `It hits ${wish.harder} harder`, line: `The Thing in Gold handed ${name} back. Play it again and each of its hits grows by ${wish.harder}, for the fight.` }, { focusable: false });
   return (
-    <span {...tip} {...(back ? { "data-comes-back": "" } : { "data-harder": String(wish.harder) })} data-preview="" role="img" aria-label={`${tip === null ? "" : name}: ${back ? "comes back to your hand" : `the Thing in Gold hits ${wish.harder} harder`}`} className="display" style={{ position: "absolute", left: "50%", top: -17, transform: "translateX(-50%)", display: "inline-flex", alignItems: "center", gap: 3, height: 24, boxSizing: "border-box", borderRadius: 13, padding: back ? "0 7px" : "0 8px", border: `2px solid ${INK}`, background: back ? PALETTE.cream : PALETTE.lemon, color: INK, fontSize: 16, lineHeight: 1, whiteSpace: "nowrap" }}>
+    <span {...tip} {...(back ? { "data-comes-back": "" } : { "data-harder": String(wish.harder) })} data-preview="" role="img" aria-label={`${tip === null ? "" : name}: ${back ? "comes back to your hand" : `the Thing in Gold hits ${wish.harder} harder`}`} className="display" style={slipOnCard(back ? PALETTE.cream : PALETTE.lemon)}>
       {back ? (
         <svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true">
           <path d="M8 1.5L2.5 6L8 10.5M3 6H12.5A4 4 0 0 1 12.5 14H7" fill="none" stroke={INK} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -353,6 +358,30 @@ export function WishMark(props: { readonly wish: NonNullable<ReturnType<typeof w
           <Glyph name="hit" size={16} />+{wish.harder}
         </>
       )}
+    </span>
+  );
+}
+
+/** The signs by which a thing takes all the Fright of a card more than once: how many times over, and why (mechanics/cage/foes/scp_079.ts, scp_106.ts). */
+const OVER_AGAIN = {
+  overflows: { times: TOO_MANY_TIMES, title: `It frightens SCP-079 ${numberWord(TOO_MANY_TIMES)} times over`, on: "data-too-many", why: (card: string) => `Its memory is full, and ${card} is one card too many for it.`, whyOn: "Its memory is full, and this card is one too many for it." },
+  caught: { times: CAUGHT_TIMES, title: "It frightens SCP-106 twice over", on: "data-caught", why: (card: string) => `He is behind ${card}, and it catches him there.`, whyOn: "He is behind this card, and it catches him there." },
+} as const satisfies Partial<Record<FoeSign["kind"], unknown>>;
+export type OverAgain = keyof typeof OVER_AGAIN;
+const isOverAgain = (kind: FoeSign["kind"]): kind is OverAgain => Object.hasOwn(OVER_AGAIN, kind);
+
+/** By which of those signs a card of his, played on something, frightens a thing more than once, of what each play of it does; null for none. */
+export const overAgain = (plays: readonly (PlayPreview | null)[]): OverAgain | null => plays.flatMap((p) => p?.does ?? []).map((s) => s.kind).find(isOverAgain) ?? null;
+/** What a phone's tab says and draws of it. */
+export const overAgainTab = (kind: OverAgain) => ({ label: OVER_AGAIN[kind].title, times: OVER_AGAIN[kind].times, attrs: { [OVER_AGAIN[kind].on]: "" } });
+
+/** On a card of the hand, at its top edge: how many times over it frightens a thing now. */
+export function TimesOver(props: { readonly kind: OverAgain; readonly name: string }) {
+  const { title, why, times, on } = OVER_AGAIN[props.kind];
+  const tip = useTip({ title, line: why(props.name) });
+  return (
+    <span {...tip} {...{ [on]: "" }} data-preview="" role="img" aria-label={`${props.name}: ${title}`} className="display" style={slipOnCard(PALETTE.lemon)}>
+      <Glyph name="scare" size={16} />×{times}
     </span>
   );
 }
@@ -477,7 +506,7 @@ function ComesOut(props: { readonly made: NonNullable<CageTold["made"]>; readonl
 export const missedBy = (does: readonly FoeSign[]): readonly number[] => does.flatMap((s) => (s.kind === "misses" && "thing" in s.on ? [s.on.thing] : []));
 
 /** The signs said over a loose thing on a desk, so that its plate says none of them again. A phone's line has them alone. */
-export const OVER_IT: readonly FoeSign["kind"][] = ["forgets", "caps", "misses", "rolls", "harder", "refines", "doubles", "wrecks", "halves", "leaves"];
+export const OVER_IT: readonly FoeSign["kind"][] = ["forgets", "caps", "misses", "rolls", "harder", "overflows", "caught"];
 
 /** Every sign of the things' own rules that stands in the room. */
 export function Signs(props: SignsProps) {
@@ -540,6 +569,16 @@ export function Signs(props: SignsProps) {
         return n === 0 ? null : (
           <Said key={`harder-${t.x.uid}`} tip={{ title: `Hits ${n} harder`, line: `It handed you this card. Play it again and each of its hits grows by ${n}, for the fight.` }} attrs={{ "data-harder-on": String(t.x.uid), "data-harder-n": String(n), "data-preview": "" }} at={tagAt(t, props.stage, u)} style={{ display: "flex", justifyContent: "center" }}>
             <Tag faint u={u}>HITS <Glyph name="hit" size={17 * u} />+{n}</Tag>
+          </Said>
+        );
+      })}
+      {loose.map((t) => {
+        const again = does.find((s) => isOverAgain(s.kind) && s.foe === t.x.uid);
+        if (again === undefined) return null;
+        const { on, times, whyOn } = OVER_AGAIN[again.kind as OverAgain];
+        return (
+          <Said key={`again-${t.x.uid}`} tip={{ title: `${again.n} Fright more`, line: whyOn }} attrs={{ [`${on}-on`]: String(t.x.uid), "data-preview": "" }} at={tagAt(t, props.stage, u)} style={{ display: "flex", justifyContent: "center" }}>
+            <Tag faint u={u}><Glyph name="scare" size={18 * u} />×{times}</Tag>
           </Said>
         );
       })}

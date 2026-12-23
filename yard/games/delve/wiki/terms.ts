@@ -17,6 +17,8 @@ import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { RoleOf, RoleReading, Side, Unseen, Way } from "../../../packages/wiki/src/roles.ts";
 import { makerLines, rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { game } from "../content/index.ts";
+import { wakingWords } from "../mechanics/noise/index.ts";
+import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import { CRACKS, RAVENOUS, RISE, STATUS_ID, UNDERMINED, BLINDED } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import { KEEP } from "../mechanics/course/keepsakes.ts";
@@ -310,7 +312,7 @@ const KEEPSAKE_SAYS: Readonly<Record<string, Says>> = {
   crook: { makes: [T.wall] },
   everlit: { makes: [T.light, T.noise] },
   splitting: { makes: [T.noise], reads: [T.cracks] },
-  echostone: { reads: [T.mark, T.tier] },
+  echostone: { makes: [T.arrival], reads: [T.mark, T.tier] },
   stamp: { reads: [T.dig, T.tier] },
   dovetail: { makes: [T.cairn], reads: [T.wall] },
   box: { reads: [T.rise, T.cracks, T.undermined, T.blinded] },
@@ -852,7 +854,7 @@ export const terms: GameTerms = {
       forms: ["ore"],
       short: "What you dig from the seam. It goes to your pack when the fight is won, and the forge spends it to raise your cards.",
       page: [
-        "Ore goes to the pack as the fight is won. A harder fight pays more, in its place's metal.",
+        "Ore goes to the pack as the fight is won. A Fight you choose on the map pays more, in its place's metal.",
         "After a fight won, dig on takes a little more, and what its noise wakes waits with the act's boss.",
         "The forge spends it to raise your cards.",
         "A card that spends ore in a fight spends your pack's. Ore dug in the same fight is not there yet.",
@@ -861,7 +863,7 @@ export const terms: GameTerms = {
         "Ore dug beyond the seam's own counts the ore dug past what the seam held, and the ore a card's words say counts as beyond it.",
         ...namedLine("ore", "ore"),
       ],
-      rules: ["course.face", "course.harder-pay", "course.dig-on", "course.forge"],
+      rules: ["course.face", "course.plain-pay", "course.dig-on", "course.forge"],
     }),
     row({
       id: T.forge,
@@ -907,9 +909,10 @@ export const terms: GameTerms = {
       name: "the dark hears you",
       kind: "term",
       forms: ["marks?", "[Tt]he dark (?:hears|has heard|heard)(?: you)?"],
-      short: "Each time the fight's noise comes to a multiple of 3, the dark hears you. The first time wakes what sleeps by the seam.",
+      short: "Each time the fight's noise comes to a multiple of 3, the dark hears you. It stirs what sleeps by the seam, or wakes it.",
       page: [
-        "Each multiple of 3 is a mark. The waves between the seam and the one asleep beside it count the noise toward the next.",
+        `Each multiple of 3 is a mark. One mark of a fight wakes what sleeps there: ${wakingWords(NOISE_TUNING.wakesAt)}. Each before it stirs it.`,
+        "Between the seam and the one asleep stands a wave for each mark it takes, and the noise fills them.",
         "One Work wakes one thing, however many times the dark heard you in it.",
         "Once it is up, a mark wakes nothing more in that fight.",
       ],
@@ -920,7 +923,7 @@ export const terms: GameTerms = {
       name: "arrival",
       kind: "term",
       forms: ["arrivals?"],
-      short: "A foe the noise woke. It steps in front of the others as the Work that woke it ends.",
+      short: "A foe the noise woke. It steps in front of the others as the Work that woke it ends. A Crawler hangs over the last block instead.",
       page: [
         "One sleeps in the rock beside each fight's seam. It first acts in the foes' turn of the turn after the Work that woke it.",
         "While only foes the noise woke stand, a mark wakes nothing, and each of them gains Rise at the start of each turn.",

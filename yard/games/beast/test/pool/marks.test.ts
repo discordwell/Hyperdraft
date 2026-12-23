@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import { cardFaults, plays, says, trophyRuleFaults, wordsOf } from "./kit.ts";
-import { fateWords, openingsOf } from "../../../../harness/checks/page/look-alike.check.ts";
+import { fateWords, openingsOf } from "../../../../packages/lint/src/look-alike.ts";
 import type { CardUid, EnemyUid, Game, StatusDef } from "../../../../packages/core/src/index.ts";
 import { cardId } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
@@ -331,9 +331,9 @@ describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
   const note = (id: string, table = STATUSES): string => table.find((d: StatusDef) => d.id === id)!.note!;
 
   it("each note ends with the pack's answers, in the words the fixer gave", () => {
-    expect(note(CORNERED)).toBe("Cornered: it got out of your cage, and each of its hits lands half again as hard for each time, until it is caged. Lose Count takes it off.");
-    expect(note(STARSTRUCK)).toBe("Starstruck: its hits are a quarter softer until it is caged. Short Circuit cashes it in.");
-    expect(note(COUNTED)).toBe("Counted: every hit lands harder by the count. Lose Count takes it off.");
+    expect(note(CORNERED)).toBe("Cornered: it got out of your cage, and each of its hits lands half again as hard for each time, until it is caged. The card Lose Count takes it off.");
+    expect(note(STARSTRUCK)).toBe("Starstruck: its hits are a quarter softer until it is caged. The card Short Circuit cashes it in.");
+    expect(note(COUNTED)).toBe("Counted: every hit lands harder by the count. The card Lose Count takes it off.");
   });
 
   it("every card of the pack that carries an answer is named in the note of each status it acts on", () => {

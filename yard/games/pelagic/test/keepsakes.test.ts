@@ -145,7 +145,11 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   // When you ink, each foe takes 1 for each ink this fight.
   squirt: [[{ hand: ["scraps"], kin: ["kin-hagfish-1"] }, (w) => w.ink("scraps:g"), { dealt: 1, kin: ["kin-hagfish-1 2/1"] }]],
   // When you ink, take the dearest trick in your spent pile back to your hand.
-  cuttlebone: [[{ hand: ["scraps"], spent: ["nip", "boil-up", "wreckfish"] }, (w) => w.ink("scraps:g"), { hand: ["boil-up"], spent: ["nip", "scraps", "wreckfish"] }]],
+  cuttlebone: [
+    [{ hand: ["scraps"], spent: ["nip", "boil-up", "wreckfish"] }, (w) => w.ink("scraps:g"), { hand: ["boil-up"], spent: ["nip", "scraps", "wreckfish"] }],
+    // Four runs by hand (2026-12-23): the dearest trick went into each ink and came straight back, so an ink cost a card less.
+    [{ hand: ["the-bloom"], spent: ["nip"] }, (w) => w.ink("the-bloom"), { hand: ["nip"], spent: ["the-bloom"] }],
+  ],
   // Your first trick each turn costs 1 less.
   "music-box": [[{ hand: ["nip", "nip"] }, (w) => w.cast("nip", { at: "hunter" }).cast("nip", { at: "hunter" }), { paid: 1 }]],
   // When you play your third trick in a turn, gain three mana of any colour.
@@ -175,18 +179,23 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   "whale-tooth": [[{ floor: ["rockfish^5", "krill^3"], health: 7 }, (w) => { const card = w.follower("rockfish").card!; w.end([["rockfish", "s"]]); expect(fallRunOf(w.state.run).next).toEqual({ [card]: 2 }); }, {}]],
 
   // ---- the bosses' own
-  // Your first striker each turn has Through, and +1 power for each turn of the fight so far. (It is turn 2.)
+  // Your first strike each turn has Through, and +2 power for each turn of the fight so far. (It is turn 2.)
   "bill-chip": [
-    [{ floor: ["goatfish", "goatfish"] }, (w) => w.end([["goatfish", "s"], ["goatfish", "s"]]), { dealt: 1 + 2 + 1 }],
-    // Of the Grenadier's 4 a squid stops 2, and 1 is lost at it.
-    [{ floor: ["grenadier"], kin: ["kin-squid-1"] }, (w) => w.end([["grenadier", "s"]]), { dealt: 2 + 2 - 2 - 1, kin: [], floor: [] }],
+    [{ floor: ["goatfish", "goatfish"] }, (w) => w.end([["goatfish", "s"], ["goatfish", "s"]]), { dealt: 1 + 4 + 1 }],
+    // Of the Grenadier's 6 a squid stops 2, and 1 is lost at it.
+    [{ floor: ["grenadier"], kin: ["kin-squid-1"] }, (w) => w.end([["grenadier", "s"]]), { dealt: 2 + 4 - 2 - 1, kin: [], floor: [] }],
+    // Four runs by hand (2026-12-23): it paid on every strike of one that strikes often. Now on the first.
+    [{ floor: ["grenadier"], hand: ["cleaner-shrimp"] }, (w) => w.cast("cleaner-shrimp", { name: ["grenadier"] }).end([["grenadier", "s"]]), { dealt: 2 + 4 + 2 }],
   ],
-  // The first follower to sink each turn comes back to your hand as your next turn starts, and costs 1 less.
-  "torn-sail": [[{ floor: ["rockfish", "goatfish"], hand: ["let-go", "let-go"], deck: ["nip", "scraps", "krill"] }, (w) => w.cast("let-go", { name: ["rockfish"] }).cast("let-go", { name: ["goatfish"] }).end().cast("rockfish"), { paid: 1, hand: ["nip", "scraps"] }]],
-  // The first kin you Dazzle each fight joins you.
+  // The first of your follower cards to sink each turn comes back to your hand as your next turn starts, and costs nothing that turn. A fry has no card, so it is not the first.
+  "torn-sail": [[{ floor: ["fry", "rockfish", "goatfish"], hand: ["let-go", "let-go", "let-go"], deck: ["nip", "scraps", "krill"] }, (w) => w.cast("let-go", { name: ["fry"] }).cast("let-go", { name: ["rockfish"] }).cast("let-go", { name: ["goatfish"] }).end().cast("rockfish"), { paid: 0, hand: ["nip", "scraps"] }]],
+  // Each turn, the first kin you Dazzle joins you. The first time you Dazzle the hunter, a fry joins.
   "scrap-of-glims-light": [[{ hand: ["bomber-worm"], kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.cast("bomber-worm", { at: "kin-squid-1" }), { floor: ["bomber-worm 1/2", "kin-squid-1 2/2"], kin: ["kin-isopod-1 1/4"] }]],
-  // The kin block your smallest strikers first.
-  "glims-rod": [[{ floor: ["wreckfish", "fry"], kin: ["kin-isopod-1"] }, (w) => w.end([["wreckfish", "s"], ["fry", "s"]]), { dealt: 4 }]],
+  // As your turn starts, Dazzle the biggest kin, or the hunter if it is alone.
+  "glims-rod": [
+    [{ kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.end(), { also: (w) => expect(["kin-squid-1", "kin-isopod-1", "hunter"].map((who) => w.mark(who, "dazzled"))).toEqual([0, 1, 0]) }],
+    [{}, (w) => w.end(), { also: (w) => expect(w.mark("hunter", "dazzled")).toBe(1) }],
+  ],
 };
 
 const KEYS = Object.keys(SLICE_KEEPSAKES);

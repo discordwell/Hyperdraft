@@ -7,9 +7,10 @@ import { describe, expect, it } from "vitest";
 import { contentHash, dealsOf, gameForRun, newRun, observe, playsDeal, seed } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { DEALS } from "../deals/index.ts";
-import { FEWER } from "../mechanics/deals.ts";
+import { FEWER, MORE, THEIRS } from "../mechanics/deals.ts";
+import { carriedWords } from "../mechanics/road.ts";
 import { flameOf, lanternOf } from "../mechanics/wick.ts";
-import { costs, fight, flame, hand, lost, nums, page, play, quiet } from "./table.ts";
+import { begin, costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says, withEnergy } from "./table.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 /** Every deal a rule of the game asks for by `playsDeal(game, "<id>")`, with its file. */
@@ -85,5 +86,87 @@ describe("Keep It Lit", () => {
     expect([flame(missed), page(missed).mech]).toEqual([0, expect.objectContaining({ wick: expect.objectContaining({ lit: 0 }) })]);
     const held = play(s, "play:1", "play:2", "endTurn:");
     expect([flame(held), page(held).mech]).toEqual([flameOf(2) + 2, expect.objectContaining({ wick: expect.objectContaining({ lit: 2 }) })]);
+  });
+});
+
+describe("All to Ash", () => {
+  const deal = "all-to-ash";
+  const cards = ["fold", "spray", ...FILL, ...FILL, ...FILL];
+  it("burns every card played but a Power, and leaves the rest of the hand", () => {
+    const s = play(fight(cards, { deal }), "play:1", "play:2");
+    expect(page(s).exhausted.map((c) => c.name)).toEqual(["Cocoon"]);
+    expect(page(s).habits.map((h) => h.name)).toEqual(["Spray"]);
+    expect(page(play(quiet(s), "endTurn:")).exhausted).toHaveLength(1);
+  });
+  it("draws more cards on every turn, the first with them", () => {
+    const plain = fight(cards), s = fight(cards, { deal });
+    expect(hand(s)).toHaveLength(hand(plain).length + MORE);
+    expect(hand(play(quiet(s), "endTurn:"))).toHaveLength(hand(play(quiet(plain), "endTurn:")).length + MORE);
+  });
+  it("gives two of the cards a win shows", () => {
+    const won = play(fight(["beam", ...FILL], { deal, room: "1_shore", foes: [1] }), "play:1:e1"), before = Object.keys(won.run.deck).length;
+    const take = (s: typeof won) => play(s, legal(s).find((k) => k.startsWith("take"))!);
+    const one = take(won), two = take(one);
+    expect([won, one, two].map((s) => [s.screen.screen, Object.keys(s.run.deck).length - before])).toEqual([["reward", 0], ["reward", 1], ["board", 2]]);
+  });
+  it("costs what a card says", () => {
+    expect(costs(fight(cards, { deal }), "Cocoon")).toBe(costs(fight(cards), "Cocoon"));
+  });
+});
+
+describe("Stolen Light", () => {
+  const deal = "stolen-light";
+  it("starts every foe with Flame, and gives you all a foe has as it falls", () => {
+    const s = fight(["beam", ...FILL], { deal, room: "1_nets", foes: [1, 400, 400] });
+    expect(marks(s, 1)).toEqual({ grit: THEIRS });
+    enc(s).enemies[0]!.statuses.grit += 4;
+    expect(flame(s)).toBe(0);
+    expect(flame(play(s, "play:1:e1"))).toBe(THEIRS + 4);
+  });
+  it("comes on top of the dark's", () => {
+    const [plain, s] = [undefined, deal].map((d) => marks(fight(FILL, { room: "2_porch", ...(d === undefined ? {} : { deal: d }) })));
+    expect(s!["grit"]).toBe((plain!["grit"] ?? 0) + THEIRS);
+  });
+  it("gives what bled out as it moved, and what answers Flame answers it", () => {
+    const hurt = (cards: readonly string[]) => {
+      const s = play(withEnergy(fight([...cards, ...FILL], { deal, room: "1_nets", foes: [2, 400, 400] }), 9), "play:1");
+      enc(s).enemies[0]!.statuses.bleeding = 5;
+      const after = play(s, "endTurn:");
+      return { flame: flame(after), lost: s.run.hp - after.run.hp };
+    };
+    const plain = hurt(["spray", ...FILL]), anchored = hurt(["anchor", ...FILL]);
+    expect(plain.flame).toBe(THEIRS);
+    expect(anchored.lost).toBeLessThan(plain.lost);
+  });
+  it("carries the Flame of the last to fall into the next fight, and no further", () => {
+    const s = fight(["beam", "beam", "beam", ...FILL], { deal, room: "1_nets", foes: [1, 1, 1] });
+    enc(s).enemies[2]!.statuses.grit = 7;
+    const won = play(s, "play:1:e1", "play:2:e2", "play:3:e3");
+    expect(won.screen.screen).toBe("reward");
+    const waits = (state: typeof won) => carriedWords(state.run.mech!["wick"]!);
+    expect(waits(won)).toEqual(["next fight: you start with 7 more Flame"]);
+    const next = begin(won, "1_steps", [2]);
+    expect(flame(next)).toBe(7 + flameOf(lanternOf(next.run).lit, game));
+    Object.assign(enc(next).enemies[0]!.statuses, { bleeding: 5, grit: 3 });
+    expect(waits(play(next, "endTurn:"))).toEqual(["next fight: you start with 3 more Flame"]);
+  });
+  it("carries nothing in a run under no deal", () => {
+    const won = play(fight(["beam", ...FILL], { room: "1_steps", foes: [1] }), "play:1:e1");
+    expect(carriedWords(won.run.mech!["wick"]!)).toEqual([]);
+  });
+  it("gives it once the card is done, so each hit lands for the number on the card", () => {
+    const s = fight(["groundswell+", ...FILL], { deal, room: "1_nets", foes: [1, 400, 400] });
+    const each = Number(/Deal (\d+)/.exec(says(s, "Groundswell"))![1]), after = play(s, "play:1");
+    expect([lost(after), flame(after)]).toEqual([[2 * each, 2 * each], THEIRS]);
+  });
+});
+
+describe("The Long Night", () => {
+  const deal = "the-long-night";
+  it("starts the run with 3 relics, and gives every foe half as much health again", () => {
+    const [plain, long] = [{}, { tuning: `deal-${deal}` }].map((tuning) => newRun(game, { seed: seed(1), difficulty: "hard", ...tuning }));
+    expect(long!.run.relics.length - plain!.run.relics.length).toBe(3);
+    const most = (set: { readonly deal?: string }, room: string) => page(fight(FILL, { ...set, room, foes: [] })).enemies.map((e) => e.maxHp);
+    for (const room of ["1_shore", "2_beacon", "3_chambers"]) most({}, room).forEach((hp, i) => expect(Math.abs(most({ deal }, room)[i]! / hp - 1.5), room).toBeLessThan(0.03));
   });
 });

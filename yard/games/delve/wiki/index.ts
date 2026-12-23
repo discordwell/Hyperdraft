@@ -9,7 +9,7 @@
 // - `examples`: the rules' executable examples (examples/), each shown with the rules bible/rules.json says it shows.
 // - `drawn`, `pictures`: the client draws every picture in code (client/art.tsx `art.standIn`), so the wiki draws them
 //   with it; the picture table names the drawing of each key the wiki names otherwise.
-// - `own.caseParts`: what a fight's own data sets, on its page: its place, its seam, a Hard fight's ore, what its noise
+// - `own.caseParts`: what a fight's own data sets, on its page: its place, its seam, a chosen Fight's ore, what its noise
 //   wakes.
 // - `own.enemyParts`: what a foe's own course data sets, on its page: whether it snaps and for what, whether it is a night
 //   thing.
@@ -41,6 +41,7 @@ import { siteOf } from "../mechanics/course/digsite.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { game } from "../content/index.ts";
 import { examples } from "../examples/index.ts";
+import { plainPay, plainPayWords } from "../mechanics/course/forge.ts";
 import { caseData, isNight, placeOf, snapsOf } from "../mechanics/course/data.ts";
 import { getsWords, priceWords } from "../mechanics/course/events.ts";
 import { DRAW_PER_FOUND } from "../mechanics/course/index.ts";
@@ -48,11 +49,13 @@ import { ruleOf, snapsPast } from "../mechanics/course/foes/index.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { PLACE_NAMES, tierName } from "../mechanics/course/words.ts";
 import { MOUNTAIN } from "../bible/story.ts";
+import { wakingWords } from "../mechanics/noise/index.ts";
 import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { Place } from "../mechanics/types.ts";
 import { PLACES } from "../mechanics/types.ts";
 import { exampleStyle, exampleWords } from "./examples.ts";
 import { called } from "./called.ts";
+import { roomsOf } from "./foes.ts";
 import { turnsOf } from "./king.ts";
 import { READINGS } from "./readings.ts";
 import { STOPS, pct, said } from "./run.ts";
@@ -142,8 +145,8 @@ const PART_GLYPHS: Readonly<Record<string, string>> = { hit: "hit", block: "guar
 
 /**
  * What a fight's own data sets, on its page (L84: what makes the fight what it is): its place, with the course's length
- * there and the place's dark; the seam it opens with; and the ore a Hard fight pays as it is won (mechanics/course
- * index.ts, the seam and `harderOre`; rules course.face, course.harder-pay, light.fell, light.salt, light.hall).
+ * there and the place's dark; the seam it opens with; and the ore a Fight chosen on the map pays as it is won (mechanics/course
+ * forge.ts `plainPay`; rules course.face, course.plain-pay, light.fell, light.salt, light.hall).
  */
 function fightParts(caseId: string): { readonly title: string; readonly lines: readonly string[] }[] {
   const c = game.content.cases[caseId as keyof typeof game.content.cases];
@@ -155,15 +158,19 @@ function fightParts(caseId: string): { readonly title: string; readonly lines: r
   // W1 r1 p1 (looker-rules F9): what the noise wakes here, the case's `mech.noise.sends` (rule noise.bill: "one thing of the
   // place comes in").
   const sends = (c as { readonly mech?: { readonly noise?: { readonly sends?: string } } }).mech?.noise?.sends;
+  const pay = plainPay(game, caseId);
   const woken = sends === undefined ? undefined : game.content.enemies[sends as keyof typeof game.content.enemies]?.name;
   const lines = [
     `${where}: the course opens with ${COURSE.lengths[at]} blocks. ${DARK[place]}`,
     seam.ore === 0 ? "The seam holds no ore." : `The seam opens with ${seam.ore} ${tierName(seam.metal)} ore.`,
-    ...(c.tier === "elite" ? [`Won, it pays ${COURSE.harderOre[at]} ${tierName(COURSE.seamMetal[at]!)} ore beyond what was dug.`] : []),
-    ...(woken === undefined ? [] : [`When the dark hears you here, ${oneOf(woken)} comes in.`]),
+    ...(pay === null ? [] : [`Won, it pays ${plainPayWords(pay)} beyond what was dug.`]),
+    ...(woken === undefined ? [] : [`${WAKES_AT[at]} the dark hears you here, ${oneOf(woken)} wakes and comes in.`]),
   ];
   return [{ title: "The place and its seam", lines }];
 }
+
+/** The time the dark hears her that wakes who sleeps by a fight's seam, act by act. */
+const WAKES_AT = NOISE.wakesAt.map((k) => `The ${["", "first", "second", "third", "fourth", "fifth"][k]} time`);
 
 /** A thing by its name with "a" or "an", or as it is where its name is "The ...". */
 const oneOf = (name: string): string => (/^The /.test(name) ? name : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`);
@@ -196,7 +203,7 @@ function foeParts(enemyId: string): OwnPart[] {
   }
   const turns = turnsOf(enemyId);
   const rest = lines.filter((line) => !turns.some((part) => part.lines.includes(line)));
-  return [...turns, ...(rest.length === 0 ? [] : [{ title: "On the course", lines: rest }])];
+  return [...turns, ...(rest.length === 0 ? [] : [{ title: "On the course", lines: rest }]), ...roomsOf(id)];
 }
 
 /** What one of the Trader's own cards costs, by its rarity: a card's price and her markup on it. */
@@ -212,7 +219,7 @@ const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? ""
 /** A figure of each act, in a list: "10 in Act 1, 35 in Act 2 and 50 in Act 3". */
 const byAct = (of: readonly number[]): string => listed(game.content.acts.map(({ act }) => `${of[act - 1]} in Act ${act}`));
 /** What a dig on gives, and its price (rule course.dig-on), which neither the run's page nor the page a run is planned on said until 2026-12-22. */
-const DIG_ON = `After a fight won, but not the act's boss's, you may dig on, at most ${said(COURSE.digOnMost)} times there. A dig gives ore of that fight's seam: ${byAct(COURSE.digOnOre)}. Where nobody waits with the act's boss yet, it wakes one who goes to wait there. Where one does, it gives him more health for every dig of the act so far, itself counted: ${byAct(COURSE.digOnHealth)}.`;
+const DIG_ON = `After a fight won, but not the act's boss's, you may dig on, at most ${said(COURSE.digOnMost)} times there. A dig gives ore of that fight's seam: ${byAct(COURSE.digOnOre)}. It gives who waits with the act's boss more health for each noise of that fight, your digs there counted: ${byAct(COURSE.digOnHealth)}. Where nobody waits yet, it wakes one who goes to wait there, with that health where it is more than his own.`;
 const ACTS_SAID = (acts: readonly number[]): string => (acts.length === 1 ? `Act ${acts[0]}` : `Acts ${listed(acts.map(String))}`);
 
 /** The offers' tier in an act (core rewards.ts `actTier`): the act's tier, or one below at the act's share, never below stone. */
@@ -393,7 +400,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Noise brings more",
-        text: `Each ore dug and each ring makes noise. Something sleeps in the rock by each fight's seam, and ${NOISE.mark} noise wakes it: it steps in front of the other foes as that Work ends, and strikes the turn after. Nothing more wakes in that fight.`,
+        text: `Each ore dug and each ring makes noise. At every ${NOISE.mark} noise the dark hears you, and what sleeps in the rock by the seam stirs, or wakes. One time wakes it: ${wakingWords(NOISE.wakesAt)}. It steps in front of the other foes as that Work ends, and strikes the turn after. Nothing more wakes in that fight.`,
         rules: rules("noise.heard", "noise.mark", "noise.bill", "noise.level", "noise.won", "noise.waits"),
       },
       {

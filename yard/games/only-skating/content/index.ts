@@ -26,7 +26,7 @@ import { bailiffDefs } from "./gods.ts";
 import { INTRO } from "./intro.ts";
 import type { CardKey } from "./keys.ts";
 import { STARTER, card } from "./keys.ts";
-import { MAP, PEOPLE, SEAM_HEAL, SEAM_SCENES, healsInto } from "./map.ts";
+import { AT_THE_STASH, MAP, PEOPLE, SEAM_HEAL, SEAM_SCENES, healsInto } from "./map.ts";
 import { act4 } from "./park.ts";
 import { RELICS, RUN_PARTS } from "./parts.ts";
 
@@ -93,6 +93,7 @@ const economy: Economy = {
   relicPrice: { common: 200, uncommon: 300, rare: 400 },
   // 75, and 25 more each time (2.11).
   removal: { base: 75, step: 25 },
+  deck: "changes",
   // LN538 (2026-12-19): the cart holds more than a fight's three, and other things: ten cards at a hard fight's odds, five
   // a fight could offer, three that Wheels has fixed already and two sold only here (`SHOP_ONLY`), one of the ten at half
   // price, and three parts. It stays open until she leaves it.
@@ -173,7 +174,7 @@ const content: Content = {
   // The run's first selection (LN545, 2026-12-19, built as given: "the first selection should have 3 random artifacts,
   // pick 1"; LN551): at the stash under the rail, after the first fight, three board parts drawn by the run's seed, one
   // taken or all left. The gods' first offer of two stands beside it (the debt's `hub` at Act 1's stash).
-  firstChoice: { at: "firstFight", relics: FIRST_PARTS, drawRelics: 3 },
+  firstChoice: { at: "firstFight", relics: FIRST_PARTS, drawRelics: 3, scene: AT_THE_STASH },
   // A part passed by is gone for the act, and no run opens on the last one's three.
   offersRelics: "fresh",
   // A day with one way on and nothing else goes straight on (core content.ts `oneWay`; `content.board-ways`).

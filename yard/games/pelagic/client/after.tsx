@@ -54,15 +54,9 @@ export function fallLine(a: After, now: number): string | null {
 export function reachLine(a: After, ref: StrikeRef, followerName: (id: number) => string): string | null {
   const h = a.hunt.find((x) => x.ref === ref);
   if (h === undefined || h.lands === 0 || falls(a)) return null;
+  if (h.bites !== null) return `If you end the turn now, it bites ${h.lands} toughness out of ${followerName(h.bites)}, for good.`;
   const guards = h.guards.map((g) => `${followerName(g.follower)} takes ${g.takes}`);
   return `If you end the turn now, it strikes for ${h.lands}${guards.length === 0 ? "" : `: ${guards.join(", ")}`}, and ${h.reaches} reaches you.`;
-}
-
-/** What all of a hunter's strikes come to, in one sentence: each says the rest where its own number stands. Null where none lands. */
-export function strikesLine(a: After, refs: readonly StrikeRef[]): string | null {
-  const land = a.hunt.filter((x) => refs.includes(x.ref) && x.lands > 0);
-  if (land.length === 0 || falls(a)) return null;
-  return `If you end the turn now, ${land.length === 1 ? "its strike takes" : `its ${land.length} strikes take`} ${land.reduce((n, x) => n + x.reaches, 0)} from you.`;
 }
 
 /** Sentences of one forecast, one after another: the first alone says that the turn is ended. */

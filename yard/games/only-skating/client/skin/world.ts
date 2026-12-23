@@ -1,7 +1,12 @@
 import { park, pump } from './collection.ts';
 import { batches } from './batches.ts';
 import { fightTerraces, levels, terraces } from './terraces.ts';
-import { PLATE, SET, type FightPlace } from '../shape.tsx';
+import { PLATE, SET, countryOf, type FightPlace } from '../shape.tsx';
+import type { SpotId } from '../spots.ts';
+import { spotOf, spotOfPlate } from '../spots.ts';
+import { HOURS, PLAIN, type Hour } from './hours.ts';
+import { setHere } from './sets.ts';
+import { smokeSea, standSet, type SpotSet } from './spot.ts';
 import { sentinels, batteries } from './monuments.ts';
 import * as T from 'three';
 import { P, random, step as defaultStep, type Step } from './palette.ts';
@@ -210,7 +215,8 @@ function stair(p: T.Group) {
   }
   for (const s of [-1, 1]) rail(p, [-423, -22, s*80], [-880, 343, s*80], 40, 3.1, 14);
 }
-function city(root: T.Group, home: boolean, beyond:boolean, stairView:boolean) {
+// `near`: with the square and the stair before her; a spot of its own has another foreground, before the same skyline.
+function city(root: T.Group, home: boolean, beyond:boolean, stairView:boolean, before=true) {
   // Seen from below through the gap between piers. A recessed gun deck,
   // ranks of tiny ports and deep transverse frames give the keel its scale.
   if(!home) {
@@ -346,6 +352,7 @@ function city(root: T.Group, home: boolean, beyond:boolean, stairView:boolean) {
       cord(viaduct, P.stone, [[x+side*51, -11, 4], [x+side*39, 12, 4], [x, 35, 4]], 5.7);
     }
   }
+  if (!before) return;
   const near = layer(root, -9);
   stair(near); belfry(near, beyond ? 311 : 379, -81, 0, beyond?1.99:1.76);
   for (const x of [-968, -629, 520, 766, 1040]) {
@@ -493,7 +500,7 @@ export function payWagon(parent: T.Object3D) {
   return wagon;
 }
 
-function frontLine(root: T.Group) {
+function frontLine(root: T.Group, near=true) {
   const r = random(701), far = layer(root, -26);
   for (let i = 0; i<9; i++) {
     const x = -1138+i*112, y = 281-i*17;
@@ -510,6 +517,20 @@ function frontLine(root: T.Group) {
     for (let j = 0; j<3; j++) box(pole, P.iron, 0, 238+j*9, 0, 48, 4, 7);
     if (i%2 === 0) cord(pole, P.iron, [[0, 255, 1], [13, 211, 3], [12, 135, 2], [36, 59, 3]], 1.36);
   }
+  const tower=group(far,-331,136,88);
+  tower.name='future:searchlight';
+  for(const side of [-1,1]){
+    rod(tower,P.shadow,[side*20,0,0],[side*8,113,0],5);
+    rod(tower,P.steel,[side*16,34,0],[-side*12,87,0],2);
+  }
+  box(tower,P.iron,0,106,0,48,10,31);
+  rod(tower,P.iron,[-16,112,0],[10,132,10],16);
+  rod(tower,P.ice,[10,132,10],[14,135,12],14);
+  // Stretches of telephone wire snapped by the bombardment.
+  for (let i = 0; i<2; i++) {
+    cord(far, P.shadow, [[266, 245-i*9, 3], [325, 175-i*9, 5], [382, 231-i*14, 3], [455, 147-i*19, 4], [471, 68-i*22, 5]], 1.45);
+  }
+  if (!near) return;
   const g = layer(root, -9);
   for (let i = 0; i<129; i++) {
     const x = r()*2310-1155, y = -35+r()*31+Math.abs(x)*.057;
@@ -529,25 +550,12 @@ function frontLine(root: T.Group) {
     ring(lander,P.nickel,x,y,44,20,4);
     ring(lander,P.iron,x,y,44,12,3);
   }
-  const tower=group(far,-331,136,88);
-  tower.name='future:searchlight';
-  for(const side of [-1,1]){
-    rod(tower,P.shadow,[side*20,0,0],[side*8,113,0],5);
-    rod(tower,P.steel,[side*16,34,0],[-side*12,87,0],2);
-  }
-  box(tower,P.iron,0,106,0,48,10,31);
-  rod(tower,P.iron,[-16,112,0],[10,132,10],16);
-  rod(tower,P.ice,[10,132,10],[14,135,12],14);
   const wreck = tank(g); wreck.position.set(294, -7, 43); wreck.scale.setScalar(1.12); wreck.rotation.set(.08, -.4, -.19);
   // A torn track droops clear of the idlers and the far hatch is blown back.
   box(wreck, P.iron, 23, 147, -12, 9, 53, 45, 1, -.4);
   box(wreck, P.shadow, 0, 133, 0, 30, 3, 36);
   cord(wreck, P.shadow, [[-86, 10, 76], [-48, 5, 76], [-21, 11, 78], [28, 31, 82], [85, 49, 80]], 3);
   for (let j = 0; j<9; j++) box(wreck, P.scrap, 89-j*9, 50-j*3, 80, 8, 4, 11, 1, .33);
-  // Stretches of telephone wire snapped by the bombardment.
-  for (let i = 0; i<2; i++) {
-    cord(far, P.shadow, [[266, 245-i*9, 3], [325, 175-i*9, 5], [382, 231-i*14, 3], [455, 147-i*19, 4], [471, 68-i*22, 5]], 1.45);
-  }
   // Broken banks of furnace light below the white gun flashes.
   for (const x of [-539,-342,361]) {
     const stove=group(g,x,24,129);
@@ -644,7 +652,8 @@ function frontLine(root: T.Group) {
   }
 }
 
-function pool(root: T.Group, beyond:boolean) {
+// Seen from a spot of its own, the halls of plinths are the skyline, further off, and the pool's edge is not there.
+function pool(root: T.Group, beyond:boolean, near=true) {
   const g = layer(root, -18);
   const tubes=group(g);
   tubes.name='future:rib-conduits';
@@ -671,7 +680,7 @@ function pool(root: T.Group, beyond:boolean) {
   for (const y of [91, 286, 303, 447, 469]) {
     cord(g, P.iron, [[-1290, y+43, 36], [-471, y-19, 36], [0, y-36, 36], [471, y-19, 36], [1290, y+43, 36]], y === 286 ? 6 : 13);
   }
-  const halls = layer(root, -9);
+  const halls = layer(root, near ? -9 : -13);
   const field=group(halls);
   field.name='future:plinth-fields';
   for (let i = -4; i <= 4; i++) {
@@ -699,6 +708,7 @@ function pool(root: T.Group, beyond:boolean) {
     box(halls, P.brass, x, y+89, 58, 49, 20, 3);
     for (let j = 0; j<8; j++) box(halls, P.tile, x+76-j*18, y+155+j*4, 0, 19, 8*j+7, 79);
   }
+  if (!near) return;
   const edge = layer(root, -5);
   box(edge, P.dome, 0, -45, 0, 2430, 75, 61);
   for (let j = -3; j <= 3; j++) {
@@ -727,20 +737,20 @@ function pool(root: T.Group, beyond:boolean) {
 // Pools of scattered blue light in the smoke just behind the landing.
 // One patch per station, with a common texture and no silhouette sampling.
 // The shafts sit behind the foreground, so steps and rail cut into them.
-function footlights(root: T.Group, act: number, beyond: boolean) {
-  const stations = act ? levels[act-1]! : [[.237,.52],[.513,.525],[.795,.545]] as const;
+function footlights(root: T.Group, act: number, beyond: boolean, own?: { readonly at: readonly (readonly [number,number])[]; readonly hour: Hour }) {
+  const stations = own ? own.at : act ? levels[act-1]! : [[.237,.52],[.513,.525],[.795,.545]] as const;
   const sizes = [
     [[.25,.214],[.151,.203],[.17,.263]],
     [[.171,.205],[.132,.239],[.13,.243],[.229,.421]],
     [[.155,.204],[.277,.349],[.19,.313]],
     [[.155,.204],[.158,.325],[.13,.326],[.16,.323]]
-  ][act]!;
+  ][own ? 1 : act]!;
   const pos:number[]=[], uv:number[]=[], centers:number[]=[], index:number[]=[];
   stations.forEach(([x,y],i)=>{
     const [w,h]=sizes[i]!;
     // Cooler sky near the lip, reflected from the water in the bowl.
     // Home, skater, procession, far rim or the cool reflected pool.
-    const shaft = !act ? -1 : !i ? 0 : act===3 ? 3 : i===stations.length-1 ? 2 : 1;
+    const shaft = own ? (i ? 5 : 4) : !act ? -1 : !i ? 0 : act===3 ? 3 : i===stations.length-1 ? 2 : 1;
     for(const a of [-1,1]) for(const b of [-1,1]) {
       pos.push(a*w!*(shaft===2?1.53:1.42),b*h!*1.23,0);
       centers.push(2*x-1,.5-y+h!*.64,+shaft);
@@ -755,7 +765,7 @@ function footlights(root: T.Group, act: number, beyond: boolean) {
   geo.setAttribute('station',new T.Float32BufferAttribute(centers,3));
   geo.setIndex(index);
   const mat=new T.ShaderMaterial({
-    uniforms:{field:{value:soot()},push:{value:+beyond}},
+    uniforms:{field:{value:soot()},push:{value:+beyond},her:{value:new T.Vector3(...(own?.hour ?? PLAIN).haze.her)},them:{value:new T.Vector3(...(own?.hour ?? PLAIN).haze.them)}},
     transparent:true,depthWrite:false,side:T.FrontSide,
     vertexShader:`
       attribute vec3 station;
@@ -771,6 +781,7 @@ function footlights(root: T.Group, act: number, beyond: boolean) {
     fragmentShader:`
       uniform sampler2D field;
       uniform float push;
+      uniform vec3 her,them;
       varying vec2 at,sampleAt;
       varying float shaft;
       void main(){
@@ -785,6 +796,7 @@ function footlights(root: T.Group, act: number, beyond: boolean) {
         else if(shaft>.5 && shaft<1.5) light=vec3(.322,.397,.635);
         else if(shaft>=1.5 && shaft<2.5) light=vec3(.362,.376,.663);
         else if(shaft>=2.5) light=vec3(.366,.446,.635);
+        if(shaft>3.5) light=shaft<4.5?her:them;
         light+=n.b*.15+vec3(.048,-.024,.018)*sin(sampleAt.x*14.+sampleAt.y*5.+n.g*2.);
         gl_FragColor=vec4(light-vec3(.044,.042,.034)*push,mist);
       }`
@@ -860,7 +872,9 @@ export function makeWorld(backdrop: string, title = false, step: Step = defaultS
 }
 function buildWorld(backdrop: string, title: boolean, step: Step, aspect:number) {
   const beyond = step==='beyond';
+  const spot=spotOfPlate(backdrop), own=spot===null ? null : setHere(spot);
   const fight=(Object.keys(SET) as FightPlace[]).find(place=>PLATE[place]===backdrop);
+  if(fight) backdrop=PLATE[countryOf(fight)];
   const playing=!!fight || backdrop===PLATE.home || backdrop===PLATE['pump-room'];
   if(playing) backdrop=backdrop.replaceAll('/','.');
   const room=backdrop==='pump-room'||backdrop==='bg.park.pump';
@@ -884,16 +898,19 @@ function buildWorld(backdrop: string, title: boolean, step: Step, aspect:number)
     return {root,reflect,animate(_time:number){}};
   }
   if(backdrop==='undercity'||backdrop==='bg.city.drain'){
-    const scene=new T.Group(), {drain,clock,wide}=undercity(scene), apron=fightTerraces(scene,'undercity');
+    const scene=new T.Group(), {drain,clock,wide}=undercity(scene), apron=own ? null : fightTerraces(scene,fight ?? 'undercity');
     finish(scene,1,step,true);
-    batches(scene,[drain,apron]);
+    if(own) onePiece(drain); batches(scene,apron ? [drain,apron] : [drain]);
+    const set=own && standSet(scene,own,spot!,SET[spot!],hourOf(spot!),step,true);
     // The drain is as wide as the stage is, and the deck across its mouth spans it (see the fights' aprons below).
     fitView(scene,a=>{
       drain.scale.x=wide.value=Math.max(1,a/1.9);
-      apron.scale.x=apron.scale.y*a/2;
+      if(apron) apron.scale.x=apron.scale.y*a/2;
+      set?.fit(a);
     });
-    return {root:scene,animate(time:number){clock.value=time;}};
+    return {root:scene,animate(time:number){clock.value=time;set?.animate(time);}};
   }
+  if(own) return spotWorld(spot!,own,backdrop,step);
   const intro = backdrop === 'procession';
   const front = backdrop.includes('no-mans-land') || backdrop.includes('front');
   const inside = backdrop.includes('deep-end') || backdrop.includes('pool') || backdrop.includes('dome');
@@ -926,7 +943,7 @@ function buildWorld(backdrop: string, title: boolean, step: Step, aspect:number)
   if (stair && !intro) landing(root,beyond);
   if (!inside) fallout(scene, clock,beyond);
   if (!intro) floor(scene, map, front, inside, stair,beyond,home);
-  const apron=fight && fight!=='last-park' ? fightTerraces(scene,fight) : undefined;
+  const apron=fight ? fightTerraces(scene,fight) : undefined;
   if (!playing && !intro && !home && !backdrop.startsWith('art/')) terraces(root,front?2:inside?3:1);
   if (!intro && !title && !backdrop.startsWith('art/') && (!backdrop.startsWith('bg.') || playing))
     footlights(scene, home?0:front?2:inside?3:1, beyond);
@@ -950,6 +967,49 @@ function buildWorld(backdrop: string, title: boolean, step: Step, aspect:number)
     if(apron) apron.scale.x=apron.scale.y*a/2;
   });
   return { root:scene, animate(time: number) { clock.value = time; } };
+}
+
+/** A skyline nobody looks into part by part, as one piece in one draw: a spot's own things take the rest of what the stage can carry. */
+function onePiece(far:T.Group) {
+  far.traverse(o=>{ if(o!==far) o.name=''; });
+  batches(far,[],true);
+}
+const hourOf=(spot:SpotId):Hour => HOURS[spotOf(spot).hour] ?? PLAIN;
+
+/** A fight's own spot: the act's sky and far skyline at the spot's hour, and before them the spot's set in place of the act's. */
+function spotWorld(spot:SpotId, set:SpotSet, backdrop:string, step:Step) {
+  const beyond=step==='beyond', front=backdrop.includes('front'), inside=backdrop.includes('dome');
+  const hour=hourOf(spot), stand=SET[spot], clock={value:0};
+  const scene=new T.Group(), root=group(scene), map=horizon(front,inside,false,false,beyond,hour.flares===false);
+  const sky=new T.ShaderMaterial({
+    uniforms:{clouds:{value:map},hour:{value:new T.Vector3(...hour.sky)}}, vertexShader:screenVertex,
+    fragmentShader:'varying vec2 st;uniform sampler2D clouds;uniform vec3 hour;void main(){gl_FragColor=vec4(texture2D(clouds,st).rgb*hour,1.);}'
+  });
+  mesh(layer(root,-76),sky,new T.PlaneGeometry(2600,640),0,180);
+  const far=group(root);
+  if(front) { frontLine(far,false); batteries(layer(far,-18),beyond); }
+  else if(inside) pool(far,beyond,false);
+  else city(far,false,beyond,true,false);
+  for(const name of set.skyline?.without ?? []) for(let o=far.getObjectByName(name);o;o=far.getObjectByName(name)) o.removeFromParent();
+  // Moved as the eye would move it: what is further off goes further, so it all goes as far across the picture.
+  const [across,up]=set.skyline?.at ?? [0,0];
+  for(const l of far.children) { l.position.x+=across*l.scale.y; l.position.y+=up*l.scale.y; }
+  const ships=front && !set.skyline?.without?.includes('future:drop-ship') ? dropShips(scene,false,true) : undefined;
+  if(set.ground==='street') floor(scene,map,front,inside,!front&&!inside,beyond,false);
+  else if(set.ground==='smoke') scene.add(smokeSea(soot(),clock,hour.sky));
+  if(hour.falls!=='nothing') fallout(scene,clock,beyond,hour.falls);
+  const {hero,floor:walk}=stand;
+  footlights(scene,1,beyond,{hour,at:[[hero.x,hero.y],...(spotOf(spot).lit ?? [.56,.74,.92]).map(x=>[x,walk] as const)]});
+  finish(scene,1,step,inside||front,{light:hour.far});
+  onePiece(far);
+  batches(scene,[root,far]);
+  const stands=standSet(scene,set,spot,stand,hour,step,inside||front);
+  fitView(scene,a=>{
+    root.scale.x=Math.max(1,a/2.18);
+    if(ships) ships.position.x=a>2.8 ? 58*a : -500;
+    stands.fit(a);
+  });
+  return {root:scene,animate(time:number){clock.value=time;stands.animate(time);}};
 }
 
 export function patina(root: T.Group, strength = 1) {

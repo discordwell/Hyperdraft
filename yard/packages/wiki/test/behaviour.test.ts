@@ -143,6 +143,20 @@ describe("a move the pattern holds and never picks", () => {
     expect(b.sentences.map(plainSentence)).toEqual(["Every turn: A.", "When the fight calls for it, instead: Z."]);
     expect(b.claims.map((c) => c.kind)).toEqual(["cycle"]);
   });
+
+  // Regression (2026-12-22): "Every turn: Swings Wide 8. When the fight calls for it, instead: Swings Wide 8.", and four
+  // foes of Delve! whose old move is kept under its own id for the fights saved on it. The check still knows them all.
+  it("is not named where it is the same as a move said already, and once where two of them are the same", () => {
+    const move = (id: string, name: string, hits = 1) => ({ id: actionId(id), name, effect: [{ op: "attack" as const, amount: hits, times: 1, target: { sel: "you" as const } }] });
+    const said = (...more: ReturnType<typeof move>[]) => {
+      const b = describePattern(noir, { actions: [move("a", "A"), ...more], opener: [], then: { kind: "cycle", order: [actionId("a")] }, swaps: [] });
+      return { says: b.sentences.map(plainSentence).slice(1), set: b.setByFight };
+    };
+    expect(said(move("old", "A"))).toEqual({ says: [], set: ["old"] });
+    expect(said(move("z", "Z"), move("old", "A"), move("z2", "Z"))).toEqual({ says: ["When the fight calls for it, instead: Z 1."], set: ["z", "old", "z2"] });
+    // One of the same name that does something else is another move.
+    expect(said(move("a2", "A", 2)).says).toEqual(["When the fight calls for it, instead: A 2."]);
+  });
 });
 
 describe("a first pick against the engine (review R37)", () => {
@@ -212,6 +226,38 @@ describe("claims against simulated tracks", () => {
     expect(check(opens!, track(dry, b, a))).toBe(false);
   });
 
+  // A foe's own rule puts a move in, and the page says when. Regression (2026-12-22): the check took a move the fight sets for
+  // a fault of that sentence (Delve!'s Root Gnawer once the dark has drawn in), and so one the foe had made in the player's
+  // own turn (the King's Miner, whose pick strikes in her Work), so neither page could say when.
+  describe("a sentence that says when a foe's own rule puts a move in", () => {
+    const [put, set] = [actionId("put"), actionId("set")];
+    const claim: Claim = { kind: "put", action: put, says: "It does this when it rains." };
+    type Acted = NonNullable<Track["acted"]>[number];
+    const check = (...acted: Acted[]) => checkClaim(claim, [{ ...track(), acted }], new Map(), new Map(), [set]);
+    const dry: Acted = { action: a, base: a, made: true, holds: false };
+    const wet: Acted = { action: put, base: a, made: true, holds: true };
+
+    it("holds where the move comes when it says and the order's own at every other time, and fails where either does not", () => {
+      expect(check(dry, wet)).toMatchObject({ ok: true, seen: 2 });
+      expect(check(dry, wet, { ...wet, holds: false }).ok).toBe(false);
+      expect(check(dry, wet, { ...dry, holds: true }).ok).toBe(false);
+      expect(check(dry, wet, { ...wet, made: false }).ok).toBe(false);
+      expect(check(dry, wet, { ...wet, holds: null }).detail).toContain("has no reading");
+    });
+
+    it("passes over a move the fight itself set, whether it says so or not", () => {
+      expect(check(dry, wet, { ...dry, action: set }, { ...dry, action: set, holds: true })).toMatchObject({ ok: true, seen: 2 });
+      expect(check(dry, { ...dry, action: set, holds: true }).ok).toBe(false);
+    });
+
+    it("counts one made in the player's own turn, which is not made again in the foe's", () => {
+      const early: Acted = { ...wet, made: false, holds: "made" };
+      expect(check(dry, early)).toMatchObject({ ok: true, seen: 2 });
+      expect(check(dry, early, { ...early, made: true }).ok).toBe(false);
+      expect(check(dry, early, { ...early, action: a }).ok).toBe(false);
+    });
+  });
+
   // Regression: the Jungle's Scene swaps its opening arrival for Quiet, an action it also does on its own.
   // Mapping every shown Quiet back to the arrival failed the Scene's true sentences on every seed.
   it("a swapped action counts as the one it replaced, and the target still counts as itself", () => {
@@ -248,6 +294,13 @@ describe("claims against simulated tracks", () => {
       expect(checkClaim(onStep, [fight([look(0, c, false), look(1, a, false, a), look(1, a, true, a), look(2, d, true)])]).ok).toBe(true);
       // A shown intent changes at once (rule 139): the same position shows the old action, then the new.
       expect(checkClaim(onStep, [fight([look(0, c, false), look(0, d, true)])]).ok).toBe(true);
+    });
+
+    // Regression (Harrow's Lot Thirty-One, 2026-12-23): the fight's own rule puts the same move in once three bids are made, and that failed a true sentence.
+    it("says nothing of a look whose move the fight's own rule chose", () => {
+      const ruled = { ...look(1, d, false), ruled: true as const };
+      expect(checkClaim(onStep, [fight([look(0, c, false), ruled, look(2, d, true)])]).ok).toBe(true);
+      expect(checkClaim(onStep, [fight([look(0, c, false), look(1, d, false), look(2, d, true)])]).ok).toBe(false);
     });
 
     it("fails when the new action shows before the step fills", () => {

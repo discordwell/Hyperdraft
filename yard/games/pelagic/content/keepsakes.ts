@@ -98,7 +98,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "message-in-a-bottle": keepsake("Message in a Bottle", "common", "The first trick you play each fight costs nothing.", "static firsttrick_free: 1"),
   "squid-pen": keepsake("Squid Pen", "common", "When you ink, a follower in your hand that costs 2 or less joins, free.", "ink: freejoin(2)"),
   squirt: keepsake("Squirt", "uncommon", "When you ink, each foe takes 1 for each ink this fight.", "ink: hit(foes,inks)"),
-  cuttlebone: keepsake("Cuttlebone", "uncommon", "When you ink, take the dearest trick in your spent pile back to your hand.", "ink: regaintrick()"),
+  cuttlebone: keepsake("Cuttlebone", "uncommon", "When you ink, take the dearest trick in your spent pile back to your hand, but none you just inked.", "ink: regaintrick()"),
   "music-box": keepsake("Music Box", "uncommon", "Your first trick each turn costs 1 less.", "static trick_less: 1"),
   "moon-snail-collar": keepsake("Moon Snail Collar", "uncommon", "When you play your third trick in a turn, gain three mana of any colour.", "trick if tricks==3: mana(3)"),
   inkwell: keepsake("Inkwell", "rare", "A source you ink with does what all three colours do.", "static ink_source_all: 1"),
@@ -118,10 +118,11 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
 
   // ---- the bosses' own -------------------------------------------------------------------------------------------
 
-  "bill-chip": boss(1, "Bill Chip", "Your first striker each turn has Through, and +1 power for each turn of the fight so far.", "static firststriker: turn"),
-  "torn-sail": boss(1, "Torn Sail", "The first follower to sink each turn comes back to your hand as your next turn starts, and costs 1 less.", "sinks yours once: sail(it)"),
-  "scrap-of-glims-light": boss(2, "Scrap of Glim's Light", "The first kin you Dazzle each fight joins you.", "dazzled kin oncefight: takeit(it)"),
-  "glims-rod": boss(2, "Glim's Rod", "The kin block your smallest strikers first.", "static kin_small: 1"),
+  // `sails` and `dazzles_kin` are read by the bot alone, for the turns to come (mechanics/fall/value.ts).
+  "bill-chip": boss(1, "Bill Chip", "Your first strike each turn has Through, and +2 power for each turn of the fight so far.", "static firststriker: 2*turn"),
+  "torn-sail": boss(1, "Torn Sail", "The first of your follower cards to sink each turn comes back to your hand as your next turn starts, and costs nothing that turn.", "sinks yours: sail(it)", "static sails: 1"),
+  "scrap-of-glims-light": boss(2, "Scrap of Glim's Light", "Each turn, the first kin you Dazzle joins you. The first time you Dazzle the hunter, a fry joins.", "dazzled kin once: takeit(it)", "dazzled any if it is hunter once: fry(1)"),
+  "glims-rod": boss(2, "Glim's Rod", "As your turn starts, Dazzle the biggest kin, or the hunter if it is alone.", "starts: dazzle(big_kin)", "static dazzles_kin: 1"),
 };
 
 const here = (w: Waits | undefined): boolean => w === undefined || (w === "home" ? FALL_TUNING.collection : w !== "run" && STEPS_IN.includes(w));

@@ -10,12 +10,13 @@ import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KIND_KEYS, STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { cageCheck } from "../mechanics/cage/data.ts";
 import { drawsNothing } from "../mechanics/cage/deals.ts";
+import { blockOf } from "../mechanics/cage/index.ts";
 import { oneHandOf } from "../mechanics/cage/one-hand.ts";
 import type { CageView } from "../mechanics/cage/words.ts";
 import { cageCardText } from "../mechanics/cage/words.ts";
 import { act, cageEvents, cageIn, deckOf, edit, endTurn, handKinds, inHand, play, putIn, read, toHand, won } from "./helpers/cage-fixture.ts";
 
-const DEALT = ["enormous-trousers", "same-again-porridge", "back-to-front-earmuffs", "one-more-crisp", "a-cell-for-two"] as const;
+const DEALT = ["enormous-trousers", "same-again-porridge", "back-to-front-earmuffs", "one-more-crisp", "a-cell-for-two", "shush-storage"] as const;
 type Deal = (typeof DEALT)[number];
 
 /** A run under a deal, `more` in its deck, and the game it plays. */
@@ -219,10 +220,11 @@ describe("One More Crisp", () => {
   it("one card is held, and the next comes up as it is played", () => {
     const { dealt, s } = laid("guards", ["put_up_bars", "duck", "surprise", "buffering"]);
     expect(handKinds(s, dealt)).toEqual(["put_up_bars"]);
-    expect(nextOf(s, dealt)).toEqual({ of: 3, stops: 1 });
+    // Buffering is not one of the first cards of a turn, so it is not one of the next.
+    expect(nextOf(s, dealt)).toEqual({ of: 4, stops: 0, safe: 4 });
     const one = playOne(dealt, s, "put_up_bars").state;
     expect(handKinds(one, dealt)).toEqual(["duck"]);
-    expect(nextOf(one, dealt)).toEqual({ of: 2, stops: 1 });
+    expect(nextOf(one, dealt)).toEqual({ of: 3, stops: 0, safe: 3 });
     expect(handKinds(playOne(dealt, one, "duck").state, dealt)).toEqual(["surprise"]);
   });
 
@@ -235,9 +237,45 @@ describe("One More Crisp", () => {
     }
   });
 
+  it("Buffering on top goes under the next card while the turn's first five come up, and then its odds are shown", () => {
+    const { dealt, s } = laid("guards", ["put_up_bars", "buffering", "duck", "surprise", "surprise", "put_up_bars", "hello"]);
+    const four = playAll(dealt, s, [["put_up_bars"], ["duck"], ["surprise", 0], ["surprise", 0]]);
+    expect(handKinds(four, dealt)).toEqual(["put_up_bars"]);
+    expect(nextOf(four, dealt)).toEqual({ of: 2, stops: 1, safe: 0 });
+    expect(handKinds(playOne(dealt, four, "put_up_bars").state, dealt)).not.toEqual(["hello"]);
+  });
+
+  // Regression (seen on the page, 2026-12-23): "Safe, next 6" was read as six more safe cards, and Buffering came up sixth.
+  it("as many cards as the next one's back calls safe come up before Buffering does", () => {
+    const { dealt, state } = runOf(deal);
+    let met = 0;
+    for (let n = 1; n <= 20; n++) {
+      let s = fightIn(dealt, { ...state, run: { ...state.run, seed: seed(n) } }, "guards");
+      for (let nth = 1, safe = 1; ; nth++) {
+        const next = nextOf(s, dealt) as { readonly of: number; readonly stops: number; readonly safe: number } | undefined;
+        if (next === undefined) met += 1;
+        if (next === undefined) expect(nth, `seed ${n}`).toBeGreaterThan(safe);
+        if (next === undefined || next.of === 0) break;
+        expect(next.safe > 0, `seed ${n}, card ${nth}`).toBe(next.stops === 0);
+        safe = Math.max(safe, nth + next.safe);
+        const card = legalActions(dealt, s).find((l) => l.action.t === "play");
+        if (card === undefined) break;
+        s = act(s, card.key, dealt).state;
+      }
+    }
+    expect(met).toBeGreaterThan(5);
+  });
+
+  it("with only Buffering left to come up, the rest is shuffled under it first", () => {
+    const { dealt, s } = laid("guards", ["put_up_bars", "buffering"]);
+    expect(nextOf(s, dealt)).toMatchObject({ stops: 0, safe: 4 });
+    expect(handKinds(playOne(dealt, s, "put_up_bars").state, dealt)).toHaveLength(1);
+    expect(nextOf(playOne(dealt, s, "put_up_bars").state, dealt)).toBeDefined();
+  });
+
   it("Buffering bursts the cage whatever the bars, and nothing more can be played", () => {
-    const { dealt, s } = laid("moths", ["put_up_bars", "surprise", "surprise", "put_up_bars", "buffering", "duck"]);
-    const up = playAll(dealt, s, [["put_up_bars"], ["surprise", 0], ["surprise", 0]]);
+    const { dealt, s } = laid("moths", ["put_up_bars", "surprise", "surprise", "duck", "put_up_bars", "buffering", "hello"]);
+    const up = playAll(dealt, s, [["put_up_bars"], ["surprise", 0], ["surprise", 0], ["duck"]]);
     expect(cageIn(up, dealt).inCage).toHaveLength(3);
     const last = playOne(dealt, up, "put_up_bars");
     expect(cageEvents(last.events)).toContain("burst:3");
@@ -246,7 +284,7 @@ describe("One More Crisp", () => {
     expect(legalActions(dealt, last.state).filter((l) => l.action.t === "play")).toEqual([]);
     // The next turn starts with a card that can be played.
     const next = endTurn(last.state, "press", dealt).state;
-    expect(handKinds(next, dealt)).toEqual(["duck"]);
+    expect(handKinds(next, dealt)).toEqual(["hello"]);
   });
 
   it("no card comes up twice in a turn, so the last one is the last", () => {
@@ -256,7 +294,7 @@ describe("One More Crisp", () => {
     expect(discard.length).toBeGreaterThan(0);
     const done = playAll(dealt, once, [["put_up_bars"], ["duck"]]);
     expect(handKinds(done, dealt)).toEqual([]);
-    expect(nextOf(done, dealt)).toEqual({ of: 0, stops: 0 });
+    expect(nextOf(done, dealt)).toEqual({ of: 0, stops: 0, safe: 0 });
   });
 
   it("a card draws nothing past the next one, and says nothing of drawing", () => {
@@ -339,9 +377,62 @@ describe("A Cell for Two", () => {
   });
 });
 
+describe("Shush Storage", () => {
+  const deal = "shush-storage";
+  const { dealt, state } = runOf(deal);
+  const cage = (s: GameState): CageView => dealt.rules.mechanics.defining.observe!(read(s, dealt), cageIn(s, dealt) as never) as unknown as CageView;
+  /** The run's next fight, in this room, once this many of the last one's things were shut in. */
+  const after = (last: number, room = "moths"): GameState => {
+    const from = structuredClone(state);
+    from.run.mech = { ...from.run.mech, cage: { cells: [], last: Array.from({ length: last }, () => "beast_moth") } as never };
+    return fightIn(dealt, from, room);
+  };
+  const holding = (s: GameState, kinds: readonly KindKey[], inside = 0): GameState =>
+    edit(s, (es, c) => {
+      for (const k of kinds) toHand(es, deckOf(s, k)[0]!);
+      for (const e of es.enc.enemies.slice(0, inside)) putIn(es, c, e.uid);
+    }, dealt);
+
+  it("Peer Pressure is in the first deck, and the run's first fight has the intern alone", () => {
+    expect(deckOf(state, "peer_pressure")).toHaveLength(1);
+    expect(cage(fightIn(dealt, state, "guards")).stored).toMatchObject({ heads: 1, push: 0 });
+  });
+
+  it("the ones asleep are heads for his cards and push nothing", () => {
+    const s = holding(after(4), ["peer_pressure"], 1);
+    const { push } = cage(s);
+    const [, second] = read(s, dealt).enc.enemies;
+    // Two, and three more for each of the five asleep and the one just shut in.
+    const hit = playOne(dealt, s, "peer_pressure", 1).state;
+    expect(cage(hit).things.find((x) => x.uid === (second!.uid as unknown as number))!.fright).toBe(2 + 3 * 6);
+    expect(cage(hit).stored).toMatchObject({ heads: 5, push: 0 });
+    expect(cage(edit(hit, (_es, c) => void (c.panic = {}), dealt)).push).toBeLessThanOrEqual(push * 3);
+  });
+
+  it("a whisper leaves them asleep, Loud 2 wakes them for the turn, and next turn they sleep again", () => {
+    const s = edit(holding(after(4, "guards"), ["surprise", "hello"], 1), (_es, c) => void (c.bars = 60), dealt);
+    const whisper = playOne(dealt, s, "surprise", 1).state;
+    expect(cage(whisper).stored).toMatchObject({ heads: 5, push: 0 });
+    const loud = playOne(dealt, whisper, "hello");
+    expect(cageEvents(loud.events)).toContain("woken:5");
+    expect(cage(loud.state).stored).toMatchObject({ heads: 5, push: 15 });
+    expect(cage(loud.state).push).toBe(cage(loud.state).things.filter((x) => x.inCage).reduce((n, x) => n + x.push, 15));
+    const next = edit(holding(after(4, "guards"), ["hello"]), () => undefined, dealt);
+    expect(cage(endTurn(playOne(dealt, next, "hello").state, "press", dealt).state).stored).toMatchObject({ heads: 5, push: 0 });
+  });
+
+  it("a door shuts in only tonight's, and they are the next fight's", () => {
+    const s = edit(holding(after(4), [], 3), (es, c) => void (c.bars = 40), dealt);
+    const over = endTurn(s, "press", dealt).state;
+    expect(won(over)).toBe(true);
+    expect(blockOf(over.run.mech!["cage"]!)).toMatchObject({ cells: [{ heads: 3 }], last: ["beast_moth", "beast_moth", "beast_moth"] });
+    expect(cage(fightIn(dealt, over, "guards")).stored).toMatchObject({ heads: 4, push: 0 });
+  });
+});
+
 describe("what a deal keeps out", () => {
   it("is offered nowhere, and is nothing in a plain run", () => {
-    for (const deal of ["enormous-trousers", "back-to-front-earmuffs", "one-more-crisp", "a-cell-for-two"] as const) {
+    for (const deal of ["enormous-trousers", "back-to-front-earmuffs", "one-more-crisp", "a-cell-for-two", "shush-storage"] as const) {
       const { dealt, state } = runOf(deal);
       const out = new Set(dealt.content.notOffered);
       expect(out.size).toBeGreaterThan(0);

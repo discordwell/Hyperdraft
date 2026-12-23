@@ -9,6 +9,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
+import { menOn } from "./foe-looks.ts";
 import { SLIDES } from "./foe-things.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import type { CourseView, DelveObs, GlyphName, Model } from "./shape.tsx";
@@ -21,16 +22,16 @@ import { blockAt, cellAt, foeNameIn, foesDid, foeNamed, pageObs, rosterOf } from
 /**
  * What a foe is doing to the course already, before a card is laid (`CourseView.foes`): the lamp's light on a block, a
  * Crawler over one, a pick laid in one, a Hound's head over one, a shield over a run of them, a stone left on one, and
- * the one a Fieldstone faces, and the one a Great Digger has cracked.
+ * the one a Fieldstone faces, the one a Great Digger has cracked, and the one a Hall Miner stands on.
  */
-type Now = "lit" | "raised" | "hangs" | "laid-pick" | "digs-under" | "waits" | "covers" | "lies" | "faces" | "cracked";
+type Now = "trodden" | "lit" | "raised" | "hangs" | "laid-pick" | "digs-under" | "waits" | "covers" | "lies" | "faces" | "cracked";
 /** The kinds the page draws: what a foe is doing now, and what it will do. */
 export type SignKind = FoeSign["kind"] | Now;
 /** One mark on something of hers: a foe's own sign, or what it is doing already. `away`: on a light the page does not show yet, one a foe still has. */
 export type Sign = Omit<FoeSign, "kind"> & { readonly kind: SignKind; readonly away?: true };
 
 /** What each foe with a place on the course is doing there, by its key. */
-const NOW: { readonly [ask: string]: Now | undefined } = { watch: "lit", crawler: "hangs", household: "laid-pick", hound: "waits", bearer: "covers", pebble: "faces", delver: "cracked" };
+const NOW: { readonly [ask: string]: Now | undefined } = { watch: "lit", crawler: "hangs", household: "laid-pick", hound: "waits", bearer: "covers", pebble: "faces", delver: "cracked", hallminer: "trodden" };
 
 /** What the foes are doing to the course now, off their state and the blocks as the page has them. */
 export const signsNow = (course: Pick<CourseView, "foes"> & { readonly blocks: readonly Pick<CourseView["blocks"][number], "at" | "stone">[] }): readonly Sign[] => [
@@ -41,7 +42,7 @@ export const signsNow = (course: Pick<CourseView, "foes"> & { readonly blocks: r
     if (kind === undefined) return [];
     if (kind === "laid-pick" && typeof f.mines === "number" && f.at !== undefined) return [{ foe: f.uid, kind: "digs-under", on: { block: f.at } }];
     if (kind === "covers") return f.from === undefined || f.to === undefined ? [] : [{ foe: f.uid, kind, on: { block: f.from, to: f.to } }];
-    return f.at === undefined ? [] : [{ foe: f.uid, kind: kind === "lit" && f.up === true ? "raised" : kind, on: { block: f.at }, ...(f.n === undefined ? {} : { n: f.n }) }];
+    return f.at === undefined ? [] : [{ foe: f.uid, kind: kind === "lit" && f.up === true ? "raised" : kind, on: { block: f.at }, ...(f.n === undefined || kind === "faces" ? {} : { n: f.n }) }];
   }),
 ];
 const NOBODY = -1;
@@ -71,13 +72,14 @@ export function each(signs: readonly Sign[]): readonly Sign[] {
 /** The sign that a thing of a foe's has gone to another place: the lamp's light, and the shade with the shield. */
 const MOVES_BY: { readonly [K in Now]?: FoeSign["kind"] } = { lit: "lamp", raised: "lamp", covers: "turns" };
 /** What a foe is doing there once `done` has happened: a lamp's light and a shield's shade go with it, and a pick, a bite and a stone are gone once they have struck or broken. */
-const nowAfter = (now: readonly Sign[], done: readonly FoeSign[]): readonly Sign[] =>
-  now.flatMap((s) => {
+const nowAfter = (course: Parameters<typeof signsNow>[0], done: readonly FoeSign[]): readonly Sign[] =>
+  signsNow({ blocks: course.blocks, foes: course.foes.filter((f) => f.ask !== "hallminer") }).flatMap((s) => {
     if (done.some((d) => (s.kind !== "lit" && s.kind !== "raised" && saidThere(s, d)) || (s.kind === "covers" && d.kind === "lowers" && d.foe === s.foe))) return [];
     const by = MOVES_BY[s.kind as Now];
     const moved = by === undefined ? undefined : done.findLast((d) => d.kind === by && d.foe === s.foe);
     return [moved === undefined ? s : { ...s, on: moved.on }];
-  });
+    // The Hall Miners as they stand now: one who has stepped down in the Work stands there from then on.
+  }).concat([...menOn(course, done)].flatMap(([foe, m]) => (m.gone ? [] : [{ foe, kind: "trodden", on: { block: m.block } }])));
 
 /**
  * The marks of the turn the page shows, with the row as laid on it (a card held over a place counts as laid there). While
@@ -89,8 +91,14 @@ export function signsOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Sign
   if (o === null || o.turn === null) return [];
   const done = foesDid(m).length;
   const { signs } = o.turn.after;
-  return each([...nowAfter(signsNow(o.turn.course), signs.slice(0, done)), ...awayOf(signs.slice(done), thingsOn(o))]);
+  return each([...nowAfter(o.turn.course, signs.slice(0, done)), ...awayOf(signs.slice(done).filter((s, i, left) => s.kind !== "steps" || staysOn(s, left.slice(i + 1))), thingsOn(o))]);
 }
+
+/** Whether a Hall Miner who steps onto a block costs her anything there: one felled before the Work comes to it does not, and is no mark (2026-12-23, as asked: "said before the press: which blocks each notch of this Work will cost her"). */
+const staysOn = (s: FoeSign, then: readonly FoeSign[]): boolean => {
+  const falls = then.findIndex((x) => x.foe === s.foe && x.kind === "topples");
+  return falls < 0 || then.slice(0, falls).some((x) => x.foe === s.foe && x.kind === "stops");
+};
 
 /** The cards laid and the things that stand on the page, by uid. */
 const thingsOn = (o: DelveObs): ReadonlySet<number> =>
@@ -182,11 +190,16 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   lamp: { as: "ground", glyph: "lit", title: "Lit next turn", rank: 4 },
   lit: { as: "ground", glyph: "lit", title: "In the lamplight", rank: 5 },
   raised: { as: "ground", glyph: "lit", title: "In the lamplight", rank: 5 },
+  trodden: { as: "ground", glyph: "stopped", title: "A man stands here", rank: 60 },
+  steps: { as: "ground", glyph: "stopped", title: "A man steps here", rank: 61 },
   covers: { as: "range", glyph: "stopped", title: "Under the shield", rank: 60 },
   lies: { as: "ground", glyph: "boulder", title: "A stone", rank: 26 },
   stretch: { as: "range", glyph: "bolt", title: "Shock", rank: 55, blow: true },
   runs: { as: "range", glyph: "bolt", title: "Last shock", rank: 56, blow: true },
   drops: { as: "tag", glyph: "crawler", title: "Drops as it falls", rank: 57, blow: true },
+  // 2026-12-23, a rock of Bluesilver: on the card that has it, or on the rock where the Work loses it.
+  opens: { as: "tag", glyph: "seam", title: "Its ore is yours", rank: 42, good: true, blow: true },
+  crumbles: { as: "tag", glyph: "seam", title: "Its ore is lost", rank: 43 },
   // On the King, a number for each Miner this Work fells.
   topples: { as: "tag", glyph: "topples", title: "Falls onto him", rank: 43, good: true, blow: true },
 };
@@ -255,6 +268,7 @@ const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   "digs-under": (foe) => `${foe}'s pick lies under this wall. It won't strike this turn.`,
   waits: (foe) => `${foe} waits over this block. It won't bite this turn.`,
   faces: (foe) => `${foe} faces this block. It won't roll this turn.`,
+  trodden: (foe) => `${foe} stands on this block. Nothing here fires or digs until he is felled.`,
   covers: (foe) => `${foe}'s shield is over this block. Nothing here does anything but dig.`,
   cracked: (foe) => `${foe} is under this block. It won't come up this turn.`,
   lies: () => "Any card can be laid here to break it. One that digs still fires. Any other does nothing.",
@@ -284,7 +298,7 @@ const TAG = { desk: { h: 38, glyph: 30, px: 28, pad: 7 }, phone: { h: 21, glyph:
 /** A card that does nothing, by a foe or a stone: its mark is a 0. */
 const zeroed = (s: Sign): boolean => s.kind === "stops" || s.kind === "breaks";
 /** The number a mark shows: the sign's own, what a blow loses by it, or that 0. */
-const numberOf = (s: Sign): number | string | null => (zeroed(s) ? 0 : s.n === undefined ? null : s.kind === "ring" ? `−${s.n}` : s.n);
+const numberOf = (s: Sign): number | string | null => (zeroed(s) ? 0 : s.n === undefined ? null : s.kind === "ring" || s.kind === "crumbles" ? `−${s.n}` : s.kind === "opens" ? `+${s.n}` : s.n);
 /** An Eel's shock along the row: its move's, or the last as it falls. */
 const isShock = (s: Sign): boolean => s.kind === "stretch" || s.kind === "runs";
 /** What a thing's mark shows where several blows of its kind land on it, two Hounds' bites on one wide card or two Eels' shock along one stretch: "2×16", as a foe's head writes it, or "16 + 18". */
@@ -469,6 +483,10 @@ export function tagBox(cell: Rect, on: "laid" | "stands" | "bare", phone: boolea
 /** The room the seam's count takes at the foot of a thing that stands on its face, on the desk. */
 const ORE_ROOM = 38;
 
+/** The part of a block's width left of a man who stands on it. */
+const BESIDE_MAN = .56;
+const manAt = (on: SignsOn, b: Bearer): boolean => b.width === 1 && on.block.get(b.at)?.some((s) => s.kind === "trodden" || s.kind === "steps") === true;
+
 /** The marks over the course: one a thing, one a bare block, the frost round the blocks it takes, and the line under a stretch. */
 export function SignMarks(props: { readonly on: SignsOn; readonly course: CourseBox; readonly bearers: readonly Bearer[]; readonly phone: boolean; readonly slides?: boolean; /** The things whose mark stands in the row of marks over them. */ readonly inRow?: ReadonlySet<number> }): ReactNode {
   const { on, course, phone } = props;
@@ -483,14 +501,15 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
   for (const b of props.bearers) {
     const worn = props.inRow?.has(b.uid) === true ? null : wornBy(on, b);
     const cell = cellAt(course, b.at, b.width);
-    if (worn !== null) tags.push({ key: `on-${b.uid}`, ...worn, r: tagBox(b.ore === true && !phone ? { ...cell, w: cell.w - ORE_ROOM } : cell, b.stands ? "stands" : "laid", phone) });
+    if (worn !== null) tags.push({ key: `on-${b.uid}`, ...worn, r: tagBox(b.ore === true && !phone ? { ...cell, w: cell.w - ORE_ROOM } : !phone && manAt(on, b) ? { ...cell, w: cell.w * BESIDE_MAN } : cell, b.stands ? "stands" : "laid", phone) });
   }
   for (const [at, signs] of on.block) {
     const sign = under.has(at) ? null : tagOf(signs);
     if (sign !== null) tags.push({ key: `block-${at}`, sign, n: blowsOf(sign, signs), r: tagBox(cellAt(course, at), "bare", phone) });
   }
   // 2026-12-22, as asked: what does nothing under a shield is dimmed before Work, with its 0 (`zeroed`).
-  const shields = new Set(on.range.flatMap((s) => (s.kind === "covers" ? [s.foe] : [])));
+  // And what a man of the King's stands on or will step onto (2026-12-23, as asked: "what lies there plainly stilled").
+  const shields = new Set([...on.range.flatMap((s) => (s.kind === "covers" ? [s.foe] : [])), ...[...on.block.values()].flat().flatMap((s) => (s.kind === "trodden" || s.kind === "steps" ? [s.foe] : []))]);
   const dimmed = props.bearers.filter((b) => on.card.get(b.uid)?.some((s) => s.kind === "stops" && shields.has(s.foe)) === true);
   return (
     <>

@@ -5,7 +5,7 @@
 // overtakes their replay.
 
 import { describe, expect, it } from "vitest";
-import type { AudioSound, Beat, CueTable, GameAudio, GameClient } from "../src/game.ts";
+import type { AudioSound, Beat, CueTable, GameAudio, GameClient, Speed } from "../src/game.ts";
 import { installAudio } from "../src/audio/install.ts";
 import { foldTail } from "../src/audio/player.ts";
 import type { DrawnBed } from "../src/audio/player.ts";
@@ -35,12 +35,13 @@ const struck: CueTable<TinyShape> = {
   },
 };
 
-function page(audio: GameAudio<TinyShape>, cues: CueTable<TinyShape> = tiny.cues, world = new RecordingWorld()) {
-  const { store, clock } = testStore({ game: { ...tiny, audio, cues } as GameClient<TinyShape>, speed: "normal" });
+function page(audio: GameAudio<TinyShape>, cues: CueTable<TinyShape> = tiny.cues, world = new RecordingWorld(), speed: Speed = "normal") {
+  const { store, clock } = testStore({ game: { ...tiny, audio, cues } as GameClient<TinyShape>, speed });
   let press: (() => void) | null = null;
   const player = installAudio(store, world, (fn) => ((press = fn), () => undefined))!;
-  const play = async (key: string) => {
+  const play = async (key: string, skips = 0) => {
     expect(store.press(key)).toBeNull();
+    for (let i = 0; i < skips; i++) store.skip();
     for (let i = 0; i < 60 && store.getSnapshot().shell.busy; i++) {
       clock.advance(50);
       world.now += 0.05;
@@ -66,6 +67,22 @@ describe("a sound a cue table asks for", () => {
     expect(blow).toMatchObject({ rate: 1.5, heard: true });
     expect(blow!.at - own!.at).toBeCloseTo(0.04, 5);
     expect(p.player.probe().log.find((l) => l.sound === "blow")).toMatchObject({ from: "beat", outcome: "played", rate: 1.5, gain: -6 });
+  });
+
+  // Regression (the lead of Moult, 2026-12-23): at Fast a sound laid behind a blow came as the next thing had begun.
+  it.each([
+    ["at Normal", "normal", 0, 40],
+    ["at Fast", "fast", 0, 20],
+    ["at Normal, hurried by a press", "normal", 1, 10],
+    ["at Fast, hurried by a press", "fast", 1, 5],
+  ] as const)("comes behind its cue by its delay as the replay plays: %s", async (_how, speed, skips, ms) => {
+    const p = page(table({ event: (e) => (e.e === "hit" ? "page" : null) }), struck, new RecordingWorld(), speed);
+    p.press();
+    await flush();
+    p.store.newRun("regular");
+    await p.play(p.hit(), skips);
+    const [[blow], [own]] = [takes(p.world, SOUNDS.blow), takes(p.world, SOUNDS.page)];
+    expect(1000 * (blow!.at - own!.at)).toBeCloseTo(ms, 5);
   });
 
   it("rings out when the next action overtakes its replay, for a game that asks so, and is cut for one that does not", async () => {
@@ -301,7 +318,7 @@ describe("the beds a page plays", () => {
 describe("a page that turns", () => {
   it("makes the sound its table gives the turn, and none before the first press", async () => {
     const turns: string[] = [];
-    const p = page(table({ page: (from, to) => (turns.push(`${from} ${to}`), { sound: "page" }) }));
+    const p = page(table({ page: (from, to, obs) => (turns.push(`${from} ${to}, ${obs === null ? "no run" : "a run"}`), { sound: "page" }) }));
     p.store.newRun("regular");
     await flush();
     expect(p.player.probe().log).toMatchObject([{ sound: "page", from: "page", outcome: "locked" }]);
@@ -309,14 +326,14 @@ describe("a page that turns", () => {
     await flush();
     p.store.toTitle();
     await flush();
-    expect(turns).toEqual(["title fight", "fight title"]);
+    expect(turns).toEqual(["title fight, a run", "fight title, no run"]);
     expect(takes(p.world, SOUNDS.page)).toHaveLength(1);
   });
 
   it("and so does what lies over it: a panel opened, turned and closed", async () => {
     const turns: string[] = [];
     let over: string | null = null;
-    const audio = table({ page: () => null, over: (from, to) => (turns.push(`${from} ${to}`), null) });
+    const audio = table({ page: () => null, over: (from, to, obs) => (turns.push(`${from} ${to}, ${obs === null ? "no run" : "a run"}`), null) });
     const world = new RecordingWorld();
     const { store } = testStore({ game: { ...tiny, audio, views: { ...tiny.views, over: () => (over === null ? null : { name: over, view: () => null }) } } as GameClient<TinyShape>, speed: "normal" });
     installAudio(store, world, () => () => undefined);
@@ -325,6 +342,6 @@ describe("a page that turns", () => {
       over = next;
       store.send({ kind: "drawer", drawer: null } as never);
     }
-    expect(turns).toEqual(["null scene:1", "scene:1 scene:2", "scene:2 null"]);
+    expect(turns).toEqual(["null scene:1, a run", "scene:1 scene:2, a run", "scene:2 null, a run"]);
   });
 });

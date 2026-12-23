@@ -1,8 +1,9 @@
 /// <reference lib="dom" />
 // What the plan page does in the reader's browser: he sets the way he means to go, stop by stop, and every chance on the
-// page follows it (odds.ts, which is written into the page before this file). The page is whole without it, with the
-// usual way's chances written in; nothing here fetches anything.
+// page follows it (odds.ts and met.ts, which are written into the page before this file). The page is whole without it,
+// with the usual way's chances written in; nothing here fetches anything.
 
+import { endsOf, metBy, metSays, onAverage, paidAlong, paidSays, said } from "./met.ts";
 import { alike, Odds, standsAt } from "./odds.ts";
 import type { Point } from "./odds.ts";
 import type { Route, RunPlan } from "./plan.ts";
@@ -69,10 +70,6 @@ function start(root: HTMLElement): void {
     return worked.get(by)!;
   }
 
-  const said = (p: number): string => {
-    const n = 100 * p;
-    return n <= 0 ? "0%" : n < 0.05 ? "<0.1%" : n < 10 ? `${n.toFixed(1).replace(/\.0$/, "")}%` : n > 99.4 && n < 100 ? ">99%" : `${Math.round(n)}%`;
-  };
   const stopName = (at: string): string => {
     const { kind, who } = standsAt(at);
     return who ?? stops.get(kind)?.name ?? kind;
@@ -93,6 +90,7 @@ function start(root: HTMLElement): void {
     root.querySelectorAll(".pl-row[aria-current]").forEach((r) => r.removeAttribute("aria-current"));
     row?.setAttribute("aria-current", "true");
     if (strip === null || p === null) return;
+    delete strip.dataset["old"];
     let at = 1; // The first point is what the run opens with.
     strip.replaceChildren(
       ...way.map((w, act) => {
@@ -156,33 +154,59 @@ function start(root: HTMLElement): void {
     );
   }
 
-  // The lists: each thing's chance by the end of each act.
+  // The lists: each thing's chance by the end of each act, and over a list how many a run meets of those he has found in it.
   let round = 0;
+  let typing: ReturnType<typeof setTimeout> | undefined;
+  /** What stands over the lists is of the way or the words before, and says so till it is worked out again. */
+  const past = (): void => all(".pl-met").forEach((m) => (m.dataset["old"] = ""));
   function paintLists(): void {
+    clearTimeout(typing);
     const mine = ++round;
     const rows = all<HTMLElement>(".pl-row[data-id]").filter((r) => group(r.dataset["id"]!) !== undefined);
-    // The rows in sight first, and the rest a few at a time, so that a press on the map answers at once.
-    const view = one(".pl-view:not([hidden])");
-    rows.sort((a, b) => Number(view?.contains(b) ?? false) - Number(view?.contains(a) ?? false));
-    const ends = way.reduce<number[]>((e, w) => [...e, (e.at(-1) ?? 0) + w.length], []);
+    // What he has found in the list he has open first, then the count over it, and the rest a few at a time, so that a
+    // press on the map answers at once.
+    const form = one<HTMLFormElement>(".pl-view:not([hidden]) .pl-find");
+    const found = form === null ? [] : rows.filter((r) => !r.hidden && r.parentElement!.id === form.dataset["for"]);
+    const first = new Set(found);
+    const jobs = [...found.map((r) => () => paintRow(r)), () => paintMet(form, found), ...rows.filter((r) => !first.has(r)).map((r) => () => paintRow(r)), sort];
     const some = (from: number): void => {
       if (mine !== round) return;
       const until = performance.now() + 24;
       let i = from;
-      for (; i < rows.length && performance.now() < until; i++) {
-        const p = points(rows[i]!.dataset["id"]!)!;
-        const sale = rows[i]!.dataset["sale"] !== undefined;
-        rows[i]!.querySelectorAll<HTMLElement>("[data-end]").forEach((cell) => {
-          const at = p[ends[Number(cell.dataset["end"])]!]!;
-          cell.textContent = said(seen || sale ? at.seen : at.free);
-        });
-        // Likeliest first, those only sold stand after all he may be given, by how often he sees them.
-        rows[i]!.dataset["odds"] = String(seen ? p.at(-1)!.seen : sale ? p.at(-1)!.seen - 1 : p.at(-1)!.free);
-      }
-      if (i < rows.length) setTimeout(some, 0, i);
-      else sort();
+      for (; i < jobs.length && performance.now() < until; i++) jobs[i]!();
+      if (i < jobs.length) setTimeout(some, 0, i);
     };
     some(0);
+  }
+  const onSale = (row: HTMLElement): boolean => row.dataset["sale"] !== undefined;
+  function paintRow(row: HTMLElement): void {
+    const p = points(row.dataset["id"]!)!;
+    const ends = endsOf(way);
+    row.querySelectorAll<HTMLElement>("[data-end]").forEach((cell) => {
+      const at = p[ends[Number(cell.dataset["end"])]!]!;
+      cell.textContent = said(seen || onSale(row) ? at.seen : at.free);
+    });
+    // Likeliest first, those only sold stand after all he may be given, by how often he sees them.
+    row.dataset["odds"] = String(seen ? p.at(-1)!.seen : onSale(row) ? p.at(-1)!.seen - 1 : p.at(-1)!.free);
+  }
+
+  // Those found are one group, worked out for the last words he searched and the last way he set.
+  let together = { ids: "", odds: null as Odds | null, way: null as Way | null, points: [] as readonly Point[] };
+  function paintMet(form: HTMLFormElement | null, found: readonly HTMLElement[]): void {
+    const table = form?.querySelector<HTMLElement>(".pl-met") ?? null;
+    if (table === null) return;
+    table.hidden = found.length < 2;
+    delete table.dataset["old"];
+    if (table.hidden) return;
+    const of = found.map((r) => r.dataset["id"]!);
+    const ids = [...of].sort().join(" ");
+    if (together.odds === null || together.ids !== ids) together = { ids, odds: new Odds(plan, of), way: null, points: [] };
+    if (together.way !== way) together = { ...together, way, points: together.odds!.along(way) };
+    const by = seen || found.every(onSale) ? "seen" : "free";
+    const met = metBy(way, of.map((id) => points(id)!), together.points, by);
+    table.querySelector("[data-met=mean] th")!.textContent = metSays(by);
+    table.querySelectorAll("[data-met=mean] td").forEach((td, i) => (td.textContent = onAverage(met[i]!.n)));
+    table.querySelectorAll("[data-met=any] td").forEach((td, i) => (td.textContent = said(met[i]!.any)));
   }
 
   // The map: the way's stops ringed, and how many of each kind it passes.
@@ -195,18 +219,31 @@ function start(root: HTMLElement): void {
     for (const s of way.flat()) passed.set(standsAt(s).kind, (passed.get(standsAt(s).kind) ?? 0) + 1);
     const sum = one(".pl-sum");
     if (sum !== null) sum.textContent = [...plan.stops.filter((s) => passed.has(s.id)).map((s) => `${s.name} ${passed.get(s.id)}`)].join(" · ");
+    const paid = one(".pl-paid");
+    if (paid !== null) paid.textContent = paidSays(paidAlong(plan, way));
     all<HTMLButtonElement>("[data-way]").forEach((b) => b.setAttribute("aria-pressed", String(JSON.stringify(named(b.dataset["way"]!)) === JSON.stringify(way))));
   }
   /** The way of this name through every act; an act that has none of that name is gone through the usual way. */
   const named = (name: string): Way => plan.acts.map((a) => [...(a.ways.find((w) => w.name === name) ?? a.ways[0])!.stops]);
 
+  let asked = 0;
   function go(next: Way): void {
     way = next;
     worked = new Map();
+    past();
     keep();
     paintMap();
-    paintStrip();
-    paintLists();
+    if (strip !== null) strip.dataset["old"] = "";
+    // The ring goes to the stop he pressed before the chances of the new way are worked out, which holds the page while a
+    // plan that keeps places counts its runs. Regression (2026-12-23): Pelagic's map stood still for 0.6 seconds.
+    const mine = ++asked;
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        if (mine !== asked) return;
+        paintStrip();
+        paintLists();
+      }),
+    );
   }
   root.addEventListener("click", (e) => {
     const at = e.target as HTMLElement;
@@ -235,6 +272,7 @@ function start(root: HTMLElement): void {
     const count = at.closest<HTMLButtonElement>("[data-count]");
     if (count !== null) {
       seen = count.dataset["count"] === "seen";
+      past();
       return paint();
     }
     const row = at.closest<HTMLElement>(".pl-row[data-id]");
@@ -260,6 +298,7 @@ function start(root: HTMLElement): void {
       // A page opened from disk may not be let to.
     }
     root.dataset["on"] = id;
+    paintLists();
   }
 
   // The lists' own row: words to find, a rarity, an order.
@@ -285,7 +324,14 @@ function start(root: HTMLElement): void {
   }
   for (const form of all<HTMLFormElement>(".pl-find")) {
     form.addEventListener("submit", (e) => e.preventDefault());
-    form.addEventListener("input", () => (find(form), sort()));
+    form.addEventListener("input", () => {
+      find(form);
+      sort();
+      past();
+      // How many of them a run meets follows once he has stopped typing for a moment.
+      clearTimeout(typing);
+      typing = setTimeout(paintLists, 200);
+    });
     find(form);
   }
   const type = one<HTMLInputElement>(".pl-type");

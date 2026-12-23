@@ -178,6 +178,19 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "How much health does a wall have when it stands again?",
       ],
     },
+    {
+      id: "two-folds",
+      q: "Do two Raise the Folds add up?",
+      a: "Yes. A card laid beside a wall gives it what both Folds give, and both ring. Neither counts the other: each counts only your walls that are no Fold.",
+      also: [
+        "Does Raise the Fold stack?",
+        "Do Folds stack?",
+        "Does Raise the Fold count another Fold?",
+        "Is a second Raise the Fold worth it?",
+        "Why does my Fold count too few walls?",
+        "Why does it say one other wall stands when I have three walls?",
+      ],
+    },
   ],
   "t:stays-on-its-block": [
     {
@@ -345,7 +358,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "stop-what-comes",
       q: "Can I stop what the noise wakes?",
-      a: "Yes, before it wakes: a Hush in the same Work can hold the noise under the mark, and it sleeps on. Once it is up, a Hush is too late. Brace the Door in that Work puts its first blow off a turn. What the winning Work wakes waits with the act's boss.",
+      a: "Yes, before it wakes. Dig less, or lay a Hush in the same Work, so that the noise stays under the last wave by the seam, and it sleeps on. Before each Work its hollow says whether it sleeps, stirs or wakes. Once it is up, a Hush is too late. Brace the Door in that Work puts its first blow off a turn. What the winning Work wakes waits with the act's boss.",
       also: [
         "How do I stop what the noise woke?",
         "How do I stop a new monster coming in?",
@@ -353,6 +366,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "Can I cancel an arrival?",
         "What if I win before it gets here?",
         "Can I keep it asleep?",
+        "What does it mean that it stirs?",
+        "What are the waves by the seam?",
       ],
     },
   ],
@@ -444,7 +459,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "dig-on-pays",
       q: "What does digging on after a fight do?",
-      a: "It gives you ore, and gives health to whoever waits with the act's boss. The button shows both before you press: the ore, and who will wait there, with the health it comes with. Each dig of an act gives that one more health than the dig before. It steps in front of the boss on turn 2.",
+      a: "It gives you ore, and gives health to whoever waits with the act's boss. The button shows both before you press: the ore, and who will wait there, with the health it comes with. The louder the fight was, the more health a dig gives, and each dig there is louder than the one before. It steps in front of the boss on turn 2.",
       also: [
         "Should I dig on after a fight?",
         "What does Dig on do?",

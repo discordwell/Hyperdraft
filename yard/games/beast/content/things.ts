@@ -39,10 +39,12 @@ export type Thing = {
   /** What it does where its room has it wait on turn one (`windUp`): the name of the turn it winds up, and of the blow after it. */
   readonly winds?: readonly [name: string, blow: string];
   /**
-   * It waits turn one out and then keeps its own order (`waitIds`): true for one that hides in some room, by the name it
-   * winds up with (`winds`); a name of its own for one that does so in every room (SCP-173).
+   * It can wait turn one out and then keep its own order (`waitIds`), where a room has it: true for one that hides in some
+   * room, by the name it winds up with (`winds`); a name of its own for one that never winds up.
    */
   readonly waits?: true | string;
+  /** It waits so in every room (SCP-173). */
+  readonly late?: true;
   /** A room has it strike a turn after the thing before it, so it winds up for two turns (`windUpIds` `long`). */
   readonly long?: true;
   readonly role: "regular" | "elite" | "boss";
@@ -59,11 +61,11 @@ const move = (name: string, how: HowDone, hit: number, times = 1, cage?: Move["c
 export const THINGS: Readonly<Record<ThingKey, Thing>> = {
   moth: { name: "Hall Moth", role: "regular", nerve: 8, push: 4, cls: "safe", moves: [move("Batter", "fist", 4), move("Dive at the Light", "fist", 6)], winds: ["Circle the Light", "Drop from the Ceiling"] },
   // What it asks is in mechanics/cage/foes/chair.ts (2026-12-22).
-  chair: { name: "Office Chair", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Roll Into", "club", 5), move("Swivel", "club", 5)], winds: ["Roll Back", "Roll Right Over You"], waits: true },
+  chair: { name: "Office Chair", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Roll Into", "club", 5), move("Swivel", "club", 5)], winds: ["Turn to Face You", "Roll Up Behind You"], waits: true },
   guard: { name: "Night Guard", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [move("Baton", "club", 6), move("Throw the Net", "reach", 9)], winds: ["Roll Up His Sleeves", "Baton and Net"], long: true },
   hands: { name: "Drain Hands", role: "regular", nerve: 10, push: 4, cls: "euclid", moves: [move("Grab", "reach", 3, 2), move("Pull Under", "reach", 7)], winds: ["Feel for You", "Grab and Pull"], long: true },
   // Its push is low for what his cards add to it (mechanics/cage/foes/rats.ts; 2026-12-22).
-  rats: { name: "Rat Swarm", role: "regular", nerve: 19, push: 2, cls: "euclid", moves: [move("Swarm", "bite", 3, 3), move("Gnaw", "bite", 5)] },
+  rats: { name: "Rat Swarm", role: "regular", nerve: 19, push: 2, cls: "euclid", moves: [move("Swarm", "bite", 3, 3), move("Gnaw", "bite", 5)], waits: "Come Out of the Walls" },
   eyes: { name: "The Thing with a Thousand Eyes", role: "elite", nerve: 29, push: 11, cls: "keter", moves: [move("Stare", "reach", 8), move("Blink", "reach", 5), move("Glare", "reach", 11)] },
   monitor: { name: "The Hall Monitor", role: "elite", nerve: 34, push: 13, cls: "keter", moves: [move("Patrol", "fist", 11), move("Hall Pass", "fist", 6), move("Detention", "fist", 14)] },
   grey: {

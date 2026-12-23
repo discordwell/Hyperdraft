@@ -16,9 +16,11 @@ import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import type { MothObs, Shape } from "../engine.tsx";
 import { costSaid, costSays, endTurnKey, wickSaid } from "../fight.tsx";
 import { WICK_TUNING, wickOf } from "../../mechanics/wick.ts";
-import { HandFull, LostCard, keeps, lostToDark, numbers, stakeTip, stakes } from "../lantern.tsx";
-import { Loss, outcomeOf } from "../outcome.tsx";
+import { HandFull, LostCard, lostToDark, numbers, stakeOf, stakeTip } from "../lantern.tsx";
+import type { Outcome } from "../outcome.tsx";
+import { Loss, outcomeOf, wonBy } from "../outcome.tsx";
 import { HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, marksOf, presentedHand } from "../table.tsx";
+import { lockOn, lockedLine } from "../locks.tsx";
 import type { HandCard } from "../table.tsx";
 import { Column, PhonePlate, rowsOf, setRows } from "./figure.tsx";
 import { HandCardButton } from "./hand.tsx";
@@ -68,15 +70,14 @@ function Piles({ held, l }: { readonly held: NonNullable<ReturnType<typeof prese
   );
 }
 
-/** What winning now would do to the lantern. Nothing for one that is never lit. */
-function Stake({ o, enc, l }: { readonly o: MothObs; readonly enc: Encounter; readonly l: PhoneFight }) {
-  const wick = wickOf(enc), won = wick?.won ?? null, on = numbers(wick?.ones ?? [1]);
-  const tip = useTip(stakeTip(wick, on));
-  if (won === null || wick === null) return null;
-  const kept = keeps(won);
+/** What winning now, or by the card held, would do to the lantern. Nothing for one that is never lit. */
+function Stake({ o, enc, l, would }: { readonly o: MothObs; readonly enc: Encounter; readonly l: PhoneFight; readonly would: Outcome["won"] }) {
+  const wick = wickOf(enc), stake = stakeOf(wick, would, o.lantern), tip = useTip(stakeTip(wick));
+  if (stake === null) return null;
+  const { kept, turns, lines } = stake;
   return (
-    <span {...tip} data-region="lantern" data-lit={kept ? "" : undefined} className="ph-stake display" style={at(l.lantern)}>
-      {stakes(wick, won, o.lantern, on).map(({ says, glyph, now }, i) => (
+    <span {...tip} data-region="lantern" data-lit={kept ? "" : undefined} className="ph-stake display" style={{ ...at(l.lantern), ...(turns ? { ...AIMED_LOOK, borderRadius: 8 } : {}) }}>
+      {lines.map(({ says, glyph, now }, i) => (
         <span key={says} data-now={now ? "" : undefined}>
           {i === 0 && <Glyph name={kept ? "lantern" : "lantern-out"} size={16} />}
           {says}
@@ -88,7 +89,7 @@ function Stake({ o, enc, l }: { readonly o: MothObs; readonly enc: Encounter; re
 }
 
 function EndTurn({ o, enc, action, l }: { readonly o: MothObs; readonly enc: Encounter; readonly action: ActionKey | null; readonly l: PhoneFight }) {
-  const cost = costSaid(o.turnEnd ?? { hits: enc.incoming.afterBlock, bleeds: 0 }, o.run.hp, enc.incoming.unknown.length > 0);
+  const cost = costSaid(o.turnEnd ?? { lost: enc.incoming.lost, falls: enc.incoming.lost >= o.run.hp, hits: enc.incoming.afterBlock, bleeds: 0 }, o.run.hp, enc.incoming.unknown.length > 0);
   const rule = wickOf(enc);
   const ones = rule?.ones ?? [1];
   const wick = wickSaid(rule, enc);
@@ -150,6 +151,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
   const hp = m.view?.hp ?? o.run.hp;
   // What the card held would do, before it is let go of: where it is dragged now, or on everyone once lifted if it needs no foe.
   const tried = outcomeOf(m.obs, dragged !== null ? playAt(goes, onPip(goes, over)) : onSea);
+  const takesOf = (uid: number): ActionKey | null => aimed.find((x) => x.target === uid)?.key ?? null;
 
   const act = (key: ActionKey) => {
     setRead(null);
@@ -180,13 +182,13 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
     });
   };
 
-  const lost = lostToDark(o, enc, wickOf(enc)), slots = l.slots(hand.hand.length + (lost ? 1 : 0));
+  const lost = lostToDark(enc, wickOf(enc)), slots = l.slots(hand.hand.length + (lost ? 1 : 0));
   // With Names on an intent's names are a second line: it stands no higher, and lies a little over the foe's head.
   const intentsFrom = m.shell.settings.labels ? l.bar.h + 38 : 0;
   const hero = heroPlate(o, enc, v, hp);
   const set = setRows(enc);
   const sea = { ...l.stage, x: l.stage.x + 4, w: l.stage.w - 8 };
-  const ask = held === null ? null : choice !== null ? null : goes.length === 0 ? "It can't be played now" : goes.some((x) => x.target === null) ? "Tap the sea to play it" : "Tap a foe";
+  const ask = held === null ? null : choice !== null ? null : goes.length === 0 ? lockedLine(lockOn(m, held.uid)) ?? "It can't be played now" : goes.some((x) => x.target === null) ? "Tap the sea to play it" : "Tap a foe";
   return (
     <div data-region="fight" className="ph" data-dragging={dragged === null ? undefined : ""} style={{ position: "absolute", inset: 0, ...scaled(box) }}>
       <div aria-hidden="true" className="ph-shade" style={{ top: l.bandTop - 26 }} />
@@ -204,7 +206,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
         const plate = e === undefined ? hero : enemyPlate(e, v, enc.intentsHidden, marksOf(o, e.uid));
         const f = l.figures.find((x) => x.id === id)!;
         const name = e?.name ?? "Pip";
-        const takes = e === undefined ? null : (aimed.find((x) => x.target === e.uid)?.key ?? null);
+        const takes = e === undefined ? null : takesOf(e.uid);
         const would = tried ?? (e === undefined ? null : outcomeOf(m.obs, takes));
         const taken = e === undefined ? null : would?.foes[e.uid];
         const next = e === undefined ? null : would?.next[e.uid];
@@ -215,7 +217,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
             {e !== undefined && <div data-drop={id} aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />}
             {e !== undefined && <IntentRow figure={id} intent={then} u={0.86} joined={NO_PRESS} named style={{ ...(turns ? { ...AIMED_LOOK, borderRadius: 8 } : {}), position: "absolute", left: f.intent.x, top: Math.max(f.intent.y, intentsFrom), transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", pointerEvents: "none", minHeight: 0, margin: 0 }} />}
             <PhonePlate plate={plate} name={name} rect={f.plate} more={id !== HERO ? null : <SetChips habits={enc.habits.length} next={enc.nextTurn.length} />} />
-            {id === HERO ? <Loss at={{ ...f, plate: { ...f.plate, x: f.plate.x + f.plate.w * 0.3, y: f.plate.y + 28 } }} n={tried?.you ?? 0} /> : taken != null && <Loss at={dragged === null ? f : { ...f, plate: { ...f.plate, y: f.intent.y + OVER_THUMB } }} n={taken.lost} falls={taken.falls} />}
+            {id === HERO ? <Loss at={{ ...f, plate: { ...f.plate, x: f.plate.x + f.plate.w * 0.3, y: f.plate.y + 28 } }} lost={tried === null || tried.you === 0 ? null : tried.you} /> : taken != null && <Loss at={dragged === null ? f : { ...f, plate: { ...f.plate, y: f.intent.y + OVER_THUMB } }} {...taken} />}
             <Column figure={id} name={name} line={`Health ${plate.hp} of ${plate.maxHp}.`} rows={id === HERO ? [...rowsOf(plate), ...set] : rowsOf(plate)} rect={r} plays={takes ?? onSea} ringed={e !== undefined && goes.some((x) => x.target === e.uid)} over={id === HERO ? "foes" : enemies.length === 1 ? "pip and more" : "pip"} />
           </div>
         );
@@ -236,18 +238,19 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
                 lifted={held?.uid === h.uid}
                 live={choice === null ? h.playable : chosen(h.uid) !== null}
                 says={costSays(h.cost, plays, enc)}
+                lock={lockOn(m, h.uid)}
                 onPick={() => pick(h.uid)}
                 onDrag={plays.length > 0 ? drag(h.uid) : undefined}
               />
             );
           })}
-          {lost && <LostCard rect={slots.at(-1)!} small />}
+          {lost && <LostCard rect={slots.at(-1)!} over={slots.length} small />}
         </div>
-        <HandFull hand={hand.hand.length} x={l.energy.x + l.energy.w / 2} y={l.piles.y + 8} small />
+        <HandFull hand={hand.hand.length} x={l.energy.x + l.energy.w / 2} y={l.piles.y + 5} small />
         <UndoButton style={at(l.undo)} />
         {choice === null ? (
           <>
-            <Stake o={o} enc={enc} l={l} />
+            <Stake o={o} enc={enc} l={l} would={wonBy(tried !== null ? [tried] : enemies.map((e) => outcomeOf(m.obs, takesOf(e.uid))))} />
             <EndTurn o={o} enc={enc} action={endTurnKey(m.legal)} l={l} />
           </>
         ) : (

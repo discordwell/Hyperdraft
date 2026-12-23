@@ -31,7 +31,7 @@ import { double, hit, hurt, pump, strikeNow } from "./strike.ts";
 
 // ---- what a line hands a verb -------------------------------------------------------------------------------------------
 
-type Any = Body | CardRef | "kins" | "foes" | "everything" | null | undefined;
+type Any = Body | CardRef | "kins" | "foes" | "followers" | null | undefined;
 const mine = (x: Any): Follower | null => (isFollower(x) ? x : null);
 const foe = (x: Any): EnemyState | null => (isFoe(x) ? x : null);
 /** The card a thing is: its own number, or that of the card a follower came from. */
@@ -115,7 +115,7 @@ export const NAMES: Readonly<Record<string, Name>> = {
   newest: now((c) => c.s.followers.reduce<Follower | null>((a, f) => (a === null || f.joined > a.joined ? f : a), null)),
   hunter: now((c) => hunterOf(c.es)),
   lastblow: now((c) => me(c) !== null && c.s.flags[LAST_BLOW] === me(c)!.id),
-  all: now(() => MOST_AT_ONCE), kins: word("kins"), foes: word("foes"), everything: word("everything"), now: word("now"), fight: word("fight"),
+  all: now(() => MOST_AT_ONCE), kins: word("kins"), foes: word("foes"), followers: word("followers"), now: word("now"), fight: word("fight"),
   // Of the event, and of what she named.
   me: now((c) => c.me), it: now((c) => c.it), sub: now((c) => c.sub ?? c.it), foe: now((c) => c.foe),
   host: now((c) => (me(c) === null ? null : hostOf(c.s, me(c)!))),
@@ -306,7 +306,9 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   takeit: v("kin", 1, (c, x) => void (isFoe(x) && turnKin(c.es, c.s, x, c.cause))),
   takecard: v("kin keep", 1, (c, x, keep) => {
     const uid = isFoe(x) ? kinCard(c, x, keep ? "run" : "encounter") : null;
-    if (uid !== null) moveCard(c.es, c.s, uid, "hand", c.cause);
+    if (uid === null) return;
+    moveCard(c.es, c.s, uid, "hand", c.cause);
+    tell(c.es, c.s, FALL_EV.back, 1, { who: { c: uid }, foe: { e: Number((x as EnemyState).uid) }, cause: c.cause });
   }),
   // ---- off the floor
   sink: v("b", 1, (c, b) => void (isFollower(b) && sink(c.es, c.s, topOf(c.s, b), c.cause))),
@@ -427,10 +429,10 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   hurt: v("b n", 2, (c, b, n) => void (isFollower(b) && hurt(c.es, c.s, b, whole(n), c.cause))),
   sting: v("x n", 2, (c, x, n) => {
     const by = c.foe === null ? undefined : { e: c.foe.uid as number };
-    if (x === "foes" || x === "everything" || x === "kins") {
+    if (x === "followers") for (const f of [...c.s.followers]) sting(c.es, c.s, f, whole(n), c.cause);
+    else if (x === "foes" || x === "kins") {
       if (x !== "kins" && hunterOf(c.es) !== null) sting(c.es, c.s, hunterOf(c.es)!.uid, whole(n), c.cause);
       for (const e of kinOf(c.es)) sting(c.es, c.s, e.uid, whole(n), c.cause);
-      if (x === "everything") for (const f of [...c.s.followers]) sting(c.es, c.s, f, whole(n), c.cause);
     } else if (isFoe(x)) sting(c.es, c.s, x.uid, whole(n), c.cause);
     else if (isFollower(x)) sting(c.es, c.s, x, whole(n), c.cause, by);
   }),
@@ -516,7 +518,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   regain_more: v("n", 1, (c, n) => {
     for (let i = 0; i < whole(n); i++) takeBack(c, dearestSpent(c)?.uid ?? null);
   }),
-  regaintrick: v("", 0, (c) => takeBack(c, dearest(c.es, spentOf(c.es, c.s), "trick"))),
+  regaintrick: v("", 0, (c) => takeBack(c, dearest(c.es, spentOf(c.es, c.s).filter((uid) => c.s.flags[`${INKED}${uid}`] !== 1), "trick"))),
   alltricks: v("free", 0, (c, free) => {
     for (const uid of [...spentOf(c.es, c.s)]) if (kindOf(c.es, uid) === "trick") takeBack(c, uid);
     if (!free) return;
@@ -563,7 +565,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   }),
   sail: v("x", 1, (c, x) => {
     const uid = cardIn(x);
-    if (uid !== null) c.s.flags[`${SAILS}${uid}`] = 1;
+    if (uid !== null && !Object.keys(c.s.flags).some((k) => k.startsWith(SAILS))) c.s.flags[`${SAILS}${uid}`] = 1;
   }),
   // ---- sources and mana
   mana: v("n colour", 1, (c, n, colour) => gain(c.es, c.s, Math.min(whole(n), 999), c.cause, colour as Colour | undefined)),
@@ -628,14 +630,16 @@ export const VERBS: Readonly<Record<string, Verb>> = {
 };
 
 /** A cost taken off that leaves nothing to pay. */
-const FREE = 99;
+export const FREE = 99;
 /** How often she has played a card this fight that counts it (Jet), by its number: play.ts counts, once the play is over. */
 export const PLAYED = "played ";
+/** The flag of a card that went into this turn's ink, by its uid. */
+export const INKED = "turn.inkof ";
 /** The next trick that costs mana costs nothing (Everything She Knows). */
 export const NEXT_FREE = "nextfree";
 /** Mana more each turn, for the fight (Grave Goods). */
 export const MORE_MANA = "moremana";
-/** A card that comes back to her hand as her next turn starts, for 1 less, by its number (Torn Sail). */
+/** The one card that comes back to her hand as her next turn starts and costs nothing that turn, by its number (Torn Sail). */
 export const SAILS = "sail ";
 /** What a card has grown for the rest of the run (Greenland Shark), and for the next fight it joins (Whale Tooth), by its number: the run takes both as the fight closes (state.ts `wonGrowth`). */
 export const RUN_GROW = "rungrow ";

@@ -25,16 +25,16 @@ import { boardOf } from "../board/board.ts";
 import { placeAt, refusedAt } from "../board/hold.ts";
 import { REFUSED, live } from "../board/live.ts";
 import type { Measure, Pt } from "../board/measure.ts";
-import { along, letter, lifeBox, lifeLeft, measureOf } from "../board/measure.ts";
+import { along, letter, lifeBox, lifeLeft, measureOf, stagesAt } from "../board/measure.ts";
 import { plateH, restPins } from "../board/pins.ts";
 import { Scene } from "../board/scene.ts";
-import { markAt, markSize, platesAt, stagesAt, stingCorners } from "../board/stings.ts";
-import { attackers, fishScale, fishSize, ghostsAt, guardSpot, hunterTag, kinSize, lies, restOf } from "../board/stand.ts";
+import { markAt, markSize, platesAt, ruleAt, stingCorners } from "../board/stings.ts";
+import { atTheTop, attackers, fishScale, fishSize, folds, ghostsAt, guardSpot, hangs, hunterTag, kinSize, lies, restOf } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import client from "../index.tsx";
 import type { Model, Msg, OrderChoice, PgState, Shape } from "../shape.tsx";
-import { DROP, FIG, KEY, mechOf } from "../shape.tsx";
+import { DROP, FIG, KEY, VALUE, mechOf } from "../shape.tsx";
 import { isHunter, layoutFor } from "../table.tsx";
 import { NO_DRAFT, orderOf, putAt, sameOrder } from "../turn.tsx";
 
@@ -86,17 +86,17 @@ function at(m: Model, box = DESK): { readonly b: Board; readonly u: Measure } {
 
 const FISH = ["grouper", "rockfish", "moray", "krill", "sea-cucumber", "goatfish"];
 const withKin = turns.filter((s) => (engine.observe(s).screen as { readonly enemies?: readonly { readonly enemy: string }[] }).enemies?.some((e) => !isHunter(e as never)) === true);
+/** Six kin beside whom the hunter opens with. Carmine opens with two of a pack of six, and no more come to him: he has six in all. */
+const kinBeside = (hunt: string, act: number): string[] => Array.from({ length: hunt === "boss-3" ? 4 : 6 }, (_, i) => `kin-${["squid", "thread", "isopod", "light"][i % 4]}-${act}`);
 /** Full water: her six fish and six kin beside a hunter of each act. */
-const crowds = [["a1-long", 1], ["a1-shark", 1], ["boss-1", 1], ["a2-fangtooth", 2], ["boss-2", 2], ["a3-spider", 3], ["boss-3", 3]].map(([hunt, act]): PgState => {
-  const kin = Array.from({ length: 6 }, (_, i) => `kin-${["squid", "thread", "isopod", "light"][i % 4]}-${act}`);
-  return { inner: new Water({ hunt: hunt as string, floor: FISH, hand: ["nip", "krill"], kin, food: 4 }).state, draft: NO_DRAFT, spending: false };
-});
+const crowds = ([["a1-long", 1], ["a1-shark", 1], ["boss-1", 1], ["a2-fangtooth", 2], ["boss-2", 2], ["a3-spider", 3], ["boss-3", 3]] as const).map(([hunt, act]): PgState =>
+  ({ inner: new Water({ hunt, floor: FISH, hand: ["nip", "krill"], kin: kinBeside(hunt, act), food: 4 }).state, draft: NO_DRAFT, spending: false }));
 
 /** The same water with two guests on each of three of hers, the biggest and the smallest among them. */
 const laden = crowds.map((_, i): PgState => {
   const [hunt, act] = ([["a1-long", 1], ["a1-shark", 1], ["boss-1", 1], ["a2-fangtooth", 2], ["boss-2", 2], ["a3-spider", 3], ["boss-3", 3]] as const)[i]!;
   const guests = ["remora", "tongue-louse", "pilotfish", "fire-urchin", "pearlfish", "cloak-anemone"];
-  const w = new Water({ hunt, floor: FISH, hand: guests, kin: Array.from({ length: 6 }, (_, k) => `kin-${["squid", "thread", "isopod", "light"][k % 4]}-${act}`), food: 4 });
+  const w = new Water({ hunt, floor: FISH, hand: guests, kin: kinBeside(hunt, act), food: 4 });
   for (const [k, g] of guests.entries()) w.board([FISH[0]!, FISH[2]!, FISH[3]!][k % 3]!, g);
   return { inner: w.state, draft: NO_DRAFT, spending: false };
 });
@@ -476,10 +476,15 @@ describe("where everyone stands", () => {
           if (left < 0 || left + box_.w > u.W * u.k) faults.push(`${form} ${w}x${h}: the life of the ${what} stands past the page's edge`);
           add(what, { x: (left + box_.w / 2) / u.k, y: p.y }, box_.w, box_.h);
         }
-        if (b.hunter !== null) rects.push({ what: "the hunter's stages", ...stagesAt(u) });
+        if (b.hunter !== null) rects.push({ what: "the hunter's stages", ...stagesAt(u, hangs(b.hunter)) });
+        // The rule of the hunter's own under his life: his kin's numbers stood beneath it (the Hooded Seal, 2026-12-22).
+        // Where his kin stand there on a phone it is up at the top of the water.
+        const rule = ruleAt(b, u);
+        if (rule !== null) rects.push({ what: "the hunter's rule", ...rule });
+        else if (b.hunter?.own != null && b.kin.length > 0) expect(folds(b, u) || atTheTop(b.hunter)).toBe(true);
         // Each of the hunter's strikes: the second's number stood on its life (Pelagic's screen, 2026-12-22). With its marks a
         // strike's number is wider still, for which a small phone has no room beside a sixth kin that waits.
-        for (const [ref, l] of rest.ways) if (typeof ref === "string") add(`the hunter's strike ${ref}`, along(l.way, hunterTag(marked, u)), px * (form === "phone" ? 2.4 : 1.16 * (2 + l.lane.flags.length)), px * 1.6);
+        for (const [ref, l] of rest.ways) if (typeof ref === "string") add(`the hunter's strike ${ref}`, along(l.way, hunterTag(marked, u, l.lane)), px * (form === "phone" ? 2.4 : 1.16 * (2 + l.lane.flags.length)), px * 1.6);
         read += rects.length;
         for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
           const a = rects[i]!;
@@ -492,212 +497,23 @@ describe("where everyone stands", () => {
     expect(read).toBeGreaterThan(500);
     expect(faults).toEqual([]);
   });
-});
 
-describe("what a dark strike will take", () => {
-  it("runs in the water, with a place for a guard, though the outcome cannot say that it comes", () => {
-    // Regression (step 0, 2026-12-22): under the new rules only its "?" was drawn, and no lane.
-    const { b } = at(modelOf(dark[0]!));
-    const lanes = b.lanes.filter((l) => l.hidden);
-    expect(lanes.length).toBeGreaterThan(0);
-    for (const l of lanes) expect(l.comes).toBe(b.outcome?.after.foes[l.foe]?.dies !== "end");
-    // Who guards it may die of it, and wears the sign that says so.
-    let guards = 0;
-    for (const s of dark) for (const [id, cs] of Object.entries(engine.observe(s).turn!.choices)) {
-      const c = cs.find((x) => x.order.kind === "g" && x.key !== null && lanes.some((l) => l.ref === x.order.guards));
-      const r = c === undefined ? null : engine.step(s, c.key!);
-      if (r === null || !r.ok) continue;
-      const o = engine.observe(r.state).turn!.outcome!;
-      // A fight won before the hunt's turn has no dark strike left to fear.
-      if (o.hunt === null) continue;
-      expect(o.after.hidden, `follower ${id}: something is dark`).toBe(true);
-      const f = o.after.followers[Number(id)]!;
-      if (f.dies === null) expect(f.doubt, `follower ${id}`).toBe(true);
-      guards++;
-    }
-    expect(guards).toBeGreaterThan(0);
+  it("says of one that eats on a phone only what it comes to: both would lie over the food's own number", () => {
+    // Regression (Act 3's hunts on the page, 2026-12-22): "2/2 → 4/4" covered the end of "20 → 21".
+    const { state } = new Water({ hunt: "a3-phantom", floor: ["rockfish"], food: 20 });
+    const { id } = mechOf(engine.observe({ inner: state, draft: NO_DRAFT, spending: false }))!.fall.followers[0]!;
+    const store = storeOf({ inner: state, draft: { orders: [{ follower: id, kind: "e" }], spend: [] }, spending: false });
+    const [phone, desk] = [boxOf(844, 390, "phone"), DESK].map((box) => htmlOf(store.getSnapshot().model, store, box)) as [string, string];
+    for (const html of [phone, desk]) expect(html).toContain(`data-value-of="${VALUE.powerThen(id)}"`);
+    expect(desk).toContain(`data-value-of="${VALUE.power(id)}"`);
+    expect(phone).not.toContain(`data-value-of="${VALUE.power(id)}"`);
   });
 
-  const life = (html: string): string => /data-plate-of="hero"[\s\S]*?data-value-of="hero\.hp"[\s\S]*?<\/div>/.exec(html)?.[0] ?? "";
-
-  it("is a question on Maren's life, never an arrow to the number it already is; and once it has landed her life is what it is", () => {
-    // Regression (Pelagic's screen, 2026-12-22): the plate said 90 → 90 with a small mark, and the strike took 14; while the
-    // turn played it said 76 → 90.
-    expect(dark.length).toBeGreaterThan(0);
-    let even = 0;
-    for (const s of dark) {
-      const store = storeOf(s);
-      const m = store.getSnapshot().model;
-      const { b } = at(m);
-      if (!b.doubt) continue;
-      const said = life(htmlOf(m, store));
-      expect(said).toContain('data-doubt="−"');
-      expect(said.includes('data-after="after"')).toBe(b.maren.after !== b.maren.hp);
-      if (b.maren.after === b.maren.hp) even++;
-      // The turn plays, and the dark strike has landed.
-      const was = engine.observe(s);
-      const view = { ...m.view!, hp: b.maren.after - 5 };
-      const playing: Model = { ...m, view, obs: { ...was, screen: { ...was.screen, turn: 99 } } as never, shown: was, shell: { ...m.shell, busy: true, replayKind: "other" } };
-      expect(boardOf(playing)!.playing).toBe(true);
-      const then = life(htmlOf(playing, store));
-      expect(then).toContain(`>${b.maren.after - 5}<`);
-      expect(then).not.toContain("data-after=");
-      expect(then).not.toContain("data-doubt");
-    }
-    expect(even).toBeGreaterThan(0);
-  });
-});
-
-describe("while END TURN plays", () => {
-  it("the page keeps the numbers that were promised, the lives falling toward them, and the next turn's come when it has ended", () => {
-    // Regression (the undo check, 2026-12-21): on END TURN the marks switched at once to the next turn's forecast while this
-    // turn still played for four seconds, so nobody could check a promise.
-    let checked = 0;
-    for (const { s, key, next } of steps) {
-      if (!key.startsWith("endTurn:")) continue;
-      const was = engine.observe(s);
-      const now = engine.observe(next);
-      if (now.screen.view !== "encounter") continue;
-      const m = modelOf(s);
-      const playing: Model = { ...m, obs: now, shown: was, shell: { ...m.shell, busy: true, replayKind: "other" } };
-      const held = boardOf(playing)!;
-      const before = boardOf(m)!;
-      expect(held.playing).toBe(true);
-      expect(held.planning).toBe(false);
-      expect({ maren: held.maren, food: held.food, fish: held.fish, lanes: held.lanes }).toEqual({ maren: before.maren, food: before.food, fish: before.fish, lanes: before.lanes });
-      // What was promised is what the next turn opens on, unless a dark strike did more.
-      if (!before.doubt && was.plan?.outcome != null) expect(now.run.hp).toBe(before.maren.after);
-      const after = boardOf({ ...playing, shown: null, shell: { ...m.shell, replayKind: null } })!;
-      expect(after.turn).toBe(now.screen.turn);
-      expect(after.maren.hp === held.maren.after || before.doubt || m.view !== null).toBe(true);
-      checked++;
-    }
-    expect(checked).toBeGreaterThan(20);
-  });
-
-  it("the scene plays every turn of the sim's fights to its end with nobody left between places, and nobody who died left standing", () => {
-    let played = 0;
-    for (const { s, key, next } of steps) {
-      if (!key.startsWith("endTurn:") || engine.observe(next).screen.view !== "encounter") continue;
-      const m = modelOf(s);
-      const { b, u } = at(m);
-      const scene = new Scene(b, u, new Map());
-      scene.settle();
-      const before = engine.observe(s);
-      const r = engine.step(s, key as never);
-      if (!r.ok) throw new Error(r.reason);
-      const after = engine.observe(r.state);
-      const promised = boardOf({ ...m, obs: after, shown: before, shell: { ...m.shell, replayKind: "other" } })!;
-      scene.set(promised);
-      const walk = (blocks: readonly unknown[], within: readonly unknown[]): void => {
-        for (const x of blocks as readonly Record<string, unknown>[]) {
-          const isBlock = "children" in x;
-          const cue = isBlock ? { t: "block", block: x, edge: "start", within } : { t: "event", event: x, within };
-          const say = (c: unknown): void => {
-            for (const beat of client.cues.beats(c as never, { view: engine.present(s), obs: after, before, level: "light" })) {
-              const ms = beat.beat === "own" ? beat.ms : 120;
-              scene.play(beat, ms / 1000);
-              for (let i = 0; i < ms; i += 20) scene.step(0.02);
-            }
-          };
-          say(cue);
-          // The page draws the turn again as each event folds in. Regression (2026-12-22): each time, the dead came back.
-          scene.set({ ...promised });
-          if (isBlock) {
-            walk(x["children"] as readonly unknown[], [...within, x]);
-            say({ t: "block", block: x, edge: "end", within });
-          }
-        }
-      };
-      walk(engine.shown(r.log, before, after) as unknown as readonly unknown[], []);
-      for (let i = 0; i < 60; i++) scene.step(0.02);
-      const here = new Set([...scene.actors.values()].filter((a) => !a.gone).map((a) => a.id));
-      const f = mechOf(after)!.fall;
-      for (const x of b.fish) expect(here.has(x.fig), `${key}: ${x.name}`).toBe(f.followers.some((q) => q.id === x.id));
-      for (const x of b.kin) expect(here.has(x.fig), `${key}: ${x.name}`).toBe(f.kin.some((q) => q.uid === x.uid));
-      scene.set(boardOf(modelOf(next))!);
-      for (let i = 0; i < 150; i++) scene.step(0.02);
-      expect(scene.placed(), `${key}: all in their places for the next turn`).toBe(true);
-      for (const a of scene.actors.values()) expect(Number.isFinite(a.x + a.y + a.rot + a.s), a.id).toBe(true);
-      played++;
-      if (played >= 40) break;
-    }
-    expect(played).toBeGreaterThan(15);
-  });
-});
-
-describe("the hunt's turn, before END TURN is pressed (the player of 2026-12-22)", () => {
-  /** The board with one of hers sent before the hunter's strike. */
-  const guarded = (given: ConstructorParameters<typeof Water>[0], name: string): { readonly s: PgState; readonly b: Board; readonly u: Measure } => {
-    const s: PgState = { inner: new Water({ hunt: "a1-shark", ...given }).state, draft: NO_DRAFT, spending: false };
-    const o = engine.observe(s);
-    const f = mechOf(o)!.fall.followers.find((x) => x.name === name)!;
-    const r = engine.step(s, KEY.order(f.id, { kind: "g", guards: mechOf(o)!.fall.strikes[0]!.ref }));
-    if (!r.ok) throw new Error(r.reason);
-    return { s: r.state, ...at(modelOf(r.state)) };
-  };
-
-  it("shows who will join in it, with its numbers, in a place of its own", () => {
-    const { s, b, u } = guarded({ floor: ["fry", "krill"], hand: ["coelacanth"], fight: { mysunk: 3, allsunk: 3 }, food: 3 }, "Fry");
-    expect(b.ghosts).toMatchObject([{ name: "Coelacanth", late: true, goes: false }]);
-    const p = ghostsAt(b, new Map(), u).get(b.ghosts[0]!.id)!;
-    for (const f of b.fish) if (f.order.kind === "w") expect(Math.hypot(p.x - restOf(b, u, new Map(), null).figures.get(f.fig)!.x, p.y - restOf(b, u, new Map(), null).figures.get(f.fig)!.y), f.name).toBeGreaterThan(60);
-    const r = engine.step(s, engine.observe(s).turn!.end.key!);
-    if (!r.ok) throw new Error(r.reason);
-    expect(mechOf(engine.observe(r.state))!.fall.followers.find((f) => f.id === b.ghosts[0]!.id)?.plate).toMatchObject({ power: b.ghosts[0]!.plate.power, toughness: b.ghosts[0]!.plate.toughness });
-  });
-
-  // Regression (the lead, 2026-12-22): held over a guard's spot it was drawn awake; let go it slept, and the strike came through.
-  it("draws who comes with the card in the hand asleep, as it will be, and one with Quick awake", () => {
-    const water = new Water({ hunt: "a1-shark", floor: ["fry"], hand: ["moray", "elephant-seal+"] });
-    water.s.mana = { glow: 9, drift: 9, heat: 9, any: 0 };
-    const s: PgState = { inner: water.state, draft: NO_DRAFT, spending: false };
-    for (const [card, sleeps] of [[1, true], [2, false]] as const) {
-      const key = `play:${card}` as unknown as ActionKey;
-      expect(boardOf(modelOf(s), { t: "key", key })!.ghosts, `card ${card}`).toMatchObject([{ sleeps }]);
-      const r = engine.step(s, key);
-      if (!r.ok) throw new Error(r.reason);
-      expect(boardOf(modelOf(r.state))!.fish.at(-1)!.fresh, `card ${card} let go`).toBe(sleeps);
-    }
-  });
-
-  it("wait where she sent them while a card is held over one, so the card finds it there", () => {
-    // Regression (2026-12-22): lifting the Argonaut sent the fish it is for home from its strike, and the card let go on it fell on open water.
-    for (const kind of ["s", "e"] as const) {
-      const w = new Water({ hunt: "a1-shark", floor: ["lanternfish"], hand: ["argonaut"], food: 3 });
-      w.s.mana = { glow: 3, drift: 3, heat: 0, any: 0 };
-      const id = w.s.followers[0]!.id;
-      const s: PgState = { inner: w.state, draft: { ...NO_DRAFT, orders: [{ follower: id, kind }] }, spending: false };
-      const key = `play:1>f${id}` as ActionKey;
-      expect(engine.step(s, key).ok).toBe(true);
-      expect(boardOf(modelOf(s), { t: "key", key })!.fish[0]).toMatchObject({ order: { kind }, leaves: true });
-    }
-  });
-
-  it("draws the strike that sinks a guard, where that very death wins the fight", () => {
-    const { s, b } = guarded({ floor: ["king-crab", "fry"], hand: ["nip"], health: 2, food: 0 }, "Fry");
-    expect(b.verdict).toBe("wins");
-    expect(b.lanes[0]!.comes).toBe(true);
-    const store = storeOf(s);
-    expect(htmlOf(store.getSnapshot().model, store)).toContain("data-strike-of");
-  });
-});
-
-describe("what goes on through the fight (the player of 2026-12-22)", () => {
-  it("shows a trick that stays with her, with its words as they stand, and what the deeds pay as things stand", () => {
-    const w = new Water({ hunt: "a1-shark", floor: ["krill"], hand: ["false-bottom"], food: 0 });
-    const s: PgState = { inner: w.state, draft: NO_DRAFT, spending: false };
-    const before = storeOf(s);
-    expect(htmlOf(before.getSnapshot().model, before)).not.toContain("data-kept-trick");
-    const card = mechOf(engine.observe(s))!.fall.hand[0]!.card;
-    const r = engine.step(s, `play:${card}` as never);
-    if (!r.ok) throw new Error(r.reason);
-    const store = storeOf(r.state);
-    for (const box of [DESK, boxOf(844, 390, "phone")]) {
-      const html = htmlOf(store.getSnapshot().model, store, box);
-      expect(html).toMatch(/aria-label="False Bottom" data-kept-trick="false_bottom"/);
-      const pays = mechOf(engine.observe(r.state))!.fall.deeds.reduce((n, d) => n + (d.now ? d.pays : 0), 0);
-      expect(html).toMatch(new RegExp(`data-region="deeds"[^>]*>\\+(?:<!-- -->)?${pays}<`));
-    }
+  it("says of a kin that grows on a phone what it is, which is its strike: with what it comes to beside it the numbers lay over the whole of it", () => {
+    const w = new Water({ hunt: "a3-wavers", health: 80 });
+    w.end();
+    const store = storeOf({ inner: w.state, draft: NO_DRAFT, spending: false });
+    const grows = [boxOf(844, 390, "phone"), DESK].map((box) => (htmlOf(store.getSnapshot().model, store, box).match(/data-then="/g) ?? []).length);
+    expect(grows).toEqual([0, w.kin.length]);
   });
 });

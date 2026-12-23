@@ -23,7 +23,7 @@ import { lineOf, notchesOf } from "../state.ts";
 import type { CardAct, CardLine, Clause, Do, LineTuning, Reader } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE } from "../types.ts";
 import { spinTimes } from "./bar.ts";
-import { countedCard } from "./boards.ts";
+import { countsTimes } from "./boards.ts";
 import { crowdAdds } from "./crowd.ts";
 import { cardFxOf, cardLineOf, isPlain, lineHeld } from "./data.ts";
 import { ACTS, COUNTS, MOMENTS, clauseWords, countSaid, perSaid, shareOf } from "./effects.ts";
@@ -98,7 +98,7 @@ export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "ki
     if (op === own) continue;
     if (op.op === "mech" && op.id === LINE && typeof op.n === "number") {
       if (op.ev === "trick") {
-        out.push(...trickSentences(d, tier, op.n + more, plus, own?.op === "block" ? (own.amount as number) : 0));
+        out.push(...trickSentences(d, tier, op.n * countsTimes(game, !isPlain(d, tier)) + more, plus, own?.op === "block" ? (own.amount as number) : 0));
         continue;
       }
       if (op.ev === "fx") {
@@ -132,14 +132,13 @@ export const STYLE = "Style";
 export function lineCardText(game: Game, card: CardDef, tier: number, held?: readonly string[], now?: CardNow): string | null {
   if (card.type === "junk") return null;
   const own = cardFxOf(card);
-  const does = own === null ? null : countedCard(game, own);
-  if (card.type === "habit") return does === null ? null : [`${STYLE}.`, ...does.fx[at(tier)].map((c) => clauseWords(c, true))].join(" ");
+  if (card.type === "habit") return own === null ? null : [`${STYLE}.`, ...own.fx[at(tier)].map((c) => clauseWords(c, true))].join(" ");
   const line = cardLineOf(game, card);
   // Razor Tail's plain cards say that they Snap, as a card that Snaps by itself does.
   const snaps = line !== null && isPlain(line, tier) && held?.includes("razor_tail") === true;
   // The ground she skates it on is known only in a fight.
   const her = line === null ? null : lineHeld(game, line, tier, { relics: held ?? [], spot: now?.fight == null ? null : (lineOf(now.fight)?.spot.kinds[0] ?? null), notches: now === undefined ? {} : notchesOf(now.run, now.fight) }, now?.card);
-  const d = her !== null ? her.d : does === null ? null : { ...does, symbols: [{}, {}] as const };
+  const d = her !== null ? her.d : own === null ? null : { ...own, symbols: [{}, {}] as const };
   // The Best Trick Medal changes what the words mean, so it changes the words.
   const words = d === null ? null : dataWords(game, card, d, tier, held, snaps, her?.more);
   return words !== null && held?.includes("best_trick_medal") === true ? words.replaceAll("the trick before it", "the biggest trick in the line") : words;
@@ -227,17 +226,17 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
       text: "After a turn you ride, the bar loses one symbol of each kind it holds, except flips. A flip saves one of them and is spent in its place. Points never decay.",
     },
     ...godTrickRules(),
-    { id: "line.spot", text: "Every fight is at a spot that favours one kind or two, shown by their symbols. Each kind it favours gets its bonus there." },
+    { id: "line.spot", text: "Every fight is at a spot. Some spots have a trick of their own: the board over the stage says it before your first card, with what it pays, and a button that would do it says so. Every other spot favours one kind or two, shown by their symbols, and each kind it favours gets its bonus there." },
     { id: "line.spot-spin", text: `At a spin spot, spin multiplies more: ${spinWords(t, true)}` },
     { id: "line.spot-grind", text: `At a grind spot, gain ${t.spot.grindBlock} Block for each grind you put on the bar.` },
     { id: "line.spot-flip", text: `At a flip spot, each flip saves ${numberWord(t.spot.flipSaves)} more symbol${t.spot.flipSaves === 1 ? "" : "s"} from decay.` },
     { id: "line.spot-hands", text: `At a Hands spot, each Grip you hold takes ${t.spot.handsOff} off the closing-in hit.` },
     { id: "line.ultimate-bonus", text: `At a spot with the Ultimate bonus, the second trick of a kind you play in a turn puts ${numberWord(t.spot.ultimateExtra)} more symbol of that kind on the bar.` },
     { id: "line.marks", text: `Grabbed: you land only on the foe who has you. To ride on you tear loose of it, for ${t.tearLoose.grip} Grip. Without that much you wipe out. Roped: you cannot play grinds next turn. Whistled: you cannot ride next turn. Sand takes from your next landing. Marked: your next landing is a fifth smaller. Heckled: next turn a trick of the same kind as the one before it scores nothing. Framed: your best trick scores only when you land on the foe who framed it.` },
-    { id: "line.hidden", text: "Every foe's next move shows before you end your turn. The Forewarned hide theirs while your line rides. Land to see them." },
-    { id: "line.crowd", text: `At the Last Park a crowd asks what you came to do, before your first card. From then on each trick of the kind you call adds to the line's multiplier: +${figure(crowdAdds(t, 1))} for the first, +${figure(crowdAdds(t, 2) - crowdAdds(t, 1))} for the second, +${figure(crowdAdds(t, 3) - crowdAdds(t, 2))} for the third, and on up with no limit. End your turn without a word and they pick the kind your deck has most of. The Receiver's reach takes a trick off a line that rides, one of the other kinds while you have one.` },
-    { id: "line.velvet", text: `Velvet's health stops at ${t.velvetFloor}. A landing that takes her down carries nothing past her. Then the Receiver's arm reaches out of her, harder every turn, until you land on her again and it comes out at full health.` },
-    { id: "line.receiver", text: "Whatever Block you have left after the Receiver hits, it takes and wears. It takes the Block you keep as it comes out, too. It hits harder every turn, and harder by half the Block it wears." },
+    { id: "line.hidden", text: "Every foe's next move shows before you end your turn. Some, later on, hide theirs while your line rides. Land to see them." },
+    { id: "line.crowd", text: `At the Last Park a crowd asks what you came to do, before your first card. From then on each trick of the kind you call adds to the line's multiplier: +${figure(crowdAdds(t, 1))} for the first, +${figure(crowdAdds(t, 2) - crowdAdds(t, 1))} for the second, +${figure(crowdAdds(t, 3) - crowdAdds(t, 2))} for the third, and on up with no limit. End your turn without a word and they pick the kind your deck has most of. There, an arm can reach for a line that rides and take a trick off it, one of the other kinds while you have one.` },
+    { id: "line.velvet", text: `The last boss's health stops at ${t.velvetFloor}. A landing that takes her down carries nothing past her. Then an arm reaches out of her, harder every turn, until you land on her again and what it belongs to comes out at full health.` },
+    { id: "line.receiver", text: "What comes out of the last boss takes whatever Block you have left after it hits, and wears it. It takes the Block you keep as it comes out, too. It hits harder every turn, and harder by half the Block it wears." },
     { id: "line.first-turn", text: "No rule stops a first-turn win, a boss's included." },
     { id: "line.no-countdown", text: `Nothing counts down: no mark lasts a set number of turns, and no rule waits for a turn's number but one, that from turn ${t.closing.enough} they close in even when you land.` },
     { id: "line.end-of-fight", text: "A line still open when the fight is won is gone. A fight pays the same however long it ran." },

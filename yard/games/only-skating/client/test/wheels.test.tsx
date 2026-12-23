@@ -4,6 +4,8 @@
 import { describe, expect, it } from "vitest";
 import { dealsOf } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
+import type { SkateObs } from "../shape.tsx";
+import { droppedSound, offeredSound } from "../sounds.ts";
 import type { WonRun } from "../wheels.ts";
 import { keptRead, spelled, wheelsSays, wonWords } from "../wheels.ts";
 
@@ -20,7 +22,7 @@ describe("what Wheels says over the three", () => {
     [{ tally: tally({ spin: 9 }, 3, 6) }, "Six of them never got a turn. Hold it.", "hold-it"],
     [{ cards: 9 }, "You won that with nine cards. Here's sixty.", "everything-must-go"],
     [{ cards: 30 }, "Thirty cards you lugged round out there. Here's ten.", "the-same-ten"],
-    [{ hp: 64 }, "64 health left over. Here's four hundred. Use it.", "all-the-skin"],
+    [{ hp: 64 }, "64 health left over. Here's six hundred. Use it.", "all-the-skin"],
     [{}, "Take one. It never ends well.", null],
   ] as const)("is of the run: %j", (r, line, meant) => {
     expect(wheelsSays(run(r))).toEqual({ line, meant });
@@ -28,8 +30,7 @@ describe("what Wheels says over the three", () => {
 
   it("is never of a board he has won on, and is of the wall once he has won on them all", () => {
     expect(wheelsSays(run({ hp: 64, wall: wall(["all-the-skin"]) })).meant).toBeNull();
-    expect(wheelsSays(run({ board: "no", wall: wall(["no"]) })).line).toBe("Hang it back up. It's got character now.");
-    expect(wheelsSays(run({ board: "no", wall: wall(all) })).line).toBe("That's the lot. Go round again.");
+    expect(wheelsSays(run({ board: "no", wall: wall(all) })).line).toBe("That's the lot.");
   });
 
   it("says a count aloud", () => expect([9, 14, 20, 34, 120].map(spelled)).toEqual(["nine", "fourteen", "twenty", "thirty-four", "120"]));
@@ -44,5 +45,25 @@ describe("what she remembers of a board won on", () => {
   it("is read back part by part, whatever the browser holds", () => {
     expect(keptRead({ no: { deals: 5, on: "x", cards: 9, kind: "x" }, encore: 7, "hold-it": { deals: "5" } })).toEqual({ no: { deals: 5, on: "x", cards: 9, kind: null } });
     expect(keptRead(null)).toEqual({});
+  });
+});
+
+describe("her boards are heard", () => {
+  const seen = (x: object) => x as SkateObs;
+  const over = (difficulty: string, result = "won") => seen({ run: { difficulty }, screen: { view: "over", result } });
+  it("coming off the cart as a win on Hard has shown its last picture, and at no other end", () => {
+    expect(offeredSound("scene:4", null, over("hard"))).toEqual({ sound: "boards.off" });
+    expect(offeredSound("scene:3", "scene:4", over("hard"))).toBeNull();
+    expect(offeredSound("scene:4", null, over("regular"))).toBeNull();
+    expect(offeredSound("scene:1", null, over("hard", "lost"))).toBeNull();
+    expect(offeredSound("scene:1", null, seen({ run: { difficulty: "hard" }, screen: { view: "encounter" } }))).toBeNull();
+  });
+  it("hitting the ground as a run starts on one, and not as a saved one is taken up", () => {
+    const on = seen({ run: { tuning: { deal: "One rule." } } });
+    expect(droppedSound("ending", "fight", on)).toEqual({ sound: "boards.dropped" });
+    expect(droppedSound("newRun", "fight", on)).toEqual({ sound: "boards.dropped" });
+    expect(droppedSound("title", "fight", on)).toBeNull();
+    expect(droppedSound("run", "fight", on)).toBeNull();
+    expect(droppedSound("ending", "fight", seen({ run: { tuning: null } }))).toBeNull();
   });
 });

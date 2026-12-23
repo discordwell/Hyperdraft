@@ -22,7 +22,7 @@
 //   so a deck that lives by riding has an answer to him that costs it something.
 // - The Cook's cleaver grows 4 a swing, each swing its own action showing its own number, and a trait says it on him
 //   from the first turn; no other hit of his grows. `SWINGS` rounds are spelled out and the last repeats.
-// - The Teeming eat the spot's bonus with a move their intent shows (`eat`, LN651), never after a count of turns.
+// - The Gorged Crawler eats the spot's bonus with a move its intent shows (`eat`, LN651), never after a count of turns.
 // - Every hit says how it is done (`how`), and no other move does (core's content lint).
 //
 // Keys carry no word of the title (test/story.test.ts). Names are the story's where it names the foe (bible/story.ts
@@ -154,11 +154,12 @@ export const FOES2: readonly Foe[] = [
     key: "brute", name: "Greedygut", hp: 36, data: { party: "brutes" },
     cycle: [move("Grab", "fist", [hit(6), onLine("grab")]), move("Take a Bite", "bite", [hit(10), mend(3)]), move("Bib Up", null, [block(6)])],
   },
-  // sim `teeming`: 9 health; two hits of 2, then one more comes in and the spot is eaten, with a nip as they call (T5
+  // sim `teeming`: 9 health; two hits of 2, then one more comes in, with a nip as they call: what eats a spot's bonus is
+  // the one who sends them, since the fights they fill have a trick of their own there and no bonus (T5
   // r3, looker-rules finding 9, LN74).
   {
     key: "crawler", name: "Crawler", hp: 9, data: { party: "swarm" },
-    cycle: [move("Chew", "bite", [hit(2, { times: 2 })]), move("More Come", "bite", [hit(2), summon("crawler", 4, CRAWLERS), onLine("eat")])],
+    cycle: [move("Chew", "bite", [hit(2, { times: 2 })]), move("More Come", "bite", [hit(2), summon("crawler", 4, CRAWLERS)])],
   },
   // sim `owing`: a hit that marks her next landing a fifth smaller, then a harder one. LN550: the Bought, once
   // keyed `owing`.
@@ -218,7 +219,8 @@ export const ROOMS2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   // sim `long_trench`, `licensed`; *More Licences* is the Licensed at a rail, which the simulation has not: `licensed`.
   "a2-trench": ["brute", "front_trooper"],
   "a2-seal": ["privateer", "front_trooper"],
-  "a2-bigger": ["privateer", "front_trooper"],
+  // The two Troopers hit her while he reads (mechanics/line/spots2.ts).
+  "a2-bigger": ["privateer", "front_trooper", "front_trooper"],
   // sim `crater`, `floating_man`; *The Bought* is the Bought at a ramp, which the simulation has not: `floating_man`.
   "a2-bowl": ["crater_attendant", "crater_attendant"],
   "a2-air": ["bought", "bought"],

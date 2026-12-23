@@ -36,6 +36,7 @@ export const gestures: Gestures<Shape> = (l) => {
   if (a.t === "play") return a.target === null ? { kind: "click", at: SEL.control(CONTROL.playHere), via: [SEL.handCard(a.card as number)] } : { kind: "drag", from: SEL.handCard(a.card as number), to: SEL.drop(DROP.foe(a.target as number)) };
   const end = a.t === "endTurn" ? readEnd(l.key as string) : null;
   if (end?.t === "land") return { kind: "drag", from: SEL.control(CONTROL.line), to: SEL.drop(DROP.foe(end.foe)) };
+  if (end?.t === "thing") return { kind: "drag", from: SEL.control(CONTROL.line), to: SEL.drop(DROP.thing) };
   if (end?.t === "ride") return { kind: "click", at: SEL.control(CONTROL.endTurn) };
   const fed = /^mech:line:feed:(\d+)$/.exec(l.key as string);
   if (fed !== null) return { kind: "click", at: SEL.action(l.key as string), via: [SEL.handCard(Number(fed[1]))] };

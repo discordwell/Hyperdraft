@@ -46,10 +46,19 @@ export function water(act: Act, { pool: [x,y,w,h], far, foot = .8, top = 0, shin
 /** The line round a figure as fine on a big one as on a small one. */
 const outlined = (body: string, k: number) => body.replace('stroke-width="5"',`stroke-width="${round(10*Math.min(6,Math.max(3.4,5*k))/k)/10}"`)
 type Stand = { flip?: boolean, angle?: number }
+/** Whether the lids of one are down: all the way, or half. */
+export type Lid = 'shut' | 'half'
+/** A lid over each eye of a drawing that is in sight, of the skin round it. */
+const lids = (eyes: ReturnType<ReturnType<typeof profile>['eyes']>, lid: Lid) => eyes.map(({ x, y, r, color, belly }) => {
+  const k = round((lid === 'half' ? 11.5 : 12.6)*r)/10, q = (n: number) => round(10*n*k)/10
+  return at(round(x),round(y),lid === 'half' ? path(`M${-k} ${q(.1)}C${q(-.9)} ${q(-1.2)} ${q(.9)} ${q(-1.2)} ${k} ${q(.1)}Q0 ${q(-.16)} ${-k} ${q(.1)}Z`,darker(color),line(),1.2)
+    : path(ring(0,0,k),coat(color,belly)) + stroke(`M${-k} ${q(.2)}Q0 ${q(1.1)} ${k} ${q(.2)}`,line(),Math.max(2.4,q(.2))))
+}).join('')
+const darker = (c: string) => '#' + [1,3,5].map(i => round(.9*parseInt(c.slice(i,i+2),16)).toString(16).padStart(2,'0')).join('')
 /** One of the cast, `width` across, in any posture its figure can hold. */
-export function actor(id: Animal, act: Act, x: number, y: number, width: number, { flip = false, angle = 0, ...held }: Held & Stand = {}) {
+export function actor(id: Animal, act: Act, x: number, y: number, width: number, { flip = false, angle = 0, lid, ...held }: Held & Stand & { lid?: Lid | undefined } = {}) {
   const art = profile(id,act,false,held)
-  return `<g transform="${placement(art,x,y,width,9999,flip,angle)}">${outlined(art.body,width/art.w/art.scale)}</g>`
+  return `<g transform="${placement(art,x,y,width,9999,flip,angle)}">${outlined(art.body,width/art.w/art.scale)}${lid ? lids(art.eyes(),lid) : ''}</g>`
 }
 /** The eye of one drawn so by `actor`, shut in sleep: a lid of its own colour with the lashes' line across it. */
 export function asleep(id: Animal, act: Act, x: number, y: number, width: number, color: string, { flip = false, angle = 0 }: Stand = {}) {
@@ -74,7 +83,7 @@ export function shade(id: Animal, act: Act, x: number, y: number, width: number,
 /** Where each of Maren's arms leaves her body, and how thick it is there (cephalopods.ts `maren`). Her fifth is a stump on the Bottom. */
 const root: readonly Knot[] = [[-8,0,-5,6],[-6,-5,1,8],[-3,-4,-8,6],[10,-3,-7,7],[14,-1,-1,6],[11,-4,6,7],[9,-3,11,7],[0,-3,11,8]]
 /** An arm laid by hand: the points of the picture it goes through, each with its half width there, and whether it lies before her body. */
-type Laid = { readonly to: readonly (readonly [x: number, y: number, r?: number])[], readonly front?: boolean }
+export type Laid = { readonly to: readonly (readonly [x: number, y: number, r?: number])[], readonly front?: boolean }
 /** Maren `width` across as she is at rest, her body in the same place whatever her arms do; with `ink`, her outline alone in that colour. */
 export function octopus(act: Act, x: number, y: number, width: number, { arms = {}, flip = false, angle = 0, ink, ...held }: { arms?: Readonly<Record<number,Laid>>, ink?: string } & Stand & Partial<Motion> = {}) {
   const rest = profile('maren',act), k = width/rest.w, a = angle*PI/180, side = flip ? -1 : 1
