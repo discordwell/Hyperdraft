@@ -139,7 +139,7 @@ export const FIRST_WORDS: Readonly<Record<Extract<FoeWord, "drag" | "board" | "l
     // Its two shells, one for Daisy and one for the back carriage, are drawn apart (client/table.tsx `townChips`).
     hit: (_ctx, { n }) => ({ n, now: false }),
     // The Town's move is one word: the rule's number is read from the draft tuning, as an intent's words take no game.
-    says: (n, _car, lands = n) => `builds a model out of its own health; with ${numberWord(TRAIN_TUNING.townModels)} standing, or too little health left for one, it hits you and your back carriage for ${lands} instead`,
+    says: (n, _car, lands = n) => `builds a model out of its own health; if ${numberWord(TRAIN_TUNING.townModels)} models stand, or it has too little health left, it hits you and your back carriage for ${lands} instead`,
     // It shells the rear car when it builds no model.
     names: (ctx, { by }, foes) => (buildsNow(ctx, by, foes) === null ? foesCar(ctx, "rear", null) : null),
   },

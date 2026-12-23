@@ -1860,9 +1860,9 @@ export type WikiParts<G extends GameShape = GameShape> = {
   /**
    * The signs of each move of a foe by its id, as the game's fight draws them: a glyph of the game's set and the number
    * beside it ("" for none), by the move's name. The foe's page draws them before the line that opens with that name
-   * ("Swing: 6 damage."). Absent, or none for a move, the line is words alone.
+   * ("Swing: 6 damage."). Absent, or none for a move, the line is words alone. `hard`: the numbers are Hard's.
    */
-  foeSigns?(id: string): readonly { readonly of: string; readonly signs: readonly { readonly glyph: string; readonly n: string }[] }[];
+  foeSigns?(id: string, hard?: boolean): readonly { readonly of: string; readonly signs: readonly { readonly glyph: string; readonly n: string }[] }[];
   /**
    * A line at the head of the panel's own page that asks something of the game, on the title too: a press sends `msg` to its
    * slice and shuts the panel (a lesson shown again).

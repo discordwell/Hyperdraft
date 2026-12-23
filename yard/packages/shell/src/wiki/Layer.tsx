@@ -14,6 +14,7 @@ import { useForm } from "../app/box.ts";
 import { useStore } from "../app/context.tsx";
 import { later, useLater } from "../app/later.ts";
 import { Moving, SKIN_INKS } from "../app/waiting.ts";
+import { closes } from "../ui/click.ts";
 import type { WikiState } from "./store.ts";
 import { PLAN_PAGE, wiki } from "./store.ts";
 
@@ -68,7 +69,7 @@ function WikiPanel(props: { readonly state: WikiState }) {
   return (
     <div data-region="wiki" style={{ position: "absolute", inset: 0, zIndex: PANEL_Z }}>
       {/* The page under it, dimmed: a tap there closes the panel and presses nothing under it. */}
-      <div data-wiki-scrim="" aria-hidden="true" onClick={() => wiki.close()} style={{ position: "absolute", inset: 0, background: "var(--ground)", opacity: 0.55 }} />
+      <div data-wiki-scrim="" aria-hidden="true" onClick={closes(() => wiki.close())} style={{ position: "absolute", inset: 0, background: "var(--ground)", opacity: 0.55 }} />
       <div
         ref={root}
         tabIndex={-1}
@@ -94,7 +95,7 @@ function WikiPanel(props: { readonly state: WikiState }) {
               {LAYER_WORDS.plan.toUpperCase()}
             </button>
           )}
-          <button type="button" data-wiki-close="" aria-label="Close" onClick={() => wiki.close()} style={{ minWidth: tap, minHeight: tap, padding: 0 }}>
+          <button type="button" data-wiki-close="" aria-label="Close" onClick={closes(() => wiki.close())} style={{ minWidth: tap, minHeight: tap, padding: 0 }}>
             ✕
           </button>
         </div>

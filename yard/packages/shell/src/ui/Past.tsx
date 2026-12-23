@@ -55,14 +55,23 @@ function Mark(props: { readonly run: PastRun; readonly side: number }) {
   );
 }
 
-/** His last runs in one line, newest first, each a mark whose tooltip says how it ended, how far it got and what beat it. */
-export function LastRuns(props: { readonly most?: number; readonly style?: CSSProperties | undefined }) {
+/**
+ * His last runs in one line, newest first, each a mark whose tooltip says how it ended, how far it got and what beat it.
+ * `named`: "Last runs" stands before them, for a page that says nothing else of them (a player's three runs, 2026-12-23: a
+ * tick under "Your first win on Hard." told him nothing).
+ */
+export function LastRuns(props: { readonly named?: boolean; readonly most?: number; readonly style?: CSSProperties | undefined }) {
   const store = useStore();
   const phone = useForm() === "phone";
   const runs = store.past.last.slice(0, props.most ?? (phone ? PHONE_MARKS : undefined));
   if (runs.length === 0) return null;
   return (
-    <div role="group" aria-label="Your last runs, the newest first" data-region="last-runs" style={{ display: "flex", flexWrap: "nowrap", ...props.style }}>
+    <div role="group" aria-label="Your last runs, the newest first" data-region="last-runs" style={{ display: "flex", flexWrap: "nowrap", alignItems: "center", ...props.style }}>
+      {props.named === true && (
+        <span className="small" style={{ marginRight: 6, whiteSpace: "nowrap" }}>
+          Last runs
+        </span>
+      )}
       {runs.map((run, i) => (
         <Mark key={`${run.at ?? ""}:${i}`} run={run} side={phone ? PHONE.tap : MARK_PX} />
       ))}

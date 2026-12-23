@@ -70,7 +70,7 @@ const FAVOUR = { run: true } as const;
 
 export const ASK_ROWS: Readonly<Record<RoadAsk["of"], AskRow>> = {
   siding: {
-    says: () => "He pays you twice what the card is worth. He nails a bill of sale to the card that has activated most of those you keep.",
+    says: () => "He pays you twice what the card is worth. He nails a bill of sale to a card you keep: the one that has activated most.",
     asks: () => "a card and a bill of sale",
     none: "You have no card to leave and another for his bill.",
     choices: ({ game, run, r }) =>

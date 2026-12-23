@@ -219,9 +219,10 @@ function Asked(props: { readonly asks: string; readonly px: number }) {
   if (props.asks === "") return null;
   const mark = askedMark(props.asks);
   const bill = /\bbills? of sale\b/.test(props.asks);
-  const text = props.asks.slice(0, 1).toUpperCase() + props.asks.slice(1);
+  // Regression (a player's run, 2026-12-23): "A rare card or a fitting" stood there alone and was read as what Death gives.
+  const text = `Takes ${props.asks}`;
   return (
-    <span data-way-asks={props.asks} role="img" aria-label={`Takes ${props.asks}`} style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 5, maxWidth: "62%", padding: "2px 9px", borderRadius: 999, background: "var(--game-ink-plum)", color: "var(--game-ink-bone)" }}>
+    <span data-way-asks={props.asks} role="img" aria-label={text} style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 5, maxWidth: "62%", padding: "2px 9px", borderRadius: 999, background: "var(--game-ink-plum)", color: "var(--game-ink-bone)" }}>
       {bill && <Standing art={BILL} h={Math.round(props.px * 1.25)} style={{ flex: "none" }} />}
       {mark !== null ? <MarkSaid mark={mark} px={props.px} /> : <span style={{ fontSize: props.px - 2, lineHeight: 1.15 }}>{text}</span>}
     </span>

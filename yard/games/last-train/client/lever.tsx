@@ -28,6 +28,8 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Lever as Notch } from "../mechanics/types.ts";
+import type { LastPress } from "./come.ts";
+import { MOVED, comes, strays, usePointerMoves } from "./come.ts";
 import { glyphs } from "./glyphs.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { LEVER } from "./layout.tsx";
@@ -482,9 +484,6 @@ const GRIPS = (): void => {};
 const STOPPED_MS = 2400;
 const STOPPED_W = 280;
 
-/** How far a mouse moves, in the window's pixels, before it has come to a notch again after its last press. */
-const MOVED = 3;
-
 export type LeverProps = {
   readonly at: LeverPlace;
   readonly phone: boolean;
@@ -514,7 +513,8 @@ export function Lever(props: LeverProps) {
   const run = useRef(0);
   /** The arm lies home, and a press may pull it. */
   const [home, setHome] = useState(pulled === null);
-  const press = useRef<{ readonly x: number; readonly y: number } | null>(null);
+  const press = useRef<LastPress>({ at: null });
+  usePointerMoves((p) => strays(press.current, p));
   /** The hand on the grip: the bearing it took it at, the notch the arm has come to, and whether it has lost its hold. */
   const hand = useRef<{ readonly id: number; readonly from: number; readonly x: number; readonly y: number; notch: Notch | null; lost: boolean } | null>(null);
   /** Why the arm stops at the strap, said while the hand holds it there and a moment after. */
@@ -630,7 +630,7 @@ export function Lever(props: LeverProps) {
     setHeld(false);
     setStopped((was) => (was === null ? null : { ...was, held: false }));
     // The notch under the hand is not one it has come to rest on.
-    press.current = { x: e.clientX, y: e.clientY };
+    press.current.at = { x: e.clientX, y: e.clientY };
     if (by.notch !== null) props.onRest(by.notch, false);
     const key = pulls && by.notch !== null ? notches[by.notch].key : null;
     if (key !== null) {
@@ -642,15 +642,11 @@ export function Lever(props: LeverProps) {
     else play(LIFTS, null);
   };
   /**
-   * Whether the pointer has left the spot it last pressed; once it has, that spot is like any other. Regression (played by
-   * mouse, 2026-12-23): a mouse that came back to within 3 px of its last press had the notch's words and not its numbers.
+   * Whether the pointer rests on a notch it has come to. Regression (played by mouse, 2026-12-23): after a pull by a press,
+   * the lever takes no pointer while the turn plays, so it never heard the mouse leave, and a mouse that came back to
+   * where it had pressed had HIGHBALL's words beside END TURN's numbers.
    */
-  const moved = (e: PointerEvent): boolean => {
-    const at = press.current;
-    if (at !== null && e.pointerType === "mouse" && Math.hypot(e.clientX - at.x, e.clientY - at.y) <= MOVED) return false;
-    press.current = null;
-    return true;
-  };
+  const moved = (e: PointerEvent): boolean => comes(press.current, { x: e.clientX, y: e.clientY }, e.pointerType);
   // It acts (`acts`): the click a pull ends in opens no page.
   const tip = useTip({ title: "The lever", line: LEVER_GRIP[useInputKind()] }, { focusable: false, acts: true });
 
@@ -661,7 +657,7 @@ export function Lever(props: LeverProps) {
     </svg>
   );
   return (
-    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} role="group" aria-label="The lever" onPointerDownCapture={(e) => (press.current = { x: e.clientX, y: e.clientY })} style={{ position: "absolute", left: 0, top: 0, zIndex: `calc(var(--z-live) ${props.over === true || stopped !== null ? "+ 2" : "- 1"})` }}>
+    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} role="group" aria-label="The lever" onPointerDownCapture={(e) => void (press.current.at = { x: e.clientX, y: e.clientY })} style={{ position: "absolute", left: 0, top: 0, zIndex: `calc(var(--z-live) ${props.over === true || stopped !== null ? "+ 2" : "- 1"})` }}>
       <style>{CSS}</style>
       {svg(
         <>

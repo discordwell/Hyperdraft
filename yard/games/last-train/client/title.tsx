@@ -121,7 +121,7 @@ export function Title(props: ViewProps<Shape>) {
         {store.past.last.length > 0 && (
           <div data-region="past" className="col" style={{ gap: 2, alignItems: "center" }}>
             <StreakLine />
-            <LastRuns />
+            <LastRuns named />
           </div>
         )}
         <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => props.send({ kind: "drawer", open: SETTINGS_DRAWER })}>

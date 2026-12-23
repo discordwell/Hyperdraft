@@ -568,7 +568,7 @@ export function PhoneEnding(props: Props) {
           {title !== "" && <h1 style={{ fontSize: 22, margin: 0 }}>{title}</h1>}
           <BeatBy />
           <EndLine style={{ fontSize: 14, lineHeight: 1.32 }} />
-          <LastRuns />
+          <LastRuns named />
         </Abs>
         {o !== undefined && <AgainButton label={AGAIN} difficulty={o.run.difficulty} send={props.send} style={{ ...at(L.again), ...WAY }} />}
         <ChooseButton send={props.send} style={{ ...at(L.choose), ...WAY }} />

@@ -91,6 +91,16 @@ export function swallowAgain(first: PressAt, on: EventTarget = window, frames: (
   );
 }
 
+/**
+ * A close mark's press: the second of two quick ones presses nothing of the page that comes to stand under it. Regression (a
+ * player's run, 2026-12-23): the rules' mark and a drawer's stand where the menu's button is, so a second press as either
+ * went opened the settings.
+ */
+export const closes = (close: () => void, on?: EventTarget) => (e: Pick<MouseEvent, "detail" | "clientX" | "clientY" | "timeStamp">): void => {
+  if (e.detail !== 0) swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp }, on);
+  close();
+};
+
 /** For what a press opens over the page: the second of two quick presses, made where the one that opened it was, presses nothing on it. */
 export function useOpenedByPress(): void {
   useEffect(() => {

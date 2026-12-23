@@ -138,7 +138,7 @@ export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
     },
     worth: (at, s) => Math.max(0, ...fittingsOf(at, s).map((id) => fits(at.game, at.run, id))),
   },
-  junk: { gives: () => "An Ear Tag goes into your deck.", does: (sim, r) => (gainCard(sim, EAR_TAG.id, 0), r), worth: () => JUNK },
+  junk: { gives: () => "An Ear Tag joins your deck for good: a card that can't be played.", does: (sim, r) => (gainCard(sim, EAR_TAG.id, 0), r), worth: () => JUNK },
   work: {
     short: (at, s) => (workable(at.game, at.run, s.work).length > 0 ? null : `You have no card to ${s.work === "upgrade" ? "upgrade" : "take out"}.`),
     gives: (_at, s) => (s.work === "upgrade" ? `Upgrade ${cards(s.n)}.` : `Take ${s.n === 1 ? "a card" : `up to ${s.n} cards`} out of your deck.`),

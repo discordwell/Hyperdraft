@@ -295,9 +295,13 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   let blinded: Read["blinded"] = before.guess === null ? null : { ...before.guess, acted: false };
   let beforeActs: Moment | null = null;
   let beforeDraw: Moment | null = null;
+  /** The carriages its Drag held as the next turn's pass began: a fight won in that pass leaves no train to read them from. */
+  let heldThen: readonly number[] = [];
   /** The foes still to act, in board order. */
   let row: number[] = [];
 
+  const coupledNow = (): number[] => Object.keys(s.cars).map(Number).filter((f) => s.cars[at(f)] !== undefined).sort((a, b) => a - b);
+  const heldNow = (): number[] => (s.drag <= 0 ? [] : coupledNow().slice(-s.drag));
   const moment = (): Moment => ({ hp: new Map(hp), daisy: daisy.n });
   const work = (flatcar: number, card: number, alight: boolean): Write<CarWork> => ({ when, flatcar, card, alight, deals: [], heat: 0, block: 0, draws: 0, energy: 0 });
 
@@ -483,6 +487,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         when = "pass";
         left = null;
         beforeDraw = moment();
+        heldThen = heldNow();
         break;
       default:
         break;
@@ -510,7 +515,6 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   };
   endTurn(es, payload);
 
-  const coupled = Object.keys(s.cars).map(Number).filter((f) => s.cars[at(f)] !== undefined).sort((a, b) => a - b);
   const blind = s.blind ?? [];
   const read = {
     hp: new Map(hp),
@@ -520,9 +524,9 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     burned,
     cinders: billed() - was,
     next,
-    fromPile: coupled.filter((f) => blind.includes(s.cars[at(f)]!)),
+    fromPile: coupledNow().filter((f) => blind.includes(s.cars[at(f)]!)),
     drag: s.drag,
-    sitsOut: s.drag <= 0 ? [] : coupled.slice(-s.drag),
+    sitsOut: es.enc.outcome === null ? heldNow() : heldThen,
     rests,
     won: es.enc.outcome === "victory",
     cars,
