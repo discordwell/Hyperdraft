@@ -1651,3 +1651,19 @@ test("a turn that plays twice as fast has each blow in her as its wound opens", 
     stage.dispose();
   }
 });
+
+test("a ship that breaks before a rib and takes the next blow as a wreck is worth there what it was, less the blow", async () => {
+  // It stood there with what the blow would leave of it, went to 0, and had its real number again when the turn was over.
+  const stage = up(), see = (q: State): Fight => q as unknown as Fight;
+  const before = step(K, board({ hand: ["palm:3"], on: { a0: "f1" }, foes: [{ kind: "picket", hull: 2, caught: true }, { kind: "picket", hull: 30, acts: [{ t: "shot", n: 3, rib: 2 }] }] }), "put:f1:2").state, after = step(K, before, "end"), events = after.events as readonly Ev[];
+  const wreck = events.find((e) => e.t === "break")?.wreck as string, left = after.state.things.find((q) => q.id === wreck)?.n as number;
+  expect(events.some((e) => e.t === "block" && e.id === wreck)).toBe(true);
+  expect(left).toBeGreaterThan(0);
+  stage.show({ see: see(before), next: see(before), played: null, clock: () => null, legal: new Set(keys(K, before)) });
+  await opens(stage);
+  let now = 1000, t = 0; const says: number[] = [];
+  stage.show({ see: see(before), next: see(after.state), played: { n: 1, key: "end", events }, clock: () => t, legal: new Set() });
+  for (; t < 3000; t += 16) { frame?.((now += 16)); const n = stage.view?.things.find((q) => q.id === wreck)?.n; if (n !== undefined && n !== says.at(-1)) says.push(n); }
+  expect(says).toEqual([left + 3, left]);
+  stage.dispose();
+});
