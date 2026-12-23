@@ -136,12 +136,17 @@ const figOf = (tag: string, attr: string): string => new RegExp(`${attr}="([^"]*
 /** Where a foe's intent's foot stands on a phone page, and its centre. */
 const headFoot = (markup: string, fig: string): { readonly x: number; readonly foot: number } => (({ x, y }) => ({ x, foot: y }))(boxOf(tagsWith(markup, { "data-head-of": fig })[0]!));
 
-/** A button's markup without the lines that read a tapped word first (named.tsx `readsFirst`). */
+/**
+ * A button's markup without the lines that read a tapped word first (named.tsx `readsFirst`), and without what a card's own
+ * words say, on its face or in a list: no word of those looks like one to press (the shell's card/style.ts `data-worded`),
+ * and all of the card is pressed for it.
+ */
 const pressing = (button: string): string => {
-  const from = button.search(/<span[^>]*data-reads-first/);
-  if (from < 0) return button;
+  const line = /<(span|div)\b[^>]* data-(?:reads-first|worded)=/.exec(button);
+  if (line === null) return button;
+  const [, tag] = line, from = line.index;
   let depth = 0;
-  for (const m of button.slice(from).matchAll(/<span\b|<\/span>/g)) if ((depth += m[0] === "</span>" ? -1 : 1) === 0) return pressing(button.slice(0, from) + button.slice(from + m.index + 7));
+  for (const m of button.slice(from).matchAll(new RegExp(`<${tag}\\b|</${tag}>`, "g"))) if ((depth += m[0].startsWith("</") ? -1 : 1) === 0) return pressing(button.slice(0, from) + button.slice(from + m.index + m[0].length));
   throw new Error("an unclosed line");
 };
 /** Every button of a page's markup. */

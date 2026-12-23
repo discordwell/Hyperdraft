@@ -20,7 +20,8 @@ import { atBunk, nightsAt } from "../bunk.tsx";
 import { engine } from "../engine.tsx";
 import { PRESS_TAG, RUN_SEED } from "../facts.tsx";
 import client from "../index.tsx";
-import type { DelveState, Shape } from "../shape.tsx";
+import { eachOnce } from "../listed.tsx";
+import type { DelveObs, DelveState, Shape } from "../shape.tsx";
 import { CRUSHER_ART, FRAME, KEY } from "../shape.tsx";
 import { OPEN_REMOVAL } from "../stall.tsx";
 import { stopOf } from "../skin/wayside.ts";
@@ -147,6 +148,12 @@ describe("the run's first choice (LN122, LN123)", () => {
   });
 });
 
+/** The cards the engine may take out at her stall, one of each kind, as the opened deck lists them (listed.tsx `eachOnce`). */
+const outOnce = (o: DelveObs): readonly number[] => {
+  const goes = new Set(o.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "removeCard" ? [l.action.action.card as unknown as number] : [])));
+  return eachOnce(o.inner.run.deck.filter((c) => goes.has(c.uid as unknown as number)), o.inner).map(({ card }) => card.uid as unknown as number);
+};
+
 describe("the stops of the map that are no fight", () => {
   // A4 r3 (2026-12-19; LN469, LN480): the stop that was Keld's bench, a card for the taking, opens an event drawn from
   // the act's pool, on its own page: its picture from the voxel models (LN491) and
@@ -196,11 +203,10 @@ describe("the stops of the map that are no fight", () => {
     }
     for (const c of [...fence!.cards, ...fence!.secondShelf!]) expect(page, c.card.name).toContain(html(c.card.name));
     for (const c of fence!.secondShelf!) expect(page, c.card.name).toContain(`<span>${c.price}</span>`);
-    const removals = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
-    // Each card that may go is one to pick once the deck is opened, and no other is.
+    // Each kind of card that may go is one to pick once the deck is opened, and no other is.
     expect(page).not.toContain('data-control="pick-out:');
     store.send({ kind: "local", msg: OPEN_REMOVAL });
-    expect(pageOf(store).split('data-control="pick-out:').length - 1).toBe(removals.length);
+    expect(pageOf(store).split('data-control="pick-out:').length - 1).toBe(outOnce(o).length);
   });
 
   // Regression (G2 r1 p1, looker-screen 2, looker-first-timer F2): once a card was taken out no word said which.
@@ -288,16 +294,16 @@ describe("the stops of the map that are no fight", () => {
     opened.send({ kind: "local", msg: OPEN_REMOVAL });
     const page = pageOf(opened);
     expect(page).not.toContain(`data-control="${TAKE_OUT.pick(rubble)}"`);
-    expect(page.split("data-stays-in").length - 1).toBe(o.inner.run.deck.length - removals.length);
+    expect(page.split("data-stays-in").length - 1).toBe(eachOnce(o.inner.run.deck, o.inner).length - outOnce(o).length);
     expect(page).toContain("Rubble never leaves your deck.");
-    expect(page.split('data-control="pick-out:').length - 1).toBe(removals.length);
+    expect(page.split('data-control="pick-out:').length - 1).toBe(outOnce(o).length);
     // What each buy and each removal does is a claim the gate holds to the engine's step (page.says-true): its price costs
     // that gold, and a card taken out leaves the deck. Each holds here.
     const claims = saysIn(page).filter((c): c is Says => !("bad" in c));
     expect(claims.length).toBe(saysIn(page).length);
     const trades = o.legal.filter((l) => l.action.t === "inner" && (l.action.action.t === "removeCard" || l.action.action.t === "buyCard"));
     for (const l of trades) expect(claims.some((c) => c.what === "costs" && c.on.includes(l.key)), l.key).toBe(true);
-    for (const l of removals) expect(claims.some((c) => c.what === "leaves" && c.on.includes(l.key)), l.key).toBe(true);
+    for (const uid of outOnce(o)) expect(claims.some((c) => c.what === "leaves" && c.of === `card:${uid}`), String(uid)).toBe(true);
     for (const c of claims)
       for (const key of c.on) {
         const r = engine.step(s, key as ActionKey);

@@ -10,6 +10,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { RarityCorner } from "../../../packages/shell/src/ui/card/rarity.tsx";
 import type { TipProps, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { Still } from "./card.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { cardFrame, voxel } from "./skin.tsx";
@@ -48,14 +49,14 @@ export const STRIP = { least: 64, wide: 240, pic: 54, name: 15, words: 15.5, rou
 export const stripPic = (narrow: boolean): Size => (narrow ? { w: 44, h: 44 } : { w: STRIP.pic, h: STRIP.least });
 
 /** What a card's face says: its first thing, and the rest. */
-type Words = Pick<CardFace, "first" | "text">;
+type Told = Pick<CardFace, "first" | "text">;
 /** A run of a listed card's words: said today and after a raise, said today alone, or said after it alone; `strong`: of the first thing the card does. */
 export type Say = { readonly words: string; readonly is: "both" | "today" | "raised"; readonly strong: boolean };
 
 /** A word or a mark of a sentence, whether a space goes before it, and whether it is of the card's first thing. */
 type Bit = { readonly bit: string; readonly spaced: boolean; readonly strong: boolean };
 /** A face's words as one line: its first thing, and the rest on from it as a sentence goes on. */
-function bitsOf({ first = "", text }: Words): readonly Bit[] {
+function bitsOf({ first = "", text }: Told): readonly Bit[] {
   const rest = text.replaceAll("\n", " ");
   const on = first === "" || rest === "" ? " " : /^[a-z]/.test(rest) ? (first.startsWith("+") ? ": " : " ") : /^[A-Z]/.test(rest) ? ". " : ", ";
   const cut = (words: string, strong: boolean): Bit[] => [...words.matchAll(/(\s*)([.,:;]|[^\s.,:;]+)/g)].map((m) => ({ bit: m[2]!, spaced: m[1] !== "", strong }));
@@ -63,7 +64,7 @@ function bitsOf({ first = "", text }: Words): readonly Bit[] {
 }
 
 /** What a card says today, and after a raise, as one sentence: the words they share once, and where they part today's and then the raise's. */
-export function changed(today: Words, raised: Words): readonly Say[] {
+export function changed(today: Told, raised: Told): readonly Say[] {
   const a = bitsOf(today), b = bitsOf(raised);
   // The longest run of words they share from each place on.
   const far = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
@@ -87,7 +88,7 @@ export function changed(today: Words, raised: Words): readonly Say[] {
 function Says(props: { readonly says: readonly Say[]; readonly done?: boolean }) {
   const says = props.done === true ? props.says.filter((s) => s.is !== "today") : props.says;
   return says.map(({ words, is, strong }, i) => {
-    const said = strong ? <b>{words.trimStart()}</b> : words.trimStart(), gap = /^\s/.test(words) ? " " : "";
+    const terms = <Words text={words.trimStart()} />, said = strong ? <b>{terms}</b> : terms, gap = /^\s/.test(words) ? " " : "";
     if (is === "both" || props.done === true) return <span key={i}>{gap}{said}</span>;
     const next = says[i + 1]?.is === "raised", after = says[i - 1]?.is === "today";
     if (is === "raised") return <span key={i}>{after ? <span aria-hidden="true">→</span> : gap}<mark className="card-new">{said}</mark></span>;
@@ -106,7 +107,8 @@ export function Strip(props: { readonly card: CardView; readonly o: Observation;
   const { face } = faceOf(c, c.uid as unknown as number, props.o);
   const says = props.says ?? changed(face, face), pic = stripPic(narrow);
   const words = (
-    <span data-words="rules" style={{ display: "grid", fontFamily: "var(--font-body)", fontWeight: 500, fontSize: STRIP.words, lineHeight: 1.18, ...(narrow ? { padding: "2px 6px 4px" } : {}) }}>
+    // Its rules' words are marked as a card's own are (the shell's card/style.ts), bold where they have to be learned.
+    <span className="card-text" data-words="rules" data-worded="" style={{ display: "grid", fontFamily: "var(--font-body)", fontWeight: 500, fontSize: STRIP.words, lineHeight: 1.18, ...(narrow ? { padding: "2px 6px 4px" } : {}) }}>
       {props.done === true && <span aria-hidden="true" style={{ gridArea: "1/1", visibility: "hidden" }}><Says says={says} /></span>}
       <span style={{ gridArea: "1/1" }}><Says says={says} done={props.done === true} /></span>
     </span>
