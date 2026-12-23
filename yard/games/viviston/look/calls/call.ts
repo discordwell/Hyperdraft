@@ -34,7 +34,7 @@ export type Deed = { readonly to: Spot; readonly ms?: number; readonly rests?: n
   /** A thing is taken at `from`, where it is half as thick as `r`, or hung up from above, and pulled to `to`. `by`: a hand that is at work already does it itself, and what it does is told where it is told. `heavy`: how closely it goes after the pointer, ms. `faces`: which way a hand that closes round it reaches for it, straight up if not said. `line`: it goes only along the line to `to`, so far back and so far on. */
   | { readonly takes: 'thing'; readonly from: Spot; readonly r: number; readonly hangs?: true; readonly by?: number; readonly heavy?: number; readonly faces?: number; readonly line?: readonly [least: number, most: number] }
   /** An empty hand goes there, and does this there. */
-  | { readonly takes: 'hand'; readonly on?: Reach['on'] });
+  | { readonly takes: 'hand'; readonly on?: Reach['on']; /** A hand that is at work already goes itself. */ readonly by?: number });
 /** How far the deed is that is under way: whose it is, where the thing is now, how far that is from where it was, 0 to 1, and for how long it has been done, ms; 0: it is not. */
 export type Moved = { readonly id: string; readonly at: Spot; readonly go: number; readonly done: number };
 export type Moment = {

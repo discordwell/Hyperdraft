@@ -21,7 +21,7 @@ export const vote: Call = {
         { near: stern.x - 160 * unit, does: (lies, rest) => {
           const lifts = soft(40, 300, t) * (1 - soft(AT.lets, AT.lets + 120, t)), go = falls(AT.lets, AT.lets + 380, t), swing = (26 * rings(AT.lets + 380, 900, t, 2) + 5 * Math.sin(now * 0.7)) * unit * go;
           const there = { x: hangs.x + swing, y: hangs.y }, own = { x: mix(rest.palm.x, there.x, go), y: mix(rest.palm.y, there.y, go) - 34 * lifts * unit };
-          return { ...lies, palm: off?.at ?? own, tired: 0.75 * go * (1 - (off?.go ?? 0)), limp: off === null ? go : 0, lit: off !== null ? 1 : go > 0 || lifts > 0 ? 0.42 : 0 };
+          return { ...lies, palm: off?.at ?? own, tired: 0.4 * go * (1 - (off?.go ?? 0)), limp: off === null ? go : 0, lit: off !== null ? 1 : go > 0 || lifts > 0 ? 0.42 : 0 };
         } },
       ],
       draw: () => undefined,
