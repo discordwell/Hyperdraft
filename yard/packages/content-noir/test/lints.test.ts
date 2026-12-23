@@ -201,6 +201,15 @@ describe("an intent's how (ui-v2 D2, 2026-12-04): the screen draws the weapon on
     ...cases.flatMap((c) => (c.scene.pattern?.actions ?? []).map((a) => [`${c.name}'s Scene: ${a.name}`, a] as const)),
   ];
 
+  // Over END TURN the short form of a case's odd rule has one line of about 230 px: past 31 letters it stood in the smallest
+  // letters on the page, or lost its end (a look at every fight, 2026-12-23).
+  it("every case's odd rule has a short form of 31 letters at most", () => {
+    const shorts = (o: unknown): string[] => (o === null || typeof o !== "object" ? [] : [...("short" in o && "line" in o && typeof o.short === "string" ? [o.short] : []), ...Object.values(o).flatMap(shorts)]);
+    const all = Object.values(content.cases).flatMap((c) => shorts(c).map((says) => ({ id: c.id, says })));
+    expect(all.length).toBeGreaterThan(90);
+    expect(all.filter((x) => x.says.length > 31)).toEqual([]);
+  });
+
   it("every enemy and Scene action that hits you says how, and beside a blow at another enemy no other action does", () => {
     expect(actions.length).toBeGreaterThan(40);
     expect(actions.filter(([, a]) => hits(a.effect) && a.how === undefined).map(([n]) => n)).toEqual([]);

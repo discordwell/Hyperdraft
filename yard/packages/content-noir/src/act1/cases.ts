@@ -233,7 +233,7 @@ export const ashworthStudy: CaseDef = {
   people: [],
   // The footman stands with the butler, and what Augie finds brings the Alderman's driver.
   grows: GROWS,
-  mech: says("The butler won't fight you. Every second turn he reaches for the bell: give him a key, or a Goon comes.", "The bell: give him a key, or a Goon comes"),
+  mech: says("The butler won't fight you. Every second turn he reaches for the bell: give him a key, or a Goon comes.", "A key for the bell, or a Goon"),
   enemies: [slot(BUTLER), { enemy: GOON, cast: { cast: "fixed", name: "the footman" }, ownStep: null }],
   waves: [wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the Ashworths' driver" }, ownStep: null }], null)],
   scene: { name: "The Study", pattern: null },

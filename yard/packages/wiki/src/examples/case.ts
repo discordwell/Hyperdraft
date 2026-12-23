@@ -471,7 +471,7 @@ export const startFromFlags: RunExample = {
   script: [expect({ check: "case", steps: [[4, 5], [0, 2], [0, 2]] })],
 };
 
-/** Hard in Acts 2 and 3: the steps ask more, so the same start is 4 of 7, and the two steps of 2 ask 3 (rule 136). */
+/** Hard in Acts 2 and 3: the steps ask more, so the same start is 4 of 7, and the steps of 2 ask 3 (rule 136). */
 export const hardSteps: RunExample = {
   kind: "run",
   id: "hard-steps",

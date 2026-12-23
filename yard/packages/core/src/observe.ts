@@ -25,7 +25,7 @@ import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef, touchable } from "./engine/lookup.ts";
 import { inFrontOf } from "./engine/damage.ts";
 import { cannotPlay, defeatEnemies, landsTwice } from "./engine/encounter.ts";
-import { paysGold } from "./engine/energy.ts";
+import { paysGold, priceOf } from "./engine/energy.ts";
 import { favorCard, favorDef, favorsOf } from "./engine/favors.ts";
 import { heldBy } from "./engine/taken.ts";
 import { everybodyRises, fallEnds, getsUpOf, lying, mayGetUp, standingHealth, staysDown } from "./engine/down.ts";
@@ -92,8 +92,10 @@ export type CardFaceView = {
    * "card rarity should have a visual indication"; every face carries it, in hand, deck, offers and the Fence.
    */
   readonly rarity: Rarity;
-  /** Null for Junk. */
+  /** What it takes to play, as this run pays for cards. Null for Junk. */
   readonly cost: number | null;
+  /** Its cost is gold: the run has no energy (content `DealRules` goldForEnergy). */
+  readonly paysGold?: true;
   /** What the face costs and is, in the game's words, where a module says it (Mechanic.cardHead): "1 Glow, 1/1 follower". */
   readonly head?: string;
   /** After symbolIsWild statics, as the case will read them. */
@@ -1008,11 +1010,11 @@ function costInHand(es: EncSim, uid: CardUid): number | null {
   return face === null || !hasEnergyPool(es.game) || face.keywords.includes("unplayable") ? null : playCost(es, uid, face);
 }
 
-/** A face's cost in energy: null for Junk, for a card that cannot be played, and for every card of a game with no energy pool (X4b). */
+/** What a face costs to play in this game: null for Junk, for a card that cannot be played, and for every card of a game with no energy pool (X4b). */
 function faceCost(game: Game, def: CardDef, upgraded: boolean): number | null {
   if (def.type === "junk" || !hasEnergyPool(game)) return null;
   const face = upgraded ? def.upgraded : def.base;
-  return face.keywords.includes("unplayable") ? null : face.cost;
+  return face.keywords.includes("unplayable") ? null : priceOf(game, face.cost);
 }
 
 /** Printed faces by game and card, both sides: a card's printed text reads no run and no case. */
@@ -1036,7 +1038,7 @@ function upgradeOf(game: Game, def: CardDef): CardFaceView["upgrade"] {
 function faceViewOf(tc: TextCtx, def: CardDef, tier: number, symbols: readonly CardSymbol[], text: string = cardTextAt(tc, def, tier)): CardFaceView {
   const upgraded = tier > 0;
   const head = mechCardHead(tc.game, def, tier, tc.now);
-  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(tc.game, def, upgraded), ...(head === null ? {} : { head }), symbols, upgraded, tier, tierMark: tierMark(tc.game, def, tier), text, upgrade: upgradePeek(tc.game, def, tier, tc.relics ?? tc.combat?.es.run.relics, tc.now) };
+  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(tc.game, def, upgraded), ...(paysGold(tc.game) ? { paysGold: true as const } : {}), ...(head === null ? {} : { head }), symbols, upgraded, tier, tierMark: tierMark(tc.game, def, tier), text, upgrade: upgradePeek(tc.game, def, tier, tc.relics ?? tc.combat?.es.run.relics, tc.now) };
 }
 
 /**
