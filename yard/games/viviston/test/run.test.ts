@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
+import { passed } from "../client/road.ts";
 import { pilot, play } from "../players/run.ts";
 import { book, run } from "../content/index.ts";
 import { KINDS } from "../content/foes.ts";
@@ -10,6 +11,7 @@ import { grafted } from "../rules/reckon.ts";
 import { harderAt } from "../rules/siege.ts";
 import { layGraveyard, layWrecks, shownAt } from "../rules/stock.ts";
 import type { Place, RunState } from "../rules/types.ts";
+import { broughtUp } from "../rules/older.ts";
 import { runOf } from "../rules/run.ts";
 import { begin, find, must, otherDice, press, quick, quickDoor, wander } from "./quick.ts";
 
@@ -56,6 +58,12 @@ describe("a run", () => {
         expect(now.lights).toBeGreaterThanOrEqual(0);
       }, begin(seed, seed % 2 ? "hard" : "regular"));
       expect(quick.ended(s)).toBe("won");
+      // The last page draws the way she came: every stop of all the acts, in order.
+      const { road } = quick.observe(s);
+      expect(road.map((x) => x.act)).toEqual(road.map((x) => x.act).toSorted((a, b) => a - b));
+      for (const [kind, n] of Object.entries(s.tally.stops)) expect(road.filter((x) => x.kind === kind)).toHaveLength(n);
+      const lies = passed(road, 3, true).map((x) => x.at);
+      expect(lies.every((x, i) => x > (lies[i - 1] ?? 0)) && lies.at(-1) === 1).toBe(true);
     }
   });
 
@@ -662,6 +670,13 @@ test("lights that went out in the last fight are out on the last page, lost or w
     const r = four.step(from, key);
     expect(r.ok && [four.ended(r.state), r.state.lights], `${ends}, act ${from.act}`).toEqual([ends, from.lights - 4]);
   }
+});
+
+// 2026-12-23: once the last page was loaded anew she lay on it without a wound.
+test("the last page of a lost run knows the wounds she died with, and one saved without them opens too", () => {
+  const lost = press(find(isAt("fight")), "f:lose");
+  expect(pageOf(lost)).toMatchObject({ at: "end", won: false, wounds: [0, 6, 0, 0, 14] });
+  expect(pageOf(broughtUp(book, { ...lost, place: { at: "end", won: false } } as unknown as RunState))).toMatchObject({ at: "end", won: false, wounds: [] });
 });
 
 describe("the content", () => {

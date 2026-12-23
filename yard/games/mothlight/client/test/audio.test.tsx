@@ -15,6 +15,7 @@ import { createReplayer, layoutReplay } from "../../../../packages/shell/src/sta
 import { climb } from "../audio/light.ts";
 import { hz } from "../audio/kit.ts";
 import { plainBob } from "../audio/music.ts";
+import { SCORES } from "../audio/tune.ts";
 import { GOING, voiceOf } from "../audio/voices.ts";
 import { cardKey } from "../../content/cards.ts";
 import { game } from "../../content/index.ts";
@@ -164,10 +165,41 @@ describe("a run's sounds", () => {
     expect(alone).toContain(1);
   });
 
+  it("the clam's shell is heard as it opens at the second card and as it shuts after its turn, and claps as it bites", () => {
+    let state = newRun(game, { seed: seed(3), difficulty: "regular", deck: Array.from({ length: 12 }, () => ({ card: cardKey("wake"), upgraded: false })) });
+    startEncounter({ game, state, log: createLog(false) }, { caseId: Object.values(game.content.cases).find((c) => c.name === "The Slipway")!.id, soured: false, street: null });
+    const shell = (key: string): readonly Heard[] => {
+      const s = act(state, engine.legal(engine.observe(state)).find((l) => l.key.startsWith(key))!.key)!;
+      state = s.to;
+      return s.heard.filter((h) => h.sound.startsWith("shell.") || h.sound === "voice.clam");
+    };
+    const turn = (cards: number) => [...Array.from({ length: cards }, () => "play:"), "endTurn:"].map((key) => shell(key).map((h) => (h.lands === undefined ? h.sound : `${h.sound} bites`)));
+    expect(turn(2)).toEqual([[], ["shell.opens"], ["voice.clam bites", "shell.shuts"]]);
+    expect(turn(1).flat()).toEqual([]);
+  });
+
   it("what wants to be alone is let ring to its end before a tune begins", () => {
     const alone = [...steps, ...felled].flatMap((s) => s.heard).filter((h) => h.alone !== undefined);
     expect(alone.map((h) => h.sound)).toContain("keeper.falls");
     for (const h of alone) expect([h.sound, h.alone! >= audio.sounds[h.sound]!.ms]).toEqual([h.sound, true]);
+  });
+
+  // The owner's list (2026-12-23): winning was quieter than the blow that won. The tune of a fight stops with its last foe
+  // and ends on its act's chord, however that foe went; a keeper's fight has its beacon, and a fight still on has nothing.
+  it("a fight without a keeper ends on its act's chord, once, as its last foe goes", () => {
+    let ended = 0;
+    for (const s of [...steps, ...felled]) {
+      const before = engine.observe(s.from), foes = fight(s.from)?.enemies ?? [];
+      const won = foes.length > 0 && fight(s.to) === null && s.to.run.hp > 0 && !foes.some((e) => game.content.enemies[e.enemy]?.role === "boss");
+      const chords = s.heard.filter((h) => h.sound.startsWith("won."));
+      expect([s.key, chords.map((h) => h.sound)]).toEqual([s.key, won ? [`won.${before.run.act}`] : []]);
+      for (const c of chords) {
+        const falls = s.heard.filter((h) => h.sound === "foe.falls").map((h) => h.at);
+        expect(c.at - Math.max(...falls)).toBeGreaterThanOrEqual(300 - 1);
+        ended++;
+      }
+    }
+    expect(ended).toBeGreaterThan(5);
   });
 
   it("the lantern says which way it went at each fight won", () => {
@@ -300,6 +332,45 @@ describe("a turn of many plays", () => {
 
 describe("the beds", () => {
   const under = (page: Parameters<typeof audio.bed>[0], act: number | null, part?: number) => audio.bed(page, { act, boss: part !== undefined, ...(part === undefined ? {} : { part }) });
+  /** The beds of a fight begun at case `id`. */
+  const inFight = (id: string, a: number, hp?: number) => {
+    const state = newRun(game, { seed: seed(3), difficulty: "regular" });
+    state.run.act = a as ActNo;
+    state.run.hp = hp ?? state.run.hp;
+    startEncounter({ game, state, log: createLog(false) }, { caseId: id as never, soured: false, street: null });
+    const obs = engine.observe(state);
+    return { beds: audio.bed("fight", audio.at!(obs)) as readonly string[], soon: audio.soon!("run", audio.at!(obs)) };
+  };
+
+  it("a fight has its act's tune over the sea, from its beginning or its middle, a hard one a pulse in step with it, and a keeper's neither", () => {
+    const heard = new Map<string, number>();
+    for (const c of Object.values(game.content.cases)) {
+      const { beds, soon } = inFight(c.id, c.act), own = beds.filter((b) => b.startsWith("tune.") || b.startsWith("hard."));
+      expect([c.id, beds[0]]).toEqual([c.id, `sea.${c.act}`]);
+      if (c.tier === "boss") expect([c.id, own]).toEqual([c.id, []]);
+      else if (c.tier === "elite") expect([c.id, own]).toEqual([c.id, [`tune.${c.act}`, `hard.${c.act}`]]);
+      else expect([c.id, own.length, [`tune.${c.act}`, `tune.${c.act}.half`].includes(own[0]!)]).toEqual([c.id, 1, true]);
+      // What a fight will want is drawn before it.
+      for (const b of beds) expect([c.id, b, soon.includes(b)]).toEqual([c.id, b, true]);
+      if (c.tier === "normal") heard.set(own[0]!, (heard.get(own[0]!) ?? 0) + 1);
+    }
+    for (const act of [1, 2, 3]) {
+      expect(Math.min(heard.get(`tune.${act}`)!, heard.get(`tune.${act}.half`)!)).toBeGreaterThan(5);
+      const [tune, hard] = [audio.beds[`tune.${act}`] as { seconds: number }, audio.beds[`hard.${act}`] as { seconds: number }];
+      expect(hard).toMatchObject({ layerOf: `tune.${act}` });
+      expect((tune.seconds / hard.seconds) % 1).toBe(0);
+    }
+  });
+
+  it("a hard fight's pulse gives way where Pip's heart is heard, and the tune goes on", () => {
+    const hard = Object.values(game.content.cases).find((c) => c.tier === "elite" && c.act === 1)!;
+    expect(inFight(hard.id, 1).beds).toEqual(["sea.1", "tune.1", "hard.1"]);
+    expect(inFight(hard.id, 1, 7).beds).toEqual(["sea.1", "tune.1"]);
+  });
+
+  it("no tune has the third of the chord in it: a D, an E, a G, an A or a C, which the climb and the wick sound well over", () => {
+    for (const score of Object.values(SCORES)) for (const [, note] of Object.values(score).flat()) expect(["D", "E", "G", "A", "C"]).toContain(String(note).replace(/\d/, ""));
+  });
 
   it("lay the act's own sea under every page, the choir over the second's but where its keeper is, and a keeper's music in two parts", () => {
     for (const act of [1, 2, 3]) {
@@ -307,7 +378,9 @@ describe("the beds", () => {
       const night = act === 2 ? ["sea.2", "hymn"] : [`sea.${act}`];
       expect(under("ending", act)).toEqual(night);
       expect(under("fight", act)).toEqual(night);
-      expect(under("rest", act)).toEqual([...night, "cove"]);
+      expect(under("rest", act)).toEqual([...night, "cove", "near"]);
+      // Lying at something in the dark water, on the page the chart has too.
+      expect(audio.bed("run", { act, boss: false, part: 0 })).toEqual([...night, "near"]);
       expect(under("fight", act, 1)).toEqual([`sea.${act}`, `keeper.${act}`]);
       expect(under("fight", act, 2)).toEqual([`sea.${act}`, `keeper.${act}`, `keeper.${act}.late`]);
     }

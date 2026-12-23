@@ -20,6 +20,7 @@ import { Does, Grip, Hide, InWreck, PartCard } from "./card.tsx";
 import type { Purse, Shape } from "./engine.ts";
 import { nameOf } from "./engine.ts";
 import { faceOf, lineOf, linesOf, waysOf } from "./face.ts";
+import { gape } from "./fight/play.ts";
 import { lettersOf } from "./fit.ts";
 import type { Body, Maybe } from "./her.ts";
 import { cardPart, nextRack, personPart, racksOf } from "./her.ts";
@@ -45,7 +46,7 @@ export const barOf = (box: DesignBox): number => (isPhone(box) ? 40 : 54);
 /** The stops a pilot makes in an act, the middle of many runs. */
 const STOPS = 9;
 const farOf = (obs: Observation): number => ("at" in obs.page && obs.page.at === "end" && obs.page.won ? 1 : (obs.act - 1 + Math.min(1, obs.chart.stops.filter((s) => s.been).length / STOPS)) / obs.acts);
-export const bodyOf = (obs: Observation): Body => ({ deck: obs.deck, people: obs.people, arms: obs.arms, containers: obs.containers, racks: obs.racks.all, far: farOf(obs) });
+export const bodyOf = (obs: Observation): Body => ({ deck: obs.deck, people: obs.people, arms: obs.arms, containers: obs.containers, racks: obs.racks.all, far: farOf(obs), wounds: "at" in obs.page && obs.page.at === "end" ? obs.page.wounds.map(gape) : [] });
 
 /** Where what is chosen from begins, unless a page says otherwise. */
 export const restOf = (box: DesignBox): number => (isPhone(box) ? 146 : box.size.h * 0.455);
@@ -368,7 +369,7 @@ function Crew({ people, phone, spare, steady }: { readonly people: readonly Held
     </span>
   );
 }
-function Bar({ box, model, send, obs, goes }: Props & { readonly obs: Observation; readonly goes?: Will }) {
+function Bar({ box, model, send, obs, goes, last = false }: Props & { readonly obs: Observation; readonly goes?: Will; /** The run is over: nothing of a fight or a day is counted here any more. */ readonly last?: boolean }) {
   const pointed = usePoint().will;
   const will = pointed ?? goes ?? null;
   const phone = isPhone(box);
@@ -376,12 +377,12 @@ function Bar({ box, model, send, obs, goes }: Props & { readonly obs: Observatio
   // Where there is room, a number has the place of what it becomes beside it, and nothing after it moves. The lights stand last: they alone grow by a word.
   const tight = !phone && box.size.w < 1600;
   return (
-    <header className="hf-bar" data-region="run-bar" data-tight={tight} data-wide={!phone && !tight} style={{ height: barOf(box) }}>
-      <Blood purse={purse} will={will} />
+    <header className="hf-bar" data-region="run-bar" data-last={last} data-tight={tight} data-wide={!phone && !tight} style={{ height: barOf(box) }}>
+      {!last && <><Blood purse={purse} will={will} />
       <Racks obs={obs} has={purse.containers} will={will} small={phone} wide={obs.racks.all > 16 ? (phone ? 15.5 : 24) * 16 / obs.racks.all : undefined} />
       <span className="hf-day" data-value-of="day">{BAR.day} <Turns now={purse.day} then={will?.day} up="bad" /></span>
       <Lights purse={purse} max={obs.lightsMax} dark={obs.dark} will={will} />
-      <Crew people={obs.people} phone={phone} spare={(tight ? 96 : 50) + (harderAt(purse.lights) > 0 ? 0 : 140)} steady={will === null || Object.keys(will).length === 0} />
+      <Crew people={obs.people} phone={phone} spare={(tight ? 96 : 50) + (harderAt(purse.lights) > 0 ? 0 : 140)} steady={will === null || Object.keys(will).length === 0} /></>}
       <Opener words={BAR.her} mark="her" control="her" hint="H" {...(phone ? {} : { label: BAR.her.title })} on={model.local.look === "her"} onClick={() => send({ kind: "local", msg: { m: "look", look: model.local.look === "her" ? null : "her" } })} />
       <UiButton label={BAR.wiki.title} tip={useTip(BAR.wiki)} control="wiki" attrs={{ className: "hf-open" }} onClick={() => openWiki()}><b>?</b></UiButton>
       {!phone && <SoundSwitch model={model} send={send} />}

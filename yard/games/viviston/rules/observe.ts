@@ -7,7 +7,7 @@ import type { Meeting } from "./fight-door.ts";
 import { asked, choiceNo, daysCost, daysMore, eatOf, fedBy, furtherable, freeRacks, grafted, healOf, homeFor, joinedParts, liftOf, meetingOf, relitAt, rulesOf } from "./reckon.ts";
 import { harderAt, nextAt, type Tightening } from "./siege.ts";
 import { prisoner } from "./stock.ts";
-import type { Act, Ask, Begin, Came, CardInDeck, CardOffer, Deal, Difficulty, Fate, Goods, Held, Prisoner, Rank, Refused, Rules, RunState, Stepped, Stop, Tally, Thing, Use, Way } from "./types.ts";
+import type { Act, Ask, Begin, Came, CardInDeck, CardOffer, Deal, Difficulty, Fate, Goods, Held, Passed, Prisoner, Rank, Refused, Rules, RunState, Stepped, Stop, Tally, Thing, Use, Way } from "./types.ts";
 
 /** Why something cannot be done now. */
 export type No =
@@ -134,8 +134,8 @@ export type Page =
   | { readonly at: "signal"; readonly id: string; readonly choices: readonly ({ readonly id: string; readonly price: string; readonly gain: string; /** The same in verbs, for the page to draw. */ readonly pays: readonly Use[]; readonly gives: readonly Use[]; /** What she has right after the press, exactly; null when it cannot be made. A gain that waits for a fight or for who goes home is not in it yet. */ readonly after: After | null } & Can)[] }
   /** Blood that comes back on the way to the next act. */
   | { readonly at: "seam"; readonly mends: number }
-  /** `arrived`: containers for Viviston. */
-  | { readonly at: "end"; readonly won: boolean; readonly arrived: number };
+  /** `arrived`: containers for Viviston. `wounds`: how deep, at each rib, those are that she died with. */
+  | { readonly at: "end"; readonly won: boolean; readonly arrived: number; readonly wounds: readonly number[] };
 
 export type Observation = {
   readonly difficulty: Difficulty;
@@ -163,6 +163,8 @@ export type Observation = {
   readonly chosen: RunState["chosen"];
   readonly story: RunState["story"];
   readonly chart: { readonly stops: readonly SeenStop[]; readonly at: string };
+  /** Every stop she has made, in order, through all the acts. */
+  readonly road: readonly Passed[];
   readonly page: Page;
   readonly legal: readonly Act[];
   readonly tally: Tally;
@@ -182,7 +184,7 @@ export function observe(book: Book, s: RunState, legal: readonly Act[], press: P
     difficulty: s.difficulty, act: s.act, acts: book.numbers.acts, day: s.day, lights: s.lights, lightsMax: book.numbers.start.lights, dark: book.numbers.dark, siege: { harder: harderAt(s.lights), next: nextAt(s.lights) },
     blood: s.blood, bloodMax: s.bloodMax, racks: { all: s.racks, parts, containers: s.containers, free: freeRacks(s) }, containers: s.containers,
     deck: s.deck, people: s.people, arms: s.arms, rules: rulesOf(book, s), begins: s.begins, chosen: s.chosen, story: s.story, legal, tally: s.tally,
-    chart: { stops: seenStops(book, s), at: s.at },
+    chart: { stops: seenStops(book, s), at: s.at }, road: s.road ?? [],
     page: pageOf(book, s, press),
   };
 }
@@ -342,7 +344,7 @@ function pageOf(book: Book, s: RunState, press: Press): Page {
     case "seam":
       return { at: "seam", mends: Math.round(missing * numbers.mend[s.difficulty]) };
     case "end":
-      return { at: "end", won: place.won, arrived: place.won ? s.containers : 0 };
+      return { at: "end", won: place.won, arrived: place.won ? s.containers : 0, wounds: place.wounds };
   }
 }
 

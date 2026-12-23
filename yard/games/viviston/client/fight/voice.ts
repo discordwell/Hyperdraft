@@ -13,6 +13,8 @@ import type { Ev, Fight, Thing } from "./seam.ts";
 
 /** Between two lights that go out together. */
 const LIGHT = 450;
+/** So much lower and slower one hears a boss come. */
+const GREAT = 0.84;
 /** And between two hands that come out of her. */
 const NEXT = 60;
 /** Shields that burn within this of each other are one burning. */
@@ -94,7 +96,8 @@ export function voice(): Voice {
       case "blank": return sound.stops();
       // The city asks for a quarter of itself, over the radio; the ship it hits says the rest.
       case "city": return sound.word();
-      case "block": strikes(e.by, n); return id[0] === "c" ? sound.burst(n, { after: 90, gain: -7 }) : undefined;
+      // What holds is heard as a weight that she takes in the bone; what does not says so as it is gone (asked for so, 2026-12-23).
+      case "block": strikes(e.by, n); return id[0] !== "c" || e.left === 0 ? undefined : sound.rack({ gain: 4, rate: 0.88 });
       // What her hands do to a hull is heard as they press.
       case "hurt": {
         if (n <= 0 || e.by === "hands" || e.by === "bleeding") return;
@@ -118,6 +121,9 @@ export function voice(): Voice {
       // They are about to strike: she holds her breath.
       case "ends": return n > 0 ? sound.brace({ gain: -4 }) : undefined;
       case "enter": return sound.comes(whose(id));
+      // Before a boss there is nothing: its music, which the shell begins with the page, waits until it pushes in, and comes with it (asked for so, 2026-12-23).
+      case "hushed": return sound.still(0);
+      case "pushes": sound.again(); return sound.comes({ ...whose(id), gain: 2, rate: GREAT });
       case "undone": return sound.again();
       // The music goes. Her heart beats twice more; then nothing is heard, until she goes.
       case "lost": sound.blood(null); sound.open(0); sound.creeps(null); return sound.still(500);

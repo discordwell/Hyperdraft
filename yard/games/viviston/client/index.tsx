@@ -21,6 +21,7 @@ import { MOVE_CSS } from "./move/css.ts";
 import { softly } from "./move/leave.ts";
 import { ARRIVED, sails, turns } from "./move/pace.ts";
 import { DOCK_CSS } from "./dock-css.ts";
+import { ENDING_CSS } from "./ending-css.ts";
 import { PortPage } from "./dock-page.tsx";
 import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, PartsPage, QuietPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
 import { behindOf, meetsLast } from "./say.ts";
@@ -50,7 +51,7 @@ function spare(work: Iterator<unknown>): void {
 /** The game's own style sheet, put in once; and with the first page the pictures of the next ones are sent for. */
 function dress(): void {
   if (document.getElementById("hf-css") !== null) return;
-  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + MOVE_CSS }));
+  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + MOVE_CSS }));
   listen();
   softly();
   answers(sound);
@@ -60,6 +61,7 @@ function dress(): void {
 const styled = (page: View<Shape>): View<Shape> => {
   const Of = fitted(page);
   return (props) => {
+    if (import.meta.env.SSR) return <Of {...props} />;
     dress();
     // Her own page and a scene take her canvas: the page under them is not drawn meanwhile.
     const lies = useLesson(props);

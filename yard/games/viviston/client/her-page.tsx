@@ -16,6 +16,7 @@ import type { Props } from "./parts.tsx";
 import { Water } from "./water.tsx";
 import { OnHer, Peeked, barOf, bodyOf, isPhone } from "./parts.tsx";
 import { point } from "./point.ts";
+import { sound } from "./sound/mouth.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { StoryPage } from "./story.tsx";
 import { CITY } from "../wiki/words.ts";
@@ -106,6 +107,8 @@ export function Pair({ box, card, send }: { readonly box: Props["box"]; readonly
 /** The last ship, before its fight: its painting, and how the lights that still burn strike it (asked for so, 2026-12-23). */
 function LastMeeting(props: Props) {
   const { model: { obs }, send } = props;
+  // Its music comes with it, in the fight: on this page there is only the one tone it is met by (asked for so, 2026-12-23).
+  useEffect(() => sound.still(0), []);
   if (obs === null) return null;
   const ship = obs.chart.stops.find((s) => s.kind === "boss")?.group ?? null;
   return (
