@@ -192,7 +192,7 @@ export class Hands {
         if (!act.said && t > TAKES) { act.said = true; this.says("turn"); }
         if (t > CATCHES + 0.3) { toX = homeX; toY = homeY; on = false; stiff = 46; }
       }
-    } else if (wants !== null) { // the others look the same way
+    } else if (wants !== null && lies === undefined) { // the others look the same way
       const dx = wants.x - h.x, dy = wants.y - h.y, l = Math.hypot(dx, dy) || 1, much = 16 * k * clamp(1.4 - l / (900 * k)); toX += (dx / l) * much; toY += (dy / l) * much * 0.6;
     }
     // Nothing of it comes over what is written, or what can be pressed.

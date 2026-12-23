@@ -64,6 +64,8 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
     const roots: (Root | null)[] = kinds.map(() => null), seats = kinds.map((): number | null => null);
     const boxes = Array.from({ length: racks }, (_, i) => `box:${i}`);
     const where = (): { id: string; at: { x: number; y: number } }[] => boxes.flatMap((id) => { const p = placeOf(id); return p === null ? [] : [{ id, at: p }]; });
+    /** Each has its own room on her back, from the bow on (asked for so, 2026-12-23). */
+    const along = (i: number): number | undefined => { const bow = placeOf("rib:0")?.x, stern = placeOf("rib:4")?.x; return bow === undefined || stern === undefined ? undefined : stern + (bow - stern) * (0.1 + 1.12 * (kinds.length < 2 ? 0.5 : 1 - i / (kinds.length - 1))); };
     let drawn: readonly Reach[] = [];
     const told = { box: "", out: 0, roll: 0 };
     const draw = (t: number): void => {
@@ -77,7 +79,7 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
       if (size !== as) { size = as; arms.size(w, h, dots); read(); }
       const dt = last === 0 ? 0 : Math.min(0.05, (t - last) / 1000); last = t;
       for (let i = 0; i < kinds.length; i++) {
-        const seat = placeOf(`arm:${i}`)?.x; if (seat === undefined) continue;
+        const seat = rests ? along(i) : placeOf(`arm:${i}`)?.x; if (seat === undefined) continue;
         const x = (seats[i] = seats[i] === null ? seat : seats[i]! + (seat - seats[i]!) * 0.08), side = ship.under(rests ? x - FOLDED : x), back = rests ? ship.under(x) : null; roots[i] = side === null ? null : { ...(back === null ? {} : { lies: { x, y: back.y - 0.1 * large } }), x: side.x, y: side.y, nx: side.nx, ny: side.ny, tone: side.tone };
       }
       const free = at !== null && !theirs && (down || !beside(at.x, at.y)) ? at : null;
