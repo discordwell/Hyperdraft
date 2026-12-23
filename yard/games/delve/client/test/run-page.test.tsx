@@ -27,7 +27,7 @@ import { DIG_ON_KEY } from "../digon.tsx";
 import { waitingAt } from "../../mechanics/course/hard-rooms.ts";
 import { HARDER, layerOf, mapGlyphs, markH, paysAhead, stopPays, stopsOpen } from "../grid.tsx";
 import { deskPlaces, hillOf, roomStates } from "../hillmap.tsx";
-import { RUN } from "../skin.tsx";
+import { GROUND } from "../skin.tsx";
 import { PLACE } from "../skin/cut.ts";
 import type { Hill } from "../skin/hillmap.ts";
 import { hillMap, roomSeat, wayInto, wrenIn } from "../skin/hillmap.ts";
@@ -398,7 +398,7 @@ describe("the run page as the place it is", () => {
     const grounds = [1, 2, 3].map((act) => /data-section="([^"]+)"/.exec(render(boards[act - 1]!))?.[1]);
     expect(grounds).toEqual([...PLACE]);
     for (const act of [1, 2, 3]) {
-      const r = whole(hillMap(pictured(boards[act - 1]!))), sky = r.pixels.slice(0, r.w).filter((x) => x === RUN.sky).length;
+      const r = whole(hillMap(pictured(boards[act - 1]!))), sky = r.pixels.slice(0, r.w).filter((x) => x === GROUND.fell.sky).length;
       expect(sky > r.w / 2, `act ${act}`).toBe(act === 1);
     }
   });

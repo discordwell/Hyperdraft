@@ -24,9 +24,8 @@ import type { RoadView } from "./view.ts";
 import { WayLine } from "./way-line.tsx";
 import { list } from "../../mechanics/road.ts";
 
-/** What the run came to, in a line, and what its lantern did. */
-export const endedWords = (won: boolean, run: RunView, road: RoadView): string => won ? "Three beacons are lit, and the ferry comes in." : `It ended in ${game.content.acts[run.act - 1]!.name}, with ${["no beacon", "one beacon", "two beacons", "three beacons"][road.way.filter(w => w.lit).length]} burning.`;
-export const burnedWords = ({ best }: RoadView): string => best === 0 ? "Your lantern never stayed lit." : `At its brightest your lantern had ${best === 1 ? "one light" : `${best} lights`}.`;
+/** What the run came to, in one line: where it ended. */
+export const endedWords = (won: boolean, run: RunView): string => (won ? "Three beacons are lit, and the ferry comes in." : `It ended in ${game.content.acts[run.act - 1]!.name}.`);
 
 export function LastPage(props: { readonly box: DesignBox; readonly won: boolean; readonly run: RunView; readonly road: RoadView; readonly send: Send<Shape> }) {
   const { won, run, road } = props;
@@ -55,7 +54,7 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
             <div style={{ flex: 1 }}>
               <h1 className="display" style={{ margin: 0, fontSize: 64, lineHeight: 1.04 }}>{won ? "She sees your light." : "Your light went out."}</h1>
               <p style={{ margin: "8px 0 0", fontSize: 22, color: "var(--pale)" }}>
-                {endedWords(won, run, road)} {burnedWords(road)}
+                {endedWords(won, run)}
               </p>
             </div>
             <div style={{ display: "grid", justifyItems: "end", gap: 6, fontSize: 18 }}>

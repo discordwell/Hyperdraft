@@ -10,6 +10,7 @@ import type { ActionKey, Size } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { EventChoiceView, EventPage } from "./event.ts";
+import { dearAttrs } from "./no.ts";
 import { changes } from "./found.tsx";
 import { Given } from "./gave.tsx";
 import { placeOfAct } from "./grid.tsx";
@@ -150,7 +151,7 @@ function SpotButton(props: { readonly c: EventChoiceView; readonly k: ActionKey 
   const f = LOOK[props.form], says = saysOf(c), tells = says ?? choiceLine(c);
   const tip = useTip({ title: c.label, line: tells, ...namedIn(tells, held) });
   return (
-    <ActionButton actionKey={props.k} reason={c.short ?? undefined} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...changes(c.deck ?? {}) }} style={pressed(at)}>
+    <ActionButton actionKey={props.k} reason={c.short ?? undefined} short={c.lacks} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...dearAttrs(c.short), ...changes(c.deck ?? {}) }} style={pressed(at)}>
       <span style={slab(at)}>
         <span className="display" style={{ fontSize: f.title, lineHeight: 1.15, ...(props.k === null ? { opacity: 0.55 } : {}) }}>
           {c.label}
