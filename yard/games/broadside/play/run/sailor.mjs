@@ -1,7 +1,9 @@
 // Who sails a road when a road is counted: it chooses at the stops, and whoever counts plays the fights between them. Any toy with ROAD can use it (../grid/shadow/count.mjs, `sail`).
-//   const sails = sailor(R, toy, 1); s = sails(s)     from a stop to the next one or into a fight, with one of the toy's three plans, 0 to 2; 'any' takes whatever lies there, 'none' no card at all
+//   const sails = sailor(R, toy, 1); s = sails(s)     from a stop to the next one or into a fight, with one of the toy's three kinds of card, 0 to 2, or one of the plans of ../grid/players/plans.mjs by its name;
+//   'knows' the plan its deck is furthest on the way to, 'any' whatever lies there, 'none' no card at all
 // It is a sensible player and no perfect one. It takes cards of its plan, mends when she is hurt, buys a part when it can, and picks its way by what is left of her. It never looks a second time into a wreck and never takes an order on the chart back.
 import { ways } from './chart.mjs'
+import { cardFor, partFor, PLANS, suits } from '../grid/players/plans.mjs'
 
 /** What a thing is worth, in districts. Guesses, and none of them is a rule of the game. */
 const WORTH = { own: 1.2, old: 0.4, other: -0.3, drilled: 0.5, petition: -1.5, part: { small: 3, great: 4 }, way: 0.8, goodwill: 0.05, harder: -1.5, promise: 0.5, low: 0.8 }
@@ -11,10 +13,15 @@ const WALL = 8, SAFE = 5 // what the wall costs her, and what she wants to have 
 
 export function sailor(R, toy, plan) {
   const T = toy.ROAD, base = Object.fromEntries(Object.entries(T.drilled).map(([a, b]) => [b, a])), first = toy.VOYAGE?.deck ?? Object.values(toy.DECKS)[0]
-  const card = (id) => { if (id === 'petition') return WORTH.petition; const [trade, how] = T.cards[base[id] ?? id] ?? []; return (trade === undefined ? 0 : trade === plan || plan === 'any' ? WORTH.own + (how === 'old' ? WORTH.old : 0) : WORTH.other) + (base[id] ? WORTH.drilled : 0) }
-  const none = first.reduce((n, id) => n + card(id), 0)
+  const named = (deck) => (plan === 'knows' ? suits(deck.map((id) => base[id] ?? id)) : PLANS[plan] ? plan : null)
+  const card = (id, by) => {
+    if (id === 'petition') return WORTH.petition; const [trade, how] = T.cards[base[id] ?? id] ?? [], better = base[id] ? WORTH.drilled : 0
+    if (by) return cardFor(by, base[id] ?? id) + better
+    return (trade === undefined ? 0 : trade === plan || plan === 'any' ? WORTH.own + (how === 'old' ? WORTH.old : 0) : WORTH.other) + better
+  }
+  const cards = (deck, by) => deck.reduce((n, id) => n + card(id, by), 0) - first.reduce((n, id) => n + card(id, by), 0)
   /** What she is worth when she has sailed from here. */
-  const worth = (t) => t.districts - WORTH.low * Math.max(0, t.of / 2 - t.districts) + t.deck.reduce((n, id) => n + card(id), 0) - none + t.parts.reduce((n, id) => n + WORTH.part[T.parts[id]], 0) + t.ways.length * WORTH.way + t.goodwill * WORTH.goodwill + t.next.length * WORTH.harder + t.promises.length * WORTH.promise
+  const worth = (t, by = named(t.deck)) => t.districts - WORTH.low * Math.max(0, t.of / 2 - t.districts) + cards(t.deck, by) + t.parts.reduce((n, id) => n + ((by && partFor(by, id)) ?? WORTH.part[T.parts[id]]), 0) + t.ways.length * WORTH.way + t.goodwill * WORTH.goodwill + t.next.length * WORTH.harder + t.promises.length * WORTH.promise
   /** The best way on from here for what she is then: every way of the chart that begins as hers did. */
   function way(s, t) {
     let best = null, high = -Infinity
