@@ -33,6 +33,7 @@ export const shapes = (hue, O = PAINT.ours, E = PAINT.theirs) => {
     else edge(g, () => { for (const z of [-1, 1]) { const n = hue(g, head, 0.2), at = [[a, r * 0.95], [b, r * 1.12], [l * 0.5, 0.1]]; n.prism([[a, 0], ...at, [l * 0.5, 0]].map(([x, w]) => [x, w * z]), -1.6, 0.8, { bev: 0.1 }); n.prism([[a + 0.6, 0], [a + 0.6, r * 0.5], [b, r * 0.62], [l * 0.45, 0.1], [l * 0.45, 0]].map(([x, w]) => [x, w * z]), 0.8, y, { bev: 0.9 }) } })
     hue(g, P.dark, 0).box(-l * 0.45, 0, 0, l * 0.05, 2.6, r * 1.5, { bev: 0 }); hue(g, INK.fire, 1).box(-l * 0.475, 0.1, 0, 0.3, 1.5, r * 1.3, { bev: 0 })
   }, hers = (g, r, l, neck) => lance(g, r, l, { P: O, head: O.deck, neck })
+  const arms = (g, P) => g.sides((s) => { const o = (l) => l.map(([x, z]) => [x, z * s]); slab(g, o([[-1, 3.6], [1.6, 3.2], [8.4, 12.3], [7.6, 15.6]]), -1, 1.5, P.side, 0.3); slab(g, o([[6.6, 12.2], [22, 12.2], [22, 8.6], [24.4, 8.2], [25.4, 13], [24, 15.4], [7.6, 15.6]]), -0.6, 2.2, P.slab, 0.45); drum(g, 7.8, 1.6, s * 13.8, 2.3, 1.6, P.side, 0.12, 8); hue(g, P.mark, 0.6).box(22.8, 2.3, s * 10.2, 1.6, 0.12, 2.4, { bev: 0 }) })
   const mark = (g, x, y, z, l, w, c = E.mark, k = 0.8) => hue(g, c, k).box(x, y, z, l, 0.12, w, { bev: 0 })
   const dart = (g, k, c, dark) => { slab(g, both([[-2.4 * k, 0.5 * k], [-4.2 * k, 3.4 * k], [-2.8 * k, 4.2 * k], [1.2 * k, 1.5 * k], [5.4 * k, 0.12]]), -0.5, 0.6, c, 0.15); hue(g, dark, 0).box(0.4 * k, 0.6, 0, 2.4 * k, 0.5, 0.9 * k, { bev: 0.05 }) }
 
@@ -62,6 +63,8 @@ export const shapes = (hue, O = PAINT.ours, E = PAINT.theirs) => {
     boardingBoat(g) {
       slab(g, both([[-8, 0], [-8, 3.6], [-6.6, 4.8], [0.6, 4.8], [2.4, 3.4], [2.4, 0]]), -1.4, 2.2, O.side, 0.4); top(g, both([[-7, 0], [-7, 3.2], [-6.2, 3.9], [0.2, 3.9], [1.4, 3], [1.4, 0]]), 2.2, O.deck); pair(g, [[-0.6, 4.2], [0.6, 6.4], [5, 7.4], [10, 5.4], [11.6, 1.8], [10.2, 2], [8.4, 4.2], [4.8, 4.9], [1.8, 3]], -0.9, 1.6, O.slab, 0.3); g.sides((s) => { engine(g, -10.4, s * 2.4, 1.5, O.slab, O.dark, 0.3); mark(g, 10.7, 1.6, s * 3, 1, 1.4, O.mark) }); for (let i = 0; i < 4; i++) hue(g, O.dark, 0).box(-5.4 + i * 1.8, 2.35, 0, 0.8, 0.12, 5.2, { bev: 0 })
     },
+    /** what it holds a bay shut with: two arms that go round the frame, over the lid, and close on it. Drawn only while it holds (boats.js, grips) */
+    clamps: (g) => arms(g, O),
     /** a block that nobody pushes away, two turrets side by side, and their barrels far out before it */
     frigate(g) {
       slab(g, both([[-10.6, 0], [-10.6, 4.4], [-9, 6.4], [4.6, 6.4], [8, 4], [8, 0]]), -1.8, 2, O.side, 0.45); top(g, both([[-9.6, 0], [-9.6, 4], [-8.4, 5.4], [4.2, 5.4], [7, 3.4], [7, 0]]), 2, O.deck); slab(g, both([[-9, 0], [-9, 2], [-3.4, 2.2], [-3.4, 0]]), 2, 4, O.slab, 0.3)
@@ -106,6 +109,7 @@ export const shapes = (hue, O = PAINT.ours, E = PAINT.theirs) => {
     /** a head, and behind it on one string the mines it lays */
     minelayer(g) { slab(g, both([[2.4, 0], [2.4, 2.6], [5, 3.8], [9, 3], [13, 0.4], [13, 0]]), -1, 1.4, E.side, 0.3); top(g, both([[3.2, 0], [3.2, 2], [5.2, 2.9], [8.8, 2.2], [11.6, 0.3], [11.6, 0]]), 1.4, E.slab); bar(g, [3, 0.2, 0], [-13, 0.2, 0], 0.5, E.slab); for (let i = 0; i < 4; i++) tin(g, -12 + i * 4.2, 0, 0, 1.4, E.mark, E.slab); g.sides((s) => engine(g, 0.6, s * 2.4, 1.1, E.slab, E.dark)) },
     /** two hooks before its bow */
+    foeClamps: (g) => arms(g, E),
     boarder(g) { slab(g, both([[-10, 0], [-10, 1.6], [-7, 2.8], [3, 2.2], [3, 0]]), -0.9, 1.4, E.side); top(g, both([[-9, 0], [-9, 1.2], [-6.8, 2], [2.4, 1.6], [2.4, 0]]), 1.4, E.slab); pair(g, [[0, 1.8], [2, 4.6], [8, 5.6], [12.4, 3], [13, 0.9], [11.4, 1.2], [10.6, 2.6], [7.4, 4], [3.4, 3.2], [2.4, 1.6]], 0, 1.1, E.slab, 0.15); engine(g, -12.4, 0, 1.7, E.slab, E.dark); g.sides((s) => mark(g, 12.2, 1.1, s * 1.9, 1, 1.6)) },
     /** an axe: the heaviest thing they have, and all of the weight is in the bow */
     breaker(g) { slab(g, both([[-13, 0], [-13, 2.2], [3, 2.4], [3, 0]]), -1.2, 1.6, E.side, 0.3); slab(g, both([[1.6, 0], [1.6, 3], [6, 8.8], [9.4, 9.4], [12.6, 5.4], [13.8, 0]]), -1.8, 2.6, E.side, 0.5); top(g, both([[3, 0], [3, 2.6], [6.6, 7.4], [8.6, 7.8], [10.4, 4.8], [11.2, 0]]), 2.6, E.slab); mark(g, 7, 2.75, 0, 1.2, 10); g.sides((s) => engine(g, -15.6, s * 1.8, 1.6, E.slab, E.dark)) },
