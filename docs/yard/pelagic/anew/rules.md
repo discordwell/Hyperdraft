@@ -40,7 +40,7 @@ A **fry** is a 1/1 with no words. A **pup** is a plain creature of the size the 
 3. The kin that can block choose whom, by the rule on the screen.
 4. The strikes land, in the order the strikers joined. One that strikes more than once does so now, one strike after another, and gulps before each. Then it is tapped. What has no toughness left sinks.
 5. All that says "as your turn ends" happens, in the order of step 4 above.
-6. Mana you did not spend is gone. You keep eight cards, seven in Act 3. Of more than that you name what goes; else the newest go.
+6. Mana you did not spend is gone. You keep eight cards, seven in Act 3. Of more than that you name what goes, before END TURN; else the newest go. Cards that this turn will still draw count.
 
 **The hunt's turn.**
 1. The kin untap. Each Stung foe takes its Sting, which then falls by 1. If the hunter falls here, you have won.
@@ -61,7 +61,7 @@ Whatever happens is finished before the next thing it set off begins. Those that
 
 ## 4. A full floor
 
-**A seventh can join.** It does what it does as it joins. Then a fry sinks to make room, or your smallest if there is no fry. It may be the newcomer itself. You see who goes before you let go of the card.
+**A seventh can join.** It does what it does as it joins. Then your smallest sinks to make room. Of two as small, a fry goes first. It may be the newcomer itself. You see who goes before you let go of the card.
 
 Six fry joining a full floor are six joins, six sinkings and six food.
 
