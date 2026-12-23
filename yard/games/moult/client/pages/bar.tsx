@@ -13,9 +13,11 @@ import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.t
 import type { Shape } from "../engine.tsx";
 import { BAR_H, HERO } from "../table.tsx";
 import { grownOf } from "./kept.tsx";
+import { useCounted } from "./goes.tsx";
 import { useTipOn } from "./meaning.tsx";
 import { moreOf } from "./more.ts";
 import { onPhone } from "./page.tsx";
+import { COIN } from "./times.ts";
 import { game } from "../../content/index.ts";
 import { Waiting, marksOf } from "./waiting.tsx";
 
@@ -25,6 +27,9 @@ const PLACES = 3;
 /** `jars` false: a page that has them at hand already (the fight). `map`: the page is the map itself. */
 export function Bar(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> & { readonly jars?: boolean; readonly map?: boolean }) {
   const o = props.model.shown ?? props.model.obs;
+  // Gold is paid at once, whatever is still on its way for it; what a won fight paid comes in as its page opens.
+  const purse = (o?.screen.view === "encounter" ? o : (props.model.obs ?? o))?.run.gold ?? 0, paid = moreOf(o).paid?.gold ?? 0;
+  const gold = useCounted(purse, purse - paid, COIN.after + COIN.goes);
   if (o === null) return null;
   const hp = props.model.view?.hp ?? o.run.hp;
   const { run } = o, back = game.content.economy.healAfterCase[run.difficulty];
@@ -39,7 +44,7 @@ export function Bar(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> & { 
         <>
           <BarItem glyph="health" n={`${hp}/${run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${run.maxHp}`} tip={{ title: `Health ${hp} of ${run.maxHp}`, line: `At 0 the run is over. ${back === 0 ? "A won fight gives none back." : `A won fight gives ${back} back.`}` }} />
           {healed > 0 && <b className="m-healed" role="status" aria-label={`Healed ${healed}`}>+{healed}</b>}
-          <BarItem glyph="gold" n={run.gold} valueOf="gold" label={`Gold ${run.gold}`} tip={{ title: `${run.gold} gold`, line: "Spent at a shop." }} />
+          <BarItem glyph="gold" n={gold} valueOf="gold" label={`Gold ${run.gold}`} tip={{ title: `${run.gold} gold`, line: "Spent at a shop." }} />
           <Strip>
             {gathers ? <Opens glyph="relic" word="Relics" n={run.relics.length} control="relics" onClick={() => props.send({ kind: "drawer", open: "relics" })} tip={{ title: `Your relics, ${run.relics.length}`, line: "" }} /> : <Kept run={run} />}
             <Waiting of={o} />

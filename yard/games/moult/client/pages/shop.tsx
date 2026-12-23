@@ -75,7 +75,7 @@ export function Shop(props: Props) {
               zone="shop"
             fit={{ scale, gap: phone ? 6 : 12 * u, cols: 5 }}
             laid={160}
-            cards={shop.cards.map((c, i) => ({ face: faceOf(c.card, 2000 + i), k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card), gone: c.sold, under: <Price n={c.price} full={c.full} sold={c.sold} can={gold >= c.price} /> }))}
+            cards={shop.cards.map((c, i) => ({ id: c.card.card, face: faceOf(c.card, 2000 + i), k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card), gone: c.sold, under: <Price n={c.price} full={c.full} sold={c.sold} can={gold >= c.price} /> }))}
           />
           <div className="m-shelf">
             {shop.relics.map((r) => (

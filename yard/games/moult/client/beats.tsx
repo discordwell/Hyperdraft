@@ -21,7 +21,7 @@ import { CAST, OVER } from "./stage/company.ts";
 import { waits } from "./stage/scene.ts";
 import { SUIT } from "./stage/suit.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
-import { WALK_MS } from "./pages/times.ts";
+import { TAKES_MS, WALK_MS } from "./pages/times.ts";
 
 /** How long the hand waits for the foes as a fight opens. */
 const OPENS_MS = 430;
@@ -226,8 +226,10 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
     case "turnStarted":
       if (e.turn === 1) return [];
       return [{ beat: "turn", who: HERO }];
-    case "relic":
-      return atOyster(at.before) ? [{ beat: "hold", ms: SHUTS_MS, press: "ends" }] : [];
+    // What she takes or buys goes to the bar (pages/goes.tsx), and an oyster shuts on it.
+    case "relic": case "cardGained": case "favor":
+      if (at.level === "off" || !["fence", "reward"].includes(within[0]?.block ?? "")) return [];
+      return [{ beat: "hold", ms: atOyster(at.before) ? SHUTS_MS : TAKES_MS.goes + TAKES_MS.lands }];
     case "encounterStarted":
     case "encounterEnded":
     case "day":

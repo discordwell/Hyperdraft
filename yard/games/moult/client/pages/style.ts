@@ -5,7 +5,7 @@ import { MANNER } from "../book/manner.ts";
 import { INK } from "../skin.tsx";
 import { OYSTER_CSS } from "./oyster.tsx";
 import { PHONE_CSS } from "./phone.ts";
-import { GROWS_MS } from "./times.ts";
+import { DEALS, GROWS_MS, TAKES_MS } from "./times.ts";
 
 const PAGE = `
 .m-page { position: absolute; inset: 0; overflow: hidden; background: ${INK.chalk}; color: ${INK.iron}; }
@@ -77,7 +77,7 @@ const FRONT = `
 .m-figure[data-of="her"] { z-index: 1; }
 .m-figure[data-of="cast"] { margin-right: -6%; }
 .m-frieze { position: absolute; left: 0; right: 0; top: 0; }
-.m-frieze > img { position: absolute; left: 39%; bottom: calc(17 * var(--u)); height: calc(168 * var(--u)); width: auto; }
+.m-frieze > img { position: absolute; left: 39%; bottom: calc(21 * var(--u)); height: calc(134 * var(--u)); width: auto; }
 .m-name { position: absolute; left: calc(92 * var(--u)); top: calc(74 * var(--u)); font-size: calc(218 * var(--u)) !important; font-weight: 700 !important; letter-spacing: -.015em; height: 1em; }
 .m-name span { position: absolute; left: 0; top: 0; line-height: 1; transform-origin: 0 72%; }
 .m-name-cast { color: transparent; -webkit-text-stroke: calc(2.4 * var(--u)) ${INK.line}; transform: scale(.78); }
@@ -222,6 +222,13 @@ button.m-card.m-card:disabled { opacity: 1; cursor: default; border: none; backg
 .m-deal { display: flex; flex-wrap: wrap; justify-content: center; align-content: safe center; overflow-y: auto; overflow-x: hidden; padding: calc(12 * var(--u)) calc(12 * var(--u)) calc(16 * var(--u)); min-height: 0; margin: 0 auto; }
 .m-dealt { display: flex; flex-direction: column; align-items: center; gap: calc(12 * var(--u)); }
 .m-dealt[data-gone] .m-face { visibility: hidden; }
+@keyframes m-deals { from { opacity: 0; transform: translate(calc(-150 * var(--u)), calc(40 * var(--u))) rotate(-7deg); } 40% { opacity: 1; } }
+@keyframes m-drops { to { opacity: 0; transform: translateY(calc(130 * var(--u))) rotate(3deg); } }
+.m-offer .m-dealt { animation: m-deals ${DEALS.comes}ms calc(${DEALS.after}ms + var(--nth) * ${DEALS.apart}ms) cubic-bezier(.2, .7, .3, 1) backwards; }
+.m-offer .m-dealt[data-drops] { animation: m-drops ${TAKES_MS.goes * 0.7}ms cubic-bezier(.5, 0, .9, .6) forwards; }
+/* A copy of what is on its way over the page (goes.tsx). */
+.m-lifted { position: absolute; z-index: 3; pointer-events: none; transform-origin: 50% 50%; will-change: transform; }
+.m-lifted > * { display: block; width: 100% !important; height: 100% !important; margin: 0 !important; }
 
 .m-offer { display: flex; flex-direction: column; padding: calc(44 * var(--u)) calc(64 * var(--u)) calc(26 * var(--u)); gap: calc(16 * var(--u)); }
 .m-frieze ~ .m-top { margin-top: calc(164 * var(--u)); }

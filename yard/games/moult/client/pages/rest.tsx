@@ -76,7 +76,7 @@ export function Study(props: Props) {
       <Spread
         cards={cards} keyOf={(c) => c.uid as unknown as number} zone="study" gap={phone ? 12 : 26 * u} most={phone ? 0.95 : 1.4 * u} least={phone ? 0.62 : 0.8 * u}
         room={{ w: room.w - (phone ? 32 : 128 * u), h: room.h - (phone ? 66 : 176 * u) }}
-        draw={(c, scale) => <Pick card={{ face: betterOf(c), k: keyOf(model.legal, (a) => a.t === "upgrade" && (a.card as unknown) === c.uid) }} scale={scale} zone="study" laid={laidFor(box)} />}
+        draw={(c, scale) => <Pick card={{ id: c.card, face: betterOf(c), k: keyOf(model.legal, (a) => a.t === "upgrade" && (a.card as unknown) === c.uid) }} scale={scale} zone="study" laid={laidFor(box)} />}
       />
     </Page>
   );

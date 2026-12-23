@@ -8,7 +8,7 @@ import type { CSSProperties, PointerEvent } from "react";
 import { useEffect, useMemo, useState } from "react";
 import type { MapStopView, MapView } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
-import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { hashId } from "../../../../packages/shell/src/art/seed.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
@@ -96,18 +96,21 @@ export type ChartProps = {
   readonly room: Room;
   /** The stop she is on her way to, while the replay holds the map (beats.tsx). */
   readonly to?: string | null;
-  /** The run stands on it, and it is not only looked at. */
-  readonly live?: boolean;
+  /** The run stands on it: it is not only looked at. "under" a page that is still open. */
+  readonly live?: boolean | "under";
 };
 
 const seen = new Set<string>();
-/** Whether the map grows now: on the first sight of an act, once, and a press or a key ends it. */
-function useGrowing(sign: string, first: boolean): boolean {
-  const still = useStill(), [growing, setGrowing] = useState(() => first && !still && !seen.has(sign));
+/**
+ * Whether the map grows now: on the first sight of an act, once, and a press or a key ends it. It lies there before it is
+ * seen, `under` the last of a story's pictures: the press that turns that one is not one on the map.
+ */
+function useGrowing(sign: string, first: boolean, under: boolean): boolean {
+  const still = useStill(), [grown, setGrown] = useState(() => !first || still || seen.has(sign)), growing = !grown && !under;
   useEffect(() => {
-    seen.add(sign);
     if (!growing) return;
-    const end = (): void => setGrowing(false), t = setTimeout(end, GROWS_MS);
+    seen.add(sign);
+    const end = (): void => setGrown(true), t = setTimeout(end, GROWS_MS);
     addEventListener("pointerdown", end, true);
     addEventListener("keydown", end, true);
     return () => {
@@ -122,7 +125,7 @@ function useGrowing(sign: string, first: boolean): boolean {
 export function Chart({ map, act, relics, open, room, to = null, live = false }: ChartProps) {
   const store = useStore();
   const sign = `${act} ${map.stops.map((s) => s.id + s.kind).join()}`;
-  const growing = useGrowing(sign, live && map.at === null);
+  const growing = useGrowing(sign, live !== false && map.at === null, live === "under");
   const spots = useMemo(() => spotsOf(map, room), [sign, room.w, room.h]);
   const ways = useMemo(() => waysOf(map), [map]);
   const [over, setOver] = useState<string | null>(null);
@@ -307,13 +310,14 @@ const roomFor = (box: Props["box"]): Room => {
 };
 
 /** The run between fights: the act's map, each stop she may go to a press. */
-export function RunMapPage(props: Props & { readonly open: Readonly<Record<string, ActionKey>> }) {
+export function RunMapPage(props: Props & { readonly open: Readonly<Record<string, ActionKey>>; /** Another page still lies over it. */ readonly under: boolean }) {
+  const under = useSnap().shell.intro || props.under;
   const o = pageObs(props.model), map = o?.run.map;
   // The run is there already; the page is not, for as long as she walks.
   const there = props.model.obs?.run, to = there?.act === o?.run.act && there?.map?.at !== map?.at ? (there?.map?.at ?? null) : null;
   return (
     <Page {...props} region="run">
-      {map !== undefined && <Chart key={o!.run.act} map={map} act={o!.run.act} relics={o!.run.relics.map((r) => r.relic)} open={props.open} room={roomFor(props.box)} to={to} live />}
+      {map !== undefined && <Chart key={o!.run.act} map={map} act={o!.run.act} relics={o!.run.relics.map((r) => r.relic)} open={props.open} room={roomFor(props.box)} to={to} live={under ? "under" : true} />}
     </Page>
   );
 }

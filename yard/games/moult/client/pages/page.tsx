@@ -3,6 +3,7 @@
 // other and on a phone held sideways.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useRef } from "react";
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, Legal, ViewProps } from "../../../../packages/shell/src/game.ts";
@@ -20,6 +21,8 @@ import { BAR_H } from "../table.tsx";
 import { Bar } from "./bar.tsx";
 import type { Stands } from "./figures.tsx";
 import { Figures } from "./figures.tsx";
+import { useCoins, useGoes } from "./goes.tsx";
+import { moreOf } from "./more.ts";
 import { PAINTED, PLATES, SHAPES } from "./pictures.ts";
 
 export type Props = ViewProps<Shape>;
@@ -113,10 +116,11 @@ export const FRIEZE = 178;
 
 /** A page under the bar. `ground`: the ground of the fight it follows, as a frieze along its head. */
 export function Page(props: Pick<Props, "box" | "model" | "send"> & { readonly region: string; readonly ground?: string | undefined; readonly className?: string; readonly children: ReactNode }) {
-  const room = roomOf(props.box);
+  const room = roomOf(props.box), page = useRef<HTMLDivElement>(null), there = useGoes(page, props.model);
+  useCoins(page, moreOf(pageObs(props.model)).paid?.gold ?? 0);
   return (
-    <div className="m-page" data-form={props.box.form} style={sized(props.box)}>
-      <Bar box={props.box} model={props.model} send={props.send} map={props.region === "run"} />
+    <div ref={page} className="m-page" data-form={props.box.form} style={sized(props.box)}>
+      <Bar box={props.box} model={there ? { ...props.model, shown: props.model.obs } : props.model} send={props.send} map={props.region === "run"} />
       <main data-region={props.region} className={props.className} style={{ position: "absolute", left: 0, right: 0, top: room.top, bottom: 0 }}>
         {props.ground !== undefined && !onPhone(props.box) && <Frieze ground={props.ground} box={props.box} />}
         {props.children}

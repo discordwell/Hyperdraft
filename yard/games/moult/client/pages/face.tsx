@@ -51,12 +51,12 @@ function useName(h: number): RefObject<HTMLSpanElement | null> {
   return el;
 }
 
-export function Face(props: { readonly face: CardFace; readonly scale: number; readonly zone?: string | undefined; readonly playable?: boolean; readonly laid?: number | undefined }) {
+export function Face(props: { readonly face: CardFace; readonly scale: number; readonly zone?: string | undefined; readonly playable?: boolean; readonly laid?: number | undefined; readonly goes?: string }) {
   const { scale, laid: w = LAID } = props;
   const h = (w * FACE.h) / FACE.w;
   const name = useName(h);
   return (
-    <span ref={name} className="m-face" style={{ width: FACE.w * scale, height: FACE.h * scale }}>
+    <span ref={name} className="m-face" data-goes={props.goes} style={{ width: FACE.w * scale, height: FACE.h * scale }}>
       <span style={{ width: w, height: h, transform: `scale(${(scale * FACE.w) / w})` }}>
         <Card face={withArt(props.face)} w={w} h={h} zone={props.zone} tips playable={props.playable} textLeast={14} />
       </span>
@@ -92,7 +92,7 @@ export function useLevel(all: RefObject<HTMLElement | null>): void {
   });
 }
 
-export type Dealt = { readonly face: CardFace; readonly k: ActionKey | null; readonly under?: ReactNode; readonly gone?: boolean };
+export type Dealt = { readonly face: CardFace; readonly k: ActionKey | null; readonly under?: ReactNode; readonly gone?: boolean; /** What it is to the run, for its way to the deck (goes.tsx). */ readonly id: string; /** Another was taken: it drops out of the page. */ readonly drops?: boolean };
 
 /** Cards laid out to take one of, each its own press. */
 export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: string; readonly fit: Fit; readonly laid?: number }) {
@@ -101,8 +101,8 @@ export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: s
   useLevel(all);
   return (
     <div ref={all} className="m-deal" data-zone={props.zone} data-glide="" style={{ gap, maxWidth: cols * FACE.w * scale + (cols - 1) * gap + 24 }}>
-      {props.cards.map((c) => (
-        <div key={c.face.uid} data-gone={c.gone === true ? "" : undefined} className="m-dealt">
+      {props.cards.map((c, i) => (
+        <div key={c.face.uid} data-gone={c.gone === true ? "" : undefined} data-drops={c.drops === true ? "" : undefined} className="m-dealt" style={{ ["--nth" as string]: i }}>
           <Pick card={c} scale={scale} zone={props.zone} laid={props.laid} />
           {c.under}
         </div>
@@ -125,7 +125,7 @@ export function Pick(props: { readonly card: Dealt; readonly scale: number; read
   const tip = useTipOn({ title: (k === null ? undefined : store.nameOf(k)) ?? face.title, line: better ? "Right-click to see it upgraded." : "", held: "" }, face.text);
   return (
     <ActionButton actionKey={k} className="m-card" tip={tip}>
-      <Face face={face} scale={props.scale} zone={props.zone} laid={props.laid} />
+      <Face face={face} scale={props.scale} zone={props.zone} laid={props.laid} goes={`card:${props.card.id}`} />
     </ActionButton>
   );
 }

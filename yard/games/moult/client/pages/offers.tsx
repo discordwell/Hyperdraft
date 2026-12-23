@@ -41,6 +41,8 @@ export function Reward(props: Props) {
   const has = (of: Observation | null, r: string): boolean => of?.run.relics.some((x) => x.relic === r) ?? false;
   const taken = chest ? (relics.find((r) => has(model.obs, r.relic) && !has(o, r.relic)) ?? null) : null, still = useStill();
   useShut(chest);
+  // As with a relic, so with a card: it goes to the deck, and the others drop.
+  const held = new Set(o?.run.deck.map((c) => c.uid)), took = o === model.obs ? null : (model.obs?.run.deck.find((c) => !held.has(c.uid)) ?? null);
   return (
     <Page {...props} region="reward" ground={chest || fought === null ? undefined : groundOf({ enemies: [], case: { id: fought } } as never)} className="m-offer">
       {chest && relics.length > 0 && <Beside box={box} act={o?.run.act ?? 1} picture={taken === null ? "page/chest-1" : "page/chest-shut"} over={taken === null || still ? undefined : (room) => <Falls room={room} />} from={836} fromPhone={480} />}
@@ -53,7 +55,7 @@ export function Reward(props: Props) {
           zone="reward"
           fit={fitCards(cards.length, { w: room.w - (phone ? 60 : 160 * u), h: room.h - (phone ? 84 : (chest || fought === null ? 230 : 262 + FRIEZE) * u) }, phone ? 16 : 52 * u, 1.92 * (phone ? 1 : u), phone ? 0.7 : 0.9)}
           {...(phone ? { laid: 172 } : {})}
-          cards={cards.map((f, i) => ({ face: faceOf(f, 1000 + i), k: keyOf(legal, (a) => a.t === "takeCard" && a.card === f.card) }))}
+          cards={cards.map((f, i) => ({ id: f.card, drops: took !== null && took.card !== f.card, face: faceOf(f, 1000 + i), k: keyOf(legal, (a) => a.t === "takeCard" && a.card === f.card) }))}
         />
       )}
       {relics.length > 0 && (
@@ -107,7 +109,7 @@ export function ThingTile(props: { readonly art: string; readonly name: string; 
   const tip = useTipOn(words, props.says);
   return (
     <ActionButton actionKey={props.k} tip={tip} className="m-tile" {...(props.moveOn === undefined ? {} : { moveOn: props.moveOn })} {...(props.why === undefined ? {} : { reason: props.why })} attrs={props.gone === true ? { "data-gone": "" } : {}}>
-      <Art artKey={props.art} w={200} h={200} fit="contain" />
+      <span data-goes={props.art.replace("/", ":")}><Art artKey={props.art} w={200} h={200} fit="contain" /></span>
       <b>{props.name}</b>
       <span data-words="rules"><Words text={props.says} way="mark" /></span>
       {props.cost}
