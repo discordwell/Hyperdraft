@@ -21,9 +21,9 @@ import { deedOf } from './great.ts';
 import { usePull } from './pull.ts';
 
 /** In the pixels of the page it is laid for: where she lies, how far the arms stand from one another, where the words begin and how wide they are. */
-const HER = (): Stand => ({ x: 832, y: 676, w: 1130 }), APART = 436, WORDS = { y: 142, w: 356 } as const;
+const HER = (): Stand => ({ x: 832, y: 676, w: 1130 }), APART = 436, WORDS = { y: 200, w: 356 } as const;
 /** Half a palm; how far its hand is over her back and beside its root; how far it rises when it is pointed at, and when it is pulled; and how deep it goes back into her. */
-const SIZE = 50, HAND = { x: 186, y: 218 } as const, RISES = 26, PULLED = 74, DEEP = 480;
+const SIZE = 50, HAND = { x: 186, y: 218 } as const, RISES = 26, PULLED = 50, DEEP = 480;
 /** They come up one after the other, ms apart, each in so long; so long one stands there that was taken, until the page goes. */
 const AFTER = 150, COMES = 760, SINKS = 520, STAYS = 1000;
 const ease = (t: number): number => 1 - (1 - clamp(t)) ** 3, middle = (i: number, n: number): number => 832 + (i - (n - 1) / 2) * APART;
