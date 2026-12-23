@@ -231,7 +231,7 @@ export function NightPick(props: { readonly pick: RaisedCard; readonly picked: b
           </SmallCard>
         </UiButton>
       </Peekable>
-      <Alike n={pick.alike} hangs />
+      <Alike n={pick.alike} />
     </span>
   );
 }
