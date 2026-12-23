@@ -34,7 +34,7 @@ import { mix, publicModel, simIn, unit } from "./model.ts";
 import type { Overrides } from "./overrides.ts";
 import { NO_OVERRIDES, applyOverrides } from "./overrides.ts";
 import type { Features, PlayRates, RunPolicy, RunWeights } from "./policy.ts";
-import { CARD_FEATURES, SIGNS, cardFeatures, optionFeatures, printedShares, ratesIn } from "./policy.ts";
+import { CARD_FEATURES, SIGNS, cardFeatures, optionFeatures, printedShares, ratesIn, weightOf } from "./policy.ts";
 import type { BenchBuild } from "./bench.ts";
 import { BENCH_ACT_FIGHTS, benchBuild, benchGame, benchMean } from "./bench.ts";
 import type { BuildModel } from "./build-value.ts";
@@ -1166,7 +1166,7 @@ export function worthFit(game: Game, rows: readonly CardWorth[], deck: readonly 
   const data = rows.map((r) => {
     const x = cardFeatures(game, r.card, false, ratesIn(game, p, [...deck, { card: r.card, upgraded: false }], []), shares);
     let score = 0;
-    for (const k in x) if (keep.has(k) && !names.includes(k)) score += (p.weights[k] ?? 0) * x[k]!;
+    for (const k in x) if (keep.has(k) && !names.includes(k)) score += weightOf(p.weights, k) * x[k]!;
     return { row: [score, ...names.map((k) => x[k] ?? 0), 1], y: r.worth, wt: 1 / Math.max(0.25, r.se) ** 2 };
   });
   const fit = (ds: typeof data): number[] => {

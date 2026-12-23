@@ -128,6 +128,7 @@ const deckPriced = (game: Game, rates: PlayRates): boolean => rates.deck !== und
  */
 export const SIGNS: Readonly<Record<string, 1 | -1>> = {
   dmg: 1, block: 1, draw: 1, scry: 1, energy: 1, debuff: 1, grit: 1, intent: 1, fill: 1, fillOptional: 1, spend: 1, heal: 1, misc: 1,
+  drawTurn: 1, energyTurn: 1, spendTurn: 1,
   sym: 1, wild: 1, symFit: 1,
   selfDmg: -1, selfDebuff: -1, enemyGrit: -1, cost: -1, drink: -1, caseHp: -1, eliteDeath: -1, eliteCost: -1,
 };
@@ -135,7 +136,7 @@ export const SIGNS: Readonly<Record<string, 1 | -1>> = {
 /** The card-value features, which the take, buy, remove, Study and relic options share. */
 export const CARD_FEATURES = [
   "dmg", "selfDmg", "block", "draw", "scry", "energy", "debuff", "selfDebuff", "grit", "enemyGrit", "intent", "fill", "fillOptional",
-  "spend", "heal", "gold", "drink", "misc", "cost", "exhaust", "habit", "sym", "wild", "symFit", "junk",
+  "spend", "heal", "gold", "drink", "misc", "cost", "exhaust", "habit", "sym", "wild", "symFit", "junk", "drawTurn", "energyTurn", "spendTurn",
 ] as const;
 
 /** A Spent: text happens when the card is spent, about half of the times it is drawn and used (the bible's 40% spent). */
@@ -579,11 +580,11 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
   const hook = (h: string) => (hookRate(rates, h) ?? 0) / turns;
   switch (s.mod) {
     case "drawPerTurn":
-      return add(x, "draw", s.delta * perTurn);
+      return add(x, "drawTurn", s.delta * perTurn);
     case "energyPerTurn":
-      return add(x, "energy", s.delta * perTurn);
+      return add(x, "energyTurn", s.delta * perTurn);
     case "spendLimitAlways": {
-      add(x, "spend", s.delta * perTurn * condShare(s.when ?? null, rates));
+      add(x, "spendTurn", s.delta * perTurn * condShare(s.when ?? null, rates));
       // Read in a deck: held at 1, the Floor's wild comes for one spent card that places nothing (floorHeldAtOne).
       const atOne = floorHeldAtOne(s, rates, tuning);
       if (atOne !== undefined) add(x, "fill", (tuning?.floor?.wilds ?? 1) * ((atOne - (hookRate(rates, "floor") ?? 0)) / turns) * perTurn);
@@ -622,16 +623,16 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
     case "enemyStatusesStay":
       return add(x, "debuff", hook("statusApplied.enemy") * perTurn);
     case "energyCarry":
-      return add(x, "energy", 0.3 * perTurn);
+      return add(x, "energyTurn", 0.3 * perTurn);
     case "spendFromWindow":
-      return add(x, "spend", 0.3 * perTurn);
+      return add(x, "spendTurn", 0.3 * perTurn);
     case "endOfTurnKeep": {
       if (rates.pays === undefined) return add(x, "misc", (s.which === "all" ? 2 : 1) * perTurn);
       // Read in a deck: the cards it keeps a turn, from the census's hands as turns end: kept in hand, each is a card of
       // next turn's hand beyond its draw; put on the draw pile, a card of it chosen, not drawn (TOPDECK_SHARE).
       const held = rates.counts["heldAtTurnEnd"] ?? 1.5;
       const kept = s.which === "all" ? held : s.which === "paired" ? (rates.counts["pairedHeldAtTurnEnd"] ?? 0.5) : Math.min(1, held);
-      return add(x, "draw", kept * (s.to === "hand" ? KEPT_SHARE : KEPT_SHARE * TOPDECK_SHARE) * DELAY_SHARE * perTurn);
+      return add(x, "drawTurn", kept * (s.to === "hand" ? KEPT_SHARE : KEPT_SHARE * TOPDECK_SHARE) * DELAY_SHARE * perTurn);
     }
     case "hideIntents":
       return add(x, "misc", -2 * perTurn);
@@ -1339,12 +1340,24 @@ function optionalPays(game: Game, rates: PlayRates): Features | null {
   return out;
 }
 
+/**
+ * What a relic or a Habit gives every turn, and the once-given feature whose price it has in a table that names none for
+ * it. The two are not worth the same: a card that draws one replaces itself, one more card in every hand is mostly thrown
+ * away for want of room, and one more card spent a turn is what a turn is short of.
+ */
+export const EVERY_TURN: Readonly<Record<string, string>> = { drawTurn: "draw", energyTurn: "energy", spendTurn: "spend" };
+
+/** A feature's price in a table: its own, else that of what is given once (EVERY_TURN), else none. */
+export function weightOf(w: RunWeights, k: string): number {
+  return w[k] ?? w[EVERY_TURN[k] ?? ""] ?? 0;
+}
+
 /** The deck an observation's run holds, for deckRates. */
 export const deckOf = (obs: Observation): DeckCard[] => obs.run.deck.map((c) => ({ card: c.card, upgraded: c.upgraded }));
 
 export function dot(w: RunWeights, x: Features): number {
   let s = 0;
-  for (const k in x) s += (w[k] ?? 0) * x[k]!;
+  for (const k in x) s += weightOf(w, k) * x[k]!;
   return s;
 }
 

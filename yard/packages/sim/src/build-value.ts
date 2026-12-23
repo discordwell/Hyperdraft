@@ -17,7 +17,7 @@ import { faceSymbols } from "@yard/core";
 import type { BenchBuild } from "./bench.ts";
 import { benchMean } from "./bench.ts";
 import type { Features, PlayRates } from "./policy.ts";
-import { cardFeatures } from "./policy.ts";
+import { cardFeatures, weightOf } from "./policy.ts";
 
 export type BuildModel = {
   readonly version: 1;
@@ -65,7 +65,7 @@ export function buildValue(game: Game, model: BuildModel, build: BenchBuild | nu
   if (build === null) return benchMean(null);
   const x = buildFeatures(game, build, model.rates);
   let v = model.intercept;
-  for (const k in x) v += (model.weights[k] ?? 0) * x[k]!;
+  for (const k in x) v += weightOf(model.weights, k) * x[k]!;
   for (const r of build.relics) v += model.relics[r] ?? 0;
   return v;
 }

@@ -70,7 +70,7 @@
   "intent": 123.943,
   "fill": 42.8281,
   "fillOptional": 0,
-  "spend": 28.194,
+  "spend": 28.194, "drawTurn": 15, "energyTurn": 30, "spendTurn": 45,
   "heal": 8.2526,
   "gold": 0.02,
   "drink": 0,
