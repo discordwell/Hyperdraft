@@ -399,8 +399,16 @@ export function undoSpan(keys: readonly ActionKey[]): { readonly steps: number; 
   return top < 0 ? { steps: keys.length, named: keys.length - 1 } : { steps: keys.length - top, named: top };
 }
 
-/** The player's own steps: a press during their replay ends it; any other replay a press skips. A card taken or passed and a card moved between home and the deck are such, so the next press is never lost to them. */
-const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing", "takeCard", "skipCard", "buyCard", "setting"]);
+/**
+ * The player's own steps: a press during their replay ends it and is taken; any other replay a press skips. Every step of a
+ * stop is such. Regression (2026-12-23): a keepsake bought, a card practised or a way of an Unknown taken swallowed the next
+ * press, so a second thing bought quickly was not.
+ */
+const OWN: ReadonlySet<Action["t"]> = new Set([
+  "play", "scryPlace", "chooseCard", "doneChoosing", "takeCard", "skipCard", "buyCard", "setting",
+  "buyRelic", "removeCard", "tradeCard", "leaveFence", "upgrade", "copyCard", "finishStudy", "offDuty", "takeThing", "takeRelic", "leaveRelic", "leavePiece", "letGo",
+  "mech",
+]);
 
 export const engine: Engine<Shape> = {
   // Its own: the template's is the chassis's state (SCHEMA), the bench's SCHEMA * 100 + 1, Last Train's and delve's + 2.
@@ -433,7 +441,7 @@ export const engine: Engine<Shape> = {
   name: nameOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => [...narrate(packBlocks(log), before, after, { turns: "rule" }), ...draftLines(log, before)],
-  own: (a) => clientOf(a) !== null || OWN.has(packOf(a)!.t) || inFight(packOf(a)!),
+  own: (a) => clientOf(a) !== null || OWN.has(packOf(a)!.t),
   // A change of the draft shows nothing hidden: undo takes it back. The pack's steps keep the template's rule.
   undoable: (a, log) => keptBy(a, packBlocks(log)) === null,
   undoSpan,

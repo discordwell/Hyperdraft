@@ -214,8 +214,8 @@ export const written = (n: N | undefined, sign = ""): string | undefined => (n =
  * them, so she knows it before she spends a huge one on what stands now. `short`, on a phone: how many, and who they are a
  * tap away; three names lay across what each foe is about to do.
  */
-export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextHits" | "nextSwing" | "nextSays">; readonly style: CSSProperties; readonly short?: true }) {
-  const { next, nextHits, nextSwing, nextSays } = props.line;
+export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit">; readonly style: CSSProperties; readonly short?: true }) {
+  const { next, nextHits, nextSwing, nextSays, nextNoHit } = props.line;
   const who = next.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
   const all = next.length > 1 || (next[0]?.n ?? 0) > 1 ? " between them" : "";
   const now = nextSays !== null ? `. ${nextSays}` : nextSwing > 0 ? `. They hit you for ${nextSwing}${all} as they come.` : ", and they do nothing the turn they come.";
@@ -228,7 +228,7 @@ export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextHits
       Next in: {props.short === true ? next.reduce((n, x) => n + x.n, 0) : who}
       {first > 0 && (
         <span data-next-hits={first} style={{ marginLeft: 8, whiteSpace: "nowrap" }}>
-          <Glyph name="hit" size={props.short === true ? 14 : 18} /> {first}
+          <Glyph name={nextNoHit ? "health" : "hit"} size={props.short === true ? 14 : 18} /> {nextNoHit ? `−${first}` : first}
         </span>
       )}
     </span>
@@ -708,7 +708,7 @@ function Harm(props: { readonly after: End["after"]; readonly hp: number | null;
 
 /**
  * At the foot of a landing's button, in RIDE ON's own iron: what those it leaves standing do to her this turn (`Harm`), or
- * that it leaves none. Nothing where her turn goes on. Regression (2026-12-23, a fresh player): a landing said what it did
+ * that it leaves none. Where her turn goes on, what the place asks for the landing, or nothing. Regression (2026-12-23, a fresh player): a landing said what it did
  * to them alone, and one that stopped at Velvet's 1 let the four beside her kill the player unsaid.
  */
 export function LandHarm(props: { readonly end: End; readonly hp: number | null; readonly phone: boolean; readonly wide: number; readonly then?: EndNumbers | null | undefined }) {
@@ -717,7 +717,7 @@ export function LandHarm(props: { readonly end: End; readonly hp: number | null;
   const glyph = phone ? 11 : 14;
   const then = props.then == null ? undefined : sureAfter(props.then.after);
   const now = harmOf(e.after, props.hp);
-  if (e.goesOn === true) return null;
+  if (e.goesOn === true && (e.after?.takes ?? 0) === 0) return null;
   const look: CSSProperties = e.wins ? {} : { background: "var(--game-iron)", color: "var(--paper)" };
   return (
     <span className="display" data-land-takes={e.wins ? "none" : (e.after?.takes ?? "unknown")} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 4, boxSizing: "border-box", alignSelf: "stretch", margin: phone ? "1px 3px 0" : "2px 5px 0", padding: phone ? "0 2px" : "2px 4px", borderRadius: phone ? 5 : 6, fontSize: phone ? 11 : 15, lineHeight: 1, ...look }}>

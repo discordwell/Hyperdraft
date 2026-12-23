@@ -78,18 +78,18 @@ function Copy(props: { readonly node: Element }) {
 export function FxLayer(props: FxLayerProps) {
   const fx = props.fx;
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
-  const t = fx.now();
   const items = fx.active(), factor = fx.factor();
-  if (t === null || items.length === 0) return null;
+  if (items.length === 0) return null;
   return (
     <div data-region="fx" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
       {items.map((it) => {
+        const t = fx.timeOf(it) ?? 0;
         if (it.kind === "card") {
           if (it.keys === null || it.clone === null || t < it.keys[0]!.t) return null;
           const r = poseAt(it.keys, t);
           // Scaled rather than laid out again, so a shrinking card keeps its print.
           return (
-            <div key={it.id} data-fx="card" data-fx-uid={it.uid} style={{ position: "absolute", left: r.x, top: r.y, width: it.size.w, height: it.size.h, transform: `scale(${r.w / Math.max(1, it.size.w)})`, transformOrigin: "0 0" }}>
+            <div key={it.id} data-fx="card" data-fx-uid={it.uid} style={{ position: "absolute", left: r.x, top: r.y, width: it.size.w, height: it.size.h, transform: `scale(${r.w / Math.max(1, it.size.w)})`, transformOrigin: "0 0", ...(it.fades === undefined ? {} : { opacity: 1 - Math.min(1, Math.max(0, (t - it.fades) / Math.max(1, it.until - it.fades))) }) }}>
               <Copy node={it.clone} />
             </div>
           );

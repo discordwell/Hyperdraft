@@ -547,6 +547,10 @@ const ONE: { readonly [K in One]: Patch } = {
   "run.lost": fx(5200, -3, (s) => { s.call(0, 3.4, [[0, 220], [0.25, 233], [0.6, 147], [1, 58]], 1); s.voice(0.4, 4, D2 * 1.06, D2, 0.7, 4, 0.35); s.rush(0, 4, 700, 90, 0.7, 0.2, 0.6); for (let i = 0; i < 12; i++) s.drop(0.5 + 3.8 * (i / 12) ** 0.6, s.between(420, 760), 0.09, 0.5 * (1 - i / 13), 1.4); }, 1, 0.7, 1.4),
   shuffle: fx(860, -9, (s) => { for (let i = 0; i < 9; i++) s.rush(i * 0.062, 0.12, 700 + 260 * Math.sin(i * 1.1), 1500 + 500 * Math.sin(i * 1.1 + 1), 0.7, 0.5, 1.3); s.bubbles(0.1, 0.5, 8, 420, 1100, 0.35); }, 2),
   "card.gain": fx(760, -8, (s) => { s.drop(0, up(D4, 7), 0.13, 0.8, 1.1); s.drop(0.09, up(D5, 3), 0.16, 0.8, 1.1); s.glass(0.18, up(D5, 12), 0.44, 0.4); }, 2),
+  // Through a hoop: the water rushes by, and three notes go up with it.
+  "card.through": fx(620, -9, (s) => { s.rush(0, 0.42, 500, 2900, 0.7, 0.6, 1.2); for (const [i, st] of [0, 5, 9].entries()) s.drop(0.06 + i * 0.11, up(D4, st), 0.1, 0.5 + 0.1 * i, 1.1); s.bubbles(0.08, 0.36, 8, 500, 1500, 0.3); }, 2),
+  // One that goes back to the others: a drop, and the water shut over it.
+  "card.home": fx(420, -11, (s) => { s.drop(0, up(D4, 7), 0.12, 0.8, 1.15); s.rush(0.01, 0.16, 2200, 900, 0.35, 0.3); s.drop(0.085, up(D5, 2), 0.09, 0.35, 1.1); }, 2),
   "card.better": fx(1050, -7, (s) => { for (const [i, st] of [0, 7, 12, 19].entries()) s.glass(i * 0.1, up(D5, st), 0.5, 0.6); s.rush(0, 0.5, 700, 2600, 0.35, 0.8); }, 1),
   "card.gone": fx(620, -9, (s) => { s.drop(0, up(D4, 7), 0.13, 0.8, 0.8); s.drop(0.11, D4, 0.2, 0.8, 0.7); s.rush(0, 0.4, 900, 260, 0.45, 0.3); }, 1),
   "catch.in": fx(480, -9, (s) => clinks(s, 5, 2, 1)),
@@ -592,6 +596,8 @@ const HAND: { readonly [K in Hand]: Patch } = {
   "ui.picture": fx(1250, -7, (s) => { s.rush(0, 0.95, 620, 260, 1, 0.42, 0.7); s.bubbles(0.3, 0.45, 5, 320, 780, 0.2); s.chain(s.osc("triangle", D3, 0.02, 0.95), s.swell(0.02, 0.4, 0.05, 0.5, 0.2)); }, 3, 0.6, 0.5),
   // A page of water passes over: down, long and darker as it goes, and up, shorter and into the light.
   "ui.down": fx(1650, -6, (s) => { s.rush(0, 1.2, 1500, 190, 1, 0.3, 0.6); s.rush(0.12, 1, 420, 120, 0.55, 0.45, 0.7); s.bubbles(0.3, 0.7, 8, 300, 1000, 0.24); }, 2, 0.6, 0.6),
+  // Down to the slope: the water goes by, and its stops come up one below another as the light gets to them (client/slope.tsx `DOWN_MS`).
+  "ui.slope": fx(1900, -6, (s) => { s.rush(0, 1.2, 1500, 190, 1, 0.3, 0.6); s.rush(0.12, 1, 420, 120, 0.5, 0.45, 0.7); for (let i = 0; i < 12; i++) s.drop(0.1 + i * 0.068, note(D4, 9 - i) * s.between(0.99, 1.01), 0.06 + i * 0.004, 0.34 - i * 0.012, 1.3); s.boom(0.98, 70, 0.4, 0.4, 0.15); }, 2, 0.6, 0.7),
   "ui.up": fx(900, -7, (s) => { s.rush(0, 0.62, 290, 1650, 1, 0.55, 0.6); s.bubbles(0.18, 0.36, 6, 480, 1500, 0.22); }, 2, 0.55, 0.45),
   // Down from the page to the whale: the water goes by, she sinks with a long breath out, and her last air goes up.
   "ui.whale": fx(3600, -6, (s) => { s.rush(0, 1.2, 1500, 190, 1, 0.3, 0.6); s.call(0.7, 2.5, [[0, 185], [0.3, 220], [1, 78]], 1.1); s.bubbles(0.5, 2.2, 16, 240, 980, 0.24); s.rush(1, 2.2, 240, 90, 0.4, 0.4, 0.7); }, 2, 0.8, 1),

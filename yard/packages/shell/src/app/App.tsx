@@ -195,6 +195,10 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
   const { Stage } = useParts();
   // A stage that goes says nothing more of who stands where.
   useEffect(() => () => store.setPresent(null), [store]);
+  useLayoutEffect(() => {
+    store.scene = props.scene;
+    return () => void (store.scene = null);
+  }, [store, props.scene]);
   if (Stage === null) return null;
   const skin = store.skin;
   return (
