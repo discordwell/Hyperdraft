@@ -116,7 +116,13 @@ function readDevice(storage: KeyValueStore | null, ns: Namespace): { raw: unknow
   }
 }
 
-type Lesson = { readonly now: LessonNow; readonly came: boolean | null; readonly back: "run" | "title" };
+type Lesson = {
+  readonly now: LessonNow;
+  readonly came: boolean | null;
+  readonly back: "run" | "title";
+  /** The replay of the try has come to its cut: the page is told nothing more of this board. */
+  readonly cut?: true;
+};
 
 /** The slot as the title reads it, the profile stored in it, and its envelope when this page may continue it. */
 type SaveRead<G extends GameShape> = { readonly view: ShellState["save"]; readonly profile: unknown; readonly env: Envelope<G> | null };
@@ -645,7 +651,13 @@ export class Store<G extends GameShape> {
   private onCue(d: Delivered<EventOf<G>>): void {
     this.local = this.game.slice.onCue?.(d, this.local, this.replayer.view()) ?? this.local;
     // A try of the lesson is over as its picture would change: the next board opens, and no page after the fight is drawn.
-    if (this.tried() && d.beats.some((b) => b.beat === "cut")) return queueMicrotask(() => this.lessonOn());
+    // Regression (2026-12-23): what came in the same frame behind the cut, a won fight's ore, was told, and the board stood
+    // without its table, dark, as it gave way.
+    if (this.lesson?.cut === true) return;
+    if (this.lesson !== null && this.tried() && d.beats.some((b) => b.beat === "cut")) {
+      this.lesson = { ...this.lesson, cut: true };
+      return queueMicrotask(() => this.lessonOn());
+    }
     // A cut is the picture changing: the page draws the newest observation from here.
     if (d.beats.some((b) => b.beat === "cut")) this.shownObs = this.session?.obs() ?? null;
     if (!d.snap) this.emit();
@@ -1067,7 +1079,7 @@ export class Store<G extends GameShape> {
     // What the try taught is kept before its board goes: at Instant no page is drawn between the two.
     this.writeDevice();
     // The replay's end, which `begin` calls for, finds the try read already.
-    this.lesson = { ...l, came: null };
+    this.lesson = { now: l.now, came: null, back: l.back };
     if (l.came === false) this.lessonBoard({ ...l.now, wrong: l.now.wrong + 1 }, l.back);
     else if (l.now.at + 1 < l.now.of) this.lessonBoard({ ...l.now, at: l.now.at + 1, wrong: 0 }, l.back);
     else this.leaveLesson();
