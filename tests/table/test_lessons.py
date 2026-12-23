@@ -1,0 +1,25 @@
+"""Each game's first lesson can still be followed on the real rules, by the deal it is given in (``lesson_play.py``)."""
+from __future__ import annotations
+
+import pytest
+
+from src.table.game import LEVELS
+from tests.table import lesson_play
+
+HELP = "The lesson no longer holds. Look for another deal with `python -m tests.table.lesson_play {game}` and put its seed in lesson.json: {why}"
+
+
+@pytest.mark.parametrize("level", LEVELS)
+@pytest.mark.parametrize("game", lesson_play.taught())
+def test_a_lesson_can_be_followed_to_its_end(game, level):
+    why = lesson_play.play(game, level)
+    assert why is None, HELP.format(game=game, why=why)
+
+
+@pytest.mark.parametrize("game", lesson_play.taught())
+def test_a_lesson_is_four_to_six_short_sentences(game):
+    """The owner's measure, 2026-12-23: "six small steps on the real board: one thing to do, one sentence"."""
+    lesson = lesson_play.lesson_of(game)
+    assert 4 <= len(lesson["steps"]) <= 6
+    said = [lesson["later"], *(told["say"] for step in lesson["steps"] for told in (step, *step.get("else", [])))]
+    assert [s for s in said if len(s.split()) > 12] == []
