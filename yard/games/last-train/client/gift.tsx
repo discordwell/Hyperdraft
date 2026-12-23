@@ -14,7 +14,7 @@ import { useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
-import { GOES, paceOf, useTakenOver } from "./going.ts";
+import { paceOf, useTakenOver } from "./going.ts";
 import { BarOver } from "./chart.tsx";
 import { useKeysGoOn } from "./keys.ts";
 import { Say, press } from "./kit.tsx";
@@ -142,12 +142,16 @@ export function giftLay(box: DesignBox, n: number, says: readonly string[], firs
 
 type Props = ViewProps<Shape>;
 
+/** How long the cab takes to be as it stays, in ms at Normal: longer than the opening's painting is on its way off it (turn.tsx `TURNS.cab`). */
+const COMES_MS = 400;
 /**
- * He climbs in, sets them down one after another and says it: the whole of it is over in `GOES.comes`. The cab stands empty
- * of him first, for as long as the page that goes is still whole over it (turn.tsx `TURNS.cab`).
- * Regression (the look at the stops, 2026-12-23): he moved from the first frame, under that page's picture, and what was
- * seen was one picture fading into the next.
+ * He climbs in, sets them down one after another and says it, from when the opening is left: this page stands under the
+ * opening's paintings all along. The cab is empty of him first, until the last of them has opened as far as the door he
+ * comes in by.
+ * Regression (the look at the stops, 2026-12-23): he climbed in as the run began, under the first painting, and what was
+ * seen when the last one went was one picture fading into the next.
  */
+const COMES = { climbs: { from: 0.3, takes: 0.7 }, sets: { from: 0.45, next: 0.14, takes: 0.27 }, first: { from: 0.3, takes: 0.3 }, says: { from: 0.7, takes: 0.3 } } as const;
 const KEYFRAMES = "@keyframes lt-climbs-in { from { translate: 60% 6% } } @keyframes lt-set-down { from { translate: 0 -34px; rotate: -5deg; opacity: 0 } } @keyframes lt-speaks { from { scale: .7; opacity: 0 } }";
 const EASE = "cubic-bezier(.12, .8, .3, 1)";
 const CLIMBS = "cubic-bezier(.3, .5, .3, 1)";
@@ -174,7 +178,7 @@ function GiftScene(props: Props & { readonly gift: Gift; readonly picture: Story
   const [first, says] = [picture.lines.filter((l) => l.by === CLINKER), picture.lines.filter((l) => l.by !== CLINKER)].map((of) => of!.map((l) => l.text)) as [string[], string[]];
   const l = giftLay(box, gift.cards.length, says, first);
   const { left, right } = box.bleed ?? { left: 0, right: 0 };
-  const ms = GOES.comes * paceOf(model.shell);
+  const ms = model.shell.intro ? 0 : COMES_MS * paceOf(model.shell);
   const comes = (name: string, from: number, takes: number, ease = EASE): CSSProperties => (ms === 0 ? {} : { animation: `${name} ${Math.round(ms * takes)}ms ${ease} ${Math.round(ms * from)}ms backwards` });
   return (
     <div ref={page} data-region="scene-over" style={{ position: "absolute", left: -left, right: -right, top: l.top, bottom: 0, overflow: "hidden" }}>
@@ -185,11 +189,11 @@ function GiftScene(props: Props & { readonly gift: Gift; readonly picture: Story
       <div data-region="scene" style={{ position: "absolute", left, top: -l.top, width: box.size.w, height: box.size.h }}>
         <Person id="player" r={l.folk.player} model={model} turned />
         {l.folk.stoker !== null && <Person id="stoker" r={l.folk.stoker} model={model} after={0.6} />}
-        <div style={comes("lt-climbs-in", 0.35, 0.65, CLIMBS)}>
+        <div style={comes("lt-climbs-in", COMES.climbs.from, COMES.climbs.takes, CLIMBS)}>
           <Person id="ox" r={l.folk.ox} model={model} after={1.3} />
         </div>
         {l.first !== null && (
-          <div {...{ [ATTR.caption]: "" }} style={{ position: "absolute", left: l.first.x, top: l.first.y, transformOrigin: l.first.side === "below" ? `${l.first.mouth}px 100%` : `0 ${l.first.mouth}px`, ...comes("lt-speaks", 0.4, 0.3) }}>
+          <div {...{ [ATTR.caption]: "" }} style={{ position: "absolute", left: l.first.x, top: l.first.y, transformOrigin: l.first.side === "below" ? `${l.first.mouth}px 100%` : `0 ${l.first.mouth}px`, ...comes("lt-speaks", COMES.first.from, COMES.first.takes) }}>
             <Say mouth={{ side: l.first.side, at: l.first.mouth }} style={{ fontSize: l.first.px, width: l.first.w, maxWidth: "none" }}>
               <span className="sr-only" data-words="screen">{`${CLINKER}: `}</span>
               {first.map((line, i) => (
@@ -200,7 +204,7 @@ function GiftScene(props: Props & { readonly gift: Gift; readonly picture: Story
             </Say>
           </div>
         )}
-        <div {...{ [ATTR.caption]: "" }} style={{ position: "absolute", left: l.says.x, top: l.says.y, transformOrigin: `${l.says.mouth}px 100%`, ...comes("lt-speaks", 0.7, 0.3) }}>
+        <div {...{ [ATTR.caption]: "" }} style={{ position: "absolute", left: l.says.x, top: l.says.y, transformOrigin: `${l.says.mouth}px 100%`, ...comes("lt-speaks", COMES.says.from, COMES.says.takes) }}>
           <Say mouth={{ side: "below", at: Math.min(l.says.mouth, l.says.w - 40), toward: "right" }} style={{ fontSize: l.says.px, width: l.says.w, maxWidth: "none" }}>
             <span className="sr-only" data-words="screen">{`${picture.lines.at(-1)?.by ?? ""}: `}</span>
             {says.map((line, i) => (
@@ -218,7 +222,7 @@ function GiftScene(props: Props & { readonly gift: Gift; readonly picture: Story
             return (
               <div key={key} data-lies-on-floor="" style={placed(r)}>
                 <span aria-hidden="true" style={{ position: "absolute", left: "-4%", right: "-4%", bottom: -r.h * 0.035, height: r.h * 0.07, borderRadius: "50%", background: "radial-gradient(closest-side, var(--game-ink-plum-deep), transparent)", opacity: 0.75 }} />
-                <div data-tip-clear="" data-forward="" style={{ position: "relative", width: r.w, height: r.h, ...comes("lt-set-down", 0.5 + i * 0.12, 0.26) }}>
+                <div data-tip-clear="" data-forward="" style={{ position: "relative", width: r.w, height: r.h, ...comes("lt-set-down", COMES.sets.from + i * COMES.sets.next, COMES.sets.takes) }}>
                   <OfferedCard face={face} uid={-1 - i} actionKey={key} zone={ZONE.reward} w={r.w} h={r.h} tip={{ title: `Take ${face.name}`, line: "It joins your deck." }} />
                 </div>
               </div>

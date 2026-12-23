@@ -1,6 +1,6 @@
 // Buck's cards at the first switch (gift.tsx), on the page's own store: what a player is shown, and what a press does.
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -14,7 +14,12 @@ import { client } from "../index.tsx";
 import { PHONE_GRID, TAP, inside, least, meets } from "../phone/rect.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { Shape } from "../shape.tsx";
+import { turn } from "../turn.tsx";
 import { attr, boxAt, esc, redrawOver, tagsWith } from "./page-at.tsx";
+
+/** The page's pace (going.ts `paceOf`), which is 0 where there is no window. */
+const pace = vi.hoisted(() => ({ now: 0 }));
+vi.mock("../going.ts", async (own) => ({ ...(await own<typeof import("../going.ts")>()), paceOf: () => pace.now }));
 
 /** What Buck says in his scene, and what Clinker does before him. */
 const SAID = (["ox", "stoker"] as const).map((by) => story.scenes.find((s) => s.key === "a1-switch")!.lines!.flatMap((l) => (l.by === by ? [l.text] : []))) as [string[], string[]];
@@ -35,7 +40,10 @@ const deck = (store: Store<Shape>): string[] => model(store).obs!.inner.run.deck
 /** The controls the page draws for a key. */
 const controls = (markup: string, key: string): number => tagsWith(markup, { "data-action-key": key }).length;
 
-afterEach(() => setInputKind("mouse", undefined));
+afterEach(() => {
+  setInputKind("mouse", undefined);
+  pace.now = 0;
+});
 
 describe("Buck's cards", () => {
   // Regression (a player's run on a phone, 2026-12-23): a tap on a word, to have it explained, took the card for good.
@@ -45,6 +53,26 @@ describe("Buck's cards", () => {
     const at = (kind: "mouse" | "touch"): string => (setInputKind(kind, undefined), redrawOver(store, { w: 844, h: 390 }, "phone"));
     expect(at("touch")).toContain("Tap to take, hold to read.");
     expect(at("mouse")).not.toContain("Tap to take");
+  });
+
+  // Regression (the look at the stops, 2026-12-23): the page stands under the opening's paintings, and he climbed in there
+  // as the run began. Nobody saw him come: the last painting faded into a cab where all stood in its place.
+  it("are set down, and he climbs in, when the opening is left and not under it, and are seen to: he is on his way when its painting is gone, and in by 400 ms", () => {
+    const store = atSwitch();
+    pace.now = 1;
+    const moves = (intro: boolean) => {
+      const snap = store.getSnapshot(), shell = { ...snap.shell, intro };
+      const under = Object.create(store, { getSnapshot: { value: () => ({ ...snap, shell, model: { ...snap.model, shell } }) } }) as Store<Shape>;
+      return [...redrawOver(under, { w: 1728, h: 934 }, "desk").matchAll(/animation:(lt-climbs-in|lt-set-down) (\d+)ms .*?\) (\d+)ms/g)].map((m) => ({ what: m[1], ends: Number(m[2]) + Number(m[3]) }));
+    };
+    expect(moves(true)).toEqual([]);
+    const seen = moves(false);
+    expect(seen.map((m) => m.what)).toEqual(["lt-climbs-in", "lt-set-down", "lt-set-down", "lt-set-down"]);
+    for (const { what, ends } of seen) {
+      expect(ends, what).toBeGreaterThan(turn("intro", "run:stop")!.ms);
+      expect(ends, what).toBeLessThanOrEqual(400);
+    }
+    expect(seen[0]!.ends).toBeGreaterThanOrEqual(turn("intro", "run:stop")!.ms + 150);
   });
 
   // Regression (a player's look, 2026-12-23): on a phone he said who he was in a picture the size of a stamp, beside the
