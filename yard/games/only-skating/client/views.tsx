@@ -45,6 +45,8 @@ import { Fight, fightKeys } from "./fight.tsx";
 import { PhoneFight } from "./phone/fight.tsx";
 import { PHONE_PAGES } from "./phone/pages.tsx";
 import type { CloseUp } from "./closer.tsx";
+import type { Listed } from "./card-list.tsx";
+import { CardList, DrawerList, LISTED, Large } from "./card-list.tsx";
 import { BARE, LETTER, LookAt, WithCloser } from "./closer.tsx";
 import { ZineMap, lastDoor, layerOf, mapGlyphs, readsOf, stopsOpen } from "./grid.tsx";
 import { Offer, blessingCloser, deckTricks, WalkOn, offerParts } from "./offer.tsx";
@@ -75,33 +77,8 @@ const PAD = 16;
 const OFFER_BAND = 212;
 
 const CARD = PAGE_CARD;
-const SHOP_CARD = { w: 120, h: 168 } as const;
-/**
- * A card drawn small (a Fix of a big deck on a small page). 108 wide: at 96 a name that filled its face ("Brace+",
- * "Boneless") stood a fraction of a pixel past it, which the grid's largest windows magnify past the clipping check's
- * pixel (screen.clipping on the fix page at 2560 by 1440).
- */
-const SMALL = { w: 108, h: 151 } as const;
-/** The gap between offered cards, and the most to a row. */
+/** The gap between offered cards. */
 const CARD_GAP = 12;
-const ROW_MOST = 8;
-/** What stands over the cards of a Fix: the notes' gap, and what is asked of her, where something is. */
-const FIX_REST = 34;
-const ASKED_H = 52;
-/**
- * The cards of a Fix as large as `n` of them fit the page's room: at most eight to a row, and for a deck too big for that
- * as many as the page is wide. Regression (2026-12-23, a run of 37 cards at 1728 by 934): eight to a row whatever the
- * page put "Take one out" up under the bar and Done off the lower edge.
- */
-export function fixCards(n: number, r: Size, asked: boolean): { readonly size: Size; readonly width: number } {
-  // The page may stand half into its own edge, over and under.
-  const room = r.h + PAD - FIX_REST - (asked ? ASKED_H : 0);
-  const across = (c: Size): number => Math.max(1, Math.floor((r.w + CARD_GAP) / (c.w + CARD_GAP)));
-  const tries = [ROW_MOST, Infinity].flatMap((most) => [CARD, SHOP_CARD, SMALL].map((size) => ({ size, row: Math.min(most, across(size)) })));
-  const { size, row } = tries.find((x) => Math.ceil(n / x.row) * (x.size.h + CARD_GAP) - CARD_GAP <= room) ?? { size: SMALL, row: across(SMALL) };
-  return { size, width: row * (size.w + CARD_GAP) };
-}
-
 /** Whether a legal action is one of the gods' offer's acts, which offer.tsx draws. */
 const isOffer = (l: Legal<Shape>): boolean => readHub(l.key as string) !== null;
 
@@ -191,12 +168,12 @@ const WORD: Readonly<Record<string, string>> = { skipCard: "Skip", leaveRelic: "
  * Offered cards, each the button that takes it, drawn as the hand draws them, with what it costs where it costs; a right
  * click on one, or a finger's hold, holds its explanation with its upgrades (the shell's, index.tsx `upgradesOf`; LN528).
  */
-function Offered(props: { readonly cards: readonly OfferedCard[]; readonly zone: string; readonly onLook?: (name: string) => void; readonly size?: { readonly w: number; readonly h: number } | undefined; readonly gap?: number; readonly width?: number | undefined; readonly style?: CSSProperties | undefined }) {
+function Offered(props: { readonly cards: readonly OfferedCard[]; readonly zone: string; readonly onLook?: (name: string) => void; /** Told which one the pointer or the keys come onto; its words then keep a list's size. */ readonly onPoint?: (uid: number) => void; readonly size?: { readonly w: number; readonly h: number } | undefined; readonly gap?: number; readonly width?: number | undefined; readonly style?: CSSProperties | undefined }) {
   const size = props.size ?? CARD;
   return (
     <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: props.gap ?? CARD_GAP, flexWrap: "wrap", width: props.width, ...props.style }}>
       {props.cards.map((c) => (
-        <OfferedOne key={c.uid} card={c} zone={props.zone} size={size} {...(props.onLook === undefined ? {} : { onLook: props.onLook })} />
+        <OfferedOne key={c.uid} card={c} zone={props.zone} size={size} {...(props.onLook === undefined ? {} : { onLook: props.onLook })} {...(props.onPoint === undefined ? {} : { onPoint: props.onPoint })} />
       ))}
     </div>
   );
@@ -205,16 +182,16 @@ function Offered(props: { readonly cards: readonly OfferedCard[]; readonly zone:
 type OfferedCard = { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number; readonly full?: number; readonly sold?: boolean; readonly tip?: { readonly title: string; readonly line: string }; /** The name it is looked at closer by, where taking it costs something (closer.tsx): a press brings it up and takes nothing. */ readonly at?: string };
 
 /** One card offered: the control that takes it, its price under it, its upgrades in its held explanation. */
-function OfferedOne(props: { readonly card: OfferedCard; readonly zone: string; readonly size: Size; readonly onLook?: (name: string) => void }) {
-  const c = props.card;
+function OfferedOne(props: { readonly card: OfferedCard; readonly zone: string; readonly size: Size; readonly onLook?: (name: string) => void; readonly onPoint?: (uid: number) => void }) {
+  const c = props.card, point = () => props.onPoint?.(c.uid);
   // A card bought is gone from the shelf, its place kept empty so the row does not move (T7 r5 p1, first-timer 5: it
   // stood in the row with its price greyed and an empty tooltip, and read as still for sale).
   if (c.sold === true) return <SoldPlace size={props.size} />;
   if (c.at !== undefined && props.onLook !== undefined)
     return (
-      <span className="col" style={{ alignItems: "center", gap: 4 }}>
+      <span className="col" onPointerEnter={(e) => e.pointerType === "mouse" && point()} onFocus={point} style={{ alignItems: "center", gap: 4 }}>
         <LookAt at={c.at} label={c.face.name} tip={c.tip ?? { title: c.face.name, line: c.key === null ? `You need ${c.price ?? 0} coin.` : "Take a closer look. Looking is free." }} onLook={props.onLook} style={BARE}>
-          <PageCard face={faceOf(c.face, c.uid)} size={props.size} zone={props.zone} />
+          <PageCard face={faceOf(c.face, c.uid)} size={props.size} zone={props.zone} {...(props.onPoint === undefined ? {} : { words: LISTED.desk.words })} />
         </LookAt>
         {c.price !== undefined && <Price n={c.price} on={c.key} full={c.full} />}
       </span>
@@ -478,10 +455,19 @@ export function FightWon(props: { readonly coin: number; /** Where on the wall i
 
 /** The room between the Shop's shelves and between the groups on one, the height of the parts' shelf, of a group's word and a card's price. */
 const SHELF = { gap: 14, between: 40, parts: 162, label: 24, price: 26 } as const;
-/** The Shop's cards as large as two shelves of them, their words and prices, and the parts' shelf fit in the page's room. */
-export function shopCard(r: Size): Size {
-  const size = pickSize(7, { w: r.w - SHELF.between - CARD_GAP, h: (r.h - SHELF.parts - 2 * SHELF.gap) / 2 - SHELF.label - SHELF.price }, CARD_GAP, cardMost(r.h));
-  return size.w < CARD.w ? SHOP_CARD : size;
+/** The Shop's cards: the narrowest one that has a place beside the shelves for the one pointed at, how wide that place is, and one with no such place at the least. */
+const SHOP_CARD = { reads: 140, beside: [230, 300], least: 120, tall: 1.5 } as const;
+/**
+ * The Shop's cards as large as two shelves of them, their words and prices, and the parts' shelf fit in the page's room;
+ * and how wide the place beside the shelves is where the one pointed at stands large, 0 in a room too narrow for it.
+ */
+export function shopCard(r: Size): Size & { readonly beside: number } {
+  const h = Math.floor(Math.min(cardMost(r.h), (r.h - SHELF.parts - 2 * SHELF.gap) / 2 - SHELF.label - SHELF.price));
+  const across = (room: number) => Math.min(Math.floor((h * CARD.w) / CARD.h), Math.floor((room - SHELF.between - 6 * CARD_GAP) / 7));
+  const beside = Math.round(Math.max(SHOP_CARD.beside[0], Math.min(SHOP_CARD.beside[1], r.w * 0.18))), w = across(r.w - beside - SHELF.between);
+  if (w >= SHOP_CARD.reads) return { w, h: Math.min(h, Math.round(w * SHOP_CARD.tall)), beside };
+  const alone = Math.max(SHOP_CARD.least, across(r.w));
+  return { w: alone, h: Math.round((alone * CARD.h) / CARD.w), beside: 0 };
 }
 
 /**
@@ -494,19 +480,22 @@ function Shop(props: Props) {
   const m = props.model;
   const shop = shopOf(m);
   const r = under(props);
-  const size = shopCard(r);
+  const size = shopCard(r), shelves = size.beside === 0 ? r : { ...r, w: r.w - size.beside - SHELF.between };
+  const [on, setOn] = useState<number | null>(null);
+  const seen = shop === null ? undefined : [...shop.offered, ...shop.only, ...shop.fixed].find((c) => c.uid === on && !c.sold);
+  // She stands as high as the lowest shelf and the room round it: over that her head was before a price at 1366 by 768.
+  const wheels = Math.min(props.box.size.h * 0.36, SHELF.label + size.h + SHELF.price + 2 * SHELF.gap, (props.box.size.w - 3 * size.w - SHELF.between - size.w) / 2 / 1.3);
   /** A group of a shelf; nothing at all, its word included, where a run is sold none of them (deals/the-same-ten.ts). */
   const cards = (of: readonly ShelfCard[], look: (name: string) => void, word?: string) =>
     of.length > 0 && (
       <ShelfGroup {...(word === undefined ? {} : { word })}>
-        <Offered zone={ZONE.shop} size={size} onLook={look} cards={of.map((c) => ({ ...c, at: shelfName.card(c.face) }))} />
+        <Offered zone={ZONE.shop} size={size} onLook={look} onPoint={setOn} cards={of.map((c) => ({ ...c, at: shelfName.card(c.face) }))} />
       </ShelfGroup>
     );
   return (
     <>
       <PlaceBehind o={pageObs(m)} w={props.box.size.w} h={props.box.size.h - KERB_H} region="fence" />
-      {/* She stands as high as the lowest shelf and the room round it: over that her head was before a price at 1366 by 768. */}
-      <WheelsAtTheCart tall={Math.min(props.box.size.h * 0.36, SHELF.label + size.h + SHELF.price + 2 * SHELF.gap, (props.box.size.w - 3 * size.w - SHELF.between - size.w) / 2 / 1.3)} style={{ position: "absolute", right: 14, bottom: KERB_H }} />
+      <WheelsAtTheCart tall={wheels} style={{ position: "absolute", right: 14, bottom: KERB_H }} />
       <KerbBar {...props} />
       {shop !== null && (
         <ShopWithDeck
@@ -515,7 +504,13 @@ function Shop(props: Props) {
           foot={KERB_H}
           page={(open, look) => (
             <>
-            <Body region="fence" rect={r} style={{ gap: SHELF.gap }}>
+            {/* Over her, beside the shelves and on none of them. */}
+            {seen !== undefined && size.beside > 0 && (
+              <div style={{ position: "absolute", left: shelves.x + shelves.w + SHELF.between, top: r.y, width: size.beside, height: r.h - wheels, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <Large card={{ face: faceOf(seen.face, seen.uid) }} room={{ w: size.beside, h: r.h - wheels - SHELF.gap }} zone={ZONE.shop} />
+              </div>
+            )}
+            <Body region="fence" rect={shelves} style={{ gap: SHELF.gap }}>
               <PartsForSale parts={shop.parts} h={SHELF.parts} onLook={look} />
               {shop.offered.length + shop.only.length > 0 && (
                 <Shelf>
@@ -586,7 +581,6 @@ function Fix(props: Props) {
   const back = study?.back === true;
   const finish = legal.find((l) => l.action.t === "finishStudy");
   const r = under(props);
-  const fit = fixCards(study?.upgrades.length ?? 0, r, study?.paid === true && study.left > 0);
   return (
     <>
       <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h - KERB_H} region="study" />
@@ -600,7 +594,7 @@ function Fix(props: Props) {
           <Body region="study" rect={r}>
             {study !== null && <WorkAsked study={study} paid={m.place ?? null} />}
             {study !== null && <FixNotes o={o!} />}
-            {study !== null && <Offered zone={ZONE.fix} size={fit.size} width={fit.width} onLook={look} cards={study.upgrades.map((c) => ({ face: c, key: fixKey(m, c.uid), uid: c.uid, at: fixName(c.uid, workOf(study)), ...(workOf(study) === "upgrade" ? { tip: fixWords(o!.run.deck.find((d) => d.uid === c.uid) ?? null, c) } : {}) }))} />}
+            {study !== null && <CardList zone={ZONE.fix} room={{ w: r.w, h: r.h }} onLook={look} cards={fixList(o!, study)} />}
           </Body>
           {/* While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back). */}
           <Actions legal={legal} except={(l) => isWork(l) || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
@@ -640,6 +634,15 @@ export function WorkAsked(props: { readonly study: StudyView; /** Whose pay it i
 export const fixKey = (m: Model, uid: number): ActionKey | null => m.legal.find((l) => isWork(l) && "card" in l.action && l.action.card === uid)?.key ?? null;
 export const fixName = (uid: number, does: DeckWork): string => `${WORK[does].act}:${uid}`;
 
+/** The deck as a page works on it: at a fix each card as it becomes, its new words marked, and as it is. */
+export function fixList(o: Observation, study: StudyView): readonly Listed[] {
+  const does = workOf(study);
+  return study.upgrades.map((c) => {
+    const was = does === "upgrade" ? o.run.deck.find((d) => d.uid === c.uid) : undefined, face = faceOf(c, c.uid), at = fixName(c.uid, does);
+    return was === undefined ? { uid: c.uid, face, at } : { uid: c.uid, face: { ...face, was: { text: was.text, cost: was.cost } }, now: faceOf(was), at, tip: fixWords(was, c) };
+  });
+}
+
 /** A card looked at before it is worked on: as it is, then, where it is fixed, as it becomes, its new words marked. */
 export function fixCloser(m: Model, name: string): CloseUp | null {
   const o = pageObs(m);
@@ -647,11 +650,10 @@ export function fixCloser(m: Model, name: string): CloseUp | null {
   const does = workOf(o.screen);
   const now = o.screen.upgrades.find((c) => fixName(c.uid, does) === name);
   if (now === undefined) return null;
-  const was = does === "upgrade" ? o.run.deck.find((d) => d.uid === now.uid) : undefined;
-  const face = faceOf(now, now.uid);
+  const it = fixList(o, o.screen).find((c) => c.uid === now.uid)!, was = it.now;
   return {
     key: fixKey(m, now.uid),
-    show: { cards: was === undefined ? [face] : [faceOf(was), { ...face, was: { text: was.text, cost: was.cost } }] },
+    show: { cards: was === undefined ? [it.face] : [was, it.face] },
     stays: was === undefined ? "stands" : "turns",
     take: (
       <>
@@ -740,23 +742,7 @@ function Ending(props: Props) {
 
 /** The deck drawer: every card she owns, each showing its upgrades when its explanation is held (LN528). */
 function Deck(props: Props) {
-  const o = props.model.obs;
-  return (
-    <div className="row" data-zone={ZONE.deck} style={{ gap: 6, marginTop: 8, position: "relative" }}>
-      {(o?.run.deck ?? []).map((c) => (
-        <DeckCard key={c.uid} card={c} />
-      ))}
-    </div>
-  );
-}
-
-/** A card of the deck drawer: its words on a hover, and held by a right click or a finger with its upgrades (the shell's). */
-function DeckCard(props: { readonly card: CardFaceView & { readonly uid: number } }) {
-  return (
-    <span style={{ display: "inline-block" }}>
-      <Card face={faceOf(props.card)} w={104} h={146} zone={ZONE.deck} kindWord={false} pick />
-    </span>
-  );
+  return <DrawerList zone={ZONE.deck} cards={(props.model.obs?.run.deck ?? []).map((c) => ({ uid: c.uid, face: faceOf(c) }))} room={{ w: 340, h: props.box.size.h * 0.6 }} style={{ marginTop: 8 }} />;
 }
 
 // ---- what stands over a page --------------------------------------------------------------------------------------------------

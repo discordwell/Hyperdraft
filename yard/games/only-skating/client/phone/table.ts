@@ -17,28 +17,23 @@
 
 import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
-import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
+import type { HandRules } from "../hand-row.ts";
 import { look } from "../art.tsx";
 import { game } from "../../content/index.ts";
 import { FOES } from "../../content/keys.ts";
 import { STICKER_W } from "../line.tsx";
 import type { FightLayout, FightPlace, LaidFoe, LayoutOf, Share } from "../shape.tsx";
 import { DRAWN_SHARE, FEET_DROP, SET } from "../shape.tsx";
-import { CARD_W_LEAST, SLOT, apart as spread, roomOf, scaleOf } from "../table.tsx";
+import { SLOT, apart as spread, roomOf, scaleOf } from "../table.tsx";
 
 // ---- sizes, in design px (a CSS px on a phone) ----------------------------------------------------------------------------
 
 /**
- * A hand card's height: a share of the box's height, held between the least whose width keeps its name in sight on its
- * spine (the shell's NAME_IN_SIGHT, 72 px wide: phone/fight.tsx draws every hand card by its spine) and the most.
+ * A hand card's height: a share of the box's height, held between the least that has its picture, its name and its signs one under another and the most.
  */
 export const CARD_H = { share: 0.3, least: 102, most: 128 } as const;
-/**
- * A hand card's least width on a phone, the desk's (table.tsx `CARD_W_LEAST`): a card's name is one word a line, and a
- * word of five letters never breaks (the shell's name.ts `syllables`). Regression (T7 r5, the verifier's finding 1): at
- * 72 to 90 px wide, "Handplant", "Feeble" and "Brace" were cut on every phone size.
- */
-export { CARD_W_LEAST };
+/** The least a hand card is wide on a phone while the row has the room: the longest word of a name stands on one line of it. */
+const CARD_W_LEAST = 106;
 /** The band's room over and under the hand's cards. */
 export const BAND_PAD = 6;
 /** The band's left column: Energy beside the two piles stacked, each pile a tap's size and a little. */
@@ -122,28 +117,10 @@ export function phoneLine(box: DesignBox): Rect {
 }
 
 /**
- * The slots of a hand of `n` in a row `room` px wide on a phone (at least `least` of them, so the hand stands the same
- * each turn): side by side at the card's size while they fit, their gap closing first; else fanned, every card but the
- * last drawn by its spine and every spine at least a tap wide (`screen.phone-press-size` reads a fanned card by what of
- * it is in sight), the last card narrower where the row asks. Only a row too short for that draws narrower spines. A
- * card drawn narrower keeps its height: a hand of ten at 750 by 340 stood 60 px tall, its second row of icons under its foot.
+ * How a phone's hand lies (../hand-row.ts): a card is too small for its words there, so each is told by its cost, its
+ * picture, its name and its signs (../hand-slim.tsx), and one pressed or picked up is `large`, whole, over the row's foot.
  */
-export function phoneHandRow(n: number, room: number, card: { readonly w: number; readonly h: number }, least = 0): readonly HandSlot[] {
-  const k = Math.max(least, n, 1);
-  const lay = (w: number, step: number): readonly HandSlot[] => {
-    const x0 = Math.round((room - (step * (k - 1) + w)) / 2);
-    return Array.from({ length: k }, (_, i) => {
-      const spine = step < w && i < k - 1;
-      return { x: Math.round(x0 + i * step), y: 0, w: Math.round(w), h: card.h, spine, inSight: Math.round(spine ? step : w) };
-    });
-  };
-  if (k === 1) return lay(card.w, 0);
-  // Side by side, the gap closing to nothing before a card is laid over another.
-  if (room >= k * card.w) return lay(card.w, Math.min(card.w + PHONE.gap, (room - card.w) / (k - 1)));
-  // A fan: every spine a tap wide, the last card as wide as is left, down to a tap's width.
-  const w = Math.min(card.w, Math.max(PHONE.tap, room - (k - 1) * PHONE.tap));
-  return lay(w, (room - w) / (k - 1));
-}
+export const phoneRow = (card: { readonly w: number }, large: number): HandRules => ({ most: card.w, whole: Number.POSITIVE_INFINITY, gap: PHONE.gap, lap: 8, grows: 1, large, least: 5 });
 
 // ---- the foes on the set ----------------------------------------------------------------------------------------------------
 

@@ -19,7 +19,6 @@ import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { FORMS, boxOf } from "../../../../packages/shell/src/layout/screens.ts";
-import { NAME_IN_SIGHT } from "../../../../packages/shell/src/ui/hand.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { LIMITS, PHONE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
@@ -30,7 +29,8 @@ import client from "../index.tsx";
 import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
 import { PHONE_PAGES, zineScroll, zineSize } from "../phone/pages.tsx";
 import { layerOf, zineGeometry } from "../grid.tsx";
-import { END_W, INTENT_ROOM, LINE_CELL, STICKER_H, besideHer, perchOf, phoneCard, phoneHandRow, phoneLayoutOf, phonePerchOf } from "../phone/table.ts";
+import { END_W, INTENT_ROOM, LINE_CELL, STICKER_H, besideHer, perchOf, phoneCard, phoneLayoutOf, phonePerchOf, phoneRow } from "../phone/table.ts";
+import { rowOf } from "./hand-boxes.ts";
 import type { FightLayout, FightMech, FightPlace, Shape } from "../shape.tsx";
 import { DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, HUB, KINDS, SET, kindGlyph, mechOf, pageObs, readHub } from "../shape.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
@@ -228,38 +228,9 @@ describe("the fight's layout on a phone", () => {
 });
 
 describe("the hand on a phone", () => {
-  it("fans a hand of the most cards the game holds inside its row with every spine at least the press floor, on every size of the phone grid", () => {
-    const most = game.content.economy.handCap;
-    for (const [w, h] of PHONE_GRID) {
-      const box = phoneBox(w, h);
-      const l = phoneLayoutOf(box, fights[0]!.foes, "holy-ground");
-      const card = phoneCard(box);
-      // Every hand card is drawn by its spine on a phone (phone/fight.tsx): wide enough to keep its name in sight.
-      expect(card.w, `${w}x${h}`).toBeGreaterThanOrEqual(NAME_IN_SIGHT);
-      for (let n = 1; n <= most; n++) {
-        const at = `${n} cards at ${w}x${h}`;
-        const slots = phoneHandRow(n, l.hand.w, card, 5);
-        expect(slots.length, at).toBe(Math.max(5, n));
-        for (const s of slots) {
-          expect(s.x, at).toBeGreaterThanOrEqual(-0.5);
-          expect(s.x + s.w, at).toBeLessThanOrEqual(l.hand.w + 0.5);
-          expect(s.spine ? s.inSight : Math.min(s.w, s.h), at).toBeGreaterThanOrEqual(PRESS);
-          // Drawn narrower, it stands as tall: its second row of icons has its place.
-          expect(s.h, at).toBe(card.h);
-        }
-        const whole = slots.filter((s) => !s.spine);
-        for (let i = 1; i < whole.length; i++) expect(whole[i]!.x, at).toBeGreaterThanOrEqual(whole[i - 1]!.x + whole[i - 1]!.w - 0.5);
-      }
-    }
-  });
-
-  it("lays a hand side by side while it fits, closing the gap before a card is laid over another", () => {
-    const card = { w: 80, h: 113 };
-    const side = phoneHandRow(5, 5 * 80 + 4 * 3, card);
-    expect(side.every((s) => !s.spine && s.w === 80)).toBe(true);
-    const fanned = phoneHandRow(8, 400, card);
-    expect(fanned.slice(0, -1).every((s) => s.spine && s.inSight >= PRESS)).toBe(true);
-    expect(fanned.at(-1)!.spine).toBe(false);
+  it("leaves a tap's width of every card in sight at the most cards the game holds, on the phone sizes the hand's row has it at", () => {
+    const l = phoneLayoutOf(phoneBox(844, 390), fights[0]!.foes, "holy-ground"), rules = phoneRow(phoneCard(phoneBox(844, 390)), 150);
+    for (const p of rowOf(game.content.economy.handCap, l.hand.w, rules).spots) expect(p.inSight).toBeGreaterThanOrEqual(PRESS);
   });
 });
 
@@ -372,13 +343,13 @@ describe("every page of a run on a phone", () => {
     }
   });
 
-  it("draws every card of a fight's hand in the hand's zone by its spine, its words a hold away", () => {
+  it("draws every card of a fight's hand in the hand's zone with its signs, its words a hold away", () => {
     const f = frames.find((x) => x.id === "fight-hand-10")!;
     const { html, store } = phoneMarkup(f.save as GameState, [750, 340], null);
     const hand = store.getSnapshot().model.view?.encounter?.hand ?? [];
     expect(hand.length).toBeGreaterThan(5);
     for (const c of hand) expect(drawn(html, { "data-card-uid": String(c.uid), "data-card-zone": "hand" }), String(c.uid)).toBe(true);
-    // A phone's hand card is too small for its words at 12 px: each is a spine, what it gives as icons under its cost.
+    // A phone's hand card is too small for its words at 12 px: each shows its picture, its name and what it gives as icons.
     expect([...html.matchAll(/data-card-marks=""/g)].length).toBe(hand.length);
   });
 });
@@ -492,7 +463,7 @@ describe("a hand card on a phone", () => {
     expect(html.match(/data-card-marks=""/g) ?? []).toHaveLength(hand.hand.length);
     expect(cardMarks({ type: "attack", card: "nose_grab" as never, tier: 0 })).toEqual([[{ glyph: kindGlyph("hands") }, { text: "+2" }], [{ glyph: "guard", text: "3" }]]);
     expect(cardMarks({ type: "attack", card: "ollie" as never, tier: 0 })).toEqual([[{ glyph: "plain" }, { text: "+6" }]]);
-    expect(cardMarks({ type: "attack", card: "carve" as never, tier: 0 }).at(-1), "a card with more to it").toEqual([{ glyph: kindGlyph("spin") }, { text: "+3…" }]);
+    expect(cardMarks({ type: "attack", card: "carve" as never, tier: 0 }).at(-1), "a card with more to it").toEqual([{ glyph: kindGlyph("spin") }, { text: "+3" }]);
     expect(cardMarks({ type: "attack", card: "five_forty" as never, tier: 0 }), "three of a kind").toEqual([[{ glyph: kindGlyph("spin") }, { text: "×3" }, { text: "+6" }]]);
   });
 

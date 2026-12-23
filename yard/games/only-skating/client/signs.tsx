@@ -37,7 +37,7 @@ const INSIDE = 3;
  * The cut of a card `h` px high, and its signs where it lays more than one, in the lower corner of its picture. Where a small card's words have taken the picture's room
  * they stand in the words alone, never over them.
  */
-export function CardSigns(props: { readonly symbols: string; readonly h: number }) {
+export function CardSigns(props: { readonly symbols: string; readonly h: number; /** The cut alone: its signs stand elsewhere on the card. */ readonly cutOnly?: boolean }) {
   const all = props.symbols === "" ? [] : (props.symbols.split(" ") as Kind[]);
   const each = [...new Set(all)];
   const plate = useRef<HTMLSpanElement>(null);
@@ -57,7 +57,7 @@ export function CardSigns(props: { readonly symbols: string; readonly h: number 
         {beforeWords()}
       </style>
       <span hidden data-cut={cutName(all)} />
-      {all.length > 1 && (
+      {all.length > 1 && props.cutOnly !== true && (
         <span ref={plate} aria-hidden="true" data-card-signs={props.symbols} className="display" style={{ ...PLATE, right: (props.h < 160 ? 5 : 7) + INSIDE, top: Math.round(28 + props.h * 0.09), fontSize: Math.round(px * 0.85) }}>
           {all.length <= MOST
             ? all.map((k, i) => <Glyph key={i} name={kindGlyph(k)} size={px} />)

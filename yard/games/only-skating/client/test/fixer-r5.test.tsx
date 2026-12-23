@@ -22,8 +22,8 @@ import { STARTER, fight as fightKey } from "../../content/keys.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
 import { Fight, playsOf } from "../fight.tsx";
 import client from "../index.tsx";
-import { PhoneFight, nameInSight, phoneLayoutFor, skateAt, tapPick } from "../phone/fight.tsx";
-import { CARD_W_LEAST, INTENT_ROOM, perchOf, phoneCard, phoneHandRow, phoneLayoutOf, phonePerchOf } from "../phone/table.ts";
+import { PhoneFight, phoneLayoutFor, skateAt, tapPick } from "../phone/fight.tsx";
+import { INTENT_ROOM, perchOf, phoneLayoutOf, phonePerchOf } from "../phone/table.ts";
 import type { Shape } from "../shape.tsx";
 import { CONTROL, DRAWN_SHARE, FORMS_LAID, KINDS, mechOf, pageObs } from "../shape.tsx";
 import { handUid, lay } from "./pack.tsx";
@@ -202,12 +202,6 @@ describe("the fight on a phone", () => {
       expect(l.hero.height * DRAWN_SHARE, `Scuff beside the Receiver at ${w}x${h}`).toBeGreaterThanOrEqual(h / 14);
       for (const f of l.foes) expect(f.intent.y - CHIP_ABOVE, `the Receiver's intent at ${w}x${h}`).toBeGreaterThanOrEqual(l.stage.y);
     }
-  });
-
-  it("draws hand cards wide enough for the longest word of any card's name at the phone's title floor, and a fanned spine with no name", () => {
-    for (const [w, h] of PHONE_GRID) expect(phoneCard(phoneBox(w, h)).w).toBeGreaterThanOrEqual(CARD_W_LEAST);
-    const slots = phoneHandRow(8, 460, { w: CARD_W_LEAST, h: 102 });
-    for (const s of slots) expect(nameInSight(s)).toBe(s.spine && s.inSight < CARD_W_LEAST ? 0 : s.inSight);
   });
 
   it("stands Skate with her inside the window, beside Scuff and clear of the foes' part, on every phone size", () => {

@@ -29,7 +29,7 @@ import { vigil } from "../skin.tsx";
 import type { Shape } from "../shape.tsx";
 import { mechOf, pageObs } from "../shape.tsx";
 import { beatenOf, bibleScene, wonOf } from "../slice.tsx";
-import { heroPlate, nameInSight, phoneLineChips } from "../table.tsx";
+import { heroPlate, phoneLineChips } from "../table.tsx";
 import { lossWhere } from "../views.tsx";
 import { plantHand } from "./pack.tsx";
 
@@ -213,16 +213,6 @@ describe("a lost run's page (looker-screen 7)", () => {
     const s = frameOf("ending-lost").save as GameState;
     const o = pageObs(storeOf(s).getSnapshot().model);
     expect(lossWhere(o)).toMatch(/^Act [0-9], /);
-  });
-});
-
-// ---- looker-screen 8: a fanned phone hand showed Boneless with no name ---------------------------------------------------
-
-describe("a fanned spine's name on a phone (looker-screen 8)", () => {
-  it("breaks a long name at a syllable where Ollie's fits whole, so no card of the fan goes nameless beside it", () => {
-    const ollie = { spine: true, inSight: 76 };
-    expect(nameInSight(ollie, "Ollie", "phone")).toBe(76);
-    expect(nameInSight(ollie, "Boneless", "phone")).toBe(76);
   });
 });
 
