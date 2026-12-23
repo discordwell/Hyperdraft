@@ -18,6 +18,16 @@ const WIDE = { roguelike: [1280, 800], card: [1040, 450] } as const;
  * point there, and every larger window the whole one. */
 const CHOOSE = { roguelike: '(max-width: 700px) 260px, 1200px', card: '(max-width: 700px) 150px, 900px' } as const;
 
+/** A painting behind the photograph: where its middle is and how wide it is, in shares of the picture, and how much of it
+ * is cut away above, right, below and left, in shares of itself. */
+interface Lies {
+  art: string;
+  x: number;
+  y: number;
+  w: number;
+  cut?: number[];
+}
+
 /** The same colour for the same game, spread round the wheel. */
 const hue = (id: string): number => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 
@@ -69,7 +79,7 @@ export function Picture({ id, name, cover, faces, kind = 'card', first = false }
   const taken = TAKEN[`./pictures/${id}.webp`];
   const bundled: Partial<Photograph> | null = taken ? { src: taken, small: TAKEN[`./pictures/${id}-small.webp`], faint: (FAINT as Record<string, string>)[id] } : null;
   const shown = [cover?.photograph, bundled, cover?.painted ? { src: cover.painted } : null].filter((p): p is Partial<Photograph> => Boolean(p))[broken];
-  const laid = (LAID as Record<string, { art: string; x: number; y: number; w: number }[]>)[id] ?? [];
+  const laid = (LAID as Record<string, Lies[]>)[id] ?? [];
   const ground: CSSProperties | undefined = shown?.faint ? { backgroundImage: `url(${shown.faint})` } : undefined;
   if (!broken && !near && (shown || faces)) return <span ref={at} className="shelf-ahead" style={ground} />;
   const load = { alt: '', decoding: 'async', onError: () => setBroken((n) => n + 1), ...(first && { fetchpriority: 'high' }) } as const;
@@ -77,7 +87,7 @@ export function Picture({ id, name, cover, faces, kind = 'card', first = false }
     // It comes out of its own colours (`faint`: sixteen dots of it, which came with the page or the list).
     return (
       <span className="shelf-ahead" style={ground}>
-        {shown === bundled && laid.map((c) => <img key={`${c.art} ${c.x}`} className="shelf-laid" src={pic(c.art, c.w > 0.15 ? 320 : 160)} alt="" decoding="async" style={{ left: `${c.x * 100}%`, top: `${c.y * 100}%`, width: `${c.w * 100}%` }} />)}
+        {shown === bundled && laid.map((c) => <img key={`${c.art} ${c.x}`} className="shelf-laid" src={pic(c.art, c.w > 0.15 ? 320 : 160)} alt="" decoding="async" style={{ left: `${c.x * 100}%`, top: `${c.y * 100}%`, width: `${c.w * 100}%`, clipPath: c.cut && `inset(${c.cut.map((n) => `${n * 100}%`).join(' ')})` }} />)}
         <img key={shown.src} ref={(img) => void (img?.complete && img.naturalWidth && setHere(true))} data-here={here ? '' : undefined} onLoad={() => setHere(true)}
           src={shown.src} {...(shown.small && { srcSet: `${shown.small} ${WIDE[kind][1]}w, ${shown.src} ${WIDE[kind][0]}w`, sizes: CHOOSE[kind] })} {...load} />
       </span>
