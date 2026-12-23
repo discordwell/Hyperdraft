@@ -3,16 +3,16 @@
 // for it, a process the job starts is covered by it, and a dead holder's slot comes back.
 
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BROWSER_COVER_ENV, browserDir, browserHolders, openInSlot, withBrowser } from "../src/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 let dir: string;
 const saved = { lock: process.env["YARD_LOCK_DIR"], cover: process.env[BROWSER_COVER_ENV], slots: process.env["YARD_BROWSER_SLOTS"] };
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), "yard-browsers-"));
+  dir = testDir("yard-browsers-");
   process.env["YARD_LOCK_DIR"] = dir;
   delete process.env[BROWSER_COVER_ENV];
   delete process.env["YARD_BROWSER_SLOTS"];

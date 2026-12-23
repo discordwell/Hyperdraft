@@ -8,7 +8,7 @@
 // | heat | Heat | fight | the boiler | "Coal in the boiler: my shovels put it in, my hammers burn it." | card, turn | card, turn | hurts at turn-start and card; costs at turn-end |
 // | drag | Drag | fight | the train | "How many cars at the back won't fire until I open her up." | turn | turn | keeps at turn-start; count |
 // | free | free flatcars | fight | the train | "Room on the train. Every Pick-up brings a flatcar." | turn, card | turn | hurts and count at turn-end |
-// | repeats | repeat fires this run | fight | the train | "How many times my cars went round again." | turn, card | turn | hurts at turn-start and card |
+// | repeats | repeats this turn | fight | the train | "How many times my cars went round again." | turn, card | turn | hurts at turn-end and card |
 // | drawn | cards drawn past the hand | fight | (none) | "The extra cards my train got me this turn." | turn, card | turn | hurts and hand at turn-start |
 // | hook | cards on the hook | foe | the train | "The cars the Hangman's hook took: each one makes his engine hit harder." | foes | turn, card | costs at foes |
 // | built | models built | foe | the train | "How many models the Town has built: each one is bigger than the last." | foes | (none) | costs at foes |
@@ -20,7 +20,7 @@
 // As built (unit `value`): core's `CountSource` is a card or the turn, so "foes" above is the turn (the foes' turn is
 // the turn's). Each `set` leaves a state the rules reach, as a card or a rule would make it: free flatcars taken away
 // are the free ones at the back, the cars behind them moving up in order (every record keyed by a flatcar with them);
-// repeat fires and cards drawn past the hand move this turn's tally with them (a repeat fire or a draw raises both);
+// cards drawn past the hand move this turn's drawn cards with them (a draw raises both);
 // the hook's cards are hooked from the rear car by the enemy word `hook` and dropped to the discard pile with the
 // engine's Strength, as its car's fall drops them; the hardest car's damage moves the car that dealt the most. The
 // hardest car's damage is read only while the Devil stands, the one foe that reads it (as beast's big noise is read only
@@ -38,7 +38,7 @@
 
 import type { CountDef, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import type { FoeRole, TrainState } from "../types.ts";
-import { at } from "../types.ts";
+import { at, countOf } from "../types.ts";
 import { enemyOpApply } from "./foes.ts";
 import { ctxOf, portOf } from "./port.ts";
 
@@ -58,8 +58,8 @@ const coupled = (s: TrainState): number[] =>
     .filter((f) => s.cars[at(f)] !== undefined)
     .sort((a, b) => a - b);
 
-/** The train's free flatcars. */
-export const freeFlatcars = (s: TrainState): number => Math.max(0, s.flatcars - coupled(s).length);
+/** The train's free flatcars: none coupled on it, and none laid on it this turn. */
+export const freeFlatcars = (s: TrainState): number => Math.max(0, s.flatcars - coupled(s).length - s.laid.length);
 
 /** A record keyed by flatcar, renumbered (a flatcar mapped to null leaves it). */
 function renumbered<T>(r: Record<string, T>, to: (f: number) => number | null): Record<string, T> {
@@ -73,7 +73,8 @@ function renumbered<T>(r: Record<string, T>, to: (f: number) => number | null): 
 
 /**
  * Free flatcars set to n: more are added behind the last, as a Pick-up adds them; fewer takes the free ones from the back
- * first, each car behind a flatcar taken moving up one, in order, with everything keyed by its flatcar.
+ * first, each car behind a flatcar taken moving up one, in order, with everything keyed by its flatcar (what is kept by a
+ * car's card stays with it).
  */
 export function setFree(s: TrainState, n: number): void {
   const want = whole(n);
@@ -82,22 +83,14 @@ export function setFree(s: TrainState, n: number): void {
     s.flatcars += want - free;
     return;
   }
+  const laid = new Set(s.laid.map((l) => l.flatcar));
   const taken = new Set<number>();
-  for (let f = s.flatcars; f >= 1 && taken.size < free - want; f--) if (s.cars[at(f)] === undefined) taken.add(f);
+  for (let f = s.flatcars; f >= 1 && taken.size < free - want; f--) if (s.cars[at(f)] === undefined && !laid.has(f)) taken.add(f);
   const to = (f: number): number | null => (taken.has(f) ? null : f - [...taken].filter((x) => x < f).length);
   s.cars = renumbered(s.cars, to);
   s.holds = renumbered(s.holds, to);
   s.boarders = renumbered(s.boarders, to);
-  s.lastRun = renumbered(s.lastRun, to);
-  s.run.fired = renumbered(s.run.fired, to);
-  s.run.heatBy = renumbered(s.run.heatBy, to);
-  s.run.damage = renumbered(s.run.damage, to);
-  const list = (xs: readonly string[]) => xs.flatMap((x) => {
-    const m = to(Number(x));
-    return m === null ? [] : [at(m)];
-  });
-  s.turn.third = list(s.turn.third);
-  s.turn.named = list(s.turn.named);
+  s.laid = s.laid.map((l) => ({ ...l, flatcar: to(l.flatcar)! }));
   s.flatcars -= taken.size;
 }
 
@@ -118,7 +111,8 @@ const onFoe = (es: EncSim, role: FoeRole, n: number): Readonly<Record<number, nu
 /**
  * The hook's cards set to n: under n, the last taken drop to the discard pile and the engine loses the Strength each gave
  * (as the hook car's fall drops them, `foes.ts` `settleFoes`); over it, the rear car is hooked by the hook's own word
- * (`foes.ts` `enemyOpApply` "hook"), while a car is coupled.
+ * (`foes.ts` `enemyOpApply` "hook"), while that word still takes one: a carriage that can't be destroyed, or that burns up
+ * as this turn ends, stays coupled under it.
  */
 function setHook(es: EncSim, s: TrainState, n: number, foe: EnemyUid | undefined): void {
   const want = whole(n);
@@ -130,7 +124,10 @@ function setHook(es: EncSim, s: TrainState, n: number, foe: EnemyUid | undefined
     const engine = ctx.port.foes().find((f) => f.role === "hangman");
     if (engine !== undefined) ctx.port.strength(engine.uid, -ctx.t.hangmanStep);
   }
-  while (s.hook.length < want && coupled(s).length > 0) enemyOpApply(ctx, "hook", 0, hookCar ?? null);
+  for (let left = Infinity; s.hook.length < want && coupled(s).length < left; ) {
+    left = coupled(s).length;
+    enemyOpApply(ctx, "hook", 0, hookCar ?? null);
+  }
 }
 
 /** The hardest car's damage last run set to n: the car that dealt the most (the front car on a tie or none) dealt n, and no car more. */
@@ -140,13 +137,13 @@ function setHardest(s: TrainState, n: number): void {
     s.lastRun = {};
     return;
   }
-  const cars = coupled(s);
-  let best: number | null = null;
-  for (const f of cars) if (best === null || (s.lastRun[at(f)] ?? 0) > (s.lastRun[at(best)] ?? 0)) best = f;
+  const cards = coupled(s).map((f) => String(s.cars[at(f)]));
+  let best: string | null = null;
+  for (const c of cards) if (best === null || (s.lastRun[c] ?? 0) > (s.lastRun[best] ?? 0)) best = c;
   if (best === null) return;
   const out: Record<string, number> = {};
   for (const [k, v] of Object.entries(s.lastRun)) out[k] = Math.min(v, want);
-  out[at(best)] = want;
+  out[best] = want;
   s.lastRun = out;
 }
 
@@ -183,7 +180,7 @@ export const TRAIN_COUNTS: readonly CountDef<TrainState>[] = [
     on: "fight",
     read: (_es, s) => s.drag,
     set: (_es, s, n) => void (s.drag = whole(n)),
-    says: "How many cars at the back won't fire until I open her up.",
+    says: "How many carriages at the back won't activate until I open her up.",
     claims: {
       // Open Her Up's highball from the hand clears it too. The cars it stops are, in play, Block the next turn lacks
       // (costs); a stopped car that would fell a foe (keeps) and the counts its cars move (count) showed in one fight of
@@ -196,11 +193,11 @@ export const TRAIN_COUNTS: readonly CountDef<TrainState>[] = [
   },
   {
     id: "free",
-    name: "free flatcars",
+    name: "empty carriages",
     on: "fight",
     read: (_es, s) => freeFlatcars(s),
     set: (_es, s, n) => setFree(s, n),
-    says: "Room on the train. Every Pick-up brings a flatcar.",
+    says: "Room on the train. Every Pick-up brings a carriage.",
     claims: {
       // Taken away, a laid card does not couple: its first fire's hit (hurts) and its first fire's Block (guards, in 31 of
       // 44 plain fights). Another count moved (count) in none of the plain runs: not claimed.
@@ -215,21 +212,20 @@ export const TRAIN_COUNTS: readonly CountDef<TrainState>[] = [
   },
   {
     id: "repeats",
-    name: "repeat fires this pass",
+    name: "repeats this turn",
     on: "fight",
-    read: (_es, s) => s.run.repeats,
-    set: (_es, s, n) => {
-      const to = whole(n);
-      s.turn.repeats = Math.max(0, s.turn.repeats + to - s.run.repeats);
-      s.run.repeats = to;
-    },
-    says: "How many times my cars went round again.",
+    read: (_es, s) => countOf(s.turn, "repeat"),
+    set: (_es, s, n) => void (s.turn.count.repeat = whole(n)),
+    says: "How many times my carriages went round again.",
     claims: {
-      // Each run starts its tally afresh, so taken away between plays it moves nothing at the next turn's start: a played
-      // Flywheel reads it (hurts, as a card is played) and nothing else did in play.
+      // Each turn starts its tally afresh, so taken away it moves nothing at the next turn's start: Flywheel reads it,
+      // played (hurts as a card is played) and on the train as the turn ends (its first activation, or a highball's).
       raisedBy: ["turn", "card"],
       loweredBy: ["turn"],
-      does: [{ move: "hurts", when: "card" }],
+      does: [
+        { move: "hurts", when: "turn-end" },
+        { move: "hurts", when: "card" },
+      ],
     },
     mechanic: "the train",
   },
@@ -237,11 +233,11 @@ export const TRAIN_COUNTS: readonly CountDef<TrainState>[] = [
     id: "drawn",
     name: "cards drawn past the hand",
     on: "fight",
-    read: (_es, s) => s.turn.drawnPast,
+    read: (_es, s) => countOf(s.turn, "drawnPast"),
     set: (_es, s, n) => {
       const to = whole(n);
-      s.turn.drawn = Math.max(0, s.turn.drawn + to - s.turn.drawnPast);
-      s.turn.drawnPast = to;
+      s.turn.count.drawn = Math.max(0, countOf(s.turn, "drawn") + to - countOf(s.turn, "drawnPast"));
+      s.turn.count.drawnPast = to;
     },
     says: "The extra cards my train got me this turn.",
     claims: {
@@ -262,7 +258,7 @@ export const TRAIN_COUNTS: readonly CountDef<TrainState>[] = [
     on: "foe",
     read: (es, s) => onFoe(es, "hook", s.hook.length),
     set: (es, s, n, foe) => setHook(es, s, n, foe),
-    says: "The cars the Hangman's hook took: each one makes his engine hit harder.",
+    says: "The carriages the Hangman's hook took: each one makes his engine hit harder.",
     // The run's hits land on the engine first (10.1, its place in the room), so a played attack fells the hook car and
     // drops what it holds. Taken away, its cards are in the discard pile, so the copies part at the turn's end: the
     // engine hits for less (costs) and the cards come round in the hand (hand).
@@ -299,11 +295,11 @@ export const TRAIN_COUNTS: readonly CountDef<TrainState>[] = [
   },
   {
     id: "hardest",
-    name: "the hardest car's damage last pass",
+    name: "the hardest carriage's damage last pass",
     on: "fight",
     read: (es, s) => (devilStands(es) ? hardest(s) : 0),
     set: (_es, s, n) => setHardest(s, n),
-    says: "What my hardest-hitting car did last pass: the Devil reaches for that one.",
+    says: "What my hardest-hitting carriage did last pass: the Devil reaches for that one.",
     // The Devil's Reach is made with it or without it (taken away, he pulls the front car): what changes is which car
     // goes, and so what the next run makes (count, in the foes' turn, where the copies part).
     claims: {

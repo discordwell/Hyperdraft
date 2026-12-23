@@ -1,0 +1,5020 @@
+{
+ "written": "2026-12-19",
+ "about": "figures read from the published writing on Magic's mana, typed from the articles' own tables; cite names mana.md's References id",
+ "figures": [
+  {
+   "id": "k22-60-5C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 5,
+    "pips": 1
+   },
+   "value": 9,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-80-5C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 80,
+   "lands": 35,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 5,
+    "pips": 1
+   },
+   "value": 12,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-99-5C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 41,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 5,
+    "pips": 1
+   },
+   "value": 14,
+   "tolerance": 0,
+   "reproduced": false,
+   "modelled": false,
+   "why": "Commander's free first mulligan and its draw on turn one, which the 2022 article adds for 99 cards, are not modelled: the script models the two-player rules only"
+  },
+  {
+   "id": "k22-40-5C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 5,
+    "pips": 1
+   },
+   "value": 6,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60-4C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 1
+   },
+   "value": 9,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-80-4C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 80,
+   "lands": 35,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 1
+   },
+   "value": 14,
+   "tolerance": 0,
+   "reproduced": false,
+   "why": "off by one at the margin: the exact sum gives 94.34% at 13 sources, over the 94% asked, where he prints 14; his figures are simulated, these are exact sums, and every other figure of the table agrees"
+  },
+  {
+   "id": "k22-99-4C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 41,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 1
+   },
+   "value": 15,
+   "tolerance": 0,
+   "reproduced": false,
+   "modelled": false,
+   "why": "Commander's free first mulligan and its draw on turn one, which the 2022 article adds for 99 cards, are not modelled: the script models the two-player rules only"
+  },
+  {
+   "id": "k22-40-4C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 1
+   },
+   "value": 6,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60-3C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 1
+   },
+   "value": 10,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-80-3C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 80,
+   "lands": 35,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 1
+   },
+   "value": 15,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-99-3C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 41,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 1
+   },
+   "value": 16,
+   "tolerance": 0,
+   "reproduced": false,
+   "modelled": false,
+   "why": "Commander's free first mulligan and its draw on turn one, which the 2022 article adds for 99 cards, are not modelled: the script models the two-player rules only"
+  },
+  {
+   "id": "k22-40-3C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 1
+   },
+   "value": 7,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60-2C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 1
+   },
+   "value": 12,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-80-2C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 80,
+   "lands": 35,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 1
+   },
+   "value": 16,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-99-2C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 41,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 1
+   },
+   "value": 18,
+   "tolerance": 0,
+   "reproduced": false,
+   "modelled": false,
+   "why": "Commander's free first mulligan and its draw on turn one, which the 2022 article adds for 99 cards, are not modelled: the script models the two-player rules only"
+  },
+  {
+   "id": "k22-40-2C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 1
+   },
+   "value": 8,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60-5CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 5,
+    "pips": 2
+   },
+   "value": 12,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-80-5CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 80,
+   "lands": 35,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 5,
+    "pips": 2
+   },
+   "value": 17,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-99-5CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 41,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 5,
+    "pips": 2
+   },
+   "value": 20,
+   "tolerance": 0,
+   "reproduced": false,
+   "modelled": false,
+   "why": "Commander's free first mulligan and its draw on turn one, which the 2022 article adds for 99 cards, are not modelled: the script models the two-player rules only"
+  },
+  {
+   "id": "k22-40-5CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 5,
+    "pips": 2
+   },
+   "value": 8,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60-1C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 1
+   },
+   "value": 13,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-80-1C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 80,
+   "lands": 35,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 1
+   },
+   "value": 18,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-99-1C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 41,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 1
+   },
+   "value": 19,
+   "tolerance": 0,
+   "reproduced": false,
+   "modelled": false,
+   "why": "Commander's free first mulligan and its draw on turn one, which the 2022 article adds for 99 cards, are not modelled: the script models the two-player rules only"
+  },
+  {
+   "id": "k22-40-1C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 1
+   },
+   "value": 9,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60-4CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 2
+   },
+   "value": 13,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-80-4CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 80,
+   "lands": 35,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 2
+   },
+   "value": 19,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-99-4CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 41,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 2
+   },
+   "value": 22,
+   "tolerance": 0,
+   "reproduced": false,
+   "modelled": false,
+   "why": "Commander's free first mulligan and its draw on turn one, which the 2022 article adds for 99 cards, are not modelled: the script models the two-player rules only"
+  },
+  {
+   "id": "k22-40-4CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 2
+   },
+   "value": 9,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60-C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 1
+   },
+   "value": 14,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-80-C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 80,
+   "lands": 35,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 1
+   },
+   "value": 19,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-99-C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 41,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 1
+   },
+   "value": 19,
+   "tolerance": 0,
+   "reproduced": false,
+   "modelled": false,
+   "why": "Commander's free first mulligan and its draw on turn one, which the 2022 article adds for 99 cards, are not modelled: the script models the two-player rules only"
+  },
+  {
+   "id": "k22-40-C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 1
+   },
+   "value": 9,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60-3CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 2
+   },
+   "value": 15,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-80-3CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 80,
+   "lands": 35,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 2
+   },
+   "value": 20,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-99-3CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 41,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 2
+   },
+   "value": 23,
+   "tolerance": 0,
+   "reproduced": false,
+   "modelled": false,
+   "why": "Commander's free first mulligan and its draw on turn one, which the 2022 article adds for 99 cards, are not modelled: the script models the two-player rules only"
+  },
+  {
+   "id": "k22-40-3CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 2
+   },
+   "value": 10,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60-4CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 3
+   },
+   "value": 16,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-80-4CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 80,
+   "lands": 35,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 3
+   },
+   "value": 22,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-99-4CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 41,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 3
+   },
+   "value": 26,
+   "tolerance": 0,
+   "reproduced": false,
+   "modelled": false,
+   "why": "Commander's free first mulligan and its draw on turn one, which the 2022 article adds for 99 cards, are not modelled: the script models the two-player rules only"
+  },
+  {
+   "id": "k22-40-4CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 3
+   },
+   "value": 10,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60-2CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 2
+   },
+   "value": 16,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-80-2CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 80,
+   "lands": 35,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 2
+   },
+   "value": 23,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-99-2CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 41,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 2
+   },
+   "value": 26,
+   "tolerance": 0,
+   "reproduced": false,
+   "modelled": false,
+   "why": "Commander's free first mulligan and its draw on turn one, which the 2022 article adds for 99 cards, are not modelled: the script models the two-player rules only"
+  },
+  {
+   "id": "k22-40-2CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 2
+   },
+   "value": 11,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60-3CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 3
+   },
+   "value": 17,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-80-3CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 80,
+   "lands": 35,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 3
+   },
+   "value": 24,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-99-3CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 41,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 3
+   },
+   "value": 28,
+   "tolerance": 0,
+   "reproduced": false,
+   "modelled": false,
+   "why": "Commander's free first mulligan and its draw on turn one, which the 2022 article adds for 99 cards, are not modelled: the script models the two-player rules only"
+  },
+  {
+   "id": "k22-40-3CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 3
+   },
+   "value": 11,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60-1CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 2
+   },
+   "value": 18,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-80-1CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 80,
+   "lands": 35,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 2
+   },
+   "value": 25,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-99-1CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 41,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 2
+   },
+   "value": 28,
+   "tolerance": 0,
+   "reproduced": false,
+   "modelled": false,
+   "why": "Commander's free first mulligan and its draw on turn one, which the 2022 article adds for 99 cards, are not modelled: the script models the two-player rules only"
+  },
+  {
+   "id": "k22-40-1CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 2
+   },
+   "value": 12,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60-2CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 3
+   },
+   "value": 19,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-80-2CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 80,
+   "lands": 35,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 3
+   },
+   "value": 26,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-99-2CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 41,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 3
+   },
+   "value": 30,
+   "tolerance": 0,
+   "reproduced": false,
+   "modelled": false,
+   "why": "Commander's free first mulligan and its draw on turn one, which the 2022 article adds for 99 cards, are not modelled: the script models the two-player rules only"
+  },
+  {
+   "id": "k22-40-2CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 3
+   },
+   "value": 13,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60-CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 2
+   },
+   "value": 21,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-80-CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 80,
+   "lands": 35,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 2
+   },
+   "value": 28,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-99-CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 41,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 2
+   },
+   "value": 30,
+   "tolerance": 0,
+   "reproduced": false,
+   "modelled": false,
+   "why": "Commander's free first mulligan and its draw on turn one, which the 2022 article adds for 99 cards, are not modelled: the script models the two-player rules only"
+  },
+  {
+   "id": "k22-40-CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 2
+   },
+   "value": 14,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60-1CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 3
+   },
+   "value": 21,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-80-1CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 80,
+   "lands": 35,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 3
+   },
+   "value": 29,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-99-1CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 41,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 3
+   },
+   "value": 33,
+   "tolerance": 0,
+   "reproduced": false,
+   "modelled": false,
+   "why": "Commander's free first mulligan and its draw on turn one, which the 2022 article adds for 99 cards, are not modelled: the script models the two-player rules only"
+  },
+  {
+   "id": "k22-40-1CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 3
+   },
+   "value": 14,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60-1CCCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 4
+   },
+   "value": 22,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-80-1CCCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 80,
+   "lands": 35,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 4
+   },
+   "value": 31,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-99-1CCCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 41,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 4
+   },
+   "value": 36,
+   "tolerance": 0,
+   "reproduced": false,
+   "modelled": false,
+   "why": "Commander's free first mulligan and its draw on turn one, which the 2022 article adds for 99 cards, are not modelled: the script models the two-player rules only"
+  },
+  {
+   "id": "k22-40-1CCCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 4
+   },
+   "value": 15,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60-CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 3
+   },
+   "value": 23,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-80-CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 80,
+   "lands": 35,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 3
+   },
+   "value": 32,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-99-CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 41,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 3
+   },
+   "value": 36,
+   "tolerance": 0,
+   "reproduced": false,
+   "modelled": false,
+   "why": "Commander's free first mulligan and its draw on turn one, which the 2022 article adds for 99 cards, are not modelled: the script models the two-player rules only"
+  },
+  {
+   "id": "k22-40-CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 3
+   },
+   "value": 16,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60-CCCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 4
+   },
+   "value": 24,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-80-CCCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 80,
+   "lands": 35,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 4
+   },
+   "value": 34,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-99-CCCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 41,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 4
+   },
+   "value": 39,
+   "tolerance": 0,
+   "reproduced": false,
+   "modelled": false,
+   "why": "Commander's free first mulligan and its draw on turn one, which the 2022 article adds for 99 cards, are not modelled: the script models the two-player rules only"
+  },
+  {
+   "id": "k22-40-CCCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 4
+   },
+   "value": 17,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L20-5C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 5,
+    "pips": 1
+   },
+   "value": 7,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L30-5C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 30,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 5,
+    "pips": 1
+   },
+   "value": 10,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L20-4C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 1
+   },
+   "value": 8,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L30-4C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 30,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 1
+   },
+   "value": 11,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L20-3C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 1
+   },
+   "value": 9,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L30-3C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 30,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 1
+   },
+   "value": 12,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L20-2C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 1
+   },
+   "value": 10,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L30-2C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 30,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 1
+   },
+   "value": 13,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L20-5CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 5,
+    "pips": 2
+   },
+   "value": 10,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L30-5CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 30,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 5,
+    "pips": 2
+   },
+   "value": 15,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L20-1C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 1
+   },
+   "value": 11,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L30-1C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 30,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 1
+   },
+   "value": 14,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L20-4CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 2
+   },
+   "value": 11,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L30-4CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 30,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 2
+   },
+   "value": 16,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L20-C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 1
+   },
+   "value": 12,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L30-C",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 30,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 1
+   },
+   "value": 15,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L20-3CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 2
+   },
+   "value": 12,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L30-3CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 30,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 2
+   },
+   "value": 17,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L20-4CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 3
+   },
+   "value": 12,
+   "tolerance": 0,
+   "reproduced": false,
+   "why": "off by one at the margin: the exact sum gives 95.80% at his 12 sources, under the 96% asked; his figures are simulated, these are exact sums, and every other figure of the table agrees"
+  },
+  {
+   "id": "k22-60L30-4CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 30,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 3
+   },
+   "value": 19,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L20-2CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 2
+   },
+   "value": 13,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L30-2CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 30,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 2
+   },
+   "value": 19,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L20-3CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 3
+   },
+   "value": 14,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L30-3CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 30,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 3
+   },
+   "value": 20,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L20-1CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 2
+   },
+   "value": 15,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L30-1CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 30,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 2
+   },
+   "value": 21,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L20-2CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 3
+   },
+   "value": 15,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L30-2CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 30,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 3
+   },
+   "value": 22,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L20-CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 2
+   },
+   "value": 18,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L30-CC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 30,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 2
+   },
+   "value": 23,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L20-1CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 3
+   },
+   "value": 17,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L30-1CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 30,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 3
+   },
+   "value": 24,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L20-1CCCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 4
+   },
+   "value": 18,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L30-1CCCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 30,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 4
+   },
+   "value": 26,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L20-CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 3
+   },
+   "value": 19,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L30-CCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 30,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 3
+   },
+   "value": 27,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L20-CCCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 4
+   },
+   "value": 20,
+   "tolerance": 0
+  },
+  {
+   "id": "k22-60L30-CCCC",
+   "cite": "mana.md R1",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 30,
+   "mulligan": "london-karsten-2022",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 4
+   },
+   "value": 29,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-60-5C",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 5,
+    "pips": 1
+   },
+   "value": 8,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-40-5C",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 5,
+    "pips": 1
+   },
+   "value": 6,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-99-5C",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 40,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 5,
+    "pips": 1
+   },
+   "value": 14,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-60-4C",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 1
+   },
+   "value": 9,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-40-4C",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 1
+   },
+   "value": 6,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-99-4C",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 40,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 1
+   },
+   "value": 15,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-60-3C",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 1
+   },
+   "value": 10,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-40-3C",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 1
+   },
+   "value": 7,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-99-3C",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 40,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 1
+   },
+   "value": 17,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-60-2C",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 1
+   },
+   "value": 11,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-40-2C",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 1
+   },
+   "value": 8,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-99-2C",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 40,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 1
+   },
+   "value": 19,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-60-1C",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 1
+   },
+   "value": 13,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-40-1C",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 1
+   },
+   "value": 9,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-99-1C",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 40,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 1
+   },
+   "value": 21,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-60-4CC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 2
+   },
+   "value": 13,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-40-4CC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 2
+   },
+   "value": 9,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-99-4CC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 40,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 4,
+    "pips": 2
+   },
+   "value": 22,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-60-C",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 1
+   },
+   "value": 14,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-40-C",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 1
+   },
+   "value": 10,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-99-C",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 40,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 1
+   },
+   "value": 23,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-60-3CC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 2
+   },
+   "value": 14,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-40-3CC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 2
+   },
+   "value": 10,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-99-3CC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 40,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 2
+   },
+   "value": 23,
+   "tolerance": 0,
+   "reproduced": false,
+   "why": "off by one at the margin: the exact sum gives 93.88% at his 23 sources, under the 94% asked; his figures are simulated, these are exact sums, and every other figure of the table agrees"
+  },
+  {
+   "id": "k18-60-2CC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 2
+   },
+   "value": 16,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-40-2CC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 2
+   },
+   "value": 11,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-99-2CC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 40,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 2
+   },
+   "value": 26,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-60-3CCC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 3
+   },
+   "value": 16,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-40-3CCC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 3
+   },
+   "value": 11,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-99-3CCC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 40,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 3,
+    "pips": 3
+   },
+   "value": 28,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-60-1CC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 2
+   },
+   "value": 18,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-40-1CC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 2
+   },
+   "value": 12,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-99-1CC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 40,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 2
+   },
+   "value": 29,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-60-2CCC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 3
+   },
+   "value": 18,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-40-2CCC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 3
+   },
+   "value": 13,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-99-2CCC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 40,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 2,
+    "pips": 3
+   },
+   "value": 30,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-60-CC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 2
+   },
+   "value": 20,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-40-CC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 2
+   },
+   "value": 14,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-99-CC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 40,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 2
+   },
+   "value": 33,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-60-1CCC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 3
+   },
+   "value": 20,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-40-1CCC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 3
+   },
+   "value": 14,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-99-1CCC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 40,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 1,
+    "pips": 3
+   },
+   "value": 33,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-60-CCC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 3
+   },
+   "value": 23,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-40-CCC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 3
+   },
+   "value": 16,
+   "tolerance": 0
+  },
+  {
+   "id": "k18-99-CCC",
+   "cite": "mana.md R2",
+   "kind": "sources",
+   "deck": 99,
+   "lands": 40,
+   "mulligan": "vancouver-karsten-2018",
+   "play": "first",
+   "cost": {
+    "generic": 0,
+    "pips": 3
+   },
+   "value": 37,
+   "tolerance": 0
+  },
+  {
+   "id": "k17-60L17-T2-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 2,
+   "value": 0.968,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L17-T2-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 2,
+   "value": 0.956,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L17-T3-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 3,
+   "value": 0.772,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L17-T3-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 3,
+   "value": 0.691,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L17-T4-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 4,
+   "value": 0.511,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L17-T4-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 4,
+   "value": 0.41,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L17-T5-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 5,
+   "value": 0.288,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L17-T5-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 5,
+   "value": 0.208,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L17-hand",
+   "cite": "mana.md R4",
+   "kind": "hand",
+   "deck": 60,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2017",
+   "value": 6.458,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L17-flood",
+   "cite": "mana.md R4",
+   "kind": "flood",
+   "deck": 60,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 7,
+   "atLeast": 8,
+   "value": 0.012,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L18-T2-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 18,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 2,
+   "value": 0.977,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L18-T2-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 18,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 2,
+   "value": 0.968,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L18-T3-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 18,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 3,
+   "value": 0.807,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L18-T3-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 18,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 3,
+   "value": 0.73,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L18-T4-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 18,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 4,
+   "value": 0.563,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L18-T4-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 18,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 4,
+   "value": 0.459,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L18-T5-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 18,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 5,
+   "value": 0.338,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L18-T5-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 18,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 5,
+   "value": 0.249,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L18-hand",
+   "cite": "mana.md R4",
+   "kind": "hand",
+   "deck": 60,
+   "lands": 18,
+   "mulligan": "vancouver-karsten-2017",
+   "value": 6.53,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L18-flood",
+   "cite": "mana.md R4",
+   "kind": "flood",
+   "deck": 60,
+   "lands": 18,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 7,
+   "atLeast": 8,
+   "value": 0.019,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L19-T2-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 19,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 2,
+   "value": 0.984,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L19-T2-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 19,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 2,
+   "value": 0.977,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L19-T3-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 19,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 3,
+   "value": 0.838,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L19-T3-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 19,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 3,
+   "value": 0.765,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L19-T4-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 19,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 4,
+   "value": 0.612,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L19-T4-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 19,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 4,
+   "value": 0.506,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L19-T5-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 19,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 5,
+   "value": 0.39,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L19-T5-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 19,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 5,
+   "value": 0.292,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L19-hand",
+   "cite": "mana.md R4",
+   "kind": "hand",
+   "deck": 60,
+   "lands": 19,
+   "mulligan": "vancouver-karsten-2017",
+   "value": 6.594,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L19-flood",
+   "cite": "mana.md R4",
+   "kind": "flood",
+   "deck": 60,
+   "lands": 19,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 7,
+   "atLeast": 8,
+   "value": 0.028,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L20-T2-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 2,
+   "value": 0.989,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L20-T2-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 2,
+   "value": 0.983,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L20-T3-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 3,
+   "value": 0.864,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L20-T3-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 3,
+   "value": 0.796,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L20-T4-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 4,
+   "value": 0.658,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L20-T4-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 4,
+   "value": 0.552,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L20-T5-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 5,
+   "value": 0.441,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L20-T5-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 5,
+   "value": 0.337,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L20-hand",
+   "cite": "mana.md R4",
+   "kind": "hand",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "vancouver-karsten-2017",
+   "value": 6.649,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L20-flood",
+   "cite": "mana.md R4",
+   "kind": "flood",
+   "deck": 60,
+   "lands": 20,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 7,
+   "atLeast": 8,
+   "value": 0.039,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L21-T2-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 21,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 2,
+   "value": 0.992,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L21-T2-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 21,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 2,
+   "value": 0.988,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L21-T3-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 21,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 3,
+   "value": 0.886,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L21-T3-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 21,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 3,
+   "value": 0.823,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L21-T4-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 21,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 4,
+   "value": 0.7,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L21-T4-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 21,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 4,
+   "value": 0.596,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L21-T5-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 21,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 5,
+   "value": 0.493,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L21-T5-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 21,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 5,
+   "value": 0.383,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L21-hand",
+   "cite": "mana.md R4",
+   "kind": "hand",
+   "deck": 60,
+   "lands": 21,
+   "mulligan": "vancouver-karsten-2017",
+   "value": 6.697,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L21-flood",
+   "cite": "mana.md R4",
+   "kind": "flood",
+   "deck": 60,
+   "lands": 21,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 7,
+   "atLeast": 8,
+   "value": 0.054,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L22-T2-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 22,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 2,
+   "value": 0.995,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L22-T2-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 22,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 2,
+   "value": 0.992,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L22-T3-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 22,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 3,
+   "value": 0.905,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L22-T3-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 22,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 3,
+   "value": 0.847,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L22-T4-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 22,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 4,
+   "value": 0.739,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L22-T4-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 22,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 4,
+   "value": 0.637,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L22-T5-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 22,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 5,
+   "value": 0.543,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L22-T5-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 22,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 5,
+   "value": 0.43,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L22-hand",
+   "cite": "mana.md R4",
+   "kind": "hand",
+   "deck": 60,
+   "lands": 22,
+   "mulligan": "vancouver-karsten-2017",
+   "value": 6.738,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L22-flood",
+   "cite": "mana.md R4",
+   "kind": "flood",
+   "deck": 60,
+   "lands": 22,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 7,
+   "atLeast": 8,
+   "value": 0.073,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L23-T2-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 23,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 2,
+   "value": 0.996,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L23-T2-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 23,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 2,
+   "value": 0.994,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L23-T3-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 23,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 3,
+   "value": 0.921,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L23-T3-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 23,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 3,
+   "value": 0.868,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L23-T4-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 23,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 4,
+   "value": 0.774,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L23-T4-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 23,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 4,
+   "value": 0.677,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L23-T5-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 23,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 5,
+   "value": 0.591,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L23-T5-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 23,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 5,
+   "value": 0.476,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L23-hand",
+   "cite": "mana.md R4",
+   "kind": "hand",
+   "deck": 60,
+   "lands": 23,
+   "mulligan": "vancouver-karsten-2017",
+   "value": 6.772,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L23-flood",
+   "cite": "mana.md R4",
+   "kind": "flood",
+   "deck": 60,
+   "lands": 23,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 7,
+   "atLeast": 8,
+   "value": 0.095,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L24-T2-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 2,
+   "value": 0.998,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L24-T2-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 2,
+   "value": 0.996,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L24-T3-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 3,
+   "value": 0.935,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L24-T3-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 3,
+   "value": 0.887,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L24-T4-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 4,
+   "value": 0.806,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L24-T4-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 4,
+   "value": 0.713,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L24-T5-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 5,
+   "value": 0.638,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L24-T5-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 5,
+   "value": 0.522,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L24-hand",
+   "cite": "mana.md R4",
+   "kind": "hand",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2017",
+   "value": 6.801,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L24-flood",
+   "cite": "mana.md R4",
+   "kind": "flood",
+   "deck": 60,
+   "lands": 24,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 7,
+   "atLeast": 8,
+   "value": 0.122,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L25-T2-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 2,
+   "value": 0.998,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L25-T2-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 2,
+   "value": 0.997,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L25-T3-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 3,
+   "value": 0.946,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L25-T3-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 3,
+   "value": 0.904,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L25-T4-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 4,
+   "value": 0.835,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L25-T4-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 4,
+   "value": 0.747,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L25-T5-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 5,
+   "value": 0.682,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L25-T5-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 5,
+   "value": 0.567,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L25-hand",
+   "cite": "mana.md R4",
+   "kind": "hand",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "vancouver-karsten-2017",
+   "value": 6.825,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L25-flood",
+   "cite": "mana.md R4",
+   "kind": "flood",
+   "deck": 60,
+   "lands": 25,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 7,
+   "atLeast": 8,
+   "value": 0.152,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L26-T2-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 26,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 2,
+   "value": 0.999,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L26-T2-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 26,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 2,
+   "value": 0.998,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L26-T3-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 26,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 3,
+   "value": 0.956,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L26-T3-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 26,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 3,
+   "value": 0.918,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L26-T4-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 26,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 4,
+   "value": 0.86,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L26-T4-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 26,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 4,
+   "value": 0.779,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L26-T5-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 26,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 5,
+   "value": 0.723,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L26-T5-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 26,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 5,
+   "value": 0.611,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L26-hand",
+   "cite": "mana.md R4",
+   "kind": "hand",
+   "deck": 60,
+   "lands": 26,
+   "mulligan": "vancouver-karsten-2017",
+   "value": 6.844,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L26-flood",
+   "cite": "mana.md R4",
+   "kind": "flood",
+   "deck": 60,
+   "lands": 26,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 7,
+   "atLeast": 8,
+   "value": 0.187,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L27-T2-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 27,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 2,
+   "value": 0.999,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L27-T2-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 27,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 2,
+   "value": 0.998,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L27-T3-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 27,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 3,
+   "value": 0.964,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L27-T3-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 27,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 3,
+   "value": 0.931,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L27-T4-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 27,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 4,
+   "value": 0.883,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L27-T4-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 27,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 4,
+   "value": 0.808,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L27-T5-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 27,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 5,
+   "value": 0.76,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L27-T5-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 27,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 5,
+   "value": 0.653,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L27-hand",
+   "cite": "mana.md R4",
+   "kind": "hand",
+   "deck": 60,
+   "lands": 27,
+   "mulligan": "vancouver-karsten-2017",
+   "value": 6.858,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L27-flood",
+   "cite": "mana.md R4",
+   "kind": "flood",
+   "deck": 60,
+   "lands": 27,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 7,
+   "atLeast": 8,
+   "value": 0.226,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L28-T2-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 28,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 2,
+   "value": 0.999,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L28-T2-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 28,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 2,
+   "value": 0.999,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L28-T3-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 28,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 3,
+   "value": 0.971,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L28-T3-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 28,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 3,
+   "value": 0.942,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L28-T4-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 28,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 4,
+   "value": 0.902,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L28-T4-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 28,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 4,
+   "value": 0.834,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L28-T5-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 28,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 5,
+   "value": 0.795,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L28-T5-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 60,
+   "lands": 28,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 5,
+   "value": 0.692,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L28-hand",
+   "cite": "mana.md R4",
+   "kind": "hand",
+   "deck": 60,
+   "lands": 28,
+   "mulligan": "vancouver-karsten-2017",
+   "value": 6.868,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-60L28-flood",
+   "cite": "mana.md R4",
+   "kind": "flood",
+   "deck": 60,
+   "lands": 28,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 7,
+   "atLeast": 8,
+   "value": 0.268,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L12-T2-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 12,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 2,
+   "value": 0.979,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L12-T2-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 12,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 2,
+   "value": 0.97,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L12-T3-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 12,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 3,
+   "value": 0.809,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L12-T3-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 12,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 3,
+   "value": 0.729,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L12-T4-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 12,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 4,
+   "value": 0.555,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L12-T4-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 12,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 4,
+   "value": 0.447,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L12-T5-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 12,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 5,
+   "value": 0.319,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L12-T5-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 12,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 5,
+   "value": 0.23,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L12-hand",
+   "cite": "mana.md R4",
+   "kind": "hand",
+   "deck": 40,
+   "lands": 12,
+   "mulligan": "vancouver-karsten-2017",
+   "value": 6.547,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L12-flood",
+   "cite": "mana.md R4",
+   "kind": "flood",
+   "deck": 40,
+   "lands": 12,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 7,
+   "atLeast": 8,
+   "value": 0.01,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L13-T2-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 13,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 2,
+   "value": 0.988,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L13-T2-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 13,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 2,
+   "value": 0.982,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L13-T3-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 13,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 3,
+   "value": 0.855,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L13-T3-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 13,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 3,
+   "value": 0.782,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L13-T4-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 13,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 4,
+   "value": 0.632,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L13-T4-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 13,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 4,
+   "value": 0.522,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L13-T5-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 13,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 5,
+   "value": 0.401,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L13-T5-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 13,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 5,
+   "value": 0.298,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L13-hand",
+   "cite": "mana.md R4",
+   "kind": "hand",
+   "deck": 40,
+   "lands": 13,
+   "mulligan": "vancouver-karsten-2017",
+   "value": 6.639,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L13-flood",
+   "cite": "mana.md R4",
+   "kind": "flood",
+   "deck": 40,
+   "lands": 13,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 7,
+   "atLeast": 8,
+   "value": 0.021,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L14-T2-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 14,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 2,
+   "value": 0.993,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L14-T2-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 14,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 2,
+   "value": 0.99,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L14-T3-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 14,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 3,
+   "value": 0.89,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L14-T3-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 14,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 3,
+   "value": 0.826,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L14-T4-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 14,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 4,
+   "value": 0.701,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L14-T4-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 14,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 4,
+   "value": 0.593,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L14-T5-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 14,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 5,
+   "value": 0.484,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L14-T5-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 14,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 5,
+   "value": 0.37,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L14-hand",
+   "cite": "mana.md R4",
+   "kind": "hand",
+   "deck": 40,
+   "lands": 14,
+   "mulligan": "vancouver-karsten-2017",
+   "value": 6.714,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L14-flood",
+   "cite": "mana.md R4",
+   "kind": "flood",
+   "deck": 40,
+   "lands": 14,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 7,
+   "atLeast": 8,
+   "value": 0.039,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L15-T2-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 15,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 2,
+   "value": 0.996,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L15-T2-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 15,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 2,
+   "value": 0.994,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L15-T3-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 15,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 3,
+   "value": 0.918,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L15-T3-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 15,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 3,
+   "value": 0.862,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L15-T4-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 15,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 4,
+   "value": 0.762,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L15-T4-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 15,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 4,
+   "value": 0.658,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L15-T5-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 15,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 5,
+   "value": 0.564,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L15-T5-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 15,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 5,
+   "value": 0.444,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L15-hand",
+   "cite": "mana.md R4",
+   "kind": "hand",
+   "deck": 40,
+   "lands": 15,
+   "mulligan": "vancouver-karsten-2017",
+   "value": 6.772,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L15-flood",
+   "cite": "mana.md R4",
+   "kind": "flood",
+   "deck": 40,
+   "lands": 15,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 7,
+   "atLeast": 8,
+   "value": 0.065,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L16-T2-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 16,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 2,
+   "value": 0.998,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L16-T2-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 16,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 2,
+   "value": 0.997,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L16-T3-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 16,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 3,
+   "value": 0.94,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L16-T3-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 16,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 3,
+   "value": 0.892,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L16-T4-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 16,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 4,
+   "value": 0.813,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L16-T4-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 16,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 4,
+   "value": 0.717,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L16-T5-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 16,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 5,
+   "value": 0.64,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L16-T5-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 16,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 5,
+   "value": 0.518,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L16-hand",
+   "cite": "mana.md R4",
+   "kind": "hand",
+   "deck": 40,
+   "lands": 16,
+   "mulligan": "vancouver-karsten-2017",
+   "value": 6.817,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L16-flood",
+   "cite": "mana.md R4",
+   "kind": "flood",
+   "deck": 40,
+   "lands": 16,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 7,
+   "atLeast": 8,
+   "value": 0.102,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L17-T2-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 2,
+   "value": 0.999,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L17-T2-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 2,
+   "value": 0.998,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L17-T3-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 3,
+   "value": 0.956,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L17-T3-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 3,
+   "value": 0.916,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L17-T4-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 4,
+   "value": 0.856,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L17-T4-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 4,
+   "value": 0.77,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L17-T5-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 5,
+   "value": 0.709,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L17-T5-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 5,
+   "value": 0.59,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L17-hand",
+   "cite": "mana.md R4",
+   "kind": "hand",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2017",
+   "value": 6.851,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L17-flood",
+   "cite": "mana.md R4",
+   "kind": "flood",
+   "deck": 40,
+   "lands": 17,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 7,
+   "atLeast": 8,
+   "value": 0.149,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L18-T2-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 18,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 2,
+   "value": 0.999,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L18-T2-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 18,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 2,
+   "value": 0.999,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L18-T3-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 18,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 3,
+   "value": 0.969,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L18-T3-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 18,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 3,
+   "value": 0.936,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L18-T4-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 18,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 4,
+   "value": 0.892,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L18-T4-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 18,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 4,
+   "value": 0.816,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L18-T5-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 18,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 5,
+   "value": 0.771,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L18-T5-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 18,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 5,
+   "value": 0.658,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L18-hand",
+   "cite": "mana.md R4",
+   "kind": "hand",
+   "deck": 40,
+   "lands": 18,
+   "mulligan": "vancouver-karsten-2017",
+   "value": 6.873,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L18-flood",
+   "cite": "mana.md R4",
+   "kind": "flood",
+   "deck": 40,
+   "lands": 18,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 7,
+   "atLeast": 8,
+   "value": 0.208,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L19-T2-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 19,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 2,
+   "value": 1.0,
+   "tolerance": 0.005
+  },
+  {
+   "id": "k17-40L19-T2-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 19,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 2,
+   "value": 0.999,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L19-T3-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 19,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 3,
+   "value": 0.978,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L19-T3-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 19,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 3,
+   "value": 0.952,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L19-T4-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 19,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 4,
+   "value": 0.921,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L19-T4-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 19,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 4,
+   "value": 0.855,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L19-T5-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 19,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 5,
+   "value": 0.823,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L19-T5-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 19,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 5,
+   "value": 0.72,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L19-hand",
+   "cite": "mana.md R4",
+   "kind": "hand",
+   "deck": 40,
+   "lands": 19,
+   "mulligan": "vancouver-karsten-2017",
+   "value": 6.887,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L19-flood",
+   "cite": "mana.md R4",
+   "kind": "flood",
+   "deck": 40,
+   "lands": 19,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 7,
+   "atLeast": 8,
+   "value": 0.276,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L20-T2-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 20,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 2,
+   "value": 1.0,
+   "tolerance": 0.005
+  },
+  {
+   "id": "k17-40L20-T2-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 20,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 2,
+   "value": 0.999,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L20-T3-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 20,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 3,
+   "value": 0.985,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L20-T3-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 20,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 3,
+   "value": 0.964,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L20-T4-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 20,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 4,
+   "value": 0.943,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L20-T4-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 20,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 4,
+   "value": 0.889,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L20-T5-second",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 20,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 5,
+   "value": 0.868,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L20-T5-first",
+   "cite": "mana.md R4",
+   "kind": "landdrop",
+   "deck": 40,
+   "lands": 20,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "first",
+   "turn": 5,
+   "value": 0.776,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L20-hand",
+   "cite": "mana.md R4",
+   "kind": "hand",
+   "deck": 40,
+   "lands": 20,
+   "mulligan": "vancouver-karsten-2017",
+   "value": 6.891,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "k17-40L20-flood",
+   "cite": "mana.md R4",
+   "kind": "flood",
+   "deck": 40,
+   "lands": 20,
+   "mulligan": "vancouver-karsten-2017",
+   "play": "second",
+   "turn": 7,
+   "atLeast": 8,
+   "value": 0.353,
+   "tolerance": 0.0005
+  },
+  {
+   "id": "count-40-wotc",
+   "cite": "mana.md R6",
+   "kind": "lands",
+   "deck": 40,
+   "meanCost": 3.0,
+   "cheapDraws": 0,
+   "value": 17,
+   "low": 17,
+   "high": 17,
+   "tolerance": 0.5,
+   "note": "Wizards' Limited guide: seventeen lands the industry standard; the 2022 regression at a typical mean cost"
+  },
+  {
+   "id": "count-40-duke",
+   "cite": "mana.md R7",
+   "kind": "lands",
+   "deck": 40,
+   "meanCost": 3.0,
+   "cheapDraws": 0,
+   "value": 17.5,
+   "low": 17,
+   "high": 18,
+   "tolerance": 0.5,
+   "note": "Wizards' site: 17 to 18 lands for a 40-card deck"
+  },
+  {
+   "id": "count-60-duke",
+   "cite": "mana.md R7",
+   "kind": "lands",
+   "deck": 60,
+   "meanCost": 3.0,
+   "cheapDraws": 0,
+   "value": 24.5,
+   "low": 24,
+   "high": 25,
+   "tolerance": 0.5,
+   "note": "Wizards' site: 24 to 25 lands for a 60-card deck"
+  },
+  {
+   "id": "count-60-k22",
+   "cite": "mana.md R3",
+   "kind": "lands",
+   "deck": 60,
+   "meanCost": 3.0,
+   "cheapDraws": 0,
+   "value": 25.5,
+   "low": 25,
+   "high": 26,
+   "tolerance": 0.5,
+   "note": "the 2022 article: a mean of three asks 25 or 26 lands"
+  },
+  {
+   "id": "count-99-k22",
+   "cite": "mana.md R3",
+   "kind": "lands",
+   "deck": 99,
+   "meanCost": 3.0,
+   "cheapDraws": 0,
+   "value": 40.5,
+   "low": 40,
+   "high": 41,
+   "tolerance": 0.5,
+   "reproduced": false,
+   "modelled": false,
+   "why": "the 99-card formula takes 1.35 lands off for Commander's free mulligan and turn-one draw, which the deck-size scaling alone does not hold"
+  }
+ ]
+}

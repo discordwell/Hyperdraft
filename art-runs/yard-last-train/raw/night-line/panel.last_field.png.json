@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/panel.last_field.png",
+ "prompt": "A full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nSide-on, a wide open field of deep green grass in the morning under a huge pale clear blue sky with a little soft white cloud and a low lemon-white sun near the left edge. One single straight railway track, two pale steel rails on short dark ties, crosses the whole picture from the left edge to the right edge, perfectly level, seen exactly side-on, a little above the middle of the picture. Far low blue hills and a line of trees behind it; in front of it only mown grass, a few small white flowers and one flat grey stone. Nobody and nothing stands in the picture: no train, no cattle, no people, no buildings. The light is a clear cool morning: soft lemon-white and pale blue, never orange, gold or pink.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One clear subject, large, read at a glance at a small size. The night is coloured and lit from below, never black; its colour stays in the sky, the smoke and the far distance, and the animals, people and machines in the picture keep their own colours in a clear light.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "35d05bb6d714d762e88d4fa8fc077b9505dd0ab59cf34d8beac8bfcd31f381af",
+ "generation_id": "0764b415-86cd-4e9f-9766-3c97fb5ccdac",
+ "session_rollout": "~/.codex/sessions/2026/12/22/rollout-2026-12-22T02-25-15-01a29d11-be12-77b1-886f-40d50f825efb.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a29d11-be12-77b1-886f-40d50f825efb/exec-cb090fb5-f24c-44a0-812c-a286f9b60308.png",
+ "wall_seconds": 137.6,
+ "tool_seconds": 37.2
+}

@@ -7,7 +7,7 @@ import { Asked } from './Asked';
 import { Fx } from './Fx';
 import { Ghosts } from './Ghosts';
 import { Kin } from './Kin';
-import { PlanHere, at, u, usePlan, usePlanOfWindow } from './layout';
+import { PlanHere, at, u, underLights, usePlan, usePlanOfWindow } from './layout';
 import { Candles, PlaceOnWall, Room } from './Room';
 import { Bell, Match, Spool } from './signs';
 import { Back } from './Slip';
@@ -70,6 +70,7 @@ function usePointed(): [string | null, (id: string | null) => void] {
 }
 
 function On({ board }: { board: KinBoard }) {
+  const plan = usePlan();
   const [pointed, point] = usePointed();
   const shown = useShown(board, pointed);
   return (
@@ -85,7 +86,7 @@ function On({ board }: { board: KinBoard }) {
       <Piles who="you" />
       <Matches board={board} />
       <Hand className="kin-hand" fan={9} />
-      <div className="kin-tools"><Controls /><i className="kin-tool-pictures" aria-hidden><Spool /><Bell /></i></div>
+      <div className="kin-tools" style={{ top: underLights(plan) }}><Controls /><i className="kin-tool-pictures" aria-hidden><Spool /><Bell /></i></div>
       <Asked board={board} />
       <Fx />
     </>

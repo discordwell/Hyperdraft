@@ -33,7 +33,7 @@ export function SceneChips(props: { readonly m: EncounterModel; readonly plan: S
           chips={chips}
           slot={{ x: r.x, w: r.w, foot: r.y + r.h, over: r.x + r.w / 2, align: "centre" }}
           reduced={props.reduced}
-          row={{ "aria-label": `${enc.scene.name}: ${intent?.text ?? ""}`, "data-scene-chips": "true", "data-nothing": intent?.nothing ?? undefined, onClick: scene.press, onContextMenu: (ev) => (ev.preventDefault(), scene.press()) }}
+          row={{ "aria-label": `${enc.scene.name}: ${intent?.text ?? ""}`, "data-scene-chips": "true", "data-nothing": intent?.nothing ?? undefined, onClick: scene.press }}
           cursor="pointer"
         />
       )}

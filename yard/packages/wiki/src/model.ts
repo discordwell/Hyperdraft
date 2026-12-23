@@ -4,24 +4,29 @@
 // from the engine's text functions; rule text is the player's (the game's
 // wiki data), numbered and grouped as the bible numbers them (data/rules.json).
 
-import type { ActNo, CardDef, CaseDef, CaseTier, CastRef, EnemyDef, EnemyId, Game, RelicDef, TextCtx, WikiData } from "@yard/core";
-import { actionText, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, hasEnergyPool, initialRun, inSymbolOrder, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice, wordsOf } from "@yard/core";
+import type { ActNo, CardDef, CardSymbol, CaseDef, CaseTier, CastRef, EnemyDef, EnemyId, Game, RelicDef, TextCtx, WikiData } from "@yard/core";
+import { actionText, answerSays, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, faceSymbols, hasEnergyPool, initialRun, insteadOf, mechCardHead, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice, wordsOf } from "@yard/core";
 import type { EnemyLook, GameArt, PersonPicture } from "./art.ts";
-import { spoilerFoe } from "./ask.ts";
-import type { Behaviour } from "./behaviour.ts";
-import { describeEnemy } from "./behaviour.ts";
-import type { AnyExample, ExampleView } from "./examples.ts";
+import { foldsFrom, spoilerFoe } from "./ask.ts";
+import type { Behaviour, Called } from "./behaviour.ts";
+import { describeEnemy, movesOf } from "./behaviour.ts";
+import type { AnyExample, ExampleStyle, ExampleView, ExampleWords } from "./examples.ts";
 import { viewExample } from "./examples.ts";
 import type { CaseFacts, FlagFacts } from "./cases.ts";
-import { caseFacts, flagFacts } from "./cases.ts";
+import { caseFacts, flagFacts, heldThing } from "./cases.ts";
 import type { Term } from "./glossary.ts";
 import { compileTerms, slugOf, termsIn } from "./glossary.ts";
 import type { Chip } from "./intents.ts";
 import { actionChips } from "./intents.ts";
+import type { LeftOut } from "./left-out.ts";
+import { leftOutOf, shownGame } from "./left-out.ts";
 import type { WikiOwn } from "./own.ts";
+import type { ComesBack } from "./pack.ts";
+import { moveNames } from "./registry.ts";
 import type { NoExample, RuleBook } from "./rules.ts";
 import type { Entity } from "./site/html.ts";
 import { entityMatchers, shadeFilter } from "./site/html.ts";
+import type { WikiLook } from "./site/look.ts";
 
 export type CardFacts = {
   readonly def: CardDef;
@@ -30,6 +35,14 @@ export type CardFacts = {
   /** In energy; null for Junk, and for every card of a game with no energy pool (X4c). */
   readonly cost: number | null;
   readonly upgradedCost: number | null;
+  /** What the upgraded face shows at its foot; most show what the card does. */
+  readonly upgradedSymbols: readonly CardSymbol[];
+  /**
+   * What its module heads it with at the starting tier and one up, in place of its type and its energy (core
+   * `Mechanic.cardHead`: "1 Glow, 1/1 follower"); null for a card no module heads.
+   */
+  readonly head: string | null;
+  readonly upgradedHead: string | null;
   readonly symbols: readonly string[];
   /** Its words at the game's starting tier, and its name there as every screen says it (core `cardLabel`). */
   readonly text: string;
@@ -85,7 +98,16 @@ export type PersonFacts = {
 export type IntentIcon = { readonly glyph: string; readonly name: string; readonly line: string; readonly family: Chip["family"]; readonly enemies: readonly EnemyFacts[] };
 
 export type Model = {
+  /** The game as the site shows it: without what it leaves out (`leftOut`). */
   readonly game: Game;
+  /** The last act's own foes and fights where the wiki leaves them out (left-out.ts), else null: they stand folded away. */
+  readonly leftOut: LeftOut | null;
+  /** The first act the site folds away until asked (ask.ts `foldsFrom`); Infinity for none. */
+  readonly foldsFrom: number;
+  /** By a foe's id, the foes it comes back as when it falls (pack.ts `PackWikiData.comesBack`); null where the game names none. */
+  readonly comesBack: ComesBack | null;
+  /** The game's own look (site/look.ts); null, the site's own. */
+  readonly look: WikiLook | null;
   readonly wiki: WikiData;
   readonly art: GameArt;
   /** What the game's wiki says in its own words: its manual and the lines of its pages (own.ts). */
@@ -96,7 +118,7 @@ export type Model = {
   readonly cards: readonly CardFacts[];
   readonly relics: readonly RelicFacts[];
   readonly enemies: readonly EnemyFacts[];
-  /** The key to the intent chips: every glyph but a status's, harm first. */
+  /** The key to the intent chips: every glyph but a status's, harm first; none for a game that tells its foes itself (own.ts `foe`). */
   readonly intentIcons: readonly IntentIcon[];
   /** The filters of the shades enemies are drawn with, by filter id. */
   readonly shades: Readonly<Record<string, string>>;
@@ -111,6 +133,12 @@ export type Model = {
   readonly acts: readonly ActNo[];
   /** Everything a sentence may name and link. */
   readonly entities: readonly Entity[];
+  /**
+   * The entities a card's or a relic's text names: every entity, and a card, relic or person that shares the game's title
+   * too, for in such a text the name can only be the thing's (W1 r2, looker-rules F11: Name Tags' "Everybody Back In"
+   * was the only card name left unlinked, and read as the game's title).
+   */
+  readonly playEntities: readonly Entity[];
 };
 
 /** A card type's name: the chassis's, and a card that stays in play by the game's word for it (core Words.power). */
@@ -119,6 +147,9 @@ export function typeNames(game: Game): Readonly<Record<CardDef["type"], string>>
 }
 
 export const RARITY_ORDER = ["starter", "common", "uncommon", "rare", "special", "boss", "fence"] as const;
+
+/** A relic's rarity as the game says it: one only the shop sells is a shop relic (the content's word for the shop is the older `fence`). */
+export const relicRarity = (rarity: string): string => (rarity === "fence" ? "shop" : rarity);
 
 export function textCtx(game: Game): TextCtx {
   return withVoice({ game, combat: null }, "you");
@@ -143,7 +174,10 @@ export function cardFacts(game: Game, art: GameArt, terms: readonly Term[], def:
     typeName: typeNames(game)[def.type],
     cost: pool ? def.base.cost : null,
     upgradedCost: pool ? def.upgraded.cost : null,
-    symbols: def.type === "junk" ? [] : inSymbolOrder(def.symbols),
+    head: mechCardHead(game, def, start),
+    upgradedHead: up === null ? null : mechCardHead(game, def, up),
+    symbols: faceSymbols(def, start),
+    upgradedSymbols: up === null ? [] : faceSymbols(def, up),
     text,
     name: named(start),
     upgraded,
@@ -166,10 +200,10 @@ function enemyTiers(game: Game): Map<EnemyId, Set<CaseTier>> {
   return out;
 }
 
-function enemyFacts(game: Game, art: GameArt, terms: readonly Term[], tiers: ReadonlySet<CaseTier>, def: EnemyDef): EnemyFacts {
-  const behaviour = describeEnemy(game, def);
+function enemyFacts(game: Game, art: GameArt, terms: readonly Term[], tiers: ReadonlySet<CaseTier>, def: EnemyDef, from: number, called: Called | undefined): EnemyFacts {
+  const behaviour = describeEnemy(game, def, called);
   const itc = withVoice({ game, combat: null }, "it");
-  const intents = def.pattern.actions.map((act) => ({ name: act.name, text: actionText(itc, act, "enemy"), chips: actionChips(game.content, act) }));
+  const intents = movesOf(def.pattern).map((act) => ({ name: act.name, text: `${actionText(itc, act, "enemy")}${act.answer === undefined ? "" : ` (${answerSays(act.answer, wordsOf(game))})`}${insteadOf(game, null, def.pattern, act, "enemy")}`, chips: actionChips(game.content, act, art.mechChips, art.hitGlyph) }));
   const hard = initialRun(game, { seed: seed(0), difficulty: "hard", forced: {} });
   const met: CaseTier[] = tiers.size === 0 ? ["normal"] : (["normal", "elite", "boss"] as const).filter((t) => tiers.has(t));
   const byHp = new Map<number, CaseTier[]>();
@@ -185,7 +219,7 @@ function enemyFacts(game: Game, art: GameArt, terms: readonly Term[], tiers: Rea
     intents,
     hpRegular: def.hp,
     hpHard: [...byHp].map(([hp, ts]) => ({ hp, tiers: ts })),
-    spoiler: spoilerFoe(game, def),
+    spoiler: spoilerFoe(game, def, from),
     terms: termsIn(terms, ...intents.map((i) => i.text), ...sentences),
     art: art.enemy(def.id).art,
     look: art.enemy(def.id),
@@ -281,26 +315,41 @@ function intentIcons(art: GameArt, terms: readonly Term[], enemies: readonly Ene
   return [...out.values()].sort((x, y) => FAMILY_ORDER.indexOf(x.family) - FAMILY_ORDER.indexOf(y.family));
 }
 
-export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt; readonly own: WikiOwn }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
-  const { game, wiki, art, own } = source;
+/** The game without the foes its wiki says no fight sends (own.ts `foe`). */
+function metGame(game: Game, own: WikiOwn): Game {
+  const foe = own.foe;
+  if (foe === undefined) return game;
+  return { ...game, content: { ...game.content, enemies: Object.fromEntries(Object.entries(game.content.enemies).filter(([id]) => foe(id) !== null)) } };
+}
+
+export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt; readonly own: WikiOwn; readonly exampleWords?: ExampleWords; readonly exampleStyle?: ExampleStyle; readonly lastAct?: "left out"; readonly foldsFrom?: number; readonly comesBack?: ComesBack; readonly look?: WikiLook }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
+  const { wiki, art } = source;
+  const leftOut = source.lastAct === "left out" ? leftOutOf(source.game) : null;
+  const game = metGame(leftOut === null ? source.game : shownGame(source.game, leftOut), source.own);
+  // A wiki that leaves its last act out holds nothing of it to fold.
+  const from = leftOut === null ? foldsFrom(source.game, source.foldsFrom) : (source.foldsFrom ?? Infinity);
+  const own = leftOut === null || source.own.runParts === undefined ? source.own : { ...source.own, runParts: source.own.runParts.filter((p) => p.act !== leftOut.act) };
   const terms = compileTerms(wiki.terms, wiki.title);
   const tiers = enemyTiers(game);
-  const views = examples.map((e) => viewExample(game, e));
+  // An example is played on the whole game, a left-out fight's told with its foe unnamed.
+  const views = examples.map((e) => viewExample(source.game, e, source.exampleWords ?? null, source.exampleStyle ?? {}, leftOut));
   const covers = new Map<number, string[]>();
   for (const e of examples) for (const n of e.teaches) covers.set(n, [...(covers.get(n) ?? []), e.id]);
   const tc = textCtx(game);
-  const cards = Object.values(game.content.cards).map((c) => cardFacts(game, art, terms, c));
+  // A card a favor is thrown as is no card of a deck: people.html tells what each does.
+  const cards = Object.values(game.content.cards).filter((c) => c.type === "junk" || c.favor !== true).map((c) => cardFacts(game, art, terms, c));
   const relics = Object.values(game.content.relics).map((r) => {
     const text = relicText(tc, r);
     return { def: r, slug: slugOf(r.id), text, terms: termsIn(terms, text), art: art.relic(r.id) };
   });
-  const enemies = Object.values(game.content.enemies).map((e) => enemyFacts(game, art, terms, tiers.get(e.id) ?? new Set(), e));
+  const enemies = Object.values(game.content.enemies).map((e) => enemyFacts(game, art, terms, tiers.get(e.id) ?? new Set(), e, from, own.lines.called));
   const cases = caseFacts(game);
   const people = peopleFacts(game, wiki, art);
+  const flags = flagFacts(game, own);
   const shades: Record<string, string> = {};
   for (const e of enemies) if (e.look.shade !== null) shades[`shade-${e.slug}`] = shadeFilter(`shade-${e.slug}`, e.look.shade.color, e.look.shade.k);
   // Longer names first, so "Little Black Book" wins over a shorter name inside it.
-  const entities: Entity[] = [
+  const named: Entity[] = [
     ...cards.map((c) => ({ key: `c:${c.slug}`, name: c.def.name, path: `cards/${c.slug}.html`, matchers: entityMatchers(c.def.name, false) })),
     ...relics.map((r) => ({ key: `r:${r.slug}`, name: r.def.name, path: `relics/${r.slug}.html`, matchers: entityMatchers(r.def.name, false) })),
     ...enemies.map((e) => ({ key: `e:${e.slug}`, name: e.def.name, path: `enemies/${e.slug}.html`, matchers: entityMatchers(e.def.name, true) })),
@@ -308,12 +357,22 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
     ...cases.filter((c) => cases.filter((x) => x.def.name === c.def.name).length === 1).map((c) => ({ key: `k:${c.slug}`, name: c.def.name, path: `cases/${c.slug}.html`, matchers: entityMatchers(c.def.name, false, true) })),
     // A person named by what they are ("The landlady") is not linked: "the landlady" in a sentence may be anyone's.
     ...people.filter((p) => !/^The [a-z]/.test(p.name)).map((p) => ({ key: `p:${p.slug}`, name: p.name, path: `people.html#${p.slug}`, matchers: [p.name, ...p.also].flatMap((n) => entityMatchers(n, false)) })),
-  ]
-    // The game's own title, should a card, relic or person share its name, is the game wherever a sentence says it.
-    .filter((e) => e.name !== wiki.title)
-    .sort((x, y) => y.name.length - x.name.length);
+    // A foe's move of two words or more is a name, never a term's word (W1 r1 p1, looker-rules F15: "Face In" said no face).
+    ...moveNames(game).map((name) => ({ key: `m:${slugOf(name)}`, name, path: "", matchers: entityMatchers(name, false) })),
+    ...flags.flatMap((f) => {
+      const held = heldThing(f.meaning);
+      return held === null ? [] : [{ key: `f:${f.slug}`, name: held, path: `flags.html#flag-${f.slug}`, matchers: entityMatchers(held, false) }];
+    }),
+  ].sort((x, y) => y.name.length - x.name.length);
+  // The game's own title, should a card, relic or person share its name, is the game wherever a sentence says it, but in
+  // a card's or a relic's own text (`playEntities`).
+  const entities = named.filter((e) => e.name !== wiki.title);
   return {
     game,
+    leftOut,
+    foldsFrom: from,
+    look: source.look ?? null,
+    comesBack: source.comesBack ?? null,
     wiki,
     art,
     own,
@@ -322,15 +381,16 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
     cards,
     relics,
     enemies,
-    intentIcons: intentIcons(art, terms, enemies),
+    intentIcons: own.foe === undefined ? intentIcons(art, terms, enemies) : [],
     shades,
     people,
     examples: views,
     covers,
     noExample,
     cases,
-    flags: flagFacts(game),
+    flags,
     acts: game.content.acts.map((a) => a.act),
     entities,
+    playEntities: named,
   };
 }

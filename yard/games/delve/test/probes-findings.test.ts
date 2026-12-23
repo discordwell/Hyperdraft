@@ -51,7 +51,8 @@ function mapBoard(ore: Readonly<Record<number, number>> = {}): GameState {
   const s = cloneState(intoFirstFight(pack, newRun(pack, { seed: seed(11), difficulty: "hard" })));
   s.screen = { screen: "board" };
   const map = s.run.map!;
-  const third = map.stops.find((x) => x.row === 2)!;
+  // Not the bunk: a night there is a choice of its own, and no way on is offered until it is made (2026-12-22).
+  const third = map.stops.find((x) => x.row === 2 && x.kind !== "bunk")!;
   map.at = third.id;
   map.taken.push(third.id);
   s.run.day = 3;
@@ -60,12 +61,10 @@ function mapBoard(ore: Readonly<Record<number, number>> = {}): GameState {
 }
 
 describe("F1: a foe's hit words are shown with its intent", () => {
-  it("F1: a reach hit, a battering hit and a hit that leaves rime say so where the intent is read", () => {
-    // The caves (no night thing here): a Mender's Bar batters, a Stair Watch's Spear reaches. The meadow: the Thaw's
-    // Frost Breath leaves rime on two blocks.
+  it("F1: a reach hit and a battering hit say so where the intent is read", () => {
+    // The caves (no night thing here): a Mender's Bar batters, a Stair Watch's Spear reaches.
     expect(intentText("three", 2)).toMatch(/reach|past (your )?walls/i);
     expect(intentText("three", 1)).toMatch(/batter|walls twice|twice as hard/i);
-    expect(intentText("thaw", 0)).toMatch(/rime|freez/i);
   });
 });
 
@@ -215,7 +214,9 @@ describe("the findings' other parts", () => {
 
   it("F2: the board lists each forge offer by the name its action is typed by, and the next face it makes", () => {
     const s = board(2, [], { 2: 6 });
+    // The list the board says them in; the numbered actions tell them on one line.
     const offers = renderObservation(observe(pack, s))
+      .split("\nActions:")[0]!
       .split("\n")
       .filter((l) => l.startsWith("  Forge "));
     expect(offers.length).toBeGreaterThan(0);

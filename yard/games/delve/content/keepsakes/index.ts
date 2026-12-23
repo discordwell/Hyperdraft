@@ -24,7 +24,8 @@ function keepsake(key: CourseKeepsake): RelicDef {
 
 /**
  * The keepsakes that wait on a reader the game lacks, each with the ask it waits on: the run's (a bread count, a card
- * offer, the trader's prices, a rest) and Keld's bench, which is core's prize stop and reads no keepsake.
+ * offer, the trader's prices, a rest) and Keld's bench, an event of the course's since A4 r3 (events.ts) that reads no
+ * keepsake yet.
  */
 export const WAITS: Readonly<Partial<Record<CourseKeepsake, string>>> = {
   stick: "A1-bread",

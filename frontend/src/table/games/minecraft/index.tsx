@@ -21,7 +21,7 @@ const COMPANY: Record<string, [string, string]> = {
   miner: ['Ender Dragon', 'stuff diamond'],
   raider: ['Ravager', 'Creeper'],
   compleated: ['Vorinclex, Voice of Hunger', 'Phyrexian Walker'],
-  horrors: ['The Old Watcher', 'Cave Dweller'],
+  horrors: ['Lost Soul', 'Cave Dweller'],
 };
 
 /** Behind the door: a morning in this world. */
@@ -108,5 +108,5 @@ export default defineGame<McBoard>({
   tell,
   banner: (board) => (board.clock.turns_until_next === 1 && board.clock.now === 'day' ? 'Your turn. Night is next' : 'Your turn'),
   cause: (over) => (/oil/.test(over.cause) ? (over.won ? 'They are compleated' : 'You are compleated') : over.won ? 'They fell, with no Bed to wake in' : 'You fell, with no Bed to wake in'),
-  dies: (from, to) => /mobs|base/.test(from) && (to === null || /graveyard/.test(to)),
+  dies: (from, to) => /mobs|base|bed/.test(from) && (to === null || /graveyard/.test(to)),
 });

@@ -1,7 +1,7 @@
 // Study (SPEC §7.5), read by eye (screen R4, 2026-12-05): each card Study can
 // upgrade, once, as its upgraded face with what the upgrade changes marked on
-// the face (the old words and cost struck beside the new); the card is the
-// button that upgrades it. A card upgraded this visit stands with a tick.
+// the face (the old words and cost struck beside the new); a press picks the
+// card up large, and a second one upgrades it (PickedUp.tsx). A card upgraded this visit stands with a tick.
 // The header is STUDY, the upgrades left as pips, and DONE. The old screen
 // showed each card twice, its new text a third time and a button naming it
 // again: 152 to 229 words (screen look 3).
@@ -15,10 +15,14 @@ import { useSnap } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
+import { cardWords } from "../shared/ui/card/words.ts";
+import { phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { ScrollMore } from "../shared/ui/ScrollMore.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { CountPips, Fact, RunScreen, STUDY_K, faceScaleAt } from "./parts.tsx";
+import { PickTile, PickedUp, useFitted } from "./PickedUp.tsx";
+import { CountPips, Fact, RunScreen, STUDY_K, STUDY_LEAST, faceScaleAt } from "./parts.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
+import { spare } from "../shared/layout/screens.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { DayMark, LookBack } from "./hub/dayoff.tsx";
 
@@ -27,6 +31,12 @@ let kept: { readonly visit: string; readonly top: number } = { visit: "", top: 0
 
 /** The room Study is taken in (§5): the desk lamp at home, every act. */
 export const STUDY_ROOM = "duty/study";
+
+/**
+ * Past 1440 the desk runs off both edges of the window. Its painting is a cut-out, clear for 32 of its 1024 columns at
+ * each side, so drawn to the page's own width it left a dark band of 54 px beside the desk at 1728.
+ */
+const DESK_TO_THE_EDGES = { inset: "0 -3.4%" } as const;
 
 /** The uids upgraded since the visit began: upgrade entries after the journal's last Study. */
 export function upgradedThisVisit(journal: readonly JournalEntry[], deck: readonly CardView[]): readonly CardView[] {
@@ -38,7 +48,7 @@ export function upgradedThisVisit(journal: readonly JournalEntry[], deck: readon
 
 /** DONE: the one way out, with what it leaves unused in its tooltip. */
 function Done(props: { readonly actionKey: string | null; readonly left: number }) {
-  const tip = useTip({ title: "Done studying", line: props.left > 0 ? `You still have ${props.left} ${props.left === 1 ? "upgrade" : "upgrades"}. The day ends anyway.` : "The day ends." });
+  const tip = useTip({ page: "t:study", title: "Done studying", line: props.left > 0 ? `You still have ${props.left} ${props.left === 1 ? "upgrade" : "upgrades"}. The day ends anyway.` : "The day ends." });
   return (
     <ActionButton actionKey={props.actionKey} className="btn-big" tip={tip} moveOn="done">
       DONE
@@ -46,19 +56,19 @@ function Done(props: { readonly actionKey: string | null; readonly left: number 
   );
 }
 
-/** A card Study can upgrade: its upgraded face with the changes marked, pressed to upgrade it. */
-function Upgrade(props: { readonly now: CardView; readonly up: CardView; readonly actionKey: string | null; readonly act: number }) {
-  const tip = useTip({ title: `Upgrade ${props.now.name}`, line: "" });
+/** A card Study can upgrade: its upgraded face with the changes marked, pressed to pick it up. */
+function Upgrade(props: { readonly now: CardView; readonly up: CardView; readonly actionKey: string | null; readonly act: number; readonly textFloor: number | undefined }) {
+  const tip = useTip({ ...cardWords(props.now), title: `Upgrade ${props.now.name}` });
   return (
-    <ActionButton actionKey={props.actionKey} className="study-card" tip={tip}>
-      <ScaledCard face={props.up} was={props.now} act={props.act} tips={false} />
-    </ActionButton>
+    <PickTile actionKey={props.actionKey} tip={tip}>
+      <ScaledCard face={props.up} was={props.now} act={props.act} tips={false} tip={false} textFloor={props.textFloor} />
+    </PickTile>
   );
 }
 
 /**
  * `look`: Study as entering would show it, the day off not yet taken (the owner, 2026-12-06): BACK for DONE, and the
- * first card pressed takes the day off and upgrades it (run/hub/dayoff.tsx's DayOffLook routes the press).
+ * first upgrade takes the day off (run/hub/dayoff.tsx's DayOffLook routes the press).
  */
 export function Study(props: { readonly look?: Observation; readonly frame: Frame }) {
   const snap = useSnap();
@@ -66,6 +76,13 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
   const obs = props.look ?? snap.shown;
   const visit = obs === null ? "" : `${obs.run.act}|${obs.run.day}`;
   const grid = useRef<HTMLDivElement>(null);
+  const room = useRef<HTMLDivElement>(null);
+  const most = faceScaleAt(props.frame.size.w, STUDY_K.narrow, STUDY_K.wide);
+  const listed = obs?.screen.view === "study" ? obs.screen.upgrades.length + (look ? 0 : upgradedThisVisit(snap.journal, obs.run.deck).length) : 0;
+  const fitted = useFitted(room, listed, most, STUDY_LEAST);
+  const faceK = props.frame.form === "phone" ? most : fitted;
+  // On a phone a face's rules are never under PHONE.rules (run-phone.ts).
+  const floor = props.frame.form === "phone" ? phoneTextFloor(faceK) : undefined;
   useLayoutEffect(() => {
     const g = grid.current;
     if (g === null) return;
@@ -93,36 +110,37 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
   const upgrades = new Map(s.upgrades.map((c) => [c.uid as number, c] as const));
   const ticked = new Set(done.map((c) => c.uid as number));
   const slots = obs.run.deck.filter((c) => upgrades.has(c.uid) || ticked.has(c.uid)).map((c) => ({ uid: c.uid as number, up: upgrades.get(c.uid) ?? null }));
+  const picked = snap.pickedUp === null ? undefined : slots.map(({ uid, up }) => ({ key: keyOf(obs, "upgrade", (a) => a.card === uid), up, now: deck.get(uid)! })).find((x): x is typeof x & { key: string } => x.key === snap.pickedUp);
   return (
     <RunScreen region="study">
-      <div className="room-pic" data-room={STUDY_ROOM}>
+      <div className="room-pic" data-room={STUDY_ROOM} style={spare(props.frame) > 0 ? DESK_TO_THE_EDGES : undefined}>
         <Art assetKey={STUDY_ROOM} act={act} fit="cover" />
       </div>
       <div className="col" style={{ position: "absolute", inset: 0, gap: 0 }}>
         <header className="row study-head">
           {/* No heading (the words table, 2026-12-09): the lamp-lit desk says where you are. */}
           {/* Those left and those done this visit: the base economy's count is not the visit's when a relic moves it (screen look 5, defect 2). */}
-          <CountPips on={s.left} of={s.left + done.length} tip={{ title: `${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left`, line: "Press a card to upgrade it." }} data={{ left: s.left }} />
+          <CountPips on={s.left} of={s.left + done.length} tip={{ page: "t:study", title: `${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left`, line: "Press a card to see it large. A second press upgrades it." }} data={{ left: s.left }} />
           <DayMark off="study" taken={!look} />
           <span style={{ flex: 1 }} />
           {look ? <LookBack /> : <Done actionKey={keyOf(obs, "finishStudy")} left={s.left} />}
         </header>
-        <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
-          <div className="study-grid" ref={grid} style={{ ["--face-k" as string]: faceScaleAt(props.frame.size.w, STUDY_K.narrow, STUDY_K.wide) }} onScroll={(e) => void (kept = { visit, top: e.currentTarget.scrollTop })}>
+        <div ref={room} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+          <div className="study-grid" ref={grid} style={{ ["--face-k" as string]: faceK }} onScroll={(e) => void (kept = { visit, top: e.currentTarget.scrollTop })}>
             {slots.map(({ uid, up }) => {
               const now = deck.get(uid);
               if (now === undefined) return null;
               if (up !== null)
                 return (
                   <div key={uid} className="study-slot" data-card-uid={uid}>
-                    <Upgrade now={now} up={up} act={act} actionKey={keyOf(obs, "upgrade", (a) => a.card === uid)} />
+                    <Upgrade now={now} up={up} act={act} actionKey={keyOf(obs, "upgrade", (a) => a.card === uid)} textFloor={floor} />
                   </div>
                 );
               return (
                 <div key={uid} className="study-slot" data-card-uid={uid} data-done="true">
-                  <ScaledCard face={now} act={act} tips={false} />
+                  <ScaledCard face={now} act={act} tips={false} textFloor={floor} />
                   <span className="plus-stamp">
-                    <Fact sym="tick" tone="ink" size={30} tip={{ title: "Upgraded", line: "" }} />
+                    <Fact sym="tick" tone="ink" size={30} tip={{ page: "t:upgrade", title: "Upgraded", line: "" }} />
                   </span>
                 </div>
               );
@@ -131,6 +149,7 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
           <ScrollMore list={grid} name="study" />
         </div>
       </div>
+      {picked !== undefined && picked.up !== null && <PickedUp actionKey={picked.key} label={`Upgrade ${picked.now.name}`} press="UPGRADE" now={picked.now} up={picked.up} act={act} frame={props.frame} />}
     </RunScreen>
   );
 }

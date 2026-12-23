@@ -99,6 +99,8 @@ const GONE = /(^|\.)(\w*(graveyard|discard|trash|exile|banish|removed|scrap|gone
 /** A zone whose cards the other side does not see. */
 export const UNSEEN = /(^|\.)(\w*(hand|library|deck)\w*)(\.|$)/i;
 
+/** Whether a card that goes from one zone to another (null: nowhere to be seen) has died; `card` is it as it stood. */
+export type Dies = (from: string, to: string | null, card: Board['cards'][string]) => boolean;
 export function diesByDefault(from: string, to: string | null): boolean {
   return !UNSEEN.test(from) && !GONE.test(from) && (to === null || GONE.test(to));
 }
@@ -113,7 +115,7 @@ function holdsUnsure(board: Board, path: string): boolean {
   return isUnsure(here) || (Array.isArray(here) && here.some(isUnsure));
 }
 
-export function fatesOf(before: Board, after: Board, dies: (from: string, to: string | null) => boolean = diesByDefault): Map<string, Fate> {
+export function fatesOf(before: Board, after: Board, dies: Dies = diesByDefault): Map<string, Fate> {
   const was = zonesOf(before);
   const is = zonesOf(after);
   const fates = new Map<string, Fate>();
@@ -121,7 +123,7 @@ export function fatesOf(before: Board, after: Board, dies: (from: string, to: st
     const to = is.get(id) ?? null;
     if (to === from) continue;
     if (to === null && holdsUnsure(after, from)) fates.set(id, { kind: 'perhaps', from, to });
-    else if (dies(from, to)) fates.set(id, { kind: 'dies', from, to });
+    else if (dies(from, to, before.cards[id])) fates.set(id, { kind: 'dies', from, to });
     else fates.set(id, { kind: to === null ? 'leaves' : 'moves', from, to });
   }
   for (const [id, to] of is) if (!was.has(id)) fates.set(id, { kind: 'comes', from: null, to });

@@ -49,7 +49,7 @@
 /* ---- the wall */
 .kin-wall { position: absolute; inset: 0; pointer-events: none; }
 .t-place.kin-form { position: absolute; transform: translate(-50%, -100%); animation: kin-comes .5s both; pointer-events: none; }
-.kin-form > *, .kin-step-in > * { pointer-events: none; }
+.kin-form > :not(.kin-step-in), .kin-step-in > *, .t-play[data-holding] .kin-step-in { pointer-events: none; } /* what is held is let go on the shadow itself */
 .kin-form[data-can=spot], .kin-form[data-look] { pointer-events: auto; }
 .kin-step-in.t-button { position: absolute; inset: 0; display: block; width: 100%; height: 100%; min-height: 0; padding: 0; border-radius: 0; background: none; cursor: pointer; transform: none !important; filter: none !important; }
 @keyframes kin-comes { from { opacity: 0; } }
@@ -68,6 +68,7 @@
 .kin-wants { position: absolute; transform: translateX(-50%); z-index: 4; pointer-events: none; animation: kin-comes .5s both; display: grid; justify-items: center; gap: calc(3 * var(--u)); }
 .kin-row { display: flex; gap: calc(var(--c) * .1); }
 .kin-wants > b { font: 400 calc(var(--c) * .46)/1.1 var(--t-display); color: #fff6e0; text-shadow: 0 1px 3px #1b1430cc, 0 0 12px #1b143099; white-space: nowrap; }
+.kin-step-in > .t-again { display: none; }
 .kin-wants > small { font: 500 calc(var(--c) * .38)/1 var(--t-font); color: #fff0c8; text-shadow: 0 1px 3px #1b1430cc; }
 .kin-brings { display: flex; gap: calc(var(--c) * .3); --s: calc(var(--c) * 1.02); height: 0; opacity: 0; transition: opacity .15s; }
 .kin-form:is(:hover, [data-aimed], [data-grows]) + .kin-wants .kin-brings { opacity: 1; }
@@ -160,7 +161,8 @@
 .t-play[data-holding] .kin-mark { pointer-events: none; }
 .kin-part { position: absolute; translate: -50% -50%; z-index: 3; }
 .kin-verb { z-index: 5; padding: .1em .7em .2em; border-radius: 3px; background: #fbf3df; color: #2b2f4a; opacity: .8; font: 400 calc(18 * var(--u))/1.2 var(--t-display); box-shadow: 0 3px 8px #2a224055; white-space: nowrap; }
-.kin-verb[data-on] { opacity: 1; background: #a8363c; color: #fff6e2; scale: 1.12; }
+/* Letting go does it, or, on a shadow that was clicked once, clicking again. */
+.kin-verb[data-on], .kin-form:has(.t-again) + .kin-wants .kin-verb { opacity: 1; background: #a8363c; color: #fff6e2; scale: 1.12; }
 .kin-at[data-then] { animation: kin-beat .9s infinite; z-index: 3; }
 .kin-being[data-falls] .kin-heart > svg { filter: grayscale(.8) brightness(.7); }
 .kin-blow { position: absolute; left: 50%; top: 12%; width: var(--s); height: var(--s); transform: translate(-50%, -50%); z-index: 4; }
@@ -221,15 +223,15 @@
 .kin-matches > span[data-comes] { opacity: .6; }
 .kin-match { display: block; width: 100%; overflow: visible; }
 
-.kin-tools { position: absolute; right: calc(36 * var(--u)); bottom: calc(18 * var(--u)); width: calc(270 * var(--u)); height: calc(150 * var(--u)); z-index: 10; }
+.kin-tools { position: absolute; right: calc(36 * var(--u)); bottom: calc(18 * var(--u)); width: calc(270 * var(--u)); z-index: 10; } /* its top is the plan's */
 .kin-tools .t-controls { position: absolute; inset: 0; flex-direction: row; gap: 0; z-index: 2; }
 .kin-tools .t-controls .t-button { flex: 1; align-items: flex-end; padding: 0 0 calc(4 * var(--u)); background: none; color: #2b2f4a; box-shadow: none; font: 400 calc(20 * var(--u))/1.1 var(--t-display); filter: none; }
 .kin-tools .t-undo span { display: none; }
 .kin-tools .t-undo small { display: none; }
 .kin-tools .t-controls .t-button:hover { transform: translateY(-2px); }
-.kin-tool-pictures { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; justify-items: center; align-items: end; padding-bottom: calc(30 * var(--u)); pointer-events: none; filter: drop-shadow(0 5px 5px #2a224055); }
-.kin-spool { width: calc(78 * var(--u)); overflow: visible; }
-.kin-bell { width: calc(112 * var(--u)); overflow: visible; }
+.kin-tool-pictures { position: absolute; inset: 0; display: grid; grid-template: 100% / 1fr 1fr; justify-items: center; align-items: end; padding-bottom: calc(30 * var(--u)); pointer-events: none; filter: drop-shadow(0 5px 5px #2a224055); }
+.kin-spool { height: 68%; max-height: calc(70 * var(--u)); overflow: visible; }
+.kin-bell { height: 100%; max-height: calc(98 * var(--u)); overflow: visible; }
 .kin-tools:has(.t-undo[aria-disabled=true]) .kin-spool { opacity: .4; }
 .kin-tools:has(.t-end[data-quiet]) .kin-bell, .kin-tools:not(:has(.t-end)) .kin-bell { opacity: .4; }
 .kin-tools:has(.t-end:not([data-quiet]):hover) .kin-bell { animation: kin-ring .6s; transform-origin: 50% 0; }
@@ -361,13 +363,11 @@
   .kin-piles .t-pile-count, .kin-piles[data-who=foe] .t-pile-count { font-size: calc(12 * var(--u)); min-width: calc(18 * var(--u)); padding: 0 3px; }
   /* What is taken up stays clear of the bell and the spool above it. */
   .kin .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x), 0) scale(1.14); transform-origin: 50% 100%; }
-  .kin-matches { left: calc(96 * var(--u)); bottom: calc(130 * var(--u)); width: calc(74 * var(--u)); height: calc(34 * var(--u)); }
+  .kin-matches { left: calc(82 * var(--u)); bottom: calc(130 * var(--u)); width: calc(68 * var(--u)); height: calc(34 * var(--u)); }
   .kin-matches > span { left: calc(var(--i) * 3 * var(--u)); top: calc(var(--i) * 9 * var(--u)); }
-  .kin-tools { right: calc(8 * var(--u)); bottom: calc(126 * var(--u)); width: calc(172 * var(--u)); height: calc(66 * var(--u)); }
+  .kin-tools { right: calc(8 * var(--u)); bottom: calc(126 * var(--u)); width: calc(172 * var(--u)); }
   .kin-tools .t-controls .t-button { min-height: 0; font-size: calc(14 * var(--u)); padding: 0 0 1px; }
-  .kin-tool-pictures { padding-bottom: calc(17 * var(--u)); }
-  .kin-spool { width: calc(38 * var(--u)); }
-  .kin-bell { width: calc(50 * var(--u)); }
+  .kin-tool-pictures { padding-bottom: calc(16 * var(--u)); }
   .kin-asks { top: 37%; }
   .kin-asks > b { font-size: calc(18 * var(--u)); }
   .kin-asks:is([data-of=open], [data-of=promote]) > b { width: calc(174 * var(--u)); padding-inline: .5em; white-space: normal; text-wrap: balance; }
@@ -380,8 +380,8 @@
   .kin-bare { width: calc(116 * var(--u)); font-size: calc(12.5 * var(--u)); }
 }
 /* The reminder lies on the cloth beside the bell: over it, it would cover the lights on the bench. */
-.kin .t-reminder { right: calc(116 * var(--u)); bottom: calc(100% - 44 * var(--u)); max-width: none; padding: 2px 8px; white-space: nowrap; }
-.kin:not([data-wide]) .t-reminder { right: calc(150 * var(--u)); bottom: calc(100% - 38 * var(--u)); width: 80px; padding: 2px 5px; font-size: 10.5px; white-space: normal; text-wrap: balance; }
+.kin .t-reminder { right: calc(116 * var(--u)); top: 0; bottom: auto; max-width: none; padding: 2px 8px; white-space: nowrap; }
+.kin:not([data-wide]) .t-reminder { right: calc(150 * var(--u)); top: calc(10 * var(--u)); width: 80px; padding: 2px 5px; font-size: 10.5px; white-space: normal; text-wrap: balance; }
 
 /* ---- the last page: both rows of candles as they were left, the ghosts over those they took along, and who put out the most */
 .kin-story { width: 100%; font-size: 17px; }
