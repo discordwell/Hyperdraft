@@ -128,8 +128,8 @@ def words(st: State, m: Move) -> str:
         a = side.front.form.attacks[m.n]
         if foe.front is None:
             return f"{called(st, side.front, me)}: {a.name}. Their front is empty: a candle goes out"
-        n = C.force(st, me, side.front, a)
-        blow = _toll(st, foe.front, n * a.times) + (f", {a.times} times {n}" if a.times > 1 else "")
+        blows = C.blows(st, me, side.front, a)
+        blow = _toll(st, foe.front, sum(blows)) + (f", {' and then '.join(map(str, blows))}" if len({*blows}) > 1 else f", {a.times} times {blows[0]}" if a.times > 1 else "")
         return f"{called(st, side.front, me)}: {a.name}, {blow} to {called(st, foe.front, 1 - me)}" + (f", and at {said[0]}" if said else "")
     if kind == "power":
         _, b = st.find(m.source)
