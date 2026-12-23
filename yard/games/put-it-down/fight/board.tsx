@@ -26,6 +26,7 @@ import { type Means, meansOf, willOf } from "./means.ts";
 import { Skateboard, Things } from "./lid.tsx";
 import { Cabin, Doors } from "./lift.tsx";
 import { Pipes, Rope, hasRope } from "./rope.tsx";
+import { APART, OVER, type Says, type Talk, talks } from "./talks.ts";
 import { when } from "./times.ts";
 import { BODY, FOOT, LEG, LEGS, type Lay, type Spot, THICK, type Two, cabinIn, lain, layIn, spotOf, stand, tilt, yOf } from "./moves.ts";
 
@@ -236,69 +237,6 @@ function Tail({ at, q }: { readonly at: Talk; readonly q: number }) {
 }
 /** How wide and how high what one says stands, with its number, the sum under it, and the words over it. */
 const wideOf = (says: string, size: number): number => [...says].reduce((n, c) => n + (c === " " ? 0.26 : c === "→" ? 0.94 : c === "×" || c === "+" ? 0.6 : /[0-9]/.test(c) ? 0.6 : /[A-Z]/.test(c) ? 0.72 : 0.55), 0) * size;
-type Says = { readonly uid: string; readonly x: number; /** Where his head ends. */ readonly head: number; readonly w: number; readonly h: number; /** What it may not go past: the page's edge, a ladder. */ readonly from: number; readonly to: number; /** How far up they may stand, where that is not as far as everybody's. */ readonly top?: number; /** The side on which he says it beside his head, where that is not told by who stands there. */ readonly away?: -1 | 1 };
-/** Where one's words stand: moved to a side, held up, or beside his head where the page ends over him. */
-export type Talk = { readonly aside: number; readonly up: number; readonly beside: -1 | 0 | 1; readonly w: number; readonly h: number };
-/** Between two who talk, and the farthest one's words go to a side of him. */
-const APART = 5, ASIDE_MOST = 62;
-/** How far over his head it stands. */
-const OVER = 8;
-/**
- * One rule for every number over a head: it stands whole, whatever is beside or over it. Those who stand near each other make room to the
- * sides; where that is not enough one is held up over the other; and where the page ends over somebody he says it beside his head.
- */
-export function talks(all: readonly Says[], most: number, q = 1): ReadonlyMap<string, Talk> {
-  const topOf = (w: Says): number => w.top ?? most;
-  const out = new Map<string, Talk>();
-  // Whoever is taller and stands close keeps his face: what a boy says beside him stands over his head too.
-  const said = [...all].sort((a, b) => a.x - b.x).map((w): Says => ({ ...w, head: Math.min(w.head, ...all.filter((o) => Math.abs(o.x - w.x) < w.w / 2 + 14).map((o) => o.head)) })), high = said.filter((w) => w.head - OVER - w.h < topOf(w));
-  for (const w of high) {
-    const right = said.every((o) => o === w || o.x < w.x || o.x - w.x > w.w + 70);
-    out.set(w.uid, { aside: 0, up: 0, beside: w.away ?? (right ? 1 : -1), w: w.w, h: w.h });
-  }
-  const row = said.filter((w) => !high.includes(w));
-  /** Side by side, as near to their heads as it goes; null where one would be too far from his. */
-  const spread = (some: readonly Says[]): readonly number[] | null => {
-    // Each block stands where its people want it on the average, and takes in the one before it while they would touch.
-    type Block = { readonly mid: number; readonly n: number; readonly w: number; readonly from: number; readonly to: number };
-    const blocks: Block[] = [];
-    const starts = (b: Block): number => Math.max(b.from, Math.min(b.to - b.w, b.mid - b.w / 2));
-    for (const [i, w] of some.entries()) {
-      const near = i > 0 && Math.abs(some[i - 1]!.head - w.head) < Math.max(some[i - 1]!.h, w.h);
-      let one: Block = { mid: w.x, n: 1, w: w.w, from: w.from, to: w.to };
-      if (near) for (let last = blocks.at(-1); last !== undefined && starts(one) < starts(last) + last.w + APART; last = blocks.at(-1)) {
-        // Where the middle of both would be if the first had his way, and if the other had, by how many each speaks for.
-        const wide = last.w + APART + one.w, first = last.mid + (wide - last.w) / 2, second = one.mid - (wide - one.w) / 2;
-        one = { mid: (first * last.n + second * one.n) / (last.n + one.n), n: last.n + one.n, w: wide, from: last.from, to: one.to };
-        blocks.pop();
-      }
-      blocks.push(one);
-    }
-    const at: number[] = [];
-    for (const b of blocks) for (let x = starts(b), i = 0; i < b.n; i++) ((w) => { at.push(x + w / 2); x += w + APART; })(some[at.length]!.w);
-    return blocks.every((b) => b.n === 1 || b.w <= b.to - b.from + 8) && at.every((x, i) => Math.abs(x - some[i]!.x) <= ASIDE_MOST * q) ? at : null;
-  };
-  const plain = spread(row);
-  const own = (uid: string): number => all.find((w) => w.uid === uid)!.head;
-  if (plain !== null) row.forEach((w, i) => out.set(w.uid, { aside: plain[i]! - w.x, up: own(w.uid) - w.head, beside: 0, w: w.w, h: w.h }));
-  else {
-    // Each over whoever of those before him is in his way; every second one first, so that they stay low.
-    const placed: { readonly x: number; readonly foot: number; readonly w: number; readonly h: number }[] = [];
-    for (const w of [...row.filter((_, i) => i % 2 === 0), ...row.filter((_, i) => i % 2 === 1)]) {
-      const x = Math.max(w.from + w.w / 2, Math.min(w.to - w.w / 2, w.x));
-      let foot = w.head;
-      for (let o = undefined as (typeof placed)[number] | undefined, n = 0; n <= row.length; n++) {
-        o = placed.find((q) => Math.abs(q.x - x) < (q.w + w.w) / 2 + APART && foot > q.foot - q.h && foot - w.h < q.foot);
-        if (o === undefined) break;
-        foot = o.foot - o.h - APART;
-      }
-      foot = Math.max(foot, Math.min(w.head, topOf(w) + w.h + OVER));
-      placed.push({ x, foot, w: w.w, h: w.h });
-      out.set(w.uid, { aside: x - w.x, up: own(w.uid) - foot, beside: 0, w: w.w, h: w.h });
-    }
-  }
-  return out;
-}
 /** How large a number is that somebody wears in the lift, and how wide it stands: with the number that will be left under it. */
 const WORN = 20;
 const worn = (want: number, left: number): number => 13 + Math.max(wideOf(String(want), WORN), left >= want ? 0 : left === 0 ? wideOf("→ ", 18) + 20 : wideOf(`→ ${left}`, 18));

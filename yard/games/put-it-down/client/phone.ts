@@ -63,3 +63,10 @@ export function laidRungs(size: Size, n: number, right: boolean): { readonly x: 
   const each = Math.min(58, (size.h - 12) / Math.max(1, n)), w = 132;
   return { x: right ? size.w - w - 8 : 8, y: (size.h - each * n) / 2, w, each };
 }
+
+/** The pages that have a keyboard (front.tsx): how high the keys are, in shares of the page, and the board over them, in px, on the lowest page and on the highest. With cards among the keys the board is one line, and what stands stands on it. */
+const CUT = { plain: { keys: [0.33, 0.33], board: [80, 102] }, found: { keys: [0.29, 0.31], board: [50, 80] }, end: { keys: [0.3, 0.3], board: [66, 92] }, trades: { keys: [0.5, 0.45], board: [56, 84] }, cards: { keys: [0.62, 0.56], board: [58, 82] } } as const;
+export function phoneCut(h: number, page: keyof typeof CUT): { readonly keys: number; readonly board: number } {
+  const t = (h - 300) / 130, { keys, board } = CUT[page];
+  return { keys: Math.round(h * lerp(keys[0], keys[1], t)), board: Math.round(lerp(board[0], board[1], t)) };
+}

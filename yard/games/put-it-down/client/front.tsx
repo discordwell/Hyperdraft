@@ -9,6 +9,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Alive } from "./alive.tsx";
+import { phoneCut } from "./phone.ts";
 import { INK, MAKER } from "./skin.tsx";
 
 /** Which white keys have a black one at their right, from C on. */
@@ -69,10 +70,8 @@ const DEEP = { plain: 0.27, found: 0.27, end: 0.2, trades: 0.35, cards: 0.43 } a
 /** How far a card stands up over the other keys, and how high its front is, in shares of the keys. */
 const RISES = 0.1, FRONT = 0.12;
 
-/** The same on a phone: how high the keys are, in shares of the page, and the board, in px, on the lowest page and on the highest. With cards among the keys the board is one line, and what stands stands on it. */
-const PHONE_CUT = { plain: { keys: [0.33, 0.33], board: [80, 102] }, found: { keys: [0.29, 0.31], board: [50, 80] }, end: { keys: [0.3, 0.3], board: [66, 92] }, trades: { keys: [0.5, 0.45], board: [56, 84] }, cards: { keys: [0.62, 0.56], board: [58, 82] } } as const;
 /** How the page is cut: how high the keys are, and the board over them. */
-export const cutOf = (h: number, phone: boolean, keys: keyof typeof DEEP = "plain"): { readonly keys: number; readonly board: number } => phone ? ((t, { keys: [d0, d1], board: [b0, b1] }) => ({ keys: Math.round(h * (d0 + (d1 - d0) * t)), board: Math.round(b0 + (b1 - b0) * t) }))(Math.max(0, Math.min(1, (h - 300) / 130)), PHONE_CUT[keys]) : ({ keys: Math.round(h * DEEP[keys]), board: Math.round(h * (keys === "end" ? 0.16 : keys === "trades" ? 0.17 : 0.19)) });
+export const cutOf = (h: number, phone: boolean, keys: keyof typeof DEEP = "plain"): { readonly keys: number; readonly board: number } => phone ? phoneCut(h, keys) : ({ keys: Math.round(h * DEEP[keys]), board: Math.round(h * (keys === "end" ? 0.16 : keys === "trades" ? 0.17 : 0.19)) });
 
 export function Front(props: {
   readonly size: Size; readonly picture: string; readonly title: string; readonly says?: ReactNode;
