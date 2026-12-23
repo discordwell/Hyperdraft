@@ -35,7 +35,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Polish: a creature about to fall is torn first', at: '2026-12-23T10:21:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Polish: your last Prize card turns over in the light', at: '2026-12-23T10:29:00Z' } },
+    news: { said: 'Polish: their cards come from somewhere and go somewhere', at: '2026-12-23T10:41:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
     news: { said: 'New: a first lesson; blasts hit everybody at once', at: '2026-12-23T10:17:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
@@ -49,7 +49,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
     news: { said: 'Polish: the crane brings what they play, and strikes', at: '2026-12-23T10:32:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'Polish: capital changes when the blow lands', at: '2026-12-23T10:38:00Z' } },
+    news: { said: 'Polish: the gavel flies out of its card at you', at: '2026-12-23T10:42:00Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
