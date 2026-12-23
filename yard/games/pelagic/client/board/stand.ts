@@ -426,12 +426,16 @@ export function laneWays(b: Pick<Board, "lanes" | "hunter">, at: ReadonlyMap<num
   // Out of the flock itself, which has the sky over it and nothing under it.
   const over = atTheTop(b.hunter) ? den(b, m).y - m.hunter.y - 34 : 0;
   // A squeeze comes down no lane: the arms that make it are round her already, and nobody can stand in it (skin-holdfast.ts).
+  // Up to four of his stand a step apart, and on a desk five in the room of four (Auntie Glim's as her light goes out): the
+  // last one's number lay on a kin's (2026-12-23).
+  const many = lanes.filter((l) => byHunter(l.ref)).length;
+  const step = m.phone ? 54 : 44 * Math.min(1, 3 / Math.max(1, many - 1));
   const list = lanes
     .filter((lane) => !lane.flags.includes("squeeze"))
     .map((lane) => {
       const p = byHunter(lane.ref) ? null : at.get(lane.foe);
       // On a phone a little higher: its number is written as large there, and stands clear of his life.
-      const S: Pt = lane.flags.includes("sword") ? swordAt(b, m) : p === undefined || p === null ? { x: throwsFrom(m, hunter), y: m.hunter.y + over + (m.phone ? 66 : 92) + (m.phone ? 54 : 44) * (Number(String(lane.ref).slice(1) || 1) - 1) } : { x: p.x - (lane.tapped ? 40 : 74), y: p.y };
+      const S: Pt = lane.flags.includes("sword") ? swordAt(b, m) : p === undefined || p === null ? { x: throwsFrom(m, hunter), y: m.hunter.y + over + (m.phone ? 66 : 92) + step * (Number(String(lane.ref).slice(1) || 1) - 1) } : { x: p.x - (lane.tapped ? 40 : 74), y: p.y };
       return { lane, S };
     })
     .sort((a, b) => a.S.y - b.S.y);

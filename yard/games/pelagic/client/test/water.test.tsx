@@ -110,6 +110,12 @@ const dark = [...turns, ...lampless].filter((s) => (engine.observe(s).screen as 
 const spare = boardOf(modelOf(withKin[0]!))!.kin[0]!;
 
 /** Every fish given an order, by turns among those it may take. */
+/** Auntie Glim with her light about to go out by a strike: hers are five in that turn, with two of her kin's. */
+const inDark = ((): PgState => {
+  const w = new Water({ hunt: "boss-2", floor: ["grouper^9", ...FISH.slice(1)], health: 90, food: 4 });
+  return { inner: w.state, draft: { ...NO_DRAFT, orders: [{ follower: w.follower("grouper").id, kind: "s" }] }, spending: false };
+})();
+
 function spread(s: PgState, by: number): PgState {
   let q = s;
   for (const [i, f] of mechOf(engine.observe(s))!.fall.followers.entries()) {
@@ -453,7 +459,7 @@ describe("where everyone stands", () => {
     let read = 0;
     for (const [form, sizes] of [["desk", SIZE_GRID], ["phone", PHONE_GRID]] as const) for (const [w, h] of sizes) {
       const box = boxOf(w, h, form);
-      for (const [n, s] of [...crowds, ...laden].flatMap((q) => [q, spread(q, 1), spread(q, 2)]).entries()) {
+      for (const [n, s] of [...[...crowds, ...laden].flatMap((q) => [q, spread(q, 1), spread(q, 2)]), inDark].entries()) {
         const { b, u } = at(modelOf(s), box);
         const rest = restOf(b, u, new Map());
         const carry = b.fish.some((f) => f.riders.length > 0);
@@ -497,6 +503,7 @@ describe("where everyone stands", () => {
         }
       }
     }
+    expect(at(modelOf(inDark)).b.lanes.filter((l) => typeof l.ref === "string")).toHaveLength(5);
     expect(read).toBeGreaterThan(500);
     expect(faults).toEqual([]);
   });
