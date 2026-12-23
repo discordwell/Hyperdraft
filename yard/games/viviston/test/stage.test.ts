@@ -228,7 +228,7 @@ test("an act taken back leaves the board at the fight before it, also when the a
 // 2026-12-22: Undo, Undo, and a drag while that still ran: no hand could be taken up any more.
 // Asked for so by the lead, 2026-12-23.
 test("what Sunny has bet stands by the end of the turn: until when it must be won, and that it is lost", async () => {
-  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const [turn, says] of [[1, /Sunny pays if we win by turn 3/], [3, /Sunny pays if we win by turn 3/], [4, /Bet lost\. Sunny takes a container if we don't win by turn 6/], [7, /Bet lost\. Sunny takes a container$/]] as const) {
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const [turn, says] of [[1, /Sunny's bet: win by turn 3/], [3, /Sunny's bet: win by turn 3/], [4, /Bet lost\. Sunny takes a container if we don't win by turn 6/], [7, /Bet lost\. Sunny takes a container$/]] as const) {
     const stage = up(w, h, phone), all = (): string => rules.stands(s as unknown as Fight)[0]?.says ?? "", s = board({ hand: ["palm", "palm"], deck: ["palm", "palm", "palm", "palm"], foes: ["picket"], turn, people: ["sunny"] });
     await lies(stage, s);
     expect(all()).toMatch(says);
