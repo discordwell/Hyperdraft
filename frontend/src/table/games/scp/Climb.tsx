@@ -23,9 +23,12 @@ function useClimb(carrying: boolean): Climb | null {
   const move = carrying ? aimed : marked, to = breaksIn({ ...table, board }) ?? (move?.kind === 'run' ? move.placement : null);
   if (!sent) meant.current = to === null ? null : placeNumber(to);
   const place = board.run ? placeNumber(board.run.place) : meant.current, gone = !!board.run || (sent && place !== null), climbs = place !== null && !calm && !table.lookingBack;
-  const at = climbs ? `${place} ${gone}` : null, was = useRef(at);
+  const at = climbs ? `${place} ${gone}` : null, was = useRef(at), heard = useRef(-Infinity);
   useEffect(() => {
-    if (at !== null && at !== was.current) say('rungs', { gain: gone ? 0 : -3, pan: (place! - 2) * 0.3 });
+    if (at !== null && at !== was.current && performance.now() - heard.current > 350) { // theirs are up and gone in one go
+      say('rungs', { gain: gone ? 0 : -3, pan: (place! - 2) * 0.3 });
+      heard.current = performance.now();
+    }
     was.current = at;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at]);

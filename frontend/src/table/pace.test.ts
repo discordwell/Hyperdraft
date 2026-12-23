@@ -58,6 +58,14 @@ describe('the length of the other side\'s turn', () => {
     expect(later.turns[turns.length - 1]).toBeLessThan(turns[turns.length - 1]);
   }, 20_000);
 
+  it('what their last deed brought has come to rest before your turn is called, though steps nobody sees lie between', () => {
+    const board = (minions: string[], phase = 'main') => ({ turn: 1, active: 'foe', phase, you: { life: 20 }, foe: { life: 20, minions }, cards: { wolf: { name: 'Wolf' } } }) as unknown as Board;
+    const steps = stepsOf([{ by: 'you', kind: 'end', board: board([]) }, { by: 'foe', kind: 'resolve', board: board(['wolf']) }, { by: null, kind: 'still', board: board(['wolf'], 'fight') }, { by: 'foe', kind: 'attack', board: board(['wolf'], 'end') }, { by: 'you', kind: 'turn', board: board(['wolf']) }]);
+    const to = { others: (s: Step | undefined) => s?.by === 'foe', read: () => true, waited: 0 };
+    expect(tellingOf(steps, 4, { leaves: ({ kind }) => (kind === 'resolve' ? 0.4 : 0) }, to).before).toBe(0.4);
+    expect(tellingOf(steps, 4, {}, to).before).toBe(0);
+  });
+
   it('what their last deed took from you is seen before your turn is called', () => {
     const side = { life: 20, hand: [], graveyard: [] };
     const board = (mine: string[]) => ({ cards: { a: { name: 'Bashtronaut' } }, you: { ...side, battlefield: mine, exile: mine.length ? [] : ['a'] }, foe: side } as unknown as Board);

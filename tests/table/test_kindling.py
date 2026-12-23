@@ -267,3 +267,27 @@ def test_who_is_asked_in_the_middle_of_their_turn_is_told_that_the_attack_is_sti
         assert (board["whose"], board["deciding"], board["turn_of"]) == ("you", "promote", "foe")
         told.append((board["attack_may_come"], rules.tell(board)))
     assert [may for may, _ in told] == [True, False] and told[0][1].splitlines()[1] != told[1][1].splitlines()[1]
+
+
+def told(st: C.State, move: C.Move) -> list[dict]:
+    st.events = []
+    C.do(st, move)
+    return st.events
+
+
+def test_whose_doing_it_is_when_something_is_hurt_is_told_and_a_charm_is_nobodys():
+    hurts = lambda st, move: [(e["id"], e.get("by")) for e in told(st, move) if e["kind"] == "hurt"]
+    st = scene("musketeer", "cackle", lights=["ember"])
+    st.sides[1].front.hurt = 1
+    assert hurts(st, C.Move("attack", "x0", n=0)) == [("x1", "x0"), ("x0", "x1")], "what falls takes some along"
+    st = scene("sizzle", "musketeer")
+    assert hurts(st, C.Move("attack", "x0", n=0)) == [("x1", "x0"), ("x0", "x1")], "a sting goes back"
+    assert hurts(scene("sizzle", "bookdrop", hand=["firecracker"]), C.Move("play", "h0", ("x1",))) == [("x1", None)]
+
+
+def test_after_the_last_candle_nobody_draws():
+    for candles, draws in ((2, True), (1, False)):
+        st = scene("sizzle", "bookdrop", hand=["firecracker"], foe_bench=["windup"])
+        st.sides[1].front.hurt, st.sides[1].candles = 2, candles
+        kinds = [e["kind"] for e in told(st, C.Move("play", "h0", ("x1",)))]
+        assert ("draw" in kinds[kinds.index("candles"):]) is draws and (st.winner is None) is draws

@@ -59,6 +59,9 @@ export function copyOf(el: HTMLElement): HTMLElement {
   return unmarked(copy);
 }
 
+/** How long a thing with `data-leap` is on its way over so many pixels. */
+export const leapMs = (far: number) => Math.min(720, 380 + far * 0.4);
+
 const GROWS = 1.25; // how large `t-float` in kit.css gets on its way
 /** Words that float over the board, moved until they are wholly in the window. */
 export function within(el: HTMLElement | null): void {
@@ -239,7 +242,7 @@ class Mover extends Component<Drawn & { play: Play }> {
           this.draws(el, to, { x: a.x - b.x, y: a.y - b.y }, { x, y }, grown, nth++ * APART_MS);
         } else if (Math.hypot(x, y) > 2 || Math.abs(grown - 1) > 0.03) {
           const leap = next ? Number(el.dataset.leap) || 0 : 0, closes = next && falls.has(zones.get(id) ?? '');
-          if (leap) el.animate(arc(x, y, grown, leap), { duration: Math.min(720, 380 + Math.hypot(x, y) * 0.4), easing: 'cubic-bezier(.4,.1,.5,1)' });
+          if (leap) el.animate(arc(x, y, grown, leap), { duration: leapMs(Math.hypot(x, y)), easing: 'cubic-bezier(.4,.1,.5,1)' });
           else el.animate(
             [{ translate: `${x}px ${y}px`, scale: String(grown), zIndex: 40 }, { translate: '0 0', scale: '1', zIndex: 40 }],
             { duration: next ? 300 : 180, easing: closes ? 'cubic-bezier(.4,0,.2,1)' : 'cubic-bezier(.2,.8,.25,1)', delay: closes ? lands + LIES_MS : 0, fill: 'backwards' },
