@@ -12,7 +12,7 @@ import type { Says } from "../../../packages/shell/src/page.ts";
 import { nameIn } from "./names.ts";
 import { Card, useCardPicture } from "./pictured.tsx";
 import { ZONE } from "./shape.tsx";
-import { Loud, loudOf, quietOf, withoutLoud } from "./skin.tsx";
+import { Loud, loudOf, withoutLoud } from "./skin.tsx";
 import { faceAcross } from "./skin/pictures.ts";
 
 /** The white round the picture: at its left and its foot, and between the name and it. */
@@ -48,7 +48,7 @@ export const chipWhileFlying = (flying: boolean): CSSProperties => (flying ? { v
 /** The covered card: `inSight` of its width is seen. The picture goes on under the next card, so the strip shows no edge as the row moves. */
 export function StripCard(props: { readonly face: CardFace; readonly inSight: number; readonly w: number; readonly h: number; readonly playable: boolean; readonly selected: boolean; readonly says: Says | null; readonly onPointerDown?: ((e: PointerEvent<HTMLDivElement>) => void) | undefined }) {
   const { face, inSight, w, h } = props;
-  const loud = loudOf(face) ?? (quietOf(face) ? 0 : null);
+  const loud = loudOf(face);
   const away = chipWhileFlying(useFlyingCard(face.uid));
   const picture = useCardPicture(face.id ?? null);
   const tall = nameTall(inSight), top = NAME_TOP + tall + 3;

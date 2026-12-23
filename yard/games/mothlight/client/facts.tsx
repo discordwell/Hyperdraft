@@ -208,6 +208,17 @@ function coveFrames(g: Game, push: (id: string, s: GameState) => void) {
   }
 }
 
+/** A shop as a full purse comes to it. The walk below met one until the charts dealt other fights (2026-12-23). */
+function shopFrame(g: Game, push: (id: string, s: GameState) => void) {
+  const s = after(g, newRun(g, { seed: seed(1), difficulty: "hard" }), { t: "leaveRelic" })!;
+  const map = s.run.map!, shop = map.stops.find((x) => x.kind === "shop")!, before = map.stops.find((x) => x.to.includes(shop.id))!;
+  const near = { ...s, run: { ...s.run, gold: 40, day: before.row + 2, map: { ...map, at: before.id, taken: [before.id] } } };
+  const go = observe(g, near).legal.find((l) => l.action.t === "travel" && l.key.endsWith(`:${shop.id}`));
+  const there = go === undefined ? null : after(g, near, go.action);
+  if (there?.screen.screen !== "fence") throw new Error("no way to the shop");
+  push("fence", there);
+}
+
 function scripted(variant: string | null = null): readonly FrameRecord[] {
   const g = under(variant);
   const out: FrameRecord[] = [
@@ -219,7 +230,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   introScreens(INTRO).forEach((_, i) => out.push({ id: i === 0 ? "intro" : `intro-${i + 1}`, tags: [kindTag(observe(g, first)), INTRO_TAG, `${INTRO_SCREEN_TAG}:${i + 1}`], save: first }));
   const push = (id: string, s: GameState, tags: readonly string[] = []) => out.push({ id, tags: [kindTag(observe(g, s)), ...caseTags(s), ...tags], save: s });
   let s: GameState = firstState(variant);
-  const seen = new Set<string>();
+  const seen = new Set<string>(["fence"]);
   const relicFrames = (at: GameState) => {
     const o = observe(g, at);
     if (seen.has("reward-relic") || o.screen.view !== "reward" || o.screen.choice.choice === "card") return;
@@ -308,6 +319,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     if (first !== undefined && first !== null) push("fight-deal", stateUnder(game, first as GameState, deal.tuning, "hard"));
   }
   coveFrames(g, push);
+  shopFrame(g, push);
   choiceFrames(g, push);
   const cases = Object.values(game.content.cases).sort((a, b) => a.act - b.act || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   for (const c of cases) {

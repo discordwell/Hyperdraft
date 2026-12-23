@@ -159,6 +159,17 @@ export const countsWait = (d: Dress): Dress => ({
 });
 
 /**
+ * The dress of the desk's corners while he fights, without the Route line, which is the plan's (as asked, 2026-12-23).
+ */
+export const withoutRoute = (d: Dress): Dress => ({
+  ...d,
+  bar: (o) => {
+    const { progress: _, ...rest } = d.bar(o);
+    return rest;
+  },
+});
+
+/**
  * His share of this act done: the plan's rows he has left behind, out of all of them with the last fight's. The room he
  * stands in counts once its fight is over, so the act's first fight shows an empty Route (packet: his colour grows).
  */

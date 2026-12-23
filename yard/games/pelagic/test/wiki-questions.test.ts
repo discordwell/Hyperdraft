@@ -38,6 +38,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     says: "fact",
     plays: [
       [{ floor: ["sea-cucumber", "sea-cucumber"], food: 2 }, (w) => w.end([["sea-cucumber", "s"], ["sea-cucumber", "s"]]), { floor: ["sea-cucumber 2/4", "sea-cucumber 0/2"] }],
+      [{ floor: ["grouper", "goatfish"], food: 2, keepsakes: ["hollow-stone"] }, (w) => w.end([["goatfish", "s"], ["grouper", "s"]]), { floor: ["grouper 2/3", "goatfish 3/4"] }],
       [{ floor: ["sea-cucumber", "goatfish"], food: 2 }, (w) => w.end([["sea-cucumber", "s"], ["goatfish", "e"]]), { floor: ["sea-cucumber 0/2", "goatfish 3/4"] }],
     ],
   },

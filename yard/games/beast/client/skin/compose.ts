@@ -60,18 +60,22 @@ function compose(on: Sheets, { shot, face, pixels }: Take): void {
   unpack(on.them, pixels);
   const { pen, edge } = on, from = on.them.canvas, ground = GROUNDS[shot.kind];
   const x = (across: number): number => (face > 0 ? across : 1 - across) * WIDE;
-  edge.globalCompositeOperation = "source-over";
-  edge.clearRect(0, 0, WIDE, HIGH);
-  for (let k = 0; k < 16; k++) edge.drawImage(from, cos((k / 16) * TAU) * 5, sin((k / 16) * TAU) * 5, WIDE, HIGH);
-  edge.globalCompositeOperation = "source-in";
-  edge.fillStyle = ground.edge;
-  edge.fillRect(0, 0, WIDE, HIGH);
-  const first = shot.things[0] ?? [.8, .5];
+  const round = shot.edge === undefined ? ground.edge : shot.edge;
+  if (round !== null) {
+    edge.globalCompositeOperation = "source-over";
+    edge.clearRect(0, 0, WIDE, HIGH);
+    for (let k = 0; k < 16; k++) edge.drawImage(from, cos((k / 16) * TAU) * 5, sin((k / 16) * TAU) * 5, WIDE, HIGH);
+    edge.globalCompositeOperation = "source-in";
+    edge.fillStyle = round;
+    edge.fillRect(0, 0, WIDE, HIGH);
+  }
+  const first = shot.burst ?? shot.things[0] ?? [.8, .5];
   ground.behind(pen, shot, x(shot.face[0]), [x(first[0]), first[1] * HIGH]);
+  if (shot.crowd === "beyond") ground.before?.(pen);
   drawMarks(pen, shot.marks, true, face);
-  pen.drawImage(edge.canvas, 0, 0);
+  if (round !== null) pen.drawImage(edge.canvas, 0, 0);
   pen.drawImage(from, 0, 0, WIDE, HIGH);
   if (shot.dark) darken(pen, x(shot.face[0]), shot.face[1] * HIGH);
-  ground.before?.(pen);
+  if (shot.crowd === "before") ground.before?.(pen);
   drawMarks(pen, shot.marks, false, face);
 }

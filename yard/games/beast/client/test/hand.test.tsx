@@ -29,13 +29,12 @@ import type { Shape } from "../shape.tsx";
 import { ZONE } from "../shape.tsx";
 import { inRow, keepPlaces, nextPlace, placesKey, turnOver } from "../fight.tsx";
 import { Card } from "../pictured.tsx";
-import { QUIET_LINE, gloss, readsAt } from "../skin.tsx";
+import { gloss, readsAt } from "../skin.tsx";
 import { LIST } from "../list.tsx";
 import { faceInSight } from "../strip.tsx";
 import type { BeastFace } from "../table.tsx";
 import { cardFace, upgradesOf } from "../wiki.tsx";
 import { SLOT, framedOf, layoutFrom, readAgainst, slotOf, upIn } from "../table.tsx";
-import { terms } from "../../wiki/terms.ts";
 
 /** The room of two moths on Regular, its first hand the first `n` cards of the deck as the deck lists them. */
 function withHand(n: number, deck: readonly KindKey[]): GameState {
@@ -117,7 +116,7 @@ describe("a card another lies over", () => {
         expect([...m.matchAll(/data-strip-name="([^"]*)"/g)].map((x) => x[1]!.replaceAll("&#x27;", "'")), at).toEqual(o.hand.slice(0, covered.length).map((c) => c.name));
         for (const [i, strip] of covered.entries()) {
           const face = cardFace(o.hand[i]!.card as string) as BeastFace;
-          expect(strip.includes("data-loud="), `${at}: ${face.title}'s noise`).toBe(face.loud !== null || face.quiet === true);
+          expect(strip.includes("data-loud="), `${at}: ${face.title}'s noise`).toBe(face.loud !== null);
           expect(strip.includes("data-card-number="), `${at}: ${face.title}`).toBe(false);
         }
         expect(m.split('class="card-text"').length - 1, at).toBeGreaterThan(0);
@@ -184,7 +183,7 @@ describe("a card's Loud mark", () => {
         const [bar, rest] = drawn(createElement(Card, { face, w, h })).split('class="card-window"') as [string, string];
         const [picture, words] = rest.split('class="card-text"') as [string, string];
         const at = [bar, picture, words].map((x) => /data-loud="(\d+)"/.exec(x)?.[1]);
-        expect(at, `${face.title}, tier ${face.tier}, ${w} wide`).toEqual([undefined, face.loud !== null ? String(face.loud) : face.quiet === true ? "0" : undefined, undefined]);
+        expect(at, `${face.title}, tier ${face.tier}, ${w} wide`).toEqual([undefined, face.loud !== null ? String(face.loud) : undefined, undefined]);
       }
   });
 
@@ -194,7 +193,7 @@ describe("a card's Loud mark", () => {
     expect([bar.includes("data-loud="), rest.includes("data-loud=")]).toEqual([true, false]);
   });
 
-  // Asked for, 2026-12-23: the sentence "Loud 2." or "Quiet." goes from the face, since the mark says it.
+  // Asked for, 2026-12-23: the sentence "Loud 2." goes from the face, since the mark says it, and "Quiet." since no mark does.
   it("says what the words leave out, no more and no less, on a large card too", () => {
     let left = 0;
     for (const id of Object.keys(game.content.cards))
@@ -225,20 +224,21 @@ describe("a card's Loud mark", () => {
     const base = { ...(cardFace(kindId("encore")) as BeastFace), text: "Draw a card. Loud 3.", loud: 3 };
     const fresh = (up: Partial<BeastFace>, was: Partial<BeastFace>): boolean => drawn(createElement(Card, { face: readAgainst({ ...base, ...up }, { ...base, ...was }), w: 240, h: 336 })).includes('data-new=""');
     expect(fresh({ text: "Draw a card. Loud 4.", loud: 4 }, {})).toBe(true);
-    expect(fresh({ text: "Draw a card. Quiet.", loud: null, quiet: true }, {})).toBe(true);
     expect(fresh({ text: "Draw 2 cards. Quiet.", loud: null, quiet: true }, { text: "Draw a card. Quiet.", loud: null, quiet: true })).toBe(false);
   });
 
-  it("explains itself on a quiet card as the word does, and the words Loud and Quiet show it in their tips", () => {
-    const quiet = Object.keys(game.content.cards).map((id) => cardFace(id) as BeastFace).find((f) => f.quiet === true)!;
-    const mark = /<span[^>]*data-loud="0"[^>]*>/.exec(drawn(createElement(Card, { face: quiet, ...hand })))![0];
-    expect(mark).toContain('aria-label="Quiet"');
-    expect(mark).toContain(`data-tip-line="${QUIET_LINE}"`);
-    expect(terms.terms.find((t) => t.id === "quiet")!.short).toBe(QUIET_LINE);
+  // As asked, 2026-12-23: a card without a mark is quiet, and nothing on it says the word instead.
+  it("is on no quiet card, nor the word in its place, and is shown in the tip of the word Loud alone", () => {
+    const quiet = Object.keys(game.content.cards).map((id) => cardFace(id) as BeastFace).filter((f) => f.quiet === true);
+    expect(quiet.length).toBeGreaterThan(20);
+    for (const face of quiet) {
+      const card = drawn(createElement(Card, { face, ...hand }));
+      expect(card, face.title).not.toContain("data-loud=");
+      expect(card.replace(/<[^>]+>/g, " "), face.title).not.toMatch(/\bQuiet\.\s*$/);
+    }
     const shown = (id: string): string => drawn((gloss.card!.term!(id) as ReactElement | null) ?? createElement("i"));
     expect(shown("loud")).toMatch(/data-term-mark="loud".*>3</);
-    expect(shown("quiet")).toMatch(/data-term-mark="quiet"/);
-    expect(shown("panic")).toBe("<i></i>");
+    for (const id of ["quiet", "panic"]) expect(shown(id)).toBe("<i></i>");
   });
 });
 
