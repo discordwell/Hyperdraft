@@ -485,11 +485,10 @@ export function stand(figure: Figure, as: Stands): Cast {
       if (swing && blow) body!.strikes(blow, swing, 1 - (stride?.on ?? 0), { far: soft(waits.far), breath, copies: copied });
       // It is only shown in a blow: there as it lands, as far as it is in that pose.
       else if (body && !felled && told?.shoots && attack > 0) body.strikes(blowOf(null, null)!, { at: 1, left: attack, held: 1 }, 1);
-      else if (body && !felled && (waits.far > 0 || copied !== null)) {
-        body.strikes(waits.far > 0 && waits.blow ? waits.blow : blowOf(null, null)!, { at: 0, left: 1 }, 1 - (stride?.on ?? 0), { far: soft(waits.far), breath, copies: copied });
-        up += (copied?.lift ?? 0) * as.height;
-        over.position.y += (copied?.lift ?? 0) * as.height;
-      }
+      else if (body && !felled && (waits.far > 0 || copied !== null)) body.strikes(waits.far > 0 && waits.blow ? waits.blow : blowOf(null, null)!, { at: 0, left: 1 }, 1 - (stride?.on ?? 0), { far: soft(waits.far), breath, copies: copied });
+      const lift = (copied?.lift ?? 0) * as.height;
+      up += lift;
+      over.position.y += lift;
       // A blow finds him where he stands.
       if (told?.struck) big = told.struck.big;
       const far = steps || swing ? 0 : soft(clamp(hit)) * THREE.MathUtils.lerp(LIGHT, HEAVY, big ** MUCH), fallen = felled && falls.at(Math.min(LYING_MS, felled.ms), own);
