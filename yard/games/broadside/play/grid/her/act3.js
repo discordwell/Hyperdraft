@@ -3,6 +3,7 @@ import { barrel, bell, hue, KIND, mirror, plate, rect } from './build.js'
 import { INK } from '../pieces/palette.js'
 import { bridge, built, frame, O, spine } from './his.js'
 import { beak, both, dart, drum, GAPS, gun, LIP, mine, nest, rim } from './parts.js'
+import { fails } from './last.js'
 import { hersIn } from './slabs.js'
 
 const engine = (g, x, z, r, y = -2, long = r * 1.9) => bell(g, x, y, z, r, { long, skin: O.steel, inner: INK.himDark })
@@ -83,5 +84,5 @@ const RED = { [INK.her]: INK.foe, [INK.herToo]: INK.himToo, [INK.herSide]: INK.h
 export const ACT3 = {
   twice: built(twice, [[-188, -3, -32, 16], [-188, -3, 32, 16]], { line: [[146, 5], [192, 32], [146, 61]] }), deadstop: built(deadstop, [[-191, -8, -40, 6], [-191, -8, -14, 6], [-191, -8, 14, 6], [-191, -8, 40, 6]], { line: [[173, 0], [173, 70]], wide: 20 }), blindside: built(blindside, [], { all: [[126, -70], [144, -71], [176, -54], [192, -22], [195, 16], [185, 52]] }),
   onepass: built(onepass, [[-196, -4, -42, 20], [-196, 4, 0, 20], [-196, -4, 42, 20]], { line: [[197, 0], [197, 3], [151, 17], [129, 38], [114, 70]] }), closing: built(closing, [[-189, -2, -38, 12], [-189, -2, -14, 9], [-189, -2, 14, 9], [-189, -2, 38, 12]], { line: [[157, 0], [157, 34], [170, 58], [194, 72]], wide: 13 }),
-  other: hersIn(RED, more, { bow: { line: [[200, 0], [199, 10], [150, 62], [140, 68]] }, inks: { slab: INK.foe, edge: INK.himEdge, wall: INK.himToo, dark: INK.himDark, rib: INK.himToo, tube: { wide: 10.5, cheek: INK.himToo, ring: INK.foe, leaf: INK.himDark, edge: INK.himEdge, dark: INK.himDark } }, edge: INK.himEdge, burns: [INK.foe, INK.fire] })
+  other: hersIn(RED, more, { bow: { line: [[200, 0], [199, 10], [150, 62], [140, 68]] }, inks: { slab: INK.foe, edge: INK.himEdge, wall: INK.himToo, dark: INK.himDark, rib: INK.himToo, tube: { wide: 10.5, cheek: INK.himToo, ring: INK.foe, leaf: INK.himDark, edge: INK.himEdge, dark: INK.himDark } }, edge: INK.himEdge, burns: [INK.foe, INK.fire], last: fails })
 }

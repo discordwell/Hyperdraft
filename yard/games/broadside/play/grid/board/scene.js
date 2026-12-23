@@ -284,7 +284,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   /** A great ship breaks up, and its wreck stays where it lay (../her/wreck.js). It is part of the turn that did it; whoever cut that turn short sees it when it is asked for afterwards. done: it lies there already. (The lead, 2026-12-23.) */
   async function dies(id, done = false) {
     const p = on.get(id); if (!p || !ship.has(p.kind) || p.wreck) return; p.wreck = true; cut(p); if (done) return void pose(p, { sunk: true })
-    hurt.take(p, ship.dies(p), { n: 4 }); jolt(0.6); await wait(ship.DIES)
+    hurt.take(p, ship.dies(p), { n: 4 }); jolt(0.6); await wait(ship.dying(p))
   }
   /** a great ship goes: whoever is held would go with it, and pulls (../pieces/claw.js) */
   const goes1 = (a) => ['move', 'turn'].includes(a.do) && ship.has(on.get(a.id)?.kind)
