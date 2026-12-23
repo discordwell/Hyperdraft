@@ -62,7 +62,7 @@ import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { ActMap, HarderTag, OreTag, Tag, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
 import { HillPicture, deskPlaces } from "./hillmap.tsx";
-import { useOfferedNext } from "./offered.tsx";
+import { useFirstPictures, useOfferedNext } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
 import { changes } from "./found.tsx";
 import { Given } from "./gave.tsx";
@@ -95,6 +95,7 @@ import { dearAttrs } from "./no.ts";
 import { DigPage } from "./dig.tsx";
 import { DARK_DOES, HAND_WIDEST, darkLine, faceFor, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
+import { SettingsBench } from "./bench.tsx";
 import { PhoneRest, PhoneReward, PhoneRun, PhoneEvent, PhoneTrader } from "./phone/views.tsx";
 
 type Props = ViewProps<Shape>;
@@ -1815,6 +1816,7 @@ const byForm =
 /** The mine entrance (skin/theatre.tsx `Descent`), with a page of the shell's over its left half. */
 function AtTheEntrance(props: { readonly children: ReactNode; /** Its page's size. */ readonly size: Size }) {
   const phone = useForm() === "phone", { w, h } = props.size, { hook } = useStore().game.words;
+  useFirstPictures(props.size);
   return <div className="mine-title">
     <style>{(phone ? minePhoneStyle : mineStyle) + nameStyle(w, h, phone) + firstStyle(phone) + newRunStyle(w, h, phone, (hook ?? "").replaceAll("*", ""))}</style>
     <Descent />
@@ -1845,6 +1847,7 @@ export const views: Views<Shape> = {
   deals: DEALS_DRESS,
   // G2 (the architect, 2026-12-12): the statistics drawer is stats.tsx's, opened at the rock's edge (DRAWER.stats).
   drawers: { [DRAWER.deck]: inDrawer(Deck), [DRAWER.draw]: inDrawer(DrawPile), [DRAWER.discard]: inDrawer(DiscardPile), [DRAWER.stats]: inDrawer(Stats) },
+  settings: SettingsBench,
   route,
   over: () => null,
   stage: sceneOf,

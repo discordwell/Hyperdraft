@@ -33,7 +33,7 @@ import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreItems, oreWords } from "../bar.tsx";
 import { NEXT_TITLE, PICK_KEYS, afterLine, aftersOf, clearsRoom, darkActing, darkWords, foeWords, nextLine, pressCard } from "../fight.tsx";
-import { movesLine, movesOfKind, waitingOf } from "../table.tsx";
+import { encounterOf, movesLine, movesOfKind, playedGame, waitingOf } from "../table.tsx";
 import { JUST_IN_LINE, NIGHT_ROW, stonedNow } from "../table.tsx";
 import { readFileSync } from "node:fs";
 import { FROZEN_LINE, IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, idleWords, looseWords, wallLine, digWords, faceWords, laidWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
@@ -1508,7 +1508,10 @@ describe("the one more foe of a fight on Hard", () => {
     const waiting = waitingOf({ obs: engine.observe(s), shown: null, view: null } as never);
     expect(waiting.map((w) => [w.from, w.second?.turn])).toEqual([["wave", 2], ["cleared", undefined]]);
     const line = (id: string) => tagsWith(page, { "data-figure-tip": id })[0]!;
-    expect(line("wave0")).toContain(`${waiting[0]!.hp} health. It opens with`);
+    // Where a fight says what he does first, the sign says that and not his kind's first move.
+    const own = playedGame(engine.observe(s).inner).content.cases[encounterOf(engine.observe(s).inner)!.case.id]!.hardWaves![0].enemies[0], kind = playedGame(engine.observe(s).inner).content.enemies[own.enemy]!;
+    expect(own.opensWith?.[0]).toBeDefined();
+    expect(line("wave0")).toContain(`${waiting[0]!.hp} health. It opens with ${kind.pattern.actions.find((a) => a.id === own.opensWith![0])!.name}.`);
     expect(line("wave1")).toContain(`It comes in once every foe in the room has fallen, with ${waiting[1]!.hp} health.`);
   });
 });

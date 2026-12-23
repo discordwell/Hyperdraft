@@ -88,7 +88,7 @@ describe("the Lake Eel on the page", () => {
   const EEL: FoePut = { key: "eel", move: "Shock" };
 
   it("has the number of its Shock on its head and under the stretch, both the fight's, and both change with the row", () => {
-    for (const [row, n] of [[["pick", "pick", "pick", "pick", "pick"], 40], [["pick", "pick", null, "pick", "pick"], 16]] as const) {
+    for (const [row, n] of [[["pick", "pick", "pick", "pick", "pick"], 30], [["pick", "pick", null, "pick", "pick"], 12]] as const) {
       const s = laid([EEL], row);
       expect(head(s)).toEqual([["hit", n], ["stretch", null]]);
       expect(engine.observe(s).turn!.after.signs.map((x) => x.n)).toEqual([n]);
@@ -96,7 +96,7 @@ describe("the Lake Eel on the page", () => {
         const page = render(s, box);
         const sign = /data-sign="stretch".*?<\/div>/s.exec(page)?.[0] ?? "";
         expect(sign, box).toContain(`>${n}<`);
-        expect(page, box).toContain("longest unbroken stretch, 8 a block, and 3 a block from the card that fells it.");
+        expect(page, box).toContain("longest unbroken stretch, 6 a block, and 3 a block from the card that fells it.");
       }
     }
   });
@@ -127,14 +127,22 @@ describe("the King's Miner's pick under her wall, on the page before Work", () =
     const s = miner(2);
     for (const box of ["desk", "phone"] as const) for (const say of ['data-sign="pick" data-sign-n="18"', "His pick is under your Drystone Wall, which does not meet it."]) expect(render(s, box), box).toContain(say);
     expect(signsListed(engine.observe(s).turn!.after.signs, { foe: () => "The Miner", thing: () => "your wall" }).map((x) => [x.title, x.line])).toEqual([
-      ["Dug under", "The Miner's pick comes up from under your wall, which does not meet it."],
+      ["Dug under", "The Miner strikes from under your wall, which does not meet it."],
       ["Pick", "The Miner's pick fires on block 2 for 18."],
     ]);
   });
 
   // Regression (2026-12-22, seen on a phone): a wall that fires has marks of its own over it, and in their row the pick's 16 was squeezed to 1.
-  it("keeps its whole number in a phone's row of marks", () => {
-    expect(/data-marks-at="1".*?(<span data-sign="pick"[^>]*>)/s.exec(render(miner(2, "cairn"), "phone"))?.[1]).toContain("flex-shrink:0");
+  it("keeps its whole number out of a phone's row of marks, at the wall's foot", () => {
+    const page = render(miner(2, "cairn"), "phone");
+    expect(/<div data-marks-at="1".*?<\/div>/s.exec(page)?.[0]).not.toContain('data-sign="pick"');
+    expect(page).toContain('data-sign="pick" data-sign-n="24"');
+  });
+
+  // Regression (2026-12-23): the block said the Miner's 18 alone, of the 46 that came up there.
+  it("has a mark of its own for the Hound that goes in after him, beside his", () => {
+    const s = laid([{ key: "household" }, { key: "hound" }], [null, { stands: { kind: "wall", tier: 4, health: 40 } }], { len: 6, before: (es, c) => { es.enc.turn = 2; Object.assign(c, { place: "hall" }); } });
+    for (const box of ["desk", "phone"] as const) expect(render(s, box), box).toMatch(/data-sign="pick" data-sign-n="18".{0,900}data-sign="bite" data-sign-n="28"/s);
   });
 
   it("is said on his plate the turn before", () => {
