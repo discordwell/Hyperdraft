@@ -93,9 +93,14 @@ describe("mana off a card", () => {
 });
 
 describe("a strike given to one that is striking", () => {
-  // Regression (run 5203, played by hand, 2026-12-23): each strike of a practised Beaked Whale has the Cleaner Shrimp join again; the second "strikes once more" was said and not made.
-  it("is made too, however many there are", () => {
-    const w = at({ floor: ["beaked-whale+", "cleaner-shrimp"] });
-    expect(saidAs(w, () => w.end([["beaked-whale+", "s"]])).filter((l) => l.includes("strikes the hunter")).length).toBeGreaterThan(3);
+  const strikes = (floor: readonly string[]): number => {
+    const w = at({ floor });
+    return saidAs(w, () => w.end([["beaked-whale+", "s"]])).filter((l) => l.includes("strikes the hunter")).length;
+  };
+  it("is made: the Shrimp joins again as the Whale strikes, and it strikes once more", () => expect(strikes(["beaked-whale+", "cleaner-shrimp"])).toBe(2));
+  // Regression (run 5201, played by hand, 2026-12-23): a Moray and a practised Beaked Whale called each other for as long as the hunter lived.
+  it("ends: a practised Beaked Whale has the others join again at its first strike of a turn alone", () => {
+    expect(strikes(["beaked-whale+", "moray"])).toBe(2);
+    expect(strikes(["beaked-whale+", "moray+", "cleaner-shrimp"])).toBe(3);
   });
 });
