@@ -45,8 +45,12 @@ change the thing.
   running from the Ragman and sells his tricks for the fare, the stevedore has what fell off a boat, Zofia sells sleight of
   hand because hers is a trick too, the Kid needs a purse, the super has a furnace, Ostrow copies pictures and so can
   copy a card, the strikers have no supper, the landlady has a table, Doc has a needle, Opal runs the telephone exchange.
+- **He goes to those who keep a place of their own** (Sorkin, the barber on Ninth, Doc, Ostrow, Big Sal, Rosa's bar, the
+  gate of the mine) and the page stands there; everybody else comes to the office.
 - **A caller with an offer** wants something of him and says what: Rosa a partner, Sal a borrower, the desk sergeant his
   silence, the company doctor a signature, the strike fund fifty dollars or a day.
+- **The paper asks what to call him** because Ashworth has already sent it his obituary; **the other detective** trades because
+  she is working the same streets; **a light in the window opposite, or a mirror in his own hall,** is Ashworth looking.
 - **The same caller comes back in a later act** because a deal was made, and this is the end of it.
 
 ## The people in the way
@@ -62,11 +66,14 @@ change the thing.
 
 ## Where an act ends
 
-- **Act 1 ends in the Ragman's loft** because Dot is there. It is won when she walks out and the book of debts is his.
-- **Act 2 ends at Sluice Gate Nine** because Hale lets the lake into the mine with the strikers sitting in it. It is won when the
-  gate is shut and Hale is under the water he let in.
-- **Act 3 ends in Ashworth's house** because that is where he keeps the papers people signed. It is won when he is gone and
-  the court throws out every debt in his books.
+- **Act 1 ends in the Ragman's loft, his vault or on his roofs** because Dot is there; **or in Captain Royce's office**, when
+  Royce has shot the Ragman and has her in a cell. It is won when she walks out and the book of debts is Sloane's.
+- **Act 2 ends at Sluice Gate Nine** because Hale lets the lake into the mine with the strikers sitting in it; **on his train**
+  because he is telling the county why, over a microphone; **or in the counting rooms on election night** because he is
+  stealing the vote. It is won when Hale is finished.
+- **Act 3 ends in Ashworth's house** because that is where he keeps the papers people signed; **in court** because Dot and Ida
+  are suing over one of them; **or on the Incline at midnight** because the people he has marked are walking up it. It is won
+  when he is gone and the court throws out every debt in his books.
 - **Winning is winning** because Dot goes home to her mother and nobody owes the Trust anything.
 - **Losing is Room 9** because he is found, and Lieutenant Strand asks him what happened; he tells it again from the
   start, and that is the next run.

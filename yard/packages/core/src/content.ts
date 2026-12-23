@@ -1620,6 +1620,8 @@ export type CallerDef = {
   readonly name: string;
   /** The portrait he is drawn by (the client's art key). */
   readonly by: string;
+  /** Where you go to him: the place's painting, by the client's art key. Absent when he comes to you. */
+  readonly at?: string;
   /** Absent where his name and his answers say it. */
   readonly says?: string;
   /** Who has nothing to offer you does not come: no relic, not that card in the deck, that case closed already, or nobody under half health. */

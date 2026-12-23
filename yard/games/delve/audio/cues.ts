@@ -98,6 +98,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   hunch: "silent",
   floor: "silent",
   placed: "silent",
+  unplaced: "silent",
   symbolsLost: "silent",
   held: "silent",
   stepFilled: "silent",

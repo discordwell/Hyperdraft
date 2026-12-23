@@ -215,7 +215,10 @@ span.ware[data-cannot="true"]:focus-visible { outline: 2px solid var(--paper); o
 .fence-rosa .rosa-line { color: var(--paper); }
 .rosa-gold .fact { --cut: var(--ink); }
 .ware-remove { justify-content: center; }
-.remove-face { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; flex: 1; min-height: 100px; background: var(--paper); color: var(--on-paper); border-radius: var(--radius); font-family: var(--font-display); font-size: var(--fs-xl); letter-spacing: var(--track-display); }
+.remove-face { display: flex; flex-direction: column; width: 100%; flex: 1; min-height: 100px; overflow: hidden; border: var(--stroke) solid var(--paper); background: var(--paper); color: var(--on-paper); border-radius: var(--radius); font-family: var(--font-display); font-size: var(--fs-lg); letter-spacing: var(--track-display); }
+.remove-pic { position: relative; flex: 1; min-height: 0; }
+.remove-pic img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.remove-said { flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 6px; }
 .remove-face .fact { --cut: var(--paper); }
 button.ware-remove { color: var(--paper); }
 .dialog { position: absolute; z-index: var(--z-dialog); background: var(--ground); color: var(--paper); border: var(--stroke) solid var(--paper); border-radius: var(--radius); display: flex; flex-direction: column; gap: 12px; padding: 16px; }

@@ -710,7 +710,7 @@ export type BoardView = {
    */
   readonly hub?: readonly HubView[];
   /** Somebody in the office (content `Callers`), who waits for one of his answers before a lead can be picked; `key` null: it cannot be paid for. */
-  readonly caller?: { readonly name: string; readonly by: string; readonly says?: string; readonly ways: readonly { readonly label: string; /** What it costs, "" for nothing. */ readonly pays: string; readonly gets: string; /** What comes of it another day. */ readonly later?: string; readonly key: ActionKey | null }[] };
+  readonly caller?: { readonly name: string; readonly by: string; /** The painting of his place, where it is not the player's own room. */ readonly at?: string; readonly says?: string; readonly ways: readonly { readonly label: string; /** What it costs, "" for nothing. */ readonly pays: string; readonly gets: string; /** What comes of it another day. */ readonly later?: string; readonly key: ActionKey | null }[] };
   /**
    * Who stands at the office door today with one thing to sell (content `Door`), and it, as a card's face or a relic where
    * it is one; `key` buys it, null while there is not the gold for it. He waits for no answer.
@@ -1704,13 +1704,13 @@ export function relicView(game: Game, relic: RelicId, run?: RunState): { relic: 
 
 /** Rule 109 (ruling 22): the board's words for a day when no off-duty action may be taken though some are left. */
 /**
- * An elite's take named by its case (teeth, gameplay-client-asks.md): the one who opens the case ("Big Sal's take"),
- * else the case's own name ("Pour Night: the take").
+ * An elite's take named by its case (teeth, gameplay-client-asks.md): the last one it asks to be beaten ("Big Sal's
+ * take"), else the case's own name.
  */
 export function takeName(game: Game, caseId: CaseId): string {
   const def = game.content.cases[caseId];
-  const who = def?.opening?.who;
-  const name = who?.by === "enemy" ? (who.cast ?? game.content.enemies[who.enemy]?.name ?? null) : null;
+  const goal = def?.beats.flatMap((b) => b.steps.flatMap((s) => s.goals)).findLast((g) => g.goal === "defeat");
+  const name = goal?.goal !== "defeat" ? null : typeof goal.enemy === "object" ? goal.enemy.cast : (game.content.enemies[goal.enemy]?.name ?? null);
   return name === null ? `${def?.name ?? caseId}: the take` : `${name}'s take`;
 }
 
@@ -1971,7 +1971,7 @@ function callerView(game: Game, run: RunState): Pick<BoardView, "caller"> {
     const act = offers.find((h) => h.offer.payload === callerAct(c, w))?.action;
     return { label: w.label, ...wayWords(game, run, w), ...(w.later === undefined ? {} : { later: w.later }), key: act === undefined ? null : actionKey(act) };
   });
-  return { caller: { name: c.name, by: c.by, ...(c.says === undefined ? {} : { says: c.says }), ways } };
+  return { caller: { name: c.name, by: c.by, ...(c.at === undefined ? {} : { at: c.at }), ...(c.says === undefined ? {} : { says: c.says }), ways } };
 }
 
 /** Who is at the office door this morning, as a field to spread: none when nobody is, or he has sold what he had. */

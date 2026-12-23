@@ -13,7 +13,7 @@ export const SEALED_LETTER = cardId("sealed_letter");
 const STATEMENT = cardId("signed_statement");
 
 /** What an answer can leave in the deck, that no fight gives. */
-export const callerCards: readonly CardDef[] = [{ type: "junk", id: SEALED_LETTER, name: "Sealed Letter", rarity: "special", leaves: "shop", says: "You can open it on the first morning of the Long Night." }];
+export const callerCards: readonly CardDef[] = [{ type: "junk", id: SEALED_LETTER, name: "Sealed Letter", rarity: "special", leaves: "shop", says: "You can open it on Act 3's first morning." }];
 
 
 const ROSA = { asks: 60, back: 30, pays: 140, small: 20, smallBack: 45 } as const;
@@ -30,7 +30,7 @@ const salCollects = (id: string, from: string, due: number): CallerDef => ({
 
 export const act1Callers: readonly CallerDef[] = [
   caller({
-    id: "the_sealed_letter", name: "The Sealed Letter", by: "bust/telegram_boy", says: "It's not to be opened before the Long Night, mister.",
+    id: "the_sealed_letter", name: "The Sealed Letter", by: "bust/telegram_boy",
     ways: [
       way("keep", "Keep it shut", [{ holds: SEALED_LETTER }], [], "It opens on Act 3's first morning: 1 of 3 rare cards, upgraded."),
       way("open", "Open it now", [], [{ cards: "any", better: true }]),
@@ -38,7 +38,7 @@ export const act1Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "sorkins_window", name: "Sorkin's Window", by: "bust/sorkin", needs: { relic: true },
+    id: "sorkins_window", name: "Sorkin's Window", by: "bust/sorkin", at: "dayoff/counter", needs: { relic: true },
     ways: [
       way("pawn", "Pawn it", [{ relic: "last" }], [gold(90)]),
       way("ticket", "Leave it on a ticket", [{ relic: "last" }], [], "On Act 3's first morning the ticket is worth 1 of 3 boss relics."),
@@ -46,7 +46,7 @@ export const act1Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "the_barber_on_ninth", name: "The Barber on Ninth", by: "bust/carmine",
+    id: "the_barber_on_ninth", name: "The Barber on Ninth", by: "bust/carmine", at: "bg/case/ninth_street_shakedown",
     ways: [
       way("trim", "A trim, and you say where", [gold(40)], [{ work: "remove" }]),
       way("trust", "\"Whatever you think\"", [], [{ cuts: "oldAndNew" }]),
@@ -54,7 +54,7 @@ export const act1Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "rosa_wants_a_partner", name: "Rosa Wants a Partner", by: "bust/rosa", says: "The Gilded Bell needs a roof, honey. You'd own a piece of the place.",
+    id: "rosa_wants_a_partner", name: "Rosa Wants a Partner", by: "bust/rosa", at: "dayoff/shop.a2", says: "The Gilded Bell needs a roof, honey. You'd own a piece of the place.",
     ways: [
       way("partner", "Go in with her", [gold(ROSA.asks)], [], `In Act 2 she gives you ${ROSA.back} back. In Act 3 the place pays you ${ROSA.pays} gold and 1 of 2 relics.`),
       way("small", "Lend her a little", [gold(ROSA.small)], [], `In Act 2 she gives you ${ROSA.smallBack} back.`),
@@ -62,7 +62,7 @@ export const act1Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "friday_money", name: "Friday Money", by: "bust/desk_sergeant", says: "It's your cut of the Friday money, Augie. You never came for it.",
+    id: "friday_money", name: "Friday Money", by: "bust/desk_sergeant", at: "bg/case/captain_royce", says: "It's your cut of the Friday money, Augie. You never came for it.",
     ways: [
       way("take", "Take the envelope", [{ holds: STATEMENT }], [gold(80)]),
       way("give", "Give it to a family in the book", [], [{ favors: [KID_DONNELLY, MR_PLUMB, SPARROW_QUINN, MRS_SABO, EMIL_OSTROW] }]),
@@ -87,7 +87,7 @@ export const act1Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "big_sals_terms", name: "Big Sal's Terms", by: "bust/big_sal", needs: { open: BIG_SAL_OFFICE },
+    id: "big_sals_terms", name: "Big Sal's Terms", by: "bust/big_sal", at: "bg/case/big_sals_back_office", needs: { open: BIG_SAL_OFFICE },
     ways: [
       way("big", "The thick envelope", [], [gold(SAL.big)], `On day ${SAL.day} of Act 2 he wants ${SAL.bigDue}. Without it, one of his men is in that act's boss fight.`),
       way("small", "The thin one", [], [gold(SAL.small)], `On day ${SAL.day} of Act 2 he wants ${SAL.smallDue}, or the man is there just the same.`),
@@ -102,22 +102,22 @@ export const act1Callers: readonly CallerDef[] = [
     ways: [way("open", "Open it", [{ opens: SEALED_LETTER }], [{ cards: "rare", better: true }])],
   },
   {
-    id: "the_ticket", act: 3, name: "Sorkin's Window", by: "bust/sorkin",
+    id: "the_ticket", act: 3, name: "Sorkin's Window", by: "bust/sorkin", at: "dayoff/counter.nailed",
     on: { act: 3, day: 1, answered: { caller: "sorkins_window", way: "ticket" } },
     ways: [way("redeem", "Slide it across", [], [{ bossRelics: true }])],
   },
   {
-    id: "rosa_pays_a_little", act: 2, name: "Rosa Pays Up", by: "bust/rosa",
+    id: "rosa_pays_a_little", act: 2, name: "Rosa Pays Up", by: "bust/rosa", at: "dayoff/shop.a2",
     on: { act: 2, day: 2, answered: { caller: "rosa_wants_a_partner", way: "partner" } },
     ways: [way("take", "Put it in your pocket", [], [gold(ROSA.back)])],
   },
   {
-    id: "rosa_pays_back", act: 2, name: "Rosa Pays Up", by: "bust/rosa",
+    id: "rosa_pays_back", act: 2, name: "Rosa Pays Up", by: "bust/rosa", at: "dayoff/shop.a2",
     on: { act: 2, day: 2, answered: { caller: "rosa_wants_a_partner", way: "small" } },
     ways: [way("take", "Put it in your pocket", [], [gold(ROSA.smallBack)])],
   },
   {
-    id: "rosa_cuts_you_in", act: 3, name: "Rosa Pays Up", by: "bust/rosa",
+    id: "rosa_cuts_you_in", act: 3, name: "Rosa Pays Up", by: "bust/rosa", at: "dayoff/shop.a3",
     on: { act: 3, day: 2, answered: { caller: "rosa_wants_a_partner", way: "partner" } },
     ways: [way("take", "Take your cut", [], [gold(ROSA.pays), { relics: 2 }])],
   },
