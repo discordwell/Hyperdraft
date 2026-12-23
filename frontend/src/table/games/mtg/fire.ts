@@ -2,46 +2,60 @@
 import { thrown, type Bit } from '../../magic/bits';
 import { INK } from './cloth/dye';
 
-const TONGUES: readonly [colour: string, high: number, wide: number, thick: number][] = [['#b0232f', 1, 1, 9], ['#e8655f', 0.84, 0.82, 8], ['#f0973c', 0.66, 0.6, 7], ['#f6cf62', 0.46, 0.4, 6], ['#fff3c9', 0.26, 0.2, 5]];
-const NODES = 9;
+/** From behind to the front: how high and how wide a ring of tongues is, how many there are and how thick each. */
+const RINGS: readonly { colour: string; lit: string; high: number; wide: number; many: number; thick: number }[] = [
+  { colour: '#a8262c', lit: '#e8655f', high: 1, wide: 1, many: 7, thick: 14 }, { colour: '#e2553f', lit: '#f6a45c', high: 0.8, wide: 0.82, many: 6, thick: 13 },
+  { colour: '#f0a03c', lit: '#fbdc86', high: 0.56, wide: 0.62, many: 5, thick: 12 }, { colour: '#fbe39a', lit: '#fffbe6', high: 0.32, wide: 0.42, many: 4, thick: 10 },
+];
+const NODES = 8;
 
 interface From { x: number; y: number }
 /**
- * It burns at (x, y), its foot a little lower; `size` 1 is as high as a small creature. With `from` it comes from there first, in
- * `flew` ms, its tongues blown back, and is there at `lands`.
+ * It burns with its foot at (x, y), `wide` to each side; at `size` 1 it is 128 px high. With `from` it comes from there first, in `flew` ms, its tongues
+ * blown back, and is there at `lands`.
  */
-export function blaze({ x, y, size, lands, from, flew = 0, lives = 520 }: From & { size: number; lands: number; from?: From; flew?: number; lives?: number }): Bit[] {
-  const tall = 128 * size, broad = 54 * size, begins = lands - (from ? flew : 0), whole = lands - begins + lives;
-  const tongues = TONGUES.flatMap(([colour, high, wide, thick], ring) => Array.from({ length: 5 - Math.floor(ring / 2) }, (_, i) => ({ colour, thick, off: ((i + 0.5) / (5 - Math.floor(ring / 2)) - 0.5) * 2 * broad * wide, high: tall * high * (0.72 + 0.45 * Math.random()), seed: Math.random() * 9, late: Math.random() * 60 })));
+export function blaze({ x, y, size, wide: broad = 54 * size, lands, from, flew = 0, lives = 560 }: From & { size: number; wide?: number; lands: number; from?: From; flew?: number; lives?: number }): Bit[] {
+  const comes = from ? flew : 0, more = Math.max(1, Math.min(1.7, broad / (54 * size)));
+  const tongues = RINGS.flatMap(({ colour, lit, high, wide, many: few, thick }) => Array.from({ length: Math.round(few * more) }, (_, i) => {
+    const off = ((i + 0.5) / Math.round(few * more) - 0.5) * 2;
+    return { colour, lit, off: off * broad * wide, high: 128 * size * high * (1 - 0.42 * off * off) * (0.7 + 0.5 * Math.random()), foot: (1 - off * off) * 13 * size * wide, thick: thick * size, seed: Math.random() * 9, late: Math.random() * 50 };
+  }));
   const fire: Bit = {
-    after: begins, lives: whole,
+    after: lands - comes, lives: comes + lives, over: true,
     draw(c, t) {
-      const flies = from && t < lands - begins, part = flies ? (t / (lands - begins)) ** 1.8 : 1, s = t - (lands - begins);
-      const ox = from ? from.x + (x - from.x) * part : x, oy = from ? from.y + (y - from.y) * part : y, far = from ? Math.hypot(x - from.x, y - from.y) || 1 : 1;
-      const [ux, uy] = flies ? [(from.x - x) / far, (from.y - y) / far] : [0, -1]; // the way its tongues go
-      for (const { colour, thick, off, high, seed, late } of tongues) {
-        const age = Math.max(0, s - late), up = flies ? 0.5 + 0.25 * Math.sin(t * 0.05 + seed) : Math.min(1, 0.35 + age / 80) * Math.min(1, Math.max(0, (lives - late - age) / (lives * 0.55))) * (0.86 + 0.16 * Math.sin(t * 0.04 + seed * 3));
-        const long = high * up, side = flies ? off * 0.42 : off;
-        if (long < 6) continue;
-        const node = (q: number): [number, number] => {
-          const sway = Math.sin(q * 4.2 - t * 0.021 + seed) * 11 * size * q, across = side * (1 - q * 0.75) + sway, along = long * q - (flies ? 14 : 26) * size;
-          return [ox - uy * across + ux * along, oy + ux * across + uy * along];
+      const flies = t < comes, part = flies ? (t / comes) ** 1.8 : 1, s = t - comes, far = from ? Math.hypot(x - from.x, y - from.y) || 1 : 1;
+      const [ox, oy] = from ? [from.x + (x - from.x) * part, from.y + (y - from.y) * part] : [x, y], [ux, uy] = from && flies ? [(from.x - x) / far, (from.y - y) / far] : [0, -1]; // the way its tongues go
+      for (const { colour, lit, off, high, foot, thick, seed, late } of tongues) {
+        const age = Math.max(0, s - late), licks = 0.88 + 0.14 * Math.sin(t * 0.035 + seed * 3), up = flies ? 0.62 * licks : Math.min(1, 0.45 + age / 70) * Math.min(1, Math.max(0, (lives - late - age) / (lives * 0.5))) * licks, long = high * up;
+        if (long < 8) continue;
+        const side = flies ? off * 0.45 : off, broads = thick * Math.min(1, 0.35 + up * 0.75), node = (q: number, across: number): [number, number] => {
+          const a = side * (1 - q * 0.42) + Math.sin(q * 5.2 - t * 0.022 + seed) * 17 * size * q ** 1.3 + across, along = (long + foot) * q - foot - (flies ? 10 : 0) * size;
+          return [ox - uy * a + ux * along, oy + ux * a + uy * along];
         };
-        // Thick at its foot, a thread at its tip.
-        for (const [ink, more] of [[INK, 4.5], [colour, 0]] as const) for (const [to, wide] of [[1, 0.42], [0.72, 0.78], [0.42, 1.15]] as const) {
-          c.beginPath();
-          for (let i = 0; i <= NODES; i++) c.lineTo(...node((i / NODES) * to));
-          c.strokeStyle = ink;
-          c.lineWidth = thick * size * wide + more;
-          c.stroke();
-        }
+        // A leaf: round at its foot, drawn out to a thread at its tip.
+        const half = (q: number) => broads * (1 - q) ** 0.85 * (0.5 + 1.9 * q);
+        c.beginPath();
+        for (let i = 0; i <= NODES; i++) c.lineTo(...node(i / NODES, -half(i / NODES)));
+        for (let i = NODES; i >= 0; i--) c.lineTo(...node(i / NODES, half(i / NODES)));
+        c.closePath();
+        c.strokeStyle = INK;
+        c.lineWidth = 4.4;
+        c.stroke();
+        c.fillStyle = colour;
+        c.fill();
+        // One stitch of a lighter wool along it.
+        c.beginPath();
+        for (let i = 1; i < NODES; i++) c.lineTo(...node(i / NODES, -half(i / NODES) * 0.3));
+        c.strokeStyle = lit;
+        c.lineWidth = 2.6 * size;
+        c.stroke();
       }
     },
   };
   const sparks = Array.from({ length: Math.round(9 + size * 9) }, (): Bit => {
-    const vx = (Math.random() - 0.5) * 460 * size, vy = -(180 + 420 * Math.random()) * size, colour = ['#f6cf62', '#f0973c', '#e8655f'][Math.floor(Math.random() * 3)], big = 2.4 + 2.6 * Math.random(), ox = (Math.random() - 0.5) * broad;
+    const vx = (Math.random() - 0.5) * 460 * size, vy = -(180 + 420 * Math.random()) * size, colour = ['#f6cf62', '#f0973c', '#e8655f'][Math.floor(Math.random() * 3)], big = 2.4 + 2.6 * Math.random(), ox = (Math.random() - 0.5) * 1.6 * broad;
     return {
-      after: lands + Math.random() * 120, lives: 420 + 380 * Math.random(),
+      after: lands + Math.random() * 120, lives: 420 + 380 * Math.random(), over: true,
       draw(c, t, left) {
         const [dx, dy] = thrown(t / 1000, vx, vy, -60), px = x + ox + dx + Math.sin(t * 0.012 + vx) * 7, py = y + dy;
         c.globalAlpha = Math.min(1, left * 2.4);

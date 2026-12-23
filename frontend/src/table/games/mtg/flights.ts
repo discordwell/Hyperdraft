@@ -19,7 +19,9 @@ export function stripOf(face: HTMLElement, by: string): HTMLElement {
   strip.className = 'ty-item';
   strip.dataset.by = by;
   strip.dataset.next = '';
-  strip.append(copyOf(face));
+  const copy = copyOf(face);
+  for (const picture of copy.querySelectorAll<HTMLElement>('canvas')) picture.style.width = picture.style.height = '100%'; // the strip may be larger than it lay there
+  strip.append(copy);
   return strip;
 }
 /** Where a card is in this moment: held up to be read, let go of over the table, or lying in the hand. To be asked before the page is drawn anew. */

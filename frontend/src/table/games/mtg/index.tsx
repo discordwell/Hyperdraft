@@ -50,7 +50,7 @@ export default defineGame<MagicBoard>({
   // A creature is woven, a land opens, and who is struck down comes undone, before your turn is called.
   leaves: ({ kind, board }, before) => {
     const stand = (b: MagicBoard) => [...b.you.creatures, ...b.foe.creatures], now = stand(board);
-    return kind === 'land' ? 0.3 : kind !== 'resolve' ? 0 : stand(before).some((id) => !now.includes(id)) ? 0.5 : 0.38;
+    return kind === 'land' ? 0.3 : kind !== 'resolve' ? 0 : stand(before).some((id) => !now.includes(id)) ? 0.62 : 0.38;
   },
   Board: Table,
   Face,

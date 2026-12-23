@@ -74,7 +74,7 @@ const SPELLS: Record<string, Shown> = { burn: 'fire', kill: 'drain', counter: 's
 export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: number } }[] }) {
   const { table, el, card, board } = usePlay<MagicBoard>();
   const { beat, beatMs, step, lookingBack } = table, own = useRef<HTMLDivElement>(null), sheet = useRef<HTMLCanvasElement>(null), [drawn, setDrawn] = useState<Drawn[]>([]), count = useRef(0);
-  const before = useRef<{ stack: MagicBoard['stack']; places: Map<string, { x: number; y: number }>; cards: Map<string, HTMLElement> } | null>(null);
+  const before = useRef<{ stack: MagicBoard['stack']; places: Map<string, { x: number; y: number; w: number; h: number }>; cards: Map<string, HTMLElement> } | null>(null);
   const bits = useRef<Bits | null>(null), there = useRef({ at: 0, from: null as number | null }); // when the last spell is where it goes; one that sweeps the cloth goes over it from there
   const stands0 = useRef<string[]>([]), flown = useRef<{ card: HTMLElement; to: { x: number; y: number }; pile: DOMRect | undefined; cut: HTMLElement | null; at: number } | null>(null);
   useEffect(() => {
@@ -86,12 +86,12 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     const home = own.current?.parentElement?.getBoundingClientRect(), r = el(`thing:${id}`)?.getBoundingClientRect();
     return home && r?.width ? { x: r.left + r.width / 2 - home.left, y: r.top + r.height * 0.42 - home.top, w: r.width, h: r.height } : null;
   };
+  const burns = (d: Omit<Drawn, 'key'>, high: number, wide?: number) => bits.current?.add(blaze({ x: d.x, y: d.y + high * 0.54, size: high / 104, wide, lands: d.late, from: d.flew && (d.dx || d.dy) ? { x: d.x + d.dx, y: d.y + d.dy } : undefined, flew: d.flew }));
   const draw = (some: Omit<Drawn, 'key'>[]) => {
     if (!some.length) return;
     const fresh = some.map((d) => ({ ...d, key: ++count.current }));
     setDrawn((now) => [...now, ...fresh]);
     setTimeout(() => setDrawn((now) => now.filter((d) => !fresh.includes(d))), LASTS + Math.max(...some.map((d) => d.late)));
-    bits.current?.add(some.flatMap((d) => (d.mark === 'fire' ? blaze({ x: d.x, y: d.y + 34 * d.size, size: d.size, lands: d.late, ...((d.dx || d.dy) && d.flew ? { from: { x: d.x + d.dx, y: d.y + d.dy }, flew: d.flew } : {}) }) : [])));
   };
 
   useLayoutEffect(() => {
@@ -127,6 +127,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
       bits.current?.add(burst(wool, { x: b.x, y: b.y, ...(whom && { dx, dy }), n: last && !whom ? 64 : Math.min(34, 4 + n * (whom ? 2.6 : 3.4) + (dies ? 10 : 0)), speed: last && !whom ? 1150 : 280 + Math.min(620, n * 80), colours: cloth, after: felt - 15, size: (whom ? 0.8 : 1) + Math.min(0.5, n * 0.06) }));
     }
     if (still() || !table) return draw(out);
+    for (const one of out) if (one.mark === 'fire') burns(one, 120 * one.size);
     const [first] = hits, a = box(first[0]), b = box(first[1]), most = last ? 14 : Math.max(...hits.map(([, to, n]) => (card(to) ? n * 0.55 + (dying.has(to) ? 2 : 0) : n)));
     if (a && b && most >= 1.5) jolts(table.querySelectorAll<HTMLElement>('.ty-woven, .ty-plates'), b.x - a.x, b.y - a.y, most, felt);
     const mine = hits.filter(([, to]) => to === board.you.id).reduce((sum, [, , n]) => sum + n, 0);
@@ -143,7 +144,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     if (step?.kind !== 'resolve' || !was || !top || !table || !home || lookingBack) return;
     const { does, n } = doesOf(top, top.card ? card(top.card) : undefined), mark = SPELLS[does] ?? null, much = Number(n) || 2, { wind, lands, felt } = SPELL, now = performance.now();
     const pan = (x: number) => (x / (home.width || 1)) * 1.2 - 0.6, all = table.querySelectorAll<HTMLElement>('.ty-woven, .ty-plates');
-    const falls = mark ? top.targets.flatMap((t) => { const at = box(t) ?? was.places.get(t); return at ? [{ t, x: at.x, y: at.y + (t === board.you.id || t === board.foe.id ? 90 * (home.width < 700 ? 0.5 : 1) : 0) /* under the number */ }] : []; }) : [];
+    const falls = mark ? top.targets.flatMap((t) => { const at = box(t) ?? was.places.get(t); return !at ? [] : t === board.you.id || t === board.foe.id ? [{ t, x: at.x, y: at.y + at.h * 0.28 /* under the number */, w: at.w * 0.8, h: at.h * 0.4 }] : [{ t, ...at }]; }) : [];
     const stand = new Set((['you', 'foe'] as const).flatMap((who) => [...board[who].creatures, ...board[who].others])), fell = top.targets.length ? [] : stands0.current.filter((id) => !stand.has(id));
     const from = was.cards.get(top.id), pile = top.kind === 'spell' ? el(`zone:${top.by}.graveyard`)?.getBoundingClientRect() : undefined;
 
@@ -160,15 +161,17 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
       return;
     }
     if (!falls.length) return;
-    const burns = does === 'burn', hard = burns || does === 'kill' || does === 'counter', first = falls[0], quick = hard ? lands : 0; // what helps, and what goes home, needs no blow
+    const burn = does === 'burn', hard = burn || does === 'kill' || does === 'counter', first = falls[0], quick = hard ? lands : 0; // what helps, and what goes home, needs no blow
     // What a creature of theirs or yours does by itself comes out of it.
     const comes = !from && top.card ? was.places.get(top.card) ?? null : null;
     if (from && hard) flown.current = { card: from, to: { x: first.x + home.left, y: first.y + home.top }, pile, cut: does === 'counter' ? was.cards.get(first.t) ?? null : null, at: now };
     if (hard) say('swing', { after: Math.max(0, wind - 20) / 1000 });
-    say(burns ? 'burn' : does === 'grow' ? 'grow' : does === 'back' ? 'pull' : does === 'kill' ? 'slay' : 'snip', { pan: pan(first.x), after: Math.max(0, quick - (does === 'counter' ? 80 : 0)) / 1000, gain: burns ? Math.min(3, much * 0.6 - 1.5) : 0 });
+    say(burn ? 'burn' : does === 'grow' ? 'grow' : does === 'back' ? 'pull' : does === 'kill' ? 'slay' : 'snip', { pan: pan(first.x), after: Math.max(0, quick - (does === 'counter' ? 80 : 0)) / 1000, gain: burn ? Math.min(3, much * 0.6 - 1.5) : 0 });
     there.current = { at: now + (hard ? felt : 60), from: null };
-    draw(falls.map(({ t, x, y }) => ({ mark: mark!, x, y, dx: comes && burns ? comes.x - x : 0, dy: comes && burns ? comes.y - y : 0, n: burns && card(t) ? Number(n) || null : null, size: burns ? 1 + Math.min(0.5, much * 0.08) : 1.1, late: quick, flew: comes && burns ? lands - wind : 0 })));
+    const marks = falls.map(({ t, x, y, w, h }) => ({ w, h, mark: mark!, x, y, dx: comes && burn ? comes.x - x : 0, dy: comes && burn ? comes.y - y : 0, n: burn && card(t) ? Number(n) || null : null, size: burn ? 1 + Math.min(0.5, much * 0.08) : 1.1, late: quick, flew: comes && burn ? lands - wind : 0 }));
+    draw(marks);
     if (still()) return;
+    if (burn) for (const one of marks) burns(one, one.h * (0.94 + Math.min(0.3, much * 0.04)), one.w * 0.42);
     for (const { t, x, y } of falls) {
       const struck = el(`thing:${t}`), body = struck?.querySelector<HTMLElement>('.ty-lift, .ty-pole'), at = was.places.get(top.id) ?? comes, blown = at && Math.hypot(x - at.x, y - at.y) > 90 ? { dx: x - at.x, dy: y - at.y } : { dx: 0.2, dy: 1 };
       if (does === 'grow') {
@@ -178,10 +181,10 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
       }
       if (hard) {
         flares(body, lands, felt, 1.9);
-        gives(body, blown.dx, blown.dy, burns ? much : 3, { after: felt, grow: Number(struck?.style.getPropertyValue('--k')) || 1 });
-        if (much >= 3 || does === 'kill') jolts(all, blown.dx, blown.dy, burns ? much : 3, felt);
+        gives(body, blown.dx, blown.dy, burn ? much : 3, { after: felt, grow: Number(struck?.style.getPropertyValue('--k')) || 1 });
+        if (much >= 3 || does === 'kill') jolts(all, blown.dx, blown.dy, burn ? much : 3, felt);
       }
-      bits.current?.add(burst(wool, { x, y, ...(hard && blown), n: burns ? 6 + much * 3 : 14, speed: 300 + much * 50, colours: burns ? ['#e8655f', '#f0c35c', '#f3e8cc'] : ['#f3e8cc', '#dcb25c', '#b0232f'], after: hard ? felt - 15 : 60 }));
+      bits.current?.add(burst(wool, { x, y, ...(hard && blown), n: burn ? 6 + much * 3 : 14, speed: 300 + much * 50, colours: burn ? ['#e8655f', '#f0c35c', '#f3e8cc'] : ['#f3e8cc', '#dcb25c', '#b0232f'], after: hard ? felt - 15 : 60 }));
     }
     // One step, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps

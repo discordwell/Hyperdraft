@@ -137,7 +137,7 @@ const readAs = (game: Pick<GameModule, 'about'>, id: string, board: Board): stri
 
 type Reader<B extends Board> = Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies' | 'leaves'>;
 
-/** Their last deed took something of yours, or what it brought is still coming down on the table: that is seen before your turn is
+/** Their last deed took something of yours, or what it brought is still coming down on the table: that is seen before a turn is
  * called. Steps in which nothing can be seen (a fight that nobody begins) may lie between the two. */
 function restsIn<B extends Board>(steps: readonly Step<B>[], n: number, game: Reader<B>): number {
   for (let i = n - 1; i > 0 && steps[i].by !== 'you'; i--) {
@@ -206,7 +206,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const faster = again(alike) * tempo(to.waited, f);
   const quiet = !inside.length && !own && f === Unseen;
   const bare = !inside.length && step.source === null && step.placement === null && !step.targets.length;
-  const before = quiet ? 0 : was === undefined ? TURNS : was === null ? AFTER_BEATS : LEFT[was] * (was === OnYou ? 1 : faster);
+  const before = Math.max(step.kind === 'turn' ? restsIn(steps, n, game) : 0, quiet ? 0 : was === undefined ? TURNS : was === null ? AFTER_BEATS : LEFT[was] * (was === OnYou ? 1 : faster));
   const shown = own && !inside.some((b) => b.beat.down) ? all : 0; // it is still up while its beats go by
   const stands = own?.fresh ? Math.max(reads * 0.6, reads - shown * 0.5)
     : own ? (own.glance ? GLANCE : KNOWN) * faster

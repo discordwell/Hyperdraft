@@ -268,9 +268,10 @@
 .ty[data-striking] .ty-lift > canvas { transition-duration: .1s; }
 /* Whoever is gone comes off the cloth thread by thread (Blow.tsx): the frame's own grey end stays away. */
 .t-moving > .ty-fig[data-gone=dies] { filter: none !important; opacity: 1 !important; scale: 1 !important; }
-.t-moving > .ty-item .ty-nth { display: none; }
+.t-moving > .ty-item :is(.ty-nth, .ty-bead) { display: none; }
 .t-moving > .ty-fig[data-unravels=on] .ty-on { visibility: hidden; }
-.t-moving > .ty-fig[data-unravels=on] .ty-off { opacity: 0 !important; transition: opacity .34s .12s; }
+.t-moving > .ty-fig[data-unravels=on] .ty-off { opacity: 0 !important; transition: opacity .16s; }
+.t-moving > .ty-fig .ty-lift { filter: none; }
 .t-moving > .ty-fig[data-unravels=on] :is(.ty-tuft, .ty-cloud, .ty-worn) { opacity: 0; transition: opacity .3s; }
 @keyframes ty-in { from { opacity: 0; scale: .4; } }
 
