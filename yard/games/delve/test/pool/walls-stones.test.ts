@@ -138,22 +138,22 @@ const THREE: Fight = { on: "fx_three" };
 
 describe("the faces at stone", () => {
   it.each([
-    ["foot", "Stays on its block. Hit the front foe once, for 5 for each Cairn standing on the course. It counts as a Cairn. As you lay it, the course gains a block and each turn's draw a card. Width 1."],
-    ["standing", "Stays on its block. Guard 5. Half your Guard stays to your next turn. It counts as a Cairn. Width 1."],
-    ["counting", "Stays on its block. It counts the cards you lay to its right: every fourth fires twice. It counts as a Cairn. Width 1."],
-    ["throughstone", "Wall 10, +5 each fire. It counts as a Cairn. At 0 health it breaks. Width 1."],
-    ["claimcairn", "Stays on its block. At every Work it digs 2 ore from the seam, even with the face covered. It counts as a Cairn. Width 1."],
-    ["turf", "Wall 5, +5 each fire. At 0 health it lies flat. When a card beside it hits, it hits the front foe for its health and loses half of it. Width 1."],
-    ["hurdle", "Wall 7, +5 each fire. A foe that hits it gains 1 Blinded. At 0 health it breaks. When a card beside it hits, it hits the front foe for its health and loses half of it. Width 1."],
-    ["staggered", "From left to right, each wall after the first gains the health of the wall before it, and 5 more. Width 1."],
-    ["buttress", "Stays on its block. Each hit a wall to its right takes hits that foe back for 10. Width 1."],
-    ["gatepost", "Stays on its block. Walls to its right gain 2 health at each Work and meet every hit: none batters them or reaches past them. Width 1."],
-    ["getbehind", "Guard 5. Until your next turn, every hit meets your walls before your Guard, even one that reaches past walls. The Guard you have left then hits the front foe. Width 1."],
-    ["rebuild", "Stays on its block. Each Work it throws the wall just left of it at the front foe, for its health. Walls and Cairns thrown or broken are back in hand next turn, a tier higher this fight. Width 1."],
-    ["niche", "The walls beside it hold a light for as long as they stand, and each gains 5 health for each light lit. Width 1."],
-    ["digin", "Guard 2, then your Guard doubles. Width 1."],
-    ["counterweight", "Guard 5. Hit the front foe for as much Guard as you have, and that Guard is spent. Width 1."],
-    ["door", "Guard 5 for each foe standing. What your noise woke comes in a turn later, but only once. Width 1."],
+    ["foot", "Stays. Cairn. Hit the front foe for 5 per Cairn. When laid: +1 block, +1 card each turn."],
+    ["standing", "Stays. Cairn. Guard 5. Half your Guard lasts to your next turn."],
+    ["counting", "Stays. Cairn. Every fourth card you lay to its right fires twice."],
+    ["throughstone", "Wall 10, +5 each fire. Cairn."],
+    ["claimcairn", "Stays. Cairn. Dig 2 ore from the seam, even with its face covered."],
+    ["turf", "Wall 5, +5 each fire. Lies flat. Joins a hit beside it, losing half."],
+    ["hurdle", "Wall 7, +5 each fire. A foe that hits it gains 1 Blinded. Joins a hit beside it, losing half."],
+    ["staggered", "Each wall after the first gains the health of the one before it, and 5 more."],
+    ["buttress", "Stays. Each hit on a wall to its right hits back for 10."],
+    ["gatepost", "Stays. Walls to its right gain 2 health each Work. No hit batters them or reaches past them."],
+    ["getbehind", "Guard 5. Until your next turn, every hit meets your walls before your Guard, even one that reaches past walls. The Guard you have left then hits the front foe."],
+    ["rebuild", "Stays. Throw the wall just left at the front foe. Fallen walls and Cairns return next turn, a tier higher."],
+    ["niche", "Walls beside it hold a light while they stand, and gain 5 health per light."],
+    ["digin", "Guard 2, then your Guard doubles."],
+    ["counterweight", "Guard 5. Hit the front foe for all your Guard, which is spent."],
+    ["door", "Guard 5 per foe. What your noise woke comes in a turn later, once."],
   ] as const)("%s", (key, face) => {
     expect(words(key)).toBe(face);
     for (const t of TIERS) expect(words(key, t).split(/\s+/).length, `${key} at ${t}`).toBeLessThanOrEqual(40);
@@ -161,7 +161,7 @@ describe("the faces at stone", () => {
 
   it("Dovetail Gauge says a wall is a Cairn on the wall's own face", () => {
     expect(pack.content.relics[keepsakeId("dovetail") as never]!.says).toBe("Every wall counts as a Cairn too.");
-    expect(words("wall", 1, ["dovetail"])).toBe("Wall 10, +5 each fire. It counts as a Cairn. At 0 health it breaks. Width 1.");
+    expect(words("wall", 1, ["dovetail"])).toBe("Wall 10, +5 each fire. Cairn.");
     expect(words("throughstone", 1, ["dovetail"])).toBe(words("throughstone"));
   });
 });
@@ -280,7 +280,7 @@ describe("Through-Stone and Claim Cairn", () => {
   });
 });
 
-/** Walls on blocks 0, 1 and 2, and a Fold after them: under it every wall hits the front foe for what cards give it. */
+/** Walls on blocks 0, 1 and 2. */
 const WALLS: readonly Put[] = [wall(0, 10), wall(1, 20), wall(2, 30)];
 const gains = (b: Board, was: readonly Put[]): number => was.reduce((a, [, at, x]) => a + (b.health(at)! - x!.health!), 0);
 
@@ -302,28 +302,29 @@ describe("Staggered Stones", () => {
   });
 });
 
-describe("with Raise the Fold standing, every wall hits the front foe for all a card gives it, and for none of its own gain", () => {
+// 2026-12-23: under a Fold a wall hits for the card laid to its right, and for no health it gains (it hit for all a card gave it).
+describe("with Raise the Fold standing, a wall hits for none of the health a card gives it", () => {
   const FOLD: Put = ["fold", 3, { health: 40 }];
   const ALL = [...WALLS, FOLD];
-  type Case = { readonly name: string; readonly row: readonly Put[]; readonly standing?: readonly Put[] };
+  type Case = { readonly name: string; readonly row: readonly Put[]; readonly standing?: readonly Put[]; /** What the wall to the card's left hits for. */ readonly hits?: number };
   const CASES: readonly Case[] = [
     { name: "staggered", row: [["staggered", 5]] },
     { name: "raisecourse", row: [["raisecourse", 5]] },
     { name: "gatepost laid before them", row: [["gatepost", 0]], standing: [wall(1, 10), wall(2, 20), FOLD] },
-    { name: "niche between them, a light lit", row: [["niche", 1]], standing: [wall(0, 10), wall(2, 20), FOLD, ["waymark", 6]] },
+    { name: "niche between them, a light lit", row: [["niche", 1]], standing: [wall(0, 10), wall(2, 20), FOLD, ["waymark", 6]], hits: 3 * M(1) },
     { name: "counting stones, the fourth a Raise a Course", row: [["raisecourse", 5]], standing: [...WALLS, FOLD, ["counting", 4, { n: 3 }]] },
   ];
-  it.each(CASES)("$name", ({ row, standing = ALL }) => {
+  it.each(CASES)("$name", ({ row, standing = ALL, hits = 0 }) => {
     const lift = (t: number) => press(row.map(([k, at], i): Put => [k, at, { tier: i === row.length - 1 ? t : 1 }]), { standing });
     for (const t of TIERS) {
       const b = lift(t);
       const walls = standing.filter(([k]) => k === "wall" || k === "fold");
-      expect([t, b.hurt[0]]).toEqual([t, gains(b, walls) - walls.length * M(1)]);
-      expect(b.hurt[0]).toBeGreaterThan(0);
+      expect([t, b.hurt[0]]).toEqual([t, hits]);
+      expect(gains(b, walls)).toBeGreaterThan(walls.length * M(1));
     }
   });
-  it("a Buttress laid apart from them gives them nothing, so they hit for nothing", () => {
-    expect(press([["buttress", 5]], { standing: ALL }).hurt[0]).toBe(0);
+  it("a card laid apart from them has none hit, and one laid to the Fold's right has the Fold hit", () => {
+    expect([press([["buttress", 5]], { standing: ALL }).hurt[0], press([["buttress", 4]], { standing: ALL }).hurt[0]]).toEqual([0, 6 * M(1)]);
   });
   it("Topple throws every wall but the Fold, and Rebuild brings each back once", () => {
     const b = press([["topple", 5]], { standing: [...ALL, ["rebuild", 6]] });

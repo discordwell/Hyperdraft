@@ -38,7 +38,7 @@ export const strandAtMyDoor: Fight = {
     id: CASE, name: "Strand at My Door", act: 3, tier: "normal", street: false,
     mech: says("Attack, or tell him nothing, and he closes a cuff. Two, and you sleep in a cell.", "No Attacks. Talk to him."),
     place: { plate: "bg/case/the_bailiff_calls", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: STRAND }, says: "Make it easy on both of us, Augie." },
+    opening: null,
     people: [],
     enemies: [slot(STRAND)],
     waves: [],
@@ -60,7 +60,7 @@ export const strandAtMyDoor: Fight = {
   leads: [
     {
       def: { id: leadId("a3_64_strand_at_my_door"), act: 3, kind: "pool", title: "Strand at My Door", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [...EXHIBITS] },
-      says: "There's a policeman on your stairs with his hat off, Mr. Sloane. Knock him down, and there'll be one everywhere you go.",
+      says: "There's a policeman on your stairs with a warrant. Knock him down, and there'll be one everywhere you go.",
       by: "bust/super",
       story: { channel: "door", circles: ["flats", "precinct"] },
     },
@@ -68,10 +68,8 @@ export const strandAtMyDoor: Fight = {
   spot: { district: "flats", spot: [0.12, 0.44] },
   story: {
     speaker: "bust/strand", knows: ["precinct"],
-    cracked: ["I turned round. I wish you'd let me not."],
-    swap: [{ when: [{ cond: "flag", flag: STRAND_DOWN, set: true }], then: { cracked: ["That's a policeman you've got on your floor, Augie."] } }],
-    passed: ["That's a policeman you've got on your floor, Augie."],
-    unpaid: ["You slept like a child, Augie. Go home."],
+    cracked: [],
+    swap: [{ when: [{ cond: "flag", flag: STRAND_DOWN, set: true }], then: { cracked: [] } }],
     hands: {},
   },
 };

@@ -5,10 +5,11 @@
 //            takes every trap's gift, and takes what the build wants.
 
 import { book, tongue } from "../content/index.ts";
-import { ahead, stopOf } from "../rules/chart.ts";
-import { loose } from "../rules/dice.ts";
-import { asked, berthsOf, lookOf, rulesOf } from "../rules/reckon.ts";
-import type { Act, Ask, Rank, RunState, Stop, Use } from "../rules/types.ts";
+import { ahead, stopOf } from "../../../packages/run/src/parts/rows.ts";
+import { loose } from "../../../packages/run/src/dice.ts";
+import { asked, restsOf, lookOf, rulesOf } from "../../../packages/run/src/reckon.ts";
+import type { Rank, Use } from "../../../packages/run/src/types.ts";
+import type { Act, Ask, RunState, Stop } from "../content/types.ts";
 
 export type Habits = "careful" | "owner";
 
@@ -37,7 +38,7 @@ function wayOn(s: RunState, habits: Habits): Stop {
   const late = (4 - s.act) / 3;
   const bold = habits === "owner";
   const hard = bold ? open.find((x) => x.kind === "hard") : undefined;
-  if (hard && s.hull >= s.hullMax * GOES_ROUND) return hard;
+  if (hard && s.health >= s.healthMax * GOES_ROUND) return hard;
   if (hard && open.length > 1) open = open.filter((x) => x !== hard);
   const weigh = (stop: Stop, hull: number, gold: number): number => {
     let worth = 0;
@@ -53,15 +54,15 @@ function wayOn(s: RunState, habits: Habits): Stop {
     } else if (kind === "shop") {
       worth += Math.min(gold, 240) * GOLD * 0.75;
       gold = Math.max(0, gold - 200);
-    } else if (kind === "dock") {
-      const mend = Math.min(s.hullMax - hull, s.hullMax * 0.3);
-      worth += Math.max(mend * (hull < s.hullMax * 0.5 ? 1.6 : 1), 16);
+    } else if (kind === "rest") {
+      const mend = Math.min(s.healthMax - hull, s.healthMax * 0.3);
+      worth += Math.max(mend * (hull < s.healthMax * 0.5 ? 1.6 : 1), 16);
       if (mend > 16) hull += mend;
     } else if (kind === "unknown") worth += 14;
     else if (kind === "boss") return worth - Math.max(0, (COST.boss[act] as number) * BAD - hull) * (bold ? 0 : 3);
     return worth + Math.max(...stop.next.map((id) => weigh(stopOf(s.chart, id), hull, gold)));
   };
-  return best(open, (stop) => weigh(stop, s.hull, s.gold));
+  return best(open, (stop) => weigh(stop, s.health, s.gold));
 }
 
 // ---------------------------------------------------------------------------
@@ -83,7 +84,7 @@ export function buildHeld(s: RunState): string | null {
 const fancy = (s: RunState, id: string): number => (loose(s.dice.seed ^ [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) | 0, 7))() * 2 - 1) * GUESS;
 
 function cardGain(s: RunState, id: string, level: number, habits: Habits): number {
-  const at = lookOf(s);
+  const at = lookOf(book, s);
   const mean = s.deck.reduce((n, c) => n + tongue.cardWorth(c.id, c.level, at), 0) / s.deck.length;
   const wanted = habits === "owner" && drafted(id) ? fancy(s, id) + (buildOf(id) === buildHeld(s) ? BUILD : 0) : 0;
   return (tongue.cardWorth(id, level, at) + wanted - mean - s.deck.length * 0.06) * 3;
@@ -94,7 +95,7 @@ const removeGain = (s: RunState): number => Math.max(...s.deck.map((c) => -cardG
 
 /** The deck's card to say a verb on. */
 function cardFor(s: RunState, ask: Extract<Ask, { ask: "pick" }>, uids: readonly string[], habits: Habits): string {
-  const at = lookOf(s);
+  const at = lookOf(book, s);
   const build = habits === "owner" ? buildHeld(s) : null;
   const worth = (uid: string, up = 0): number => {
     const c = s.deck.find((x) => x.uid === uid) as RunState["deck"][number];
@@ -109,7 +110,7 @@ function cardFor(s: RunState, ask: Extract<Ask, { ask: "pick" }>, uids: readonly
 // Every page but a fight's.
 
 export function choose(s: RunState, acts: readonly Act[], habits: Habits): string {
-  const at = lookOf(s);
+  const at = lookOf(book, s);
   const owner = habits === "owner";
   const souvenir = (id: string): number => tongue.artifactWorth(id, at) + (owner ? 3 * fancy(s, id) : 0);
   const [ask] = s.asks;
@@ -124,24 +125,24 @@ export function choose(s: RunState, acts: readonly Act[], habits: Habits): strin
   if (ask) return `pick:${cardFor(s, ask, acts.flatMap((a) => (a.do === "pick" ? [a.uid] : [])), habits)}`;
 
   const { place } = s;
-  if (place.at === "chart") return `sail:${wayOn(s, habits).id}`;
+  if (place.at === "chart") return `go:${wayOn(s, habits).id}`;
   if (place.at === "seam") return "on";
 
   // A shop, a dock or an event: what is worth more than it costs, the most of it first.
   const rules = rulesOf(book, s);
   // Gold is worth less the fewer shops are left to spend it in.
   const cost = (price: number): number => (asked(rules, price) * GOLD * (4 - s.act)) / 3;
-  const mends = (does: readonly Use[]): boolean => does.some((u) => u.v === "repair" || u.v === "heal");
+  const mends = (does: readonly Use[]): boolean => does.some((u) => u.v === "mend" || u.v === "heal");
   const gain = (a: Act): number => {
     if (a.do === "remove") return removeGain(s) - cost(place.at === "shop" ? (place.shelf.removal ?? 0) : 0);
     if (a.do === "buy" && place.at === "shop") {
       const ware = place.shelf[a.ware].find((w) => w.id === a.id) as { id: string; price: number; level?: number };
-      const worth = a.ware === "cards" ? cardGain(s, ware.id, ware.level ?? 0, habits) * 1.6 : a.ware === "artifacts" ? souvenir(ware.id) : tongue.worth(book.odd[ware.id]?.does ?? [], at);
+      const worth = a.ware === "cards" ? cardGain(s, ware.id, ware.level ?? 0, habits) * 1.6 : a.ware === "artifacts" ? souvenir(ware.id) : tongue.worth(book.shop.odd?.[ware.id]?.does ?? [], at);
       return worth - cost(ware.price);
     }
-    if (a.do === "berth") {
-      const does = berthsOf(book, s).find((b) => b.id === a.id)?.does ?? [];
-      return tongue.worth(does, at) + (owner && mends(does) === s.hull < s.hullMax * REPAIRS ? 200 : 0);
+    if (a.do === "rest") {
+      const does = restsOf(book, s).find((b) => b.id === a.id)?.does ?? [];
+      return tongue.worth(does, at) + (owner && mends(does) === s.health < s.healthMax * REPAIRS ? 200 : 0);
     }
     if (a.do === "choose" && place.at === "event") {
       const c = book.events[place.id]?.choices.find((x) => x.id === a.id);

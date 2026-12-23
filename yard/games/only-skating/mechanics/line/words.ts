@@ -190,7 +190,7 @@ function godTrickRules(): MechRule[] {
     { id: "line.last-rail", text: `${n.lastRail}: ride with grinds leading. Your Block lasts another turn.` },
     {
       id: "line.dead-hang",
-      text: `${n.deadHang}: ride with hand tricks leading. The closing-in hit hangs over you, not taken, and keeps doubling. All that is hanging lands on you when you ride without hand tricks leading, or land with a foe still standing. A landing that wins the fight pays none of it.`,
+      text: `${n.deadHang}: ride with hand tricks leading. The closing-in hit hangs over you, not taken, and keeps doubling. All that is hanging lands on you when you ride without hand tricks leading, when you land with a foe still standing, and when it is more than your health. A landing that wins the fight pays none of it.`,
     },
     { id: "line.four-under", text: `${n.fourUnder}: ride with flips leading. Nothing comes off the bar that turn.` },
   ];

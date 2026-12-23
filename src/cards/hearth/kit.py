@@ -7,7 +7,7 @@ from src.engine.hearthstone_core import (CARDS, HERO, KEYWORDS, MINION, POWER, S
                                          register)
 
 __all__ = ["CARDS", "Game", "Minion", "Option", "hero", "minion", "power", "spell", "token", "trap", "weapon", "foes",
-           "foe_hero", "own_hero", "stones", "chained"]
+           "foe_hero", "own_hero", "stones", "chained", "to_ashes"]
 
 
 def _kw(words: str) -> int:
@@ -73,6 +73,15 @@ def own_hero(g: Game, me: int) -> int:
 def stones(g: Game, me: int, test: Callable = lambda card: True) -> list:
     """The cards in ``me``'s hearth that pass ``test``."""
     return [s.card for s in g.sides[me].hearth if test(s.card)]
+
+
+def to_ashes(g: Game, me: int, m: Minion) -> None:
+    """The minion that died becomes a stone in ``me``'s hearth."""
+    s = g.sides[me]
+    card = next((c for c in s.grave if c.id == m.id), None)
+    if card is not None:
+        s.grave.remove(card)
+        g.burn(me, card, ember=False)
 
 
 def chained(g: Game, me: int) -> bool:

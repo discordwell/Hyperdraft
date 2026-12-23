@@ -29,12 +29,15 @@ const NAMED = [
   "harness",
   "packages/lock",
   "packages/tmp",
+  "packages/run",
   "packages/lint",
   "tools/audio",
   "packages/shell",
   "harness/scaffold/client",
   "harness/scaffold/client/test",
   "harness/starter",
+  "harness/ground",
+  "harness/ground/client",
   "packages/shell/test/bench",
 ];
 

@@ -4,11 +4,13 @@
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Board, Fish } from "./board.ts";
 import type { Measure, Pt } from "./measure.ts";
-import { along, clamp, lerp, letter, lifeBox } from "./measure.ts";
+import { along, clamp, lerp, letter, lifeBox, smooth } from "./measure.ts";
 import type { Rest } from "./stand.ts";
 import { placeOn } from "./saddle.ts";
 import type { Tip } from "./cast.ts";
 import { jawsOf } from "./boss.ts";
+import type { RingAt } from "./holdfast.ts";
+import { MIDDLE, ringAt } from "./holdfast.ts";
 import { bellyOf, tipOf } from "./skin-own.ts";
 import { atItsSide, crowded, fishSize, lies, struckAt } from "./stand.ts";
 import type { Scene } from "./scene.ts";
@@ -17,6 +19,8 @@ export type Pin = Pt & { readonly rot?: number; readonly fade?: number; readonly
 /** A figure as its number needs to know it. */
 type Body = Pt & { readonly w: number; readonly h: number; readonly beside: number; readonly lie: number; readonly fade: number; readonly up: number; /** It is a guest still on a back: its numbers are its host's. */ readonly rides?: boolean };
 
+/** The number of a squeeze stands on the front of the ring that makes it. */
+const numberAt = (at: RingAt): Pt => ({ x: at.x, y: at.y + at.r * at.deep + 4 });
 /** Where Auntie Glim's lamp hangs, before she is first drawn. */
 const lampAt = (h: Body): Pt => ({ x: h.x - h.w * 0.36, y: h.y - h.h * 0.36 });
 
@@ -32,7 +36,7 @@ function plateOf(c: Body, hers: boolean, m: Measure): Pin {
   return { x: lerp(c.x + (hers ? 0 : 6), side, b), y: Math.min(lerp(c.y + under, c.y, b), m.H - size * 0.73 - 3), fade: c.fade, z: c.up > 0.5 ? 1 : 0 };
 }
 
-function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (host: Fish, i: number) => Pt | null, run: (id: number) => Pt | null, tip: (h: Body) => Pt, belly: (h: Body) => Tip, lamp: (h: Body) => Pt): ReadonlyMap<string, Pin> {
+function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (host: Fish, i: number) => Pt | null, run: (id: number, plates: readonly Pt[]) => Pt | null, tip: (h: Body) => Pt, belly: (h: Body) => Tip, lamp: (h: Body) => Pt, coil: (M: Body) => Pt): ReadonlyMap<string, Pin> {
   const out = new Map<string, Pin>();
   const each = (fig: FigureId, hers: boolean): void => {
     const c = body(fig);
@@ -77,13 +81,23 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
       out.set(`meal:${x.who}`, { x: a.x + ((to.x - a.x) / d) * off, y: a.y + ((to.y - a.y) / d) * off, fade: a.fade });
     }
     // Over the end of its tail, clear of the lines that leave it.
-    if (c !== null && b.hunter.tail !== null) {
+    if (c !== null && b.hunter.tail?.by === "tail") {
       const q = tip(c);
       out.set("tip", { x: q.x + 34, y: Math.max(20, q.y - 6), fade: c.fade });
     }
   }
+  // Over the sleeve of each of hers that strikes, what it adds, clear of a plate that a phone writes beside it; and the squeeze on the ring round Maren's middle, before her.
+  if (b.hunter?.fate?.word === "clasp") {
+    for (const f of b.fish) {
+      const a = f.strike === null || f.order.kind !== "s" ? null : body(f.fig);
+      if (a !== null) out.set(`sleeve:${f.fig}`, { x: a.x + a.w * (m.phone ? 0.12 : -0.24), y: Math.max(15 / m.k, a.y - lerp(a.h, a.w, clamp(a.lie)) * 0.5 - 12 / m.k), fade: a.fade });
+    }
+    const M = body("hero");
+    if (M !== null) out.set("squeeze", { ...coil(M), fade: M.fade });
+  }
+  const blocking = b.kin.flatMap((k) => (k.holds === null ? [] : (out.get(`plate:${k.fig}`) ?? [])));
   for (const f of b.fish) {
-    const p = f.strike === null ? null : run(f.id);
+    const p = f.strike === null ? null : run(f.id, blocking);
     if (p !== null) out.set(`run:${f.id}`, p);
   }
   return out;
@@ -97,7 +111,7 @@ export function livePins(s: Scene): ReadonlyMap<string, Pin> {
       const a = s.actor(id);
       // Its numbers stand under it as big as it is drawn: on a phone one that waits is drawn bigger (stand.ts `roomy`).
       const wide = a !== undefined && s.m.phone && id.startsWith("f") ? Math.max(1, a.s) : 1;
-      return a === undefined ? null : { x: a.x, y: a.y, w: a.w * wide, h: a.h * wide, beside: a.beside, lie: a.lie, fade: a.gone ? 0 : clamp(a.fade), up: a.up, rides: a.on !== null || a.hangs !== null };
+      return a === undefined ? null : { x: a.x, y: a.y, w: a.w * wide, h: a.h * wide, beside: a.beside, lie: a.lie, fade: a.gone || s.boss.pack.fed.has(a.id) ? 0 : clamp(a.fade), up: a.up, rides: a.on !== null || a.hangs !== null };
     },
     (f, i) => {
       const g = f.riders[i]!;
@@ -106,11 +120,16 @@ export function livePins(s: Scene): ReadonlyMap<string, Pin> {
       const a = s.actor(g.fig);
       return a === undefined ? null : { x: a.x, y: a.y, fade: a.gone ? 0 : clamp(a.fade) };
     },
-    (id) => {
+    (id, plates) => {
       const r = s.runs.get(id);
       if (r !== undefined && r.way !== null && r.free) {
-        const q = along(r.way, r.way.len - 62);
-        return { x: q.x, y: q.y };
+        // Of one that loses some of itself on its way, before the first that takes from it.
+        const at = r.steps.length > 0 ? r.steps[0]!.s - 74 : r.way.len - 62;
+        const q = along(r.way, at);
+        // And before the numbers of whoever blocks close over that way, as on a phone.
+        const h = plateH(s.m);
+        const back = plates.reduce((most, p) => (Math.abs(q.x - p.x) >= h * 2.3 ? most : Math.max(most, (q.x - p.x + h * 2.3) * (1 - smooth(h, h * 1.4, Math.abs(q.y - p.y))))), 0);
+        return back === 0 ? { x: q.x, y: q.y } : along(r.way, at - back);
       }
       const rope = [...s.ropes.values()].find((x) => x.fish === id && x.on);
       const k = rope === undefined ? undefined : s.actor(`e${rope.kin}`);
@@ -120,6 +139,7 @@ export function livePins(s: Scene): ReadonlyMap<string, Pin> {
     (h) => tipOf(s, h),
     (h) => bellyOf(s, h),
     (h) => s.tip ?? lampAt(h),
+    (M) => numberAt(ringAt(s, M, MIDDLE)),
   );
 }
 
@@ -155,5 +175,6 @@ export function restPins(b: Board, m: Measure, rest: Rest): ReadonlyMap<string, 
     (h) => tipOf({ tip: null }, h),
     (h) => bellyOf({ tip: null }, h),
     lampAt,
+    (M) => ({ x: M.x + M.w * 0.02, y: M.y + M.h * 0.2 }),
   );
 }

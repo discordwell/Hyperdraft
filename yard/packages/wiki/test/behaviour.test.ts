@@ -1,11 +1,12 @@
 // Enemy sentences say what the pattern does, and the simulator holds them to it.
 
 import { describe, expect, it } from "vitest";
-import type { ActionId, EnemyId, FlagId, PatternDef } from "@yard/core";
-import { actionId, enemiesOfCase, enemyId, enemyMaxHp, stepKey, wordsOf } from "@yard/core";
+import type { ActionDef, ActionId, CaseDef, EnemyId, EnemySlot, FlagId, Game, PatternDef } from "@yard/core";
+import { actionId, caseId, enemiesOfCase, enemyId, enemyMaxHp, stepKey, wordsOf } from "@yard/core";
 import { BIG_SAL, CUFFLINK, GOON, MUGGER, RAGMAN, READ_THE_DEBTS, noir } from "@yard/content-noir";
 import type { Behaviour, Claim } from "../src/behaviour.ts";
-import { aboutPercent, describeEnemy, describePattern, foeHealth, foeOrder, healthBy, healthMet, longRunShares, movesOf, pickOdds, plainSentence, roundsOf } from "../src/behaviour.ts";
+import { aboutPercent, describeEnemy, describePattern, foeHealth, foeOrder, healthBy, healthMet, longRunShares, movesAhead, pickOdds, plainSentence } from "../src/behaviour.ts";
+import { foeMoves } from "../src/said.ts";
 import type { Sighting, Track } from "../src/simulate.ts";
 import { SEEDS, TURN_CAP, checkClaim, simulateFights } from "../src/simulate.ts";
 
@@ -134,35 +135,138 @@ describe("how a foe picks its next move, its moves named only", () => {
   });
 });
 
-// Regression (2026-12-23): Only Skating's Huntsman said his thirty moves one after another, and his Trophy Knife ten times
-// over; and ten foes' sentences failed the check, since no fight of twelve turns came to the end of such an opening.
-describe("an order that goes round with a hit that grows", () => {
-  const hit = noir.content.enemies[GOON]!.pattern.actions.find((a) => a.effect.some((op) => op.op === "attack"))!.effect;
-  /** Moves by letter: `P7` is the move P hitting for 7. */
-  const list = (xs: string) => xs.split(" ").filter((x) => x !== "");
-  const id = (x: string) => actionId(x.toLowerCase());
-  const pattern = (opener: string, round: string): PatternDef => {
-    const actions = [...new Set([...list(opener), ...list(round)])].map((x) => ({ id: id(x), name: x[0]!, effect: x.length === 1 ? [] : hit.map((op) => (op.op === "attack" ? { ...op, amount: Number(x.slice(1)) } : op)) }));
-    return { actions, opener: list(opener).map(id), then: { kind: "cycle", order: list(round).map(id) }, swaps: [] } as unknown as PatternDef;
+/** A list that is known to hold something. */
+const some = <T>(xs: readonly T[]): readonly [T, ...T[]] => xs as readonly [T, ...T[]];
+
+// Regression (the lead of Hyperdraft, 2026-12-23): a foe that a fight starts further on in its order (core `EnemySlot`:
+// `opensOn`, `skip`) was told as one that begins at the top, which Only Skating's Lord Alabaster never does.
+describe("where its fights have a foe start", () => {
+  type Slot = Pick<EnemySlot, "opensOn" | "opensWith" | "skip">;
+  const foe = enemyId("planted");
+  const [a, b, c, w] = ["a", "b", "c", "w"].map((x) => actionId(x)) as [ActionId, ActionId, ActionId, ActionId];
+  const move = (id: ActionId): ActionDef => ({ id, name: id.toUpperCase(), effect: [{ op: "attack", amount: 1, times: 1 }] });
+  const top: Slot = {};
+  /** Harrow with one more foe, whose order is A, then B, then C, and with these fights that bring it: each what it begins with, and what comes in later. */
+  const met = (...fights: readonly { readonly first: readonly Slot[]; readonly later?: readonly Slot[] }[]): Game => {
+    const base = Object.values(noir.content.cases).find((k) => k.enemies.length === 1 && k.waves.length === 0)!;
+    const was = base.enemies[0]!.enemy;
+    const slot = (s: Slot): EnemySlot => ({ enemy: foe, cast: null, ownStep: null, ...s });
+    const cases = fights.map(({ first, later = [] }, i): CaseDef => ({
+      ...(JSON.parse(JSON.stringify(base).replaceAll(`"${was}"`, `"${foe}"`)) as CaseDef),
+      id: caseId(`planted_${i}`),
+      enemies: first.map(slot),
+      waves: later.length === 0 ? [] : [{ enemies: some(later.map(slot)), turn: 2 }],
+    }));
+    const pattern: PatternDef = { actions: some([a, b, c, w].map(move)), opener: [], then: { kind: "cycle", order: [a, b, c] }, swaps: [] };
+    const planted = { ...noir.content.enemies[MUGGER]!, id: foe, pattern };
+    return { ...noir, content: { ...noir.content, enemies: { ...noir.content.enemies, [foe]: planted }, cases: { ...noir.content.cases, ...Object.fromEntries(cases.map((k) => [k.id, k])) } } };
   };
-  const says = (p: PatternDef) => describePattern(noir, p).sentences.map(plainSentence).join(" ");
+  const of = (game: Game) => game.content.enemies[foe]!;
+  const page = (game: Game): string => describeEnemy(game, of(game)).sentences.map(plainSentence).join(" ").replace(" When the fight calls for it, instead: W 1.", "");
+  const order = (game: Game, next?: ActionId): string => foeOrder(game, of(game), undefined, false, next).replace(" When the fight calls for it, instead: W.", "");
+  const ROUND = "Repeats in order: A 1, then B 1, then C 1.";
 
-  it("is said as one round, and its growing move once, with where it stops", () => {
-    expect(says(pattern("W P7 C W P9 C", "W P11 C"))).toMatch(/^Repeats in order: W.*, then P 7 \(2 more each round, up to 11\), then C[^P]*\.$/);
-    expect(says(pattern("S P7 C P9 C", "P11 C"))).toMatch(/^Always opens with S.*, then alternates P 7 \(2 more each round, up to 11\) and C/);
-    expect(movesOf(pattern("S P7 C P9 C", "P11 C")).map((m) => m.id)).toEqual(["s", "p7", "c"]);
+  it("says nothing of it where every one begins at the top, and who has it where some do not", () => {
+    expect(page(met({ first: [top] }, { first: [top, top], later: [top] }))).toBe(ROUND);
+    expect(page(met({ first: [top, { opensOn: b }] }))).toBe(`${ROUND} Of two together, one starts with B.`);
+    expect(page(met({ first: [top] }, { first: [top, top, { skip: 2 }] }))).toBe(`${ROUND} Of three together, one starts with C.`);
+    expect(page(met({ first: [top], later: [{ opensOn: b }] }))).toBe(`${ROUND} One that comes in later starts with B.`);
+    expect(page(met({ first: [top] }, { first: [{ opensOn: b }] }, { first: [{ opensOn: b, skip: 1 }] }))).toBe(`${ROUND} In some fights it starts with B, or with C.`);
+    // Two that stand together and both start there, or one that does so alone too, are no "one of two".
+    expect(page(met({ first: [top] }, { first: [{ opensOn: b }, { opensOn: b }] }))).toBe(`${ROUND} In some fights it starts with B.`);
+    expect(page(met({ first: [top, { opensOn: b }] }, { first: [{ opensOn: b }] }))).toBe(`${ROUND} In some fights it starts with B.`);
+    // Once round is the top again.
+    expect(page(met({ first: [{ skip: 3 }] }))).toBe(ROUND);
+    expect(order(met({ first: [top, { opensOn: b }] }))).toBe("Its moves go in order: A, then B, then C, then round again. Of two together, one starts with B.");
   });
 
-  it("is said as it is written where the rounds are no such thing", () => {
-    for (const [opener, round] of [["P7 C", "P9 C"], ["P7 C P9 C", "P12 C"], ["P7 C P9 D", "P11 C"], ["A B", "C D"]] as const) expect(roundsOf(pattern(opener, round)), `${opener} | ${round}`).toBeNull();
+  it("tells the order from where it starts in every fight, as long as nothing else calls it in", () => {
+    const every = met({ first: [{ opensOn: b }] }, { first: [{ skip: 1 }, { opensOn: b }], later: [{ opensOn: b }] });
+    expect(page(every)).toBe("Repeats in order: B 1, then C 1, then A 1.");
+    expect(order(every)).toBe("Its moves go in order: B, then C, then A, then round again.");
+    // Whoever calls one in has it begin where the call says, which is the top where it says nothing.
+    const caller = { ...noir.content.enemies[GOON]!, id: enemyId("caller"), triggers: [{ on: "death", effect: [{ op: "summon", enemy: foe, count: 1, cap: 1 }] }] } as unknown as typeof noir.content.enemies[EnemyId];
+    expect(page({ ...every, content: { ...every.content, enemies: { ...every.content.enemies, [caller!.id]: caller! } } })).toBe(`${ROUND} In some fights it starts with B.`);
   });
 
-  it("is held to every round a fight came to, and to the last number from then on", () => {
-    const [claim] = describePattern(noir, pattern("P7 C P9 C", "P11 C")).claims;
-    const played = (xs: string) => checkClaim(claim!, [track(...list(xs).map(id))]).ok;
-    expect(played("P7 C P9")).toBe(true);
-    expect(played("P7 C P9 C P11 C P11 C")).toBe(true);
-    for (const xs of ["P7 C P7", "P7 C P11", "P7 P9", "P7 C P9 C P11 C P9"]) expect(played(xs), xs).toBe(false);
+  it("tells what every fight has it do before its order as how it opens, and otherwise says that some do", () => {
+    const every = met({ first: [{ opensWith: [w], opensOn: b }] });
+    expect(page(every)).toBe("Always opens with W 1, then repeats in order: B 1, then C 1, then A 1.");
+    expect(order(every)).toBe("It opens with W. After that its moves go in order: B, then C, then A, then round again.");
+    expect(page(met({ first: [top] }, { first: [{ opensWith: [w], opensOn: b }] }))).toBe(`${ROUND} In some fights it opens with W 1, then goes straight to B.`);
+    // Its first move made once more before its order (the Beast's Fence Walker).
+    expect(page(met({ first: [{ opensWith: [a] }, { skip: 1 }] }))).toBe(`${ROUND} In some fights it opens with A twice. Of two together, one starts with B.`);
+  });
+
+  it("tells one who has the foe before him what is still to come, and no other fight's beginning", () => {
+    const game = met({ first: [top] }, { first: [{ opensWith: [w], opensOn: b }, { opensOn: c }] });
+    expect(order(game, w)).toBe("After this move its moves go in order: B, then C, then A, then round again.");
+    expect(order(game, b)).toBe("Its moves go in order: A, then B, then C, then round again.");
+    expect(movesAhead(game, of(game), w, 3)).toEqual(["W", "B", "C"]);
+    expect(movesAhead(game, of(game), c, 3)).toEqual(["C", "A", "B"]);
+  });
+
+  it("is held to the fights: whoever a slot brings begins where the page says", () => {
+    const game = met({ first: [top, { opensOn: b }], later: [{ opensOn: c }] }, { first: [{ opensWith: [w], opensOn: b }] });
+    const tracks = simulateFights(game, 6, [caseId("planted_0"), caseId("planted_1")]).enemies.get(foe)!;
+    const checked = results(describeEnemy(game, of(game)), tracks);
+    expect(checked.map((r) => [r.claim.kind, r.ok, r.detail])).toEqual([["cycle", true, expect.any(String)], ["opensWith", true, "0 of 6 differ"], ["starts", true, "0 of 18 begin elsewhere"]]);
+    const claim = checked[2]!.claim;
+    expect(claim).toEqual({ kind: "starts", at: [0, 1, 2] });
+    // Each of the three is seen, so that a page which leaves one out fails.
+    for (const at of [0, 1, 2]) expect(checkClaim({ kind: "starts", at: [0, 1, 2].filter((x) => x !== at) }, tracks), `${at}`).toMatchObject({ ok: false, detail: "6 of 18 begin elsewhere" });
+    // One that is called in begins where the call says, and the page speaks of the fights' own.
+    expect(checkClaim({ kind: "starts", at: [0] }, tracks.map((t) => ({ ...t, slot: false }))).detail).toBe("never seen");
+  });
+});
+
+// Regression (2026-12-23): a hit that grows is written in the data as an action each time, and the pages of ten of Only
+// Skating's foes, its bosses among them, gave it ten times, with the whole order between.
+describe("a move that grows", () => {
+  /** A pattern of hits by letter and number: `A7` hits for 7, and `A7/9` for 9 on Hard. */
+  const pattern = (opener: string, round: string): PatternDef => {
+    const words = (xs: string) => xs.split(" ").filter((x) => x !== "");
+    const idOf = (x: string) => actionId(x.toLowerCase().replace("/", "_"));
+    const list = (xs: string) => words(xs).map(idOf);
+    const hits = (amount: string) => [{ op: "attack" as const, amount: Number(amount), times: 1 }];
+    const actions = [...new Set([...words(opener), ...words(round)])].map((x): ActionDef => {
+      const [regular, hard] = x.slice(1).split("/");
+      return { id: idOf(x), name: x[0]!, effect: hits(regular!), ...(hard === undefined ? {} : { hardEffect: hits(hard) }) };
+    });
+    return { actions: some(actions), opener: list(opener), then: { kind: "cycle", order: some(list(round)) }, swaps: [] };
+  };
+  const said = (opener: string, round: string): string => describePattern(noir, pattern(opener, round)).sentences.map(plainSentence).join(" ");
+  const moves = (opener: string, round: string) => foeMoves(noir, { ...noir.content.enemies[MUGGER]!, pattern: pattern(opener, round) }).map((m) => [m.text, m.hard]);
+
+  it("is said once, with what it grows by and where it ends, on Hard too", () => {
+    expect(said("W4 P10/17 C1 W4 P13/21 C1 W4 P16/25 C1", "W4 P19/29 C1")).toBe("Repeats in order: W 4, then P 10 (3 more each time it comes, up to 19), then C 1. On Hard: P 17 (4 more each time it comes, up to 29).");
+    expect(moves("P10/17 C1 P13/21 C1", "P16/25 C1")).toEqual([
+      ["P 10 (3 more each time it comes, up to 16)", "P 17 (4 more each time it comes, up to 25)"],
+      ["C 1", null],
+    ]);
+    // After an opening of its own, and one that comes twice in a round (Only Skating's Pay Wagon).
+    expect(said("S6 O3 G5 O4 G5", "O5 G5")).toBe("Always opens with S 6, then alternates O 3 (1 more each time it comes, up to 5) and G 5.");
+    expect(said("A4 K10 B5 K12 A4 K14 B5 K16", "A4 K18 B5 K20")).toBe("Repeats in order: A 4, then K 10 (2 more each time it comes, up to 20), then B 5, then K again.");
+  });
+
+  it("is held to the fights from its first size on, any of them where the order has the move", () => {
+    const b = describePattern(noir, pattern("S6 O3 G5 O4 G5", "O5 G5"));
+    expect(b.claims.map((x) => x.kind)).toEqual(["opens", "cycle"]);
+    const seen = (...ids: string[]) => b.claims.map((x) => checkClaim(x, [track(...ids.map((id) => actionId(id)))]).ok);
+    expect(seen("s6", "o3", "g5", "o4", "g5", "o5", "g5", "o5")).toEqual([true, true]);
+    // A fight that ends while it still grows has seen the order go round all the same.
+    expect(b.claims[1]).toMatchObject({ once: ["s6"], order: ["o3", "g5"] });
+    expect(seen("s6", "o3", "g5", "o4")).toEqual([true, true]);
+    // The next size comes too soon: the order holds, and not the sizes. The order does not: neither holds.
+    expect(seen("s6", "o4", "g5", "o3", "g5")).toEqual([false, true]);
+    expect(seen("s6", "g5", "o3", "g5", "o4")).toEqual([false, false]);
+  });
+
+  it("stays move by move where it does not go up by the same each time, or its last size is not the one that goes round", () => {
+    expect(said("P10 C1 P13 C1", "P20 C1")).toBe("Always opens with P 10, then C 1, then P 13, then alternates C and P 20.");
+    expect(said("P10/17 C1 P13/18", "C1 P16/25")).toContain("P 13");
+    // Pelagic's leviathans come up a little more each time, and then do something else for good.
+    expect(said("P1 P2", "Q3")).toBe("Always opens with P 1, then P 2, then Q 3 every turn.");
   });
 });
 
@@ -246,10 +350,10 @@ describe("claims against simulated tracks", () => {
   // Regression (2026-12-23): a boss whose hits grow for twenty turns turns to its cycle after the last turn a fight here
   // is played to, and its true sentence failed the check as "never seen".
   it("a cycle that begins after the last turn played is told apart, and holds nobody back", () => {
-    const long = describePattern(noir, { ...pattern, opener: Array.from({ length: TURN_CAP + 1 }, () => a) }).claims.find((c) => c.kind === "cycle")!;
-    expect(checkClaim(long, [track(a, a)])).toMatchObject({ ok: true, past: true, seen: 0 });
-    const near = describePattern(noir, { ...pattern, opener: Array.from({ length: TURN_CAP }, () => a) }).claims.find((c) => c.kind === "cycle")!;
-    expect(checkClaim(near, [track(a, a)]).ok).toBe(false);
+    // An opener of n moves, the last unlike the round's own last, so that none of it is a part of the round.
+    const after = (n: number): Claim => describePattern(noir, { ...pattern, opener: [...Array.from({ length: n - 1 }, () => a), b] }).claims.find((c) => c.kind === "cycle")!;
+    expect(checkClaim(after(TURN_CAP + 1), [track(a, a)])).toMatchObject({ ok: true, past: true, seen: 0 });
+    expect(checkClaim(after(TURN_CAP), [track(a, a)]).ok).toBe(false);
   });
 
   it("a claim that was never seen does not pass", () => {

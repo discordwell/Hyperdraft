@@ -84,3 +84,9 @@ words, with `key.png` beside them, and nothing else of this page:
 His first message for it was not kept; this begins with what is left of it.
 
 What else he said of it, on single cards, controls and scenes, is in `docs/yard/BRIEF.md`: 5.3, 5.4, 5.7, 5.14, 5.16, 5.17, 5.21, 5.63.
+
+**Its one tension, in a sentence a player would say:**
+
+"I can hit them, or I can find out what happened."
+
+**Why things are there** is in `docs/yard/four-dollars/reasons.md`, a plain sentence each, said nowhere in the game.

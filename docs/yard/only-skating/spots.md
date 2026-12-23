@@ -607,7 +607,8 @@ in the drain says nothing about them:
   then and there, and 12 to her. Block meets it, and it costs no Grip. Then it counts again.
 - **Why:** it is on the fire, and she shakes it with every trick.
 - **Pays:** 80 on every one of them.
-- **There:** a Greedygut (144) and one of the Bought (112), then a Greedygut, as now.
+- **There:** a Greedygut (144) and one of the Bought (112), then a Greedygut, who hits her for 13 as he steps in. The
+  first one ties his bib on before he bites, so his 21 isn't the turn the Bought lashes out: 24, 15, 32 for 24, 36, 11.
 - **The turn:** *a grind deck* plays five cards for 203 now, so the third of next turn boils it over: Block first, then
   that one, then the rest. *A flip deck* gets there on turn 1 if it empties its hand, with nothing up. Seven, and stop,
   is a turn as well: the next one starts with its Block and then the gravy.
@@ -616,6 +617,9 @@ in the drain says nothing about them:
 - **Tried:** 9.1 health today, 9.4 with this, 4.0 turns and then 3.5. With nothing of it on her it was 4.3.
 - **Rows:** 12 without, 11 with and two of twelve lost, one of them come to with 1 health; 3.7
   turns and then 3.1. A dear place, and the player who counts his cards is the one who doesn't pay for it.
+- **What a meeting costs** (138 boards of whole runs on Hard, each by the player who brought it; none, under 5, 5 to 14, 15 to
+  35, over 35, dead): 55, 32, 35, 10, 0, 6 before the bib and the blow as he steps in; 47, 21, 37, 25, 1, 7 with them, 8.7
+  health on average for 6.0. The dead came with 12 to 36 health or owed the gods: a Bailiff's hit is no part of the room.
 
 ### 10. Two Licences (`a2-fees`, stairs)
 > **End a turn with your two longest kinds level: Privateers can't touch you.**

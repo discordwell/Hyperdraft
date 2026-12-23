@@ -17,7 +17,7 @@ const PLAYS = 3;
 const AFTER = 2;
 const THROWN = 8;
 const THROWN_ON_HARD = 18;
-const rule = (thrown: number): CaseRules => ({ says: { line: `He plays your next three cards at you. Hits land on you, Block is his, and anything else he throws: ${thrown}.`, short: `Next three: hits, his Block, or ${thrown}` } });
+const rule = (thrown: number): CaseRules => ({ says: { line: `He goes first: he takes the best cover in your deck and stands behind it. Then he plays your next three cards at you, and any that neither hits nor covers he throws: ${thrown}.`, short: "He plays your next three cards" }, rule: { id: "goes_first", who: OTHER } });
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const plays = (n: number, throws: number) => [{ op: "playsYours" as const, n, throws }];
@@ -36,7 +36,7 @@ export const otherSloane: Fight = {
     id: THE_OTHER_MR_SLOANE, name: "The Other Mr. Sloane", act: 3, tier: "elite", street: false,
     mech: saysOnHard(rule(THROWN), rule(THROWN_ON_HARD)),
     place: { plate: "bg/case/the_other_mr_sloane", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: OTHER }, says: "You're late. I've already been." },
+    opening: null,
     people: [],
     enemies: [slot(OTHER)],
     waves: [],
@@ -55,7 +55,7 @@ export const otherSloane: Fight = {
   leads: [
     {
       def: { id: leadId("a3_58_the_other_mr_sloane"), act: 3, kind: "elite", title: "The Other Mr. Sloane", lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: THE_OTHER_MR_SLOANE }, reads: [] },
-      says: "Big Sal says she paid you an hour ago. You signed for it. And there's a light on in your office.",
+      says: "Big Sal says he paid you an hour ago. You signed for it.",
       by: "bust/nell",
       pin: "bust/nell",
       story: { channel: "phone" },
@@ -64,7 +64,7 @@ export const otherSloane: Fight = {
   spot: { district: "flats", spot: [0.38, 0.44] },
   story: {
     speaker: "bust/nell", head: "bust/the_other_sloane", knows: ["docks", "flats"],
-    cracked: ["Sal counted it twice and gave you all of it. She says the other fella was better company."],
+    cracked: [],
     hands: {},
   },
 };

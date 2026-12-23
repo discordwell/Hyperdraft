@@ -311,19 +311,26 @@ export function Reward(props: { readonly frame: Frame }) {
   const faceK = phone ? phoneRewardFaceScale(props.frame.size, n) : rewardFaceScale(props.frame.size.w, n);
   const floor = phone ? phoneTextFloor(faceK) : undefined;
   const scrolls = phone && phoneRewardOverflows(props.frame.size, n, faceK);
+  const leads = choice.choice === "thing" && choice.options[0]?.gives === "lead";
+  // Three leads want a phone's whole width; the case's pay stood beside the choices before this one.
+  const receipt = phone && leads ? null : obs.screen.from !== undefined ? <Giver from={obs.screen.from} act={act} /> : r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />;
+  // How many of them you take: over them, and on a phone, whose cards leave no room there, in the foot. The button on a
+  // card names one card, and where they all come one press takes them all (a player's log, 2026-12-23).
+  const all = choice.choice === "card" && choice.all === true && choice.options.length > 1;
+  const many = choice.choice === "card" && (choice.picks !== undefined || all) && (
+    <div className="display enc-line" data-picks={choice.picks} data-takes-all={all ? choice.options.length : undefined} style={{ fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", whiteSpace: "nowrap" }}>
+      {choice.picks !== undefined ? `TAKE ${choice.picks}` : `YOU GET ALL ${choice.options.length}`}
+    </div>
+  );
   return (
     <RunScreen region="reward" room={snap.room === null ? undefined : { art: snap.room, act }}>
       <div className="reward-grid">
-        <div className="reward-receipt">{obs.screen.from !== undefined ? <Giver from={obs.screen.from} act={act} /> : r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
+        <div className="reward-receipt">{receipt}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
-          {choice.choice === "card" && choice.picks !== undefined && (
-            <div className="display enc-line" data-picks={choice.picks} style={{ fontSize: "var(--fs-lg)" }}>
-              TAKE {choice.picks}
-            </div>
-          )}
+          {!phone && many}
           {choice.choice === "thing" && (
             <div className="display enc-line" style={{ fontSize: "var(--fs-lg)" }}>
-              {choice.options[0]?.gives === "lead" ? "WHICH LEAD COMES NEXT?" : "TAKE ONE"}
+              {leads ? "WHICH LEAD COMES NEXT?" : "TAKE ONE"}
             </div>
           )}
           <div data-region="options" data-choice={choice.choice} className="row" style={{ maxWidth: "100%", gap: phone ? RUN_PHONE.offerGap : OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: scrolls ? "flex-start" : "center", flexWrap: "nowrap", ["--face-k" as string]: faceK, ...(scrolls ? { overflowX: "auto", alignSelf: "stretch" } : {}) }}>
@@ -341,6 +348,7 @@ export function Reward(props: { readonly frame: Frame }) {
         </div>
         <div className="reward-foot">
           <DeckStrip deck={obs.run.deck} ghost={ghost} />
+          {phone && many}
           {choice.choice === "card" && <Skip actionKey={keyOf(obs, "skipCard")} />}
           {keyOf(obs, "leaveRelic") !== null && <Leave actionKey={keyOf(obs, "leaveRelic")} one={choice.options.length === 1} />}
         </div>

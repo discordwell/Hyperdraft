@@ -19,7 +19,8 @@ import { payWords, rowOf } from "../mechanics/line/spots.ts";
 import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { HOLD } from "./beats.tsx";
-import { Claim, EdgeWord, LAND, LINE_LOOK, afterLine, claimsOf, tookWords } from "./line.tsx";
+import { Claim, EdgeWord, LAND, LINE_LOOK, LandHarm, afterLine, claimsOf, tookWords } from "./line.tsx";
+import { figure, whole } from "./sum.tsx";
 import type { End, FightLayout, GlyphName, LineTurn, LineView, Paid, Share } from "./shape.tsx";
 import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
@@ -52,6 +53,9 @@ export function payMark(p: SpotPay): { readonly glyphs: readonly GlyphName[]; re
       return { glyphs: ["health"], n: `+${p.n}` };
     case "tip":
       return { glyphs: ["elite"], n: "+1" };
+    // As the line has a trick: its kind's sign, and the points.
+    case "better":
+      return { glyphs: [p.kind ?? "deck"], n: `+${p.n}` };
     case "here":
       return { glyphs: [], n: "" };
   }
@@ -313,7 +317,7 @@ export function SpotThing(props: { readonly line: LineView; readonly turn: LineT
   );
 }
 
-const THING = { w: 156, h: 54 } as const;
+const THING = { w: 156, h: 76 } as const;
 const THING_TOUCH = { w: 104, h: 44 } as const;
 /** On a phone the line's counts run over the top of the stage to y 96: the button and the name of what it does stay under them. */
 const UNDER_THE_LINE = 136;
@@ -328,7 +332,7 @@ function ThingMark(props: { readonly end: End; readonly name: string; readonly a
   const rect: Rect = { x: Math.round(props.at.x - size.w / 2), y: Math.round(props.at.y - size.h / 2), w: size.w, h: size.h };
   const lit = props.ready || props.ringed;
   const took = tookWords(e.took, props.foeName);
-  const tip = useTip({ title: `${LAND} on ${props.name}: ${e.deals ?? 0} on each of them`, line: `${e.words}${took === "" ? "" : ` ${took}.`}${e.goesOn === true ? "" : ` ${afterLine(e, props.hp)}`}` });
+  const tip = useTip({ title: `${LAND} on ${props.name}: ${whole(e.deals ?? 0)} on each of them`, line: `${e.words}${took === "" ? "" : ` ${took}.`}${e.goesOn === true ? "" : ` ${afterLine(e, props.hp)}`}` });
   return (
     <>
       <div data-drop={DROP.thing} aria-hidden="true" style={{ position: "absolute", left: rect.x - 24, top: rect.y - 70, width: rect.w + 48, height: rect.h + 94, pointerEvents: "none" }} />
@@ -341,13 +345,14 @@ function ThingMark(props: { readonly end: End; readonly name: string; readonly a
         <span className="display" style={{ display: "inline-flex", alignItems: "baseline", gap: p ? 4 : 7, fontSize: p ? 12 : "var(--fs-md)", lineHeight: 1 }}>
           {LAND}
           <span data-value-of={VALUE.landsThing} style={{ fontSize: p ? 15 : 26, lineHeight: 1 }}>
-            {e.deals ?? 0}
+            {figure(e.deals ?? 0)}
           </span>
           each
         </span>
         <span className="display" style={{ fontSize: p ? 11 : "var(--fs-sm)", lineHeight: 1 }}>
           on {props.name}
         </span>
+        <LandHarm end={e} hp={props.hp} phone={p} />
         {e.trick !== undefined && <EdgeWord word={e.trick.name} trick {...(p ? { phone: true } : {})} />}
         {claimsOf(e).map((s, i) => (
           <Claim key={i} says={s} />

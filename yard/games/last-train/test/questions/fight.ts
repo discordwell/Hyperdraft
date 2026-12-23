@@ -93,11 +93,11 @@ const berthOn = (uid: number, order?: readonly string[]): Partial<ExampleSetup> 
 
 /** The Drovers' intent, hidden in the smoke. */
 const hidden = { check: "intent", actor: "Drovers", is: "none" } as const;
-/** A foe's first `turns` moves as the line on it gives them (`foeOrder`): "It opens with A. After that its moves go in order: B, then C, then round again." */
+/** A foe's first `turns` moves as the line on it gives them (`foeOrder`): "It opens with A. After that its moves go in order: B, then C, then round again.", and where one of two starts further on, a sentence more. */
 function orderOf(line: string, turns: number): string[] {
   const names = (x: string | undefined): string[] => (x === undefined ? [] : x.split(", then "));
   const opener = names(/^It opens with (.+?)\. After that /.exec(line)?.[1]);
-  const round = names(/moves go in order: (.+), then round again\.$/.exec(line)?.[1] ?? /does the same every turn: (.+)\.$/.exec(line)?.[1]);
+  const round = names(/moves go in order: (.+?), then round again\.(?: |$)/.exec(line)?.[1] ?? /does the same every turn: (.+?)\.(?: |$)/.exec(line)?.[1]);
   return Array.from({ length: turns }, (_, i) => opener[i] ?? round[(i - opener.length) % round.length]!);
 }
 

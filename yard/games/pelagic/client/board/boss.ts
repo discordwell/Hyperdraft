@@ -7,6 +7,10 @@
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Board } from "./board.ts";
 import type { Inside } from "./fate.ts";
+import type { HoldNow } from "./holdfast.ts";
+import { keepHold, newHold, stepHold } from "./holdfast.ts";
+import type { PackNow } from "./gloves.ts";
+import { keepPack, newPack, stepPack } from "./gloves.ts";
 import type { Pt } from "./measure.ts";
 import { clamp, lerp } from "./measure.ts";
 import type { Actor, Moving, Scene } from "./scene.ts";
@@ -34,8 +38,12 @@ export type BossNow = Moving & {
   wild: number;
   dark: number;
   blood: number;
+  /** All that moves of Mother Holdfast's (holdfast.ts). */
+  hold: HoldNow;
+  /** Gloves' pack, and the blood in the water (gloves.ts). */
+  readonly pack: PackNow;
 };
-export const newBoss = (): BossNow => ({ v: {}, arms: [], blade: null, holder: null, inside: [], flash: -9, hush: -9, flare: -9, wild: 0, dark: 0, blood: 0 });
+export const newBoss = (): BossNow => ({ v: {}, arms: [], blade: null, holder: null, inside: [], flash: -9, hush: -9, flare: -9, wild: 0, dark: 0, blood: 0, hold: newHold(), pack: newPack() });
 
 /** With nothing being told, it is what the board says. */
 export function keepBoss(now: BossNow, b: Board): void {
@@ -43,11 +51,14 @@ export function keepBoss(now: BossNow, b: Board): void {
   now.holder = fate?.word === "sword" ? fate.holder : null;
   now.inside = fate?.word === "mouth" ? fate.inside : [];
   now.blade = null;
+  keepHold(now.hold, { board: b });
+  keepPack(now.pack);
 }
 
 /** How far the fight has turned, 0 to 1, as his body wears it (own.ts `wears`): his sword is off, he has risen; of Glim, whose light runs down to nothing, how dark she is. */
-export function turnedBy(s: Pick<Scene, "board">, H: Pick<Actor, "count"> | undefined): number {
+export function turnedBy(s: Pick<Scene, "board" | "boss">, H: Pick<Actor, "count"> | undefined): number {
   const n = H?.count?.n ?? 0;
+  if (s.board.hunter?.fate?.word === "clasp") return clamp(s.boss.hold.turn);
   return s.board.hunter?.fate?.word === "mouth" ? 1 - clamp(n * 1.6) : clamp(n);
 }
 
@@ -67,8 +78,11 @@ export function stepBoss(s: Scene, dt: number): void {
   follow(now, "dark", fate?.word === "mouth" && !gone ? turned : 0, turned > 0.5 ? 16 : 4, dt);
   follow(now, "blood", fate?.word === "smallest" && !gone ? turned : 0, 3.4, dt);
 
+  stepPack(s, dt);
+
   // Each arm after its own, whichever side that is on: it swings over as soon as the orders make another the smallest.
   const meals = fate?.word === "smallest" && H !== undefined && !gone ? fate.meals.filter((x) => s.actor(x.who)?.gone === false && (!past.dead.has(x.who) || now.arms.some((q) => q.grabs && q.who === x.who))) : [];
+  stepHold(s, dt);
   if (H === undefined) return;
   const jaws = jawsOf(H);
   now.arms = now.arms.filter((q, i) => i < meals.length || q.way > 0.08);

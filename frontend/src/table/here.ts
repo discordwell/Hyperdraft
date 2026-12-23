@@ -24,9 +24,13 @@ export interface Look {
   at?: HTMLElement;
 }
 
+/** Where a note stands that is about what the pointer just did. */
+export const POINTER = 'pointer';
+export const NOT_YET = 'Your last move is not over yet';
+
 export interface Note {
   words: string;
-  /** The element it stands at, by key; none: over the board. */
+  /** The element it stands at, by key, or `POINTER`; none: over the board. */
   at: string | null;
   n: number;
 }
@@ -49,11 +53,21 @@ export interface Play<B extends Board = Board> {
   ways: Move[] | null;
   /** Things to do with it beside aiming it at what is lit. */
   beside: Move[] | null;
+  /** Pointed out as the answer to what is asked, and not given yet: the same again, or the big button, does it. */
+  marked: Move | null;
+  /** Marked for the move that takes one card of several (`GameModule.gathers`). */
+  gathered: ReadonlySet<string>;
+  /** Clicks and buttons that still wait for their turn. */
+  queued: boolean;
+  /** What a card raised to answer them does now: the big button does it, and so does a second touch where it needs no target. */
+  fires: Move | null;
   /** The hand card under the pointer or finger. */
   raised: string | null;
   looking: Look | null;
   notes: Note | null;
   pointer: MutableRefObject<{ x: number; y: number; touch: boolean }>;
+  /** Where it was last pressed down. */
+  pressedAt: MutableRefObject<{ x: number; y: number }>;
   /** Where the held card was let go, for it to land from. */
   landed: MutableRefObject<{ id: string; rect: DOMRect } | null>;
 
@@ -66,13 +80,18 @@ export interface Play<B extends Board = Board> {
   open: (spot: Spot) => boolean;
 
   make: (move: Move) => void;
-  /** Rest on a move's button: it is previewed until null. */
-  rest: (move: Move | null) => void;
+  /** Make the gathered moves one after another, and then this one. */
+  makeAll: (then: Move) => void;
+  /** Rest on a move's button: it is previewed until null. `was`: only if that is the one rested on, for a button that goes
+   * away (a preview may take it off the board while another one is rested on). */
+  rest: (move: Move | null, was?: Move) => void;
   drop: () => void;
-  note: (words: string, at?: string | null) => void;
+  /** Say something where it is needed; null takes it away. */
+  note: (words: string | null, at?: string | null) => void;
   look: (id: string | null, pinned?: boolean, at?: HTMLElement) => void;
 
-  /** A ref for the element that stands for a key: "thing:<id>", "place:<name>", "stat:<path>", "zone:<path>". */
+  /** A ref for the element that stands for a key: "thing:<id>", "ghost:<id>", "place:<name>", "theirs:<name>" (a place as
+   * the other side's moves call it), "stat:<path>", "zone:<path>". */
   bind: (key: string) => (el: HTMLElement | null) => void;
   el: (key: string) => HTMLElement | null;
   keys: () => string[];

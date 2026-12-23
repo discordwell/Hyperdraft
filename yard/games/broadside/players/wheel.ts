@@ -11,7 +11,7 @@ import { abeam, ahead, beside, course as way, type Drive, drive, newDrive, RAD, 
 import type { Fight, Foe, Kit } from "../fight/index.ts";
 import { bendTo, goal } from "../fight/item.ts";
 import { bearing, PARTS, tow } from "../fight/plot.ts";
-import type { Die } from "../rules/dice.ts";
+import type { Die } from "../../../packages/run/src/dice.ts";
 
 const { K } = fight;
 type Course = { readonly len: number; readonly turn: number };
