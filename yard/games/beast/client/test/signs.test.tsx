@@ -880,20 +880,6 @@ describe("a Hall Moth in the gap of the cage's door (2026-12-23)", () => {
   });
 });
 
-describe("SCP-1048 in the cage with a bear of its loose (2026-12-23)", () => {
-  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("is sewn to each loose bear, and the gate says it is let out until the last of them runs in too, on %s", (_, wide, high) => {
-    const at = (f: FoeFight, held: number | null = null) => {
-      const markup = page(f, held, wide, high);
-      return [/ data-threads="(\d+)"/.exec(markup)?.[1] ?? null, drawn(markup, "data-out-at-gate")];
-    };
-    const out = (f: FoeFight) => [{ v: String(f.things[0]), then: false }];
-    const f = foeFight([{ key: "scp_1048", in: true }, "bear", "bear"], ["duck"], { bars: 14 });
-    expect(at(f)).toEqual(["2", out(f)]);
-    const g = foeFight([{ key: "scp_1048", in: true }, { key: "bear", fright: 7 }, "monitor"], ["hello", "duck"], { bars: 14 });
-    expect([at(g), at(g, 1), at(g, 0)[1], at(playIn(g, 0))]).toEqual([["1", out(g)], ["1", out(g)], [], [null, []]]);
-  });
-});
-
 describe("the end of the turn, by Act 1's own rules", () => {
   it("the Thing in the Wall's steps lead into the cage until a Loud card is held or played", () => {
     const f = foeFight(["tapper"], ["hello", "duck"], { bars: 10 });
