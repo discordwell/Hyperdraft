@@ -2,7 +2,7 @@
 // 133, 135-137, 148). Unit: run layer (U5).
 
 import type { CaseId } from "../ids.ts";
-import type { ActDef, CaseDef, CaseStepDef, Economy, EnemyDef, Growth, LeadDef, StepGoals, SymbolsGoal, WaveTurn } from "../content.ts";
+import type { ActDef, CaseDef, CaseStepDef, Difficulty, Economy, EnemyDef, Growth, LeadDef, StepGoals, SymbolsGoal, WaveTurn } from "../content.ts";
 import type { Game } from "../rules.ts";
 import type { RunState } from "../state.ts";
 import { cardDef, caseDef } from "../engine/lookup.ts";
@@ -67,6 +67,15 @@ export function shiftedTurn(turn: WaveTurn, by: number): WaveTurn {
   return first === second ? first : [first, second];
 }
 
+const onHard = new WeakMap<CaseDef, CaseDef>();
+/** The case on this difficulty: on Hard with the waves only Hard has (content `hardWaves`) after its own. */
+export function onDifficulty(def: CaseDef, difficulty: Difficulty): CaseDef {
+  if (difficulty !== "hard" || def.hardWaves === undefined) return def;
+  const made = onHard.get(def) ?? { ...def, waves: [...def.waves, ...def.hardWaves] };
+  onHard.set(def, made);
+  return made;
+}
+
 /**
  * The case as played: every wave's turn 1 earlier on Hard (134) and 1 earlier
  * when soured (148), moved by Fork 6's `waveOffset`, never before turn 2; each
@@ -76,7 +85,7 @@ export function shiftedTurn(turn: WaveTurn, by: number): WaveTurn {
  * papers say (readOut), all adding up. "Largest" ties go to the earliest step.
  */
 export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured: boolean): CaseDef {
-  const plain = caseDef(game.content, caseId);
+  const plain = onDifficulty(caseDef(game.content, caseId), run.difficulty);
   const own = caseSteps(plain).some((s) => asked(game, s, run.difficulty) !== s);
   const def = own ? { ...plain, beats: plain.beats.map((b) => ({ ...b, steps: b.steps.map((s) => asked(game, s, run.difficulty)) as unknown as typeof b.steps })) as unknown as typeof plain.beats } : plain;
   const { economy, tuning } = game.content;
@@ -114,7 +123,7 @@ type HardHealth = { readonly content: { readonly economy: Pick<Economy, "hard"> 
 /**
  * Rule 137: elites and bosses +10% HP on Hard, rounded up. The enemy's own role decides, so a Goon in an elite's case
  * keeps its HP. In a fight that gets ready while it is left alone (`kase`, content `CaseDef.grows`), everybody has the
- * day's part of it; in an elite's or a boss's, he alone, since his boys are as they are anywhere. Whoever lives on other people
+ * day's part of it; in an elite's or a boss's, he alone, since his boys are as they are anywhere (or `everybody`, where it says so). Whoever lives on other people
  * has their health too.
  */
 export function enemyMaxHp(game: HardHealth, run: Pick<RunState, "difficulty">, enemy: EnemyDef): number;
@@ -123,7 +132,7 @@ export function enemyMaxHp(game: HardHealth, run: Pick<RunState, "difficulty"> &
   const hard = run.difficulty === "hard";
   const base = hard ? (enemy.hardBaseHp ?? enemy.hp) : enemy.hp;
   const hp = hard && (enemy.role === "elite" || enemy.role === "boss") ? mulBpsCeil(base, game.content.economy.hard.eliteBossHp) : base;
-  const own = kase?.grows === undefined || (kase.tier !== "normal" && enemy.role !== "elite" && enemy.role !== "boss") ? hp : mulBpsCeil(hp, grownBy(kase.grows, run.day!));
+  const own = kase?.grows === undefined || (kase.tier !== "normal" && kase.grows.everybody !== true && enemy.role !== "elite" && enemy.role !== "boss") ? hp : mulBpsCeil(hp, grownBy(kase.grows, run.day!));
   // The people he lives on are on top of his own, and no difficulty makes one of them worth more (StepDef `life`).
   return own + (kase?.beats ?? []).flatMap((b) => b.steps).reduce((n, s) => n + (s.life?.enemy === enemy.id ? s.life.each : 0), 0);
 }
