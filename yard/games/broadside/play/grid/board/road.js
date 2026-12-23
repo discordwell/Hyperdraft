@@ -347,6 +347,7 @@ export function makeRoad(table, toy, words) {
   addEventListener('resize', () => { sailing?.done(); if (sheet.hidden || !W || W.gone) return; W.fit(room()); draw() })
   sheet.addEventListener('scroll', more, true)
   sheet.addEventListener('pointerover', (e) => { if (phone || e.target === sheet) return /* a finger does not hover, and the pages were just drawn anew under a pointer that rests */; const k = e.target.closest('[data-stop]')?.dataset.stop ?? null; if (k !== over && e.pointerType !== 'touch') { over = k; tip() } })
+  sheet.addEventListener('pointerover', (e) => { const q = !phone && e.target.closest('.refits .pick'); if (q) q.classList.toggle('low', q.getBoundingClientRect().bottom + 70 > q.closest('.has').getBoundingClientRect().bottom) }) // a card that says all it has lies over the others and moves none of them: down, or up where the list ends
   sheet.addEventListener('pointerover', (e) => { if (phone || e.pointerType === 'touch') return; const q = e.target.closest('[data-shows]'); if ((q?.dataset.shows ?? null) !== looks || q) beside(q) })
   addEventListener('keydown', (e) => {
     if (sheet.hidden || !root.querySelector('.tb-panel').hidden || e.metaKey || e.ctrlKey || e.altKey) return
