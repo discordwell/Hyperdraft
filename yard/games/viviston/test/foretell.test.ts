@@ -11,7 +11,7 @@ import { PARTS } from "../content/cards.ts";
 import { KINDS } from "../content/foes.ts";
 import { PEOPLE } from "../content/people.ts";
 import type { State } from "../fight/types.ts";
-import { BOOK, K, board } from "./board.ts";
+import { BOOK, K, board, end } from "./board.ts";
 
 const D = door(BOOK);
 const ends = (s: State): Tried => { const it = forecast(K, s); return { state: it.state as unknown as Fight, events: it.events as readonly Ev[] }; };
@@ -169,4 +169,15 @@ test("the hands to come say why it is not certain how many do", () => {
   const some = ["palm", "palm", "palm", "palm", "palm", "palm", "palm", "seam"];
   expect(at([...some, "greatArm"])).toBe("Great Arm, Palm ×7, Suture. Great Arm takes two places, so fewer hands may come.");
   expect(at(some)).toBe("Palm ×7, Suture");
+});
+
+// What the ordinary ships by the Roads take or do though they are held was announced nowhere but in their line (2026-12-23).
+test("the Successor says when it takes a wreck, the Champion that it leaves, and the Eclipse that it darkens though it is caught", () => {
+  const breaks = board({ hand: ["palm:20"], foes: ["relief", { kind: "picket", hull: 5 }, {}], on: { a0: "f2" }, turn: 2 });
+  expect(says(breaks, "f1")).toContain("Takes the wreck.");
+  expect(says({ ...breaks, arms: breaks.arms.map((a) => ({ ...a, on: null })) }, "f1")).not.toContain("wreck");
+  const alone = end(board({ hand: ["palm:20", "palm:20"], foes: ["duellist", { kind: "picket", hull: 5 }], on: { a0: "f2", a1: "f1" }, turn: 2 }));
+  expect(says(alone, "f1")).toContain("[leave]");
+  const dark = (turn: number): string => says(board({ hand: ["palm:30"], foes: ["monitor", {}], on: { a0: "f1" }, turn, lights: 20 }), "f1");
+  expect([dark(3).includes("[light]"), dark(2).includes("[load]")]).toEqual([true, true]);
 });

@@ -9,8 +9,8 @@ import type { Book } from "./book.ts";
 import { drawChart, journeys, stopOf } from "./chart.ts";
 import { die, newDice, pick, some, whole } from "./dice.ts";
 import type { FightAct, FightResult } from "./fight-door.ts";
-import { dealNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
-import { asked, choiceNo, daysCost, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, joinedParts, meetingOf, relitAt, rulesOf, untold } from "./reckon.ts";
+import { dealNo, homeNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
+import { asked, choiceNo, daysCost, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, meetingOf, relitAt, rulesOf, untold } from "./reckon.ts";
 import type { Hands } from "./run-verbs.ts";
 import { anySignal, isShown, layGraveyard, layLifeboat, layPort, layWrecks, mayRefuse, prisoner, show, shownAt, somebody } from "./stock.ts";
 import type { Act, Ask, Asker, Came, CardInDeck, CardOffer, Deal, Did, Difficulty, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Tally, Thing, Unasked, Use, Way, Wreck } from "./types.ts";
@@ -91,7 +91,7 @@ export function runOf(book: Book): Run {
         const rules = rulesOf(book, s);
         return [
           ...place.deals.flatMap((d, i) => (dealNo(book, s, rules, d) === null ? [{ key: `deal:${i}`, do: "deal", deal: i } as Act] : [])),
-          ...(place.home && s.deck.length > 1 ? [{ key: "home", do: "home" } as Act] : []),
+          ...(homeNo(book, s) === null ? [{ key: "home", do: "home" } as Act] : []),
           leave,
         ];
       }
@@ -188,25 +188,24 @@ class Work {
       case "graft": {
         const w = this.wreck(a.wreck);
         const card = w.parts.find((c) => c.id === a.card) as CardOffer;
-        w.fate = "graft";
-        this.fated("graft");
+        this.fated(w, "graft", a.card);
         this.join(card, w.foe);
         return this.moment("grafted");
       }
-      case "eat":
-        this.wreck(a.wreck).fate = "eat";
+      case "eat": {
+        const w = this.wreck(a.wreck);
         this.heal(eatOf(book, s), "eaten");
         this.moment("eaten");
         if (rulesOf(book, s).feasts > 0) {
           this.containers(rulesOf(book, s).strip, "strip");
           this.moment("stripped");
         }
-        return this.fated("eat");
+        return this.fated(w, "eat");
+      }
       case "strip":
-        this.wreck(a.wreck).fate = "strip";
         this.containers(rulesOf(book, s).strip, "strip");
         this.moment("stripped");
-        return this.fated("strip");
+        return this.fated(this.wreck(a.wreck), "strip");
       case "arm":
         s.asks.shift();
         s.arms.push(a.kind);
@@ -324,6 +323,7 @@ class Work {
     s.at = (s.chart.stops[0] as { id: string }).id;
     s.been = [s.at];
     s.shown.groups = s.chart.stops.flatMap((x) => (x.group === null ? [] : [x.group]));
+    s.shown.left = {};
     s.place = { at: "chart" };
     // Ids of stops begin again with every chart.
     s.told = { ports: {}, graveyards: {}, lifeboats: {} };
@@ -440,10 +440,12 @@ class Work {
     return (this.s.asks[0] as AskOf<"wrecks">).wrecks[i] as Wreck;
   }
 
-  /** Counts what was done with a wreck, and moves on once each has its fate. */
-  fated(how: "graft" | "eat" | "strip"): void {
-    const { s } = this;
+  /** Says what was done with a wreck, counts it and the parts that were left on it, and moves on once each has its fate. */
+  fated(w: Wreck, how: "graft" | "eat" | "strip", took?: string): void {
+    const { s } = this, left = (s.shown.left ??= {});
+    w.fate = how;
     s.tally.fates[how]++;
+    for (const { id } of w.parts) if (id !== took) left[id] = (left[id] ?? 0) + 1;
     if ((s.asks[0] as AskOf<"wrecks">).wrecks.every((w) => w.fate !== null)) s.asks.shift();
   }
 
@@ -476,7 +478,10 @@ class Work {
   goneHome(uid: string): void {
     const { s, book } = this;
     const ask = s.asks.shift() as AskOf<"home">;
-    if (ask.back && s.place.at === "port") s.place.home = false;
+    if (ask.back && s.place.at === "port") {
+      s.place.home = false;
+      this.containers(-homeFor(book, s), "paid");
+    }
     this.away(s.deck.find((c) => c.uid === uid) as CardInDeck, "home");
     if (s.tally.home++ === 0) for (const id of Object.keys(book.signals)) if (book.signals[id]?.orHome) this.promise(id, true);
     this.moment("wentHome");
