@@ -25,7 +25,7 @@ function ships(now: number): Hull[] {
 }
 function reaches(now: number): Reach[] {
   if ((["fleet", "fire", "break", "stops", "rubs"].includes(scene) && fixed) || q.get("arms") === "0") return [];
-  const some = scene === "hands" ? HANDS.slice(num("from", 0), num("from", 0) + 8) : ["plain", "claw", "clamp", "seam", "plain"], n = some.length;
+  const some = scene === "hands" ? HANDS.slice(num("from", 0), num("from", 0) + 8) : ["plain", "coil", "fist", "seam", "plain"], n = some.length;
   return some.map((looks, i): Reach => {
     // her side is an ellipse here: the lowest of it at this x, and the way out
     const X = W * (0.21 + (0.60 * i) / (n - 1)), dx = (X - W * 0.51) / (W * 0.39), dy = Math.sqrt(1 - dx * dx), l = Math.hypot(dx / (W * 0.39), dy / (H * 0.095)), root = { x: X, y: H * (0.615 + 0.095 * dy) - 4 }, out = { x: dx / (W * 0.39) / l, y: dy / (H * 0.095) / l }, low = { x: W * (0.2 + (0.6 * i) / (n - 1)), y: H * 0.87 }, foe = place([1, 1, 3, 3, 5][i] ?? 1), t0 = num("t", 0), go = Math.min(1, Math.max(0, (now - t0 - i * 0.07) / 0.32)), ease = go * go * (3 - 2 * go), up = scene === "caught" || (scene === "grab" && go > 0) || (!fixed && mouse.down);
@@ -53,7 +53,7 @@ const strip = (t: number): void => {
 Object.assign(globalThis, { strip, ship: { freeze: () => undefined, draw: () => undefined, facts: {} }, hullPicture });
 if (scene === "pictures") { document.getElementById("side")?.remove(); (globalThis as { ready?: Promise<unknown> }).ready = (async () => { for (const [i, kind] of KINDS.entries()) for (const [j, wreck] of [false, true, true].entries()) { const im = new Image(); im.src = await hullPicture({ kind, id: j === 2 ? `other${i}` : `w${i}`, wreck, hurt: wreck ? 1 : 0 }, 260, 260); im.style.cssText = `position:absolute;left:${20 + i * 280}px;top:${20 + j * 290}px`; document.body.append(im); await im.decode(); } })(); }
 else if (fixed) { draw(0); (globalThis as { ready?: Promise<unknown> }).ready = (async () => {
-  const cast = { hands: scene === "hands" ? [...HANDS] : ["plain", "claw", "clamp", "seam", "plain"], foes: KINDS }, t0 = performance.now(); await ready(cast, 60000); if (!q.has("again")) return;
+  const cast = { hands: scene === "hands" ? [...HANDS] : ["plain", "coil", "fist", "seam", "plain"], foes: KINDS }, t0 = performance.now(); await ready(cast, 60000); if (!q.has("again")) return;
   const t1 = performance.now(); draw(0); hulls.dispose(); arms.dispose(); await new Promise((r) => setTimeout(r, 4000)); const t = performance.now(); await ready(cast); const t2 = performance.now(); hulls = takeHulls(el("stage"), "hulls"); arms = takeArms(el("stage"), "arms"); fit(); document.body.classList.remove("still"); el("facts").textContent = `first ${(t1 - t0).toFixed(0)} ms, again ${(t2 - t).toFixed(1)} ms, taken in ${(performance.now() - t2).toFixed(1)} ms, ${document.querySelectorAll("canvas").length} canvases`;
 })().then(() => strip(num("t", 0) + num("after", 0))); } else {
   let spent = 0; const loop = (ms: number): void => { requestAnimationFrame(loop); const t0 = performance.now(); draw(ms / 1000); spent = spent * 0.95 + (performance.now() - t0) * 0.05; }; requestAnimationFrame(loop); setInterval(() => { el("facts").textContent = `${spent.toFixed(2)} ms of ours a frame`; }, 500);

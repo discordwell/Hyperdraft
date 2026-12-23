@@ -31,6 +31,7 @@ import type { Will } from "./point.ts";
 import { point, usePoint } from "./point.ts";
 import { Water } from "./water.tsx";
 import { BAR, ROOM, UNDO, WHY, days } from "./words.ts";
+import { Said } from "./steps/said.tsx";
 
 export type Props = ViewProps<Shape>;
 export type PageOf<K extends string> = Extract<Observation["page"], { readonly at: K }>;
@@ -197,7 +198,7 @@ export const Go = (props: { readonly k: string; readonly children: ReactNode; re
 /** What somebody gives her, and under it what they ask for it. */
 export function Lines({ id }: { readonly id: string }) {
   const { gives, asks } = linesOf(id);
-  return <span className="hf-lines"><span>{gives}</span>{asks !== null && <span data-asks="true">{asks}</span>}</span>;
+  return <span className="hf-lines"><span><Said text={gives} /></span>{asks !== null && <span data-asks="true"><Said text={asks} /></span>}</span>;
 }
 
 /**

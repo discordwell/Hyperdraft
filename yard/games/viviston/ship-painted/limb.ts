@@ -8,11 +8,16 @@ import { LIGHT, NOISE } from "./light.ts";
 import { Band } from "./signs.ts";
 import { pace } from "../ship/watch.ts";
 
-export const HANDS = ["plain", "claw", "clamp", "maw", "hook", "seam", "sling", "tongue", "coil", "net", "small", "fist", "eye", "gun", "shield", "bell", "jaw"] as const;
-const NEAREST: Readonly<Record<string, (typeof HANDS)[number]>> = { arm: "plain", tendril: "coil", plate: "shield", spine: "claw", rib: "clamp", sail: "net", gland: "tongue", lung: "bell", nerve: "seam", battery: "gun", engine: "fist", mast: "hook", longarm: "coil", surgeonsarm: "seam", heart: "tongue", cable: "coil", lamp: "eye", fan: "net", horn: "claw", furnace: "bell", container: "fist" };
-/** Parts with a hand of their own, whatever they look like in the ship. */
-const OWN: Readonly<Record<string, (typeof HANDS)[number]>> = { seam: "seam", sling: "sling" };
-const handOf = (looks: string): string => { const k = OWN[looks] ?? ((HANDS as readonly string[]).includes(looks) ? looks : NEAREST[looks] ?? "plain"); return pictures.includes(`hand/${k}-open`) ? k : "plain"; };
+export const HANDS = ["plain", "maw", "seam", "tongue", "coil", "net", "small", "fist", "eye"] as const;
+/**
+ * Her hands are hands (asked for so, 2026-12-23): no cannon, pincer, trumpet, talon or iron clamp at the end of an arm of hers. What a part looks like in the
+ * ship says which hand it has here. The other changes a hand can have are being painted; until they come one of these stands for them.
+ */
+const NEAREST: Readonly<Record<string, (typeof HANDS)[number]>> = {
+  arm: "plain", tendril: "coil", spine: "coil", mast: "coil", longarm: "coil", cable: "coil", hook: "coil", sail: "net", fan: "net", lung: "net", furnace: "net", bell: "net", sling: "net", gland: "tongue", heart: "tongue",
+  nerve: "seam", surgeonsarm: "seam", claw: "seam", jaw: "small", plate: "fist", shield: "fist", rib: "fist", clamp: "fist", battery: "fist", gun: "fist", engine: "fist", horn: "fist", container: "fist", lamp: "eye",
+};
+const handOf = (looks: string): string => { const k = (HANDS as readonly string[]).includes(looks) ? looks : NEAREST[looks] ?? "plain"; return pictures.includes(`hand/${k}-open`) ? k : "plain"; };
 const POINTS = 28;
 const clamp = (x: number, a = 0, b = 1): number => (x < a ? a : x > b ? b : x);
 const hashed = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };

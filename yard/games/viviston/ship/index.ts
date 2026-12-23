@@ -16,7 +16,11 @@ import type { Origin, Part } from './part.ts';
 import { STEPS } from './pace.ts';
 import { pace } from './watch.ts';
 export type { Origin, Part } from './part.ts';
-export type View = { from?: 'side' | 'bow' | 'stern' | 'above' | 'close'; part?: string; zoom?: number; x?: number; y?: number; turn?: number };
+export type View = {
+  from?: 'side' | 'bow' | 'stern' | 'above' | 'close'; part?: string; zoom?: number; x?: number; y?: number; turn?: number;
+  /** From close by: the most pixels of the page one length of hers may take. Nearer than that her skin is seen to be made of small flats. */
+  most?: number;
+};
 export type Ship = {
   set(parts: Part[]): Promise<void>;
   view(v: View): void;
@@ -237,7 +241,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
       look.set(...p.seen);
       for (const c of p.cloud) { q.set(...c).sub(look); const x = q.dot(X), y = q.dot(Y), z = q.dot(d); l = Math.max(l, z + -x / tx); r2 = Math.max(r2, z + x / tx); t = Math.max(t, z + y / ty); b = Math.max(b, z + -y / ty); }
       if (p.cloud.length > 0) { look.addScaledVector(X, ((r2 - l) / 2) * tx).addScaledVector(Y, ((t - b) / 2) * ty); dist = Math.max(2.4, (l + r2) / 2, (t + b) / 2); } else dist = Math.max(3.4, (p.wide * 1.6) / half);
-      return { dir: d, look, dist: dist / zoom, x: v.x ?? 0, y: v.y ?? 0 };
+      return { dir: d, look, dist: Math.max(dist / zoom, v.most ? size.h / (2 * half * v.most) : 0), x: v.x ?? 0, y: v.y ?? 0 };
     }
     d.applyAxisAngle(new THREE.Vector3(0, 1, 0), turn);
     return { dir: d, look, dist: dist / zoom, x: v.x ?? 0, y: v.y ?? 0 };

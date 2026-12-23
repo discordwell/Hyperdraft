@@ -25,6 +25,8 @@ export function under(): { readonly water: HTMLElement; readonly sheet: HTMLElem
   return { water, sheet, hold, her };
 }
 
+/** Looked at close, one length of hers takes this many of the page's own pixels at the most: some twice what it takes when she stands there whole. */
+const NEAREST = 100;
 /** Where she stands: the middle of the place and her length, in the page's own pixels. */
 export type Stand = {
   readonly x: number;
@@ -143,7 +145,7 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
       if (!close) standAt(box, view);
       show(parts.map((p) => ({ ...p, ...(p.id === lit ? { lit: 1 } : {}), ...(hidden.includes(p.id) ? { hurt: HIDDEN } : {}) })), () => {
         if (!live || !close) return;
-        look({ from: "close", part: it.look, zoom: view.near ?? 0.6, turn: 0, x: (view.x * box.scale + box.offset.x) / innerWidth - 0.5, y: (view.y * box.scale + box.offset.y) / innerHeight - 0.5 });
+        look({ from: "close", part: it.look, zoom: view.near ?? 0.6, most: NEAREST * box.scale, turn: 0, x: (view.x * box.scale + box.offset.x) / innerWidth - 0.5, y: (view.y * box.scale + box.offset.y) / innerHeight - 0.5 });
       });
     }, maybe === null ? 0 : 90);
     return () => { live = false; clearTimeout(wait); };

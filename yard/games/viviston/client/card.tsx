@@ -60,7 +60,7 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false, size: asked
     const pic = aside(w);
     const size = asked ?? (letters(face, w, h, 9, Math.max(w < 200 ? 10 : 14, Math.min(h * 0.11, w * 0.056, 16))) || 9);
     return (
-      <span className="hf-card hf-wide" data-family={face.family} data-card={card.id} data-rarity={face.rarity} style={{ width: w, height: h, fontSize: size }}>
+      <span className="hf-card hf-wide" data-family={face.family} data-card={card.id} data-way={card.way ?? undefined} data-rarity={face.rarity} style={{ width: w, height: h, fontSize: size }}>
         <Organ card={card} w={w * pic} h={h} />
         <Grip face={face} size={Math.min(h * 0.27, w * 0.12)} />
         {h > 150 && w > 290 && <Kin face={face} />}
@@ -69,9 +69,10 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false, size: asked
     );
   }
   const size = asked ?? (letters(face, w, h, 9, w < 170 ? 11 : w < 240 ? 15 : 16.5) || 9);
-  const pic = Math.max(0.26, Math.min(0.66, 1 - (words + size * 1.1) / h));
+  // Under the words the sheet leaves a twentieth of the card, and the last line needs a little for what hangs below it.
+  const pic = Math.max(0.26, Math.min(0.66, 0.95 - (words + size * 0.25) / h));
   return (
-    <span className="hf-card" data-family={face.family} data-card={card.id} data-rarity={face.rarity} style={{ width: w, height: h, fontSize: size, "--w": `${w}px` } as CSSProperties}>
+    <span className="hf-card" data-family={face.family} data-card={card.id} data-way={card.way ?? undefined} data-rarity={face.rarity} style={{ width: w, height: h, fontSize: size, "--w": `${w}px` } as CSSProperties}>
       <Organ card={card} w={w} h={h * pic} />
       <Grip face={face} size={w * 0.19} said={w > 150} />
       <span ref={at} className="hf-words" style={{ top: h * pic }}>
@@ -94,7 +95,7 @@ export function OpenPart({ card, w, h, foot }: { readonly card: CardOffer; reado
   const face = faceOf(card);
   const [size, grip] = w < 330 ? [16, 44] : [18, 56];
   return (
-    <span className="hf-bare" data-family={face.family} data-card={card.id} data-rarity={face.rarity} style={{ width: w, height: h, fontSize: size }}>
+    <span className="hf-bare" data-family={face.family} data-card={card.id} data-way={card.way ?? undefined} data-rarity={face.rarity} style={{ width: w, height: h, fontSize: size }}>
       <Organ card={card} />
       <Grip face={face} size={grip} said />
       <span className="hf-words"><Name face={face} /><Kin face={face} /><span><Does face={face} /></span>{foot}</span>
@@ -110,7 +111,7 @@ export function PartStamp({ card, w, h, size }: { readonly card: CardOffer; read
   const face = faceOf(card);
   return (
     <span className="hf-stamp" style={{ width: w, fontSize: size }}>
-      <span className="hf-card" data-family={face.family} data-card={card.id} style={{ width: w, height: h }}>
+      <span className="hf-card" data-family={face.family} data-card={card.id} data-way={card.way ?? undefined} style={{ width: w, height: h }}>
         <Organ card={card} w={w} h={h} />
         <Grip face={face} size={Math.min(18, h * 0.4)} />
       </span>
@@ -130,7 +131,7 @@ export function PartTile({ card, w, times = 1 }: { readonly card: CardOffer; rea
   // A name of two lines needs more of a small one.
   const at = w < 90 ? 0.57 : 0.68;
   return (
-    <span className="hf-card hf-tile" data-family={face.family} data-card={card.id} style={{ width: w, height: h, fontSize: Math.min(Math.max(11, w * 0.105), Math.max(8.5, (w * 1.6) / Math.max(...face.name.split(" ").map((s) => s.length)))) }}>
+    <span className="hf-card hf-tile" data-family={face.family} data-card={card.id} data-way={card.way ?? undefined} style={{ width: w, height: h, fontSize: Math.min(Math.max(11, w * 0.105), Math.max(8.5, (w * 1.6) / Math.max(...face.name.split(" ").map((s) => s.length)))) }}>
       <Organ card={card} w={w} h={h * at} />
       <Grip face={face} size={Math.max(15, w * 0.2)} />
       {card.way !== null && <span className="hf-way" data-way={card.way}><Mark name={card.way} size={w * 0.15} /></span>}

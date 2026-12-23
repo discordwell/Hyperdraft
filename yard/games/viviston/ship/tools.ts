@@ -1,4 +1,4 @@
-// What the particular parts are made with: hands in every pose, limbs, turned and cut metal, chain, lamps, figures. All in the frame of the
+// What the particular parts are made with: hands in every pose, limbs, turned and cut metal, letters. All in the frame of the
 // part's own place: f towards the bow, n out of her skin (from a bay of the cage: towards the eye), s across (on her side and in a bay: down).
 import { LAYER } from './field.ts';
 import type { Grow } from './kinds.ts';
@@ -11,8 +11,11 @@ const POSE: Record<Pose, readonly [number, number, number, number, number]> = {
   slack: [0.18, 0.4, 0.5, 0.5, 0.3], flat: [0.02, 0.06, 0.05, 0.28, 0.1], spread: [-0.12, 0.12, 0.2, 1.25, -0.1], fist: [1.25, 1.65, 1.2, 0.05, 1.1],
   point: [1.25, 1.65, 1.2, 0.05, 1.1], grip: [0.75, 0.85, 0.7, 0.35, 0.8], cup: [0.3, 0.45, 0.35, 0.45, 0.25], flick: [-0.55, 0.1, -0.1, 1.0, -0.4],
 };
-/** A brass surface, a mirror one, white enamel, moss, black leather: what `ink` turns each stuff into (look.ts). */
-export const BRASS: Opt = { is: 'metal', ink: 1 }, MIRROR: Opt = { is: 'metal', ink: 0.5 }, STEEL: Opt = { is: 'metal' }, WHITE: Opt = { is: 'bone', ink: 1 }, MOSS: Opt = { is: 'skin', ink: 1 }, BLACK: Opt = { is: 'tendon', ink: 1 }, LIGHT: Opt = { is: 'wet', glow: 1, layer: LAYER.INNER, k: 0.01 };
+/** Off the Melk forged iron and its ground edges; the Court's dark block, its pale plate and the one line of light in both; the Bitaxi's pale spar, dark skin and
+ *  green glass: what `ink` turns metal into (look.ts). */
+export const IRON: Opt = { is: 'metal' }, GROUND: Opt = { is: 'metal', ink: 0.5 }, COURT: Opt = { is: 'metal', ink: 0.125 }, PALE: Opt = { is: 'metal', ink: 0.375 }, GOLD: Opt = { is: 'metal', ink: 0.125, glow: 1 }, SPAR: Opt = { is: 'metal', ink: 0.625 }, VANE: Opt = { is: 'metal', ink: 0.75 }, GLASS: Opt = { is: 'metal', ink: 0.875, glow: 0.4 }, EMBER: Opt = { is: 'metal', glow: 0.55 };
+/** A brass surface, white enamel, moss. */
+export const BRASS: Opt = { is: 'metal', ink: 1 }, STEEL: Opt = { is: 'metal' }, WHITE: Opt = { is: 'bone', ink: 1 }, MOSS: Opt = { is: 'skin', ink: 1 };
 
 export type Marks = { p: V3; d: V3; r: number }[];
 export type HandOpt = { is?: Opt['is']; ink?: number; broad?: number; u?: number; fingers?: number; glow?: number; own?: number; palm?: Opt; /** one finger and no thumb, big enough to have a nail */ alone?: true };
@@ -24,8 +27,6 @@ const HOLE: Opt = { is: 'wet', ink: 1 };
 
 export function tools(g: Grow) {
   const { S, z, r } = g, marks: Marks = []; let last = { p: [] as V3[], r: [] as number[] };
-  /** the greatest made thing so far: the outline that flesh can lap over, by an angle 0..1, `up` from behind it to its face, `out` from its edge */
-  let great = { size: 0, round: 0, edge: (_a: number, _up: number, _out: number): V3 => g.F.o };
   const p = g.p, D = (a: V3): V3 => unit(g.d(a[0], a[1], a[2])), P = (a: V3): V3 => g.p(a[0], a[1], a[2]);
   const T = {
     g, marks, p, D, P, r,
@@ -41,38 +42,12 @@ export function tools(g: Grow) {
     /** half sizes along f, n and s, or along the two directions given and the third */
     sac(at: V3, a: number, b: number, c: number, o: Opt = {}, x: V3 = [1, 0, 0], y: V3 = [0, 1, 0]) { if (hard(o)) S.ball(P(at), D(x), D(y), a * z, b * z, c * z, o); else S.sac(P(at), D(x), D(y), a * z, b * z, c * z, { k: 0.08, ...o }); },
     slab(at: V3, a: number, b: number, c: number, o: Opt & { ty?: number; tz?: number; round?: number } = {}, x: V3 = [1, 0, 0], y: V3 = [0, 1, 0]) {
-      if (hard({ is: 'metal', ...o }) && o.layer === undefined && a * b * c > great.size) {
-        const C = P(at), X = D(x), Y = D(y), Z = cross(X, Y), A = a * z, B = b * z, E = c * z, long = 4 * (A + E);
-        great = { size: a * b * c, round: long, edge: (t, up, out) => { let q = (((t % 1) + 1) % 1) * long, u = A, v = E; if (q < 2 * E) v = -E + q; else if ((q -= 2 * E) < 2 * A) u = A - q; else if ((q -= 2 * A) < 2 * E) { u = -A; v = E - q; } else { u = -A + q - 2 * E; v = -E; } const l = Math.hypot(u / A, v / E) || 1; return add(C, add(mul(X, u + (out * u) / A / l), add(mul(Y, B * up), mul(Z, v + (out * v) / E / l)))); } };
-      }
       if (o.layer === LAYER.METALCUT) S.block(P(at), D(x), D(y), a * z, b * z, c * z, 0.004, 0, 0, HOLE); else if (o.layer !== undefined || hard({ is: 'metal', ...o })) S.block(P(at), D(x), D(y), a * z, b * z, c * z, (o.round ?? 0.02) * z, o.ty ?? 0, o.tz ?? 0, { ...o, is: o.is ?? 'metal' });
       else S.slab(P(at), D(x), D(y), a * z, b * z, c * z, (o.round ?? 0.02) * z, o.ty ?? 0, o.tz ?? 0, o);
     },
-    /** a turned pipe from one place to another */
-    pipe(a: V3, b: V3, r0: number, r1 = r0, o: Opt & { groove?: number; grooves?: number; round?: number } = {}) {
-      const A = P(a), B = P(b), d = sub(B, A), L = len(d), q = Math.min((o.round ?? 0.012) * z, L * 0.3, r0 * z * 0.5), line: [number, number][] = [[0, 0.001], [0, r0 * z - q], [q, r0 * z]];
-      const at = (x: number) => lerp(r0, r1, x / L) * z;
-      if (o.groove && o.grooves) { const n = Math.max(1, Math.round((o.grooves / z) * L)); for (let i = 1; i <= n; i++) { const x = (i / (n + 1)) * L, w = Math.min(0.018 * z, L / n / 5), e = o.groove * z; line.push([x - w, at(x)], [x - w * 0.5, at(x) - e], [x + w * 0.5, at(x) - e], [x + w, at(x)]); } }
-      line.push([L - q, r1 * z], [L, r1 * z - q], [L, 0.001]);
-      S.turn(A, d, line, { ...o, is: o.is ?? 'metal' }, Math.max(r0, r1) * z < 0.05 ? 10 : 22);
-    },
-    /** her flesh has closed over its edge, here more and there less: lips that come from behind it and lie on its face */
-    grip(n = 4) {
-      if (great.size < 0.02) return;
-      const { edge, round } = great; let a = r();
-      for (let i = 0; i < n; i++) {
-        const wide = (0.45 + 0.5 * r()) / n, w = Math.min(0.12, 0.035 * round) * (0.75 + 0.5 * r()), Q: V3[] = [], W: number[] = [];
-        for (let k = 0; k <= 8; k++) { const t = k / 8, e = Math.sin(t * Math.PI), h = Math.min(1, e * 1.7); Q.push(edge(a + wide * t, lerp(-1.5, 0.72, h), lerp(-0.02, 0.035, h) + 0.02 * Math.sin(k * 2.1 + i))); W.push(w * (0.62 + 0.5 * e + 0.22 * (r() - 0.5))); }
-        S.tube(Q, W, { k: 0.07, is: i % 3 === 2 ? 'raw' : 'skin', fine: 3, own: 0.9 });
-        // and a cord that runs from it over the face, tight
-        if (i % 2 === 0) { const m = a + wide * (0.4 + 0.2 * r()); S.tube([edge(m, 0.6, 0.02), edge(m + 0.01, 1.15, -0.1), edge(m + 0.03, 1.12, -0.22 - 0.1 * r())], [w * 0.9, w * 0.5, 0.03], { k: 0.06, is: 'tendon', fine: 4, own: 0.9 }); }
-        a += 1 / n + 0.06 * (r() - 0.5);
-      }
-    },
-    /** a dark mouth: its bottom is a little below the rim at b's side of it */
-    bore(a: V3, b: V3, w: number) { const A = P(a), B = P(b), d = sub(B, A), L = len(d), e = mix(A, B, 0.72); S.turn(e, d, [[0, w * z * 0.985], [0.004, w * z * 0.9], [0.005, 0.001]], HOLE); void L; },
+    /** a thick plate of any outline, [along x, along the third way] */
+    cut(line: readonly (readonly [number, number])[], at: V3, h: number, off: number, o: Opt, edge: Opt, x: V3, y: V3) { S.cut(P(at), D(x), D(y), line.map(([a, b]) => [a * z, b * z] as const), h * z, off * z, o, edge); },
     ring(at: V3, x: V3, R: number, w: number, o: Opt & { squash?: number; stretch?: number; fold?: number; folds?: number } = {}) { if (hard(o)) { S.loop(P(at), D(x), Math.abs(x[1]) > 0.8 ? D([1, 0, 0]) : D([0, 1, 0]), R * z, w * z, o.squash ?? 1, o); return; } S.ring(P(at), D(x), Math.abs(x[1]) > 0.8 ? D([1, 0, 0]) : D([0, 1, 0]), R * z, w * z, { k: 0.05, ...o, fold: (o.fold ?? 0) * z, layer: o.layer ?? (o.is === 'metal' ? LAYER.METAL : LAYER.FLESH) }); },
-    nail(a: V3, b: V3, c: V3, w: number, o: Opt = {}) { S.tube([P(a), P(b), P(c)], [w * z, w * 0.72 * z, 0.012], { is: 'horn', k: 0.035, fine: 5, tip: true, ...o }); },
     /** the flesh it stands on, and its roots */
     base(a = 0.5, h = 0.24, b = 0.4, n = 6, o: Opt = {}) {
       S.sac(p(0, 0, 0), g.F.f, g.F.n, a * z, h * z, b * z, { k: 0.3 * z, own: 0.5, ...o });
@@ -100,26 +75,10 @@ export function tools(g: Grow) {
     cuff(k: number, w = 0.05, o: Opt & { more?: number } = STEEL) { const n = last.p.length - 1, i = Math.max(1, Math.min(n - 1, Math.round(k * n))), d = unit(sub(last.p[i + 1]!, last.p[i - 1]!)), R = last.r[i]! * (o.more ?? 1.12), W = w * z; S.turn(last.p[i]!, d, [[-W, R * 0.8], [-W, R + W * 0.35], [-W * 0.7, R + W * 0.55], [W * 0.7, R + W * 0.55], [W, R + W * 0.35], [W, R * 0.8]], { u0: k * 0.55, ...o }, 26); return { p: last.p[i]!, d, r: R }; },
     /** a wet drop in the air, or a grain: too small to be grown */
     bead(at: V3, w: number, o: Opt = { is: 'wet' }, long = 1) { S.ball(P(at), D([0, 0, 1]), D([1, 0, 0]), w * long * z, w * z, w * z, o); },
-    /** iron links through places */
-    chain(pts: readonly V3[], w: number, o: Opt = STEEL) {
-      const Q = pts.map(P), step = w * z * 2.35; let up = false, left = 0;
-      for (let i = 0; i + 1 < Q.length; i++) { const a = Q[i]!, b = Q[i + 1]!, L = len(sub(b, a)), d = unit(sub(b, a)), e = unit(cross(d, Math.abs(d[2]) < 0.8 ? [0, 0, 1] : [0, 1, 0])), h = cross(d, e); for (let t = left; t < L; t += step) { up = !up; S.loop(add(a, mul(d, t)), up ? e : h, d, w * z * 1.45, w * z * 0.36, 0.62, { u0: 0.15, ...o }, 18, 7); } left = step - ((L - left) % step); }
-    },
-    /** a round iron housing with a light in it, looking along dir */
-    lamp(at: V3, dir: V3, w: number, o: Opt = STEEL, light: Opt = LIGHT) {
-      const a = P(at), d = D(dir); const W = w * z; S.turn(a, d, [[-0.62 * W, 0.001], [-0.62 * W, 0.4 * W], [-0.5 * W, 0.6 * W], [0.4 * W, 1.0 * W], [0.4 * W, 1.12 * W], [0.66 * W, 1.12 * W], [0.66 * W, 0.94 * W], [0.5 * W, 0.9 * W]], o, 28);
-      S.ball(add(a, mul(d, 0.46 * W)), d, Math.abs(d[1]) > 0.8 ? g.F.f : [0, 1, 0], 0.16 * W, 0.92 * W, 0.92 * W, light);
-    },
     bolts(at: V3, axis: V3, R: number, n: number, w = 0.03, skip = -1, o: Opt = STEEL) { const a = P(at), x = D(axis), e = unit(cross(x, Math.abs(x[1]) < 0.8 ? [0, 1, 0] : [1, 0, 0])), h = cross(x, e); for (let i = 0; i < n; i++) { if (i === skip) continue; const t = (i / n) * 6.283, c = add(a, add(mul(e, Math.cos(t) * R * z), mul(h, Math.sin(t) * R * z))); S.turn(add(c, mul(x, -w * 0.4 * z)), x, [[0, w * z], [w * 0.7 * z, w * z], [w * z, w * 0.7 * z], [w * z, 0.001]], o, 6); } },
     /** letters laid on her skin: `on` says where a place in the line of writing is, x along it and y up, in the letters' own height */
     paint(text: string, on: (x: number, y: number) => V3, w = 0.02, o: Opt = WHITE) {
       [...text].forEach((ch, i) => { for (const s of (STROKES[ch.toUpperCase()] ?? '').split(' ')) { const Q: V3[] = []; for (let k = 0; k + 1 < s.length; k++) { const q = (c: string): readonly [number, number] => { const n = GRID.indexOf(c); return [(i - (text.length - 1) / 2) * 0.78 + ((n % 3) / 2 - 0.5) * 0.52, 0.5 - Math.floor(n / 3) / 4]; }, a = q(s[k]!), b = q(s[k + 1]!); for (const t of k + 2 === s.length ? [0, 0.12, 0.5, 0.88, 1] : [0, 0.12, 0.5, 0.88]) Q.push(on(lerp(a[0], b[0], t), lerp(a[1], b[1], t))); } if (Q.length > 1) S.thread([mix(Q[0]!, Q[1]!, -0.12), ...Q, mix(Q[Q.length - 1]!, Q[Q.length - 2]!, -0.12)], [w * 0.5, ...Q.map((_, i) => w * (1 + 0.12 * Math.sin(i * 1.7))), w * 0.5], { fine: 2, sides: 7, u0: 0, u1: 0, ...o }); } });
-    },
-    /** figures as painted ones stand: x the way they read, y up */
-    figures(text: string, at: V3, x: V3, y: V3, h: number, o: Opt = WHITE) {
-      const X = D(x), Y = D(y), N = cross(X, Y), w = h * 0.52, C = P(at);
-      const seg = (a: V3, b: V3) => { const d = sub(b, a), t = h * 0.062 * z; S.block(mix(a, b, 0.5), d, N, len(d) / 2 + t * 0.9, 0.012, t, 0.004, 0, 0, o); };
-      [...text].forEach((ch, i) => { const strokes = STROKES[ch.toUpperCase()] ?? ''; const q = (c: string): V3 => { const n = GRID.indexOf(c), u = (n % 3) / 2 - 0.5, v = Math.floor(n / 3) / 4 - 0.5; return add(C, add(mul(X, ((i - (text.length - 1) / 2) * h * 0.86 + u * w) * z), mul(Y, -v * h * z))); }; for (const s of strokes.split(' ')) for (let k = 0; k + 1 < s.length; k++) seg(q(s[k]!), q(s[k + 1]!)); });
     },
   };
   return T;
