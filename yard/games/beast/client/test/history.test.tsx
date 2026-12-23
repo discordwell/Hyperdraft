@@ -115,6 +115,9 @@ describe("a run's end", () => {
     const store = storeOn(storage);
     store.newRun("regular", { seed: 7 });
     store.closeIntro();
+    // A browser's first run opens the lesson over it, a fight of its own that no video is made of; the run waits under it.
+    store.endCoached();
+    expect(store.sessionMode()).toBe("run");
     for (let i = 0; i < 60 && store.obs()?.screen.view !== "over"; i++) {
       expect(store.press("endTurn:press")).toBeNull();
       store.settleNow();
