@@ -1,5 +1,5 @@
-// Delve's pages (packages/shell/src/game.ts `Views`): the run layer between fights (the act's map over the voxel run's
-// section, grid.tsx, with the forge beside it), the fight (fight.tsx, over the stage table.tsx stands), the reward (a
+// Delve's pages (packages/shell/src/game.ts `Views`): the run layer between fights (the act's map, grid.tsx, over its
+// rock cut open, hillmap.tsx, with the forge beside it), the fight (fight.tsx, over the stage table.tsx stands), the reward (a
 // card for the deck or a relic, and the forge; the run's first choice is drawn on it too), a night at the bunk (bunk.tsx), an event
 // (`EventPage`: its choices, then what came of the one taken), the trader (stall.tsx), the ending, and the deck
 // drawers. The run bar (bar.tsx) is on every page. A card
@@ -9,7 +9,7 @@
 // the story's interruptions were taken out at the owner's ask (2026-12-13, through Codex).
 //
 // A1 r2 (2026-12-12, LN162): the run opens on the first morning's choice and travels the act's map, whose stops hold a
-// rest, Keld's bench and Tansy's trade beside the fights. How these pages look is G2's; they are built from the shell's
+// rest, Keld's bench and the stall's trade beside the fights. How these pages look is G2's; they are built from the shell's
 // parts and say what the engine does.
 //
 // G2 (the pages unit, 2026-12-12; run/results/G2/r1/p0/architect.md): every card a page draws stands in a peek
@@ -53,7 +53,8 @@ import { KIT_FLAGS } from "../content/kit.ts";
 import { DIG_ON_KEY, DigOnButton, MapOpens, RoomOpens, leavesFace, useOpenRoom } from "./digon.tsx";
 import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { ActMap, HarderTag, OreTag, RunSection, Tag, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
+import { ActMap, HarderTag, OreTag, Tag, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
+import { HillPicture, deskPlaces } from "./hillmap.tsx";
 import { useOfferedNext } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
 import { changes } from "./found.tsx";
@@ -67,6 +68,7 @@ import { CONTROL, DRAWER, HOUSE_ART, VALUE, ZONE, actWord, keepsakeArt } from ".
 import { Trader } from "./stall.tsx";
 import { Taken, offerUid } from "./taken.tsx";
 import { WaitsAhead } from "./waits.tsx";
+import { useWalk } from "./walk.tsx";
 import { Stats } from "./stats.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
@@ -255,8 +257,8 @@ const tileLook = (is: number, to: number | null, box: TileBox): CSSProperties =>
   gap: box.beside === true ? 6 : 3,
 });
 
-/** A tile's picture and its card's name, with what stands under the name. */
-function TileCard(props: { readonly card: CardView; readonly o: Observation; readonly box: TileBox; readonly children: ReactNode }) {
+/** A tile's picture and its card's name, with what stands under the name: side by side, or `under` each other. */
+function TileCard(props: { readonly card: CardView; readonly o: Observation; readonly box: TileBox; readonly under?: boolean; readonly children: ReactNode }) {
   const { card: c, box } = props;
   const beside = box.beside === true;
   const sign = <Glyph name={faceOf(c, c.uid, props.o).face.glyph ?? "card"} size={36} />;
@@ -268,7 +270,7 @@ function TileCard(props: { readonly card: CardView; readonly o: Observation; rea
       </span>
       <span className="col" style={{ gap: beside ? 2 : 4, minWidth: 0, alignItems: beside ? "flex-start" : "center", textAlign: beside ? "left" : "center" }}>
         {name}
-        <span className="display" style={{ display: "flex", alignItems: "center", gap: beside ? 5 : 14, fontSize: beside ? 14 : "var(--fs-md)", lineHeight: 1.05 }}>{props.children}</span>
+        <span className="display" style={{ display: "flex", ...(props.under === true ? { flexDirection: "column", alignItems: "flex-start", gap: 2 } : { alignItems: "center", gap: beside ? 5 : 14 }), fontSize: beside ? 14 : "var(--fs-md)", lineHeight: 1.05 }}>{props.children}</span>
       </span>
     </>
   );
@@ -285,12 +287,13 @@ function TileBody(props: { readonly card: CardView; readonly o: Observation; rea
   // rest, where its budget is 24, and named the same two marks five times over; L60).
   const labels = useSnap().shell.settings.labels && props.named;
   const now = firesAtMetal(props.card.card, props.card.tier, props.o);
-  // Beside its picture a phone's tile has some 88 px for the tiers and the prices, so a second price there takes the tier
-  // mark's room, as a third does on a desk.
-  const beside = props.box.beside === true, full = props.ways.length > (beside ? 1 : 2);
+  // On a desk a third price takes the tier mark's room. Beside its picture a phone's tile has some 88 px, which hold the
+  // tiers and one price: more of them stand in a line under the tiers. Regression (2026-12-23): three stood under each
+  // other beside the tiers, and in Act 3 every tile's name and last price were cut.
+  const beside = props.box.beside === true, under = beside && props.ways.length > 1, full = !beside && props.ways.length > 2;
   const mark = beside || full ? 14 : 18, gap = mark === 14 ? 2 : 3;
   return (
-    <TileCard card={props.card} o={props.o} box={props.box}>
+    <TileCard card={props.card} o={props.o} box={props.box} under={under}>
       <span style={{ display: "inline-flex", alignItems: "center", gap }} {...(props.to === TOP_TIER ? { "data-top-tier": "" } : {})}>
         {!full && <TileGlyph name="tier" size={mark} labels={labels} />}
         <span data-tile-tier={`${now}-${props.fires}`} style={{ whiteSpace: "nowrap" }}>
@@ -844,43 +847,42 @@ export function runForge(room: Size): { readonly cols: number; readonly clear: n
   return { cols, clear: clear(cols), maxH: room.h - 2 * PAD - 2 * RUN_SLAB - FORGE_HEAD };
 }
 
-/** The padding of the slabs the run page's words and forge stand on over the section. */
+/** The padding of the slabs the run page's words and forge stand on over the rock. */
 export const RUN_SLAB = 10;
-/** The height the place's name and its dark's line keep over the map. */
+/** The height the place's name and its dark's line keep over the act's ground. */
 const RUN_HEAD = 74;
 /**
- * The slabs are the section's own shut stone, a block of the place and no grey panel over it (T7 r9 integrator,
+ * The slabs are the act's own shut stone, a block of the place and no grey panel over it (T7 r9 integrator,
  * 2026-12-11: on the dark panel the forge alone took 9 to 15% of the page out of strong colour).
  */
 export const ON_SLAB: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 0, padding: RUN_SLAB };
 
-/** Where the act's map stands on the run page: under the place's name, left of the forge, inside the page's padding. */
+/** Where the act's rooms lie on the run page: under the place's name, left of the forge, inside the page's padding. */
 export function mapBox(room: Size): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
   const f = runForge(room);
   return { x: PAD, y: RUN_HEAD, w: Math.max(1, room.w - f.clear - PAD), h: Math.max(1, room.h - RUN_HEAD - PAD) };
 }
 
 /**
- * The run layer: the act's place by name and what the digging is for, the act's map (grid.tsx `ActMap`: the shell's
- * RunMap, the stops open now its controls, each fight ahead marked with what it pays) over the voxel run's section, and the
- * forge on a slab at its right. The words and the forge stand on slabs, since the section's sky and rock are light and
- * busy (T7 r9 integrator, 2026-12-11).
+ * The run layer: the act's rock cut open over the whole page (hillmap.tsx), on it the act's place by name and what the
+ * digging is for, the act's map (grid.tsx `ActMap`: the stops open now its controls, each fight ahead marked with what it
+ * pays), and the forge on a slab at its right.
  */
 function Run(props: Props) {
   const o = pageObs(props.model);
-  const { layer, stops, tiles, rest } = runParts(props.model);
+  const { layer, stops, tiles, rest } = runParts(props.model), walk = useWalk(props.model.walk);
   if (o === null) return <Page {...props} region="run">{null}</Page>;
   const act = o.inner.run.act;
   const { w, h } = props.box.size;
   const room = { w, h: h - BAR };
   const f = runForge(room);
   const grid = forgeGrid(o, tiles, props.model.raised, f.cols, f.maxH);
-  const box = mapBox(room);
+  const box = mapBox(room), { map } = layer, places = map === undefined ? null : deskPlaces(map, box);
   return (
     <Page {...props} region="run" body={{ padding: 0 }}>
-      <RunSection act={act} room={room} clear={f.clear} />
+      {map !== undefined && places !== null && <HillPicture map={map} open={stops} act={act} dug={o.dug ?? []} heads={o.heads} places={places} room={room} form="desk" walk={walk} />}
       <RunHead o={o.inner} x={box.x + box.w / 2} />
-      {layer.map !== undefined && <ActMap map={layer.map} open={stops} w={box.w} h={box.h} hero={o.inner.words?.hero ?? "Wren"} walk={props.model.walk ?? null} atBoss={o.atBoss} atNext={o.atNext} ledge={RUN.shut[1]} style={{ position: "absolute", left: box.x, top: box.y }} />}
+      {map !== undefined && places !== null && <ActMap map={map} open={stops} places={places} w={room.w} h={room.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={props.model.walk ?? null} />}
       <div style={{ position: "absolute", right: PAD, top: grid.grew, bottom: 0, display: "flex", alignItems: "center" }}>
         <div style={ON_SLAB}>
           <Forge grid={grid} o={o} short={forgeShort(o)} />
@@ -1347,34 +1349,6 @@ export function SmallCard(props: { readonly layout: { readonly w: number; readon
 }
 
 /**
- * The people who keep the stops between fights, by the art run's id of their bust (G1: `bust.<id>`), each with their
- * name and what they do there, a tooltip (screens.json: Merchant, "Tansy, at the house's door"; Rest site, "Keld's
- * forge"). Regression (G2 r1 p1, looker-rules 3): the trader and the bench were plain lists with no one at them, and the
- * cast stage's busts of both were drawn on no page.
- */
-export const HOSTS = {
-  // A4 r4 fixer (2026-12-20; L102): her keepsakes are on her counter beside her cards (economy `fence.relics`).
-  trader: { name: "Tansy", line: "She trades a card of yours for one of hers. For gold she sells keepsakes and two cards of her own, and takes a card out of your deck." },
-} as const;
-export type Host = keyof typeof HOSTS;
-
-/**
- * A host's bust as the first thing of the row they stand by, at that row's height: a picture, never a control.
- * Regression (seen on the pages, 2026-12-22): it hung beside the event's picture, a card's height tall outside the row's
- * box, and covered the first words of the story under them (Keld's Cottage, at 1728 by 934).
- */
-export function HostBust(props: { readonly who: Host; readonly size: number }) {
-  const h = HOSTS[props.who];
-  const tip = useTip({ title: h.name, line: h.line }, { focusable: false });
-  const { size } = props;
-  return (
-    <span {...tip} role="img" aria-label={h.name} data-host={props.who} style={{ flex: "none", alignSelf: "flex-start", width: size, height: size, borderRadius: "var(--radius-card)", overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
-      <Art artKey={`bust/${props.who}`} w={size} h={size} fit="contain" />
-    </span>
-  );
-}
-
-/**
  * A card the trader sells for gold: pressing it buys it, its price under it. What pressing it does is drawn as a claim
  * the gate holds to the engine's step (page.ts `Says`, B5.29-page-says): the price costs that much gold.
  *
@@ -1422,6 +1396,9 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
  */
 export const ON_TAG: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", padding: "1px 8px" };
 
+/** A price tag as it hangs on a ware (2026-12-23): paper, cut to a point at its left where its string goes through. */
+export const PRICE_TAG: CSSProperties = { background: "var(--paper)", color: "var(--on-paper)", padding: "1px 8px 1px 14px", clipPath: "polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%)" };
+
 /**
  * A ware's price under it, on its tag: the gold glyph and the price. A ware the gold does not reach says so by its face,
  * dimmed and no control, and its tooltip; its price reads as any other's. A ware bought keeps its price's room, so nothing
@@ -1430,7 +1407,7 @@ export const ON_TAG: CSSProperties = { background: RUN.shut[1], color: "var(--pa
  */
 export function WarePrice(props: { readonly price: number; readonly stock: Stock; readonly claims: Readonly<Record<string, string>> }) {
   return (
-    <span className="display" {...props.claims} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)", ...ON_TAG, visibility: props.stock === "sold" ? "hidden" : undefined }}>
+    <span className="display" {...props.claims} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)", ...PRICE_TAG, visibility: props.stock === "sold" ? "hidden" : undefined }}>
       <Glyph name="gold" size={18} />
       <span>{props.price}</span>
     </span>
@@ -1484,30 +1461,29 @@ export function SoldMark(props: { readonly glyph: "deck" | "relic" | "out" }) {
 type KeepsakeForSale = FenceView["relics"][number];
 
 /**
- * A keepsake she sells (ADDENDUM-12, 2026-12-19; LN538, LN541): its picture and name, a card's size, the whole of it the
- * button that buys it, its price under it as a card's is, and what it does in its tooltip (as Spire's shop holds its
- * relics). Drawn whether or not the gold reaches it: out of reach, dimmed (its price reads as any other's), and its
- * tooltip says the gold it costs and the gold there is; bought, faded under the keepsake's glyph. Regression: only a
- * keepsake the gold reached was drawn, as a plain button with the engine's name for it.
+ * A keepsake for sale (ADDENDUM-12, 2026-12-19; LN538, LN541): the thing itself standing on the cart's shelf under its
+ * name (2026-12-23: on a paper tile it read as another card), the whole of its place the button that buys it, its price on
+ * the shelf's board as a card's is, and what it does in its tooltip. Drawn whether or not the gold reaches it: out of
+ * reach, its picture dimmed (its price reads as any other's), and its tooltip says the gold it costs and the gold there is;
+ * bought, faded under the keepsake's glyph. Regression: only a keepsake the gold reached was drawn, as a plain button with
+ * the engine's name for it.
  */
 export function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly k: ActionKey | null; readonly gold: number; readonly size: Size }) {
   const r = props.relic;
+  const { w, h } = props.size;
   const stock: Stock = r.sold ? "sold" : props.k === null ? "short" : "open";
   const tip = useTip({ title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}`, ...namedIn(r.text), ...whyMore(stock === "short", stockLine(stock, r.price, props.gold, "keepsake"), `Buy ${r.name}`) });
   const costs = props.k === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: r.price, on: [props.k as string] });
-  const pic = Math.round(props.size.w * 0.62);
   const ink = wareInk(stock);
   return (
     <span className="col" data-keepsake-ware={r.relic} data-stock={stock === "open" ? undefined : stock} style={{ alignItems: "center", gap: 4 }}>
       <ActionButton actionKey={props.k} tip={tip} style={{ ...bare, ...ink.button }}>
-        <span style={{ position: "relative", display: "block", width: props.size.w, height: props.size.h }}>
-          <span className="col" style={{ width: "100%", height: "100%", boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 8, padding: 8, borderRadius: "var(--radius-card)", ...ink.paper("solid", "var(--ink)") }}>
-            <span aria-hidden="true" style={{ width: pic, height: pic, flex: "none", borderRadius: "var(--radius)", overflow: "hidden", ...ink.picture }}>
-              <Art artKey={keepsakeArt(r.relic)} w={pic} h={pic} fit="contain" />
-            </span>
-            <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15, textAlign: "center", ...ink.words }}>
-              {r.name}
-            </span>
+        <span className="col" style={{ position: "relative", width: w, height: h, alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
+          <span className="display" style={{ fontSize: w < 110 ? "var(--fs-sm)" : "var(--fs-md)", letterSpacing: 0, lineHeight: 1.15, textAlign: "center", ...ON_TAG, padding: "2px 6px", ...ink.words }}>
+            {r.name}
+          </span>
+          <span aria-hidden="true" style={{ width: w, height: Math.min(w, h - 64), flex: "none", ...ink.picture }}>
+            <Art artKey={keepsakeArt(r.relic)} w={w} h={Math.min(w, h - 64)} fit="contain" />
           </span>
           {stock === "sold" && <SoldMark glyph="relic" />}
         </span>
@@ -1521,9 +1497,9 @@ export function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly 
 const REMOVE_RING: CSSProperties = { outline: "var(--stroke) dashed var(--hot)", outlineOffset: 6, borderRadius: 8 };
 
 /** What the card the trader just took out says. */
-export const goneWords = (name: string): { readonly title: string; readonly line: string } => ({ title: `${name} is out`, line: `Tansy took ${name} out of your deck.` });
+export const goneWords = (name: string): { readonly title: string; readonly line: string } => ({ title: `${name} is out`, line: `The crusher took ${name}. It's out of your deck for good.` });
 
-/** A card just taken out of the deck, drawn small and faded, the removal's glyph over it: the trader's, in the take-out tile's place, or what `says`. */
+/** A card just taken out of the deck, drawn small and faded, the removal's glyph over it, or what it `says`. */
 export function GoneCard(props: { readonly card: CardView; readonly o: Observation; readonly says?: { readonly title: string; readonly line: string }; readonly size?: Size }) {
   const c = props.card;
   const size = props.size ?? SMALL;

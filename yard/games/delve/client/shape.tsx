@@ -28,8 +28,9 @@ import type { FoeName } from "../mechanics/course/names.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { DigOn } from "../mechanics/course/digon.ts";
 import type { Dig } from "../mechanics/course/dug.ts";
+import type { Waiting } from "../mechanics/course/hard-rooms.ts";
 import type { ArrivalView, NoiseView } from "../mechanics/noise/index.ts";
-import type { FoeSign, Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
+import type { DugStop, FoeSign, Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
 import type { EventPage } from "./event.ts";
 import type { DenLook } from "./skin/den.ts";
 
@@ -94,6 +95,9 @@ export type AtBoss = { readonly boss: string; readonly foe: string; readonly who
 /** Who waits in the next fight (2026-12-22; an event that is dug woke him), and the stops of the map that fight may be. */
 export type AtNext = { readonly who: ArrivalView; readonly stops: readonly string[] };
 
+/** Who waits in the map's hard rooms and with its boss, by stop (2026-12-23; mechanics/course/hard-rooms.ts). */
+export type MapHeads = Readonly<Record<string, Waiting>>;
+
 /**
  * The face open after a fight won (2026-12-22, dig on; mechanics/course/digon.ts): the ore a press takes and its metal, the
  * noise its price goes by (`loud`), how often she has dug on here and still may, who goes ahead for it (`wait`), and who
@@ -131,6 +135,8 @@ export type DelveObs = {
   readonly atBoss?: AtBoss;
   /** Between fights: who waits in the next fight (2026-12-22), and the stops of the map it may be; absent while nobody does, and in a fight. */
   readonly atNext?: AtNext;
+  /** On a run with a map: whose head each hard room and the boss's stop shows. */
+  readonly heads?: MapHeads;
   /** On the page after a fight won, never a boss's: the face she may dig on in, open or dug out; absent on every other page. */
   readonly face?: OpenFace;
   /**
@@ -140,6 +146,8 @@ export type DelveObs = {
   readonly fell?: { readonly name: string; readonly kind: string; readonly by?: DelveTook };
   /** On the run's last page, won or lost: her way through it stop by stop, what waited below, and her biggest Work (mechanics/course/dug.ts, 2026-12-23); absent on every other page. */
   readonly dig?: Dig;
+  /** Between fights: the stops she has made in this act, for its map (mechanics/course/dug.ts, 2026-12-23); absent in a fight and on the run's last page. */
+  readonly dug?: readonly DugStop[];
   /**
    * On the board while the run stands at an event (A4 r3, 2026-12-19; LN469, LN480; event.ts): the event, its choices,
    * and what the one taken did; absent on every other page.
@@ -404,8 +412,8 @@ export type CourseTurn = {
   readonly left: LeftInHand;
   /** The same with one more card laid on the first block that takes it, for each hand card that acts on the hand, by uid: what shows while it is held. */
   readonly leftIf: Readonly<Record<number, LeftInHand>>;
-  /** The cards of hers, in the hand or laid elsewhere, that would hold The King's blow off her on the block it comes up through (2026-12-23), by uid. */
-  readonly holders: readonly number[];
+  /** The cards of hers, in the hand or laid elsewhere, that would hold The King's blow off her on the block it comes up through (2026-12-23), by uid: what each would leave of it for her, 0 for none. */
+  readonly holders: Readonly<Record<number, number>>;
   /** Each empty block a laid card counts (Leave a Gap), with that card's uid. */
   readonly gaps: Readonly<Record<number, number>>;
   readonly after: Outcome;
@@ -829,7 +837,7 @@ export const GLYPHS = [
   "spread", "reveal",
   // What a Work does with a card left in the hand (2026-12-22): it stays for next turn, or fires from there
   "kept", "fires",
-  // Tansy's stall (2026-12-22): one card for another, where a ware for gold has its price
+  // A stall (2026-12-22): one card for another, where a ware for gold has its price
   "trade",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
@@ -940,8 +948,8 @@ export type IntroPanel = (typeof INTRO_PANELS)[number];
 export const panelKey = (id: IntroPanel): string => `panel/${id}`;
 
 /**
- * The art key the run page is drawn over (B5.27-run-page: the run between fights as a place of this world): the voxel
- * run's cross-section, the final `bg.run.section`, which the art table serves under this key and stands in for in the
+ * The run's cross-section, which the run page was drawn over until 2026-12-23 (its map draws its own rock since,
+ * hillmap.tsx) and no page shows now: the final `bg.run.section`, which the art table serves under this key and stands in for in the
  * packet's palette when it is missing.
  */
 export const RUN_ART = "bg/run";
@@ -951,6 +959,10 @@ export const RUN_ART = "bg/run";
  * under this key and stands in for in the packet's palette when it is missing (art.tsx).
  */
 export const HOUSE_ART = "bg/house";
+
+/** 2026-12-23: the art keys of the stone crusher beside the trader's cart (skin/stall.ts `crusher`): with a card going into it, and once it has had its one card of the visit. */
+export const CRUSHER_ART = "stall/crusher";
+export const CRUSHER_SPENT_ART = "stall/crusher-spent";
 
 /** G2: a keepsake's picture on the run bar and where one is offered (the shell's `ThingOffer` reads `relic/<id>`). */
 export const keepsakeArt = (relic: string): string => `relic/${relic}`;
@@ -1013,7 +1025,7 @@ export type Look = {
 // course.tsx    the course row, drawn inside the fight
 // gestures.tsx  `gestures: Gestures<Shape>`
 // bar.tsx       `TopBar` (TopBarProps)
-// grid.tsx      `layerOf: (m: Model) => RunLayer<string>`, the act's map (`ActMap`) and the section under it
+// grid.tsx      `layerOf: (m: Model) => RunLayer<string>`, the act's map (`ActMap`); hillmap.tsx the rock under it
 // views.tsx     `views: Views<Shape>`
 // facts.tsx     `facts: FactsTable<Shape>`, `frames: FrameSource<Shape>`
 // parity.ts     `PARITY` (G2: the frames that open each line of bible/screens.json marked ours or changed)
