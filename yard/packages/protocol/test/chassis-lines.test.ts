@@ -406,3 +406,15 @@ describe("what your next turn finds gone (Mothlight's lead, 2026-12-23: 32 said,
     expect([said(3), said(5), said(5, [{}])]).toEqual(["Incoming: 3, 3 after Block", "Incoming: 3, 3 after Block; 5 health lost by your next turn", "Incoming: 3, 3 after Block; at least 5 health lost by your next turn"]);
   });
 });
+
+describe("a foe whose name is of several (Pelagic's players, 2026-12-23: \"Rattails hits for 3\")", () => {
+  it("hit and are hit, and a foe of one name beside them hits", () => {
+    const o = fight({ hits: "reached", hitOnce: true, actorLead: "name", foeNumbers: "twins" }) as Observation & { screen: EncounterView };
+    const [a, b] = o.screen.enemies;
+    (o.screen as { enemies: EncounterView["enemies"] }).enemies = [{ ...a!, name: "Rattails", several: true }, { ...b!, name: "Tiger Shark" }];
+    const hit = (target: unknown, amount: number) => ({ e: "hit", target, amount, attack: true, absorbed: 0 });
+    const events = ["Rattails", "Tiger Shark"].map((label) => ({ block: "enemyAct", label, children: [hit(player, 3)] }));
+    const mine = [a!, b!].map((e) => hit({ unit: "enemy", uid: e.uid }, 4));
+    expect(narrate([{ block: "turnEnd", label: "", children: [...events, { block: "play", label: "", children: mine }] }] as never, o, copy(o))).toEqual(["Rattails hit you for 3.", "Tiger Shark hits you for 3.", "Rattails take 4.", "Tiger Shark takes 4."]);
+  });
+});
