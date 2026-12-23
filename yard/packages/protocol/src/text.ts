@@ -3,7 +3,7 @@
 
 import type { AnswerView, BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, HubView, IntentView, IntroData, Observation, OfferedFaceView, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words, ThingView } from "@yard/core";
 import { andList, answerThing, beatWord, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, healthWord, heroHealthWord, joinedLine, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, secondWhen, statusNameIn, statusSaid, studyBackWord, thingSaid, UNKNOWN_STOP, exhibitSaid } from "@yard/core";
-import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
+import { actionNames, foeName, hubName, settingLine, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
 
@@ -512,7 +512,7 @@ function mapHubLines(hub: BoardView["hub"], named: readonly NamedAction[], deck:
  */
 function settingLines(settings: BoardView["settings"]): string[] {
   if (settings === undefined) return [];
-  return ["You can set these as often as you like, typed as each reads:", ...settings.map((x) => `  ${x.name}${x.now === undefined ? "" : ` (${x.now})`}`)];
+  return ["You can set these as often as you like, typed as each reads:", ...settings.map((x) => `  ${settingLine(x)}`)];
 }
 
 /**
