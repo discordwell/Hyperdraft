@@ -13,18 +13,21 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { PartStamp, PartTile } from "./card.tsx";
 import { CHART_CSS } from "./chart-css.ts";
+import { Craft } from "./craft.tsx";
 import { groupName, nameOf } from "./engine.ts";
 import { HIGH, standAt, under } from "./her-layer.tsx";
 import type { Rest } from "./mouse.ts";
 import { mouseAt, moved } from "./mouse.ts";
-import { FoePicture, Mark, STOP_MARK } from "./marks.tsx";
+import { Mark, STOP_MARK } from "./marks.tsx";
 import type { At } from "./orbit.ts";
 import { ROOM, daysOn, lay, toPlane } from "./orbit.ts";
 import type { Props } from "./parts.tsx";
 import { Go, Page, Tile, barOf, daysWill, isPhone } from "./parts.tsx";
+import type { People } from "./peoples.ts";
+import { HOLDS, LIGHT, peopleOf } from "./peoples.ts";
 import type { Place } from "./place.ts";
-import { grown, placeOf } from "./place.ts";
-import { drawPlot } from "./plot.ts";
+import { grown, kept, placeOf } from "./place.ts";
+import { drawGround } from "./plot.ts";
 import { point } from "./point.ts";
 import { beginWords } from "./say.ts";
 import { headOf, hullOf, stopName, whoOf } from "./stop.ts";
@@ -43,7 +46,7 @@ function layout(box: DesignBox) {
   // She can lie to the left of the first stop, where no way is.
   // The words under the bar have their own band: no stop and no way comes up into it.
   const [head, foot] = phone ? [44, 34] : [96, 46];
-  return { phone, bar, strip, city, x: phone ? 40 : 146, y: bar + head, w: w - (phone ? 40 + 60 + city * 2 : 146 + 70 + city * 2 + 26), h: h - bar - strip - head - foot };
+  return { phone, bar, strip, city, foot, x: phone ? 40 : 146, y: bar + head, w: w - (phone ? 40 + 60 + city * 2 : 146 + 70 + city * 2 + 26), h: h - bar - strip - head - foot };
 }
 
 /** Where she lies at a stop: beside it, on whichever side she covers no stop and least of the ways. */
@@ -73,30 +76,36 @@ function lies(ring: At, her: At, w: number): string {
 }
 
 /** The ground that was painted last. It is painted once an act, and again when the window changes. */
-let ground: { readonly key: string; readonly canvas: HTMLCanvasElement } | null = null;
-function groundOf(key: string, place: Place, seed: string, gaps: readonly number[], foot: number): HTMLCanvasElement {
-  if (ground?.key !== key) {
-    const canvas = document.createElement("canvas");
-    drawPlot(canvas, innerWidth, innerHeight, Math.min(2, devicePixelRatio), place, seed, gaps, foot);
-    ground = { key, canvas };
-  }
-  return ground.canvas;
-}
+let ground: { readonly key: string; canvas: HTMLCanvasElement; readonly stop: () => void } | null = null;
 /** What lies behind the lines. `gaps`: the ring is swept clean where the stops are. */
 function Ground({ box, act, seed, place, gaps, foot }: { readonly box: DesignBox; readonly act: number; readonly seed: string; readonly place: Place; readonly gaps: readonly number[]; readonly foot: number }) {
   const [host, setHost] = useState<HTMLElement | null>(null);
   const key = [act, seed, innerWidth, innerHeight, devicePixelRatio, box.scale, box.offset.x, box.offset.y].join();
   useLayoutEffect(() => {
-    host?.replaceChildren(groundOf(key, grown(place, box.scale, box.offset), seed, gaps.map((r) => r * box.scale), foot * box.scale + box.offset.y));
+    if (host === null) return;
+    if (ground?.key !== key) {
+      ground?.stop();
+      const what = { w: innerWidth, h: innerHeight, place: grown(place, box.scale, box.offset), key: seed, gaps: gaps.map((r) => r * box.scale), foot: foot * box.scale + box.offset.y };
+      const { coarse, stop } = drawGround(what, Math.min(2, devicePixelRatio), (fine) => {
+        const [mine, was] = [ground, ground?.canvas.parentElement];
+        if (mine === null) return;
+        mine.canvas = fine;
+        was?.append(fine);
+      });
+      ground = { key, canvas: coarse, stop };
+    }
+    host.replaceChildren(ground.canvas);
   }, [host, key]);
   return createPortal(<div ref={setHost} className="pl-ground" />, under().sheet);
 }
 
 /** How large the pictures of the ships are that stand at a stop, by how many they are. */
-const shipsWide = (kind: SeenStop["kind"], n: number, phone: boolean): number => (kind === "boss" ? 148 : kind === "hard" ? 74 : [0, 56, 46, 38][n] ?? 32) * (phone ? 0.56 : 1);
+const shipsWide = (kind: SeenStop["kind"], n: number, phone: boolean): number => (kind === "boss" ? 160 : kind === "hard" ? 126 : [0, 84, 69, 57][n] ?? 48) * (phone ? 0.56 : 1);
+/** How large the mark of a stop is: a prison ship is no common fight, and is seen to be none. */
+const markWide = (kind: SeenStop["kind"]): number => (kind === "boss" ? 58 : kind === "hard" ? 54 : 32);
 
-/** The mark of a kind of stop, on a piece of night of its own. */
-const Sign = ({ kind, size }: { readonly kind: SeenStop["kind"]; readonly size: number }) => <span className="pl-sign" style={{ width: size * 1.7, height: size * 1.7 }}><Mark name={STOP_MARK[kind]} size={size} /></span>;
+/** The mark of a kind of stop, on a piece of night of its own. A prison ship and the ship at the end of an act have the colour of the people `whose` they are. */
+const Sign = ({ kind, size, whose = null }: { readonly kind: SeenStop["kind"]; readonly size: number; readonly whose?: People | null }) => <span className="pl-sign" style={{ width: size * 1.7, height: size * 1.7, ...(whose === null ? {} : { color: LIGHT[whose] }) }}><Mark name={STOP_MARK[kind]} size={size} /></span>;
 
 type StopProps = {
   readonly stop: SeenStop; readonly act: number; readonly at: At; readonly phone: boolean; readonly live: boolean; readonly touch: boolean;
@@ -111,8 +120,8 @@ type StopProps = {
 function Stop({ stop, act, at, phone, live, touch, lit, next, onLook, onLeave }: StopProps) {
   const { kind } = stop;
   const boss = kind === "boss";
-  const [w, h] = boss ? (phone ? [84, 48] : [150, 100]) : phone ? [44, 44] : [76, 72];
-  const size = (boss ? 58 : kind === "hard" ? 38 : 32) * (phone ? 0.68 : 1);
+  const [w, h] = boss ? (phone ? [84, 48] : [150, 100]) : phone ? [44, 44] : kind === "hard" ? [92, 86] : [76, 72];
+  const size = markWide(kind) * (phone ? 0.68 : 1);
   const called = stopName(kind, act);
   const name = stop.group === null ? called : `${called}: ${stop.foes.map((f) => nameOf(f.id)).join(", ")}`;
   const foe = shipsWide(kind, stop.foes.length, phone);
@@ -120,8 +129,8 @@ function Stop({ stop, act, at, phone, live, touch, lit, next, onLook, onLeave }:
   const foes = boss ? stop.foes.slice(0, 1) : stop.foes;
   const drawn = stop.been ? <i className="pl-been" /> : (
     <>
-      {foes.length > 0 && <span className="pl-ships" style={{ top: h / 2 + size * 0.42 }}>{foes.map((f, i) => <FoePicture key={i} id={f.id} w={foe} />)}</span>}
-      <Sign kind={kind} size={size} />
+      {foes.length > 0 && <span className="pl-ships" style={{ top: h / 2 + size * 0.42 }}>{foes.map((f, i) => <Craft key={i} id={f.id} w={foe} />)}</span>}
+      <Sign kind={kind} size={size} whose={boss || kind === "hard" ? peopleOf(stop.foes[0]?.id ?? "") : null} />
     </>
   );
   const attrs = { "data-stop": stop.id, "data-kind": kind, "data-been": String(stop.been), "data-lit": String(lit), "data-here": String(stop.here), ...(next === null || lit || stop.been ? {} : { "data-next": String(next), "data-off": String(!next) }) };
@@ -155,13 +164,17 @@ export function ChartPage(props: Props) {
     const place = placeOf(obs?.act ?? 1, l);
     const spots = new Map(stops.map((s) => [s.id, { x: l.x + s.x * l.w, y: l.y + s.y * l.h }]));
     const between = stops.flatMap((s) => s.lanes.filter((x) => s.id < x.to).map((x) => ({ a: s.id, b: x.to, days: x.days })));
-    return { place, spots, ways: lay(place.view, spots, between, ROOM[l.phone ? "phone" : "desk"]) };
+    const ways = lay(place.view, spots, between, ROOM[l.phone ? "phone" : "desk"]);
+    // Where ships hang under a stop, no moon stands among them, and none behind Undo.
+    const hang = l.phone ? 0.56 : 1;
+    const drawn = [...[16, 40, 64].map((x) => ({ x, y: box.size.h - (l.phone ? 24 : 110) })), ...ways.flatMap((x) => x.fall.points), ...[...spots.values()].flatMap((p) => [p, ...[-50, 0, 50].flatMap((x) => [46, 84].map((y) => ({ x: p.x + x * hang, y: p.y + y * hang })))])];
+    return { place: kept(place, drawn, l.phone ? 14 : 24), spots, ways };
   }, [seed, l.x, l.y, l.w, l.h]);
   const spot = (id: string): At => spots.get(id) ?? { x: 0, y: 0 };
   const w = l.phone ? 86 : 172;
   // Under a stop where ships stand, their pictures hang: she covers those as little as the stops.
-  const taken = [...spots.values(), ...stops.filter((s) => s.foes.length > 0 && !s.been).map((s) => ({ x: spot(s.id).x, y: spot(s.id).y + (l.phone ? 18 : 34) }))];
-  const berthAt = (id: string): At => berth(spot(id), taken, ways.flatMap((x) => x.fall.points), w, { x0: 4, x1: box.size.w - l.city * 2.3 - 20, y0: l.bar + (l.phone ? 18 : 74), y1: box.size.h - l.strip });
+  const taken = [...spots.values(), ...stops.filter((s) => s.foes.length > 0 && !s.been).map((s) => ({ x: spot(s.id).x, y: spot(s.id).y + (l.phone ? 24 : 46) }))];
+  const berthAt = (id: string): At => berth(spot(id), taken, ways.flatMap((x) => x.fall.points), w, { x0: 4, x1: box.size.w - l.city * 2.3 - 20, y0: l.bar + (l.phone ? 18 : 74), y1: box.size.h - (l.phone ? l.foot : l.strip) });
   // While the days go by she falls: from her berth onto the way, along it, and to her berth at the other end.
   useEffect(() => {
     if (sails === null) return;
@@ -238,6 +251,11 @@ export function ChartPage(props: Props) {
   const seen = obs.act === 1 ? { x: focus.x + place.globe * 1.72, y: focus.y - place.globe * 0.16 } : null;
   const wide = l.city * (obs.act === 3 ? 2.7 : 2.3);
   const goal = to === null || l.phone ? null : spot(to.id);
+  // Its name stands over a stop, or beside it where the way there comes in from above.
+  const last = ways.find((x) => x.b === to?.id ? x.a === way.at(-2) : x.a === to?.id && x.b === way.at(-2));
+  const came = last?.fall.at(last.b === to?.id ? 0.8 : 0.2).p;
+  const beside = goal === null || came === undefined || came.y > goal.y - 5 || to?.kind === "boss" ? 0 : came.x > goal.x ? -1 : 1;
+  const off = to === null ? 0 : markWide(to.kind) * 0.61 + 9;
   const says = headOf(obs.act, stops, local.says);
   const strip = box.size.h - l.strip;
   return (
@@ -262,7 +280,7 @@ export function ChartPage(props: Props) {
           {sails === null && <path className="lies" d={lies(spot(obs.chart.at), here, w)} />}
         </svg>
         {stops.map((s) => <Stop key={s.id} stop={s} act={obs.act} at={spot(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} next={onward === null ? null : way.includes(s.id) || onward.get(s.id)?.halts === null} live={live} onLook={lookAt} onLeave={() => { passing.current = null; }} touch={touch} />)}
-        {to !== null && goal !== null && <span className="pl-tag" style={{ left: Math.max(90, goal.x), top: goal.y - (to.kind === "boss" ? 38 : 28) }}><b>{stopName(to.kind, obs.act)}</b>{CHART.arrive(to.days)}</span>}
+        {to !== null && goal !== null && <span className="pl-tag" data-beside={beside} style={{ left: Math.max(90, goal.x + beside * off), top: goal.y - (beside === 0 ? off : 0) }}><b>{stopName(to.kind, obs.act)}</b>{CHART.arrive(to.days)}</span>}
         <div className="pl-city" style={{ left: cityX - wide / 2, top: cityY - wide * 0.29, width: wide }}>
           <Viviston lit={model.purse.lights} to={to === null ? model.purse.lights : Math.max(0, to.after.lights)} max={obs.lightsMax} w={wide * 0.96} />
           <b>{CHART.city(model.purse.lights)}</b><small>{CHART.fires(model.purse.lights)}</small>
@@ -288,7 +306,7 @@ function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: Desi
     return (
       <aside className="pl-told" data-solid="">
         <ul className="pl-legend">{(["fight", "hard", "port", "quiet", "lifeboat", "graveyard", "signal"] as const).map((kind) => (
-          <li key={kind}><span className="pl-stop" data-kind={kind}><Sign kind={kind} size={kind === "hard" ? 38 : 32} /></span><span><b>{STOPS[kind].name}</b><small>{STOPS[kind].line}</small></span></li>
+          <li key={kind}><span className="pl-stop" data-kind={kind}><Sign kind={kind} size={kind === "hard" ? 46 : 32} whose={kind === "hard" ? HOLDS[obs.act - 1] ?? null : null} /></span><span><b>{STOPS[kind].name}</b><small>{STOPS[kind].line}</small></span></li>
         ))}
           <li className="pl-next">{obs.lights <= 0 && <b className="hf-bad">{CHART.dark(obs.dark)}</b>}{begins.map((b) => <b key={b}>{b}.</b>)}{obs.lights > 0 && begins.length === 0 && <small>{CHART.point}</small>}</li>
         </ul>
@@ -330,7 +348,7 @@ function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: Desi
       </section>
       {stop.group !== null && (
         <>
-          <section className="pl-who" data-crowd={crowd} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><FoePicture id={f.id} w={phone ? (crowd ? 34 : 46) : crowd ? 62 : foes.length > 2 ? 92 : 104} />{nameOf(f.id) !== own && <b>{nameOf(f.id)}{f.n > 1 && <i> &times;{f.n}</i>}</b>}</span>)}</section>
+          <section className="pl-who" data-crowd={crowd} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><Craft id={f.id} w={phone ? (crowd ? 34 : 46) : crowd ? 62 : foes.length > 2 ? 92 : 104} />{nameOf(f.id) !== own && <b>{nameOf(f.id)}{f.n > 1 && <i> &times;{f.n}</i>}</b>}</span>)}</section>
           {last && <section className="pl-last"><p>{CHART.hull(hullOf(stop.foes[0]?.id ?? ""))}</p><p>{CHART.with(stop.after.lights)}</p></section>}
           {pays !== null && (
             <section className="pl-may">

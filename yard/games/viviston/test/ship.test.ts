@@ -22,11 +22,16 @@ describe("the ship", () => {
     const drawn = { ...THINGS, ...FOLK }, plain = new Set(["plain", "itStuck"]);
     expect(all.filter(([id, c]) => !(id in drawn) && !plain.has(id) && c.looks !== "container").map(([id]) => id)).toEqual([]);
   });
+  it("has a place on her for everybody aboard, seen or not, where a hand can hold them", () => {
+    const parts = Object.keys(PEOPLE).map((id) => ({ id: `person:${id}`, kind: "gland", what: id, size: 0.8 })), placed = plan(parts, 1, new Map(), true).placed;
+    expect(placed.map((q) => q.part.id)).toEqual(parts.map((q) => q.id));
+    expect(placed.filter((q) => !q.mid.every(Number.isFinite) || !(q.reach > 0) || Math.hypot(...q.mid) > 12).map((q) => q.part.id)).toEqual([]);
+  });
   it("draws each of them, as it comes and grown further, with no number that is not one", () => {
-    const wrong: string[] = [];
+    const wrong: string[] = [], drawn = (what: string) => ({ ...THINGS, ...FOLK })[what]!.draw !== undefined;
     for (const what of [...Object.keys(THINGS), ...Object.keys(FOLK)]) for (const way of [undefined, "own", "metal"] as const) {
       const p = plan([{ id: "one", kind: "gland", what, at: 0.47, ...(way === undefined ? {} : { way, level: 1 }) }], 1, new Map(), true);
-      if (![...p.prims, ...p.sculpt.threads.pos, ...p.sculpt.sheets.pos].every(Number.isFinite) || p.placed[0]!.cloud.length < 4) wrong.push(`${what} ${way ?? ""}`);
+      if (![...p.prims, ...p.sculpt.threads.pos, ...p.sculpt.sheets.pos].every(Number.isFinite) || p.placed[0]!.cloud.length < (drawn(what) ? 4 : 0)) wrong.push(`${what} ${way ?? ""}`);
     }
     expect(wrong).toEqual([]);
   });

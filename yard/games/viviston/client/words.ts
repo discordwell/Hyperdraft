@@ -13,8 +13,8 @@ export const lights = (n: number): string => s(n, "light");
 export const TITLE_WORDS = {
   hook: "You are a freighter made of four hundred people, and you have a delivery for a city under siege.",
   fresh: "New run",
-  regular: { title: "Regular", line: "The Orders hit more softly." },
-  hard: { title: "Hard", line: "The game as it is meant. Everything counts." },
+  regular: { title: "Regular", line: "The siege hits more softly." },
+  hard: { title: "Hard", line: "The game as it is meant." },
   go: { title: "Continue", line: "Go on with the run you left." },
   waits: (hard: boolean, act: number, day: number): string => `${hard ? "Hard" : "Regular"}, act ${act}, day ${day}`,
   wiki: { title: "The wiki", line: "Every part, person, ship and stop, with the odds." },
@@ -25,8 +25,8 @@ export const TITLE_WORDS = {
 } as const;
 
 export const BAR = {
-  blood: { title: "Blood", line: "At nothing she dies. Eating wrecks brings it back, and so does quiet water." },
-  racks: { title: "Racks", line: "Each holds a container, or a part that joined her. A new part takes a free one. When none is free, you say what goes overboard for it." },
+  blood: { title: "Blood", line: "At nothing she dies. Eating wrecks brings it back, and so does the drift." },
+  racks: { title: "Racks", line: "Each holds a container, or a part that joined her. A new part takes a free one. When none is free, you say what is cut loose for it." },
   // The lead, 2026-12-22: the lights say both ways in numbers, what each does for us and what fewer of them cost.
   lights: { title: "Lights", line: (n: number, dark: number): string => (n <= 0 ? `No light of Viviston is left. None fires for us in the last fight, and each day costs ${dark} blood.` : `${lights(n)} of Viviston. In the last fight each fires 1 for us, every turn. One goes out each day.`) },
   // The lead, 2026-12-22: "The siege tightens", with these marks and this effect: the mark we are past, and the next.
@@ -81,7 +81,7 @@ export const CHART = {
   left: (n: number): string => `${lights(n)} left`,
   // The lead, 2026-12-22: "6 lights, and 4 for what we carry".
   relit: (n: number): string => `and ${n} for what we carry`,
-  bleeds: (n: number): string => `No light is left to lose: it costs ${n} blood instead`,
+  bleeds: (n: number): string => `No light is left to lose: it costs ${n} blood instead.`,
   dark: (n: number): string => `The city is dark. Every day costs ${n} blood now.`,
   harder: (n: number): string => `and their shots hit ${n} harder`,
   /** Of a prison ship. Of the runs that fought one, the worst tenth lost 23 to 60 of 70 blood, by which one it was (players/run.ts). */
@@ -114,8 +114,8 @@ export const WRECKS = {
 
 export const ROOM = {
   takes: (n: number): string => `A part takes a rack for good. ${n === 1 ? "One is" : `${n} are`} free.`,
-  overboard: "No rack is free. You say what goes overboard for it.",
-  title: "What goes?", waits: (name: string): string => `${name} needs a rack, and none is free.`, lost: "We hold more than she has racks for.", goes: "Overboard", container: "A container",
+  overboard: "No rack is free. You say what is cut loose for it.",
+  title: "What goes?", waits: (name: string): string => `${name} needs a rack, and none is free.`, lost: "We hold more than she has racks for.", goes: "Cut loose", container: "A container",
 } as const;
 
 /**
@@ -142,33 +142,33 @@ export const FURTHER = {
 } as const;
 export const HOME = { title: "Who goes home?", frees: "One that joined us on the way leaves its rack free. The ones from the start never had a rack.", bye: "Goodbye" } as const;
 export const PORT = {
-  title: "A port", leave: "Cast off",
-  // It stands under the trader's name and has no verb: some of them are one ("The Dentist") and some are many ("The Volunteers").
+  title: "A dock", leave: "Undock",
+  // It stands under the trader's name and has no verb: some of them are one ("The Nerve Surgeon") and some are many ("The Volunteers").
   wants: (n: number, for_: DealKind): string => `${boxes(n)} for ${{ part: "a part", person: "a passage", surgery: "an operation", blood: "blood" }[for_]}`,
   /** What came of a deal that is done. */
   done: { part: "Paid. It joined us.", person: "Paid. Came aboard.", surgery: "Paid.", blood: "Paid." } satisfies Readonly<Record<DealKind, string>>,
-  home: { title: "Somebody goes home", wants: "for nothing", done: "Done.", name: "One part leaves", line: "It goes ashore for good. If it had a rack, that is free then. Once.", gone: { name: "It went home", line: "For good. Nobody else goes here." } },
+  home: { title: "Somebody goes home", wants: "for nothing", done: "Done.", name: "One part leaves", line: "It leaves us here for good. If it had a rack, that is free then. Once.", gone: { name: "It went home", line: "For good. Nobody else goes here." } },
   surgery: "One part grows further", surgeryIs: "Whichever we say, one of its two ways.", surgeryGone: { name: "One part grew further", line: "It's sore, and rather pleased with itself." },
   blood: (n: number): string => (n > 0 ? `+${n} blood` : "Blood"), bloodIs: (to: number, most: number): string => `That makes ${to} of ${most}.`, bloodFull: (n: number): string => `As much as ${n}, for somebody who lacks it.`, bloodGone: "They gave what they had, and sat down for a bit.",
 } as const;
 export const QUIET = {
-  title: "Quiet water", costs: (d: number): string => `takes ${days(d)}`,
+  title: "The drift", costs: (d: number): string => `takes ${days(d)}`,
   heal: { title: "Lie still", gives: (n: number): string => `+${n} blood` }, further: { title: "Grow further", line: "One part, one of two ways." }, grow: { title: "Grow", line: (n: number): string => `One of ${n} parts of our own.` }, leave: "Go on",
 } as const;
 export const GRAVES = {
-  title: "A graveyard", held: (held: number, all: number): string => `${held} of ${all} hands full`, done: "Take them", nothing: "Take nothing", lift: "Lift", down: "Put down",
-  overboard: (n: number): string => `${n === 1 ? "one rack" : `${n} racks`} too few: you say what goes overboard`,
+  title: "A wreck field", held: (held: number, all: number): string => `${held} of ${all} hands full`, done: "Take them", nothing: "Take nothing", lift: "Lift", down: "Put down",
+  overboard: (n: number): string => `${n === 1 ? "one rack" : `${n} racks`} too few: you say what is cut loose`,
   behind: (n: number): string => `${boxes(n)} ${n === 1 ? "stays" : "stay"} here: no rack is free`,
 } as const;
-export const SIGNAL = { leave: "Go on", none: "Sail on" } as const;
+export const SIGNAL = { leave: "Go on", none: "Go on" } as const;
 export const SEAM = {
-  after: ["", "The Lanes are behind us", "The Ring is behind us"],
+  after: ["", "The Approach is behind us", "The Cordon is behind us"],
   mends: (n: number): string => `+${n} blood`, on: "Go on",
-  lastMeeting: "Somebody's in our berth", provostHands: "Nine hundred bunks",
+  lastMeeting: "Somebody's in our berth", provostHands: "Built for nine hundred",
 } as const;
 export const END = {
   won: "Delivered", lost: "Lost",
-  wonLine: "The gates of Viviston are open, and somebody is counting containers on the quay.",
+  wonLine: "Viviston has let us in, and somebody is at the dock counting containers.",
   /** Player seven, 2026-12-22: "it does not say how near it was, which is what I want to know most". */ lostLine: (who: string, near: { readonly left: number; readonly of: number } | null): string => `Against ${who}.${near === null ? "" : ` It had ${near.left} of ${near.of} left.`}`, beat: (who: string, n: number): string => `We got past ${who} with ${n} blood left.`,
   arrived: (n: number): string => `${boxes(n)} arrived`, carried: (n: number): string => `${boxes(n)} still in her racks`, lights: (n: number): string => `${lights(n)} still lit`, thrown: (n: number): string => `${boxes(n)} thrown, or shot`,
   aboard: "Still aboard", nobody: "Nobody but us", home: "Parts gone home", again: (hard: boolean): string => `Once more, ${hard ? "Hard" : "Regular"}`,
@@ -177,6 +177,8 @@ export const END = {
 export const HER = { title: "Her", close: "Close", hint: "Right-click a part to see both ways it can grow.", deck: (n: number): string => `${n} parts`, people: "Aboard", arms: "Arms", from: { start: "with her from the start" } } as const;
 export const PAIR = { now: "Now", own: "Grown our way", metal: "Grown the metal's way", none: "It does not grow further." } as const;
 export const FIGHT = { end: { title: "End the turn", line: "Then they do what they said they would." },
+  /** From the turn on which each end of a turn puts a light out, the button says so, and what that costs (asked for so by the lead, 2026-12-22). */
+  dims: { mark: "A light goes out", line: (last: boolean): string => `Then they do what they said they would, and a light goes out in Viviston. That's one mirror fewer to fire with us${last ? "" : " in the last fight"}.` },
   // These titles were asked for so by the lead, 2026-12-22.
   take: { title: "Take what we hold", line: "They're all gone. What our hands hold comes along, and the rest drifts off." },
   in: { title: "Go in", line: "There's nobody left in the way." }, lost: { title: "This ends us", line: "We've not enough blood left to see the end of the turn. Hold a wound, or get out of the way of something." }, note: "A plain stand-in: the real fight goes here." } as const;
@@ -185,7 +187,7 @@ export const SAID = {
   behind: (n: number): string => `${boxes(n)} found no rack. We left ${n === 1 ? "it" : "them"} where somebody will find ${n === 1 ? "it" : "them"}.`,
   containers: (n: number): string => (n > 0 ? `${boxes(n)} taken on` : `${boxes(-n)} gone`),
   days: (n: number): string => `${days(n)} went by`, relit: (n: number): string => `${lights(n)} came on again for what we carry`,
-  joined: (name: string): string => `${name} joined`, home: (name: string): string => `${name} went home`, overboard: (name: string): string => `${name} went overboard`, furthered: (name: string): string => `${name} grew further`,
+  joined: (name: string): string => `${name} joined`, home: (name: string): string => `${name} went home`, overboard: (name: string): string => `${name} was cut loose`, furthered: (name: string): string => `${name} grew further`,
   aboard: (name: string): string => `${name} came aboard`, refused: (name: string): string => `${name} stayed behind`, arm: (name: string): string => `Another arm: ${name}`,
   fight: (name: string): string => `A fight: ${name}`, won: (name: string): string => `Beaten: ${name}`,
 } as const;

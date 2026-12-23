@@ -6,14 +6,14 @@ import type { ReactNode } from "react";
 import type { Chart, Rank, StopKind } from "../../rules/types.ts";
 import { SHAPE } from "../../rules/chart.ts";
 import { SHOWN, onWrecks, poolOf, rarities, showsOf } from "../../wiki/odds.ts";
-import { ACTS, STOPS, entryAt, holdsBack, linesOf } from "../../wiki/pages.ts";
+import { ACTS, STOPS, entryAt, linesOf } from "../../wiki/pages.ts";
 import type { Stop } from "../../wiki/pages.ts";
 import { fromOf, outcomesOf, rootOf, signalWhere } from "../../wiki/signals.ts";
-import { STOP_NAMES, besideLast, book, endOf, nameOf, signalName, taleOf, tongue } from "../../wiki/source.ts";
+import { STOP_NAMES, book, endOf, nameOf, signalName, taleOf, tongue } from "../../wiki/source.ts";
 import { type Water, beside, sample, standing } from "../../wiki/waters.ts";
 import { FOLLOWS_SAY, PARTS_SAY, PRESS, SHIPS_SAY, STOPS_SAY, oneIn, percents } from "../../wiki/words.ts";
 import { Grain } from "../card.tsx";
-import { FoeShape, Mark } from "../marks.tsx";
+import { Mark } from "../marks.tsx";
 import { CHARTS, Chance, Crew, Far, Picture, Say, To, stopMark, useWaters } from "./bits.tsx";
 
 const { numbers, signals, groups } = book;
@@ -22,7 +22,7 @@ const COUNT = (k: Stop): string => {
   const n = numbers.stops[k];
   return STOPS_SAY.many(n, n + (numbers.extra.includes(k) ? Math.min(1, numbers.more) : 0));
 };
-const drawn = (kind: StopKind, group: string | null, size: number) => (group === null ? <Mark name={kind === "gate" ? "gate" : stopMark(kind)} size={size} /> : null);
+const drawn = (kind: StopKind) => <span className="hb-stop-mark" data-kind={kind}><Mark name={stopMark(kind)} size={kind === "boss" ? 44 : kind === "hard" ? 34 : 26} /></span>;
 
 /** One chart as the game draws them: what stands where, and the days between. */
 function ChartOf({ chart }: { readonly chart: Chart }) {
@@ -40,9 +40,9 @@ function ChartOf({ chart }: { readonly chart: Chart }) {
       {chart.stops.map((s) => {
         const [x, y] = at.get(s.id) as readonly [number, number];
         const place = { left: `${(100 * x) / W}%`, top: `${(100 * y) / H}%` };
-        if (s.kind === "gate") return <span key={s.id} className="hb-at" style={place}>{drawn(s.kind, null, 26)}</span>;
-        const foe = groups[s.group ?? ""]?.foes[0], secret = foe !== undefined && holdsBack(foe) === "all";
-        return <To key={s.id} to={foe !== undefined && s.kind !== "fight" ? `e:${foe}` : `t:${s.kind}`} className="hb-at" style={place}>{foe === undefined ? drawn(s.kind, null, 26) : secret ? <Mark name="gate" size={40} /> : <span data-kind={s.kind}>{(groups[s.group ?? ""]?.foes ?? []).filter((f) => !besideLast(f)).map((f, i) => <FoeShape key={i} id={f} w={s.kind === "boss" ? 74 : s.kind === "hard" ? 58 : 34} />)}</span>}</To>;
+        if (s.kind === "gate") return <span key={s.id} className="hb-at" style={place}>{drawn(s.kind)}</span>;
+        const foe = groups[s.group ?? ""]?.foes[0];
+        return <To key={s.id} to={foe !== undefined && s.kind !== "fight" ? `e:${foe}` : `t:${s.kind}`} className="hb-at" style={place}>{drawn(s.kind)}</To>;
       })}
     </div>
   );

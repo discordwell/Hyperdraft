@@ -10,15 +10,16 @@ import * as B from "./beds.ts";
 import type { Drawn } from "./flesh.ts";
 import { FLESH } from "./flesh.ts";
 import { HEARD } from "./heard.ts";
-import { Bench, away, seedOf } from "./kit.ts";
-import { ORDERS, PAGE } from "./orders.ts";
+import { Bench, away, body, seedOf } from "./kit.ts";
+import { PAGE } from "./page.ts";
 import { press } from "./press.ts";
+import { THEM } from "./them.ts";
 
 // ---------------------------------------------------------------------------
 // The sounds.
 
 /** What is heard first comes first: they are drawn in this order after the first press. */
-const DRAWN = { ...PAGE, ...FLESH, ...ORDERS } as const satisfies Record<string, Drawn>;
+const DRAWN = { ...PAGE, ...FLESH, ...THEM } as const satisfies Record<string, Drawn>;
 export type Sound = keyof typeof DRAWN;
 
 const TAKE = 7919;
@@ -29,10 +30,7 @@ export const SAID: Readonly<Record<Sound, AudioSound>> = Object.fromEntries(
       bus: d.bus, variants: d.takes, ms: d.ms, level: d.level,
       draw: (ctx, take) => {
         const b = new Bench(ctx, seedOf(id) + take * TAKE);
-        // Nothing here weighs less than a street: without this the levelling would hear only the bottom of it, which a
-        // laptop cannot play.
-        const out = b.filter("highpass", 34, 0.7, b.filter("lowshelf", 105, 0.7, away(ctx, d.ms, 0.72), -6));
-        d.draw(b, take, out);
+        d.draw(b, take, body(b, away(ctx, d.ms, 0.72)));
         const use = () => b.wants.forEach((w) => w.use(w.made));
         if (b.wants.length === 0) return;
         if (!stops(ctx)) {
@@ -149,7 +147,7 @@ function placeOf(o: Observation): Place {
     if (p.at === "port" || p.at === "quiet") return p.at;
     return `chart.${n}`;
   }
-  // What is asked in a port or in quiet water is asked there.
+  // What is asked in a dock or in the drift is asked there.
   if (p.ask === "home") return "port";
   if (p.ask === "further") return p.price > 0 ? "port" : "quiet";
   if (p.ask === "parts" && p.from === "grow") return "quiet";

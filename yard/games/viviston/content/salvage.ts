@@ -1,4 +1,4 @@
-// Stand-in salvage: what lies in a graveyard beside the parts, and the hands each wants.
+// Stand-in salvage: what lies in a wreck field beside the parts, and the hands each wants.
 
 import type { Salvage } from "../rules/types.ts";
 import type { RunUse } from "./verbs.ts";

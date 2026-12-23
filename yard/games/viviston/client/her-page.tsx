@@ -110,7 +110,7 @@ function ScenePage(props: Props & { readonly id: SceneId }) {
   if (obs === null) return null;
   const told = sceneOf(id, obs);
   return (
-    <StoryPage {...props} at="seam" slots={[told.slot]} picture={told.picture} last foot={<button type="button" className="hf-go" data-control="go-on" data-move-on="on" onClick={() => send({ kind: "local", msg: { m: "told" } })}>{SEAM.on}<Mark name="go" size={18} /></button>}>
+    <StoryPage {...props} at="seam" slot={told.slot} picture={told.picture} last foot={<button type="button" className="hf-go" data-control="go-on" data-move-on="on" onClick={() => send({ kind: "local", msg: { m: "told" } })}>{SEAM.on}<Mark name="go" size={18} /></button>}>
       <h1>{SEAM[id]}</h1>
       {told.says.map((line) => <p key={line}>{line}</p>)}
     </StoryPage>

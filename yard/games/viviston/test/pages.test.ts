@@ -4,9 +4,9 @@ import { existsSync, readdirSync } from "node:fs";
 import { expect, test, vi } from "vitest";
 import { linesOf, faceOf, named, piles } from "../client/face.ts";
 import { laid, letters, lettersAt, lettersOf } from "../client/fit.ts";
-import { IN_WHOLE } from "../client/heads.ts";
+import { HEADS } from "../client/heads.ts";
 import { fresh, letGo, update } from "../client/local.ts";
-import { answer, bledOf, picturesOf, sceneAfter, sceneOf } from "../client/say.ts";
+import { answer, bledOf, sceneAfter, sceneOf } from "../client/say.ts";
 import { nearOf } from "../client/engine.ts";
 import { madeBy } from "../client/whose.ts";
 import { END } from "../client/words.ts";
@@ -47,17 +47,17 @@ test("the parts of a long run show their words on the pages of many parts", () =
   expect(Math.min(...faces.map((f) => lettersAt(table, f)))).toBeGreaterThan(0);
 });
 const everyFace = PART_IDS.flatMap((id) => ([null, "own", "metal"] as const).map((way) => faceOf({ id, way })));
-// Players four and five, 2026-12-22: Tantrum's card lost its last line, and Nip's strip, and that of the Loose One.
+// Players four and five, 2026-12-22: Tantrum's card lost its last line, and Nip's strip, and that of the Second Lance.
 test("the words of every part, in every way, stand on every card and strip that shows them", () => {
   const cut = (fits: (f: (typeof everyFace)[number]) => boolean): string[] => everyFace.filter((f) => !fits(f)).map((f) => `${f.name}: ${f.way}`);
   // The strips at the foot, a card of its own, a card beside the pointer.
   expect(cut((f) => lettersOf(f, 430 - (f.places > 1 ? 62 + 17 * f.places : 62) - 20, 92 - 40) > 0)).toEqual([]);
   for (const [w, h] of [[300, 426], [250, 355], [210, 298], [206, 268], [150, 213]] as const) expect(cut((f) => letters(f, w, h, 9) > 0), `${w} by ${h}`).toEqual([]);
 });
-// In letters of 14 its name takes a second line, as the browser drew it, and the last of its words lay under the edge.
-test("the Loose One on a small card is written small enough for all of its lines", () => {
-  const it = everyFace.find((f) => f.way === "Swings Round");
-  expect(it?.name).toBe("The Loose One");
+// In letters of 14 it takes a line more, as the browser drew it, and the last of its words lay under the edge.
+test("the Second Lance on a small card is written small enough for all of its lines", () => {
+  const it = everyFace.find((f) => f.way === "Answers Fire");
+  expect(it?.name).toBe("Second Lance");
   if (it !== undefined) expect(letters(it, 152, 215, 9)).toBeLessThan(14);
 });
 test("equal parts lie as one, and apart where going home would leave something else", () => {
@@ -81,18 +81,19 @@ test("the two scenes of the last fight are told once each, and let go of", () =>
   expect(letGo({ ...fresh, scene: "lastMeeting" })?.scene).toBeNull();
   expect(update({ ...fresh, scene: "lastMeeting" }, { m: "told" }).scene).toBeNull();
 });
-test("who comes back at a signal is looked for in a place of their own first", () => { expect(picturesOf("maudBack")).toEqual(["log/maudBack", "face/maud"]); expect(picturesOf("sister")).toEqual(["log/sister"]); });
 
 // Player one, 2026-12-22: "The Big Loud One" lay among the wrecks as an empty card; it had been written before it was drawn.
-test("every part has its picture: one painted for all of it, or one made of her for each of its ways", () => {
+// What comes off a wreck shows whose it was until it is painted.
+test("every part has its picture: one painted for all of it, the sign of whose it was, or one made of her for each of its ways", () => {
   const there = (file: string): boolean => existsSync(new URL(`../${file}.webp`, import.meta.url));
-  for (const id of PART_IDS) if (!there(`client/art/organ/${id}`)) for (const way of ["", "-own", "-metal"]) expect(there(`art/part/${id}${way}`), `${id}${way}`).toBe(true);
+  for (const id of PART_IDS) if (!there(`client/art/organ/${id}`) && madeBy(id) === null) for (const way of ["", "-own", "-metal"]) expect(there(`art/part/${id}${way}`), `${id}${way}`).toBe(true);
 });
 test("a part says whose it was: ours, or one people's when it is cut off a wreck", () => {
   for (const id of PART_IDS) expect([id, madeBy(id) !== null]).toEqual([id, tongue.card(id, null).family === "taken"]);
 });
 test("whoever is painted whole has their face found in the picture", () => {
-  for (const file of readdirSync(new URL("../client/art/whole", import.meta.url))) expect(Object.keys(IN_WHOLE)).toContain(file.replace(".webp", ""));
+  const painted = new URL("../client/art/whole", import.meta.url);
+  for (const file of existsSync(painted) ? readdirSync(painted) : []) expect(Object.keys(HEADS)).toContain(file.replace(".webp", ""));
 });
 
 // Player two, 2026-12-22: the same two containers were yellow and blue in the top row, and red and green on her side.

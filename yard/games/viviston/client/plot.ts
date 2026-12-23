@@ -44,11 +44,11 @@ function ringOf(key: string): Float32Array {
 /** The night of the theme, #04060a. */
 const GROUND: Vec = [4, 6, 10];
 
-/**
- * Paints the ground of an act over a canvas of `w` by `h` pixels, `sharp` of its own to each of them. `gaps`: distances
- * from the planet the ring is swept clean at. From `foot` down it is darker, for what is written there.
- */
-export function drawPlot(canvas: HTMLCanvasElement, w: number, h: number, sharp: number, place: Place, key: string, gaps: readonly number[], foot: number): void {
+/** What is painted: over `w` by `h` pixels. `gaps`: distances from the planet the ring is swept clean at. From `foot` down it is darker, for what is written there. */
+export type Ground = { readonly w: number; readonly h: number; readonly place: Place; readonly key: string; readonly gaps: readonly number[]; readonly foot: number };
+
+/** Paints the ground of an act over a canvas with `sharp` pixels of its own to each of the page's, a few rows at a step: all of it at once is most of a second. */
+function* paint(canvas: HTMLCanvasElement, sharp: number, { w, h, place, key, gaps, foot }: Ground): Generator<void, void> {
   const [W, H] = [Math.round(w * sharp), Math.round(h * sharp)];
   canvas.width = W;
   canvas.height = H;
@@ -69,6 +69,16 @@ export function drawPlot(canvas: HTMLCanvasElement, w: number, h: number, sharp:
     const wide = (9 / (r1 - r0)) * table.length;
     for (let i = Math.max(0, Math.floor(at - wide * 1.6)); i < Math.min(table.length, at + wide * 1.6); i++) table[i] = (table[i] as number) * Math.min(1, Math.max(0, Math.abs(i - at) / wide - 0.6));
   }
+  // Sums from the inner edge outwards, so that a pixel has the mean of all the rings it covers.
+  const sums = new Float64Array(table.length + 1);
+  for (let i = 0; i < table.length; i++) sums[i + 1] = (sums[i] as number) + (table[i] as number);
+  const dense = table.length / (r1 - r0);
+  const ringAt = (far: number, wide: number): number => {
+    const at = (far - r0) * dense;
+    const a = Math.max(0, Math.min(table.length - 1, Math.round(at - wide * dense * 0.5)));
+    const b = Math.max(a + 1, Math.min(table.length, Math.round(at + wide * dense * 0.5)));
+    return ((sums[b] as number) - (sums[a] as number)) / (b - a);
+  };
   const img = g.createImageData(W, H);
   const px = img.data;
   // Which way the shadow falls in the plane: straight away from the sun.
@@ -78,6 +88,7 @@ export function drawPlot(canvas: HTMLCanvasElement, w: number, h: number, sharp:
   const away = [-s1 / flat, -s2 / flat] as const;
   const night = place.cone;
   for (let j = 0; j < H; j++) {
+    if (j % 12 === 11) yield;
     const y = (j + 0.5) / sharp - focus.y;
     for (let i = 0; i < W; i++) {
       const x = (i + 0.5) / sharp - focus.x;
@@ -99,8 +110,9 @@ export function drawPlot(canvas: HTMLCanvasElement, w: number, h: number, sharp:
       const inside = x * x + y * y < R * R;
       let ring = 0;
       if (far > r0 && far < r1) {
-        ring = (table[Math.floor(((far - r0) / (r1 - r0)) * table.length)] as number) * bright;
         const down = px1 * away[0] + py * away[1];
+        // The side to the sun throws more of the light back.
+        ring = ringAt(far, Math.hypot(px1, py / tilt) / far / sharp) * bright * (1 + 0.75 * Math.max(0, -down / far));
         const side = Math.abs(px1 * away[1] - py * away[0]);
         if (night !== null) ring *= lit;
         else if (down > 0 && side < R) ring *= Math.max(0.02, Math.min(1, (side - R) / 5 + 1));
@@ -110,18 +122,20 @@ export function drawPlot(canvas: HTMLCanvasElement, w: number, h: number, sharp:
         const nz = Math.sqrt(1 - nx * nx - ny * ny);
         const day = nx * sun[0] + ny * sun[1] + nz * sun[2];
         const [br, bg, bb] = band(-(nx * pole[0] + ny * pole[1] + nz * pole[2]) + 0.012 * Math.sin(nx * 21 + ny * 9));
-        let k = day <= 0 ? 0 : Math.min(1, day * 9) * day ** 0.55;
+        // Dusk is wide: the air carries the light a good way round.
+        const dusk = Math.max(0, Math.min(1, (day + 0.17) / 0.62));
+        let k = dusk * dusk * (3 - 2 * dusk) * (0.45 + 0.55 * Math.max(0, day) ** 0.5);
         // The ring's own shadow, a thin dark belt.
         if (k > 0 && Math.abs(up) > 0.02) {
           const t = -(nx * pole[0] + ny * pole[1] + nz * pole[2]) / up;
           if (t > 0) {
             const hit = Math.hypot(nx + sun[0] * t, ny + sun[1] * t, nz + sun[2] * t) * R;
-            if (hit > r0 && hit < r1) k *= 1 - 0.8 * (table[Math.floor(((hit - r0) / (r1 - r0)) * table.length)] as number);
+            if (hit > r0 && hit < r1) k *= 1 - 0.8 * ringAt(hit, 2 / sharp);
           }
         }
         const edge = 0.55 + 0.45 * Math.min(1, nz * 1.7);
         // Air at the limb, thin and cold, that carries a little light round to the night side: from behind the planet it is a ring.
-        const air = Math.max(0, 1 - nz * 7) * (Math.max(0, day + 0.42) * 0.9 + (night === null ? 0 : 0.34));
+        const air = Math.max(0, 1 - nz * 7) * (Math.max(0, day + 0.42) * 0.9 + (night === null ? 0 : 0.5));
         const soft = Math.min(1, (R - Math.hypot(x, y)) * sharp);
         cr += (br * k * edge * light + 120 * air * light + 1 - cr) * soft; cg += (bg * k * edge * light + 158 * air * light + 2 - cg) * soft; cb += (bb * k * edge * light + 182 * air * light + 3 - cb) * soft;
       }
@@ -171,6 +185,28 @@ export function drawPlot(canvas: HTMLCanvasElement, w: number, h: number, sharp:
     g.fillStyle = dark;
     g.fillRect(0, foot - 26, w, h - foot + 26);
   }
+}
+
+/**
+ * The ground of an act: at once a coarse canvas, and the sharp one when `done` has it, painted in what time the frames
+ * leave. The return value stops that.
+ */
+export function drawGround(ground: Ground, sharp: number, done: (canvas: HTMLCanvasElement) => void): { readonly coarse: HTMLCanvasElement; readonly stop: () => void } {
+  const [coarse, fine] = [document.createElement("canvas"), document.createElement("canvas")];
+  for (const _ of paint(coarse, 0.5, ground));
+  const work = paint(fine, sharp, ground);
+  let frame = 0;
+  let was = performance.now();
+  // Where frames are slow anyway, a step takes its share of them, or it would never be done.
+  const step = (): void => {
+    const t0 = performance.now();
+    const share = Math.max(7, Math.min(60, (t0 - was) * 0.3));
+    was = t0;
+    while (performance.now() - t0 < share) if (work.next().done === true) return done(fine);
+    frame = requestAnimationFrame(step);
+  };
+  frame = requestAnimationFrame(step);
+  return { coarse, stop: () => cancelAnimationFrame(frame) };
 }
 
 /** A small moon, lit from the one side. */

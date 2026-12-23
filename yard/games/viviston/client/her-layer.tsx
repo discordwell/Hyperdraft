@@ -137,8 +137,8 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
     const wait = setTimeout(() => {
       const it = maybe === null ? null : withMaybe(body, maybe);
       const parts = it?.parts ?? partsOf(body);
-      // Who goes home is shown on all of her: near by there would be only what hangs round it.
-      const close = it !== null && preview && maybe?.is !== "home";
+      // Who goes home is shown on all of her: near by there would be only what hangs round it. So is who comes aboard, who leaves a small sign on her or none.
+      const close = it !== null && preview && maybe?.is !== "home" && maybe?.is !== "person";
       // The eye goes to her place at once, but to a part only when it is there to be looked at.
       if (!close) standAt(box, view);
       show(parts.map((p) => ({ ...p, ...(p.id === lit ? { lit: 1 } : {}), ...(hidden.includes(p.id) ? { hurt: HIDDEN } : {}) })), () => {

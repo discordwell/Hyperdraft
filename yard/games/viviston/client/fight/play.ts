@@ -31,13 +31,31 @@ export const comes = (events: readonly Ev[], i: number): number => { const { lis
 export type Playing = { readonly ms: number; begun: boolean; /** Whether anything happened. */ to(t: number, stage: Stage, view: Fight): boolean; /** Whatever is left, at once. */ rest(stage: Stage, view: Fight): void };
 export function play(events: readonly Ev[], _at: (id: string) => Spot): Playing {
   const { list, ms } = beats(events);
-  let next = 0;
+  let next = 0, sent = 0;
   return {
     ms, begun: false,
-    to(t, stage, view) { this.begun = true; const from = next; while (next < list.length && list[next]!.at <= t) happen(list[next++]!.e, stage, view, list.slice(next)); return next > from; },
+    to(t, stage, view) { this.begun = true; const from = next; while (sent < list.length && (list[sent] as Beat).at <= t + LEAD) launch(list[sent++] as Beat, t, stage); while (next < list.length && list[next]!.at <= t) happen(list[next++]!.e, stage, view, list.slice(next)); return next > from; },
     rest(stage, view) { while (next < list.length) happen(list[next++]!.e, stage, view, []); },
   };
 }
+
+/** What comes slowly has to set out before the moment it arrives: so many milliseconds. */
+const LEAD = 620;
+/** Seconds a ship is without its shield before it breaks. */
+const BARE = 0.2;
+/** What has been seen on its way: it needs no line. */
+const flown = new WeakSet<Ev>();
+function launch({ at, e }: Beat, t: number, s: Stage): void {
+  const lasts = Math.max(0.18, (at - t) / 1000), rib = typeof e.rib === "number" ? e.rib : null, by = e.by ?? "";
+  if ((e.t === "block" || e.t === "blank" || e.t === "wound") && rib !== null && s.pos.has(by)) {
+    // What was stopped in part is one shot: it is on its way already.
+    const key = `${by}.${rib}`, on = e.t === "wound" && under.get(s) === key; under.set(s, e.t === "wound" ? "" : key);
+    if (on || s.fires(by, e.t === "wound" ? s.rib(rib) : s.front(rib), e.n ?? 0, lasts, e.t === "blank")) flown.add(e);
+  }
+  if (e.t === "break") s.falls(e.id ?? "", Math.max(0, (at - t) / 1000 - BARE));
+  if (e.t === "gun" && e.to != null && s.fires(e.id ?? "", s.at()(e.to), e.n ?? 0, lasts)) { flown.add(e); s.enters(e.to, s.at()(e.id ?? ""), e.id ?? null, lasts * 0.8); }
+}
+const under = new WeakMap<Stage, string>();
 
 const setHand = (v: Fight, id: string | null | undefined, to: Partial<Hand>): void => { v.arms = v.arms.map((a) => (a.id === id ? { ...a, ...to } : a)); };
 /** A thing that was not there before, with all that the rules may ask of it. */
@@ -54,7 +72,7 @@ function happen(e: Ev, s: Stage, v: Fight, later: readonly Beat[]): void {
   const ribAt = typeof e.rib === "number" ? e.rib : null, rib = ribAt === null ? null : s.rib(ribAt), wound = ribAt === null ? undefined : v.wounds[ribAt];
   const open = (left: number): void => { if (wound === undefined || ribAt === null) return; wound.n = left; s.her.wound(ribAt, gape(left)); };
   switch (e.t) {
-    case "throw": { const b = at(e.to ?? ""); lunge(id, b, 9); s.add({ k: "beam", a: at(id), b, n: 4, color: "#f0ddd2", from: now, life: 0.34 }); s.add({ k: "bits", x: b.x, y: b.y, n: 18, color: "#f8f4ec", from: now + 0.24, life: 0.7, seed: b.x }); break; }
+    case "throw": { const b = at(e.to ?? ""); lunge(id, b, 9); s.enters(e.to ?? "", at(id), null, 0.16); s.add({ k: "beam", a: at(id), b, n: 4, color: "#f0ddd2", from: now, life: 0.34 }); s.add({ k: "bits", x: b.x, y: b.y, n: 18, color: "#f8f4ec", from: now + 0.24, life: 0.7, seed: b.x }); break; }
     case "strike": lunge(e.arm, at(e.to ?? ""), 14); break;
     case "squeeze": { const p = at(id); s.add({ k: "ring", x: p.x, y: p.y, r: s.radius(id) + 16 * z, color: "#e8cbbf", from: now, life: 0.4 }); break; }
     case "hurt": if (foe !== undefined) { foe.hull = e.left ?? foe.hull - n; s.shake(id, 1); if (n > 0) say(at(id), `−${n}`, "#fff6ea"); bits(at(id), "#8da0b3", 7); } break;
@@ -85,25 +103,24 @@ function happen(e: Ev, s: Stage, v: Fight, later: readonly Beat[]): void {
     case "into": v.things = v.things.filter((q) => q.id !== id); break;
     case "knit": if (rib !== null) { open(e.left ?? 0); say(rib, `−${n}`, "#f0ddd2", 40); } break;
     case "bleed": v.blood = Math.max(0, v.blood - n); if (rib !== null) { s.add({ k: "drops", x: rib.x, y: rib.y + 14 * z, n: Math.min(16, 3 + n), from: now, life: 1 }); say({ x: rib.x + 58 * z, y: rib.y + 60 * z }, `−${n}`, "#ff7a68", 0); } else say(s.tally, `−${n}`, "#ff7a68", 0); break;
-    case "gun": s.fires(id, at(e.to ?? ""), n); beam(at(id), at(e.to ?? ""), "#ffe6a3"); break;
-    case "act": if (e.act === "graze" && foe !== undefined) { const a = at(foe.id), b = { x: a.x + (s.rib(2).x - a.x) * 0.25, y: s.rib(2).y - 150 * z }; s.add({ k: "beam", a, b, n: 1, color: "#ffb3a5", from: now, life: 0.26 }); } break;
+    case "gun": if (!flown.has(e)) beam(at(id), at(e.to ?? ""), "#ffe6a3"); break;
+    case "act": if (e.act === "graze" && foeOf(v, e.by ?? id) !== undefined && !s.rubs(e.by ?? id)) { const a = at(e.by ?? id), b = { x: a.x + (s.rib(2).x - a.x) * 0.25, y: s.rib(2).y - 150 * z }; s.add({ k: "beam", a, b, n: 1, color: "#ffb3a5", from: now, life: 0.26 }); } break;
     case "won": s.homeward(); break;
     // A light of Viviston goes out: the row at the top shows it now, and not when the turn is over.
     case "dark": if (e.left !== undefined) v.lights = e.left; break;
-    case "city": beam(s.window, at(e.to ?? ""), "#ffe6a3"); break;
+    case "city": s.add({ k: "ray", a: s.window, b: at(e.to ?? ""), r: s.radius(e.to ?? "") * 0.8, from: now, life: 0.9 }); break;
     case "blast": { const p = at(id); bits(p, "#ffb27a", 40); s.add({ k: "ring", x: p.x, y: p.y, r: 220 * z, color: "#ffb27a", from: now, life: 0.5 }); s.jolt(1); break; }
     case "block": case "blank": case "wound": {
       if (rib === null || ribAt === null) break;
       const through = e.t === "wound", to = through ? rib : s.front(ribAt), key = `${e.by}.${ribAt}`, early = through && blocked.get(s) === key;
-      beam(early ? s.front(ribAt) : e.by !== null && e.by !== undefined && s.pos.has(e.by) ? at(e.by) : { x: rib.x, y: rib.y - 200 * z }, to, "#ffb3a5");
-      if (!early) s.fires(e.by ?? "", to, n);
+      if (!flown.has(e)) beam(early ? s.front(ribAt) : e.by !== null && e.by !== undefined && s.pos.has(e.by) ? at(e.by) : { x: rib.x, y: rib.y - 200 * z }, to, "#ffb3a5");
       if (through) blocked.delete(s); else blocked.set(s, key);
       const by = s.pos.get(e.by ?? ""); if (by !== undefined) by.vy -= 260 * z;
       if (through) { open(e.now ?? (wound?.n ?? 0) + n); bits(rib, "#d2374a", 16); say(rib, `+${n}`, "#ff7a68", 58); s.jolt(Math.min(1, 0.3 + n / 18)); s.her.hit(rib, Math.min(1.4, 0.3 + n / 12)); }
       else { if (thing !== undefined && e.t === "block") { thing.n = Math.max(0, thing.n - n); say(to, `−${n}`, "#ebe4d8", 44); } s.shake(id, 1); bits(to, "#e8dccb", 9); }
       break;
     }
-    case "lob": { const from = at(e.by ?? ""); s.fires(e.by ?? "", rib ?? s.middle, n); if (thing === undefined) v.things.push(aThing(id, "shell", n, { land: ribAt })); else thing.land = ribAt; stands(from, id); break; }
+    case "lob": { const from = at(e.by ?? ""); s.fires(e.by ?? "", rib ?? s.middle, n, 0); if (thing === undefined) v.things.push(aThing(id, "shell", n, { land: ribAt })); else thing.land = ribAt; stands(from, id); break; }
     case "loft": if (thing !== undefined && e.on !== undefined) { thing.land = e.on; thing.left = null; } break;
     case "land": { const to = rib ?? (e.to != null ? at(e.to) : null); if (to !== null) lunge(id, to, 6); break; }
     case "enter": { const f = foeOf(next, id); if (foe === undefined && f !== undefined) { v.foes.push(structuredClone(f)); 
