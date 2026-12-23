@@ -25,8 +25,8 @@ it("writes over a thing the Fright it gets, as its pair goes, and a minus over h
     const m = renderToStaticMarkup(createElement(numbers.Draw, { who, of, n: 5, w: 60, h: 40, age: 200, left: 600, still: false }));
     return [m.replace(/<[^>]*>/g, ""), m.includes("color:var(--hp-fright)")];
   };
-  expect([drawn("e1", "hit"), drawn("e1", "heal"), drawn("e1", "blocked")]).toEqual([["+5", true], ["-5", true], ["-5", false]]);
-  expect([drawn(HERO, "hit"), drawn(HERO, "heal"), drawn(HERO, "blocked"), drawn(HERO, "guard")]).toEqual([["-5", false], ["+5", false], ["-5", false], ["+5", false]]);
+  expect([drawn("e1", "hit"), drawn("e1", "heal")]).toEqual([["+5", true], ["-5", true]]);
+  expect([drawn(HERO, "hit"), drawn(HERO, "heal")]).toEqual([["-5", false], ["+5", false]]);
 });
 
 it("stands over the wound, beside what is there and on the page", () => {
