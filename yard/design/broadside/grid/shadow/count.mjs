@@ -1,12 +1,12 @@
 // Counts on whole fights, faster than ../players/table.mjs because it plays core.mjs directly. What it found stands in README.md.
 //   node shadow/count.mjs fights [who=three,once+,shot+,park] [deck=first] [lineup=convoy,last] [seeds=80]
-//   node shadow/count.mjs cards  [plan=side,under,boats,pass] [seeds=80]     the last fights with what a plan took at the first offer, and with each card of the second. A voyage has two offers: with five or six cards of a plan in the deck, as it was counted until 22 December, no card is worth anything
+//   node shadow/count.mjs cards  [plan=side,under,boats,pass] [seeds=80]     the last fights with what a plan took at the first offer, and with each card of the second. A voyage has two offers: with five or six cards of a plan in the deck, as it was counted until 22 December, no card is worth anything. cards=cold,match: these instead of the voyage's
 //   node shadow/count.mjs road   [who=three,park] [lineup=channel,old] [seeds=12]     what the fights of the road (road.mjs) cost her of 12, with nearly the first deck, and how whoever is gone went
 //   node shadow/count.mjs sail   [who=three,twice,once+] [plan=0,1,2,any,none] [seeds=16]     whole roads to the first wall, the same ones for each plan: how many open it, what is left of her at each stop, and where the others end
 //   node shadow/count.mjs drill  [cards=hook,tug] [lineup=ferries,depot] [seeds=12]     each drilled card against the same card plain, and how often it does what only the drilled one can
 //   node shadow/count.mjs uses   [who=three] [seeds=80]     every card and part of the offers: how often it does what it says in the very next fight, what a voyage with it wins, and how long a decided fight goes on
 //   node shadow/count.mjs parts  [who=three] [plan=side,under,boats,pass] [seeds=80] [part=none,breech]     whole voyages, the last fight with each part and with none
-// Also: add=hook,hook less=fighters (for fights: cards more, and kinds left out), foe=laden.size.8,laden.throws.2 (other numbers for a foe), from=100 (first seed), left=10 (her lights at the start; for cards 6, what she has left on average when she comes to the last fight), cores=4.
+// Also: add=hook,hook less=fighters (for fights: cards more, and kinds left out), foe=laden.size.8,card.mine.lies.4 (other numbers for a foe or a card), from=100 (first seed), left=10 (her lights at the start; for cards 6, what she has left on average when she comes to the last fight), cores=4.
 import { isMainThread, parentPort, Worker } from 'node:worker_threads'
 import { fileURLToPath } from 'node:url'
 import * as C from './core.mjs'
@@ -20,14 +20,17 @@ if (process.env.UPS) Object.assign(R.FOES_OF, JSON.parse(process.env.UPS)) // ot
 // ------------------------------------------------ one turn as a plan: { cards: [[uid, bay, mark]], w, h }. w: 1 the wheel, 2 the Bow Tugs, 3 the telegraph, the sign says which way, 4 lights out, 5 lights out and the wheel; h: fire
 const steer = (c, w) => !w || [0, C.wheel, C.pull, C.ring, C.hide, (q, by) => C.hide(q) && C.wheel(q, by)][Math.abs(w)](c, Math.sign(w))
 export function go(s, p) {
-  const c = clone(s); if (!steer(c, p.w)) return null
-  for (const [uid, b, at] of p.cards) { const i = c.hand.findIndex((q) => q.uid === uid); if (i < 0 || !C.lay(c, i, b, at)) return null }
+  const c = clone(s), first = p.cards.findIndex(([uid]) => is(s, uid, 'watches')), cards = first < 0 ? p.cards : p.cards.filter((_, i) => i !== first)
+  if (first >= 0) { const i = c.hand.findIndex((q) => q.uid === p.cards[first][0]); if (!C.lay(c, i, ...p.cards[first].slice(1))) return null } // it comes before everything it makes free
+  if (!steer(c, p.w)) return null
+  for (const [uid, b, at] of cards) { const i = c.hand.findIndex((q) => q.uid === uid); if (i < 0 || !C.lay(c, i, b, at)) return null }
   if (p.h && !C.fire(c)) return null
   C.end(c); c.dealt = afloat(s) - afloat(c); c.taken = (s.lights - c.lights) * 2; return c
 }
+const is = (s, uid, id) => C.plain(C.asNow(s, s.hand.find((c) => c.uid === uid).id)) === id
 const afloat = (s) => [...s.foes, ...s.late].reduce((a, f) => a + FOES[f.kind].worth, 0), won = (c) => (c.over === 'won' ? 1 : c.over ? -1 : 0)
 /** What a card is worth where it stands, when it does its work without firing. */
-const STANDS = { deep: 8, bridge: 10, boats: 6 }
+const STANDS = { deep: 8 }
 /** What a position is worth to the players that look for a win. */
 function value(s) {
   if (won(s) > 0) return 1000 + s.lights * 10 - s.turn * 3
@@ -48,8 +51,9 @@ function places(s, id) {
 /** The plans of a turn, best first by `score`: `width` go on to the next card, `keep` of each length are kept. */
 function plans(s, score, width, keep, ways = helms(s)) {
   const out = []
+  const all = s.hand.some((c) => is(s, c.uid, 'watches')), match = s.bays.some((c) => c && CARDS[c.card].sets) || s.hand.some((c) => CARDS[c.id].sets) // what may become free by a card he lays now is tried, and `go` says whether it was
   for (const w of ways) for (const h of [0, 1]) {
-    const left = s.orders - (Math.abs(w) === 5 ? 2 : Math.abs(w) === 1 ? C.helmCosts(s) : w ? 1 : 0) - h; if (left < 0) continue
+    const left = all ? s.hand.length : s.orders - (Math.abs(w) === 5 ? 2 : Math.abs(w) === 1 ? C.helmCosts(s) : w ? 1 : 0) - (h && !match ? C.fireCosts(s) : 0); if (left < 0) continue
     const run = (cards) => { const p = { cards, w, h }, c = go(s, p); return c && { ...p, s: c, v: score(c) } }
     let front = [run([])]; if (front[0]) out.push(front[0]); else front = [{ cards: [], w, h, v: -1e9 }]
     for (let k = 0; k < left + s.hand.filter((c) => !C.costs(s, c.id)).length; k++) {
@@ -71,14 +75,14 @@ function plans(s, score, width, keep, ways = helms(s)) {
   return out.sort((a, b) => b.v - a.v)
 }
 /** The turns after this one, played quickly: the hand laid in this order wherever there is room. */
-const RANK = ['bridge', 'boats', 'breath', 'roll', 'match', 'hands', 'double', 'bombers', 'powder', 'mine', 'swing', 'water', 'charge', 'cold', 'escort', 'gust', 'hook', 'echo', 'torpedo', 'fighters', 'deep', 'tug', 'shutter', 'anchor', 'winch']
+const RANK = ['breath', 'roll', 'match', 'hands', 'double', 'bombers', 'powder', 'mine', 'swing', 'water', 'charge', 'cold', 'escort', 'gust', 'hook', 'echo', 'torpedo', 'fighters', 'deep', 'tug', 'shutter', 'anchor', 'winch']
 function ahead(s, k) {
   if (s.over || !k) return value(s)
   const hand = s.hand.slice().sort((a, b) => RANK.indexOf(C.plain(a.id)) - RANK.indexOf(C.plain(b.id))); let best = -1e9
   for (const w of helms(s)) {
     let top = null, high = -1e9
     for (const h of [0, 1]) for (const order of [[0, 1, 2], [3, 4, 5], [1, 4, 0, 3]]) {
-      const c = clone(s); steer(c, w); let left = c.orders - h
+      const c = clone(s); steer(c, w); let left = c.orders - (h ? C.fireCosts(c) : 0)
       for (const q of hand) {
         const as = C.asNow(c, q.id), now = C.plain(as), costs = C.costs(c, q.id); if (left < costs) continue; const i = c.hand.findIndex((r) => r.uid === q.uid)
         if (now === 'fighters') { const p = places(c, q.id)[0]; if (p && C.lay(c, i, ...p)) left--; continue }
@@ -198,7 +202,7 @@ async function count(jobs, cores, set) {
   return out
 }
 
-if (!isMainThread) parentPort.on('message', (j) => { for (const [kind, k, v] of j.set) (kind === 'rules' ? RULES : kind === 'voyage' ? R.VOYAGE : PARTS[kind] ?? FOES[kind])[k] = v; parentPort.postMessage({ id: j.id, t: JOBS[j.sail ? 'sail' : j.road ? 'road' : j.cards ? 'uses' : j.own ? 'voyage' : 'fight'](j) }) })
+if (!isMainThread) parentPort.on('message', (j) => { for (const [kind, k, v] of j.set) (kind === 'rules' ? RULES : kind === 'voyage' ? R.VOYAGE : kind.startsWith('card.') ? CARDS[kind.slice(5)] : PARTS[kind] ?? FOES[kind])[k] = v; parentPort.postMessage({ id: j.id, t: JOBS[j.sail ? 'sail' : j.road ? 'road' : j.cards ? 'uses' : j.own ? 'voyage' : 'fight'](j) }) })
 else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   /** The first deck and what was chosen for one plan. `own`: what that plan takes on a voyage, best first. */
   const PLANS = {
@@ -208,7 +212,7 @@ else if (process.argv[1] === fileURLToPath(import.meta.url)) {
     boats: { add: ['escort', 'escort', 'escort', 'tug', 'tug', 'tug'], own: ['escort', 'tug'] },
   }
   const [what, ...rest] = process.argv.slice(2), o = { who: what === 'fights' ? 'three,once+,shot+,park' : 'three', deck: 'first', lineup: 'convoy,last', plan: 'side,under,boats', seeds: ['road', 'drill'].includes(what) ? 12 : what === 'sail' ? 16 : 80, from: 100, left: what === 'cards' ? 6 : 10, cores: 4, ...Object.fromEntries(rest.map((q) => q.split('='))) }
-  const set = (o.foe ?? '').split(',').filter(Boolean).map((q) => { const [kind, k, v] = q.split('.'); return [kind, k, +v] }), seeds = [+o.from, +o.seeds], ups = o.lineup.split(','), cores = +o.cores, pc = (a, b) => Math.round((100 * a) / (b || 1))
+  const set = (o.foe ?? '').split(',').filter(Boolean).map((q) => { const l = q.split('.'), v = +l.pop(), k = l.pop(); return [l.join('.'), k, v] }), seeds = [+o.from, +o.seeds], ups = o.lineup.split(','), cores = +o.cores, pc = (a, b) => Math.round((100 * a) / (b || 1))
   if (what === 'fights') {
     const less = (o.less ?? '').split(','), deck = [...R.DECKS[o.deck].filter((c) => !less.includes(c)), ...(o.add ?? '').split(',').filter(Boolean)]
     const jobs = o.who.split(',').flatMap((who) => ups.map((lineup) => ({ who, lineup, deck, left: +o.left || undefined, seeds }))), out = await count(jobs, cores, set)
@@ -236,7 +240,7 @@ else if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(`The first deck pays ${of('').cost.toFixed(1)} of 12 and loses ${of('').lost} of 100, ${of('').n} fights each: ${ids.join(', ')}\ncard       plain: pays, loses, does its own thing so often a fight     drilled: pays, loses, does the new thing so often, and never in so many of 100`)
     for (const id of all) { const a = of(decks[id] ? id : ''), b = of(`${id}2`); console.log(`${id.padEnd(10)} ${a.cost.toFixed(1).padStart(5)} ${String(a.lost).padStart(5)} ${a.news.toFixed(1).padStart(5)}      ${b.cost.toFixed(1).padStart(8)} ${String(b.lost).padStart(5)}      ${b.news.toFixed(1).padStart(12)} ${String(b.quiet).padStart(8)}`) }
   } else if (what === 'cards') {
-    const copies = o.copies ?? R.VOYAGE.copies ?? 1, pool = R.VOYAGE.cards.flat(), plan = o.plan.split(','), had = (p) => Array(+copies).fill(PLANS[p].own[0] ?? []).flat(), jobs = plan.flatMap((p) => [null, ...pool].flatMap((c) => ups.map((lineup) => ({ who: o.who, lineup, deck: [...R.DECKS.first, ...had(p), ...(c ? Array(+copies).fill(c) : [])], taken: c ? Array(+copies).fill(c) : [], left: +o.left, seeds, p, c })))), out = await count(jobs, cores, set)
+    const copies = o.copies ?? R.VOYAGE.copies ?? 1, pool = o.cards?.split(',') ?? R.VOYAGE.cards.flat(), plan = o.plan.split(','), had = (p) => Array(+copies).fill(PLANS[p].own[0] ?? []).flat(), jobs = plan.flatMap((p) => [null, ...pool].flatMap((c) => ups.map((lineup) => ({ who: o.who, lineup, deck: [...R.DECKS.first, ...had(p), ...(c ? Array(+copies).fill(c) : [])], taken: c ? Array(+copies).fill(c) : [], left: +o.left, seeds, p, c })))), out = await count(jobs, cores, set)
     // The bare deck and every card on the same fights. The bare deck once had four times as many: then the luck of the few fights the cards shared moved all of them together (22 December).
     const rate = (p, c) => { let a = 0, n = 0; jobs.forEach((j, i) => { if (j.p === p && j.c === c) { a += out[i].won; n += out[i].n } }); return { r: a / n, n } }
     for (const p of plan) {
