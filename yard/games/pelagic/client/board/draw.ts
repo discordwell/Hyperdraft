@@ -421,7 +421,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
   for (const a of s.actors.values()) {
     if (a.fade < 0.1 || s.behind(a) > 0.4) continue;
     const kin = b.kin.find((k) => k.fig === a.id);
-    if (a.fresh > 0.02) bubble(g, a.x, a.y, Math.min(Math.max(a.w, a.h) * 0.56 * (0.9 + 0.1 * a.fresh), Math.max(m.col * 0.5, a.x - m.col)), clock, clamp(a.fresh));
+    if (a.fresh > 0.02) bubble(g, a.x, a.y, Math.min(Math.max(a.w, a.h) * 0.56 * (0.9 + 0.1 * a.fresh), Math.max(m.col * 0.5, a.x - m.left - m.col)), clock, clamp(a.fresh));
     const stings = a.on === null && a.hangs === null && !a.gone && a.end === null ? stungOn(b, a.id) : 0;
     if (stings > 0) stingers(g, a.x, a.y, a.w, a.h, a.rot, stings, clock + a.seed, clamp(a.fade) * (1 - 0.5 * clamp(a.dead)));
     if (kin?.dazzled === true && !a.gone) dazzle(g, a.x + a.f * a.w * 0.2, a.y - a.h * 0.42, 34, clock, 1);

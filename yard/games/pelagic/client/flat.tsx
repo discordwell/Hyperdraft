@@ -5,6 +5,7 @@ import { homeOf } from "../skin/figures.ts";
 import { portrait, profile } from "../skin/profile.ts";
 import { figureOf } from "../skin/roster.ts";
 import { coast, floor, sea, svg } from "../skin/sea.ts";
+import { LIES, herLies } from "../skin/her-lies.ts";
 import { HIGH, slope, wideFor } from "../skin/slope.ts";
 import { frame as scene } from "../skin/story/frame.ts";
 import { stopArt } from "../skin/stops/index.ts";
@@ -55,6 +56,8 @@ export function drawing(key: string): Drawn {
       return svg(size, wide, HIGH, slope(n, DEPTH_OF_ACT[n]!, map[2], wide));
     };
   }
+  const fell = /^her\/fell_([123])$/.exec(key);
+  if (fell) return size => svg(size, LIES.w, LIES.h, herLies(DEPTH_OF_ACT[Number(fell[1])]!), "xMidYMid meet");
   // A foe by its id and one of hers by its card, for who knows no figure's name (the wiki's pages; a lost run's, ended.tsx).
   const figure = key.startsWith("enemy/") ? subjectOf(figureOf("foe", id)) : key.startsWith("crew/") ? subjectOf(figureOf("follower", id)) : key.includes("/") ? null : subjectOf(key);
   if (figure) {
