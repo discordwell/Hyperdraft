@@ -134,7 +134,7 @@ const intentW = (chips: number): number => chips * PHONE.tap + Math.max(0, chips
  * foe's stand on one plate and one press, which says them all: apart, nobody could tell whose chip was whose (the Last
  * Park, 2026-12-22).
  */
-function FoeIntent(props: { readonly figure: FigureId; readonly intent: Intent | null; readonly name: string; readonly foe: FightLayout["foes"][number]; readonly joined: boolean; readonly falls: boolean | null; readonly stopped: boolean }) {
+function FoeIntent(props: { readonly figure: FigureId; readonly intent: Intent | null; readonly name: string; readonly foe: FightLayout["foes"][number]; readonly joined: boolean; readonly falls: boolean | null; readonly stopped: boolean; readonly owes: ReactNode }) {
   const { intent, foe: f } = props;
   const chips = intent?.chips ?? [];
   const joined = props.joined && chips.length > 1;
@@ -145,6 +145,7 @@ function FoeIntent(props: { readonly figure: FigureId; readonly intent: Intent |
         <IntentRow figure={props.figure} intent={intent} u={PHONE.u} {...(joined ? { joined: tip } : {})} />
       </LosesTurn>
       <FallsMark falls={props.falls} size={18} />
+      {props.owes}
     </span>
   );
 }
@@ -431,8 +432,7 @@ export function PhoneFight(props: Props) {
             <div data-drop={DROP.foe(uid)} aria-hidden="true" style={{ ...at(dropRect), pointerEvents: "none" }} />
             {k !== null && <AimAt card={aimName} foe={name(uid)} actionKey={k} rect={dropRect} />}
             {/* What he meant to do is over on the frame that fells him. */}
-            {plate.hp > 0 && <FoeIntent figure={plate.figure} intent={intentOf(e, enc)} name={name(uid)} foe={f} joined={joined} falls={fallsWith(would, uid)} stopped={stopped.has(uid)} />}
-            {mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} at={{ x: joined ? f.intent.x - 12 : f.plate.x, y: f.intent.y + (joined ? JOINED_DROP : 0) }} size={24} />}
+            {plate.hp > 0 && <FoeIntent figure={plate.figure} intent={intentOf(e, enc)} name={name(uid)} foe={f} joined={joined} falls={fallsWith(would, uid)} stopped={stopped.has(uid)} owes={mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} phone />} />}
             <FootStack rect={f.plate} box={box} ring={mech !== null && notYet(mech.line) && m.shell.replayKind !== "other" ? <NotYet rect={phoneLandRect(f)} phone /> : end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} then={then === undefined ? undefined : then.then} rect={phoneLandRect(f)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} phone />}>
               <FoePlate fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} plate={aimed} name={name(uid)} u={f.plate.w < NARROW_PLATE ? PHONE.u * 0.76 : PHONE.u} actionKey={k} style={{ ...OWN_LAYER, ...(ringed ? AIMED_LOOK : {}), minHeight: f.plate.h }} />
             </FootStack>
