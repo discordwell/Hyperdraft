@@ -366,7 +366,7 @@ export function Ink(props: Props) {
   };
   return (
     <>
-      {props.planning && <div {...tip} data-region="ink" data-ink={done ? "done" : few ? "few" : waits ? "waits" : "open"} role={waits ? "button" : "img"} aria-label={done ? "Ink: she has inked this turn" : waits ? `Ink: ${arms.length} of ${cards}` : `Ink: Maren takes ${cards}`} {...(waits ? { onClick: call } : {})} onPointerMove={(e) => (tip.onPointerMove(e), props.onLook(true))} onPointerLeave={(e) => (tip.onPointerLeave(e), e.pointerType === "mouse" && props.onLook(false))} style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, pointerEvents: held === null ? "auto" : "none" }}>
+      {props.planning && <div {...tip} data-region="ink" data-ink={done ? "done" : few ? "few" : waits ? "waits" : "open"} role={waits ? "button" : "img"} aria-label={done ? "Ink: she has inked this turn" : waits ? `Ink: ${arms.length} of ${takes} cards` : `Ink: Maren takes ${takes} ${takes === 1 ? "card" : "cards"}`} {...(waits ? { onClick: call } : {})} onPointerMove={(e) => (tip.onPointerMove(e), props.onLook(true))} onPointerLeave={(e) => (tip.onPointerLeave(e), e.pointerType === "mouse" && props.onLook(false))} style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, pointerEvents: held === null ? "auto" : "none" }}>
         {/* All of her: her arms and what they hold up, and her body, where a card is let go too. Regression (a stranger, 2026-12-23): pointed at herself she said nothing of ink. */}
         {[armsRect(u, takes), bodyRect(u)].map((r, i) => <span key={i} style={at(scaled(u, stage, r))} />)}
       </div>}
