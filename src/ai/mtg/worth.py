@@ -352,7 +352,7 @@ def wants(game: Any, seat: str) -> dict[str, float]:
     return {colour: n / whole for colour, n in asked.items()}
 
 
-MANY = (4.5, 4.5, 4.0, 3.4, 2.9, 2.4, 1.8, 1.0, 0.5)
+MANY = (6.0, 6.0, 6.0, 5.5, 4.5, 3.0, 1.5, 0.8, 0.4)
 
 
 def land_at(n: int) -> float:
@@ -617,8 +617,10 @@ class Score:
                     total += WALKER + loyalty[pw] if controller == seat else -WALKER - loyalty[pw]
         life = dict(outcome.life)
         if self.burn:
-            for who, much in self.burn:
-                life[who] -= much
+            who, much, chance = self.burn
+            left = life[who]
+            if 0 < left < len(chance):
+                total -= much * chance[left] if who == seat else -much * chance[left]
         total += life_value(life[seat]) - life_value(life[other])
         return total + WIN * ((other in outcome.lost) - (seat in outcome.lost))
 
@@ -630,21 +632,53 @@ BLIND = Score(strikes_back=False, thin=0.0)
 GROWS = "Ouroboroid"        # at its controller's combat, +X/+X in counters on each of their creatures, X its power
 
 
-AT_THE_FACE = {"Burst Lightning": 2.5, "Lightning Strike": 3, "Shock": 2, "Lightning Helix": 3, "Jeskai Revelation": 3, "Nova Hellkite": 3,
-               "Tersa Lightshatter": 1.5, "Craterhoof Behemoth": 6}
+BURN = {"Burst Lightning": (2, 1), "Lightning Strike": (3, 2), "Shock": (2, 1), "Lightning Helix": (3, 2), "Jeskai Revelation": (4, 7),
+        "Nova Hellkite": (4, 3), "Tersa Lightshatter": (3, 3), "Craterhoof Behemoth": (12, 8)}
+MOST_LIFE = 16
+
+
+@lru_cache(maxsize=4096)
+def _burnt(unseen: tuple, cards: int, mana: int) -> tuple:
+    """The chance that ``cards`` unseen cards of theirs, with this much mana, take a player from each life to 0 in one turn."""
+    n = max(1, len(unseen))
+    kinds = Counter(BURN.get(name) for name in unseen)
+    dist = {(0, 0): 1.0}
+    for _ in range(cards):
+        after: dict = {}
+        for (damage, spent), p in dist.items():
+            for kind, copies in kinds.items():
+                d, m = kind or (0, 0)
+                at = (min(MOST_LIFE, damage + d), spent + m) if spent + m <= mana else (damage, spent)
+                after[at] = after.get(at, 0.0) + p * copies / n
+        dist = after
+    return tuple(sum(p for (damage, _), p in dist.items() if damage >= life) for life in range(MOST_LIFE + 1))
+
+
+def _open_counters(game: Any, eye: Eye) -> int:
+    """How many counterspells in hand its untapped lands could pay for."""
+    state, seat, mana, n = game.state, eye.seat, None, 0
+    for oid in state.zones[f"hand_{seat}"].objects:
+        obj = state.objects[oid]
+        if oid in eye.known and obj.name in ("No More Lies", "Three Steps Ahead", "Negate"):
+            mana = sum(source.most for source in game.mana_system.get_untapped_mana_sources(seat)) if mana is None else mana
+            size = 3 if obj.name == "Three Steps Ahead" else 2
+            if mana >= size:
+                mana, n = mana - size, n + 1
+    return n
 
 
 def burns(game: Any, eye: Eye, score: Score) -> Score:
-    """The score with what each hand may do to the other's life beside the attacks that can be seen."""
+    """The score with the chance that what their hand holds kills the seat from the life it has left."""
     much = K.get("burn")
-    if not much:
+    if not much or not any(name in BURN for name in eye.unseen):
         return score
     state, seat = game.state, eye.seat
     foe = next(p for p in state.players if p != seat)
-    each = sum(AT_THE_FACE.get(n, 0) for n in eye.unseen) / max(1, len(eye.unseen))
-    theirs = each * (1 + len(state.zones[f"hand_{foe}"].objects))
-    mine = sum(AT_THE_FACE.get(state.objects[o].name, 0) for o in state.zones[f"hand_{seat}"].objects if o in eye.known)
-    return replace(score, burn=((seat, round(much * min(theirs, 8), 1)), (foe, round(much * min(mine, 8), 1))))
+    lands = sum(o.controller == foe and CardType.LAND in o.characteristics.types for o in map(state.objects.get, state.zones["battlefield"].objects))
+    cards = min(7, 1 + len(state.zones[f"hand_{foe}"].objects)) - _open_counters(game, eye)
+    if cards <= 0:
+        return score
+    return replace(score, burn=(seat, much, _burnt(eye.unseen, cards, min(10, lands + 1))))
 
 
 def _landfall(snapshot: Any, state: Any) -> Any:
@@ -753,7 +787,19 @@ def _solve(snapshot: Any, attack: bool, work: int, score: Score) -> tuple[float,
     if not attack:
         snapshot = replace(snapshot, units=tuple(replace(u, can_attack=False) if u.can_attack else u for u in snapshot.units))
     plan = _planned(snapshot, work, score)
-    return plan.value, plan
+    return plan.value + _press(snapshot, plan.outcome, plan.crack_back and plan.crack_back[-1]), plan
+
+
+def _press(snapshot: Any, outcome: Any, back: Any) -> float:
+    """What the same blows once more would do to both lives, by ``race``: a creature nobody stops goes on hitting."""
+    share = K.get("race")
+    if not share or outcome.lost or back is not None and back.lost:
+        return 0.0
+    before, after = dict(snapshot.life), dict(outcome.life)
+    last = dict(back.life) if back is not None else after
+    me, foe = snapshot.attacker, snapshot.defender
+    dealt, taken = max(0, before[foe] - after[foe]), max(0, after[me] - last[me])
+    return share * (life_value(last[foe]) - life_value(last[foe] - dealt) - life_value(last[me]) + life_value(last[me] - taken))
 
 
 @lru_cache(maxsize=4096)
@@ -770,7 +816,7 @@ def _after(snapshot: Any, attacks: tuple, outcome: Any, score: Score) -> float:
     if outcome.lost:
         return value
     back = C._crack_back(C._next_turn(snapshot, attacks, outcome), score, None, value, None)
-    return back[0] if back is not None else value
+    return (back[0] if back is not None else value) + _press(snapshot, outcome, back and back[-1])
 
 
 # ---------------------------------------------------------------------------
@@ -792,9 +838,9 @@ def _worth(game: Any, eye: Eye, work: int, score: Score) -> float:
     own = game.turn_manager.active_player == seat
     fought, _plan = fight(game, work, burns(game, eye, score))
     total = fought if own else -fought
-    total += standing[seat] - standing[foe]
+    total += K.get("stand", 1.0) * (standing[seat] - standing[foe])
     lands, makers = standing["lands"], standing["makers"]
-    total += _held(game, eye, lands[seat], standing["bodies"][seat], makers) - UNSEEN * sum(CROWDED[:len(state.zones[f"hand_{foe}"].objects)])
+    total += K.get("hand", 1.0) * _held(game, eye, lands[seat], standing["bodies"][seat], makers) - K.get("foehand", 1.0) * UNSEEN * sum(CROWDED[:len(state.zones[f"hand_{foe}"].objects)])
     total += K.get("colour", 2.2) * sum(share * min(1.0, makers[seat, c] / 2) for c, share in eye.colours.items())
     if own or K.get("later") and game.turn_manager.step != Step.END_STEP:
         total += open_mana(game, eye)

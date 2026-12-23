@@ -82,6 +82,7 @@ class _Node:
 
 class Bot:
     clock: Optional[Callable[[], float]] = None     # the table's: a search then stops at the tier's ``seconds``
+    AHEAD, LINES, CLOSE, TRUST = 0, 5, 6.0, 1.0
 
     def __init__(self, seat: str, difficulty: str, rng: random.Random, deck: Optional[str] = None):
         self.seat, self.rng, self.deck, self.tier = seat, rng, deck, TIERS[difficulty]
@@ -173,6 +174,8 @@ class Bot:
             self.plan = sure[1:]
             return offered[sure[0][1].id]
         best = best or self._search(world, eye)
+        if self.AHEAD:
+            best = self._foresee(game, best)
         steps = list(best.line)
         if not steps:
             self.done_with = now[1:]
@@ -228,10 +231,33 @@ class Bot:
         self.coming += tuple(replace(u, can_attack=False, can_block=True) for u in snapshot.units if u.id == step.source)
         return True
 
+    def _foresee(self, game: Any, best: _Node) -> _Node:
+        """The best of the lines the search liked, once their next turn is played too."""
+        from src.ai.mtg import ahead
+
+        nodes, met = [best], {best.done}
+        for node in sorted([self.root, *self.looked], key=lambda n: -n.value):
+            if len(nodes) >= self.LINES or node.value < best.value - self.CLOSE:
+                break
+            if node.done not in met:
+                met.add(node.done)
+                nodes.append(node)
+        if self.root.done not in met:
+            nodes.append(self.root)
+        if len(nodes) == 1:
+            return best
+        found = ahead.weigh(self, game, [(n.line, bool(n.drew)) for n in nodes], self.AHEAD)
+        if not found[0]:
+            return best
+        total = [sum(x) + self.TRUST * ahead.chance(n.value) for n, x in zip(nodes, found)]
+        self.foresaw = [(n, x) for n, x in zip(nodes, found)]
+        return nodes[max(range(len(nodes)), key=lambda i: total[i])]
+
     def _search(self, world: Any, eye: W.Eye) -> _Node:
         """The best line from here."""
         root = best = _Node(world, self._value(world, eye), eye=eye)
         tried = self.tried
+        self.root, self.looked = root, []
         self.pressed = root.value < -W.WIN / 2      # it is dead next turn if it leaves things as they are
         front, seen = [root], {()}
         for _ in range(self.tier.depth):
@@ -261,6 +287,7 @@ class Bot:
                 break
             if tried is not None:
                 tried += grown
+            self.looked += grown
             grown.sort(key=lambda n: -n.value)
             front = grown[:self.tier.width]
             if front[0].value > best.value + WORTHWHILE:
