@@ -146,6 +146,8 @@ export class ActsRecord {
   private denied = new Map<number, "dead" | "held" | "other">();
   /** By whom each foe is held; the damage each thing did to it; and those that fell in an earlier turn. */
   private heldBy = new Map<number, string>();
+  /** Of each foe, the thing by which a module last said something about it, till its next move. */
+  private readonly toldOf = new Map<number, string>();
   private hurtBy = new Map<number, Map<string, number>>();
   private fallen = new Set<number>();
   /** Who put what is on each foe there: what it loses over time is theirs. */
@@ -365,6 +367,10 @@ export class ActsRecord {
       const laid = this.laidOn.get(e.unit.uid) ?? new Map<string, number>();
       this.laidOn.set(e.unit.uid, laid.set(by.key, (laid.get(by.key) ?? 0) + e.delta));
     }
+    if (e.e === "mech" && by !== null && where !== "foe") {
+      const foe = (e as { readonly about?: { readonly foe?: number } }).about?.foe;
+      if (foe !== undefined) this.toldOf.set(foe, by.key);
+    }
     if (by === null || !this.earlier(by) || !didSomething(e)) return;
     this.itself(by.key);
     if (!this.saved.has(by.key)) {
@@ -438,8 +444,12 @@ export class ActsRecord {
       if (this.denied.has(uid)) continue;
       if (held) this.keptStill(uid);
       else if (action === HESITATES) this.meant.delete(uid);
-      else if (this.cameToNothing(before, foe, events)) this.denied.set(uid, "other");
-      else this.acted.add(uid);
+      else if (this.cameToNothing(before, foe, events)) {
+        this.denied.set(uid, "other");
+        const by = this.toldOf.get(uid);
+        if (by !== undefined) add((row.by ??= {}), by, "other", 1);
+      } else this.acted.add(uid);
+      this.toldOf.delete(uid);
     }
   }
 
@@ -488,7 +498,7 @@ export class ActsRecord {
     this.energy = 0;
     this.current = null;
     this.foes = [];
-    for (const m of [this.playedOn, this.heldBy, this.hurtBy, this.laidOn]) m.clear();
+    for (const m of [this.playedOn, this.heldBy, this.toldOf, this.hurtBy, this.laidOn]) m.clear();
     this.fallen.clear();
   }
 
