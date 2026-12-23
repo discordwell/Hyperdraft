@@ -2,7 +2,7 @@
 // All in dots of the picture, whose bow is on the right.
 import { type Bays, baysOf, type Painted, type Room } from './bays.ts';
 import { BODY as FRAME } from './body/frame.ts';
-import { BODY as HUMPED } from './body/hump.ts';
+import { BODY as SPERM } from './body/sperm.ts';
 import type { Tones } from './hide.ts';
 
 export type Flank = {
@@ -35,12 +35,12 @@ const opened = (body: Painted): Flank => { const bays = baysOf(body), low = body
   tones: body.tones,
 }; };
 export const OPEN = opened(FRAME);
-/** The outline of a humpback, with a level backbone between her two storeys and her wounds on it. Her painting stands in for the one that is being made (asked for so, 2026-12-23). */
-export const HUMP = opened(HUMPED);
+/** The outline of a sperm whale without fins: a broad level strip from tail to head, five ribs that stand on it, an arm on top of each, open above, and her wounds at the feet of her ribs. This painting stands in for the one that is being made (asked for so, 2026-12-23). */
+export const WHALE = opened(SPERM);
 /** A window as low as a phone's: there she still lies in the body she had (asked for so, 2026-12-23). */
 const phone = typeof innerHeight === 'number' && innerHeight < 500;
 /** THE ONE LINE TO CHANGE for another flank. */
-export const FLANK: Flank = phone ? BARE : HUMP;
+export const FLANK: Flank = phone ? BARE : WHALE;
 /** How far the middle of her stands from the middle of the room a page gives her, for her length: lower, for her arms rise over her back, and a little to the right, for what the turn costs is written on the left. */
 export const SITS = { x: 0.036, y: (0.40 - FLANK.h / FLANK.w) / 2 + 0.034 };
 /** Whether a place so far from the middle of a container, in dots, is on it: below 1 it is, at any place of it that is seen and not only near its middle. */
