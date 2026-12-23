@@ -48,7 +48,9 @@ function Bar({ box, model, send }: Dressed) {
   const o = pageObs(model);
   if (o === null) return null;
   // Between fights gold and cards are told as they come, too; the most health, the lantern and the relics as the drawing of an answer has got them there.
-  const { hp = o.run.hp, gold = o.run.gold, deck } = model.view ?? {}, cards = o.screen.view === "encounter" ? o.owned.length : deck?.length ?? o.owned.length;
+  const { gold = o.run.gold, deck } = model.view ?? {}, cards = o.screen.view === "encounter" ? o.owned.length : deck?.length ?? o.owned.length;
+  // What a lit beacon heals is there with the next chart, which says so.
+  const hp = model.lit?.run.hp ?? model.view?.hp ?? o.run.hp;
   const { deed, landed, obs } = model, now = (what: PartKind) => (deed !== null && obs !== null && landed.includes(what) ? obs : o), most = now("most").run.maxHp, kept: MothObs = { ...o, lantern: now("light").lantern, run: { ...o.run, relics: now("relic").run.relics } };
   return (
     <>

@@ -292,8 +292,7 @@ ${PANEL_CSS}
 .deal > *, .things > * { animation: page-dealt calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both, page-dark calc(340ms * var(--pace, 1)) linear calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both; }
 /* The dark it lies on comes as well, but where the last page lay on the same. */
 .shore[data-sea]:not([data-shaded])::before, .shore[data-sea]:not([data-veiled]) > .shore-quiet { animation: page-dark calc(300ms * var(--pace, 1)) ease-in-out both; }
-.held-relic { transition: opacity 160ms; }
-.held-relic[data-comes] { opacity: 0; transition: none; }
+.held-relic[data-comes] { opacity: 0; }
 /* What was not pressed goes dim by itself, not in one frame. */
 :where(.shore, .harbour, .road-page) button { transition: opacity 140ms; }
 /* The page is left at the press that sets a run out, whatever has still to be asked for. */
