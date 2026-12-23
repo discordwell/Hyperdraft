@@ -1,11 +1,14 @@
 /** What breaks, breaks into pieces: the frame lays a copy of what is gone where it stood (`data-gone`), and it falls apart here. */
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
-import { chips, dust, footOf } from './grit';
+import { chips, dust, footOf, rays } from './grit';
 import { ready } from './paintings';
 import type { Tone } from './Slab';
+import { STONE } from './stone';
+import type { DuelBoard } from './types';
 
-const LONG = 900;
+const LONG = 760;
 
 /** Pieces of a stone, as polygons in hundredths of it, round the point where it was struck. */
 function pieces(): { points: [number, number][]; at: [number, number] }[] {
@@ -56,11 +59,6 @@ function pictureOf(top: HTMLElement): HTMLCanvasElement {
   return out;
 }
 
-/** What the stone of either side is made of, for its chips. */
-export const STONE: Record<Tone, readonly string[]> = {
-  you: ['#f3ecdf', '#d6cbb8', '#b9ad9a'], foe: ['#b9636c', '#9c4b55', '#7d3640'], spell: ['#45b8b2', '#259c97', '#18716f'], trap: ['#a0539b', '#7d3479', '#58215a'],
-};
-
 /** Hides this block and lets a copy of it fall to pieces in its place, away from what struck it. */
 export function fall(copy: HTMLElement) {
   const node = copy.cloneNode(true) as HTMLElement; // the frame fades its own copy and takes it away when that ends or is stopped
@@ -94,12 +92,12 @@ export function fall(copy: HTMLElement) {
     bit.className = 'yg-shard';
     Object.assign(bit.style, { width: `${wide}px`, height: `${high}px` });
     body.append(bit);
-    const far = 0.55 + Math.random() * 0.95, spin = (Math.random() - 0.5) * 150, own = ` ${lay} translate(${left.toFixed(1)}px, ${up.toFixed(1)}px)`, lift = 16 + Math.random() * 34;
+    const far = 0.55 + Math.random() * 0.95, spin = (Math.random() - 0.5) * 260, own = ` ${lay} translate(${left.toFixed(1)}px, ${up.toFixed(1)}px)`, lift = 16 + Math.random() * 34;
     bit.animate([
       { transform: `translate(0px, 0px)${own}`, opacity: 1, easing: 'cubic-bezier(.1,.7,.5,1)' },
-      { transform: `translate(${x * 0.5 * far}px, ${y * 0.4 * far + away * 22 * far - lift}px)${own} rotate(${spin * 0.3}deg)`, opacity: 1, offset: 0.26, easing: 'cubic-bezier(.5,0,.8,.5)' },
-      { transform: `translate(${x * 1.1 * far}px, ${y * 0.8 * far + away * 40 * far + (58 + Math.random() * 34) * down}px)${own} rotate(${spin}deg)`, opacity: 1, offset: 0.68, easing: 'ease-out' },
-      { transform: `translate(${x * 1.2 * far}px, ${y * 0.84 * far + away * 42 * far + (60 + Math.random() * 34) * down}px)${own} rotate(${spin * 1.04}deg)`, opacity: 0 },
+      { transform: `translate(${x * 0.95 * far}px, ${y * 0.6 * far + away * 40 * far - lift}px)${own} rotate(${spin * 0.3}deg)`, opacity: 1, offset: 0.26, easing: 'cubic-bezier(.5,0,.8,.5)' },
+      { transform: `translate(${x * 1.75 * far}px, ${y * 1.05 * far + away * 66 * far + (58 + Math.random() * 34) * down}px)${own} rotate(${spin}deg)`, opacity: 1, offset: 0.68, easing: 'ease-out' },
+      { transform: `translate(${x * 1.85 * far}px, ${y * 1.1 * far + away * 68 * far + (60 + Math.random() * 34) * down}px)${own} rotate(${spin * 1.04}deg)`, opacity: 0 },
     ], { duration: LONG, fill: 'forwards' });
   }
   for (const part of body.querySelectorAll<SVGElement | HTMLElement>('.yg-sides, .yg-shade, .yg-edge, .yg-passed')) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: part.matches('.yg-shade') ? 420 : 110, fill: 'forwards' });
@@ -109,12 +107,36 @@ export function fall(copy: HTMLElement) {
   setTimeout(() => node.remove(), LONG);
 }
 
+const RISES = 620;
+
+/** What is given up for a greater one does not break: it turns to light and goes up. */
+function rise(copy: HTMLElement) {
+  const node = copy.cloneNode(true) as HTMLElement, body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top');
+  if (!body || !top || typeof body.animate !== 'function') return;
+  delete node.dataset.gone;
+  copy.style.visibility = 'hidden';
+  copy.after(node);
+  const white = document.createElement('i'), high = body.offsetHeight;
+  white.className = 'yg-white';
+  top.append(white);
+  white.animate([{ opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 1 }], { duration: RISES, fill: 'forwards' });
+  body.animate([
+    { translate: '0 0', scale: '1 1', opacity: 1, easing: 'cubic-bezier(.3, 0, .4, 1)' }, { translate: `0 ${-high * 0.1}px`, scale: '1.03 1.03', opacity: 1, offset: 0.35, easing: 'cubic-bezier(.6, 0, .9, .5)' },
+    { translate: `0 ${-high * 1.1}px`, scale: '.28 1.7', opacity: 0 },
+  ], { duration: RISES, fill: 'forwards' });
+  for (const part of body.querySelectorAll<SVGElement | HTMLElement>('.yg-shade, .yg-edge, .yg-passed')) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
+  rays(footOf(node));
+  setTimeout(() => node.remove(), RISES);
+}
+
 export function Shards() {
+  const { table } = usePlay<DuelBoard>(), given = useRef(false);
+  given.current = (table.beat as { what?: string } | null)?.what === 'tribute';
   useEffect(() => {
     const over = document.querySelector('.t-moving');
     if (!over || still() || typeof MutationObserver === 'undefined') return;
     const watch = new MutationObserver((list) => {
-      for (const { addedNodes } of list) for (const node of addedNodes) if (node instanceof HTMLElement && node.dataset.gone === 'dies' && node.classList.contains('yg-block')) fall(node);
+      for (const { addedNodes } of list) for (const node of addedNodes) if (node instanceof HTMLElement && node.dataset.gone === 'dies' && node.classList.contains('yg-block')) (given.current ? rise : fall)(node);
     });
     watch.observe(over, { childList: true });
     return () => watch.disconnect();

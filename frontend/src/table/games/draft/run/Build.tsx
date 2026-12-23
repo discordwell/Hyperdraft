@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { playOf } from '../../../../routes';
+import { say } from '../../../audio';
 import { COLOURS, Cost, MagicFace, NAMES, Pip, frameOf, type Colour } from '../../../magic';
 import { draft, type Lists, type PackCard, type Settled } from './api';
 import { Cloth, Disc, Num, Pane, PeopleDefs, Person } from '../car';
@@ -50,6 +51,11 @@ export function Build({ run, does, show }: PartProps<Settled>) {
   const lands = COLOURS.reduce((sum, c) => sum + (deck.lands[c] ?? 0), 0);
   const size = deck.spells.length + lands;
   const short = run.least - size;
+  const full = useRef(short <= 0);
+  useEffect(() => { // the fortieth card
+    if (short <= 0 && !full.current) say('ready', { after: 0.3 });
+    full.current = short <= 0;
+  }, [short]);
 
   const kept = useRef(run.deck);
   useEffect(() => {
@@ -66,6 +72,7 @@ export function Build({ run, does, show }: PartProps<Settled>) {
     spells(deck.spells.includes(name) ? deck.spells.filter((n) => n !== name) : [...deck.spells, name]);
   };
   const land = (c: Colour, by: number) => {
+    say('pane', { after: 0.04, gain: by > 0 ? 2 : 0 });
     setByHand(true);
     setDeck((was) => ({ ...was, lands: { ...was.lands, [c]: Math.max(0, (was.lands[c] ?? 0) + by) } }));
   };
@@ -94,7 +101,7 @@ export function Build({ run, does, show }: PartProps<Settled>) {
         <Lands lands={deck.lands} phone={phone} change={still ? undefined : land} />
         <Four run={run} next={foe} />
         <Deck deck={deck} cards={run.cards} phone={phone} count={
-          <h2><b><Num of={size} /></b><span>cards: {deck.spells.length} spells, {lands} lands</span>
+          <h2><b key={size} data-counts=""><Num of={size} /></b><span>cards: {deck.spells.length} spells, {lands} lands</span>
             {!still && !same(deck, run.suggested) && <button type="button" className="t-button" onClick={() => { setByHand(false); setDeck(run.suggested); }}>Lay it out for me</button>}
             {!still && deck.spells.length > SPELLS && <em>{SPELLS} spells is the usual number</em>}</h2>
         } />
@@ -130,7 +137,7 @@ function Lands({ lands, phone, change }: { lands: Lists['lands']; phone: boolean
             <div key={c} className="dr-land" style={phone ? undefined : { flexGrow: Math.max(1, n) }}>
               {Array.from({ length: phone ? 1 : Math.max(1, n) }, (_, i) => <Pane key={i} of={n ? c : null} />)}
               <div className="dr-land-is">
-                <Pip of={c} /><b>{n > 0 && <Num of={n} rim="#14243c" />}</b>
+                <Pip of={c} /><b key={n} data-counts="">{n > 0 && <Num of={n} rim="#14243c" />}</b>
                 {change && <button type="button" aria-label={`One ${NAMES[c]} fewer`} disabled={!n} onClick={() => change(c, -1)}>−</button>}
                 {change && <button type="button" aria-label={`One more ${NAMES[c]}`} onClick={() => change(c, 1)}>+</button>}
               </div>

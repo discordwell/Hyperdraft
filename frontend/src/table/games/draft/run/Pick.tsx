@@ -231,7 +231,7 @@ function Packet({ run, onOpen }: { run: Picking; onOpen: () => void }) {
     tear(1);
     setTorn(true);
     foil(x, y, 26);
-    say('open', { pan: pan(x) });
+    say('torn', { pan: pan(x) });
     setTimeout(onOpen, still() ? 0 : 230);
   };
   /** All the way, by itself. */
@@ -239,7 +239,7 @@ function Packet({ run, onOpen }: { run: Picking; onOpen: () => void }) {
     if (torn || rip.current.frame) return;
     const from = rip.current.part, start = performance.now();
     if (still() || from > 0.9) return off();
-    say('tear');
+    say('foil');
     const on = (now: number) => {
       const part = from + (1 - from) * Math.min(1, Math.max(0, now - start) / 240);
       tear(Math.min(0.99, part));
