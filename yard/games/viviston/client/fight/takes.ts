@@ -2,8 +2,9 @@
 // and brings home what it has. Which ship has which is in client/weapons.ts.
 import type { Takes } from "../weapons.ts";
 import type { Spot } from "./arms-types.ts";
-import type { G, P, Shape } from "./blows.ts";
-import { box, edge, form, hole, link, turned, wheel } from "./blows.ts";
+import { box, chain, turned, wheel } from "./blows.ts";
+import type { G, P, Part, Shape } from "./castings.ts";
+import { bar, put } from "./castings.ts";
 import type { Metal } from "./metal.ts";
 import type { Away } from "./strikes.ts";
 
@@ -22,12 +23,17 @@ type Tool = {
 };
 const there = (t: number, sets: number, stays: number, home: number): number => (t < 0 ? up(-sets, 0, t) : 1 - up(stays, stays + home, t));
 
+/** Twisted steel, round, the sun on its upper left side whichever way it runs. */
 const cable = (g: G, pts: Shape, wide = 3.6): void => {
-  g.lineCap = "round"; g.lineJoin = "round"; const line = (w: number, c: string): void => { g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
-  g.beginPath(); pts.forEach(([x, y], i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y))); line(wide + 2.4, "rgba(4,6,9,.85)"); line(wide, "#6f7b86"); g.save(); g.setLineDash([3.4, 3]); line(wide * 0.45, "#cfd9e1"); g.restore();
+  const q = g.getTransform(), k = 1 / (q.a * q.d - q.b * q.c || 1), size = Math.sqrt(Math.abs(1 / k)), off = wide * 0.2 * size * k, x = (q.c - q.d) * off, y = (q.b - q.a) * off, line = (w: number, c: string, dx = 0, dy = 0): void => { g.beginPath(); pts.forEach(([u, v], i) => (i === 0 ? g.moveTo(u + dx, v + dy) : g.lineTo(u + dx, v + dy))); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
+  g.lineCap = "round"; g.lineJoin = "round"; line(wide + 3, "rgba(4,6,9,.24)"); line(wide + 1.2, "rgba(4,6,9,.4)"); line(wide, "#545d65"); line(wide * 0.66, "#8b949a", x * 0.6, y * 0.6); line(wide * 0.3, "#eceeea", x, y);
 };
 /** An iron hook as large as its ship: the bow of it goes under what it takes. */
-const HOOK = ((): Shape => { const at = (i: number, side: 1 | -1): P => { const s = i / 26, a = -Math.PI / 2 + s * Math.PI * 1.62, half = s < 0.55 ? 6 + 5 * (s / 0.55) : 11 * (1 - (s - 0.55) / 0.45) ** 0.7; return [Math.cos(a) * (34 + side * half), 8 + Math.sin(a) * (34 + side * half)]; }; return [[-6, -88], [6, -88], ...Array.from({ length: 27 }, (_, i) => at(i, 1)), ...Array.from({ length: 27 }, (_, i) => at(26 - i, -1))]; })();
+const HOOK = ((): Part => { const at = (i: number, side: 1 | -1): P => { const s = i / 26, a = -Math.PI / 2 + s * Math.PI * 1.62, half = s < 0.55 ? 6 + 5 * (s / 0.55) : 11 * (1 - (s - 0.55) / 0.45) ** 0.7; return [Math.cos(a) * (34 + side * half), 8 + Math.sin(a) * (34 + side * half)]; }; return { pts: [[-6, -88], [6, -88], ...Array.from({ length: 27 }, (_, i) => at(i, 1)), ...Array.from({ length: 27 }, (_, i) => at(26 - i, -1))], bevel: 6, keen: [[24, 33]], ground: 5 }; })();
+const EYE: Part = { pts: wheel(11, 18), holes: [wheel(5, 14)] };
+const MAGNET = { bell: { pts: [[-32, -76], [32, -76], [47, -60], [47, -36], [-47, -36], [-47, -60]], bevel: 5 }, neck: { pts: box(-13, -90, 26, 16) }, face: { pts: box(-51, -37, 102, 9), keen: [[2, 3]], ground: 4 } } as const satisfies Readonly<Record<string, Part>>;
+const SCOOP = { rail: { pts: box(-3.5, 0, 7, 90), length: true, bevel: 2 }, arm: { pts: [[-10, -128], [10, -122], [-50, -36], [-66, -36]] }, cup: { pts: [[-68, -40], [-56, -42], [-50, 24], [50, 24], [62, 4], [70, 8], [57, 38], [-57, 38]], keen: [[4, 6]], ground: 5 }, pin: { pts: wheel(9, 16) } } as const satisfies Readonly<Record<string, Part>>;
+const CLASP: Part = { pts: box(-5, -11, 10, 13), bevel: 2.4 };
 const loop = (g: G, p: Pose, from: number, to: number): void => { const w = 17 + 40 * p.open, h = 8 + 13 * p.open; cable(g, Array.from({ length: 21 }, (_, i): P => { const a = from + ((to - from) * i) / 20; return [Math.cos(a) * w, Math.sin(a) * h]; }), 4.4); };
 
 export const TOOLS: Readonly<Record<Takes, Tool>> = {
@@ -35,7 +41,7 @@ export const TOOLS: Readonly<Record<Takes, Tool>> = {
   hook: {
     sets: 0.7, stays: 0.12, home: 0.7, keeps: true,
     pose: (t) => ({ near: 0.3 * there(t, 0.7, 0.12, 0.7), out: t < 0 ? up(-0.6, -0.04, t) : 1 - up(0.12, 0.82, t), open: 1, turn: t < 0 ? 0.5 * Math.sin((t + 0.7) * 6.4) * up(-0.7, -0.5, t) * (1 - up(-0.2, 0, t)) : -0.12 * Math.sin(t * 24) * Math.exp(-t * 7) }),
-    draw: (g, p, long, _now, m) => { for (let y = -long + 6, i = 0; y < -100; y += 15, i++) link(g, y, i % 2 === 0); g.save(); g.translate(0, -90); g.rotate(p.turn); g.translate(0, 90); form(g, m, HOOK, 0.2); edge(g, HOOK.slice(24, 34), 1.2); form(g, m, wheel(11, 18, 0, -92)); hole(g, wheel(5, 14, 0, -92)); g.restore(); },
+    draw: (g, p, long, _now, m) => { chain(g, m, -long + 6, -100); g.save(); g.translate(0, -90); g.rotate(p.turn); g.translate(0, 90); put(g, m, HOOK); g.translate(0, -92); put(g, m, EYE); g.restore(); },
   },
   // It hangs over the thing for a moment, and the thing is on it.
   magnet: {
@@ -43,16 +49,16 @@ export const TOOLS: Readonly<Record<Takes, Tool>> = {
     pose: (t) => ({ near: 0.35 * there(t, 0.7, 0.14, 0.7), out: t < 0 ? 0.84 * up(-0.65, -0.2, t) + 0.16 * clamp((t + 0.07) / 0.07) : 1 - up(0.14, 0.84, t), open: up(-0.3, -0.05, t), turn: 0.08 * Math.sin(t * 9) }),
     draw: (g, p, long, _now, m) => {
       if (long > 124) cable(g, [[0, -long], [0, -122]]); for (const x of [-32, 32]) cable(g, [[0, -122], [x, -74]], 2.4);
-      form(g, m, [[-32, -76], [32, -76], [47, -60], [47, -36], [-47, -36], [-47, -60]]); form(g, m, box(-13, -90, 26, 16)); form(g, m, box(-51, -37, 102, 9), 0.1); edge(g, [[-50, -28], [50, -28]], 1.8);
+      for (const part of [MAGNET.bell, MAGNET.neck, MAGNET.face]) put(g, m, part);
       // Its face lights up as the current is let in.
-      if (p.open > 0) { g.save(); g.globalAlpha *= p.open; edge(g, [[-46, -27], [46, -27]], 3.6); g.restore(); }
+      if (p.open > 0) { g.save(); g.globalAlpha *= p.open; g.lineCap = "round"; for (const [w, c] of [[9, "rgba(168,204,232,.18)"], [5, "rgba(188,216,238,.34)"], [2, "#e4edf3"]] as const) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(-46, -27); g.lineTo(46, -27); g.stroke(); } g.restore(); }
     },
   },
   // On a long rail it goes under the thing, and lifts.
   scoop: {
     sets: 0.7, stays: 0.1, home: 0.65,
     pose: (t) => ({ near: 0.3 * there(t, 0.7, 0.1, 0.65), out: t < 0 ? up(-0.65, -0.08, t) : 1 - up(0.1, 0.75, t), open: 1, turn: t < 0 ? 0.42 * (1 - up(-0.22, 0, t)) : -0.12 * up(0, 0.14, t) }),
-    draw: (g, p, long, _now, m) => { if (long > 116) for (const x of [-7, 7]) form(g, m, box(x - 3.5, -long, 7, long - 112)); g.save(); g.translate(0, -118); g.rotate(p.turn); g.translate(0, 118); form(g, m, [[-10, -128], [10, -122], [-50, -36], [-66, -36]]); const cup: Shape = [[-68, -40], [-56, -42], [-50, 24], [50, 24], [62, 4], [70, 8], [57, 38], [-57, 38]]; form(g, m, cup, 0.12); edge(g, cup.slice(3, 6), 1.8); form(g, m, wheel(9, 16, 0, -122)); g.restore(); },
+    draw: (g, p, long, _now, m) => { for (const x of [-7, 7]) { g.save(); g.translate(x, 0); bar(g, m, SCOOP.rail, -long, -112); g.restore(); } g.save(); g.translate(0, -118); g.rotate(p.turn); g.translate(0, 118); put(g, m, SCOOP.arm); put(g, m, SCOOP.cup); g.translate(0, -122); put(g, m, SCOOP.pin); g.restore(); },
   },
   // It spreads in the way of what we throw, and draws shut round it.
   net: {
@@ -68,7 +74,7 @@ export const TOOLS: Readonly<Record<Takes, Tool>> = {
   noose: {
     sets: 0.65, stays: 0.06, home: 0.65, keeps: true,
     pose: (t) => ({ near: 0.3 * there(t, 0.65, 0.06, 0.65), out: t < 0 ? up(-0.6, -0.16, t) : 1 - up(0.06, 0.68, t), open: 1 - up(-0.14, 0.02, t), turn: 0 }),
-    draw: (g, p, long) => { const h = 8 + 13 * p.open; if (long > h) cable(g, [[0, -long], [0, -h]]); loop(g, p, -Math.PI, 0); g.fillStyle = "#59646e"; g.fillRect(-5, -h - 11, 10, 13); g.strokeStyle = "rgba(4,6,9,.85)"; g.lineWidth = 1.4; g.strokeRect(-5, -h - 11, 10, 13); },
+    draw: (g, p, long, _now, m) => { const h = 8 + 13 * p.open; if (long > h) cable(g, [[0, -long], [0, -h]]); loop(g, p, -Math.PI, 0); g.save(); g.translate(0, -h); put(g, m, CLASP); g.restore(); },
     front: (g, p) => loop(g, p, 0, Math.PI),
   },
 };

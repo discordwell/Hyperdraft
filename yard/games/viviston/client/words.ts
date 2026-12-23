@@ -164,9 +164,9 @@ export const PORT = {
   wants: (n: number, for_: DealKind): string => `${boxes(n)} for ${{ part: "a part", person: "a passage", surgery: "an operation", blood: "blood" }[for_]}`,
   /** What came of a deal that is done. */
   done: "Paid.",
-  home: { title: "A part goes home", wants: (n: number): string => (n === 0 ? "for nothing" : `for ${boxes(n)}`), done: "Done.", name: "One part leaves for good", line: (next: number): string => `If it had a rack, that is free again. The next to go costs ${boxes(next)}.`, gone: { name: "One part went home", line: "No other can go from here." } },
-  surgery: "One part grows further", surgeryIs: "You choose which, and which of its two ways.", surgeryGone: "One part grew further",
-  blood: (n: number): string => (n > 0 ? `+${n} blood` : "Blood"), bloodIs: (to: number, most: number): string => `That makes ${to} of ${most}.`, bloodFull: (n: number): string => `Up to ${n}. We lack none.`, bloodGone: "None left.",
+  home: { title: "A part goes home", wants: (n: number): string => (n === 0 ? "for nothing" : `for ${boxes(n)}`), done: "Done.", name: "One part leaves for good", line: (next: number): string => `If it had a rack, that is free again. The next to go costs ${boxes(next)}.` },
+  surgery: "One part grows further", surgeryIs: "You choose which, and which of its two ways.",
+  blood: (n: number): string => (n > 0 ? `+${n} blood` : "Blood"), bloodIs: (to: number, most: number): string => `That makes ${to} of ${most}.`, bloodFull: (n: number): string => `Up to ${n}. We lack none.`,
 } as const;
 export const QUIET = {
   title: "The drift", costs: (d: number): string => `takes ${days(d)}`,
