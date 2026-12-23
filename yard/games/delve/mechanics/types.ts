@@ -1278,7 +1278,7 @@ export type CourseTuning = {
    * What each Work a Temper has stood adds to its lift, while an edge is to its right (2026-12-23): "none"; "more" a tier;
    * "times" its lift once more; "after" as "times", with nothing in the Work it is laid.
    */
-  readonly temperStood: "none" | "more" | "times" | "after";
+  readonly temperStood: "none" | "more" | "times" | "after" | "grows";
   /** Temper rings in each Work it raises an edge, beside the ring as it is set (as decided); false: only as set (arm quiet). */
   readonly temperRings: boolean;
   /**

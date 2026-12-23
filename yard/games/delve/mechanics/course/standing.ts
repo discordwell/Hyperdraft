@@ -83,6 +83,8 @@ export function temperTiers(t: CourseTuning, k: number, set: boolean, stood = 0)
       return lift * (1 + stood);
     case "after":
       return lift * stood;
+    case "grows":
+      return steps <= 0 ? 0 : 1 + lift * stood;
   }
 }
 

@@ -476,7 +476,7 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   if (typeof t.temperRings !== "boolean") at("temperRings", "temperRings is true or false");
   if (!["every", "raised", "place"].includes(t.temperBar)) at("temperBar", `temperBar is "every", "raised" or "place"`);
   if (!["rising", "flat"].includes(t.temperShape)) at("temperShape", `temperShape is "rising" or "flat"`);
-  if (!["none", "more", "times", "after"].includes(t.temperStood)) at("temperStood", `temperStood is "none", "more", "times" or "after"`);
+  if (!["none", "more", "times", "after", "grows"].includes(t.temperStood)) at("temperStood", `temperStood is "none", "more", "times" or "after"`);
   if (!["fewer", "waits", "whole"].includes(t.temperSet)) at("temperSet", `temperSet is "fewer", "waits" or "whole"`);
   // A3 r1's switches (types.ts CourseTuning).
   if (!["add", "largest"].includes(t.temperCopies)) at("temperCopies", `temperCopies is "add" or "largest"`);
