@@ -12,7 +12,7 @@ import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import type { Act } from "../skin/palette.ts";
 import { depthOf } from "../skin/places.ts";
 import { LIP, bed, shore } from "../skin/shore.ts";
-import { waterOf } from "../skin/waters.ts";
+import { inWater, waterOf } from "../skin/waters.ts";
 import { DARK_WATER } from "./ends.ts";
 
 /** `backdrop`: the water's key (table.tsx `backdropOf`). */
@@ -25,6 +25,12 @@ export function Ground(props: { readonly backdrop: string; readonly top: number;
     </div>
   );
 }
+
+/** The bed's colours in a hunt's water. */
+const bedOf = (backdrop: string): (typeof bed)[Act] => {
+  const [own, of] = [waterOf(backdrop), bed[depthOf(backdrop)]];
+  return { heap: inWater(own, of.heap), lit: inWater(own, of.lit), hollow: inWater(own, of.hollow) };
+};
 
 /** Numbers of a card's own that never change, 0 to 1: `nth` apart from one another. */
 const own = (uid: number, nth: number): number => {
@@ -53,7 +59,8 @@ const LEAN_MS = 140;
 export function Askew(props: { readonly uids: readonly number[] }) {
   const { uids } = props;
   const { fx } = useStore();
-  const down = useSyncExternalStore(fx.subscribe, () => uids.filter((uid) => !fx.flying(uid)).join());
+  const lying = (): string => uids.filter((uid) => !fx.flying(uid)).join();
+  const down = useSyncExternalStore(fx.subscribe, lying, lying);
   const each = down === "" ? "" : down.split(",").map((uid) => `[data-hand-card="${uid}"] { --lean: ${leanOf(Number(uid)).toFixed(2)}deg; }`).join("\n");
   return (
     <style>{`${each}
@@ -71,13 +78,14 @@ const HEAP = { corner: 8, middle: 2, below: 14, beside: 12 } as const;
 const goes = (r: Rect, pace: number): CSSProperties => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, pointerEvents: "none", ...(pace === 0 ? {} : { transition: `left ${180 * pace}ms cubic-bezier(.2, .7, .2, 1)` }) });
 
 /** What the cards have pressed into the ground, under them. */
-export function Hollows(props: { readonly act: Act; readonly cards: readonly Stood[]; readonly pace: number }) {
+export function Hollows(props: { readonly backdrop: string; readonly cards: readonly Stood[]; readonly pace: number }) {
+  const { hollow } = bedOf(props.backdrop);
   return (
     <>
       {props.cards.map(({ uid, rect: r }) => (
         <div key={uid} aria-hidden="true" style={goes(r, props.pace)}>
           <svg width={r.w + 24} height={r.h + 20} viewBox={`-10 -6 ${r.w + 24} ${r.h + 20}`} style={{ position: "absolute", left: -10, top: -6 }}>
-            <rect x={-1} y={3} width={r.w + 6} height={r.h + 3} rx={12} transform={`rotate(${leanOf(uid).toFixed(2)} ${r.w / 2} ${r.h / 2})`} fill={bed[props.act].hollow} opacity={0.5} />
+            <rect x={-1} y={3} width={r.w + 6} height={r.h + 3} rx={12} transform={`rotate(${leanOf(uid).toFixed(2)} ${r.w / 2} ${r.h / 2})`} fill={hollow} opacity={0.5} />
           </svg>
         </div>
       ))}
@@ -91,8 +99,8 @@ function heapOf(uid: number, w: number, h: number): string {
   const { corner, middle, beside } = HEAP;
   return `M${-beside} ${h + 6}C${-beside * 0.4} ${up(3, corner)} ${w * 0.08} ${up(4, corner)} ${w * 0.2} ${up(5, middle)}S${w * 0.62} ${h + 2} ${w * 0.8} ${up(6, middle)}S${w + beside * 0.5} ${up(7, corner)} ${w + beside} ${h + 6}`;
 }
-export function Heaps(props: { readonly act: Act; readonly cards: readonly Stood[]; readonly pace: number }) {
-  const { heap, lit } = bed[props.act];
+export function Heaps(props: { readonly backdrop: string; readonly cards: readonly Stood[]; readonly pace: number }) {
+  const { heap, lit } = bedOf(props.backdrop);
   return (
     <>
       <svg width={0} height={0} aria-hidden="true" style={{ position: "absolute" }}>

@@ -26,7 +26,6 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import type { HandView } from "../mechanics/fall/observe.ts";
-import { depthOf } from "../skin/places.ts";
 import { endTurnShell } from "../skin/ui.ts";
 import { PHONE_MATH, RunBar } from "./bar.tsx";
 import { actKey, riseKey } from "./board/act.ts";
@@ -321,7 +320,6 @@ function Hunt(props: Props) {
   const tap = phone ? PHONE.tap : 40;
   const u = measureOf(l.stage, phone);
   const backdrop = backdropOf(o, enc.enemies);
-  const act = depthOf(backdrop);
   // The turn the controls set: the newest observation's (the legal actions are its), drawn while it is her turn.
   const t = board.playing ? null : ((m.obs as PgObs | null)?.turn ?? null);
   const listed: ReadonlySet<string> = new Set(m.legal.map((x) => x.key as string));
@@ -464,7 +462,7 @@ function Hunt(props: Props) {
       {/* ---- the piles, the limit and the hand */}
       {!phone && piles}
       {card !== null && <WhileHeld card={card} />}
-      <Hollows act={act} cards={lain} pace={paceOf(m.shell.settings)} />
+      <Hollows backdrop={backdrop} cards={lain} pace={paceOf(m.shell.settings)} />
       <Hand
         cards={cards}
         up={m.local.hand}
@@ -491,7 +489,7 @@ function Hunt(props: Props) {
         wordsFirst
         {...(phone ? { ghost: { w: 80, h: 104 }, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : isSmall(card) ? { draw: () => undefined } : {})}
       />
-      <Heaps act={act} cards={phone ? [] : lain} pace={paceOf(m.shell.settings)} />
+      <Heaps backdrop={backdrop} cards={phone ? [] : lain} pace={paceOf(m.shell.settings)} />
       {askew && <Askew uids={cards.filter((c) => c.picked !== true).map((c) => c.uid)} />}
       {/* What the play she holds would draw or look at. */}
       {after !== null && after.unknown.draws > 0 && last !== undefined && last.x + last.w <= l.hand.w + 1 && <Backs n={after.unknown.draws} face={cards[0]!.face} x={last.x + last.w + 8} hand={l.hand} card={{ w: last.w * BACK, h: last.h * BACK }} />}
