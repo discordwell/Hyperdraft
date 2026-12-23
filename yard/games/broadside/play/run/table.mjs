@@ -38,7 +38,7 @@ export const FIGHT = {
 }
 /** A captain who is beaten leaves ONE thing, or none: the part of his that stands beside him on the map, one card of three, or his yard crew stays and mends her by so much. Steel comes anyway. The cards are uncommon or rare: first those of his own deck, then others of its kinds by these odds.
  *  Whoever has got away, he or she, leaves steel and no choice. (The lead, 2026-12-23: "By act 3 she owned all eight parts, so a part is no choice. A captain leaves ONE thing.") */
-export const CAPTAIN = { both: 0 /* 1: a card always, and his part or his crew besides */, steel: 20, crew: 4, cards: 3, odds: { seldom: 3, old: 1 } }
+export const CAPTAIN = { steel: 20, crew: 4, cards: 3, odds: { seldom: 3, old: 1 } }
 /** The captain at the end of an act: the gap is open, whoever comes up through it makes her whole again, and so no crew stays. Of the three cards the rarest of his deck come first. */
 export const END = { steel: 40, mends: 1 /* of what is missing */, cards: 3, odds: { seldom: 1, old: 1 } }
 /** The fight that brings her down to this share of her hull has jammed a hold. */
