@@ -23,8 +23,8 @@ const ROOM_IN = 3, ROOM_OUT = 1.4;
 const DIP = { from: -4, by: -5, down: 0.02, hold: 0.18, up: 0.5 } as const;
 const ROOMS_KEPT = 4;
 const SLICE_MS = 5;
-/** What was asked for and is there within this is heard then: the first press of all, whose own sound is still being drawn. Later is too late. */
-const OWED_MS = 160;
+/** What was asked for and is there within this is heard then. Later is too late; but the first press of all waits for the browser to open the loudspeaker. */
+const OWED_MS = 120, OWED_FIRST_MS = 280;
 /** Where a game has the one and not the other: a blow in four weights is one voice, louder and softer. */
 const INSTEAD: Record<string, readonly (readonly [voice: string, gain: number])[]> = {
   graze: [['hit', -5]], slam: [['hit', 3]], hurt: [['slam', 0], ['hit', 2]],
@@ -70,7 +70,9 @@ export async function drawVoice(name: string, voice: Voice, take: number): Promi
 export async function drawRoom(name: string, room: Room): Promise<Drawn | null> {
   const tail = room.tail ?? TAIL;
   const ctx = new OfflineAudioContext(2, Math.ceil(ROOM_RATE * (room.seconds + tail)), ROOM_RATE);
-  room.draw(new Synth(ctx, seedOf(name, 0), room.seconds, tail));
+  const synth = new Synth(ctx, seedOf(name, 0), room.seconds, tail);
+  room.draw(synth);
+  await synth.finish(breather());
   const buffer: Named = await ctx.startRendering();
   const round = Math.round(room.seconds * ROOM_RATE);
   const sides = [0, 1].map((c) => buffer.getChannelData(c));
@@ -98,7 +100,6 @@ export class Player {
   private readonly playing = new Map<Room, Playing>();
   private palette: Palette | null = null;
   private wanted: Room[] = [];
-  private soon: Room[] = [];
   private drawing = false;
   private owed: { cue: Cue; theirs: boolean; until: number }[] = [];
 
@@ -116,12 +117,10 @@ export class Player {
     this.place.gain.value = loudOfPlace;
   }
 
-  /** The sounds of a game's page, or of none; the rooms heard there now, and those that will be wanted next. */
-  enter(palette: Palette | null, rooms: readonly string[], soon: readonly string[] = []): void {
+  /** The sounds of a game's page, or of none, and the rooms heard there now. */
+  enter(palette: Palette | null, rooms: readonly string[]): void {
     this.palette = palette;
-    const named = (names: readonly string[]): Room[] => names.flatMap((name) => palette?.rooms[name] ?? []);
-    this.wanted = named(rooms);
-    this.soon = named(soon).filter((room) => !this.wanted.includes(room));
+    this.wanted = rooms.flatMap((name) => palette?.rooms[name] ?? []);
     this.lay();
     void this.drawNext();
   }
@@ -141,7 +140,7 @@ export class Player {
   play(cue: Cue, theirs = false): void {
     if (this.start(cue, theirs)) return;
     const now = performance.now();
-    this.owed = [...this.owed.filter((o) => o.until > now), { cue, theirs, until: now + OWED_MS }];
+    this.owed = [...this.owed.filter((o) => o.until > now), { cue, theirs, until: now + (this.last.size ? OWED_MS : OWED_FIRST_MS) }];
   }
 
   /** Something has been drawn, or the browser lets us be heard. */
@@ -212,7 +211,7 @@ export class Player {
     }
   }
 
-  /** What is still to be drawn, the first thing first: a take of every voice, the frame's before the game's own; the rooms of this page; the other takes; the rooms to come. */
+  /** What is still to be drawn, the first thing first: a take of every voice, the frame's before the game's own; the rooms of this page; the other takes. */
   private next(): (() => Promise<void>) | null {
     const own = Object.entries(this.palette?.voices ?? {});
     const theirs = Object.entries(this.common.voices);
@@ -230,18 +229,18 @@ export class Player {
         this.settleOwed();
       });
     };
-    const loop = (rooms: Room[]) => {
-      const due = rooms.find((room) => !this.loops.has(room));
+    const loop = () => {
+      const due = this.wanted.find((room) => !this.loops.has(room));
       return due && (async () => {
         const name = Object.entries(this.palette?.rooms ?? {}).find(([, room]) => room === due)?.[0] ?? 'room';
         this.loops.set(due, await drawRoom(name, due).catch(() => null));
         for (const old of [...this.loops.keys()]) {
-          if (this.loops.size > ROOMS_KEPT && ![...this.wanted, ...this.soon].includes(old) && !this.playing.has(old)) this.loops.delete(old);
+          if (this.loops.size > ROOMS_KEPT && !this.wanted.includes(old) && !this.playing.has(old)) this.loops.delete(old);
         }
         this.lay();
       });
     };
-    return take(0) ?? loop(this.wanted) ?? take(1) ?? take(2) ?? loop(this.soon) ?? null;
+    return take(0) ?? loop() ?? take(1) ?? take(2) ?? null;
   }
 
   private async drawNext(): Promise<void> {

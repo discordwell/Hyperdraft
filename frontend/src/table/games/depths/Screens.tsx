@@ -1,12 +1,12 @@
 /** Pictures outside a match, built from the same sea, boats and plates: the door, and the two of the introduction. */
 import { useEffect, useRef } from 'react';
-import { hullOf, hullUrl } from './scene/hulls';
+import { fetchHulls, hullOf, hullUrl } from './scene/hulls';
 import { measure } from './scene/layout';
 import { grainOf, seaOf } from './scene/paint';
 import { Guard, Loss, Plate } from './signs';
 
 const Hull = ({ of, x, y, w, foe = false, dark = false }: { of: string; x: number; y: number; w: number; foe?: boolean; dark?: boolean }) => (
-  <img className="dp-pic-hull" data-dark={dark ? '' : undefined} src={hullUrl(hullOf({ art: `${of}.png` }))} alt="" style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, transform: `translate(-50%, -50%)${foe ? ' scaleX(-1)' : ''}` }} />
+  <img className="dp-pic-hull" decoding="sync" data-dark={dark ? '' : undefined} src={hullUrl(hullOf({ art: `${of}.png` }))} alt="" style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, transform: `translate(-50%, -50%)${foe ? ' scaleX(-1)' : ''}` }} />
 );
 const At = ({ x, y, children }: { x: number; y: number; children: React.ReactNode }) => <span className="dp-pic-at" style={{ left: `${x}%`, top: `${y}%` }}>{children}</span>;
 
@@ -22,6 +22,7 @@ export function DoorSea() {
       copy.height = sea.height;
       copy.getContext('2d')?.drawImage(sea, 0, 0);
       if (live) own.current?.prepend(copy);
+      fetchHulls(); // the match and the introduction find them there
     });
     return () => { live = false; };
   }, []);

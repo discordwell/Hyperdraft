@@ -3,7 +3,7 @@
  * nothing for it. A beat may name its own (`sound`; null for none). Pure: `Sounds.tsx` lets what comes out be heard.
  */
 import { changeAt, diesByDefault, fatesOf, zonesOf, type Dies } from './kit/compare';
-import { LUNGES } from './kit/motion';
+import { LUNGES, swingOf } from './kit/strike';
 import type { Cue } from './audio';
 import type { Beat, Board, Step } from './types';
 
@@ -15,12 +15,12 @@ const GUARDS = /^(guard|block)$/;
 /** A blow by its name, in games where nothing loses life by it. */
 const CLASHES = /^(fight|clash|blow)$/;
 const STOPPED = /\b(guard|block|shield|parr|prevent|countered)/i;
-/** What is seen to strike arrives after this long (kit/motion.tsx), and what it fells falls after that. */
-const BLOW = 0.13;
+/** What a blow fells falls this long after it lands (`kit/strike.ts` says when that is). */
 const FALLS = 0.1;
 const DRAWN = 0.16;
 /** Of a whole life, a blow up to this much is a small one, and from that much a great one (2 and 8 of 30). */
-const SMALL = 0.08, GREAT = 0.25;
+const SMALL = 0.08;
+export const GREAT = 0.25;
 /** The other side's turn begins this long after what ended yours. */
 const THEN_THEY = 0.4;
 
@@ -37,10 +37,12 @@ export function heardFirst(step: Step, before: Board): Cue[] {
 }
 
 /** What the change from one board to the next sounds like. `beat` made it, or the step's landing did; `begun`: beats of the step were shown before that;
- * `start`: the match's first board, against whose lives a blow is small or great. */
-export function heardIn(before: Board, after: Board, step: Step, beat: Beat | null, begun: boolean, dies: Dies = diesByDefault, start: Board = before): Cue[] {
-  if (beat?.sound !== undefined) return beat.sound ? [{ voice: beat.sound }] : [];
+ * `start`: the match's first board, against whose lives a blow is small or great;
+ * `lands`: when the blow of this beat or step lands, in seconds, if it is not as the frame strikes. */
+export function heardIn(before: Board, after: Board, step: Step, beat: Beat | null, begun: boolean, dies: Dies = diesByDefault, start: Board = before, lands: number | null = null): Cue[] {
   const kinds = beat ? [beat.kind] : begun ? [] : [step.kind, ...step.beats.map(named)];
+  const blow = kinds.length ? lands ?? (kinds.some((k) => LUNGES.test(k)) ? swingOf().lands / 1000 : 0) : 0;
+  if (beat?.sound !== undefined) return beat.sound ? [{ voice: beat.sound, ...(blow > 0 && { after: blow }) }] : [];
   // Where a beat of its own says who is hurt, the hit is heard there and not twice.
   const clash = kinds.some((k) => CLASHES.test(k)) && !step.beats.some((b) => /^(hurt|hit)$/.test(named(b)));
   let hurt = 0; // the greatest blow that fell, against a whole life; `struck`: on the person
@@ -73,7 +75,6 @@ export function heardIn(before: Board, after: Board, step: Step, beat: Beat | nu
   const drawn = fates.some((f) => f.to && HAND.test(f.to) && !(f.from && HAND.test(f.from)))
     || ['you.hand', 'foe.hand', 'you.hand_size', 'foe.hand_size'].some((path) => (changeAt(before, after, path)?.by ?? 0) > 0);
 
-  const blow = kinds.some((k) => LUNGES.test(k)) ? BLOW : 0;
   const hit = hurt > 0 || (!stopped && clash) || (falls && blow > 0);
   const heard: Cue[] = [];
   if (struck > 0) heard.push({ voice: 'hurt', after: blow, gain: struck <= SMALL ? -5 : struck < GREAT ? -2 : 0 });
@@ -88,7 +89,7 @@ export function heardIn(before: Board, after: Board, step: Step, beat: Beat | nu
 }
 
 /** What a whole life is for a blow on a thing: a side's at the start, or that of two of the largest things there are. */
-function wholeLife(start: Board, now: Board): number {
+export function wholeLife(start: Board, now: Board): number {
   const most = (things: Record<string, unknown>[]): number =>
     Math.max(0, ...things.flatMap((t) => Object.keys(t).filter((key) => LIFE.test(key)).map((key) => Number(t[key]) || 0)));
   return Math.max(most([start.you, start.foe]), 2 * most(Object.values(now.cards))) || 20;
