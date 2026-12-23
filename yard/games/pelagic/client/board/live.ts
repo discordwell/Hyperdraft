@@ -66,7 +66,7 @@ export const REFUSED: Readonly<Record<Exclude<Refusal, Does> | "taken", string>>
 };
 
 /** The engine's own reason, as a sentence. */
-const sentence = (why: string | null | undefined): string => {
+export const sentence = (why: string | null | undefined): string => {
   const x = why ?? "It cannot do that now";
   return `${x.charAt(0).toUpperCase()}${x.slice(1)}`.replace(/\.$/, "");
 };
@@ -202,9 +202,11 @@ class Live {
     const s = this.scene;
     if (s === null || this.pinned.size === 0) return;
     const at = livePins(s);
+    // They give to a blow as the picture does.
+    const { give } = s.blows;
     for (const [key, el] of this.pinned) {
       const p = at.get(key);
-      if (p !== undefined) put(el, p, s.m.k);
+      if (p !== undefined) put(el, { ...p, x: p.x + give.x / s.m.k, y: p.y + give.y / s.m.k }, s.m.k);
     }
   }
 

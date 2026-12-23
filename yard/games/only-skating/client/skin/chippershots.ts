@@ -30,7 +30,7 @@ const IDLE = {
     for (let i = 0; i < 7; i++) { const x = -.84+i*.28; k.cut(C.white, [[-.13, 0], [.13, 0], [0, -.3]], .05, { at: [x, 1.2, .66], turn: [22, 0, 0] }); k.cut(C.white, [[-.13, 0], [.13, 0], [0, .3]], .05, { at: [x, 1.14, -.64], turn: [-22, 0, 0] }); }
     eye(k, -.36, .64, [-.05, .07], 0); eye(k, .3, .64, [-.05, .07], 0);
   },
-} as const satisfies Omit<PartShot, 'ground'>;
+} as const satisfies PartShot;
 
 const FED = {
   from: IDLE.from, build(k) {
@@ -40,7 +40,7 @@ const FED = {
     eye(k, -.36, .64, [-.02, -.1], .62); eye(k, .3, .64, [-.02, -.1], .62);
     for (const [x, y, t, c] of [[-1.62, .02, 30, C.ply], [-1.8, -.3, 70, C.pink], [-1.5, -.62, 10, C.ply], [-1.84, -.86, 120, C.sky]] as const) k.box(c, .2, .06, .12, { at: [x, y, .2], turn: [0, 0, t] });
   },
-} as const satisfies Omit<PartShot, 'ground'>;
+} as const satisfies PartShot;
 
 /** By the picture's name in the art run; each framed by the first. */
-export const CHIPPER_SHOTS: Readonly<Record<'thing.chipper' | 'thing.chipper_fed', Omit<PartShot, 'ground'>>> = { 'thing.chipper': IDLE, 'thing.chipper_fed': FED };
+export const CHIPPER_SHOTS: Readonly<Record<'thing.chipper' | 'thing.chipper_fed', PartShot>> = { 'thing.chipper': IDLE, 'thing.chipper_fed': FED };

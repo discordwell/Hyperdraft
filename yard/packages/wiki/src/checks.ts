@@ -30,7 +30,7 @@ import type { RuleBook } from "./rules.ts";
 import { BIBLE_PATH, extractFromBible, numberingProblems } from "./rules.ts";
 import { moveDoes } from "./said.ts";
 import type { ClaimResult, Track, Tracks } from "./simulate.ts";
-import { checkClaim } from "./simulate.ts";
+import { TURN_CAP, checkClaim } from "./simulate.ts";
 import { esc, visibleText } from "./site/html.ts";
 
 export type CheckResult = {
@@ -152,8 +152,13 @@ export function claimResults(model: Model, tracks: Tracks): ClaimResults {
 export function checkBehaviour(model: Model, results: ClaimResults, seeds: number): CheckResult {
   const bad: string[] = [];
   let n = 0;
+  let past = 0;
   const tally = (who: string, rs: readonly ClaimResult[]) => {
     for (const r of rs) {
+      if (r.past === true) {
+        past++;
+        continue;
+      }
       n++;
       const c = r.claim;
       if (!r.ok) bad.push(`${who}: ${c.kind} ${c.kind === "swap" ? `${c.swap.from} to ${c.swap.to}` : "action" in c ? c.action : ""} — ${r.detail}`);
@@ -166,7 +171,7 @@ export function checkBehaviour(model: Model, results: ClaimResults, seeds: numbe
     id: "behaviour",
     title: "Enemy and Scene sentences hold in simulated fights",
     ok: bad.length === 0,
-    summary: `${n - bad.length} of ${n} statements hold over ${seeds} seeds of every case; stated odds within 5 points${unsaid.length === 0 ? "" : `. Moves put in by a foe's own rule with no sentence on its page of when: ${unsaid.join(", ")}`}`,
+    summary: `${n - bad.length} of ${n} statements hold over ${seeds} seeds of every case; stated odds within 5 points${past === 0 ? "" : `. ${past} more speak of turns after ${TURN_CAP}, the last these fights are played to`}${unsaid.length === 0 ? "" : `. Moves put in by a foe's own rule with no sentence on its page of when: ${unsaid.join(", ")}`}`,
     details: bad,
   };
 }

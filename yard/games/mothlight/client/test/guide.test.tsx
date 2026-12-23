@@ -26,7 +26,7 @@ const first = () => fight(["fold", "fold", "fold", "fold", "fold", "beam", "beam
 describe("the first fight's guide", () => {
   it("says how a card is played, to stop at 1, what the Flame does, what a win on 1 does, and is gone", () => {
     const start = said(0, first());
-    expect([start.id, start.words]).toEqual(["play", "Drag a card onto a foe."]);
+    expect([start.id, start.words]).toEqual(["play", "Drag a card onto the sea."]);
     const two = said(start.at, start.s, "play:1");
     expect([two.id, two.words]).toEqual(["save", "Play cards until 1 energy is left."]);
     const one = said(two.at, two.s, "play:2");
@@ -44,6 +44,22 @@ describe("the first fight's guide", () => {
     const next = said(none.at, none.s, "endTurn:");
     expect([next.id, next.words]).toEqual(["save", "Play cards until 1 energy is left."]);
     expect(said(next.at, next.s, "play:6:e1", "play:7:e1", "endTurn:").id).toBe("flame");
+  });
+
+  // Filmed 2026-12-23: the ring stood round Cocoon, which goes on the sea, beside "Drag a card onto a foe."
+  it("points at a card that goes where its words say", () => {
+    const at = (s: GameState): readonly [unknown, string] => { const { at: a, says } = tutorial[0]!, now = seen(s); return [typeof a === "function" ? a(now) : a, says(now)]; };
+    expect(at(fight(["fold", "beam", "fold", "beam", "fold"], { room: "1_shore" }))).toEqual(['[data-hand-card="2"]', "Drag a card onto a foe."]);
+    expect(at(first())).toEqual(["[data-hand-card]", "Drag a card onto the sea."]);
+  });
+
+  // Filmed 2026-12-23: as the last foe fell the guide said "None left. Next turn, stop at 1 energy."
+  it("is silent once the fight is won", () => {
+    const s = fight(["beam", "beam", "beam", "beam", "beam"], { room: "1_shore" });
+    for (const e of Object.values((s.screen as unknown as { enc: { enemies: Record<string, { hp: number; block: number }> } }).enc.enemies)) Object.assign(e, { hp: 1, block: 0 });
+    let won = s, key: string | null = null;
+    while (won.screen.screen === "encounter") { key = engine.legal(engine.observe(won)).find((l) => l.key.startsWith("play:"))!.key; won = play(won, key); }
+    expect(tutorial.map((t) => t.when!(seen(won, key)))).toEqual(tutorial.map(() => false));
   });
 
   it("is silent while a card is held", () => {

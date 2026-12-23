@@ -41,6 +41,8 @@ import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt,
 import { LIFTS, look } from "./art.tsx";
 import { MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
 import type { Span } from "./spans.ts";
+import type { SpotId } from "./spots.ts";
+import { SPOTS, spotOf } from "./spots.ts";
 import { SPANS } from "./spans.ts";
 import { figureId } from "./standins.tsx";
 
@@ -532,7 +534,16 @@ export function laidFoes(m: { readonly obs: Observation | null; readonly shown: 
  * and jumped aside when the second came in, a pop at motion off (the integrator, 2026-12-14; gfx/input/start.spec.ts).
  * It stands on its place's set (`placeIn`), and on a phone box by the phone's layout (T7 r5).
  */
-export const layoutFor = (box: DesignBox, enc: EncounterView): FightLayout => (box.form === "phone" ? phoneLayoutOf : layoutOf)(box, enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string })), placeIn(enc));
+export function layoutFor(box: DesignBox, enc: EncounterView): FightLayout {
+  const of = box.form === "phone" ? phoneLayoutOf : layoutOf;
+  const place = placeIn(enc);
+  const here = enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string }));
+  if (!(place in SPOTS && spotOf(place as SpotId).keeps === true)) return of(box, here, place);
+  // Where each man keeps his place, the room is laid out as it stood when they came in, and the ones who are gone leave a gap.
+  const came = game.content.cases[enc.case.id]!.enemies.map((e, i) => ({ uid: i + 1, enemy: e.enemy as string }));
+  const l = of(box, [...came, ...here.filter((e) => e.uid > came.length)], place);
+  return { ...l, foes: l.foes.filter((f) => here.some((e) => e.uid === f.uid)) };
+}
 
 /** A standing foe's place in a layout. */
 export const placeOf = (l: FightLayout, uid: number): FightLayout["foes"][number] => {

@@ -172,10 +172,10 @@ const air = (id: string, loud: number, lay: (s: Synth) => void): AudioBed => ({
 });
 
 export const AIR = {
-  "air.city": air("air.city", 0.8, city),
-  "air.front": air("air.front", 0.8, front),
-  "air.halls": air("air.halls", 0.9, halls),
-  "air.drain": air("air.drain", 1.1, drain),
+  "air.city": air("air.city", 1, city),
+  "air.front": air("air.front", 1, front),
+  "air.halls": air("air.halls", 1.12, halls),
+  "air.drain": air("air.drain", 1.35, drain),
 } as const satisfies Readonly<Record<string, AudioBed>>;
 
 export type AirName = keyof typeof AIR;

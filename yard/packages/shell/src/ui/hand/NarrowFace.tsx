@@ -24,6 +24,8 @@ const NAME_ROOM = 56;
 const PAD = 5;
 const DISC = 26;
 const MARK = { glyph: 20, text: 19 } as const;
+/** The least height that holds a picture, a name of two lines and a row of marks. A lower face leaves its marks out. */
+const MARKS_AT = 96;
 
 /** The name at the largest size at which its words stand whole on at most three lines; a longer word is drawn condensed. */
 function Name(props: { readonly title: string; readonly room: number }) {
@@ -104,7 +106,7 @@ export function NarrowFace(props: {
           {f.art !== null ? <Art artKey={f.art} w={room} h={h} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : f.glyph !== null && <Glyph name={f.glyph} size={Math.min(40, room - 6)} />}
         </div>
         {room >= NAME_ROOM - 2 * PAD && <Name title={title} room={room - 4} />}
-        {rows.length > 0 && (
+        {rows.length > 0 && h >= MARKS_AT && (
           <div data-card-marks="" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
             {rows.map((row, i) => (
               <span key={i} style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", columnGap: 7, maxWidth: room }}>
