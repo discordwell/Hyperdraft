@@ -43,11 +43,11 @@ const stop = (el: HTMLElement) => el.getAnimations().forEach((a) => a.constructo
 
 export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | null>): void {
   const { table: { step, lookingBack, over }, board, el, card } = usePlay<MagicBoard>();
-  const was = useRef<{ n: number; creatures: Set<string>; lands: Set<string>; active: string } | null>(null);
+  const was = useRef<{ n: number; creatures: Set<string>; lands: Set<string>; others: Set<string>; active: string } | null>(null);
 
   useLayoutEffect(() => {
     const creatures = new Set([...board.you.creatures, ...board.foe.creatures]), lands = new Set([...board.you.lands, ...board.foe.lands]), before = was.current, n = step?.n ?? 0;
-    was.current = { n, creatures, lands, active: board.active };
+    was.current = { n, creatures, lands, others: new Set([...board.you.others, ...board.foe.others]), active: board.active };
     const home = own.current?.getBoundingClientRect(), table = own.current?.parentElement;
     if (!before || lookingBack || n < before.n || step?.undoes != null || !home || !table) return;
     const pan = (x: number) => (x / (home.width || 1)) * 1.2 - 0.6;
@@ -78,6 +78,12 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
         ...burst(wool, { x: x + r.width * 0.8, y: foot, dx: 1, dy: -0.35, n: 3 + power, speed: 240 + power * 26, colours, after: down, size: 0.7, wide: 0.5, lives: 460 }),
       ]);
       if (power >= 4) jolts(table.querySelectorAll<HTMLElement>('.ty-woven, .ty-plates'), 0, 1, power * 0.6, down);
+    }
+
+    for (const who of ['you', 'foe'] as const) for (const id of board[who].others) {
+      if (before.others.has(id)) continue;
+      const r = el(`thing:${id}`)?.getBoundingClientRect();
+      say('laid', { touch: id, pan: r ? pan(r.left + r.width / 2 - home.left) : 0 });
     }
 
     let opened = 0;
