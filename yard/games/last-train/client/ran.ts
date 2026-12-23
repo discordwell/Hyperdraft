@@ -11,12 +11,10 @@ export const runSaid: NonNullable<GameClient<Shape>["runSaid"]> = (o, end) => {
   return { where: `on day ${day} of ${actSaid(act)}`, by: end === null ? null : whatBeat(end.shown as readonly LogEntry[], end.before.inner) };
 };
 
-/** What stands before her health where a saved run says where it is: the title draws its sign there. */
-export const HEALTH = ", health ";
-/** Where the run CONTINUE goes back to stands (title.tsx): "Act 1, stop 6, health 52/80". */
+/** Where a run stands, under the title's CONTINUE (2026-12-23, as asked: "Act 1, stop 3, 41 health"); short enough for a phone's button. */
 export const goesOn: NonNullable<GameClient<Shape>["goesOn"]> = (o) => {
-  const { act, day, hp, maxHp } = o.inner.run;
-  return `Act ${act}, stop ${Math.max(1, day)}${HEALTH}${hp}/${maxHp}`;
+  const { act, day, hp } = o.inner.run;
+  return `Act ${act}, day ${day}, ${hp} health`;
 };
 
 /** The main control of an ending, before the difficulty it starts, in Daisy's own words on the page of a run lost: "Take it again, on Hard". */

@@ -436,9 +436,9 @@ describe("a trade by presses", () => {
       }
   });
 
-  // The same player: a Rubble let go on the take-out tile went back without a word. It shakes where it lies, and her line
-  // says what the opened deck says of it; a card one of hers refuses shakes too, and stays picked.
-  it("shakes a card that a drop does not take, and says why", () => {
+  // The same player: a Rubble let go on the take-out tile went back without a word. Her line says what the opened deck says
+  // of it, and what refused it says No (no.ts); a card one of hers refuses stays picked.
+  it("says why of a card that a drop does not take", () => {
     const drop = (s: DelveState, uid: number, why: string | null) => {
       const store = storeOf(s);
       store.send({ kind: "local", msg: { t: "refused", uid, why } });
@@ -452,15 +452,10 @@ describe("a trade by presses", () => {
     for (const draw of [pageOf, onPhone]) {
       const out = drop(base, RUBBLE, says);
       expect(draw(out)).toContain(`>${html(says)}<`);
-      expect(count(draw(out), "animation:delve-refused-1")).toBe(1);
       expect(out.getSnapshot().model.picked).toBeNull();
-      out.send({ kind: "local", msg: { t: "refused", uid: RUBBLE, why: says } });
-      expect(count(draw(out), "animation:delve-refused-0"), "again").toBe(1);
       const hers = drop(base, RUBBLE, null);
       expect(draw(hers)).toContain(`>${html("Rubble pays for nothing here.")}<`);
       expect(hers.getSnapshot().model.picked).toEqual({ mine: RUBBLE, hers: null });
-      press(out, { mine: starter.uid });
-      expect(draw(out)).not.toContain("animation:delve-refused");
     }
   });
 

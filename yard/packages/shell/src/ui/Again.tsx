@@ -22,32 +22,27 @@ export function useEndingOffer(won: boolean, difficulty: Difficulty): boolean {
 /**
  * The main control of an ending: `label` is the game's ("Next video"), and after it what the next run plays: the
  * difficulty, or the deal just lost with, the same again. `noDeal`: the deals lie beside it, and this is the way on with none.
- * `says`: the game's own drawing of the two where it plays no deal, `on` "on Hard".
+ * `children`: a drawing of the game's that stands in the words' place; who cannot see it hears the words.
  */
-export function AgainButton<G extends GameShape>(props: { readonly label: string; readonly difficulty: Difficulty; readonly send: Send<G>; readonly noDeal?: boolean; readonly says?: (on: string) => ReactNode; readonly className?: string | undefined; readonly style?: CSSProperties | undefined }) {
+export function AgainButton<G extends GameShape>(props: { readonly label: string; readonly difficulty: Difficulty; readonly send: Send<G>; readonly noDeal?: boolean; readonly className?: string | undefined; readonly style?: CSSProperties | undefined; readonly children?: ReactNode }) {
   const store = useStore();
   const dress = useDress();
   const { again } = dress.words;
   const on = DIFFICULTY_NAME[props.difficulty];
   const deal = props.noDeal === true ? null : store.deal();
   const variant = deal?.tuning ?? (props.noDeal === true ? store.withoutDeal() : (store.currentSession()?.variant() ?? null));
+  const says = `${props.label}${deal !== null ? (again?.on(deal.name) ?? ` with ${deal.name}`) : props.noDeal === true ? (again?.none ?? ", no deal") : `, on ${on}`}`;
   return (
     <TipButton
       words={{ title: props.label, line: deal !== null ? `Start a new run on ${on} with the same ${oneDeal(dress)} now.` : props.noDeal === true ? `Start a new run on ${on}${withNone(dress)} now.` : `Start a new run on ${on} now.` }}
       data-control="again"
+      aria-label={props.children === undefined ? undefined : says}
       data-move-on="new-run"
       className={props.className}
       style={props.style}
       onClick={() => props.send({ kind: "newRun", difficulty: props.difficulty, variant, again: true })}
     >
-      {props.says !== undefined && deal === null && props.noDeal !== true ? (
-        props.says(`on ${on}`)
-      ) : (
-        <>
-          {props.label}
-          {deal !== null ? (again?.on(deal.name) ?? ` with ${deal.name}`) : props.noDeal === true ? (again?.none ?? ", no deal") : `, on ${on}`}
-        </>
-      )}
+      {props.children ?? says}
     </TipButton>
   );
 }

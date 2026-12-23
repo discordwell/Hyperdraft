@@ -106,7 +106,9 @@ export type SoakEvent = { readonly e: "soak"; readonly flatcar: number; readonly
 export type ThroughEvent = { readonly e: "through"; readonly n: number };
 /** She leaves for a stop of the chart, told before all else of the step that takes her there: the page shows her run to it (sheet/Sheet.tsx). */
 export type LeavesEvent = { readonly e: "leaves"; readonly to: string };
-export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | LeavesEvent;
+/** The empty boxcars that ride from a fight's start (`boxcars`), told as it opens: by carriage, the card each is. The train's own log says nothing of them (mechanics/train/index.ts `boxcarsRide`). */
+export type RidesEvent = { readonly e: "rides"; readonly cars: Readonly<Record<string, number>> };
+export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | LeavesEvent | RidesEvent;
 
 /**
  * The block the client's engine adds to a shown log (engine.tsx `shown`): `car` holds one car's fire, its acts' events

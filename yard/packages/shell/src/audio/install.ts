@@ -6,10 +6,10 @@ import { pageKindOf } from "../app/App.tsx";
 import type { Snapshot, Store } from "../app/store.ts";
 import type { GameShape, ModelOf, PageKind, Touch, Touched, Views } from "../game.ts";
 import { playable } from "../game.ts";
-import { bedsSoon, bedsWanted, farWanted, heardAs, placeOf, soundsOf } from "./pick.ts";
+import { bedsSoon, bedsWanted, farWanted, heardAs, placeOf, soundsOf, triedBy } from "./pick.ts";
 import type { AudioWorld } from "./player.ts";
 import { AudioPlayer } from "./player.ts";
-import { watchTouch } from "./touch.ts";
+import { onTried, watchTouch } from "./touch.ts";
 import { drags } from "../ui/drag.ts";
 
 /** Calls `fn` on each of the player's presses, and returns what stops it: the page's are its window's (`windowPresses`). */
@@ -124,6 +124,12 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
       const a = audio.touch!(what, on);
       if (a !== null) player.onTouch(a);
     }, store);
+  onTried(() => {
+    const a = triedBy(audio);
+    // The volume just set, whether or not the page has been drawn with it.
+    player.setSettings(store.getSnapshot().shell.settings);
+    if (a !== null) player.onTried(a);
+  });
   shown?.((on) => player.shown(on));
   return player;
 }

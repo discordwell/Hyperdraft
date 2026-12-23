@@ -4,7 +4,7 @@ import { again } from "../../../../packages/shell/src/art/again.ts";
 import type { ArtTable } from "../../../../packages/shell/src/game.ts";
 import type { Going, Land } from "./parts.ts";
 import { BAND } from "../layout.tsx";
-import { onRails } from "./ride.ts";
+import { TROLLEY_DECK, TROLLEY_GOES, gaitOf, onRails } from "./ride.ts";
 import { CUTS } from "./land-cuts.ts";
 import { FROM, SKY, airAt, farAt, nearAt } from "./lies.ts";
 
@@ -164,16 +164,17 @@ function hash(n: number): number {
   return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
 }
 
-const DEPTH = 1.3;
+/** How much faster and larger the ground's foot goes by than the rail. */
+export const DEPTH = 1.3;
 /** Whether the title or the new-run page stands on it. */
 const moonlit = (g: Going): boolean => g.page === "title" || g.page === "newRun";
 const middle = (g: Going) => (g.view.left + g.view.right) * .5;
-const railed = new Map<string, boolean>();
+const railed = new Map<string, number | null>();
 
-/** `onRails`, kept: it is asked of every foe every frame. */
-function cachedRails(art: string): boolean {
+/** How far under a foe's feet the rail lies that it goes on, or null for one that goes on none; kept: it is asked of every foe every frame. */
+function railUnder(art: string): number | null {
   let on = railed.get(art);
-  if (on === undefined) railed.set(art, (on = onRails(art)));
+  if (on === undefined) railed.set(art, (on = onRails(art) ? (gaitOf(art) === "trolley" ? TROLLEY_DECK : 0) : null));
   return on;
 }
 
@@ -523,14 +524,19 @@ function wayside(act: Act, back: Container, front: Container, art: Sheet, add: A
 function sideTrack(track: ReturnType<typeof strip>) {
   let alpha = 0;
   let y = 0;
+  let empty = Number.POSITIVE_INFINITY;
   return (g: Going): number => {
     let under = Number.POSITIVE_INFINITY;
     for (const f of g.standing) {
-      if (cachedRails(f.art) && f.y > g.rail + 40) under = Math.min(under, f.y);
+      const down = railUnder(f.art);
+      if (down !== null && f.y > g.rail + 40) under = Math.min(under, f.y + down);
     }
-    const wanted = Number.isFinite(under);
-    // It lies still under wheels that dip at its joints, and goes on by as it fades when the last has gone.
-    if (wanted && (alpha < .02 || Math.abs(under - y) > 5)) y = under;
+    const rolls = Number.isFinite(under);
+    empty = rolls ? 0 : empty + g.dt;
+    const wanted = rolls || (g.moving && g.page === "fight" && empty < TROLLEY_GOES);
+    // It lies still under wheels that dip at its joints, there as long as the last one's empty trolley, and goes on by as
+    // it fades after that.
+    if (rolls && (alpha < .02 || Math.abs(under - y) > 5)) y = under;
     alpha += ((wanted ? .9 : 0) - alpha) * (g.moving ? Math.min(1, g.dt / 180) : 1);
     track.mesh.alpha = alpha;
     track.mesh.visible = alpha > .004;

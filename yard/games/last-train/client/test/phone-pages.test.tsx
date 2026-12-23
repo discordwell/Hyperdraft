@@ -348,7 +348,7 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
     for (const f of ["fight", id])
       for (const size of PHONES) {
         const { markup } = onPhone(f, size, "touch");
-        const discs = [...markup.matchAll(/<span [^>]*data-tab=""[^>]*>(<span [^>]*>)/g)].map((m) => m[1]!);
+        const discs = [...markup.matchAll(/<span [^>]*data-tab-cost=""[^>]*>/g)].map((m) => m[0]);
         const face = markup.indexOf("data-sheet-face");
         if (f === id) discs.push(/<span [^>]*border-radius:50%[^>]*>/.exec(markup.slice(face))![0]);
         expect(discs.length, `${f} ${size.w}x${size.h}`).toBeGreaterThan(1);

@@ -4,6 +4,8 @@
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { GoesOn } from "../../../../packages/shell/src/app/GoesOn.tsx";
+import { goingOn } from "../../../../packages/shell/src/app/going-on.ts";
 import { RecordNotice, difficultyLine } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
 import type { Difficulty, Rect } from "../../../../packages/shell/src/game.ts";
@@ -52,19 +54,22 @@ const Rules = () => (
 export function Title({ box, model, send }: Props) {
   const { hook } = useStore().game.words;
   const { save } = model.shell;
-  const go = save.kind === "ok";
+  const going = goingOn(save), first = going?.first === true;
+  const onward = going !== null && (
+    <button type="button" data-control="continue" data-move-on="continue" className={first ? "m-way m-main" : "m-way"} onClick={() => send({ kind: "continue" })}>
+      {going.words.title}
+      <GoesOn going={going} />
+    </button>
+  );
   return (
     <Front box={box} region="title">
       {hook !== null && <p className="m-hook">{hook}</p>}
       <nav>
-        {go && (
-          <button type="button" data-control="continue" data-move-on="continue" className="m-way m-main" onClick={() => send({ kind: "continue" })}>
-            Continue
-          </button>
-        )}
-        <button type="button" data-control="new-run" data-move-on="new-run" className={go ? "m-way" : "m-way m-main"} onClick={() => send({ kind: "newRunPage" })}>
+        {first && onward}
+        <button type="button" data-control="new-run" data-move-on="new-run" className={first ? "m-way" : "m-way m-main"} onClick={() => send({ kind: "newRunPage" })}>
           New run
         </button>
+        {!first && onward}
         <TipButton words={SETTINGS_TIP} data-control="settings" className="m-way" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })}>
           Settings
         </TipButton>

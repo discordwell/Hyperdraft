@@ -12,6 +12,7 @@ import type { Observation } from "../../../packages/core/src/index.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
+import { DIFFICULTY_NAME } from "../../../packages/shell/src/session/past.ts";
 import { AgainButton, ChooseButton } from "../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -41,7 +42,10 @@ type Props = ViewProps<Shape>;
 const WON = story.scenes.find((s) => s.key === "a3-end")?.title ?? "";
 
 /** What a run won was, in a line on its last page. Regression (a player's run, 2026-12-23): the page was the same for every run. */
-export const wonSaid = (o: Observation): string => `Won on ${o.run.difficulty === "hard" ? "Hard" : "Regular"} with ${o.run.hp} of ${o.run.maxHp} health, ${o.run.deck.length} cards and ${o.run.relics.length} ${o.run.relics.length === 1 ? "fitting" : "fittings"}.`;
+export const wonSaid = (o: Observation): string => `Won on ${DIFFICULTY_NAME[o.run.difficulty]} with ${o.run.hp} of ${o.run.maxHp} health, ${o.run.deck.length} cards and ${o.run.relics.length} ${o.run.relics.length === 1 ? "fitting" : "fittings"}.`;
+
+/** What the next run plays, under its button's words. */
+const onHow = (o: Observation): string => `on ${DIFFICULTY_NAME[o.run.difficulty]}`;
 
 /** Each way of coming to a place, and how long it takes, ms at Normal. Nothing waits for any of it: a press is taken from the first frame. */
 const COMES = {
@@ -148,13 +152,12 @@ function Won(props: Props & { readonly o: Observation }) {
         difficulty={o.run.difficulty}
         send={props.send}
         style={{ ...at(l.again), padding: 0, minWidth: 0, minHeight: 0, fontSize: l.px.again, whiteSpace: "nowrap", ...comes("press", 900) }}
-        says={(on) => (
-          <span style={{ display: "block", lineHeight: 1 }}>
-            {AGAIN}
-            <span style={{ display: "block", fontSize: l.px.on, marginTop: ".1em" }}>{on}</span>
-          </span>
-        )}
-      />
+      >
+        <span style={{ display: "block", lineHeight: 1 }}>
+          {AGAIN}
+          <span style={{ display: "block", fontSize: l.px.on, marginTop: ".1em" }}>{onHow(o)}</span>
+        </span>
+      </AgainButton>
     </>
   );
 }
@@ -217,7 +220,9 @@ function Lost(props: Props & { readonly o: Observation }) {
         <LastRuns named />
       </div>
       <Ways send={props.send} choose={l.choose} back={l.back} px={{ choose: l.px.choose, back: l.px.choose }} won={false} style={comes("press", 260)} />
-      <AgainButton label={AGAIN} difficulty={o.run.difficulty} send={props.send} style={{ ...at(l.fresh), minWidth: 0, minHeight: 0, padding: 0, background: "none", border: 0, color: "var(--game-ink-plum)", ...comes("press", 260) }} says={(on) => <FreshTicket size={l.fresh} label={AGAIN} on={on} px={l.px} phone={phone} />} />
+      <AgainButton label={AGAIN} difficulty={o.run.difficulty} send={props.send} style={{ ...at(l.fresh), minWidth: 0, minHeight: 0, padding: 0, background: "none", border: 0, color: "var(--game-ink-plum)", ...comes("press", 260) }}>
+        <FreshTicket size={l.fresh} label={AGAIN} on={onHow(o)} px={l.px} phone={phone} />
+      </AgainButton>
     </>
   );
 }

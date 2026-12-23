@@ -18,7 +18,7 @@ import { FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { art, aspectOf, paintedId, stage } from "../art.tsx";
-import { BARE, ALONG_FROM, ALONG_SEEN, BAND, DROP_UNDER, EDGE, FEET_OVER_BAND, FLATCARS_MOST, FOE, HERO_HOLD, INTENT, RIDER, captionRoom, chipBox, crateRect, feetAlongside, intentRect, isRider, spread, trainLayout } from "../layout.tsx";
+import { BARE, ALONG_FROM, ALONG_SEEN, BAND, DROP_UNDER, EDGE, FEET_OVER_BAND, FLATCARS_MOST, FOE, HERO_HOLD, INTENT, RACK, RIDER, captionRoom, chipBox, crateRect, feetAlongside, intentRect, isRider, spread, trainLayout } from "../layout.tsx";
 import { figuresOf } from "../scene.tsx";
 import type { Aspect, FoePlace, LayoutInput, TrainLayout } from "../shape.tsx";
 import { ART, DROP, FIG, troubleOf } from "../shape.tsx";
@@ -332,10 +332,10 @@ describe("a foe alongside", () => {
       }
   });
 
-  it("stands as low as its plate lets it, the plate's foot on the band's edge", () => {
+  it("stands as low as its plate lets it, the foot of the chips under it where the hand's tickets begin", () => {
     for (const { name, box } of boxes) {
       const l = trainLayout(box, { flatcars: 3, cars: {}, foes: [{ uid: 1, kind: "heeler", place: { at: "alongside" } }] }, aspectOf);
-      expect(l.foes[0]!.plate.y + l.foes[0]!.plate.h, name).toBeCloseTo(l.bandTop, 6);
+      expect(l.foes[0]!.plate.y + l.foes[0]!.plate.h, name).toBeCloseTo(l.bandTop - RACK.up, 6);
     }
   });
 });

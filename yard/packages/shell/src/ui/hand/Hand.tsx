@@ -260,6 +260,8 @@ const spotWords = (spot: Spot): ReactNode => (spot.id === spot.name ? null : <sp
 export function Hand(props: HandProps) {
   const { cards, row, spots: stand } = props;
   const store = useStore();
+  /** The game's own face says itself that a card can't be played. */
+  const drawnWhole = store.skin.card?.whole !== undefined;
   const blocked = useSnap().shell.replayKind === "other";
   const phone = useForm() === "phone";
   const input = useInputKind();
@@ -655,7 +657,7 @@ export function Hand(props: HandProps) {
             >
               <CardControl card={c} how={howSaid(c, wanted(c), isUp)} isUp={isUp} looked={looks(s)}>
                 {faceIn(c, s)}
-                {props.draw === undefined && c.over === undefined && c.answer === undefined && !playable(c) && c.face.cost !== null && (
+                {props.draw === undefined && !drawnWhole && c.over === undefined && c.answer === undefined && !playable(c) && c.face.cost !== null && (
                   <OnCard uid={c.uid}>
                     <CantMark narrow={s.narrow} ink={props.cantInk ?? "var(--hot)"} />
                   </OnCard>

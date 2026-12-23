@@ -24,13 +24,13 @@ import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/
 import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
 import { game } from "../content/index.ts";
 import { drawnAs } from "../content/keys.ts";
-import type { CardData, Paint } from "../mechanics/types.ts";
+import type { CardData, FoeData, Paint } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { Aspect } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 import { folk, folkAspect, isFolk } from "./folk.tsx";
 import MIDDLES from "./middles.json" with { type: "json" };
-import { gaitOf, mirrored } from "./rail/ride.ts";
+import { gaitOf, paintedFacing } from "./rail/ride.ts";
 import { MENU_CAR as MENU_BOX } from "./front.ts";
 import { SIZES, type FinalSize } from "./sizes.tsx";
 import type { Act } from "./skin.tsx";
@@ -105,6 +105,9 @@ export function paintedId(key: string): string | null {
   if (id === null || !id.startsWith("car_") || isPainted(id)) return id;
   return CARD_KINDS.has(id.slice("car_".length)) && FINALS[`char.${ART.empty}.idle`] !== undefined ? ART.empty : id;
 }
+
+/** The foes that stand on the line ahead, by the picture each is drawn as. */
+const AHEAD: ReadonlySet<string> = new Set(Object.entries(game.content.enemies).flatMap(([kind, e]) => ((e.mech?.[TRAIN] as FoeData | undefined)?.at === "ahead" ? [drawnAs(kind)] : [])));
 
 /** Whether a figure's idle is painted. */
 export const isPainted = (id: string): boolean => FINALS[`char.${id}.idle`] !== undefined;
@@ -411,9 +414,10 @@ export const art: ArtTable = {
   figure: figureUrl,
   hero: HERO_ART,
   painted: (key) => figureSheet(paintedId(key) ?? "", "idle"),
-  // A foe ahead of the train is drawn facing Daisy from where it stands (layout.tsx `NEAR`): the painter's picture is turned
-  // round as it is taken in, or the stage turns it. Regression (2026-12-22): the Yard Bull swung with his back to the train.
-  drawnFacing: (key) => (mirrored(figureId(key) ?? "") ? "left" : null),
+  // A foe ahead of the train stands on either side of Daisy (layout.tsx `NEAR`), and is drawn facing her from there. Any
+  // other is always on the right of her, as it is painted. Regression (2026-12-22): the Yard Bull swung with his back to the
+  // train; (2026-12-23) the second Gandy Dancer did.
+  drawnFacing: (key, pose) => (AHEAD.has(figureId(key) ?? "") ? paintedFacing(figureId(key)!, pose) : null),
   standIn: (key) => {
     const char = /^char\/([a-z0-9_]+)\/[a-z0-9_]+$/.exec(key);
     const id = char !== null ? char[1]! : figureId(key);

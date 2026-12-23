@@ -21,6 +21,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import type { Difficulty, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
+import { GoesOn } from "../../../packages/shell/src/app/GoesOn.tsx";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
@@ -29,7 +30,6 @@ import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
-import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { GivesUp, LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { PLAN_TIP, RULES_TIP, SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
@@ -42,7 +42,6 @@ import type { MarkAt } from "./front.ts";
 import { newRunLayout, titleLayout } from "./front.ts";
 import { lettered } from "./kit.tsx";
 import { Painted, PaintedPlace } from "./night.tsx";
-import { HEALTH } from "./ran.ts";
 import type { Shape } from "./shape.tsx";
 import { StartLink } from "./start.tsx";
 import { expects } from "./telling.ts";
@@ -84,7 +83,6 @@ export function Title(props: Props) {
   useEffect(() => expects(!store.story), [store.story]);
   const l = titleLayout(size, form);
   const going = goingOn(save);
-  const stands = going?.first === true ? store.goesOnAt() : null;
   const [first, second] = [{ ...at(l.first), fontSize: l.px.first }, { ...at(l.second), fontSize: l.px.second }];
   // Alone on the car it has both their rooms.
   const alone = { ...at({ ...l.first, h: l.second.y + l.second.h - l.first.y }), fontSize: l.px.alone };
@@ -96,7 +94,7 @@ export function Title(props: Props) {
   const onward = going !== null && (
     <TipButton words={going.words} data-control="continue" data-move-on="continue" {...lettered(going.first ? first : second, going.first)} onClick={() => props.send({ kind: "continue" })}>
       <span>{going.label}</span>
-      {stands !== null && <Where says={stands} px={l.px.where} />}
+      <GoesOn going={going} style={{ fontSize: l.px.where }} />
     </TipButton>
   );
   const small = { fontSize: l.px.small, height: l.small.h, minWidth: 44, minHeight: 0 };
@@ -154,22 +152,6 @@ export function Title(props: Props) {
         </div>
       </div>
     </div>
-  );
-}
-
-/** Where the saved run stands, under CONTINUE: its act and stop, and her health by its sign. */
-function Where(props: { readonly says: string; readonly px: number }) {
-  const [stop, health] = props.says.split(HEALTH);
-  return (
-    <small data-region="goes-on" style={{ fontSize: props.px }}>
-      {stop}
-      {health !== undefined && (
-        <span>
-          <Glyph name="health" title="Health" />
-          {health}
-        </span>
-      )}
-    </small>
   );
 }
 

@@ -2,8 +2,9 @@
 import { Container, ImageSource, Rectangle, Sprite, Texture } from "pixi.js";
 import { again } from "../../../../packages/shell/src/art/again.ts";
 import { drawnPose, figureSheet, paintedId } from "../art.tsx";
+import { Handcars } from "./handcar.ts";
 import { horse } from "./horse.ts";
-import { BOUND, TROLLEY_DECK, rigOf } from "./ride.ts";
+import { BOUND, rigOf } from "./ride.ts";
 import { SIZES } from "../sizes.tsx";
 import { CUTS, FLAT_WHEELS } from "./gear-cuts.ts";
 import STANDS from "./stands.json" with { type: "json" };
@@ -22,8 +23,8 @@ export const AXLES = [501, 671, 839, 1004] as const;
 type Part = keyof typeof CUTS;
 type Sheet = Record<Part, Texture>;
 type Paint = (part: Part, x: number, y: number, scale?: number) => Sprite;
-/** Moves a figure's gear on; true when it has drawn the figure whole. */
-type Run = (g: Going, at: Standing, pose: string) => boolean | void;
+/** Moves a figure's gear on, on a drawing that is `turned` left for right or not; true when it has drawn the figure whole. */
+type Run = (g: Going, at: Standing, pose: string, turned: boolean) => boolean | void;
 
 // Integrate the rail in a foe's own pixels. Pulling the camera back mustn't rewind a wheel.
 function odometer(width: number) {
@@ -120,7 +121,7 @@ type ByPose<T> = Readonly<Record<string, readonly T[]>>;
 type Wheel = readonly [x: number, y: number, r: number, narrow?: number];
 /** The wheels each carriage and machine stands on in each of its pictures, left to right. */
 const WHEELS = STANDS.wheels as unknown as Readonly<Record<string, ByPose<Wheel>>>;
-/** The middle and the span of the boots of each who stands on a trolley. */
+/** The middle and the span of the boots of each who stands on a handcar, in his painting's px. */
 const BOOTS = STANDS.boots as unknown as Readonly<Record<string, ByPose<number>>>;
 /** What a figure turns: its wheels' places, or null for one that has none. */
 const wheelsOf = (id: string): ByPose<Wheel> | null => (id === ART.flat ? { idle: FLAT_WHEELS } : id === ART.menu ? { idle: MENU_CAR.wheels } : WHEELS[id]) ?? null;
@@ -134,7 +135,7 @@ function rolling(paint: Paint, group: Container, id: string, width: number, whee
   let axles: readonly Wheel[] = [];
   let lastPose = "";
   const travel = odometer(width);
-  return (g, at, pose) => {
+  return (g, at, pose, turned) => {
     if (pose !== lastPose) {
       lastPose = pose;
       // A picture whose wheels are not known shows them as painted.
@@ -149,42 +150,11 @@ function rolling(paint: Paint, group: Container, id: string, width: number, whee
         face.scale.set(r * narrow / 40, r / 40);
       }
     }
-    const way = travel(g, at);
+    const way = travel(g, at) * (turned ? -1 : 1);
     for (let i = 0; i < axles.length; ++i) {
       const { mark } = marks[i]!;
       mark.rotation = -way / axles[i]![2] + i * 2.4;
       mark.alpha = 0.75 / g.pace;
-    }
-  };
-}
-
-function trolley(paint: Paint, id: string, width: number): Run {
-  const plank = paint("plank", 0, 0);
-  const lamp = paint("lamp", 0, 0);
-  const wheels = [-1, 1].map((side) => ({
-    side, rim: paint("flange", 0, 0), mark: paint("silver", 0, 0),
-  }));
-  const travel = odometer(width);
-  return (g, at, pose) => {
-    const drawn = drawnPose(id, pose) ?? "idle";
-    const [x, span] = BOOTS[id]![drawn] as readonly [number, number];
-    const y = SIZES[`char.${id}.${drawn}`]!.box[3];
-    const unit = width / at.w;
-    const lift = TROLLEY_DECK * unit;
-    const length = Math.max(span + 36 * unit, width * 0.85);
-    plank.position.set(x, y + lift + unit * 0.12);
-    plank.scale.set(length / CUTS.plank[2], unit * 0.22);
-    lamp.position.set(x - length / 2 + unit * 9, y + lift - 10 * unit);
-    lamp.scale.set(unit * 0.25);
-    const way = travel(g, at) / unit;
-    for (let i = 0; i < wheels.length; ++i) {
-      const { side, rim, mark } = wheels[i]!;
-      rim.position.set(x + side * (length / 2 - 13 * unit), y + lift / 2);
-      rim.scale.set(lift / 82);
-      mark.position.copyFrom(rim.position);
-      mark.scale.set(lift / 80);
-      mark.rotation = -way * 2 / TROLLEY_DECK + side;
-      mark.alpha = 0.8 / g.pace;
     }
   };
 }
@@ -278,8 +248,15 @@ function assemble(paint: Paint, group: Container, art: string): Run | null {
   if (rig === "model") return model(paint, group, width);
   const wheels = wheelsOf(id);
   if (wheels !== null) return rolling(paint, group, id, width, wheels);
-  if (BOOTS[id] !== undefined) return trolley(paint, id, width);
   return null;
+}
+
+/** Where a man's boots at rest are, from his feet: their middle, and their span, in stage px. `share`: how large his picture on the page is for its painting. */
+function bootsOf(id: string, at: Standing, share: number, feet: number, turned: boolean): { readonly boots: number; readonly span: number } {
+  const [x, span] = BOOTS[id]!["idle"] as readonly [number, number];
+  const { w, box: [left, , right] } = SIZES[`char.${id}.idle`]!;
+  const px = at.w / (right - left);
+  return { boots: ((turned ? w - x : x) - feet / share) * px, span: span * px };
 }
 
 /** A rider's horse at the gallop: whole, its own drawing left out, while it does nothing but run. */
@@ -322,7 +299,9 @@ function sheetOf(name: string, then: (source: ImageSource) => void): () => void 
 
 export function makeGear(): Gear {
   const sheet = {} as Sheet;
+  const back = new Container();
   let ready = false;
+  let cars: Handcars | null = null;
   let horses: Texture | null = null;
   const drop = [
     sheetOf("running", (source) => {
@@ -331,6 +310,8 @@ export function makeGear(): Gear {
         sheet[key] = new Texture({ source, frame: new Rectangle(x, y, width, height) });
       }
       ready = true;
+      cars = new Handcars(sheet);
+      back.addChild(cars.root);
     }),
     sheetOf("horses", (source) => {
       horses = new Texture({ source });
@@ -339,12 +320,26 @@ export function makeGear(): Gear {
   const rigs = new WeakMap<Container, { art: string; run: Run | null }>();
   return {
     horses: () => horses,
-    dress(who, art, layer, g) {
+    back,
+    draw: (g) => cars?.draw(g),
+    dress(who, art, layer, g, turned = false, man) {
       const id = paintedId(art.art);
       const runs = id !== null && rigOf(id) === "horse";
       // Standing, it is as it is painted.
       layer.visible = g.moving && g.pace > 0 && (runs ? horses !== null : ready);
       if (!layer.visible) return false;
+      const at = g.standing.find((s) => s.id === who);
+      if (at === undefined) return false;
+      if (id !== null && BOOTS[id] !== undefined) {
+        if (man !== undefined) {
+          const { boots, span } = bootsOf(id, at, layer.scale.x, man.feet, turned);
+          cars!.under(g, at, { x: man.x, y: man.y, boots: art.pose === "idle" ? boots : null, span });
+        }
+        return false;
+      }
+      // A drawing turned left for right has its gear turned with it.
+      layer.scale.x = Math.abs(layer.scale.x) * (turned ? -1 : 1);
+      layer.x = turned ? art.w : 0;
       let rig = rigs.get(layer);
       if (!rig || rig.art !== art.art) {
         for (const child of layer.removeChildren()) child.destroy({ children: true });
@@ -359,12 +354,7 @@ export function makeGear(): Gear {
         rig = { art: art.art, run: runs ? rider(id, horses!, group) : assemble(paint, group, art.art) };
         rigs.set(layer, rig);
       }
-      if (rig.run === null) return false;
-      for (let i = 0; i < g.standing.length; ++i) {
-        const at = g.standing[i]!;
-        if (at.id === who) return rig.run(g, at, art.pose) === true;
-      }
-      return false;
+      return rig.run !== null && rig.run(g, at, art.pose, turned) === true;
     },
     destroy() {
       for (const texture of Object.values(sheet)) texture.destroy();

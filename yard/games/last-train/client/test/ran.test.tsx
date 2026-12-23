@@ -86,13 +86,10 @@ describe("his runs, remembered", () => {
   it("goes back to a run that goes on, and over one that is won begins the next first, on both titles", () => {
     const buttons = (save: boolean | "won", size: Size, form: Form): string[] => {
       const html = titleOf(client as unknown as GameClient<GameShape>, { save, runs: 1, streak: save === "won", device: null })(boxAt(size, form));
-      return [...html.matchAll(/<button\b[^>]*data-control="(?:continue|new-run|settings)"[^>]*>(.*?)<\/button>/gs)].map((m) => m[1]!.replace(/<[^>]*>/g, "").trim());
+      return [...html.matchAll(/<button\b[^>]*data-control="(?:continue|new-run|settings)"[^>]*>(.*?)<\/button>/gs)].map((m) => m[1]!.replace(/<small\b[^>]*>/g, ": ").replace(/<[^>]*>/g, "").trim());
     };
     for (const [size, form] of [...SIZES, [{ w: 712, h: 300 }, "phone"]] as const) {
-      const [on, ...rest] = buttons(true, size, form);
-      // What it is, and where that run stands.
-      expect(on).toMatch(/^CONTINUEAct \d, stop \d+\d+\/\d+$/);
-      expect(rest).toEqual(["NEW RUN", "SETTINGS"]);
+      expect(buttons(true, size, form)).toEqual(["CONTINUE: Act 1, day 1, 80 health", "NEW RUN", "SETTINGS"]);
       expect(buttons("won", size, form)).toEqual(["NEW RUN", "SEE THE ENDING", "SETTINGS"]);
       expect(buttons(false, size, form)).toEqual(["NEW RUN", "SETTINGS"]);
     }

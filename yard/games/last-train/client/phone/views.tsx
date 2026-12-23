@@ -22,7 +22,7 @@ import { ZONE, pageObs } from "../shape.tsx";
 import { KINDS } from "../words.tsx";
 import { BAR_H, GAP, TAP } from "./rect.tsx";
 import { PhoneRunBody } from "./chart.tsx";
-import { PHONE_FACE, REWARD_HEAD_PX, WAY_PX, phoneFrame, phoneRewardLayout, phoneShedLayout, phoneShopLayout } from "./pages.tsx";
+import { BUTTON_PAD, PHONE_FACE, REWARD_HEAD_PX, WAY_PX, phoneFrame, phonePrizeWay, phoneRewardLayout, phoneShedLayout, phoneShopLayout, phoneWays } from "./pages.tsx";
 import { FindPlace, findLayout, findUnder } from "../find.tsx";
 import { offerOf, useComes } from "../going.ts";
 import { landLay } from "../land.tsx";

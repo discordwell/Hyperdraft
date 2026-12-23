@@ -161,8 +161,35 @@ describe("the train's stage", () => {
     d.place(scene(f("foe", 600, 300, "car")), 1000);
     const at = (t: number) => d.sampleOf(d.rigs.get("foe")!, t, o);
     expect([at(1000).x, at(1000).y]).toEqual([1000, 700]);
+    // The scene comes again on the way (its label changed): he goes on climbing, and is not there at once.
+    const midway = at(1100);
+    d.place(scene(f("foe", 600, 300, "car")), 1100);
+    expect([at(1100).x, at(1100).y]).toEqual([midway.x, midway.y]);
     expect(at(1100).x).toBeGreaterThan(600);
     expect([at(3000).x, at(3000).y]).toEqual([600, 300]);
+    expect(Math.min(...Array.from({ length: 200 }, (_, i) => at(1000 + i * 10).y)), "never over where he will be").toBeGreaterThanOrEqual(299);
+  });
+
+  // Regression (2026-12-23): a Rustler that had leapt at the tender and then boarded a carriage kept his leap's height as he
+  // set out for its roof, and flew out over the page's top.
+  it("has one a leap has taken up to the train run on from there, never higher than it will stand", () => {
+    const d = new Director({ poses: () => ["idle", "attack"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands", leaps: true }), pictured: () => true, front: () => 90 });
+    const f = (id: string, x: number, y: number, rides?: string): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y }, height: 200, weight: "medium", kind: "fighter", dark: false, ...(rides === undefined ? {} : { rides }) });
+    const scene = (foe: StageFigure): StageScene => ({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f("engine", 300, 360), f("car", 700, 360), foe] });
+    const at = (t: number) => d.sampleOf(d.rigs.get("foe")!, t, { now: 0, reduced: false, scale: 1, idles: false, level: "light" as const });
+    d.place(scene(f("foe", 1100, 700)), 0);
+    d.attack({ beat: "attack", who: "foe", at: ["engine"], hits: 1, swing: "blow", weight: "medium" }, 1000, 1400);
+    d.hit("engine", 6, false, null, 1400, 400);
+    const boards = 1550;
+    const was = at(boards);
+    expect(was.y, "up at the engine").toBeLessThan(420);
+    d.place(scene(f("foe", 700, 290, "car")), boards);
+    expect(at(boards).x).toBeCloseTo(was.x, 0);
+    expect(at(boards).y).toBeCloseTo(was.y, 0);
+    const way = Array.from({ length: 100 }, (_, i) => at(boards + i * 10));
+    expect(Math.min(...way.map((s) => s.y)), "his hat never over where it will be").toBeGreaterThanOrEqual(Math.min(was.y, 290) - 1);
+    expect(Math.max(...way.map((s) => s.y)), "over the roofs, not down on the ground").toBeLessThan(420);
+    expect([way.at(-1)!.x, way.at(-1)!.y]).toEqual([700, 290]);
   });
 
   it("throws a foe that tumbles off its feet and leaves it behind on the ground nearer the eye, gone when the cut comes", () => {

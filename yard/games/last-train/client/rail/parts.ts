@@ -135,11 +135,18 @@ export type Land = {
   destroy(): void;
 };
 
-/** The running gear: wheels, rods and whatever carries a foe on the rails, on each figure's own drawing; true for one it draws whole. */
+/**
+ * The running gear: wheels and rods on each figure's own drawing, `turned` where that is drawn left for right; true for
+ * one it draws whole. `man`: where his feet are drawn this frame, and where in his drawing they are.
+ */
 export type Gear = {
   /** The painted horses, cut in pieces, once they are in. */
   horses(): Texture | null;
-  dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container, g: Going): boolean;
+  /** What carries a man on the rails: it lies behind the figures, on the line. */
+  readonly back: Container;
+  dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container, g: Going, turned?: boolean, man?: { readonly x: number; readonly y: number; readonly feet: number }): boolean;
+  /** Each frame, before the figures are dressed. */
+  draw(g: Going): void;
   destroy(): void;
 };
 
