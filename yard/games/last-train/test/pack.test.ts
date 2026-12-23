@@ -149,7 +149,7 @@ function turnOn(s: GameState): GameState {
 
 /**
  * The hard fights a sheet of the chart offers beside a plain way, read as `content.board-ways` reads a run on a map
- * (harness/checks/content/board-walk.ts `readMaps`): each act's sheet as a run of the seed makes it, each stop's ways on
+ * (packages/lint/src/board-walk.ts `readMaps`): each act's sheet as a run of the seed makes it, each stop's ways on
  * and the first row's, a choice with a Hard fight and a stop of another kind among them.
  */
 function hardBeside(runs: number): ReadonlySet<CaseId> {

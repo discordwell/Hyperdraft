@@ -64,8 +64,8 @@ function nameIn<G extends GameShape>(e: Engine<G>, obs: ObsOf<G>, key: string): 
 const isDifficulty = (v: unknown): v is Difficulty => v === "regular" || v === "hard";
 
 /**
- * One step as the replay steps it, for a reader that needs the states and the whole log (the balance read,
- * harness/stop/balance.ts), which a replayed step does not keep. Called in order; a run refused after some steps has
+ * One step as the replay steps it, for a reader that needs the states and the whole log, which a replayed step does
+ * not keep. Called in order; a run refused after some steps has
  * been visited that far, and its reader drops what it gathered.
  */
 export type ReplayVisit<G extends GameShape> = (step: { readonly entry: RunLogAction; readonly before: StateOf<G>; readonly after: StateOf<G>; readonly log: Log<EventOf<G>> }) => void;

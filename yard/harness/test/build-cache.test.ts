@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { keptBuild, treeBuild } from "../run/build-cache.ts";
 import { testVolume } from "../run/disk.ts";
-import { CONFIG_DIR, run as git, write } from "./stage/scratch.ts";
+import { CONFIG_DIR, run as git, write } from "./git.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
 
 const root = testDir("yard-build-cache-");
