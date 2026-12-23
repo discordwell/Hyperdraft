@@ -1527,8 +1527,12 @@ export type GameAudio<G extends GameShape = GameShape> = {
    * boss's music is there as he is. Absent: each is drawn as it is wanted.
    */
   soon?(page: PageKind, at: BedAt): readonly string[];
-  /** The sound the page makes as it turns from one kind to another, and what the page then shows of the run (null with none open); null for none. */
-  page?(from: PageKind, to: PageKind, obs: ObsOf<G> | null): SoundAsk | null;
+  /**
+   * The sound the page makes as it turns from one kind to another, and what the page then shows of the run (null with none
+   * open); null for none. `model`: the page's own, for one that lays its things out one after another and is heard at each:
+   * a list, each `after` its own moment.
+   */
+  page?(from: PageKind, to: PageKind, obs: ObsOf<G> | null, model: ModelOf<G> | null): SoundAsk | readonly SoundAsk[] | null;
   /**
    * The sound as what lies over the page turns, by its name (`Views.over`'s, or `intro:` and the introduction's screen);
    * null for nothing over it.
@@ -1538,7 +1542,7 @@ export type GameAudio<G extends GameShape = GameShape> = {
    * The sound of a change of the page that no cue tells and no page turns with, by its model before and after: a control
    * of the game's own going back to its place as a turn's replay settles. Null for none, as nearly every change is.
    */
-  model?(from: ModelOf<G>, to: ModelOf<G>): SoundAsk | null;
+  model?(from: ModelOf<G>, to: ModelOf<G>): SoundAsk | readonly SoundAsk[] | null;
   /**
    * The sound of the player's own hand on the page; null for none. `over`: the mouse, or the keys' focus, comes to a thing
    * that can be pressed, once for each and never while a replay plays. `press`: a control pressed. `lift`: a card of the
