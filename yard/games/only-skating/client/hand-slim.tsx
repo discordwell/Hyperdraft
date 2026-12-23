@@ -24,8 +24,10 @@ const FORM = {
   phone: { name: [14, 13, 12, 11, 10], signs: [18, 16, 14, 13], disc: 22, takes: [15, 13, 11] },
 } as const;
 const PICTURE = [0.5, 0.44, 0.38, 0.32, 0.26] as const;
-/** What it takes where not even the smallest of those fits, set close. */
-const CLOSE = [11, 10, 9] as const;
+/** What it takes and what it gives where not even the smallest of those fits, set close. */
+const CLOSE = { takes: [11, 10, 9], signs: [11, 10] } as const;
+/** Between two of its signs, and between their rows. */
+const GAP = "2px .4em";
 const LINE = 1.08;
 /** What is kept free at each side of its words, and of one with hardly any room for them. */
 const SIDE = 4, NARROW = { under: 40, side: 2 } as const;
@@ -76,7 +78,7 @@ export function SlimFace(props: Slim) {
       delete q.dataset["close"];
       if (!at.takes.some(holds)) {
         q.dataset["close"] = "";
-        CLOSE.some(holds);
+        CLOSE.takes.some(holds);
       }
       paid = q.offsetHeight + 2;
     }
@@ -87,19 +89,22 @@ export function SlimFace(props: Slim) {
     const first = at.name.findIndex(named);
     if (first < 0 && !broken) return setBreaks({ id, on: true });
     const inside = p.parentElement!.clientHeight, sizes = first < 0 ? at.name.slice(-1) : at.name.slice(first);
-    for (const size of sizes) {
-      named(size);
-      const free = inside - b.offsetHeight;
-      for (const share of PICTURE)
-        for (const px of at.signs) {
-          g.style.fontSize = `${px}px`;
-          const high = Math.max(paid, Math.round(h * share));
-          if (g.firstElementChild === null ? free >= high : free - high >= (g.firstElementChild as HTMLElement).offsetHeight + 4 && g.scrollWidth <= Math.ceil(sight)) {
-            p.style.height = `${high}px`;
-            g.style.visibility = "";
-            return;
+    for (const [signs, gap] of [[at.signs, GAP], [CLOSE.signs, "1px 2px"]] as const) {
+      if (g.firstElementChild !== null) (g.firstElementChild as HTMLElement).style.gap = gap;
+      for (const size of sizes) {
+        named(size);
+        const free = inside - b.offsetHeight;
+        for (const share of PICTURE)
+          for (const px of signs) {
+            g.style.fontSize = `${px}px`;
+            const high = Math.max(paid, Math.round(h * share));
+            if (g.firstElementChild === null ? free >= high : free - high >= (g.firstElementChild as HTMLElement).offsetHeight + (signs === at.signs ? 4 : 1) && g.scrollWidth <= Math.ceil(sight)) {
+              p.style.height = `${high}px`;
+              g.style.visibility = "";
+              return;
+            }
           }
-        }
+      }
     }
     // No room for its signs whole: they are not there.
     p.style.height = `${Math.max(0, inside - b.offsetHeight)}px`;
@@ -147,7 +152,7 @@ export function SlimFace(props: Slim) {
         </div>
         <div ref={gives} data-card-marks="" aria-hidden="true" className="display" style={{ order: 2, flex: 1, minHeight: 0, width: sight, background: "var(--card)", display: "grid", placeItems: "center", overflow: "hidden", lineHeight: 1 }}>
           {rows.length > 0 && (
-            <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: "2px .4em", maxWidth: room }}>
+            <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: GAP, maxWidth: room }}>
               {rows.flat().map((m, i) => (
                 <span key={i} {...(m.text?.startsWith("+") === true ? { "data-adds": "" } : {})} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
                   {m.glyph !== undefined && <Glyph name={m.glyph} size={18} style={{ width: "1.05em", height: "1.05em" }} />}
