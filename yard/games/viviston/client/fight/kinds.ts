@@ -92,7 +92,7 @@ export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: strin
   if (far !== null && f.kind !== "station") { const size = phone ? 11 : 15 * z, top = name === ""; write(t, phone ? far.replace(/ (gets there|this turn)$/, "") : far, p.x, top ? Math.max(phone ? 43 : 76 * z, p.y - r - 15 * z) : p.y + r + (phone ? 14 : by === null ? 51 * z : 71 * z), size, "#aebccb", "center", "sans", 400); }
   // On a phone only what is no ship says what it is; a hand has the room under a ship it holds.
   if (held || (phone && !DRAWN.has(f.kind))) return;
-  const says = f.kind === "station" ? (lit(f) ? `${name}, warm` : next(f) ? `${name}, warm next` : name) : name;
+  const says = f.kind === "station" ? (lit(f) ? `${name}, open` : next(f) ? `${name}, open next` : name) : name;
   const y = p.y + (f.kind === "everythingInItsPlace" ? 96 * z : r + 31 * z), px = phone ? 11 : 16 * z;
   if (name === "") return;
   // The hook and her fin are below it. A hand of 8 was put on it, and it went from 6 to 5: how much a hand does is said (player four, 2026-12-22).
