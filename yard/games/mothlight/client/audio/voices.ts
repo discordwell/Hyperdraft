@@ -430,6 +430,18 @@ export const VOICES = {
       ["A4", "D5", "A4", "D4"].forEach((n, i) => lampglass(d, 0.5 + i * d.vary(0.1, 0.25), hz(n), 0.4, 0.34));
     }),
   ),
+  // Grey Whiskers: two long croaks from the bottom of a very old throat, and the bell on the rod in its back, which has a bite.
+  "voice.whiskers": fx("effects", 1400, -6, 1, (s) =>
+    room(s, 0.8, 1300, -11, (d) => {
+      thud(d, 0, 64, 0.3, 0.4);
+      for (const [at, dur, f, to, peak] of [[0, 0.46, 88, 66, 1], [0.54, 0.6, 76, 50, 1.1]] as const) {
+        throat(d, at, dur, f, to, 330, peak, 0.34);
+        rasp(d, at, dur, 250, 170, 2.4, 21, 1.5 * peak);
+      }
+      for (const [at, peak] of [[0.5, 0.3], [0.61, 0.42], [0.7, 0.26], [0.86, 0.16]] as const) bell(d, at, hz("D5") * d.vary(1, 0.004), 0.42, peak, 1);
+      for (let i = 0; i < 3; i++) bubble(d, 0.3 + i * d.vary(0.12, 0.3), d.between(190, 380), 0.16);
+    }),
+  ),
   // The Mother of Bells: her small ones falling over each other, and a choir's breath behind them.
   "voice.bells": fx("effects", 1500, -6, 1, (s) =>
     room(s, 0.8, 2000, -8, (d) => {
@@ -553,6 +565,7 @@ const VOICE_OF: Readonly<Record<string, Call>> = {
   moth_1_boss: as("voice.king"),
   moth_1_master: as("voice.harbour"),
   moth_1_wright: as("voice.wright"),
+  moth_1_catfish: as("voice.whiskers"),
 
   moth_2_crab: as("voice.shell"),
   moth_2_jelly: as("voice.chime"),

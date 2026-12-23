@@ -13,7 +13,7 @@ import { wingCards } from "../../content/cards/wing.ts";
 import { wickOf } from "../../mechanics/wick.ts";
 import type { MothObs, Shape } from "../engine.tsx";
 import { BEACON } from "../skin/light.ts";
-import { enemyId, weightOf } from "../table.tsx";
+import { enemyId, marksOf, weightOf } from "../table.tsx";
 import { climb, struck } from "./light.ts";
 import { hz } from "./kit.ts";
 import type { SoundName } from "./table.ts";
@@ -111,9 +111,16 @@ function call(def: string, gain: number, rate = 1): Ask[] {
 /** The figure the wick asks grows a note for each fight in a row it was kept through. It goes on from the two notes `wick.catch` has in it, which play no quicker at Fast. */
 const ASKED = ["A5", "D6", "A6"] as const;
 
+/** The foes whose fog lies over them. */
+const fogged = (o: MothObs | null | undefined): readonly number[] => (o == null ? [] : (fightOf(o)?.enemies ?? []).flatMap((x) => (marksOf(o, x.uid).some((m) => m.id === "fog" && m.n === null) ? [x.uid] : [])));
+
 function energy(e: Event<"energy">, within: Within, at: At): Ask[] {
   const play = blockOf(within, "play");
   if (play === null || flat(play).filter((x) => x.e === "energy").at(-1) !== e) return [];
+  const was = fogged(at.before), closes = fogged(at.obs).some((uid) => !was.includes(uid));
+  return [...lamp(e, at), ...(closes ? [{ sound: "foe.fog", after: 140 } as const] : [])];
+}
+function lamp(e: Event<"energy">, at: At): Ask[] {
   const before = fightOf(at.before)?.energy ?? null;
   // The wick says itself that it catches (`caught`).
   if (isOne(e.after, at)) return [];
