@@ -82,14 +82,14 @@ type Plate = { readonly name: string; readonly text: string };
 /** A plate's own measures: its line of words over their size, what stands round them, its picture's column and the price under that. */
 export const PLATE = {
   line: 1.18,
-  desk: { top: 8, foot: 8, right: 10, border: 3, column: 118, price: 36, name: 24, words: [20, 19, 18, 17, 16, 15, 14, 13, 12] },
-  phone: { top: 3, foot: 4, right: 5, border: 2, column: 65, price: 22, name: 14, words: [12, 11.5, 11] },
+  desk: { top: 8, foot: 8, right: 10, border: 3, column: 118, price: 36, name: [24, 21, 18], words: [18, 17, 16, 15, 14, 13, 12] },
+  phone: { top: 3, foot: 4, right: 5, border: 2, column: 65, price: 22, name: [14], words: [12, 11.5, 11] },
 } as const;
 type Measures = (typeof PLATE)["desk" | "phone"];
 /** A letter of a plate's words over their size: `wrap` counts a wide one, and a plate is as large as its words need. */
 const LETTER = 0.95;
 /** How tall a plate `w` wide is with `f` on it, its words at `px` and its picture's column `column` wide. */
-export function plateNeeds(f: Plate, w: number, px: number, m: Measures, column: number = m.column, name: number = m.name): number {
+export function plateNeeds(f: Plate, w: number, px: number, m: Measures, column: number = m.column, name: number = m.name[0]): number {
   const inner = w - column - m.right - 2 * m.border;
   return m.top + 1.05 * name * wrap(f.name, name, inner, "caps").lines + 3 + wrap(f.text, px * LETTER, inner).lines * px * PLATE.line + m.foot + 2 * m.border;
 }
@@ -142,7 +142,7 @@ function phoneShop(box: DesignBox, cards: number, fittings: readonly Plate[]): S
     const ch = Math.min(236, foot - tall - 24 - top);
     if (ch < PHONE_CARD.h || fits < PHONE_CARD.w - 4) continue;
     const y = foot - tall;
-    return { ...laid(row(Math.min(150, fits), ch), ch), rolls: null, fittings: fittings.map((_, i) => ({ r: { x: x0 + i * (across + PLATES), y, w: across, h: tall }, ...onPlate(tall, PLATE.phone, PLATE.phone.column, PLATE.phone.name, px) })) };
+    return { ...laid(row(Math.min(150, fits), ch), ch), rolls: null, fittings: fittings.map((_, i) => ({ r: { x: x0 + i * (across + PLATES), y, w: across, h: tall }, ...onPlate(tall, PLATE.phone, PLATE.phone.column, PLATE.phone.name[0], px) })) };
   }
   // Too low for both: one under another beside the cards, whose row scrolls where it is wider than what is left; the next one then stands half in sight.
   const plates = phonePlates(fittings, foot - top);
@@ -155,7 +155,7 @@ function phoneShop(box: DesignBox, cards: number, fittings: readonly Plate[]): S
   return {
     ...laid(all, ch),
     rolls: rolls ? { x: 0, y: top - 2, w: fx - 4, h: foot - top + 2 } : null,
-    fittings: plates.h.map((tall, i) => ({ r: { x: fx, y: top + plates.h.slice(0, i).reduce((a, b) => a + b + 3, 0), w: plates.w, h: tall }, ...onPlate(tall, PLATE.phone, PLATE.phone.column, PLATE.phone.name, plates.px) })),
+    fittings: plates.h.map((tall, i) => ({ r: { x: fx, y: top + plates.h.slice(0, i).reduce((a, b) => a + b + 3, 0), w: plates.w, h: tall }, ...onPlate(tall, PLATE.phone, PLATE.phone.column, PLATE.phone.name[0], plates.px) })),
   };
 }
 
@@ -177,9 +177,10 @@ export function shopLay(box: DesignBox, cards: number, fittings: readonly Plate[
   // The fittings hang on the car's side between the cards' prices and the row under them, and end before the lever.
   const [from, foot, apart] = [deck + 12 * s + 46, button.y - 12 * s, 14 * u];
   const pw = Math.min(500 * s, (leverAt(box).r.x - 14 * s - x0 - apart * (fittings.length - 1)) / Math.max(1, fittings.length));
-  const name = Math.max(16, Math.round(m.name * s));
   const column = Math.min(m.column * s, pw * 0.36);
-  const words = m.words.find((px) => fittings.every((f) => plateNeeds(f, pw, px, m, column, name) <= foot - from)) ?? 11;
+  // As large as they have room for, the words before the names over them.
+  const sizes = m.words.flatMap((words) => m.name.map((n) => ({ words, name: Math.max(16, Math.round(n * s)) })));
+  const px = sizes.find((p) => fittings.every((f) => plateNeeds(f, pw, p.words, m, column, p.name) <= foot - from)) ?? { words: 11, name: 16 };
   return {
     ...near,
     deck,
@@ -188,7 +189,7 @@ export function shopLay(box: DesignBox, cards: number, fittings: readonly Plate[
     cards: row,
     rolls: null,
     prices: row.map((r) => ({ x: r.x + r.w / 2, y: deck + 12 * s })),
-    fittings: fittings.map((_, i) => ({ r: { x: x0 + i * (pw + apart), y: from, w: pw, h: foot - from }, ...onPlate(foot - from, m, column, name, words) })),
+    fittings: fittings.map((_, i) => ({ r: { x: x0 + i * (pw + apart), y: from, w: pw, h: foot - from }, ...onPlate(foot - from, m, column, px.name, px.words) })),
     remove: { x: x0, ...button, w: 326 * s },
     sell: { x: x0 + 344 * s, ...button, w: 204 * s },
     back: 90 * s,

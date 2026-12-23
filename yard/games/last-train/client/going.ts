@@ -39,8 +39,8 @@ import { ART, FIG, VALUE, ZONE, keptDeck, pageObs } from "./shape.tsx";
 export const GOES = {
   /** A card or a fitting from where it lay to the bar. */
   flies: 420,
-  /** Before a card on offer goes, the conductor's punch clips it. */
-  clips: 90,
+  /** Before a card on offer goes, the conductor's punch clips it: long enough to be seen by somebody who looks at the card. */
+  clips: 240,
   /** Before that the page left stands still: while the bolts of a card made better are turned and its old words come off, and while one given up falls off it. */
   turns: 360,
   drops: 230,
@@ -275,19 +275,34 @@ function fly(box: HTMLElement, from: Placed, to: Spot, size: number, ms: number,
 
 /** The conductor's punch, as it cuts: a cow's bell, 24 px square. */
 const BELL = "M9 3.5h6v2.3c2 .8 3.2 2.7 3.2 5V16l2.3 3h-17l2.3-3v-5.2c0-2.3 1.2-4.2 3.2-5zM10 20h4a2 2 0 0 1-4 0z";
-const bellAs = (fill: string): string => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${BELL}" fill="${fill}"/></svg>`)}")`;
+const bellAs = (paint: string): string => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${BELL}" ${paint}/></svg>`)}")`;
+const EDGE = `stroke="${INK.plumDeep}" stroke-width="2.4" stroke-linejoin="round"`;
 
-/** A card taken is a ticket, and is clipped: the hole is in it from the press on, it gives a little in the punch, and what was cut out drops. */
+/** A card taken is a ticket, and is clipped: the hole is in it from the press on and goes with it, the punch presses it down and lets it up, and what was cut out jumps off it and drops. */
 function clipped(box: HTMLElement, at: Placed, ms: number): void {
-  const [size, x, y] = [Math.max(14, at.w * 0.13), at.w * 0.8, at.h * 0.2];
-  Object.assign(box.style, { maskImage: `${bellAs("black")}, linear-gradient(black, black)`, maskSize: `${size}px ${size}px, calc(100% + 80px) calc(100% + 80px)`, maskPosition: `${x - size / 2}px ${y - size / 2}px, -40px -40px`, maskRepeat: "no-repeat", maskComposite: "exclude", maskClip: "no-clip" });
-  box.animate([{ rotate: "0deg" }, { rotate: "-1.6deg", offset: 0.35 }, { rotate: "0deg" }], { duration: ms, easing: "ease-out" });
-  const cut = document.createElement("div");
-  cut.setAttribute("aria-hidden", "true");
+  const [size, x, y] = [at.w * 0.27, at.w * 0.78, at.h * 0.24];
+  Object.assign(box.style, { maskImage: `${bellAs('fill="black"')}, linear-gradient(black, black)`, maskSize: `${size}px ${size}px, calc(100% + 80px) calc(100% + 80px)`, maskPosition: `${x - size / 2}px ${y - size / 2}px, -40px -40px`, maskRepeat: "no-repeat", maskComposite: "exclude", maskClip: "no-clip" });
+  const bell = (left: number, top: number, paint: string): HTMLElement => {
+    const b = document.createElement("div");
+    b.setAttribute("aria-hidden", "true");
+    Object.assign(b.style, { position: "absolute", left: `${left - size / 2}px`, top: `${top - size / 2}px`, width: `${size}px`, height: `${size}px`, background: `${bellAs(paint)} 0 0 / 100% 100%`, zIndex: OVER, pointerEvents: "none" });
+    return b;
+  };
+  // The hole has an inked edge, as everything cut has: it is seen on a dark picture and on the land behind it.
+  box.append(bell(x, y, `fill="none" ${EDGE}`));
+  box.animate([{ scale: 1, rotate: "0deg", easing: "ease-out" }, { scale: 0.92, rotate: "-3.5deg", offset: 0.22, easing: "cubic-bezier(.3, 0, .3, 1.6)" }, { scale: 1, rotate: "0deg", offset: 0.8 }, { scale: 1, rotate: "0deg" }], { duration: ms });
+  const cut = bell(at.x - at.w / 2 + x, at.y - at.h / 2 + y, `fill="${INK.bone}" ${EDGE}`);
   cut.setAttribute("data-going", "");
-  Object.assign(cut.style, { position: "absolute", left: `${at.x - at.w / 2 + x - size / 2}px`, top: `${at.y - at.h / 2 + y - size / 2}px`, width: `${size}px`, height: `${size}px`, background: `${bellAs(INK.bone)} 0 0 / 100% 100%`, zIndex: OVER, pointerEvents: "none" });
   box.after(cut);
-  gone(cut, cut.animate([{ translate: "0 0", rotate: "0deg", easing: "cubic-bezier(.4, 0, 1, .7)" }, { translate: `${size * 0.7}px ${size * 6}px`, rotate: "110deg", opacity: 0 }], { duration: ms * 4, fill: "both" }));
+  gone(cut, cut.animate(
+    [
+      { translate: "0 0", rotate: "0deg", easing: "cubic-bezier(.2, .7, .5, 1)" },
+      { translate: `${size * 0.7}px ${size * -0.8}px`, rotate: "50deg", offset: 0.3, easing: "cubic-bezier(.5, 0, .9, .6)" },
+      { opacity: 1, offset: 0.85 },
+      { translate: `${size * 1.9}px ${size * 5}px`, rotate: "230deg", opacity: 0 },
+    ],
+    { duration: ms * 3, fill: "both" },
+  ));
 }
 
 /** What takes something in gives by a hair under it, and stands again. */
