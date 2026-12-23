@@ -233,7 +233,7 @@ class Mover extends Component<Drawn & { play: Play }> {
       if (!was.gone || was.gone.isConnected || !fate || play.el(key) || !was.rect.width || typeof was.gone.animate !== 'function') continue;
       const rest = unmarked(was.gone);
       rest.dataset.gone = fate.kind; // for a game that draws its own end of a thing
-      const at = landed && thing(landed.id) === key ? landed.rect : was.rect;
+      const at = landed && thing(landed.id) === key ? landed.rect : stood.get(`held:${key.slice(6)}`)?.rect ?? was.rect; // out of the card held up, as what comes to stand does
       Object.assign(rest.style, {
         position: 'fixed', left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`,
         height: `${at.height}px`, margin: '0', transform: 'none', zIndex: '1',
