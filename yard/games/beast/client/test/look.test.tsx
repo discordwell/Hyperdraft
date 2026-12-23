@@ -632,7 +632,8 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     expect(look.figureArt(BOSSES_LATER.enemies.director)).toBe(ROLE_ART["boss-2"]);
     expect(look.figureArt(BOSSES_LATER.enemies.scp3125)).toBe(SMUDGE);
     expect(look.figureArt("beast_nobody_known")).toBe("enemy/beast_nobody_known");
-    expect(look.backdrop(BOSSES_LATER.cases.director)).toBe(ACT_PLATE[2]);
+    // 2026-12-23: hers is told at her own lift (skin/rooms/brass_lift.ts); the last gate stands in the yard.
+    expect(look.backdrop(BOSSES_LATER.cases.director)).toBe("bg/cells/brass_lift");
     expect(look.backdrop(BOSSES_LATER.cases.gate)).toBe(ACT_PLATE[3]);
     expect(look.backdrop("beast_monitor")).toBe(ART.hall);
   });
