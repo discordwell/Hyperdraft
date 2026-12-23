@@ -10,7 +10,7 @@ const outline = (LINE) => {
     beside: (x, z) => Math.max(...walls.map(([a, b, d]) => a * x + b * Math.abs(z) - d)),
     glsl: (name) => `float ${name}(vec2 q){ q.y = abs(q.y); return ${walls.reduce((s, [a, b, d]) => { const f = `dot(q, vec2(${a.toFixed(5)}, ${b.toFixed(5)})) - ${d.toFixed(3)}`; return s ? `max(${s}, ${f})` : f }, '')}; }` }
 }
-export const HERS = outline([[-182, 50], [-158, 58], [128, 58], [174, 30.6]])
+export const HERS = outline([[-182, 50], [-158, 58], [122, 58], [184, 2]])
 export const HIS = outline([[-180, 34], [-150, 56], [118, 56], [180, 14]])
 /** the middles of the bays, numbered as the rules number them: 0, 1, 2 port from the bow, 3, 4, 5 starboard; and how wide a mouth is, half */
 export const BAYS = [-1, 1].flatMap((s) => [84, -14, -112].map((x) => ({ x, s }))), MOUTH = 22

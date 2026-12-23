@@ -1,7 +1,7 @@
 // The match: a second great ship and whoever commands it, by the same rules (../../../duel.md). The state holds her side as it always did and his in `him`.
 // `them` changes the two over, does something in his chair and changes them back. So whatever is written for her in core.mjs and ships.mjs serves him too, and nothing about him stands twice.
 // Only the end of a turn knows both: each step is first looked at from both chairs, and only then is done what was seen. So nobody is first.
-import { B, CARDS, D, PARTS, RULES, W, cell, chants, clone, course, draw, drawn, follow, gunsOf, handOf, her, lying, pace, ramsBeside, say, scrapes, shoots, shuffle, torpedoes, under, wake } from './core.mjs'
+import { B, CARDS, D, MIDDLE, PARTS, RULES, W, cell, chants, clone, course, draw, drawn, follow, gunsOf, handOf, her, lying, pace, ramsBeside, say, scrapes, shoots, shuffle, torpedoes, under, wake } from './core.mjs'
 import { along, bays, fights, hurt, mayOut, mines, out, rel, settled, shipIn } from './ships.mjs'
 import { come, settle, spot, theyAim, theyFire, theyGo, tight } from './foes.mjs'
 
@@ -96,8 +96,8 @@ function go(s) {
     })
     chairs((_, i) => { if (by[i] && !k) s.helm = null; if (was[i]) w[i].by ? settled(s) : along(s, !!was[1 - i]) })
     chairs((_, i) => { if (was[i]) { under(s, w[i].by ? w[i].over : B.nums(her(s)), dark[i]); if (w[i].by) scrapes(s, w[i].over, w[i].by); wake(s, was[i]) } })
-    if (ram === 'both') { s.still = s.him.still = 2; const { bows } = RULES; s.lights -= bows; s.him.lights -= bows; say({ t: 'ram', by: 'both', to: 'both', side: 'bow', dmg: bows, cost: bows }) }
-    else if (ram !== null) hit(1 - ram, () => rammed(s, w[ram].way))
+    if (ram === 'both') { s.still = s.him.still = 2; const { bows } = RULES; s.lights -= bows; s.him.lights -= bows; say({ t: 'ram', by: 'both', to: 'both', side: 'bow', dmg: bows, cost: bows, swings: w.map((q) => q.by || 0) }) }
+    else if (ram !== null) hit(1 - ram, () => rammed(s, w[ram].way, w[ram].by || 0))
     if (s.lights <= 0 || s.him.lights <= 0) return
     fire()
   }
@@ -105,20 +105,25 @@ function go(s) {
 }
 const beside = (s, q) => { const [t, o] = rel(s, q.x, q.y); return (Math.abs(t) <= 3 && Math.abs(o) === 2) || (Math.abs(t) === 4 && Math.abs(o) <= 1) }
 /** The other one's bow has gone into the ship in this chair, along `way`: past any armor, and it is pushed a space. */
-function rammed(s, way) {
+function rammed(s, way, by) {
   const ram = s.him.parts.includes('ram'), n = RULES.ram + (ram ? PARTS.ram.more : 0), cost = ram ? 0 : RULES.ramCost, was = B.nums(her(s)), [dx, dy] = D[way]
-  say({ t: 'ram', by: 'him', to: 'me', side: sideOf(s, way), dmg: n, cost }); s.lights -= n; s.him.lights -= cost; s.him.still = 2
+  say({ t: 'ram', by: 'him', to: 'me', side: sideOf(s, way), dmg: n, cost, swings: [by] }); s.lights -= n; s.him.lights -= cost; s.him.still = 2
   s.x += dx; s.y += dy; say({ t: 'shove', id: 'me', at: [s.x, s.y], by: 'him' }); along(s); under(s, B.nums(her(s)), lying(s).lies); wake(s, was)
 }
 
 // ---------------------------------------------------------------- what is told of him
-/** Where the one in the other chair can lie after the turn after this one, as things stand: only what is possible for anybody who has seen what was spent in the open. at: where he lies after this turn { x, y, face, still }. */
-export function cone(s, at) {
-  const h = s.him, can = h.helm && !sealed(s) ? [0] : h.stuck || (sealed(s) ? h.orders + 1 : h.orders) <= 0 ? [0] : [-1, 0, 1]
-  return can.map((by) => ({ by, cells: footprint({ ...h, ...at, dash: 0 }, by) }))
+/** Where the one in the other chair can lie after the turn after this one, as things stand: only what is possible for anybody who has seen what was spent in the open. at: where he lies after this turn { x, y, face, still }.
+ *  mine: her own, by what she has ordered and still can. sweeps: every space it passes over on that way, for what lies there is crushed; reckoned in the middle of the board, for two turns on she may lie outside the window. */
+export function cone(s, at, mine = false) {
+  const h = mine ? s : s.him, can = s.shown && !mine ? [h.helm?.in > 1 ? h.helm.by : 0] /* looked back on: his sealed swing is open (../board/back.js) */ : mine ? (s.helm ? [s.helm.in > 1 ? s.helm.by : 0] : s.stuck || s.orders <= 0 ? [0] : [-1, 0, 1]) : h.helm && !sealed(s) ? [0] : h.stuck || (sealed(s) ? h.orders + 1 : h.orders) <= 0 ? [0] : [-1, 0, 1], then = { ...h, ...at, dash: 0 }
+  return can.map((by) => ({ by, cells: footprint(then, by), sweeps: passes(course({ ...then, x: MIDDLE[0], y: MIDDLE[1] }, by).swept).map(([x, y]) => [x - MIDDLE[0] + then.x, y - MIDDLE[1] + then.y]) }))
 }
-/** The cells of p after a turn, also where that is out of the window. */
-const footprint = (p, by, go = pace(p)) => { const [dx, dy] = D[p.face], q = by ? { ...p, face: (p.face + by + 4) % 4 } : { ...p, x: p.x + dx * go, y: p.y + dy * go }; return B.cells(her(q)).map((c) => [...c]) }
+const passes = (swept) => { const out = []; for (let n = 0; n < swept.length; n++) if (swept[n]) out.push([n % W, Math.floor(n / W)]); return out }
+/** The cells of a great ship after a swing, or `go` spaces on. Reckoned and not looked up on the board: two turns on she may lie outside the window, and the window follows her there. */
+const footprint = (p, by, go = pace(p)) => {
+  const [dx, dy] = D[p.face], q = by ? { ...p, face: (p.face + by + 4) % 4 } : { ...p, x: p.x + dx * go, y: p.y + dy * go }
+  return [-3, -2, -1, 0, 1, 2, 3].flatMap((t) => [-1, 0, 1].map((o) => cell(q, t, o)))
+}
 /** Where else he can lie then, when he gives an order for it next turn: she sees that one before she orders. needs: the part or the card it takes, out of what lies open. */
 export function also(s, at) {
   const h = s.him, then = { ...h, ...at, dash: 0 }, had = new Set(), key = (cells) => cells.map(String).sort().join(), sure = cone(s, at), out = [], his = new Set([...h.deck, ...h.pile, ...h.home, ...h.hand.map((c) => c.id)]) /* which cards he has is no secret, only where they are */, card = (id) => [id, `${id}2`].find((c) => his.has(c))

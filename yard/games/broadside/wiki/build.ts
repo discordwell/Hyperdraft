@@ -12,7 +12,7 @@ import type { Page, Shelf } from "./pages.ts";
 import { PAGES } from "./pages.ts";
 
 const FONTS = resolve(import.meta.dirname, "../play/kit/fonts");
-const SHELVES: readonly (readonly [Shelf | "ships", string])[] = [["turn", "How a turn goes"], ["words", "Words"], ["cards", "Cards"], ["ships", "Ships"], ["parts", "Parts"], ["foes", "Foes"], ["stops", "Stops"], ["signals", "Signals"]];
+const SHELVES: readonly (readonly [Shelf | "ships", string])[] = [["turn", "How a turn goes"], ["words", "Words"], ["cards", "Cards"], ["ships", "Ships"], ["parts", "Parts"], ["captains", "Captains"], ["foes", "Small foes"], ["stops", "Stops"], ["signals", "Signals"]];
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const face = (family: string, weight: number): string => `@font-face{font-family:"${family}";font-weight:${weight};src:url(data:font/woff2;base64,${readFileSync(join(FONTS, `${family.toLowerCase().replace(" ", "-")}-${weight}.woff2`)).toString("base64")}) format("woff2")}`;

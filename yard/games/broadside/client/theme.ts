@@ -1,7 +1,8 @@
-// The colours and the letters of the shell's pages: those of the game's own page (play/grid/board/table.css).
+// The colours and the letters of the shell's pages: the look's (play/grid/pieces/palette.js) and the page's own letters.
 
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
+import { INK as LOOK } from "../play/grid/pieces/palette.js";
 import body500 from "../play/kit/fonts/barlow-500.woff2";
 import body600 from "../play/kit/fonts/barlow-600.woff2";
 import head600 from "../play/kit/fonts/barlow-condensed-600.woff2";
@@ -11,7 +12,8 @@ const FACES = [["Barlow", "500", body500], ["Barlow", "600", body600], ["Barlow 
 /** The letters for the page's own window, which has none of this one's. */
 export const FONT_CSS = FACES.map(([family, weight, url]) => `@font-face{font-family:"${family}";font-weight:${weight};src:url("${url}") format("woff2")}`).join("");
 
-const INK = { night: "#0b111c", deep: "#111a29", sea: "#1a2538", line: "#4a5b78", pale: "#b9c6dc", white: "#e6ecf6", first: "#dfe9f7", dark: "#111a29", blue: "#5f9dff", harm: "#ff5a6b" } as const;
+/** What the shell's pages need of the look's colours; none is chosen here. */
+const INK = { night: LOOK.space, deep: LOOK.night, sea: LOOK.dusk, line: LOOK.herToo, pale: LOOK.hersToo, white: LOOK.hers, first: LOOK.hers, dark: LOOK.space, blue: LOOK.hersMark, harm: LOOK.foe } as const;
 
 const skin: Skin = {
   id: "night",
