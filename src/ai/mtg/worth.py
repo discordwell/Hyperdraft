@@ -35,7 +35,6 @@ from src.engine.types import CardType
 from src.engine.warp import is_warp_pending, warp_exile_cast_allowed
 
 WIN = 1000.0
-K: dict[str, float] = {}        # trials, by name: set by the lab for whoever is on the move
 UNSEEN = 2.4
 LAND_AT = (4.5, 4.5, 4.0, 3.2, 2.2, 1.4, 0.8, 0.5, 0.3)     # what the first, second, ... land in play is worth
 LAND_HELD = 0.75        # a land in hand, of what it will be worth in play
@@ -180,7 +179,7 @@ def creature(obj: Any, power: int, toughness: int, keywords: frozenset, state: A
         if has_ability(obj, hidden, state):
             keywords = keywords | {hidden}
     told = LAND_THAT_FIGHTS if obj.name in STAY_CREATURES else note(obj.name).stays or 0.0
-    return K.get("clock", 1.0) * unit_value(power - p, toughness - t, keywords, mana_value(obj.characteristics.mana_cost)) + told
+    return unit_value(power - p, toughness - t, keywords, mana_value(obj.characteristics.mana_cost)) + told
 
 
 _WAKES = re.compile(r"((?:\{\w\})+): [^.:]*?[Tt]his land becomes a (\d+)/(\d+) ([^.]*)")
@@ -352,17 +351,9 @@ def wants(game: Any, seat: str) -> dict[str, float]:
     return {colour: n / whole for colour, n in asked.items()}
 
 
-MANY = (6.0, 6.0, 6.0, 5.5, 4.5, 3.0, 1.5, 0.8, 0.4)
-
-
-def land_at(n: int) -> float:
-    at = MANY if K.get("lands") else LAND_AT
-    return at[min(n, len(at) - 1)]
-
-
 def land_in_hand(lands: int, nth: int) -> float:
     """The ``nth`` land in hand, with ``lands`` in play."""
-    return LAND_HELD * land_at(lands + nth)
+    return LAND_HELD * LAND_AT[min(lands + nth, len(LAND_AT) - 1)]
 
 
 # ---------------------------------------------------------------------------
@@ -377,7 +368,6 @@ class Eye:
     known: frozenset
     colours: dict[str, float]
     taken: dict[str, float] = field(default_factory=dict)
-    unseen: tuple = ()
 
     def looks_at(self, ids: Iterable[str]) -> "Eye":
         """The eye once the seat has looked at these cards, to take some: the more there are, the better the best."""
@@ -401,9 +391,7 @@ class Eye:
         if choice is not None and choice.player == seat:
             ids.update(o["id"] if isinstance(o, dict) and "id" in o else o for o in choice.options
                        if isinstance(o, str) or (isinstance(o, dict) and isinstance(o.get("id"), str)))
-        foe = next(p for p in state.players if p != seat)
-        unseen = tuple(sorted(state.objects[o].name for z in ("hand", "library") for o in state.zones[f"{z}_{foe}"].objects))
-        return cls(seat, frozenset(ids), wants(game, seat), unseen=unseen)
+        return cls(seat, frozenset(ids), wants(game, seat))
 
 
 def _standing(game: Any, seat: str) -> dict[str, float]:
@@ -440,73 +428,13 @@ def _standing(game: Any, seat: str) -> dict[str, float]:
         if pid != state.active_player:
             worth[pid] -= ASLEEP * len(asleep(state, pid))      # they are in the fight at that (``grown``)
         n = lands[pid]
-        worth[pid] += sum(map(land_at, range(n)))
+        worth[pid] += sum(LAND_AT[min(i, len(LAND_AT) - 1)] for i in range(n))
         for i in range(bodies[pid]):
             worth[pid] += 1.6 if n + i < 5 else 0.8 if n + i < 7 else 0.2
         for oid in state.zones[f"graveyard_{pid}"].objects:
             worth[pid] += FLASHED_BACK.get(state.objects[oid].name, 0.0)
         worth[pid] -= empty[pid]
     return worth | {"lands": lands, "makers": makers, "bodies": bodies}
-
-
-def _target(name: str, spell: bool) -> tuple[float, int, frozenset]:
-    """(what a card of theirs is worth to be rid of, its toughness, its types)"""
-    from src.cards import ALL_CARDS
-
-    d = ALL_CARDS[name]
-    ch = d.characteristics
-    if CardType.LAND in ch.types:
-        return 0.0, 0, ch.types
-    if CardType.CREATURE in ch.types:
-        text = (d.text or "").lower()
-        keywords = frozenset(k for k in KEYWORD_VALUE if k.replace("_", " ") in text.split("//")[0].split("\n")[0])
-        return unit_value(ch.power or 0, ch.toughness or 0, keywords, mana_value(ch.mana_cost)) + (note(name).stays or 0.0), ch.toughness or 0, ch.types
-    stays = note(name).stays
-    if stays is None:
-        stays = 0.6 + 0.8 * mana_value(ch.mana_cost)
-    return max(stays, (note(name).hand or 2.0) if spell else 0.0), 0, ch.types
-
-
-_REACH = re.compile(r"deals (\d+) damage")
-
-
-@lru_cache(maxsize=4096)
-def _meets(name: str, unseen: tuple, draws: int) -> tuple:
-    """What the first, second, ... copy of an answer will be spent on: the expected best, second best, ... of the next
-    ``draws`` cards of theirs that it can deal with."""
-    from src.cards import ALL_CARDS
-
-    d = ALL_CARDS[name]
-    text, when = d.text or "", note(name).when
-    reach = max((int(n) for n in _REACH.findall(text)), default=0) if when == "kill" else 0
-    worth = []
-    for other in unseen:
-        v, toughness, types = _target(other, when == "answer")
-        if when == "kill":
-            hit = CardType.CREATURE in types and (not reach or toughness <= reach)
-            if not reach and not hit:
-                hit = ("enchantment" in text and CardType.ENCHANTMENT in types or "nonland permanent" in text) and CardType.INSTANT not in types and CardType.SORCERY not in types
-        else:
-            hit = CardType.LAND not in types
-            if name == "Spell Snare":
-                hit = mana_value(ALL_CARDS[other].characteristics.mana_cost) == 2
-            elif name == "Negate":
-                hit = hit and CardType.CREATURE not in types
-            elif name == "Disdainful Stroke":
-                hit = mana_value(ALL_CARDS[other].characteristics.mana_cost) >= 4
-        worth.append(v if hit else 0.0)
-    worth.sort(reverse=True)
-    n, out = max(1, len(worth)), []
-    for k in range(1, 5):
-        total = before = 0.0
-        for i, v in enumerate(worth, 1):
-            p = i / n
-            upto = 1.0 - sum(math.comb(draws, j) * p ** j * (1 - p) ** (draws - j) for j in range(min(k, draws + 1)))
-            total, before = total + v * (upto - before), upto
-            if not v:
-                break
-        out.append(total)
-    return tuple(out)
 
 
 def _held(game: Any, eye: Eye, lands: int, bodies: int, makers: Counter) -> float:
@@ -516,13 +444,10 @@ def _held(game: Any, eye: Eye, lands: int, bodies: int, makers: Counter) -> floa
     to_come = TO_COME * min(4, len(state.zones[f"hand_{foe}"].objects))     # for one sweeper: a second has less to do
     worth, land_cards, cards = 0.0, 0, []
     hand = [state.objects[oid] for oid in state.zones[f"hand_{seat}"].objects]
-    copies: Counter = Counter()
-    draws = min(7, len(state.zones[f"hand_{foe}"].objects)) + 4
-    kept = 0.0
     dry = 0 if any(o.id in eye.known and CardType.LAND in o.characteristics.types for o in hand) else max(0, 4 - lands)
     for obj in hand:
         if obj.id not in eye.known:
-            cards.append(eye.taken.get(obj.id, K.get("unseen", UNSEEN)) + K.get("dry", DRY) * dry)
+            cards.append(eye.taken.get(obj.id, UNSEEN) + DRY * dry)
         elif CardType.LAND in obj.characteristics.types:
             worth += land_in_hand(lands, land_cards)
             land_cards += 1
@@ -531,25 +456,17 @@ def _held(game: Any, eye: Eye, lands: int, bodies: int, makers: Counter) -> floa
             far = mana_value(cost) - lands - bodies + (dry > 0)
             told = in_hand(obj)
             if obj.name in SWEEPERS:
-                told, to_come = told + to_come + K.get("sweep", 0.0), 0.0
-            answers = K.get("threat") and note(obj.name).when in ("kill", "answer") and eye.unseen
-            if answers:
-                nth = copies[note(obj.name).when]
-                copies[note(obj.name).when] += 1
-                told = max(K["threat"] * _meets(obj.name, eye.unseen, draws)[min(nth, 3)], 0.4 * told)
+                told, to_come = told + to_come, 0.0
             held = told * (1.0 if far <= 1 else 0.88 if far == 2 else 0.75 if far == 3 else 0.6)
             if any(not any(makers[seat, c] for c in symbol) for symbol in symbols(cost)):
-                held *= K.get("offcolour", 0.85)
-            if answers:
-                kept += held
-            else:
-                cards.append(held)
+                held *= 0.85
+            cards.append(held)
     for oid in state.zones["exile"].objects:
         obj = state.objects[oid]
         if obj.owner == seat and getattr(obj.state, "_warp_exiled_on_turn", None) is not None:
             worth += WARPED * in_hand(obj)
     cards.sort(reverse=True)
-    return worth + kept + sum(each * share for each, share in zip(cards[:max(0, 7 - land_cards)], CROWDED if not K.get("crowd") else (1.0, 1.0, 1.0, 1.0, 0.95, 0.9, 0.85)))
+    return worth + sum(each * share for each, share in zip(cards[:max(0, 7 - land_cards)], CROWDED))
 
 
 def open_mana(game: Any, eye: Eye) -> float:
@@ -558,10 +475,7 @@ def open_mana(game: Any, eye: Eye) -> float:
     foe = next(p for p in state.players if p != seat)
     armed = bool(state.zones[f"hand_{foe}"].objects)
     near = getattr(_sight, "near", False)       # it answers a spell, and otherwise spends its cards in its own turn
-    up = K.get("open", 1.7)
-    worth = {"answer": up if armed else 0.0} if near else {"answer": up if armed else 0.0, "late": 1.1, "kill": 0.8}
-    if game.turn_manager.active_player != seat:
-        worth = {"late": K["later"], "": 0.0, "kill": 0.0, "answer": 0.0, "fight": 0.0}
+    worth = {"answer": 1.7 if armed else 0.0} if near else {"answer": 1.7 if armed else 0.0, "late": 1.1, "kill": 0.8}
     ready = []
     for oid in state.zones[f"hand_{seat}"].objects:
         obj = state.objects[oid]
@@ -600,7 +514,6 @@ class Score:
     thin: float = 2.0
     sorts: int = 8
     lost: float = -WIN / 2
-    burn: tuple = ()
 
     def __call__(self, outcome: Any, seat: str) -> float:
         snapshot = outcome.snapshot
@@ -616,11 +529,6 @@ class Score:
                 if pw not in dead:
                     total += WALKER + loyalty[pw] if controller == seat else -WALKER - loyalty[pw]
         life = dict(outcome.life)
-        if self.burn:
-            who, much, chance = self.burn
-            left = life[who]
-            if 0 < left < len(chance):
-                total -= much * chance[left] if who == seat else -much * chance[left]
         total += life_value(life[seat]) - life_value(life[other])
         return total + WIN * ((other in outcome.lost) - (seat in outcome.lost))
 
@@ -630,79 +538,6 @@ NEAR = Score(thin=0.0)
 QUICK = Score(thin=0.0, sorts=2)
 BLIND = Score(strikes_back=False, thin=0.0)
 GROWS = "Ouroboroid"        # at its controller's combat, +X/+X in counters on each of their creatures, X its power
-
-
-BURN = {"Burst Lightning": (2, 1), "Lightning Strike": (3, 2), "Shock": (2, 1), "Lightning Helix": (3, 2), "Jeskai Revelation": (4, 7),
-        "Nova Hellkite": (4, 3), "Tersa Lightshatter": (3, 3), "Craterhoof Behemoth": (12, 8)}
-MOST_LIFE = 16
-
-
-@lru_cache(maxsize=4096)
-def _burnt(unseen: tuple, cards: int, mana: int) -> tuple:
-    """The chance that ``cards`` unseen cards of theirs, with this much mana, take a player from each life to 0 in one turn."""
-    n = max(1, len(unseen))
-    kinds = Counter(BURN.get(name) for name in unseen)
-    dist = {(0, 0): 1.0}
-    for _ in range(cards):
-        after: dict = {}
-        for (damage, spent), p in dist.items():
-            for kind, copies in kinds.items():
-                d, m = kind or (0, 0)
-                at = (min(MOST_LIFE, damage + d), spent + m) if spent + m <= mana else (damage, spent)
-                after[at] = after.get(at, 0.0) + p * copies / n
-        dist = after
-    return tuple(sum(p for (damage, _), p in dist.items() if damage >= life) for life in range(MOST_LIFE + 1))
-
-
-def _open_counters(game: Any, eye: Eye) -> int:
-    """How many counterspells in hand its untapped lands could pay for."""
-    state, seat, mana, n = game.state, eye.seat, None, 0
-    for oid in state.zones[f"hand_{seat}"].objects:
-        obj = state.objects[oid]
-        if oid in eye.known and obj.name in ("No More Lies", "Three Steps Ahead", "Negate"):
-            mana = sum(source.most for source in game.mana_system.get_untapped_mana_sources(seat)) if mana is None else mana
-            size = 3 if obj.name == "Three Steps Ahead" else 2
-            if mana >= size:
-                mana, n = mana - size, n + 1
-    return n
-
-
-def burns(game: Any, eye: Eye, score: Score) -> Score:
-    """The score with the chance that what their hand holds kills the seat from the life it has left."""
-    much = K.get("burn")
-    if not much or not any(name in BURN for name in eye.unseen):
-        return score
-    state, seat = game.state, eye.seat
-    foe = next(p for p in state.players if p != seat)
-    lands = sum(o.controller == foe and CardType.LAND in o.characteristics.types for o in map(state.objects.get, state.zones["battlefield"].objects))
-    cards = min(7, 1 + len(state.zones[f"hand_{foe}"].objects)) - _open_counters(game, eye)
-    if cards <= 0:
-        return score
-    return replace(score, burn=(seat, much, _burnt(eye.unseen, cards, min(10, lands + 1))))
-
-
-def _landfall(snapshot: Any, state: Any) -> Any:
-    """What a land of the defender's next turn does to its own attack."""
-    seat = snapshot.defender
-    names = Counter(state.objects[u.id].name for u in snapshot.units if u.seat == seat)
-    double, plus = names["Mightform Harmonizer"], names["Bristly Bill, Spine Sower"]
-    plus += any(o.name == "Earthbender Ascension" and o.controller == seat and o.state.counters.get("quest", 0) >= 3
-                for o in map(state.objects.get, state.zones["battlefield"].objects))
-    if not (double or plus or names["Sazh's Chocobo"]) or not state.zones[f"hand_{seat}"].objects:
-        return snapshot
-    able = [u for u in snapshot.units if u.seat == seat and u.attacks_next_turn and not u.leaves]
-    if not able:
-        return snapshot
-    best = max(able, key=lambda u: (u.later or (u.power, 0))[0])
-    units = []
-    for u in snapshot.units:
-        p, t = u.later or (u.power, u.toughness)
-        if u.seat == seat and state.objects[u.id].name == "Sazh's Chocobo":
-            p, t = p + 1, t + 1
-        if u is best:
-            p, t = (p + plus) * 2 ** double, t + plus
-        units.append(replace(u, later=(p, t)) if (p, t) != (u.later or (u.power, u.toughness)) else u)
-    return replace(snapshot, units=tuple(units))
 
 
 def grown(snapshot: Any, state: Any, now: bool) -> Any:
@@ -720,8 +555,6 @@ def grown(snapshot: Any, state: Any, now: bool) -> Any:
         units = [replace(u, later=((u.later or (u.power, 0))[0] + pumps[u.id], (u.later or (0, u.toughness))[1])) if u.id in pumps else u
                  for u in snapshot.units]
         snapshot = replace(snapshot, units=(*units, *lands))
-    if K.get("pump"):
-        snapshot = _landfall(snapshot, state)
     sizes: dict[str, list] = {}
     for u in snapshot.units:
         if state.objects[u.id].name == GROWS and (now or u.seat == snapshot.defender) and not u.leaves:
@@ -787,19 +620,7 @@ def _solve(snapshot: Any, attack: bool, work: int, score: Score) -> tuple[float,
     if not attack:
         snapshot = replace(snapshot, units=tuple(replace(u, can_attack=False) if u.can_attack else u for u in snapshot.units))
     plan = _planned(snapshot, work, score)
-    return plan.value + _press(snapshot, plan.outcome, plan.crack_back and plan.crack_back[-1]), plan
-
-
-def _press(snapshot: Any, outcome: Any, back: Any) -> float:
-    """What the same blows once more would do to both lives, by ``race``: a creature nobody stops goes on hitting."""
-    share = K.get("race")
-    if not share or outcome.lost or back is not None and back.lost:
-        return 0.0
-    before, after = dict(snapshot.life), dict(outcome.life)
-    last = dict(back.life) if back is not None else after
-    me, foe = snapshot.attacker, snapshot.defender
-    dealt, taken = max(0, before[foe] - after[foe]), max(0, after[me] - last[me])
-    return share * (life_value(last[foe]) - life_value(last[foe] - dealt) - life_value(last[me]) + life_value(last[me] - taken))
+    return plan.value, plan
 
 
 @lru_cache(maxsize=4096)
@@ -816,7 +637,7 @@ def _after(snapshot: Any, attacks: tuple, outcome: Any, score: Score) -> float:
     if outcome.lost:
         return value
     back = C._crack_back(C._next_turn(snapshot, attacks, outcome), score, None, value, None)
-    return (back[0] if back is not None else value) + _press(snapshot, outcome, back and back[-1])
+    return back[0] if back is not None else value
 
 
 # ---------------------------------------------------------------------------
@@ -836,13 +657,13 @@ def _worth(game: Any, eye: Eye, work: int, score: Score) -> float:
     foe = next(p for p in state.players if p != seat)
     standing = _standing(game, seat)
     own = game.turn_manager.active_player == seat
-    fought, _plan = fight(game, work, burns(game, eye, score))
+    fought, _plan = fight(game, work, score)
     total = fought if own else -fought
-    total += K.get("stand", 1.0) * (standing[seat] - standing[foe])
+    total += standing[seat] - standing[foe]
     lands, makers = standing["lands"], standing["makers"]
-    total += K.get("hand", 1.0) * _held(game, eye, lands[seat], standing["bodies"][seat], makers) - K.get("foehand", 1.0) * UNSEEN * sum(CROWDED[:len(state.zones[f"hand_{foe}"].objects)])
-    total += K.get("colour", 2.2) * sum(share * min(1.0, makers[seat, c] / 2) for c, share in eye.colours.items())
-    if own or K.get("later") and game.turn_manager.step != Step.END_STEP:
+    total += _held(game, eye, lands[seat], standing["bodies"][seat], makers) - UNSEEN * sum(CROWDED[:len(state.zones[f"hand_{foe}"].objects)])
+    total += 2.2 * sum(share * min(1.0, makers[seat, c] / 2) for c, share in eye.colours.items())
+    if own:
         total += open_mana(game, eye)
     return total
 

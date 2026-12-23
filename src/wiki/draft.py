@@ -152,6 +152,7 @@ KEYWORDS = (
     ("Trample", "What is left over after killing the blockers hits the player.", _WORD),
     ("Vigilance", "Does not tap to attack, so it can still block.", _WORD),
     ("Haste", "Can attack and tap the turn it comes.", _WORD),
+    ("Exert", "It does more now, and does not stand up when your next turn begins.", _WORD),
     ("Flash", "Can be cast at any time an instant could.", _WORD),
     ("Menace", "Only two or more creatures together can block it.", _WORD),
     ("Indestructible", "Damage and “destroy” do not kill it.", _WORD),

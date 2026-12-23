@@ -32,7 +32,6 @@ from src.cards.minecraft import world as cards  # fills the core's cards
 from src.engine import minecraft_core as C
 
 SEATS = ("p1", "p2")
-SHOWS = ("draw",)  # what the core logs when a seat turns something up
 CAUSE = {"killed": "no health left and no Bed to wake in", "compleated": f"{C.OIL} oil: compleated"}
 
 
@@ -193,6 +192,11 @@ def _hand_ground(act: tuple, w: C.World, seat: str) -> dict[str, Any]:
     return {"source": source, "targets": (at,)} if at in w.names else {"source": source, "placement": at}
 
 
+def turns_up(w: C.World, seat: int, e: dict[str, Any]) -> bool:
+    """Whether what the core logged shows ``seat`` a card it did not know: one drawn, or one the other side loses unseen."""
+    return e["is"] == "draw" or e["is"] == "discard" and e["seat"] != seat and e["id"] not in w.seats[e["seat"]].shown
+
+
 class MinecraftPort:
     def heard(self, game: MinecraftGame, a: Action) -> str:
         """``a`` in words for the side that did not make it."""
@@ -224,7 +228,7 @@ class MinecraftPort:
             if words in said:  # a second copy of a card in hand
                 words += f" (copy {sum(x.startswith(words) for x in said) + 1})"
             said.add(words)
-            shows = any(e["is"] in SHOWS for e in after.log or ())
+            shows = any(turns_up(w, seat, e) for e in after.log or ())
             out.append(Action(act_id(act), words, "end_turn" if act[0] == "end" else act[0], chance=shows,
                               **_hand_ground(act, w, d.seat)))
         if not w.ask:

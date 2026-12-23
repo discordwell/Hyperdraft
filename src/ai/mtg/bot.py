@@ -30,7 +30,7 @@ from typing import Any, Callable, Iterable, Optional
 
 from src.ai.core.fork import Mold, fork_for_seat
 from src.ai.core.port import Action, Decision, GamePort
-from src.ai.mtg import combat, opening, win
+from src.ai.mtg import ahead, combat, opening, win
 from src.ai.mtg import port as P
 from src.ai.mtg import worth as W
 from src.engine.mana import ManaCost
@@ -52,14 +52,20 @@ class Tier:
                         # One that does not still looks at their attack, and answers it, while it could die of it (``wary``)
     seconds: float      # one decision at most, when the table's clock runs
     wins: tuple         # (positions, actions) its search for a win this turn looks at, and as long as its lines may be
+    worlds: int = 0     # the deals in which its best lines are played on through the other side's next turn (``ahead``)
+    rivals: int = 4     # and how many lines that are, with doing nothing more
+    answers: bool = False
 
 
 TIERS = {
     "hard": Tier(nodes=70, width=3, depth=7, aims=3, picks=14, attack=6000, far=True, seconds=4.0,
-                 wins=(60, 6)),
+                 wins=(60, 6), worlds=3),
     "regular": Tier(nodes=8, width=1, depth=2, aims=1, picks=3, attack=800, far=False, seconds=2.0,
                     wins=(12, 2)),
 }
+# The two players of a line played on: each decision of theirs in a few thousandths of a second.
+LIGHT = replace(TIERS["hard"], nodes=12, width=1, depth=4, aims=2, picks=1, attack=800, worlds=0)
+CLOSE = 6.0             # what the search thinks a line may be worth less than its best and still be played on
 WORTHWHILE = 0.15       # what one more action must add
 PER_MANA = 1.2          # what a mana put to use this turn is worth
 A_LOOK = 0.5            # seconds the search for a win may take, when the table's clock runs
@@ -82,7 +88,6 @@ class _Node:
 
 class Bot:
     clock: Optional[Callable[[], float]] = None     # the table's: a search then stops at the tier's ``seconds``
-    AHEAD, LINES, CLOSE, TRUST = 0, 5, 6.0, 1.0
 
     def __init__(self, seat: str, difficulty: str, rng: random.Random, deck: Optional[str] = None):
         self.seat, self.rng, self.deck, self.tier = seat, rng, deck, TIERS[difficulty]
@@ -144,6 +149,9 @@ class Bot:
         P.rush(world, self.seat)
         return world
 
+    def _mold(self, world: Any) -> Any:
+        return Mold(world)
+
     def _value(self, world: Any, eye: W.Eye) -> float:
         self.spent += 1
         return W.value(world, eye, score=self._score())
@@ -165,17 +173,17 @@ class Bot:
         if win.short(world, self.seat)[0] <= 0:     # the attack wins as things lie
             self.done_with = now[1:]
             return offered["pass"]
-        sure, best = self._line(world, eye), None
+        sure, best, looked = self._line(world, eye), None, []
         if not sure:
-            best = self._search(world, eye)
+            best = self._search(world, eye, looked)
             if best.value < -W.WIN / 2 and self.tier.far:       # dead next turn, whatever it has thought of
                 sure = self._line(world, eye, lacks=win.exposed, hope=lambda *_: win.FAR)[:-1]
         if sure and sure[0][1].id in offered:
             self.plan = sure[1:]
             return offered[sure[0][1].id]
-        best = best or self._search(world, eye)
-        if self.AHEAD:
-            best = self._foresee(game, best)
+        best = best or self._search(world, eye, looked)
+        if self.tier.worlds:
+            best = self._foresee(game, best, looked)
         steps = list(best.line)
         if not steps:
             self.done_with = now[1:]
@@ -231,33 +239,37 @@ class Bot:
         self.coming += tuple(replace(u, can_attack=False, can_block=True) for u in snapshot.units if u.id == step.source)
         return True
 
-    def _foresee(self, game: Any, best: _Node) -> _Node:
-        """The best of the lines the search liked, once their next turn is played too."""
-        from src.ai.mtg import ahead
-
-        nodes, met = [best], {best.done}
-        for node in sorted([self.root, *self.looked], key=lambda n: -n.value):
-            if len(nodes) >= self.LINES or node.value < best.value - self.CLOSE:
+    def _foresee(self, game: Any, best: _Node, looked: list[_Node]) -> _Node:
+        """The best of the lines the search liked and of doing nothing more, once the other side's next turn is played as
+        well: the same deals for each, as many as the time allows (``ahead``)."""
+        nodes = {best.done: best}
+        for node in sorted(looked, key=lambda n: -n.value):
+            if len(nodes) >= self.tier.rivals or node.value < best.value - CLOSE:
                 break
-            if node.done not in met:
-                met.add(node.done)
-                nodes.append(node)
-        if self.root.done not in met:
-            nodes.append(self.root)
-        if len(nodes) == 1:
-            return best
-        found = ahead.weigh(self, game, [(n.line, bool(n.drew)) for n in nodes], self.AHEAD)
-        if not found[0]:
-            return best
-        total = [sum(x) + self.TRUST * ahead.chance(n.value) for n, x in zip(nodes, found)]
-        self.foresaw = [(n, x) for n, x in zip(nodes, found)]
-        return nodes[max(range(len(nodes)), key=lambda i: total[i])]
+            nodes.setdefault(node.done, node)
+        nodes.setdefault((), looked[0])
+        ways = [(node.value, {"line": node.line, "draws": bool(node.drew)}) for node in nodes.values()]
+        return list(nodes.values())[self._played_on(game, ways)]
 
-    def _search(self, world: Any, eye: W.Eye) -> _Node:
-        """The best line from here."""
+    def _played_on(self, game: Any, ways: list[tuple[float, dict[str, Any]]]) -> int:
+        """Which of these ways (what the seat is worth after it at once, how ``ahead`` is told of it) leaves the best chance."""
+        total = [ahead.chance(value) for value, _ in ways]
+        for _ in range(self.tier.worlds if len(ways) > 1 else 0):
+            mold = Mold(fork_for_seat(game, self.seat, P.PORT, random.Random(self.rng.getrandbits(64))))
+            seed, here = self.rng.getrandbits(64), []
+            for _, way in ways:
+                players = {pid: _Light(pid, random.Random(seed), self._late) for pid in game.state.players}
+                here.append(ahead.chance_after(mold.cast(), players, self.seat, self._late, **way))
+                if self._late():        # a deal counts only when every way has been played in it
+                    return max(range(len(ways)), key=total.__getitem__)
+            total = [a + b for a, b in zip(total, here)]
+        return max(range(len(ways)), key=total.__getitem__)
+
+    def _search(self, world: Any, eye: W.Eye, looked: Optional[list[_Node]] = None) -> _Node:
+        """The best line from here. ``looked`` is filled with doing nothing more and then every line it looks at."""
         root = best = _Node(world, self._value(world, eye), eye=eye)
-        tried = self.tried
-        self.root, self.looked = root, []
+        tried, looked = self.tried, [] if looked is None else looked
+        looked.append(root)
         self.pressed = root.value < -W.WIN / 2      # it is dead next turn if it leaves things as they are
         front, seen = [root], {()}
         for _ in range(self.tier.depth):
@@ -266,7 +278,7 @@ class Bot:
                 moves = self._moves(node.world, node.eye)
                 if not moves:
                     continue
-                mold, shape = Mold(node.world), _shape(node.world, self.seat)
+                mold, shape = self._mold(node.world), _shape(node.world, self.seat)
                 for action, same in moves:
                     done = tuple(sorted((*node.done, same)))
                     if done in seen or self._spent_up():
@@ -287,7 +299,7 @@ class Bot:
                 break
             if tried is not None:
                 tried += grown
-            self.looked += grown
+            looked += grown
             grown.sort(key=lambda n: -n.value)
             front = grown[:self.tier.width]
             if front[0].value > best.value + WORTHWHILE:
@@ -319,7 +331,7 @@ class Bot:
                 P.PORT.apply(world, options[0])
                 picks.append(options[0])
                 continue
-            mold, best = Mold(world), None
+            mold, best = self._mold(world), None
             for option in options:
                 if best is not None and self._late():
                     break
@@ -443,7 +455,7 @@ class Bot:
     def _attack(self, game: Any) -> Action:
         snapshot = W.grown(combat.snapshot_of(game, self.seat), game.state, False)
         snapshot = replace(snapshot, units=snapshot.units + tuple(u for u in self.coming if u.id not in snapshot.by_id))
-        plan = combat.plan_attack(snapshot, W.burns(game, W.Eye.of(game, self.seat), self._score()), self.tier.attack)
+        plan = combat.plan_attack(snapshot, self._score(), self.tier.attack)
         attacks = plan.attacks
         if plan.value < W.WIN / 2:
             missing, everybody = win.short(game, self.seat)
@@ -455,7 +467,7 @@ class Bot:
     def _block(self, game: Any) -> Action:
         attacker = P._other(game, self.seat)
         attacks = tuple((a.attacker_id, a.defending_player_id) for a in game.combat_manager.combat_state.attackers)
-        blocks = combat.plan_blocks(combat.snapshot_of(game, attacker), attacks, W.burns(game, W.Eye.of(game, self.seat), self._score())).blocks
+        blocks = combat.plan_blocks(combat.snapshot_of(game, attacker), attacks, self._score()).blocks
         label = ", ".join(f"{P._name(game, b)} blocks {P._name(game, a)}" for b, a in blocks) or "No blocks"
         return Action("block:" + ",".join(f"{b}>{a}" for b, a in blocks), label, "block", blocks=tuple(blocks))
 
@@ -484,15 +496,16 @@ class Bot:
         if not groups:
             return passing
         world, eye = self._world(game), W.Eye.of(game, self.seat)
-        mold, tried = Mold(world), []
+        mold, tried = self._mold(world), []
         for group in groups.values():
             top = max((a.x or 0) for a in group)
             source = group[0].source
             tried += self._aimed(world, [a for a in group if a.source == source and (a.x or 0) == top])[:self.tier.aims]
+        world = mold.cast()
         P.let_it_happen(world)
         world, seen = self._settle(world, eye)
         base, best = self._value(world, seen), passing
-        margin = W.K.get("margin", ANSWER_FOR)
+        margin, weighed = ANSWER_FOR, [(base, passing)]
         for a in tried:
             if self._late():
                 break
@@ -503,9 +516,21 @@ class Bot:
             value = self._value(child, seen)
             if self.tried is not None:
                 self.tried.append(_Node(child, value, way=(a,)))
+            weighed.append((value, a))
             if value > base + margin:
                 base, best, margin = value, a, 1e-6
+        if self.tier.answers and len(weighed) > 1:
+            best = self._play_on_answers(game, best, weighed)
         return best
+
+    def _play_on_answers(self, game: Any, best: Action, weighed: list[tuple[float, Action]]) -> Action:
+        """The best of letting it happen and of the likeliest answers, once the turn is played on."""
+        top = max(value for value, _ in weighed)
+        rivals = sorted(weighed[1:], key=lambda w: -w[0])[:self.tier.rivals - 1]
+        ways = [weighed[0], *(w for w in rivals if w[0] >= top - CLOSE)]
+        if len(ways) == 1:
+            return best
+        return ways[self._played_on(game, [(value, {"answer": a}) for value, a in ways])][1]
 
     def _moment(self, game: Any) -> Optional[str]:
         """What kind of moment this is: ``theirs`` (their spell or ability is next), ``attacked``, ``blocked``, ``end``
@@ -547,7 +572,7 @@ class Bot:
         options = self._selections(game, choice, eye, self.tier.picks)
         if len(options) > 1:
             world = self._world(game)
-            mold, best = Mold(world), None
+            mold, best = self._mold(world), None
             for option in options:
                 if best is not None and self._late():      # the likeliest came first
                     break
@@ -649,10 +674,61 @@ class Bot:
         lands = sum(1 for o in state.zones["battlefield"].objects if state.objects[o].controller == self.seat
                     and CardType.LAND in state.objects[o].characteristics.types)
         held = sum(1 for o in _hand(game, self.seat) if CardType.LAND in state.objects[o].characteristics.types and o != obj.id)
-        worth = W.land_in_hand(lands, held)
-        if W.K.get("picks"):
-            worth += W.K["picks"] * self._brings(game, W.Eye.of(game, self.seat), W.colours_of(obj))
-        return worth
+        return W.land_in_hand(lands, held)
+
+
+class _Light(Bot):
+    """The bot as a player of a line played on (``ahead``). It is in a dealt world already, so it looks at that one and
+    deals no other; it does all it means to do before its attack; and it is out of time when the bot that asks is."""
+
+    def __init__(self, seat: str, rng: random.Random, late: Callable[[], bool]):
+        super().__init__(seat, "hard", rng)
+        self.tier, self._late, self.over = LIGHT, late, 0
+
+    def _turn(self, game: Any, port: GamePort) -> Action:
+        turn = game.state.turn_number
+        if self.plan:
+            shape, step = self.plan.pop(0)
+            if shape in (None, _shape(game, self.seat)):
+                return step
+            self.plan = []
+        if self.over == turn or win.short(game, self.seat)[0] <= 0:     # the attack wins as things lie
+            return _PASS
+        best = self._search(game, W.Eye.of(game, self.seat))
+        steps = best.line[:best.drew[0] + 1] if best.drew else best.line    # what a draw turns up may change the rest
+        if not best.drew:
+            self.over = turn
+        self.plan = list(steps[1:])
+        return steps[0][1] if steps else _PASS
+
+    def prospect(self, world: Any) -> float:
+        """What the best it can do from here comes to."""
+        P.rush(world, self.seat)
+        self.spent, self.nodes = 0, self.tier.nodes
+        return self._search(world, W.Eye.of(world, self.seat)).value
+
+    def _world(self, game: Any) -> Any:
+        return game
+
+    def _mold(self, world: Any) -> Any:
+        return _Rushed(world, self.seat)
+
+
+class _Rushed(Mold):
+    """Copies that are played in a rush, whatever the world is."""
+
+    __slots__ = ()
+
+    def __init__(self, world: Any, seat: str):
+        super().__init__(world)
+        cast = self.cast
+
+        def rushed() -> Any:
+            copy = cast()
+            P.rush(copy, seat)
+            return copy
+
+        self.cast = rushed
 
 
 def _only_arrives(game: Any, a: Action) -> bool:
