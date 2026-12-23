@@ -665,8 +665,8 @@ const HAND: { readonly [K in Hand]: Patch } = {
   "ui.back": fx(270, -8, (s) => { s.rush(0, 0.15, 1650, 430, 0.8, 0.3, 1.2); s.drop(0.05, s.vary(392, 0.04), 0.085, 0.8, 0.66); }, 3, 0.35, 0.16),
   // Something carried is let go where it is to be, and the water closes over it.
   "ui.put": fx(250, -7, (s) => { s.drop(0, s.vary(262, 0.04), 0.075, 0.95, 1.42); s.rush(0.01, 0.15, 1000, 480, 0.4, 0.25); s.drop(0.055, s.vary(524, 0.04), 0.04, 0.3, 1.2); }, 3, 0.4, 0.18),
-  // A finger on wet sand.
-  "ui.refused": fx(190, -5, (s) => { s.boom(0, 128, 0.14, 0.8, 0); s.burst({ at: 0, dur: 0.09, type: "lowpass", freq: 640, attack: 0.006, peak: 0.9 }); }, 2, 0.25, 0.12),
+  // A finger on wet sand, and the current that carries the thing back (client/carried.ts).
+  "ui.refused": fx(340, -5, (s) => { s.boom(0, 128, 0.14, 0.8, 0); s.burst({ at: 0, dur: 0.09, type: "lowpass", freq: 640, attack: 0.006, peak: 0.9 }); s.rush(0.05, 0.22, 380, 1050, 0.5, 0.42, 1); }, 2, 0.3, 0.14),
   // The great fish shuts his mouth a finger's breadth, and that is his No: teeth on teeth, dull, and the water between them pressed out.
   "ui.teeth": fx(260, -6, (s) => { s.boom(0, 104, 0.09, 0.7, 0.25); for (const [i, f] of [262, 338, 291, 402].entries()) s.shell(i * 0.007, f, 0.045, 0.75 - i * 0.12); s.rush(0.012, 0.16, 620, 210, 0.5, 0.15, 0.9); }, 3, 0.35, 0.16),
   // Time goes the other way: the water draws in first, and the sucker closes last.
