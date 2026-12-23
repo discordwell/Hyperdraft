@@ -19,7 +19,7 @@ export function runAt(fight: State): RunState {
   const group = Object.keys(book.groups).find((id) => book.groups[id]?.rank === "fight") as string;
   return { ...run.newRun({ seed: 1, difficulty: "regular" }), place: { at: "fight", rank: "fight", group, then: [], fight } };
 }
-const fightOf = (obs: Observation | null): State | null => (obs !== null && "at" in obs.page && obs.page.at === "fight" ? (obs.page.fight as State) : null);
+export const fightOf = (obs: Observation | null): State | null => (obs !== null && "at" in obs.page && obs.page.at === "fight" ? (obs.page.fight as State) : null);
 
 /** The game with only these keys of the fight open. */
 export function only(game: GameClient<Shape>, opens: (now: State, key: string) => boolean): GameClient<Shape> {

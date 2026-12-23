@@ -1761,7 +1761,7 @@ export class Stage {
     }
     // The movement, once, to one who sits still. The lesson shows each one it asks for, as long as it waits for it.
     if ((leads() ? s.legal.size > 0 && !s.legal.has(END) : !known("move")) && this.lesson === null && this.grab === null && this.sat > (leads() ? 1.6 : 8)) {
-      const key = this.o.rules.best(s.see, [...s.legal]), move = key === null ? null : moveOf(key);
+      const key = this.o.rules.best(s.see, [...s.legal]) ?? (leads() ? [...s.legal][0] ?? null : null), move = key === null ? null : moveOf(key);
       this.sat = 0;
       if (move !== null) this.lesson = { move, from: this.now };
     }
