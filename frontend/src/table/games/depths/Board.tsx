@@ -274,6 +274,9 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
 
   const last = table.steps[table.steps.length - 1]?.board; // the other side's cards are known here before they are shown
   useEffect(() => fetchPaintings(last?.cards ?? {}), [last]);
+  useEffect(() => {
+    if (last) stage.current?.foresee([...last.foe.boats, ...last.you.hand].flatMap((id) => (last.cards[id]?.kind === 'boat' ? [hullOf(last.cards[id])] : [])));
+  }, [last]);
 
   const then = forecast(play, held, shot);
   const may = risks(board, held, mark, shot, aim);
@@ -538,7 +541,7 @@ function Foe() {
     <div className="dp-foe">
       <Pile of="foe.wreck" label="Their wrecks"><Wreck /></Pile>
       <Pile of="foe.library" label="Their deck"><Chart /></Pile>
-      <span className="dp-count" title="Cards in their hand"><Chart /><Chart /><Stat of="foe.hand_size" floats={false} label="Cards in their hand" /></span>
+      <span className="dp-count" data-their-hand="" title="Cards in their hand"><Chart /><Chart /><Stat of="foe.hand_size" floats={false} label="Cards in their hand" /></span>
       <span title="Their Sonar"><Plate is="sonar">{board.foe.sonar}</Plate></span>
       <span title="Their Torpedoes"><Plate is="torpedo">{board.foe.torpedoes}</Plate></span>
     </div>

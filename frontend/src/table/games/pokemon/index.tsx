@@ -1,5 +1,5 @@
 /** Pokémon: the printed cards on a court that a Stadium card changes. Your Pokémon stand on the left, theirs on the right. */
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { slug } from '../../kit/Inspect';
 import { defineGame, type BoardProps, type FaceProps } from '../../module';
 import { Controls, Painting, Pile, Place, Thing, usePlay } from '../../kit';
@@ -11,6 +11,7 @@ import { PokemonHand } from './Hand';
 import { Lands } from './Lands';
 import { fallen, lays, worth } from './lay';
 import { Mon, Scan, abilityAimed, ready } from './Mon';
+import { decksAhead } from './pictures';
 import { still } from './strikes';
 import { Place as Court, Scenery, isDark } from './scenes';
 import { Back, Bead, COLOURS, FlagSign, PersonSign, SwapSign } from './signs';
@@ -90,7 +91,7 @@ function TheirHand({ side }: { side: Side }) {
   const n = side.hand_size;
   const hidden = Math.max(0, Math.min(12, n) - side.hand.length);
   return (
-    <div className="pk-their-hand" ref={bind('pk:hand:foe')} title={`They hold ${n} cards`}>
+    <div className="pk-their-hand" data-their-hand="" ref={bind('pk:hand:foe')} title={`They hold ${n} cards`}>
       {Array.from({ length: hidden }, (_, i) => <span key={i}><Back /></span>)}
       {side.hand.map((id) => <Thing key={id} id={id}>{card(id) ? <Scan card={card(id)!} width={80} /> : <Back />}</Thing>)}
       <b>{n}</b>
@@ -148,6 +149,11 @@ const PAPER = ['#ffcb1f', '#e2352b', '#2458b8', '#3c9f48', '#ffffff'];
 
 function Table({ board, table }: BoardProps<PokemonBoard>) {
   const { preview, hold } = usePlay<PokemonBoard>();
+  const mine = table.page?.decks.you.name, theirs = table.page?.decks.foe.name;
+  useEffect(() => { // once the hand is dealt; theirs first, nobody has seen those yet
+    const soon = mine && theirs ? setTimeout(() => void decksAhead([theirs, mine]), 1500) : undefined;
+    return () => clearTimeout(soon);
+  }, [mine, theirs]);
   const won = table.over && !table.lookingBack ? table.over.won : null;
   const then = hold && preview ? (preview.board as PokemonBoard).stadium : undefined;
   const place = typeof then === 'string' && then !== board.stadium ? then : board.stadium;

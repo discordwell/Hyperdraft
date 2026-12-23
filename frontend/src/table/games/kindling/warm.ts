@@ -1,14 +1,14 @@
 /** Pictures are fetched before they are needed, so that nothing comes onto the table as an empty sheet or a moment late. */
-import { pic } from '../../kit';
+import { pic, unpack } from '../../kit';
 import { paper, shadow, smoke } from './figures';
 import type { Card } from './types';
 
 const kept = new Map<string, HTMLImageElement>(); // an image nobody holds may be thrown away again
 
-export function warm(urls: readonly (string | undefined)[]): void {
+export function warm(urls: readonly string[]): void {
   if (typeof Image === 'undefined') return;
   for (const url of urls) {
-    if (!url || kept.has(url)) continue;
+    if (kept.has(url)) continue;
     const image = new Image();
     image.src = url;
     image.decode?.().catch(() => {});
@@ -47,13 +47,20 @@ export function cover(img: HTMLImageElement): (() => void) | undefined {
 }
 
 const twice = () => typeof devicePixelRatio === 'number' && devicePixelRatio > 1;
-/** Its photograph as it is held up to be read. */
-export const largeOf = (card: Card | undefined): string | undefined => (card?.art ? pic(card.art, twice() ? 960 : 480) : undefined);
+const asked = new Set<string>();
+/** Their photographs, as wide as a `Slip` in the hand (280) or held up to be read (480) shows them. */
+export function warmPhotos(cards: readonly (Card | undefined)[], width: 280 | 480): void {
+  for (const { art } of cards.filter((c) => c !== undefined)) {
+    if (!art || asked.has(`${art} ${width}`)) continue;
+    asked.add(`${art} ${width}`);
+    warm([pic(art, twice() ? width * 2 : width)]);
+    void unpack(art, width);
+  }
+}
 
-/** What a card may show: its photograph, and for a creature the figure, the smoke it leaves, and whatever it may become next. */
-export function picturesOf(card: Card): (string | undefined)[] {
-  const photo = card.art ? pic(card.art, twice() ? 560 : 280) : undefined;
-  if (card.kind !== 'creature') return [photo];
+/** The cut figures a card may show: for a creature its own, the smoke it leaves, and whatever it may become next. */
+export function figuresOf(card: Card): string[] {
+  if (card.kind !== 'creature') return [];
   const next = card.can_become?.map((b) => b.form) ?? card.grows_into ?? [];
-  return [photo, paper(card.form), smoke(card.form), ...next.flatMap((form) => [shadow(form), paper(form)])];
+  return [paper(card.form), smoke(card.form), ...next.flatMap((form) => [shadow(form), paper(form)])];
 }

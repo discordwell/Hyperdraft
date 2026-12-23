@@ -266,7 +266,7 @@
 @keyframes t-rise { from { opacity: 0; transform: translateY(10px); } }
 @keyframes t-spin { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) {
-  .t-table *, .t-table *::before, .t-table *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+  .t-table *, .t-table *::before, .t-table *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } /* once: what goes on for ever would flicker */
 }
 
 /* a person's own AI */
