@@ -320,6 +320,11 @@ class Hearthstone(TableGame):
         moves = [m for a in line for m in HAND.moves(a)]
         return tried(game.core, SEATS.index(seat), tuple(moves), judge(GUIDE), AHEAD, seed)
 
+    def glance(self, game: Hearth, seat: str) -> float:
+        """A long turn has many ways to go: with other matches beside it, the best line was tried fewer than a hundred times in one
+        turn of seven, and its chance known to five points or worse."""
+        return 2.0 if game.core.phase == "main" else 1.0
+
     def at_risk(self, game: Hearth, seat: str) -> bool:
         g, me = game.core, SEATS.index(seat)
         return g.phase == "main" and g.sides[me].life + g.sides[me].armor <= _threat(g, me) + BLOW
