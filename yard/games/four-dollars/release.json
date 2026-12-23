@@ -1,14 +1,14 @@
 {
- "commit": "4b3d64a0344d75b4b405f5427a5cf5445adae933",
+ "commit": "cf833dac3c3e95426cdccb4c5b0fb75e3a343b7a",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-23T20:09:50Z",
+ "moved": "2026-12-23T20:22:57Z",
  "news": {
-  "said": "Act 3's hard men fight back",
-  "at": "2026-12-23T20:09:50Z"
+  "said": "The hand and lists, last touches",
+  "at": "2026-12-23T20:22:57Z"
  }
 }
