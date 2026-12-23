@@ -18,6 +18,7 @@ const PAINT = {
   green: { c: 0x3f6b4a, alt: 0x4a7755, plate: [0.8, 0.6], wear: 0.6, rough: 0.6, metal: 0.15 },
   glass: { c: 0x1d2c34, alt: 0x1d2c34, plate: [999, 999], wear: 0, rough: 0.22, metal: 0.1 },
   blood: { c: 0x5c0712, alt: 0x5c0712, plate: [999, 999], wear: 0, rough: 0.16, metal: 0 },
+  mirror: { c: 0xdfeeea, alt: 0xdfeeea, plate: [999, 999], wear: 0.04, rough: 0.12, metal: 0.05 },
   film: { c: 0xb9c6c4, alt: 0xb9c6c4, plate: [999, 999], wear: 0, rough: 0.2, metal: 0 },
   lit: { c: 0xffe2b0, alt: 0xffe2b0, plate: [999, 999], wear: 0, rough: 1, metal: 0, glow: 0.8 },
   cold: { c: 0xbfe0dc, alt: 0xbfe0dc, plate: [999, 999], wear: 0, rough: 1, metal: 0, glow: 0.7 },
