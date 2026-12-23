@@ -42,3 +42,17 @@ export function dealer(hand, { sound, her }) {
     get moves() { return under.length > 0 },
   }
 }
+
+/** The card that is looked at: another one, large, that stands over the one in the hand and grows upward from it. Its picture is whole and its words have a ground of their own. The cards themselves never move, so nothing jumps from under the pointer.
+ *  root: where it stands. Gives show(card or null). (Polish 5, 2026-12-23: "It lifts, and its long text lies over its own picture.") */
+export function lifter(root) {
+  let on = null, box = null
+  const gone = (e) => { const a = e.animate([{}, { scale: 0.86, opacity: 0 }], { duration: 90, easing: 'ease-in', fill: 'forwards' }); a.onfinish = () => e.remove() }
+  return { get card() { return on }, show(card) {
+    const uid = card?.dataset.uid ?? null, face = card?.outerHTML; if (uid === on && (!uid || box.face === face)) return; const same = uid === on, was = box; on = uid; box = null
+    if (was) { if (same || uid) was.remove(); else gone(was) } if (!uid) return
+    const r = card.getBoundingClientRect(); box = document.createElement('div'); box.className = 'tb-lift'; box.face = face; box.innerHTML = face; const c = box.firstElementChild; c.classList.remove('away', 'up'); c.removeAttribute('data-uid'); root.append(box)
+    const w = c.offsetWidth, left = Math.max(6, Math.min(innerWidth - w - 6, r.x + (r.width - w) / 2)); box.style.left = `${left}px`; box.style.bottom = `${innerHeight - r.bottom}px`; box.style.transformOrigin = `${r.x + r.width / 2 - left}px 100%`
+    if (!same) box.animate([{ scale: Math.min(1, r.width / w) }, {}], { duration: 120, easing: 'cubic-bezier(.2,.9,.3,1)' })
+  } }
+}
