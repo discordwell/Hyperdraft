@@ -5,13 +5,14 @@
 import type { GameAudio, Settings, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { namespaceOf } from "../../../../packages/shell/src/game.ts";
 import { pageShown, windowPresses } from "../../../../packages/shell/src/audio/install.ts";
-import { AudioPlayer, browserWorld } from "../../../../packages/shell/src/audio/player.ts";
+import { AudioPlayer } from "../../../../packages/shell/src/audio/player.ts";
 import { readSettings } from "../../../../packages/shell/src/session/save.ts";
 import type { Shape } from "../engine.ts";
-import type { Sound } from "./index.ts";
-import { SAID, SOUND, begin, hand, tell } from "./index.ts";
+import { SOUND, hand, tell } from "./index.ts";
 import { PUSH } from "./flesh.ts";
 import { mix } from "./kit.ts";
+import type { Sound } from "./sounds.ts";
+import { SAID, needs, world } from "./sounds.ts";
 import { blowOf } from "./strikes.ts";
 import { varied } from "./varied.ts";
 import type { People } from "../peoples.ts";
@@ -26,10 +27,8 @@ const CHOICES: ReadonlySet<string> = new Set(["signal", "aboard", "arm", "parts"
 if (typeof window !== "undefined") {
   // Its limiter stands lower than the shell's: what the two of them play is added up outside of both.
   const audio: GameAudio<Shape> = { sounds: SAID, beds: {}, mix: { ...SOUND.mix, truePeak: -3 }, bed: () => null };
-  const player = (mouth = new AudioPlayer<Shape>(audio, browserWorld(), settings()));
+  const player = (mouth = new AudioPlayer<Shape>(audio, world(), settings()));
   pageShown((on) => player.shown(on));
-  // Once the page has drawn itself.
-  setTimeout(() => void begin(), 1500);
   windowPresses(() => player.unlock());
   // A press on a button of the page: undo, or an act of the run. What comes of the act is heard after it (heard.ts).
   // Asked before the page answers it: the page it was pressed on may be gone afterwards.
@@ -52,6 +51,7 @@ export function say(sound: Sound, { rate = 1, step, dip = 0, ...how }: How = {})
   if (mouth === null || document.hidden) return;
   const set = settings();
   mouth.setSettings(set);
+  needs(sound);
   mouth.onCue({ cue: { t: "panel", panel: sound, edge: "start" }, beats: [], at: 0, dur: 0, seq: 0, snap: false, replay: 0 }, [{ sound, from: "event", ...how, rate: step === undefined ? varied(sound, rate, how.after) : rate * STEP ** step }], 0);
   if (dip > 0 && set.effects > 0) hand?.sink(dip, how.after);
 }
