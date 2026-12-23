@@ -273,13 +273,13 @@ export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, face: CardF
 }
 
 /**
- * The turn's draw: what a clause outside her turn owes it, Night Wheels' cards after a ride. "After a ride" is `rode` (the turn just ended rode), never the closing-in count:
+ * The turn's draw: what a clause outside her turn owes it, Night Wheels' cards on a fight's first turn and after a ride. "After a ride" is `rode` (the turn just ended rode), never the closing-in count:
  * the same turns, but the count's job is the hit (T5 r7, content.counts-explained found it changing the hand).
  */
 export function lineDraw(es: EncSim, s: LineState, chassis: number): number {
   for (const uid of s.next.back) if (es.enc.piles.discard.includes(uid as CardUid)) toHandOrDiscard(es, uid as CardUid);
   s.next.back = [];
-  const night = s.rode && holds(es, "night_wheels") ? lineTuning(es.game).parts.nightWheels : 0;
+  const night = (s.rode || es.enc.turn === 1) && holds(es, "night_wheels") ? lineTuning(es.game).parts.nightWheels : 0;
   partDid(es, "night_wheels", night);
   const owed = s.next.draw;
   s.next.draw = 0;
@@ -290,7 +290,7 @@ export function lineDraw(es: EncSim, s: LineState, chassis: number): number {
   return Math.max(0, chassis + night + thin + owed - fewer);
 }
 
-/** After the turn's draw: the energy a clause outside her turn owes it, a wipe-out's energy less (promise 8), Afterglow's energy after a ride, the sponsor's and Loose Trucks' every turn. */
+/** After the turn's draw: the energy a clause outside her turn owes it, a wipe-out's energy less (promise 8), Afterglow's energy on a fight's first turn and after a ride, the sponsor's and Loose Trucks' every turn. */
 export function lineAfterDraw(es: EncSim, s: LineState): void {
   spotDrawn(es, s);
   let delta = 0;
@@ -299,7 +299,7 @@ export function lineAfterDraw(es: EncSim, s: LineState): void {
     delta -= Math.min(es.enc.player.energy, lineTuning(es.game).wipeOut.energy);
     s.wipedOut = false;
   }
-  if (s.rode && blessingWorks(es, "afterglow")) delta += blessingSize(es, "afterglow", "energy", 1);
+  if ((s.rode || es.enc.turn === 1) && blessingWorks(es, "afterglow")) delta += blessingSize(es, "afterglow", "energy", 1);
   if (s.sponsored) delta += t.parts.stickerEnergy;
   if (holds(es, "loose_trucks")) {
     delta += t.parts.looseEnergy;
