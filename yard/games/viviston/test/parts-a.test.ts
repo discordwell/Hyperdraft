@@ -141,9 +141,9 @@ describe("everybodyPull", () => {
     const s = board({ hand: ["everybodyPull", "palm", "palm", "palm"], foes: [POST], crates: 3 });
     expect(end(press(s, "grab:a0:f1", "grab:a1:c0", "grab:a2:c1")).foes[0]?.hull).toBe(100 - 3);
   });
-  it("own: a hand on the same thing counts three times", () => {
+  it("own: a hand on the same thing counts for more", () => {
     const s = board({ hand: ["everybodyPull+own", "palm", "palm"], foes: [POST], crates: 3 });
-    expect(end(press(s, "grab:a0:f1", "grab:a1:f1", "grab:a2:c1")).foes[0]?.hull).toBe(100 - 3 - (1 + 3 + 1));
+    expect(end(press(s, "grab:a0:f1", "grab:a1:f1", "grab:a2:c1")).foes[0]?.hull).toBe(100 - 3 - (1 + 2 + 1));
   });
   it("metal: what lies in her bays pulls instead, a wreck more than a container, and nothing that a hand holds", () => {
     const power = (s: State): number => ask(s).power(s.arms[0]!), s = board({ hand: ["everybodyPull+metal", "palm"], foes: [POST], crates: 5, things: [{ kind: "wreck", n: 5, in: "a1" }] });
@@ -424,7 +424,7 @@ describe("greenThumb", () => {
 describe("a part that has grown both ways does what it does once, bent by both", () => {
   it("Everybody Pull, Whip, Hug", () => {
     const pull = board({ hand: ["everybodyPull+both:1", "palm", "palm"], foes: [POST], crates: 5 });
-    expect(end(press(pull, "grab:a0:f1", "grab:a1:f1", "grab:a2:c0")).foes[0]?.hull).toBe(100 - 3 - (1 + 3 + 1 + 2));
+    expect(end(press(pull, "grab:a0:f1", "grab:a1:f1", "grab:a2:c0")).foes[0]?.hull).toBe(100 - 3 - (1 + 2 + 1 + 2));
     const whip = press(board({ hand: ["whip+both:2", "palm"], foes: [{ hull: 100, pull: 6 }], crates: 2 }), "grab:a0:c0", "grab:a1:c1", "drop:a1", "drop:a0");
     expect([whip.foes[0]?.hull, whip.foes[0]?.pull]).toEqual([95, 4]);
     const hug = end(press(board({ hand: ["hug+both:3"], foes: [shoots(2, 9, 4)] }), "grab:a0:f1"));

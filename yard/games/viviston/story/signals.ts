@@ -102,7 +102,7 @@ export const SIGNALS = {
     says: ["Our crew is worn out.", "Half of them want to stop, and half want to press on."],
     choices: [
       { id: "talk", label: "Stop for a day and sleep", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "rested" }] },
-      { id: "leave", label: "Let some go home; they leave their food", price: [{ v: "home" }], gain: [{ v: "containers", n: 2 }] },
+      { id: "leave", label: "Let some go home; they leave their food", price: [{ v: "home" }], /* whoever goes is the worst of the deck, so it is hardly a price (asked for so, 2026-12-23) */ gain: [{ v: "containers", n: 1 }] },
       { id: "on", label: "Press on all night and save two days", price: [{ v: "next", how: "tired" }], gain: [{ v: "lights", n: 2 }] },
     ],
   },
@@ -142,7 +142,7 @@ export const SIGNALS = {
     says: ["The Fair Exchange was grown like us.", "Sixty of her three hundred people are left, too few to work her heart."],
     choices: [
       { id: "sixty", label: "Take in all sixty, and their blood", price: [{ v: "racks", n: -2 }], gain: [{ v: "bloodMax", n: 16 }, { v: "heal", n: 16 }] },
-      { id: "lend", label: "Swap one of our arms for hers", price: [{ v: "home" }], gain: [{ v: "parts", family: "grown", rarity: "rare" }] },
+      { id: "lend", label: "Swap one of our arms for hers", price: [{ v: "home" }, { v: "pay", n: 2 }], gain: [{ v: "parts", family: "grown", rarity: "rare" }] },
       { id: "pump", label: "Pump her heart all night for dock news", price: [{ v: "next", how: "tired" }], gain: [{ v: "know", what: "ports" }] },
     ],
   },

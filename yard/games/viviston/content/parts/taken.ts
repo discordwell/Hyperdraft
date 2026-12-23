@@ -164,34 +164,27 @@ export const doorstop = part({
   metal: { name: "Sealed Off", grip: 4, n: { dry: 1 }, text: "A wound behind it does not bleed." },
 });
 
+/** One blow a turn is all it takes: grip alone is no price, for a tired hand goes and a fresh one comes (asked for so, 2026-12-23). Of two on one thing, the first pays. */
+const plated = (c: C, a: Hand, h: Hit): boolean => {
+  if (passes(h) || (h.loss === 0 && h.through === 0) || a.memo["plated"] === c.s.turn) return false;
+  c.memo(a, "plated", c.s.turn);
+  h.loss = h.through = 0;
+  return true;
+};
 export const frontDoor = part({
   id: "frontDoor", name: "Ram Plate", family: "taken", rarity: "common", looks: "plate", grip: 3, places: 1, n: { cost: 1 },
-  text: "A blow on a ship, container, wreck or missile it holds costs this hand {cost} grip, and harms nothing else.",
-  job: "counts blows, not how hard they are",
-  on: {
-    stop: (c, a, n, h) => {
-      // Of two Doors on one thing, the first pays.
-      if (passes(h) || (h.loss === 0 && h.through === 0)) return;
-      h.loss = h.through = 0;
-      c.grip(a, -n.cost);
-    },
-  },
+  text: "The first blow each turn on a ship, container, wreck or missile it holds costs this hand {cost} grip, and harms nothing else.",
+  job: "stops one blow, however hard",
+  on: { stop: (c, a, n, h) => { if (plated(c, a, h)) c.grip(a, -n.cost); } },
   own: {
     name: "Thicker Plate", grip: 4, text: "A blow smaller than its grip takes no grip.",
-    on: {
-      stop: (c, a, n, h) => {
-        if (passes(h) || (h.loss === 0 && h.through === 0)) return;
-        h.loss = h.through = 0;
-        if (h.n >= c.power(a)) c.grip(a, -n.cost);
-      },
-    },
+    on: { stop: (c, a, n, h) => { if (plated(c, a, h) && h.n >= c.power(a)) c.grip(a, -n.cost); } },
   },
   metal: {
     name: "Shared Load", grip: 4, text: "If other hands are on it, the strongest of them loses that grip instead.",
     on: {
       stop: (c, a, n, h) => {
-        if (passes(h) || (h.loss === 0 && h.through === 0)) return;
-        h.loss = h.through = 0;
+        if (!plated(c, a, h)) return;
         const pays = c.holders(h.id).filter((b) => b.id !== a.id).reduce<Hand | undefined>((p, q) => (p !== undefined && p.grip >= q.grip ? p : q), undefined);
         c.grip(pays ?? a, -n.cost);
       },
