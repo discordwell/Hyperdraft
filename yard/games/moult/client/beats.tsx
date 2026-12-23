@@ -21,7 +21,7 @@ import { CAST, OVER, STAGGERS_MS } from "./stage/company.ts";
 import { waits } from "./stage/scene.ts";
 import { SUIT } from "./stage/suit.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
-import { SLEEPS, TAKES_MS, UPGRADE_MS, WALK_MS } from "./pages/times.ts";
+import { CUTS, SLEEPS, TAKES_MS, UPGRADE_MS, WALK_MS } from "./pages/times.ts";
 import { tradeMs } from "./pages/trade.ts";
 
 /** After the cut to its page (300) a fight waits till they have walked on; then her paint climbs, and then the hand is dealt. */
@@ -293,6 +293,8 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
     // One she works on herself is seen being written anew (pages/rewrite.tsx).
     case "cardUpgraded":
       return at.level === "off" || at.before?.screen.view !== "study" ? [] : [{ beat: "hold", ms: UPGRADE_MS, press: "ends" }];
+    case "cardRemoved":
+      return at.level === "off" || at.before?.screen.view !== "fence" ? [] : [{ beat: "hold", ms: CUTS.cut + CUTS.falls, press: "ends" }];
     case "encounterStarted":
     case "encounterEnded":
     case "day":

@@ -15,7 +15,8 @@ import { MOULT, viewOf } from "./view.ts";
 import type { Shape } from "../engine.tsx";
 import { HUSK, beastOf } from "../stage/beasts.ts";
 import { fromAbove } from "../stage/reach.ts";
-import { COIN, DEALS, TAKES_MS, TRADES, UPGRADES, WALK_MS, WALK_STEPS } from "../pages/times.ts";
+import { COIN, CUTS, DEALS, TAKES_MS, TRADES, UPGRADES, WALK_MS, WALK_STEPS } from "../pages/times.ts";
+import { isCut, sideMs } from "../pages/more.ts";
 import type { CameAt, Told } from "../../mechanics/road.ts";
 import type { Fall, Foe } from "./foes.ts";
 import { FALLS, GREAT, STUFF, foeOf } from "./foes.ts";
@@ -307,6 +308,8 @@ const deals = (at: At): Ask[] => {
 
 /** What she takes off a page is seen to go where it is kept (pages/goes.tsx, beats.tsx `TAKES_MS`), and is heard there. */
 const kept = (within: Within, at: At): boolean => at.level !== "off" && ["fence", "reward"].includes(within[0]?.block ?? "") && fightOf(at.before) === null;
+/** The knife through a card (pages/cut.ts), and the leaf that falls. */
+const cutOff = (after: number): Ask[] => [{ sound: "card.gone", after }, { sound: "card.drop", after: after + CUTS.cut + 40, gain: 5 }];
 /**
  * An answer at an event is seen being paid (pages/trade.ts), and each thing of it is heard as it is there: `into` ms into its
  * sound. What falls and is gone is heard as it falls.
@@ -331,6 +334,7 @@ const TRADED: Readonly<Record<Exclude<Told["glyph"], "gold">, { readonly pays: T
 /** What her answer just did, while its page is still held; null anywhere else. */
 const tradeIn = (day: Block<GameEvent> | null, at: At): CameAt | null => (day?.label !== "mech" || at.level === "off" || died(at) ? null : ((at.obs as { readonly came?: CameAt | null } | null)?.came ?? null));
 function traded({ pays, gets }: CameAt): Ask[] {
+  const paid = sideMs({ pays }, "pays");
   const one = (x: Told, side: "pays" | "gets", there: number): Ask[] => {
     if (x.glyph === "gold") {
       const n = x.n ?? 0, sound = side === "pays" ? "gold.paid" : "gold.coin";
@@ -339,10 +343,10 @@ function traded({ pays, gets }: CameAt): Ask[] {
     // There was nothing of the kind to take or give.
     if (["upgrade", "remove", "card", "relic", "jar"].includes(x.glyph) && x.card === undefined && x.cards === undefined && x.relic === undefined && x.jar === undefined) return [];
     // A card that is no good goes into her deck, whichever side it stands on.
+    if (isCut(x, side === "pays")) return cutOff(side === "pays" ? 0 : paid);
     const { sound, into = 0, rate = 1, gain = 0 }: Traded = x.glyph === "card" && x.card !== undefined && isJunk(x.card.id) ? { sound: "card.bad", into: 148 } : TRADED[x.glyph][side];
     return [{ sound, after: Math.max(0, Math.round(there - into / rate)), rate, gain }];
   };
-  const paid = pays.length > 0 ? TRADES.pays : 0;
   return [...pays.flatMap((x) => one(x, "pays", TRADES.pays)), ...gets.flatMap((x) => one(x, "gets", paid + TRADES.gets))];
 }
 /** At a rest: what a night does, up to the next day. */
@@ -411,7 +415,7 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     }
     case "favor": return e.how === "owed" ? [{ sound: "jar.kept", after: kept(within, at) ? TAKES_MS.goes : 0 }] : e.how === "used" ? [{ sound: "jar.opens" }] : [];
     case "cardUpgraded": return [{ sound: "card.better" }];
-    case "cardRemoved": return fightOf(at.before) === null ? [{ sound: "card.gone" }] : [];
+    case "cardRemoved": return at.before?.screen.view === "fence" ? cutOff(0) : fightOf(at.before) === null ? [{ sound: "card.gone" }] : [];
     case "relic": return atOyster(at.before) ? [{ sound: "oyster.shuts" }] : [{ sound: "relic", after: kept(within, at) ? TAKES_MS.goes - 170 : 0 }];
     case "gold": return overHim(at) ? [] : coins(e.delta, inside(within, "encounterEnd") !== null);
     case "mech": return own(e, within, at);

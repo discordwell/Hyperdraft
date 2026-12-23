@@ -70,7 +70,12 @@ export function MoultControl(props: { readonly view: MoultView; readonly enc: En
       <ActionButton actionKey={MOULT_KEY} reason={why} tip={tip} control="moult" onPressed={off} style={{ width: "100%", height: phone ? 60 : 66, padding: "3px 10px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, textTransform: "none" }}>
         <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.1, textAlign: "left" }}>
           <span className="display" style={{ fontSize: "var(--fs-xl)" }}>Moult</span>
-          <span style={{ fontSize: phone && why !== undefined ? 14 : "var(--fs-sm)" }}>{why ?? <><span className={props.hardens ? "m-pays" : undefined} style={{ display: "inline-block" }}>{pays}</span> Might</>}</span>
+          {why !== undefined ? <span style={{ fontSize: phone ? 14 : "var(--fs-sm)" }}>{why}</span> : (
+            <span aria-label={`${pays} Might`} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 26, lineHeight: 1 }}>
+              <Glyph name="grit" size={26} />
+              <span className={["display", ...(props.hardens ? ["m-pays"] : [])].join(" ")} style={{ display: "inline-block" }}>{pays}</span>
+            </span>
+          )}
         </span>
         {why === undefined && (
           <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-xl)" }}>

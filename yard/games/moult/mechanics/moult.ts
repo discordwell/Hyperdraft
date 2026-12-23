@@ -312,14 +312,14 @@ function splitter(es: EncSim): EffectSource {
 /** Why nothing can make her moult now, or null. */
 function whyStuck(es: EncSim, s: Fight, counts = es.enc.player.block): string | null {
   if (holdsRule(es, "riveted")) return "You have riveted it shut.";
-  if (counts === 0) return "You have no Shell to climb out of.";
+  if (counts === 0) return "No Shell on.";
   return null;
 }
 function whyNotMoult(es: EncSim, s: Fight): string | null {
   const stuck = whyStuck(es, s);
   if (stuck !== null) return stuck;
   const health = moultHealth(es, s);
-  if (health === Infinity) return "You have moulted this turn.";
+  if (health === Infinity) return "Moulted this turn.";
   if (es.run.hp <= health) return "Another moult would kill you.";
   if (es.enc.player.energy < moultCost(es)) return `A moult costs ${moultCost(es)} energy.`;
   return null;
