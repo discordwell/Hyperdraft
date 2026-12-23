@@ -52,6 +52,7 @@ export const ICONS = {
   plain: { name: 'Plain', says: 'The most common cards.' },
   uncommon: { name: 'Uncommon', says: 'Rarer than a plain card.' },
   rare: { name: 'Rare', says: 'The rarest cards.' },
+  won: { name: 'Fights won', says: 'So many fights of this run lie behind her.' },
   stop: { name: 'Stops', says: 'This stop, and the last one before whoever holds the way out.' },
   pic: { name: '', says: '' }, // a card, a part or a small foe by its own picture: its name and its sentence come with it
   none: { name: 'Nobody in reach', says: 'No loaded gun of hers has anybody before it this turn.' },

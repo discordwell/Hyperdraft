@@ -27,6 +27,7 @@ async function over(phone) {
   try {
     const page = await (await browser.newContext({ viewport: phone ? { width: 844, height: 390 } : { width: 1728, height: 934 }, hasTouch: phone, isMobile: phone, reducedMotion: 'reduce' })).newPage(), finger = phone && await page.context().newCDPSession(page); page.setDefaultTimeout(60000); page.on('pageerror', (e) => bad.push(`${name}: ${String(e.stack).slice(0, 300)}`))
     await page.goto(`${pathToFileURL(join(here, '../shadow/index.html')).href}#fight`); await page.waitForFunction(() => window.table?.state)
+    const acts = new Set()
     for (const [where, state, kind] of pages) {
       await page.evaluate(([s, kind]) => { if (kind === 'stop') window.table.road.state = s; else window.table.begin(s) }, [state, kind]); await page.waitForFunction(() => window.table.scene.still && !document.querySelector('.tb.enters'), null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(kind === 'stop' ? 900 : 300)
       const stands = () => page.evaluate(() => JSON.stringify([window.table.road?.on && window.table.road.state, window.table.state]))
@@ -40,12 +41,12 @@ async function over(phone) {
         }
         say(name, where, all.map((q) => q.id).join(' ')); if (await stands() !== was) bad.push(`${name}, ${where}: pointing at the signs has changed the game`)
       }
-      await goes(where); if (kind !== 'stop') continue
-      // and the map: one stop of each kind, and what is told of it below
+      await goes(where); if (kind !== 'stop' || acts.has(state.act)) continue; acts.add(state.act)
+      // and the map of each act once: one stop of each kind, and what is told of it below
       await page.evaluate(() => { const r = window.table.road; if (r.place) r.act('side:chart') }); await page.waitForTimeout(1200)
       const stops = await page.evaluate(() => { const got = new Set(); return [...document.querySelectorAll('.road .stop:not(.here)')].flatMap((e) => { const kind = [...e.classList].find((c) => /^(fight|captain|signal|wreck|quiet|yard|end)$/.test(c)), r = e.querySelector('.mark')?.getBoundingClientRect(); return !r?.width || got.has(kind) ? [] : (got.add(kind), [{ kind, at: [r.x + r.width / 2, r.y + r.height / 2] }]) }) })
       for (const q of stops) {
-        if (phone) await page.touchscreen.tap(...q.at); else await page.mouse.move(...q.at); await page.waitForTimeout(80)
+        if (phone) await page.touchscreen.tap(...q.at); else await page.mouse.move(...q.at); await page.waitForFunction((at) => document.elementFromPoint(...at)?.closest('.stop')?.matches('.told'), q.at, { timeout: 2500 }).catch(() => bad.push(`${name}, ${where}, the map: ${q.kind} is touched, and nothing is told of it below`))
         const lost = await page.evaluate((kind) => [...document.querySelectorAll('.road .stop.told [data-on]')].map((e) => e.dataset.on).filter((id) => !document.querySelector(`.road .tip [data-icon="${id}"]`)).map((id) => `${kind}: ${id} under the stop is not told below`), q.kind); bad.push(...lost.map((l) => `${name}, ${where}, ${l}`))
         await goes(`${where}, the map, ${q.kind}`, '.road .tip', q.at); if (phone) await page.evaluate((s) => { window.table.road.state = s; if (window.table.road.place) window.table.road.act('side:chart') }, state); else await page.mouse.move(864, 5)
       }
