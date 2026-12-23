@@ -172,6 +172,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     thing: "chains",
     pays: [{ pays: "fixed" }, { pays: "part" }],
     does: ({ s }, end) => {
+      if (end.t === "ride") return s.cards.length === 0 || s.ridden >= 3 ? null : { n: s.ridden + 1, step: true, name: "Further up", says: ["Land next, and a card comes Fixed.", "Land next, and there is a part.", "Land next for a part and a card that comes Fixed."][s.ridden]! };
       if (end.t !== "land" || s.ridden === 0) return null;
       const pays: SpotPay[] = [...(s.ridden === 2 ? [] : [{ pays: "fixed" } as const]), ...(s.ridden >= 2 ? [{ pays: "part" } as const] : [])];
       return { n: s.ridden, pays, says: s.ridden === 1 ? "One ride up: a card comes Fixed." : s.ridden === 2 ? "Two rides up: a part." : "Three rides up: a part, and a card comes Fixed." };

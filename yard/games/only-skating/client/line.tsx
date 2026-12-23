@@ -574,6 +574,8 @@ export function tookWords(took: readonly Took[], name: (uid: number) => string):
 export function afterLine(end: End, hp: number | null = null): string {
   const a = end.after;
   if (a === null) return "Their next moves are hidden, so you can't know what riding on meets.";
+  // Regression (2026-12-23, a fresh player): the sticker said "−0" of a ride that would have killed her, for what is left after Bail Money has paid.
+  if (a.bail !== undefined) return `That takes all your health. Bail Money pays all your coin, ${a.coin}, and you stand up at ${a.bail}.`;
   // An end that takes all her health ends the run, and says so (T7 r2, first-timer 8).
   if (hp !== null && a.takes >= hp && hp > 0) return `That takes ${a.takes} of your health, all you have left: you go down, and the run is over.`;
   const takes = a.takes === 0 ? "You take nothing" : `You take ${a.takes}`;
@@ -797,10 +799,11 @@ export function Sticker(props: { readonly turn: LineTurn | null; readonly open: 
   const off = quiet ? null : key === null && props.choosing === true ? "Finish choosing first, then ride or land." : key === null && props.open ? (/\bland\b/i.test(why) ? why : `${why} ${LAND_TO_END}`) : null;
   const hp = props.hp ?? null;
   const trick = props.lead === undefined || props.lead === null ? null : RIDE_TRICK(props.lead);
-  const goesDown = end?.after !== null && end?.after !== undefined && hp !== null && hp > 0 && end.after.takes >= hp ? ` ${afterLine(end, hp)}` : "";
+  const goesDown = end?.after !== null && end?.after !== undefined && hp !== null && hp > 0 && (end.after.takes >= hp || end.after.bail !== undefined) ? ` ${afterLine(end, hp)}` : "";
   const line = off ?? (end === null ? "Ends your turn." : `${end.words}${trick === null || end.words.includes(trick) ? "" : ` ${trick} covers it.`}${goesDown}`);
   const tip = useTip({ title: `${RIDE_ON}: ends your turn`, line, key: "E" });
   const takes = end?.after?.takes ?? null;
+  const bail = end?.after?.bail;
   const priced = quiet ? null : end;
   const lit = off === null && !quiet && props.ready !== false;
   const look: CSSProperties = { position: "relative", boxSizing: "border-box", width: STICKER_W, minWidth: STICKER_W, minHeight: 64, padding: "0 8px 0 24px", display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, fontSize: "var(--fs-lg)", whiteSpace: "nowrap", borderRadius: "34px 10px 10px 34px", ...(off !== null ? { background: "var(--ink)", color: "var(--hot)", border: "var(--stroke-base) dashed var(--hot)" } : lit ? { background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-base) solid var(--ink)" } : { background: "var(--game-iron)", color: "var(--paper)", border: "var(--stroke-base) solid var(--game-iron-edge)" }) };
@@ -818,7 +821,9 @@ export function Sticker(props: { readonly turn: LineTurn | null; readonly open: 
       {priced !== null && (
         <span className="display" data-ride-takes={takes ?? "unknown"} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", lineHeight: 1 }}>
           <Glyph name="health" size={15} {...(lit ? { style: ON_LIT } : {})} />
-          {takes !== null && (hp !== null && takes >= hp ? `${hp} → 0` : `−${takes}`)}
+          {takes !== null && (bail !== undefined ? `0 → ${bail}` : hp !== null && takes >= hp ? `${hp} → 0` : `−${takes}`)}
+          {/* All her coin: how much is in the hover, there is no room here. */}
+          {bail !== undefined && <Glyph name="gold" size={17} />}
           {rideBadges(priced).map((g) => (
             <Glyph key={g} name={g} size={17} />
           ))}

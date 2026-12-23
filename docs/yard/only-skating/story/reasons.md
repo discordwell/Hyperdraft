@@ -26,6 +26,10 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 - **The Colonel's parts** are Wheels's best stock, out of the strongbox: the regiment took her shop for its back pay.
 - **The Cook's parts** are off the boards of skaters who went into his pot.
 - **The lord's parts** are out of his cases, and were skated before he had them.
+- **The Velvet Rope** was round the stair at Acquired. The stair is eaten, so there is nothing left for it to be round, and whoever sees one
+  still stands back from it.
+- **What a place pays** is the place's own: what was in the pots, on the shelves, in a pocket. Why each of them is there is under *Why* in
+  `../spots.md`.
 - **A Stash** is a hole in a wall that another skater has used: one thing out of it, and the rest stays for the next.
 - **The Shop** is Wheels's cart, with what the Levy left her. She sells to anybody with coin, soldiers, brutes and the lord's guests
   alike, which is why none of them has robbed the cart, and why it is always a little ahead on the road.
@@ -73,6 +77,25 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 - **The Bailiffs** come where there is a debt. The ones who wait here with no debt of hers have come early.
 - **The act ends in the pool** because it is what she came for. She has won when she has skated it with him in it: a mark is on it now, and
   he hangs a rope round the mark.
+
+### Where each fight of the dome is, and why it is like that
+
+- **The museum of plinths:** he buys faster than things arrive, so one plinth is roped off for what is on its way. At night one lamp is left
+  on, over the bag somebody handed in.
+- **The cart in the empty pool:** the Mummers play where he puts them, and he had a pool to spare; the guests sit along its edge. The
+  second time the scenery is up the wrong way round, because they have changed the play and not the paint.
+- **The white ledges:** bought new, to be looked at. Hers is the first scratch, so it gets a frame.
+- **The dial:** the shadow is there before the man is, which is what the Forewarned come to look at.
+- **The ditch:** the best known drain in the city, so he had it sawn out whole, with the street still on it.
+- **The curtain with the eye:** someone behind it counts the house, and the house is one man.
+- **The gold frame:** it is for her. When it comes back it has been sold, and is half in its crate.
+- **The wall of letters:** nobody he owns is given any post, and nobody has thrown it away.
+- **The queue:** everyone who ever asked for something back stands in it.
+- **The long table:** supper is for those who were asked, and what they were asked to see is not finished, so it stays under its cloth.
+- **The hand and the sword:** the statue of the Oathless and their oath. It let go before they did.
+- **The empty room:** the Bailiffs took what was owed, and the wallpaper shows what it was.
+- **The Stairs of Old:** he has them under glass. The wall beside them has every name on it, because each of them cut his own.
+- **The pool:** he is filling it in, so that nobody skates it after her.
 
 ## Act 4, the park under the sheet
 

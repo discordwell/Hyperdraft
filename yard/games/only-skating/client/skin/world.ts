@@ -980,7 +980,7 @@ const hourOf=(spot:SpotId):Hour => HOURS[spotOf(spot).hour] ?? PLAIN;
 function spotWorld(spot:SpotId, set:SpotSet, backdrop:string, step:Step) {
   const beyond=step==='beyond', front=backdrop.includes('front'), inside=backdrop.includes('dome');
   const hour=hourOf(spot), stand=SET[spot], clock={value:0};
-  const scene=new T.Group(), root=group(scene), map=horizon(front,inside,false,false,beyond);
+  const scene=new T.Group(), root=group(scene), map=horizon(front,inside,false,false,beyond,hour.flares===false);
   const sky=new T.ShaderMaterial({
     uniforms:{clouds:{value:map},hour:{value:new T.Vector3(...hour.sky)}}, vertexShader:screenVertex,
     fragmentShader:'varying vec2 st;uniform sampler2D clouds;uniform vec3 hour;void main(){gl_FragColor=vec4(texture2D(clouds,st).rgb*hour,1.);}'
@@ -990,11 +990,11 @@ function spotWorld(spot:SpotId, set:SpotSet, backdrop:string, step:Step) {
   if(front) { frontLine(far,false); batteries(layer(far,-18),beyond); }
   else if(inside) pool(far,beyond,false);
   else city(far,false,beyond,true,false);
-  for(const name of set.skyline?.without ?? []) far.getObjectByName(name)?.removeFromParent();
+  for(const name of set.skyline?.without ?? []) for(let o=far.getObjectByName(name);o;o=far.getObjectByName(name)) o.removeFromParent();
   // Moved as the eye would move it: what is further off goes further, so it all goes as far across the picture.
   const [across,up]=set.skyline?.at ?? [0,0];
   for(const l of far.children) { l.position.x+=across*l.scale.y; l.position.y+=up*l.scale.y; }
-  const ships=front ? dropShips(scene,false,true) : undefined;
+  const ships=front && !set.skyline?.without?.includes('future:drop-ship') ? dropShips(scene,false,true) : undefined;
   if(set.ground==='street') floor(scene,map,front,inside,!front&&!inside,beyond,false);
   else if(set.ground==='smoke') scene.add(smokeSea(soot(),clock,hour.sky));
   if(hour.falls!=='nothing') fallout(scene,clock,beyond,hour.falls);

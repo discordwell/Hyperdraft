@@ -420,10 +420,6 @@ export function marksOf(key: string): readonly string[] {
 /**
  * The case a fight makes: won by clearing the room (no step), named as the story names its scene, at its spot (the
  * line's `mech.line`, `spotOf`), with its marks; its way in, the scene's first line where it is words (LN548).
- *
- * The scene's optional trick is not placed (LN548's second half): core's optional step fills by its own symbols spent at
- * a turn's end, which this game's line never spends, so a step placed now would stand on the screen and never fill.
- * Each waits for the line to fill a case's optional step at a landing (named in this unit's result).
  */
 export function caseDefOf(key: string, room: readonly FoeKey[], more: Partial<CaseDef> = {}): CaseDef {
   const f = FIGHTS[key];
