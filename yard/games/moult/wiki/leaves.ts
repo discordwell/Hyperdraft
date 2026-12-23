@@ -206,15 +206,15 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   ],
   lord_left: [
     "The hooks this louse has for feet were made for holding on, and he has held on to the King’s left seam since before most of the court was born. He pours vinegar into it. Some of that will be for you, and takes the plate off your back.",
-    "He strikes hardest on the day the King scratches, and the leg comes down on whoever struck hardest. Hold your hand that day and let him have it.",
+    "On the day the King scratches he only pours, so the leg is not for him unless you moult and he comes for you. The day after it he strikes his hardest, and so does his neighbour on the right. Dress for that one.",
   ],
   lord_right: [
     "This louse is a small body slung between two swollen lobes, each larger than itself. The Lord of the Right Seam is the busiest of the three. He hooks at you every day, two at a time, and never stops for a drink.",
-    "He does not stop for anything else either, so a moult will not bring him down on you. He has a great blow too, and keeps it for the day the King scratches.",
+    "He does not stop for anything else either, so a moult will not bring him down on you. He has a great blow too, and keeps it for the day after the King has scratched.",
   ],
   lord_nape: [
     "An animal that cleans itself cannot clean the back of its own neck so well as the rest, and the best lodgings are there. This lord does little but drink, and it mends him.",
-    "He is left till last because he hits so lightly, and by then he is quite well. Kill him in one go, or moult while he is at his dinner: he will leave it and come for you, but he mends nothing that day.",
+    "He is left till last because he hits so lightly, and by then he is quite well. Mostly it is he who has the King’s leg come down on him, and until it has come down once you will not finish him. After that, kill him in one go, or moult while he is at his dinner: he will leave it and come for you, but he mends nothing that day.",
   ],
   kings_leg: [
     "Shrimps and crayfish keep a leg for cleaning, with a brush or a little claw at the end of it, and go over their own backs. The King has one as thick as an oak. It cannot be hurt.",
@@ -250,7 +250,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   ],
   lord_claw: [
     "The crusher is the heaviest limb a lobster has. This lord has the King’s, empty, on a lever. It takes him one day to lift it and the next to let it fall, and he has never been asked to do anything else.",
-    "Once it is up it comes down, even if the rest of the suit is on its knees. Only killing him prevents it. Do that while it is in the air, or be well covered.",
+    "Once it is up it comes down, even if the rest of the suit is on its knees, and nobody finishes him before it has come down once. Be well covered for that one. When it goes up again, kill him while it is in the air.",
   ],
   lord_legs: [
     "A lobster walks on eight legs and does not think about it. The lord at the legs has to think about each, and tramples a great deal. He never has a quiet day.",
@@ -299,8 +299,8 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
     "Now he has to be broken out of that as well, and the one he was running for is still waiting for him. Put an old shell to some use, or do not moult where he can reach it.",
   ],
   loy_open: [
-    "A hermit crab between two shells is never out for longer than it can help. Loy has nothing on. The shell he fell out of comes down on you that day, but he does not strike, and he does not care who moults.",
-    "Whatever you do to him here is done already to the shell he is running for, down to a quarter of it. Hit him as hard as you can. Leave no shell of your own lying, because he takes that first and has the boathook out the same day.",
+    "A hermit crab between two shells is never out for longer than it can help. Loy has nothing on. The shell he fell out of comes down on you that day, but he does not strike.",
+    "Whatever you do to him here is done already to the shell he is running for, down to a quarter of it. Hit him as hard as you can. Leave no shell of your own lying, and do not moult in front of him, because he takes yours first and has the boathook out the same day.",
   ],
   loy: [
     "A small man of forty-odd in a shirt, with a gauntlet on his left hand. He was born without plate, as some people are, and carried a knight’s armour for a living until he put it on.",

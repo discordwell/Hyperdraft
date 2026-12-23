@@ -39,7 +39,7 @@ export function climbWords(v: MoultView, { then, hit }: Climb): string {
   if (v.moult.why !== null) return v.moult.why;
   const cord = v.moult.cord ?? 0, taken = v.moult.taken ?? 0, foes = then?.enemies ?? [], turned = foes.filter((e) => v.moult.smells.includes(e.uid));
   // Who strikes her for it at once has smelt it. One she had fed comes as well, and its move with it (a player lost a limb and 7 health to it, 2026-12-23).
-  const eats = turned.filter((e) => v.busy.includes(e.uid)), comes = turned.filter((e) => !eats.includes(e) && e.name !== hit?.by);
+  const eats = turned.filter((e) => v.busy.includes(e.uid)), cast = turned.filter((e) => (e.traits ?? []).some((t) => t.id === "toCast")), comes = turned.filter((e) => !eats.includes(e) && !cast.includes(e) && e.name !== hit?.by);
   // Which of a row they are is framed over their heads.
   const smell = comes.length === 1 ? `${comes[0]!.name} smells it.` : `${comes.length < foes.length ? comes.length : comes.length === 2 ? "Both" : "All"} of them smell it.`;
   return [
@@ -49,6 +49,7 @@ export function climbWords(v: MoultView, { then, hit }: Climb): string {
     cord > 0 && `${cord} of it is the Trophy Cord's.`,
     taken > 0 && `The other ${taken} Might goes to them.`,
     comes.length > 0 && smell,
+    ...cast.map((e) => `${e.name} comes for your cast.`),
     ...[...new Set(eats.map((e) => e.name))].map((n) => `${eats.filter((e) => e.name === n).length > 1 ? "Each " : ""}${n} smells it, stops eating and comes.`),
     hit !== undefined && `${hit.by} hits you for ${hit.n} at once.`,
     // A moult is no card, and leaves her bare under the Thumb-splitter's arm: that is said before the press (2026-12-23).

@@ -1,11 +1,11 @@
 // The rules of Act 3's beasts, the King's court.
 
 import type { EnemyState, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { actionId, addBlock, applyStatus, changeStacks, dealHit, defOf, defeatEnemies, enemyByUid, healEnemy, loseBlock, loseHp, moveEnemy, pushEffect, showMove } from "../../../../packages/core/src/index.ts";
+import { actionId, addBlock, applyStatus, caseDef, changeStacks, dealHit, defOf, defeatEnemies, enemyByUid, enemyDef, healEnemy, loseBlock, loseHp, moveEnemy, pushEffect, showMove } from "../../../../packages/core/src/index.ts";
 import { MOULT } from "../kinds.ts";
 import { LUNGE } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { PAST, PLAYER, SELF, STAYS_DRAWN, breaksBy, cardName, comeIn, comesNext, isRest, mends, nameOf, nextBlow, pick, plates, quarterOf, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
+import { PAST, PLAYER, SELF, STAYS_DRAWN, breaksBy, cardName, comeIn, comesNext, isRest, mends, nameOf, nextBlow, notBelow, pick, plates, quarterOf, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
 
 /** On the hit that comes from the guards, for an order she broke. */
 export const GUARDS = "guards";
@@ -44,10 +44,16 @@ export type KingRule =
   /** Its next size, and the shell it leaves standing. */
   | { readonly is: "climbsOut"; readonly into: string | null; readonly leaves: string | null }
   | { readonly is: "empty" }
-  /** `but`: moves of its that are no blow. */
-  | { readonly is: "strikesFirst"; readonly but?: readonly string[] }
+  | StrikesFirst
   | { readonly is: "suit"; readonly shell: number }
   | { readonly is: "levers"; readonly n: number; readonly grows: Readonly<Record<string, number>>; /** Its lever draws a blow back. */ readonly draws?: true };
+
+/**
+ * No hit takes it below a quarter before it has done something, and `deed` says what: any move of its but those that are no blow
+ * (`but`), or one of these (`till`), which may be another foe's (`by`). `last`: of several of its kind only the one that is left.
+ * `whom`: what it is called, where its signs stand on another's plate.
+ */
+type StrikesFirst = { readonly is: "strikesFirst"; readonly name?: string; readonly deed?: string; readonly whom?: string; readonly but?: readonly string[]; readonly till?: readonly string[]; readonly by?: string; readonly last?: true };
 
 /** A Courser that looks and sees her with too little on, as her turn stands now. */
 const sees = (a: At, r: { readonly on: string; readonly under: number }): boolean => shows(a.e) === r.on && !a.mine.flat && a.es.enc.player.block < r.under;
@@ -78,6 +84,8 @@ function worstHurt(a: At): EnemyUid | null {
   const [first] = a.es.enc.enemies.filter((e) => e.uid !== a.e.uid).map((e) => ({ uid: e.uid, n: e.maxHp - e.hp })).sort((x, y) => y.n - x.n);
   return first === undefined || first.n <= a.es.run.maxHp - a.es.run.hp ? null : first.uid;
 }
+
+const LOYS = "Loy has had a turn in it";
 
 const ORDERS = [
   { name: "Nobody strikes", by: "Play an attack" },
@@ -125,6 +133,19 @@ function fastens(a: At): void {
   if (yourTurn(a.es)) a.show();
 }
 
+/** It has done what it cannot fall before; or its turn for that is past, for she fed it or kept it back, and nothing holds it any longer. */
+function hasShown(a: At, r: StrikesFirst): boolean {
+  if (r.till === undefined) return hasStruck(a, r);
+  if (r.last === true && caseDef(a.es.game.content, a.es.enc.caseId).enemies.filter((e) => e.enemy === a.e.enemy).length < 2) return true;
+  const by = r.by === undefined ? a.e : a.es.enc.enemies.find((e) => (e.enemy as string) === r.by);
+  if (by === undefined) return true;
+  const { opener, then } = enemyDef(a.es.game.content, by.enemy).pattern, order: readonly string[] = [...opener, ...(then.kind === "cycle" ? then.order : [])], own = a.s.beasts.foes[by.uid];
+  // The leg may come down on the very one that waits for it.
+  return r.till.some((move) => (own?.made[move] ?? 0) > 0) || (r.by !== undefined && own?.moving === true && r.till.includes(shows(by) ?? "")) || by.cursor.taken - 1 > Math.max(...r.till.map((move) => order.indexOf(move)));
+}
+/** It is held at a quarter now. Of two of a kind the first to fall is not, nor the other if she had it lower before. */
+const isHeld = (a: At, r: StrikesFirst): boolean => !hasShown(a, r) && !(r.last === true && (others(a, a.e.enemy).length > 0 || a.e.hp < quarterOf(a.e)));
+
 /** The Vinegaroon's tail is up: it drips on her as the turn ends. 2026-12-23: turn 1 was hers to put on Shell in, for twice the Might on turn 2. */
 const threatens = (a: At, r: { readonly on: string }): boolean => shows(a.e) === r.on && !a.s.wet && a.e.hp > 0;
 
@@ -144,7 +165,6 @@ function goesOff(a: At, r: { readonly on: string; readonly n: number }): void {
 }
 
 /** What no hit takes it below, as a mark of its own. */
-const notBelow = (a: At, says: string) => ({ id: "keeps", name: "Not below", n: quarterOf(a.e), says }) as const;
 
 /** The shells the Dowager has left standing. */
 const empties = (a: At): readonly EnemyState[] => a.es.enc.enemies.filter((e) => (e.enemy as string).startsWith("dowager_empty"));
@@ -438,10 +458,14 @@ export const KING: Table<KingRule> = {
   // 2026-12-23, the lead: the great hands dealt 450 to 740 in a turn, and Loy never struck. And his middle shells broke to one card before
   // he had had a turn in them: so she knows a turn before what each strikes with, and in the open she hurts it or dresses for that.
   strikesFirst: {
-    words: { name: "Strikes before it breaks", says: () => "Until Loy has had a turn in it, no hit takes it below a quarter." },
-    floor: (a, r) => (hasStruck(a, r) ? null : quarterOf(a.e)),
-    over: hasStruck,
-    marks: (a, r) => (hasStruck(a, r) ? [] : [notBelow(a, `That is ${quarterOf(a.e)}, until Loy has had a turn in it.${r.but === undefined ? "" : " The last shell coming down on you is not one."}`)]),
+    words: {
+      name: ({ name }) => name ?? "Strikes before it breaks",
+      says: ({ deed = LOYS, whom = "it", last }) => `${last === true ? `Once the other is dead: until ${deed}` : `Until ${deed}`}, no hit takes ${whom} below a quarter.`,
+      more: ({ till, last }) => (till === undefined ? "" : `${last === true ? "Only where two of them come together, and only if you had it no lower before the other died. " : ""}If you keep it from that, it can fall as soon as that turn is over.`),
+    },
+    floor: (a, r) => (isHeld(a, r) ? quarterOf(a.e) : null),
+    over: hasShown,
+    marks: (a, r) => (isHeld(a, r) ? [notBelow(a, `That is ${quarterOf(a.e)}${r.deed === undefined ? `, until ${LOYS}` : ""}.${r.but === undefined ? "" : " The last shell coming down on you is not one."}`)] : []),
   },
   empty: { words: { name: "Empty", says: () => "There is nobody in it. While it stands you cannot reach what is behind it." }, bars: () => true },
   suit: {

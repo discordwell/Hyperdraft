@@ -28,7 +28,7 @@ export type WoodRule =
   | { readonly is: "throws" }
   | { readonly is: "rasps"; readonly on: string }
   | { readonly is: "lid"; readonly shell: number; readonly heals: number; readonly then: string }
-  | { readonly is: "limbs"; readonly drop: number };
+  | { readonly is: "limbs" };
 
 const has = (a: At, e: At["e"], is: WoodRule["is"]): boolean => {
   const data = enemyDef(a.es.game.content, e.enemy).mech?.[MOULT] as unknown as { readonly rules: readonly { readonly is: string }[] } | undefined;
