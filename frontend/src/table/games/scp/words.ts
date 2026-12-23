@@ -182,7 +182,7 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
       const turned = [...before].reverse().find((x) => UNTIL.includes(x.what));
       if (turned && (turned.what === 'open' || turned.what === 'lock') && known(after.cards[turned.card as string])) return null; // shown with what burned them
       return {
-        kind: 'burn', cards, n, set: without(board, cards),
+        kind: 'burn', cards, n, lasts: cards.length ? 1.6 : 1, set: without(board, cards),
         says: cards.length ? `Burned: ${cards.map(name).join(', ')}` : 'There is no card left to burn',
       };
     }
