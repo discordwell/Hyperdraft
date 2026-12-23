@@ -495,7 +495,7 @@ export function Water(props: Props) {
       {/* The foes: what a card is dropped or pressed on, and what is read of them. */}
       {b.hunter !== null && <HunterAnchor {...asks} pin={pin(`fig:${b.hunter.fig}`)} />}
       {b.kin.map((x) => (
-        <KinAnchor key={x.uid} {...asks} kin={x} pin={pin(`fig:${x.fig}`)} name={(id) => names.get(id) ?? "a follower"} />
+        <KinAnchor key={x.uid} {...asks} kin={x} pin={pin(`fig:${x.fig}`)} name={(id) => names.get(id) ?? `a ${b.ghosts.find((g) => g.id === id)?.name ?? "follower"} that joins first`} />
       ))}
 
       {/* Her fish. */}

@@ -200,9 +200,6 @@ export type BiteView = { readonly foe: number; readonly follower: number; readon
  */
 export type EatView = { readonly foe: number; readonly name: string; readonly n: number; readonly body: Body | null; readonly growth: number; readonly kept: boolean };
 
-/** A kin's block with the names the text game says it by. */
-export type BlockView = KinBlock & { readonly kinName: string; readonly strikerName: string };
-
 /** One of hers in Auntie Glim's mouth, by its id, with whoever is aboard it counted in. `stays`: it was there before the fight, and does not come out with the others. */
 export type MouthView = { readonly id: number; readonly kind: string; readonly name: string; readonly body: Body; readonly stays: boolean };
 
@@ -274,7 +271,7 @@ export type FallView = {
   /** The kin still to come, by the turn they come on. `every`: one that comes every turn, of which the next few are here. */
   readonly arrivals: readonly { readonly turn: number; readonly kin: readonly string[]; readonly every?: true }[];
   readonly strikes: readonly StrikeView[];
-  readonly blocks: readonly BlockView[];
+  readonly blocks: readonly KinBlock[];
   /** The keepsake for which nothing blocks those told to strike, by name; null where kin may. */
   readonly unblocked: string | null;
   readonly eats: readonly EatView[];
@@ -622,10 +619,6 @@ export function fallView(es: EncSim, s: FallState): FallView {
   const { proposed, orders } = shownOrders(es, s);
   const followers = [...s.followers].sort((a, b) => a.joined - b.joined).map((f, i) => followerView(es, s, f, i, perRow, orders));
   const met = kinBlocks(es, s, orders);
-  const kinName = (uid: number): string => {
-    const e = enemyByUid(es, uid as EnemyUid);
-    return e === null ? "A kin" : enemyDef(game.content, e.enemy).name;
-  };
   const named = (uid: number): string => {
     const inst = es.run.deck[uid as CardUid];
     return inst === undefined ? `card #${uid}` : (game.content.cards[inst.card]?.name ?? inst.card);
@@ -662,7 +655,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     arrivals: arrivalsOf(es, s),
     strikes: strikes.map((x) => ({ ref: x.ref, foe: Number(x.foe), says: strikeName(x.ref, es), n: x.hidden === true ? null : x.amount, flags: x.flags as readonly HitFlag[], guards: followers.filter((f) => f.guards === x.ref).map((f) => f.id) })),
     unblocked: crowd !== undefined && striking >= crowd.n! ? (game.content.relics[relicId(idOf(crowd.key))]?.name ?? null) : null,
-    blocks: met.map((b): BlockView => ({ ...b, kinName: kinName(b.kin), strikerName: followers.find((f) => f.id === b.striker)?.name ?? "a follower" })),
+    blocks: met,
     eats: end?.eats ?? [],
     fallAfter: end === null || end.eats.length === 0 ? null : end.left,
     reaches: end?.reaches ?? null,
@@ -793,9 +786,9 @@ function bossSaid(v: FallView, named: (ids: readonly number[]) => string): strin
   ];
 }
 
-/** `passes`: why it steps in front of nobody though it could, where some are told to strike. */
-function kinLine(k: KinView, mine: ReadonlyMap<number, string>, passes: string): string {
-  const can = k.dazzled ? "Dazzled, does nothing" : k.tapped ? "tapped, cannot block" : !k.canBlock ? "has blocked this turn" : k.blocks === null ? `can block${passes}` : `will block ${mine.get(k.blocks.striker) ?? "a follower"} ${k.blocks.striker}: ${BLOCK_WHY[k.blocks.why]}`;
+/** `striker`: whom it blocks, by name. `passes`: why it steps in front of nobody though it could, where some are told to strike. */
+function kinLine(k: KinView, striker: (id: number) => string, passes: string): string {
+  const can = k.dazzled ? "Dazzled, does nothing" : k.tapped ? "tapped, cannot block" : !k.canBlock ? "has blocked this turn" : k.blocks === null ? `can block${passes}` : `will block ${striker(k.blocks.striker)}: ${BLOCK_WHY[k.blocks.why]}`;
   const marks = [k.damage > 0 ? `${k.damage} damage` : "", k.growth > 0 ? `grown ${k.growth}` : "", k.stung > 0 ? `Stung ${k.stung}` : "", k.shell > 0 ? `each hit on it is ${k.shell} smaller` : "", k.threads > 0 ? `what it hits, or what hits it, is Stung ${k.threads}` : ""].filter((x) => x !== "");
   return `  ${k.name} ${k.uid}, ${bodyWord(k.plate)}: ${[can, ...marks].join("; ")}.`;
 }
@@ -816,7 +809,8 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   }
   const strikers = v.followers.filter((f) => f.order === "s");
   const passes = strikers.length === 0 ? "" : v.unblocked === null ? ", and steps in front of none of those told to strike" : `, but not now: so many strike together that nothing can (${v.unblocked})`;
-  for (const k of v.kin) lines.push(kinLine(k, mine, passes));
+  const striker = (id: number): string => (mine.has(id) ? `${mine.get(id)} ${id}` : `a ${v.names[id] ?? "follower"} that joins first`);
+  for (const k of v.kin) lines.push(kinLine(k, striker, passes));
   lines.push(`The fall: ${v.fall} food${v.putDown > 0 ? `, ${v.putDown} of it dropped by you this turn` : ""}.`);
   // What the rule counts by then, where the lines above do not say it.
   const count = v.ownAfter?.count ?? null;
