@@ -73,12 +73,12 @@ describe("the container", () => {
   // It hung over another rib, and the box said that it stood in front of the rib and that the turn could be ended (2026-12-23).
   it("is where it belongs only before the rib that is struck", () => {
     expect(struck).toBe(cover.state.foes[0]?.acts[0]?.rib);
-    expect(told(cover, at(struck))).toMatchObject({ waits: "end", text: "The container stands in front of the rib. End the turn." });
-    for (const r of others) { expect(told(cover, at(r))).toMatchObject({ waits: "order", text: "Drag it in front of the rib that is struck." }); expect(open(cover, at(r))).not.toContain(END); }
+    expect(told(cover, at(struck))).toMatchObject({ waits: "end", text: "The container stands in front of the bay. End the turn." });
+    for (const r of others) { expect(told(cover, at(r))).toMatchObject({ waits: "order", text: "Drag it in front of the bay that is struck." }); expect(open(cover, at(r))).not.toContain(END); }
   });
 
   it("is not there while it is carried over another rib, or through the air", () => {
-    const away = { waits: "order", text: "Drag it in front of the rib that is struck." };
+    const away = { waits: "order", text: "Drag it in front of the bay that is struck." };
     for (const r of others) expect(told(cover, at(struck), at(r))).toMatchObject(away);
     expect(told(cover, at(struck), null)).toMatchObject(away);
     expect(told(cover, at(struck), at(struck))).toMatchObject({ waits: "end" });

@@ -172,7 +172,7 @@ export const PEOPLE = {
     tier: "plain", looks: "spine",
     // His words: asked for so by the lead, 2026-12-23.
     fight: rule({
-      n: {}, text: "The first wound on each rib pays at once: a container as large as the wound, in front of that rib.",
+      n: {}, text: "The first wound in each bay pays at once: a container as large as the wound, in front of that bay.",
       on: {
         wounded: (c, _a, _n, rib, x) => {
           const paid = Number(c.noted("petty", `rib${rib}`) ?? 0);
@@ -271,7 +271,7 @@ export const PEOPLE = {
   warden: {
     tier: "plain", looks: "plate",
     fight: rule({
-      n: { rib: 2 }, text: "The first blow at the middle rib each turn does nothing.",
+      n: { rib: 2 }, text: "The first blow at the middle bay each turn does nothing.",
       on: {
         blanks: (c, _a, n, rib) => {
           if (rib !== n.rib) return false;
@@ -283,7 +283,7 @@ export const PEOPLE = {
           return asked < often * often;
         },
       },
-      asks: { text: "Nothing can be put in front of that rib.", on: { canStand: (_c, _a, n, _id, rib) => rib !== n.rib } },
+      asks: { text: "Nothing can be put in front of that bay.", on: { canStand: (_c, _a, n, _id, rib) => rib !== n.rib } },
     }),
   },
   sunny: {

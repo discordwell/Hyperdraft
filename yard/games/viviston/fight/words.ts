@@ -32,7 +32,7 @@ export function said(p: Part, way: Face, text: string): string {
 const KIND: Readonly<Record<ThingKind, string>> = { crate: "Container", wreck: "Wreck", shell: "Missile", plate: "Plate", gun: "Weapon", scrap: "Scrap" };
 /** Ribs are counted from her bow. */
 /** By what is seen: she lies with her head to the right, and a player took the last rib for the first (2026-12-22). */
-const RIB = ["the rib nearest her head", "the second rib from her head", "the middle rib", "the second rib from her tail", "the rib nearest her tail"] as const;
+const RIB = ["the bay nearest her head", "the second bay from her head", "the middle bay", "the second bay from her tail", "the bay nearest her tail"] as const;
 
 /** What anything is called, by its id. */
 export function nameOf(k: Known, s: State, id: string): string {
@@ -47,7 +47,7 @@ export function nameOf(k: Known, s: State, id: string): string {
       return f ? name(f.kind) : "a ship";
     }
     case "w": return `the wound at ${RIB[Number(id[1])]}`;
-    case "r": return RIB[Number(id[1])] ?? "a rib";
+    case "r": return RIB[Number(id[1])] ?? "a bay";
     case "x": return "a blow";
     case "o": return "the spent";
     case "d": return "the deck";
