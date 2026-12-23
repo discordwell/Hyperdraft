@@ -1,248 +1,108 @@
 // The run page on a phone held sideways (the YARD kit, last-train-phone, 2026-12-19; on the branching map since
-// 2026-12-21): the act's chart, the desk's map drawn across (ui/RunMap.tsx `direction: "across"`), whole on screen at
-// the shell's smallest phone, so a route can be planned to its end (BRIEF 5.27). Every stop is a tap's size at least; a
-// stop open now goes there on a tap, a stop ahead is marked on the way planned, and each says what it is on a hold.
+// 2026-12-21): the act's chart as the desk draws it (sheet/Sheet.tsx), all of the page under the bar, so a route can be
+// planned to its end (BRIEF 5.27). Every stop is a tap's size at least; a stop open now goes there on a tap, a stop ahead
+// is marked on the way planned, and each says what it is on a hold.
 //
-// Over the chart one row: the act's name, what the last step set or picked up, and the key, folded into a chip a tap
-// opens. What the stop stood on offers (a drink or the engine shed, The Offer's cards, a Berth's card, any other action)
-// stands in a column at the right that scrolls by finger; with nothing offered the chart takes the column's room.
+// Her whole train stands in the bar's middle, where it has the room. What the stop stood on offers stands on the board
+// beside her, as on the desk; what she owes is a chip at the sheet's foot that a tap opens. A Berth's cards stand in a
+// column at the right that scrolls by finger, while it asks for one.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { useState } from "react";
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
-import { useStore } from "../../../../packages/shell/src/app/context.tsx";
-import type { MapFacts } from "../../../../packages/shell/src/page.ts";
-import { ActionButton, TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
-import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
+import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
-import { RunMap, keyKinds, useKindTerm } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
-import type { BerthItem, RunParts } from "../chart.tsx";
-import { BerthCard, BerthHead, CAB_WALL, CHART_INKS, ChoiceButton, DEVIL, FITTING_LINE, HERO, INK, Mark, OfferCard, PAPER, chartWords, fittingOf, mapGlyphs, mapOf, marksAhead, pickedWords, runParts, stopWords, troubleOfMark, underOf } from "../chart.tsx";
-import { game } from "../../content/index.ts";
+import type { BerthItem, Drink } from "../chart.tsx";
+import { BERTH_LATER, BerthAnother, BerthCards, BerthHead, BerthPicked, BerthTrain, CAB_WALL, OWES_SAID, Owes, berthFitting, berthTitle, mapOf, runParts, sheetOf } from "../chart.tsx";
+import { BILL } from "../road.tsx";
 import type { Model } from "../shape.tsx";
-import { faceOf, pageObs } from "../shape.tsx";
+import { pageObs } from "../shape.tsx";
+import { Sheet } from "../sheet/Sheet.tsx";
+import { INK } from "../skin.tsx";
+import { Standing } from "../staged.tsx";
 import { PHONE_FACE } from "./pages.tsx";
 import { BAR_H, FOOT, GAP, SIDE, TAP } from "./rect.tsx";
 
-/** The key's chip: its word and a tap's height. */
-export const KEY_CHIP = { w: 76, h: TAP } as const;
-export const KEY_WORD = "KEY";
-/** The column at the chart's right: a card's least face and a hair. */
+/** The column at the chart's right while a Berth asks for a card: a card's least face and a hair. */
 export const COLUMN_W = PHONE_FACE.w + 2;
-/** The chart's sheet keeps less room at the box's left than `SIDE`: its first stops stand a stop's half inside it. */
-const SHEET_SIDE = 4;
-/** The open key's row, and the most columns it stands in. */
-const KEY_ROW = 24;
 
-/** The run page's parts on a phone: the row over the chart, its key's chip, the chart's sheet, and the offers' column. */
-export function phoneRunLayout(size: Size, column: boolean): { readonly head: Rect; readonly chip: Rect; readonly sheet: Rect; readonly column: Rect | null } {
-  const y = BAR_H + 2;
-  const chip: Rect = { x: size.w - SIDE - KEY_CHIP.w, y, ...KEY_CHIP };
-  const head: Rect = { x: SIDE, y, w: chip.x - GAP - SIDE, h: TAP };
-  const top = y + TAP + 2;
-  const h = size.h - FOOT - top;
-  const col: Rect | null = column ? { x: size.w - SIDE - COLUMN_W, y: top, w: COLUMN_W, h } : null;
-  return { head, chip, sheet: { x: SHEET_SIDE, y: top, w: (col === null ? size.w - SHEET_SIDE : col.x - GAP) - SHEET_SIDE, h }, column: col };
+/** The run page's parts on a phone: the chart's sheet, all of the page under the bar, and the Berth's column beside it. */
+export function phoneRunLayout(size: Size, column: boolean): { readonly sheet: Rect; readonly column: Rect | null } {
+  const h = size.h - BAR_H;
+  const col: Rect | null = column ? { x: size.w - SIDE - COLUMN_W, y: BAR_H + GAP, w: COLUMN_W, h: h - GAP - FOOT } : null;
+  return { sheet: { x: 0, y: BAR_H, w: col === null ? size.w : col.x - GAP, h }, column: col };
 }
 
-/** Whether the stop stood on offers anything but a way on, so the column stands. */
-export const offersOf = (p: RunParts): boolean => p.choice.length + p.offer.length + p.berth.length + p.plain.length > 0;
-
-/** The run page's body on a phone; `note` stands in the row over the chart in place of the act's name (a drink just taken). */
-export function PhoneRunBody(props: { readonly model: Model; readonly size: Size; readonly note?: ReactNode }) {
+/** The run page's body on a phone; `drink`: one just taken. */
+export function PhoneRunBody(props: { readonly model: Model; readonly size: Size; readonly drink?: Drink }) {
   const m = props.model;
   const o = pageObs(m)?.inner;
   if (o === undefined) return null;
   const map = mapOf(o);
   const parts = runParts(m);
-  const L = phoneRunLayout(props.size, offersOf(parts));
+  const L = phoneRunLayout(props.size, parts.berth.length > 0);
   return (
     <>
       <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: 0, background: CAB_WALL }} />
-      <div data-region="chart-head" style={{ ...at(L.head), display: "flex", alignItems: "center", gap: 16, overflow: "hidden" }}>
-        {props.note ?? (
-          <>
-            <span className="display" style={{ fontSize: 16, whiteSpace: "nowrap", flex: "none" }}>
-              {game.content.acts[o.run.act - 1]?.name ?? ""}
-            </span>
-            {m.picked !== undefined && (
-              <span data-region="picked" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, minWidth: 0 }}>
-                <Glyph name="flatcar" size={24} />
-                <span>
-                  <Words text={pickedWords(m.picked).title} />
-                </span>
-              </span>
-            )}
-            {m.berthed !== undefined && parts.berth.length === 0 && (
-              <span data-region="berth-set" style={{ fontSize: 14, minWidth: 0 }}>
-                <Words text={`${m.berthed.name} rides on carriage ${m.berthed.flatcar}`} />
-              </span>
-            )}
-          </>
-        )}
-      </div>
       {map !== null && (
-        <div data-region="chart" style={{ ...at(L.sheet), borderRadius: 6, background: PAPER, color: INK, boxShadow: `inset 0 0 0 1px ${INK}, 0 0 0 2px ${DEVIL}` }}>
-          <RunMap map={chartWords(map, o.run.act)} open={parts.stops} w={L.sheet.w} h={L.sheet.h} glyphs={mapGlyphs()} inks={CHART_INKS} here={HERO} under={underOf(map)} legend={false} direction="across" />
+        <div data-region="chart" style={at(L.sheet)}>
+          <Sheet {...sheetOf(m, o, map, parts, props.drink ?? null, true)} w={L.sheet.w} h={L.sheet.h} foot={<PhoneOwes owes={map.owes ?? []} />} />
         </div>
       )}
-      {L.column !== null && <StopColumn r={L.column} parts={parts} o={o} />}
-      {map !== null && <PhoneKey chip={L.chip} map={map} />}
-    </>
-  );
-}
-
-// ---- the key -----------------------------------------------------------------------------------------------------------
-
-/** A line of the open key: a sign and its word. */
-function KeyLine(props: { readonly sign: ReactNode; readonly children: ReactNode; readonly wide?: boolean }) {
-  return (
-    <span style={{ display: "flex", alignItems: "center", gap: 8, minHeight: KEY_ROW, ...(props.wide === true ? { gridColumn: "1 / -1" } : {}) }}>
-      <span style={{ display: "inline-flex", width: 20, justifyContent: "center", flex: "none" }}>{props.sign}</span>
-      <span>{props.children}</span>
-    </span>
-  );
-}
-
-/**
- * A kind of stop's word in the open key. Its term goes on it where the word itself marks none ("Unknown", "End of the
- * line"), so the key held lists every kind (the desk's key says each as it is pointed at). Regression (the wiki's check,
- * 2026-12-22): held, the key listed Water, Shop and Pick-up, and nothing for a Fight, a Find, an Unknown or the line's end.
- */
-function KindWord(props: { readonly word: string }) {
-  return (
-    <span data-term={useKindTerm(props.word)?.id}>
-      <Words text={props.word} />
-    </span>
-  );
-}
-
-/** The open key's lines: every kind of stop on the act's chart, where a fight's trouble comes from, and what a fitting is. */
-export function KeyLines(props: { readonly map: MapFacts }) {
-  const { map } = props;
-  const glyphs = mapGlyphs();
-  return (
-    <>
-      {keyKinds(map).map((k) => (
-        <KeyLine key={k} sign={<Glyph name={glyphs[k] ?? k} size={18} />}>
-          <KindWord word={map.kinds[k] ?? k} />
-        </KeyLine>
-      ))}
-      {marksAhead(map).filter((w) => troubleOfMark(w) !== null).map((w) => (
-        <KeyLine key={w} sign={<Mark mark={w} size={18} />}>
-          <Words text={w} />
-        </KeyLine>
-      ))}
-      {map.stops.some((s) => s.been === undefined && s.pays?.relic === true) && (
-        <KeyLine wide sign={<Glyph name="relic" size={18} />}>
-          <Words text={FITTING_LINE} />
-        </KeyLine>
+      {L.column !== null && (
+        <div data-region="stop-offers" style={{ ...at(L.column), overflowY: "auto", overflowX: "hidden", overscrollBehavior: "contain", touchAction: "pan-y" }}>
+          <BerthPick berth={parts.berth} o={o} />
+        </div>
       )}
     </>
   );
 }
 
-/** The key's words, shut or open: open and held, it lists each word marked in it, which takes no press inside a control. */
-const KEY_SAID = { title: "The chart's key", line: "What each sign on the chart means." } as const;
-
-/**
- * The chart's key on a phone: one chip, a tap tall, at the row's right; a tap opens the key under it, over the chart, and
- * another, or a tap on the open key, shuts it.
- */
-function PhoneKey(props: { readonly chip: Rect; readonly map: MapFacts }) {
+/** What the run owes: a chip at the sheet's foot, under whoever waits, a tap opens over the chart, and another shuts. */
+function PhoneOwes(props: { readonly owes: readonly string[] }) {
   const [open, setOpen] = useState(false);
-  const { chip, map } = props;
+  const { owes } = props;
+  if (owes.length === 0) return null;
+  const bill = owes.some((x) => x.includes("bill of sale"));
+  const paper: CSSProperties = { background: INK.bone, color: INK.plum, border: `2px solid ${INK.plum}`, borderRadius: 6, minWidth: 0, textTransform: "none" };
   return (
     <>
-      <TipButton words={KEY_SAID} data-control="chart-key" aria-expanded={open} onClick={() => setOpen(!open)} style={{ ...at(chip), minWidth: 0, minHeight: 0, padding: 0, fontSize: 14 }}>
-        {KEY_WORD}
-      </TipButton>
       {open && (
-        <TipButton words={KEY_SAID} data-region="chart-key" aria-label="Shut the key" onClick={() => setOpen(false)} style={{ position: "absolute", right: SIDE, top: chip.y + chip.h + GAP, display: "grid", gridTemplateColumns: "auto auto", columnGap: 20, maxWidth: 400, padding: "6px 12px", textAlign: "left", textTransform: "none", letterSpacing: 0, cursor: "pointer", color: INK, background: PAPER, border: `2px solid ${INK}`, borderRadius: 6, fontFamily: "var(--font-body)", fontSize: 14, lineHeight: 1.25, zIndex: 1 }}>
-          <KeyLines map={map} />
+        <TipButton words={OWES_SAID} data-region="owes" aria-label="Shut what you owe" onClick={() => setOpen(false)} style={{ ...paper, position: "absolute", left: 0, bottom: TAP + GAP, width: 330, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 5, padding: "6px 10px", textAlign: "left", fontFamily: "var(--font-body)", letterSpacing: 0, zIndex: 1 }}>
+          {owes.map((x) => (
+            <Owes key={x} said={x} />
+          ))}
         </TipButton>
       )}
+      <TipButton words={OWES_SAID} data-control="chart-owes" aria-expanded={open} onClick={() => setOpen(!open)} style={{ ...paper, minHeight: TAP, padding: "0 12px", fontSize: 14, alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 5 }}>
+        {bill && <Standing art={BILL} h={20} style={{ flex: "none" }} />}
+        OWED
+      </TipButton>
     </>
   );
 }
-
-// ---- what the stop stood on offers ---------------------------------------------------------------------------------------
 
 /** A control of the column: a tap tall, the column wide. */
 const COLUMN_BUTTON: CSSProperties = { width: "100%", boxSizing: "border-box", minWidth: 0, minHeight: TAP + 4, padding: "4px 8px", justifyContent: "center", fontSize: 14, lineHeight: 1.2, flex: "none" };
-const COLUMN_HEAD: CSSProperties = { fontSize: 14, lineHeight: 1.25 };
 
-/** What the stop stood on offers, down a column that scrolls by finger; a way on over the chart leaves it all where it is. */
-function StopColumn(props: { readonly r: Rect; readonly parts: RunParts; readonly o: Observation }) {
-  const { parts, o } = props;
-  const store = useStore();
-  const { word, says } = stopWords(o);
-  const heal = o.screen.view === "board" ? o.screen.restHeals : 0;
-  return (
-    <div data-region="stop-offers" style={{ ...at(props.r), display: "flex", flexDirection: "column", alignItems: "stretch", gap: GAP, overflowY: "auto", overflowX: "hidden", overscrollBehavior: "contain", touchAction: "pan-y" }}>
-      {parts.choice.length > 0 && (
-        <div data-region="stop-choice" style={{ display: "flex", flexDirection: "column", gap: GAP, flex: "none" }}>
-          <span className="display" style={COLUMN_HEAD}>
-            <Words text={word} />
-          </span>
-          {parts.choice.map((c) => (
-            <ChoiceButton key={c.key} item={c} heal={heal} style={COLUMN_BUTTON} />
-          ))}
-        </div>
-      )}
-      {parts.berth.length > 0 && <BerthPick berth={parts.berth} first={parts.berth[0]!} o={o} />}
-      {parts.offer.length > 0 && (
-        <div data-region="offer" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
-          <span data-region="offer-head" style={{ ...COLUMN_HEAD, alignSelf: "stretch" }}>
-            <span className="display">
-              <Words text={word} />
-            </span>
-            {says === "" ? "" : <Words text={`: ${says}`} />}
-          </span>
-          <div data-zone="offer" style={{ display: "flex", flexDirection: "column", gap: GAP }}>
-            {parts.offer.map((x) => {
-              const c = o.run.deck.find((d) => (d.uid as unknown as number) === x.card);
-              return c === undefined ? null : <OfferCard key={x.key} item={x} face={faceOf(c)} size={PHONE_FACE} />;
-            })}
-          </div>
-        </div>
-      )}
-      {parts.plain.length > 0 && (
-        <div data-region="run-plain" style={{ display: "flex", flexDirection: "column", gap: GAP, flex: "none" }}>
-          {parts.plain.map((k) => (
-            <ActionButton key={k} actionKey={k} style={COLUMN_BUTTON}>
-              {store.nameOf(k)}
-            </ActionButton>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** A Berth's choice in the column: its heading, and each card of the deck it can take, whole, one a row. */
-function BerthPick(props: { readonly berth: readonly BerthItem[]; readonly first: BerthItem; readonly o: Observation }) {
-  const f = fittingOf(props.o, props.first.fitting);
+/** The Berth's choice in the column: its heading, and each card it can take, whole, one under another; then the carriages the one picked may ride, over it. */
+function BerthPick(props: { readonly berth: readonly BerthItem[]; readonly o: Observation }) {
+  const f = berthFitting(props.o);
   return (
     <div data-region="berth" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
-      <BerthHead fitting={props.first.fitting} title={f.name} line={f.text} style={{ height: "auto", minHeight: TAP, minWidth: TAP }}>
+      <BerthHead title={f.name} line={f.text} style={{ height: "auto", minHeight: TAP, minWidth: TAP }}>
         <span style={{ fontSize: 13, whiteSpace: "normal", lineHeight: 1.2 }}>
-          <Words text={`Pick a card for carriage ${props.first.flatcar}`} />
+          <Words text={berthTitle(props.berth, props.o)} />
         </span>
       </BerthHead>
-      <div data-zone="berth" style={{ display: "flex", flexDirection: "column", gap: GAP }}>
-        {props.berth.map((b) => {
-          const c = props.o.run.deck.find((x) => (x.uid as unknown as number) === b.card);
-          const name = c?.name ?? "this card";
-          return (
-            <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Put ${name} on carriage ${b.flatcar}`, line: "It rides there in every fight from now on, coupled free from the first turn." }}>
-              {c !== undefined && <Card face={faceOf(c)} w={PHONE_FACE.w} h={PHONE_FACE.h} zone="berth" kindWord={false} />}
-            </BerthCard>
-          );
-        })}
+      {!props.berth.some((b) => b.flatcar !== null) && <span style={{ fontSize: 12, lineHeight: 1.2 }}>{BERTH_LATER}</span>}
+      <div data-zone="berth" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP }}>
+        <BerthTrain berth={props.berth} o={props.o} wrap />
+        <BerthAnother berth={props.berth} style={COLUMN_BUTTON} />
+        <BerthPicked berth={props.berth} o={props.o} w={PHONE_FACE.w} h={PHONE_FACE.h} />
+        <BerthCards berth={props.berth} o={props.o} w={PHONE_FACE.w} h={PHONE_FACE.h} />
       </div>
     </div>
   );

@@ -2,7 +2,8 @@
 // a time: what to press, what to drag where. After each it says what it did and which words came and went, and after the
 // last of a command it gives a picture of the page.
 //
-//   pnpm yard look --game ID [--at URL] [--tree DIR] [ORDER]...    opens it (or goes on with the one open), then the orders
+//   pnpm yard look --game ID [--at URL] [--tree DIR] [ORDER]...    opens it (or goes on with the one open), then the orders;
+//                                                                  the build is made first where it is older than the checkout
 //   pnpm yard look ORDER                                           one more, on the browser that is open
 //   pnpm yard look -                                               orders from the input, a line each
 //   pnpm yard look --game ID --once ORDER...                       opens one of its own, takes the orders, and closes it
@@ -37,6 +38,7 @@ import { readManifest } from "../packages/core/node/manifest.ts";
 import { serve } from "../packages/shell/gfx/serve.ts";
 import type { Point, Said, TouchPage } from "../packages/shell/gfx/touch-page.ts";
 import { graphicsOf } from "./client.ts";
+import { changedSince, changesSaid, gameFolder, nowBuilt } from "./now-built.ts";
 import { type Moment, Runs, type Walked, readFound, runsOf } from "./moments.ts";
 import { PageDied, hooked } from "./page-up.ts";
 import { needClient } from "./steps.ts";
@@ -49,7 +51,8 @@ const VERBS = ["run", "state", "press", "hover", "drag", "key", "wait", "picture
 /** What is said of drawing on a machine without a graphics card, by the browser and to a WebGL that draws nothing (no-3d.ts). */
 const NO_CARD = /GPU stall|GL Driver|software WebGL|WebGLRenderer: \S+ extension not supported/i;
 
-type Open = { readonly game: string; readonly port: number; readonly pid: number; readonly at: string | null };
+/** `since`: when the browser was opened, on the build as it was then. */
+type Open = { readonly game: string; readonly port: number; readonly pid: number; readonly at: string | null; readonly since: number };
 const doorOf = (game: string): string => join(CACHE, game, "look.json");
 const alive = (o: Open): boolean => {
   try {
@@ -114,7 +117,6 @@ async function open(o: Setup): Promise<{ order(line: string, more: boolean): Pro
   const m = readManifest(o.game);
   const client = needClient(m, "look");
   const dist = graphicsOf(m, client).dist;
-  if (o.at === null && !existsSync(join(dist, "index.html"))) throw new Error(`no build of ${m.id} at ${dist}: pnpm client:build --game ${m.id} first`);
   const server = o.at === null ? await serve(0, dist) : null;
   const url = o.at ?? server!.url;
   // Not in the machine's browser slot: it stands open for long, mostly still, and every loop would wait on it.
@@ -340,6 +342,7 @@ async function open(o: Setup): Promise<{ order(line: string, more: boolean): Pro
 /** The process that holds the browser, one order at a time. */
 async function hold(o: Setup): Promise<void> {
   const door = doorOf(o.game);
+  const since = Date.now();
   const held = await open(o);
   let last = Date.now();
   let queue: Promise<unknown> = Promise.resolve();
@@ -367,7 +370,7 @@ async function hold(o: Setup): Promise<void> {
   });
   http.listen(0, "127.0.0.1", () => {
     mkdirSync(dirname(door), { recursive: true });
-    writeFileSync(door, JSON.stringify({ game: o.game, port: (http.address() as { port: number }).port, pid: process.pid, at: o.at } satisfies Open));
+    writeFileSync(door, JSON.stringify({ game: o.game, port: (http.address() as { port: number }).port, pid: process.pid, at: o.at, since } satisfies Open));
   });
   setInterval(() => void (Date.now() - last > IDLE_MS && leave()), 60_000);
   process.on("SIGTERM", () => void leave());
@@ -415,6 +418,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   if (v.hold) return await hold({ game: v.game!, at: v.at ?? null, tree: v.tree ?? null }), await new Promise<number>(() => undefined);
   const orders = positionals[0] === "-" ? readFileSync(0, "utf8").split("\n").filter((l) => l.trim() !== "") : ordersIn(positionals);
   if (v.once && v.game !== undefined) {
+    if (v.at === undefined) await nowBuilt(readManifest(v.game), "look");
     const held = await open({ game: v.game, at: v.at ?? null, tree: v.tree ?? null }).catch((x: unknown) => {
       if (!(x instanceof PageDied)) throw x;
       console.log(`not done: the page throws as it loads and never comes up\npage error: ${x.message}`);
@@ -446,10 +450,16 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
   if (to === null && orders[0] === "close") return 0;
   if (to === null) {
+    if (v.at === undefined) await nowBuilt(readManifest(v.game!), "look");
     console.error(`opening a browser on ${v.game!}; the first look at a new build takes up to some minutes`);
     const done = going("opening");
     to = await start({ game: v.game!, at: v.at ?? null, tree: v.tree ?? null }).finally(done);
     if (orders.length === 0) console.log(`${to.game} is open, and stays so. \`pnpm yard look <order>\`: ${VERBS.join(", ")}`);
+  }
+  else if (to.at === null && orders[0] !== "close") {
+    const m = readManifest(to.game);
+    const changed = changedSince(graphicsOf(m, needClient(m, "look")).dist, gameFolder(m), to.since);
+    if (changed.length > 0) console.error(`(the page that is open is old: ${changesSaid(m, changed)}. \`pnpm yard look close\`, and the next look builds it anew)`);
   }
   for (const [i, line] of (orders.length === 0 ? ["picture"] : orders).entries()) {
     const r = await send(to, line, i < orders.length - 1);

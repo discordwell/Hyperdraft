@@ -75,15 +75,15 @@ async def _mtg() -> Table:
     from src.ai import AIEngine
     from src.ai.strategies import MidrangeStrategy
     from src.cards import ALL_CARDS
-    from src.decks import standard_decks
+    from src.decks.served import ALL_DECKS
     from src.decks.deck import load_deck
     from src.engine.game import Game
 
     game = Game()
     p1, p2 = game.add_player("P1"), game.add_player("P2")
-    for card in load_deck(ALL_CARDS, standard_decks.MONO_RED_AGGRO):
+    for card in load_deck(ALL_CARDS, ALL_DECKS["mono_red_netdeck"]):
         game.add_card_to_library(p1.id, card)
-    for card in load_deck(ALL_CARDS, standard_decks.DIMIR_CONTROL):
+    for card in load_deck(ALL_CARDS, ALL_DECKS["sc64_2026_02_02_7th_ub_netdeck"]):
         game.add_card_to_library(p2.id, card)
     game.state.rng_seed = SEED
     game.shuffle_library(p1.id)

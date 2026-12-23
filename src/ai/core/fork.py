@@ -3,7 +3,7 @@
 ``fork`` copies a whole ``Game`` by a pickle round trip inside this process.
 What the server and the event loop hang on a game (the ``GameSession`` and its
 bound methods, asyncio futures, events and loops, ``contextvars.Context``,
-sockets) loads as ``None`` in the copy: the planner steps a fork only through
+sockets) loads as ``None`` in the copy: a bot steps a fork only through
 its port's ``apply``, never through a turn manager's handlers.
 
 What a fork shares and what it copies. A card's interceptors are closures, made
@@ -31,8 +31,8 @@ blob holds a number for each and travels with the list the numbers point into.
 
 A plain fork still holds the true hidden future (both libraries' order and the
 state RNG). ``fork_for_seat`` re-deals it from the seat's view first, and is the
-only fork of a true game the planner may call. Its copy is a world, marked by an
-attribute on the game object that the pickle round trip carries; ``fork_world``
+only fork of a true game a bot may call. Its copy is a world, marked by an
+attribute on the game object that the pickle round trip carries; a ``Mold``
 copies a position inside a world and refuses any game that is not one.
 """
 from __future__ import annotations
@@ -214,7 +214,7 @@ def _own_attributes(func: types.FunctionType, annotations: dict[str, Any]) -> di
         attributes["__type_params__"] = func.__type_params__
     if func.__name__ is not code.co_name:
         attributes["__name__"] = func.__name__
-    if func.__qualname__ is not code.co_qualname:
+    if func.__qualname__ is not getattr(code, "co_qualname", None):  # Python 3.10 and PyPy: the code does not know it
         attributes["__qualname__"] = func.__qualname__
     if func.__module__ is not func.__globals__.get("__name__"):
         attributes["__module__"] = func.__module__
@@ -230,6 +230,10 @@ def _dispatch_table() -> dict[type, Any]:
     for reducers in reversed(cloudpickle.Pickler.dispatch_table.maps):
         table.update(reducers)
     return table
+
+
+# PyPy's pickler is Python and goes by a table of types: there cloudpickle fills the table and has no such method.
+_cloudpickles = getattr(cloudpickle.Pickler, "reducer_override", lambda pickler, obj: NotImplemented)
 
 
 class _ForkPickler(cloudpickle.Pickler):
@@ -263,7 +267,7 @@ class _ForkPickler(cloudpickle.Pickler):
             return self._dynamic_function_reduce(obj)
         if _type_verdicts.get(kind) is False and not issubclass(kind, type):
             _PLAIN_TYPES.add(kind)
-        return super().reducer_override(obj)
+        return _cloudpickles(self, obj)
 
     def _dynamic_function_reduce(self, func: types.FunctionType) -> Any:
         """A function cloudpickle would pickle by value: by reference to its code and module, when they are exact."""
@@ -321,13 +325,18 @@ def worlds_for_seat(game: Game, seat: str, port: GamePort, rngs: Iterable[random
         cast = cast or _caster(game)
         copy = cast()
         port.redeal(copy, seat, rng)
-        object.__setattr__(copy, _WORLD_MARK, seat)
-        yield copy
+        yield as_world(copy, seat)
 
 
 def fork_for_seat(game: Game, seat: str, port: GamePort, rng: random.Random) -> Game:
     """A fork with everything hidden from ``seat`` dealt again from ``rng``: a world."""
     return next(worlds_for_seat(game, seat, port, [rng]))
+
+
+def as_world(copy: Game, seat: str) -> Game:
+    """``copy``, in which its maker has laid out everything ``seat`` cannot see, marked as a world."""
+    object.__setattr__(copy, _WORLD_MARK, seat)
+    return copy
 
 
 class Mold:
@@ -345,11 +354,6 @@ class Mold:
         if getattr(world, _WORLD_MARK, None) is None:
             raise ValueError("only a world that fork_for_seat dealt is copied here; this game is not one")
         self.cast = _caster(world)
-
-
-def fork_world(world: Game) -> Game:
-    """One copy of a position inside one world (``Mold`` when more than one is wanted)."""
-    return Mold(world).cast()
 
 
 def redeal_pools(

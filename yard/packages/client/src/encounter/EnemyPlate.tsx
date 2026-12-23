@@ -35,7 +35,7 @@ import { patternTip } from "./Pattern.tsx";
 import { IntentChip, IntentRow } from "./IntentChips.tsx";
 import type { EncounterModel } from "./model.ts";
 import type { Lying } from "../stage/scene.ts";
-import { at, plateAt } from "./place.ts";
+import { at, marksRoom, plateAt } from "./place.ts";
 import { BlockShield, HpBar, HpNumbers, StatusRow, bare } from "./PlateParts.tsx";
 import type { Aim } from "./targeting.ts";
 import { raisedPlayOn } from "./targeting.ts";
@@ -125,6 +125,9 @@ function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; read
   );
 }
 
+/** What his health takes of a phone's plate: the numbers, two figures and two, and the bar at its least. */
+const HP_LEAST = 84;
+
 function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: number }) {
   const store = useStore();
   const snap = useSnap();
@@ -166,7 +169,27 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const press = () => (raised !== null ? store.press(raised) : inspect());
   const label = named && person !== null && cast !== null ? <NameLabel who={person} name={cast} size={13 * Math.max(1, u)} style={{ alignSelf: phone ? "center" : "flex-start" }} /> : null;
   const foe = m.enc.enemies.find((x) => x.uid === uid);
-  const statuses = <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} reduced={props.reduced} exposedFresh={foe?.exposedFresh === true} justIn={foe?.justIn === true} traits={foe?.traits ?? []} />;
+  const face =
+    person !== null ? (
+      <PersonFace person={person} act={m.act} size={34 * u} ring="var(--paper)" />
+    ) : figure !== null ? (
+      <EnemyFace enemy={figure} act={m.act} size={34 * u} ring="var(--paper)" />
+    ) : known !== null && hasKindFace(known.enemy) ? (
+      <KindFace enemy={known.enemy} act={m.act} size={34 * u} ring="var(--paper)" />
+    ) : null;
+  const badges = (
+    <>
+      {face}
+      {e.block > 0 && <BlockShield m={m} n={e.block} u={u} attr="data-enemy-block" reduced={props.reduced} />}
+    </>
+  );
+  // With six of them on a phone a plate has room for the numbers and the bar alone: his face and his Block go down beside
+  // his statuses, or they push the bar under the next man's numbers.
+  const tight = phone && (face !== null || e.block > 0) && r.w < ((face === null ? 0 : 40) + (e.block > 0 ? 34 : 0)) * u + HP_LEAST;
+  // Everybody's marks have the same room, the least from a plate to the next man's, so no man's are drawn larger than another's.
+  const beside = (phone && label !== null ? 90 : 0) + (tight ? ((face === null ? 0 : 40) + (e.block > 0 ? 34 : 0)) * u : 0);
+  const room = Math.max(40, marksRoom(layout.enemyPlates, layout.backdrop.w, u) - beside);
+  const statuses = <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} room={room} reduced={props.reduced} exposedFresh={foe?.exposedFresh === true} justIn={foe?.justIn === true} traits={foe?.traits ?? []} />;
   const body = (
     <span style={{ display: "flex", flexDirection: "column", gap: 5 * u, width: "100%", textAlign: "left" }}>
       <span
@@ -177,14 +200,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
             {no}
           </span>
         )}
-        {person !== null ? (
-          <PersonFace person={person} act={m.act} size={34 * u} ring="var(--paper)" />
-        ) : figure !== null ? (
-          <EnemyFace enemy={figure} act={m.act} size={34 * u} ring="var(--paper)" />
-        ) : (
-          known !== null && hasKindFace(known.enemy) && <KindFace enemy={known.enemy} act={m.act} size={34 * u} ring="var(--paper)" />
-        )}
-        {e.block > 0 && <BlockShield m={m} n={e.block} u={u} attr="data-enemy-block" reduced={props.reduced} />}
+        {!tight && badges}
         {!untouchable && <HpNumbers hp={e.hp} max={max} u={u} attr="data-enemy-hp">
           {(off || cut !== undefined) && (
             <span data-preview="true" data-hp-cut={off ? "flees" : cut} style={{ outline: "none", fontSize: 16 * u }}>
@@ -196,8 +212,9 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
         {!untouchable && <HpBar hp={e.hp} max={max} cutTo={off ? 0 : (cut ?? null)} height={12 * u} label={`${name} HP ${e.hp} of ${max}${after}`} />}
       </span>
       {/* On a phone the plate stands on the hand and grows upward, where a rule's line lies: a first meeting's name shares the statuses' row. */}
-      {phone && label !== null ? (
+      {phone && (label !== null || tight) ? (
         <span style={{ display: "flex", alignItems: "center", gap: 5 * u }}>
+          {tight && badges}
           {label}
           {statuses}
         </span>

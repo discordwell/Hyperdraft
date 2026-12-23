@@ -24,6 +24,7 @@ import { BAILIFF_OF, DOUBLES, bailiffDefs } from "../content/gods.ts";
 import type { ActPack, FoeKey } from "../content/keys.ts";
 import { FIGHTS, FIGHT_KEYS, FOES, fight, foe } from "../content/keys.ts";
 import { LEVEL, REGULAR } from "../content/level.ts";
+import { DUES, faceHit } from "../mechanics/debt/bailiff.ts";
 import { MANNER } from "../mechanics/debt/manner.ts";
 import type { CaseLine, FoeDebt, FoeLine, Kind } from "../mechanics/types.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
@@ -73,8 +74,7 @@ const ASKS: Readonly<Record<PartyId, { readonly asks: string; readonly holds: (d
   },
   keepers: { asks: "land before the polish; another kind on a roped turn; land on the framer", holds: (d) => has(d, says(LINE, "polish"), says(LINE, "rope")) || has(d, says(LINE, "frame")) },
   brutes: { asks: "land on the grabber", holds: (d) => has(d, says(LINE, "grab")) && d.pattern.actions.some((a) => a.effect.some(attacks) && a.effect.some(mendsSelf)) },
-  // LN651: the spot's bonus is eaten by a move its intent shows.
-  swarm: { asks: "use the spot early", holds: (d) => has(d, says(LINE, "eat"), (o) => o.op === "summon") && d.pattern.actions.some((a) => a.effect.some((o) => o.op === "attack" && o.times !== 1)) },
+  swarm: { asks: "fell them before more come", holds: (d) => has(d, (o) => o.op === "summon") && d.pattern.actions.some((a) => a.effect.some((o) => o.op === "attack" && o.times !== 1)) },
   debtors: { asks: "land on them first", holds: (d) => has(d, says(LINE, "mark")) },
   privateers: { asks: "land each turn, or pay", holds: (d) => has(d, says(LINE, "fee")) },
   hunter: { asks: "stay under his mark, or land", holds: (d) => has(d, says(LINE, "net")) },
@@ -462,13 +462,11 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     expect(enemyHp(bit, grabber!)).toBeGreaterThan(20);
   });
 
-  it("the Teeming: one more comes in, and the spot's bonus is eaten by the move its intent shows (a2-first-swarm; LN651)", () => {
+  it("the Teeming: one more comes in (a2-first-swarm)", () => {
     const s0 = start("a2-first-swarm");
     const [first] = foesOn(s0);
-    expect(lineIn(game, s0).spot.bonus).toBe(true);
     const after = endTurn(game, setPlayer(next(s0, first!, (o) => o.op === "summon"), 99), "ride").state;
     expect(foesOn(after).length).toBe(4);
-    expect(lineIn(game, after).spot.bonus).toBe(false);
   });
 
   it("the Bought: their mark on her next landing (a2-air)", () => {
@@ -540,6 +538,10 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     const s0 = start("a3-early");
     const on = read(game, s0).enc.enemies.map((e) => e.enemy);
     expect(on).toEqual((["grind", "hands", "flip"] as const).map((k) => foe(BAILIFF_OF[k])));
+    // A fresh player owing nothing, 2026-12-23: three sized as a debt's own hit for 90 on turn 1 of this plain fight. They
+    // wait it out, as a debt's own do, and what they then show is well under her health.
+    expect(read(game, endTurn(game, s0, "ride").state).run.hp).toBe(read(game, s0).run.hp);
+    expect(read(game, s0).enc.enemies.reduce((n, e) => n + faceHit(game, e.enemy) + ((e.statuses as Readonly<Record<string, number>>)[DUES] ?? 0), 0)).toBeLessThan(read(game, s0).run.maxHp / 2);
     const [first] = foesOn(s0);
     const weak = edit(game, s0, (es) => {
       es.enc.enemies[0]!.hp = 1;
