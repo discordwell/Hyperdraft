@@ -36,3 +36,15 @@ declare module "*/shadow/rules.mjs" {
   export function start(seed: number, fight: string, hard: Hard, more?: object): Fight;
   export function see(s: Fight): { readonly turn: number; readonly me: { readonly hull: number } };
 }
+
+declare module "*/players/who.mjs" {
+  import type { Fight } from "*/run/road.mjs";
+  /** The keys of a whole turn, without `end`. */
+  export function player(who: string, how?: object): (s: Fight) => readonly string[];
+}
+
+declare module "*/run/sailor.mjs" {
+  import type { Road, Run } from "*/run/road.mjs";
+  /** From a stop to the next or into a fight; `keys`: the same as the keys that do it. */
+  export function sailor(run: Road, fight: unknown, plan: string | number): ((s: Run) => Run) & { keys(s: Run): readonly string[] };
+}
