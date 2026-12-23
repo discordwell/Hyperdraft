@@ -196,14 +196,29 @@ function Meanings(props: { readonly text: string; readonly right: boolean }) {
 const LARGER = 1.42;
 
 /** A card in the hand as the shell draws it: up, it stands out of its row; one that can't be played has its cost struck through. */
-function InHand(props: { /** It is marked, to be given: what it says so. */ readonly goes?: string | null; readonly peek: "more" | "less" | null; readonly card: HandCard; readonly spot: HandSpot; readonly state: CardState }) {
+/** Glue over a card, running down it: it comes loose when she moults. */
+function Glue(props: { readonly w: number; readonly h: number }) {
+  const { w, h } = props, x = (n: number) => (n * w).toFixed(1), y = (n: number) => (n * h).toFixed(1);
+  return (
+    <span data-glued="" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+        <path d={`M-5 -4H${w + 5}V${y(0.2)}C${x(1)} ${y(0.34)} ${x(0.9)} ${y(0.34)} ${x(0.9)} ${y(0.22)}C${x(0.89)} ${y(0.15)} ${x(0.8)} ${y(0.15)} ${x(0.79)} ${y(0.24)}V${y(0.44)}C${x(0.79)} ${y(0.52)} ${x(0.68)} ${y(0.52)} ${x(0.68)} ${y(0.44)}V${y(0.26)}C${x(0.67)} ${y(0.16)} ${x(0.55)} ${y(0.16)} ${x(0.54)} ${y(0.24)}C${x(0.53)} ${y(0.32)} ${x(0.44)} ${y(0.32)} ${x(0.43)} ${y(0.24)}C${x(0.42)} ${y(0.16)} ${x(0.3)} ${y(0.16)} ${x(0.29)} ${y(0.26)}V${y(0.52)}C${x(0.29)} ${y(0.6)} ${x(0.16)} ${y(0.6)} ${x(0.16)} ${y(0.52)}V${y(0.24)}C${x(0.15)} ${y(0.16)} ${x(0.05)} ${y(0.2)} -5 ${y(0.14)}Z`} fill="#dcc78c" fillOpacity={0.4} stroke="#5f4a1c" strokeWidth={2} />
+        <path d={`M${x(0.195)} ${y(0.3)}V${y(0.5)}M${x(0.715)} ${y(0.28)}V${y(0.42)}M${x(0.06)} ${y(0.05)}H${x(0.3)}`} stroke="#fff8df" strokeOpacity={0.7} strokeWidth={4} strokeLinecap="round" fill="none" />
+      </svg>
+      <span className="display" style={{ position: "absolute", left: 0, right: 0, top: h * 0.33, padding: "5px 4px", background: "#5f4a1c", color: "#fff8df", fontSize: 16, lineHeight: 1.1, textAlign: "center" }}>Glued until you moult</span>
+    </span>
+  );
+}
+
+function InHand(props: { /** It is marked, to be given: what it says so. */ readonly goes?: string | null; /** A foe has glued it into her hand. */ readonly glued?: boolean; readonly peek: "more" | "less" | null; readonly card: HandCard; readonly spot: HandSpot; readonly state: CardState }) {
   const { card, spot, state } = props, words = props.goes ?? (state.up ? (card.answer === undefined ? AT_A_FOE : AGAIN) : null);
   const cant = card.answer === undefined && !state.playable && card.face.cost !== null;
   return (
     <Lifts up={words !== null} by={[0, props.goes != null ? -14 : -9]}>
     <span data-then={props.peek ?? undefined} data-goes={props.goes ?? undefined} style={{ position: "absolute", inset: 0, display: "block" }}>
       <Card face={card.face} w={spot.w} h={spot.h} zone="hand" playable={state.playable} selected={words !== null} kindWord={false} says={card.says} textLeast={13} tips />
-      {cant && (
+      {props.glued === true && <Glue w={spot.w} h={spot.h} />}
+      {cant && props.glued !== true && (
         <svg data-cant-play="" aria-hidden="true" width={26} height={26} viewBox="0 0 24 24" style={{ position: "absolute", left: 7, top: 7, pointerEvents: "none", overflow: "visible" }}>
           <path d="M3 21 21 3" stroke="var(--hot)" strokeWidth={3.5} fill="none" />
         </svg>
@@ -297,6 +312,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const spots = handSpots(cards.length, l.hand.w, box.form === "phone");
   const heldUid = inHand === undefined ? m.aim : inHand;
   const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
+  const beasts = (enc.mech?.["moult"] as { readonly beasts?: BeastsView } | undefined)?.beasts;
+  const isGlued = (uid: number): boolean => beasts?.glued.some((u) => (u as unknown as number) === uid) === true;
   const tries = (o as Tried).tries, strikes = held.hand.find((h) => h.uid === heldUid)?.type === "attack";
   const jarCards = rack.map((r) => jarCard(r, choice === null ? waysOf(m.legal, r.card.uid as unknown as number) : [])).map(again);
   /** The marked cards as they stand in the row, to be drawn on their way out of it. */
@@ -315,7 +332,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const x = Math.max(4, Math.min(box.size.w - w - 4, l.hand.x + spot.x + spot.w / 2 - w / 2));
     return (
       <span data-peek="" data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: x, top: l.hand.y + l.hand.h - h, width: HAND_LAY.w, height: HAND_LAY.h, transform: `scale(${LARGER})`, transformOrigin: "0 0", pointerEvents: "none", zIndex: "calc(var(--z-live) + 2)", filter: "drop-shadow(0 4px 7px var(--ink))" }}>
-        <InHand card={{ ...card, face: { ...card.face, uid: -1 }, says: null }} spot={{ ...spot, w: HAND_LAY.w, h: HAND_LAY.h }} state={state} peek={grown.get(card.uid)?.is ?? null} />
+        <InHand card={{ ...card, face: { ...card.face, uid: -1 }, says: null }} spot={{ ...spot, w: HAND_LAY.w, h: HAND_LAY.h }} state={state} glued={isGlued(card.uid)} peek={grown.get(card.uid)?.is ?? null} />
         <Meanings text={card.face.text} right={x + w + MEANS_W < l.hand.x + l.hand.w + 40} />
       </span>
     );
@@ -383,7 +400,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* One that gives up is gone as it does: it is told where it stood. */}
       {deeds.map((d) => { const f = l.figures.find((x) => x.id === d.who) ?? stood.current.get(d.who); return f === undefined ? null : <Did key={d.who} words={d.words} f={f} />; })}
       {heard !== null && l.figures.some((f) => f.id === heard.who) && !(o === m.obs && enemies.some((e) => (e.enemy as string) === MAN)) && <Says words={heard.words} f={placed(heard.who)} clear={l.window} />}
-      {((enc.mech?.["moult"] as { readonly beasts?: BeastsView } | undefined)?.beasts?.eats ?? false) && choice === null && (
+      {beasts?.eats === true && choice === null && (
         <span data-region="eats" role="status" className="display" style={{ position: "absolute", left: l.hand.x, width: l.hand.w, top: l.hand.y + l.hand.h * 0.36, zIndex: "calc(var(--z-live) + 1)", display: "grid", placeItems: "center", pointerEvents: "none" }}>
           <span style={{ padding: "4px 18px 6px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--hot)", fontSize: "var(--fs-lg)" }}>The next card you play does nothing</span>
         </span>
@@ -437,7 +454,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         spots={[...spots, ...rack.map((_, i) => spotIn(jars[i] ?? jars[jars.length - 1]!, l.hand))]}
         draw={(card, spot, state) => (
           <span onPointerEnter={(e) => { if (e.pointerType === "mouse") setRead(card.uid); }} onPointerLeave={() => setRead((r) => (r === card.uid ? null : r))} style={{ position: "absolute", inset: 0 }}>
-            {jarred.has(card.uid) ? <JarFace card={card} id={jarred.get(card.uid)!} spot={spot} up={state.up} can={state.playable} /> : <InHand card={card} spot={spot} state={state} peek={grown.get(card.uid)?.is ?? null} goes={choice !== null && marked.includes(card.uid) ? goes(choice) : null} />}
+            {jarred.has(card.uid) ? <JarFace card={card} id={jarred.get(card.uid)!} spot={spot} up={state.up} can={state.playable} /> : <InHand card={card} spot={spot} state={state} glued={isGlued(card.uid)} peek={grown.get(card.uid)?.is ?? null} goes={choice !== null && marked.includes(card.uid) ? goes(choice) : null} />}
           </span>
         )}
         look={(card, state) => {

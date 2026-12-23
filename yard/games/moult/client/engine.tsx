@@ -255,7 +255,12 @@ export const engine: Engine<Shape> = {
   },
   shown: (log, before, after) => playerEvents(asBlocks(log), before, after),
   // A control's words are a player's, never the typed command's ids and arrows (protocol `spokenName`; WORDS.md rule 7).
-  name: (obs, key) => spokenName(obs, key as string),
+  name: (obs, key) => {
+    const said = spokenName(obs, key as string), a = obs.legal.find((l) => (l.key as string) === key)?.action;
+    if (a === undefined || obs.screen.view !== "encounter") return said;
+    if (a.t === "play" && obs.screen.rack?.some((r) => r.card.uid === a.card) === true) return said.replace(/^Play /, "Use ");
+    return a.t === "doneChoosing" ? "Keep the rest" : a.t === "chooseCard" ? said.replace(/^Exhaust /, "Stuff in ") : said;
+  },
   // The log a player reads says when a turn starts with a rule, not its number.
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }),
   own: (action) => OWN.has(action.t) || isMoult(action),
