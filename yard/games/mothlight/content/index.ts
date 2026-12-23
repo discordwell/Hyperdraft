@@ -4,7 +4,7 @@ import { rules } from "../../../packages/mechanics/src/index.ts";
 import { cards, cardKey } from "./cards.ts";
 import { acts, enemies, fights, leads } from "./coasts.ts";
 import { DECK_KINDS } from "./deck-kinds.ts";
-import { economy } from "./economy.ts";
+import { MONEY, economy } from "./economy.ts";
 import { lanterns, relics } from "./relics.ts";
 import { road } from "./road.ts";
 import { foes } from "../mechanics/foes.ts";
@@ -32,7 +32,7 @@ const AS_IT_IS: NamedTuning = { name: "as-it-is", title: "As it is", about: "The
 export const game: Game = {
   anyBuild: true,
   rules: { ...rules, mechanics: { defining: wick, risk: foes } }, statuses: CLASSIC_STATUSES.map(status => status.id === "grit" ? { ...status, name: "Flame" } : status),
-  words: { ...CHASSIS_WORDS, hero: "Pip", health: "health", encounter: "fight", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", exhaust: "Burned", hits: "reached", opening: "Choose a lantern for the crossing.", fightPassed: "Fight won", goal: "one" },
+  words: { ...CHASSIS_WORDS, hero: "Pip", health: "health", money: MONEY, encounter: "fight", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", exhaust: "Burned", hits: "reached", opening: "Choose a lantern for the crossing.", fightPassed: "Fight won", goal: "one" },
   content,
   deckKinds: DECK_KINDS,
   tunings: withDeals({ base: content, list: [AS_IT_IS] }, DEALS),

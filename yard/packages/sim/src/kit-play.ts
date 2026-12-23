@@ -20,6 +20,7 @@ import { ActsRecord } from "./acts.ts";
 import { RunRecord } from "./kit-record.ts";
 import type { KitRow } from "./kit-row.ts";
 import { OpensLikeAPerson } from "./opening.ts";
+import type { AtFight } from "./given.ts";
 import type { Position } from "./position.ts";
 import { RoundTrip } from "./round-trip.ts";
 import type { RouteNumbers } from "./route-price.ts";
@@ -31,8 +32,12 @@ export class NoSuchPlayer extends Error {}
 /** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route NAME`, `--route-numbers FILE`, `--camp SHARE`, `--turned HOW`, `--draft HOW`. */
 export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly camp?: string; readonly turned?: string; readonly draft?: string };
 
-/** `--draft trials`: the kit's own way to draft (trial-draft.ts). */
-const TRIALS = "trials";
+/** The kit's own ways to draft, by the word after `--draft`: by trial fights (trial-draft.ts), and with the deck chosen by them as well (deck-trials.ts). */
+const BY_TRIALS: Readonly<Record<string, (game: Game, inner: Bot, o: BotOptions) => Promise<Bot>>> = {
+  trials: async (game, inner, o) => new (await import("./trial-draft.ts")).TrialDraftBot(game, inner, o),
+  deck: async (game, inner, o) => new (await import("./deck-trials.ts")).DeckTrialsBot(game, inner, o),
+};
+const byTrials = (draft: string | undefined): draft is string => draft !== undefined && Object.hasOwn(BY_TRIALS, draft);
 
 /** A player as it is asked for: "strongest", "expert", "habits", "blind" or flags of the build's sim, or a name and more flags after it. */
 export type Ask = {
@@ -55,6 +60,8 @@ export type Start = {
   readonly position?: Position;
   /** A run gone through again: its actions by their keys, in the player's place. */
   readonly again?: readonly string[];
+  /** With `again`: one fight of that run in place of the whole, played by the player (given.ts). */
+  readonly at?: AtFight;
 };
 
 /** Cuts a run short, for a trial of whether a build plays at all: past `ms` it stops at the next action. */
@@ -92,12 +99,9 @@ const LAYS: readonly Lay[] = [
     },
   },
   {
-    // The one way to draft that is the kit's: the others are flags of the build's own sim (`playerOf`).
+    // The ways to draft that are the kit's: the others are flags of the build's own sim (`playerOf`).
     flag: "draft",
-    on: async (game, inner, _trials, { options }) => {
-      const { TrialDraftBot } = await import("./trial-draft.ts");
-      return new TrialDraftBot(game, inner, options(game));
-    },
+    on: (game, inner, how, { options }) => BY_TRIALS[how]!(game, inner, options(game)),
   },
   {
     flag: "route",
@@ -195,14 +199,14 @@ export async function playerOf(ask: Ask): Promise<Player> {
   }
   const own = name === "strongest" || name === "habits" ? await strongestFlags(ask.game) : name === "expert" ? ["--skill", "expert"] : name === "blind" ? [] : cli.splitFlags(ask.player);
   const { draft, ...others } = ask.laid;
-  const flags = [...own, ...(own.length > 0 && name.startsWith("--") ? [] : more), ...(draft === undefined || draft === TRIALS ? [] : ["--draft", draft])];
+  const flags = [...own, ...(own.length > 0 && name.startsWith("--") ? [] : more), ...(draft === undefined || byTrials(draft) ? [] : ["--draft", draft])];
   const barred = flags.find((f) => NOT_THE_PLAYERS.includes(f));
   if (barred !== undefined) throw new NoSuchPlayer(`${barred} says which runs to play, not who plays them: give it to the command itself`);
   // The blind player is the kit's own: no flag of the build's sim says anything about it.
   const Blind = name === "blind" ? (await import("./blind.ts")).BlindBot : null;
   if (Blind !== null && flags.length > 0) throw new NoSuchPlayer(`the blind player takes no ${flags[0]}`);
   const its: Laid = name === "habits" ? { habits: await wholeHabits() } : Blind !== null ? await firstHabits(base) : {};
-  const laid: Laid = { ...its, ...others, ...(draft === TRIALS ? { draft } : {}) };
+  const laid: Laid = { ...its, ...others, ...(byTrials(draft) ? { draft } : {}) };
   const known = new Set<string>([...LAYS.map((l) => l.flag), "routeNumbers"]);
   for (const [k, v] of Object.entries(laid)) if (!known.has(k)) throw new NoSuchPlayer(`this kit has no --${k} ${v}`);
 
@@ -304,7 +308,7 @@ const MOST_ACTIONS = 20_000;
 const MOST_TURNS = (harness as { readonly STALL_TURNS?: number }).STALL_TURNS ?? Infinity;
 
 async function playOne(id: string, game: Game, player: Bot, start: Start, plays: string, over: ReturnType<typeof cli.parseFlags>["overrides"], acts: true | undefined, cut?: Cut): Promise<PlayedRow> {
-  const { log, position } = start;
+  const { log, position, at } = start;
   const difficulty = start.difficulty as Difficulty;
   const extra = over.cards ?? [];
   const by = position === undefined ? null : await import("./position.ts");
@@ -317,6 +321,9 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
     ...(log?.profile === undefined || log.profile === null ? {} : { profile: log.profile as NonNullable<Parameters<typeof core.newRun>[1]["profile"]> }),
     ...(log?.coldOpen === undefined || log.coldOpen === "" ? {} : { coldOpen: log.coldOpen as NonNullable<Parameters<typeof core.newRun>[1]["coldOpen"]> }),
   });
+  const began = at === undefined ? null : (await import("./given.ts")).fightOf(game, state, start.again ?? [], at);
+  if (began !== null) state = began.state;
+  const again = at === undefined ? start.again : undefined;
   const sameStart = log?.hash === undefined ? undefined : await beganThere(id, state, start, log.hash);
   const from = process.cpuUsage();
   const until = cut === undefined ? Infinity : performance.now() + cut.ms;
@@ -326,10 +333,10 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
   const round = new RoundTrip();
   for (let i = 0; i < MOST_ACTIONS && state.screen.screen !== "over" && performance.now() < until; i++) {
     if (state.screen.screen === "encounter" && state.screen.enc.turn > Math.min(MOST_TURNS, position?.turns ?? Infinity)) break;
-    if (position !== undefined && state.screen.screen !== "encounter") break;
+    if ((position ?? at) !== undefined && state.screen.screen !== "encounter") break;
     const obs = core.observe(game, state);
-    const before = start.again?.[i];
-    if (before === undefined && start.again !== undefined) break;
+    const before = again?.[i];
+    if (before === undefined && again !== undefined) break;
     (bot as { sees?(s: GameState): void }).sees?.(state);
     const said = before ?? bot.decide(obs, saltedModel(publicModel(game, state), start.salt)).key;
     const key = before !== undefined || state.screen.screen === "encounter" ? said : round.way(state, said, () => core.legalActions(game, state).map((a) => a.key));
@@ -352,6 +359,7 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
     salt: start.salt,
     ...(log === undefined ? {} : { start: log.id }),
     ...(position === undefined ? {} : { start: position.id, mech: state.run.mech }),
+    ...(at === undefined ? {} : { start: at.id, ...(began?.had === undefined ? {} : { had: began.had }), ...(began?.gave === undefined ? {} : { gave: began.gave }) }),
     result,
     act,
     day,

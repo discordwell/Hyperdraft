@@ -48,11 +48,11 @@ An act is a chart of nine rows and then its beacon. Every way on is seen from th
 
 | Stop | What it does |
 | --- | --- |
-| Fight | Gold and a card. |
-| Hard fight | More gold, and one of two relics. An act has two or three; a way meets one or two. |
-| Cove | Rest, or upgrade a card. Before that a warm bed heals as much as a rest for 4 gold a health, once (`BED`). |
+| Fight | A button or two, and a card. |
+| Hard fight | More buttons, and one of two relics. An act has two or three; a way meets one or two. |
+| Cove | Rest, or upgrade a card. Before that a warm bed heals as much as a rest for 2 buttons per 5 health, once (`BED`). |
 | Shop | Five cards, three relics, and a fire that takes a card for a price it says once asked. |
-| Wreck | One of two relics, or gold. |
+| Wreck | One of two relics, or buttons. |
 | Dark water | One of 18 choices, six an act (`choices`), or an ambush: a fight that pays better, whose foes start with more Flame. That Flame does not add to what an answer left waiting for them: the greater of the two counts. You may always sail on past a choice; that gives nothing. |
 
 A lit lantern shows what is in the dark water: one row ahead, and one more for each fight in a row it has stayed lit. What it has once shown stays on the chart.
@@ -61,7 +61,7 @@ A fight added to an act in `content/coasts.ts` is on the road without another wo
 
 A choice is data: two lines and its answers, each a list of `Change`s. The page, the text game and the test players all read what an answer does from that list, so an answer cannot do what it does not say. `worth` in `mechanics/road.ts` puts a rough price in health on each change; the answers of one choice should come out close. An answer cannot be given when its price cannot be paid, or when nothing in it would help; if only a part would do nothing, the rest is still given and the page leaves that part out.
 
-Putting the lantern out buys the big things (a rare card, two upgrades, 80 gold, 12 max health) only when it has 2 lights, and the relic when it has 3 (`lanternOut`'s `least`). One light buys health or a little gold.
+Putting the lantern out buys the big things (a rare card, two upgrades, 8 buttons, 12 max health) only when it has 2 lights, and the relic when it has 3 (`lanternOut`'s `least`). One light buys health or a few buttons.
 
 A chart keeps its picture for the whole act: it is drawn from the act's seed and the ways it began with, because an answer can open new ones.
 

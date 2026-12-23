@@ -248,3 +248,26 @@ export async function moments<G extends GameShape, M extends string>(audio: Game
   const at = (i: number) => Math.round(((100 + i * APART) / 1000) * RATE);
   return Object.fromEntries(names.map((name, i) => [name, loudest([left.subarray(at(i), at(i + 1)), right.subarray(at(i), at(i + 1))])])) as Record<M, number>;
 }
+
+/** How loud a wave is at its loudest eighth of a second, LUFS: about as long as an ear adds up a short sound, where 400 ms make every blow small. */
+export function loudest(channels: readonly Float32Array[]): number {
+  const weighed = channels.map((x) => kWeight(x)), win = RATE / 8;
+  let run = 0, best = 0;
+  for (let i = 0; i < channels[0]!.length; i++) {
+    for (const x of weighed) run += x[i]! ** 2 - (i < win ? 0 : x[i - win]! ** 2);
+    best = Math.max(best, run);
+  }
+  return lufs(best / win);
+}
+
+/**
+ * How loud each moment of a game is (`loudest`), by its name: the sounds asked for in it, as the page's player plays them
+ * together, with no bed under them. By this a game keeps its ladder, what an act means deciding how loud it is.
+ */
+export async function moments<G extends GameShape, M extends string>(audio: GameAudio<G>, asked: Readonly<Record<M, readonly SoundAsk[]>>, settings: Settings): Promise<Readonly<Record<M, number>>> {
+  const APART = 2500, names = Object.keys(asked) as M[], cue = { snap: false, replay: -1, seq: -1 };
+  const calls = names.flatMap((name, i) => asked[name].map((a): Call => [100 + i * APART, "ask", a, cue, 0, 1, 0]));
+  const [left, right] = await mix(audio, { ms: 100 + names.length * APART, calls }, settings);
+  const at = (i: number) => Math.round(((100 + i * APART) / 1000) * RATE);
+  return Object.fromEntries(names.map((name, i) => [name, loudest([left.subarray(at(i), at(i + 1)), right.subarray(at(i), at(i + 1))])])) as Record<M, number>;
+}
