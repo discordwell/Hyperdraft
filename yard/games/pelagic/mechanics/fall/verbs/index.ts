@@ -16,7 +16,7 @@ import { foeGrows } from "../foes.ts";
 import { setsForth } from "../block.ts";
 import { costNow } from "../mana.ts";
 import type { Body, CardRef, Ctx, Fn, Name, Verb } from "../lines.ts";
-import { floorNow } from "../own.ts";
+import { HE_BLED, floorNow } from "../own.ts";
 import { castTrick } from "../play.ts";
 import { DID, LAST, SANK } from "../ledger.ts";
 import { doLine, doOwn, oneThing, tell } from "../queue.ts";
@@ -94,7 +94,7 @@ export const NAMES: Readonly<Record<string, Name>> = {
   stood: count((c) => me(c)?.stood ?? 0),
   played: count((c) => c.s.flags[`${PLAYED}${cardIn(c.me as Any)}`] ?? 0),
   // As they stand.
-  food: now((c) => c.s.fall),
+  food: now((c) => c.s.fall), hebled: now((c) => c.s.flags[HE_BLED] ?? 0),
   num: now((c) => (c.me !== null && "num" in c.me ? c.me.num : 0)),
   burnednow: now((c) => c.burnt),
   lastvent: now((c) => (c.burnt > 0 ? 1 : 0)),
