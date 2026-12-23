@@ -798,10 +798,15 @@ export function Fight(props: Props) {
     const why = fight?.unreached[String(uid)];
     return { ...p, tip: `${p.tip ?? ""}${burntLine(turn, uid)}${why === undefined ? "" : ` ${why}`}` };
   };
-  /** Where what a foe means to do stands: over its point, and on a desk clear of every other plate. */
+  /** Where what a foe means to do stands: over its point, whole inside the window, and on a desk clear of every other plate. */
   const pointOf = (f: FoeSpot): FoeSpot["intent"] => {
     const e = foes.get(f.uid);
-    if (phone !== null || e === undefined) return f.intent;
+    if (e === undefined || f.intent.w !== undefined) return f.intent;
+    if (phone !== null) {
+      // The layout keeps room for three. Regression (2026-12-23): the first of the Tie Burner's four was half out of a phone.
+      const { x, w } = chipsAt(f.intent, plateOf(e, f.place).intent?.chips.length ?? 1, PHONE.tap);
+      return { ...f.intent, x: Math.max(4, Math.min(l.stage.w - w - 4, x)) + w / 2 };
+    }
     return meantAt(f.intent, plateOf(e, f.place).intent?.chips ?? [], [l.hero.plate, ...l.foes.flatMap((x) => (x.uid === f.uid ? [] : [x.plate]))], l.stage.w);
   };
   /** Where that is drawn, by foe. */

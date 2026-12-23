@@ -488,12 +488,10 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
     const f = ground[i]!;
     const w = groundW[i]!;
     const y = feetAlongside(rail, bandTop, f.h);
-    if (i >= inLine.length) {
-      const feet = { x: inside(centres[i]!, w), y };
-      return { feet, box: standing(feet, w, f.h) };
-    }
-    const reach = lineReach(f.art, i);
-    const x = Math.min(HI - reach.right * w, centres[i]!);
+    // By its feet, which are seldom under its picture's middle. Regression (2026-12-23): held inside the window by half its
+    // width, the second Coyote lost the end of its tail to the window's side.
+    const reach = i < inLine.length ? lineReach(f.art, i) : reachOf(f.art, "left");
+    const x = Math.max(i < inLine.length ? -Infinity : LO + reach.left * w, Math.min(HI - reach.right * w, centres[i]!));
     return { feet: { x, y }, box: { x: x - reach.left * w, y: y - f.h, w, h: f.h } };
   };
   const rowPlates = [heroPlate, ...rowPlate.values(), ...[...rowChip.values()].map(chipBox)];

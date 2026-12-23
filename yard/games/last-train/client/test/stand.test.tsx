@@ -209,6 +209,21 @@ describe("the first foe on the line ahead", () => {
   });
 });
 
+// Regression (seen on the page, 2026-12-23): the second Coyote ran beside the train with the end of its tail past the window's side.
+describe("two foes beside the train", () => {
+  it("are drawn whole inside the window, every kind", () => {
+    for (const [w, h] of SIZES_SEEN)
+      for (const kind of Object.keys(game.content.enemies).filter((k) => !AHEAD.includes(k))) {
+        const foes = [1, 2].map((uid) => ({ uid, kind, place: { at: "alongside" } as FoePlace }));
+        const l = trainLayout({ size: { w, h } } as Parameters<typeof trainLayout>[0], { flatcars: 4, cars: {}, foes }, aspectOf);
+        for (const f of figuresOf(l, foes).filter((x) => x.id === "e1" || x.id === "e2")) {
+          const [from, to] = drawnFrom(kind, f.feet.x, f.height, turnsAbout(art, f.art, "idle", f.faces));
+          expect([from >= 0, to <= w], `${kind} ${f.id} at ${w}x${h}: ${Math.round(from)} to ${Math.round(to)}`).toEqual([true, true]);
+        }
+      }
+  });
+});
+
 describe("a foe ahead on a phone", () => {
   it("is drawn whole inside the page, by its feet", () => {
     for (const size of [[844, 390], [932, 430], [667, 375]] as const)
