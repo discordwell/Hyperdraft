@@ -1,6 +1,8 @@
 /** One card, seen once: what is read in the middle of the court is the very card that came from its place, and it goes on from there. */
 import { Component } from 'react';
 import { copyOf, still } from '../../kit/motion';
+import { send, type Cast } from './cast';
+import type { Court } from './layout';
 import { thrown } from './thrown';
 import { SIDES, type DuelBoard, type Side } from './types';
 
@@ -21,17 +23,19 @@ function laid(was: DuelBoard, now: DuelBoard): string | undefined {
 }
 
 interface Leaves { side: Side; rect: DOMRect; copy: HTMLElement }
-interface Seen { leaves: Leaves[]; /** The card the frame held up, and where. */ up: { id: string; rect: DOMRect } | null }
+interface Seen { leaves: Leaves[]; /** The card the frame held up, and where. */ up: { id: string; rect: DOMRect } | null; /** Where the card was that strikes now. */ from: DOMRect | null }
 
-const NONE: Seen = { leaves: [], up: null };
+const NONE: Seen = { leaves: [], up: null, from: null };
 /** The face of a card that is held up, by the frame or in the chain. */
 const faceOf = (id: string, where = '.t-announce-card, .yg-link') => [...document.querySelectorAll<HTMLElement>(where)].find((e) => (e.dataset.card ?? e.dataset.look) === id)?.querySelector<HTMLElement>('.yg-face') ?? null;
 
 /** A card they lay face-down goes out of their hand to its place: the frame moves it, from `landed`. A spell or trap that has done its
  *  work goes from where it was held up to the graveyard. */
-export class Passing extends Component<{ board: DuelBoard; landed: { current: { id: string; rect: DOMRect } | null } }> {
-  getSnapshotBeforeUpdate({ board: was }: { board: DuelBoard }): Seen {
-    const { board, landed } = this.props;
+interface Own { board: DuelBoard; landed: { current: { id: string; rect: DOMRect } | null }; court: Court; el: (key: string) => HTMLElement | null; cast: Cast | null }
+export class Passing extends Component<Own> {
+  getSnapshotBeforeUpdate({ board: was, cast: before }: Own): Seen {
+    const { board, landed, cast } = this.props;
+    if (cast && cast.key !== before?.key) return { ...NONE, from: faceOf(cast.id)?.getBoundingClientRect() ?? null };
     if (was === board || still()) return NONE;
     const id = laid(was, board), hand = document.querySelectorAll('.yg-theirs-card');
     if (id && hand.length) landed.current = { id, rect: hand[hand.length - 1].getBoundingClientRect() };
@@ -45,10 +49,11 @@ export class Passing extends Component<{ board: DuelBoard; landed: { current: { 
       const face = faceOf(used, lies('.yg-back') ? undefined : '.yg-link'), rect = face?.getBoundingClientRect();
       return face && rect?.width ? [{ side, rect, copy: copyOf(face) }] : [];
     });
-    return { leaves, up: up?.width ? { id: next.card, rect: up } : null };
+    return { ...NONE, leaves, up: up?.width ? { id: next.card, rect: up } : null };
   }
 
-  componentDidUpdate(_props: unknown, _state: unknown, { leaves, up }: Seen = NONE) {
+  componentDidUpdate(_props: unknown, _state: unknown, { leaves, up, from }: Seen = NONE) {
+    if (from?.width) return this.strikes(from);
     const link = up && faceOf(up.id, '.yg-link')?.closest<HTMLElement>('.yg-link'), own = link && new DOMMatrix(getComputedStyle(link).transform), way = link && thrown(up.rect, faceOf(up.id, '.yg-link')!.getBoundingClientRect(), { x: own!.m41, y: own!.m42 });
     if (link && way && typeof link.animate === 'function') { // the frame lets go of it and the chain has it: the same card
       link.style.animation = 'none';
@@ -69,6 +74,13 @@ export class Passing extends Component<{ board: DuelBoard; landed: { current: { 
       ], { duration: GOES, fill: 'forwards' });
       goes.onfinish = goes.oncancel = () => copy.remove();
     }
+  }
+
+  strikes(from: DOMRect) {
+    const { court: c, el, cast } = this.props, court = document.querySelector('.yg-court')?.getBoundingClientRect(), face = faceOf(cast!.id), holder = face?.closest<HTMLElement>('.t-announce-card, .yg-link');
+    if (!court || !holder || typeof holder.animate !== 'function') return;
+    const takes = cast!.on.flatMap((id) => (el(`thing:${id}`)?.querySelector('.yg-body') ?? el(`thing:${id}`))?.getBoundingClientRect() ?? []).filter((r) => r.width);
+    send(holder, face!, from, cast!, takes, { x: court.left + c.W / 2, y: court.top + c.project(0, 0, -14)[1], w: (c.phone ? 300 : 170) * c.s, h: 0 }, court);
   }
 
   render() {

@@ -31,7 +31,8 @@
 .ty .t-thing::after { display: none; }
 .ty-lift, .ty-lift > canvas, .ty-drawn { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* What has just been done is on its way for a moment: what shone and may shine again in a moment does not go out for that. */
-.ty-lift { transform-origin: 50% 100%; transition: transform .35s, filter 0s .22s; } .ty-fig:is([data-can], [data-aimed], [data-struck]) .ty-lift { transition: transform .35s; }
+.ty-lift { transform-origin: 50% 100%; transition: transform .35s; }
+.ty-lights, .ty-lights > * { position: absolute; } .ty-lights > * { visibility: hidden; transition: visibility 0s .22s; }
 .ty-lift > canvas { transition: opacity .35s; }
 .ty-off { opacity: 0; }
 .ty-drawn { overflow: visible; } .ty-round { position: absolute; inset: 0; } .ty-round .t-painting { border-radius: 50%; box-shadow: inset 0 0 0 calc(var(--u) * 5) #8a3a3f; }
@@ -43,11 +44,8 @@
 .ty-fig[data-tapped] .ty-lift > canvas { filter: saturate(.5) brightness(.85); }
 .ty-fig[data-doom] .ty-on { opacity: 0; }
 .ty-fig[data-doom] .ty-off { opacity: 1; }
-.ty-fig[data-can=use] .ty-lift { filter: drop-shadow(0 0 calc(var(--u) * 1.5) #ffeeb8) drop-shadow(0 0 calc(var(--u) * 4) #ffdf8daa); }
-.ty-fig[data-can=spot] .ty-lift { filter: drop-shadow(0 0 calc(var(--u) * 1.5) #fff) drop-shadow(0 0 calc(var(--u) * 5) #ff9a7a); }
-.ty-fig[data-aimed] .ty-lift { filter: drop-shadow(0 0 calc(var(--u) * 2) #fff) drop-shadow(0 0 calc(var(--u) * 10) #ffcf6d) drop-shadow(0 0 calc(var(--u) * 3) var(--gold)); }
-.ty-fig[data-struck] .ty-lift { filter: drop-shadow(0 0 calc(var(--u) * 6) #ff8d6d); }
-.ty-fig[data-strikes] { z-index: 900 !important; } .ty-fig[data-strikes] .ty-lift { filter: none !important; }
+.ty-fig[data-can=use]:not([data-aimed]) [data-for=use], .ty-fig:is([data-can=spot], [data-struck]):not([data-aimed]) [data-for=spot], .ty-fig[data-aimed] [data-for=aimed] { visibility: visible; transition: none; }
+.ty-fig[data-strikes] { z-index: 900 !important; } .ty-fig[data-strikes] .ty-lights { display: none; }
 .ty-fig[data-ghost] { opacity: .62; }
 .ty-fig[data-held=drag] { opacity: .35; }
 .ty .t-fate { background: none; }
@@ -170,7 +168,7 @@
 .ty .t-hand-card { pointer-events: auto; aspect-ratio: 160 / 218; border-radius: 9px; }
 .ty .t-hand-card .ty-face { height: 100%; aspect-ratio: auto; }
 .ty .t-hand-card[data-can=use] .ty-face-in { box-shadow: 0 0 0 1cqw #21172a, 0 0 0 3.4cqw #ffe9a9, 0 0 9cqw #ffdf8d; }
-.ty .t-hand-card .ty-face-in { transition: filter .14s, box-shadow .14s; } .ty .t-hand-card:not([data-can]) .ty-face-in { transition-delay: .22s; }
+.ty .t-hand-card .ty-face-in { transition: filter 0s, box-shadow .14s; } .ty .t-hand-card:not([data-can]) .ty-face-in { transition-delay: .22s; }
 .ty:not([data-asked=mulligan]) .t-hand-card:not([data-can]) .ty-face-in, .ty .t-hand-card[data-can=no] .ty-face-in { filter: saturate(.72) brightness(.82); }
 /* A card that a move takes out of the hand comes unwoven as well. */
 .ty .t-hand-card:not([data-held]) > .t-fate:is([data-kind=moves], [data-kind=dies]) { border-radius: 9px; font-size: 0; background: repeating-linear-gradient(90deg, #f3e8cc 0 2px, #3a2d40 2px 5px); mask: linear-gradient(transparent 22%, #000 46%); }
@@ -271,7 +269,7 @@
 .t-moving > .ty-item :is(.ty-nth, .ty-bead) { display: none; }
 .t-moving > .ty-fig[data-unravels=on] .ty-on { visibility: hidden; }
 .t-moving > .ty-fig[data-unravels=on] .ty-off { opacity: 0 !important; transition: opacity .16s; }
-.t-moving > .ty-fig .ty-lift { filter: none; }
+.t-moving .ty-lights { display: none; }
 .t-moving > .ty-fig[data-unravels=on] :is(.ty-tuft, .ty-cloud, .ty-worn) { opacity: 0; transition: opacity .3s; }
 @keyframes ty-in { from { opacity: 0; scale: .4; } }
 

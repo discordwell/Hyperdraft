@@ -6,6 +6,8 @@ import { useEffect, type MutableRefObject } from 'react';
 import type { Look } from './here';
 
 const HOVER_MS = 380;
+const REST_MS = 40; // a mouse that has not gone further than `REST` px in this time has come to rest on what it points at
+const REST = 4;
 export const PRESS_MS = 430;
 
 /** The card an element is about: a thing of the board, or one drawn in a panel (`data-look`). */
@@ -16,7 +18,7 @@ const readable = (el: Element | null): { id: string; at: HTMLElement } | null =>
 };
 export const dataset = (el: Element | null, name: string) => el?.closest<HTMLElement>(`[data-${name}]`)?.dataset[name] ?? null;
 
-export function useReading({ parts: [mount, panels], live, pointer, setLooking, setRaised, drop }: {
+export function useReading({ parts: [mount, panels], live, pointer, setLooking, setRaised, drop, own }: {
   /** The board, and what lies over it. */
   parts: [HTMLElement | null, HTMLElement | null];
   live: MutableRefObject<{ hold: unknown; looking: Look | null }>;
@@ -24,6 +26,8 @@ export function useReading({ parts: [mount, panels], live, pointer, setLooking, 
   setLooking: (look: Look | null) => void;
   setRaised: (id: string | null) => void;
   drop: () => void;
+  /** The game has a reader of its own stuff (`GameModule.says`): a card of the hand comes up at once, anything else as soon as the mouse rests on it. */
+  own: boolean;
 }): void {
   useEffect(() => {
     const parts = [mount, panels].filter((p): p is HTMLElement => p !== null);
@@ -35,18 +39,35 @@ export function useReading({ parts: [mount, panels], live, pointer, setLooking, 
       clearTimeout(hover);
       const s = live.current;
       if (s.looking?.pinned) return;
-      if (s.looking && s.looking.id !== card?.id) setLooking(null);
       next = card && !s.hold ? card.id : null;
-      if (!card || s.hold) return;
-      hover = setTimeout(() => {
+      const open = () => {
         next = null;
         const t = live.current;
-        if (!t.hold && !t.looking?.pinned && card.at.isConnected) setLooking({ ...card, pinned: false });
-      }, HOVER_MS);
+        if (card && !t.hold && !t.looking?.pinned && card.at.isConnected) setLooking({ ...card, pinned: false });
+      };
+      if (own && card && !s.hold) {
+        if (s.looking?.id === card.id) return;
+        if (card.at.matches('.t-hand-card')) return open();
+      }
+      if (s.looking && s.looking.id !== card?.id) setLooking(null);
+      if (!card || s.hold) return;
+      const rests = (x: number, y: number) => {
+        hover = setTimeout(() => (Math.hypot(at.x - x, at.y - y) > REST ? rests(at.x, at.y) : open()), REST_MS);
+      };
+      if (own) rests(at.x, at.y);
+      else hover = setTimeout(open, HOVER_MS);
     };
     // A board that changes under a mouse lying still is not a mouse that points at something.
     const at = { x: NaN, y: NaN };
-    const move = (e: PointerEvent) => Object.assign(at, { x: e.clientX, y: e.clientY });
+    const move = (e: PointerEvent) => {
+      Object.assign(at, { x: e.clientX, y: e.clientY });
+      // Put back, it is under the mouse still: it is read again as soon as that moves.
+      const s = live.current;
+      if (own && e.pointerType === 'mouse' && e.target instanceof Element && !e.buttons && !s.hold && !s.looking) {
+        const card = readable(e.target);
+        if (card?.at.matches('.t-hand-card')) soon(card);
+      }
+    };
     const over = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
       const target = e.target as Element;
@@ -129,5 +150,5 @@ export function useReading({ parts: [mount, panels], live, pointer, setLooking, 
     };
     // `live` and `pointer` are refs, the setters are React's own.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mount, panels, drop]);
+  }, [mount, panels, drop, own]);
 }

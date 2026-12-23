@@ -8,6 +8,7 @@ import { hollow, laid, flat, type Block } from './layout';
 import { artWidth } from './paintings';
 import { Sign } from './signs';
 import { Breaks, Chip, panOf, Passed, Stone, Strength, Top, Waits, boxStyle, toneOf, useCourt, useSolid, useStopped } from './Slab';
+import { stirOf, useWait } from './wait';
 import type { Step } from '../../types';
 import type { Card, DuelBoard, Side } from './types';
 
@@ -84,6 +85,18 @@ export function reach(court: ReturnType<typeof useCourt>, from: Block, to: Block
   }
   const t = flat(court, to, to.h), gap = 12 * court.s;
   return [(t[0][0] + t[1][0] + t[2][0] + t[3][0]) / 4 - x, side === 'you' ? t[2][1] + gap - top : t[0][1] - gap - bottom];
+}
+
+/** How far back from its target one stands whose attack may be answered, in pixels: at the water, so that what lies face-down there is
+ *  seen between the two. It stays there, whatever comes up, until it strikes or goes home. */
+export function useBack(): number {
+  const court = useCourt(), { board, table } = usePlay<DuelBoard>(), fight = useFight(), wait = useWait(), blockOf = useBlock(), held = useRef<string | null>(null);
+  if (!fight?.t || (table.beat as { what?: string } | null)?.what === 'clash') held.current = null;
+  else if (wait) held.current = fight.a;
+  const from = held.current && fight ? blockOf(fight.a) : null, to = fight?.t ? blockOf(fight.t) : null;
+  if (!from || !to) return 0;
+  const side = sideOf(board, fight!.a), dy = reach(court, from, to, side)[1], top = flat(court, from, from.h), row = flat(court, court.back(side === 'you' ? 'foe' : 'you', 0, NOBODY, true)), gap = 34 * court.s;
+  return Math.max(0, side === 'you' ? row[2][1] + gap - top[0][1] - dy : top[2][1] + dy + gap - row[0][1]);
 }
 
 /** Puts the body of a monster where it is held: under the pointer, before its target, or at home. */
@@ -257,18 +270,18 @@ function Monster({ id, side, slot, row, ghost, fight }: { id: string; side: Side
 }
 
 export function SetCard({ id, side, slot, row, ghost }: { id: string; side: Side; slot: number; row: (string | null)[]; ghost: boolean }) {
-  const court = useCourt(), { board, table } = usePlay<DuelBoard>(), card = useCard(id, ghost);
+  const court = useCourt(), { board, table } = usePlay<DuelBoard>(), card = useCard(id, ghost), wait = useWait();
   const own = useRef<HTMLDivElement>(null), ownWay = useLanding(id, own, card, ghost);
   const up = !!card?.up, away = up && (table.shows?.id === id || board.chain.some((l) => l.card === id)), live = up || !!card?.live, s = useSolid(court.back(side, slot, row, live));
   if (!card) return null;
   const guess = side === 'foe' && board.guess.at.includes(id) && !board.guess.done && board.active === 'you';
-  // In an attack the other side may answer, the cards that could are the open question.
   return (
     <Thing
       id={id} ghost={ghost} className="yg-block yg-back" style={{ ...boxStyle(s), '--w': `${s.box.width}px` } as CSSProperties}
       data-side={side} data-tone={card.hidden ? side : toneOf(card, side)} data-up={up ? '' : undefined} data-live={live ? '' : undefined}
-      data-guess={guess ? '' : undefined} data-own-way={ownWay || away ? '' : undefined} data-away={away ? '' : undefined}
+      data-guess={guess ? '' : undefined} data-own-way={ownWay || away ? '' : undefined} data-away={away ? '' : undefined} data-stirs={ghost ? undefined : stirOf(board, wait, id)}
     >
+      <i className="yg-glim" />
       <div ref={own} className="yg-body">
         <Stone of={s}><Top card={card} width={artWidth(court.phone)} faded={!up} />{!ghost && <Breaks id={id} />}</Stone>
         <span className="yg-edge">

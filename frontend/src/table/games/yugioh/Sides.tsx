@@ -12,19 +12,23 @@ import { artWidth } from './paintings';
 import { fallen } from './Ruin';
 import { MOMENTS, Sign, Spiral, inOrder } from './signs';
 import { Chip, Stone, Top, boxStyle, useCourt } from './Slab';
+import { lying, useWait } from './wait';
 import type { DuelBoard, Side, Unseen } from './types';
 
-/** What the other side's monsters can take from this life as the table stands, and with the move that is looked at; while one of
- * them attacks, what is still to come after it. */
+/** What the other side's monsters can take from this life as the table stands, and with the move that is looked at; while you are asked
+ * about an attack of theirs, what is still to come after it. While somebody strikes it is silent: the blow has the word. */
 function Danger({ side }: { side: Side }) {
-  const { board, preview } = usePlay<DuelBoard>(), fight = useFight(), n = board[side].can_lose, change = preview?.change(`${side}.can_lose`);
+  const { board, preview, aimed, sent } = usePlay<DuelBoard>(), fight = useFight(), n = board[side].can_lose, change = preview?.change(`${side}.can_lose`);
   const struck = !!fight && !board[side].monsters.includes(fight.a), then = typeof change?.to === 'number' ? change.to : n;
+  const late = useRef(false);
+  if (fight || preview) late.current = !!fight;
+  if (fight && (!aimed || sent || !fight.t) && board.moment?.asked !== 'you') return null;
   if (struck ? !then || side === 'foe' : !n && !change) return null;
   const left = preview?.change(`${side}.life`)?.to, all = then >= (typeof left === 'number' ? left : board[side].life);
   const when = struck ? 'still to come' : side === 'you' && board.active === 'you' ? 'next turn' : 'this turn';
   const words = `${side === 'you' ? 'Their' : 'Your'} monsters can take ${struck ? `${then} more` : n} from ${side === 'you' ? 'you' : 'them'} ${struck ? 'this turn' : when} as they stand, if nothing answers`;
   return (
-    <Chip tone="attack" solid={all} className={`yg-danger ${struck ? 'yg-more' : ''}`} title={words}>
+    <Chip tone="attack" solid={all} className={`yg-danger ${struck ? 'yg-more' : ''} ${late.current && !struck ? 'yg-late' : ''}`} title={words}>
       {all ? <Skull className="yg-sign" /> : <Sign name="blade" />}{struck ? <b>{then}</b> : <Stat of={`${side}.can_lose`} good={side === 'you' ? 'down' : 'up'} floats={false} label={words} />}<small>{when}</small>
     </Chip>
   );
@@ -190,9 +194,10 @@ export function Piles({ side }: { side: Side }) {
 /** Their hand from behind; a card you have seen go there shows its face. */
 export function Theirs() {
   const court = useCourt(), { board, bind } = usePlay<DuelBoard>(), { hand, hand_size: n } = board.foe, r = court.theirs, tall = r.height, wide = tall * 0.78;
+  const wait = useWait(), stirs = wait?.side === 'foe' && !wait.decided && !lying(board, 'foe').length; // it can only come out of there
   const size = typeof n === 'number' ? n : hand.length, step = size > 1 ? Math.min(wide + 5 * court.s, (r.width - wide) / (size - 1)) : 0, from = court.phone ? 0 : r.width - wide - step * (size - 1);
   return (
-    <div ref={bind('zone:foe.hand')} className="yg-theirs" style={{ ...r }} role="group" aria-label={`Their hand: ${size}`}>
+    <div ref={bind('zone:foe.hand')} className="yg-theirs" data-stirs={stirs ? '' : undefined} style={{ ...r }} role="group" aria-label={`Their hand: ${size}`}>
       {Array.from({ length: size }, (_, i) => {
         const at: CSSProperties = { left: from + i * step, width: wide, height: tall }, id = hand[i];
         return id ? <Thing key={id} id={id} className="yg-theirs-card" style={at}><Face id={id} card={board.cards[id]} size="tiny" /></Thing>

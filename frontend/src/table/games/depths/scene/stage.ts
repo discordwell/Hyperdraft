@@ -98,6 +98,8 @@ interface Body {
   /** Its lamps, 0 to 1, and how long until they go on: one boat after another as my turn begins. */
   lamp: number;
   waits: number;
+  /** It passes an order on: its lamps blink twice, for so many seconds already. Below 0 its turn is still to come. */
+  signals: number | null;
   /** The pointer lies on it. */
   near: number;
   /** Air from its tanks for so many seconds: over 0 as it dives, under 0 as it rises. */
@@ -155,6 +157,8 @@ type Glow = { depth: number; colour: string; x: [number, number]; a: number; on:
 
 /** A boat that is hit for good is out of sight after so many seconds. */
 const FALLS = 2.1;
+/** For so long a boat's lamps blink when it passes an order on. */
+const SIGNALS = 0.6;
 /** Where the water carries an element's top left corner. Of what hangs on it, from `left` on and down to `foot`, nothing comes into the
  * lower left corner of the window, however near the eye is. */
 export interface Rides extends XY { hangs?: { left: number; foot: number } }
@@ -289,7 +293,7 @@ export class Stage {
     if (paint !== this.painted) {
       this.painted = paint;
       this.shafts = shaftsOf(m, view.light);
-      void seaOf(m, view.light, this.scale).then((c) => {
+      void seaOf(m, view.light, this.scale).done.then((c) => {
         if (this.painted !== paint) return;
         this.fade = this.lighted ? 0 : 1; // the light goes down before your eyes; the first sea is simply there
         this.lighted = true;
@@ -319,6 +323,15 @@ export class Stage {
       b.lamp = 0;
       b.waits = 0.12 + Math.min(i, 6) * 0.075;
     });
+  }
+
+  /** An order that is about no boat goes from the Flagship to the others by lamp. */
+  signal(who: Who): void {
+    const boats = [...this.bodies.values()].filter((b) => b.who === who && b.sinking === null && b.veil === 0);
+    const flag = boats.find((b) => b.card.flagship);
+    if (this.still || !flag) return;
+    const far = (b: Body) => Math.hypot(b.x - flag.x, b.y - flag.y);
+    boats.sort((a, b) => far(a) - far(b)).forEach((b, i) => { b.signals = -0.09 * i; });
   }
 
   /** Star shells and cold layers come and go before your eyes. */
@@ -356,7 +369,7 @@ export class Stage {
       const side = berth.who === 'you' ? -1 : 1;
       b = {
         id, who: berth.who, hull, card: berth.card, long: berth.long, x: at.x + (first ? 0 : side * 70), y: at.y, vx: 0, vy: 0, turn: 0,
-        tube: pose.tube, hush: pose.hidden ? 1 : 0, away: false, veil: berth.seen === 'hull' ? 0 : 1, known: berth.seen !== 'dark', shake: 0, reel: 0, lamp: first && pose.ready ? 1 : 0, waits: 0, near: 0, vents: 0, falls: false, goal: null,
+        tube: pose.tube, hush: pose.hidden ? 1 : 0, away: false, veil: berth.seen === 'hull' ? 0 : 1, known: berth.seen !== 'dark', shake: 0, reel: 0, lamp: first && pose.ready ? 1 : 0, waits: 0, signals: null, near: 0, vents: 0, falls: false, goal: null,
         sinking: null, born: first ? 1 : 0, ghost: false, seed: [...id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) % 997,
       };
       const { raised } = this;
@@ -871,6 +884,7 @@ export class Stage {
       b.near = this.still ? 0 : clamp(b.near + (this.over === b.id && b.sinking === null ? 1 : -1) * dt * 8, 0, 1);
       if (b.waits > 0) b.waits -= dt;
       else b.lamp = clamp(b.lamp + (pose?.ready ? 1 : -1) * dt * 4, 0, 1);
+      if (b.signals !== null && (b.signals += dt) > SIGNALS) b.signals = null;
       if (b.vents) this.vent(b, dt);
       this.leak(b, dt);
       if (pose) b.long = mix(b.long, pose.berth.long, 1 - Math.exp(-dt * 6));
@@ -1106,7 +1120,7 @@ export class Stage {
     return !held && !this.eye.z && [...this.glows.values()].every((w) => w.a === 1) && !this.tip && !this.now && !this.flash && !this.surge && !this.jolt && !this.blasts.busy && this.noon === (mine ? 1 : 0) && !this.torpedoes.length && !this.trails.length && !this.rings.length && !this.specks.length
       && Math.abs(this.dim - (focus ? 0.4 : 0)) < 0.01
       && [...this.bodies.values()].every((b) => b.sinking === null && b.born === 1 && !b.shake && Math.abs(b.vx) + Math.abs(b.vy) < 4 && b.veil === (poses.get(b.id)?.berth.seen === 'hull' ? 0 : 1)
-        && b.tube === (poses.get(b.id)?.tube ?? 0) && b.hush === (poses.get(b.id)?.hidden ? 1 : 0) && b.lamp === (poses.get(b.id)?.ready ? 1 : 0) && b.near === (this.over === b.id ? 1 : 0) && !b.vents);
+        && b.tube === (poses.get(b.id)?.tube ?? 0) && b.hush === (poses.get(b.id)?.hidden ? 1 : 0) && b.lamp === (poses.get(b.id)?.ready ? 1 : 0) && b.near === (this.over === b.id ? 1 : 0) && !b.vents && b.signals === null);
   }
 
   private paintBack(dt: number): void {
@@ -1304,13 +1318,14 @@ export class Stage {
       g.restore();
       return;
     }
-    if (pose && own > 0 && (b.lamp > 0 || pose.tube) && b.sinking === null) {
-      if (b.lamp > 0) { // it can still do something: the water about it is lit by its own lamps
+    const blink = Math.sin(clamp((b.signals ?? 0) / SIGNALS, 0, 1) * 2 * Math.PI) ** 2;
+    if (pose && own > 0 && (b.lamp > 0 || blink || pose.tube) && b.sinking === null) {
+      if (b.lamp > 0 || blink) { // it can still do something: the water about it is lit by its own lamps
         g.save();
         g.translate(0, mid);
         g.scale(1, 0.34);
         const G = g.createRadialGradient(0, 0, b.long * 0.1, 0, 0, b.long * 0.72);
-        const lit = smooth(0, 1, b.lamp) * (1 + (pose.ready ? 0.9 * Math.sin(Math.min(1, b.lamp) * Math.PI) : 0)); // they flare as they go on
+        const lit = smooth(0, 1, b.lamp) * (1 + (pose.ready ? 0.9 * Math.sin(Math.min(1, b.lamp) * Math.PI) : 0)) + 2 * blink; // they flare as they go on
         const a = (0.3 + 0.05 * Math.sin(this.T * 1.7 + b.seed) + 0.16 * b.near) * alpha * lit;
         G.addColorStop(0, `rgba(255,222,150,${a})`);
         G.addColorStop(1, 'rgba(255,214,140,0)');

@@ -154,13 +154,13 @@ describe('a match in the page', () => {
       expect(said.filter((s) => s !== '8' && s !== '7')).toEqual(['9', '9 (6)', '6']);
     });
 
-    it('through two blows in one move, to the last of them', async () => {
+    it('through two blows in one move, until the first of them: from there each says its own', async () => {
       moved = page([step(1, hit(5), { source: 'bolt', targets: ['imp'], beats: [7, 5].map((left) => ({ kind: 'strike', source: 'bolt', targets: ['imp'], set: { 'foe.life': left } })) })], { moves: [MOVES[2]] });
       const { said, end } = await aim(hit(5));
       letGo();
       await is('5');
       end();
-      expect(said.filter((s) => !/^[86]/.test(s))).toEqual(['9', '9 (5)', '7 (5)', '5']);
+      expect(said.filter((s) => !/^[86]/.test(s))).toEqual(['9', '9 (5)', '7', '5']);
     });
 
     it('through their answer to a spell, until it does what it was to do', async () => {
@@ -662,6 +662,57 @@ describe('a match in the page', () => {
     await sit();
     await act(() => new Promise((done) => { setTimeout(done, 60); }));
     expect(screen.queryByRole('dialog', { name: 'Choose one' })).toBeNull();
+  });
+
+  // A sheet with the card's picture a second time opened over the table, in every game (2026-12-23).
+  describe('the card under the pointer', () => {
+    const box = (el: Element) => (el.matches('.t-hand-card') ? new DOMRect(10, 150, 100, 140) : el.matches('[data-thing]') ? new DOMRect(500, 100, 120, 160) : el.matches('[data-hand]') ? new DOMRect(0, 150, 800, 140) : new DOMRect(0, 0, 0, 0));
+    const over = (el: Element, x: number, y: number) => { under(el); point('pointerover', el, x, y); point('pointermove', window, x, y); };
+    const read = () => document.querySelector<HTMLElement>('.t-read');
+    beforeEach(() => {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rect(this: HTMLElement) { return box(this); });
+      vi.mocked(loadGame).mockResolvedValue({ ...small, says: () => ['name'], about: () => ({ text: 'Burns.' }), Face: ({ card }) => <><img alt="" /><i>{card?.name}</i></> });
+    });
+    afterEach(() => { vi.restoreAllMocks(); });
+
+    it('comes up itself out of the hand, at once and only once, and what is printed on it is not said again', async () => {
+      await sit();
+      const bolt = screen.getByLabelText('Bolt');
+      over(bolt, 40, 200);
+      expect(read()?.dataset.way).toBe('hand');
+      expect(read()?.querySelectorAll('.t-read-face')).toHaveLength(1);
+      expect(read()?.querySelector('.t-read-name')).toBeNull();
+      expect(read()).toHaveTextContent('Burns.');
+      expect(bolt.dataset.read).toBe(''); // its place in the hand is empty as long
+      over(document.querySelector('.t-board')!, 300, 20);
+      expect(read()).toBeNull();
+      expect(bolt.dataset.read).toBeUndefined();
+    });
+
+    it('of a thing on the table its words are told beside it, and no second picture', async () => {
+      await sit();
+      const imp = screen.getByLabelText('Imp');
+      over(imp, 520, 120);
+      await waitFor(() => expect(read()?.dataset.way).toBe('table'));
+      expect(read()?.querySelector('.t-read-face')).toBeNull();
+      expect(read()).toHaveTextContent('Burns.');
+    });
+
+    it('is taken up from there, and hardly moved it goes back', async () => {
+      await sit();
+      const bolt = screen.getByLabelText('Bolt'), top = document.querySelector('.t-board')!;
+      over(bolt, 40, 200);
+      under(top); // large, it stands over the table
+      point('pointerdown', bolt, 40, 60);
+      expect(read()).not.toBeNull();
+      point('pointermove', window, 60, 30);
+      point('pointermove', window, 80, 20);
+      expect(bolt.dataset.held).toBe('drag');
+      expect(read()).toBeNull();
+      point('pointerup', window, 80, 20);
+      expect(bolt.dataset.held).toBeUndefined();
+      expect(moves()).toEqual([]);
+    });
   });
 
   // On a slow phone the card's sheet opened under a drag, and the drag was lost (2026-12-22).

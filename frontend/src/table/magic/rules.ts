@@ -12,7 +12,7 @@ import { blowOf } from './strikes';
 const first = (moves: Move[], kind: string) => moves.find((m) => m.kind === kind);
 
 /** Done with choosing, go on with what is laid out, let things happen, or end the turn. */
-const endMove = (moves: Move[]): Move | undefined => first(moves, 'done') ?? first(moves, 'attack') ?? first(moves, 'block') ?? first(moves, 'pass') ?? first(moves, 'end');
+const endMove = (moves: Move[]): Move | undefined => first(moves, 'keep') ?? first(moves, 'done') ?? first(moves, 'attack') ?? first(moves, 'block') ?? first(moves, 'pass') ?? first(moves, 'end');
 
 function endWord(move: Move): string {
   if (move.kind === 'done') return /^Done/.test(move.label) || move.why_not ? 'Done' : move.label;
