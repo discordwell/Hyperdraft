@@ -116,7 +116,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   const blank = noTiles();
   const common: Shared = {
     time: { value: 0 }, tone: { value: 0 }, painted: { value: blank }, breathe: { value: 1 }, states: { value: states }, blow: { value: new THREE.Vector4() }, blowT: { value: 99 }, spot: { value: 0 }, alone: { value: new THREE.Vector4(0, 0, 0, 0) }, aloneOut: { value: new THREE.Vector3(0, 0, 1) }, aloneEnds: { value: new THREE.Vector4() },
-    sunDir: { value: new THREE.Vector3(0, 1, 0) }, lowDir: { value: new THREE.Vector3(0, -1, 0) }, work: { value: 0 }, eye: { value: new THREE.Vector3(0, 0, 1) }, up: { value: new THREE.Vector3(0, 1, 0) },
+    keyDir: { value: new THREE.Vector3(0, 1, 0) }, rimDir: { value: new THREE.Vector3(0, 0, -1) }, eye: { value: new THREE.Vector3(0, 0, 1) }, up: { value: new THREE.Vector3(0, 1, 0) },
     shadowMap: { value: shadow.depthTexture }, shadowMat: { value: new THREE.Matrix4() }, shadowOn: { value: 1 }, reads: { value: 14 }, grain: { value: 1 }, pores: { value: G.pores }, cords: { value: G.cords }, cloud: { value: G.cloud }, letters: { value: letters() },
   };
   const shape = crateShape();
@@ -255,11 +255,11 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     c.projectionMatrix.elements[8] = -2 * e.x; c.projectionMatrix.elements[9] = 2 * e.y; c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.updateMatrixWorld();
     const m = c.matrixWorld, X = new THREE.Vector3().setFromMatrixColumn(m, 0), Y = new THREE.Vector3().setFromMatrixColumn(m, 1), Z = new THREE.Vector3().setFromMatrixColumn(m, 2);
     const v = (x: number, y: number, z: number, o: THREE.Vector3) => o.set(0, 0, 0).addScaledVector(X, x).addScaledVector(Y, y).addScaledVector(Z, z).normalize();
-    v(-0.60, 0.70, 0.38, common['sunDir']!.value as THREE.Vector3); v(0.22, -0.88, 0.42, common['lowDir']!.value as THREE.Vector3);
+    v(-0.42, 0.78, 0.52, common['keyDir']!.value as THREE.Vector3); v(0.5, 0.42, -0.8, common['rimDir']!.value as THREE.Vector3);
     (common['eye']!.value as THREE.Vector3).copy(Z); (common['up']!.value as THREE.Vector3).copy(Y);
   }
   function shades(h: Hull): void {
-    const k = common['sunDir']!.value as THREE.Vector3;
+    const k = common['keyDir']!.value as THREE.Vector3;
     sun.position.copy(k).multiplyScalar(30); sun.up.set(1, 0, 0); if (Math.abs(k.x) > 0.95) sun.up.set(0, 0, 1); sun.lookAt(0, 0, 0);
     sun.left = -7.5; sun.right = 7.5; sun.top = 12.5; sun.bottom = -12.5; sun.near = 12; sun.far = 48; sun.updateProjectionMatrix(); sun.updateMatrixWorld();
     (common['shadowMat']!.value as THREE.Matrix4).multiplyMatrices(sun.projectionMatrix, sun.matrixWorldInverse);
@@ -273,15 +273,13 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   const sparks: Spark[] = [], discs = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: 'out vec2 u; void main(){ u=position.xy; gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.); }',
-    fragmentShader: 'precision highp float; in vec2 u; out vec4 c; void main(){ float d=length(u); float a=pow(max(0.,1.-d),2.5); float k=pow(max(0.,1.-d*2.4),2.); vec3 l=vec3(1.,.52,.20)*a+vec3(1.,.93,.82)*k; c=vec4(l,a*.25); }',
+    fragmentShader: 'precision highp float; in vec2 u; out vec4 c; void main(){ float d=length(u); float a=pow(max(0.,1.-d),2.5); float k=pow(max(0.,1.-d*2.4),2.); vec3 l=vec3(.45,.95,.85)*a+vec3(1.)*k; c=vec4(l,a*.25); }',
   }), 64);
   discs.frustumCulled = false; discs.renderOrder = 5; discs.count = 0;
   /** Her first pictures have the wounds and the sparks in them, of no size: a graphics card makes ready what it is to draw when it draws it for the first time, and that held up the end of the first turn for three quarters of a second (2026-12-22). */
   let cold = 3;
   { const all = new THREE.Scene(); all.add(sore, discs); renderer.compile(all, cam); all.clear(); }
 
-  /** how hot she is in a fight before anything has happened in it */
-  const REST = 0.4; let hot = 0;
   function frame(t: number, dt: number): void {
     let moving = false;
     for (const l of lives.values()) {
@@ -293,7 +291,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
       l.litNow += (l.lit - l.litNow) * Math.min(1, dt * 12);
     }
     if (folded !== foldTo) { folded += (foldTo - folded) * (opts.still ? 1 : Math.min(1, dt * 5)); if (Math.abs(folded - foldTo) < 0.004) folded = foldTo; moving = true; }
-    for (let i = 0; i < 5; i++) { const w = wounds[i]!; if ((open[i] ?? 0) > w.w + 0.05 && !opts.still) hot = Math.max(hot, 0.8); w.w += ((open[i] ?? 0) - w.w) * (opts.still ? 1 : Math.min(1, dt * 6)); }
+    for (let i = 0; i < 5; i++) { const w = wounds[i]!; w.w += ((open[i] ?? 0) - w.w) * (opts.still ? 1 : Math.min(1, dt * 6)); }
     // hands that hold: the place is given on the glass, so it is found again for every frame
     if (hull) for (const p of hull.plan.placed) {
       const l = lives.get(p.part.id); if (!l || !armed(p.part)) continue;
@@ -304,9 +302,6 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
       moving = true;
     }
     if (moving) shadowAge = 99;
-    // what she does and what is done to her makes her hot, at once; her leaves carry it off slowly
-    let hard = Math.max(foldTo * REST, 0.35 * holds.length, 0.9 * (1 - (now - blowAt) / 0.6)); for (const l of lives.values()) hard = Math.max(hard, 1.4 * l.flash);
-    hot += (clamp(hard) - hot) * (1 - Math.exp(-dt * (hard > hot ? 7 : 0.5))); common['work']!.value = opts.still ? foldTo * REST : hot;
   }
   /** metal has struck home: she feels it */
   function seats(l: Life): void {
