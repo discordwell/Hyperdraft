@@ -89,6 +89,8 @@ export const KEPT_PRESS = "data-kept-press";
 export const ANSWERS = "data-answers";
 /** On the root while the page is this file's: the script takes it off as it takes the page over. */
 export const STANDING = "data-early-title";
+/** On the link that stands in the page for its script's own tag (node/early.ts): the script is fetched as before, and `startScript` starts it. */
+export const LATER = "data-early-script";
 
 const [OPEN_NUMBER, OPEN_DRAWING, CLOSE] = ["\ue000", "\ue001", "\ue002"] as const;
 export const numberMark = (n: number): string => `${OPEN_NUMBER}${n}${CLOSE}`;
@@ -288,6 +290,34 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
 }
 
 /** What he did before the script stood: the presses it makes for him, in order, and the button the keyboard is on. */
+/** How long the script waits for a browser that names no first picture, ms. */
+const PICTURE_MS = 500;
+
+/**
+ * Starts the page's script, once the title is on the screen where one stands: begun before that, its reading held the
+ * picture back that was already there, a quarter of a second at the middle and over a second on a busy machine (ADDENDUM-289).
+ */
+export function startScript(root: HTMLElement): void {
+  const link = document.querySelector<HTMLLinkElement>(`link[${LATER}]`);
+  if (link === null) return;
+  let begun = false;
+  const begin = () => {
+    if (begun) return;
+    begun = true;
+    const script = document.createElement("script");
+    script.type = "module";
+    script.crossOrigin = link.crossOrigin;
+    script.src = link.href;
+    document.head.append(script);
+  };
+  // A page nobody looks at paints nothing, and a browser that does not know the link has fetched nothing yet.
+  if (!root.hasAttribute(STANDING) || document.hidden || !link.relList.supports("modulepreload")) return begin();
+  new PerformanceObserver((seen) => {
+    if (seen.getEntriesByName("first-contentful-paint").length > 0) begin();
+  }).observe({ type: "paint", buffered: true });
+  setTimeout(begin, PICTURE_MS);
+}
+
 export type Left = { readonly presses: readonly string[]; readonly on: string | null };
 
 /** The script takes the page over: nothing of this file draws in it from now on. */

@@ -44,7 +44,7 @@ describe("the build's id", () => {
     expect(assets(b)).toEqual(assets(a));
     for (const f of assets(a)) expect(readFileSync(join(a, "assets", f), "utf8").includes("aaaaaaaa"), f).toBe(false);
     // Where a person reads it, beside the page's first script, by which a page left open finds a newer build (app/newest.ts).
-    const page = /<script type="module"[^>]* src="\.\/([^"]+)"/.exec(readFileSync(join(a, "index.html"), "utf8"))![1]!;
+    const page = /<(?:script type="module"[^>]* src|link [^>]*data-early-script href)="\.\/([^"]+)"/.exec(readFileSync(join(a, "index.html"), "utf8"))![1]!;
     expect(assets(a)).toContain(page.replace("assets/", ""));
     expect(JSON.parse(readFileSync(join(a, BUILD_FILE), "utf8"))).toEqual({ commit: "aaaaaaaa", page });
     expect(JSON.parse(readFileSync(join(b, BUILD_FILE), "utf8"))).toEqual({ commit: "bbbbbbbb-dirty", page });
