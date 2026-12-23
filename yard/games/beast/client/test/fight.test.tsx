@@ -146,7 +146,7 @@ const inside = (a: Rect, b: Rect, slack = 0.5): boolean => a.x >= b.x - slack &&
 
 // ---- the layout -----------------------------------------------------------------------------------------------------------
 
-/** Between the open cage's bars: its gate stands open in the rest of its box (art.tsx `openCage`). */
+/** Between the open cage's bars: its gate stands open in the rest of its box (skin/cage.ts `openCage`). */
 const barsOf = (cage: Rect): Rect => ({ ...cage, w: cage.w * CAGE_BODY });
 
 describe("the fight's layout", () => {

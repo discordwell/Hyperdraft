@@ -86,6 +86,44 @@ describe("a fight's start on the stage", () => {
     for (let t = 9000; t < 11000; t += 16) expect(d.present(t), `at ${t} ms`).toContain("hero");
   });
 
+  // Regression (filmed in the fourth game, 2026-12-23): at every kill the plates and the intents of the foes who closed up
+  // went out for 0.7 to 1.1 s, for they waited at the new place while the figure walked there.
+  it("says how far a fighter on its way from one place to another still is from it, until it counts as standing there", () => {
+    const d = staged();
+    for (let t = 0; t < 5000; t += 16) {
+      d.present(t);
+      expect(d.away(t).size, "who walks in for the first time brings nothing along").toBe(0);
+    }
+    const old = xAt(d, "e1", 5000);
+    d.place(scene([{ id: "e1", x: 1100 }]), 5000);
+    let left = 1, came = -1;
+    for (let t = 5000; t < 9000; t += 16) {
+      d.prune(t);
+      const away = d.away(t).get("e1"), stands = d.present(t).includes("e1");
+      // Its parts are on their way with it, or stand with it: never neither.
+      expect(away !== undefined, `at ${t} ms`).toBe(!stands);
+      if (away === undefined) {
+        if (came < 0) came = t;
+        continue;
+      }
+      expect(came, "once there it stays").toBe(-1);
+      expect(away.x).toBeCloseTo(xAt(d, "e1", t) - 1100, 6);
+      expect(away.left).toBeCloseTo((xAt(d, "e1", t) - 1100) / (old - 1100), 6);
+      expect(away.left).toBeLessThanOrEqual(left + 1e-9);
+      left = away.left;
+    }
+    expect(came).toBeGreaterThan(5100);
+    expect(left).toBeLessThan(0.1);
+  });
+
+  it("brings nothing along where a figure changes place unseen or at once", () => {
+    const off = staged({ reduced: true });
+    off.present(0);
+    off.place(scene([{ id: "e1", x: 1100 }]), 100);
+    expect(off.away(100).size).toBe(0);
+    expect(off.present(100)).toContain("e1");
+  });
+
   it("at motion off stands every figure there at once", () => {
     const d = staged({ reduced: true });
     expect(d.present(0)).toEqual(["e1", "e2", "hero"]);

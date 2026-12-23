@@ -348,6 +348,9 @@ export type KeepsakeCtx = {
   readonly port?: Pick<WorkPort, "marks" | "statuses" | "foes" | "foesAsk" | "emit">;
 };
 
+/** What the keepsakes held add to each of her hits (`hit`: Stonemason's Gloves), as the course stands, or in every fight where there is no course: what a card's face says of its hits (2026-12-23). */
+export const hitsMore = (held: readonly string[], course?: { readonly game: Game; readonly c: CourseState }): number => atPoint("hit", { held, n: 0, c: course?.c ?? null, ...(course === undefined ? {} : { game: course.game }) });
+
 /** The keepsakes a point's context holds. */
 export function heldOf(x: KeepsakeCtx): readonly string[] {
   return x.held ?? x.es?.run.relics ?? x.run?.relics ?? [];
