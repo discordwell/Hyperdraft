@@ -11,8 +11,8 @@ import type { Cue, Palette, Room, Voice } from './types';
 export const LOUD = -10.5;
 /** One step of a voice's level is this many dB: a blow stands out, and the pointer stays near where it is hardly heard. */
 const SPREAD = 1.25;
-/** A place of level -14, its whole round: 20 dB under a common blow. The levels of places lie half a dB apart. */
-const PLACE = -36, PLACE_LEVEL = -14, PLACE_SPREAD = 0.5;
+/** A place of level -14, its whole round: the levels of places lie half a dB apart, and the one a match is played in (-18) is heard 21 dB under a common blow. */
+const PLACE = -34.5, PLACE_LEVEL = -14, PLACE_SPREAD = 0.5;
 /** Of itself a voice's peak may stand this far over its loudest 0.4 s. A front that is sharper is rounded, and the body of the
  * blow comes up; by more than `DRIVEN` dB it would only be noise. The rounding begins at `KNEE` of the peak. */
 const CREST = 13, DRIVEN = 9, KNEE = 0.45;

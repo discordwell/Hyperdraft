@@ -831,10 +831,11 @@ export class Stage {
       b.born = Math.min(1, b.born + dt * 2.6);
       b.shake = Math.max(0, b.shake - dt * 1.8);
       b.tube = Math.min(pose?.tube ?? 0, b.tube + dt * 1.9);
-      b.hush = clamp(b.hush + (pose?.hidden ? 1 : -1) * dt * 1.6, 0, 1);
       const ring = this.rings.find((r) => r.id === b.id);
+      const yet = !!ring && ring.t < ring.dur; // the sound is still on its way: it stays as it was
+      if (!yet) b.hush = clamp(b.hush + (pose?.hidden ? 1 : -1) * dt * (ring ? 5 : 1.6), 0, 1);
       const veiled = pose && !b.ghost ? pose.berth.seen !== 'hull' : false;
-      if (ring && ring.t < ring.dur) b.veil = 1;
+      if (yet && b.who === 'foe') b.veil = 1;
       else b.veil = clamp(b.veil + (veiled ? 1 : -1) * dt * (ring ? 5 : 2.2), 0, 1);
       if (b.sinking !== null) {
         if (Math.random() < dt * 70) this.bubble(b);

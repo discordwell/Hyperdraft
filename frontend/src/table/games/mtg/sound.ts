@@ -247,7 +247,7 @@ export default {
       s.strew(4, (at, i) => s.from(i % 2 ? -0.7 : 0.2, () => paper(s, at, 0.9, 500, 340, 0.12))); // the cloth moves
     } },
     // Little life left: the warp is drawn tight; it sounds of itself, creaks, and is still again.
-    warp: { seconds: 43, tail: 4, level: -23, draw(s) {
+    warp: { seconds: 43, tail: 4, level: -24, draw(s) {
       s.strew(3, (at, i) => drone(s, at, note((['D3', 'Bb2', 'A2'] as const)[i]), 5, 0.28, 520));
       s.strew(5, (at, i) => s.from(i % 2 ? 0.5 : -0.5, () => creak(s, at, s.between(0.5, 0.9), s.between(80, 110), 0.3)));
       s.air({ type: 'bandpass', freq: 300, q: 1.2, peak: 0.4, sways: { times: 6, by: 0.6, moves: 0.2 } });
