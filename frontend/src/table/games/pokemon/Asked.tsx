@@ -1,5 +1,5 @@
 /** The question before you: its words over the hand, its answers where they lie. Cards out of a deck or a discard pile are spread out to be read. */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MoveButton, Thing, usePlay } from '../../kit';
 import type { Move } from '../../types';
 import { Tray } from './lay';
@@ -14,7 +14,8 @@ const GROUPS: [string, (c: Card) => boolean][] = [
 ];
 
 function Spread({ ask, stop: may }: { ask: Question; stop?: Move }) {
-  const { card, marked: now, sent, make } = usePlay<PokemonBoard>();
+  const { board, card, marked: now, sent, make, el } = usePlay<PokemonBoard>();
+  const own = useRef<HTMLDivElement>(null);
   const kept = useRef({ marked: now, stop: may });
   if (!sent) kept.current = { marked: now, stop: may };
   const { marked, stop } = kept.current; // your choice stands until it is answered
@@ -22,11 +23,17 @@ function Spread({ ask, stop: may }: { ask: Question; stop?: Move }) {
   const [aside, setAside] = useState(false);
   const ids = useMemo(() => [...new Set([...ask.picked, ...ask.options, ...ask.looked_at])], [ask]);
   useEffect(() => setAside(false), [ask.source, ask.where]);
+  useLayoutEffect(() => { // out of the pile they lie in, and back into it (Lands.tsx, closes)
+    const pile = el(`zone:you.${ask.where}`)?.getBoundingClientRect(), r = own.current?.getBoundingClientRect();
+    if (pile?.width && r?.width) own.current!.style.setProperty('--pile', `translate(${pile.left + pile.width / 2 - r.left - r.width / 2}px, ${pile.top + pile.height / 2 - r.top - r.height / 2}px) scale(${pile.width / r.width})`);
+  }, [ask.where, el]);
   const groups = GROUPS.map(([name, fits]) => [name, ids.filter((id) => card(id) && fits(card(id)!))] as const).filter(([, g]) => g.length);
+  const by = Object.keys(board.cards).find((id) => board.cards[id].name === ask.source); // it is told by its name
   const from = ask.where === 'discard' ? 'Your discard pile' : ask.looked_at.length ? 'The top of your deck' : 'Your deck';
   return (
-    <div className="pk-spread" data-aside={aside ? '' : undefined} data-marked={marked ? '' : undefined} data-n={size(ids.length)}>
+    <div ref={own} className="pk-spread t-stuff t-large" data-aside={aside ? '' : undefined} data-marked={marked ? '' : undefined} data-n={size(ids.length)}>
       <div className="pk-spread-head">
+        {by && <span className="pk-spread-by" data-look={by}><Scan card={board.cards[by]} width={150} /></span>}
         <span><small>{from}</small><strong>{ask.words}</strong></span>
         <button type="button" className="t-button" onClick={() => setAside(!aside)}>{aside ? 'Show the cards' : 'See the table'}</button>
         {stop && (sent ? <button type="button" className="t-button" disabled>{ask.may_stop}</button> : <MoveButton move={stop}>{ask.may_stop}</MoveButton>)}

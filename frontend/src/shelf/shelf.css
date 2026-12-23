@@ -77,15 +77,24 @@
   gap: 18px;
 }
 
-.shelf-older { margin: 4px 0 0; }
-.shelf-older a,
-.shelf-list a { color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 3px; }
-.shelf-older a { font: 400 15px/2.4 var(--font-sans); }
-.shelf-older a:hover,
-.shelf-list a:hover { color: var(--ink); }
+.shelf-small.shelf-row {
+  --shown: 4.28;
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 4 * 18px) / var(--shown));
+  margin-right: calc(-1 * var(--edge)); /* it runs out of the page */
+  padding-right: var(--edge);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.shelf-row > * { scroll-snap-align: start; }
 
-.shelf-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.shelf-list a { font: 400 26px/1.7 var(--font-serif); }
+.shelf-arrows { display: flex; gap: 8px; }
+.shelf-arrows button { width: 44px; height: 44px; border: 1px solid var(--ink); background: none; color: var(--ink); font: 400 22px/1 var(--font-sans); cursor: pointer; }
+.shelf-arrows button:hover { background: var(--ink); color: var(--paper); }
+.shelf-arrows button:disabled { opacity: .3; background: none; color: var(--ink); cursor: default; }
 
 .shelf-box {
   display: grid;
@@ -147,6 +156,11 @@
 
 /* The room of a picture, in its own colours until it is here. One that is not near yet has to stand somewhere to be seen coming. */
 .shelf-ahead { display: block; height: 100%; background-size: cover; background-position: 50% 0; }
+
+/* A picture with windows in it, and what stands behind them. */
+.shelf-ahead { position: relative; }
+.shelf-ahead > img { position: relative; }
+.shelf-ahead > .shelf-laid { position: absolute; height: auto; opacity: 1; translate: -50% -50%; }
 
 .shelf-faces { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; height: 100%; }
 .shelf-faces img { min-height: 0; object-position: 50% 25%; }
@@ -241,6 +255,7 @@
 
 @media (max-width: 1180px) {
   .shelf-small { grid-template-columns: repeat(var(--fewer), minmax(0, 1fr)); }
+  .shelf-small.shelf-row { --shown: 3.1; }
   .shelf-big .shelf-lead { grid-column: 1 / -1; grid-row: auto; }
   .shelf-big .shelf-beside { grid-column: span 3; }
 }
@@ -249,6 +264,7 @@
   .shelf-big .shelf-box,
   .shelf-big .shelf-half { grid-column: span 3; }
   .shelf-small { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shelf-small.shelf-row { --shown: 2.2; }
 }
 
 @media (max-width: 700px) {
@@ -269,6 +285,8 @@
   .shelf-big .shelf-ways { flex-direction: row-reverse; gap: 14px; padding: 10px 14px 0 4px; }
   /* Two card games a row, Play along the foot of each. */
   .shelf-small { gap: 12px; }
+  .shelf-small.shelf-row { grid-auto-columns: 74%; }
+  .shelf-arrows { display: none; } /* a finger pushes it */
   .shelf-small .shelf-box { grid-template: auto auto 1fr auto / minmax(0, 1fr); }
   .shelf-small .shelf-ways { grid-row: 4; }
   .shelf-small .shelf-words { padding: 9px 11px 10px; }

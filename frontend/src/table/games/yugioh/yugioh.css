@@ -124,6 +124,10 @@
 .yg-grit i { position: absolute; will-change: transform, opacity; }
 .yg-puff { border-radius: 50%; background: radial-gradient(closest-side at 44% 36%, #fffaf0 0 30%, #f0e3c8 62%, transparent) , radial-gradient(closest-side, rgb(190 166 126 / .9) 60%, transparent); }
 .yg-ray { border-radius: 9px; background: linear-gradient(transparent, #fff8d8 30%, #ffd873 80%, transparent); }
+/* one of 2500 and more comes down (towers.ts) */
+.yg-nightfall { position: absolute; inset: 0; z-index: -3; background: rgb(22 18 56 / .5); pointer-events: none; }
+.yg-looms { position: absolute; z-index: -1; inset: 22% -8% -12%; border-radius: 50%; background: radial-gradient(closest-side, rgb(16 12 40 / .82) 40%, rgb(16 12 40 / .5) 72%, transparent); pointer-events: none; }
+.yg-split { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .yg-eye { position: absolute; z-index: 1; aspect-ratio: 200 / 124; transform-origin: 50% 50%; pointer-events: none; }
 .yg-eye svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .yg-lash { position: fixed; z-index: 1; transform-origin: 0 50%; background: linear-gradient(#ff8a5c, #d8202f 38%, #7d1026); clip-path: polygon(0 0, 12% 22%, 88% 30%, 100% 0, 100% 100%, 87% 72%, 13% 78%, 0 100%); pointer-events: none; }
@@ -412,9 +416,9 @@
 .yg-turns-up b { display: flex; align-items: center; gap: .3em; font-size: 19px; }
 .yg-turns-up .yg-sign { font-size: 17px; color: var(--yg-red); }
 .yg-turns-up small { font-size: 15px; line-height: 1.25; opacity: 1; text-wrap: balance; }
-.yg-guess small { font-size: 12.5px; opacity: .75; }
+.yg-guess small { font-size: 15px; opacity: .75; }
 .t-choice:has(.yg-guess:not(.yg-turns-up) small)::before { content: 'What does it answer?'; font: 400 24px/1 Nib, var(--t-font); text-transform: uppercase; }
-.t-choice:has(.yg-guess:not(.yg-turns-up) small)::after { content: var(--yg-guess); font-size: 14px; }
+.t-choice:has(.yg-guess:not(.yg-turns-up) small)::after { content: var(--yg-guess); font-size: 16px; }
 .yg-verdict { position: absolute; z-index: 16; width: 0; height: 0; pointer-events: none; }
 .yg-shown { position: absolute; left: calc(var(--shown) / -2); top: calc(var(--shown) * -.66); width: var(--shown); height: calc(var(--shown) * 1.32); --shown: calc(230 * var(--s)); filter: drop-shadow(0 calc(14 * var(--s)) calc(18 * var(--s)) rgb(20 16 40 / .5)); }
 .yg-shown > .yg-face { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -563,8 +567,8 @@
 .yg-ruin i { position: absolute; left: 0; right: 0; top: 0; height: var(--water); background: rgb(16 18 48 / .42); }
 .yg-ruin[data-side=you] i { top: var(--water); bottom: 0; height: auto; }
 .yg-ruin svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.yg-ruin path { fill: #120f1f; }
-.yg-ruin .yg-ruin-light { fill: rgb(255 246 228 / .6); transform: translate(1px, 1.6px); }
+.yg-ruin path, .yg-split path { fill: #120f1f; }
+.yg-ruin .yg-ruin-light, .yg-split .yg-ruin-light { fill: rgb(255 246 228 / .6); transform: translate(1px, 1.6px); }
 .yg-ruin[data-shown] i { animation: yg-in .7s .1s both; }
 .yg-ruin[data-shown] svg { animation: yg-splits .55s cubic-bezier(.2, .7, .4, 1) both; }
 .yg-court:has(> .yg-ruin[data-shown]) { animation: yg-jolt .34s; }
