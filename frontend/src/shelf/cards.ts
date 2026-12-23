@@ -32,7 +32,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     news: { said: 'The court lies bare until you lift a card', at: '2026-12-23T15:05:00Z' } },
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'A blow says what it took, where it hit', at: '2026-12-23T13:16:00Z' } },
+    news: { said: 'Words are cut from the paper the shadows are', at: '2026-12-23T15:16:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'Evolutions open large; a first lesson on the court', at: '2026-12-23T15:05:00Z' } },
