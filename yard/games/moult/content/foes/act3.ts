@@ -41,7 +41,7 @@ export const beasts3: EnemyDef[] = [
   beast("doorhead", "Doorhead", {
     acts, hp: 165,
     moves: [move("shut", "Stands shut", null, does("stands")), move("butts", "Butts", "club", strikes(39))],
-    rules: [{ is: "doors", on: "shut", shell: 25, least: 20 }],
+    rules: [{ is: "doors", on: "shut", then: "butts", shell: 25, least: 20 }],
   }),
   beast("master_gunner", "Master Gunner", {
     acts, hp: 225,

@@ -274,8 +274,8 @@ const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", on: 
 /** A foe's own rules as marks under it: each with its number now, where it keeps one, and its words. */
 export function traitChips(e: EnemyView): StatusChip[] {
   const all = e.traits ?? [];
-  // Its orders stand on the page in words.
-  const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]) && t.id !== "order" && t.id !== "orderNext");
+  // Its orders stand on the page in words, and the blow of next turn over its head (`laterOf`).
+  const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]) && t.id !== "order" && t.id !== "orderNext" && !(t.id === "next" && t.n !== undefined));
   return own.map((t) => {
     const live = all.find((x) => COUNTS_OF[x.id] === t.id);
     const n = live?.n ?? t.n;
@@ -321,6 +321,8 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
   }
 }
 
+/** The blow that comes a turn later, where a rule of its own tells it and its move does not: one it only puts off, the door's behind which it stands. */
+export const laterOf = (traits: EnemyView["traits"]): Intent["chips"] => (traits ?? []).flatMap((t) => (t.id === "next" && t.n !== undefined ? [{ glyph: "winds", n: t.n, times: 1, tip: `${t.name}: ${t.says}` }] : []));
 const eats = (traits: EnemyView["traits"]): boolean => (traits ?? []).some((t) => t.id === "busy");
 /**
  * An enemy's intent as chips, each with its own part's words as its tooltip (the X5 check, 2026-12-08: every chip said
@@ -330,10 +332,10 @@ const eats = (traits: EnemyView["traits"]): boolean => (traits ?? []).some((t) =
 export function intentOf(i: IntentView | null, hidden: boolean, traits: EnemyView["traits"] = []): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
-  // One that was made to stop makes no move, and that too stands over it; and what it only puts off, as a blow that comes a turn later.
-  const later = (traits ?? []).find((t) => t.id === "next" && t.n !== undefined);
-  if (i.parts.length === 0) return { chips: [{ glyph: eats(traits) ? "busy" : "still", n: null, times: 1, tip: eats(traits) ? "It is eating and makes no move." : "It makes no move." }, ...(later === undefined ? [] : [{ glyph: "winds", n: later.n!, times: 1, tip: later.says }])], unread: false };
-  return { chips: i.parts.map((p) => chipOf(p, i)), unread: false };
+  // One that was made to stop makes no move, and that too stands over it.
+  const later = laterOf(traits);
+  if (i.parts.length === 0) return { chips: [{ glyph: eats(traits) ? "busy" : "still", n: null, times: 1, tip: eats(traits) ? "It is eating and makes no move." : "It makes no move." }, ...later], unread: false };
+  return { chips: [...i.parts.map((p) => chipOf(p, i)), ...later], unread: false };
 }
 
 /**
