@@ -23,6 +23,8 @@ export type TimingCtx = {
    * (`Replayer.setGoing`): `kill` is the pause of the blow its fall lands on, or null. Absent or null with no stage.
    */
   readonly going?: (who: string, how: FallHow, kill: number | null) => number | null;
+  /** How long a card played out of the hand flies to where it acts, in ms at Normal (`Replayer.setPlays`); absent or 0 for one that does not. */
+  readonly plays?: (uid: number) => number;
   /** What every length is multiplied by once laid (`speedFactor`, never 0), for a hold of the page's own time. Absent: 1. */
   readonly factor?: number;
 };
@@ -31,6 +33,9 @@ const fixed = (ms: number): Timing => ({ dur: ms, gap: ms });
 
 /** An attacker's walk back after its attack's last hit: the next cue waits for it. */
 export const RETURN_MS = 150;
+
+/** A card played, from where it acts to its pile (fx/fx.ts). */
+export const HOME_MS = 200;
 
 /** How long a figure's own move runs that a pose names no time for, where the figure strikes nothing in it. */
 export const MOVE_MS = 700;

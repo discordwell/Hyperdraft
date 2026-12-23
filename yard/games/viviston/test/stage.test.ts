@@ -82,7 +82,7 @@ let astray = 0;
 /** A board of the page's size, before it is shown anything. */
 function up(w = 1728, h = 934, phone = false, calm = true): Stage {
   const k = w / 1728;
-  const stage = new Made({ dataset: {}, append: () => undefined, replaceChildren: () => undefined, querySelector: () => null } as unknown as HTMLElement, {
+  const stage = new Made({ dataset: {}, style: {}, append: () => undefined, replaceChildren: () => undefined, querySelector: () => null } as unknown as HTMLElement, {
     rules, calm, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: (what: { readonly told: { readonly title: string } } | null) => { card = what?.told.title ?? null; }, city: null, living: (now: Living, goes: Goes) => { if (lit.at(-1) !== now.lights) lit.push(now.lights); bar = { now, goes }; },
     her: { place: (id: string) => (cargo.get(id) ?? (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: () => null, canvas: () => null, arms: makeArms, tell: () => undefined, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
@@ -1665,6 +1665,22 @@ test("a turn that plays twice as fast has each blow in her as its wound opens", 
     expect(seen.astray.get("f1")?.how, `${fast}`).toBeGreaterThan(0.95);
     stage.dispose();
   }
+});
+
+test("a ship that breaks before a rib and takes the next blow as a wreck is worth there what it was, less the blow", async () => {
+  // It stood there with what the blow would leave of it, went to 0, and had its real number again when the turn was over.
+  const stage = up(), see = (q: State): Fight => q as unknown as Fight;
+  const before = step(K, board({ hand: ["palm:3"], on: { a0: "f1" }, foes: [{ kind: "picket", hull: 2, caught: true }, { kind: "picket", hull: 30, acts: [{ t: "shot", n: 3, rib: 2 }] }] }), "put:f1:2").state, after = step(K, before, "end"), events = after.events as readonly Ev[];
+  const wreck = events.find((e) => e.t === "break")?.wreck as string, left = after.state.things.find((q) => q.id === wreck)?.n as number;
+  expect(events.some((e) => e.t === "block" && e.id === wreck)).toBe(true);
+  expect(left).toBeGreaterThan(0);
+  stage.show({ see: see(before), next: see(before), played: null, clock: () => null, legal: new Set(keys(K, before)) });
+  await opens(stage);
+  let now = 1000, t = 0; const says: number[] = [];
+  stage.show({ see: see(before), next: see(after.state), played: { n: 1, key: "end", events }, clock: () => t, legal: new Set() });
+  for (; t < 3000; t += 16) { frame?.((now += 16)); const n = stage.view?.things.find((q) => q.id === wreck)?.n; if (n !== undefined && n !== says.at(-1)) says.push(n); }
+  expect(says).toEqual([left + 3, left]);
+  stage.dispose();
 });
 
 test("a fight begins with its ships flying in: what is written on them waits until they are there, and her hands and her blood for nothing", async () => {

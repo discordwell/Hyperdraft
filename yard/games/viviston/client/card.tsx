@@ -102,7 +102,7 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false, size: asked
       <span className="hf-card hf-wide" data-family={face.family} data-card={card.id} data-way={card.way ?? undefined} data-rarity={face.rarity} data-ground={drawn.ground} style={{ width: w, height: h, fontSize: size }}>
         <Hide family={face.family} id={card.id} w={w} h={h} pic={drawn} />
         <Grip face={face} size={Math.min(h * 0.27, w * 0.12)} />
-        {h > 150 && w > 290 && <span className="hf-below" style={{ maxWidth: w * pic - size * 1.4 }}><Kin face={face} /></span>}
+        {h > 150 && w > 290 && <Kin face={face} />}
         <span className="hf-words" style={{ left: `${pic * 100 + 1}%` }}><Name face={face} times={times} /><span><Does face={face} /></span>{foot}</span>
       </span>
     );

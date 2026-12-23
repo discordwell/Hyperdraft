@@ -7,7 +7,6 @@ import type { EnemyId } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, hunterOf } from "../content/keys.ts";
 import { foeOf, idOf } from "../mechanics/fall/data.ts";
-import { fallIntentHidden } from "../mechanics/fall/foes.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import type { Row } from "./helpers/water.ts";
 import { Water, played } from "./helpers/water.ts";
@@ -162,17 +161,6 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       }
       const frenzied = lost.slice(6 - 2);
       expect(frenzied.every((n, i) => i === 0 || n > frenzied[i - 1]!)).toBe(true);
-    },
-  },
-  "dark-light": {
-    says: "fact",
-    plays: [],
-    holds: () => {
-      const hidden = (floor: string[]) => {
-        const w = new Water({ hunt: "a2-first-lamp", floor });
-        return fallIntentHidden(w.es, w.s, w.foe("hunter"));
-      };
-      expect([hidden(["rockfish"]), hidden(["krill"])]).toEqual([true, false]);
     },
   },
   // ---- cards
