@@ -37,10 +37,6 @@ export const palmOf = (many: number, large = false): number => ((KNUCKLES / 2) *
 const RESTS = { back: { x: 68, y: -62 }, under: { x: 0, y: 88 } } as const;
 /** The same, in lengths of hers. */
 export const restOf = (side: 'back' | 'under', many: number): { readonly x: number; readonly y: number } => { const { x, y } = RESTS[side], k = smaller(many) / LONG; return { x: x * k, y: y * k }; };
-/** Where she stands open her arms stand on their posts as cranes do, and no two rest alike: the palm of each from its foot, in pixels of that page. Its bend is so much higher than its palm (asked for so, 2026-12-23). */
-const CRANES = [{ x: 74, y: -54 }, { x: 58, y: -82 }, { x: 84, y: -66 }, { x: 62, y: -50 }, { x: 66, y: -86 }] as const, BENDS = 68;
-/** The same for the arm in this seat, in lengths of hers, and `top`: how high all of it is over the line of her back. */
-export const craneAt = (i: number, many: number): { readonly x: number; readonly y: number; readonly top: number } => { const { x, y } = CRANES[i % CRANES.length]!, k = smaller(many) / LONG; return { x: x * k, y: y * k, top: (BENDS - y) * k }; };
 /** How much the wrist of each gives that has nothing to do, 0 to 1, by its seat: they are all alike, and none is another's copy. */
 export const GIVES = [0.05, 0.3, 0.12, 0.38, 0.2] as const;
 /** In a fight on a desk. The line of her back is where `FIGHT` has it. */

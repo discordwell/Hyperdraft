@@ -9,7 +9,8 @@ import type { Haul, Hauling } from '../client/ship.ts';
 import { clamp } from './art.ts';
 import { HELD } from './lift.ts';
 import { atRest, PALM, type Rest, restsAt, ROOTED, type Row, SEEN } from './rests.ts';
-import { craneAt } from './stand.ts';
+import { type Crane, JIBS, stance } from './cranes.ts';
+import { craneOf, edgeOf, from as inPainting, type Lies, onto, resting, standingIn, type Standing, wristOf } from './standing.ts';
 
 /** ms at the ordinary pace: from the press on the first container is in her hand, each next one so much later, and the thing is in its place so long after the last. The numbers in the bar go by it. */
 export const WHEN = { taken: 330, apart: 260, home: 2400 } as const;
@@ -29,7 +30,7 @@ export type Errand = {
 type Going = { readonly id: string; readonly ends: () => void; over: boolean; hurried: boolean; readonly on: Set<Hauling>; readonly wakes: Set<() => void> };
 
 /** A picture that hangs from her hand while the pointer has it: how wide and high it is. */
-type Gift = { readonly el: HTMLElement; readonly w: number; readonly h: number; readonly id: string; readonly from: Spot };
+type Gift = { readonly el: HTMLImageElement; readonly w: number; readonly h: number; readonly id: string; readonly from: Spot };
 /** What the pointer holds. Its hand comes to it first, then it hangs at `at`, and goes after `to`; let go of over nothing it goes back, from then on. */
 type Pulled = { readonly gift: Gift; readonly arm: number; readonly since: number; readonly start: Spot; at: Spot; to: Spot; seen: number; /** It is out of its rack, or in it again. */ readonly lifted: (out: boolean) => void; out: boolean; goes: number | null; /** It is back in its rack, and only the hand is still on its way. */ back: boolean };
 
@@ -41,39 +42,46 @@ const bow = (a: Spot, b: Spot, t: number, high: number): Spot => { const p = ler
 const rises = (a: Spot, b: Spot, root: Spot, high = 0.02): number => ((a.x - root.x) * (b.x - root.x) < 0 ? 0.14 : high);
 /** What hangs from her hand hangs this far beyond and below the middle of its palm, in half palms. */
 const WEB = { x: 0.67, y: 0.86 } as const;
+/** From where to where beside its post a crane has its own bay, in lengths of hers. */
+const OWN = [0.03, 0.1] as const;
 /** How long a hand takes to what the pointer has pressed, how long that takes back into its rack, how long the hand then takes to lie folded, and how closely it goes after the pointer: ms. */
 const PULL = { there: 110, back: 240, folds: 220, after: 38 } as const;
 
 export class Crew {
   /** Whatever of the station or of her cargo is seen over the page. */ readonly things = Object.assign(document.createElement('div'), { className: 'lk-things' });
-  private readonly arms: Arms;
+  /** Her arms where they come from behind her, on a phone. */ private readonly arms: Arms | null;
+  /** Her five cranes, where her back stands open (asked for so, 2026-12-23). */ private readonly cranes: Standing | null;
   private frame = 0;
   private many = 5;
   /** Her middle and her length in the window. */ private mid = 0; private long = 0;
   private pulled: Pulled | null = null;
   /** The arms that carry something: they are drawn with that, and not among those at rest. */ private readonly out = new Set<number>();
+  /** What is in a hand of hers by now: nobody else goes for it before it lies somewhere. */ private readonly moving = new Set<string>();
   private readonly going = new Set<Going>();
   private readonly how: { readonly calm: boolean; readonly pace: () => number };
   constructor(host: HTMLElement, make: (host: HTMLElement) => Arms, how: Crew['how']) {
-    this.how = how; host.append(this.things); this.arms = make(host); this.draw = this.draw.bind(this); this.frame = requestAnimationFrame(this.draw);
+    this.how = how; host.append(this.things); this.cranes = ROOTED ? standingIn(host) : null; this.arms = ROOTED ? null : make(host); this.draw = this.draw.bind(this); this.frame = requestAnimationFrame(this.draw);
   }
   /** So many arms has she, and there she lies. */
-  lies(arms: number, box: DesignBox, stand: Stand): void { this.many = Math.min(SEEN, Math.max(1, arms)); this.long = stand.w * box.scale; this.mid = stand.x * box.scale + box.offset.x; this.arms.size(innerWidth, innerHeight, devicePixelRatio); }
-  dispose(): void { cancelAnimationFrame(this.frame); for (const g of this.going) this.end(g); this.arms.dispose(); this.things.remove(); }
+  lies(arms: number, box: DesignBox, stand: Stand): void { this.many = Math.min(SEEN, Math.max(1, arms)); this.long = stand.w * box.scale; this.mid = stand.x * box.scale + box.offset.x; this.arms?.size(innerWidth, innerHeight, devicePixelRatio); }
+  dispose(): void { cancelAnimationFrame(this.frame); for (const g of this.going) this.end(g); this.arms?.dispose(); this.cranes?.dispose(); this.things.remove(); }
 
-  /** Where hand `i` is at rest, and where its arm grows out of her. */
-  private rest(i: number): Rest | null { return restsAt(i, this.row); }
-  /** The same hand as it works: its arm comes up from behind her back then, also where at rest it hangs under her. */
-  private ready(i: number): Rest | null {
-    const rest = this.rest(i), root = rest !== null && rest.out.y > 0 && ROOTED ? her()?.place(`arm:${i}/${this.many}`) ?? null : null; if (rest === null || root === null) return rest;
-    const at = craneAt(i, this.many); return { ...rest, root: { x: root.x, y: root.y }, out: { x: 0, y: -1 }, palm: { x: root.x + at.x * this.long, y: root.y + at.y * this.long } };
+  /** Where hand `i` is at rest, and where its arm grows out of her. A crane has the edge of a thing at its `palm`. */
+  private rest(i: number): Rest | null {
+    if (this.cranes === null) return restsAt(i, this.row); const lies = this.lying, n = craneOf(i, this.many); if (lies === null) return null;
+    return { palm: onto(lies, edgeOf(this.idle(n).wrist)), root: onto(lies, JIBS[n]!.post), out: { x: 0, y: -1 }, slack: 0 };
   }
-  private get row(): Row { return { many: this.many, mid: this.mid, long: this.long, cranes: true }; }
-  /** The free arm that does this best: one of the two whose posts are nearest to where it is in her, and of these the one nearer to where it goes; null: both are at work, and nobody else reaches over their heads for it (asked for so, 2026-12-23). `any`: whoever is free. */
+  private get lying(): Lies | null { return her()?.cranes?.() ?? null; }
+  /** Crane `n` with nothing to do, as it is this moment. */
+  private idle(n: number): Crane { return resting(n, this.how.calm ? null : performance.now() / 1000); }
+  private get row(): Row { return { many: this.many, mid: this.mid, long: this.long }; }
+  /** How far a crane has to go out of its own bay to be there, for her length; over to the other side of its post is farther. On a phone her arms are no cranes, and the nearest is the best. */
+  private goes(i: number, x: number): number { const rest = this.rest(i); if (rest === null) return Infinity; const by = (x - rest.root.x) / this.long; return this.cranes === null ? Math.abs(by) : Math.max(0, by < 0 ? OWN[0] - 1.6 * by : OWN[0] - by, by - OWN[1]); }
+  /** The free arm that does this best: that whose own bay it is in, or the one beside it, and of these the one nearer to where it goes; null: both are at work, and nobody else reaches over their heads for it (asked for so, 2026-12-23). `any`: whoever is free. */
   private free(inHer: number, over: number, any = false): number | null {
-    const near = Array.from({ length: this.many }, (_, i) => ({ i, x: this.ready(i)?.root.x ?? null })).flatMap((q) => (q.x === null ? [] : [{ i: q.i, x: q.x }])).sort((a, b) => Math.abs(a.x - inHer) - Math.abs(b.x - inHer));
+    const near = Array.from({ length: this.many }, (_, i) => ({ i, far: this.goes(i, inHer) })).filter((q) => q.far < Infinity).sort((a, b) => a.far - b.far);
     const all = (any ? near : near.slice(0, 2)).filter(({ i }) => !this.out.has(i) && this.pulled?.arm !== i); if (all.length === 0) return null;
-    const bad = (x: number): number => Math.abs(x - inHer) + 0.5 * Math.abs(x - over); return all.reduce((a, b) => (bad(b.x) < bad(a.x) ? b : a)).i;
+    const bad = ({ i, far }: (typeof all)[number]): number => far + 0.35 * this.goes(i, over); return all.reduce((a, b) => (bad(b) < bad(a) ? b : a)).i;
   }
 
   /** So long, or until something else is to be seen. */
@@ -82,12 +90,12 @@ export class Crew {
   private async carries(g: Going, pace: number, { what, left, lies }: Errand['pays'][number], arm: number | null = null): Promise<void> {
     let did = false; const goes = (): void => { if (!did && !g.over) { did = true; left(); } }, there = (): void => { goes(); if (!g.over) lies(); };
     const ship = her(); let it: Carry | null = null, i = arm;
-    while (!g.hurried && !g.over && i === null) { it = what(); if (it === null) break; const at = (p: Haul['to']): Spot | null => (typeof p === 'string' ? ship?.place(p) ?? null : p), from = at(it.from ?? it.what)?.x ?? this.mid, to = at(it.to ?? it.what)?.x ?? this.mid; /* what comes in is set down by the arm beside its place */ i = it.from === null ? this.free(from, to) : this.free(to, from); if (i === null) await this.waits(g, 60); }
-    it ??= what(); const rest = i === null ? null : this.ready(i); if (g.over) return; if (g.hurried || it === null || i === null || rest === null || ship?.haul === undefined) { if (arm !== null) this.out.delete(arm); return there(); }
+    while (!g.hurried && !g.over && i === null) { it = what(); if (it === null) break; if (it.what !== null && this.moving.has(it.what)) { await this.waits(g, 30); continue; } const at = (p: Haul['to']): Spot | null => (typeof p === 'string' ? ship?.place(p) ?? null : p), from = at(it.from ?? it.what)?.x ?? this.mid, to = at(it.to ?? it.what)?.x ?? this.mid; /* what comes in is set down by the arm beside its place */ i = it.from === null ? this.free(from, to) : this.free(to, from); if (i === null) await this.waits(g, 60); }
+    it ??= what(); const rest = i === null ? null : this.rest(i); if (g.over) return; if (g.hurried || it === null || i === null || rest === null || ship?.haul === undefined) { if (arm !== null) this.out.delete(arm); return there(); }
     this.out.add(i); const quick = pace / this.how.pace(), h = await ship.haul({ ...it, arm: [i, this.many], rests: rest.palm, palm: PALM * this.long, pace: quick }).catch(() => null), back = (): void => void this.out.delete(i!);
     if (h === null || g.over) { h?.end(); back(); return there(); }
-    g.on.add(h); if (g.hurried) h.hurry(); void h.done.then(() => { g.on.delete(h); back(); });
-    if (it.held === true) goes(); else void this.waits(g, (1000 * HELD) / pace).then(goes); await h.stands; there();
+    const has = it.what; if (has !== null) this.moving.add(has); g.on.add(h); if (g.hurried) h.hurry(); void h.done.then(() => { g.on.delete(h); back(); });
+    if (it.held === true) goes(); else void this.waits(g, (1000 * HELD) / pace).then(goes); await h.stands; there(); if (has !== null) this.moving.delete(has);
   }
   /** Out with what it costs, one after another, and in with what it is. */
   sends({ id, pays, takes, ends = () => undefined }: Errand): void {
@@ -112,10 +120,10 @@ export class Crew {
   private end(g: Going): void { g.over = true; this.going.delete(g); g.ends(); for (const h of g.on) h.end(); for (const wake of [...g.wakes]) wake(); }
 
   /** The pointer takes a container out of her ribs. */
-  pulls({ id, from, el }: { readonly id: string; readonly from: (Spot & { readonly r: number; readonly wide?: number; readonly high?: number }) | null; readonly el: HTMLElement }, at: Spot, lifted: Pulled['lifted']): boolean {
+  pulls({ id, from, el }: { readonly id: string; readonly from: (Spot & { readonly r: number; readonly wide?: number; readonly high?: number }) | null; readonly el: HTMLImageElement }, at: Spot, lifted: Pulled['lifted']): boolean {
     if (this.pulled?.back === false || from === null) return false; const w = from.wide ?? (from.r / 0.6) * 2.33, h = from.high ?? w * 0.43, arm = this.free(at.x, at.x, true); if (arm === null) return false;
-    el.style.cssText += `;position:absolute;left:0;top:0;width:${w}px;height:${h}px;margin:0;opacity:0;transform-origin:0 0`; this.things.append(el);
-    const now = performance.now(), gift: Gift = { el, w, h, id, from }; this.pulled = { gift, arm, since: now, start: this.ready(arm)?.palm ?? at, at: { x: from.x, y: from.y - h / 2 }, to: at, seen: now, lifted, out: false, goes: null, back: false }; return true;
+    el.style.cssText += `;position:absolute;left:0;top:0;width:${w}px;height:${h}px;margin:0;opacity:0;transform-origin:0 0`; if (this.cranes === null) this.things.append(el);
+    const now = performance.now(), gift: Gift = { el, w, h, id, from }; this.pulled = { gift, arm, since: now, start: this.rest(arm)?.palm ?? at, at: { x: from.x, y: from.y - h / 2 }, to: at, seen: now, lifted, out: false, goes: null, back: false }; return true;
   }
   moves(at: Spot): void { if (this.pulled !== null && this.pulled.goes === null) this.pulled.to = at; }
   /** It lets go of it over nothing: the container goes back into its rack. */
@@ -130,7 +138,7 @@ export class Crew {
       return { ...base, size: mix(large, size, folds), palm: bow(this.over(rack, base.root, large), base.palm, folds, rises(rack, base.palm, base.root) * this.long), lit: folds < 0.5 ? 1 : 0 };
     }
     const near = 1 - Math.exp(-dt / PULL.after); p.at = lerp(p.at, p.to, this.how.calm ? 1 : near); const at = lerp(p.at, rack, gone);
-    after.push(() => { const web = this.arms.web?.(base.id); if (web != null) this.put(p.gift, web, web.turn); });
+    after.push(() => { const web = this.arms?.web?.(base.id); if (web != null) this.put(p.gift, web, web.turn); });
     return { ...base, size: large, palm: this.over(at, base.root, large), on: { ...at, r: large, is: 'thing', hull: 'box' } };
   }
   private put({ el, w }: Gift, at: Spot, turn: number): void { el.style.transform = `translate(${at.x.toFixed(1)}px,${at.y.toFixed(1)}px) rotate(${turn.toFixed(3)}rad) translate(${-w / 2}px,0)`; el.style.opacity = '1'; }
@@ -139,10 +147,27 @@ export class Crew {
 
   private draw(): void {
     this.frame = requestAnimationFrame(this.draw);
-    const now = performance.now(), size = PALM * this.long, reaches: Reach[] = [], after: (() => void)[] = [];
-    for (let i = 0; i < this.many; i++) { const base = this.out.has(i) ? undefined : atRest(`dock${i}`, i, this.row, this.how.calm ? null : now)?.lies; if (base === undefined) continue; const { pulled } = this; if (pulled?.arm !== i) { reaches.push(base); continue; } const { root, out, palm } = this.ready(i)!; reaches.push(this.leads(pulled, now, { ...base, root, out, palm }, size, after)); }
-    this.arms.draw(reaches, now / 1000, this.how.calm);
+    const now = performance.now(); if (this.cranes !== null) return this.stand(now);
+    const size = PALM * this.long, reaches: Reach[] = [], after: (() => void)[] = [];
+    for (let i = 0; i < this.many; i++) { const base = this.out.has(i) ? undefined : atRest(`dock${i}`, i, this.row, this.how.calm ? null : now)?.lies; if (base === undefined) continue; const { pulled } = this; reaches.push(pulled?.arm === i ? this.leads(pulled, now, base, size, after) : base); }
+    this.arms?.draw(reaches, now / 1000, this.how.calm);
     for (const f of after) f();
+  }
+  /** One picture of her cranes: those that carry something are drawn with that. */
+  private stand(now: number): void {
+    const lies = this.lying, all = lies === null ? [] : Array.from({ length: this.many }, (_, i) => i).flatMap((i): readonly Crane[] => { if (this.out.has(i)) return []; const n = craneOf(i, this.many), { pulled } = this; return [pulled?.arm === i ? this.holds(pulled, now, n, lies) : this.idle(n)]; });
+    this.cranes?.draw(lies, all);
+  }
+  /** Crane `n` with what the pointer has: its hand comes to that, and then it goes after the pointer. */
+  private holds(p: Pulled, now: number, n: number, lies: Lies): Crane {
+    const { from, w, h, el } = p.gift, rack = { x: from.x, y: from.y - h / 2 }, home = this.idle(n), since = (t: number, long: number): number => (this.how.calm ? 1 : ease(clamp((now - t) / long))), came = since(p.since, PULL.there), dt = now - p.seen; p.seen = now;
+    const at = (edge: Spot, end: Crane['end'], thing: Spot | null = null): Crane => ({ ...stance(n, wristOf(inPainting(lies, edge))), end, ...(thing !== null ? { has: (g) => { if (el.complete) { const { x, y } = inPainting(lies, thing); g.drawImage(el, x - w / lies.k / 2, y, w / lies.k, h / lies.k); } } } : {}) });
+    if (came < 1) { if (!p.out) { p.out = true; p.lifted(true); } return at(lerp(p.start, rack, came), 'open', rack); }
+    if (p.goes !== null && now - p.goes >= (this.how.calm ? 0 : PULL.back)) {
+      if (!p.back) { p.back = true; p.lifted(false); } const folds = since(p.goes + PULL.back, PULL.folds); if (folds >= 1) { this.pulled = null; return home; }
+      return at(lerp(rack, onto(lies, edgeOf(home.wrist)), folds), 'open');
+    }
+    p.at = lerp(p.at, p.to, this.how.calm ? 1 : 1 - Math.exp(-dt / PULL.after)); const has = lerp(p.at, rack, p.goes === null ? 0 : since(p.goes, PULL.back)); return at(has, 'grips', has);
   }
   /** Where it took, she is warm for a moment. */
   glows(at: Spot, of: 'blood' | 'skin'): void {
