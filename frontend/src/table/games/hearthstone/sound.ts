@@ -7,7 +7,7 @@ import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { bell, chain, creak, drone, embers, flame, glass, knock, MODES, note, paper, scrape, shatter, slap, struck, thud, wood } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import { still } from '../../kit/motion';
-import { ARMED, BLOW, BORN, CAST, SWALLOWED, THEIRS_BORN, cardIn, doingOf, lookOf, meltedOf, setsIn, slowness, type Doing } from './doing';
+import { BLOW, BORN, CAST, SWALLOWED, THEIRS_BORN, armedAt, cardIn, doingOf, lookOf, meltedOf, setsIn, slowness, type Doing } from './doing';
 import { shining } from './Hearth';
 import type { Look } from './paint/blow';
 import { known, type Hearthstone } from './types';
@@ -506,7 +506,8 @@ export function cuesOf(d: Doing): Cue[] {
   for (const who of ['you', 'foe'] as const) {
     const was = before[who], now = board[who], left = was.hearth.filter((id) => !now.hearth.includes(id));
     if (now.armor > was.armor) put('block', d.kind === 'power' ? 90 : 0);
-    if (now.weapon && now.weapon !== was.weapon) put('arm', (d.kind === 'power' || spell ? 100 : 0) + ARMED - 150);
+    const armed = armedAt(d, who);
+    if (armed) put('arm', armed.at - 150);
     if (left.some((id) => now.hand.includes(id)) || (left.length && who === 'foe' && now.hand_size > was.hand_size)) put('take', 0, 0, -0.2);
     else if (left.length && d.kind !== 'trap' && !d.threw && (!d.rises.size || meltedOf(d, who).length)) put('melt', meltedOf(d, who).length ? d.melts : 0);
     if (now.dim_next > was.dim_next || now.dim_now > was.dim_now) put('dim', 160);

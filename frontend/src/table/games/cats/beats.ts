@@ -39,7 +39,7 @@ export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Ste
   const bare = { kind: b.kind, set: b.set }; // whom it names, and who wins, is left out: the frame would give it more time for one than for another (`fallsOn`), and a fight is as long whoever wins it
   switch (b.kind) {
     case 'leads': return theirs ? { ...b, acts: true, down: true, lasts: 2, says: undefined } : null; // yours is the step itself
-    case 'meets': return { ...bare, acts: theirs, down: true, lasts: theirs ? 1.7 : 1.25, says: undefined }; // as long as it is on its way: when it is down, they fight
+    case 'meets': return { ...bare, acts: theirs, down: true, lasts: theirs ? 1.7 : 1.15, says: undefined }; // as long as it is on its way: when it is down, they fight
     case 'fight': {
       const t = board.trick, won = b.winner === t?.by, [lead, answer] = b.numbers as [number, number];
       const [best, other] = won ? [b.lead, b.answer] : [b.answer, b.lead], [n, m] = won ? [lead, answer] : [answer, lead];
