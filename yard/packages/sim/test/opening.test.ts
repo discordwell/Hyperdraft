@@ -1,0 +1,33 @@
+// The run's first choice of cards held to one card (`--opens CARD`; src/opening.ts).
+
+import { describe, expect, it } from "vitest";
+import { newRun, observe, seed, step } from "@yard/core";
+import { publicModel } from "../src/index.ts";
+import type { Bot } from "../src/index.ts";
+import { OpensWith } from "../src/opening.ts";
+import { game } from "../../../games/delve/content/index.ts";
+
+/** Skips where it may, else takes what comes first. */
+const passes: Bot = { name: "passes", reset: () => {}, decide: (obs) => ({ key: (obs.legal.find((l) => l.action.t === "skipCard") ?? obs.legal[0]!).key, steps: 0, search: null }) };
+const start = newRun(game, { seed: seed(1), difficulty: "hard" });
+const obs = observe(game, start);
+const offered = obs.legal.flatMap(({ action }) => (action.t === "takeCard" ? [action.card] : []));
+const key = (card: string, at = start): string => new OpensWith(passes, card).decide(observe(game, at), publicModel(game, at)).key;
+
+describe("a run opened with a card", () => {
+  it("takes the card that is laid out, wherever it lies", () => {
+    expect(offered.length).toBeGreaterThan(1);
+    expect(offered.map((c) => key(c))).toEqual(offered.map((c) => `takeCard:${c}`));
+  });
+
+  it("leaves the choice to the player where the card is not laid out", () => {
+    const other = Object.keys(game.content.cards).find((c) => !(offered as readonly string[]).includes(c))!;
+    expect(key(other)).toBe(passes.decide(obs, publicModel(game, start)).key);
+  });
+
+  it("leaves every later choice to the player", () => {
+    const next = step(game, start, obs.legal.find((l) => l.action.t === "takeCard")!.action, { events: false });
+    if (!next.ok) throw new Error("the card could not be taken");
+    expect(key(offered[0]!, next.state)).toBe(passes.decide(observe(game, next.state), publicModel(game, next.state)).key);
+  });
+});
