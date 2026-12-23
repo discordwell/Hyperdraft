@@ -71,7 +71,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
       <Tendon box={box} band={view.band} />
       <Bar {...props} obs={obs} />
       <InWreck.Provider value={at === "wrecks" || at === "graveyard" || at === "signal"}><main className="hf-main">{props.children}</main><Peeked box={box} /></InWreck.Provider>
-      {model.local.behind > 0 && model.local.scene === null && at !== "end" && at !== "chart" && <p className="hf-says">{SAID.behind(model.local.behind)}</p>}
+      {model.local.behind > 0 && !model.local.meeting && at !== "end" && at !== "chart" && <p className="hf-says">{SAID.behind(model.local.behind)}</p>}
       {props.last !== true && <Undo />}
       <footer className="hf-foot">{props.foot}</footer>
       <OnHer box={box} obs={obs} send={send} />
@@ -206,7 +206,7 @@ export function Lines({ id }: { readonly id: string }) {
  */
 export function Exchange({ obs, room }: { readonly obs: Observation; readonly room: Room }): ReactNode {
   if (room.why !== null) return WHY[room.why];
-  return room.overboard ? <span className="hf-swap" data-overboard="true"><Box i={0} size={17} />{ROOM.overboard}</span> : <span className="hf-swap"><i className="hf-rack" data-holds="nothing" />{ROOM.takes(obs.racks.free)}</span>;
+  return room.overboard ? <span className="hf-swap" data-overboard="true"><Box i={0} size={17} />{ROOM.overboard}</span> : <span className="hf-swap">{ROOM.takes(obs.racks.free)}</span>;
 }
 
 const WAY = { w: 430, h: 92, gap: 14 } as const;

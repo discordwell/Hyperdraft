@@ -4,7 +4,12 @@
 //   know             something the wiki can't tell you, shown from now on. `lifeboat`: all three people in the next escape
 //                    pod, before the first is answered. `ports`: what every dock of this act wants. `graveyard`: what is lying
 //                    in the next wreck field. `weak`: where the act's boss is thin, and the first hand on it there counts double.
-// `then` is one line after the press, and most of them don't need one. Numbers are a first guess.
+//
+// How they are told (asked for so, 2026-12-23): `says` is one sentence, two at the most: who or what is there and what they want. A choice says
+// what we do, in eight words at the most, and one sees from it why it costs and gives what stands beside it. One that comes back says again
+// who it is and what we did. `picture` is who or what is alongside, in a few words: it is read out for the painting, and stands on the page
+// while there is none. The paintings show harbours; no sentence does. Whoever
+// comes aboard by `person` is drawn from all who are still to be met, so nothing here may describe them. The reasons: story/REASONS.md.
 
 import type { TakenId } from "./names.ts"
 import type { PersonId } from "./people.ts"
@@ -20,7 +25,7 @@ export type Use =
   | { readonly v: "know"; readonly what: "lifeboat" | "ports" | "graveyard" | "weak" }
   | { readonly v: "promise"; readonly id: string }
 
-export type Choice = { readonly id: string; readonly label: string; readonly price: readonly Use[]; readonly gain: readonly Use[]; readonly then?: string; /** The label once Wilf has gone. */ readonly without?: string }
+export type Choice = { readonly id: string; readonly label: string; readonly price: readonly Use[]; readonly gain: readonly Use[] }
 export type Signal = {
   readonly acts?: readonly number[]
   /** Comes only because it was promised there. */
@@ -36,241 +41,241 @@ export const SIGNALS = {
   // The Approach.
   sister: {
     acts: [1],
-    picture: "A small old lady alongside, very upright, pointing at us with somebody else's arm.",
-    says: ["One of you is my brother, she says, and he's still got my left arm.", "We asked round. Eleven of us think it might be them."],
+    picture: "A woman calling up to us, and one of ours answering her.",
+    says: ["One of us came aboard in an arm hired from Maud, and never gave it back.", "Maud's surgeon has come for it."],
     choices: [
-      { id: "own", label: "Say sorry and pay for the arm", price: [{ v: "pay", n: 2 }], gain: [{ v: "promise", id: "maudBack" }] },
-      { id: "look", label: "Let her come in and look for him", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 16 }], then: "She didn't find him. She did mend a few things." },
-      { id: "wilf", label: "Send her Wilf. He's wanted to go home for years", without: "Send her somebody who'd like to go", price: [{ v: "home" }], gain: [{ v: "containers", n: 1 }, { v: "promise", id: "wilfWrites" }], then: "She looked him over. He'll do, she said." },
+      { id: "own", label: "Pay Maud what the arm costs", price: [{ v: "pay", n: 2 }], gain: [{ v: "promise", id: "maudBack" }] },
+      { id: "look", label: "Let her search us and treat our wounds", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 16 }] },
+      { id: "wilf", label: "Sell her one of our arms", price: [{ v: "home" }], gain: [{ v: "containers", n: 1 }, { v: "promise", id: "wilfWrites" }] },
     ],
   },
   usher: {
     acts: [1],
-    picture: "One square block of the Court's, adrift by itself, with a Melk hammer chained to it and one shutter half open.",
-    says: ["He was one degree too warm, he says, and the ship went on without him. It took him an hour to say it.", "He'd like to know where to put himself."],
+    picture: "An old officer, alone, looking up at us.",
+    says: ["Low Fever, an officer of the Court, was put off his ship because he runs one degree too warm.", "He has the hammer of a Melk ship in tow."],
     choices: [
-      { id: "tow", label: "Take him back to his own side", price: [{ v: "next", how: "seen" }], gain: [{ v: "promise", id: "usherAgain" }] },
-      { id: "tea", label: "Keep a warm hand on him and ask about The Harrow", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "weak" }] },
-      { id: "gun", label: "Pull the Melk hammer off his hull", price: [{ v: "hurt", n: 7 }], gain: [{ v: "card", id: "sorryGun" }], then: "It came down when we let go. That's what it's for." },
+      { id: "tow", label: "Tow him back to his ship", price: [{ v: "next", how: "seen" }], gain: [{ v: "promise", id: "usherAgain" }] },
+      { id: "tea", label: "Warm him a day; ask about The Harrow", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "weak" }] },
+      { id: "gun", label: "Take the hammer; it falls on our hand", price: [{ v: "hurt", n: 7 }], gain: [{ v: "card", id: "sorryGun" }] },
     ],
   },
   knocking: {
     acts: [1],
-    picture: "One of our containers. Somebody's knocking on the inside of it.",
-    says: ["It's been going since this morning. Two knocks, and then a wait, in case it's a bad time."],
+    picture: "One of our containers, and two marks where somebody is knocking from the inside.",
+    says: ["Somebody is hiding in one of our containers.", "They have eaten what was in it, and are knocking for more."],
     choices: [
-      { id: "open", label: "Open it", price: [{ v: "pay", n: 1 }], gain: [{ v: "person" }], then: "We can't deliver it now. Somebody's been living in it." },
-      { id: "supper", label: "Grow a vein in through the wall and feed whoever it is", price: [{ v: "hurt", n: 6 }], gain: [{ v: "promise", id: "supperPaid" }] },
+      { id: "open", label: "Open it and write the container off", price: [{ v: "pay", n: 1 }], gain: [{ v: "person" }] },
+      { id: "supper", label: "Feed them our blood through the wall", price: [{ v: "hurt", n: 6 }], gain: [{ v: "promise", id: "supperPaid" }] },
     ],
   },
   asleep: {
     acts: [1],
-    picture: "A Raider with its engines cold and its ram shut, close enough to touch.",
-    says: ["There's one of the Melk in it, asleep. He's about nineteen, as they count it, and the other five places are empty.", "So nobody's come to relieve him, and nobody's told him to stop. He's been on for nine days."],
+    picture: "A young Melk asleep over a long lance on its mount.",
+    says: ["A Melk sentry has fallen asleep at his lance.", "Nobody has relieved him for sixteen watches."],
     choices: [
-      { id: "blanket", label: "Put a heat blanket round him", price: [{ v: "pay", n: 1 }], gain: [{ v: "promise", id: "blanketBack" }], then: "It was a whole container of blankets. We gave him the lot." },
-      { id: "gun", label: "Lift the long lance off him without waking him", price: [{ v: "next", how: "tired" }], gain: [{ v: "card", id: "nightWatchman" }], then: "We were very careful. Everything aches." },
+      { id: "blanket", label: "Leave him a container of food and blankets", price: [{ v: "pay", n: 1 }], gain: [{ v: "promise", id: "blanketBack" }] },
+      { id: "gun", label: "Spend the night unbolting his lance", price: [{ v: "next", how: "tired" }], gain: [{ v: "card", id: "nightWatchman" }] },
     ],
   },
 
   // Anywhere.
   rentedArm: {
     acts: [1, 2],
-    picture: "A man with a slate, and fingers as fine as wire. He's looking at our arms.",
-    says: ["He'd like to hire one. He'll have it back by Thursday.", "We asked what for, and he said lifting."],
+    picture: "A dock master with a clipboard, looking at our hand.",
+    says: ["The crane of this dock is broken.", "The dock master wants to hire one of our arms."],
     choices: [
-      { id: "hire", label: "Let him have one", price: [{ v: "next", how: "tired" }], gain: [{ v: "containers", n: 2 }, { v: "promise", id: "armBack" }] },
-      { id: "along", label: "We'll come too, and do the lifting ourselves", price: [{ v: "days", n: 2 }], gain: [{ v: "further" }], then: "It was ore. There was a lot of it." },
+      { id: "hire", label: "Lend him an arm for some days", price: [{ v: "next", how: "tired" }], gain: [{ v: "containers", n: 2 }, { v: "promise", id: "armBack" }] },
+      { id: "along", label: "Do two days' lifting; it builds muscle", price: [{ v: "days", n: 2 }], gain: [{ v: "further" }] },
     ],
   },
   ticking: {
-    picture: "A Melk charge, stuck in our side up to the fuse, and the fuse is glowing.",
-    says: ["It's been there a week. We'd got used to it.", "The people who sleep next to it say it's getting warmer."],
+    picture: "A missile stuck in our side, its tail still glowing, and some of ours at work on it.",
+    says: ["A missile is stuck in our side and has not gone off.", "Its fuse is still burning."],
     choices: [
-      { id: "pull", label: "Pull it out and keep it", price: [{ v: "next", how: "wounded" }], gain: [{ v: "card", id: "stillTicking" }] },
-      { id: "round", label: "Grow something round it", price: [{ v: "days", n: 2 }], gain: [{ v: "parts", family: "grown", rarity: "uncommon" }] },
-      { id: "move", label: "Move everybody out of that side", price: [{ v: "racks", n: -1 }], gain: [{ v: "bloodMax", n: 10 }] },
+      { id: "pull", label: "Pull it out and keep the fuse", price: [{ v: "next", how: "wounded" }], gain: [{ v: "card", id: "stillTicking" }] },
+      { id: "round", label: "Grow a new part round it", price: [{ v: "days", n: 2 }], gain: [{ v: "parts", family: "grown", rarity: "uncommon" }] },
+      { id: "move", label: "Give up that rack; flood it with blood", price: [{ v: "racks", n: -1 }], gain: [{ v: "bloodMax", n: 10 }] },
     ],
   },
   vote: {
-    picture: "The long passage down the middle of us, with half its lights on and half of them off.",
-    says: ["We've had a vote on whether to go on. It was two hundred and six each way.", "There's one more of us, but she's asleep."],
+    picture: "Some of our crew in the long passage down the middle of us. Every second lamp is out.",
+    says: ["Our crew is worn out.", "Half of them want to stop, and half want to press on."],
     choices: [
-      { id: "talk", label: "Let everybody have their say", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "rested" }] },
-      { id: "leave", label: "Anybody who wants to go can go", price: [{ v: "home" }], gain: [{ v: "containers", n: 2 }], then: "They wouldn't take their things. They said we'd need them." },
-      { id: "on", label: "Keep going and tell the other half later", price: [{ v: "next", how: "tired" }], gain: [{ v: "lights", n: 2 }], then: "We made good time. Half of us aren't speaking." },
+      { id: "talk", label: "Stop for a day and sleep", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "rested" }] },
+      { id: "leave", label: "Let some go home; they leave their food", price: [{ v: "home" }], gain: [{ v: "containers", n: 2 }] },
+      { id: "on", label: "Press on all night and save two days", price: [{ v: "next", how: "tired" }], gain: [{ v: "lights", n: 2 }] },
     ],
   },
   afloat: {
     acts: [2, 3],
-    picture: "A Rook with its flame out, and its line made fast round one of our fingers.",
-    says: ["He struck us on Tuesday. He brought it up himself.", "His keel went on without him, he says. He's tied it with nine knots."],
+    picture: "A pilot in a space suit, holding on to one of our fingers.",
+    says: ["The pilot who put two holes in us has lost his ship, and is holding on to our finger.", "He says that others are still in the wreck."],
     choices: [
-      { id: "keep", label: "Keep hold of him", price: [{ v: "next", how: "tired" }], gain: [{ v: "person" }] },
-      { id: "box", label: "Give him a container to live in", price: [{ v: "pay", n: 1 }], gain: [{ v: "know", what: "graveyard" }], then: "He called something back. It was directions." },
+      { id: "keep", label: "Search the wreck all night for the others", price: [{ v: "next", how: "tired" }], gain: [{ v: "person" }] },
+      { id: "box", label: "Give him a container for what he knows", price: [{ v: "pay", n: 1 }], gain: [{ v: "know", what: "graveyard" }] },
     ],
   },
 
   // The Cordon.
   tableLaid: {
     acts: [2],
-    picture: "A long keel of the Bitaxi's, whole and still lit, with every perch on it empty.",
-    says: ["They've all gone. The lines are coiled and the garden's been watered, and somebody's taken trouble over it.", "There's nobody aboard, and no sign of a fight. They'd have been able to see the city from here."],
+    picture: "A ship with one long lit window, and nobody behind it.",
+    says: ["The crew of this Court ship has deserted to Viviston.", "Everything is still aboard."],
     choices: [
-      { id: "eat", label: "Lie up against it while it's warm", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 20 }] },
-      { id: "chair", label: "Pull out the piece of the Court's that told it where to go", price: [{ v: "hurt", n: 8 }], gain: [{ v: "card", id: "captainsChair" }] },
+      { id: "eat", label: "Stay a day and eat their stores", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 20 }] },
+      { id: "chair", label: "Tear out its command block; it cuts us", price: [{ v: "hurt", n: 8 }], gain: [{ v: "card", id: "captainsChair" }] },
     ],
   },
   dinner: {
     acts: [2],
-    picture: "A gallery of wet green glass, very close, with one of our fingers against it.",
-    says: ["There was a message. They'd like to talk first, and fight after.", "We can't get in and they can't come out, so we've put a finger on the glass. Somebody's leaning on the other side of it. It's warm."],
+    picture: "Our hand with a letter, and a ship with one small window lit.",
+    says: ["A Bitaxi captain writes that she would rather talk to us than fight."],
     choices: [
-      { id: "pudding", label: "Leave the finger there and let them talk", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "weak" }] },
-      { id: "silver", label: "Pull an old Melk blade out of their keel, and keep it", price: [{ v: "next", how: "seen" }], gain: [{ v: "card", id: "goodSilver" }], then: "They'd noticed before we'd got the hand away." },
-      { id: "now", label: "Say we'd as soon get it over with", price: [{ v: "fight", rank: "fight" }], gain: [{ v: "containers", n: 3 }], then: "We think they were relieved." },
+      { id: "pudding", label: "Talk a day about The Winter Garden", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "weak" }] },
+      { id: "silver", label: "Steal her blade; she warns the others", price: [{ v: "next", how: "seen" }], gain: [{ v: "card", id: "goodSilver" }] },
+      { id: "now", label: "Fight her for her cargo", price: [{ v: "fight", rank: "fight" }], gain: [{ v: "containers", n: 3 }] },
     ],
   },
   fairExchange: {
     acts: [2],
-    picture: "Another ship like us, falling the other way, with most of her gone cold.",
-    says: ["It's the Fair Exchange. They say we, and we say we, and it takes a while to sort out who's asking.", "There were three hundred of them. There are sixty, and that's not enough to work the heart."],
+    picture: "Another ship like us, holding out her hands.",
+    says: ["The Fair Exchange was grown like us.", "Sixty of her three hundred people are left, too few to work her heart."],
     choices: [
-      { id: "sixty", label: "Take all sixty aboard", price: [{ v: "racks", n: -2 }], gain: [{ v: "bloodMax", n: 16 }, { v: "heal", n: 16 }], then: "It was odd for a day. Now we can't tell which are which." },
-      { id: "lend", label: "Give them somebody who's good with hearts", price: [{ v: "home" }], gain: [{ v: "parts", family: "grown", rarity: "rare" }], then: "They wouldn't let us go without something. It was still warm." },
-      { id: "pump", label: "Work the heart for them for a bit", price: [{ v: "next", how: "tired" }], gain: [{ v: "know", what: "ports" }] },
+      { id: "sixty", label: "Take in all sixty, and their blood", price: [{ v: "racks", n: -2 }], gain: [{ v: "bloodMax", n: 16 }, { v: "heal", n: 16 }] },
+      { id: "lend", label: "Swap one of our arms for hers", price: [{ v: "home" }], gain: [{ v: "parts", family: "grown", rarity: "rare" }] },
+      { id: "pump", label: "Pump her heart all night for dock news", price: [{ v: "next", how: "tired" }], gain: [{ v: "know", what: "ports" }] },
     ],
   },
   directions: {
     acts: [2],
-    picture: "A Lapwing made for four, with a Melk engine bolted to it and every light it has on.",
-    says: ["There are ten in there, Melk and Bitaxi together, all very young. They'd like to know which way Viviston is. We said there's a war on.", "They know, they said. That's why they can't ask anybody else."],
+    picture: "Ten young people, close together, one of them with a map.",
+    says: ["Ten young deserters ask us the way to Viviston.", "In the siege they closed the city's mirrors, and they can open them again."],
     choices: [
-      { id: "tow", label: "Take them in past the siege", price: [{ v: "hurt", n: 10 }], gain: [{ v: "lights", n: 5 }], then: "They've got a floor in the north quarter. You can see their light." },
-      { id: "swap", label: "Swap them a container to live in for what's on the bow", price: [{ v: "pay", n: 1 }], gain: [{ v: "parts", family: "taken", rarity: "common" }] },
-      { id: "one", label: "Say there's room here for one", price: [{ v: "racks", n: -1 }], gain: [{ v: "person" }] },
+      { id: "tow", label: "Cover them with our body to Viviston", price: [{ v: "hurt", n: 10 }], gain: [{ v: "lights", n: 5 }] },
+      { id: "swap", label: "Give them a container for a stolen weapon", price: [{ v: "pay", n: 1 }], gain: [{ v: "parts", family: "taken", rarity: "common" }] },
+      { id: "one", label: "Make a cabin for a passenger of theirs", price: [{ v: "racks", n: -1 }], gain: [{ v: "person" }] },
     ],
   },
   school: {
     acts: [2],
-    picture: "One long square hull of the Court's, going past very slowly, with thirty shutters open along it.",
-    says: ["There's a child at each of them. Is it alive, one of them asks. Can it wave?", "Please don't encourage them, says the teacher. It takes her a while."],
+    picture: "Children looking up at us, one of them pointing.",
+    says: ["A school ship of the Court is adrift with a dead engine.", "The children have never seen a body like ours."],
     choices: [
-      { id: "wave", label: "Wave", price: [{ v: "next", how: "seen" }], gain: [{ v: "promise", id: "register" }] },
-      { id: "all", label: "Wave with everything we've got", price: [{ v: "next", how: "tired" }], gain: [{ v: "heal", n: 16 }], then: "They tipped the shutters and sent us the sun off them, for an hour. All thirty." },
+      { id: "wave", label: "Wave to them, in sight of their escort", price: [{ v: "next", how: "seen" }], gain: [{ v: "promise", id: "register" }] },
+      { id: "all", label: "Push them home all night, for food", price: [{ v: "next", how: "tired" }], gain: [{ v: "heal", n: 16 }] },
     ],
   },
 
   // The Shadow.
   pilot: {
     acts: [3],
-    picture: "A pilot in a very small hull of his own, a good way off, and staying there.",
-    says: ["He's to take us in, he says. He'll do it from where he is, if it's all the same to us."],
+    picture: "One of ours shouting to a small ship a long way off.",
+    says: ["A pilot from Viviston has come to guide us in.", "He is afraid of our arms, and keeps his distance."],
     choices: [
-      { id: "fold", label: "Fold every arm away and keep still", price: [{ v: "next", how: "tired" }], gain: [{ v: "know", what: "weak" }], then: "He came alongside in the end. He was all right once he'd touched one." },
-      { id: "shout", label: "Do what he says from there", price: [{ v: "hurt", n: 9 }], gain: [{ v: "next", how: "unseen" }], then: "He said left. He meant his left." },
+      { id: "fold", label: "Fold every arm until he comes aboard", price: [{ v: "next", how: "tired" }], gain: [{ v: "know", what: "weak" }] },
+      { id: "shout", label: "Follow him through the wreckage, out of sight", price: [{ v: "hurt", n: 9 }], gain: [{ v: "next", how: "unseen" }] },
     ],
   },
   wages: {
     acts: [3],
-    picture: "An open hull of the Court's, two walls and a floor, with nine hundred meals on it in exact rows.",
-    says: ["There's one man with it. It's for the crew of the big ship, he says, and nobody's come for it.", "He can't go home until it's been taken."],
+    picture: "A paymaster of the Court, and behind him nine hundred cells of pay that nobody has fetched.",
+    says: ["A Court paymaster has five containers of pay for the nine hundred who crew Absolute.", "Nobody has come for it."],
     choices: [
-      { id: "all", label: "Take all nine hundred", price: [{ v: "days", n: 2 }], gain: [{ v: "containers", n: 5 }], then: "It was packed in containers. We've kept the containers." },
-      { id: "table", label: "Take one, and ask what else he'd like to be rid of", price: [{ v: "next", how: "seen" }], gain: [{ v: "parts", family: "taken", rarity: "uncommon" }] },
+      { id: "all", label: "Sign nine hundred times and take it all", price: [{ v: "days", n: 2 }], gain: [{ v: "containers", n: 5 }] },
+      { id: "table", label: "Take a weapon from him; he reports us", price: [{ v: "next", how: "seen" }], gain: [{ v: "parts", family: "taken", rarity: "uncommon" }] },
     ],
   },
   eastSide: {
     acts: [3],
-    picture: "Berthing, Viviston, with one light on, and a woman talking to every ship there is.",
-    says: ["We've got something off one of theirs that you could use, says Mrs. Adeyemi, but we'd have to cut the east quarter to get it out to you.", "She mentions that she lives in the east quarter."],
+    picture: "A woman at a desk, talking. Behind her we are setting a container down.",
+    says: ["Mrs. Adeyemi, who runs the docks of Viviston, has a captured weapon for us.", "To haul it out she needs the crews of five of the city's mirrors."],
     choices: [
-      { id: "take", label: "Take it", price: [{ v: "lights", n: -5 }], gain: [{ v: "parts", family: "taken", rarity: "rare" }] },
-      { id: "send", label: "Send them something instead", price: [{ v: "pay", n: 2 }], gain: [{ v: "lights", n: 6 }], then: "She says it's still short, and she's written that down, and thank you." },
+      { id: "take", label: "Take it; five mirrors close without their crews", price: [{ v: "lights", n: -5 }], gain: [{ v: "parts", family: "taken", rarity: "rare" }] },
+      { id: "send", label: "Let her keep it, and send food", price: [{ v: "pay", n: 2 }], gain: [{ v: "lights", n: 6 }] },
     ],
   },
 
   // The ones that come back.
   maudBack: {
     after: "sister",
-    picture: "The same old lady, with a bag, and a different left arm.",
-    says: ["It was a nice arm, she says, but it wasn't mine. Now, which of you is he?", "We still don't know. She says she'll wait."],
+    picture: "An old woman with her bag packed. Her left arm is a young man's.",
+    says: ["Maud hires out arms, and we paid her for the one we had kept.", "She has seen ours idle, and wants to put them to work."],
     choices: [
-      { id: "room", label: "Make room for her", price: [{ v: "racks", n: -1 }], gain: [{ v: "gain", id: "maud" }] },
-      { id: "city", label: "Pay her fare to Viviston. They could do with her", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 5 }], then: "She had the crew reorganised before they were out of sight." },
+      { id: "room", label: "Turn a rack into a cabin for her", price: [{ v: "racks", n: -1 }], gain: [{ v: "gain", id: "maud" }] },
+      { id: "city", label: "Pay her way to Viviston's mirror crews", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 5 }] },
     ],
   },
   wilfWrites: {
     after: "sister",
     orHome: true,
-    picture: "A card with a hill on it.",
-    says: ["Wilf writes. He was the first of us to go home. He's got knees. He's been up the hill and he's been down it.", "He says you can hear a clock in the next room."],
+    picture: "A letter, and with it a photograph of one man outside a small house.",
+    says: ["Wilf, the first of us to go home, has written.", "He has a body of his own again, and is lonely in it."],
     choices: [
-      { id: "write", label: "Write back, all of us", price: [{ v: "days", n: 1 }], gain: [{ v: "promise", id: "wilfBack" }], then: "It came to sixty pages. Most of it was people saying hello." },
-      { id: "send", label: "Send him something for the flat", price: [{ v: "pay", n: 1 }], gain: [{ v: "heal", n: 18 }], then: "He sent half of it back, cooked. It did for all of us." },
+      { id: "write", label: "Spend a day answering, all of us", price: [{ v: "days", n: 1 }], gain: [{ v: "promise", id: "wilfBack" }] },
+      { id: "send", label: "Send him a container; he gives us blood", price: [{ v: "pay", n: 1 }], gain: [{ v: "heal", n: 18 }] },
     ],
   },
   wilfBack: {
     after: "wilfWrites",
-    picture: "A man in a good coat, in the smallest pod we've ever seen, just off our tail.",
-    says: ["It's Wilf. He was only passing, he says. Nobody passes here. It's days from anywhere.", "He'd like to know who's got his place."],
+    picture: "A man alone in a very small pod.",
+    says: ["Wilf, who went home and wrote to us, has come after us in a pod.", "He wants to work with us again."],
     choices: [
-      { id: "place", label: "It's still there", price: [{ v: "racks", n: -1 }], gain: [{ v: "gain", id: "wilf" }] },
-      { id: "coat", label: "Ask him to go in ahead of us in his good coat", price: [{ v: "pay", n: 1 }], gain: [{ v: "next", how: "unseen" }] },
+      { id: "place", label: "Turn a rack into a cabin for him", price: [{ v: "racks", n: -1 }], gain: [{ v: "gain", id: "wilf" }] },
+      { id: "coat", label: "Send him ahead with cargo, to distract them", price: [{ v: "pay", n: 1 }], gain: [{ v: "next", how: "unseen" }] },
     ],
   },
   usherAgain: {
     after: "usher",
-    picture: "The same block. It's got a dent in it now, and every shutter's open.",
-    says: ["He's up four degrees now, he says, and he says it quite quickly.", "He's been told to stop us. He wondered how we'd feel about that."],
+    picture: "A square ship of the Court, and Low Fever at its one open shutter.",
+    says: ["Low Fever, the Court officer we towed home, has orders to stop us.", "He would rather let us go, but he has to report something."],
     choices: [
-      { id: "stop", label: "Be stopped, so that he can say he did it", price: [{ v: "days", n: 1 }], gain: [{ v: "promise", id: "usherLast" }] },
-      { id: "seize", label: "Give him something he can say he's seized", price: [{ v: "pay", n: 1 }], gain: [{ v: "next", how: "unseen" }], then: "He held it for a while first. He said it was warm." },
+      { id: "stop", label: "Let him hold us for a day", price: [{ v: "days", n: 1 }], gain: [{ v: "promise", id: "usherLast" }] },
+      { id: "seize", label: "Give him a container to report as seized", price: [{ v: "pay", n: 1 }], gain: [{ v: "next", how: "unseen" }] },
     ],
   },
   usherLast: {
     after: "usherAgain",
-    picture: "A heat blanket, very long, going our way, with no ship round it.",
-    says: ["It's him, and he's left the hull behind. They can't follow what he says any more. He's too fast for them.", "He's on his way to the city, to ask for a body. He's stopped to let us go by."],
+    picture: "Low Fever in a small pod, wrapped in a blanket, with steam rising off him.",
+    says: ["Low Fever, the Court officer we let stop us, has grown too warm for the Court and deserted.", "He is on his way to Viviston."],
     choices: [
-      { id: "door", label: "Ask him in, where it's warm", price: [{ v: "racks", n: -1 }], gain: [{ v: "gain", id: "usher" }] },
-      { id: "row", label: "Lend him an arm as far as the city", price: [{ v: "next", how: "tired" }], gain: [{ v: "lights", n: 6 }], then: "It'll be back in the morning." },
+      { id: "door", label: "Turn a rack into a warm cabin", price: [{ v: "racks", n: -1 }], gain: [{ v: "gain", id: "usher" }] },
+      { id: "row", label: "Lend him an arm to open six mirrors", price: [{ v: "next", how: "tired" }], gain: [{ v: "lights", n: 6 }] },
     ],
   },
   supperPaid: {
     after: "knocking",
-    picture: "The same container, swept out, with nobody in it.",
-    says: ["Whoever it was got off in the night. There's a note to say thank you for the blood, and sorry about the knocking. It's held down with a lump of iron.", "There's something under the floor."],
+    picture: "A container, open and empty, with one floor plate loose.",
+    says: ["The stowaway we fed through the wall of a container has left.", "Under its floor lie pieces of warships they had stolen."],
     choices: [
-      { id: "under", label: "Look under the floor", price: [{ v: "next", how: "seen" }], gain: [{ v: "parts", family: "taken", rarity: "rare" }] },
-      { id: "keep", label: "Leave it as it is for the next one", price: [{ v: "racks", n: -1 }], gain: [{ v: "person" }], then: "We had somebody within the hour." },
+      { id: "under", label: "Take one; its owners are looking for it", price: [{ v: "next", how: "seen" }], gain: [{ v: "parts", family: "taken", rarity: "rare" }] },
+      { id: "keep", label: "Make the container a cabin for somebody else", price: [{ v: "racks", n: -1 }], gain: [{ v: "person" }] },
     ],
   },
   blanketBack: {
     after: "asleep",
-    picture: "A Raider a long way from its gang, with our heat blankets packed in round the engines.",
-    says: ["He's not to let anybody by, he says, but he's only just got warm."],
+    picture: "A Raider with its engines turned low, and a young Melk at the hatch.",
+    says: ["The Melk sentry we left food and blankets now guards the way ahead.", "He does not want to fight us."],
     choices: [
-      { id: "dark", label: "Wait until he's asleep again, to be polite", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "unseen" }, { v: "heal", n: 10 }] },
-      { id: "coat", label: "Give him a container for the lance they left him with", price: [{ v: "pay", n: 1 }], gain: [{ v: "card", id: "niceGun" }], then: "He says it's never been used." },
+      { id: "dark", label: "Rest a day until he looks away", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "unseen" }, { v: "heal", n: 10 }] },
+      { id: "coat", label: "Buy his spare lance for a container", price: [{ v: "pay", n: 1 }], gain: [{ v: "card", id: "niceGun" }] },
     ],
   },
   armBack: {
     after: "rentedArm",
-    picture: "Our arm, waiting at the dock, with a tan.",
-    says: ["It came back on the Thursday, like he said. It's got a ring on.", "It won't discuss it."],
+    picture: "The dock master with his clipboard, and beside him a surgeon with her case open.",
+    says: ["The dock master who hired our arm wants it again.", "He has brought his surgeon."],
     choices: [
-      { id: "work", label: "Give it something hard to do", price: [{ v: "hurt", n: 8 }], gain: [{ v: "further" }] },
-      { id: "sell", label: "Sell the ring", price: [{ v: "next", how: "tired" }], gain: [{ v: "containers", n: 3 }] },
+      { id: "work", label: "Let his surgeon rebuild an arm; it bleeds", price: [{ v: "hurt", n: 8 }], gain: [{ v: "further" }] },
+      { id: "sell", label: "Lend him the arm again, for more", price: [{ v: "next", how: "tired" }], gain: [{ v: "containers", n: 3 }] },
     ],
   },
   register: {
     after: "school",
-    picture: "The same long hull, with one shutter open.",
-    says: ["It's the teacher. They've gone, she says. All thirty, in one night, towards the lights.", "She knows all their names. She'd like to go and call them."],
+    picture: "A grey-haired woman holding up one hand to us, a book beside her.",
+    says: ["The children of the Court we waved to have run away to Viviston, and work its mirrors.", "Their teacher wants to go to them."],
     choices: [
-      { id: "ashore", label: "Take her in, with a container for a schoolroom", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 6 }], then: "Twenty-nine answered. One was having knees put in." },
-      { id: "tea", label: "Give her somewhere to sit first", price: [{ v: "days", n: 1 }], gain: [{ v: "further" }], then: "She's got us all sitting up straight." },
+      { id: "ashore", label: "Take her there, with food for them", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 6 }] },
+      { id: "tea", label: "Have her teach us for a day", price: [{ v: "days", n: 1 }], gain: [{ v: "further" }] },
     ],
   },
 } as const satisfies Record<string, Signal>

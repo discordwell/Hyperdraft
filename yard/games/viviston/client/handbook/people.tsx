@@ -5,12 +5,12 @@ import { EXACT_ARMS, EXACT_PEOPLE } from "../../wiki/exact.ts";
 import { actsOf, cellOf, entryAt, rankOf, signalsWith } from "../../wiki/pages.ts";
 import { costless } from "../../rules/stock.ts";
 import { type Made, peopleOf, strangersOn } from "../../wiki/odds.ts";
-import { ACT_NAMES, book, nameOf, habitsOf, tongue, wasOf } from "../../wiki/source.ts";
+import { ACT_NAMES, book, nameOf, tongue, wasOf } from "../../wiki/source.ts";
 import { ARMS_SHOWN, HERS_SAY, PEOPLE_SAY, STOPS_SAY, TIP_SAY, WHICH_HAND, oneIn } from "../../wiki/words.ts";
 import { Craft } from "../craft.tsx";
 import { Figure, Mark } from "../marks.tsx";
 import { RULED_ARMS, RULED_PEOPLE } from "../../wiki/rulings.ts";
-import { AboardNow, Answers, ArmPic, Chance, HersNow, PersonArt, Say, To, stopMark } from "./bits.tsx";
+import { AboardNow, Answers, ArmPic, Chance, HersNow, PersonArt, Say, To, StopSign } from "./bits.tsx";
 import { OnlyHers } from "./parts.tsx";
 import { Shut } from "./stops.tsx";
 
@@ -70,12 +70,12 @@ export function PersonPage({ id }: { readonly id: string }) {
   ];
   return (
     <article className="hb-page" data-kind="person">
-      <header className="hb-face-head"><Figure id={id} w="100%" h="100%" /><div><h1>{nameOf(id)}</h1><AboardNow id={id} />{was !== null && <p>{was.charAt(0).toUpperCase() + was.slice(1)}.</p>}<p className="hb-does"><Lines id={id} linked /></p>{habitsOf(id).map((h) => <p key={h}>{/\bterrato\b/i.test(h) ? <Say text={h} /> : h}</p>)}<p><Say text={PEOPLE_SAY.aboard} /></p></div></header>
+      <header className="hb-face-head"><Figure id={id} w="100%" h="100%" /><div><h1>{nameOf(id)}</h1><AboardNow id={id} />{was !== null && <p>{was.charAt(0).toUpperCase() + was.slice(1)}.</p>}<p className="hb-does"><Lines id={id} linked /></p><p><Say text={PEOPLE_SAY.aboard} /></p></div></header>
       <div className="hb-two"><section className="hb-sources">
         <h2>{PEOPLE_SAY.meet}</h2>
         {plain ? <>
           <p>{PEOPLE_SAY.plain(n, free)} {PEOPLE_SAY.chances}</p>
-          <ul>{rows.map((r) => <li key={r.to}><To to={r.to} className="hb-from-stop"><Mark name={stopMark(r.to.slice(2))} size={30} /><b>{entryAt.get(r.to)?.title}</b></To><b className="hb-odd">{oneIn(r.p)}</b><span>{r.line}</span></li>)}</ul>
+          <ul>{rows.map((r) => <li key={r.to}><To to={r.to} className="hb-from-stop"><StopSign kind={r.to.slice(2)} size={34} /><b>{entryAt.get(r.to)?.title}</b></To><b className="hb-odd">{oneIn(r.p)}</b><span>{r.line}</span></li>)}</ul>
         </> : cell !== undefined ? <>
           <p><Say text={rankOf(cell) === "boss" ? PEOPLE_SAY.lockedBoss(ACT_NAMES[(actsOf(cell)[0] ?? 1) - 1] ?? "") : PEOPLE_SAY.locked(hardIn(actsOf(cell)[0] ?? 1), ACT_NAMES[(actsOf(cell)[0] ?? 1) - 1] ?? "")} /></p>
           <Shut what={PEOPLE_SAY.which}><To to={`e:${cell}`} className="hb-from-foe"><Craft id={cell} w={150} /><b>{nameOf(cell)}</b></To></Shut>

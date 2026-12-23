@@ -22,6 +22,8 @@ export type Line = { readonly what: string; readonly at: string; readonly text: 
 const ASKS: ReadonlySet<string> = new Set(["wound", "wound2", "wound3", "cable", "shell", "drifts", "half", "fling", "holds", "cover", "cover2", "cover3", "front"]);
 /** Whether a line goes on standing where it stands: it is still true of the same thing, and has not had its time. `turn`: when it was first seen. */
 export const stays = (said: Line & { readonly turn: number | null }, now: Line | null, turn: number): boolean => now?.what === said.what && now.at === said.at && (said.turn === null || turn - said.turn < (ASKS.has(said.what) ? 2 : 1));
+/** The line that stands, with the numbers of this moment: a blow made smaller was still told at its first size beside a rib that said the new one. */
+export const asNow = <L extends Line>(said: L, now: Line | null): L => (now?.what === said.what && now.at === said.at ? { ...said, text: now.text } : said);
 /** Where a line stands that is about the end of the turn: beside its button. */
 export const END = "end";
 /** Said once, and up to twice more to one who never did it: again when she has lost blood, and once more when half of it is gone. */

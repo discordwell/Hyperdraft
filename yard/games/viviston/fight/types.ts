@@ -246,6 +246,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   catches?(c: C, a: Hand, n: N, f: SeenFoe): boolean;
   /** The pull of any foe. */
   pull?(c: C, a: W, n: N, p: number, f: SeenFoe): number;
+  /** Grip on a foe that none of her hands gives: it holds and squeezes, and takes no place. */
+  moors?(c: C, a: W, n: N, f: SeenFoe): number;
   /** true: it can hold this though a hand cannot (r, x, q, o, d, an empty or a spent hand). false: it cannot. undefined: as any hand. */
   canGrab?(c: C, a: Hand, n: N, id: string): boolean | undefined;
   /** Whether it can take hold of this beside what it holds. It still needs its act. */

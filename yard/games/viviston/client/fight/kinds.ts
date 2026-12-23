@@ -48,6 +48,25 @@ function cable(g: CanvasRenderingContext2D, f: Foe, ship: Spot | null, e: Eye): 
   for (let i = 0; i < 4; i++) { g.strokeStyle = i % 2 ? "#2a323b" : "#6a7887"; g.lineWidth = r * 0.13; g.beginPath(); g.arc(p.x, p.y, r * (0.9 - i * 0.15), 0, 7); g.stroke(); }
 }
 
+/** The lines Ulla has left on ships, from the post on her back to each, and under its hull: a strand for every hand that slipped there (asked for so, 2026-12-23). */
+export function moorings(g: CanvasRenderingContext2D, v: Fight, e: Eye, alpha: (id: string) => number): void {
+  const post = hooked(e), { z } = e;
+  let any = false;
+  for (const f of v.foes) {
+    const strands = Math.min(6, Math.ceil(Number(f.memo?.["lines"] ?? 0) / 2));
+    if (strands === 0) continue;
+    any = true;
+    const p = e.p(f.id), r = e.r(f.id), far = Math.hypot(p.x - post.x, p.y - post.y) || 1, end = { x: p.x + ((post.x - p.x) / far) * r * 0.1, y: p.y + ((post.y - p.y) / far) * r * 0.1 };
+    g.save(); g.globalAlpha = alpha(f.id); g.lineCap = "round";
+    for (let i = 0; i < strands; i++) {
+      const off = (i - (strands - 1) / 2) * 13 * z, sag = (20 + 9 * i) * z + (e.calm ? 0 : Math.sin(e.now * 1.3 + i * 1.9) * 2.5 * z), to = { x: end.x + off, y: end.y + Math.abs(off) * 0.3 }, mid = { x: (post.x + to.x) / 2 + off * 0.4, y: (post.y + to.y) / 2 + sag * 2 };
+      for (const [w, c] of [[7, "#07090c"], [4.2, C.flesh], [1.3, "rgba(255,244,230,.6)"]] as const) { g.lineWidth = w * z; g.strokeStyle = c; g.beginPath(); g.moveTo(post.x, post.y); g.quadraticCurveTo(mid.x, mid.y, to.x, to.y); g.stroke(); }
+    }
+    g.restore();
+  }
+  if (any) { g.fillStyle = "#e9dfcf"; g.strokeStyle = "#07090c"; g.lineWidth = 2.5 * z; g.beginPath(); g.arc(post.x, post.y, 10 * z, 0, 7); g.fill(); g.stroke(); }
+}
+
 /** From where to where the long ship reaches: past the last of its windows. */
 const reaches = (f: Foe, windows: readonly Foe[], e: Pick<Eye, "z" | "p" | "r">): readonly [number, number] => { const p = e.p(f.id), r = e.r(f.id); return [p.x - r - 40 * e.z, windows.reduce((x, w) => (moved(w) ? x : Math.max(x, e.p(w.id).x + e.r(w.id))), p.x + r) + 74 * e.z]; };
 /** Where the picture of it goes: along the row of its shutters, a little past the first and the last of them. Drawn as a wall before the whole sky it lay over her and over every number (2026-12-23). */

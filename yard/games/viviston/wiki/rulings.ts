@@ -89,7 +89,7 @@ export const RULED_PARTS: Readonly<Record<string, Ruled>> = {
 
 export const RULED_PEOPLE: Readonly<Record<string, readonly string[]>> = {
   pim: ["The turn she grabs it is the first of the two. Ships, wounds and hands can be held for as long as the grip lasts."],
-  ulla: ["If the ship in that hand breaks, it goes on holding the wreck."],
+  ulla: ["If the ship breaks with no hand on it, its wreck drifts."],
   keepDry: ["Only off her back. A container that drifts, or that comes from another hand, comes alone. Of two stacks as near, the one further left."],
   tam: ["The hand that gets such a wreck does not let go."],
   norm: ["A Cradle doubles none of it. No Conditions takes nothing off."],

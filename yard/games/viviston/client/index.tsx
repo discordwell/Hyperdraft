@@ -14,7 +14,7 @@ import { Handbook } from "./handbook/over.tsx";
 import { Over } from "./her-page.tsx";
 import { fresh, letGo, update } from "./local.ts";
 import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, PartsPage, PortPage, QuietPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
-import { behindOf, sceneAfter } from "./say.ts";
+import { behindOf, meetsLast } from "./say.ts";
 import { heard } from "./sound/heard.ts";
 import { SOUND } from "./sound/index.ts";
 import { skins } from "./theme.ts";
@@ -43,7 +43,7 @@ const styled = (page: View<Shape>): View<Shape> => {
   return (props) => {
     dress();
     // Her own page and a scene take her canvas: the page under them is not drawn meanwhile.
-    return <>{!((props.model.local?.look === "her" || (props.model.local?.scene ?? null) !== null) && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} /></>;
+    return <>{!((props.model.local?.look === "her" || props.model.local?.meeting === true) && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} /></>;
   };
 };
 const Overlay = fitted(Over);
@@ -96,9 +96,9 @@ export default defineGame<Shape>({
       const fought = step.shown.find((e): e is Fought => "e" in e && e.e === "fought");
       const sailed = step.shown.find((e) => "e" in e && e.e === "sailed");
       const events = step.shown.filter((e): e is PageEvent => "e" in e);
-      return { ...local, behind: behindOf(events), look: null, pair: null, stop: null, scene: null, soon: sceneAfter(events, step.after), sails: sailed !== undefined && "e" in sailed && sailed.e === "sailed" ? { way: sailed.way, days: sailed.days } : null, played: fought === undefined ? null : { n: (local.played?.n ?? 0) + 1, step: fought } };
+      return { ...local, behind: behindOf(events), look: null, pair: null, stop: null, meeting: false, soon: meetsLast(events, step.after), sails: sailed !== undefined && "e" in sailed && sailed.e === "sailed" ? { way: sailed.way, days: sailed.days } : null, played: fought === undefined ? null : { n: (local.played?.n ?? 0) + 1, step: fought } };
     },
-    onSettle: (_obs, local) => (local.sails === null && local.soon === null ? local : { ...local, sails: null, scene: local.soon, soon: null }),
+    onSettle: (_obs, local) => (local.sails === null && !local.soon ? local : { ...local, sails: null, meeting: local.soon, soon: false }),
     cancel: letGo,
   },
   cues: {
@@ -127,7 +127,7 @@ export default defineGame<Shape>({
     drawers: {},
     route,
     layer: () => ({ passed: [], open: [] }),
-    over: (model) => (model.local.scene !== null ? { name: "scene", view: OverPage } : model.local.look === null && model.local.pair === null ? null : { name: model.local.look ?? "pair", view: OverPage }),
+    over: (model) => (model.local.meeting ? { name: "scene", view: OverPage } : model.local.look === null && model.local.pair === null ? null : { name: model.local.look ?? "pair", view: OverPage }),
     stage: () => null,
     keys(e, model, send) {
       if (e.ctrlKey || e.metaKey || e.altKey) return false;

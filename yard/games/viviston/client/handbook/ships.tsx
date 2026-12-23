@@ -14,7 +14,7 @@ import { Craft } from "../craft.tsx";
 import { Mark } from "../marks.tsx";
 import { ARM_IDS, Exactly } from "./people.tsx";
 import { Shut } from "./stops.tsx";
-import { CHARTS, Chance, Crew, Far, Leaf, PersonArt, Say, To, stopMark, useWaters } from "./bits.tsx";
+import { CHARTS, Chance, Crew, Far, Leaf, PersonArt, Say, To, StopSign, useWaters } from "./bits.tsx";
 
 const { foes, groups, numbers } = book;
 const RANKS: readonly Rank[] = ["fight", "hard", "boss"];
@@ -34,7 +34,7 @@ function InRank({ act, rank }: { readonly act: number; readonly rank: Rank }) {
       <div>{ids.map((f) => {
         const sheet = sheetOf(f), held = holdsBack(f), others = onlyWith(f);
         if (held === "all") return <To key={f} to={`e:${f}`} quiet className="hb-foe"><Mark name="gate" size={84} /><b>{entryAt.get(`e:${f}`)?.title}</b><span>{SHIPS_SAY.press}</span></To>;
-        return <To key={f} to={`e:${f}`} quiet className="hb-foe"><Craft id={f} w={rank === "fight" ? 168 : 214} /><b>{nameOf(f)}</b><small>{SHIPS_SAY.size(sheet.hull, holdable(f) ? sheet.pull : null, sheet.wreck)}</small>{held === null && firesOf(sheet) !== null && <small>{firesOf(sheet)}</small>}<span>{held === null ? sheet.rule : sheet.looks}</span>{others.length > 0 && <i>{SHIPS_SAY.onlyWith(others.map(nameOf))}</i>}</To>;
+        return <To key={f} to={`e:${f}`} quiet className="hb-foe"><Craft id={f} w={rank === "fight" ? 168 : 214} /><b>{nameOf(f)}</b><small>{SHIPS_SAY.size(sheet.hull, holdable(f) ? sheet.pull : null, sheet.wreck)}</small>{firesOf(sheet) !== null && <small>{firesOf(sheet)}</small>}<span>{sheet.rule}</span>{others.length > 0 && <i>{SHIPS_SAY.onlyWith(others.map(nameOf))}</i>}</To>;
       })}</div>
     </div>
   );
@@ -104,7 +104,7 @@ function WholeShip({ id }: { readonly id: string }) {
     <article className="hb-page" data-kind="foe">
       <header className="hb-foe-head">
         <Craft id={id} w={560} />
-        <div><span className="hb-on-chart"><span className="hb-stop-mark" data-kind={rank}><Mark name={stopMark(rank)} size={34} /></span><small>{SHIPS_SAY.onChart}</small></span><h1>{nameOf(id)}</h1><p>{besideLast(id) ? SHIPS_SAY.besideLast : `${rank === "boss" ? SHIPS_SAY.across(endOf(acts[0] ?? 1)) : SHIPS_SAY.one[rank]}, ${acts.map((a) => ACTS[a - 1]).join(", ")}`}</p>{sheet.looks !== null && <p>{sheet.looks}</p>}</div>
+        <div><span className="hb-on-chart"><StopSign kind={rank} size={46} /><small>{SHIPS_SAY.onChart}</small></span><h1>{nameOf(id)}</h1><p>{besideLast(id) ? SHIPS_SAY.besideLast : `${rank === "boss" ? SHIPS_SAY.across(endOf(acts[0] ?? 1)) : SHIPS_SAY.one[rank]}, ${acts.map((a) => ACTS[a - 1]).join(", ")}`}</p></div>
       </header>
       <Does id={id} />
       <section>

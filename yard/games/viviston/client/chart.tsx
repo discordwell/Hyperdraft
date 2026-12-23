@@ -101,7 +101,7 @@ function City({ lit, to, max, r, x, y }: { readonly lit: number; readonly to: nu
   }, [max, rows]);
   return (
     <div className="pl-city" style={{ left: x - r * 1.3, top: y - r, width: r * 2.6 }}>
-      <span style={{ height: r * 1.76, backgroundImage: `url("${painted("sky/viviston") ?? ""}")`, gridTemplateColumns: `repeat(${ACROSS}, 1fr)` }}>
+      <span style={{ height: r * 1.76, backgroundImage: `url("${painted("sky/viviston-far") ?? ""}")`, gridTemplateColumns: `repeat(${ACROSS}, 1fr)` }}>
         {place.map((n, i) => <i key={i} data-lit={n < Math.max(lit, to)} data-goes={n < lit && n >= to} data-comes={n >= lit && n < to} />)}
       </span>
       <b>{CHART.city(lit)}</b><small>{CHART.fires(lit)}</small>

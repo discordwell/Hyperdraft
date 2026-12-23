@@ -3,7 +3,7 @@
 // aboard sets the two apart. The words and the exact rules: D of the pool.
 
 import { rule } from "../fight/types.ts";
-import type { C, Hand, SeenThing } from "../fight/types.ts";
+import type { C, Hand, SeenFoe, SeenThing } from "../fight/types.ts";
 import type { Person } from "../rules/types.ts";
 import { NUMBERS } from "./numbers.ts";
 import type { RunUse } from "./verbs.ts";
@@ -29,9 +29,16 @@ const isFree = (a: Hand): boolean => isEmpty(a) && !a.limp;
 /** Whether Luis has seen this hand slip this turn. */
 const slipped = (c: C, a: Hand): boolean => String(a.memo["luis"] ?? "").startsWith(`${c.s.turn}:`);
 
-// ---------------------------------------------------------------------------
-// Ulla holds a hand to its word: it is marked for as long as it holds.
-const kept = (a: Hand): boolean => a.memo["ulla"] === 1;
+/** The grip of Ulla's lines on a ship. */
+const lines = (f: SeenFoe): number => Number(f.memo["lines"] ?? 0);
+/**
+ * A hand that somebody gives back at once. A Hauling Hook slips by its own words: given back the next turn, it had one ship
+ * caught for a whole fight. It comes a turn later (asked for so, 2026-12-23).
+ */
+const back = (c: C, a: Hand): void => {
+  c.refresh(a);
+  if (a.card === "coatHooks") c.out(a, 2);
+};
 
 /**
  * The rib Agnieszka's patient is at: the largest wound, if a hand is on it; of equals, one that is held. Asked as the turn
@@ -71,18 +78,16 @@ export const PEOPLE = {
   },
   ulla: {
     tier: "ship", looks: "clamp",
+    // Good in every deck: the fresh hand comes and the hold is not lost (asked for so, 2026-12-23).
     fight: rule({
-      n: {}, text: "The first hand that would slip in a fight holds on at grip one, and never tires again.",
+      n: { x: 2 }, text: "Each turn, the first hand to slip off a ship leaves a line on it: {x} grip, until that ship is gone.",
       on: {
-        slip: (c, a) => {
-          if (!kept(a) && !isFirst(c, "ulla", 0, a.id)) return;
-          c.memo(a, "ulla", 1);
-          return true;
+        letGo: (c, a, n, l) => {
+          const f = c.foe(l.id);
+          if (l.why === "slip" && f && isFirst(c, "ulla", c.s.turn, a.id)) c.memo(f, "lines", lines(f) + n.x);
         },
-        tire: (_c, a, _n, t) => (kept(a) ? Math.min(0, t) : t),
-        letGo: (c, a) => { if (kept(a) && a.on === null) c.memo(a, "ulla", 0); },
+        moors: (_c, _a, _n, f) => lines(f),
       },
-      asks: { text: "That hand can't let go or throw.", on: { canDrop: (_c, a) => !kept(a), throws: (_c, a) => !kept(a) } },
     }),
   },
   keepDry: {
@@ -112,7 +117,7 @@ export const PEOPLE = {
     }),
   },
   lunt: {
-    tier: "ship", looks: "fan",
+    tier: "plain", looks: "fan",
     fight: rule({
       n: { x: 1 }, text: "You see what the ships will do next turn, too.",
       // Who is the strongest is settled as a turn begins: a foe she has caught does not get away because another was hurt.
@@ -164,9 +169,10 @@ export const PEOPLE = {
     }),
   },
   luis: {
-    tier: "plain", looks: "plate",
+    // Not in the first act, where a Hauling Hook may come: two that go so well together are found further apart (asked for so, 2026-12-23).
+    tier: "ship", looks: "plate",
     fight: rule({
-      n: { x: 2 }, text: "A hand that slips is back next turn. Each slip adds {x} to its full grip for this fight.",
+      n: { x: 2 }, text: "A hand that slips is back next turn, a Hauling Hook a turn later. Each slip adds {x} to its full grip for this fight.",
       on: {
         // A hand that held several things slips once.
         letGo: (c, a, n, l) => {
@@ -177,7 +183,7 @@ export const PEOPLE = {
           c.plus(a, n.x);
         },
         stays: (c, a) => slipped(c, a),
-        night: (c) => { for (const a of c.s.arms) if (a.on === null && slipped(c, a)) c.refresh(a); },
+        night: (c) => { for (const a of c.s.arms) if (a.on === null && slipped(c, a)) back(c, a); },
       },
     }),
   },
@@ -383,11 +389,11 @@ export const PEOPLE = {
   usher: {
     tier: "signal", looks: "bell", great: true,
     fight: rule({
-      n: {}, text: "The first hand to let go, throw or slip each turn is back next turn, with its full grip.",
+      n: {}, text: "The first hand to let go, throw or slip each turn is back next turn, with its full grip, a Hauling Hook a turn later.",
       on: {
         letGo: (c, a) => void isFirst(c, "usher", c.s.turn, a.id),
         stays: (c, a) => served(c, "usher", c.s.turn).includes(a.id),
-        night: (c) => { for (const id of served(c, "usher", c.s.turn)) { const a = c.hand(id); if (a?.on === null) c.refresh(a); } },
+        night: (c) => { for (const id of served(c, "usher", c.s.turn)) { const a = c.hand(id); if (a?.on === null) back(c, a); } },
       },
       asks: { text: "One new hand fewer comes then.", on: {} },
     }),
