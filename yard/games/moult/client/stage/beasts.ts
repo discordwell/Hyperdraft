@@ -22,6 +22,10 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   watchman: {
     ...PLAIN, breath: [3600, 0.014], heavy: 0.8, hurt: { x: -0.07, rot: -0.17, shake: 0.02 }, falls: { ...over, pose: "back" },
     holds: { charge: "charge", back: "back" },
+    // On its back its legs go, and find nothing; dead they fold in.
+    posed: { back: { quick: 3.4, limbs: [
+      { sways: 0.2, struck: 0.5, hangs: -0.4 }, { sways: 0.3, struck: 0.6, hangs: -0.3 }, { sways: 0.26, struck: 0.6, hangs: 0.3 }, { sways: 0.17, struck: 0.4, hangs: 0.34 },
+    ] } },
     moves: {
       shove: rush({ draw: { x: -0.1, sy: 0.93, lean: -0.05 }, hit: { lean: 0.12, sy: 0.97, rear: -0.05 }, poses: ["rest", "rest"], force: 0.5 }),
       wings: quiet({ wind: 420, poses: ["rest", "charge"], draw: { sy: 0.9, rear: 0.05 }, hit: { sy: 1.03, rear: 0.03 } }),

@@ -150,6 +150,8 @@ function poses(uid: number | undefined, at: At, ms: number): readonly Beat[] {
   const pose = waits(now);
   return [own(was === undefined || waits(was) === pose ? "stir" : `poses:${pose}`, enemyId(uid), at.level === "off" ? 0 : ms)];
 }
+/** The same, and nothing where it stands as it stood. */
+const turns = (uid: number | undefined, at: At, ms: number): readonly Beat[] => poses(uid, at, ms).filter((b) => b.beat !== "own" || b.move !== "stir");
 function happened(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readonly Beat[] {
   const uid = (e.about as { readonly foe?: number } | undefined)?.foe;
   const foe = uid === undefined ? null : enemyId(uid);
@@ -170,10 +172,13 @@ function happened(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readon
     case "shutIn": return foe === null ? [] : [own("shut", foe, still ? 0 : 160)];
     case "missed": return [own("missed", HERO, 0)];
     case "ate": return [own("ate", HERO, still ? 0 : 300)];
-    case "bodyOff": return foe === null ? [] : [own("body", foe, 0)];
+    case "bodyOff": return foe === null ? [] : [own("body", foe, 0), ...turns(uid, at, 0)];
+    case "body": return turns(uid, at, 160);
     // It is seen as it happens, and not when all of the turn is told: what the rule leaves it as.
     case "topples": return poses(uid, at, OVER.ms);
-    case "shuts": case "opens": case "climbs": case "halfCast": case "dresses": case "staysOn": case "shedOff": case "headless": return poses(uid, at, 160);
+    // He is there and back in it before anybody strikes.
+    case "dresses": return poses(uid, at, 800);
+    case "shuts": case "opens": case "climbs": case "halfCast": case "staysOn": case "shedOff": case "headless": return poses(uid, at, 160);
     // The jaws go off in the middle of her turn: no block of the foe's own says that it strikes.
     case "springs": {
       const it = uid === undefined ? null : foeAt(uid, at);
@@ -236,7 +241,7 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
       return [hit, own(up ? "last" : "ends", enemyId(e.target.uid), held, { n: held })];
     }
     case "block":
-      if (e.delta > 0) return [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }, ...(e.unit.unit === "player" && fightOf(at.before) === null && at.level !== "off" ? [{ beat: "hold", ms: 180 + CLIMBS_MS } as const] : [])];
+      if (e.delta > 0) return [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }, ...(e.unit.unit === "enemy" ? turns(e.unit.uid as unknown as number, at, 0) : []), ...(e.unit.unit === "player" && fightOf(at.before) === null && at.level !== "off" ? [{ beat: "hold", ms: 180 + CLIMBS_MS } as const] : [])];
       // The last of it knocked off: she is bare from here, or its own is broken.
       // What she climbs out of goes with the moult, which has a picture of its own.
       return e.after > 0 || !within.some((b) => b.block === "enemyTurn" || b.block === "play") || (e.unit.unit === "player" && within.some((b) => flat(b).some((x) => x.e === "mech" && x.ev === "moult"))) ? [] : [own(e.unit.unit === "player" ? "bare" : "broken", whoOf(e.unit))];

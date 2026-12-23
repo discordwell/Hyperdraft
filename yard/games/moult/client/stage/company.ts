@@ -21,7 +21,7 @@ import { PARTS, SUIT, lordOf } from "./suit.ts";
 import { fromAbove, loomsBy, reachOf, risesOf } from "./reach.ts";
 import type { Bent, Shape } from "./shape.ts";
 import { REST, add, clamp, dice, ease, mix, part, seedOf, settle, shape } from "./shape.ts";
-import { CAST_AT, COMES, HARDENS, HERS, LANDS_MS, MOULT, QUIET, SQUIRTS, cardBlow, early, grown, moveBlow, readMove, wordAt } from "./told.ts";
+import { CAST_AT, COMES, HARDENS, HERS, LANDS_MS, MOULT, QUIET, SAME, SQUIRTS, cardBlow, early, grown, moveBlow, readMove, wordAt } from "./told.ts";
 import type { Moulting } from "./told.ts";
 
 export const HERO: FigureId = "player";
@@ -113,7 +113,7 @@ const BACK = 0.6;
 
 type Doing =
   | { readonly is: "blow"; readonly t: number; readonly blow: Blow; readonly step: Step; hits: number[]; /** How many land one on another, and how long after the last the next is due. */ readonly n: number; gap: number; readonly quiet: boolean; readonly from: Sample; /** How far down she bends to it, and how high over the ground it lands, px. */ readonly dip: number; readonly high: number; /** Who it was struck at first, and the next it goes on into. */ readonly at: FigureId | null; on: { readonly t: number; readonly from: number; readonly to: number; readonly up: number } | null }
-  | { readonly is: "moult"; readonly t: number; readonly m: Moulting; readonly from: Sample }
+  | { readonly is: "moult"; readonly t: number; readonly m: Moulting; readonly from: Sample; /** The Shell she climbs out of. */ readonly shed: number }
   /** `far`, `high`: from where, px off its place: out of the shell that broke, or from where he fetched one. */
   | { readonly is: "enter"; readonly t: number; readonly ms: number; readonly how: "side" | "walks" | "down" | "ground" | "rolls" | "back" | "grows" | "again"; readonly far?: number; readonly high?: number; readonly steps?: number }
   | { readonly is: "fall"; readonly t: number; readonly from: Sample }
@@ -128,7 +128,7 @@ type Doing =
   /** The shell he runs for: it stands there behind him, and has as much of its colour as it has health left. */
   | { readonly is: "waits"; readonly t: number; readonly since: number; readonly from: number; readonly to: number }
   /** Thrown over on its back, off what it ran into, and home. */
-  | { readonly is: "over"; readonly t: number; readonly ms: number; readonly from: Sample }
+  | { readonly is: "over"; readonly t: number; readonly ms: number; readonly from: Sample; /** It gets up. */ readonly up?: boolean }
   | { readonly is: "turn"; readonly t: number; readonly ms: number };
 
 /** When its hits land, ms from its start: those that have, and the next one where more are to come. */
@@ -251,6 +251,16 @@ const WITHOUT: Readonly<Record<string, Bent>> = {
   back: { rot: -2.98, about: 1, y: -0.03 }, charge: { sy: 0.95, rear: 0.1, rot: 0.04 }, low: { sy: 0.88, lean: 0.06 }, shut: { sy: 0.93, sx: 1.03 }, on: { sy: 0.92, rot: -0.12 },
   squeak: { rear: -0.12, x: -0.08 }, dart: { rot: 0.08, lean: 0.06 }, sting: { bend: 0.14, sy: 0.96 }, open: { sy: 1.05 },
   kneels: { sy: 0.84, bend: 0.16, lean: 0.08 },
+};
+/** How it is seen to become another, by the pose it takes: so long it draws in as it was, and then it gives. */
+type Changes = { readonly ms: number; readonly draw: Bent; readonly gives: Bent; readonly force: number };
+const CHANGES_AS: Changes = { ms: 130, draw: { sy: 0.95, sx: 1.03 }, gives: { sy: 0.86, sx: 1.07, shake: 0.006 }, force: 0 };
+const CHANGES: Readonly<Record<string, Changes>> = {
+  // The head and the foot go in, and the door comes to.
+  shut: { ms: 230, draw: { reach: -0.16, sx: 0.9, x: 0.04 }, gives: { sy: 0.9, sx: 1.05, shake: 0.012 }, force: 0.7 },
+  half: { ms: 90, draw: { sy: 0.9 }, gives: { sy: 1.12, sx: 0.95, shake: 0.008 }, force: 0.3 },
+  bare: { ms: 110, draw: { sy: 0.88, shake: 0.01 }, gives: { sy: 1.1, sx: 0.96, shake: 0.008 }, force: 0.4 },
+  whole: { ms: 200, draw: { sy: 0.94, sx: 0.97 }, gives: { sy: 1.09, sx: 1.03 }, force: 0 },
 };
 /** A dead beast as it lies till the fight is over. */
 const FLAT: Bent = { sx: 0.8, sy: 0.62 };
@@ -504,9 +514,8 @@ export class Company {
   /** A figure as the page says it stands, once nothing more is told of the step. */
   private adopt(a: Actor, f: StageFigure, now: number, fresh: boolean): void {
     const mood = f.mood ?? {};
-    const pose = wordAt(mood["pose"]);
-    if (pose !== a.pose) Object.assign(a, { was: a.pose, posed: fresh ? -1e9 : now, turns: TURNS_MS });
-    a.pose = pose;
+    const pose = this.poseOf(a, wordAt(mood["pose"]));
+    if (pose !== a.pose) { if (fresh) Object.assign(a, { was: a.pose, pose, posed: -1e9 }); else this.poses(a, pose, now); }
     const next = mood["next"] ?? 0;
     Object.assign(a, { cracked: (mood["cracked"] ?? 0) > 0, numb: (mood["numb"] ?? 0) > 0, leaking: (mood["leaking"] ?? 0) > 0 });
     const turned = a.next !== next && a.next !== 0;
@@ -630,6 +639,8 @@ export class Company {
       return void suit.swells.push({ t, ms: 620, to: { sy: 0.95, rot: 0.03, shake: 0.012 } });
     }
     const f = a.beast!.falls;
+    // Her cast lies on her side again, and he in his rags.
+    if (a.foe === "squire") a.pose = "";
     const from = this.sample(a, t), stead = this.without(a, from.pose, t);
     if (stead !== null) add(from.s, stead);
     a.fallen = true;
@@ -705,19 +716,54 @@ export class Company {
     this.changes(a, foe);
     if (!this.still) a.doing = { is: "enter", t: t + 60, ms: 620, how: "rolls", far: -0.55 * a.tall, high: was * 0.42 };
   }
+  /** The pose the page says; where it cannot tell, it stands as it stood, and with a shell again if it had none. */
+  private poseOf(a: Actor, pose: string): string {
+    return pose !== SAME ? pose : a.pose === "bare" ? "whole" : a.pose;
+  }
   /** What a rule has done to a beast: it takes its new shape there and then, and keeps it until it is told otherwise. */
-  private poses(a: Actor, pose: string, t: number): void {
+  private poses(a: Actor, says: string, t: number): void {
+    const pose = this.poseOf(a, says);
     if (pose === a.pose) return;
-    const from = this.sample(a, t), over = pose === "back" && !this.still;
-    Object.assign(a, { was: a.pose, pose, posed: over ? t + OVER.sticks : t, turns: over ? OVER.lands - OVER.sticks : TURNS_MS });
+    if (pose === "dressed" && !this.still && this.cast.is !== "none") return this.getsIn(a, pose, t);
+    const from = this.sample(a, t), was = a.pose, painted = this.picture(a, was) !== this.picture(a, pose), over = pose === "back" && !this.still, up = was === "back" && painted && !this.still;
+    Object.assign(a, { was, pose, posed: over ? t + OVER.sticks : t, turns: over ? OVER.lands - OVER.sticks : TURNS_MS });
     if (this.still) return;
-    if (!over) return this.swell(a.who, t, 420, { sy: 0.95, sx: 1.03, shake: 0.006 });
+    if (up) {
+      // It gets its legs under it again.
+      Object.assign(a, { doing: { is: "over", t, ms: OVER.ms, from, up }, swells: [] });
+      return this.kicks(t + OVER.lands, a.x, a.y, 0, 0.5, a.tall);
+    }
+    if (!over) {
+      if (a.fallen) return;
+      if (!painted) return this.swell(a.who, t, 420, { sy: 0.95, sx: 1.03, shake: 0.006 });
+      // It is seen to become the other: it draws itself together as it was, and as it gives comes the other picture.
+      const draws = CHANGES[pose] ?? CHANGES_AS;
+      a.put = { pose: was, from: t, to: t + draws.ms };
+      this.swell(a.who, t, draws.ms * 4.5, draws.draw);
+      this.swell(a.who, t + draws.ms, 460, draws.gives);
+      if (draws.force > 0) { this.feel(t + draws.ms, 9 * draws.force, 0.02 * draws.force, 0, a.x, a.y); this.kicks(t + draws.ms, a.x, a.y, 0, draws.force, a.tall); }
+      // Off the Slater comes the half it has cast.
+      if (a.foe === "slater" && pose !== "whole") this.burst({ kind: "chips", t: t + draws.ms, x: a.x + a.tall * (pose === "" ? 0.7 : -0.5), y: a.y - a.tall * 0.5, dir: pose === "" ? 1 : -1, force: 0.6, size: a.tall, of: this.picture(a, "whole"), floor: a.y, n: 12, big: true });
+      return;
+    }
     if (this.last?.who === a.who) this.last = null;
     a.doing = { is: "over", t, ms: OVER.ms, from };
     a.swells = [];
     const lands = t + OVER.lands;
     this.feel(lands, 7, 0.016, 1, a.x, a.y);
     this.kicks(lands, a.x, a.y, 0, 0.9, a.tall);
+  }
+  /** What of the Shell she climbs out of is still on her: it goes as she comes out of it, and not before the seam opens. */
+  climbs(t: number): number | null {
+    const d = this.actors.get(HERO)?.doing;
+    return d?.is !== "moult" || this.still || t >= d.t + d.m.round * 0.72 ? null : Math.round(d.shed * (1 - part(t, d.t + d.m.splits * 0.8, d.t + d.m.round * 0.72)));
+  }
+  /** The Squire runs to her cast behind her, and comes back in it. */
+  private getsIn(a: Actor, pose: string, t: number): void {
+    const hero = this.actors.get(HERO), there = (hero === undefined ? 0 : hero.x + CAST_AT.lies * hero.tall) - a.x;
+    this.husk(a).doing = { is: "leave", t, ms: 360, to: there };
+    this.cast = { ...this.cast, taken: t + 330 };
+    Object.assign(a, { pose, posed: -1e9, doing: { is: "enter", t: t + 340, ms: 460, how: "back", far: there } });
   }
   /** Off to where the next shell is, and back in it. */
   private putsOn(a: Actor, foe: string, cast: boolean, t: number): void {
@@ -781,7 +827,7 @@ export class Company {
         this.castRed = this.redness(t);
         this.cooled = true;
         this.red = { from: 0, to: 0, t: Number.NEGATIVE_INFINITY };
-        a.doing = { is: "moult", t, m, from: this.sample(a, t) };
+        a.doing = { is: "moult", t, m, from: this.sample(a, t), shed: b.n ?? 0 };
         a.put = null;
         this.wore = this.moults;
         this.soft = true;
@@ -1099,7 +1145,8 @@ export class Company {
     const lord = lordOf(a.foe);
     if (lord !== undefined && this.suit(a) !== null && has(`${dirOf(SUIT)}/part-${lord.part}`)) return `${dirOf(SUIT)}/part-${lord.part}`;
     const own = this.face(a), dir = own ?? dirOf(a.foe);
-    if (pose !== "" && has(`${dir}/${pose}`)) return `${dir}/${pose}`;
+    // At rest it is as it waits: half of its shell gone, or shut in it.
+    if (pose !== "" && pose !== "rest" && has(`${dir}/${pose}`)) return `${dir}/${pose}`;
     if (a.pose !== "" && has(`${dir}/${a.pose}`)) return `${dir}/${a.pose}`;
     return `${dir}/rest`;
   }
@@ -1181,7 +1228,7 @@ export class Company {
         else if (k > 0 && k < 1) add(s, w.to, k < 0.22 ? ease.out(k / 0.22) : 1 - ease.both((k - 0.22) / 0.78));
       }
     }
-    const turns = a.beast === null || this.still ? undefined : limbsOf(a.beast, { t, seed: a.seed, knocks: a.knocks, blow: d?.is === "blow" ? { of: d.blow, t: d.t, hits: landings(d).map((h) => h + d.t) } : null, falls: d?.is === "fall" ? d.t : a.fallen ? 0 : null });
+    const turns = a.beast === null || this.still ? undefined : limbsOf(a.beast, { t, seed: a.seed, knocks: a.knocks, blow: d?.is === "blow" ? { of: d.blow, t: d.t, hits: landings(d).map((h) => h + d.t) } : null, falls: d?.is === "fall" ? d.t : a.fallen ? 0 : null, pose: a.pose });
     return { pose, s, gx, gy, smear, ...(turns !== undefined ? { arm: { turn: 0, large: 1, turns } } : arm !== null ? { arm: arm.arm } : up > 0 ? { arm: { turn: SETS * up, large: 1 } } : {}) };
   }
 
@@ -1301,8 +1348,15 @@ export class Company {
       case "over": {
         const k = part(u, OVER.sticks, OVER.lands), on = part(u, OVER.lands, d.ms);
         const s = mix(d.from.s, rest, ease.out(k));
-        s.y += OVER.high * Math.sin(Math.PI * k);
+        s.y += OVER.high * (d.up === true ? 0.4 : 1) * Math.sin(Math.PI * k);
         add(s, { sy: 0.86, sx: 1.07 }, k < 1 ? 0 : settle(on, 2));
+        if (this.picture(a, "back").endsWith("/back")) {
+          // Rolled over along its length: thrown up in front, on its edge half way, and the other side of it comes round.
+          const half = 0.48, edge = k < half ? ease.in(k / half) : 1 - ease.out((k - half) / (1 - half));
+          add(s, { rot: (d.up === true ? 0.22 : -0.5) * Math.sin(Math.PI * k), y: 0.3 * edge }, 1);
+          s.sy *= 1 - 0.7 * edge;
+          return { ...stay, pose: k < half ? (a.was ?? "") : a.pose, s, gx: d.from.gx * (1 - ease.out(k)), gy: d.from.gy * (1 - k) };
+        }
         return { ...stay, s, gx: d.from.gx * (1 - ease.out(k)), gy: d.from.gy * (1 - k) };
       }
       case "fall": {

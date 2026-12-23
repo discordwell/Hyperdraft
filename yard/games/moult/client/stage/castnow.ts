@@ -99,6 +99,8 @@ function shared<T>(first: T): { readonly get: () => T; readonly subscribe: (f: (
 export const dry = shared(false);
 /** The Shell the card pointed at would leave her in; null for none. */
 export const would = shared<number | null>(null);
+/** What of the Shell she climbs out of is still on her, in the moult that plays; null while none does. */
+export const climbs = shared<number | null>(null);
 /** What stands over each foe of what it means to do, in the step that plays. */
 export const meant = shared<Meant>(STAND);
 

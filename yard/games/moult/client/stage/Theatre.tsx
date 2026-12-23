@@ -15,7 +15,7 @@ import { GROUNDS } from "../book/pictures.ts";
 import { ahead, stays } from "./ahead.ts";
 import { imageOf } from "./fetched.ts";
 import { BOOK } from "./bestiary.ts";
-import { aimed, alone, castNow, did, dry, laid, meant, spoken, would } from "./castnow.ts";
+import { aimed, alone, castNow, climbs, did, dry, laid, meant, spoken, would } from "./castnow.ts";
 import { STAND, meantAfter } from "./meant.ts";
 import { CAST, Company, dirOf } from "./company.ts";
 import { flatPainter } from "./flat.ts";
@@ -161,7 +161,7 @@ function Stage(props: StageProps) {
       const playing = replay.progress() !== null;
       company.place(p.scene, time.now(), playing);
       if (!company.won) alone.set(false);
-      if (!playing) { castNow.loses(null); castNow.is(undefined); dry.set(false); meant.set(STAND); }
+      if (!playing) { castNow.loses(null); castNow.is(undefined); dry.set(false); climbs.set(null); meant.set(STAND); }
       if (p.frozen && !playing && p.holding?.() !== true) company.snap();
       // Whoever the fight begins with is fetched before the step has brought them on, how they wait before how they strike.
       const arts = [...new Set([...p.scene.figures.map((f) => f.art), ...began(wordAt(p.scene.figures.find((f) => f.id === "player")?.mood?.["fight"]).split(":")[2] ?? "").map((e) => `enemy/${e.enemy}`)])];
@@ -186,7 +186,7 @@ function Stage(props: StageProps) {
       spoken.heard(clock.now());
       did.seen(clock.now());
       quiet.plays(replay.progress() !== null);
-      if (replay.progress() !== null) castNow.is(company.castIs(time.now()));
+      if (replay.progress() !== null) { castNow.is(company.castIs(time.now())); climbs.set(company.climbs(time.now())); }
       if (company.moving(time.now()) || facts.moving || (!p.frozen && !company.still && clock.now() - drawn >= IDLE_MS)) end.ask();
       return active;
     });

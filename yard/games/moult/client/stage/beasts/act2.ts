@@ -24,15 +24,15 @@ export const ACT2: Readonly<Record<string, Beast>> = {
       lunge: point({ wind: 70, wait: 0, go: 120, draw: { rot: -0.03 }, hit: { rot: 0.09, reach: 0.05 }, limbs: [[1.9, 0.9, 0.6]], poses: ["rest", "strike"], mark: "snip", force: 0.35 }),
     },
   },
-  // Up on her toes, the needle comes under, and she leans on it. Hit, she is blown back a yard; dead, the drill holds her up.
+  // Up on her toes, the needle, trailed behind her to the ground, comes over straight, and she leans on it. Hit, she is blown back a yard; dead, the drill holds her up.
   sabre_wasp: {
     ...PLAIN, breath: [1300, 0.012], heavy: 1.2, hurt: { x: -0.32, rot: -0.12, rear: 0.1 }, falls: { ms: 760, to: { rear: -0.18, sy: 0.9, bend: 0.14 }, pose: "dead", lands: 0.5, force: 0.1, stays: true },
-    limbs: [{ sways: 0.03, struck: 0.22, hangs: -0.3 }, { sways: 0.07, struck: 0.5, hangs: -0.25 }],
+    limbs: [{ sways: 0.03, struck: 0.22, hangs: -0.3 }, { sways: 0.07, struck: 0.5, hangs: -0.25 }, { sways: 0.02, struck: 0.3, hangs: 0.35 }],
     moves: {
       buffets: rush({ wind: 200, wait: 40, go: 110, draw: { rear: 0.14, y: 0.05, shake: 0.01 }, hit: { rear: -0.08, reach: 0.08 }, limbs: [[-0.3, 0.12, 0], [0.8, 0.3, 0.5]], at: 0.65, force: 0.5 }),
       feels: quiet({ wind: 420, stay: 420, draw: { reach: 0.06, lean: 0.04 }, hit: { reach: 0.1, lean: 0.06, shake: 0.004 }, limbs: [[-0.25, -0.3, -0.35], [0.75, 0.2, 0.55]] }),
       // The needle comes over her head and stands in the plate for as long as she leans on it.
-      drill: point({ wind: 460, wait: 120, go: 170, stop: 130, stay: 300, back: 520, step: 0.95, draw: { x: -0.05, sy: 0.95, rear: 0.06 }, hit: { sy: 1.04, lean: 0.05, shake: 0.014 }, limbs: [[-1.5, -3.32, -3.4], [0.5, 0.9, 0.9]], at: 0.55, force: 0.75 }),
+      drill: point({ wind: 460, wait: 120, go: 170, stop: 130, stay: 300, back: 520, step: 0.95, draw: { x: -0.05, sy: 0.95, rear: 0.06 }, hit: { sy: 1.04, lean: 0.05, shake: 0.014 }, limbs: [[-1.5, -3.32, -3.4], [0.5, 0.9, 0.9], [-0.4, [-0.77, 0, 0, 0.16], [-0.77, 0, 0, 0.16]]], at: 0.55, force: 0.75 }),
       lunge: point({ wind: 70, wait: 0, go: 100, draw: {}, hit: { reach: 0.16, lean: 0.12, rot: 0.05 }, poses: ["rest", "strike"], force: 0.5 }),
     },
   },

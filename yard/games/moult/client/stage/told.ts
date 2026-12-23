@@ -85,3 +85,6 @@ export const wordAt = (n: number | undefined): string => words[n ?? 0] ?? "";
 export const CAST_AT = { lies: -0.61, ahead: 0.29, stands: 0.3, back: 0.2 } as const;
 /** After she is home the shed shell lands behind her. */
 export const LANDS_MS = 60;
+
+/** A beast's pose where the page does not say which: it stands as it stood. */
+export const SAME = "=";

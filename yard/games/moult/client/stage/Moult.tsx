@@ -16,7 +16,7 @@ import type { Shape } from "../engine.tsx";
 import { paintOf } from "../signs/signs.ts";
 import { INK } from "../skin.tsx";
 import { useCounted } from "../pages/goes.tsx";
-import { castNow } from "./castnow.ts";
+import { castNow, climbs } from "./castnow.ts";
 import { MOULT_KEY } from "./keys.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import type { Layout, Placed } from "../table.tsx";
@@ -125,7 +125,9 @@ const PAYS_CSS = `@keyframes m-pays { 30% { transform: scale(1.7); } } .m-pays {
 export function ShellGauge(props: { readonly view: MoultView; readonly shell: number; readonly field: string; readonly peek: MoultView | null; readonly adds: number | null; readonly hardens: boolean; readonly style?: CSSProperties }) {
   const { view: v, shell } = props;
   const holds = props.peek?.holds ?? v.holds;
-  const shown = props.peek?.shell ?? shell, old = Math.min(((props.peek ?? v) as { readonly old?: number }).old ?? shown, shown);
+  // As she climbs out it runs down with her, and is not gone before her.
+  const left = useSyncExternalStore(climbs.subscribe, climbs.get, climbs.get);
+  const shown = props.peek?.shell ?? Math.max(shell, left ?? 0), old = Math.min(((props.peek ?? v) as { readonly old?: number }).old ?? shown, shown);
   const part = (n: number): string => `${holds === 0 ? 0 : Math.min(100, (100 * n) / holds)}%`, quick = "width var(--t-fast) ease-out";
   const every = (100 * 5) / Math.max(5, holds), marks = `repeating-linear-gradient(90deg, transparent 0 calc(${every}% - 1px), var(--line) calc(${every}% - 1px) ${every}%)`;
   const tip = useTip({ title: `Shell ${shell} of ${v.holds}`, line: said("moult.shell") });

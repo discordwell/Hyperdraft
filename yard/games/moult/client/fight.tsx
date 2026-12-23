@@ -37,7 +37,6 @@ import type { Layout, Placed } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
 import { viewOf } from "../mechanics/moult.ts";
 import { said } from "../mechanics/words.ts";
-import { miniatureOn } from "./book/Leaf.tsx";
 import { useMeanings } from "./pages/meaning.tsx";
 import { aimed as aimedAt, alone, did, dry, laid, meant, spoken, would } from "./stage/castnow.ts";
 import { quiet } from "./stage/quiet.ts";
@@ -188,11 +187,11 @@ function OtherBlow(props: { readonly intent: Intent; readonly soft: boolean; rea
   );
 }
 
-/** How many bodies it still has on its back, on its back. */
+/** How many bodies it still has on its back, on its back: the heap of three stands higher than what is left of it. */
 function OnBack(props: { readonly n: number; readonly f: Placed }) {
-  const { f, n } = props;
+  const { f, n } = props, heap = n > 2;
   return (
-    <span aria-hidden="true" className="display plate" style={{ position: "absolute", left: f.feet.x + f.height * 0.36, top: f.feet.y - f.height * 0.72, translate: "-50% -50%", minWidth: 44, height: 44, boxSizing: "border-box", display: "grid", placeItems: "center", fontSize: "var(--fs-2xl, 30px)", lineHeight: 1, zIndex: "var(--z-live)" }}>{n}</span>
+    <span aria-hidden="true" className="display" style={{ ...VELLUM, position: "absolute", left: f.feet.x + f.height * (heap ? 0.36 : 0.3), top: f.feet.y - f.height * (heap ? 0.72 : 0.6), translate: "-50% -50%", minWidth: 34, height: 36, boxSizing: "border-box", display: "grid", placeItems: "center", fontSize: "var(--fs-xl, 24px)", lineHeight: 1, zIndex: "var(--z-live)" }}>{n}</span>
   );
 }
 
@@ -213,12 +212,8 @@ function PlaySays(props: { readonly answer: number | undefined; readonly sprays:
   );
 }
 
-/** Where what is held can go, a line nobody misses: on the frame of the miniature: the captions under it are part of the place (`on`) a card is dropped on, and are to be read meanwhile. */
-const tableRing = (on: Rect, frame: Rect): CSSProperties => {
-  const x = frame.x - on.x - 3, y = Math.max(0, frame.y - on.y - 3), w = frame.w + 6, h = frame.h + 6;
-  const line = (left: number, top: number, wide: number, high: number): string => `linear-gradient(var(--focus) 0 0) ${left}px ${top}px / ${wide}px ${high}px no-repeat`;
-  return { borderWidth: 0, outline: "none", background: [line(x, y, w, 6), line(x, y + h - 6, w, 6), line(x, y, 6, h), line(x + w - 6, y, 6, h)].join(", ") };
-};
+/** Where a card that needs no aim is let go: all of the picture, and no line round it. Who it is for has one (`AimLine`). */
+const TABLE_RING: CSSProperties = { borderWidth: 0, outline: "none", background: "none" };
 const FOE_RING: CSSProperties = { borderWidth: 4, borderColor: "var(--focus)", outline: "none" };
 
 /** From the middle of one foe's intent to the next one's, for two blows side by side and the next foe's own. */
@@ -411,11 +406,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // Over one foe, what it does is what that play does, to each of them; else each says what it would do to him.
   aims.spots.current = enemies.filter((e) => heldWays.some((w) => w.at === enemyId(e.uid))).map((e) => ({ id: enemyId(e.uid), rect: foeRect(placed(enemyId(e.uid))) }));
   const aimed = heldWays.find((w) => w.at === aims.over);
-  // The line round a beast is drawn by the stage, from its own outline.
-  const canGo = heldWays.filter((w) => w.at !== TABLE).map((w) => w.at).join();
+  const tries = (o as Tried).tries, strikes = held.hand.find((h) => h.uid === heldUid)?.type === "attack";
+  // The line round a beast is drawn by the stage, from its own outline; and round her, or round all it strikes, where the card needs no aim.
+  const struck = (w: Way): readonly string[] => enemies.filter((e) => ((n) => n !== undefined && n !== e.hp)(tries?.[w.key as string]?.[e.uid])).map((e) => enemyId(e.uid));
+  const canGo = [...new Set(heldWays.flatMap((w) => (w.at !== TABLE ? [w.at] : ((all) => (all.length > 0 ? all : [HERO]))(struck(w)))))].join();
   const beasts = (enc.mech?.["moult"] as { readonly beasts?: BeastsView } | undefined)?.beasts;
   const isGlued = (uid: number): boolean => beasts?.glued.some((u) => (u as unknown as number) === uid) === true;
-  const tries = (o as Tried).tries, strikes = held.hand.find((h) => h.uid === heldUid)?.type === "attack";
   const jarCards = rack.map((r) => jarCard(r, choice === null ? waysOf(m.legal, r.card.uid as unknown as number) : [])).map(again);
   /** The marked cards as they stand in the row, to be drawn on their way out of it. */
   const goingOf = (): readonly Going[] => marked.flatMap((uid) => {
@@ -564,7 +560,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <EmptyPlaces rack={l.rack} places={jars} full={rack.length} />
       <Hand
         cards={[...cards.map(again), ...jarCards]}
-        ring={heldWays.some((w) => w.at === TABLE) ? tableRing(l.ground, miniatureOn(l.stage, hero.feet.y - l.stage.y)) : FOE_RING}
+        ring={heldWays.some((w) => w.at === TABLE) ? TABLE_RING : FOE_RING}
         up={m.aim}
         onUp={(card) => choice !== null ? card !== null && picks.press(card) : send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
         onGive={(card) => !marked.includes(card) && picks.press(card)}

@@ -59,6 +59,8 @@ export type Beast = {
   readonly wings?: Wings;
   /** Its parts on pins (limbs.ts), in the order of its picture's: how far each sways at rest, what a hit does to it, and where it hangs when it is dead. */
   readonly limbs?: readonly { readonly sways: Turned; readonly struck: Turned; readonly hangs: Turned }[];
+  /** The same for a picture of it that has parts of its own, by its pose, and how much quicker they go there than it breathes. */
+  readonly posed?: Readonly<Record<string, { readonly quick: number; readonly limbs: NonNullable<Beast["limbs"]> }>>;
   /** What comes off it when it is hit. */
   readonly sheds?: "chips" | "wet" | "bodies";
 };
