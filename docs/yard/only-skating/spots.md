@@ -455,6 +455,10 @@ in the drain says nothing about them:
 
 ## Act 2
 
+The rows of what a meeting costs were counted on 23 December while a paid Bailiff still fought for her. He no longer does
+(the same day), and the rooms ask a little more since: on the first 12 boards, by the room alone, Scouts 8.9 health on
+average, The Teeming 7.4, and on 10 of them The Field Kitchen 7.6 in 4.4 turns. The rest have not been counted again.
+
 ### 1. Scouts (`a2-first-scouts`, ramp; an opening fight)
 > **Held? A landing costs you 5 health. Ride on: you drag him for half.**
 - **On the stage:** she rides the dropped ramp of a landing ship that is nose down in the mud. He is towed down it on

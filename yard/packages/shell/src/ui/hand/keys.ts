@@ -1,9 +1,10 @@
-// The keys that play a card of the hand, by the shell's own rule (packages/shell ui/hand, which the Beast's hand does not
-// use): 1 to 9 and 0 pick the card in that place of the row, the same number puts it back, the arrows go between the
-// things it can go to, and Enter plays it where it goes one way. A place keeps its number as cards leave the row.
+// The keys of a hand a game draws itself (Hand.tsx has its own), by the same rule: 1 to 9 and 0 pick the card in that
+// place of the row, the same number puts it back, the arrows go between the things it can go to, and Enter plays it where
+// it goes one way. A game whose cards keep their places leaves an empty one where a card was played. It hands its keys
+// over by `takeHandKeys` (now.ts).
 
-import { HAND_KEYS } from "../../../packages/shell/src/ui/hand/now.ts";
-import type { ActionKey } from "../../../packages/shell/src/game.ts";
+import type { ActionKey } from "../../game.ts";
+import { HAND_KEYS } from "./now.ts";
 
 /** What the row holds as a key comes: a card's uid in each place, undefined where one was played. */
 export type HandRow = {

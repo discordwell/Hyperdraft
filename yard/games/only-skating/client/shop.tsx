@@ -115,7 +115,7 @@ export function Price(props: { readonly n: number; readonly on: ActionKey | null
   const half = props.full === undefined ? "" : ` Half price: it was ${props.full}.`;
   const tip = useTip({ title: `${props.n} coin`, line: `${priceLine(props.on !== null)}${half}` }, { focusable: false, page: `t:${TERM.coin}` });
   return (
-    <span {...tip} {...claim} role="img" aria-label={`${props.n} coin`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, opacity: props.on === null ? 0.5 : 1 }}>
+    <span {...tip} {...claim} role="img" aria-disabled={props.on === null} aria-label={`${props.n} coin`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, opacity: props.on === null ? 0.5 : 1 }}>
       <Coin n={props.n} full={props.full} {...(props.px === undefined ? {} : { px: props.px })} />
     </span>
   );

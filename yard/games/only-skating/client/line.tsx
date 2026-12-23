@@ -47,6 +47,7 @@ import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { part } from "../content/keys.ts";
 import { story } from "../bible/story.ts";
+import { staleLine } from "../mechanics/line/stale.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
 import { GOD_TRICK_OF } from "../mechanics/types.ts";
 import { SumParts, figure, partsSaid, said, whole, wholeFigure } from "./sum.tsx";
@@ -285,7 +286,7 @@ const CHIP_LEAST = 24;
 const CHIP_FIGURE = 10;
 
 /** One card of the line as its chip draws it: its uid, name, points, whether it is plain, the kind its card is filed under, what it does from the line (`says`), and who has it in a frame (`framed`). */
-export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; readonly kind: Kind | null; readonly says?: string; readonly framed?: string };
+export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; readonly kind: Kind | null; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number };
 
 /**
  * The cards drawn as chips in `room` px, oldest first, and the newest the row has no room for, drawn as one chip with
@@ -364,7 +365,7 @@ function Times(props: { readonly line: LineView; readonly would?: string | undef
 }
 
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
-export type Stamp = { readonly glyph: GlyphName; readonly says: string | null };
+export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer. */ readonly line?: string };
 
 /**
  * Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. `brief`: its
@@ -379,15 +380,18 @@ export function HandStamp(props: { readonly stamp: Stamp; readonly left: number;
   );
 }
 
+/** A stale trick is worn: the ink rubbed thin, more so the staler it is, with its edge broken. */
+const wornLook = (share: number): CSSProperties => ({ opacity: 0.35 + 0.5 * share, borderStyle: "dashed", backgroundImage: "repeating-linear-gradient(115deg, transparent 0 5px, var(--ink) 5px 6px)" });
+
 /** One card in the line: its kind's symbol and its points, its name behind the hover. */
 function CardChip(props: { readonly card: LineChip; readonly w: number }) {
   const t = props.card;
   const adds = `+${figure(t.points)}`;
   const glyph = props.w >= 40 ? 18 : 14;
   const what = t.plain ? "A plain card: its points add after the multiplier." : `A ${t.kind === null ? "trick" : `${KIND_NAME[t.kind].one} trick`}: its points are multiplied when you land.`;
-  const tip = useTip({ title: t.name, line: `${what} It adds ${t.points} to the line.${t.says === undefined ? "" : ` ${t.says}`}${t.framed === undefined ? "" : ` ${t.framed} has it in a frame: it counts only if you land there.`}` });
+  const tip = useTip({ title: t.name, line: `${t.stale === undefined ? "" : `${staleLine(t.stale)} `}${what} It adds ${t.points} to the line.${t.says === undefined ? "" : ` ${t.says}`}${t.framed === undefined ? "" : ` ${t.framed} has it in a frame: it counts only if you land there.`}` });
   return (
-    <span {...tip} role="img" aria-label={`${t.name}: adds ${t.points} to the line`} className="display" style={{ ...CHIP, gap: 2, width: props.w, minWidth: 0, overflow: "hidden", border: t.framed === undefined ? "var(--stroke-hair) solid var(--chip-frame)" : FRAMED_EDGE }}>
+    <span {...tip} role="img" aria-label={`${t.name}: adds ${t.points} to the line`} className="display" style={{ ...CHIP, gap: 2, width: props.w, minWidth: 0, overflow: "hidden", border: t.framed === undefined ? "var(--stroke-hair) solid var(--chip-frame)" : FRAMED_EDGE, ...(t.stale === undefined ? {} : wornLook(t.stale)) }} {...(t.stale === undefined ? {} : { "data-worn": String(t.stale) })}>
       <Glyph name={t.plain ? "plain" : kindGlyph(t.kind)} size={glyph} />
       {props.w >= glyph + 4 + adds.length * CHIP_FIGURE && <span>{adds}</span>}
     </span>
@@ -561,7 +565,7 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
   const { shown, more } = chipsIn(Math.max(CHIP_LEAST, props.rect.w - countsW(v, props.dealt)), props.cards);
   const r = props.rect;
   return (
-    <div style={{ ...at(r), zIndex: "var(--z-live)" }}>
+    <div data-goes="" style={{ ...at(r), zIndex: "var(--z-live)" }}>
       <div
         {...tip}
         onPointerDown={lift}
@@ -574,8 +578,8 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
       >
         <Spot line={v} />
         <span data-line-tricks="" style={{ flex: "1 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: CHIP_GAP }}>
-          {shown.cards.map((t) => (
-            <CardChip key={t.uid} card={t} w={shown.w} />
+          {shown.cards.map((t, i) => (
+            <CardChip key={`${t.uid}:${shown.cards.slice(0, i).filter((x) => x.uid === t.uid).length}`} card={t} w={shown.w} />
           ))}
           {more.length > 0 && <MoreChip cards={more} />}
         </span>

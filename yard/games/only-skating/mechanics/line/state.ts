@@ -9,6 +9,7 @@ import { refusedNext, tallyAfter } from "./boards.ts";
 import { NO_COMPANY, lineStarts, noCompany } from "./company.ts";
 import { caseLineOf } from "./data.ts";
 import { rowOf, spotStarts } from "./spots.ts";
+import { staleLands } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The spot of a fight whose case names none (the check names it): a floor, the plainest ground, of spin. */
@@ -137,6 +138,7 @@ export function doubledLine(kept: LineRun | null, card: CardUid, made: CardUid):
  * landing). Grip stays. Her Block kept for the next turn stays (Scab Over played this turn).
  */
 export function freshLine(es: EncSim, s: LineState): void {
+  staleLands(es, s);
   s.cards = [];
   s.trickPoints = 0;
   s.plainPoints = 0;
