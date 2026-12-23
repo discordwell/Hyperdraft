@@ -281,6 +281,7 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   const favor = isFavor(es.run, uid);
   if (!favor && enc.turnState.played >= limit) return `you have played ${limit} cards this turn${cite(160)}`;
   if (favorOf(es, uid) === null && !enc.piles.hand.some((h) => h.uid === uid)) return "it is not in your hand";
+  if (!favor && dealRule(es.game, "playsFree") === true && enc.turnState.out?.includes(uid) === true) return "it has been played this turn";
   const face = faceNow(es, uid);
   if (face === null) return wordsOf(es.game).junkRefused ?? `Junk cannot be played${cite(9)}`;
   // Rule 167 with Iron Liver's price (V34d): an Attack card marked to miss costs more, and then hits.
@@ -467,7 +468,8 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   // Ask T3-played-out: under it, a shuffle this turn leaves the card in the discard pile (zones.ts shuffleDiscardIntoDraw).
   // One the module sent back to the hand or the draw pile is not out: it can be played again (beast, 2026-12-22).
   const back = piles.hand.some((h) => h.uid === uid) || piles.window.includes(uid);
-  if (es.game.content.tuning.playedStaysOut === true && !back) (es.enc.turnState.out ??= []).push(uid);
+  // Where every card is free (content `DealRules` playsFree) one that came back is out too, or it would be played without end.
+  if ((es.game.content.tuning.playedStaysOut === true && !back) || dealRule(es.game, "playsFree") === true) (es.enc.turnState.out ??= []).push(uid);
   const drink = face !== null && hasOp(face.effect, "drink");
   if (drink) {
     es.enc.turnState.drinksPlayed += 1;

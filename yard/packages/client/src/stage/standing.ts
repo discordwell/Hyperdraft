@@ -351,6 +351,8 @@ export type Shown = {
   readonly alpha: number;
   /** The foot of the pole he stands on top of, on the canvas, and whether his painting has the top of it. */
   readonly pole?: { readonly x: number; readonly y: number; readonly topped: boolean } | null;
+  /** Asleep on his feet, his head down. */
+  readonly asleep?: boolean;
   /** How lit his rim is while he waits, 0 for none, and its colour. */
   readonly rim: number;
   readonly rimColor: THREE.Color;
@@ -512,7 +514,7 @@ export class Standing {
     if (now.file !== s.file) this.shown = { file: s.file, does, blow, since: now.file === "" ? o.time - 10 : o.time, was: bodyOf(now.file), did: "" };
     else if (now.does !== does || now.blow !== blow) this.shown = { file: s.file, does, blow, since: o.time, was: null, did: now.does };
     if (body !== null) {
-      pose(body, turnsOf(body, { file: s.file, now: o.now, since: o.time - this.shown.since, lean: s.lean, side: o.side, was: this.shown.was, left: s.from?.left ?? null, stride: s.stride ?? null, turn: o.turn ?? 0, does, did: this.shown.did, winds: s.winds ?? null, wind: o.wind ?? 0 }), this.joints);
+      pose(body, turnsOf(body, { file: s.file, now: o.now, since: o.time - this.shown.since, lean: s.lean, side: o.side, was: this.shown.was, left: s.from?.left ?? null, stride: s.stride ?? null, turn: o.turn ?? 0, does, did: this.shown.did, winds: s.winds ?? null, wind: o.wind ?? 0, asleep: o.asleep === true }), this.joints);
       mixable(this.joints, this.u.uJoints.value);
       this.wear(this.flesh, body.geometry, body.sheet);
       this.thrown.uniforms["map"]!.value = body.sheet;
