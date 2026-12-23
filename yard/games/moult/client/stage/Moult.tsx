@@ -27,18 +27,18 @@ export const BIG = 42;
 
 const said = (id: string): string => RULES.find((r) => r.id === id)?.text ?? "";
 
-/** What a moult now does to the fight, in words: what it gives, who turns on her, and what ending the turn then costs. */
-export function climbWords(v: MoultView, now: EncounterView, then: EncounterView | null): string {
+/** What a moult now does to the fight, in words: what it gives, who turns on her, and what ending the turn then costs. `hit`: who strikes her for it on the spot, how hard, and what that and the turn's end then cost. */
+export function climbWords(v: MoultView, now: EncounterView, then: EncounterView | null, hit?: { readonly by: string; readonly n: number; readonly costs: number }): string {
   if (v.moult.why !== null) return v.moult.why;
   const after = v.moult.after > 0 ? `, ${v.moult.after} Shell back at once` : "";
-  const gives = `${v.shell} Shell off${v.old > 0 ? `, ${v.old} of it still on from last turn and counted double` : ""}${v.idle > 0 ? `, ${v.idle} of it for no Might this turn` : ""}: ${v.moult.might} Might, 1 for every ${TUNING.per}${after}. Your shell then holds ${then === null ? v.holds : (then.mech?.["moult"] as unknown as MoultView | undefined)?.holds ?? v.holds}.`;
+  const gives = `${v.shell} Shell off${v.old > 0 ? `, ${v.old} of it still on from last turn and counted double` : ""}${v.idle > 0 ? `, ${v.idle} of it for no Might this turn` : ""}: ${v.moult.might + (v.moult.taken ?? 0)} Might, 1 for every ${TUNING.per}${(v.moult.taken ?? 0) > 0 ? `, less the ${v.moult.taken} they take` : ""}${after}. Your shell then holds ${then === null ? v.holds : (then.mech?.["moult"] as unknown as MoultView | undefined)?.holds ?? v.holds}.`;
   if (then === null) return `${v.moult.health > 0 ? `Costs ${v.moult.health} health. ` : ""}${gives}`;
   const turned = then.enemies.filter((e) => v.moult.smells.includes(e.uid));
   // What each of them does then stands over it while this is pointed at, as it will land.
   const names = [...new Set(turned.map((e) => e.name))], smell = names.map((n) => `${turned.filter((e) => e.name === n).length > 1 ? "Each " : ""}${n} smells it.`).join(" ");
-  const cost = coming(then.incoming).afterBlock;
+  const cost = hit?.costs ?? coming(then.incoming).afterBlock;
   const was = coming(now.incoming).afterBlock;
-  return `${v.moult.health > 0 ? `Costs ${v.moult.health} health. ` : ""}${gives}${smell === "" ? "" : ` ${smell}`} End the turn then and you lose ${cost} health${was === cost ? "" : `, not ${was}`}.`;
+  return `${v.moult.health > 0 ? `Costs ${v.moult.health} health. ` : ""}${gives}${smell === "" ? "" : ` ${smell}`}${hit === undefined ? "" : ` ${hit.by} hits you for ${hit.n} at once.`} End the turn then and you lose ${cost} health${was === cost ? "" : `, not ${was}`}.`;
 }
 
 /** M climbs out, as the control does, when nothing lies over the page and no field is being typed in. */
@@ -55,14 +55,14 @@ function useMoultKey(ref: { readonly current: HTMLElement | null }): void {
   }, [ref]);
 }
 
-export function MoultControl(props: { readonly view: MoultView; readonly enc: EncounterView; readonly then: EncounterView | null; readonly legal: readonly Legal<Shape>[]; readonly onPeek: (on: boolean) => void; readonly phone: boolean; /** Her turn begins, and what she put on hardens: what it pays goes up. */ readonly hardens: boolean }) {
+export function MoultControl(props: { readonly view: MoultView; readonly enc: EncounterView; readonly then: EncounterView | null; readonly hit?: Parameters<typeof climbWords>[3]; readonly legal: readonly Legal<Shape>[]; readonly onPeek: (on: boolean) => void; readonly phone: boolean; /** Her turn begins, and what she put on hardens: what it pays goes up. */ readonly hardens: boolean }) {
   const { view: v, onPeek, phone } = props;
   const host = useRef<HTMLSpanElement>(null);
   useMoultKey(host);
   const can = props.legal.some((l) => l.key === MOULT_KEY);
   // Its reason is the rule's own; while a step plays there is none, and it only waits.
   const why = v.moult.why ?? undefined, pays = useCounted(v.moult.might, v.moult.might, 0, 0, HARDENS.ms);
-  const tip = useTip({ title: "Moult", line: climbWords(v, props.enc, props.then), key: "M" });
+  const tip = useTip({ title: "Moult", line: climbWords(v, props.enc, props.then, props.hit), key: "M" });
   const off = () => onPeek(false);
   // As high as its longest reason needs from the start, so nothing over it moves when there is one.
   return (
@@ -171,7 +171,7 @@ export function Shelled(props: Parameters<typeof MoultControl>[0] & { readonly s
       <style>{PAYS_CSS}</style>
       <ShellGauge view={v} shell={props.shell} field={props.field} peek={peek} adds={props.adds} hardens={props.hardens} />
       <Limbs v={v} />
-      <MoultControl view={v} enc={props.enc} then={props.then} legal={props.legal} onPeek={props.onPeek} phone={props.phone} hardens={props.hardens} />
+      <MoultControl view={v} enc={props.enc} then={props.then} hit={props.hit} legal={props.legal} onPeek={props.onPeek} phone={props.phone} hardens={props.hardens} />
     </div>
   );
 }

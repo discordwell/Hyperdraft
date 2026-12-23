@@ -848,7 +848,7 @@ export type MoultView = {
   /** `old`: how much of her Shell is still on from last turn. `idle`: how much of it gives no Might this turn. */
   readonly holds: number; readonly shell: number; readonly old: number; readonly idle: number; readonly soft: boolean;
   /** The turn's own moult: why it cannot be done now, or null; what it costs, in energy and in health; what it would give; who would smell it. */
-  readonly moult: { readonly why: string | null; readonly cost: number; readonly health: number; readonly might: number; readonly left: number; readonly smells: readonly EnemyUid[]; readonly after: number };
+  readonly moult: { readonly why: string | null; readonly cost: number; readonly health: number; readonly might: number; /** And what the foes take of it. */ readonly taken?: number; readonly left: number; readonly smells: readonly EnemyUid[]; readonly after: number };
   readonly limbs: number; readonly lost: number; readonly fewer: number;
   readonly cast: number; readonly stand: { readonly hp: number; readonly of: number } | null;
   readonly eyes: number; readonly slip: number; readonly grips: readonly { readonly foe: EnemyUid; readonly n: number }[];
