@@ -32,6 +32,9 @@ import { addCard, atBeacon, carriedWords, closeFight, drawBy, energyBy, hub, ope
 export const WICK_TUNING = { spark: 2, carry: 2, more: 1, lean: 8, beacon: 2, warm: 3, dark: 1 };
 export const wickRule = "End your turn with exactly 1 energy to gain 2 Flame: +2 damage per hit for this fight.";
 export const carryRule = "Win a fight with exactly 1 energy left and your lantern stays lit: start the next one with 2 Flame, and 1 more for each win like it in a row. Win with any other and it goes out: each light in it heals you 3.";
+/** The same by the button, under its own name: with the rest of the rules after it nobody read it to the end (a stranger, 2026-12-23). */
+export const stakeRule = `Your lantern stays lit: the next fight starts with ${WICK_TUNING.carry} Flame, and ${WICK_TUNING.more} more for each win like it in a row. If not, it goes out, and each light in it heals you ${WICK_TUNING.warm}.`;
+export const darkBrief = "In the dark you start with 1 card fewer, and foes with Flame.";
 /** Without it a streak ran through all three acts, and a run that kept it began every fight of the third with 16 Flame and more: each was over before a foe had moved. */
 export const beaconRule = "Light a beacon and gain 2 max health for each light in your lantern. Then all but one go out.";
 /** A light was a small gift before: a run won as often with none (7 of 27 starts either way, 2026-12-22), and two fights of three began without. The numbers are the rooms' (content/coasts.ts `DARK`). */

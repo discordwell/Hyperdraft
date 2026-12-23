@@ -11,6 +11,9 @@ import type { Model, Shape } from "./shape.tsx";
 /** 2026-12-23, the owner's own words: "Done it already this turn."; and of a card she did before this turn, in a line that has lain over it, "Done it already this line." */
 export const AGAIN = { turn: "Done it already this turn.", line: "Done it already this line." } as const;
 
+/** In ems of the words: the stamp's width, the longest word with its box, and the first line of two ("Done it already"). */
+const STAMP_EM = 3, WORD_EM = 3.8, TWO_LINES_EM = 7.4;
+
 /** Which card of her hand it stands beside, the first of those that are used, and what it says there; null once it was said in this run, and while anything plays. */
 export function againAt(m: Pick<Model, "toldAgain" | "shell">, hand: readonly { readonly uid: number }[], line: Pick<LineView, "worn" | "wornBefore"> | null): { readonly uid: number; readonly says: string } | null {
   if (line === null || m.toldAgain === true || m.shell.replayKind !== null) return null;
@@ -18,9 +21,17 @@ export function againAt(m: Pick<Model, "toldAgain" | "shell">, hand: readonly { 
   return used === undefined ? null : { uid: used.uid, says: line.wornBefore.includes(String(used.uid)) ? AGAIN.line : AGAIN.turn };
 }
 
+/** Where the words stand on a card with `sight` px in sight whose top is at `top`: right of the stamp, on two lines, or on more and from a little over the card's edge, so its name is never under them. */
+export function besideStamp(top: number, sight: number, px: number): CSSProperties {
+  const left = px * STAMP_EM, room = sight - left - 3;
+  if (room < px * WORD_EM) return { left: 0, top: top - px - 4, whiteSpace: "nowrap", fontSize: px };
+  return { left, top: top + (room >= px * TWO_LINES_EM ? px / 2 : -px / 3), width: "max-content", maxWidth: room, fontSize: px };
+}
+
 /**
- * The words, on a line's own ground (the shell's ui/Caption.tsx) in her verdigris, over the edge of the card beside its stamp:
- * they lie over nothing of another card and move with this one. Her next press, wherever it falls, ends them, and does what it would have done without.
+ * The words, on a line's own ground (the shell's ui/Caption.tsx) in her verdigris, on the card's own picture beside its
+ * stamp (`besideStamp`): they lie over nothing of another card, clear of the landing signs that hang into the strip over
+ * the hand, and move with this one. Her next press, wherever it falls, ends them, and does what it would have done without.
  */
 export function Again(props: { readonly says: string; readonly send: Send<Shape>; readonly style: CSSProperties }) {
   const send = useRef(props.send);
@@ -33,7 +44,7 @@ export function Again(props: { readonly says: string; readonly send: Send<Shape>
     };
   }, []);
   return (
-    <p data-again="" role="status" className="display" data-words="line" style={{ position: "absolute", margin: 0, padding: "3px 6px", boxSizing: "border-box", borderRadius: "var(--radius)", background: "var(--caption, var(--ink))", color: "var(--hot)", lineHeight: 1.15, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 3, animation: "skate-would var(--short) ease-out", ...props.style }}>
+    <p data-again="" role="status" className="display" data-words="line" style={{ position: "absolute", margin: 0, padding: "2px 4px", boxSizing: "border-box", borderRadius: "var(--radius)", background: "var(--caption, var(--ink))", color: "var(--hot)", lineHeight: 1, pointerEvents: "none", zIndex: 3, animation: "skate-would var(--short) ease-out", ...props.style }}>
       {props.says}
     </p>
   );

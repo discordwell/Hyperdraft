@@ -15,7 +15,7 @@ import { ENTRY_CSS } from "./entry.tsx";
 import { CHOICE_CSS } from "./choice.tsx";
 import { REST_CSS } from "./rest.tsx";
 import { REWRITE_CSS } from "./rewrite.tsx";
-import { STUDY_CSS } from "./study.tsx";
+import { PLACE_CSS } from "./place.tsx";
 import { STALL_CSS } from "./stallcss.ts";
 import { HERS_CSS } from "./hers.tsx";
 import { PHONE_CSS } from "./phone.ts";
@@ -230,7 +230,7 @@ const MAP = `
 .m-map[data-form="phone"] { --s: 30px; }
 .m-map[data-form="phone"] .m-stop i { width: var(--s) !important; height: var(--s) !important; border-width: 1.5px; }
 .m-map[data-form="phone"] .m-boss { translate: -50% -50%; width: 124px; height: 84px; }
-.m-map[data-form="phone"] .m-boss b { left: auto; right: 0; top: calc(100% + 5px); translate: none; max-width: 124px; white-space: normal; text-align: right; font-size: 19px; line-height: .95; }
+.m-map[data-form="phone"] .m-boss b { left: auto; right: 0; top: calc(100% + 5px); translate: none; max-width: 124px; white-space: normal; text-align: right; font-size: 19px; line-height: .95; /* The flight up to him goes under the first letter. */ text-shadow: ${Array.from({ length: 5 }, () => `0 0 3px ${INK.vellum}`).join(", ")}; }
 .m-map[data-form="phone"] .m-ahead { left: auto; right: 14px; top: 6px; width: auto; }
 .m-map[data-form="phone"] .m-ahead h1 { font-size: 16px; }
 `;
@@ -253,6 +253,9 @@ button.m-card.m-card:disabled { opacity: 1; cursor: default; border: none; backg
 .m-paid { display: flex; align-items: center; gap: calc(32 * var(--u)); font-size: max(16px, calc(28 * var(--u))); white-space: nowrap; }
 .m-paid [data-art], .m-paid .m-jar { flex: none; width: calc(58 * var(--u)); height: calc(58 * var(--u)); overflow: hidden; display: inline-grid; place-items: center; }
 .m-paid span { display: inline-flex; align-items: center; gap: calc(8 * var(--u)); }
+/* What a jar found does stands under its name (a blind player, 2026-12-23: "no word on that page what it does"); a phone has no room for it and says it on a tap. */
+.m-paid .m-jar-says { display: grid; align-items: start; gap: calc(2 * var(--u)); font: inherit; font-size: 1em; line-height: 1.12; white-space: normal; } .m-jar-says b { font-weight: 500; white-space: nowrap; } .m-jar-says small { font-size: max(16px, calc(21 * var(--u))); max-width: 25em; text-wrap: balance; }
+[data-form="phone"] .m-jar-says small { display: none; } [data-form="phone"] .m-jar-says b { white-space: normal; text-wrap: balance; }
 .m-paid span:first-child { font-family: var(--font-display); font-weight: 600; font-size: 1.3em; }
 
 
@@ -366,4 +369,4 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-end-deck [data-
 .m-end-deck .m-kept .m-thing { width: 40px; height: 40px; }
 `;
 
-export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ENTRY_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${PRIZE_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${BOARD_CSS}\n${FOOT_CSS}\n${SAID_CSS}\n${WHOLE_CSS}\n${OUT_CSS}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n${CHOICE_CSS}\n${REST_CSS}\n${STUDY_CSS}\n${REWRITE_CSS}\n${STALL_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;
+export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ENTRY_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${PRIZE_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${BOARD_CSS}\n${FOOT_CSS}\n${SAID_CSS}\n${WHOLE_CSS}\n${OUT_CSS}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n${CHOICE_CSS}\n${REST_CSS}\n${PLACE_CSS}\n${REWRITE_CSS}\n${STALL_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;

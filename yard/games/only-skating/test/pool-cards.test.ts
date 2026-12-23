@@ -914,6 +914,12 @@ describe("landing 6: a dare, a full hand, and what each landing leaves bigger", 
     const without = deals(played(keys.slice(1)));
     expect([deals(played(keys)) - without, deals(played(keys, "dummy", ["steeze"])) - without]).toEqual([3 * 9, 6 * 9]);
   });
+  // Regression (2026-12-23, a person on Hard): the multiplier stood at 27 before a card was played, and nothing said that 14 of it were one Style's.
+  it("Steeze and what a ride or a part gives: each part of the multiplier knows which card or part of hers it is from", () => {
+    const from = (s: GameState): readonly unknown[] => landingOf(read(game, s), line(s), foes(s)[0]!).parts.flatMap((p) => (p.from ?? []).map((g) => [p.what, g.name, g.adds]));
+    expect(from(played(["steeze", "too_cool", "seeing_stars", "kickflip"]))).toEqual([["styles", "Steeze", 3]]);
+    expect(from(ride(ride(played(["let_it_ride"]))))).toEqual([["cards", "Let It Ride", 3]]);
+  });
   it("Encore: the trick before it again for each Style", () => {
     expect(line(played(["too_cool", "steeze", "kickflip", "encore"])).cards.map((c) => c.key)).toEqual(["kickflip", "encore", "kickflip", "kickflip"]);
     expect(line(played(["kickflip", "encore"])).cards.length).toBe(2);

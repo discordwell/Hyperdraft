@@ -36,7 +36,7 @@ import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
-import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { METRICS, PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { arrivedStyle, useAlong } from "../../../packages/shell/src/ui/presence.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { TipProps, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -229,12 +229,15 @@ const thenWords = (l: NextLine): string => `Then ${l.nextThen.length === 1 ? lot
  * (2026-12-23, a stranger at 1024 by 768): in 24 of 31 fights it lay over the end of the sign, and hid what the trick pays.
  */
 export function nextShort(l: NextLine, room: number, low: boolean): boolean {
-  const NEXT = { sides: 16, letter: 6.1, then: 7.1, mark: 30, digit: 8.5 } as const;
+  const em = METRICS.deskSize.sm, NEXT = { sides: 16, letter: 0.43 * em, then: 0.44 * NEXT_THEN, mark: 30, space: 0.23 * em, digit: 0.46 * em };
   const hits = meetsFirst(l), much = doesMuch(l);
-  const row = NEXT.sides + `Next in: ${lotNames(l.next)}`.length * NEXT.letter + (hits > 0 ? NEXT.mark + `${l.nextNoHit ? "−" : ""}${hits}`.length * NEXT.digit : 0) + (l.nextDoes === null ? 0 : NEXT.mark + (much > 0 ? `${much}`.length : 0) * NEXT.digit);
+  const marked = (n: string): number => NEXT.mark + (n === "" ? 0 : NEXT.space + n.length * NEXT.digit);
+  const row = NEXT.sides + `Next in: ${lotNames(l.next)}`.length * NEXT.letter + (hits > 0 ? marked(`${l.nextNoHit ? "−" : ""}${hits}`) : 0) + (l.nextDoes === null ? 0 : marked(much > 0 ? `${much}` : ""));
   const under = l.nextThen.length === 0 ? 0 : NEXT.sides + thenWords(l).length * NEXT.then;
   return Math.max(row, under) > room || (low && under > 0);
 }
+/** The size who comes after them is written in. */
+const NEXT_THEN = 16;
 
 /**
  * Who steps in once the room is cleared, at the stage's edge from the fight's first turn: a landing carries nothing on to
@@ -268,7 +271,7 @@ export function NextIn(props: { readonly line: NextLine; readonly style: CSSProp
         </span>
       )}
       {props.short !== true && nextThen.length > 0 && (
-        <span data-next-then={nextThen.length} style={{ display: "block", marginTop: 3, fontSize: 16, textAlign: "right", opacity: 0.8 }}>
+        <span data-next-then={nextThen.length} style={{ display: "block", marginTop: 3, fontSize: NEXT_THEN, textAlign: "right", opacity: 0.8 }}>
           {thenWords(props.line)}
         </span>
       )}
@@ -426,8 +429,8 @@ export function timesLook(n: number, least: number, most: number): { readonly px
 }
 /** The desk's multiplier, in the row's own px: the least is the size of the plain cards' points after it, the most fills the iron. */
 const TIMES_PX = { least: 26, most: 42 } as const;
-/** What it was steps aside over it, at one size and to one height, however large it stands. */
-const overIt = (px: number): Aside => ({ to: "over", size: (OVER.size * COUNT_PX) / px, gap: -0.4 * (px - COUNT_PX) });
+/** What it was steps aside over it, at one size and to one height, however large it stands: clear of its head, and under what the multiplier is made of. */
+const overIt = (px: number): Aside => ({ to: "over", size: (OVER.size * COUNT_PX) / px, gap: 24 - 0.64 * px });
 
 /** The tricks' points, in the size and the gold of the multiplier that takes them: the two are read as one. */
 function Tricks(props: { readonly line: LineView; readonly then: N | undefined }) {
@@ -458,7 +461,7 @@ function Times(props: { readonly ink: string; readonly line: LineView; readonly 
 }
 
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
-export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer. */ readonly line?: string };
+export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer. */ readonly line?: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true };
 
 /**
  * Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. `brief`: its
