@@ -145,7 +145,7 @@ export function makeRoad(table, toy, words) {
   const hulls = new Map() // her pictures, by what sits on her
   /** She herself on her page, with what sits at her bays, and every bay's name and press where the bay lies. */
   function herself(sits) {
-    const has = sits.flatMap((id, bay) => (id ? [{ id, bay }] : [])); W?.wears(has)
+    const has = sits.flatMap((id, bay) => (id ? [{ id, bay }] : [])); W?.wears(has, s.hull, s.of)
     const box = sheet.querySelector('.berths .hers'), w = box?.clientWidth, h = box?.clientHeight; if (!w) return
     const key = [w, h, ...sits].join(), k = (box.currentCSSZoom ?? 1) * devicePixelRatio; if (!hulls.has(key)) { if (hulls.size > 40) hulls.clear(); hulls.set(key, table.scene.cards.above(has, Math.round(w * k), Math.round(h * k), phone)) }
     const cv = hulls.get(key); box.replaceChildren(cv); for (const e of box.parentElement.querySelectorAll('[data-bay]')) { const [x, y] = cv.bays[e.dataset.bay]; e.style.left = `${box.offsetLeft + x * w}px`; e.style.top = `${box.offsetTop + y * h}px` }
@@ -169,7 +169,7 @@ export function makeRoad(table, toy, words) {
   /** The card that has just been refitted is cut and welded: from the first picture its page is whole, and what is seen ends at the next press, wherever it falls. */
   function welds() {
     const e = sheet.querySelector('.refits .now'); if (!e) return; for (const q of e.querySelectorAll('.turns>s')) q.style.setProperty('--high', `${q.offsetHeight}px`)
-    const { voice } = table.scene, hush = voice.welds?.(WELD), over = () => { clearTimeout(ends); removeEventListener('pointerdown', stops, true); removeEventListener('keydown', stops, true); e.classList.remove('now') }, stops = () => { over(); hush?.() }, ends = setTimeout(over, WELD.done * 1000 + 10); if (!voice.welds) table.scene.sound('part', WELD.arc)
+    const { voice } = table.scene, hush = voice.welds(WELD), over = () => { clearTimeout(ends); removeEventListener('pointerdown', stops, true); removeEventListener('keydown', stops, true); e.classList.remove('now') }, stops = () => { over(); hush() }, ends = setTimeout(over, WELD.done * 1000 + 10)
     addEventListener('pointerdown', stops, true); addEventListener('keydown', stops, true)
   }
   let welding = null // the card that is being refitted as the page is drawn: one sees it done

@@ -12,7 +12,7 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 | Bombers | 1 | 0 plain | 4 | 1 | 4 to the foe they are with, once. Then they are empty until they have been aboard. Fuel 4. (+) One space beside her they are loaded and fueled again when the turn ends: no bay, no order |
 | Drones | 1 | 0 plain | 5 | 1 | Two flights of 1. No fuel to watch, and no way back aboard. (+) A lost one takes the shot meant for the next ship |
 | Lead Flight | 1 | 0 seldom | 6 | 1 | 1, and every other ship with the same foe brings 1 more. Fuel 3. (+) Also torpedoes that hit it this turn |
-| Guard Flight | 1 | 0 seldom | 4 | 1 | Takes out the first torpedo or flight that comes within three of it, every turn, by itself. Fuel 4. (+) Two |
+| Guard Flight | 1 | 0 seldom | 4 | 1 | Goes with her, or with the ship of hers it is sent to, and stops the first hit on that one each turn, a ram not. Fuel 4. (+) Two (until 23 December it took out one torpedo or flight a turn, as Fighters do) |
 | Corvette | 1 | 1 plain | 3 | 2 | 2 to a foe beside it. It stands in the way of shots. (+) What it stands beside can hit nobody else, but for a great ship |
 | Pusher | 1 | 1 plain | 4 | 1 | Pushes the foe beside it two spaces straight away from itself, a great one (size 8 up) one space, and the great ship of a captain, if it was sent to that, one space as well: off its line, or onto what lies beside it. What it is pushed, a small foe cannot go this turn. (+) Or pulls a small one along |
 | Boarding Pod | 1 | 1 plain | 4 | 1 | Two turns beside a ship of size 6 or less, and it is taken. It holds the bay of a great ship shut as long as it lies there, and after two turns that bay is shut for the fight. (+) Then it blows up: 4 to the nearest of theirs |
@@ -38,7 +38,7 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 
 | Card | Costs | Kind, how rare | What it does |
 |---|---|---|---|
-| Grapple | 1 | 1 plain | A foe within three of her cannot move for two turns. (+) And is drawn one space nearer each turn |
+| Grapple | 1 | 1 plain | Whoever is within four of her cannot move for two turns. At a great ship it hangs as a small thing of its own (hull 1): that ship does not go on, a swing it has ordered waits, and one hit on the Grapple lets it go the same turn. His does it to her. (+) And whoever is held is drawn one space nearer each turn |
 | Scramble | 0 | 0 plain | Two flights from your deck come into your hand. (+) They cost nothing this turn |
 | Recall | 0 | 0 seldom | Every flight comes aboard now, from anywhere, and is in your hand |
 | Again | 2 | 0 old | Every ship that is out works twice this turn, and none rests after it (one ship alone does it for an order, and rests the next turn) |

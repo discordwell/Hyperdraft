@@ -13,7 +13,7 @@
 | Key | What it does | When |
 |---|---|---|
 | `card:<uid>:<bay>` | lays a ship, a torpedo, a mine or a gun on a bay. It leaves when the turn ends; flights that "leave at once" are out at once, and can be sent in the same turn | the bay is open and empty |
-| `card:<uid>:<foe id>` | an order card for a foe (Grapple) | at once |
+| `card:<uid>:<foe id>` | an order card for a foe (Grapple); `card:<uid>:him` on the other great ship | at once |
 | `card:<uid>:me` | an order card for her or for all (Scramble, Recall, Again, Run Again, Full Burn) | at once |
 | `card:<uid>:w-1`, `w1` | Swing Now, to port or to starboard | at once |
 | `card:<uid>:bow` | a Torpedo, a Slow Torpedo or a Spread goes into the tube at her bow. `to: { own: [the middle of her bow], beside: [the spaces right before it], tube: true }` | leaves straight ahead when the turn ends |
@@ -34,7 +34,9 @@
 - `ships`: `[{ id, kind, card, name, cell, face, hull, of, fuel, move, sent, on, next, does, work, hit, ends, cells, foes, bays }]`
   - `card` the id of its card, `kind` the same without the upgrade; `hull` of `of`; `fuel` the turns it has left (`null`: it needs none; at 1 it must come aboard this turn).
   - `canTwice`: one order, `twice:<id>`, and it works twice this turn, and that does something as things stand. `twice`: it has that order; `work` then holds both blows, `does` their sum. `rests`: it worked twice the turn before and does nothing now.
-  - `sent`: it has been sent this turn and cannot be sent again. `on`: the foe it stays with, or null.
+  - `sent`: she has sent it this turn. It can be sent again, as often as she likes: `cells`, `foes`, `him` and `bays` are told from `from`, where it was as the turn began. Its keys in `legal` have `again: true` then. `on`: the foe it stays with, or null.
+  - `stays`: the id of whom it is with again by itself as this turn began, or null: it worked on that one when the last turn ended. A `go` in the events of `his` moves it there (in a short fight in those of `end`). Null as soon as she sends it.
+  - `guards`: of a Guard Flight, `{ n, who }`: so many hits it still stops this turn, and for whom: `me`, `him` or the id of a ship of its own side, null when it lies beside nobody. Its `foes` are the ships of its own side it can be sent to, with keys as for a foe. Its `work` is `{ to: who, n, how: 'guard' }`; the event has `by`, who struck, and the board has it fire at that one.
   - `idle`: it is out, does nothing this turn as things stand, and could get to somebody it can work on; to send it costs no order. What it could stop of his is in `stops(s)`, by its id.
   - `next`: where it lies after End turn. `does`: what it will do, in a few words with its number, or `''`. `work`: the same as `{ to, n }`.
   - `hit`: what will be shot at it this turn. `ends`: how it is gone after End turn, or null: `lost`, `fuel`, `home`, `spent`.
@@ -82,7 +84,7 @@ Blocks of ice and rock on some cells, for a fight (`rubble: [[ahead of her, to h
 - **What is shot ends at it**: guns, the great ships' too, torpedoes of both sides, shots of foes. So nobody can aim at a small ship that lies in it. Another ship can still be sent to it. Three guns of a full side break it.
 - **The mass** (`mass: [ahead, to starboard]` in `road.mjs` and `captains.mjs`, act 3): `see(state).mass`: null, or `{ at, cells, pulls }`: its middle, its nine cells, and the cells within `RULES.mass` spaces of it. Every shot and every torpedo ends there, nobody lies there, and a great ship stops before it or does not swing (`held` with `by: 'mass'`): `shadow`, `then` and `cone` have that in them. A torpedo that lies in `pulls` when the turn ends turns a quarter to the side where the mass lies, once in its life (`turn`, and its `run` has it). A great ship that lies within three spaces swings to that side with this End turn: the text of the key is then `Swing to port now`, the order is seen (`order` with `is: 'begins'`), and `him.also` has it with `needs: ['mass']`.
 - `ROAD.acts[i].ground`: the ground of the act in a sentence, for the map.
-- **A small ship goes into it and out of it at half its pace**: each of these steps counts as two spaces. `legal` and `ships[].cells` have that in them. **Sent into it, a ship stays there** and does not go along with its great ship, until it is sent on. It works on whatever comes beside it. `ships[].cover`: it lies in rubble. `ships[].stays`: it stays there.
+- **A small ship goes into it and out of it at half its pace**: each of these steps counts as two spaces. `legal` and `ships[].cells` have that in them. **Sent into it, a ship stays there** and does not go along with its great ship, until it is sent on. It works on whatever comes beside it. `ships[].cover`: it lies in rubble.
 - **A great ship breaks it** and feels nothing at the bow. A swing that sweeps bow or stern into it costs 2 past armor, in the bay that meets it: what lies there takes it, an empty one costs hull. `losses` says so with `by: 'rubble'`; the event is a `hit` with `by: 'rubble'`. A small ship that hides under her bow is crushed like any other.
 - Small foes go round it.
 
@@ -116,7 +118,8 @@ So a page that wants to think while the last turn is shown calls `captain` itsel
 | `send:<ship id>:him:<bay>` | to the nearest free place beside that bay of his, 0 to 5, or `him:bow`, `him:stern`. **It stays with him** at that place and goes ahead with him. When he swings it stays where it was and steps clear |
 | `send:<ship id>:s<id>` | to a ship of his, and it stays with that ship. Sent somewhere else, his ship leaves yours behind; only a flight goes after it, as far as it can fly. (For a torpedo as before) |
 | `send:<ship id>:c<x>,<y>` | a place, as before. `to.with` is `'him'` (then `to.bay` is 0 to 5, `'bow'` or `'stern'`), a foe or a ship of his |
-| `card:<uid>:s<id>` | a Grapple on a ship of his: for two turns it cannot be sent and does not go along. A great ship is too heavy for it |
+| `card:<uid>:s<id>` | a Grapple on a ship of his: for two turns it cannot be sent and does not go along |
+| `card:<uid>:him` | a Grapple on him, within four spaces from hull to hull. It hangs at his side as a small ship of hers of the kind `claw` (hull 1, no order moves it, it is not counted among the ships that are out), and for two turns he goes nowhere and his swing waits: `orders` says so, `shadow` is where he lies, `cone` has one way, `also` the way he goes when he breaks it (`needs: ['free']`). Any hit on it lets him go the same turn |
 
 `to` of the first is `{ id: 'him', bay }`. A great ship is never pushed by a small one.
 
