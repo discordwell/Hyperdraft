@@ -18,7 +18,7 @@ import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { Tail, useKerbH } from "./kerb.tsx";
+import { TAIL, Tail, useKerbH } from "./kerb.tsx";
 import { PAGE_CARD } from "./page-card.ts";
 import { CURVE, PACE, paceOf, usePaceVars } from "./pace.ts";
 import { PageCard } from "./pick.tsx";
@@ -139,19 +139,27 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
   const beside = (e: { readonly target: EventTarget; readonly currentTarget: EventTarget }): void => {
     if (e.target === e.currentTarget) back();
   };
-  // The way back lies over the page's own way on, where every way is (kerb.tsx).
-  const wayBack = (
-    <Tail at={{ bottom: (phone ? 2 : 6) - foot }}>
-      <UiButton control={WAY_BACK} tip={tip} onClick={back}>
-        Back
-      </UiButton>
-    </Tail>
+  // What takes it lies over the page's own way on, where every way on is (kerb.tsx), and the way back in bare letters over that.
+  const ways = !taken && leaves === null && (
+    <>
+      <Tail at={{ bottom: (phone ? 2 : 6) - foot }}>
+        {/* All it does is said beside it: the engine's name for it is the whole of a god's price over again. */}
+        <ActionButton actionKey={up.key} control={CLOSER.take} moveOn="take" tip={null} onPressed={take} {...(up.rest?.attrs === undefined ? {} : { attrs: up.rest.attrs })} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap" }}>
+          {up.take}
+        </ActionButton>
+      </Tail>
+      <div className="row" style={{ position: "absolute", right: TAIL[phone ? "phone" : "desk"].edge, bottom: phone ? 0 : 10, width: TAIL[phone ? "phone" : "desk"].w, justifyContent: "center" }}>
+        <UiButton control={WAY_BACK} tip={tip} onClick={back} style={{ textTransform: "none" }}>
+          Back
+        </UiButton>
+      </div>
+    </>
   );
   if (up.rest !== undefined)
     return (
       <div ref={box} data-region="closer" role="dialog" aria-label="A closer look" onClick={beside} style={over}>
-        <RestCloser up={up} rest={up.rest} room={{ w: props.room.w, h: props.room.h - foot }} phone={phone} taken={taken} leaving={leaves !== null} onTake={take} />
-        {!taken && leaves === null && wayBack}
+        <RestCloser up={up} rest={up.rest} room={{ w: props.room.w, h: props.room.h - foot }} phone={phone} taken={taken} leaving={leaves !== null} />
+        {ways}
       </div>
     );
   return (
@@ -160,19 +168,13 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "color-mix(in srgb, var(--back) 80%, transparent)", backdropFilter: "blur(14px)", ...fades }} />
       <div onClick={beside} style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: at.gap, padding: pad, boxSizing: "border-box", ...fades }}>
         {!("cards" in up.show) ? <Thing {...up.show} w={at.thing} phone={phone} {...(up.look === undefined ? {} : { look: up.look })} /> : up.stays === "turns" ? <FixCards cards={up.show.cards} room={room} zone={props.zone} arrow={phone ? 18 : 34} taken={taken} /> : <Cards cards={up.show.cards} room={room} zone={props.zone} arrow={phone ? 18 : 34} />}
-        <div className="col" style={{ flex: `0 0 ${at.side}px`, alignItems: "stretch", justifyContent: "center", gap: phone ? 10 : 16, transition: "opacity var(--grab) linear", ...(taken ? { opacity: 0, pointerEvents: "none" } : {}) }}>
-          {up.says !== undefined && (
-            <p data-words="rules" style={{ margin: 0, fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.35 }}>
-              <RulesText text={up.says} size={phone ? 13 : 16} tips />
-            </p>
-          )}
-          {/* All it does is said beside it: the engine's name for it is the whole of a god's price over again. */}
-          <ActionButton actionKey={up.key} control={CLOSER.take} moveOn="take" tip={null} onPressed={take} style={{ minHeight: phone ? 52 : 64, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...(up.key === null ? {} : { background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-base) solid var(--ink)" }) }}>
-            {up.take}
-          </ActionButton>
-        </div>
+        {up.says !== undefined && (
+          <p data-words="rules" style={{ flex: `0 0 ${at.side}px`, margin: 0, fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.35, transition: "opacity var(--grab) linear", ...(taken ? { opacity: 0 } : {}) }}>
+            <RulesText text={up.says} size={phone ? 13 : 16} tips />
+          </p>
+        )}
       </div>
-      {!taken && leaves === null && wayBack}
+      {ways}
     </div>
   );
 }
@@ -260,14 +262,13 @@ const REST_MOTION = `
 }`;
 
 /** The hammock itself, brought forward along its pipe with the lamp behind it, and beside it what it gives. Taken, it sinks under her, the light goes down and her health fills where the number stood. */
-function RestCloser(props: { readonly up: CloseUp; readonly rest: RestUp; readonly room: { readonly w: number; readonly h: number }; readonly phone: boolean; readonly taken: boolean; readonly leaving: boolean; readonly onTake: () => void }) {
+function RestCloser(props: { readonly up: CloseUp; readonly rest: RestUp; readonly room: { readonly w: number; readonly h: number }; readonly phone: boolean; readonly taken: boolean; readonly leaving: boolean }) {
   const { rest, phone, taken, leaving, room } = props;
   const pace = paceOf(useSnap().shell.settings), hp = useFills(rest.hp, rest.to, taken, FILLS * pace);
   const side = phone ? 190 : 280, gap = phone ? 18 : 56;
   const big = Math.min(760, room.h / 0.78, room.w / 2), middle = room.w * (phone ? 0.33 : 0.39);
   const { hang } = rest, line = hang.top + hang.px * RINGS, grow = big / hang.px;
   const goes = (ms: string): CSSProperties => (leaving ? { opacity: 0, transition: `opacity ${ms} linear` } : {});
-  const beside: CSSProperties = { textTransform: "none", minHeight: PHONE.tap };
   return (
     <div data-region="closer-rest" data-taken={taken} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
       <style>{REST_MOTION}</style>
@@ -284,15 +285,8 @@ function RestCloser(props: { readonly up: CloseUp; readonly rest: RestUp; readon
             <Glyph name="health" size={phone ? 34 : 60} />
             <span data-counts="own">{taken ? hp : `+${rest.to - rest.hp}`}</span>
           </span>
-          <div style={{ position: "relative" }}>
-            <div className="col" style={{ alignItems: "stretch", gap: phone ? 6 : 12, opacity: taken ? 0 : 1, transition: "opacity var(--grab) linear" }}>
-              <ActionButton actionKey={props.up.key} control={CLOSER.take} moveOn="take" tip={null} onPressed={props.onTake} {...(rest.attrs === undefined ? {} : { attrs: rest.attrs })} style={{ ...beside, height: phone ? 52 : 72, fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-base) solid var(--ink)" }}>
-                {props.up.take}
-              </ActionButton>
-            </div>
-            <div data-region="rest-fills" role="img" aria-label={`Health ${hp} of ${rest.max}`} aria-hidden={!taken} style={{ position: "absolute", left: 0, right: 0, top: phone ? 4 : 8, height: phone ? 14 : 18, borderRadius: 9, overflow: "hidden", background: "var(--hp-trough)", border: "var(--stroke-hair) solid var(--game-bone)", opacity: taken ? 1 : 0, transition: "opacity var(--grab) linear" }}>
-              <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(100 * hp) / Math.max(1, rest.max)}%`, background: "var(--hot)" }} />
-            </div>
+          <div data-region="rest-fills" role="img" aria-label={`Health ${hp} of ${rest.max}`} aria-hidden={!taken} style={{ position: "relative", height: phone ? 14 : 18, borderRadius: 9, overflow: "hidden", background: "var(--hp-trough)", border: "var(--stroke-hair) solid var(--game-bone)", opacity: taken ? 1 : 0, transition: "opacity var(--grab) linear" }}>
+            <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(100 * hp) / Math.max(1, rest.max)}%`, background: "var(--hot)" }} />
           </div>
         </div>
       </div>
