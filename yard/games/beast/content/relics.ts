@@ -225,5 +225,12 @@ export const RELICS: readonly RelicDef[] = TROPHY_KEYS.map(relicDefOf);
  */
 export const NAN_TEN: readonly TrophyKey[] = ["biscuit", "boombox", "creepy_doll", "clicker", "toolbox", "poker_chip", "gift_bag", "snack_bag", "clipboard", "night_vision"];
 
-/** How many of Nan's ten the opening offers: three, so a given one shows in three runs of ten (LN340: under 67%). */
+/** How many of Nan's ten the opening offers: three, so no given one shows in half the runs (LN340: under 67%). */
 export const NAN_DRAWS = 3;
+
+/**
+ * Those of the ten that do something for the starting deck: one is in every opening (core `FirstChoice.sureRelics`), and
+ * the other six each point to a kind of deck, a reason to choose it. 2026-12-22, the coordinator: "at least one must do
+ * something with the first deck"; one opening in six had held none.
+ */
+export const NAN_SURE: readonly TrophyKey[] = ["creepy_doll", "toolbox", "snack_bag", "clipboard"];

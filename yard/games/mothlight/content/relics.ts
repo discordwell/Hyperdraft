@@ -64,7 +64,7 @@ export const relics = [
   relic("chart", "Star Chart", "boss", "Draw 2 more cards each turn. Every fight you win puts a Soot in your deck.", [cards(2), rule("chart")]),
   relic("clock", "Tide Clock", "boss", "2 more energy each turn. Draw 1 fewer card each turn.", [more(2), cards(-1)]),
   relic("candle", "Black Candle", "boss", "The first card each turn that brings you to 1 energy happens twice. Draw 1 fewer card each turn.", [rule("candle"), cards(-1)]),
-  relic("crown", "Coral Crown", "boss", "1 more energy each turn. On turn 1, every foe gains 3 Flame.", [more(1), first(feeds(3))]),
+  relic("crown", "Coral Crown", "boss", "1 more energy each turn. On turn 1, every foe gains 2 Flame.", [more(1), first(feeds(2))]),
   relic("bell", "Drowned Bell", "boss", "On turn 1, apply 3 Bleeding to every foe. Marks on foes never fade.", [first(status("bleeding", 3, "allEnemies")), { mod: "statusesStay", side: "enemies" }]),
   relic("coat", "Storm Glass", "boss", "Your hand stays when your turn ends.", [keep("all")]),
 ];

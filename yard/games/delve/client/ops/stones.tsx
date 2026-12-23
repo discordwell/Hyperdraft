@@ -3,12 +3,8 @@
 
 import { rise } from "../../mechanics/course/ops/counts.ts";
 import { sizeAt } from "../../mechanics/course/tiers.ts";
-import type { Who } from "../../mechanics/types.ts";
 import type { Lines } from "./line.tsx";
-import { THEN, g } from "./line.tsx";
-
-/** The foes a line names after its number, as the course's own lines draw them (table.tsx `opLine`). */
-const WHO: Readonly<Record<Who, string>> = { front: "", farthest: " far", every: " all", lit: ` ${g("lit")}`, night: ` ${g("night")}`, arrived: ` ${g("arrive")}` };
+import { THEN, WHO, g } from "./line.tsx";
 
 export const STONES_LINES: Lines<"cairnfall"> = {
   // Landslide: the Cairns knocked down, then what each foe it names takes in all with one, two and three Cairns (rise(c)

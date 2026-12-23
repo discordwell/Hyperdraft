@@ -21,6 +21,7 @@ import { artManifest, personEntry } from "../shared/assets/resolve.ts";
 import type { Lying } from "../stage/scene.ts";
 import { arrivalsOf, leanOf, roomIntentOf, standersOf, standingOf } from "../stage/scene.ts";
 import { stepsOf } from "./beats.ts";
+import { payLines } from "./pays.ts";
 
 export type Presented = NonNullable<View["encounter"]>;
 
@@ -167,6 +168,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     rowK,
     ...(near === undefined ? {} : { near }),
     kit: obs.run.kit !== undefined,
+    pays: payLines(enc),
   });
   const { layout, lying } = splitRow(whole, row);
   // The play point (SPEC §8.4): a played card hangs high on the stage at three quarters of hand size, in the

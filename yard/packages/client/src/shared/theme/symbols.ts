@@ -335,7 +335,7 @@ export const SYMBOLS = {
     svg: `<path d="M3.4 3h17.2" ${S} stroke-width="2.4"/><path d="M12 3v5.8" ${S} stroke-width="2.6"/><path d="M6.8 17 8.4 10.2C9.4 8.6 11 9.6 12 8.8 13 9.6 14.6 8.6 15.6 10.2L17.2 17Z"/><path d="M1.6 17.4C5 15.2 19 15.2 22.4 17.4 19.6 20.8 4.4 20.8 1.6 17.4Z"/><path d="M7.6 14.6C10 13.8 14 13.8 16.4 14.6" ${CUT(1.6)}/>`,
     name: "Just in",
     title: "Just in",
-    line: "It came in during your turn, so it doesn't act this turn. Next turn it does this.",
+    line: "It came in during your turn, so it sits this turn out: it doesn't act or bleed. Next turn it does this.",
   },
   // --- the case
   advance: {

@@ -520,6 +520,20 @@ describe("a list of cards to take or to leave", () => {
     }
   });
 
+  it("takes one of them where its cards are drawn at random too, and still draws the rest", async () => {
+    // 2026-12-22: the roll that takes a card or none came out alike on every seed there, so no drawn run took one.
+    const { pack } = JSON.parse(readFileSync(join(import.meta.dirname, "../../../games/delve/game.json"), "utf8")) as { pack: Ask["pack"] };
+    const played = async (draft: string) => {
+      const p = await playerOf({ game: "delve", pack, player: "--skill greedy", laid: { draft } });
+      return Promise.all([2000003, 2000010, 2000011].map(async (seed) => (await p.play({ seed, difficulty: "hard", salt: 0 })).cards));
+    };
+    const drawn = await played("random:0.5");
+    expect(drawn.map((cards) => cards[0]!.took)).not.toContain(null);
+    const rest = drawn.flatMap((cards) => cards.slice(1).map((c) => c.took !== null));
+    expect([rest.includes(true), rest.includes(false)]).toEqual([true, true]);
+    expect((await played("none")).flat().filter((c) => c.from !== "shop" && c.took !== null)).toEqual([]);
+  });
+
   it("is played when some of its names are of a newer build", async () => {
     expect(await ask("strongest --prefer delve_wall --prefer delve_not_yet")).toContain("--prefer delve_wall");
   });

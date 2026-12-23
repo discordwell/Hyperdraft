@@ -40,6 +40,7 @@ export const swayRule: RoomRule<Pole | null> = {
     const { sway, left } = now as { readonly sway: number; readonly left: { readonly n: number; readonly of: number } };
     return [`The pole: ${sway} Sway. ${left.n} more, and he comes down.`];
   },
+  carries: true,
   value: (es, s) => {
     const { each, kind } = dataOf(es), sway = s?.sway ?? 0;
     return -each * sway - (sway > kind ? OWED : 0);

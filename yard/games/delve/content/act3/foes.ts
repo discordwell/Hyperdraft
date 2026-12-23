@@ -88,7 +88,7 @@ type Foe = {
   readonly weights?: readonly number[];
   /** Moves made once each, in order, before the cycle starts. */
   readonly opener?: readonly Move[];
-  /** What it mends itself at each move, unless the kit holds the menders' bucket (story 7.4). */
+  /** What it mends itself at each move, unless the kit holds the menders' bucket (story 7.4): the course does it (course/index.ts `enemyOp`), and its rule says so once. */
   readonly mends?: number;
   /** The acts it is met in, where it is not the Old Country alone. */
   readonly acts?: readonly (2 | 3)[];
@@ -118,7 +118,7 @@ export const KING = {
 } as const;
 
 const CALL_THE_ROWS = "Call the Rows";
-const IN_THE_DARK = "Stand in the Dark";
+const STANDS_IN_THE_DARK = move("Stand in the Dark", "reach", unless("warmth", reach([10, 14])), guard(30));
 
 /** The Lamp-thief's sack: the lights in it as he comes in, what his Snatch strikes for each, how many blows at most, what one card must take from him to shake one loose, and what each light shaken loose adds to that. */
 export const THIEF = { opens: 3, snatch: [8, 12], most: [4, 3], shakes: [30, 40], step: [0, 40] } as const;
@@ -201,14 +201,14 @@ const FOES = {
     // 2026-12-22, as asked: never a blow of his on turn one; turn two is a warning, turn four hurts, turn six is a blow
     // only a prepared course survives. So he rises only as he calls the rows, from turn five on, and all at once: with a
     // Rise of 5 and of 4 on turns one and two, the decks that deal 200 to 500 a turn fell to 56 and 66 on turns three and four.
-    opener: [move(CALL_THE_ROWS, null), move(IN_THE_DARK, "reach", unless("warmth", reach([10, 14])), guard(30))],
+    opener: [move(CALL_THE_ROWS, null), STANDS_IN_THE_DARK],
     moves: [
       move("Blow", "fist", batter([13, 19], 2)),
       move("The Great Blow", "reach", reach([19, 20]), hit([19, 28])),
       move(CALL_THE_ROWS, "fist", hit([12, 17], 2), rise(KING.rises)),
     ],
     // In his order until 2026-12-22: a fight saved then may be on it.
-    asides: [move(IN_THE_DARK, "reach", reach([10, 14]), guard(30))],
+    asides: [STANDS_IN_THE_DARK],
   },
 } as const satisfies Record<Act3Key, Foe>;
 export const ACT3_FOE_KEYS = Object.keys(FOES) as Act3Key[];
@@ -248,9 +248,9 @@ function ops(parts: readonly Part[], on: Difficulty): Op[] {
 }
 
 function actionOf(key: Act3Key, m: Move, i: number): ActionDef {
-  // As foes.ts: a foe that mends does so after its move's own parts, unless the kit holds the menders' bucket.
+  // A foe that mends does so after its move's own parts.
   const f: Foe = FOES[key];
-  const mend: Op[] = f.mends === undefined ? [] : [{ op: "if", cond: holds("dew"), then: [], else: [{ op: "mend", amount: f.mends, target: { sel: "self" } }] }];
+  const mend: Op[] = f.mends === undefined ? [] : [{ op: "mech", id: COURSE, ev: "mends", n: f.mends }];
   const [effect, hardEffect] = (["regular", "hard"] as const).map((on) => [...ops(m.parts, on), ...mend]) as [Op[], Op[]];
   const base = { id: actionId(`${key}_${i}`), name: m.name, effect, ...(JSON.stringify(hardEffect) === JSON.stringify(effect) ? {} : { hardEffect }) };
   return m.how === null ? base : { ...base, how: m.how };

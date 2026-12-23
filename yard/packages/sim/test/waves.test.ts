@@ -185,14 +185,14 @@ describe("rule 181: an ordinary case is passed by fighting", () => {
 });
 
 describe("rule 182: an elite's last wave comes back, so its case is never passed", () => {
-  it("the attack-only line in Big Sal's office, the talk and the ledger untouched, brings Sal in, puts him down, and brings his collectors back without closing", () => {
-    const { final, events } = playLogged(encounterState(noir, setup("big_sals_back_office", JABS, 70), 1), attackOnly, 120);
+  it("the attack-only line at the payday window, the crowd untouched, brings the Peacoat in, puts him down, and brings his men back without closing", () => {
+    const { final, events } = playLogged(encounterState(noir, setup("twelve_dollars_and_a_watch", JABS, 70), 1), attackOnly, 120);
     const why = events.flatMap((e) => (e.e === "waveIn" ? [e.why] : []));
-    // Both Goons down clears the room: Sal comes in from behind his desk (rule 180), and the attacks put him down.
-    const sal = events.find((e) => e.e === "arrived" && e.def === "big_sal");
+    // Both pickpockets down clears the room: the Peacoat comes in (rule 180), and the attacks put him down.
+    const him = events.find((e) => e.e === "arrived" && e.def === "peacoat");
     expect(why[0]).toBe("cleared");
-    expect(sal).toBeDefined();
-    expect(events.some((e) => e.e === "defeated" && sal?.e === "arrived" && e.enemy === sal.enemy)).toBe(true);
+    expect(him).toBeDefined();
+    expect(events.some((e) => e.e === "defeated" && him?.e === "arrived" && e.enemy === him.enemy)).toBe(true);
     expect(why.filter((w) => w === "again").length).toBeGreaterThanOrEqual(2);
     expect(events.some((e) => e.e === "encounterEnded" && e.result === "victory")).toBe(false);
     // Never an empty board while it is open (rule 180): every Tier 0 step above checked it.

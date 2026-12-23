@@ -5,7 +5,7 @@
 // meets before that opens all the same.
 
 import type { CardFaceView } from "@yard/core";
-import { cardTextAt, faceSymbols, tierMark } from "@yard/core";
+import { cardTextAt, faceSymbols, opsIn, tierMark } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { askFile } from "../../../../shell/src/wiki/ask.ts";
 import { openPages, subscribePages as subscribeReached, termPages } from "../../../../shell/src/wiki/pages.ts";
@@ -83,6 +83,13 @@ setTipPages({
   has: hasPage,
   want: wantPages,
 });
+
+/** The cards a play of this one leaves in your deck, by id: Sign It leaves the Signed Statement. */
+export function cardsLeft(id: string): readonly string[] {
+  const def = defOf("cards", id);
+  if (def === undefined || def.type === "junk") return [];
+  return [...new Set([def.base, def.upgraded].flatMap((side) => opsIn(side.effect)).flatMap((op) => (op.op === "addJunk" || (op.op === "addCard" && !op.temporary) ? [op.card] : [])))];
+}
 
 /** A card's face as its pack prints it, out of any case, or null for an id no card has. */
 export function printedCard(id: string): CardFaceView | null {

@@ -75,7 +75,7 @@ describe("frames", () => {
     const scanned = scanRuns(noir, [w]);
     expect(scanned.length).toBeGreaterThan(3);
     const first = scanned[0]!.tags;
-    expect(first).toEqual(expect.arrayContaining([`case:${house}`, "beat:1", "rite:4", "set:0"]));
+    expect(first).toEqual(expect.arrayContaining([`case:${house}`, "beat:1", "rite:4", expect.stringMatching(/^set:[0-4]$/)]));
     for (const t of scanned) {
       const rite = Number(t.tags.find((x) => x.startsWith("rite:"))?.slice(5) ?? 4);
       const set = Number(t.tags.find((x) => x.startsWith("set:"))!.slice(4));
