@@ -153,7 +153,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const at = inside.map(({ beat }) => named(beat));
   const falls = inside.map((_, i) => fallsOn(board(i - 1), board(i), at[i], game.dies));
   const beats = inside.map(({ beat }, i) => {
-    if (turned[i]) return upTo(turned[i]!);
+    if (turned[i]) return Math.max(upTo(turned[i]!), KNOWN * (beat.lasts ?? 0)); // known or not, it is first to be turned up
     run = i && inside[i - 1].beat.kind === beat.kind ? run + 1 : 0;
     const f = falls[i] === Aside && beat.lasts !== undefined && beat.lasts > 1 ? OnThem : falls[i];
     // The blow is on its way: what comes of it has the time.

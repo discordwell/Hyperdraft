@@ -1,6 +1,6 @@
 /** Won or lost, by what, and the last blow; then again. */
 import { useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useTurning } from '../turning';
 import type { GameModule } from './module';
 import { causeOf, insideOf, resultOf, type Teller } from './Log';
 import { LEVEL_WORDS } from './types';
@@ -16,10 +16,12 @@ export interface EndProps {
   /** At one step of the match, or with the whole log beside it. */
   onLookBack: (n?: number) => void;
   again: 'ready' | 'busy' | 'failed';
+  /** It has been seen, and is asked for again. */
+  seen?: boolean;
 }
 
-export function End({ table, game, tell, onAgain, onDecks, onLookBack, again }: EndProps) {
-  const go = useNavigate();
+export function End({ table, game, tell, onAgain, onDecks, onLookBack, again, seen = false }: EndProps) {
+  const go = useTurning();
   const main = useRef<HTMLButtonElement>(null);
   useEffect(() => main.current?.focus({ preventScroll: true }), []);
   const { over, page, steps } = table;
@@ -40,7 +42,7 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again }: 
   const blows = hits.length > 3 && blow && before && !/^(end|pass|done)/.test(blow.kind) ? tell(blow, before) : hits.slice(-3).map((line) => line.says).join(', '); // of many, the step says how much it was
   const told = !blow || !before ? null : blow.source ? tell(blow, before) : did?.says ?? (blows || inside.pop()?.says) ?? null;
   return (
-    <div className="t-shade t-end-shade">
+    <div className="t-shade t-end-shade" data-again={seen ? '' : undefined}>
       <div className="t-sheet t-over" role="dialog" aria-label="The match is over" data-won={over.won === null ? 'none' : String(over.won)}>
         <h2>{resultOf(over, page)}</h2>
         <p className="t-over-cause">{cause}</p>
