@@ -58,8 +58,10 @@ const lit = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HT
 const liftable = async (page: Page) => (await cards(page)).flatMap((c, i) => (c.can ? [i] : []));
 /** The middle of the part of the `i`th card that is in sight. */
 const card = async (page: Page, i: number): Promise<At> => (await cards(page))[i]!;
-/** Whether the hand is the shared one: only that one takes numbers. */
-const takesNumbers = async (page: Page) => (await page.locator("[data-hand]").count()) > 0;
+/** Whether the hand is the shared one: only that one takes numbers, and draws the card in hand large over its row. */
+const isShared = async (page: Page) => (await page.locator("[data-hand]").count()) > 0;
+/** The picture of the card that is up: the large one, or in a hand a game draws itself the card where it lies. */
+const picture = async (page: Page) => (await page.locator((await isShared(page)) ? "[data-peek]" : '[data-zone="hand"] [data-card-uid][data-selected]').boundingBox())!;
 
 const press = async (page: Page, at: At) => {
   await page.mouse.move(at.x, at.y, { steps: 3 });
@@ -76,7 +78,7 @@ test("a press anywhere on the picture of the card that is up puts it back, and p
       const before = await uids(page);
       await press(page, await card(page, i));
       await expect.poll(() => up(page), `card ${i + 1}`).toBe(before[i]);
-      const b = (await page.locator("[data-peek]").boundingBox())!;
+      const b = await picture(page);
       await press(page, { x: b.x + b.width / 2, y: b.y + b.height * part });
       await expect.poll(() => up(page), `card ${i + 1}, pressed at ${part} of its picture`).toBeNull();
       await settle(page);
@@ -86,7 +88,7 @@ test("a press anywhere on the picture of the card that is up puts it back, and p
 
 test("a number picks a card up and Enter plays that one, whichever was pressed before", async ({ page }) => {
   const load = await open(page, ["fight"]);
-  test.skip(!(await takesNumbers(page)), "the game's own hand takes no numbers");
+  test.skip(!(await isShared(page)), "the game's own hand takes no numbers");
   const can = await liftable(page);
   for (const i of can.slice(0, 4)) {
     await load();
@@ -124,7 +126,7 @@ test("Space never plays a card: one put back, one lifted and brought back, or on
   await settle(page);
   expect(await uids(page), "lifted and brought back").toEqual(before);
   await load();
-  for (const how of ["pressed", ...((await takesNumbers(page)) ? ["picked by its number"] : [])]) {
+  for (const how of ["pressed", ...((await isShared(page)) ? ["picked by its number"] : [])]) {
     if (how === "pressed") await press(page, at);
     else await page.keyboard.press(String((await liftable(page))[0]! + 1));
     await page.keyboard.press("Space");
@@ -179,6 +181,7 @@ test("the next card up has no place lit that nothing points at", async ({ page }
 
 test("a card pointed at after a key is shown large", async ({ page }) => {
   await open(page, FULL);
+  test.skip(!(await isShared(page)), "the game's own hand draws no card large over its row");
   const names = await page.evaluate(() => [...document.querySelectorAll("[data-hand-card] [data-card]")].map((e) => e.getAttribute("data-card")));
   const at = await card(page, 7);
   for (const key of ["Escape", "2"]) {

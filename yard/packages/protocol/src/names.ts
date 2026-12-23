@@ -59,7 +59,7 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "play":
       return `${screen.view === "encounter" && screen.rack?.some((f) => f.card.uid === a.card) === true ? "ask" : "play"} ${look.card(a.card)}${a.target === null ? "" : ` -> ${look.enemy(a.target)}`}${wayOf(obs, legal)}`;
     case "answer": {
-      const gold = screen.view === "encounter" ? screen.enemies.find((e) => e.uid === a.enemy)?.intent?.answer?.gold : undefined;
+      const gold = screen.view === "encounter" ? screen.enemies.find((e) => e.uid === a.enemy)?.answer?.gold : undefined;
       return a.card === null ? `pay ${look.enemy(a.enemy)} ${gold ?? ""} ${w.money ?? "gold"}`.replace(/ +/g, " ") : `answer ${look.enemy(a.enemy)} with ${look.card(a.card)}`;
     }
     case "endTurn":
@@ -201,9 +201,9 @@ function settingTyped(s: string, obs: Observation): ParseResult | null {
   return { ok: true, legal: { key: actionKey(action), action } };
 }
 
-/** A module's act between fights by its name and price: the action's name, and the line the screen lists it on. */
+/** A module's act between fights by its name and price, where it has one: the action's name, and the line the screen lists it on. */
 export function hubName(h: Pick<HubView, "name" | "price">): string {
-  return `${h.name} (${h.price})`;
+  return h.price === "" ? h.name : `${h.name} (${h.price})`;
 }
 
 /** Names for the observation's legal actions, in their order. Those that share a name are numbered: "burn Ember (2)". */
@@ -258,7 +258,7 @@ export function spokenName(obs: Observation, key: string, called?: (uid: number)
         : a.t === "travel"
         ? travelSaid(obs, a.stop)
         : a.t === "mech"
-        ? ((o) => (o === undefined ? nameOf(obs, look, legal, vocabularyOf(obs).words) : `${o.name}, for ${o.price}`))(screen.view === "board" || screen.view === "reward" || screen.view === "fence" ? screen.hub?.find((h) => h.key === legal.key) : undefined)
+        ? ((o) => (o === undefined ? nameOf(obs, look, legal, vocabularyOf(obs).words) : o.price === "" ? o.name : `${o.name}, for ${o.price}`))(screen.view === "board" || screen.view === "reward" || screen.view === "fence" ? screen.hub?.find((h) => h.key === legal.key) : undefined)
         : nameOf(obs, look, legal, vocabularyOf(obs).words);
   return said.charAt(0).toUpperCase() + said.slice(1);
 }

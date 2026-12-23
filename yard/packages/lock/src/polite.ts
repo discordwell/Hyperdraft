@@ -1,8 +1,7 @@
 // A sim pool's worker threads give way to the machine's other work (the coordinator's backlog, 2026-12-18: sims that
-// agents start should run niced). A measuring job already runs at the lowest priority (harness/cmd/job.ts), and a
-// stage's end must not wait behind anything, so this is for the third kind of claim alone (shares.ts `other`): a
-// sim or lab tool an agent or a session starts in a round. Its workers run at SIM_NICE, above a measure's 19 and
-// below everything that asked for nothing: an agent's tests, a build, a stage's end.
+// agents start should run niced). This is for the claims of no kind (shares.ts
+// `other`): a sim or lab tool an agent or a session starts. Its workers run at SIM_NICE, below everything that asked
+// for nothing: an agent's tests, a build.
 //
 // Called by a worker thread at its start (sim and discover worker.ts). On Linux a thread's priority is its own, so
 // only the workers are lowered and the tool's own thread, and whatever it starts afterwards, keep theirs; on macOS

@@ -27,7 +27,7 @@ const people: readonly EnemyDef[] = [
     id: CRALE, name: "Amos Crale", named: true, acts: [3], role: "elite", hp: 136, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
     pattern: cycle([], [onHard([attack({ ...HITS_ON_HARD, ...beaten })], action("takes_your_measure", "Takes Your Measure", [attack({ ...HITS, ...beaten })], "club"))]),
   },
-  { id: BEARER, name: "Pallbearer", acts: [3], role: "minion", hp: 48, triggers: [], pattern: always("puts_a_shoulder_in", "Puts a Shoulder In", [attack(8)], "fist") },
+  { id: BEARER, name: "Pallbearer", acts: [3], role: "minion", hp: 48, triggers: [], pattern: always("puts_a_shoulder_in", "Takes Hold", [attack(8)], "fist") },
 ];
 
 const another = action("another_of_the_sons", "Another of the Sons", [summon(BEARER, 1, BEARERS)]);
