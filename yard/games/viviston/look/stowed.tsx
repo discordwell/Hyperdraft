@@ -7,6 +7,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Spot } from "../client/fight/arms-types.ts";
 import { Wreck } from "../client/fight/wreck.tsx";
 import { her } from "../client/her-layer.tsx";
+import { sound } from "../client/sound/mouth.ts";
 import type { Berths } from "./stows.ts";
 
 /** Its picture beside the cubicle, as in the fight: so much broader, and so much farther to the left, that its broken end is seen, and the rest is behind her wall. */
@@ -25,9 +26,13 @@ export function useStands(berths: Berths | null): void {
   }, [said]);
   useEffect(() => (said === null ? undefined : () => { void her()?.tell({ stands: {} }); }), [said === null]);
 }
+/** So long until one that is put back is seen to stand there (`hf-back` in hold-css.ts). ms */
+const STANDS = 380;
 /** `back`: it has only now been put back, and is on its way. */
 export function Stowed({ at, foe, n, says, box, off, back, onPress }: { readonly at: number; readonly foe: string; /** the how manieth wreck of the page, from 0 */ readonly n: number; readonly says: { readonly title: string; readonly line: string }; readonly box: Pick<DesignBox, "scale" | "offset">; readonly off: boolean; readonly back: boolean; readonly onPress: () => void }): ReactNode {
   const el = useRef<HTMLButtonElement>(null), tip = useTip(says, { focusable: false, /* a tap takes it out, and a finger that is held explains */ acts: true }), [comes] = useState(back);
+  // Taken out and put back it is heard as in the fight, a little further off.
+  useEffect(() => { if (comes) sound.stows("wreck", { after: STANDS, gain: -3 }); }, [comes]);
   useEffect(() => {
     let frame = 0;
     const draw = (): void => {
@@ -38,7 +43,7 @@ export function Stowed({ at, foe, n, says, box, off, back, onPress }: { readonly
     draw(); return () => cancelAnimationFrame(frame);
   }, [at, box]);
   return (
-    <button ref={el} type="button" className="hf-stowed" aria-label={`${says.title}. ${says.line}`} data-control={`wreck-${n}`} {...(off ? { "data-off": "" } : {})} {...(comes ? { "data-back": "" } : {})} style={{ visibility: "hidden" }} onClick={(e) => { e.stopPropagation(); onPress(); }}>
+    <button ref={el} type="button" className="hf-stowed" aria-label={`${says.title}. ${says.line}`} data-control={`wreck-${n}`} {...(off ? { "data-off": "" } : {})} {...(comes ? { "data-back": "" } : {})} style={{ visibility: "hidden" }} onClick={(e) => { e.stopPropagation(); sound.leaves({ gain: -3, rate: 0.84 }); onPress(); }}>
       <span className="hf-stowed-room" {...tip}><span style={{ "--broad": BROAD, "--aside": ASIDE } as CSSProperties}><Wreck id={foe} n={n + 1} w={100 * BROAD} /></span></span>
     </button>
   );
