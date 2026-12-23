@@ -2,12 +2,11 @@
 // every frame) or at rest (the page's first frame, and a page with no stage). All in the stage's units.
 
 import type { FigureId, Rect } from "../../../../packages/shell/src/game.ts";
-import type { PlateNumbers } from "../../mechanics/fall/observe.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import type { GlyphName } from "../shape.tsx";
 import type { Board, Fish } from "./board.ts";
 import type { Measure, Pt } from "./measure.ts";
-import { along, clamp, lerp, letter, lifeBox, smooth } from "./measure.ts";
+import { along, clamp, lerp, letter, lifeBox, plateH, plateWide, smooth } from "./measure.ts";
 import type { Rest } from "./stand.ts";
 import { placeOn, small } from "./saddle.ts";
 import type { Tip } from "./cast.ts";
@@ -16,7 +15,7 @@ import type { RingAt } from "./holdfast.ts";
 import { MIDDLE, ringAt } from "./holdfast.ts";
 import { bellyOf, tipOf } from "./skin-own.ts";
 import type { LaneWay } from "./stand.ts";
-import { atItsSide, byHunter, crowded, fishScale, fishSize, hunterSize, hunterTag, isUnder, kinSize, lies, roomy, seenOf, struckAt } from "./stand.ts";
+import { atItsSide, byHunter, fishScale, fishSize, hunterSize, hunterTag, isUnder, kinSize, lies, roomy, seenOf, struckAt } from "./stand.ts";
 import type { LaneNow, Scene } from "./scene.ts";
 
 export type Pin = Pt & { readonly rot?: number; readonly fade?: number; readonly z?: number };
@@ -27,12 +26,6 @@ type Body = Pt & { readonly w: number; readonly h: number; readonly beside: numb
 const numberAt = (at: RingAt): Pt => ({ x: at.x, y: at.y + at.r * at.deep + 4 });
 /** Where Auntie Glim's lamp hangs, before she is first drawn. */
 const lampAt = (h: Body): Pt => ({ x: h.x - h.w * 0.36, y: h.y - h.h * 0.36 });
-
-/** The height of a creature's numbers, in the stage's units. */
-export const plateH = (m: Measure): number => (letter(m, 20, 13) / m.k) * 1.46;
-
-/** How wide a creature's numbers are, "2/3" or "2/3 → 4/5", in letters of `px`. */
-export const plateWide = (px: number, p: PlateNumbers, then: PlateNumbers | null): number => px * (`${p.power}/${p.toughness}`.length * 0.56 + 0.9) + (then === null ? 0 : 4 + px * (`${then.power}/${then.toughness}`.length * 0.56 + 1.2));
 
 /**
  * Whether the numbers of one of hers that guards at `at` would lie over Maren's face, beside it: they stand under it then. So
@@ -187,12 +180,11 @@ function figurePins(s: Scene): ReadonlyMap<string, Pin> {
 }
 
 export function restPins(b: Board, m: Measure, rest: Rest): ReadonlyMap<string, Pin> {
-  const strikers = b.fish.filter((f) => f.order.kind === "s").length;
   const beside = (id: FigureId): number => {
     const f = b.fish.find((x) => x.fig === id);
-    if (f !== undefined) return (f.order.kind === "s" && crowded(strikers)) || ((f.order.kind === "g" || f.pulled !== null) && b.lanes.length > 1 && !overHer(b, m, f, rest.figures.get(id) ?? m.maren)) ? 1 : 0;
+    if (f !== undefined) return (f.order.kind === "g" || f.pulled !== null) && b.lanes.length > 1 && !overHer(b, m, f, rest.figures.get(id) ?? m.maren) ? 1 : 0;
     const k = b.kin.find((x) => x.fig === id);
-    return k !== undefined && (k.holds !== null ? crowded(strikers) : atItsSide(b, k)) ? 1 : 0;
+    return k !== undefined && k.holds === null && atItsSide(b, k) ? 1 : 0;
   };
   return pins(
     b,

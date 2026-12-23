@@ -4,6 +4,7 @@
 // One measure for the stage that draws it and the page that stands its numbers on it. Pure.
 
 import type { Rect } from "../../../../packages/shell/src/game.ts";
+import type { PlateNumbers } from "../../mechanics/fall/observe.ts";
 import { lineW } from "../frame.ts";
 
 export type Pt = { readonly x: number; readonly y: number };
@@ -88,6 +89,12 @@ const DESK_LETTER = 16;
 const NARROW = { under: 1280, letter: 13 } as const;
 /** A size for words and numbers: `u` units, but never under `px` design pixels on a phone nor `DESK_LETTER` on a desk. */
 export const letter = (m: Measure, u: number, px: number): number => letterOf(m.k, u, m.phone ? px : Math.max(px, m.W * m.k < NARROW.under ? NARROW.letter : DESK_LETTER));
+
+/** The height of a creature's numbers, in the stage's units. */
+export const plateH = (m: Measure): number => (letter(m, 20, 13) / m.k) * 1.46;
+
+/** How wide a creature's numbers are, "2/3" or "2/3 → 4/5", in letters of `px`. */
+export const plateWide = (px: number, p: PlateNumbers, then: PlateNumbers | null): number => px * (`${p.power}/${p.toughness}`.length * 0.56 + 0.9) + (then === null ? 0 : 4 + px * (`${then.power}/${then.toughness}`.length * 0.56 + 1.2));
 
 /** The size of a rule written under a hunter's life. */
 export const ruleLetter = (m: Measure): number => letter(m, 15.2, 11);

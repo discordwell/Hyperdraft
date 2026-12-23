@@ -1067,6 +1067,8 @@ function FishMath(props: { readonly f: Fish; /** Which of her strikes it is, of 
   const run = props.at(`run:${f.id}`);
   if (f.strike === null || run === undefined) return null;
   const parts = partsOf(f);
+  const even = f.blows.every((n) => n === f.blows[0]);
+  const part = { fontWeight: 650, fontSize: Math.round(size * 0.82), opacity: 0.92 };
   return (
     <Pinned name={`run:${f.id}`} at={run} k={k} style={{ zIndex: 5 }}>
       <Tag size={size} tone={f.strike.at === "h" ? "hunt" : "plain"} attrs={WORKING}>
@@ -1074,8 +1076,11 @@ function FishMath(props: { readonly f: Fish; /** Which of her strikes it is, of 
         <Glyph name="strike" size={Math.round(size * 0.9)} />
         {f.cut !== null && <s data-cut={f.cut} style={{ opacity: 0.62, fontWeight: 650 }}>{f.cut}</s>}
         <span data-value-of={VALUE.strikes(f.id)}>{f.strike.n}</span>
-        {f.view.strikes > 1 && <span>×{f.view.strikes}</span>}
-        {f.cut === null && parts.length > 1 && <span data-parts="" style={{ fontWeight: 650, fontSize: Math.round(size * 0.82), opacity: 0.92 }}>= {parts.map((x) => `${x.n}${x.word === "" ? "" : ` ${x.word}`}`).join(" + ")}</span>}
+        {even && f.blows.length > 1 && <span>×{f.blows.length}</span>}
+        {/* Two that are not the same are written one by one, and the word stands at the one it makes harder. */}
+        {!even && f.parts.some((x) => x.by === "first") && <span style={part}>first</span>}
+        {!even && <span data-blows={f.blows.join("+")}>{f.blows.slice(1).map((n) => `+ ${n}`).join(" ")}</span>}
+        {even && f.cut === null && parts.length > 1 && <span data-parts="" style={part}>= {parts.map((x) => `${x.n}${x.word === "" ? "" : ` ${x.word}`}`).join(" + ")}</span>}
       </Tag>
     </Pinned>
   );
