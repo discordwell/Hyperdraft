@@ -65,11 +65,18 @@ export const COVERS = [
   "[data-cannot-play]",
 ].join(", ");
 
+/** The case's own rule across the picture's foot, through its first turn: a note never lies on it (2026-12-23: a Hunch's lay across its middle). */
+export const RULE = ".enc-says";
+
 /** Who stands in the picture: a note never lies on a face (2026-12-22: the landlady's, in the last case's hall). */
 export const FACES = "[data-stander], [data-enemy-hit]";
 
 export type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 export type Point = { readonly x: number; readonly y: number };
+
+/** How far a note is turned, up to its right (style.ts .margin-note): a long one is as much taller than its line as this makes it. */
+export const NOTE_TILT = 2;
+export const tiltOf = (w: number): number => w * Math.tan((NOTE_TILT * Math.PI) / 180);
 
 /** Room between a note and its thing for the arrow, and how much further each next ring of places stands. */
 export const NOTE_GAP = 30;

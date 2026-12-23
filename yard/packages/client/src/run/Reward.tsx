@@ -324,6 +324,12 @@ export function Reward(props: { readonly frame: Frame }) {
               TAKE {choice.picks}
             </div>
           )}
+          {/* One press takes them all, and the button on a card names one (a player's log, 2026-12-23). */}
+          {choice.choice === "card" && choice.all === true && choice.options.length > 1 && (
+            <div className="display enc-line" data-takes-all={choice.options.length} style={{ fontSize: "var(--fs-lg)" }}>
+              YOU GET ALL {choice.options.length}
+            </div>
+          )}
           {choice.choice === "thing" && (
             <div className="display enc-line" style={{ fontSize: "var(--fs-lg)" }}>
               {leads ? "WHICH LEAD COMES NEXT?" : "TAKE ONE"}

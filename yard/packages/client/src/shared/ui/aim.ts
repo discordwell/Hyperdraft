@@ -12,8 +12,8 @@ import { Settling } from "../../../../shell/src/ui/settle.ts";
 
 /** How long what has just come stands before it takes a press, in ms. */
 export const SETTLE_MS = 500;
-/** How long a hand that has not moved rests before it presses what came up under it. */
-export const STILL_MS = 1200;
+/** How long a hand that has not moved rests before it presses what came up under it: a click to go on, sent twice 1.4 seconds apart, sold a letter unread. */
+export const STILL_MS = 2000;
 /** How far the hand goes, in window px, before it has moved. */
 export const STILL_PX = 40;
 

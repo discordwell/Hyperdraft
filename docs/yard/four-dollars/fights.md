@@ -1608,7 +1608,7 @@ Two more won in 20 is inside chance. These two earn 180 to 330 an act and take t
 A boy from Western Union. *"Not to be opened before the Long Night. That's all it says, mister."*
 - **Keep it shut:** a dead card in your deck. On Act 3's first morning it opens: 1 of 3 rare cards, upgraded, and the letter is gone. Throw it out before then and it never does.
 - **Open it now:** 1 of 3 cards, upgraded.
-- **Sell it to Sorkin:** 45 gold.
+- **Sell it at the pawnshop:** 45 gold.
 - **The doubt:** a dead card through two bosses. **Wrong:** selling it on day 3 to buy a common you will throw out later.
 
 #### Sorkin's Window
@@ -1710,7 +1710,7 @@ Trays, red light, one good chair. *"I can print anything twice. Even you."*
 #### The Company Doctor's Tonic
 A small brown bottle. It is cold, and a little salt. *"All the men take it. Sign here, and here."*
 - **Drink it, and sign:** heal fully, 8 max health, and a Signed Statement in your deck: it does nothing there, and the last boss asks 1 more for it.
-- **Take the bottle to Doc:** an exhibit. It counts on Ashworth.
+- **Show the bottle to another doctor:** an exhibit. It counts on Ashworth.
 - **Pour it out in front of him:** remove a card. Your next hard case has a Torpedo more.
 - **The doubt:** you feel wonderful. **Wrong:** signing twice, once here and once for Royce.
 
@@ -1718,7 +1718,7 @@ A small brown bottle. It is cold, and a little salt. *"All the men take it. Sign
 June Lacey, the Ledger, pencil out. *"Give me a name, Sloane, or I'll give you one."*
 - **"Name and picture":** your next three cases pay twice the gold, and everybody in them has 1 Grit as you walk in.
 - **"Keep me out of it":** nobody new comes in at your next case but the man you're after.
-- **"Print his rates," 30 gold:** you start your next boss with 3 filled.
+- **"Print what the mayor charges," 30 gold:** you start your next boss with 3 filled.
 - **The doubt:** being known pays, and costs. **Wrong:** the picture, for a deck that cannot stop three small swings.
 
 ### Act 3

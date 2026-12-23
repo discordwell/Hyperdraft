@@ -34,7 +34,7 @@ export const act1Callers: readonly CallerDef[] = [
     ways: [
       way("keep", "Keep it shut", [{ holds: SEALED_LETTER }], [], "It opens on Act 3's first morning: 1 of 3 rare cards, upgraded."),
       way("open", "Open it now", [], [{ cards: "any", better: true }]),
-      way("sell", "Sell it to Sorkin", [], [gold(45)]),
+      way("sell", "Sell it at the pawnshop", [], [gold(45)]),
     ],
   }),
   caller({

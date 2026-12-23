@@ -27,6 +27,7 @@ import { DragLayer } from "./DragLayer.tsx";
 import { Enemies, EnemyHits } from "./EnemyPlate.tsx";
 import { RoomTake } from "./RoomTake.tsx";
 import { FaceUp } from "./FaceUp.tsx";
+import { OnHim } from "./OnHim.tsx";
 import { Favors } from "./Favors.tsx";
 import { FxLayer } from "./fx/FxLayer.tsx";
 import { fxOf } from "./fx/fx.ts";
@@ -118,6 +119,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <Favors m={m} />
       <Standers m={m} reduced={reducedMotion} />
       <FaceUp m={m} />
+      <OnHim m={m} />
       {/* Under the plates and chips, so the line never hides a number it crosses. */}
       {settled && <AimLayer m={m} options={options} aim={aim} drag={dragging} parked={parked} />}
       <SceneChips m={m} plan={plan} reduced={reducedMotion} />

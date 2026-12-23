@@ -4,7 +4,7 @@
 // last run met last. The acts are the case module's between fights (core mechanic.ts HubActs): given, so the morning
 // waits for an answer, and none of them takes the day.
 
-import type { ActNo, CallerDef, CallerGift, CallerPrice, CallerWay, FindDef } from "../content.ts";
+import type { ActNo, CallerDef, CallerGift, CallerPrice, CallerWay, FindDef, PieceKind } from "../content.ts";
 import { dealRule } from "../content.ts";
 import type { NonEmpty } from "../symbols.ts";
 import type { HubActs } from "../mechanic.ts";
@@ -18,7 +18,7 @@ import { setFlag } from "./flags.ts";
 import { lowerMostHealth, raiseMostHealth } from "./most-health.ts";
 import { gainGold, giveRelic, healRun, openGifts, owedRolls, takeRelicAway } from "./rewards.ts";
 import { endDay } from "./days.ts";
-import { dealFind, dealFindOf, kitHolds } from "./kit.ts";
+import { dealFind, dealFindOf, kitHolds, pieceUse } from "./kit.ts";
 import { raiseTier, topTier, upgradable } from "./off-duty.ts";
 import { lastOpenDay } from "./leads.ts";
 import { dropFavor, favorsOf } from "../engine/favors.ts";
@@ -228,7 +228,7 @@ export function giftWords(game: Game, run: RunState | null, g: CallerGift): stri
   if ("relic" in g) return inside(relicText({ game, combat: null }, relicDef(game.content, g.relic)));
   // Said before he pays for it: with a full kit he gets gold and not the piece.
   if ("piece" in g && noRoom(run, g.piece) !== null) return `${noRoom(run, g.piece)} gold, for you have one in your kit`;
-  if ("piece" in g) return `${inside(pieceFor(run, g.piece).name)}, a head start at the last ${encounterWord(wordsOf(game))}`;
+  if ("piece" in g) return `${inside(pieceFor(run, g.piece).name)}, ${pieceDoes(game, run, pieceFor(run, g.piece).kind)}`;
   if ("leftBehind" in g) return g.leftBehind === "cards" ? "1 of the best cards you ever left behind, upgraded" : "1 of the relics you left behind";
   if ("tonight" in g) return `${game.content.cases[g.tonight]?.name ?? g.tonight}, now, and the day is still yours`;
   if ("sets" in g) return "";
@@ -243,8 +243,21 @@ export function giftWords(game: Game, run: RunState | null, g: CallerGift): stri
   return `${one ?? "somebody"} owes you one`;
 }
 
+/** What a piece of the kit does in the last fight (rule 193), as a clause after its name; for a page about nobody's run, that it is for that fight. */
+function pieceDoes(game: Game, run: RunState | null, kind: PieceKind): string {
+  const last = `the last ${encounterWord(wordsOf(game))}`;
+  if (run === null) return `for ${last}`;
+  const use = pieceUse(game, run, kind);
+  const does = [
+    ...(use.own ? ["has a step of its own"] : []),
+    ...(use.starts.length === 0 ? [] : [`fills ${and(use.starts.map((s) => `${s.n} ${s.n === 1 ? "circle" : "circles"} of "${s.step}"`))}`]),
+    ...use.swaps.map((s) => `turns "${s.from}" into "${s.to}"`),
+  ];
+  return does.length === 0 ? `which ${last} has no use for` : `which ${and(does)} in ${last}`;
+}
+
 /** The words that open a relic's line and take a small letter in the middle of a sentence; a name keeps its capital. */
-const OPENERS: ReadonlySet<string> = new Set(["A", "An", "In", "It", "The", "You", "Your"]);
+const OPENERS: ReadonlySet<string> = new Set(["A", "An", "As", "In", "It", "Its", "The", "They", "What", "You", "Your"]);
 
 /** A relic's words or a piece's name as they stand in the middle of a sentence, with no full stop. */
 function inside(s: string): string {

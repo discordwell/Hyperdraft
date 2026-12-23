@@ -24,12 +24,14 @@ function bandOf(m: EncounterModel): { readonly line: string; readonly x: number;
   // Cards they hold of yours stand over their plates (Holds.tsx), on a phone each on a row of its own: the line goes above them.
   const most = Math.max(0, ...m.enc.enemies.map((e) => e.holds?.length ?? 0));
   const held = most === 0 ? 0 : l.phone === true ? 6 + 22 * most : 32 * l.u;
+  // A phone's plates have a face on them, taller than their bar.
+  const clear = l.phone === true ? 12 : 6 * l.u;
   // The phone's hand is narrow, so the line runs on to the picture's right edge; it starts where the hand does, clear of the piles.
   const whole = l.phone === true ? { x: l.hand.x, w: l.backdrop.x + l.backdrop.w - l.hand.x } : l.hand;
   // Whoever owes you one stands in the margin at its foot, and it begins after them.
   const from = Math.max(whole.x, ...l.favors.filter((r) => r.y + r.h > l.playerPlate.y - SAYS_ROOM * l.u).map((r) => r.x + r.w + 8));
   const across = { x: from, w: whole.x + whole.w - from };
-  return { line: says.line, x: across.x, w: across.w, foot: l.playerPlate.y - 6 * l.u - held };
+  return { line: says.line, x: across.x, w: across.w, foot: l.playerPlate.y - clear - held };
 }
 
 /** The line's letters, and about how wide one is and how tall a row of them, in parts of their size (styles.ts .enc-says). */
@@ -113,12 +115,16 @@ export function SaysShort(props: { readonly m: EncounterModel; readonly reduced:
   );
 }
 
-/** How many cards are out of the deck for good if the turn ends with this pitch (a deal's own rule). */
-export const goneNow = (m: EncounterModel): number => (m.live ? (m.enc.goneAtEnd ?? []) : []).filter((uid) => m.hand.some((h) => h.uid === uid && !h.staged)).length;
+/**
+ * How many cards are out of the deck for good if the turn ends with this pitch (a deal's own rule): none where it closes
+ * the case, for then no hand is thrown away. Regression (a player's log, 2026-12-23): "The hatchet takes 4" stood by
+ * CLOSE THE CASE, and all four were still in the deck.
+ */
+export const goneNow = (m: EncounterModel, closes: boolean): number => (m.live && !closes ? (m.enc.goneAtEnd ?? []) : []).filter((uid) => m.hand.some((h) => h.uid === uid && !h.staged)).length;
 
 /** That count over END TURN, where the pitch is made up; nothing when nothing would go. */
-export function GoneNow(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
-  const n = goneNow(props.m);
+export function GoneNow(props: { readonly m: EncounterModel; readonly closes: boolean; readonly reduced: boolean }) {
+  const n = goneNow(props.m, props.closes);
   const tip = useTip({ page: "t:deals", title: `The hatchet takes ${n}`, line: "Every card you'd throw away as your turn ends is out of your deck for good. Play it, spend it or keep it in your pocket." }, { reduced: props.reduced });
   if (n === 0) return null;
   return (

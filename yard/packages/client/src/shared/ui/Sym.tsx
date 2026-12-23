@@ -308,9 +308,9 @@ const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   nells_man: '<path fill-rule="evenodd" d="M12 5 C6.6 5 3.6 8.8 3.6 13.6 V16 H20.4 V13.6 C20.4 8.8 17.4 5 12 5 Z M12 8.4 A3 3 0 1 1 12 14.4 A3 3 0 1 1 12 8.4 Z"/><path d="M1.8 17.6 H22.2 V20.4 H1.8 Z M11 .8 H13 V3.4 H11 Z M4.6 2.2 L6.2 1.2 L7.6 3.4 L6 4.4 Z M19.4 2.2 L17.8 1.2 L16.4 3.4 L18 4.4 Z"/>',
   // A ballot going into its box.
   votes_the_dead: '<path fill-rule="evenodd" d="M2.4 10.4 H21.6 V21.8 H2.4 Z M6.6 12.8 V15 H17.4 V12.8 Z"/><path d="M8 1.8 H16 V8.8 H8 Z"/>',
-  // A bag with its handle, and a coin cut out of it.
+  // The coin that is on his bag (encounter/OnHim.tsx): a bag with a round hole in it read as a camera.
   has_the_money:
-    '<path fill-rule="evenodd" d="M8 6.6 V4.6 C8 3 9.2 2 10.6 2 H13.4 C14.8 2 16 3 16 4.6 V6.6 H20 C21.2 6.6 22 7.4 22 8.6 V19.6 C22 20.8 21.2 21.6 20 21.6 H4 C2.8 21.6 2 20.8 2 19.6 V8.6 C2 7.4 2.8 6.6 4 6.6 Z M10.2 6.6 H13.8 V4.2 H10.2 Z M12 9.8 A4.2 4.2 0 1 0 12 18.2 A4.2 4.2 0 1 0 12 9.8 Z"/>',
+    '<circle cx="12" cy="12" r="10.6"/><path d="M15 8.9c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6.2 1.7 6.2 4.8 0 1.4-1.3 2.4-3.2 2.4-1.4 0-2.6-.6-3.2-1.6M12 5.2v13.6" fill="none" stroke="var(--cut)" stroke-width="1.7" stroke-linecap="round"/>',
   // A nail going into a lid.
   on_the_lid:
     '<path d="M2 17 H22 V21.4 H2 Z M9.4 2.4 H14.6 V5 H13.2 V12 L12 14.6 L10.8 12 V5 H9.4 Z"/>',
