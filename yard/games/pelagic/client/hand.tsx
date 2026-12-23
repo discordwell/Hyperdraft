@@ -267,8 +267,8 @@ export function WhileHeld(props: { readonly card: CardHeld }) {
  * follower's numbers. Regression (the lead's film of 2026-12-23): there "Wreckfish" ran under its 4/4 (test/faces.browser.ts).
  */
 export function Names(props: { readonly narrow: boolean }) {
-  // Cards too narrow for that keep the shell's steps. The two prices of a Young one stand closer there: "4 or 1" ran into its 4/4 in a hand of eleven.
-  if (props.narrow) return <style>{`[data-hand-card] [data-cost], [data-hand-card] [data-cost-young] { gap: 1px !important; padding-right: 0 !important; }`}</style>;
+  // Cards too narrow for that keep the shell's steps. The two prices of a Young one stand one over the other there, as on a phone: side by side they ran into its numbers in a hand of eleven.
+  if (props.narrow) return <style>{`[data-hand-card] [data-cost] { flex-direction: column; align-items: center !important; gap: 1px !important; }`}</style>;
   const at = (...steps: readonly number[]): string => `:is([data-hand-card], [data-drag-ghost]) :is(${steps.map((n) => `[data-fit-name='${n}']`).join(", ")})`;
   return (
     <style>{`${at(1, 2)} { font-size: 16px; }

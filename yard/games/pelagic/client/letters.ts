@@ -11,11 +11,11 @@ export const readable = (phone: boolean, w: number): { readonly nameLeast?: numb
 /**
  * Two things the shell's Card does not do yet for a title on a row of its own under the cost (ui/card/name.ts `own`): on a
  * practised card it keeps clear of the inner frame, as one without a cost does; and one long word in a hand of eleven
- * ("Siphonophore+"), too wide at the last step, stands whole with its letters closer.
+ * ("Siphonophore+"), too wide at the last step, stands whole, a step smaller and its letters closer.
  */
 const OWN_ROW = `
 [data-form="desk"] [data-upgraded] .card-bar[style*="flex-wrap: wrap"] [data-card-name] { margin-left: 3px; }
-[data-form="desk"] [data-hand-card] [data-fit-name='9'] { letter-spacing: -0.09em !important; }
+[data-form="desk"] [data-hand-card] [data-fit-name='9'] { font-size: 13px; letter-spacing: -0.07em !important; }
 `;
 const SHEET = `
 [data-form="desk"] { --fs-2xs: ${LEAST}px; --fs-xs: ${LEAST}px; --fs-sm: ${LEAST}px; --pg-cost: ${LEAST}px; }
