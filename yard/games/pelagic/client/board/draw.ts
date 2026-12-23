@@ -472,32 +472,13 @@ export function paintOver(g: G, s: Scene, act: Act): void {
       g.beginPath();
       g.arc(q.x, q.y, q.r * (1 + t * 0.6), 0, TAU);
       g.stroke();
-    } else if (q.kind === "mend" || q.kind === "ember") {
-      const hot = q.kind === "ember";
-      const r = q.r * (hot ? 1 : 0.6 + 0.4 * Math.sin(Math.PI * t));
-      g.fillStyle = hot ? WATER.hot : WATER.mend;
+    } else if (q.kind === "mend") {
+      g.globalAlpha = Math.sin(Math.PI * t);
+      g.fillStyle = WATER.mend;
       g.strokeStyle = C.ink;
       g.lineWidth = 2.4;
-      if (hot && q.to !== undefined) {
-        // It leaves its heat behind it.
-        const d = Math.hypot(q.to.x - q.x, q.to.y - q.y) || 1;
-        const long = 74 + 70 * t;
-        const back = { x: ((q.to.x - q.x) / d) * long, y: ((q.to.y - q.y) / d) * long };
-        const heat = g.createLinearGradient(q.x, q.y, q.x - back.x, q.y - back.y);
-        heat.addColorStop(0, WATER.hot);
-        heat.addColorStop(1, WATER.cooled);
-        g.globalAlpha = 0.85;
-        g.beginPath();
-        g.moveTo(q.x + (back.y / long) * r * 0.8, q.y - (back.x / long) * r * 0.8);
-        g.lineTo(q.x - back.x, q.y - back.y);
-        g.lineTo(q.x - (back.y / long) * r * 0.8, q.y + (back.x / long) * r * 0.8);
-        g.fillStyle = heat;
-        g.fill();
-        g.fillStyle = WATER.hot;
-      }
-      g.globalAlpha = hot ? 1 : Math.sin(Math.PI * t);
       g.beginPath();
-      g.arc(q.x, q.y, r, 0, TAU);
+      g.arc(q.x, q.y, q.r * (0.6 + 0.4 * Math.sin(Math.PI * t)), 0, TAU);
       g.fill();
       g.stroke();
     } else if (q.kind === "ring") {

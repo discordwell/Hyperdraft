@@ -96,7 +96,7 @@ async function browser({ name, url, opt }) {
   const [width, height] = String(opt.size || '1728x934').split('x').map(Number), scale = +(opt.scale || 1)
   let size = { width, height }
   const statePath = join(RUN, name + '.state.json'), goOn = !opt.fresh && existsSync(statePath)
-  const b = await chromium.launch({ headless: true, handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false, args: [...(MAC ? ['--use-gl=angle', '--use-angle=metal'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--force-color-profile=srgb'] })
+  const b = await chromium.launch({ headless: true, executablePath: process.env.FILM_BROWSER, handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false, args: [...(MAC ? ['--use-gl=angle', '--use-angle=metal'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--force-color-profile=srgb'] })
   const card = await (await b.newBrowserCDPSession()).send('SystemInfo.getInfo').then((i) => String(i.gpu.auxAttributes?.glRenderer ?? '')).catch(() => ''), noCard = /swiftshader|llvmpipe/i.test(card)
   const ctx = await b.newContext({ viewport: size, deviceScaleFactor: scale, serviceWorkers: 'block', hasTouch: !!opt.touch, isMobile: !!opt.touch, ...(goOn ? { storageState: statePath } : {}) })
   let closing = null

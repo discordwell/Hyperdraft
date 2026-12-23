@@ -176,8 +176,8 @@ export type Place = Moving & { key: string; order: OrderChoice["kind"] | "rise";
 export type Pearl = Moving & { x: number; y: number; r: number; readonly i: number; alpha: number; w: number; gone: boolean; of: FigureId | null; hop: number; by: FigureId | null };
 /** Her current as it breaks on the kin that holds the fish that throws it, and the still water behind that kin. */
 export type StopNow = Moving & { open: number; fish: number; way: Way | null; rest: Way | null };
-/** A mote of what happens; an `ember` goes where it is sent. */
-export type Bit = { readonly kind: "spark" | "bubble" | "ring" | "mend" | "ember"; x: number; y: number; vx: number; vy: number; readonly r: number; readonly life: number; age: number; readonly col?: string; readonly to?: Pt };
+/** A mote of what happens. */
+export type Bit = { readonly kind: "spark" | "bubble" | "ring" | "mend"; x: number; y: number; vx: number; vy: number; readonly r: number; readonly life: number; age: number; readonly col?: string };
 /** A number that flies: what a blow takes, or what is gained. `count`: a long chain's, which goes on adding up. */
 export type Drop = { x: number; y: number; s: string; readonly good: boolean; age: number; readonly count?: string; /** How hard the blow was that took it, 0 to 1. */ readonly hard?: number; /** Whom a blow took it of, and where it makes room for those after it. */ readonly of?: FigureId; to?: Pt; /** It beat the hunter. */ last?: true };
 
@@ -831,7 +831,7 @@ export class Scene {
       const { kind, from } = readComes(b.to);
       return this.come(b.who, { art: kind === "" ? "" : figureOf(b.move === "arrive" ? "foe" : "follower", kind), from }, b.move === "arrive", secs);
     }
-    if (b.move === "works" || b.move === "meets") return works(this, b, secs);
+    if (b.move === "works" || b.move === "vent" || b.move === "meets") return works(this, b, secs);
     const a = this.actor(b.who);
     if (a === undefined) return;
     const at = b.to === undefined ? undefined : this.actor(b.to);
@@ -937,24 +937,6 @@ export class Scene {
       case "fell":
         this.felled(a, goesOf(this.board.hunter?.foe.enemy as string), secs);
         return;
-      case "vent": {
-        // Food goes up from the seabed, hot, and into the hunter.
-        const H = this.board.hunter === null ? undefined : this.actor(this.board.hunter.fig);
-        const going = this.loose().slice(-Math.max(1, n));
-        const lag = Math.min(0.05, 0.16 / going.length);
-        // It heats where it lies, then all of it goes, one close behind another, and the last is there as the hunter is hurt.
-        const wait = secs * 0.3;
-        if (!this.calm) this.mood.quake = Math.max(this.mood.quake, 0.2 + 0.08 * Math.min(5, n));
-        for (const [i, p] of going.entries()) this.after(this.calm ? 0 : wait * (0.3 + (0.7 * i) / going.length), () => {
-          p.gone = true;
-          this.burst(p.x, p.y, WATER.hot, 7, 190);
-          if (H === undefined || this.calm) return;
-          const at = bodyOf(this, H, 0.3);
-          const life = secs - wait * (0.3 + (0.7 * i) / going.length) - lag * (going.length - 1 - i) * 0.4;
-          this.bits.push({ kind: "ember", x: p.x, y: p.y, vx: 0, vy: 0, r: 17, life: Math.max(0.1, life), age: 0, to: { x: at.x, y: at.y + 16 * ((i % 3) - 1) } });
-        });
-        return;
-      }
       case "lays":
         if (this.calm || secs <= 0) return;
         if (this.enterFrom !== null) {
@@ -962,11 +944,6 @@ export class Scene {
           this.fizz(this.enterFrom.x, this.enterFrom.y, 9);
         }
         return this.lays(b.to ?? "", secs);
-      case "vented": {
-        this.hit(a, n, m.food, secs);
-        this.scalds(a);
-        return;
-      }
       case "shed":
         // It is food as the body reaches the bed.
         this.owed += n;
@@ -2843,6 +2820,14 @@ export class Scene {
     return { x: a.x + a.f * off * a.w * c, y: a.y + a.f * off * a.w * s, rx: round ? 8 : 9, ry: round ? Math.min(24, a.h * 0.25) : Math.min(46, a.h * 0.5 + 3) };
   }
 
+  /** `n` food is burned, that which lies deepest first: where each lay. Of what is still on its way down with a body, where it would lie. */
+  burns(n: number): readonly Pt[] {
+    const all = this.loose().sort((a, z) => z.y - a.y).slice(0, n);
+    for (const p of all) p.gone = true;
+    const short = Math.min(n, 3) - all.length;
+    return [...all.map(({ x, y }) => ({ x, y })), ...Array.from({ length: Math.max(0, short) }, (_, i) => ({ x: this.m.food.x + 24 * (i - (short - 1) / 2), y: this.m.food.y }))];
+  }
+
   /** The food nobody has in its mouth. */
   private loose(): Pearl[] {
     return this.pearls.filter((p) => !p.gone && p.by === null);
@@ -3154,13 +3139,6 @@ export class Scene {
       x.y += x.vy * dt;
       x.vx *= 1 - Math.min(1, 2.4 * dt);
       if (x.kind === "bubble") x.x += Math.sin(x.age * 5 + x.r) * 9 * dt;
-      if (x.kind === "ember" && x.to !== undefined) {
-        // Faster and faster, and there as it goes out.
-        const e = (t: number): number => clamp(t / x.life) ** 1.7;
-        const go = clamp((e(x.age) - e(x.age - dt)) / Math.max(0.001, 1 - e(x.age - dt)));
-        x.x += (x.to.x - x.x) * go;
-        x.y += (x.to.y - x.y) * go;
-      }
     }
     this.shots = this.shots.filter((q) => this.clock < q.at + q.secs + 0.14);
     this.clouds = this.clouds.filter((q) => this.clock < q.at + 1.1);
