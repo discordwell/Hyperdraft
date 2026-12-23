@@ -33,7 +33,7 @@ import { bagStep } from "../bag.tsx";
 import type { Tagged } from "../in-locker.ts";
 import { TAKE, inLocker } from "../in-locker.ts";
 import { miniName } from "../trays.tsx";
-import { DRAWER_TAB, ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTitleLayout, phoneTraySheet, sheetParts } from "../phone/pages.tsx";
+import { DRAWER_TAB, ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestLayout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTitleLayout, phoneTraySheet, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { BONUS_PX, BONUS_REST } from "../phone/views.tsx";
 import { BAR_H, PHONE_NARROW, PHONE_SHORT, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, lineH, meets, wrap } from "../phone/rect.tsx";
@@ -367,15 +367,17 @@ describe("the fight on a phone", () => {
 describe("the pages between fights on a phone", () => {
   it("draws the plan across with every room a finger's size and no two rooms over each other", () => {
     for (const s of SIZES)
-      for (const perRow of [Array.from({ length: 12 }, () => 4), [1, 2, 3, 4, 3, 2, 1, 4, 4, 3, 2, 1]])
-        for (const offers of [[], ["rest", "study", "fence"], ["rest", "fence"]] as const) {
-          const page = phoneRunLayout(s, { bar: RUN_BAR, rows: 12, perRow, offers, rested: false, plain: offers.length === 0 ? 1 : 0 });
-          keep(page, `the run page, ${offers.join(" or ")}`);
-          expect(page.rowScrolls, `${at(s)}: the Rest room's offers in one row`).toBe(false);
-          // A room drawn leaves its corridors room: at least a quarter of the row's pitch between two rows' rooms.
-          expect(page.geometry.pitch.x - page.geometry.drawn.w).toBeGreaterThanOrEqual(page.geometry.pitch.x * 0.3);
-        }
-    for (const s of SIZES) keep(phoneRunLayout(s, { bar: RUN_BAR, rows: 12, perRow: [4], offers: [], rested: true, plain: 1 }), "the run page, rested");
+      for (const perRow of [Array.from({ length: 12 }, () => 4), [1, 2, 3, 4, 3, 2, 1, 4, 4, 3, 2, 1]]) {
+        const page = phoneRunLayout(s, { bar: RUN_BAR, rows: 12, perRow, rested: false, plain: 1 });
+        keep(page, "the run page");
+        // A room drawn leaves its corridors room: at least a quarter of the row's pitch between two rows' rooms.
+        expect(page.geometry.pitch.x - page.geometry.drawn.w).toBeGreaterThanOrEqual(page.geometry.pitch.x * 0.3);
+      }
+    for (const s of SIZES) keep(phoneRunLayout(s, { bar: RUN_BAR, rows: 12, perRow: [4], rested: true, plain: 1 }), "the run page, rested");
+  });
+
+  it("lets what the Rest room offers into its wall, one bay each", () => {
+    for (const s of SIZES) for (const things of [["rest"], ["rest", "study"], ["rest", "study", "fence"]]) keep(phoneRestLayout(s, { bar: RUN_BAR, things }), `the Rest room, ${things.join(" or ")}`);
   });
 
   it("stands the plan's columns as the desk's sheet does", () => {

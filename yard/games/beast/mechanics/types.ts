@@ -723,7 +723,7 @@ export type CageRun = {
   /** Under Shush Storage: the things shut in in the last fight, by enemy id (cage/deals.ts). */
   last?: readonly string[];
 };
-export type PaidExtra = { readonly from: "trophy" | "step" | "rung"; readonly n: number };
+export type PaidExtra = { readonly from: "trophy" | "step" | "rung"; readonly n: number; /** The one trophy that paid it, where one did. */ readonly by?: TrophyKey };
 
 // ---- the rules, pure functions on a port (20.1, item 2) ------------------------------------------------------------
 
