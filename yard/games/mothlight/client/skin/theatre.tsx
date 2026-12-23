@@ -227,7 +227,7 @@ function makeTold() {
   };
 }
 
-const PLAIN: Mood = { page: PAGE.fight, beacon: 0, alive: 1, dark: 0, act: 1, tier: 0, flame: 0, energy: -1, lit: 0, beacons: 0, waiting: 0, near: 1 };
+const PLAIN: Mood = { page: PAGE.fight, beacon: 0, alive: 1, dark: 0, act: 1, begun: 0, tier: 0, flame: 0, energy: -1, lit: 0, beacons: 0, waiting: 0, near: 1 };
 
 /** How long Pip takes from its place on one page to its place on the next, and to turn round on the way. */
 const GOES_MS = 760, TURNS_MS = 260;
@@ -279,7 +279,10 @@ export function Crossing(props: StageProps) {
     if (failed || surface === null || host === null) return;
     const { clock, replay, table } = latest.current;
     const moodNow = (): Mood => ({ ...PLAIN, ...latest.current.scene.mood });
-    /** Those who stand on the stage: a fight's come in from their own sides, and on an open page Pip is there from its first frame. */
+    /**
+     * Those who stand on the stage: a fight's come in from their own sides, and on an open page Pip is there from its first frame.
+     * In a fight taken up again they stand where they stood: they came in anew, as if it had just begun (filmed 2026-12-23).
+     */
     const castOff = () => {
       const made = new StageDriver(clock, replay, {
         // A keeper walks in from nowhere: it comes up where it stands.
@@ -287,7 +290,7 @@ export function Crossing(props: StageProps) {
         plays: (who, name) => show.plays(who, name),
         drawn: (who) => { const { low, high } = show.body(who); return { unit: UNIT, foot: MIDDLE + low * UNIT, tall: (high - low) * UNIT }; },
       });
-      made.director.enters = moodNow().page === PAGE.fight;
+      made.director.enters = moodNow().page === PAGE.fight && moodNow().begun === 0;
       return made;
     };
     let driver = castOff(), director = driver.director;
@@ -414,8 +417,8 @@ export function Crossing(props: StageProps) {
         rises.moved(driver.time.now() - was);
         if (!playing) {
           rises.done();
-          // Met again as a run is taken up, a keeper comes as the others walk in.
-          if (!still && !held) for (const f of now.scene.figures) if (fromTheSea(f.art)) rises.rises(f.id, driver.time.now());
+          // Met as a run is taken up, before a card is played, a keeper comes as the others walk in.
+          if (!still && !held && mood.begun === 0) for (const f of now.scene.figures) if (fromTheSea(f.art)) rises.rises(f.id, driver.time.now());
         }
         weather = makeWeather(mood);
         home = makeHome();

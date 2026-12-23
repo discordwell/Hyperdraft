@@ -18,7 +18,7 @@ function sheen(p: Paint, t: number, a: number, b: number, color: string, k: numb
   return `<path d="M${f(x0)} ${f(y0)}A${f(rx)} ${f(ry)} 0 ${b - a > 180 ? 1 : 0} 1 ${f(x1)} ${f(y1)}" fill="none" stroke="${p.lin([[0, color, 0], [0.3, color, k], [0.65, color, k], [1, color, 0]], [0, 1], [x0, y0, x1, y1])}" stroke-width="${wide}" filter="${p.soft(blur)}"/>`;
 }
 
-export function hermit(): string {
+export function hermit(_: number, out = false): string {
   const p = new Paint(N, 474, 41), lamp = { x: 346, y: 516 };
   p.seen = [100, 830]; p.low = 600;
   p.sky(null, 0.7);
@@ -37,7 +37,8 @@ export function hermit(): string {
     `<path d="M196 612l26 12l-10 22M392 598l-20 16l18 18l-8 16M548 604l24 14l-6 20M640 596l-18 20l22 22M730 606l12 18" stroke="${N.deep}" stroke-width="3.500" stroke-opacity=".6" fill="none" stroke-linejoin="round"/><path d="M196 612l26 12l-10 22M392 598l-20 16l18 18l-8 16" stroke="${FLAME.glow}" stroke-width="1.400" stroke-opacity=".4" fill="none" transform="translate(3 1)"/>`,
     `<path d="${top}" fill="none" stroke="${N.rim}" stroke-opacity=".45" stroke-width="2.200"/>`, p.foam(130, 830, 652, 0.55), p.glow(lamp.x, lamp.y, 330, 0.75), `<ellipse cx="${lamp.x}" cy="586" rx="170" ry="17" fill="${FLAME.edge}" opacity=".34" filter="${p.soft(8)}"/>`);
   // The spare: a small bell set down on its mouth, its side to his lantern.
-  p.add(`<path d="M400 592Q500 576 600 604L590 616Q490 600 396 602Z" fill="${N.deep}" opacity=".75" filter="${p.soft(5)}"/>`, spare(p, 478, 590, 0.44, lamp));
+  const bell = spare(p, 478, 590, 0.44, lamp);
+  if (!out) p.add(`<path d="M400 592Q500 576 600 604L590 616Q490 600 396 602Z" fill="${N.deep}" opacity=".75" filter="${p.soft(5)}"/>`, bell);
   p.add(p.pip(302, 582, 134, { stance: "lifts", look: [30, 4] }));
 
   // The bell from within: its mouth, the mouldings that run round it, the green of the sea on it.

@@ -34,27 +34,31 @@ function wall(pen: Pen): void {
   b.rect(-1920, 0, 3840, 1080, b.shade(0, FLOOR, "#4a4845", "#3f3d3b", "#343230"));
   for (let k = 0; k < 70; k++) { const x = -1920 + random() * 3840, y = random() * FLOOR, r = 60 + random() * 190; b.glow(x, y, r, r * 0.6, random() > 0.5 ? "#8a83761c" : "#5a6a7a18"); }
   // The days, five to a bundle, line under line; some rows by a shorter arm, some by a hand in a hurry.
-  const him = new Path2D(SHAPE);
+  // Six sticks of chalk, each stick's strokes drawn at once: bundle by bundle they took two seconds (2026-12-23).
+  const him = new Path2D(SHAPE), sticks = Array.from({ length: 6 }, (): (readonly [x0: number, y0: number, x1: number, y1: number])[] => []);
   for (let y = 6; y < FLOOR - 20;) {
     const high = 26 + random() * 16;
     let x = -1920 + random() * 40;
     while (x < 1920) {
-      const lean = (random() - 0.5) * 5, strong = 0.42 + random() * 0.5, five = random() > 0.03, step = 8.4;
+      const lean = (random() - 0.5) * 5, stick = sticks[Math.floor(random() * sticks.length)]!, five = random() > 0.03, step = 8.4;
       if (free(x + 20, y + high / 2)) {
-        pen.globalAlpha = strong;
-        pen.strokeStyle = "#efe9dc";
-        pen.lineWidth = 2.6 + random() * 1.2;
-        pen.lineCap = "round";
-        pen.beginPath();
-        for (let k = 0; k < (five ? 4 : 1 + Math.floor(random() * 3)); k++) { pen.moveTo(x + k * step + lean, y + random() * 3); pen.lineTo(x + k * step, y + high - random() * 4); }
-        if (five) { pen.moveTo(x - 7, y + high * 0.76); pen.lineTo(x + 3 * step + 9, y + high * 0.22); }
-        pen.stroke();
-        pen.globalAlpha = 1;
+        for (let k = 0, days = five ? 4 : 1 + Math.floor(random() * 3); k < days; k++) stick.push([x + k * step + lean, y + random() * 3, x + k * step, y + high - random() * 4]);
+        if (five) stick.push([x - 7, y + high * 0.76, x + 3 * step + 9, y + high * 0.22]);
       }
       x += 4 * step + 14 + random() * 7;
     }
     y += high + 9;
   }
+  pen.strokeStyle = "#efe9dc";
+  pen.lineCap = "round";
+  for (const [k, strokes] of sticks.entries()) {
+    pen.globalAlpha = 0.46 + k * 0.085;
+    pen.lineWidth = [3.3, 2.7, 3.7, 2.9, 3.5, 3.1][k]!;
+    pen.beginPath();
+    for (const [x0, y0, x1, y1] of strokes) { pen.moveTo(x0, y0); pen.lineTo(x1, y1); }
+    pen.stroke();
+  }
+  pen.globalAlpha = 1;
   // Him: clean wall, chalk dust lying thick along his edge.
   pen.save();
   pen.translate(HIM.x, FLOOR);

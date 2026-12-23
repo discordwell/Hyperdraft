@@ -2,7 +2,7 @@
 // that stands on it, and what is drawn over it by hand (paint.ts). Plain 2D canvas and nothing of the page, so that a
 // worker does it (compose-worker.ts). A thing by itself (trophies.ts) is only written out.
 
-import { GROUNDS, HIGH, TAU, WIDE, darken, drawMarks, type Pen } from "./paint.ts";
+import { GROUNDS, HIGH, TAU, WIDE, drawMarks, type Pen } from "./paint.ts";
 import type { Shot } from "./shots.ts";
 
 const { sin, cos } = Math;
@@ -75,7 +75,6 @@ function compose(on: Sheets, { shot, face, pixels }: Take): void {
   drawMarks(pen, shot.marks, true, face);
   if (round !== null) pen.drawImage(edge.canvas, 0, 0);
   pen.drawImage(from, 0, 0, WIDE, HIGH);
-  if (shot.dark) darken(pen, x(shot.face[0]), shot.face[1] * HIGH);
   if (shot.crowd === "before") ground.before?.(pen);
   drawMarks(pen, shot.marks, false, face);
 }

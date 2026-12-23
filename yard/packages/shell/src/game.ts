@@ -1262,6 +1262,8 @@ export type IntentChip = {
   readonly tip: string;
   /** It comes a turn after this one: its chip is dashed, as all is that is not yet. */
   readonly later?: true;
+  /** Its number is what it adds to the others, and is drawn so ("+2"). */
+  readonly adds?: true;
   /** The wiki page of what it shows where its glyph's name says none (a move that is one foe's own: the foe's `e:<id>`). */
   readonly page?: string;
 };
@@ -2160,6 +2162,11 @@ export type WhyState = { readonly hand?: readonly string[]; readonly table?: unk
 export type WikiParts<G extends GameShape = GameShape> = {
   /** A card's face by its id (the wiki's page `c:<id>`), as the game draws it: a term's "Makes it" and "Reads it" and a card's page show it small; null for none. */
   cardFace?(id: string): CardFace | null;
+  /**
+   * A card's picture as its face wears it, `w` cells by `h`, for the built wiki of a game whose client draws its cards in
+   * code: each cell's ink ("#rrggbb"), row by row from the top. Absent, or null for a card, the wiki shows its face's glyph.
+   */
+  cardPicture?(id: string, w: number, h: number): { readonly w: number; readonly h: number; readonly pixels: readonly string[] } | null;
   /** The fight's state for a refused action's Why: the hand's names, the table, in the game's words; null for none. */
   why?(model: ModelOf<G>): WhyState | null;
   /**
