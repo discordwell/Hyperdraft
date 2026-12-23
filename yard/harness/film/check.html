@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>Known times</title><style>body{margin:0;background:#223;color:#fff;font:20px Arial}button{position:absolute;left:60px;top:60px;padding:16px 30px;font-size:22px;cursor:pointer}iframe{position:absolute;left:200px;top:200px;width:800px;height:500px;border:0;transform:scale(1.25);transform-origin:0 0}</style>
+<button id=x>Begin</button><iframe id=f></iframe>
+<script>
+// After the press inside the frame: at 100 ms a box jumps in; from 400 to 900 ms another slides; at 500 ms a tone of 440 Hz, 200 ms, half as loud as can be; at 1200 ms nothing answers for 120 ms.
+const d = f.contentDocument; d.open(); d.write(`<body style="margin:0;background:#446"><button style="position:absolute;left:20px;top:20px;padding:12px;cursor:pointer">Press me</button><div id=a style="position:absolute;left:300px;top:40px;width:160px;height:160px;background:#fa4;display:none"></div><div id=b style="position:absolute;left:40px;top:300px;width:120px;height:120px;background:#4d8;transition:left .5s linear"></div>`); d.close()
+const s = d.createElement('script'); s.textContent = `const c = new AudioContext()
+document.querySelector('button').addEventListener('pointerdown', (e) => { const t = e.timeStamp, now = performance.now(), after = (ms, f) => setTimeout(f, ms - (performance.now() - t)); 
+ const o = c.createOscillator(), g = c.createGain(); g.gain.value = 0.5; o.frequency.setValueAtTime(440, 0); o.connect(g).connect(c.destination); const at = c.currentTime + 0.5 - (now - t) / 1000; o.start(at); o.stop(at + 0.2)
+ after(100, () => { a.style.display = 'block' }); after(400, () => { b.style.left = '600px' }); after(1200, () => { const z = performance.now(); while (performance.now() - z < 120); }) 
+ fetch('/a', {method:'POST',body:'x'}).catch(()=>{}); navigator.sendBeacon('/b','x'); const q = new XMLHttpRequest(); q.open('POST','/c'); q.send('x'); const w = new Worker(URL.createObjectURL(new Blob(["fetch('" + parent.location.origin + "/worker',{method:'POST',mode:'no-cors',body:'x'}).then(()=>postMessage(1),()=>postMessage(2))"]))) })`
+d.body.append(s)
+x.onclick = () => { const fm = document.createElement('form'); fm.method = 'post'; fm.action = '/form'; document.body.append(fm); fm.submit() }
+</script>
