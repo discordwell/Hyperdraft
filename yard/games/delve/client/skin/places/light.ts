@@ -5,6 +5,8 @@ import { noise, type Raster } from "../voxels.ts";
 
 /** How strong a light is where it is strongest, in steps. */
 const STEPS = 20;
+/** Over how many cells it is gone toward the stage's foot, since what lies before the stage has none of it. */
+const GONE = 12;
 /** Each ink as it is under a light, by the light's own ink and by step. There are as many as the inks of a picture that a light falls on. */
 const lit = new Map<string, Map<string, string[]>>();
 const rgb = (ink: string) => { const n = parseInt(ink.slice(1), 16); return [n>>16, n>>8&255, n&255] as const; };
@@ -18,7 +20,7 @@ export function shine(r: Raster, ink: string, much: (x: number, up: number) => n
   const under = lit.get(ink) ?? new Map<string, string[]>();
   lit.set(ink, under);
   for (let y = 0, at = 0; y < r.h; y++) for (let x = 0; x < r.w; x++, at++) {
-    const k = much(x, r.h-1-y);
+    const up = r.h-1-y, k = much(x, up)*Math.min(1, up/GONE);
     if (k <= 0) continue;
     const was = r.pixels[at]!, step = Math.min(STEPS, Math.floor(k*STEPS+(noise(x>>1, y>>1, 7)%100)/100));
     if (step === 0 || was === "") continue;
